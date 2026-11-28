@@ -72,3 +72,35 @@
   sprites:
   - sprite: DeltaV/Mobs/Customization/Feroxi/body_markings.rsi
     state: feroxi-right-arm-stripes-tiger
+
+# Wolfgate
+
+- type: marking
+  id: FeroxiLargeTailNoFin
+  bodyPart: Tail
+  markingCategory: Tail
+  speciesRestriction: [Skrell, Thaven,Dwarf, Diona, Human, SlimePerson, Felinid, Oni, Harpy, Reptilian, Vulpkanin, Rodentia, Goblin, Sheleg, IPC, Feroxi, Moth, Arachnid, Kitsune, Chitinid, Shadekin, WGCanine]
+  sprites:
+  - sprite: _WG\Species\Mobs\Customization\largesharktail_64x32.rsi
+    state: Large_Shark_Tail_with_No_Fin
+  - sprite: _WG\Species\Mobs\Customization\largesharktail_64x32.rsi
+    state: Large_Shark_Tail_Underbelly
+  - sprite: _WG\Species\Mobs\Customization\largesharktail_64x32.rsi
+    state: Large_Shark_Tail_Stripes
+  - sprite: _WG\Species\Mobs\Customization\largesharktail_64x32.rsi
+    state: Large_Shark_Tail_Fin_Tips_No_Dorsal
+
+- type: marking
+  id: FeroxiLargeTailFin
+  bodyPart: Tail
+  markingCategory: Tail
+  speciesRestriction: [Skrell, Thaven,Dwarf, Diona, Human, SlimePerson, Felinid, Oni, Harpy, Reptilian, Vulpkanin, Rodentia, Goblin, Sheleg, IPC, Feroxi, Moth, Arachnid, Kitsune, Chitinid, Shadekin, WGCanine]
+  sprites:
+  - sprite: _WG\Species\Mobs\Customization\largesharktail_64x32.rsi
+    state: Large_Shark_Tail_with_Fin
+  - sprite: _WG\Species\Mobs\Customization\largesharktail_64x32.rsi
+    state: Large_Shark_Tail_Underbelly
+  - sprite: _WG\Species\Mobs\Customization\largesharktail_64x32.rsi
+    state: Large_Shark_Tail_Stripes
+  - sprite: _WG\Species\Mobs\Customization\largesharktail_64x32.rsi
+    state: Large_Shark_Tail_Fin_Tips_Dorsal
