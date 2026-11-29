@@ -111,6 +111,7 @@ wade) and catwalks where it turns.
 ### Localization
 
 - [`Resources/Locale/en-US/_WG/PlanetCities/cities.ftl`](../../../Resources/Locale/en-US/_WG/PlanetCities/cities.ftl)
+- [`Resources/Locale/en-US/_WG/PlanetCities/verda_residents.ftl`](../../../Resources/Locale/en-US/_WG/PlanetCities/verda_residents.ftl)
 
 ### Maps
 

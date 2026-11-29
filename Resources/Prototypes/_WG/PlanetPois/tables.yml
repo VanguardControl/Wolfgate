@@ -136,8 +136,8 @@
     name: wg-poi-verda-corner-house
     expeditions: false
     footprint: -3,-8,6,2
-    minCount: 1
-    maxCount: 3
+    minCount: 0
+    maxCount: 2
     connection: Isolated
     trail: true
     dwelling: true
@@ -162,7 +162,7 @@
     name: wg-poi-abandoned-bandit-hideout
     expeditions: false
     footprint: -4,-4,13,10
-    minCount: 1
+    minCount: 0
     maxCount: 1
     connection: Isolated
     trail: true
@@ -175,13 +175,37 @@
     name: wg-poi-verda-gas-station
     expeditions: false
     footprint: -3,-16,13,3
-    minCount: 1
+    minCount: 0
     maxCount: 1
     connection: Through
     sockets:
     - offset: -3,-13
       direction: West
     - offset: 12,-13
+      direction: East
+    rotate: true
+  - mapPath: /Maps/_WG/PlanetPois/habblocka.yml
+    name: wg-poi-verda-habblock-a
+    expeditions: false
+    footprint: -23,-31,17,20
+    minCount: 1
+    maxCount: 1
+    connection: Roadside
+    sockets:
+    - offset: 16,-25
+      direction: East
+    rotate: true
+  - mapPath: /Maps/_WG/PlanetPois/ruinedstreettsf.yml
+    name: wg-poi-ruined-street-tsf
+    expeditions: false
+    footprint: -13,-29,20,6
+    minCount: 0
+    maxCount: 1
+    connection: Through
+    sockets:
+    - offset: -13,-13
+      direction: West
+    - offset: 19,-13
       direction: East
     rotate: true
   - mapPath: /Maps/_WG/PlanetPois/mechanic_shop.yml

@@ -31,18 +31,29 @@
   components:
   - type: Loadout
     prototypes:
-    - WGCityResidentGearCargo
-    - WGCityResidentGearEngineer
-    - WGCityResidentGearJanitor
-    - WGCityResidentGearCook
-    - WGCityResidentGearBarkeep
-    - WGCityResidentGearFarmer
+    - WGCityResidentGearCargo1
+    - WGCityResidentGearCargo2
+    - WGCityResidentGearRough1
+    - WGCityResidentGearRough2
+    - WGCityResidentGearRough3
+    - WGCityResidentGearRough4
+    - WGCityResidentGearRough5
+    - WGCityResidentGearRough6
+    - WGCityResidentGearOrdinary1
+    - WGCityResidentGearOrdinary2
+    - WGCityResidentGearOrdinary3
+    - WGCityResidentGearOrdinary3Blue
+    - WGCityResidentGearOrdinary3Green
+    - WGCityResidentGearOrdinary4
+    - WGCityResidentGearOrdinary5
+    - WGCityResidentGearOrdinary6
+    - WGCityResidentGearPunk1
     - WGCityResidentGearClerk
-    - WGCityResidentGearMedic
+    - WGCityResidentGearNurse
     - WGCityResidentGearLibrarian
 
 - type: startingGear
-  id: WGCityResidentGearCargo
+  id: WGCityResidentGearCargo1
   equipment:
     jumpsuit: ClothingUniformJumpsuitCargo
     outerClothing: ClothingOuterVestHazard
@@ -50,38 +61,115 @@
     shoes: ClothingShoesBootsWork
 
 - type: startingGear
-  id: WGCityResidentGearEngineer
+  id: WGCityResidentGearCargo2
   equipment:
-    jumpsuit: ClothingUniformJumpsuitEngineering
-    outerClothing: ClothingOuterVestHazard
+    jumpsuit: WGMeridianClothingUnderRankCargoTechNovaGorka
+    outerClothing: WGMeridianClothingSuitToggleCargoTech
+    gloves: ClothingHandsGlovesColorBlack
     shoes: ClothingShoesBootsWork
 
 - type: startingGear
-  id: WGCityResidentGearJanitor
+  id: WGCityResidentGearRough1
   equipment:
-    jumpsuit: ClothingUniformJumpsuitJanitor
-    shoes: ClothingShoesBootsWork
+    jumpsuit: ClothingUniformJumpsuitMilitaryTurtleneckMercenary
+    outerClothing: ClothingOuterCoatBomber
+    gloves: ClothingHandsMercenaryGlovesCombat
+    shoes: ClothingShoesBootsCombat
 
 - type: startingGear
-  id: WGCityResidentGearCook
+  id: WGCityResidentGearRough2
   equipment:
-    jumpsuit: ClothingUniformJumpsuitChef
-    outerClothing: ClothingOuterApronChef
-    head: ClothingHeadHatChef
-    shoes: ClothingShoesColorBlack
+    jumpsuit: WGMeridianClothingUnderMiscNovaTaccas
+    outerClothing: WGMeridianClothingSuitJacketMiljacket
+    shoes: ClothingShoesBootsCombat
 
 - type: startingGear
-  id: WGCityResidentGearBarkeep
+  id: WGCityResidentGearRough3
   equipment:
-    jumpsuit: ClothingUniformJumpsuitBartender
-    outerClothing: ClothingOuterApronBar
-    shoes: ClothingShoesColorBlack
+    jumpsuit: ClothingUniformDrakeIndustriesTrucker
+    outerClothing: WGMeridianClothingSuitToggleJacketTrenchcoat
+    head: ClothingHeadHatTrucker
+    shoes: ClothingShoesBootsCombat
 
 - type: startingGear
-  id: WGCityResidentGearFarmer
+  id: WGCityResidentGearRough4
   equipment:
-    jumpsuit: ClothingUniformJumpsuitHydroponics
-    shoes: ClothingShoesBootsWork
+    jumpsuit: WGMeridianClothingUnderSyndicateRusArmy
+    outerClothing: WGRMCCoatSnowGreen
+    shoes: WGMeridianClothingShoesJackbootsKnee
+
+- type: startingGear
+  id: WGCityResidentGearRough5
+  equipment:
+    jumpsuit: WGMeridianClothingUnderRankSecurityOfficerBlueshirtNovaBouncer
+    outerClothing: WGMeridianClothingSuitKimjacket
+    shoes: ClothingShoesBootsCombat
+
+- type: startingGear
+  id: WGCityResidentGearRough6
+  equipment:
+    jumpsuit: ClothingUniformJumpsuitMilitaryPilot
+    outerClothing: ClothingOuterVestWebMercenaryBlack
+    head: WGMeridianClothingHeadCowboyNovaCattleman
+    belt: ClothingBeltHolster
+    shoes: ClothingShoesBootsCowboyBlack
+
+- type: startingGear
+  id: WGCityResidentGearOrdinary1
+  equipment:
+    jumpsuit: WGMeridianClothingUnderCostumeCybersleek
+    shoes: ClothingShoesBootsCombat
+
+- type: startingGear
+  id: WGCityResidentGearOrdinary2
+  equipment:
+    jumpsuit: WGMeridianClothingUnderMiscBluetracksuit
+    shoes: WGMeridianClothingShoesJackbootsFrontierColonist
+
+- type: startingGear
+  id: WGCityResidentGearOrdinary3
+  equipment:
+    jumpsuit: WGMeridianClothingUnderCostumeButtondownSlacks
+    outerClothing: ClothingOuterCoatAcidRaincoatMagenta
+    shoes: ClothingShoesBootsLaceup
+
+- type: startingGear
+  parent: WGCityResidentGearOrdinary3
+  id: WGCityResidentGearOrdinary3Blue
+  equipment:
+    outerClothing: ClothingOuterCoatAcidRaincoatBlue
+
+- type: startingGear
+  parent: WGCityResidentGearOrdinary3
+  id: WGCityResidentGearOrdinary3Green
+  equipment:
+    outerClothing: ClothingOuterCoatAcidRaincoatGreen
+
+- type: startingGear
+  id: WGCityResidentGearOrdinary4
+  equipment:
+    jumpsuit: ClothingUniformJumpsuitTshirtJeansGray
+    outerClothing: ClothingOuterCoatLettermanRandomized
+    shoes: ClothingShoesBootsCombat
+
+- type: startingGear
+  id: WGCityResidentGearOrdinary5
+  equipment:
+    jumpsuit: WGMeridianClothingUnderRankSecurityDetectiveRunner
+    outerClothing: ClothingOuterCoatJacketLettermanBrown
+    shoes: ClothingShoesBootsCombat
+
+- type: startingGear
+  id: WGCityResidentGearOrdinary6
+  equipment:
+    jumpsuit: ClothingUniformRandomShirt
+    shoes: ClothingShoesBootsCombat
+
+- type: startingGear
+  id: WGCityResidentGearPunk1
+  equipment:
+    jumpsuit: ClothingUniformRandomPunkCroptop
+    shoes: ClothingShoesBootsJack
 
 - type: startingGear
   id: WGCityResidentGearClerk
@@ -91,10 +179,10 @@
     shoes: ClothingShoesColorBlack
 
 - type: startingGear
-  id: WGCityResidentGearMedic
+  id: WGCityResidentGearNurse
   equipment:
-    jumpsuit: ClothingUniformJumpsuitMedicalDoctor
-    outerClothing: ClothingOuterCoatLab
+    jumpsuit: WGMeridianClothingUnderRankMedicalDoctorNurse
+    head: WGMeridianClothingHeadCostumeNursehat
     shoes: ClothingShoesColorWhite
 
 - type: startingGear
@@ -102,6 +190,48 @@
   equipment:
     jumpsuit: ClothingUniformJumpsuitLibrarian
     shoes: ClothingShoesColorBlack
+
+- type: entity
+  parent: WGCityResident
+  id: WGVerdaResident
+  components:
+  - type: Speech
+    allowedEmotes: [ WGVerdaResidentBabble ]
+  - type: FaunaLeash
+    range: 10
+  - type: FaunaIdleSpeech
+    interval: 60
+    chance: 0.1
+    lines:
+    - wg-verda-resident-idle-1
+    - wg-verda-resident-idle-2
+    - wg-verda-resident-idle-3
+    - wg-verda-resident-idle-4
+    - wg-verda-resident-idle-5
+    - wg-verda-resident-idle-6
+    - wg-verda-resident-idle-7
+    - wg-verda-resident-idle-8
+    - wg-verda-resident-idle-9
+    - wg-verda-resident-idle-10
+  - type: AutoEmote
+    emotes:
+    - WGVerdaResidentAutoBabble
+
+- type: emote
+  id: WGVerdaResidentBabble
+  name: wg-verda-resident-emote-babble
+  available: false
+  chatMessages:
+  - wg-verda-resident-emote-babble1
+  - wg-verda-resident-emote-babble2
+  - wg-verda-resident-emote-babble3
+
+- type: autoEmote
+  id: WGVerdaResidentAutoBabble
+  emote: WGVerdaResidentBabble
+  interval: 60
+  chance: 0.1
+
 
 # Mostly ordinary residents, with the odd dealer, conspiracy nut or stalker among them.
 - type: entityTable
@@ -113,3 +243,17 @@
     - !type:NestedSelector
       tableId: WGStrangersHouse
       weight: 3
+
+# Map Spawner for boring Verda residents so you can populate POIs with them.
+- type: entity
+  parent: MarkerBase
+  id: WGVerdaResidentSpawner
+  components:
+  - type: Sprite
+    layers:
+    - state: green
+    - sprite: Markers/jobs.rsi
+      state: passenger
+  - type: EntityTableSpawner
+    table: !type:EntSelector
+      id: WGVerdaResident
