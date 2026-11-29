@@ -1,0 +1,38 @@
+# Vessel prototype made in mapping mode from "Teechexe". Check every field before it goes in the game.
+# Grid: put Teechexe.yml at Resources/SharedMaps/_WG/Community/teechexe.yml
+# Prototype: put this file, Teechexe.vessel.yml, at Resources/Prototypes/_WG/Community/teechexe.yml
+# Guessed from the grid (491 tiles), not set by the mapper: category, engine. Check them.
+# Set by the mapper in the export wizard: name, description, price, class, group, access, requireCrew.
+
+- type: vessel
+  id: WGTeechexe
+  parent: BaseVessel
+  name: 'Teechexe'
+  description: 'The Teechexe is a "refit" of the Zhuangzi class, well rebuild is a better word to use being made from old Zhuangzi hulls after they have had reactor meltdowns. The Vox ship yards that build the thing claim its 100% safe, and even threw in a rad suit.... some were...'
+  price: 75450 # appraised at 51745
+  category: Medium # 491 tiles
+  group: Scrap
+  shuttlePath: /SharedMaps/_WG/Community/teechexe.yml
+  guidebookPage: null
+  class:
+  - Cargo
+  engine:
+  - NFR
+
+- type: gameMap
+  id: WGTeechexe
+  mapName: 'Teechexe'
+  mapPath: /SharedMaps/_WG/Community/teechexe.yml
+  minPlayers: 0
+  stations:
+    WGTeechexe:
+      stationProto: StandardFrontierVessel
+      components:
+      - type: StationNameSetup
+        mapNameTemplate: 'Teechexe {1}'
+        nameGenerator:
+          !type:NanotrasenNameGenerator
+          prefixCreator: '14'
+      - type: StationJobs
+        availableJobs:
+          Contractor: [ 0, 0 ]
