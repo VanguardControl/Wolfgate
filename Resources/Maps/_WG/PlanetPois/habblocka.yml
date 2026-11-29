@@ -4,7 +4,7 @@ meta:
   engineVersion: 291.0.4
   forkId: ""
   forkVersion: ""
-  time: 11/29/2026 17:45:17
+  time: 11/29/2026 20:18:28
   entityCount: 1095
 maps: []
 grids:
@@ -132,7 +132,6 @@ entities:
     - type: SpreaderGrid
     - type: Shuttle
       dampingModifier: 0.25
-    - type: ImplicitRoof
     - type: GridPathfinding
     - type: Gravity
       gravityShakeSound: !type:SoundPathSpecifier
@@ -1846,6 +1845,33 @@ entities:
     - type: GasTileOverlay
     - type: RadiationGridResistance
     - type: ExplosionAirtightGrid
+    - type: Roof
+      data:
+        -3,-1: 13898320384167559360
+        -3,-2: 13898355706500743168
+        -2,2: 4607
+        -2,1: 18446744073709551615
+        -3,2: 57568
+        -3,1: 16204163393381253312
+        -3,0: 13898320384704438464
+        -2,0: 18446744073709551615
+        -2,-1: 18446744073709551615
+        -2,-2: 18446744069699796992
+        -1,2: 33791
+        -1,1: 18446744073709551615
+        -1,0: 18446744073709551615
+        -1,-1: 18446744073709551615
+        -1,-2: 18446744071612399616
+        0,2: 4607
+        0,1: 18446744073709551615
+        0,0: 18446744073709551615
+        0,-1: 18446744073709551615
+        0,-2: 18446744069699796992
+        1,1: 1085093761984169735
+        1,0: 508633009814966023
+        1,2: 3855
+        1,-1: 508633009680746247
+        1,-2: 508641840266739712
 - proto: ADTArmchairBrown
   entities:
   - uid: 611

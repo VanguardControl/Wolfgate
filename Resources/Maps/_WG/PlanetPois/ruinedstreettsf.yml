@@ -2,9 +2,9 @@ meta:
   format: 7
   category: Grid
   engineVersion: 291.0.4
-  forkId: wolfgate-mapping
-  forkVersion: 20261124-142757-5bcd597-tm740-b8438d08
-  time: 11/29/2026 19:29:31
+  forkId: ""
+  forkVersion: ""
+  time: 11/29/2026 20:21:10
   entityCount: 498
 maps: []
 grids:
@@ -90,7 +90,7 @@ entities:
     - type: ThermalSignature
     - type: Shuttle
       dampingModifier: 0.25
-    - type: ImplicitRoof
+
     - type: GridPathfinding
     - type: Gravity
       gravityShakeSound: !type:SoundPathSpecifier
@@ -552,6 +552,20 @@ entities:
     - type: GasTileOverlay
     - type: RadiationGridResistance
     - type: ExplosionAirtightGrid
+    - type: Roof
+      data:
+        0,0: 7726764066815
+        0,-1: 18446744073709551615
+        -1,0: 273748212644088
+        -1,-1: 17940362859665948672
+        1,-1: 70079546731825409
+        2,-1: 847736400445952
+        1,-4: 18190074079321522176
+        2,-4: 72057594037927936
+        1,-3: 17520713476667644
+        2,-3: 4311810305
+        -1,-3: 18446532142843231484
+        -2,-3: 9259542123265392640
 - proto: APCBasic
   entities:
   - uid: 260
@@ -581,6 +595,8 @@ entities:
     - type: Transform
       parent: 1
       pos: 10.479419,-12.926508
+    - type: Physics
+      canCollide: False
 - proto: AU14JerseyBarricade
   entities:
   - uid: 398
@@ -698,6 +714,8 @@ entities:
       parent: 1
       rot: 1.5707963267948966 rad
       pos: 1.8367193,1.4529467
+    - type: Physics
+      canCollide: False
 - proto: CableApcExtension
   entities:
   - uid: 317
@@ -1538,6 +1556,8 @@ entities:
     - type: Transform
       parent: 1
       pos: -0.42094278,-14.548336
+    - type: Physics
+      canCollide: False
 - proto: FloodlightBroken
   entities:
   - uid: 438
@@ -1546,6 +1566,8 @@ entities:
       parent: 1
       rot: -1.5707963267948966 rad
       pos: -2.6610913,-1.976862
+    - type: Physics
+      canCollide: False
 - proto: GenericTank
   entities:
   - uid: 496
