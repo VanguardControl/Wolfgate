@@ -152,7 +152,7 @@ entities:
     - type: Broadphase
     - type: Physics
       fixedRotation: False
-      bodyType: Dynamic
+      bodyType: Static
       bodyStatus: InAir
     - type: Fixtures
       fixtures: {}
