@@ -742,7 +742,7 @@ entities:
       - TgChairPlastic
       - PowerCellRecharger
       - Protolathe
-      - AirlockGlassShuttleSyndicateCapital
+      - AirlockGlassShuttleSyndicate
       - VendingMachineTankDispenserEVA
       - BorgCharger
       - MachineOreMagnet
@@ -8129,8 +8129,6 @@ entities:
       parent: 1
       rot: -1.5707963267948966 rad
       pos: -1.5,27.5
-- proto: AirlockGlassShuttleSyndicateCapital
-  entities:
   - uid: 33
     components:
     - type: Transform
