@@ -152,6 +152,7 @@ it back up to Okay after any drain, a Kelotane overdose included, before their d
 ### Textures
 
 - [`Resources/Textures/_WG/Species/Effects/speech.rsi/`](../../../Resources/Textures/_WG/Species/Effects/speech.rsi/)
+- [`Resources/Textures/_WG/Species/Mobs/Customization/largesharktail_64x32.rsi/`](../../../Resources/Textures/_WG/Species/Mobs/Customization/largesharktail_64x32.rsi/)
 - [`Resources/Textures/_WG/Species/Mobs/Customization/synthliz.rsi/`](../../../Resources/Textures/_WG/Species/Mobs/Customization/synthliz.rsi/)
 - [`Resources/Textures/_WG/Species/Mobs/Species/Canine/parts.rsi/`](../../../Resources/Textures/_WG/Species/Mobs/Species/Canine/parts.rsi/)
 - [`Resources/Textures/_WG/Species/Mobs/Species/Vulpkanin/parts.rsi/`](../../../Resources/Textures/_WG/Species/Mobs/Species/Vulpkanin/parts.rsi/)
