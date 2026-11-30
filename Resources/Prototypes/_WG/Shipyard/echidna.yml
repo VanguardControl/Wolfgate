@@ -1,7 +1,7 @@
 # author: YuiY1997 (github)
 
 - type: vessel
-  id: WGEchidna
+  id: WGSSYEchidna
   parent: BaseVessel
   name: 'SSY Echidna'
   description: 'The Savannah Shipyards Echidna is a mech carrier based on the gutted hull of the retired Chandrahas class Syndicate corvette. While not as fearsome as its previous incarnation, the Echidna provides plenty of utility to any scavenging or expeditionary operations.'
@@ -19,13 +19,13 @@
   - AME
 
 - type: gameMap
-  id: WGEchidna
+  id: WGSSYEchidna
   mapName: 'SSY Echidna'
   mapPath: /SharedMaps/_WG/Shipyard/Shuttles/echidna.yml
   isGrid: true
   minPlayers: 0
   stations:
-    WGEchidna:
+    WGSSYEchidna:
       stationProto: StandardFrontierVessel
       components:
       - type: StationNameSetup

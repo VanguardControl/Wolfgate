@@ -4,7 +4,7 @@ meta:
   engineVersion: 291.0.4
   forkId: ""
   forkVersion: ""
-  time: 11/30/2026 22:32:09
+  time: 11/30/2026 23:19:24
   entityCount: 1719
 maps: []
 grids:
@@ -686,27 +686,25 @@ entities:
       mobsToKill: []
     - type: ShipRepairData
       entityPalette:
-      - Thruster
       - WallReinforced
-      - ThrusterLarge
-      - WallReinforcedDiagonal
-      - PoweredStrobeRedEnabled
-      - SyndicateMicrowave
-      - WeaponTurretAK570
       - BlastDoor
+      - PoweredStrobeRedEnabled
       - AtmosDeviceFanDirectional
+      - WeaponTurretAK570
+      - WallReinforcedDiagonal
+      - Thruster
       - Autolathe
-      - ExosuitFabricator
       - PoweredSmallLight
       - Grille
       - RMCBedBunk
       - PowerCageRecharger
+      - ExosuitFabricator
       - Airlock
       - RailingCorner
       - Gyroscope
       - VendingMachineCigs
       - ComputerResearchAndDevelopment
-      - StasisBed
+      - TgTableOptable
       - WallArmorAddonSolid
       - Poweredlight
       - TableReinforced
@@ -725,6 +723,7 @@ entities:
       - SuitStorageBase
       - AirlockGlassShuttleSyndicate
       - GunneryServerHigh
+      - ThrusterLarge
       - WGVehicleWindoor
       - Railing
       - WeaponTurretCharonReload
@@ -737,21 +736,22 @@ entities:
       - ShiptestSofaBrownLeft
       - ShiptestSofaBrownRight
       - Bed
+      - SyndicateMicrowave
       - BoozeDispenser
       - ResearchAndDevelopmentServer
       - TgChairPlastic
       - PowerCellRecharger
       - Protolathe
-      - AirlockGlassShuttleSyndicate
       - VendingMachineTankDispenserEVA
       - BorgCharger
+      - ScrapProcessor
+      - OreProcessor
+      - MaterialReclaimer
       - MachineOreMagnet
       - RailingCornerSmall
       - WGWeaponTurretMiningBeam
       - WeaponTurretFlare
       - GrilleDiagonal
-      - ScrapProcessor
-      - OreProcessor
       - SMESAdvanced
       - WallPlastitaniumDiagonal
       - AmeShielding
@@ -831,51 +831,47 @@ entities:
           entities:
             0:
               rotation: -1.5707963267948966 rad
-              protoIndex: 40
+              protoIndex: 39
               originalEntity: 1258
               localPosition: 1.5,4.5
             1:
-              protoIndex: 1
               originalEntity: 1483
               localPosition: 1.5,3.5
             2:
-              protoIndex: 1
               originalEntity: 1459
               localPosition: 0.5,3.5
             3:
               rotation: 3.141592653589793 rad
-              protoIndex: 35
+              protoIndex: 33
               originalEntity: 1194
               localPosition: 0.5,1.5
             4:
-              protoIndex: 16
+              protoIndex: 14
               originalEntity: 1266
               localPosition: 0.5,2.5
             5:
-              protoIndex: 17
+              protoIndex: 15
               originalEntity: 1111
               localPosition: 0.5,2.5
             6:
-              protoIndex: 1
               originalEntity: 1618
               localPosition: 0.5,0.5
             7:
-              protoIndex: 1
               originalEntity: 1616
               localPosition: 1.5,0.5
             8:
               rotation: 3.141592653589793 rad
-              protoIndex: 33
+              protoIndex: 31
               originalEntity: 28
               localPosition: 2.5,0.5
             9:
               rotation: 3.141592653589793 rad
-              protoIndex: 33
+              protoIndex: 31
               originalEntity: 29
               localPosition: 3.5,0.5
             10:
               rotation: 3.141592653589793 rad
-              protoIndex: 33
+              protoIndex: 31
               originalEntity: 30
               localPosition: 4.5,0.5
             11:
@@ -1089,11 +1085,11 @@ entities:
           nextUid: 55
           entities:
             0:
-              protoIndex: 9
+              protoIndex: 7
               originalEntity: 290
               localPosition: 0.5,5.5
             1:
-              protoIndex: 19
+              protoIndex: 17
               originalEntity: 795
               localPosition: 1.5,9.5
             2:
@@ -1102,7 +1098,7 @@ entities:
               localPosition: 0.5,9.5
             3:
               rotation: -1.5707963267948966 rad
-              protoIndex: 40
+              protoIndex: 39
               originalEntity: 1248
               localPosition: 1.5,9.5
             4:
@@ -1111,15 +1107,15 @@ entities:
               localPosition: 0.5,7.5
             5:
               rotation: -1.5707963267948966 rad
-              protoIndex: 40
+              protoIndex: 39
               originalEntity: 1256
               localPosition: 1.5,7.5
             6:
-              protoIndex: 32
+              protoIndex: 30
               originalEntity: 1386
               localPosition: 1.5,6.5
             7:
-              protoIndex: 11
+              protoIndex: 8
               originalEntity: 1210
               localPosition: 1.5,5.5
             8:
@@ -1129,7 +1125,7 @@ entities:
               localPosition: 0.5,6.5
             9:
               rotation: -1.5707963267948966 rad
-              protoIndex: 40
+              protoIndex: 39
               originalEntity: 1247
               localPosition: 1.5,5.5
             10:
@@ -1353,103 +1349,97 @@ entities:
           nextUid: 63
           entities:
             0:
-              protoIndex: 11
+              protoIndex: 8
               originalEntity: 1205
               localPosition: 0.5,14.5
             1:
-              protoIndex: 10
+              protoIndex: 12
               originalEntity: 878
               localPosition: 0.5,14.5
             2:
-              protoIndex: 1
               originalEntity: 1490
               localPosition: 4.5,14.5
             3:
               rotation: 3.141592653589793 rad
-              protoIndex: 15
+              protoIndex: 13
               originalEntity: 14
               localPosition: 3.5,14.5
             4:
-              protoIndex: 1
               originalEntity: 1492
               localPosition: 2.5,14.5
             5:
-              protoIndex: 16
+              protoIndex: 14
               originalEntity: 1267
               localPosition: 2.5,13.5
             6:
               rotation: 1.5707963267948966 rad
-              protoIndex: 11
+              protoIndex: 8
               originalEntity: 1213
               localPosition: 2.5,13.5
             7:
-              protoIndex: 17
+              protoIndex: 15
               originalEntity: 1109
               localPosition: 2.5,13.5
             8:
-              protoIndex: 1
               originalEntity: 1638
               localPosition: 1.5,13.5
             9:
-              protoIndex: 1
               originalEntity: 1481
               localPosition: 1.5,14.5
             10:
-              protoIndex: 18
+              protoIndex: 16
               originalEntity: 1362
               localPosition: 4.5,13.5
             11:
               rotation: -1.5707963267948966 rad
-              protoIndex: 11
+              protoIndex: 8
               originalEntity: 1214
               localPosition: 4.5,13.5
             12:
               rotation: 1.5707963267948966 rad
-              protoIndex: 15
+              protoIndex: 13
               originalEntity: 17
               localPosition: 1.5,12.5
             13:
-              protoIndex: 12
+              protoIndex: 9
               originalEntity: 1079
               localPosition: 0.5,10.5
             14:
               rotation: 3.141592653589793 rad
-              protoIndex: 15
+              protoIndex: 13
               originalEntity: 16
               localPosition: 4.5,10.5
             15:
-              protoIndex: 12
+              protoIndex: 9
               originalEntity: 1100
               localPosition: 3.5,10.5
             16:
               rotation: 3.141592653589793 rad
-              protoIndex: 15
+              protoIndex: 13
               originalEntity: 15
               localPosition: 2.5,10.5
             17:
-              protoIndex: 1
               originalEntity: 1592
               localPosition: 1.5,11.5
             18:
-              protoIndex: 1
               originalEntity: 1468
               localPosition: 1.5,10.5
             19:
-              protoIndex: 29
+              protoIndex: 27
               originalEntity: 1169
               localPosition: 0.5,10.5
             20:
               rotation: 1.5707963267948966 rad
-              protoIndex: 11
+              protoIndex: 8
               originalEntity: 1211
               localPosition: 2.5,11.5
             21:
-              protoIndex: 29
+              protoIndex: 27
               originalEntity: 1170
               localPosition: 3.5,10.5
             22:
               rotation: -1.5707963267948966 rad
-              protoIndex: 11
+              protoIndex: 8
               originalEntity: 1212
               localPosition: 4.5,11.5
             23:
@@ -1488,33 +1478,33 @@ entities:
               originalEntity: 535
               localPosition: 3.5,14.5
             31:
-              protoIndex: 80
-              originalEntity: 1013
-              localPosition: 3.5,14.5
+              protoIndex: 76
+              originalEntity: 718
+              localPosition: 3.5,13.5
             32:
-              protoIndex: 81
-              originalEntity: 955
-              localPosition: 3.5,14.5
+              protoIndex: 72
+              originalEntity: 534
+              localPosition: 3.5,13.5
             33:
-              protoIndex: 84
-              originalEntity: 901
-              localPosition: 3.5,14.5
+              protoIndex: 80
+              originalEntity: 1012
+              localPosition: 3.5,13.5
             34:
               protoIndex: 81
               originalEntity: 956
               localPosition: 3.5,13.5
             35:
               protoIndex: 80
-              originalEntity: 1012
-              localPosition: 3.5,13.5
+              originalEntity: 1013
+              localPosition: 3.5,14.5
             36:
-              protoIndex: 76
-              originalEntity: 718
-              localPosition: 3.5,13.5
+              protoIndex: 81
+              originalEntity: 955
+              localPosition: 3.5,14.5
             37:
-              protoIndex: 72
-              originalEntity: 534
-              localPosition: 3.5,13.5
+              protoIndex: 84
+              originalEntity: 901
+              localPosition: 3.5,14.5
             38:
               rotation: 1.5707963267948966 rad
               protoIndex: 80
@@ -1650,73 +1640,63 @@ entities:
           nextUid: 65
           entities:
             0:
-              protoIndex: 1
               originalEntity: 1632
               localPosition: 4.5,17.5
             1:
-              protoIndex: 1
               originalEntity: 1601
               localPosition: 4.5,18.5
             2:
-              protoIndex: 1
               originalEntity: 1590
               localPosition: 1.5,17.5
             3:
-              protoIndex: 1
               originalEntity: 1522
               localPosition: 1.5,18.5
             4:
-              protoIndex: 1
               originalEntity: 1531
               localPosition: 2.5,18.5
             5:
               rotation: -1.5707963267948966 rad
-              protoIndex: 13
+              protoIndex: 10
               originalEntity: 1274
               localPosition: 2.5,17.5
             6:
-              protoIndex: 1
               originalEntity: 1547
               localPosition: 1.5,16.5
             7:
-              protoIndex: 1
               originalEntity: 1540
               localPosition: 1.5,15.5
             8:
               rotation: 3.141592653589793 rad
-              protoIndex: 13
+              protoIndex: 10
               originalEntity: 1273
               localPosition: 2.5,15.5
             9:
-              protoIndex: 1
               originalEntity: 1610
               localPosition: 4.5,16.5
             10:
               rotation: -1.5707963267948966 rad
-              protoIndex: 11
+              protoIndex: 8
               originalEntity: 1218
               localPosition: 3.5,16.5
             11:
-              protoIndex: 1
               originalEntity: 1640
               localPosition: 0.5,15.5
             12:
               rotation: -1.5707963267948966 rad
-              protoIndex: 11
+              protoIndex: 8
               originalEntity: 1215
               localPosition: 0.5,17.5
             13:
-              protoIndex: 1
               originalEntity: 1591
               localPosition: 4.5,15.5
             14:
               rotation: 3.141592653589793 rad
-              protoIndex: 15
+              protoIndex: 13
               originalEntity: 23
               localPosition: 3.5,18.5
             15:
               rotation: 3.141592653589793 rad
-              protoIndex: 15
+              protoIndex: 13
               originalEntity: 13
               localPosition: 0.5,18.5
             16:
@@ -1834,72 +1814,72 @@ entities:
               originalEntity: 559
               localPosition: 2.5,19.5
             43:
+              protoIndex: 76
+              originalEntity: 735
+              localPosition: 0.5,19.5
+            44:
+              protoIndex: 72
+              originalEntity: 561
+              localPosition: 0.5,19.5
+            45:
+              protoIndex: 84
+              originalEntity: 902
+              localPosition: 0.5,18.5
+            46:
+              protoIndex: 72
+              originalEntity: 575
+              localPosition: 0.5,18.5
+            47:
+              protoIndex: 72
+              originalEntity: 574
+              localPosition: 0.5,17.5
+            48:
               protoIndex: 80
               originalEntity: 1015
               localPosition: 3.5,17.5
-            44:
+            49:
               protoIndex: 81
               originalEntity: 953
               localPosition: 3.5,17.5
-            45:
+            50:
               rotation: 4.71238898038469 rad
               protoIndex: 89
               originalEntity: 1044
               localPosition: 3.5,16.5
-            46:
+            51:
               rotation: 1.5707963267948966 rad
               protoIndex: 91
               originalEntity: 1048
               localPosition: 3.5,16.5
-            47:
+            52:
               protoIndex: 76
               originalEntity: 721
               localPosition: 3.5,16.5
-            48:
+            53:
               protoIndex: 72
               originalEntity: 537
               localPosition: 3.5,16.5
-            49:
+            54:
               rotation: 1.5707963267948966 rad
               protoIndex: 82
               originalEntity: 1056
               localPosition: 2.5,16.5
-            50:
+            55:
               protoIndex: 76
               originalEntity: 743
               localPosition: 1.5,16.5
-            51:
+            56:
               protoIndex: 72
               originalEntity: 396
               localPosition: 1.5,16.5
-            52:
+            57:
               protoIndex: 76
               originalEntity: 742
               localPosition: 2.5,16.5
-            53:
+            58:
               protoIndex: 72
               originalEntity: 401
               localPosition: 2.5,16.5
-            54:
-              protoIndex: 72
-              originalEntity: 574
-              localPosition: 0.5,17.5
-            55:
-              protoIndex: 76
-              originalEntity: 735
-              localPosition: 0.5,19.5
-            56:
-              protoIndex: 72
-              originalEntity: 561
-              localPosition: 0.5,19.5
-            57:
-              protoIndex: 84
-              originalEntity: 902
-              localPosition: 0.5,18.5
-            58:
-              protoIndex: 72
-              originalEntity: 575
-              localPosition: 0.5,18.5
             59:
               protoIndex: 105
               originalEntity: 827
@@ -1954,48 +1934,41 @@ entities:
           nextUid: 49
           entities:
             0:
-              protoIndex: 1
               originalEntity: 1464
               localPosition: 5.5,0.5
             1:
-              protoIndex: 1
               originalEntity: 1553
               localPosition: 5.5,3.5
             2:
-              protoIndex: 1
               originalEntity: 1583
               localPosition: 6.5,0.5
             3:
               rotation: 3.141592653589793 rad
-              protoIndex: 35
+              protoIndex: 33
               originalEntity: 1195
               localPosition: 6.5,1.5
             4:
-              protoIndex: 1
               originalEntity: 1554
               localPosition: 6.5,3.5
             5:
-              protoIndex: 29
+              protoIndex: 27
               originalEntity: 1160
               localPosition: 6.5,4.5
             6:
-              protoIndex: 12
+              protoIndex: 9
               originalEntity: 1088
               localPosition: 6.5,4.5
             7:
-              protoIndex: 1
               originalEntity: 1607
               localPosition: 7.5,0.5
             8:
-              protoIndex: 1
               originalEntity: 1611
               localPosition: 7.5,1.5
             9:
-              protoIndex: 1
               originalEntity: 1628
               localPosition: 7.5,2.5
             10:
-              protoIndex: 40
+              protoIndex: 39
               originalEntity: 1245
               localPosition: 9.5,4.5
             11:
@@ -2003,16 +1976,15 @@ entities:
               originalEntity: 1139
               localPosition: 9.5,3.5
             12:
-              protoIndex: 1
               originalEntity: 1634
               localPosition: 7.5,3.5
             13:
               rotation: 3.141592653589793 rad
-              protoIndex: 60
+              protoIndex: 62
               originalEntity: 1270
               localPosition: 7.5,4.5
             14:
-              protoIndex: 40
+              protoIndex: 39
               originalEntity: 1246
               localPosition: 8.5,4.5
             15:
@@ -2020,31 +1992,31 @@ entities:
               originalEntity: 1071
               localPosition: 8.5,3.5
             16:
-              rotation: 3.141592653589793 rad
-              originalEntity: 1334
-              localPosition: 8.5,1.5
+              originalEntity: 1629
+              localPosition: 9.5,2.5
             17:
-              protoIndex: 1
               originalEntity: 1455
               localPosition: 8.5,2.5
             18:
-              protoIndex: 1
-              originalEntity: 1629
-              localPosition: 9.5,2.5
-            19:
               rotation: 3.141592653589793 rad
+              protoIndex: 6
               originalEntity: 1337
               localPosition: 9.5,1.5
-            20:
+            19:
               rotation: 3.141592653589793 rad
-              protoIndex: 12
-              originalEntity: 1102
-              localPosition: 8.5,0.5
-            21:
-              rotation: 3.141592653589793 rad
-              protoIndex: 12
+              protoIndex: 9
               originalEntity: 1104
               localPosition: 9.5,0.5
+            20:
+              rotation: 3.141592653589793 rad
+              protoIndex: 6
+              originalEntity: 1334
+              localPosition: 8.5,1.5
+            21:
+              rotation: 3.141592653589793 rad
+              protoIndex: 9
+              originalEntity: 1102
+              localPosition: 8.5,0.5
             22:
               protoIndex: 72
               originalEntity: 504
@@ -2191,11 +2163,10 @@ entities:
           entities:
             0:
               rotation: -1.5707963267948966 rad
-              protoIndex: 11
+              protoIndex: 8
               originalEntity: 1206
               localPosition: 5.5,9.5
             1:
-              protoIndex: 1
               originalEntity: 1494
               localPosition: 5.5,6.5
             2:
@@ -2204,7 +2175,7 @@ entities:
               localPosition: 8.5,8.5
             3:
               rotation: -1.5707963267948966 rad
-              protoIndex: 40
+              protoIndex: 39
               originalEntity: 1254
               localPosition: 8.5,9.5
             4:
@@ -2216,12 +2187,12 @@ entities:
               originalEntity: 1676
               localPosition: 7.5,9.5
             6:
-              protoIndex: 32
+              protoIndex: 30
               originalEntity: 1400
               localPosition: 6.5,9.5
             7:
               rotation: -1.5707963267948966 rad
-              protoIndex: 15
+              protoIndex: 13
               originalEntity: 18
               localPosition: 6.5,8.5
             8:
@@ -2229,7 +2200,7 @@ entities:
               originalEntity: 45
               localPosition: 9.5,8.5
             9:
-              protoIndex: 35
+              protoIndex: 33
               originalEntity: 1191
               localPosition: 9.5,9.5
             10:
@@ -2237,26 +2208,24 @@ entities:
               originalEntity: 46
               localPosition: 9.5,9.5
             11:
-              protoIndex: 1
               originalEntity: 1497
               localPosition: 6.5,7.5
             12:
-              protoIndex: 1
               originalEntity: 1484
               localPosition: 6.5,6.5
             13:
               rotation: 1.5707963267948966 rad
-              protoIndex: 35
+              protoIndex: 33
               originalEntity: 1190
               localPosition: 7.5,6.5
             14:
               rotation: -1.5707963267948966 rad
-              protoIndex: 40
+              protoIndex: 39
               originalEntity: 1253
               localPosition: 8.5,8.5
             15:
               rotation: -1.5707963267948966 rad
-              protoIndex: 40
+              protoIndex: 39
               originalEntity: 1252
               localPosition: 8.5,7.5
             16:
@@ -2269,7 +2238,7 @@ entities:
               localPosition: 9.5,7.5
             18:
               rotation: -1.5707963267948966 rad
-              protoIndex: 16
+              protoIndex: 14
               originalEntity: 1265
               localPosition: 8.5,6.5
             19:
@@ -2277,7 +2246,7 @@ entities:
               originalEntity: 43
               localPosition: 8.5,6.5
             20:
-              protoIndex: 40
+              protoIndex: 39
               originalEntity: 1255
               localPosition: 9.5,6.5
             21:
@@ -2285,11 +2254,11 @@ entities:
               originalEntity: 41
               localPosition: 9.5,6.5
             22:
-              protoIndex: 29
+              protoIndex: 27
               originalEntity: 1161
               localPosition: 6.5,5.5
             23:
-              protoIndex: 12
+              protoIndex: 9
               originalEntity: 1099
               localPosition: 6.5,5.5
             24:
@@ -2550,93 +2519,84 @@ entities:
           entities:
             0:
               rotation: 1.5707963267948966 rad
-              protoIndex: 15
+              protoIndex: 13
               originalEntity: 24
               localPosition: 5.5,12.5
             1:
-              protoIndex: 1
               originalEntity: 1491
               localPosition: 8.5,14.5
             2:
-              protoIndex: 1
               originalEntity: 1482
               localPosition: 9.5,14.5
             3:
-              protoIndex: 1
               originalEntity: 1500
               localPosition: 9.5,13.5
             4:
-              protoIndex: 20
-              originalEntity: invalid
+              protoIndex: 18
+              originalEntity: 1304
               localPosition: 9.5,12.5
             5:
-              protoIndex: 1
               originalEntity: 1526
               localPosition: 6.5,14.5
             6:
-              protoIndex: 1
               originalEntity: 1495
               localPosition: 5.5,14.5
             7:
-              protoIndex: 1
               originalEntity: 1493
               localPosition: 5.5,13.5
             8:
-              protoIndex: 22
+              protoIndex: 20
               originalEntity: 1184
               localPosition: 6.5,13.5
             9:
-              protoIndex: 1
               originalEntity: 1498
               localPosition: 7.5,14.5
             10:
-              protoIndex: 23
+              protoIndex: 21
               originalEntity: 1323
               localPosition: 7.5,13.5
             11:
-              protoIndex: 22
+              protoIndex: 20
               originalEntity: 1185
               localPosition: 8.5,13.5
             12:
-              protoIndex: 24
+              protoIndex: 22
               originalEntity: 794
               localPosition: 8.5,13.5
             13:
-              protoIndex: 1
               originalEntity: 1551
               localPosition: 5.5,11.5
             14:
-              protoIndex: 1
               originalEntity: 1466
               localPosition: 5.5,10.5
             15:
-              protoIndex: 32
+              protoIndex: 30
               originalEntity: 1387
               localPosition: 7.5,10.5
             16:
-              protoIndex: 32
+              protoIndex: 30
               originalEntity: 1384
               localPosition: 6.5,10.5
             17:
-              protoIndex: 32
+              protoIndex: 30
               originalEntity: 1382
               localPosition: 8.5,10.5
             18:
-              protoIndex: 23
+              protoIndex: 21
               originalEntity: 1313
               localPosition: 7.5,11.5
             19:
               rotation: 3.141592653589793 rad
-              protoIndex: 22
+              protoIndex: 20
               originalEntity: 1182
               localPosition: 7.5,11.5
             20:
               rotation: 3.141592653589793 rad
-              protoIndex: 22
+              protoIndex: 20
               originalEntity: 1183
               localPosition: 9.5,11.5
             21:
-              protoIndex: 32
+              protoIndex: 30
               originalEntity: 1385
               localPosition: 9.5,10.5
             22:
@@ -2784,78 +2744,76 @@ entities:
           nextUid: 44
           entities:
             0:
-              protoIndex: 1
               originalEntity: 1600
               localPosition: 5.5,18.5
             1:
-              protoIndex: 1
               originalEntity: 1598
               localPosition: 6.5,18.5
             2:
               rotation: 1.5707963267948966 rad
-              protoIndex: 25
+              protoIndex: 23
               originalEntity: 1283
               localPosition: 5.5,17.5
             3:
               rotation: 1.5707963267948966 rad
-              protoIndex: 26
+              protoIndex: 24
               originalEntity: 1285
               localPosition: 5.5,16.5
             4:
               rotation: 1.5707963267948966 rad
-              protoIndex: 27
+              protoIndex: 25
               originalEntity: 1198
               localPosition: 5.5,16.5
             5:
-              protoIndex: 28
+              protoIndex: 26
               originalEntity: 1284
               localPosition: 6.5,17.5
             6:
-              protoIndex: 1
               originalEntity: 1527
               localPosition: 8.5,18.5
             7:
-              protoIndex: 1
               originalEntity: 1514
               localPosition: 9.5,18.5
             8:
               rotation: -1.5707963267948966 rad
+              protoIndex: 6
               originalEntity: 1338
               localPosition: 9.5,15.5
             9:
-              protoIndex: 29
+              protoIndex: 27
               originalEntity: 1166
               localPosition: 8.5,15.5
             10:
-              protoIndex: 12
+              protoIndex: 9
               originalEntity: 1091
               localPosition: 8.5,15.5
             11:
               rotation: -1.5707963267948966 rad
+              protoIndex: 6
               originalEntity: 1340
               localPosition: 9.5,17.5
             12:
-              protoIndex: 29
+              protoIndex: 27
               originalEntity: 1168
               localPosition: 8.5,17.5
             13:
-              protoIndex: 12
+              protoIndex: 9
               originalEntity: 1090
               localPosition: 8.5,17.5
             14:
               rotation: -1.5707963267948966 rad
+              protoIndex: 6
               originalEntity: 1342
               localPosition: 9.5,16.5
             15:
-              protoIndex: 29
+              protoIndex: 27
               originalEntity: 1167
               localPosition: 8.5,16.5
             16:
-              protoIndex: 12
+              protoIndex: 9
               originalEntity: 1089
               localPosition: 8.5,16.5
             17:
-              protoIndex: 1
               originalEntity: 1528
               localPosition: 8.5,19.5
             18:
@@ -2996,93 +2954,84 @@ entities:
           nextUid: 35
           entities:
             0:
-              protoIndex: 1
               originalEntity: 1475
               localPosition: 14.5,0.5
             1:
-              protoIndex: 1
               originalEntity: 1635
               localPosition: 11.5,4.5
             2:
-              protoIndex: 1
               originalEntity: 1612
               localPosition: 12.5,4.5
             3:
-              protoIndex: 32
+              protoIndex: 30
               originalEntity: 1423
               localPosition: 13.5,4.5
             4:
               rotation: -1.5707963267948966 rad
-              protoIndex: 21
+              protoIndex: 19
               originalEntity: 1376
               localPosition: 13.5,4.5
             5:
               rotation: 3.141592653589793 rad
-              protoIndex: 12
+              protoIndex: 9
               originalEntity: 1077
               localPosition: 13.5,1.5
             6:
-              protoIndex: 1
               originalEntity: 1518
               localPosition: 14.5,2.5
             7:
-              protoIndex: 1
               originalEntity: 1444
               localPosition: 14.5,1.5
             8:
               rotation: 3.141592653589793 rad
-              protoIndex: 12
+              protoIndex: 9
               originalEntity: 1101
               localPosition: 12.5,1.5
             9:
               rotation: 3.141592653589793 rad
+              protoIndex: 6
               originalEntity: 1336
               localPosition: 11.5,2.5
             10:
               rotation: 3.141592653589793 rad
-              protoIndex: 12
+              protoIndex: 9
               originalEntity: 1098
               localPosition: 11.5,1.5
             11:
-              protoIndex: 1
               originalEntity: 1454
               localPosition: 11.5,3.5
             12:
               rotation: -1.5707963267948966 rad
-              protoIndex: 21
+              protoIndex: 19
               originalEntity: 1368
               localPosition: 11.5,3.5
             13:
-              rotation: 3.141592653589793 rad
-              protoIndex: 2
-              originalEntity: 1349
-              localPosition: 13.5,2.5
-            14:
-              protoIndex: 1
               originalEntity: 1447
               localPosition: 14.5,3.5
+            14:
+              rotation: 3.141592653589793 rad
+              protoIndex: 37
+              originalEntity: 1349
+              localPosition: 13.5,2.5
             15:
-              protoIndex: 1
               originalEntity: 1608
               localPosition: 10.5,3.5
             16:
               rotation: 1.5707963267948966 rad
-              protoIndex: 60
+              protoIndex: 62
               originalEntity: 1269
               localPosition: 10.5,4.5
             17:
-              protoIndex: 1
               originalEntity: 1533
               localPosition: 10.5,2.5
             18:
-              protoIndex: 1
-              originalEntity: 1627
-              localPosition: 10.5,1.5
-            19:
               rotation: 3.141592653589793 rad
-              protoIndex: 3
+              protoIndex: 5
               originalEntity: 1657
               localPosition: 10.5,0.5
+            19:
+              originalEntity: 1627
+              localPosition: 10.5,1.5
             20:
               protoIndex: 72
               originalEntity: 515
@@ -3175,84 +3124,87 @@ entities:
           nextUid: 50
           entities:
             0:
+              rotation: -1.5707963267948966 rad
+              protoIndex: 6
+              originalEntity: 1347
+              localPosition: 14.5,6.5
+            1:
+              rotation: -1.5707963267948966 rad
+              protoIndex: 6
+              originalEntity: 1335
+              localPosition: 14.5,7.5
+            2:
               protoIndex: 66
               originalEntity: 1298
               localPosition: 12.5,7.5
-            1:
+            3:
               protoIndex: 66
               originalEntity: 1297
               localPosition: 11.5,7.5
-            2:
+            4:
+              rotation: -1.5707963267948966 rad
+              protoIndex: 19
+              originalEntity: 1374
+              localPosition: 13.5,6.5
+            5:
+              protoIndex: 30
+              originalEntity: 1419
+              localPosition: 13.5,6.5
+            6:
+              rotation: -1.5707963267948966 rad
+              protoIndex: 33
+              originalEntity: 1192
+              localPosition: 12.5,6.5
+            7:
+              protoIndex: 30
+              originalEntity: 1420
+              localPosition: 13.5,7.5
+            8:
+              rotation: -1.5707963267948966 rad
+              protoIndex: 19
+              originalEntity: 1365
+              localPosition: 13.5,7.5
+            9:
               rotation: -1.5707963267948966 rad
               protoIndex: 67
               originalEntity: 1437
               localPosition: 14.5,8.5
-            3:
-              protoIndex: 32
+            10:
+              protoIndex: 30
               originalEntity: 1394
               localPosition: 13.5,8.5
-            4:
-              rotation: -1.5707963267948966 rad
-              originalEntity: 1335
-              localPosition: 14.5,7.5
-            5:
-              protoIndex: 32
-              originalEntity: 1420
-              localPosition: 13.5,7.5
-            6:
-              rotation: -1.5707963267948966 rad
-              protoIndex: 21
-              originalEntity: 1365
-              localPosition: 13.5,7.5
-            7:
-              rotation: -1.5707963267948966 rad
-              originalEntity: 1347
-              localPosition: 14.5,6.5
-            8:
-              rotation: -1.5707963267948966 rad
-              protoIndex: 21
-              originalEntity: 1374
-              localPosition: 13.5,6.5
-            9:
-              protoIndex: 32
-              originalEntity: 1419
-              localPosition: 13.5,6.5
-            10:
-              rotation: -1.5707963267948966 rad
-              protoIndex: 35
-              originalEntity: 1192
-              localPosition: 12.5,6.5
             11:
-              protoIndex: 32
+              protoIndex: 30
               originalEntity: 1393
               localPosition: 12.5,8.5
             12:
-              protoIndex: 32
+              protoIndex: 30
               originalEntity: 1390
               localPosition: 11.5,8.5
             13:
-              originalEntity: 1341
-              localPosition: 12.5,9.5
-            14:
               rotation: -1.5707963267948966 rad
               protoIndex: 67
               originalEntity: 1438
               localPosition: 13.5,9.5
-            15:
-              protoIndex: 32
+            14:
+              protoIndex: 30
               originalEntity: 1391
               localPosition: 11.5,9.5
-            16:
+            15:
               rotation: -1.5707963267948966 rad
-              protoIndex: 21
+              protoIndex: 19
               originalEntity: 1364
               localPosition: 11.5,9.5
+            16:
+              protoIndex: 6
+              originalEntity: 1341
+              localPosition: 12.5,9.5
             17:
               protoIndex: 68
               originalEntity: 47
               localPosition: 10.5,9.5
             18:
-              protoIndex: 16
+              protoIndex: 14
               originalEntity: 1264
               localPosition: 10.5,6.5
             19:
@@ -3265,7 +3217,7 @@ entities:
               localPosition: 10.5,8.5
             21:
               rotation: 1.5707963267948966 rad
-              protoIndex: 40
+              protoIndex: 39
               originalEntity: 1263
               localPosition: 10.5,7.5
             22:
@@ -3273,12 +3225,12 @@ entities:
               originalEntity: 39
               localPosition: 10.5,7.5
             23:
-              protoIndex: 32
+              protoIndex: 30
               originalEntity: 1383
               localPosition: 13.5,5.5
             24:
               rotation: -1.5707963267948966 rad
-              protoIndex: 21
+              protoIndex: 19
               originalEntity: 1375
               localPosition: 13.5,5.5
             25:
@@ -3413,69 +3365,62 @@ entities:
           nextUid: 19
           entities:
             0:
-              protoIndex: 1
               originalEntity: 1502
               localPosition: 11.5,12.5
             1:
               rotation: -1.5707963267948966 rad
-              protoIndex: 21
+              protoIndex: 19
               originalEntity: 1378
               localPosition: 11.5,12.5
             2:
-              protoIndex: 1
               originalEntity: 1515
               localPosition: 11.5,13.5
             3:
               rotation: -1.5707963267948966 rad
-              protoIndex: 21
+              protoIndex: 19
               originalEntity: 1377
               localPosition: 11.5,13.5
             4:
-              protoIndex: 1
               originalEntity: 1501
               localPosition: 10.5,12.5
             5:
-              protoIndex: 1
               originalEntity: 1452
               localPosition: 10.5,13.5
             6:
               rotation: -1.5707963267948966 rad
-              protoIndex: 3
+              protoIndex: 5
               originalEntity: 1661
               localPosition: 11.5,14.5
             7:
-              protoIndex: 1
               originalEntity: 1451
               localPosition: 10.5,14.5
             8:
-              protoIndex: 1
               originalEntity: 1503
               localPosition: 11.5,11.5
             9:
               rotation: -1.5707963267948966 rad
-              protoIndex: 21
+              protoIndex: 19
               originalEntity: 1367
               localPosition: 11.5,11.5
             10:
-              protoIndex: 32
+              protoIndex: 30
               originalEntity: 1389
               localPosition: 11.5,10.5
             11:
               rotation: -1.5707963267948966 rad
-              protoIndex: 21
+              protoIndex: 19
               originalEntity: 1366
               localPosition: 11.5,10.5
             12:
               rotation: -1.5707963267948966 rad
-              protoIndex: 63
+              protoIndex: 65
               originalEntity: 1107
               localPosition: 12.5,10.5
             13:
-              protoIndex: 1
               originalEntity: 1453
               localPosition: 10.5,11.5
             14:
-              protoIndex: 32
+              protoIndex: 30
               originalEntity: 1388
               localPosition: 10.5,10.5
             15:
@@ -3527,25 +3472,23 @@ entities:
           entities:
             0:
               rotation: 1.5707963267948966 rad
-              protoIndex: 6
+              protoIndex: 4
               originalEntity: 1666
               localPosition: 12.5,17.5
             1:
-              protoIndex: 1
               originalEntity: 1488
               localPosition: 11.5,18.5
             2:
-              protoIndex: 1
               originalEntity: 1513
               localPosition: 10.5,18.5
             3:
               rotation: -1.5707963267948966 rad
-              protoIndex: 3
+              protoIndex: 5
               originalEntity: 1650
               localPosition: 11.5,19.5
             4:
               rotation: 1.5707963267948966 rad
-              protoIndex: 4
+              protoIndex: 2
               originalEntity: 1233
               localPosition: 12.5,18.5
             5:
@@ -3607,89 +3550,75 @@ entities:
           nextUid: 33
           entities:
             0:
-              protoIndex: 1
-              originalEntity: 1575
-              localPosition: 19.5,3.5
-            1:
-              protoIndex: 1
-              originalEntity: 1574
-              localPosition: 19.5,4.5
-            2:
-              protoIndex: 1
-              originalEntity: 1565
-              localPosition: 19.5,2.5
-            3:
-              protoIndex: 1
-              originalEntity: 1578
-              localPosition: 17.5,2.5
-            4:
-              protoIndex: 1
-              originalEntity: 1507
-              localPosition: 18.5,3.5
-            5:
-              protoIndex: 1
-              originalEntity: 1559
-              localPosition: 18.5,4.5
-            6:
               rotation: 3.141592653589793 rad
-              protoIndex: 4
-              originalEntity: 1235
-              localPosition: 17.5,4.5
-            7:
-              protoIndex: 1
-              originalEntity: 1577
-              localPosition: 15.5,2.5
-            8:
-              protoIndex: 1
-              originalEntity: 1485
-              localPosition: 18.5,2.5
-            9:
-              protoIndex: 1
-              originalEntity: 1446
-              localPosition: 16.5,2.5
-            10:
-              protoIndex: 1
-              originalEntity: 1472
-              localPosition: 17.5,3.5
-            11:
-              protoIndex: 1
-              originalEntity: 1509
-              localPosition: 15.5,3.5
-            12:
-              protoIndex: 1
-              originalEntity: 1457
-              localPosition: 16.5,3.5
-            13:
-              rotation: 3.141592653589793 rad
-              protoIndex: 3
-              originalEntity: 1660
-              localPosition: 19.5,0.5
-            14:
-              protoIndex: 1
-              originalEntity: 1557
-              localPosition: 18.5,0.5
-            15:
-              protoIndex: 1
-              originalEntity: 1641
-              localPosition: 19.5,1.5
-            16:
-              protoIndex: 1
-              originalEntity: 1504
-              localPosition: 18.5,1.5
-            17:
-              rotation: 3.141592653589793 rad
-              protoIndex: 2
-              originalEntity: 1350
-              localPosition: 17.5,0.5
-            18:
-              rotation: 3.141592653589793 rad
+              protoIndex: 6
               originalEntity: 1332
               localPosition: 15.5,1.5
-            19:
+            1:
               rotation: 1.5707963267948966 rad
-              protoIndex: 12
+              protoIndex: 9
               originalEntity: 1097
               localPosition: 15.5,0.5
+            2:
+              rotation: 3.141592653589793 rad
+              protoIndex: 37
+              originalEntity: 1350
+              localPosition: 17.5,0.5
+            3:
+              rotation: 3.141592653589793 rad
+              protoIndex: 5
+              originalEntity: 1660
+              localPosition: 19.5,0.5
+            4:
+              originalEntity: 1557
+              localPosition: 18.5,0.5
+            5:
+              originalEntity: 1641
+              localPosition: 19.5,1.5
+            6:
+              originalEntity: 1504
+              localPosition: 18.5,1.5
+            7:
+              originalEntity: 1575
+              localPosition: 19.5,3.5
+            8:
+              originalEntity: 1574
+              localPosition: 19.5,4.5
+            9:
+              originalEntity: 1565
+              localPosition: 19.5,2.5
+            10:
+              originalEntity: 1578
+              localPosition: 17.5,2.5
+            11:
+              originalEntity: 1507
+              localPosition: 18.5,3.5
+            12:
+              originalEntity: 1559
+              localPosition: 18.5,4.5
+            13:
+              rotation: 3.141592653589793 rad
+              protoIndex: 2
+              originalEntity: 1235
+              localPosition: 17.5,4.5
+            14:
+              originalEntity: 1485
+              localPosition: 18.5,2.5
+            15:
+              originalEntity: 1446
+              localPosition: 16.5,2.5
+            16:
+              originalEntity: 1472
+              localPosition: 17.5,3.5
+            17:
+              originalEntity: 1509
+              localPosition: 15.5,3.5
+            18:
+              originalEntity: 1457
+              localPosition: 16.5,3.5
+            19:
+              originalEntity: 1577
+              localPosition: 15.5,2.5
             20:
               protoIndex: 72
               originalEntity: 521
@@ -3772,25 +3701,22 @@ entities:
           nextUid: 10
           entities:
             0:
-              protoIndex: 1
               originalEntity: 1579
               localPosition: 19.5,6.5
             1:
               rotation: 3.141592653589793 rad
-              protoIndex: 4
+              protoIndex: 2
               originalEntity: 1234
               localPosition: 18.5,6.5
             2:
-              protoIndex: 1
               originalEntity: 1560
               localPosition: 18.5,5.5
             3:
-              protoIndex: 1
               originalEntity: 1561
               localPosition: 19.5,5.5
             4:
               rotation: -1.5707963267948966 rad
-              protoIndex: 2
+              protoIndex: 37
               originalEntity: 1354
               localPosition: 15.5,5.5
             5:
@@ -3844,104 +3770,89 @@ entities:
           nextUid: 32
           entities:
             0:
-              protoIndex: 1
               originalEntity: 1478
               localPosition: -10.5,3.5
             1:
               rotation: 1.5707963267948966 rad
-              protoIndex: 40
+              protoIndex: 39
               originalEntity: 1262
               localPosition: -10.5,4.5
             2:
               rotation: 3.141592653589793 rad
-              protoIndex: 4
+              protoIndex: 2
               originalEntity: 1236
               localPosition: -10.5,4.5
             3:
-              protoIndex: 59
+              protoIndex: 61
               originalEntity: 1141
               localPosition: -10.5,4.5
             4:
-              protoIndex: 1
               originalEntity: 1539
               localPosition: -11.5,3.5
             5:
-              protoIndex: 1
               originalEntity: 1486
               localPosition: -11.5,4.5
             6:
-              protoIndex: 1
               originalEntity: 1536
               localPosition: -13.5,4.5
             7:
               rotation: -1.5707963267948966 rad
-              protoIndex: 4
+              protoIndex: 2
               originalEntity: 1238
               localPosition: -14.5,4.5
             8:
               rotation: 1.5707963267948966 rad
-              protoIndex: 3
+              protoIndex: 5
               originalEntity: 1656
               localPosition: -14.5,2.5
             9:
-              protoIndex: 1
               originalEntity: 1595
               localPosition: -13.5,2.5
             10:
-              protoIndex: 1
               originalEntity: 1558
               localPosition: -14.5,3.5
             11:
-              protoIndex: 1
               originalEntity: 1467
               localPosition: -13.5,3.5
             12:
               rotation: 1.5707963267948966 rad
-              protoIndex: 3
+              protoIndex: 5
               originalEntity: 1659
               localPosition: -13.5,1.5
             13:
-              protoIndex: 1
               originalEntity: 1625
               localPosition: -12.5,3.5
             14:
-              protoIndex: 1
               originalEntity: 1568
               localPosition: -12.5,2.5
             15:
               rotation: -1.5707963267948966 rad
-              protoIndex: 62
+              protoIndex: 64
               originalEntity: 1669
               localPosition: -14.5,4.5
             16:
-              protoIndex: 1
               originalEntity: 1573
               localPosition: -12.5,4.5
             17:
-              protoIndex: 1
-              originalEntity: 1642
-              localPosition: -12.5,1.5
-            18:
               rotation: 1.5707963267948966 rad
-              protoIndex: 3
+              protoIndex: 5
               originalEntity: 1648
               localPosition: -12.5,0.5
-            19:
-              protoIndex: 1
+            18:
               originalEntity: 1556
               localPosition: -11.5,0.5
+            19:
+              originalEntity: 1642
+              localPosition: -12.5,1.5
             20:
-              protoIndex: 1
-              originalEntity: 1639
-              localPosition: -10.5,2.5
-            21:
-              protoIndex: 1
               originalEntity: 1567
               localPosition: -11.5,2.5
-            22:
-              protoIndex: 1
+            21:
               originalEntity: 1439
               localPosition: -11.5,1.5
+            22:
+              originalEntity: 1639
+              localPosition: -10.5,2.5
             23:
               rotation: -1.5707963267948966 rad
               protoIndex: 74
@@ -4010,41 +3921,36 @@ entities:
           entities:
             0:
               rotation: 3.141592653589793 rad
-              protoIndex: 60
+              protoIndex: 62
               originalEntity: 1271
               localPosition: -10.5,5.5
             1:
-              protoIndex: 1
               originalEntity: 1541
               localPosition: -11.5,5.5
             2:
               rotation: 3.141592653589793 rad
-              protoIndex: 4
+              protoIndex: 2
               originalEntity: 1227
               localPosition: -11.5,6.5
             3:
               rotation: 3.141592653589793 rad
-              protoIndex: 61
+              protoIndex: 63
               originalEntity: 1715
               localPosition: -12.5,7.5
             4:
-              protoIndex: 1
               originalEntity: 1626
               localPosition: -13.5,6.5
             5:
-              protoIndex: 1
               originalEntity: 1580
               localPosition: -12.5,6.5
             6:
-              protoIndex: 3
+              protoIndex: 5
               originalEntity: 1655
               localPosition: -14.5,5.5
             7:
-              protoIndex: 1
               originalEntity: 1596
               localPosition: -13.5,5.5
             8:
-              protoIndex: 1
               originalEntity: 1570
               localPosition: -12.5,5.5
             9:
@@ -4106,82 +4012,70 @@ entities:
           nextUid: 30
           entities:
             0:
-              protoIndex: 1
-              originalEntity: 1524
-              localPosition: -8.5,4.5
-            1:
-              protoIndex: 1
-              originalEntity: 1614
-              localPosition: -9.5,3.5
-            2:
-              protoIndex: 59
-              originalEntity: 1140
-              localPosition: -9.5,4.5
-            3:
-              rotation: 3.141592653589793 rad
-              protoIndex: 2
-              originalEntity: 1355
-              localPosition: -9.5,0.5
-            4:
-              protoIndex: 1
-              originalEntity: 1477
-              localPosition: -7.5,0.5
-            5:
-              rotation: 3.141592653589793 rad
-              protoIndex: 12
-              originalEntity: 1096
-              localPosition: -8.5,0.5
-            6:
-              protoIndex: 1
-              originalEntity: 1510
-              localPosition: -9.5,2.5
-            7:
-              protoIndex: 1
-              originalEntity: 1543
-              localPosition: -8.5,2.5
-            8:
-              protoIndex: 1
-              originalEntity: 1476
-              localPosition: -7.5,2.5
-            9:
-              protoIndex: 1
-              originalEntity: 1458
-              localPosition: -8.5,3.5
-            10:
-              protoIndex: 1
-              originalEntity: 1572
-              localPosition: -7.5,4.5
-            11:
-              protoIndex: 1
-              originalEntity: 1449
-              localPosition: -7.5,3.5
-            12:
-              rotation: 3.141592653589793 rad
-              protoIndex: 2
-              originalEntity: 1348
-              localPosition: -5.5,2.5
-            13:
-              protoIndex: 1
-              originalEntity: 1637
-              localPosition: -6.5,4.5
-            14:
-              protoIndex: 1
-              originalEntity: 1636
-              localPosition: -5.5,4.5
-            15:
-              protoIndex: 1
               originalEntity: 1462
               localPosition: -7.5,1.5
-            16:
+            1:
               rotation: 3.141592653589793 rad
-              protoIndex: 12
+              protoIndex: 9
               originalEntity: 1086
               localPosition: -6.5,1.5
-            17:
+            2:
               rotation: 3.141592653589793 rad
-              protoIndex: 12
+              protoIndex: 9
               originalEntity: 1083
               localPosition: -5.5,1.5
+            3:
+              originalEntity: 1572
+              localPosition: -7.5,4.5
+            4:
+              originalEntity: 1449
+              localPosition: -7.5,3.5
+            5:
+              originalEntity: 1637
+              localPosition: -6.5,4.5
+            6:
+              originalEntity: 1636
+              localPosition: -5.5,4.5
+            7:
+              rotation: 3.141592653589793 rad
+              protoIndex: 37
+              originalEntity: 1348
+              localPosition: -5.5,2.5
+            8:
+              originalEntity: 1524
+              localPosition: -8.5,4.5
+            9:
+              originalEntity: 1614
+              localPosition: -9.5,3.5
+            10:
+              protoIndex: 61
+              originalEntity: 1140
+              localPosition: -9.5,4.5
+            11:
+              rotation: 3.141592653589793 rad
+              protoIndex: 37
+              originalEntity: 1355
+              localPosition: -9.5,0.5
+            12:
+              originalEntity: 1477
+              localPosition: -7.5,0.5
+            13:
+              rotation: 3.141592653589793 rad
+              protoIndex: 9
+              originalEntity: 1096
+              localPosition: -8.5,0.5
+            14:
+              originalEntity: 1510
+              localPosition: -9.5,2.5
+            15:
+              originalEntity: 1543
+              localPosition: -8.5,2.5
+            16:
+              originalEntity: 1476
+              localPosition: -7.5,2.5
+            17:
+              originalEntity: 1458
+              localPosition: -8.5,3.5
             18:
               protoIndex: 72
               originalEntity: 479
@@ -4260,29 +4154,29 @@ entities:
           nextUid: 17
           entities:
             0:
-              protoIndex: 32
+              protoIndex: 30
               originalEntity: 1432
               localPosition: -6.5,9.5
             1:
-              protoIndex: 32
+              protoIndex: 30
               originalEntity: 1431
               localPosition: -7.5,9.5
             2:
-              protoIndex: 64
+              protoIndex: 58
               originalEntity: 1280
               localPosition: -7.5,8.5
             3:
               rotation: -1.5707963267948966 rad
-              protoIndex: 40
+              protoIndex: 39
               originalEntity: 1261
               localPosition: -7.5,8.5
             4:
               rotation: 1.5707963267948966 rad
-              protoIndex: 40
+              protoIndex: 39
               originalEntity: 1243
               localPosition: -6.5,8.5
             5:
-              protoIndex: 65
+              protoIndex: 59
               originalEntity: 1157
               localPosition: -6.5,8.5
             6:
@@ -4359,7 +4253,7 @@ entities:
           nextUid: 4
           entities:
             0:
-              protoIndex: 3
+              protoIndex: 5
               originalEntity: 1654
               localPosition: -5.5,14.5
             1:
@@ -4407,13 +4301,13 @@ entities:
             0:
               rotation: -1.5707963267948966 rad
               protoIndex: 4
-              originalEntity: 1232
-              localPosition: -5.5,18.5
-            1:
-              rotation: -1.5707963267948966 rad
-              protoIndex: 6
               originalEntity: 1667
               localPosition: -5.5,17.5
+            1:
+              rotation: -1.5707963267948966 rad
+              protoIndex: 2
+              originalEntity: 1232
+              localPosition: -5.5,18.5
             2:
               rotation: -1.5707963267948966 rad
               protoIndex: 73
@@ -4453,90 +4347,81 @@ entities:
           nextUid: 40
           entities:
             0:
-              protoIndex: 1
               originalEntity: 1499
               localPosition: -3.5,4.5
             1:
-              protoIndex: 1
               originalEntity: 1440
               localPosition: -0.5,3.5
             2:
-              protoIndex: 1
               originalEntity: 1489
               localPosition: -3.5,3.5
             3:
               rotation: 1.5707963267948966 rad
-              protoIndex: 11
+              protoIndex: 8
               originalEntity: 1207
               localPosition: -2.5,3.5
             4:
-              protoIndex: 1
               originalEntity: 1461
               localPosition: -0.5,1.5
             5:
-              protoIndex: 1
               originalEntity: 1441
               localPosition: -0.5,2.5
             6:
-              protoIndex: 1
               originalEntity: 1460
               localPosition: -0.5,0.5
             7:
-              rotation: 3.141592653589793 rad
-              originalEntity: 1343
-              localPosition: -1.5,1.5
+              originalEntity: 1508
+              localPosition: -3.5,2.5
             8:
-              protoIndex: 1
               originalEntity: 1443
               localPosition: -1.5,2.5
             9:
-              protoIndex: 1
-              originalEntity: 1508
-              localPosition: -3.5,2.5
-            10:
-              protoIndex: 1
               originalEntity: 1442
               localPosition: -2.5,2.5
-            11:
-              rotation: 3.141592653589793 rad
-              protoIndex: 12
-              originalEntity: 1103
-              localPosition: -1.5,0.5
-            12:
-              rotation: 3.141592653589793 rad
-              protoIndex: 12
-              originalEntity: 1080
-              localPosition: -2.5,0.5
-            13:
+            10:
               rotation: 1.5707963267948966 rad
-              protoIndex: 3
+              protoIndex: 5
               originalEntity: 1643
               localPosition: -3.5,0.5
+            11:
+              originalEntity: 1505
+              localPosition: -3.5,1.5
+            12:
+              rotation: 3.141592653589793 rad
+              protoIndex: 6
+              originalEntity: 1343
+              localPosition: -1.5,1.5
+            13:
+              rotation: 3.141592653589793 rad
+              protoIndex: 9
+              originalEntity: 1103
+              localPosition: -1.5,0.5
             14:
               rotation: 3.141592653589793 rad
+              protoIndex: 6
               originalEntity: 1344
               localPosition: -2.5,1.5
             15:
-              protoIndex: 1
-              originalEntity: 1505
-              localPosition: -3.5,1.5
+              rotation: 3.141592653589793 rad
+              protoIndex: 9
+              originalEntity: 1080
+              localPosition: -2.5,0.5
             16:
-              protoIndex: 1
+              rotation: 3.141592653589793 rad
+              protoIndex: 9
+              originalEntity: 1084
+              localPosition: -4.5,1.5
+            17:
               originalEntity: 1552
               localPosition: -4.5,3.5
-            17:
-              protoIndex: 1
-              originalEntity: 1530
-              localPosition: -4.5,4.5
             18:
               rotation: 3.141592653589793 rad
+              protoIndex: 6
               originalEntity: 1333
               localPosition: -4.5,2.5
             19:
-              rotation: 3.141592653589793 rad
-              protoIndex: 12
-              originalEntity: 1084
-              localPosition: -4.5,1.5
+              originalEntity: 1530
+              localPosition: -4.5,4.5
             20:
               protoIndex: 80
               originalEntity: 1037
@@ -4650,72 +4535,69 @@ entities:
           nextUid: 57
           entities:
             0:
-              protoIndex: 10
-              originalEntity: invalid
-              localPosition: -4.5,8.5
+              rotation: -1.5707963267948966 rad
+              protoIndex: 1
+              originalEntity: 298
+              localPosition: -3.5,5.5
             1:
               rotation: -1.5707963267948966 rad
-              protoIndex: 7
-              originalEntity: 298
+              protoIndex: 3
+              originalEntity: 63
               localPosition: -3.5,5.5
             2:
               rotation: -1.5707963267948966 rad
-              protoIndex: 8
-              originalEntity: 63
-              localPosition: -3.5,5.5
+              protoIndex: 1
+              originalEntity: 297
+              localPosition: -3.5,7.5
             3:
               rotation: -1.5707963267948966 rad
-              protoIndex: 7
-              originalEntity: 297
+              protoIndex: 3
+              originalEntity: 61
               localPosition: -3.5,7.5
             4:
               rotation: -1.5707963267948966 rad
-              protoIndex: 8
-              originalEntity: 61
-              localPosition: -3.5,7.5
-            5:
-              rotation: -1.5707963267948966 rad
-              protoIndex: 7
+              protoIndex: 1
               originalEntity: 299
               localPosition: -3.5,6.5
-            6:
+            5:
               rotation: -1.5707963267948966 rad
-              protoIndex: 8
+              protoIndex: 3
               originalEntity: 60
               localPosition: -3.5,6.5
-            7:
-              protoIndex: 1
+            6:
               originalEntity: 1633
               localPosition: -3.5,9.5
-            8:
-              protoIndex: 1
+            7:
               originalEntity: 1450
               localPosition: -3.5,8.5
-            9:
-              protoIndex: 11
+            8:
+              protoIndex: 8
               originalEntity: 1203
               localPosition: -2.5,9.5
-            10:
+            9:
               protoIndex: 55
               originalEntity: 1240
               localPosition: -0.5,5.5
-            11:
+            10:
               rotation: 3.141592653589793 rad
-              protoIndex: 4
+              protoIndex: 2
               originalEntity: 1223
               localPosition: -4.5,5.5
-            12:
-              protoIndex: 1
+            11:
               originalEntity: 1550
               localPosition: -4.5,9.5
-            13:
+            12:
               rotation: -1.5707963267948966 rad
-              protoIndex: 40
+              protoIndex: 39
               originalEntity: 1244
               localPosition: -4.5,8.5
-            14:
-              protoIndex: 4
+            13:
+              protoIndex: 2
               originalEntity: 1224
+              localPosition: -4.5,8.5
+            14:
+              protoIndex: 60
+              originalEntity: 877
               localPosition: -4.5,8.5
             15:
               rotation: 1.5707963267948966 rad
@@ -4920,89 +4802,83 @@ entities:
           nextUid: 45
           entities:
             0:
-              protoIndex: 1
-              originalEntity: 1624
-              localPosition: -2.5,14.5
-            1:
-              protoIndex: 1
-              originalEntity: 1597
-              localPosition: -1.5,14.5
-            2:
-              protoIndex: 1
               originalEntity: 1571
               localPosition: -3.5,14.5
-            3:
-              protoIndex: 1
+            1:
               originalEntity: 1529
               localPosition: -4.5,14.5
-            4:
+            2:
               rotation: -1.5707963267948966 rad
-              protoIndex: 7
+              protoIndex: 1
               originalEntity: 296
               localPosition: -3.5,13.5
-            5:
-              protoIndex: 4
+            3:
+              protoIndex: 2
               originalEntity: 1226
               localPosition: -4.5,13.5
-            6:
+            4:
               rotation: -1.5707963267948966 rad
-              protoIndex: 8
+              protoIndex: 3
               originalEntity: 58
               localPosition: -3.5,13.5
-            7:
+            5:
               rotation: -1.5707963267948966 rad
-              protoIndex: 7
+              protoIndex: 1
               originalEntity: 301
               localPosition: -3.5,11.5
-            8:
+            6:
               rotation: -1.5707963267948966 rad
-              protoIndex: 8
+              protoIndex: 3
               originalEntity: 62
               localPosition: -3.5,11.5
-            9:
+            7:
               rotation: -1.5707963267948966 rad
-              protoIndex: 7
+              protoIndex: 1
               originalEntity: 300
               localPosition: -3.5,12.5
-            10:
+            8:
               rotation: -1.5707963267948966 rad
-              protoIndex: 8
+              protoIndex: 3
               originalEntity: 59
               localPosition: -3.5,12.5
+            9:
+              originalEntity: 1624
+              localPosition: -2.5,14.5
+            10:
+              originalEntity: 1597
+              localPosition: -1.5,14.5
             11:
               rotation: 3.141592653589793 rad
-              protoIndex: 11
+              protoIndex: 8
               originalEntity: 1204
               localPosition: -2.5,11.5
             12:
-              protoIndex: 12
+              protoIndex: 9
               originalEntity: 1081
               localPosition: -1.5,10.5
             13:
               rotation: 3.141592653589793 rad
-              protoIndex: 4
+              protoIndex: 2
               originalEntity: 1222
               localPosition: -4.5,10.5
             14:
               rotation: -1.5707963267948966 rad
-              protoIndex: 14
+              protoIndex: 11
               originalEntity: 1179
               localPosition: -0.5,14.5
             15:
               rotation: 3.141592653589793 rad
-              protoIndex: 15
+              protoIndex: 13
               originalEntity: 19
               localPosition: -0.5,10.5
             16:
-              protoIndex: 1
               originalEntity: 1448
               localPosition: -3.5,10.5
             17:
-              protoIndex: 1
               originalEntity: 1445
               localPosition: -2.5,10.5
             18:
-              protoIndex: 29
+              protoIndex: 27
               originalEntity: 1159
               localPosition: -1.5,10.5
             19:
@@ -5139,59 +5015,52 @@ entities:
           nextUid: 34
           entities:
             0:
-              rotation: 1.5707963267948966 rad
-              originalEntity: 1339
-              localPosition: -2.5,15.5
-            1:
-              rotation: 1.5707963267948966 rad
-              originalEntity: 1345
-              localPosition: -2.5,16.5
-            2:
-              protoIndex: 1
-              originalEntity: 1549
-              localPosition: -1.5,16.5
-            3:
-              protoIndex: 1
-              originalEntity: 1606
-              localPosition: -0.5,15.5
-            4:
-              protoIndex: 1
-              originalEntity: 1521
-              localPosition: -1.5,15.5
-            5:
-              protoIndex: 1
               originalEntity: 1512
               localPosition: -3.5,18.5
-            6:
-              protoIndex: 3
+            1:
+              protoIndex: 5
               originalEntity: 1653
               localPosition: -4.5,19.5
-            7:
-              protoIndex: 1
+            2:
               originalEntity: 1487
               localPosition: -4.5,18.5
-            8:
-              rotation: 1.5707963267948966 rad
-              originalEntity: 1346
-              localPosition: -2.5,17.5
-            9:
-              protoIndex: 1
+            3:
               originalEntity: 1506
               localPosition: -1.5,17.5
-            10:
-              protoIndex: 1
+            4:
+              rotation: 1.5707963267948966 rad
+              protoIndex: 6
+              originalEntity: 1346
+              localPosition: -2.5,17.5
+            5:
               originalEntity: 1604
               localPosition: -0.5,18.5
-            11:
-              protoIndex: 1
+            6:
               originalEntity: 1523
               localPosition: -1.5,18.5
-            12:
-              protoIndex: 1
+            7:
               originalEntity: 1511
               localPosition: -2.5,18.5
+            8:
+              originalEntity: 1606
+              localPosition: -0.5,15.5
+            9:
+              originalEntity: 1549
+              localPosition: -1.5,16.5
+            10:
+              originalEntity: 1521
+              localPosition: -1.5,15.5
+            11:
+              rotation: 1.5707963267948966 rad
+              protoIndex: 6
+              originalEntity: 1345
+              localPosition: -2.5,16.5
+            12:
+              rotation: 1.5707963267948966 rad
+              protoIndex: 6
+              originalEntity: 1339
+              localPosition: -2.5,15.5
             13:
-              protoIndex: 1
               originalEntity: 1534
               localPosition: -1.5,19.5
             14:
@@ -5251,13 +5120,13 @@ entities:
               originalEntity: 569
               localPosition: -2.5,17.5
             28:
-              protoIndex: 72
-              originalEntity: 573
-              localPosition: -0.5,17.5
-            29:
               protoIndex: 76
               originalEntity: 736
               localPosition: -0.5,19.5
+            29:
+              protoIndex: 72
+              originalEntity: 573
+              localPosition: -0.5,17.5
             30:
               rotation: 3.141592653589793 rad
               protoIndex: 101
@@ -5306,57 +5175,53 @@ entities:
           nextUid: 35
           entities:
             0:
-              protoIndex: 1
-              originalEntity: 1617
-              localPosition: 1.5,-2.5
-            1:
-              protoIndex: 8
-              originalEntity: 64
-              localPosition: 2.5,-2.5
-            2:
-              protoIndex: 56
-              originalEntity: 34
-              localPosition: 2.5,-2.5
-            3:
-              protoIndex: 36
+              protoIndex: 34
               originalEntity: 1307
               localPosition: 1.5,-0.5
-            4:
-              protoIndex: 36
+            1:
+              protoIndex: 34
               originalEntity: 1308
               localPosition: 1.5,-1.5
-            5:
+            2:
               rotation: 3.141592653589793 rad
-              protoIndex: 35
+              protoIndex: 33
               originalEntity: 1186
               localPosition: 1.5,-1.5
-            6:
-              protoIndex: 1
+            3:
               originalEntity: 1615
               localPosition: 0.5,-2.5
-            7:
-              protoIndex: 1
+            4:
               originalEntity: 1619
               localPosition: 0.5,-1.5
-            8:
-              protoIndex: 1
+            5:
               originalEntity: 1620
               localPosition: 0.5,-0.5
+            6:
+              protoIndex: 35
+              originalEntity: 35
+              localPosition: 2.5,-2.5
+            7:
+              protoIndex: 3
+              originalEntity: 64
+              localPosition: 2.5,-2.5
+            8:
+              originalEntity: 1617
+              localPosition: 1.5,-2.5
             9:
-              protoIndex: 8
-              originalEntity: 65
-              localPosition: 3.5,-2.5
-            10:
-              protoIndex: 56
+              protoIndex: 35
               originalEntity: 33
               localPosition: 3.5,-2.5
+            10:
+              protoIndex: 3
+              originalEntity: 65
+              localPosition: 3.5,-2.5
             11:
-              protoIndex: 8
-              originalEntity: 66
+              protoIndex: 35
+              originalEntity: 34
               localPosition: 4.5,-2.5
             12:
-              protoIndex: 56
-              originalEntity: 35
+              protoIndex: 3
+              originalEntity: 66
               localPosition: 4.5,-2.5
             13:
               protoIndex: 72
@@ -5481,41 +5346,37 @@ entities:
           nextUid: 16
           entities:
             0:
-              protoIndex: 57
+              protoIndex: 56
               originalEntity: 1363
               localPosition: 5.5,-0.5
             1:
               rotation: 3.141592653589793 rad
-              protoIndex: 35
+              protoIndex: 33
               originalEntity: 1193
               localPosition: 5.5,-1.5
             2:
-              protoIndex: 58
+              protoIndex: 57
               originalEntity: 307
               localPosition: 5.5,-1.5
             3:
-              protoIndex: 1
               originalEntity: 1463
               localPosition: 5.5,-2.5
             4:
-              protoIndex: 1
               originalEntity: 1465
               localPosition: 6.5,-2.5
             5:
-              protoIndex: 1
               originalEntity: 1456
               localPosition: 6.5,-1.5
             6:
-              protoIndex: 1
               originalEntity: 1609
               localPosition: 6.5,-0.5
             7:
-              protoIndex: 30
+              protoIndex: 28
               originalEntity: 1673
               localPosition: 7.5,-1.5
             8:
               rotation: 3.141592653589793 rad
-              protoIndex: 3
+              protoIndex: 5
               originalEntity: 1658
               localPosition: 7.5,-0.5
             9:
@@ -5578,11 +5439,10 @@ entities:
           entities:
             0:
               rotation: 1.5707963267948966 rad
-              protoIndex: 3
+              protoIndex: 5
               originalEntity: 1647
               localPosition: 14.5,-1.5
             1:
-              protoIndex: 1
               originalEntity: 1471
               localPosition: 14.5,-0.5
         3,-1:
@@ -5616,30 +5476,28 @@ entities:
           entities:
             0:
               rotation: 1.5707963267948966 rad
-              protoIndex: 3
+              protoIndex: 5
               originalEntity: 1646
               localPosition: 18.5,-2.5
             1:
-              protoIndex: 1
               originalEntity: 1474
               localPosition: 18.5,-1.5
             2:
               rotation: 1.5707963267948966 rad
-              protoIndex: 12
+              protoIndex: 9
               originalEntity: 1078
               localPosition: 16.5,-0.5
             3:
-              protoIndex: 1
               originalEntity: 1469
               localPosition: 18.5,-0.5
             4:
               rotation: 1.5707963267948966 rad
-              protoIndex: 12
+              protoIndex: 9
               originalEntity: 1082
               localPosition: 17.5,-0.5
             5:
               rotation: 1.5707963267948966 rad
-              protoIndex: 63
+              protoIndex: 65
               originalEntity: 1105
               localPosition: 15.5,-0.5
         -3,-1:
@@ -5672,23 +5530,21 @@ entities:
           nextUid: 4
           entities:
             0:
-              rotation: 3.141592653589793 rad
-              protoIndex: 12
-              originalEntity: 1085
-              localPosition: -10.5,-0.5
-            1:
-              protoIndex: 1
               originalEntity: 1525
               localPosition: -11.5,-0.5
-            2:
+            1:
               rotation: 3.141592653589793 rad
-              protoIndex: 3
+              protoIndex: 5
               originalEntity: 1644
               localPosition: -11.5,-2.5
-            3:
-              protoIndex: 1
+            2:
               originalEntity: 1519
               localPosition: -11.5,-1.5
+            3:
+              rotation: 3.141592653589793 rad
+              protoIndex: 9
+              originalEntity: 1085
+              localPosition: -10.5,-0.5
         -2,-1:
           tiles:
           - 0
@@ -5720,21 +5576,20 @@ entities:
           entities:
             0:
               rotation: 3.141592653589793 rad
-              protoIndex: 12
+              protoIndex: 9
               originalEntity: 1087
               localPosition: -9.5,-0.5
             1:
               rotation: 3.141592653589793 rad
-              protoIndex: 3
+              protoIndex: 5
               originalEntity: 1645
               localPosition: -7.5,-1.5
             2:
-              protoIndex: 1
               originalEntity: 1470
               localPosition: -7.5,-0.5
             3:
               rotation: 3.141592653589793 rad
-              protoIndex: 63
+              protoIndex: 65
               originalEntity: 1106
               localPosition: -8.5,-0.5
         -1,-1:
@@ -5767,12 +5622,12 @@ entities:
           nextUid: 5
           entities:
             0:
-              protoIndex: 30
+              protoIndex: 28
               originalEntity: 1671
               localPosition: -0.5,-1.5
             1:
               rotation: 1.5707963267948966 rad
-              protoIndex: 3
+              protoIndex: 5
               originalEntity: 1649
               localPosition: -0.5,-0.5
             2:
@@ -5818,39 +5673,35 @@ entities:
           nextUid: 11
           entities:
             0:
-              protoIndex: 1
               originalEntity: 1496
               localPosition: 21.5,3.5
             1:
               rotation: 1.5707963267948966 rad
-              protoIndex: 62
+              protoIndex: 64
               originalEntity: 1670
               localPosition: 21.5,4.5
             2:
               rotation: 1.5707963267948966 rad
-              protoIndex: 4
+              protoIndex: 2
               originalEntity: 1237
               localPosition: 21.5,4.5
             3:
-              protoIndex: 1
               originalEntity: 1563
               localPosition: 20.5,3.5
             4:
-              protoIndex: 1
               originalEntity: 1564
               localPosition: 20.5,4.5
             5:
               rotation: 3.141592653589793 rad
-              protoIndex: 3
+              protoIndex: 5
               originalEntity: 1663
               localPosition: 20.5,1.5
             6:
               rotation: 3.141592653589793 rad
-              protoIndex: 3
+              protoIndex: 5
               originalEntity: 1652
               localPosition: 21.5,2.5
             7:
-              protoIndex: 1
               originalEntity: 1566
               localPosition: 20.5,2.5
             8:
@@ -5896,16 +5747,14 @@ entities:
           nextUid: 3
           entities:
             0:
-              protoIndex: 1
               originalEntity: 1569
               localPosition: 20.5,6.5
             1:
               rotation: -1.5707963267948966 rad
-              protoIndex: 3
+              protoIndex: 5
               originalEntity: 1651
               localPosition: 21.5,5.5
             2:
-              protoIndex: 1
               originalEntity: 1562
               localPosition: 20.5,5.5
         -1,4:
@@ -5938,64 +5787,61 @@ entities:
           nextUid: 19
           entities:
             0:
-              protoIndex: 2
-              originalEntity: 1352
-              localPosition: -3.5,20.5
-            1:
-              protoIndex: 5
-              originalEntity: 1311
-              localPosition: -0.5,20.5
-            2:
-              protoIndex: 32
+              protoIndex: 30
               originalEntity: 1404
               localPosition: -0.5,24.5
-            3:
-              protoIndex: 32
+            1:
+              protoIndex: 30
               originalEntity: 1396
               localPosition: -1.5,24.5
-            4:
-              protoIndex: 29
+            2:
+              protoIndex: 27
               originalEntity: 1162
               localPosition: -1.5,23.5
-            5:
-              protoIndex: 12
+            3:
+              protoIndex: 9
               originalEntity: 1095
               localPosition: -1.5,23.5
-            6:
-              protoIndex: 1
+            4:
               originalEntity: 1535
               localPosition: -1.5,21.5
-            7:
+            5:
               rotation: -1.5707963267948966 rad
-              protoIndex: 4
+              protoIndex: 2
               originalEntity: 1220
               localPosition: -2.5,21.5
-            8:
-              protoIndex: 29
+            6:
+              protoIndex: 27
               originalEntity: 1163
               localPosition: -1.5,22.5
-            9:
-              protoIndex: 12
+            7:
+              protoIndex: 9
               originalEntity: 1094
               localPosition: -1.5,22.5
-            10:
-              protoIndex: 1
+            8:
               originalEntity: 1545
               localPosition: -0.5,21.5
-            11:
-              protoIndex: 50
+            9:
+              protoIndex: 49
               originalEntity: 294
               localPosition: -0.5,22.5
-            12:
-              protoIndex: 1
+            10:
               originalEntity: 1589
               localPosition: -1.5,20.5
-            13:
-              protoIndex: 23
+            11:
+              protoIndex: 37
+              originalEntity: 1352
+              localPosition: -3.5,20.5
+            12:
+              protoIndex: 21
               originalEntity: 1318
               localPosition: -0.5,20.5
+            13:
+              protoIndex: 50
+              originalEntity: 1311
+              localPosition: -0.5,20.5
             14:
-              protoIndex: 11
+              protoIndex: 8
               originalEntity: 1216
               localPosition: -0.5,20.5
             15:
@@ -6046,45 +5892,45 @@ entities:
           nextUid: 20
           entities:
             0:
-              protoIndex: 32
+              protoIndex: 30
               originalEntity: 1411
               localPosition: -0.5,29.5
             1:
-              protoIndex: 32
+              protoIndex: 30
               originalEntity: 1436
               localPosition: -1.5,28.5
             2:
-              protoIndex: 32
+              protoIndex: 30
               originalEntity: 1435
               localPosition: -1.5,29.5
             3:
-              protoIndex: 32
+              protoIndex: 30
               originalEntity: 1433
               localPosition: -1.5,25.5
             4:
-              protoIndex: 36
+              protoIndex: 34
               originalEntity: 1309
               localPosition: -0.5,25.5
             5:
               rotation: -1.5707963267948966 rad
-              protoIndex: 37
-              originalEntity: 31
-              localPosition: -1.5,26.5
-            6:
-              rotation: -1.5707963267948966 rad
-              protoIndex: 8
-              originalEntity: 57
-              localPosition: -1.5,26.5
-            7:
-              rotation: -1.5707963267948966 rad
-              protoIndex: 37
-              originalEntity: 32
-              localPosition: -1.5,27.5
-            8:
-              rotation: -1.5707963267948966 rad
-              protoIndex: 8
+              protoIndex: 3
               originalEntity: 56
               localPosition: -1.5,27.5
+            6:
+              rotation: -1.5707963267948966 rad
+              protoIndex: 35
+              originalEntity: 32
+              localPosition: -1.5,27.5
+            7:
+              rotation: -1.5707963267948966 rad
+              protoIndex: 3
+              originalEntity: 57
+              localPosition: -1.5,26.5
+            8:
+              rotation: -1.5707963267948966 rad
+              protoIndex: 35
+              originalEntity: 31
+              localPosition: -1.5,26.5
             9:
               protoIndex: 72
               originalEntity: 596
@@ -6160,11 +6006,9 @@ entities:
           nextUid: 7
           entities:
             0:
-              protoIndex: 1
               originalEntity: 1630
               localPosition: -0.5,31.5
             1:
-              protoIndex: 1
               originalEntity: 1581
               localPosition: -0.5,30.5
             2:
@@ -6219,83 +6063,75 @@ entities:
           nextUid: 50
           entities:
             0:
-              protoIndex: 32
+              protoIndex: 30
               originalEntity: 1405
               localPosition: 0.5,24.5
             1:
-              protoIndex: 32
+              protoIndex: 30
               originalEntity: 1401
               localPosition: 1.5,24.5
             2:
-              protoIndex: 27
+              protoIndex: 25
               originalEntity: 1196
               localPosition: 0.5,23.5
             3:
-              protoIndex: 1
               originalEntity: 1546
               localPosition: 1.5,21.5
             4:
-              protoIndex: 1
               originalEntity: 1532
               localPosition: 0.5,21.5
             5:
-              protoIndex: 23
+              protoIndex: 21
               originalEntity: 1320
               localPosition: 1.5,20.5
             6:
-              protoIndex: 23
+              protoIndex: 21
               originalEntity: 1319
               localPosition: 0.5,20.5
             7:
-              protoIndex: 1
               originalEntity: 1576
               localPosition: 2.5,23.5
             8:
-              protoIndex: 32
+              protoIndex: 30
               originalEntity: 1428
               localPosition: 2.5,24.5
             9:
-              protoIndex: 1
               originalEntity: 1582
               localPosition: 4.5,23.5
             10:
-              protoIndex: 32
+              protoIndex: 30
               originalEntity: 1416
               localPosition: 4.5,24.5
             11:
-              protoIndex: 1
               originalEntity: 1605
               localPosition: 4.5,21.5
             12:
-              protoIndex: 1
               originalEntity: 1599
               localPosition: 4.5,20.5
             13:
               rotation: 3.141592653589793 rad
-              protoIndex: 15
+              protoIndex: 13
               originalEntity: 22
               localPosition: 3.5,20.5
             14:
               rotation: -1.5707963267948966 rad
-              protoIndex: 11
+              protoIndex: 8
               originalEntity: 1199
               localPosition: 3.5,21.5
             15:
               rotation: -1.5707963267948966 rad
-              protoIndex: 15
+              protoIndex: 13
               originalEntity: 21
               localPosition: 4.5,22.5
             16:
-              protoIndex: 1
               originalEntity: 1603
               localPosition: 2.5,20.5
             17:
-              protoIndex: 1
               originalEntity: 1602
               localPosition: 2.5,21.5
             18:
               rotation: -1.5707963267948966 rad
-              protoIndex: 15
+              protoIndex: 13
               originalEntity: 20
               localPosition: 2.5,22.5
             19:
@@ -6452,110 +6288,110 @@ entities:
           nextUid: 68
           entities:
             0:
-              protoIndex: 32
+              protoIndex: 30
               originalEntity: 1403
               localPosition: 0.5,29.5
             1:
-              protoIndex: 32
+              protoIndex: 30
               originalEntity: 1402
               localPosition: 1.5,29.5
             2:
-              protoIndex: 32
+              protoIndex: 30
               originalEntity: 1399
               localPosition: 2.5,29.5
             3:
               rotation: 3.141592653589793 rad
-              protoIndex: 8
+              protoIndex: 3
               originalEntity: 67
               localPosition: 3.5,29.5
             4:
               rotation: 3.141592653589793 rad
-              protoIndex: 33
+              protoIndex: 31
               originalEntity: 25
               localPosition: 3.5,29.5
             5:
-              protoIndex: 16
+              protoIndex: 14
               originalEntity: 1268
               localPosition: 2.5,28.5
             6:
               rotation: 1.5707963267948966 rad
-              protoIndex: 11
+              protoIndex: 8
               originalEntity: 1202
               localPosition: 2.5,28.5
             7:
-              protoIndex: 17
+              protoIndex: 15
               originalEntity: 1110
               localPosition: 2.5,28.5
             8:
               rotation: 1.5707963267948966 rad
-              protoIndex: 11
+              protoIndex: 8
               originalEntity: 1201
               localPosition: 2.5,25.5
             9:
-              protoIndex: 38
+              protoIndex: 36
               originalEntity: 1108
               localPosition: 2.5,25.5
             10:
-              protoIndex: 32
+              protoIndex: 30
               originalEntity: 1406
               localPosition: 1.5,25.5
             11:
-              protoIndex: 36
+              protoIndex: 34
               originalEntity: 1310
               localPosition: 0.5,25.5
             12:
-              protoIndex: 32
+              protoIndex: 30
               originalEntity: 1410
               localPosition: 1.5,28.5
             13:
               rotation: -1.5707963267948966 rad
-              protoIndex: 35
+              protoIndex: 33
               originalEntity: 1187
               localPosition: 0.5,28.5
             14:
               rotation: 1.5707963267948966 rad
-              protoIndex: 33
+              protoIndex: 31
               originalEntity: 27
               localPosition: 1.5,27.5
             15:
               rotation: 1.5707963267948966 rad
-              protoIndex: 33
+              protoIndex: 31
               originalEntity: 26
               localPosition: 1.5,26.5
             16:
-              protoIndex: 32
+              protoIndex: 30
               originalEntity: 1430
               localPosition: 4.5,29.5
             17:
-              protoIndex: 40
+              protoIndex: 39
               originalEntity: 1251
               localPosition: 4.5,26.5
             18:
               rotation: 3.141592653589793 rad
-              protoIndex: 11
+              protoIndex: 8
               originalEntity: 1208
               localPosition: 4.5,25.5
             19:
-              protoIndex: 23
+              protoIndex: 21
               originalEntity: 1316
               localPosition: 4.5,28.5
             20:
               rotation: -1.5707963267948966 rad
-              protoIndex: 40
+              protoIndex: 39
               originalEntity: 1250
               localPosition: 4.5,28.5
             21:
-              protoIndex: 45
+              protoIndex: 44
               originalEntity: 799
               localPosition: 4.5,28.5
             22:
               rotation: -1.5707963267948966 rad
-              protoIndex: 40
+              protoIndex: 39
               originalEntity: 1249
               localPosition: 4.5,27.5
             23:
               rotation: 3.141592653589793 rad
-              protoIndex: 44
+              protoIndex: 43
               originalEntity: 773
               localPosition: 4.5,27.5
             24:
@@ -6777,99 +6613,89 @@ entities:
           nextUid: 56
           entities:
             0:
-              protoIndex: 1
               originalEntity: 1594
               localPosition: 2.5,34.5
             1:
               rotation: 3.141592653589793 rad
-              protoIndex: 30
+              protoIndex: 28
               originalEntity: 1672
               localPosition: 0.5,34.5
             2:
-              protoIndex: 1
               originalEntity: 1473
               localPosition: 1.5,34.5
             3:
-              protoIndex: 1
               originalEntity: 1621
               localPosition: 1.5,33.5
             4:
-              protoIndex: 1
               originalEntity: 1622
               localPosition: 0.5,33.5
             5:
               rotation: 1.5707963267948966 rad
-              protoIndex: 31
+              protoIndex: 29
               originalEntity: 1380
               localPosition: 0.5,33.5
             6:
-              protoIndex: 1
               originalEntity: 1555
               localPosition: 0.5,32.5
             7:
               rotation: 1.5707963267948966 rad
-              protoIndex: 31
+              protoIndex: 29
               originalEntity: 1379
               localPosition: 0.5,32.5
             8:
-              protoIndex: 1
               originalEntity: 1631
               localPosition: 0.5,31.5
             9:
-              protoIndex: 1
               originalEntity: 1623
               localPosition: 0.5,30.5
             10:
-              protoIndex: 34
+              protoIndex: 32
               originalEntity: 1241
               localPosition: 3.5,32.5
             11:
-              protoIndex: 23
+              protoIndex: 21
               originalEntity: 1326
               localPosition: 1.5,30.5
             12:
-              protoIndex: 23
+              protoIndex: 21
               originalEntity: 1325
               localPosition: 1.5,31.5
             13:
               rotation: 1.5707963267948966 rad
-              protoIndex: 35
+              protoIndex: 33
               originalEntity: 1189
               localPosition: 1.5,31.5
             14:
-              protoIndex: 1
               originalEntity: 1593
               localPosition: 3.5,34.5
             15:
               rotation: -1.5707963267948966 rad
-              protoIndex: 39
+              protoIndex: 38
               originalEntity: 1711
               localPosition: 4.5,33.5
             16:
               rotation: 1.5707963267948966 rad
-              protoIndex: 39
+              protoIndex: 38
               originalEntity: 1709
               localPosition: 4.5,33.5
             17:
-              protoIndex: 1
               originalEntity: 1588
               localPosition: 4.5,34.5
             18:
-              protoIndex: 1
               originalEntity: 1516
               localPosition: 4.5,32.5
             19:
               rotation: -1.5707963267948966 rad
-              protoIndex: 39
+              protoIndex: 38
               originalEntity: 1710
               localPosition: 4.5,31.5
             20:
               rotation: 1.5707963267948966 rad
-              protoIndex: 39
+              protoIndex: 38
               originalEntity: 1708
               localPosition: 4.5,31.5
             21:
-              protoIndex: 32
+              protoIndex: 30
               originalEntity: 1395
               localPosition: 4.5,30.5
             22:
@@ -7042,96 +6868,91 @@ entities:
           nextUid: 34
           entities:
             0:
-              protoIndex: 2
-              originalEntity: 1351
-              localPosition: 9.5,20.5
-            1:
-              protoIndex: 1
               originalEntity: 1537
               localPosition: 8.5,20.5
+            1:
+              protoIndex: 37
+              originalEntity: 1351
+              localPosition: 9.5,20.5
             2:
-              protoIndex: 29
+              protoIndex: 27
               originalEntity: 1165
               localPosition: 8.5,22.5
             3:
-              protoIndex: 12
+              protoIndex: 9
               originalEntity: 1093
               localPosition: 8.5,22.5
             4:
-              protoIndex: 1
               originalEntity: 1538
               localPosition: 8.5,21.5
             5:
               rotation: 1.5707963267948966 rad
-              protoIndex: 4
+              protoIndex: 2
               originalEntity: 1225
               localPosition: 9.5,21.5
             6:
-              protoIndex: 1
               originalEntity: 1548
               localPosition: 6.5,21.5
             7:
-              protoIndex: 1
               originalEntity: 1542
               localPosition: 7.5,21.5
             8:
-              protoIndex: 23
+              protoIndex: 21
               originalEntity: 1322
               localPosition: 6.5,20.5
             9:
-              protoIndex: 46
+              protoIndex: 45
               originalEntity: 1299
               localPosition: 6.5,20.5
             10:
-              protoIndex: 47
+              protoIndex: 46
               originalEntity: 1361
               localPosition: 7.5,20.5
             11:
-              protoIndex: 11
+              protoIndex: 8
               originalEntity: 1217
               localPosition: 7.5,20.5
             12:
-              protoIndex: 32
+              protoIndex: 30
               originalEntity: 1409
               localPosition: 7.5,24.5
             13:
-              protoIndex: 32
+              protoIndex: 30
               originalEntity: 1408
               localPosition: 6.5,24.5
             14:
-              protoIndex: 48
+              protoIndex: 47
               originalEntity: 1286
               localPosition: 7.5,23.5
             15:
-              protoIndex: 49
+              protoIndex: 48
               originalEntity: 1287
               localPosition: 6.5,23.5
             16:
-              protoIndex: 27
+              protoIndex: 25
               originalEntity: 1197
               localPosition: 6.5,23.5
             17:
-              protoIndex: 32
+              protoIndex: 30
               originalEntity: 1397
               localPosition: 8.5,24.5
             18:
-              protoIndex: 29
+              protoIndex: 27
               originalEntity: 1164
               localPosition: 8.5,23.5
             19:
-              protoIndex: 12
+              protoIndex: 9
               originalEntity: 1092
               localPosition: 8.5,23.5
             20:
-              protoIndex: 32
+              protoIndex: 30
               originalEntity: 1407
               localPosition: 5.5,24.5
             21:
-              protoIndex: 1
               originalEntity: 1544
               localPosition: 5.5,21.5
             22:
-              protoIndex: 23
+              protoIndex: 21
               originalEntity: 1321
               localPosition: 5.5,20.5
             23:
@@ -7211,128 +7032,128 @@ entities:
           nextUid: 45
           entities:
             0:
-              protoIndex: 32
+              protoIndex: 30
               originalEntity: 1414
               localPosition: 7.5,27.5
             1:
-              protoIndex: 32
+              protoIndex: 30
               originalEntity: 1422
               localPosition: 7.5,29.5
             2:
-              protoIndex: 32
+              protoIndex: 30
               originalEntity: 1398
               localPosition: 7.5,28.5
             3:
-              protoIndex: 32
+              protoIndex: 30
               originalEntity: 1425
               localPosition: 8.5,27.5
             4:
               rotation: -1.5707963267948966 rad
-              protoIndex: 21
+              protoIndex: 19
               originalEntity: 1371
               localPosition: 8.5,27.5
             5:
-              protoIndex: 32
+              protoIndex: 30
               originalEntity: 1427
               localPosition: 8.5,29.5
             6:
               rotation: -1.5707963267948966 rad
-              protoIndex: 21
+              protoIndex: 19
               originalEntity: 1373
               localPosition: 8.5,29.5
             7:
-              protoIndex: 32
+              protoIndex: 30
               originalEntity: 1424
               localPosition: 8.5,28.5
             8:
               rotation: -1.5707963267948966 rad
-              protoIndex: 21
+              protoIndex: 19
               originalEntity: 1372
               localPosition: 8.5,28.5
             9:
-              protoIndex: 32
+              protoIndex: 30
               originalEntity: 1415
               localPosition: 7.5,26.5
             10:
-              protoIndex: 32
+              protoIndex: 30
               originalEntity: 1381
               localPosition: 8.5,26.5
             11:
               rotation: -1.5707963267948966 rad
-              protoIndex: 21
+              protoIndex: 19
               originalEntity: 1370
               localPosition: 8.5,26.5
             12:
-              protoIndex: 32
+              protoIndex: 30
               originalEntity: 1413
               localPosition: 7.5,25.5
             13:
-              protoIndex: 32
+              protoIndex: 30
               originalEntity: 1426
               localPosition: 8.5,25.5
             14:
               rotation: -1.5707963267948966 rad
-              protoIndex: 21
+              protoIndex: 19
               originalEntity: 1369
               localPosition: 8.5,25.5
             15:
-              protoIndex: 32
+              protoIndex: 30
               originalEntity: 1434
               localPosition: 6.5,29.5
             16:
-              protoIndex: 32
+              protoIndex: 30
               originalEntity: 1429
               localPosition: 5.5,29.5
             17:
-              protoIndex: 23
+              protoIndex: 21
               originalEntity: 1314
               localPosition: 6.5,27.5
             18:
-              protoIndex: 23
+              protoIndex: 21
               originalEntity: 1317
               localPosition: 5.5,28.5
             19:
-              protoIndex: 23
+              protoIndex: 21
               originalEntity: 1315
               localPosition: 6.5,28.5
             20:
               rotation: -1.5707963267948966 rad
-              protoIndex: 11
+              protoIndex: 8
               originalEntity: 1200
               localPosition: 6.5,28.5
             21:
-              protoIndex: 42
+              protoIndex: 41
               originalEntity: 888
               localPosition: 6.5,28.5
             22:
-              protoIndex: 23
+              protoIndex: 21
               originalEntity: 1324
               localPosition: 6.5,26.5
             23:
-              protoIndex: 40
+              protoIndex: 39
               originalEntity: 1260
               localPosition: 6.5,26.5
             24:
               rotation: -1.5707963267948966 rad
-              protoIndex: 43
+              protoIndex: 42
               originalEntity: 796
               localPosition: 6.5,26.5
             25:
-              protoIndex: 40
+              protoIndex: 39
               originalEntity: 1259
               localPosition: 5.5,26.5
             26:
               rotation: 1.5707963267948966 rad
-              protoIndex: 44
+              protoIndex: 43
               originalEntity: 771
               localPosition: 5.5,26.5
             27:
-              protoIndex: 43
+              protoIndex: 42
               originalEntity: 797
               localPosition: 5.5,28.5
             28:
               rotation: 3.141592653589793 rad
-              protoIndex: 44
+              protoIndex: 43
               originalEntity: 772
               localPosition: 5.5,27.5
             29:
@@ -7432,46 +7253,45 @@ entities:
           entities:
             0:
               rotation: 3.141592653589793 rad
-              protoIndex: 40
+              protoIndex: 39
               originalEntity: 1257
               localPosition: 6.5,32.5
             1:
               rotation: 3.141592653589793 rad
-              protoIndex: 4
+              protoIndex: 2
               originalEntity: 1230
               localPosition: 7.5,33.5
             2:
-              protoIndex: 32
-              originalEntity: 1417
-              localPosition: 7.5,32.5
-            3:
               rotation: 1.5707963267948966 rad
-              protoIndex: 30
+              protoIndex: 28
               originalEntity: 1674
               localPosition: 8.5,30.5
-            4:
-              protoIndex: 32
+            3:
+              protoIndex: 30
               originalEntity: 1421
               localPosition: 7.5,30.5
+            4:
+              protoIndex: 30
+              originalEntity: 1417
+              localPosition: 7.5,32.5
             5:
-              protoIndex: 32
+              protoIndex: 30
               originalEntity: 1392
               localPosition: 7.5,31.5
             6:
-              protoIndex: 1
               originalEntity: 1517
               localPosition: 5.5,32.5
             7:
               rotation: 3.141592653589793 rad
-              protoIndex: 41
+              protoIndex: 40
               originalEntity: 1668
               localPosition: 6.5,31.5
             8:
-              protoIndex: 32
+              protoIndex: 30
               originalEntity: 1412
               localPosition: 6.5,30.5
             9:
-              protoIndex: 32
+              protoIndex: 30
               originalEntity: 1418
               localPosition: 5.5,30.5
             10:
@@ -7485,7 +7305,7 @@ entities:
             12:
               rotation: 1.5707963267948966 rad
               protoIndex: 98
-              originalEntity: invalid
+              originalEntity: 1121
               localPosition: 8.5,31.5
             13:
               protoIndex: 72
@@ -7643,43 +7463,35 @@ entities:
           nextUid: 17
           entities:
             0:
-              protoIndex: 2
-              originalEntity: 1353
-              localPosition: 2.5,37.5
-            1:
-              protoIndex: 1
               originalEntity: 1586
               localPosition: 1.5,36.5
-            2:
-              protoIndex: 3
+            1:
+              protoIndex: 5
               originalEntity: 1662
               localPosition: 1.5,38.5
-            3:
-              protoIndex: 1
+            2:
               originalEntity: 1613
               localPosition: 1.5,37.5
-            4:
-              protoIndex: 1
+            3:
               originalEntity: 1585
               localPosition: 2.5,35.5
-            5:
-              protoIndex: 1
+            4:
               originalEntity: 1584
               localPosition: 1.5,35.5
+            5:
+              protoIndex: 37
+              originalEntity: 1353
+              localPosition: 2.5,37.5
             6:
-              protoIndex: 1
               originalEntity: 1587
               localPosition: 4.5,37.5
             7:
-              protoIndex: 1
               originalEntity: 1479
               localPosition: 4.5,36.5
             8:
-              protoIndex: 1
               originalEntity: 1480
               localPosition: 3.5,35.5
             9:
-              protoIndex: 1
               originalEntity: 1520
               localPosition: 4.5,35.5
             10:
@@ -7741,12 +7553,12 @@ entities:
           entities:
             0:
               rotation: 1.5707963267948966 rad
-              protoIndex: 4
+              protoIndex: 2
               originalEntity: 1229
               localPosition: 5.5,35.5
             1:
               rotation: 1.5707963267948966 rad
-              protoIndex: 4
+              protoIndex: 2
               originalEntity: 1228
               localPosition: 5.5,36.5
             2:
@@ -8138,12 +7950,12 @@ entities:
     components:
     - type: Transform
       parent: 1
-      pos: 2.5,-2.5
+      pos: 4.5,-2.5
   - uid: 35
     components:
     - type: Transform
       parent: 1
-      pos: 4.5,-2.5
+      pos: 2.5,-2.5
 - proto: AmeShielding
   entities:
   - uid: 36
@@ -14450,6 +14262,12 @@ entities:
       parent: 1
       rot: -1.5707963267948966 rad
       pos: -1.5,30.5
+  - uid: 1121
+    components:
+    - type: Transform
+      parent: 1
+      rot: 1.5707963267948966 rad
+      pos: 8.5,31.5
 - proto: HardpointBallisticSuperheavy
   entities:
   - uid: 1122
@@ -17675,12 +17493,6 @@ entities:
       canCollide: False
 - proto: WeaponTurretAK570
   entities:
-  - uid: 1121
-    components:
-    - type: Transform
-      parent: 1
-      rot: 3.141592653589793 rad
-      pos: -1.5,30.5
   - uid: 1666
     components:
     - type: Transform
