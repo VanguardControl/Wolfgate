@@ -100,7 +100,7 @@ tilemap:
   41: LatticeWedgeE
   71: LatticeWedgeS
   98: NebulaFloorGrassWild
-  97: NovaFloorTitaniumTiledWhite
+  97: FloorWhiteMono
   0: Plating
   51: PlatingCornerNE
   45: PlatingCornerNW

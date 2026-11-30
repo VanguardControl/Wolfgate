@@ -169,6 +169,9 @@ unmarked:
   - path: Resources/Maps/_Mono/Outpost/caelestinus_central.yml
     module: Cloning
     reason: Mapped a genetic database and a body scanner console, linked to the scanner and pod.
+  - path: Resources/Maps/_Mono/Outpost/caelestinus_central.yml
+    module: DecorImport
+    reason: Replaced a Nova floor with its closest available standard tile.
   - path: Resources/Maps/_Mono/ShuttleEvent/asakim_medium.yml
     module: Cloning
     reason: Mapped a genetic database and a body scanner console, linked to the scanner and pod.

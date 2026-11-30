@@ -57,9 +57,9 @@ tilemap:
   20: FloorWoodLarge
   74: FloorWoodRed
   96: FrontierFloorDarkMarble
-  86: GoonFloorTechfloor
-  87: GoonFloorTerrazzo
-  85: GoonFloorWood
+  86: FloorTechMaint
+  87: FloorSteelMono
+  85: FloorWood
   30: Lattice
   50: LatticeCornerNE
   52: LatticeCornerNW
@@ -111,10 +111,10 @@ tilemap:
   88: RMCFloorAIGlowing34Range
   73: RMCFloorHybrisaWhite
   95: ShiptestFloorWoodEbonyRight
-  81: SkyratFloorCatwalkFloor
-  98: SkyratFloorCatwalkFloorIronWhite
-  75: SkyratFloorIronShuttleExploration
-  90: VoreFloorErisSteelTechfloorGrid
+  81: Lattice
+  98: Lattice
+  75: FloorSteelMono
+  90: FloorTechMaint
 entities:
 - proto: ""
   entities:

@@ -15,11 +15,11 @@ nullspace: []
 tilemap:
   1: Space
   3: FloorGrassDark
-  5: GoonFloorGrasstodirtEast
-  6: GoonFloorGrasstodirtNorth
-  4: GoonFloorGrasstodirtWest
+  5: FloorGrass
+  6: FloorGrass
+  4: FloorGrass
   2: Plating
-  0: TgFloorConcreteSlab1
+  0: FloorConcreteMono
 entities:
 - proto: ""
   entities:

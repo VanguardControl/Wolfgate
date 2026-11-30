@@ -186,7 +186,7 @@
     noise: { seed: 98, noiseType: OpenSimplex2, frequency: 2.5 }
   - !type:BiomeEntityLayer
     allowedTiles: [FloorChromite, WGFloorAerumnaClay, WGFloorAerumnaClayRock, WGFloorAerumnaDusk, WGFloorAerumnaShroud]
-    entities: [GoonSetpiecesRootwall]
+    entities: [WallSolid]
     threshold: 0.86
     noise: { seed: 99, noiseType: OpenSimplex2, frequency: 3 }
   # A few of the vines are alive: they tend xenonids and lash everyone else.

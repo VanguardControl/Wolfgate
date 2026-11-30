@@ -5,7 +5,7 @@ meta:
   forkId: wolfgate-mapping
   forkVersion: 20261106-021336-f99d2cb-tm508-6eaf4386
   time: 11/12/2026 16:58:23
-  entityCount: 761
+  entityCount: 760
 maps: []
 grids:
 - 1
@@ -34,22 +34,22 @@ tilemap:
   24: FloorTilePoolDark
   17: FloorWood
   26: FloorWoodLarge
-  31: GoonFloorBlueFancyEdgeNorthEast
-  30: GoonFloorBlueFancyEdgeNorthWest
-  29: GoonFloorBlueFancyEdgeSouthEast
-  28: GoonFloorBlueFancyEdgeSouthWest
-  23: GoonFloorStairsWoodSouthWest
+  31: FloorSteelMono
+  30: FloorSteelMono
+  29: FloorSteelMono
+  28: FloorSteelMono
+  23: FloorWood
   16: Lattice
   19: LatticeHalfTiltSENLower
   18: LatticeHalfTiltSWELower
   32: LatticeHalfTiltSWNLower
   34: NebulaFloorGrassWild
-  35: NovaFloorWoodWood12
+  35: FloorWood
   3: Plating
   21: RMCFloorHybrisaBlueDropship1
   20: RMCFloorHybrisaBlueDropship2
   22: RMCFloorHybrisaBlueTileCheck
-  25: SkyratFloorStone
+  25: FloorAsteroidTile
   2: TrainLattice
 entities:
 - proto: ""
@@ -4516,78 +4516,6 @@ entities:
     - type: Transform
       parent: 1
       pos: 1.4087365,-3.0406485
-- proto: TgFloorBeachWaterAnimated
-  entities:
-  - uid: 414
-    components:
-    - type: Transform
-      parent: 1
-      pos: 5.5,4.5
-  - uid: 415
-    components:
-    - type: Transform
-      parent: 1
-      pos: 3.5,5.5
-  - uid: 416
-    components:
-    - type: Transform
-      parent: 1
-      pos: 5.5,5.5
-  - uid: 417
-    components:
-    - type: Transform
-      parent: 1
-      pos: 4.5,5.5
-  - uid: 418
-    components:
-    - type: Transform
-      parent: 1
-      pos: 3.5,3.5
-  - uid: 419
-    components:
-    - type: Transform
-      parent: 1
-      pos: 3.5,2.5
-  - uid: 420
-    components:
-    - type: Transform
-      parent: 1
-      pos: 4.5,4.5
-  - uid: 421
-    components:
-    - type: Transform
-      parent: 1
-      pos: 4.5,3.5
-  - uid: 422
-    components:
-    - type: Transform
-      parent: 1
-      pos: 4.5,2.5
-  - uid: 423
-    components:
-    - type: Transform
-      parent: 1
-      pos: 3.5,4.5
-  - uid: 424
-    components:
-    - type: Transform
-      parent: 1
-      pos: 5.5,3.5
-  - uid: 425
-    components:
-    - type: Transform
-      parent: 1
-      pos: 5.5,2.5
-  - uid: 426
-    components:
-    - type: Transform
-      parent: 1
-      pos: 2.5,5.5
-  - uid: 427
-    components:
-    - type: Transform
-      parent: 1
-      pos: 2.5,4.5
 - proto: Thruster
   entities:
   - uid: 38

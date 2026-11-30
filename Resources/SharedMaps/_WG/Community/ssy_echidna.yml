@@ -43,8 +43,8 @@ tilemap:
   8: PlatingHalfTiltSWNLower
   9: PlatingHalfTiltSWNUpper
   1: PvEHaloFloorCovenantPaneling
-  27: SkyratFloorCatwalkFloorIronDark
-  29: SkyratFloorIronRechargeFloor
+  27: Lattice
+  29: FloorSteelMono
 entities:
 - proto: ""
   entities:

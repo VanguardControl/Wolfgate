@@ -5,7 +5,7 @@ meta:
   forkId: ""
   forkVersion: ""
   time: 10/22/2026 20:38:23
-  entityCount: 544
+  entityCount: 521
 maps: []
 grids:
 - 2
@@ -79,33 +79,33 @@ tilemap:
   46: BeeFloorPod
   470: BeeFloorVaultSandstone
   469: BeeFloorWax
-  325: BubberFloorBamboo
-  295: BubberFloorBambooTatami
-  309: BubberFloorBambooTatamiBlack
-  310: BubberFloorBambooTatamiBlackWest
-  311: BubberFloorBambooTatamiPurple
-  312: BubberFloorBambooTatamiPurpleWest
-  296: BubberFloorBambooTatamiWest
-  326: BubberFloorCatwalkFloorWoodSmooth
-  374: BubberFloorIronPoolCobble
-  120: BubberFloorIronSolarpanel
-  121: BubberFloorIronSubmarine
-  122: BubberFloorIronSubmarinePerf
-  123: BubberFloorIronSubmarineVents
-  813: BubberFloorLightColourCycleDancefloorA
-  385: BubberFloorPoolCobbleCorner
-  379: BubberFloorPoolCobbleCornerEast
-  384: BubberFloorPoolCobbleCornerNorth
-  375: BubberFloorPoolCobbleCornerNorthEast
-  376: BubberFloorPoolCobbleCornerNorthWest
-  380: BubberFloorPoolCobbleCornerSouthEast
-  381: BubberFloorPoolCobbleCornerSouthWest
-  378: BubberFloorPoolCobbleCornerWest
-  136: BubberFloorTram
-  137: BubberFloorTramGuideway
-  138: BubberFloorTramPlate
-  825: BubberFloorVaultAlien
-  415: BubberFloorVaultSandstone
+  325: FloorWood
+  295: FloorWood
+  309: FloorWood
+  310: FloorWood
+  311: FloorWood
+  312: FloorWood
+  296: FloorWood
+  326: Lattice
+  374: FloorWater
+  120: FloorSteelMono
+  121: FloorSteelMono
+  122: FloorSteelMono
+  123: FloorSteelMono
+  813: FloorSteelMono
+  385: FloorWater
+  379: FloorWater
+  384: FloorWater
+  375: FloorWater
+  376: FloorWater
+  380: FloorWater
+  381: FloorWater
+  378: FloorWater
+  136: FloorSteelMono
+  137: FloorSteelMono
+  138: FloorSteelMono
+  825: FloorSteelMono
+  415: FloorAsteroidSand
   144: CMFloorCorsatBasicSpiralBlueOffice
   145: CMFloorCorsatBasicSpiralOffice
   328: CMFloorHybrisaWoodWhitewood
@@ -153,18 +153,18 @@ tilemap:
   636: CP14FloorMyceliumLight
   849: CP14FloorRedWoodPlanksStairways
   398: CP14FloorStonebricksSnowed
-  67: ChompFloorBlackholeGrate
-  68: ChompFloorBlackholeSpirals
-  826: ChompFloorDiona
-  652: ChompFloorGrassSifValley
-  641: ChompFloorOutdoorsDesertPlanetGravel
-  633: ChompFloorOutdoorsDesertPlanetMud
-  642: ChompFloorOutdoorsDesertPlanetSandrock
-  650: ChompFloorOutdoorsGrassSmokestar
-  638: ChompFloorOutdoorsLavalandAsh
-  639: ChompFloorOutdoorsLavalandAshrock
-  626: ChompFloorOutdoorsRocksCetus
-  69: ChompFloorTechfloorGridTrain
+  67: FloorDarkMono
+  68: FloorDarkMono
+  826: FloorSteelMono
+  652: FloorPlanetGrass
+  641: FloorSteelMono
+  633: FloorSteelMono
+  642: FloorAsteroidSand
+  650: FloorPlanetGrass
+  638: FloorSteelMono
+  639: FloorAsteroidTile
+  626: FloorAsteroidTile
+  69: FloorTechMaint
   688: CitFloorFestiveSidewalk
   852: CitFloorFestiveStairsStairsnorth
   689: CitFloorFestiveWhiteAlleyway
@@ -342,131 +342,131 @@ tilemap:
   281: FulpFloorWoodDarkParquet
   282: FulpFloorWoodDarkTile
   721: GoobFloorIronsandTile
-  628: GoonFloorArtmazeSilicatefloor
-  779: GoonFloorAutoArcticLake
-  660: GoonFloorAutoGrassSwampGrass
-  807: GoonFloorBallpit
-  523: GoonFloorBlueFancyEdge
-  526: GoonFloorBlueFancyEdgeEast
-  535: GoonFloorBlueFancyEdgeNorth
-  536: GoonFloorBlueFancyEdgeNorthEast
-  534: GoonFloorBlueFancyEdgeNorthWest
-  524: GoonFloorBlueFancyEdgeSouthEast
-  522: GoonFloorBlueFancyEdgeSouthWest
-  525: GoonFloorBlueFancyEdgeWest
-  546: GoonFloorBlueFancyNarrow
-  548: GoonFloorBlueFancyNarrowEast
-  549: GoonFloorBlueFancyNarrowNorth
-  550: GoonFloorBlueFancyNarrowNorthEast
-  537: GoonFloorBlueFancyNarrowNorthWest
-  547: GoonFloorBlueFancyNarrowSouthEast
-  527: GoonFloorBlueFancyNarrowSouthWest
-  533: GoonFloorBlueFancyNarrowWest
-  407: GoonFloorCarpetBlue
-  408: GoonFloorCarpetDarkcarpet
-  484: GoonFloorCarpetDarkcarpetBorder
-  519: GoonFloorCarpetDarkcarpetBorderEast
-  529: GoonFloorCarpetDarkcarpetBorderNorth
-  532: GoonFloorCarpetDarkcarpetBorderNorthEast
-  528: GoonFloorCarpetDarkcarpetBorderNorthWest
-  485: GoonFloorCarpetDarkcarpetBorderSouthEast
-  483: GoonFloorCarpetDarkcarpetBorderSouthWest
-  518: GoonFloorCarpetDarkcarpetBorderWest
-  521: GoonFloorCarpetDarkcarpetInnercorner
-  531: GoonFloorCarpetDarkcarpetInnercornerEast
-  530: GoonFloorCarpetDarkcarpetInnercornerNorth
-  520: GoonFloorCarpetDarkcarpetInnercornerWest
-  538: GoonFloorCarpetGreen
-  540: GoonFloorCarpetGreenEast
-  539: GoonFloorCarpetGreenNorth
-  553: GoonFloorCarpetGreenNorthEast
-  554: GoonFloorCarpetGreenNorthWest
-  551: GoonFloorCarpetGreenSouthEast
-  552: GoonFloorCarpetGreenSouthWest
-  541: GoonFloorCarpetGreenWest
-  409: GoonFloorCarpetOffice
-  559: GoonFloorCarpetPurple
-  561: GoonFloorCarpetPurpleEast
-  560: GoonFloorCarpetPurpleNorth
-  569: GoonFloorCarpetPurpleNorthEast
-  570: GoonFloorCarpetPurpleNorthWest
-  567: GoonFloorCarpetPurpleSouthEast
-  568: GoonFloorCarpetPurpleSouthWest
-  562: GoonFloorCarpetPurpleWest
-  410: GoonFloorCarpetRegalcarpet
-  91: GoonFloorCaution
-  461: GoonFloorGlassblock
-  462: GoonFloorGlassblockLarge
-  471: GoonFloorGlassblockTransparent
-  746: GoonFloorGrasstodirt
-  605: GoonFloorGrasstodirtEast
-  593: GoonFloorGrasstodirtNorth
-  615: GoonFloorGrasstodirtNorthEast
-  592: GoonFloorGrasstodirtNorthWest
-  759: GoonFloorGrasstodirtSouthEast
-  745: GoonFloorGrasstodirtSouthWest
-  585: GoonFloorGrasstodirtWest
-  730: GoonFloorLava
-  443: GoonFloorLongtileRed
-  447: GoonFloorMarble
-  357: GoonFloorMarbleBorderWb
-  351: GoonFloorMarbleBorderWbEast
-  353: GoonFloorMarbleBorderWbNorth
-  349: GoonFloorMarbleBorderWbNorthEast
-  350: GoonFloorMarbleBorderWbNorthWest
-  356: GoonFloorMarbleBorderWbSouthEast
-  358: GoonFloorMarbleBorderWbSouthWest
-  352: GoonFloorMarbleBorderWbWest
-  656: GoonFloorMarslike
-  663: GoonFloorMarslikeT1
-  363: GoonFloorPoolBlue
-  354: GoonFloorPoolLightbluewhite
-  361: GoonFloorPoolLightbluewhiteEast
-  359: GoonFloorPoolLightbluewhiteNorth
-  360: GoonFloorPoolLightbluewhiteNorthEast
-  355: GoonFloorPoolLightbluewhiteSouthEast
-  382: GoonFloorPoolLightbluewhitecorner
-  383: GoonFloorPoolLightbluewhitecornerEast
-  364: GoonFloorPoolNoAnimate
-  710: GoonFloorRacingEdge
-  711: GoonFloorRacingEdgeSouthEast
-  723: GoonFloorRacingRainbowRoad
-  643: GoonFloorSand
-  433: GoonFloorSandytile
-  431: GoonFloorSanitary
-  432: GoonFloorSanitaryBlue
-  808: GoonFloorSetpiecesRootfloor
-  106: GoonFloorShuttleRed
-  107: GoonFloorShuttleWhite
-  610: GoonFloorSnowcalm
-  645: GoonFloorSnowrough
-  809: GoonFloorSpecialroomClown
-  859: GoonFloorStairsDarkWide
-  860: GoonFloorStairsMedicalWide
-  861: GoonFloorStairsWide
-  862: GoonFloorStairsWideGreen
-  865: GoonFloorStairsWood
-  866: GoonFloorStairsWood3
-  868: GoonFloorStairsWood3SouthWest
-  867: GoonFloorStairsWoodSouthWest
-  434: GoonFloorStone
-  607: GoonFloorSwampgrass
-  104: GoonFloorTechfloor
-  105: GoonFloorTechfloorRed
-  450: GoonFloorTerrazzo
-  460: GoonFloorTerrazzoBlack
-  459: GoonFloorTerrazzoWhite
-  472: GoonFloorTransparentLargeGrey
-  780: GoonFloorWaterIceRough
-  329: GoonFloorWood
-  344: GoonFloorWoodEight
-  341: GoonFloorWoodFive
-  332: GoonFloorWoodFour
-  343: GoonFloorWoodSeven
-  342: GoonFloorWoodSix
-  331: GoonFloorWoodThree
-  330: GoonFloorWoodTwo
-  444: GoonFloorYellowChecker
+  628: FloorSteelMono
+  779: FloorSteelMono
+  660: FloorPlanetGrass
+  807: FloorSteelMono
+  523: FloorSteelMono
+  526: FloorSteelMono
+  535: FloorSteelMono
+  536: FloorSteelMono
+  534: FloorSteelMono
+  524: FloorSteelMono
+  522: FloorSteelMono
+  525: FloorSteelMono
+  546: FloorSteelMono
+  548: FloorSteelMono
+  549: FloorSteelMono
+  550: FloorSteelMono
+  537: FloorSteelMono
+  547: FloorSteelMono
+  527: FloorSteelMono
+  533: FloorSteelMono
+  407: FloorCarpetOffice
+  408: FloorCarpetOffice
+  484: FloorCarpetOffice
+  519: FloorCarpetOffice
+  529: FloorCarpetOffice
+  532: FloorCarpetOffice
+  528: FloorCarpetOffice
+  485: FloorCarpetOffice
+  483: FloorCarpetOffice
+  518: FloorCarpetOffice
+  521: FloorCarpetOffice
+  531: FloorCarpetOffice
+  530: FloorCarpetOffice
+  520: FloorCarpetOffice
+  538: FloorCarpetOffice
+  540: FloorCarpetOffice
+  539: FloorCarpetOffice
+  553: FloorCarpetOffice
+  554: FloorCarpetOffice
+  551: FloorCarpetOffice
+  552: FloorCarpetOffice
+  541: FloorCarpetOffice
+  409: FloorCarpetOffice
+  559: FloorCarpetOffice
+  561: FloorCarpetOffice
+  560: FloorCarpetOffice
+  569: FloorCarpetOffice
+  570: FloorCarpetOffice
+  567: FloorCarpetOffice
+  568: FloorCarpetOffice
+  562: FloorCarpetOffice
+  410: FloorCarpetOffice
+  91: FloorSteelMono
+  461: FloorGlass
+  462: FloorGlass
+  471: FloorGlass
+  746: FloorPlanetGrass
+  605: FloorPlanetGrass
+  593: FloorPlanetGrass
+  615: FloorPlanetGrass
+  592: FloorPlanetGrass
+  759: FloorPlanetGrass
+  745: FloorPlanetGrass
+  585: FloorPlanetGrass
+  730: FloorSteelMono
+  443: FloorSteelMono
+  447: FloorConcreteMono
+  357: FloorConcreteMono
+  351: FloorConcreteMono
+  353: FloorConcreteMono
+  349: FloorConcreteMono
+  350: FloorConcreteMono
+  356: FloorConcreteMono
+  358: FloorConcreteMono
+  352: FloorConcreteMono
+  656: FloorSteelMono
+  663: FloorSteelMono
+  363: FloorWater
+  354: FloorWater
+  361: FloorWater
+  359: FloorWater
+  360: FloorWater
+  355: FloorWater
+  382: FloorWater
+  383: FloorWater
+  364: FloorWater
+  710: FloorSteelMono
+  711: FloorSteelMono
+  723: FloorSteelMono
+  643: FloorAsteroidSand
+  433: FloorAsteroidSand
+  431: FloorSteelMono
+  432: FloorSteelMono
+  808: FloorSteelMono
+  106: FloorSteelMono
+  107: FloorWhiteMono
+  610: FloorIce
+  645: FloorIce
+  809: FloorSteelMono
+  859: FloorDarkMono
+  860: FloorSteelMono
+  861: FloorSteelMono
+  862: FloorSteelMono
+  865: FloorWood
+  866: FloorWood
+  868: FloorWood
+  867: FloorWood
+  434: FloorAsteroidTile
+  607: FloorPlanetGrass
+  104: FloorTechMaint
+  105: FloorTechMaint
+  450: FloorSteelMono
+  460: FloorDarkMono
+  459: FloorWhiteMono
+  472: FloorSteelMono
+  780: FloorWater
+  329: FloorWood
+  344: FloorWood
+  341: FloorWood
+  332: FloorWood
+  343: FloorWood
+  342: FloorWood
+  331: FloorWood
+  330: FloorWood
+  444: FloorSteelMono
   116: HarmonyFloorDarkSlatsContinuous
   117: HarmonyFloorDarkVerticalSlatsBordered
   100: HarmonyFloorSteelSlatsContinuous
@@ -475,9 +475,9 @@ tilemap:
   103: HarmonyFloorWhiteVerticalSlatsBordered
   119: MoffFloorExoHorizontal
   132: MoffFloorExoVertical
-  429: MonkeFloorIronTerracottaDiagonal
-  430: MonkeFloorIronTerracottaHerringbone
-  428: MonkeFloorSilk
+  429: FloorSteelMono
+  430: FloorFlesh
+  428: FloorSteelMono
   479: N14FloorConcrete
   480: N14FloorConcreteDark
   481: N14FloorConcreteGreyBay
@@ -538,89 +538,89 @@ tilemap:
   406: NebulaFloorTiledMonofloor
   276: NebulaFloorWoodRough
   411: NebulaFloorWoven
-  640: NovaFloorAshAltOff
-  315: NovaFloorBambooPlanksAlt
-  821: NovaFloorBoneMeaty
-  822: NovaFloorBoneSpine
-  823: NovaFloorBoneStraight
-  824: NovaFloorCircuitAsh
-  833: NovaFloorCircuitAshOff
-  680: NovaFloorConcreteTiles
-  649: NovaFloorGrassLavaland
-  625: NovaFloorGrassThatch
-  834: NovaFloorHauntiumAlt
-  835: NovaFloorHauntiumGhostbricked
-  836: NovaFloorHauntiumTiled
-  268: NovaFloorIronBrickAlignedCornerVerticalInverse
-  261: NovaFloorIronBrickAlignedCornerVerticalInverseEast
-  262: NovaFloorIronBrickAlignedCornerVerticalInverseNorth
-  269: NovaFloorIronBrickAlignedCornerVerticalInverseWest
-  270: NovaFloorIronBrickCornerVertical
-  263: NovaFloorIronBrickCornerVerticalEast
-  264: NovaFloorIronBrickCornerVerticalNorth
-  271: NovaFloorIronBrickCornerVerticalWest
-  241: NovaFloorIronDarkBrickAlignedCornerVertical
-  231: NovaFloorIronDarkBrickAlignedCornerVerticalEast
-  243: NovaFloorIronDarkBrickAlignedCornerVerticalInverse
-  233: NovaFloorIronDarkBrickAlignedCornerVerticalInverseEast
-  234: NovaFloorIronDarkBrickAlignedCornerVerticalInverseNorth
-  244: NovaFloorIronDarkBrickAlignedCornerVerticalInverseWest
-  232: NovaFloorIronDarkBrickAlignedCornerVerticalNorth
-  242: NovaFloorIronDarkBrickAlignedCornerVerticalWest
-  245: NovaFloorIronDarkBrickCornerVertical
-  235: NovaFloorIronDarkBrickCornerVerticalEast
-  266: NovaFloorIronDarkBrickCornerVerticalInverse
-  259: NovaFloorIronDarkBrickCornerVerticalInverseEast
-  260: NovaFloorIronDarkBrickCornerVerticalInverseNorth
-  267: NovaFloorIronDarkBrickCornerVerticalInverseWest
-  258: NovaFloorIronDarkBrickCornerVerticalNorth
-  265: NovaFloorIronDarkBrickCornerVerticalWest
-  236: NovaFloorIronWhiteBrickAlignedCornerVertical
-  220: NovaFloorIronWhiteBrickAlignedCornerVerticalEast
-  227: NovaFloorIronWhiteBrickAlignedCornerVerticalInverse
-  224: NovaFloorIronWhiteBrickAlignedCornerVerticalInverseEast
-  225: NovaFloorIronWhiteBrickAlignedCornerVerticalInverseNorth
-  228: NovaFloorIronWhiteBrickAlignedCornerVerticalInverseWest
-  222: NovaFloorIronWhiteBrickAlignedCornerVerticalNorth
-  238: NovaFloorIronWhiteBrickAlignedCornerVerticalWest
-  237: NovaFloorIronWhiteBrickAlignedHalfVertical
-  223: NovaFloorIronWhiteBrickAlignedHalfVerticalEast
-  221: NovaFloorIronWhiteBrickAlignedHalfVerticalNorth
-  226: NovaFloorIronWhiteBrickAlignedHalfVerticalWest
-  239: NovaFloorIronWhiteBrickCornerVertical
-  229: NovaFloorIronWhiteBrickCornerVerticalEast
-  230: NovaFloorIronWhiteBrickCornerVerticalNorth
-  240: NovaFloorIronWhiteBrickCornerVerticalWest
-  841: NovaFloorMeatFresh
-  35: NovaFloorMineralAdamantineAlt
-  36: NovaFloorMineralAdamantinePlating
-  37: NovaFloorMineralMetalHydrogenAlt
-  38: NovaFloorMineralMythrilAlt
-  47: NovaFloorMineralMythrilTiled
-  23: NovaFloorMineralPlasteelBlock
-  24: NovaFloorMineralPlasteelLock
-  22: NovaFloorMineralPlastitanium
-  48: NovaFloorMineralRuniteAlt
-  49: NovaFloorMineralTelecrystalAlt
-  8: NovaFloorMineralTitaniumTiled
-  54: NovaFloorNeoCyan
-  63: NovaFloorNeoRed
-  64: NovaFloorPlastic
-  377: NovaFloorPoolCobbleWateryrock
-  417: NovaFloorSandstoneAlt
-  418: NovaFloorSandstoneBasalt
-  427: NovaFloorSandstoneCobbled
-  4: NovaFloorSilvergold
-  17: NovaFloorSilvergoldFlow
-  18: NovaFloorSilvergoldSword
-  19: NovaFloorSilvergoldSwordWest
-  20: NovaFloorSilvergoldVoid
-  50: NovaFloorTelecrystalTiledAlt
-  21: NovaFloorTitaniumTiledWhite
-  299: NovaFloorWoodWood12
-  300: NovaFloorWoodWood13
-  313: NovaFloorWoodWood5
-  314: NovaFloorWoodWood9
+  640: FloorSteelMono
+  315: FloorWood
+  821: FloorFlesh
+  822: FloorFlesh
+  823: FloorFlesh
+  824: FloorTechMaint
+  833: FloorTechMaint
+  680: FloorConcreteMono
+  649: FloorPlanetGrass
+  625: FloorPlanetGrass
+  834: FloorSteelMono
+  835: FloorSteelMono
+  836: FloorSteelMono
+  268: FloorSteelMono
+  261: FloorSteelMono
+  262: FloorSteelMono
+  269: FloorSteelMono
+  270: FloorSteelMono
+  263: FloorSteelMono
+  264: FloorSteelMono
+  271: FloorSteelMono
+  241: FloorDarkMono
+  231: FloorDarkMono
+  243: FloorDarkMono
+  233: FloorDarkMono
+  234: FloorDarkMono
+  244: FloorDarkMono
+  232: FloorDarkMono
+  242: FloorDarkMono
+  245: FloorDarkMono
+  235: FloorDarkMono
+  266: FloorDarkMono
+  259: FloorDarkMono
+  260: FloorDarkMono
+  267: FloorDarkMono
+  258: FloorDarkMono
+  265: FloorDarkMono
+  236: FloorWhiteMono
+  220: FloorWhiteMono
+  227: FloorWhiteMono
+  224: FloorWhiteMono
+  225: FloorWhiteMono
+  228: FloorWhiteMono
+  222: FloorWhiteMono
+  238: FloorWhiteMono
+  237: FloorWhiteMono
+  223: FloorWhiteMono
+  221: FloorWhiteMono
+  226: FloorWhiteMono
+  239: FloorWhiteMono
+  229: FloorWhiteMono
+  230: FloorWhiteMono
+  240: FloorWhiteMono
+  841: FloorFlesh
+  35: FloorSteelMono
+  36: Plating
+  37: FloorSteelMono
+  38: FloorSteelMono
+  47: FloorSteelMono
+  23: FloorSteelMono
+  24: FloorSteelMono
+  22: FloorSteelMono
+  48: FloorSteelMono
+  49: FloorSteelMono
+  8: FloorSteelMono
+  54: FloorSteelMono
+  63: FloorSteelMono
+  64: FloorPlastic
+  377: FloorWater
+  417: FloorAsteroidSand
+  418: FloorAsteroidSand
+  427: FloorAsteroidSand
+  4: FloorWhiteMono
+  17: FloorWhiteMono
+  18: FloorWhiteMono
+  19: FloorWhiteMono
+  20: FloorWhiteMono
+  50: FloorSteelMono
+  21: FloorWhiteMono
+  299: FloorWood
+  300: FloorWood
+  313: FloorWood
+  314: FloorWood
   775: ParaFloorAwayWaterDeep
   776: ParaFloorAwayWaterEdgeDrop
   768: ParaFloorBeachAwaySand
@@ -769,89 +769,89 @@ tilemap:
   302: ShiptestFloorWoodMapleRight
   303: ShiptestFloorWoodWalnutRight
   304: ShiptestFloorWoodYewRight
-  9: SkyratFloorCatwalkFloor
-  10: SkyratFloorCatwalkFloorIron
-  11: SkyratFloorCatwalkFloorIronDark
-  12: SkyratFloorCatwalkFloorIronWhite
-  39: SkyratFloorColonyWhiteBolts
-  40: SkyratFloorColonyWhiteTexture
-  26: SkyratFloorIronColony
-  27: SkyratFloorIronColonyTexture
-  28: SkyratFloorIronColonyWhite
-  41: SkyratFloorIronGoonplaque
-  445: SkyratFloorIronKitchenDiagonal
-  446: SkyratFloorIronKitchenHerringbone
-  455: SkyratFloorIronKitchenSmall
-  42: SkyratFloorIronRechargeFloor
-  51: SkyratFloorIronShuttleExploration
-  456: SkyratFloorStone
-  316: TgFloorBambooPlanks
-  292: TgFloorBambooTatami
-  293: TgFloorBambooTatamiBlack
-  294: TgFloorBambooTatamiPurple
-  127: TgFloorBeachCoast
-  112: TgFloorBeachCoastCorner
-  212: TgFloorBeachCoastCornerEast
-  130: TgFloorBeachCoastCornerNorth
-  143: TgFloorBeachCoastCornerWest
-  178: TgFloorBeachCoastEast
-  176: TgFloorBeachCoastNorth
-  208: TgFloorBeachCoastNorthEast
-  202: TgFloorBeachCoastNorthWest
-  190: TgFloorBeachCoastSouthEast
-  179: TgFloorBeachCoastSouthWest
-  213: TgFloorBeachCoastWest
-  140: TgFloorBeachWater
-  200: TgFloorBeachWaterDeep
-  578: TgFloorCarpetLoneStar
-  678: TgFloorConcreteSlab1
-  679: TgFloorConcreteSlab3
-  473: TgFloorGlassStainedBlack
-  474: TgFloorGlassStainedBlue
-  420: TgFloorGlassStainedGreen
-  421: TgFloorGlassStainedPurple
-  419: TgFloorGlassStainedRed
-  422: TgFloorGlassStainedYellow
-  634: TgFloorHay
-  864: TgFloorIronStairsRight
-  1: TgFloorMineralGoldSun
-  62: TgFloorMineralRunite
-  2: TgFloorMineralSilverMoon
-  3: TgFloorMineralSilverMoonEast
-  842: TgFloorPlasticPuzzle
-  416: TgFloorSandstone
-  16: VoreFloorErisDarkTechfloorGrid
-  29: VoreFloorErisSteelPanels
-  30: VoreFloorErisSteelTechfloorGrid
-  31: VoreFloorErisWhiteCargo
-  32: VoreFloorErisWhitePanels
-  43: VoreFloorHull
-  843: VoreFloorSky
-  758: VoreFloorWaterDigestiveEnzymes
-  771: VoreFloorWaterGlamour
-  757: VoreFloorWaterUnderwaterIndoors
-  185: VoreFloorWoodAcacia
-  209: VoreFloorWoodAcaciaVertPanel
-  186: VoreFloorWoodAlt
-  210: VoreFloorWoodAltVertPanel
-  187: VoreFloorWoodBirch
-  211: VoreFloorWoodBirchPanel
-  246: VoreFloorWoodBirchParquet
-  247: VoreFloorWoodBirchTile
-  196: VoreFloorWoodHardwood
-  248: VoreFloorWoodHardwoodVertPanel
-  197: VoreFloorWoodOak
-  249: VoreFloorWoodOakPanel
-  172: VoreFloorWoodOakParquet
-  173: VoreFloorWoodOakTile
-  198: VoreFloorWoodPine
-  174: VoreFloorWoodPineVertPanel
-  199: VoreFloorWoodRedwood
-  175: VoreFloorWoodRedwoodVertPanel
-  284: VoreFloorWoodSif
-  184: VoreFloorWoodSifVertPanel
+  9: Lattice
+  10: Lattice
+  11: Lattice
+  12: Lattice
+  39: FloorWhiteMono
+  40: FloorWhiteMono
+  26: FloorSteelMono
+  27: FloorSteelMono
+  28: FloorWhiteMono
+  41: FloorSteelMono
+  445: FloorSteelMono
+  446: FloorFlesh
+  455: FloorSteelMono
+  42: FloorSteelMono
+  51: FloorSteelMono
+  456: FloorAsteroidTile
+  316: FloorWood
+  292: FloorWood
+  293: FloorWood
+  294: FloorWood
+  127: FloorWater
+  112: FloorWater
+  212: FloorWater
+  130: FloorWater
+  143: FloorWater
+  178: FloorWater
+  176: FloorWater
+  208: FloorWater
+  202: FloorWater
+  190: FloorWater
+  179: FloorWater
+  213: FloorWater
+  140: FloorWater
+  200: FloorWater
+  578: FloorCarpetOffice
+  678: FloorConcreteMono
+  679: FloorConcreteMono
+  473: FloorGlass
+  474: FloorGlass
+  420: FloorGlass
+  421: FloorGlass
+  419: FloorGlass
+  422: FloorGlass
+  634: FloorSteelMono
+  864: FloorSteelMono
+  1: FloorSteelMono
+  62: FloorSteelMono
+  2: FloorWhiteMono
+  3: FloorWhiteMono
+  842: FloorPlastic
+  416: FloorAsteroidSand
+  16: FloorTechMaint
+  29: FloorSteelMono
+  30: FloorTechMaint
+  31: FloorWhiteMono
+  32: FloorWhiteMono
+  43: FloorSteelMono
+  843: FloorSteelMono
+  758: FloorWater
+  771: FloorWater
+  757: FloorWater
+  185: FloorWood
+  209: FloorWood
+  186: FloorWood
+  210: FloorWood
+  187: FloorWood
+  211: FloorWood
+  246: FloorWood
+  247: FloorWood
+  196: FloorWood
+  248: FloorWood
+  197: FloorWood
+  249: FloorWood
+  172: FloorWood
+  173: FloorWood
+  198: FloorWood
+  174: FloorWood
+  199: FloorWood
+  175: FloorWood
+  284: FloorWood
+  184: FloorWood
   118: WizdenFloorDarkHorizontalSlatsBordered
-  25: YogFloorCatwalkFloorTitanium
+  25: Lattice
 entities:
 - proto: ""
   entities:
@@ -1763,53 +1763,6 @@ entities:
     - type: Transform
       parent: 2
       pos: 51.5,-84.5
-- proto: BubberFloorLightColourCycleDancefloorAAnimated
-  entities:
-  - uid: 402
-    components:
-    - type: Transform
-      parent: 2
-      pos: 29.5,-155.5
-  - uid: 403
-    components:
-    - type: Transform
-      parent: 2
-      pos: 29.5,-154.5
-  - uid: 404
-    components:
-    - type: Transform
-      parent: 2
-      pos: 29.5,-153.5
-  - uid: 411
-    components:
-    - type: Transform
-      parent: 2
-      pos: 30.5,-155.5
-  - uid: 412
-    components:
-    - type: Transform
-      parent: 2
-      pos: 30.5,-154.5
-  - uid: 413
-    components:
-    - type: Transform
-      parent: 2
-      pos: 30.5,-153.5
-  - uid: 420
-    components:
-    - type: Transform
-      parent: 2
-      pos: 31.5,-155.5
-  - uid: 421
-    components:
-    - type: Transform
-      parent: 2
-      pos: 31.5,-154.5
-  - uid: 422
-    components:
-    - type: Transform
-      parent: 2
-      pos: 31.5,-153.5
 - proto: CitFloorSpooktimeRiverwatermotionAnimated
   entities:
   - uid: 528
@@ -1951,147 +1904,6 @@ entities:
     - type: Transform
       parent: 2
       pos: 43.5,-47.5
-- proto: GoonFloorLavaAnimated
-  entities:
-  - uid: 246
-    components:
-    - type: Transform
-      parent: 2
-      pos: 1.5,-141.5
-  - uid: 247
-    components:
-    - type: Transform
-      parent: 2
-      pos: 1.5,-140.5
-  - uid: 248
-    components:
-    - type: Transform
-      parent: 2
-      pos: 1.5,-139.5
-  - uid: 256
-    components:
-    - type: Transform
-      parent: 2
-      pos: 2.5,-141.5
-  - uid: 257
-    components:
-    - type: Transform
-      parent: 2
-      pos: 2.5,-140.5
-  - uid: 258
-    components:
-    - type: Transform
-      parent: 2
-      pos: 2.5,-139.5
-  - uid: 266
-    components:
-    - type: Transform
-      parent: 2
-      pos: 3.5,-141.5
-  - uid: 267
-    components:
-    - type: Transform
-      parent: 2
-      pos: 3.5,-140.5
-  - uid: 268
-    components:
-    - type: Transform
-      parent: 2
-      pos: 3.5,-139.5
-- proto: GoonFloorTechfloorAnimated
-  entities:
-  - uid: 438
-    components:
-    - type: Transform
-      parent: 2
-      pos: 33.5,17.5
-  - uid: 439
-    components:
-    - type: Transform
-      parent: 2
-      pos: 33.5,18.5
-  - uid: 440
-    components:
-    - type: Transform
-      parent: 2
-      pos: 33.5,19.5
-  - uid: 444
-    components:
-    - type: Transform
-      parent: 2
-      pos: 34.5,17.5
-  - uid: 445
-    components:
-    - type: Transform
-      parent: 2
-      pos: 34.5,18.5
-  - uid: 446
-    components:
-    - type: Transform
-      parent: 2
-      pos: 34.5,19.5
-  - uid: 453
-    components:
-    - type: Transform
-      parent: 2
-      pos: 35.5,17.5
-  - uid: 454
-    components:
-    - type: Transform
-      parent: 2
-      pos: 35.5,18.5
-  - uid: 455
-    components:
-    - type: Transform
-      parent: 2
-      pos: 35.5,19.5
-- proto: GoonFloorTechfloorRedAnimated
-  entities:
-  - uid: 462
-    components:
-    - type: Transform
-      parent: 2
-      pos: 37.5,17.5
-  - uid: 463
-    components:
-    - type: Transform
-      parent: 2
-      pos: 37.5,18.5
-  - uid: 464
-    components:
-    - type: Transform
-      parent: 2
-      pos: 37.5,19.5
-  - uid: 468
-    components:
-    - type: Transform
-      parent: 2
-      pos: 38.5,17.5
-  - uid: 469
-    components:
-    - type: Transform
-      parent: 2
-      pos: 38.5,18.5
-  - uid: 470
-    components:
-    - type: Transform
-      parent: 2
-      pos: 38.5,19.5
-  - uid: 471
-    components:
-    - type: Transform
-      parent: 2
-      pos: 39.5,17.5
-  - uid: 472
-    components:
-    - type: Transform
-      parent: 2
-      pos: 39.5,18.5
-  - uid: 473
-    components:
-    - type: Transform
-      parent: 2
-      pos: 39.5,19.5
 - proto: NovaFloorCarpetCarpAlt
   entities:
   - uid: 201
@@ -2562,53 +2374,6 @@ entities:
     - type: Transform
       parent: 2
       pos: 7.5,-88.5
-- proto: NovaFloorCircuitAshAnimated
-  entities:
-  - uid: 483
-    components:
-    - type: Transform
-      parent: 2
-      pos: 45.5,-159.5
-  - uid: 484
-    components:
-    - type: Transform
-      parent: 2
-      pos: 45.5,-158.5
-  - uid: 485
-    components:
-    - type: Transform
-      parent: 2
-      pos: 45.5,-157.5
-  - uid: 489
-    components:
-    - type: Transform
-      parent: 2
-      pos: 46.5,-159.5
-  - uid: 490
-    components:
-    - type: Transform
-      parent: 2
-      pos: 46.5,-158.5
-  - uid: 491
-    components:
-    - type: Transform
-      parent: 2
-      pos: 46.5,-157.5
-  - uid: 495
-    components:
-    - type: Transform
-      parent: 2
-      pos: 47.5,-159.5
-  - uid: 496
-    components:
-    - type: Transform
-      parent: 2
-      pos: 47.5,-158.5
-  - uid: 497
-    components:
-    - type: Transform
-      parent: 2
-      pos: 47.5,-157.5
 - proto: NovaFloorKinarisBlackGreen
   entities:
   - uid: 129
@@ -2891,541 +2656,6 @@ entities:
     - type: Transform
       parent: 2
       pos: 55.5,11.5
-- proto: SkyratFloorIronRechargeFloorAnimated
-  entities:
-  - uid: 486
-    components:
-    - type: Transform
-      parent: 2
-      pos: 45.5,9.5
-  - uid: 487
-    components:
-    - type: Transform
-      parent: 2
-      pos: 45.5,10.5
-  - uid: 488
-    components:
-    - type: Transform
-      parent: 2
-      pos: 45.5,11.5
-  - uid: 492
-    components:
-    - type: Transform
-      parent: 2
-      pos: 46.5,9.5
-  - uid: 493
-    components:
-    - type: Transform
-      parent: 2
-      pos: 46.5,10.5
-  - uid: 494
-    components:
-    - type: Transform
-      parent: 2
-      pos: 46.5,11.5
-  - uid: 498
-    components:
-    - type: Transform
-      parent: 2
-      pos: 47.5,9.5
-  - uid: 499
-    components:
-    - type: Transform
-      parent: 2
-      pos: 47.5,10.5
-  - uid: 500
-    components:
-    - type: Transform
-      parent: 2
-      pos: 47.5,11.5
-- proto: TgFloorBeachCoastAnimated
-  entities:
-  - uid: 368
-    components:
-    - type: Transform
-      parent: 2
-      pos: 24.5,-143.5
-  - uid: 374
-    components:
-    - type: Transform
-      parent: 2
-      pos: 25.5,-143.5
-  - uid: 383
-    components:
-    - type: Transform
-      parent: 2
-      pos: 26.5,-143.5
-  - uid: 392
-    components:
-    - type: Transform
-      parent: 2
-      pos: 27.5,-143.5
-  - uid: 401
-    components:
-    - type: Transform
-      parent: 2
-      pos: 28.5,-143.5
-  - uid: 410
-    components:
-    - type: Transform
-      parent: 2
-      pos: 29.5,-143.5
-  - uid: 419
-    components:
-    - type: Transform
-      parent: 2
-      pos: 30.5,-143.5
-  - uid: 428
-    components:
-    - type: Transform
-      parent: 2
-      pos: 31.5,-143.5
-- proto: TgFloorBeachCoastCornerAnimated
-  entities:
-  - uid: 359
-    components:
-    - type: Transform
-      parent: 2
-      pos: 23.5,-143.5
-- proto: TgFloorBeachCoastCornerEastAnimated
-  entities:
-  - uid: 429
-    components:
-    - type: Transform
-      parent: 2
-      pos: 32.5,-148.5
-- proto: TgFloorBeachCoastCornerNorthAnimated
-  entities:
-  - uid: 434
-    components:
-    - type: Transform
-      parent: 2
-      pos: 32.5,-143.5
-- proto: TgFloorBeachCoastCornerWestAnimated
-  entities:
-  - uid: 354
-    components:
-    - type: Transform
-      parent: 2
-      pos: 23.5,-148.5
-- proto: TgFloorBeachCoastEastAnimated
-  entities:
-  - uid: 355
-    components:
-    - type: Transform
-      parent: 2
-      pos: 23.5,-147.5
-  - uid: 356
-    components:
-    - type: Transform
-      parent: 2
-      pos: 23.5,-146.5
-  - uid: 357
-    components:
-    - type: Transform
-      parent: 2
-      pos: 23.5,-145.5
-  - uid: 358
-    components:
-    - type: Transform
-      parent: 2
-      pos: 23.5,-144.5
-- proto: TgFloorBeachCoastNorthAnimated
-  entities:
-  - uid: 363
-    components:
-    - type: Transform
-      parent: 2
-      pos: 24.5,-148.5
-  - uid: 369
-    components:
-    - type: Transform
-      parent: 2
-      pos: 25.5,-148.5
-  - uid: 378
-    components:
-    - type: Transform
-      parent: 2
-      pos: 26.5,-148.5
-  - uid: 387
-    components:
-    - type: Transform
-      parent: 2
-      pos: 27.5,-148.5
-  - uid: 396
-    components:
-    - type: Transform
-      parent: 2
-      pos: 28.5,-148.5
-  - uid: 405
-    components:
-    - type: Transform
-      parent: 2
-      pos: 29.5,-148.5
-  - uid: 414
-    components:
-    - type: Transform
-      parent: 2
-      pos: 30.5,-148.5
-  - uid: 423
-    components:
-    - type: Transform
-      parent: 2
-      pos: 31.5,-148.5
-- proto: TgFloorBeachCoastNorthEastAnimated
-  entities:
-  - uid: 381
-    components:
-    - type: Transform
-      parent: 2
-      pos: 26.5,-145.5
-- proto: TgFloorBeachCoastNorthWestAnimated
-  entities:
-  - uid: 372
-    components:
-    - type: Transform
-      parent: 2
-      pos: 25.5,-145.5
-- proto: TgFloorBeachCoastSouthEastAnimated
-  entities:
-  - uid: 380
-    components:
-    - type: Transform
-      parent: 2
-      pos: 26.5,-146.5
-- proto: TgFloorBeachCoastSouthWestAnimated
-  entities:
-  - uid: 371
-    components:
-    - type: Transform
-      parent: 2
-      pos: 25.5,-146.5
-- proto: TgFloorBeachCoastWestAnimated
-  entities:
-  - uid: 430
-    components:
-    - type: Transform
-      parent: 2
-      pos: 32.5,-147.5
-  - uid: 431
-    components:
-    - type: Transform
-      parent: 2
-      pos: 32.5,-146.5
-  - uid: 432
-    components:
-    - type: Transform
-      parent: 2
-      pos: 32.5,-145.5
-  - uid: 433
-    components:
-    - type: Transform
-      parent: 2
-      pos: 32.5,-144.5
-- proto: TgFloorBeachWaterAnimated
-  entities:
-  - uid: 252
-    components:
-    - type: Transform
-      parent: 2
-      pos: 2.5,-147.5
-  - uid: 253
-    components:
-    - type: Transform
-      parent: 2
-      pos: 2.5,-146.5
-  - uid: 254
-    components:
-    - type: Transform
-      parent: 2
-      pos: 2.5,-145.5
-  - uid: 255
-    components:
-    - type: Transform
-      parent: 2
-      pos: 2.5,-144.5
-  - uid: 262
-    components:
-    - type: Transform
-      parent: 2
-      pos: 3.5,-147.5
-  - uid: 263
-    components:
-    - type: Transform
-      parent: 2
-      pos: 3.5,-146.5
-  - uid: 264
-    components:
-    - type: Transform
-      parent: 2
-      pos: 3.5,-145.5
-  - uid: 265
-    components:
-    - type: Transform
-      parent: 2
-      pos: 3.5,-144.5
-  - uid: 272
-    components:
-    - type: Transform
-      parent: 2
-      pos: 4.5,-147.5
-  - uid: 273
-    components:
-    - type: Transform
-      parent: 2
-      pos: 4.5,-144.5
-  - uid: 274
-    components:
-    - type: Transform
-      parent: 2
-      pos: 5.5,-147.5
-  - uid: 275
-    components:
-    - type: Transform
-      parent: 2
-      pos: 5.5,-144.5
-  - uid: 282
-    components:
-    - type: Transform
-      parent: 2
-      pos: 6.5,-147.5
-  - uid: 283
-    components:
-    - type: Transform
-      parent: 2
-      pos: 6.5,-146.5
-  - uid: 284
-    components:
-    - type: Transform
-      parent: 2
-      pos: 6.5,-145.5
-  - uid: 285
-    components:
-    - type: Transform
-      parent: 2
-      pos: 6.5,-144.5
-  - uid: 292
-    components:
-    - type: Transform
-      parent: 2
-      pos: 7.5,-147.5
-  - uid: 293
-    components:
-    - type: Transform
-      parent: 2
-      pos: 7.5,-146.5
-  - uid: 294
-    components:
-    - type: Transform
-      parent: 2
-      pos: 7.5,-145.5
-  - uid: 295
-    components:
-    - type: Transform
-      parent: 2
-      pos: 7.5,-144.5
-  - uid: 364
-    components:
-    - type: Transform
-      parent: 2
-      pos: 24.5,-147.5
-  - uid: 365
-    components:
-    - type: Transform
-      parent: 2
-      pos: 24.5,-146.5
-  - uid: 366
-    components:
-    - type: Transform
-      parent: 2
-      pos: 24.5,-145.5
-  - uid: 367
-    components:
-    - type: Transform
-      parent: 2
-      pos: 24.5,-144.5
-  - uid: 370
-    components:
-    - type: Transform
-      parent: 2
-      pos: 25.5,-147.5
-  - uid: 373
-    components:
-    - type: Transform
-      parent: 2
-      pos: 25.5,-144.5
-  - uid: 379
-    components:
-    - type: Transform
-      parent: 2
-      pos: 26.5,-147.5
-  - uid: 382
-    components:
-    - type: Transform
-      parent: 2
-      pos: 26.5,-144.5
-  - uid: 388
-    components:
-    - type: Transform
-      parent: 2
-      pos: 27.5,-147.5
-  - uid: 389
-    components:
-    - type: Transform
-      parent: 2
-      pos: 27.5,-146.5
-  - uid: 390
-    components:
-    - type: Transform
-      parent: 2
-      pos: 27.5,-145.5
-  - uid: 391
-    components:
-    - type: Transform
-      parent: 2
-      pos: 27.5,-144.5
-  - uid: 397
-    components:
-    - type: Transform
-      parent: 2
-      pos: 28.5,-147.5
-  - uid: 398
-    components:
-    - type: Transform
-      parent: 2
-      pos: 28.5,-146.5
-  - uid: 399
-    components:
-    - type: Transform
-      parent: 2
-      pos: 28.5,-145.5
-  - uid: 400
-    components:
-    - type: Transform
-      parent: 2
-      pos: 28.5,-144.5
-  - uid: 406
-    components:
-    - type: Transform
-      parent: 2
-      pos: 29.5,-147.5
-  - uid: 409
-    components:
-    - type: Transform
-      parent: 2
-      pos: 29.5,-144.5
-  - uid: 415
-    components:
-    - type: Transform
-      parent: 2
-      pos: 30.5,-147.5
-  - uid: 418
-    components:
-    - type: Transform
-      parent: 2
-      pos: 30.5,-144.5
-  - uid: 424
-    components:
-    - type: Transform
-      parent: 2
-      pos: 31.5,-147.5
-  - uid: 425
-    components:
-    - type: Transform
-      parent: 2
-      pos: 31.5,-146.5
-  - uid: 426
-    components:
-    - type: Transform
-      parent: 2
-      pos: 31.5,-145.5
-  - uid: 427
-    components:
-    - type: Transform
-      parent: 2
-      pos: 31.5,-144.5
-  - uid: 447
-    components:
-    - type: Transform
-      parent: 2
-      pos: 35.5,-146.5
-  - uid: 448
-    components:
-    - type: Transform
-      parent: 2
-      pos: 35.5,-145.5
-  - uid: 449
-    components:
-    - type: Transform
-      parent: 2
-      pos: 35.5,-144.5
-  - uid: 456
-    components:
-    - type: Transform
-      parent: 2
-      pos: 36.5,-146.5
-  - uid: 457
-    components:
-    - type: Transform
-      parent: 2
-      pos: 36.5,-145.5
-  - uid: 458
-    components:
-    - type: Transform
-      parent: 2
-      pos: 36.5,-144.5
-  - uid: 459
-    components:
-    - type: Transform
-      parent: 2
-      pos: 37.5,-146.5
-  - uid: 460
-    components:
-    - type: Transform
-      parent: 2
-      pos: 37.5,-145.5
-  - uid: 461
-    components:
-    - type: Transform
-      parent: 2
-      pos: 37.5,-144.5
-  - uid: 465
-    components:
-    - type: Transform
-      parent: 2
-      pos: 38.5,-146.5
-  - uid: 466
-    components:
-    - type: Transform
-      parent: 2
-      pos: 38.5,-145.5
-  - uid: 467
-    components:
-    - type: Transform
-      parent: 2
-      pos: 38.5,-144.5
-- proto: TgFloorBeachWaterDeepAnimated
-  entities:
-  - uid: 407
-    components:
-    - type: Transform
-      parent: 2
-      pos: 29.5,-146.5
-  - uid: 408
-    components:
-    - type: Transform
-      parent: 2
-      pos: 29.5,-145.5
-  - uid: 416
-    components:
-    - type: Transform
-      parent: 2
-      pos: 30.5,-146.5
-  - uid: 417
-    components:
-    - type: Transform
-      parent: 2
-      pos: 30.5,-145.5
 - proto: TgFloorCarpet
   entities:
   - uid: 3
@@ -3943,145 +3173,3 @@ entities:
     - type: Transform
       parent: 2
       pos: 43.5,-84.5
-- proto: VoreFloorSkyAnimated
-  entities:
-  - uid: 537
-    components:
-    - type: Transform
-      parent: 2
-      pos: 73.5,-159.5
-  - uid: 538
-    components:
-    - type: Transform
-      parent: 2
-      pos: 73.5,-158.5
-  - uid: 539
-    components:
-    - type: Transform
-      parent: 2
-      pos: 73.5,-157.5
-  - uid: 540
-    components:
-    - type: Transform
-      parent: 2
-      pos: 74.5,-159.5
-  - uid: 541
-    components:
-    - type: Transform
-      parent: 2
-      pos: 74.5,-158.5
-  - uid: 542
-    components:
-    - type: Transform
-      parent: 2
-      pos: 74.5,-157.5
-  - uid: 543
-    components:
-    - type: Transform
-      parent: 2
-      pos: 75.5,-159.5
-  - uid: 544
-    components:
-    - type: Transform
-      parent: 2
-      pos: 75.5,-158.5
-  - uid: 545
-    components:
-    - type: Transform
-      parent: 2
-      pos: 75.5,-157.5
-- proto: VoreFloorWaterGlamourAnimated
-  entities:
-  - uid: 435
-    components:
-    - type: Transform
-      parent: 2
-      pos: 33.5,-137.5
-  - uid: 436
-    components:
-    - type: Transform
-      parent: 2
-      pos: 33.5,-136.5
-  - uid: 437
-    components:
-    - type: Transform
-      parent: 2
-      pos: 33.5,-135.5
-  - uid: 441
-    components:
-    - type: Transform
-      parent: 2
-      pos: 34.5,-137.5
-  - uid: 442
-    components:
-    - type: Transform
-      parent: 2
-      pos: 34.5,-136.5
-  - uid: 443
-    components:
-    - type: Transform
-      parent: 2
-      pos: 34.5,-135.5
-  - uid: 450
-    components:
-    - type: Transform
-      parent: 2
-      pos: 35.5,-137.5
-  - uid: 451
-    components:
-    - type: Transform
-      parent: 2
-      pos: 35.5,-136.5
-  - uid: 452
-    components:
-    - type: Transform
-      parent: 2
-      pos: 35.5,-135.5
-- proto: VoreFloorWaterUnderwaterIndoorsAnimated
-  entities:
-  - uid: 375
-    components:
-    - type: Transform
-      parent: 2
-      pos: 25.5,-137.5
-  - uid: 376
-    components:
-    - type: Transform
-      parent: 2
-      pos: 25.5,-136.5
-  - uid: 377
-    components:
-    - type: Transform
-      parent: 2
-      pos: 25.5,-135.5
-  - uid: 384
-    components:
-    - type: Transform
-      parent: 2
-      pos: 26.5,-137.5
-  - uid: 385
-    components:
-    - type: Transform
-      parent: 2
-      pos: 26.5,-136.5
-  - uid: 386
-    components:
-    - type: Transform
-      parent: 2
-      pos: 26.5,-135.5
-  - uid: 393
-    components:
-    - type: Transform
-      parent: 2
-      pos: 27.5,-137.5
-  - uid: 394
-    components:
-    - type: Transform
-      parent: 2
-      pos: 27.5,-136.5
-  - uid: 395
-    components:
-    - type: Transform
-      parent: 2
-      pos: 27.5,-135.5
-...

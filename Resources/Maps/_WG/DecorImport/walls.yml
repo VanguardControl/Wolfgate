@@ -1644,7 +1644,7 @@ entities:
     - type: Transform
       parent: 1
       pos: 71.5,-24.5
-- proto: BubberIce
+- proto: WallSolid
   entities:
   - uid: 249
     components:
@@ -1671,7 +1671,7 @@ entities:
     - type: Transform
       parent: 1
       pos: 71.5,-60.5
-- proto: BubberMaterial
+- proto: WallSolid
   entities:
   - uid: 254
     components:
@@ -1698,7 +1698,7 @@ entities:
     - type: Transform
       parent: 1
       pos: 76.5,-12.5
-- proto: BubberMineralBamboo
+- proto: WallSolid
   entities:
   - uid: 259
     components:
@@ -1725,7 +1725,7 @@ entities:
     - type: Transform
       parent: 1
       pos: 56.5,-45.5
-- proto: BubberMineralBananium
+- proto: WallSolid
   entities:
   - uid: 264
     components:
@@ -1752,7 +1752,7 @@ entities:
     - type: Transform
       parent: 1
       pos: 11.5,-39.5
-- proto: BubberMineralBronze
+- proto: WallSolid
   entities:
   - uid: 269
     components:
@@ -1779,7 +1779,7 @@ entities:
     - type: Transform
       parent: 1
       pos: 26.5,-39.5
-- proto: BubberMineralDiamond
+- proto: WallSolid
   entities:
   - uid: 274
     components:
@@ -1806,7 +1806,7 @@ entities:
     - type: Transform
       parent: 1
       pos: 31.5,-36.5
-- proto: BubberMineralGold
+- proto: WallSolid
   entities:
   - uid: 279
     components:
@@ -1833,7 +1833,7 @@ entities:
     - type: Transform
       parent: 1
       pos: 11.5,-36.5
-- proto: BubberMineralIron
+- proto: WallSolid
   entities:
   - uid: 284
     components:
@@ -1860,7 +1860,7 @@ entities:
     - type: Transform
       parent: 1
       pos: 21.5,-39.5
-- proto: BubberMineralPlasma
+- proto: WallSolid
   entities:
   - uid: 289
     components:
@@ -1887,7 +1887,7 @@ entities:
     - type: Transform
       parent: 1
       pos: 56.5,-36.5
-- proto: BubberMineralPlastitanium
+- proto: WallSolid
   entities:
   - uid: 294
     components:
@@ -1914,7 +1914,7 @@ entities:
     - type: Transform
       parent: 1
       pos: 41.5,-39.5
-- proto: BubberMineralPlastitaniumDarkpod
+- proto: WallSolid
   entities:
   - uid: 299
     components:
@@ -1941,7 +1941,7 @@ entities:
     - type: Transform
       parent: 1
       pos: 46.5,-39.5
-- proto: BubberMineralSandstone
+- proto: WallSolid
   entities:
   - uid: 304
     components:
@@ -1968,7 +1968,7 @@ entities:
     - type: Transform
       parent: 1
       pos: 1.5,-54.5
-- proto: BubberMineralSnow
+- proto: WallSolid
   entities:
   - uid: 309
     components:
@@ -1995,7 +1995,7 @@ entities:
     - type: Transform
       parent: 1
       pos: 11.5,-54.5
-- proto: BubberMineralTitanium
+- proto: WallSolid
   entities:
   - uid: 314
     components:
@@ -2022,7 +2022,7 @@ entities:
     - type: Transform
       parent: 1
       pos: 31.5,-39.5
-- proto: BubberMineralUranium
+- proto: WallSolid
   entities:
   - uid: 319
     components:
@@ -2049,7 +2049,7 @@ entities:
     - type: Transform
       parent: 1
       pos: 71.5,-36.5
-- proto: BubberMineralWood
+- proto: WallSolid
   entities:
   - uid: 324
     components:
@@ -2076,7 +2076,7 @@ entities:
     - type: Transform
       parent: 1
       pos: 61.5,-45.5
-- proto: BubberRWall
+- proto: WallReinforced
   entities:
   - uid: 329
     components:
@@ -3594,21 +3594,21 @@ entities:
     - type: Transform
       parent: 1
       pos: 51.5,-48.5
-- proto: ChompBronze
+- proto: WallSolid
   entities:
   - uid: 605
     components:
     - type: Transform
       parent: 1
       pos: 65.5,-53.5
-- proto: ChompIce
+- proto: WallSolid
   entities:
   - uid: 606
     components:
     - type: Transform
       parent: 1
       pos: 75.5,-59.5
-- proto: ChompQuartz
+- proto: WallSolid
   entities:
   - uid: 607
     components:
@@ -3635,7 +3635,7 @@ entities:
     - type: Transform
       parent: 1
       pos: 51.5,-54.5
-- proto: ChompResin
+- proto: WallSolid
   entities:
   - uid: 612
     components:
@@ -3662,21 +3662,21 @@ entities:
     - type: Transform
       parent: 1
       pos: 66.5,-69.5
-- proto: ChompStonebricks
+- proto: WallSolid
   entities:
   - uid: 617
     components:
     - type: Transform
       parent: 1
       pos: 55.5,-53.5
-- proto: ChompStonelogs
+- proto: WallSolid
   entities:
   - uid: 618
     components:
     - type: Transform
       parent: 1
       pos: 60.5,-53.5
-- proto: ChompTurfpackStationYellow
+- proto: WallSolid
   entities:
   - uid: 619
     components:
@@ -4831,14 +4831,14 @@ entities:
     - type: Transform
       parent: 1
       pos: 56.5,-12.5
-- proto: GoonAncient
+- proto: WallSolid
   entities:
   - uid: 832
     components:
     - type: Transform
       parent: 1
       pos: 5.5,-74.5
-- proto: GoonAutoGannets
+- proto: WallSolid
   entities:
   - uid: 833
     components:
@@ -4885,7 +4885,7 @@ entities:
     - type: Transform
       parent: 1
       pos: 62.5,-47.5
-- proto: GoonAutoHedge
+- proto: WallSolid
   entities:
   - uid: 842
     components:
@@ -4912,14 +4912,14 @@ entities:
     - type: Transform
       parent: 1
       pos: 16.5,-63.5
-- proto: GoonAutoMarsoutpost
+- proto: WallSolid
   entities:
   - uid: 847
     components:
     - type: Transform
       parent: 1
       pos: 25.5,-17.5
-- proto: GoonAutoReinforcedGannets
+- proto: WallReinforced
   entities:
   - uid: 848
     components:
@@ -4946,7 +4946,7 @@ entities:
     - type: Transform
       parent: 1
       pos: 51.5,-30.5
-- proto: GoonAutoReinforcedOld
+- proto: WallReinforced
   entities:
   - uid: 853
     components:
@@ -4973,7 +4973,7 @@ entities:
     - type: Transform
       parent: 1
       pos: 56.5,-30.5
-- proto: GoonAutoReinforcedSupernorn
+- proto: WallReinforced
   entities:
   - uid: 858
     components:
@@ -5000,56 +5000,56 @@ entities:
     - type: Transform
       parent: 1
       pos: 61.5,-30.5
-- proto: GoonAzarakCavewallEdges
+- proto: WallSolid
   entities:
   - uid: 863
     components:
     - type: Transform
       parent: 1
       pos: 65.5,-62.5
-- proto: GoonAzarakCavewallEdgesEast
+- proto: WallSolid
   entities:
   - uid: 864
     components:
     - type: Transform
       parent: 1
       pos: 75.5,-62.5
-- proto: GoonAzarakCavewallEdgesNorth
+- proto: WallSolid
   entities:
   - uid: 865
     components:
     - type: Transform
       parent: 1
       pos: 70.5,-62.5
-- proto: GoonAzarakCavewallEdgesNorthEast
+- proto: WallSolid
   entities:
   - uid: 866
     components:
     - type: Transform
       parent: 1
       pos: 10.5,-65.5
-- proto: GoonAzarakCavewallEdgesSouthEast
+- proto: WallSolid
   entities:
   - uid: 867
     components:
     - type: Transform
       parent: 1
       pos: 0.5,-65.5
-- proto: GoonAzarakCavewallEdgesSouthWest
+- proto: WallSolid
   entities:
   - uid: 868
     components:
     - type: Transform
       parent: 1
       pos: 5.5,-65.5
-- proto: GoonCave
+- proto: WallSolid
   entities:
   - uid: 869
     components:
     - type: Transform
       parent: 1
       pos: 30.5,-65.5
-- proto: GoonColoredYellowPlasmasteel
+- proto: WallSolid
   entities:
   - uid: 870
     components:
@@ -5090,21 +5090,21 @@ entities:
     - type: Transform
       parent: 1
       pos: 61.5,-47.5
-- proto: GoonGreekCave
+- proto: WallSolid
   entities:
   - uid: 877
     components:
     - type: Transform
       parent: 1
       pos: 15.5,-65.5
-- proto: GoonGreekUnderwall
+- proto: WallReinforced
   entities:
   - uid: 878
     components:
     - type: Transform
       parent: 1
       pos: 20.5,-65.5
-- proto: GoonReinforcedSupernornColored
+- proto: WallReinforced
   entities:
   - uid: 879
     components:
@@ -5131,7 +5131,7 @@ entities:
     - type: Transform
       parent: 1
       pos: 66.5,-30.5
-- proto: GoonSetpiecesAzarakCavewall
+- proto: WallSolid
   entities:
   - uid: 884
     components:
@@ -5145,77 +5145,77 @@ entities:
     - type: Transform
       parent: 1
       pos: 60.5,-71.5
-- proto: GoonSetpiecesBluewall
+- proto: WallSolid
   entities:
   - uid: 886
     components:
     - type: Transform
       parent: 1
       pos: 65.5,-71.5
-- proto: GoonSetpiecesBluewallGlowing
+- proto: WallSolid
   entities:
   - uid: 887
     components:
     - type: Transform
       parent: 1
       pos: 70.5,-71.5
-- proto: GoonSetpiecesGauntlet
+- proto: WallSolid
   entities:
   - uid: 888
     components:
     - type: Transform
       parent: 1
       pos: 15.5,-74.5
-- proto: GoonSetpiecesHive
+- proto: WallSolid
   entities:
   - uid: 889
     components:
     - type: Transform
       parent: 1
       pos: 0.5,-74.5
-- proto: GoonSetpiecesHospital
+- proto: WallSolid
   entities:
   - uid: 890
     components:
     - type: Transform
       parent: 1
       pos: 35.5,-17.5
-- proto: GoonSetpiecesHospitalCavern
+- proto: WallSolid
   entities:
   - uid: 891
     components:
     - type: Transform
       parent: 1
       pos: 25.5,-65.5
-- proto: GoonSetpiecesLeadwallGray
+- proto: WallSolid
   entities:
   - uid: 892
     components:
     - type: Transform
       parent: 1
       pos: 20.5,-74.5
-- proto: GoonSetpiecesLeadwallWhite
+- proto: WallSolid
   entities:
   - uid: 893
     components:
     - type: Transform
       parent: 1
       pos: 25.5,-74.5
-- proto: GoonSetpiecesLunar
+- proto: WallSolid
   entities:
   - uid: 894
     components:
     - type: Transform
       parent: 1
       pos: 45.5,-65.5
-- proto: GoonSetpiecesRootwall
+- proto: WallSolid
   entities:
   - uid: 895
     components:
     - type: Transform
       parent: 1
       pos: 75.5,-71.5
-- proto: GoonSupernornColoredBlue
+- proto: WallSolid
   entities:
   - uid: 896
     components:
@@ -5242,7 +5242,7 @@ entities:
     - type: Transform
       parent: 1
       pos: 21.5,-18.5
-- proto: GoonSupernornColoredCyan
+- proto: WallSolid
   entities:
   - uid: 901
     components:
@@ -5269,7 +5269,7 @@ entities:
     - type: Transform
       parent: 1
       pos: 71.5,-30.5
-- proto: GoonSupernornColoredGreen
+- proto: WallSolid
   entities:
   - uid: 906
     components:
@@ -5296,7 +5296,7 @@ entities:
     - type: Transform
       parent: 1
       pos: 76.5,-30.5
-- proto: GoonSupernornColoredPurple
+- proto: WallSolid
   entities:
   - uid: 911
     components:
@@ -5323,7 +5323,7 @@ entities:
     - type: Transform
       parent: 1
       pos: 1.5,-33.5
-- proto: GoonSupernornColoredRed
+- proto: WallSolid
   entities:
   - uid: 916
     components:
@@ -5350,7 +5350,7 @@ entities:
     - type: Transform
       parent: 1
       pos: 6.5,-33.5
-- proto: GoonSupernornColoredYellow
+- proto: WallSolid
   entities:
   - uid: 921
     components:
@@ -5377,7 +5377,7 @@ entities:
     - type: Transform
       parent: 1
       pos: 11.5,-33.5
-- proto: GoonSupernornMaterialMauxite
+- proto: WallSolid
   entities:
   - uid: 926
     components:
@@ -5404,28 +5404,28 @@ entities:
     - type: Transform
       parent: 1
       pos: 16.5,-18.5
-- proto: GoonTrench
+- proto: WallSolid
   entities:
   - uid: 931
     components:
     - type: Transform
       parent: 1
       pos: 35.5,-65.5
-- proto: GoonTrenchSide
+- proto: WallSolid
   entities:
   - uid: 932
     components:
     - type: Transform
       parent: 1
       pos: 40.5,-65.5
-- proto: GoonUnsimulatedWall
+- proto: WallSolid
   entities:
   - uid: 933
     components:
     - type: Transform
       parent: 1
       pos: 30.5,-17.5
-- proto: GoonVoid
+- proto: WallSolid
   entities:
   - uid: 934
     components:
@@ -5459,7 +5459,7 @@ entities:
     - type: Transform
       parent: 1
       pos: 51.5,-60.5
-- proto: MonkeClosedWall
+- proto: WallSolid
   entities:
   - uid: 940
     components:
@@ -5486,7 +5486,7 @@ entities:
     - type: Transform
       parent: 1
       pos: 71.5,-12.5
-- proto: MonkeMaterialSilk
+- proto: WallSolid
   entities:
   - uid: 945
     components:
@@ -5513,7 +5513,7 @@ entities:
     - type: Transform
       parent: 1
       pos: 26.5,-48.5
-- proto: MonkeRWall
+- proto: WallReinforced
   entities:
   - uid: 950
     components:
@@ -6660,7 +6660,7 @@ entities:
       pos: 61.5,-95.5
     - type: ApcPowerReceiver
       needsPower: False
-- proto: NovaMineralAdamantine
+- proto: WallSolid
   entities:
   - uid: 1159
     components:
@@ -6687,7 +6687,7 @@ entities:
     - type: Transform
       parent: 1
       pos: 66.5,-39.5
-- proto: NovaMineralBone
+- proto: WallSolid
   entities:
   - uid: 1164
     components:
@@ -6714,7 +6714,7 @@ entities:
     - type: Transform
       parent: 1
       pos: 71.5,-39.5
-- proto: NovaMineralHauntium
+- proto: WallSolid
   entities:
   - uid: 1169
     components:
@@ -6741,7 +6741,7 @@ entities:
     - type: Transform
       parent: 1
       pos: 76.5,-39.5
-- proto: NovaMineralMetalhydrogen
+- proto: WallSolid
   entities:
   - uid: 1174
     components:
@@ -6768,7 +6768,7 @@ entities:
     - type: Transform
       parent: 1
       pos: 1.5,-42.5
-- proto: NovaMineralMythril
+- proto: WallSolid
   entities:
   - uid: 1179
     components:
@@ -6795,7 +6795,7 @@ entities:
     - type: Transform
       parent: 1
       pos: 6.5,-42.5
-- proto: NovaMineralRunite
+- proto: WallSolid
   entities:
   - uid: 1184
     components:
@@ -6822,7 +6822,7 @@ entities:
     - type: Transform
       parent: 1
       pos: 11.5,-42.5
-- proto: NovaMineralSandstoneBasalt
+- proto: WallSolid
   entities:
   - uid: 1189
     components:
@@ -6859,7 +6859,7 @@ entities:
     - type: Transform
       parent: 1
       pos: 62.5,-95.5
-- proto: NovaMineralStone
+- proto: WallSolid
   entities:
   - uid: 1196
     components:
@@ -6886,7 +6886,7 @@ entities:
     - type: Transform
       parent: 1
       pos: 51.5,-96.5
-- proto: NovaPrefabPlastic
+- proto: WallSolid
   entities:
   - uid: 1201
     components:
@@ -9530,7 +9530,7 @@ entities:
     - type: Transform
       parent: 1
       pos: 31.5,-93.5
-- proto: SkyratClosedWall
+- proto: WallSolid
   entities:
   - uid: 1673
     components:
@@ -9557,7 +9557,7 @@ entities:
     - type: Transform
       parent: 1
       pos: 41.5,-96.5
-- proto: SkyratRWall
+- proto: WallReinforced
   entities:
   - uid: 1678
     components:
@@ -9584,7 +9584,7 @@ entities:
     - type: Transform
       parent: 1
       pos: 46.5,-96.5
-- proto: SkyratRock
+- proto: WallRock
   entities:
   - uid: 1683
     components:
@@ -9611,7 +9611,7 @@ entities:
     - type: Transform
       parent: 1
       pos: 46.5,-60.5
-- proto: TgConcrete
+- proto: WallSolid
   entities:
   - uid: 1688
     components:
@@ -9638,7 +9638,7 @@ entities:
     - type: Transform
       parent: 1
       pos: 1.5,-51.5
-- proto: TgConcreteReinforced
+- proto: WallReinforced
   entities:
   - uid: 1693
     components:
@@ -9665,7 +9665,7 @@ entities:
     - type: Transform
       parent: 1
       pos: 6.5,-51.5
-- proto: TgIce
+- proto: WallSolid
   entities:
   - uid: 1698
     components:
@@ -9692,7 +9692,7 @@ entities:
     - type: Transform
       parent: 1
       pos: 66.5,-60.5
-- proto: TgMineralGold
+- proto: WallSolid
   entities:
   - uid: 1713
     components:
@@ -9719,7 +9719,7 @@ entities:
     - type: Transform
       parent: 1
       pos: 6.5,-36.5
-- proto: TgMineralIron
+- proto: WallSolid
   entities:
   - uid: 1718
     components:
@@ -9746,7 +9746,7 @@ entities:
     - type: Transform
       parent: 1
       pos: 16.5,-39.5
-- proto: TgMineralPlasma
+- proto: WallSolid
   entities:
   - uid: 1723
     components:
@@ -9773,7 +9773,7 @@ entities:
     - type: Transform
       parent: 1
       pos: 51.5,-36.5
-- proto: TgMineralPlastitaniumRedpod
+- proto: WallSolid
   entities:
   - uid: 1728
     components:
@@ -9800,7 +9800,7 @@ entities:
     - type: Transform
       parent: 1
       pos: 51.5,-39.5
-- proto: TgMineralSilver
+- proto: WallSolid
   entities:
   - uid: 1733
     components:
@@ -9827,7 +9827,7 @@ entities:
     - type: Transform
       parent: 1
       pos: 16.5,-36.5
-- proto: TgRWall
+- proto: WallReinforced
   entities:
   - uid: 1738
     components:
@@ -9854,7 +9854,7 @@ entities:
     - type: Transform
       parent: 1
       pos: 61.5,-24.5
-- proto: TgRock
+- proto: WallRock
   entities:
   - uid: 1743
     components:
@@ -9881,7 +9881,7 @@ entities:
     - type: Transform
       parent: 1
       pos: 41.5,-60.5
-- proto: VoreAcaciawood
+- proto: WallSolid
   entities:
   - uid: 1748
     components:
@@ -9908,7 +9908,7 @@ entities:
     - type: Transform
       parent: 1
       pos: 31.5,-45.5
-- proto: VoreBayBlack
+- proto: WallSolid
   entities:
   - uid: 1753
     components:
@@ -9935,7 +9935,7 @@ entities:
     - type: Transform
       parent: 1
       pos: 21.5,-12.5
-- proto: VoreBayOrange
+- proto: WallSolid
   entities:
   - uid: 1758
     components:
@@ -9962,7 +9962,7 @@ entities:
     - type: Transform
       parent: 1
       pos: 26.5,-12.5
-- proto: VoreBayRWallBlack
+- proto: WallReinforced
   entities:
   - uid: 1763
     components:
@@ -9989,7 +9989,7 @@ entities:
     - type: Transform
       parent: 1
       pos: 31.5,-24.5
-- proto: VoreBayRWallWhite
+- proto: WallReinforced
   entities:
   - uid: 1768
     components:
@@ -10016,7 +10016,7 @@ entities:
     - type: Transform
       parent: 1
       pos: 36.5,-24.5
-- proto: VoreBayWhite
+- proto: WallSolid
   entities:
   - uid: 1773
     components:
@@ -10043,7 +10043,7 @@ entities:
     - type: Transform
       parent: 1
       pos: 31.5,-12.5
-- proto: VoreBirchwood
+- proto: WallSolid
   entities:
   - uid: 1778
     components:
@@ -10070,7 +10070,7 @@ entities:
     - type: Transform
       parent: 1
       pos: 36.5,-45.5
-- proto: VoreDiamond
+- proto: WallSolid
   entities:
   - uid: 1783
     components:
@@ -10097,7 +10097,7 @@ entities:
     - type: Transform
       parent: 1
       pos: 46.5,-36.5
-- proto: VoreGhull
+- proto: WallSolid
   entities:
   - uid: 1788
     components:
@@ -10124,7 +10124,7 @@ entities:
     - type: Transform
       parent: 1
       pos: 11.5,-27.5
-- proto: VoreGlamourbrick
+- proto: WallSolid
   entities:
   - uid: 1793
     components:
@@ -10151,7 +10151,7 @@ entities:
     - type: Transform
       parent: 1
       pos: 16.5,-54.5
-- proto: VorePinewood
+- proto: WallSolid
   entities:
   - uid: 1798
     components:
@@ -10178,7 +10178,7 @@ entities:
     - type: Transform
       parent: 1
       pos: 41.5,-45.5
-- proto: VoreRplastihull
+- proto: WallReinforced
   entities:
   - uid: 1803
     components:
@@ -10205,7 +10205,7 @@ entities:
     - type: Transform
       parent: 1
       pos: 16.5,-27.5
-- proto: VoreRplastitanium
+- proto: WallReinforced
   entities:
   - uid: 1808
     components:
@@ -10232,7 +10232,7 @@ entities:
     - type: Transform
       parent: 1
       pos: 21.5,-27.5
-- proto: VoreWall1
+- proto: WallSolid
   entities:
   - uid: 1813
     components:
@@ -11277,7 +11277,7 @@ entities:
     - type: Transform
       parent: 1
       pos: 12.5,-68.5
-- proto: YogRWallRust
+- proto: WallReinforced
   entities:
   - uid: 2006
     components:
@@ -11304,7 +11304,7 @@ entities:
     - type: Transform
       parent: 1
       pos: 1.5,-27.5
-- proto: YogRust
+- proto: WallSolid
   entities:
   - uid: 2011
     components:

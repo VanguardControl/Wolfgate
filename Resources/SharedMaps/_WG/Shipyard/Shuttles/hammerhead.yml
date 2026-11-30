@@ -63,7 +63,7 @@ tilemap:
   37: PlatingHalfTiltNWSUpper
   44: PlatingHalfTiltSEWLower
   45: PlatingHalfTiltSWELower
-  41: SkyratFloorCatwalkFloorIronWhite
+  41: Lattice
 entities:
 - proto: ""
   entities:

@@ -19,8 +19,8 @@ tilemap:
   2: FloorPlanetGrassCrocusNoEdge
   5: RMCPlanetHybrisaAsphaltSidewalkNorth
   4: RMCPlanetHybrisaAsphaltSidewalkSouth
-  7: SkyratFloorIronKitchenSmall
-  6: VoreFloorWoodHardwood
+  7: FloorSteelMono
+  6: FloorWood
 entities:
 - proto: ""
   entities:

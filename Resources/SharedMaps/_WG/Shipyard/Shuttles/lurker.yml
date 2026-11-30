@@ -26,7 +26,7 @@ tilemap:
   29: LatticeHalfTiltNWSUpper
   26: LatticeHalfTiltSENUpper
   24: LatticeHalfTiltSWNUpper
-  8: NovaFloorWoodWood9
+  8: FloorWood
   0: Plating
   19: PlatingCornerNE
   20: PlatingCornerNW

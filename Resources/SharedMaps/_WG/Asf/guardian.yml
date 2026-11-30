@@ -33,8 +33,8 @@ tilemap:
   20: PlatingCornerSW
   15: PolarisFloorWmarble
   14: ShiptestFloorSuns
-  13: SkyratFloorIronKitchenDiagonal
-  12: VoreFloorWoodAlt
+  13: FloorSteelMono
+  12: FloorWood
 entities:
 - proto: ""
   entities:

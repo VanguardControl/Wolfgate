@@ -25,7 +25,7 @@ tilemap:
   5: LatticeCornerNW
   3: LatticeCornerSE
   11: LatticeCornerSW
-  12: VoreFloorAlienPlatingHalf
+  12: Plating
 entities:
 - proto: ""
   entities:

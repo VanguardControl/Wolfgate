@@ -19,12 +19,12 @@ tilemap:
   13: FloorDarkPlastic
   9: FloorShuttlePurple
   10: FloorTechMaint
-  16: GoonFloorBlueFancyEdge
-  19: GoonFloorBlueFancyEdgeNorth
-  20: GoonFloorBlueFancyEdgeNorthEast
-  18: GoonFloorBlueFancyEdgeNorthWest
-  17: GoonFloorBlueFancyEdgeSouthEast
-  15: GoonFloorBlueFancyEdgeSouthWest
+  16: FloorSteelMono
+  19: FloorSteelMono
+  20: FloorSteelMono
+  18: FloorSteelMono
+  17: FloorSteelMono
+  15: FloorSteelMono
   2: Lattice
   5: LatticeCornerNE
   3: LatticeCornerNW
@@ -33,7 +33,7 @@ tilemap:
   0: Plating
   14: RMCFloorHybrisaDarkGrey
   8: RMCFloorHybrisaWhiteFull
-  7: SkyratFloorCatwalkFloor
+  7: Lattice
 entities:
 - proto: ""
   entities:

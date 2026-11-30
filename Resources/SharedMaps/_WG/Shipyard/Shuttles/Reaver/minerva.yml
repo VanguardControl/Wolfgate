@@ -33,8 +33,8 @@ tilemap:
   18: LatticeWedgeN
   13: LatticeWedgeS
   0: Plating
-  11: SkyratFloorCatwalkFloor
-  8: SkyratFloorIronKitchenDiagonal
+  11: Lattice
+  8: FloorSteelMono
 entities:
 - proto: ""
   entities:

@@ -291,7 +291,7 @@
     noise: { seed: 152, noiseType: OpenSimplex2, frequency: 2.5 }
   - !type:BiomeEntityLayer
     allowedTiles: [WGFloorThrasciasCrystalIce]
-    entities: [BayCrystal, ChompQuartz]
+    entities: [BayCrystal, WallSolid]
     threshold: 0.9
     noise: { seed: 153, noiseType: OpenSimplex2, frequency: 2.5 }
   # Crystal field plants: glowing blooms to pick, and frost pods that burst on whoever comes near.

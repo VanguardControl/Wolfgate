@@ -89,11 +89,11 @@ tilemap:
   3: PlatingHalfTiltSWNLower
   2: PlatingHalfTiltSWNUpper
   39: PlatingHalfV
-  57: SkyratFloorCatwalkFloorIron
+  57: Lattice
   59: TauCetiFloorMeatland
-  61: TgFloorIronStairsRight
+  61: FloorSteelMono
   15: TrainLattice
-  65: VoreFloorHull
+  65: FloorSteelMono
   60: WGFloorFleshRiverBank
 entities:
 - proto: ""
@@ -12764,7 +12764,7 @@ entities:
       pos: 6.5,-40.5
     - type: AtmosPipeColor
       color: '#947507FF'
-- proto: GoonAdventureMeatEyes
+- proto: WallSolid
   entities:
   - uid: 271
     components:
@@ -12781,7 +12781,7 @@ entities:
     - type: Transform
       parent: 1
       pos: 4.5,-27.5
-- proto: GoonAdventureMeatMeatier
+- proto: WallSolid
   entities:
   - uid: 274
     components:

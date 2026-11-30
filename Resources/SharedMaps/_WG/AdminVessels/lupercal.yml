@@ -67,15 +67,15 @@ tilemap:
   51: FrontierFloorWhiteMarble
   52: FulpFloorWoodDarkParquet
   53: FulpFloorWoodDarkTile
-  54: GoonFloorMarble
-  55: GoonFloorPoolBlue
+  54: FloorConcreteMono
+  55: FloorWater
   56: Lattice
   57: Plating
   58: PolarisFloorWmarble
   59: ShiptestFloorMechBayRechargeFloor
-  60: VoreFloorWoodAcacia
-  61: VoreFloorWoodBirchParquet
-  62: VoreFloorWoodOakParquet
+  60: FloorWood
+  61: FloorWood
+  62: FloorWood
 entities:
 - proto: ""
   entities:

@@ -27,9 +27,9 @@ tilemap:
   14: FloorTechMaintAlt
   24: FloorTilePool
   38: FrontierFloorDarkMarble
-  40: GoonFloorTechfloor
-  41: GoonFloorTerrazzo
-  25: GoonFloorWood
+  40: FloorTechMaint
+  41: FloorSteelMono
+  25: FloorWood
   29: Lattice
   35: LatticeCornerNE
   32: LatticeCornerNW
@@ -62,7 +62,7 @@ tilemap:
   8: PlatingHalfTiltSWNUpper
   42: RMCFloorAIGlowing34Range
   48: ShiptestFloorWoodEbonyRight
-  44: VoreFloorErisSteelTechfloorGrid
+  44: FloorTechMaint
 entities:
 - proto: ""
   entities:

@@ -45,7 +45,7 @@ tilemap:
   31: FloorWhiteMono
   37: FloorWood
   65: FloorWoodDark
-  64: GoonFloorCarpetRegalcarpet
+  64: FloorCarpetOffice
   17: Lattice
   55: LatticeCornerNE
   50: LatticeCornerNW

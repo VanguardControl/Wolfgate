@@ -30,7 +30,7 @@ tilemap:
   10: FloorTechMaint3
   11: FloorTechMaintDark
   28: FloorWoodTile
-  24: GoonFloorWoodTwo
+  24: FloorWood
   18: Lattice
   3: LatticeHalfH
   17: LatticeHalfV
@@ -42,8 +42,8 @@ tilemap:
   20: PlatingDamaged
   30: RMCFloorHybrisaDarkGrey
   29: RMCFloorHybrisaWhiteCheck
-  13: SkyratFloorStone
-  15: TgFloorGlassStainedPurple
+  13: FloorAsteroidTile
+  15: FloorGlass
 entities:
 - proto: ""
   entities:

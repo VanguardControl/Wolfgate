@@ -181,7 +181,7 @@
     noise: { seed: 120, noiseType: OpenSimplex2, frequency: 1 }
   - !type:BiomeEntityLayer
     allowedTiles: [WGFloorFlesh, FloorFlesh]
-    entities: [GoonSetpiecesHive, ChompResin, PolarisResin]
+    entities: [WallSolid, PolarisResin]
     threshold: -0.2
     noise: { seed: 99, noiseType: OpenSimplex2, frequency: 0.5 }
 

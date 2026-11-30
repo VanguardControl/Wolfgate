@@ -30,8 +30,8 @@ tilemap:
   2: PlatingHalfTiltSWELower
   15: PlatingHalfTiltSWEUpper
   5: PlatingWedgeN
-  13: SkyratFloorCatwalkFloor
-  0: SkyratFloorIronShuttleExploration
+  13: Lattice
+  0: FloorSteelMono
 entities:
 - proto: ""
   entities:

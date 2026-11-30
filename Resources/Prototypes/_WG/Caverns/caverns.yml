@@ -103,7 +103,7 @@
     riftWidth: 2
     cellSize: 128
     groundTiles: [FloorChromite, WGFloorAerumnaClay, WGFloorAerumnaClayRock, WGFloorAerumnaDusk, WGFloorAerumnaShroud, WGFloorAerumnaHive]
-    avoid: [MonoFloorWaterEntity, MonoPlanetmapOreChromite, GoonSetpiecesRootwall, WallXenoResin, DoorXenoResin, WGXenoEggWild]
+    avoid: [MonoFloorWaterEntity, MonoPlanetmapOreChromite, WallSolid, WallXenoResin, DoorXenoResin, WGXenoEggWild]
     landingTile: WGCavernFloorChromiteScree
     shade: WGCavernShadeAerumna
     stairs: WGCavernStairsAerumna
@@ -133,7 +133,7 @@
     - WGFloorThrasciasPackIce
     - WGFloorThrasciasRoughIce
     - WGFloorThrasciasClearIce
-    avoid: [FloorLiquidPlasmaEntity, MonoPlanetmapOreSnow, CMRockIce, BayCrystal, ChompQuartz]
+    avoid: [FloorLiquidPlasmaEntity, MonoPlanetmapOreSnow, CMRockIce, BayCrystal, WallSolid]
     landingTile: WGCavernFloorSnowdrift
     shade: WGCavernShadeThrascias
     stairs: WGCavernStairsThrascias
@@ -156,7 +156,7 @@
     roughness: 0.45
     cellSize: 80
     groundTiles: [WGFloorFlesh]
-    avoid: [WGBloodRiver, WallMeat, GoonSetpiecesHive, ChompResin, PolarisResin, TauCetiMeatlandWall, WGCarcinomaBoneLumpOne, WGCarcinomaBoneLumpTwo, WGCarcinomaBoneLumpThree, WGCarcinomaPimple, WGCarcinomaTendonVine, WGCarcinomaWeepingPolyp]
+    avoid: [WGBloodRiver, WallMeat, WallSolid, PolarisResin, TauCetiMeatlandWall, WGCarcinomaBoneLumpOne, WGCarcinomaBoneLumpTwo, WGCarcinomaBoneLumpThree, WGCarcinomaPimple, WGCarcinomaTendonVine, WGCarcinomaWeepingPolyp]
     landingTile: WGCavernFloorGut
     shade: WGCavernShadeCarcinoma
     stairs: WGCavernStairsCarcinoma

@@ -5,7 +5,7 @@ meta:
   forkId: ""
   forkVersion: ""
   time: 10/26/2026 21:43:50
-  entityCount: 1237
+  entityCount: 1231
 maps:
 - 1
 grids:
@@ -21,8 +21,8 @@ tilemap:
   124: BayFloorFlesh
   80: BeeFloorRedIce
   81: BeeFloorWaterRed
-  82: BubberFloorLunarRock
-  94: BubberFloorLunarSand
+  82: FloorAsteroidTile
+  94: FloorAsteroidSand
   44: CMFloorAncientBreach
   43: CMFloorAncientDamaged
   63: CMFloorAncientDarkDeco
@@ -56,60 +56,60 @@ tilemap:
   125: DS13FloorDryFirm
   128: ErisFloorAsteroid
   1: FloorSteel
-  2: GoonFloorBluefloor
-  37: GoonFloorMarsBase1
-  25: GoonFloorMarsBase1East
-  22: GoonFloorMarsBase1North
-  21: GoonFloorMarsBase1NorthEast
-  23: GoonFloorMarsBase1NorthWest
-  38: GoonFloorMarsBase1SouthEast
-  36: GoonFloorMarsBase1SouthWest
-  26: GoonFloorMarsBase1West
-  40: GoonFloorMarsBase2
-  39: GoonFloorMarsBase2East
-  35: GoonFloorMarsBase2North
-  34: GoonFloorMarsBase2SouthEast
-  53: GoonFloorMarsBase2West
-  30: GoonFloorMarsBase3
-  28: GoonFloorMarsBase3East
-  27: GoonFloorMarsBase3North
-  29: GoonFloorMarsBase3NorthEast
-  33: GoonFloorMarsBase3SouthEast
-  32: GoonFloorMarsBase3SouthWest
-  31: GoonFloorMarsBase3West
-  12: GoonFloorMarsDirtroad1
-  17: GoonFloorMarsDirtroad1North
-  45: GoonFloorMarsDirtroad1NorthEast
-  46: GoonFloorMarsDirtroad1NorthWest
-  24: GoonFloorMarsDirtroad1SouthEast
-  11: GoonFloorMarsDirtroad1SouthWest
-  13: GoonFloorMarsDirtroad2
-  20: GoonFloorMarsDirtroad2East
-  16: GoonFloorMarsDirtroad2North
-  15: GoonFloorMarsDirtroad2NorthEast
-  14: GoonFloorMarsDirtroad2NorthWest
-  18: GoonFloorMarsDirtroad2SouthEast
-  19: GoonFloorMarsDirtroad2SouthWest
-  10: GoonFloorMarsDirtroad2West
-  3: GoonFloorMarsRocks
-  4: GoonFloorMarslikeT2
-  5: GoonFloorMarslikeT3
-  6: GoonFloorMarslikeT4
-  7: GoonFloorMartian
-  8: GoonFloorMartianDust
-  51: GoonFloorSnowrough
-  48: GoonFloorSnowroughBorder
-  52: GoonFloorSnowroughBorderEast
-  55: GoonFloorSnowroughBorderNorth
-  56: GoonFloorSnowroughBorderNorthEast
-  54: GoonFloorSnowroughBorderNorthWest
-  49: GoonFloorSnowroughBorderSouthEast
-  47: GoonFloorSnowroughBorderSouthWest
-  50: GoonFloorSnowroughBorderWest
+  2: FloorSteelMono
+  37: FloorSteelMono
+  25: FloorSteelMono
+  22: FloorSteelMono
+  21: FloorSteelMono
+  23: FloorSteelMono
+  38: FloorSteelMono
+  36: FloorSteelMono
+  26: FloorSteelMono
+  40: FloorSteelMono
+  39: FloorSteelMono
+  35: FloorSteelMono
+  34: FloorSteelMono
+  53: FloorSteelMono
+  30: FloorSteelMono
+  28: FloorSteelMono
+  27: FloorSteelMono
+  29: FloorSteelMono
+  33: FloorSteelMono
+  32: FloorSteelMono
+  31: FloorSteelMono
+  12: FloorPlanetDirt
+  17: FloorPlanetDirt
+  45: FloorPlanetDirt
+  46: FloorPlanetDirt
+  24: FloorPlanetDirt
+  11: FloorPlanetDirt
+  13: FloorPlanetDirt
+  20: FloorPlanetDirt
+  16: FloorPlanetDirt
+  15: FloorPlanetDirt
+  14: FloorPlanetDirt
+  18: FloorPlanetDirt
+  19: FloorPlanetDirt
+  10: FloorPlanetDirt
+  3: FloorAsteroidTile
+  4: FloorSteelMono
+  5: FloorSteelMono
+  6: FloorSteelMono
+  7: FloorSteelMono
+  8: FloorSteelMono
+  51: FloorIce
+  48: FloorIce
+  52: FloorIce
+  55: FloorIce
+  56: FloorIce
+  54: FloorIce
+  49: FloorIce
+  47: FloorIce
+  50: FloorIce
   129: MojaveFloorIce
-  95: NovaFloorMushroom
-  96: NovaFloorMushroomBlue
-  97: NovaFloorMushroomGreen
+  95: FloorSteelMono
+  96: FloorSteelMono
+  97: FloorSteelMono
   109: ParaFloorFibrenet
   110: ParaFloorFlock
   111: PolarisFloorSandIcey
@@ -131,10 +131,10 @@ tilemap:
   119: ShiptestFloorObsidian
   120: ShiptestFloorShroudedSand
   130: TauCetiFloorMeatland
-  75: TgFloorNecropolis
-  132: TgFloorNecropolis2
-  133: TgFloorNecropolis3
-  127: TgFloorSiderite
+  75: FloorSteelMono
+  132: FloorSteelMono
+  133: FloorSteelMono
+  127: FloorSteelMono
   72: VGFloorBloodrealm
   73: VGFloorBloodrealmAccent
   74: VGFloorBloodrealmAccentAlt
@@ -142,13 +142,13 @@ tilemap:
   87: VGFloorBloodrealmGrease
   88: VGFloorBloodrealmGreaseGrey
   89: VGFloorBloodrealmObsidian
-  131: VoreFloorAlienPlating
-  105: VoreFloorAlienPlatingHalf
-  79: VoreFloorFlesh
-  90: VoreFloorFleshColour
-  91: VoreFloorGrassWinter
-  92: VoreFloorNanites
-  93: VoreFloorReinforced
+  131: Plating
+  105: Plating
+  79: FloorFlesh
+  90: FloorFlesh
+  91: FloorPlanetGrass
+  92: FloorSteelMono
+  93: FloorReinforced
 entities:
 - proto: ""
   entities:
@@ -1901,7 +1901,7 @@ entities:
       containers:
         solution@pool: !type:ContainerSlot
           ent: 7
-- proto: BubberIndestructibleMeat
+- proto: WallSolid
   entities:
   - uid: 156
     mapInit: true
@@ -1987,7 +1987,7 @@ entities:
     - type: Transform
       parent: 1
       pos: 38.5,58.5
-- proto: BubberMineralIcerock
+- proto: WallRock
   entities:
   - uid: 170
     mapInit: true
@@ -2025,7 +2025,7 @@ entities:
     - type: Transform
       parent: 1
       pos: 28.5,67.5
-- proto: BubberMineralLunarCave
+- proto: WallSolid
   entities:
   - uid: 176
     mapInit: true
@@ -2229,7 +2229,7 @@ entities:
       linkedPorts: {}
       lastSignals:
         DoorStatus: True
-- proto: ChompWallAlienOrange
+- proto: WallSolid
   entities:
   - uid: 196
     mapInit: true
@@ -4437,7 +4437,7 @@ entities:
     - type: Transform
       parent: 1
       pos: 8.5,61.5
-- proto: GoonAdventureHospital
+- proto: WallSolid
   entities:
   - uid: 465
     mapInit: true
@@ -4523,7 +4523,7 @@ entities:
     - type: Transform
       parent: 1
       pos: 72.5,63.5
-- proto: GoonAdventureIcemoon
+- proto: WallSolid
   entities:
   - uid: 479
     mapInit: true
@@ -4609,7 +4609,7 @@ entities:
     - type: Transform
       parent: 1
       pos: 36.5,63.5
-- proto: GoonAdventureIomoon
+- proto: WallSolid
   entities:
   - uid: 493
     mapInit: true
@@ -4707,7 +4707,7 @@ entities:
     - type: Transform
       parent: 1
       pos: 29.5,61.5
-- proto: GoonAdventureMars
+- proto: WallSolid
   entities:
   - uid: 509
     mapInit: true
@@ -4883,7 +4883,7 @@ entities:
     - type: Transform
       parent: 1
       pos: 28.5,72.5
-- proto: GoonAdventureMeat
+- proto: WallSolid
   entities:
   - uid: 538
     mapInit: true
@@ -4981,7 +4981,7 @@ entities:
     - type: Transform
       parent: 1
       pos: 17.5,58.5
-- proto: GoonAdventureMeatEyes
+- proto: WallSolid
   entities:
   - uid: 554
     mapInit: true
@@ -5067,7 +5067,7 @@ entities:
     - type: Transform
       parent: 1
       pos: 31.5,58.5
-- proto: GoonAdventureMeatMeatier
+- proto: WallSolid
   entities:
   - uid: 568
     mapInit: true
@@ -5173,7 +5173,7 @@ entities:
     - type: Transform
       parent: 1
       pos: 0.5,131.5
-- proto: GoonAsteroid
+- proto: WallSolid
   entities:
   - uid: 585
     mapInit: true
@@ -5211,7 +5211,7 @@ entities:
     - type: Transform
       parent: 1
       pos: 2.5,67.5
-- proto: GoonAsteroidCerenkite
+- proto: WallSolid
   entities:
   - uid: 591
     mapInit: true
@@ -5235,7 +5235,7 @@ entities:
         random:
         - cerenkite1
         - null
-- proto: GoonAsteroidChar
+- proto: WallSolid
   entities:
   - uid: 593
     mapInit: true
@@ -5259,7 +5259,7 @@ entities:
         random:
         - char2
         - null
-- proto: GoonAsteroidClaretine
+- proto: WallSolid
   entities:
   - uid: 595
     mapInit: true
@@ -5283,7 +5283,7 @@ entities:
         random:
         - claretine1
         - null
-- proto: GoonAsteroidPlasmastone
+- proto: WallSolid
   entities:
   - uid: 597
     mapInit: true
@@ -5307,7 +5307,7 @@ entities:
         random:
         - plasmastone2
         - null
-- proto: GoonAutoMartian
+- proto: WallSolid
   entities:
   - uid: 599
     mapInit: true
@@ -5490,770 +5490,6 @@ entities:
     - type: Transform
       parent: 1
       pos: 16.5,56.5
-- proto: GoonFloorBluefloorAnimated
-  entities:
-  - uid: 625
-    mapInit: true
-    components:
-    - type: Transform
-      parent: 1
-      pos: 52.5,15.5
-  - uid: 626
-    mapInit: true
-    components:
-    - type: Transform
-      parent: 1
-      pos: 53.5,15.5
-  - uid: 627
-    mapInit: true
-    components:
-    - type: Transform
-      parent: 1
-      pos: 54.5,15.5
-  - uid: 628
-    mapInit: true
-    components:
-    - type: Transform
-      parent: 1
-      pos: 52.5,16.5
-  - uid: 629
-    mapInit: true
-    components:
-    - type: Transform
-      parent: 1
-      pos: 53.5,16.5
-  - uid: 630
-    mapInit: true
-    components:
-    - type: Transform
-      parent: 1
-      pos: 54.5,16.5
-  - uid: 631
-    mapInit: true
-    components:
-    - type: Transform
-      parent: 1
-      pos: 52.5,17.5
-  - uid: 632
-    mapInit: true
-    components:
-    - type: Transform
-      parent: 1
-      pos: 53.5,17.5
-  - uid: 633
-    mapInit: true
-    components:
-    - type: Transform
-      parent: 1
-      pos: 54.5,17.5
-- proto: GoonFloorMartianDustAnimated
-  entities:
-  - uid: 634
-    mapInit: true
-    components:
-    - type: Transform
-      parent: 1
-      pos: 16.5,24.5
-  - uid: 635
-    mapInit: true
-    components:
-    - type: Transform
-      parent: 1
-      pos: 16.5,22.5
-  - uid: 636
-    mapInit: true
-    components:
-    - type: Transform
-      parent: 1
-      pos: 15.5,23.5
-  - uid: 637
-    mapInit: true
-    components:
-    - type: Transform
-      parent: 1
-      pos: 14.5,22.5
-  - uid: 638
-    mapInit: true
-    components:
-    - type: Transform
-      parent: 1
-      pos: 17.5,23.5
-  - uid: 639
-    mapInit: true
-    components:
-    - type: Transform
-      parent: 1
-      pos: 16.5,26.5
-  - uid: 640
-    mapInit: true
-    components:
-    - type: Transform
-      parent: 1
-      pos: 17.5,25.5
-  - uid: 641
-    mapInit: true
-    components:
-    - type: Transform
-      parent: 1
-      pos: 17.5,26.5
-  - uid: 642
-    mapInit: true
-    components:
-    - type: Transform
-      parent: 1
-      pos: 14.5,24.5
-  - uid: 643
-    mapInit: true
-    components:
-    - type: Transform
-      parent: 1
-      pos: 14.5,26.5
-  - uid: 644
-    mapInit: true
-    components:
-    - type: Transform
-      parent: 1
-      pos: 15.5,25.5
-  - uid: 645
-    mapInit: true
-    components:
-    - type: Transform
-      parent: 1
-      pos: 15.5,22.5
-  - uid: 646
-    mapInit: true
-    components:
-    - type: Transform
-      parent: 1
-      pos: 12.5,17.5
-  - uid: 647
-    mapInit: true
-    components:
-    - type: Transform
-      parent: 1
-      pos: 13.5,17.5
-  - uid: 648
-    mapInit: true
-    components:
-    - type: Transform
-      parent: 1
-      pos: 14.5,17.5
-  - uid: 649
-    mapInit: true
-    components:
-    - type: Transform
-      parent: 1
-      pos: 15.5,17.5
-  - uid: 650
-    mapInit: true
-    components:
-    - type: Transform
-      parent: 1
-      pos: 16.5,17.5
-  - uid: 651
-    mapInit: true
-    components:
-    - type: Transform
-      parent: 1
-      pos: 12.5,18.5
-  - uid: 652
-    mapInit: true
-    components:
-    - type: Transform
-      parent: 1
-      pos: 13.5,18.5
-  - uid: 653
-    mapInit: true
-    components:
-    - type: Transform
-      parent: 1
-      pos: 14.5,18.5
-  - uid: 654
-    mapInit: true
-    components:
-    - type: Transform
-      parent: 1
-      pos: 15.5,18.5
-  - uid: 655
-    mapInit: true
-    components:
-    - type: Transform
-      parent: 1
-      pos: 16.5,18.5
-  - uid: 656
-    mapInit: true
-    components:
-    - type: Transform
-      parent: 1
-      pos: 12.5,19.5
-  - uid: 657
-    mapInit: true
-    components:
-    - type: Transform
-      parent: 1
-      pos: 13.5,19.5
-  - uid: 658
-    mapInit: true
-    components:
-    - type: Transform
-      parent: 1
-      pos: 14.5,19.5
-  - uid: 659
-    mapInit: true
-    components:
-    - type: Transform
-      parent: 1
-      pos: 15.5,19.5
-  - uid: 660
-    mapInit: true
-    components:
-    - type: Transform
-      parent: 1
-      pos: 16.5,19.5
-  - uid: 661
-    mapInit: true
-    components:
-    - type: Transform
-      parent: 1
-      pos: 12.5,20.5
-  - uid: 662
-    mapInit: true
-    components:
-    - type: Transform
-      parent: 1
-      pos: 13.5,20.5
-  - uid: 663
-    mapInit: true
-    components:
-    - type: Transform
-      parent: 1
-      pos: 14.5,20.5
-  - uid: 664
-    mapInit: true
-    components:
-    - type: Transform
-      parent: 1
-      pos: 15.5,20.5
-  - uid: 665
-    mapInit: true
-    components:
-    - type: Transform
-      parent: 1
-      pos: 16.5,20.5
-  - uid: 666
-    mapInit: true
-    components:
-    - type: Transform
-      parent: 1
-      pos: 0.5,28.5
-  - uid: 667
-    mapInit: true
-    components:
-    - type: Transform
-      parent: 1
-      pos: 1.5,28.5
-  - uid: 668
-    mapInit: true
-    components:
-    - type: Transform
-      parent: 1
-      pos: 2.5,28.5
-  - uid: 669
-    mapInit: true
-    components:
-    - type: Transform
-      parent: 1
-      pos: 3.5,28.5
-  - uid: 670
-    mapInit: true
-    components:
-    - type: Transform
-      parent: 1
-      pos: 4.5,28.5
-  - uid: 671
-    mapInit: true
-    components:
-    - type: Transform
-      parent: 1
-      pos: 5.5,28.5
-  - uid: 672
-    mapInit: true
-    components:
-    - type: Transform
-      parent: 1
-      pos: 6.5,28.5
-  - uid: 673
-    mapInit: true
-    components:
-    - type: Transform
-      parent: 1
-      pos: 7.5,28.5
-  - uid: 674
-    mapInit: true
-    components:
-    - type: Transform
-      parent: 1
-      pos: 8.5,28.5
-  - uid: 675
-    mapInit: true
-    components:
-    - type: Transform
-      parent: 1
-      pos: 9.5,28.5
-  - uid: 676
-    mapInit: true
-    components:
-    - type: Transform
-      parent: 1
-      pos: 10.5,28.5
-  - uid: 677
-    mapInit: true
-    components:
-    - type: Transform
-      parent: 1
-      pos: 11.5,28.5
-  - uid: 678
-    mapInit: true
-    components:
-    - type: Transform
-      parent: 1
-      pos: 12.5,28.5
-  - uid: 679
-    mapInit: true
-    components:
-    - type: Transform
-      parent: 1
-      pos: 13.5,28.5
-  - uid: 680
-    mapInit: true
-    components:
-    - type: Transform
-      parent: 1
-      pos: 14.5,28.5
-  - uid: 681
-    mapInit: true
-    components:
-    - type: Transform
-      parent: 1
-      pos: 15.5,28.5
-  - uid: 682
-    mapInit: true
-    components:
-    - type: Transform
-      parent: 1
-      pos: 16.5,28.5
-  - uid: 683
-    mapInit: true
-    components:
-    - type: Transform
-      parent: 1
-      pos: 17.5,28.5
-  - uid: 684
-    mapInit: true
-    components:
-    - type: Transform
-      parent: 1
-      pos: 18.5,28.5
-  - uid: 685
-    mapInit: true
-    components:
-    - type: Transform
-      parent: 1
-      pos: 12.5,22.5
-  - uid: 686
-    mapInit: true
-    components:
-    - type: Transform
-      parent: 1
-      pos: 13.5,22.5
-  - uid: 687
-    mapInit: true
-    components:
-    - type: Transform
-      parent: 1
-      pos: 12.5,23.5
-  - uid: 688
-    mapInit: true
-    components:
-    - type: Transform
-      parent: 1
-      pos: 13.5,23.5
-  - uid: 689
-    mapInit: true
-    components:
-    - type: Transform
-      parent: 1
-      pos: 12.5,24.5
-  - uid: 690
-    mapInit: true
-    components:
-    - type: Transform
-      parent: 1
-      pos: 13.5,24.5
-  - uid: 691
-    mapInit: true
-    components:
-    - type: Transform
-      parent: 1
-      pos: 12.5,25.5
-  - uid: 692
-    mapInit: true
-    components:
-    - type: Transform
-      parent: 1
-      pos: 13.5,25.5
-  - uid: 693
-    mapInit: true
-    components:
-    - type: Transform
-      parent: 1
-      pos: 12.5,26.5
-  - uid: 694
-    mapInit: true
-    components:
-    - type: Transform
-      parent: 1
-      pos: 13.5,26.5
-  - uid: 695
-    mapInit: true
-    components:
-    - type: Transform
-      parent: 1
-      pos: 18.5,16.5
-  - uid: 696
-    mapInit: true
-    components:
-    - type: Transform
-      parent: 1
-      pos: 18.5,17.5
-  - uid: 697
-    mapInit: true
-    components:
-    - type: Transform
-      parent: 1
-      pos: 18.5,18.5
-  - uid: 698
-    mapInit: true
-    components:
-    - type: Transform
-      parent: 1
-      pos: 18.5,19.5
-  - uid: 699
-    mapInit: true
-    components:
-    - type: Transform
-      parent: 1
-      pos: 18.5,20.5
-  - uid: 700
-    mapInit: true
-    components:
-    - type: Transform
-      parent: 1
-      pos: 18.5,21.5
-  - uid: 701
-    mapInit: true
-    components:
-    - type: Transform
-      parent: 1
-      pos: 18.5,22.5
-  - uid: 702
-    mapInit: true
-    components:
-    - type: Transform
-      parent: 1
-      pos: 18.5,23.5
-  - uid: 703
-    mapInit: true
-    components:
-    - type: Transform
-      parent: 1
-      pos: 18.5,24.5
-  - uid: 704
-    mapInit: true
-    components:
-    - type: Transform
-      parent: 1
-      pos: 18.5,25.5
-  - uid: 705
-    mapInit: true
-    components:
-    - type: Transform
-      parent: 1
-      pos: 18.5,26.5
-  - uid: 706
-    mapInit: true
-    components:
-    - type: Transform
-      parent: 1
-      pos: 18.5,27.5
-  - uid: 707
-    mapInit: true
-    components:
-    - type: Transform
-      parent: 1
-      pos: 17.5,27.5
-  - uid: 708
-    mapInit: true
-    components:
-    - type: Transform
-      parent: 1
-      pos: 0.5,16.5
-  - uid: 709
-    mapInit: true
-    components:
-    - type: Transform
-      parent: 1
-      pos: 0.5,17.5
-  - uid: 710
-    mapInit: true
-    components:
-    - type: Transform
-      parent: 1
-      pos: 0.5,18.5
-  - uid: 711
-    mapInit: true
-    components:
-    - type: Transform
-      parent: 1
-      pos: 0.5,19.5
-  - uid: 712
-    mapInit: true
-    components:
-    - type: Transform
-      parent: 1
-      pos: 0.5,20.5
-  - uid: 713
-    mapInit: true
-    components:
-    - type: Transform
-      parent: 1
-      pos: 0.5,21.5
-  - uid: 714
-    mapInit: true
-    components:
-    - type: Transform
-      parent: 1
-      pos: 0.5,22.5
-  - uid: 715
-    mapInit: true
-    components:
-    - type: Transform
-      parent: 1
-      pos: 0.5,23.5
-  - uid: 716
-    mapInit: true
-    components:
-    - type: Transform
-      parent: 1
-      pos: 0.5,24.5
-  - uid: 717
-    mapInit: true
-    components:
-    - type: Transform
-      parent: 1
-      pos: 0.5,25.5
-  - uid: 718
-    mapInit: true
-    components:
-    - type: Transform
-      parent: 1
-      pos: 0.5,26.5
-  - uid: 719
-    mapInit: true
-    components:
-    - type: Transform
-      parent: 1
-      pos: 0.5,27.5
-  - uid: 720
-    mapInit: true
-    components:
-    - type: Transform
-      parent: 1
-      pos: 10.5,22.5
-  - uid: 721
-    mapInit: true
-    components:
-    - type: Transform
-      parent: 1
-      pos: 10.5,23.5
-  - uid: 722
-    mapInit: true
-    components:
-    - type: Transform
-      parent: 1
-      pos: 10.5,24.5
-  - uid: 723
-    mapInit: true
-    components:
-    - type: Transform
-      parent: 1
-      pos: 10.5,25.5
-  - uid: 724
-    mapInit: true
-    components:
-    - type: Transform
-      parent: 1
-      pos: 10.5,26.5
-  - uid: 725
-    mapInit: true
-    components:
-    - type: Transform
-      parent: 1
-      pos: 10.5,27.5
-  - uid: 726
-    mapInit: true
-    components:
-    - type: Transform
-      parent: 1
-      pos: 10.5,21.5
-- proto: GoonFloorMartianDustBouldersAnimated
-  entities:
-  - uid: 727
-    mapInit: true
-    components:
-    - type: Transform
-      parent: 1
-      pos: 9.5,16.5
-  - uid: 728
-    mapInit: true
-    components:
-    - type: Transform
-      parent: 1
-      pos: 9.5,17.5
-  - uid: 729
-    mapInit: true
-    components:
-    - type: Transform
-      parent: 1
-      pos: 10.5,16.5
-  - uid: 730
-    mapInit: true
-    components:
-    - type: Transform
-      parent: 1
-      pos: 8.5,16.5
-  - uid: 731
-    mapInit: true
-    components:
-    - type: Transform
-      parent: 1
-      pos: 7.5,16.5
-  - uid: 732
-    mapInit: true
-    components:
-    - type: Transform
-      parent: 1
-      pos: 7.5,17.5
-  - uid: 733
-    mapInit: true
-    components:
-    - type: Transform
-      parent: 1
-      pos: 8.5,17.5
-  - uid: 734
-    mapInit: true
-    components:
-    - type: Transform
-      parent: 1
-      pos: 10.5,17.5
-  - uid: 735
-    mapInit: true
-    components:
-    - type: Transform
-      parent: 1
-      pos: 7.5,18.5
-  - uid: 736
-    mapInit: true
-    components:
-    - type: Transform
-      parent: 1
-      pos: 8.5,18.5
-  - uid: 737
-    mapInit: true
-    components:
-    - type: Transform
-      parent: 1
-      pos: 9.5,18.5
-  - uid: 738
-    mapInit: true
-    components:
-    - type: Transform
-      parent: 1
-      pos: 10.5,18.5
-  - uid: 739
-    mapInit: true
-    components:
-    - type: Transform
-      parent: 1
-      pos: 7.5,19.5
-  - uid: 740
-    mapInit: true
-    components:
-    - type: Transform
-      parent: 1
-      pos: 8.5,19.5
-  - uid: 741
-    mapInit: true
-    components:
-    - type: Transform
-      parent: 1
-      pos: 9.5,19.5
-  - uid: 742
-    mapInit: true
-    components:
-    - type: Transform
-      parent: 1
-      pos: 10.5,19.5
-- proto: GoonFloorMartianDustRocksAnimated
-  entities:
-  - uid: 743
-    mapInit: true
-    components:
-    - type: Transform
-      parent: 1
-      pos: 14.5,23.5
-  - uid: 744
-    mapInit: true
-    components:
-    - type: Transform
-      parent: 1
-      pos: 17.5,22.5
-  - uid: 745
-    mapInit: true
-    components:
-    - type: Transform
-      parent: 1
-      pos: 16.5,23.5
-  - uid: 746
-    mapInit: true
-    components:
-    - type: Transform
-      parent: 1
-      pos: 15.5,26.5
-  - uid: 747
-    mapInit: true
-    components:
-    - type: Transform
-      parent: 1
-      pos: 16.5,25.5
-  - uid: 748
-    mapInit: true
-    components:
-    - type: Transform
-      parent: 1
-      pos: 14.5,25.5
-  - uid: 749
-    mapInit: true
-    components:
-    - type: Transform
-      parent: 1
-      pos: 17.5,24.5
-  - uid: 750
-    mapInit: true
-    components:
-    - type: Transform
-      parent: 1
-      pos: 15.5,24.5
 - proto: GoonFloraCreeper
   entities:
   - uid: 751
@@ -6442,7 +5678,7 @@ entities:
     - type: Transform
       parent: 1
       pos: 44.5,74.5
-- proto: GoonLeadWall
+- proto: WallSolid
   entities:
   - uid: 771
     mapInit: true
@@ -6472,7 +5708,7 @@ entities:
       parent: 1
       rot: 1.5707963267948966 rad
       pos: 49.5,54.5
-- proto: GoonLeadWallCap
+- proto: WallSolid
   entities:
   - uid: 775
     mapInit: true
@@ -6480,7 +5716,7 @@ entities:
     - type: Transform
       parent: 1
       pos: 47.5,50.5
-- proto: GoonLeadWallJunction
+- proto: WallSolid
   entities:
   - uid: 776
     mapInit: true
@@ -6488,7 +5724,7 @@ entities:
     - type: Transform
       parent: 1
       pos: 47.5,54.5
-- proto: GoonLeadWindow
+- proto: WallSolid
   entities:
   - uid: 777
     mapInit: true
@@ -6496,7 +5732,7 @@ entities:
     - type: Transform
       parent: 1
       pos: 47.5,53.5
-- proto: GoonLeadWindowAlt
+- proto: WallSolid
   entities:
   - uid: 778
     mapInit: true
@@ -6504,7 +5740,7 @@ entities:
     - type: Transform
       parent: 1
       pos: 47.5,52.5
-- proto: GoonLeadWindowFull
+- proto: WallSolid
   entities:
   - uid: 779
     mapInit: true
@@ -8842,119 +8078,7 @@ entities:
     - type: Transform
       parent: 1
       pos: 3.5,61.5
-- proto: TgFloorNecropolis2Animated
-  entities:
-  - uid: 1047
-    mapInit: true
-    components:
-    - type: Transform
-      parent: 1
-      pos: 56.5,48.5
-  - uid: 1048
-    mapInit: true
-    components:
-    - type: Transform
-      parent: 1
-      pos: 58.5,48.5
-  - uid: 1049
-    mapInit: true
-    components:
-    - type: Transform
-      parent: 1
-      pos: 57.5,47.5
-  - uid: 1050
-    mapInit: true
-    components:
-    - type: Transform
-      parent: 1
-      pos: 56.5,47.5
-  - uid: 1051
-    mapInit: true
-    components:
-    - type: Transform
-      parent: 1
-      pos: 56.5,46.5
-  - uid: 1052
-    mapInit: true
-    components:
-    - type: Transform
-      parent: 1
-      pos: 58.5,46.5
-  - uid: 1053
-    mapInit: true
-    components:
-    - type: Transform
-      parent: 1
-      pos: 57.5,48.5
-  - uid: 1054
-    mapInit: true
-    components:
-    - type: Transform
-      parent: 1
-      pos: 58.5,47.5
-  - uid: 1055
-    mapInit: true
-    components:
-    - type: Transform
-      parent: 1
-      pos: 57.5,46.5
-- proto: TgFloorNecropolis3Animated
-  entities:
-  - uid: 1056
-    mapInit: true
-    components:
-    - type: Transform
-      parent: 1
-      pos: 61.5,46.5
-  - uid: 1057
-    mapInit: true
-    components:
-    - type: Transform
-      parent: 1
-      pos: 62.5,47.5
-  - uid: 1058
-    mapInit: true
-    components:
-    - type: Transform
-      parent: 1
-      pos: 60.5,47.5
-  - uid: 1059
-    mapInit: true
-    components:
-    - type: Transform
-      parent: 1
-      pos: 60.5,46.5
-  - uid: 1060
-    mapInit: true
-    components:
-    - type: Transform
-      parent: 1
-      pos: 62.5,46.5
-  - uid: 1061
-    mapInit: true
-    components:
-    - type: Transform
-      parent: 1
-      pos: 61.5,48.5
-  - uid: 1062
-    mapInit: true
-    components:
-    - type: Transform
-      parent: 1
-      pos: 60.5,48.5
-  - uid: 1063
-    mapInit: true
-    components:
-    - type: Transform
-      parent: 1
-      pos: 62.5,48.5
-  - uid: 1064
-    mapInit: true
-    components:
-    - type: Transform
-      parent: 1
-      pos: 61.5,47.5
-- proto: TgIcerockPlasma
+- proto: WallRock
   entities:
   - uid: 1065
     mapInit: true
@@ -8968,7 +8092,7 @@ entities:
     - type: Transform
       parent: 1
       pos: 29.5,67.5
-- proto: TgIndestructibleNecropolis
+- proto: WallSolid
   entities:
   - uid: 1067
     mapInit: true
@@ -9318,7 +8442,7 @@ entities:
     - type: Transform
       parent: 1
       pos: 28.5,97.5
-- proto: TgMineralRedRock
+- proto: WallRock
   entities:
   - uid: 1111
     mapInit: true
@@ -9450,7 +8574,7 @@ entities:
       pos: 22.5,97.5
     - type: Physics
       bodyType: Static
-- proto: VoreWallAlienBlue
+- proto: WallSolid
   entities:
   - uid: 249
     mapInit: true
@@ -10096,7 +9220,7 @@ entities:
       containers:
         solution@food: !type:ContainerSlot
           ent: 19
-- proto: YogObsidianWall
+- proto: WallSolid
   entities:
   - uid: 1212
     mapInit: true
@@ -10182,7 +9306,7 @@ entities:
     - type: Transform
       parent: 1
       pos: 48.5,63.5
-- proto: YogObsidianWallHard
+- proto: WallSolid
   entities:
   - uid: 1226
     mapInit: true

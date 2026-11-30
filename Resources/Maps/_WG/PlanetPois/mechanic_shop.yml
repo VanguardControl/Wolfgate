@@ -18,7 +18,7 @@ tilemap:
   5: FloorWoodChess
   2: N14FloorConcrete
   0: N14FloorConcreteGreyBay
-  3: NovaFloorConcreteTiles
+  3: FloorConcrete
   6: RMCPlanetHybrisaAsphalt
   7: RMCPlanetHybrisaSidewalk
 entities:

@@ -1946,6 +1946,7 @@ folder's `attributions.yml`. `Resources/Maps/_WG/DecorImport/` has one showcase 
 - [`Resources/Audio/_Starlight/Effects/Machinery/attributions.yml`](../../../Resources/Audio/_Starlight/Effects/Machinery/attributions.yml): ported from Starlight
 - [`Resources/Audio/_Starlight/Effects/Machinery/electric_buzz.ogg`](../../../Resources/Audio/_Starlight/Effects/Machinery/electric_buzz.ogg): Bar sign buzz sound, ported from Starlight.
 - [`Resources/Audio/_Starlight/Effects/stones_falling.ogg`](../../../Resources/Audio/_Starlight/Effects/stones_falling.ogg): Obelisk break sound, ported from Starlight.
+- [`Resources/Maps/_Mono/Outpost/caelestinus_central.yml`](../../../Resources/Maps/_Mono/Outpost/caelestinus_central.yml): Replaced a Nova floor with its closest available standard tile.
 - [`Resources/migration.yml`](../../../Resources/migration.yml)
   - duplicate flesh wall art merged into the TauCeti meatland wall
   - bamboo wall cut from the import
