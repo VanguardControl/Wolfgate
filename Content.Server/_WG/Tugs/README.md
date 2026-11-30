@@ -8,9 +8,9 @@ trading crate or a hand-carried trade good.
 Players couple a trolley by clicking the tug (with no trolleys yet) or the last trolley with the hand dragging it, which
 puts it on the hitch behind; or they pull it right behind and use its "Couple to tug" alt-verb. "Uncouple" drops that
 trolley and every car behind it. To strap on a crate, click the trolley with the hand dragging or holding it, or pull it
-next to the trolley and use "Strap crate on"; alt-clicking the crate or the trolley takes it off again, into the user's
-hands if it is a trade good and both are free. All of these need the tug stopped. A strapped crate stays visible on the
-bed but can't be opened until it is taken off. Admins spawn both by ID.
+next to the trolley and use "Strap crate on"; alt-clicking the crate, or the trolley with an empty hand, takes it off
+again, into the user's hands if it is a trade good and both are free. All of these need the tug stopped. A strapped
+crate stays visible on the bed but can't be opened until it is taken off. Admins spawn both by ID.
 
 `WGTugSeatSystem` (shared) does the seat: the rider becomes the operator, and the tug never shoves its own rider off.
 `WGTugSystem` (server) does the coupling and the cargo. The tug lays a trail of its positions in its grid's
