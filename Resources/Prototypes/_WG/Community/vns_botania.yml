@@ -1,8 +1,6 @@
-# Vessel prototype made in mapping mode from "VNS-Botania". Check every field before it goes in the game.
-# Grid: put VNS-Botania.yml at Resources/SharedMaps/_WG/Community/vns_botania.yml
-# Prototype: put this file, VNS-Botania.vessel.yml, at Resources/Prototypes/_WG/Community/vns_botania.yml
-# Guessed from the grid (494 tiles), not set by the mapper: category, engine. Check them.
-# Set by the mapper in the export wizard: name, description, price, class, group, access, requireCrew.
+# Author Info
+# Discord is noc.lumin / Zero-Keeper is my Github / Im spongebob
+
 
 - type: vessel
   id: WGVNSBotania
