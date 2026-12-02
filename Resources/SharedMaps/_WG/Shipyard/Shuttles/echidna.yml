@@ -4,8 +4,8 @@ meta:
   engineVersion: 291.0.4
   forkId: wolfgate-mapping
   forkVersion: 20261124-142757-5bcd597-tm740-b8438d08
-  time: 12/02/2026 08:20:16
-  entityCount: 1720
+  time: 12/02/2026 08:47:24
+  entityCount: 1721
 maps: []
 grids:
 - 1
@@ -9270,6 +9270,11 @@ entities:
       parent: 1
       rot: -1.5707963267948966 rad
       pos: 19.5,7.5
+  - uid: 1358
+    components:
+    - type: Transform
+      parent: 1
+      pos: 8.5,31.5
 - proto: BarSignLights
   entities:
   - uid: 293
@@ -11832,6 +11837,8 @@ entities:
       parent: 1
       rot: 3.141592653589793 rad
       pos: 7.5066476,11.458646
+    - type: Physics
+      canCollide: False
 - proto: ClothingEyesHudDiagnostic
   entities:
   - uid: 786
@@ -14427,6 +14434,13 @@ entities:
     - type: Transform
       parent: 1
       pos: -4.5,8.5
+- proto: MedicalBed
+  entities:
+  - uid: 1304
+    components:
+    - type: Transform
+      parent: 1
+      pos: 9.5,12.5
 - proto: MedkitFilled
   entities:
   - uid: 1143
@@ -15549,13 +15563,6 @@ entities:
       pos: 0.9499855,20.85689
     - type: Physics
       canCollide: False
-- proto: StasisBed
-  entities:
-  - uid: 1304
-    components:
-    - type: Transform
-      parent: 1
-      pos: 9.5,12.5
 - proto: SubstationWallBasic
   entities:
   - uid: 1305
@@ -15875,13 +15882,11 @@ entities:
       canCollide: False
 - proto: ToolboxMechanicalFilled
   entities:
-  - uid: 1358
+  - uid: 1720
     components:
     - type: Transform
       parent: 1
-      pos: -4.708227,8.027664
-    - type: Physics
-      canCollide: False
+      pos: 0.28335965,13.926059
 - proto: ToyFigurineNukie
   entities:
   - uid: 1359
@@ -17499,7 +17504,7 @@ entities:
       parent: 1
       rot: -1.5707963267948966 rad
       pos: -5.5,17.5
-  - uid: 1720
+  - uid: 1721
     components:
     - type: Transform
       parent: 1
