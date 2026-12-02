@@ -27,6 +27,7 @@ namespace Content.IntegrationTests.Tests._WG.AdminObserver;
 public sealed class AvatarRestTest
 {
     private const string Fox = "WGHoloFox";
+    private const string FoxCyan = "WGHoloFoxCyan";
     private const string Stand = "fox";
     private const string Rest = "fox_rest";
 
@@ -159,7 +160,8 @@ public sealed class AvatarRestTest
     [Test]
     public async Task EveryRestPoseIsInItsSprite()
     {
-        // The client's systems only run once it is in the game.
+        // The client's systems only run once it is in the game. It gave every prototype's sprite its layers when it
+        // loaded the prototypes (the resource cache's AfterDeserialization), which is what the avatar copy reads too.
         await using var pair = await PoolManager.GetServerClient(new PoolSettings { Connected = true });
         var client = pair.Client;
 
@@ -193,6 +195,31 @@ public sealed class AvatarRestTest
                 }
             });
             Assert.That(found, Is.GreaterThan(0), "The holo-fox should have a rest pose.");
+        });
+
+        await pair.CleanReturnAsync();
+    }
+
+    /// <summary>A child prototype does not inherit its parent's Fluent name, so each colour has its own entry.</summary>
+    [Test]
+    public async Task EveryFoxColourIsNamed()
+    {
+        await using var pair = await PoolManager.GetServerClient();
+        var server = pair.Server;
+
+        await server.WaitAssertion(() =>
+        {
+            var green = server.ProtoMan.Index<EntityPrototype>(Fox);
+            var cyan = server.ProtoMan.Index<EntityPrototype>(FoxCyan);
+            Assert.Multiple(() =>
+            {
+                Assert.That(green.Name, Is.Not.Empty);
+                Assert.That(green.Description, Is.Not.Empty);
+                Assert.That(green.EditorSuffix, Is.Not.Empty);
+                Assert.That(cyan.Name, Is.EqualTo(green.Name));
+                Assert.That(cyan.Description, Is.EqualTo(green.Description));
+                Assert.That(cyan.EditorSuffix, Is.Not.Empty.And.Not.EqualTo(green.EditorSuffix));
+            });
         });
 
         await pair.CleanReturnAsync();

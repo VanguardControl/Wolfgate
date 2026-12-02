@@ -1,13 +1,10 @@
 # Holo-fox avatars for the admin observer: pick one as a Mob preset in the Observer panel.
 # Sprite: the tgstation pAI fox, CC-BY-SA 3.0; full credit in each RSI's meta.json.
 # The rest key swaps a manifested one between its idle state and fox_rest (WGAvatarRest).
-# Name and description chosen and written by Kiki (2026-12-01).
+# Names, descriptions and suffixes: Locale/en-US/_WG/AdminObserver/avatars.ftl.
 
 - type: entity
   id: WGHoloFox
-  name: holo-fox
-  description: A hardlight shell wrapped in the image of a small holographic fox. It looks rather smug.
-  suffix: Green
   components:
   - type: Sprite
     sprite: _WG/AdminObserver/Avatars/holo_fox.rsi
@@ -19,7 +16,6 @@
 - type: entity
   parent: WGHoloFox
   id: WGHoloFoxCyan
-  suffix: Cyan
   components:
   - type: Sprite
     sprite: _WG/AdminObserver/Avatars/holo_fox_cyan.rsi
