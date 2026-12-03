@@ -353,14 +353,6 @@
     sprite: _WG/Blueshield/Clothing/Shoes/Boots/bso_snowjacks.rsi
   - type: Clothing
     sprite: _WG/Blueshield/Clothing/Shoes/Boots/bso_snowjacks.rsi
-  - type: ClothingSlowOnDamageModifier
-    modifier: 0.6
-  - type: Armor
-    modifiers:
-      coefficients:
-        Blunt: 0.95
-        Slash: 0.95
-        Piercing: 0.95
 
 # Uniforms
 - type: entity
