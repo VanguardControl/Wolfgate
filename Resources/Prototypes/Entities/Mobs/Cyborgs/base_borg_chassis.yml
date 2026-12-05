@@ -10,6 +10,10 @@
   - type: Stripping # Mono
   - type: SurgeryTarget # Mono
   - type: Sanitized # Mono
+  # WOLFGATE(Lattice) START: status icons draw on cyborgs, so a Choir cyborg shows the Choir's mark
+  - type: StatusIcon
+    bounds: -0.5,-0.5,0.5,0.5
+  # WOLFGATE END
   - type: Reactive
     groups:
       Acidic: [Touch]

@@ -1,0 +1,232 @@
+#nullable enable
+using System.Collections.Generic;
+using System.Linq;
+using Content.Server._Mono.Store.Components;
+using Content.Server._WG.BulkCargo;
+using Content.Server._WG.CodaSites;
+using Content.Server._WG.Contracts;
+using Content.Server._WG.TradeGoods.Systems;
+using Content.Shared._Mono.Store;
+using Content.Shared._WG.Contracts;
+using Content.Shared._WG.TradeGoods;
+using Content.Shared.Cargo.Events;
+using Content.Shared.FixedPoint;
+using Content.Shared.Mind;
+using Content.Shared.Storage.EntitySystems;
+using Content.Shared.Store.Components;
+using Robust.Shared.GameObjects;
+using Robust.Shared.Map;
+
+namespace Content.IntegrationTests.Tests._WG.Feedback;
+
+/// <summary>
+/// Contract and cargo reports from the 2026-12-05 feedback export. Planetside placement (#1582, #1749, #1613, #1734) and
+/// offers kept with no free site (#1591, #1645) are checked on a real world in ContractPlanetTest, and MMC stocking
+/// Hokkaido's silo (#1623) in ContractFlowTest.
+/// </summary>
+[TestFixture]
+public sealed class WGFeedbackBatch1205ContractsTest
+{
+    private const string Currency = "FederationMilitaryCredit";
+
+    /// <summary>#1696: practice, rubber and beanbag magazines and boxes don't count toward an ammunition drive.</summary>
+    [Test]
+    public async Task AmmoDrivesRefuseNonLethalRoundsTest()
+    {
+        await using var pair = await PoolManager.GetServerClient();
+        var server = pair.Server;
+        var map = await pair.CreateTestMap();
+
+        await server.WaitAssertion(() =>
+        {
+            var em = server.EntMan;
+            var storage = em.System<SharedEntityStorageSystem>();
+            var crate = em.SpawnEntity("CrateGenericSteel", map.GridCoords);
+            foreach (var item in new[] { "Magazine9x19mmPistolFMJ", "Magazine9x19mmPistolPractice", "Magazine9x19mmPistolRubber", "AmmoBox12_gaugeBeanbag" })
+            {
+                Assert.That(storage.Insert(em.SpawnEntity(item, map.GridCoords), crate), Is.True, $"{item} didn't fit the crate.");
+            }
+
+            var ammo = new WGContract { Prototype = "WGContractTSFFactionAmmo", Goods = { (0, 6) } };
+            Assert.That(em.System<WGContractSystem>().Packed(ammo, crate).Single(), Is.EqualTo(1),
+                "Only the FMJ magazine should count; practice, rubber and beanbag rounds did.");
+        });
+
+        await pair.CleanReturnAsync();
+    }
+
+    /// <summary>#1617: one buyer takes only so many luxury crates from a station, and supply grows with players.</summary>
+    [Test]
+    public async Task LuxuryBuyerCapAndPopulationScaleTest()
+    {
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings { Connected = true, Dirty = true });
+        var server = pair.Server;
+        var map = await pair.CreateTestMap();
+
+        await server.WaitAssertion(() =>
+        {
+            var em = server.EntMan;
+            var market = em.System<WGTradeMarketSystem>();
+            var grid = map.Grid.Owner;
+            var profile = market.Profile(grid);
+            var buyer = em.SpawnEntity("MobHuman", map.GridCoords);
+            var minds = em.System<SharedMindSystem>();
+            minds.TransferTo(minds.CreateMind(pair.Player!.UserId, "Test Buyer").Owner, buyer);
+            var stranger = em.SpawnEntity("MobHuman", map.GridCoords);
+            var vendor = em.SpawnEntity(null, map.GridCoords);
+
+            Assert.Multiple(() =>
+            {
+                Assert.That(market.BuyerAllowance(buyer, grid, "TradeGoodLuxuries"), Is.EqualTo(profile.BuyerCap));
+                market.RecordBuy(buyer, grid, "TradeGoodLuxuries", profile.BuyerCap);
+                Assert.That(market.BuyerAllowance(buyer, grid, "TradeGoodLuxuries"), Is.Zero, "The cap didn't count the buyer's crates.");
+                Assert.That(market.BuyerCapRefuses(vendor, buyer, "TradeGoodLuxuries"), Is.True, "A capped buyer was sold another luxury crate.");
+                Assert.That(market.BuyerAllowance(buyer, grid, "TradeGoodSupplies"), Is.EqualTo(int.MaxValue), "An everyday good was capped.");
+                Assert.That(market.BuyerCapRefuses(vendor, stranger, "TradeGoodLuxuries"), Is.False, "One buyer's cap held back another.");
+
+                Assert.That(WGTradeEconomySystem.PopulationScale(profile, profile.PopulationBase), Is.EqualTo(1f));
+                Assert.That(WGTradeEconomySystem.PopulationScale(profile, profile.PopulationBase + 10), Is.GreaterThan(1f),
+                    "Supply didn't grow with the server's population.");
+                Assert.That(WGTradeEconomySystem.PopulationScale(profile, 1000), Is.EqualTo(profile.PopulationMax));
+            });
+        });
+
+        await pair.CleanReturnAsync();
+    }
+
+    /// <summary>#1664: station zones stand near a trade vendor, and only the placer's crew or company may take them down.</summary>
+    [Test]
+    public async Task StationZonesNearVendorAndPlacersOwnTest()
+    {
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings { Connected = true, Dirty = true });
+        var server = pair.Server;
+        var map = await pair.CreateTestMap();
+
+        await server.WaitAssertion(() =>
+        {
+            var em = server.EntMan;
+            var projectors = em.System<WGCargoZoneProjectorSystem>();
+            var grid = map.Grid.Owner;
+            var near = new EntityCoordinates(grid, 3.5f, 0.5f);
+            var far = new EntityCoordinates(grid, 30.5f, 0.5f);
+            Assert.That(projectors.MayPlace(grid, far, 10f), Is.True, "A grid with no vendor turned a zone away.");
+
+            var vendor = em.SpawnEntity(null, map.GridCoords);
+            em.AddComponent<WGTradeVendorComponent>(vendor);
+            Assert.That(projectors.MayPlace(grid, near, 10f), Is.True, "A zone beside the vendor was refused.");
+            Assert.That(projectors.MayPlace(grid, far, 10f), Is.False, "A station zone far from any vendor was placed.");
+
+            var placer = em.SpawnEntity("MobHuman", map.GridCoords);
+            var minds = em.System<SharedMindSystem>();
+            minds.TransferTo(minds.CreateMind(pair.Player!.UserId, "Test Placer").Owner, placer);
+            var corner = em.SpawnEntity("WGCargoZoneCorner", near);
+            em.GetComponent<WGCargoZoneCornerComponent>(corner).Placer = pair.Player!.UserId;
+            var stranger = em.SpawnEntity("MobHuman", map.GridCoords);
+            Assert.That(projectors.MayRemove(corner, stranger), Is.False, "A stranger took down someone else's station zone.");
+            Assert.That(projectors.MayRemove(corner, placer), Is.True, "The placer couldn't take down their own zone.");
+        });
+
+        await pair.CleanReturnAsync();
+    }
+
+    /// <summary>#1770: goods sold inside something on the pallet send their currency as they do loose.</summary>
+    [Test]
+    public async Task ContainedGoodsSendCurrencyTest()
+    {
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings { Connected = false });
+        var server = pair.Server;
+        var map = await pair.CreateTestMap();
+
+        await server.WaitAssertion(() =>
+        {
+            var em = server.EntMan;
+            var pad = new EntityCoordinates(map.Grid.Owner, 0.5f, 0.5f);
+            void Anchor(EntityUid uid)
+            {
+                var xform = em.GetComponent<TransformComponent>(uid);
+                if (!xform.Anchored)
+                    em.System<SharedTransformSystem>().AnchorEntity((uid, xform));
+            }
+
+            var pallet = em.SpawnEntity("CargoPalletSell", pad);
+            Anchor(pallet);
+            var console = em.SpawnEntity("ComputerPalletConsole", pad);
+            // Anchored, so the pallet leaves it be.
+            var uplink = em.SpawnEntity("VendingMachineTSFMCUplink", pad);
+            Anchor(uplink);
+            FixedPoint2 Balance() => em.GetComponent<StoreComponent>(uplink).Balance.GetValueOrDefault(Currency);
+
+            var crate = em.SpawnEntity("CrateGenericSteel", pad);
+            var good = em.SpawnEntity("SheetSteel", pad);
+            em.AddComponent<CurrencyInjectionOnSellComponent>(good).Injection = new CurrencyInjection
+            {
+                Company = "TSF",
+                Amount = new Dictionary<string, FixedPoint2> { [Currency] = 10 },
+            };
+            Assert.That(em.System<SharedEntityStorageSystem>().Insert(good, crate), Is.True);
+
+            var before = Balance();
+            em.EventBus.RaiseLocalEvent(console, new CargoPalletSellMessage());
+            Assert.That(em.EntityExists(crate), Is.False, "the crate was not sold.");
+            Assert.That(Balance() - before, Is.EqualTo(FixedPoint2.New(10)), "a crated good sent no currency.");
+        });
+
+        await pair.CleanReturnAsync();
+    }
+
+    /// <summary>#1628, #1755, #1665: Central's echo keeps no trade chute, trader or ghost role.</summary>
+    [Test]
+    public async Task EchoKeepsNoMarketOrGhostRolesTest()
+    {
+        await using var pair = await PoolManager.GetServerClient();
+        var server = pair.Server;
+        var map = await pair.CreateTestMap();
+        var em = server.EntMan;
+        EntityUid chute = default, trader = default, punpun = default;
+
+        await server.WaitPost(() =>
+        {
+            chute = em.SpawnEntity("CargoChuteZvezda", map.GridCoords);
+            trader = em.SpawnEntity("WGTraderFuelTechnician", map.GridCoords);
+            punpun = em.SpawnEntity("MobMonkeyPunpun", map.GridCoords);
+            em.EnsureComponent<WGEchoStationComponent>(map.Grid.Owner);
+        });
+        await pair.RunSeconds(2.5f);
+
+        await server.WaitAssertion(() =>
+        {
+            Assert.Multiple(() =>
+            {
+                Assert.That(em.EntityExists(chute), Is.False, "#1628/#1755: the echo kept its trade chute.");
+                Assert.That(em.EntityExists(trader), Is.False, "#1628: the echo kept its trader.");
+                Assert.That(em.EntityExists(punpun), Is.False, "#1665: the echo kept a ghost role.");
+            });
+        });
+
+        await pair.CleanReturnAsync();
+    }
+
+    /// <summary>Prototype fixes: #1650 and #1685.</summary>
+    [Test]
+    public async Task PrototypeFixesTest()
+    {
+        await using var pair = await PoolManager.GetServerClient();
+        var server = pair.Server;
+
+        await server.WaitAssertion(() =>
+        {
+            var proto = server.ProtoMan;
+            Assert.Multiple(() =>
+            {
+                var claim = proto.Index<WGContractPrototype>("WGContractOutpostClaim");
+                Assert.That(WGContractSystem.RankForTier(claim.Tier), Is.LessThanOrEqualTo(WGContractSystem.RankOf(0)),
+                    "#1650: a new character can't take the Colonial Development Office's first contract.");
+
+                Assert.That(proto.Index<EntityPrototype>("WGCargoZoneCorner").Components.ContainsKey("Clickable"), Is.True,
+                    "#1685: a cargo zone corner can't be clicked to remove it.");
+            });
+        });
+
+        await pair.CleanReturnAsync();
+    }
+}

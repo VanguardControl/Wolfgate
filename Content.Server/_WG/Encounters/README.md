@@ -18,6 +18,9 @@ that the side took as an ally or that has hit the side's enemies at least twice 
 last half minute, so a stray round in a melee is not an attack. `WGEncounterMarkerSystem` sends every ship of every visible
 encounter to all players, each with its side and colour; the radar draws them, with their zones, sector-wide, and
 ghosts find them on the Encounters tab of the orbit menu.
+`WGPlayerShipSystem` decides what NPC logic counts as a player ship: a round-start faction ship (no deed, its
+station a vessel's) is one; a station, an outpost or unclaimed debris is not. A ship's hull loses every ghost role
+once it is set up, its vessel AI core's included.
 A ship's stores are stowed at spawn (`fuelStores` jars and stacks a generator, two by default). A persistent ship's crate
 is checked every five minutes and topped up while its engineer lives, it is refuelled like a fighter once he is dead or a
 machine of its plant has burned dry, and
@@ -282,6 +285,7 @@ stops. Extorters weigh the four nearest crewed ships and go for the richest hold
 - [`Content.Server/_WG/Encounters/Systems/WGEncounterVoteSystem.cs`](Systems/WGEncounterVoteSystem.cs)
 - [`Content.Server/_WG/Encounters/Systems/WGEncounterZoneSystem.cs`](Systems/WGEncounterZoneSystem.cs)
 - [`Content.Server/_WG/Encounters/Systems/WGPirateRetrofitSystem.cs`](Systems/WGPirateRetrofitSystem.cs)
+- [`Content.Server/_WG/Encounters/Systems/WGPlayerShipSystem.cs`](Systems/WGPlayerShipSystem.cs)
 - [`Content.Server/_WG/Encounters/Systems/WGSalvageClaimSystem.cs`](Systems/WGSalvageClaimSystem.cs)
 - [`Content.Server/_WG/Encounters/Systems/WGShipDisablerSystem.cs`](Systems/WGShipDisablerSystem.cs)
 - [`Content.Server/_WG/Encounters/WGEncounterEvents.cs`](WGEncounterEvents.cs)

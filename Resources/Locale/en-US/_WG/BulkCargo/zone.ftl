@@ -10,4 +10,6 @@ wg-bulk-zone-failed = Those markers can't open a zone.
 wg-bulk-zone-formed = Zone opened: { $free } tiles free, { $blocked } blocked.
 wg-bulk-zone-projector-dropped = The projector shatters when dropped.
 wg-bulk-zone-removed = Marker removed.
+wg-bulk-zone-vendor-far = On a station, a delivery zone has to be within { $range } metres of a trade vendor.
+wg-bulk-zone-not-yours = Only the crew or company that placed this marker can remove it.
 wg-bulk-zone-counter = Next to { $vendor }

@@ -1,8 +1,13 @@
+using System.Linq;
+using Content.Server._WG.RoundSetup;
+using Content.Shared._Mono.Company;
+using Content.Shared._WG.TradeGoods;
 using Content.Shared.Interaction;
 using Content.Shared.Interaction.Events;
 using Content.Shared.Maps;
 using Content.Shared.Popups;
 using Robust.Shared.Map;
+using Robust.Shared.Player;
 
 namespace Content.Server._WG.BulkCargo;
 
@@ -17,6 +22,8 @@ public sealed partial class WGCargoZoneProjectorSystem : EntitySystem
     [Dependency] private SharedPopupSystem _popup = default!;
     [Dependency] private TurfSystem _turf = default!;
     [Dependency] private WGCargoDeliveryZoneSystem _zones = default!;
+    [Dependency] private SharedTransformSystem _transform = default!;
+    [Dependency] private WGRoundSetupSystem _crews = default!;
 
     public override void Initialize()
     {
@@ -49,9 +56,17 @@ public sealed partial class WGCargoZoneProjectorSystem : EntitySystem
         }
 
         var grid = tileRef.Value.GridUid;
+        var centre = _turf.GetTileCenter(tileRef.Value);
+        if (!MayPlace(grid, centre, ent.Comp.VendorRange))
+        {
+            _popup.PopupEntity(Loc.GetString("wg-bulk-zone-vendor-far", ("range", (int) ent.Comp.VendorRange)), ent.Owner, user);
+            return;
+        }
+
         if (ent.Comp.Pending is not { } pending || TerminatingOrDeleted(pending))
         {
-            var marker = Spawn(ent.Comp.Marker, _turf.GetTileCenter(tileRef.Value));
+            var marker = Spawn(ent.Comp.Marker, centre);
+            Stamp(marker, user);
             ent.Comp.Pending = marker;
             ent.Comp.PendingGrid = grid;
             _popup.PopupEntity(Loc.GetString("wg-bulk-zone-corner-set"), ent.Owner, user);
@@ -64,7 +79,8 @@ public sealed partial class WGCargoZoneProjectorSystem : EntitySystem
             return;
         }
 
-        var second = Spawn(ent.Comp.Marker, _turf.GetTileCenter(tileRef.Value));
+        var second = Spawn(ent.Comp.Marker, centre);
+        Stamp(second, user);
         if (!_zones.TryPair(pending, second, out var id, out var error) || !_zones.TryZone(id, out var zone))
         {
             QueueDel(second);
@@ -104,10 +120,80 @@ public sealed partial class WGCargoZoneProjectorSystem : EntitySystem
             return;
 
         args.Handled = true;
+        if (!MayRemove(ent.Owner, args.User))
+        {
+            _popup.PopupEntity(Loc.GetString("wg-bulk-zone-not-yours"), ent.Owner, args.User);
+            return;
+        }
+
         _zones.Unpair(ent.Owner);
         _popup.PopupEntity(Loc.GetString("wg-bulk-zone-removed"), ent.Owner, args.User);
         QueueDel(ent.Owner);
     }
+
+    /// <summary>Whether a grid sells through trade vendors: a station, where zones are kept near the vendors and their placers.</summary>
+    public bool VendorGrid(EntityUid grid)
+    {
+        var vendors = EntityQueryEnumerator<WGTradeVendorComponent, TransformComponent>();
+        while (vendors.MoveNext(out _, out _, out var xform))
+        {
+            if (xform.GridUid == grid)
+                return true;
+        }
+
+        return false;
+    }
+
+    /// <summary>Whether a corner may stand here: anywhere on a ship, within range of a trade vendor on a station.</summary>
+    public bool MayPlace(EntityUid grid, EntityCoordinates at, float range)
+    {
+        var point = _transform.ToMapCoordinates(at);
+        var onStation = false;
+        var vendors = EntityQueryEnumerator<WGTradeVendorComponent, TransformComponent>();
+        while (vendors.MoveNext(out var vendor, out _, out var xform))
+        {
+            if (xform.GridUid != grid)
+                continue;
+
+            onStation = true;
+            var position = _transform.GetMapCoordinates(vendor, xform);
+            if (position.MapId == point.MapId && (position.Position - point.Position).Length() <= range)
+                return true;
+        }
+
+        return !onStation;
+    }
+
+    /// <summary>
+    /// Whether a user may take a corner down: anyone on a ship; on a vendor's station, the placer, their crew or their
+    /// company. A corner with no placer on record is anyone's.
+    /// </summary>
+    public bool MayRemove(EntityUid corner, EntityUid user)
+    {
+        if (!TryComp<WGCargoZoneCornerComponent>(corner, out var comp) || comp.Placer is not { } placer
+            || Transform(corner).GridUid is not { } grid || !VendorGrid(grid))
+            return true;
+
+        if (TryComp<ActorComponent>(user, out var actor)
+            && (actor.PlayerSession.UserId == placer || _crews.CrewMembers(placer).Contains(actor.PlayerSession.UserId)))
+            return true;
+
+        return comp.PlacerCompany is { } company && company != NoCompany
+               && CompOrNull<CompanyComponent>(user)?.CompanyName.Id == company;
+    }
+
+    /// <summary>Records who placed a corner.</summary>
+    private void Stamp(EntityUid corner, EntityUid user)
+    {
+        if (!TryComp<WGCargoZoneCornerComponent>(corner, out var comp))
+            return;
+
+        comp.Placer = CompOrNull<ActorComponent>(user)?.PlayerSession.UserId;
+        comp.PlacerCompany = CompOrNull<CompanyComponent>(user)?.CompanyName.Id;
+    }
+
+    /// <summary>The company everyone outside one belongs to, which grants nobody another's corner.</summary>
+    private const string NoCompany = "None";
 
     /// <summary>Destroys the first corner a projector placed, if it still stands.</summary>
     private void DeletePending(Entity<WGCargoZoneProjectorComponent> ent)
