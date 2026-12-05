@@ -505,17 +505,13 @@ public abstract class SharedBilliardsTableSystem : EntitySystem
     }
 
     /// <summary>
-    /// Lets a player with the game open reach the root from beside any piece, however far that piece is from it.
-    /// Obstruction and container checks still apply.
+    /// Lets a player beside any piece reach the root, however far that piece is from it, since it is all one table. The
+    /// window opens and stays open through this. Obstruction and container checks still apply.
     /// </summary>
     private void OnRangeBonus(Entity<WGBilliardsTableComponent> ent, ref InteractionRangeBonusEvent args)
     {
-        if (!ent.Comp.MultiTile
-            || !UserInterface.IsUiOpen(ent.Owner, WGBilliardsUiKey.Key, args.User)
-            || !NearTable(ent, args.User, ent.Comp.Range))
-        {
+        if (!ent.Comp.MultiTile || !NearTable(ent, args.User, ent.Comp.Range))
             return;
-        }
 
         var reach = (_transform.GetMapCoordinates(args.User).Position - _transform.GetMapCoordinates(ent).Position).Length();
         args.Bonus = MathF.Max(args.Bonus, reach);
