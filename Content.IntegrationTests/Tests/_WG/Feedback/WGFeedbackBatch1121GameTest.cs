@@ -197,11 +197,12 @@ public sealed class WGFeedbackBatch1121GameTest
                 var em = server.EntMan;
                 var maps = server.System<SharedMapSystem>();
                 var plating = server.Resolve<ITileDefinitionManager>()["Plating"].TileId;
-                foreach (var x in new[] { 2, 4 })
-                {
+                // One unbroken strip from the test map's own tile: a gap would split the grid on the next tick, and the
+                // split-off pieces were swept away with the crates on them.
+                for (var x = 0; x <= 4; x++)
                     maps.SetTile(map.Grid.Owner, map.Grid.Comp, new Vector2i(x, 0), new Tile(plating));
+                foreach (var x in new[] { 2, 4 })
                     em.SpawnEntity("WallSolid", new EntityCoordinates(map.Grid.Owner, new Vector2(x + 0.5f, 0.5f)));
-                }
 
                 paid = em.SpawnEntity("TradeGoodLuxuries", new EntityCoordinates(map.Grid.Owner, new Vector2(2.5f, 0.5f)));
                 unpaid = em.SpawnEntity("TradeGoodLuxuries", new EntityCoordinates(map.Grid.Owner, new Vector2(4.5f, 0.5f)));

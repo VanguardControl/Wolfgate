@@ -176,7 +176,8 @@ public sealed class WGFeedbackBatch1205ShipsTest
             var physics = server.System<SharedPhysicsSystem>();
             var cleanup = server.System<SpaceCleanupSystem>();
             var grid = map.Grid.Owner;
-            foreach (var x in new[] { 2, 3, 4 })
+            // Joined to the test map's own tile, so the grid doesn't split under the walls.
+            foreach (var x in new[] { 1, 2, 3, 4 })
                 maps.SetTile(grid, map.Grid.Comp, new Vector2i(x, 0), map.Tile.Tile);
 
             var wall = em.SpawnEntity("WallSolid", new EntityCoordinates(grid, 2.5f, 0.5f));
@@ -298,7 +299,7 @@ public sealed class WGFeedbackBatch1205ShipsTest
         var rig = await VehicleRigs.Build(pair, maxX: 60);
         var server = pair.Server;
         var em = server.EntMan;
-        var target = EntityUid.Invalid;
+        var column = new List<EntityUid>();
 
         await server.WaitAssertion(() =>
         {
@@ -307,8 +308,14 @@ public sealed class WGFeedbackBatch1205ShipsTest
                 "the luggage tug still smashes what it hits.");
 
             VehicleRigs.Mover(rig).CanSmash = false;
-            target = em.SpawnEntity("Girder", new EntityCoordinates(rig.Grid, 12.5f, 2.5f));
-            em.AddComponent<VehicleSmashableComponent>(target);
+            // Right across the strip, as VehicleCrushingTest builds its targets: lane guidance steers a vehicle round a
+            // lone obstacle it is stopped by, so a single girder would only be driven past.
+            for (var y = 0; y < 6; y++)
+            {
+                var girder = em.SpawnEntity("Girder", new EntityCoordinates(rig.Grid, 12.5f, y + 0.5f));
+                em.AddComponent<VehicleSmashableComponent>(girder);
+                column.Add(girder);
+            }
         });
         await server.WaitRunTicks(2);
 
@@ -318,13 +325,14 @@ public sealed class WGFeedbackBatch1205ShipsTest
 
         await server.WaitAssertion(() =>
         {
-            Assert.That(em.Deleted(target), Is.False, "a vehicle that can't smash broke what it hit.");
+            Assert.That(column.Any(g => em.Deleted(g)), Is.False, "a vehicle that can't smash broke what it hit.");
             Assert.That(VehicleRigs.LocalPosition(rig).X, Is.LessThan(12.5f), "a vehicle that can't smash drove through.");
 
             // #1736: held against it, the vehicle takes one impact per half second, as against a wall, not one a step;
             // a step's worth wrecked a luggage tug at a hull window within a second, and it vanished.
             var impacts = server.System<VehicleEventProbeSystem>().Collisions
-                .Count(c => c.Vehicle == rig.Vehicle && c.Event.Kind == VehicleCollisionKind.Impact && c.Event.Other == target);
+                .Count(c => c.Vehicle == rig.Vehicle && c.Event.Kind == VehicleCollisionKind.Impact
+                            && c.Event.Other is { } other && column.Contains(other));
             var allowed = 240 / (server.Timing.TickRate * 0.5f) + 2;
             Assert.That(impacts, Is.InRange(1, (int) allowed), "a vehicle held against what it can't break is hit every step.");
             Assert.That(em.Deleted(rig.Vehicle), Is.False, "the vehicle was wrecked against what it can't break.");
