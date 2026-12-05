@@ -285,6 +285,7 @@ stops. Extorters weigh the four nearest crewed ships and go for the richest hold
 - [`Content.Server/_WG/Encounters/Systems/WGEncounterTraderHailSystem.cs`](Systems/WGEncounterTraderHailSystem.cs)
 - [`Content.Server/_WG/Encounters/Systems/WGEncounterVoteSystem.cs`](Systems/WGEncounterVoteSystem.cs)
 - [`Content.Server/_WG/Encounters/Systems/WGEncounterZoneSystem.cs`](Systems/WGEncounterZoneSystem.cs)
+- [`Content.Server/_WG/Encounters/Systems/WGNoGhostRolesSystem.cs`](Systems/WGNoGhostRolesSystem.cs)
 - [`Content.Server/_WG/Encounters/Systems/WGPirateRetrofitSystem.cs`](Systems/WGPirateRetrofitSystem.cs)
 - [`Content.Server/_WG/Encounters/Systems/WGPlayerShipSystem.cs`](Systems/WGPlayerShipSystem.cs)
 - [`Content.Server/_WG/Encounters/Systems/WGSalvageClaimSystem.cs`](Systems/WGSalvageClaimSystem.cs)

@@ -14,6 +14,7 @@ using Content.Server._WG.LogInvestigator;
 using Content.Server._WG.NpcCrew.Systems;
 using Content.Server._WG.Planets;
 using Content.Server._WG.PunkGraffiti;
+using Content.Server.Ghost.Roles;
 using Content.Server.Ghost.Roles.Components;
 using Content.Server.NPC.HTN;
 using Content.Server.Shuttles.Components;
@@ -137,7 +138,7 @@ public sealed class WGFeedbackBatch1205NpcTest
 
     /// <summary>
     /// #1781: an NPC ship's AI core is no ghost role once the ship is set up; the abandoned-core reopener leaves it shut,
-    /// and a core rebuilt there (as a ship repair does) loses its role at the next check.
+    /// and a core rebuilt there (as a ship repair does) is never a ghost role, not even in the tick it spawns.
     /// </summary>
     [Test]
     public async Task EncounterHullLosesGhostRolesTest()
@@ -168,12 +169,20 @@ public sealed class WGFeedbackBatch1205NpcTest
             reopener.Check();
             Assert.That(em.HasComponent<GhostRoleComponent>(brain), Is.False, "the abandoned-core reopener gave the NPC core its role back.");
 
+            // A core rebuilt there, as a ship repair does, is no ghost role from the tick it spawns: no reopener check runs.
+            var roles = server.System<GhostRoleSystem>();
+            var listed = roles.GetGhostRoleCount();
             var rebuilt = em.SpawnEntity("PlayerStationAiVessel", map.GridCoords);
             Assert.That(server.System<SharedStationAiSystem>().TryGetHeld(new Entity<StationAiCoreComponent?>(rebuilt, null), out var rebuiltBrain),
                 "The rebuilt core spawned empty.");
-            Assert.That(em.HasComponent<GhostRoleComponent>(rebuiltBrain), Is.True, "a rebuilt core spawns without its role, so this checks nothing");
-            reopener.Check();
-            Assert.That(em.HasComponent<GhostRoleComponent>(rebuiltBrain), Is.False, "a core rebuilt on an NPC ship is a ghost role again.");
+            Assert.That(Running<GhostRoleComponent>(rebuiltBrain), Is.False, "a core rebuilt on an NPC ship is a ghost role when it spawns.");
+            Assert.That(Running<GhostTakeoverAvailableComponent>(rebuiltBrain), Is.False);
+            Assert.That(roles.GetGhostRoleCount(), Is.EqualTo(listed), "a core rebuilt on an NPC ship is on the ghost role list.");
+
+            bool Running<T>(EntityUid uid) where T : IComponent
+            {
+                return em.TryGetComponent<T>(uid, out var comp) && comp.LifeStage <= ComponentLifeStage.Running;
+            }
 
             em.DeleteEntity(rebuilt);
             em.DeleteEntity(core);
