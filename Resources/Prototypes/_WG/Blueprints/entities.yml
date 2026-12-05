@@ -1,0 +1,38 @@
+# A sliver of glyph-etched crystal holding part of a lost pattern.
+- type: entity
+  parent: BaseItem
+  id: WGBlueprintShard
+  components:
+  - type: Sprite
+    sprite: Objects/Specific/Xenoarchaeology/artifact_fragments.rsi
+    state: precursorball1
+  - type: Item
+    size: Small
+  - type: PointLight
+    radius: 1
+    energy: 0.6
+    color: "#b040e0"
+  - type: StaticPrice
+    price: 500
+  - type: Tag
+    tags:
+    - SafetyDepositBlacklist # patterns are recovered each round, not carried over
+  - type: WGBlueprintShard
+
+# A decoded pattern, ready for a research console.
+- type: entity
+  parent: BaseItem
+  id: WGBlueprintConstruct
+  components:
+  - type: Sprite
+    sprite: Objects/Misc/diskcases.rsi
+    state: icon_base
+    color: "#d8b0ff"
+  - type: Item
+    size: Small
+  - type: StaticPrice
+    price: 1500
+  - type: Tag
+    tags:
+    - SafetyDepositBlacklist # patterns are recovered each round, not carried over
+  - type: WGBlueprintConstruct
