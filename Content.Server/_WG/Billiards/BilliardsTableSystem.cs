@@ -19,7 +19,10 @@ public sealed class BilliardsTableSystem : SharedBilliardsTableSystem
     private const float MinJoltAt = 0.001f;
 
     /// <summary>The most jolts one shot carries, so a long bombardment can't grow it without end.</summary>
-    private const int MaxJolts = 8;
+    private const int MaxJolts = 16;
+
+    /// <summary>A jolt this soon after the last one in a shot joins it rather than adding another.</summary>
+    private const float JoltMergeSeconds = 0.05f;
 
     [Dependency] private SharedTransformSystem _transform = default!;
 
@@ -46,13 +49,29 @@ public sealed class BilliardsTableSystem : SharedBilliardsTableSystem
 
         // An impact while the balls roll, from a shot or an earlier impact, strikes them where they are: the shot
         // replays to that moment, the jolt lands, and it all settles as a jolt, so a spoiled shot scores nothing and its
-        // shooter goes again. Past MaxJolts in one shot, the shot settles first and the balls roll from rest.
-        if (table.ShotEnd is { } end
-            && Timing.CurTime < end
-            && table.ShotStart is { } start
-            && table.Jolts.Count < MaxJolts)
+        // shooter goes again. A rolling shot is never settled early, so no ball jumps ahead.
+        if (table.ShotEnd is { } end && Timing.CurTime < end && table.ShotStart is { } start)
         {
-            table.Jolts.Add(new BilliardsJolt(jolt, MathF.Max((float) (Timing.CurTime - start).TotalSeconds, MinJoltAt)));
+            var at = MathF.Max((float) (Timing.CurTime - start).TotalSeconds, MinJoltAt);
+            if (table.Jolts.Count > 0 && at - table.Jolts[^1].At < JoltMergeSeconds)
+            {
+                // Blows a moment apart, as from a ship grinding along something, land as one.
+                var last = table.Jolts[^1];
+                var merged = last.Velocity + jolt;
+                if (merged.Length() > BilliardsSimulation.MaxSpeed)
+                    merged = Vector2.Normalize(merged) * BilliardsSimulation.MaxSpeed;
+
+                table.Jolts[^1] = last with { Velocity = merged };
+            }
+            else if (table.Jolts.Count < MaxJolts)
+            {
+                table.Jolts.Add(new BilliardsJolt(jolt, at));
+            }
+            else
+            {
+                // Past the cap the balls are already thrown about; they ride this one out.
+                return false;
+            }
         }
         else
         {

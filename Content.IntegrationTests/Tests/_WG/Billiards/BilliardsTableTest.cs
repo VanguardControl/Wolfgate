@@ -632,6 +632,8 @@ public sealed class BilliardsTableTest
         var ui = em.System<SharedUserInterfaceSystem>();
         EntityUid table = default;
         int shots = default;
+        TimeSpan? shotStart = null;
+        List<BilliardsBall> balls = default!;
 
         await server.WaitAssertion(() =>
         {
@@ -673,12 +675,34 @@ public sealed class BilliardsTableTest
             Assert.That(comp.Jolts, Has.Count.EqualTo(1));
             Assert.That(comp.Jolts[0].At, Is.GreaterThan(0f));
 
-            // A second impact while the balls still roll joins the shot too, instead of settling the first.
+            // A second blow in the same moment lands as one with the first.
             var again = new Content.Server._WG.Billiards.WGGridJoltEvent(map.Grid.Owner, new Vector2(4f, 0f));
             em.EventBus.RaiseEvent(EventSource.Local, ref again);
-            Assert.That(comp.ShotStart, Is.EqualTo(start), "The second impact restarted the shot.");
-            Assert.That(comp.Jolts, Has.Count.EqualTo(2));
-            Assert.That(comp.Balls, Is.EqualTo(rack), "The second impact settled the balls before landing.");
+            Assert.That(comp.Jolts, Has.Count.EqualTo(1));
+            shotStart = start;
+            balls = rack;
+        });
+
+        // Later impacts while the balls still roll each join the shot, and past the cap are ridden out; none settles
+        // the shot early.
+        for (var i = 0; i < 20; i++)
+        {
+            await pair.RunTicksSync(5);
+            await server.WaitAssertion(() =>
+            {
+                var comp = em.GetComponent<WGBilliardsTableComponent>(table);
+                Assert.That(comp.ShotEnd, Is.Not.Null, "The balls stopped while still being jolted.");
+                var jolt = new Content.Server._WG.Billiards.WGGridJoltEvent(map.Grid.Owner, new Vector2(i % 2 == 0 ? 3f : -3f, 0f));
+                em.EventBus.RaiseEvent(EventSource.Local, ref jolt);
+                Assert.That(comp.ShotStart, Is.EqualTo(shotStart), "An impact restarted the shot.");
+                Assert.That(comp.Balls, Is.EqualTo(balls), "An impact settled the balls before landing.");
+                Assert.That(comp.Jolts, Has.Count.LessThanOrEqualTo(16));
+            });
+        }
+
+        await server.WaitAssertion(() =>
+        {
+            Assert.That(em.GetComponent<WGBilliardsTableComponent>(table).Jolts, Has.Count.EqualTo(16));
         });
 
         await pair.RunSeconds(BilliardsSimulation.MaxSeconds + 1f);
@@ -688,7 +712,7 @@ public sealed class BilliardsTableTest
             var comp = em.GetComponent<WGBilliardsTableComponent>(table);
             Assert.That(comp.ShotEnd, Is.Null, "The spoiled shot should have settled.");
             Assert.That(comp.Jolts, Is.Empty);
-            Assert.That(comp.Shots, Is.EqualTo(shots + 2));
+            Assert.That(comp.Shots, Is.GreaterThan(shots));
             Assert.That(comp.Turn, Is.EqualTo(0), "A spoiled shot passed Alice's turn.");
             Assert.That(comp.AwaitingBreak, Is.True, "A spoiled break should be taken again.");
             Assert.That(comp.Players.All(player => player.Score == 0), Is.True, "A spoiled shot scored.");

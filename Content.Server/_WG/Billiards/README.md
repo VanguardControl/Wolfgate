@@ -52,7 +52,7 @@ Additions over the Omu original:
 - **Examining a table** shows the game, whose shot it is, and the scores.
 - **Fine aim.** While drawing, the mouse wheel turns the aim half a degree at a time.
 - **Ship impacts.** An impact jolts every table on the grid. `ShuttleSystem.Impact.cs` raises `WGGridJoltEvent` with
-  the velocity it throws loose items at, and the balls roll with it. An impact while a shot rolls lands on the balls where they are at that moment (each impact is kept in `Jolts` with its time, so a second one lands the same way), and spoils the shot: it settles as a jolt and its shooter goes again. A jolt is nobody's shot: no turn passes and
+  the velocity it throws loose items at, and the balls roll with it. An impact while a shot rolls lands on the balls where they are at that moment (each impact is kept in `Jolts` with its time, so a second one lands the same way; blows a moment apart land as one, and past sixteen the balls ride further impacts out rather than settle early), and spoils the shot: it settles as a jolt and its shooter goes again. A jolt is nobody's shot: no turn passes and
   nothing scores. Pocketed balls stay down, a pocketed cue ball comes back in hand, an early 8 is spotted, and a cleared
   table is racked again.
 - **Bonk.** The table bonks clumsy climbers like other tables, and the RMC pool table now does too.
