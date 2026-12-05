@@ -31,6 +31,14 @@ public sealed partial class WGBilliardsTableComponent : Component
     [ViewVariables, AutoNetworkedField]
     public Dictionary<NetEntity, int> LeftScores = new();
 
+    /// <summary>In Solids &amp; Stripes, whether each player who left this rack had solids.</summary>
+    [ViewVariables, AutoNetworkedField]
+    public Dictionary<NetEntity, bool> LeftGroups = new();
+
+    /// <summary>The finished rack's winner as they stood at the end, kept if they leave their seat.</summary>
+    [ViewVariables, AutoNetworkedField]
+    public BilliardsPlayer? Champion;
+
     [DataField, AutoNetworkedField]
     public int Turn;
 

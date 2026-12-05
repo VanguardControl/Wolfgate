@@ -105,6 +105,20 @@ public abstract class SharedBilliardsTableSystem : EntitySystem
         return RootOf(_pieces);
     }
 
+    /// <summary>Like <see cref="GetRoot"/>, but fails for a cluster over the piece limit, which holds no game.</summary>
+    public bool TryGetRoot(Entity<WGBilliardsTableComponent> ent, out EntityUid root)
+    {
+        root = ent;
+        if (!ent.Comp.MultiTile)
+            return true;
+
+        if (!CollectPieces(ent, _pieces))
+            return false;
+
+        root = RootOf(_pieces);
+        return true;
+    }
+
     private static EntityUid RootOf(List<(EntityUid Uid, Vector2i Tile)> pieces)
     {
         var root = pieces[0];
@@ -119,7 +133,7 @@ public abstract class SharedBilliardsTableSystem : EntitySystem
 
     public string FinishMessage(WGBilliardsTableComponent table)
     {
-        if (table.Winner < 0 || table.Winner >= table.Players.Count)
+        if (table.Champion is not { } winner)
         {
             return Loc.GetString(table.Mode switch
             {
@@ -129,7 +143,6 @@ public abstract class SharedBilliardsTableSystem : EntitySystem
             });
         }
 
-        var winner = table.Players[table.Winner];
         return table.Mode switch
         {
             BilliardsMode.Casual =>
@@ -224,6 +237,45 @@ public abstract class SharedBilliardsTableSystem : EntitySystem
         }
     }
 
+    protected const int Solids = 0b0000_0000_1111_1110;
+    protected const int Stripes = 0b1111_1110_0000_0000;
+
+    protected static int PocketedMask(WGBilliardsTableComponent table)
+    {
+        var mask = 0;
+        for (var ball = BilliardsSimulation.CueBall + 1; ball < table.Balls.Count; ball++)
+        {
+            if (table.Balls[ball].Pocketed)
+                mask |= 1 << ball;
+        }
+
+        return mask;
+    }
+
+    protected static int GroupMask(WGBilliardsTableComponent table, int player)
+    {
+        if (table.SolidsPlayer < 0)
+            return 0;
+
+        return player == table.SolidsPlayer ? Solids : Stripes;
+    }
+
+    /// <summary>Sets each Solids &amp; Stripes score to how many of that player's group are down.</summary>
+    protected static void CountGroups(WGBilliardsTableComponent table)
+    {
+        var pocketed = PocketedMask(table);
+        for (var index = 0; index < table.Players.Count; index++)
+        {
+            var down = 0;
+            for (var bits = GroupMask(table, index) & pocketed; bits != 0; bits &= bits - 1)
+            {
+                down++;
+            }
+
+            table.Players[index] = table.Players[index] with { Score = down };
+        }
+    }
+
     /// <summary>In Killer, moves the turn off a player with no lives left. With nobody alive seated, the rack waits.</summary>
     private static void TurnToLiving(WGBilliardsTableComponent table)
     {
@@ -240,6 +292,7 @@ public abstract class SharedBilliardsTableSystem : EntitySystem
     {
         ent.Comp.Finished = true;
         ent.Comp.Winner = winner;
+        ent.Comp.Champion = winner >= 0 && winner < ent.Comp.Players.Count ? ent.Comp.Players[winner] : null;
         Popup.PopupPredicted(FinishMessage(ent.Comp), ent, user);
     }
 
@@ -291,11 +344,8 @@ public abstract class SharedBilliardsTableSystem : EntitySystem
     /// <summary>Whether this piece is the one holding the table's game. Messages to other pieces are ignored.</summary>
     private bool IsRoot(Entity<WGBilliardsTableComponent> ent)
     {
-        if (!ent.Comp.MultiTile)
-            return true;
-
         // A cluster pushed past the limit mid-game holds no game, so its pieces' open windows can't keep playing.
-        return CollectPieces(ent, _pieces) && RootOf(_pieces) == ent.Owner;
+        return TryGetRoot(ent, out var root) && root == ent.Owner;
     }
 
     /// <summary>
@@ -418,22 +468,25 @@ public abstract class SharedBilliardsTableSystem : EntitySystem
     }
 
     /// <summary>
-    /// On a multi-piece table the interface's own range is measured from the root piece and set wide enough to span
-    /// the table; this narrows it to players standing at one of the pieces. Runs on worker threads.
+    /// On a multi-piece table the window stays open within range of any piece, however far that is from the root,
+    /// in place of the interface's own range from the root. Runs on worker threads.
     /// </summary>
     private void OnRangeCheck(Entity<WGBilliardsTableComponent> ent, ref BoundUserInterfaceCheckRangeEvent args)
     {
         if (!ent.Comp.MultiTile || args.Result == BoundUserInterfaceRangeResult.Fail)
             return;
 
-        if (!NearTable(ent, args.Actor, ent.Comp.Range))
-            args.Result = BoundUserInterfaceRangeResult.Fail;
+        args.Result = NearTable(ent, args.Actor, ent.Comp.Range)
+            ? BoundUserInterfaceRangeResult.Pass
+            : BoundUserInterfaceRangeResult.Fail;
     }
 
     /// <summary>Shows the game in progress, so onlookers needn't open the window.</summary>
     private void OnExamined(Entity<WGBilliardsTableComponent> ent, ref ExaminedEvent args)
     {
-        if (!args.IsInDetailsRange || !TryComp(GetRoot(ent), out WGBilliardsTableComponent? table)
+        if (!args.IsInDetailsRange
+            || !TryGetRoot(ent, out var root)
+            || !TryComp(root, out WGBilliardsTableComponent? table)
             || table.Mode == BilliardsMode.Unselected)
         {
             return;
@@ -555,9 +608,7 @@ public abstract class SharedBilliardsTableSystem : EntitySystem
         var starter = PlayerIndex(table, args.Actor);
 
         // The last winner breaks the next rack if they're still at the table.
-        NetEntity? winner = table.Finished && table.Winner >= 0 && table.Winner < table.Players.Count
-            ? table.Players[table.Winner].Entity
-            : null;
+        var winner = table.Finished ? table.Champion?.Entity : null;
 
         if (starter < 0)
         {
@@ -586,6 +637,8 @@ public abstract class SharedBilliardsTableSystem : EntitySystem
 
         table.Mode = args.Mode;
         table.LeftScores.Clear();
+        table.LeftGroups.Clear();
+        table.Champion = null;
         table.Turn = winner is { } previous ? Math.Max(0, table.Players.FindIndex(p => p.Entity == previous)) : 0;
         table.Aimer = null;
         table.BallInHand = false;
@@ -612,6 +665,16 @@ public abstract class SharedBilliardsTableSystem : EntitySystem
 
         table.Players.Add(new BilliardsPlayer(netActor, name, score));
         TurnToLiving(table);
+
+        if (table.Mode == BilliardsMode.SolidsStripes)
+        {
+            // Alone at the table, a returning player takes back their own group; beside someone, the other one.
+            if (table.LeftGroups.Remove(netActor, out var solids) && table.SolidsPlayer >= 0 && table.Players.Count == 1)
+                table.SolidsPlayer = solids ? 0 : 1;
+
+            // Balls may have gone down while they were away.
+            CountGroups(table);
+        }
         table.LastActivity = Timing.CurTime;
         Dirty(ent);
         UpdateUi(ent);
@@ -625,7 +688,11 @@ public abstract class SharedBilliardsTableSystem : EntitySystem
         var table = ent.Comp;
         var index = PlayerIndex(table, args.Actor);
         if (!table.Finished)
+        {
             table.LeftScores[table.Players[index].Entity] = table.Players[index].Score;
+            if (table.Mode == BilliardsMode.SolidsStripes && table.SolidsPlayer >= 0)
+                table.LeftGroups[table.Players[index].Entity] = index == table.SolidsPlayer;
+        }
 
         table.Players.RemoveAt(index);
         table.LastActivity = Timing.CurTime;
@@ -646,9 +713,14 @@ public abstract class SharedBilliardsTableSystem : EntitySystem
         else if (index == table.SolidsPlayer)
             table.SolidsPlayer = table.Players.Count;
 
+        // With nobody alive seated but a living player away, the rack waits for them rather than ending.
+        var waiting = !table.Players.Any(player => player.Score > 0)
+                      && table.LeftScores.Values.Any(lives => lives > 0);
+
         if (table.Mode == BilliardsMode.Killer
             && !table.Finished
             && table.Players.Count > 0
+            && !waiting
             && !TryFinishKiller(ent, args.Actor)
             && table.Players[table.Turn].Score <= 0)
         {

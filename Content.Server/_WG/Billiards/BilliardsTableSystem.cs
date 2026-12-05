@@ -8,8 +8,6 @@ namespace Content.Server._WG.Billiards;
 public sealed class BilliardsTableSystem : SharedBilliardsTableSystem
 {
     private const int EightBall = 8;
-    private const int Solids = 0b0000_0000_1111_1110;
-    private const int Stripes = 0b1111_1110_0000_0000;
 
     /// <summary>Table units per second of ball speed for each metre per second the grid is jolted.</summary>
     private const float JoltScale = 0.6f;
@@ -103,7 +101,8 @@ public sealed class BilliardsTableSystem : SharedBilliardsTableSystem
                 continue;
 
             // Only the piece holding a multi-piece table's game has balls anyone sees.
-            if (table.MultiTile && GetRoot((uid, table)) != uid)
+            // A cluster over the piece limit holds no game, so its pieces' racks keep still.
+            if (table.MultiTile && (!TryGetRoot((uid, table), out var root) || root != uid))
                 continue;
 
             TryJolt((uid, table), args.Velocity);
@@ -143,36 +142,6 @@ public sealed class BilliardsTableSystem : SharedBilliardsTableSystem
         table.AwaitingBreak = true;
         table.BallInHand = false;
         Popup.PopupEntity(Loc.GetString("wg-billiards-popup-rerack"), ent);
-    }
-
-    private static int PocketedMask(WGBilliardsTableComponent table)
-    {
-        var mask = 0;
-        for (var ball = BilliardsSimulation.CueBall + 1; ball < table.Balls.Count; ball++)
-        {
-            if (table.Balls[ball].Pocketed)
-                mask |= 1 << ball;
-        }
-
-        return mask;
-    }
-
-    private static int GroupMask(WGBilliardsTableComponent table, int player)
-    {
-        if (table.SolidsPlayer < 0)
-            return 0;
-
-        return player == table.SolidsPlayer ? Solids : Stripes;
-    }
-
-    private static void CountGroups(WGBilliardsTableComponent table)
-    {
-        var pocketed = PocketedMask(table);
-        for (var index = 0; index < table.Players.Count; index++)
-        {
-            var down = BitOperations.PopCount((uint) (GroupMask(table, index) & pocketed));
-            table.Players[index] = table.Players[index] with { Score = down };
-        }
     }
 
     private static int Leader(WGBilliardsTableComponent table)

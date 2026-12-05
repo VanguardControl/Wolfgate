@@ -133,13 +133,15 @@ public sealed class BilliardsTableTest
             Assert.That(ui.IsUiOpen(root, WGBilliardsUiKey.Key, alice), Is.False, "Alice walked away from the table.");
             Assert.That(ui.IsUiOpen(root, WGBilliardsUiKey.Key, bob), Is.True);
 
-            // A message sent to a piece that doesn't hold the game is ignored.
-            var table = em.GetComponent<WGBilliardsTableComponent>(root);
-            var shots = table.Shots;
-            var other = farPiece;
-            var shoot = new BilliardsShootMessage(Vector2.UnitX, 1f) { Actor = bob };
-            ui.RaiseUiMessage(other, WGBilliardsUiKey.Key, shoot);
-            Assert.That(table.Shots, Is.EqualTo(shots));
+            // A message to a piece that doesn't hold the game is ignored, though Bob holds a cue and that piece has
+            // no game, so without the root check he could start one there. The engine drops a message to a piece
+            // whose window nobody has open, so his window is opened on it directly.
+            ui.OpenUi(farPiece, WGBilliardsUiKey.Key, bob);
+            Assert.That(ui.IsUiOpen(farPiece, WGBilliardsUiKey.Key, bob), Is.True);
+            ui.RaiseUiMessage(farPiece, WGBilliardsUiKey.Key, new BilliardsNewGameMessage(BilliardsMode.Freeplay) { Actor = bob });
+            Assert.That(em.GetComponent<WGBilliardsTableComponent>(farPiece).Mode, Is.EqualTo(BilliardsMode.Unselected),
+                "A piece that doesn't hold the game took a message.");
+            Assert.That(em.GetComponent<WGBilliardsTableComponent>(root).Mode, Is.EqualTo(BilliardsMode.Casual));
         });
 
         await pair.CleanReturnAsync();
@@ -171,8 +173,11 @@ public sealed class BilliardsTableTest
             foreach (var piece in pieces)
             {
                 em.EventBus.RaiseLocalEvent(piece, new ActivateInWorldEvent(player, piece, true));
-                Assert.That(ui.IsUiOpen(piece, WGBilliardsUiKey.Key, player), Is.False,
-                    "Fourteen joined pieces are over the twelve-piece limit.");
+                foreach (var other in pieces)
+                {
+                    Assert.That(ui.IsUiOpen(other, WGBilliardsUiKey.Key, player), Is.False,
+                        "Fourteen joined pieces are over the twelve-piece limit.");
+                }
             }
         });
 
@@ -347,15 +352,25 @@ public sealed class BilliardsTableTest
 
             table = em.SpawnEntity("WGBilliardsTable", new EntityCoordinates(map.Grid.Owner, 0.5f, 0.5f));
             alice = em.SpawnEntity("MobHuman", new EntityCoordinates(map.Grid.Owner, 0.5f, 1.5f));
-            var cue = em.SpawnEntity("WGBilliardsCue", em.GetComponent<TransformComponent>(alice).Coordinates);
-            Assert.That(em.System<SharedHandsSystem>().TryPickupAnyHand(alice, cue), Is.True);
+            var bob = em.SpawnEntity("MobHuman", new EntityCoordinates(map.Grid.Owner, -0.5f, 1.5f));
+            var hands = em.System<SharedHandsSystem>();
+            foreach (var player in new[] { alice, bob })
+            {
+                var cue = em.SpawnEntity("WGBilliardsCue", em.GetComponent<TransformComponent>(player).Coordinates);
+                Assert.That(hands.TryPickupAnyHand(player, cue), Is.True);
+                em.EventBus.RaiseLocalEvent(table, new ActivateInWorldEvent(player, table, true));
+            }
 
-            // A real game: Alice starts it, so she is seated and the rack waits for her break.
-            em.EventBus.RaiseLocalEvent(table, new ActivateInWorldEvent(alice, table, true));
+            // A real game for two: Alice starts it, so she is seated first and the rack waits for her break.
             ui.RaiseUiMessage(table, WGBilliardsUiKey.Key, new BilliardsNewGameMessage(BilliardsMode.Casual) { Actor = alice });
+            ui.RaiseUiMessage(table, WGBilliardsUiKey.Key, new BilliardsJoinMessage { Actor = bob });
             var comp = em.GetComponent<WGBilliardsTableComponent>(table);
             Assert.That(comp.Mode, Is.EqualTo(BilliardsMode.Casual));
+            Assert.That(comp.Players, Has.Count.EqualTo(2));
             Assert.That(comp.AwaitingBreak, Is.True);
+
+            // The one ball just short of the far side pocket, square in the jolt's path.
+            comp.Balls[1] = new BilliardsBall(new Vector2(BilliardsSimulation.Length / 2f, BilliardsSimulation.Width - 0.1f), false);
             before = new List<BilliardsBall>(comp.Balls);
 
             var tooSoft = new Content.Server._WG.Billiards.WGGridJoltEvent(map.Grid.Owner, new Vector2(0.05f, 0f));
@@ -377,6 +392,10 @@ public sealed class BilliardsTableTest
             Assert.That(comp.ShotEnd, Is.Null, "The jolt should have settled.");
             Assert.That(comp.Jolt, Is.EqualTo(Vector2.Zero));
             Assert.That(comp.AwaitingBreak, Is.True, "A jolt used up Alice's break.");
+            Assert.That(comp.Balls[1].Pocketed, Is.True, "The jolt should have dropped the one ball.");
+            Assert.That(comp.Turn, Is.EqualTo(0), "A jolt passed Alice's turn.");
+            Assert.That(comp.Players[0].Score, Is.Zero, "A jolt scored for Alice.");
+            Assert.That(comp.Players[1].Score, Is.Zero, "A jolt scored for Bob.");
 
             var moved = 0;
             for (var ball = 0; ball < BilliardsSimulation.BallCount; ball++)
