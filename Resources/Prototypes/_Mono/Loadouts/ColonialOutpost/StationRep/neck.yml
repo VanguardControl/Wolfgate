@@ -1,0 +1,4 @@
+- type: loadout
+  id: StationRepOverseerCloak
+  equipment:
+    head: ClothingNeckCloakCentcom

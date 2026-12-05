@@ -58,7 +58,8 @@ bounty-item-bandana = Bandana
 bounty-item-steak = Steak
 bounty-item-banana = Banana
 bounty-item-beer = Beer
-bounty-item-hi-viz-vest = Hi-viz vest
+bounty-item-hi-viz-vest = hazard vests
+# WOLFGATE: Changing it to say Hazard Vests.
 bounty-item-torch = Torch
 bounty-item-medkit-box = Medkit box
 bounty-item-cardboard-box = Cardboard box
@@ -129,7 +130,8 @@ bounty-description-steak = The vegetarian cook is refusing to make us anything w
 bounty-description-banana = Hi station! Botany won't gimme any more. They said slipping the HoS out an open airlock wasn't funny! Can you believe it? Help me out! HONK.
 bounty-description-beer = Some nefarious agent has stolen every single drink in the bar. Yes, everything. Help tide us over until we can find them.
 # WOLFGATE: the engine is the IRE everywhere else in game, so these lines say IRE too
-bounty-description-hi-viz-vest  = The clown stole the IRE controller and won't back. It's pretty dark in here. Some hi-viz vests would make seeing each other in the dark a little more bearable.
+bounty-description-hi-viz-vest  = The clown stole the IRE controller and won't back. It's pretty dark in here. Some hazard vests would make seeing each other in the dark a little more bearable.
+# WOLFGATE: Changing it to say Hazard Vests.
 bounty-description-torch = The chef made all the monkeys and kobolds at once, and they rebelled and took over the cargo shuttle. They're demanding supplies and free passage to a jungle planet, and we're giving in to their demands. All they need now is a few torches.
 bounty-description-medkit-box = CentComm is putting on a play set in a hospital, and needs some props. Just send us some empty medkit boxes, and the show will go on!
 bounty-description-cardboard-box = "The Cardborgs Cometh" is a new play premiering tomorrow, and the costuming team is woefully unprepared. Send us some boxes to work with.

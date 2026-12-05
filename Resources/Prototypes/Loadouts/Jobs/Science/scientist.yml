@@ -100,7 +100,7 @@
 - type: loadout
   id: ScienceLabCoat
   equipment:
-    outerClothing: ClothingOuterCoatRnd
+    outerClothing: ClothingOuterCoatLabRnd
 
 - type: loadout
   id: ScienceWintercoat

@@ -102,6 +102,7 @@ modsuit-theme-atmospheric = atmospheric
 modsuit-theme-medical = medical
 modsuit-theme-security = security
 modsuit-theme-safeguard = safeguard
+modsuit-theme-overseer = overseer
 modsuit-theme-brigmed = trauma
 modsuit-theme-research = research
 modsuit-theme-magnate = magnate

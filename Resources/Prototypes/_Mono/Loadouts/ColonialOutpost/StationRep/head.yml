@@ -1,0 +1,9 @@
+- type: loadout
+  id: StationRepOverseerCap
+  equipment:
+    head: ClothingHeadHatOverseerCap
+
+- type: loadout
+  id: StationRepOverseerBeret
+  equipment:
+    head: ClothingHeadHatBeretOverseer

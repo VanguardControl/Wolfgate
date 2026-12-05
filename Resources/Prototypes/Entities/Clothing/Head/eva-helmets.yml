@@ -30,7 +30,23 @@
     tags:
     - HelmetEVA
     - PetWearable
-    
+
+#Emergency EVA Helmet
+- type: entity
+  parent: ClothingHeadEVAHelmetBase
+  id: ClothingHeadHelmetEVAEmergency
+  name: EVA emergency helmet
+  description: A robust helmet designed for emergency extravehicular activities.
+  components:
+  - type: Sprite
+    sprite: Clothing/Head/Helmets/eva_emergency.rsi
+  - type: Clothing
+    sprite: Clothing/Head/Helmets/eva_emergency.rsi
+  - type: Tag
+    tags:
+    - HelmetEVA
+    - PetWearable
+
 #Syndicate EVA Helmet
 - type: entity
   parent: [ClothingHeadEVAHelmetBase]

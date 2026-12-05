@@ -722,12 +722,6 @@
   - WGMeridianLoadoutClothingNeckLinkScryer
   - WGMeridianLoadoutClothingNeckLongCape
   - WGMeridianLoadoutClothingNeckMantleBsmantle
-  - WGMeridianLoadoutClothingNeckMantleCapmantle
-  - WGMeridianLoadoutClothingNeckMantleCemantle
-  - WGMeridianLoadoutClothingNeckMantleCmomantle
-  - WGMeridianLoadoutClothingNeckMantleHopmantle
-  - WGMeridianLoadoutClothingNeckMantleHosmantle
-  - WGMeridianLoadoutClothingNeckMantleRdmantle
   - WGMeridianLoadoutClothingNeckMantleRecolorable
   - WGMeridianLoadoutClothingNeckMantleRegal
   - WGMeridianLoadoutClothingNeckMoonAmulet
@@ -1213,7 +1207,6 @@
   # WOLFGATE(MeridianClothing) START: Meridian Rift clothing, written by Tools/_WG/MeridianClothing/port.py
   - WGMeridianLoadoutClothingHeadCostumeMaidHeadband
   - WGMeridianLoadoutClothingHeadCostumeNovaMaid
-  - WGMeridianLoadoutClothingHeadHoodedWinterhoodJanitor
   - WGMeridianLoadoutClothingHeadMaidHeadband
   - WGMeridianLoadoutClothingHeadPlaybunnyearsJanitor
   # WOLFGATE END
@@ -1281,7 +1274,6 @@
   - BotanistHead
   - BotanistBandana
   # WOLFGATE(MeridianClothing) START: Meridian Rift clothing, written by Tools/_WG/MeridianClothing/port.py
-  - WGMeridianLoadoutClothingHeadHoodedWinterhoodHydro
   - WGMeridianLoadoutClothingHeadPlaybunnyearsBotanist
   # WOLFGATE END
 
@@ -1818,9 +1810,6 @@
   - QuartermasterHead
   - QuartermasterBeret
   # WOLFGATE(MeridianClothing) START: Meridian Rift clothing, written by Tools/_WG/MeridianClothing/port.py
-  - WGMeridianLoadoutClothingHeadHoodedWinterhoodCargo
-  - WGMeridianLoadoutClothingHeadHoodedWinterhoodCargoQm
-  - WGMeridianLoadoutClothingHeadHoodedWinterhoodMiner
   - WGMeridianLoadoutClothingHeadPlaybunnyearsBitrunner
   - WGMeridianLoadoutClothingHeadPlaybunnyearsCargo
   - WGMeridianLoadoutClothingHeadPlaybunnyearsQuartermaster
@@ -1923,9 +1912,6 @@
   loadouts:
   - CargoTechnicianHead
   # WOLFGATE(MeridianClothing) START: Meridian Rift clothing, written by Tools/_WG/MeridianClothing/port.py
-  - WGMeridianLoadoutClothingHeadHoodedWinterhoodCargo
-  - WGMeridianLoadoutClothingHeadHoodedWinterhoodCargoQm
-  - WGMeridianLoadoutClothingHeadHoodedWinterhoodMiner
   - WGMeridianLoadoutClothingHeadPlaybunnyearsBitrunner
   - WGMeridianLoadoutClothingHeadPlaybunnyearsCargo
   - WGMeridianLoadoutClothingHeadPlaybunnyearsQuartermaster
@@ -2060,8 +2046,6 @@
   - ChiefEngineerBeret
   # WOLFGATE(MeridianClothing) START: Meridian Rift clothing, written by Tools/_WG/MeridianClothing/port.py
   - WGMeridianLoadoutClothingHeadCollectableHardhat
-  - WGMeridianLoadoutClothingHeadHoodedWinterhoodEngineering
-  - WGMeridianLoadoutClothingHeadHoodedWinterhoodEngineeringCe
   - WGMeridianLoadoutClothingHeadPlaybunnyearsCe
   - WGMeridianLoadoutClothingHeadPlaybunnyearsEngineer
   - WGMeridianLoadoutClothingHeadUtilityHardhatCakehatEnergycake
@@ -2167,8 +2151,6 @@
   - SeniorEngineerBeret
   # WOLFGATE(MeridianClothing) START: Meridian Rift clothing, written by Tools/_WG/MeridianClothing/port.py
   - WGMeridianLoadoutClothingHeadCollectableHardhat
-  - WGMeridianLoadoutClothingHeadHoodedWinterhoodEngineering
-  - WGMeridianLoadoutClothingHeadHoodedWinterhoodEngineeringCe
   - WGMeridianLoadoutClothingHeadPlaybunnyearsCe
   - WGMeridianLoadoutClothingHeadPlaybunnyearsEngineer
   - WGMeridianLoadoutClothingHeadUtilityHardhatCakehatEnergycake
@@ -2317,7 +2299,6 @@
   loadouts:
   - ResearchDirectorBeret
   # WOLFGATE(MeridianClothing) START: Meridian Rift clothing, written by Tools/_WG/MeridianClothing/port.py
-  - WGMeridianLoadoutClothingHeadHoodedWinterhoodScienceRd
   - WGMeridianLoadoutClothingHeadPlaybunnyearsRd
   - WGMeridianLoadoutClothingHeadPlaybunnyearsScientist
   # WOLFGATE END
@@ -2363,6 +2344,10 @@
   loadouts:
   - ResearchDirectorLabCoat
   - ResearchDirectorWintercoat
+  - WGMeridianLoadoutClothingSuitToggleLabcoatResearchDirector
+  - WGMeridianLoadoutClothingSuitToggleLabcoatResearchDirectorTailcoat
+  - WGMeridianLoadoutClothingSuitToggleLabcoatRoboticistDoctorTailcoat
+  - WGMeridianLoadoutClothingSuitToggleLabcoatScienceDoctorTailcoat
 
 - type: loadoutGroup
   id: ResearchDirectorShoes
@@ -2380,8 +2365,6 @@
   - SkullBandana
   - ScientificBeret
   # WOLFGATE(MeridianClothing) START: Meridian Rift clothing, written by Tools/_WG/MeridianClothing/port.py
-  - WGMeridianLoadoutClothingHeadHoodedWinterhoodScienceRd
-  - WGMeridianLoadoutClothingHeadHoodedWinterhoodScienceRobotics
   - WGMeridianLoadoutClothingHeadPlaybunnyearsRd
   - WGMeridianLoadoutClothingHeadPlaybunnyearsRoboticist
   - WGMeridianLoadoutClothingHeadPlaybunnyearsScientist
@@ -2964,20 +2947,15 @@
   loadouts:
   - ChiefMedicalOfficerBeret
   - CMOMedicalHeadMirror
+  - ChiefMedicalOfficerSurgeryCap
   # WOLFGATE(MeridianClothing) START: Meridian Rift clothing, written by Tools/_WG/MeridianClothing/port.py
   - WGMeridianLoadoutClothingHeadBeretMedical
   - WGMeridianLoadoutClothingHeadCostumeNursehat
-  - WGMeridianLoadoutClothingHeadHoodedWinterhoodMedical
-  - WGMeridianLoadoutClothingHeadHoodedWinterhoodMedicalCmo
-  - WGMeridianLoadoutClothingHeadHoodedWinterhoodMedicalCoroner
-  - WGMeridianLoadoutClothingHeadHoodedWinterhoodMedicalParamedic
-  - WGMeridianLoadoutClothingHeadHoodedWinterhoodMedicalViro
   - WGMeridianLoadoutClothingHeadPlaybunnyearsCmo
   - WGMeridianLoadoutClothingHeadPlaybunnyearsCoroner
   - WGMeridianLoadoutClothingHeadPlaybunnyearsDoctor
   - WGMeridianLoadoutClothingHeadPlaybunnyearsParamedic
   - WGMeridianLoadoutClothingHeadPlaybunnyearsPsychologist
-  - WGMeridianLoadoutClothingHeadUtilitySurgerycapCmo
   # WOLFGATE END
 
 - type: loadoutGroup
@@ -3005,9 +2983,6 @@
   - WGMeridianLoadoutClothingUnderRankMedicalDoctorNurseSeriouser
   - WGMeridianLoadoutClothingUnderRankMedicalParamedicBunnysuit
   - WGMeridianLoadoutClothingUnderRankMedicalPathologistBunnysuit
-  - WGMeridianLoadoutClothingUnderRankMedicalScrubsBlue
-  - WGMeridianLoadoutClothingUnderRankMedicalScrubsCoroner
-  - WGMeridianLoadoutClothingUnderRankMedicalScrubsGreen
   - WGMeridianLoadoutClothingUnderRankMedicalScrubsNova
   - WGMeridianLoadoutClothingUnderRankMedicalScrubsNovaRed
   # WOLFGATE END
@@ -3041,10 +3016,6 @@
   - WGMeridianLoadoutClothingSuitToggleLabcoatNovaSurgicalGownHardlight
   - WGMeridianLoadoutClothingSuitToggleLabcoatParamedic
   - WGMeridianLoadoutClothingSuitToggleLabcoatParamedicDoctorTailcoat
-  - WGMeridianLoadoutClothingSuitToggleLabcoatResearchDirector
-  - WGMeridianLoadoutClothingSuitToggleLabcoatResearchDirectorTailcoat
-  - WGMeridianLoadoutClothingSuitToggleLabcoatRoboticistDoctorTailcoat
-  - WGMeridianLoadoutClothingSuitToggleLabcoatScienceDoctorTailcoat
   # WOLFGATE END
   # WOLFGATE(Moyo) START: the Moyo wardrobe, Moyo only
   - WGLoadoutMoyoAbyssFormal
@@ -3085,21 +3056,16 @@
   - BlueSurgeryCap
   - GreenSurgeryCap
   - PurpleSurgeryCap
+  - BlackSurgeryCap
   - NurseHat
   # WOLFGATE(MeridianClothing) START: Meridian Rift clothing, written by Tools/_WG/MeridianClothing/port.py
   - WGMeridianLoadoutClothingHeadBeretMedical
   - WGMeridianLoadoutClothingHeadCostumeNursehat
-  - WGMeridianLoadoutClothingHeadHoodedWinterhoodMedical
-  - WGMeridianLoadoutClothingHeadHoodedWinterhoodMedicalCmo
-  - WGMeridianLoadoutClothingHeadHoodedWinterhoodMedicalCoroner
-  - WGMeridianLoadoutClothingHeadHoodedWinterhoodMedicalParamedic
-  - WGMeridianLoadoutClothingHeadHoodedWinterhoodMedicalViro
   - WGMeridianLoadoutClothingHeadPlaybunnyearsCmo
   - WGMeridianLoadoutClothingHeadPlaybunnyearsCoroner
   - WGMeridianLoadoutClothingHeadPlaybunnyearsDoctor
   - WGMeridianLoadoutClothingHeadPlaybunnyearsParamedic
   - WGMeridianLoadoutClothingHeadPlaybunnyearsPsychologist
-  - WGMeridianLoadoutClothingHeadUtilitySurgerycapCmo
   # WOLFGATE END
 
 - type: loadoutGroup
@@ -3113,11 +3079,11 @@
   - MedicalBlueScrubs
   - MedicalGreenScrubs
   - MedicalPurpleScrubs
+  - MedicalBlackScrubs
   # WOLFGATE(MeridianClothing) START: Meridian Rift clothing, written by Tools/_WG/MeridianClothing/port.py
   - WGMeridianLoadoutClothingUnderAkulaWetsuitJobMedical
   - WGMeridianLoadoutClothingUnderMiscPsyche
   - WGMeridianLoadoutClothingUnderRankCivilianPsychologistBunnysuit
-  - WGMeridianLoadoutClothingUnderRankMedicalChiefMedicalOfficerScrubs
   - WGMeridianLoadoutClothingUnderRankMedicalChiefMedicalOfficerTurtleneck
   - WGMeridianLoadoutClothingUnderRankMedicalChiefMedicalOfficerTurtleneckSkirt
   - WGMeridianLoadoutClothingUnderRankMedicalCmoBunnysuit
@@ -3130,9 +3096,6 @@
   - WGMeridianLoadoutClothingUnderRankMedicalDoctorNurseSeriouser
   - WGMeridianLoadoutClothingUnderRankMedicalParamedicBunnysuit
   - WGMeridianLoadoutClothingUnderRankMedicalPathologistBunnysuit
-  - WGMeridianLoadoutClothingUnderRankMedicalScrubsBlue
-  - WGMeridianLoadoutClothingUnderRankMedicalScrubsCoroner
-  - WGMeridianLoadoutClothingUnderRankMedicalScrubsGreen
   - WGMeridianLoadoutClothingUnderRankMedicalScrubsNova
   - WGMeridianLoadoutClothingUnderRankMedicalScrubsNovaRed
   # WOLFGATE END
@@ -3167,10 +3130,6 @@
   - WGMeridianLoadoutClothingSuitToggleLabcoatNovaSurgicalGownHardlight
   - WGMeridianLoadoutClothingSuitToggleLabcoatParamedic
   - WGMeridianLoadoutClothingSuitToggleLabcoatParamedicDoctorTailcoat
-  - WGMeridianLoadoutClothingSuitToggleLabcoatResearchDirector
-  - WGMeridianLoadoutClothingSuitToggleLabcoatResearchDirectorTailcoat
-  - WGMeridianLoadoutClothingSuitToggleLabcoatRoboticistDoctorTailcoat
-  - WGMeridianLoadoutClothingSuitToggleLabcoatScienceDoctorTailcoat
   # WOLFGATE END
   # WOLFGATE(Moyo) START: the Moyo wardrobe, Moyo only
   - WGLoadoutMoyoAbyssFormal
@@ -3233,10 +3192,6 @@
   - WGMeridianLoadoutClothingUnderAkulaWetsuitJobMedical
   - WGMeridianLoadoutClothingUnderMiscPsyche
   - WGMeridianLoadoutClothingUnderRankCivilianPsychologistBunnysuit
-  - WGMeridianLoadoutClothingUnderRankMedicalChiefMedicalOfficerScrubs
-  - WGMeridianLoadoutClothingUnderRankMedicalChiefMedicalOfficerTurtleneck
-  - WGMeridianLoadoutClothingUnderRankMedicalChiefMedicalOfficerTurtleneckSkirt
-  - WGMeridianLoadoutClothingUnderRankMedicalCmoBunnysuit
   - WGMeridianLoadoutClothingUnderRankMedicalCoroner
   - WGMeridianLoadoutClothingUnderRankMedicalCoronerBunnysuit
   - WGMeridianLoadoutClothingUnderRankMedicalCoronerSkirt
@@ -3246,9 +3201,6 @@
   - WGMeridianLoadoutClothingUnderRankMedicalDoctorNurseSeriouser
   - WGMeridianLoadoutClothingUnderRankMedicalParamedicBunnysuit
   - WGMeridianLoadoutClothingUnderRankMedicalPathologistBunnysuit
-  - WGMeridianLoadoutClothingUnderRankMedicalScrubsBlue
-  - WGMeridianLoadoutClothingUnderRankMedicalScrubsCoroner
-  - WGMeridianLoadoutClothingUnderRankMedicalScrubsGreen
   - WGMeridianLoadoutClothingUnderRankMedicalScrubsNova
   - WGMeridianLoadoutClothingUnderRankMedicalScrubsNovaRed
   # WOLFGATE END
@@ -3269,10 +3221,6 @@
   - WGMeridianLoadoutClothingUnderRankMedicalChemistBunnysuit
   - WGMeridianLoadoutClothingUnderRankMedicalChemistNovaFormal
   - WGMeridianLoadoutClothingUnderRankMedicalChemistNovaFormalSkirt
-  - WGMeridianLoadoutClothingUnderRankMedicalChiefMedicalOfficerScrubs
-  - WGMeridianLoadoutClothingUnderRankMedicalChiefMedicalOfficerTurtleneck
-  - WGMeridianLoadoutClothingUnderRankMedicalChiefMedicalOfficerTurtleneckSkirt
-  - WGMeridianLoadoutClothingUnderRankMedicalCmoBunnysuit
   - WGMeridianLoadoutClothingUnderRankMedicalCoroner
   - WGMeridianLoadoutClothingUnderRankMedicalCoronerBunnysuit
   - WGMeridianLoadoutClothingUnderRankMedicalCoronerSkirt
@@ -3282,9 +3230,6 @@
   - WGMeridianLoadoutClothingUnderRankMedicalDoctorNurseSeriouser
   - WGMeridianLoadoutClothingUnderRankMedicalParamedicBunnysuit
   - WGMeridianLoadoutClothingUnderRankMedicalPathologistBunnysuit
-  - WGMeridianLoadoutClothingUnderRankMedicalScrubsBlue
-  - WGMeridianLoadoutClothingUnderRankMedicalScrubsCoroner
-  - WGMeridianLoadoutClothingUnderRankMedicalScrubsGreen
   - WGMeridianLoadoutClothingUnderRankMedicalScrubsNova
   - WGMeridianLoadoutClothingUnderRankMedicalScrubsNovaRed
   # WOLFGATE END
@@ -3307,7 +3252,6 @@
   - WGMeridianLoadoutClothingSuitJacketTailcoatPsychologist
   - WGMeridianLoadoutClothingSuitToggleLabcoat
   - WGMeridianLoadoutClothingSuitToggleLabcoatChemistDoctorTailcoat
-  - WGMeridianLoadoutClothingSuitToggleLabcoatCmoDoctorTailcoat
   - WGMeridianLoadoutClothingSuitToggleLabcoatCoronerDoctorTailcoat
   - WGMeridianLoadoutClothingSuitToggleLabcoatDoctorTailcoat
   - WGMeridianLoadoutClothingSuitToggleLabcoatMad
@@ -3320,10 +3264,6 @@
   - WGMeridianLoadoutClothingSuitToggleLabcoatNovaSurgicalGownHardlight
   - WGMeridianLoadoutClothingSuitToggleLabcoatParamedic
   - WGMeridianLoadoutClothingSuitToggleLabcoatParamedicDoctorTailcoat
-  - WGMeridianLoadoutClothingSuitToggleLabcoatResearchDirector
-  - WGMeridianLoadoutClothingSuitToggleLabcoatResearchDirectorTailcoat
-  - WGMeridianLoadoutClothingSuitToggleLabcoatRoboticistDoctorTailcoat
-  - WGMeridianLoadoutClothingSuitToggleLabcoatScienceDoctorTailcoat
   # WOLFGATE END
   # WOLFGATE(Moyo) START: the Moyo wardrobe, Moyo only
   - WGLoadoutMoyoAbyssFormal
@@ -3347,17 +3287,10 @@
   # WOLFGATE(MeridianClothing) START: Meridian Rift clothing, written by Tools/_WG/MeridianClothing/port.py
   - WGMeridianLoadoutClothingHeadBeretMedical
   - WGMeridianLoadoutClothingHeadCostumeNursehat
-  - WGMeridianLoadoutClothingHeadHoodedWinterhoodMedical
-  - WGMeridianLoadoutClothingHeadHoodedWinterhoodMedicalCmo
-  - WGMeridianLoadoutClothingHeadHoodedWinterhoodMedicalCoroner
-  - WGMeridianLoadoutClothingHeadHoodedWinterhoodMedicalParamedic
-  - WGMeridianLoadoutClothingHeadHoodedWinterhoodMedicalViro
-  - WGMeridianLoadoutClothingHeadPlaybunnyearsCmo
   - WGMeridianLoadoutClothingHeadPlaybunnyearsCoroner
   - WGMeridianLoadoutClothingHeadPlaybunnyearsDoctor
   - WGMeridianLoadoutClothingHeadPlaybunnyearsParamedic
   - WGMeridianLoadoutClothingHeadPlaybunnyearsPsychologist
-  - WGMeridianLoadoutClothingHeadUtilitySurgerycapCmo
   # WOLFGATE END
 
 - type: loadoutGroup
@@ -3366,13 +3299,12 @@
   loadouts:
   - ParamedicJumpsuit
   - ParamedicJumpskirt
+  - ParamedicJumpsuitFormal
+  - ParamedicJumpskirtFormal
   # WOLFGATE(MeridianClothing) START: Meridian Rift clothing, written by Tools/_WG/MeridianClothing/port.py
   - WGMeridianLoadoutClothingUnderAkulaWetsuitJobMedical
   - WGMeridianLoadoutClothingUnderMiscPsyche
   - WGMeridianLoadoutClothingUnderRankCivilianPsychologistBunnysuit
-  - WGMeridianLoadoutClothingUnderRankMedicalChiefMedicalOfficerScrubs
-  - WGMeridianLoadoutClothingUnderRankMedicalChiefMedicalOfficerTurtleneck
-  - WGMeridianLoadoutClothingUnderRankMedicalChiefMedicalOfficerTurtleneckSkirt
   - WGMeridianLoadoutClothingUnderRankMedicalCmoBunnysuit
   - WGMeridianLoadoutClothingUnderRankMedicalCoroner
   - WGMeridianLoadoutClothingUnderRankMedicalCoronerBunnysuit
@@ -3383,9 +3315,6 @@
   - WGMeridianLoadoutClothingUnderRankMedicalDoctorNurseSeriouser
   - WGMeridianLoadoutClothingUnderRankMedicalParamedicBunnysuit
   - WGMeridianLoadoutClothingUnderRankMedicalPathologistBunnysuit
-  - WGMeridianLoadoutClothingUnderRankMedicalScrubsBlue
-  - WGMeridianLoadoutClothingUnderRankMedicalScrubsCoroner
-  - WGMeridianLoadoutClothingUnderRankMedicalScrubsGreen
   - WGMeridianLoadoutClothingUnderRankMedicalScrubsNova
   - WGMeridianLoadoutClothingUnderRankMedicalScrubsNovaRed
   # WOLFGATE END
@@ -3406,7 +3335,6 @@
   - WGMeridianLoadoutClothingSuitJacketFrontierColonistMedical
   - WGMeridianLoadoutClothingSuitJacketTailcoatPsychologist
   - WGMeridianLoadoutClothingSuitToggleLabcoat
-  - WGMeridianLoadoutClothingSuitToggleLabcoatCmoDoctorTailcoat
   - WGMeridianLoadoutClothingSuitToggleLabcoatCoronerDoctorTailcoat
   - WGMeridianLoadoutClothingSuitToggleLabcoatDoctorTailcoat
   - WGMeridianLoadoutClothingSuitToggleLabcoatMad
@@ -3419,10 +3347,6 @@
   - WGMeridianLoadoutClothingSuitToggleLabcoatNovaSurgicalGownHardlight
   - WGMeridianLoadoutClothingSuitToggleLabcoatParamedic
   - WGMeridianLoadoutClothingSuitToggleLabcoatParamedicDoctorTailcoat
-  - WGMeridianLoadoutClothingSuitToggleLabcoatResearchDirector
-  - WGMeridianLoadoutClothingSuitToggleLabcoatResearchDirectorTailcoat
-  - WGMeridianLoadoutClothingSuitToggleLabcoatRoboticistDoctorTailcoat
-  - WGMeridianLoadoutClothingSuitToggleLabcoatScienceDoctorTailcoat
   # WOLFGATE END
   # WOLFGATE(Moyo) START: the Moyo wardrobe, Moyo only
   - WGLoadoutMoyoAbyssFormal
@@ -3608,10 +3532,6 @@
   - WGMeridianLoadoutClothingUnderAkulaWetsuitJobMedical
   - WGMeridianLoadoutClothingUnderMiscPsyche
   - WGMeridianLoadoutClothingUnderRankCivilianPsychologistBunnysuit
-  - WGMeridianLoadoutClothingUnderRankMedicalChiefMedicalOfficerScrubs
-  - WGMeridianLoadoutClothingUnderRankMedicalChiefMedicalOfficerTurtleneck
-  - WGMeridianLoadoutClothingUnderRankMedicalChiefMedicalOfficerTurtleneckSkirt
-  - WGMeridianLoadoutClothingUnderRankMedicalCmoBunnysuit
   - WGMeridianLoadoutClothingUnderRankMedicalCoroner
   - WGMeridianLoadoutClothingUnderRankMedicalCoronerBunnysuit
   - WGMeridianLoadoutClothingUnderRankMedicalCoronerSkirt
@@ -3621,9 +3541,6 @@
   - WGMeridianLoadoutClothingUnderRankMedicalDoctorNurseSeriouser
   - WGMeridianLoadoutClothingUnderRankMedicalParamedicBunnysuit
   - WGMeridianLoadoutClothingUnderRankMedicalPathologistBunnysuit
-  - WGMeridianLoadoutClothingUnderRankMedicalScrubsBlue
-  - WGMeridianLoadoutClothingUnderRankMedicalScrubsCoroner
-  - WGMeridianLoadoutClothingUnderRankMedicalScrubsGreen
   - WGMeridianLoadoutClothingUnderRankMedicalScrubsNova
   - WGMeridianLoadoutClothingUnderRankMedicalScrubsNovaRed
   # WOLFGATE END

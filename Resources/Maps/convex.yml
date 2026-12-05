@@ -104219,7 +104219,7 @@ entities:
     - type: Transform
       pos: 105.531715,64.53555
       parent: 1
-- proto: ClothingOuterCoatRnd
+- proto: ClothingOuterCoatLabRnd
   entities:
   - uid: 20818
     components:

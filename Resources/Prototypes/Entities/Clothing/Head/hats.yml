@@ -80,6 +80,120 @@
 
 - type: entity
   parent: ClothingHeadBase
+  id: ClothingHeadHatBeretJudge
+  name: judge beret
+  description: A stylish clothing option for Caelestinus Central security staff.
+  components:
+  - type: Sprite
+    sprite: Clothing/Head/Hats/beret_judge.rsi
+  - type: Clothing
+    sprite: Clothing/Head/Hats/beret_judge.rsi
+  - type: Tag
+    tags:
+    - ClothMade
+    - HamsterWearable
+    - WhitelistChameleon
+    - PetWearable
+
+- type: entity
+  parent: ClothingHeadBase
+  id: ClothingHeadHatJudgeCap
+  name: judge cap
+  description: A formal police-like cap for Caelestinus Central security staff with a taste for style.
+  components:
+  - type: Sprite
+    sprite: Clothing/Head/Hats/judgecap.rsi
+  - type: Clothing
+    sprite: Clothing/Head/Hats/judgecap.rsi
+  - type: Tag
+    tags:
+    - ClothMade
+    - WhitelistChameleon
+    - PetWearable
+
+- type: entity
+  parent: ClothingHeadBase
+  id: ClothingHeadHatJudgeGarrison
+  name: judge garrison cap
+  description: A dutiful garrison cap for Caelestinus Central security staff with a taste for militarization.
+  components:
+  - type: Sprite
+    sprite: Clothing/Head/Hats/judgegarrison.rsi
+  - type: Clothing
+    sprite: Clothing/Head/Hats/judgegarrison.rsi
+  - type: Tag
+    tags:
+    - ClothMade
+    - WhitelistChameleon
+    - PetWearable
+
+- type: entity
+  parent: ClothingHeadBase
+  id: ClothingHeadHatJudgeCampaign
+  name: judge campaign hat
+  description: A dutiful campaign hat for Caelestinus Central security staff with a taste for militarization and parade.
+  components:
+  - type: Sprite
+    sprite: Clothing/Head/Hats/judgedrill.rsi
+  - type: Clothing
+    sprite: Clothing/Head/Hats/judgedrill.rsi
+  - type: Tag
+    tags:
+    - ClothMade
+    - WhitelistChameleon
+    - PetWearable
+
+- type: entity
+  parent: ClothingHeadBase
+  id: ClothingHeadHatJudgeCowboy
+  name: judge cowboy hat
+  description: A western old style cowboy hat for Caelestinus Central security staff with a taste for a western lifestyle.
+  components:
+  - type: Sprite
+    sprite: Clothing/Head/Hats/judgecowboy.rsi
+  - type: Clothing
+    sprite: Clothing/Head/Hats/judgecowboy.rsi
+  - type: Tag
+    tags:
+    - ClothMade
+    - WhitelistChameleon
+    - PetWearable
+
+- type: entity
+  parent: ClothingHeadBase
+  id: ClothingHeadHatOverseerCap
+  name: overseer's cap
+  description: A formal peaked cap for a Caelestinus Central overseer with a taste for dictatorship.
+  components:
+  - type: Sprite
+    sprite: Clothing/Head/Hats/overseercap.rsi
+  - type: Clothing
+    sprite: Clothing/Head/Hats/overseercap.rsi
+  - type: Tag
+    tags:
+    - ClothMade
+    - WhitelistChameleon
+    - PetWearable
+
+- type: entity
+  parent: ClothingHeadBase
+  id: ClothingHeadHatBeretOverseer
+  name: overseer's beret
+  description: A stylish and regal clothing option for the Caelestinus Central's Overseer.
+  components:
+  - type: Sprite
+    sprite: Clothing/Head/Hats/beret_overseer.rsi
+  - type: Clothing
+    sprite: Clothing/Head/Hats/beret_overseer.rsi
+  - type: Tag
+    tags:
+    - ClothMade
+    - HamsterWearable
+    - WhitelistChameleon
+    - PetWearable
+
+- type: entity
+  parent: ClothingHeadBase
   id: ClothingHeadHatSecurityTrooper
   name: trooper hat
   description: A campaign hat for the TSF Troopers.
@@ -149,9 +263,9 @@
   description: A beret with the cargo's insignia emblazoned on it. For quartermasters that are more inclined towards style.
   components:
   - type: Sprite
-    sprite: _WG/Resprites/Goobstation/Clothing/Head/Hats/beret_qm.rsi # WOLFGATE(Resprites): GoobStation beret resprite
+    sprite: Clothing/Head/Hats/beret_qm.rsi
   - type: Clothing
-    sprite: _WG/Resprites/Goobstation/Clothing/Head/Hats/beret_qm.rsi # WOLFGATE(Resprites): GoobStation beret resprite
+    sprite: Clothing/Head/Hats/beret_qm.rsi
   - type: Tag
     tags:
     - ClothMade
@@ -531,8 +645,8 @@
 - type: entity
   parent: ClothingHeadBase
   id: ClothingHeadHatSurgcapBlue
-  name: surgical cap
-  description: A blue cap surgeons wear during operations. Keeps their hair from tickling your internal organs.
+  name: blue surgery cap
+  description: A blue medical surgery cap to prevent the surgeon's hair from entering the insides of the patient!
   components:
   - type: Sprite
     sprite: Clothing/Head/Hats/surgcap_blue.rsi
@@ -548,8 +662,8 @@
 - type: entity
   parent: ClothingHeadBase
   id: ClothingHeadHatSurgcapGreen
-  name: surgical cap
-  description: A green cap surgeons wear during operations. Keeps their hair from tickling your internal organs.
+  name: green surgery cap
+  description: A green medical surgery cap to prevent the surgeon's hair from entering the insides of the patient!
   components:
   - type: Sprite
     sprite: Clothing/Head/Hats/surgcap_green.rsi
@@ -562,13 +676,41 @@
 - type: entity
   parent: ClothingHeadBase
   id: ClothingHeadHatSurgcapPurple
-  name: surgical cap
-  description: A purple cap surgeons wear during operations. Keeps their hair from tickling your internal organs.
+  name: burgundy surgery cap
+  description: A burgundy medical surgery cap to prevent the surgeon's hair from entering the insides of the patient!
   components:
   - type: Sprite
     sprite: Clothing/Head/Hats/surgcap_purple.rsi
   - type: Clothing
     sprite: Clothing/Head/Hats/surgcap_purple.rsi
+  - type: Tag
+    tags:
+    - PetWearable
+
+- type: entity
+  parent: ClothingHeadBase
+  id: ClothingHeadHatSurgcapBlack
+  name: black surgery cap
+  description: A black medical surgery cap to prevent the surgeon's hair from entering the insides of the patient!
+  components:
+  - type: Sprite
+    sprite: Clothing/Head/Hats/surgcap_black.rsi
+  - type: Clothing
+    sprite: Clothing/Head/Hats/surgcap_black.rsi
+  - type: Tag
+    tags:
+    - PetWearable
+
+- type: entity
+  parent: ClothingHeadBase
+  id: ClothingHeadHatSurgcapCmo
+  name: chief medical officer's surgery cap
+  description: The CMO's medical surgery cap to prevent their hair from entering the insides of the patient!
+  components:
+  - type: Sprite
+    sprite: Clothing/Head/Hats/surgcap_cmo.rsi
+  - type: Clothing
+    sprite: Clothing/Head/Hats/surgcap_cmo.rsi
   - type: Tag
     tags:
     - PetWearable

@@ -8,7 +8,7 @@
 #      - id: ClothingHandsGlovesLatex # Frontier
 #      - id: ClothingHeadsetScience # Frontier
 #      - id: ClothingMaskSterile # Frontier
-#      - id: ClothingOuterCoatRnd # Frontier
+#      - id: ClothingOuterCoatLabRnd # Frontier
       - id: AnomalyScanner
       - id: NodeScanner
 #      - id: NetworkConfigurator # Frontier

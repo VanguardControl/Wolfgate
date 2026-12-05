@@ -1187,6 +1187,8 @@ public sealed class ModsuitModuleTest
             Has<WGDeconCoatingComponent>("ClothingModsuitChestplateResearchDirector");
             Has<WGEmpHardenedComponent>("ClothingModsuitChestplateCaptain");
             Has<WGWoundWardComponent>("ClothingModsuitChestplateCaptain");
+            Has<WGEmpHardenedComponent>("ClothingModsuitChestplateOverseer");
+            Has<WGWoundWardComponent>("ClothingModsuitChestplateOverseer");
         });
 
         await pair.CleanReturnAsync();

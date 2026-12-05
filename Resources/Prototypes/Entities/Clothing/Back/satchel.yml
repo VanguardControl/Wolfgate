@@ -71,6 +71,15 @@
 
 - type: entity
   parent: ClothingBackpackSatchel
+  id: ClothingBackpackSatchelCMO
+  name: chief medical officer's satchel
+  description: A satchel with barely enough pockets to carry the chief medical officer's equipment.
+  components:
+  - type: Sprite
+    sprite: Clothing/Back/Satchels/cmo.rsi
+
+- type: entity
+  parent: ClothingBackpackSatchel
   id: ClothingBackpackSatchelChemistry
   name: chemistry satchel
   description: A sterile satchel with chemist colours.
@@ -194,3 +203,21 @@
       - state: equipped-BACKPACK # Frontier
       - state: equipped-BACKPACK-unlit # Frontier
         shader: unshaded # Frontier
+
+- type: entity
+  parent: ClothingBackpackSatchel
+  id: ClothingBackpackSatchelJudge
+  name: judge satchel
+  description: A robust satchel for judge related needs.
+  components:
+  - type: Sprite
+    sprite: Clothing/Back/Satchels/judge.rsi
+
+- type: entity
+  parent: ClothingBackpackSatchel
+  id: ClothingBackpackSatchelOverseer
+  name: overseer's satchel
+  description: An expensive looking satchel worn by the Caelestinus Central's Overseer. It is made of high-quality materials and is designed to be both stylish and functional.
+  components:
+  - type: Sprite
+    sprite: Clothing/Back/Satchels/overseer.rsi

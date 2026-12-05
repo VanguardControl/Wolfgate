@@ -50,16 +50,6 @@
 
 - type: entity
   parent: ClothingShoesBootsCombatFilled
-  id: WGRMCBootsJackboots
-  components:
-  - type: Sprite
-    sprite: _WG/RMCClothing/Clothing/Shoes/boots/jackboots.rsi
-    state: icon
-  - type: Clothing
-    sprite: _WG/RMCClothing/Clothing/Shoes/boots/jackboots.rsi
-
-- type: entity
-  parent: ClothingShoesBootsCombatFilled
   id: WGRMCBootsSwat
   components:
   - type: Sprite

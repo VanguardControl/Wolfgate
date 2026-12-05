@@ -5080,26 +5080,6 @@
 
 - type: entity
   parent: ClothingUniformBase
-  id: WGMeridianClothingUnderRankMedicalChiefMedicalOfficerTurtleneck
-  components:
-  - type: Sprite
-    sprite: _WG/MeridianClothing/Uniforms/rank_medical_chief_medical_officer_turtleneck.rsi
-    state: icon
-  - type: Clothing
-    sprite: _WG/MeridianClothing/Uniforms/rank_medical_chief_medical_officer_turtleneck.rsi
-
-- type: entity
-  parent: ClothingUniformBase
-  id: WGMeridianClothingUnderRankMedicalChiefMedicalOfficerTurtleneckSkirt
-  components:
-  - type: Sprite
-    sprite: _WG/MeridianClothing/Uniforms/rank_medical_chief_medical_officer_turtleneck_skirt.rsi
-    state: icon
-  - type: Clothing
-    sprite: _WG/MeridianClothing/Uniforms/rank_medical_chief_medical_officer_turtleneck_skirt.rsi
-
-- type: entity
-  parent: ClothingUniformBase
   id: WGMeridianClothingUnderRankMedicalCmoBunnysuit
   components:
   - type: Sprite

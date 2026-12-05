@@ -126,6 +126,15 @@
 
 - type: entity
   parent: NFClothingBackpack # Frontier: ClothingBackpack<NFClothingBackpack
+  id: ClothingBackpackCMO
+  name: chief medical officer's backpack
+  description: A backpack with just enough pockets to carry the chief medical officer's equipment.
+  components:
+  - type: Sprite
+    sprite: Clothing/Back/Backpacks/cmo.rsi
+
+- type: entity
+  parent: NFClothingBackpack # Frontier: ClothingBackpack<NFClothingBackpack
   id: ClothingBackpackCaptain
   name: captain's backpack
   description: It's a special backpack made exclusively for TSF officers.
@@ -428,3 +437,21 @@
   - type: Storage
     grid:
     - 5,5,11,8
+
+- type: entity
+  parent: NFClothingBackpack
+  id: ClothingBackpackJudge
+  name: judge backpack
+  description: It's a very robust backpack.
+  components:
+  - type: Sprite
+    sprite: Clothing/Back/Backpacks/judge.rsi
+
+- type: entity
+  parent: NFClothingBackpack
+  id: ClothingBackpackOverseer
+  name: overseer's backpack
+  description: It's a very expensive and regal backpack worn by the Caelestinus Central's Overseer. It is made of high-quality materials and is designed to be both stylish and functional.
+  components:
+  - type: Sprite
+    sprite: Clothing/Back/Backpacks/overseer.rsi

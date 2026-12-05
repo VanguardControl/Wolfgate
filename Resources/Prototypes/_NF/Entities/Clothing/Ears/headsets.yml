@@ -120,15 +120,54 @@
   id: ClothingHeadsetServiceCommon
   categories: [ HideSpawnMenu ]
 
-#doc headset
+#Director of Care headset
 
 - type: entity
-  parent: ClothingHeadsetCMO
-  id: ClothingHeadsetDoc
-  name: doc's headset
-  description: Letting the DoC know what's up. Takes encryption keys.
+  parent: ClothingHeadsetAlt
+  id: ClothingHeadsetAltDOC
+  name: director of care's over-ear headset
+  description: It's a over-ear headset used by Caelestinus Central Director of Care. Takes encryption keys.
   components:
   - type: ContainerFill
     containers:
       key_slots:
       - EncryptionKeyDoc
+  - type: Sprite
+    sprite: Clothing/Ears/Headsets/centcom.rsi
+  - type: Clothing
+    sprite: Clothing/Ears/Headsets/centcom.rsi
+
+#Judge headset
+- type: entity
+  parent: ClothingHeadset
+  id: ClothingHeadsetJudge
+  name: judge's headset
+  description: It's a headset used by Caelestinus Central security staff. Takes encryption keys.
+  components:
+  - type: ContainerFill
+    containers:
+      key_slots:
+      - EncryptionKeySecurity
+      - EncryptionKeyService
+      - EncryptionKeyCommon
+  - type: Sprite
+    sprite: Clothing/Ears/Headsets/centcom.rsi
+  - type: Clothing
+    sprite: Clothing/Ears/Headsets/centcom.rsi
+
+#Overseer headset
+- type: entity
+  parent: ClothingHeadsetAlt
+  id: ClothingHeadsetAltOverseer
+  name: overseer's over-ear headset
+  description: It's a over-ear headset used by Caelestinus Central's Overseer. Takes encryption keys.
+  components:
+  - type: ContainerFill
+    containers:
+      key_slots:
+      - EncryptionKeyCentCom
+      - EncryptionKeyStationMaster
+  - type: Sprite
+    sprite: Clothing/Ears/Headsets/centcom.rsi
+  - type: Clothing
+    sprite: Clothing/Ears/Headsets/centcom.rsi

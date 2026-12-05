@@ -6,11 +6,11 @@
   - ChiefMedicalOfficerJumpskirt
   - ChiefMedicalOfficerTurtleneckJumpsuit
   - ChiefMedicalOfficerTurtleneckJumpskirt
+  - ChiefMedicalOfficerScrubs
   # WOLFGATE(MeridianClothing) START: Meridian Rift clothing, written by Tools/_WG/MeridianClothing/port.py
   - WGMeridianLoadoutClothingUnderAkulaWetsuitJobMedical
   - WGMeridianLoadoutClothingUnderMiscPsyche
   - WGMeridianLoadoutClothingUnderRankCivilianPsychologistBunnysuit
-  - WGMeridianLoadoutClothingUnderRankMedicalChiefMedicalOfficerScrubs
   - WGMeridianLoadoutClothingUnderRankMedicalChiefMedicalOfficerTurtleneck
   - WGMeridianLoadoutClothingUnderRankMedicalChiefMedicalOfficerTurtleneckSkirt
   - WGMeridianLoadoutClothingUnderRankMedicalCmoBunnysuit
@@ -23,9 +23,6 @@
   - WGMeridianLoadoutClothingUnderRankMedicalDoctorNurseSeriouser
   - WGMeridianLoadoutClothingUnderRankMedicalParamedicBunnysuit
   - WGMeridianLoadoutClothingUnderRankMedicalPathologistBunnysuit
-  - WGMeridianLoadoutClothingUnderRankMedicalScrubsBlue
-  - WGMeridianLoadoutClothingUnderRankMedicalScrubsCoroner
-  - WGMeridianLoadoutClothingUnderRankMedicalScrubsGreen
   - WGMeridianLoadoutClothingUnderRankMedicalScrubsNova
   - WGMeridianLoadoutClothingUnderRankMedicalScrubsNovaRed
   # WOLFGATE END
@@ -35,6 +32,34 @@
   fallbacks:
   - ChiefMedicalOfficerJumpsuit
   - ChiefMedicalOfficerJumpskirt
+
+- type: loadoutGroup
+  id: DocOuterClothing
+  name: loadout-group-contractor-outerclothing
+  minLimit: 0
+  loadouts:
+  - ChiefMedicalOfficerLabCoat
+  - ChiefMedicalOfficerWintercoat
+  # WOLFGATE(MeridianClothing) START: Meridian Rift clothing, written by Tools/_WG/MeridianClothing/port.py
+  - WGMeridianLoadoutClothingSuitApronSurgical
+  - WGMeridianLoadoutClothingSuitHoodedWintercoatMedicalCoroner
+  - WGMeridianLoadoutClothingSuitJacketFrontierColonistMedical
+  - WGMeridianLoadoutClothingSuitJacketTailcoatPsychologist
+  - WGMeridianLoadoutClothingSuitToggleLabcoat
+  - WGMeridianLoadoutClothingSuitToggleLabcoatCmoDoctorTailcoat
+  - WGMeridianLoadoutClothingSuitToggleLabcoatCoronerDoctorTailcoat
+  - WGMeridianLoadoutClothingSuitToggleLabcoatDoctorTailcoat
+  - WGMeridianLoadoutClothingSuitToggleLabcoatMad
+  - WGMeridianLoadoutClothingSuitToggleLabcoatNovaFancy
+  - WGMeridianLoadoutClothingSuitToggleLabcoatNovaHighvis
+  - WGMeridianLoadoutClothingSuitToggleLabcoatNovaInterdyneLabcoatBlack
+  - WGMeridianLoadoutClothingSuitToggleLabcoatNovaInterdyneLabcoatWhite
+  - WGMeridianLoadoutClothingSuitToggleLabcoatNovaLalunevest
+  - WGMeridianLoadoutClothingSuitToggleLabcoatNovaSurgicalGown
+  - WGMeridianLoadoutClothingSuitToggleLabcoatNovaSurgicalGownHardlight
+  - WGMeridianLoadoutClothingSuitToggleLabcoatParamedic
+  - WGMeridianLoadoutClothingSuitToggleLabcoatParamedicDoctorTailcoat
+  # WOLFGATE END
 
 - type: loadoutGroup
   id: DocGloves
@@ -54,14 +79,14 @@
   id: DocBackpack
   name: loadout-group-contractor-backpack
   loadouts:
-  - DocClothingBackpackMedical
-  - DocClothingBackpackDuffelMedical
-  - DocClothingBackpackSatchelMedical
-  - DocClothingBackpackMessengerMedical
+  - DocClothingBackpackCMO
+  - DocClothingBackpackDuffelCMO
+  - DocClothingBackpackSatchelCMO
+  - DocClothingBackpackMessengerCMO
   subgroups:
   - ContractorBackpack
   fallbacks:
-  - DocClothingBackpackMedical
+  - DocClothingBackpackCMO
 
 - type: loadoutGroup
   id: DocHead
@@ -70,20 +95,15 @@
   loadouts:
   - ChiefMedicalOfficerBeret
   - CMOMedicalHeadMirror
+  - ChiefMedicalOfficerSurgeryCap
   # WOLFGATE(MeridianClothing) START: Meridian Rift clothing, written by Tools/_WG/MeridianClothing/port.py
   - WGMeridianLoadoutClothingHeadBeretMedical
   - WGMeridianLoadoutClothingHeadCostumeNursehat
-  - WGMeridianLoadoutClothingHeadHoodedWinterhoodMedical
-  - WGMeridianLoadoutClothingHeadHoodedWinterhoodMedicalCmo
-  - WGMeridianLoadoutClothingHeadHoodedWinterhoodMedicalCoroner
-  - WGMeridianLoadoutClothingHeadHoodedWinterhoodMedicalParamedic
-  - WGMeridianLoadoutClothingHeadHoodedWinterhoodMedicalViro
   - WGMeridianLoadoutClothingHeadPlaybunnyearsCmo
   - WGMeridianLoadoutClothingHeadPlaybunnyearsCoroner
   - WGMeridianLoadoutClothingHeadPlaybunnyearsDoctor
   - WGMeridianLoadoutClothingHeadPlaybunnyearsParamedic
   - WGMeridianLoadoutClothingHeadPlaybunnyearsPsychologist
-  - WGMeridianLoadoutClothingHeadUtilitySurgerycapCmo
   # WOLFGATE END
   subgroups:
   - ContractorHead

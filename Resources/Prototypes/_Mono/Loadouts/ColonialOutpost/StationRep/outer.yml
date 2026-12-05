@@ -2,3 +2,13 @@
   id: StationRepClothingOuterHardsuitSecurityRed
   equipment:
     outerClothing: ClothingOuterHardsuitSecurityRed
+
+- type: loadout
+  id: StationRepClothingOuterCoatOverseer
+  equipment:
+    outerClothing: ClothingOuterCoatOverseer
+
+- type: loadout
+  id: StationRepClothingOuterVestWebOverseer
+  equipment:
+    outerClothing: ClothingOuterVestWebOverseer

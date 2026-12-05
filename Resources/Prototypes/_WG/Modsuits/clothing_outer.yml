@@ -260,6 +260,78 @@
 
 - type: entity
   parent: ClothingModsuitChestplateBase
+  id: ClothingModsuitChestplateOverseer
+  name: overseer's modsuit chestplate
+  description: A expensive modular suit cover with EXTRA ceramic inserts for slightly more protection.
+  categories: [ HideSpawnMenu ]
+  components:
+  # Armor specialization: bone plating and blast liner.
+  - type: WGBlastLiner
+  - type: WGWoundWard
+    examine: wg-armor-spec-bone-plating-examine
+    hardens:
+      InternalBleedingWound: 2
+      WGWolfmedCrushInjuryWound: 2
+      WGWolfmedDislocationWound: 2
+  - type: Appearance
+  - type: AllowSuitStorage
+  - type: Sprite
+    sprite: _Goobstation/Clothing/OuterClothing/Modsuits/overseer.rsi
+    layers:
+    - state: chestplate
+    - state: chestplate-sealed
+      visible: false
+      map: [ "sealed" ]
+  - type: Clothing
+    equipSound: /Audio/Mecha/mechmove03.ogg
+    unequipSound: /Audio/Mecha/mechmove03.ogg
+    slots: [ outerClothing ]
+  - type: ClothingSpeedModifier
+    walkModifier: 0.95
+    sprintModifier: 0.95
+  - type: ModPart
+    sealUpPopup: modsuit-part-seal-up-chestplate
+    sealDownPopup: modsuit-part-seal-down-chestplate
+  - type: ModSuitSealedVisuals
+    spriteLayer: sealed
+    clothingVisuals:
+      outerClothing:
+      - state: equipped-OUTERCLOTHING-sealed
+  - type: ExplosionResistance
+    damageCoefficient: 0.4
+  - type: StaminaDamageResistance
+    coefficient: 0.7
+  - type: Armor
+    coverage:
+    - Torso
+    - Torso
+    - Arm
+    - Hand
+    - Leg
+    - Foot
+    - Tail
+    - Other
+    modifiers:
+      coefficients:
+        Blunt: 0.5
+        Slash: 0.5
+        Piercing: 0.45
+        Heat: 0.5
+        Caustic: 0.5
+        Radiation: 0.5
+  - type: ModSealedComponents
+    components:
+    - type: PressureProtection
+      highPressureMultiplier: 0.3
+      lowPressureMultiplier: 1000
+    - type: TemperatureProtection
+      coolingCoefficient: 0.01
+      heatingCoefficient: 0.01
+  - type: FireProtection
+    reduction: 0.5
+
+- type: entity
+  parent: ClothingModsuitChestplateBase
   id: ClothingModsuitChestplateParamedic
   name: sanitater modsuit chestplate
   description: A white and blue-ish-grey steel plate for keeping out the harsh void of space and the occasional bullet.

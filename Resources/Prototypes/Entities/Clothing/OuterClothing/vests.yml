@@ -55,6 +55,32 @@
   - type: StaminaDamageResistance # Mono - Stamres
     coefficient: 0.4
 
+- type: entity
+  parent: [ ClothingOuterStorageBase, AllowSuitStorageClothing, BaseCommandContraband]
+  id: ClothingOuterVestWebOverseer
+  name: overseer's web vest
+  description: An extremely high-quality armored vest made from a heavy, dense yet manueverable material. It's surprisingly flexible and light, despite heavy armor plating.
+  components:
+  - type: GenitalCoverage
+    regions: Chest
+  - type: Sprite
+    sprite: Clothing/OuterClothing/Vests/overseer_webvest.rsi
+  - type: Clothing
+    sprite: Clothing/OuterClothing/Vests/overseer_webvest.rsi
+  - type: Armor
+    coverage: [Torso, Arm, Leg]
+    modifiers:
+      coefficients:
+        Blunt: 0.75
+        Slash: 0.75
+        Piercing: 0.65
+        Heat: 0.80
+        Caustic: 0.9
+  - type: ExplosionResistance
+    damageCoefficient: 0.90
+  - type: StaminaDamageResistance
+    coefficient: 0.4
+
 #Detective's vest
 - type: entity
   parent: ClothingOuterArmorBase
@@ -75,7 +101,7 @@
 - type: entity
   parent: ClothingOuterStorageBase
   id: ClothingOuterVestHazard
-  name: hi-viz vest
+  name: hazard vest # WOLFGATE EDIT - Original: hi-viz vest
   description: A high-visibility vest used in work zones.
   components:
   # WOLFGATE(Genitals) START: anatomy coverage

@@ -101,6 +101,17 @@
     sprite: Clothing/OuterClothing/Coats/hos_trenchcoat.rsi
 
 - type: entity
+  parent: [ClothingOuterArmorHoS, ClothingOuterStorageBase, BaseCommandContraband]
+  id: ClothingOuterCoatOverseer
+  name: overseer's coat
+  description: A prestigious overcoat reserved for Caelestinus Central's Overseer. Its dark tailored design is adorned with golden shoulder stripes denoting supreme authority.
+  components:
+  - type: Sprite
+    sprite: Clothing/OuterClothing/Coats/overseer_coat.rsi
+  - type: Clothing
+    sprite: Clothing/OuterClothing/Coats/overseer_coat.rsi
+
+- type: entity
   parent: ClothingOuterStorageToggleableBase
   id: ClothingOuterCoatJensen
   name: jensen coat
@@ -245,7 +256,7 @@
 
 - type: entity
   parent: ClothingOuterStorageFoldableBase
-  id: ClothingOuterCoatRnd
+  id: ClothingOuterCoatLabRnd
   name: scientist lab coat
   description: A suit that protects against minor chemical spills. Has a purple stripe on the shoulder.
   components:
@@ -259,8 +270,8 @@
         Caustic: 0.75
 
 - type: entity
-  parent: [ClothingOuterStorageFoldableBaseOpened, ClothingOuterCoatRnd]
-  id: ClothingOuterCoatRndOpened
+  parent: [ClothingOuterStorageFoldableBaseOpened, ClothingOuterCoatLabRnd]
+  id: ClothingOuterCoatLabRndOpened
   name: scientist lab coat
 
 - type: entity
@@ -368,8 +379,8 @@
 - type: entity
   parent: ClothingOuterStorageBase
   id: ClothingOuterCoatParamedicWB
-  name: paramedic windbreaker
-  description: A paramedic's trusty windbreaker, for all the space wind.
+  name: paramedic's jacket
+  description: A dark blue jacket for paramedics with reflective stripes.
   components:
   - type: Sprite
     sprite: Clothing/OuterClothing/Coats/windbreaker_paramedic.rsi
