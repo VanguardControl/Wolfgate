@@ -1,6 +1,7 @@
 #nullable enable
 using System.Linq;
 using System.Numerics;
+using Content.Shared.Storage.Components;
 using Content.Client.Damage;
 using Content.Server._Starlight.Shadekin;
 using Content.Shared._Goobstation.Factory;
@@ -143,6 +144,7 @@ public sealed class WGFeedbackBatch1205ItemsTest
         var em = server.EntMan;
 
         EntityUid ore = default;
+        Content.Shared.DoAfter.DoAfter? dump = null;
         await server.WaitAssertion(() =>
         {
             // A tile off: spawned inside the static magnet, physics pushes the borg out and breaks the do-after on move.
@@ -157,12 +159,16 @@ public sealed class WGFeedbackBatch1205ItemsTest
                 .SingleOrDefault(v => v.Text == dump);
             Assert.That(verb, Is.Not.Null, "a borg gets no dump verb on the ore magnet.");
             verb!.Act!.Invoke();
+
+            // The fix itself: a container that isn't an item doesn't need a hand, so the dump starts for a handless borg.
+            dump = em.GetComponent<DoAfterComponent>(borg).DoAfters.Values.FirstOrDefault(d => d.Args.Event is DumpableDoAfterEvent);
+            Assert.That(dump, Is.Not.Null, "the dump didn't start for a borg with empty hands.");
         });
         await pair.RunSeconds(2);
 
         await server.WaitAssertion(() =>
             Assert.That(server.System<SharedContainerSystem>().IsEntityInContainer(ore), Is.False,
-                "a borg with empty hands couldn't dump the ore magnet."));
+                $"the dump started but the ore stayed in the magnet (do-after cancelled: {dump?.Cancelled}, completed: {dump?.Completed})."));
 
         await pair.CleanReturnAsync();
     }
