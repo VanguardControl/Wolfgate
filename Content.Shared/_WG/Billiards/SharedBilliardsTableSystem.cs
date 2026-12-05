@@ -39,7 +39,8 @@ public abstract class SharedBilliardsTableSystem : EntitySystem
     /// <summary>Aiming only refreshes the idle timer this often, so it doesn't dirty the table every tick.</summary>
     private static readonly TimeSpan ActivityResolution = TimeSpan.FromSeconds(1);
 
-    private static readonly Vector2i[] Neighbours = { new(1, 0), new(-1, 0), new(0, 1), new(0, -1) };
+    /// <summary>The tiles a piece joins on, its own included, for pieces stacked on one tile.</summary>
+    private static readonly Vector2i[] Neighbours = { new(0, 0), new(1, 0), new(-1, 0), new(0, 1), new(0, -1) };
 
     /// <summary>Scratch list for main-thread piece lookups. The range check runs in parallel and uses its own.</summary>
     private readonly List<(EntityUid Uid, Vector2i Tile)> _pieces = new();
@@ -148,8 +149,13 @@ public abstract class SharedBilliardsTableSystem : EntitySystem
         var root = pieces[0];
         foreach (var piece in pieces)
         {
-            if (piece.Tile.Y < root.Tile.Y || piece.Tile.Y == root.Tile.Y && piece.Tile.X < root.Tile.X)
+            // Pieces stacked on one tile break the tie by entity, so every piece finds the same root.
+            if (piece.Tile.Y < root.Tile.Y
+                || piece.Tile.Y == root.Tile.Y && piece.Tile.X < root.Tile.X
+                || piece.Tile == root.Tile && piece.Uid.CompareTo(root.Uid) < 0)
+            {
                 root = piece;
+            }
         }
 
         return root.Uid;
@@ -325,6 +331,10 @@ public abstract class SharedBilliardsTableSystem : EntitySystem
         var players = ent.Comp.Players;
         var alive = players.Count(player => player.Score > 0);
         if (alive > 1 || (alive == 1 && players.Count == 1))
+            return false;
+
+        // With nobody alive seated but a living player away, the rack waits for them rather than ending.
+        if (alive == 0 && ent.Comp.LeftScores.Values.Any(lives => lives > 0))
             return false;
 
         Finish(ent, players.FindIndex(player => player.Score > 0), user);

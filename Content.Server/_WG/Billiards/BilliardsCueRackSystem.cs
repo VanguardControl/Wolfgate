@@ -10,8 +10,6 @@ namespace Content.Server._WG.Billiards;
 /// </summary>
 public sealed class BilliardsCueRackSystem : EntitySystem
 {
-    [Dependency] private SharedBilliardsTableSystem _billiards = default!;
-
     public override void Initialize()
     {
         base.Initialize();
@@ -21,14 +19,11 @@ public sealed class BilliardsCueRackSystem : EntitySystem
     }
 
     /// <summary>
-    /// Drops the rack's cues where the table stands. A piece that doesn't hold a multi-piece table's game has no rack
-    /// anyone can reach, so it drops nothing.
+    /// Drops the rack's cues where the table stands. A piece that no longer holds a multi-piece table's game, such as
+    /// one of two tables pushed together, still drops its own.
     /// </summary>
     public void DropCues(Entity<WGBilliardsCueRackComponent> ent)
     {
-        if (TryComp(ent, out WGBilliardsTableComponent? table) && _billiards.GetRoot((ent, table)) != ent.Owner)
-            return;
-
         var coordinates = Transform(ent).Coordinates;
         for (var i = 0; i < ent.Comp.Cues; i++)
         {

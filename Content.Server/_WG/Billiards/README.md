@@ -16,7 +16,9 @@ breaking a table drops its racked cues (`WGDropRackedCues` for tables taken apar
 corner lists the controls.
 
 Games: Free play (anyone shoots, no score), Casual (a point per ball sunk), Solids & Stripes (8-ball for two), Killer
-(sink a ball each turn or lose one of three lives) and Fewest shots (solo; a scratch ends it). A seated player can skip
+(sink a ball each turn or lose one of three lives; a scratch costs a life even if a ball went down, and a break that
+sinks nothing costs none; a rack with nobody alive seated waits for a player with lives to come back) and Fewest shots
+(solo; a scratch ends it). A seated player can skip
 the turn of one who has walked off, gone down or gone SSD. After two idle minutes anyone with a cue may start over.
 
 Tables: `WGBilliardsTable` (three tiles wide; built from ten planks and four green carpet tiles, or unpacked from

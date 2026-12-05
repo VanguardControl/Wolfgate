@@ -91,6 +91,38 @@ public sealed class BilliardsTableFlatpackTest
         await pair.CleanReturnAsync();
     }
 
+    [Test]
+    public async Task LargeFlatpackNeedsFloorUnderItself()
+    {
+        await using var pair = await PoolManager.GetServerClient();
+        var server = pair.Server;
+        var map = await pair.CreateTestMap();
+        var em = server.EntMan;
+        EntityUid flatpack = default;
+
+        await server.WaitAssertion(() =>
+        {
+            SetFloor(em, map, -1, 1, 0, 1);
+            em.System<SharedMapSystem>().SetTile(map.Grid.Owner, map.Grid.Comp, Vector2i.Zero, Robust.Shared.Map.Tile.Empty);
+
+            var coords = new EntityCoordinates(map.Grid.Owner, 0.5f, 0.5f);
+            var user = em.SpawnEntity(null, coords);
+            var tool = em.SpawnEntity("Multitool", coords);
+            flatpack = em.SpawnEntity("WGBilliardsTableLargeFlatpack", coords);
+            em.EventBus.RaiseLocalEvent(flatpack, new InteractUsingEvent(user, tool, flatpack, coords));
+        });
+
+        await pair.RunTicksSync(5);
+
+        await server.WaitAssertion(() =>
+        {
+            Assert.That(em.Deleted(flatpack), Is.False, "The flatpack unpacked with no floor under its middle.");
+            Assert.That(em.Count<WGBilliardsTableComponent>(), Is.Zero);
+        });
+
+        await pair.CleanReturnAsync();
+    }
+
     private static void SetFloor(IEntityManager em, TestMapData map, int left, int right, int bottom, int top)
     {
         var maps = em.System<SharedMapSystem>();

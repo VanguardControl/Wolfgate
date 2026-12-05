@@ -72,7 +72,10 @@ public sealed partial class BilliardsWindow : FancyWindow
     public void SetAim(bool canAim, bool ballInHand, float power)
     {
         TableView.SetTurn(canAim, ballInHand);
-        ShowPower(power);
+
+        // A local draw shows its own power; the table's lags behind it.
+        if (!TableView.Drawing)
+            ShowPower(power);
     }
 
     public void SetPocketed(int pocketed, int total)

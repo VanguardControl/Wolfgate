@@ -546,7 +546,10 @@ public sealed class BilliardsTableTest
             Assert.That(ui.IsUiOpen(left, WGBilliardsUiKey.Key, alice), Is.False, "The left table's window stayed open.");
             Assert.That(ui.IsUiOpen(right, WGBilliardsUiKey.Key, bob), Is.False, "The right table's window stayed open.");
 
+            // The engine drops a message to a closed window, so open it again directly to reach the root guard.
             var table = em.GetComponent<WGBilliardsTableComponent>(left);
+            ui.OpenUi(left, WGBilliardsUiKey.Key, alice);
+            Assert.That(ui.IsUiOpen(left, WGBilliardsUiKey.Key, alice), Is.True);
             ui.RaiseUiMessage(left, WGBilliardsUiKey.Key, new BilliardsNewGameMessage(BilliardsMode.Freeplay) { Actor = alice });
             Assert.That(table.Mode, Is.EqualTo(BilliardsMode.Unselected), "An oversized cluster took a message.");
         });

@@ -9,6 +9,7 @@
     entity: WGBilliardsTableKit
   - type: WGFlatpackFootprint
     tiles:
+    - 0,0
     - -1,0
     - 1,0
   - type: Sprite
@@ -53,8 +54,10 @@
   components:
   - type: Flatpack
     entity: WGBilliardsTableLargeKit
+  # The flatpack's own tile too: the flatpack itself checks only that nothing is in the way there, not for floor.
   - type: WGFlatpackFootprint
     tiles:
+    - 0,0
     - -1,0
     - 1,0
     - -1,1

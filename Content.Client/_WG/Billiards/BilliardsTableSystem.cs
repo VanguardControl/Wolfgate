@@ -187,9 +187,7 @@ public sealed class BilliardsTableSystem : SharedBilliardsTableSystem
         var felt = table.Felt;
         if (table.FeltInsetMin is { } insetMin)
         {
-            felt = TryGetFootprint((uid, table), out var bounds)
-                ? new Box2(bounds.BottomLeft + insetMin, bounds.TopRight - table.FeltInsetMax)
-                : null;
+            felt = TryGetFootprint((uid, table), out var bounds) ? Inset(bounds, insetMin, table.FeltInsetMax) : null;
         }
 
         if (Nullable.Equals(felt, display.Felt))
@@ -213,6 +211,23 @@ public sealed class BilliardsTableSystem : SharedBilliardsTableSystem
         shader.SetParameter("origin", new Vector2(-SpriteMargin));
     }
 
+    /// <summary>
+    /// The felt inside a multi-piece table's rails. Along an axis too short for both rails, as on a table one tile
+    /// high, it keeps the whole span.
+    /// </summary>
+    private static Box2 Inset(Box2 bounds, Vector2 min, Vector2 max)
+    {
+        var bottomLeft = bounds.BottomLeft + min;
+        var topRight = bounds.TopRight - max;
+        if (topRight.X <= bottomLeft.X)
+            (bottomLeft.X, topRight.X) = (bounds.Left, bounds.Right);
+
+        if (topRight.Y <= bottomLeft.Y)
+            (bottomLeft.Y, topRight.Y) = (bounds.Bottom, bounds.Top);
+
+        return new Box2(bottomLeft, topRight);
+    }
+
     private static void Roll(Display display, int ball, Vector2 travel)
     {
         var distance = travel.Length();
@@ -231,8 +246,14 @@ public sealed class BilliardsTableSystem : SharedBilliardsTableSystem
     private void OnShutdown(Entity<WGBilliardsTableComponent> ent, ref ComponentShutdown args)
     {
         _rolling.Remove(ent);
-        if (_displays.Remove(ent, out var display))
-            display.Shader?.Dispose();
+        if (!_displays.Remove(ent, out var display) || display.Shader is not { } shader)
+            return;
+
+        // The sprite can outlive the table component; its layer mustn't keep a disposed shader.
+        if (TryComp(ent, out SpriteComponent? sprite) && _sprite.LayerExists((ent, sprite), display.Layer))
+            sprite.LayerSetShader(display.Layer, (ShaderInstance?) null);
+
+        shader.Dispose();
     }
 
     private void OnState(Entity<WGBilliardsTableComponent> ent, ref AfterAutoHandleStateEvent args)
@@ -302,17 +323,25 @@ public sealed class BilliardsTableSystem : SharedBilliardsTableSystem
             return;
         }
 
-        if (display.Simulation is not { } simulation || display.Shots != table.Shots)
+        // Rebuilt for a new shot, and for a corrected one: a predicted Freeplay shot can lose to another player's with
+        // the same number.
+        if (display.Simulation is not { } simulation
+            || display.Shots != table.Shots
+            || display.ShotVelocity != table.ShotVelocity
+            || display.Jolt != table.Jolt
+            || display.ShotStart != table.ShotStart)
         {
-            var seenFromStart = display.Shots != table.Shots;
             simulation = new BilliardsSimulation(table.Balls, table.ShotVelocity, table.Jolt);
             display.Simulation = simulation;
             display.Shots = table.Shots;
+            display.ShotVelocity = table.ShotVelocity;
+            display.Jolt = table.Jolt;
+            display.ShotStart = table.ShotStart;
             display.Contacts = 0;
             display.NextContactSound = 0f;
-            display.Elapsed = seenFromStart || table.ShotStart is not { } start
-                ? 0f
-                : (float) (Timing.CurTime - start).TotalSeconds;
+            display.Elapsed = table.ShotStart is { } start
+                ? MathF.Max(0f, (float) (Timing.CurTime - start).TotalSeconds)
+                : 0f;
         }
 
         display.Elapsed += frameTime;
@@ -359,6 +388,12 @@ public sealed class BilliardsTableSystem : SharedBilliardsTableSystem
         public Box2? Felt;
         public float FootprintCheck;
         public BilliardsSimulation? Simulation;
+
+        /// <summary>The shot <see cref="Simulation"/> replays, to rebuild it if the server corrects it.</summary>
+        public Vector2 ShotVelocity;
+
+        public Vector2 Jolt;
+        public TimeSpan? ShotStart;
         public bool Changed = true;
         public bool WasAiming;
         public Direction Facing = Direction.Invalid;

@@ -54,6 +54,9 @@ public sealed class BilliardsTableControl : Control
     private Angle _fineAim;
     private float _power;
     private Vector2? _pullStart;
+
+    /// <summary>The current draw has gone far enough to set the aim.</summary>
+    private bool _drawAimed;
     private bool _canAim;
     private bool _ballInHand;
     private bool _placing;
@@ -78,6 +81,9 @@ public sealed class BilliardsTableControl : Control
     public event Action<Vector2>? OnPlace;
 
     public EntityUid? Table { get; set; }
+
+    /// <summary>The local player is drawing a shot, whose power the window shows over the table's.</summary>
+    public bool Drawing => _pullStart != null;
 
     public void SetTurn(bool canAim, bool ballInHand)
     {
@@ -243,6 +249,7 @@ public sealed class BilliardsTableControl : Control
         {
             _pointed = pull / length;
             _direction = _fineAim.RotateVec(_pointed);
+            _drawAimed = true;
         }
 
         OnAim?.Invoke(_direction, _power);
@@ -284,6 +291,7 @@ public sealed class BilliardsTableControl : Control
             _pullStart = ToTable(args.RelativePixelPosition);
             _fineAim = Angle.Zero;
             _power = 0f;
+            _drawAimed = false;
             _aiming = true;
             OnAim?.Invoke(_direction, _power);
         }
@@ -311,7 +319,8 @@ public sealed class BilliardsTableControl : Control
         if (args.Function != EngineKeyFunctions.UIClick || _pullStart == null)
             return;
 
-        if (_canAim && _power >= SharedBilliardsTableSystem.MinShotPower)
+        // A draw too short to have aimed yet would fire along the last one.
+        if (_canAim && _drawAimed && _power >= SharedBilliardsTableSystem.MinShotPower)
             OnShoot?.Invoke(_direction, _power);
 
         CancelPull();
@@ -391,6 +400,7 @@ public sealed class BilliardsTableControl : Control
         _pullStart = null;
         _power = 0f;
         _aiming = false;
+        _drawAimed = false;
         OnAim?.Invoke(_direction, _power);
     }
 }

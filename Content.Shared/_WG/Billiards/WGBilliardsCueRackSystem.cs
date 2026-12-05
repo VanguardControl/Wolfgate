@@ -43,12 +43,15 @@ public sealed class WGBilliardsCueRackSystem : EntitySystem
         SubscribeLocalEvent<WGBilliardsCueRackComponent, ExaminedEvent>(OnExamined);
     }
 
-    /// <summary>The rack a player reaches from this piece: its own, or on a multi-piece table, the root's.</summary>
+    /// <summary>
+    /// The rack a player reaches from this piece: its own, or on a multi-piece table, the root's. An oversized cluster
+    /// holds no game, so it has no rack either.
+    /// </summary>
     public Entity<WGBilliardsCueRackComponent>? GetRack(EntityUid uid)
     {
         var target = uid;
-        if (TryComp(uid, out WGBilliardsTableComponent? table))
-            target = _billiards.GetRoot((uid, table));
+        if (TryComp(uid, out WGBilliardsTableComponent? table) && !_billiards.TryGetRoot((uid, table), out target))
+            return null;
 
         if (TryComp(target, out WGBilliardsCueRackComponent? rack))
             return (target, rack);
@@ -61,22 +64,31 @@ public sealed class WGBilliardsCueRackSystem : EntitySystem
         if (rack.Comp.Cues <= 0 || !_hands.TryGetEmptyHand(user, out _))
             return false;
 
-        rack.Comp.Cues--;
-        Dirty(rack);
-
         if (_net.IsServer)
         {
+            // Some hands refuse a cue, such as a xeno's; then the rack keeps it.
             var cue = SpawnAtPosition(rack.Comp.Cue, Transform(user).Coordinates);
-            _hands.TryPickupAnyHand(user, cue);
+            if (!_hands.TryPickupAnyHand(user, cue))
+            {
+                Del(cue);
+                return false;
+            }
         }
 
+        rack.Comp.Cues--;
+        Dirty(rack);
         return true;
     }
 
     public bool TryReturnCue(Entity<WGBilliardsCueRackComponent> rack, EntityUid cue)
     {
-        if (rack.Comp.Cues >= rack.Comp.Capacity || !HasComp<WGBilliardsCueComponent>(cue))
+        if (rack.Comp.Cues >= rack.Comp.Capacity
+            || !HasComp<WGBilliardsCueComponent>(cue)
+            || TerminatingOrDeleted(cue)
+            || EntityManager.IsQueuedForDeletion(cue))
+        {
             return false;
+        }
 
         rack.Comp.Cues++;
         Dirty(rack);
