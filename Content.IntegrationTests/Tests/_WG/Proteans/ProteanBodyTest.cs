@@ -152,12 +152,15 @@ public sealed class ProteanBodyTest
                 Assert.That(WGAugmentRules.SlotAvailable(Species, slot, proto, factory), Is.False, $"{slot} is offered");
             }
 
-            // A profile saved with picks loads with them dropped, and nothing is due for them.
+            // A profile saved with picks loads with them dropped, and nothing is due for them. The second arm is an
+            // extra limb, which skips the slot check on other species.
             var limb = WGAugmentRules.AugmentsFor("Human", WGAugmentSlot.LeftArm, proto, factory)
                 .First(a => a.Kind == WGAugmentKind.Limb && a.Price > 0);
-            var picks = new Dictionary<WGAugmentSlot, WGAugmentChoice>
+            var style = WGAugmentRules.StylesFor(WGAugmentSlot.LeftArm, proto).First().ID;
+            var picks = new Dictionary<WGAugmentPlace, WGAugmentChoice>
             {
-                [WGAugmentSlot.LeftArm] = new(limb.ID, WGAugmentRules.StylesFor(WGAugmentSlot.LeftArm, proto).First().ID),
+                [new WGAugmentPlace(WGAugmentSlot.LeftArm)] = new(limb.ID, style),
+                [new WGAugmentPlace(WGAugmentSlot.LeftArm, 1)] = new(limb.ID, style),
             };
             var valid = WGAugmentRules.Validate(Species, picks, [], proto, factory);
             Assert.That(valid, Is.Empty, "a Protean kept an augment");
