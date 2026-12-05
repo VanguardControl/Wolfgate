@@ -27,26 +27,39 @@
       path: /Audio/Machines/button.ogg
       params:
         variation: 0.250
+  # WOLFGATE(MeleeCombat) START: a lit baton hits as a shock club instead of for nothing
+  # - type: ItemToggleMeleeWeapon
+  #   activatedDamage:
+  #     types:
+  #       Blunt: 0
   - type: ItemToggleMeleeWeapon
     activatedDamage:
       types:
-        Blunt: 0
+        Blunt: 7
+        Shock: 5
+    activatedSoundOnHit: /Audio/Weapons/egloves.ogg
+  # WOLFGATE END
   - type: MeleeWeapon # goob edited
     angle: 0
     wideAnimationRotation: -135
     damage:
       types:
         Blunt: 7
-    bluntStaminaDamageFactor: 2.0
+    # WOLFGATE(MeleeCombat) START: a baton winds like any club rather than knocking down
+    # bluntStaminaDamageFactor: 2.0
+    bluntStaminaDamageFactor: 1.0
+    # WOLFGATE END
     animation: WeaponArcSlash
   # WOLFGATE(InteractionParticles) START: stun batons spark when toggled on
   - type: ESSparkOnItemToggle
     count: 1
   # WOLFGATE END
-  - type: StaminaDamageOnHit # goob edited
-    damage: 15
-    overtime: 40
-    sound: /Audio/Weapons/egloves.ogg
+  # WOLFGATE(MeleeCombat) START: batons are clubs in melee; only a thrown baton still stuns
+  # - type: StaminaDamageOnHit # goob edited
+  #   damage: 15
+  #   overtime: 40
+  #   sound: /Audio/Weapons/egloves.ogg
+  # WOLFGATE END
   - type: StaminaDamageOnCollide
     damage: 15
     overtime: 40
@@ -120,25 +133,38 @@
       path: /Audio/Machines/button.ogg
       params:
         variation: 0.250
+  # WOLFGATE(MeleeCombat) START: a lit baton hits as a shock club instead of for nothing
+  # - type: ItemToggleMeleeWeapon
+  #   activatedDamage:
+  #     types:
+  #       Blunt: 0
   - type: ItemToggleMeleeWeapon
     activatedDamage:
       types:
-        Blunt: 0
+        Blunt: 7
+        Shock: 5
+    activatedSoundOnHit: /Audio/Weapons/egloves.ogg
+  # WOLFGATE END
   - type: MeleeWeapon
     wideAnimationRotation: -135
     damage:
       types:
         Blunt: 7
-    bluntStaminaDamageFactor: 2.0
+    # WOLFGATE(MeleeCombat) START: a baton winds like any club rather than knocking down
+    # bluntStaminaDamageFactor: 2.0
+    bluntStaminaDamageFactor: 1.0
+    # WOLFGATE END
     angle: 60
     wideAnimation: WeaponArcThrust
 # ES START
   - type: ESSparkOnItemToggle
     count: 1
 # ES END
-  - type: StaminaDamageOnHit
-    damage: 35
-    sound: /Audio/Weapons/egloves.ogg
+  # WOLFGATE(MeleeCombat) START: batons are clubs in melee; only a thrown baton still stuns
+  # - type: StaminaDamageOnHit
+  #   damage: 35
+  #   sound: /Audio/Weapons/egloves.ogg
+  # WOLFGATE END
   - type: StaminaDamageOnCollide
     damage: 35
     sound: /Audio/Weapons/egloves.ogg
@@ -200,7 +226,10 @@
         Blunt: 20
     soundHit:
       collection: MetalThud
-    bluntStaminaDamageFactor: 1.5
+    # WOLFGATE(MeleeCombat) START: the truncheon winds like any club rather than knocking down
+    # bluntStaminaDamageFactor: 1.5
+    bluntStaminaDamageFactor: 1.0
+    # WOLFGATE END
   - type: Item
     size: Normal
   - type: Tag
