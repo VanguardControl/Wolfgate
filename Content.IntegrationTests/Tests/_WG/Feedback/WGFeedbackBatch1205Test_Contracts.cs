@@ -11,7 +11,6 @@ using Content.Shared._WG.Contracts;
 using Content.Shared._WG.TradeGoods;
 using Content.Shared.Cargo.Events;
 using Content.Shared.FixedPoint;
-using Content.Shared.Mind;
 using Content.Shared.Storage.EntitySystems;
 using Content.Shared.Store.Components;
 using Robust.Shared.GameObjects;
@@ -118,12 +117,19 @@ public sealed class WGFeedbackBatch1205ContractsTest
         await using var pair = await PoolManager.GetServerClient(new PoolSettings { Connected = true, Dirty = true });
         var server = pair.Server;
         var map = await pair.CreateTestMap();
+        // A stranger who is a player of their own, so the refusal is about the record and not about being no player.
+        var other = await server.AddDummySession();
+        EntityUid placer = default, stranger = default;
 
         await server.WaitAssertion(() =>
         {
             var em = server.EntMan;
             var projectors = em.System<WGCargoZoneProjectorSystem>();
             var grid = map.Grid.Owner;
+            // Floor under the corner: one spawned off the test map's single tile drops onto the map, off the station.
+            var maps = em.System<SharedMapSystem>();
+            for (var x = 0; x < 5; x++)
+                maps.SetTile(grid, map.Grid.Comp, new Vector2i(x, 0), map.Tile.Tile);
             var near = new EntityCoordinates(grid, 3.5f, 0.5f);
             var far = new EntityCoordinates(grid, 30.5f, 0.5f);
             Assert.That(projectors.MayPlace(grid, far, 10f), Is.True, "A grid with no vendor turned a zone away.");
@@ -133,14 +139,29 @@ public sealed class WGFeedbackBatch1205ContractsTest
             Assert.That(projectors.MayPlace(grid, near, 10f), Is.True, "A zone beside the vendor was refused.");
             Assert.That(projectors.MayPlace(grid, far, 10f), Is.False, "A station zone far from any vendor was placed.");
 
-            var placer = em.SpawnEntity("MobHuman", map.GridCoords);
-            var minds = em.System<SharedMindSystem>();
-            minds.TransferTo(minds.CreateMind(pair.Player!.UserId, "Test Placer").Owner, placer);
+            placer = em.SpawnEntity("MobHuman", new EntityCoordinates(grid, 0.5f, 0.5f));
+            server.PlayerMan.SetAttachedEntity(pair.Player!, placer);
+            stranger = em.SpawnEntity("MobHuman", new EntityCoordinates(grid, 1.5f, 0.5f));
+            server.PlayerMan.SetAttachedEntity(other, stranger);
+            Assert.That(em.HasComponent<ActorComponent>(stranger), Is.True, "Precondition: the stranger is a player.");
+
             var corner = em.SpawnEntity("WGCargoZoneCorner", near);
+            Assert.That(em.GetComponent<TransformComponent>(corner).GridUid, Is.EqualTo(grid), "Precondition: the corner stands on the station.");
             em.GetComponent<WGCargoZoneCornerComponent>(corner).Placer = pair.Player!.UserId;
-            var stranger = em.SpawnEntity("MobHuman", map.GridCoords);
             Assert.That(projectors.MayRemove(corner, stranger), Is.False, "A stranger took down someone else's station zone.");
             Assert.That(projectors.MayRemove(corner, placer), Is.True, "The placer couldn't take down their own zone.");
+
+            // A corner nobody is on record for stays anyone's to take down.
+            em.GetComponent<WGCargoZoneCornerComponent>(corner).Placer = null;
+            Assert.That(projectors.MayRemove(corner, stranger), Is.True, "A corner with no placer on record couldn't be removed.");
+        });
+
+        await server.WaitPost(() =>
+        {
+            server.PlayerMan.SetAttachedEntity(other, null);
+            server.PlayerMan.SetAttachedEntity(pair.Player!, null);
+            server.EntMan.DeleteEntity(placer);
+            server.EntMan.DeleteEntity(stranger);
         });
 
         await pair.CleanReturnAsync();

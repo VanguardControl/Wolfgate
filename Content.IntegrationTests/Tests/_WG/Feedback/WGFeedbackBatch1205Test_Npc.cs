@@ -34,6 +34,7 @@ using Robust.Shared.Map;
 using Robust.Shared.Map.Events;
 using Robust.Shared.Maths;
 using Robust.Shared.Network;
+using Robust.Shared.Player;
 using Robust.Shared.Prototypes;
 
 namespace Content.IntegrationTests.Tests._WG.Feedback;
@@ -265,15 +266,16 @@ public sealed class WGFeedbackBatch1205NpcTest
     [Test]
     public async Task LogsResolveEntityToPlayerTest()
     {
-        await using var pair = await PoolManager.GetServerClient();
+        // A real player: a mind can only be given to a user the server knows. Dirty, as his mind is moved.
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings { Connected = true, Dirty = true });
         var server = pair.Server;
         var map = await pair.CreateTestMap();
+        var user = pair.Player!.UserId;
 
         await server.WaitAssertion(() =>
         {
             var em = server.EntMan;
             var minds = server.System<SharedMindSystem>();
-            var user = new NetUserId(Guid.NewGuid());
             var body = em.SpawnEntity("MobHuman", map.GridCoords);
             var ghost = em.SpawnEntity("MobObserver", map.GridCoords);
             var thing = em.SpawnEntity(null, map.GridCoords);
@@ -283,15 +285,12 @@ public sealed class WGFeedbackBatch1205NpcTest
 
             Assert.Multiple(() =>
             {
+                // The player is in the ghost; the body he left is found through its mind.
+                Assert.That(em.HasComponent<ActorComponent>(body), Is.False, "the player is still in his body, so the mind path is untested");
                 Assert.That(LogInvestigatorEui.PlayerOf(em, ghost), Is.EqualTo(user.UserId), "Logs on a ghost don't find its player.");
                 Assert.That(LogInvestigatorEui.PlayerOf(em, body), Is.EqualTo(user.UserId), "Logs on a body don't find its player.");
                 Assert.That(LogInvestigatorEui.PlayerOf(em, thing), Is.Null);
             });
-
-            em.DeleteEntity(mind.Owner);
-            em.DeleteEntity(ghost);
-            em.DeleteEntity(body);
-            em.DeleteEntity(thing);
         });
 
         await pair.CleanReturnAsync();
