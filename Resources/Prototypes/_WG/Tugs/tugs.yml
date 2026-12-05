@@ -46,13 +46,25 @@
   - type: Damageable
     damageContainer: StructuralInorganic
     damageModifierSet: StructuralMetallic
-  # A full-speed wall hit costs about 55 (WGVehicleImpactDamageSystem, Light), so a dozen wreck it.
+  # A full-speed wall hit costs about 55 (WGVehicleImpactDamageSystem, Light), so a dozen wreck it. A wrecked tug breaks
+  # up loudly into scrap where it stood rather than vanishing.
   - type: Destructible
     thresholds:
     - trigger:
         !type:DamageTrigger
         damage: 600
       behaviors:
+      - !type:PlaySoundBehavior
+        sound:
+          collection: MetalBreak
+      - !type:SpawnEntitiesBehavior
+        spawn:
+          SheetSteel1:
+            min: 2
+            max: 4
+          PartRodMetal1:
+            min: 1
+            max: 2
       - !type:DoActsBehavior
         acts: [ "Destruction" ]
   # Drawn over the rider when it faces up or down the screen, like the ride-on ATV (WGTugVisualsSystem).

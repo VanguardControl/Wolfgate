@@ -415,6 +415,20 @@ public sealed partial class GridVehicleMoverSystem : EntitySystem
         return false;
     }
 
+    /// <summary>
+    /// The impact of a vehicle held against something it may not break, at most once per <see cref="ImpactInterval"/> as a
+    /// hard collision's is: raised every step, it wrecked a light vehicle pressed against a hull window in a fraction of a
+    /// second.
+    /// </summary>
+    private void RaiseBlockedImpact(EntityUid vehicle, GridVehicleMoverComponent mover, EntityUid other)
+    {
+        if (_timing.CurTime < mover.NextImpactTime)
+            return;
+
+        mover.NextImpactTime = _timing.CurTime + ImpactInterval;
+        RaiseVehicleCollision(vehicle, mover, VehicleCollisionKind.Impact, mover.CurrentSpeed, other);
+    }
+
     /// <summary>Raises <see cref="VehicleCollisionEvent"/> on the vehicle; server only, since its effects change shared state.</summary>
     private void RaiseVehicleCollision(
         EntityUid vehicle,
@@ -595,7 +609,7 @@ public sealed partial class GridVehicleMoverSystem : EntitySystem
             if (applyEffects)
             {
                 PlayCollisionSound(vehicle, ref playedCollisionSound);
-                RaiseVehicleCollision(vehicle, mover, VehicleCollisionKind.Impact, mover.CurrentSpeed, other);
+                RaiseBlockedImpact(vehicle, mover, other);
                 RaiseSmashBlocked(vehicle, other, VehicleSmashBlockReason.CantSmash);
             }
 
@@ -608,7 +622,7 @@ public sealed partial class GridVehicleMoverSystem : EntitySystem
             if (applyEffects)
             {
                 PlayCollisionSound(vehicle, ref playedCollisionSound);
-                RaiseVehicleCollision(vehicle, mover, VehicleCollisionKind.Impact, mover.CurrentSpeed, other);
+                RaiseBlockedImpact(vehicle, mover, other);
                 RaiseSmashBlocked(vehicle, other, VehicleSmashBlockReason.DoorPowered);
             }
 
@@ -621,7 +635,7 @@ public sealed partial class GridVehicleMoverSystem : EntitySystem
             if (applyEffects)
             {
                 PlayCollisionSound(vehicle, ref playedCollisionSound);
-                RaiseVehicleCollision(vehicle, mover, VehicleCollisionKind.Impact, mover.CurrentSpeed, other);
+                RaiseBlockedImpact(vehicle, mover, other);
                 RaiseSmashBlocked(vehicle, other, VehicleSmashBlockReason.TooLight);
             }
 

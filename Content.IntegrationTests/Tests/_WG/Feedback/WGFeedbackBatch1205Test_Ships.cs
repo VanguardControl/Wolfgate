@@ -16,6 +16,7 @@ using Content.Shared._NF.Shipyard.Components;
 using Content.Shared._WG.Drydock;
 using Content.Shared._WG.Traders;
 using Content.Shared._WG.Vehicles.Core;
+using Content.Shared._WG.Vehicles.Grid;
 using Content.Shared._WG.Vehicles.Grid.Components;
 using Content.Shared.Movement.Systems;
 using Content.Shared.Stacks;
@@ -57,58 +58,106 @@ public sealed class WGFeedbackBatch1205ShipsTest
         await pair.CleanReturnAsync();
     }
 
-    /// <summary>#1627: a luggage tug bought on its own comes boxed instead of standing on the trader's desk.</summary>
+    /// <summary>
+    /// #1627 and the owner's follow-up: a tug and a trolley bought from a trader are set down on clear floor beside the
+    /// buyer, on their side of the desk, never on or in it; a buyer with no floor round them gets the tug in a parcel.
+    /// </summary>
     [Test]
-    public async Task LoneTugComesBoxedTest()
+    public async Task BulkyGoodsAreSetDownBesideTheBuyerTest()
     {
         await using var pair = await PoolManager.GetServerClient();
         var server = pair.Server;
         var map = await pair.CreateTestMap();
+        var em = server.EntMan;
+        var grid = map.Grid.Owner;
+        EntityUid trader = default, customer = default, table = default;
+        var bulky = new[] { "WGLuggageTug", "WGLuggageTrolley" };
+
+        // The trader stands behind the desk at (0, 0) facing south, and the buyer in front of it at (0, -2).
+        await server.WaitAssertion(() =>
+        {
+            var maps = server.System<SharedMapSystem>();
+            for (var x = -2; x <= 2; x++)
+            for (var y = -3; y <= 1; y++)
+                maps.SetTile(grid, map.Grid.Comp, new Vector2i(x, y), map.Tile.Tile);
+
+            trader = em.SpawnEntity("WGTraderWolfgate", new EntityCoordinates(grid, 0.5f, 0.5f));
+            table = em.SpawnEntity("Table", new EntityCoordinates(grid, 0.5f, -0.5f));
+            customer = em.SpawnEntity("MobHuman", new EntityCoordinates(grid, 0.5f, -1.5f));
+            server.System<TraderSystem>().RefreshTable((trader, em.GetComponent<TraderComponent>(trader)));
+
+            Assert.That(Buy(bulky), Is.True, "the tug and trolley didn't sell.");
+        });
+        await pair.RunTicksSync(2);
 
         await server.WaitAssertion(() =>
         {
-            var em = server.EntMan;
             var maps = server.System<SharedMapSystem>();
-            var grid = map.Grid.Owner;
-            foreach (var x in new[] { -1, 1, 2 })
-                maps.SetTile(grid, map.Grid.Comp, new Vector2i(x, 0), map.Tile.Tile);
-            maps.SetTile(grid, map.Grid.Comp, new Vector2i(0, -1), map.Tile.Tile);
+            var containers = server.System<SharedContainerSystem>();
+            var desk = maps.TileIndicesFor(grid, map.Grid.Comp, em.GetComponent<TransformComponent>(table).Coordinates);
+            var tiles = new HashSet<Vector2i>();
+            Assert.Multiple(() =>
+            {
+                foreach (var id in bulky)
+                {
+                    var good = Bought(id).Single();
+                    var xform = em.GetComponent<TransformComponent>(good);
+                    var tile = maps.TileIndicesFor(grid, map.Grid.Comp, xform.Coordinates);
+                    Assert.That(containers.IsEntityInContainer(good), Is.False, $"{id} was boxed with floor free by the buyer.");
+                    Assert.That(xform.GridUid, Is.EqualTo(grid), $"{id} isn't on the deck.");
+                    Assert.That(tile, Is.Not.EqualTo(desk), $"{id} was set down on the desk.");
+                    Assert.That(maps.GetAnchoredEntities(grid, map.Grid.Comp, tile)
+                        .Any(e => em.GetComponent<MetaDataComponent>(e).EntityPrototype?.ID == "Table"), Is.False,
+                        $"{id} was set down on a table.");
+                    Assert.That(tile.Y, Is.LessThanOrEqualTo(-2), $"{id} was set down on the trader's side of the desk, at {tile}.");
+                    Assert.That(tiles.Add(tile), Is.True, $"{id} was set down on top of another good.");
+                }
+            });
+        });
 
-            var trader = em.SpawnEntity("WGTraderWolfgate", new EntityCoordinates(grid, 0.5f, 0.5f));
-            var customer = em.SpawnEntity("MobHuman", new EntityCoordinates(grid, 1.5f, 0.5f));
-            em.SpawnEntity("Table", new EntityCoordinates(grid, 0.5f, -0.5f));
+        // A buyer out in space has no floor to be given anything on: the tug comes in a parcel instead.
+        await server.WaitAssertion(() =>
+        {
+            server.System<SharedTransformSystem>().SetMapCoordinates(customer, new MapCoordinates(new Vector2(500f, 500f), map.MapId));
+            Assert.That(Buy(new[] { "WGLuggageTug" }), Is.True, "the second tug didn't sell.");
 
+            var containers = server.System<SharedContainerSystem>();
+            var boxed = Bought("WGLuggageTug").Count(tug => containers.TryGetContainingContainer((tug, null, null), out var container)
+                                                          && em.HasComponent<TraderParcelComponent>(container.Owner));
+            Assert.That(boxed, Is.EqualTo(1), "a tug with no floor to go on wasn't boxed.");
+        });
+
+        await pair.CleanReturnAsync();
+
+        bool Buy(string[] ids)
+        {
+            var shopSys = server.System<TraderShopSystem>();
             var traderComp = em.GetComponent<TraderComponent>(trader);
             var shop = em.GetComponent<TraderShopComponent>(trader);
-            server.System<TraderSystem>().RefreshTable((trader, traderComp));
-
-            var shopSys = server.System<TraderShopSystem>();
-            var price = shopSys.GetStock((trader, shop)).First(e => e.Item == "WGLuggageTug").Price;
+            var stock = shopSys.GetStock((trader, shop));
+            var price = ids.Sum(id => stock.First(e => e.Item == id).Price);
             if (price > 0)
             {
                 var cash = em.SpawnEntity("SpaceCash", new EntityCoordinates(grid, 0.5f, -0.5f));
                 server.System<SharedStackSystem>().SetCount(cash, price);
             }
 
-            Assert.That(shopSys.TryCheckout((trader, shop), (trader, traderComp), customer,
-                new Dictionary<string, int> { ["WGLuggageTug"] = 1 }), Is.True, "The tug didn't sell.");
+            return shopSys.TryCheckout((trader, shop), (trader, traderComp), customer, ids.ToDictionary(id => id, _ => 1));
+        }
 
-            var containers = server.System<SharedContainerSystem>();
-            var boxed = false;
-            var parcels = em.EntityQueryEnumerator<TraderParcelComponent>();
-            while (parcels.MoveNext(out var uid, out var parcel))
+        List<EntityUid> Bought(string id)
+        {
+            var found = new List<EntityUid>();
+            var query = em.AllEntityQueryEnumerator<MetaDataComponent>();
+            while (query.MoveNext(out var uid, out var meta))
             {
-                if (containers.TryGetContainer(uid, parcel.ContainerId, out var container)
-                    && container.ContainedEntities.Any(e => em.GetComponent<MetaDataComponent>(e).EntityPrototype?.ID == "WGLuggageTug"))
-                    boxed = true;
+                if (meta.EntityPrototype?.ID == id)
+                    found.Add(uid);
             }
 
-            Assert.That(boxed, Is.True, "a lone tug was left bare on the trader's desk.");
-        });
-
-        await pair.CleanReturnAsync();
+            return found;
+        }
     }
-
     /// <summary>
     /// #1699 and round 434's biomass crates: space cleanup counts only an entity whose centre sits well inside a wall as
     /// wall-stuck; one in a closed doorway or resting against a wall is kept.
@@ -271,6 +320,14 @@ public sealed class WGFeedbackBatch1205ShipsTest
         {
             Assert.That(em.Deleted(target), Is.False, "a vehicle that can't smash broke what it hit.");
             Assert.That(VehicleRigs.LocalPosition(rig).X, Is.LessThan(12.5f), "a vehicle that can't smash drove through.");
+
+            // #1736: held against it, the vehicle takes one impact per half second, as against a wall, not one a step;
+            // a step's worth wrecked a luggage tug at a hull window within a second, and it vanished.
+            var impacts = server.System<VehicleEventProbeSystem>().Collisions
+                .Count(c => c.Vehicle == rig.Vehicle && c.Event.Kind == VehicleCollisionKind.Impact && c.Event.Other == target);
+            var allowed = 240 / (server.Timing.TickRate * 0.5f) + 2;
+            Assert.That(impacts, Is.InRange(1, (int) allowed), "a vehicle held against what it can't break is hit every step.");
+            Assert.That(em.Deleted(rig.Vehicle), Is.False, "the vehicle was wrecked against what it can't break.");
         });
 
         await pair.CleanReturnAsync();
