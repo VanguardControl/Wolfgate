@@ -47,19 +47,26 @@ public sealed class BilliardsSimulation
     public readonly List<int> PocketOrder = new();
 
     private readonly Vector2[] _velocities = new Vector2[BallCount];
-    private readonly Vector2 _jolt;
     private int _steps;
     private bool _moving;
 
-    /// <summary>The step a jolt partway through the shot lands on, or -1 once it has (or if there is none).</summary>
-    private int _joltStep = -1;
+    /// <summary>Jolts that land partway through the shot, by the step they land on, earliest first.</summary>
+    private readonly List<(int Step, Vector2 Velocity)> _pendingJolts = new();
 
-    /// <param name="jolt">Velocity given to every ball on the table, as when the ship it stands on is hit.</param>
-    /// <param name="joltAt">Seconds into the shot the jolt lands; zero gives it to the balls at rest.</param>
+    private int _nextJolt;
+
+    /// <param name="jolt">Velocity given to every ball on the table at rest, as when the ship it stands on is hit.</param>
+    public BilliardsSimulation(IReadOnlyList<BilliardsBall> balls, Vector2 cueVelocity, Vector2 jolt = default)
+        : this(balls, cueVelocity, jolt == Vector2.Zero ? Array.Empty<BilliardsJolt>() : new[] { new BilliardsJolt(jolt, 0f) })
+    {
+    }
+
+    /// <param name="jolts">
+    /// Jolts of the table, each landing some seconds into the shot; one at zero meets the balls at rest.
+    /// </param>
     public BilliardsSimulation(IReadOnlyList<BilliardsBall> balls,
         Vector2 cueVelocity,
-        Vector2 jolt = default,
-        float joltAt = 0f)
+        IReadOnlyList<BilliardsJolt> jolts)
     {
         for (var ball = 0; ball < BallCount; ball++)
         {
@@ -67,15 +74,15 @@ public sealed class BilliardsSimulation
             Pocketed[ball] = balls[ball].Pocketed;
         }
 
-        if (jolt != Vector2.Zero && joltAt > 0f && float.IsFinite(joltAt))
+        foreach (var jolt in jolts)
         {
-            _jolt = jolt;
-            _joltStep = Math.Clamp((int) MathF.Round(joltAt / StepSeconds), 1, MaxSteps - 1);
+            if (jolt.At > 0f && float.IsFinite(jolt.At))
+                _pendingJolts.Add((Math.Clamp((int) MathF.Round(jolt.At / StepSeconds), 1, MaxSteps - 1), jolt.Velocity));
+            else
+                Jolt(jolt.Velocity);
         }
-        else
-        {
-            Jolt(jolt);
-        }
+
+        _pendingJolts.Sort((a, b) => a.Step.CompareTo(b.Step));
 
         if (Pocketed[CueBall])
             return;
@@ -85,7 +92,7 @@ public sealed class BilliardsSimulation
     }
 
     /// <summary>Whether the balls still roll, or a jolt is yet to land on them.</summary>
-    private bool Running => _moving || _joltStep >= 0;
+    private bool Running => _moving || _nextJolt < _pendingJolts.Count;
 
     /// <summary>Adds the velocity to every ball still on the table.</summary>
     private void Jolt(Vector2 jolt)
@@ -214,10 +221,9 @@ public sealed class BilliardsSimulation
 
     private void Step()
     {
-        if (_steps == _joltStep)
+        while (_nextJolt < _pendingJolts.Count && _pendingJolts[_nextJolt].Step <= _steps)
         {
-            _joltStep = -1;
-            Jolt(_jolt);
+            Jolt(_pendingJolts[_nextJolt++].Velocity);
         }
 
         _steps++;

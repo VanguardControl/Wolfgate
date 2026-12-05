@@ -30,6 +30,10 @@ public enum BilliardsMode : byte
 [DataRecord, Serializable, NetSerializable]
 public partial record struct BilliardsBall(Vector2 Position, bool Pocketed);
 
+/// <summary>A jolt of the table's grid: the velocity it gives every ball, and how many seconds into the shot it lands.</summary>
+[DataRecord, Serializable, NetSerializable]
+public partial record struct BilliardsJolt(Vector2 Velocity, float At);
+
 /// <summary>A seated player. Score holds lives in Killer and shots taken in Fewest shots.</summary>
 [Serializable, NetSerializable]
 public readonly record struct BilliardsPlayer(NetEntity Entity, string Name, int Score);

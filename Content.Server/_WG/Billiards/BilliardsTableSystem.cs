@@ -18,6 +18,9 @@ public sealed class BilliardsTableSystem : SharedBilliardsTableSystem
     /// <summary>A jolt in the same tick as the shot still lands just after it, not on the balls at rest.</summary>
     private const float MinJoltAt = 0.001f;
 
+    /// <summary>The most jolts one shot carries, so a long bombardment can't grow it without end.</summary>
+    private const int MaxJolts = 8;
+
     [Dependency] private SharedTransformSystem _transform = default!;
 
     /// <summary>Each rolling table's shot, already run to its end when it was taken, by shot number.</summary>
@@ -41,16 +44,15 @@ public sealed class BilliardsTableSystem : SharedBilliardsTableSystem
 
         var jolt = Vector2.Normalize((-_transform.GetWorldRotation(ent)).RotateVec(worldVelocity)) * speed;
 
-        // An impact while a shot rolls strikes the balls where they are: the shot replays to that moment, the jolt
-        // lands, and it all settles as a jolt, so the spoiled shot scores nothing and its shooter goes again. A second
-        // impact on balls a jolt already set rolling settles the first, then rolls them from rest.
+        // An impact while the balls roll, from a shot or an earlier impact, strikes them where they are: the shot
+        // replays to that moment, the jolt lands, and it all settles as a jolt, so a spoiled shot scores nothing and its
+        // shooter goes again. Past MaxJolts in one shot, the shot settles first and the balls roll from rest.
         if (table.ShotEnd is { } end
             && Timing.CurTime < end
             && table.ShotStart is { } start
-            && table.Jolt == Vector2.Zero)
+            && table.Jolts.Count < MaxJolts)
         {
-            table.Jolt = jolt;
-            table.JoltAt = MathF.Max((float) (Timing.CurTime - start).TotalSeconds, MinJoltAt);
+            table.Jolts.Add(new BilliardsJolt(jolt, MathF.Max((float) (Timing.CurTime - start).TotalSeconds, MinJoltAt)));
         }
         else
         {
@@ -58,8 +60,8 @@ public sealed class BilliardsTableSystem : SharedBilliardsTableSystem
                 ResolveShot(ent);
 
             table.ShotVelocity = Vector2.Zero;
-            table.Jolt = jolt;
-            table.JoltAt = 0f;
+            table.Jolts.Clear();
+            table.Jolts.Add(new BilliardsJolt(jolt, 0f));
             table.ShotStart = Timing.CurTime;
         }
 
@@ -96,7 +98,7 @@ public sealed class BilliardsTableSystem : SharedBilliardsTableSystem
     protected override float ShotSeconds(Entity<WGBilliardsTableComponent> ent)
     {
         var table = ent.Comp;
-        var simulation = new BilliardsSimulation(table.Balls, table.ShotVelocity, table.Jolt, table.JoltAt);
+        var simulation = new BilliardsSimulation(table.Balls, table.ShotVelocity, table.Jolts);
         simulation.Finish();
         _finished[ent] = (table.Shots, simulation);
         return simulation.Elapsed;
@@ -114,7 +116,7 @@ public sealed class BilliardsTableSystem : SharedBilliardsTableSystem
         if (_finished.Remove(ent, out var cached) && cached.Shot == table.Shots)
             return cached.Simulation;
 
-        var simulation = new BilliardsSimulation(table.Balls, table.ShotVelocity, table.Jolt, table.JoltAt);
+        var simulation = new BilliardsSimulation(table.Balls, table.ShotVelocity, table.Jolts);
         simulation.Finish();
         return simulation;
     }
@@ -215,10 +217,9 @@ public sealed class BilliardsTableSystem : SharedBilliardsTableSystem
         table.ShotStart = null;
         table.ShotEnd = null;
 
-        if (table.Jolt != Vector2.Zero)
+        if (table.Jolts.Count > 0)
         {
-            table.Jolt = Vector2.Zero;
-            table.JoltAt = 0f;
+            table.Jolts.Clear();
             SettleJolt(ent, sunk);
             Dirty(ent);
             return;

@@ -664,13 +664,21 @@ public sealed class BilliardsTableTest
             var start = comp.ShotStart;
             var velocity = comp.ShotVelocity;
             shots = comp.Shots;
+            var rack = new List<BilliardsBall>(comp.Balls);
 
             var jolt = new Content.Server._WG.Billiards.WGGridJoltEvent(map.Grid.Owner, new Vector2(0f, 4f));
             em.EventBus.RaiseEvent(EventSource.Local, ref jolt);
             Assert.That(comp.ShotStart, Is.EqualTo(start), "The jolt should join the rolling shot, not restart it.");
             Assert.That(comp.ShotVelocity, Is.EqualTo(velocity), "The shot's own strike should stand.");
-            Assert.That(comp.JoltAt, Is.GreaterThan(0f));
-            Assert.That(comp.Jolt, Is.Not.EqualTo(Vector2.Zero));
+            Assert.That(comp.Jolts, Has.Count.EqualTo(1));
+            Assert.That(comp.Jolts[0].At, Is.GreaterThan(0f));
+
+            // A second impact while the balls still roll joins the shot too, instead of settling the first.
+            var again = new Content.Server._WG.Billiards.WGGridJoltEvent(map.Grid.Owner, new Vector2(4f, 0f));
+            em.EventBus.RaiseEvent(EventSource.Local, ref again);
+            Assert.That(comp.ShotStart, Is.EqualTo(start), "The second impact restarted the shot.");
+            Assert.That(comp.Jolts, Has.Count.EqualTo(2));
+            Assert.That(comp.Balls, Is.EqualTo(rack), "The second impact settled the balls before landing.");
         });
 
         await pair.RunSeconds(BilliardsSimulation.MaxSeconds + 1f);
@@ -679,9 +687,8 @@ public sealed class BilliardsTableTest
         {
             var comp = em.GetComponent<WGBilliardsTableComponent>(table);
             Assert.That(comp.ShotEnd, Is.Null, "The spoiled shot should have settled.");
-            Assert.That(comp.Jolt, Is.EqualTo(Vector2.Zero));
-            Assert.That(comp.JoltAt, Is.Zero);
-            Assert.That(comp.Shots, Is.EqualTo(shots + 1));
+            Assert.That(comp.Jolts, Is.Empty);
+            Assert.That(comp.Shots, Is.EqualTo(shots + 2));
             Assert.That(comp.Turn, Is.EqualTo(0), "A spoiled shot passed Alice's turn.");
             Assert.That(comp.AwaitingBreak, Is.True, "A spoiled break should be taken again.");
             Assert.That(comp.Players.All(player => player.Score == 0), Is.True, "A spoiled shot scored.");
@@ -745,7 +752,7 @@ public sealed class BilliardsTableTest
             var jolt = new Content.Server._WG.Billiards.WGGridJoltEvent(map.Grid.Owner, new Vector2(0f, 4f));
             em.EventBus.RaiseEvent(EventSource.Local, ref jolt);
             Assert.That(comp.ShotEnd, Is.Not.Null, "The balls should be rolling.");
-            Assert.That(comp.Jolt, Is.Not.EqualTo(Vector2.Zero));
+            Assert.That(comp.Jolts, Is.Not.Empty);
             Assert.That(comp.Turn, Is.EqualTo(0));
         });
 
@@ -755,7 +762,7 @@ public sealed class BilliardsTableTest
         {
             var comp = em.GetComponent<WGBilliardsTableComponent>(table);
             Assert.That(comp.ShotEnd, Is.Null, "The jolt should have settled.");
-            Assert.That(comp.Jolt, Is.EqualTo(Vector2.Zero));
+            Assert.That(comp.Jolts, Is.Empty);
             Assert.That(comp.AwaitingBreak, Is.True, "A jolt used up Alice's break.");
             Assert.That(comp.Balls[1].Pocketed, Is.True, "The jolt should have dropped the one ball.");
             Assert.That(comp.Turn, Is.EqualTo(0), "A jolt passed Alice's turn.");

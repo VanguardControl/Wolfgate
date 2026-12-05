@@ -42,7 +42,7 @@ public sealed class BilliardsSimulationTest
         const float at = 0.1f;
 
         var plain = new BilliardsSimulation(balls, shot);
-        var jolted = new BilliardsSimulation(balls, shot, jolt, at);
+        var jolted = new BilliardsSimulation(balls, shot, new[] { new BilliardsJolt(jolt, at) });
         plain.AdvanceTo(at - 0.01f);
         jolted.AdvanceTo(at - 0.01f);
         Assert.That(jolted.Positions, Is.EqualTo(plain.Positions), "The jolt landed before its time.");
@@ -61,7 +61,7 @@ public sealed class BilliardsSimulationTest
     {
         // A gentle shot that stops before the jolt lands: the jolt still sets the balls rolling.
         var balls = BilliardsSimulation.Rack();
-        var simulation = new BilliardsSimulation(balls, Vector2.Zero, new Vector2(1f, 0f), 0.5f);
+        var simulation = new BilliardsSimulation(balls, Vector2.Zero, new[] { new BilliardsJolt(new Vector2(1f, 0f), 0.5f) });
         simulation.AdvanceTo(0.4f);
         Assert.That(simulation.Positions[BilliardsSimulation.CueBall], Is.EqualTo(BilliardsSimulation.HeadSpot));
 

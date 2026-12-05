@@ -328,16 +328,14 @@ public sealed class BilliardsTableSystem : SharedBilliardsTableSystem
         if (display.Simulation is not { } simulation
             || display.Shots != table.Shots
             || display.ShotVelocity != table.ShotVelocity
-            || display.Jolt != table.Jolt
-            || !display.JoltAt.Equals(table.JoltAt)
+            || display.JoltCount != table.Jolts.Count
             || display.ShotStart != table.ShotStart)
         {
-            simulation = new BilliardsSimulation(table.Balls, table.ShotVelocity, table.Jolt, table.JoltAt);
+            simulation = new BilliardsSimulation(table.Balls, table.ShotVelocity, table.Jolts);
             display.Simulation = simulation;
             display.Shots = table.Shots;
             display.ShotVelocity = table.ShotVelocity;
-            display.Jolt = table.Jolt;
-            display.JoltAt = table.JoltAt;
+            display.JoltCount = table.Jolts.Count;
             display.ShotStart = table.ShotStart;
             display.Contacts = 0;
             display.NextContactSound = 0f;
@@ -394,8 +392,7 @@ public sealed class BilliardsTableSystem : SharedBilliardsTableSystem
         /// <summary>The shot <see cref="Simulation"/> replays, to rebuild it if the server corrects it.</summary>
         public Vector2 ShotVelocity;
 
-        public Vector2 Jolt;
-        public float JoltAt;
+        public int JoltCount;
         public TimeSpan? ShotStart;
         public bool Changed = true;
         public bool WasAiming;

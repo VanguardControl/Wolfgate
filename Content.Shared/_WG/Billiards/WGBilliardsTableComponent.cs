@@ -91,13 +91,12 @@ public sealed partial class WGBilliardsTableComponent : Component
     [DataField, AutoNetworkedField]
     public Vector2 ShotVelocity;
 
-    /// <summary>Velocity given to every ball by a jolt of the grid, in table space. Zero for a normal shot.</summary>
+    /// <summary>
+    /// Jolts of the grid in this shot, in table space, each landing some seconds into it. Empty for a normal shot; any
+    /// jolt makes the shot settle as nobody's.
+    /// </summary>
     [DataField, AutoNetworkedField]
-    public Vector2 Jolt;
-
-    /// <summary>Seconds into the shot the jolt landed, for an impact that struck balls already rolling.</summary>
-    [DataField, AutoNetworkedField]
-    public float JoltAt;
+    public List<BilliardsJolt> Jolts = new();
 
     [DataField(customTypeSerializer: typeof(TimeOffsetSerializer)), AutoPausedField, AutoNetworkedField]
     public TimeSpan? ShotStart;
