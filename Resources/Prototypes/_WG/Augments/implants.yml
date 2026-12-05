@@ -950,3 +950,19 @@
     targetBodyPart: Torso
     componentsToUser:
     - type: WGShoulderCannon
+
+- type: entity
+  parent: BaseAutosurgeon
+  id: WGAutosurgeonBionicSpinarette
+  name: wg-autosurgeon-bionic-spinarette
+  description: wg-autosurgeon-bionic-spinarette-desc
+  components:
+  - type: AutoSurgeon
+    targetBodyPart: Torso
+    componentsToUser:
+    - type: Sericulture
+      action: ActionSericulture
+      productionLength: 2
+      entityProduced: MaterialWebSilk1
+      hungerCost: 4
+    - type: WGBionicSpinarette

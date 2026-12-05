@@ -3,8 +3,8 @@
 Cyberware a character carries from round to round, after the augments panel on Meridian Rift (Nova Sector). Every
 cybernetic part, organ and upgrading autosurgeon in the game is a `wgAugment` in `augments.yml`: plain styled limbs,
 hands and feet (free), J.W.L arms, S.P.E.E.D legs, D.E.X hands, cyber eyes, IAS lungs, the faction hearts and
-Sandevistans, mantis blades, dermal armor and muscle fibers. A piece of cyberware missing from it is lost at the
-end of every round.
+Sandevistans, mantis blades, dermal armor, muscle fibers and the organic Bionic Spinarette. A piece of cyberware
+missing from it is lost at the end of every round.
 
 A character gets an augment three ways:
 
