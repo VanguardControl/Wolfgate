@@ -7,6 +7,7 @@ using Content.Server._NF.Station.Components;
 using Content.Server._WG.AdsIncursion.Systems;
 using Content.Server._WG.BattleLoad;
 using Content.Server._WG.CodaSites;
+using Content.Server._WG.Cyborgs;
 using Content.Server._WG.Encounters.Components;
 using Content.Server._WG.Encounters.Systems;
 using Content.Server._WG.LogInvestigator;
@@ -24,6 +25,7 @@ using Content.Shared.Follower;
 using Content.Shared.Follower.Components;
 using Content.Shared.Mind;
 using Content.Shared.Mobs.Components;
+using Content.Shared.Silicons.StationAi;
 using Content.Shared.Station.Components;
 using Robust.Shared.Configuration;
 using Robust.Shared.GameObjects;
@@ -74,6 +76,9 @@ public sealed class WGFeedbackBatch1205NpcTest
 
             server.EntMan.AddComponent<WolfmedDownedComponent>(pilot);
             Assert.That(pilots.CanHoldHelm(pilot), Is.False, "a Downed pilot keeps flying his ship.");
+
+            pilots.ReleaseHelm(pilot);
+            Assert.That(pilots.TryTakeHelm(pilot, helm), Is.False, "a Downed pilot takes the helm again.");
         });
 
         await pair.CleanReturnAsync();
@@ -130,7 +135,10 @@ public sealed class WGFeedbackBatch1205NpcTest
         await pair.CleanReturnAsync();
     }
 
-    /// <summary>#1781: an NPC ship's vessel AI core is no ghost role once the ship is set up.</summary>
+    /// <summary>
+    /// #1781: an NPC ship's AI core is no ghost role once the ship is set up; the abandoned-core reopener leaves it shut,
+    /// and a core rebuilt there (as a ship repair does) loses its role at the next check.
+    /// </summary>
     [Test]
     public async Task EncounterHullLosesGhostRolesTest()
     {
@@ -138,15 +146,37 @@ public sealed class WGFeedbackBatch1205NpcTest
         var server = pair.Server;
         var map = await pair.CreateTestMap();
 
+        EntityUid core = default, brain = default;
+        await server.WaitPost(() =>
+        {
+            core = server.EntMan.SpawnEntity("PlayerStationAiTSFMC", map.GridCoords);
+            Assert.That(server.System<SharedStationAiSystem>().TryGetHeld(new Entity<StationAiCoreComponent?>(core, null), out brain),
+                "The core spawned empty.");
+        });
+        await server.WaitRunTicks(5);
+
         await server.WaitAssertion(() =>
         {
             var em = server.EntMan;
-            var brain = em.SpawnEntity("StationAiBrainVessel", map.GridCoords);
-            Assert.That(em.HasComponent<GhostRoleComponent>(brain), Is.True, "the vessel AI brain is no ghost role, so this test checks nothing");
+            var reopener = server.System<WGAiCoreGhostRoleSystem>();
+            Assert.That(em.HasComponent<GhostRoleComponent>(brain), Is.True, "the AI brain is no ghost role, so this test checks nothing");
 
             server.System<WGEncounterSystem>().StripGhostRoles(map.Grid.Owner);
-            Assert.That(em.HasComponent<GhostRoleComponent>(brain), Is.False, "the vessel AI core on an NPC ship is still a ghost role.");
+            Assert.That(em.HasComponent<GhostRoleComponent>(brain), Is.False, "the AI core on an NPC ship is still a ghost role.");
             Assert.That(em.HasComponent<GhostTakeoverAvailableComponent>(brain), Is.False);
+
+            reopener.Check();
+            Assert.That(em.HasComponent<GhostRoleComponent>(brain), Is.False, "the abandoned-core reopener gave the NPC core its role back.");
+
+            var rebuilt = em.SpawnEntity("PlayerStationAiVessel", map.GridCoords);
+            Assert.That(server.System<SharedStationAiSystem>().TryGetHeld(new Entity<StationAiCoreComponent?>(rebuilt, null), out var rebuiltBrain),
+                "The rebuilt core spawned empty.");
+            Assert.That(em.HasComponent<GhostRoleComponent>(rebuiltBrain), Is.True, "a rebuilt core spawns without its role, so this checks nothing");
+            reopener.Check();
+            Assert.That(em.HasComponent<GhostRoleComponent>(rebuiltBrain), Is.False, "a core rebuilt on an NPC ship is a ghost role again.");
+
+            em.DeleteEntity(rebuilt);
+            em.DeleteEntity(core);
         });
 
         await pair.CleanReturnAsync();

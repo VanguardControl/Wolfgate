@@ -158,6 +158,18 @@ public sealed partial class WGContractSystem
             record.Sites[index].ContractClaim = null;
     }
 
+    /// <summary>Holds a chain link's site again after a failed start left the offer on the board, if nobody took it since.</summary>
+    private void RestoreHeld(WGContract offer)
+    {
+        if (offer.PreferredSite is not { } index || offer.PlanetGround is not { } ground
+            || !TryComp<WGPlanetPoiComponent>(ground, out var record) || index >= record.Sites.Count)
+            return;
+
+        var site = record.Sites[index];
+        if (site.ExpeditionClaim == null && site.ContractClaim == null)
+            site.ContractClaim = offer.Home;
+    }
+
     /// <summary>Places native hostiles on the site: mostly common ones, tougher ones from tier 2, one boss from tier 4.</summary>
     private void SpawnNatives(WGContract contract, Entity<MapGridComponent> grid, Vector2i range, int tier)
     {

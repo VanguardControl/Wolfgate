@@ -526,10 +526,12 @@ public sealed partial class WGEncounterSystem
 
     /// <summary>
     /// Takes every ghost role off a hull, the brain in its vessel AI core included: a player in one is a stranger to the
-    /// crew who can work its consoles, and the crew turn on him for whatever the ship's guns hit.
+    /// crew who can work its consoles, and the crew turn on him for whatever the ship's guns hit. The hull is marked
+    /// <see cref="WGNoGhostRolesComponent"/>, so an emptied AI core isn't reopened and a repaired one loses its role again.
     /// </summary>
     public void StripGhostRoles(EntityUid grid)
     {
+        EnsureComp<WGNoGhostRolesComponent>(grid);
         var walk = new Stack<EntityUid>();
         walk.Push(grid);
         while (walk.TryPop(out var parent))

@@ -249,6 +249,7 @@ stops. Extorters weigh the four nearest crewed ships and go for the richest hold
 - [`Content.Server/_WG/Encounters/Components/WGEncounterDeedComponent.cs`](Components/WGEncounterDeedComponent.cs)
 - [`Content.Server/_WG/Encounters/Components/WGEncounterGridComponent.cs`](Components/WGEncounterGridComponent.cs)
 - [`Content.Server/_WG/Encounters/Components/WGExtortState.cs`](Components/WGExtortState.cs)
+- [`Content.Server/_WG/Encounters/Components/WGNoGhostRolesComponent.cs`](Components/WGNoGhostRolesComponent.cs)
 - [`Content.Server/_WG/Encounters/Components/WGSalvageClaimComponent.cs`](Components/WGSalvageClaimComponent.cs)
 - [`Content.Server/_WG/Encounters/Components/WGShipDisablerComponent.cs`](Components/WGShipDisablerComponent.cs)
 - [`Content.Server/_WG/Encounters/Systems/BountyContractSystem.Warrants.cs`](Systems/BountyContractSystem.Warrants.cs)

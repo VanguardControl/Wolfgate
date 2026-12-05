@@ -16,6 +16,7 @@ using Content.Shared.Storage.EntitySystems;
 using Content.Shared.Store.Components;
 using Robust.Shared.GameObjects;
 using Robust.Shared.Map;
+using Robust.Shared.Player;
 using Robust.Shared.Prototypes;
 
 namespace Content.IntegrationTests.Tests._WG.Feedback;
@@ -63,6 +64,9 @@ public sealed class WGFeedbackBatch1205ContractsTest
         await using var pair = await PoolManager.GetServerClient(new PoolSettings { Connected = true, Dirty = true });
         var server = pair.Server;
         var map = await pair.CreateTestMap();
+        // A second player of their own, so the cap is shown to be kept per buyer and not shared.
+        var other = await server.AddDummySession();
+        EntityUid buyer = default, stranger = default;
 
         await server.WaitAssertion(() =>
         {
@@ -70,10 +74,11 @@ public sealed class WGFeedbackBatch1205ContractsTest
             var market = em.System<WGTradeMarketSystem>();
             var grid = map.Grid.Owner;
             var profile = market.Profile(grid);
-            var buyer = em.SpawnEntity("MobHuman", map.GridCoords);
-            var minds = em.System<SharedMindSystem>();
-            minds.TransferTo(minds.CreateMind(pair.Player!.UserId, "Test Buyer").Owner, buyer);
-            var stranger = em.SpawnEntity("MobHuman", map.GridCoords);
+            buyer = em.SpawnEntity("MobHuman", map.GridCoords);
+            server.PlayerMan.SetAttachedEntity(pair.Player!, buyer);
+            stranger = em.SpawnEntity("MobHuman", map.GridCoords);
+            server.PlayerMan.SetAttachedEntity(other, stranger);
+            Assert.That(em.HasComponent<ActorComponent>(stranger), Is.True, "Precondition: the second buyer is a player.");
             var vendor = em.SpawnEntity(null, map.GridCoords);
 
             Assert.Multiple(() =>
@@ -83,6 +88,8 @@ public sealed class WGFeedbackBatch1205ContractsTest
                 Assert.That(market.BuyerAllowance(buyer, grid, "TradeGoodLuxuries"), Is.Zero, "The cap didn't count the buyer's crates.");
                 Assert.That(market.BuyerCapRefuses(vendor, buyer, "TradeGoodLuxuries"), Is.True, "A capped buyer was sold another luxury crate.");
                 Assert.That(market.BuyerAllowance(buyer, grid, "TradeGoodSupplies"), Is.EqualTo(int.MaxValue), "An everyday good was capped.");
+                Assert.That(market.BuyerAllowance(stranger, grid, "TradeGoodLuxuries"), Is.EqualTo(profile.BuyerCap),
+                    "One buyer's crates counted against another.");
                 Assert.That(market.BuyerCapRefuses(vendor, stranger, "TradeGoodLuxuries"), Is.False, "One buyer's cap held back another.");
 
                 Assert.That(WGTradeEconomySystem.PopulationScale(profile, profile.PopulationBase), Is.EqualTo(1f));
@@ -90,6 +97,14 @@ public sealed class WGFeedbackBatch1205ContractsTest
                     "Supply didn't grow with the server's population.");
                 Assert.That(WGTradeEconomySystem.PopulationScale(profile, 1000), Is.EqualTo(profile.PopulationMax));
             });
+        });
+
+        await server.WaitPost(() =>
+        {
+            server.PlayerMan.SetAttachedEntity(other, null);
+            server.PlayerMan.SetAttachedEntity(pair.Player!, null);
+            server.EntMan.DeleteEntity(buyer);
+            server.EntMan.DeleteEntity(stranger);
         });
 
         await pair.CleanReturnAsync();

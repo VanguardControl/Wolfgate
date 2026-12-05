@@ -1,6 +1,6 @@
 using System.Linq;
+using Content.Server._WG.Companies;
 using Content.Server._WG.RoundSetup;
-using Content.Shared._Mono.Company;
 using Content.Shared._WG.TradeGoods;
 using Content.Shared.Interaction;
 using Content.Shared.Interaction.Events;
@@ -24,6 +24,7 @@ public sealed partial class WGCargoZoneProjectorSystem : EntitySystem
     [Dependency] private WGCargoDeliveryZoneSystem _zones = default!;
     [Dependency] private SharedTransformSystem _transform = default!;
     [Dependency] private WGRoundSetupSystem _crews = default!;
+    [Dependency] private WGCompanySystem _companies = default!;
 
     public override void Initialize()
     {
@@ -76,6 +77,15 @@ public sealed partial class WGCargoZoneProjectorSystem : EntitySystem
         if (ent.Comp.PendingGrid != grid)
         {
             _popup.PopupEntity(Loc.GetString("wg-bulk-zone-other-grid"), ent.Owner, user);
+            return;
+        }
+
+        // Both corners must still qualify when the zone opens; a first corner that no longer does is taken down and the
+        // projector waits for a new first corner.
+        if (!MayPlace(grid, Transform(pending).Coordinates, ent.Comp.VendorRange))
+        {
+            DeletePending(ent);
+            _popup.PopupEntity(Loc.GetString("wg-bulk-zone-pending-far", ("range", (int) ent.Comp.VendorRange)), ent.Owner, user);
             return;
         }
 
@@ -174,26 +184,26 @@ public sealed partial class WGCargoZoneProjectorSystem : EntitySystem
             || Transform(corner).GridUid is not { } grid || !VendorGrid(grid))
             return true;
 
-        if (TryComp<ActorComponent>(user, out var actor)
-            && (actor.PlayerSession.UserId == placer || _crews.CrewMembers(placer).Contains(actor.PlayerSession.UserId)))
+        if (!TryComp<ActorComponent>(user, out var actor))
+            return false;
+
+        var session = actor.PlayerSession;
+        if (session.UserId == placer || _crews.CrewMembers(placer).Contains(session.UserId))
             return true;
 
-        return comp.PlacerCompany is { } company && company != NoCompany
-               && CompOrNull<CompanyComponent>(user)?.CompanyName.Id == company;
+        // The player-run company, not the job faction everyone on one side shares.
+        return comp.PlacerCompany is { } company && _companies.CompanyIdOf(session) == company;
     }
 
-    /// <summary>Records who placed a corner.</summary>
+    /// <summary>Records who placed a corner, and their player-run company.</summary>
     private void Stamp(EntityUid corner, EntityUid user)
     {
-        if (!TryComp<WGCargoZoneCornerComponent>(corner, out var comp))
+        if (!TryComp<WGCargoZoneCornerComponent>(corner, out var comp) || !TryComp<ActorComponent>(user, out var actor))
             return;
 
-        comp.Placer = CompOrNull<ActorComponent>(user)?.PlayerSession.UserId;
-        comp.PlacerCompany = CompOrNull<CompanyComponent>(user)?.CompanyName.Id;
+        comp.Placer = actor.PlayerSession.UserId;
+        comp.PlacerCompany = _companies.CompanyIdOf(actor.PlayerSession);
     }
-
-    /// <summary>The company everyone outside one belongs to, which grants nobody another's corner.</summary>
-    private const string NoCompany = "None";
 
     /// <summary>Destroys the first corner a projector placed, if it still stands.</summary>
     private void DeletePending(Entity<WGCargoZoneProjectorComponent> ent)

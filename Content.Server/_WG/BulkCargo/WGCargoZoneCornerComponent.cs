@@ -21,10 +21,10 @@ public sealed partial class WGCargoZoneCornerComponent : Component
     [ViewVariables]
     public Vector2i Tile;
 
-    /// <summary>The player who placed it, and their company; on a vendor's station only their crew or company may remove it.</summary>
+    /// <summary>The player who placed it, and their player-run company's id; on a vendor's station only their crew or company may remove it.</summary>
     [ViewVariables]
     public Robust.Shared.Network.NetUserId? Placer;
 
     [ViewVariables]
-    public string? PlacerCompany;
+    public int? PlacerCompany;
 }

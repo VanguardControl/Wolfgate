@@ -285,6 +285,9 @@ public sealed partial class WGContractSystem : EntitySystem
     {
         var now = _timing.CurTime;
         var offerDeadline = contract.Deadline;
+        // A start that rolls another world must not leave the offer pointing there when it fails.
+        var offerGround = contract.PlanetGround;
+        var offerWorld = contract.PlanetWorld;
         contract.Status = WGContractStatus.Active;
         contract.User = holder.User;
         contract.Character = holder.Character;
@@ -313,6 +316,10 @@ public sealed partial class WGContractSystem : EntitySystem
                 contract.Deadline = offerDeadline;
                 contract.Site = null;
                 contract.SiteBounds = null;
+                contract.PlanetGround = offerGround;
+                contract.PlanetWorld = offerWorld;
+                // Cleanup let a chain link's held site go; it keeps it while it stays on the board.
+                RestoreHeld(contract);
                 _dirty = true;
                 return Loc.GetString("wg-contract-error-no-site");
             }

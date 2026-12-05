@@ -984,9 +984,10 @@ public sealed partial class WGContractSystem
     }
 
     /// <summary>
-    /// A random reachable floor tile of a wreck or site clear of tables and machines, else any reachable walkable one.
-    /// On a planet site, floor under the site's roofs comes first, then floor beside its buildings, then the open
-    /// ground. With <paramref name="near"/>, a tile a short walk from that tile instead.
+    /// A random reachable walkable tile of a wreck or site. On a planet site the roof comes first: floor under the site's
+    /// roofs, then floor beside its buildings, then the open ground, and within each of those, floor clear of tables and
+    /// machines before cluttered floor. A wreck takes clear floor before cluttered. With <paramref name="near"/>, a tile a
+    /// short walk from that tile instead.
     /// </summary>
     private EntityCoordinates? FreeTile(Entity<MapGridComponent> grid, Box2i? bounds = null, Vector2i? near = null)
     {
@@ -1122,7 +1123,10 @@ public sealed partial class WGContractSystem
         return _random.Pick(pool);
     }
 
-    /// <summary>The middle of a site's roofed floor, where natives gather before its objective is placed; null if it has none.</summary>
+    /// <summary>
+    /// The reachable roofed tile nearest the middle of a site's roofed floor (else of the floor beside its buildings),
+    /// where natives gather before its objective is placed; null if it has neither.
+    /// </summary>
     private Vector2i? SiteFocus(Entity<MapGridComponent> grid, Box2i bounds)
     {
         var scan = ScanTiles(grid, bounds);
@@ -1132,7 +1136,9 @@ public sealed partial class WGContractSystem
             if (tiles.Count == 0)
                 continue;
 
-            return new Vector2i((int) tiles.Average(t => t.X), (int) tiles.Average(t => t.Y));
+            // The average can fall between two buildings; the tile itself stands on their floor.
+            var middle = new System.Numerics.Vector2((float) tiles.Average(t => t.X), (float) tiles.Average(t => t.Y));
+            return tiles.MinBy(tile => (new System.Numerics.Vector2(tile.X, tile.Y) - middle).LengthSquared());
         }
 
         return null;

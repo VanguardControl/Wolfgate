@@ -389,6 +389,7 @@ public sealed partial class WGPilotDutySystem : EntitySystem
     {
         if (!TryComp<WGPilotDutyComponent>(mob, out var duty)
             || Transform(mob).GridUid is not { } grid
+            || HasComp<WolfmedDownedComponent>(mob)
             || !HasComp<ShuttleComponent>(grid)
             || !IsUsableHelm(console, grid)
             || !_interaction.InRangeUnobstructed(mob, console)
