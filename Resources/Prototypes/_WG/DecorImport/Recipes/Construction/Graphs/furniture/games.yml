@@ -5,6 +5,9 @@
   - node: start
     edges:
     - to: built
+      # Billiards module: a built table's cue rack starts empty.
+      completed:
+      - !type:WGEmptyCueRack {}
       steps:
       - material: Steel
         amount: 2

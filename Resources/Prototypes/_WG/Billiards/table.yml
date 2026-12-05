@@ -58,6 +58,7 @@
     graph: WGBilliardsTable
     node: table
   - type: WGBilliardsTable
+  - type: WGBilliardsCueRack
   - type: UserInterface
     interfaces:
       enum.WGBilliardsUiKey.Key:
@@ -136,6 +137,8 @@
       - tool: Prying
         doAfter: 6
     - to: table
+      completed:
+      - !type:WGEmptyCueRack {}
       steps:
       - material: FloorCarpetGreen
         amount: 4

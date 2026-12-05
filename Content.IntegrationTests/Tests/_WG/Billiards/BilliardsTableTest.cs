@@ -1,6 +1,7 @@
 #nullable enable annotations
 
 using System.Collections.Generic;
+using System.Linq;
 using System.Numerics;
 using Content.Shared._WG.Billiards;
 using Content.Shared.Hands.EntitySystems;
@@ -323,6 +324,57 @@ public sealed class BilliardsTableTest
             Assert.That(comp.Players, Has.Count.EqualTo(1));
             Assert.That(comp.SolidsPlayer, Is.EqualTo(1), "Alice should get stripes back.");
             Assert.That(comp.Players[0].Score, Is.EqualTo(2), "Alice's score counts her two stripes.");
+        });
+
+        await pair.CleanReturnAsync();
+    }
+
+    [Test]
+    public async Task CuesComeFromAndGoBackToTheRack()
+    {
+        await using var pair = await PoolManager.GetServerClient();
+        var server = pair.Server;
+        var map = await pair.CreateTestMap();
+        var em = server.EntMan;
+
+        await server.WaitAssertion(() =>
+        {
+            var maps = em.System<SharedMapSystem>();
+            var hands = em.System<SharedHandsSystem>();
+            var racks = em.System<WGBilliardsCueRackSystem>();
+            for (var x = -1; x <= 1; x++)
+            {
+                for (var y = 0; y <= 1; y++)
+                {
+                    maps.SetTile(map.Grid.Owner, map.Grid.Comp, new Vector2i(x, y), map.Tile.Tile);
+                }
+            }
+
+            var table = em.SpawnEntity("WGBilliardsTable", new EntityCoordinates(map.Grid.Owner, 0.5f, 0.5f));
+            var player = em.SpawnEntity("MobHuman", new EntityCoordinates(map.Grid.Owner, 0.5f, 1.5f));
+            var rack = racks.GetRack(table)!.Value;
+            Assert.That(rack.Comp.Cues, Is.EqualTo(8), "A new table comes with a full rack.");
+
+            Assert.That(racks.TryTakeCue(rack, player), Is.True);
+            Assert.That(rack.Comp.Cues, Is.EqualTo(7));
+            var cue = hands.EnumerateHeld(player).Single(held => em.HasComponent<WGBilliardsCueComponent>(held));
+
+            Assert.That(racks.TryReturnCue(rack, cue), Is.True);
+            Assert.That(rack.Comp.Cues, Is.EqualTo(8));
+            Assert.That(racks.TryReturnCue(rack, em.SpawnEntity("WGBilliardsCue", map.GridCoords)), Is.False,
+                "A full rack took another cue.");
+
+            for (var i = 0; i < 8; i++)
+            {
+                rack.Comp.Cues--;
+            }
+
+            Assert.That(racks.TryTakeCue(rack, player), Is.False, "An empty rack gave a cue.");
+
+            // A table built by hand starts with an empty rack.
+            var built = em.SpawnEntity("WGBilliardsTable", new EntityCoordinates(map.Grid.Owner, 0.5f, 5.5f));
+            new Content.Server._WG.Billiards.WGEmptyCueRack().PerformAction(built, null, em);
+            Assert.That(em.GetComponent<WGBilliardsCueRackComponent>(built).Cues, Is.Zero);
         });
 
         await pair.CleanReturnAsync();

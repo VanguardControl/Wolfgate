@@ -33,6 +33,14 @@ public sealed class BilliardsTableSystem : SharedBilliardsTableSystem
     private static readonly Vector2 Felt = new(BilliardsSimulation.Length, BilliardsSimulation.Width);
     private static readonly Vector2 SpriteExtent = Felt + new Vector2(SpriteMargin * 2f);
     private static readonly Vector2 BallLayerScale = SpriteExtent / SpriteSize;
+
+    /// <summary>The balls canvas texture's own size, in tiles.</summary>
+    private static readonly Vector2 CanvasTiles = new Vector2(96f, 103f) / EyeManager.PixelsPerMeter;
+
+    /// <summary>Draws a multi-piece table's root over its other pieces, which would otherwise hide its balls.</summary>
+    private const uint RootRenderOrder = 1;
+
+    private const float FootprintCheckSeconds = 0.5f;
     private static readonly AudioParams ContactAudio = AudioParams.Default.WithVolume(-6f).WithVariation(0.15f);
 
     [Dependency] private IPrototypeManager _prototype = default!;
@@ -75,8 +83,11 @@ public sealed class BilliardsTableSystem : SharedBilliardsTableSystem
                     shader.SetParameter("background", 0f);
                     shader.SetParameter("guideNormal", Vector2.Zero);
                     display.Shader = shader;
+                    display.Layer = layer;
+                    display.Decor = table.Felt != null || table.FeltInset != null;
                     sprite.LayerSetShader(layer, shader);
-                    _sprite.LayerSetScale((uid, sprite), layer, BallLayerScale);
+                    if (!display.Decor)
+                        _sprite.LayerSetScale((uid, sprite), layer, BallLayerScale);
                 }
             }
 
@@ -84,6 +95,13 @@ public sealed class BilliardsTableSystem : SharedBilliardsTableSystem
 
             if (display.Shader is not { } layerShader)
                 continue;
+
+            if (display.Decor)
+            {
+                UpdateFelt((uid, table, sprite), display, layerShader, frameTime);
+                if (display.Felt == null)
+                    continue;
+            }
 
             // Only push uniforms while something on the table changes: balls rolling, a cue drawn, the view turned.
             var aiming = IsAiming((uid, table));
@@ -98,8 +116,11 @@ public sealed class BilliardsTableSystem : SharedBilliardsTableSystem
             display.WasAiming = aiming;
             display.Facing = facing;
 
-            var feltShift = (-facing.ToAngle()).RotateVec(new Vector2(0f, Apron / 2f));
-            layerShader.SetParameter("origin", new Vector2(-SpriteMargin) - feltShift);
+            if (!display.Decor)
+            {
+                var feltShift = (-facing.ToAngle()).RotateVec(new Vector2(0f, Apron / 2f));
+                layerShader.SetParameter("origin", new Vector2(-SpriteMargin) - feltShift);
+            }
 
             var pull = aiming ? table.AimPower : -1f;
             ApplyShader(display, layerShader, display.Balls, table.AimDirection, pull, 0f);
@@ -145,6 +166,54 @@ public sealed class BilliardsTableSystem : SharedBilliardsTableSystem
         shader.SetParameter("cueDirection", direction);
         shader.SetParameter("cuePull", pull);
         shader.SetParameter("guideLength", guide);
+    }
+
+    /// <summary>
+    /// Fits the balls layer of a table without its own balls art over its felt. On a multi-piece table that is the felt
+    /// of every piece, drawn from the piece holding the game; the others hide theirs.
+    /// </summary>
+    private void UpdateFelt(Entity<WGBilliardsTableComponent, SpriteComponent> ent,
+        Display display,
+        ShaderInstance shader,
+        float frameTime)
+    {
+        display.FootprintCheck -= frameTime;
+        if (display.FootprintCheck > 0f)
+            return;
+
+        display.FootprintCheck = FootprintCheckSeconds;
+        var (uid, table, sprite) = ent;
+
+        var felt = table.Felt;
+        if (table.FeltInset is { } inset)
+        {
+            felt = TryGetFootprint((uid, table), out var bounds)
+                ? new Box2(bounds.Left + inset.Left,
+                    bounds.Bottom + inset.Bottom,
+                    bounds.Right - inset.Right,
+                    bounds.Top - inset.Top)
+                : null;
+        }
+
+        if (Nullable.Equals(felt, display.Felt))
+            return;
+
+        display.Felt = felt;
+        display.Changed = true;
+        _sprite.LayerSetVisible((uid, sprite), display.Layer, felt != null);
+        if (table.MultiTile)
+            sprite.RenderOrder = felt != null ? RootRenderOrder : 0;
+
+        if (felt is not { } box)
+            return;
+
+        // Table units to tiles, along the layer before it is turned upright.
+        var size = table.FeltUpright ? new Vector2(box.Height, box.Width) : box.Size;
+        var tilesPerUnit = size / Felt;
+        _sprite.LayerSetScale((uid, sprite), display.Layer, SpriteExtent * tilesPerUnit / CanvasTiles);
+        _sprite.LayerSetRotation((uid, sprite), display.Layer, table.FeltUpright ? Angle.FromDegrees(90) : Angle.Zero);
+        _sprite.LayerSetOffset((uid, sprite), display.Layer, box.Center);
+        shader.SetParameter("origin", new Vector2(-SpriteMargin));
     }
 
     private static void Roll(Display display, int ball, Vector2 travel)
@@ -285,6 +354,13 @@ public sealed class BilliardsTableSystem : SharedBilliardsTableSystem
         public readonly Vector2[] SpinAxis = new Vector2[BilliardsSimulation.BallCount];
         public readonly Vector2[] SpinTurn = new Vector2[BilliardsSimulation.BallCount];
         public ShaderInstance? Shader;
+        public int Layer;
+
+        /// <summary>The table has no balls art of its own, so its balls layer is fitted to <see cref="Felt"/>.</summary>
+        public bool Decor;
+
+        public Box2? Felt;
+        public float FootprintCheck;
         public BilliardsSimulation? Simulation;
         public bool Changed = true;
         public bool WasAiming;

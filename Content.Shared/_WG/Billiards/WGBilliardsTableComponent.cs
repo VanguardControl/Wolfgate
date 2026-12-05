@@ -18,6 +18,21 @@ public sealed partial class WGBilliardsTableComponent : Component
     [DataField]
     public float Range = 2f;
 
+    /// <summary>
+    /// On a table without its own balls art, where its sprite's felt is, in tiles from the sprite's centre. The client
+    /// draws the balls there.
+    /// </summary>
+    [DataField]
+    public Box2? Felt;
+
+    /// <summary>On a multi-piece table, the rail around the felt, in tiles in from each side of all its pieces.</summary>
+    [DataField]
+    public Box2? FeltInset;
+
+    /// <summary>The felt's long side runs up the sprite rather than across it.</summary>
+    [DataField]
+    public bool FeltUpright;
+
     [DataField, AutoNetworkedField]
     public BilliardsMode Mode = BilliardsMode.Unselected;
 

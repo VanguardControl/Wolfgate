@@ -36,6 +36,16 @@ wg-billiards-examine-lives = { $player }: { $score ->
     [one] 1 life
    *[other] { $score } lives
 }
+wg-billiards-examine-cues = { $count ->
+    [0] Its cue rack is empty.
+    [one] Its rack holds 1 cue.
+   *[other] Its rack holds { $count } cues.
+}
+
+wg-billiards-verb-take-cue = Take a cue
+wg-billiards-verb-return-cue = Put the cue back
+wg-billiards-verb-rack-empty = The rack is empty.
+wg-billiards-verb-rack-full = The rack is full.
 
 wg-billiards-callout-your-turn = Your turn!
 wg-billiards-callout-ball-in-hand = Ball in hand!

@@ -2,19 +2,27 @@
 
 Playable billiards for up to eight players, ported from OmuStation (ProjectOmu/OmuStation#2300 by Natch, code MIT;
 art CC-BY-SA-3.0 by Yuuni). It replaced Wolfgate's two-player Pool module. Using a table, or clicking it with a cue, opens
-the game window; anyone at the table can watch. A player with a billiards cue (`WGBilliardsCue`, crafted from three wood
-planks or bought from the Wolfgate vendor) in a hand picks a game, joins it and shoots on their turn: the mouse aims,
-clicking and pulling back sets the power, clicking again shoots, and right click cancels. With ball in hand, the player
-places the cue ball first.
+the game window; anyone at the table can watch. A player with a billiards cue (`WGBilliardsCue`, taken from the table's
+rack, crafted from three wood planks or bought) in a hand picks a game, joins it and shoots on their turn. Shooting is
+like drawing a bow: press on the felt and pull back away from where the ball should go, further for more power, and let
+go to shoot; right click puts the draw down. With ball in hand, the player places the cue ball first. Without a cue, the
+game menu says to pick one up.
+
+Every playable table has a rack of eight cues (`WGBilliardsCueRack`): right-click it to take one or put one back. A
+multi-piece table's pieces all reach the rack of the piece holding the game. A table built by hand starts with an empty
+rack (`WGEmptyCueRack` in its construction graph), so rebuilding one can't mint cues.
 
 Games: Free play (anyone shoots, no score), Casual (a point per ball sunk), Solids & Stripes (8-ball for two), Killer
 (sink a ball each turn or lose one of three lives) and Fewest shots (solo; a scratch ends it). A seated player can skip
 the turn of one who has walked off, gone down or gone SSD. After two idle minutes anyone with a cue may start over.
 
 Tables: `WGBilliardsTable` (three tiles wide; built from ten planks and four green carpet tiles, or unpacked from
-`WGBilliardsTableFlatpack`), which draws the balls on its own sprite, and the decor pool tables (`CoyoteTableSnooker`
-and its five other pieces, `DarkPackTableWoodBilliard`, `RMCTablePoolTableBlack`, `N14TableCasinoPool`), which show
-the game only in the window.
+`WGBilliardsTableFlatpack`), which draws the balls on its own art, and the decor billiards tables (`CoyoteTableSnooker`
+and its five other pieces, unpacked together from `WGBilliardsTableLargeFlatpack` by `BilliardsKitSystem`;
+`DarkPackTableWoodBilliard`, `RMCTablePoolTableBlack`, `N14TableCasinoPool`). On a decor table the client fits a balls
+layer over the felt its `felt` box names, or on the six-piece table over all its pieces less `feltInset`, drawn from
+the piece holding the game. The flatpacks are sold by the Wolfgate vendor and John Wolfgate, both flatpack vendors and
+Marcus Delgado, and the Booze-O-Mat.
 
 Entry points: `SharedBilliardsTableSystem` (opening, seats, aiming and shots, predicted), the server's
 `BilliardsTableSystem` (resolves each shot and scores it by mode), `BilliardsSimulation` (ball physics), and the
@@ -37,7 +45,7 @@ Additions over the Omu original:
 - **Seating and restarts.** Whoever starts a game takes the first seat. A seated player can't restart a game in
   progress unless they are the only one playing.
 - **Examining a table** shows the game, whose shot it is, and the scores.
-- **Fine aim.** The mouse wheel turns the aim half a degree at a time.
+- **Fine aim.** While drawing, the mouse wheel turns the aim half a degree at a time.
 - **Ship impacts.** An impact jolts every table on the grid. `ShuttleSystem.Impact.cs` raises `WGGridJoltEvent` with
   the velocity it throws loose items at, and the balls roll with it. A jolt is nobody's shot: no turn passes and
   nothing scores. Pocketed balls stay down, a pocketed cue ball comes back in hand, an early 8 is spotted, and a cleared
@@ -61,8 +69,10 @@ CC-BY-SA-3.0 per their `meta.json`. Omu's own construction hook sat in an AGPL-3
 
 ### Server
 
+- [`Content.Server/_WG/Billiards/BilliardsKitSystem.cs`](BilliardsKitSystem.cs)
 - [`Content.Server/_WG/Billiards/BilliardsTableSystem.cs`](BilliardsTableSystem.cs)
 - [`Content.Server/_WG/Billiards/ConstructionReachSystem.cs`](ConstructionReachSystem.cs)
+- [`Content.Server/_WG/Billiards/EmptyCueRack.cs`](EmptyCueRack.cs)
 - [`Content.Server/_WG/Billiards/WGGridJoltEvent.cs`](WGGridJoltEvent.cs)
 
 ### Shared
@@ -71,6 +81,8 @@ CC-BY-SA-3.0 per their `meta.json`. Omu's own construction hook sat in an AGPL-3
 - [`Content.Shared/_WG/Billiards/BilliardsUi.cs`](../../../Content.Shared/_WG/Billiards/BilliardsUi.cs)
 - [`Content.Shared/_WG/Billiards/SharedBilliardsTableSystem.cs`](../../../Content.Shared/_WG/Billiards/SharedBilliardsTableSystem.cs)
 - [`Content.Shared/_WG/Billiards/TilesNotBlocked.cs`](../../../Content.Shared/_WG/Billiards/TilesNotBlocked.cs)
+- [`Content.Shared/_WG/Billiards/WGBilliardsCueRackSystem.cs`](../../../Content.Shared/_WG/Billiards/WGBilliardsCueRackSystem.cs)
+- [`Content.Shared/_WG/Billiards/WGBilliardsKitComponent.cs`](../../../Content.Shared/_WG/Billiards/WGBilliardsKitComponent.cs)
 - [`Content.Shared/_WG/Billiards/WGBilliardsTableComponent.cs`](../../../Content.Shared/_WG/Billiards/WGBilliardsTableComponent.cs)
 - [`Content.Shared/_WG/Billiards/WGConstructionReachEvent.cs`](../../../Content.Shared/_WG/Billiards/WGConstructionReachEvent.cs)
 - [`Content.Shared/_WG/Billiards/WGFlatpackFootprintSystem.cs`](../../../Content.Shared/_WG/Billiards/WGFlatpackFootprintSystem.cs)
@@ -119,7 +131,19 @@ CC-BY-SA-3.0 per their `meta.json`. Omu's own construction hook sat in an AGPL-3
 - [`Content.Server/Shuttles/Systems/ShuttleSystem.Impact.cs`](../../Shuttles/Systems/ShuttleSystem.Impact.cs): anchored furniture with loose parts feels the jolt that throws loose items
 - [`Content.Shared/Construction/SharedFlatpackSystem.cs`](../../../Content.Shared/Construction/SharedFlatpackSystem.cs): a multi-tile footprint check may have refused the unpack
 - [`Resources/migration.yml`](../../../Resources/migration.yml): the Pool module gave way to Billiards
-- [`Resources/Prototypes/_Nuclear14/Entities/Structures/Furniture/table.yml`](../../../Resources/Prototypes/_Nuclear14/Entities/Structures/Furniture/table.yml): playable billiards
-- [`Resources/Prototypes/_RMC14/Entities/Structures/Furniture/Tables/tables_64x64.yml`](../../../Resources/Prototypes/_RMC14/Entities/Structures/Furniture/Tables/tables_64x64.yml): playable billiards, and a clumsy vault bonks like other tables
+- [`Resources/Prototypes/_Mono/Catalogs/VendingMachines/Inventories/flatpackvendpremium.yml`](../../../Resources/Prototypes/_Mono/Catalogs/VendingMachines/Inventories/flatpackvendpremium.yml): billiards tables are furniture, and Marcus Delgado sells this list
+- [`Resources/Prototypes/_NF/Catalog/VendingMachines/Inventories/flatpackvend.yml`](../../../Resources/Prototypes/_NF/Catalog/VendingMachines/Inventories/flatpackvend.yml): billiards tables are furniture
+- [`Resources/Prototypes/_Nuclear14/Entities/Structures/Furniture/table.yml`](../../../Resources/Prototypes/_Nuclear14/Entities/Structures/Furniture/table.yml)
+  - named and drawn as a playable billiards table, its balls on the felt
+  - a balls layer over the felt
+  - playable billiards
+  - where its felt is
+  - a rack of cues
+- [`Resources/Prototypes/_RMC14/Entities/Structures/Furniture/Tables/tables_64x64.yml`](../../../Resources/Prototypes/_RMC14/Entities/Structures/Furniture/Tables/tables_64x64.yml)
+  - a balls layer over the felt
+  - playable billiards, and a clumsy vault bonks like other tables
+  - where its felt is
+  - a rack of cues
+- [`Resources/Prototypes/Catalog/VendingMachines/Inventories/boozeomat.yml`](../../../Resources/Prototypes/Catalog/VendingMachines/Inventories/boozeomat.yml): a bar has a billiards table
 
 <!-- WOLFGATE-GENERATED END -->

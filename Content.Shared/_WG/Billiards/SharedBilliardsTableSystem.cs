@@ -121,6 +121,28 @@ public abstract class SharedBilliardsTableSystem : EntitySystem
         return true;
     }
 
+    /// <summary>
+    /// The tiles a multi-piece table covers, in tiles from this piece's centre. Fails unless this piece holds the game.
+    /// </summary>
+    public bool TryGetFootprint(Entity<WGBilliardsTableComponent> ent, out Box2 bounds)
+    {
+        bounds = default;
+        if (!ent.Comp.MultiTile || !CollectPieces(ent, _pieces) || RootOf(_pieces) != ent.Owner)
+            return false;
+
+        var own = _pieces[0].Tile;
+        var min = own;
+        var max = own;
+        foreach (var piece in _pieces)
+        {
+            min = Vector2i.ComponentMin(min, piece.Tile);
+            max = Vector2i.ComponentMax(max, piece.Tile);
+        }
+
+        bounds = new Box2((Vector2) (min - own) - new Vector2(0.5f), (Vector2) (max - own) + new Vector2(0.5f));
+        return true;
+    }
+
     private static EntityUid RootOf(List<(EntityUid Uid, Vector2i Tile)> pieces)
     {
         var root = pieces[0];

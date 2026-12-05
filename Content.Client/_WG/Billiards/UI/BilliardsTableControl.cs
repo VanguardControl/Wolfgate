@@ -11,7 +11,10 @@ using Robust.Shared.Utility;
 
 namespace Content.Client._WG.Billiards.UI;
 
-/// <summary>The felt seen from above: aim with the mouse, pull back for power, and place the cue ball in hand.</summary>
+/// <summary>
+/// The felt seen from above: press and draw back like a bow to aim and set the power, let go to shoot, and place the
+/// cue ball in hand.
+/// </summary>
 public sealed class BilliardsTableControl : Control
 {
     public const float PixelsPerUnit = 240f;
@@ -22,6 +25,9 @@ public sealed class BilliardsTableControl : Control
     private const float TubeTop = 1f - BilliardsSimulation.BallRadius;
     private const float FallAcceleration = 5f;
     private const float FineAimDegrees = 0.5f;
+
+    /// <summary>How far a draw must go before it sets the aim, so a press doesn't swing it.</summary>
+    private const float MinPullLength = 0.02f;
 
     private static readonly ProtoId<ShaderPrototype> Shader = "WGBilliardsBalls";
     private static readonly SpriteSpecifier TableSprite =
@@ -226,30 +232,28 @@ public sealed class BilliardsTableControl : Control
             return;
         }
 
-        if (_pullStart is { } start)
-        {
-            _power = Math.Clamp(Vector2.Dot(start - mouse, _direction) / FullPull, 0f, 1f);
-        }
-        else
-        {
-            var offset = mouse - balls[BilliardsSimulation.CueBall];
-            if (offset.LengthSquared() < 0.0001f)
-                return;
+        // Like drawing a bow: the shot flies back past where the button went down, harder the further the pull.
+        if (_pullStart is not { } start)
+            return;
 
-            _pointed = Vector2.Normalize(offset);
+        var pull = start - mouse;
+        var length = pull.Length();
+        _power = Math.Clamp(length / FullPull, 0f, 1f);
+        if (length >= MinPullLength)
+        {
+            _pointed = pull / length;
             _direction = _fineAim.RotateVec(_pointed);
         }
 
-        _aiming = true;
         OnAim?.Invoke(_direction, _power);
     }
 
-    /// <summary>The wheel turns the aim a fraction of a degree at a time, for thin cuts.</summary>
+    /// <summary>While drawing, the wheel turns the aim a fraction of a degree at a time, for thin cuts.</summary>
     protected override void MouseWheel(GUIMouseWheelEventArgs args)
     {
         base.MouseWheel(args);
 
-        if (!_canAim || _placing || _pullStart != null || args.Delta.Y == 0f)
+        if (!_canAim || _placing || _pullStart == null || args.Delta.Y == 0f)
             return;
 
         _fineAim += Angle.FromDegrees(FineAimDegrees * MathF.Sign(args.Delta.Y));
@@ -277,18 +281,11 @@ public sealed class BilliardsTableControl : Control
         }
         else if (args.Function == EngineKeyFunctions.UIClick)
         {
-            if (_pullStart == null)
-            {
-                _pullStart = ToTable(args.RelativePixelPosition);
-                _aiming = true;
-                OnAim?.Invoke(_direction, _power);
-            }
-            else if (_power >= SharedBilliardsTableSystem.MinShotPower)
-            {
-                OnShoot?.Invoke(_direction, _power);
-                _fineAim = Angle.Zero;
-                CancelPull();
-            }
+            _pullStart = ToTable(args.RelativePixelPosition);
+            _fineAim = Angle.Zero;
+            _power = 0f;
+            _aiming = true;
+            OnAim?.Invoke(_direction, _power);
         }
         else if (args.Function == EngineKeyFunctions.UIRightClick && _pullStart != null)
         {
@@ -303,6 +300,21 @@ public sealed class BilliardsTableControl : Control
             return;
         }
 
+        args.Handle();
+    }
+
+    /// <summary>Letting go of a full enough draw takes the shot; a short one is put down.</summary>
+    protected override void KeyBindUp(GUIBoundKeyEventArgs args)
+    {
+        base.KeyBindUp(args);
+
+        if (args.Function != EngineKeyFunctions.UIClick || _pullStart == null)
+            return;
+
+        if (_canAim && _power >= SharedBilliardsTableSystem.MinShotPower)
+            OnShoot?.Invoke(_direction, _power);
+
+        CancelPull();
         args.Handle();
     }
 
@@ -378,6 +390,7 @@ public sealed class BilliardsTableControl : Control
     {
         _pullStart = null;
         _power = 0f;
+        _aiming = false;
         OnAim?.Invoke(_direction, _power);
     }
 }

@@ -12,6 +12,11 @@
     layers:
     - state: nv_pooltable
       renderingStrategy: Default
+    # Billiards module: the balls, drawn across the whole table from the piece holding the game.
+    - sprite: _WG/Billiards/billiards_table.rsi
+      state: balls
+      map: ["enum.WGBilliardsTableLayers.Balls"]
+      visible: false
     snapCardinals: false
   - type: Icon
     sprite: _WG/DecorImport/Structures/Furniture/Tables/games.rsi
@@ -38,6 +43,8 @@
   # Billiards module: the six pieces share one game, kept on the bottom left piece.
   - type: WGBilliardsTable
     multiTile: true
+    feltInset: 0.34375,0.65625,0.3125,0.5
+  - type: WGBilliardsCueRack
   - type: UserInterface
     interfaces:
       enum.WGBilliardsUiKey.Key:
@@ -90,7 +97,12 @@
   components:
   - type: Sprite
     sprite: _WG/DecorImport/Structures/Furniture/Tables/games_32x48.rsi
-    state: billiard1
+    layers:
+    - state: billiard1
+    - sprite: _WG/Billiards/billiards_table.rsi
+      state: balls
+      map: ["enum.WGBilliardsTableLayers.Balls"]
+      visible: false
   - type: Icon
     sprite: _WG/DecorImport/Structures/Furniture/Tables/games_32x48.rsi
     state: billiard1
@@ -99,6 +111,9 @@
     base: state
     mode: NoSprite
   - type: WGBilliardsTable
+    felt: -0.375,-0.375,0.375,0.65625
+    feltUpright: true
+  - type: WGBilliardsCueRack
   - type: UserInterface
     interfaces:
       enum.WGBilliardsUiKey.Key:
