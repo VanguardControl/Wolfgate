@@ -10,8 +10,10 @@ using Content.Server.Shuttles.Components;
 using Content.Server.Shuttles.Systems;
 using Content.Server.Station.Systems;
 using Content.Server.StationEvents.Events;
+using Content.Server._WG.Wilderness; // WOLFGATE(Wilderness)
 using Content.Shared._NF.CCVar;
 using Content.Shared._NF.Smuggling.Prototypes;
+using Content.Shared._WG.Wilderness; // WOLFGATE(Wilderness)
 using Content.Shared.Database;
 using Content.Shared.GameTicking;
 using Content.Shared.Hands.Components;
@@ -50,6 +52,7 @@ public sealed partial class DeadDropSystem : EntitySystem
     [Dependency] private SharedGameTicker _ticker = default!;
     [Dependency] private LinkedLifecycleGridSystem _linkedLifecycleGrid = default!;
     [Dependency] private StationRenameWarpsSystems _stationRenameWarps = default!;
+    [Dependency] private WGZoneSystem _zones = default!; // WOLFGATE(Wilderness)
     private ISawmill _sawmill = default!;
 
     private readonly Queue<EntityUid> _drops = [];
@@ -459,6 +462,12 @@ public sealed partial class DeadDropSystem : EntitySystem
         _shuttle.SetIFFColor(grid, component.Color);
         _shuttle.AddIFFFlag(grid, IFFFlags.HideLabel);
 
+        // WOLFGATE(Wilderness) START: a drop pod is a Wilderness, its edge kept off radars like its name
+        var zone = EnsureComp<WGZoneSourceComponent>(grid);
+        zone.Zone = "WGWilderness";
+        zone.Rings = false;
+        // WOLFGATE END
+
         //this is where we set up all the information that FTL is going to need, including a new null entity as a destination target because FTL needs it for reasons?
         //dont ask me im just fulfilling FTL requirements.
         var dropLocation = _random.NextVector2(component.MinimumDistance, component.MaximumDistance);
@@ -469,6 +478,14 @@ public sealed partial class DeadDropSystem : EntitySystem
         {
             return;
         }
+
+        // WOLFGATE(Wilderness) START: a drop pod's ring keeps clear of every Safe Zone and outpost, or the pod isn't sent
+        if (!_zones.TryKeepClear(mapId, ref dropLocation, component.MinimumDistance, component.MaximumDistance, zone))
+        {
+            QueueDel(grid);
+            return;
+        }
+        // WOLFGATE END
 
         var stationName = Loc.GetString(component.Name);
 
