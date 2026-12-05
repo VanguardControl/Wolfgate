@@ -1,0 +1,37 @@
+# Original author: qwerty888 discord(qwertythreeight github)
+
+- type: vessel
+  id: WGCauterizer
+  parent: BaseVessel
+  name: 'AF Cauterizer'
+  description: 'Designed for rapid high risk patient retrieval in high pressure environments, this shielded medical vessel will bring the brave men and women of the TSFMC home. Capable of catching EVA bodies on it''s fore catwalk.'
+  purchasable: false #T1 Voucher
+  price: 160000 # appraised at 127595
+  category: Large # 504 tiles
+  group: Security
+  shuttlePath: /SharedMaps/_WG/Community/af_cauterizer_tsf.yml
+  guidebookPage: null
+  class:
+  - Patrol
+  - Medical
+  - Escort
+  engine:
+  - Plasma
+
+- type: gameMap
+  id: WGCauterizer
+  mapName: 'AF Cauterizer'
+  mapPath: /SharedMaps/_WG/Community/af_cauterizer_tsf.yml
+  minPlayers: 0
+  stations:
+    WGCauterizer:
+      stationProto: StandardFrontierVessel
+      components:
+      - type: StationNameSetup
+        mapNameTemplate: 'Cauterizer TSF{1}'
+        nameGenerator:
+          !type:NanotrasenNameGenerator
+          prefixCreator: '14'
+      - type: StationJobs
+        availableJobs:
+          Contractor: [ 0, 0 ]

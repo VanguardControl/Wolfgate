@@ -114,6 +114,8 @@
     - Calypso
     - Dagger
     - Fracture
+    # WOLFGATE(Community): add Cauterizer to the TSF tier 1 voucher
+    - WGCauterizer
 
 - type: entity
   parent: ShipVoucherTsfT1
