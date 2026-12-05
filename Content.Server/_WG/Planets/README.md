@@ -381,6 +381,7 @@ left dirty, and built again when someone comes near or a path is asked for acros
 
 - [`Content.Shared/_WG/Planets/Administration/PlanetControlEvents.cs`](../../../Content.Shared/_WG/Planets/Administration/PlanetControlEvents.cs)
 - [`Content.Shared/_WG/Planets/CESharedZLevelsSystem.Ghosts.cs`](../../../Content.Shared/_WG/Planets/CESharedZLevelsSystem.Ghosts.cs)
+- [`Content.Shared/_WG/Planets/CESharedZLevelsSystem.Riders.cs`](../../../Content.Shared/_WG/Planets/CESharedZLevelsSystem.Riders.cs)
 - [`Content.Shared/_WG/Planets/CESharedZLevelsSystem.Roofs.cs`](../../../Content.Shared/_WG/Planets/CESharedZLevelsSystem.Roofs.cs)
 - [`Content.Shared/_WG/Planets/CESharedZLevelsSystem.Terrain.cs`](../../../Content.Shared/_WG/Planets/CESharedZLevelsSystem.Terrain.cs)
 - [`Content.Shared/_WG/Planets/Flight/WGApcRepairDoAfterEvent.cs`](../../../Content.Shared/_WG/Planets/Flight/WGApcRepairDoAfterEvent.cs)
@@ -866,6 +867,7 @@ left dirty, and built again when someone comes near or a path is asked for acros
 - [`Content.Shared/_CE/ZLevels/Core/EntitySystems/CESharedZLevelsSystem.Movement.cs`](../../../Content.Shared/_CE/ZLevels/Core/EntitySystems/CESharedZLevelsSystem.Movement.cs)
   - a roof one layer down is something to stand on, not to drop through.
   - planet terrain that isn't loaded is still ground
+  - riders buckled to a moving seat take its level too
 - [`Content.Shared/_CE/ZLevels/Core/EntitySystems/CESharedZLevelsSystem.Update.cs`](../../../Content.Shared/_CE/ZLevels/Core/EntitySystems/CESharedZLevelsSystem.Update.cs)
   - z-motion carried off the z-network is cleared, not kept for the next planet.
   - a ghost never sticks to stairs or stays between levels

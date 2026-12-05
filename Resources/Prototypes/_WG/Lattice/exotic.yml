@@ -87,7 +87,8 @@
   - type: Stack
     count: 1
 
-# While powered, keeps most Drift gain off the ship it is bolted to and holds off the Coda's rot and flesh.
+# While powered, keeps most Drift gain off the ship it is bolted to and stops the Coda's rot and new flesh nodes;
+# flesh that took root before keeps growing.
 - type: entity
   parent: [ BaseStructure, BaseMachinePowered ]
   id: WGLatticeStabiliser

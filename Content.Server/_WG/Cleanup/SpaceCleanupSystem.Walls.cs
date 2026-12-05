@@ -15,12 +15,20 @@ public sealed partial class SpaceCleanupSystem
     /// <summary>How far inside a wall an entity's centre must sit to be stuck; one resting against a wall is reachable.</summary>
     public const float WGStuckDepth = 0.15f;
 
+    // Diagonal component of a probe the full depth out along a 45° face's normal.
+    private const float WGStuckDiagonal = WGStuckDepth * 0.70710678f;
+
+    /// <summary>Probe offsets the full depth out along each axis and each 45° diagonal, the normals of wall faces.</summary>
     private static readonly Vector2[] WGStuckProbes =
     {
         new(WGStuckDepth, 0f),
         new(-WGStuckDepth, 0f),
         new(0f, WGStuckDepth),
         new(0f, -WGStuckDepth),
+        new(WGStuckDiagonal, WGStuckDiagonal),
+        new(-WGStuckDiagonal, WGStuckDiagonal),
+        new(WGStuckDiagonal, -WGStuckDiagonal),
+        new(-WGStuckDiagonal, -WGStuckDiagonal),
     };
 
     private static readonly PhysShapeCircle WGProbe = new(0.001f);
@@ -40,9 +48,11 @@ public sealed partial class SpaceCleanupSystem
         if (HasComp<DoorComponent>(anchored))
             return false;
 
+        // Straight walls and windows block Impassable; diagonal ones carry the whole diagonal glass set, which the
+        // diagonal wall layer contains. Airlocks, machines and tables carry neither.
         var layer = (CollisionGroup) fixture.CollisionLayer;
         if ((layer & CollisionGroup.Impassable) == 0
-            && (layer & CollisionGroup.DiagonalWallLayer) != CollisionGroup.DiagonalWallLayer)
+            && (layer & CollisionGroup.DiagonalGlassLayer) != CollisionGroup.DiagonalGlassLayer)
             return false;
 
         foreach (var offset in WGStuckProbes)

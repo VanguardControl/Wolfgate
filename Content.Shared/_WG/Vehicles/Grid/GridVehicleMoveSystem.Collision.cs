@@ -242,7 +242,8 @@ public sealed partial class GridVehicleMoverSystem : EntitySystem
                         continue;
 
                     // The grille a hull window is set on is as safe from a vehicle too light for the window as the window is.
-                    if (applyEffects &&
+                    // A vehicle that never smashes is blocked by each in turn instead, or the two would shelter each other.
+                    if (applyEffects && mover.CanSmash &&
                         IsShelteredFromSmash(uid, mover, fixtures, body, grid, gridComp, gridTx, aabb, movementAabb, hull, operatorUid, hits, ignoredEntities, candidate, mapId))
                     {
                         continue;

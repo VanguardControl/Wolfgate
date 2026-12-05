@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Numerics;
 using System.Reflection;
 using Content.Server._Mono.Cleanup;
+using Content.Shared._WG.TradeGoods;
 using Content.Shared.Buckle;
 using Content.Shared.Chemistry.Components;
 using Content.Shared.Chemistry.EntitySystems;
@@ -155,6 +156,14 @@ public sealed class WGFeedbackBatch1121GameTest
             }
 
             Assert.That(jammed, Is.GreaterThan(0), "no crate jammed into a wall, so the test proves nothing");
+
+            // Physics never leaves a jammed crate at a set depth, so the paid-for rule a deep one is judged on is checked
+            // directly, against an otherwise identical crate that wasn't traded.
+            var unpaid = server.EntMan.SpawnEntity("TradeGoodLuxuries", new EntityCoordinates(map.Grid.Owner, new Vector2(3.5f, 3.5f)));
+            server.EntMan.RemoveComponent<WGTradeOriginComponent>(unpaid);
+            Assert.That(cleanup.WGCleansIfStuck(crates[0]), Is.False, "a trade crate deep in a wall would be deleted.");
+            Assert.That(cleanup.WGCleansIfStuck(unpaid), Is.True,
+                "an untraded crate deep in a wall is kept too, so the paid-for check proves nothing.");
         });
 
         await pair.CleanReturnAsync();

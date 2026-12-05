@@ -203,9 +203,10 @@ public sealed partial class WGJudgeLineSystem
         var target = call.Kind == WGJudgeLineKind.Adrift ? null : TargetGrid(call);
         if (call.OrderedTo is { } old && old != target && !TerminatingOrDeleted(old))
             _escorts.RemoveAlly(ship.Grid, old);
+        // A hold-off belongs to the hull that caused it; a new target is judged afresh.
+        var wasHoldingOff = call.HoldingOff && call.OrderedTo == target;
         call.OrderedTo = target;
         call.Waypoint = call.Position.Position;
-        var wasHoldingOff = call.HoldingOff;
         call.HoldingOff = false;
         var queue = new List<WGCrewObjective>();
         if (target is { } grid)
@@ -216,9 +217,10 @@ public sealed partial class WGJudgeLineSystem
                 queue.Add(new WGCrewObjective { Kind = WGCrewObjectiveKind.Escort, Target = GetNetEntity(grid), Range = EscortRange });
                 ReportAttackers(ship, grid);
             }
-            else if (TooFastToDock(grid, wasHoldingOff))
+            else if (!DockedWith(ship.Grid, grid) && TooFastToDock(grid, wasHoldingOff))
             {
-                // Docking needs both hulls still; one that won't stop gets rammed. Stay alongside until it slows.
+                // Docking needs both hulls still; one that won't stop gets rammed. Stay alongside until it slows. Already
+                // docked, the Dock order keeps the connection.
                 call.HoldingOff = true;
                 queue.Add(new WGCrewObjective { Kind = WGCrewObjectiveKind.Escort, Target = GetNetEntity(grid), Range = HoldOffRange });
                 if (!wasHoldingOff)
@@ -258,13 +260,17 @@ public sealed partial class WGJudgeLineSystem
             Begin(call, ship);
     }
 
-    /// <summary>Whether a hull moves too fast to dock with; one already held off must slow further before docking resumes.</summary>
+    /// <summary>
+    /// Whether a hull moves too fast to dock with: over <see cref="HoldOffSpeed"/>, or, once held off, until it is under
+    /// <see cref="ResumeDockSpeed"/>.
+    /// </summary>
     public bool TooFastToDock(EntityUid grid, bool holdingOff)
     {
         if (!TryComp<PhysicsComponent>(grid, out var body))
             return false;
 
-        return body.LinearVelocity.Length() > (holdingOff ? ResumeDockSpeed : HoldOffSpeed);
+        var speed = body.LinearVelocity.Length();
+        return holdingOff ? speed >= ResumeDockSpeed : speed > HoldOffSpeed;
     }
 
     /// <summary>Works a call on scene: takes stock on arrival, then deals with the emergency until it is over.</summary>

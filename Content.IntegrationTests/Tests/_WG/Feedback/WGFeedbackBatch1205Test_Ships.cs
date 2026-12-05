@@ -127,26 +127,43 @@ public sealed class WGFeedbackBatch1205ShipsTest
             var physics = server.System<SharedPhysicsSystem>();
             var cleanup = server.System<SpaceCleanupSystem>();
             var grid = map.Grid.Owner;
-            maps.SetTile(grid, map.Grid.Comp, new Vector2i(2, 0), map.Tile.Tile);
+            foreach (var x in new[] { 2, 3, 4 })
+                maps.SetTile(grid, map.Grid.Comp, new Vector2i(x, 0), map.Tile.Tile);
 
             var wall = em.SpawnEntity("WallSolid", new EntityCoordinates(grid, 2.5f, 0.5f));
             var door = em.SpawnEntity("Airlock", map.GridCoords.Offset(new Vector2(0.5f, 0.5f)));
+            // Both triangles fill the half of the tile below its centre's y = x line.
+            var diagonalWall = em.SpawnEntity("WallShuttleDiagonal", new EntityCoordinates(grid, 3.5f, 0.5f));
+            var diagonalWindow = em.SpawnEntity("WindowDiagonal", new EntityCoordinates(grid, 4.5f, 0.5f));
 
-            var wallFix = em.GetComponent<FixturesComponent>(wall).Fixtures.Values.First(f => f.Hard);
-            var wallXf = physics.GetLocalPhysicsTransform(wall);
-            var wallAt = em.GetComponent<TransformComponent>(wall).LocalPosition;
-            var doorFix = em.GetComponent<FixturesComponent>(door).Fixtures.Values.First(f => f.Hard);
-            var doorXf = physics.GetLocalPhysicsTransform(door);
-            var doorAt = em.GetComponent<TransformComponent>(door).LocalPosition;
+            (Robust.Shared.Physics.Dynamics.Fixture Fix, Robust.Shared.Physics.Transform Xf, Vector2 At) Body(EntityUid uid) =>
+                (em.GetComponent<FixturesComponent>(uid).Fixtures.Values.First(f => f.Hard),
+                    physics.GetLocalPhysicsTransform(uid),
+                    em.GetComponent<TransformComponent>(uid).LocalPosition);
+
+            bool Stuck(EntityUid uid, Vector2 offset)
+            {
+                var (fix, xf, at) = Body(uid);
+                return cleanup.WGStuckIn(uid, fix, xf, at + offset);
+            }
+
+            // 0.12 m in from the diagonal face, and further than 0.15 m from the straight ones.
+            var shallowDiagonal = new Vector2(0.2f, 0.2f) + new Vector2(0.12f, -0.12f) * 0.70710678f;
 
             Assert.Multiple(() =>
             {
-                Assert.That(cleanup.WGStuckIn(wall, wallFix, wallXf, wallAt), Is.True,
+                Assert.That(Stuck(wall, Vector2.Zero), Is.True,
                     "an entity in the middle of a wall isn't stuck, so the test proves nothing.");
-                Assert.That(cleanup.WGStuckIn(wall, wallFix, wallXf, wallAt + new Vector2(0.47f, 0f)), Is.False,
+                Assert.That(Stuck(wall, new Vector2(0.47f, 0f)), Is.False,
                     "a crate resting against a wall counts as stuck in it.");
-                Assert.That(cleanup.WGStuckIn(door, doorFix, doorXf, doorAt), Is.False,
+                Assert.That(Stuck(door, Vector2.Zero), Is.False,
                     "an item a closed door shut over counts as stuck in a wall.");
+                Assert.That(Stuck(diagonalWall, new Vector2(0.3f, -0.3f)), Is.True,
+                    "an entity deep in a diagonal wall isn't stuck.");
+                Assert.That(Stuck(diagonalWindow, new Vector2(0.3f, -0.3f)), Is.True,
+                    "an entity deep in a diagonal window isn't stuck.");
+                Assert.That(Stuck(diagonalWall, shallowDiagonal), Is.False,
+                    "an entity 0.12 m inside a diagonal wall's face counts as stuck.");
             });
         });
 
@@ -199,6 +216,9 @@ public sealed class WGFeedbackBatch1205ShipsTest
             Speed((WGJudgeLineSystem.HoldOffSpeed + WGJudgeLineSystem.ResumeDockSpeed) / 2f);
             Assert.That(line.TooFastToDock(grid, false), Is.False, "a slow hull is held off before docking.");
             Assert.That(line.TooFastToDock(grid, true), Is.True, "the judges go in to dock before the hull has slowed right down.");
+
+            Speed(WGJudgeLineSystem.ResumeDockSpeed);
+            Assert.That(line.TooFastToDock(grid, true), Is.True, "the judges go in to dock at exactly the resume speed.");
 
             Speed(0f);
             Assert.That(line.TooFastToDock(grid, true), Is.False, "the judges stay off a stopped hull.");
@@ -270,8 +290,10 @@ public sealed class WGFeedbackBatch1205ShipsTest
             var maps = server.System<SharedMapSystem>();
             var drydock = server.System<WGDrydockSystem>();
 
+            // As BluespaceErrorRule leaves an event grid, and as LinkedLifecycleGridSystem links a piece split off it.
             var vgroid = maps.CreateGridEntity(map.MapId).Owner;
             em.AddComponent<LinkedLifecycleGridParentComponent>(vgroid);
+            em.AddComponent<WGBluespaceEventGridComponent>(vgroid);
             var piece = maps.CreateGridEntity(map.MapId).Owner;
             em.AddComponent<LinkedLifecycleGridChildComponent>(piece).LinkedUid = vgroid;
 
@@ -280,6 +302,12 @@ public sealed class WGFeedbackBatch1205ShipsTest
             em.AddComponent<ShuttleDeedComponent>(bought);
             var boughtPiece = maps.CreateGridEntity(map.MapId).Owner;
             em.AddComponent<LinkedLifecycleGridChildComponent>(boughtPiece).LinkedUid = bought;
+
+            // A bought ship whose deed was taken away, and a piece still linked to it: stale links, not an event.
+            var stripped = maps.CreateGridEntity(map.MapId).Owner;
+            em.AddComponent<LinkedLifecycleGridParentComponent>(stripped);
+            var strippedPiece = maps.CreateGridEntity(map.MapId).Owner;
+            em.AddComponent<LinkedLifecycleGridChildComponent>(strippedPiece).LinkedUid = stripped;
 
             var console = em.SpawnEntity("WGComputerChopShop", new MapCoordinates(0, 0, map.MapId));
             var comp = em.GetComponent<WGDrydockConsoleComponent>(console);
@@ -291,6 +319,8 @@ public sealed class WGFeedbackBatch1205ShipsTest
                 Assert.That(drydock.IsEventGrid(bought), Is.False, "a bought ship counts as an event grid.");
                 Assert.That(drydock.IsEventGrid(boughtPiece), Is.False, "a piece of a bought ship counts as an event grid.");
                 Assert.That(drydock.IsEventGrid(map.Grid.Owner), Is.False, "a plain grid counts as an event grid.");
+                Assert.That(drydock.IsEventGrid(stripped), Is.False, "a deedless bought ship counts as an event grid.");
+                Assert.That(drydock.IsEventGrid(strippedPiece), Is.False, "a stale piece of a bought ship counts as an event grid.");
             });
         });
 
