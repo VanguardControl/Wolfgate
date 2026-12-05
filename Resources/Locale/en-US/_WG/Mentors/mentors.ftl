@@ -147,3 +147,4 @@ wg-mentor-tab-row = { $player }: { $tier }, { $state }, { $duty }. { $resolved }
 wg-mentor-tab-ticket-row = #{ $id } { $date } { $character } ({ $player }), { $mentor }, { $reason }
 wg-mentor-board-col-escalations = Sent to Staff
 wg-mentor-board-fallbacks = Unanswered tickets sent to Staff this period: { $count }
+wg-chat-channel-desc-Mentor = Talk with the other Mentors and Staff.
