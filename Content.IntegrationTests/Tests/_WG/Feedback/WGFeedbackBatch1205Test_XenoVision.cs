@@ -16,7 +16,8 @@ public sealed class WGFeedbackBatch1205XenoVisionTest
     [Test]
     public async Task XenosHaveXenoVisionTest()
     {
-        await using var pair = await PoolManager.GetServerClient();
+        // A disconnected client has its entity systems shut down, so the overlay is only there while connected.
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings { Connected = true });
         var server = pair.Server;
         var client = pair.Client;
 

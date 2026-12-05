@@ -53,6 +53,7 @@ public sealed class WGFeedbackBatch1205BodiesTest
   name: test phone
   components:
   - type: Appearance
+  - type: Speech
   - type: Telephone
     requiresPower: false
     speakerVolume: Speak

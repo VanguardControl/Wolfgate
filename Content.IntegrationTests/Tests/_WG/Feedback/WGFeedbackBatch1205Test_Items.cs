@@ -145,7 +145,8 @@ public sealed class WGFeedbackBatch1205ItemsTest
         EntityUid ore = default;
         await server.WaitAssertion(() =>
         {
-            var borg = em.SpawnEntity("BorgChassisSelectable", map.GridCoords);
+            // A tile off: spawned inside the static magnet, physics pushes the borg out and breaks the do-after on move.
+            var borg = em.SpawnEntity("BorgChassisSelectable", map.GridCoords.Offset(new Vector2(1f, 0f)));
             var magnet = em.SpawnEntity("MachineOreMagnet", map.GridCoords);
             ore = em.SpawnEntity("SteelOre1", map.GridCoords);
             Assert.That(em.GetComponent<HandsComponent>(borg).Count, Is.Zero);
