@@ -23,7 +23,7 @@ Tables: `WGBilliardsTable` (three tiles wide; built from ten planks and four gre
 `WGBilliardsTableFlatpack`), which draws the balls on its own art, and the decor billiards tables (`CoyoteTableSnooker`
 and its five other pieces, unpacked together from `WGBilliardsTableLargeFlatpack` by `BilliardsKitSystem`;
 `DarkPackTableWoodBilliard`, `RMCTablePoolTableBlack`, `N14TableCasinoPool`). On a decor table the client fits a balls
-layer over the felt its `felt` box names, or on the six-piece table over all its pieces less `feltInset`, drawn from
+layer over the felt its `felt` box names, or on the six-piece table over all its pieces less `feltInsetMin` and `feltInsetMax`, drawn from
 the piece holding the game. The flatpacks are sold by the Wolfgate vendor and John Wolfgate, both flatpack vendors and
 Marcus Delgado, and the Booze-O-Mat.
 

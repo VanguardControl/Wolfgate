@@ -43,7 +43,8 @@
   # Billiards module: the six pieces share one game, kept on the bottom left piece.
   - type: WGBilliardsTable
     multiTile: true
-    feltInset: 0.34375,0.65625,0.3125,0.5
+    feltInsetMin: 0.34375,0.65625
+    feltInsetMax: 0.3125,0.5
   # Only the bottom left piece, which holds the game, comes with cues.
   - type: WGBilliardsCueRack
     cues: 0

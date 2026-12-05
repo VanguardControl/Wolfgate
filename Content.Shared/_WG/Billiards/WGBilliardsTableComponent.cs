@@ -25,9 +25,16 @@ public sealed partial class WGBilliardsTableComponent : Component
     [DataField]
     public Box2? Felt;
 
-    /// <summary>On a multi-piece table, the rail around the felt, in tiles in from each side of all its pieces.</summary>
+    /// <summary>
+    /// On a multi-piece table, the rail on the left and bottom of the felt, in tiles in from the edges of all its
+    /// pieces. Set, the client draws the balls there.
+    /// </summary>
     [DataField]
-    public Box2? FeltInset;
+    public Vector2? FeltInsetMin;
+
+    /// <summary>The rail on the right and top of a multi-piece table's felt, in tiles in from its edges.</summary>
+    [DataField]
+    public Vector2 FeltInsetMax;
 
     /// <summary>The felt's long side runs up the sprite rather than across it.</summary>
     [DataField]

@@ -84,7 +84,7 @@ public sealed class BilliardsTableSystem : SharedBilliardsTableSystem
                     shader.SetParameter("guideNormal", Vector2.Zero);
                     display.Shader = shader;
                     display.Layer = layer;
-                    display.Decor = table.Felt != null || table.FeltInset != null;
+                    display.Decor = table.Felt != null || table.FeltInsetMin != null;
                     sprite.LayerSetShader(layer, shader);
                     if (!display.Decor)
                         _sprite.LayerSetScale((uid, sprite), layer, BallLayerScale);
@@ -185,13 +185,10 @@ public sealed class BilliardsTableSystem : SharedBilliardsTableSystem
         var (uid, table, sprite) = ent;
 
         var felt = table.Felt;
-        if (table.FeltInset is { } inset)
+        if (table.FeltInsetMin is { } insetMin)
         {
             felt = TryGetFootprint((uid, table), out var bounds)
-                ? new Box2(bounds.Left + inset.Left,
-                    bounds.Bottom + inset.Bottom,
-                    bounds.Right - inset.Right,
-                    bounds.Top - inset.Top)
+                ? new Box2(bounds.BottomLeft + insetMin, bounds.TopRight - table.FeltInsetMax)
                 : null;
         }
 

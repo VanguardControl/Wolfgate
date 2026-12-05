@@ -66,7 +66,7 @@ public sealed class WGBilliardsCueRackSystem : EntitySystem
 
         if (_net.IsServer)
         {
-            var cue = Spawn(rack.Comp.Cue, Transform(user).Coordinates);
+            var cue = SpawnAtPosition(rack.Comp.Cue, Transform(user).Coordinates);
             _hands.TryPickupAnyHand(user, cue);
         }
 
