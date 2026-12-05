@@ -41,6 +41,24 @@ Small fixes for hot spots found in live server profiles, kept as narrow hooks in
   Console nav states share one walk of the docks for up to half a
   second, or until something docks or undocks (`ShuttleConsoleSystem.WGDocks`). The server answers one player's blip
   requests at most `wg.radar.max_request_hz` times a second (10); lower it under load.
+- Per-tick costs from the 2026-11-29 v295 peak profile (117-128 players), in ms of main thread a second:
+  - Radar blip sort, 11.6: after the first walk, a sort re-checks the filed blips and moves only those that left their
+    square; the paused are held back as the query did, and a queue of 4096 new blips with nobody reading forces a walk.
+  - `ShipStatusSystem.GatherDamage`, 10.1: each swept grid keeps its tile and structure dictionaries instead of growing
+    new ones every second.
+  - `WolfmedWoundOverlaySystem.Refresh`, 12.9: one walk of the body's parts (the set `GetBodyChildren` gives) and one
+    read of each part's wounds per refresh, into reused lists.
+  - `WGOreMagnetSystem.Scan`, 14.7: the storage whitelist turns non-ore away first, and the lookup is approximate with
+    the same centre-distance cut the sight check makes.
+  - `ShipShieldsSystem.FollowWolfgateShieldGrid`, 13.3: reads a map-parented hull's pose directly. Most of the cost is
+    the broadphase refresh of the perimeter's 64+ edges on every hull move, which this leaves.
+  - `IgnitionSourceSystem`, 10.2: lit sources expose their tiles once per atmos step (`AtmosTime`), not every tick.
+- Z-level wall contacts (`CESharedZLevelsSystem.WGWallRegion`): the anchored entities around a grid with an impassable
+  fixture, hard or not, are cached for its bounds plus 4 tiles. They are rescanned when it leaves that region, when one
+  is anchored or unanchored inside it, and at least once a second. Whether one blocks is checked at contact time, so a
+  barrier hardening counts at once, and contacts are still tested against the grid's current tiles. The
+  swept-area rescan ran on every tick a grid moved at all, so the three pieces of one crashed hull, jostling against
+  each other, took a live server from about 6 to 106 ms/s, 92 of it in `CacheWalls` (30 Nov, 01:29 CET).
 - Radar consoles ask for blips at `wg.radar.request_hz` (15 a second) instead of twice a second, so a turning missile
   stops lurching between straight-line guesses, and the console finds each blip's grid from its own coordinates instead
   of a spatial query per blip per frame. `ShuttleNavControl`'s radar interval was zero, which divided by zero and drew
@@ -282,6 +300,7 @@ showed these.
 - [`Content.Server/_WG/Performance/FireControlSystem.WGFireUi.cs`](FireControlSystem.WGFireUi.cs)
 - [`Content.Server/_WG/Performance/GCQueuePrototype.WGMinAge.cs`](GCQueuePrototype.WGMinAge.cs)
 - [`Content.Server/_WG/Performance/GCQueueSystem.WGMinAge.cs`](GCQueueSystem.WGMinAge.cs)
+- [`Content.Server/_WG/Performance/IgnitionSourceSystem.WGExposeRate.cs`](IgnitionSourceSystem.WGExposeRate.cs)
 - [`Content.Server/_WG/Performance/IgnitionSourceSystem.WGLit.cs`](IgnitionSourceSystem.WGLit.cs)
 - [`Content.Server/_WG/Performance/LocalityLoaderSystem.WGDespawn.cs`](LocalityLoaderSystem.WGDespawn.cs)
 - [`Content.Server/_WG/Performance/MetabolizerSystem.WGDueQueue.cs`](MetabolizerSystem.WGDueQueue.cs)
@@ -318,6 +337,7 @@ showed these.
 ### Shared
 
 - [`Content.Shared/_WG/Performance/CESharedZLevelsSystem.WGRaised.cs`](../../../Content.Shared/_WG/Performance/CESharedZLevelsSystem.WGRaised.cs)
+- [`Content.Shared/_WG/Performance/CESharedZLevelsSystem.WGWallRegion.cs`](../../../Content.Shared/_WG/Performance/CESharedZLevelsSystem.WGWallRegion.cs)
 - [`Content.Shared/_WG/Performance/NavMapComponent.WGDelta.cs`](../../../Content.Shared/_WG/Performance/NavMapComponent.WGDelta.cs)
 - [`Content.Shared/_WG/Performance/RoofComponent.WGDelta.cs`](../../../Content.Shared/_WG/Performance/RoofComponent.WGDelta.cs)
 - [`Content.Shared/_WG/Performance/SharedGravitySystem.WGRefresh.cs`](../../../Content.Shared/_WG/Performance/SharedGravitySystem.WGRefresh.cs)
@@ -363,6 +383,7 @@ showed these.
 - [`Content.IntegrationTests/Tests/_WG/Performance/WGGridDeleteWatchTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Performance/WGGridDeleteWatchTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Performance/WGGridFileReaderTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Performance/WGGridFileReaderTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Performance/WGGroundSampleTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Performance/WGGroundSampleTest.cs)
+- [`Content.IntegrationTests/Tests/_WG/Performance/WGIgnitionExposeTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Performance/WGIgnitionExposeTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Performance/WGIgnitionLitTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Performance/WGIgnitionLitTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Performance/WGLightSoundTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Performance/WGLightSoundTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Performance/WGMetabolizerQueueTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Performance/WGMetabolizerQueueTest.cs)
@@ -377,6 +398,7 @@ showed these.
 - [`Content.IntegrationTests/Tests/_WG/Performance/WGRoofDeltaTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Performance/WGRoofDeltaTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Performance/WGSharedWalkTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Performance/WGSharedWalkTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Performance/WGSpawnItemsPriceCacheTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Performance/WGSpawnItemsPriceCacheTest.cs)
+- [`Content.IntegrationTests/Tests/_WG/Performance/WGWallRegionTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Performance/WGWallRegionTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Performance/WGWorldgenChurnTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Performance/WGWorldgenChurnTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Performance/WGZLevelOffsetTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Performance/WGZLevelOffsetTest.cs)
 
@@ -588,7 +610,9 @@ showed these.
   - each drain takes its own tick of the second, not all on one
   - a dry drain searches less often
 - [`Content.Server/GameTicking/Rules/GameRuleSystem.Utility.cs`](../../GameTicking/Rules/GameRuleSystem.Utility.cs): wizden#41390, was IsTileAirBlocked
-- [`Content.Server/IgnitionSource/IgnitionSourceSystem.cs`](../../IgnitionSource/IgnitionSourceSystem.cs): walk a copy of the lit list; a fire this starts can light another source
+- [`Content.Server/IgnitionSource/IgnitionSourceSystem.cs`](../../IgnitionSource/IgnitionSourceSystem.cs)
+  - expose once per atmos step; repeats between steps change nothing
+  - walk a copy of the lit list; a fire this starts can light another source
 - [`Content.Server/Medical/SuitSensors/SuitSensorSystem.cs`](../../Medical/SuitSensors/SuitSensorSystem.cs)
   - finding what's due walks every sensor; NextUpdate keeps the rate
   - the status is built below, once a server is known to be there to take it.
@@ -710,6 +734,8 @@ showed these.
 - [`Content.Shared/_CE/ZLevels/Core/EntitySystems/CESharedZLevelsSystem.Activation.cs`](../../../Content.Shared/_CE/ZLevels/Core/EntitySystems/CESharedZLevelsSystem.Activation.cs)
   - a deleted entity leaves the sprite passes
   - a deleted body leaves the slope set
+- [`Content.Shared/_CE/ZLevels/Core/EntitySystems/CESharedZLevelsSystem.Cache.cs`](../../../Content.Shared/_CE/ZLevels/Core/EntitySystems/CESharedZLevelsSystem.Cache.cs): a removed grid's wall region goes with it
+- [`Content.Shared/_CE/ZLevels/Core/EntitySystems/CESharedZLevelsSystem.cs`](../../../Content.Shared/_CE/ZLevels/Core/EntitySystems/CESharedZLevelsSystem.cs): a wall anchored or unanchored drops the region caches on its grid
 - [`Content.Shared/_CE/ZLevels/Core/EntitySystems/CESharedZLevelsSystem.Movement.cs`](../../../Content.Shared/_CE/ZLevels/Core/EntitySystems/CESharedZLevelsSystem.Movement.cs)
   - reused by OnTileChanged
   - List.Contains per MoveEvent went quadratic in battles
@@ -730,7 +756,9 @@ showed these.
 - [`Content.Shared/_CE/ZLevels/Core/EntitySystems/CESharedZLevelsSystem.Update.cs`](../../../Content.Shared/_CE/ZLevels/Core/EntitySystems/CESharedZLevelsSystem.Update.cs): predicted height joins the sprite passes
 - [`Content.Shared/_CE/ZLevels/Core/EntitySystems/CESharedZLevelsSystem.WallCollision.cs`](../../../Content.Shared/_CE/ZLevels/Core/EntitySystems/CESharedZLevelsSystem.WallCollision.cs)
   - reused by GetWallContacts
+  - cache a region around the grid, not the swept area each tick a jittering grid moves
   - pooled copy, WallCollides removes from the set while we walk it
+  - the grid's bounds are computed once per pass, and the region cache keeps what it holds
 - [`Content.Shared/_Goobstation/Factory/RoboticArmSystem.cs`](../../../Content.Shared/_Goobstation/Factory/RoboticArmSystem.cs): the check was inverted, so the arms never ran
 - [`Content.Shared/_Goobstation/Weapons/SmartGun/SharedLaserPointerSystem.cs`](../../../Content.Shared/_Goobstation/Weapons/SmartGun/SharedLaserPointerSystem.cs)
   - one pointer's aim is taken at most 20 times a second, however often a client sends it

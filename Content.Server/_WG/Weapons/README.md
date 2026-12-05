@@ -4,7 +4,9 @@ Client-predicted guns and some weapon content. The shooter's client fires its ow
 beam, so shots appear the moment they're fired; the server links its copy to the prediction and hides it from the
 shooter. When the server fires fewer rounds than a request predicted (a burst it carried on itself, a late request it
 had already caught up), it names the unfired copies in `WGPredictedShotsRefusedEvent` and the shooter's client drops
-them, so no phantom round flies on. Also material bullet impact and punch sounds ported from Skyrat-tg, a Mosin loadout for the Contractor, and the Strix
+them, so no phantom round flies on. A shot the server fires without the shooter's client predicting it, such as
+an execution, sends `WGAmmoCounterRefreshEvent` so the client redraws that gun's ammo counter
+(`SharedGunSystem.RefreshUnpredictedAmmo`). Also material bullet impact and punch sounds ported from Skyrat-tg, a Mosin loadout for the Contractor, and the Strix
 .357 revolver with extra Vagrant gun loadouts. A revolver's reload and empty treat a chamber whose round is gone, or
 hasn't reached the client yet, as empty, where it used to throw and could take the client down mid-reload.
 
@@ -13,6 +15,16 @@ rifle, the energy gun and the Svalinn fire at 3 a second (the laser cannon at 2,
 cell-fed Svalinn win a shot back every 4 to 6 seconds once they've been idle for 2. Their Heat burns hurt more than gunshot
 wounds (`BurnWound` pain 1.2 a point of severity, in Wolfmed's markers). The standard pulse rifle hits a little harder:
 `RiflePulse`, which the mech pulse gun shares, deals Heat 29.
+
+Ship guns sold or dropped as flatpacks can be unwrenched again: the Rubicon (`WeaponTurretM220`) and the M381 Charon
+reload variant (`WeaponTurretCharonReload`) inherit the anchorable artillery bases (30 s to wrench) instead of
+upstream's unanchorable ones, so a gun unpacked onto a hardpoint isn't stuck there. With those bases both now count
+for pirate `ShipWeapon` bounties and can be pulled, and the Charon also turns (`Rotatable`) while unanchored. The
+Rubicon's own components sit on the abstract `WGWeaponTurretM220Base`; the raiders' ion disruptor (`WGIonDisruptor`)
+builds on it with the unanchorable base, so it has no `Anchorable`, isn't pullable or a bounty item, and keeps
+`RequiresGrid`, so it's destroyed once it drifts off a grid. Capital and station guns that are only built into maps
+stay unanchorable. In the same change asteroid rocks moved to the `StructuralInorganic` damage container
+(AsteroidMining), so they also take the Structural part of ship-collision damage and break up sooner when rammed.
 
 Entry points: the `GunSystem.Prediction` partials (shared, client and server), `impacts.yml` with the sounds under
 `Resources/Audio/_WG/Weapons`, and `WGContractorMosinLoadout`. `WGGunPredictionTest` covers prediction.
@@ -96,13 +108,16 @@ keeps the bolas (`CatcherAmmoTest`).
 ### Shared
 
 - [`Content.Shared/_WG/Weapons/Ranged/Components/WGLoaderAutoFeedComponent.cs`](../../../Content.Shared/_WG/Weapons/Ranged/Components/WGLoaderAutoFeedComponent.cs)
+- [`Content.Shared/_WG/Weapons/Ranged/Events/WGAmmoCounterRefreshEvent.cs`](../../../Content.Shared/_WG/Weapons/Ranged/Events/WGAmmoCounterRefreshEvent.cs)
 - [`Content.Shared/_WG/Weapons/Ranged/Events/WGPredictedShotsRefusedEvent.cs`](../../../Content.Shared/_WG/Weapons/Ranged/Events/WGPredictedShotsRefusedEvent.cs)
+- [`Content.Shared/_WG/Weapons/Ranged/Systems/SharedGunSystem.AmmoRefresh.cs`](../../../Content.Shared/_WG/Weapons/Ranged/Systems/SharedGunSystem.AmmoRefresh.cs)
 - [`Content.Shared/_WG/Weapons/Ranged/Systems/SharedGunSystem.Prediction.cs`](../../../Content.Shared/_WG/Weapons/Ranged/Systems/SharedGunSystem.Prediction.cs)
 
 ### Client
 
 - [`Content.Client/_WG/Weapons/Melee/MeleeWeaponSystem.SecondaryKey.cs`](../../../Content.Client/_WG/Weapons/Melee/MeleeWeaponSystem.SecondaryKey.cs)
 - [`Content.Client/_WG/Weapons/Ranged/Systems/GunSystem.Prediction.cs`](../../../Content.Client/_WG/Weapons/Ranged/Systems/GunSystem.Prediction.cs)
+- [`Content.Client/_WG/Weapons/Ranged/Systems/WGAmmoCounterRefreshSystem.cs`](../../../Content.Client/_WG/Weapons/Ranged/Systems/WGAmmoCounterRefreshSystem.cs)
 - [`Content.Client/_WG/Weapons/Ranged/Systems/WGPredictedShotRefusalSystem.cs`](../../../Content.Client/_WG/Weapons/Ranged/Systems/WGPredictedShotRefusalSystem.cs)
 
 ### Integration tests
@@ -123,6 +138,7 @@ keeps the bolas (`CatcherAmmoTest`).
 - [`Content.IntegrationTests/Tests/_WG/Weapons/WGHullImpactTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Weapons/WGHullImpactTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Weapons/WGHullTunnelTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Weapons/WGHullTunnelTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Weapons/WGLoaderAutoFeedTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Weapons/WGLoaderAutoFeedTest.cs)
+- [`Content.IntegrationTests/Tests/_WG/Weapons/WGShipGunAnchoringTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Weapons/WGShipGunAnchoringTest.cs)
 
 ### Prototypes
 
@@ -248,6 +264,7 @@ keeps the bolas (`CatcherAmmoTest`).
   - fired as its own predicted copy
   - draw the beam now rather than waiting for the server's
   - the server fires the hitscan, so don't leak the client-side ammo
+- [`Content.Server/_DV/Execution/ExecutionSystem.cs`](../../_DV/Execution/ExecutionSystem.cs): redraw the executor's ammo counter after this unpredicted shot
 - [`Content.Server/_RMC14/Weapons/Ranged/Prediction/GunPredictionSystem.cs`](../../_RMC14/Weapons/Ranged/Prediction/GunPredictionSystem.cs)
   - unused, RequestShootEvent is handled by SharedGunSystem.OnShootRequest now
   - RequestShootEvent is handled once, by SharedGunSystem.OnShootRequest
@@ -308,7 +325,11 @@ keeps the bolas (`CatcherAmmoTest`).
 - [`Resources/Prototypes/_Mono/Entities/Objects/Weapons/Guns/Projectiles/hitscan.yml`](../../../Resources/Prototypes/_Mono/Entities/Objects/Weapons/Guns/Projectiles/hitscan.yml): was 25; the pulse rifle hits a little harder
 - [`Resources/Prototypes/_Mono/Entities/Objects/Weapons/Guns/registered_loadout_cases.yml`](../../../Resources/Prototypes/_Mono/Entities/Objects/Weapons/Guns/registered_loadout_cases.yml): Extra guns for Vagrants, from libertyvend.
 - [`Resources/Prototypes/_Mono/Entities/Objects/Weapons/Guns/SMGs/nt.yml`](../../../Resources/Prototypes/_Mono/Entities/Objects/Weapons/Guns/SMGs/nt.yml): a full-auto SMG is no sidearm, so the revolver base's shield exemption is switched off
-- [`Resources/Prototypes/_Mono/Entities/SpaceArtillery/SpaceArtillery/Kinetic/charon_launcher.yml`](../../../Resources/Prototypes/_Mono/Entities/SpaceArtillery/SpaceArtillery/Kinetic/charon_launcher.yml): refill from linked ammo loaders after each shot
+- [`Resources/Prototypes/_Mono/Entities/SpaceArtillery/SpaceArtillery/Energy/launcher.yml`](../../../Resources/Prototypes/_Mono/Entities/SpaceArtillery/SpaceArtillery/Energy/launcher.yml): sold and dropped as a flatpack, so it must unwrench; upstream #4041 made it unanchorable
+- [`Resources/Prototypes/_Mono/Entities/SpaceArtillery/SpaceArtillery/Kinetic/charon_launcher.yml`](../../../Resources/Prototypes/_Mono/Entities/SpaceArtillery/SpaceArtillery/Kinetic/charon_launcher.yml)
+  - sold and dropped as a flatpack (M381Flatpack), so it must unwrench
+  - a spinal gun takes as long to wrench as the other heavy guns, not the cartridge base's 10 s
+  - refill from linked ammo loaders after each shot
 - [`Resources/Prototypes/_Mono/Entities/SpaceArtillery/SpaceArtillery/Kinetic/projectiles.yml`](../../../Resources/Prototypes/_Mono/Entities/SpaceArtillery/SpaceArtillery/Kinetic/projectiles.yml): the wide circle is for rounds and things adrift, not for people behind a hull
 - [`Resources/Prototypes/_Mono/Entities/SpaceArtillery/SpaceArtillery/Kinetic/standardlarge_kinetic.yml`](../../../Resources/Prototypes/_Mono/Entities/SpaceArtillery/SpaceArtillery/Kinetic/standardlarge_kinetic.yml): refill from linked ammo loaders after each shot
 - [`Resources/Prototypes/_Mono/Entities/Structures/Machines/lathe.yml`](../../../Resources/Prototypes/_Mono/Entities/Structures/Machines/lathe.yml): give judges attachments
