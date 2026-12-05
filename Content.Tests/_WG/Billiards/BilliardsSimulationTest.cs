@@ -34,6 +34,42 @@ public sealed class BilliardsSimulationTest
     }
 
     [Test]
+    public void JoltPartwayLandsOnTheBallsWhereTheyAre()
+    {
+        var balls = BilliardsSimulation.Rack();
+        var shot = new Vector2(3f, 0f);
+        var jolt = new Vector2(0f, 1.5f);
+        const float at = 0.1f;
+
+        var plain = new BilliardsSimulation(balls, shot);
+        var jolted = new BilliardsSimulation(balls, shot, jolt, at);
+        plain.AdvanceTo(at - 0.01f);
+        jolted.AdvanceTo(at - 0.01f);
+        Assert.That(jolted.Positions, Is.EqualTo(plain.Positions), "The jolt landed before its time.");
+
+        plain.AdvanceTo(at + 0.05f);
+        jolted.AdvanceTo(at + 0.05f);
+        Assert.That(jolted.Positions[5].Y, Is.GreaterThan(plain.Positions[5].Y),
+            "A ball at rest in the rack should roll with the jolt once it lands.");
+
+        jolted.Finish();
+        Assert.That(jolted.Elapsed, Is.GreaterThan(at));
+    }
+
+    [Test]
+    public void JoltPartwayStillLandsAfterTheBallsStop()
+    {
+        // A gentle shot that stops before the jolt lands: the jolt still sets the balls rolling.
+        var balls = BilliardsSimulation.Rack();
+        var simulation = new BilliardsSimulation(balls, Vector2.Zero, new Vector2(1f, 0f), 0.5f);
+        simulation.AdvanceTo(0.4f);
+        Assert.That(simulation.Positions[BilliardsSimulation.CueBall], Is.EqualTo(BilliardsSimulation.HeadSpot));
+
+        simulation.Finish();
+        Assert.That(simulation.Positions[BilliardsSimulation.CueBall].X, Is.GreaterThan(BilliardsSimulation.HeadSpot.X));
+    }
+
+    [Test]
     public void CueBallCannotBePlacedOnABallOrPocketOrRail()
     {
         var balls = BilliardsSimulation.Rack();

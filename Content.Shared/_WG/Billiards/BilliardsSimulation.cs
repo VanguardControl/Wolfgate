@@ -47,21 +47,34 @@ public sealed class BilliardsSimulation
     public readonly List<int> PocketOrder = new();
 
     private readonly Vector2[] _velocities = new Vector2[BallCount];
+    private readonly Vector2 _jolt;
     private int _steps;
     private bool _moving;
 
+    /// <summary>The step a jolt partway through the shot lands on, or -1 once it has (or if there is none).</summary>
+    private int _joltStep = -1;
+
     /// <param name="jolt">Velocity given to every ball on the table, as when the ship it stands on is hit.</param>
-    public BilliardsSimulation(IReadOnlyList<BilliardsBall> balls, Vector2 cueVelocity, Vector2 jolt = default)
+    /// <param name="joltAt">Seconds into the shot the jolt lands; zero gives it to the balls at rest.</param>
+    public BilliardsSimulation(IReadOnlyList<BilliardsBall> balls,
+        Vector2 cueVelocity,
+        Vector2 jolt = default,
+        float joltAt = 0f)
     {
         for (var ball = 0; ball < BallCount; ball++)
         {
             Positions[ball] = balls[ball].Position;
             Pocketed[ball] = balls[ball].Pocketed;
-            if (Pocketed[ball])
-                continue;
+        }
 
-            _velocities[ball] = jolt;
-            _moving |= jolt != Vector2.Zero;
+        if (jolt != Vector2.Zero && joltAt > 0f && float.IsFinite(joltAt))
+        {
+            _jolt = jolt;
+            _joltStep = Math.Clamp((int) MathF.Round(joltAt / StepSeconds), 1, MaxSteps - 1);
+        }
+        else
+        {
+            Jolt(jolt);
         }
 
         if (Pocketed[CueBall])
@@ -69,6 +82,25 @@ public sealed class BilliardsSimulation
 
         _velocities[CueBall] += cueVelocity;
         _moving |= _velocities[CueBall] != Vector2.Zero;
+    }
+
+    /// <summary>Whether the balls still roll, or a jolt is yet to land on them.</summary>
+    private bool Running => _moving || _joltStep >= 0;
+
+    /// <summary>Adds the velocity to every ball still on the table.</summary>
+    private void Jolt(Vector2 jolt)
+    {
+        if (jolt == Vector2.Zero)
+            return;
+
+        for (var ball = 0; ball < BallCount; ball++)
+        {
+            if (Pocketed[ball])
+                continue;
+
+            _velocities[ball] += jolt;
+            _moving = true;
+        }
     }
 
     public int Contacts { get; private set; }
@@ -155,7 +187,7 @@ public sealed class BilliardsSimulation
 
     public void AdvanceTo(float seconds)
     {
-        while (_moving && Elapsed + StepSeconds <= seconds)
+        while (Running && Elapsed + StepSeconds <= seconds)
         {
             Step();
         }
@@ -163,7 +195,7 @@ public sealed class BilliardsSimulation
 
     public void Finish()
     {
-        while (_moving)
+        while (Running)
         {
             Step();
         }
@@ -182,6 +214,12 @@ public sealed class BilliardsSimulation
 
     private void Step()
     {
+        if (_steps == _joltStep)
+        {
+            _joltStep = -1;
+            Jolt(_jolt);
+        }
+
         _steps++;
 
         for (var ball = 0; ball < BallCount; ball++)

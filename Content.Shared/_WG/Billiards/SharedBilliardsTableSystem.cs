@@ -626,6 +626,7 @@ public abstract class SharedBilliardsTableSystem : EntitySystem
         var table = ent.Comp;
         table.ShotVelocity = direction * (power * BilliardsSimulation.MaxSpeed);
         table.Jolt = Vector2.Zero;
+        table.JoltAt = 0f;
         table.Shots++;
         table.Aimer = null;
         table.AimPower = 0f;

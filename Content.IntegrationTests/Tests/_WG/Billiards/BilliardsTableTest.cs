@@ -623,6 +623,74 @@ public sealed class BilliardsTableTest
     }
 
     [Test]
+    public async Task JoltDuringAShotSpoilsItAndTheShooterGoesAgain()
+    {
+        await using var pair = await PoolManager.GetServerClient();
+        var server = pair.Server;
+        var map = await pair.CreateTestMap();
+        var em = server.EntMan;
+        var ui = em.System<SharedUserInterfaceSystem>();
+        EntityUid table = default;
+        int shots = default;
+
+        await server.WaitAssertion(() =>
+        {
+            var maps = em.System<SharedMapSystem>();
+            for (var x = -1; x <= 1; x++)
+            {
+                for (var y = 0; y <= 1; y++)
+                {
+                    maps.SetTile(map.Grid.Owner, map.Grid.Comp, new Vector2i(x, y), map.Tile.Tile);
+                }
+            }
+
+            table = em.SpawnEntity("WGBilliardsTable", new EntityCoordinates(map.Grid.Owner, 0.5f, 0.5f));
+            var hands = em.System<SharedHandsSystem>();
+            var players = new List<EntityUid>();
+            foreach (var x in new[] { 0.5f, -0.5f })
+            {
+                var player = em.SpawnEntity("MobHuman", new EntityCoordinates(map.Grid.Owner, x, 1.5f));
+                var cue = em.SpawnEntity("WGBilliardsCue", em.GetComponent<TransformComponent>(player).Coordinates);
+                Assert.That(hands.TryPickupAnyHand(player, cue), Is.True);
+                em.EventBus.RaiseLocalEvent(table, new ActivateInWorldEvent(player, table, true));
+                players.Add(player);
+            }
+
+            ui.RaiseUiMessage(table, WGBilliardsUiKey.Key, new BilliardsNewGameMessage(BilliardsMode.Casual) { Actor = players[0] });
+            ui.RaiseUiMessage(table, WGBilliardsUiKey.Key, new BilliardsJoinMessage { Actor = players[1] });
+            ui.RaiseUiMessage(table, WGBilliardsUiKey.Key, new BilliardsShootMessage(Vector2.UnitX, 1f) { Actor = players[0] });
+            var comp = em.GetComponent<WGBilliardsTableComponent>(table);
+            Assert.That(comp.ShotEnd, Is.Not.Null, "Alice's break should be rolling.");
+            var start = comp.ShotStart;
+            var velocity = comp.ShotVelocity;
+            shots = comp.Shots;
+
+            var jolt = new Content.Server._WG.Billiards.WGGridJoltEvent(map.Grid.Owner, new Vector2(0f, 4f));
+            em.EventBus.RaiseEvent(EventSource.Local, ref jolt);
+            Assert.That(comp.ShotStart, Is.EqualTo(start), "The jolt should join the rolling shot, not restart it.");
+            Assert.That(comp.ShotVelocity, Is.EqualTo(velocity), "The shot's own strike should stand.");
+            Assert.That(comp.JoltAt, Is.GreaterThan(0f));
+            Assert.That(comp.Jolt, Is.Not.EqualTo(Vector2.Zero));
+        });
+
+        await pair.RunSeconds(BilliardsSimulation.MaxSeconds + 1f);
+
+        await server.WaitAssertion(() =>
+        {
+            var comp = em.GetComponent<WGBilliardsTableComponent>(table);
+            Assert.That(comp.ShotEnd, Is.Null, "The spoiled shot should have settled.");
+            Assert.That(comp.Jolt, Is.EqualTo(Vector2.Zero));
+            Assert.That(comp.JoltAt, Is.Zero);
+            Assert.That(comp.Shots, Is.EqualTo(shots + 1));
+            Assert.That(comp.Turn, Is.EqualTo(0), "A spoiled shot passed Alice's turn.");
+            Assert.That(comp.AwaitingBreak, Is.True, "A spoiled break should be taken again.");
+            Assert.That(comp.Players.All(player => player.Score == 0), Is.True, "A spoiled shot scored.");
+        });
+
+        await pair.CleanReturnAsync();
+    }
+
+    [Test]
     public async Task GridJoltRollsTheBallsWithoutTakingATurn()
     {
         await using var pair = await PoolManager.GetServerClient();

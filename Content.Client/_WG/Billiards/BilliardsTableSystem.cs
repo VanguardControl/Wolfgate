@@ -329,13 +329,15 @@ public sealed class BilliardsTableSystem : SharedBilliardsTableSystem
             || display.Shots != table.Shots
             || display.ShotVelocity != table.ShotVelocity
             || display.Jolt != table.Jolt
+            || !display.JoltAt.Equals(table.JoltAt)
             || display.ShotStart != table.ShotStart)
         {
-            simulation = new BilliardsSimulation(table.Balls, table.ShotVelocity, table.Jolt);
+            simulation = new BilliardsSimulation(table.Balls, table.ShotVelocity, table.Jolt, table.JoltAt);
             display.Simulation = simulation;
             display.Shots = table.Shots;
             display.ShotVelocity = table.ShotVelocity;
             display.Jolt = table.Jolt;
+            display.JoltAt = table.JoltAt;
             display.ShotStart = table.ShotStart;
             display.Contacts = 0;
             display.NextContactSound = 0f;
@@ -393,6 +395,7 @@ public sealed class BilliardsTableSystem : SharedBilliardsTableSystem
         public Vector2 ShotVelocity;
 
         public Vector2 Jolt;
+        public float JoltAt;
         public TimeSpan? ShotStart;
         public bool Changed = true;
         public bool WasAiming;
