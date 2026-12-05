@@ -152,3 +152,30 @@
   - type: HardpointAnchorableOnly
     class: Ballistic
     size: Medium
+
+# WOLFGATE
+- type: entity
+  id: WeaponTurretTarnyxReloadBurst
+  name: BLACKOUT 90mm Burst EMP Cannon
+  parent: WeaponTurretTarnyxReload
+  suffix: Medium, T2 - Infinite EMP, Burst
+  description: A EMP cannon of syndicate origin from the corporate wars. The Blackout fires a burst of three EMP shells, used to shut down unshielded NanoTrasen frigates in ages past.
+  components:
+  - type: Sprite
+    sprite: _Mono/Objects/ShuttleWeapons/tarnyx_burst.rsi
+    layers:
+    - state: space_artillery
+  - type: Gun
+    fireRate: 2
+    burstCooldown: 15
+    burstFireRate: 2
+    shotsPerBurst: 3
+    selectedMode: Burst
+    availableModes:
+    - Burst
+    minAngle: 0
+    maxAngle: 6
+    angleIncrease: 2.5
+    angleDecay: 20
+    projectileSpeed: 400
+    shootThermalSignature: 8000000
