@@ -129,7 +129,18 @@ public sealed partial class WGCodaSiteSystem
                 continue;
             }
 
-            // Nor does anyone take a ghost role there, whose gear would crumble once they left.
+            // Every machine with a window goes: no shopping, selling or broadcasting from the Echo.
+            if (HasComp<UserInterfaceComponent>(ent) && !HasComp<DoorComponent>(ent) && !HasComp<ItemComponent>(ent)
+                && !IsSomeone(ent))
+            {
+                if (xform.Anchored)
+                    posts.Add((xform.Coordinates, proto));
+                QueueDel(ent);
+                continue;
+            }
+
+            // After the machines, so a machine that also offers a ghost role (an AI core) still leaves a post where
+            // it stood. Nor does anyone take a ghost role there, whose gear would crumble once they left.
             if ((HasComp<GhostRoleComponent>(ent) || HasComp<GhostRoleMobSpawnerComponent>(ent)) && !HasComp<ActorComponent>(ent))
             {
                 QueueDel(ent);
@@ -139,16 +150,6 @@ public sealed partial class WGCodaSiteSystem
             // Its trade chutes and traders go too, so it is no market and posts no deliveries.
             if (HasComp<DispenserComponent>(ent) || (HasComp<TraderComponent>(ent) && !HasComp<ActorComponent>(ent)))
             {
-                QueueDel(ent);
-                continue;
-            }
-
-            // Every machine with a window goes: no shopping, selling or broadcasting from the Echo.
-            if (HasComp<UserInterfaceComponent>(ent) && !HasComp<DoorComponent>(ent) && !HasComp<ItemComponent>(ent)
-                && !IsSomeone(ent))
-            {
-                if (xform.Anchored)
-                    posts.Add((xform.Coordinates, proto));
                 QueueDel(ent);
                 continue;
             }
