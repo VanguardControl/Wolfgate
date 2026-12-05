@@ -103,10 +103,12 @@ The channel selector opens a list in columns, each channel with its prefix and a
 (`wg-chat-channel-desc-*`). The first column is Local, Whisper, Emotes and Subtle, then LOOC and SOOC, then OOC, Dead,
 Admin and Event. Beside it stands Radio with the player's own radio channels, read from the headset in their ears slot
 and a borg's built-in radio (`ChatUIController.WgRadioChannels`, sorted by name), and Collective Mind when the body has
-one. More than twelve rows of radio start another column. The list opens above the button, its left edge on the
-button's, or below it when above has no room, and it is always moved as far as it takes to stay on the screen
-(`ChannelSelectorButton.WgPopupOrigin`). It used to open beside the chat window, which put it in the middle of the
-screen for anyone whose chat window filled a side of it.
+one. More than twelve rows of radio start another column. The list opens left of the button, its foot level with the
+button's, so it covers none of the chat; it is moved just clear of the chat window's frame when the window's left
+edge is the one the button sits on (`WgWindowSlack`). With no room on the left it opens right of that window, or above
+the button, and it is always moved as far as it takes to stay on the screen (`ChannelSelectorButton.WgPopupOrigin`).
+It used to be placed by the chat window's box alone, which can stand away from the button (docked in the cockpit, or
+shrunk while its log is collapsed or popped out), and some players got the list in the middle of the screen.
 
 The button shows the channel's icon and name over a bar of the characters left. The bar is always there, full while
 the box is empty, and is a control laid out under the label (`WGRemainingBar`), so it shows wherever the label does.
@@ -357,7 +359,7 @@ script's list and run it (its docstring has the steps).
   - partial, for the remembered radio channel
   - a radio channel picked under Radio
   - the channel's icon and the characters-left bar
-  - the list is as tall as its channels and opens above the button
+  - the list is as tall as its channels and opens left of the button, clear of the chat
   - Subtle picked from the list opens its composer
   - leaving Radio forgets its picked channel
   - Radio shows its picked channel, and a typed prefix that overrides the selection says so

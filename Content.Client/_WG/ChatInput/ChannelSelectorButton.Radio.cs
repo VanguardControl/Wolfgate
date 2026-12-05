@@ -1,4 +1,5 @@
 using System.Numerics;
+using Content.Client.UserInterface.Systems.Chat.Widgets;
 using Content.Shared.Chat;
 using Content.Shared.Radio;
 using Robust.Client.UserInterface;
@@ -57,27 +58,70 @@ public sealed partial class ChannelSelectorButton
         WgKeepLabel();
     }
 
-    /// <summary>As large as the list, against the button; see <see cref="WgPopupOrigin"/>.</summary>
+    /// <summary>The space between the list and the chat window it opens beside.</summary>
+    public const float WgPopupGap = 4;
+
+    /// <summary>
+    /// How far left of the button the chat window's edge may be and still count as the edge the button sits on: the
+    /// panel's border and padding.
+    /// </summary>
+    public const float WgWindowSlack = 24;
+
+    /// <summary>As large as the list, left of the button and clear of the chat window; see <see cref="WgPopupOrigin"/>.</summary>
     private UIBox2 WgPopupBox()
     {
         // The headset may have changed since the list was last open.
         Popup.WgLayoutColumns();
         var size = Popup.WgContentSize();
         var screen = UserInterfaceManager.RootControl.Size;
-        return UIBox2.FromDimensions(WgPopupOrigin(GlobalPosition, Height, size, screen), size);
+
+        UIBox2? window = null;
+        for (var at = Parent; at != null; at = at.Parent)
+        {
+            if (at is not ChatBox box)
+                continue;
+
+            window = box.GlobalRect;
+            break;
+        }
+
+        return UIBox2.FromDimensions(WgPopupOrigin(GlobalPosition, Height, window, size, screen), size);
     }
 
     /// <summary>
-    /// Where a list of <paramref name="size"/> opens for a button at <paramref name="button"/>: above it, its left edge
-    /// on the button's, or below it when above has no room. It is then moved as far as it takes to stay on the screen.
-    /// It always opens against the button: a chat window can fill a whole side of the screen, and a list placed by the
-    /// window's edge then opened in the middle of it.
+    /// Where a list of <paramref name="size"/> opens for a button at <paramref name="button"/>: left of the button, its
+    /// foot level with the button's, so it covers none of the chat. It is placed by the button, not by the chat
+    /// <paramref name="window"/>, whose box can stand away from the button (docked in the cockpit, or shrunk while its
+    /// log is collapsed or popped out) and then put the list in the middle of the screen. The window only moves it
+    /// clear of its frame when its left edge is the one the button sits on. With no room on the left it opens right of
+    /// that window, or above the button, and it is then moved as far as it takes to stay on the screen.
     /// </summary>
-    public static Vector2 WgPopupOrigin(Vector2 button, float buttonHeight, Vector2 size, Vector2 screen)
+    public static Vector2 WgPopupOrigin(Vector2 button, float buttonHeight, UIBox2? window, Vector2 size, Vector2 screen)
     {
-        var origin = new Vector2(button.X, button.Y - size.Y);
-        if (origin.Y < 0 && button.Y + buttonHeight + size.Y <= screen.Y)
-            origin.Y = button.Y + buttonHeight;
+        var foot = button.Y + buttonHeight - size.Y;
+        var edge = button.X;
+        UIBox2? frame = null;
+        if (window is { } chat && chat.Left <= button.X && button.X - chat.Left <= WgWindowSlack)
+        {
+            edge = chat.Left;
+            frame = chat;
+        }
+
+        Vector2 origin;
+        if (edge - WgPopupGap - size.X >= 0)
+        {
+            origin = new Vector2(edge - WgPopupGap - size.X, foot);
+        }
+        else if (frame is { } other && other.Right + WgPopupGap + size.X <= screen.X)
+        {
+            origin = new Vector2(other.Right + WgPopupGap, foot);
+        }
+        else
+        {
+            origin = new Vector2(button.X, button.Y - size.Y);
+            if (origin.Y < 0 && button.Y + buttonHeight + size.Y <= screen.Y)
+                origin.Y = button.Y + buttonHeight;
+        }
 
         origin.X = MathF.Max(0, MathF.Min(origin.X, screen.X - size.X));
         origin.Y = MathF.Max(0, MathF.Min(origin.Y, screen.Y - size.Y));

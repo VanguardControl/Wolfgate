@@ -144,17 +144,26 @@ public sealed class WGChannelSelectorTest
                 chat.WgRadioChannelsOverride = null;
             }
 
-            // The list opens against the button wherever the chat window is: above it, or below it when above has no
-            // room, and never off the screen.
+            // The list opens left of the button, clear of the chat window the button sits on, with its foot level with
+            // the button's. A window whose box stands away from the button doesn't move it. With no room on the left it
+            // opens right of the window, or above the button, and never off the screen.
             var screen = new Vector2(1280, 720);
             var size = new Vector2(400, 300);
+            var topRight = new UIBox2(800, 0, 1280, 400);
+            var topLeft = new UIBox2(0, 0, 480, 400);
+            var wide = new UIBox2(0, 0, 1280, 400);
+            var elsewhere = new UIBox2(0, 0, 1280, 720);
             Assert.Multiple(() =>
             {
-                Assert.That(ChannelSelectorButton.WgPopupOrigin(new Vector2(810, 650), 30, size, screen), Is.EqualTo(new Vector2(810, 350)));
-                Assert.That(ChannelSelectorButton.WgPopupOrigin(new Vector2(10, 370), 30, size, screen), Is.EqualTo(new Vector2(10, 70)));
-                Assert.That(ChannelSelectorButton.WgPopupOrigin(new Vector2(100, 100), 30, size, screen), Is.EqualTo(new Vector2(100, 130)));
-                Assert.That(ChannelSelectorButton.WgPopupOrigin(new Vector2(1100, 650), 30, size, screen), Is.EqualTo(new Vector2(880, 350)));
-                Assert.That(ChannelSelectorButton.WgPopupOrigin(new Vector2(100, 200), 30, new Vector2(400, 900), screen), Is.EqualTo(new Vector2(100, 0)));
+                Assert.That(ChannelSelectorButton.WgPopupOrigin(new Vector2(810, 370), 30, topRight, size, screen), Is.EqualTo(new Vector2(396, 100)));
+                Assert.That(ChannelSelectorButton.WgPopupOrigin(new Vector2(810, 100), 30, topRight, size, screen), Is.EqualTo(new Vector2(396, 0)));
+                Assert.That(ChannelSelectorButton.WgPopupOrigin(new Vector2(810, 370), 30, elsewhere, size, screen), Is.EqualTo(new Vector2(406, 100)),
+                    "A chat window whose box doesn't sit around the button put the list away from it.");
+                Assert.That(ChannelSelectorButton.WgPopupOrigin(new Vector2(10, 370), 30, topLeft, size, screen), Is.EqualTo(new Vector2(484, 100)));
+                Assert.That(ChannelSelectorButton.WgPopupOrigin(new Vector2(10, 370), 30, wide, size, screen), Is.EqualTo(new Vector2(10, 70)));
+                Assert.That(ChannelSelectorButton.WgPopupOrigin(new Vector2(900, 650), 30, null, size, screen), Is.EqualTo(new Vector2(496, 380)));
+                Assert.That(ChannelSelectorButton.WgPopupOrigin(new Vector2(100, 100), 30, null, size, screen), Is.EqualTo(new Vector2(100, 130)));
+                Assert.That(ChannelSelectorButton.WgPopupOrigin(new Vector2(500, 200), 30, null, new Vector2(400, 900), screen), Is.EqualTo(new Vector2(96, 0)));
             });
         });
 
