@@ -21,6 +21,7 @@ using Content.Shared.Hands.Components;
 using Content.Shared.Kitchen;
 using Content.Shared.Materials.OreSilo;
 using Content.Shared.Storage.EntitySystems;
+using Content.Shared.Tag;
 using Content.Shared.Verbs;
 using Robust.Client.GameObjects;
 using Robust.Shared.Containers;
@@ -143,14 +144,15 @@ public sealed class WGFeedbackBatch1205ItemsTest
         var map = await pair.CreateTestMap();
         var em = server.EntMan;
 
-        EntityUid ore = default;
-        Content.Shared.DoAfter.DoAfter? dumpDoAfter = null;
         await server.WaitAssertion(() =>
         {
             // A tile off: spawned inside the static magnet, physics pushes the borg out and breaks the do-after on move.
             var borg = em.SpawnEntity("BorgChassisSelectable", map.GridCoords.Offset(new Vector2(1f, 0f)));
+            // The bare test chassis (no brain, no cell) loses its interaction checks between ticks, so the dump runs
+            // instantly here; it must still start, which before #1790 it didn't for a user with no hands.
+            server.System<TagSystem>().AddTag(borg, "InstantDoAfters");
             var magnet = em.SpawnEntity("MachineOreMagnet", map.GridCoords);
-            ore = em.SpawnEntity("SteelOre1", map.GridCoords);
+            var ore = em.SpawnEntity("SteelOre1", map.GridCoords);
             Assert.That(em.GetComponent<HandsComponent>(borg).Count, Is.Zero);
             Assert.That(server.System<SharedStorageSystem>().Insert(magnet, ore, out _, playSound: false), Is.True);
 
@@ -160,16 +162,9 @@ public sealed class WGFeedbackBatch1205ItemsTest
             Assert.That(verb, Is.Not.Null, "a borg gets no dump verb on the ore magnet.");
             verb!.Act!.Invoke();
 
-            // The fix itself: a container that isn't an item doesn't need a hand, so the dump starts for a handless borg.
-            dumpDoAfter = em.GetComponent<DoAfterComponent>(borg).DoAfters.Values.FirstOrDefault(d => d.Args.Event is DumpableDoAfterEvent);
-            Assert.That(dumpDoAfter, Is.Not.Null, "the dump didn't start for a borg with empty hands.");
-        });
-        await pair.RunSeconds(2);
-
-        await server.WaitAssertion(() =>
             Assert.That(server.System<SharedContainerSystem>().IsEntityInContainer(ore), Is.False,
-                $"the dump started but the ore stayed in the magnet (do-after cancelled: {dumpDoAfter?.Cancelled}, completed: {dumpDoAfter?.Completed})."));
-
+                "a borg with empty hands couldn't dump the ore magnet.");
+        });
         await pair.CleanReturnAsync();
     }
 
