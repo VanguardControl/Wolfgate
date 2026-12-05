@@ -381,6 +381,67 @@ public sealed class BilliardsTableTest
     }
 
     [Test]
+    public async Task PryingUpATableDropsItsCues()
+    {
+        await using var pair = await PoolManager.GetServerClient();
+        var server = pair.Server;
+        var map = await pair.CreateTestMap();
+        var em = server.EntMan;
+
+        await server.WaitAssertion(() =>
+        {
+            var maps = em.System<SharedMapSystem>();
+            var construction = em.System<Content.Server.Construction.ConstructionSystem>();
+            var racks = em.System<WGBilliardsCueRackSystem>();
+            for (var x = -1; x <= 1; x++)
+            {
+                maps.SetTile(map.Grid.Owner, map.Grid.Comp, new Vector2i(x, 0), map.Tile.Tile);
+            }
+
+            var table = em.SpawnEntity("WGBilliardsTable", new EntityCoordinates(map.Grid.Owner, 0.5f, 0.5f));
+            var rack = racks.GetRack(table)!.Value;
+            rack.Comp.Cues = 5;
+
+            Assert.That(construction.ChangeNode(table, null, "frame"), Is.True);
+            Assert.That(em.Deleted(table) || em.IsQueuedForDeletion(table), Is.True, "The table became its frame.");
+            Assert.That(CountCues(em), Is.EqualTo(5), "Prying up the table should drop its racked cues.");
+
+            var frame = FindOne(em, "WGBilliardsTableFrame");
+            Assert.That(construction.ChangeNode(frame, null, "table"), Is.True);
+            var rebuilt = FindOne(em, "WGBilliardsTable");
+            Assert.That(em.GetComponent<WGBilliardsCueRackComponent>(rebuilt).Cues, Is.Zero,
+                "A table rebuilt on its frame should start with an empty rack.");
+        });
+
+        await pair.CleanReturnAsync();
+    }
+
+    private static int CountCues(IEntityManager em)
+    {
+        var count = 0;
+        var query = em.AllEntityQueryEnumerator<WGBilliardsCueComponent>();
+        while (query.MoveNext(out _))
+        {
+            count++;
+        }
+
+        return count;
+    }
+
+    private static EntityUid FindOne(IEntityManager em, string id)
+    {
+        var query = em.AllEntityQueryEnumerator<MetaDataComponent>();
+        while (query.MoveNext(out var uid, out var meta))
+        {
+            if (meta.EntityPrototype?.ID == id && !em.IsQueuedForDeletion(uid))
+                return uid;
+        }
+
+        Assert.Fail($"No {id} found.");
+        return default;
+    }
+
+    [Test]
     public async Task OversizedClusterDoesNotOpenFromAnyPiece()
     {
         await using var pair = await PoolManager.GetServerClient();

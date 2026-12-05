@@ -73,6 +73,14 @@
                                     StyleClasses="OpenLeft" />
         </BoxContainer>
 
+        <Button Name="ControlsHelp"
+                Text="?"
+                ToolTip="{Loc 'wg-billiards-window-help-tooltip'}"
+                HorizontalAlignment="Left"
+                VerticalAlignment="Top"
+                MinSize="28 28"
+                Margin="34 12 0 0" />
+
         <PanelContainer Name="Callout"
                         HorizontalAlignment="Center"
                         VerticalAlignment="Center"

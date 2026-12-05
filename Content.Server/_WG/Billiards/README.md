@@ -9,8 +9,11 @@ go to shoot; right click puts the draw down. With ball in hand, the player place
 game menu says to pick one up.
 
 Every playable table has a rack of eight cues (`WGBilliardsCueRack`): right-click it to take one or put one back. A
-multi-piece table's pieces all reach the rack of the piece holding the game. A table built by hand starts with an empty
-rack (`WGEmptyCueRack` in its construction graph), so rebuilding one can't mint cues.
+multi-piece table's pieces all reach the rack of the piece holding the game; of the six-piece table's pieces, only the
+bottom left one comes with cues. A table built by hand starts with an empty rack (`WGEmptyCueRack` in its construction
+graph, or `BilliardsCueRackSystem` when a frame becomes a table), so rebuilding one can't mint cues. Prying up or
+breaking a table drops its racked cues (`WGDropRackedCues` for tables taken apart in one step). The `?` in the window's
+corner lists the controls.
 
 Games: Free play (anyone shoots, no score), Casual (a point per ball sunk), Solids & Stripes (8-ball for two), Killer
 (sink a ball each turn or lose one of three lives) and Fewest shots (solo; a scratch ends it). A seated player can skip
@@ -69,6 +72,7 @@ CC-BY-SA-3.0 per their `meta.json`. Omu's own construction hook sat in an AGPL-3
 
 ### Server
 
+- [`Content.Server/_WG/Billiards/BilliardsCueRackSystem.cs`](BilliardsCueRackSystem.cs)
 - [`Content.Server/_WG/Billiards/BilliardsKitSystem.cs`](BilliardsKitSystem.cs)
 - [`Content.Server/_WG/Billiards/BilliardsTableSystem.cs`](BilliardsTableSystem.cs)
 - [`Content.Server/_WG/Billiards/ConstructionReachSystem.cs`](ConstructionReachSystem.cs)

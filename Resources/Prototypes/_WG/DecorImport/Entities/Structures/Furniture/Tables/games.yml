@@ -44,7 +44,9 @@
   - type: WGBilliardsTable
     multiTile: true
     feltInset: 0.34375,0.65625,0.3125,0.5
+  # Only the bottom left piece, which holds the game, comes with cues.
   - type: WGBilliardsCueRack
+    cues: 0
   - type: UserInterface
     interfaces:
       enum.WGBilliardsUiKey.Key:
@@ -82,6 +84,8 @@
   components:
   - type: Sprite
     overrideDir: NorthEast
+  - type: WGBilliardsCueRack
+    cues: 8
 
 - type: entity
   parent: CoyoteTableSnooker

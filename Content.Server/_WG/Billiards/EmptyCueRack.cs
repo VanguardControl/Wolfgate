@@ -18,3 +18,15 @@ public sealed partial class WGEmptyCueRack : IGraphAction
         entityManager.Dirty(uid, rack);
     }
 }
+
+/// <summary>Drops a table's racked cues before it is taken apart without becoming another entity.</summary>
+[UsedImplicitly]
+[DataDefinition]
+public sealed partial class WGDropRackedCues : IGraphAction
+{
+    public void PerformAction(EntityUid uid, EntityUid? userUid, IEntityManager entityManager)
+    {
+        if (entityManager.TryGetComponent(uid, out WGBilliardsCueRackComponent? rack))
+            entityManager.System<BilliardsCueRackSystem>().DropCues((uid, rack));
+    }
+}

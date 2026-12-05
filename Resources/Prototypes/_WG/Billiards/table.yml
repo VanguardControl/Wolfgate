@@ -137,8 +137,6 @@
       - tool: Prying
         doAfter: 6
     - to: table
-      completed:
-      - !type:WGEmptyCueRack {}
       steps:
       - material: FloorCarpetGreen
         amount: 4
