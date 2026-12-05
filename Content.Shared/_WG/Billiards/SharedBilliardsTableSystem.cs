@@ -7,6 +7,7 @@ using Content.Shared.Interaction;
 using Content.Shared.Mobs.Systems;
 using Content.Shared.Popups;
 using Content.Shared.SSDIndicator;
+using Content.Shared._WG.Traders;
 using Robust.Shared.Audio.Systems;
 using Robust.Shared.Map.Components;
 using Robust.Shared.Network;
@@ -51,6 +52,7 @@ public abstract class SharedBilliardsTableSystem : EntitySystem
         SubscribeLocalEvent<WGBilliardsTableComponent, ActivateInWorldEvent>(OnActivate);
         SubscribeLocalEvent<WGBilliardsTableComponent, InteractUsingEvent>(OnInteractUsing);
         SubscribeLocalEvent<WGBilliardsTableComponent, BoundUserInterfaceCheckRangeEvent>(OnRangeCheck);
+        SubscribeLocalEvent<WGBilliardsTableComponent, InteractionRangeBonusEvent>(OnRangeBonus);
         SubscribeLocalEvent<WGBilliardsTableComponent, ExaminedEvent>(OnExamined);
 
         Subs.BuiEvents<WGBilliardsTableComponent>(WGBilliardsUiKey.Key, subs =>
@@ -468,17 +470,33 @@ public abstract class SharedBilliardsTableSystem : EntitySystem
     }
 
     /// <summary>
-    /// On a multi-piece table the window stays open within range of any piece, however far that is from the root,
-    /// in place of the interface's own range from the root. Runs on worker threads.
+    /// On a multi-piece table the window closes away from every piece. Near one, the interaction system's own check
+    /// still runs, with <see cref="OnRangeBonus"/> stretching its reach to the root. Runs on worker threads.
     /// </summary>
     private void OnRangeCheck(Entity<WGBilliardsTableComponent> ent, ref BoundUserInterfaceCheckRangeEvent args)
     {
         if (!ent.Comp.MultiTile || args.Result == BoundUserInterfaceRangeResult.Fail)
             return;
 
-        args.Result = NearTable(ent, args.Actor, ent.Comp.Range)
-            ? BoundUserInterfaceRangeResult.Pass
-            : BoundUserInterfaceRangeResult.Fail;
+        if (!NearTable(ent, args.Actor, ent.Comp.Range))
+            args.Result = BoundUserInterfaceRangeResult.Fail;
+    }
+
+    /// <summary>
+    /// Lets a player with the game open reach the root from beside any piece, however far that piece is from it.
+    /// Obstruction and container checks still apply.
+    /// </summary>
+    private void OnRangeBonus(Entity<WGBilliardsTableComponent> ent, ref InteractionRangeBonusEvent args)
+    {
+        if (!ent.Comp.MultiTile
+            || !UserInterface.IsUiOpen(ent.Owner, WGBilliardsUiKey.Key, args.User)
+            || !NearTable(ent, args.User, ent.Comp.Range))
+        {
+            return;
+        }
+
+        var reach = (_transform.GetMapCoordinates(args.User).Position - _transform.GetMapCoordinates(ent).Position).Length();
+        args.Bonus = MathF.Max(args.Bonus, reach);
     }
 
     /// <summary>Shows the game in progress, so onlookers needn't open the window.</summary>

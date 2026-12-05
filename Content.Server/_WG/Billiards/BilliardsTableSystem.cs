@@ -60,8 +60,15 @@ public sealed class BilliardsTableSystem : SharedBilliardsTableSystem
         using var query = EntityQueryEnumerator<WGBilliardsTableComponent>();
         while (query.MoveNext(out var uid, out var table))
         {
-            if (table.ShotEnd is { } end && Timing.CurTime >= end)
-                ResolveShot((uid, table));
+            if (table.ShotEnd is not { } end || Timing.CurTime < end)
+                continue;
+
+            // A piece that no longer holds the game, or an oversized cluster, keeps its rack as it was until the
+            // table is put back.
+            if (table.MultiTile && (!TryGetRoot((uid, table), out var root) || root != uid))
+                continue;
+
+            ResolveShot((uid, table));
         }
     }
 

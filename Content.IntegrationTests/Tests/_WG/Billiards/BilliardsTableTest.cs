@@ -148,6 +148,187 @@ public sealed class BilliardsTableTest
     }
 
     [Test]
+    public async Task WindowStaysOpenBesideAPieceFarFromTheRoot()
+    {
+        await using var pair = await PoolManager.GetServerClient();
+        var server = pair.Server;
+        var map = await pair.CreateTestMap();
+        var em = server.EntMan;
+        var ui = em.System<SharedUserInterfaceSystem>();
+
+        EntityUid root = default;
+        EntityUid player = default;
+
+        await server.WaitAssertion(() =>
+        {
+            var maps = em.System<SharedMapSystem>();
+            var pieces = new List<EntityUid>();
+            for (var x = 0; x <= 8; x++)
+            {
+                for (var y = 0; y < 2; y++)
+                {
+                    maps.SetTile(map.Grid.Owner, map.Grid.Comp, new Vector2i(x, y), map.Tile.Tile);
+                }
+
+                // A row of eight pieces, under the twelve-piece limit.
+                if (x < 8)
+                    pieces.Add(em.SpawnEntity("CoyoteTableSnooker", new EntityCoordinates(map.Grid.Owner, x + 0.5f, 0.5f)));
+            }
+
+            root = pieces[0];
+
+            // Eight tiles from the root piece, past the window's own range of it, and one from the end piece.
+            player = em.SpawnEntity("MobHuman", new EntityCoordinates(map.Grid.Owner, 8.5f, 0.5f));
+            em.EventBus.RaiseLocalEvent(pieces[7], new ActivateInWorldEvent(player, pieces[7], true));
+            Assert.That(ui.IsUiOpen(root, WGBilliardsUiKey.Key, player), Is.True);
+        });
+
+        await pair.RunTicksSync(30);
+
+        await server.WaitAssertion(() =>
+        {
+            Assert.That(ui.IsUiOpen(root, WGBilliardsUiKey.Key, player), Is.True,
+                "The window should stay open beside the far end of the table.");
+        });
+
+        await pair.CleanReturnAsync();
+    }
+
+    [Test]
+    public async Task OversizedClusterHoldsAShotInProgress()
+    {
+        await using var pair = await PoolManager.GetServerClient();
+        var server = pair.Server;
+        var map = await pair.CreateTestMap();
+        var em = server.EntMan;
+        var ui = em.System<SharedUserInterfaceSystem>();
+
+        EntityUid root = default;
+        var gap = new List<EntityUid>();
+        List<BilliardsBall> before = default!;
+
+        await server.WaitAssertion(() =>
+        {
+            var maps = em.System<SharedMapSystem>();
+            var pieces = new List<EntityUid>();
+            for (var x = 0; x < 7; x++)
+            {
+                for (var y = 0; y < 3; y++)
+                {
+                    maps.SetTile(map.Grid.Owner, map.Grid.Comp, new Vector2i(x, y), map.Tile.Tile);
+                }
+
+                // Two six-piece tables, with the middle column left open.
+                for (var y = 0; y < 2; y++)
+                {
+                    if (x != 3)
+                        pieces.Add(em.SpawnEntity("CoyoteTableSnooker", new EntityCoordinates(map.Grid.Owner, x + 0.5f, y + 0.5f)));
+                }
+            }
+
+            root = pieces[0];
+            var alice = em.SpawnEntity("MobHuman", new EntityCoordinates(map.Grid.Owner, 1.5f, 2.5f));
+            var cue = em.SpawnEntity("WGBilliardsCue", em.GetComponent<TransformComponent>(alice).Coordinates);
+            Assert.That(em.System<SharedHandsSystem>().TryPickupAnyHand(alice, cue), Is.True);
+            em.EventBus.RaiseLocalEvent(root, new ActivateInWorldEvent(alice, root, true));
+
+            ui.RaiseUiMessage(root, WGBilliardsUiKey.Key, new BilliardsNewGameMessage(BilliardsMode.Casual) { Actor = alice });
+            ui.RaiseUiMessage(root, WGBilliardsUiKey.Key, new BilliardsShootMessage(Vector2.UnitX, 1f) { Actor = alice });
+            var table = em.GetComponent<WGBilliardsTableComponent>(root);
+            Assert.That(table.ShotEnd, Is.Not.Null);
+            before = new List<BilliardsBall>(table.Balls);
+
+            // Filling the gap mid-shot joins them into one fourteen-piece cluster.
+            for (var y = 0; y < 2; y++)
+            {
+                gap.Add(em.SpawnEntity("CoyoteTableSnooker", new EntityCoordinates(map.Grid.Owner, 3.5f, y + 0.5f)));
+            }
+        });
+
+        await pair.RunSeconds(BilliardsSimulation.MaxSeconds + 1f);
+
+        await server.WaitAssertion(() =>
+        {
+            var table = em.GetComponent<WGBilliardsTableComponent>(root);
+            Assert.That(table.ShotEnd, Is.Not.Null, "An oversized cluster resolved its shot.");
+            Assert.That(table.Balls, Is.EqualTo(before), "An oversized cluster moved its balls.");
+            Assert.That(table.Players[0].Score, Is.Zero);
+
+            foreach (var piece in gap)
+            {
+                em.DeleteEntity(piece);
+            }
+        });
+
+        await pair.RunTicksSync(5);
+
+        await server.WaitAssertion(() =>
+        {
+            var table = em.GetComponent<WGBilliardsTableComponent>(root);
+            Assert.That(table.ShotEnd, Is.Null, "The shot should resolve once the table is put back.");
+            Assert.That(table.Balls, Is.Not.EqualTo(before));
+        });
+
+        await pair.CleanReturnAsync();
+    }
+
+    [Test]
+    public async Task SoloPlayerKeepsStripesOnRejoining()
+    {
+        await using var pair = await PoolManager.GetServerClient();
+        var server = pair.Server;
+        var map = await pair.CreateTestMap();
+        var em = server.EntMan;
+
+        await server.WaitAssertion(() =>
+        {
+            var maps = em.System<SharedMapSystem>();
+            var ui = em.System<SharedUserInterfaceSystem>();
+            for (var x = -1; x <= 1; x++)
+            {
+                for (var y = 0; y <= 1; y++)
+                {
+                    maps.SetTile(map.Grid.Owner, map.Grid.Comp, new Vector2i(x, y), map.Tile.Tile);
+                }
+            }
+
+            var table = em.SpawnEntity("WGBilliardsTable", new EntityCoordinates(map.Grid.Owner, 0.5f, 0.5f));
+            var comp = em.GetComponent<WGBilliardsTableComponent>(table);
+            var alice = em.SpawnEntity("MobHuman", new EntityCoordinates(map.Grid.Owner, 0.5f, 1.5f));
+            var cue = em.SpawnEntity("WGBilliardsCue", em.GetComponent<TransformComponent>(alice).Coordinates);
+            Assert.That(em.System<SharedHandsSystem>().TryPickupAnyHand(alice, cue), Is.True);
+            em.EventBus.RaiseLocalEvent(table, new ActivateInWorldEvent(alice, table, true));
+
+            void Send(BoundUserInterfaceMessage message)
+            {
+                message.Actor = alice;
+                ui.RaiseUiMessage(table, WGBilliardsUiKey.Key, message);
+            }
+
+            Send(new BilliardsNewGameMessage(BilliardsMode.SolidsStripes));
+            Assert.That(comp.Players, Has.Count.EqualTo(1));
+
+            // Alice took stripes, with two stripes and one solid down.
+            comp.SolidsPlayer = 1;
+            comp.AwaitingBreak = false;
+            foreach (var ball in new[] { 1, 9, 10 })
+            {
+                comp.Balls[ball] = comp.Balls[ball] with { Pocketed = true };
+            }
+
+            Send(new BilliardsLeaveMessage());
+            Assert.That(comp.Players, Is.Empty);
+
+            Send(new BilliardsJoinMessage());
+            Assert.That(comp.Players, Has.Count.EqualTo(1));
+            Assert.That(comp.SolidsPlayer, Is.EqualTo(1), "Alice should get stripes back.");
+            Assert.That(comp.Players[0].Score, Is.EqualTo(2), "Alice's score counts her two stripes.");
+        });
+
+        await pair.CleanReturnAsync();
+    }
+
+    [Test]
     public async Task OversizedClusterDoesNotOpenFromAnyPiece()
     {
         await using var pair = await PoolManager.GetServerClient();
