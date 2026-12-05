@@ -314,11 +314,9 @@ public sealed class WGFeedbackBatch1205ShipsTest
             var unlinked = maps.CreateGridEntity(map.MapId).Owner;
             em.AddComponent<WGBluespaceEventGridComponent>(unlinked);
             var splitPiece = maps.CreateGridEntity(map.MapId).Owner;
-            var split = new Robust.Server.Physics.GridSplitEvent(new[] { unlinked, splitPiece }, unlinked);
-            em.EventBus.RaiseLocalEvent(unlinked, ref split);
+            drydock.MarkSplitPieces(unlinked, new[] { unlinked, splitPiece });
             var splitAgain = maps.CreateGridEntity(map.MapId).Owner;
-            var resplit = new Robust.Server.Physics.GridSplitEvent(new[] { splitPiece, splitAgain }, splitPiece);
-            em.EventBus.RaiseLocalEvent(splitPiece, ref resplit);
+            drydock.MarkSplitPieces(splitPiece, new[] { splitPiece, splitAgain });
 
             var console = em.SpawnEntity("WGComputerChopShop", new MapCoordinates(0, 0, map.MapId));
             var comp = em.GetComponent<WGDrydockConsoleComponent>(console);

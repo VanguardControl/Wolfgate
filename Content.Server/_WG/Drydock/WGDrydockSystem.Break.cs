@@ -92,9 +92,15 @@ public sealed partial class WGDrydockSystem
     /// <summary>Every piece split off an event grid is marked as one, so it stays protected whatever links it lost.</summary>
     private void OnEventGridSplit(Entity<WGBluespaceEventGridComponent> ent, ref GridSplitEvent args)
     {
-        foreach (var piece in args.NewGrids)
+        MarkSplitPieces(ent.Owner, args.NewGrids);
+    }
+
+    /// <summary>Marks every new piece of a split event grid as an event grid.</summary>
+    public void MarkSplitPieces(EntityUid grid, IEnumerable<EntityUid> pieces)
+    {
+        foreach (var piece in pieces)
         {
-            if (piece != ent.Owner)
+            if (piece != grid)
                 EnsureComp<WGBluespaceEventGridComponent>(piece);
         }
     }
