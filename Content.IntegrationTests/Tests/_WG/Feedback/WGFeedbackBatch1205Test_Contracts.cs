@@ -16,6 +16,7 @@ using Content.Shared.Storage.EntitySystems;
 using Content.Shared.Store.Components;
 using Robust.Shared.GameObjects;
 using Robust.Shared.Map;
+using Robust.Shared.Prototypes;
 
 namespace Content.IntegrationTests.Tests._WG.Feedback;
 
