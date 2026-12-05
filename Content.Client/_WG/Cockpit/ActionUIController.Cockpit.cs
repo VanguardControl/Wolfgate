@@ -7,23 +7,36 @@ namespace Content.Client.UserInterface.Systems.Actions;
 
 public sealed partial class ActionUIController
 {
+    /// <summary>The key of the latest key press, seen before the engine hands it to any bind.</summary>
+    private Keyboard.Key _wgPressedKey = Keyboard.Key.Unknown;
+
+    /// <summary>Starts noting which key each press is for. Safe to call more than once.</summary>
+    private void WgWatchPressedKeys()
+    {
+        _input.FirstChanceOnKeyEvent -= WgNotePressedKey;
+        _input.FirstChanceOnKeyEvent += WgNotePressedKey;
+    }
+
+    private void WgNotePressedKey(KeyEventArgs args, KeyEventType type)
+    {
+        if (type == KeyEventType.Down)
+            _wgPressedKey = args.Key;
+    }
+
     /// <summary>
     /// Whether a hotbar key press belongs to a cockpit fire group bound to the same keys, so the hotbar lets it pass.
     /// Both binds sit at the same priority, and which one the engine tries first depends on the saved keybinds.
     /// </summary>
     /// <remarks>
-    /// The engine marks the bind it is handling as down before it calls the handler, so the press is that one hotbar
-    /// bind. It belongs to the fire group only while the fire group's bind with the same keys is still up, waiting
-    /// for this same press; a fire-group key held from an earlier press never takes a different hotbar key.
+    /// The press is the fire group's only when its key is one of that fire-group bind's keys, so a fire-group key
+    /// held from earlier never takes another hotbar key, whichever order the keys went down in.
     /// </remarks>
     private bool WgYieldsToFireGroup(BoundKeyFunction hotbar)
     {
-        if (!UIManager.GetUIController<WGCockpitUIController>().Active)
+        if (_wgPressedKey == Keyboard.Key.Unknown || !UIManager.GetUIController<WGCockpitUIController>().Active)
             return false;
 
-        if (WgPressedBind(hotbar) is not { } pressed)
-            return false;
-
+        var hotbarBinds = _input.GetKeyBindings(hotbar);
         foreach (var group in WGCockpitKeys.WeaponGroups)
         {
             if (!_input.Contexts.ActiveContext.FunctionExistsHierarchy(group))
@@ -31,30 +44,23 @@ public sealed partial class ActionUIController
 
             foreach (var bind in _input.GetKeyBindings(group))
             {
-                if (bind.State == BoundKeyState.Up && WgSameKeys(bind, pressed) && WgHeld(bind))
-                    return true;
+                if (!WgHasKey(bind, _wgPressedKey) || !WgHeld(bind))
+                    continue;
+
+                foreach (var own in hotbarBinds)
+                {
+                    if (WgSameKeys(own, bind))
+                        return true;
+                }
             }
         }
 
         return false;
     }
 
-    /// <summary>The one bind of the function that is down, or null when none or several are.</summary>
-    private IKeyBinding? WgPressedBind(BoundKeyFunction function)
+    private static bool WgHasKey(IKeyBinding bind, Keyboard.Key key)
     {
-        IKeyBinding? pressed = null;
-        foreach (var bind in _input.GetKeyBindings(function))
-        {
-            if (bind.State != BoundKeyState.Down)
-                continue;
-
-            if (pressed != null)
-                return null;
-
-            pressed = bind;
-        }
-
-        return pressed;
+        return bind.BaseKey == key || bind.Mod1 == key || bind.Mod2 == key || bind.Mod3 == key;
     }
 
     private static bool WgSameKeys(IKeyBinding a, IKeyBinding b)

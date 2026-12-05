@@ -109,6 +109,7 @@ public sealed partial class ActionUIController : UIController, IOnStateChanged<G
 
         UpdateFilterLabel();
         QueueWindowUpdate();
+        WgWatchPressedKeys(); // WOLFGATE(Cockpit): the hotbar needs to know which key a press is for
 
         _dragShadow.Orphan();
         UIManager.PopupRoot.AddChild(_dragShadow);
