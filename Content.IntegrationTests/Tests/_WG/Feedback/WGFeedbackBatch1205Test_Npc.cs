@@ -67,7 +67,16 @@ public sealed class WGFeedbackBatch1205NpcTest
                 new EntityCoordinates(grid.Owner, new Vector2(1.5f, 0.5f)), "test")!.Value;
             em.GetComponent<HTNComponent>(pilot).Enabled = false;
         });
-        await server.WaitRunTicks(5);
+
+        // The power net solves every half second, so a helm just spawned isn't powered, and so not usable, at once.
+        var usable = false;
+        for (var waited = 0; waited < 120 && !usable; waited += 5)
+        {
+            await server.WaitRunTicks(5);
+            await server.WaitPost(() => usable = server.System<WGPilotDutySystem>().TryFindHelm(pilot, out var found) && found == helm);
+        }
+
+        Assert.That(usable, Is.True, "the test helm never became usable to the pilot.");
 
         await server.WaitAssertion(() =>
         {

@@ -16,6 +16,7 @@ using Content.Shared.Storage.EntitySystems;
 using Content.Shared.Store.Components;
 using Robust.Shared.GameObjects;
 using Robust.Shared.Map;
+using Robust.Shared.Maths;
 using Robust.Shared.Player;
 using Robust.Shared.Prototypes;
 
@@ -194,7 +195,8 @@ public sealed class WGFeedbackBatch1205ContractsTest
     [Test]
     public async Task EchoKeepsNoMarketOrGhostRolesTest()
     {
-        await using var pair = await PoolManager.GetServerClient();
+        // Dirty: NPCs are switched off for it.
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings { Dirty = true });
         var server = pair.Server;
         var map = await pair.CreateTestMap();
         var em = server.EntMan;
@@ -202,15 +204,25 @@ public sealed class WGFeedbackBatch1205ContractsTest
 
         await server.WaitPost(() =>
         {
-            chute = em.SpawnEntity("CargoChuteZvezda", map.GridCoords);
-            trader = em.SpawnEntity("WGTraderFuelTechnician", map.GridCoords);
-            punpun = em.SpawnEntity("MobMonkeyPunpun", map.GridCoords);
-            em.EnsureComponent<WGEchoStationComponent>(map.Grid.Owner);
+            // Pun Pun wandering, or shoved by the solid trader spawned on the same spot, would walk off a one-tile grid
+            // onto the map, where the echo's decay never looks.
+            server.CfgMan.SetCVar(Content.Shared.CCVar.CCVars.NPCEnabled, false);
+            var maps = em.System<SharedMapSystem>();
+            var grid = map.Grid.Owner;
+            for (var x = 0; x < 8; x++)
+            for (var y = 0; y < 3; y++)
+                maps.SetTile(grid, map.Grid.Comp, new Vector2i(x, y), map.Tile.Tile);
+
+            chute = em.SpawnEntity("CargoChuteZvezda", new EntityCoordinates(grid, 1.5f, 1.5f));
+            trader = em.SpawnEntity("WGTraderFuelTechnician", new EntityCoordinates(grid, 3.5f, 1.5f));
+            punpun = em.SpawnEntity("MobMonkeyPunpun", new EntityCoordinates(grid, 6.5f, 1.5f));
+            em.EnsureComponent<WGEchoStationComponent>(grid);
         });
         await pair.RunSeconds(2.5f);
 
         await server.WaitAssertion(() =>
         {
+            server.CfgMan.SetCVar(Content.Shared.CCVar.CCVars.NPCEnabled, true);
             Assert.Multiple(() =>
             {
                 Assert.That(em.EntityExists(chute), Is.False, "#1628/#1755: the echo kept its trade chute.");
@@ -237,11 +249,13 @@ public sealed class WGFeedbackBatch1205ContractsTest
                 var claim = proto.Index<WGContractPrototype>("WGContractOutpostClaim");
                 Assert.That(WGContractSystem.RankForTier(claim.Tier), Is.LessThanOrEqualTo(WGContractSystem.RankOf(0)),
                     "#1650: a new character can't take the Colonial Development Office's first contract.");
-
-                Assert.That(proto.Index<EntityPrototype>("WGCargoZoneCorner").Components.ContainsKey("Clickable"), Is.True,
-                    "#1685: a cargo zone corner can't be clicked to remove it.");
             });
         });
+
+        // Clickable is a client-only component, so only the client's prototypes carry it.
+        await pair.Client.WaitAssertion(() =>
+            Assert.That(pair.Client.ProtoMan.Index<EntityPrototype>("WGCargoZoneCorner").Components.ContainsKey("Clickable"), Is.True,
+                "#1685: a cargo zone corner can't be clicked to remove it."));
 
         await pair.CleanReturnAsync();
     }
