@@ -135,6 +135,10 @@ public static class WGAugmentRules
         WGBiotype biotype,
         bool customBody)
     {
+        // A species that takes no augments has no place for one, extra limbs and tails included.
+        if (NoAugmentsReason(species, proto, factory) != null)
+            return false;
+
         if (!WGAugmentLayout.IsLimb(place.Slot))
             return place.Index == 0 && SlotAvailable(species, place.Slot, proto, factory, biotype);
 
@@ -154,6 +158,9 @@ public static class WGAugmentRules
         WGBiotype biotype = WGBiotype.Default,
         bool customBody = false)
     {
+        if (NoAugmentsReason(species, proto, factory) != null)
+            return false;
+
         if (customBody && WGAugmentLayout.IsLimb(slot))
             return true;
 
@@ -162,6 +169,16 @@ public static class WGAugmentRules
             return false;
 
         return OrganSlot(slot) is not { } organ || part.Organs.ContainsKey(organ);
+    }
+
+    /// <summary>Why the species takes no augments at all, or null when it takes them.</summary>
+    public static LocId? NoAugmentsReason(string species, IPrototypeManager proto, IComponentFactory factory)
+    {
+        return proto.TryIndex<SpeciesPrototype>(species, out var speciesProto)
+               && proto.TryIndex(speciesProto.Prototype, out var mob)
+               && mob.TryComp(out WGNoAugmentsComponent? none, factory)
+            ? none.Reason
+            : (LocId?) null;
     }
 
     /// <summary>
