@@ -3,6 +3,7 @@ using Content.Shared.Interaction;
 using Content.Shared.Item;
 using Content.Shared.Maps;
 using Content.Shared.Physics;
+using Robust.Shared.Prototypes;
 using Robust.Shared.Map;
 using Robust.Shared.Map.Components;
 using Robust.Shared.Maths;
