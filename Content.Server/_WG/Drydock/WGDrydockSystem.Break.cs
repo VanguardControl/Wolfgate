@@ -22,6 +22,7 @@ using Content.Shared.FixedPoint;
 using Content.Shared.Materials;
 using Content.Shared.Mobs.Components;
 using Content.Shared.Station.Components;
+using Robust.Server.Physics;
 using Robust.Shared.Player;
 using Robust.Shared.Containers;
 using Robust.Shared.Map;
@@ -85,6 +86,17 @@ public sealed partial class WGDrydockSystem
         SubscribeLocalEvent<WGDrydockConsoleComponent, WGDrydockBreakMessage>(OnBreak);
         SubscribeLocalEvent<WGSalvagedHardwareComponent, WGFlatpackUnpackedEvent>(OnSalvagedUnpacked);
         SubscribeLocalEvent<WGSalvagedHardwareComponent, PriceCalculationEvent>(OnSalvagedPrice);
+        SubscribeLocalEvent<WGBluespaceEventGridComponent, GridSplitEvent>(OnEventGridSplit);
+    }
+
+    /// <summary>Every piece split off an event grid is marked as one, so it stays protected whatever links it lost.</summary>
+    private void OnEventGridSplit(Entity<WGBluespaceEventGridComponent> ent, ref GridSplitEvent args)
+    {
+        foreach (var piece in args.NewGrids)
+        {
+            if (piece != ent.Owner)
+                EnsureComp<WGBluespaceEventGridComponent>(piece);
+        }
     }
 
     private void OnBreak(EntityUid uid, WGDrydockConsoleComponent comp, WGDrydockBreakMessage args)

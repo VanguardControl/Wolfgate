@@ -309,6 +309,17 @@ public sealed class WGFeedbackBatch1205ShipsTest
             var strippedPiece = maps.CreateGridEntity(map.MapId).Owner;
             em.AddComponent<LinkedLifecycleGridChildComponent>(strippedPiece).LinkedUid = stripped;
 
+            // An event grid with no lifecycle parent left splits, and its piece splits again: LinkedLifecycleGridSystem
+            // links neither, so only the event's own mark carries over.
+            var unlinked = maps.CreateGridEntity(map.MapId).Owner;
+            em.AddComponent<WGBluespaceEventGridComponent>(unlinked);
+            var splitPiece = maps.CreateGridEntity(map.MapId).Owner;
+            var split = new Robust.Server.Physics.GridSplitEvent(new[] { unlinked, splitPiece }, unlinked);
+            em.EventBus.RaiseLocalEvent(unlinked, ref split);
+            var splitAgain = maps.CreateGridEntity(map.MapId).Owner;
+            var resplit = new Robust.Server.Physics.GridSplitEvent(new[] { splitPiece, splitAgain }, splitPiece);
+            em.EventBus.RaiseLocalEvent(splitPiece, ref resplit);
+
             var console = em.SpawnEntity("WGComputerChopShop", new MapCoordinates(0, 0, map.MapId));
             var comp = em.GetComponent<WGDrydockConsoleComponent>(console);
 
@@ -321,6 +332,8 @@ public sealed class WGFeedbackBatch1205ShipsTest
                 Assert.That(drydock.IsEventGrid(map.Grid.Owner), Is.False, "a plain grid counts as an event grid.");
                 Assert.That(drydock.IsEventGrid(stripped), Is.False, "a deedless bought ship counts as an event grid.");
                 Assert.That(drydock.IsEventGrid(strippedPiece), Is.False, "a stale piece of a bought ship counts as an event grid.");
+                Assert.That(drydock.IsEventGrid(splitPiece), Is.True, "a piece split off an unlinked event grid can be broken.");
+                Assert.That(drydock.IsEventGrid(splitAgain), Is.True, "a piece split off that piece can be broken.");
             });
         });
 
