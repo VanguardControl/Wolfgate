@@ -24,6 +24,7 @@ using Content.Shared.Station.Components;
 using Robust.Shared.Map;
 using Robust.Shared.Map.Components;
 using Robust.Shared.Network;
+using Robust.Shared.Physics.Components;
 using Robust.Shared.Player;
 using Robust.Shared.Prototypes;
 
@@ -95,6 +96,13 @@ public sealed partial class WGJudgeLineSystem
 
     private const float EscortRange = 250f;
     private const float PickupRange = 60f;
+
+    /// <summary>Above this speed, in m/s, a hull is escorted instead of docked with; below the lower one docking resumes.</summary>
+    public const float HoldOffSpeed = 5f;
+    public const float ResumeDockSpeed = 2f;
+
+    /// <summary>How far the responder keeps from a hull too fast to dock with.</summary>
+    private const float HoldOffRange = 100f;
 
     /// <summary>Within this of a caller who is down in open space the judges pull them aboard.</summary>
     private const float HaulRange = 150f;
@@ -197,6 +205,8 @@ public sealed partial class WGJudgeLineSystem
             _escorts.RemoveAlly(ship.Grid, old);
         call.OrderedTo = target;
         call.Waypoint = call.Position.Position;
+        var wasHoldingOff = call.HoldingOff;
+        call.HoldingOff = false;
         var queue = new List<WGCrewObjective>();
         if (target is { } grid)
         {
@@ -206,9 +216,19 @@ public sealed partial class WGJudgeLineSystem
                 queue.Add(new WGCrewObjective { Kind = WGCrewObjectiveKind.Escort, Target = GetNetEntity(grid), Range = EscortRange });
                 ReportAttackers(ship, grid);
             }
+            else if (TooFastToDock(grid, wasHoldingOff))
+            {
+                // Docking needs both hulls still; one that won't stop gets rammed. Stay alongside until it slows.
+                call.HoldingOff = true;
+                queue.Add(new WGCrewObjective { Kind = WGCrewObjectiveKind.Escort, Target = GetNetEntity(grid), Range = HoldOffRange });
+                if (!wasHoldingOff)
+                    Notify(call, Loc.GetString("wg-judgeline-status-too-fast"));
+            }
             else
             {
                 queue.Add(new WGCrewObjective { Kind = WGCrewObjectiveKind.Dock, Target = GetNetEntity(grid) });
+                if (wasHoldingOff)
+                    Notify(call, Loc.GetString("wg-judgeline-status-slowed"));
             }
         }
         else
@@ -224,13 +244,27 @@ public sealed partial class WGJudgeLineSystem
             _encounters.SetOrders(encounter, ShipKey, queue);
     }
 
-    /// <summary>Sends the responder on again when the caller moved to another ship, or drifted away from the pickup point.</summary>
+    /// <summary>
+    /// Sends the responder on again when the caller moved to another ship, drifted away from the pickup point, or their
+    /// undocked hull sped up past docking or slowed back down.
+    /// </summary>
     private void Retarget(WGJudgeLineCall call, WGEncounterShipState ship)
     {
         var target = call.Kind == WGJudgeLineKind.Adrift ? null : TargetGrid(call);
         if (target != call.OrderedTo
-            || target == null && Vector2.Distance(call.Position.Position, call.Waypoint) > PickupRange)
+            || target == null && Vector2.Distance(call.Position.Position, call.Waypoint) > PickupRange
+            || target is { } grid && call.Kind != WGJudgeLineKind.UnderFire && !DockedWith(ship.Grid, grid)
+               && TooFastToDock(grid, call.HoldingOff) != call.HoldingOff)
             Begin(call, ship);
+    }
+
+    /// <summary>Whether a hull moves too fast to dock with; one already held off must slow further before docking resumes.</summary>
+    public bool TooFastToDock(EntityUid grid, bool holdingOff)
+    {
+        if (!TryComp<PhysicsComponent>(grid, out var body))
+            return false;
+
+        return body.LinearVelocity.Length() > (holdingOff ? ResumeDockSpeed : HoldOffSpeed);
     }
 
     /// <summary>Works a call on scene: takes stock on arrival, then deals with the emergency until it is over.</summary>
@@ -404,7 +438,7 @@ public sealed partial class WGJudgeLineSystem
         if (!DockedWith(ship.Grid, dropOff))
         {
             // Turned away, or the order ended without a berth: try the next station.
-            if (call.TurnedAway || _objectives.QueueStatus(ship.Grid, ship.Group) is "dock-failed" or "target-lost" or "complete")
+            if (_objectives.QueueStatus(ship.Grid, ship.Group) is "dock-failed" or "target-lost" or "complete")
             {
                 call.Refused.Add(dropOff);
                 SendToStation(call, ship, dropOff);
@@ -455,7 +489,6 @@ public sealed partial class WGJudgeLineSystem
         }
 
         call.Station = station;
-        call.TurnedAway = false;
         if (station is not { } next || call.Encounter is not { } encounter)
             return;
 

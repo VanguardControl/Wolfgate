@@ -10,6 +10,7 @@ using Content.Shared._NF.Bank.BUI;
 using Content.Shared._NF.Bank.Components;
 using Content.Shared._WG.Traders;
 using Content.Shared.Cargo.Components;
+using Content.Shared.Item;
 using Content.Shared.Stacks;
 using Content.Shared.VendingMachines;
 using Robust.Server.GameObjects;
@@ -217,14 +218,16 @@ public sealed partial class TraderShopSystem : EntitySystem
     }
 
     /// <summary>
-    /// A single item goes out bare; anything larger is boxed, receipt in the first parcel.
+    /// A single hand item goes out bare; anything more, or a lone good that isn't an item, is boxed, receipt in the
+    /// first parcel.
     /// </summary>
     private void Package(Entity<TraderShopComponent> ent,
         Entity<TraderComponent> trader,
         List<EntityUid> goods,
         EntityUid receipt)
     {
-        if (goods.Count <= 1)
+        // A lone vehicle or machine left on the desk would wreck it when moved off; boxed, it unpacks at the buyer's feet.
+        if (goods.Count == 0 || (goods.Count == 1 && HasComp<ItemComponent>(goods[0])))
             return;
 
         Entity<TraderParcelComponent>? current = null;

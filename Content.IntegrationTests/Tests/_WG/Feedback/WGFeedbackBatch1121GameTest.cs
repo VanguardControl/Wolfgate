@@ -137,15 +137,20 @@ public sealed class WGFeedbackBatch1121GameTest
         await server.WaitAssertion(() =>
         {
             var cleanup = server.System<SpaceCleanupSystem>();
+            var maps = server.System<SharedMapSystem>();
             var flags = BindingFlags.Instance | BindingFlags.NonPublic;
-            var stuck = typeof(SpaceCleanupSystem).GetMethod("GetWallStuck", flags)!;
             var should = typeof(SpaceCleanupSystem).GetMethod("ShouldEntityCleanup", flags, new[] { typeof(EntityUid) })!;
             var jammed = 0;
             foreach (var crate in crates)
             {
                 var xform = server.EntMan.GetComponent<TransformComponent>(crate);
-                if ((bool) stuck.Invoke(cleanup, new object[] { new Entity<TransformComponent>(crate, xform) })!)
-                    jammed++;
+                // Jammed: the crate's centre sits on a wall tile, however far in (#1699 made shallow ones not stuck).
+                var tile = maps.TileIndicesFor(map.Grid.Owner, map.Grid.Comp, xform.Coordinates);
+                foreach (var anchored in maps.GetAnchoredEntities(map.Grid.Owner, map.Grid.Comp, tile))
+                {
+                    if (server.EntMan.GetComponent<MetaDataComponent>(anchored).EntityPrototype?.ID == "WallSolid")
+                        jammed++;
+                }
                 Assert.That((bool) should.Invoke(cleanup, new object[] { crate })!, Is.False, $"crate at {xform.LocalPosition} would be deleted");
             }
 

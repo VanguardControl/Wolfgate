@@ -92,7 +92,7 @@ public sealed partial class SpaceCleanupSystem
         if (!inSpace && (xform.Anchored || xform.GridUid is not { } grid || xform.ParentUid != grid))
             return true;
 
-        if (_htnQuery.HasComp(uid) || _immuneQuery.HasComp(uid) || _mindQuery.HasComp(uid))
+        if (_htnQuery.HasComp(uid) || _immuneQuery.HasComp(uid) || _mindQuery.HasComp(uid) || WGKept(uid))
             return true;
 
         // wall-stuck entities skip the radius checks and go on price alone; a bought item or trade crate is kept

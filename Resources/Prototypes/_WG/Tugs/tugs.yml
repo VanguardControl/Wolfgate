@@ -65,8 +65,10 @@
     position: Stand
     buckleOffset: "0.1, -0.05"
     unbuckleDistanceSquared: 0.09
+  # A luggage cart, not a tank: it stops at furniture and machines instead of smashing them (WGVehicleSmash rules).
   - type: GridVehicleMover
     weightClass: Light
+    canSmash: false
     freeSteering: true
     maxRotationSpeedDegrees: 110
     rotationAccelerationDegrees: 220

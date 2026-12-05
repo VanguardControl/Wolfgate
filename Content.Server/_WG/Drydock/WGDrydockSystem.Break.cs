@@ -8,6 +8,8 @@ using Content.Server.Cargo.Systems;
 using Content.Server.Construction;
 using Content.Server.Construction.Components;
 using Content.Server.Materials;
+using Content.Server.StationEvents.Components;
+using Content.Server.Worldgen.Components.Debris;
 using Content.Shared._Crescent.Hardpoints;
 using Content.Shared._Mono.Company;
 using Content.Shared._Mono.ShipRepair.Components;
@@ -197,7 +199,24 @@ public sealed partial class WGDrydockSystem
         if (HasIndestructibleBarrier(ship))
             return Loc.GetString("drydock-console-break-indestructible");
 
+        if (IsEventGrid(ship))
+            return Loc.GetString("drydock-console-break-event");
+
         return null;
+    }
+
+    /// <summary>
+    /// Whether a grid is a bluespace event grid or a piece split off one. Bought ships and worldgen debris link their
+    /// pieces the same way, so a deed or debris on the grid or the grid it split from doesn't count.
+    /// </summary>
+    public bool IsEventGrid(EntityUid grid)
+    {
+        var root = TryComp<LinkedLifecycleGridChildComponent>(grid, out var child) ? child.LinkedUid : grid;
+        if (HasComp<ShuttleDeedComponent>(grid) || HasComp<ShuttleDeedComponent>(root)
+            || HasComp<OwnedDebrisComponent>(grid) || HasComp<OwnedDebrisComponent>(root))
+            return false;
+
+        return root != grid || HasComp<LinkedLifecycleGridParentComponent>(grid);
     }
 
     /// <summary>

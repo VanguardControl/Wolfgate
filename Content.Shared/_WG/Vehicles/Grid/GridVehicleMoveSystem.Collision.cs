@@ -588,6 +588,20 @@ public sealed partial class GridVehicleMoverSystem : EntitySystem
             return CollisionHandlingResult.Blocked;
         }
 
+        // A vehicle that never smashes, such as the luggage tug, stops at anything the rules would have it break.
+        if (!mover.CanSmash)
+        {
+            if (applyEffects)
+            {
+                PlayCollisionSound(vehicle, ref playedCollisionSound);
+                RaiseVehicleCollision(vehicle, mover, VehicleCollisionKind.Impact, mover.CurrentSpeed, other);
+                RaiseSmashBlocked(vehicle, other, VehicleSmashBlockReason.CantSmash);
+            }
+
+            AddBlockingCollision(vehicle, other, collisionAabb, otherAabb, clearance, mapId, debug, blockers);
+            return CollisionHandlingResult.Blocked;
+        }
+
         if (smashable.RequiresDoorUnpowered && hasDoor && !isUnpoweredDoor)
         {
             if (applyEffects)
