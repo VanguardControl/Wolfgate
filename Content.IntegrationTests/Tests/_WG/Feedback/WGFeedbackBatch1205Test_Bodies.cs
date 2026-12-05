@@ -19,6 +19,7 @@ using Content.Shared._WG.Augments;
 using Content.Shared._WG.Lattice;
 using Content.Shared._WG.Wolfmed.Consciousness;
 using Content.Shared.Chat;
+using Content.Shared.Chemistry.Reaction;
 using Content.Shared.Humanoid;
 using Content.Shared.Inventory;
 using Content.Shared.Mind;
@@ -300,6 +301,45 @@ public sealed class WGFeedbackBatch1205BodiesTest
                 Assert.That(core.DamageMultipliers, Is.EquivalentTo(brain.DamageMultipliers),
                     "#1603: the core lost the brain's damage multipliers.");
             });
+        });
+
+        await pair.CleanReturnAsync();
+    }
+
+    /// <summary>
+    /// #1683: every mob whose reactions wash chemical burns off with water also cools hot cyberware and lets
+    /// antiseptics clean its wounds, as the humanoid base does.
+    /// </summary>
+    [Test]
+    public async Task WashingSpeciesAlsoCoolAndDisinfectTest()
+    {
+        await using var pair = await PoolManager.GetServerClient();
+        var server = pair.Server;
+
+        await server.WaitAssertion(() =>
+        {
+            var factory = server.EntMan.ComponentFactory;
+            var checkedCount = 0;
+
+            Assert.Multiple(() =>
+            {
+                foreach (var proto in server.ProtoMan.EnumeratePrototypes<EntityPrototype>())
+                {
+                    if (proto.Abstract || !proto.TryGetComponent<ReactiveComponent>(out var reactive, factory)
+                        || reactive.Reactions == null)
+                        continue;
+
+                    var effects = reactive.Reactions.SelectMany(r => r.Effects).Select(e => e.GetType().Name).ToList();
+                    if (!effects.Contains("WashChemicalBurns"))
+                        continue;
+
+                    checkedCount++;
+                    Assert.That(effects, Does.Contain("WolfmedCoolOverheating"), $"{proto.ID} doesn't cool hot cyberware with water.");
+                    Assert.That(effects, Does.Contain("WolfmedCleanWounds"), $"{proto.ID} can't have its wounds cleaned with antiseptics.");
+                }
+            });
+
+            Assert.That(checkedCount, Is.GreaterThan(0), "No mob washes chemical burns, so nothing was checked.");
         });
 
         await pair.CleanReturnAsync();
