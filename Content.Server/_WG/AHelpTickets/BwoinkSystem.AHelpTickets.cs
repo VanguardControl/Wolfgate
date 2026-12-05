@@ -129,6 +129,8 @@ public sealed partial class BwoinkSystem
             RaiseNetworkEvent(playerMsg, player.Channel);
 
         WgRecordHistory(channel, staffMsg, playerMsg);
+        // Mentor Help reads the player's lines after the last close only (LastPlayerAHelpText).
+        _wgResolvedLine[channel] = staffMsg;
         _sawmill.Info($"{staffName} closed ticket #{number} of {channel} as {state}");
     }
 
