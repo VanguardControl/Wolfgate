@@ -206,7 +206,7 @@ public sealed partial class WGContractSystem
     {
         foreach (var uid in contract.Targets.Concat(contract.Items).Concat(contract.Anomalies))
         {
-            if (!TerminatingOrDeleted(uid) && Transform(uid).MapUid == grid.Owner)
+            if (!TerminatingOrDeleted(uid) && Transform(uid).GridUid == grid.Owner)
                 return _map.WorldToTile(grid, grid.Comp, _transform.GetWorldPosition(uid));
         }
 

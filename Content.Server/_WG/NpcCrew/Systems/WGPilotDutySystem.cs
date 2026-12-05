@@ -450,14 +450,28 @@ public sealed partial class WGPilotDutySystem : EntitySystem
             return;
 
         duty.AtHelm = false;
-        // The steering leaves dampening off, and an unflown hull would coast on for minutes.
-        if (ship is { } grid && TryComp<ShuttleComponent>(grid, out var shuttle) && TryComp<PhysicsComponent>(grid, out var body))
+        // The steering leaves dampening off, and an unflown hull would coast on for minutes. Someone else at a helm
+        // keeps the mode they chose.
+        if (ship is { } grid && !FlownByOthers(grid, mob)
+            && TryComp<ShuttleComponent>(grid, out var shuttle) && TryComp<PhysicsComponent>(grid, out var body))
         {
             _shuttle.SetInertiaDampening(grid, body, shuttle, Transform(grid),
                 duty.Docked ? InertiaDampeningMode.Anchor : InertiaDampeningMode.Dampen);
         }
         var ev = new WGHelmReleasedEvent(mob);
         RaiseLocalEvent(mob, ref ev, true);
+    }
+
+    /// <summary>Whether anyone other than this crewman is piloting the grid from one of its consoles.</summary>
+    private bool FlownByOthers(EntityUid grid, EntityUid mob)
+    {
+        var consoles = EntityQueryEnumerator<ShuttleConsoleComponent, TransformComponent>();
+        while (consoles.MoveNext(out _, out var console, out var xform))
+        {
+            if (xform.GridUid == grid && console.SubscribedPilots.Any(p => p != mob))
+                return true;
+        }
+        return false;
     }
 
     public bool IsAtHelm(EntityUid mob)
