@@ -63,8 +63,8 @@ public sealed partial class WGChatComposeWindow : DefaultWindow
     private readonly WGSubtleClientSystem? _subtleSystem;
     private readonly TextEdit _text;
     private readonly PanelContainer _textPanel;
-    private readonly OptionButton _channelPicker;
-    private readonly OptionButton _reachPicker;
+    private readonly WGIconOptionButton _channelPicker;
+    private readonly WGIconOptionButton _reachPicker;
     private readonly Button _refresh;
     private readonly Label _override;
     private readonly Label _note;
@@ -160,8 +160,8 @@ public sealed partial class WGChatComposeWindow : DefaultWindow
             Placeholder = new Rope.Leaf(Loc.GetString("wg-chat-compose-placeholder")),
         };
 
-        _channelPicker = new OptionButton { ToolTip = Loc.GetString("wg-chat-compose-channel-tooltip"), MinWidth = 140 };
-        _reachPicker = new OptionButton { ToolTip = Loc.GetString("wg-subtle-reach-tooltip"), MinWidth = 220, Visible = false };
+        _channelPicker = new WGIconOptionButton { ToolTip = Loc.GetString("wg-chat-compose-channel-tooltip"), MinWidth = 140 };
+        _reachPicker = new WGIconOptionButton { ToolTip = Loc.GetString("wg-subtle-reach-tooltip"), MinWidth = 220, Visible = false };
         _refresh = new Button
         {
             Text = Loc.GetString("wg-subtle-refresh"),
@@ -453,12 +453,32 @@ public sealed partial class WGChatComposeWindow : DefaultWindow
             _pickedRadio = null;
 
         // The chat box's channel is listed even if it can't be used now, as the chat box shows it too.
+        // Each entry looks as its row in the chat box's channel list does: its icon, colours and description.
         foreach (var entry in WGChatChannelOrder.Build(_chat.SelectableChannels | _picked, radioIds))
         {
-            var name = entry.Radio != null && _radios.TryGetValue(entry.Radio, out var radio)
-                ? Loc.GetString("wg-chat-selector-radio-row", ("key", radio.KeyCode), ("name", Loc.GetString(radio.Name)))
-                : ChannelSelectorButton.ChannelSelectorName(entry.Channel);
-            _channelPicker.AddItem(name, _channels.Count);
+            if (entry.Radio != null && _radios.TryGetValue(entry.Radio, out var radio))
+            {
+                var radioName = Loc.GetString(radio.Name);
+                _channelPicker.AddItem(
+                    Loc.GetString("wg-chat-selector-radio-row", ("key", radio.KeyCode), ("name", radioName)),
+                    _channels.Count,
+                    new WGOptionLook(
+                        Loc.GetString("wg-chat-selector-radio-row-tooltip", ("name", radioName)),
+                        radio.Color,
+                        new Control[] { WGChatChannelIcons.Glyph(WGChatChannelIcons.Get(radio)) }));
+            }
+            else
+            {
+                Loc.TryGetString($"wg-chat-channel-desc-{entry.Channel}", out var description);
+                _channelPicker.AddItem(
+                    ChannelSelectorButton.ChannelSelectorName(entry.Channel),
+                    _channels.Count,
+                    new WGOptionLook(
+                        description,
+                        Icons: new Control[] { WGChatChannelIcons.Glyph(WGChatChannelIcons.Get(entry.Channel)) },
+                        IconColor: ((ChatChannel) entry.Channel).TextColor()));
+            }
+
             _channels.Add(entry);
         }
 
@@ -549,7 +569,7 @@ public sealed partial class WGChatComposeWindow : DefaultWindow
             if (i == WGSubtleChoice.Ranges)
                 AddReachLabel("wg-subtle-reach-people", PeopleHeaderId);
 
-            _reachPicker.AddItem(ReachName(_reaches[i]), i);
+            _reachPicker.AddItem(ReachName(_reaches[i]), i, ReachLook(_reaches[i]));
         }
 
         if (_reaches.Count == WGSubtleChoice.Ranges)
@@ -558,7 +578,7 @@ public sealed partial class WGChatComposeWindow : DefaultWindow
             AddReachLabel("wg-subtle-reach-nobody", NobodyId);
         }
 
-        _reachPicker.AddItem(Loc.GetString("wg-subtle-reach-leave"), LeaveSubtleId);
+        _reachPicker.AddItem(Loc.GetString("wg-subtle-reach-leave"), LeaveSubtleId, new WGOptionLook(Loc.GetString("wg-subtle-reach-leave-tooltip")));
         _reachPicker.SelectId(picked);
         _reach = _reaches[picked];
     }
@@ -568,6 +588,40 @@ public sealed partial class WGChatComposeWindow : DefaultWindow
     {
         _reachPicker.AddItem(Loc.GetString(locId), id);
         _reachPicker.SetItemDisabled(_reachPicker.GetIdx(id), true);
+    }
+
+    /// <summary>
+    /// How an entry of the target list looks: a Subtle with Subtle's icon, an AGS with a crossed-out sign and a ghost
+    /// in the AGS colour, as no ghost sees it; each says who does in its tooltip.
+    /// </summary>
+    private static WGOptionLook ReachLook(WGSubtleChoice choice)
+    {
+        if (!choice.Ags)
+        {
+            return new WGOptionLook(
+                Loc.GetString("wg-subtle-reach-subtle-tooltip"),
+                Icons: new Control[] { WGChatChannelIcons.Glyph(WGChatChannelIcons.Get(ChatSelectChannel.Subtle)) },
+                IconColor: ChatChannelExtensions.SubtleColor);
+        }
+
+        var tooltip = choice.Reach switch
+        {
+            WGAgsReach.SameTile => Loc.GetString("wg-subtle-reach-tile-tooltip"),
+            WGAgsReach.Person => Loc.GetString("wg-subtle-reach-person-tooltip", ("name", choice.Name ?? string.Empty)),
+            _ => Loc.GetString("wg-subtle-reach-near-tooltip"),
+        };
+
+        return new WGOptionLook(
+            tooltip,
+            Icons: new Control[] { new WGCrossOutGlyph(), WGChatChannelIcons.Glyph(WGChatChannelIcons.Get(WGChatChannelIcons.Ghost)) },
+            IconColor: AgsColor);
+    }
+
+    /// <summary>Tints each list's face as the chat box's channel selector would be for what it shows.</summary>
+    private void TintPickers()
+    {
+        _channelPicker.Modulate = _pickedRadio?.Color ?? _box.ChannelSelector.ChannelSelectColor(_picked);
+        _reachPicker.Modulate = _reach.Ags ? AgsColor : ChatChannelExtensions.SubtleColor;
     }
 
     private static string ReachName(WGSubtleChoice choice)
@@ -598,6 +652,23 @@ public sealed partial class WGChatComposeWindow : DefaultWindow
         _reachPicker.SelectId(id);
         _reach = _reaches[id];
         _chat.WgLastSubtleChoice = _reach;
+        Refresh();
+    }
+
+    /// <summary>
+    /// Turns the composer to an AGS, as the AGS key does: an AGS already picked stays, anything else becomes an AGS
+    /// for the tiles around.
+    /// </summary>
+    public void PickAgs()
+    {
+        if (!_subtle)
+            SetSubtle(true);
+
+        if (_reach.Ags)
+            return;
+
+        _reach = new WGSubtleChoice(true, WGAgsReach.Near, NetEntity.Invalid, null);
+        FillReaches();
         Refresh();
     }
 
@@ -752,6 +823,7 @@ public sealed partial class WGChatComposeWindow : DefaultWindow
         var ags = _subtle && _reach.Ags;
         Title = Loc.GetString(ags ? "wg-ags-compose-title" : _subtle ? "wg-subtle-compose-title" : "wg-chat-compose-title");
         _agsFrame.BorderColor = ags ? AgsColor : Color.Transparent;
+        TintPickers();
         _note.FontColorOverride = ags ? AgsColor : null;
 
         if (_subtle)

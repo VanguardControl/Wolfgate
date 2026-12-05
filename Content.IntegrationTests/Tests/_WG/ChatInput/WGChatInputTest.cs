@@ -195,6 +195,18 @@ public sealed class WGChatInputTest
             composer.Editor.TextRope = Rope.Leaf.Empty;
             composer.Close();
 
+            // The AGS key opens it on an AGS for the tiles around, even after a Subtle, and keeps an AGS already picked.
+            chat.WgLastSubtleChoice = WGSubtleChoice.Subtle;
+            box.WgOpenComposer(ags: true);
+            composer = box.WgComposer!;
+            Assert.That(composer.Subtle, Is.True);
+            Assert.That(composer.Reach.Ags, Is.True, "The AGS key opened a Subtle.");
+            Assert.That(composer.Reach.Reach, Is.EqualTo(WGAgsReach.Near));
+            composer.PickReach(2);
+            composer.PickAgs();
+            Assert.That(composer.Reach.Reach, Is.EqualTo(WGAgsReach.SameTile), "The AGS key changed an AGS already picked.");
+            composer.Close();
+
             // The composer lists the player's radio channels under Radio, in the channel selector's order, starts on
             // the chat box's, and a draft sent on one comes back set to it.
             var engineering = client.ProtoMan.Index<RadioChannelPrototype>("Engineering");

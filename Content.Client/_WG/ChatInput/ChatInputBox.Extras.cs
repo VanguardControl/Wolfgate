@@ -249,9 +249,11 @@ public partial class ChatInputBox
     /// Opens the composer, or brings the open one forward. It takes the box's draft, or <paramref name="text"/> when
     /// given; <paramref name="subtle"/> opens it for a subtle emote, with the target list where the channel list is.
     /// <paramref name="draft"/> sets it as it was when it sent a message that is now <paramref name="refused"/>.
+    /// <paramref name="ags"/> opens a subtle emote on an AGS.
     /// </summary>
-    public void WgOpenComposer(bool subtle = false, string? text = null, WGComposeDraft? draft = null, bool refused = false)
+    public void WgOpenComposer(bool subtle = false, string? text = null, WGComposeDraft? draft = null, bool refused = false, bool ags = false)
     {
+        subtle |= ags;
         if (_wgComposer != null)
         {
             _wgComposer.MoveToFront();
@@ -273,6 +275,9 @@ public partial class ChatInputBox
         }
 
         WgComposeButton.Pressed = true;
+        if (ags)
+            _wgComposer.PickAgs();
+
         if (refused)
             _wgComposer.FlashRefused();
     }

@@ -29,6 +29,9 @@ public static class WGChatChannelIcons
     /// <summary>The Anti-Ghost Subtle, which has no channel of its own.</summary>
     public const string Ags = "user-secret";
 
+    /// <summary>A ghost; crossed out, it marks an AGS in the composer's target list.</summary>
+    public const string Ghost = "ghost";
+
     /// <summary>The texture path of the icon <paramref name="name"/>.</summary>
     public static ResPath PathOf(string name)
     {

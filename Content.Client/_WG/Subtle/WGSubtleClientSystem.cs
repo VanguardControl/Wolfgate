@@ -32,6 +32,7 @@ public sealed partial class WGSubtleClientSystem : EntitySystem
 
         CommandBinds.Builder
             .Bind(WGSubtleKeys.WGOpenSubtle, InputCmdHandler.FromDelegate(_ => OpenComposer()))
+            .Bind(WGSubtleKeys.WGOpenAgs, InputCmdHandler.FromDelegate(_ => OpenComposer(ags: true)))
             .Register<WGSubtleClientSystem>();
     }
 
@@ -47,8 +48,11 @@ public sealed partial class WGSubtleClientSystem : EntitySystem
         RaiseNetworkEvent(new WGSubtleTargetsRequestEvent());
     }
 
-    /// <summary>Opens a Subtle composer from the main chat box, if the player's body can emote at all.</summary>
-    public void OpenComposer()
+    /// <summary>
+    /// Opens a Subtle composer from the main chat box, if the player's body can emote at all; <paramref name="ags"/>
+    /// opens it on an AGS.
+    /// </summary>
+    public void OpenComposer(bool ags = false)
     {
         var chat = _ui.GetUIController<ChatUIController>();
         if ((chat.CanSendChannels & ChatSelectChannel.Subtle) == 0)
@@ -59,7 +63,7 @@ public sealed partial class WGSubtleClientSystem : EntitySystem
             if (!box.Main)
                 continue;
 
-            box.ChatInput.WgOpenComposer(subtle: true);
+            box.ChatInput.WgOpenComposer(subtle: true, ags: ags);
             return;
         }
     }

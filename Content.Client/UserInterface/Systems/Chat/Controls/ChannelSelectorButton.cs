@@ -28,7 +28,7 @@ public sealed partial class ChannelSelectorButton : ChatPopupButton<ChannelSelec
 
     protected override UIBox2 GetPopupPosition()
     {
-        // WOLFGATE(ChatInput) START: the list is as tall as its channels and opens beside the chat window, not over it
+        // WOLFGATE(ChatInput) START: the list is as tall as its channels and opens above the button
         // var globalLeft = GlobalPosition.X;
         // var globalBot = GlobalPosition.Y + Height;
         // return UIBox2.FromDimensions(

@@ -1,5 +1,4 @@
 using System.Numerics;
-using Content.Client.UserInterface.Systems.Chat.Widgets;
 using Content.Shared.Chat;
 using Content.Shared.Radio;
 using Robust.Client.UserInterface;
@@ -58,54 +57,27 @@ public sealed partial class ChannelSelectorButton
         WgKeepLabel();
     }
 
-    /// <summary>The space between the list and the chat window it opens beside.</summary>
-    public const float WgPopupGap = 4;
-
-    /// <summary>As large as the list, beside the chat window so it covers none of the chat; see <see cref="WgPopupOrigin"/>.</summary>
+    /// <summary>As large as the list, against the button; see <see cref="WgPopupOrigin"/>.</summary>
     private UIBox2 WgPopupBox()
     {
         // The headset may have changed since the list was last open.
         Popup.WgLayoutColumns();
         var size = Popup.WgContentSize();
         var screen = UserInterfaceManager.RootControl.Size;
-
-        UIBox2? window = null;
-        for (var at = Parent; at != null; at = at.Parent)
-        {
-            if (at is not ChatBox box)
-                continue;
-
-            window = box.GlobalRect;
-            break;
-        }
-
-        return UIBox2.FromDimensions(WgPopupOrigin(GlobalPosition, Height, window, size, screen), size);
+        return UIBox2.FromDimensions(WgPopupOrigin(GlobalPosition, Height, size, screen), size);
     }
 
     /// <summary>
-    /// Where a list of <paramref name="size"/> opens for a button at <paramref name="button"/>: left of the chat
-    /// <paramref name="window"/>, or right of it when the left has no room, with its foot level with the button's. With
-    /// no room either side, or no window, it opens below the button, or above it when below would run off the screen.
-    /// It is then moved as far as it takes to stay on the screen.
+    /// Where a list of <paramref name="size"/> opens for a button at <paramref name="button"/>: above it, its left edge
+    /// on the button's, or below it when above has no room. It is then moved as far as it takes to stay on the screen.
+    /// It always opens against the button: a chat window can fill a whole side of the screen, and a list placed by the
+    /// window's edge then opened in the middle of it.
     /// </summary>
-    public static Vector2 WgPopupOrigin(Vector2 button, float buttonHeight, UIBox2? window, Vector2 size, Vector2 screen)
+    public static Vector2 WgPopupOrigin(Vector2 button, float buttonHeight, Vector2 size, Vector2 screen)
     {
-        Vector2 origin;
-        var foot = button.Y + buttonHeight - size.Y;
-        if (window is { } chat && chat.Left - WgPopupGap - size.X >= 0)
-        {
-            origin = new Vector2(chat.Left - WgPopupGap - size.X, foot);
-        }
-        else if (window is { } other && other.Right + WgPopupGap + size.X <= screen.X)
-        {
-            origin = new Vector2(other.Right + WgPopupGap, foot);
-        }
-        else
-        {
-            origin = new Vector2(button.X, button.Y + buttonHeight);
-            if (origin.Y + size.Y > screen.Y)
-                origin.Y = button.Y - size.Y;
-        }
+        var origin = new Vector2(button.X, button.Y - size.Y);
+        if (origin.Y < 0 && button.Y + buttonHeight + size.Y <= screen.Y)
+            origin.Y = button.Y + buttonHeight;
 
         origin.X = MathF.Max(0, MathF.Min(origin.X, screen.X - size.X));
         origin.Y = MathF.Max(0, MathF.Min(origin.Y, screen.Y - size.Y));

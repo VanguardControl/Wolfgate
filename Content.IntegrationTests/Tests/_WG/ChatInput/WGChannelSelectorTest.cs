@@ -56,9 +56,11 @@ public sealed class WGChannelSelectorTest
             var name = button.Text;
             var color = button.Modulate;
             Assert.That(button.WgIconTexture, Is.Not.Null, "The button should show the channel's icon.");
+            Assert.That(button.WgBarFill, Is.EqualTo(1f), "The bar is there and full while nothing is typed.");
             button.WgSetRemaining(800, 1000);
             Assert.Multiple(() =>
             {
+                Assert.That(button.WgBarFill, Is.EqualTo(0.8f).Within(0.001f));
                 Assert.That(button.Text, Is.EqualTo(name), "With room to spare the name should stay.");
                 Assert.That(button.Modulate, Is.EqualTo(color));
                 Assert.That(button.ToolTip, Does.Contain(name!), "The tooltip should still name the channel.");
@@ -74,6 +76,7 @@ public sealed class WGChannelSelectorTest
             button.UpdateChannelSelectButton(ChatSelectChannel.OOC, null);
             Assert.That(button.Text, Is.EqualTo("-1"));
             button.WgSetRemaining(null, 1000);
+            Assert.That(button.WgBarFill, Is.EqualTo(1f), "Emptying the box fills the bar again.");
             Assert.That(button.Text, Does.Contain(ChannelSelectorButton.ChannelSelectorName(ChatSelectChannel.OOC)));
             button.UpdateChannelSelectButton(ChatSelectChannel.Local, null);
             Assert.That(button.Text, Is.EqualTo(name));
@@ -141,23 +144,17 @@ public sealed class WGChannelSelectorTest
                 chat.WgRadioChannelsOverride = null;
             }
 
-            // The list opens beside the chat window, left of it first, with its foot level with the button's. Without
-            // room there it opens below the button, or above it, and never off the screen.
+            // The list opens against the button wherever the chat window is: above it, or below it when above has no
+            // room, and never off the screen.
             var screen = new Vector2(1280, 720);
             var size = new Vector2(400, 300);
-            var topRight = new UIBox2(800, 0, 1280, 400);
-            var topLeft = new UIBox2(0, 0, 480, 400);
-            var wide = new UIBox2(0, 0, 1280, 400);
             Assert.Multiple(() =>
             {
-                Assert.That(ChannelSelectorButton.WgPopupOrigin(new Vector2(810, 370), 30, topRight, size, screen), Is.EqualTo(new Vector2(396, 100)));
-                Assert.That(ChannelSelectorButton.WgPopupOrigin(new Vector2(10, 370), 30, topLeft, size, screen), Is.EqualTo(new Vector2(484, 100)));
-                Assert.That(ChannelSelectorButton.WgPopupOrigin(new Vector2(810, 100), 30, topRight, size, screen), Is.EqualTo(new Vector2(396, 0)));
-                Assert.That(ChannelSelectorButton.WgPopupOrigin(new Vector2(10, 370), 30, wide, size, screen), Is.EqualTo(new Vector2(10, 400)));
-                Assert.That(ChannelSelectorButton.WgPopupOrigin(new Vector2(100, 100), 30, null, size, screen), Is.EqualTo(new Vector2(100, 130)));
-                Assert.That(ChannelSelectorButton.WgPopupOrigin(new Vector2(100, 650), 30, null, size, screen), Is.EqualTo(new Vector2(100, 350)));
-                Assert.That(ChannelSelectorButton.WgPopupOrigin(new Vector2(1100, 100), 30, null, size, screen), Is.EqualTo(new Vector2(880, 130)));
-                Assert.That(ChannelSelectorButton.WgPopupOrigin(new Vector2(100, 200), 30, null, new Vector2(400, 900), screen), Is.EqualTo(new Vector2(100, 0)));
+                Assert.That(ChannelSelectorButton.WgPopupOrigin(new Vector2(810, 650), 30, size, screen), Is.EqualTo(new Vector2(810, 350)));
+                Assert.That(ChannelSelectorButton.WgPopupOrigin(new Vector2(10, 370), 30, size, screen), Is.EqualTo(new Vector2(10, 70)));
+                Assert.That(ChannelSelectorButton.WgPopupOrigin(new Vector2(100, 100), 30, size, screen), Is.EqualTo(new Vector2(100, 130)));
+                Assert.That(ChannelSelectorButton.WgPopupOrigin(new Vector2(1100, 650), 30, size, screen), Is.EqualTo(new Vector2(880, 350)));
+                Assert.That(ChannelSelectorButton.WgPopupOrigin(new Vector2(100, 200), 30, new Vector2(400, 900), screen), Is.EqualTo(new Vector2(100, 0)));
             });
         });
 

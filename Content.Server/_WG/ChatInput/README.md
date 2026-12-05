@@ -18,6 +18,9 @@ spaces when the message is sent (`ChatUIController.WgFoldNewlines`).
 - **Ctrl+Backspace.** The engine's `TextEdit` deletes nothing with the caret at the end of the text (it checks
   `Index < TextLength` where it means `> 0`), so the input and the composer delete the word themselves, by the engine's
   own word rule (`WGChatInputEdit.WordBackspace`, `WGTextWords`). Drop this once the engine is fixed.
+- **Shift+Enter.** `WGChatNewline` is Shift+Return, a larger combo than Return, and the engine drops the plain Return
+  bindings when a larger combo matches unless it has `allowSubCombs`. It has it, so in any other text box (the ahelp,
+  the feedback windows) Shift+Enter falls through to `TextNewline` and starts a new line as it always did.
 - **Diagnostics.** An F1 report records the bindings on Enter and T in the order the engine tries them, marking rebound
   and held ones (`FeedbackUIController.KeyBindingOrder`).
 
@@ -65,7 +68,8 @@ does.
 - It picks its own channel from a list at the top right, starting on the chat box's. The list has the player's radio
   channels under Radio, in the channel selector's order, and a message sent on one goes out with its key
   (`ChannelSelectorButton.WgRadioPrefix`). A prefix at the start of the message still wins, and is shown beside the
-  list.
+  list. Its entries look as the channel list's rows do, with the same icons, colours and descriptions on hover, and the
+  list's face takes the colour the channel selector would (`WGIconOptionButton`).
 - Picking Subtle, or opening it for a subtle emote, swaps the channel list for the target list (see
   `Content.Server/_WG/Subtle`): Subtle, AGS for the tiles around or the same tile, then under a "People in view"
   heading an AGS for each person, or a line saying nobody is, and a way back to the channels. The composer asks the
@@ -73,7 +77,9 @@ does.
   (`ChatUIController.WgSubtleDraft`), never in the chat box, where it could go out on another channel. A new subtle
   emote starts on the target last picked (`ChatUIController.WgLastSubtleChoice`); a person no longer in view gives way to
   an AGS for the tiles around, so it stays hidden from ghosts. While an AGS is picked the title says so and the editor
-  has a frame in the AGS colour.
+  has a frame in the AGS colour. Each AGS entry starts with a crossed-out sign and a ghost in the AGS colour
+  (`WGCrossOutGlyph`), Subtle with its own icon, and each says on hover who sees it. The AGS key opens the composer on
+  an AGS (`WGChatComposeWindow.PickAgs`).
 - Bold, Italic and Small buttons put the emphasis delimiters around the selection, take them off again, or start an
   empty pair at the caret (`WGChatFormatEdit`, a pure helper with unit tests). They read the same spans the converter
   does (`WGChatEmphasis.Spans`), so the result always nests: a selection that cuts through an emphasised stretch takes
@@ -97,10 +103,13 @@ The channel selector opens a list in columns, each channel with its prefix and a
 (`wg-chat-channel-desc-*`). The first column is Local, Whisper, Emotes and Subtle, then LOOC and SOOC, then OOC, Dead,
 Admin and Event. Beside it stands Radio with the player's own radio channels, read from the headset in their ears slot
 and a borg's built-in radio (`ChatUIController.WgRadioChannels`, sorted by name), and Collective Mind when the body has
-one. More than twelve rows of radio start another column. The list opens beside the chat window so it covers none of
-the chat: left of it, or right of it when the left has no room, with its foot level with the button. With no room
-either side it opens below the button, or above it, and it is always moved as far as it takes to stay on the screen
-(`ChannelSelectorButton.WgPopupOrigin`).
+one. More than twelve rows of radio start another column. The list opens above the button, its left edge on the
+button's, or below it when above has no room, and it is always moved as far as it takes to stay on the screen
+(`ChannelSelectorButton.WgPopupOrigin`). It used to open beside the chat window, which put it in the middle of the
+screen for anyone whose chat window filled a side of it.
+
+The button shows the channel's icon and name over a bar of the characters left. The bar is always there, full while
+the box is empty, and is a control laid out under the label (`WGRemainingBar`), so it shows wherever the label does.
 
 `WGChatChannelOrder` (Shared) is the one order for this list and the composer's: it turns the usable channels and
 radio channels into rows with a column and group. The upstream `ChannelSelectorOrder` is still what the cycle-channel
@@ -160,6 +169,8 @@ script's list and run it (its docstring has the steps).
 - [`Content.Client/_WG/ChatInput/WGChatInputEdit.cs`](../../../Content.Client/_WG/ChatInput/WGChatInputEdit.cs)
 - [`Content.Client/_WG/ChatInput/WGChatPreview.cs`](../../../Content.Client/_WG/ChatInput/WGChatPreview.cs)
 - [`Content.Client/_WG/ChatInput/WGChatRefusedSystem.cs`](../../../Content.Client/_WG/ChatInput/WGChatRefusedSystem.cs)
+- [`Content.Client/_WG/ChatInput/WGIconOptionButton.cs`](../../../Content.Client/_WG/ChatInput/WGIconOptionButton.cs)
+- [`Content.Client/_WG/ChatInput/WGRemainingBar.cs`](../../../Content.Client/_WG/ChatInput/WGRemainingBar.cs)
 
 ### Integration tests
 
@@ -346,7 +357,7 @@ script's list and run it (its docstring has the steps).
   - partial, for the remembered radio channel
   - a radio channel picked under Radio
   - the channel's icon and the characters-left bar
-  - the list is as tall as its channels and opens beside the chat window, not over it
+  - the list is as tall as its channels and opens above the button
   - Subtle picked from the list opens its composer
   - leaving Radio forgets its picked channel
   - Radio shows its picked channel, and a typed prefix that overrides the selection says so

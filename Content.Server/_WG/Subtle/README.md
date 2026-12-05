@@ -2,8 +2,9 @@
 
 Subtle emotes, as in SS13 (after Meridian Rift's `subtle.dm`): emotes for the people right next to you. They are
 written in the chat composer, which opens in its Subtle mode from the **Subtle emote** verb on yourself, the Subtle key
-(`WGOpenSubtle`, `-` by default), **Subtle** in the channel list, or a line sent on the Subtle channel or with `%`. There
-the target list stands where the channel list is, and picks between:
+(`WGOpenSubtle`, `-` by default), the AGS key (`WGOpenAgs`, unbound by default, which opens it on an AGS), **Subtle** in
+the channel list, or a line sent on the Subtle channel or with `%`. There the target list stands where the channel list
+is, and picks between:
 
 - **Subtle**: every body within 1.5 tiles with an unblocked view (the eight tiles around), and the ghosts who hear the
   living, as they see ordinary emotes. A ghost can opt out with "Hide Subtle emotes while a ghost" in Options
@@ -75,8 +76,12 @@ Entry points: `SubtleSystem.TrySendSubtle` and `TrySendAgs`, `GetTargets` and `C
 ## Non-modular edits
 
 - [`Content.Client/Chat/Managers/ChatManager.cs`](../../../Content.Client/Chat/Managers/ChatManager.cs): subtle emote channel
-- [`Content.Client/Input/ContentContexts.cs`](../../../Content.Client/Input/ContentContexts.cs): opens a new Subtle composer
-- [`Content.Client/Options/UI/Tabs/KeyRebindTab.xaml.cs`](../../../Content.Client/Options/UI/Tabs/KeyRebindTab.xaml.cs): opens a new Subtle composer
+- [`Content.Client/Input/ContentContexts.cs`](../../../Content.Client/Input/ContentContexts.cs)
+  - opens a new Subtle composer
+  - opens the composer on an AGS, unbound
+- [`Content.Client/Options/UI/Tabs/KeyRebindTab.xaml.cs`](../../../Content.Client/Options/UI/Tabs/KeyRebindTab.xaml.cs)
+  - opens a new Subtle composer
+  - opens the composer on an AGS
 - [`Content.Client/UserInterface/Systems/Chat/ChatUIController.cs`](../../../Content.Client/UserInterface/Systems/Chat/ChatUIController.cs)
 - [`Content.Client/UserInterface/Systems/Chat/Controls/ChannelFilterPopup.xaml.cs`](../../../Content.Client/UserInterface/Systems/Chat/Controls/ChannelFilterPopup.xaml.cs)
 - [`Content.Client/UserInterface/Systems/Chat/Controls/ChannelSelectorButton.cs`](../../../Content.Client/UserInterface/Systems/Chat/Controls/ChannelSelectorButton.cs)
