@@ -281,6 +281,7 @@ open a breach. A carrier's band and Drift are on its `WGDriftComponent` in VV.
 - [`Content.Server/_WG/Lattice/WGChoirSystem.cs`](WGChoirSystem.cs)
 - [`Content.Server/_WG/Lattice/WGCodaFleshSystem.cs`](WGCodaFleshSystem.cs)
 - [`Content.Server/_WG/Lattice/WGCodaFlutterComponent.cs`](WGCodaFlutterComponent.cs)
+- [`Content.Server/_WG/Lattice/WGCodaHazardImmuneComponent.cs`](WGCodaHazardImmuneComponent.cs)
 - [`Content.Server/_WG/Lattice/WGCodaHazardSystem.cs`](WGCodaHazardSystem.cs)
 - [`Content.Server/_WG/Lattice/WGCodaHazardSystem.Leviathan.cs`](WGCodaHazardSystem.Leviathan.cs)
 - [`Content.Server/_WG/Lattice/WGCodaMutationSystem.cs`](WGCodaMutationSystem.cs)
@@ -433,6 +434,7 @@ open a breach. A carrier's band and Drift are on its `WGDriftComponent` in VV.
   - the hex field's beams and the anchors' wards.
   - the Coda shows only as static on every scanner.
   - contact names garble out past the Lattice's hold.
+- [`Content.Server/_Mono/Body/Systems/BodyRejuvenateSystem.cs`](../../_Mono/Body/Systems/BodyRejuvenateSystem.cs): the cleanup's guess takes anyone's loose limbs, so only an admin's heal runs it
 - [`Content.Server/CartridgeLoader/Cartridges/NotekeeperCartridgeSystem.cs`](../../CartridgeLoader/Cartridges/NotekeeperCartridgeSystem.cs): the Coda can't be written down either
 - [`Content.Server/Communications/CommunicationsConsoleSystem.cs`](../../Communications/CommunicationsConsoleSystem.cs): the Coda can't be written down either
 - [`Content.Server/MassMedia/Systems/NewsSystem.cs`](../../MassMedia/Systems/NewsSystem.cs): the Coda can't be written down either
@@ -441,6 +443,7 @@ open a breach. A carrier's band and Drift are on its `WGDriftComponent` in VV.
   - no jumping into a band where drives die
 - [`Content.Shared/Labels/EntitySystems/SharedHandLabelerSystem.cs`](../../../Content.Shared/Labels/EntitySystems/SharedHandLabelerSystem.cs): the Coda can't be written down either
 - [`Content.Shared/Paper/PaperSystem.cs`](../../../Content.Shared/Paper/PaperSystem.cs): the Coda can't be written down either
+- [`Content.Shared/Rejuvenate/RejuvenateEvent.cs`](../../../Content.Shared/Rejuvenate/RejuvenateEvent.cs): a heal that isn't an admin's can leave loose body parts, which may be anyone's, alone
 - [`Resources/Maps/_Mono/POI/pdvhelios.yml`](../../../Resources/Maps/_Mono/POI/pdvhelios.yml): Mapped a station anchor beside an APC so Helios stays anchored space past the Lattice's hold.
 - [`Resources/Maps/_Mono/POI/underground.yml`](../../../Resources/Maps/_Mono/POI/underground.yml): Mapped a station anchor beside an APC so the Syndicate FOB stays anchored space past the Lattice's hold.
 - [`Resources/Prototypes/_Mono/Entities/Structures/Machines/ore_magnet.yml`](../../../Resources/Prototypes/_Mono/Entities/Structures/Machines/ore_magnet.yml): exotic matter mined from asteroids
@@ -456,6 +459,7 @@ open a breach. A carrier's band and Drift are on its `WGDriftComponent` in VV.
   - the Coda has the fewest rocks of all
   - only the low-tier drones out past the hold, rarest in the Coda
 - [`Resources/Prototypes/_NF/Guidebook/nf14.yml`](../../../Resources/Prototypes/_NF/Guidebook/nf14.yml): the bands, Drift, exotic matter and the anchors
+- [`Resources/Prototypes/Entities/Mobs/Cyborgs/base_borg_chassis.yml`](../../../Resources/Prototypes/Entities/Mobs/Cyborgs/base_borg_chassis.yml): status icons draw on cyborgs, so a Choir cyborg shows the Choir's mark
 - [`Resources/Prototypes/Entities/Structures/Machines/lathe.yml`](../../../Resources/Prototypes/Entities/Structures/Machines/lathe.yml): Drift stabiliser, anchor charm and relay anchor recipes
 
 <!-- WOLFGATE-GENERATED END -->

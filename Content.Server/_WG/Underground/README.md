@@ -127,7 +127,7 @@ pay is the Godfather's payroll verb.
 - [`Content.Server/GameTicking/Commands/JoinGameCommand.cs`](../../GameTicking/Commands/JoinGameCommand.cs): a join aimed at the safehouse is one for its station
 - [`Content.Server/PDA/PdaSystem.cs`](../../PDA/PdaSystem.cs)
   - refresh PDAs when the Underground's Heat changes
-  - Heat line under the DEFCON
+  - Heat line under the war level
 - [`Content.Server/Station/Systems/StationJobsSystem.cs`](../../Station/Systems/StationJobsSystem.cs): the safehouse is listed as a place of its own to join
 - [`Resources/Locale/en-US/_Mono/job/department.ftl`](../../../Resources/Locale/en-US/_Mono/job/department.ftl): the Underground is a faction with work to do
 - [`Resources/Locale/en-US/_Mono/job/job-description.ftl`](../../../Resources/Locale/en-US/_Mono/job/job-description.ftl): the Underground is a neutral faction under the Godfather; fugitives are wanted alive
