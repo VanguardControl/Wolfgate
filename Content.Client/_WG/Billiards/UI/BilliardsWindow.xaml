@@ -88,6 +88,11 @@
             <BoxContainer Orientation="Vertical" SeparationOverride="8">
                 <Label Text="{Loc 'wg-billiards-menu-title'}" StyleClasses="LabelHeadingBigger" Align="Center" />
                 <PanelContainer StyleClasses="HighDivider" />
+                <Label Name="MenuHint"
+                       Text="{Loc 'wg-billiards-menu-need-cue'}"
+                       StyleClasses="LabelSubText"
+                       Align="Center"
+                       Visible="False" />
                 <GridContainer Name="ModeCards" Columns="3" HSeparationOverride="8" VSeparationOverride="8" />
                 <Button Name="MenuBackButton" Text="{Loc 'wg-billiards-menu-back'}" HorizontalAlignment="Right" />
             </BoxContainer>

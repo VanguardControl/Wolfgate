@@ -12,6 +12,7 @@ wg-billiards-window-restart = Restart
 
 wg-billiards-menu-title = Choose a game
 wg-billiards-menu-back = Back
+wg-billiards-menu-need-cue = Pick up a cue to start a game.
 
 wg-billiards-mode-freeplay = Free play
 wg-billiards-mode-freeplay-desc = No turns or score, make your own game.

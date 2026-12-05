@@ -65,7 +65,8 @@ public sealed class BilliardsBoundUserInterface(EntityUid owner, Enum uiKey)
             billiards.CanJoin(ent, user),
             billiards.CanLeave(ent, user),
             billiards.CanSkip(ent, user),
-            billiards.CanStartGame(ent, user));
+            billiards.CanStartGame(ent, user),
+            billiards.HoldsCue(user));
 
         if (table.Finished && !_wasFinished)
             _window.ShowCallout(billiards.FinishMessage(table));

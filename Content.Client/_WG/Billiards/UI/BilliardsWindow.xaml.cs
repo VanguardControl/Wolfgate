@@ -18,6 +18,7 @@ public sealed partial class BilliardsWindow : FancyWindow
     private const float PlatesTop = 16f;
     private const float CompactPlatesTop = 3f;
     private static readonly Vector2 CardSize = new(170f, 58f);
+    private static readonly Color DisabledCard = Color.White.WithAlpha(0.45f);
 
     private readonly Dictionary<BilliardsMode, Button> _cards = new();
 
@@ -124,8 +125,15 @@ public sealed partial class BilliardsWindow : FancyWindow
         Lobby.Visible = players.Count == 0 && _mode != BilliardsMode.Unselected;
     }
 
-    public void SetActions(bool joinable, bool playing, bool canJoin, bool canLeave, bool canSkip, bool canStart)
+    public void SetActions(bool joinable,
+        bool playing,
+        bool canJoin,
+        bool canLeave,
+        bool canSkip,
+        bool canStart,
+        bool holdsCue)
     {
+        MenuHint.Visible = !holdsCue;
         JoinButton.Visible = joinable && !playing;
         JoinButton.Disabled = !canJoin;
         LeaveButton.Visible = playing;
@@ -139,6 +147,7 @@ public sealed partial class BilliardsWindow : FancyWindow
         foreach (var card in _cards.Values)
         {
             card.Disabled = !canStart;
+            card.Modulate = canStart ? Color.White : DisabledCard;
         }
 
         if (!canStart && _mode != BilliardsMode.Unselected)
