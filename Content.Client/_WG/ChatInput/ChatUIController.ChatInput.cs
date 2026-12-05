@@ -27,6 +27,12 @@ public sealed partial class ChatUIController
     /// <summary>A Subtle written but not sent; the next Subtle composer starts from it, and it never goes to the chat box.</summary>
     public string WgSubtleDraft { get; set; } = string.Empty;
 
+    /// <summary>
+    /// What the composer held when it was closed without sending, with the channel it was set to. The next composer
+    /// starts from it; it never goes back to the chat box.
+    /// </summary>
+    public WGComposerDraft? WgComposerDraft { get; set; }
+
     /// <summary>The target the last subtle emote was set to, and the body it was set for.</summary>
     private (EntityUid Owner, WGSubtleChoice Choice)? _wgLastSubtle;
 

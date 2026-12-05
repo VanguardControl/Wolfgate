@@ -61,9 +61,10 @@ A message that isn't sent stays where it was typed, and that box flashes red and
 ## The composer
 
 `WGChatComposeWindow` is a larger editor for long messages, such as subtle emotes of several paragraphs. Enter (or
-Shift+Enter, as in the chat box) starts a new line and Ctrl+Enter sends. It takes the chat box's draft when it opens and
-gives it back, with its channel, when closed without sending. Writing in it shows the typing indicator, as the chat box
-does.
+Shift+Enter, as in the chat box) starts a new line and Ctrl+Enter sends. Closed without sending, it keeps its draft
+and channel apart from the chat box (`ChatUIController.WgComposerDraft`), and the next composer starts from it; nothing
+goes back into the chat box. With no draft of its own it takes the chat box's when it opens. Writing in it shows the
+typing indicator, as the chat box does.
 
 - It picks its own channel from a list at the top right, starting on the chat box's. The list has the player's radio
   channels under Radio, in the channel selector's order, and a message sent on one goes out with its key

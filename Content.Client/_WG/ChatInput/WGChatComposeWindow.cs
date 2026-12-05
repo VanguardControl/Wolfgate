@@ -29,6 +29,9 @@ namespace Content.Client._WG.ChatInput;
 /// </summary>
 public readonly record struct WGComposeDraft(ChatSelectChannel Channel, WGSubtleChoice? Subtle, string? Radio = null);
 
+/// <summary>Text left in a closed composer, with the channel and radio channel's id it was set to.</summary>
+public sealed record WGComposerDraft(string Text, ChatSelectChannel Channel, string? Radio);
+
 /// <summary>
 /// A larger editor for long messages, opened from beside the chat input. It picks its own channel, buttons apply the
 /// emphasis, and a preview shows the message as the chat log will. For a subtle emote the channel list gives way to a
@@ -266,6 +269,14 @@ public sealed partial class WGChatComposeWindow : DefaultWindow
         if (draft == null && boxOnSubtle)
             subtle = true;
 
+        // A draft left in the composer comes back with its channel, and the chat box keeps what it holds.
+        if (!subtle && text == null && draft == null && _chat.WgComposerDraft is { } kept)
+        {
+            text = kept.Text;
+            draft = new WGComposeDraft(kept.Channel, null, kept.Radio);
+            _chat.WgComposerDraft = null;
+        }
+
         _picked = draft?.Channel ?? box.ChannelSelector.SelectedChannel;
         if (draft == null)
             _pickedRadio = _picked == ChatSelectChannel.Radio ? box.ChannelSelector.WgSelectedRadio : null;
@@ -278,8 +289,8 @@ public sealed partial class WGChatComposeWindow : DefaultWindow
         else if (_chat.WgLastSubtleChoice is { } last)
             _reach = RememberedReach(last);
 
-        // The composer takes the chat box's draft, and closing it gives the draft back. A subtle emote only takes it
-        // from a chat box on Subtle: any other draft is bound for another channel, and stays where it is.
+        // With no draft of its own, the composer takes the chat box's, which is the composer's from then on. A subtle
+        // emote only takes it from a chat box on Subtle: any other draft is bound for another channel, and stays put.
         if (text == null && (!subtle || boxOnSubtle))
         {
             text = box.Input.Text;
@@ -902,8 +913,8 @@ public sealed partial class WGChatComposeWindow : DefaultWindow
     }
 
     /// <summary>
-    /// Closing without sending keeps the draft: in the chat input, along with the channel it was written for, or
-    /// aside for the next subtle emote, which must not end up on another channel.
+    /// Closing without sending keeps the draft in the composer, apart from the chat box: with the channel it was
+    /// written for (<see cref="ChatUIController.WgComposerDraft"/>), or aside for the next subtle emote.
     /// </summary>
     private void KeepDraft()
     {
@@ -927,19 +938,11 @@ public sealed partial class WGChatComposeWindow : DefaultWindow
             return;
         }
 
-        _box.Input.SetText(text);
-        if ((_chat.SelectableChannels & _picked) == 0)
-            return;
+        // Kept for the next composer, never put back in the chat box. One left by an earlier composer, as when a
+        // refused message reopened this one, is kept above it rather than lost.
+        if (_chat.WgComposerDraft is { Text.Length: > 0 } earlier)
+            text = $"{earlier.Text}\n{text}";
 
-        var selector = _box.ChannelSelector;
-        if (_picked != ChatSelectChannel.Radio)
-        {
-            if (_picked != selector.SelectedChannel)
-                selector.Select(_picked);
-        }
-        else if (selector.SelectedChannel != ChatSelectChannel.Radio || selector.WgSelectedRadio != _pickedRadio)
-        {
-            selector.WgSelectRadio(_pickedRadio);
-        }
+        _chat.WgComposerDraft = new WGComposerDraft(text, _picked, _picked == ChatSelectChannel.Radio ? _pickedRadio?.ID : null);
     }
 }

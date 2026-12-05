@@ -246,8 +246,9 @@ public partial class ChatInputBox
     }
 
     /// <summary>
-    /// Opens the composer, or brings the open one forward. It takes the box's draft, or <paramref name="text"/> when
-    /// given; <paramref name="subtle"/> opens it for a subtle emote, with the target list where the channel list is.
+    /// Opens the composer, or brings the open one forward. It starts from the draft it kept when last closed, else
+    /// takes the box's, or <paramref name="text"/> when given; <paramref name="subtle"/> opens it for a subtle emote,
+    /// with the target list where the channel list is.
     /// <paramref name="draft"/> sets it as it was when it sent a message that is now <paramref name="refused"/>.
     /// <paramref name="ags"/> opens a subtle emote on an AGS.
     /// </summary>

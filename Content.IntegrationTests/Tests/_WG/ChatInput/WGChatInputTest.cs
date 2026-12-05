@@ -114,24 +114,38 @@ public sealed class WGChatInputTest
             box.WgFlashRefused();
             Assert.That(box.WgFlashing, Is.True);
 
-            // The composer takes the draft and gives it back when closed without sending.
+            // With no draft of its own the composer takes the chat box's. Closed without sending, it keeps the draft
+            // itself: the chat box stays empty, and the next composer starts from it.
+            chat.WgComposerDraft = null;
             box.Input.SetText("a draft");
             var composer = new WGChatComposeWindow(box);
             composer.OpenCentered();
             Assert.That(box.Input.Text, Is.Empty, "The composer should take the draft.");
             Assert.That(composer.PickedChannel, Is.EqualTo(ChatSelectChannel.Local), "The composer starts on the chat box's channel.");
             composer.Close();
-            Assert.That(box.Input.Text, Is.EqualTo("a draft"), "Closing the composer lost the draft.");
+            Assert.That(box.Input.Text, Is.Empty, "Closing the composer put its draft back in the chat box.");
+            Assert.That(chat.WgComposerDraft?.Text, Is.EqualTo("a draft"), "Closing the composer lost the draft.");
 
-            // It picks its own channel, and a draft given back takes its channel with it.
+            // It picks its own channel, and its draft comes back on it. The chat box's text and channel are left alone.
             composer = new WGChatComposeWindow(box);
             composer.OpenCentered();
+            Assert.That(Rope.Collapse(composer.Editor.TextRope), Is.EqualTo("a draft"), "The composer didn't start from its draft.");
+            Assert.That(chat.WgComposerDraft, Is.Null, "A draft taken back into the composer should leave the store.");
             composer.PickChannel(ChatSelectChannel.OOC);
             Assert.That(composer.PickedChannel, Is.EqualTo(ChatSelectChannel.OOC));
             Assert.That(box.ChannelSelector.SelectedChannel, Is.EqualTo(ChatSelectChannel.Local), "The composer's channel is its own.");
             composer.Close();
-            Assert.That(box.Input.Text, Is.EqualTo("a draft"));
-            Assert.That(box.ChannelSelector.SelectedChannel, Is.EqualTo(ChatSelectChannel.OOC), "The draft came back without its channel.");
+            Assert.That(box.ChannelSelector.SelectedChannel, Is.EqualTo(ChatSelectChannel.Local), "Closing the composer changed the chat box's channel.");
+
+            box.Input.SetText("typed in the box");
+            composer = new WGChatComposeWindow(box);
+            composer.OpenCentered();
+            Assert.That(Rope.Collapse(composer.Editor.TextRope), Is.EqualTo("a draft"));
+            Assert.That(composer.PickedChannel, Is.EqualTo(ChatSelectChannel.OOC), "The draft came back without its channel.");
+            Assert.That(box.Input.Text, Is.EqualTo("typed in the box"), "The composer took the chat box's text over its own draft.");
+            composer.Editor.TextRope = Rope.Leaf.Empty;
+            composer.Close();
+            Assert.That(chat.WgComposerDraft, Is.Null, "An empty composer left a draft.");
 
             // Nothing to send: the composer stays open, says why and flashes.
             box.Input.Clear();
@@ -299,7 +313,8 @@ public sealed class WGChatInputTest
             Assert.That(composer.PreviewMarkup, Does.Contain("[italic]quiet[/italic]"), "The preview didn't show the emphasis.");
             Assert.That(composer.Editor.SelectionLength, Is.EqualTo(5), "The formatted words weren't left selected.");
             composer.Close();
-            Assert.That(box.Input.Text, Is.EqualTo("a |quiet| word"), "The formatting button didn't wrap the selection.");
+            Assert.That(chat.WgComposerDraft?.Text, Is.EqualTo("a |quiet| word"), "The formatting button didn't wrap the selection.");
+            chat.WgComposerDraft = null;
 
             // The row's buttons all sit at the bottom, where they stay while the input grows.
             foreach (var name in new[] { "ChannelSelector", "WGChatCompose", "WGChatHelp", "FilterButton" })
