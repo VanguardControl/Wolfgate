@@ -23,6 +23,7 @@ using Content.Shared.Chemistry.Reaction;
 using Content.Shared.Humanoid;
 using Content.Shared.Inventory;
 using Content.Shared.Mind;
+using Content.Shared.Mobs.Components;
 using Content.Shared.Mobs.Systems;
 using Content.Shared.Players;
 using Content.Shared.Preferences;
@@ -346,7 +347,10 @@ public sealed class WGFeedbackBatch1205BodiesTest
         await pair.CleanReturnAsync();
     }
 
-    /// <summary>#1824: answering the song while down and joining the Choir gets the body back up.</summary>
+    /// <summary>
+    /// #1824: answering the song while down and joining the Choir gets the body back up. The heal leaves someone else's
+    /// loose limb alone, and leaving the Choir gives back the revive setting the heal changed.
+    /// </summary>
     [Test]
     public async Task ChoirJoinGetsDownedPlayerUpTest()
     {
@@ -357,11 +361,17 @@ public sealed class WGFeedbackBatch1205BodiesTest
         var s = new WolfmedScenario(em);
         var mobState = em.System<MobStateSystem>();
         EntityUid body = default;
+        EntityUid limb = default;
+        var allowedBefore = false;
 
         await server.WaitPost(() =>
         {
             s.SetAir(map.MapUid, true);
             body = em.SpawnEntity("MobHuman", map.GridCoords);
+            limb = em.SpawnEntity("LeftArmHuman", map.GridCoords);
+            // As a cyborg has: the heal switches it off, so leaving has to put it back.
+            em.System<MobThresholdSystem>().SetAllowRevives(body, true);
+            allowedBefore = em.GetComponent<MobThresholdsComponent>(body).AllowRevives;
         });
         await pair.RunSeconds(2);
 
@@ -382,9 +392,19 @@ public sealed class WGFeedbackBatch1205BodiesTest
             Assert.That(em.HasComponent<WGChoirMemberComponent>(body), Is.True);
             Assert.That(mobState.IsAlive(body), Is.True, "a downed player who joined the Choir is still out.");
             Assert.That(Down(), Is.False, "a downed player who joined the Choir is still down.");
+            Assert.That(em.EntityExists(limb) && !em.IsQueuedForDeletion(limb), Is.True,
+                "joining the Choir deleted a loose limb that may be someone else's.");
+
+            em.RemoveComponent<WGChoirMemberComponent>(body);
+            Assert.That(em.GetComponent<MobThresholdsComponent>(body).AllowRevives, Is.EqualTo(allowedBefore),
+                "leaving the Choir didn't give back the body's revive setting.");
         });
 
-        await server.WaitPost(() => em.DeleteEntity(body));
+        await server.WaitPost(() =>
+        {
+            em.DeleteEntity(body);
+            em.DeleteEntity(limb);
+        });
         await pair.CleanReturnAsync();
     }
 }

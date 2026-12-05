@@ -495,7 +495,7 @@
   parent: BaseModsuitModuleBuiltin
   id: ModsuitModuleBuiltinHealingHands
   name: integrated healing hands
-  description: Medical actuators in the gauntlets turn a punch into a gentle, healing blow. Switch them off to punch normally.
+  description: Medical actuators in the gauntlets that turn a punch into a gentle, healing blow. They start off when the gauntlets deploy; switch them on to heal and off to punch normally.
   components:
   - type: Sprite
     state: health

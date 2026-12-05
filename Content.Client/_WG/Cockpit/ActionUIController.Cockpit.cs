@@ -11,12 +11,19 @@ public sealed partial class ActionUIController
     /// Whether a hotbar key press belongs to a cockpit fire group bound to the same keys, so the hotbar lets it pass.
     /// Both binds sit at the same priority, and which one the engine tries first depends on the saved keybinds.
     /// </summary>
+    /// <remarks>
+    /// The engine marks the bind it is handling as down before it calls the handler, so the press is that one hotbar
+    /// bind. It belongs to the fire group only while the fire group's bind with the same keys is still up, waiting
+    /// for this same press; a fire-group key held from an earlier press never takes a different hotbar key.
+    /// </remarks>
     private bool WgYieldsToFireGroup(BoundKeyFunction hotbar)
     {
         if (!UIManager.GetUIController<WGCockpitUIController>().Active)
             return false;
 
-        var hotbarBinds = _input.GetKeyBindings(hotbar);
+        if (WgPressedBind(hotbar) is not { } pressed)
+            return false;
+
         foreach (var group in WGCockpitKeys.WeaponGroups)
         {
             if (!_input.Contexts.ActiveContext.FunctionExistsHierarchy(group))
@@ -24,18 +31,35 @@ public sealed partial class ActionUIController
 
             foreach (var bind in _input.GetKeyBindings(group))
             {
-                if (!WgHeld(bind))
-                    continue;
-
-                foreach (var own in hotbarBinds)
-                {
-                    if (own.BaseKey == bind.BaseKey && own.Mod1 == bind.Mod1 && own.Mod2 == bind.Mod2 && own.Mod3 == bind.Mod3)
-                        return true;
-                }
+                if (bind.State == BoundKeyState.Up && WgSameKeys(bind, pressed) && WgHeld(bind))
+                    return true;
             }
         }
 
         return false;
+    }
+
+    /// <summary>The one bind of the function that is down, or null when none or several are.</summary>
+    private IKeyBinding? WgPressedBind(BoundKeyFunction function)
+    {
+        IKeyBinding? pressed = null;
+        foreach (var bind in _input.GetKeyBindings(function))
+        {
+            if (bind.State != BoundKeyState.Down)
+                continue;
+
+            if (pressed != null)
+                return null;
+
+            pressed = bind;
+        }
+
+        return pressed;
+    }
+
+    private static bool WgSameKeys(IKeyBinding a, IKeyBinding b)
+    {
+        return a.BaseKey == b.BaseKey && a.Mod1 == b.Mod1 && a.Mod2 == b.Mod2 && a.Mod3 == b.Mod3;
     }
 
     /// <summary>Whether every key of the bind is down.</summary>

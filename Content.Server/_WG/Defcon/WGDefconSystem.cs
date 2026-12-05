@@ -220,6 +220,9 @@ public sealed partial class WGDefconSystem : EntitySystem
             ("color", LevelOf(profile, _tracker.Level)?.Color.ToHex() ?? Color.White.ToHex()));
     }
 
+    /// <summary>What a PDA alert level id set by DEFCON starts with.</summary>
+    public const string PdaAlertPrefix = "wgdefcon";
+
     /// <summary>
     /// The PDA alert level id for the current level (<c>alert-level-wgdefcon&lt;N&gt;</c> in Fluent) and its colour,
     /// or null while DEFCON is off.
@@ -229,7 +232,7 @@ public sealed partial class WGDefconSystem : EntitySystem
         if (!_enabled || Profile() is not { } profile)
             return null;
 
-        return ($"wgdefcon{_tracker.Level}", LevelOf(profile, _tracker.Level)?.Color ?? Color.White);
+        return ($"{PdaAlertPrefix}{_tracker.Level}", LevelOf(profile, _tracker.Level)?.Color ?? Color.White);
     }
 
     /// <summary>A level's name, or its number when the profile has none.</summary>

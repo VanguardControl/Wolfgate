@@ -4,6 +4,7 @@ using Content.Server.Access.Components;
 using Content.Server.Nutrition.EntitySystems;
 using Content.Server.Nyanotrasen.Kitchen.Components;
 using Content.Server.PDA;
+using Content.Shared._WG.Defcon;
 using Content.Shared.Chemistry.EntitySystems;
 using Content.Shared.Clothing.Components;
 using Content.Shared.Nutrition.Components;
@@ -187,6 +188,13 @@ public sealed class WGFeedbackBatch1205StorageUiTest
             Assert.That(loc.TryGetString($"alert-level-{comp.StationAlertLevel}", out var name), Is.True);
             Assert.That(name, Does.Contain("DEFCON 3"));
             Assert.That(loc.GetString("alert-level-green"), Does.Not.Contain("5"), "A legacy alert level still carries a DEFCON number.");
+
+            // Switched off, DEFCON leaves nothing of its own on the PDA.
+            server.CfgMan.SetCVar(DefconCVars.Enabled, false);
+            server.System<PdaSystem>().UpdatePdaUi(pda);
+            Assert.That(comp.StationAlertLevel ?? string.Empty, Does.Not.StartWith(WGDefconSystem.PdaAlertPrefix),
+                "The PDA kept the DEFCON level after DEFCON was switched off.");
+            server.CfgMan.SetCVar(DefconCVars.Enabled, true);
 
             defcon.SetLevel(5, locked: false, announce: false);
             em.DeleteEntity(pda);

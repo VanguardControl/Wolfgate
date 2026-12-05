@@ -2,7 +2,6 @@ using Content.Server._WG.Defcon;
 using Content.Server._WG.Remade.Conversion;
 using Content.Server._WG.Wolfmed.Life;
 using Content.Server.Administration.Logs;
-using Content.Server.Administration.Systems;
 using Content.Server.Chat.Managers;
 using Content.Server.EUI;
 using Content.Server.Roles;
@@ -12,6 +11,8 @@ using Content.Shared.Examine;
 using Content.Shared.Inventory;
 using Content.Shared.Mind;
 using Content.Shared.Mobs;
+using Content.Shared.Mobs.Components;
+using Content.Shared.Rejuvenate;
 using Content.Shared.Roles;
 using Content.Shared.Traits.Assorted;
 using Robust.Shared.Random;
@@ -56,7 +57,7 @@ public sealed partial class WGChoirSystem : EntitySystem
     [Dependency] private NpcFactionSystem _factions = default!;
     [Dependency] private SharedActionsSystem _actions = default!;
     [Dependency] private SharedPopupSystem _popup = default!;
-    [Dependency] private RejuvenateSystem _rejuvenate = default!;
+    [Dependency] private MobThresholdSystem _thresholds = default!;
     [Dependency] private Content.Server._WG.Ghost.GhostNoticeSystem _ghostNotice = default!;
 
     public const string Faction = "WGChoir";
@@ -123,11 +124,16 @@ public sealed partial class WGChoirSystem : EntitySystem
             return;
 
         // The song gets its new voice back on its feet; members can't be revived, so one left down would just die.
-        // Healed before the Unrevivable mark goes on, in case a rejuvenate clears it.
+        // Healed before the Unrevivable mark goes on, in case a rejuvenate clears it. The heal leaves loose body parts
+        // alone, which may be anyone's, and switches revives off, which is put back when they leave.
+        var member = EnsureComp<WGChoirMemberComponent>(mob);
         if (_mobState.IsCritical(mob) || HasComp<WolfmedDownedComponent>(mob))
-            _rejuvenate.PerformRejuvenate(mob);
+        {
+            var thresholds = CompOrNull<MobThresholdsComponent>(mob);
+            member.AllowRevivesBefore = thresholds?.AllowRevives;
+            RaiseLocalEvent(mob, new RejuvenateEvent { WGCleanupLooseParts = false });
+        }
 
-        EnsureComp<WGChoirMemberComponent>(mob);
         _factions.AddFaction((mob, null), Faction);
         var unrevivable = EnsureComp<UnrevivableComponent>(mob);
         unrevivable.ReasonMessage = "wg-choir-unrevivable";
@@ -296,6 +302,9 @@ public sealed partial class WGChoirSystem : EntitySystem
         // Taken out of the Choir, they can be revived again.
         if (TryComp<UnrevivableComponent>(ent.Owner, out var unrevivable) && unrevivable.ReasonMessage == "wg-choir-unrevivable")
             RemComp<UnrevivableComponent>(ent.Owner);
+
+        if (ent.Comp.AllowRevivesBefore is { } allowRevives)
+            _thresholds.SetAllowRevives(ent.Owner, allowRevives);
     }
 
     private void OnMarkExamined(Entity<WGChoirMarkComponent> ent, ref ExaminedEvent args)
