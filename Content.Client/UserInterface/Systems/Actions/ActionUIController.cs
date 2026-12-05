@@ -124,6 +124,10 @@ public sealed partial class ActionUIController : UIController, IOnStateChanged<G
                 if (args.State != BoundKeyState.Down)
                     return false;
 
+                // WOLFGATE(Cockpit): a fire-group key rebound onto the hotbar's goes to the cockpit
+                if (WgYieldsToFireGroup(boundKey))
+                    return false;
+
                 TriggerAction(boundId);
                 return true;
             }, false, true));

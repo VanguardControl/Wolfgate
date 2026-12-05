@@ -2028,6 +2028,7 @@ Skipped ("dirty-disposed").
   - WP11-2, D8
 - [`Resources/Prototypes/Body/Organs/slime.yml`](../../../Resources/Prototypes/Body/Organs/slime.yml)
   - M4: OD16 parity, the core is the brain clock (plan 9.2 group C)
+  - the core sits in the torso, so it takes a smaller share of torso hits than a head's brain
   - M4: OD16 parity, Wolfmed lung data (plan 9.2 group C)
 - [`Resources/Prototypes/Body/Parts/base.yml`](../../../Resources/Prototypes/Body/Parts/base.yml)
   - WP7, D8: adds Wolfmed fracture/amputation data

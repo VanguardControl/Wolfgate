@@ -101,6 +101,7 @@ wg-character-studio-part-copy = Copy the selected part and all the parts attache
 wg-character-studio-part-mirror = Make a mirror copy of the selected part and of all the parts attached to it. The copy goes on the other side.
 wg-character-studio-part-keep = Keep part
 wg-character-studio-regular = Add a species marking
+wg-character-studio-baked-markings = This body keeps its own copy of the species markings it was made from, as parts. Removing one on the Markings tab does not change the body: select its part in the layer list and remove the part.
 wg-character-studio-regular-tooltip = Add one of your character's species markings to the custom body. It becomes a decoration part on the correct limb. The part stays if you later remove the marking on the Markings tab: to remove it, remove the part.
 wg-character-studio-regular-blank = This marking has no art on the body of your species.
 wg-character-studio-reason-regular = Your character has no species markings. Add one on the Markings tab first. Hair and facial hair always show.

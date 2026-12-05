@@ -2,9 +2,11 @@ using Content.Server._WG.Defcon;
 using Content.Server._WG.Remade.Conversion;
 using Content.Server._WG.Wolfmed.Life;
 using Content.Server.Administration.Logs;
+using Content.Server.Administration.Systems;
 using Content.Server.Chat.Managers;
 using Content.Server.EUI;
 using Content.Server.Roles;
+using Content.Shared._WG.Wolfmed.Consciousness;
 using Content.Shared._WG.Wolfmed.Life;
 using Content.Shared.Examine;
 using Content.Shared.Inventory;
@@ -54,6 +56,7 @@ public sealed partial class WGChoirSystem : EntitySystem
     [Dependency] private NpcFactionSystem _factions = default!;
     [Dependency] private SharedActionsSystem _actions = default!;
     [Dependency] private SharedPopupSystem _popup = default!;
+    [Dependency] private RejuvenateSystem _rejuvenate = default!;
     [Dependency] private Content.Server._WG.Ghost.GhostNoticeSystem _ghostNotice = default!;
 
     public const string Faction = "WGChoir";
@@ -118,6 +121,11 @@ public sealed partial class WGChoirSystem : EntitySystem
         RemComp<WGChoirOfferComponent>(mob);
         if (HasComp<WGChoirMemberComponent>(mob))
             return;
+
+        // The song gets its new voice back on its feet; members can't be revived, so one left down would just die.
+        // Healed before the Unrevivable mark goes on, in case a rejuvenate clears it.
+        if (_mobState.IsCritical(mob) || HasComp<WolfmedDownedComponent>(mob))
+            _rejuvenate.PerformRejuvenate(mob);
 
         EnsureComp<WGChoirMemberComponent>(mob);
         _factions.AddFaction((mob, null), Faction);

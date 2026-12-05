@@ -30,6 +30,9 @@ public sealed partial class CharacterStudioWindow
 
     private readonly List<MarkingPrototype> _regularMarkings = new();
 
+    /// <summary>Says that a custom body keeps its own copy of the species markings it was made from.</summary>
+    private RichTextLabel _bakedNote = default!;
+
     /// <summary>The character whose markings are listed there.</summary>
     private HumanoidCharacterProfile? _regularOf;
 
@@ -60,6 +63,7 @@ public sealed partial class CharacterStudioWindow
         _addMarking.HorizontalExpand = true;
         _removeMarking = TextButton("wg-character-studio-marking-remove", RemoveMarking);
         _removeMarking.HorizontalExpand = true;
+        _bakedNote = Note("wg-character-studio-baked-markings");
 
         var column = Column(
             Heading("wg-character-studio-layers"),
@@ -67,6 +71,7 @@ public sealed partial class CharacterStudioWindow
             _customButton,
             _partButtons,
             _regular,
+            _bakedNote,
             Row(_addMarking, _removeMarking));
         column.SetWidth = LeftWidth;
         return Card(column);
@@ -100,6 +105,7 @@ public sealed partial class CharacterStudioWindow
         _customButton.Visible = body == null && BodiesEnabled;
         _partButtons.Visible = body != null;
         _regular.Visible = body != null;
+        _bakedNote.Visible = body != null;
         FillRegular();
         var full = NoRoom(1);
         var unpicked = PickedPart == null ? Loc.GetString("wg-character-studio-reason-pick-part") : null;
