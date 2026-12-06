@@ -429,6 +429,18 @@
   price: 2000000
   order: 20
 
+- type: wgAugment
+  id: WGAugmentBionicSpinarette
+  name: wg-augment-bionic-spinarette
+  description: wg-augment-bionic-spinarette-desc
+  icon: { sprite: _Mono/Objects/Misc/cybernetics.rsi, state: circuit }
+  slot: Chest
+  kind: Upgrade
+  host: Organic
+  autosurgeon: WGAutosurgeonBionicSpinarette
+  price: 500000
+  speciesBlacklist: [ Arachnid ]
+
 # Monolith's removed combat traits (Vigor, Tenacity, Trap Avoider), back as cyberware that is paid for and can be lost.
 # Tenacity raised the damage crit threshold, which Wolfmed doesn't use, so the pain editor dulls pain instead.
 - type: wgAugment
