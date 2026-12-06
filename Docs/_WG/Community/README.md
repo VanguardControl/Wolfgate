@@ -14,6 +14,7 @@ Module containing ships made by the Wolfgate community
 - [`Resources/Prototypes/_WG/Community/executive.yml`](../../../Resources/Prototypes/_WG/Community/executive.yml)
 - [`Resources/Prototypes/_WG/Community/mayweather.yml`](../../../Resources/Prototypes/_WG/Community/mayweather.yml)
 - [`Resources/Prototypes/_WG/Community/snake_eater.yml`](../../../Resources/Prototypes/_WG/Community/snake_eater.yml)
+- [`Resources/Prototypes/_WG/Community/vns_botania.yml`](../../../Resources/Prototypes/_WG/Community/vns_botania.yml)
 
 ### Shared maps
 
@@ -22,6 +23,7 @@ Module containing ships made by the Wolfgate community
 - [`Resources/SharedMaps/_WG/Community/executive.yml`](../../../Resources/SharedMaps/_WG/Community/executive.yml)
 - [`Resources/SharedMaps/_WG/Community/mayweather.yml`](../../../Resources/SharedMaps/_WG/Community/mayweather.yml)
 - [`Resources/SharedMaps/_WG/Community/snake_eater.yml`](../../../Resources/SharedMaps/_WG/Community/snake_eater.yml)
+- [`Resources/SharedMaps/_WG/Community/vns_botania.yml`](../../../Resources/SharedMaps/_WG/Community/vns_botania.yml)
 
 ## Non-modular edits
 
