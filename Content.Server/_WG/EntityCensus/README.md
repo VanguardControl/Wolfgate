@@ -24,8 +24,8 @@ in a single tick. It sizes which physics work is worth cutting: the 6 Dec v297 t
 by the solver each tick without saying what they were.
 
 - Buckets (`WGAwakeBucket`; a body counts in every bucket it fits):
-  - moving or resting against the sleep tolerances, with moving split into jitter (under 5 cm/s) and fast (10 m/s
-    or more)
+  - moving or resting against the sleep tolerances as the solver applies them (0.1 m/s by default); jitter (under
+    0.5 m/s) and fast (10 m/s or more) are subsets of moving, which also holds everything between them
   - sleep disabled, touching a contact, jointed
   - grid, mob, projectile, ship shield, piloted hull, and piloted hull at rest
   - off any grid, on a map whose own grid is the ground (planets), on no map, paused

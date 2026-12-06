@@ -35,7 +35,7 @@ public enum WGAwakeBucket : byte
     Moving,
     /// <summary>Inside the sleep tolerance, waiting out its time to sleep.</summary>
     Resting,
-    /// <summary>Moving, but slower than 5 cm/s.</summary>
+    /// <summary>Moving, but slower than 0.5 m/s, so not far over the 0.1 m/s sleep tolerance.</summary>
     Jitter,
     /// <summary>Moving at 10 m/s or more.</summary>
     Fast,
@@ -77,7 +77,7 @@ public sealed class WGPhysicsCensus
 public sealed class WGPhysicsCensusSystem : EntitySystem
 {
     /// <summary>Moving slower than this is jitter, in m/s.</summary>
-    private const float JitterSpeed = 0.05f;
+    private const float JitterSpeed = 0.5f;
 
     /// <summary>Moving at least this fast is fast, in m/s.</summary>
     private const float FastSpeed = 10f;
@@ -126,8 +126,9 @@ public sealed class WGPhysicsCensusSystem : EntitySystem
 
         Subs.CVar(_cfg, WGPhysicsCensusCVars.Interval, value => _interval = value, true);
         Subs.CVar(_cfg, WGPhysicsCensusCVars.LogEvery, value => _logEvery = value, true);
-        Subs.CVar(_cfg, CVars.LinearSleepTolerance, value => _linTolSqr = value * value, true);
-        Subs.CVar(_cfg, CVars.AngularSleepTolerance, value => _angTolSqr = value * value, true);
+        // The solver holds squared speeds against these cvars unsquared, so 0.01 means 0.1 m/s.
+        Subs.CVar(_cfg, CVars.LinearSleepTolerance, value => _linTolSqr = value, true);
+        Subs.CVar(_cfg, CVars.AngularSleepTolerance, value => _angTolSqr = value, true);
     }
 
     public override void Update(float frameTime)

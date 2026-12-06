@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using System.Numerics;
 using Content.Server._WG.EntityCensus;
+using Content.Server.Physics.Controllers;
 using Robust.Shared.GameObjects;
 using Robust.Shared.Map;
 using Robust.Shared.Physics.Components;
@@ -39,24 +40,38 @@ public sealed class PhysicsCensusTest
             physics.SetSleepingAllowed(resting, rester, false);
             physics.WakeBody(resting, body: rester);
 
+            // 5 cm/s is inside the solver's sleep tolerance (a squared speed of 0.01), 20 cm/s is just over it.
+            var creeping = entMan.SpawnEntity(Prototype, new MapCoordinates(540f, 500f, map.MapId));
+            physics.SetLinearVelocity(creeping, new Vector2(0.05f, 0f));
+            physics.WakeBody(creeping);
+            entMan.EnsureComponent<PilotedShuttleComponent>(creeping).ActiveSources = 1;
+
+            var jittering = entMan.SpawnEntity(Prototype, new MapCoordinates(560f, 500f, map.MapId));
+            physics.SetLinearVelocity(jittering, new Vector2(0.2f, 0f));
+
             var after = census.TakeNow();
             int Added(WGAwakeBucket bucket) => after.Buckets[(int) bucket] - before.Buckets[(int) bucket];
 
             Assert.Multiple(() =>
             {
                 Assert.That(after.Buckets[(int) WGAwakeBucket.Total], Is.EqualTo(physics.AwakeBodies.Count));
-                Assert.That(Added(WGAwakeBucket.Total), Is.EqualTo(2));
-                Assert.That(Added(WGAwakeBucket.Moving), Is.EqualTo(1));
-                Assert.That(Added(WGAwakeBucket.Resting), Is.EqualTo(1));
+                Assert.That(Added(WGAwakeBucket.Total), Is.EqualTo(4));
+                Assert.That(Added(WGAwakeBucket.Moving), Is.EqualTo(2));
+                Assert.That(Added(WGAwakeBucket.Resting), Is.EqualTo(2));
+                Assert.That(Added(WGAwakeBucket.Jitter), Is.EqualTo(1));
+                Assert.That(Added(WGAwakeBucket.Fast), Is.EqualTo(0));
+                Assert.That(Added(WGAwakeBucket.PilotedIdle), Is.EqualTo(1));
                 Assert.That(Added(WGAwakeBucket.NoSleep), Is.EqualTo(1));
-                Assert.That(Added(WGAwakeBucket.OffGrid), Is.EqualTo(2));
+                Assert.That(Added(WGAwakeBucket.OffGrid), Is.EqualTo(4));
                 Assert.That(after.Moving.GetValueOrDefault(Prototype) - before.Moving.GetValueOrDefault(Prototype),
-                    Is.EqualTo(1));
+                    Is.EqualTo(2));
                 Assert.That(WGPhysicsCensusSystem.Describe(after), Does.Contain(Prototype));
             });
 
             entMan.DeleteEntity(drifting);
             entMan.DeleteEntity(resting);
+            entMan.DeleteEntity(creeping);
+            entMan.DeleteEntity(jittering);
         });
 
         await pair.CleanReturnAsync();
