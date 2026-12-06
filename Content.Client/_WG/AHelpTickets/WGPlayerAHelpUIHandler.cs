@@ -62,6 +62,9 @@ public sealed class WGPlayerAHelpUIHandler : IAHelpUIHandler
     /// <summary>The kind of issue the player picked on the form.</summary>
     public AHelpCategory Category => _category?.Category ?? AHelpCategory.Player;
 
+    /// <summary>The topic picker, so Mentor Help can take a how-to question.</summary>
+    public AHelpCategorySelector? CategorySelector => _category;
+
     public event Action? OnClose;
     public event Action? OnOpen;
     public Action<NetUserId, string, bool, bool>? SendMessageAction { get; set; }
