@@ -131,7 +131,7 @@ pay is the Godfather's payroll verb.
 - [`Content.Server/Station/Systems/StationJobsSystem.cs`](../../Station/Systems/StationJobsSystem.cs): the safehouse is listed as a place of its own to join
 - [`Resources/Locale/en-US/_Mono/job/department.ftl`](../../../Resources/Locale/en-US/_Mono/job/department.ftl): the Underground is a faction with work to do
 - [`Resources/Locale/en-US/_Mono/job/job-description.ftl`](../../../Resources/Locale/en-US/_Mono/job/job-description.ftl): the Underground is a neutral faction under the Godfather; fugitives are wanted alive
-- [`Resources/Locale/en-US/_Mono/poi/stations.ftl`](../../../Resources/Locale/en-US/_Mono/poi/stations.ftl): a neutral faction, not just enemies of the TSF
+- [`Resources/Locale/en-US/_Mono/poi/stations.ftl`](../../../Resources/Locale/en-US/_Mono/poi/stations.ftl): a neutral faction, not just enemies of the United Nations
 - [`Resources/Maps/_Mono/Outpost/caelestinus_central.yml`](../../../Resources/Maps/_Mono/Outpost/caelestinus_central.yml): The Underground's contact, who sells market passes, placed on the Central Command map.
 - [`Resources/Maps/_Mono/POI/underground.yml`](../../../Resources/Maps/_Mono/POI/underground.yml): Point-defence turrets, the Fixers' spawn markers and the Underground's contracts board with its pad.
 - [`Resources/Prototypes/_Mono/Entities/Structures/Machines/Computers/underground_computers.yml`](../../../Resources/Prototypes/_Mono/Entities/Structures/Machines/Computers/underground_computers.yml): ordering a crate is quiet, selling one adds Heat; the console also runs the faction's business
