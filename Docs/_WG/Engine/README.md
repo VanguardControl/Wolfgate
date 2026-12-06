@@ -74,6 +74,7 @@ partition, so those halves of the first and fourth patches are gone.
 | `ci: build and test the wolfgate branches` | CI | Upstream's Build & Test only ran for `master`; it now runs for `wolfgate/**` pushes and pull requests too. |
 | `pvs: client acks take no lock against the send job` | PVS | Client acks took the `PendingAcks` lock on the game thread while the previous tick's async send job took it on workers after every reliable send (about 37 ms/s live in `Monitor.Enter`). The send job now records its reliable tick per session and `ProcessQueuedAcks` folds it in once the job has been waited for; the result matches the lock. Carried from Lupine#6 (`wolfgate/v295`). |
 | `net: say why net.parallel_decrypt stays off` | Network | Documents on the cvar that parallel decrypt waits behind the async PVS send's pool items (4 to 9 ms per batch against 0.1 to 0.8 ms serially), so it stays off. Carried from Lupine#6. |
+| `parallel: a blocking job's caller runs its own batches` | Threading | `ProcessNow` queued every batch behind whatever was in the thread pool and blocked the game thread. The previous tick's async PVS send is still running when systems update, so physics' pair search, narrowphase and island solve waited behind it. Without the ack lock above, the game thread no longer stalls in `ProcessPackets` first, so on v297 the wait landed in `PhysicsSystem`: 154 to 173 ms/s at 140 players and about 690k entities in round 462, against 101 to 137 on v295 at the same load, with 22 ms/s of main-thread block in a live trace (5 to 7 on v291). The caller now claims batches alongside up to `min(thread.parallel_count, cores)` helpers and waits only for batches a worker has started. Batches and results are unchanged. Gauges `robust_parallel_caller_wait{job}`, `robust_parallel_caller_batches_total{job}`, `robust_parallel_batches_total{job}`. Lupine#10. |
 
 Tests: `Robust.Server.IntegrationTests/GameStates/PvsEvictionTest.cs`, `PvsRangeLimitedGridTest.cs`, `PvsForceDeltaTest.cs`,
 `NetTrafficStatsTest.cs`, `Robust.Server.IntegrationTests/Network/TransferFallbackTest.cs`,
@@ -81,7 +82,7 @@ Tests: `Robust.Server.IntegrationTests/GameStates/PvsEvictionTest.cs`, `PvsRange
 `IslandListPool_Test.cs`, `PausedBodySleep_Test.cs`, `BodilessMovedGrid_Test.cs`, `Robust.Shared.IntegrationTests/Map/GridReAnchorEvents_Tests.cs`,
 `Robust.Shared.IntegrationTests/EntitySerialization/StagedGridLoadTest.cs`,
 `Robust.Shared.IntegrationTests/GameObjects/EntityEventBusTests.OrderedDispatchBuffer.cs`,
-`Robust.Shared.IntegrationTests/Toolshed/ToolshedSessionTest.cs`.
+`Robust.Shared.IntegrationTests/Toolshed/ToolshedSessionTest.cs`, `Robust.Shared.IntegrationTests/Threading/ParallelCallerRuns_Test.cs`.
 
 ## Working on Lupine
 
