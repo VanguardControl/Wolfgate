@@ -54,6 +54,9 @@ public sealed class WGLockOnTest
 
             // A free entity on the clicked tile wins over the grid beneath it.
             var free = em.SpawnEntity(null, new MapCoordinates(point, map.MapId));
+            // Spawning at a map position that lies on a grid parents the entity to that grid; re-parent
+            // to the map so it is a free entity on the clicked tile (GridUid null) rather than cargo.
+            xform.SetParent(free, map.MapUid);
             Assert.That(lockOn.RequestLock(console, console, Net(em, xform, map.MapId, point)), Is.True);
             Assert.That(lockOn.GetTarget(ship), Is.EqualTo(free), "Debris on the tile must lock as itself.");
 
