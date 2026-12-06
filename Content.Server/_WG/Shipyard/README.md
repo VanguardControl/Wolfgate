@@ -48,6 +48,7 @@ share from its slot, or from the counter of a trader hosting it (`ShipyardHostCa
 
 ### Integration tests
 
+- [`Content.IntegrationTests/Tests/_WG/Shipyard/AgentIdShipPurchaseTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Shipyard/AgentIdShipPurchaseTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Shipyard/IronmanShipPurchaseTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Shipyard/IronmanShipPurchaseTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Shipyard/ShipPurchaseTitleTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Shipyard/ShipPurchaseTitleTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Shipyard/ShipyardAsyncPurchaseTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Shipyard/ShipyardAsyncPurchaseTest.cs)
@@ -91,6 +92,7 @@ share from its slot, or from the counter of a trader hosting it (`ShipyardHostCa
 - [`Resources/Prototypes/_WG/Shipyard/solarsail.yml`](../../../Resources/Prototypes/_WG/Shipyard/solarsail.yml)
 - [`Resources/Prototypes/_WG/Shipyard/srashakri.yml`](../../../Resources/Prototypes/_WG/Shipyard/srashakri.yml)
 - [`Resources/Prototypes/_WG/Shipyard/sunrise.yml`](../../../Resources/Prototypes/_WG/Shipyard/sunrise.yml)
+- [`Resources/Prototypes/_WG/Shipyard/tick.yml`](../../../Resources/Prototypes/_WG/Shipyard/tick.yml)
 - [`Resources/Prototypes/_WG/Shipyard/TSF/welder.yml`](../../../Resources/Prototypes/_WG/Shipyard/TSF/welder.yml)
 - [`Resources/Prototypes/_WG/Shipyard/viscount.yml`](../../../Resources/Prototypes/_WG/Shipyard/viscount.yml)
 - [`Resources/Prototypes/_WG/Shipyard/vrakritatat.yml`](../../../Resources/Prototypes/_WG/Shipyard/vrakritatat.yml)
@@ -135,6 +137,7 @@ share from its slot, or from the counter of a trader hosting it (`ShipyardHostCa
 - [`Resources/SharedMaps/_WG/Shipyard/Shuttles/solarsail.yml`](../../../Resources/SharedMaps/_WG/Shipyard/Shuttles/solarsail.yml)
 - [`Resources/SharedMaps/_WG/Shipyard/Shuttles/srashakri.yml`](../../../Resources/SharedMaps/_WG/Shipyard/Shuttles/srashakri.yml)
 - [`Resources/SharedMaps/_WG/Shipyard/Shuttles/sunrise.yml`](../../../Resources/SharedMaps/_WG/Shipyard/Shuttles/sunrise.yml)
+- [`Resources/SharedMaps/_WG/Shipyard/Shuttles/tick.yml`](../../../Resources/SharedMaps/_WG/Shipyard/Shuttles/tick.yml)
 - [`Resources/SharedMaps/_WG/Shipyard/Shuttles/TSF/welder.yml`](../../../Resources/SharedMaps/_WG/Shipyard/Shuttles/TSF/welder.yml)
 - [`Resources/SharedMaps/_WG/Shipyard/Shuttles/viscount.yml`](../../../Resources/SharedMaps/_WG/Shipyard/Shuttles/viscount.yml)
 - [`Resources/SharedMaps/_WG/Shipyard/Shuttles/vrakritatat.yml`](../../../Resources/SharedMaps/_WG/Shipyard/Shuttles/vrakritatat.yml)
@@ -146,6 +149,9 @@ share from its slot, or from the counter of a trader hosting it (`ShipyardHostCa
   - set below, so a refused redemption starts no cooldown
   - the cooldown starts only with a redemption that goes through
   - refuse the sale when the bank share can't be taken; an Ironman's frozen balance bought ships for free
+  - a buying card with no crew record (an agent ID) gets one, so ship doors can be keyed to it
+  - read before the sale takes the ship apart
+  - a card keyed to the sold ship's records goes back to having none
 - [`Content.Server/_NF/Shipyard/Systems/ShipyardSystem.cs`](../../_NF/Shipyard/Systems/ShipyardSystem.cs)
   - last look at the grid, with its deed, before it goes. See _WG/Shipyard.
   - the hull is parked and taken apart over many ticks; this stalled the server
