@@ -453,9 +453,20 @@
 
 - type: entity
   parent: ClothingUniformBase
+  id: ClothingUniformJumpsuitParamedicFormal
+  name: paramedic formal jumpsuit
+  description: It's got a plus on it, that's a good thing right?
+  components:
+  - type: Sprite
+    sprite: Clothing/Uniforms/Jumpsuit/paramedic_formal.rsi
+  - type: Clothing
+    sprite: Clothing/Uniforms/Jumpsuit/paramedic_formal.rsi
+
+- type: entity
+  parent: ClothingUniformBase
   id: ClothingUniformJumpsuitParamedic
   name: paramedic jumpsuit
-  description: It's got a plus on it, that's a good thing right?
+  description: It's made of a special fiber that provides minor protection against biohazards. It has a dark blue cross on the chest denoting that the wearer is a trained paramedic.
   components:
   - type: Sprite
     sprite: Clothing/Uniforms/Jumpsuit/paramedic.rsi

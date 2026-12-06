@@ -656,6 +656,17 @@
 
 - type: entity
   parent: NFClothingBeltStorageBase
+  id: ClothingBeltSecurityWebbingLarge
+  name: security large carrier
+  description: Unique and versatile chest rig, fit with extra capacity, can hold security gear.
+  components:
+  - type: Sprite
+    sprite: Clothing/Belt/securitylargewebbing.rsi
+  - type: Clothing
+    sprite: Clothing/Belt/securitylargewebbing.rsi
+
+- type: entity
+  parent: NFClothingBeltStorageBase
   id: ClothingBeltMercenaryWebbing # Frontier: Merc to Mercenary
   name: mercenary webbing
   description: Ideal for storing everything from ammo to weapons and combat essentials.

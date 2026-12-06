@@ -76,8 +76,11 @@
   - ContractorUniformScrubsColorGreen
   - ContractorUniformScrubsColorBlue
   - ContractorUniformScrubsColorPurple
+  - ContractorUniformScrubsColorBlack
   - ContractorClothingUniformJumpsuitParamedic
   - ContractorClothingUniformJumpskirtParamedic
+  - ContractorClothingUniformJumpsuitParamedicFormal
+  - ContractorClothingUniformJumpskirtParamedicFormal
   - ContractorClothingUniformJumpsuitVirology
   - ContractorClothingUniformJumpskirtVirology
   - ContractorClothingUniformJumpsuitChemistry
@@ -375,7 +378,7 @@
   - ContractorClothingOuterCoatLab
   - ContractorClothingOuterCoatLabGene
   - ContractorClothingOuterCoatLabChem
-  # - ContractorClothingOuterCoatLabRnd
+  - ContractorClothingOuterCoatLabRnd
   - ContractorClothingOuterCoatRobo
   - ContractorClothingOuterCoatLabViro
   - ContractorClothingOuterBioScientist
@@ -744,7 +747,7 @@
   name: loadout-group-contractor-head
   minLimit: 0
   loadouts:
-  - ContractorClothingHeadHelmetEVALarge
+  - ContractorClothingHeadHelmetEVA
   - ContractorClothingHeadBandBlack
   - ContractorClothingHeadBandBlue
   - ContractorClothingHeadBandGreen
@@ -762,6 +765,10 @@
   - ContractorClothingHeadBandGrey
   - ContractorClothingHeadHatUshanka
   - ContractorClothingHeadHatHardhatYellow
+  - ContractorClothingHeadHatHardhatBlue
+  - ContractorClothingHeadHatHardhatRed
+  - ContractorClothingHeadHatHardhatOrange
+  - ContractorClothingHeadHatHardhatWhite
   - ContractorClothingHeadHatChef
   - ContractorClothingHeadHatCargosoft
   - ContractorClothingHeadBandBotany
@@ -780,6 +787,7 @@
   - ContractorClothingHeadHatSurgcapGreen
   - ContractorClothingHeadHatSurgcapBlue
   - ContractorClothingHeadHatSurgcapPurple
+  - ContractorClothingHeadHatSurgcapBlack
   - ContractorClothingHeadHatFedoraGrey
   - ContractorClothingHeadHatFedoraBrown
   - WGLoadoutClothingHeadConductorCap #WOLFGATE: Adds colorable station rep cap for vagrants
@@ -814,20 +822,6 @@
   - WGMeridianLoadoutClothingHeadHoodedLeather
   - WGMeridianLoadoutClothingHeadHoodedSharkHood
   - WGMeridianLoadoutClothingHeadHoodedShorkHood
-  - WGMeridianLoadoutClothingHeadHoodedWinterhood
-  - WGMeridianLoadoutClothingHeadHoodedWinterhoodEva
-  - WGMeridianLoadoutClothingHeadHoodedWinterhoodMedical
-  - WGMeridianLoadoutClothingHeadHoodedWinterhoodMedicalCmo
-  - WGMeridianLoadoutClothingHeadHoodedWinterhoodMedicalCoroner
-  - WGMeridianLoadoutClothingHeadHoodedWinterhoodMedicalParamedic
-  - WGMeridianLoadoutClothingHeadHoodedWinterhoodMedicalViro
-  - WGMeridianLoadoutClothingHeadHoodedWinterhoodNova
-  - WGMeridianLoadoutClothingHeadHoodedWinterhoodNovaChristmas
-  - WGMeridianLoadoutClothingHeadHoodedWinterhoodNovaChristmasGreen
-  - WGMeridianLoadoutClothingHeadHoodedWinterhoodNovaNarsie
-  - WGMeridianLoadoutClothingHeadHoodedWinterhoodNovaRatvar
-  - WGMeridianLoadoutClothingHeadHoodedWinterhoodPullover
-  - WGMeridianLoadoutClothingHeadHoodedWinterhoodZipup
   - WGMeridianLoadoutClothingHeadHoodedWolfCoatHoodie
   - WGMeridianLoadoutClothingHeadLargeBow
   - WGMeridianLoadoutClothingHeadLargeBowBackBow
@@ -858,11 +852,6 @@
   - WGMeridianLoadoutClothingHeadSoftYankeeRimless
   - WGMeridianLoadoutClothingHeadStandaloneHood
   - WGMeridianLoadoutClothingHeadUtilityBeekeeperHead
-  - WGMeridianLoadoutClothingHeadUtilitySurgerycap
-  - WGMeridianLoadoutClothingHeadUtilitySurgerycapBlack
-  - WGMeridianLoadoutClothingHeadUtilitySurgerycapCmo
-  - WGMeridianLoadoutClothingHeadUtilitySurgerycapGreen
-  - WGMeridianLoadoutClothingHeadUtilitySurgerycapPurple
   - WGMeridianLoadoutClothingHeadUtilityWeldingHat
   - WGMeridianLoadoutClothingHeadWaldo
   - WGMeridianLoadoutClothingHeadWig
@@ -1043,7 +1032,6 @@
   - ContractorClothingNeckIFFPurple
   - ContractorClothingNeckMantleCap
   - ContractorClothingNeckCloakCap
-  - ContractorClothingNeckCloakCapFormal
   - ContractorClothingNeckCloakQm
   - ContractorClothingNeckMantleQM
   # WOLFGATE(MeridianClothing) START: Meridian Rift clothing, written by Tools/_WG/MeridianClothing/port.py
@@ -1174,13 +1162,6 @@
   - WGMeridianLoadoutClothingNeckLinkScryer
   - WGMeridianLoadoutClothingNeckLongCape
   - WGMeridianLoadoutClothingNeckMantleBsmantle
-  - WGMeridianLoadoutClothingNeckMantleCapmantle
-  - WGMeridianLoadoutClothingNeckMantleCemantle
-  - WGMeridianLoadoutClothingNeckMantleCmomantle
-  - WGMeridianLoadoutClothingNeckMantleHopmantle
-  - WGMeridianLoadoutClothingNeckMantleHosmantle
-  - WGMeridianLoadoutClothingNeckMantleQm
-  - WGMeridianLoadoutClothingNeckMantleRdmantle
   - WGMeridianLoadoutClothingNeckMantleRecolorable
   - WGMeridianLoadoutClothingNeckMantleRegal
   - WGMeridianLoadoutClothingNeckMantleSolfed
@@ -1214,12 +1195,6 @@
   - WGMeridianLoadoutClothingNeckWreath
   - WGMeridianLoadoutClothingNeckWreathIcewing
   - WGMeridianLoadoutClothingNeckWreathMagmawing
-  # WOLFGATE END
-#  - ContractorClothingCloakCmo # Temp removed for MOM. Will return if replaced.
-#  - ContractorClothingNeckMantleCMO # Temp removed for MOM. Will return if replaced.
-  # WOLFGATE(Resprites) START: CMO neckwear restored and the resprited HOS set added to the Vagrant neck group
-  - ContractorClothingCloakCmo
-  - ContractorClothingNeckMantleCMO
   - WGContractorClothingNeckCloakHos
   - WGContractorClothingNeckMantleHOS
   # WOLFGATE END

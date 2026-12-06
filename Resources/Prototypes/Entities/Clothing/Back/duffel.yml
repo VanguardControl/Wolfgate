@@ -45,6 +45,15 @@
 
 - type: entity
   parent: NFClothingDuffel # Frontier: ClothingBackpackDuffelNFClothingDuffel
+  id: ClothingBackpackDuffelCMO
+  name: chief medical officer's duffel bag
+  description: A large duffel bag for handling the duties of the entire medical department at once.
+  components:
+  - type: Sprite
+    sprite: Clothing/Back/Duffels/cmo.rsi
+
+- type: entity
+  parent: NFClothingDuffel # Frontier: ClothingBackpackDuffelNFClothingDuffel
   id: ClothingBackpackDuffelCaptain
   name: captain's duffel bag
   description: A large duffel bag for holding extra captainly goods.
@@ -273,3 +282,21 @@
     walkModifier: 1
     sprintModifier: 1
   - type: HeldSpeedModifier
+
+- type: entity
+  parent: NFClothingDuffel
+  id: ClothingBackpackDuffelJudge
+  name: judge duffel bag
+  description: A large duffel bag for holding extra security related goods.
+  components:
+    - type: Sprite
+      sprite: Clothing/Back/Duffels/judge.rsi
+
+- type: entity
+  parent: NFClothingDuffel
+  id: ClothingBackpackDuffelOverseer
+  name: overseer's duffel bag
+  description: An expensive, heavy-duty duffel bag worn by the Caelestinus Central's Overseer. It is made of high-quality materials and is designed to be both stylish and functional.
+  components:
+    - type: Sprite
+      sprite: Clothing/Back/Duffels/overseer.rsi

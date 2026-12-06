@@ -1991,12 +1991,6 @@
     head: WGMeridianClothingHeadHatsImperial
 
 - type: loadout
-  id: WGMeridianLoadoutClothingHeadHatsIntern
-  price: 0
-  equipment:
-    head: WGMeridianClothingHeadHatsIntern
-
-- type: loadout
   id: WGMeridianLoadoutClothingHeadHatsTophatBalloon
   price: 0
   equipment:
@@ -2061,150 +2055,6 @@
   price: 0
   equipment:
     head: WGMeridianClothingHeadHoodedShorkHood
-
-- type: loadout
-  id: WGMeridianLoadoutClothingHeadHoodedWinterhood
-  price: 0
-  equipment:
-    head: WGMeridianClothingHeadHoodedWinterhood
-
-- type: loadout
-  id: WGMeridianLoadoutClothingHeadHoodedWinterhoodCargo
-  price: 0
-  equipment:
-    head: WGMeridianClothingHeadHoodedWinterhoodCargo
-
-- type: loadout
-  id: WGMeridianLoadoutClothingHeadHoodedWinterhoodCargoQm
-  price: 0
-  equipment:
-    head: WGMeridianClothingHeadHoodedWinterhoodCargoQm
-
-- type: loadout
-  id: WGMeridianLoadoutClothingHeadHoodedWinterhoodEngineering
-  price: 0
-  equipment:
-    head: WGMeridianClothingHeadHoodedWinterhoodEngineering
-
-- type: loadout
-  id: WGMeridianLoadoutClothingHeadHoodedWinterhoodEngineeringAtmos
-  price: 0
-  equipment:
-    head: WGMeridianClothingHeadHoodedWinterhoodEngineeringAtmos
-
-- type: loadout
-  id: WGMeridianLoadoutClothingHeadHoodedWinterhoodEngineeringCe
-  price: 0
-  equipment:
-    head: WGMeridianClothingHeadHoodedWinterhoodEngineeringCe
-
-- type: loadout
-  id: WGMeridianLoadoutClothingHeadHoodedWinterhoodEva
-  price: 0
-  equipment:
-    head: WGMeridianClothingHeadHoodedWinterhoodEva
-
-- type: loadout
-  id: WGMeridianLoadoutClothingHeadHoodedWinterhoodHydro
-  price: 0
-  equipment:
-    head: WGMeridianClothingHeadHoodedWinterhoodHydro
-
-- type: loadout
-  id: WGMeridianLoadoutClothingHeadHoodedWinterhoodJanitor
-  price: 0
-  equipment:
-    head: WGMeridianClothingHeadHoodedWinterhoodJanitor
-
-- type: loadout
-  id: WGMeridianLoadoutClothingHeadHoodedWinterhoodMedical
-  price: 0
-  equipment:
-    head: WGMeridianClothingHeadHoodedWinterhoodMedical
-
-- type: loadout
-  id: WGMeridianLoadoutClothingHeadHoodedWinterhoodMedicalCmo
-  price: 0
-  equipment:
-    head: WGMeridianClothingHeadHoodedWinterhoodMedicalCmo
-
-- type: loadout
-  id: WGMeridianLoadoutClothingHeadHoodedWinterhoodMedicalCoroner
-  price: 0
-  equipment:
-    head: WGMeridianClothingHeadHoodedWinterhoodMedicalCoroner
-
-- type: loadout
-  id: WGMeridianLoadoutClothingHeadHoodedWinterhoodMedicalParamedic
-  price: 0
-  equipment:
-    head: WGMeridianClothingHeadHoodedWinterhoodMedicalParamedic
-
-- type: loadout
-  id: WGMeridianLoadoutClothingHeadHoodedWinterhoodMedicalViro
-  price: 0
-  equipment:
-    head: WGMeridianClothingHeadHoodedWinterhoodMedicalViro
-
-- type: loadout
-  id: WGMeridianLoadoutClothingHeadHoodedWinterhoodMiner
-  price: 0
-  equipment:
-    head: WGMeridianClothingHeadHoodedWinterhoodMiner
-
-- type: loadout
-  id: WGMeridianLoadoutClothingHeadHoodedWinterhoodNova
-  price: 0
-  equipment:
-    head: WGMeridianClothingHeadHoodedWinterhoodNova
-
-- type: loadout
-  id: WGMeridianLoadoutClothingHeadHoodedWinterhoodNovaChristmas
-  price: 0
-  equipment:
-    head: WGMeridianClothingHeadHoodedWinterhoodNovaChristmas
-
-- type: loadout
-  id: WGMeridianLoadoutClothingHeadHoodedWinterhoodNovaChristmasGreen
-  price: 0
-  equipment:
-    head: WGMeridianClothingHeadHoodedWinterhoodNovaChristmasGreen
-
-- type: loadout
-  id: WGMeridianLoadoutClothingHeadHoodedWinterhoodNovaNarsie
-  price: 0
-  equipment:
-    head: WGMeridianClothingHeadHoodedWinterhoodNovaNarsie
-
-- type: loadout
-  id: WGMeridianLoadoutClothingHeadHoodedWinterhoodNovaRatvar
-  price: 0
-  equipment:
-    head: WGMeridianClothingHeadHoodedWinterhoodNovaRatvar
-
-- type: loadout
-  id: WGMeridianLoadoutClothingHeadHoodedWinterhoodPullover
-  price: 0
-  equipment:
-    head: WGMeridianClothingHeadHoodedWinterhoodPullover
-
-- type: loadout
-  id: WGMeridianLoadoutClothingHeadHoodedWinterhoodScienceRd
-  price: 0
-  equipment:
-    head: WGMeridianClothingHeadHoodedWinterhoodScienceRd
-
-- type: loadout
-  id: WGMeridianLoadoutClothingHeadHoodedWinterhoodScienceRobotics
-  price: 0
-  equipment:
-    head: WGMeridianClothingHeadHoodedWinterhoodScienceRobotics
-
-- type: loadout
-  id: WGMeridianLoadoutClothingHeadHoodedWinterhoodZipup
-  price: 0
-  equipment:
-    head: WGMeridianClothingHeadHoodedWinterhoodZipup
 
 - type: loadout
   id: WGMeridianLoadoutClothingHeadHoodedWolfCoatHoodie
@@ -2669,36 +2519,6 @@
     head: WGMeridianClothingHeadUtilityHardhatReindeer
 
 - type: loadout
-  id: WGMeridianLoadoutClothingHeadUtilitySurgerycap
-  price: 0
-  equipment:
-    head: WGMeridianClothingHeadUtilitySurgerycap
-
-- type: loadout
-  id: WGMeridianLoadoutClothingHeadUtilitySurgerycapBlack
-  price: 0
-  equipment:
-    head: WGMeridianClothingHeadUtilitySurgerycapBlack
-
-- type: loadout
-  id: WGMeridianLoadoutClothingHeadUtilitySurgerycapCmo
-  price: 0
-  equipment:
-    head: WGMeridianClothingHeadUtilitySurgerycapCmo
-
-- type: loadout
-  id: WGMeridianLoadoutClothingHeadUtilitySurgerycapGreen
-  price: 0
-  equipment:
-    head: WGMeridianClothingHeadUtilitySurgerycapGreen
-
-- type: loadout
-  id: WGMeridianLoadoutClothingHeadUtilitySurgerycapPurple
-  price: 0
-  equipment:
-    head: WGMeridianClothingHeadUtilitySurgerycapPurple
-
-- type: loadout
   id: WGMeridianLoadoutClothingHeadUtilityWeldingHat
   price: 0
   equipment:
@@ -2915,12 +2735,6 @@
     neck: WGMeridianClothingNeckChaplainBlack
 
 - type: loadout
-  id: WGMeridianLoadoutClothingNeckCloak
-  price: 0
-  equipment:
-    neck: WGMeridianClothingNeckCloak
-
-- type: loadout
   id: WGMeridianLoadoutClothingNeckCloakAdmiral
   price: 0
   equipment:
@@ -3093,48 +2907,6 @@
   price: 0
   equipment:
     neck: WGMeridianClothingNeckMantleBsmantle
-
-- type: loadout
-  id: WGMeridianLoadoutClothingNeckMantleCapmantle
-  price: 0
-  equipment:
-    neck: WGMeridianClothingNeckMantleCapmantle
-
-- type: loadout
-  id: WGMeridianLoadoutClothingNeckMantleCemantle
-  price: 0
-  equipment:
-    neck: WGMeridianClothingNeckMantleCemantle
-
-- type: loadout
-  id: WGMeridianLoadoutClothingNeckMantleCmomantle
-  price: 0
-  equipment:
-    neck: WGMeridianClothingNeckMantleCmomantle
-
-- type: loadout
-  id: WGMeridianLoadoutClothingNeckMantleHopmantle
-  price: 0
-  equipment:
-    neck: WGMeridianClothingNeckMantleHopmantle
-
-- type: loadout
-  id: WGMeridianLoadoutClothingNeckMantleHosmantle
-  price: 0
-  equipment:
-    neck: WGMeridianClothingNeckMantleHosmantle
-
-- type: loadout
-  id: WGMeridianLoadoutClothingNeckMantleQm
-  price: 0
-  equipment:
-    neck: WGMeridianClothingNeckMantleQm
-
-- type: loadout
-  id: WGMeridianLoadoutClothingNeckMantleRdmantle
-  price: 0
-  equipment:
-    neck: WGMeridianClothingNeckMantleRdmantle
 
 - type: loadout
   id: WGMeridianLoadoutClothingNeckMantleRecolorable
@@ -4493,18 +4265,6 @@
     outerClothing: WGMeridianClothingSuitFrenchtrench
 
 - type: loadout
-  id: WGMeridianLoadoutClothingSuitHazardvest
-  price: 0
-  equipment:
-    outerClothing: WGMeridianClothingSuitHazardvest
-
-- type: loadout
-  id: WGMeridianLoadoutClothingSuitHazardvestPress
-  price: 0
-  equipment:
-    outerClothing: WGMeridianClothingSuitHazardvestPress
-
-- type: loadout
   id: WGMeridianLoadoutClothingSuitHeartSweater
   price: 0
   equipment:
@@ -4569,78 +4329,6 @@
   price: 0
   equipment:
     outerClothing: WGMeridianClothingSuitHoodedShorkCostume
-
-- type: loadout
-  id: WGMeridianLoadoutClothingSuitHoodedWintercoatCustom
-  price: 0
-  equipment:
-    outerClothing: WGMeridianClothingSuitHoodedWintercoatCustom
-
-- type: loadout
-  id: WGMeridianLoadoutClothingSuitHoodedWintercoatEva
-  price: 0
-  equipment:
-    outerClothing: WGMeridianClothingSuitHoodedWintercoatEva
-
-- type: loadout
-  id: WGMeridianLoadoutClothingSuitHoodedWintercoatJanitor
-  price: 0
-  equipment:
-    outerClothing: WGMeridianClothingSuitHoodedWintercoatJanitor
-
-- type: loadout
-  id: WGMeridianLoadoutClothingSuitHoodedWintercoatMedicalCoroner
-  price: 0
-  equipment:
-    outerClothing: WGMeridianClothingSuitHoodedWintercoatMedicalCoroner
-
-- type: loadout
-  id: WGMeridianLoadoutClothingSuitHoodedWintercoatNova
-  price: 0
-  equipment:
-    outerClothing: WGMeridianClothingSuitHoodedWintercoatNova
-
-- type: loadout
-  id: WGMeridianLoadoutClothingSuitHoodedWintercoatNovaBartender
-  price: 0
-  equipment:
-    outerClothing: WGMeridianClothingSuitHoodedWintercoatNovaBartender
-
-- type: loadout
-  id: WGMeridianLoadoutClothingSuitHoodedWintercoatNovaChristmas
-  price: 0
-  equipment:
-    outerClothing: WGMeridianClothingSuitHoodedWintercoatNovaChristmas
-
-- type: loadout
-  id: WGMeridianLoadoutClothingSuitHoodedWintercoatNovaChristmasGreen
-  price: 0
-  equipment:
-    outerClothing: WGMeridianClothingSuitHoodedWintercoatNovaChristmasGreen
-
-- type: loadout
-  id: WGMeridianLoadoutClothingSuitHoodedWintercoatNovaNarsie
-  price: 0
-  equipment:
-    outerClothing: WGMeridianClothingSuitHoodedWintercoatNovaNarsie
-
-- type: loadout
-  id: WGMeridianLoadoutClothingSuitHoodedWintercoatNovaRatvar
-  price: 0
-  equipment:
-    outerClothing: WGMeridianClothingSuitHoodedWintercoatNovaRatvar
-
-- type: loadout
-  id: WGMeridianLoadoutClothingSuitHoodedWintercoatPullover
-  price: 0
-  equipment:
-    outerClothing: WGMeridianClothingSuitHoodedWintercoatPullover
-
-- type: loadout
-  id: WGMeridianLoadoutClothingSuitHoodedWintercoatZipup
-  price: 0
-  equipment:
-    outerClothing: WGMeridianClothingSuitHoodedWintercoatZipup
 
 - type: loadout
   id: WGMeridianLoadoutClothingSuitJacketBlazer
@@ -5177,12 +4865,6 @@
     outerClothing: WGMeridianClothingSuitToggleJacketTrenchcoat
 
 - type: loadout
-  id: WGMeridianLoadoutClothingSuitToggleLabcoat
-  price: 0
-  equipment:
-    outerClothing: WGMeridianClothingSuitToggleLabcoat
-
-- type: loadout
   id: WGMeridianLoadoutClothingSuitToggleLabcoatChemistDoctorTailcoat
   price: 0
   equipment:
@@ -5205,12 +4887,6 @@
   price: 0
   equipment:
     outerClothing: WGMeridianClothingSuitToggleLabcoatDoctorTailcoat
-
-- type: loadout
-  id: WGMeridianLoadoutClothingSuitToggleLabcoatGenetics
-  price: 0
-  equipment:
-    outerClothing: WGMeridianClothingSuitToggleLabcoatGenetics
 
 - type: loadout
   id: WGMeridianLoadoutClothingSuitToggleLabcoatGeneticsDoctorTailcoat
@@ -5271,12 +4947,6 @@
   price: 0
   equipment:
     outerClothing: WGMeridianClothingSuitToggleLabcoatNovaSurgicalGownHardlight
-
-- type: loadout
-  id: WGMeridianLoadoutClothingSuitToggleLabcoatParamedic
-  price: 0
-  equipment:
-    outerClothing: WGMeridianClothingSuitToggleLabcoatParamedic
 
 - type: loadout
   id: WGMeridianLoadoutClothingSuitToggleLabcoatParamedicDoctorTailcoat
@@ -7265,24 +6935,6 @@
     jumpsuit: WGMeridianClothingUnderRankMedicalChemistNovaFormalSkirt
 
 - type: loadout
-  id: WGMeridianLoadoutClothingUnderRankMedicalChiefMedicalOfficerScrubs
-  price: 0
-  equipment:
-    jumpsuit: WGMeridianClothingUnderRankMedicalChiefMedicalOfficerScrubs
-
-- type: loadout
-  id: WGMeridianLoadoutClothingUnderRankMedicalChiefMedicalOfficerTurtleneck
-  price: 0
-  equipment:
-    jumpsuit: WGMeridianClothingUnderRankMedicalChiefMedicalOfficerTurtleneck
-
-- type: loadout
-  id: WGMeridianLoadoutClothingUnderRankMedicalChiefMedicalOfficerTurtleneckSkirt
-  price: 0
-  equipment:
-    jumpsuit: WGMeridianClothingUnderRankMedicalChiefMedicalOfficerTurtleneckSkirt
-
-- type: loadout
   id: WGMeridianLoadoutClothingUnderRankMedicalCmoBunnysuit
   price: 0
   equipment:
@@ -7341,24 +6993,6 @@
   price: 0
   equipment:
     jumpsuit: WGMeridianClothingUnderRankMedicalPathologistBunnysuit
-
-- type: loadout
-  id: WGMeridianLoadoutClothingUnderRankMedicalScrubsBlue
-  price: 0
-  equipment:
-    jumpsuit: WGMeridianClothingUnderRankMedicalScrubsBlue
-
-- type: loadout
-  id: WGMeridianLoadoutClothingUnderRankMedicalScrubsCoroner
-  price: 0
-  equipment:
-    jumpsuit: WGMeridianClothingUnderRankMedicalScrubsCoroner
-
-- type: loadout
-  id: WGMeridianLoadoutClothingUnderRankMedicalScrubsGreen
-  price: 0
-  equipment:
-    jumpsuit: WGMeridianClothingUnderRankMedicalScrubsGreen
 
 - type: loadout
   id: WGMeridianLoadoutClothingUnderRankMedicalScrubsNova

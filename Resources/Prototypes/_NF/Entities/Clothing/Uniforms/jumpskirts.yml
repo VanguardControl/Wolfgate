@@ -46,13 +46,35 @@
 - type: entity
   parent: ClothingUniformSkirtBase
   id: ClothingUniformJumpskirtSecGuard
-  name: security guard's uniform
-  description: A specialized uniform for Colonial Outpost's station guard. Crisp and official to let dock loiterers know you mean business.
+  name: judge uniform
+  description: A specialized uniform with an added skirt for Caelestinus Central's security personnel. Crisp and official in a dark green, with security and Caelestinus Central staff patches.
   components:
   - type: Sprite
     sprite: _NF/Clothing/Uniforms/Jumpskirt/security_guard.rsi
   - type: Clothing
     sprite: _NF/Clothing/Uniforms/Jumpskirt/security_guard.rsi
+
+- type: entity
+  parent: ClothingUniformSkirtBase
+  id: ClothingUniformJumpskirtSecGuardTurtleneck
+  name: judge skirtleneck
+  description: A specialized uniform with an added skirt for Caelestinus Central's security personnel. Crisp and official in a dark green, with security and Caelestinus Central staff patches.
+  components:
+  - type: Sprite
+    sprite: _NF/Clothing/Uniforms/Jumpskirt/security_guard_turtle.rsi
+  - type: Clothing
+    sprite: _NF/Clothing/Uniforms/Jumpskirt/security_guard_turtle.rsi
+
+- type: entity
+  parent: ClothingUniformSkirtBase
+  id: ClothingUniformJumpskirtOverseer
+  name: overseer's suitskirt
+  description: An extremely regal, and comfortable suitskirt for the overseer of Caelestinus Central. No expense was spared in the tailoring, every stitch is a masterpiece.
+  components:
+  - type: Sprite
+    sprite: Clothing/Uniforms/Jumpskirt/overseer.rsi
+  - type: Clothing
+    sprite: Clothing/Uniforms/Jumpskirt/overseer.rsi
 
 - type: entity
   parent: ClothingUniformSkirtBase

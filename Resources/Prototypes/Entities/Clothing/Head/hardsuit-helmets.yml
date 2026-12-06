@@ -391,7 +391,7 @@
   parent: [ ClothingHeadHardsuitBase, ClothingHeadSuitWithLightBase ]
   id: ClothingHeadHelmetHardsuitSecurityRed
   name: overseer's hardsuit helmet
-  description: A specially armoured hardsuit helmet belonging to the Overseer. The TSF markings have been defaced.
+  description: A specially armoured hardsuit helmet belonging to the Overseer. It has a painted golden stripe to signify the importance of whoever wears it.
   components:
   - type: Sprite
     sprite: Clothing/Head/Hardsuits/security-red.rsi

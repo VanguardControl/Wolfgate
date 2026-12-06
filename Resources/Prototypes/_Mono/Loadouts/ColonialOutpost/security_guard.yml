@@ -1,20 +1,10 @@
 - type: loadoutGroup
   id: MonoSecurityGuardOuterClothing
   name: loadout-group-contractor-outerclothing
-  hidden: true # No point in showing this, it gets auto-selected.
   minLimit: 1
   loadouts:
   - MonoSecurityGuardVestSlim
-  # WOLFGATE(MeridianClothing) START: Meridian Rift clothing, written by Tools/_WG/MeridianClothing/port.py
-  - WGMeridianLoadoutClothingSuitFedcoatModernSec
-  - WGMeridianLoadoutClothingSuitJacketHosBlue
-  - WGMeridianLoadoutClothingSuitJacketHosTan
-  - WGMeridianLoadoutClothingSuitJacketOfficerBlue
-  - WGMeridianLoadoutClothingSuitJacketOfficerTan
-  - WGMeridianLoadoutClothingSuitJacketWardenBlue
-  - WGMeridianLoadoutClothingSuitJacketWardenTan
-  - WGMeridianLoadoutClothingSuitToggleLabcoatNovaSecurityMedicDoctorTailcoat
-  # WOLFGATE END
+  - MonoSecurityGuardHardsuit
   # WOLFGATE(Moyo) START: the Moyo wardrobe, Moyo only
   - WGLoadoutMoyoAbyssFormal
   - WGLoadoutMoyoAbyssScoutArmour
@@ -27,16 +17,62 @@
   equipment:
     outerClothing: ClothingOuterArmorBPVestPolyvalent
 
+- type: loadout
+  id: MonoSecurityGuardHardsuit
+  equipment:
+    outerClothing: ClothingOuterHardsuitSecurity
+
+- type: loadout
+  id: MonoSecurityGuardBeret
+  name: judge beret
+  equipment:
+    head: ClothingHeadHatBeretJudge
+
+- type: loadout
+  id: MonoSecurityGuardHelmet
+  name: security helmet
+  equipment:
+    head: ClothingHeadHelmetSecurity
+
+- type: loadout
+  id: MonoSecurityGuardCap
+  name: judge cap
+  equipment:
+    head: ClothingHeadHatJudgeCap
+
+- type: loadout
+  id: MonoSecurityGuardSoftcap
+  name: judge baseball cap
+  equipment:
+    head: ClothingHeadHatJudgeSoft
+
+- type: loadout
+  id: MonoSecurityGuardGarrison
+  name: judge garrison cap
+  equipment:
+    head: ClothingHeadHatJudgeGarrison
+
+- type: loadout
+  id: MonoSecurityGuardCampaign
+  name: judge campaign hat
+  equipment:
+    head: ClothingHeadHatJudgeCampaign
+
+- type: loadout
+  id: MonoSecurityGuardCowboy
+  name: judge cowboy hat
+  equipment:
+    head: ClothingHeadHatJudgeCowboy
+
 - type: loadoutGroup
   id: MonoSecurityGuardBelt
   name: loadout-group-contractor-belt
   minLimit: 1
   loadouts:
   - MonoSecurityGuardWebbing
-  - MonoSecurityGuardAssaultBelt
-  - MonoSecurityGuardSecurityCarrier
-  - MonoSecurityGuardSecurityCarrierLarge
-  - ContractorClothingBeltHolster # WOLFGATE(Judges): added holster to security belt options
+  - MonoSecurityGuardWebbingLarge
+  - MercenaryClothingBeltSecurity
+  - ContractorClothingBeltHolster
   fallbacks:
   - MonoSecurityGuardWebbing
 
@@ -45,6 +81,12 @@
   name: security carrier (filled)
   equipment:
     belt: ClothingBeltSecurityWebbingFilled
+
+- type: loadout
+  id: MonoSecurityGuardWebbingLarge
+  name: security large carrier (filled)
+  equipment:
+    belt: ClothingBeltSecurityWebbingLargeFilled
 
 - type: loadout
   id: MonoSecurityGuardSecurityCarrier
@@ -95,9 +137,6 @@
   - WGMeridianLoadoutGlassesHudSecuritySunglassesEyepatch
   - WGMeridianLoadoutGlassesHudArProjectorSecurity
   - WGMeridianLoadoutGlassesHudArAviatorSecurity
-  - WGMeridianLoadoutGlassesHudArAviatorSecurityblue
-  - WGMeridianLoadoutGlassesHudSecuritySunglassesArmadyne
-  - WGMeridianLoadoutGlassesHudSecuritySunglassesPeacekeeper
   # WOLFGATE END
   fallbacks:
   - MonoSecHUD
@@ -119,12 +158,7 @@
   minLimit: 1
   loadouts:
   - MonoSecurityGuardJackboots
-  # WOLFGATE(MeridianClothing) START: Meridian Rift clothing, written by Tools/_WG/MeridianClothing/port.py
-  - WGMeridianLoadoutClothingShoesJackbootsPeacekeeper
-  # WOLFGATE END
-  # WOLFGATE(Moyo) START: the Moyo wardrobe, Moyo only
   - WGLoadoutMoyoAbyssThighhighs
-  # WOLFGATE END
   fallbacks:
   - MonoSecurityGuardJackboots
 
@@ -138,77 +172,33 @@
   name: loadout-group-contractor-jumpsuit
   minLimit: 1
   loadouts:
-  - MonoSecJumpsuitRed
-  - MonoSecJumpsuitMaroon
-  # WOLFGATE(MeridianClothing) START: Meridian Rift clothing, written by Tools/_WG/MeridianClothing/port.py
-  - WGMeridianLoadoutClothingUnderAkulaWetsuitJobSecurity
-  - WGMeridianLoadoutClothingUnderRankSecurityArmadyne
-  - WGMeridianLoadoutClothingUnderRankSecurityArmadyneTactical
-  - WGMeridianLoadoutClothingUnderRankSecurityBrigPhysBunnysuit
-  - WGMeridianLoadoutClothingUnderRankSecurityConstable
-  - WGMeridianLoadoutClothingUnderRankSecurityCorrectionsOfficerSweater
-  - WGMeridianLoadoutClothingUnderRankSecurityCorrectionsOfficerSweaterSkirt
-  - WGMeridianLoadoutClothingUnderRankSecurityNovaDepgagPantsuit
-  - WGMeridianLoadoutClothingUnderRankSecurityNovaDressCargo
-  - WGMeridianLoadoutClothingUnderRankSecurityNovaFormal
-  - WGMeridianLoadoutClothingUnderRankSecurityNovaMiniskirt
-  - WGMeridianLoadoutClothingUnderRankSecurityNovaPlainskirtCargo
-  - WGMeridianLoadoutClothingUnderRankSecurityNovaShortsCargo
-  - WGMeridianLoadoutClothingUnderRankSecurityNovaSkirtCargo
-  - WGMeridianLoadoutClothingUnderRankSecurityNovaTrousers
-  - WGMeridianLoadoutClothingUnderRankSecurityNovaTurtleneckCargo
-  - WGMeridianLoadoutClothingUnderRankSecurityNovaUniform
-  - WGMeridianLoadoutClothingUnderRankSecurityNovaUtility
-  - WGMeridianLoadoutClothingUnderRankSecurityOfficer
-  - WGMeridianLoadoutClothingUnderRankSecurityOfficerBeatcop
-  - WGMeridianLoadoutClothingUnderRankSecurityOfficerBlueshirtNovaBouncer
-  - WGMeridianLoadoutClothingUnderRankSecurityOfficerBlueshirtNovaCustomsAgent
-  - WGMeridianLoadoutClothingUnderRankSecurityOfficerBlueshirtNovaEngineeringGuard
-  - WGMeridianLoadoutClothingUnderRankSecurityOfficerBlueshirtNovaOrderly
-  - WGMeridianLoadoutClothingUnderRankSecurityOfficerSpacepol
-  - WGMeridianLoadoutClothingUnderRankSecurityPrisonerBunnysuit
-  - WGMeridianLoadoutClothingUnderRankSecuritySecurityAssistantBunnysuit
-  - WGMeridianLoadoutClothingUnderRankSecuritySecurityBunnysuit
-  - WGMeridianLoadoutClothingUnderRankSecurityWarden
-  - WGMeridianLoadoutClothingUnderRankSecurityWardenBunnysuit
-  - WGMeridianLoadoutClothingUnderRankSecurityWardenNova
-  - WGMeridianLoadoutClothingUnderRankSecurityWardenNovaBlue
-  - WGMeridianLoadoutClothingUnderRankSecurityWardenNovaSuit
-  - WGMeridianLoadoutClothingUnderRankSecurityWardenNovaSuitBlue
-  - WGMeridianLoadoutClothingUnderSolfedOfficer
-  - WGMeridianLoadoutClothingUnderSolfedOfficerLowrnk
-  # WOLFGATE END
-  # WOLFGATE(Moyo) START: the Moyo wardrobe, Moyo only
+  - SecurityGuardJumpsuit
+  - SecurityGuardJumpskirt
+  - SecurityGuardJumpsuitTurtleneck
+  - SecurityGuardJumpskirtTurtleneck
   - WGLoadoutMoyoAbyssSuit
-  # WOLFGATE END
-  # WOLFGATE(Judges) START: additional security jumpsuits for judges
-  - WGMeridianLoadoutClothingUnderRankSecurityHeadOfSecurityBunnysuit
-  - WGMeridianLoadoutClothingUnderRankSecurityHeadOfSecurityNovaAltSkirt
-  - WGMeridianLoadoutClothingUnderRankSecurityHeadOfSecurityNovaParadeFemale
-  - WGMeridianLoadoutClothingUnderRankSecurityHeadOfSecurityNovaBlue
-  - WGMeridianLoadoutClothingUnderRankSecurityHeadOfSecurityNovaFormal
-  - WGMeridianLoadoutClothingUnderRankSecurityHeadOfSecurityNovaFormalBlue
-  - HeadofSecurityJumpsuit
-  - HeadofSecurityJumpskirt
-  - HeadofSecurityTurtleneck
-  - HeadofSecurityTurtleneckSkirt
-  - HeadofSecurityFormalSuit
-  - HeadofSecurityFormalSkirt
-  - WardenJumpsuit
-  - WardenJumpskirt
-  # WOLFGATE END
   fallbacks:
-  - MonoSecJumpsuitRed
+  - SecurityGuardJumpsuit
 
 - type: loadout
-  id: MonoSecJumpsuitRed
+  id: SecurityGuardJumpsuit
   equipment:
-    jumpsuit: ClothingUniformJumpsuitMilitaryColorRed
+    jumpsuit: ClothingUniformJumpsuitSecGuard
 
 - type: loadout
-  id: MonoSecJumpsuitMaroon
+  id: SecurityGuardJumpskirt
   equipment:
-    jumpsuit: ClothingUniformJumpsuitMilitaryColorMaroon
+    jumpsuit: ClothingUniformJumpskirtSecGuard
+
+- type: loadout
+  id: SecurityGuardJumpsuitTurtleneck
+  equipment:
+    jumpsuit: ClothingUniformJumpsuitSecGuardTurtleneck
+
+- type: loadout
+  id: SecurityGuardJumpskirtTurtleneck
+  equipment:
+    jumpsuit: ClothingUniformJumpskirtSecGuardTurtleneck
 
 - type: loadoutGroup
   id: MonoSecurityGuardBack
@@ -218,6 +208,7 @@
   - MonoSecurityGuardBackpack
   - MonoSecurityGuardSatchel
   - MonoSecurityGuardDuffel
+  - MonoSecurityGuardMessenger
   - MercenaryClothingModsuitSecurityPowerCell
   fallbacks:
   - MonoSecurityGuardBackpack
@@ -225,14 +216,19 @@
 - type: loadout
   id: MonoSecurityGuardBackpack
   equipment:
-    back: ClothingBackpackSecurity
+    back: ClothingBackpackJudge
 
 - type: loadout
   id: MonoSecurityGuardSatchel
   equipment:
-    back: ClothingBackpackSatchelSecurity
+    back: ClothingBackpackSatchelJudge
 
 - type: loadout
   id: MonoSecurityGuardDuffel
   equipment:
-    back: ClothingBackpackDuffelSecurity
+    back: ClothingBackpackDuffelJudge
+
+- type: loadout
+  id: MonoSecurityGuardMessenger
+  equipment:
+    back: ClothingBackpackMessengerJudge

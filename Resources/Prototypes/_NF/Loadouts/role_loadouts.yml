@@ -212,31 +212,24 @@
 - type: roleLoadout
   id: JobStationRepresentative
   groups:
-#  - StationRepHead
+  - StationRepHead
 #  - StationRepNeck
-#  - StationRepJumpsuit
+  - StationRepJumpsuit
   - StationRepGloves
   - StationRepBackpack
   - StationRepOuterClothing
-#  - ContractorShoes
-#  - ContractorFace
-#  - ContractorGlasses
-#  - ContractorBelt
-  - WGOverseerBelt # WOLFGATE(Judges): optional chest rig, none by default
-  - MonoSecurityGuardHud
+  - MonoSecurityGuardBelt
+  - StationRepGlasses
   - StationRepEars
   - MonoSecurityGuardShoes
-  - HeadofSecurityHead
-  - HeadofSecurityJumpsuit
-  - HeadofSecurityNeck
-  - ColonialLiaisonFirearm # Mono
+  - StationRepNeck
+  - ColonialLiaisonFirearm
   - ContractorBoxSurvival
   - StationRepPDA
   - ContractorWallet
   - ContractorCartridge
   - ContractorImplanter
-  - ContractorUtility # Mono
- # - ContractorFun # Mono - no fun allowed
+  - ContractorUtility
   - StationRepTrinkets
   - ContractorBureaucracy
   - NFSpeciesSpecific
@@ -282,7 +275,7 @@
   - DocJumpsuit
   - DocGloves
   - MdMedicBackpack
-  - ContractorOuterClothing
+  - DocOuterClothing
   - DocShoes
   - ContractorFace
   - ContractorGlasses

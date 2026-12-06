@@ -290,6 +290,64 @@
 
 - type: entity
   parent: [BaseClothingModsuitHelmet, BaseClothingModsuitHelmetHideIdentity]
+  id: ClothingModsuitHelmetOverseer
+  name: overseer's modsuit helmet
+  description: If you ever felt important, imagine what they think of you now.
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: Appearance
+  - type: Clothing
+    clothingVisuals:
+      head:
+      - state: equipped-HEAD
+  - type: Sprite
+    sprite: _Goobstation/Clothing/Head/Modsuits/overseer.rsi
+    layers:
+    - state: helmet
+    - state: helmet-sealed
+      visible: false
+      map: [ "sealed" ]
+  - type: IdentityBlocker
+  - type: IngestionBlocker
+  - type: ContainerContainer
+    containers:
+      mod-part-stored: !type:ContainerSlot
+  - type: ModPart
+    sealUpPopup: modsuit-part-seal-up-helmet
+    sealDownPopup: modsuit-part-seal-down-helmet
+  - type: ModSuitSealedVisuals
+    spriteLayer: sealed
+    clothingVisuals:
+      head:
+      - state: equipped-HEAD-sealed
+  - type: Armor
+    modifiers:
+      coefficients:
+        Blunt: 0.55
+        Slash: 0.55
+        Piercing: 0.5
+        Heat: 0.55
+        Caustic: 0.5
+        Radiation: 0.5
+  - type: ModSealedComponents
+    components:
+    - type: BreathMask
+    - type: PressureProtection
+      highPressureMultiplier: 0.3
+      lowPressureMultiplier: 1000
+    - type: TemperatureProtection
+      heatingCoefficient: 0.01
+      coolingCoefficient: 0.01
+  - type: PointLight
+    enabled: false
+    radius: 5
+    energy: 3
+    lightMask: ConeSingle
+    autoRot: true
+    netsync: true
+
+- type: entity
+  parent: [BaseClothingModsuitHelmet, BaseClothingModsuitHelmetHideIdentity]
   id: ClothingModsuitHelmetParamedic
   name: sanitater modsuit helmet
   description: A robust brain bucket for working on barely salvageable brains.

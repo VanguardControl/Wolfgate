@@ -12,6 +12,8 @@
   - ContractorClothingUniformJumpskirtSeniorPhysician
   - ContractorClothingUniformJumpsuitParamedic
   - ContractorClothingUniformJumpskirtParamedic
+  - ContractorClothingUniformJumpsuitParamedicFormal
+  - ContractorClothingUniformJumpskirtParamedicFormal
   - ContractorClothingUniformJumpsuitVirology
   - ContractorClothingUniformJumpskirtVirology
   - ContractorClothingUniformJumpsuitChemistry
@@ -24,10 +26,6 @@
   - WGMeridianLoadoutClothingUnderAkulaWetsuitJobMedical
   - WGMeridianLoadoutClothingUnderMiscPsyche
   - WGMeridianLoadoutClothingUnderRankCivilianPsychologistBunnysuit
-  - WGMeridianLoadoutClothingUnderRankMedicalChiefMedicalOfficerScrubs
-  - WGMeridianLoadoutClothingUnderRankMedicalChiefMedicalOfficerTurtleneck
-  - WGMeridianLoadoutClothingUnderRankMedicalChiefMedicalOfficerTurtleneckSkirt
-  - WGMeridianLoadoutClothingUnderRankMedicalCmoBunnysuit
   - WGMeridianLoadoutClothingUnderRankMedicalCoroner
   - WGMeridianLoadoutClothingUnderRankMedicalCoronerBunnysuit
   - WGMeridianLoadoutClothingUnderRankMedicalCoronerSkirt
@@ -37,9 +35,6 @@
   - WGMeridianLoadoutClothingUnderRankMedicalDoctorNurseSeriouser
   - WGMeridianLoadoutClothingUnderRankMedicalParamedicBunnysuit
   - WGMeridianLoadoutClothingUnderRankMedicalPathologistBunnysuit
-  - WGMeridianLoadoutClothingUnderRankMedicalScrubsBlue
-  - WGMeridianLoadoutClothingUnderRankMedicalScrubsCoroner
-  - WGMeridianLoadoutClothingUnderRankMedicalScrubsGreen
   - WGMeridianLoadoutClothingUnderRankMedicalScrubsNova
   - WGMeridianLoadoutClothingUnderRankMedicalScrubsNovaRed
   # WOLFGATE END
@@ -58,7 +53,7 @@
   - DocBackpack
   - ContractorBackpack
   fallbacks:
-  - DocClothingBackpackMedical
+  - DocClothingBackpackCMO
 
 - type: loadoutGroup
   id: MdMedicPDA

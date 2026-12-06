@@ -127,6 +127,8 @@
   - WGMeridianLoadoutClothingUnderSolfed
   - WGMeridianLoadoutClothingUnderSolfedEmergencyfire
   - WGMeridianLoadoutClothingUnderSolfedEmergencymed
+  - WGMeridianLoadoutClothingUnderSolfedOfficer
+  - WGMeridianLoadoutClothingUnderSolfedOfficerLowrnk
   - WGMeridianLoadoutClothingUnderSolfedOfficialCivil
   - WGMeridianLoadoutClothingUnderSolfedOfficialSocial
   - WGMeridianLoadoutClothingUnderSuitBeige
@@ -469,15 +471,6 @@
   - WGMeridianLoadoutClothingHeadHoodedLeather
   - WGMeridianLoadoutClothingHeadHoodedSharkHood
   - WGMeridianLoadoutClothingHeadHoodedShorkHood
-  - WGMeridianLoadoutClothingHeadHoodedWinterhood
-  - WGMeridianLoadoutClothingHeadHoodedWinterhoodEva
-  - WGMeridianLoadoutClothingHeadHoodedWinterhoodNova
-  - WGMeridianLoadoutClothingHeadHoodedWinterhoodNovaChristmas
-  - WGMeridianLoadoutClothingHeadHoodedWinterhoodNovaChristmasGreen
-  - WGMeridianLoadoutClothingHeadHoodedWinterhoodNovaNarsie
-  - WGMeridianLoadoutClothingHeadHoodedWinterhoodNovaRatvar
-  - WGMeridianLoadoutClothingHeadHoodedWinterhoodPullover
-  - WGMeridianLoadoutClothingHeadHoodedWinterhoodZipup
   - WGMeridianLoadoutClothingHeadHoodedWolfCoatHoodie
   - WGMeridianLoadoutClothingHeadLargeBow
   - WGMeridianLoadoutClothingHeadLargeBowBackBow
