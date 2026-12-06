@@ -172,7 +172,7 @@ Three more look after the body, each a component the autosurgeon puts on it. The
 still worth eating. The reviver (`WGReviverSystem`) is a defibrillator of its own: when the heart stops it charges
 for ten seconds and shocks through `WolfmedRevivalSystem`, so it is refused for what a medic's paddles are refused
 for and restarts the heart on their odds, and it heals no wound. While it charges it holds every bleed the way a
-stasis weave does (`WolfmedStasisHoldComponent`, until three minutes after the shock) and runs its 60u of blood in,
+stasis weave does (`WolfmedStasisHoldComponent`, until three minutes after the shock) and runs its 70u of blood in,
 towards Wolfmed's brain-safe line, so a body that bled out at the arrest line comes back at half its blood: awake,
 Downed, and with the hold's three minutes to dress its wounds before they bleed again. A hemophage gets that blood
 only with a wound that bleeds (dressed or held ones count), so the reviver never feeds a tumor that starved its host.
@@ -441,6 +441,7 @@ scratch, so an unpicked augment comes off it.
 
 ## Non-modular edits
 
+- [`Content.Client/_White/Overlays/ThermalVisionOverlay.cs`](../../../Content.Client/_White/Overlays/ThermalVisionOverlay.cs): every mob shows, body or not (NF mercenaries have none); smoke hides only who is in it
 - [`Content.Client/Humanoid/HumanoidAppearanceSystem.cs`](../../../Content.Client/Humanoid/HumanoidAppearanceSystem.cs)
   - the doll shows the picked augments, client-side only
   - an augment's layer takes no markings
@@ -456,6 +457,10 @@ scratch, so an unpicked augment comes off it.
   - adds the part the extendable comes out of
   - a custom body's limb uses its own hand
 - [`Content.Server/_Goobstation/PairedExtendable/Systems/MantisBladesSystem.cs`](../../_Goobstation/PairedExtendable/Systems/MantisBladesSystem.cs): the blade comes out of its own arm's hand
+- [`Content.Server/_Goobstation/Sandevistan/SandevistanSystem.cs`](../../_Goobstation/Sandevistan/SandevistanSystem.cs)
+  - blood cost
+  - share of the user's full blood volume each burst costs
+  - a burst is paid for up front in blood, and can't start without enough of it
 - [`Content.Server/_Mono/Traits/Physical/BionicLegsSystem.cs`](../../_Mono/Traits/Physical/BionicLegsSystem.cs)
   - a custom body's legs are replaced one by one, once it has them
   - drawn to the species' own leg shape
@@ -483,9 +488,11 @@ scratch, so an unpicked augment comes off it.
 - [`Content.Shared/Humanoid/SharedHumanoidAppearanceSystem.cs`](../../../Content.Shared/Humanoid/SharedHumanoidAppearanceSystem.cs): swaps in the augmented parts and draws their styles
 - [`Content.Shared/MedicalScanner/HealthAnalyzerScannedUserMessage.cs`](../../../Content.Shared/MedicalScanner/HealthAnalyzerScannedUserMessage.cs): the cyberware in the body, for the organs tab
 - [`Content.Shared/Preferences/HumanoidCharacterProfile.cs`](../../../Content.Shared/Preferences/HumanoidCharacterProfile.cs): augments the species can't take are dropped
+- [`Resources/Prototypes/_Goobstation/Body/Organs/misc.yml`](../../../Resources/Prototypes/_Goobstation/Body/Organs/misc.yml): states the blood each burst costs
 - [`Resources/Prototypes/_Goobstation/Entities/Objects/Weapons/Melee/mantis_blade.yml`](../../../Resources/Prototypes/_Goobstation/Entities/Objects/Weapons/Melee/mantis_blade.yml)
   - was 14; one blade stays under an energy sword's DPS, a pair beats it
   - was 7
+- [`Resources/Prototypes/_Mono/Body/Organs/cybernetics.yml`](../../../Resources/Prototypes/_Mono/Body/Organs/cybernetics.yml): states the blood each burst costs
 - [`Resources/Prototypes/_NF/Entities/World/Debris/wrecks.yml`](../../../Resources/Prototypes/_NF/Entities/World/Debris/wrecks.yml): scavenged cyberware, the dearer the rarer
 - [`Resources/Prototypes/_Shitmed/Body/Organs/cybernetic.yml`](../../../Resources/Prototypes/_Shitmed/Body/Organs/cybernetic.yml): the HUD can be switched off with an action
 

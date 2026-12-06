@@ -5241,3 +5241,51 @@ every species and every species' medicine already rests on Wolfmed. The Avali mo
 are an Avali shape, not general tissue, and are left as they are (owner, 2026-11-25). `MoyoTransplantTest` checks
 every marked prototype and that a bio-synthetic arm costs a Moyo nothing. Wolfmed's own `WGBioSynthKidneys` and
 `WGBioSynthStomach` (the biofabricator's, 2026-11-28) carry the marker too.
+
+## A concussion floors once, then gives a grace (2026-12-05)
+
+Complaint (melee playtest): a wielded breaching hammer kept a target on the floor with light swings. Every head blow
+that raised a concussion's severity knocked the patient down and refreshed the knockdown, and a Severe concussion's
+4 s outlasts the hammer's 2 s swing, so nobody got up; a truncheon at Moderate (2.5 s against 1 s) did the same.
+`WolfmedConcussionSystem` now skips the knockdown while the patient is already knocked down, and for 2 s after the
+one it gave ends (`WolfmedConcussionComponent.KnockdownGraceUntil`). The blow still raises the severity, so the blur,
+the slur and the pain still build. `WolfmedBluntWoundTest.ConcussionKnockdownHasAGraceTest` covers it.
+
+## A shock spasm gives a grace too (2026-12-05)
+
+Complaint (melee playtest): heavy swings from the VT-7 and Mieyo high-frequency blades spasm-stunned. The melee
+multipliers (heavy 1.75, Slash mode 1.08, riposte 1.3) lifted their Shock past the internal burn's 15, and every
+worsening of that burn paralyzed the patient and emptied their hands, with nothing between one spasm and the next.
+The blades were retuned in MeleeCombat (Shock 6 at most per hit, the rest moved to Heat). As a backstop for any
+other shock weapon, `WolfmedElectricalBurnSystem` skips the spasm while the patient is stunned and for 2 s after the
+one it gave ends (`WolfmedSpasmGraceComponent`), the same shape as the concussion knockdown's grace. The burn still
+worsens and the heart band still applies. `WolfmedBurnWoundTest.ShockSpasmHasAGraceTest` covers it.
+
+## Organs mend (2026-12-05)
+
+Complaint: organ damage only healed through surgery or a new organ, and cryogenics did nothing for it. This reverses
+§8.6-4 for flesh organs. `WolfmedOrganRecoverySystem` gives a living body's working flesh organs at or above
+`wolfmed.organ_recovery_above` (half) of their max `wolfmed.organ_recovery_rate` health a second, times
+`wolfmed.organ_recovery_rest_multiplier` asleep or in a healing bed (`WolfmedConcussionSystem.IsResting`). Below
+half an organ needs treatment: cryoxadone's `WolfmedMendOrgans` mends it at any damage while the patient is cold
+enough for the drug to work. Neither touches the brain (Mannitol and brain repair), a failed organ (the heal-organ
+surgeries), a cybernetic organ or a chassis. Internal bleeding stays surgery's. `WolfmedMedicalLoopPassTest` checks
+both.
+
+## Claws are Claw hits (2026-12-05)
+
+Complaint: since Wolfmed, xenonids and chimera barely put anyone down. RMC's claws were `Brute` group damage, split in
+three, so a ravager's 45 landed as 15 Slash, 15 Blunt and 15 Piercing: under the artery (Slash 22), tendon (16) and
+torso reach (Slash 18) lines, and its pain drained between swings at `wolfmed.pain_loose_recovery` because no wound held
+a floor. Xeno damage is now concentrated by type (claws 80% Slash and 20% Piercing, stabs Piercing; Xenonids README),
+higher castes and chimera claws carry armour penetration, and a new cause, `Claw`, declared on every xeno and on the
+chimera fleshbeast base, makes `WGWolfmedRuleClawLaceration` replace the plain cut with `WGWolfmedClawLacerationWound`:
+pain 1.2 per severity from 3, bleeding 0.3 to 0.6, infection risk 2, and `continue` so the artery and tendon rules still
+roll. It sits off every ladder so the artery the same swing opens is not folded into it. Headbite and the Finesse mark
+take a Downed body as RMC's critical one. Measured one claw a second (`XenoWolfmedDownTest`), hits to Downed now and
+with the old claws as unarmed hits, bare / M82c (T2) / M86 (T3): drone 7 (10) / 13 (16) / 15 (19); warrior 3 (6) / 7 (11) /
+9 (13); ravager 3 (5) / 4 (9) / 4 (10); chimera horror 8 (12) / 13 (25) / 14 (30), with the clawer's own AI off. Crew are nearly always armoured, so the
+armoured columns are the ones that matter: penetration and the artery line (a ravager's claw still clears Slash 22
+through a T3 suit, a warrior's does not) do most of the work there. A Downed body a xeno or fleshbeast is pulling can't
+struggle free (`WolfmedInescapableGripComponent` on the puller makes `WolfmedGrabResistSystem` refuse the struggle):
+the struggle's chance to break a grip let a downed marine slip a xeno dragging them to the nest.
