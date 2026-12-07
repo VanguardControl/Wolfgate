@@ -296,7 +296,7 @@ public sealed partial class WolfmedIvDripSystem : EntitySystem
             return 0f;
 
         var room = (blood.MaxVolume - blood.Volume).Float();
-        if (_wgHemophage.BloodRoom(body) is { } reserveRoom) // MeridianTraits: a hemophage's reserve takes blood too
+        if (_wgHemophage.InfusionRoom(body) is { } reserveRoom) // MeridianTraits: a hemophage's reserve takes blood too, thinned
             room = reserveRoom.Float();
         units = MathF.Min(units, room);
         var given = 0f;
@@ -419,7 +419,7 @@ public sealed partial class WolfmedIvDripSystem : EntitySystem
     /// </summary>
     private void GiveAsBlood(EntityUid patient, BloodstreamComponent bloodstream, Solution fluid, bool ownBlood = true)
     {
-        var room = (ownBlood ? _wgHemophage.BloodRoom(patient) : null) ?? // MeridianTraits: a hemophage's reserve takes blood too
+        var room = (ownBlood ? _wgHemophage.InfusionRoom(patient) : null) ?? // MeridianTraits: a hemophage's reserve takes blood too, thinned
             (_solutions.ResolveSolution(patient, bloodstream.BloodSolutionName, ref bloodstream.BloodSolution, out var blood)
                 ? blood.AvailableVolume
                 : FixedPoint2.Zero);

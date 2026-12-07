@@ -7,7 +7,7 @@ public sealed partial class HealingSystem
 {
     [Dependency] private WGHemophageSystem _wgHemophage = default!;
 
-    /// <summary>Puts a blood pack's blood into a hemophage, reserve included. False for anyone else.</summary>
+    /// <summary>Puts a blood pack's blood into a hemophage's pool as thin blood. False for anyone else.</summary>
     private bool WgHemophageTakesBlood(EntityUid uid, FixedPoint2 amount) => _wgHemophage.TryGiveBlood(uid, amount);
 
     /// <summary>Whether a hemophage still has room for blood past a full bloodstream.</summary>
