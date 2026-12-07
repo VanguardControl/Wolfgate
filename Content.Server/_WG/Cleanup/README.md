@@ -15,8 +15,8 @@ Keeps Mono's cleanup systems (`Content.Server/_Mono/Cleanup`) safe and cheap at 
   (`GridCleanupSystem.Owners.cs`). Without that, a bought ship worth 30,000 or less with its IFF label hidden, no
   charged APC and nobody within 628 m was deleted after half an hour. An owner is any account in
   `WGShipAdminSystem.OwnerAccounts` that is connected and has joined, or is disconnected with a living body, and
-  anyone connected who carries the deed. The wait starts over when the last one leaves, so an abandoned hull still
-  goes half an hour later. A ship kept for as long as cleanup waits is logged: `Kept owned ship ... from cleanup`.
+  anyone connected who carries the deed. Each check, every 5 minutes, that finds one starts the wait over, so an
+  abandoned hull still goes half an hour later. A ship kept for as long as cleanup waits is logged: `Kept owned ship ... from cleanup`.
 
 `CleanupRadiusTest`, `CleanupPlayerSnapshotTest` and `GridCleanupOwnerTest` cover it.
 

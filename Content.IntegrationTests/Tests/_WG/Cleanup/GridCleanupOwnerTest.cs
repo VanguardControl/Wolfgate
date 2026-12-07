@@ -44,13 +44,20 @@ public sealed class GridCleanupOwnerTest
             entMan.AddComponent<ShipOwnershipComponent>(ship).OwnerUserId = session.UserId;
 
             var before = session.AttachedEntity;
+            server.PlayerMan.SetAttachedEntity(session, null);
+            var cleanup = entMan.System<GridCleanupSystem>();
+            Assert.That(cleanup.WGShouldEntityCleanup(ship), Is.False);
+            var state = entMan.GetComponent<GridCleanupGridComponent>(ship);
+            Assert.That(state.CleanupAccumulator, Is.GreaterThan(TimeSpan.Zero), "The wait should run with no owner about.");
+
             var body = entMan.SpawnEntity(Mob, away.MapCoords);
             server.PlayerMan.SetAttachedEntity(session, body);
+            Assert.That(cleanup.WGShouldEntityCleanup(ship), Is.False);
+            Assert.That(state.CleanupAccumulator, Is.EqualTo(TimeSpan.Zero), "An owner should start the wait over.");
             Assert.That(GetsCleaned(server, ship), Is.False, "A connected owner's ship was cleaned up.");
 
             // In the lobby there is no body, and nothing is left of the owner in the round.
             server.PlayerMan.SetAttachedEntity(session, null);
-            var state = entMan.GetComponent<GridCleanupGridComponent>(ship);
             Assert.That(state.CleanupAccumulator, Is.EqualTo(TimeSpan.Zero), "Time the owner was around should not count.");
             Assert.That(GetsCleaned(server, ship), Is.True, "An abandoned ship should still go.");
 
@@ -100,6 +107,7 @@ public sealed class GridCleanupOwnerTest
 
         await pair.CleanReturnAsync();
     }
+
     /// <summary>A worthless, unpowered hull with its IFF label hidden, big enough for the full wait and distance.</summary>
     private static EntityUid CreateHull(IEntityManager entMan, TestMapData map)
     {

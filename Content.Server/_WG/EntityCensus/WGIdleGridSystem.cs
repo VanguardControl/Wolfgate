@@ -166,7 +166,10 @@ public sealed partial class WGIdleGridSystem : EntitySystem
         _map.FindGridsIntersecting(viewer.MapId, box, ref _found, approx: true, includeMap: false);
         foreach (var grid in _found)
         {
-            _attended[grid.Owner] = _timing.CurTime;
+            // The query is a square; only what comes within range of the viewer counts.
+            var bounds = _transform.GetWorldMatrix(grid.Owner).TransformBox(grid.Comp.LocalAABB);
+            if ((bounds.ClosestPoint(viewer.Position) - viewer.Position).LengthSquared() <= _range * _range)
+                _attended[grid.Owner] = _timing.CurTime;
         }
     }
 
