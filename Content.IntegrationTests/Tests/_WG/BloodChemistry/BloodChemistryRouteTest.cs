@@ -17,7 +17,7 @@ namespace Content.IntegrationTests.Tests._WG.BloodChemistry;
 /// <remarks>
 /// Left out: Light and Dark need a lit or daylit map; Hydrated and Rest add nothing Fed and Sleep don't test;
 /// Radiation can't be held robustly, as the receiver's value is written only by the radiation system and Wolfmed's
-/// marrow factor cuts blood regeneration under a dose; a hemophage skips the regeneration step, routes included, but
+/// marrow factor cuts blood regeneration under a dose (its dose rule is in Content.Tests' WGBloodRouteRadiationTest); a hemophage skips the regeneration step, routes included, but
 /// has no hunger for the haemoglobin route and drains its own blood, so a comparison would test the tumor instead.
 /// </remarks>
 [TestFixture]

@@ -102,6 +102,10 @@ these names; the blood reagents keep their own.
 - [`Content.IntegrationTests/Tests/_WG/BloodChemistry/BloodChemistryRestorationTest.cs`](../../../Content.IntegrationTests/Tests/_WG/BloodChemistry/BloodChemistryRestorationTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/BloodChemistry/BloodChemistryRouteTest.cs`](../../../Content.IntegrationTests/Tests/_WG/BloodChemistry/BloodChemistryRouteTest.cs)
 
+### Unit tests
+
+- [`Content.Tests/_WG/BloodChemistry/WGBloodRouteRadiationTest.cs`](../../../Content.Tests/_WG/BloodChemistry/WGBloodRouteRadiationTest.cs)
+
 ### Prototypes
 
 - [`Resources/Prototypes/_WG/BloodChemistry/chemistries.yml`](../../../Resources/Prototypes/_WG/BloodChemistry/chemistries.yml)

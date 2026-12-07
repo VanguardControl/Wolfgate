@@ -92,6 +92,9 @@ public sealed partial class WGBloodRouteRadiation : WGBloodRoute
 {
     [DataField]
     public float Min;
+
+    /// <summary>Whether a dose in rads per second meets the condition: any at all, and the minimum when one is set.</summary>
+    public bool Holds(float rads) => rads > 0f && rads >= Min;
 }
 
 /// <summary>The body is asleep.</summary>
