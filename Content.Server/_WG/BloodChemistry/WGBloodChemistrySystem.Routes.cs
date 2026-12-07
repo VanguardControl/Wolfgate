@@ -45,7 +45,7 @@ public sealed partial class WGBloodChemistrySystem
     /// <summary>The brightest channel a map's own light colour must reach for its day to count; a black sky never lights anything.</summary>
     private const float DaylightColour = 0.25f;
 
-    /// <summary>Whether a route's condition holds for a body now; also tests species requirements.</summary>
+    /// <summary>Whether a route's condition holds for a body now. A species requirement's condition is tested the same way.</summary>
     private bool Holds(EntityUid uid, BloodstreamComponent bloodstream, WGBloodRoute route)
     {
         return route switch

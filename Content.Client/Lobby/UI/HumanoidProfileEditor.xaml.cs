@@ -334,6 +334,7 @@ namespace Content.Client.Lobby.UI
             InitializeCombatMusic(); // WOLFGATE(CombatMusic)
             InitializeSizePercent(); // WOLFGATE(Humanoid): typed percentages for height and width
             InitializeBloodColour(); // WOLFGATE(BloodColour)
+            InitializeBloodChemistry(); // WOLFGATE(BloodChemistry)
 
             #endregion Sex
 
@@ -603,6 +604,7 @@ namespace Content.Client.Lobby.UI
                 Profile = profile;
                 SetDirty();
                 UpdateAugments(); // WOLFGATE(Augments): a trait with its own limbs claims those slots
+                UpdateBloodChemistry(); // WOLFGATE(BloodChemistry): a trait can need the species' own blood
             };
             // WOLFGATE END
 
@@ -1459,6 +1461,7 @@ namespace Content.Client.Lobby.UI
             UpdateSpeechVoiceControls(); // WOLFGATE(Voice)
             UpdateCombatMusicControls(); // WOLFGATE(CombatMusic)
             UpdateBloodColour(); // WOLFGATE(BloodColour)
+            UpdateBloodChemistry(); // WOLFGATE(BloodChemistry)
             UpdateSaveButton();
             UpdateMarkings();
             // WOLFGATE(Genitals) START: sync the anatomy tab and doll with the loaded profile
@@ -2169,6 +2172,7 @@ namespace Content.Client.Lobby.UI
             RefreshLoadouts();
             // Frontier: In case there's species restrictions for traits
             RefreshTraits(); // Frontier
+            UpdateBloodChemistry(); // WOLFGATE(BloodChemistry): the new species has its own chemistry and choices
             UpdateSexControls(); // update sex for new species
             UpdateSpeciesGuidebookIcon();
             UpdateGenitalEditor(); // WOLFGATE(Genitals): context only; browsing an excluded species keeps the anatomy

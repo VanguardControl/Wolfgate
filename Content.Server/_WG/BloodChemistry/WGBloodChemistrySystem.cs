@@ -125,13 +125,14 @@ public sealed partial class WGBloodChemistrySystem : EntitySystem
         if (!_byReagent.TryGetValue(nativeReagent.Id, out var native) || native.Locked)
             return;
 
-        if (chosen.Reagent == nativeReagent)
+        // The mob's own chemistry is no pick, whichever of its reagents the mob has: an Avali keeps AvaliBlood.
+        if (chosen.ID == native.ID)
         {
             Restore((ent, ent.Comp), picked);
             return;
         }
 
-        if (chosen.Reagent == ent.Comp.BloodReagent)
+        if (chosen.ID == current.ID)
             return;
 
         picked = EnsureComp<WGBloodChemistryComponent>(ent);
@@ -153,7 +154,7 @@ public sealed partial class WGBloodChemistrySystem : EntitySystem
 
     /// <summary>
     /// Adds the blood of every natural route of the body's chemistry whose condition holds. Called from the bloodstream's
-    /// regeneration step, which has already checked the body is due, awake to the world, alive and short of blood.
+    /// regeneration step, which has already checked the body is due, no dormant NPC, alive, short of blood and no hemophage.
     /// Nothing runs while a requirement on the body's species fails.
     /// </summary>
     public void NaturalRegen(EntityUid uid, BloodstreamComponent bloodstream)
