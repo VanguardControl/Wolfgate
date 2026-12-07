@@ -1,7 +1,7 @@
 <Document>
   # Blood Chemistry
 
-  Blood has a chemistry: the chemical that rebuilds it and a natural condition that makes it regenerate faster. Your species sets your chemistry, and some characters can pick another on the Body card of the character editor. A zombie's blood and a machine's fluid have none.
+  Most blood has a chemistry: the chemical that rebuilds it and a natural condition that makes it regenerate faster. Your species sets your chemistry, and some characters can pick another on the Body card of the character editor. A zombie's blood and a machine's fluid have none, and gingerbread and a Moyo's deep-blue have no chemical or condition of their own; they are listed below with what does work.
 
   A blood pack works whatever the blood, applied by hand or hung on an IV drip. Blood drawn from a donor is different: on a drip it only refills a patient with the same blood, and any other blood goes into them as a chemical. Saline works on everyone but an Avali, whom it poisons. A Moyo takes none of these, only deep-blue. A health analyzer names the patient's blood and, while it is low, what restores it.
 
