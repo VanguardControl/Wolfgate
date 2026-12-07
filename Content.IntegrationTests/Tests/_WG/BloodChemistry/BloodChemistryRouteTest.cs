@@ -149,8 +149,8 @@ public sealed class BloodChemistryRouteTest
         EntityUid cold = default, warm = default;
         await server.WaitPost(() =>
         {
-            cold = BloodChemistryKit.Subject(entMan, BloodChemistryKit.Human, map, BloodChemistryKit.Glacial);
-            warm = BloodChemistryKit.Subject(entMan, BloodChemistryKit.Human, map, BloodChemistryKit.Glacial);
+            cold = BloodChemistryKit.Subject(entMan, BloodChemistryKit.Human, map, BloodChemistryKit.Cryoglobin);
+            warm = BloodChemistryKit.Subject(entMan, BloodChemistryKit.Human, map, BloodChemistryKit.Cryoglobin);
         });
 
         // Below the 280 K bound and clear of the 260 K cold damage; regulation and the air pull it back, so it is reset.
@@ -165,14 +165,14 @@ public sealed class BloodChemistryRouteTest
             var chilled = BloodChemistryKit.Blood(entMan, cold);
             var normal = BloodChemistryKit.Blood(entMan, warm);
             Assert.That(chilled, Is.GreaterThan(normal + Margin),
-                $"Cold fed no glacial route: {chilled} against {normal} at body temperature.");
+                $"Cold fed no cryoglobin route: {chilled} against {normal} at body temperature.");
         });
 
         await pair.CleanReturnAsync();
     }
 
     /// <summary>
-    /// The ammoniacal route runs on protein, and for an Avali only while it is chilled to 259 K or below. Protein's own
+    /// The ammonoglobin route runs on protein, and for an Avali only while it is chilled to 259 K or below. Protein's own
     /// Food effect restores any body's blood, so the route shows as the chilled pair's gain over the warm pair's.
     /// </summary>
     [Test]

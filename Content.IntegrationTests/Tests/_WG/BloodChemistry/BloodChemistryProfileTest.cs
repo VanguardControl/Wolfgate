@@ -25,7 +25,7 @@ public sealed class BloodChemistryProfileTest
 {
     private static readonly ProtoId<WGBloodChemistryPrototype> Haemocyanin = "WGBloodChemistryHaemocyanin";
     private static readonly ProtoId<WGBloodChemistryPrototype> Haemoglobin = "WGBloodChemistryHaemoglobin";
-    private static readonly ProtoId<WGBloodChemistryPrototype> Ammoniacal = "WGBloodChemistryAmmoniacal";
+    private static readonly ProtoId<WGBloodChemistryPrototype> Ammonoglobin = "WGBloodChemistryAmmonoglobin";
     private static readonly ProtoId<TraitPrototype> Hemophagia = "WGHemophagia";
 
     [Test]
@@ -64,7 +64,7 @@ public sealed class BloodChemistryProfileTest
                 var unknown = new ProtoId<WGBloodChemistryPrototype>("WGBloodChemistryDoesNotExist");
                 Assert.That(Valid(human.WithBloodChemistry(unknown)).BloodChemistry, Is.Null,
                     "An unknown chemistry should be dropped.");
-                Assert.That(Valid(human.WithBloodChemistry(Ammoniacal)).BloodChemistry, Is.Null,
+                Assert.That(Valid(human.WithBloodChemistry(Ammonoglobin)).BloodChemistry, Is.Null,
                     "A chemistry that isn't pickable should be dropped.");
                 Assert.That(Valid(HumanoidCharacterProfile.RandomWithSpecies("Avali").WithBloodChemistry(Haemoglobin))
                         .BloodChemistry, Is.Null,

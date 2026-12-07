@@ -49,10 +49,10 @@
 # shivers below 260 K and the cold slows one from 250 K, so 259.15 K (-14 C) needs genuinely cold air but stays clear
 # of both.
 - type: wgBloodChemistry
-  id: WGBloodChemistryAmmoniacal
-  name: wg-blood-chemistry-ammoniacal-name
-  description: wg-blood-chemistry-ammoniacal-desc
-  advice: wg-blood-chemistry-ammoniacal-advice
+  id: WGBloodChemistryAmmonoglobin
+  name: wg-blood-chemistry-ammonoglobin-name
+  description: wg-blood-chemistry-ammonoglobin-desc
+  advice: wg-blood-chemistry-ammonoglobin-advice
   reagent: AmmoniaBlood
   otherReagents: [ AvaliBlood ]
   species: [ Vox, Resomi, Hydrakin, Avali ]
@@ -66,10 +66,10 @@
       max: 259.15
 
 - type: wgBloodChemistry
-  id: WGBloodChemistrySlime
-  name: wg-blood-chemistry-slime-name
-  description: wg-blood-chemistry-slime-desc
-  advice: wg-blood-chemistry-slime-advice
+  id: WGBloodChemistryCytoplasm
+  name: wg-blood-chemistry-cytoplasm-name
+  description: wg-blood-chemistry-cytoplasm-desc
+  advice: wg-blood-chemistry-cytoplasm-advice
   reagent: Slime
   species: [ SlimePerson ]
   locked: true
@@ -80,10 +80,10 @@
     cost: 0.3
 
 - type: wgBloodChemistry
-  id: WGBloodChemistrySap
-  name: wg-blood-chemistry-sap-name
-  description: wg-blood-chemistry-sap-desc
-  advice: wg-blood-chemistry-sap-advice
+  id: WGBloodChemistryPhytoglobin
+  name: wg-blood-chemistry-phytoglobin-name
+  description: wg-blood-chemistry-phytoglobin-desc
+  advice: wg-blood-chemistry-phytoglobin-advice
   reagent: Sap
   species: [ Diona ]
   locked: true
@@ -92,10 +92,10 @@
   - !type:WGBloodRouteLight
 
 - type: wgBloodChemistry
-  id: WGBloodChemistryUmbral
-  name: wg-blood-chemistry-umbral-name
-  description: wg-blood-chemistry-umbral-desc
-  advice: wg-blood-chemistry-umbral-advice
+  id: WGBloodChemistryArgentaglobin
+  name: wg-blood-chemistry-argentaglobin-name
+  description: wg-blood-chemistry-argentaglobin-desc
+  advice: wg-blood-chemistry-argentaglobin-advice
   reagent: DarkBlood
   species: [ Shadekin ]
   restoration: [ Silver ]
@@ -103,10 +103,10 @@
   - !type:WGBloodRouteDark
 
 - type: wgBloodChemistry
-  id: WGBloodChemistryShimmering
-  name: wg-blood-chemistry-shimmering-name
-  description: wg-blood-chemistry-shimmering-desc
-  advice: wg-blood-chemistry-shimmering-advice
+  id: WGBloodChemistryAuroglobin
+  name: wg-blood-chemistry-auroglobin-name
+  description: wg-blood-chemistry-auroglobin-desc
+  advice: wg-blood-chemistry-auroglobin-advice
   reagent: ShimmeringBlood
   species: [ Thaven ]
   restoration: [ Gold ]
@@ -115,10 +115,10 @@
     reagents: [ Vitamin ]
 
 - type: wgBloodChemistry
-  id: WGBloodChemistryGoblin
-  name: wg-blood-chemistry-goblin-name
-  description: wg-blood-chemistry-goblin-desc
-  advice: wg-blood-chemistry-goblin-advice
+  id: WGBloodChemistrySulfoglobin
+  name: wg-blood-chemistry-sulfoglobin-name
+  description: wg-blood-chemistry-sulfoglobin-desc
+  advice: wg-blood-chemistry-sulfoglobin-advice
   reagent: GoblinBlood
   species: [ Goblin ]
   restoration: [ Sulfur ]
@@ -128,10 +128,10 @@
 
 # Locked with no chemical or route, so the editor shows no picker for gingerbread.
 - type: wgBloodChemistry
-  id: WGBloodChemistryGingerbread
-  name: wg-blood-chemistry-gingerbread-name
-  description: wg-blood-chemistry-gingerbread-desc
-  advice: wg-blood-chemistry-gingerbread-advice
+  id: WGBloodChemistryGluten
+  name: wg-blood-chemistry-gluten-name
+  description: wg-blood-chemistry-gluten-desc
+  advice: wg-blood-chemistry-gluten-advice
   reagent: Sugar
   species: [ Gingerbread ]
   locked: true
@@ -230,10 +230,10 @@
 # Cold damage starts at 260 K on most bodies. Asakim take it from 285 K, above the bound of 280.15 K (7 C). Avali
 # (261 K) and Hydrakin (210 K) rest below it, so the route would never switch off for them.
 - type: wgBloodChemistry
-  id: WGBloodChemistryGlacial
-  name: wg-blood-chemistry-glacial-name
-  description: wg-blood-chemistry-glacial-desc
-  advice: wg-blood-chemistry-glacial-advice
+  id: WGBloodChemistryCryoglobin
+  name: wg-blood-chemistry-cryoglobin-name
+  description: wg-blood-chemistry-cryoglobin-desc
+  advice: wg-blood-chemistry-cryoglobin-advice
   reagent: WGGlacialBlood
   pickable: true
   speciesBlacklist: [ Asakim, Avali, Hydrakin ]

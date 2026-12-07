@@ -233,7 +233,7 @@
         damage:
           types:
             Caustic: 1
-      # WOLFGATE(BloodChemistry) START: ammonia restores ammoniacal blood at half rate, the slower alternative to Amoxla
+      # WOLFGATE(BloodChemistry) START: ammonia restores Ammonoglobin at half rate, the slower alternative to Amoxla
       # In Poison so the heart doesn't clear it faster.
       - !type:ModifyBloodLevel
         conditions:

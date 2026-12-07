@@ -196,7 +196,7 @@ internal static class BloodChemistryKit
     public static readonly ProtoId<WGBloodChemistryPrototype> Haemocyanin = "WGBloodChemistryHaemocyanin";
     public static readonly ProtoId<WGBloodChemistryPrototype> Haemerythrin = "WGBloodChemistryHaemerythrin";
     public static readonly ProtoId<WGBloodChemistryPrototype> Pinnaglobin = "WGBloodChemistryPinnaglobin";
-    public static readonly ProtoId<WGBloodChemistryPrototype> Glacial = "WGBloodChemistryGlacial";
+    public static readonly ProtoId<WGBloodChemistryPrototype> Cryoglobin = "WGBloodChemistryCryoglobin";
 
     /// <summary>The share of a full bloodstream drained: enough to regenerate all run, little enough to stay conscious.</summary>
     public const float DrainFraction = 0.2f;

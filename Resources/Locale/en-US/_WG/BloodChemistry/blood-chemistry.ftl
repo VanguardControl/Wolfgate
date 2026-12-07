@@ -12,33 +12,33 @@ wg-blood-chemistry-haemolymph-name = Haemolymph
 wg-blood-chemistry-haemolymph-desc = The thin, olive-green blood of insects and their kin.
 wg-blood-chemistry-haemolymph-advice = Eat something sweet; it regenerates faster while there is sugar in you.
 
-wg-blood-chemistry-ammoniacal-name = Ammoniacal blood
-wg-blood-chemistry-ammoniacal-desc = Blood that carries ammonia where others carry water, with a smell to match. Vox, Resomi, Hydrakin and Avali all run on it.
-wg-blood-chemistry-ammoniacal-advice = Eat meat, eggs or beans; it regenerates faster while there is protein in you. An Avali must also be colder than they usually run for that to work.
+wg-blood-chemistry-ammonoglobin-name = Ammonoglobin
+wg-blood-chemistry-ammonoglobin-desc = Blood that carries ammonia where others carry water, with a smell to match. Vox, Resomi, Hydrakin and Avali all run on it.
+wg-blood-chemistry-ammonoglobin-advice = Eat meat, eggs or beans; it regenerates faster while there is protein in you. An Avali must also be colder than they usually run for that to work.
 
-wg-blood-chemistry-slime-name = Slime
-wg-blood-chemistry-slime-desc = The bright green slime a slime person is made of. It is their blood and their body both.
-wg-blood-chemistry-slime-advice = Stay well fed; slime regenerates quickly while you are, and burns through hunger to do it.
+wg-blood-chemistry-cytoplasm-name = Cytoplasm
+wg-blood-chemistry-cytoplasm-desc = The bright green cytoplasm a slime person is made of. It is their blood and their body both.
+wg-blood-chemistry-cytoplasm-advice = Stay well fed; cytoplasm regenerates quickly while you are, and burns through hunger to do it.
 
-wg-blood-chemistry-sap-name = Sap
-wg-blood-chemistry-sap-desc = Sticky orange sap, sweet to the smell.
-wg-blood-chemistry-sap-advice = Stand in bright light; sap regenerates faster while you are lit.
+wg-blood-chemistry-phytoglobin-name = Phytoglobin
+wg-blood-chemistry-phytoglobin-desc = A plant's answer to blood: sticky orange sap, sweet to the smell.
+wg-blood-chemistry-phytoglobin-advice = Stand in bright light; it regenerates faster while you are lit.
 
-wg-blood-chemistry-umbral-name = Umbral blood
-wg-blood-chemistry-umbral-desc = Blood so dark a violet it looks black, drawn from a creature of The Dark.
-wg-blood-chemistry-umbral-advice = Keep to the shadows; it regenerates faster while you are out of the light.
+wg-blood-chemistry-argentaglobin-name = Argentaglobin
+wg-blood-chemistry-argentaglobin-desc = Silver-based blood of the creatures of The Dark. It runs jet black, the way tarnished silver does.
+wg-blood-chemistry-argentaglobin-advice = Keep to the shadows; it regenerates faster while you are out of the light.
 
-wg-blood-chemistry-shimmering-name = Shimmering blood
-wg-blood-chemistry-shimmering-desc = Warm orange-red blood with a nacreous shimmer and a sweet scent.
-wg-blood-chemistry-shimmering-advice = Eat fruit and vegetables; it regenerates faster while there are vitamins in you.
+wg-blood-chemistry-auroglobin-name = Auroglobin
+wg-blood-chemistry-auroglobin-desc = Gold-based blood, a warm orange-red with a nacreous shimmer and a sweet scent.
+wg-blood-chemistry-auroglobin-advice = Eat fruit and vegetables; it regenerates faster while there are vitamins in you.
 
-wg-blood-chemistry-goblin-name = Goblin blood
-wg-blood-chemistry-goblin-desc = Thick, dark olive blood that smells of metal and rot.
-wg-blood-chemistry-goblin-advice = Eat raw meat; it regenerates faster while there is raw meat in you.
+wg-blood-chemistry-sulfoglobin-name = Sulfoglobin
+wg-blood-chemistry-sulfoglobin-desc = Sulfur-based blood, thick and dark olive, that smells of metal and rot.
+wg-blood-chemistry-sulfoglobin-advice = Eat raw meat; it regenerates faster while there is raw meat in you.
 
-wg-blood-chemistry-gingerbread-name = Gingerbread
-wg-blood-chemistry-gingerbread-desc = Not blood at all, but sugar.
-wg-blood-chemistry-gingerbread-advice = Nothing speeds it up; saline, a blood pack or an IV drip will top it up.
+wg-blood-chemistry-gluten-name = Gluten
+wg-blood-chemistry-gluten-desc = Not blood at all, but the sugary gluten a gingerbread person is baked from.
+wg-blood-chemistry-gluten-advice = Nothing speeds it up; saline, a blood pack or an IV drip will top it up.
 
 wg-blood-chemistry-deep-blue-name = Deep-blue
 wg-blood-chemistry-deep-blue-desc = The viscous deep-blue a Moyo runs on in place of blood. It is toxic to everyone else.
@@ -68,6 +68,6 @@ wg-blood-chemistry-haemovanadin-name = Haemovanadin
 wg-blood-chemistry-haemovanadin-desc = Vanadium-based blood of a pale yellow-green, held in an acidic plasma.
 wg-blood-chemistry-haemovanadin-advice = Have something sour, such as vinegar or lemon or lime juice; it regenerates faster while it is in you.
 
-wg-blood-chemistry-glacial-name = Glacial blood
-wg-blood-chemistry-glacial-desc = Almost clear blood with no pigment, carrying its oxygen dissolved.
-wg-blood-chemistry-glacial-advice = Get cold; it regenerates faster while your body is below 7 C, in a freezer or a chilled room.
+wg-blood-chemistry-cryoglobin-name = Cryoglobin
+wg-blood-chemistry-cryoglobin-desc = Almost clear blood whose pigment has no colour, at its best in the cold.
+wg-blood-chemistry-cryoglobin-advice = Get cold; it regenerates faster while your body is below 7 C, in a freezer or a chilled room.
