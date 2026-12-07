@@ -131,15 +131,12 @@ public sealed partial class WGUnstuckSystem : EntitySystem
     public bool TryUnstuck(EntityUid user, out string message, string how = "used Unstick me")
     {
         if (_vehicleInterior.TryGetVehicleFromInterior(user, out var vehicle) && vehicle is { } vehicleUid)
-            return TryLeaveVehicle(user, vehicleUid, out message);
+            return TryLeaveVehicle(user, vehicleUid, how, out message);
 
         var xform = Transform(user);
         if (HasComp<GhostComponent>(user) || !_physicsQuery.TryComp(user, out var body) || !body.CanCollide
             || !TryGetFrame(user, xform, out var frame))
-        {
-            message = Loc.GetString("wg-unstuck-no-body");
-            return false;
-        }
+            return Refuse(user, how, "wg-unstuck-no-body", "no solid body", out message);
 
         if (_container.IsEntityInContainer(user))
             return Refuse(user, how, "wg-unstuck-in-container", $"inside {ToPrettyString(xform.ParentUid)}", out message);
@@ -168,7 +165,7 @@ public sealed partial class WGUnstuckSystem : EntitySystem
         var from = xform.Coordinates;
         _transform.SetMapCoordinates((user, xform), _transform.ToMapCoordinates(target));
         // Outside a ship under way, it goes along with it rather than being run down again.
-        _physics.SetLinearVelocity(user, xform.GridUid == null ? _physics.GetMapLinearVelocity(gridUid) : Vector2.Zero, body: body);
+        _physics.SetLinearVelocity(user, xform.GridUid == null ? _physics.GetLinearVelocity(gridUid, target.Position) : Vector2.Zero, body: body);
 
         _adminLog.Add(LogType.Teleport, LogImpact.Low,
             $"{ToPrettyString(user):player} {how}, moved from {from} to {target}, out of {ToPrettyString(blocker):blocker}");
@@ -190,29 +187,20 @@ public sealed partial class WGUnstuckSystem : EntitySystem
     /// Puts an occupant, living, dead or a ghost, out through the vehicle's exits, unbuckling them from their seat.
     /// A locked vehicle still holds the living, as do cuffs, stuns and being down.
     /// </summary>
-    private bool TryLeaveVehicle(EntityUid user, EntityUid vehicle, out string message)
+    private bool TryLeaveVehicle(EntityUid user, EntityUid vehicle, string how, out string message)
     {
         var ghost = HasComp<GhostComponent>(user);
         if (!ghost && _container.IsEntityInContainer(user))
-        {
-            message = Loc.GetString("wg-unstuck-in-container");
-            return false;
-        }
+            return Refuse(user, how, "wg-unstuck-in-container", $"inside {ToPrettyString(Transform(user).ParentUid)}", out message);
 
         var living = !ghost && !_mobState.IsDead(user);
         if (living && TryComp<VehicleLockComponent>(vehicle, out var vehicleLock) && vehicleLock.Locked)
-        {
-            message = Loc.GetString("wg-unstuck-vehicle-locked");
-            return false;
-        }
+            return Refuse(user, how, "wg-unstuck-vehicle-locked", $"locked in {ToPrettyString(vehicle)}", out message);
 
         // The living get out only as they could through a door: not cuffed, stunned or down.
         // Being knocked down doesn't block interaction, so it is checked on its own.
         if (living && (!_actionBlocker.CanInteract(user, null) || HasComp<KnockedDownComponent>(user)))
-        {
-            message = Loc.GetString("wg-unstuck-vehicle-restrained");
-            return false;
-        }
+            return Refuse(user, how, "wg-unstuck-vehicle-restrained", $"restrained in {ToPrettyString(vehicle)}", out message);
 
         if (TryComp<BuckleComponent>(user, out var buckle) && buckle.BuckledTo != null)
             _buckle.Unbuckle((user, buckle), null);
@@ -221,16 +209,13 @@ public sealed partial class WGUnstuckSystem : EntitySystem
         {
             // A ghost needs no floor, so it can always come out on the vehicle itself.
             if (!ghost)
-            {
-                message = Loc.GetString("wg-unstuck-vehicle-blocked");
-                return false;
-            }
+                return Refuse(user, how, "wg-unstuck-vehicle-blocked", $"no way out of {ToPrettyString(vehicle)}", out message);
 
             _transform.SetMapCoordinates(user, _transform.GetMapCoordinates(vehicle));
         }
 
         _adminLog.Add(LogType.Teleport, LogImpact.Low,
-            $"{ToPrettyString(user):player} used Unstick me to leave {ToPrettyString(vehicle):vehicle}, now at {Transform(user).Coordinates}");
+            $"{ToPrettyString(user):player} {how} to leave {ToPrettyString(vehicle):vehicle}, now at {Transform(user).Coordinates}");
 
         message = Loc.GetString("wg-unstuck-vehicle-done");
         return true;
@@ -255,7 +240,7 @@ public sealed partial class WGUnstuckSystem : EntitySystem
         {
             var at = local + way / distance * MathF.Min(along, reach);
             var indices = new Vector2i((int) MathF.Floor(at.X / grid.Comp.TileSize), (int) MathF.Floor(at.Y / grid.Comp.TileSize));
-            if (!spot.Space && IsSpaceTile(grid, indices)
+            if (IsSpaceTile(grid, indices) != spot.Space
                 || FindSolid(frame, xform.MapID, Vector2.Transform(at, matrix), frame.Radius - ContactSlop) != null)
                 continue;
 
@@ -276,8 +261,9 @@ public sealed partial class WGUnstuckSystem : EntitySystem
         var origin = new Vector2i((int) MathF.Floor(local.X / grid.Comp.TileSize), (int) MathF.Floor(local.Y / grid.Comp.TileSize));
         var map = xform.MapUid ?? grid.Owner;
 
-        // Someone who was out in space never comes out inside, nor the other way round.
-        bool? space = TryComp<WGClearSpotComponent>(frame.Uid, out var spot) && spot.Known ? spot.Space : null;
+        // Someone who was out in space never comes out inside, nor the other way round. Where they were on another map, before
+        // a portal or a jump, says nothing.
+        bool? space = TryComp<WGClearSpotComponent>(frame.Uid, out var spot) && spot.Map == map ? spot.Space : null;
         target = default;
         if (space != true
             && (TryFindNearest(grid, local, origin, frame, xform.MapID, map, SearchRadius, false, out target)

@@ -101,7 +101,7 @@ public sealed partial class WGUnstuckSystem
         var spots = ent.Comp.Spots;
         spots.Clear();
         var world = _transform.GetWorldPosition(xform);
-        ent.Comp.Known = true;
+        ent.Comp.Map = xform.MapUid;
         ent.Comp.Space = xform.GridUid == null;
         if (xform.GridUid is { } grid)
         {

@@ -12,9 +12,9 @@ public sealed partial class WGClearSpotComponent : Component
     [ViewVariables]
     public readonly Dictionary<EntityUid, Vector2> Spots = new();
 
-    /// <summary>Whether they have ever been seen not stuck.</summary>
+    /// <summary>The map that place was on, or null if they have never been seen not stuck.</summary>
     [ViewVariables]
-    public bool Known;
+    public EntityUid? Map;
 
     /// <summary>Whether that place was in space.</summary>
     [ViewVariables]

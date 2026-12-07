@@ -9,8 +9,9 @@ side. At `physics.target_minimum_tickrate` 30 a step is a whole tick, so 30 m/s 
   way, it is put back just in front of it and bounces off at a tenth of its speed. Anything the physics step would let
   through (`PreventCollideEvent`) is let through here too. Slower throws hit walls as ordinary collisions. Server-only.
 - Players are swept the same way, thrown or not (`WGThrowSweepSystem.Players.cs`): reeled in by a grappling hook, hit by
-  a ship while floating, or in a mech or on a vehicle going too fast. They are swept against the grid they are on or, out
-  in space, every grid within 4 m, as seen from that grid, so a ship moving into them counts like them moving into it.
+  a ship while floating, or in a mech or on a vehicle going too fast. They are swept against the grid they are on and any
+  near it moving past it, or out in space every grid within 15 m. Each is swept as seen from that grid, so a ship moving
+  into them counts like them moving into it, and stopped against one they are carried along with it.
   They are noted every step whatever their speed, since a collision throws people after the step's positions are noted.
 - Ship collisions threw everything loose aboard at the ship's whole change of speed, with no cap. Both impact throws
   are now capped at `wg.impact_throw_max` (12 m/s, and 12 m). A collision throws once per point of contact, so the cap

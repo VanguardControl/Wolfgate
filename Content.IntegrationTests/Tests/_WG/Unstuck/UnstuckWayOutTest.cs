@@ -54,6 +54,50 @@ public sealed class UnstuckWayOutTest
         await Finish(pair, mob);
     }
 
+    /// <summary>A player from outside isn't left in a floored gap between two hulls: that is inside the ship.</summary>
+    [Test]
+    public async Task GapInTheHullIsInside()
+    {
+        await using var pair = await PoolManager.GetServerClient();
+        var server = pair.Server;
+        var grid = await BuildHull(pair);
+        await server.WaitPost(() =>
+        {
+            for (var x = 0; x < 5; x++)
+                DrydockTest.SpawnAnchored(pair, grid, "WallSolid", new Vector2i(x, InnerRow - 2));
+        });
+        var mob = await SpawnPlayer(pair, grid, Space + 1.5f);
+
+        await server.WaitAssertion(() =>
+        {
+            Place(pair, grid, mob, InnerRow - 1.5f);
+            Assert.That(server.System<WGUnstuckSystem>().TryUnstuck(mob, out var message), Is.True, message);
+            Assert.That(Local(pair, grid, mob).Y, Is.GreaterThan(Space), "A player from outside was left in the gap in the hull.");
+        });
+
+        await Finish(pair, mob);
+    }
+
+    /// <summary>Where someone was on another map has no say in which side they come out on.</summary>
+    [Test]
+    public async Task AnotherMapHasNoSay()
+    {
+        await using var pair = await PoolManager.GetServerClient();
+        var server = pair.Server;
+        var elsewhere = await BuildHull(pair);
+        var grid = await BuildHull(pair);
+        var mob = await SpawnPlayer(pair, elsewhere, Space + 1.5f);
+
+        await server.WaitAssertion(() =>
+        {
+            Place(pair, grid, mob, InnerRow + 0.2f);
+            Assert.That(server.System<WGUnstuckSystem>().TryUnstuck(mob, out var message), Is.True, message);
+            Assert.That(Local(pair, grid, mob).Y, Is.LessThan(InnerRow), "A player with floor beside them was sent elsewhere.");
+        });
+
+        await Finish(pair, mob);
+    }
+
     /// <summary>A player inside a wall is freed without asking after a few seconds, but not at once.</summary>
     [Test]
     public async Task FreedWithoutAsking()
