@@ -141,15 +141,19 @@ public sealed partial class WGBloodChemistrySystem : EntitySystem
         _bloodstream.ChangeBloodReagent(ent, chosen.Reagent.Id, ent.Comp);
     }
 
-    /// <summary>Changes a mob with a pick back to its native blood and forgets the pick.</summary>
+    /// <summary>Forgets a mob's pick and, if it still has the picked blood, changes it back to its native blood.</summary>
     private void Restore(Entity<BloodstreamComponent> ent, WGBloodChemistryComponent? picked)
     {
         if (picked == null)
             return;
 
         var native = picked.NativeReagent;
+        var chosen = picked.Chemistry;
         RemComp<WGBloodChemistryComponent>(ent);
-        _bloodstream.ChangeBloodReagent(ent, native.Id, ent.Comp);
+
+        // Blood that changed again since the pick, such as a zombie's, is not the pick's to undo.
+        if (GetChemistry(ent, ent.Comp)?.ID == chosen.Id)
+            _bloodstream.ChangeBloodReagent(ent, native.Id, ent.Comp);
     }
 
     /// <summary>

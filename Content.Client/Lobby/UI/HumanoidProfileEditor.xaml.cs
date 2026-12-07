@@ -1461,7 +1461,6 @@ namespace Content.Client.Lobby.UI
             UpdateSpeechVoiceControls(); // WOLFGATE(Voice)
             UpdateCombatMusicControls(); // WOLFGATE(CombatMusic)
             UpdateBloodColour(); // WOLFGATE(BloodColour)
-            UpdateBloodChemistry(); // WOLFGATE(BloodChemistry)
             UpdateSaveButton();
             UpdateMarkings();
             // WOLFGATE(Genitals) START: sync the anatomy tab and doll with the loaded profile
@@ -1479,6 +1478,7 @@ namespace Content.Client.Lobby.UI
             RefreshLoadouts();
             RefreshSpecies();
             RefreshTraits();
+            UpdateBloodChemistry(); // WOLFGATE(BloodChemistry): after the traits the species rules out are dropped
             RefreshFlavorText();
             RefreshSavedItems(); // Mono
             ReloadPreview();

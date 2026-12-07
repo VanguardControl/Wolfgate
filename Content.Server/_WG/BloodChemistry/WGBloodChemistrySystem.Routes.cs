@@ -74,7 +74,15 @@ public sealed partial class WGBloodChemistrySystem
     /// </summary>
     private void AddAndSpend(EntityUid uid, BloodstreamComponent bloodstream, WGBloodRoute route, float factor)
     {
-        if (!_bloodstream.TryModifyBloodLevel(uid, route.Amount * factor, bloodstream))
+        var amount = route.Amount * factor;
+        if (amount <= FixedPoint2.Zero
+            || !_solutions.TryGetSolution(uid, bloodstream.BloodSolutionName, out _, out var blood))
+            return;
+
+        // The volume decides the cost: adding nothing reports success, and a nearly full body takes part and reports failure.
+        var before = blood.Volume;
+        _bloodstream.TryModifyBloodLevel(uid, amount, bloodstream);
+        if (blood.Volume <= before)
             return;
 
         switch (route)

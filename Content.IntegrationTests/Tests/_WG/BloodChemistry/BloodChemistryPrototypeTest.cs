@@ -23,8 +23,8 @@ namespace Content.IntegrationTests.Tests._WG.BloodChemistry;
 [TestFixture]
 public sealed class BloodChemistryPrototypeTest
 {
-    /// <summary>Round-start species whose blood no chemistry names: machines run on hydraulic fluid, a Moyo on deep-blue.</summary>
-    private static readonly HashSet<string> Unnamed = new() { "IPC", "Synth", "WGMoyo" };
+    /// <summary>Round-start species whose blood no chemistry names: machines run on hydraulic fluid.</summary>
+    private static readonly HashSet<string> Unnamed = new() { "IPC", "Synth" };
 
     private static readonly ProtoId<ReagentDispenserInventoryPrototype> StandardInventory = "ChemDispenserStandardInventory";
     private static readonly EntProtoId ChemDispenser = "ChemDispenser";

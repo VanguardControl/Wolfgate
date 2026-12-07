@@ -14,9 +14,9 @@ chemistry names (zombie blood, a machine's hydraulic fluid) has none. One chemis
 species no other lists. The system logs an error at load for a reagent, restoration chemical or species two chemistries
 claim.
 
-Blood packs, the IV drip, the autodoc pod and saline stay universal (the 2026-09-27 decision in
-`Docs/_WG/Wolfmed/DECISIONS.md`): there are no blood groups and no mismatch. The chemistry only decides what else
-rebuilds blood.
+Blood packs, the IV drip, the autodoc pod and saline work as they did (the 2026-09-27 decision in
+`Docs/_WG/Wolfmed/DECISIONS.md`): there are no blood groups and no mismatch, saline still poisons an Avali, and a Moyo
+still takes nothing but deep-blue. The chemistry only decides what else rebuilds blood.
 
 **Restoration chemicals.** Each one carries a `ModifyBloodLevel` in its own reagent prototype, gated by the
 `WGRestoresBlood` condition, which passes when the reagent being metabolised is in the body's chemistry's `restoration`
@@ -32,12 +32,13 @@ holds adds its `amount` times Wolfmed's `BloodRegenFactor`, on top of the baseli
 nothing consumed), Light, Dark, Temperature, Radiation, Sleep and Rest. Light and Dark read a shadekin's own light
 state, else `ShadekinSystem.GetLightExposure`; open, unroofed ground on a map whose light cycle is in its day counts as
 lit. `speciesRequirements` holds conditions a listed species must also meet for its routes to run: an Avali only
-regenerates from its diet while its body is at or below 259 K, colder than the 261 K it rests at. A hemophage has no
+regenerates from its diet while its body is at or below 259.15 K (-14 C), colder than the 261 K it rests at. A hemophage has no
 regeneration step, so it gets no route.
 
 **Picking.** The profile stores `BloodChemistry` (null for the species' own) in the `blood_chemistry` profile column.
 `WGBloodChemistryRules` gives a species' native chemistry and what it is offered: pickable chemistries that don't
-blacklist it, and nothing at all when its native one is locked (slime people, Diona, Gingerbread). Validation also
+blacklist it, and nothing at all when its native one is locked (slime people, Diona, Gingerbread, and Moyo, whose
+deep-blue the Moyo module owns). Validation also
 drops the pick for a Synthetic character and for one with a `nativeBloodOnly` trait (Hemophagia, whose tumor needs
 ordinary `Blood`). On profile load the system changes the mob's blood reagent with `BloodstreamSystem.ChangeBloodReagent`
 and records the pick and the native reagent in `WGBloodChemistryComponent`; it runs before `WGBloodColourSystem`, which
@@ -129,6 +130,7 @@ Coboglobin, Haemovanadin, Glacial blood, the natural routes and the chemistries 
 - [`Content.Client/Lobby/UI/HumanoidProfileEditor.xaml`](../../../Content.Client/Lobby/UI/HumanoidProfileEditor.xaml): blood chemistry dropdown, filled in by HumanoidProfileEditor.BloodChemistry.cs
 - [`Content.Client/Lobby/UI/HumanoidProfileEditor.xaml.cs`](../../../Content.Client/Lobby/UI/HumanoidProfileEditor.xaml.cs)
   - a trait can need the species' own blood
+  - after the traits the species rules out are dropped
   - the new species has its own chemistry and choices
 - [`Content.Server.Database/Model.cs`](../../../Content.Server.Database/Model.cs): the wgBloodChemistry prototype id, null for the species' own.
 - [`Content.Server/Body/Systems/BloodstreamSystem.cs`](../../Body/Systems/BloodstreamSystem.cs)

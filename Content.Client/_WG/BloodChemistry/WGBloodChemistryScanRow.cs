@@ -1,5 +1,4 @@
 using Content.Shared._WG.BloodChemistry;
-using Content.Shared._WG.Wolfmed.Life;
 using Content.Shared.MedicalScanner;
 using Robust.Client.UserInterface.Controls;
 using Robust.Shared.Prototypes;
@@ -13,7 +12,7 @@ namespace Content.Client._WG.BloodChemistry;
 /// </summary>
 public sealed class WGBloodChemistryScanRow : BoxContainer
 {
-    /// <summary>The blood level under which a scan without Wolfmed vitals counts as low; the bloodstream's own loss threshold.</summary>
+    /// <summary>The blood level under which a scan counts as low; the bloodstream's own loss threshold.</summary>
     private const float LowBloodLevel = 0.9f;
 
     /// <summary>The width the analyzer window caps its wrapped alert lines at.</summary>
@@ -38,13 +37,9 @@ public sealed class WGBloodChemistryScanRow : BoxContainer
         AddChild(_advice);
     }
 
-    /// <summary>Whether a scan's blood is low: Wolfmed's blood band when it carries vitals, else the blood level.</summary>
+    /// <summary>Whether a scan's blood is low enough to show its treatment, alive or dead.</summary>
     public static bool IsBloodLow(HealthAnalyzerScannedUserMessage msg)
     {
-        // A body in arrest or dead reads as no pulse, which says nothing about its volume.
-        if (msg.WoundDiagnostics?.Vitals is { } vitals && vitals.BloodBand != WolfmedBloodBand.None)
-            return vitals.BloodBand != WolfmedBloodBand.Normal;
-
         return !float.IsNaN(msg.BloodLevel) && msg.BloodLevel < LowBloodLevel;
     }
 

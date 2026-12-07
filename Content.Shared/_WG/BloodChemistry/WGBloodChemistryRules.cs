@@ -69,6 +69,9 @@ public static class WGBloodChemistryRules
     /// <summary>The pick a database value holds; null or empty is none.</summary>
     public static ProtoId<WGBloodChemistryPrototype>? FromStored(string? stored)
     {
-        return string.IsNullOrEmpty(stored) ? null : new ProtoId<WGBloodChemistryPrototype>(stored);
+        if (string.IsNullOrEmpty(stored))
+            return null;
+
+        return new ProtoId<WGBloodChemistryPrototype>(stored);
     }
 }

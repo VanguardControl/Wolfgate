@@ -40,6 +40,10 @@ wg-blood-chemistry-gingerbread-name = Gingerbread
 wg-blood-chemistry-gingerbread-desc = Not blood at all, but sugar.
 wg-blood-chemistry-gingerbread-advice = Nothing speeds it up; saline, a blood pack or an IV drip will top it up.
 
+wg-blood-chemistry-deep-blue-name = Deep-blue
+wg-blood-chemistry-deep-blue-desc = The viscous deep-blue a Moyo runs on in place of blood. It is toxic to everyone else.
+wg-blood-chemistry-deep-blue-advice = A Moyo makes its own, and copper helps a living one rebuild it. Only a deep-blue pack or deep-blue on a drip tops it up; no other blood does.
+
 wg-blood-chemistry-chlorocruorin-name = Chlorocruorin
 wg-blood-chemistry-chlorocruorin-desc = Vivid green blood, thin and faintly salty.
 wg-blood-chemistry-chlorocruorin-advice = Eat salty food or take a pinch of salt; it regenerates faster while there is salt in you.
