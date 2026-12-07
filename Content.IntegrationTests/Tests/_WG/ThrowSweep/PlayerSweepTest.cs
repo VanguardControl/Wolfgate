@@ -88,6 +88,76 @@ public sealed class PlayerSweepTest
         await pair.CleanReturnAsync();
     }
 
+    /// <summary>A ship turning on the spot sweeps its end into floating players, and pushes them along instead.</summary>
+    [TestCase(true)]
+    [TestCase(false)]
+    public async Task TurningShipDoesNotSwallowFloatingPlayers(bool sweep)
+    {
+        await using var pair = await PoolManager.GetServerClient();
+        var server = pair.Server;
+        var em = server.EntMan;
+        var map = await pair.CreateTestMap();
+        var xforms = server.System<SharedTransformSystem>();
+        var physics = server.System<SharedPhysicsSystem>();
+        var ship = EntityUid.Invalid;
+        var bodies = new List<EntityUid>();
+
+        try
+        {
+            SetUp(pair, sweep ? ThrowSweepCVars.SweepSpeed.DefaultValue : 0f);
+            await server.WaitPost(() => ship = BuildShip(pair, map.MapId, new Vector2(500f, 500f)));
+            var sessions = await server.AddDummySessions(Players);
+            await server.WaitPost(() =>
+            {
+                // Along the first half of its south side, which comes down on them as it turns.
+                for (var i = 0; i < Players; i++)
+                {
+                    var uid = em.SpawnEntity("MobHuman", new MapCoordinates(501.2f + i * 0.71f, 497f, map.MapId));
+                    server.PlayerMan.SetAttachedEntity(sessions[i], uid);
+                    bodies.Add(uid);
+                }
+
+                var body = em.GetComponent<PhysicsComponent>(ship);
+                physics.SetAngularDamping(ship, body, 0f);
+                physics.SetAngularVelocity(ship, 2f, body: body);
+            });
+
+            // How many are ever inside: a ship can pass right over one.
+            var inside = new HashSet<EntityUid>();
+            for (var i = 0; i < 20; i++)
+            {
+                await server.WaitRunTicks(1);
+                await server.WaitPost(() =>
+                {
+                    foreach (var uid in bodies)
+                    {
+                        var local = Vector2.Transform(xforms.GetWorldPosition(uid), xforms.GetInvWorldMatrix(ship));
+                        if (local.X is > 0.1f and < Width - 0.1f && local.Y is > 0.1f and < Depth - 0.1f)
+                            inside.Add(uid);
+                    }
+                });
+            }
+
+            if (sweep)
+                Assert.That(inside, Is.Empty, "A turning ship passed over players.");
+            else
+                Assert.That(inside, Is.Not.Empty, "Without the sweep the ship should pass over players; the test no longer reproduces it.");
+
+            await server.WaitPost(() =>
+            {
+                foreach (var uid in bodies)
+                    em.DeleteEntity(uid);
+            });
+            await server.RemoveAllDummySessions();
+        }
+        finally
+        {
+            TearDown(pair);
+        }
+
+        await pair.CleanReturnAsync();
+    }
+
     /// <summary>However many points two ships touch at, a crash throws nobody aboard faster than the cap.</summary>
     [Test]
     public async Task CrashThrowsCrewNoFasterThanTheCap()
