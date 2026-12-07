@@ -70,9 +70,10 @@ public sealed class WGNpcSearchTest
             return found.Select(ent => ent.Owner).ToHashSet();
         }
 
+        // A lookup by component skips one whose middle is out of range while few have it, so look everything up.
         HashSet<EntityUid> Engine() => lookup
-            .GetEntitiesInRange<NpcFactionMemberComponent>(xforms.GetMapCoordinates(seeker), Range)
-            .Select(ent => ent.Owner)
+            .GetEntitiesInRange(xforms.GetMapCoordinates(seeker), Range)
+            .Where(entMan.HasComponent<NpcFactionMemberComponent>)
             .ToHashSet();
 
         await server.WaitAssertion(() =>

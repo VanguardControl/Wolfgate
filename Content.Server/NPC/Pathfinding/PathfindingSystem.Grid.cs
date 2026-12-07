@@ -281,7 +281,7 @@ public sealed partial class PathfindingSystem
     private void OnCollisionLayerChange(ref CollisionLayerChangeEvent ev)
     {
         // WOLFGATE(Performance) START: a new body has no old layer, so what it blocks now is all there is to ask
-        if (!ev.Body.Comp.Initialized && WgNeverBlocks(ev.Body, ev.Body.Comp))
+        if (WgBeingMade(ev.Body.Comp) && WgNeverBlocks(ev.Body, ev.Body.Comp))
             return;
         // WOLFGATE END
 
@@ -331,7 +331,10 @@ public sealed partial class PathfindingSystem
         var gridUid = ev.Component.GridUid;
         var oldGridUid = ev.OldPosition.EntityId == ev.NewPosition.EntityId
             ? gridUid
-            : _transform.GetGrid((ev.Entity.Owner, ev.Component));
+            // WOLFGATE(Performance) START: that is the grid it is on now, so a deleted wall stayed in the mesh until an item fell nearby
+            // : _transform.GetGrid((ev.Entity.Owner, ev.Component));
+            : WgGridLeft(ev.OldPosition.EntityId);
+            // WOLFGATE END
 
         if (oldGridUid != null && oldGridUid != gridUid)
         {

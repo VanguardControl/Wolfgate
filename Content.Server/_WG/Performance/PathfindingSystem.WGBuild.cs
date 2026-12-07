@@ -56,10 +56,19 @@ public sealed partial class PathfindingSystem
             return !IsBodyRelevant(fixtures);
 
         // One that has just lost its fixtures may have blocked with them; one being made or deleted has not.
-        return (!body.Initialized || TerminatingOrDeleted(uid))
+        return (WgBeingMade(body) || TerminatingOrDeleted(uid))
             && (!body.Hard
                 || (body.CollisionMask & PathfindingCollisionLayer) == 0x0
                 && (body.CollisionLayer & PathfindingCollisionMask) == 0x0);
+    }
+
+    /// <summary>Whether a body is still initializing; its Initialized is already true then.</summary>
+    private static bool WgBeingMade(PhysicsComponent body) => body.LifeStage < ComponentLifeStage.Initialized;
+
+    /// <summary>The grid something stood on before a move that changed its parent, if that grid is staying.</summary>
+    private EntityUid? WgGridLeft(EntityUid oldParent)
+    {
+        return _gridQuery.HasComponent(oldParent) && !TerminatingOrDeleted(oldParent) ? oldParent : null;
     }
 
     /// <summary>Runs a step over each chunk, on this thread when there is only one.</summary>

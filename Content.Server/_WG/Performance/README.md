@@ -322,7 +322,8 @@ the navmesh 12 to 16, and fire up to 15 late in round 467.
   (`wg.pathfinding.skip_loose`). A rebuild makes one entity lookup rather than one for each of 64 tiles
   (`wg.pathfinding.chunk_lookup`), merges no lines on a tile that is the same all over, keeps the polygons of
   unchanged tiles and links only the changed ones again. A single chunk is built without the thread pool.
-  `wg_pathfinding_chunks_built_total` counts rebuilds.
+  `wg_pathfinding_chunks_built_total` counts rebuilds. A blocking body that leaves its grid or is deleted now
+  rebuilds the chunk it left, which upstream only did by accident when debris fell there.
 - Fire (`FlammableSystem.WGActive`). The update walked every flammable entity to clear an alert nearly none of them had.
   It now keeps a list of what is burning, wet or resisting (`wg.flammable.track_active`). One that lay unlit
   resumes on its own beat, without the updates it missed. `wg_flammable_active` is the length of the list, so fire
