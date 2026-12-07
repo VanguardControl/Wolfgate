@@ -8,6 +8,14 @@
   boilingPoint: -183.0
   meltingPoint: -218.4
   metabolisms:
+    # WOLFGATE(BloodChemistry) START: oxygen in the bloodstream restores the blood chemistries that name it; lungs only take Gas
+    Medicine:
+      effects:
+      - !type:ModifyBloodLevel
+        conditions:
+        - !type:WGRestoresBlood
+        amount: 0.4
+    # WOLFGATE END
     Gas:
       effects:
 #      # ES START
@@ -369,9 +377,20 @@
     Poison:
       effects:
       - !type:HealthChange
+        # WOLFGATE(BloodChemistry) START: liquid nitrogen doesn't chill the bodies it restores
+        conditions:
+        - !type:WGRestoresBlood
+          restores: false
+        # WOLFGATE END
         damage:
           types:
             Cold: 1 # liquid nitrogen is cold
+      # WOLFGATE(BloodChemistry) START: nitrogen restores the blood chemistries that name it; in Poison so it isn't cleared faster
+      - !type:ModifyBloodLevel
+        conditions:
+        - !type:WGRestoresBlood
+        amount: 0.4
+      # WOLFGATE END
     Gas:
       effects:
       - !type:Oxygenate
