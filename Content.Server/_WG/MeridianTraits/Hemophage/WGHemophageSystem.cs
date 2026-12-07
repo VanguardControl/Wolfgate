@@ -176,7 +176,9 @@ public sealed partial class WGHemophageSystem : SharedWGHemophageSystem
     /// <summary>The hunger stage of a hemophage's pool now.</summary>
     public WGHemophageHunger GetHunger(Entity<WGHemophageComponent, BloodstreamComponent> ent)
     {
-        var normal = ent.Comp2.BloodMaxVolume.Float();
+        // A copy first: calling a method on the bloodstream's own field is an access the component forbids.
+        var bloodMax = ent.Comp2.BloodMaxVolume;
+        var normal = bloodMax.Float();
         var ratio = normal > 0f ? TotalBlood(ent).Float() / normal : 0f;
         return WGHemophageMath.Stage(ratio, ent.Comp1.SatedRatio, ent.Comp1.FedRatio, ent.Comp1.HungryRatio);
     }
@@ -420,7 +422,9 @@ public sealed partial class WGHemophageSystem : SharedWGHemophageSystem
     private void UpdateBloodAlert(Entity<WGHemophageComponent, BloodstreamComponent> ent)
     {
         var comp = ent.Comp1;
-        var normal = ent.Comp2.BloodMaxVolume.Float();
+        // A copy first: calling a method on the bloodstream's own field is an access the component forbids.
+        var bloodMax = ent.Comp2.BloodMaxVolume;
+        var normal = bloodMax.Float();
         var ratio = normal > 0f ? TotalBlood(ent).Float() / normal : 0f;
         var severity = WGHemophageMath.GaugeSeverity(ratio, comp.DeathRatio, comp.HungryRatio, comp.FedRatio,
             comp.SatedRatio, comp.MaxRatio);
