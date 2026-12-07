@@ -87,11 +87,11 @@ public sealed partial class WGBloodRouteTemperature : WGBloodRoute
     public float? Max;
 }
 
-/// <summary>The body currently receives at least this many rads per second.</summary>
+/// <summary>The body currently receives radiation, and at least this many rads per second when a minimum is set.</summary>
 public sealed partial class WGBloodRouteRadiation : WGBloodRoute
 {
     [DataField]
-    public float Min = 0.1f;
+    public float Min;
 }
 
 /// <summary>The body is asleep.</summary>

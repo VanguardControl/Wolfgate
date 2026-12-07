@@ -60,7 +60,9 @@ public sealed partial class WGBloodChemistrySystem
             WGBloodRouteTemperature temperature => TryComp(uid, out TemperatureComponent? body)
                                                    && (temperature.Min is not { } min || body.CurrentTemperature >= min)
                                                    && (temperature.Max is not { } max || body.CurrentTemperature <= max),
+            // A blocking container can leave a dose under the radiation system's own cutoff; any that arrives counts.
             WGBloodRouteRadiation radiation => TryComp(uid, out RadiationReceiverComponent? receiver)
+                                               && receiver.CurrentRadiation > 0f
                                                && receiver.CurrentRadiation >= radiation.Min,
             WGBloodRouteSleep => HasComp<SleepingComponent>(uid),
             WGBloodRouteRest => (TryComp(uid, out BuckleComponent? buckle) && buckle.Buckled) || _standing.IsDown(uid),
