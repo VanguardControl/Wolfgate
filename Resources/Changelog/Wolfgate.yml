@@ -10890,3 +10890,21 @@ Entries:
   id: 100680
   time: '2026-12-06T22:04:23.0000000+00:00'
   url: https://github.com/VanguardControl/Wolfgate/pull/831
+- author: ImogenOC
+  changes:
+    - type: Tweak
+      message: >-
+        NPC ships holding still no longer keep their hull awake for the physics
+        engine.
+  id: 100681
+  time: '2026-12-07T00:49:02.0000000+00:00'
+  url: https://github.com/VanguardControl/Wolfgate/pull/984
+- author: ImogenOC
+  changes:
+    - type: Fix
+      message: >-
+        Items stuck in walls no longer slow the server down for the rest of the
+        shift.
+  id: 100682
+  time: '2026-12-07T01:12:18.0000000+00:00'
+  url: https://github.com/VanguardControl/Wolfgate/pull/991
