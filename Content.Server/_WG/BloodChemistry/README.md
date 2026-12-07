@@ -28,7 +28,7 @@ Hydrakin and Avali, whose `AvaliBlood` shares the chemistry) takes Amoxla at 3 a
 **Natural routes.** `BloodstreamSystem.Update` calls `WGBloodChemistrySystem.NaturalRegen` from its regeneration step,
 so a route only costs anything for a living body short of blood, once per bloodstream update. Each route whose condition
 holds adds its `amount` times Wolfmed's `BloodRegenFactor`, on top of the baseline regeneration. The route types
-(`WGBloodRoute.cs`): Fed and Hydrated (which spend hunger or thirst), Diet (reagents in the bloodstream or the stomach,
+(`WGBloodRoute.cs`): Fed and Hydrated (a full stomach or full hydration, above the Okay a mob spawns at, and they spend hunger or thirst), Diet (reagents in the bloodstream or the stomach,
 nothing consumed), Light, Dark, Temperature, Radiation, Sleep and Rest. Light and Dark read a shadekin's own light
 state, else `ShadekinSystem.GetLightExposure`; open, unroofed ground on a map whose light cycle is in its day counts as
 lit. `speciesRequirements` holds conditions a listed species must also meet for its routes to run: an Avali only

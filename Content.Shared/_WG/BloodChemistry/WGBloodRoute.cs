@@ -29,22 +29,28 @@ public sealed partial class WGBloodSpeciesRequirement
     public WGBloodRoute Condition = default!;
 }
 
-/// <summary>The body is fed at or above a hunger threshold, and spends hunger on each update that adds blood.</summary>
+/// <summary>
+/// The body is fed at or above a hunger threshold, and spends hunger on each update that adds blood. The default is
+/// a full stomach: a mob spawns at Okay, and a route that held there would raise everyone's regeneration.
+/// </summary>
 public sealed partial class WGBloodRouteFed : WGBloodRoute
 {
     [DataField]
-    public HungerThreshold Threshold = HungerThreshold.Okay;
+    public HungerThreshold Threshold = HungerThreshold.Overfed;
 
     /// <summary>Hunger spent per update that adds blood, on the 0 to 200 hunger scale.</summary>
     [DataField]
     public float Cost = 0.15f;
 }
 
-/// <summary>The body is hydrated at or above a thirst threshold, and spends thirst on each update that adds blood.</summary>
+/// <summary>
+/// The body is hydrated at or above a thirst threshold, and spends thirst on each update that adds blood. The default
+/// is fully hydrated, above the Okay a mob spawns at.
+/// </summary>
 public sealed partial class WGBloodRouteHydrated : WGBloodRoute
 {
     [DataField]
-    public ThirstThreshold Threshold = ThirstThreshold.Okay;
+    public ThirstThreshold Threshold = ThirstThreshold.OverHydrated;
 
     /// <summary>Thirst spent per update that adds blood, on the 0 to 600 thirst scale.</summary>
     [DataField]

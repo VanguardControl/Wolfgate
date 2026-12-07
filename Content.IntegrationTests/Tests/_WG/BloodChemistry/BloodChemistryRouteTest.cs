@@ -42,9 +42,10 @@ public sealed class BloodChemistryRouteTest
         await server.WaitPost(() =>
         {
             fed = BloodChemistryKit.Subject(entMan, BloodChemistryKit.Human, map);
-            hungry = BloodChemistryKit.Subject(entMan, BloodChemistryKit.Human, map);
-            BloodChemistryKit.Nourish(entMan, hungry, 80f); // Peckish, below the route's Okay
+            BloodChemistryKit.Nourish(entMan, fed, BloodChemistryKit.FullHunger);
+            hungry = BloodChemistryKit.Subject(entMan, BloodChemistryKit.Human, map); // Okay, as a mob spawns: short of the route's full stomach
             full = BloodChemistryKit.Subject(entMan, BloodChemistryKit.Human, map, drain: false);
+            BloodChemistryKit.Nourish(entMan, full, BloodChemistryKit.FullHunger);
         });
 
         await server.WaitRunTicks(pair.SecondsToTicks(RunSeconds));

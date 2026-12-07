@@ -2,11 +2,11 @@ guide-entry-wg-blood-chemistry = Blood Chemistry
 
 wg-blood-chemistry-haemoglobin-name = Haemoglobin
 wg-blood-chemistry-haemoglobin-desc = Iron-based blood, the most common kind in the galaxy. It runs deep red.
-wg-blood-chemistry-haemoglobin-advice = Stay well fed; it regenerates faster while you are, at the cost of some hunger.
+wg-blood-chemistry-haemoglobin-advice = Eat until you are full; it regenerates faster on a full stomach, at the cost of some hunger.
 
 wg-blood-chemistry-haemocyanin-name = Haemocyanin
 wg-blood-chemistry-haemocyanin-desc = Copper-based blood that runs a deep blue.
-wg-blood-chemistry-haemocyanin-advice = Stay hydrated; it regenerates faster while you are, at the cost of some thirst.
+wg-blood-chemistry-haemocyanin-advice = Drink your fill; it regenerates faster while you are fully hydrated, at the cost of some thirst.
 
 wg-blood-chemistry-haemolymph-name = Haemolymph
 wg-blood-chemistry-haemolymph-desc = The thin, olive-green blood of insects and their kin.
@@ -18,7 +18,7 @@ wg-blood-chemistry-ammonoglobin-advice = Eat meat, eggs or beans; it regenerates
 
 wg-blood-chemistry-cytoplasm-name = Cytoplasm
 wg-blood-chemistry-cytoplasm-desc = The bright green cytoplasm a slime person is made of. It is their blood and their body both.
-wg-blood-chemistry-cytoplasm-advice = Stay well fed; cytoplasm regenerates quickly while you are, and burns through hunger to do it.
+wg-blood-chemistry-cytoplasm-advice = Eat until you are full; cytoplasm regenerates quickly on a full stomach, and burns through hunger to do it.
 
 wg-blood-chemistry-phytoglobin-name = Phytoglobin
 wg-blood-chemistry-phytoglobin-desc = A plant's answer to blood: sticky orange sap, sweet to the smell.

@@ -201,10 +201,13 @@ internal static class BloodChemistryKit
     /// <summary>The share of a full bloodstream drained: enough to regenerate all run, little enough to stay conscious.</summary>
     public const float DrainFraction = 0.2f;
 
-    /// <summary>Hunger in the Okay band, so a fed route holds, and far enough above Peckish to stay there all run.</summary>
+    /// <summary>Hunger in the Okay band a mob spawns in, short of the full stomach a fed route needs.</summary>
     public const float FedHunger = 145f;
 
-    /// <summary>Thirst in the Okay band.</summary>
+    /// <summary>Hunger in the Overfed band, where a fed route holds, and far enough above Okay to stay there all run.</summary>
+    public const float FullHunger = 190f;
+
+    /// <summary>Thirst in the Okay band, short of the full hydration a hydrated route needs.</summary>
     public const float HydratedThirst = 440f;
 
     /// <summary>A test map with station air whose grid the cleanup leaves alone.</summary>
