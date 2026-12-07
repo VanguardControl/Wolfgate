@@ -3,9 +3,9 @@
 
   Blood has a chemistry: the chemical that rebuilds it and a natural condition that makes it regenerate faster. Your species sets your chemistry, and some characters can pick another on the Body card of the character editor. A zombie's blood and a machine's fluid have none.
 
-  Blood packs and IV drips work whatever the blood. So does saline, except on an Avali, whom it poisons. A Moyo takes none of them. A health analyzer names the patient's blood and, while it is low, what restores it.
+  A blood pack works whatever the blood, applied by hand or hung on an IV drip. Blood drawn from a donor is different: on a drip it only refills a patient with the same blood, and any other blood goes into them as a chemical. Saline works on everyone but an Avali, whom it poisons. A Moyo takes none of these, only deep-blue. A health analyzer names the patient's blood and, while it is low, what restores it.
 
-  A restoration chemical rebuilds blood when injected or taken as a pill, and rebuilds none in a body whose blood it doesn't restore. Copper, sulfur, ammonia, liquid nitrogen and Amoxla are harmless to the bodies they restore and still hurt everyone else. The natural condition only speeds things up while blood is low.
+  A restoration chemical rebuilds blood when injected or taken as a pill, and rebuilds none in a body whose blood it doesn't restore. Copper, sulfur, ammonia, liquid nitrogen and Amoxla don't poison the bodies they restore and still hurt everyone else. 25 units or more of Amoxla in the body harms anyone, whatever their blood. The natural condition only speeds things up while blood is low.
 
   ## Species bloods
   - [bold]Haemoglobin[/bold], deep red. Most species. Restored by iron. Regenerates while you are well fed, at the cost of some hunger.
@@ -18,7 +18,7 @@
   - [bold]Shimmering blood[/bold], orange-red. Thaven. Restored by gold. Regenerates while there are vitamins in you, from fruit and vegetables.
   - [bold]Goblin blood[/bold], dark olive. Goblins. Restored by sulfur. Regenerates while there is raw meat in you.
   - [bold]Gingerbread[/bold] runs on sugar. Nothing restores it but saline, a blood pack or an IV drip.
-  - [bold]Deep-blue[/bold]. Moyo, who can't change it. A Moyo makes its own, and copper helps a living one rebuild it. Only a deep-blue pack or deep-blue on a drip tops it up.
+  - [bold]Deep-blue[/bold]. Moyo, who can't change it. A Moyo makes its own, and copper helps a living one rebuild it. Only deep-blue tops it up: a deep-blue pack, a drip of it, or a syringe of it while the Moyo lives.
 
   ## Bloods anyone can pick
   - [bold]Haemoglobin[/bold] and [bold]Haemocyanin[/bold], as above. Avali can't pick Haemoglobin.

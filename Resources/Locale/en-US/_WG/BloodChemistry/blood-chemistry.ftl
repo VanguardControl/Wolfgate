@@ -42,7 +42,7 @@ wg-blood-chemistry-gingerbread-advice = Nothing speeds it up; saline, a blood pa
 
 wg-blood-chemistry-deep-blue-name = Deep-blue
 wg-blood-chemistry-deep-blue-desc = The viscous deep-blue a Moyo runs on in place of blood. It is toxic to everyone else.
-wg-blood-chemistry-deep-blue-advice = A Moyo makes its own, and copper helps a living one rebuild it. Only a deep-blue pack or deep-blue on a drip tops it up; no other blood does.
+wg-blood-chemistry-deep-blue-advice = A Moyo makes its own, and copper helps a living one rebuild it. Only deep-blue tops it up: a deep-blue pack, a drip of it, or a syringe of it while the Moyo lives.
 
 wg-blood-chemistry-chlorocruorin-name = Chlorocruorin
 wg-blood-chemistry-chlorocruorin-desc = Vivid green blood, thin and faintly salty.
