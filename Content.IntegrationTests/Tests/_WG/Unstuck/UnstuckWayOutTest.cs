@@ -148,6 +148,33 @@ public sealed class UnstuckWayOutTest
         await Finish(pair, mob);
     }
 
+    /// <summary>A wall someone was seen in before physics noticed isn't where they came from once they are freed from it.</summary>
+    [Test]
+    public async Task FreedBeforePhysicsNoticesForgetsTheWall()
+    {
+        await using var pair = await PoolManager.GetServerClient();
+        var server = pair.Server;
+        var grid = await BuildHull(pair);
+        var mob = await SpawnPlayer(pair, grid, Space + 1.5f);
+
+        await server.WaitAssertion(() =>
+        {
+            var unstuck = server.System<WGUnstuckSystem>();
+            for (var i = 0; i < 2; i++)
+            {
+                Place(pair, grid, mob, OuterRow + 0.04f);
+                if (i == 0)
+                    unstuck.WatchPlayers();
+
+                Assert.That(unstuck.TryUnstuck(mob, out var message), Is.True, message);
+                Assert.That(Local(pair, grid, mob).Y, Is.GreaterThan(Space), "A player from outside was put inside the ship.");
+                unstuck.WatchPlayers();
+            }
+        });
+
+        await Finish(pair, mob);
+    }
+
     /// <summary>Standing against a wall isn't being stuck in it, whichever way the ship is turned.</summary>
     [TestCase(0f)]
     [TestCase(30f)]

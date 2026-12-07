@@ -167,6 +167,10 @@ public sealed partial class WGUnstuckSystem : EntitySystem
         // Outside a ship under way, it goes along with it rather than being run down again.
         _physics.SetLinearVelocity(user, xform.GridUid == null ? _physics.GetLinearVelocity(gridUid, target.Position) : Vector2.Zero, body: body);
 
+        // The last look may have been inside the wall, before physics noticed.
+        if (TryComp<WGClearSpotComponent>(user, out var spot))
+            spot.Unsure.Map = null;
+
         _adminLog.Add(LogType.Teleport, LogImpact.Low,
             $"{ToPrettyString(user):player} {how}, moved from {from} to {target}, out of {ToPrettyString(blocker):blocker}");
 
