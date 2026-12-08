@@ -40,7 +40,8 @@ regeneration step, so it gets no route.
 blacklist it, and nothing at all when its native one is locked (slime people, Diona, Gingerbread, and Moyo, whose
 deep-blue the Moyo module owns). Validation also
 drops the pick for a Synthetic character and for one with a `nativeBloodOnly` trait (Hemophagia, whose tumor needs
-ordinary `Blood`). On profile load the system changes the mob's blood reagent with `BloodstreamSystem.ChangeBloodReagent`
+ordinary `Blood`). The creator hides the dropdown for a Synthetic character; an organic one with nothing to pick still
+sees their species' blood, with the dropdown disabled and a line naming the trait or species that fixes it. On profile load the system changes the mob's blood reagent with `BloodstreamSystem.ChangeBloodReagent`
 and records the pick and the native reagent in `WGBloodChemistryComponent`; it runs before `WGBloodColourSystem`, which
 records the reagent its colour was set for. A null pick on a mob without the component changes nothing, so the default
 profile every humanoid loads as it spawns is a no-op.
