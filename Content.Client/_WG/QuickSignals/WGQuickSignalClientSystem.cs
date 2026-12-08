@@ -183,7 +183,8 @@ public sealed partial class WGQuickSignalClientSystem : EntitySystem
 
         foreach (var shown in _chips)
         {
-            if (shown.Signal != signal.ID || shown.Source != notice.Source || shown.Ship != notice.Ship)
+            if (shown.Signal != signal.ID || shown.Source != notice.Source || shown.Ship != notice.Ship ||
+                shown.CrewOnly != notice.CrewOnly)
                 continue;
 
             shown.Repeat(notice);

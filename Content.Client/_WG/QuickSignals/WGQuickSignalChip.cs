@@ -28,6 +28,9 @@ public sealed class WGQuickSignalChip : PanelContainer
 
     public string? Ship { get; }
 
+    /// <summary>Whether it is labelled as for the sender's crew alone.</summary>
+    public bool CrewOnly { get; }
+
     /// <summary>How many times this sender has repeated the signal while the notice was up.</summary>
     public int Count { get; private set; } = 1;
 
@@ -46,6 +49,7 @@ public sealed class WGQuickSignalChip : PanelContainer
         Signal = signal.ID;
         Source = notice.Source;
         Ship = notice.Ship;
+        CrewOnly = notice.CrewOnly;
         Located = notice.Located;
         SenderPosition = notice.Position;
         Map = notice.Map;

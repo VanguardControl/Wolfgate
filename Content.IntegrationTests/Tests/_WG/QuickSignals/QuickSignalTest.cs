@@ -432,6 +432,13 @@ public sealed class QuickSignalTest
                 Assert.That(system.Chips, Has.Count.EqualTo(1));
                 Assert.That(system.Chips[0].Count, Is.EqualTo(2));
 
+                // The same signal for the crew alone is labelled so, and needs a notice of its own.
+                var forCrew = new WGQuickSignalEvent { Signal = warning.Signal, Sender = "Tester", CrewOnly = true };
+                system.Show(forCrew, prototypes.Index(forCrew.Signal));
+                Assert.That(system.Chips, Has.Count.EqualTo(2), "A crew-only signal was counted on an open one's notice.");
+                system.Clear();
+                system.Show(warning, prototypes.Index(warning.Signal));
+
                 var help = new WGQuickSignalEvent { Signal = Help, Sender = "Tester", Located = true, Position = new Vector2(10f, 0f) };
                 Assert.That(system.Marks, Is.Empty, "A signal that doesn't locate went on the radar.");
                 system.Show(help, prototypes.Index(Help));
