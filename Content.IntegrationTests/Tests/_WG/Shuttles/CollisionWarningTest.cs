@@ -351,6 +351,46 @@ public sealed class CollisionWarningTest
         await pair.CleanReturnAsync();
     }
 
+    /// <summary>In play only a ship someone is on, or docked to one they are on, is swept; tests can sweep them all.</summary>
+    [Test]
+    public async Task EmptyShipsAreNotSwept()
+    {
+        await using var pair = await PoolManager.GetServerClient();
+        var server = pair.Server;
+        var map = await pair.CreateTestMap();
+        var entManager = server.EntMan;
+        var maps = server.System<SharedMapSystem>();
+        var physics = server.System<SharedPhysicsSystem>();
+        var warnings = server.System<CollisionWarningSystem>();
+        var session = (await server.AddDummySessions(1))[0];
+        var pilot = EntityUid.Invalid;
+
+        await server.WaitAssertion(() =>
+        {
+            entManager.DeleteEntity(map.Grid);
+
+            var ship = MakeGrid(entManager, maps, maps, map.MapId);
+            var obstacle = MakeGrid(entManager, maps, maps, map.MapId);
+            server.System<SharedTransformSystem>().SetWorldPosition(obstacle, new Vector2(100f, 0f));
+            entManager.EnsureComponent<ShuttleComponent>(ship);
+            entManager.SpawnEntity("ComputerShuttle", new EntityCoordinates(ship, new Vector2(0.5f, 0.5f)));
+            physics.SetBodyType(ship, BodyType.Dynamic);
+            physics.SetLinearVelocity(ship, new Vector2(100f, 0f));
+
+            warnings.Sweep(true);
+            Assert.That(entManager.HasComponent<CollisionWarningComponent>(ship), Is.False, "An empty ship was warned.");
+
+            pilot = entManager.SpawnEntity("MobHuman", new EntityCoordinates(ship, new Vector2(2.5f, 2.5f)));
+            server.PlayerMan.SetAttachedEntity(session, pilot);
+            warnings.Sweep(true);
+            Assert.That(entManager.HasComponent<CollisionWarningComponent>(ship), Is.True, "A ship with a player aboard wasn't warned.");
+            entManager.DeleteEntity(pilot);
+        });
+
+        await server.RemoveAllDummySessions();
+        await pair.CleanReturnAsync();
+    }
+
     /// <summary>
     /// A bare four by four grid of plating.
     /// </summary>

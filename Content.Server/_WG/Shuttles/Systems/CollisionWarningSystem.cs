@@ -8,12 +8,14 @@ using Content.Shared._WG.CCVar;
 using Content.Shared._WG.Shuttles;
 using Content.Shared.Maps;
 using Content.Shared.Shuttles.Components;
+using Content.Shared.Ghost;
 using Content.Shared.Popups;
 using Robust.Shared.Audio;
 using Robust.Shared.Configuration;
 using Robust.Shared.Map;
 using Robust.Shared.Map.Components;
 using Robust.Shared.Physics.Components;
+using Robust.Shared.Player;
 using Robust.Shared.Prototypes;
 using Robust.Shared.Timing;
 
@@ -95,6 +97,9 @@ public sealed partial class CollisionWarningSystem : EntitySystem
     /// <summary>Grids carrying a shuttle console, rebuilt each sweep; ships nobody flies are not warned.</summary>
     private readonly HashSet<EntityUid> _pilotedGrids = new();
 
+    /// <summary>Docked groups with a player aboard or at a helm, rebuilt each sweep; nobody hears an empty ship's alarm.</summary>
+    private readonly HashSet<EntityUid> _crewedGroups = new();
+
     /// <summary>Reused per ship so a quiet sweep allocates nothing.</summary>
     private List<Entity<MapGridComponent>> _candidates = new();
 
@@ -156,13 +161,14 @@ public sealed partial class CollisionWarningSystem : EntitySystem
         var interval = TimeSpan.FromSeconds(_updateInterval);
         _nextUpdate = _timing.CurTime + (_slow && SlowInterval > interval ? SlowInterval : interval);
 
-        Sweep();
+        Sweep(true);
     }
 
     /// <summary>
-    /// One pass over every piloted ship. Exposed so tests can drive a sweep without waiting on the tick.
+    /// One pass over every ship with a helm, or only those with a player aboard, at their helm or docked to one that has.
+    /// Exposed so tests can drive a sweep without waiting on the tick.
     /// </summary>
-    public void Sweep()
+    public void Sweep(bool crewedOnly = false)
     {
         if (!_enabled)
         {
@@ -173,6 +179,8 @@ public sealed partial class CollisionWarningSystem : EntitySystem
         _bounds.Clear();
         CollectPilotedGrids();
         CollectDockGroups();
+        if (crewedOnly)
+            CollectCrewedGroups();
 
         // Every warning starts the pass unrenewed, and only a threat found below renews it. A ship that
         // drops out of the sweep entirely - console destroyed, system switched off - therefore cannot
@@ -189,7 +197,8 @@ public sealed partial class CollisionWarningSystem : EntitySystem
 
         while (shuttles.MoveNext(out var uid, out _, out var xform, out var physics))
         {
-            if (!_pilotedGrids.Contains(uid) || !_gridQuery.TryComp(uid, out var grid))
+            if (!_pilotedGrids.Contains(uid) || crewedOnly && !_crewedGroups.Contains(DockGroup(uid))
+                || !_gridQuery.TryComp(uid, out var grid))
                 continue;
 
             if (physics.LinearVelocity.LengthSquared() > SlowSpeed * SlowSpeed)
@@ -570,6 +579,27 @@ public sealed partial class CollisionWarningSystem : EntitySystem
         {
             if (xform.GridUid is { } grid)
                 _pilotedGrids.Add(grid);
+        }
+    }
+
+    /// <summary>Finds the docked groups with a player aboard or at a helm. A ship docked to nothing is its own group.</summary>
+    private void CollectCrewedGroups()
+    {
+        _crewedGroups.Clear();
+
+        var actors = EntityQueryEnumerator<ActorComponent, TransformComponent>();
+        while (actors.MoveNext(out var uid, out _, out var xform))
+        {
+            if (xform.GridUid is { } grid && !HasComp<GhostComponent>(uid))
+                _crewedGroups.Add(DockGroup(grid));
+        }
+
+        // Someone can fly a ship from off it, at a drone console.
+        var consoles = EntityQueryEnumerator<ShuttleConsoleComponent, TransformComponent>();
+        while (consoles.MoveNext(out _, out var console, out var xform))
+        {
+            if (console.SubscribedPilots.Count > 0 && xform.GridUid is { } grid)
+                _crewedGroups.Add(DockGroup(grid));
         }
     }
 
