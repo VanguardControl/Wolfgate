@@ -1045,9 +1045,12 @@ the navmesh 12 to 16, and fire up to 15 late in round 467.
   - allocation-free hostile search for the NPC utility query
   - from the filed members, and no search when no faction could match
 - [`Content.Shared/Nutrition/EntitySystems/HungerSystem.cs`](../../../Content.Shared/Nutrition/EntitySystems/HungerSystem.cs)
+  - tells the server's walk from the client's
   - every third tick, as finding what's due walks them all and the timer keeps the rate
   - a tick early, as a visit comes a tick late on average
-- [`Content.Shared/Nutrition/EntitySystems/ThirstSystem.cs`](../../../Content.Shared/Nutrition/EntitySystems/ThirstSystem.cs): every third tick, as finding what's due walks them all and the timer keeps the rate
+- [`Content.Shared/Nutrition/EntitySystems/ThirstSystem.cs`](../../../Content.Shared/Nutrition/EntitySystems/ThirstSystem.cs)
+  - tells the server's walk from the client's
+  - every third tick, as finding what's due walks them all and the timer keeps the rate
 - [`Content.Shared/Pinpointer/SharedNavMapSystem.cs`](../../../Content.Shared/Pinpointer/SharedNavMapSystem.cs)
   - a client behind the trimmed removal history gets a full state
   - name only the removals since the client's ack, not every chunk on the grid
