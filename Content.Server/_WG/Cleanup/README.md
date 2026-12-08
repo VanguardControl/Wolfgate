@@ -80,7 +80,7 @@ the ramming was, wherever the ship is by then.
 - [`Content.Server/_Mono/Cleanup/CleanupHelperSystem.cs`](../../_Mono/Cleanup/CleanupHelperSystem.cs)
   - queries for the player snapshot
   - fail closed, an invalid protection radius must not permit cleanup or reach the spatial query
-  - distance check against a player snapshot rebuilt each second, not a spatial lookup per call
+  - distance check against a player snapshot rebuilt each tick, not a spatial lookup per call
   - price-scaled cleanup can produce zero or non-finite radii, preserve the entity in that case
 - [`Content.Server/_Mono/Cleanup/GridCleanupStateComponent.cs`](../../_Mono/Cleanup/GridCleanupStateComponent.cs): how long only an owner in the round has kept this ship from the timer above
 - [`Content.Server/_Mono/Cleanup/GridCleanupSystem.cs`](../../_Mono/Cleanup/GridCleanupSystem.cs)
