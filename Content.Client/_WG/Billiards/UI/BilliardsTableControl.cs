@@ -12,8 +12,8 @@ using Robust.Shared.Utility;
 namespace Content.Client._WG.Billiards.UI;
 
 /// <summary>
-/// The felt seen from above: press and draw back like a bow to aim and set the power, let go to shoot, and place the
-/// cue ball in hand.
+/// The felt seen from above: press and drag the way the ball should go to aim and set the power, let go to shoot, and
+/// place the cue ball in hand.
 /// </summary>
 public sealed class BilliardsTableControl : Control
 {
@@ -238,11 +238,11 @@ public sealed class BilliardsTableControl : Control
             return;
         }
 
-        // Like drawing a bow: the shot flies back past where the button went down, harder the further the pull.
+        // The shot goes the way the mouse was dragged from where the button went down, harder the further the drag.
         if (_pullStart is not { } start)
             return;
 
-        var pull = start - mouse;
+        var pull = mouse - start;
         var length = pull.Length();
         _power = Math.Clamp(length / FullPull, 0f, 1f);
         if (length >= MinPullLength)

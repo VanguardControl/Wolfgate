@@ -11,9 +11,9 @@ wg-billiards-window-new-game = New game
 wg-billiards-window-restart = Restart
 wg-billiards-window-help-tooltip =
     Hold a billiards cue to play. Right-click a table to take one from its rack.
-    Shoot like drawing a bow: press on the felt, pull back away from where the ball should go, and let go. The further you pull, the harder the shot.
-    Mouse wheel while pulling: fine aim.
-    Right click while pulling: put the shot down.
+    To shoot, press on the felt, drag the way the ball should go, and let go. The further you drag, the harder the shot.
+    Mouse wheel while dragging: fine aim.
+    Right click while dragging: put the shot down.
     Ball in hand: move the cue ball and click to place it. Right click to pick it up again.
 
 wg-billiards-menu-title = Choose a game

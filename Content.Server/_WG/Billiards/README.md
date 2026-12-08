@@ -3,9 +3,9 @@
 Playable billiards for up to eight players, ported from OmuStation (ProjectOmu/OmuStation#2300 by Natch, code MIT;
 art CC-BY-SA-3.0 by Yuuni). It replaced Wolfgate's two-player Pool module. Using a table, or clicking it with a cue, opens
 the game window; anyone at the table can watch. A player with a billiards cue (`WGBilliardsCue`, taken from the table's
-rack, crafted from three wood planks or bought) in a hand picks a game, joins it and shoots on their turn. Shooting is
-like drawing a bow: press on the felt and pull back away from where the ball should go, further for more power, and let
-go to shoot; right click puts the draw down. With ball in hand, the player places the cue ball first. Without a cue, the
+rack, crafted from three wood planks or bought) in a hand picks a game, joins it and shoots on their turn. To shoot,
+press on the felt and drag the way the ball should go, further for more power, and let go; right click puts the shot
+down. With ball in hand, the player places the cue ball first. Without a cue, the
 game menu says to pick one up.
 
 Every playable table has a rack of eight cues (`WGBilliardsCueRack`): right-click it to take one or put one back. A
@@ -50,7 +50,7 @@ Additions over the Omu original:
 - **Seating and restarts.** Whoever starts a game takes the first seat. A seated player can't restart a game in
   progress unless they are the only one playing.
 - **Examining a table** shows the game, whose shot it is, and the scores.
-- **Fine aim.** While drawing, the mouse wheel turns the aim half a degree at a time.
+- **Fine aim.** While dragging, the mouse wheel turns the aim half a degree at a time.
 - **Ship impacts.** An impact jolts every table on the grid. `ShuttleSystem.Impact.cs` raises `WGGridJoltEvent` with
   the velocity it throws loose items at, and the balls roll with it. An impact while a shot rolls lands on the balls where they are at that moment (each impact is kept in `Jolts` with its time, so a second one lands the same way; blows a moment apart land as one, and past sixteen the balls ride further impacts out rather than settle early), and spoils the shot: it settles as a jolt and its shooter goes again. A jolt is nobody's shot: no turn passes and
   nothing scores. Pocketed balls stay down, a pocketed cue ball comes back in hand, an early 8 is spotted, and a cleared
