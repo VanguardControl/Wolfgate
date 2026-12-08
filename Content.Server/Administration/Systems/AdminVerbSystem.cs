@@ -673,6 +673,13 @@ namespace Content.Server.Administration.Systems
             var eui = new EditSolutionsEui(uid);
             _euiManager.OpenEui(eui, session);
             eui.StateDirty();
+            // WOLFGATE(Performance) START: and once as it opens, for what the lung already holds
+            foreach (var (_, wgSolution) in EntityManager.System<SharedSolutionContainerSystem>().EnumerateSolutions(uid))
+            {
+                if (wgSolution.Comp.WGUnsent)
+                    Dirty(wgSolution);
+            }
+            // WOLFGATE END
 
             if (!_openSolutionUis.ContainsKey(session)) {
                 _openSolutionUis[session] = new List<EditSolutionsEui>();

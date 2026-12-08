@@ -64,18 +64,12 @@ public sealed partial class PlantHolderSystem : EntitySystem
     {
         base.Update(frameTime);
 
-        // WOLFGATE(Performance): every third tick, as finding what's due walks them all and the timer keeps the rate
-        if (_gameTiming.CurTick.Value % 3 != 0)
-            return;
-
         var query = EntityQueryEnumerator<PlantHolderComponent>();
         while (query.MoveNext(out var uid, out var plantHolder))
         {
             if (plantHolder.NextUpdate > _gameTiming.CurTime)
                 continue;
-            // WOLFGATE(Performance): a tick early, as a visit comes a tick late on average
-            // plantHolder.NextUpdate = _gameTiming.CurTime + plantHolder.UpdateDelay;
-            plantHolder.NextUpdate = _gameTiming.CurTime + plantHolder.UpdateDelay - _gameTiming.TickPeriod;
+            plantHolder.NextUpdate = _gameTiming.CurTime + plantHolder.UpdateDelay;
 
             Update(uid, plantHolder);
         }

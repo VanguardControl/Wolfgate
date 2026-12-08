@@ -154,7 +154,10 @@ public sealed partial class ShipStatusSystem : EntitySystem
         }
 
         if (turn == 0)
+        {
             ReleaseSweepBuffers(grids);
+            GatherFuel(grids.Keys.ToHashSet());
+        }
 
         foreach (var grid in grids.Keys)
         {
@@ -167,7 +170,7 @@ public sealed partial class ShipStatusSystem : EntitySystem
 
         var detailed = grids.Where(pair => pair.Value.Any(console => _listeners[console].Values.Any(request => !request.HullOnly)))
             .Select(pair => pair.Key).ToHashSet();
-        GatherTiles(grids.Keys.ToHashSet(), detailed);
+        GatherTiles(grids.Keys.ToHashSet(), detailed, fuel: false);
 
         foreach (var (grid, consoles) in grids)
         {
@@ -292,6 +295,12 @@ public sealed partial class ShipStatusSystem : EntitySystem
             _hullStructures.Remove(grid);
         }
         _staleSweepGrids.Clear();
+
+        foreach (var grid in _fuelReserves.Keys)
+        {
+            if (swept == null || !swept.ContainsKey(grid))
+                _fuelReserves.Remove(grid);
+        }
     }
 
     private void GatherTiles(HashSet<EntityUid> grids, HashSet<EntityUid> detailed, bool fuel = true)

@@ -172,6 +172,15 @@ public abstract class SharedWGSnowSlowSystem : EntitySystem
             _speed.RefreshMovementSpeedModifiers(uid, move);
     }
 
+    /// <summary>Notes the slowdown just set on a mob, for the next visit to compare with.</summary>
+    private void Note(EntityUid uid, float speed)
+    {
+        if (_xformQuery.TryComp(uid, out var xform) && TileUnder(xform, out var grid, out var tile))
+            _tracked[uid] = (grid, tile, AreaVersion(grid, tile), speed);
+        else
+            _tracked.Remove(uid);
+    }
+
     /// <summary>The grid tile a mob stands on, if that grid has snow.</summary>
     private bool TileUnder(TransformComponent xform, out EntityUid grid, out Vector2i tile)
     {
@@ -191,6 +200,10 @@ public abstract class SharedWGSnowSlowSystem : EntitySystem
     private void OnRefresh(Entity<MovementSpeedModifierComponent> ent, ref RefreshMovementSpeedModifiersEvent args)
     {
         var speed = GetSpeed(ent);
+        // Between scans, whatever else refreshes a mob sets its speed for the tile it is on by then.
+        if (ScanTicks > 1)
+            Note(ent, speed);
+
         if (speed >= 1f)
             return;
 

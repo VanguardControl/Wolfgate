@@ -134,7 +134,7 @@ The main thread was full, at about 985 ms of work a second. Figures are ms a sec
 None is over 5 ms a second alone; together they are estimated at 40 to 50.
 
 - Walks that only look for what is due come less often, while each timer keeps its rate: rotting every tenth tick; suit
-  sensors and idle machine sounds every 15th; body heat, hunger, thirst, power cells, regenerating solutions and plants
+  sensors and idle machine sounds every 15th; body heat, hunger, thirst, power cells and regenerating solutions
   every third; and five Wolfmed body systems every fifth (`WGTickSpread.DueSince`).
 - Work nobody would notice is skipped: pain at zero, unwounded parts in the wound overlay, healing an unhurt mob, the
   camera recoil the server never has, snow on NPCs between scans, NPC grudges of those who have none, guns still cooling
@@ -673,7 +673,9 @@ the navmesh 12 to 16, and fire up to 15 late in round 467.
   - a round past the cache cap is searched in the database
   - drop the round's cache past wg.admin_logs.cache_max
   - a round whose cache was dropped at the cap is read from the database
-- [`Content.Server/Administration/Systems/AdminVerbSystem.cs`](../../Administration/Systems/AdminVerbSystem.cs): a lung's gas isn't sent as it changes, so the window showing it asks for it
+- [`Content.Server/Administration/Systems/AdminVerbSystem.cs`](../../Administration/Systems/AdminVerbSystem.cs)
+  - a lung's gas isn't sent as it changes, so the window showing it asks for it
+  - and once as it opens, for what the lung already holds
 - [`Content.Server/Anomaly/AnomalySystem.Generator.cs`](../../Anomaly/AnomalySystem.Generator.cs): wizden#41390, was IsTileAirBlocked
 - [`Content.Server/Atmos/Consoles/AtmosAlertsComputerSystem.cs`](../../Atmos/Consoles/AtmosAlertsComputerSystem.cs)
   - off the tick other one-second systems start on
@@ -745,9 +747,6 @@ the navmesh 12 to 16, and fire up to 15 late in round 467.
   - see below
   - nothing left the stomach, so its chemistry hasn't changed
 - [`Content.Server/Body/Systems/ThermalRegulatorSystem.cs`](../../Body/Systems/ThermalRegulatorSystem.cs): every third tick, as finding what's due walks them all and the timer keeps the rate
-- [`Content.Server/Botany/Systems/PlantHolderSystem.cs`](../../Botany/Systems/PlantHolderSystem.cs)
-  - every third tick, as finding what's due walks them all and the timer keeps the rate
-  - a tick early, as a visit comes a tick late on average
 - [`Content.Server/Camera/CameraRecoilSystem.cs`](../../Camera/CameraRecoilSystem.cs): kicks are the client's alone, so the server has none to ease
 - [`Content.Server/Chat/Systems/ChatSystem.Emote.cs`](../../Chat/Systems/ChatSystem.Emote.cs)
   - plays emote sounds
@@ -1018,7 +1017,7 @@ the navmesh 12 to 16, and fire up to 15 late in round 467.
 - [`Content.Shared/Damage/Systems/DamageOnHighSpeedImpactSystem.cs`](../../../Content.Shared/Damage/Systems/DamageOnHighSpeedImpactSystem.cs)
   - tells whether a thud would be heard
   - a thud nobody could hear makes no sound entity
-- [`Content.Shared/Damage/Systems/PassiveDamageSystem.cs`](../../../Content.Shared/Damage/Systems/PassiveDamageSystem.cs): healing has nothing to do on an unhurt body, unless its wounds carry the damage
+- [`Content.Shared/Damage/Systems/PassiveDamageSystem.cs`](../../../Content.Shared/Damage/Systems/PassiveDamageSystem.cs): healing has nothing to do on an unhurt body, unless its wounds or parts carry the damage
 - [`Content.Shared/Fluids/Components/DrainComponent.cs`](../../../Content.Shared/Fluids/Components/DrainComponent.cs): when a dry auto-drain next searches for puddles
 - [`Content.Shared/Gravity/SharedGravitySystem.cs`](../../../Content.Shared/Gravity/SharedGravitySystem.cs)
   - batched weightlessness refresh
