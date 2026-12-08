@@ -12,7 +12,7 @@ public sealed class WGQuickSignalCVars
 
     /// <summary>Seconds a player waits between two signals.</summary>
     public static readonly CVarDef<float> Cooldown =
-        CVarDef.Create("wg.quick_signals.cooldown", 2f, CVar.SERVERONLY);
+        CVarDef.Create("wg.quick_signals.cooldown", 5f, CVar.SERVERONLY);
 
     /// <summary>The most signals one player can send in any minute.</summary>
     public static readonly CVarDef<int> PerMinute =

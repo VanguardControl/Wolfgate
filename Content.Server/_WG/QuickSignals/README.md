@@ -27,7 +27,7 @@ Concern, Need assistance, Rally on me, Hold fire, Greetings and Thanks.
   moves it. Marks are kept by the client that was sent the signal (`WGQuickSignalClientSystem.Marks`) and drawn by
   `ShuttleNavControl.QuickSignals.cs`; nothing is put on the console or the grid, so someone else at the same console
   who didn't receive the signal sees no mark, and the label can only name a ship the notice already named.
-- **Limits:** one signal every `wg.quick_signals.cooldown` seconds (2) and `wg.quick_signals.per_minute` (10) in
+- **Limits:** one signal every `wg.quick_signals.cooldown` seconds (5) and `wg.quick_signals.per_minute` (10) in
   any minute, per body. `wg.quick_signals.enabled` turns the feature off.
 - **Who can't:** the dead, the unconscious (`MobState.Critical`), the sleeping and anyone in handcuffs. A Downed body
   can signal if it still has a hand (`HandsComponent` lists only hands that are attached and enabled); a body on its
