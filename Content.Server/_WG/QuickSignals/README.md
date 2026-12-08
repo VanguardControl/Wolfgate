@@ -22,7 +22,7 @@ Concern, Need assistance, Rally on me, Hold fire, Greetings and Thanks.
   chat line gives map coordinates in the radar's frame, which a helm can type into the waypoint panel. The wheel's
   tooltip warns the sender.
 - **Limits:** one signal every `wg.quick_signals.cooldown` seconds (2) and `wg.quick_signals.per_minute` (10) in
-  any minute, per body. The critical and the dead can't signal. `wg.quick_signals.enabled` turns the feature off.
+  any minute, per body. The critical, the dead and the sleeping can't signal. `wg.quick_signals.enabled` turns the feature off.
 - **Opting out:** Game Options > Wolfgate > Chat > Quick signals. "Receive quick signals" is replicated
   (`wg.quick_signals.receive`), so the server sends that player nothing; the tone and the chat line have their own
   switches.

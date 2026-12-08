@@ -6,6 +6,7 @@ using Content.Server._WG.QuickSignals;
 using Content.Server.Shuttles.Systems;
 using Content.Server.Speech.Components;
 using Content.Shared._WG.QuickSignals;
+using Content.Shared.Bed.Sleep;
 using Content.Shared.Emp;
 using Content.Shared.Inventory;
 using Content.Shared.Mobs;
@@ -116,7 +117,11 @@ public sealed class QuickSignalTest
             entMan.System<MobStateSystem>().ChangeMobState(down, MobState.Critical);
             Assert.That(system.TrySend(down, Affirmative, out _), Is.EqualTo(WGQuickSignalResult.Incapacitated));
 
-            foreach (var uid in new[] { bare, eager, jammed, listener, down })
+            var asleep = Crew(entMan, At(25f));
+            Assert.That(entMan.System<SleepingSystem>().TrySleeping(asleep), "The sleeper stayed awake.");
+            Assert.That(system.TrySend(asleep, Affirmative, out _), Is.EqualTo(WGQuickSignalResult.Incapacitated));
+
+            foreach (var uid in new[] { bare, eager, jammed, listener, down, asleep })
             {
                 entMan.DeleteEntity(uid);
             }

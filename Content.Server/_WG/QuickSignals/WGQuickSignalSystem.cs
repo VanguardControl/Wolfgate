@@ -2,6 +2,7 @@ using Content.Server.Administration.Logs;
 using Content.Server.Radio;
 using Content.Server.Radio.EntitySystems;
 using Content.Shared._WG.QuickSignals;
+using Content.Shared.ActionBlocker;
 using Content.Shared.Chat;
 using Content.Shared.Database;
 using Content.Shared.GameTicking;
@@ -24,6 +25,7 @@ namespace Content.Server._WG.QuickSignals;
 /// </summary>
 public sealed partial class WGQuickSignalSystem : EntitySystem
 {
+    [Dependency] private ActionBlockerSystem _blocker = default!;
     [Dependency] private IAdminLogManager _adminLog = default!;
     [Dependency] private IConfigurationManager _cfg = default!;
     [Dependency] private INetConfigurationManager _netCfg = default!;
@@ -86,7 +88,8 @@ public sealed partial class WGQuickSignalSystem : EntitySystem
         if (!_cfg.GetCVar(WGQuickSignalCVars.Enabled))
             return WGQuickSignalResult.Disabled;
 
-        if (_mobState.IsIncapacitated(sender))
+        // Sleepers are alive, but not conscious.
+        if (_mobState.IsIncapacitated(sender) || !_blocker.CanConsciouslyPerformAction(sender))
             return WGQuickSignalResult.Incapacitated;
 
         if (!TryGetRadio(sender, out var radio))
