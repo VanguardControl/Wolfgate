@@ -1,5 +1,5 @@
 # The wheel's signals, in order round it from the top. A signal with locate tells listeners where the sender is.
-# The icons are white Font Awesome glyphs other modules already ship (ChatInput, Modsuits, PdaUi).
+# The icons are white Font Awesome glyphs, this module's own or the chat box's.
 # The sounds are at matched loudness; volume evens out the two that are used in place.
 
 - type: wgQuickSignal
@@ -7,9 +7,7 @@
   name: wg-quick-signal-affirmative
   label: wg-quick-signal-affirmative-label
   color: "#6BD46B"
-  icon:
-    sprite: /Textures/_WG/Modsuits/icons.rsi
-    state: check-square-o
+  icon: /Textures/_WG/QuickSignals/Icons/check.svg.192dpi.png
   order: 0
   sound:
     path: /Audio/_WG/QuickSignals/affirmative.ogg
@@ -19,9 +17,7 @@
   name: wg-quick-signal-negative
   label: wg-quick-signal-negative-label
   color: "#E0605A"
-  icon:
-    sprite: /Textures/_WG/PdaUi/ui_icons.rsi
-    state: close
+  icon: /Textures/_WG/QuickSignals/Icons/xmark.svg.192dpi.png
   order: 1
   sound:
     path: /Audio/_WG/QuickSignals/negative.ogg
@@ -41,7 +37,7 @@
   name: wg-quick-signal-attention
   label: wg-quick-signal-attention-label
   color: "#5AB8E8"
-  icon: /Textures/_WG/ChatInput/Icons/bell-concierge.svg.192dpi.png
+  icon: /Textures/_WG/QuickSignals/Icons/eye.svg.192dpi.png
   order: 3
   sound:
     path: /Audio/_WG/QuickSignals/attention.ogg
@@ -51,9 +47,7 @@
   name: wg-quick-signal-warning
   label: wg-quick-signal-warning-label
   color: "#FF8A3D"
-  icon:
-    sprite: /Textures/_WG/Modsuits/icons.rsi
-    state: exclamation-triangle
+  icon: /Textures/_WG/QuickSignals/Icons/triangle-exclamation.svg.192dpi.png
   order: 4
   duration: 8
   sound:
@@ -76,7 +70,7 @@
   name: wg-quick-signal-help
   label: wg-quick-signal-help-label
   color: "#FF4D4D"
-  icon: /Textures/_WG/ChatInput/Icons/tower-broadcast.svg.192dpi.png
+  icon: /Textures/_WG/QuickSignals/Icons/life-ring.svg.192dpi.png
   order: 6
   locate: true
   duration: 12
@@ -102,7 +96,7 @@
   name: wg-quick-signal-hold-fire
   label: wg-quick-signal-hold-fire-label
   color: "#F2F2F2"
-  icon: /Textures/_WG/ChatInput/Icons/shield-halved.svg.192dpi.png
+  icon: /Textures/_WG/QuickSignals/Icons/hand.svg.192dpi.png
   order: 8
   duration: 8
   sound:
@@ -113,7 +107,7 @@
   name: wg-quick-signal-greetings
   label: wg-quick-signal-greetings-label
   color: "#8FD0FF"
-  icon: /Textures/_WG/ChatInput/Icons/comment.svg.192dpi.png
+  icon: /Textures/_WG/QuickSignals/Icons/handshake.svg.192dpi.png
   order: 9
   sound:
     path: /Audio/_WG/QuickSignals/greetings.ogg
@@ -123,7 +117,7 @@
   name: wg-quick-signal-thanks
   label: wg-quick-signal-thanks-label
   color: "#B8E986"
-  icon: /Textures/_WG/ChatInput/Icons/star.svg.192dpi.png
+  icon: /Textures/_WG/QuickSignals/Icons/thumbs-up.svg.192dpi.png
   order: 10
   sound:
     path: /Audio/_WG/QuickSignals/thanks.ogg
