@@ -1,8 +1,14 @@
 #nullable enable
 using System.Linq;
+using System.Numerics;
+using Content.IntegrationTests.Tests._WG.Roles;
+using Content.Server.Radio.EntitySystems;
+using Content.Shared.Radio;
 using Content.Shared.Radio.Components;
 using Robust.Shared.Containers;
 using Robust.Shared.GameObjects;
+using Robust.Shared.Map;
+using Robust.Shared.Prototypes;
 
 namespace Content.IntegrationTests.Tests._WG.BuiltInRadio;
 
@@ -52,6 +58,36 @@ public sealed class BuiltInRadioTest
             Assert.That(server.EntMan.GetComponent<ActiveRadioComponent>(headset).Channels.Any(c => c.Id == Shortband),
                 "A keyless headset stopped listening on shortband.");
             server.EntMan.DeleteEntity(headset);
+        });
+
+        await pair.CleanReturnAsync();
+    }
+
+    /// <summary>With no telecom server on the map, a radio in range hears shortband and one past the range doesn't.</summary>
+    [TestCase(100f, 1)]
+    [TestCase(2000f, 0)]
+    public async Task ShortbandNeedsRangeButNoServer(float distance, int expected)
+    {
+        await using var pair = await PoolManager.GetServerClient();
+        var server = pair.Server;
+        var map = await pair.CreateTestMap();
+
+        await server.WaitAssertion(() =>
+        {
+            var entMan = server.EntMan;
+            var probe = entMan.System<WGRadioOnJoinProbeSystem>();
+            var speaker = entMan.SpawnEntity("MobHuman", map.GridCoords);
+            var receiver = entMan.SpawnEntity(null, new EntityCoordinates(map.MapUid, new Vector2(distance, 0f)));
+            entMan.EnsureComponent<ActiveRadioComponent>(receiver).Channels.Add(Shortband);
+            entMan.EnsureComponent<WGRadioOnJoinProbeComponent>(receiver);
+
+            probe.Heard.Clear();
+            entMan.System<RadioSystem>().SendRadioMessage(speaker, "undocking", new ProtoId<RadioChannelPrototype>(Shortband), speaker);
+            Assert.That(probe.Heard, Has.Count.EqualTo(expected));
+
+            probe.Heard.Clear();
+            entMan.DeleteEntity(speaker);
+            entMan.DeleteEntity(receiver);
         });
 
         await pair.CleanReturnAsync();
