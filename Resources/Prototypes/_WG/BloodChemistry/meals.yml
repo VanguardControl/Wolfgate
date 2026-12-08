@@ -299,7 +299,7 @@
 
 - type: wgBloodMeal
   id: WGBloodMealCryoglobin
-  reagents: [ WGGlacialBlood ]
+  reagents: [ WGCryoglobinBlood ]
   fill: 0.85
   taste: wg-blood-meal-cryoglobin-taste
   boonName: wg-blood-meal-cryoglobin-boon
