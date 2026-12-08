@@ -1,4 +1,5 @@
 using System.Numerics;
+using Content.Client._WG.ChatInput;
 using Content.Client._WG.Stylesheets;
 using Content.Client.Stylesheets;
 using Content.Shared._WG.BloodChemistry;
@@ -22,7 +23,13 @@ public sealed class BloodChemistryPicker : BoxContainer
     /// <summary>A chemistry was picked; null is the species' own.</summary>
     public event Action<ProtoId<WGBloodChemistryPrototype>?>? OnChemistryChanged;
 
-    private readonly OptionButton _options;
+    /// <summary>The lightness below which a blood's colour is lightened for its name in the dropdown.</summary>
+    private const float ReadableLuma = 0.5f;
+
+    /// <summary>Outline of a colour chip, so a black blood still shows on the dark dropdown.</summary>
+    private static readonly Color ChipBorder = Color.FromHex("#8A8A8A");
+
+    private readonly WGIconOptionButton _options;
     private readonly StyleBoxFlat _swatchBox = new();
     private readonly Label _locked;
     private readonly Label _restoredBy;
@@ -39,7 +46,7 @@ public sealed class BloodChemistryPicker : BoxContainer
         SeparationOverride = 6;
         HorizontalExpand = true;
 
-        _options = new OptionButton
+        _options = new WGIconOptionButton
         {
             MinWidth = 180,
             ToolTip = Loc.GetString("wg-blood-chemistry-editor-tooltip"),
@@ -118,15 +125,56 @@ public sealed class BloodChemistryPicker : BoxContainer
         _offered.AddRange(offered);
 
         _options.Clear();
-        _options.AddItem(Loc.GetString("wg-blood-chemistry-editor-native", ("name", Loc.GetString(native.Name))), 0);
+        AddOption(Loc.GetString("wg-blood-chemistry-editor-native", ("name", Loc.GetString(native.Name))), 0, native);
         for (var i = 0; i < _offered.Count; i++)
         {
-            _options.AddItem(Loc.GetString(_offered[i].Name), i + 1);
+            AddOption(Loc.GetString(_offered[i].Name), i + 1, _offered[i]);
         }
 
         var index = pick is { } id ? _offered.FindIndex(c => c.ID == id.Id) : -1;
         _options.SelectId(index + 1);
         ShowDetails(index < 0 ? native : _offered[index]);
+    }
+
+    /// <summary>Adds a dropdown entry with a chip of the blood's colour, its name tinted to match and its blurb as the tooltip.</summary>
+    private void AddOption(string label, int id, WGBloodChemistryPrototype chemistry)
+    {
+        var colour = BloodColour(chemistry);
+        var chip = new PanelContainer
+        {
+            PanelOverride = new StyleBoxFlat
+            {
+                BackgroundColor = colour,
+                BorderColor = ChipBorder,
+                BorderThickness = new Thickness(1),
+            },
+            SetSize = new Vector2(12, 12),
+            VerticalAlignment = VAlignment.Center,
+        };
+
+        var look = new WGOptionLook(
+            Loc.GetString(chemistry.Description),
+            Icons: new Control[] { chip },
+            LabelColor: Readable(colour));
+        _options.AddItem(label, id, look);
+    }
+
+    /// <summary>The colour of the chemistry's blood, opaque; transparent when its reagent is unknown.</summary>
+    private Color BloodColour(WGBloodChemistryPrototype chemistry)
+    {
+        return _proto.TryIndex(chemistry.Reagent, out ReagentPrototype? reagent)
+            ? reagent.SubstanceColor.WithAlpha(1f)
+            : Color.Transparent;
+    }
+
+    /// <summary>The colour lightened until text in it reads on the dark dropdown; a light colour is kept.</summary>
+    private static Color Readable(Color colour)
+    {
+        var luma = 0.2126f * colour.R + 0.7152f * colour.G + 0.0722f * colour.B;
+        if (luma >= ReadableLuma)
+            return colour.WithAlpha(1f);
+
+        return Color.InterpolateBetween(colour.WithAlpha(1f), Color.White, (ReadableLuma - luma) / (1f - luma));
     }
 
     private void OnSelected(OptionButton.ItemSelectedEventArgs args)
@@ -150,9 +198,7 @@ public sealed class BloodChemistryPicker : BoxContainer
     /// <summary>Shows a chemistry's blood colour, what restores it, its description and its advice.</summary>
     private void ShowDetails(WGBloodChemistryPrototype chemistry)
     {
-        _swatchBox.BackgroundColor = _proto.TryIndex(chemistry.Reagent, out ReagentPrototype? reagent)
-            ? reagent.SubstanceColor
-            : Color.Transparent;
+        _swatchBox.BackgroundColor = BloodColour(chemistry);
 
         var restoration = WGBloodChemistryText.Restoration(_proto, chemistry);
         _restoredBy.Text = restoration.Length == 0
