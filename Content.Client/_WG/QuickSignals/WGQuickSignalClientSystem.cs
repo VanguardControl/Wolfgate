@@ -21,7 +21,8 @@ namespace Content.Client._WG.QuickSignals;
 
 /// <summary>
 /// The client's side of quick signals: the key opens the wheel under the mouse, and signals picked up over shortband
-/// stack as notices down the left of the screen, with a tone and a line in the chat log.
+/// stack as notices down the left of the screen, with a tone and a line in the chat log. Locating signals are also
+/// kept as marks for the radar (<c>ShuttleNavControl.QuickSignals.cs</c>).
 /// </summary>
 public sealed partial class WGQuickSignalClientSystem : EntitySystem
 {
@@ -44,12 +45,19 @@ public sealed partial class WGQuickSignalClientSystem : EntitySystem
     private const string Channel = "Traffic";
 
     private readonly List<WGQuickSignalChip> _chips = new();
+    private readonly List<WGQuickSignalMark> _marks = new();
     private BoxContainer? _stack;
     private WGQuickSignalWheel? _wheel;
     private float _sinceSound = SoundGap;
 
     /// <summary>Notices on screen now, oldest first.</summary>
     public IReadOnlyList<WGQuickSignalChip> Chips => _chips;
+
+    /// <summary>
+    /// Where the locating signals this player received came from, for radars to draw. They are kept here, by the
+    /// player who was sent them, so a radar shows them to nobody else.
+    /// </summary>
+    public IReadOnlyList<WGQuickSignalMark> Marks => _marks;
 
     public override void Initialize()
     {
@@ -123,6 +131,9 @@ public sealed partial class WGQuickSignalClientSystem : EntitySystem
     /// <summary>Puts a notice up, or counts a repeat on the one already up for this sender and signal.</summary>
     public void Show(WGQuickSignalEvent notice, WGQuickSignalPrototype signal)
     {
+        if (notice.Located)
+            Mark(notice, signal);
+
         foreach (var shown in _chips)
         {
             if (shown.Signal != signal.ID || shown.Sender != notice.Sender || shown.Ship != notice.Ship)
@@ -139,6 +150,26 @@ public sealed partial class WGQuickSignalClientSystem : EntitySystem
 
         while (_chips.Count > MaxChips)
             Remove(_chips[0]);
+    }
+
+    /// <summary>Marks a locating signal for radars, in place of the mark this sender's last one left.</summary>
+    private void Mark(WGQuickSignalEvent notice, WGQuickSignalPrototype signal)
+    {
+        _marks.RemoveAll(old => old.Signal == signal.ID && old.Sender == notice.Sender && old.Ship == notice.Ship);
+
+        var sender = notice.Ship == null
+            ? notice.Sender
+            : Loc.GetString("wg-quick-signal-from-ship", ("sender", notice.Sender), ("ship", notice.Ship));
+        _marks.Add(new WGQuickSignalMark
+        {
+            Signal = signal.ID,
+            Sender = notice.Sender,
+            Ship = notice.Ship,
+            Label = Loc.GetString("wg-quick-signal-radar", ("signal", Loc.GetString(signal.Name)), ("sender", sender)),
+            Color = signal.Color,
+            Position = notice.Position,
+            Map = notice.Map,
+        });
     }
 
     private void WriteChat(WGQuickSignalEvent notice, WGQuickSignalPrototype signal)
@@ -173,12 +204,24 @@ public sealed partial class WGQuickSignalClientSystem : EntitySystem
         if (_sinceSound < SoundGap)
             _sinceSound += frameTime;
 
+        for (var i = _marks.Count - 1; i >= 0; i--)
+        {
+            _marks[i].Age += frameTime;
+            if (_marks[i].Age >= WGQuickSignalMark.Lifetime)
+                _marks.RemoveAt(i);
+        }
+
         if (_chips.Count == 0)
             return;
 
-        Vector2? self = _player.LocalEntity is { } local && !Deleted(local)
-            ? _transform.GetWorldPosition(local)
-            : null;
+        Vector2? self = null;
+        var map = NetEntity.Invalid;
+        if (_player.LocalEntity is { } local && !Deleted(local))
+        {
+            self = _transform.GetWorldPosition(local);
+            if (Transform(local).MapUid is { } mapUid)
+                map = GetNetEntity(mapUid);
+        }
 
         for (var i = _chips.Count - 1; i >= 0; i--)
         {
@@ -191,7 +234,7 @@ public sealed partial class WGQuickSignalClientSystem : EntitySystem
             }
 
             if (chip.Located)
-                Point(chip, self);
+                Point(chip, chip.Map == map ? self : null);
         }
     }
 
@@ -221,13 +264,15 @@ public sealed partial class WGQuickSignalClientSystem : EntitySystem
         _chips.Remove(chip);
     }
 
-    /// <summary>Takes every notice down.</summary>
+    /// <summary>Takes every notice down and every mark off the radars.</summary>
     public void Clear()
     {
         for (var i = _chips.Count - 1; i >= 0; i--)
         {
             Remove(_chips[i]);
         }
+
+        _marks.Clear();
     }
 
     private BoxContainer EnsureStack()

@@ -2,12 +2,16 @@
 using System.Linq;
 using System.Numerics;
 using Content.Client._WG.QuickSignals;
+using Robust.Client.ResourceManagement;
 using Content.Server._WG.QuickSignals;
 using Content.Server.Shuttles.Systems;
 using Content.Server.Speech.Components;
 using Content.Shared._WG.QuickSignals;
+using Content.Shared._WG.RMCCore.Deafness;
+using Content.Shared.Cuffs;
 using Content.Shared.Bed.Sleep;
 using Content.Shared.Emp;
+using Content.Shared.Hands.EntitySystems;
 using Content.Shared.Inventory;
 using Content.Shared.Mobs;
 using Content.Shared.Mobs.Systems;
@@ -17,6 +21,7 @@ using Robust.Shared.GameObjects;
 using Robust.Shared.Localization;
 using Robust.Shared.Map;
 using Robust.Shared.Prototypes;
+using Robust.Shared.Utility;
 
 namespace Content.IntegrationTests.Tests._WG.QuickSignals;
 
@@ -66,16 +71,18 @@ public sealed class QuickSignalTest
             var bare = Crew(entMan, At(10f), headset: false);
             var dead = Crew(entMan, At(60f));
             entMan.EnsureComponent<EmpDisabledComponent>(Headset(entMan, dead));
+            var deaf = Crew(entMan, At(70f));
+            entMan.EnsureComponent<DeafComponent>(deaf);
 
             Assert.That(system.TrySend(sender, Affirmative, out var listeners), Is.EqualTo(WGQuickSignalResult.Sent));
             Assert.That(listeners, Is.EquivalentTo(new[] { near, synthetic }),
-                "Only a headset or built-in radio within shortband's range, and working, picks a signal up.");
+                "Only a headset or built-in radio within shortband's range, working and on someone who can hear, picks a signal up.");
 
             Assert.That(system.TrySend(synthetic, Affirmative, out listeners), Is.EqualTo(WGQuickSignalResult.Sent),
                 "A built-in radio sends too.");
             Assert.That(listeners, Is.EquivalentTo(new[] { sender, near }));
 
-            foreach (var uid in new[] { sender, near, synthetic, far, bare, dead })
+            foreach (var uid in new[] { sender, near, synthetic, far, bare, dead, deaf })
             {
                 entMan.DeleteEntity(uid);
             }
@@ -113,15 +120,42 @@ public sealed class QuickSignalTest
                 "A radio that can't transmit sent a signal.");
             Assert.That(listeners, Is.Empty);
 
+            var mobState = entMan.System<MobStateSystem>();
+            var hands = entMan.System<SharedHandsSystem>();
+
             var down = Crew(entMan, At(20f));
-            entMan.System<MobStateSystem>().ChangeMobState(down, MobState.Critical);
-            Assert.That(system.TrySend(down, Affirmative, out _), Is.EqualTo(WGQuickSignalResult.Incapacitated));
+            mobState.ChangeMobState(down, MobState.Critical);
+            Assert.That(system.TrySend(down, Affirmative, out _), Is.EqualTo(WGQuickSignalResult.Sent),
+                "A critical body with a hand couldn't signal.");
+
+            var maimed = Crew(entMan, At(21f));
+            hands.RemoveHands(maimed);
+            mobState.ChangeMobState(maimed, MobState.Critical);
+            Assert.That(system.TrySend(maimed, Affirmative, out _), Is.EqualTo(WGQuickSignalResult.NoHands),
+                "A critical body with no hand signalled.");
+
+            var handless = Crew(entMan, At(22f));
+            hands.RemoveHands(handless);
+            Assert.That(system.TrySend(handless, Affirmative, out _), Is.EqualTo(WGQuickSignalResult.Sent),
+                "Only the critical need a hand: a conscious body without one was refused.");
+
+            var corpse = Crew(entMan, At(23f));
+            mobState.ChangeMobState(corpse, MobState.Dead);
+            Assert.That(system.TrySend(corpse, Affirmative, out _), Is.EqualTo(WGQuickSignalResult.Incapacitated));
+
+            var bound = Crew(entMan, At(30f));
+            var cuffs = entMan.SpawnEntity("Handcuffs", At(30f));
+            Assert.That(entMan.System<SharedCuffableSystem>().TryAddNewCuffs(bound, bound, cuffs), "The cuffs didn't go on.");
+            Assert.That(system.TrySend(bound, Affirmative, out _), Is.EqualTo(WGQuickSignalResult.Cuffed));
+            mobState.ChangeMobState(bound, MobState.Critical);
+            Assert.That(system.TrySend(bound, Affirmative, out _), Is.EqualTo(WGQuickSignalResult.Cuffed),
+                "Cuffs stopped holding once their wearer went critical.");
 
             var asleep = Crew(entMan, At(25f));
             Assert.That(entMan.System<SleepingSystem>().TrySleeping(asleep), "The sleeper stayed awake.");
             Assert.That(system.TrySend(asleep, Affirmative, out _), Is.EqualTo(WGQuickSignalResult.Incapacitated));
 
-            foreach (var uid in new[] { bare, eager, jammed, listener, down, asleep })
+            foreach (var uid in new[] { bare, eager, jammed, listener, down, maimed, handless, corpse, bound, asleep })
             {
                 entMan.DeleteEntity(uid);
             }
@@ -205,6 +239,40 @@ public sealed class QuickSignalTest
         await pair.CleanReturnAsync();
     }
 
+    /// <summary>Each signal's glyph is a file or an RSI state the client has.</summary>
+    [Test]
+    public async Task EverySignalHasItsIcon()
+    {
+        await using var pair = await PoolManager.GetServerClient();
+        var client = pair.Client;
+
+        await client.WaitAssertion(() =>
+        {
+            var cache = client.ResolveDependency<IResourceCache>();
+            Assert.Multiple(() =>
+            {
+                foreach (var signal in client.ResolveDependency<IPrototypeManager>().EnumeratePrototypes<WGQuickSignalPrototype>())
+                {
+                    switch (signal.Icon)
+                    {
+                        case SpriteSpecifier.Texture texture:
+                            Assert.That(cache.ContentFileExists(texture.TexturePath), $"{signal.ID}: {texture.TexturePath} is missing.");
+                            break;
+                        case SpriteSpecifier.Rsi rsi:
+                            Assert.That(cache.GetResource<RSIResource>(rsi.RsiPath).RSI.TryGetState(rsi.RsiState, out _),
+                                $"{signal.ID}: {rsi.RsiPath} has no state {rsi.RsiState}.");
+                            break;
+                        default:
+                            Assert.Fail($"{signal.ID} has no icon.");
+                            break;
+                    }
+                }
+            });
+        });
+
+        await pair.CleanReturnAsync();
+    }
+
     /// <summary>A repeated signal counts up on its notice instead of stacking, and the player's own makes none.</summary>
     [Test]
     public async Task NoticesStackAndRepeat()
@@ -227,9 +295,22 @@ public sealed class QuickSignalTest
                 Assert.That(system.Chips[0].Count, Is.EqualTo(2));
 
                 var help = new WGQuickSignalEvent { Signal = Help, Sender = "Tester", Located = true, Position = new Vector2(10f, 0f) };
+                Assert.That(system.Marks, Is.Empty, "A signal that doesn't locate went on the radar.");
                 system.Show(help, prototypes.Index(Help));
                 Assert.That(system.Chips, Has.Count.EqualTo(2));
                 Assert.That(system.Chips[1].Located, Is.True);
+
+                // The radar draws these marks, and they exist only on the client that was sent the signal.
+                Assert.That(system.Marks, Has.Count.EqualTo(1));
+                Assert.That(system.Marks[0].Position, Is.EqualTo(new Vector2(10f, 0f)));
+                Assert.That(system.Marks[0].Label, Does.Contain("Tester"));
+                help.Position = new Vector2(20f, 0f);
+                system.Show(help, prototypes.Index(Help));
+                Assert.That(system.Marks, Has.Count.EqualTo(1), "A repeated signal left its old mark behind.");
+                Assert.That(system.Marks[0].Position, Is.EqualTo(new Vector2(20f, 0f)));
+
+                system.Receive(new WGQuickSignalEvent { Signal = Help, Sender = "Me", Own = true, Located = true });
+                Assert.That(system.Marks, Has.Count.EqualTo(1), "The player's own signal went on their radar.");
 
                 system.Receive(new WGQuickSignalEvent { Signal = Affirmative, Sender = "Tester", Own = true });
                 Assert.That(system.Chips, Has.Count.EqualTo(2), "The player's own signal put a notice up.");

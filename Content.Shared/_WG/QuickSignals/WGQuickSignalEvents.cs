@@ -31,4 +31,7 @@ public sealed class WGQuickSignalEvent : EntityEventArgs
 
     /// <summary>Where the sender was on the map when a locating signal went out.</summary>
     public Vector2 Position;
+
+    /// <summary>The map <see cref="Position"/> is on.</summary>
+    public NetEntity Map;
 }

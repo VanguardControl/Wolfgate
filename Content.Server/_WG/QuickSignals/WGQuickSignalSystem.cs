@@ -2,11 +2,13 @@ using Content.Server.Administration.Logs;
 using Content.Server.Radio;
 using Content.Server.Radio.EntitySystems;
 using Content.Shared._WG.QuickSignals;
-using Content.Shared.ActionBlocker;
+using Content.Shared.Bed.Sleep;
 using Content.Shared.Chat;
+using Content.Shared.Cuffs.Components;
 using Content.Shared.Database;
 using Content.Shared.GameTicking;
 using Content.Shared.Ghost;
+using Content.Shared.Hands.Components;
 using Content.Shared.Mobs.Systems;
 using Content.Shared.Popups;
 using Content.Shared.Radio;
@@ -25,7 +27,6 @@ namespace Content.Server._WG.QuickSignals;
 /// </summary>
 public sealed partial class WGQuickSignalSystem : EntitySystem
 {
-    [Dependency] private ActionBlockerSystem _blocker = default!;
     [Dependency] private IAdminLogManager _adminLog = default!;
     [Dependency] private IConfigurationManager _cfg = default!;
     [Dependency] private INetConfigurationManager _netCfg = default!;
@@ -67,6 +68,8 @@ public sealed partial class WGQuickSignalSystem : EntitySystem
         {
             WGQuickSignalResult.Disabled => "wg-quick-signal-fail-disabled",
             WGQuickSignalResult.Incapacitated => "wg-quick-signal-fail-incapacitated",
+            WGQuickSignalResult.Cuffed => "wg-quick-signal-fail-cuffed",
+            WGQuickSignalResult.NoHands => "wg-quick-signal-fail-no-hands",
             WGQuickSignalResult.NoRadio => "wg-quick-signal-fail-no-radio",
             WGQuickSignalResult.TooSoon => "wg-quick-signal-fail-too-soon",
             WGQuickSignalResult.NoSignal => "wg-quick-signal-fail-no-signal",
@@ -88,9 +91,17 @@ public sealed partial class WGQuickSignalSystem : EntitySystem
         if (!_cfg.GetCVar(WGQuickSignalCVars.Enabled))
             return WGQuickSignalResult.Disabled;
 
-        // Sleepers are alive, but not conscious.
-        if (_mobState.IsIncapacitated(sender) || !_blocker.CanConsciouslyPerformAction(sender))
+        // Not ConsciousAttemptEvent: it refuses the critical, who may signal.
+        if (_mobState.IsDead(sender) || HasComp<SleepingComponent>(sender))
             return WGQuickSignalResult.Incapacitated;
+
+        if (TryComp<CuffableComponent>(sender, out var cuffs) && cuffs.CuffedHandCount > 0)
+            return WGQuickSignalResult.Cuffed;
+
+        // A critical body can still work its radio with a hand. A severed or disabled hand is gone from HandsComponent,
+        // and the action blocker is no use here: it refuses everything in crit, hands or not.
+        if (_mobState.IsCritical(sender) && !(TryComp<HandsComponent>(sender, out var hands) && hands.Count > 0))
+            return WGQuickSignalResult.NoHands;
 
         if (!TryGetRadio(sender, out var radio))
             return WGQuickSignalResult.NoRadio;
@@ -128,6 +139,7 @@ public sealed partial class WGQuickSignalSystem : EntitySystem
                 Ship = notice.Ship,
                 Located = notice.Located,
                 Position = notice.Position,
+                Map = notice.Map,
                 Own = true,
             }, own.PlayerSession);
         }
@@ -184,6 +196,7 @@ public sealed partial class WGQuickSignalSystem : EntitySystem
         {
             notice.Located = true;
             notice.Position = _transform.GetWorldPosition(sender);
+            notice.Map = Transform(sender).MapUid is { } map ? GetNetEntity(map) : NetEntity.Invalid;
         }
 
         return notice;
@@ -295,6 +308,8 @@ public enum WGQuickSignalResult : byte
     Unknown,
     Disabled,
     Incapacitated,
+    Cuffed,
+    NoHands,
     NoRadio,
     TooSoon,
     NoSignal,

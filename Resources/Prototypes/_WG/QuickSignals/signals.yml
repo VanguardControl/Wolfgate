@@ -1,10 +1,14 @@
-# The wheel's signals, clockwise from the top. A signal with locate tells listeners where the sender is.
+# The wheel's signals, in order round it from the top. A signal with locate tells listeners where the sender is.
+# The icons are white Font Awesome glyphs other modules already ship (ChatInput, Modsuits, PdaUi).
 
 - type: wgQuickSignal
   id: WGQuickSignalAffirmative
   name: wg-quick-signal-affirmative
   label: wg-quick-signal-affirmative-label
   color: "#6BD46B"
+  icon:
+    sprite: /Textures/_WG/Modsuits/icons.rsi
+    state: check-square-o
   order: 0
   sound:
     path: /Audio/Machines/high_tech_confirm.ogg
@@ -14,6 +18,9 @@
   name: wg-quick-signal-negative
   label: wg-quick-signal-negative-label
   color: "#E0605A"
+  icon:
+    sprite: /Textures/_WG/PdaUi/ui_icons.rsi
+    state: close
   order: 1
   sound:
     path: /Audio/Machines/custom_deny.ogg
@@ -23,6 +30,7 @@
   name: wg-quick-signal-stand-by
   label: wg-quick-signal-stand-by-label
   color: "#E8C352"
+  icon: /Textures/_WG/ChatInput/Icons/hourglass-half.svg.192dpi.png
   order: 2
 
 - type: wgQuickSignal
@@ -30,6 +38,7 @@
   name: wg-quick-signal-attention
   label: wg-quick-signal-attention-label
   color: "#5AB8E8"
+  icon: /Textures/_WG/ChatInput/Icons/bell-concierge.svg.192dpi.png
   order: 3
 
 - type: wgQuickSignal
@@ -37,6 +46,9 @@
   name: wg-quick-signal-warning
   label: wg-quick-signal-warning-label
   color: "#FF8A3D"
+  icon:
+    sprite: /Textures/_WG/Modsuits/icons.rsi
+    state: exclamation-triangle
   order: 4
   duration: 8
   sound:
@@ -47,6 +59,7 @@
   name: wg-quick-signal-concern
   label: wg-quick-signal-concern-label
   color: "#C79BE8"
+  icon: /Textures/_WG/ChatInput/Icons/circle-question.svg.192dpi.png
   order: 5
 
 - type: wgQuickSignal
@@ -54,6 +67,7 @@
   name: wg-quick-signal-help
   label: wg-quick-signal-help-label
   color: "#FF4D4D"
+  icon: /Textures/_WG/ChatInput/Icons/tower-broadcast.svg.192dpi.png
   order: 6
   locate: true
   duration: 12
@@ -65,6 +79,7 @@
   name: wg-quick-signal-rally
   label: wg-quick-signal-rally-label
   color: "#4DD9C0"
+  icon: /Textures/_WG/ChatInput/Icons/street-view.svg.192dpi.png
   order: 7
   locate: true
   duration: 12
@@ -74,6 +89,7 @@
   name: wg-quick-signal-hold-fire
   label: wg-quick-signal-hold-fire-label
   color: "#F2F2F2"
+  icon: /Textures/_WG/ChatInput/Icons/shield-halved.svg.192dpi.png
   order: 8
   duration: 8
 
@@ -82,6 +98,7 @@
   name: wg-quick-signal-greetings
   label: wg-quick-signal-greetings-label
   color: "#8FD0FF"
+  icon: /Textures/_WG/ChatInput/Icons/comment.svg.192dpi.png
   order: 9
 
 - type: wgQuickSignal
@@ -89,4 +106,5 @@
   name: wg-quick-signal-thanks
   label: wg-quick-signal-thanks-label
   color: "#B8E986"
+  icon: /Textures/_WG/ChatInput/Icons/star.svg.192dpi.png
   order: 10

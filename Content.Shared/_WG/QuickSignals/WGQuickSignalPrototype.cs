@@ -1,5 +1,6 @@
 using Robust.Shared.Audio;
 using Robust.Shared.Prototypes;
+using Robust.Shared.Utility;
 
 namespace Content.Shared._WG.QuickSignals;
 
@@ -21,6 +22,10 @@ public sealed partial class WGQuickSignalPrototype : IPrototype
     [DataField]
     public Color Color = Color.White;
 
+    /// <summary>A white glyph, tinted <see cref="Color"/> on the wheel and the notice.</summary>
+    [DataField]
+    public SpriteSpecifier? Icon;
+
     /// <summary>Tells every listener where the sender was, as a bearing, a distance and coordinates.</summary>
     [DataField]
     public bool Locate;
@@ -29,7 +34,7 @@ public sealed partial class WGQuickSignalPrototype : IPrototype
     [DataField]
     public float Duration = 6f;
 
-    /// <summary>Where it sits on the wheel, clockwise from the top.</summary>
+    /// <summary>Its place in the order round the wheel, which starts at the top.</summary>
     [DataField]
     public int Order;
 

@@ -7,7 +7,7 @@ using Robust.Client.UserInterface.Controls;
 namespace Content.Client._WG.QuickSignals;
 
 /// <summary>
-/// One quick signal notice: the signal, who sent it and, for a locating signal, an arrow and the distance. It never
+/// One quick signal notice: the signal with its glyph, who sent it and, for a locating signal, an arrow and the distance. It never
 /// takes the mouse, so it can't eat a click meant for the world.
 /// </summary>
 public sealed class WGQuickSignalChip : PanelContainer
@@ -33,6 +33,9 @@ public sealed class WGQuickSignalChip : PanelContainer
     /// <summary>Where the sender was when the signal last went out.</summary>
     public Vector2 SenderPosition { get; private set; }
 
+    /// <summary>The map that position is on.</summary>
+    public NetEntity Map { get; private set; }
+
     public bool Expired => _elapsed >= _duration;
 
     public WGQuickSignalChip(WGQuickSignalEvent notice, WGQuickSignalPrototype signal)
@@ -42,6 +45,7 @@ public sealed class WGQuickSignalChip : PanelContainer
         Ship = notice.Ship;
         Located = notice.Located;
         SenderPosition = notice.Position;
+        Map = notice.Map;
         _duration = MathF.Max(signal.Duration, 1f);
 
         MouseFilter = MouseFilterMode.Ignore;
@@ -63,6 +67,8 @@ public sealed class WGQuickSignalChip : PanelContainer
         _count = new Label { FontColorOverride = signal.Color, Visible = false };
 
         var heading = new BoxContainer { Orientation = BoxContainer.LayoutOrientation.Horizontal, SeparationOverride = 6 };
+        if (WGQuickSignalIcons.Glyph(signal, 16) is { } glyph)
+            heading.AddChild(glyph);
         heading.AddChild(title);
         heading.AddChild(_count);
 
@@ -111,6 +117,7 @@ public sealed class WGQuickSignalChip : PanelContainer
         Count++;
         _elapsed = 0f;
         SenderPosition = notice.Position;
+        Map = notice.Map;
         _count.Text = Loc.GetString("wg-quick-signal-count", ("count", Count));
         _count.Visible = true;
     }

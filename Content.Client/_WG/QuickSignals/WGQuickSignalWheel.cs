@@ -8,7 +8,7 @@ using Robust.Shared.Prototypes;
 
 namespace Content.Client._WG.QuickSignals;
 
-/// <summary>The signal wheel: one sector per signal, each with its short word in the signal's colour.</summary>
+/// <summary>The signal wheel: one sector per signal, each with its glyph over its short word, in the signal's colour.</summary>
 public sealed class WGQuickSignalWheel : RadialMenu
 {
     /// <summary>Raised with the signal the player picked.</summary>
@@ -28,7 +28,9 @@ public sealed class WGQuickSignalWheel : RadialMenu
             Name = "Main",
             HorizontalExpand = true,
             VerticalExpand = true,
-            InitialRadius = 100,
+            // With eleven sectors the ring's middle sits 130 px out, 74 px from one sector's middle to the next, and
+            // the words' row 65 px across at its narrowest: room for a 32 px glyph over a six-letter word.
+            InitialRadius = 75,
             ReserveSpaceForHiddenChildren = false,
         };
 
@@ -41,14 +43,23 @@ public sealed class WGQuickSignalWheel : RadialMenu
                 SetSize = new Vector2(64, 64),
                 ToolTip = signal.Locate ? Loc.GetString("wg-quick-signal-wheel-locates", ("signal", name)) : name,
             };
-            button.AddChild(new Label
+            var face = new BoxContainer
+            {
+                Orientation = BoxContainer.LayoutOrientation.Vertical,
+                HorizontalAlignment = HAlignment.Center,
+                VerticalAlignment = VAlignment.Center,
+                MouseFilter = MouseFilterMode.Ignore,
+            };
+            if (WGQuickSignalIcons.Glyph(signal, 32) is { } glyph)
+                face.AddChild(glyph);
+            face.AddChild(new Label
             {
                 Text = Loc.GetString(signal.Label),
                 FontColorOverride = signal.Color,
                 HorizontalAlignment = HAlignment.Center,
-                VerticalAlignment = VAlignment.Center,
                 MouseFilter = MouseFilterMode.Ignore,
             });
+            button.AddChild(face);
             button.OnButtonUp += _ =>
             {
                 OnPicked?.Invoke(id);

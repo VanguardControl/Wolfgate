@@ -25,6 +25,7 @@ wg-quick-signal-wheel-locates = { $signal } (tells everyone where you are)
 wg-quick-signal-from-ship = { $sender } ({ $ship })
 wg-quick-signal-count = x{ $count }
 wg-quick-signal-distance = { $distance } m
+wg-quick-signal-radar = { $signal }: { $sender }
 
 wg-quick-signal-chat = [color={ $color }]{ $channel } [bold]{ $sender }[/bold] signals: [color={ $signalColor }][bold]{ $signal }[/bold][/color][/color]
 wg-quick-signal-chat-located = [color={ $color }]{ $channel } [bold]{ $sender }[/bold] signals: [color={ $signalColor }][bold]{ $signal }[/bold][/color] from { $x }, { $y }[/color]
@@ -33,6 +34,8 @@ wg-quick-signal-chat-own-located = [color={ $color }]{ $channel } You signal: [c
 
 wg-quick-signal-fail-disabled = Quick signals are switched off.
 wg-quick-signal-fail-incapacitated = You are in no state to signal.
+wg-quick-signal-fail-cuffed = You can't reach your radio with your hands bound.
+wg-quick-signal-fail-no-hands = You have no working hand to signal with.
 wg-quick-signal-fail-no-radio = You need a headset or built-in radio with shortband to signal.
 wg-quick-signal-fail-too-soon = You are signalling too fast.
 wg-quick-signal-fail-no-signal = Your signal doesn't get out.
