@@ -29,10 +29,9 @@ Concern, Need assistance, Rally on me, Hold fire, Greetings and Thanks.
   who didn't receive the signal sees no mark, and the label can only name a ship the notice already named.
 - **Limits:** one signal every `wg.quick_signals.cooldown` seconds (2) and `wg.quick_signals.per_minute` (10) in
   any minute, per body. `wg.quick_signals.enabled` turns the feature off.
-- **Who can't:** the dead, the sleeping and anyone in handcuffs. A critical body can signal if it still has a hand
-  (`HandsComponent` lists only hands that are attached and enabled); conscious bodies need none, so cyborgs can
-  signal. On a Wolfmed wound host `MobState.Critical` is the Unconscious stage, so this lets a fainted or dying
-  player signal; Downed bodies are Alive and always could.
+- **Who can't:** the dead, the unconscious (`MobState.Critical`), the sleeping and anyone in handcuffs. A Downed body
+  can signal if it still has a hand (`HandsComponent` lists only hands that are attached and enabled); a body on its
+  feet needs none, so cyborgs can signal.
 - **Opting out:** Game Options > Wolfgate > Chat > Quick signals. "Receive quick signals" is replicated
   (`wg.quick_signals.receive`), so the server sends that player nothing; the tone and the chat line have their own
   switches.

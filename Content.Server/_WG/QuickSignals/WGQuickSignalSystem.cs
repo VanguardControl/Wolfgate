@@ -2,6 +2,7 @@ using Content.Server.Administration.Logs;
 using Content.Server.Radio;
 using Content.Server.Radio.EntitySystems;
 using Content.Shared._WG.QuickSignals;
+using Content.Shared._WG.Wolfmed.Consciousness;
 using Content.Shared.Bed.Sleep;
 using Content.Shared.Chat;
 using Content.Shared.Cuffs.Components;
@@ -91,16 +92,15 @@ public sealed partial class WGQuickSignalSystem : EntitySystem
         if (!_cfg.GetCVar(WGQuickSignalCVars.Enabled))
             return WGQuickSignalResult.Disabled;
 
-        // Not ConsciousAttemptEvent: it refuses the critical, who may signal.
-        if (_mobState.IsDead(sender) || HasComp<SleepingComponent>(sender))
+        // Critical is Wolfmed's unconscious stage.
+        if (_mobState.IsIncapacitated(sender) || HasComp<SleepingComponent>(sender))
             return WGQuickSignalResult.Incapacitated;
 
         if (TryComp<CuffableComponent>(sender, out var cuffs) && cuffs.CuffedHandCount > 0)
             return WGQuickSignalResult.Cuffed;
 
-        // A critical body can still work its radio with a hand. A severed or disabled hand is gone from HandsComponent,
-        // and the action blocker is no use here: it refuses everything in crit, hands or not.
-        if (_mobState.IsCritical(sender) && !(TryComp<HandsComponent>(sender, out var hands) && hands.Count > 0))
+        // A downed body needs a hand to work its radio. A severed or disabled hand is gone from HandsComponent.
+        if (HasComp<WolfmedDownedComponent>(sender) && !(TryComp<HandsComponent>(sender, out var hands) && hands.Count > 0))
             return WGQuickSignalResult.NoHands;
 
         if (!TryGetRadio(sender, out var radio))

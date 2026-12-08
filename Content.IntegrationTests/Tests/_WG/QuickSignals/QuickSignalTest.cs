@@ -8,6 +8,7 @@ using Content.Server.Shuttles.Systems;
 using Content.Server.Speech.Components;
 using Content.Shared._WG.QuickSignals;
 using Content.Shared._WG.RMCCore.Deafness;
+using Content.Shared._WG.Wolfmed.Consciousness;
 using Content.Shared.Cuffs;
 using Content.Shared.Bed.Sleep;
 using Content.Shared.Emp;
@@ -124,20 +125,25 @@ public sealed class QuickSignalTest
             var hands = entMan.System<SharedHandsSystem>();
 
             var down = Crew(entMan, At(20f));
-            mobState.ChangeMobState(down, MobState.Critical);
+            entMan.EnsureComponent<WolfmedDownedComponent>(down);
             Assert.That(system.TrySend(down, Affirmative, out _), Is.EqualTo(WGQuickSignalResult.Sent),
-                "A critical body with a hand couldn't signal.");
+                "A downed body with a hand couldn't signal.");
+
+            var unconscious = Crew(entMan, At(24f));
+            mobState.ChangeMobState(unconscious, MobState.Critical);
+            Assert.That(system.TrySend(unconscious, Affirmative, out _), Is.EqualTo(WGQuickSignalResult.Incapacitated),
+                "An unconscious body signalled.");
 
             var maimed = Crew(entMan, At(21f));
             hands.RemoveHands(maimed);
-            mobState.ChangeMobState(maimed, MobState.Critical);
+            entMan.EnsureComponent<WolfmedDownedComponent>(maimed);
             Assert.That(system.TrySend(maimed, Affirmative, out _), Is.EqualTo(WGQuickSignalResult.NoHands),
-                "A critical body with no hand signalled.");
+                "A downed body with no hand signalled.");
 
             var handless = Crew(entMan, At(22f));
             hands.RemoveHands(handless);
             Assert.That(system.TrySend(handless, Affirmative, out _), Is.EqualTo(WGQuickSignalResult.Sent),
-                "Only the critical need a hand: a conscious body without one was refused.");
+                "Only the downed need a hand: a body on its feet without one was refused.");
 
             var corpse = Crew(entMan, At(23f));
             mobState.ChangeMobState(corpse, MobState.Dead);
@@ -147,15 +153,15 @@ public sealed class QuickSignalTest
             var cuffs = entMan.SpawnEntity("Handcuffs", At(30f));
             Assert.That(entMan.System<SharedCuffableSystem>().TryAddNewCuffs(bound, bound, cuffs), "The cuffs didn't go on.");
             Assert.That(system.TrySend(bound, Affirmative, out _), Is.EqualTo(WGQuickSignalResult.Cuffed));
-            mobState.ChangeMobState(bound, MobState.Critical);
+            entMan.EnsureComponent<WolfmedDownedComponent>(bound);
             Assert.That(system.TrySend(bound, Affirmative, out _), Is.EqualTo(WGQuickSignalResult.Cuffed),
-                "Cuffs stopped holding once their wearer went critical.");
+                "Cuffs stopped holding once their wearer went down.");
 
             var asleep = Crew(entMan, At(25f));
             Assert.That(entMan.System<SleepingSystem>().TrySleeping(asleep), "The sleeper stayed awake.");
             Assert.That(system.TrySend(asleep, Affirmative, out _), Is.EqualTo(WGQuickSignalResult.Incapacitated));
 
-            foreach (var uid in new[] { bare, eager, jammed, listener, down, maimed, handless, corpse, bound, asleep })
+            foreach (var uid in new[] { bare, eager, jammed, listener, down, unconscious, maimed, handless, corpse, bound, asleep })
             {
                 entMan.DeleteEntity(uid);
             }
