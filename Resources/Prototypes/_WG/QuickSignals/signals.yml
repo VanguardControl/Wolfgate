@@ -1,0 +1,92 @@
+# The wheel's signals, clockwise from the top. A signal with locate tells listeners where the sender is.
+
+- type: wgQuickSignal
+  id: WGQuickSignalAffirmative
+  name: wg-quick-signal-affirmative
+  label: wg-quick-signal-affirmative-label
+  color: "#6BD46B"
+  order: 0
+  sound:
+    path: /Audio/Machines/high_tech_confirm.ogg
+
+- type: wgQuickSignal
+  id: WGQuickSignalNegative
+  name: wg-quick-signal-negative
+  label: wg-quick-signal-negative-label
+  color: "#E0605A"
+  order: 1
+  sound:
+    path: /Audio/Machines/custom_deny.ogg
+
+- type: wgQuickSignal
+  id: WGQuickSignalStandBy
+  name: wg-quick-signal-stand-by
+  label: wg-quick-signal-stand-by-label
+  color: "#E8C352"
+  order: 2
+
+- type: wgQuickSignal
+  id: WGQuickSignalAttention
+  name: wg-quick-signal-attention
+  label: wg-quick-signal-attention-label
+  color: "#5AB8E8"
+  order: 3
+
+- type: wgQuickSignal
+  id: WGQuickSignalWarning
+  name: wg-quick-signal-warning
+  label: wg-quick-signal-warning-label
+  color: "#FF8A3D"
+  order: 4
+  duration: 8
+  sound:
+    path: /Audio/Machines/Nuke/angry_beep.ogg
+
+- type: wgQuickSignal
+  id: WGQuickSignalConcern
+  name: wg-quick-signal-concern
+  label: wg-quick-signal-concern-label
+  color: "#C79BE8"
+  order: 5
+
+- type: wgQuickSignal
+  id: WGQuickSignalHelp
+  name: wg-quick-signal-help
+  label: wg-quick-signal-help-label
+  color: "#FF4D4D"
+  order: 6
+  locate: true
+  duration: 12
+  sound:
+    path: /Audio/Machines/Nuke/angry_beep.ogg
+
+- type: wgQuickSignal
+  id: WGQuickSignalRally
+  name: wg-quick-signal-rally
+  label: wg-quick-signal-rally-label
+  color: "#4DD9C0"
+  order: 7
+  locate: true
+  duration: 12
+
+- type: wgQuickSignal
+  id: WGQuickSignalHoldFire
+  name: wg-quick-signal-hold-fire
+  label: wg-quick-signal-hold-fire-label
+  color: "#F2F2F2"
+  order: 8
+  duration: 8
+
+- type: wgQuickSignal
+  id: WGQuickSignalGreetings
+  name: wg-quick-signal-greetings
+  label: wg-quick-signal-greetings-label
+  color: "#8FD0FF"
+  order: 9
+
+- type: wgQuickSignal
+  id: WGQuickSignalThanks
+  name: wg-quick-signal-thanks
+  label: wg-quick-signal-thanks-label
+  color: "#B8E986"
+  order: 10

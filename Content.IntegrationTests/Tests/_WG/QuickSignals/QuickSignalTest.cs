@@ -1,0 +1,247 @@
+#nullable enable
+using System.Linq;
+using System.Numerics;
+using Content.Client._WG.QuickSignals;
+using Content.Server._WG.QuickSignals;
+using Content.Server.Shuttles.Systems;
+using Content.Server.Speech.Components;
+using Content.Shared._WG.QuickSignals;
+using Content.Shared.Emp;
+using Content.Shared.Inventory;
+using Content.Shared.Mobs;
+using Content.Shared.Mobs.Systems;
+using Content.Shared.Radio.Components;
+using Content.Shared.Shuttles.Components;
+using Robust.Shared.GameObjects;
+using Robust.Shared.Localization;
+using Robust.Shared.Map;
+using Robust.Shared.Prototypes;
+
+namespace Content.IntegrationTests.Tests._WG.QuickSignals;
+
+/// <summary>Quick signals go out over shortband to the radios that would hear it, and name the sender as radio does.</summary>
+[TestFixture]
+[TestOf(typeof(WGQuickSignalSystem))]
+public sealed class QuickSignalTest
+{
+    private static readonly ProtoId<WGQuickSignalPrototype> Affirmative = "WGQuickSignalAffirmative";
+    private static readonly ProtoId<WGQuickSignalPrototype> Help = "WGQuickSignalHelp";
+
+    /// <summary>A human out on the map, wearing a headset unless told otherwise.</summary>
+    private static EntityUid Crew(IEntityManager entMan, EntityCoordinates where, bool headset = true)
+    {
+        var mob = entMan.SpawnEntity("MobHuman", where);
+        if (!headset)
+            return mob;
+
+        var worn = entMan.SpawnEntity("ClothingHeadsetGrey", where);
+        Assert.That(entMan.System<InventorySystem>().TryEquip(mob, worn, "ears", silent: true, force: true),
+            "The headset didn't go on.");
+        return mob;
+    }
+
+    private static EntityUid Headset(IEntityManager entMan, EntityUid mob)
+    {
+        return entMan.GetComponent<WearingHeadsetComponent>(mob).Headset;
+    }
+
+    [Test]
+    public async Task ReachesTheRadiosShortbandReaches()
+    {
+        await using var pair = await PoolManager.GetServerClient();
+        var server = pair.Server;
+        var map = await pair.CreateTestMap();
+
+        await server.WaitAssertion(() =>
+        {
+            var entMan = server.EntMan;
+            var system = entMan.System<WGQuickSignalSystem>();
+            EntityCoordinates At(float x) => new(map.MapUid, new Vector2(x, 0f));
+
+            var sender = Crew(entMan, At(0f));
+            var near = Crew(entMan, At(100f));
+            var synthetic = entMan.SpawnEntity("MobIPC", At(50f));
+            var far = Crew(entMan, At(2000f));
+            var bare = Crew(entMan, At(10f), headset: false);
+            var dead = Crew(entMan, At(60f));
+            entMan.EnsureComponent<EmpDisabledComponent>(Headset(entMan, dead));
+
+            Assert.That(system.TrySend(sender, Affirmative, out var listeners), Is.EqualTo(WGQuickSignalResult.Sent));
+            Assert.That(listeners, Is.EquivalentTo(new[] { near, synthetic }),
+                "Only a headset or built-in radio within shortband's range, and working, picks a signal up.");
+
+            Assert.That(system.TrySend(synthetic, Affirmative, out listeners), Is.EqualTo(WGQuickSignalResult.Sent),
+                "A built-in radio sends too.");
+            Assert.That(listeners, Is.EquivalentTo(new[] { sender, near }));
+
+            foreach (var uid in new[] { sender, near, synthetic, far, bare, dead })
+            {
+                entMan.DeleteEntity(uid);
+            }
+        });
+
+        await pair.CleanReturnAsync();
+    }
+
+    [Test]
+    public async Task RefusesWhatItShould()
+    {
+        await using var pair = await PoolManager.GetServerClient();
+        var server = pair.Server;
+        var map = await pair.CreateTestMap();
+
+        await server.WaitAssertion(() =>
+        {
+            var entMan = server.EntMan;
+            var system = entMan.System<WGQuickSignalSystem>();
+            EntityCoordinates At(float x) => new(map.MapUid, new Vector2(x, 0f));
+
+            var bare = Crew(entMan, At(0f), headset: false);
+            Assert.That(system.TrySend(bare, Affirmative, out _), Is.EqualTo(WGQuickSignalResult.NoRadio));
+
+            var eager = Crew(entMan, At(5f));
+            Assert.That(system.TrySend(eager, "WGQuickSignalNoSuchThing", out _), Is.EqualTo(WGQuickSignalResult.Unknown));
+            Assert.That(system.TrySend(eager, Affirmative, out _), Is.EqualTo(WGQuickSignalResult.Sent));
+            Assert.That(system.TrySend(eager, Affirmative, out _), Is.EqualTo(WGQuickSignalResult.TooSoon),
+                "A second signal inside the cooldown went out.");
+
+            var jammed = Crew(entMan, At(10f));
+            var listener = Crew(entMan, At(15f));
+            entMan.EnsureComponent<EmpDisabledComponent>(Headset(entMan, jammed));
+            Assert.That(system.TrySend(jammed, Affirmative, out var listeners), Is.EqualTo(WGQuickSignalResult.NoSignal),
+                "A radio that can't transmit sent a signal.");
+            Assert.That(listeners, Is.Empty);
+
+            var down = Crew(entMan, At(20f));
+            entMan.System<MobStateSystem>().ChangeMobState(down, MobState.Critical);
+            Assert.That(system.TrySend(down, Affirmative, out _), Is.EqualTo(WGQuickSignalResult.Incapacitated));
+
+            foreach (var uid in new[] { bare, eager, jammed, listener, down })
+            {
+                entMan.DeleteEntity(uid);
+            }
+        });
+
+        await pair.CleanReturnAsync();
+    }
+
+    /// <summary>The notice carries the radio name, a ship only when neither it nor the sender hides, and a place only when asked.</summary>
+    [Test]
+    public async Task NamesTheSenderAsRadioDoes()
+    {
+        await using var pair = await PoolManager.GetServerClient();
+        var server = pair.Server;
+        var map = await pair.CreateTestMap();
+
+        await server.WaitAssertion(() =>
+        {
+            var entMan = server.EntMan;
+            var system = entMan.System<WGQuickSignalSystem>();
+            var prototypes = server.ResolveDependency<IPrototypeManager>();
+            var plain = prototypes.Index(Affirmative);
+            var locating = prototypes.Index(Help);
+            entMan.System<MetaDataSystem>().SetEntityName(map.Grid, "Kestrel");
+
+            var sender = Crew(entMan, map.GridCoords);
+            var name = entMan.GetComponent<MetaDataComponent>(sender).EntityName;
+
+            var notice = system.Describe(sender, plain);
+            Assert.Multiple(() =>
+            {
+                Assert.That(notice.Sender, Is.EqualTo(name));
+                Assert.That(notice.Ship, Is.EqualTo("Kestrel"));
+                Assert.That(notice.Located, Is.False, "An ordinary signal gave the sender's position away.");
+                Assert.That(notice.Position, Is.EqualTo(Vector2.Zero));
+            });
+
+            notice = system.Describe(sender, locating);
+            Assert.That(notice.Located, Is.True);
+            Assert.That(notice.Position, Is.EqualTo(entMan.System<SharedTransformSystem>().GetWorldPosition(sender)));
+
+            entMan.EnsureComponent<VoiceOverrideComponent>(sender).NameOverride = "Nobody";
+            notice = system.Describe(sender, plain);
+            Assert.That(notice.Sender, Is.EqualTo("Nobody"), "A disguised voice signalled under the real name.");
+            Assert.That(notice.Ship, Is.Null, "A disguised voice still named its ship.");
+
+            entMan.RemoveComponent<VoiceOverrideComponent>(sender);
+            entMan.System<ShuttleSystem>().AddIFFFlag(map.Grid, IFFFlags.HideLabel);
+            Assert.That(system.Describe(sender, plain).Ship, Is.Null, "A ship hiding its label was named.");
+
+            entMan.DeleteEntity(sender);
+        });
+
+        await pair.CleanReturnAsync();
+    }
+
+    [Test]
+    public async Task EverySignalHasItsStrings()
+    {
+        await using var pair = await PoolManager.GetServerClient();
+        var server = pair.Server;
+
+        await server.WaitAssertion(() =>
+        {
+            var loc = server.ResolveDependency<ILocalizationManager>();
+            var signals = server.ResolveDependency<IPrototypeManager>().EnumeratePrototypes<WGQuickSignalPrototype>().ToList();
+            Assert.That(signals, Has.Count.GreaterThanOrEqualTo(5));
+            Assert.Multiple(() =>
+            {
+                foreach (var signal in signals)
+                {
+                    Assert.That(loc.HasString(signal.Name), $"{signal.ID} has no name string.");
+                    Assert.That(loc.HasString(signal.Label), $"{signal.ID} has no wheel label string.");
+                }
+
+                Assert.That(signals.Select(s => s.Order).Distinct().Count(), Is.EqualTo(signals.Count),
+                    "Two signals share a place on the wheel.");
+            });
+        });
+
+        await pair.CleanReturnAsync();
+    }
+
+    /// <summary>A repeated signal counts up on its notice instead of stacking, and the player's own makes none.</summary>
+    [Test]
+    public async Task NoticesStackAndRepeat()
+    {
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings { Connected = true });
+        var client = pair.Client;
+
+        await client.WaitAssertion(() =>
+        {
+            var system = client.System<WGQuickSignalClientSystem>();
+            var prototypes = client.ResolveDependency<IPrototypeManager>();
+            system.Clear();
+
+            try
+            {
+                var warning = new WGQuickSignalEvent { Signal = "WGQuickSignalWarning", Sender = "Tester" };
+                system.Show(warning, prototypes.Index(warning.Signal));
+                system.Show(warning, prototypes.Index(warning.Signal));
+                Assert.That(system.Chips, Has.Count.EqualTo(1));
+                Assert.That(system.Chips[0].Count, Is.EqualTo(2));
+
+                var help = new WGQuickSignalEvent { Signal = Help, Sender = "Tester", Located = true, Position = new Vector2(10f, 0f) };
+                system.Show(help, prototypes.Index(Help));
+                Assert.That(system.Chips, Has.Count.EqualTo(2));
+                Assert.That(system.Chips[1].Located, Is.True);
+
+                system.Receive(new WGQuickSignalEvent { Signal = Affirmative, Sender = "Tester", Own = true });
+                Assert.That(system.Chips, Has.Count.EqualTo(2), "The player's own signal put a notice up.");
+
+                for (var i = 0; i < 6; i++)
+                {
+                    system.Show(new WGQuickSignalEvent { Signal = Affirmative, Sender = $"Crew {i}" }, prototypes.Index(Affirmative));
+                }
+
+                Assert.That(system.Chips, Has.Count.EqualTo(4), "Notices pile up past the cap.");
+            }
+            finally
+            {
+                system.Clear();
+            }
+        });
+
+        await pair.CleanReturnAsync();
+    }
+}

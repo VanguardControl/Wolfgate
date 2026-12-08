@@ -1,0 +1,34 @@
+using System.Numerics;
+using Robust.Shared.Prototypes;
+using Robust.Shared.Serialization;
+
+namespace Content.Shared._WG.QuickSignals;
+
+/// <summary>Sent by a player who picked a signal on the wheel.</summary>
+[Serializable, NetSerializable]
+public sealed class WGQuickSignalSendEvent : EntityEventArgs
+{
+    public ProtoId<WGQuickSignalPrototype> Signal;
+}
+
+/// <summary>Sent to each player whose radio picked a signal up, and back to its sender.</summary>
+[Serializable, NetSerializable]
+public sealed class WGQuickSignalEvent : EntityEventArgs
+{
+    public ProtoId<WGQuickSignalPrototype> Signal;
+
+    /// <summary>The sender's name as the radio would give it, so a voice changer holds.</summary>
+    public string Sender = string.Empty;
+
+    /// <summary>The ship or station the sender is aboard, unless it or the sender is hiding who they are.</summary>
+    public string? Ship;
+
+    /// <summary>True on the copy sent back to the sender.</summary>
+    public bool Own;
+
+    /// <summary>Whether <see cref="Position"/> is set.</summary>
+    public bool Located;
+
+    /// <summary>Where the sender was on the map when a locating signal went out.</summary>
+    public Vector2 Position;
+}
