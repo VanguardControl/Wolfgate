@@ -139,8 +139,8 @@ public sealed partial class WGQuickSignalClientSystem : EntitySystem
     }
 
     /// <summary>
-    /// Shows a signal the server sent. The player's own comes back as a tone and a chat line, with no notice, and a
-    /// ghost, who hears every radio, gets the chat line only. Once the channel is busy, a routine signal from outside the
+    /// Shows a signal the server sent, the player's own among them. A ghost, who hears every radio, gets the chat line
+    /// only. Once the channel is busy, a routine signal from outside the
     /// crew folds into one silent notice.
     /// </summary>
     public void Receive(WGQuickSignalEvent notice)
@@ -171,14 +171,13 @@ public sealed partial class WGQuickSignalClientSystem : EntitySystem
             _audio.PlayGlobal(signal.Sound, Filter.Local(), false, signal.Sound.Params.AddVolume(-6f));
         }
 
-        if (!notice.Own)
-            Show(notice, signal);
+        Show(notice, signal);
     }
 
     /// <summary>Puts a notice up, or counts a repeat on the one already up for this sender and signal.</summary>
     public void Show(WGQuickSignalEvent notice, WGQuickSignalPrototype signal)
     {
-        if (notice.Located)
+        if (notice.Located && !notice.Own)
             Mark(notice, signal);
 
         foreach (var shown in _chips)

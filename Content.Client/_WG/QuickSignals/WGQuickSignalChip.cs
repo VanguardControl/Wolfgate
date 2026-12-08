@@ -51,7 +51,7 @@ public sealed class WGQuickSignalChip : PanelContainer
         Source = notice.Source;
         Ship = notice.Ship;
         CrewOnly = notice.CrewOnly;
-        Located = notice.Located;
+        Located = notice.Located && !notice.Own; // the player needs no pointing to themself
         SenderPosition = notice.Position;
         Map = notice.Map;
         _duration = MathF.Max(signal.Duration, 1f);
@@ -98,7 +98,7 @@ public sealed class WGQuickSignalChip : PanelContainer
         body.AddChild(heading);
         body.AddChild(from);
 
-        if (notice.Located)
+        if (Located)
         {
             _arrow = new WGQuickSignalArrow
             {

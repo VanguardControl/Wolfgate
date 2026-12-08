@@ -410,7 +410,7 @@ public sealed class QuickSignalTest
         await pair.CleanReturnAsync();
     }
 
-    /// <summary>A repeated signal counts up on its notice instead of stacking, and the player's own makes none.</summary>
+    /// <summary>A repeated signal counts up on its notice instead of stacking, and the player's own doesn't locate them.</summary>
     [Test]
     public async Task NoticesStackAndRepeat()
     {
@@ -459,11 +459,11 @@ public sealed class QuickSignalTest
                 Assert.That(system.Marks, Has.Count.EqualTo(2), "A namesake's signal replaced the first sender's mark.");
                 Assert.That(system.Chips, Has.Count.EqualTo(3), "A namesake's signal was counted on the first sender's notice.");
 
-                system.Receive(new WGQuickSignalEvent { Signal = Help, Sender = "Me", Own = true, Located = true });
+                system.Receive(new WGQuickSignalEvent { Signal = Help, Sender = "Me", Source = 3, Own = true, Located = true });
                 Assert.That(system.Marks, Has.Count.EqualTo(2), "The player's own signal went on their radar.");
 
-                system.Receive(new WGQuickSignalEvent { Signal = Affirmative, Sender = "Tester", Own = true });
-                Assert.That(system.Chips, Has.Count.EqualTo(3), "The player's own signal put a notice up.");
+                Assert.That(system.Chips[^1].Source, Is.EqualTo(3), "The player's own signal put no notice up.");
+                Assert.That(system.Chips[^1].Located, Is.False, "The player was pointed to themself.");
 
                 for (var i = 0; i < 6; i++)
                 {
