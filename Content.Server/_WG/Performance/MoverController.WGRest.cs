@@ -2,7 +2,7 @@ using System.Numerics;
 using Content.Shared._WG.GridMomentum;
 using Content.Shared.Movement.Components;
 using Content.Shared.Movement.Systems;
-using Robust.Shared.Physics;
+using Robust.Shared.Physics.Components;
 
 namespace Content.Server.Physics.Controllers;
 
