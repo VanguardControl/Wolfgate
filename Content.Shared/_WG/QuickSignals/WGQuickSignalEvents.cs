@@ -20,6 +20,12 @@ public sealed class WGQuickSignalEvent : EntityEventArgs
     /// <summary>The sender's name as the radio would give it, so a voice changer holds.</summary>
     public string Sender = string.Empty;
 
+    /// <summary>
+    /// Tells apart senders who give the same name, so one's repeat doesn't land on another's notice. It stands for a
+    /// body under one name: a disguise gets its own, and so can't be matched to who is under it.
+    /// </summary>
+    public int Source;
+
     /// <summary>The ship or station the sender is aboard, unless it or the sender is hiding who they are.</summary>
     public string? Ship;
 

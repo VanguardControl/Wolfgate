@@ -9,8 +9,9 @@ public sealed class WGQuickSignalMark
     private const float FadeTime = 10f;
 
     public string Signal = string.Empty;
-    public string Sender = string.Empty;
-    public string? Ship;
+
+    /// <inheritdoc cref="Content.Shared._WG.QuickSignals.WGQuickSignalEvent.Source"/>
+    public int Source;
 
     /// <summary>The signal and who sent it, as the notice names them.</summary>
     public string Label = string.Empty;

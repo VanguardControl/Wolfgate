@@ -14,7 +14,7 @@ Concern, Need assistance, Rally on me, Hold fire, Greetings and Thanks.
 - **What a listener gets:** a notice halfway down the left of the screen for a few seconds, with the signal's icon, in its colour,
   with a tone and a line in the chat log on the Radio channel. The same sender repeating a signal counts up on the
   notice already there. At most four notices show and one tone plays every 1.5 seconds. Notices never take the
-  mouse. Ghosts get the chat line only.
+  mouse. Ghosts get the chat line only, and the sender the tone and the chat line.
 - **Who it says it is from:** the name the radio would give, so a voice changer holds. The ship or station the sender
   is aboard follows in brackets unless the grid hides its IFF label or the sender's voice is disguised.
 - **Locating signals** (`locate: true`; Need assistance and Rally on me) also carry where the sender was. The notice

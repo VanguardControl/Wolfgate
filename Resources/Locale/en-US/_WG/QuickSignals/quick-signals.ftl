@@ -29,8 +29,6 @@ wg-quick-signal-radar = { $signal }: { $sender }
 
 wg-quick-signal-chat = [color={ $color }]{ $channel } [bold]{ $sender }[/bold] signals: [color={ $signalColor }][bold]{ $signal }[/bold][/color][/color]
 wg-quick-signal-chat-located = [color={ $color }]{ $channel } [bold]{ $sender }[/bold] signals: [color={ $signalColor }][bold]{ $signal }[/bold][/color] from { $x }, { $y }[/color]
-wg-quick-signal-chat-own = [color={ $color }]{ $channel } You signal: [color={ $signalColor }][bold]{ $signal }[/bold][/color][/color]
-wg-quick-signal-chat-own-located = [color={ $color }]{ $channel } You signal: [color={ $signalColor }][bold]{ $signal }[/bold][/color] from { $x }, { $y }[/color]
 
 wg-quick-signal-fail-disabled = Quick signals are switched off.
 wg-quick-signal-fail-incapacitated = You are in no state to signal.

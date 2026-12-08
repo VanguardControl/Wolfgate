@@ -2,7 +2,8 @@
 
 Radio channels a radio has without an encryption key. Every headset and synthetic's internal radio has Shortband
 (`Traffic`) built in: it takes no key slot, can't be pulled with a screwdriver and never becomes the `:h` default.
-Shortband also needs no telecom server, only to be within its 1500 m range.
+Shortband also needs no telecom server. Its 1500 m range, jammers and a planet's comms blackout (`PlanetComms`) still
+apply.
 
 The list is `wgBuiltInChannels` on `EncryptionKeyHolder`; `EncryptionKeySystem.UpdateChannels` adds it to the keys'
 channels. The shortband key left the loadout menu, but still exists for intercoms and vendors.
@@ -23,6 +24,7 @@ channels. The shortband key left the loadout menu, but still exists for intercom
 ## Non-modular edits
 
 - [`Content.IntegrationTests/Tests/EncryptionKeys/RemoveEncryptionKeys.cs`](../../../Content.IntegrationTests/Tests/EncryptionKeys/RemoveEncryptionKeys.cs): built-in shortband counts too
+- [`Content.Server/Radio/EntitySystems/HeadsetSystem.cs`](../../../Content.Server/Radio/EntitySystems/HeadsetSystem.cs): a headset on a map being edited stays as its prototype has it, whatever is built in
 - [`Content.Shared/Radio/EntitySystems/EncryptionKeySystem.cs`](../../Radio/EntitySystems/EncryptionKeySystem.cs)
   - channels the radio has without a key
   - a keyless radio still lists its built-in channels

@@ -22,7 +22,10 @@ public sealed class WGQuickSignalChip : PanelContainer
     private float _elapsed;
 
     public string Signal { get; }
-    public string Sender { get; }
+
+    /// <inheritdoc cref="WGQuickSignalEvent.Source"/>
+    public int Source { get; }
+
     public string? Ship { get; }
 
     /// <summary>How many times this sender has repeated the signal while the notice was up.</summary>
@@ -41,7 +44,7 @@ public sealed class WGQuickSignalChip : PanelContainer
     public WGQuickSignalChip(WGQuickSignalEvent notice, WGQuickSignalPrototype signal)
     {
         Signal = signal.ID;
-        Sender = notice.Sender;
+        Source = notice.Source;
         Ship = notice.Ship;
         Located = notice.Located;
         SenderPosition = notice.Position;

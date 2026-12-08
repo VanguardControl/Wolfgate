@@ -1,3 +1,4 @@
+using Content.Server._NF.Radio;
 using Content.Server.Administration.Logs;
 using Content.Server.Radio;
 using Content.Server.Radio.EntitySystems;
@@ -46,11 +47,20 @@ public sealed partial class WGQuickSignalSystem : EntitySystem
     /// <summary>When each sender's signals of the last minute went out.</summary>
     private readonly Dictionary<EntityUid, List<TimeSpan>> _sent = new();
 
+    /// <summary>The <see cref="WGQuickSignalEvent.Source"/> of each body under each name it has signalled by.</summary>
+    private readonly Dictionary<(EntityUid, string), int> _sources = new();
+
     public override void Initialize()
     {
         base.Initialize();
         SubscribeNetworkEvent<WGQuickSignalSendEvent>(OnSend);
-        SubscribeLocalEvent<RoundRestartCleanupEvent>(_ => _sent.Clear());
+        SubscribeLocalEvent<RoundRestartCleanupEvent>(OnRoundRestart);
+    }
+
+    private void OnRoundRestart(RoundRestartCleanupEvent args)
+    {
+        _sent.Clear();
+        _sources.Clear();
     }
 
     private void OnSend(WGQuickSignalSendEvent msg, EntitySessionEventArgs args)
@@ -120,7 +130,7 @@ public sealed partial class WGQuickSignalSystem : EntitySystem
         if (attempt.Cancelled)
             return WGQuickSignalResult.NoSignal;
 
-        var notice = Describe(sender, signal);
+        var notice = Describe(sender, radio, signal);
         FindListeners(sender, radio, channel, frequency, listeners);
 
         foreach (var listener in listeners)
@@ -136,6 +146,7 @@ public sealed partial class WGQuickSignalSystem : EntitySystem
             {
                 Signal = notice.Signal,
                 Sender = notice.Sender,
+                Source = notice.Source,
                 Ship = notice.Ship,
                 Located = notice.Located,
                 Position = notice.Position,
@@ -174,7 +185,7 @@ public sealed partial class WGQuickSignalSystem : EntitySystem
     /// What listeners are told: the name the radio would give the sender, the ship they are aboard, and for a
     /// locating signal where they are. A ship hiding its label, or a sender whose voice is disguised, names no ship.
     /// </summary>
-    public WGQuickSignalEvent Describe(EntityUid sender, WGQuickSignalPrototype signal)
+    public WGQuickSignalEvent Describe(EntityUid sender, EntityUid radio, WGQuickSignalPrototype signal)
     {
         var real = Name(sender);
         var voice = new TransformSpeakerNameEvent(sender, real);
@@ -185,10 +196,20 @@ public sealed partial class WGQuickSignalSystem : EntitySystem
         var radioName = new TransformSpeakerNameEvent(sender, real) { FromRadio = true };
         RaiseLocalEvent(sender, radioName);
 
+        // Some radios give a name of their own, such as a dead crewman's headset calling out.
+        var channel = _prototype.Index<RadioChannelPrototype>(Channel);
+        var transform = new RadioTransformMessageEvent(channel, radio, radioName.VoiceName, string.Empty, sender);
+        RaiseLocalEvent(radio, ref transform);
+        disguised |= transform.Name != radioName.VoiceName;
+
+        if (!_sources.TryGetValue((sender, transform.Name), out var source))
+            _sources[(sender, transform.Name)] = source = _sources.Count + 1;
+
         var notice = new WGQuickSignalEvent
         {
             Signal = signal.ID,
-            Sender = radioName.VoiceName,
+            Sender = transform.Name,
+            Source = source,
             Ship = disguised ? null : ShipName(sender),
         };
 
@@ -268,29 +289,30 @@ public sealed partial class WGQuickSignalSystem : EntitySystem
     private bool Allowed(EntityUid sender)
     {
         var now = _timing.CurTime;
+        var cooldown = TimeSpan.FromSeconds(_cfg.GetCVar(WGQuickSignalCVars.Cooldown));
         if (!_sent.TryGetValue(sender, out var times))
         {
             if (_sent.Count > 256)
-                Prune(now);
+                Prune(now, cooldown);
 
-            _sent[sender] = new List<TimeSpan>();
-            return true;
+            _sent[sender] = times = new List<TimeSpan>();
         }
 
-        times.RemoveAll(time => now - time > Window);
-        if (times.Count == 0)
-            return true;
+        // Before the old sends are forgotten, as the cooldown can be set past a minute.
+        if (times.Count > 0 && now - times[^1] < cooldown)
+            return false;
 
-        return times.Count < _cfg.GetCVar(WGQuickSignalCVars.PerMinute) &&
-               now - times[^1] >= TimeSpan.FromSeconds(_cfg.GetCVar(WGQuickSignalCVars.Cooldown));
+        times.RemoveAll(time => now - time > Window);
+        return times.Count < _cfg.GetCVar(WGQuickSignalCVars.PerMinute);
     }
 
-    private void Prune(TimeSpan now)
+    private void Prune(TimeSpan now, TimeSpan cooldown)
     {
+        var keep = cooldown > Window ? cooldown : Window;
         var stale = new List<EntityUid>();
         foreach (var (uid, times) in _sent)
         {
-            if (times.Count == 0 || now - times[^1] > Window)
+            if (times.Count == 0 || now - times[^1] > keep)
                 stale.Add(uid);
         }
 

@@ -4,6 +4,7 @@ using System.Numerics;
 using Content.Client._WG.QuickSignals;
 using Robust.Client.ResourceManagement;
 using Content.Server._WG.QuickSignals;
+using Content.Server._WG.Remade.Betrayal;
 using Content.Server.Shuttles.Systems;
 using Content.Server.Speech.Components;
 using Content.Shared._WG.QuickSignals;
@@ -190,7 +191,8 @@ public sealed class QuickSignalTest
             var sender = Crew(entMan, map.GridCoords);
             var name = entMan.GetComponent<MetaDataComponent>(sender).EntityName;
 
-            var notice = system.Describe(sender, plain);
+            var radio = Headset(entMan, sender);
+            var notice = system.Describe(sender, radio, plain);
             Assert.Multiple(() =>
             {
                 Assert.That(notice.Sender, Is.EqualTo(name));
@@ -199,18 +201,25 @@ public sealed class QuickSignalTest
                 Assert.That(notice.Position, Is.EqualTo(Vector2.Zero));
             });
 
-            notice = system.Describe(sender, locating);
+            var source = notice.Source;
+            notice = system.Describe(sender, radio, locating);
+            Assert.That(notice.Source, Is.EqualTo(source));
             Assert.That(notice.Located, Is.True);
             Assert.That(notice.Position, Is.EqualTo(entMan.System<SharedTransformSystem>().GetWorldPosition(sender)));
 
             entMan.EnsureComponent<VoiceOverrideComponent>(sender).NameOverride = "Nobody";
-            notice = system.Describe(sender, plain);
+            notice = system.Describe(sender, radio, plain);
+            Assert.That(notice.Source, Is.Not.EqualTo(source), "A disguise can be matched to who is under it.");
             Assert.That(notice.Sender, Is.EqualTo("Nobody"), "A disguised voice signalled under the real name.");
             Assert.That(notice.Ship, Is.Null, "A disguised voice still named its ship.");
 
             entMan.RemoveComponent<VoiceOverrideComponent>(sender);
             entMan.System<ShuttleSystem>().AddIFFFlag(map.Grid, IFFFlags.HideLabel);
-            Assert.That(system.Describe(sender, plain).Ship, Is.Null, "A ship hiding its label was named.");
+            Assert.That(system.Describe(sender, radio, plain).Ship, Is.Null, "A ship hiding its label was named.");
+
+            // A radio with a name of its own, as a lure headset has, gives that one.
+            entMan.EnsureComponent<WGLureComponent>(radio).Name = "Alice";
+            Assert.That(system.Describe(sender, radio, plain).Sender, Is.EqualTo("Alice"));
 
             entMan.DeleteEntity(sender);
         });
@@ -291,6 +300,7 @@ public sealed class QuickSignalTest
             var system = client.System<WGQuickSignalClientSystem>();
             var prototypes = client.ResolveDependency<IPrototypeManager>();
             system.Clear();
+            client.CfgMan.SetCVar(WGQuickSignalCVars.Sound, false);
 
             try
             {
@@ -315,15 +325,20 @@ public sealed class QuickSignalTest
                 Assert.That(system.Marks, Has.Count.EqualTo(1), "A repeated signal left its old mark behind.");
                 Assert.That(system.Marks[0].Position, Is.EqualTo(new Vector2(20f, 0f)));
 
+                // Someone else under the same name is not the same sender.
+                system.Show(new WGQuickSignalEvent { Signal = Help, Sender = "Tester", Source = 2, Located = true }, prototypes.Index(Help));
+                Assert.That(system.Marks, Has.Count.EqualTo(2), "A namesake's signal replaced the first sender's mark.");
+                Assert.That(system.Chips, Has.Count.EqualTo(3), "A namesake's signal was counted on the first sender's notice.");
+
                 system.Receive(new WGQuickSignalEvent { Signal = Help, Sender = "Me", Own = true, Located = true });
-                Assert.That(system.Marks, Has.Count.EqualTo(1), "The player's own signal went on their radar.");
+                Assert.That(system.Marks, Has.Count.EqualTo(2), "The player's own signal went on their radar.");
 
                 system.Receive(new WGQuickSignalEvent { Signal = Affirmative, Sender = "Tester", Own = true });
-                Assert.That(system.Chips, Has.Count.EqualTo(2), "The player's own signal put a notice up.");
+                Assert.That(system.Chips, Has.Count.EqualTo(3), "The player's own signal put a notice up.");
 
                 for (var i = 0; i < 6; i++)
                 {
-                    system.Show(new WGQuickSignalEvent { Signal = Affirmative, Sender = $"Crew {i}" }, prototypes.Index(Affirmative));
+                    system.Show(new WGQuickSignalEvent { Signal = Affirmative, Sender = $"Crew {i}", Source = 10 + i }, prototypes.Index(Affirmative));
                 }
 
                 Assert.That(system.Chips, Has.Count.EqualTo(4), "Notices pile up past the cap.");
@@ -331,6 +346,7 @@ public sealed class QuickSignalTest
             finally
             {
                 system.Clear();
+                client.CfgMan.SetCVar(WGQuickSignalCVars.Sound, true);
             }
         });
 

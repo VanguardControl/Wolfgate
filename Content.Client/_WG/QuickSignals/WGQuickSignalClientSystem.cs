@@ -104,8 +104,8 @@ public sealed partial class WGQuickSignalClientSystem : EntitySystem
     }
 
     /// <summary>
-    /// Shows a signal the server sent. The player's own comes back as a chat line only, and a ghost, who hears every
-    /// radio, gets no notices or tones either.
+    /// Shows a signal the server sent. The player's own comes back as a tone and a chat line, with no notice, and a
+    /// ghost, who hears every radio, gets the chat line only.
     /// </summary>
     public void Receive(WGQuickSignalEvent notice)
     {
@@ -115,16 +115,17 @@ public sealed partial class WGQuickSignalClientSystem : EntitySystem
         if (notice.Own || _cfg.GetCVar(WGQuickSignalCVars.Chat))
             WriteChat(notice, signal);
 
-        if (notice.Own || _player.LocalEntity is { } local && HasComp<GhostComponent>(local))
+        if (_player.LocalEntity is { } local && HasComp<GhostComponent>(local))
             return;
 
-        if (_sinceSound >= SoundGap && _cfg.GetCVar(WGQuickSignalCVars.Sound))
+        if ((notice.Own || _sinceSound >= SoundGap) && _cfg.GetCVar(WGQuickSignalCVars.Sound))
         {
             _sinceSound = 0f;
             _audio.PlayGlobal(signal.Sound, Filter.Local(), false, signal.Sound.Params.AddVolume(-6f));
         }
 
-        Show(notice, signal);
+        if (!notice.Own)
+            Show(notice, signal);
     }
 
     /// <summary>Puts a notice up, or counts a repeat on the one already up for this sender and signal.</summary>
@@ -135,7 +136,7 @@ public sealed partial class WGQuickSignalClientSystem : EntitySystem
 
         foreach (var shown in _chips)
         {
-            if (shown.Signal != signal.ID || shown.Sender != notice.Sender || shown.Ship != notice.Ship)
+            if (shown.Signal != signal.ID || shown.Source != notice.Source || shown.Ship != notice.Ship)
                 continue;
 
             shown.Repeat(notice);
@@ -154,7 +155,7 @@ public sealed partial class WGQuickSignalClientSystem : EntitySystem
     /// <summary>Marks a locating signal for radars, in place of the mark this sender's last one left.</summary>
     private void Mark(WGQuickSignalEvent notice, WGQuickSignalPrototype signal)
     {
-        _marks.RemoveAll(old => old.Signal == signal.ID && old.Sender == notice.Sender && old.Ship == notice.Ship);
+        _marks.RemoveAll(old => old.Signal == signal.ID && old.Source == notice.Source);
 
         var sender = notice.Ship == null
             ? notice.Sender
@@ -162,8 +163,7 @@ public sealed partial class WGQuickSignalClientSystem : EntitySystem
         _marks.Add(new WGQuickSignalMark
         {
             Signal = signal.ID,
-            Sender = notice.Sender,
-            Ship = notice.Ship,
+            Source = notice.Source,
             Label = Loc.GetString("wg-quick-signal-radar", ("signal", Loc.GetString(signal.Name)), ("sender", sender)),
             Color = signal.Color,
             Position = notice.Position,
@@ -179,9 +179,7 @@ public sealed partial class WGQuickSignalClientSystem : EntitySystem
             ? notice.Sender
             : Loc.GetString("wg-quick-signal-from-ship", ("sender", notice.Sender), ("ship", notice.Ship));
 
-        var key = notice.Own ? "wg-quick-signal-chat-own" : "wg-quick-signal-chat";
-        if (notice.Located)
-            key += "-located";
+        var key = notice.Located ? "wg-quick-signal-chat-located" : "wg-quick-signal-chat";
 
         var wrapped = Loc.GetString(key,
             ("color", channel.Color.ToHex()),
