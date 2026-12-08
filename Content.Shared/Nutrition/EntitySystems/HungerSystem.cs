@@ -262,12 +262,18 @@ public sealed partial class HungerSystem : EntitySystem
     {
         base.Update(frameTime);
 
+        // WOLFGATE(Performance): every third tick, as finding what's due walks them all and the timer keeps the rate
+        if (_timing.CurTick.Value % 3 != 2)
+            return;
+
         var query = EntityQueryEnumerator<HungerComponent>();
         while (query.MoveNext(out var uid, out var hunger))
         {
             if (_timing.CurTime < hunger.NextThresholdUpdateTime)
                 continue;
-            hunger.NextThresholdUpdateTime = _timing.CurTime + hunger.ThresholdUpdateRate;
+            // WOLFGATE(Performance): a tick early, as a visit comes a tick late on average
+            // hunger.NextThresholdUpdateTime = _timing.CurTime + hunger.ThresholdUpdateRate;
+            hunger.NextThresholdUpdateTime = _timing.CurTime + hunger.ThresholdUpdateRate - _timing.TickPeriod;
 
             UpdateCurrentThreshold(uid, hunger);
             DoContinuousHungerEffects(uid, hunger);

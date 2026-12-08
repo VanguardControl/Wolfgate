@@ -199,6 +199,10 @@ public sealed partial class ThirstSystem : EntitySystem
     {
         base.Update(frameTime);
 
+        // WOLFGATE(Performance): every third tick, as finding what's due walks them all and the timer keeps the rate
+        if (_timing.CurTick.Value % 3 != 0)
+            return;
+
         var query = EntityQueryEnumerator<ThirstComponent>();
         while (query.MoveNext(out var uid, out var thirst))
         {

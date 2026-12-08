@@ -656,6 +656,11 @@ namespace Content.Server.Administration.Systems
                 {
                     if (eui.Target == entity.Owner)
                         eui.StateDirty();
+                    // WOLFGATE(Performance) START: a lung's gas isn't sent as it changes, so the window showing it asks for it
+                    if (eui.Target == entity.Owner && EntityManager.System<SharedSolutionContainerSystem>()
+                            .TryGetSolution(entity.AsNullable(), args.SolutionId, out var wgSolution))
+                        Dirty(wgSolution.Value);
+                    // WOLFGATE END
                 }
             }
         }

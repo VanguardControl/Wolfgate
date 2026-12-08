@@ -37,6 +37,13 @@ public sealed partial class ShipStatusSystem : EntitySystem
     /// </summary>
     private static readonly TimeSpan UpdateInterval = TimeSpan.FromSeconds(1);
 
+    /// <summary>Turns each interval is split into. A hull is swept on one of them, so they don't all land on one tick.</summary>
+    private const int SweepTurns = 5;
+
+    private static readonly TimeSpan TurnInterval = UpdateInterval / SweepTurns;
+
+    private int _turn;
+
     /// <summary>
     /// Ceiling on reported tiles per ship, so a catastrophically wrecked capital can't flood the wire.
     /// </summary>
@@ -117,28 +124,17 @@ public sealed partial class ShipStatusSystem : EntitySystem
         if (_timing.CurTime < _nextUpdate)
             return;
 
-        _nextUpdate = _timing.CurTime + UpdateInterval;
-        ForgetDeletedHulls();
+        _nextUpdate += TurnInterval;
+        if (_nextUpdate <= _timing.CurTime)
+            _nextUpdate = _timing.CurTime + TurnInterval;
 
-        // ShuttleConsoleSystem already owns the BoundUIClosedEvent subscription for these consoles, and
-        // Robust only allows one per component, so drop stale listeners by checking the UI instead.
-        foreach (var console in _listeners.Keys.ToArray())
+        var turn = _turn;
+        _turn = (turn + 1) % SweepTurns;
+        if (turn == 0)
         {
-            if (!Exists(console) || !_ui.IsUiOpen(console, ShuttleConsoleUiKey.Key))
-            {
-                _listeners.Remove(console);
-                continue;
-            }
-            var actors = _ui.GetActors(console, ShuttleConsoleUiKey.Key).ToHashSet();
-            var listeners = _listeners[console];
-            foreach (var actor in listeners.Keys.Where(actor => !actors.Contains(actor)).ToArray())
-                listeners.Remove(actor);
-            if (listeners.Count == 0)
-                _listeners.Remove(console);
+            ForgetDeletedHulls();
+            DropStaleListeners();
         }
-
-        foreach (var console in _lastSent.Keys.Where(console => !_listeners.ContainsKey(console)).ToArray())
-            _lastSent.Remove(console);
 
         if (_listeners.Count == 0)
         {
@@ -146,18 +142,26 @@ public sealed partial class ShipStatusSystem : EntitySystem
             return;
         }
 
-        // One sweep covers every listening console, so having several open costs no more than one.
+        // One sweep covers every console listening to a hull, so having several open costs no more than one.
         var grids = new Dictionary<EntityUid, List<EntityUid>>();
 
         foreach (var console in _listeners.Keys)
         {
-            if (GetConsoleGrid(console) is not { } grid)
+            if (TerminatingOrDeleted(console) || GetConsoleGrid(console) is not { } grid)
                 continue;
 
             grids.GetOrNew(grid).Add(console);
         }
 
-        ReleaseSweepBuffers(grids);
+        if (turn == 0)
+            ReleaseSweepBuffers(grids);
+
+        foreach (var grid in grids.Keys)
+        {
+            if ((uint) grid.Id % SweepTurns != turn)
+                grids.Remove(grid);
+        }
+
         if (grids.Count == 0)
             return;
 
@@ -180,6 +184,30 @@ public sealed partial class ShipStatusSystem : EntitySystem
                 _ui.ServerSendUiMessage(console, ShuttleConsoleUiKey.Key, message);
             }
         }
+    }
+
+    /// <summary>Drops the consoles and viewers that have closed the window since they asked.</summary>
+    private void DropStaleListeners()
+    {
+        // ShuttleConsoleSystem already owns the BoundUIClosedEvent subscription for these consoles, and
+        // Robust only allows one per component, so drop stale listeners by checking the UI instead.
+        foreach (var console in _listeners.Keys.ToArray())
+        {
+            if (!Exists(console) || !_ui.IsUiOpen(console, ShuttleConsoleUiKey.Key))
+            {
+                _listeners.Remove(console);
+                continue;
+            }
+            var actors = _ui.GetActors(console, ShuttleConsoleUiKey.Key).ToHashSet();
+            var listeners = _listeners[console];
+            foreach (var actor in listeners.Keys.Where(actor => !actors.Contains(actor)).ToArray())
+                listeners.Remove(actor);
+            if (listeners.Count == 0)
+                _listeners.Remove(console);
+        }
+
+        foreach (var console in _lastSent.Keys.Where(console => !_listeners.ContainsKey(console)).ToArray())
+            _lastSent.Remove(console);
     }
 
     /// <summary>
