@@ -20,6 +20,15 @@ public sealed partial class GridCleanupSystem
     [Dependency] private WGShipAccessSystem _wgAccess = default!;
     [Dependency] private WGShipAdminSystem _wgShips = default!;
 
+    /// <summary>The wait as a time span; one that isn't a number, or is too long to hold, never ends.</summary>
+    private static TimeSpan WGDuration(float seconds)
+    {
+        if (float.IsNaN(seconds) || seconds >= TimeSpan.MaxValue.TotalSeconds)
+            return TimeSpan.MaxValue;
+
+        return TimeSpan.FromSeconds(MathF.Max(seconds, 0f));
+    }
+
     /// <summary>One check of the cleanup timer, for tests.</summary>
     internal bool WGShouldEntityCleanup(EntityUid uid) => ShouldEntityCleanup(uid);
 
