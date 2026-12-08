@@ -126,7 +126,7 @@
   - !type:WGBloodRouteDiet
     reagents: [ UncookedAnimalProteins ]
 
-# Locked with no chemical or route, so the editor shows no picker for gingerbread.
+# Locked with no chemical or route, so a gingerbread character has no other blood to pick.
 - type: wgBloodChemistry
   id: WGBloodChemistryGluten
   name: wg-blood-chemistry-gluten-name
@@ -234,7 +234,7 @@
   name: wg-blood-chemistry-cryoglobin-name
   description: wg-blood-chemistry-cryoglobin-desc
   advice: wg-blood-chemistry-cryoglobin-advice
-  reagent: WGGlacialBlood
+  reagent: WGCryoglobinBlood
   pickable: true
   speciesBlacklist: [ Asakim, Avali, Hydrakin ]
   restoration: [ Oxygen ]

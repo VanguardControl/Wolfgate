@@ -68,10 +68,10 @@
 
 - type: reagent
   parent: Blood
-  id: WGGlacialBlood
-  name: reagent-name-wg-glacial-blood
+  id: WGCryoglobinBlood
+  name: reagent-name-wg-cryoglobin-blood
   group: Biological
-  desc: reagent-desc-wg-glacial-blood
+  desc: reagent-desc-wg-cryoglobin-blood
   flavor: cold
   color: "#DDEEF2"
   recognizable: true

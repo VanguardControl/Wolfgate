@@ -10,8 +10,8 @@ reagent-name-wg-coboglobin-blood = coboglobin blood
 reagent-desc-wg-coboglobin-blood = A pale pink blood built around cobalt, with a pearly sheen in the light.
 reagent-name-wg-haemovanadin-blood = haemovanadin blood
 reagent-desc-wg-haemovanadin-blood = Pale green-yellow blood holding vanadium in an acidic plasma. It stings the nose.
-reagent-name-wg-glacial-blood = glacial blood
-reagent-desc-wg-glacial-blood = Almost clear blood that carries oxygen dissolved in it, with no pigment at all. It stays liquid in a cold that would thicken any other.
+reagent-name-wg-cryoglobin-blood = cryoglobin blood
+reagent-desc-wg-cryoglobin-blood =Almost clear blood that carries oxygen dissolved in it, with no pigment at all. It stays liquid in a cold that would thicken any other.
 
 reagent-name-wg-manganese = manganese
 reagent-desc-wg-manganese = A hard, brittle grey metal. Mostly used to toughen steel.
