@@ -1,6 +1,7 @@
 using Content.Shared._WG.ShipPa;
 using System.Numerics;
 using Content.Server._WG.ShipPa;
+using Content.Server.Shuttles;
 using Content.Server.Shuttles.Components;
 using Content.Server.Shuttles.Systems;
 using Content.Shared.CCVar;
@@ -36,7 +37,6 @@ public sealed partial class CollisionWarningSystem : EntitySystem
     [Dependency] private EntityLookupSystem _lookup = default!;
     [Dependency] private SharedTransformSystem _xform = default!;
     [Dependency] private ShuttleSystem _shuttle = default!;
-    [Dependency] private ShuttleConsoleSystem _console = default!;
     [Dependency] private ShipPaSystem _pa = default!;
     [Dependency] private SharedPopupSystem _popup = default!;
     [Dependency] private IPrototypeManager _proto = default!;
@@ -595,13 +595,15 @@ public sealed partial class CollisionWarningSystem : EntitySystem
                 _crewedGroups.Add(DockGroup(grid));
         }
 
-        // Someone can fly a ship from off it, at a drone console.
+        // Someone can fly a ship from off it, at a drone console. Its link is the one MoverController steers by.
         var consoles = EntityQueryEnumerator<ShuttleConsoleComponent>();
         while (consoles.MoveNext(out var uid, out var console))
         {
-            if (console.SubscribedPilots.Count > 0
-                && _xformQuery.TryComp(_console.GetDroneConsole(uid), out var xform)
-                && xform.GridUid is { } grid)
+            if (console.SubscribedPilots.Count == 0)
+                continue;
+
+            var helm = TryComp<DroneConsoleComponent>(uid, out var drone) ? drone.Entity : uid;
+            if (_xformQuery.TryComp(helm, out var xform) && xform.GridUid is { } grid)
                 _crewedGroups.Add(DockGroup(grid));
         }
     }

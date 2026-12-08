@@ -417,10 +417,9 @@ public sealed class CollisionWarningTest
 
             entManager.EnsureComponent<ShuttleComponent>(ship);
             var helm = entManager.SpawnEntity("ComputerShuttle", new EntityCoordinates(ship, new Vector2(0.5f, 0.5f)));
-            entManager.AddComponent(helm, new NFDroneConsoleTargetComponent { Id = "WGRemote" });
 
             var remote = entManager.SpawnEntity("ComputerShuttle", new EntityCoordinates(station, new Vector2(0.5f, 0.5f)));
-            entManager.AddComponent(remote, new NFDroneConsoleComponent { Id = "WGRemote" });
+            entManager.AddComponent(remote, new DroneConsoleComponent { Entity = helm });
             var remoteHelm = entManager.GetComponent<ShuttleConsoleComponent>(remote);
 
             physics.SetBodyType(ship, BodyType.Dynamic);
