@@ -1,5 +1,6 @@
 # The wheel's signals, in order round it from the top. A signal with locate tells listeners where the sender is.
 # The icons are white Font Awesome glyphs other modules already ship (ChatInput, Modsuits, PdaUi).
+# The sounds are at matched loudness; volume evens out the two that are used in place.
 
 - type: wgQuickSignal
   id: WGQuickSignalAffirmative
@@ -11,7 +12,7 @@
     state: check-square-o
   order: 0
   sound:
-    path: /Audio/Machines/high_tech_confirm.ogg
+    path: /Audio/_WG/QuickSignals/affirmative.ogg
 
 - type: wgQuickSignal
   id: WGQuickSignalNegative
@@ -23,7 +24,7 @@
     state: close
   order: 1
   sound:
-    path: /Audio/Machines/custom_deny.ogg
+    path: /Audio/_WG/QuickSignals/negative.ogg
 
 - type: wgQuickSignal
   id: WGQuickSignalStandBy
@@ -32,6 +33,8 @@
   color: "#E8C352"
   icon: /Textures/_WG/ChatInput/Icons/hourglass-half.svg.192dpi.png
   order: 2
+  sound:
+    path: /Audio/_WG/QuickSignals/stand_by.ogg
 
 - type: wgQuickSignal
   id: WGQuickSignalAttention
@@ -40,6 +43,8 @@
   color: "#5AB8E8"
   icon: /Textures/_WG/ChatInput/Icons/bell-concierge.svg.192dpi.png
   order: 3
+  sound:
+    path: /Audio/_WG/QuickSignals/attention.ogg
 
 - type: wgQuickSignal
   id: WGQuickSignalWarning
@@ -52,7 +57,9 @@
   order: 4
   duration: 8
   sound:
-    path: /Audio/Machines/Nuke/angry_beep.ogg
+    path: /Audio/_Mono/Effects/Machines/triple_beep.ogg
+    params:
+      volume: 3.5
 
 - type: wgQuickSignal
   id: WGQuickSignalConcern
@@ -61,6 +68,8 @@
   color: "#C79BE8"
   icon: /Textures/_WG/ChatInput/Icons/circle-question.svg.192dpi.png
   order: 5
+  sound:
+    path: /Audio/_WG/QuickSignals/concern.ogg
 
 - type: wgQuickSignal
   id: WGQuickSignalHelp
@@ -72,7 +81,9 @@
   locate: true
   duration: 12
   sound:
-    path: /Audio/Machines/Nuke/angry_beep.ogg
+    path: /Audio/Items/locator_beep.ogg
+    params:
+      volume: -8.5
 
 - type: wgQuickSignal
   id: WGQuickSignalRally
@@ -83,6 +94,8 @@
   order: 7
   locate: true
   duration: 12
+  sound:
+    path: /Audio/_WG/QuickSignals/rally.ogg
 
 - type: wgQuickSignal
   id: WGQuickSignalHoldFire
@@ -92,6 +105,8 @@
   icon: /Textures/_WG/ChatInput/Icons/shield-halved.svg.192dpi.png
   order: 8
   duration: 8
+  sound:
+    path: /Audio/_WG/QuickSignals/hold_fire.ogg
 
 - type: wgQuickSignal
   id: WGQuickSignalGreetings
@@ -100,6 +115,8 @@
   color: "#8FD0FF"
   icon: /Textures/_WG/ChatInput/Icons/comment.svg.192dpi.png
   order: 9
+  sound:
+    path: /Audio/_WG/QuickSignals/greetings.ogg
 
 - type: wgQuickSignal
   id: WGQuickSignalThanks
@@ -108,3 +125,5 @@
   color: "#B8E986"
   icon: /Textures/_WG/ChatInput/Icons/star.svg.192dpi.png
   order: 10
+  sound:
+    path: /Audio/_WG/QuickSignals/thanks.ogg

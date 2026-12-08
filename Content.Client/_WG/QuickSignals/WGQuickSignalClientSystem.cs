@@ -9,7 +9,6 @@ using Robust.Client.Input;
 using Robust.Client.Player;
 using Robust.Client.UserInterface;
 using Robust.Client.UserInterface.Controls;
-using Robust.Shared.Audio;
 using Robust.Shared.Audio.Systems;
 using Robust.Shared.Configuration;
 using Robust.Shared.Input.Binding;
@@ -122,7 +121,7 @@ public sealed partial class WGQuickSignalClientSystem : EntitySystem
         if (_sinceSound >= SoundGap && _cfg.GetCVar(WGQuickSignalCVars.Sound))
         {
             _sinceSound = 0f;
-            _audio.PlayGlobal(signal.Sound, Filter.Local(), false, AudioParams.Default.WithVolume(-6f));
+            _audio.PlayGlobal(signal.Sound, Filter.Local(), false, signal.Sound.Params.AddVolume(-6f));
         }
 
         Show(notice, signal);
