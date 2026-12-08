@@ -8,10 +8,6 @@
   },
   "states": [
     {
-      "name": "equipped-HELMET-hydrakin",
-      "directions": 4
-    },
-    {
       "name": "equipped-head",
       "directions": 4
     },
@@ -51,14 +47,6 @@
     },
     {
       "name": "light-overlay"
-    },
-    {
-      "name": "off-equipped-HELMET-hydrakin",
-      "directions": 4
-    },
-    {
-      "name": "on-equipped-HELMET-hydrakin",
-      "directions": 4
     }
   ]
 }

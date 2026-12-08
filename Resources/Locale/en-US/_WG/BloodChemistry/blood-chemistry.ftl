@@ -13,7 +13,7 @@ wg-blood-chemistry-haemolymph-desc = The thin, olive-green blood of insects and 
 wg-blood-chemistry-haemolymph-advice = Eat something sweet; it regenerates faster while there is sugar in you.
 
 wg-blood-chemistry-ammonoglobin-name = Ammonoglobin
-wg-blood-chemistry-ammonoglobin-desc = Blood that carries ammonia where others carry water, with a smell to match. Vox, Resomi, Hydrakin and Avali all run on it.
+wg-blood-chemistry-ammonoglobin-desc = Blood that carries ammonia where others carry water, with a smell to match. Vox, Resomi and Avali all run on it.
 wg-blood-chemistry-ammonoglobin-advice = Eat meat, eggs or beans; it regenerates faster while there is protein in you. An Avali must also be colder than they usually run for that to work.
 
 wg-blood-chemistry-cytoplasm-name = Cytoplasm
