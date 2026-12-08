@@ -54,6 +54,7 @@ public sealed partial class WGQuickSignalSystem : EntitySystem
     {
         base.Initialize();
         SubscribeNetworkEvent<WGQuickSignalSendEvent>(OnSend);
+        SubscribeNetworkEvent<WGQuickSignalCrewRequestEvent>(OnCrewRequest);
         SubscribeLocalEvent<RoundRestartCleanupEvent>(OnRoundRestart);
     }
 
@@ -68,7 +69,7 @@ public sealed partial class WGQuickSignalSystem : EntitySystem
         if (args.SenderSession.AttachedEntity is not { } sender)
             return;
 
-        var result = TrySend(sender, msg.Signal, out _);
+        var result = TrySend(sender, msg.Signal, out _, msg.CrewOnly);
         if (FailureText(result) is { } text)
             _popup.PopupEntity(Loc.GetString(text), sender, sender);
     }
@@ -82,6 +83,7 @@ public sealed partial class WGQuickSignalSystem : EntitySystem
             WGQuickSignalResult.Cuffed => "wg-quick-signal-fail-cuffed",
             WGQuickSignalResult.NoHands => "wg-quick-signal-fail-no-hands",
             WGQuickSignalResult.NoRadio => "wg-quick-signal-fail-no-radio",
+            WGQuickSignalResult.NoCrew => "wg-quick-signal-fail-no-crew",
             WGQuickSignalResult.TooSoon => "wg-quick-signal-fail-too-soon",
             WGQuickSignalResult.NoSignal => "wg-quick-signal-fail-no-signal",
             _ => null,
@@ -92,7 +94,7 @@ public sealed partial class WGQuickSignalSystem : EntitySystem
     /// Sends a signal from this body's shortband radio. <paramref name="listeners"/> are the bodies whose radios
     /// picked it up, the sender left out; those <see cref="Reached"/> picks with a player are sent the notice.
     /// </summary>
-    public WGQuickSignalResult TrySend(EntityUid sender, ProtoId<WGQuickSignalPrototype> id, out List<EntityUid> listeners)
+    public WGQuickSignalResult TrySend(EntityUid sender, ProtoId<WGQuickSignalPrototype> id, out List<EntityUid> listeners, bool crewOnly = false)
     {
         listeners = new List<EntityUid>();
 
@@ -116,6 +118,9 @@ public sealed partial class WGQuickSignalSystem : EntitySystem
         if (!TryGetRadio(sender, out var radio))
             return WGQuickSignalResult.NoRadio;
 
+        if (crewOnly && !InCrew(sender))
+            return WGQuickSignalResult.NoCrew;
+
         if (!Allowed(sender))
             return WGQuickSignalResult.TooSoon;
 
@@ -131,6 +136,7 @@ public sealed partial class WGQuickSignalSystem : EntitySystem
             return WGQuickSignalResult.NoSignal;
 
         var notice = Describe(sender, radio, signal);
+        notice.CrewOnly = crewOnly;
         FindListeners(sender, radio, channel, frequency, listeners);
 
         // NPCs, and players who take no signals, don't use up the places a crowd leaves.
@@ -142,7 +148,7 @@ public sealed partial class WGQuickSignalSystem : EntitySystem
                 players.Add(listener);
         }
 
-        var reached = Reached(sender, signal, players);
+        var reached = Reached(sender, signal, players, crewOnly);
         foreach (var (body, crew) in reached)
         {
             Notify(body, notice, crew: crew);
@@ -150,8 +156,9 @@ public sealed partial class WGQuickSignalSystem : EntitySystem
 
         Notify(sender, notice, own: true);
 
+        var kind = crewOnly ? "crew-only" : "open";
         _adminLog.Add(LogType.Chat, LogImpact.Low,
-            $"Quick signal {signal.ID} from {ToPrettyString(sender):user} as {notice.Sender} on shortband, sent to {reached.Count} of {players.Count} players");
+            $"Quick signal {signal.ID} ({kind}) from {ToPrettyString(sender):user} as {notice.Sender} on shortband, sent to {reached.Count} of {players.Count} players");
         return WGQuickSignalResult.Sent;
     }
 
@@ -170,6 +177,7 @@ public sealed partial class WGQuickSignalSystem : EntitySystem
             Located = notice.Located,
             Position = notice.Position,
             Map = notice.Map,
+            CrewOnly = notice.CrewOnly,
             Own = own,
             Crew = crew,
         }, actor.PlayerSession);
@@ -348,6 +356,7 @@ public enum WGQuickSignalResult : byte
     Cuffed,
     NoHands,
     NoRadio,
+    NoCrew,
     TooSoon,
     NoSignal,
 }

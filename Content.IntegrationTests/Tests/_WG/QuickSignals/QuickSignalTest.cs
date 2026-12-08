@@ -114,6 +114,7 @@ public sealed class QuickSignalTest
             Assert.That(system.TrySend(bare, Affirmative, out _), Is.EqualTo(WGQuickSignalResult.NoRadio));
 
             var eager = Crew(entMan, At(5f));
+            Assert.That(system.TrySend(eager, Affirmative, out _, crewOnly: true), Is.EqualTo(WGQuickSignalResult.NoCrew));
             Assert.That(system.TrySend(eager, "WGQuickSignalNoSuchThing", out _), Is.EqualTo(WGQuickSignalResult.Unknown));
             Assert.That(system.TrySend(eager, Affirmative, out _), Is.EqualTo(WGQuickSignalResult.Sent));
             Assert.That(system.TrySend(eager, Affirmative, out _), Is.EqualTo(WGQuickSignalResult.TooSoon),
@@ -275,6 +276,9 @@ public sealed class QuickSignalTest
                     Is.EqualTo(strangers.Take(2).Select(uid => (uid, false)).Append((mate, true))));
                 Assert.That(system.Reached(sender, urgent, heard),
                     Is.EqualTo(strangers.Take(3).Select(uid => (uid, false)).Append((mate, true))));
+
+                Assert.That(system.Reached(sender, plain, heard, crewOnly: true), Is.EqualTo(new[] { (mate, true) }));
+                Assert.That(system.InCrew(sender) && !system.InCrew(strangers[0]));
 
                 server.CfgMan.SetCVar(WGQuickSignalCVars.Reach, 0);
                 Assert.That(system.Reached(sender, plain, heard), Has.Count.EqualTo(5), "0 should be no limit.");

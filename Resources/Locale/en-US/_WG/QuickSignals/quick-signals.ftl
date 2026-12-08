@@ -22,6 +22,11 @@ wg-quick-signal-thanks = Thanks
 wg-quick-signal-thanks-label = THANKS
 
 wg-quick-signal-wheel-locates = { $signal } (tells everyone where you are)
+wg-quick-signal-wheel-everyone = To: everyone nearby
+wg-quick-signal-wheel-crew = To: crew only
+wg-quick-signal-wheel-crew-tooltip = Choose who your signals go to
+wg-quick-signal-to-crew = { $sender }, to crew
+wg-quick-signal-channel-crew = { $channel }, crew only
 wg-quick-signal-from-ship = { $sender } ({ $ship })
 wg-quick-signal-count = x{ $count }
 wg-quick-signal-distance = { $distance } m
@@ -39,6 +44,7 @@ wg-quick-signal-fail-incapacitated = You are in no state to signal.
 wg-quick-signal-fail-cuffed = You can't reach your radio with your hands bound.
 wg-quick-signal-fail-no-hands = You have no working hand to signal with.
 wg-quick-signal-fail-no-radio = You need a headset or built-in radio with shortband to signal.
+wg-quick-signal-fail-no-crew = You have no crew to signal.
 wg-quick-signal-fail-too-soon = You are signalling too fast.
 wg-quick-signal-fail-no-signal = Your signal doesn't get out.
 

@@ -1,3 +1,4 @@
+using System.Linq;
 using Content.Server._WG.RoundSetup;
 using Content.Shared._WG.QuickSignals;
 using Content.Shared._WG.ShipAccess;
@@ -12,11 +13,17 @@ public sealed partial class WGQuickSignalSystem
     [Dependency] private WGRoundSetupSystem _roundSetup = default!;
     [Dependency] private WGShipAccessSystem _shipAccess = default!;
 
+    private void OnCrewRequest(WGQuickSignalCrewRequestEvent msg, EntitySessionEventArgs args)
+    {
+        var inCrew = args.SenderSession.AttachedEntity is { } body && InCrew(body);
+        RaiseNetworkEvent(new WGQuickSignalCrewEvent { InCrew = inCrew }, args.SenderSession);
+    }
+
     /// <summary>
     /// Which of those who would hear a signal are sent it, and whether each is the sender's crew: the nearest few
-    /// strangers, every crewmate and every ghost.
+    /// strangers, every crewmate and every ghost. A crew-only signal goes to no strangers.
     /// </summary>
-    public List<(EntityUid Body, bool Crew)> Reached(EntityUid sender, WGQuickSignalPrototype signal, List<EntityUid> heard)
+    public List<(EntityUid Body, bool Crew)> Reached(EntityUid sender, WGQuickSignalPrototype signal, List<EntityUid> heard, bool crewOnly = false)
     {
         var reach = _cfg.GetCVar(signal.Urgent ? WGQuickSignalCVars.UrgentReach : WGQuickSignalCVars.Reach);
         var from = _transform.GetWorldPosition(sender);
@@ -35,7 +42,7 @@ public sealed partial class WGQuickSignalSystem
         foreach (var (body, _) in byDistance)
         {
             var mate = crew.Contains(body);
-            if (!mate && !HasComp<GhostComponent>(body) && reach > 0 && ++strangers > reach)
+            if (!mate && !HasComp<GhostComponent>(body) && (crewOnly || reach > 0 && ++strangers > reach))
                 continue;
 
             reached.Add((body, mate));
@@ -47,14 +54,7 @@ public sealed partial class WGQuickSignalSystem
     /// <summary>Which of these bodies are in the sender's Crew Setup crew, or are crew of a ship the sender is crew of.</summary>
     private HashSet<EntityUid> CrewOf(EntityUid sender, List<EntityUid> bodies)
     {
-        var crew = new HashSet<EntityUid>();
-        if (TryComp<ActorComponent>(sender, out var actor))
-        {
-            foreach (var (_, body) in _roundSetup.CrewInRound(actor.PlayerSession.UserId))
-            {
-                crew.Add(body);
-            }
-        }
+        var crew = new HashSet<EntityUid>(SetupCrew(sender));
 
         var ships = EntityQueryEnumerator<WGShipAccessComponent>();
         while (ships.MoveNext(out var grid, out var ship))
@@ -70,6 +70,32 @@ public sealed partial class WGQuickSignalSystem
         }
 
         return crew;
+    }
+
+    /// <summary>Whether a body has a crew to signal: crewmates from Crew Setup, or a ship with more than its owner to it.</summary>
+    public bool InCrew(EntityUid body)
+    {
+        if (SetupCrew(body).Count > 1)
+            return true;
+
+        var ships = EntityQueryEnumerator<WGShipAccessComponent>();
+        while (ships.MoveNext(out var grid, out var ship))
+        {
+            if ((ship.CrewKeys.Count > 0 || ship.AllowList.Count > 0) && IsShipCrew(body, (grid, ship)))
+                return true;
+        }
+
+        return false;
+    }
+
+    /// <summary>The bodies of a body's Crew Setup crew, its own among them; empty for one its player only borrows.</summary>
+    private List<EntityUid> SetupCrew(EntityUid body)
+    {
+        if (!TryComp<ActorComponent>(body, out var actor))
+            return new List<EntityUid>();
+
+        var crew = _roundSetup.CrewInRound(actor.PlayerSession.UserId).Select(member => member.Body).ToList();
+        return crew.Contains(body) ? crew : new List<EntityUid>();
     }
 
     /// <summary>The ship's owner, its linked crew and the cards on its allow list. A linked company or faction is too wide.</summary>

@@ -9,6 +9,20 @@ namespace Content.Shared._WG.QuickSignals;
 public sealed class WGQuickSignalSendEvent : EntityEventArgs
 {
     public ProtoId<WGQuickSignalPrototype> Signal;
+
+    /// <summary>Whether only the sender's crew is to get it.</summary>
+    public bool CrewOnly;
+}
+
+/// <summary>Sent by a player opening the wheel, which offers crew-only signals to those with a crew.</summary>
+[Serializable, NetSerializable]
+public sealed class WGQuickSignalCrewRequestEvent : EntityEventArgs;
+
+/// <summary>The answer: whether the player has a crew to signal.</summary>
+[Serializable, NetSerializable]
+public sealed class WGQuickSignalCrewEvent : EntityEventArgs
+{
+    public bool InCrew;
 }
 
 /// <summary>Sent to each player whose radio picked a signal up, and back to its sender.</summary>
@@ -31,6 +45,9 @@ public sealed class WGQuickSignalEvent : EntityEventArgs
 
     /// <summary>True on the copy sent back to the sender.</summary>
     public bool Own;
+
+    /// <summary>Whether it went to the sender's crew alone.</summary>
+    public bool CrewOnly;
 
     /// <summary>True on a crewmate's copy, which a busy channel doesn't fold away.</summary>
     public bool Crew;

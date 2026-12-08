@@ -35,6 +35,9 @@ Concern, Need assistance, Rally on me, Hold fire, Greetings and Thanks.
   Setup crew, and the owner, linked crew and allow list of any ship the sender is one of (`Reached`). On the client,
   once three signals have come in inside 15 seconds, routine ones from outside the crew go silent and fold into one
   "Busy channel" notice; their chat lines and radar marks stay.
+- **Crew only:** a button under the wheel, shown to a player with a crew, switches signals between everyone nearby and
+  the crew alone. It leaves the wheel open and stays set until switched back or the player changes body. The chat line
+  and the notice say when a signal was for the crew. Staff ghosts still see it in chat.
 - **Who can't:** the dead, the unconscious (`MobState.Critical`), the sleeping and anyone in handcuffs. A Downed body
   can signal if it still has a hand (`HandsComponent` lists only hands that are attached and enabled); a body on its
   feet needs none, so cyborgs can signal.

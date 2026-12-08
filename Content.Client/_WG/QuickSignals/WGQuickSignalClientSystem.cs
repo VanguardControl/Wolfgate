@@ -56,6 +56,10 @@ public sealed partial class WGQuickSignalClientSystem : EntitySystem
     private readonly List<float> _recent = new();
 
     private WGQuickSignalBusyChip? _busy;
+
+    /// <summary>Whether the server last said this player has a crew, and whether they have set signals to go to it alone.</summary>
+    private bool _inCrew;
+    private bool _crewOnly;
     private BoxContainer? _stack;
     private WGQuickSignalWheel? _wheel;
     private float _sinceSound = SoundGap;
@@ -77,7 +81,8 @@ public sealed partial class WGQuickSignalClientSystem : EntitySystem
         base.Initialize();
 
         SubscribeNetworkEvent<WGQuickSignalEvent>(Receive);
-        SubscribeLocalEvent<LocalPlayerDetachedEvent>(_ => _wheel?.Close());
+        SubscribeNetworkEvent<WGQuickSignalCrewEvent>(OnCrew);
+        SubscribeLocalEvent<LocalPlayerDetachedEvent>(OnDetached);
 
         CommandBinds.Builder
             .Bind(WGQuickSignalKeys.WGOpenQuickSignals, InputCmdHandler.FromDelegate(_ => ToggleWheel()))
@@ -94,6 +99,20 @@ public sealed partial class WGQuickSignalClientSystem : EntitySystem
         _stack = null;
     }
 
+    private void OnDetached(LocalPlayerDetachedEvent args)
+    {
+        _wheel?.Close();
+        _inCrew = false;
+        _crewOnly = false;
+    }
+
+    private void OnCrew(WGQuickSignalCrewEvent msg)
+    {
+        _inCrew = msg.InCrew;
+        _crewOnly &= _inCrew;
+        _wheel?.SetCrew(_inCrew, _crewOnly);
+    }
+
     /// <summary>Opens the signal wheel under the mouse, or closes it if it is open.</summary>
     public void ToggleWheel()
     {
@@ -106,14 +125,16 @@ public sealed partial class WGQuickSignalClientSystem : EntitySystem
         if (_player.LocalEntity == null)
             return;
 
-        var wheel = new WGQuickSignalWheel(_prototype);
-        wheel.OnPicked += id => RaiseNetworkEvent(new WGQuickSignalSendEvent { Signal = id });
+        var wheel = new WGQuickSignalWheel(_prototype, _inCrew, _crewOnly);
+        wheel.OnPicked += id => RaiseNetworkEvent(new WGQuickSignalSendEvent { Signal = id, CrewOnly = _crewOnly });
+        wheel.OnCrewOnly += crewOnly => _crewOnly = crewOnly;
         wheel.OnClose += () =>
         {
             if (_wheel == wheel)
                 _wheel = null;
         };
         _wheel = wheel;
+        RaiseNetworkEvent(new WGQuickSignalCrewRequestEvent());
         wheel.OpenCenteredAt(_input.MouseScreenPosition.Position / _display.ScreenSize);
     }
 
@@ -220,11 +241,14 @@ public sealed partial class WGQuickSignalClientSystem : EntitySystem
             ? notice.Sender
             : Loc.GetString("wg-quick-signal-from-ship", ("sender", notice.Sender), ("ship", notice.Ship));
 
+        var channelName = notice.CrewOnly
+            ? Loc.GetString("wg-quick-signal-channel-crew", ("channel", channel.LocalizedName))
+            : channel.LocalizedName;
         var key = notice.Located ? "wg-quick-signal-chat-located" : "wg-quick-signal-chat";
 
         var wrapped = Loc.GetString(key,
             ("color", channel.Color.ToHex()),
-            ("channel", $"\\[{channel.LocalizedName}\\]"),
+            ("channel", $"\\[{channelName}\\]"),
             ("sender", FormattedMessage.EscapeText(sender)),
             ("signalColor", signal.Color.ToHex()),
             ("signal", name),

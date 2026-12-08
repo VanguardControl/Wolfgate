@@ -14,7 +14,12 @@ public sealed class WGQuickSignalWheel : RadialMenu
     /// <summary>Raised with the signal the player picked.</summary>
     public event Action<ProtoId<WGQuickSignalPrototype>>? OnPicked;
 
-    public WGQuickSignalWheel(IPrototypeManager prototypes)
+    /// <summary>Raised when the player switches between everyone nearby, false, and their crew alone, true.</summary>
+    public event Action<bool>? OnCrewOnly;
+
+    private readonly Button _crew;
+
+    public WGQuickSignalWheel(IPrototypeManager prototypes, bool inCrew, bool crewOnly)
     {
         BackButtonStyleClass = "RadialMenuBackButton";
         CloseButtonStyleClass = "RadialMenuCloseButton";
@@ -69,5 +74,30 @@ public sealed class WGQuickSignalWheel : RadialMenu
         }
 
         AddChild(main);
+
+        // Under the ring, over the area that closes the wheel, so switching leaves the wheel open.
+        _crew = new Button
+        {
+            ToggleMode = true,
+            HorizontalAlignment = HAlignment.Center,
+            VerticalAlignment = VAlignment.Bottom,
+            ToolTip = Loc.GetString("wg-quick-signal-wheel-crew-tooltip"),
+        };
+        _crew.OnToggled += args =>
+        {
+            SetCrew(true, args.Pressed);
+            OnCrewOnly?.Invoke(args.Pressed);
+        };
+        AddChild(_crew);
+        SetCrew(inCrew, crewOnly);
+    }
+
+    /// <summary>Shows the switch to a player with a crew, set as they have it.</summary>
+    public void SetCrew(bool inCrew, bool crewOnly)
+    {
+        // The menu hides every child that isn't its ring, so this is set after adding it.
+        _crew.Visible = inCrew;
+        _crew.Pressed = crewOnly;
+        _crew.Text = Loc.GetString(crewOnly ? "wg-quick-signal-wheel-crew" : "wg-quick-signal-wheel-everyone");
     }
 }

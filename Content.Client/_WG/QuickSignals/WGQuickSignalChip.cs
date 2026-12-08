@@ -82,6 +82,8 @@ public sealed class WGQuickSignalChip : PanelContainer
                 : Loc.GetString("wg-quick-signal-from-ship", ("sender", notice.Sender), ("ship", notice.Ship)),
             ClipText = true,
         };
+        if (notice.CrewOnly)
+            from.Text = Loc.GetString("wg-quick-signal-to-crew", ("sender", from.Text));
 
         var body = new BoxContainer
         {
