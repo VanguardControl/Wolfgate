@@ -18,6 +18,14 @@ public sealed class WGQuickSignalCVars
     public static readonly CVarDef<int> PerMinute =
         CVarDef.Create("wg.quick_signals.per_minute", 10, CVar.SERVERONLY);
 
+    /// <summary>The most strangers a signal reaches, nearest first; crewmates don't count. 0 for no limit.</summary>
+    public static readonly CVarDef<int> Reach =
+        CVarDef.Create("wg.quick_signals.reach", 10, CVar.SERVERONLY);
+
+    /// <summary>The same for an urgent signal.</summary>
+    public static readonly CVarDef<int> UrgentReach =
+        CVarDef.Create("wg.quick_signals.urgent_reach", 25, CVar.SERVERONLY);
+
     /// <summary>Whether the player is sent other people's signals at all; replicated so the server skips them.</summary>
     public static readonly CVarDef<bool> Receive =
         CVarDef.Create("wg.quick_signals.receive", true, CVar.CLIENT | CVar.ARCHIVE | CVar.REPLICATED);

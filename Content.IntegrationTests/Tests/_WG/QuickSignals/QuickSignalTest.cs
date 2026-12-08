@@ -1,14 +1,18 @@
 #nullable enable
+using System.Collections.Generic;
 using System.Linq;
 using System.Numerics;
 using Content.Client._WG.QuickSignals;
 using Robust.Client.ResourceManagement;
 using Content.Server._WG.QuickSignals;
 using Content.Server._WG.Remade.Betrayal;
+using Content.Server._WG.ShipAccess;
+using Content.IntegrationTests.Tests._WG.ShipAccess;
 using Content.Server.Shuttles.Systems;
 using Content.Server.Speech.Components;
 using Content.Shared._WG.QuickSignals;
 using Content.Shared._WG.RMCCore.Deafness;
+using Content.Shared._WG.ShipAccess;
 using Content.Shared._WG.Wolfmed.Consciousness;
 using Content.Shared.Cuffs;
 using Content.Shared.Bed.Sleep;
@@ -222,6 +226,120 @@ public sealed class QuickSignalTest
             Assert.That(system.Describe(sender, radio, plain).Sender, Is.EqualTo("Alice"));
 
             entMan.DeleteEntity(sender);
+        });
+
+        await pair.CleanReturnAsync();
+    }
+
+    /// <summary>In a crowd a signal goes to the nearest strangers, an urgent one to more of them, and always to crew.</summary>
+    [Test]
+    public async Task ACrowdTakesTheNearestAndTheCrew()
+    {
+        await using var pair = await PoolManager.GetServerClient();
+        var server = pair.Server;
+        var map = await pair.CreateTestMap();
+
+        await server.WaitAssertion(() =>
+        {
+            var entMan = server.EntMan;
+            var system = entMan.System<WGQuickSignalSystem>();
+            var hands = entMan.System<SharedHandsSystem>();
+            var access = entMan.System<WGShipAccessServerSystem>();
+            var prototypes = server.ResolveDependency<IPrototypeManager>();
+            var plain = prototypes.Index(Affirmative);
+            var urgent = prototypes.Index(Help);
+            Assert.That(urgent.Urgent && !plain.Urgent);
+
+            var (sender, _) = ShipAccessTest.SpawnPersonWithCard(entMan, hands, map, "Sender", 1);
+            var (mate, _) = ShipAccessTest.SpawnPersonWithCard(entMan, hands, map, "Mate", 2);
+            entMan.System<SharedTransformSystem>().SetCoordinates(mate, new EntityCoordinates(map.MapUid, new Vector2(500f, 0f)));
+            var ship = new Entity<WGShipAccessComponent>(map.Grid.Owner, entMan.EnsureComponent<WGShipAccessComponent>(map.Grid.Owner));
+            Assert.That(access.TryAddPerson(ship, sender) && access.TryAddPerson(ship, mate));
+
+            var strangers = new List<EntityUid>();
+            for (var i = 1; i <= 4; i++)
+            {
+                strangers.Add(entMan.SpawnEntity("MobHuman", new EntityCoordinates(map.MapUid, new Vector2(i * 20f, 0f))));
+            }
+
+            // Farthest first, so the order they were heard in can't be what picks them.
+            var heard = strangers.Append(mate).Reverse().ToList();
+            var reach = server.CfgMan.GetCVar(WGQuickSignalCVars.Reach);
+            var urgentReach = server.CfgMan.GetCVar(WGQuickSignalCVars.UrgentReach);
+            try
+            {
+                server.CfgMan.SetCVar(WGQuickSignalCVars.Reach, 2);
+                server.CfgMan.SetCVar(WGQuickSignalCVars.UrgentReach, 3);
+
+                Assert.That(system.Reached(sender, plain, heard),
+                    Is.EqualTo(strangers.Take(2).Select(uid => (uid, false)).Append((mate, true))));
+                Assert.That(system.Reached(sender, urgent, heard),
+                    Is.EqualTo(strangers.Take(3).Select(uid => (uid, false)).Append((mate, true))));
+
+                server.CfgMan.SetCVar(WGQuickSignalCVars.Reach, 0);
+                Assert.That(system.Reached(sender, plain, heard), Has.Count.EqualTo(5), "0 should be no limit.");
+            }
+            finally
+            {
+                server.CfgMan.SetCVar(WGQuickSignalCVars.Reach, reach);
+                server.CfgMan.SetCVar(WGQuickSignalCVars.UrgentReach, urgentReach);
+            }
+
+            foreach (var uid in strangers.Append(mate).Append(sender))
+            {
+                entMan.DeleteEntity(uid);
+            }
+        });
+
+        await pair.CleanReturnAsync();
+    }
+
+    /// <summary>On a busy channel routine signals fold into one notice; urgent ones and the crew's don't.</summary>
+    [Test]
+    public async Task ABusyChannelFoldsRoutineSignals()
+    {
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings { Connected = true });
+        var client = pair.Client;
+
+        await client.WaitAssertion(() =>
+        {
+            var system = client.System<WGQuickSignalClientSystem>();
+            system.Clear();
+            client.CfgMan.SetCVar(WGQuickSignalCVars.Sound, false);
+
+            try
+            {
+                var source = 0;
+                WGQuickSignalEvent From(ProtoId<WGQuickSignalPrototype> signal) =>
+                    new() { Signal = signal, Sender = "Tester", Source = ++source };
+
+                for (var i = 0; i < WGQuickSignalClientSystem.BusyAfter; i++)
+                {
+                    system.Receive(From(Affirmative));
+                }
+
+                Assert.That(system.Chips, Has.Count.EqualTo(3));
+                Assert.That(system.Folded, Is.Zero);
+
+                system.Receive(From(Affirmative));
+                system.Receive(From(Affirmative));
+                Assert.That(system.Chips, Has.Count.EqualTo(3), "A routine signal got its own notice on a busy channel.");
+                Assert.That(system.Folded, Is.EqualTo(2));
+
+                system.Receive(From(Help));
+                Assert.That(system.Chips[^1].Signal, Is.EqualTo(Help.Id), "An urgent signal was folded away.");
+
+                var crew = From(Affirmative);
+                crew.Crew = true;
+                system.Receive(crew);
+                Assert.That(system.Chips[^1].Source, Is.EqualTo(crew.Source), "A crewmate's signal was folded away.");
+                Assert.That(system.Folded, Is.EqualTo(2));
+            }
+            finally
+            {
+                system.Clear();
+                client.CfgMan.SetCVar(WGQuickSignalCVars.Sound, true);
+            }
         });
 
         await pair.CleanReturnAsync();

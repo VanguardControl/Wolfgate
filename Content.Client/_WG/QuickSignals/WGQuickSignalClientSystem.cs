@@ -41,16 +41,30 @@ public sealed partial class WGQuickSignalClientSystem : EntitySystem
     /// <summary>Seconds between two tones, however many signals come in.</summary>
     private const float SoundGap = 1.5f;
 
+    /// <summary>This many signals inside <see cref="BusyWindow"/> seconds make the channel busy, and routine ones fold.</summary>
+    public const int BusyAfter = 3;
+
+    /// <summary>Just under three of the server's default cooldowns, so one sender alone never makes it busy.</summary>
+    private const float BusyWindow = 14.5f;
+
     private const string Channel = "Traffic";
 
     private readonly List<WGQuickSignalChip> _chips = new();
     private readonly List<WGQuickSignalMark> _marks = new();
+
+    /// <summary>Seconds since each signal shown lately came in.</summary>
+    private readonly List<float> _recent = new();
+
+    private WGQuickSignalBusyChip? _busy;
     private BoxContainer? _stack;
     private WGQuickSignalWheel? _wheel;
     private float _sinceSound = SoundGap;
 
     /// <summary>Notices on screen now, oldest first.</summary>
     public IReadOnlyList<WGQuickSignalChip> Chips => _chips;
+
+    /// <summary>Routine signals a busy channel has folded into one notice, while that is up.</summary>
+    public int Folded => _busy?.Count ?? 0;
 
     /// <summary>
     /// Where the locating signals this player received came from, for radars to draw. They are kept here, by the
@@ -105,7 +119,8 @@ public sealed partial class WGQuickSignalClientSystem : EntitySystem
 
     /// <summary>
     /// Shows a signal the server sent. The player's own comes back as a tone and a chat line, with no notice, and a
-    /// ghost, who hears every radio, gets the chat line only.
+    /// ghost, who hears every radio, gets the chat line only. Once the channel is busy, a routine signal from outside the
+    /// crew folds into one silent notice.
     /// </summary>
     public void Receive(WGQuickSignalEvent notice)
     {
@@ -117,6 +132,17 @@ public sealed partial class WGQuickSignalClientSystem : EntitySystem
 
         if (_player.LocalEntity is { } local && HasComp<GhostComponent>(local))
             return;
+
+        if (!notice.Own)
+        {
+            if (_recent.Count >= BusyAfter && !signal.Urgent && !notice.Crew)
+            {
+                Fold(notice, signal);
+                return;
+            }
+
+            _recent.Add(0f);
+        }
 
         if ((notice.Own || _sinceSound >= SoundGap) && _cfg.GetCVar(WGQuickSignalCVars.Sound))
         {
@@ -150,6 +176,21 @@ public sealed partial class WGQuickSignalClientSystem : EntitySystem
 
         while (_chips.Count > MaxChips)
             Remove(_chips[0]);
+    }
+
+    /// <summary>Counts a signal on the busy notice. A locating one still goes on the radar.</summary>
+    private void Fold(WGQuickSignalEvent notice, WGQuickSignalPrototype signal)
+    {
+        if (notice.Located)
+            Mark(notice, signal);
+
+        if (_busy == null)
+        {
+            _busy = new WGQuickSignalBusyChip(_prototype.Index<RadioChannelPrototype>(Channel).Color);
+            EnsureStack().AddChild(_busy);
+        }
+
+        _busy.Add();
     }
 
     /// <summary>Marks a locating signal for radars, in place of the mark this sender's last one left.</summary>
@@ -208,6 +249,17 @@ public sealed partial class WGQuickSignalClientSystem : EntitySystem
                 _marks.RemoveAt(i);
         }
 
+        for (var i = _recent.Count - 1; i >= 0; i--)
+        {
+            _recent[i] += frameTime;
+            if (_recent[i] >= BusyWindow)
+                _recent.RemoveAt(i);
+        }
+
+        _busy?.Tick(frameTime);
+        if (_busy is { Expired: true })
+            ClearBusy();
+
         if (_chips.Count == 0)
             return;
 
@@ -261,6 +313,12 @@ public sealed partial class WGQuickSignalClientSystem : EntitySystem
         _chips.Remove(chip);
     }
 
+    private void ClearBusy()
+    {
+        _busy?.Orphan();
+        _busy = null;
+    }
+
     /// <summary>Takes every notice down and every mark off the radars.</summary>
     public void Clear()
     {
@@ -270,6 +328,8 @@ public sealed partial class WGQuickSignalClientSystem : EntitySystem
         }
 
         _marks.Clear();
+        _recent.Clear();
+        ClearBusy();
     }
 
     private BoxContainer EnsureStack()

@@ -1,4 +1,5 @@
 # The wheel's signals, in order round it from the top. A signal with locate tells listeners where the sender is.
+# An urgent one reaches more people in a crowd.
 # The icons are white Font Awesome glyphs, this module's own or the chat box's.
 # The sounds are at matched loudness; volume evens out the two that are used in place.
 
@@ -49,6 +50,7 @@
   color: "#FF8A3D"
   icon: /Textures/_WG/QuickSignals/Icons/triangle-exclamation.svg.192dpi.png
   order: 4
+  urgent: true
   duration: 8
   sound:
     path: /Audio/_Mono/Effects/Machines/triple_beep.ogg
@@ -72,6 +74,7 @@
   color: "#FF4D4D"
   icon: /Textures/_WG/QuickSignals/Icons/life-ring.svg.192dpi.png
   order: 6
+  urgent: true
   locate: true
   duration: 12
   sound:
@@ -98,6 +101,7 @@
   color: "#F2F2F2"
   icon: /Textures/_WG/QuickSignals/Icons/hand.svg.192dpi.png
   order: 8
+  urgent: true
   duration: 8
   sound:
     path: /Audio/_WG/QuickSignals/hold_fire.ogg

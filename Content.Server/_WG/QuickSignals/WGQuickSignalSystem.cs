@@ -90,7 +90,7 @@ public sealed partial class WGQuickSignalSystem : EntitySystem
 
     /// <summary>
     /// Sends a signal from this body's shortband radio. <paramref name="listeners"/> are the bodies whose radios
-    /// picked it up, the sender left out; each one with a player who takes signals is sent the notice.
+    /// picked it up, the sender left out; those <see cref="Reached"/> picks with a player are sent the notice.
     /// </summary>
     public WGQuickSignalResult TrySend(EntityUid sender, ProtoId<WGQuickSignalPrototype> id, out List<EntityUid> listeners)
     {
@@ -133,31 +133,46 @@ public sealed partial class WGQuickSignalSystem : EntitySystem
         var notice = Describe(sender, radio, signal);
         FindListeners(sender, radio, channel, frequency, listeners);
 
+        // NPCs, and players who take no signals, don't use up the places a crowd leaves.
+        var players = new List<EntityUid>();
         foreach (var listener in listeners)
         {
             if (TryComp<ActorComponent>(listener, out var actor) &&
                 _netCfg.GetClientCVar(actor.PlayerSession.Channel, WGQuickSignalCVars.Receive))
-                RaiseNetworkEvent(notice, actor.PlayerSession);
+                players.Add(listener);
         }
 
-        if (TryComp<ActorComponent>(sender, out var own))
+        var reached = Reached(sender, signal, players);
+        foreach (var (body, crew) in reached)
         {
-            RaiseNetworkEvent(new WGQuickSignalEvent
-            {
-                Signal = notice.Signal,
-                Sender = notice.Sender,
-                Source = notice.Source,
-                Ship = notice.Ship,
-                Located = notice.Located,
-                Position = notice.Position,
-                Map = notice.Map,
-                Own = true,
-            }, own.PlayerSession);
+            Notify(body, notice, crew: crew);
         }
+
+        Notify(sender, notice, own: true);
 
         _adminLog.Add(LogType.Chat, LogImpact.Low,
-            $"Quick signal {signal.ID} from {ToPrettyString(sender):user} as {notice.Sender} on shortband, picked up by {listeners.Count}");
+            $"Quick signal {signal.ID} from {ToPrettyString(sender):user} as {notice.Sender} on shortband, sent to {reached.Count} of {players.Count} players");
         return WGQuickSignalResult.Sent;
+    }
+
+    /// <summary>Sends a body's player their own copy of a notice.</summary>
+    private void Notify(EntityUid body, WGQuickSignalEvent notice, bool own = false, bool crew = false)
+    {
+        if (!TryComp<ActorComponent>(body, out var actor))
+            return;
+
+        RaiseNetworkEvent(new WGQuickSignalEvent
+        {
+            Signal = notice.Signal,
+            Sender = notice.Sender,
+            Source = notice.Source,
+            Ship = notice.Ship,
+            Located = notice.Located,
+            Position = notice.Position,
+            Map = notice.Map,
+            Own = own,
+            Crew = crew,
+        }, actor.PlayerSession);
     }
 
     /// <summary>The radio this body would speak on shortband with: the headset it wears, or its own built-in radio.</summary>

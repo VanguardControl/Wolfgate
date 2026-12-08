@@ -32,6 +32,9 @@ public sealed class WGQuickSignalEvent : EntityEventArgs
     /// <summary>True on the copy sent back to the sender.</summary>
     public bool Own;
 
+    /// <summary>True on a crewmate's copy, which a busy channel doesn't fold away.</summary>
+    public bool Crew;
+
     /// <summary>Whether <see cref="Position"/> is set.</summary>
     public bool Located;
 

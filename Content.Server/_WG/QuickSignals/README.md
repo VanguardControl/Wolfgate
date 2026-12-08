@@ -13,7 +13,7 @@ Concern, Need assistance, Rally on me, Hold fire, Greetings and Thanks.
   Intercoms and handheld radios don't relay signals, and nothing is spoken, so languages don't matter.
 - **What a listener gets:** a notice halfway down the left of the screen for a few seconds, with the signal's icon, in its colour,
   with a tone and a line in the chat log on the Radio channel. The same sender repeating a signal counts up on the
-  notice already there. At most four notices show and one tone plays every 1.5 seconds. Notices never take the
+  notice already there. At most four notices show, besides the busy one, and one tone plays every 1.5 seconds. Notices never take the
   mouse. Ghosts get the chat line only, and the sender the tone and the chat line.
 - **Who it says it is from:** the name the radio would give, so a voice changer holds. The ship or station the sender
   is aboard follows in brackets unless the grid hides its IFF label or the sender's voice is disguised.
@@ -29,6 +29,12 @@ Concern, Need assistance, Rally on me, Hold fire, Greetings and Thanks.
   who didn't receive the signal sees no mark, and the label can only name a ship the notice already named.
 - **Limits:** one signal every `wg.quick_signals.cooldown` seconds (5) and `wg.quick_signals.per_minute` (10) in
   any minute, per body. `wg.quick_signals.enabled` turns the feature off.
+- **In a crowd:** a signal is sent to the nearest `wg.quick_signals.reach` players (10), or `urgent_reach` (25) for an
+  `urgent` one (Warning, Need assistance and Hold fire). As each signal goes to so many at most, what the average
+  player hears doesn't grow with the crowd. The sender's crew in range always gets it and takes no place: their Crew
+  Setup crew, and the owner, linked crew and allow list of any ship the sender is one of (`Reached`). On the client,
+  once three signals have come in inside 15 seconds, routine ones from outside the crew go silent and fold into one
+  "Busy channel" notice; their chat lines and radar marks stay.
 - **Who can't:** the dead, the unconscious (`MobState.Critical`), the sleeping and anyone in handcuffs. A Downed body
   can signal if it still has a hand (`HandsComponent` lists only hands that are attached and enabled); a body on its
   feet needs none, so cyborgs can signal.
@@ -53,6 +59,7 @@ in game: the module's own in `Resources/Textures/_WG/QuickSignals/Icons` and thr
 
 ### Server
 
+- [`Content.Server/_WG/QuickSignals/WGQuickSignalSystem.Crowd.cs`](WGQuickSignalSystem.Crowd.cs)
 - [`Content.Server/_WG/QuickSignals/WGQuickSignalSystem.cs`](WGQuickSignalSystem.cs)
 
 ### Shared
@@ -66,6 +73,7 @@ in game: the module's own in `Resources/Textures/_WG/QuickSignals/Icons` and thr
 
 - [`Content.Client/_WG/QuickSignals/ShuttleNavControl.QuickSignals.cs`](../../../Content.Client/_WG/QuickSignals/ShuttleNavControl.QuickSignals.cs)
 - [`Content.Client/_WG/QuickSignals/WGQuickSignalArrow.cs`](../../../Content.Client/_WG/QuickSignals/WGQuickSignalArrow.cs)
+- [`Content.Client/_WG/QuickSignals/WGQuickSignalBusyChip.cs`](../../../Content.Client/_WG/QuickSignals/WGQuickSignalBusyChip.cs)
 - [`Content.Client/_WG/QuickSignals/WGQuickSignalChip.cs`](../../../Content.Client/_WG/QuickSignals/WGQuickSignalChip.cs)
 - [`Content.Client/_WG/QuickSignals/WGQuickSignalClientSystem.cs`](../../../Content.Client/_WG/QuickSignals/WGQuickSignalClientSystem.cs)
 - [`Content.Client/_WG/QuickSignals/WGQuickSignalIcons.cs`](../../../Content.Client/_WG/QuickSignals/WGQuickSignalIcons.cs)

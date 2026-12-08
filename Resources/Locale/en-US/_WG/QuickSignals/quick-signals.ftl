@@ -25,6 +25,10 @@ wg-quick-signal-wheel-locates = { $signal } (tells everyone where you are)
 wg-quick-signal-from-ship = { $sender } ({ $ship })
 wg-quick-signal-count = x{ $count }
 wg-quick-signal-distance = { $distance } m
+wg-quick-signal-busy = { $count ->
+    [one] Busy channel: 1 more signal
+   *[other] Busy channel: { $count } more signals
+}
 wg-quick-signal-radar = { $signal }: { $sender }
 
 wg-quick-signal-chat = [color={ $color }]{ $channel } [bold]{ $sender }[/bold] signals: [color={ $signalColor }][bold]{ $signal }[/bold][/color][/color]

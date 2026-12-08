@@ -30,6 +30,10 @@ public sealed partial class WGQuickSignalPrototype : IPrototype
     [DataField]
     public bool Locate;
 
+    /// <summary>Reaches more people in a crowd, and a busy channel doesn't fold it away.</summary>
+    [DataField]
+    public bool Urgent;
+
     /// <summary>Seconds the notice stays up.</summary>
     [DataField]
     public float Duration = 6f;
