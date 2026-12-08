@@ -4,6 +4,7 @@ using System.Numerics;
 using Content.Server._WG.ShipPa;
 using Content.Server.Power.Components;
 using Content.Server._WG.Shuttles.Systems;
+using Content.Server.Shuttles;
 using Content.Server.Shuttles.Components;
 using Content.Shared._WG.CCVar;
 using Content.Shared._WG.ShipPa;
@@ -388,6 +389,52 @@ public sealed class CollisionWarningTest
         });
 
         await server.RemoveAllDummySessions();
+        await pair.CleanReturnAsync();
+    }
+
+    /// <summary>A ship nobody is on is still swept while someone flies it from another ship's drone console.</summary>
+    [Test]
+    public async Task RemotelyFlownShipIsSwept()
+    {
+        await using var pair = await PoolManager.GetServerClient();
+        var server = pair.Server;
+        var map = await pair.CreateTestMap();
+        var entManager = server.EntMan;
+        var maps = server.System<SharedMapSystem>();
+        var physics = server.System<SharedPhysicsSystem>();
+        var transform = server.System<SharedTransformSystem>();
+        var warnings = server.System<CollisionWarningSystem>();
+
+        await server.WaitAssertion(() =>
+        {
+            entManager.DeleteEntity(map.Grid);
+
+            var ship = MakeGrid(entManager, maps, maps, map.MapId);
+            var obstacle = MakeGrid(entManager, maps, maps, map.MapId);
+            var station = MakeGrid(entManager, maps, maps, map.MapId);
+            transform.SetWorldPosition(obstacle, new Vector2(100f, 0f));
+            transform.SetWorldPosition(station, new Vector2(0f, 500f));
+
+            entManager.EnsureComponent<ShuttleComponent>(ship);
+            var helm = entManager.SpawnEntity("ComputerShuttle", new EntityCoordinates(ship, new Vector2(0.5f, 0.5f)));
+            entManager.AddComponent(helm, new NFDroneConsoleTargetComponent { Id = "WGRemote" });
+
+            var remote = entManager.SpawnEntity("ComputerShuttle", new EntityCoordinates(station, new Vector2(0.5f, 0.5f)));
+            entManager.AddComponent(remote, new NFDroneConsoleComponent { Id = "WGRemote" });
+            var remoteHelm = entManager.GetComponent<ShuttleConsoleComponent>(remote);
+
+            physics.SetBodyType(ship, BodyType.Dynamic);
+            physics.SetLinearVelocity(ship, new Vector2(100f, 0f));
+
+            warnings.Sweep(true);
+            Assert.That(entManager.HasComponent<CollisionWarningComponent>(ship), Is.False, "An empty ship was warned.");
+
+            remoteHelm.SubscribedPilots.Add(remote);
+            warnings.Sweep(true);
+            Assert.That(entManager.HasComponent<CollisionWarningComponent>(ship), Is.True, "A ship flown from a drone console wasn't warned.");
+            remoteHelm.SubscribedPilots.Clear();
+        });
+
         await pair.CleanReturnAsync();
     }
 

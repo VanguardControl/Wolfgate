@@ -36,6 +36,7 @@ public sealed partial class CollisionWarningSystem : EntitySystem
     [Dependency] private EntityLookupSystem _lookup = default!;
     [Dependency] private SharedTransformSystem _xform = default!;
     [Dependency] private ShuttleSystem _shuttle = default!;
+    [Dependency] private ShuttleConsoleSystem _console = default!;
     [Dependency] private ShipPaSystem _pa = default!;
     [Dependency] private SharedPopupSystem _popup = default!;
     [Dependency] private IPrototypeManager _proto = default!;
@@ -595,10 +596,12 @@ public sealed partial class CollisionWarningSystem : EntitySystem
         }
 
         // Someone can fly a ship from off it, at a drone console.
-        var consoles = EntityQueryEnumerator<ShuttleConsoleComponent, TransformComponent>();
-        while (consoles.MoveNext(out _, out var console, out var xform))
+        var consoles = EntityQueryEnumerator<ShuttleConsoleComponent>();
+        while (consoles.MoveNext(out var uid, out var console))
         {
-            if (console.SubscribedPilots.Count > 0 && xform.GridUid is { } grid)
+            if (console.SubscribedPilots.Count > 0
+                && _xformQuery.TryComp(_console.GetDroneConsole(uid), out var xform)
+                && xform.GridUid is { } grid)
                 _crewedGroups.Add(DockGroup(grid));
         }
     }
