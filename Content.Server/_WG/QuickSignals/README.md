@@ -11,8 +11,8 @@ Concern, Need assistance, Rally on me, Hold fire, Greetings and Thanks.
   channel's range, same frequency. The radio's own `RadioSendAttemptEvent` and `RadioReceiveAttemptEvent` are raised,
   so jammers, EMP, planet comms blackouts, solar flares and deafness stop a signal exactly where they stop speech.
   Intercoms and handheld radios don't relay signals, and nothing is spoken, so languages don't matter.
-- **What a listener gets:** a notice halfway down the left of the screen for a few seconds, with the signal's icon, in its colour,
-  with a tone and a line in the chat log on the Radio channel. The same sender repeating a signal counts up on the
+- **What a listener gets:** a notice for a few seconds, at the top of the screen, above the hands or beside the chat as
+  the player sets it (`WGQuickSignalPlacement`), in the signal's colour with its icon, along with a tone and a line in the chat log on the Radio channel. The same sender repeating a signal counts up on the
   notice already there. At most four notices show, besides the busy one, and one tone plays every 1.5 seconds. Notices never take the
   mouse. Ghosts get the chat line only, and the sender the tone and the chat line.
 - **Who it says it is from:** the name the radio would give, so a voice changer holds. The ship or station the sender
@@ -43,7 +43,7 @@ Concern, Need assistance, Rally on me, Hold fire, Greetings and Thanks.
   feet needs none, so cyborgs can signal.
 - **Opting out:** Game Options > Wolfgate > Chat > Quick signals. "Receive quick signals" is replicated
   (`wg.quick_signals.receive`), so the server sends that player nothing; the tone and the chat line have their own
-  switches.
+  switches. The notice position is set there too.
 
 Entry points: the server `WGQuickSignalSystem` (`TrySend`, `Describe`), which admin logs each signal as chat; the
 client `WGQuickSignalClientSystem` (key, wheel, notices), `WGQuickSignalWheel` and `WGQuickSignalChip`. Its options
@@ -79,13 +79,19 @@ in game: the module's own in `Resources/Textures/_WG/QuickSignals/Icons` and thr
 - [`Content.Client/_WG/QuickSignals/WGQuickSignalBusyChip.cs`](../../../Content.Client/_WG/QuickSignals/WGQuickSignalBusyChip.cs)
 - [`Content.Client/_WG/QuickSignals/WGQuickSignalChip.cs`](../../../Content.Client/_WG/QuickSignals/WGQuickSignalChip.cs)
 - [`Content.Client/_WG/QuickSignals/WGQuickSignalClientSystem.cs`](../../../Content.Client/_WG/QuickSignals/WGQuickSignalClientSystem.cs)
+- [`Content.Client/_WG/QuickSignals/WGQuickSignalClientSystem.Placement.cs`](../../../Content.Client/_WG/QuickSignals/WGQuickSignalClientSystem.Placement.cs)
 - [`Content.Client/_WG/QuickSignals/WGQuickSignalIcons.cs`](../../../Content.Client/_WG/QuickSignals/WGQuickSignalIcons.cs)
 - [`Content.Client/_WG/QuickSignals/WGQuickSignalMark.cs`](../../../Content.Client/_WG/QuickSignals/WGQuickSignalMark.cs)
+- [`Content.Client/_WG/QuickSignals/WGQuickSignalPlacement.cs`](../../../Content.Client/_WG/QuickSignals/WGQuickSignalPlacement.cs)
 - [`Content.Client/_WG/QuickSignals/WGQuickSignalWheel.cs`](../../../Content.Client/_WG/QuickSignals/WGQuickSignalWheel.cs)
 
 ### Integration tests
 
 - [`Content.IntegrationTests/Tests/_WG/QuickSignals/QuickSignalTest.cs`](../../../Content.IntegrationTests/Tests/_WG/QuickSignals/QuickSignalTest.cs)
+
+### Unit tests
+
+- [`Content.Tests/_WG/QuickSignals/WGQuickSignalPlacementTest.cs`](../../../Content.Tests/_WG/QuickSignals/WGQuickSignalPlacementTest.cs)
 
 ### Prototypes
 

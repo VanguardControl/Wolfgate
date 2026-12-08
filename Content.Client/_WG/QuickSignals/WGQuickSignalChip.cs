@@ -3,6 +3,7 @@ using Content.Shared._WG.QuickSignals;
 using Robust.Client.Graphics;
 using Robust.Client.UserInterface;
 using Robust.Client.UserInterface.Controls;
+using Robust.Shared.Utility;
 
 namespace Content.Client._WG.QuickSignals;
 
@@ -57,7 +58,7 @@ public sealed class WGQuickSignalChip : PanelContainer
 
         MouseFilter = MouseFilterMode.Ignore;
         MinWidth = 220;
-        MaxWidth = 320;
+        MaxWidth = 360;
         PanelOverride = new StyleBoxFlat
         {
             BackgroundColor = Color.Black.WithAlpha(0.75f),
@@ -79,15 +80,15 @@ public sealed class WGQuickSignalChip : PanelContainer
         heading.AddChild(title);
         heading.AddChild(_count);
 
-        var from = new Label
-        {
-            Text = notice.Ship == null
-                ? notice.Sender
-                : Loc.GetString("wg-quick-signal-from-ship", ("sender", notice.Sender), ("ship", notice.Ship)),
-            ClipText = true,
-        };
+        var sender = notice.Ship == null
+            ? notice.Sender
+            : Loc.GetString("wg-quick-signal-from-ship", ("sender", notice.Sender), ("ship", notice.Ship));
         if (notice.CrewOnly)
-            from.Text = Loc.GetString("wg-quick-signal-to-crew", ("sender", from.Text));
+            sender = Loc.GetString("wg-quick-signal-to-crew", ("sender", sender));
+
+        // A rich label, as it wraps a long name.
+        var from = new RichTextLabel { MouseFilter = MouseFilterMode.Ignore };
+        from.SetMessage(FormattedMessage.FromUnformatted(sender));
 
         var body = new BoxContainer
         {

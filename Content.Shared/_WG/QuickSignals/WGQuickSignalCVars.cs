@@ -30,6 +30,10 @@ public sealed class WGQuickSignalCVars
     public static readonly CVarDef<bool> Receive =
         CVarDef.Create("wg.quick_signals.receive", true, CVar.CLIENT | CVar.ARCHIVE | CVar.REPLICATED);
 
+    /// <summary>Where notices go, a <see cref="WGQuickSignalPlace"/>.</summary>
+    public static readonly CVarDef<int> Place =
+        CVarDef.Create("wg.quick_signals.place", (int) WGQuickSignalPlace.Top, CVar.ARCHIVE | CVar.CLIENTONLY);
+
     /// <summary>Plays a tone with each notice.</summary>
     public static readonly CVarDef<bool> Sound =
         CVarDef.Create("wg.quick_signals.sound", true, CVar.ARCHIVE | CVar.CLIENTONLY);
@@ -37,4 +41,17 @@ public sealed class WGQuickSignalCVars
     /// <summary>Writes other people's signals in the chat log as well.</summary>
     public static readonly CVarDef<bool> Chat =
         CVarDef.Create("wg.quick_signals.chat", true, CVar.ARCHIVE | CVar.CLIENTONLY);
+}
+
+/// <summary>Where on the screen quick signal notices go. Saved in the player's settings by number.</summary>
+public enum WGQuickSignalPlace
+{
+    /// <summary>The top centre, under any announcement.</summary>
+    Top = 0,
+
+    /// <summary>Above the hands, belt and bag.</summary>
+    Hands = 1,
+
+    /// <summary>Beside the chat.</summary>
+    Chat = 2,
 }

@@ -34,6 +34,7 @@
                 <CheckBox Name="SoundGhostRoleCheckBox" Text="{Loc 'ui-options-wg-sound-ghost-role'}" />
                 <Label Text="{Loc 'ui-options-wg-quick-signals'}" StyleClasses="LabelKeyText"/>
                 <CheckBox Name="QuickSignalsReceiveCheckBox" Text="{Loc 'ui-options-wg-quick-signals-receive'}" ToolTip="{Loc 'ui-options-wg-quick-signals-receive-tooltip'}" />
+                <ui:OptionDropDown Name="QuickSignalsPlaceDropDown" Title="{Loc 'ui-options-wg-quick-signals-place'}" />
                 <CheckBox Name="QuickSignalsSoundCheckBox" Text="{Loc 'ui-options-wg-quick-signals-sound'}" />
                 <CheckBox Name="QuickSignalsChatCheckBox" Text="{Loc 'ui-options-wg-quick-signals-chat'}" />
             </BoxContainer>

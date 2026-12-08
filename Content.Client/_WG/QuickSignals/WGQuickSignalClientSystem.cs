@@ -20,7 +20,7 @@ namespace Content.Client._WG.QuickSignals;
 
 /// <summary>
 /// The client's side of quick signals: the key opens the wheel under the mouse, and signals picked up over shortband
-/// stack as notices down the left of the screen, with a tone and a line in the chat log. Locating signals are also
+/// stack as notices on the screen, with a tone and a line in the chat log. Locating signals are also
 /// kept as marks for the radar (<c>ShuttleNavControl.QuickSignals.cs</c>).
 /// </summary>
 public sealed partial class WGQuickSignalClientSystem : EntitySystem
@@ -285,6 +285,9 @@ public sealed partial class WGQuickSignalClientSystem : EntitySystem
         if (_busy is { Expired: true })
             ClearBusy();
 
+        if (_stack is { Parent: not null, ChildCount: > 0 })
+            PlaceStack(_stack);
+
         if (_chips.Count == 0)
             return;
 
@@ -369,11 +372,9 @@ public sealed partial class WGQuickSignalClientSystem : EntitySystem
             MouseFilter = Control.MouseFilterMode.Ignore,
         };
 
-        // Halfway down the left edge: clear of the action bar above, the inventory below and the chips at the top.
         _ui.PopupRoot.AddChild(_stack);
-        LayoutContainer.SetAnchorPreset(_stack, LayoutContainer.LayoutPreset.CenterLeft);
-        LayoutContainer.SetGrowVertical(_stack, LayoutContainer.GrowDirection.Both);
-        LayoutContainer.SetMarginLeft(_stack, 12);
+        LayoutContainer.SetAnchorPreset(_stack, LayoutContainer.LayoutPreset.TopLeft);
+        PlaceStack(_stack);
         return _stack;
     }
 }
