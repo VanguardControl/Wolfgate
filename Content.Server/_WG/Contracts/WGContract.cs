@@ -25,6 +25,9 @@ public sealed class WGContract
     /// <summary>Courier pickup station; null for the board.</summary>
     public EntityUid? Origin;
 
+    /// <summary>The station its cargo was left at when it started, its origin's or its board's; null if none was.</summary>
+    public EntityUid? Pickup;
+
     /// <summary>Delivery station; null for the board.</summary>
     public EntityUid? Destination;
 
@@ -66,11 +69,20 @@ public sealed class WGContract
     public int? PlanetSite;
     public Box2i? SiteBounds;
 
+    /// <summary>The middle of the claimed site's buildings, where natives are set down before the objective is.</summary>
+    public Vector2i? SiteFocus;
+
     /// <summary>Ground chunks held loaded while the contract holds its planet site.</summary>
     public List<Vector2i> HeldChunks = new();
 
     /// <summary>A chain link's site, held for it from the link before so the crew builds on the same ground.</summary>
     public int? PreferredSite;
+
+    /// <summary>The cavern map a cavern contract's chamber is on, while it holds one; its bounds are <see cref="SiteBounds"/>.</summary>
+    public EntityUid? CavernGrid;
+
+    /// <summary>A world's ground whose cargo hubs and outpost pads take this contract's delivery, besides its destination.</summary>
+    public EntityUid? TurnInGround;
 
     /// <summary>A picket's failed raider spawns so far.</summary>
     public int RaiderTries;
