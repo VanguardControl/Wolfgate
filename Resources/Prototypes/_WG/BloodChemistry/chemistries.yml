@@ -55,7 +55,7 @@
   advice: wg-blood-chemistry-ammonoglobin-advice
   reagent: AmmoniaBlood
   otherReagents: [ AvaliBlood ]
-  species: [ Vox, Resomi, Hydrakin, Avali ]
+  species: [ Vox, Resomi, Avali ]
   restoration: [ Amoxla, Ammonia ] # Amoxla first: the primary treatment
   routes:
   - !type:WGBloodRouteDiet
@@ -228,7 +228,7 @@
     reagents: [ Vinegar, JuiceLemon, JuiceLime ]
 
 # Cold damage starts at 260 K on most bodies. Asakim take it from 285 K, above the bound of 280.15 K (7 C). Avali
-# (261 K) and Hydrakin (210 K) rest below it, so the route would never switch off for them.
+# rest below it at 261 K, so the route would never switch off for them.
 - type: wgBloodChemistry
   id: WGBloodChemistryCryoglobin
   name: wg-blood-chemistry-cryoglobin-name
@@ -236,7 +236,7 @@
   advice: wg-blood-chemistry-cryoglobin-advice
   reagent: WGCryoglobinBlood
   pickable: true
-  speciesBlacklist: [ Asakim, Avali, Hydrakin ]
+  speciesBlacklist: [ Asakim, Avali ]
   restoration: [ Oxygen ]
   routes:
   - !type:WGBloodRouteTemperature

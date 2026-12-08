@@ -22,8 +22,8 @@ still takes nothing but deep-blue. The chemistry only decides what else rebuilds
 `WGRestoresBlood` condition, which passes when the reagent being metabolised is in the body's chemistry's `restoration`
 list. With `restores: false` it passes for every other body, which is how copper, sulfur, ammonia, liquid nitrogen and
 Amoxla spare the bodies they restore and still hurt the rest. Iron and copper were gated by organ type before; a Human
-who picks Haemocyanin is restored by copper, not iron. The standard amount is 0.4 a tick. Ammonoglobin (Vox, Resomi,
-Hydrakin and Avali, whose `AvaliBlood` shares the chemistry) takes Amoxla at 3 and ammonia at 0.2.
+who picks Haemocyanin is restored by copper, not iron. The standard amount is 0.4 a tick. Ammonoglobin (Vox, Resomi
+and Avali, whose `AvaliBlood` shares the chemistry) takes Amoxla at 3 and ammonia at 0.2.
 
 **Natural routes.** `BloodstreamSystem.Update` calls `WGBloodChemistrySystem.NaturalRegen` from its regeneration step,
 so a route only costs anything for a living body short of blood, once per bloodstream update. Each route whose condition
