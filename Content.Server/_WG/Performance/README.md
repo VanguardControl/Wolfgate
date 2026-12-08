@@ -95,11 +95,11 @@ Small fixes for hot spots found in live server profiles, kept as narrow hooks in
 - `IgnitionSourceSystem` walks only lit sources (`WGLit`), and a ship's shield follows it with one transform call.
 - More one-second jobs stop landing on one tick: Wolfmed body ticks are spread with `WGTickSpread`, and encounter
   zones, ship status, crew ship status, cargo load and thermal signatures each start on their own part of the second.
-- AI ship steering works once every other tick and holds its input between (`ShipSteeringSystem`), and `FlammableSystem`
+- AI ship steering works every other tick and holds its input between (`ShipSteeringSystem`), and `FlammableSystem`
   looks for what's due every third tick.
 - NPC ship crews cost less in a fleet fight. A gunner's costlier post checks and target re-checks run four times a second
   (`WGGunnerDutySystem.HoldsPost`), guns are aimed every other tick (`ShipTargetingSystem.WGAimPeriod`; a shot attempt
-  lasts 0.2 s, so firing doesn't stop between), and steering runs its area searches every other turn and skips the
+  lasts 0.2 s, so firing doesn't stop between), and steering runs its area searches every third turn and skips the
   sector maths when nothing is near.
 - `WGDeletedRefStateSystem` hand-writes the state of components whose references can outlive what they point at
   (projectiles, deeds, guest access, station grids). A generated state logged an error with a stack trace per deleted
@@ -620,11 +620,10 @@ the navmesh 12 to 16, and fire up to 15 late in round 467.
 - [`Content.Server/_Mono/NPC/HTN/ShipSteeringSystem.cs`](../../_Mono/NPC/HTN/ShipSteeringSystem.cs)
   - how often steering works out a new input
   - how many steering turns one area search for obstacles lasts
-  - steering works on one physics step every other tick and holds its input between
+  - steering works every other tick and holds its input between, saving its scans
   - holds this pilot's last obstacle search
-  - this input holds for every physics step of the turn
+  - this input holds for the whole turn
   - held until the next turn
-  - later physics steps this tick reuse it
   - the area searches run every few turns; what they found is looked at again every turn
   - fills the kept set, was a new one per search
   - end of the area searches

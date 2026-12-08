@@ -26,7 +26,7 @@ public sealed partial class ShipSteeringSystem : EntitySystem
     // WOLFGATE(Performance): how often steering works out a new input
     private const int WGSteeringPeriod = 2;
     // WOLFGATE(Performance): how many steering turns one area search for obstacles lasts
-    private const int WGScanTurns = 2;
+    private const int WGScanTurns = 3;
     [Dependency] private Robust.Shared.Timing.IGameTiming _wgTiming = default!;
 
     [Dependency] private EntityLookupSystem _lookup = default!;
@@ -65,9 +65,8 @@ public sealed partial class ShipSteeringSystem : EntitySystem
 
     private void OnSteererGetInputs(Entity<ShipSteererComponent> ent, ref GetShuttleInputsEvent args)
     {
-        // WOLFGATE(Performance) START: steering works on one physics step every other tick and holds its input between
-        if (ent.Comp.WGLastInput is { } held
-            && (ent.Comp.WGSteeredTick == _wgTiming.CurTick || !WGTickSpread.Due(ent, _wgTiming.CurTick, WGSteeringPeriod)))
+        // WOLFGATE(Performance) START: steering works every other tick and holds its input between, saving its scans
+        if (ent.Comp.WGLastInput is { } held && !WGTickSpread.Due(ent, _wgTiming.CurTick, WGSteeringPeriod))
         {
             args.GotInput = true;
             args.Input = held;
@@ -174,12 +173,11 @@ public sealed partial class ShipSteeringSystem : EntitySystem
 
             RotationCompensation = ref ent.Comp.RotationCompensation,
 
-            FrameTime = (float) _wgTiming.TickPeriod.TotalSeconds * WGSteeringPeriod // WOLFGATE(Performance): this input holds for every physics step of the turn
+            FrameTime = args.FrameTime * WGSteeringPeriod // WOLFGATE(Performance): this input holds for the whole turn
         };
 
         args.Input = ProcessMovement(ref context, config);
         ent.Comp.WGLastInput = args.Input; // WOLFGATE(Performance): held until the next turn
-        ent.Comp.WGSteeredTick = _wgTiming.CurTick; // WOLFGATE(Performance): later physics steps this tick reuse it
     }
 
     /// <summary>
