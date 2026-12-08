@@ -24,7 +24,7 @@ public sealed partial class WGGroundCoverSystem
     {
         "Blood", "CopperBlood", "InsectBlood", "AmmoniaBlood", "ZombieBlood",
         "WGChlorocruorinBlood", "WGHaemerythrinBlood", "WGPinnaglobinBlood", "WGMelanocruorinBlood", "WGCoboglobinBlood",
-        "WGHaemovanadinBlood", "WGGlacialBlood",
+        "WGHaemovanadinBlood", "WGCryoglobinBlood",
     };
 
     private static readonly TimeSpan LiquidInterval = TimeSpan.FromSeconds(2);

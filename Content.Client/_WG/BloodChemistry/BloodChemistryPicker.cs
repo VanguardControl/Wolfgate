@@ -11,7 +11,10 @@ using Robust.Shared.Utility;
 
 namespace Content.Client._WG.BloodChemistry;
 
-/// <summary>Body card dropdown for the character's blood chemistry, with the picked one's colour, cure and blurb.</summary>
+/// <summary>
+/// Body card dropdown for the character's blood chemistry, with the picked one's colour, cure and blurb, and the reason
+/// when the character has no choice.
+/// </summary>
 public sealed class BloodChemistryPicker : BoxContainer
 {
     [Dependency] private IPrototypeManager _proto = default!;
@@ -21,6 +24,7 @@ public sealed class BloodChemistryPicker : BoxContainer
 
     private readonly OptionButton _options;
     private readonly StyleBoxFlat _swatchBox = new();
+    private readonly Label _locked;
     private readonly Label _restoredBy;
     private readonly RichTextLabel _description;
 
@@ -60,6 +64,13 @@ public sealed class BloodChemistryPicker : BoxContainer
             },
         });
 
+        _locked = new Label
+        {
+            StyleClasses = { StyleBase.StyleClassLabelSubText },
+            Visible = false,
+        };
+        AddChild(_locked);
+
         _restoredBy = new Label
         {
             StyleClasses = { StyleBase.StyleClassLabelSubText },
@@ -89,11 +100,19 @@ public sealed class BloodChemistryPicker : BoxContainer
         AddChild(_description);
     }
 
-    /// <summary>Lists the species' own chemistry and the ones it may pick, and shows the pick without raising <see cref="OnChemistryChanged"/>.</summary>
+    /// <summary>
+    /// Lists the species' own chemistry and the ones it may pick, and shows the pick without raising
+    /// <see cref="OnChemistryChanged"/>. A <paramref name="locked"/> reason is shown and the dropdown can't be opened.
+    /// </summary>
     public void SetChemistries(WGBloodChemistryPrototype native,
         List<WGBloodChemistryPrototype> offered,
-        ProtoId<WGBloodChemistryPrototype>? pick)
+        ProtoId<WGBloodChemistryPrototype>? pick,
+        string? locked = null)
     {
+        _options.Disabled = locked != null;
+        _locked.Text = locked;
+        _locked.Visible = locked != null;
+
         _native = native;
         _offered.Clear();
         _offered.AddRange(offered);
