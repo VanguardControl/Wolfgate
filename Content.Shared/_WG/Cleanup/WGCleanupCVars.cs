@@ -8,18 +8,18 @@ public sealed class WGCleanupCVars
 {
     /// <summary>
     /// Seconds between grid cleanup passes, and the time each pass adds to a grid's mono.grid_cleanup_duration timer.
-    /// Zero or less turns the passes off. Read when a pass starts.
+    /// Zero or less turns the passes off.
     /// </summary>
     public static readonly CVarDef<float> GridInterval =
         CVarDef.Create("wg.cleanup.grid_interval", 300f, CVar.SERVERONLY);
 
-    /// <summary>Seconds between mob cleanup passes. Zero or less turns the passes off. Read when a pass starts.</summary>
+    /// <summary>Seconds between mob cleanup passes. Zero or less turns the passes off.</summary>
     public static readonly CVarDef<float> MobInterval =
         CVarDef.Create("wg.cleanup.mob_interval", 300f, CVar.SERVERONLY);
 
     /// <summary>
     /// Seconds between space cleanup passes, each of which walks every entity with physics. Zero or less turns the
-    /// passes off and leaves impact sweeps on. Read when a pass starts.
+    /// passes off and leaves impact sweeps on.
     /// </summary>
     public static readonly CVarDef<float> SpaceInterval =
         CVarDef.Create("wg.cleanup.space_interval", 600f, CVar.SERVERONLY);

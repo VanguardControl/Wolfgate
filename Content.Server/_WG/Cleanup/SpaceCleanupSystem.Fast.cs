@@ -36,11 +36,11 @@ public sealed partial class SpaceCleanupSystem
     internal int WGPendingSweeps => _sweepQueue.Count;
 
     /// <summary>
-    /// Whether a sweep is worth queuing: a real radius, an aggression that isn't negative, and no waiting sweep that
-    /// already covers its centre. One ramming raises a run of impacts a few tiles apart. The centre is fixed to the
+    /// Whether a sweep is worth queuing: a real radius, an aggression that isn't negative, and no waiting sweep, due
+    /// no later, that already covers its centre. One ramming raises a run of impacts a few tiles apart. The centre is fixed to the
     /// map, since the hull it was given on has moved on by the time the sweep runs.
     /// </summary>
-    private bool WGAcceptSweep(ref EntityCoordinates coordinates, float radius, float aggression)
+    private bool WGAcceptSweep(ref EntityCoordinates coordinates, TimeSpan time, float radius, float aggression)
     {
         if (!float.IsFinite(radius) || radius <= 0f || !float.IsFinite(aggression) || aggression < 0f)
             return false;
@@ -51,9 +51,10 @@ public sealed partial class SpaceCleanupSystem
 
         coordinates = new EntityCoordinates(_map.GetMapOrInvalid(centre.MapId), centre.Position);
 
-        foreach (var (coord, _, queuedRadius, queuedAggression) in _sweepQueue)
+        foreach (var (coord, queuedTime, queuedRadius, queuedAggression) in _sweepQueue)
         {
             if (coord.EntityId == coordinates.EntityId
+                && queuedTime <= time
                 && queuedRadius >= radius
                 && queuedAggression <= aggression
                 && (coord.Position - coordinates.Position).LengthSquared() <= radius * radius * 0.25f)

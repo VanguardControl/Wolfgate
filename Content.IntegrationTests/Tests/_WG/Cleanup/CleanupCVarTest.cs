@@ -74,6 +74,15 @@ public sealed class CleanupCVarTest
         await server.WaitAssertion(() =>
             Assert.That(entMan.EntityExists(junk), Is.False, "The sweep never ran."));
 
+        await server.WaitAssertion(() =>
+        {
+            var before = space.WGPendingSweeps;
+            space.QueueSweep(centre, TimeSpan.FromSeconds(SweepDelay), 10f, 1f);
+            space.QueueSweep(centre, TimeSpan.Zero, 10f, 1f);
+            Assert.That(space.WGPendingSweeps, Is.EqualTo(before + 2), "A sweep due sooner was dropped for one due later.");
+        });
+        await pair.RunSeconds(SweepDelay + 1f);
+
         await server.WaitPost(() => cfg.SetCVar(WGCleanupCVars.SpaceInterval, WGCleanupCVars.SpaceInterval.DefaultValue));
         await pair.CleanReturnAsync();
     }
@@ -201,6 +210,15 @@ public sealed class CleanupCVarTest
 
             Assert.DoesNotThrow(() => cfg.SetCVar(MonoCVars.GridCleanupDuration, float.NaN));
             Assert.That(GetsCleaned(cleanup, hull), Is.False, "A duration that isn't a number should never end.");
+            // Huge steps on a tiny scale, against a wait that never ends.
+            cfg.SetCVar(MonoCVars.GridCleanupAggressiveTiles, int.MaxValue);
+            for (var i = 0; i < 50; i++)
+            {
+                Assert.That(cleanup.WGShouldEntityCleanup(hull), Is.False, "A wait that never ends ended.");
+            }
+
+            cfg.SetCVar(MonoCVars.GridCleanupAggressiveTiles, MonoCVars.GridCleanupAggressiveTiles.DefaultValue);
+
             Assert.DoesNotThrow(() => cfg.SetCVar(MonoCVars.GridCleanupDuration, float.MaxValue));
             Assert.That(GetsCleaned(cleanup, hull), Is.False);
             cfg.SetCVar(MonoCVars.GridCleanupDuration, MonoCVars.GridCleanupDuration.DefaultValue);

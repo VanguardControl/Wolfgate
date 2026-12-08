@@ -24,7 +24,7 @@ public abstract partial class BaseCleanupSystem<TComp>
     /// <summary>Starts the next pass on the next update, for tests.</summary>
     internal void WGRestartPass()
     {
-        _checkQueue.Clear();
+        WGDropPass();
         _nextCleanup = TimeSpan.Zero;
     }
 
@@ -54,7 +54,14 @@ public abstract partial class BaseCleanupSystem<TComp>
         if (!_wgPassesOff)
             return false;
 
-        _checkQueue.Clear();
+        WGDropPass();
         return true;
+    }
+
+    /// <summary>Drops what is left of the pass in progress, and the time saved up to spend on it.</summary>
+    private void WGDropPass()
+    {
+        _checkQueue.Clear();
+        _cleanupAccumulator = TimeSpan.Zero;
     }
 }

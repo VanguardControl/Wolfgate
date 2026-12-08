@@ -63,6 +63,7 @@ public sealed partial class GridCleanupSystem : BaseCleanupSystem<MapGridCompone
         if (HasComp<MapComponent>(uid) // if we're a planetmap ignore
             || HasComp<MapGridComponent>(parent) // do not delete anything on planetmaps either
             || _immuneQuery.HasComp(uid)
+            || _duration == WGNever // WOLFGATE(Cleanup): a wait that never ends
             || !(scale > 0f) // WOLFGATE(Cleanup): no tiles or a negative tile cvar would divide the timer step by zero or run it backwards
             || !state.IgnoreIFF && TryComp<IFFComponent>(uid, out var iff) && (iff.Flags & IFFFlags.HideLabel) == 0 // delete only if IFF off
             || _cleanup.HasNearbyPlayers(xform.Coordinates, state.DistanceOverride ?? _maxDistance * scale * scale) // square it
@@ -74,7 +75,7 @@ public sealed partial class GridCleanupSystem : BaseCleanupSystem<MapGridCompone
             return false;
         }
         // WOLFGATE(Cleanup) START: a deeded ship is kept, its timer held at zero, while an owner is in the round
-        else if (WGOwnerKeeps((uid, state), WGPassStep * state.CleanupAcceleration / scale))
+        else if (WGOwnerKeeps((uid, state), WGStep(state.CleanupAcceleration, scale)))
         {
             return false;
         }
@@ -82,7 +83,7 @@ public sealed partial class GridCleanupSystem : BaseCleanupSystem<MapGridCompone
         // see if we should update timer or just be deleted
         else if (state.CleanupAccumulator < _duration)
         {
-            state.CleanupAccumulator += WGPassStep * state.CleanupAcceleration / scale; // WOLFGATE(Cleanup): the interval this pass started with
+            state.CleanupAccumulator += WGStep(state.CleanupAcceleration, scale); // WOLFGATE(Cleanup): by the interval this pass started with, without overflowing
             return false;
         }
 

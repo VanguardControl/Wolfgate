@@ -198,10 +198,9 @@ public sealed partial class SpaceCleanupSystem : BaseCleanupSystem<PhysicsCompon
     public void QueueSweep(EntityCoordinates coordinates, TimeSpan time, float radius, float aggression)
     {
         // WOLFGATE(Cleanup) START: the caller passes a delay, which read as a time on the clock ran every sweep at once
-        if (!WGAcceptSweep(ref coordinates, radius, aggression))
-            return;
-
         time += _timing.CurTime;
+        if (!WGAcceptSweep(ref coordinates, time, radius, aggression))
+            return;
         // WOLFGATE END
         _sweepQueue.Add((coordinates, time, radius, aggression));
     }

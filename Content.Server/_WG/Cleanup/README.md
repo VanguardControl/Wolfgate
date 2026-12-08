@@ -23,8 +23,9 @@ Keeps Mono's cleanup systems (`Content.Server/_Mono/Cleanup`) safe and cheap at 
 
 ## CVars
 
-Distances are metres, times seconds, values spesos. Every one applies as soon as it is set, except that an interval
-is read when the next pass starts.
+Distances are metres, times seconds, values spesos. Every one applies as soon as it is set: a shorter interval brings the
+next pass forward, and zero drops the pass in progress. Only a grid pass already running still counts as the interval it
+started with.
 
 | CVar | Default | What it does |
 |---|---|---|
@@ -86,11 +87,12 @@ the ramming was, wherever the ship is by then.
 - [`Content.Server/_Mono/Cleanup/GridCleanupSystem.cs`](../../_Mono/Cleanup/GridCleanupSystem.cs)
   - a duration that isn't a number never ends, where it left the old one running
   - the hard-coded 300 s as a cvar
+  - a wait that never ends
   - no tiles or a negative tile cvar would divide the timer step by zero or run it backwards
   - a max value that isn't a number keeps the grid
   - nothing to keep it from
   - a deeded ship is kept, its timer held at zero, while an owner is in the round
-  - the interval this pass started with
+  - by the interval this pass started with, without overflowing
 - [`Content.Server/_Mono/Cleanup/MobCleanupSystem.cs`](../../_Mono/Cleanup/MobCleanupSystem.cs): the hard-coded 300 s as a cvar
 - [`Content.Server/_Mono/Cleanup/SpaceCleanupSystem.cs`](../../_Mono/Cleanup/SpaceCleanupSystem.cs)
   - the 600 s above as a cvar
