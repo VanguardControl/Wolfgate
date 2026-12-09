@@ -1,6 +1,7 @@
 using System.Linq;
 using Content.Shared._WG.Modsuits.Components;
 using Content.Shared._WG.Modsuits.Modules;
+using Content.Shared.Item;
 using Content.Shared.Storage;
 using Content.Shared.Storage.EntitySystems;
 using Robust.Shared.Prototypes;
@@ -40,8 +41,7 @@ public sealed partial class ModSuitSystem
 
         foreach (var part in ent.Comp.PartEntities.Values.ToArray())
         {
-            if (TryComp<ModPartComponent>(part, out var partComp))
-                DropStoredClothing((part, partComp));
+            EmptyPart(ent, part);
             PredictedDel(part);
         }
         ent.Comp.PartEntities.Clear();
@@ -129,12 +129,30 @@ public sealed partial class ModSuitSystem
         foreach (var module in shed)
         {
             DetachModule(ent, module);
-            if (!TryComp<StorageComponent>(ent, out var storage)
-                || !_storage.Insert(ent, module, out _, storageComp: storage, playSound: false))
-                _transform.DropNextTo(module.Owner, ent.Comp.Wearer ?? ent.Owner);
-
+            StowOrDrop(ent, module);
             removed?.Add(module);
         }
+    }
+
+    /// <summary>Takes out whatever a part holds, such as a gas tank, a hat or clothing it displaced.</summary>
+    private void EmptyPart(Entity<ModSuitComponent> ent, EntityUid part)
+    {
+        foreach (var container in _container.GetAllContainers(part).ToArray())
+        {
+            foreach (var item in container.ContainedEntities.ToArray())
+            {
+                if (HasComp<ItemComponent>(item) && _container.Remove(item, container, force: true))
+                    StowOrDrop(ent, item);
+            }
+        }
+    }
+
+    /// <summary>Puts an item in the suit's storage, or next to whoever wears the suit if it doesn't fit.</summary>
+    private void StowOrDrop(Entity<ModSuitComponent> ent, EntityUid item)
+    {
+        if (!TryComp<StorageComponent>(ent, out var storage)
+            || !_storage.Insert(ent, item, out _, storageComp: storage, playSound: false))
+            _transform.DropNextTo(item, ent.Comp.Wearer ?? ent.Owner);
     }
 
     /// <summary>Whether an inbuilt module duplicates or excludes this removable one, as installing it would check.</summary>

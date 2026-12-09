@@ -76,6 +76,10 @@ public sealed class ModReplateTest
             var cargo = entMan.SpawnEntity("Wrench", coords);
             Assert.That(storage.Insert(suit, cargo, out _, playSound: false), "the suit's storage should take a wrench");
 
+            var tank = entMan.SpawnEntity("EmergencyOxygenTankFilled", coords);
+            Assert.That(storage.Insert(modSuit.GetPart(ent, "outerClothing")!.Value, tank, out _, playSound: false),
+                "the chestplate should hold a tank");
+
             var oldParts = loader.Parts.Keys.Select(slot => modSuit.GetPart(ent, slot)).ToList();
             Assert.That(oldParts, Has.None.Null);
 
@@ -130,6 +134,7 @@ public sealed class ModReplateTest
                     Assert.That(modules, Does.Not.Contain(module));
                 }
 
+                Assert.That(entMan.Deleted(tank), Is.False, "a tank in the old chestplate should survive the replate");
                 Assert.That(containers.TryGetContainingContainer(cargo, out var holder) && holder.Owner == suit,
                     "storage contents should survive the replate");
             });
