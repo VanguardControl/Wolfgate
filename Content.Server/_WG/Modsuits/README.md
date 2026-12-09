@@ -40,6 +40,13 @@ installed into the unit and spend the core's charge while they run.
   can't fit leave newest first (never storage modules) into the suit's storage or next to it. Groundwork for
   Proteans, who grow their own plates.
 
+- **Supply.** Suits come only from Proteans, so nothing prints, sells or drops a control unit, shell, suit part or
+  core (`ModsuitLockTest`). What sold or dropped a suit hands out its plating instead, and platings and modules
+  stay in research, lathes, uplinks and shops; cargo sells four civilian platings as `WGModsuitKit`. A plating is a
+  child of `WGBaseModsuitPlating`, which adds its examine hint. The `WGModsuitPlating*` ones belong to suits that
+  were never built by hand: they have no construction graph edge, and `patterns.py` lists them in `PLATINGS`. Job
+  loadouts and emergency-response gear still hand out whole suits.
+
 Entry points: `ModSuitComponent`, `ModModuleComponent`, `ModPartComponent`, `ModThemePrototype`,
 `ModSuitSystem` (parts, activation, power, modules, UI), the module systems under
 `Content.Shared/_WG/Modsuits/Modules`, and `ModSuitWindow` with `ModSuitVisualizerSystem` on the client.
@@ -52,8 +59,7 @@ elite, loader and mining) and the Einstein Engines emergency-response suits (Apo
 Praetorian and the engineering, janitorial, leader, medical and security Responsory suits) live in
 `Resources/Prototypes/_WG/Modsuits`. Their sprites stay in the existing `_Goobstation` modsuit RSIs, while
 the Einstein Engines suits use `_EinsteinEngines/Clothing/NanoTrasen/Modsuits`; the module icon set and the
-new themed suit RSIs were imported with their `meta.json` files. A construction kit is sold from the cargo
-console as `WGModsuitKit`, and John Wolfgate stocks the standard, microreactor and plasma cores. GoobStation's
+new themed suit RSIs were imported with their `meta.json` files. GoobStation's
 Waddle, quick-carry, restraint-assist, auto-injector and standing-up support code lives under `Support`,
 adapted to this codebase's status effect, solution and standing systems. PR 7509 added the utility,
 magnetic-harness, kinesis, recycler, projectile-dampener and shooting-assistant module families; its radial
@@ -175,6 +181,7 @@ module that grips the void like magboots grip a hull.
 
 - [`Content.IntegrationTests/Tests/_WG/Modsuits/ModPatternTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Modsuits/ModPatternTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Modsuits/ModReplateTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Modsuits/ModReplateTest.cs)
+- [`Content.IntegrationTests/Tests/_WG/Modsuits/ModsuitLockTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Modsuits/ModsuitLockTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Modsuits/ModsuitModulesContentTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Modsuits/ModsuitModulesContentTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Modsuits/ModsuitModuleTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Modsuits/ModsuitModuleTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Modsuits/ModSuitWindowTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Modsuits/ModSuitWindowTest.cs)
@@ -206,6 +213,7 @@ module that grips the void like magboots grip a hull.
 
 - [`Resources/Locale/en-US/_WG/Modsuits/modsuit.ftl`](../../../Resources/Locale/en-US/_WG/Modsuits/modsuit.ftl)
 - [`Resources/Locale/en-US/_WG/Modsuits/patterns.ftl`](../../../Resources/Locale/en-US/_WG/Modsuits/patterns.ftl)
+- [`Resources/Locale/en-US/_WG/Modsuits/platings.ftl`](../../../Resources/Locale/en-US/_WG/Modsuits/platings.ftl)
 
 ### Textures
 
@@ -254,8 +262,14 @@ module that grips the void like magboots grip a hull.
 - [`Resources/Audio/_Goobstation/Items/Modsuit/sonic_jackhammer.ogg`](../../../Resources/Audio/_Goobstation/Items/Modsuit/sonic_jackhammer.ogg): MODsuit module sounds ported from GoobStation.
 - [`Resources/Audio/_Goobstation/Machines/ErrorBeep2.wav`](../../../Resources/Audio/_Goobstation/Machines/ErrorBeep2.wav): MODsuit module sounds ported from GoobStation.
 - [`Resources/Audio/_Goobstation/Machines/MaxTempAlertCut.wav`](../../../Resources/Audio/_Goobstation/Machines/MaxTempAlertCut.wav): MODsuit module sounds ported from GoobStation.
+- [`Resources/Prototypes/_Goobstation/Catalog/Cargo/cargo_science.yml`](../../../Resources/Prototypes/_Goobstation/Catalog/Cargo/cargo_science.yml): cargo no longer sells MOD cores
+- [`Resources/Prototypes/_Goobstation/Catalog/selectable_sets.yml`](../../../Resources/Prototypes/_Goobstation/Catalog/selectable_sets.yml): the selector offers the plating instead of the suit
 - [`Resources/Prototypes/_Goobstation/Recipes/Lathes/robotics.yml`](../../../Resources/Prototypes/_Goobstation/Recipes/Lathes/robotics.yml): MODsuit recipes moved to _WG/Modsuits.
 - [`Resources/Prototypes/_Goobstation/tags.yml`](../../../Resources/Prototypes/_Goobstation/tags.yml): MODsuit tags moved to _WG/Modsuits.
+- [`Resources/Prototypes/_Mono/Catalogs/selectable_sets.yml`](../../../Resources/Prototypes/_Mono/Catalogs/selectable_sets.yml)
+  - the selector offers the plating instead of the suit
+  - modsuits come only from Proteans, so the kit holds the plating
+- [`Resources/Prototypes/_Mono/Catalogs/uplink_catalog.yml`](../../../Resources/Prototypes/_Mono/Catalogs/uplink_catalog.yml): sells the Rogue plating, under its own name, instead of the suit
 - [`Resources/Prototypes/_Mono/Entities/Clothing/Back/modsuit.yml`](../../../Resources/Prototypes/_Mono/Entities/Clothing/Back/modsuit.yml)
   - the native module system owns the suit parts
   - premade suits come with basic modules, crafted ones come empty
@@ -283,7 +297,18 @@ module that grips the void like magboots grip a hull.
 - [`Resources/Prototypes/_Mono/Loadouts/MedicalDispatch/bags.yml`](../../../Resources/Prototypes/_Mono/Loadouts/MedicalDispatch/bags.yml)
   - Adjust price for loadouts
   - Add sanitater and standard modsuit to loadouts
+- [`Resources/Prototypes/_Mono/Recipes/Lathes/clothing-modsuit.yml`](../../../Resources/Prototypes/_Mono/Recipes/Lathes/clothing-modsuit.yml): prints the plating instead of the suit
+- [`Resources/Prototypes/_Mono/Recipes/Lathes/Factions/equipment_ussp.yml`](../../../Resources/Prototypes/_Mono/Recipes/Lathes/Factions/equipment_ussp.yml): prints the plating instead of the suit
+- [`Resources/Prototypes/_Mono/Research/USSP/ussp_suits.yml`](../../../Resources/Prototypes/_Mono/Research/USSP/ussp_suits.yml): unlocks platings instead of suits
+- [`Resources/Prototypes/_NF/Catalog/Fills/Crates/expeditions_loot.yml`](../../../Resources/Prototypes/_NF/Catalog/Fills/Crates/expeditions_loot.yml)
+  - the crate holds the plating instead of the suit
+  - modsuits come only from Proteans, so the crate holds the plating
+- [`Resources/Prototypes/_NF/Entities/Markers/Spawners/Random/dungeon_items_engineering.yml`](../../../Resources/Prototypes/_NF/Entities/Markers/Spawners/Random/dungeon_items_engineering.yml): modsuits come only from Proteans, so dungeons drop the plating
 - [`Resources/Prototypes/_NF/Loadouts/contractor_loadout_groups.yml`](../../../Resources/Prototypes/_NF/Loadouts/contractor_loadout_groups.yml): Add sanitater and standard modsuit to loadouts
+- [`Resources/Prototypes/_NF/Recipes/Lathes/clothing-eva.yml`](../../../Resources/Prototypes/_NF/Recipes/Lathes/clothing-eva.yml): prints the plating instead of the suit
+- [`Resources/Prototypes/_NF/Research/industrial.yml`](../../../Resources/Prototypes/_NF/Research/industrial.yml): shells, parts and cores are no longer researched
+- [`Resources/Prototypes/Catalog/Fills/Lockers/engineer.yml`](../../../Resources/Prototypes/Catalog/Fills/Lockers/engineer.yml): modsuits come only from Proteans, so lockers hold the plating
+- [`Resources/Prototypes/Catalog/Fills/Lockers/suit_storage.yml`](../../../Resources/Prototypes/Catalog/Fills/Lockers/suit_storage.yml): modsuits come only from Proteans, so suit storage holds the plating
 - [`Resources/Prototypes/Entities/Objects/Power/powercells.yml`](../../../Resources/Prototypes/Entities/Objects/Power/powercells.yml)
   - MODsuit cores reject medium power cages.
   - MODsuit cores reject high power cages.
@@ -291,6 +316,7 @@ module that grips the void like magboots grip a hull.
   - module recipes
   - plating recipes
 - [`Resources/Prototypes/Entities/Structures/Power/chargers.yml`](../../../Resources/Prototypes/Entities/Structures/Power/chargers.yml): TG-scaled MOD cells need a high fixed rate, and this charger has no upgrades
+- [`Resources/Prototypes/Recipes/Lathes/Packs/robotics.yml`](../../../Resources/Prototypes/Recipes/Lathes/Packs/robotics.yml): shells, parts and cores are no longer printed
 - [`Resources/Textures/_EinsteinEngines/Clothing/NanoTrasen/Modsuits/`](../../../Resources/Textures/_EinsteinEngines/Clothing/NanoTrasen/Modsuits/): Einstein Engines emergency-response MODsuit sprites, ported from GoobStation along with their meta.json files.
 - [`Resources/Textures/_Goobstation/Clothing/Back/Modsuits/brigmed.rsi/`](../../../Resources/Textures/_Goobstation/Clothing/Back/Modsuits/brigmed.rsi/): MODsuit sprites ported from GoobStation.
 - [`Resources/Textures/_Goobstation/Clothing/Hands/Modsuits/brigmed.rsi/`](../../../Resources/Textures/_Goobstation/Clothing/Hands/Modsuits/brigmed.rsi/): MODsuit sprites ported from GoobStation.

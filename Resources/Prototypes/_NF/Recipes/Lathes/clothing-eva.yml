@@ -264,7 +264,8 @@
 - type: latheRecipe
   id: ClothingOuterHardsuitAtmos
   parent: NFBaseHardSuitRecipe
-  result: ClothingModsuitAtmostechPowerCell
+  # result: ClothingModsuitAtmostechPowerCell
+  result: ModsuitPlatingAtmostech # WOLFGATE(Modsuits): prints the plating instead of the suit
 
 - type: latheRecipe
   id: ClothingOuterHardsuitEngineering

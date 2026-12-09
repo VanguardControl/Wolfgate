@@ -72,14 +72,19 @@
 - type: entity
   parent: CrateEngineering
   id: CrateAtmosTechHardsuit
-  name: atmospheric technician's hardsuit crate
-  description: Contains a atmospheric technician hardsuit.
+  # WOLFGATE(Modsuits) START: the crate holds the plating instead of the suit
+  # name: atmospheric technician's hardsuit crate
+  # description: Contains a atmospheric technician hardsuit.
+  name: atmospheric technician's EVA crate
+  description: Contains atmospheric technician EVA gear and a MOD plating.
+  # WOLFGATE END
   components:
   - type: StorageFill
     contents:
     - id: AirTankFilled
     - id: ClothingShoesBootsMag
-    - id: ClothingModsuitAtmostechPowerCell
+    # - id: ClothingModsuitAtmostechPowerCell
+    - id: ModsuitPlatingAtmostech # WOLFGATE(Modsuits): modsuits come only from Proteans, so the crate holds the plating
     - id: ClothingMaskBreath
     - id: JetpackMiniFilled
     - id: HandheldGPSBasic

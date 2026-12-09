@@ -2,7 +2,7 @@
 
 Reads every entity with a ModSuit component (inheritance resolved), groups variants that share a part set
 (the ...PowerCell and ...Filled suits), joins each group to its plating tag through the Modsuit construction
-graph, and writes:
+graph or PLATINGS, and writes:
 
   Resources/Prototypes/_WG/Modsuits/patterns.yml
   Resources/Locale/en-US/_WG/Modsuits/patterns.ftl
@@ -57,6 +57,12 @@ PATTERNS: dict[str, tuple[str, str]] = {
     "ClothingModsuitResponsoryJanitorial": ("ResponsoryJanitorial", "Janitorial Responsory"),
     "ClothingModsuitInquisitory": ("Inquisitory", "Inquisitory"),
     "ClothingModsuitApocryphal": ("Apocryphal", "Apocryphal"),
+}
+
+# Plates taught by a WGModsuitPlating<suffix> item, which has no construction graph edge: nobody builds these suits.
+PLATINGS = {
+    "Varyag", "Zastavnik", "Rogue", "Volta", "Mercenary", "AsfField", "AsfAegis",
+    "Syndicate", "Elite", "Contractor", "Corporate",
 }
 
 # Plates a Protean keeps between rounds. Not security, command, faction, antagonist or ERT.
@@ -177,7 +183,10 @@ def build() -> tuple[str, str, list[str]]:
         for other in members:
             if other != base and list(suits[other].get("inbuiltModules") or []) != inbuilt:
                 warnings.append(f"{other} has different inbuilt modules from {base}; the pattern uses {base}'s.")
-        plating = next((tags[m] for m in [base, *sorted(members)] if m in tags), None)
+        if suffix in PLATINGS:
+            plating = f"WGModsuitPlating{suffix}"
+        else:
+            plating = next((tags[m] for m in [base, *sorted(members)] if m in tags), None)
         patterns.append({
             "id": f"WGPattern{suffix}",
             "suffix": suffix,
@@ -189,6 +198,10 @@ def build() -> tuple[str, str, list[str]]:
             "source": base,
             "civilian": suffix in CIVILIAN,
         })
+
+    unknown = sorted(PLATINGS - {p["suffix"] for p in patterns})
+    if unknown:
+        raise SystemExit(f"PLATINGS names plates that no control unit has: {unknown}")
 
     missing = sorted(set(PATTERNS) - {p["source"] for p in patterns})
     if missing:

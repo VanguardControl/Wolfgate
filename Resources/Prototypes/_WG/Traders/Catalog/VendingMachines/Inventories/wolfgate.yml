@@ -74,9 +74,10 @@
     ClothingBackpackXenoBioTankFilled: 3
     WGSlimeGrinderFlatpack: 2
     WGXenobiologyBountyConsoleFlatpack: 1
-    # MODsuit cores.
-    ModsuitCoreStandard: 4
-    ModsuitCorePlasma: 3
+    # MODsuit plating and the starter modules.
+    ModsuitPlatingExternal: 4
+    ModsuitModuleStorageCompact: 4
+    ModsuitModuleFlashlight: 4
     # Paintings: canvases, the palette, frame kits and the easel.
     WGCanvas11x11: 6
     WGCanvas19x19: 6

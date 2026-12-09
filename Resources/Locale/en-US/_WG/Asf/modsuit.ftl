@@ -26,5 +26,5 @@ ent-WGAsfClothingModsuitBootsAegis = Aegis modsuit boots
 
 wg-asf-modsuit-aegis-shield-hint = Seal the suit, then use the shield action or alt-click the control unit to raise the hardlight shield.
 wg-asf-modsuit-shield-unsealed = Seal the suit first.
-wg-asf-research-field-modsuit = ASF Pathfinder modsuit
-wg-asf-research-aegis-modsuit = ASF Aegis hardlight modsuit
+wg-asf-research-field-modsuit = ASF Field plating
+wg-asf-research-aegis-modsuit = ASF Aegis plating

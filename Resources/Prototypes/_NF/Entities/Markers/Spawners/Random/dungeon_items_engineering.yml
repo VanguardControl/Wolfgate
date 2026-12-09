@@ -172,7 +172,8 @@
     offset: 0.0
     rarePrototypes:
     - ClothingOuterHardsuitEngineering
-    - ClothingModsuitAtmostechPowerCell
+    # - ClothingModsuitAtmostechPowerCell
+    - ModsuitPlatingAtmostech # WOLFGATE(Modsuits): modsuits come only from Proteans, so dungeons drop the plating
     rareChance: 0.01
 
 # Furniture/Lockers
