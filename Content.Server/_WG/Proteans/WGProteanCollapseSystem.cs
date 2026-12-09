@@ -118,7 +118,9 @@ public sealed partial class WGProteanCollapseSystem : EntitySystem
 
     /// <summary>
     /// Starts rebuilding once there is enough mass; true when the rebuilt body should stand up. Only a seed with a
-    /// player who can come back rebuilds by itself, so nobody leaves an empty body standing.
+    /// player who can come back rebuilds by itself, so nobody leaves an empty body standing. Rebuilding by itself
+    /// makes no mass: the seed draws in the slurry within <see cref="WGProteanSeedComponent.GatherRange"/> and stands
+    /// up with whatever that comes to, thin if it is little.
     /// </summary>
     private bool UpdateDormant(Entity<WGProteanDormantComponent> ent, TimeSpan now, bool hasPlayer)
     {
@@ -134,7 +136,7 @@ public sealed partial class WGProteanCollapseSystem : EntitySystem
             if (!hasPlayer || minutes <= 0f || now < ent.Comp.CollapsedAt + TimeSpan.FromMinutes(minutes))
                 return false;
 
-            _nanomass.SetMass(ent.Owner, seed.ReformMass);
+            _nanomass.GatherSlurry(ent.Owner, _transform.GetMapCoordinates(ent.Comp.Seed), seed.GatherRange);
             _popup.PopupEntity(Loc.GetString("wg-protean-self-reform"), ent, ent);
         }
 
@@ -281,7 +283,7 @@ public sealed partial class WGProteanCollapseSystem : EntitySystem
             return;
 
         args.Handled = true;
-        _nanomass.TryAbsorb((occupant.Owner, nanomass), args.Used, args.User);
+        _nanomass.StartAbsorb((occupant.Owner, nanomass), args.Used, args.User, ent);
     }
 
     /// <summary>How far the seed has got, and whether anyone is still inside it.</summary>

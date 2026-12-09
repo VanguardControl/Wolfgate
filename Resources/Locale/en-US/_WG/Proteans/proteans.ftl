@@ -166,3 +166,4 @@ wg-protean-suit-name = Run the suit
 wg-protean-suit-desc = Open your suit's controls while you ride on your host.
 ent-ActionWGProteanSuit = { wg-protean-suit-name }
     .desc = { wg-protean-suit-desc }
+wg-protean-feed-start-target = { $user } starts pressing { $item } into you.
