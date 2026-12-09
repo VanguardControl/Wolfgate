@@ -281,6 +281,7 @@ module that grips the void like magboots grip a hull.
   - MODsuit parts use the native module system.
   - the rsi only has the default and vox states, so sealed species drew an error sprite
   - heavy MODsuit chestplates add at most 5% on top of the control unit's 5%
+  - a plate stops at most a fifth, so it adds no slowdown; was 0.95
   - plates stop at most a fifth, was 0.5
   - plates stop at most a fifth, was 0.4
   - plates stop at most a fifth, was 0.75
