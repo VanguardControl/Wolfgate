@@ -2,11 +2,15 @@ using System.Linq;
 using Content.Server._WG.Proteans;
 using Content.Server.Polymorph.Components;
 using Content.Shared._WG.Proteans;
+using Content.Shared.Actions;
 using Content.Shared.Damage.Systems;
 using Content.Shared.Doors.Components;
 using Content.Shared.Hands.EntitySystems;
 using Content.Shared.Maps;
+using Content.Shared.Mind;
 using Content.Shared.Polymorph;
+using Content.Shared.Polymorph.Components;
+using Content.Shared.Polymorph.Systems;
 using Content.Shared.Storage.EntitySystems;
 using Content.Shared.Tools.Systems;
 using Robust.Shared.Containers;
@@ -122,6 +126,142 @@ public sealed class ProteanFormsTest
             {
                 Assert.That(tile, Is.EqualTo(new Vector2i(2, 0)), "it should come out one tile past the door");
                 Assert.That(entities.GetComponent<DoorComponent>(door).State, Is.EqualTo(DoorState.Closed), "the door never opens");
+            });
+        });
+
+        await pair.CleanReturnAsync();
+    }
+
+    /// <summary>Breaking a copy takes only the copy's own actions; the Protean keeps every action it gave itself.</summary>
+    [Test]
+    public async Task MimicKeepsActionsTest()
+    {
+        await using var pair = await PoolManager.GetServerClient();
+        var server = pair.Server;
+        var map = await pair.CreateTestMap();
+        var entities = server.EntMan;
+        var forms = entities.System<WGProteanFormsSystem>();
+        var nanomass = entities.System<WGNanomassSystem>();
+        var actions = entities.System<SharedActionsSystem>();
+        EntityUid mob = default;
+
+        await server.WaitPost(() =>
+        {
+            mob = entities.SpawnEntity(Protean, map.GridCoords);
+            entities.System<SharedGodmodeSystem>().EnableGodmode(mob);
+        });
+        await pair.RunTicksSync(5);
+
+        await server.WaitAssertion(() =>
+        {
+            var comp = entities.GetComponent<WGProteanFormsComponent>(mob);
+            var target = entities.SpawnEntity("Wrench", map.GridCoords);
+            nanomass.SetMass(mob, 100f);
+
+            Assert.That(forms.TryMimic((mob, comp), target), "it should copy a wrench");
+            Assert.That(entities.HasComponent<ChameleonDisguisedComponent>(mob), "it should be disguised");
+            Assert.That(nanomass.GetMass(mob), Is.EqualTo(100f - comp.ChangeCost).Within(0.01f), "a copy costs the change cost");
+            Assert.That(entities.System<SharedChameleonProjectorSystem>().TryReveal(mob), "the copy should break");
+
+            var held = actions.GetActions(mob).Select(a => a.Id).ToHashSet();
+            Assert.Multiple(() =>
+            {
+                Assert.That(comp.ActionEntities, Has.Count.EqualTo(comp.Actions.Count));
+                foreach (var action in comp.ActionEntities)
+                {
+                    Assert.That(held, Does.Contain(action), $"{entities.ToPrettyString(action)} should stay on the Protean");
+                }
+
+                Assert.That(entities.HasComponent<ChameleonProjectorComponent>(mob), Is.False, "the Protean is not its own projector");
+            });
+        });
+
+        await pair.CleanReturnAsync();
+    }
+
+    /// <summary>A shape that is deleted brings the body back where it was, unpaused, with the mind, and collapses it.</summary>
+    [Test]
+    public async Task DeletedShapeReturnsBodyTest()
+    {
+        await using var pair = await PoolManager.GetServerClient();
+        var server = pair.Server;
+        var map = await pair.CreateTestMap();
+        var entities = server.EntMan;
+        var forms = entities.System<WGProteanFormsSystem>();
+        var minds = entities.System<SharedMindSystem>();
+        EntityUid mob = default, mouse = default, mindId = default;
+
+        await server.WaitPost(() =>
+        {
+            mob = entities.SpawnEntity(Protean, map.GridCoords);
+            var mind = minds.CreateMind(null, "Protean");
+            mindId = mind.Owner;
+            minds.TransferTo(mindId, mob, mind: mind.Comp);
+            entities.System<WGNanomassSystem>().SetMass(mob, 100f);
+        });
+        await pair.RunTicksSync(5);
+
+        await server.WaitAssertion(() =>
+        {
+            Assert.That(forms.TrySelectAnimal(mob, "MobMouse"), "the mouse should be one of the animals");
+            mouse = entities.GetComponent<MindComponent>(mindId).OwnedEntity ?? default;
+            Assert.That(entities.HasComponent<WGProteanFormComponent>(mouse), "the mind should be in the mouse");
+            Assert.That(entities.GetComponent<MetaDataComponent>(mob).EntityPaused, "the body waits paused");
+        });
+        await pair.RunTicksSync(5);
+
+        await server.WaitPost(() => entities.DeleteEntity(mouse));
+        await pair.RunTicksSync(5);
+
+        await server.WaitAssertion(() =>
+        {
+            Assert.Multiple(() =>
+            {
+                Assert.That(entities.GetComponent<TransformComponent>(mob).MapUid, Is.EqualTo(map.MapUid), "the body should be back on the map");
+                Assert.That(entities.GetComponent<MetaDataComponent>(mob).EntityPaused, Is.False, "the body should not be paused");
+                Assert.That(entities.GetComponent<MindComponent>(mindId).OwnedEntity, Is.EqualTo(mob), "the mind should be back in the body");
+                Assert.That(entities.HasComponent<WGProteanDormantComponent>(mob), "losing the shape should collapse it");
+            });
+        });
+
+        await pair.CleanReturnAsync();
+    }
+
+    /// <summary>A copy refused from inside a locker costs nothing and drops nothing.</summary>
+    [Test]
+    public async Task RefusedChangeIsFreeTest()
+    {
+        await using var pair = await PoolManager.GetServerClient();
+        var server = pair.Server;
+        var map = await pair.CreateTestMap();
+        var entities = server.EntMan;
+        var forms = entities.System<WGProteanFormsSystem>();
+        var nanomass = entities.System<WGNanomassSystem>();
+        EntityUid mob = default;
+
+        await server.WaitPost(() =>
+        {
+            mob = entities.SpawnEntity(Protean, map.GridCoords);
+            entities.System<SharedGodmodeSystem>().EnableGodmode(mob);
+        });
+        await pair.RunTicksSync(5);
+
+        await server.WaitAssertion(() =>
+        {
+            var hands = entities.System<SharedHandsSystem>();
+            var held = entities.SpawnEntity("Wrench", map.GridCoords);
+            var target = entities.SpawnEntity("Screwdriver", map.GridCoords);
+            var locker = entities.SpawnEntity("ClosetEmergency", map.GridCoords);
+            Assert.That(hands.TryPickupAnyHand(mob, held));
+            Assert.That(entities.System<SharedEntityStorageSystem>().Insert(mob, locker), "the Protean should fit in the locker");
+            nanomass.SetMass(mob, 100f);
+
+            Assert.That(forms.TryMimic((mob, entities.GetComponent<WGProteanFormsComponent>(mob)), target), Is.False, "it can't copy from inside a locker");
+            Assert.Multiple(() =>
+            {
+                Assert.That(nanomass.GetMass(mob), Is.EqualTo(100f).Within(0.01f), "a refused copy costs nothing");
+                Assert.That(hands.IsHolding(mob, held), "a refused copy drops nothing");
+                Assert.That(entities.HasComponent<ChameleonDisguisedComponent>(mob), Is.False);
             });
         });
 

@@ -1,5 +1,6 @@
 using System.Linq;
 using System.Numerics;
+using Content.Server.Mind;
 using Content.Server.Polymorph.Components;
 using Content.Server.Polymorph.Systems;
 using Content.Shared._WG.Modsuits.Components;
@@ -8,6 +9,7 @@ using Content.Shared._WG.Modsuits.Systems;
 using Content.Shared._WG.Proteans;
 using Content.Shared.Actions;
 using Content.Shared.Administration.Logs;
+using Content.Shared.Damage;
 using Content.Shared.Database;
 using Content.Shared.Doors.Components;
 using Content.Shared.DoAfter;
@@ -18,6 +20,8 @@ using Content.Shared.IdentityManagement;
 using Content.Shared.Item;
 using Content.Shared.Maps;
 using Content.Shared.Mind.Components;
+using Content.Shared.Mobs.Components;
+using Content.Shared.Mobs.Systems;
 using Content.Shared.Physics;
 using Content.Shared.Polymorph;
 using Content.Shared.Polymorph.Components;
@@ -37,14 +41,19 @@ namespace Content.Server._WG.Proteans;
 
 /// <summary>
 /// A Protean's other shapes. The puddle and the animals are polymorphs: the body waits paused, so its upkeep is
-/// charged here against its seed. Copying an object is the chameleon projector's disguise, with the Protean as its
-/// own projector. Every change costs mass, logs for admins and leaves behind what doesn't fit.
+/// charged here against its seed; a shape that is destroyed brings the body back, collapsed. Copying an object is the
+/// chameleon projector's disguise, through a hidden projector kept inside the Protean. Every change costs mass, logs
+/// for admins and leaves behind what doesn't fit, and is checked first so a refused change costs nothing.
 /// </summary>
 public sealed partial class WGProteanFormsSystem : EntitySystem
 {
     [Dependency] private IGameTiming _timing = default!;
     [Dependency] private IPrototypeManager _proto = default!;
     [Dependency] private ISharedAdminLogManager _adminLog = default!;
+    [Dependency] private DamageableSystem _damageable = default!;
+    [Dependency] private MindSystem _mind = default!;
+    [Dependency] private MobStateSystem _mobState = default!;
+    [Dependency] private MobThresholdSystem _mobThreshold = default!;
     [Dependency] private ModSuitSystem _modSuit = default!;
     [Dependency] private PolymorphSystem _polymorph = default!;
     [Dependency] private SharedActionsSystem _actions = default!;
@@ -61,12 +70,16 @@ public sealed partial class WGProteanFormsSystem : EntitySystem
     [Dependency] private TurfSystem _turf = default!;
     [Dependency] private WeldableSystem _weldable = default!;
     [Dependency] private WGNanomassSystem _nanomass = default!;
+    [Dependency] private WGProteanCollapseSystem _collapse = default!;
     [Dependency] private WGProteanHarnessSystem _harness = default!;
 
     private static readonly EntProtoId GatherAction = "ActionWGProteanGather";
     private static readonly EntProtoId SeepAction = "ActionWGProteanSeep";
     private static readonly TimeSpan UpkeepInterval = TimeSpan.FromSeconds(1);
     private TimeSpan _nextUpkeep;
+
+    /// <summary>Bodies whose shape was destroyed this tick; they collapse on the next update, outside the deletion.</summary>
+    private readonly HashSet<EntityUid> _shapeLost = new();
 
     public override void Initialize()
     {
@@ -79,6 +92,8 @@ public sealed partial class WGProteanFormsSystem : EntitySystem
         SubscribeLocalEvent<WGProteanFormComponent, WGProteanGatherActionEvent>(OnGather);
         SubscribeLocalEvent<WGProteanFormComponent, WGProteanSeepActionEvent>(OnSeep);
         SubscribeLocalEvent<WGProteanFormComponent, WGProteanSeepDoAfterEvent>(OnSeeped);
+        // Before the mind system ghosts whoever is in the shape, so the mind can go back to the body.
+        SubscribeLocalEvent<WGProteanFormComponent, EntityTerminatingEvent>(OnFormTerminating, before: [typeof(MindSystem)]);
         SubscribeLocalEvent<ChameleonDisguiseComponent, ExaminedEvent>(OnDisguiseExamined);
     }
 
@@ -95,6 +110,16 @@ public sealed partial class WGProteanFormsSystem : EntitySystem
     public override void Update(float frameTime)
     {
         base.Update(frameTime);
+
+        if (_shapeLost.Count > 0)
+        {
+            foreach (var body in _shapeLost.ToArray())
+            {
+                _collapse.TryCollapse(body);
+            }
+
+            _shapeLost.Clear();
+        }
 
         var now = _timing.CurTime;
         var broken = new List<EntityUid>();
@@ -159,6 +184,31 @@ public sealed partial class WGProteanFormsSystem : EntitySystem
         return true;
     }
 
+    /// <summary>Gives back what <see cref="TryPay"/> took, for a change that failed anyway.</summary>
+    private void Refund(Entity<WGProteanFormsComponent> ent)
+    {
+        _nanomass.SetMass(ent.Owner, _nanomass.GetMass(ent) + ent.Comp.ChangeCost);
+    }
+
+    /// <summary>The checks <see cref="PolymorphSystem.PolymorphEntity(EntityUid, PolymorphConfiguration)"/> makes, so a polymorph that would fail costs nothing.</summary>
+    private bool CanPolymorph(EntityUid uid, PolymorphConfiguration config)
+    {
+        if (!config.AllowRepeatedMorphs && HasComp<PolymorphedEntityComponent>(uid))
+            return false;
+
+        if (TryComp(uid, out PolymorphableComponent? polymorphable)
+            && polymorphable.LastPolymorphEnd is { } end
+            && _timing.CurTime < end + config.Cooldown)
+            return false;
+
+        if (!TryComp(uid, out MobStateComponent? mob))
+            return false;
+
+        return config.PolymorphTheLiving && _mobState.IsAlive(uid, mob)
+            || config.PolymorphTheCritical && _mobState.IsIncapacitated(uid, mob)
+            || config.PolymorphTheDead && _mobState.IsDead(uid, mob);
+    }
+
     /// <summary>Whatever is held, and anything larger than the carry size in the harness, stays where the Protean was.</summary>
     public int LeaveBehind(Entity<WGProteanFormsComponent> ent)
     {
@@ -211,12 +261,22 @@ public sealed partial class WGProteanFormsSystem : EntitySystem
 
     private EntityUid? Change(Entity<WGProteanFormsComponent> ent, ProtoId<PolymorphPrototype> polymorph, bool pooled)
     {
+        var config = _proto.Index(polymorph).Configuration;
+        if (!CanPolymorph(ent, config))
+        {
+            _popup.PopupEntity(Loc.GetString("wg-protean-shift-busy"), ent, ent);
+            return null;
+        }
+
         if (!TryPay(ent))
             return null;
 
         LeaveBehind(ent);
-        if (_polymorph.PolymorphEntity(ent, polymorph) is not { } shape)
+        if (_polymorph.PolymorphEntity(ent, config) is not { } shape)
+        {
+            Refund(ent);
             return null;
+        }
 
         var form = EnsureComp<WGProteanFormComponent>(shape);
         form.Body = ent;
@@ -250,34 +310,110 @@ public sealed partial class WGProteanFormsSystem : EntitySystem
         return body;
     }
 
-    /// <summary>Copies an object it can see; never a person.</summary>
+    /// <summary>
+    /// A shape that is eaten, recycled or deleted would leave the body paused forever. It comes back where the shape
+    /// was, with the mind, and collapses next update: losing the shape is as bad as losing the body.
+    /// </summary>
+    private void OnFormTerminating(Entity<WGProteanFormComponent> ent, ref EntityTerminatingEvent args)
+    {
+        var body = ent.Comp.Body;
+        var xform = Transform(ent);
+
+        // A body no longer on the paused map was already reverted; a shape going with its map or grid has nowhere to put it.
+        if (TerminatingOrDeleted(body)
+            || _polymorph.PausedMap is not { } paused
+            || Transform(body).MapUid != paused
+            || xform.MapUid is not { } map
+            || TerminatingOrDeleted(map))
+            return;
+
+        var at = _transform.GetMapCoordinates(ent, xform);
+        var coords = xform.GridUid is { } grid && !TerminatingOrDeleted(grid)
+            ? _transform.ToCoordinates(grid, at)
+            : _transform.ToCoordinates(map, at);
+        _transform.SetCoordinates(body, coords);
+
+        if (TryComp(ent, out PolymorphedEntityComponent? polymorphed)
+            && polymorphed.Configuration.TransferDamage
+            && TryComp(body, out DamageableComponent? damageable)
+            && _mobThreshold.GetScaledDamage(ent, body, out var damage)
+            && damage != null)
+            _damageable.SetDamage(body, damageable, damage);
+
+        if (_mind.TryGetMind(ent, out var mindId, out var mind))
+            _mind.TransferTo(mindId, body, mind: mind);
+
+        var ev = new PolymorphedEvent(ent, body, true);
+        RaiseLocalEvent(ent, ref ev);
+
+        _shapeLost.Add(body);
+        _adminLog.Add(LogType.WGProtean, LogImpact.High, $"{ToPrettyString(body):player} lost its shape {ToPrettyString(ent.Owner):shape} and came back at {coords:coordinates}");
+    }
+
     private void OnMimicObject(Entity<WGProteanFormsComponent> ent, ref WGProteanMimicObjectActionEvent args)
     {
-        if (args.Handled || !TryComp(ent, out ChameleonProjectorComponent? projector))
+        if (args.Handled)
             return;
 
         args.Handled = true;
-        if (HasComp<HumanoidAppearanceComponent>(args.Target) || HasComp<MindContainerComponent>(args.Target))
+        TryMimic(ent, args.Target);
+    }
+
+    /// <summary>Copies an object it can see; never a person. Everything is checked before it pays, so a refused copy is free.</summary>
+    public bool TryMimic(Entity<WGProteanFormsComponent> ent, EntityUid target)
+    {
+        if (HasComp<HumanoidAppearanceComponent>(target) || HasComp<MindContainerComponent>(target))
         {
             _popup.PopupEntity(Loc.GetString("wg-protean-mimic-person"), ent, ent);
-            return;
+            return false;
         }
 
-        if (_projector.IsInvalid(projector, args.Target) || ChangeRefusal(ent) is not null)
+        // The projector refuses these itself, but only after the price would be paid.
+        if (_container.IsEntityInContainer(ent) || _container.IsEntityInContainer(target))
         {
-            _popup.PopupEntity(Loc.GetString(ChangeRefusal(ent) ?? "wg-protean-mimic-person"), ent, ent);
-            return;
+            _popup.PopupEntity(Loc.GetString("chameleon-projector-inside-container"), ent, ent);
+            return false;
+        }
+
+        if (EnsureProjector(ent) is not { } projector)
+            return false;
+
+        if (_projector.IsInvalid(projector.Comp, target))
+        {
+            _popup.PopupEntity(Loc.GetString("chameleon-projector-invalid"), ent, ent);
+            return false;
         }
 
         if (!TryPay(ent))
-            return;
+            return false;
 
         LeaveBehind(ent);
-        if (!_projector.TryDisguise((ent, projector), ent, args.Target))
-            return;
+        if (!_projector.TryDisguise(projector, ent, target))
+        {
+            Refund(ent);
+            return false;
+        }
 
         EnsureComp<WGProteanMimicComponent>(ent);
-        _adminLog.Add(LogType.WGProtean, LogImpact.Medium, $"{ToPrettyString(ent.Owner):player} copied {ToPrettyString(args.Target):target}");
+        _adminLog.Add(LogType.WGProtean, LogImpact.Medium, $"{ToPrettyString(ent.Owner):player} copied {ToPrettyString(target):target}");
+        return true;
+    }
+
+    /// <summary>
+    /// The hidden projector kept inside the Protean. A disguise strips the actions its projector provided when it
+    /// ends, so the Protean can't be its own projector without losing every action it gave itself.
+    /// </summary>
+    public Entity<ChameleonProjectorComponent>? EnsureProjector(Entity<WGProteanFormsComponent> ent)
+    {
+        var slot = _container.EnsureContainer<Robust.Shared.Containers.ContainerSlot>(ent, WGProteanFormsComponent.MimicContainer);
+        if (slot.ContainedEntity is { } existing)
+            return TryComp(existing, out ChameleonProjectorComponent? existingComp) ? (existing, existingComp) : null;
+
+        if (!TrySpawnInContainer(ent.Comp.MimicProjector, ent, WGProteanFormsComponent.MimicContainer, out var spawned)
+            || !TryComp(spawned, out ChameleonProjectorComponent? projector))
+            return null;
+
+        return (spawned.Value, projector);
     }
 
     /// <summary>A touch or a hit broke the copy: the Protean stands up, staggered.</summary>
