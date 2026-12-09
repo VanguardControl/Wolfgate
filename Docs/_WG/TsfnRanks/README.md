@@ -190,6 +190,8 @@ Corpsmen and Engineers unlock ranks through playtime in their respective roles. 
 - [`Resources/ServerInfo/_Mono/Guidebook/Factions/TSFMC_Ranks.xml`](../../../Resources/ServerInfo/_Mono/Guidebook/Factions/TSFMC_Ranks.xml): Halcyon's current ranks
 - [`Resources/ServerInfo/_Mono/Guidebook/Factions/TSFMC_SOP.xml`](../../../Resources/ServerInfo/_Mono/Guidebook/Factions/TSFMC_SOP.xml)
   - Name Halcyon's current duty guide
+  - Apply the SOP to Marines and sailors
+  - Include sailors in the mission statement
   - it's the captain now
   - marines was a little less unwieldy it's true
   - arines was a little less unwieldy it's true
