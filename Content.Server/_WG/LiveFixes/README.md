@@ -37,6 +37,9 @@ Errors from the first day of the v295 live logs (2026-11-29):
   resolve it. That player's client draws the disguise from the object's prototype, as it did before. A test of the
   projector's sprite fix caught it (9 Dec); it was not seen in the live logs.
 
+`item-text.ftl` names items that didn't say what they are or what limits them: Mono's 90x630mm shell cases (all a
+plain "ammo case" at cargo) and the RGB staff, whose spell runs out after 25 lights.
+
 The `PendingAcks` race and transfer socket fixes that used to sit here as a patch file are now the first commit of the
 Lupine engine fork; see `Docs/_WG/Engine/README.md`.
 
@@ -73,6 +76,7 @@ Lupine engine fork; see `Docs/_WG/Engine/README.md`.
 
 ### Localization
 
+- [`Resources/Locale/en-US/_WG/LiveFixes/item-text.ftl`](../../../Resources/Locale/en-US/_WG/LiveFixes/item-text.ftl)
 - [`Resources/Locale/en-US/_WG/LiveFixes/live-fixes.ftl`](../../../Resources/Locale/en-US/_WG/LiveFixes/live-fixes.ftl)
 
 ## Non-modular edits

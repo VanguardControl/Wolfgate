@@ -1,5 +1,6 @@
 using Content.Shared._WG.SuitTank;
 using Content.Shared.Body.Components;
+using Content.Shared.Timing;
 
 namespace Content.Shared.Atmos.EntitySystems;
 
@@ -20,5 +21,13 @@ public abstract partial class SharedGasTankSystem
 
         internalsUid = wearer;
         return true;
+    }
+
+    /// <summary>
+    /// Whether the tank has its own connect delay. A hardsuit's built-in tank has none, and isn't held up by it.
+    /// </summary>
+    private bool HasGasTankDelay(EntityUid tank)
+    {
+        return TryComp<UseDelayComponent>(tank, out var delay) && delay.Delays.ContainsKey(GasTankDelay);
     }
 }
