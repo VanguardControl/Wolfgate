@@ -17,11 +17,13 @@
   - type: Damageable
     damageContainer: Biological
     damageModifierSet: WGProtean
-  # Going critical collapses a Protean into its seed, so it never dies and never gibs.
+  # Going critical collapses a Protean into its seed, so it never dies and never gibs. Dead is there only because
+  # polymorphs scale damage by it; nothing reaches it, since collapsing heals the body.
   - type: MobThresholds
     thresholds:
       0: Alive
       75: Critical
+      1000: Dead
   - type: Destructible
     thresholds: []
   - type: DamageVisuals
