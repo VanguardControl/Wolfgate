@@ -288,8 +288,15 @@ public sealed partial class WGShipAccessServerSystem : EntitySystem
     /// <summary>Console verb bridge: a guest swiped in at the console also joins the allow list.</summary>
     public void OnGuestAccessGranted(EntityUid grid, EntityUid user)
     {
-        if (TryComp<WGShipAccessComponent>(grid, out var comp))
-            TryAddPerson((grid, comp), user, Loc.GetString("ship-access-label-guest"));
+        if (!TryComp<WGShipAccessComponent>(grid, out var comp)
+            || TryAddPerson((grid, comp), user, Loc.GetString("ship-access-label-guest")))
+            return;
+
+        // The doors only know cards by their crew record, so a guest whose card can't be listed was let in by name only.
+        if (!_access.TryGetCard(user, out var card))
+            _popup.PopupEntity(Loc.GetString("wg-ship-access-guest-no-card"), user, user, PopupType.MediumCaution);
+        else if (!_access.TryGetKey(card, out _))
+            _popup.PopupEntity(Loc.GetString("wg-ship-access-guest-no-record"), user, user, PopupType.MediumCaution);
     }
 
     private void OnDoorParentChanged(Entity<DoorComponent> ent, ref EntParentChangedMessage args)

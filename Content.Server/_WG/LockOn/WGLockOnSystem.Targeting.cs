@@ -1,5 +1,6 @@
 using System.Numerics;
 using Content.Shared.Ghost;
+using Robust.Shared.Audio.Components;
 using Robust.Shared.GameObjects;
 using Robust.Shared.Map;
 using Robust.Shared.Map.Components;
@@ -64,6 +65,10 @@ public sealed partial class WGLockOnSystem
                 grids.Add(grid);
                 continue;
             }
+
+            // A sound playing in space is an entity too, named for its file ("Audio (/Audio/...)"); it is no target.
+            if (HasComp<AudioComponent>(uid))
+                continue;
 
             var position = _transform.GetWorldPosition(xform);
             var distance = Vector2.Distance(position, point.Position);

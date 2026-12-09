@@ -38,7 +38,7 @@ wg-flight-fix-convert-add = Fix: convert all { $convert } ordinary thrusters and
         [one] thruster
        *[other] thrusters
     }.
-wg-flight-fix-power = Fix: add { $short } kW of power supply.
+wg-flight-fix-power = Fix: add { $short } kW of power supply. A switched-on thruster out of an APC's reach counts its whole draw as short: power it or switch it off.
 wg-flight-hint-grounded = Hold ascend or press Liftoff to take off.
 wg-flight-hint-air = Ascend and descend change altitude.
 wg-flight-hint-orbit = Hold descend to enter the atmosphere.

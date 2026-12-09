@@ -68,12 +68,27 @@ public sealed partial class FireControlConsoleBoundUserInterface
                _wgLockUi.MouseGetControl(pointer) == _window.Radar;
     }
 
+    /// <summary>
+    /// The radar raises a click on release too, after a held fire click ends; with a weapon selected that release is the
+    /// end of firing, and locking on it toggled the lock off the target being fired at.
+    /// </summary>
     private void WgLockOnClick(EntityCoordinates coordinates)
     {
-        if (_window == null || _window.Radar.WgLockOnMouseDown())
+        if (_window == null || _window.Radar.WgLockOnMouseDown() || WgAnyWeaponSelected())
             return;
 
         WgLockOnRequest(coordinates);
+    }
+
+    private bool WgAnyWeaponSelected()
+    {
+        foreach (var button in _window!.WeaponsList.Values)
+        {
+            if (button.Pressed)
+                return true;
+        }
+
+        return false;
     }
 
     private void WgLockOnSend(Vector2 relativePosition)
