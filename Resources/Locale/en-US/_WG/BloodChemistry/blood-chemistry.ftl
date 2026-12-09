@@ -38,7 +38,7 @@ wg-blood-chemistry-sulfoglobin-advice = Eat raw meat; it regenerates faster whil
 
 wg-blood-chemistry-gluten-name = Gluten
 wg-blood-chemistry-gluten-desc = Not blood at all, but the sugary gluten a gingerbread person is baked from.
-wg-blood-chemistry-gluten-advice = Nothing speeds it up; saline, a blood pack or an IV drip will top it up.
+wg-blood-chemistry-gluten-advice = Nothing speeds it up; saline, a universal globin pack or an IV drip will top it up.
 
 wg-blood-chemistry-deep-blue-name = Deep-blue
 wg-blood-chemistry-deep-blue-desc = The viscous deep-blue a Moyo runs on in place of blood. It is toxic to everyone else.

@@ -20,5 +20,11 @@ reagent-desc-wg-cobalt = A hard, lustrous blue-grey metal. Used in magnets, allo
 reagent-name-wg-vanadium = vanadium
 reagent-desc-wg-vanadium = A hard, silvery-grey metal that resists corrosion. Alloyed into tools and springs.
 
+reagent-name-wg-universal-globin = universal globin
+reagent-desc-wg-universal-globin = A synthetic magenta carrier with no chemistry of its own. Any body takes it up and turns it into its own blood.
+reagent-name-wg-agglutinated-blood = agglutinated blood
+reagent-desc-wg-agglutinated-blood = Blood that clumped on meeting a body it doesn't belong to. The clots poison the body and drag its own blood down with them.
+
 reagent-physical-desc-wg-pearly = pearly
 reagent-physical-desc-wg-brittle = brittle
+reagent-physical-desc-wg-silky = silky
