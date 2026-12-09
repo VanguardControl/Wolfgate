@@ -1056,6 +1056,14 @@ namespace Content.Server.Database.Migrations.Sqlite
                         .HasColumnType("INTEGER")
                         .HasColumnName("pref_unavailable");
 
+                    b.Property<string>("ProteanAccent")
+                        .HasColumnType("TEXT")
+                        .HasColumnName("protean_accent");
+
+                    b.Property<int>("ProteanPuddle")
+                        .HasColumnType("INTEGER")
+                        .HasColumnName("protean_puddle");
+
                     b.Property<string>("ScreamVoice")
                         .IsRequired()
                         .HasColumnType("TEXT")

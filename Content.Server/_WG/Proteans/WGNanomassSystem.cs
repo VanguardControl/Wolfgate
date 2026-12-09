@@ -109,7 +109,8 @@ public sealed partial class WGNanomassSystem : EntitySystem
     /// </summary>
     private void Tick(Entity<WGNanomassComponent> ent, float seconds, TimeSpan now)
     {
-        if (GetSeed(ent) is not { } seed)
+        // A seed on the floor holds what it is given; only a body costs upkeep.
+        if (HasComp<WGProteanDormantComponent>(ent) || GetSeed(ent) is not { } seed)
             return;
 
         var traces = Traces(ent);
@@ -131,9 +132,16 @@ public sealed partial class WGNanomassSystem : EntitySystem
         Refresh(ent);
     }
 
-    /// <summary>The Protean's seed and its battery, while the seed is in the body.</summary>
+    /// <summary>The Protean's seed and its battery: the organ in its body, or the seed a collapsed one is inside.</summary>
     public Entity<BatteryComponent>? GetSeed(EntityUid protean)
     {
+        if (TryComp(protean, out WGProteanDormantComponent? dormant))
+        {
+            if (TryComp(dormant.Seed, out BatteryComponent? stored))
+                return (dormant.Seed, stored);
+            return null;
+        }
+
         // Resolving a missing body logs an error; a nanomass holder may have none (tests add the component alone).
         if (!TryComp(protean, out BodyComponent? body)
             || !_body.TryGetBodyOrganEntityComps<WGProteanSeedComponent>((protean, body), out var seeds))
@@ -202,7 +210,7 @@ public sealed partial class WGNanomassSystem : EntitySystem
             ent.Comp.Thin = thin;
             Dirty(ent);
             _speed.RefreshMovementSpeedModifiers(ent);
-            if (wentThin && announce)
+            if (wentThin && announce && !HasComp<WGProteanDormantComponent>(ent))
                 _popup.PopupEntity(Loc.GetString("wg-protean-mass-starving"), ent, ent, PopupType.MediumCaution);
         }
 
@@ -310,6 +318,9 @@ public sealed partial class WGNanomassSystem : EntitySystem
     /// </summary>
     private void OnEmp(Entity<WGNanomassComponent> ent, ref EmpPulseEvent args)
     {
+        if (HasComp<WGProteanDormantComponent>(ent))
+            return;
+
         args.Affected = true;
         var heavy = args.EnergyConsumption >= ent.Comp.EmpHeavyEnergy;
         if (GetSeed(ent) is { } seed)
@@ -356,7 +367,7 @@ public sealed partial class WGNanomassSystem : EntitySystem
     }
 
     /// <summary>Whether the verb shows: anything with a material in the diet, and living things, which are refused.</summary>
-    private bool Absorbable(Entity<WGNanomassComponent> ent, EntityUid item)
+    public bool Absorbable(Entity<WGNanomassComponent> ent, EntityUid item)
     {
         return HasComp<MobStateComponent>(item) || YieldPerItem(ent, item, out _) > 0f;
     }
@@ -390,9 +401,11 @@ public sealed partial class WGNanomassSystem : EntitySystem
     public bool TryAbsorb(Entity<WGNanomassComponent> ent, EntityUid item, EntityUid? feeder)
     {
         var told = feeder ?? ent.Owner;
+        var dormant = CompOrNull<WGProteanDormantComponent>(ent);
+        var anchor = dormant?.Seed ?? ent.Owner;
         if (Refusal(ent, item) is { } refusal)
         {
-            _popup.PopupEntity(Loc.GetString(refusal), ent, told);
+            _popup.PopupEntity(Loc.GetString(refusal), anchor, told);
             return false;
         }
 
@@ -406,7 +419,7 @@ public sealed partial class WGNanomassSystem : EntitySystem
 
         if (room <= 0.01f)
         {
-            _popup.PopupEntity(Loc.GetString("wg-protean-absorb-full"), ent, told);
+            _popup.PopupEntity(Loc.GetString("wg-protean-absorb-full"), anchor, told);
             return false;
         }
 
@@ -425,10 +438,13 @@ public sealed partial class WGNanomassSystem : EntitySystem
         string own;
         if (feeder is { } user)
         {
-            if (TryComp(ent, out DamageableComponent? damageable))
+            if (dormant == null && TryComp(ent, out DamageableComponent? damageable))
                 Heal((ent, damageable), ent.Comp.FedHeal);
             own = Loc.GetString("wg-protean-fed-self", ("user", Identity.Entity(user, EntityManager)), ("item", itemName));
-            _popup.PopupEntity(Loc.GetString("wg-protean-fed-user", ("item", itemName), ("target", Identity.Entity(ent, EntityManager))), ent, user);
+            var fed = dormant != null
+                ? Loc.GetString("wg-protean-core-feed", ("item", itemName))
+                : Loc.GetString("wg-protean-fed-user", ("item", itemName), ("target", Identity.Entity(ent, EntityManager)));
+            _popup.PopupEntity(fed, anchor, user);
         }
         else
         {
@@ -490,6 +506,7 @@ public sealed partial class WGNanomassSystem : EntitySystem
     /// <summary>A glowing trace lights the Protean, unless it already has a light of its own, which is left alone.</summary>
     private void OnTraceApplied(Entity<WGProteanTraceComponent> ent, ref StatusEffectAppliedEvent args)
     {
+        _speed.RefreshMovementSpeedModifiers(args.Target);
         if (ent.Comp.Glow is not { } color || HasComp<PointLightComponent>(args.Target))
             return;
 
@@ -502,6 +519,7 @@ public sealed partial class WGNanomassSystem : EntitySystem
     /// <summary>Removes the light only if a trace added it (<see cref="WGProteanGlowComponent"/>).</summary>
     private void OnTraceRemoved(Entity<WGProteanTraceComponent> ent, ref StatusEffectRemovedEvent args)
     {
+        _speed.RefreshMovementSpeedModifiers(args.Target);
         if (ent.Comp.Glow == null || !RemComp<WGProteanGlowComponent>(args.Target))
             return;
 

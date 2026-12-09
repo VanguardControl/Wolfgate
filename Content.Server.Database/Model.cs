@@ -801,6 +801,11 @@ namespace Content.Server.Database
         // WOLFGATE(BloodColour): blood and flesh colour as hex, null for the species' own.
         [Column("blood_color")] public string? BloodColor { get; set; }
 
+        // WOLFGATE(Proteans) START: a Protean's accent colour as hex, null for the default, and its puddle look.
+        [Column("protean_accent")] public string? ProteanAccent { get; set; }
+        [Column("protean_puddle")] public int ProteanPuddle { get; set; }
+        // WOLFGATE END
+
         // WOLFGATE(ChatFont): the wgChatFont prototype id, empty for the default.
         [Column("chat_font")] public string ChatFont { get; set; } = "";
 
