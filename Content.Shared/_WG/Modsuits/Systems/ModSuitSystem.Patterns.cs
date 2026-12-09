@@ -91,7 +91,10 @@ public sealed partial class ModSuitSystem
         return ModReplateRefusal.None;
     }
 
-    /// <summary>Removes removable modules the current theme forbids, then the newest ones until complexity fits.</summary>
+    /// <summary>
+    /// Removes removable modules the current theme forbids or its inbuilt modules exclude, then the newest ones until
+    /// complexity fits.
+    /// </summary>
     private void ShedModules(Entity<ModSuitComponent> ent, List<EntityUid>? removed)
     {
         var theme = _proto.Index(ent.Comp.Theme);
@@ -107,7 +110,9 @@ public sealed partial class ModSuitSystem
         var shed = new List<Entity<ModModuleComponent>>();
         foreach (var module in removable)
         {
-            if (_whitelist.IsWhitelistFail(theme.AllowedModules, module) || _whitelist.IsWhitelistPass(theme.BlacklistedModules, module))
+            if (_whitelist.IsWhitelistFail(theme.AllowedModules, module)
+                || _whitelist.IsWhitelistPass(theme.BlacklistedModules, module)
+                || ConflictsWithInbuilt(ent, module))
                 shed.Add(module);
         }
 
@@ -130,6 +135,26 @@ public sealed partial class ModSuitSystem
 
             removed?.Add(module);
         }
+    }
+
+    /// <summary>Whether an inbuilt module duplicates or excludes this removable one, as installing it would check.</summary>
+    private bool ConflictsWithInbuilt(Entity<ModSuitComponent> ent, Entity<ModModuleComponent> module)
+    {
+        var proto = MetaData(module).EntityPrototype?.ID;
+        foreach (var installed in ent.Comp.ModulesContainer.ContainedEntities)
+        {
+            if (!TryComp<ModModuleComponent>(installed, out var inbuilt) || inbuilt.Removable)
+                continue;
+
+            if (!module.Comp.AllowDuplicates && proto != null && MetaData(installed).EntityPrototype?.ID == proto)
+                return true;
+
+            if (_whitelist.IsWhitelistPass(module.Comp.Incompatible, installed)
+                || _whitelist.IsWhitelistPass(inbuilt.Incompatible, module))
+                return true;
+        }
+
+        return false;
     }
 
     /// <summary>Takes a module out of the suit the way removal does, without a user or popups.</summary>
