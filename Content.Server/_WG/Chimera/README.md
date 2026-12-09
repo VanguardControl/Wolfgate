@@ -2,13 +2,19 @@
 
 Changes to Mono's chimera fleshbeasts. When a fleshbeast converted by Letoferol dies or is gibbed, the body the person
 had before the conversion falls out of it and takes back their mind, so they can be revived or cloned as themselves.
-The fleshbeast's corpse stays behind, renamed back to "chimera fleshbeast", and anything it wore, held or kept in its flesh pocket falls to the floor. The dropped body is
-purged of both kinds of Letoferol so it doesn't turn again; it keeps the damage it had when it turned.
+Anything the fleshbeast wore, held or kept in its flesh pocket falls to the floor. The husk then collapses: its organs
+are deleted and it bursts, so a body that can be turned again and again (a willing crewmate, an NPC corpse) can't farm
+a harvestable corpse each time. The dropped body is purged of both kinds of Letoferol so it doesn't turn
+again; it keeps the damage it had when it turned. Fleshbeasts that were never a body die and leave a corpse as before.
 
 The dropped body can't be turned again for 3 minutes (`turnCooldown` on `DropOriginalBodyOnDeath`), so other
 fleshbeasts can't claw a downed chimera straight back to life. The player is told the delay in chat when they drop, and
 examining the body shows the time left. Letoferol's polymorph effects check it through the `ChimeraTurnReady`
 condition; Letoferol injected meanwhile stays in the body and can still turn it once the cooldown is over.
+
+A medical bounty patient (`MedicalBounty`) can't be turned at all: `ChimeraTurnReady` fails for it, so Letoferol only
+poisons it. Every fleshbeast it became dropped the same patient back out, which made a pod patient an endless source of
+fleshbeasts and their organs (report 1921).
 
 The body also keeps its gear: the Letoferol polymorphs no longer drop the victim's items at conversion, so they stay on
 the stored body and come back with it. Because of that a cure (Mesotaxinide reverting a living fleshbeast) would delete
@@ -16,8 +22,7 @@ whatever the fleshbeast carried, so its slots, hands and internal storage are dr
 
 Entry points: `DropOriginalBodyOnDeathComponent` on `MonoBaseMobLetoferol`, the parent of every fleshbeast. Its system
 acts only on fleshbeasts that are polymorphs, so ghost-role and mapped fleshbeasts have no body to drop. It removes the
-polymorph from the corpse, which also stops lab Letoferol's revert-on-death and later Mesotaxinide from swapping the
-corpse for the body.
+polymorph from the husk first, which also stops lab Letoferol's revert-on-death from swapping the husk for the body.
 
 Fleshbeast claws inject Letoferol through armour and suits (`pierceArmor` on both melee injectors), so a few hits turn a victim mid-fight; armour that resisted poison used to block every injection. The claws also get through a quarter of worn armour and are Wolfmed `Claw` hits, which leave the claw laceration: it bleeds hard and its pain holds between swings. A Downed body a fleshbeast is pulling can't struggle free (`WolfmedInescapableGrip`). Avali and felionoids carry the `Humanoid` tag Letoferol requires, so they turn like everyone else. Fire burns a fleshbeast at 3 Heat per stack instead of 20, so burning no longer kills one in under a second. Horrors and beasts have 20% more health than in Mono (horror 600 crit and 720 dead, beast 84 dead), with their slowdown points raised to match.
 
@@ -63,6 +68,7 @@ Entry points: `WGFleshPustuleSystem` (bursting and planting), `WGFleshPustuleTre
 
 - [`Content.IntegrationTests/Tests/_WG/Chimera/ChimeraConversionTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Chimera/ChimeraConversionTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Chimera/ChimeraHivemindTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Chimera/ChimeraHivemindTest.cs)
+- [`Content.IntegrationTests/Tests/_WG/Chimera/ChimeraMedicalBountyTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Chimera/ChimeraMedicalBountyTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Chimera/DropOriginalBodyOnDeathTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Chimera/DropOriginalBodyOnDeathTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Chimera/FleshPustuleMovementTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Chimera/FleshPustuleMovementTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Chimera/FleshPustuleTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Chimera/FleshPustuleTest.cs)
