@@ -134,6 +134,7 @@ public sealed class WGEntityCensusSystem : EntitySystem
     private Dictionary<string, int> _spawned = new();
     private TimeSpan _countedSince;
     /// <summary>The entities the count in progress walks; kept between counts so 800,000 of them aren't reallocated.</summary>
+    private readonly List<EntityUid> _snapshot = new();
     private WGCensus? _building;
     private int _cursor;
     private TimeSpan _next;
