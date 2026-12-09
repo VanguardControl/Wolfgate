@@ -1,8 +1,12 @@
 using System.Linq;
+using System.Numerics;
 using Content.Server._WG.Augments;
 using Content.Server._WG.Proteans;
+using Content.Server.Atmos.EntitySystems;
 using Content.Shared._WG.Proteans;
+using Content.Shared.Atmos;
 using Content.Shared.Damage;
+using Content.Shared.Hands.EntitySystems;
 using Content.Shared.Damage.Prototypes;
 using Content.Shared.Damage.Systems;
 using Content.Shared.Emp;
@@ -10,6 +14,8 @@ using Content.Shared.FixedPoint;
 using Content.Shared.Stacks;
 using Content.Shared.Storage.EntitySystems;
 using Robust.Shared.GameObjects;
+using Robust.Shared.Map;
+using Robust.Shared.Maths;
 using Robust.Shared.Physics;
 using Robust.Shared.Physics.Systems;
 using Robust.Shared.Timing;
@@ -171,12 +177,13 @@ public sealed class ProteanNanomassTest
             Assert.That(nanomass.GetMass(mob), Is.EqualTo(100f).Within(0.01f), "the slurry didn't come back");
             Assert.That(entities.IsQueuedForDeletion(slurryUid), Is.True, "emptied slurry stayed");
 
-            // Fed by someone else, the Protean heals at once.
+            // Fed by someone else, the Protean banks healing to digest; none of it lands at once.
             nanomass.SetMass(mob, 50f);
             var before = entities.GetComponent<DamageableComponent>(mob).TotalDamage;
             var sheet = entities.SpawnEntity("SheetSteel", map.GridCoords);
             Assert.That(nanomass.TryAbsorb(ent, sheet, feeder), Is.True);
-            Assert.That(entities.GetComponent<DamageableComponent>(mob).TotalDamage, Is.LessThan(before), "feeding didn't heal");
+            Assert.That(entities.GetComponent<DamageableComponent>(mob).TotalDamage, Is.EqualTo(before), "feeding healed at once");
+            Assert.That(ent.Item2.Digesting, Is.EqualTo(20f).Within(0.01f), "feeding banked the wrong healing");
 
             // Plasteel leaves Hardened, which eases the fragility. (The full steel stack above filled the body.)
             nanomass.SetMass(mob, 50f);
@@ -196,6 +203,79 @@ public sealed class ProteanNanomassTest
             Assert.That(nanomass.GetMass(mob), Is.EqualTo(50f).Within(0.01f));
             emp.TryEmpEffects(mob, 2_700_000f, TimeSpan.FromSeconds(1));
             Assert.That(nanomass.GetMass(mob), Is.EqualTo(40f).Within(0.01f), "a heavy EMP didn't burn 10 mass");
+        });
+
+        await pair.CleanReturnAsync();
+    }
+
+    /// <summary>
+    /// Feeding takes three seconds, like force-feeding a drink, and the healing it banks comes in slowly: a little in
+    /// the first seconds, the full 20 after about 15.
+    /// </summary>
+    [Test]
+    public async Task FeedingTakesTimeTest()
+    {
+        await using var pair = await PoolManager.GetServerClient();
+        var server = pair.Server;
+        var map = await pair.CreateTestMap();
+        var entities = server.EntMan;
+        var timing = server.ResolveDependency<IGameTiming>();
+        var nanomass = entities.System<WGNanomassSystem>();
+        var blunt = server.ProtoMan.Index(Blunt);
+        var maps = server.System<SharedMapSystem>();
+
+        EntityUid mob = default;
+        EntityUid sheet = default;
+        FixedPoint2 hurt = default;
+        var start = 0f;
+        await server.WaitPost(() =>
+        {
+            var air = new GasMixture(Atmospherics.CellVolume) { Temperature = Atmospherics.T20C };
+            air.AdjustMoles(Gas.Oxygen, Atmospherics.OxygenMolesStandard);
+            air.AdjustMoles(Gas.Nitrogen, Atmospherics.NitrogenMolesStandard);
+            entities.System<AtmosphereSystem>().SetMapAtmosphere(map.MapUid, false, air);
+
+            // Side by side: two mobs on one spot push apart, and moving breaks the feeding.
+            var plating = server.ResolveDependency<ITileDefinitionManager>()["Plating"].TileId;
+            for (var x = -1; x <= 2; x++)
+                maps.SetTile(map.Grid.Owner, map.Grid.Comp, new Vector2i(x, 0), new Tile(plating));
+            mob = entities.SpawnEntity(Protean, map.GridCoords.Offset(new Vector2(0.5f, 0.5f)));
+            var feeder = entities.SpawnEntity("MobHuman", map.GridCoords.Offset(new Vector2(1.5f, 0.5f)));
+            entities.System<SharedGodmodeSystem>().EnableGodmode(feeder);
+            sheet = entities.SpawnEntity("SheetSteel1", map.GridCoords);
+            Assert.That(entities.System<SharedHandsSystem>().TryPickupAnyHand(feeder, sheet), Is.True, "the feeder couldn't hold the sheet");
+
+            nanomass.SetMass(mob, 50f);
+            entities.System<DamageableSystem>().TryChangeDamage(mob, new DamageSpecifier(blunt, 30));
+            hurt = entities.GetComponent<DamageableComponent>(mob).TotalDamage;
+            start = nanomass.GetMass(mob);
+            Assert.That(nanomass.StartAbsorb((mob, entities.GetComponent<WGNanomassComponent>(mob)), sheet, feeder), Is.True,
+                "feeding didn't start");
+        });
+
+        await pair.RunTicksSync((int) (2 * timing.TickRate));
+        await server.WaitAssertion(() =>
+        {
+            Assert.That(entities.Deleted(sheet) || entities.IsQueuedForDeletion(sheet), Is.False, "the sheet went in before three seconds");
+            Assert.That(nanomass.GetMass(mob), Is.LessThan(start), "the mass came before three seconds");
+        });
+
+        await pair.RunTicksSync((int) (2 * timing.TickRate));
+        float early = 0f;
+        await server.WaitAssertion(() =>
+        {
+            Assert.That(entities.Deleted(sheet) || entities.IsQueuedForDeletion(sheet), Is.True, "the sheet never went in");
+            Assert.That(nanomass.GetMass(mob), Is.EqualTo(start + 10f).Within(0.5f), "one sheet should give 10 mass");
+            early = (hurt - entities.GetComponent<DamageableComponent>(mob).TotalDamage).Float();
+            Assert.That(early, Is.LessThan(2f), $"feeding healed {early} in its first second");
+        });
+
+        await pair.RunTicksSync((int) (18 * timing.TickRate));
+        await server.WaitAssertion(() =>
+        {
+            var healed = (hurt - entities.GetComponent<DamageableComponent>(mob).TotalDamage).Float();
+            Assert.That(healed, Is.EqualTo(20f).Within(0.5f), "feeding didn't heal 20 in the end");
+            Assert.That(entities.GetComponent<WGNanomassComponent>(mob).Digesting, Is.EqualTo(0f).Within(0.01f));
         });
 
         await pair.CleanReturnAsync();

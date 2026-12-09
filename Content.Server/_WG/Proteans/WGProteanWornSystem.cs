@@ -570,7 +570,7 @@ public sealed partial class WGProteanWornSystem : EntitySystem
         Leave((ent.Comp.Protean, worn));
     }
 
-    /// <summary>The host can feed the Protean they wear through its harness.</summary>
+    /// <summary>The host can feed the Protean they wear through its harness, over the same do-after as any feeding.</summary>
     private void OnHostFeeds(Entity<WGProteanHarnessComponent> ent, ref InteractUsingEvent args)
     {
         if (args.Handled || ent.Comp.Host != args.User || ent.Comp.Protean is not { } protean
@@ -579,7 +579,7 @@ public sealed partial class WGProteanWornSystem : EntitySystem
             return;
 
         args.Handled = true;
-        if (_nanomass.TryAbsorb((protean, nanomass), args.Used, args.User))
+        if (_nanomass.StartAbsorb((protean, nanomass), args.Used, args.User, ent))
             _popup.PopupEntity(Loc.GetString("wg-protean-host-feed", ("item", args.Used)), args.User, args.User);
     }
 
