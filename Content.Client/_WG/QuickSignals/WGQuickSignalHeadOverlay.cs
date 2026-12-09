@@ -74,8 +74,7 @@ public sealed class WGQuickSignalHeadOverlay : Overlay
                 && !_examine.InRangeUnOccluded(viewer.Value, body, ExamineSystemShared.MaxRaycastRange))
                 continue;
 
-            // A sender shut in a locker or a body bag stays hidden; the line of sight check passes through what holds them.
-            if (viewer != body && _container.IsEntityOrParentInContainer(body))
+            if (viewer != body && Hidden(body))
                 continue;
 
             var age = (float) (_timing.CurTime - start).TotalSeconds;
@@ -97,6 +96,24 @@ public sealed class WGQuickSignalHeadOverlay : Overlay
                 new Box2Rotated(Box2.CenteredAround(center, new Vector2(size * 0.8f)), screenRot, center),
                 signal.Color.WithAlpha(alpha));
         }
+    }
+
+    /// <summary>
+    /// Whether the body is shut in something that hides it, as a locker or a body bag does; the line of sight check
+    /// passes through what holds it. A container that shows its contents hides nothing.
+    /// </summary>
+    private bool Hidden(EntityUid body)
+    {
+        var uid = body;
+        for (var depth = 0; depth < 8 && _container.TryGetContainingContainer((uid, null, null), out var container); depth++)
+        {
+            if (!container.ShowContents)
+                return true;
+
+            uid = container.Owner;
+        }
+
+        return false;
     }
 
     /// <summary>Grows past full size and settles back, for the pop.</summary>

@@ -23,6 +23,7 @@ using Content.Shared.Mobs;
 using Content.Shared.Mobs.Systems;
 using Content.Shared.Radio.Components;
 using Content.Shared.Shuttles.Components;
+using Content.Shared.Stealth.Components;
 using Robust.Shared.GameObjects;
 using Robust.Shared.Localization;
 using Robust.Shared.Map;
@@ -221,6 +222,24 @@ public sealed class QuickSignalTest
             entMan.RemoveComponent<VoiceOverrideComponent>(sender);
             entMan.System<ShuttleSystem>().AddIFFFlag(map.Grid, IFFFlags.HideLabel);
             Assert.That(system.Describe(sender, radio, plain).Ship, Is.Null, "A ship hiding its label was named.");
+
+            // Who is told whose head to put the icon over: the sender always, others nearby, and no one else while cloaked.
+            var near = Crew(entMan, map.GridCoords);
+            var far = Crew(entMan, new EntityCoordinates(map.MapUid, new Vector2(WGQuickSignalSystem.HeadRange + 10f, 0f)));
+            Assert.Multiple(() =>
+            {
+                Assert.That(system.ShowsHead(near, sender, own: false), Is.True);
+                Assert.That(system.ShowsHead(far, sender, own: false), Is.False, "A recipient out of sight was told whose body it was.");
+            });
+            entMan.EnsureComponent<StealthComponent>(sender);
+            Assert.Multiple(() =>
+            {
+                Assert.That(system.ShowsHead(near, sender, own: false), Is.False, "A cloaked sender was given away.");
+                Assert.That(system.ShowsHead(sender, sender, own: true), Is.True, "A cloaked sender lost their own icon.");
+            });
+            entMan.RemoveComponent<StealthComponent>(sender);
+            entMan.DeleteEntity(near);
+            entMan.DeleteEntity(far);
 
             // A radio with a name of its own, as a lure headset has, gives that one.
             entMan.EnsureComponent<WGLureComponent>(radio).Name = "Alice";

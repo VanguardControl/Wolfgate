@@ -166,15 +166,26 @@ public sealed partial class WGQuickSignalSystem : EntitySystem
     /// <summary>How near a recipient must be to be told whose head to put the icon over: about a screen away.</summary>
     public const float HeadRange = 25f;
 
+    /// <summary>
+    /// Whether a recipient is told whose body sent a signal, for its icon over their head: the sender always, others
+    /// within <see cref="HeadRange"/> unless the sender is cloaked, as the icon would give them away.
+    /// </summary>
+    public bool ShowsHead(EntityUid recipient, EntityUid sender, bool own)
+    {
+        if (own)
+            return true;
+
+        if (TryComp<StealthComponent>(sender, out var stealth) && stealth.Enabled)
+            return false;
+
+        return _transform.GetMapCoordinates(recipient).InRange(_transform.GetMapCoordinates(sender), HeadRange);
+    }
+
     /// <summary>Sends a body's player their own copy of a notice.</summary>
     private void Notify(EntityUid body, EntityUid sender, WGQuickSignalEvent notice, bool own = false, bool crew = false)
     {
         if (!TryComp<ActorComponent>(body, out var actor))
             return;
-
-        // A cloaked sender's icon would give them away; only their own copy names their body.
-        var near = own || !(TryComp<StealthComponent>(sender, out var stealth) && stealth.Enabled)
-            && _transform.GetMapCoordinates(body).InRange(_transform.GetMapCoordinates(sender), HeadRange);
 
         RaiseNetworkEvent(new WGQuickSignalEvent
         {
@@ -186,7 +197,7 @@ public sealed partial class WGQuickSignalSystem : EntitySystem
             Position = notice.Position,
             Map = notice.Map,
             CrewOnly = notice.CrewOnly,
-            Body = near ? GetNetEntity(sender) : null,
+            Body = ShowsHead(body, sender, own) ? GetNetEntity(sender) : null,
             Own = own,
             Crew = crew,
         }, actor.PlayerSession);
