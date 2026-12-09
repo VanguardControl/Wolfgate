@@ -1,13 +1,17 @@
+using System.Collections.Generic;
 using System.Linq;
+using System.Numerics;
 using Content.Server._WG.Proteans;
 using Content.Server.Database;
 using Content.Shared._WG.Proteans;
+using Content.Shared.Chasm;
 using Content.Shared.Damage;
 using Content.Shared.Damage.Prototypes;
 using Content.Shared.FixedPoint;
 using Content.Shared.Inventory;
 using Content.Shared.Mind;
 using Content.Shared.Mobs.Systems;
+using Content.Shared.Players;
 using Content.Shared.Preferences;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
@@ -16,6 +20,7 @@ using Robust.Shared.Containers;
 using Robust.Shared.GameObjects;
 using Robust.Shared.IoC;
 using Robust.Shared.Log;
+using Robust.Shared.Map;
 using Robust.Shared.Maths;
 using Robust.Shared.Network;
 using Robust.Shared.Prototypes;
@@ -113,15 +118,20 @@ public sealed class ProteanCollapseTest
         await pair.CleanReturnAsync();
     }
 
-    /// <summary>A seed nobody feeds comes back by itself, unless that is turned off.</summary>
-    [TestCase(0.02f, true)]
-    [TestCase(0f, false)]
-    public async Task SelfReformTest(float minutes, bool reforms)
+    /// <summary>
+    /// A seed nobody feeds comes back by itself when its player is there, unless that is turned off. One whose player
+    /// is gone stays a seed rather than stand up an empty body.
+    /// </summary>
+    [TestCase(0.02f, true, true)]
+    [TestCase(0f, true, false)]
+    [TestCase(0.02f, false, false)]
+    public async Task SelfReformTest(float minutes, bool player, bool reforms)
     {
-        await using var pair = await PoolManager.GetServerClient();
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings { Connected = true });
         var server = pair.Server;
         var map = await pair.CreateTestMap();
         var entities = server.EntMan;
+        var minds = entities.System<SharedMindSystem>();
         var cfg = server.ResolveDependency<IConfigurationManager>();
         var old = cfg.GetCVar(WGProteanCVars.SelfReformMinutes);
         EntityUid mob = default, seed = default;
@@ -130,6 +140,17 @@ public sealed class ProteanCollapseTest
         {
             cfg.SetCVar(WGProteanCVars.SelfReformMinutes, minutes);
             mob = entities.SpawnEntity(Protean, map.GridCoords);
+            if (player)
+            {
+                var session = pair.Player!;
+                minds.WipeMind(session.ContentData()?.Mind);
+                minds.TransferTo(minds.CreateMind(session.UserId).Owner, mob);
+            }
+            else
+            {
+                minds.TransferTo(minds.CreateMind(null, "Protean"), mob);
+            }
+
             seed = entities.System<WGNanomassSystem>().GetSeed(mob)!.Value;
             entities.GetComponent<WGProteanSeedComponent>(seed).ReformTime = TimeSpan.FromSeconds(1);
             Assert.That(entities.System<WGProteanCollapseSystem>().TryCollapse(mob));
@@ -143,6 +164,58 @@ public sealed class ProteanCollapseTest
                 AssertWhole(server, mob, seed);
             else
                 Assert.That(entities.HasComponent<WGProteanDormantComponent>(mob), "it should wait to be fed");
+        });
+
+        await pair.CleanReturnAsync();
+    }
+
+    /// <summary>Collapsing is announced on the Protean first, while its body is still whole and free.</summary>
+    [Test]
+    public async Task CollapsingEventTest()
+    {
+        await using var pair = await PoolManager.GetServerClient();
+        var server = pair.Server;
+        var map = await pair.CreateTestMap();
+        var entities = server.EntMan;
+        var probe = entities.System<WGProteanCollapsingProbeSystem>();
+
+        await server.WaitAssertion(() =>
+        {
+            var mob = entities.SpawnEntity(Protean, map.GridCoords);
+            entities.AddComponent<WGProteanCollapsingProbeComponent>(mob);
+            probe.Raised.Clear();
+
+            Assert.That(entities.System<WGProteanCollapseSystem>().TryCollapse(mob));
+            Assert.That(probe.Raised, Is.EqualTo(new[] { (mob, true) }), "the event should fire once, before the body moves");
+        });
+
+        await pair.CleanReturnAsync();
+    }
+
+    /// <summary>A seed that falls down a chasm grows back where the body collapsed, not over the chasm.</summary>
+    [Test]
+    public async Task ChasmSeedTest()
+    {
+        await using var pair = await PoolManager.GetServerClient();
+        var server = pair.Server;
+        var map = await pair.CreateTestMap();
+        var entities = server.EntMan;
+        var nanomass = entities.System<WGNanomassSystem>();
+
+        await server.WaitAssertion(() =>
+        {
+            var mob = entities.SpawnEntity(Protean, map.GridCoords);
+            var seed = nanomass.GetSeed(mob)!.Value.Owner;
+            Assert.That(entities.System<WGProteanCollapseSystem>().TryCollapse(mob));
+
+            entities.System<SharedTransformSystem>().SetCoordinates(seed, new EntityCoordinates(map.MapUid, new Vector2(20f, 20f)));
+            entities.AddComponent<ChasmFallingComponent>(seed);
+            entities.DeleteEntity(seed);
+
+            var replacement = nanomass.GetSeed(mob);
+            Assert.That(replacement, Is.Not.Null, "the Protean should have a new seed");
+            Assert.That(entities.GetComponent<TransformComponent>(replacement!.Value).GridUid, Is.EqualTo(map.Grid.Owner),
+                "the new seed should be back on the grid where the body collapsed");
         });
 
         await pair.CleanReturnAsync();
@@ -251,5 +324,28 @@ public sealed class ProteanCollapseTest
             Assert.That(entities.System<SharedContainerSystem>().IsEntityInContainer(mob), Is.False, "it is still inside something");
             Assert.That(entities.System<WGNanomassSystem>().GetSeed(mob)?.Owner, Is.EqualTo(seed), "the seed should be back in its body");
         });
+    }
+}
+
+/// <summary>Test-only marker: <see cref="WGProteanCollapsingProbeSystem"/> records collapses on Proteans that carry it.</summary>
+[RegisterComponent]
+public sealed partial class WGProteanCollapsingProbeComponent : Component;
+
+/// <summary>Test-only listener for <see cref="WGProteanCollapsingEvent"/>, noting whether the body was still whole.</summary>
+public sealed partial class WGProteanCollapsingProbeSystem : EntitySystem
+{
+    [Dependency] private SharedContainerSystem _container = default!;
+
+    public readonly List<(EntityUid Protean, bool Whole)> Raised = new();
+
+    public override void Initialize()
+    {
+        base.Initialize();
+        SubscribeLocalEvent<WGProteanCollapsingProbeComponent, WGProteanCollapsingEvent>(OnCollapsing);
+    }
+
+    private void OnCollapsing(Entity<WGProteanCollapsingProbeComponent> ent, ref WGProteanCollapsingEvent args)
+    {
+        Raised.Add((ent.Owner, !HasComp<WGProteanDormantComponent>(ent) && !_container.IsEntityInContainer(ent)));
     }
 }

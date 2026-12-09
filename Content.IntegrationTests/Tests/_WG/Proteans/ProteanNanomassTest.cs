@@ -10,6 +10,8 @@ using Content.Shared.FixedPoint;
 using Content.Shared.Stacks;
 using Content.Shared.Storage.EntitySystems;
 using Robust.Shared.GameObjects;
+using Robust.Shared.Physics;
+using Robust.Shared.Physics.Systems;
 using Robust.Shared.Timing;
 using StatusEffectsSystem = Content.Shared.StatusEffectNew.StatusEffectsSystem;
 
@@ -118,7 +120,15 @@ public sealed class ProteanNanomassTest
             Assert.That(entities.System<SharedStorageSystem>().Insert(box, inside, out _, playSound: false), Is.True,
                 "the toolbox would not take a sheet");
 
-            foreach (var refused in new[] { mouse, card, paid, box })
+            // Modules and platings are made of steel and glass, so only the refusal keeps them whole.
+            var module = entities.SpawnEntity("ModsuitModuleFlashlight", map.GridCoords);
+            var plating = entities.SpawnEntity("ModsuitPlatingExternal", map.GridCoords);
+            var anchored = entities.SpawnEntity("SheetSteel", map.GridCoords);
+            Assert.That(entities.System<SharedTransformSystem>().AnchorEntity(anchored), Is.True, "the sheet would not anchor");
+            var fixedSheet = entities.SpawnEntity("SheetSteel", map.GridCoords);
+            entities.System<SharedPhysicsSystem>().SetBodyType(fixedSheet, BodyType.Static);
+
+            foreach (var refused in new[] { mouse, card, paid, box, module, plating, anchored, fixedSheet })
             {
                 Assert.That(nanomass.TryAbsorb(ent, refused, null), Is.False, $"{entities.ToPrettyString(refused)} was absorbed");
                 Assert.That(entities.Deleted(refused) || entities.IsQueuedForDeletion(refused), Is.False,
@@ -186,6 +196,40 @@ public sealed class ProteanNanomassTest
             Assert.That(nanomass.GetMass(mob), Is.EqualTo(50f).Within(0.01f));
             emp.TryEmpEffects(mob, 2_700_000f, TimeSpan.FromSeconds(1));
             Assert.That(nanomass.GetMass(mob), Is.EqualTo(40f).Within(0.01f), "a heavy EMP didn't burn 10 mass");
+        });
+
+        await pair.CleanReturnAsync();
+    }
+
+    /// <summary>A carried Protean is parented to its carrier; the slurry it sheds still lands on the grid.</summary>
+    [Test]
+    public async Task CarriedSlurryTest()
+    {
+        await using var pair = await PoolManager.GetServerClient();
+        var server = pair.Server;
+        var map = await pair.CreateTestMap();
+        var entities = server.EntMan;
+        var nanomass = entities.System<WGNanomassSystem>();
+        var damageable = entities.System<DamageableSystem>();
+        var transform = entities.System<SharedTransformSystem>();
+        var blunt = server.ProtoMan.Index(Blunt);
+
+        await server.WaitAssertion(() =>
+        {
+            var mob = entities.SpawnEntity(Protean, map.GridCoords);
+            var carrier = entities.SpawnEntity("MobHuman", map.GridCoords);
+            nanomass.SetMass(mob, 100f);
+
+            // CarryingSystem.Carry parents the carried to the carrier; that parenting is set up directly here, clear
+            // of the carry do-after and its mass and hand rules.
+            transform.SetParent(mob, carrier);
+            Assert.That(entities.GetComponent<TransformComponent>(mob).ParentUid, Is.EqualTo(carrier));
+
+            damageable.TryChangeDamage(mob, new DamageSpecifier(blunt, 10));
+            var query = entities.EntityQueryEnumerator<WGProteanSlurryComponent>();
+            Assert.That(query.MoveNext(out var slurryUid, out _), Is.True, "no slurry was spilled");
+            Assert.That(entities.GetComponent<TransformComponent>(slurryUid).ParentUid, Is.EqualTo(map.Grid.Owner),
+                "the slurry rides along with the carrier");
         });
 
         await pair.CleanReturnAsync();

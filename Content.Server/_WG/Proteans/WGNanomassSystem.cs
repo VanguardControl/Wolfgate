@@ -1,6 +1,7 @@
 using System.Linq;
 using Content.Server._WG.Augments;
 using Content.Server.Power.EntitySystems;
+using Content.Shared._WG.Modsuits.Components;
 using Content.Shared._WG.Proteans;
 using Content.Shared.Administration.Logs;
 using Content.Shared.Alert;
@@ -22,11 +23,14 @@ using Content.Shared.Stacks;
 using Content.Shared.StatusEffectNew;
 using Content.Shared.StepTrigger.Systems;
 using Content.Shared.Stunnable;
+using Content.Shared.Tag;
 using Content.Shared.Verbs;
 using Content.Shared.Whitelist;
 using Robust.Server.GameObjects;
 using Robust.Shared.Containers;
 using Robust.Shared.Map;
+using Robust.Shared.Physics;
+using Robust.Shared.Physics.Components;
 using Robust.Shared.Player;
 using Robust.Shared.Prototypes;
 using Robust.Shared.Timing;
@@ -58,15 +62,24 @@ public sealed partial class WGNanomassSystem : EntitySystem
     [Dependency] private SharedStackSystem _stacks = default!;
     [Dependency] private SharedStunSystem _stun = default!;
     [Dependency] private StatusEffectsSystem _status = default!;
+    [Dependency] private SharedTransformSystem _transform = default!;
+    [Dependency] private TagSystem _tags = default!;
 
     /// <summary>Slurry this close to a new spill takes its mass instead of a second puddle.</summary>
     private const float SlurryMergeRange = 0.5f;
 
+    /// <summary>Every MODsuit plating carries a tag with this prefix naming its theme.</summary>
+    private const string PlatingTagPrefix = "ModsuitPlating";
+
     private readonly HashSet<Entity<WGProteanSlurryComponent>> _slurry = new();
+    private readonly HashSet<ProtoId<TagPrototype>> _platingTags = new();
 
     public override void Initialize()
     {
         base.Initialize();
+
+        CachePlatingTags();
+        SubscribeLocalEvent<PrototypesReloadedEventArgs>(OnPrototypesReloaded);
 
         SubscribeLocalEvent<WGNanomassComponent, MapInitEvent>(OnMapInit);
         SubscribeLocalEvent<WGNanomassComponent, DamageChangedEvent>(OnDamageChanged);
@@ -78,6 +91,22 @@ public sealed partial class WGNanomassSystem : EntitySystem
         SubscribeLocalEvent<WGProteanSlurryComponent, StepTriggeredOffEvent>(OnSlurryStepped);
         SubscribeLocalEvent<WGProteanTraceComponent, StatusEffectAppliedEvent>(OnTraceApplied);
         SubscribeLocalEvent<WGProteanTraceComponent, StatusEffectRemovedEvent>(OnTraceRemoved);
+    }
+
+    private void OnPrototypesReloaded(PrototypesReloadedEventArgs args)
+    {
+        if (args.WasModified<TagPrototype>())
+            CachePlatingTags();
+    }
+
+    private void CachePlatingTags()
+    {
+        _platingTags.Clear();
+        foreach (var tag in _proto.EnumeratePrototypes<TagPrototype>())
+        {
+            if (tag.ID.StartsWith(PlatingTagPrefix, StringComparison.Ordinal))
+                _platingTags.Add(tag.ID);
+        }
     }
 
     private void OnMapInit(Entity<WGNanomassComponent> ent, ref MapInitEvent args)
@@ -291,7 +320,7 @@ public sealed partial class WGNanomassSystem : EntitySystem
 
         var shed = -_battery.UseCharge(seed, taken * ent.Comp.SlurryPerDamage, seed.Comp);
         if (shed > 0f)
-            SpillSlurry(Transform(ent).Coordinates, ent.Comp.SlurryPrototype, shed);
+            SpillSlurry(_transform.GetMoverCoordinates(ent), ent.Comp.SlurryPrototype, shed);
 
         Refresh(ent);
     }
@@ -440,7 +469,8 @@ public sealed partial class WGNanomassSystem : EntitySystem
 
     /// <summary>
     /// Absorbs the item, or as much of a stack as fits, into the Protean. With a feeder it is someone else's hand,
-    /// which also heals at once. Refuses the living, filled containers and owned or keyed items.
+    /// which also heals at once. Refuses the living, filled containers, owned or keyed items, MODsuit modules and
+    /// platings, and anything anchored or fixed in place.
     /// </summary>
     public bool TryAbsorb(Entity<WGNanomassComponent> ent, EntityUid item, EntityUid? feeder)
     {
@@ -523,6 +553,16 @@ public sealed partial class WGNanomassSystem : EntitySystem
 
         if (HasComp<WGAugmentPaidComponent>(item) || _whitelist.IsBlacklistPass(ent.Comp.AbsorbBlacklist, item))
             return "wg-protean-absorb-refuse-owned";
+
+        if (HasComp<ModModuleComponent>(item))
+            return "wg-protean-absorb-refuse-module";
+
+        if (_tags.HasAnyTag(item, _platingTags))
+            return "wg-protean-absorb-refuse-plating";
+
+        if (Transform(item).Anchored
+            || TryComp(item, out PhysicsComponent? physics) && physics.BodyType == BodyType.Static)
+            return "wg-protean-absorb-refuse-anchored";
 
         // Solutions sit in containers too (a sheet's extractable reagents); only held things count.
         if (TryComp(item, out ContainerManagerComponent? containers)
