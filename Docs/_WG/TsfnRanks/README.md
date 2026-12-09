@@ -71,6 +71,7 @@ Corpsmen and Engineers unlock ranks through playtime in their respective roles. 
   - TSFMC to TSFN makeover
   - we're getting rid of the stupid Chinese navy ranks. TSFMC to TSFN makeover
 - [`Resources/Locale/en-US/devices/device-network.ftl`](../../../Resources/Locale/en-US/devices/device-network.ftl): we're getting rid of the stupid Chinese navy ranks. TSFMC to TSFN makeover
+- [`Resources/Locale/en-US/guidebook/guides.ftl`](../../../Resources/Locale/en-US/guidebook/guides.ftl): well this is probably a better name. TSFMC -> TSFN
 - [`Resources/Locale/en-US/store/uplink-catalog.ftl`](../../../Resources/Locale/en-US/store/uplink-catalog.ftl): TSFMC to TSFN makeover. Well really, this change makes more sense to me. "Marine Corps Marines" okay bro
 - [`Resources/Maps/_Mono/POI/tsfmchalcyon.yml`](../../../Resources/Maps/_Mono/POI/tsfmchalcyon.yml): Rename player-facing TSFMC signage and paperwork to TSFN.
 - [`Resources/Maps/_Mono/POI/tsfmchalcyon_hw.yml`](../../../Resources/Maps/_Mono/POI/tsfmchalcyon_hw.yml): Rename player-facing TSFMC signage and paperwork to TSFN.
@@ -104,6 +105,7 @@ Corpsmen and Engineers unlock ranks through playtime in their respective roles. 
 - [`Resources/Prototypes/_Mono/Entities/Structures/Machines/faction_servers.yml`](../../../Resources/Prototypes/_Mono/Entities/Structures/Machines/faction_servers.yml): we're getting rid of the stupid Chinese navy ranks. TSFMC to TSFN makeover
 - [`Resources/Prototypes/_Mono/Entities/Structures/Machines/uplinks.yml`](../../../Resources/Prototypes/_Mono/Entities/Structures/Machines/uplinks.yml): we're getting rid of the stupid Chinese navy ranks. TSFMC to TSFN makeover
 - [`Resources/Prototypes/_Mono/Entities/Structures/Specific/TradingCrates/base.yml`](../../../Resources/Prototypes/_Mono/Entities/Structures/Specific/TradingCrates/base.yml): we're getting rid of the stupid Chinese navy ranks. TSFMC to TSFN makeover
+- [`Resources/Prototypes/_Mono/Guidebook/factions.yml`](../../../Resources/Prototypes/_Mono/Guidebook/factions.yml): we're kind of both the TSFMC and TSFN here so just changing it to the wider faction
 - [`Resources/Prototypes/_Mono/Loadouts/TSFMC/role_loadouts_tsfmc.yml`](../../../Resources/Prototypes/_Mono/Loadouts/TSFMC/role_loadouts_tsfmc.yml): we're getting rid of the stupid Chinese navy ranks. TSFMC to TSFN makeover
 - [`Resources/Prototypes/_Mono/Loadouts/TSFMC/Specifics/Ranks/rank_groups.yml`](../../../Resources/Prototypes/_Mono/Loadouts/TSFMC/Specifics/Ranks/rank_groups.yml): we're getting rid of the stupid Chinese navy ranks. TSFMC to TSFN makeover
 - [`Resources/Prototypes/_Mono/Loadouts/TSFMC/Specifics/Ranks/ranks_tsfmc_captain.yml`](../../../Resources/Prototypes/_Mono/Loadouts/TSFMC/Specifics/Ranks/ranks_tsfmc_captain.yml): we don't be needing this anymore. TSFMC to TSFN makeover
@@ -184,5 +186,16 @@ Corpsmen and Engineers unlock ranks through playtime in their respective roles. 
 - [`Resources/Prototypes/Entities/Structures/Machines/Computers/computers.yml`](../../../Resources/Prototypes/Entities/Structures/Machines/Computers/computers.yml): we're getting rid of the stupid Chinese navy ranks. TSFMC to TSFN makeover
 - [`Resources/Prototypes/Entities/Structures/Machines/surveillance_camera_routers.yml`](../../../Resources/Prototypes/Entities/Structures/Machines/surveillance_camera_routers.yml): we're getting rid of the stupid Chinese navy ranks. TSFMC to TSFN makeover
 - [`Resources/Prototypes/Nyanotrasen/Entities/Objects/Books/hyperlinks.yml`](../../../Resources/Prototypes/Nyanotrasen/Entities/Objects/Books/hyperlinks.yml): we're getting rid of the stupid Chinese navy ranks. TSFMC to TSFN makeover
+- [`Resources/ServerInfo/_Mono/Guidebook/Factions/TSFMC.xml`](../../../Resources/ServerInfo/_Mono/Guidebook/Factions/TSFMC.xml): Describe Halcyon's current Navy chain of command
+- [`Resources/ServerInfo/_Mono/Guidebook/Factions/TSFMC_Ranks.xml`](../../../Resources/ServerInfo/_Mono/Guidebook/Factions/TSFMC_Ranks.xml): Halcyon's current ranks
+- [`Resources/ServerInfo/_Mono/Guidebook/Factions/TSFMC_SOP.xml`](../../../Resources/ServerInfo/_Mono/Guidebook/Factions/TSFMC_SOP.xml)
+  - Name Halcyon's current duty guide
+  - it's the captain now
+  - marines was a little less unwieldy it's true
+  - arines was a little less unwieldy it's true
+- [`Resources/ServerInfo/_Mono/Guidebook/Factions/underground.xml`](../../../Resources/ServerInfo/_Mono/Guidebook/Factions/underground.xml)
+  - from TSFMC to TSFN
+  - Name the Navy as the current enforcement service
+- [`Resources/ServerInfo/_NF/Guidebook/NFSD/Smuggling.xml`](../../../Resources/ServerInfo/_NF/Guidebook/NFSD/Smuggling.xml): TSFMC to TSFN
 
 <!-- WOLFGATE-GENERATED END -->

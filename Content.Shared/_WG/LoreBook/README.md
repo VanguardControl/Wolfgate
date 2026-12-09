@@ -183,7 +183,6 @@ in the upstream `_Mono` lore, factions and star system pages.
   - the fleet's new name; was "Trans-Solarian Federation"
   - Reavers and the sector's threats; was "from the PDV and rogue elements"
   - Reavers, not the PDV; was "hiding from PDV and pirates than from TSF"
-- [`Resources/ServerInfo/_Mono/Guidebook/Factions/underground.xml`](../../../Resources/ServerInfo/_Mono/Guidebook/Factions/underground.xml): the United Nations, and the Round Table's trade gone illegal; was "the Trans-Solarian Federation"
 - [`Resources/ServerInfo/_Mono/Guidebook/Factions/USSP.xml`](../../../Resources/ServerInfo/_Mono/Guidebook/Factions/USSP.xml): the Union's home on Vetrograd, without the civil war; the upstream text is kept in the comment below
 - [`Resources/ServerInfo/_Mono/Guidebook/Factions/USSP_Remnants.xml`](../../../Resources/ServerInfo/_Mono/Guidebook/Factions/USSP_Remnants.xml): the Union as the sector's first traders, and the Requisition in place of the civil war; the upstream text is kept in the comment below
 - [`Resources/ServerInfo/_Mono/Guidebook/Factions/viper_group.xml`](../../../Resources/ServerInfo/_Mono/Guidebook/Factions/viper_group.xml): the Vipers as the living half of the battle group that armed the Dynasty; the earlier text is kept in the comment below
