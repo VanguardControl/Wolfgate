@@ -120,12 +120,14 @@ public sealed class ProteanCollapseTest
 
     /// <summary>
     /// A seed nobody feeds comes back by itself when its player is there, unless that is turned off. One whose player
-    /// is gone stays a seed rather than stand up an empty body.
+    /// is gone stays a seed rather than stand up an empty body. Coming back by itself makes no mass: the seed takes
+    /// back its own slurry, and with that cleaned up it stands up empty.
     /// </summary>
-    [TestCase(0.02f, true, true)]
-    [TestCase(0f, true, false)]
-    [TestCase(0.02f, false, false)]
-    public async Task SelfReformTest(float minutes, bool player, bool reforms)
+    [TestCase(0.02f, true, true, false)]
+    [TestCase(0.02f, true, true, true)]
+    [TestCase(0f, true, false, false)]
+    [TestCase(0.02f, false, false, false)]
+    public async Task SelfReformTest(float minutes, bool player, bool reforms, bool cleaned)
     {
         await using var pair = await PoolManager.GetServerClient(new PoolSettings { Connected = true });
         var server = pair.Server;
@@ -135,6 +137,7 @@ public sealed class ProteanCollapseTest
         var cfg = server.ResolveDependency<IConfigurationManager>();
         var old = cfg.GetCVar(WGProteanCVars.SelfReformMinutes);
         EntityUid mob = default, seed = default;
+        var before = 0f;
 
         await server.WaitPost(() =>
         {
@@ -153,7 +156,13 @@ public sealed class ProteanCollapseTest
 
             seed = entities.System<WGNanomassSystem>().GetSeed(mob)!.Value;
             entities.GetComponent<WGProteanSeedComponent>(seed).ReformTime = TimeSpan.FromSeconds(1);
+            before = entities.System<WGNanomassSystem>().GetMass(mob);
             Assert.That(entities.System<WGProteanCollapseSystem>().TryCollapse(mob));
+            if (cleaned)
+            {
+                foreach (var spill in entities.EntityQuery<WGProteanSlurryComponent>().Select(c => c.Owner).ToList())
+                    entities.DeleteEntity(spill);
+            }
         });
 
         await pair.RunSeconds(6f);
@@ -161,7 +170,14 @@ public sealed class ProteanCollapseTest
         {
             cfg.SetCVar(WGProteanCVars.SelfReformMinutes, old);
             if (reforms)
+            {
                 AssertWhole(server, mob, seed);
+                var mass = entities.System<WGNanomassSystem>().GetMass(mob);
+                if (cleaned)
+                    Assert.That(mass, Is.EqualTo(0f).Within(0.01f), "a seed with nothing to gather made mass");
+                else
+                    Assert.That(mass, Is.InRange(before * 0.5f, before + 0.01f), $"reformed with {mass} mass from {before}");
+            }
             else
                 Assert.That(entities.HasComponent<WGProteanDormantComponent>(mob), "it should wait to be fed");
         });

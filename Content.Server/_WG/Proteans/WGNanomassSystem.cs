@@ -10,6 +10,7 @@ using Content.Shared.Body.Systems;
 using Content.Shared.Chemistry.Components;
 using Content.Shared.Damage;
 using Content.Shared.Database;
+using Content.Shared.DoAfter;
 using Content.Shared.Emp;
 using Content.Shared.FixedPoint;
 using Content.Shared.IdentityManagement;
@@ -58,6 +59,7 @@ public sealed partial class WGNanomassSystem : EntitySystem
     [Dependency] private MovementSpeedModifierSystem _speed = default!;
     [Dependency] private PointLightSystem _lights = default!;
     [Dependency] private SharedBodySystem _body = default!;
+    [Dependency] private SharedDoAfterSystem _doAfter = default!;
     [Dependency] private SharedPopupSystem _popup = default!;
     [Dependency] private SharedStackSystem _stacks = default!;
     [Dependency] private SharedStunSystem _stun = default!;
@@ -87,6 +89,7 @@ public sealed partial class WGNanomassSystem : EntitySystem
         SubscribeLocalEvent<WGNanomassComponent, EmpPulseEvent>(OnEmp);
         SubscribeLocalEvent<WGNanomassComponent, GetVerbsEvent<InnateVerb>>(OnInnateVerbs);
         SubscribeLocalEvent<WGNanomassComponent, GetVerbsEvent<InteractionVerb>>(OnInteractionVerbs);
+        SubscribeLocalEvent<WGNanomassComponent, WGProteanAbsorbDoAfterEvent>(OnAbsorbDoAfter);
         SubscribeLocalEvent<WGProteanSlurryComponent, StepTriggerAttemptEvent>(OnSlurryStepAttempt);
         SubscribeLocalEvent<WGProteanSlurryComponent, StepTriggeredOffEvent>(OnSlurryStepped);
         SubscribeLocalEvent<WGProteanTraceComponent, StatusEffectAppliedEvent>(OnTraceApplied);
@@ -132,9 +135,9 @@ public sealed partial class WGNanomassSystem : EntitySystem
     }
 
     /// <summary>
-    /// One update covering <paramref name="seconds"/>: upkeep (scaled by traces, divided while pooled), then healing
-    /// when the Protean is above the heal threshold and past the delay since its last hit. Healing never spends mass
-    /// below the threshold.
+    /// One update covering <paramref name="seconds"/>: upkeep (scaled by traces, divided while pooled), digestion
+    /// from being fed, then healing when the Protean is above the heal threshold and past the delay since its last
+    /// hit. Healing never spends mass below the threshold; digestion spends none.
     /// </summary>
     private void Tick(Entity<WGNanomassComponent> ent, float seconds, TimeSpan now)
     {
@@ -147,6 +150,7 @@ public sealed partial class WGNanomassSystem : EntitySystem
         if (ent.Comp.Pooled)
             upkeep /= ent.Comp.PooledUpkeepDivisor;
         _battery.UseCharge(seed, upkeep, seed.Comp);
+        Digest(ent, seconds, now);
 
         if (seed.Comp.CurrentCharge > ent.Comp.HealThreshold
             && now >= ent.Comp.LastHit + ent.Comp.HealDelay
@@ -159,6 +163,27 @@ public sealed partial class WGNanomassSystem : EntitySystem
         }
 
         Refresh(ent);
+    }
+
+    /// <summary>
+    /// Heals from <see cref="WGNanomassComponent.Digesting"/>, at a rate that climbs from nothing to
+    /// <see cref="WGNanomassComponent.DigestRate"/> over <see cref="WGNanomassComponent.DigestRamp"/>.
+    /// </summary>
+    private void Digest(Entity<WGNanomassComponent> ent, float seconds, TimeSpan now)
+    {
+        if (ent.Comp.Digesting <= 0f)
+            return;
+
+        if (!TryComp(ent, out DamageableComponent? damageable) || damageable.TotalDamage <= FixedPoint2.Zero)
+        {
+            ent.Comp.Digesting = 0f;
+            return;
+        }
+
+        var ramp = (float) Math.Clamp((now - ent.Comp.DigestStart) / ent.Comp.DigestRamp, 0d, 1d);
+        var amount = Math.Min(ent.Comp.Digesting, ent.Comp.DigestRate * ramp * seconds);
+        Heal((ent, damageable), amount);
+        ent.Comp.Digesting -= amount;
     }
 
     /// <summary>The Protean's seed and its battery: the organ in its body, or the seed a collapsed one is inside.</summary>
@@ -303,7 +328,7 @@ public sealed partial class WGNanomassSystem : EntitySystem
 
     /// <summary>
     /// A hit sheds <see cref="WGNanomassComponent.SlurryPerDamage"/> mass a point as slurry at the Protean's feet and
-    /// restarts the heal delay. Healing lowers damage too, which this ignores.
+    /// restarts the heal delay and the digestion ramp. Healing lowers damage too, which this ignores.
     /// </summary>
     private void OnDamageChanged(Entity<WGNanomassComponent> ent, ref DamageChangedEvent args)
     {
@@ -315,6 +340,7 @@ public sealed partial class WGNanomassSystem : EntitySystem
             return;
 
         ent.Comp.LastHit = _timing.CurTime;
+        ent.Comp.DigestStart = _timing.CurTime;
         if (GetSeed(ent) is not { } seed)
             return;
 
@@ -352,8 +378,22 @@ public sealed partial class WGNanomassSystem : EntitySystem
         Reclaim(ent, args.Tripper);
     }
 
+    /// <summary>Takes back every slurry within <paramref name="range"/> of the spot; true if any came back.</summary>
+    public bool GatherSlurry(EntityUid protean, MapCoordinates around, float range)
+    {
+        _slurry.Clear();
+        _lookup.GetEntitiesInRange(around, range, _slurry, LookupFlags.Uncontained);
+        var gathered = false;
+        foreach (var slurry in _slurry)
+        {
+            gathered |= Reclaim(slurry, protean, popup: false);
+        }
+
+        return gathered;
+    }
+
     /// <summary>A Protean takes back the slurry's mass, as much as it holds; what's left stays on the floor.</summary>
-    public bool Reclaim(Entity<WGProteanSlurryComponent> slurry, EntityUid protean)
+    public bool Reclaim(Entity<WGProteanSlurryComponent> slurry, EntityUid protean, bool popup = true)
     {
         if (!TryComp(protean, out WGNanomassComponent? nanomass) || GetSeed(protean) is not { } seed)
             return false;
@@ -367,7 +407,8 @@ public sealed partial class WGNanomassSystem : EntitySystem
         if (slurry.Comp.Mass <= 0.01f)
             QueueDel(slurry);
 
-        _popup.PopupEntity(Loc.GetString("wg-protean-slurry-reclaim"), protean, protean);
+        if (popup)
+            _popup.PopupEntity(Loc.GetString("wg-protean-slurry-reclaim"), protean, protean);
         Refresh((protean, nanomass));
         return true;
     }
@@ -418,7 +459,7 @@ public sealed partial class WGNanomassSystem : EntitySystem
         {
             Text = Loc.GetString("wg-protean-absorb-verb"),
             Icon = new SpriteSpecifier.Texture(new ResPath("/Textures/Interface/VerbIcons/cutlery.svg.192dpi.png")),
-            Act = () => TryAbsorb((user, ent.Comp), item, null),
+            Act = () => StartAbsorb((user, ent.Comp), item, null),
         });
     }
 
@@ -435,7 +476,7 @@ public sealed partial class WGNanomassSystem : EntitySystem
         {
             Text = Loc.GetString("wg-protean-feed-verb"),
             Icon = new SpriteSpecifier.Texture(new ResPath("/Textures/Interface/VerbIcons/cutlery.svg.192dpi.png")),
-            Act = () => TryAbsorb((protean, ent.Comp), item, user),
+            Act = () => StartAbsorb((protean, ent.Comp), item, user),
         });
     }
 
@@ -468,12 +509,55 @@ public sealed partial class WGNanomassSystem : EntitySystem
     }
 
     /// <summary>
-    /// Absorbs the item, or as much of a stack as fits, into the Protean. With a feeder it is someone else's hand,
-    /// which also heals at once. Refuses the living, filled containers, owned or keyed items, MODsuit modules and
-    /// platings, and anything anchored or fixed in place.
+    /// Starts absorbing the item, which takes <see cref="WGNanomassComponent.AbsorbDelay"/>, or
+    /// <see cref="WGNanomassComponent.FeedDelay"/> when a feeder holds it out. <paramref name="at"/> is what the feeder
+    /// reaches for, the Protean itself by default. Refusals are told at once.
     /// </summary>
-    public bool TryAbsorb(Entity<WGNanomassComponent> ent, EntityUid item, EntityUid? feeder)
+    public bool StartAbsorb(Entity<WGNanomassComponent> ent, EntityUid item, EntityUid? feeder, EntityUid? at = null)
     {
+        if (!CanAbsorb(ent, item, feeder, out _, out _))
+            return false;
+
+        var user = feeder ?? ent.Owner;
+        var args = new DoAfterArgs(EntityManager, user, feeder == null ? ent.Comp.AbsorbDelay : ent.Comp.FeedDelay,
+            new WGProteanAbsorbDoAfterEvent(), ent, target: feeder == null ? item : at ?? ent.Owner, used: item)
+        {
+            BreakOnMove = true,
+            BreakOnDamage = true,
+            NeedHand = feeder != null,
+            DuplicateCondition = DuplicateConditions.SameEvent,
+        };
+
+        if (!_doAfter.TryStartDoAfter(args))
+            return false;
+
+        if (feeder is { } who)
+        {
+            _popup.PopupEntity(Loc.GetString("wg-protean-feed-start-target", ("user", Identity.Entity(who, EntityManager)),
+                ("item", Identity.Entity(item, EntityManager))), ent, ent);
+        }
+
+        return true;
+    }
+
+    private void OnAbsorbDoAfter(Entity<WGNanomassComponent> ent, ref WGProteanAbsorbDoAfterEvent args)
+    {
+        if (args.Handled || args.Cancelled || args.Used is not { } item)
+            return;
+
+        args.Handled = true;
+        TryAbsorb(ent, item, args.User == ent.Owner ? null : args.User);
+    }
+
+    /// <summary>
+    /// Whether the item can go in now, telling whoever holds it why not. Refuses the living, filled containers, owned
+    /// or keyed items, MODsuit modules and platings, anything anchored or fixed in place, and anything past a full body.
+    /// </summary>
+    private bool CanAbsorb(Entity<WGNanomassComponent> ent, EntityUid item, EntityUid? feeder,
+        out Entity<BatteryComponent> seed, out WGProteanDietPrototype diet)
+    {
+        seed = default;
+        diet = default!;
         var told = feeder ?? ent.Owner;
         var dormant = CompOrNull<WGProteanDormantComponent>(ent);
         var anchor = dormant?.Seed ?? ent.Owner;
@@ -483,20 +567,35 @@ public sealed partial class WGNanomassSystem : EntitySystem
             return false;
         }
 
-        if (GetSeed(ent) is not { } seed || !_proto.TryIndex(ent.Comp.Diet, out var diet))
+        if (GetSeed(ent) is not { } found || !_proto.TryIndex(ent.Comp.Diet, out var index)
+            || YieldPerItem(ent, item, out _) <= 0f)
             return false;
 
-        var perItem = YieldPerItem(ent, item, out var traces);
-        var room = seed.Comp.MaxCharge - seed.Comp.CurrentCharge;
-        if (perItem <= 0f)
-            return false;
-
-        if (room <= 0.01f)
+        seed = found;
+        diet = index;
+        if (seed.Comp.MaxCharge - seed.Comp.CurrentCharge <= 0.01f)
         {
             _popup.PopupEntity(Loc.GetString("wg-protean-absorb-full"), anchor, told);
             return false;
         }
 
+        return true;
+    }
+
+    /// <summary>
+    /// Absorbs the item, or as much of a stack as fits, into the Protean at once; the do-after from
+    /// <see cref="StartAbsorb"/> ends here. With a feeder it is someone else's hand, and the Protean digests
+    /// <see cref="WGNanomassComponent.FedHeal"/> healing over the next seconds.
+    /// </summary>
+    public bool TryAbsorb(Entity<WGNanomassComponent> ent, EntityUid item, EntityUid? feeder)
+    {
+        if (!CanAbsorb(ent, item, feeder, out var seed, out var diet))
+            return false;
+
+        var dormant = CompOrNull<WGProteanDormantComponent>(ent);
+        var anchor = dormant?.Seed ?? ent.Owner;
+        var perItem = YieldPerItem(ent, item, out var traces);
+        var room = seed.Comp.MaxCharge - seed.Comp.CurrentCharge;
         var count = _stacks.GetCount(item);
         var taken = Math.Clamp((int) MathF.Ceiling(room / perItem), 1, count);
         var gained = Math.Min(room, perItem * taken);
@@ -512,8 +611,13 @@ public sealed partial class WGNanomassSystem : EntitySystem
         string own;
         if (feeder is { } user)
         {
-            if (dormant == null && TryComp(ent, out DamageableComponent? damageable))
-                Heal((ent, damageable), ent.Comp.FedHeal);
+            if (dormant == null)
+            {
+                if (ent.Comp.Digesting <= 0f)
+                    ent.Comp.DigestStart = _timing.CurTime;
+                ent.Comp.Digesting = Math.Min(ent.Comp.Digesting + ent.Comp.FedHeal, ent.Comp.DigestMax);
+            }
+
             own = Loc.GetString("wg-protean-fed-self", ("user", Identity.Entity(user, EntityManager)), ("item", itemName));
             var fed = dormant != null
                 ? Loc.GetString("wg-protean-core-feed", ("item", itemName))

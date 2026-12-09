@@ -116,3 +116,4 @@ wg-protean-shimmer-name = Shimmer
 wg-protean-shimmer-msg = shimmers.
 ent-ActionWGProteanLurch = Lurch
     .desc = Roll your seed about a tile. It is not much, but it is all you have.
+wg-protean-feed-start-target = { $user } starts pressing { $item } into you.
