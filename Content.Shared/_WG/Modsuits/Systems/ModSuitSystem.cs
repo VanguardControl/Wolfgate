@@ -361,15 +361,10 @@ public sealed partial class ModSuitSystem : EntitySystem
                 ("current", GetComplexity(ent)),
                 ("max", theme.ComplexityMax)));
 
-            if (GetBattery(ent) is { } battery)
-            {
-                var percent = (int) MathF.Round(GetCharge(battery) / MathF.Max(1f, battery.Comp.MaxCharge) * 100f);
+            if (GetChargePercent(ent) is { } percent)
                 args.PushMarkup(Loc.GetString("modsuit-examine-charge", ("percent", percent)));
-            }
-            else
-            {
+            else if (ent.Comp.BodyPower == null)
                 args.PushMarkup(Loc.GetString("modsuit-examine-no-core"));
-            }
 
             foreach (var module in ent.Comp.ModulesContainer.ContainedEntities)
             {
