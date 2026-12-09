@@ -391,6 +391,10 @@ and the game state send about 150, so any burst dropped ticks.
 - Light exposure (`ShadekinSystem.GetLightExposure`, behind light sensitivity and Shadekin): a light whose radius
   can't reach the body is passed over before its occlusion ray, which the ray's own range test then failed anyway.
   The answer is the same. Light sensitivity cost about 9 ms/s at 155 players.
+- Asteroid rocks of an unloaded chunk wait 5 minutes in the `WGAsteroids` collection queue, not 1. A chunk that
+  loads again before then keeps its rocks; one whose rocks are all gone lays out a new field. With ships coming and
+  going past Caelestinus Central, the live server deleted and respawned up to 17,500 rock grids an hour, nearly all of
+  them through this queue (15,639 in 50 minutes on 9 Dec, 10 of them by grid cleanup).
 - The entity census keeps its list of entities between counts, instead of a new 800,000-entry array each time.
 - The projectile sweep reads the physics speed limit once, not once per round per pass.
 

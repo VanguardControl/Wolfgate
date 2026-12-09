@@ -23,7 +23,7 @@ Keeps Mono's cleanup systems (`Content.Server/_Mono/Cleanup`) safe and cheap at 
 - `GridCleanupSystem` leaves alone the asteroids and wrecks a world chunk owns (`GridCleanupSystem.Fields.cs`,
   `wg.cleanup.keep_field_debris`). The chunk queues them for deletion when it unloads. Before, a short cleanup wait
   emptied loaded fields within a minute or two, and every chunk that loaded again with none of its rocks left laid out
-  a whole new field: on 8-9 Dec the live server removed up to 17,500 asteroid grids an hour.
+  a whole new field.
 - A grid cleanup picks leaves its map at once and is emptied over several ticks under `wg.grid_delete_budget_ms`
   (`WGGridDeleteSystem`), instead of the whole hull being deleted at the end of one tick.
 
