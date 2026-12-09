@@ -5,9 +5,11 @@ using Content.Shared._WG.Proteans;
 using Content.Shared.Actions;
 using Content.Shared.Administration.Logs;
 using Content.Shared.Body.Systems;
+using Content.Shared.Chasm;
 using Content.Shared.Damage;
 using Content.Shared.Database;
 using Content.Shared.Examine;
+using Content.Shared.Ghost;
 using Content.Shared.IdentityManagement;
 using Content.Shared.Interaction;
 using Content.Shared.Inventory;
@@ -104,7 +106,7 @@ public sealed partial class WGProteanCollapseSystem : EntitySystem
             if (HasComp<ActorComponent>(uid))
                 dormant.LastSeen = now;
 
-            if (UpdateDormant((uid, dormant), now))
+            if (UpdateDormant((uid, dormant), now, PlayerCanReturn(uid)))
                 ready.Add((uid, dormant));
         }
 
@@ -114,8 +116,11 @@ public sealed partial class WGProteanCollapseSystem : EntitySystem
         }
     }
 
-    /// <summary>Starts rebuilding once there is enough mass; true when the rebuilt body should stand up.</summary>
-    private bool UpdateDormant(Entity<WGProteanDormantComponent> ent, TimeSpan now)
+    /// <summary>
+    /// Starts rebuilding once there is enough mass; true when the rebuilt body should stand up. Only a seed with a
+    /// player who can come back rebuilds by itself, so nobody leaves an empty body standing.
+    /// </summary>
+    private bool UpdateDormant(Entity<WGProteanDormantComponent> ent, TimeSpan now, bool hasPlayer)
     {
         if (!TryComp(ent.Comp.Seed, out WGProteanSeedComponent? seed))
             return false;
@@ -126,7 +131,7 @@ public sealed partial class WGProteanCollapseSystem : EntitySystem
         if (_nanomass.GetMass(ent) < seed.ReformMass)
         {
             var minutes = _cfg.GetCVar(WGProteanCVars.SelfReformMinutes);
-            if (minutes <= 0f || now < ent.Comp.CollapsedAt + TimeSpan.FromMinutes(minutes))
+            if (!hasPlayer || minutes <= 0f || now < ent.Comp.CollapsedAt + TimeSpan.FromMinutes(minutes))
                 return false;
 
             _nanomass.SetMass(ent.Owner, seed.ReformMass);
@@ -149,6 +154,11 @@ public sealed partial class WGProteanCollapseSystem : EntitySystem
             || !TryComp(battery, out WGProteanSeedComponent? seed))
             return false;
 
+        var collapsing = new WGProteanCollapsingEvent();
+        RaiseLocalEvent(uid, ref collapsing);
+        if (TerminatingOrDeleted(uid))
+            return false;
+
         var coords = _transform.GetMoverCoordinates(uid);
         _popup.PopupCoordinates(Loc.GetString("wg-protean-collapse-others", ("name", Identity.Entity(uid, EntityManager))),
             coords, Filter.PvsExcept(uid), true, PopupType.LargeCaution);
@@ -160,6 +170,7 @@ public sealed partial class WGProteanCollapseSystem : EntitySystem
         {
             Seed = battery,
             CollapsedAt = now,
+            CollapsedCoords = coords,
             LastSeen = now,
             HadMind = TryComp(uid, out MindContainerComponent? mind) && mind.HasMind,
         };
@@ -305,6 +316,19 @@ public sealed partial class WGProteanCollapseSystem : EntitySystem
         return Loc.GetString("wg-protean-seed-examine-quiet", ("minutes", minutes));
     }
 
+    /// <summary>Whether a connected player is in the body, or ghosted from it and still able to return.</summary>
+    private bool PlayerCanReturn(EntityUid uid)
+    {
+        if (HasComp<ActorComponent>(uid))
+            return true;
+
+        return _mind.TryGetMind(uid, out _, out var mind)
+            && mind.VisitingEntity is { } ghost
+            && HasComp<ActorComponent>(ghost)
+            && TryComp(ghost, out GhostComponent? ghostComp)
+            && ghostComp.CanReturnToBody;
+    }
+
     /// <summary>The dormant Protean inside a seed, if there is one.</summary>
     public Entity<WGProteanDormantComponent>? GetOccupant(EntityUid seed)
     {
@@ -322,7 +346,7 @@ public sealed partial class WGProteanCollapseSystem : EntitySystem
 
     /// <summary>
     /// Something that deletes whatever it touches would take the player along with the seed, so they grow another
-    /// one on the spot, keeping the mass they had.
+    /// one on the spot, keeping the mass they had. A seed that fell down a chasm grows back where the body collapsed.
     /// </summary>
     private void OnSeedTerminating(Entity<WGProteanSeedComponent> ent, ref EntityTerminatingEvent args)
     {
@@ -335,6 +359,18 @@ public sealed partial class WGProteanCollapseSystem : EntitySystem
 
         var mass = _nanomass.GetMass(occupant);
         var coords = _transform.GetMoverCoordinates(ent);
+
+        // Regrown over a chasm it would fall again forever, so it goes back to where the body collapsed.
+        if (HasComp<ChasmFallingComponent>(ent))
+        {
+            coords = occupant.Comp.CollapsedCoords;
+            if (!coords.IsValid(EntityManager) || TerminatingOrDeleted(coords.EntityId))
+            {
+                _adminLog.Add(LogType.WGProtean, LogImpact.High, $"{ToPrettyString(occupant.Owner):player} was lost with their seed down a chasm at {_transform.GetMoverCoordinates(ent):coordinates}");
+                return;
+            }
+        }
+
         if (!_container.TryGetContainer(ent, WGProteanSeedComponent.BodyContainer, out var container)
             || !_container.Remove(occupant.Owner, container, force: true, destination: coords))
             return;
@@ -345,5 +381,6 @@ public sealed partial class WGProteanCollapseSystem : EntitySystem
         var replacement = Spawn(MetaData(ent).EntityPrototype?.ID, coords);
         EnterSeed(occupant, (replacement, EnsureComp<WGProteanSeedComponent>(replacement)));
         _nanomass.SetMass(occupant.Owner, mass);
+        _adminLog.Add(LogType.WGProtean, LogImpact.Medium, $"{ToPrettyString(occupant.Owner):player} grew a new seed at {coords:coordinates} after theirs was deleted");
     }
 }

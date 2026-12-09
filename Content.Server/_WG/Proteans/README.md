@@ -17,9 +17,11 @@ What a Protean is now:
   changes, so mind, bank account and records stay put. Inside, it can't be hurt or interact; its one action is Lurch,
   which rolls a loose seed about a tile. The seed glows in the accent colour, makes a sound now and then and says on
   examine how far along it is and whether its player is still there. Deleting the seed grows another, so nothing
-  that deletes items can take the player.
+  that deletes items can take the player; one that falls down a chasm grows back where the body collapsed, or is
+  lost if that place is gone. `WGProteanCollapsingEvent` is raised on the Protean before anything moves.
 - Reform: at 40 mass (fed by anyone, or by itself after `wg.protean.self_reform_minutes`, 0 for never) it rebuilds
-  over 40 s, then spends 7 s Freshly reformed: slowed and taking double damage.
+  over 40 s, then spends 7 s Freshly reformed: slowed and taking double damage. It only rebuilds by itself while a
+  connected player is in it or ghosted and able to return, so no empty body stands up.
 - Look: an accent colour and a puddle look, picked in the creator by Proteans only, kept on the profile
   (`protean_accent`, `protean_puddle`) and copied to `WGProteanComponent` on spawn. `WGProteanVisualsSystem` (client)
   draws the body layers with one of four shared goo shaders (`shaders.yml`, all `goo.swsl`): plain, dripping from
@@ -60,12 +62,13 @@ What a Protean is now:
   and the creator greys out the other button.
 - Nanomass is the charge of the seed's battery (0 to 100). `WGNanomassSystem` spends it on upkeep (a full load
   lasts about 33 minutes, 16 times longer as a puddle) and healing (above 30 mass, 30 s after the last hit),
-  sheds it as `WGProteanSlurry` when hurt (0.3 a point, walked back up by any Protean), burns it on an EMP
+  sheds it as `WGProteanSlurry` on the floor under it when hurt, even while carried (0.3 a point, walked back up by any Protean), burns it on an EMP
   (10 heavy, 5 light, and a knockdown; the seed itself ignores EMPs) and slows the Protean below 5.
 - It eats: the Absorb verb on anything whose materials are in the `WGProtean` diet (`nanomass.yml`), as much of a
   stack as fits (ten steel sheets fill an empty body); someone else can Feed it the item in their hand, which also
   heals 20. Living things show the verb too, so the refusal can be read. It refuses the living, containers holding things, paid
-  augments and keys, IDs and money. Plasteel, glass, silver or gold, plasma and uranium leave a ten-minute trace
+  augments, keys, IDs and money, MODsuit modules and platings (any `ModsuitPlating*` tag), and anything anchored
+  or with a static body. Plasteel, glass, silver or gold, plasma and uranium leave a ten-minute trace
   status effect (`WGProteanTraceComponent`): Hardened takes 0.8 damage, Surging heals three times as fast and
   takes 1.5 Heat, Self-sustaining halves upkeep and glows, Limber halves how long changing plates takes, Conductive
   cuts what the harness draws.
@@ -93,9 +96,10 @@ Every tuning number is a DataField on those components or prototypes. Strings ar
 
 Absorbing, feeding, collapsing and reforming go in the admin log as `WGProtean`. Tests: `ProteanBodyTest` (body, damage, biotype, augments,
 hardsuits) and `ProteanNanomassTest` (upkeep, absorbing and refusals, feeding, slurry, traces, EMP)
-`ProteanCollapseTest` (collapse, reform, a lost seed, the profile fields) `ProteanHarnessTest` (harness, weave,
-power, plates) `ProteanWornTest` (wearing, leaving, binding, contact, assists), `ProteanFormsTest` (puddle, seep,
-animals) and `ProteanLockTest` (no spawnable control unit, every one migrates, no gear hands one out).
+`ProteanCollapseTest` (collapse, the collapsing event, reform, self-reform with and without a player, a lost seed, a
+seed down a chasm, the profile fields) `ProteanHarnessTest` (harness, weave, power, plates) `ProteanWornTest`
+(wearing, leaving, binding, contact, assists), `ProteanFormsTest` (puddle, seep, animals) and `ProteanLockTest` (no
+spawnable control unit, every one migrates, no gear hands one out).
 
 A new species makes `WolfmedRangeMapTest` fail until the range map is regenerated (`WolfmedRangeMapGenerator`,
 explicit, with `WOLFMED_RANGE_OUT` set).

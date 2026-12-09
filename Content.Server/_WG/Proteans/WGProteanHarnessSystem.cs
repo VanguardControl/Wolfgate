@@ -4,9 +4,11 @@ using Content.Shared._WG.Modsuits;
 using Content.Shared._WG.Modsuits.Components;
 using Content.Shared._WG.Modsuits.Systems;
 using Content.Shared._WG.Proteans;
+using Content.Shared.Administration.Logs;
 using Content.Shared.Armor;
 using Content.Shared.Clothing.Components;
 using Content.Shared.Damage;
+using Content.Shared.Database;
 using Content.Shared.FixedPoint;
 using Content.Shared.Hands.EntitySystems;
 using Content.Shared.Interaction;
@@ -27,6 +29,7 @@ namespace Content.Server._WG.Proteans;
 public sealed partial class WGProteanHarnessSystem : EntitySystem
 {
     [Dependency] private IGameTiming _timing = default!;
+    [Dependency] private ISharedAdminLogManager _adminLog = default!;
     [Dependency] private InventorySystem _inventory = default!;
     [Dependency] private ModSuitSystem _modSuit = default!;
     [Dependency] private SharedContainerSystem _container = default!;
@@ -35,6 +38,7 @@ public sealed partial class WGProteanHarnessSystem : EntitySystem
     [Dependency] private SharedStorageSystem _storage = default!;
     [Dependency] private SharedTransformSystem _transform = default!;
     [Dependency] private WGNanomassSystem _nanomass = default!;
+    [Dependency] private WGProteanSystem _protean = default!;
 
     public const string BackSlot = "back";
     public const string WeaveSlot = "jumpsuit";
@@ -58,6 +62,7 @@ public sealed partial class WGProteanHarnessSystem : EntitySystem
         SubscribeLocalEvent<WGProteanHarnessComponent, InventoryRelayedEvent<DamageModifyEvent>>(OnDamageModify);
         SubscribeLocalEvent<WGProteanHarnessComponent, InventoryRelayedEvent<FindInventoryBatteryEvent>>(OnFindBattery);
         SubscribeLocalEvent<WGProteanWeaveComponent, InteractUsingEvent>(OnWeaveInteractUsing);
+        SubscribeLocalEvent<WGProteanWeaveComponent, GotUnequippedEvent>(OnWeaveUnequipped);
     }
 
     private void OnMapInit(Entity<WGProteanPatternsComponent> ent, ref MapInitEvent args)
@@ -128,6 +133,46 @@ public sealed partial class WGProteanHarnessSystem : EntitySystem
 
         if (!_inventory.TryGetSlotEntity(ent, WeaveSlot, out _) && _inventory.HasSlot(ent, WeaveSlot))
             GrowInto(ent, ent.Comp.Weave, WeaveSlot);
+
+        ShedHardsuits(ent);
+    }
+
+    /// <summary>
+    /// Takes off any hardsuit a forced equip (a job loadout) got past the refusal, into the harness or at the
+    /// Protean's feet.
+    /// </summary>
+    private void ShedHardsuits(EntityUid uid)
+    {
+        if (!TryComp(uid, out WGProteanComponent? protean)
+            || !_inventory.TryGetContainerSlotEnumerator(uid, out var enumerator))
+            return;
+
+        var slots = new List<string>();
+        while (enumerator.NextItem(out var item, out var slot))
+        {
+            // Plates are the Protean's own.
+            if (!HasComp<ModPartComponent>(item) && _protean.IsHardsuitPiece((uid, protean), item))
+                slots.Add(slot.Name);
+        }
+
+        if (slots.Count == 0)
+            return;
+
+        var harness = GetHarness(uid);
+        foreach (var slot in slots)
+        {
+            if (!_inventory.TryUnequip(uid, slot, out var removed, silent: true, force: true))
+                continue;
+
+            // A helmet goes back into its suit.
+            if (HasComp<AttachedClothingComponent>(removed) && _container.IsEntityInContainer(removed.Value))
+                continue;
+
+            if (harness is { } held)
+                Stow(uid, held, removed.Value);
+        }
+
+        _popup.PopupEntity(Loc.GetString(protean.HardsuitRefuse), uid, uid);
     }
 
     /// <summary>Grows a Protean's weave on someone else, a host with nothing in their jumpsuit slot.</summary>
@@ -192,17 +237,47 @@ public sealed partial class WGProteanHarnessSystem : EntitySystem
     }
 
     /// <summary>
-    /// Nothing takes a harness off a Protean but code that forces it, such as an admin changing its outfit. The
-    /// Protean keeps what was inside and grows another.
+    /// Nothing takes a harness off a Protean but code that forces it, such as a polymorph or an admin changing its
+    /// outfit. The Protean keeps its removable modules and what was inside, and grows another.
     /// </summary>
     private void OnHarnessUnequipped(Entity<WGProteanHarnessComponent> ent, ref GotUnequippedEvent args)
     {
         if (ent.Comp.Moving || ent.Comp.Protean != args.Equipee || TerminatingOrDeleted(ent) || TerminatingOrDeleted(args.Equipee))
             return;
 
+        var coords = _transform.GetMoverCoordinates(args.Equipee);
+        var modules = 0;
+        if (TryComp(ent, out ModSuitComponent? comp))
+        {
+            Entity<ModSuitComponent> suit = (ent.Owner, comp);
+            if (comp.State != ModSuitState.Inactive)
+                _modSuit.ForceDeactivate(suit, true);
+            _modSuit.RetractAll(suit);
+
+            foreach (var module in comp.ModulesContainer.ContainedEntities.ToArray())
+            {
+                if (!_modSuit.TryRemoveModule(suit, module, null))
+                    continue;
+
+                _transform.SetCoordinates(module, coords);
+                modules++;
+            }
+        }
+
+        var items = 0;
         if (TryComp(ent, out StorageComponent? storage))
-            _container.EmptyContainer(storage.Container, true, _transform.GetMoverCoordinates(args.Equipee));
+            items = _container.EmptyContainer(storage.Container, true, coords).Count;
+
+        _adminLog.Add(LogType.WGProtean, LogImpact.Medium,
+            $"{ToPrettyString(args.Equipee):player} had their harness {ToPrettyString(ent.Owner):harness} forced off; {modules} modules and {items} items fell out");
         QueueDel(ent);
+    }
+
+    /// <summary>The weave only leaves the slot by force or for a real jumpsuit; either way it goes, and regrows when the slot is empty.</summary>
+    private void OnWeaveUnequipped(Entity<WGProteanWeaveComponent> ent, ref GotUnequippedEvent args)
+    {
+        if (!TerminatingOrDeleted(ent) && !TerminatingOrDeleted(args.Equipee))
+            QueueDel(ent);
     }
 
     private void OnGetBattery(Entity<WGProteanHarnessComponent> ent, ref ModSuitGetBatteryEvent args)
@@ -276,15 +351,10 @@ public sealed partial class WGProteanHarnessSystem : EntitySystem
             || !_hands.TryDrop(args.User, args.Used, checkActionBlocker: false))
             return;
 
+        // Leaving the slot deletes the weave; if the jumpsuit won't go on, it regrows.
         args.Handled = true;
         _container.Remove(ent.Owner, container, force: true);
-        if (_inventory.TryEquip(args.User, args.Used, WeaveSlot, silent: true, force: true))
-        {
-            Del(ent);
-            return;
-        }
-
-        _inventory.TryEquip(args.User, ent.Owner, WeaveSlot, silent: true, force: true);
-        _hands.PickupOrDrop(args.User, args.Used);
+        if (!_inventory.TryEquip(args.User, args.Used, WeaveSlot, silent: true, force: true))
+            _hands.PickupOrDrop(args.User, args.Used);
     }
 }
