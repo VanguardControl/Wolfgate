@@ -94,6 +94,18 @@ public sealed partial class InternetSoundSourceSystem : EntitySystem
         }
     }
 
+    /// <summary>Whether an item such as a boombox is playing within earshot. Its voice only runs in range.</summary>
+    public bool AnyAudible()
+    {
+        foreach (var (_, voice) in _voices)
+        {
+            if (Exists(voice.Stream))
+                return true;
+        }
+
+        return false;
+    }
+
     /// <summary>The source's own volume with this client's jukebox volume applied.</summary>
     private static float Volume(InternetSoundSourceComponent source, float gain)
     {
