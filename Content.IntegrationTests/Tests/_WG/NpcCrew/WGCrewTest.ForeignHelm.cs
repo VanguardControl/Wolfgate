@@ -21,16 +21,22 @@ public sealed partial class WGCrewTest
         {
             helm = SEntMan.SpawnAtPosition(TestHelm, new EntityCoordinates(other, new Vector2(3.5f)));
             mob = SEntMan.SpawnAtPosition("MobHuman", new EntityCoordinates(other, new Vector2(2.5f, 3.5f)));
-            SEntMan.EnsureComponent<WGCrewComponent>(mob);
         });
-        await RunTicks(5);
+        // Positive control: the helm is usable from where the mob stands, before he is anyone's crew.
+        var pilots = Server.System<WGPilotDutySystem>();
+        await WaitUntil(() => pilots.TryFindHelm(mob, out var found) && found == helm, 120, () =>
+        {
+            var helmXform = SEntMan.GetComponent<TransformComponent>(helm);
+            var mobXform = SEntMan.GetComponent<TransformComponent>(mob);
+            return $"The helm is usable where the mob stands. Helm grid {helmXform.GridUid}, anchored {helmXform.Anchored}; "
+                + $"mob grid {mobXform.GridUid}, other {other}";
+        });
 
         await Server.WaitAssertion(() =>
         {
-            var pilots = Server.System<WGPilotDutySystem>();
             var crewSys = Server.System<WGCrewSystem>();
-            var crew = SEntMan.GetComponent<WGCrewComponent>(mob);
-
+            var crew = SEntMan.EnsureComponent<WGCrewComponent>(mob);
+            crew.Post = null;
             Assert.That(pilots.TryFindHelm(mob, out var found) && found == helm, Is.True,
                 "Crew with no post take the helm where they stand.");
 
