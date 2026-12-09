@@ -31,7 +31,6 @@ namespace Content.Server._WG.NpcCrew.Systems;
 public sealed partial class WGPilotDutySystem : EntitySystem
 {
     [Dependency] private MobStateSystem _mobState = default!;
-    [Dependency] private WGCrewSystem _crew = default!;
     [Dependency] private PowerReceiverSystem _power = default!;
     [Dependency] private SharedTransformSystem _transform = default!;
     [Dependency] private ShipSteeringSystem _steering = default!;
@@ -342,7 +341,7 @@ public sealed partial class WGPilotDutySystem : EntitySystem
     public bool TryFindHelm(EntityUid mob, out EntityUid console, bool squareFirst = true)
     {
         console = default;
-        if (Transform(mob).GridUid is not { } grid || !_crew.MayCrewGrid(mob, grid))
+        if (Transform(mob).GridUid is not { } grid || !_helmCrew.MayCrewGrid(mob, grid))
             return false;
 
         if (TryComp<PilotComponent>(mob, out var pilot) && pilot.Console is { } held && IsUsableHelm(held, grid))
@@ -390,7 +389,7 @@ public sealed partial class WGPilotDutySystem : EntitySystem
     {
         if (!TryComp<WGPilotDutyComponent>(mob, out var duty)
             || Transform(mob).GridUid is not { } grid
-            || !_crew.MayCrewGrid(mob, grid)
+            || !_helmCrew.MayCrewGrid(mob, grid)
             || HasComp<WolfmedDownedComponent>(mob)
             || !HasComp<ShuttleComponent>(grid)
             || !IsUsableHelm(console, grid)
