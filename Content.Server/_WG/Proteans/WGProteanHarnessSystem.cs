@@ -230,7 +230,8 @@ public sealed partial class WGProteanHarnessSystem : EntitySystem
         RaiseLocalEvent(ent, ref ev);
     }
 
-    private void Stow(EntityUid protean, EntityUid harness, EntityUid item)
+    /// <summary>Puts an item into the harness's storage, or at the Protean's feet if it doesn't fit.</summary>
+    public void Stow(EntityUid protean, EntityUid harness, EntityUid item)
     {
         if (!_storage.Insert(harness, item, out _, playSound: false))
             _transform.DropNextTo(item, protean);
@@ -238,7 +239,8 @@ public sealed partial class WGProteanHarnessSystem : EntitySystem
 
     /// <summary>
     /// Nothing takes a harness off a Protean but code that forces it, such as a polymorph or an admin changing its
-    /// outfit. The Protean keeps its removable modules and what was inside, and grows another.
+    /// outfit. The Protean keeps its removable modules and what was inside, and grows another. Taking it off a host
+    /// is the worn system's, which makes the Protean let go.
     /// </summary>
     private void OnHarnessUnequipped(Entity<WGProteanHarnessComponent> ent, ref GotUnequippedEvent args)
     {

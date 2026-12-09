@@ -44,20 +44,27 @@ What a Protean is now:
   yes or no window (`WGProteanAskEui`). On yes the harness moves to the host's back with the Protean riding inside it
   (`WGProteanWornComponent`, `WGProteanHostComponent`), a weave fills an empty jumpsuit slot, and the plates deploy onto
   the host. Both of them can run the suit (`ModSuitOperatorEvent`); upkeep and soaked damage still come out of the
-  Protean. It lets go whenever it likes, and when its host goes critical, disconnects or is deleted.
-- Binding asks the host again. A bound Protean doesn't come off like a bag: the host tears it free over 10 s, or can't
-  at all with the "A Protean I wear may bind on" consent toggle on. An unbound one comes straight off.
-- Contact: each part slot the Protean fills with nothing of the host's under it, and the weave, saves 6% upkeep and
-  seals 6% faster. The host feeds it by using material on the harness. Three assists on one 60 s cooldown: movement
+  Protean. It lets go whenever it likes, before it collapses, and when its host is deleted. However the harness comes
+  off the host (the host, a stripper, a forced unequip), the Protean lets go with it and wears it again at the host's
+  feet. Deleting a worn Protean deletes its harness and leaves the host as they were.
+- Binding asks the host again, one window at a time, and only binds the host it asked. A bound Protean doesn't come
+  off like a bag: the host tears it free over 10 s, or can't at all with the "A Protean I wear may bind on" consent
+  toggle on. An unbound one comes straight off. A host going critical or disconnecting, or the Protean's own player
+  leaving, only clears the binding: the Protean stays on and the suit stays sealed.
+- Contact, only while worn: each part slot the Protean fills with nothing of the host's under it, and the weave, saves
+  6% upkeep and seals 6% faster. The host feeds it by using material on the harness. Three assists on one 60 s
+  cooldown, kept on the Protean across wearings and ended when it leaves: movement
   (7 s, faster, hands held still), medical (60 s, quicker treatment and carrying; one marked line in
   `HealingSystem.cs`), construction (60 s, quicker tools). A host's plates show the Protean's accent in their seams.
 - Forms (`WGProteanFormsSystem`), each 5 mass, plates in and suit off first, held items and anything larger than
   Normal in the harness left behind. Puddle: a polymorph into the small slime or spill the player picked, slow, able
   to crawl vents and to seep under an adjacent door in 5 s (welded doors stop it, the door never opens). The body waits
-  paused, so the form charges its upkeep, a sixteenth while a puddle; running thin gathers it back. Animals: ten small
-  mobs through polymorph, picked on the harness's radial menu. Objects: the chameleon projector's disguise, with the
-  Protean as its own projector; never a person, its surface crawls on close examine, and a touch or hit breaks it and
-  staggers the Protean.
+  paused, so the form charges its upkeep, a sixteenth while a puddle; running thin gathers it back. A form that is
+  eaten, recycled or deleted brings the body back where it was, with the mind, and collapses it into its seed.
+  Animals: ten small mobs through polymorph, picked on the harness's radial menu. Objects: the chameleon projector's
+  disguise, through a hidden `WGProteanMimicProjector` spawned into a container on the Protean, so breaking a copy
+  removes only the copy's own actions; never a person, not from inside a container, its surface crawls on close
+  examine, and a touch or hit breaks it and staggers the Protean. A change that would be refused costs nothing.
 - Synthetic and locked there: `biotypeLocked` on the species makes `WGBiotypeRules.Resolve` ignore a stored Organic,
   and the creator greys out the other button.
 - Nanomass is the charge of the seed's battery (0 to 100). `WGNanomassSystem` spends it on upkeep (a full load

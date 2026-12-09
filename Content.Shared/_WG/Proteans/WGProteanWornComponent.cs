@@ -58,9 +58,13 @@ public enum WGProteanAssist : byte
 }
 
 /// <summary>Tuning for wearing a Protean; on the Protean.</summary>
-[RegisterComponent]
+[RegisterComponent, AutoGenerateComponentPause]
 public sealed partial class WGProteanWearableComponent : Component
 {
+    /// <summary>When the assists are ready again; kept here so leaving and re-wearing doesn't reset it.</summary>
+    [DataField, AutoPausedField]
+    public TimeSpan NextAssist;
+
     /// <summary>How long tearing a bound Protean free takes.</summary>
     [DataField]
     public TimeSpan TearTime = TimeSpan.FromSeconds(10);

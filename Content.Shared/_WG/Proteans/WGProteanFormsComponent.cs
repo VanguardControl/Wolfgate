@@ -10,6 +10,13 @@ namespace Content.Shared._WG.Proteans;
 [RegisterComponent]
 public sealed partial class WGProteanFormsComponent : Component
 {
+    /// <summary>Holds the hidden projector that object copies go through.</summary>
+    public const string MimicContainer = "wg-protean-mimic";
+
+    /// <summary>Spawned once into <see cref="MimicContainer"/> on the first copy.</summary>
+    [DataField]
+    public EntProtoId MimicProjector = "WGProteanMimicProjector";
+
     /// <summary>Mass a change of shape costs.</summary>
     [DataField]
     public float ChangeCost = 5f;

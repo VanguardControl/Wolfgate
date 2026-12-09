@@ -162,6 +162,29 @@
   configuration:
     entity: MobButterfly
 
+# Copying an object goes through this, kept inside the Protean, so ending a copy removes only the copy's own actions.
+- type: entity
+  id: WGProteanMimicProjector
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: ChameleonProjector
+    whitelist:
+      components:
+      - Anchorable
+      - Item
+    blacklist:
+      components:
+      - ChameleonDisguise
+      - MindContainer
+      - Pda
+      - SubFloorHide
+      - Hypospray
+      tags:
+      - Wall
+      - Catwalk
+      - Window
+    disguiseProto: ChameleonDisguise
+
 - type: entity
   id: ActionWGProteanPuddle
   categories: [ HideSpawnMenu ]
