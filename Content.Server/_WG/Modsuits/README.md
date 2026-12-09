@@ -39,6 +39,12 @@ installed into the unit and spend the core's charge while they run.
   suit as another pattern: the old parts and inbuilt modules go, and removable modules the new theme forbids or
   can't fit leave newest first (never storage modules) into the suit's storage or next to it. Groundwork for
   Proteans, who grow their own plates.
+- **Body power.** A suit with `BodyPower` set runs on a body instead of a core: something answers
+  `ModSuitGetBatteryEvent`, `DrainScale` converts joules to whatever that battery holds, nothing recharges it, and it
+  keeps storage of its own, which a storage module replaces while installed if it is larger. Proteans' harnesses are
+  the only ones.
+- **Armour.** No plate part stops more than a fifth of any damage type, boosters included
+  (`ModArmorModuleSystem.LowestCoefficient`, held by `ModPatternArmourCapTest`). The emergency response suits are exempt.
 
 Entry points: `ModSuitComponent`, `ModModuleComponent`, `ModPartComponent`, `ModThemePrototype`,
 `ModSuitSystem` (parts, activation, power, modules, UI), the module systems under
