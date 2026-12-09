@@ -465,6 +465,13 @@ public sealed class QuickSignalTest
                 Assert.That(system.Chips[^1].Source, Is.EqualTo(3), "The player's own signal put no notice up.");
                 Assert.That(system.Chips[^1].Located, Is.False, "The player was pointed to themself.");
 
+                // The icon pops up over a sender the player was told about, and only that one.
+                var body = client.EntMan.SpawnEntity(null, MapCoordinates.Nullspace);
+                system.Receive(new WGQuickSignalEvent { Signal = Affirmative, Sender = "Near", Source = 30, Body = client.EntMan.GetNetEntity(body) });
+                system.Receive(new WGQuickSignalEvent { Signal = Affirmative, Sender = "Far", Source = 31 });
+                Assert.That(system.Heads.Keys, Is.EquivalentTo(new[] { body }));
+                client.EntMan.DeleteEntity(body);
+
                 for (var i = 0; i < 6; i++)
                 {
                     system.Show(new WGQuickSignalEvent { Signal = Affirmative, Sender = $"Crew {i}", Source = 10 + i }, prototypes.Index(Affirmative));

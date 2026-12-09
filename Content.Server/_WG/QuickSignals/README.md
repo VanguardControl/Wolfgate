@@ -15,6 +15,10 @@ Concern, Need assistance, Rally on me, Hold fire, Greetings and Thanks.
   the player sets it (`WGQuickSignalPlacement`), in the signal's colour with its icon, along with a tone and a line in the chat log on the Radio channel. The same sender repeating a signal counts up on the
   notice already there. At most four notices show, besides the busy one, and one tone plays every 1.5 seconds. Notices never take the
   mouse. Ghosts get the chat line only. The sender gets all three, with no arrow or radar mark.
+- **Over their head:** the signal's icon pops up over the sender, springs in, drifts up and fades in about two seconds
+  (`WGQuickSignalHeadOverlay`), still under the reduced motion setting. Only those who got the signal see it, the
+  sender included, and only within `WGQuickSignalSystem.HeadRange` of them, as no one further off is told whose body
+  it is. A folded signal pops nothing up.
 - **Who it says it is from:** the name the radio would give, so a voice changer holds. The ship or station the sender
   is aboard follows in brackets unless the grid hides its IFF label or the sender's voice is disguised.
 - **Locating signals** (`locate: true`; Need assistance and Rally on me) also carry where the sender was. The notice
@@ -79,7 +83,9 @@ in game: the module's own in `Resources/Textures/_WG/QuickSignals/Icons` and thr
 - [`Content.Client/_WG/QuickSignals/WGQuickSignalBusyChip.cs`](../../../Content.Client/_WG/QuickSignals/WGQuickSignalBusyChip.cs)
 - [`Content.Client/_WG/QuickSignals/WGQuickSignalChip.cs`](../../../Content.Client/_WG/QuickSignals/WGQuickSignalChip.cs)
 - [`Content.Client/_WG/QuickSignals/WGQuickSignalClientSystem.cs`](../../../Content.Client/_WG/QuickSignals/WGQuickSignalClientSystem.cs)
+- [`Content.Client/_WG/QuickSignals/WGQuickSignalClientSystem.Heads.cs`](../../../Content.Client/_WG/QuickSignals/WGQuickSignalClientSystem.Heads.cs)
 - [`Content.Client/_WG/QuickSignals/WGQuickSignalClientSystem.Placement.cs`](../../../Content.Client/_WG/QuickSignals/WGQuickSignalClientSystem.Placement.cs)
+- [`Content.Client/_WG/QuickSignals/WGQuickSignalHeadOverlay.cs`](../../../Content.Client/_WG/QuickSignals/WGQuickSignalHeadOverlay.cs)
 - [`Content.Client/_WG/QuickSignals/WGQuickSignalIcons.cs`](../../../Content.Client/_WG/QuickSignals/WGQuickSignalIcons.cs)
 - [`Content.Client/_WG/QuickSignals/WGQuickSignalMark.cs`](../../../Content.Client/_WG/QuickSignals/WGQuickSignalMark.cs)
 - [`Content.Client/_WG/QuickSignals/WGQuickSignalPlacement.cs`](../../../Content.Client/_WG/QuickSignals/WGQuickSignalPlacement.cs)

@@ -84,6 +84,8 @@ public sealed partial class WGQuickSignalClientSystem : EntitySystem
         SubscribeNetworkEvent<WGQuickSignalCrewEvent>(OnCrew);
         SubscribeLocalEvent<LocalPlayerDetachedEvent>(OnDetached);
 
+        InitializeHeads();
+
         CommandBinds.Builder
             .Bind(WGQuickSignalKeys.WGOpenQuickSignals, InputCmdHandler.FromDelegate(_ => ToggleWheel()))
             .Register<WGQuickSignalClientSystem>();
@@ -93,6 +95,7 @@ public sealed partial class WGQuickSignalClientSystem : EntitySystem
     {
         base.Shutdown();
         CommandBinds.Unregister<WGQuickSignalClientSystem>();
+        ShutdownHeads();
         _wheel?.Close();
         Clear();
         _stack?.Orphan();
@@ -164,6 +167,8 @@ public sealed partial class WGQuickSignalClientSystem : EntitySystem
 
             _recent.Add(0f);
         }
+
+        PopUp(notice, signal);
 
         if ((notice.Own || _sinceSound >= SoundGap) && _cfg.GetCVar(WGQuickSignalCVars.Sound))
         {
@@ -266,6 +271,8 @@ public sealed partial class WGQuickSignalClientSystem : EntitySystem
         if (_sinceSound < SoundGap)
             _sinceSound += frameTime;
 
+        UpdateHeads();
+
         for (var i = _marks.Count - 1; i >= 0; i--)
         {
             _marks[i].Age += frameTime;
@@ -356,6 +363,7 @@ public sealed partial class WGQuickSignalClientSystem : EntitySystem
 
         _marks.Clear();
         _recent.Clear();
+        _heads.Clear();
         ClearBusy();
     }
 

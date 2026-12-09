@@ -151,10 +151,10 @@ public sealed partial class WGQuickSignalSystem : EntitySystem
         var reached = Reached(sender, signal, players, crewOnly);
         foreach (var (body, crew) in reached)
         {
-            Notify(body, notice, crew: crew);
+            Notify(body, sender, notice, crew: crew);
         }
 
-        Notify(sender, notice, own: true);
+        Notify(sender, sender, notice, own: true);
 
         var kind = crewOnly ? "crew-only" : "open";
         _adminLog.Add(LogType.Chat, LogImpact.Low,
@@ -162,11 +162,16 @@ public sealed partial class WGQuickSignalSystem : EntitySystem
         return WGQuickSignalResult.Sent;
     }
 
+    /// <summary>How near a recipient must be to be told whose head to put the icon over: about a screen away.</summary>
+    public const float HeadRange = 25f;
+
     /// <summary>Sends a body's player their own copy of a notice.</summary>
-    private void Notify(EntityUid body, WGQuickSignalEvent notice, bool own = false, bool crew = false)
+    private void Notify(EntityUid body, EntityUid sender, WGQuickSignalEvent notice, bool own = false, bool crew = false)
     {
         if (!TryComp<ActorComponent>(body, out var actor))
             return;
+
+        var near = _transform.GetMapCoordinates(body).InRange(_transform.GetMapCoordinates(sender), HeadRange);
 
         RaiseNetworkEvent(new WGQuickSignalEvent
         {
@@ -178,6 +183,7 @@ public sealed partial class WGQuickSignalSystem : EntitySystem
             Position = notice.Position,
             Map = notice.Map,
             CrewOnly = notice.CrewOnly,
+            Body = near ? GetNetEntity(sender) : null,
             Own = own,
             Crew = crew,
         }, actor.PlayerSession);

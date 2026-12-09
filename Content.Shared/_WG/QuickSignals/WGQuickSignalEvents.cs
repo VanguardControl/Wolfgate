@@ -49,6 +49,12 @@ public sealed class WGQuickSignalEvent : EntityEventArgs
     /// <summary>Whether it went to the sender's crew alone.</summary>
     public bool CrewOnly;
 
+    /// <summary>
+    /// The sender's body, for its icon to pop up over their head; set only for a recipient close enough to see them,
+    /// so it says nothing about who is behind a disguise further off.
+    /// </summary>
+    public NetEntity? Body;
+
     /// <summary>True on a crewmate's copy, which a busy channel doesn't fold away.</summary>
     public bool Crew;
 
