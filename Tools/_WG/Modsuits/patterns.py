@@ -158,7 +158,8 @@ def build() -> tuple[str, str, list[str]]:
         if ent.get("abstract"):
             continue
         suit = component(ents, eid, "ModSuit")
-        if suit is None:
+        # A suit that runs on a body (a Protean's harness) is grown, not built from a control unit.
+        if suit is None or suit.get("bodyPower"):
             continue
         suits[eid] = suit
         key = tuple(sorted((suit.get("parts") or {}).items()))
