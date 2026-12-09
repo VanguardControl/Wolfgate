@@ -52,10 +52,12 @@ What a Protean is now:
 - Forms (`WGProteanFormsSystem`), each 5 mass, plates in and suit off first, held items and anything larger than
   Normal in the harness left behind. Puddle: a polymorph into the small slime or spill the player picked, slow, able
   to crawl vents and to seep under an adjacent door in 5 s (welded doors stop it, the door never opens). The body waits
-  paused, so the form charges its upkeep, a sixteenth while a puddle; running thin gathers it back. Animals: ten small
-  mobs through polymorph, picked on the harness's radial menu. Objects: the chameleon projector's disguise, with the
-  Protean as its own projector; never a person, its surface crawls on close examine, and a touch or hit breaks it and
-  staggers the Protean.
+  paused, so the form charges its upkeep, a sixteenth while a puddle; running thin gathers it back. A form that is
+  eaten, recycled or deleted brings the body back where it was, with the mind, and collapses it into its seed.
+  Animals: ten small mobs through polymorph, picked on the harness's radial menu. Objects: the chameleon projector's
+  disguise, through a hidden `WGProteanMimicProjector` spawned into a container on the Protean, so breaking a copy
+  removes only the copy's own actions; never a person, not from inside a container, its surface crawls on close
+  examine, and a touch or hit breaks it and staggers the Protean. A change that would be refused costs nothing.
 - Synthetic and locked there: `biotypeLocked` on the species makes `WGBiotypeRules.Resolve` ignore a stored Organic,
   and the creator greys out the other button.
 - Nanomass is the charge of the seed's battery (0 to 100). `WGNanomassSystem` spends it on upkeep (a full load

@@ -206,3 +206,5 @@ ent-WGProteanPuddleSlimeMob = puddle
     .desc = A small, gooey slime that sits a little too still.
 ent-WGProteanPuddleSpillMob = puddle
     .desc = A grey, glittering spill. It moves when you aren't looking straight at it.
+ent-WGProteanMimicProjector = { wg-protean-mimic-object-name }
+    .desc = { wg-protean-mimic-object-desc }
