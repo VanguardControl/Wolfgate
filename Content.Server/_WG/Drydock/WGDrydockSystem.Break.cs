@@ -558,7 +558,7 @@ public sealed partial class WGDrydockSystem
     }
 
     /// <summary>What breaking the whole ship would pay now.</summary>
-    private Dictionary<string, int> BreakPreview(EntityUid ship, WGDrydockMaterialPaymentComponent pay)
+    public Dictionary<string, int> BreakPreview(EntityUid ship, WGDrydockMaterialPaymentComponent pay)
     {
         var total = new Dictionary<string, int>();
         if (!TryComp<MapGridComponent>(ship, out var grid))
@@ -712,8 +712,7 @@ public sealed partial class WGDrydockSystem
         {
             job.HullGone = true;
             SetAdrift(ship);
-            // Pieces split off it earlier fly on: dropped while the hull lives, the link doesn't take them with it.
-            RemComp<LinkedLifecycleGridParentComponent>(ship);
+            ReleaseLinkedPieces(ship);
         }
 
         if (chop)
@@ -729,6 +728,15 @@ public sealed partial class WGDrydockSystem
         LiftTiles(job);
         if (!TerminatingOrDeleted(ship))
             EntityManager.System<Content.Server._WG.Performance.WGGridDeleteSystem>().QueueDel(ship);
+    }
+
+    /// <summary>
+    /// Lets pieces split off a hull earlier fly on when it is broken: its lifecycle link, dropped while the hull still
+    /// lives, doesn't delete them with it.
+    /// </summary>
+    public void ReleaseLinkedPieces(EntityUid ship)
+    {
+        RemComp<LinkedLifecycleGridParentComponent>(ship);
     }
 
     /// <summary>Lifts a break's finished tiles in one change.</summary>

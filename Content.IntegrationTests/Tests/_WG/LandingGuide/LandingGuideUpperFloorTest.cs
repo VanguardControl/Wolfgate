@@ -82,6 +82,20 @@ public sealed class LandingGuideUpperFloorTest
                 Assert.That(zLevels.WgRefusesDescentOntoFloor(hull, set, layers[1]), Is.False, "Descending into open air was refused.");
                 Assert.That(zLevels.WgRefusesDescentOntoFloor(hull, set, ground), Is.False, "Setting down on the ground was refused here.");
             });
+
+            // A floor tile off the ground's tile grid: the guide reads it over a ground tile exactly when its obstacle box
+            // reaches that whole tile, the overlap the server's FloorUnder takes against a hull tile (0.45 + 0.5).
+            var tile = Site + new Vector2i(8, 8);
+            foreach (var (shift, reaches) in new[] { (0f, true), (0.75f, true), (0.92f, true), (0.97f, false) })
+            {
+                var offset = maps.CreateGridEntity(entMan.GetComponent<MapComponent>(layers[2]).MapId);
+                offset.Comp.CanSplit = false;
+                server.System<SharedTransformSystem>().SetLocalPosition(offset.Owner, new System.Numerics.Vector2(tile.X + shift, tile.Y));
+                maps.SetTile(offset.Owner, offset.Comp, Vector2i.Zero, floor);
+                Assert.That(survey.FloorAbove((ground, groundGrid), tile, between), Is.EqualTo(reaches),
+                    $"A floor {shift} of a tile off read {(reaches ? "clear" : "blocked")}.");
+                entMan.DeleteEntity(offset.Owner);
+            }
         });
 
         await Teardown(pair, layers);

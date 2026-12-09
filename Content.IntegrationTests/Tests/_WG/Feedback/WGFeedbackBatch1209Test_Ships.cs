@@ -1,4 +1,9 @@
 #nullable enable
+using Content.IntegrationTests.Tests._WG.Drydock;
+using Content.Server.StationEvents.Components;
+using Content.Shared._WG.Drydock;
+using Robust.Shared.Map;
+using Robust.Shared.Maths;
 using Content.Server._NF.StationEvents.Components;
 using Content.Server._WG.Drydock;
 using Content.Server._WG.ShipShields;
@@ -37,6 +42,103 @@ public sealed class WGFeedbackBatch1209ShipsTest
                     server.EntMan.GetComponent<HardpointAnchorableOnlyComponent>(adsOnly).CompatibleSizes);
                 Assert.That(scrap.GetValueOrDefault("Steel") > 0 && scrap.GetValueOrDefault("Plasteel") > 0, Is.True,
                     "A scrapped gun with no construction yields no metal.");
+            });
+        });
+
+        await pair.CleanReturnAsync();
+    }
+
+    /// <summary>#1999: what a hull break credits for an unbuildable gun is its scrap metal at the console's share.</summary>
+    [Test]
+    public async Task ScrappedGunPaysOutTest()
+    {
+        await using var pair = await PoolManager.GetServerClient();
+        var server = pair.Server;
+        var map = await pair.CreateTestMap();
+
+        await server.WaitAssertion(() =>
+        {
+            var em = server.EntMan;
+            var drydock = server.System<WGDrydockSystem>();
+            var maps = server.System<SharedMapSystem>();
+            var console = em.SpawnEntity("WGComputerMobileDrydock", new MapCoordinates(-50, -50, map.MapId));
+            var pay = em.GetComponent<WGDrydockMaterialPaymentComponent>(console);
+
+            var ship = maps.CreateGridEntity(map.MapId).Owner;
+            DrydockTest.SetFloor(pair, ship, 3);
+            var gun = DrydockTest.SpawnAnchored(pair, ship, "WeaponTurretHarbringer", new Vector2i(1, 1));
+            var size = em.GetComponent<HardpointAnchorableOnlyComponent>(gun).CompatibleSizes;
+
+            var with = drydock.BreakPreview(ship, pay);
+            em.DeleteEntity(gun);
+            var without = drydock.BreakPreview(ship, pay);
+
+            var scrap = WGDrydockSystem.ScrappedGunMaterials(size);
+            Assert.Multiple(() =>
+            {
+                foreach (var material in new[] { "Steel", "Plasteel" })
+                {
+                    var share = pay.BreakYield.TryGetValue(material, out var own) ? own : pay.BreakDefaultYield;
+                    var credited = with.GetValueOrDefault(material) - without.GetValueOrDefault(material);
+                    Assert.That(credited, Is.EqualTo((int) (scrap[material] * share)), $"The scrapped gun credited the wrong {material}.");
+                    Assert.That(credited, Is.GreaterThan(0), $"The scrapped gun credited no {material}.");
+                }
+            });
+        });
+
+        await pair.CleanReturnAsync();
+    }
+
+    /// <summary>#1858: a piece split off a broken hull earlier, cargo and all, outlives the hull's deletion.</summary>
+    [Test]
+    public async Task SplitPiecesSurviveTheBreakTest()
+    {
+        await using var pair = await PoolManager.GetServerClient();
+        var server = pair.Server;
+        var map = await pair.CreateTestMap();
+        EntityUid released = default, releasedCargo = default, linked = default;
+
+        await server.WaitAssertion(() =>
+        {
+            var em = server.EntMan;
+            var drydock = server.System<WGDrydockSystem>();
+            var maps = server.System<SharedMapSystem>();
+
+            (EntityUid Hull, EntityUid Piece, EntityUid Cargo) Build(float x)
+            {
+                var hull = maps.CreateGridEntity(map.MapId).Owner;
+                var piece = maps.CreateGridEntity(map.MapId).Owner;
+                server.System<SharedTransformSystem>().SetLocalPosition(hull, new System.Numerics.Vector2(x, 0));
+                server.System<SharedTransformSystem>().SetLocalPosition(piece, new System.Numerics.Vector2(x, 10));
+                DrydockTest.SetFloor(pair, hull, 2);
+                DrydockTest.SetFloor(pair, piece, 2);
+                em.AddComponent<LinkedLifecycleGridParentComponent>(hull).LinkedEntities.Add(piece);
+                em.AddComponent<LinkedLifecycleGridChildComponent>(piece).LinkedUid = hull;
+                var cargo = em.SpawnEntity("CrateGenericSteel", new EntityCoordinates(piece, 0.5f, 0.5f));
+                return (hull, piece, cargo);
+            }
+
+            var broken = Build(0);
+            var control = Build(100);
+            released = broken.Piece;
+            releasedCargo = broken.Cargo;
+            linked = control.Piece;
+
+            drydock.ReleaseLinkedPieces(broken.Hull);
+            em.DeleteEntity(broken.Hull);
+            em.DeleteEntity(control.Hull);
+        });
+
+        await pair.RunTicksSync(3);
+
+        await server.WaitAssertion(() =>
+        {
+            var em = server.EntMan;
+            Assert.Multiple(() =>
+            {
+                Assert.That(em.Deleted(linked), Is.True, "Precondition: a linked piece wasn't deleted with its hull.");
+                Assert.That(em.Deleted(released), Is.False, "A piece split off the broken hull was deleted with it.");
+                Assert.That(em.Deleted(releasedCargo), Is.False, "The cargo on that piece was deleted with the hull.");
             });
         });
 

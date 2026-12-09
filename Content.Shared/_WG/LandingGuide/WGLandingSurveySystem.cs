@@ -171,17 +171,18 @@ public sealed partial class WGLandingSurveySystem : EntitySystem
     public bool FloorAbove(Entity<MapGridComponent> ground, Vector2i index, IReadOnlyList<EntityUid> between)
     {
         var centre = _map.GridTileToWorldPos(ground, ground.Comp, index);
-        var half = new Vector2(ground.Comp.TileSize * ObstacleHalfExtent);
+        // The whole ground tile, as FloorUnder takes a whole hull tile.
+        var half = new Vector2(ground.Comp.TileSize * 0.5f);
         foreach (var layer in between)
         {
             _otherGrids.Clear();
-            // Far enough out to find a floor tile whose own obstacle box reaches this tile's.
+            // Far enough out to find a floor tile whose own obstacle box reaches this tile.
             var search = new Box2(centre - half * 3f, centre + half * 3f);
             _map.FindGridsIntersecting(layer, search, ref _otherGrids, approx: false, includeMap: true);
             foreach (var grid in _otherGrids)
             {
-                // Each floor tile's obstacle box against this tile's, the overlap FloorUnder takes against the hull's
-                // tiles, so a floor offset from the ground's tile grid still reads.
+                // Each floor tile's obstacle box against the whole tile, the overlap FloorUnder takes against each hull
+                // tile, so a floor offset from the ground's tile grid reads the same in both.
                 var floorHalf = new Vector2(grid.Comp.TileSize * ObstacleHalfExtent);
                 var tiles = _map.GetTilesIntersecting(grid, grid.Comp, new Box2(centre - half - floorHalf, centre + half + floorHalf));
                 while (tiles.MoveNext(out var tile))

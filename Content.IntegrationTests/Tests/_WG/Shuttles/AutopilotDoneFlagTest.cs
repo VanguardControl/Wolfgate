@@ -43,7 +43,8 @@ public sealed class AutopilotDoneFlagTest
                 var query = entMan.EntityQueryEnumerator<AudioComponent, TransformComponent>();
                 while (query.MoveNext(out _, out var audio, out var xform))
                 {
-                    if (audio.FileName.Contains(DoneSound) && xform.ParentUid == helm)
+                    string file = audio.FileName;
+                    if (file.Contains(DoneSound) && xform.ParentUid == helm)
                         count++;
                 }
 
