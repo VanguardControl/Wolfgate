@@ -64,6 +64,9 @@ public sealed class BilliardsTableControl : Control
     private bool _aiming;
     private bool _returnFilled;
 
+    /// <summary>The table is seen upside down in the world, so the felt here is drawn and read half a turn round.</summary>
+    private bool _upsideDown;
+
     public BilliardsTableControl()
     {
         IoCManager.InjectDependencies(this);
@@ -120,6 +123,8 @@ public sealed class BilliardsTableControl : Control
         if (Table is not { } uid || !_billiards.TryGetBalls(uid, out var balls))
             return;
 
+        _upsideDown = _billiards.IsSeenUpsideDown(uid);
+
         for (var ball = BilliardsSimulation.CueBall + 1; ball < balls.Length; ball++)
         {
             var pocketed = balls[ball].X < 0f;
@@ -155,6 +160,26 @@ public sealed class BilliardsTableControl : Control
     }
 
     protected override void Draw(DrawingHandleScreen handle)
+    {
+        if (!_upsideDown)
+        {
+            DrawTable(handle);
+            return;
+        }
+
+        var transform = handle.GetTransform();
+        handle.SetTransform(Matrix3x2.CreateRotation(MathF.PI, new Vector2(PixelSize.X, PixelSize.Y) / 2f) * transform);
+        try
+        {
+            DrawTable(handle);
+        }
+        finally
+        {
+            handle.SetTransform(transform);
+        }
+    }
+
+    private void DrawTable(DrawingHandleScreen handle)
     {
         if (Table is not { } uid
             || !_billiards.TryGetBalls(uid, out var balls)
@@ -383,6 +408,9 @@ public sealed class BilliardsTableControl : Control
 
     private Vector2 ToTable(Vector2 pixelPosition)
     {
+        if (_upsideDown)
+            pixelPosition = new Vector2(PixelSize.X, PixelSize.Y) - pixelPosition;
+
         var uv = new Vector2(pixelPosition.X / PixelWidth, 1f - pixelPosition.Y / PixelHeight);
         return Origin + uv * Extent;
     }
