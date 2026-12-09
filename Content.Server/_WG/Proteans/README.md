@@ -1,8 +1,8 @@
 # Proteans
 
 Proteans are a nanite-slime species: a swarm of machines around one solid seed. This module is the body,
-its collapse, its plates and being worn so far (PRs B1 to D of the Protean workplan); the puddle and mimic forms come
-in a later PR. The species (`WGProtean`) is not round-start yet, so only admins can spawn one
+its collapse, its plates, being worn and its other shapes (PRs B1 to E of the Protean workplan). The species opens
+at round start in the last PR of the series, which also retires the control units. The species (`WGProtean`) is not round-start yet, so only admins can spawn one
 (`MobWGProtean`).
 
 What a Protean is now:
@@ -47,6 +47,13 @@ What a Protean is now:
   seals 6% faster. The host feeds it by using material on the harness. Three assists on one 60 s cooldown: movement
   (7 s, faster, hands held still), medical (60 s, quicker treatment and carrying; one marked line in
   `HealingSystem.cs`), construction (60 s, quicker tools). A host's plates show the Protean's accent in their seams.
+- Forms (`WGProteanFormsSystem`), each 5 mass, plates in and suit off first, held items and anything larger than
+  Normal in the harness left behind. Puddle: a polymorph into the small slime or spill the player picked, slow, able
+  to crawl vents and to seep under an adjacent door in 5 s (welded doors stop it, the door never opens). The body waits
+  paused, so the form charges its upkeep, a sixteenth while a puddle; running thin gathers it back. Animals: ten small
+  mobs through polymorph, picked on the harness's radial menu. Objects: the chameleon projector's disguise, with the
+  Protean as its own projector; never a person, its surface crawls on close examine, and a touch or hit breaks it and
+  staggers the Protean.
 - Synthetic and locked there: `biotypeLocked` on the species makes `WGBiotypeRules.Resolve` ignore a stored Organic,
   and the creator greys out the other button.
 - Nanomass is the charge of the seed's battery (0 to 100). `WGNanomassSystem` spends it on upkeep (a full load
@@ -72,17 +79,20 @@ Entry points: `WGProteanSystem` (shared: surgery, hardsuits, examine, seed EMP, 
 `WGProteanComponent`; `WGNanomassSystem` (server: everything that moves mass; `GetMass`, `SetMass`, `TryAbsorb`,
 `SpillSlurry`, `Reclaim`) on `WGNanomassComponent`; `WGProteanCollapseSystem` (`TryCollapse`, `Reform`);
 `WGProteanLookSystem` (profile look, `Shimmer`); `WGProteanHarnessSystem` (`GetHarness`);
-`WGProteanPlatesSystem` (`TryLearn`, `TryShift`); `WGProteanWornSystem` (`TryWear`, `Leave`, `Contact`); `WGProteanDietPrototype` (`wgProteanDiet`) and
+`WGProteanPlatesSystem` (`TryLearn`, `TryShift`); `WGProteanWornSystem` (`TryWear`, `Leave`, `Contact`); `WGProteanFormsSystem` (`TryPuddle`,
+`Gather`, `FinishSeep`, `TrySelectAnimal`); `WGProteanDietPrototype` (`wgProteanDiet`) and
 `WGProteanTraceComponent` for what materials give. Prototypes: `species.yml` (species, speech verb, damage set),
 `body.yml` (body, parts, seed), `mobs.yml` (mob and creator dummy), `nanomass.yml` (diet, slurry, traces, alerts),
-`collapse.yml` (lurch, Freshly reformed, the shimmer emote), `harness.yml` (harness, weave), `worn.yml` (actions, the consent toggle), `shaders.yml`.
+`collapse.yml` (lurch, Freshly reformed, the shimmer emote), `harness.yml` (harness, weave), `worn.yml` (actions, the consent toggle), `forms.yml` (puddles, animal polymorphs, form
+actions), `shaders.yml`.
 Every tuning number is a DataField on those components or prototypes. Strings are in
 `Resources/Locale/en-US/_WG/Proteans/proteans.ftl`; lines Moon hasn't seen sit under its `## Draft` heading.
 
 Absorbing, feeding, collapsing and reforming go in the admin log as `WGProtean`. Tests: `ProteanBodyTest` (body, damage, biotype, augments,
 hardsuits) and `ProteanNanomassTest` (upkeep, absorbing and refusals, feeding, slurry, traces, EMP)
 `ProteanCollapseTest` (collapse, reform, a lost seed, the profile fields) `ProteanHarnessTest` (harness, weave,
-power, plates) and `ProteanWornTest` (wearing, leaving, binding, contact, assists).
+power, plates) `ProteanWornTest` (wearing, leaving, binding, contact, assists) and `ProteanFormsTest` (puddle, seep,
+animals).
 
 A new species makes `WolfmedRangeMapTest` fail until the range map is regenerated (`WolfmedRangeMapGenerator`,
 explicit, with `WOLFMED_RANGE_OUT` set).
