@@ -22,11 +22,18 @@ public sealed partial class WGBloodMealPrototype : IPrototype
     [DataField]
     public float Fill = 1f;
 
+    /// <summary>
+    /// Whether it fills thin, at the drinker's thin share, when it comes from anywhere but a living donor's veins:
+    /// bottled, bagged, injected, dripped or cooked.
+    /// </summary>
+    [DataField]
+    public bool Thin = true;
+
     /// <summary>Share of the drinker's maximum pool this blood can fill to, or null for no cap.</summary>
     [DataField]
     public float? Cap;
 
-    /// <summary>Nausea added per feed.</summary>
+    /// <summary>Nausea added per feed; outside a living donor, a share of it by how much of a bite was taken in.</summary>
     [DataField]
     public float Nausea;
 

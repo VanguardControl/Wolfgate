@@ -387,7 +387,7 @@ public sealed class HemophageTest
         await pair.CleanReturnAsync();
     }
 
-    /// <summary>A blood pack used on a hemophage with a full bloodstream goes into the reserve, as thin blood.</summary>
+    /// <summary>A universal globin pack used on a hemophage with a full bloodstream goes into the reserve at full worth, and sickens.</summary>
     [Test]
     public async Task BloodpackFillsReserve()
     {
@@ -420,22 +420,24 @@ public sealed class HemophageTest
             Assert.That(stream!.Volume, Is.EqualTo(stream.MaxVolume), "The bloodstream should start full.");
             Assert.That(hemophages.BloodRoom(hemophage), Is.GreaterThan(FixedPoint2.Zero));
             before = comp.Reserve;
+            comp.Nausea = 0f;
 
             var pack = entMan.SpawnEntity("Bloodpack", map.MapCoords);
             Assert.That(entMan.System<SharedHandsSystem>().TryPickupAnyHand(medic, pack));
             var click = new AfterInteractEvent(medic, pack, hemophage, map.GridCoords, canReach: true);
             entMan.EventBus.RaiseLocalEvent(pack, click);
-            Assert.That(click.Handled, "The blood pack should start on a hemophage with room in the reserve.");
+            Assert.That(click.Handled, "The globin pack should start on a hemophage with room in the reserve.");
         });
 
         await pair.RunSeconds(3);
 
         await server.WaitAssertion(() =>
         {
-            // One 30u pack lands in the 3 s (a 2 s do-after); thin, it gives 18u, less a few seconds' drain.
+            // One 30u pack lands in the 3 s (a 2 s do-after); globin is never thin, so it gives 30u, less a few seconds' drain.
             var gained = (comp.Reserve - before).Float();
-            Assert.That(gained, Is.GreaterThan(15f), "A blood pack's blood should go into the reserve past a full bloodstream.");
-            Assert.That(gained, Is.LessThanOrEqualTo(30f * comp.ThinFill + 0.01f), "A blood pack should fill as thin blood.");
+            Assert.That(gained, Is.GreaterThan(28f), "A globin pack should fill by its full worth, not as thin blood.");
+            Assert.That(gained, Is.LessThanOrEqualTo(30.01f), "A globin pack gave more than its 30u.");
+            Assert.That(comp.Nausea, Is.GreaterThan(comp.MasqueradeNausea), "A globin pack should leave the hemophage nauseous, more than an ordinary meal does a masquerading one.");
         });
 
         await pair.CleanReturnAsync();

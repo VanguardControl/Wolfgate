@@ -1,7 +1,7 @@
 ## Traits
 
 trait-wg-hemophagia-name = Hemophagia
-trait-wg-hemophagia-desc = A tumor has replaced your heart. You don't eat or breathe, but the tumor uses blood all the time, faster the harder you work, and you have to keep drinking it to stay alive. Any blood will do. Fresh from a living person it fills you best, and other species' blood leaves its own effects on you for a while. Bagged, bottled, injected and cooked blood fills you less. Your body throws up ordinary food and drink.
+trait-wg-hemophagia-desc = A tumor has replaced your heart. You don't eat or breathe, but the tumor uses blood all the time, faster the harder you work, and you have to keep drinking it to stay alive. Any blood will do. Fresh from a living person it fills you best, and other species' blood leaves its own effects on you for a while. Bottled, injected and cooked blood fills you less, and universal globin fills you but turns your stomach. Your body throws up ordinary food and drink.
 trait-wg-hemophagia-masquerade-name = Hemophagia (Masquerade)
 trait-wg-hemophagia-masquerade-desc = Same as Hemophagia, but your tumor puts up with ordinary food and drink, so you can eat with everyone else without throwing up. It does nothing for you, though, and every meal leaves you a little queasy.
 
@@ -167,6 +167,18 @@ wg-reagent-effect-guidebook-suppress-taste =
         [1] Dulls
        *[other] chance to dull
     } the sense of taste, so a hemophage's tumor accepts any food
+
+wg-reagent-effect-guidebook-hemophage-feed =
+    { $chance ->
+        [1] Feeds
+       *[other] chance to feed
+    } a hemophage's tumor, which takes it as a meal of blood
+
+wg-reagent-effect-condition-guidebook-hemophage =
+    the target { $hemophage ->
+        [true] is
+       *[false] isn't
+    } a hemophage
 
 ## Ask to feed
 

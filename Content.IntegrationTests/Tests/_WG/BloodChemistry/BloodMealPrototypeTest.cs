@@ -15,7 +15,7 @@ namespace Content.IntegrationTests.Tests._WG.BloodChemistry;
 public sealed class BloodMealPrototypeTest
 {
     /// <summary>Bloods no chemistry names that still need a meal.</summary>
-    private static readonly string[] Unnamed = { "ZombieBlood", "WGWolfmedHydraulicFluid" };
+    private static readonly string[] Unnamed = { "ZombieBlood", "WGWolfmedHydraulicFluid", "WGUniversalGlobin" };
 
     [Test]
     public async Task EveryBloodHasOneMealTest()

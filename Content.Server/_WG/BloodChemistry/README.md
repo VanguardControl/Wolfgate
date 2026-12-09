@@ -22,7 +22,7 @@ Moyo still takes nothing but deep-blue.
 **Transfusion.** `WGBloodChemistrySystem.Transfuse` (`WGBloodChemistrySystem.Transfusion.cs`) takes what a needle puts
 straight into the blood out of a solution, up to what fits, and leaves the rest for the chemical stream. The drip's
 `InjectSolution` and the syringe (`InjectorSystem.TryInject`, one marked hook) call it; the hypospray and the pod's
-beakers don't. It skips a hemophage, a Moyo, a body with no chemistry and one packs don't treat. `WGUniversalGlobin`
+beakers don't. It skips a hemophage (who takes globin and blood as blood meals), a Moyo, a body with no chemistry and one packs don't treat. `WGUniversalGlobin`
 becomes the body's own blood a unit for a unit, and in the chemical stream converts the same way as it metabolises
 (Medicine, `ModifyBloodLevel` equal to its rate). Matched donor blood, the chemistry's `reagent` or `otherReagents`,
 goes in as volume and heals `DonorBloodlossHealPerUnit` (0.3) Bloodloss a unit through `WolfmedDamageableSystem`, as
@@ -63,7 +63,8 @@ profile every humanoid loads as it spawns is a no-op.
 
 **Blood meals.** What a blood does to something that drinks it is a `wgBloodMeal` prototype
 (`Resources/Prototypes/_WG/BloodChemistry/meals.yml`): the reagents it covers, how much of the volume fills the
-drinker (`fill`, `cap`), `nausea`, whether a living donor's blood `satiates`, whether it is `refused`, a `taste` line,
+drinker (`fill`, `cap`, and `thin`, false only for universal globin, which fills fully by any route), `nausea`,
+whether a living donor's blood `satiates`, whether it is `refused`, a `taste` line,
 and a boon and a cost, each a list of effects run once a second plus components granted while it lasts. `always`
 effects run on every intake, scaled by the volume (deep-blue and zombie blood poison). Every chemistry's blood belongs
 to exactly one meal; `WGBloodMealAnimal` and `WGBloodMealUnknown` are found by ID. `WGBloodMealSystem` looks meals up

@@ -15,10 +15,10 @@ public enum WGBloodIntake : byte
     /// <summary>Straight from a living body, by a bite or a willing feed: full fill, and the meal's boon and cost.</summary>
     LivingDonor,
 
-    /// <summary>Drunk or eaten: thin, and the drinker tastes it.</summary>
+    /// <summary>Drunk or eaten: thin unless the meal says otherwise, and the drinker tastes it.</summary>
     Swallowed,
 
-    /// <summary>Bagged, dripped or injected: thin, and never tasted.</summary>
+    /// <summary>Bagged, dripped or injected: thin unless the meal says otherwise, and never tasted.</summary>
     Infused,
 }
 
@@ -28,15 +28,16 @@ public enum WGBloodIntake : byte
 /// </summary>
 public sealed partial class WGHemophageSystem
 {
-    /// <summary>The reagent bagged blood counts as; a pack carries none of its own.</summary>
-    private const string PackBlood = "Blood";
+    /// <summary>The reagent given blood counts as when the caller names none: a bottle or drip of red blood.</summary>
+    public const string DonorBlood = "Blood";
 
     private readonly Dictionary<WGBloodMealPrototype, FixedPoint2> _swallowed = new();
     private readonly Dictionary<WGBloodMealPrototype, FixedPoint2> _infused = new();
 
     /// <summary>
     /// Takes in <paramref name="volume"/> of a blood. Applies the meal's fill (thin blood at
-    /// <see cref="WGHemophageComponent.ThinFill"/> of it, a donor's times <paramref name="yield"/>) up to its cap, its
+    /// <see cref="WGHemophageComponent.ThinFill"/> of it unless the meal is not <see cref="WGBloodMealPrototype.Thin"/>,
+    /// a donor's times <paramref name="yield"/>) up to its cap, its
     /// nausea and its always effects; a living donor's blood also satiates when the meal does and the donor has a mind,
     /// and starts the meal's boon and cost. Swallowed blood tells its taste; a donor's taste is the caller's to tell.
     /// A refused meal does nothing, and a donor-only meal does nothing but from a living donor.
@@ -91,7 +92,7 @@ public sealed partial class WGHemophageSystem
     private static float FillShare(WGHemophageComponent rules, WGBloodMealPrototype meal, WGBloodIntake source, float yield)
     {
         var share = meal.Fill * yield;
-        return source == WGBloodIntake.LivingDonor ? share : share * rules.ThinFill;
+        return source == WGBloodIntake.LivingDonor || !meal.Thin ? share : share * rules.ThinFill;
     }
 
     /// <summary>The most blood this meal can fill the drinker to: its whole pool, or less for a capped meal.</summary>
@@ -144,8 +145,9 @@ public sealed partial class WGHemophageSystem
     }
 
     /// <summary>
-    /// Every drinkable blood that reaches the stomach or the veins as a reagent goes into the pool as thin blood of its
-    /// meal: swallowed from the stomach, infused from the chemical stream. Refused bloods are left where they are.
+    /// Every drinkable blood that reaches the stomach or the veins as a reagent goes into the pool by its meal, thin unless
+    /// the meal says otherwise: swallowed from the stomach, infused from the chemical stream. Refused bloods are left
+    /// where they are.
     /// </summary>
     private void AbsorbBlood(Entity<WGHemophageComponent, BloodstreamComponent> ent)
     {

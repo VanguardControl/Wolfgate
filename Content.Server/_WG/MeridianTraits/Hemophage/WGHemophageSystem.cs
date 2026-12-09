@@ -370,28 +370,28 @@ public sealed partial class WGHemophageSystem : SharedWGHemophageSystem
     }
 
     /// <summary>
-    /// Units of bagged blood a hemophage can still take before its pool is full, its thin fill allowed for; null for
-    /// anyone else.
+    /// Units of a given <paramref name="reagent"/> a hemophage can still take before its pool is full, its meal's fill
+    /// outside a living donor allowed for; null for anyone else.
     /// </summary>
-    public FixedPoint2? InfusionRoom(EntityUid uid)
+    public FixedPoint2? InfusionRoom(EntityUid uid, string reagent = DonorBlood)
     {
         if (BloodRoom(uid) is not { } room || !TryComp<WGHemophageComponent>(uid, out var hemophage))
             return null;
 
-        var fill = _meals.GetMeal(PackBlood).Fill * hemophage.ThinFill;
+        var fill = FillShare(hemophage, _meals.GetMeal(reagent), WGBloodIntake.Infused, 1f);
         return fill > 0f ? room / fill : FixedPoint2.Zero;
     }
 
     /// <summary>
-    /// Gives bagged or dripped blood to a hemophage: thin haemoglobin, so it fills at
-    /// <see cref="WGHemophageComponent.ThinFill"/> and carries no boon. False for anyone else.
+    /// Gives a hemophage <paramref name="amount"/> of <paramref name="reagent"/> by needle, pack or drip, by its meal as
+    /// infused: red blood is thin and universal globin fills fully, and neither carries a boon. False for anyone else.
     /// </summary>
-    public bool TryGiveBlood(EntityUid uid, FixedPoint2 amount)
+    public bool TryGiveBlood(EntityUid uid, FixedPoint2 amount, string reagent = DonorBlood)
     {
         if (amount <= FixedPoint2.Zero || !HasComp<WGHemophageComponent>(uid))
             return false;
 
-        Intake(uid, _meals.GetMeal(PackBlood), amount, WGBloodIntake.Infused);
+        Intake(uid, _meals.GetMeal(reagent), amount, WGBloodIntake.Infused);
         return true;
     }
 

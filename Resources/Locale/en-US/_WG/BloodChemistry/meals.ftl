@@ -64,6 +64,8 @@ wg-blood-meal-haemovanadin-boon = Acid Tolerance
 wg-blood-meal-cryoglobin-taste = It is so cold it numbs your teeth.
 wg-blood-meal-cryoglobin-boon = Cold Tolerance
 
+wg-blood-meal-universal-globin-taste = It is smooth and filling, and it sits badly in your stomach.
+
 wg-blood-meal-zombie-taste = It is rotten, and your whole body rejects it.
 wg-blood-meal-zombie-cost = Rotten Blood
 

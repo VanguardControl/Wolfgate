@@ -9,6 +9,7 @@ using Content.Shared._WG.BloodChemistry;
 using Content.Shared._WG.MeridianTraits.Hemophage;
 using Content.Shared.Alert;
 using Content.Shared.Body.Systems;
+using Content.Shared.Chemistry.Components;
 using Content.Shared.Chemistry.EntitySystems;
 using Content.Shared.FixedPoint;
 using Content.Shared.Mind;
@@ -23,8 +24,8 @@ namespace Content.IntegrationTests.Tests._WG.MeridianTraits;
 /// <summary>
 /// Where a hemophage's blood comes from and what it does: a living donor's blood fills by its meal and starts the
 /// meal's effects while the same blood from a cup fills thin and starts nothing, a new meal replaces the last, only a
-/// donor with a mind satiates, animal blood caps and sickens, hydraulic fluid is refused, deep-blue costs blood, and a
-/// sugary drink is no blood at all.
+/// donor with a mind satiates, animal blood caps and sickens, hydraulic fluid is refused, deep-blue costs blood, a
+/// sugary drink is no blood at all, and universal globin fills fully but sickens.
 /// </summary>
 [TestFixture]
 [TestOf(typeof(WGHemophageSystem))]
@@ -305,6 +306,76 @@ public sealed class HemophageFeedingTest
     }
 
     /// <summary>
+    /// A cup of universal globin stays down, fills a hemophage by its full worth, starts no meal and sickens it; a cup
+    /// of red blood beside it is still thin and does not sicken.
+    /// </summary>
+    [Test]
+    public async Task GlobinFillsFullyDonorBloodStaysThinTest()
+    {
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings { Dirty = true });
+        var server = pair.Server;
+        var entMan = server.EntMan;
+        var hemophages = entMan.System<WGHemophageSystem>();
+        var meals = entMan.System<WGBloodMealSystem>();
+        var map = await BloodChemistryKit.CreateMap(pair);
+
+        EntityUid globin = default, bottled = default;
+        await server.WaitPost(() =>
+        {
+            globin = HemophageKit.Spawn(entMan, server.ProtoMan, map.GridCoords);
+            bottled = HemophageKit.Spawn(entMan, server.ProtoMan, map.GridCoords);
+        });
+
+        await pair.RunSeconds(2);
+
+        var globinReagent = WGBloodChemistrySystem.UniversalGlobin.Id;
+        WGHemophageComponent globinComp = default!, bottledComp = default!;
+        FixedPoint2 globinBefore = default, bottledBefore = default;
+        await server.WaitAssertion(() =>
+        {
+            var globinFull = HemophageKit.Full(entMan, globin);
+            var bottledFull = HemophageKit.Full(entMan, bottled);
+            globinComp = globinFull.Comp1;
+            bottledComp = bottledFull.Comp1;
+            globinComp.Nausea = 0f;
+            bottledComp.Nausea = 0f;
+            globinBefore = hemophages.TotalBlood(globinFull);
+            bottledBefore = hemophages.TotalBlood(bottledFull);
+
+            // As DrinkSystem does: the tumor judges the sip, and the sip goes into the stomach.
+            HemophageKit.Drink(entMan, globin, globinReagent, CupVolume);
+            HemophageKit.Drink(entMan, bottled, WGHemophageSystem.DonorBlood, CupVolume);
+        });
+
+        await pair.RunSeconds(3);
+
+        await server.WaitAssertion(() =>
+        {
+            var globinGain = (hemophages.TotalBlood(HemophageKit.Full(entMan, globin)) - globinBefore).Float();
+            var bottledGain = (hemophages.TotalBlood(HemophageKit.Full(entMan, bottled)) - bottledBefore).Float();
+            var thin = CupVolume * meals.GetMeal(WGHemophageSystem.DonorBlood).Fill * bottledComp.ThinFill;
+            Assert.Multiple(() =>
+            {
+                Assert.That(globinGain, Is.EqualTo((float) CupVolume).Within(0.5f),
+                    "A cup of globin should stay down and fill by its full worth.");
+                Assert.That(HemophageKit.StomachQuantity(entMan, globin, globinReagent), Is.EqualTo(FixedPoint2.Zero),
+                    "Globin was left in the stomach.");
+                Assert.That(globinComp.Nausea, Is.GreaterThan(globinComp.MasqueradeNausea),
+                    "Globin should leave the hemophage more nauseous than an ordinary meal does a masquerading one.");
+                Assert.That(globinComp.Nausea, Is.LessThan(globinComp.VileNausea),
+                    "The cup of globin was rejected as not blood.");
+                Assert.That(meals.TryGetActive(globin, out _, out _, out _), Is.False, "Globin started a meal.");
+
+                Assert.That(bottledGain, Is.GreaterThan(thin * 0.6f), "The cup of red blood barely fed the hemophage.");
+                Assert.That(bottledGain, Is.LessThanOrEqualTo(thin + 0.02f), "A cup of red blood filled more than thin blood does.");
+                Assert.That(bottledComp.Nausea, Is.EqualTo(0f), "A cup of red blood sickened the hemophage.");
+            });
+        });
+
+        await pair.CleanReturnAsync();
+    }
+
+    /// <summary>
     /// A cup of sugar water gives a hemophage no more blood than a cup of water. Sugar is gluten blood's reagent; this
     /// depends on the meal's donorOnly flag, which keeps it from counting as swallowed blood.
     /// </summary>
@@ -390,5 +461,23 @@ internal static class HemophageKit
             "The hemophage has no stomach solution.");
         Assert.That(solutions.TryAddReagent(contents!.Value, reagent, FixedPoint2.New(amount)),
             $"Could not put {amount}u of {reagent} in the stomach.");
+    }
+
+    /// <summary>Drinks a reagent as DrinkSystem does: the tumor judges the sip, then it goes into the stomach.</summary>
+    public static void Drink(IEntityManager entMan, EntityUid uid, string reagent, int amount)
+    {
+        var drank = new WGDrankEvent(uid, new Solution(reagent, FixedPoint2.New(amount)));
+        entMan.EventBus.RaiseLocalEvent(uid, ref drank);
+        AddToStomach(entMan, uid, reagent, amount);
+    }
+
+    /// <summary>How much of a reagent is in the stomach.</summary>
+    public static FixedPoint2 StomachQuantity(IEntityManager entMan, EntityUid uid, string reagent)
+    {
+        var stomach = entMan.System<SharedBodySystem>().GetBodyOrganEntityComps<StomachComponent>(uid).First();
+        return entMan.System<SharedSolutionContainerSystem>()
+            .TryGetSolution(stomach.Owner, StomachSystem.DefaultSolutionName, out _, out var contents)
+            ? contents.GetTotalPrototypeQuantity(reagent)
+            : FixedPoint2.Zero;
     }
 }

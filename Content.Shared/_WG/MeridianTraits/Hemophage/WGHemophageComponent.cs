@@ -130,8 +130,8 @@ public sealed partial class WGHemophageComponent : Component
     [DataField] public TimeSpan CostDuration = TimeSpan.FromMinutes(10);
 
     /// <summary>
-    /// Share of a blood meal's fill that bagged, bottled, injected, dripped or cooked blood gives: it never carries a
-    /// boon or a cost.
+    /// Share of a blood meal's fill that bottled, injected, dripped or cooked blood gives: it never carries a boon or a
+    /// cost. A meal that is not thin, universal globin, fills fully instead.
     /// </summary>
     [DataField] public float ThinFill = 0.6f;
 

@@ -21,7 +21,8 @@
 
   Any blood will do, but not all blood is worth the same.
   - [bold]A living person[/bold] is best. Their blood fills you by its full worth, and it brings that blood's own boon and cost (see below).
-  - [bold]Bottled, bagged, injected, dripped or cooked blood[/bold] is thin. It fills you at 60% of its worth and brings no boon and no cost. A 30u blood pack gives you 18u. A cup of another species' blood stays down; it is just thin.
+  - [bold]Bottled, injected, dripped or cooked blood[/bold] is thin. It fills you at 60% of its worth and brings no boon and no cost. A cup of another species' blood stays down; it is just thin.
+  - [bold]Universal globin[/bold], the magenta fluid in a universal globin pack, fills you by its full worth however you take it: a 30u pack gives you 30u. It brings no boon, and it leaves you nauseous.
   - [bold]Animal blood[/bold], monkeys and kobolds included, is poor. It fills you at half its volume, never past one bloodstream (300u), and it turns your stomach.
 
   You can't feed on the dead, on a chaplain, or on someone with garlic in their blood. Ordinary food comes back up, and so does any drink that isn't mostly blood, Bloody Mary, Bloodshot, Taste Suppressor or iron. The blood dishes stay down. A dose of Taste Suppressor, or a dormant tumor, lets you keep anything down for a while.
@@ -72,5 +73,5 @@
 
   ## For medics
 
-  A health analyzer shows a line under its readings: the tumor beating where the heart should be, and the blood held in the reserve, in units. A hemophage's wounds bleed a little faster than most, and its blood doesn't come back on its own. Blood packs and an IV drip of blood work, but as thin blood: a 30u pack gives a hemophage 18u. The quickest fix is a willing donor.
+  A health analyzer shows a line under its readings: the tumor beating where the heart should be, and the blood held in the reserve, in units. A hemophage's wounds bleed a little faster than most, and its blood doesn't come back on its own. A universal globin pack, by hand or on an IV drip, feeds a hemophage fully (a 30u pack gives 30u) but leaves them nauseous. A drip or syringe of blood works too, as thin blood. The quickest fix is a willing donor.
 </Document>

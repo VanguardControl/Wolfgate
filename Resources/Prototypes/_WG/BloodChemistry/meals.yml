@@ -309,6 +309,17 @@
 
 # Bloods no chemistry names.
 
+# Universal globin, what a universal globin pack holds. It fills fully by any route, never thin, and has no boon or
+# cost; its price is nausea, 30 per bite's worth (about 27u to a human hemophage), so a 30u pack gives 30u and 30
+# nausea, past the 25 where the stutters and shakes start. A masquerading tumor's ordinary meal adds 10.
+- type: wgBloodMeal
+  id: WGBloodMealUniversalGlobin
+  reagents: [ WGUniversalGlobin ]
+  fill: 1
+  thin: false
+  nausea: 30
+  taste: wg-blood-meal-universal-globin-taste
+
 - type: wgBloodMeal
   id: WGBloodMealZombie
   reagents: [ ZombieBlood ]
