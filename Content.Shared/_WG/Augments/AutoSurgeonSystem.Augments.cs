@@ -1,13 +1,20 @@
 using System.Linq;
+using Content.Shared._Shitmed.Cybernetics;
+using Content.Shared._WG.Augments;
 using Content.Shared._WG.LimbTargeting;
 using Content.Shared.Body.Organ;
 using Content.Shared.Body.Part;
+using Content.Shared.Damage;
+using Content.Shared.Popups;
 using Robust.Shared.Prototypes;
 
 namespace Content.Shared._Goobstation.Autosurgeon;
 
 public sealed partial class AutoSurgeonSystem
 {
+    [Dependency] private IPrototypeManager _wgProto = default!;
+    [Dependency] private SharedPopupSystem _wgPopup = default!;
+
     /// <summary>
     /// The part or organ an upgrading autosurgeon works on in a body, if it has one. Of several limbs it is the first,
     /// in the order they are aimed at, that doesn't have the upgrade yet.
@@ -43,6 +50,40 @@ public sealed partial class AutoSurgeonSystem
         else
             HandleOrgan(body, target, toUser);
         return true;
+    }
+
+    /// <summary>
+    /// Whether an augment's autosurgeon refuses a body, telling the user why: an implant made for flesh won't go in a
+    /// synthetic part, nor one made for a chassis in flesh, as in the creator.
+    /// </summary>
+    public bool WgRefusesHost(Entity<AutoSurgeonComponent> surgeon, EntityUid body, EntityUid user)
+    {
+        if (Prototype(surgeon)?.ID is not { } id || WgUpgradeTarget(body, surgeon.Comp) is not { } target)
+            return false;
+
+        foreach (var augment in _wgProto.EnumeratePrototypes<WGAugmentPrototype>())
+        {
+            if (augment.Autosurgeon != id || WGAugmentRules.HostFits(augment, WgSynthetic(target)))
+                continue;
+
+            var message = augment.Host == WGAugmentHost.Organic ? "wg-autosurgeon-needs-organic" : "wg-autosurgeon-needs-synthetic";
+            _wgPopup.PopupClient(Loc.GetString(message, ("surgeon", surgeon.Owner)), surgeon, user);
+            return true;
+        }
+
+        return false;
+    }
+
+    /// <summary>Whether a part or organ is synthetic: cyberware, or built to take damage as a machine does.</summary>
+    private bool WgSynthetic(EntityUid target)
+    {
+        if (HasComp<CyberneticsComponent>(target))
+            return true;
+
+        return TryComp<DamageableComponent>(target, out var damageable)
+               && damageable.DamageContainerID is { } container
+               && container.Id != "Biological"
+               && container.Id != "OrganicPart";
     }
 
     /// <summary>Whether a part or organ carries the upgrade an autosurgeon installs.</summary>

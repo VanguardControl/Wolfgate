@@ -137,3 +137,6 @@ wg-augment-iatric-monitor-desc = A readout behind the eye that shows you your ow
 wg-analyzer-cyberware = Cyberware
 
 wg-sandevistan-no-blood = You don't have the blood to feed the Sandevistan.
+
+wg-autosurgeon-needs-organic = { CAPITALIZE(THE($surgeon)) } beeps: its implant only takes in a flesh body.
+wg-autosurgeon-needs-synthetic = { CAPITALIZE(THE($surgeon)) } beeps: its implant only takes in a synthetic body.

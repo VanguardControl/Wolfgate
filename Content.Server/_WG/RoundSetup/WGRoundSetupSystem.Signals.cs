@@ -1,5 +1,6 @@
 using System.Linq;
 using Content.Server.Radio;
+using Content.Shared._CorvaxNext.Silicons.Borgs.Components;
 using Content.Shared._WG.RoundSetup;
 using Content.Shared.Ghost;
 using Content.Shared.Mobs;
@@ -63,9 +64,15 @@ public sealed partial class WGRoundSetupSystem
         if (TerminatingOrDeleted(body) || HasComp<GhostComponent>(body) ||
             TryComp<MobStateComponent>(body, out var state) && state.CurrentState == MobState.Dead ||
             !TryComp<ActorComponent>(body, out var actor) || FindLobby(actor.PlayerSession.UserId) is not { } lobby ||
-            lobby.Members[actor.PlayerSession.UserId] is not { Spawned: true } member || member.Body != body)
+            lobby.Members[actor.PlayerSession.UserId] is not { Spawned: true } member || member.Body != CrewBody(body))
             return null;
         return lobby;
+    }
+
+    /// <summary>The crew member's own body: the AI behind a shell it is driving, else the body itself.</summary>
+    private EntityUid CrewBody(EntityUid body)
+    {
+        return TryComp<AiRemoteControllerComponent>(body, out var remote) && remote.AiHolder is { } ai ? ai : body;
     }
 
     private void UpdateCrewSignals()

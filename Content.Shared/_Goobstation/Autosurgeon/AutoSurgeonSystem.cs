@@ -42,6 +42,9 @@ public sealed partial class AutoSurgeonSystem : EntitySystem // WOLFGATE(Augment
         if (ent.Comp.Used || args.User == null)
             return;
 
+        if (WgRefusesHost(ent, args.User.Value, args.User.Value)) // WOLFGATE(Augments): flesh-only implants refuse a synthetic part, as in the creator
+            return;
+
         if (!_doAfter.TryStartDoAfter(new DoAfterArgs(
                 EntityManager,
                 ent.Owner,

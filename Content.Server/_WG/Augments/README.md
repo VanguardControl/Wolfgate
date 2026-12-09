@@ -377,6 +377,12 @@ scratch, so an unpicked augment comes off it.
 - [`Content.IntegrationTests/Tests/_WG/Augments/AugmentTraitLimbsTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Augments/AugmentTraitLimbsTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Augments/AugmentTraitOverlapTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Augments/AugmentTraitOverlapTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Augments/AugmentVitalImplantsTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Augments/AugmentVitalImplantsTest.cs)
+- [`Content.IntegrationTests/Tests/_WG/Augments/AutosurgeonHostTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Augments/AutosurgeonHostTest.cs)
+- [`Content.IntegrationTests/Tests/_WG/Augments/ShadekinAugmentNightVisionTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Augments/ShadekinAugmentNightVisionTest.cs)
+
+### Unit tests
+
+- [`Content.Tests/_WG/Augments/AugmentImportKeepTest.cs`](../../../Content.Tests/_WG/Augments/AugmentImportKeepTest.cs)
 
 ### Prototypes
 
@@ -452,6 +458,7 @@ scratch, so an unpicked augment comes off it.
   - a trait with its own limbs claims those slots
   - a trait with its own limbs takes those slots
   - augments the new species can't take are dropped
+  - bought augments stay like the bank, or the import would sell them back
 - [`Content.Server.Database/Model.cs`](../../../Content.Server.Database/Model.cs): augments picked per slot (slot:augment[:style] entries) and priced ones paid for.
 - [`Content.Server/_Goobstation/PairedExtendable/PairedExtendableSystem.cs`](../../_Goobstation/PairedExtendable/PairedExtendableSystem.cs)
   - adds the part the extendable comes out of
@@ -470,6 +477,9 @@ scratch, so an unpicked augment comes off it.
   - drawn to the species' own arm shape
   - cut the old arm loose like an augment swap, so the body keeps its arm markings
 - [`Content.Server/_NF/Commands/GhostRespawnCommand.cs`](../../_NF/Commands/GhostRespawnCommand.cs): respawning instead of cryo loses the character's augments
+- [`Content.Server/_Starlight/Shadekin/ShadekinSystem.cs`](../../_Starlight/Shadekin/ShadekinSystem.cs)
+  - augment night vision outranks the light check
+  - night-vision eyes on a phosphor keep it on in the light
 - [`Content.Server/Chemistry/EntitySystems/SolutionInjectOnEventSystem.cs`](../../Chemistry/EntitySystems/SolutionInjectOnEventSystem.cs): a raised hand shield stops what a blocked bite injects
 - [`Content.Server/Database/ServerDbBase.cs`](../../Database/ServerDbBase.cs)
 - [`Content.Server/Medical/HealthAnalyzerSystem.cs`](../../Medical/HealthAnalyzerSystem.cs): the cyberware in the body
@@ -480,6 +490,7 @@ scratch, so an unpicked augment comes off it.
 - [`Content.Shared/_Goobstation/Autosurgeon/AutoSurgeonComponent.cs`](../../../Content.Shared/_Goobstation/Autosurgeon/AutoSurgeonComponent.cs): the part it upgraded, which takes its paid mark
 - [`Content.Shared/_Goobstation/Autosurgeon/AutoSurgeonSystem.cs`](../../../Content.Shared/_Goobstation/Autosurgeon/AutoSurgeonSystem.cs)
   - augments reapply and detect upgrades
+  - flesh-only implants refuse a synthetic part, as in the creator
   - of several limbs the first without the upgrade, which its paid mark goes on
 - [`Content.Shared/Body/Systems/SharedBodySystem.Parts.cs`](../../../Content.Shared/Body/Systems/SharedBodySystem.Parts.cs): a part cut loose for an augment isn't lost
 - [`Content.Shared/Damage/Systems/StaminaSystem.cs`](../../../Content.Shared/Damage/Systems/StaminaSystem.cs)
