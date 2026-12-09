@@ -1016,6 +1016,11 @@ namespace Content.Server.Database.Migrations.Postgres
                         .HasColumnType("text")
                         .HasColumnName("custom_species_name");
 
+                    b.Property<string>("CyborgDescription")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("cyborg_description");
+
                     b.Property<string>("EyeColor")
                         .IsRequired()
                         .HasColumnType("text")
@@ -2216,6 +2221,28 @@ namespace Content.Server.Database.Migrations.Postgres
                         .IsUnique();
 
                     b.ToTable("wolfgate_census_response", (string)null);
+                });
+
+            modelBuilder.Entity("Content.Server.Database.WolfgateCharacterFaction", b =>
+                {
+                    b.Property<int>("ProfileId")
+                        .HasColumnType("integer")
+                        .HasColumnName("profile_id");
+
+                    b.Property<string>("Faction")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("faction");
+
+                    b.Property<DateTime>("LockedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("locked_at");
+
+                    b.HasKey("ProfileId")
+                        .HasName("PK_wolfgate_character_faction");
+
+                    b.ToTable("wolfgate_character_faction", (string)null);
                 });
 
             modelBuilder.Entity("Content.Server.Database.WolfgateCompany", b =>
@@ -3822,6 +3849,18 @@ namespace Content.Server.Database.Migrations.Postgres
                         .HasConstraintName("FK_wolfgate_census_response_wolfgate_census_census_id");
 
                     b.Navigation("Census");
+                });
+
+            modelBuilder.Entity("Content.Server.Database.WolfgateCharacterFaction", b =>
+                {
+                    b.HasOne("Content.Server.Database.Profile", "Profile")
+                        .WithOne()
+                        .HasForeignKey("Content.Server.Database.WolfgateCharacterFaction", "ProfileId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("FK_wolfgate_character_faction_profile_profile_id");
+
+                    b.Navigation("Profile");
                 });
 
             modelBuilder.Entity("Content.Server.Database.WolfgateCompanyApplication", b =>
