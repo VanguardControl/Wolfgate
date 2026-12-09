@@ -34,7 +34,7 @@ public sealed class MusicFadeTest
         await client.WaitAssertion(() =>
         {
             Assert.That(first, Is.Not.Null);
-            Assert.DoesNotThrow(() => play.Invoke(music, new object[] { Track, -20f, 0f, true }));
+            Assert.DoesNotThrow(() => play.Invoke(music, new object[] { Track, -20f, 0f, false }));
             var second = (EntityUid?) stream.GetValue(music);
             Assert.That(second, Is.Not.Null.And.Not.EqualTo(first));
             Assert.That(client.EntMan.HasComponent<AudioComponent>(second!.Value));
