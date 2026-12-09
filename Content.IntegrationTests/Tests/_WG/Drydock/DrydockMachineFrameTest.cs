@@ -8,6 +8,7 @@ using Content.Server.Shuttles.Components;
 using Content.Shared._WG.Drydock;
 using Robust.Shared.GameObjects;
 using Robust.Shared.Map;
+using Robust.Shared.Maths;
 
 namespace Content.IntegrationTests.Tests._WG.Drydock;
 
