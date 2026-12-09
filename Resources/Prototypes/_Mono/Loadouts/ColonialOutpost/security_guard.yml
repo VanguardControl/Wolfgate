@@ -1,10 +1,13 @@
 - type: loadoutGroup
   id: MonoSecurityGuardOuterClothing
   name: loadout-group-contractor-outerclothing
-  hidden: true # No point in showing this, it gets auto-selected.
+  # WOLFGATE(Proteans) START: shown, so a guard can pick a hardsuit now the security modsuit is gone
+#  hidden: true # No point in showing this, it gets auto-selected.
+  # WOLFGATE END
   minLimit: 1
   loadouts:
   - MonoSecurityGuardVestSlim
+  - WGSecurityGuardHardsuitPrivateSecurity # WOLFGATE(Proteans): the guard's space suit, now the security modsuit is gone
   # WOLFGATE(MeridianClothing) START: Meridian Rift clothing, written by Tools/_WG/MeridianClothing/port.py
   - WGMeridianLoadoutClothingSuitFedcoatModernSec
   - WGMeridianLoadoutClothingSuitJacketHosBlue
@@ -26,6 +29,12 @@
   id: MonoSecurityGuardVestSlim
   equipment:
     outerClothing: ClothingOuterArmorBPVestPolyvalent
+
+# WOLFGATE(Proteans): the guard's space suit, now the security modsuit is gone
+- type: loadout
+  id: WGSecurityGuardHardsuitPrivateSecurity
+  equipment:
+    outerClothing: ClothingOuterHardsuitPrivateSecurity
 
 - type: loadoutGroup
   id: MonoSecurityGuardBelt
