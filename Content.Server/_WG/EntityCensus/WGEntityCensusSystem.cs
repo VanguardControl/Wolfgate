@@ -351,6 +351,7 @@ public sealed class WGEntityCensusSystem : EntitySystem
     {
         ResolvePending();
         _snapshot.Clear();
+        _snapshot.AddRange(EntityManager.GetEntities());
         _cursor = 0;
         _building = new WGCensus { Taken = _timing.CurTime };
     }
