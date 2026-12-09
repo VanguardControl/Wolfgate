@@ -21,6 +21,10 @@ public sealed partial class WGProteanSeedComponent : Component
     [DataField]
     public float ReformMass = 40f;
 
+    /// <summary>How far, in tiles, a seed rebuilding by itself draws in slurry.</summary>
+    [DataField]
+    public float GatherRange = 2f;
+
     /// <summary>How long rebuilding takes once there is enough mass.</summary>
     [DataField]
     public TimeSpan ReformTime = TimeSpan.FromSeconds(40);

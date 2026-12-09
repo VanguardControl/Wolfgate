@@ -19,9 +19,10 @@ What a Protean is now:
   examine how far along it is and whether its player is still there. Deleting the seed grows another, so nothing
   that deletes items can take the player; one that falls down a chasm grows back where the body collapsed, or is
   lost if that place is gone. `WGProteanCollapsingEvent` is raised on the Protean before anything moves.
-- Reform: at 40 mass (fed by anyone, or by itself after `wg.protean.self_reform_minutes`, 0 for never) it rebuilds
-  over 40 s, then spends 7 s Freshly reformed: slowed and taking double damage. It only rebuilds by itself while a
-  connected player is in it or ghosted and able to return, so no empty body stands up.
+- Reform: at 40 mass (fed by anyone, over the 3 s feeding do-after) it rebuilds over 40 s, then spends 7 s Freshly
+  reformed: slowed and taking double damage. Unfed, after `wg.protean.self_reform_minutes` (0 for never) it draws back
+  the slurry within 2 tiles and rebuilds with whatever that comes to, so reforming never makes mass. It only rebuilds
+  by itself while a connected player is in it or ghosted and able to return, so no empty body stands up.
 - Look: an accent colour and a puddle look, picked in the creator by Proteans only, kept on the profile
   (`protean_accent`, `protean_puddle`) and copied to `WGProteanComponent` on spawn. `WGProteanVisualsSystem` (client)
   draws the body layers with one of four shared goo shaders (`shaders.yml`, all `goo.swsl`): plain, dripping from
@@ -34,8 +35,9 @@ What a Protean is now:
   sheds it as `WGProteanSlurry` on the floor under it when hurt, even while carried (0.3 a point, walked back up by any Protean), burns it on an EMP
   (10 heavy, 5 light, and a knockdown; the seed itself ignores EMPs) and slows the Protean below 5.
 - It eats: the Absorb verb on anything whose materials are in the `WGProtean` diet (`nanomass.yml`), as much of a
-  stack as fits (ten steel sheets fill an empty body); someone else can Feed it the item in their hand, which also
-  heals 20. Living things show the verb too, so the refusal can be read. It refuses the living, containers holding things, paid
+  stack as fits (ten steel sheets fill an empty body), over a 1 s do-after; someone else can Feed it the item in
+  their hand over 3 s, like force-feeding a drink. A feeding banks 20 healing (40 at most), digested at a rate that
+  climbs to 2 a second over 10 s; a hit starts the climb over. Living things show the verb too, so the refusal can be read. It refuses the living, containers holding things, paid
   augments, keys, IDs and money, MODsuit modules and platings (any `ModsuitPlating*` or `WGModsuitPlating*` tag), and anything anchored
   or with a static body. Plasteel, glass, silver or gold, plasma and uranium leave a ten-minute trace
   status effect (`WGProteanTraceComponent`): Hardened takes 0.8 damage, Surging heals three times as fast and
@@ -84,6 +86,7 @@ explicit, with `WOLFMED_RANGE_OUT` set).
 - [`Content.Shared/_WG/Proteans/HumanoidCharacterProfile.Proteans.cs`](../../../Content.Shared/_WG/Proteans/HumanoidCharacterProfile.Proteans.cs)
 - [`Content.Shared/_WG/Proteans/InventorySystem.Proteans.cs`](../../../Content.Shared/_WG/Proteans/InventorySystem.Proteans.cs)
 - [`Content.Shared/_WG/Proteans/WGNanomassComponent.cs`](../../../Content.Shared/_WG/Proteans/WGNanomassComponent.cs)
+- [`Content.Shared/_WG/Proteans/WGProteanAbsorbDoAfterEvent.cs`](../../../Content.Shared/_WG/Proteans/WGProteanAbsorbDoAfterEvent.cs)
 - [`Content.Shared/_WG/Proteans/WGProteanComponent.cs`](../../../Content.Shared/_WG/Proteans/WGProteanComponent.cs)
 - [`Content.Shared/_WG/Proteans/WGProteanCVars.cs`](../../../Content.Shared/_WG/Proteans/WGProteanCVars.cs)
 - [`Content.Shared/_WG/Proteans/WGProteanDietPrototype.cs`](../../../Content.Shared/_WG/Proteans/WGProteanDietPrototype.cs)
