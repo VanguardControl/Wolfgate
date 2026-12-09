@@ -42,6 +42,7 @@ public abstract partial class SharedArmorSystem : EntitySystem
     private void OnDamageModify(EntityUid uid, ArmorComponent component, InventoryRelayedEvent<DamageModifyEvent> args)
     {
         if (TryApplyWoundHostArmor(uid, component, args)) return; // WOLFGATE(Wolfmed): HOOK 10
+        if (TryApplyProteanArmor(uid, component, args)) return; // WOLFGATE(Proteans): a Protean's armour covers only the part hit
 
         args.Args.Damage = DamageSpecifier.ApplyModifierSet(args.Args.Damage,
             DamageSpecifier.PenetrateArmor(component.Modifiers, args.Args.ArmorPenetration)); // Goob edit
