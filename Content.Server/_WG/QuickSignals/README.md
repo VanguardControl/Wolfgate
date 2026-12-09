@@ -18,7 +18,7 @@ Concern, Need assistance, Rally on me, Hold fire, Greetings and Thanks.
 - **Over their head:** the signal's icon pops up over the sender, springs in, drifts up and fades in about two seconds
   (`WGQuickSignalHeadOverlay`), still under the reduced motion setting. Only those who got the signal see it, the
   sender included, and only within `WGQuickSignalSystem.HeadRange` of them, as no one further off is told whose body
-  it is. A folded signal pops nothing up.
+  it is. A folded signal pops nothing up, and a sender who is cloaked or shut in a container shows no icon to others.
 - **Who it says it is from:** the name the radio would give, so a voice changer holds. The ship or station the sender
   is aboard follows in brackets unless the grid hides its IFF label or the sender's voice is disguised.
 - **Locating signals** (`locate: true`; Need assistance and Rally on me) also carry where the sender was. The notice

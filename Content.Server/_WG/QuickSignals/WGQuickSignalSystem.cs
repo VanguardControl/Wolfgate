@@ -16,6 +16,7 @@ using Content.Shared.Popups;
 using Content.Shared.Radio;
 using Content.Shared.Radio.Components;
 using Content.Shared.Shuttles.Components;
+using Content.Shared.Stealth.Components;
 using Robust.Shared.Configuration;
 using Robust.Shared.Player;
 using Robust.Shared.Prototypes;
@@ -171,7 +172,9 @@ public sealed partial class WGQuickSignalSystem : EntitySystem
         if (!TryComp<ActorComponent>(body, out var actor))
             return;
 
-        var near = _transform.GetMapCoordinates(body).InRange(_transform.GetMapCoordinates(sender), HeadRange);
+        // A cloaked sender's icon would give them away; only their own copy names their body.
+        var near = own || !(TryComp<StealthComponent>(sender, out var stealth) && stealth.Enabled)
+            && _transform.GetMapCoordinates(body).InRange(_transform.GetMapCoordinates(sender), HeadRange);
 
         RaiseNetworkEvent(new WGQuickSignalEvent
         {

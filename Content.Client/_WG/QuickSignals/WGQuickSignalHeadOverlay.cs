@@ -5,6 +5,7 @@ using Robust.Client.GameObjects;
 using Robust.Client.Graphics;
 using Robust.Client.Player;
 using Robust.Shared.Configuration;
+using Robust.Shared.Containers;
 using Robust.Shared.Enums;
 using Robust.Shared.Timing;
 
@@ -37,6 +38,7 @@ public sealed class WGQuickSignalHeadOverlay : Overlay
     private readonly SpriteSystem _sprite;
     private readonly SharedTransformSystem _transform;
     private readonly ExamineSystemShared _examine;
+    private readonly SharedContainerSystem _container;
     private readonly WGQuickSignalClientSystem _signals;
 
     public WGQuickSignalHeadOverlay(IEntityManager entMan)
@@ -48,6 +50,7 @@ public sealed class WGQuickSignalHeadOverlay : Overlay
         _sprite = entMan.System<SpriteSystem>();
         _transform = entMan.System<SharedTransformSystem>();
         _examine = entMan.System<ExamineSystemShared>();
+        _container = entMan.System<SharedContainerSystem>();
         _signals = entMan.System<WGQuickSignalClientSystem>();
     }
 
@@ -69,6 +72,10 @@ public sealed class WGQuickSignalHeadOverlay : Overlay
 
             if (eye is { DrawFov: true } && viewer != null && viewer != body
                 && !_examine.InRangeUnOccluded(viewer.Value, body, ExamineSystemShared.MaxRaycastRange))
+                continue;
+
+            // A sender shut in a locker or a body bag stays hidden; the line of sight check passes through what holds them.
+            if (viewer != body && _container.IsEntityOrParentInContainer(body))
                 continue;
 
             var age = (float) (_timing.CurTime - start).TotalSeconds;
