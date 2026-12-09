@@ -44,6 +44,7 @@ wg-augments-extracted = Cyberware was taken out of {$name} by surgery, sealed in
 wg-augments-extracted-surgeon = You draw the implant out into {THE($item)}.
 ent-WGSurgeryExtractAugment = Extract Augment
 ent-WGAugmentStepExtractUpgrade = Draw out the implant
+surgery-popup-step-WGAugmentStepExtractUpgrade = {$user} is drawing an implant out of {$target}'s {$part}.
 
 wg-augment-slot-head = Head
 wg-augment-slot-chest = Chest
