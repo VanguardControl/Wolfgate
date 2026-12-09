@@ -101,6 +101,99 @@ public sealed class ProteanHarnessTest
         await pair.CleanReturnAsync();
     }
 
+    /// <summary>A loadout forces gear on past the refusal; the hardsuit comes off once the harness grows.</summary>
+    [Test]
+    public async Task LoadoutHardsuitTest()
+    {
+        await using var pair = await PoolManager.GetServerClient();
+        var server = pair.Server;
+        var map = await pair.CreateTestMap();
+        var entities = server.EntMan;
+        var inventory = entities.System<InventorySystem>();
+        EntityUid mob = default, suit = default;
+
+        await server.WaitAssertion(() =>
+        {
+            mob = entities.SpawnEntity(Protean, map.GridCoords);
+            suit = entities.SpawnEntity("ClothingOuterHardsuitBasic", map.GridCoords);
+            Assert.That(inventory.TryEquip(mob, suit, "outerClothing", silent: true, force: true), "the test needs the hardsuit forced on");
+        });
+        await pair.RunTicksSync(5);
+
+        await server.WaitAssertion(() =>
+        {
+            var harness = entities.System<WGProteanHarnessSystem>().GetHarness(mob);
+            Assert.That(harness, Is.Not.Null);
+            Assert.Multiple(() =>
+            {
+                Assert.That(inventory.TryGetSlotEntity(mob, "outerClothing", out _), Is.False, "the hardsuit should come off");
+                Assert.That(entities.Deleted(suit), Is.False, "the hardsuit should be kept");
+                Assert.That(!entities.System<SharedContainerSystem>().TryGetContainingContainer(suit, out var holder)
+                            || holder.Owner == harness!.Value.Owner, "the hardsuit should be in the harness or on the floor");
+            });
+        });
+
+        await pair.CleanReturnAsync();
+    }
+
+    /// <summary>
+    /// Forcing the harness off (a polymorph, an admin outfit) keeps its modules and contents, and a weave forced off
+    /// goes rather than lying about. Both regrow.
+    /// </summary>
+    [Test]
+    public async Task ForcedOffTest()
+    {
+        await using var pair = await PoolManager.GetServerClient();
+        var server = pair.Server;
+        var map = await pair.CreateTestMap();
+        var entities = server.EntMan;
+        var inventory = entities.System<InventorySystem>();
+        var harnesses = entities.System<WGProteanHarnessSystem>();
+        var modSuit = entities.System<ModSuitSystem>();
+        var containers = entities.System<SharedContainerSystem>();
+        EntityUid mob = default, harness = default, weave = default, module = default, wrench = default;
+
+        await server.WaitPost(() => mob = entities.SpawnEntity(Protean, map.GridCoords));
+        await pair.RunTicksSync(5);
+
+        await server.WaitAssertion(() =>
+        {
+            var grown = harnesses.GetHarness(mob)!.Value;
+            Entity<ModSuitComponent> suit = (grown.Owner, grown.Comp2);
+            harness = grown.Owner;
+
+            module = entities.SpawnEntity("ModsuitModuleGps", map.GridCoords);
+            Assert.That(modSuit.TryInstallModule(suit, module, null), "the test needs a removable module installed");
+            wrench = entities.SpawnEntity("Wrench", map.GridCoords);
+            Assert.That(entities.System<SharedStorageSystem>().Insert(harness, wrench, out _, playSound: false));
+            Assert.That(modSuit.TryDeployPart(suit, "head", null, silent: true), "the test needs a plate out");
+            Assert.That(inventory.TryGetSlotEntity(mob, "jumpsuit", out var worn));
+            weave = worn!.Value;
+
+            Assert.That(inventory.TryUnequip(mob, "back", silent: true, force: true));
+            Assert.That(inventory.TryUnequip(mob, "jumpsuit", silent: true, force: true));
+        });
+        await pair.RunTicksSync(5);
+
+        await server.WaitAssertion(() =>
+        {
+            Assert.Multiple(() =>
+            {
+                Assert.That(entities.Deleted(harness), "the old harness should go");
+                Assert.That(entities.Deleted(weave), "a weave forced off should go");
+                Assert.That(!entities.Deleted(module) && !containers.IsEntityInContainer(module), "the module should fall out");
+                Assert.That(!entities.Deleted(wrench) && !containers.IsEntityInContainer(wrench), "the harness's contents should fall out");
+                Assert.That(inventory.TryGetSlotEntity(mob, "head", out _), Is.False, "the plate should go with the harness");
+                Assert.That(harnesses.GetHarness(mob)?.Owner, Is.Not.Null.And.Not.EqualTo(harness), "a new harness should grow");
+                Assert.That(inventory.TryGetSlotEntity(mob, "jumpsuit", out var regrown)
+                            && regrown != weave
+                            && entities.HasComponent<WGProteanWeaveComponent>(regrown), "a new weave should grow");
+            });
+        });
+
+        await pair.CleanReturnAsync();
+    }
+
     /// <summary>A real jumpsuit replaces the weave without emptying the pockets, and the weave comes back after.</summary>
     [Test]
     public async Task WeaveTest()
