@@ -16,12 +16,13 @@ What a Protean is now:
   and the creator greys out the other button.
 - Nanomass is the charge of the seed's battery (0 to 100). `WGNanomassSystem` spends it on upkeep (a full load
   lasts about 33 minutes, 16 times longer as a puddle) and healing (above 30 mass, 30 s after the last hit),
-  sheds it as `WGProteanSlurry` when hurt (0.3 a point, walked back up by any Protean), burns it on an EMP
+  sheds it as `WGProteanSlurry` on the floor under it when hurt, even while carried (0.3 a point, walked back up by any Protean), burns it on an EMP
   (10 heavy, 5 light, and a knockdown; the seed itself ignores EMPs) and slows the Protean below 5.
 - It eats: the Absorb verb on anything whose materials are in the `WGProtean` diet (`nanomass.yml`), as much of a
   stack as fits (ten steel sheets fill an empty body); someone else can Feed it the item in their hand, which also
   heals 20. Living things show the verb too, so the refusal can be read. It refuses the living, containers holding things, paid
-  augments and keys, IDs and money. Plasteel, glass, silver or gold, plasma and uranium leave a ten-minute trace
+  augments, keys, IDs and money, MODsuit modules and platings (any `ModsuitPlating*` tag), and anything anchored
+  or with a static body. Plasteel, glass, silver or gold, plasma and uranium leave a ten-minute trace
   status effect (`WGProteanTraceComponent`): Hardened takes 0.8 damage, Surging heals three times as fast and
   takes 1.5 Heat, Self-sustaining halves upkeep and glows; Limber and Conductive wait for forms and modules.
 - No augments: `WGNoAugmentsComponent` (Augments module) closes every slot in the creator, shows why on the
