@@ -27,7 +27,7 @@ public sealed class BarricadeUpgradeTest
         {
             var maps = server.System<SharedMapSystem>();
             var xforms = server.System<SharedTransformSystem>();
-            var grid = server.ResolveDependency<IMapManager>().CreateGridEntity(map.MapId);
+            var grid = maps.CreateGridEntity(map.MapId);
             xforms.SetWorldPosition(grid, new Vector2(300f, 300f));
             xforms.SetWorldRotation(grid, Angle.FromDegrees(30));
             var plating = server.ResolveDependency<ITileDefinitionManager>()["Plating"].TileId;

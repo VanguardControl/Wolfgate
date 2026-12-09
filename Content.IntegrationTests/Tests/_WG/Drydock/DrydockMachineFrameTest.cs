@@ -29,7 +29,7 @@ public sealed class DrydockMachineFrameTest
         var server = pair.Server;
         var em = server.EntMan;
         var map = await pair.CreateTestMap();
-        var grid = map.Grid;
+        EntityUid grid = map.Grid;
         var drydock = server.System<WGDrydockSystem>();
         var console = new WGDrydockConsoleComponent { Berth = "T" };
         EntityUid frame = default;
