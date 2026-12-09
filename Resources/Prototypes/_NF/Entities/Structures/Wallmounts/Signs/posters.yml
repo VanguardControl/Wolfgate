@@ -43,7 +43,9 @@
   parent: PosterBase
   id: NFPosterLegitWantedClarpy
   name: "Wanted: Clarpy"
-  description: Wanted for insurgency. Spot them? You can help deal a blow to the Rogue Sector, contact the TSFMC.
+  # WOLFGATE(TsfnRanks) START: we're getting rid of the stupid Chinese navy ranks. TSFMC to TSFN makeover
+  description: Wanted for insurgency. Spot them? You can help deal a blow to the Rogue Sector, contact the TSFN.
+  # WOLFGATE END
   components:
   - type: Sprite
     sprite: _NF/Structures/Wallmounts/posters.rsi

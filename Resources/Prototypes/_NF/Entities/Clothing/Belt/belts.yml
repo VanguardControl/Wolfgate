@@ -65,7 +65,9 @@
 - type: entity
   parent: ClothingBeltAssault
   id: ClothingBeltNfsd
-  name: TSFMC belt
+  # WOLFGATE(TsfnRanks) START: we're getting rid of the stupid Chinese navy ranks. TSFMC to TSFN makeover
+  name: TSFN belt
+  # WOLFGATE END
   description: A tactical assault belt.
   components:
   - type: Sprite
@@ -76,7 +78,9 @@
 - type: entity
   parent: ClothingBeltSecurityWebbing
   id: ClothingBeltNfsdWebbing
-  name: TSFMC webbing
+  # WOLFGATE(TsfnRanks) START: we're getting rid of the stupid Chinese navy ranks. TSFMC to TSFN makeover
+  name: TSFN webbing
+  # WOLFGATE END
   description: A tactical assault webbing.
   components:
   - type: Sprite

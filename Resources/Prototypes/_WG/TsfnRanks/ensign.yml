@@ -1,0 +1,42 @@
+- type: loadout
+  id: WGTsfnRankEnsign
+  name: Ensign (ENS)
+  components:
+  - type: ChatRank
+    rank: wg-tsfn-rank-ensign-chat
+
+- type: loadout
+  id: WGTsfnRankLieutenantJuniorGrade
+  name: Lieutenant Junior Grade (LTJG)
+  effects:
+  - !type:JobRequirementLoadoutEffect
+    requirement: !type:RoleTimeRequirement
+      role: JobWarden
+      time: 180000 # 50 hours
+  components:
+  - type: ChatRank
+    rank: wg-tsfn-rank-lieutenant-junior-grade-chat
+
+- type: loadout
+  id: WGTsfnRankLieutenant
+  name: Lieutenant (LT)
+  effects:
+  - !type:JobRequirementLoadoutEffect
+    requirement: !type:RoleTimeRequirement
+      role: JobWarden
+      time: 360000 # 100 hours
+  components:
+  - type: ChatRank
+    rank: wg-tsfn-rank-lieutenant-chat
+
+- type: loadout
+  id: WGTsfnRankLieutenantCommander
+  name: Lieutenant Commander (LCDR)
+  effects:
+  - !type:JobRequirementLoadoutEffect
+    requirement: !type:RoleTimeRequirement
+      role: JobWarden
+      time: 540000 # 150 hours
+  components:
+  - type: ChatRank
+    rank: wg-tsfn-rank-lieutenant-commander-chat

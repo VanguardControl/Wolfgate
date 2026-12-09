@@ -1,7 +1,9 @@
 - type: entity
   id: HolosignNfsd
   parent: HolosignWetFloor
-  name: TSFMC holographic barrier
+  # WOLFGATE(TsfnRanks) START: we're getting rid of the stupid Chinese navy ranks. TSFMC to TSFN makeover
+  name: TSFN holographic barrier
+  # WOLFGATE END
   description: A barrier of hard light that blocks movement, but pretty weak.
   components:
     - type: Physics

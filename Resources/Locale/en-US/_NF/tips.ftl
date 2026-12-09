@@ -25,9 +25,9 @@ nf-tips-dataset-24 = When salvaging, you can use your proto-kinetic accelerator 
 nf-tips-dataset-25 = Many chemicals have unique reactions - Make sure to check the effects and sources of each one! Knowing your medicine can save your life.
 nf-tips-dataset-26 = You can mutate and crossbreed plants together to create more potent produce that also has higher yields."
 nf-tips-dataset-27 = When playing in a faction role, remember to communicate with your other members - Coordination saves lives and wins wars, the radio is your best friend!"
-# WOLFGATE(ColdWar) START: was "glassing whatever hostile approaches"
+# WOLFGATE(TsfnRanks) START: TSFMC to TSFN makeover
 # nf-tips-dataset-28 = As a TSFMC officer, your strength lies in your vessel's armament. Beware of boarding actions from enemies, as while you are adequately equipped, you're better off glassing whatever hostile approaches with artillery fire!"
-nf-tips-dataset-28 = As a TSFMC officer, your strength lies in your vessel's armament. Beware of boarding actions from enemies, as while you are adequately equipped, you're better off keeping hostiles at range with artillery fire!"
+nf-tips-dataset-28 = As a TSFN sailor, your strength lies in your vessel's armament. Beware of boarding actions from enemies, as while you are adequately equipped, you're better off keeping hostiles at range with artillery fire!
 # WOLFGATE END
 nf-tips-dataset-29 = As a Phaethon Imperial soldier, stealth, cunning, and incredible ground combat capability are your only friends. Make sure to play to your strengths!"
 nf-tips-dataset-30 = In a pinch, you can repair cracked windows by using a lit welding tool on them while not in combat mode."
@@ -55,7 +55,9 @@ nf-tips-dataset-51 = You can spray a fire extinguisher, throw items or fire a gu
 nf-tips-dataset-52 = You can drag other players onto yourself to open the strip menu, allowing you to remove their equipment or force them to wear something. Note that exosuits or helmets will block your access to the clothing beneath them, and that certain items take longer to strip or put on than others.
 nf-tips-dataset-53 = You can climb onto many machines or other objects by dragging yourself onto one.
 nf-tips-dataset-54 = You can move an item out of the way by dragging it, and then holding CTRL + right click and moving your mouse into the direction you want it to go.
-nf-tips-dataset-55 = When dealing with TSFMC, you may get your sentence reduced through cooperation and/or deception.
+# WOLFGATE(TsfnRanks) START: we're getting rid of the stupid Chinese navy ranks. TSFMC to TSFN makeover
+nf-tips-dataset-55 = When dealing with TSFN, you may get your sentence reduced through cooperation and/or deception.
+# WOLFGATE END
 nf-tips-dataset-56 = Fire can spread to other players through touch! Be careful around flaming bodies or large crowds with people on fire in them.
 nf-tips-dataset-57 = Hull breaches take a few seconds to fully space an area. You can use this time to patch up the hole if you're confident enough, or just run away.
 nf-tips-dataset-58 = Burn damage, such as that from a welding tool or lightbulb, can be used to cauterize wounds and stop bleeding.
@@ -92,7 +94,9 @@ nf-tips-dataset-87 = As a Goblin, try hopping into toilets.
 nf-tips-dataset-88 = When you enter cryosleep, your body remains stored for up to 3 hours! As a ghost, you can use the 'un-cryo' button to wake up and return to it!
 nf-tips-dataset-89 = If you accidentally left the game for a long time, you can still check on your character. Perhaps someone shoved them into a cryopod and you can use the 'un-cryo' button?
 nf-tips-dataset-90 = If you see a person who's fallen SSD, make sure to drag them to cryo and shove them into a cryopod. It will prevent them from being robbed, and will allow the player to return to the body later!
-nf-tips-dataset-91 = As a member of the PDV, use a voice mask to hide your true name when speaking over the Vanguard radio! If the TSFMC hears your voice over a stolen encryption key, things are unlikely to end well for you.
+# WOLFGATE(TsfnRanks) START: we're getting rid of the stupid Chinese navy ranks. TSFMC to TSFN makeover
+nf-tips-dataset-91 = As a member of the PDV, use a voice mask to hide your true name when speaking over the Vanguard radio! If the TSFN hears your voice over a stolen encryption key, things are unlikely to end well for you.
+# WOLFGATE END
 nf-tips-dataset-92 = Meals cooked by chefs are more filling, more flavorful, and in some cases can even boost your movement speed for a short time!
 nf-tips-dataset-93 = Each ID card can have a shuttle attached to it. If you need to purchase an additional shuttle, you can ask your local SR for another ID!
 nf-tips-dataset-94 = The Overseer, Colonel or Grand Vizier can rename your shuttle! Usually it's enough to hand your ID and ask them to do it.
@@ -113,7 +117,9 @@ nf-tips-dataset-108 = Remember to read the guidebook for information on many rol
 nf-tips-dataset-109 = Join the Discord! There you can vote on polls and have a say in the community.
 nf-tips-dataset-110 = There's a special app installed in your PDA, which allows you to see posted bounties. If you can fulfill one of them, you can ask the poster for a reward!
 nf-tips-dataset-111 = Remember, Caelestinus Central has a 256m wide safe-zone. It's forbidden to steal from ships or ID's within that limit! Read the rules for more information.
-nf-tips-dataset-112 = If you're using an IFF console, remember to turn your IFF on within 500m of the Colonial Outpost, or you'll risk facing TSFMC on your ship!
+# WOLFGATE(TsfnRanks) START: we're getting rid of the stupid Chinese navy ranks. TSFMC to TSFN makeover
+nf-tips-dataset-112 = If you're using an IFF console, remember to turn your IFF on within 500m of the Colonial Outpost, or you'll risk facing TSFN on your ship!
+# WOLFGATE END
 nf-tips-dataset-113 = Going on an expedition alone is very risky! Make sure to always have a crewmate to save you in case you get ambushed by a xeno queen.
 nf-tips-dataset-114 = Expeditions can yield rare and useful items, and can turn a prospecting mercenary down on their luck to an opponent capable of rivaling faction members!
 nf-tips-dataset-115 = As a PDV rahkshan, you can exchange many TSF, wayward or monolithic items for data chits. Keep an eye out for the lock symbol indicating an item can be exchanged!
@@ -121,7 +127,9 @@ nf-tips-dataset-116 = Every shuttle console has an internal traffic intercom. Ma
 nf-tips-dataset-117 = If you get stranded in space, make sure to notify others using the radio! Getting depressed and falling into a coma is never the best solution.
 nf-tips-dataset-118 = Salvage isn't just about whacking rocks. You can try to find large derelict stations, or try to bury deep into an unusual asteroid - but beware of the dangers that await you inside.
 nf-tips-dataset-119 = Trust is something that takes ages to build, and seconds to lose. Don't give players and admins a reason to hate you!
-nf-tips-dataset-120 = There are multiple ways to earn money. Why not get a job at Caelestinus Central, join TSFMC, go salvaging, do science, or do something totally illegal? Other players can teach you each one of them!
+# WOLFGATE(TsfnRanks) START: we're getting rid of the stupid Chinese navy ranks. TSFMC to TSFN makeover
+nf-tips-dataset-120 = There are multiple ways to earn money. Why not get a job at Caelestinus Central, join TSFN, go salvaging, do science, or do something totally illegal? Other players can teach you each one of them!
+# WOLFGATE END
 # WOLFGATE(ColdWar): Caelestinus Accord tips
 nf-tips-dataset-121 = Your PDA shows the war level. While it's COLD, the Caelestinus Accord holds and TSF and PDV can't just shoot each other.
 nf-tips-dataset-122 = As the Colonel or Grand Vizier, your war declarator only starts a war if the other side uses theirs too. Use it again to take it back.

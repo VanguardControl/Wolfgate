@@ -1,7 +1,9 @@
 stamp-component-stamped-name-paycheck-bratva = Paycheck Bratva
 stamp-component-stamped-name-winter-solstice = TSF Local Operations Command
-stamp-component-stamped-name-tsf-colonel = TSFMC Colonel
-stamp-component-stamped-name-tsf-captain = TSFMC Captain
+# WOLFGATE(TsfnRanks) START: TSFMC to TSFN makeover
+stamp-component-stamped-name-tsf-colonel = TSFN Captain
+stamp-component-stamped-name-tsf-captain = TSFN Ensign
+# WOLFGATE END
 stamp-component-stamped-name-ussp-stratcomm = USSP STRATCOMM
 stamp-component-stamped-name-ussp-taccomm = USSP TACCOMM
 stamp-component-stamped-name-ussp = Union of Soviet Socialist Planets

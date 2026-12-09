@@ -1,16 +1,19 @@
-# WOLFGATE(ColdWar) START: the peace with the Vanguard, not executions
+# WOLFGATE(TsfnRanks) START: TSFMC to TSFN, it's the cap and section leaders now
 # job-description-bailiff = Ensure order at the FOB, watch over your Fireteam Leaders, and make sure that all PDV terrorists are executed for their crimes against the TSF.
-job-description-bailiff = Ensure order at the FOB, watch over your Fireteam Leaders, and make sure the peace with the Vanguard holds.
+job-description-bailiff = Ensure order within the Task Force, assist the Captain, watch over the section leaders, and make sure that all Reavers and Fugitives are brought to justice.
 # WOLFGATE END
-job-description-brigmedic-nf = Fight in the rear of the Colonel's service, for the lives of your comrades! You are the first and last hope of your squad. Hippocrates bless you.
-# WOLFGATE(ColdWar) START: hold the line, not hunt the PDV
+# WOLFGATE(TsfnRanks) START: Describe the Corpsman's duties to their section
+# job-description-brigmedic-nf = Fight in the rear of the Colonel's service, for the lives of your comrades! You are the first and last hope of your squad. Hippocrates bless you.
+job-description-brigmedic-nf = Serve in the rearguard, heal your fellow sailors. You are the first and last hope of your section.
+# WOLFGATE END
+# WOLFGATE(TsfnRanks) START: TSFMC to TSFN, it's the cap now
 # job-description-cadet-nf = Hunt down PDV terrorists, protect the FOB and enforce the Colonel's law. Listen to your supervisors and feel free to ask them for any help.
-job-description-cadet-nf = Protect the FOB, hold the line against what hunts in this sector, and enforce the Colonel's law. Listen to your supervisors and feel free to ask them for any help.
+job-description-cadet-nf = Protect the FOB, hold the line and enforce the Captain's law. Listen to your supervisors and feel free to ask them for any help.
 # WOLFGATE END
 job-description-contractor = Fulfill your own goals out in Colossus space by yourself. It's you against the world, baby!
-# WOLFGATE(ColdWar) START: hunt Reavers and pirates, not the PDV
+# WOLFGATE(TsfnRanks) START: TSFMC to TSFN, it's the cap now
 # job-description-deputy = Hunt down PDV terrorists and enemies of the TSF, enforce the Colonel's law, and bring order to chaos in the sector.
-job-description-deputy = Hunt Reavers and pirates, enforce the Colonel's law, and bring order to chaos in the sector.
+job-description-deputy = Hunt Reavers and pirates, enforce the Captain's law, and bring order to chaos in the sector.
 # WOLFGATE END
 job-description-nf-detective = Investigate crime scenes using forensic tools, ensure that the guilty party is found, and have a couple smokes.
 job-description-ertmailcarrier = Nothing stops the mail.
@@ -33,13 +36,16 @@ job-description-pdv-tarkhan = An elite member of the PDV. Rarely deployed to Col
 job-description-pdv-infantry = A member of the PDV's armed vanguard. Only deployed on planets.
 job-description-tsf-marsoc = An elite member of the TSF's MARSOC. Rarely deployed to Colossus.
 job-description-tsf-infantry = A member of the TSF's armed forces. Only deployed on planets.
-job-description-public-affairs-liaison = Interface with the public, hand out and fill out forms and assist the TSFMC chain of command with administrative tasks.
+# WOLFGATE(TsfnRanks) START: we're getting rid of the stupid Chinese navy ranks. TSFMC to TSFN makeover
+job-description-public-affairs-liaison = Interface with the public, hand out and fill out forms and assist the TSFN chain of command with administrative tasks.
+# WOLFGATE END
 job-description-security-guard = "I am the law." Carry out the Overseer's bidding, neutralise any threats to the sector's well-being and maintain your independence from the TSF.
 # WOLFGATE(ColdWar) START: the Colonel keeps the peace with the Vanguard
 # job-description-senior-officer = Teach new privates the basics of combat, and lead your TSFMC squads to victory against the Dynasty.
 # job-description-sheriff = Manage your TSFMC detachment and keep them efficient, quell dissent, and maintain the Federation's iron grasp over the sector.
-job-description-senior-officer = Teach new privates the basics of combat, and keep your TSFMC squads ready for whatever comes in from the dark.
-job-description-sheriff = Manage your TSFMC detachment and keep them efficient, quell dissent, and maintain the Federation's iron grasp over the sector. Keep the peace with the Vanguard, and keep the line standing.
+# WOLFGATE(TsfnRanks): Describe the Section Leader's training duties
+job-description-senior-officer = Teach new sailors the basics of dogfighting, and keep your section ready for whatever may come.
+job-description-sheriff = Manage your TSFN task force and keep them efficient, quell dissent, and maintain the Federation's iron grasp over the sector. Keep the peace with the Vanguard, and hold the line.
 # WOLFGATE END
 job-description-stc = Expertly de-conflict the space around the station and help Caelestinus issue fines for overdocked ships.
 job-description-sr = Spend all your station funds on military vessels. Work alongside the Director of Care to keep the sector safe and put down any threats. Maintain your independence from the Federation.

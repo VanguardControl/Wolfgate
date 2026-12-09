@@ -314,7 +314,9 @@
 - type: entity
   abstract: true
   id: StorageFillEVASuitNfsd
-  description: Contains a standard issue TSFMC EVA kit.
+  # WOLFGATE(TsfnRanks) START: we're getting rid of the stupid Chinese navy ranks. TSFMC to TSFN makeover
+  description: Contains a standard issue TSFN EVA kit.
+  # WOLFGATE END
   components:
   - type: StorageFill
     contents:

@@ -9,12 +9,20 @@
   - TsfmcRankE3
   - TsfmcRankE4
   - TsfmcRankE5Timelock20Hr
-  - TsfnCNRankE1
-  - TsfnCNRankE2
-  - TsfnCNRankE3
-  - TsfnCNRankE4
+  # WOLFGATE(TsfnRanks) START: we're getting rid of the stupid Chinese navy ranks. TSFMC to TSFN makeover
+  # - TsfnCNRankE1
+  # - TsfnCNRankE2
+  # - TsfnCNRankE3
+  # - TsfnCNRankE4
+  - WGTsfnRankCrewmateRecruit
+  - WGTsfnRankCrewmateApprentice
+  - WGTsfnRankCrewmate
+  - WGTsfnRankPettyOfficerThirdClass
+  - WGTsfnRankPettyOfficerSecondClass
   fallbacks:
-  - TsfmcRankE1
+  # - TsfmcRankE1
+  - WGTsfnRankCrewmateRecruit
+  # WOLFGATE END
 
 - type: loadoutGroup
   id: TsfmcRanksFTL
@@ -22,17 +30,28 @@
   minLimit: 1
   maxLimit: 1
   loadouts:
-  - TsfmcRankE4FTL
-  - TsfmcRankE5FTL
+  # WOLFGATE(TsfnRanks) START: we're getting rid of the stupid Chinese navy ranks. TSFMC to TSFN makeover
+  # - TsfmcRankE4FTL
+  # - TsfmcRankE5FTL
+  # - TsfmcRankO1
+  # - TsfnCNRankE3
+  # - TsfnCNRankE4
+  # - TsfnCNRankE5
+  - WGTsfnSectionLeaderRankPettyOfficerThirdClass
+  - WGTsfnSectionLeaderRankPettyOfficerSecondClass
+  - WGTsfnSectionLeaderRankPettyOfficerFirstClass
+  - WGTsfnSectionLeaderRankChiefPettyOfficer
+  - WGTsfnSectionLeaderRankSeniorChiefPettyOfficer
+  - WGTsfnSectionLeaderRankMasterChiefPettyOfficer
+  # WOLFGATE END
   - TsfmcRankE6FTL
   - TsfmcRankE7FTL
   - TsfmcRankE8FTL
-  - TsfmcRankO1
-  - TsfnCNRankE3
-  - TsfnCNRankE4
-  - TsfnCNRankE5
   fallbacks:
-  - TsfmcRankE4FTL
+  # WOLFGATE(TsfnRanks) START: we're getting rid of the stupid Chinese navy ranks. TSFMC to TSFN makeover
+  # - TsfmcRankE4FTL
+  - WGTsfnSectionLeaderRankPettyOfficerThirdClass
+  # WOLFGATE END
 
 - type: loadoutGroup
   id: TsfmcRanksCaptain
@@ -40,14 +59,21 @@
   minLimit: 1
   maxLimit: 1
   loadouts:
-  - TsfmcRankO2
-  - TsfmcRankO3
-  - TsfmcRankO4
-  - TsfnCNRankE5
-  - TsfnCNRankE6
-  - TsfnCNRankE7
+  # WOLFGATE(TsfnRanks) START: we're getting rid of the stupid Chinese navy ranks. TSFMC to TSFN makeover
+  # - TsfmcRankO2
+  # - TsfmcRankO3
+  # - TsfmcRankO4
+  # - TsfnCNRankE5
+  # - TsfnCNRankE6
+  # - TsfnCNRankE7
+  - WGTsfnRankEnsign
+  - WGTsfnRankLieutenantJuniorGrade
+  - WGTsfnRankLieutenant
+  - WGTsfnRankLieutenantCommander
   fallbacks:
-  - TsfmcRankO3
+  # - TsfmcRankO3
+  - WGTsfnRankEnsign
+  # WOLFGATE END
 
 - type: loadoutGroup
   id: TsfmcRanksColonel
@@ -55,12 +81,18 @@
   minLimit: 1
   maxLimit: 1
   loadouts:
-  - TsfmcRankO5
-  - TsfmcRankO6
-  - TsfnCNRankE8
-  - TsfnCNRankE9
+  # WOLFGATE(TsfnRanks) START: we're getting rid of the stupid Chinese navy ranks. TSFMC to TSFN makeover
+  # - TsfmcRankO5
+  # - TsfmcRankO6
+  # - TsfnCNRankE8
+  # - TsfnCNRankE9
+  - WGTsfnRankCommander
+  - WGTsfnRankCaptain
+  - WGTsfnRankSeniorCaptain
   fallbacks:
-  - TsfmcRankO6
+  # - TsfmcRankO6
+  - WGTsfnRankCaptain
+  # WOLFGATE END
 
 - type: loadoutGroup
   id: TsfnRanksCorpsmen
@@ -74,8 +106,10 @@
   - TsfnCorpsmanRankE5
   - TsfnCorpsmanRankE6
   - TsfnCorpsmanRankE7
-  subgroups:
-  - TsfmcRanksEnlisted
+  # WOLFGATE(TsfnRanks) START: we're getting rid of the stupid Chinese navy ranks. TSFMC to TSFN makeover
+  # subgroups:
+  # - TsfmcRanksEnlisted
+  # WOLFGATE END
   fallbacks:
   - TsfnCorpsmanRankE2
 
@@ -85,9 +119,19 @@
   minLimit: 1
   maxLimit: 1
   loadouts:
+  # WOLFGATE(TsfnRanks) START: we're getting rid of the stupid Chinese navy ranks. TSFMC to TSFN makeover
+  - WGTsfnRankEnginemanRecruit
+  - WGTsfnRankEnginemanApprentice
+  - WGTsfnRankEngineman
+  # WOLFGATE END
   - TsfnEngineerRankW1
   - TsfnEngineerRankW2
-  subgroups:
-  - TsfmcRanksEnlisted
+  # WOLFGATE(TsfnRanks) START: we're getting rid of the stupid Chinese navy ranks. TSFMC to TSFN makeover
+  # subgroups:
+  # - TsfmcRanksEnlisted
+  # WOLFGATE END
   fallbacks:
-  - TsfmcRankE1
+  # WOLFGATE(TsfnRanks) START: we're getting rid of the stupid Chinese navy ranks. TSFMC to TSFN makeover
+  # - TsfmcRankE1
+  - WGTsfnRankEnginemanRecruit
+  # WOLFGATE END

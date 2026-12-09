@@ -1,0 +1,25 @@
+- type: loadout
+  id: WGTsfnRankCommander
+  name: Commander (CDR)
+  components:
+  - type: ChatRank
+    rank: wg-tsfn-rank-commander-chat
+
+- type: loadout
+  id: WGTsfnRankCaptain
+  name: Captain (CAPT)
+  components:
+  - type: ChatRank
+    rank: wg-tsfn-rank-captain-chat
+
+- type: loadout
+  id: WGTsfnRankSeniorCaptain
+  name: Senior Captain (SCPT)
+  effects:
+  - !type:JobRequirementLoadoutEffect
+    requirement: !type:RoleTimeRequirement
+      role: JobHeadOfSecurity
+      time: 180000 # 50 hours
+  components:
+  - type: ChatRank
+    rank: wg-tsfn-rank-senior-captain-chat

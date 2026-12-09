@@ -26,7 +26,9 @@
   - TsfmcFirearm
   - TsfmcMag
   #- FactionArmorPlates
-  - TsfmcRanksEnlisted
+  # WOLFGATE(TsfnRanks) START: we're getting rid of the stupid Chinese navy ranks. TSFMC to TSFN makeover
+  # - TsfmcRanksEnlisted
+  # WOLFGATE END
   canCustomizeName: true # pseudonym?
 
 - type: roleLoadout
@@ -272,5 +274,7 @@
   - TsfmcEars
   - DeputyPDA
   - NfsdSpeciesSpecific
-  - TsfmcRanksEnlisted
+  # WOLFGATE(TsfnRanks) START: we're getting rid of the stupid Chinese navy ranks. TSFMC to TSFN makeover
+  # - TsfmcRanksEnlisted
+  # WOLFGATE END
   canCustomizeName: true

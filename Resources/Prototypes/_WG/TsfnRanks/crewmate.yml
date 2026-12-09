@@ -1,0 +1,54 @@
+- type: loadout
+  id: WGTsfnRankCrewmateRecruit
+  name: Crewmate Recruit (CR)
+  components:
+  - type: ChatRank
+    rank: wg-tsfn-rank-crewmate-recruit-chat
+
+- type: loadout
+  id: WGTsfnRankCrewmateApprentice
+  name: Crewmate Apprentice (CA)
+  effects:
+  - !type:JobRequirementLoadoutEffect
+    requirement: !type:RoleTimeRequirement
+      role: JobSecurityOfficer
+      time: 36000 # 10 hours
+  components:
+  - type: ChatRank
+    rank: wg-tsfn-rank-crewmate-apprentice-chat
+
+- type: loadout
+  id: WGTsfnRankCrewmate
+  name: Crewmate (CM)
+  effects:
+  - !type:JobRequirementLoadoutEffect
+    requirement: !type:RoleTimeRequirement
+      role: JobSecurityOfficer
+      time: 108000 # 30 hours
+  components:
+  - type: ChatRank
+    rank: wg-tsfn-rank-crewmate-chat
+
+- type: loadout
+  id: WGTsfnRankPettyOfficerThirdClass
+  name: Petty Officer Third Class (PO3)
+  effects:
+  - !type:JobRequirementLoadoutEffect
+    requirement: !type:RoleTimeRequirement
+      role: JobSecurityOfficer
+      time: 180000 # 50 hours
+  components:
+  - type: ChatRank
+    rank: wg-tsfn-rank-petty-officer-third-class-chat
+
+- type: loadout
+  id: WGTsfnRankPettyOfficerSecondClass
+  name: Petty Officer Second Class (PO2)
+  effects:
+  - !type:JobRequirementLoadoutEffect
+    requirement: !type:RoleTimeRequirement
+      role: JobSecurityOfficer
+      time: 288000 # 80 hours
+  components:
+  - type: ChatRank
+    rank: wg-tsfn-rank-petty-officer-second-class-chat

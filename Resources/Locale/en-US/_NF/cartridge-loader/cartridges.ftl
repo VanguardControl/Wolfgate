@@ -14,7 +14,9 @@ ledger-balance = Balance:
 ledger-no-balance = N/A
 
 ledger-tab-Frontier = Colonial Outpost
-ledger-tab-Nfsd = TSFMC
+# WOLFGATE(TsfnRanks) START: we're getting rid of the stupid Chinese navy ranks. TSFMC to TSFN makeover
+ledger-tab-Nfsd = TSFN
+# WOLFGATE END
 ledger-tab-Medical = Medical Dispatch
 ledger-tab-BlackMarket = Black Market
 ledger-tab-Mieyo = MMC

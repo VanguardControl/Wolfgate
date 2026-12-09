@@ -174,8 +174,10 @@
 - type: entity
   parent: ClothingHeadBaseButcherable
   id: ClothingHeadHatNfsdBeretGreen
-  name: TSFMC beret
-  description: A green beret for use by TSFMC officers.
+  # WOLFGATE(TsfnRanks) START: we're getting rid of the stupid Chinese navy ranks. TSFMC to TSFN makeover
+  name: TSFN beret
+  description: A green beret for use by TSFN officers.
+  # WOLFGATE END
   components:
   - type: Sprite
     sprite: _NF/Clothing/Head/Hats/nfsd_beret_green.rsi
@@ -219,7 +221,9 @@
 - type: entity
   parent: ClothingHeadBaseButcherable
   id: ClothingHeadHatNfsdCampaign
-  name: TSFMC campaign hat
+  # WOLFGATE(TsfnRanks) START: we're getting rid of the stupid Chinese navy ranks. TSFMC to TSFN makeover
+  name: TSFN campaign hat
+  # WOLFGATE END
   description: Yeehaw, partner.
   components:
   - type: Sprite
@@ -251,7 +255,9 @@
 - type: entity
   parent: ClothingHeadHatNfsdCampaign
   id: ClothingHeadHatNfsdCampaignFilled
-  name: TSFMC campaign hat
+  # WOLFGATE(TsfnRanks) START: we're getting rid of the stupid Chinese navy ranks. TSFMC to TSFN makeover
+  name: TSFN campaign hat
+  # WOLFGATE END
   description: Yeehaw, partner.
   suffix: Filled
   components:
@@ -267,7 +273,9 @@
 - type: entity
   parent: ClothingHeadBaseButcherable
   id: ClothingHeadHatNfsdSmallCampaign
-  name: TSFMC campaign cap
+  # WOLFGATE(TsfnRanks) START: we're getting rid of the stupid Chinese navy ranks. TSFMC to TSFN makeover
+  name: TSFN campaign cap
+  # WOLFGATE END
   description: All yee, no haw.
   components:
   - type: Sprite
@@ -335,8 +343,10 @@
 - type: entity
   parent: ClothingHeadHatBeretHoS
   id: ClothingHeadHatBeretCommon
-  name: TSFMC's blue beret
-  description: A navy blue beret worn by member of the TSFMC.
+  # WOLFGATE(TsfnRanks) START: we're getting rid of the stupid Chinese navy ranks. TSFMC to TSFN makeover
+  name: TSFN's blue beret
+  description: A navy blue beret worn by member of the TSFN.
+  # WOLFGATE END
   components:
   - type: Sprite
     sprite: _Mono/Clothing/Head/Hats/tsf_blue_beret.rsi
@@ -349,8 +359,10 @@
 - type: entity
   parent: ClothingHeadHatHopcap
   id: ClothingHeadHatUtilityTsfmc
-  name: TSFMC's utility cap
-  description: A standard issue utlity cover of the trans-solarian federation marine corps.
+  # WOLFGATE(TsfnRanks) START: we're getting rid of the stupid Chinese navy ranks. TSFMC to TSFN makeover
+  name: TSFN's utility cap
+  description: A standard issue utlity cover of the trans-solarian federation Navy.
+  # WOLFGATE END
   components:
   - type: Sprite
     sprite: _Mono/Clothing/Head/Hats/tsf_utility_cap.rsi

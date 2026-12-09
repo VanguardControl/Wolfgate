@@ -1,6 +1,6 @@
 wg-round-setup-scenario-faction = Faction crew
 wg-round-setup-faction-description = Deploy together aboard a faction ship. Choose a faction job you qualify for, a vessel from its shipyard (T0 or T1 for TSF and PDV), and openings at or below your own command rank. Normal faction job limits, equipment and TSF/PDV population balancing still apply.
-wg-round-setup-faction-tsf = TSF Marine Corps
+wg-round-setup-faction-tsf = TSF Navy
 wg-round-setup-faction-pdv = Phaethon Dynasty Vanguard
 wg-round-setup-faction-vg = Viper Group
 wg-round-setup-faction-ussp = USSP

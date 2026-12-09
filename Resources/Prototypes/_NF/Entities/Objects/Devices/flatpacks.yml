@@ -896,8 +896,10 @@
 - type: entity
   parent: UniformPrinterFlatpack
   id: NfsdTechFabFlatpack
-  name: TSFMC techfab flatpack
-  description: A flatpack used for constructing an TSFMC techfab.
+  # WOLFGATE(TsfnRanks) START: we're getting rid of the stupid Chinese navy ranks. TSFMC to TSFN makeover
+  name: TSFN techfab flatpack
+  description: A flatpack used for constructing a TSFN techfab.
+  # WOLFGATE END
   components:
   - type: Flatpack
     entity: NfsdTechFab
@@ -947,7 +949,9 @@
 - type: entity
   parent: HoverbikeFlatpack
   id: HoverbikeNfsdFlatpack
-  name: TSFMC hoverbike flatpack
+  # WOLFGATE(TsfnRanks) START: we're getting rid of the stupid Chinese navy ranks. TSFMC to TSFN makeover
+  name: TSFN hoverbike flatpack
+  # WOLFGATE END
   description: A flatpack used for constructing a hoverbike. Keys already slotted in the ignition.
   components:
   - type: Flatpack

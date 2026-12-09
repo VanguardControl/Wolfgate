@@ -62,7 +62,9 @@
 - type: entity
   parent: IDCardStandard
   id: TsfEngiIDCard
-  name: TSFMC engineer ID card
+  # WOLFGATE(TsfnRanks) START: we're getting rid of the stupid Chinese navy ranks. TSFMC to TSFN makeover
+  name: TSFN engineer ID card
+  # WOLFGATE END
   components:
   - type: PresetIdCard
     job: TsfEngineer
@@ -81,7 +83,9 @@
 - type: entity
   parent: IDCardStandard
   id: TsfMarsocIDCard
-  name: TSFMC MARSOC operative ID card
+  # WOLFGATE(TsfnRanks) START: we're getting rid of the stupid Chinese navy ranks. TSFMC to TSFN makeover
+  name: TSF-MARSOC operative ID card
+  # WOLFGATE END
   components:
   - type: PresetIdCard
     job: TsfMarsoc

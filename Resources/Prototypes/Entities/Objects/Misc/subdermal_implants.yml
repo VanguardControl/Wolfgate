@@ -78,8 +78,10 @@
 - type: entity
   parent: BaseSubdermalImplant
   id: TrackingImplant
-  name: TSFMC tracking implant # Mono - TSFMC named now
-  description: This implant has a condition monitor for the TSFMC radio channel. # Frontier: NFSD mentioned, no tracking
+  # WOLFGATE(TsfnRanks) START: we're getting rid of the stupid Chinese navy ranks. TSFMC to TSFN makeover
+  name: TSFN tracking implant # Mono - TSFMC named now
+  description: This implant has a condition monitor for the TSFN radio channel. # Frontier: NFSD mentioned, no tracking
+  # WOLFGATE END
   categories: [ HideSpawnMenu ]
   components:
     - type: SubdermalImplant

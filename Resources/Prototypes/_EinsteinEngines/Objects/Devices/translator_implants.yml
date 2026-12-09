@@ -86,7 +86,9 @@
   parent: BaseSubdermalImplant
   id: SolCommonTranslatorImplant
   name: sol-common translator implant
-  description: Developed in secret by the TSF Marine Corps, allows the user to speak and understand Sol Common. # Mono
+  # WOLFGATE(TsfnRanks) START: surely not the marines would invent this but an actual command and or research part of the navy. TSFMC to TSFN
+  description: Developed in secret by the NAVINCOM, allows the user to speak and understand Sol Common. # Mono
+  # WOLFGATE END
   categories: [ HideSpawnMenu ]
   components:
   - type: TranslatorImplant

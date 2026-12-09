@@ -1,9 +1,13 @@
 ##Grenade fills
 - type: entity
-  name: box of TSFMC items
+  # WOLFGATE(TsfnRanks) START: we're getting rid of the stupid Chinese navy ranks. TSFMC to TSFN makeover
+  name: box of TSFN items
+  # WOLFGATE END
   parent: BoxCardboard
   id: BoxBundleNfsd
-  description: A box full of TSFMC items.
+  # WOLFGATE(TsfnRanks) START: we're getting rid of the stupid Chinese navy ranks. TSFMC to TSFN makeover
+  description: A box full of TSFN items.
+  # WOLFGATE END
   components:
   - type: Sprite
     layers:

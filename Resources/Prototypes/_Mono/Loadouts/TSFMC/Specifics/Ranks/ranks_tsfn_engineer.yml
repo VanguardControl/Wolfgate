@@ -1,6 +1,9 @@
 - type: loadout
   id: TsfnEngineerRankW1
-  name: TSFN W1 (WO)
+  # WOLFGATE(TsfnRanks) START: we're getting rid of the stupid Chinese navy ranks. TSFMC to TSFN makeover
+  # name: TSFN W1 (WO)
+  name: Warrant Officer (WO)
+  # WOLFGATE END
   effects:
   - !type:GroupLoadoutEffect
     proto: TsfnEngineerWO
@@ -19,13 +22,19 @@
 
 - type: loadout
   id: TsfnEngineerRankW2
-  name: TSFN W2 (CWO2)
+  # WOLFGATE(TsfnRanks) START: we're getting rid of the stupid Chinese navy ranks. TSFMC to TSFN makeover
+  # name: TSFN W2 (CWO2)
+  name: Chief Warrant Officer (CWO)
+  # WOLFGATE END
   effects:
   - !type:GroupLoadoutEffect
     proto: TsfnEngineerCWO2
   components:
   - type: ChatRank
-    rank: tsfn-w2
+    # WOLFGATE(TsfnRanks) START: we're getting rid of the stupid Chinese navy ranks. TSFMC to TSFN makeover
+    # rank: tsfn-w2
+    rank: wg-tsfn-rank-chief-warrant-officer-chat
+    # WOLFGATE END
 
 - type: loadoutEffectGroup
   id: TsfnEngineerCWO2

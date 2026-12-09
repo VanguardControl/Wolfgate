@@ -367,7 +367,9 @@
         amount: 4
 
 - type: entity
-  name: TSFMC encryption key box
+  # WOLFGATE(TsfnRanks) START: we're getting rid of the stupid Chinese navy ranks. TSFMC to TSFN makeover
+  name: TSFN encryption key box
+  # WOLFGATE END
   parent: BoxEncryptionKeyPassenger
   id: BoxEncryptionKeySecurity
   components:

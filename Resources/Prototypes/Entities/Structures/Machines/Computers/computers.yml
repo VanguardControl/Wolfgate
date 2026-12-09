@@ -564,7 +564,9 @@
 - type: entity
   parent: [BaseStructureIndestructible, BaseComputerAiAccess] # Frontier: added BaseStructureIndestructible
   id: ComputerCriminalRecords
-  name: TSFMC criminal records computer # Mono
+  # WOLFGATE(TsfnRanks) START: we're getting rid of the stupid Chinese navy ranks. TSFMC to TSFN makeover
+  name: TSFN criminal records computer # Mono
+  # WOLFGATE END
   description: This can be used to check criminal records, at least according to the United Nations Trans-Solar Federation. # Mono # WOLFGATE(LoreBook): the UN name; was "Trans-Solarian Federation"
   components:
   - type: CriminalRecordsConsole

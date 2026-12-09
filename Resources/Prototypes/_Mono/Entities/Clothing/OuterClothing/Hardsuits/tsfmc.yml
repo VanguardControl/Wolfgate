@@ -143,7 +143,9 @@
 - type: entity
   parent: ClothingOuterHardsuitBaseNFNfsd
   id: ClothingOuterHardsuitNfsdSheriff
-  name: TSFMC M92 colonel tacsuit
+  # WOLFGATE(TsfnRanks) START: we're getting rid of the stupid Chinese navy ranks. TSFMC to TSFN makeover
+  name: TSFN M92 captain tacsuit
+  # WOLFGATE END
   description: A heavy, gilded tacsuit, stripped of its shield but now capable of taking a lot of physical damage. Usually assigned to commanding officers of TSF flagships.
   components:
   # WOLFGATE(ArmorSpecialization): concussion ward.
@@ -188,8 +190,10 @@
 - type: entity
   parent: [ClothingOuterHardsuitBaseNoPlateholder, MonoEnergyShieldClothing, BaseFactionGearTSFT3 ] # Jugger Suit
   id: ClothingOuterHardsuitNfsdExperimental
-  name: TSFMC M92-X tacsuit
-  description: An experimental modification of the M92 tacsuit for TSFMC spec-ops units. Durable, with an integrated hardlight shield and numerous gadgets, at the cost of insulation and solid armor. # WOLFGATE(EnergyShield): its built-in shield stops shots, not blades.
+  # WOLFGATE(TsfnRanks) START: we're getting rid of the stupid Chinese navy ranks. TSFMC to TSFN makeover
+  name: TSFN M92-X tacsuit
+  # WOLFGATE END
+  description: An experimental modification of the M92 tacsuit for TSFN spec-ops units. Durable, with an integrated hardlight shield and numerous gadgets, at the cost of insulation and solid armor. # WOLFGATE(EnergyShield): its built-in shield stops shots, not blades.
   components:
   - type: Sprite
     sprite: _Mono/Clothing/OuterClothing/Hardsuits/tsfmc_experimental.rsi # Mono

@@ -41,7 +41,9 @@
 - type: entity
   parent: CrateSecgear
   id: CrateNfsdSecure1
-  name: TSFMC crate
+  # WOLFGATE(TsfnRanks) START: we're getting rid of the stupid Chinese navy ranks. TSFMC to TSFN makeover
+  name: TSFN crate
+  # WOLFGATE END
   components:
   - type: Icon
     sprite: _NF/Structures/Storage/Crates/nfsd_secure1.rsi
@@ -53,7 +55,9 @@
 - type: entity
   parent: CrateSecgear
   id: CrateNfsdSecure2
-  name: TSFMC crate
+  # WOLFGATE(TsfnRanks) START: we're getting rid of the stupid Chinese navy ranks. TSFMC to TSFN makeover
+  name: TSFN crate
+  # WOLFGATE END
   components:
   - type: Icon
     sprite: _NF/Structures/Storage/Crates/nfsd_secure2.rsi

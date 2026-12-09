@@ -350,7 +350,9 @@
   categories: [ HideSpawnMenu ] # debloat spawn menu
   id: LockerWallEVAColorNfsd
   parent: LockerWallColorBase
-  name: TSFMC EVA wall locker
+  # WOLFGATE(TsfnRanks) START: we're getting rid of the stupid Chinese navy ranks. TSFMC to TSFN makeover
+  name: TSFN EVA wall locker
+  # WOLFGATE END
   components:
   - type: Sprite
     layers:

@@ -44,5 +44,7 @@ dock-label-trade-seven-c = D7C
 dock-label-bus = Bus Dock
 dock-label-janitor = Jani
 dock-label-guard = Guard
-dock-label-nfsd = TSFMC
+# WOLFGATE(TsfnRanks) START: we're getting rid of the stupid Chinese navy ranks. TSFMC to TSFN makeover
+dock-label-nfsd = TSFN
+# WOLFGATE END
 dock-label-drive-thru = McDrive Thru

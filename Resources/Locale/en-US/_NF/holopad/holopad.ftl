@@ -12,8 +12,10 @@ nf-holopad-general-trade-station-stc = Trade Station - Traffic Control
 nf-holopad-general-trade-station-cafeteria = Trade Station - Cafeteria
 nf-holopad-general-medical-dispatch = Medical Dispatch - Reception
 nf-holopad-general-medical-dispatch-doc = Medical Dispatch - DoC's Office
-nf-holopad-general-nfsd-sheriff-office = TSFMC-FOB - Colonel's Office
-nf-holopad-general-nfsd-reception = TSFMC-FOB - Reception
-nf-holopad-general-nfsd-lobby = TSFMC-FOB - Main Lobby
+# WOLFGATE(TsfnRanks) START: we're getting rid of the stupid Chinese navy ranks. TSFMC to TSFN makeover
+nf-holopad-general-nfsd-sheriff-office = TSFN Halcyon - Captain's Office
+nf-holopad-general-nfsd-reception = TSFN Halcyon - Reception
+nf-holopad-general-nfsd-lobby = TSFN Halcyon - Main Lobby
+# WOLFGATE END
 nf-holopad-general-edison-reception = Edison Power Plant - Reception
 nf-holopad-general-tinnia = Tinnia's Rest

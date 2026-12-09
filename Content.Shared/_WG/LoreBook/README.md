@@ -167,7 +167,6 @@ in the upstream `_Mono` lore, factions and star system pages.
 - [`Resources/Prototypes/_Mono/Shipyard/CivilianMil/qj490classic.yml`](../../../Resources/Prototypes/_Mono/Shipyard/CivilianMil/qj490classic.yml): the UN name; was "Solarian"
 - [`Resources/Prototypes/_Mono/Shipyard/TSF/shiv.yml`](../../../Resources/Prototypes/_Mono/Shipyard/TSF/shiv.yml): the UN name; was "Solarian"
 - [`Resources/Prototypes/_NF/Catalog/Fills/Paper/forms_nfsd.yml`](../../../Resources/Prototypes/_NF/Catalog/Fills/Paper/forms_nfsd.yml): the UN name on the letterhead; was "Trans-Solar Federation Marine Corps"
-- [`Resources/Prototypes/_NF/Entities/Structures/Decoration/banners.yml`](../../../Resources/Prototypes/_NF/Entities/Structures/Decoration/banners.yml): the UN name; was "Trans-Solar Federation Marine Corps"
 - [`Resources/Prototypes/Entities/Clothing/Ears/headsets.yml`](../../../Resources/Prototypes/Entities/Clothing/Ears/headsets.yml): the UN name; was "Trans-Solar Federation"
 - [`Resources/Prototypes/Entities/Structures/Machines/Computers/computers.yml`](../../../Resources/Prototypes/Entities/Structures/Machines/Computers/computers.yml): the UN name; was "Trans-Solarian Federation"
 - [`Resources/Prototypes/Entities/Structures/Wallmounts/Signs/posters.yml`](../../../Resources/Prototypes/Entities/Structures/Wallmounts/Signs/posters.yml): the UN name; was "Trans-Solar Federation"

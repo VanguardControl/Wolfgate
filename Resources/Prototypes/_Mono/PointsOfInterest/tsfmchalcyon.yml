@@ -13,7 +13,9 @@
 - type: pointOfInterest
   id: TSFMCHalcyon
   parent: [BasePOI, BaseRepairablePOI]
-  name: 'TSFMC Flagship Halcyon'
+  # WOLFGATE(TsfnRanks) START: TSFMC to TSFN makeover
+  name: 'TSFN Flagship Halcyon'
+  # WOLFGATE END
   minimumDistance: 2500 # Mono
   maximumDistance: 3500 # Mono
   # WOLFGATE(ReaverCampaign): the Contested Sector game mode spawns the same sector as Standard
@@ -43,7 +45,9 @@
 
 - type: gameMap
   id: TSFMCHalcyon
-  mapName: 'TSFMC Flagship Halcyon'
+  # WOLFGATE(TsfnRanks) START: we're getting rid of the stupid Chinese navy ranks. TSFMC to TSFN makeover
+  mapName: 'TSFN Flagship Halcyon'
+  # WOLFGATE END
   mapPath: /Maps/_Mono/POI/tsfmchalcyon.yml
   minPlayers: 0
   randomRotation: false
@@ -52,11 +56,15 @@
       stationProto: SecurityFrontierOutpost
       gridComponents:
       - type: VesselInfo
-        description: "A mothballed battleship-turned-FOB, and Home of the TSFMC operations."
+        # WOLFGATE(TsfnRanks) START: we're getting rid of the stupid Chinese navy ranks. TSFMC to TSFN makeover
+        description: "A mothballed battleship-turned-FOB, and Home of the TSFN operations."
+        # WOLFGATE END
       - type: DeleteNearbyDrones
       components:
         - type: StationNameSetup
-          mapNameTemplate: 'TSFMC Flagship Halcyon'
+          # WOLFGATE(TsfnRanks) START: we're getting rid of the stupid Chinese navy ranks. TSFMC to TSFN makeover
+          mapNameTemplate: 'TSFN Flagship Halcyon'
+          # WOLFGATE END
         - type: ExtraStationInformation
           icon:
             sprite: _NF/Structures/Decoration/banner.rsi
@@ -94,7 +102,9 @@
 - type: pointOfInterest
   id: TSFMCHalcyonHyperwar
   parent: [BasePOI, BaseRepairablePOI]
-  name: 'TSFMC Flagship Halcyon'
+  # WOLFGATE(TsfnRanks) START: we're getting rid of the stupid Chinese navy ranks. TSFMC to TSFN makeover
+  name: 'TSFN Flagship Halcyon'
+  # WOLFGATE END
   minimumDistance: 4500
   maximumDistance: 5500
   spawnGamePreset: [ MonoRogueTSFHyperwar ]
@@ -116,7 +126,9 @@
 
 - type: gameMap
   id: TSFMCHalcyonHyperwar
-  mapName: 'TSFMC Flagship Halcyon'
+  # WOLFGATE(TsfnRanks) START: we're getting rid of the stupid Chinese navy ranks. TSFMC to TSFN makeover
+  mapName: 'TSFN Flagship Halcyon'
+  # WOLFGATE END
   mapPath: /Maps/_Mono/POI/tsfmchalcyon_hw.yml
   minPlayers: 0
   randomRotation: false
@@ -125,13 +137,17 @@
       stationProto: SecurityFrontierOutpost
       gridComponents:
       - type: VesselInfo
-        description: "A mothballed battleship-turned-FOB, and Home of the TSFMC operations."
+        # WOLFGATE(TsfnRanks) START: we're getting rid of the stupid Chinese navy ranks. TSFMC to TSFN makeover
+        description: "A mothballed battleship-turned-FOB, and Home of the TSFN operations."
+        # WOLFGATE END
       - type: Tag
         tags:
         - TsfStation
       components:
         - type: StationNameSetup
-          mapNameTemplate: 'TSFMC Flagship Halcyon'
+          # WOLFGATE(TsfnRanks) START: we're getting rid of the stupid Chinese navy ranks. TSFMC to TSFN makeover
+          mapNameTemplate: 'TSFN Flagship Halcyon'
+          # WOLFGATE END
         - type: StationEventEligible
         - type: NpcFactionMember
           factions:

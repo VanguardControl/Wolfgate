@@ -750,7 +750,9 @@
 - type: entity
   parent: ClothingHeadEVAHelmetWithLightBase
   id: ClothingHeadEVAHelmetNfsd
-  name: TSFMC EVA helmet
+  # WOLFGATE(TsfnRanks) START: we're getting rid of the stupid Chinese navy ranks. TSFMC to TSFN makeover
+  name: TSFN EVA helmet
+  # WOLFGATE END
   categories: [ HideSpawnMenu ]
   components:
   - type: Sprite

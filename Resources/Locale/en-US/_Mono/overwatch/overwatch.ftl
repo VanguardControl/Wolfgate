@@ -44,7 +44,9 @@ overwatch-member-coordinates-none = —
 
 overwatch-stop-watching-button = STOP WATCHING
 
-overwatch-title-tsf = TSFMC HALCYON
+# WOLFGATE(TsfnRanks) START: we're getting rid of the stupid Chinese navy ranks. TSFMC to TSFN makeover
+overwatch-title-tsf = TSFN HALCYON
+# WOLFGATE END
 overwatch-title-tsfhighcomm = TSF HIGH COMMAND
 overwatch-title-pdv = PDV HELIOS
 overwatch-title-ussp = ST-NAV

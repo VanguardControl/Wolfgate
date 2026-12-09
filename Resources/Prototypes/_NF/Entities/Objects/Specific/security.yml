@@ -5,7 +5,9 @@
   parent: BaseItem
   id: FederationMilitaryCredit # Mono - Renamed from FUCs
   suffix: 100 FMC # Mono
-  description: A token awarded to TSF personnel for turning in contraband. It can be exchanged in an TSFMC uplink device for a variety of law enforcement tools.
+  # WOLFGATE(TsfnRanks) START: we're getting rid of the stupid Chinese navy ranks. TSFMC to TSFN makeover
+  description: A token awarded to TSF personnel for turning in contraband. It can be exchanged in a TSFN uplink device for a variety of law enforcement tools.
+  # WOLFGATE END
   components:
   - type: Sprite
     sprite: _NF/Objects/Specific/Security/frontieruplinkcoin.rsi
@@ -60,7 +62,9 @@
 - type: entity
   parent: [ BaseItem, StorePresetSecurityUplink ]
   id: BaseSecurityUplinkRadio
-  name: TSFMC uplink
+  # WOLFGATE(TsfnRanks) START: we're getting rid of the stupid Chinese navy ranks. TSFMC to TSFN makeover
+  name: TSFN uplink
+  # WOLFGATE END
   description: Retro looking old radio...
   suffix: Empty
   categories: [ HideSpawnMenu ]
@@ -139,7 +143,9 @@
 #Mono End
 
 - type: entity
-  name: TSFMC deployable barrier
+  # WOLFGATE(TsfnRanks) START: we're getting rid of the stupid Chinese navy ranks. TSFMC to TSFN makeover
+  name: TSFN deployable barrier
+  # WOLFGATE END
   id: NfsdDeployableBarrier
   description: A deployable barrier. Swipe your ID card to lock/unlock it.
   parent: DeployableBarrier

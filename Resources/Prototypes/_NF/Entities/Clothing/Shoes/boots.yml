@@ -13,7 +13,9 @@
 - type: entity
   parent: ClothingShoesBootsCombat
   id: ClothingShoesBootsNfsdBrown
-  name: TSFMC brown boots
+  # WOLFGATE(TsfnRanks) START: we're getting rid of the stupid Chinese navy ranks. TSFMC to TSFN makeover
+  name: TSFN brown boots
+  # WOLFGATE END
   description: Stylish boots for running in circles on a deck during emergencies.
   components:
   - type: Sprite
@@ -24,7 +26,9 @@
 - type: entity
   parent: ClothingShoesBootsCombat
   id: ClothingShoesBootsNfsdCream
-  name: TSFMC cream boots
+  # WOLFGATE(TsfnRanks) START: we're getting rid of the stupid Chinese navy ranks. TSFMC to TSFN makeover
+  name: TSFN cream boots
+  # WOLFGATE END
   description: Stylish boots for running in circles on a deck during emergencies.
   components:
   - type: Sprite

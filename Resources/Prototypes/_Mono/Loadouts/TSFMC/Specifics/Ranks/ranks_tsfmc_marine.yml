@@ -1,13 +1,24 @@
 - type: loadout
   id: TsfmcRankE1
-  name: TSFMC E-1 (PVT)
+  # WOLFGATE(TsfnRanks) START: we're getting rid of the stupid Chinese navy ranks. TSFMC to TSFN makeover
+  # name: TSFMC E-1 (PVT)
+  name: TSFMC Private (Pvt.)
+  effects:
+  - !type:JobRequirementLoadoutEffect
+    requirement: !type:RoleTimeRequirement
+      role: JobSecurityOfficer
+      time: 18000 # 5hr
+  # WOLFGATE END
   components:
   - type: ChatRank
     rank: tsf-e1
 
 - type: loadout
   id: TsfmcRankE2
-  name: TSFMC E-2 (PFC)
+  # WOLFGATE(TsfnRanks) START: we're getting rid of the stupid Chinese navy ranks. TSFMC to TSFN makeover
+  # name: TSFMC E-2 (PFC)
+  name: TSFMC Private First Class (PFC)
+  # WOLFGATE END
   effects:
   - !type:GroupLoadoutEffect
     proto: TsfmcMarinePfc
@@ -17,7 +28,10 @@
 
 - type: loadout
   id: TsfmcRankE3
-  name: TSFMC E-3 (LCPL)
+  # WOLFGATE(TsfnRanks) START: we're getting rid of the stupid Chinese navy ranks. TSFMC to TSFN makeover
+  # name: TSFMC E-3 (LCPL)
+  name: TSFMC Lance Corporal (LCpl)
+  # WOLFGATE END
   effects:
   - !type:GroupLoadoutEffect
     proto: TsfmcMarineLCpl
@@ -27,7 +41,10 @@
 
 - type: loadout
   id: TsfmcRankE4
-  name: TSFMC E-4 (CPL)
+  # WOLFGATE(TsfnRanks) START: we're getting rid of the stupid Chinese navy ranks. TSFMC to TSFN makeover
+  # name: TSFMC E-4 (CPL)
+  name: TSFMC Corporal (Cpl)
+  # WOLFGATE END
   effects:
   - !type:GroupLoadoutEffect
     proto: TsfmcMarineCpl
@@ -37,7 +54,10 @@
 
 - type: loadout
   id: TsfmcRankE5Timelock20Hr
-  name: TSFMC E-5 (SGT)
+  # WOLFGATE(TsfnRanks) START: we're getting rid of the stupid Chinese navy ranks. TSFMC to TSFN makeover
+  # name: TSFMC E-5 (SGT)
+  name: TSFMC Sergeant (Sgt)
+  # WOLFGATE END
   effects:
   - !type:GroupLoadoutEffect
     proto: TsfmcMarineSgt
@@ -52,7 +72,10 @@
     requirement:
       !type:RoleTimeRequirement
       role: JobSecurityOfficer
-      time: 36000 # 10hr
+      # WOLFGATE(TsfnRanks) START: we're getting rid of the stupid Chinese navy ranks. TSFMC to TSFN makeover
+      # time: 36000 # 10hr
+      time: 54000 # 15hr
+      # WOLFGATE END
 
 - type: loadoutEffectGroup
   id: TsfmcMarineLCpl
@@ -61,7 +84,10 @@
     requirement:
       !type:RoleTimeRequirement
       role: JobSecurityOfficer
-      time: 108000 # 30hr
+      # WOLFGATE(TsfnRanks) START: we're getting rid of the stupid Chinese navy ranks. TSFMC to TSFN makeover
+      # time: 108000 # 30hr
+      time: 126000 # 35hr
+      # WOLFGATE END
 
 - type: loadoutEffectGroup
   id: TsfmcMarineCpl
@@ -70,7 +96,10 @@
     requirement:
       !type:RoleTimeRequirement
       role: JobSecurityOfficer
-      time: 180000 # 50hr
+      # WOLFGATE(TsfnRanks) START: we're getting rid of the stupid Chinese navy ranks. TSFMC to TSFN makeover
+      # time: 180000 # 50hr
+      time: 198000 # 55hr
+      # WOLFGATE END
 
 - type: loadoutEffectGroup
   id: TsfmcMarineSgt
@@ -79,4 +108,7 @@
     requirement:
       !type:RoleTimeRequirement
       role: JobSecurityOfficer
-      time: 270000 # 75hr
+      # WOLFGATE(TsfnRanks) START: we're getting rid of the stupid Chinese navy ranks. TSFMC to TSFN makeover
+      # time: 270000 # 75hr
+      time: 306000 # 85hr
+      # WOLFGATE END

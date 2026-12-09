@@ -55,7 +55,9 @@
       BlackMarket: 0.25
   - type: ExtendDescription
     descriptionList:
-    - description: Selling this item will fund the PDV's treasury and notify the TSFMC.
+    # WOLFGATE(TsfnRanks) START: we're getting rid of the stupid Chinese navy ranks. TSFMC to TSFN makeover
+    - description: Selling this item will fund the PDV's treasury and notify the TSFN.
+    # WOLFGATE END
       color: "#4f94ad"
       requireDetailRange: true
   - type: SoldAlert

@@ -1,7 +1,9 @@
 - type: entity
   id: BedsheetNfsd
   parent: BedsheetBase
-  name: TSFMC bedsheet
+  # WOLFGATE(TsfnRanks) START: we're getting rid of the stupid Chinese navy ranks. TSFMC to TSFN makeover
+  name: TSFN bedsheet
+  # WOLFGATE END
   components:
   - type: Sprite
     sprite: _NF/Objects/Misc/bedsheets.rsi

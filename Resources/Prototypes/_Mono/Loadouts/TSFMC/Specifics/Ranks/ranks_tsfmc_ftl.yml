@@ -1,13 +1,17 @@
 - type: loadout
   id: TsfmcRankE4FTL
-  name: TSFMC E-4 (CPL)
+  # WOLFGATE(TsfnRanks) START: we're getting rid of the stupid Chinese navy ranks. TSFMC to TSFN makeover
+  name: TSFN E-4 (CPL)
+  # WOLFGATE END
   components:
   - type: ChatRank
     rank: tsf-e4
 
 - type: loadout
   id: TsfmcRankE5FTL
-  name: TSFMC E-5 (SGT)
+  # WOLFGATE(TsfnRanks) START: we're getting rid of the stupid Chinese navy ranks. TSFMC to TSFN makeover
+  name: TSFN E-5 (SGT)
+  # WOLFGATE END
   effects:
   - !type:GroupLoadoutEffect
     proto: TsfmcFTLSgt
@@ -17,7 +21,10 @@
 
 - type: loadout
   id: TsfmcRankE6FTL
-  name: TSFMC E-6 (SSGT)
+  # WOLFGATE(TsfnRanks) START: we're getting rid of the stupid Chinese navy ranks. TSFMC to TSFN makeover
+  # name: TSFMC E-6 (SSGT)
+  name: TSFMC Staff Sergeant (SSgt)
+  # WOLFGATE END
   effects:
   - !type:GroupLoadoutEffect
     proto: TsfmcFTLSSgt
@@ -41,11 +48,17 @@
     requirement:
       !type:RoleTimeRequirement
       role: JobSeniorOfficer
-      time: 360000 # 100hr
+      # WOLFGATE(TsfnRanks) START: we're getting rid of the stupid Chinese navy ranks. TSFMC to TSFN makeover
+      # time: 360000 # 100hr
+      time: 540000 # 150hr
+      # WOLFGATE END
 
 - type: loadout
   id: TsfmcRankE7FTL
-  name: TSFMC E-7 (GYSGT) # Gay sergeant
+  # WOLFGATE(TsfnRanks) START: we're getting rid of the stupid Chinese navy ranks. TSFMC to TSFN makeover
+  # name: TSFMC E-7 (GYSGT) # Gay sergeant
+  name: TSFMC Gunnery Sergeant (GySgt)
+  # WOLFGATE END
   effects:
   - !type:GroupLoadoutEffect
     proto: TsfmcFTLGySgt
@@ -60,11 +73,17 @@
     requirement:
       !type:RoleTimeRequirement
       role: JobSeniorOfficer
-      time: 540000 # 150hr
+      # WOLFGATE(TsfnRanks) START: we're getting rid of the stupid Chinese navy ranks. TSFMC to TSFN makeover
+      # time: 540000 # 150hr
+      time: 630000 # 175hr
+      # WOLFGATE END
 
 - type: loadout
   id: TsfmcRankE8FTL
-  name: TSFMC E-8 (MSGT)
+  # WOLFGATE(TsfnRanks) START: we're getting rid of the stupid Chinese navy ranks. TSFMC to TSFN makeover
+  # name: TSFMC E-8 (MSGT)
+  name: TSFMC Master Sergeant (MSgt)
+  # WOLFGATE END
   effects:
   - !type:GroupLoadoutEffect
     proto: TsfmcFTLMSgt
@@ -83,7 +102,9 @@
 
 - type: loadout
   id: TsfmcRankO1
-  name: TSFMC O-1 (2LT)
+  # WOLFGATE(TsfnRanks) START: we're getting rid of the stupid Chinese navy ranks. TSFMC to TSFN makeover
+  name: TSFN O-1 (2LT)
+  # WOLFGATE END
   effects:
   - !type:GroupLoadoutEffect
     proto: TsfmcFTLO1

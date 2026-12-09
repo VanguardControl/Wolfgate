@@ -48,8 +48,10 @@
 - type: entity
   parent: ClothingNeckBase
   id: ClothingNeckFormalTSF
-  name: TSFMC formal coat
-  description: A TSFMC officer's formal wear for special occasions.
+  # WOLFGATE(TsfnRanks) START: we're getting rid of the stupid Chinese navy ranks. TSFMC to TSFN makeover
+  name: TSFN formal coat
+  description: A TSFN officer's formal wear for special occasions.
+  # WOLFGATE END
   components:
   - type: Sprite
     sprite: _Mono/Clothing/Neck/Misc/tsfcoat.rsi
@@ -57,8 +59,10 @@
 - type: entity
   parent: ClothingNeckBase
   id: ClothingNeckFormalTSFColonel
-  name: TSFMC colonel's formal coat
-  description: A TSFMC high ranking officer's formal wear for special occasions.
+  # WOLFGATE(TsfnRanks) START: we're getting rid of the stupid Chinese navy ranks. TSFMC to TSFN makeover
+  name: TSFN captain's formal coat
+  description: A TSFN high ranking officer's formal wear for special occasions.
+  # WOLFGATE END
   components:
   - type: Sprite
     sprite: _Mono/Clothing/Neck/Misc/tsfcolonelcoat.rsi
@@ -66,8 +70,10 @@
 - type: entity
   parent: ClothingNeckBase
   id: ClothingNeckFormalTSFCaptain
-  name: TSFMC captain's formal coat
-  description: A TSFMC officer's formal wear for special occasions.
+  # WOLFGATE(TsfnRanks) START: we're getting rid of the stupid Chinese navy ranks. TSFMC to TSFN makeover
+  name: TSFN ensign's formal coat
+  description: A TSFN officer's formal wear for special occasions.
+  # WOLFGATE END
   components:
   - type: Sprite
     sprite: _Mono/Clothing/Neck/Misc/tsfsilvercoat.rsi

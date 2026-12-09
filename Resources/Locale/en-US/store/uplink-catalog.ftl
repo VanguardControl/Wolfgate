@@ -180,7 +180,9 @@ uplink-storage-implanter-name = Storage Implanter
 uplink-storage-implanter-desc = Hide goodies inside of yourself with new bluespace technology!
 
 uplink-freedom-implanter-name = Freedom Implanter
-uplink-freedom-implanter-desc = Get away from those nasty TSFMC marines with this implant!
+# WOLFGATE(TsfnRanks) START: TSFMC to TSFN makeover. Well really, this change makes more sense to me. "Marine Corps Marines" okay bro
+uplink-freedom-implanter-desc = Get away from those nasty judges with this implant!
+# WOLFGATE END
 
 uplink-scram-implanter-name = Scram Implanter
 uplink-scram-implanter-desc = An implant which teleports you within a large radius. Attempts to teleport you onto an unobstructed tile. May sometimes fail to do so. Life insurance not included.

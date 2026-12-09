@@ -293,8 +293,10 @@
   - DERELICT DRILLSITE
   - PDV HELIOS FORTRESS
   - PDV JUPITER CLASS CARRIER
-  - TSFMC FLAGSHIP HALCYON
-  - TSFMC SECONDARY OUTPOST
+  # WOLFGATE(TsfnRanks) START: we're getting rid of the stupid Chinese navy ranks. TSFMC to TSFN makeover
+  - TSFN FLAGSHIP HALCYON
+  - TSFN SECONDARY OUTPOST
+  # WOLFGATE END
   # Monolith end
 
 # Abstract concepts for the law holder to decide on it's own definition of.

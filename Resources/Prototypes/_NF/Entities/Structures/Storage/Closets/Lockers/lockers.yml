@@ -108,7 +108,9 @@
 - type: entity
   id: LockerNfsdEvidence
   parent: [NFLockerBaseSecure, LockerSecurity]
-  name: TSFMC evidence locker
+  # WOLFGATE(TsfnRanks) START:  TSFMC to TSFN makeover
+  name: TSFN evidence locker
+  # WOLFGATE END
   components:
   - type: EntityStorageVisuals
     stateBaseClosed: nfsd
@@ -119,7 +121,9 @@
 - type: entity
   id: LockerNfsdCopper
   parent: [NFLockerBaseSecure, LockerSecurity]
-  name: TSFMC locker
+  # WOLFGATE(TsfnRanks) START: TSFMC to TSFN makeover
+  name: TSFN locker
+  # WOLFGATE END
   suffix: Copper
   components:
   - type: EntityStorageVisuals
@@ -131,7 +135,9 @@
 - type: entity
   id: LockerNfsdSilver
   parent: [NFLockerBaseSecure, LockerSecurity]
-  name: TSFMC locker
+  # WOLFGATE(TsfnRanks) START: TSFMC to TSFN makeover
+  name: TSFN locker
+  # WOLFGATE END
   suffix: Marine
   components:
   - type: EntityStorageVisuals
@@ -143,7 +149,9 @@
 - type: entity
   id: LockerNfsdBrigmedic
   parent: [NFLockerBaseSecure, LockerSecurity]
-  name: TSFMC locker
+  # WOLFGATE(TsfnRanks) START: TSFMC to TSFN makeover
+  name: TSFN locker
+  # WOLFGATE END
   suffix: Corpsman
   components:
   - type: EntityStorageVisuals
@@ -155,7 +163,9 @@
 - type: entity
   id: LockerNfsdSergeant
   parent: NFLockerBaseSecure
-  name: TSFMC locker
+  # WOLFGATE(TsfnRanks) START: TSFMC to TSFN makeover
+  name: TSFN locker
+  # WOLFGATE END
   suffix: Fireteam Leader
   components:
   - type: EntityStorageVisuals
@@ -169,7 +179,9 @@
 - type: entity
   id: LockerNfsdBailiff
   parent: LockerNfsdSergeant
-  name: TSFMC locker
+  # WOLFGATE(TsfnRanks) START: TSFMC to TSFN makeover
+  name: TSFN locker
+  # WOLFGATE END
   suffix: Bailiff
   components:
   - type: AccessReader
@@ -179,7 +191,9 @@
 - type: entity
   id: LockerNfsdSheriff
   parent: [NFLockerBaseSecure, LockerHeadOfSecurity]
-  name: TSFMC locker
+  # WOLFGATE(TsfnRanks) START: TSFMC to TSFN makeover
+  name: TSFN locker
+  # WOLFGATE END
   suffix: Colonel
   components:
   - type: EntityStorageVisuals

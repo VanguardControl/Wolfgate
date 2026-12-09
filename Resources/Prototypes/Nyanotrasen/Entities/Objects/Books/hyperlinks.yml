@@ -33,8 +33,10 @@
 - type: entity
   parent: BaseHyperlinkBook
   id: HyperlinkBookNfsdSop
-  name: TSFMC SOP manual
-  description: A book defining TSFMC standard operating procedures.
+  # WOLFGATE(TsfnRanks) START: we're getting rid of the stupid Chinese navy ranks. TSFMC to TSFN makeover
+  name: TSFN SOP manual
+  description: A book defining TSFN standard operating procedures.
+  # WOLFGATE END
   categories: [ HideSpawnMenu ]
   components:
   - type: Sprite

@@ -23,7 +23,9 @@
 - type: entity
   id: BorgModuleTSFStandardWeapon
   parent: [ BaseBorgModuleSyndicate, BaseProviderBorgModule, BaseFactionGearTSFT2 ]
-  name: TSFMC weapon cyborg module
+  # WOLFGATE(TsfnRanks) START: we're getting rid of the stupid Chinese navy ranks. TSFMC to TSFN makeover
+  name: TSFN weapon cyborg module
+  # WOLFGATE END
   components:
   - type: Sprite
     sprite: _Mono/Objects/Specific/Robotics/borgmodule.rsi
@@ -41,7 +43,9 @@
 - type: entity
   id: BorgModuleTSFStandardAssault
   parent: [ BaseBorgModuleSyndicate, BaseProviderBorgModule, BaseFactionGearTSFT2 ]
-  name: TSFMC basic assault cyborg module
+  # WOLFGATE(TsfnRanks) START: we're getting rid of the stupid Chinese navy ranks. TSFMC to TSFN makeover
+  name: TSFN basic assault cyborg module
+  # WOLFGATE END
   components:
   - type: Sprite
     sprite: _Mono/Objects/Specific/Robotics/borgmodule.rsi
@@ -59,7 +63,9 @@
 - type: entity
   id: BorgModuleTSFAdvancedWeapon
   parent: [ BaseBorgModuleSyndicateAssault, BaseProviderBorgModule, BaseFactionGearTSFT3 ]
-  name: TSFMC advanced weapon cyborg module
+  # WOLFGATE(TsfnRanks) START: we're getting rid of the stupid Chinese navy ranks. TSFMC to TSFN makeover
+  name: TSFN advanced weapon cyborg module
+  # WOLFGATE END
   components:
   - type: Sprite
     sprite: _Mono/Objects/Specific/Robotics/borgmodule.rsi

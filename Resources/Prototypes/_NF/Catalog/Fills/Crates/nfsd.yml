@@ -1,7 +1,9 @@
 - type: entity
   id: CrateNfsdArmor
   parent: CrateNfsdSecure1
-  name: TSFMC armor crate
+  # WOLFGATE(TsfnRanks) START: we're getting rid of the stupid Chinese navy ranks. TSFMC to TSFN makeover
+  name: TSFN armor crate
+  # WOLFGATE END
   description: Three vests of well-rounded, decently-protective armor. Requires Security access to open.
   components:
   - type: StorageFill
@@ -12,7 +14,9 @@
 - type: entity
   id: CrateNfsdHelmet
   parent: CrateNfsdSecure1
-  name: TSFMC helmet crate
+  # WOLFGATE(TsfnRanks) START: we're getting rid of the stupid Chinese navy ranks. TSFMC to TSFN makeover
+  name: TSFN helmet crate
+  # WOLFGATE END
   description: Contains three standard-issue brain buckets. Requires Security access to open.
   components:
   - type: StorageFill
@@ -23,7 +27,9 @@
 - type: entity
   id: CrateNfsdNonlethal
   parent: CrateNfsdSecure1
-  name: TSFMC nonlethals crate
+  # WOLFGATE(TsfnRanks) START: we're getting rid of the stupid Chinese navy ranks. TSFMC to TSFN makeover
+  name: TSFN nonlethals crate
+  # WOLFGATE END
   description: Disabler weapons. Requires Security access to open.
   components:
   - type: StorageFill
@@ -41,7 +47,9 @@
 - type: entity
   id: CrateNfsdRiot
   parent: CrateNfsdSecure1
-  name: TSFMC swat crate
+  # WOLFGATE(TsfnRanks) START: we're getting rid of the stupid Chinese navy ranks. TSFMC to TSFN makeover
+  name: TSFN swat crate
+  # WOLFGATE END
   description: Contains two sets of riot armor, helmets, shields, and enforcers loaded with beanbags. Extra ammo is included. Requires Armory access to open.
   components:
   - type: StorageFill
@@ -61,7 +69,9 @@
 - type: entity
   id: CrateNfsdSupplies
   parent: CrateNfsdSecure1
-  name: TSFMC supplies crate
+  # WOLFGATE(TsfnRanks) START: we're getting rid of the stupid Chinese navy ranks. TSFMC to TSFN makeover
+  name: TSFN supplies crate
+  # WOLFGATE END
   description: Contains various supplies for the station's Security team. Requires Security access to open.
   components:
   - type: StorageFill
@@ -75,7 +85,9 @@
 - type: entity
   id: CrateNfsdRestraints
   parent: CrateNfsdSecure2
-  name: TSFMC restraints crate
+  # WOLFGATE(TsfnRanks) START: we're getting rid of the stupid Chinese navy ranks. TSFMC to TSFN makeover
+  name: TSFN restraints crate
+  # WOLFGATE END
   description: Contains two boxes each of handcuffs and zipties. Requires Security access to open.
   components:
   - type: StorageFill
@@ -88,7 +100,9 @@
 - type: entity
   id: CrateNfsdBioSuit
   parent: CrateNfsdSecure2
-  name: TSFMC bio suit crate
+  # WOLFGATE(TsfnRanks) START: we're getting rid of the stupid Chinese navy ranks. TSFMC to TSFN makeover
+  name: TSFN bio suit crate
+  # WOLFGATE END
   description: Contains 2 biohazard suits to ensure that no disease will distract you from your duties. Requires Security access to open.
   components:
   - type: StorageFill
@@ -102,7 +116,9 @@
 
 - type: entity
   id: CrateNfsdImplants
-  name: TSFMC implanter crate
+  # WOLFGATE(TsfnRanks) START: we're getting rid of the stupid Chinese navy ranks. TSFMC to TSFN makeover
+  name: TSFN implanter crate
+  # WOLFGATE END
   description: Contains 4 MindShield implants and 4 tracking implant. Requires Security access to open.
   parent: CrateNfsdSecure2
   components:

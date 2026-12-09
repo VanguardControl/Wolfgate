@@ -17,7 +17,9 @@
 - type: entity
   parent: ClothingHeadsetAlt
   id: ClothingHeadsetAltTsfmc
-  name: TSFMC over-ear headset
+  # WOLFGATE(TsfnRanks) START: we're getting rid of the stupid Chinese navy ranks. TSFMC to TSFN makeover
+  name: TSFN over-ear headset
+  # WOLFGATE END
   components:
   - type: ContainerFill
     containers:
@@ -33,7 +35,9 @@
 - type: entity
   parent: ClothingHeadsetAlt
   id: ClothingHeadsetAltTsfmcCommander
-  name: TSFMC command over-ear headset
+  # WOLFGATE(TsfnRanks) START: we're getting rid of the stupid Chinese navy ranks. TSFMC to TSFN makeover
+  name: TSFN command over-ear headset
+  # WOLFGATE END
   components:
   - type: ContainerFill
     containers:
@@ -50,7 +54,9 @@
 - type: entity
   parent: ClothingHeadset
   id: ClothingHeadsetTsfmc
-  name: TSFMC headset
+  # WOLFGATE(TsfnRanks) START: we're getting rid of the stupid Chinese navy ranks. TSFMC to TSFN makeover
+  name: TSFN headset
+  # WOLFGATE END
   components:
   - type: Sprite
     sprite: _Mono/Clothing/Ears/Headsets/tsf.rsi
@@ -66,7 +72,9 @@
 - type: entity
   parent: ClothingHeadsetAlt
   id: ClothingHeadsetAltTsfmcMarsoc
-  name: TSFMC MARSOC over-ear headset
+  # WOLFGATE(TsfnRanks) START: we're getting rid of the stupid Chinese navy ranks. TSFMC to TSFN makeover
+  name: TSFN MARSOC over-ear headset
+  # WOLFGATE END
   components:
   - type: ContainerFill
     containers:
@@ -86,7 +94,9 @@
 - type: entity
   parent: ClothingHeadsetAlt
   id: ClothingHeadsetAltTsfmcMarsocFtl
-  name: TSFMC MARSOC command over-ear headset
+  # WOLFGATE(TsfnRanks) START: we're getting rid of the stupid Chinese navy ranks. TSFMC to TSFN makeover
+  name: TSFN MARSOC command over-ear headset
+  # WOLFGATE END
   components:
   - type: ContainerFill
     containers:

@@ -25,7 +25,9 @@ device-frequency-prototype-name-surveillance-camera-service = Service Cameras
 device-frequency-prototype-name-surveillance-camera-medical = Medical Cameras
 device-frequency-prototype-name-surveillance-camera-general = General Cameras
 device-frequency-prototype-name-surveillance-camera-entertainment = Entertainment Cameras
-device-frequency-prototype-name-surveillance-camera-tsf = TSFMC Cameras
+# WOLFGATE(TsfnRanks) START: we're getting rid of the stupid Chinese navy ranks. TSFMC to TSFN makeover
+device-frequency-prototype-name-surveillance-camera-tsf = TSFN Cameras
+# WOLFGATE END
 device-frequency-prototype-name-surveillance-camera-Rogue = PDV Cameras
 device-frequency-prototype-name-surveillance-camera-USSP = USSP Cameras
 device-frequency-prototype-name-surveillance-camera-xenoborgs = Xenoborg camera

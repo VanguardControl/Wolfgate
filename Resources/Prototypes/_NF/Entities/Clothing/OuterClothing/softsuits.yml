@@ -1429,8 +1429,10 @@
 - type: entity
   parent: NFClothingOuterEVASuitBase
   id: ClothingOuterEVASuitNfsd
-  name: TSFMC EVA suit
-  description: An EVA suit with a built-in helmet commonly issued to TSFMC personnel.
+  # WOLFGATE(TsfnRanks) START: we're getting rid of the stupid Chinese navy ranks. TSFMC to TSFN makeover
+  name: TSFN EVA suit
+  description: An EVA suit with a built-in helmet commonly issued to TSFN personnel.
+  # WOLFGATE END
   components:
   # WOLFGATE(ArmorSpecialization): spall liner.
   - type: WGWoundWard

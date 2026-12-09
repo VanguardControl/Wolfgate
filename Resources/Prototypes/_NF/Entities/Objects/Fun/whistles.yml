@@ -1,7 +1,9 @@
 - type: entity
   parent: BaseWhistle
   id: NfsdWhistle
-  name: TSFMC whistle
+  # WOLFGATE(TsfnRanks) START: we're getting rid of the stupid Chinese navy ranks. TSFMC to TSFN makeover
+  name: TSFN whistle
+  # WOLFGATE END
   description: The sound of it makes criminals tremble.
   components:
   - type: Sprite

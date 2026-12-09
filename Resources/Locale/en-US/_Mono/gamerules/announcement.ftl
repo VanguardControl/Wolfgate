@@ -1,4 +1,6 @@
-gamerule-portstrike-announce-announcement = Total War has been declared by TSFMC and PDV High Command. Strikes on major military bases have been authorized. Civilians are advised to avoid them.
+# WOLFGATE(TsfnRanks) START: TSFMC to TSFN makeover
+gamerule-portstrike-announce-announcement = Total War has been declared by TSFN and PDV High Command. Strikes on major military bases have been authorized. Civilians are advised to avoid them.
+# WOLFGATE END
 gamerule-portstrike-announce-sender = Colossus Diplomatic High Command
 
 gamerule-crocus-announce-start-announcement = An official state of emergency has been declared for Jianghui and it's surrounding areas. Civilians are urged to seek shelter or evacuation.

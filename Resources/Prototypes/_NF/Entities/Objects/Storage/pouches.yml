@@ -1020,7 +1020,9 @@
 - type: entity
   id: NFPouchNfsd
   parent: NFPouchUtility
-  name: TSFMC pouch
+  # WOLFGATE(TsfnRanks) START: we're getting rid of the stupid Chinese navy ranks. TSFMC to TSFN makeover
+  name: TSFN pouch
+  # WOLFGATE END
   components:
   - type: Sprite
     layers:

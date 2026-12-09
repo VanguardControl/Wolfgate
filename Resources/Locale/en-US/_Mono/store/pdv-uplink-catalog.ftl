@@ -185,7 +185,9 @@ uplink-pirate-anaconda-name = Anaconda
 uplink-pirate-anaconda-desc = A handheld, compact, self-recharging ballistic firearm.
 
 uplink-pirate-wspr-name = WSPR
-uplink-pirate-wspr-desc = A counter to the TSFMC's Annie. Uses the same 7.62x39mm ammo.
+# WOLFGATE(TsfnRanks) START: we're getting rid of the stupid Chinese navy ranks. TSFMC to TSFN makeover
+uplink-pirate-wspr-desc = A counter to the TSFN's Annie. Uses the same 7.62x39mm ammo.
+# WOLFGATE END
 
 uplink-pirate-burner-name = Burner Heavy Rifle
 uplink-pirate-burner-desc = A destructive 12.7x99mm rifle. Supports HE ammo. Horribly destructive.
@@ -313,7 +315,9 @@ uplink-pirate-webvest-name = Webvest
 uplink-pirate-webvest-desc = A webvest smuggled into the sector that hasn't been downgraded like ones utilized by civilian contractors. Great pierce resist, poor heat resist.
 
 uplink-pirate-elite-webvest-name = Elite Webvest
-uplink-pirate-elite-webvest-desc = A modified web vest specialised to counter the TSFMC's energy-based weaponry. Great heat resist, poor pierce resist.
+# WOLFGATE(TsfnRanks) START: we're getting rid of the stupid Chinese navy ranks. TSFMC to TSFN makeover
+uplink-pirate-elite-webvest-desc = A modified web vest specialised to counter the TSFN's energy-based weaponry. Great heat resist, poor pierce resist.
+# WOLFGATE END
 
 uplink-pirate-syndie-mask-name = Advanced Gas Mask
 uplink-pirate-syndie-mask-desc = A tactical flash resistant gas mask that can be connected to an air supply.

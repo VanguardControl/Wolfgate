@@ -1,7 +1,9 @@
 - type: entity
   parent: ClothingEyesHudSecurity
   id: ClothingEyesHudNfsd
-  name: TSFMC hud
+  # WOLFGATE(TsfnRanks) START: we're getting rid of the stupid Chinese navy ranks. TSFMC to TSFN makeover
+  name: TSFN hud
+  # WOLFGATE END
   description: A heads-up display that scans the humanoids in view and provides accurate data about their ID status and criminal records.
   components:
   - type: Sprite
@@ -47,7 +49,9 @@
 - type: entity
   parent: ClothingEyesHudSecurity
   id: ClothingEyesHudNfsdPatch
-  name: TSFMC hud eyepatch
+  # WOLFGATE(TsfnRanks) START: we're getting rid of the stupid Chinese navy ranks. TSFMC to TSFN makeover
+  name: TSFN hud eyepatch
+  # WOLFGATE END
   description: A heads-up display that scans the humanoids in view and provides accurate data about their ID status and criminal records.
   components:
   - type: Sprite

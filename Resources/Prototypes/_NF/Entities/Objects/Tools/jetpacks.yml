@@ -2,7 +2,9 @@
 - type: entity
   id: JetpackNfsd
   parent: JetpackBlue
-  name: TSFMC jetpack
+  # WOLFGATE(TsfnRanks) START: we're getting rid of the stupid Chinese navy ranks. TSFMC to TSFN makeover
+  name: TSFN jetpack
+  # WOLFGATE END
   suffix: Empty
   components:
   - type: Item
@@ -16,7 +18,9 @@
 - type: entity
   id: JetpackNfsdFilled
   parent: JetpackBlueFilled
-  name: TSFMC jetpack
+  # WOLFGATE(TsfnRanks) START: we're getting rid of the stupid Chinese navy ranks. TSFMC to TSFN makeover
+  name: TSFN jetpack
+  # WOLFGATE END
   suffix: Filled
   components:
   - type: Item

@@ -12,7 +12,9 @@
         Doubloon: 10
   - type: ExtendDescription
     descriptionList:
-    - description: Selling this item will fund the PDV and notify the TSFMC.
+    # WOLFGATE(TsfnRanks) START: we're getting rid of the stupid Chinese navy ranks. TSFMC to TSFN makeover
+    - description: Selling this item will fund the PDV and notify the TSFN.
+    # WOLFGATE END
       color: "#4f94ad"
       requireDetailRange: true
   - type: RadarBlip
@@ -32,7 +34,9 @@
         Telecrystal: 10
   - type: ExtendDescription
     descriptionList:
-    - description: Selling this item will fund the Underground and notify the TSFMC.
+    # WOLFGATE(TsfnRanks) START: we're getting rid of the stupid Chinese navy ranks. TSFMC to TSFN makeover
+    - description: Selling this item will fund the Underground and notify the TSFN.
+    # WOLFGATE END
       color: "#4f94ad"
       requireDetailRange: true
     - description: "Warning: The contents of this crate emit a passive thermal signature which will make you easier to detect on radar. Be wary with how many you put onto one vessel."

@@ -89,8 +89,10 @@
 - type: entity
   parent: BaseSecurityPDA
   id: TsfEngiPDA
-  name: TSFMC engineer PDA
-  description: A standard TSFMC personal computer.
+  # WOLFGATE(TsfnRanks) START: we're getting rid of the stupid Chinese navy ranks. TSFMC to TSFN makeover
+  name: TSFN engineer PDA
+  description: A standard TSFN personal computer.
+  # WOLFGATE END
   components:
   - type: Pda
     id: TsfEngiIDCard

@@ -1,9 +1,13 @@
 # Frontier
-job-name-bailiff = TSFMC Captain
-job-name-brigmedic = TSFMC Corpsman
-job-name-cadet-nf = TSFMC Private
+# WOLFGATE: we're getting rid of the stupid Chinese navy ranks. TSFMC to TSFN makeover
+job-name-bailiff = TSFN Ensign
+# WOLFGATE: we're getting rid of the stupid Chinese navy ranks. TSFMC to TSFN makeover
+job-name-brigmedic = TSFN Corpsman
+# WOLFGATE: we're getting rid of the stupid Chinese navy ranks. TSFMC to TSFN makeover
+job-name-cadet-nf = TSFN Recruit
 job-name-contractor = Vagrant
-job-name-deputy = TSFMC Marine
+# WOLFGATE: we're getting rid of the stupid Chinese navy ranks. TSFMC to TSFN makeover
+job-name-deputy = TSFN Crewmate
 job-name-nf-detective = Detective
 job-name-ertmailcarrier = ERT Mail Carrier
 job-name-mercenary = Mercenary
@@ -15,10 +19,13 @@ job-name-pirate-first-mate = PDV Asvaran
 job-name-pdv-denasvar = PDV Denasvar
 job-name-pdv-tarkhan = PDV Tarkhan
 job-name-pdv-infantry = PDV Infantry
-job-name-tsf-marsoc = TSFMC MARSOC Operative
+# WOLFGATE(TsfnRanks) START: TSFMC to TSFN makeover. Though technically MARSOC is still MC.
+job-name-tsf-marsoc = TSF-MARSOC Operative
+# WOLFGATE END
 job-name-tsf-infantry = TSF Infantry
 job-name-security-guard = Judge
-job-name-sheriff = TSFMC Colonel
+# WOLFGATE: we're getting rid of the stupid Chinese navy ranks. TSFMC to TSFN makeover
+job-name-sheriff = TSFN Captain
 job-name-stc = Station Traffic Controller
 job-name-sr = Overseer
 job-name-pal = Public Affairs Liaison
@@ -46,9 +53,11 @@ JobSTC = Station Traffic Controller
 job-name-senior-engineer = Senior Engineer
 job-name-senior-researcher = Senior Researcher
 job-name-senior-physician = Senior Physician
-job-name-senior-officer = TSFMC Fireteam Leader
+# WOLFGATE: we're getting rid of the stupid Chinese navy ranks. TSFMC to TSFN makeover
+job-name-senior-officer = TSFN Section Leader
 
 JobSeniorEngineer = Senior Engineer
-JobSeniorOfficer = TSFMC Fireteam Leader
+# WOLFGATE: we're getting rid of the stupid Chinese navy ranks. TSFMC to TSFN makeover
+JobSeniorOfficer = TSFN Section Leader
 JobSeniorPhysician = Senior Physician
 JobSeniorResearcher = Senior Researcher

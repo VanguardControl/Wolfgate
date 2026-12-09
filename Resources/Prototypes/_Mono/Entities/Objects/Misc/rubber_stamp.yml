@@ -35,7 +35,9 @@
     - WinterSolsticeStamp
 
 - type: entity
-  name: TSF colonel's rubber stamp
+  # WOLFGATE(TsfnRanks) START: TSFMC to TSFN makeover
+  name: TSFN captain's rubber stamp
+  # WOLFGATE END
   parent: RubberStampBase
   id: RubberStampTSFColonel
   categories: [ DoNotMap ]
@@ -53,7 +55,9 @@
     - TSFColonelStamp
 
 - type: entity
-  name: TSF captain's rubber stamp
+  # WOLFGATE(TsfnRanks) START: TSFMC to TSFN makeover
+  name: TSFN ensign's rubber stamp
+  # WOLFGATE END
   parent: RubberStampBase
   id: RubberStampTSFCaptain
   categories: [ DoNotMap ]
