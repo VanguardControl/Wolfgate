@@ -1,5 +1,6 @@
 using Content.Shared._WG.EnergyShield;
 using Content.Shared._WG.Xenobiology.Components;
+using Content.Shared._WG.Xenobiology.Systems;
 using Content.Shared.Actions;
 using Content.Shared.StepTrigger.Components;
 using Content.Shared.Teleportation.Components;
@@ -17,6 +18,7 @@ public sealed class WGStaleRefSweepSystem : EntitySystem
 {
     [Dependency] private INetManager _net = default!;
     [Dependency] private IGameTiming _timing = default!;
+    [Dependency] private SlimeLatchSystem _slimeLatch = default!;
 
     private static readonly TimeSpan Interval = TimeSpan.FromSeconds(1);
     private static readonly TimeSpan ActionInterval = TimeSpan.FromSeconds(5);
@@ -119,14 +121,12 @@ public sealed class WGStaleRefSweepSystem : EntitySystem
                 changed = true;
             }
 
-            if (slime.LatchedTarget is { } target && Gone(target))
-            {
-                slime.LatchedTarget = null;
-                changed = true;
-            }
-
             if (changed)
                 Dirty(uid, slime);
+
+            // Unlatching also lets the slime move again.
+            if (slime.LatchedTarget is { } target && Gone(target))
+                _slimeLatch.Unlatch((uid, slime));
         }
 
         // A lockout is only read until it ends; a broken emitter that is gone still holds the others off until then.
