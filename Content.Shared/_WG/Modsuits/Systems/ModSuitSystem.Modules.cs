@@ -365,7 +365,7 @@ public sealed partial class ModSuitSystem
     {
         var flags = module.Comp.AllowFlags;
 
-        if ((flags & ModModuleAllowFlags.Unworn) == 0 && suit.Comp.Wearer != user)
+        if ((flags & ModModuleAllowFlags.Unworn) == 0 && !IsOperator(suit, user))
         {
             PopupFail(suit, user, "modsuit-module-not-worn");
             return false;

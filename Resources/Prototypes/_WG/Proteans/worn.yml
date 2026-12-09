@@ -1,0 +1,81 @@
+# What a worn Protean can do, and the host's toggle for binding.
+- type: consentToggle
+  id: WGProteanBinding
+  name: A Protean I wear may bind on
+  description: Lets a Protean you are wearing bind on so that you cannot tear free. Leave it off and you can always remove them.
+  sortKey: 2-protean-0
+
+- type: entity
+  id: ActionWGProteanLeave
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: InstantAction
+    icon:
+      sprite: Interface/Actions/actions_borg.rsi
+      state: no-action
+    itemIconStyle: NoItem
+    checkCanInteract: false
+    event: !type:WGProteanLeaveActionEvent
+
+- type: entity
+  id: ActionWGProteanBind
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: InstantAction
+    icon:
+      sprite: _WG/Xenobiology/Specific/Xenobiology/extract.rsi
+      state: core
+    itemIconStyle: NoItem
+    checkCanInteract: false
+    event: !type:WGProteanBindActionEvent
+
+- type: entity
+  id: ActionWGProteanSuit
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: InstantAction
+    icon:
+      sprite: _Goobstation/Clothing/Back/Modsuits/standard.rsi
+      state: control
+    itemIconStyle: NoItem
+    checkCanInteract: false
+    event: !type:WGProteanSuitActionEvent
+
+- type: entity
+  id: ActionWGProteanAssistMovement
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: InstantAction
+    icon:
+      sprite: Interface/Actions/actions_borg.rsi
+      state: no-action
+    itemIconStyle: NoItem
+    checkCanInteract: false
+    event: !type:WGProteanAssistActionEvent
+      assist: Movement
+
+- type: entity
+  id: ActionWGProteanAssistMedical
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: InstantAction
+    icon:
+      sprite: Objects/Specific/Medical/medical.rsi
+      state: brutepack
+    itemIconStyle: NoItem
+    checkCanInteract: false
+    event: !type:WGProteanAssistActionEvent
+      assist: Medical
+
+- type: entity
+  id: ActionWGProteanAssistConstruction
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: InstantAction
+    icon:
+      sprite: Objects/Tools/wrench.rsi
+      state: icon
+    itemIconStyle: NoItem
+    checkCanInteract: false
+    event: !type:WGProteanAssistActionEvent
+      assist: Construction

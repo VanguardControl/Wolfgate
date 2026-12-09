@@ -9,7 +9,17 @@ public sealed partial class ModSuitSystem
     /// <summary>Activation delay after a springlock or magnetic deployment module changes it.</summary>
     public TimeSpan GetActivationStepTime(Entity<ModSuitComponent> ent)
     {
-        return _proto.Index(ent.Comp.Theme).ActivationStepTime * ent.Comp.ActivationStepMultiplier;
+        return _proto.Index(ent.Comp.Theme).ActivationStepTime * ent.Comp.ActivationStepMultiplier * ent.Comp.BodyStepMultiplier;
+    }
+
+    /// <summary>Sets the step multiplier that comes from how the suit sits on its wearer.</summary>
+    public void SetBodyStepMultiplier(Entity<ModSuitComponent> ent, float multiplier)
+    {
+        if (ent.Comp.BodyStepMultiplier == multiplier)
+            return;
+
+        ent.Comp.BodyStepMultiplier = multiplier;
+        Dirty(ent);
     }
 
     /// <summary>Multiplies the suit's activation step delay, used by deployment-speed modules.</summary>

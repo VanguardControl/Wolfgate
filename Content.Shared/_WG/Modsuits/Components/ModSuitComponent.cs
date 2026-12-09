@@ -60,6 +60,10 @@ public sealed partial class ModSuitComponent : Component
     [DataField]
     public float ActivationStepMultiplier = 1f;
 
+    /// <summary>Scales the step time by how the suit sits on its wearer; a Protean in close contact seals faster.</summary>
+    [DataField]
+    public float BodyStepMultiplier = 1f;
+
     [DataField, AutoNetworkedField]
     public List<string> DeployQueue = new();
 
