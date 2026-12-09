@@ -82,6 +82,12 @@ public partial class ShuttleNavControl : BaseShuttleControl // Mono
     /// </summary>
     public Action<EntityCoordinates>? OnRadarClick;
 
+    // WOLFGATE(LockOn): cursor moves raise their own event, apart from clicks.
+    /// <summary>
+    /// Raised on throttled cursor moves over the radar, separate from clicks so they cannot trigger lock requests.
+    /// </summary>
+    public Action<EntityCoordinates>? OnRadarCursorMove;
+
     private List<Entity<MapGridComponent>> _grids = new();
 
     // Mono - set if we want this to detect not from itself
@@ -654,7 +660,7 @@ public partial class ShuttleNavControl : BaseShuttleControl // Mono
         var coordEnt = _coordinates.Value.EntityId;
         var coordEntRot = _transform.GetWorldRotation(coordEnt);
         if (_angleFollow && EntManager.TryGetComponent<TransformComponent>(coordEnt, out var coordXform))
-            _rotation = coordEntRot;
+            _rotation = WgFacingRotation(coordEntRot); // WOLFGATE(ShipFacing): the radar stands still while the pilot steers by the cursor
         else
             _rotation = Angle.Zero;
 
@@ -1243,6 +1249,11 @@ public partial class ShuttleNavControl : BaseShuttleControl // Mono
             case RadarBlipShape.Arrow:
                 DrawArrow(handle, position, bounds, color);
                 break;
+            // WOLFGATE(Pyramid) START: the Pyramid's own signature
+            case RadarBlipShape.WGPyramid:
+                WgDrawPyramidBlip(handle, position, bounds, color);
+                break;
+            // WOLFGATE END
         }
     }
 

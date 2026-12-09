@@ -408,10 +408,10 @@ wg-contractor-cael-marshals-employer = Caelestinus Central's law enforcement
 wg-contractor-mmc-employer = the Mieyo Manufacturing Concern, a mining company
 wg-contractor-sevastopol-employer = Sevastopol Data Storage, an independent data haven
 wg-contractor-stellar-blessing-employer = the Stellar Blessing, a TSF civilian colony
-wg-contractor-halcyon-employer = the Trans-Solar Federation Marine Corps
+wg-contractor-halcyon-employer = the United Nations Trans-Solar Marine Corps
 wg-contractor-camelot-employer = Freeport Camelot, a USSP port
 wg-contractor-anomalous-lab-employer = the Anomalous Lab, an independent research station
-wg-contractor-tsf-requisitions-employer = the Trans-Solar Federation Navy (TSF members only)
+wg-contractor-tsf-requisitions-employer = the United Nations Trans-Solar Navy (TSF members only)
 wg-contractor-ussp-commissariat-employer = the USSP (USSP citizens only)
 wg-contractor-pdv-quartermaster-employer = the PDV (PDV members only)
 
@@ -642,7 +642,7 @@ wg-contract-colony-beacon-brief = The beacon that guides settler shuttles home h
 
 wg-contractor-asf-research = ASF Field Research Office
 wg-contractor-asf-research-desc = The Lantern Post's researchers, paying in thalers and reward grants for anything worth studying.
-wg-contractor-asf-research-employer = the Astraeus Solar Federation (ASF members only)
+wg-contractor-asf-research-employer = the Astraeus Star Federation (ASF members only)
 
 wg-contract-asf-anomaly-survey = Field anomaly survey
 wg-contract-asf-anomaly-survey-brief = The Lantern Post's sensors flagged {$count ->
@@ -782,7 +782,7 @@ wg-contract-outpost-fab-brief = The outpost has power. Collect {$count} kits at 
 wg-contract-outpost-hold = Outpost V: hold the outpost
 wg-contract-outpost-hold-brief = The fab core is printing the outpost's first parts, and the noise is drawing in everything for kilometres. Stay by the core until it finishes.
 wg-contract-outpost-commission = Outpost VI: commission
-wg-contract-outpost-commission-brief = The outpost stands. Commission it with its first stock of materials: {$goods}, closed in the manifest crate aboard {$destination}. The biggest payout of the build.
+wg-contract-outpost-commission-brief = The outpost stands. Commission it with its first stock of materials: {$goods}, closed in the manifest crate and set down beside the outpost's beacon or fab core, or on a cargo depot on the same world. The biggest payout of the build.
 
 ## The Viper Group's board.
 
@@ -814,3 +814,68 @@ wg-contract-vg-planet-raid = Ground clearance
 wg-contract-vg-planet-raid-brief = A client wants a site on one of the worlds cleared and asks no questions about how. Collapse every den and put down what guards them. Bring a crew of two or more. Vipers only. Paid in thalers and ship component crates.
 wg-contract-vg-cache-run = Cache run
 wg-contract-vg-cache-run-brief = Someone stashed a crate at a site on one of the worlds, and a client wants to know what's in it before its owner does. Find it and inspect it. Vipers only. Paid in thalers and a ship component crate.
+
+## Faction board variety: buoy nets, planetside recoveries, tows and repairs.
+
+wg-contract-tsf-faction-listening-posts = Listening posts
+wg-contract-tsf-faction-listening-posts-brief = Requisitions wants listening buoys seeded round the Halcyon's approaches. Take the buoys from the board and set each one adrift at its mark. TSF members only. Paid in thalers and Federation military credit.
+wg-contract-tsf-faction-planet-recorder = Downed recorder
+wg-contract-tsf-faction-planet-recorder-brief = A survey craft went down at a site on one of the worlds and its flight recorder is still out there. Recover it and bring it to {$destination}. Expect wildlife. TSF members only. Paid in thalers and Federation military credit.
+wg-contract-tsf-faction-scrap-tow = Hull clearance
+wg-contract-tsf-faction-scrap-tow-brief = A drifting hull is fouling a patrol lane. Tow it in to {$destination}. Bring a rope coil and a tether installer. TSF members only. Paid in thalers and Federation military credit.
+wg-contract-ussp-faction-sensor-net = Sensor net
+wg-contract-ussp-faction-sensor-net-brief = The Commissariat wants sensor buoys laid round Camelot's approaches. Take them from the board and set each one adrift at its mark. USSP members only.
+wg-contract-ussp-faction-planet-records = Lost records
+wg-contract-ussp-faction-planet-records-brief = A data core from a failed colony survey lies at a site on one of the worlds. Recover it and bring it to {$destination}. Expect wildlife. USSP members only.
+wg-contract-ussp-faction-mail-run = Post round
+wg-contract-ussp-faction-mail-run-brief = The Commissariat has letters for {$count} stations around the sector, each addressed to its own. Walk each one aboard where it belongs. About {$km} km all told. USSP members only.
+wg-contract-pdv-faction-listening-posts = Ears on the lanes
+wg-contract-pdv-faction-listening-posts-brief = The Quartermaster wants listening buoys seeded where the convoys run. Take them from the board and set each one adrift at its mark. PDV members only. Paid in thalers and doubloons.
+wg-contract-pdv-faction-planet-stash = Buried stash
+wg-contract-pdv-faction-planet-stash-brief = Someone hid a data core at a site on one of the worlds, and the Quartermaster wants it first. Dig it out and bring it to {$destination}. Expect wildlife. PDV members only. Paid in thalers and doubloons.
+wg-contract-pdv-faction-scrap-tow = Scrap haul
+wg-contract-pdv-faction-scrap-tow-brief = A drifting hull is worth more in the Helios yards than out there. Tow it in to {$destination}. Bring a rope coil and a tether installer. PDV members only. Paid in thalers and doubloons.
+wg-contract-pdv-faction-beacon = Dark beacon
+wg-contract-pdv-faction-beacon-brief = A Dynasty nav beacon on a wreck has gone dark. Weld it whole and give it a power cell. Carp have moved in. PDV members only. Paid in thalers and doubloons.
+wg-contract-colony-sensor-buoys = Weather buoys
+wg-contract-colony-sensor-buoys-brief = The council wants weather buoys set out to warn of storms on the shipping lanes. Take them from the board and set each one adrift at its mark. For TSF civilians only.
+wg-contract-colony-planet-recorder = Lost lander
+wg-contract-colony-planet-recorder-brief = A settler lander came down hard at a site on one of the worlds. Recover its flight recorder and bring it to {$destination}, so the families know what happened. Expect wildlife. For TSF civilians only.
+wg-contract-colony-lane-watch = Lane watch
+wg-contract-colony-lane-watch-brief = Raiders have been seen where the settler shuttles run. Hold the marked spot for a few minutes and see off anyone who comes. For TSF civilians only.
+wg-contract-colony-route-survey = Route survey
+wg-contract-colony-route-survey-brief = The council is charting safer routes for its shuttles. Fly past each marked point to log it. For TSF civilians only.
+wg-contract-asf-field-sweep = Field sweep
+wg-contract-asf-field-sweep-brief = The Lantern Post wants readings from points round its station. Fly past each mark to log it. ASF members only. Paid in thalers and a reward grant.
+wg-contract-asf-relay-repair = Relay repair
+wg-contract-asf-relay-repair-brief = An ASF relay beacon on a wreck has failed. Weld it whole and give it a power cell. Carp have moved in. ASF members only. Paid in thalers and a reward grant.
+wg-contract-asf-planet-recorder = Probe recovery
+wg-contract-asf-planet-recorder-brief = An ASF probe's data core came down at a site on one of the worlds. Recover it and bring it to {$destination}. Expect wildlife. ASF members only. Paid in thalers and a reward grant.
+wg-contract-vg-listening-posts = Quiet ears
+wg-contract-vg-listening-posts-brief = A client wants to hear who passes where. Take the buoys from the board and set each one adrift at its mark. Vipers only. Paid in thalers and a ship component crate.
+wg-contract-vg-scrap-tow = Hull lift
+wg-contract-vg-scrap-tow-brief = A drifting hull has an owner who won't miss it. Tow it in to {$destination}. Bring a rope coil and a tether installer. Vipers only. Paid in thalers and a ship component crate.
+wg-contract-vg-planet-stash = Dead drop
+wg-contract-vg-planet-stash-brief = A data core was left at a site on one of the worlds for someone who never came. Collect it and bring it to {$destination}. Expect wildlife. Vipers only. Paid in thalers and a ship component crate.
+
+wg-contract-ecology-verda = Verdant samples from Asclepiu
+wg-contract-ecology-verda-brief = The council's growers want to know what of Asclepiu's wild flora will take in colony soil: {$goods}. Pick them wild on Asclepiu and pack them into the manifest parcel. A cargo depot or outpost there takes it, or bring it to {$destination}.
+wg-contract-ecology-merak = Desert stock from Merak
+wg-contract-ecology-merak-brief = Colonial Development is costing a desert farm on Merak and needs what already grows there: {$goods}. Pick them wild on Merak and pack them into the manifest parcel. A cargo depot or outpost there takes it, or bring it to {$destination}.
+wg-contract-ecology-fervidus = Heat-proof flora from Fervidus
+wg-contract-ecology-fervidus-brief = The lab is studying how Fervidus's plants live through the heat: {$goods}. Pick them wild on Fervidus and pack them into the manifest parcel. A cargo depot or outpost there takes it, or bring it to {$destination}. Mind the plasma spitters.
+wg-contract-ecology-thrascias = Cold-hardy flora from Thrascias
+wg-contract-ecology-thrascias-brief = Colonial Development wants winter crops for the outer colonies, and Thrascias grows them wild: {$goods}. Pick them on Thrascias and pack them into the manifest parcel. A cargo depot or outpost there takes it, or bring it to {$destination}.
+wg-contract-ecology-aerumna = Luminous flora from Aerumna
+wg-contract-ecology-aerumna-brief = The lab wants Aerumna's glowing growth, fresh: {$goods}. Pick it wild on Aerumna and pack it into the manifest parcel. A cargo depot or outpost there takes it, or bring it to {$destination}. Don't breathe near the mind-fog caps.
+
+wg-contract-recon-road = Frontier recon: the road
+wg-contract-recon-road-brief = Colonial Development wants a quick look down a stretch of road before it sends settlers. Reach each point in turn, on foot or at the wheel. Short and quick: the next leg picks up where you finish.
+wg-contract-recon-den = Frontier recon: the den
+wg-contract-recon-den-brief = Something was nesting near where your sweep ended. Clear its dens off the site before the settlers come through.
+wg-contract-recon-black-box = Frontier recon: the black box
+wg-contract-recon-black-box-brief = With the den cleared, a survey drone's flight recorder turned up on the same site. Recover it and bring it to {$destination}, or a cargo depot on the world.
+wg-contract-deep-survey = Deep survey
+wg-contract-deep-survey-brief = The lab's instruments picked up anomalies on a world's surface and something under it. Survey the surface first; the second leg goes down into the cavern below.
+wg-contract-deep-survey-core = Deep survey: the core
+wg-contract-deep-survey-core-brief = The surface readings point under the world. Go down through its cavern gate, recover the core from the chamber and bring it to {$destination}, or a cargo depot on the world.

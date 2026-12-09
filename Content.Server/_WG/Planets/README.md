@@ -4,10 +4,18 @@ Planets you can fly to, land on and crash into. Each world of the sector's star 
 a stack of CE z-levels: an orbit layer, air layers and the ground. Ships hop into orbit from the sector with the
 shuttle console's orbit button (an unsanctioned world asks first), descend through the atmosphere on landing
 thrusters, lift off again, and land hard, skid, break up or crash when lift is lost. Hulls that stop keeping station
-fall out of orbit, and a world's gravity well pulls adrift hulls in from the sector.
+fall out of orbit, and a world's gravity well pulls adrift hulls in from the sector. A crash section still skidding
+8 s after the breakup (`WGFlightSystem.DebrisSettleTime`) is wedged against the others; it is stopped and made static
+wreckage, since pinned sections never slowed below the skid stop speed and bumped each other every tick. A hull
+climbing into orbit keeps its x and y, and the CE exit explodes whatever it arrives inside, so a climb under a grid
+parked in orbit is moved aside first (`CEZLevelsSystem.WgClearOrbitArrival`). It searches rings of the set's own size,
+starting toward the planet's centre, for an offset that leaves every layer of the convoy inside its circle and 8 tiles
+clear of every grid; a layer's own ground grid doesn't count. Failing that, it takes one that clears orbit and whose
+hulls overlap no lower-layer grid they don't already overlap in place. If no sampled offset passes, the convoy arrives
+where it is.
 
-With `wg.planet_pvs_range_limited` on (off by default: a client returning to a layer it left saw its walls and
-objects missing until the engine re-sends a returning layer whole), every layer but orbit is range-limited in PVS
+With `wg.planet_pvs_range_limited` on (off by default; it was turned off because a client returning to a layer it
+left saw its walls and objects missing, which Lupine#4 fixes), every layer but orbit is range-limited in PVS
 (`WGPlanetPvsSystem`): a client gets a
 layer's map and terrain only while a viewer is on or near it, instead of every planet tile on every join. The orbit
 layer stays sent to everyone, so radar, the FTL target and parked hulls work from anywhere; the ground is deleted on
@@ -42,7 +50,8 @@ the natural ground back instead of station plating and lattice (`WGPlanetTileBre
 the ground breaks the station way, down to the ground they built on. A blast never leaves plating or lattice on the
 ground: natural ground holds or opens into the caverns, and a player's floor never breaks through. Jetpacks only
 work in orbit and lattice goes straight onto natural ground. A room built on a planet holds its own air once it has a
-floor: bare ground counts as outdoors and keeps the planet's air. A world whose air its own life couldn't breathe lists
+floor: bare ground counts as outdoors and keeps the planet's air. So does a hole dug through soft ground to the layer
+below (Merak's sand), and the lattice and floor laid over it start from that air, not a vacuum. A world whose air its own life couldn't breathe lists
 that life in `WGPlanetNatives` on its network (wildlife tables, entities, slime breeds), and `WGPlanetNativesSystem`
 gives each `BreathingImmunity` while it is there; Carcinoma's carbon dioxide (`_WG/PlanetVents`) is the one so far.
 Players use landing thruster kits, parachutes and the
@@ -280,6 +289,7 @@ left dirty, and built again when someone comes near or a path is asked for acros
 - [`Content.Server/_WG/Planets/Flight/CEZLevelsSystem.WGLandingRefusal.cs`](Flight/CEZLevelsSystem.WGLandingRefusal.cs)
 - [`Content.Server/_WG/Planets/Flight/CEZLevelsSystem.WGLiftAdvice.cs`](Flight/CEZLevelsSystem.WGLiftAdvice.cs)
 - [`Content.Server/_WG/Planets/Flight/CEZLevelsSystem.WGLiftoff.cs`](Flight/CEZLevelsSystem.WGLiftoff.cs)
+- [`Content.Server/_WG/Planets/Flight/CEZLevelsSystem.WGOrbitArrival.cs`](Flight/CEZLevelsSystem.WGOrbitArrival.cs)
 - [`Content.Server/_WG/Planets/Flight/CEZLevelsSystem.WGVirtualMass.cs`](Flight/CEZLevelsSystem.WGVirtualMass.cs)
 - [`Content.Server/_WG/Planets/Flight/MoverController.WGAtmosphere.cs`](Flight/MoverController.WGAtmosphere.cs)
 - [`Content.Server/_WG/Planets/Flight/ShuttleSystem.WGSetDown.cs`](Flight/ShuttleSystem.WGSetDown.cs)
@@ -371,6 +381,7 @@ left dirty, and built again when someone comes near or a path is asked for acros
 
 - [`Content.Shared/_WG/Planets/Administration/PlanetControlEvents.cs`](../../../Content.Shared/_WG/Planets/Administration/PlanetControlEvents.cs)
 - [`Content.Shared/_WG/Planets/CESharedZLevelsSystem.Ghosts.cs`](../../../Content.Shared/_WG/Planets/CESharedZLevelsSystem.Ghosts.cs)
+- [`Content.Shared/_WG/Planets/CESharedZLevelsSystem.Riders.cs`](../../../Content.Shared/_WG/Planets/CESharedZLevelsSystem.Riders.cs)
 - [`Content.Shared/_WG/Planets/CESharedZLevelsSystem.Roofs.cs`](../../../Content.Shared/_WG/Planets/CESharedZLevelsSystem.Roofs.cs)
 - [`Content.Shared/_WG/Planets/CESharedZLevelsSystem.Terrain.cs`](../../../Content.Shared/_WG/Planets/CESharedZLevelsSystem.Terrain.cs)
 - [`Content.Shared/_WG/Planets/Flight/WGApcRepairDoAfterEvent.cs`](../../../Content.Shared/_WG/Planets/Flight/WGApcRepairDoAfterEvent.cs)
@@ -464,6 +475,7 @@ left dirty, and built again when someone comes near or a path is asked for acros
 - [`Content.IntegrationTests/Tests/_WG/Planets/CrashBreakupFallTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Planets/CrashBreakupFallTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Planets/CrashThrustTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Planets/CrashThrustTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Planets/CrashVehicleFallTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Planets/CrashVehicleFallTest.cs)
+- [`Content.IntegrationTests/Tests/_WG/Planets/DugHoleAtmosphereTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Planets/DugHoleAtmosphereTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Planets/FlightAudioLoadTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Planets/FlightAudioLoadTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Planets/FlightReadinessTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Planets/FlightReadinessTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Planets/FlightSafetyTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Planets/FlightSafetyTest.cs)
@@ -472,11 +484,13 @@ left dirty, and built again when someone comes near or a path is asked for acros
 - [`Content.IntegrationTests/Tests/_WG/Planets/KyphrusPlanetsTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Planets/KyphrusPlanetsTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Planets/LandingCrushTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Planets/LandingCrushTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Planets/LandingHoldTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Planets/LandingHoldTest.cs)
+- [`Content.IntegrationTests/Tests/_WG/Planets/LiftoffPowerTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Planets/LiftoffPowerTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Planets/LiftoffTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Planets/LiftoffTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Planets/MerakHeatTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Planets/MerakHeatTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Planets/OrbitalMobFallTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Planets/OrbitalMobFallTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Planets/OrbitArrivalTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Planets/OrbitArrivalTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Planets/OrbitBeaconPinTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Planets/OrbitBeaconPinTest.cs)
+- [`Content.IntegrationTests/Tests/_WG/Planets/OrbitClimbArrivalTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Planets/OrbitClimbArrivalTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Planets/OrbitDecayTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Planets/OrbitDecayTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Planets/OrbitEntryTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Planets/OrbitEntryTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Planets/OrbitEntryTest.Hop.cs`](../../../Content.IntegrationTests/Tests/_WG/Planets/OrbitEntryTest.Hop.cs)
@@ -701,7 +715,31 @@ left dirty, and built again when someone comes near or a path is asked for acros
 
 ### Docs
 
+- [`Docs/_WG/Planets/OverhaulPRs/01-contract-site-cleanup.md`](../../../Docs/_WG/Planets/OverhaulPRs/01-contract-site-cleanup.md)
+- [`Docs/_WG/Planets/OverhaulPRs/02-expedition-site-hold.md`](../../../Docs/_WG/Planets/OverhaulPRs/02-expedition-site-hold.md)
+- [`Docs/_WG/Planets/OverhaulPRs/03-pda-board-choice.md`](../../../Docs/_WG/Planets/OverhaulPRs/03-pda-board-choice.md)
+- [`Docs/_WG/Planets/OverhaulPRs/04-field-data-terminal.md`](../../../Docs/_WG/Planets/OverhaulPRs/04-field-data-terminal.md)
+- [`Docs/_WG/Planets/OverhaulPRs/05-construction-kits.md`](../../../Docs/_WG/Planets/OverhaulPRs/05-construction-kits.md)
+- [`Docs/_WG/Planets/OverhaulPRs/06-board-variety.md`](../../../Docs/_WG/Planets/OverhaulPRs/06-board-variety.md)
+- [`Docs/_WG/Planets/OverhaulPRs/07-signals-and-waypoints.md`](../../../Docs/_WG/Planets/OverhaulPRs/07-signals-and-waypoints.md)
+- [`Docs/_WG/Planets/OverhaulPRs/08-mechanic-shop-air.md`](../../../Docs/_WG/Planets/OverhaulPRs/08-mechanic-shop-air.md)
+- [`Docs/_WG/Planets/OverhaulPRs/09-planetside-boards.md`](../../../Docs/_WG/Planets/OverhaulPRs/09-planetside-boards.md)
+- [`Docs/_WG/Planets/OverhaulPRs/10-drop-pods-and-beacons.md`](../../../Docs/_WG/Planets/OverhaulPRs/10-drop-pods-and-beacons.md)
+- [`Docs/_WG/Planets/OverhaulPRs/11-hazard-pay-and-streak.md`](../../../Docs/_WG/Planets/OverhaulPRs/11-hazard-pay-and-streak.md)
+- [`Docs/_WG/Planets/OverhaulPRs/12-planetary-warrants.md`](../../../Docs/_WG/Planets/OverhaulPRs/12-planetary-warrants.md)
+- [`Docs/_WG/Planets/OverhaulPRs/13-comms-restoration-bounty.md`](../../../Docs/_WG/Planets/OverhaulPRs/13-comms-restoration-bounty.md)
+- [`Docs/_WG/Planets/OverhaulPRs/14-expedition-flow.md`](../../../Docs/_WG/Planets/OverhaulPRs/14-expedition-flow.md)
+- [`Docs/_WG/Planets/OverhaulPRs/15-cavern-contracts.md`](../../../Docs/_WG/Planets/OverhaulPRs/15-cavern-contracts.md)
+- [`Docs/_WG/Planets/OverhaulPRs/16-road-sweep-contracts.md`](../../../Docs/_WG/Planets/OverhaulPRs/16-road-sweep-contracts.md)
+- [`Docs/_WG/Planets/OverhaulPRs/17-ecology-supply.md`](../../../Docs/_WG/Planets/OverhaulPRs/17-ecology-supply.md)
+- [`Docs/_WG/Planets/OverhaulPRs/18-short-chains.md`](../../../Docs/_WG/Planets/OverhaulPRs/18-short-chains.md)
+- [`Docs/_WG/Planets/OverhaulPRs/B1-gunship-aggro.md`](../../../Docs/_WG/Planets/OverhaulPRs/B1-gunship-aggro.md)
+- [`Docs/_WG/Planets/OverhaulPRs/B2-slime-latch.md`](../../../Docs/_WG/Planets/OverhaulPRs/B2-slime-latch.md)
+- [`Docs/_WG/Planets/OverhaulPRs/B3-chimera-medical-bounty.md`](../../../Docs/_WG/Planets/OverhaulPRs/B3-chimera-medical-bounty.md)
+- [`Docs/_WG/Planets/OverhaulPRs/B4-liftoff-power.md`](../../../Docs/_WG/Planets/OverhaulPRs/B4-liftoff-power.md)
+- [`Docs/_WG/Planets/OverhaulPRs/README.md`](../../../Docs/_WG/Planets/OverhaulPRs/README.md)
 - [`Docs/_WG/Planets/PLANET_ECOLOGY.md`](../../../Docs/_WG/Planets/PLANET_ECOLOGY.md)
+- [`Docs/_WG/Planets/PLANETARY_OVERHAUL_PLAN.md`](../../../Docs/_WG/Planets/PLANETARY_OVERHAUL_PLAN.md)
 - [`Docs/_WG/Planets/PLAYTEST_CHECKLIST.md`](../../../Docs/_WG/Planets/PLAYTEST_CHECKLIST.md)
 - [`Docs/_WG/Planets/SHIP_LANDING_ASSESSMENT.md`](../../../Docs/_WG/Planets/SHIP_LANDING_ASSESSMENT.md)
 - [`Docs/_WG/Planets/ship_landing_measurements.json`](../../../Docs/_WG/Planets/ship_landing_measurements.json)
@@ -779,6 +817,7 @@ left dirty, and built again when someone comes near or a path is asked for acros
   - hulls never descend below a planet's ground.
   - a held climb pops out into a planet's orbit layer instead of pinning under it.
   - a descending convoy lands on the ground instead of hopping below it.
+  - a climb into orbit arrives clear of parked grids instead of exploding into them
   - a hull that sets down breaks the trees and rocks it would rest against
   - whatever else the hull came down wedged on goes too, however it got there
 - [`Content.Server/_CE/ZLevels/Core/CEZLevelsSystem.View.cs`](../../_CE/ZLevels/Core/CEZLevelsSystem.View.cs): a planet's lower layers are drawn smaller, so their eyes see wider
@@ -853,9 +892,11 @@ left dirty, and built again when someone comes near or a path is asked for acros
 - [`Content.Shared/_CE/ZLevels/Core/EntitySystems/CESharedZLevelsSystem.Movement.cs`](../../../Content.Shared/_CE/ZLevels/Core/EntitySystems/CESharedZLevelsSystem.Movement.cs)
   - a roof one layer down is something to stand on, not to drop through.
   - planet terrain that isn't loaded is still ground
+  - riders buckled to a moving seat take its level too
 - [`Content.Shared/_CE/ZLevels/Core/EntitySystems/CESharedZLevelsSystem.Update.cs`](../../../Content.Shared/_CE/ZLevels/Core/EntitySystems/CESharedZLevelsSystem.Update.cs)
   - z-motion carried off the z-network is cleared, not kept for the next planet.
   - a ghost never sticks to stairs or stays between levels
+  - a landed vessel's roof is a ceiling, so flyers can't rise out through it
   - a thrown body stays InAir until the throw lands, or friction eats a jump at once.
 - [`Content.Shared/_CE/ZLevels/Core/EntitySystems/CESharedZLevelsSystem.WallCollision.cs`](../../../Content.Shared/_CE/ZLevels/Core/EntitySystems/CESharedZLevelsSystem.WallCollision.cs): retain the contacted obstacle for crash ploughing.
 - [`Content.Shared/_CE/ZLevels/Flight/CESharedZFlightSystem.Controllable.cs`](../../../Content.Shared/_CE/ZLevels/Flight/CESharedZFlightSystem.Controllable.cs): a refused take-off (orbit) must not leave the preventive visuals running
@@ -865,7 +906,7 @@ left dirty, and built again when someone comes near or a path is asked for acros
   - no fresh arc mid-air.
   - a long throw peaked above a level and landed on the one over it
 - [`Content.Shared/_Mono/ForceParent/ForceParentSystem.cs`](../../../Content.Shared/_Mono/ForceParent/ForceParentSystem.cs): the pin isn't networked, so a client applying a body's state must not re-parent it to nothing.
-- [`Content.Shared/CCVar/CCVars.Game.cs`](../../../Content.Shared/CCVar/CCVars.Game.cs): defaults to MonoStandard (was nfpirate), whose round start spawns the star system.
+- [`Content.Shared/CCVar/CCVars.Game.cs`](../../../Content.Shared/CCVar/CCVars.Game.cs): defaults to WGContestedSector (was nfpirate), whose round start spawns the star system.
 - [`Content.Shared/Maps/TileSystem.cs`](../../../Content.Shared/Maps/TileSystem.cs): lattice laid on a planet's ground gives the ground back, not a hole through the world.
 - [`Content.Shared/Movement/Systems/SharedJetpackSystem.cs`](../../../Content.Shared/Movement/Systems/SharedJetpackSystem.cs)
   - the condition continues on the next line.
@@ -898,6 +939,7 @@ left dirty, and built again when someone comes near or a path is asked for acros
 - [`Resources/Prototypes/_Mono/Entities/Mobs/Chimera/biomass.yml`](../../../Resources/Prototypes/_Mono/Entities/Mobs/Chimera/biomass.yml): prevent action-spawned biomass from colonizing planets, too.
 - [`Resources/Prototypes/_NF/Guidebook/nf14.yml`](../../../Resources/Prototypes/_NF/Guidebook/nf14.yml): planet flight guide under piloting
 - [`Resources/Prototypes/_NF/Loadouts/contractor_loadout_groups.yml`](../../../Resources/Prototypes/_NF/Loadouts/contractor_loadout_groups.yml): planetary clock and weather HUD.
+- [`Resources/Prototypes/Entities/foldable.yml`](../../../Resources/Prototypes/Entities/foldable.yml): thrown folding chairs, body bags and tables fall through a planet's air layers like items.
 - [`Resources/Prototypes/Entities/Mobs/Species/moth.yml`](../../../Resources/Prototypes/Entities/Mobs/Species/moth.yml): z-level flight is back on, which Monolith#4812 turned off
 - [`Resources/Prototypes/Entities/Objects/Vehicles/buckleable.yml`](../../../Resources/Prototypes/Entities/Objects/Vehicles/buckleable.yml): vehicles and their riders leave temporary flight maps through normal z-level physics.
 - [`Resources/Prototypes/Entities/Structures/Machines/lathe.yml`](../../../Resources/Prototypes/Entities/Structures/Machines/lathe.yml): landing thruster kits and parachutes.

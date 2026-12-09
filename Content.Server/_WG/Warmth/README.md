@@ -15,13 +15,17 @@ bodies only.
 Halfway from normal to the line where Wolfmed harms the body (`wg.warmth.warning_share`), the warning signs start:
 shivering or sweating messages, a visible shiver emote or sweat popup, a 10% (cold) or 5% (heat) slowdown and a frost
 or heat-shimmer screen effect that grows toward the harm line. The skin nearing its own damage threshold warns too.
+The messages and the sweat popup are `WGWarmthComponent` fields, so a species that does not sweat (the Moyo) gives
+its own.
 
 Rain and snow soak a body standing in the open (heavy rain in a minute, a blizzard in two); it dries over ten minutes
 in the open, faster under cover and much faster by a fire. Wet clothes lose up to 50% more heat, and wind on an open
 tile up to twice as much (`wg.warmth.wet_cooling`, `wg.warmth.wind_chill_per_speed`, `wg.warmth.wind_chill_max`).
 Lit fires warm bodies directly through Mono's `EntityRadiusHeater`, now on bonfires, fireplaces, burning barrels,
 braziers (while burning) and running space heaters, with a limit at body temperature so a fire never burns.
-Clothing with `TemperatureProtection` says on examine how cold it keeps you warm to on its own.
+Clothing with `TemperatureProtection` says on examine how cold it keeps you warm to on its own. A body that cooks in its
+own heat names a line (`ownHeatTrapped`) that clothing letting through less than `ownHeatBelow` of its heat says to it
+in place of the heat lines, which are about the air (the Moyo: running in such clothing cooks it).
 
 Measured (WarmthTest, unprotected human, -16 °C blizzard): chilly at once, warnings at 250 s, Downed at 565 s, so
 about five minutes of warning and no cold damage before it. In a winter coat, or by a bonfire, the body stays

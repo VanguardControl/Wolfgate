@@ -14,6 +14,9 @@
   - WGMeridianLoadoutClothingUnderRankSecurityDetectiveKim
   - WGMeridianLoadoutClothingUnderRankSecurityDetectiveRunner
   # WOLFGATE END
+  # WOLFGATE(Moyo) START: the Moyo wardrobe, for every species
+  - WGLoadoutMoyoAbyssSuit
+  # WOLFGATE END
   fallbacks:
   - NFDetectiveClothingUniformJumpsuitDetective
   - NFDetectiveClothingUniformJumpskirtDetective
