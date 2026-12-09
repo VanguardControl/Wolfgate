@@ -300,15 +300,13 @@ module that grips the void like magboots grip a hull.
 - [`Resources/Prototypes/_Mono/Recipes/Lathes/clothing-modsuit.yml`](../../../Resources/Prototypes/_Mono/Recipes/Lathes/clothing-modsuit.yml): prints the plating instead of the suit
 - [`Resources/Prototypes/_Mono/Recipes/Lathes/Factions/equipment_ussp.yml`](../../../Resources/Prototypes/_Mono/Recipes/Lathes/Factions/equipment_ussp.yml): prints the plating instead of the suit
 - [`Resources/Prototypes/_Mono/Research/USSP/ussp_suits.yml`](../../../Resources/Prototypes/_Mono/Research/USSP/ussp_suits.yml): unlocks platings instead of suits
-- [`Resources/Prototypes/_NF/Catalog/Fills/Crates/expeditions_loot.yml`](../../../Resources/Prototypes/_NF/Catalog/Fills/Crates/expeditions_loot.yml)
-  - the crate holds the plating instead of the suit
-  - modsuits come only from Proteans, so the crate holds the plating
+- [`Resources/Prototypes/_NF/Catalog/Fills/Crates/expeditions_loot.yml`](../../../Resources/Prototypes/_NF/Catalog/Fills/Crates/expeditions_loot.yml): modsuits come only from Proteans, so the crate holds the hardsuit
 - [`Resources/Prototypes/_NF/Entities/Markers/Spawners/Random/dungeon_items_engineering.yml`](../../../Resources/Prototypes/_NF/Entities/Markers/Spawners/Random/dungeon_items_engineering.yml): modsuits come only from Proteans, so dungeons drop the plating
 - [`Resources/Prototypes/_NF/Loadouts/contractor_loadout_groups.yml`](../../../Resources/Prototypes/_NF/Loadouts/contractor_loadout_groups.yml): Add sanitater and standard modsuit to loadouts
-- [`Resources/Prototypes/_NF/Recipes/Lathes/clothing-eva.yml`](../../../Resources/Prototypes/_NF/Recipes/Lathes/clothing-eva.yml): prints the plating instead of the suit
+- [`Resources/Prototypes/_NF/Recipes/Lathes/clothing-eva.yml`](../../../Resources/Prototypes/_NF/Recipes/Lathes/clothing-eva.yml): prints the hardsuit it is named for, not the modsuit
 - [`Resources/Prototypes/_NF/Research/industrial.yml`](../../../Resources/Prototypes/_NF/Research/industrial.yml): shells, parts and cores are no longer researched
-- [`Resources/Prototypes/Catalog/Fills/Lockers/engineer.yml`](../../../Resources/Prototypes/Catalog/Fills/Lockers/engineer.yml): modsuits come only from Proteans, so lockers hold the plating
-- [`Resources/Prototypes/Catalog/Fills/Lockers/suit_storage.yml`](../../../Resources/Prototypes/Catalog/Fills/Lockers/suit_storage.yml): modsuits come only from Proteans, so suit storage holds the plating
+- [`Resources/Prototypes/Catalog/Fills/Lockers/engineer.yml`](../../../Resources/Prototypes/Catalog/Fills/Lockers/engineer.yml): modsuits come only from Proteans, so lockers hold the hardsuit
+- [`Resources/Prototypes/Catalog/Fills/Lockers/suit_storage.yml`](../../../Resources/Prototypes/Catalog/Fills/Lockers/suit_storage.yml): modsuits come only from Proteans, so suit storage holds the hardsuit
 - [`Resources/Prototypes/Entities/Objects/Power/powercells.yml`](../../../Resources/Prototypes/Entities/Objects/Power/powercells.yml)
   - MODsuit cores reject medium power cages.
   - MODsuit cores reject high power cages.

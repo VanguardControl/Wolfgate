@@ -90,7 +90,7 @@
   - type: StorageFill
     contents:
       # - id: ClothingModsuitAtmostechPowerCell # Goob edit
-      - id: ModsuitPlatingAtmostech # WOLFGATE(Modsuits): modsuits come only from Proteans, so lockers hold the plating
+      - id: ClothingOuterHardsuitAtmos # WOLFGATE(Modsuits): modsuits come only from Proteans, so lockers hold the hardsuit
       - id: OxygenTankFilled
       - id: NitrogenTankFilled
       - id: ClothingMaskGasAtmos
