@@ -32,6 +32,9 @@ A character gets an augment three ways:
   A purchase has one mark: a printed or cloned copy has none, is priced like any part and ends with the round; selling
   in the creator removes the mark from the part still in the body; and a character can't sell a part that has left
   its body. A body left behind by `ghostrespawn` keeps its marks for whoever loots it.
+  An upgrade in a torso or head comes out by the Extract Augment surgery (`WGSurgeryExtractAugment`,
+  `WGAugmentSystem.Extract.cs`): it is drawn out sealed in its own autosurgeon, spent, which takes the part's paid
+  mark and sells like a severed part; its owner is told (`wg-augments-extracted`).
 - **Buying it in a round** from the faction lathes, uplinks or loadouts, as before, and installing it. That
   hardware is unmarked, so it works for the round and is gone at its end: only paid-for hardware persists, so a
   printed J.W.L arm or an uplink Sandevistan can't stand in for the creator's price.
@@ -269,6 +272,7 @@ scratch, so an unpicked augment comes off it.
 - [`Content.Server/_WG/Augments/WGAugmentScavengeSpawnerComponent.cs`](WGAugmentScavengeSpawnerComponent.cs)
 - [`Content.Server/_WG/Augments/WGAugmentSpawnSlot.cs`](WGAugmentSpawnSlot.cs)
 - [`Content.Server/_WG/Augments/WGAugmentSystem.cs`](WGAugmentSystem.cs)
+- [`Content.Server/_WG/Augments/WGAugmentSystem.Extract.cs`](WGAugmentSystem.Extract.cs)
 - [`Content.Server/_WG/Augments/WGAugmentSystem.Paid.cs`](WGAugmentSystem.Paid.cs)
 - [`Content.Server/_WG/Augments/WGAugmentSystem.Persistence.cs`](WGAugmentSystem.Persistence.cs)
 - [`Content.Server/_WG/Augments/WGAugmentSystem.Scavenge.cs`](WGAugmentSystem.Scavenge.cs)
@@ -296,6 +300,7 @@ scratch, so an unpicked augment comes off it.
 - [`Content.Shared/_WG/Augments/WGAdrenalBoosterComponent.cs`](../../../Content.Shared/_WG/Augments/WGAdrenalBoosterComponent.cs)
 - [`Content.Shared/_WG/Augments/WGApplyAugmentsEvent.cs`](../../../Content.Shared/_WG/Augments/WGApplyAugmentsEvent.cs)
 - [`Content.Shared/_WG/Augments/WGAugmentChoice.cs`](../../../Content.Shared/_WG/Augments/WGAugmentChoice.cs)
+- [`Content.Shared/_WG/Augments/WGAugmentExtraction.cs`](../../../Content.Shared/_WG/Augments/WGAugmentExtraction.cs)
 - [`Content.Shared/_WG/Augments/WGAugmentLayout.cs`](../../../Content.Shared/_WG/Augments/WGAugmentLayout.cs)
 - [`Content.Shared/_WG/Augments/WGAugmentPlace.cs`](../../../Content.Shared/_WG/Augments/WGAugmentPlace.cs)
 - [`Content.Shared/_WG/Augments/WGAugmentPrototype.cs`](../../../Content.Shared/_WG/Augments/WGAugmentPrototype.cs)
@@ -361,6 +366,7 @@ scratch, so an unpicked augment comes off it.
 - [`Content.IntegrationTests/Tests/_WG/Augments/AugmentCyberChestTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Augments/AugmentCyberChestTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Augments/AugmentDropRetractTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Augments/AugmentDropRetractTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Augments/AugmentEditorTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Augments/AugmentEditorTest.cs)
+- [`Content.IntegrationTests/Tests/_WG/Augments/AugmentExtractionTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Augments/AugmentExtractionTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Augments/AugmentHaloBurstTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Augments/AugmentHaloBurstTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Augments/AugmentHoloProjectorTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Augments/AugmentHoloProjectorTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Augments/AugmentHudEyesTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Augments/AugmentHudEyesTest.cs)
@@ -393,6 +399,7 @@ scratch, so an unpicked augment comes off it.
 - [`Resources/Prototypes/_WG/Augments/parts.yml`](../../../Resources/Prototypes/_WG/Augments/parts.yml)
 - [`Resources/Prototypes/_WG/Augments/shapes.yml`](../../../Resources/Prototypes/_WG/Augments/shapes.yml)
 - [`Resources/Prototypes/_WG/Augments/styles.yml`](../../../Resources/Prototypes/_WG/Augments/styles.yml)
+- [`Resources/Prototypes/_WG/Augments/surgery.yml`](../../../Resources/Prototypes/_WG/Augments/surgery.yml)
 - [`Resources/Prototypes/_WG/Augments/trait_slots.yml`](../../../Resources/Prototypes/_WG/Augments/trait_slots.yml)
 
 ### Localization

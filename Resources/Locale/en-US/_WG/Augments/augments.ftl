@@ -40,6 +40,10 @@ wg-augments-forfeit-dead = {$name} didn't make it through the round alive in the
 wg-augments-stolen = Cyberware cut out of {$name} belongs to someone else now: {$augments}.
 wg-augments-severed = {$name} has lost a part carrying their cyberware: {$augments}. Get it reattached before the shift ends, or the cyberware is lost.
 wg-augments-destroyed = Cyberware cut out of {$name} was destroyed or sold off before it could be reattached: {$augments}. You'll have to buy it again in the character creator.
+wg-augments-extracted = Cyberware was taken out of {$name} by surgery, sealed in a spent autosurgeon: {$augments}. It can't be fitted again, so it's lost to this character at the end of the shift.
+wg-augments-extracted-surgeon = You draw the implant out into {THE($item)}.
+ent-WGSurgeryExtractAugment = Extract Augment
+ent-WGAugmentStepExtractUpgrade = Draw out the implant
 
 wg-augment-slot-head = Head
 wg-augment-slot-chest = Chest
