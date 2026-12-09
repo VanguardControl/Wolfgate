@@ -29,6 +29,11 @@
   stations:
     Leviathan:
       stationProto: StandardFrontierVessel
+      # WOLFGATE(ShipShields) START: its broadside guns heat the hull at 15% of their damage, as the RAC-30 and AC-35 do
+      gridComponents:
+      - type: WGShipFireHeat
+        damageShare: 0.15
+      # WOLFGATE END
       components:
         - type: StationNameSetup
           mapNameTemplate: 'Leviathan VG{1}'

@@ -1,4 +1,5 @@
 using Content.Shared._WG.LandingGuide;
+using Content.Shared._WG.Planets;
 using Content.Shared.Shuttles.Components;
 using Robust.Shared.Map.Components;
 
@@ -47,6 +48,40 @@ public sealed partial class CEZLevelsSystem
                     _popup.PopupEntity(Loc.GetString("wg-flight-landing-blocked"), console, pilotUid);
             }
         }
+        return blocked;
+    }
+
+    /// <summary>
+    /// True when a hull descending onto a planet's air layer would come down on floor there: an upper storey or roof of
+    /// a building on the ground. The descend input is refused and its pilots told why, as a blocked set-down is.
+    /// </summary>
+    public bool WgRefusesDescentOntoFloor(EntityUid grid, HashSet<EntityUid> transitSet, EntityUid plane)
+    {
+        if (WgIsGroundLayer(plane) || !HasComp<WGPlanetLayerComponent>(plane))
+            return false;
+
+        var blocked = false;
+        foreach (var member in transitSet)
+        {
+            if (TryComp<MapGridComponent>(member, out var hullGrid)
+                && _wgLandingSurvey.FloorUnder((member, hullGrid), plane))
+            {
+                blocked = true;
+                break;
+            }
+        }
+
+        if (blocked && _timing.CurTime >= _wgNextLandingRefusal.GetValueOrDefault(grid))
+        {
+            _wgNextLandingRefusal[grid] = _timing.CurTime + WGLandingRefusalCooldown;
+            var pilots = EntityQueryEnumerator<PilotComponent>();
+            while (pilots.MoveNext(out var pilotUid, out var pilot))
+            {
+                if (pilot.Console is { } console && !TerminatingOrDeleted(console) && transitSet.Contains(Transform(console).GridUid ?? EntityUid.Invalid))
+                    _popup.PopupEntity(Loc.GetString("wg-flight-descent-floor-blocked"), console, pilotUid);
+            }
+        }
+
         return blocked;
     }
 

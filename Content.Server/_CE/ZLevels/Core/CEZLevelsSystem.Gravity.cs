@@ -320,6 +320,8 @@ public sealed partial class CEZLevelsSystem
         else
         {
             var input = GetConvoyVerticalInput(convoy);
+            if (input < 0f && WgRefusesDescentOntoFloor(grid, transitSet, groundMapBelow)) // WOLFGATE(Planets): no descending onto a building's upper floor
+                input = 0f;
             var accel = GetVerticalThrustAccel(grid);
             var damp = Math.Max(accel, HoverDampAccel);
 

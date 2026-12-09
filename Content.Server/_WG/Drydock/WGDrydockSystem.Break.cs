@@ -617,10 +617,13 @@ public sealed partial class WGDrydockSystem
         return pay.BreakYield.TryGetValue(material, out var share) ? share : pay.BreakDefaultYield;
     }
 
-    /// <summary>Whether a stripped entity comes off whole as salvaged hardware: a gun on a hardpoint.</summary>
-    private bool IsSalvagedWhole(EntityUid uid)
+    /// <summary>
+    /// Whether a stripped entity comes off whole as salvaged hardware: a gun on a hardpoint that can be wrenched. One
+    /// that can't (an ADS-only gun) could never be moved or sold once unpacked, so it is scrapped for materials.
+    /// </summary>
+    public bool IsSalvagedWhole(EntityUid uid)
     {
-        return HasComp<HardpointAnchorableOnlyComponent>(uid);
+        return HasComp<HardpointAnchorableOnlyComponent>(uid) && HasComp<AnchorableComponent>(uid);
     }
 
     /// <summary>

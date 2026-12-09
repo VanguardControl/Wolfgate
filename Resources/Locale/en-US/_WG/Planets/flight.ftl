@@ -45,6 +45,7 @@ wg-flight-hint-orbit = Hold descend to enter the atmosphere.
 
 ## Descent gates
 wg-flight-landing-blocked = Can't set down here. There's something solid under the hull.
+wg-flight-descent-floor-blocked = Can't descend here. A building's upper floor is under the hull.
 wg-flight-busy = This hull is already under way.
 wg-flight-descent-refused = Atmospheric entry refused.
 wg-flight-lift-warning = Lift is only { $percent }%. Use Enter atmosphere on the console to descend anyway.
