@@ -60,9 +60,37 @@ public sealed partial class WGNanomassComponent : Component
     [DataField]
     public float HealCost = 0.2f;
 
-    /// <summary>Damage healed at once when someone else feeds the Protean.</summary>
+    /// <summary>How long the Protean takes to absorb something itself.</summary>
+    [DataField]
+    public TimeSpan AbsorbDelay = TimeSpan.FromSeconds(1);
+
+    /// <summary>How long someone else takes to feed the Protean, as long as force-feeding a drink.</summary>
+    [DataField]
+    public TimeSpan FeedDelay = TimeSpan.FromSeconds(3);
+
+    /// <summary>Damage a feeding adds to <see cref="Digesting"/>, healed over the following seconds.</summary>
     [DataField]
     public float FedHeal = 20f;
+
+    /// <summary>Most healing feedings can bank in <see cref="Digesting"/>.</summary>
+    [DataField]
+    public float DigestMax = 40f;
+
+    /// <summary>Damage healed per second from <see cref="Digesting"/> once the ramp is done.</summary>
+    [DataField]
+    public float DigestRate = 2f;
+
+    /// <summary>How long digestion takes to reach <see cref="DigestRate"/>. A hit starts the ramp over.</summary>
+    [DataField]
+    public TimeSpan DigestRamp = TimeSpan.FromSeconds(10);
+
+    /// <summary>Healing still owed from being fed.</summary>
+    [DataField]
+    public float Digesting;
+
+    /// <summary>When the current digestion ramp started.</summary>
+    [DataField(customTypeSerializer: typeof(TimeOffsetSerializer)), AutoPausedField]
+    public TimeSpan DigestStart;
 
     /// <summary>Mass shed as slurry per point of damage taken.</summary>
     [DataField]

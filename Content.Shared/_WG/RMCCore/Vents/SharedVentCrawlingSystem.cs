@@ -1,5 +1,6 @@
 using Content.Shared._WG.RMCCore.Map;
 using Content.Shared.Atmos;
+using Content.Shared.Atmos.Components;
 using Content.Shared.CCVar;
 using Content.Shared.DoAfter;
 using Content.Shared.Interaction;
@@ -116,12 +117,19 @@ public abstract partial class SharedVentCrawlingSystem : EntitySystem
         Dirty(vent);
     }
 
+    // WOLFGATE: RMC's later fix; turns the original direction, not the already turned one, so a pipe can be rotated twice
     private void OnVentDuctMove(Entity<VentCrawlableComponent> vent, ref MoveEvent args)
     {
-        if (vent.Comp.TravelDirection == PipeDirection.Fourway)
+        if (_net.IsClient || args.Entity.Comp2.EntityLifeStage < EntityLifeStage.MapInitialized)
             return;
 
-        vent.Comp.TravelDirection = vent.Comp.TravelDirection.RotatePipeDirection(args.NewRotation);
+        if (!args.ParentChanged && args.OldRotation == args.NewRotation)
+            return;
+
+        if (vent.Comp.OriginalTravelDirection == PipeDirection.Fourway)
+            return;
+
+        vent.Comp.TravelDirection = vent.Comp.OriginalTravelDirection.RotatePipeDirection(args.NewRotation);
         Dirty(vent);
     }
 
@@ -149,7 +157,9 @@ public abstract partial class SharedVentCrawlingSystem : EntitySystem
         if (!TryComp<VentCrawlableComponent>(vent, out var ventComp))
             return;
 
-        var container = _container.EnsureContainer<Container>(vent, ventComp.ContainerId);
+        // WOLFGATE: every pipe is crawlable here, so don't give each one a container when it anchors at startup
+        if (!_container.TryGetContainer(vent, ventComp.ContainerId, out var container))
+            return;
 
         var ents = _container.EmptyContainer(container, true);
         foreach (var en in ents)
@@ -339,6 +349,10 @@ public abstract partial class SharedVentCrawlingSystem : EntitySystem
         if (sourceVent.Comp.LayerId != destinationVent.Comp.LayerId)
             return false;
 
+        // WOLFGATE: pipes on different atmos layers share a tile without connecting; a screwdriver changes the layer at runtime
+        if (GetPipeLayer(sourceVent) != GetPipeLayer(destinationVent))
+            return false;
+
         //First vent doesn't contain direction at all
         if (!sourceVent.Comp.TravelDirection.HasDirection(direction))
             return false;
@@ -349,6 +363,14 @@ public abstract partial class SharedVentCrawlingSystem : EntitySystem
 
         //They connect from this direction
         return true;
+    }
+
+    /// <summary>
+    /// The atmos pipe layer a duct sits on; ducts without layers count as the primary one.
+    /// </summary>
+    private AtmosPipeLayer GetPipeLayer(EntityUid vent)
+    {
+        return TryComp<AtmosPipeLayersComponent>(vent, out var layers) ? layers.CurrentPipeLayer : AtmosPipeLayer.Primary;
     }
 
     private void OnVentCrawlingStart(Entity<VentCrawlingComponent> ent, ref ComponentInit args)
@@ -430,8 +452,8 @@ public abstract partial class SharedVentCrawlingSystem : EntitySystem
             if (travelled)
                 continue;
 
-            if (HasComp<VentExitComponent>(container.Owner) &&
-                vent.TravelDirection.HasDirection(PipeDirectionHelpers.ToPipeDirection(crawling.TravelDirection.Value)))
+            // WOLFGATE: vents keep their pipe's one real side instead of RMC's Fourway, so any side without a connected duct lets out
+            if (HasComp<VentExitComponent>(container.Owner))
             {
                 if (TryComp<WeldableComponent>(container.Owner, out var weld) && weld.IsWelded)
                 {

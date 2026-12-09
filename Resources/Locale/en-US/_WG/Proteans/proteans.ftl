@@ -210,3 +210,4 @@ ent-WGProteanPuddleSpillMob = puddle
     .desc = A grey, glittering spill. It moves when you aren't looking straight at it.
 ent-WGProteanMimicProjector = { wg-protean-mimic-object-name }
     .desc = { wg-protean-mimic-object-desc }
+wg-protean-feed-start-target = { $user } starts pressing { $item } into you.
