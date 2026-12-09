@@ -42,11 +42,16 @@ What a Protean is now:
   yes or no window (`WGProteanAskEui`). On yes the harness moves to the host's back with the Protean riding inside it
   (`WGProteanWornComponent`, `WGProteanHostComponent`), a weave fills an empty jumpsuit slot, and the plates deploy onto
   the host. Both of them can run the suit (`ModSuitOperatorEvent`); upkeep and soaked damage still come out of the
-  Protean. It lets go whenever it likes, and when its host goes critical, disconnects or is deleted.
-- Binding asks the host again. A bound Protean doesn't come off like a bag: the host tears it free over 10 s, or can't
-  at all with the "A Protean I wear may bind on" consent toggle on. An unbound one comes straight off.
-- Contact: each part slot the Protean fills with nothing of the host's under it, and the weave, saves 6% upkeep and
-  seals 6% faster. The host feeds it by using material on the harness. Three assists on one 60 s cooldown: movement
+  Protean. It lets go whenever it likes, before it collapses, and when its host is deleted. However the harness comes
+  off the host (the host, a stripper, a forced unequip), the Protean lets go with it and wears it again at the host's
+  feet. Deleting a worn Protean deletes its harness and leaves the host as they were.
+- Binding asks the host again, one window at a time, and only binds the host it asked. A bound Protean doesn't come
+  off like a bag: the host tears it free over 10 s, or can't at all with the "A Protean I wear may bind on" consent
+  toggle on. An unbound one comes straight off. A host going critical or disconnecting, or the Protean's own player
+  leaving, only clears the binding: the Protean stays on and the suit stays sealed.
+- Contact, only while worn: each part slot the Protean fills with nothing of the host's under it, and the weave, saves
+  6% upkeep and seals 6% faster. The host feeds it by using material on the harness. Three assists on one 60 s
+  cooldown, kept on the Protean across wearings and ended when it leaves: movement
   (7 s, faster, hands held still), medical (60 s, quicker treatment and carrying; one marked line in
   `HealingSystem.cs`), construction (60 s, quicker tools). A host's plates show the Protean's accent in their seams.
 - Synthetic and locked there: `biotypeLocked` on the species makes `WGBiotypeRules.Resolve` ignore a stored Organic,
