@@ -132,3 +132,49 @@
         conditions:
         - !type:WGRestoresBlood
         amount: 0.4
+
+# Transfusion (WGBloodChemistrySystem.Transfusion.cs). Universal globin is what a universal globin pack holds. By needle
+# it goes straight into the blood; left in the chemical stream it turns into blood as it metabolises. The amount equals
+# the rate, and ModifyBloodLevel scales by the share of a tick's rate metabolised, so each unit is a unit of blood.
+- type: reagent
+  id: WGUniversalGlobin
+  name: reagent-name-wg-universal-globin
+  group: Medicine
+  desc: reagent-desc-wg-universal-globin
+  physicalDesc: reagent-physical-desc-wg-silky
+  flavor: metallic
+  color: "#B500B5"
+  metabolisms:
+    Medicine:
+      metabolismRate: 1
+      effects:
+      - !type:ModifyBloodLevel
+        amount: 1
+
+# Another chemistry's donor blood, clumped on meeting the body. Per unit metabolised: 3 Poison and a unit of the body's
+# own blood destroyed. Poison is metabolised by every organic species.
+- type: reagent
+  id: WGAgglutinatedBlood
+  name: reagent-name-wg-agglutinated-blood
+  group: Toxins
+  desc: reagent-desc-wg-agglutinated-blood
+  physicalDesc: reagent-physical-desc-clumpy
+  flavor: metallic
+  color: "#4A1E14"
+  metabolisms:
+    Poison:
+      metabolismRate: 0.5
+      effects:
+      - !type:HealthChange
+        damage:
+          types:
+            Poison: 1.5
+      - !type:WGDestroyBlood
+        amount: 0.5
+      - !type:PopupMessage
+        type: Local
+        visualType: MediumCaution
+        messages: [ "generic-reagent-effect-sick" ]
+        probability: 0.33
+      - !type:ChemVomit
+        probability: 0.05

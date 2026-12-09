@@ -14,9 +14,24 @@ chemistry names (zombie blood, a machine's hydraulic fluid) has none. One chemis
 species no other lists. The system logs an error at load for a reagent, restoration chemical or species two chemistries
 claim.
 
-Blood packs, the IV drip, the autodoc pod and saline work as they did (the 2026-09-27 decision in
-`Docs/_WG/Wolfmed/DECISIONS.md`): there are no blood groups and no mismatch, saline still poisons an Avali, and a Moyo
-still takes nothing but deep-blue. The chemistry only decides what else rebuilds blood.
+There are no blood groups (the 2026-09-27 decision in `Docs/_WG/Wolfmed/DECISIONS.md`): the chemistry decides what
+rebuilds blood and which donor blood a body takes. The pack (entity, tag and stack `Bloodpack`) is the universal globin
+pack; by hand, on the drip and in the pod it gives the body's own blood as before. Saline still poisons an Avali, and a
+Moyo still takes nothing but deep-blue.
+
+**Transfusion.** `WGBloodChemistrySystem.Transfuse` (`WGBloodChemistrySystem.Transfusion.cs`) takes what a needle puts
+straight into the blood out of a solution, up to what fits, and leaves the rest for the chemical stream. The drip's
+`InjectSolution` and the syringe (`InjectorSystem.TryInject`, one marked hook) call it; the hypospray and the pod's
+beakers don't. It skips a hemophage, a Moyo, a body with no chemistry and one packs don't treat. `WGUniversalGlobin`
+becomes the body's own blood a unit for a unit, and in the chemical stream converts the same way as it metabolises
+(Medicine, `ModifyBloodLevel` equal to its rate). Matched donor blood, the chemistry's `reagent` or `otherReagents`,
+goes in as volume and heals `DonorBloodlossHealPerUnit` (0.3) Bloodloss a unit through `WolfmedDamageableSystem`, as
+deep-blue does. Another chemistry's blood becomes `WGAgglutinatedBlood` in the chemical stream: Poison, 3 Poison and a
+unit of blood destroyed (`WGDestroyBlood`) per unit. Matching is on reagent id; a chemistry with `donor: false`
+(Gluten, whose reagent is sugar) is neither. `WGGlobinPackSystem` pours one pack into an open refillable container as
+globin, the pack's `Healing.ModifyBloodLevel` in units, only if it all fits; it runs before `HealingSystem` on
+AfterInteract, and the plasma reserve takes a pack used on a suit on InteractUsing, before either. The recipe is
+`reactions.yml`.
 
 **Restoration chemicals.** Each one carries a `ModifyBloodLevel` in its own reagent prototype, gated by the
 `WGRestoresBlood` condition, which passes when the reagent being metabolised is in the body's chemistry's `restoration`
@@ -73,6 +88,9 @@ rhesus groups, their compatibility tables or transfusion rejection. The source c
   Melanocruorin) and the manganese reagent: [NovaSector #5195](https://github.com/NovaSector/NovaSector/pull/5195) by
   Bloop (vinylspiders).
 
+- The universal globin pack sprite (`Resources/Textures/_WG/BloodChemistry/globin_pack.rsi`) is the wallening
+  blood pack from DeltaV's `medical.rsi`, recoloured magenta: CC-BY-SA-3.0, credited in its `meta.json`.
+
 Coboglobin, Haemovanadin, Cryoglobin, the natural routes and the chemistries of the species bloods are Wolfgate's.
 The species bloods are named for what restores them (Argentaglobin for silver, Auroglobin for gold, Sulfoglobin for
 sulfur, Ammonoglobin for ammonia) or for what they are (Cytoplasm, Phytoglobin, Gluten). Only the chemistries carry
@@ -85,6 +103,7 @@ these names; the blood reagents keep their own.
 
 ### Server
 
+- [`Content.Server/_WG/BloodChemistry/EntityEffects/WGDestroyBlood.cs`](EntityEffects/WGDestroyBlood.cs)
 - [`Content.Server/_WG/BloodChemistry/EntityEffects/WGLightExposure.cs`](EntityEffects/WGLightExposure.cs)
 - [`Content.Server/_WG/BloodChemistry/EntityEffects/WGResting.cs`](EntityEffects/WGResting.cs)
 - [`Content.Server/_WG/BloodChemistry/EntityEffects/WGRestoresBlood.cs`](EntityEffects/WGRestoresBlood.cs)
@@ -92,10 +111,13 @@ these names; the blood reagents keep their own.
 - [`Content.Server/_WG/BloodChemistry/WGBloodChemistryComponent.cs`](WGBloodChemistryComponent.cs)
 - [`Content.Server/_WG/BloodChemistry/WGBloodChemistrySystem.cs`](WGBloodChemistrySystem.cs)
 - [`Content.Server/_WG/BloodChemistry/WGBloodChemistrySystem.Routes.cs`](WGBloodChemistrySystem.Routes.cs)
+- [`Content.Server/_WG/BloodChemistry/WGBloodChemistrySystem.Transfusion.cs`](WGBloodChemistrySystem.Transfusion.cs)
 - [`Content.Server/_WG/BloodChemistry/WGBloodMealActiveComponent.cs`](WGBloodMealActiveComponent.cs)
 - [`Content.Server/_WG/BloodChemistry/WGBloodMealDrainModifierComponent.cs`](WGBloodMealDrainModifierComponent.cs)
 - [`Content.Server/_WG/BloodChemistry/WGBloodMealInsulationComponent.cs`](WGBloodMealInsulationComponent.cs)
 - [`Content.Server/_WG/BloodChemistry/WGBloodMealSystem.cs`](WGBloodMealSystem.cs)
+- [`Content.Server/_WG/BloodChemistry/WGGlobinPackComponent.cs`](WGGlobinPackComponent.cs)
+- [`Content.Server/_WG/BloodChemistry/WGGlobinPackSystem.cs`](WGGlobinPackSystem.cs)
 
 ### Shared
 
@@ -120,6 +142,7 @@ these names; the blood reagents keep their own.
 - [`Content.IntegrationTests/Tests/_WG/BloodChemistry/BloodChemistryPrototypeTest.cs`](../../../Content.IntegrationTests/Tests/_WG/BloodChemistry/BloodChemistryPrototypeTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/BloodChemistry/BloodChemistryRestorationTest.cs`](../../../Content.IntegrationTests/Tests/_WG/BloodChemistry/BloodChemistryRestorationTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/BloodChemistry/BloodChemistryRouteTest.cs`](../../../Content.IntegrationTests/Tests/_WG/BloodChemistry/BloodChemistryRouteTest.cs)
+- [`Content.IntegrationTests/Tests/_WG/BloodChemistry/BloodChemistryTransfusionTest.cs`](../../../Content.IntegrationTests/Tests/_WG/BloodChemistry/BloodChemistryTransfusionTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/BloodChemistry/BloodMealPrototypeTest.cs`](../../../Content.IntegrationTests/Tests/_WG/BloodChemistry/BloodMealPrototypeTest.cs)
 
 ### Unit tests
@@ -132,6 +155,7 @@ these names; the blood reagents keep their own.
 - [`Resources/Prototypes/_WG/BloodChemistry/guidebook.yml`](../../../Resources/Prototypes/_WG/BloodChemistry/guidebook.yml)
 - [`Resources/Prototypes/_WG/BloodChemistry/jugs.yml`](../../../Resources/Prototypes/_WG/BloodChemistry/jugs.yml)
 - [`Resources/Prototypes/_WG/BloodChemistry/meals.yml`](../../../Resources/Prototypes/_WG/BloodChemistry/meals.yml)
+- [`Resources/Prototypes/_WG/BloodChemistry/reactions.yml`](../../../Resources/Prototypes/_WG/BloodChemistry/reactions.yml)
 - [`Resources/Prototypes/_WG/BloodChemistry/reagents.yml`](../../../Resources/Prototypes/_WG/BloodChemistry/reagents.yml)
 
 ### Localization
@@ -143,6 +167,11 @@ these names; the blood reagents keep their own.
 - [`Resources/Locale/en-US/_WG/BloodChemistry/meals.ftl`](../../../Resources/Locale/en-US/_WG/BloodChemistry/meals.ftl)
 - [`Resources/Locale/en-US/_WG/BloodChemistry/reagents.ftl`](../../../Resources/Locale/en-US/_WG/BloodChemistry/reagents.ftl)
 - [`Resources/Locale/en-US/_WG/BloodChemistry/text.ftl`](../../../Resources/Locale/en-US/_WG/BloodChemistry/text.ftl)
+- [`Resources/Locale/en-US/_WG/BloodChemistry/transfusion.ftl`](../../../Resources/Locale/en-US/_WG/BloodChemistry/transfusion.ftl)
+
+### Textures
+
+- [`Resources/Textures/_WG/BloodChemistry/globin_pack.rsi/`](../../../Resources/Textures/_WG/BloodChemistry/globin_pack.rsi/)
 
 ### Guidebook
 
@@ -165,11 +194,19 @@ these names; the blood reagents keep their own.
 - [`Content.Server/Body/Systems/BloodstreamSystem.cs`](../../Body/Systems/BloodstreamSystem.cs)
   - natural blood routes
   - the body's chemistry adds its natural route
+- [`Content.Server/Chemistry/EntitySystems/InjectorSystem.cs`](../../Chemistry/EntitySystems/InjectorSystem.cs)
+  - globin and donor blood go into the blood, the rest on to the chemical stream
+  - the amount injected, counted before the transfusion takes its share
 - [`Content.Server/Database/ServerDbBase.cs`](../../Database/ServerDbBase.cs)
 - [`Content.Server/Medical/HealthAnalyzerSystem.cs`](../../Medical/HealthAnalyzerSystem.cs): the body's blood chemistry
 - [`Content.Shared/MedicalScanner/HealthAnalyzerScannedUserMessage.cs`](../../../Content.Shared/MedicalScanner/HealthAnalyzerScannedUserMessage.cs): the body's blood chemistry, null when its blood has none
 - [`Content.Shared/Preferences/HumanoidCharacterProfile.cs`](../../../Content.Shared/Preferences/HumanoidCharacterProfile.cs): after the biotype and traits, which can rule a pick out
+- [`Resources/Prototypes/_Mono/Entities/Structures/Machines/CrocusVendors/crocus_vendors.yml`](../../../Resources/Prototypes/_Mono/Entities/Structures/Machines/CrocusVendors/crocus_vendors.yml): the pack's new name
 - [`Resources/Prototypes/Catalog/ReagentDispensers/chemical.yml`](../../../Resources/Prototypes/Catalog/ReagentDispensers/chemical.yml): the three restoration elements the base chemicals can't make
+- [`Resources/Prototypes/Entities/Objects/Specific/Medical/healing.yml`](../../../Resources/Prototypes/Entities/Objects/Specific/Medical/healing.yml)
+  - the pack holds universal globin, a real fluid
+  - the magenta globin pack
+  - one pack pours into an open container as universal globin
 - [`Resources/Prototypes/Guidebook/medical.yml`](../../../Resources/Prototypes/Guidebook/medical.yml): each blood, what restores it and how it regenerates
 - [`Resources/Prototypes/Reagents/botany.yml`](../../../Resources/Prototypes/Reagents/botany.yml)
   - restores the blood chemistries that name it; Food, which a diona's stomach takes up
@@ -192,5 +229,7 @@ these names; the blood reagents keep their own.
   - oxygen in the bloodstream restores the blood chemistries that name it; lungs only take Gas
   - liquid nitrogen doesn't chill the bodies it restores
   - nitrogen restores the blood chemistries that name it; in Poison so it isn't cleared faster
+- [`Resources/Prototypes/Stacks/medical_stacks.yml`](../../../Resources/Prototypes/Stacks/medical_stacks.yml): the universal globin pack, its name and its magenta icon
+- [`Resources/ServerInfo/Guidebook/Medical/MedicalDoctor.xml`](../../../Resources/ServerInfo/Guidebook/Medical/MedicalDoctor.xml): the blood pack is the universal globin pack
 
 <!-- WOLFGATE-GENERATED END -->

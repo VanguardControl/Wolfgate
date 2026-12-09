@@ -33,6 +33,13 @@ public sealed partial class WGBloodChemistryPrototype : IPrototype
     [DataField]
     public List<ProtoId<ReagentPrototype>> OtherReagents = new();
 
+    /// <summary>
+    /// Whether its reagents count as donor blood when injected: the patient's own blood if they share the chemistry,
+    /// agglutinating blood if not. False for a blood that is an ordinary chemical too, like gingerbread's sugar.
+    /// </summary>
+    [DataField]
+    public bool Donor = true;
+
     /// <summary>Whether players may pick it in the character editor.</summary>
     [DataField]
     public bool Pickable;

@@ -126,7 +126,8 @@
   - !type:WGBloodRouteDiet
     reagents: [ UncookedAnimalProteins ]
 
-# Locked with no chemical or route, so a gingerbread character has no other blood to pick.
+# Locked with no chemical or route, so a gingerbread character has no other blood to pick. Its sugar is no donor
+# blood: injected into anyone, gingerbread included, it stays a chemical.
 - type: wgBloodChemistry
   id: WGBloodChemistryGluten
   name: wg-blood-chemistry-gluten-name
@@ -135,6 +136,7 @@
   reagent: Sugar
   species: [ Gingerbread ]
   locked: true
+  donor: false
   restoration: []
   routes: []
 
@@ -148,6 +150,7 @@
   reagent: WGDeepBlue
   species: [ WGMoyo ]
   locked: true
+  donor: false # the Moyo module decides what deep-blue does in another body
   restoration: []
   routes: []
 
