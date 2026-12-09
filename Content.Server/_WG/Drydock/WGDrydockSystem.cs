@@ -6,6 +6,7 @@ using Content.Server._NF.Bank;
 using Content.Server._WG.Planets.Flight;
 using Content.Server._WG.TradeGoods.Systems;
 using Content.Server.Cargo.Systems;
+using Content.Server.Construction.Components;
 using Content.Server.Destructible;
 using Content.Server.Popups;
 using Content.Server.Preferences.Managers;
@@ -509,6 +510,9 @@ public sealed partial class WGDrydockSystem : EntitySystem
         // Only a drifting or debris original can still be here; remove it before rebuilding.
         if (TryGetOriginal(spec, out var original))
             QueueDel(original);
+
+        // What is left of a broken or dismantled machine on the spot gives way to the rebuilt one.
+        ClearMachineFrames(ship, _hull.TileOf(ship, spec.LocalPosition));
 
         var entity = Spawn(data.EntityPalette[spec.ProtoIndex].Id, new EntityCoordinates(ship, spec.LocalPosition));
         _transform.SetLocalRotation(entity, spec.Rotation);
@@ -1174,11 +1178,38 @@ public sealed partial class WGDrydockSystem : EntitySystem
         return grid == null || grid != ship && _hull.IsDebrisOf(grid, ship);
     }
 
-    /// <summary>Whether something anchored since holds a snapshot entity's spot, such as a gun swapped onto its hardpoint.</summary>
+    /// <summary>
+    /// Whether something anchored since holds a snapshot entity's spot, such as a gun swapped onto its hardpoint. A
+    /// machine frame doesn't: it is what is left of a machine that was broken or taken apart, and the rebuild replaces it.
+    /// </summary>
     private bool IsSpotTaken(EntityUid ship, ShipRepairDataComponent data, ShipRepairChunk chunk, ShipRepairEntitySpecifier spec)
     {
         return TryComp<MapGridComponent>(ship, out var grid) &&
-            _hull.IsSpotTaken((ship, grid), data.EntityPalette[spec.ProtoIndex], _hull.TileOf(ship, spec.LocalPosition), data, chunk);
+            _hull.IsSpotTaken((ship, grid), data.EntityPalette[spec.ProtoIndex], _hull.TileOf(ship, spec.LocalPosition), data, chunk,
+                IsMachineFrame);
+    }
+
+    /// <summary>The frames a machine leaves when broken or taken apart.</summary>
+    private static readonly HashSet<string> MachineFrames = new() { "MachineFrame", "UnfinishedMachineFrame", "MachineFrameDestroyed" };
+
+    /// <summary>Whether an entity is a machine frame, with or without a board.</summary>
+    private bool IsMachineFrame(EntityUid uid)
+    {
+        return HasComp<MachineFrameComponent>(uid) || Prototype(uid)?.ID is { } id && MachineFrames.Contains(id);
+    }
+
+    /// <summary>Deletes the machine frames anchored on a tile, with whatever is in them.</summary>
+    private void ClearMachineFrames(EntityUid ship, Vector2i tile)
+    {
+        if (!TryComp<MapGridComponent>(ship, out var grid))
+            return;
+
+        var anchored = _map.GetAnchoredEntitiesEnumerator(ship, grid, tile);
+        while (anchored.MoveNext(out var uid))
+        {
+            if (IsMachineFrame(uid.Value))
+                QueueDel(uid.Value);
+        }
     }
 
     /// <summary>Resolves a spec's recorded original entity, or false if it no longer exists.</summary>

@@ -193,6 +193,10 @@ public sealed partial class WGAdsCampaignSystem
             || Transform(target).MapID != _territory.SectorMap)
             return 0;
 
+        // A disabled or berthed vessel ends a hunt the next tick, so a sweep launched for it is only one more patrol.
+        if (_status.IsDisabled(target) || _encounters.DockedAtStation(target))
+            return 0;
+
         var at = _transform.GetWorldPosition(target);
         var cell = WGSectorHex.CellOf(at, _territory.CellSize);
         var sweeps = Sweeps();
@@ -218,7 +222,9 @@ public sealed partial class WGAdsCampaignSystem
                 sent++;
         }
 
-        if (sent >= count || sweeps.Count(sweep => sweep.Comp1.Hunting) >= MaxHunting)
+        // Emergency launches go past the patrol cap, but only by as many as may hunt at once.
+        if (sent >= count || sweeps.Count(sweep => sweep.Comp1.Hunting) >= MaxHunting
+            || sweeps.Count >= SweepCap() + MaxHunting)
             return sent;
 
         foreach (var node in Nodes().OrderBy(node => Vector2.DistanceSquared(Position(node.Comp2, node.Comp1.Lead), at)))
