@@ -225,11 +225,13 @@ public sealed partial class WGProteanPlatesSystem : EntitySystem
         }
 
         var harness = _harness.GetHarness(ent)!.Value;
+        var old = harness.Comp2.Pattern?.Id ?? "none";
         var dropped = new List<EntityUid>();
         if (!_modSuit.TryReplate((harness.Owner, harness.Comp2), id, out _, dropped))
             return false;
 
         _nanomass.SpendMass(ent.Owner, pattern.ShiftCost);
+        _adminLog.Add(LogType.WGProtean, LogImpact.Low, $"{ToPrettyString(ent.Owner):player} shifted their plates from {old} to {pattern.ID}");
         var done = Loc.GetString("wg-protean-shift-done", ("name", Identity.Entity(ent, EntityManager)), ("pattern", Loc.GetString(pattern.Name)));
         _popup.PopupEntity(done, ent, Filter.PvsExcept(ent), true);
 
