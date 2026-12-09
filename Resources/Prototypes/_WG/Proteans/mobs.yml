@@ -57,6 +57,7 @@
   - type: WGBiotype
     biotype: Synthetic
   - type: WGProtean
+  - type: WGProteanPatterns
   - type: WGNanomass
     absorbBlacklist:
       components:

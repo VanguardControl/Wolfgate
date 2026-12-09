@@ -38,3 +38,9 @@
     drip: 0.0
     gaps: 0.0
     glitter: 0.08
+
+# Every growing plate has its own, for the moment it takes.
+- type: shader
+  id: WGProteanPlateGrow
+  kind: source
+  path: "/Textures/_WG/Proteans/Shaders/grow.swsl"

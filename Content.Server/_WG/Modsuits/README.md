@@ -173,6 +173,7 @@ module that grips the void like magboots grip a hull.
 
 ### Integration tests
 
+- [`Content.IntegrationTests/Tests/_WG/Modsuits/ModPatternArmourCapTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Modsuits/ModPatternArmourCapTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Modsuits/ModPatternTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Modsuits/ModPatternTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Modsuits/ModReplateTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Modsuits/ModReplateTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Modsuits/ModsuitModulesContentTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Modsuits/ModsuitModulesContentTest.cs)
@@ -269,13 +270,26 @@ module that grips the void like magboots grip a hull.
   - the rsi only has the default and vox states, so other species drew an error sprite
   - helmet lights cannot be toggled on a worn suit; the flashlight module provides light
   - the rsi only has the default, vox and vulpkanin states, so other species drew an error sprite
+  - plates stop at most a fifth, was 0.5
 - [`Resources/Prototypes/_Mono/Entities/Clothing/OuterClothing/modsuit.yml`](../../../Resources/Prototypes/_Mono/Entities/Clothing/OuterClothing/modsuit.yml)
   - MODsuit parts use the native module system.
   - the rsi only has the default and vox states, so sealed species drew an error sprite
   - heavy MODsuit chestplates add at most 5% on top of the control unit's 5%
+  - plates stop at most a fifth, was 0.5
+  - plates stop at most a fifth, was 0.4
+  - plates stop at most a fifth, was 0.75
+  - plates stop at most a fifth, was 0.45
+  - plates stop at most a fifth, was 0.3
+  - plates stop at most a fifth, was 0.55
+  - plates stop at most a fifth, was 0.35
+  - plates stop at most a fifth, was 0.525
+  - plates stop at most a fifth, was 0.2
   - light MODsuit chestplates add no slowdown; the control unit supplies the 5% cap
   - the native module system sets its own sealed appearance
   - the rsi has no resomi state, so sealed Resomi drew an error sprite
+  - plates stop at most a fifth, was 0.65
+  - plates stop at most a fifth, was 0.1
+  - plates stop at most a fifth, was 0.6
 - [`Resources/Prototypes/_Mono/Entities/Clothing/Shoes/modsuit.yml`](../../../Resources/Prototypes/_Mono/Entities/Clothing/Shoes/modsuit.yml)
   - MODsuit parts use the native module system.
   - the native module system sets its own sealed appearance

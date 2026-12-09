@@ -172,6 +172,46 @@ public sealed partial class WGNanomassSystem : EntitySystem
         Refresh((ent, ent.Comp));
     }
 
+    /// <summary>Takes mass from a Protean, as much as it has.</summary>
+    public void SpendMass(Entity<WGNanomassComponent?> ent, float mass)
+    {
+        if (!Resolve(ent, ref ent.Comp, false) || GetSeed(ent) is not { } seed)
+            return;
+
+        _battery.UseCharge(seed, mass, seed.Comp);
+        Refresh((ent, ent.Comp));
+    }
+
+    /// <summary>How much of its usual mass a Protean's harness draws.</summary>
+    public float ModuleDraw(EntityUid protean)
+    {
+        var draw = 1f;
+        foreach (var trace in _status.EnumerateStatusEffects<WGProteanTraceComponent>(protean))
+        {
+            draw *= trace.Comp2.Modules;
+        }
+
+        return draw;
+    }
+
+    /// <summary>How much of its usual time a Protean takes to change shape or plates.</summary>
+    public float ShiftSpeed(EntityUid protean)
+    {
+        var time = 1f;
+        foreach (var trace in _status.EnumerateStatusEffects<WGProteanTraceComponent>(protean))
+        {
+            time *= trace.Comp2.Shift;
+        }
+
+        return time;
+    }
+
+    private void GoSlack(EntityUid protean, bool dropPlates)
+    {
+        var ev = new WGProteanSlackEvent(dropPlates);
+        RaiseLocalEvent(protean, ref ev);
+    }
+
     /// <summary>Heals up to the amount, spread over the damage the body has; returns how much it healed.</summary>
     private float Heal(Entity<DamageableComponent> ent, float amount)
     {
@@ -225,6 +265,9 @@ public sealed partial class WGNanomassSystem : EntitySystem
             var max = Math.Max(seed.Comp.MaxCharge, 1f);
             _alerts.ShowAlert(ent, ent.Comp.MassAlert, (short) Math.Clamp(MathF.Round(mass / max * 10f), 0f, 10f));
         }
+
+        if (thin)
+            GoSlack(ent, true);
 
         return wentThin;
     }
@@ -326,6 +369,7 @@ public sealed partial class WGNanomassSystem : EntitySystem
         if (GetSeed(ent) is { } seed)
             _battery.UseCharge(seed, heavy ? ent.Comp.EmpHeavyBurn : ent.Comp.EmpLightBurn, seed.Comp);
 
+        GoSlack(ent, false);
         _stun.TryKnockdown(ent, ent.Comp.EmpStagger, true);
         var message = Loc.GetString(heavy ? "wg-protean-emp" : "wg-protean-emp-light");
         if (Refresh(ent, announce: false))

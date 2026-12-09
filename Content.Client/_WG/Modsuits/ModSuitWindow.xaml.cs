@@ -169,6 +169,12 @@ public sealed partial class ModSuitWindow : FancyWindow
         ChargeBar.ForegroundStyleBoxOverride = new StyleBoxFlat(color);
         ChargeBar.BackgroundStyleBoxOverride = new StyleBoxFlat(new Color(0, 0, 0, 0));
 
+        if (suit.Comp.BodyPower is { } bodyPower)
+        {
+            ChargeText.Text = Loc.GetString("wg-modsuit-body-power", ("power", Loc.GetString(bodyPower)), ("percent", (int) MathF.Round(ratio * 100f)));
+            return;
+        }
+
         if (!hasCore)
         {
             ChargeText.Text = Loc.GetString("modsuit-ui-no-core-detected");

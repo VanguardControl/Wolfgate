@@ -115,6 +115,8 @@ modsuit-theme-loader = loader
 modsuit-theme-syndicate = syndicate
 modsuit-theme-elite = elite
 
+wg-modsuit-body-power = { $power }: { $percent }%
+
 modsuit-holster-hands-full = Your hands are full!
 modsuit-holster-draw = You draw {THE($item)} from the holster.
 modsuit-holster-store = You holster {THE($item)}.

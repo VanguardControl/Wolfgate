@@ -17,6 +17,9 @@ public sealed partial class ModArmorModuleSystem : EntitySystem
         SubscribeLocalEvent<ModArmorModuleComponent, DamageModifyEvent>(OnDamageModify);
     }
 
+    /// <summary>A part never stops more than a fifth of any damage type, boosted or not.</summary>
+    public const float LowestCoefficient = 0.8f;
+
     [Dependency] private ModSuitSystem _modSuit = default!;
     private void OnActivated(Entity<ModArmorModuleComponent> ent, ref ModModuleActivatedEvent args)
     {
@@ -69,7 +72,8 @@ public sealed partial class ModArmorModuleSystem : EntitySystem
 
             foreach (var (type, coefficient) in moduleArmor.Modifiers.Coefficients)
             {
-                modifiers.Coefficients[type] = modifiers.Coefficients.TryGetValue(type, out var existing) ? existing * coefficient : coefficient;
+                var boosted = modifiers.Coefficients.TryGetValue(type, out var existing) ? existing * coefficient : coefficient;
+                modifiers.Coefficients[type] = MathF.Max(boosted, LowestCoefficient);
             }
 
             foreach (var (type, reduction) in moduleArmor.Modifiers.FlatReduction)

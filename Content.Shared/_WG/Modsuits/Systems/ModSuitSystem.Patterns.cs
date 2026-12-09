@@ -70,6 +70,28 @@ public sealed partial class ModSuitSystem
         return true;
     }
 
+    /// <summary>The parts currently worn.</summary>
+    public IEnumerable<EntityUid> GetDeployedParts(Entity<ModSuitComponent> ent)
+    {
+        foreach (var (slot, part) in ent.Comp.PartEntities)
+        {
+            if (IsPartDeployed(ent, slot))
+                yield return part;
+        }
+    }
+
+    /// <summary>Retracts every part at once, whatever the suit is doing; true if any were out.</summary>
+    public bool RetractAll(Entity<ModSuitComponent> ent)
+    {
+        var any = false;
+        foreach (var slot in ent.Comp.PartEntities.Keys.ToArray())
+        {
+            any |= TryRetractPart(ent, slot, null, force: true, silent: true);
+        }
+
+        return any;
+    }
+
     /// <summary>Checks <see cref="TryReplate"/>'s refusals without changing anything.</summary>
     public ModReplateRefusal CanReplate(Entity<ModSuitComponent> ent, ProtoId<ModPatternPrototype> patternId)
     {

@@ -43,6 +43,8 @@ public sealed partial class WGProteanSystem : EntitySystem
         SubscribeLocalEvent<WGProteanDormantComponent, BeforeDamageChangedEvent>(OnDormantDamage);
         SubscribeLocalEvent<WGProteanDormantComponent, InteractionAttemptEvent>(OnDormantInteract);
         SubscribeLocalEvent<WGProteanDormantComponent, AttackAttemptEvent>(OnDormantAttack);
+        SubscribeLocalEvent<WGProteanHarnessComponent, BeingUnequippedAttemptEvent>(OnHarnessUnequip);
+        SubscribeLocalEvent<WGProteanWeaveComponent, BeingUnequippedAttemptEvent>(OnWeaveUnequip);
         SubscribeLocalEvent<WGNanomassComponent, RefreshMovementSpeedModifiersEvent>(OnRefreshSpeed);
         SubscribeLocalEvent<WGNanomassComponent, AfterAutoHandleStateEvent>(OnNanomassState);
     }
@@ -126,6 +128,21 @@ public sealed partial class WGProteanSystem : EntitySystem
         {
             args.ModifySpeed(trace.Comp2.Speed, trace.Comp2.Speed);
         }
+    }
+
+    private void OnHarnessUnequip(Entity<WGProteanHarnessComponent> ent, ref BeingUnequippedAttemptEvent args)
+    {
+        if (ent.Comp.Protean != args.UnEquipTarget)
+            return;
+
+        args.Reason = "wg-protean-rig-strip";
+        args.Cancel();
+    }
+
+    private void OnWeaveUnequip(Entity<WGProteanWeaveComponent> ent, ref BeingUnequippedAttemptEvent args)
+    {
+        args.Reason = "wg-protean-rig-strip";
+        args.Cancel();
     }
 
     /// <summary>Nothing reaches a Protean inside its seed.</summary>

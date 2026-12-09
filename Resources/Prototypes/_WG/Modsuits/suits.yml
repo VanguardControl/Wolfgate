@@ -83,12 +83,12 @@
     - type: Armor # mostly the same stats as HoS modsuit
       modifiers:
         coefficients:
-          Blunt: 0.55
-          Slash: 0.55
-          Piercing: 0.5
-          Heat: 0.55
-          Caustic: 0.5
-          Radiation: 0.0
+          Blunt: 0.8
+          Slash: 0.8
+          Piercing: 0.8
+          Heat: 0.8
+          Caustic: 0.8
+          Radiation: 0.8
     - type: FireProtection
       reduction: 0.2
     - type: ModSuitSealedVisuals
@@ -177,12 +177,12 @@
     - type: Armor # mostly the same stats as HoS modsuit
       modifiers:
         coefficients:
-          Blunt: 0.5
-          Slash: 0.5
-          Piercing: 0.45
-          Heat: 0.5
-          Caustic: 0.5
-          Radiation: 0
+          Blunt: 0.8
+          Slash: 0.8
+          Piercing: 0.8
+          Heat: 0.8
+          Caustic: 0.8
+          Radiation: 0.8
     - type: ExplosionResistance
       damageCoefficient: 0.4
     - type: StaminaDamageResistance
@@ -323,14 +323,14 @@
     - type: Armor
       modifiers:
         coefficients:
-          Blunt: 0.1 # Best armor in the game - Yeah no shit.
-          Slash: 0.1
-          Piercing: 0.1
-          Heat: 0.1
-          Cold: 0.1
-          Cellular: 0.1
-          Radiation: 0
-          Caustic: 0.1
+          Blunt: 0.8
+          Slash: 0.8
+          Piercing: 0.8
+          Heat: 0.8
+          Cold: 0.8
+          Cellular: 0.8
+          Radiation: 0.8
+          Caustic: 0.8
     - type: PointLight
       color: "#fc8a00"
     - type: ModSuitSealedVisuals
@@ -417,14 +417,14 @@
     - type: Armor
       modifiers:
         coefficients:
-          Blunt: 0.1 # Best armor in the game - Yeah no shit.
-          Slash: 0.1
-          Piercing: 0.1
-          Heat: 0.1
-          Cold: 0.1
-          Cellular: 0.1
-          Radiation: 0
-          Caustic: 0.1
+          Blunt: 0.8
+          Slash: 0.8
+          Piercing: 0.8
+          Heat: 0.8
+          Cold: 0.8
+          Cellular: 0.8
+          Radiation: 0.8
+          Caustic: 0.8
     - type: ModSuitSealedVisuals
       spriteLayer: sealed
       clothingVisuals:
@@ -556,12 +556,12 @@
     - type: Armor # mostly the same stats as HoS modsuit
       modifiers:
         coefficients:
-          Blunt: 0.55
-          Slash: 0.55
-          Piercing: 0.5
-          Heat: 0.55
-          Caustic: 0.5
-          Radiation: 0.0
+          Blunt: 0.8
+          Slash: 0.8
+          Piercing: 0.8
+          Heat: 0.8
+          Caustic: 0.8
+          Radiation: 0.8
     - type: FireProtection
       reduction: 0.2
     - type: Clothing
@@ -600,12 +600,12 @@
     - type: Armor # mostly the same stats as HoS modsuit
       modifiers:
         coefficients:
-          Blunt: 0.5
-          Slash: 0.5
-          Piercing: 0.45
-          Heat: 0.5
-          Caustic: 0.5
-          Radiation: 0
+          Blunt: 0.8
+          Slash: 0.8
+          Piercing: 0.8
+          Heat: 0.8
+          Caustic: 0.8
+          Radiation: 0.8
     - type: ExplosionResistance
       damageCoefficient: 0.4
     - type: StaminaDamageResistance
@@ -883,9 +883,9 @@
         Blunt: 0.85
         Slash: 0.85
         Piercing: 0.95
-        Heat: 0.6
-        Radiation: 0.2
-        Caustic: 0.4
+        Heat: 0.8
+        Radiation: 0.8
+        Caustic: 0.8
   - type: FireProtection
     reduction: 0.3
   - type: ModSuitSealedVisuals
@@ -940,9 +940,9 @@
         Blunt: 0.8
         Slash: 0.8
         Piercing: 0.95
-        Heat: 0.5
-        Radiation: 0.2
-        Caustic: 0.3
+        Heat: 0.8
+        Radiation: 0.8
+        Caustic: 0.8
   - type: ExplosionResistance
     damageCoefficient: 0.5
   - type: FireProtection
@@ -1049,12 +1049,12 @@
   - type: Armor
     modifiers:
       coefficients:
-        Blunt: 0.47
-        Slash: 0.47
-        Piercing: 0.47
-        Heat: 0.47
-        Radiation: 0.47
-        Caustic: 0.47
+        Blunt: 0.8
+        Slash: 0.8
+        Piercing: 0.8
+        Heat: 0.8
+        Radiation: 0.8
+        Caustic: 0.8
   - type: FireProtection
     reduction: 0.25
   - type: ModSuitSealedVisuals
@@ -1124,12 +1124,12 @@
     - Other
     modifiers:
       coefficients:
-        Blunt: 0.42
-        Slash: 0.42
-        Piercing: 0.42
-        Heat: 0.42
-        Radiation: 0.42
-        Caustic: 0.42
+        Blunt: 0.8
+        Slash: 0.8
+        Piercing: 0.8
+        Heat: 0.8
+        Radiation: 0.8
+        Caustic: 0.8
   - type: ExplosionResistance
     damageCoefficient: 0.45
   - type: StaminaDamageResistance
@@ -1166,12 +1166,12 @@
     - Hand
     modifiers:
       coefficients:
-        Blunt: 0.42
-        Slash: 0.42
-        Piercing: 0.42
-        Heat: 0.42
-        Radiation: 0.42
-        Caustic: 0.42
+        Blunt: 0.8
+        Slash: 0.8
+        Piercing: 0.8
+        Heat: 0.8
+        Radiation: 0.8
+        Caustic: 0.8
 
 - type: entity
   parent: [ ClothingModsuitBootsStandard, BaseWGModsuitSyndicateContraband ]
@@ -1187,12 +1187,12 @@
     - Foot
     modifiers:
       coefficients:
-        Blunt: 0.42
-        Slash: 0.42
-        Piercing: 0.42
-        Heat: 0.42
-        Radiation: 0.42
-        Caustic: 0.42
+        Blunt: 0.8
+        Slash: 0.8
+        Piercing: 0.8
+        Heat: 0.8
+        Radiation: 0.8
+        Caustic: 0.8
 
 - type: entity
   parent: [ ClothingModsuitStandard, BaseWGModsuitSyndicateContraband ]
@@ -1260,12 +1260,12 @@
   - type: Armor
     modifiers:
       coefficients:
-        Blunt: 0.57
-        Slash: 0.57
-        Piercing: 0.57
-        Heat: 0.23
-        Radiation: 0.01
-        Caustic: 0.37
+        Blunt: 0.8
+        Slash: 0.8
+        Piercing: 0.8
+        Heat: 0.8
+        Radiation: 0.8
+        Caustic: 0.8
   - type: FireProtection
     reduction: 0.25
   - type: ModSuitSealedVisuals
@@ -1335,12 +1335,12 @@
     - Other
     modifiers:
       coefficients:
-        Blunt: 0.52
-        Slash: 0.52
-        Piercing: 0.52
-        Heat: 0.18
-        Radiation: 0.01
-        Caustic: 0.37
+        Blunt: 0.8
+        Slash: 0.8
+        Piercing: 0.8
+        Heat: 0.8
+        Radiation: 0.8
+        Caustic: 0.8
   - type: ExplosionResistance
     damageCoefficient: 0.18
   - type: StaminaDamageResistance
@@ -1377,12 +1377,12 @@
     - Hand
     modifiers:
       coefficients:
-        Blunt: 0.52
-        Slash: 0.52
-        Piercing: 0.52
-        Heat: 0.18
-        Radiation: 0.01
-        Caustic: 0.37
+        Blunt: 0.8
+        Slash: 0.8
+        Piercing: 0.8
+        Heat: 0.8
+        Radiation: 0.8
+        Caustic: 0.8
 
 - type: entity
   parent: [ ClothingModsuitBootsStandard, BaseWGModsuitSyndicateContraband ]
@@ -1398,12 +1398,12 @@
     - Foot
     modifiers:
       coefficients:
-        Blunt: 0.52
-        Slash: 0.52
-        Piercing: 0.52
-        Heat: 0.18
-        Radiation: 0.01
-        Caustic: 0.37
+        Blunt: 0.8
+        Slash: 0.8
+        Piercing: 0.8
+        Heat: 0.8
+        Radiation: 0.8
+        Caustic: 0.8
 
 # apocryphal
 
@@ -1903,12 +1903,12 @@
     - type: Armor
       modifiers:
         coefficients:
-          Blunt: 0.55
-          Slash: 0.55
-          Piercing: 0.5
-          Radiation: 0.5
-          Heat: 0.5
-          Caustic: 0.5
+          Blunt: 0.8
+          Slash: 0.8
+          Piercing: 0.8
+          Radiation: 0.8
+          Heat: 0.8
+          Caustic: 0.8
     - type: PointLight
       color: "#4d7ae3"
     - type: ModSuitSealedVisuals
@@ -1955,12 +1955,12 @@
     - type: Armor
       modifiers:
         coefficients:
-          Blunt: 0.5
-          Slash: 0.5
-          Piercing: 0.45
-          Radiation: 0.5
-          Heat: 0.45
-          Caustic: 0.5
+          Blunt: 0.8
+          Slash: 0.8
+          Piercing: 0.8
+          Radiation: 0.8
+          Heat: 0.8
+          Caustic: 0.8
     - type: ModSuitSealedVisuals
       spriteLayer: sealed
       clothingVisuals:
