@@ -94,12 +94,28 @@ public sealed partial class InternetSoundSourceSystem : EntitySystem
         }
     }
 
-    /// <summary>Whether an item such as a boombox is playing within earshot. Its voice only runs in range.</summary>
+    /// <summary>The volume the server sets for a source turned all the way down.</summary>
+    private const float SilentVolume = -80f;
+
+    /// <summary>
+    /// Whether an item such as a boombox is heard now: playing, turned up, and within its range. A voice kept on past
+    /// the range by <see cref="Hysteresis"/> is silent there and doesn't count.
+    /// </summary>
     public bool AnyAudible()
     {
-        foreach (var (_, voice) in _voices)
+        var listener = _listener.GetListener();
+        foreach (var (uid, voice) in _voices)
         {
-            if (Exists(voice.Stream))
+            if (!Exists(voice.Stream)
+                || !TryComp<InternetSoundSourceComponent>(uid, out var source)
+                || source.Volume <= SilentVolume
+                || !TryComp<TransformComponent>(uid, out var xform)
+                || xform.MapID != listener.MapId)
+            {
+                continue;
+            }
+
+            if ((_xform.GetWorldPosition(xform) - listener.Position).Length() < source.Range)
                 return true;
         }
 
