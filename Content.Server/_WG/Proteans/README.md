@@ -17,9 +17,11 @@ What a Protean is now:
   changes, so mind, bank account and records stay put. Inside, it can't be hurt or interact; its one action is Lurch,
   which rolls a loose seed about a tile. The seed glows in the accent colour, makes a sound now and then and says on
   examine how far along it is and whether its player is still there. Deleting the seed grows another, so nothing
-  that deletes items can take the player.
+  that deletes items can take the player; one that falls down a chasm grows back where the body collapsed, or is
+  lost if that place is gone. `WGProteanCollapsingEvent` is raised on the Protean before anything moves.
 - Reform: at 40 mass (fed by anyone, or by itself after `wg.protean.self_reform_minutes`, 0 for never) it rebuilds
-  over 40 s, then spends 7 s Freshly reformed: slowed and taking double damage.
+  over 40 s, then spends 7 s Freshly reformed: slowed and taking double damage. It only rebuilds by itself while a
+  connected player is in it or ghosted and able to return, so no empty body stands up.
 - Look: an accent colour and a puddle look, picked in the creator by Proteans only, kept on the profile
   (`protean_accent`, `protean_puddle`) and copied to `WGProteanComponent` on spawn. `WGProteanVisualsSystem` (client)
   draws the body layers with one of four shared goo shaders (`shaders.yml`, all `goo.swsl`): plain, dripping from
@@ -57,7 +59,8 @@ Every tuning number is a DataField on those components or prototypes. Strings ar
 
 Absorbing, feeding, collapsing and reforming go in the admin log as `WGProtean`. Tests: `ProteanBodyTest` (body, damage, biotype, augments,
 hardsuits) and `ProteanNanomassTest` (upkeep, absorbing and refusals, feeding, slurry, traces, EMP)
-and `ProteanCollapseTest` (collapse, reform, a lost seed, the profile fields).
+and `ProteanCollapseTest` (collapse, the collapsing event, reform, self-reform with and without a player, a lost
+seed, a seed down a chasm, the profile fields).
 
 A new species makes `WolfmedRangeMapTest` fail until the range map is regenerated (`WolfmedRangeMapGenerator`,
 explicit, with `WOLFMED_RANGE_OUT` set).

@@ -1,4 +1,5 @@
 using Robust.Shared.GameStates;
+using Robust.Shared.Map;
 using Robust.Shared.Prototypes;
 using Robust.Shared.Serialization.TypeSerializers.Implementations.Custom;
 
@@ -16,9 +17,13 @@ public sealed partial class WGProteanDormantComponent : Component
     [DataField, AutoNetworkedField]
     public EntityUid Seed;
 
-    /// <summary>When it collapsed; a lone seed reforms by itself some time after this.</summary>
+    /// <summary>When it collapsed; a lone seed whose player can still return reforms by itself some time after this.</summary>
     [DataField(customTypeSerializer: typeof(TimeOffsetSerializer)), AutoPausedField]
     public TimeSpan CollapsedAt;
+
+    /// <summary>Where the body collapsed; a seed lost down a chasm grows back here. Not saved.</summary>
+    [ViewVariables]
+    public EntityCoordinates CollapsedCoords;
 
     /// <summary>When the rebuilt body stands up; null while the seed is still short of mass.</summary>
     [DataField, AutoPausedField]
