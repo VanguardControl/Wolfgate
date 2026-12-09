@@ -101,6 +101,43 @@ public sealed class ProteanHarnessTest
         await pair.CleanReturnAsync();
     }
 
+    /// <summary>A plating a Protean spawns with, in its bag or its hands, is learned as the harness grows.</summary>
+    [Test]
+    public async Task SpawnPlatingTest()
+    {
+        await using var pair = await PoolManager.GetServerClient();
+        var server = pair.Server;
+        var map = await pair.CreateTestMap();
+        var entities = server.EntMan;
+        EntityUid mob = default, bagged = default, held = default;
+
+        await server.WaitAssertion(() =>
+        {
+            mob = entities.SpawnEntity(Protean, map.GridCoords);
+            var bag = entities.SpawnEntity("ClothingBackpack", map.GridCoords);
+            bagged = entities.SpawnEntity("ModsuitPlatingEngineer", map.GridCoords);
+            held = entities.SpawnEntity("ModsuitPlatingSecurity", map.GridCoords);
+            Assert.That(entities.System<SharedStorageSystem>().Insert(bag, bagged, out _, playSound: false));
+            Assert.That(entities.System<InventorySystem>().TryEquip(mob, bag, "back", silent: true, force: true));
+            Assert.That(entities.System<SharedHandsSystem>().TryPickupAnyHand(mob, held));
+        });
+        await pair.RunTicksSync(5);
+
+        await server.WaitAssertion(() =>
+        {
+            var known = entities.GetComponent<WGProteanPatternsComponent>(mob).Known;
+            Assert.Multiple(() =>
+            {
+                Assert.That(known, Does.Contain(Engineer), "the plating in the bag should be learned");
+                Assert.That(known, Does.Contain(Security), "the plating in hand should be learned");
+                Assert.That(entities.Deleted(bagged), "the bagged plating should be used up");
+                Assert.That(entities.Deleted(held), "the held plating should be used up");
+            });
+        });
+
+        await pair.CleanReturnAsync();
+    }
+
     /// <summary>A real jumpsuit replaces the weave without emptying the pockets, and the weave comes back after.</summary>
     [Test]
     public async Task WeaveTest()

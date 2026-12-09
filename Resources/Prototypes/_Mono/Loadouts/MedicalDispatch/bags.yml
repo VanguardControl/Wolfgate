@@ -1,13 +1,12 @@
 - type: loadout
   id: MdMedicClothingModsuitParamedicPowerCell
   price: 5000 #WOLFGATE(Modsuits): Adjust price for loadouts
-  equipment:
-    back: ClothingModsuitParamedicPowerCell
-
-# WOLFGATE(Modsuits) START: Add sanitater and standard modsuit to loadouts
-- type: loadout
-  id: MdClothingModsuitStandardPowerCell
-  price: 5000
-  equipment:
-    back: ClothingModsuitStandardPowerCell
+# WOLFGATE(Proteans) START: modsuits come only from Proteans, so a Protean takes the plating instead
+  effects:
+  - !type:GroupLoadoutEffect
+    proto: WGEffectSpeciesProtean
+  inhand:
+  - ModsuitPlatingParamedic
+#  equipment:
+#    back: ClothingModsuitParamedicPowerCell
 # WOLFGATE END

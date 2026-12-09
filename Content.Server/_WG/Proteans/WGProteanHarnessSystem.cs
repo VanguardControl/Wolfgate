@@ -164,22 +164,25 @@ public sealed partial class WGProteanHarnessSystem : EntitySystem
         comp.Protean = ent;
         Dirty(harness, comp);
 
-        if (worn is not { } old)
-            return;
-
-        if (TryComp(old, out StorageComponent? bag) && !HasComp<ModSuitComponent>(old))
+        if (worn is { } old)
         {
-            foreach (var item in bag.Container.ContainedEntities.ToArray())
+            if (TryComp(old, out StorageComponent? bag) && !HasComp<ModSuitComponent>(old))
             {
-                Stow(ent, harness, item);
-            }
+                foreach (var item in bag.Container.ContainedEntities.ToArray())
+                {
+                    Stow(ent, harness, item);
+                }
 
-            QueueDel(old);
+                QueueDel(old);
+            }
+            else
+            {
+                Stow(ent, harness, old);
+            }
         }
-        else
-        {
-            Stow(ent, harness, old);
-        }
+
+        var ev = new WGProteanHarnessGrownEvent(harness);
+        RaiseLocalEvent(ent, ref ev);
     }
 
     private void Stow(EntityUid protean, EntityUid harness, EntityUid item)

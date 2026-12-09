@@ -1,0 +1,11 @@
+<Document>
+  # Proteans
+
+  <Box>
+    <GuideEntityEmbed Entity="MobWGProtean" Caption=""/>
+  </Box>
+
+  A Protean is a swarm of machines around one solid seed. They need no clothes and no air, they do not bleed, and they cannot be augmented. They are easy to hurt. When damaged enough, they collapse into a seed and wait to be fed.
+
+  Everything a Protean does costs them nanomass, and they rebuild their mass by absorbing materials. Their plates are modsuit plating grown from the body: good for tools and storage, poor as armor. A Protean can also be worn by someone else, functioning better when their host wears less clothing.
+</Document>

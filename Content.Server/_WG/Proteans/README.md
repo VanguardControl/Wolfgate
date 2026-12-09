@@ -1,9 +1,9 @@
 # Proteans
 
 Proteans are a nanite-slime species: a swarm of machines around one solid seed. This module is the body,
-its collapse, its plates, being worn and its other shapes (PRs B1 to E of the Protean workplan). The species opens
-at round start in the last PR of the series, which also retires the control units. The species (`WGProtean`) is not round-start yet, so only admins can spawn one
-(`MobWGProtean`).
+its collapse, its plates, being worn and its other shapes (PRs B1 to F2 of the Protean workplan). The species
+(`WGProtean`, mob `MobWGProtean`) is open at round start, and modsuits come only from Proteans: see the Modsuits
+README for the lock. Guidebook page: `Resources/ServerInfo/_WG/Proteans/Guidebook/Protean.xml`.
 
 What a Protean is now:
 
@@ -35,7 +35,9 @@ What a Protean is now:
   instead without emptying the pockets, and the weave comes back when the jumpsuit comes off.
 - Plates (`WGProteanPlatesSystem`): a Protean knows Standard, and learns others by absorbing a plating (4 s). Shift
   plate regrows its plates as another one it knows for 10 mass. Civilian plates are kept past the round as a
-  persistent flag on the character (`wg-protean-plate:<pattern>`).
+  persistent flag on the character (`wg-protean-plate:<pattern>`). Platings it spawns with, in its hands or the bag
+  the harness empties, are learned when the harness grows (`WGProteanHarnessGrownEvent`). Loadouts that once handed
+  out a control unit hand out its plating in hand, to Proteans only (`WGEffectSpeciesProtean`, `loadouts.yml`).
 - Worn (`WGProteanWornSystem`): a Protean with its plates in offers itself to someone with an empty back, who gets a
   yes or no window (`WGProteanAskEui`). On yes the harness moves to the host's back with the Protean riding inside it
   (`WGProteanWornComponent`, `WGProteanHostComponent`), a weave fills an empty jumpsuit slot, and the plates deploy onto
@@ -84,15 +86,16 @@ Entry points: `WGProteanSystem` (shared: surgery, hardsuits, examine, seed EMP, 
 `WGProteanTraceComponent` for what materials give. Prototypes: `species.yml` (species, speech verb, damage set),
 `body.yml` (body, parts, seed), `mobs.yml` (mob and creator dummy), `nanomass.yml` (diet, slurry, traces, alerts),
 `collapse.yml` (lurch, Freshly reformed, the shimmer emote), `harness.yml` (harness, weave), `worn.yml` (actions, the consent toggle), `forms.yml` (puddles, animal polymorphs, form
-actions), `shaders.yml`.
+actions), `shaders.yml`, `loadouts.yml` (the Protean-only loadout gate), `guidebook.yml`, `wolfmed.yml` (excused from Wolfmed's wound host
+check). A Protean is never rolled as a medical bounty patient: hurt, it would collapse to its seed.
 Every tuning number is a DataField on those components or prototypes. Strings are in
 `Resources/Locale/en-US/_WG/Proteans/proteans.ftl`; lines Moon hasn't seen sit under its `## Draft` heading.
 
 Absorbing, feeding, collapsing and reforming go in the admin log as `WGProtean`. Tests: `ProteanBodyTest` (body, damage, biotype, augments,
 hardsuits) and `ProteanNanomassTest` (upkeep, absorbing and refusals, feeding, slurry, traces, EMP)
 `ProteanCollapseTest` (collapse, reform, a lost seed, the profile fields) `ProteanHarnessTest` (harness, weave,
-power, plates) `ProteanWornTest` (wearing, leaving, binding, contact, assists) and `ProteanFormsTest` (puddle, seep,
-animals).
+power, plates) `ProteanWornTest` (wearing, leaving, binding, contact, assists), `ProteanFormsTest` (puddle, seep,
+animals) and `ProteanLockTest` (no spawnable control unit, every one migrates, no gear hands one out).
 
 A new species makes `WolfmedRangeMapTest` fail until the range map is regenerated (`WolfmedRangeMapGenerator`,
 explicit, with `WOLFMED_RANGE_OUT` set).
@@ -148,6 +151,7 @@ explicit, with `WOLFMED_RANGE_OUT` set).
 - [`Content.IntegrationTests/Tests/_WG/Proteans/ProteanCollapseTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Proteans/ProteanCollapseTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Proteans/ProteanFormsTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Proteans/ProteanFormsTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Proteans/ProteanHarnessTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Proteans/ProteanHarnessTest.cs)
+- [`Content.IntegrationTests/Tests/_WG/Proteans/ProteanLockTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Proteans/ProteanLockTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Proteans/ProteanNanomassTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Proteans/ProteanNanomassTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Proteans/ProteanWornTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Proteans/ProteanWornTest.cs)
 
@@ -156,11 +160,14 @@ explicit, with `WOLFMED_RANGE_OUT` set).
 - [`Resources/Prototypes/_WG/Proteans/body.yml`](../../../Resources/Prototypes/_WG/Proteans/body.yml)
 - [`Resources/Prototypes/_WG/Proteans/collapse.yml`](../../../Resources/Prototypes/_WG/Proteans/collapse.yml)
 - [`Resources/Prototypes/_WG/Proteans/forms.yml`](../../../Resources/Prototypes/_WG/Proteans/forms.yml)
+- [`Resources/Prototypes/_WG/Proteans/guidebook.yml`](../../../Resources/Prototypes/_WG/Proteans/guidebook.yml)
 - [`Resources/Prototypes/_WG/Proteans/harness.yml`](../../../Resources/Prototypes/_WG/Proteans/harness.yml)
+- [`Resources/Prototypes/_WG/Proteans/loadouts.yml`](../../../Resources/Prototypes/_WG/Proteans/loadouts.yml)
 - [`Resources/Prototypes/_WG/Proteans/mobs.yml`](../../../Resources/Prototypes/_WG/Proteans/mobs.yml)
 - [`Resources/Prototypes/_WG/Proteans/nanomass.yml`](../../../Resources/Prototypes/_WG/Proteans/nanomass.yml)
 - [`Resources/Prototypes/_WG/Proteans/shaders.yml`](../../../Resources/Prototypes/_WG/Proteans/shaders.yml)
 - [`Resources/Prototypes/_WG/Proteans/species.yml`](../../../Resources/Prototypes/_WG/Proteans/species.yml)
+- [`Resources/Prototypes/_WG/Proteans/wolfmed.yml`](../../../Resources/Prototypes/_WG/Proteans/wolfmed.yml)
 - [`Resources/Prototypes/_WG/Proteans/worn.yml`](../../../Resources/Prototypes/_WG/Proteans/worn.yml)
 
 ### Localization
@@ -173,6 +180,10 @@ explicit, with `WOLFMED_RANGE_OUT` set).
 - [`Resources/Textures/_WG/Proteans/Shaders/grow.swsl`](../../../Resources/Textures/_WG/Proteans/Shaders/grow.swsl)
 - [`Resources/Textures/_WG/Proteans/Shaders/seam.swsl`](../../../Resources/Textures/_WG/Proteans/Shaders/seam.swsl)
 
+### Guidebook
+
+- [`Resources/ServerInfo/_WG/Proteans/Guidebook/Protean.xml`](../../../Resources/ServerInfo/_WG/Proteans/Guidebook/Protean.xml)
+
 ## Non-modular edits
 
 - [`Content.Client/Lobby/UI/HumanoidProfileEditor.xaml`](../../../Content.Client/Lobby/UI/HumanoidProfileEditor.xaml): a Protean's accent and puddle look, filled in by HumanoidProfileEditor.Proteans.cs
@@ -184,5 +195,13 @@ explicit, with `WOLFMED_RANGE_OUT` set).
 - [`Content.Shared/Inventory/InventorySystem.Equip.cs`](../../../Content.Shared/Inventory/InventorySystem.Equip.cs): a Protean's hardsuit refusal shows above it
 - [`Content.Shared/Preferences/HumanoidCharacterProfile.cs`](../../../Content.Shared/Preferences/HumanoidCharacterProfile.cs)
 - [`Content.Shared/Strip/SharedStrippableSystem.cs`](../../../Content.Shared/Strip/SharedStrippableSystem.cs): a Protean's hardsuit refusal shows its own line above it
+- [`Resources/Prototypes/_Mono/Loadouts/ColonialOutpost/StationRep/bags.yml`](../../../Resources/Prototypes/_Mono/Loadouts/ColonialOutpost/StationRep/bags.yml): modsuits come only from Proteans, so a Protean takes the plating instead
+- [`Resources/Prototypes/_Mono/Loadouts/MedicalDispatch/bags.yml`](../../../Resources/Prototypes/_Mono/Loadouts/MedicalDispatch/bags.yml): modsuits come only from Proteans, so a Protean takes the plating instead
+- [`Resources/Prototypes/_Mono/Loadouts/Mercenary/back.yml`](../../../Resources/Prototypes/_Mono/Loadouts/Mercenary/back.yml): modsuits come only from Proteans, so a Protean takes the plating instead
+- [`Resources/Prototypes/_Mono/Loadouts/outer.yml`](../../../Resources/Prototypes/_Mono/Loadouts/outer.yml): modsuits come only from Proteans, so a Protean takes the plating instead
+- [`Resources/Prototypes/_Mono/Loadouts/TSFMC/bags.yml`](../../../Resources/Prototypes/_Mono/Loadouts/TSFMC/bags.yml): modsuits come only from Proteans, so a Protean takes the plating instead
+- [`Resources/Prototypes/_Mono/Loadouts/USSP/bags.yml`](../../../Resources/Prototypes/_Mono/Loadouts/USSP/bags.yml): modsuits come only from Proteans, so a Protean takes the plating instead
+- [`Resources/Prototypes/_NF/Entities/Mobs/Corpses/medical_corpse.yml`](../../../Resources/Prototypes/_NF/Entities/Mobs/Corpses/medical_corpse.yml): a hurt Protean collapses to its seed, so it can't be a patient
+- [`Resources/Prototypes/Guidebook/species.yml`](../../../Resources/Prototypes/Guidebook/species.yml)
 
 <!-- WOLFGATE-GENERATED END -->

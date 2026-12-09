@@ -333,9 +333,3 @@
   price: 0
   equipment:
     outerClothing: ClothingOuterHardsuitMimeBlack
-
-- type: loadout
-  id: WGContractorClothingModsuitClownPowerCell
-  price: 5000
-  equipment:
-    back: ADTClothingModsuitBackClownPowerCell

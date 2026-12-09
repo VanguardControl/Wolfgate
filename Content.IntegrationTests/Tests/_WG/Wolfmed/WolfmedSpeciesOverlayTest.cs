@@ -67,8 +67,9 @@ public sealed class WolfmedSpeciesOverlayTest : WolfmedGameTest
             var organic = SEntMan.System<Content.Shared._WG.Wolfmed.Sounds.WolfmedOrganicSoundSystem>();
             foreach (var (id, uid) in bodies.ToList())
             {
-                // A machine draws none of this: its chassis visuals are its own.
-                if (!organic.IsOrganicBody(uid))
+                // A machine draws none of this: its chassis visuals are its own. Nor does a body that takes no
+                // wounds at all, such as a Protean's.
+                if (!organic.IsOrganicBody(uid) || !SEntMan.HasComponent<WoundHostComponent>(uid))
                 {
                     bodies.Remove(id);
                     continue;

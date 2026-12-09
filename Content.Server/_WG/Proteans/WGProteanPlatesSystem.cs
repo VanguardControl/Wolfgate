@@ -10,8 +10,10 @@ using Content.Shared.Actions;
 using Content.Shared.Administration.Logs;
 using Content.Shared.Database;
 using Content.Shared.DoAfter;
+using Content.Shared.Hands.EntitySystems;
 using Content.Shared.IdentityManagement;
 using Content.Shared.Popups;
+using Content.Shared.Storage;
 using Content.Shared.Tag;
 using Content.Shared.Verbs;
 using Robust.Shared.Player;
@@ -32,6 +34,7 @@ public sealed partial class WGProteanPlatesSystem : EntitySystem
     [Dependency] private PersistentProfileSystem _persistence = default!;
     [Dependency] private SharedActionsSystem _actions = default!;
     [Dependency] private SharedDoAfterSystem _doAfter = default!;
+    [Dependency] private SharedHandsSystem _hands = default!;
     [Dependency] private SharedPopupSystem _popup = default!;
     [Dependency] private SharedUserInterfaceSystem _ui = default!;
     [Dependency] private TagSystem _tags = default!;
@@ -48,6 +51,7 @@ public sealed partial class WGProteanPlatesSystem : EntitySystem
 
         SubscribeLocalEvent<WGProteanPatternsComponent, ComponentStartup>(OnStartup);
         SubscribeLocalEvent<WGProteanPatternsComponent, ProfileLoadFinishedEvent>(OnProfileLoaded);
+        SubscribeLocalEvent<WGProteanPatternsComponent, WGProteanHarnessGrownEvent>(OnHarnessGrown);
         SubscribeLocalEvent<WGProteanPatternsComponent, GetVerbsEvent<InnateVerb>>(OnInnateVerbs);
         SubscribeLocalEvent<WGProteanPatternsComponent, WGProteanLearnDoAfterEvent>(OnLearned);
         SubscribeLocalEvent<WGProteanPatternsComponent, WGProteanShiftPlateActionEvent>(OnShiftAction);
@@ -71,6 +75,19 @@ public sealed partial class WGProteanPlatesSystem : EntitySystem
                 && _proto.TryIndex<ModPatternPrototype>(flag[FlagPrefix.Length..], out var pattern)
                 && pattern.Civilian)
                 Learn(ent, pattern);
+        }
+    }
+
+    /// <summary>A Protean learns every plating it spawns with, in its harness or in its hands.</summary>
+    private void OnHarnessGrown(Entity<WGProteanPatternsComponent> ent, ref WGProteanHarnessGrownEvent args)
+    {
+        var carried = _hands.EnumerateHeld(ent.Owner).ToList();
+        if (TryComp(args.Harness, out StorageComponent? storage))
+            carried.AddRange(storage.Container.ContainedEntities);
+
+        foreach (var item in carried)
+        {
+            TryLearn(ent, item);
         }
     }
 
