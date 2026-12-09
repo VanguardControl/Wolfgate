@@ -58,7 +58,7 @@ What a Protean is now:
 - It eats: the Absorb verb on anything whose materials are in the `WGProtean` diet (`nanomass.yml`), as much of a
   stack as fits (ten steel sheets fill an empty body); someone else can Feed it the item in their hand, which also
   heals 20. Living things show the verb too, so the refusal can be read. It refuses the living, containers holding things, paid
-  augments, keys, IDs and money, MODsuit modules and platings (any `ModsuitPlating*` tag), and anything anchored
+  augments, keys, IDs and money, MODsuit modules and platings (any `ModsuitPlating*` or `WGModsuitPlating*` tag), and anything anchored
   or with a static body. Plasteel, glass, silver or gold, plasma and uranium leave a ten-minute trace
   status effect (`WGProteanTraceComponent`): Hardened takes 0.8 damage, Surging heals three times as fast and
   takes 1.5 Heat, Self-sustaining halves upkeep and glows, Limber halves how long changing plates takes, Conductive
