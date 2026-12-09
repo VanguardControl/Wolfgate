@@ -33,7 +33,7 @@ public sealed class WGFlatpackPriceTest
                     || !proto.TryGetComponent<FlatpackComponent>(out var flatpack, factory)
                     || flatpack.Entity is not { } built
                     || !protoMan.TryIndex(built, out var turret)
-                    || !turret.HasComponent<GunComponent>(factory)
+                    || !turret.HasComp<GunComponent>(factory)
                     || !turret.TryGetComponent<StaticPriceComponent>(out var turretPrice, factory))
                     continue;
 

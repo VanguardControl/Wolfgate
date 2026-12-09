@@ -51,7 +51,7 @@ public sealed class WGFlatpackPriceSystem : EntitySystem
     {
         if (built is not { } id
             || !_proto.TryIndex(id, out var proto)
-            || !proto.HasComponent<GunComponent>(_factory)
+            || !proto.HasComp<GunComponent>(_factory)
             || !proto.TryGetComponent<StaticPriceComponent>(out var price, _factory))
             return null;
 
