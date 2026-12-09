@@ -64,3 +64,4 @@ ent-WGProteanSlurry = { wg-protean-slurry-name }
 ## Draft, not yet seen by Moon
 wg-protean-hardsuit-refuse = Absolutely not. Proteans don't wear the competition.
 wg-protean-feed-verb = Feed
+wg-protean-feed-start-target = { $user } starts pressing { $item } into you.

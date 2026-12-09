@@ -19,8 +19,9 @@ What a Protean is now:
   sheds it as `WGProteanSlurry` on the floor under it when hurt, even while carried (0.3 a point, walked back up by any Protean), burns it on an EMP
   (10 heavy, 5 light, and a knockdown; the seed itself ignores EMPs) and slows the Protean below 5.
 - It eats: the Absorb verb on anything whose materials are in the `WGProtean` diet (`nanomass.yml`), as much of a
-  stack as fits (ten steel sheets fill an empty body); someone else can Feed it the item in their hand, which also
-  heals 20. Living things show the verb too, so the refusal can be read. It refuses the living, containers holding things, paid
+  stack as fits (ten steel sheets fill an empty body), over a 1 s do-after; someone else can Feed it the item in
+  their hand over 3 s, like force-feeding a drink. A feeding banks 20 healing (40 at most), digested at a rate that
+  climbs to 2 a second over 10 s; a hit starts the climb over. Living things show the verb too, so the refusal can be read. It refuses the living, containers holding things, paid
   augments, keys, IDs and money, MODsuit modules and platings (any `ModsuitPlating*` or `WGModsuitPlating*` tag), and anything anchored
   or with a static body. Plasteel, glass, silver or gold, plasma and uranium leave a ten-minute trace
   status effect (`WGProteanTraceComponent`): Hardened takes 0.8 damage, Surging heals three times as fast and
@@ -62,6 +63,7 @@ explicit, with `WOLFMED_RANGE_OUT` set).
 
 - [`Content.Shared/_WG/Proteans/InventorySystem.Proteans.cs`](../../../Content.Shared/_WG/Proteans/InventorySystem.Proteans.cs)
 - [`Content.Shared/_WG/Proteans/WGNanomassComponent.cs`](../../../Content.Shared/_WG/Proteans/WGNanomassComponent.cs)
+- [`Content.Shared/_WG/Proteans/WGProteanAbsorbDoAfterEvent.cs`](../../../Content.Shared/_WG/Proteans/WGProteanAbsorbDoAfterEvent.cs)
 - [`Content.Shared/_WG/Proteans/WGProteanComponent.cs`](../../../Content.Shared/_WG/Proteans/WGProteanComponent.cs)
 - [`Content.Shared/_WG/Proteans/WGProteanDietPrototype.cs`](../../../Content.Shared/_WG/Proteans/WGProteanDietPrototype.cs)
 - [`Content.Shared/_WG/Proteans/WGProteanSeedComponent.cs`](../../../Content.Shared/_WG/Proteans/WGProteanSeedComponent.cs)
