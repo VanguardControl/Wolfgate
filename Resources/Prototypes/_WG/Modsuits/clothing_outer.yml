@@ -132,8 +132,8 @@
     unequipSound: /Audio/Mecha/mechmove03.ogg
     slots: [ outerClothing ]
   - type: ClothingSpeedModifier
-    walkModifier: 0.95
-    sprintModifier: 0.95
+    walkModifier: 1
+    sprintModifier: 1
   - type: ModPart
     sealUpPopup: modsuit-part-seal-up-chestplate
     sealDownPopup: modsuit-part-seal-down-chestplate
@@ -209,8 +209,8 @@
     unequipSound: /Audio/Mecha/mechmove03.ogg
     slots: [ outerClothing ]
   - type: ClothingSpeedModifier
-    walkModifier: 0.95
-    sprintModifier: 0.95
+    walkModifier: 1
+    sprintModifier: 1
   - type: ModPart
     sealUpPopup: modsuit-part-seal-up-chestplate
     sealDownPopup: modsuit-part-seal-down-chestplate
@@ -582,8 +582,8 @@
     unequipSound: /Audio/Mecha/mechmove03.ogg
     slots: [ outerClothing ]
   - type: ClothingSpeedModifier
-    walkModifier: 0.95
-    sprintModifier: 0.95
+    walkModifier: 1
+    sprintModifier: 1
   - type: ModPart
     sealUpPopup: modsuit-part-seal-up-chestplate
     sealDownPopup: modsuit-part-seal-down-chestplate
