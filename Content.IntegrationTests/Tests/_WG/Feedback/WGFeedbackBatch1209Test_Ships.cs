@@ -2,6 +2,9 @@
 using Content.Server._NF.StationEvents.Components;
 using Content.Server._WG.Drydock;
 using Content.Server._WG.ShipShields;
+using System.Collections.Generic;
+using Content.Shared._Crescent.Hardpoints;
+using Content.Shared._NF.Shipyard.Prototypes;
 using Content.Shared.Maps;
 using Robust.Shared.GameObjects;
 using Robust.Shared.Prototypes;
@@ -30,6 +33,10 @@ public sealed class WGFeedbackBatch1209ShipsTest
             {
                 Assert.That(drydock.IsSalvagedWhole(adsOnly), Is.False, "An unanchorable gun was packed whole.");
                 Assert.That(drydock.IsSalvagedWhole(wrenchable), Is.True, "A wrenchable gun was not packed whole.");
+                var scrap = WGDrydockSystem.ScrappedGunMaterials(
+                    server.EntMan.GetComponent<HardpointAnchorableOnlyComponent>(adsOnly).CompatibleSizes);
+                Assert.That(scrap.GetValueOrDefault("Steel") > 0 && scrap.GetValueOrDefault("Plasteel") > 0, Is.True,
+                    "A scrapped gun with no construction yields no metal.");
             });
         });
 
@@ -47,15 +54,19 @@ public sealed class WGFeedbackBatch1209ShipsTest
         {
             var factory = server.EntMan.ComponentFactory;
             var name = factory.GetComponentName<WGShipFireHeatComponent>();
-            var leviathan = server.ProtoMan.Index<GameMapPrototype>("Leviathan").Stations["Leviathan"].gridComponents;
+            // On the vessel, so a purchase, an encounter and an admin or arena spawn all carry it.
+            var leviathan = server.ProtoMan.Index<VesselPrototype>("Leviathan").AddComponents;
             Assert.That(leviathan.TryGetValue(name, out var entry), Is.True, "The Leviathan has no fire heat of its own.");
             Assert.That(((WGShipFireHeatComponent) entry!.Component).DamageShare, Is.EqualTo(0.15f).Within(0.001f));
 
+            foreach (var vessel in server.ProtoMan.EnumeratePrototypes<VesselPrototype>())
+            {
+                if (vessel.ID != "Leviathan")
+                    Assert.That(vessel.AddComponents.ContainsKey(name), Is.False, $"{vessel.ID} has the Leviathan's fire heat.");
+            }
+
             foreach (var gameMap in server.ProtoMan.EnumeratePrototypes<GameMapPrototype>())
             {
-                if (gameMap.ID == "Leviathan")
-                    continue;
-
                 foreach (var station in gameMap.Stations.Values)
                 {
                     Assert.That(station.gridComponents.ContainsKey(name), Is.False, $"{gameMap.ID} has the Leviathan's fire heat.");

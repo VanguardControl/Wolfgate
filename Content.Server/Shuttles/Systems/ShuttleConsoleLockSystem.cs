@@ -825,13 +825,14 @@ public sealed partial class ShuttleConsoleLockSystem : SharedShuttleConsoleLockS
             // Log.Debug("TryGrantGuestAccess: Granted guest access to ID card {0}", cardUid);
         }
         Dirty(gridUid, guestAccess);
-        _wgShipAccess.OnGuestAccessGranted(gridUid, user); // WOLFGATE(ShipAccess): a guest's card also joins the allow list
+        var wgDoorsKeyed = _wgShipAccess.OnGuestAccessGranted(gridUid, user, console); // WOLFGATE(ShipAccess): a guest's card also joins the allow list
 
         // Log.Debug("TryGrantGuestAccess: Successfully granted guest access to user {0} on grid {1}", user, gridUid);
 
         // Play sound and show popup
         _audio.PlayPvs(new SoundPathSpecifier("/Audio/Machines/id_swipe.ogg"), console);
-        Popup.PopupEntity(Loc.GetString("shuttle-console-guest-access-granted"), console, user);
+        if (wgDoorsKeyed) // WOLFGATE(ShipAccess): a guest the doors can't be keyed to is told why instead
+            Popup.PopupEntity(Loc.GetString("shuttle-console-guest-access-granted"), console, user);
     }
 
     /// <summary>

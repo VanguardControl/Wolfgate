@@ -603,13 +603,35 @@ public sealed partial class WGDrydockSystem
     private void AddBreakYield(WGDrydockMaterialPaymentComponent pay, EntityPrototype proto, Dictionary<string, int> yield)
     {
         var wall = IsWall(proto);
-        foreach (var (id, amount) in ConstructionMaterials(proto))
+        var materials = ConstructionMaterials(proto);
+        // A ship gun that can't be built, such as an ADS-only one, is scrapped for metal by its size instead.
+        if (materials.Count == 0 && proto.TryGetComponent<HardpointAnchorableOnlyComponent>(out var gun, EntityManager.ComponentFactory))
+            materials = ScrappedGunMaterials(gun.CompatibleSizes);
+
+        foreach (var (id, amount) in materials)
         {
             var units = (int) (amount * (wall ? pay.StructureYield : BreakShare(pay, id)));
             if (units > 0)
                 yield[id] = yield.GetValueOrDefault(id) + units;
         }
     }
+
+    /// <summary>What an unbuildable ship gun is scrapped into before the break's share: steel and plasteel by its size.</summary>
+    public static Dictionary<string, int> ScrappedGunMaterials(weaponSizes size)
+    {
+        var scale = Math.Max(1, (int) size);
+        return new Dictionary<string, int>
+        {
+            ["Steel"] = ScrappedGunSteel * scale,
+            ["Plasteel"] = ScrappedGunPlasteel * scale,
+        };
+    }
+
+    /// <summary>Steel units an unbuildable gun scraps into per size step (Superlight 1 to Superheavy 5).</summary>
+    private const int ScrappedGunSteel = 500;
+
+    /// <summary>Plasteel units an unbuildable gun scraps into per size step.</summary>
+    private const int ScrappedGunPlasteel = 250;
 
     /// <summary>Share of a material a break recovers: its own, or the default.</summary>
     private static float BreakShare(WGDrydockMaterialPaymentComponent pay, string material)
@@ -690,6 +712,8 @@ public sealed partial class WGDrydockSystem
         {
             job.HullGone = true;
             SetAdrift(ship);
+            // Pieces split off it earlier fly on: dropped while the hull lives, the link doesn't take them with it.
+            RemComp<LinkedLifecycleGridParentComponent>(ship);
         }
 
         if (chop)

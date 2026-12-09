@@ -175,13 +175,21 @@ public sealed partial class WGLandingSurveySystem : EntitySystem
         foreach (var layer in between)
         {
             _otherGrids.Clear();
-            _map.FindGridsIntersecting(layer, new Box2(centre - half, centre + half), ref _otherGrids, approx: false,
-                includeMap: true);
+            // Far enough out to find a floor tile whose own obstacle box reaches this tile's.
+            var search = new Box2(centre - half * 3f, centre + half * 3f);
+            _map.FindGridsIntersecting(layer, search, ref _otherGrids, approx: false, includeMap: true);
             foreach (var grid in _otherGrids)
             {
-                var tile = _map.WorldToTile(grid, grid.Comp, centre);
-                if (_map.TryGetTileRef(grid, grid.Comp, tile, out var tileRef) && !tileRef.Tile.IsEmpty)
-                    return true;
+                // Each floor tile's obstacle box against this tile's, the overlap FloorUnder takes against the hull's
+                // tiles, so a floor offset from the ground's tile grid still reads.
+                var floorHalf = new Vector2(grid.Comp.TileSize * ObstacleHalfExtent);
+                var tiles = _map.GetTilesIntersecting(grid, grid.Comp, new Box2(centre - half - floorHalf, centre + half + floorHalf));
+                while (tiles.MoveNext(out var tile))
+                {
+                    var offset = _map.GridTileToWorldPos(grid, grid.Comp, tile.GridIndices) - centre;
+                    if (MathF.Abs(offset.X) < half.X + floorHalf.X && MathF.Abs(offset.Y) < half.Y + floorHalf.Y)
+                        return true;
+                }
             }
         }
 

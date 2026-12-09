@@ -51,11 +51,13 @@ public sealed class LandingGuideUpperFloorTest
             var maps = server.System<SharedMapSystem>();
             var city = maps.CreateGridEntity(entMan.GetComponent<MapComponent>(layers[2]).MapId);
             city.Comp.CanSplit = false;
+            // Tiles near the grid's own origin: thousands of metres out, its inertia rounds below zero.
+            server.System<SharedTransformSystem>().SetLocalPosition(city.Owner, Site);
             var floor = new Tile(server.ResolveDependency<ITileDefinitionManager>()[FloorTile].TileId);
             for (var x = 2; x <= 4; x++)
             for (var y = 2; y <= 4; y++)
             {
-                maps.SetTile(city.Owner, city.Comp, Site + new Vector2i(x, y), floor);
+                maps.SetTile(city.Owner, city.Comp, new Vector2i(x, y), floor);
             }
 
             var between = new List<EntityUid>();

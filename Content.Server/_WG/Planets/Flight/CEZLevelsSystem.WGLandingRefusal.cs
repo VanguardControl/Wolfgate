@@ -16,6 +16,7 @@ public sealed partial class CEZLevelsSystem
 
     private readonly Dictionary<EntityUid, (TimeSpan Until, bool Blocked)> _wgLandingChecks = new();
     private readonly Dictionary<EntityUid, TimeSpan> _wgNextLandingRefusal = new();
+    private readonly Dictionary<EntityUid, (EntityUid Plane, TimeSpan Until, bool Blocked)> _wgFloorChecks = new();
 
     /// <summary>
     /// True when a hull setting down gently would come to rest on something solid, such as rock or a building's walls:
@@ -53,25 +54,37 @@ public sealed partial class CEZLevelsSystem
 
     /// <summary>
     /// True when a hull descending onto a planet's air layer would come down on floor there: an upper storey or roof of
-    /// a building on the ground. The descend input is refused and its pilots told why, as a blocked set-down is.
+    /// a building on the ground. The descend input is refused, and settling never sets it down there; with
+    /// <paramref name="tell"/> its pilots are told why, as for a blocked set-down.
     /// </summary>
-    public bool WgRefusesDescentOntoFloor(EntityUid grid, HashSet<EntityUid> transitSet, EntityUid plane)
+    public bool WgRefusesDescentOntoFloor(EntityUid grid, HashSet<EntityUid> transitSet, EntityUid plane, bool tell = true)
     {
         if (WgIsGroundLayer(plane) || !HasComp<WGPlanetLayerComponent>(plane))
             return false;
 
-        var blocked = false;
-        foreach (var member in transitSet)
+        // Asked every tick a hull is between layers, so a look is trusted as long as a set-down check is.
+        bool blocked;
+        if (_wgFloorChecks.TryGetValue(grid, out var cached) && cached.Plane == plane && _timing.CurTime < cached.Until)
         {
-            if (TryComp<MapGridComponent>(member, out var hullGrid)
-                && _wgLandingSurvey.FloorUnder((member, hullGrid), plane))
+            blocked = cached.Blocked;
+        }
+        else
+        {
+            blocked = false;
+            foreach (var member in transitSet)
             {
-                blocked = true;
-                break;
+                if (TryComp<MapGridComponent>(member, out var hullGrid)
+                    && _wgLandingSurvey.FloorUnder((member, hullGrid), plane))
+                {
+                    blocked = true;
+                    break;
+                }
             }
+
+            _wgFloorChecks[grid] = (plane, _timing.CurTime + WGLandingCheckInterval, blocked);
         }
 
-        if (blocked && _timing.CurTime >= _wgNextLandingRefusal.GetValueOrDefault(grid))
+        if (blocked && tell && _timing.CurTime >= _wgNextLandingRefusal.GetValueOrDefault(grid))
         {
             _wgNextLandingRefusal[grid] = _timing.CurTime + WGLandingRefusalCooldown;
             var pilots = EntityQueryEnumerator<PilotComponent>();
