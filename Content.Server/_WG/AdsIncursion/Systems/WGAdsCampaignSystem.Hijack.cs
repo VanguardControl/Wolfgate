@@ -135,7 +135,10 @@ public sealed partial class WGAdsCampaignSystem
         var target = attacker ?? BoardersShip(grid);
         var sent = target is { } vessel && !AdsHull(vessel)
             ? Hunt(vessel, EmergencyHunters, true)
-            : Hunt(grid, 1, false);
+            : 0;
+        // No live vessel to go after, or it is already disabled or berthed: one sweep holds beside the ship instead.
+        if (sent == 0)
+            sent = Hunt(grid, 1, false);
         // Nobody could answer: the next report of it tries again.
         if (sent == 0)
             return;
@@ -153,7 +156,7 @@ public sealed partial class WGAdsCampaignSystem
 
     /// <summary>
     /// The nearest ship within <see cref="BoardersRange"/> of a boarded one, taken for the boarders' own: not an NPC
-    /// hull still in its crew's hands, not a station, and not berthed at one. Its crew may all be aboard the other.
+    /// hull still in its crew's hands, not a station, not berthed at one, and not disabled. Its crew may all be aboard the other.
     /// </summary>
     private EntityUid? BoardersShip(EntityUid boarded)
     {
@@ -166,7 +169,7 @@ public sealed partial class WGAdsCampaignSystem
         {
             if (ship == boarded || xform.MapID != map || HasComp<StationMemberComponent>(ship)
                 || HasComp<WGEncounterGridComponent>(ship) && !HasComp<WGCrewSeizedHullComponent>(ship)
-                || _encounters.DockedAtStation(ship))
+                || _encounters.DockedAtStation(ship) || _status.IsDisabled(ship))
                 continue;
 
             var distance = Vector2.DistanceSquared(_transform.GetWorldPosition(xform), at);

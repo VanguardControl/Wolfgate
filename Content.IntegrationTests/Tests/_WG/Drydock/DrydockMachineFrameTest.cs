@@ -23,6 +23,7 @@ public sealed class DrydockMachineFrameTest
     [Test]
     [TestCase("MachineFrame")]
     [TestCase("MachineFrameDestroyed")]
+    [TestCase("UnfinishedMachineFrame2x1")]
     public async Task FrameOnSpotIsRebuilt(string frameProto)
     {
         await using var pair = await PoolManager.GetServerClient();
@@ -63,6 +64,42 @@ public sealed class DrydockMachineFrameTest
 
             Assert.That(thrusters, Is.EqualTo(1), "The thruster should be rebuilt.");
         });
+
+        await pair.CleanReturnAsync();
+    }
+
+    /// <summary>A frame a player built where a snapshot pipe stood is left alone: only a machine's rebuild clears frames.</summary>
+    [Test]
+    public async Task FrameOnPipeSpotIsKept()
+    {
+        await using var pair = await PoolManager.GetServerClient();
+        var server = pair.Server;
+        var em = server.EntMan;
+        var map = await pair.CreateTestMap();
+        EntityUid grid = map.Grid;
+        var drydock = server.System<WGDrydockSystem>();
+        var console = new WGDrydockConsoleComponent { Berth = "T" };
+        EntityUid frame = default;
+
+        await server.WaitAssertion(() =>
+        {
+            DrydockTest.SetFloor(pair, grid, 5);
+            var pipe = Spawn(pair, grid, "GasPipeStraight", ThrusterTile);
+            server.System<ShipRepairSystem>().GenerateRepairData(grid);
+
+            em.DeleteEntity(pipe);
+            frame = Spawn(pair, grid, "MachineFrame", ThrusterTile);
+
+            foreach (var item in drydock.BuildRepairItems(grid, console).Where(i => i.Kind == WGDrydockWorkKind.Entity))
+            {
+                drydock.ApplyItem(grid, item);
+            }
+        });
+
+        await pair.RunTicksSync(2);
+
+        await server.WaitAssertion(() =>
+            Assert.That(em.Deleted(frame), Is.False, "Rebuilding a pipe must not delete a frame a player built."));
 
         await pair.CleanReturnAsync();
     }

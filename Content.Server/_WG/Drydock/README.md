@@ -51,7 +51,8 @@ console sets. A rebuilt gun mounts on its hardpoint and rejoins the ship's fire 
 refresh, within a minute. A part whose spot now holds something else, such as a gun swapped onto its hardpoint, isn't
 rebuilt or charged, the same check the ship repair tool makes. A machine frame left where a snapshot machine stood (a
 thruster broken down to its frame, or a machine whose board or parts were taken out) doesn't count: the job deletes the
-frame, with whatever is in it, and rebuilds the machine.
+frame, with whatever is in it, and rebuilds the machine. Frames of every size count; a frame on the spot of anything
+that isn't a machine, such as a pipe, still blocks it.
 
 ## Pricing
 
