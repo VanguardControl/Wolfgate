@@ -59,6 +59,36 @@
   - type: WGProtean
   - type: WGProteanPatterns
   - type: WGProteanWearable
+  - type: WGProteanForms
+    animals:
+      MobMouse: WGProteanMouse
+      MobLizard: WGProteanLizard
+      MobFrog: WGProteanFrog
+      MobSnake: WGProteanSnake
+      MobPossum: WGProteanPossum
+      MobRaccoon: WGProteanRaccoon
+      MobCrab: WGProteanCrab
+      MobParrot: WGProteanParrot
+      MobBat: WGProteanBat
+      MobButterfly: WGProteanButterfly
+  # The Protean is its own chameleon projector: the same rules for what it can copy.
+  - type: ChameleonProjector
+    whitelist:
+      components:
+      - Anchorable
+      - Item
+    blacklist:
+      components:
+      - ChameleonDisguise
+      - MindContainer
+      - Pda
+      - SubFloorHide
+      - Hypospray
+      tags:
+      - Wall
+      - Catwalk
+      - Window
+    disguiseProto: ChameleonDisguise
   - type: WGNanomass
     absorbBlacklist:
       components:

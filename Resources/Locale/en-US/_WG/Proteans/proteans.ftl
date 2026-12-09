@@ -129,6 +129,42 @@ ent-ActionWGProteanAssistMedical = { wg-protean-assist-medical-name }
 ent-ActionWGProteanAssistConstruction = { wg-protean-assist-build-name }
     .desc = { wg-protean-assist-build-desc }
 
+## Forms
+wg-protean-pool-name = Puddle
+wg-protean-pool-desc = Let go of your shape and lie as a puddle. Slow and cheap to keep up, and able to seep under doors and into vents. Whatever you hold and anything large you carry stays behind, as you aren't cohesive enough to store it within your form.
+wg-protean-pool-others = { $name } collapses and pools together into a loose, gooey shape.
+wg-protean-cohere-name = Gather
+wg-protean-cohere-desc = Pull yourself back into a body.
+wg-protean-cohere-others = The puddle climbs and takes a shape.
+wg-protean-left-behind = { $count ->
+        [one] One thing will not fit and stays where you were.
+       *[other] { $count } things will not fit and stay where you were.
+    }
+wg-protean-seep-verb = Seep through
+wg-protean-seep-self = You find the gap and begin to thread through.
+wg-protean-seep-near = Something gooey is working its way under the door.
+wg-protean-seep-far = Something gooey is coming through under the door.
+wg-protean-seep-welded = The frame is welded shut. There is no way through.
+wg-protean-seep-blocked = There is no room on the other side.
+wg-protean-mimic-object-name = Copy an object
+wg-protean-mimic-object-desc = Take the shape of an item you can see. It holds until you are touched or hurt.
+wg-protean-mimic-animal-name = Take a small shape
+wg-protean-mimic-animal-desc = Take the shape of a small animal.
+wg-protean-mimic-person = You cannot copy a person.
+wg-protean-mimic-tell = Its surface is crawling.
+wg-protean-mimic-break-others = { $thing } comes apart and stands up as { $name }.
+wg-protean-mimic-break-self = You have been touched. The shape is gone.
+ent-ActionWGProteanPuddle = { wg-protean-pool-name }
+    .desc = { wg-protean-pool-desc }
+ent-ActionWGProteanGather = { wg-protean-cohere-name }
+    .desc = { wg-protean-cohere-desc }
+ent-ActionWGProteanSeep = { wg-protean-seep-verb }
+    .desc = { wg-protean-seep-self }
+ent-ActionWGProteanMimicObject = { wg-protean-mimic-object-name }
+    .desc = { wg-protean-mimic-object-desc }
+ent-ActionWGProteanMimicAnimal = { wg-protean-mimic-animal-name }
+    .desc = { wg-protean-mimic-animal-desc }
+
 ## Guide entries
 species-name-protean = Protean
 
@@ -161,3 +197,9 @@ wg-protean-suit-name = Run the suit
 wg-protean-suit-desc = Open your suit's controls while you ride on your host.
 ent-ActionWGProteanSuit = { wg-protean-suit-name }
     .desc = { wg-protean-suit-desc }
+wg-protean-vent-entrance = [color=yellow]You could pour yourself in here.[/color]
+wg-protean-mimic-thing = The object
+ent-WGProteanPuddleSlimeMob = puddle
+    .desc = A small, gooey slime that sits a little too still.
+ent-WGProteanPuddleSpillMob = puddle
+    .desc = A grey, glittering spill. It moves when you aren't looking straight at it.
