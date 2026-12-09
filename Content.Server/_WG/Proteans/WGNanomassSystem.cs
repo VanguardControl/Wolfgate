@@ -68,8 +68,8 @@ public sealed partial class WGNanomassSystem : EntitySystem
     /// <summary>Slurry this close to a new spill takes its mass instead of a second puddle.</summary>
     private const float SlurryMergeRange = 0.5f;
 
-    /// <summary>Every MODsuit plating carries a tag with this prefix naming its theme.</summary>
-    private const string PlatingTagPrefix = "ModsuitPlating";
+    /// <summary>Every MODsuit plating carries a tag with one of these prefixes naming its theme.</summary>
+    private static readonly string[] PlatingTagPrefixes = { "ModsuitPlating", "WGModsuitPlating" };
 
     private readonly HashSet<Entity<WGProteanSlurryComponent>> _slurry = new();
     private readonly HashSet<ProtoId<TagPrototype>> _platingTags = new();
@@ -104,7 +104,7 @@ public sealed partial class WGNanomassSystem : EntitySystem
         _platingTags.Clear();
         foreach (var tag in _proto.EnumeratePrototypes<TagPrototype>())
         {
-            if (tag.ID.StartsWith(PlatingTagPrefix, StringComparison.Ordinal))
+            if (PlatingTagPrefixes.Any(prefix => tag.ID.StartsWith(prefix, StringComparison.Ordinal)))
                 _platingTags.Add(tag.ID);
         }
     }
