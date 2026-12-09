@@ -1,6 +1,5 @@
 using Content.Shared._WG.SuitTank;
 using Content.Shared.Body.Components;
-using Content.Shared.Timing;
 
 namespace Content.Shared.Atmos.EntitySystems;
 
@@ -28,6 +27,6 @@ public abstract partial class SharedGasTankSystem
     /// </summary>
     private bool HasGasTankDelay(EntityUid tank)
     {
-        return TryComp<UseDelayComponent>(tank, out var delay) && delay.Delays.ContainsKey(GasTankDelay);
+        return _delay.TryGetDelayInfo(tank, out _, id: GasTankDelay);
     }
 }
