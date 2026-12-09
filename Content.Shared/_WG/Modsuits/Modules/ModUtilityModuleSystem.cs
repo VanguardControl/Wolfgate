@@ -112,7 +112,7 @@ public sealed partial class ModUtilityModuleSystem : EntitySystem
                 continue;
 
             var moved = MathF.Min((position.Position - previous.Position).Length(), torsion.MaxTilesPerUpdate);
-            if (moved <= 0.01f || _modSuit.GetBattery(suit) is not { } battery)
+            if (moved <= 0.01f || suit.Comp.BodyPower != null || _modSuit.GetBattery(suit) is not { } battery)
                 continue;
 
             _battery.ChangeCharge(battery.AsNullable(), moved * torsion.ChargePerTile);

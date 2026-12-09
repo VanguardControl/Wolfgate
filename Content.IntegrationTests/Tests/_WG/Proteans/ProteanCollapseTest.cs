@@ -1,0 +1,255 @@
+using System.Linq;
+using Content.Server._WG.Proteans;
+using Content.Server.Database;
+using Content.Shared._WG.Proteans;
+using Content.Shared.Damage;
+using Content.Shared.Damage.Prototypes;
+using Content.Shared.FixedPoint;
+using Content.Shared.Inventory;
+using Content.Shared.Mind;
+using Content.Shared.Mobs.Systems;
+using Content.Shared.Preferences;
+using Microsoft.Data.Sqlite;
+using Microsoft.EntityFrameworkCore;
+using Robust.Shared.Configuration;
+using Robust.Shared.Containers;
+using Robust.Shared.GameObjects;
+using Robust.Shared.IoC;
+using Robust.Shared.Log;
+using Robust.Shared.Maths;
+using Robust.Shared.Network;
+using Robust.Shared.Prototypes;
+using Robust.UnitTesting;
+
+namespace Content.IntegrationTests.Tests._WG.Proteans;
+
+/// <summary>Collapsing into the seed, coming back, and the look picked in the creator.</summary>
+[TestFixture]
+[TestOf(typeof(WGProteanCollapseSystem))]
+public sealed class ProteanCollapseTest
+{
+    private const string Protean = "MobWGProtean";
+    private static readonly ProtoId<DamageTypePrototype> Blunt = "Blunt";
+    private static readonly Color Pink = Color.FromHex("#E060A0");
+
+    /// <summary>A hurt Protean ends up whole inside its seed, the same entity with the same mind, and nothing hurts it there.</summary>
+    [Test]
+    public async Task CollapseTest()
+    {
+        await using var pair = await PoolManager.GetServerClient();
+        var server = pair.Server;
+        var map = await pair.CreateTestMap();
+        var entities = server.EntMan;
+        var collapse = entities.System<WGProteanCollapseSystem>();
+        var nanomass = entities.System<WGNanomassSystem>();
+        var minds = entities.System<SharedMindSystem>();
+        EntityUid mob = default, mind = default, seed = default, shoes = default;
+
+        await server.WaitPost(() =>
+        {
+            mob = entities.SpawnEntity(Protean, map.GridCoords);
+            mind = minds.CreateMind(null, "Protean");
+            minds.TransferTo(mind, mob);
+            nanomass.SetMass(mob, 100f);
+            seed = nanomass.GetSeed(mob)!.Value;
+
+            shoes = entities.SpawnEntity("ClothingShoesColorBlack", map.GridCoords);
+            entities.System<InventorySystem>().TryEquip(mob, shoes, "shoes", silent: true, force: true);
+            Hurt(server, mob, 100);
+        });
+        await pair.RunTicksSync(5);
+
+        await server.WaitAssertion(() =>
+        {
+            Assert.Multiple(() =>
+            {
+                Assert.That(entities.HasComponent<WGProteanDormantComponent>(mob), "it did not collapse");
+                Assert.That(collapse.GetOccupant(seed)?.Owner, Is.EqualTo(mob), "the seed should hold its own Protean");
+                Assert.That(entities.GetComponent<MindComponent>(mind).OwnedEntity, Is.EqualTo(mob), "the mind should not move");
+                Assert.That(entities.System<MobStateSystem>().IsAlive(mob), "a collapsed Protean is not dead");
+                Assert.That(nanomass.GetMass(mob), Is.Zero, "the body's mass should be on the floor");
+                Assert.That(entities.EntityQuery<WGProteanSlurryComponent>().Any(), "collapsing should leave slurry");
+                Assert.That(entities.HasComponent<DamageableComponent>(seed), Is.False, "nothing should be able to break a seed");
+                Assert.That(entities.System<SharedContainerSystem>().IsEntityInContainer(shoes), Is.False, "clothes should fall off");
+            });
+
+            Hurt(server, mob, 100);
+            Assert.That(entities.GetComponent<DamageableComponent>(mob).TotalDamage, Is.EqualTo(FixedPoint2.Zero),
+                "a Protean inside its seed should not be hurt");
+        });
+
+        await pair.CleanReturnAsync();
+    }
+
+    /// <summary>Enough mass rebuilds the body around the seed; less than that doesn't.</summary>
+    [Test]
+    public async Task ReformTest()
+    {
+        await using var pair = await PoolManager.GetServerClient();
+        var server = pair.Server;
+        var map = await pair.CreateTestMap();
+        var entities = server.EntMan;
+        var nanomass = entities.System<WGNanomassSystem>();
+        EntityUid mob = default, seed = default;
+
+        await server.WaitPost(() =>
+        {
+            mob = entities.SpawnEntity(Protean, map.GridCoords);
+            seed = nanomass.GetSeed(mob)!.Value;
+            entities.GetComponent<WGProteanSeedComponent>(seed).ReformTime = TimeSpan.FromSeconds(1);
+            Assert.That(entities.System<WGProteanCollapseSystem>().TryCollapse(mob));
+            nanomass.SetMass(mob, 39f);
+        });
+
+        await pair.RunSeconds(4f);
+        await server.WaitAssertion(() =>
+        {
+            Assert.That(entities.HasComponent<WGProteanDormantComponent>(mob), "39 mass should not be enough");
+            nanomass.SetMass(mob, 40f);
+        });
+
+        await pair.RunSeconds(4f);
+        await server.WaitAssertion(() => AssertWhole(server, mob, seed));
+        await pair.CleanReturnAsync();
+    }
+
+    /// <summary>A seed nobody feeds comes back by itself, unless that is turned off.</summary>
+    [TestCase(0.02f, true)]
+    [TestCase(0f, false)]
+    public async Task SelfReformTest(float minutes, bool reforms)
+    {
+        await using var pair = await PoolManager.GetServerClient();
+        var server = pair.Server;
+        var map = await pair.CreateTestMap();
+        var entities = server.EntMan;
+        var cfg = server.ResolveDependency<IConfigurationManager>();
+        var old = cfg.GetCVar(WGProteanCVars.SelfReformMinutes);
+        EntityUid mob = default, seed = default;
+
+        await server.WaitPost(() =>
+        {
+            cfg.SetCVar(WGProteanCVars.SelfReformMinutes, minutes);
+            mob = entities.SpawnEntity(Protean, map.GridCoords);
+            seed = entities.System<WGNanomassSystem>().GetSeed(mob)!.Value;
+            entities.GetComponent<WGProteanSeedComponent>(seed).ReformTime = TimeSpan.FromSeconds(1);
+            Assert.That(entities.System<WGProteanCollapseSystem>().TryCollapse(mob));
+        });
+
+        await pair.RunSeconds(6f);
+        await server.WaitAssertion(() =>
+        {
+            cfg.SetCVar(WGProteanCVars.SelfReformMinutes, old);
+            if (reforms)
+                AssertWhole(server, mob, seed);
+            else
+                Assert.That(entities.HasComponent<WGProteanDormantComponent>(mob), "it should wait to be fed");
+        });
+
+        await pair.CleanReturnAsync();
+    }
+
+    /// <summary>Deleting the seed must not delete the player inside it.</summary>
+    [Test]
+    public async Task LostSeedTest()
+    {
+        await using var pair = await PoolManager.GetServerClient();
+        var server = pair.Server;
+        var map = await pair.CreateTestMap();
+        var entities = server.EntMan;
+        var nanomass = entities.System<WGNanomassSystem>();
+
+        await server.WaitAssertion(() =>
+        {
+            var mob = entities.SpawnEntity(Protean, map.GridCoords);
+            var seed = nanomass.GetSeed(mob)!.Value.Owner;
+            Assert.That(entities.System<WGProteanCollapseSystem>().TryCollapse(mob));
+            nanomass.SetMass(mob, 12f);
+
+            entities.DeleteEntity(seed);
+            Assert.That(entities.Deleted(mob), Is.False, "the player went with their seed");
+
+            var replacement = nanomass.GetSeed(mob);
+            Assert.That(replacement, Is.Not.Null);
+            Assert.Multiple(() =>
+            {
+                Assert.That(replacement!.Value.Owner, Is.Not.EqualTo(seed));
+                Assert.That(entities.System<WGProteanCollapseSystem>().GetOccupant(replacement.Value)?.Owner, Is.EqualTo(mob));
+                Assert.That(nanomass.GetMass(mob), Is.EqualTo(12f).Within(0.01f), "the mass should carry over");
+            });
+        });
+
+        await pair.CleanReturnAsync();
+    }
+
+    /// <summary>The accent and puddle survive copying, validation and the database.</summary>
+    [Test]
+    public async Task ProfileTest()
+    {
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings { Connected = true });
+        var server = pair.Server;
+        var db = GetDb(server);
+        HumanoidCharacterProfile picked = default!;
+
+        await server.WaitAssertion(() =>
+        {
+            var plain = HumanoidCharacterProfile.RandomWithSpecies("Human");
+            picked = (HumanoidCharacterProfile) plain
+                .WithProteanAccent(Pink.WithAlpha(0.3f))
+                .WithProteanPuddle(WGProteanPuddle.Spill)
+                .Validated(pair.Player!, IoCManager.Instance!);
+
+            Assert.Multiple(() =>
+            {
+                Assert.That(plain.ProteanAccent, Is.Null);
+                Assert.That(plain.ProteanPuddle, Is.EqualTo(WGProteanPuddle.Slime), "the small slime is the default");
+                Assert.That(picked.ProteanAccent, Is.EqualTo(Pink), "the accent should be kept, made opaque");
+                Assert.That(picked.Clone().ProteanAccent, Is.EqualTo(Pink));
+                Assert.That(picked.Clone().ProteanPuddle, Is.EqualTo(WGProteanPuddle.Spill));
+                Assert.That(picked.MemberwiseEquals(picked.WithProteanAccent(null)), Is.False);
+                Assert.That(picked.MemberwiseEquals(picked.WithProteanPuddle(WGProteanPuddle.Slime)), Is.False);
+                Assert.That(plain.WithProteanPuddle((WGProteanPuddle) 200).ProteanPuddle, Is.EqualTo(WGProteanPuddle.Slime));
+            });
+        });
+
+        var user = new NetUserId(Guid.NewGuid());
+        await db.InitPrefsAsync(user, picked);
+        var prefs = await db.GetPlayerPreferencesAsync(user);
+        var loaded = (HumanoidCharacterProfile) prefs!.Characters.Single().Value;
+        Assert.Multiple(() =>
+        {
+            Assert.That(loaded.ProteanAccent, Is.EqualTo(Pink), "the accent was not saved");
+            Assert.That(loaded.ProteanPuddle, Is.EqualTo(WGProteanPuddle.Spill), "the puddle was not saved");
+        });
+
+        await pair.CleanReturnAsync();
+    }
+
+    private static ServerDbSqlite GetDb(RobustIntegrationTest.ServerIntegrationInstance server)
+    {
+        var cfg = server.ResolveDependency<IConfigurationManager>();
+        var opsLog = server.ResolveDependency<ILogManager>().GetSawmill("db.ops");
+        var builder = new DbContextOptionsBuilder<SqliteServerDbContext>();
+        var conn = new SqliteConnection("Data Source=:memory:");
+        conn.Open();
+        builder.UseSqlite(conn);
+        return new ServerDbSqlite(() => builder.Options, true, cfg, true, opsLog);
+    }
+
+    private static void Hurt(RobustIntegrationTest.ServerIntegrationInstance server, EntityUid mob, int amount)
+    {
+        var damage = new DamageSpecifier(server.ProtoMan.Index(Blunt), amount);
+        server.EntMan.System<DamageableSystem>().TryChangeDamage(mob, damage, true);
+    }
+
+    /// <summary>It stands outside its seed, which is an organ in its body again.</summary>
+    private static void AssertWhole(RobustIntegrationTest.ServerIntegrationInstance server, EntityUid mob, EntityUid seed)
+    {
+        var entities = server.EntMan;
+        Assert.Multiple(() =>
+        {
+            Assert.That(entities.HasComponent<WGProteanDormantComponent>(mob), Is.False, "it did not reform");
+            Assert.That(entities.System<SharedContainerSystem>().IsEntityInContainer(mob), Is.False, "it is still inside something");
+            Assert.That(entities.System<WGNanomassSystem>().GetSeed(mob)?.Owner, Is.EqualTo(seed), "the seed should be back in its body");
+        });
+    }
+}

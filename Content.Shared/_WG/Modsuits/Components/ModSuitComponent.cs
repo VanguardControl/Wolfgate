@@ -60,6 +60,10 @@ public sealed partial class ModSuitComponent : Component
     [DataField]
     public float ActivationStepMultiplier = 1f;
 
+    /// <summary>Scales the step time by how the suit sits on its wearer; a Protean in close contact seals faster.</summary>
+    [DataField]
+    public float BodyStepMultiplier = 1f;
+
     [DataField, AutoNetworkedField]
     public List<string> DeployQueue = new();
 
@@ -89,6 +93,17 @@ public sealed partial class ModSuitComponent : Component
     /// <summary>Whether the core currently has a battery, copied so the client can show it.</summary>
     [DataField, AutoNetworkedField]
     public bool HasBattery;
+
+    /// <summary>Charge a joule of drain costs; lower for a suit whose battery isn't measured in joules.</summary>
+    [DataField, AutoNetworkedField]
+    public float DrainScale = 1f;
+
+    /// <summary>
+    /// Set on a suit that runs on a body instead of a core: what its window calls that power. Nothing can charge it,
+    /// and it keeps storage of its own.
+    /// </summary>
+    [DataField]
+    public LocId? BodyPower;
 
     [DataField]
     public SlotFlags RequiredSlot = SlotFlags.BACK;

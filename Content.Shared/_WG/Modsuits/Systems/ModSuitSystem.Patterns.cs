@@ -1,6 +1,7 @@
 using System.Linq;
 using Content.Shared._WG.Modsuits.Components;
 using Content.Shared._WG.Modsuits.Modules;
+using Content.Shared.Item;
 using Content.Shared.Storage;
 using Content.Shared.Storage.EntitySystems;
 using Robust.Shared.Prototypes;
@@ -40,8 +41,7 @@ public sealed partial class ModSuitSystem
 
         foreach (var part in ent.Comp.PartEntities.Values.ToArray())
         {
-            if (TryComp<ModPartComponent>(part, out var partComp))
-                DropStoredClothing((part, partComp));
+            EmptyPart(ent, part);
             PredictedDel(part);
         }
         ent.Comp.PartEntities.Clear();
@@ -70,6 +70,28 @@ public sealed partial class ModSuitSystem
         return true;
     }
 
+    /// <summary>The parts currently worn.</summary>
+    public IEnumerable<EntityUid> GetDeployedParts(Entity<ModSuitComponent> ent)
+    {
+        foreach (var (slot, part) in ent.Comp.PartEntities)
+        {
+            if (IsPartDeployed(ent, slot))
+                yield return part;
+        }
+    }
+
+    /// <summary>Retracts every part at once, whatever the suit is doing; true if any were out.</summary>
+    public bool RetractAll(Entity<ModSuitComponent> ent)
+    {
+        var any = false;
+        foreach (var slot in ent.Comp.PartEntities.Keys.ToArray())
+        {
+            any |= TryRetractPart(ent, slot, null, force: true, silent: true);
+        }
+
+        return any;
+    }
+
     /// <summary>Checks <see cref="TryReplate"/>'s refusals without changing anything.</summary>
     public ModReplateRefusal CanReplate(Entity<ModSuitComponent> ent, ProtoId<ModPatternPrototype> patternId)
     {
@@ -91,7 +113,10 @@ public sealed partial class ModSuitSystem
         return ModReplateRefusal.None;
     }
 
-    /// <summary>Removes removable modules the current theme forbids, then the newest ones until complexity fits.</summary>
+    /// <summary>
+    /// Removes removable modules the current theme forbids or its inbuilt modules exclude, then the newest ones until
+    /// complexity fits.
+    /// </summary>
     private void ShedModules(Entity<ModSuitComponent> ent, List<EntityUid>? removed)
     {
         var theme = _proto.Index(ent.Comp.Theme);
@@ -107,7 +132,9 @@ public sealed partial class ModSuitSystem
         var shed = new List<Entity<ModModuleComponent>>();
         foreach (var module in removable)
         {
-            if (_whitelist.IsWhitelistFail(theme.AllowedModules, module) || _whitelist.IsWhitelistPass(theme.BlacklistedModules, module))
+            if (_whitelist.IsWhitelistFail(theme.AllowedModules, module)
+                || _whitelist.IsWhitelistPass(theme.BlacklistedModules, module)
+                || ConflictsWithInbuilt(ent, module))
                 shed.Add(module);
         }
 
@@ -124,12 +151,50 @@ public sealed partial class ModSuitSystem
         foreach (var module in shed)
         {
             DetachModule(ent, module);
-            if (!TryComp<StorageComponent>(ent, out var storage)
-                || !_storage.Insert(ent, module, out _, storageComp: storage, playSound: false))
-                _transform.DropNextTo(module.Owner, ent.Comp.Wearer ?? ent.Owner);
-
+            StowOrDrop(ent, module);
             removed?.Add(module);
         }
+    }
+
+    /// <summary>Takes out whatever a part holds, such as a gas tank, a hat or clothing it displaced.</summary>
+    private void EmptyPart(Entity<ModSuitComponent> ent, EntityUid part)
+    {
+        foreach (var container in _container.GetAllContainers(part).ToArray())
+        {
+            foreach (var item in container.ContainedEntities.ToArray())
+            {
+                if (HasComp<ItemComponent>(item) && _container.Remove(item, container, force: true))
+                    StowOrDrop(ent, item);
+            }
+        }
+    }
+
+    /// <summary>Puts an item in the suit's storage, or next to whoever wears the suit if it doesn't fit.</summary>
+    private void StowOrDrop(Entity<ModSuitComponent> ent, EntityUid item)
+    {
+        if (!TryComp<StorageComponent>(ent, out var storage)
+            || !_storage.Insert(ent, item, out _, storageComp: storage, playSound: false))
+            _transform.DropNextTo(item, ent.Comp.Wearer ?? ent.Owner);
+    }
+
+    /// <summary>Whether an inbuilt module duplicates or excludes this removable one, as installing it would check.</summary>
+    private bool ConflictsWithInbuilt(Entity<ModSuitComponent> ent, Entity<ModModuleComponent> module)
+    {
+        var proto = MetaData(module).EntityPrototype?.ID;
+        foreach (var installed in ent.Comp.ModulesContainer.ContainedEntities)
+        {
+            if (!TryComp<ModModuleComponent>(installed, out var inbuilt) || inbuilt.Removable)
+                continue;
+
+            if (!module.Comp.AllowDuplicates && proto != null && MetaData(installed).EntityPrototype?.ID == proto)
+                return true;
+
+            if (_whitelist.IsWhitelistPass(module.Comp.Incompatible, installed)
+                || _whitelist.IsWhitelistPass(inbuilt.Incompatible, module))
+                return true;
+        }
+
+        return false;
     }
 
     /// <summary>Takes a module out of the suit the way removal does, without a user or popups.</summary>

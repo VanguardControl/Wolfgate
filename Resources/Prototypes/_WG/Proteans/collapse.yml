@@ -1,0 +1,45 @@
+# What a collapsed Protean can do, how a rebuilt one fares, and the shimmer emote.
+- type: entity
+  id: ActionWGProteanLurch
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: WorldTargetAction
+    icon:
+      sprite: _WG/Xenobiology/Specific/Xenobiology/extract.rsi
+      state: core
+    itemIconStyle: NoItem
+    useDelay: 5
+    checkCanAccess: false
+    checkCanInteract: false
+    range: 0
+    event: !type:WGProteanLurchActionEvent
+
+- type: entity
+  parent: WGStatusEffectProteanTraceBase
+  id: WGStatusEffectProteanFresh
+  components:
+  - type: StatusEffectAlert
+    alert: WGProteanFresh
+  - type: WGProteanTrace
+    damage: 2
+    speed: 0.6
+
+- type: alert
+  id: WGProteanFresh
+  icons:
+  - sprite: /Textures/_WG/Xenobiology/Specific/Xenobiology/extract.rsi
+    state: core
+  name: wg-protean-fresh-name
+  description: wg-protean-fresh-desc
+
+- type: emote
+  id: WGShimmer
+  name: wg-protean-shimmer-name
+  category: General
+  available: false
+  icon: Interface/Emotes/chime.png
+  chatMessages: [ "wg-protean-shimmer-msg" ]
+  chatTriggers:
+  - shimmer
+  - shimmers
+  - shimmering

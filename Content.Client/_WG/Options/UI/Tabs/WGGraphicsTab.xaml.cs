@@ -30,6 +30,7 @@ public sealed partial class WGGraphicsTab : Control
         Control.AddOptionCheckBox(FHCCVars.RenderStarSystem, RenderStarSystemCheckBox);
 
         Control.AddOptionCheckBox(HeatHazeCVars.Enabled, HeatHazeCheckBox);
+        Control.AddOptionCheckBox(Content.Shared._WG.Proteans.WGProteanCVars.GooShader, ProteanGooCheckBox);
         Control.AddOptionPercentSlider(HeatHazeCVars.Strength, HeatHazeStrengthSlider, 0, 2);
         Control.AddOptionCheckBox(ShockwaveCVars.Enabled, ShockwaveCheckBox);
         Control.AddOptionPercentSlider(ShockwaveCVars.Strength, ShockwaveStrengthSlider, 0, 2);

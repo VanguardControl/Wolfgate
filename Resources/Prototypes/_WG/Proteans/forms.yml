@@ -1,0 +1,224 @@
+# A Protean's other shapes. Puddles are its own mobs; animals are the station's own, through polymorph.
+- type: entity
+  abstract: true
+  parent: BaseSimpleMob
+  id: WGProteanPuddleBase
+  name: puddle
+  description: A loose, gooey shape on the floor.
+  components:
+  - type: InputMover
+  - type: MobMover
+  - type: Physics
+    bodyType: KinematicController
+  - type: Fixtures
+    fixtures:
+      fix1:
+        shape:
+          !type:PhysShapeCircle
+          radius: 0.2
+        density: 40
+        mask:
+        - SmallMobMask
+        layer:
+        - SmallMobLayer
+  - type: MovementSpeedModifier
+    baseWalkSpeed: 1.5
+    baseSprintSpeed: 2
+  - type: MobThresholds
+    thresholds:
+      0: Alive
+      40: Critical
+      200: Dead
+  - type: Damageable
+    damageContainer: Biological
+    damageModifierSet: WGProtean
+  - type: PressureImmunity
+  - type: Speech
+    speechVerb: WGProtean
+    speechSounds: Slime
+  - type: Examiner
+  - type: Eye
+  - type: CanEscapeInventory
+  - type: VentCrawler
+    ventCrawlExamine: wg-protean-vent-entrance
+
+- type: entity
+  parent: WGProteanPuddleBase
+  id: WGProteanPuddleSlimeMob
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: Sprite
+    drawdepth: SmallMobs
+    sprite: Mobs/Aliens/slimes.rsi
+    scale: 0.75, 0.75
+    layers:
+    - state: blue_adult_slime
+      color: "#b8c4d0"
+
+- type: entity
+  parent: WGProteanPuddleBase
+  id: WGProteanPuddleSpillMob
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: Sprite
+    drawdepth: SmallMobs
+    sprite: Fluids/puddle.rsi
+    layers:
+    - state: splat0
+      color: "#9aa2acd0"
+
+- type: polymorph
+  id: WGProteanPuddleSlime
+  configuration:
+    entity: WGProteanPuddleSlimeMob
+    forced: true
+    inventory: None
+    transferName: true
+    transferDamage: true
+    revertOnCrit: true
+    revertOnDeath: true
+    allowRepeatedMorphs: true
+
+- type: polymorph
+  id: WGProteanPuddleSpill
+  configuration:
+    entity: WGProteanPuddleSpillMob
+    forced: true
+    inventory: None
+    transferName: true
+    transferDamage: true
+    revertOnCrit: true
+    revertOnDeath: true
+    allowRepeatedMorphs: true
+
+- type: polymorph
+  abstract: true
+  id: WGProteanAnimal
+  configuration:
+    forced: true
+    inventory: None
+    transferDamage: true
+    revertOnCrit: true
+    revertOnDeath: true
+    allowRepeatedMorphs: true
+
+- type: polymorph
+  parent: WGProteanAnimal
+  id: WGProteanMouse
+  configuration:
+    entity: MobMouse
+
+- type: polymorph
+  parent: WGProteanAnimal
+  id: WGProteanLizard
+  configuration:
+    entity: MobLizard
+
+- type: polymorph
+  parent: WGProteanAnimal
+  id: WGProteanFrog
+  configuration:
+    entity: MobFrog
+
+- type: polymorph
+  parent: WGProteanAnimal
+  id: WGProteanSnake
+  configuration:
+    entity: MobSnake
+
+- type: polymorph
+  parent: WGProteanAnimal
+  id: WGProteanPossum
+  configuration:
+    entity: MobPossum
+
+- type: polymorph
+  parent: WGProteanAnimal
+  id: WGProteanRaccoon
+  configuration:
+    entity: MobRaccoon
+
+- type: polymorph
+  parent: WGProteanAnimal
+  id: WGProteanCrab
+  configuration:
+    entity: MobCrab
+
+- type: polymorph
+  parent: WGProteanAnimal
+  id: WGProteanParrot
+  configuration:
+    entity: MobParrot
+
+- type: polymorph
+  parent: WGProteanAnimal
+  id: WGProteanBat
+  configuration:
+    entity: MobBat
+
+- type: polymorph
+  parent: WGProteanAnimal
+  id: WGProteanButterfly
+  configuration:
+    entity: MobButterfly
+
+- type: entity
+  id: ActionWGProteanPuddle
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: InstantAction
+    icon:
+      sprite: Fluids/puddle.rsi
+      state: splat0
+    itemIconStyle: NoItem
+    event: !type:WGProteanPuddleActionEvent
+
+- type: entity
+  id: ActionWGProteanGather
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: InstantAction
+    icon:
+      sprite: _WG/Xenobiology/Specific/Xenobiology/extract.rsi
+      state: core
+    itemIconStyle: NoItem
+    checkCanInteract: false
+    event: !type:WGProteanGatherActionEvent
+
+- type: entity
+  id: ActionWGProteanSeep
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: EntityTargetAction
+    icon:
+      sprite: Fluids/puddle.rsi
+      state: splat0
+    itemIconStyle: NoItem
+    range: 1.5
+    whitelist:
+      components:
+      - Door
+    event: !type:WGProteanSeepActionEvent
+
+- type: entity
+  id: ActionWGProteanMimicObject
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: EntityTargetAction
+    icon:
+      sprite: Objects/Devices/chameleon_projector.rsi
+      state: icon
+    itemIconStyle: NoItem
+    range: 3
+    event: !type:WGProteanMimicObjectActionEvent
+
+- type: entity
+  id: ActionWGProteanMimicAnimal
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: InstantAction
+    icon:
+      sprite: Mobs/Animals/mouse.rsi
+      state: icon-0
+    itemIconStyle: NoItem
+    event: !type:WGProteanMimicAnimalActionEvent

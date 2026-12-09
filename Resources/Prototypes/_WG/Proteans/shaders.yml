@@ -1,0 +1,52 @@
+# One goo shader, four strengths. Bodies swap between these, so no Protean needs an instance of its own.
+- type: shader
+  id: WGProteanGoo
+  kind: source
+  path: "/Textures/_WG/Proteans/Shaders/goo.swsl"
+  params:
+    wobble: 1.0
+    drip: 0.0
+    gaps: 0.0
+    glitter: 0.0
+
+- type: shader
+  id: WGProteanGooDrips
+  kind: source
+  path: "/Textures/_WG/Proteans/Shaders/goo.swsl"
+  params:
+    wobble: 1.0
+    drip: 2.0
+    gaps: 0.0
+    glitter: 0.01
+
+- type: shader
+  id: WGProteanGooGaps
+  kind: source
+  path: "/Textures/_WG/Proteans/Shaders/goo.swsl"
+  params:
+    wobble: 1.4
+    drip: 3.0
+    gaps: 0.18
+    glitter: 0.02
+
+- type: shader
+  id: WGProteanGooGlitter
+  kind: source
+  path: "/Textures/_WG/Proteans/Shaders/goo.swsl"
+  params:
+    wobble: 1.4
+    drip: 0.0
+    gaps: 0.0
+    glitter: 0.08
+
+# Every growing plate has its own, for the moment it takes.
+- type: shader
+  id: WGProteanPlateGrow
+  kind: source
+  path: "/Textures/_WG/Proteans/Shaders/grow.swsl"
+
+# A host's plates show the Protean's accent colour in their seams; one per host.
+- type: shader
+  id: WGProteanSeam
+  kind: source
+  path: "/Textures/_WG/Proteans/Shaders/seam.swsl"

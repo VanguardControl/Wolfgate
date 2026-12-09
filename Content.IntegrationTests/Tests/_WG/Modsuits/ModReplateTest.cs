@@ -22,6 +22,7 @@ public sealed class ModReplateTest
 {
     private static readonly ProtoId<ModPatternPrototype> Loader = "WGPatternLoader";
     private static readonly ProtoId<ModPatternPrototype> Engineer = "WGPatternEngineer";
+    private static readonly ProtoId<ModPatternPrototype> AsfField = "WGPatternAsfField";
 
     /// <summary>Installed on a Standard suit, newest last, to push it past the Loader's complexity cap.</summary>
     private static readonly string[] ExtraModules =
@@ -74,6 +75,10 @@ public sealed class ModReplateTest
             var storageModule = comp.ModulesContainer.ContainedEntities.Single(e => entMan.HasComponent<ModStorageModuleComponent>(e));
             var cargo = entMan.SpawnEntity("Wrench", coords);
             Assert.That(storage.Insert(suit, cargo, out _, playSound: false), "the suit's storage should take a wrench");
+
+            var tank = entMan.SpawnEntity("EmergencyOxygenTankFilled", coords);
+            Assert.That(storage.Insert(modSuit.GetPart(ent, "outerClothing")!.Value, tank, out _, playSound: false),
+                "the chestplate should hold a tank");
 
             var oldParts = loader.Parts.Keys.Select(slot => modSuit.GetPart(ent, slot)).ToList();
             Assert.That(oldParts, Has.None.Null);
@@ -129,9 +134,42 @@ public sealed class ModReplateTest
                     Assert.That(modules, Does.Not.Contain(module));
                 }
 
+                Assert.That(entMan.Deleted(tank), Is.False, "a tank in the old chestplate should survive the replate");
                 Assert.That(containers.TryGetContainingContainer(cargo, out var holder) && holder.Owner == suit,
                     "storage contents should survive the replate");
             });
+        });
+
+        await pair.CleanReturnAsync();
+    }
+
+    /// <summary>The ASF Field plate has void boots built in, which magboots exclude and a second pair duplicates.</summary>
+    [TestCase("ModsuitModuleMagboots")]
+    [TestCase("ModsuitModuleVoidBoots")]
+    public async Task ReplateShedsModulesItsInbuiltOnesExclude(string moduleProto)
+    {
+        await using var pair = await PoolManager.GetServerClient();
+        var server = pair.Server;
+        var entMan = server.EntMan;
+        var modSuit = entMan.System<ModSuitSystem>();
+        var wires = entMan.System<SharedWiresSystem>();
+
+        await server.WaitAssertion(() =>
+        {
+            entMan.System<SharedMapSystem>().CreateMap(out var mapId);
+            var coords = new MapCoordinates(0, 0, mapId);
+
+            var suit = entMan.SpawnEntity("ClothingModsuitStandardPowerCell", coords);
+            var comp = entMan.GetComponent<ModSuitComponent>(suit);
+            var ent = (suit, comp);
+            Assert.That(wires.TogglePanel(suit, entMan.GetComponent<WiresPanelComponent>(suit), true, null));
+
+            var module = entMan.SpawnEntity(moduleProto, coords);
+            Assert.That(modSuit.TryInstallModule(ent, module, null), "the test needs the module installed first");
+
+            var removed = new List<EntityUid>();
+            Assert.That(modSuit.TryReplate(ent, AsfField, out var refusal, removed), $"replate refused: {refusal}");
+            Assert.That(removed, Is.EqualTo(new List<EntityUid> { module }), "only the excluded module should leave");
         });
 
         await pair.CleanReturnAsync();

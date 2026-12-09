@@ -1,0 +1,128 @@
+# Not on BaseMobSpeciesOrganic, which brings blood, breathing, wounds and pain; nothing here eats, drinks or breathes.
+- type: entity
+  save: false
+  parent: [ BaseMobSpecies, MobAtmosStandard, MobFlammable ]
+  id: BaseMobWGProtean
+  name: Urist McProtean
+  abstract: true
+  components:
+  - type: Icon
+    sprite: Mobs/Species/Slime/parts.rsi
+    state: full
+  - type: HumanoidAppearance
+    species: WGProtean
+  - type: Body
+    prototype: WGProtean
+    requiredLegs: 2
+  - type: Damageable
+    damageContainer: Biological
+    damageModifierSet: WGProtean
+  # Going critical collapses a Protean into its seed, so it never dies and never gibs. Dead is there only because
+  # polymorphs scale damage by it; nothing reaches it, since collapsing heals the body.
+  - type: MobThresholds
+    thresholds:
+      0: Alive
+      75: Critical
+      1000: Dead
+  - type: Destructible
+    thresholds: []
+  - type: DamageVisuals
+    damageOverlayGroups:
+      Brute:
+        sprite: Mobs/Effects/brute_damage.rsi
+        color: "#8a929c"
+      Burn:
+        sprite: Mobs/Effects/burn_damage.rsi
+  - type: Speech
+    speechVerb: WGProtean
+    speechSounds: Slime
+    allowedEmotes: ['Squish', 'Bubble', 'Pop', 'WGShimmer']
+  - type: TypingIndicator
+    proto: slime
+  - type: Vocal
+    sounds:
+      Male: MaleSlime
+      Female: FemaleSlime
+      Unsexed: MaleSlime
+  - type: Inventory
+    femaleDisplacements:
+      jumpsuit:
+        sizeMaps:
+          32:
+            sprite: Mobs/Species/Human/displacement.rsi
+            state: jumpsuit-female
+  - type: Carriable
+  - type: LayingDown
+  - type: CanMoveInAir
+  - type: Blindable
+  - type: ZombieImmune
+  - type: WGBiotype
+    biotype: Synthetic
+  - type: WGProtean
+  - type: WGProteanPatterns
+  - type: WGProteanWearable
+  - type: WGProteanForms
+    animals:
+      MobMouse: WGProteanMouse
+      MobLizard: WGProteanLizard
+      MobFrog: WGProteanFrog
+      MobSnake: WGProteanSnake
+      MobPossum: WGProteanPossum
+      MobRaccoon: WGProteanRaccoon
+      MobCrab: WGProteanCrab
+      MobParrot: WGProteanParrot
+      MobBat: WGProteanBat
+      MobButterfly: WGProteanButterfly
+  # The Protean is its own chameleon projector: the same rules for what it can copy.
+  - type: ChameleonProjector
+    whitelist:
+      components:
+      - Anchorable
+      - Item
+    blacklist:
+      components:
+      - ChameleonDisguise
+      - MindContainer
+      - Pda
+      - SubFloorHide
+      - Hypospray
+      tags:
+      - Wall
+      - Catwalk
+      - Window
+    disguiseProto: ChameleonDisguise
+  - type: WGNanomass
+    absorbBlacklist:
+      components:
+      - IdCard
+      - Pda
+      - NukeDisk
+      - AccessOverrider
+      - DoorRemote
+      - Currency
+      - ShipyardVoucher
+      - Implanter
+  - type: WGNoAugments
+    reason: wg-protean-augments-tab
+    autosurgeonRefuse: wg-protean-autosurgeon-refuse
+
+- type: entity
+  save: false
+  parent: BaseMobWGProtean
+  id: MobWGProtean
+
+- type: entity
+  parent: MobHumanDummy
+  id: MobWGProteanDummy
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: HumanoidAppearance
+    species: WGProtean
+  - type: WGProtean
+  - type: Inventory
+    femaleDisplacements:
+      jumpsuit:
+        sizeMaps:
+          32:
+            sprite: Mobs/Species/Human/displacement.rsi
+            state: jumpsuit-female
