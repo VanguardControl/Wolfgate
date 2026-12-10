@@ -304,3 +304,6 @@ ent-ActionWGProteanPetFocus = Focus on pet
     .desc = Move your focus into your pet, to see, move and hum through it. Your body stays where it is.
 ent-ActionWGProteanPetReturn = Return to body
     .desc = Move your focus back into your body.
+## Carrying another Protean (draft, not yet seen by Moon)
+wg-protean-stack-worn = A Protean being worn can't carry another.
+wg-protean-stack-carrying = Let your rider off first.

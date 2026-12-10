@@ -75,6 +75,16 @@ What a Protean is now:
   police plates (`stunPlates`: Security, Head of Security). Plates change shots through `plateShots`: TSF's Volta
   superheats the heavy shot (18 Heat, 6 Blunt), the pirates' Rogue turns the spray into six 6 Blunt pellets. Use
   console opens a console the host stands at (1.5 m) for the Protean, to watch, fly or fire.
+- A Protean wearing a Protean, one level only. The host's back holds its own harness, so the rider's harness goes into
+  a container in the host's (`WGProteanWornComponent.StackContainer`) with the rider inside it, as usual. Unequipped,
+  that harness has no wearer, so the rider's plates stay in and there is no weave on the host and no contact. The rider
+  keeps its worn abilities and assists, acting from the host, and can run the host's suit. The host keeps the flat
+  Drift share a host gets. Each keeps its own mass and upkeep; the host feeds the rider by using material on its own
+  harness, which then doesn't store it. A worn Protean can't take a rider and a Protean carrying one can't be worn or
+  change form (`wg-protean-stack-worn`, `wg-protean-stack-carrying`). Binding works as on any host, and the tear-free
+  verb is on the host's own harness. The rider leaves the usual ways and also when the host collapses (it stands up in its own
+  harness beside the seed), when the host is deleted, and when the host's harness is forced off or deleted. Shifting
+  the host's plates replates the harness in place, so the rider stays. Deleting the rider deletes its harness.
 - Guns: a Protean fires light guns as anyone does. A heavy one (wielded in both hands, 3 mass a shot, or Large and up,
   1.5 a shot) kicks that mass loose as slurry, and one too thin to spare it can't fire (`SelfBeforeGunShotEvent`).
 - The Coda: a Protean feels 60% of the Drift it would (`WGDriftResistEvent`, raised by `WGLatticeSystem.Felt.cs`), and
@@ -148,7 +158,7 @@ hardsuits) and `ProteanNanomassTest` (upkeep, absorbing and refusals, feeding, s
 `ProteanCollapseTest` (collapse, the collapsing event, reform, self-reform with and without a player, a lost seed, a
 seed down a chasm, the profile fields) `ProteanPetTest` (split, follow, recall, a destroyed pet's slurry, focus and
 its returns, a hat) `ProteanHarnessTest` (harness, weave, power, plates) `ProteanWornTest`
-(wearing, leaving, binding, contact, assists), `ProteanFormsTest` (puddle, seep, animals), `ProteanLockTest` (no
+(wearing, leaving, binding, contact, assists), `ProteanStackTest` (a Protean wearing a Protean), `ProteanFormsTest` (puddle, seep, animals), `ProteanLockTest` (no
 spawnable control unit, every one migrates, no gear hands one out) and `ProteanKilledTest` (a collapse completes a kill
 objective and pays a shipbreaker warrant).
 
@@ -221,6 +231,7 @@ explicit, with `WOLFMED_RANGE_OUT` set).
 - [`Content.IntegrationTests/Tests/_WG/Proteans/ProteanNanomassTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Proteans/ProteanNanomassTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Proteans/ProteanPetTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Proteans/ProteanPetTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Proteans/ProteanShareTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Proteans/ProteanShareTest.cs)
+- [`Content.IntegrationTests/Tests/_WG/Proteans/ProteanStackTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Proteans/ProteanStackTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Proteans/ProteanWornTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Proteans/ProteanWornTest.cs)
 
 ### Prototypes

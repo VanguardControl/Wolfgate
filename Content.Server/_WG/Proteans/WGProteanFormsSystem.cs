@@ -165,6 +165,10 @@ public sealed partial class WGProteanFormsSystem : EntitySystem
         if (HasComp<WGProteanWornComponent>(ent) || HasComp<WGProteanDormantComponent>(ent))
             return "wg-protean-shift-busy";
 
+        // A rider in the harness would be left inside a paused body or a disguise.
+        if (HasComp<WGProteanHostComponent>(ent))
+            return "wg-protean-stack-carrying";
+
         if (_harness.GetHarness(ent) is { } harness
             && (harness.Comp2.State != ModSuitState.Inactive || _modSuit.GetDeployedParts((harness.Owner, harness.Comp2)).Any()))
             return "wg-protean-shift-busy";

@@ -8,12 +8,18 @@ using Robust.Shared.Serialization;
 
 namespace Content.Shared._WG.Proteans;
 
-/// <summary>On a Protean riding inside its harness on someone's back.</summary>
+/// <summary>
+/// On a Protean riding inside its harness on someone's back. A Protean host's back holds its own harness, so a rider's
+/// harness goes inside that one instead (<see cref="StackContainer"/>).
+/// </summary>
 [RegisterComponent, NetworkedComponent, AutoGenerateComponentState]
 public sealed partial class WGProteanWornComponent : Component
 {
     /// <summary>Container in the harness that holds the Protean.</summary>
     public const string RiderContainer = "wg-protean-rider";
+
+    /// <summary>Container in a Protean host's own harness that holds its rider's harness, with the rider inside.</summary>
+    public const string StackContainer = "wg-protean-stack";
 
     [DataField, AutoNetworkedField]
     public EntityUid Host;
