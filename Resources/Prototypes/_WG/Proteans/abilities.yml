@@ -1,0 +1,314 @@
+# What a worn Protean does with its own mass (WGProteanAbilitiesSystem). Sprites are borrowed and tinted until the
+# Protean sprite pass.
+
+- type: entity
+  id: ActionWGProteanShot
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: WorldTargetAction
+    icon:
+      sprite: Objects/Weapons/Guns/Projectiles/projectiles2.rsi
+      state: slug
+    itemIconStyle: NoItem
+    checkCanInteract: false
+    checkCanAccess: false
+    range: 30
+    repeat: true
+    event: !type:WGProteanShotActionEvent
+
+- type: entity
+  id: ActionWGProteanShotMode
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: InstantAction
+    icon:
+      sprite: Interface/Actions/actions_borg.rsi
+      state: select-type
+    itemIconStyle: NoItem
+    checkCanInteract: false
+    event: !type:WGProteanShotModeActionEvent
+
+- type: entity
+  id: ActionWGProteanWhip
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: InstantAction
+    icon:
+      sprite: Objects/Weapons/Melee/armblade.rsi
+      state: icon
+    itemIconStyle: NoItem
+    checkCanInteract: false
+    event: !type:WGProteanWhipActionEvent
+
+- type: entity
+  id: ActionWGProteanDecoy
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: InstantAction
+    icon:
+      sprite: Mobs/Aliens/slimes.rsi
+      state: rainbow_baby_slime
+    itemIconStyle: NoItem
+    checkCanInteract: false
+    event: !type:WGProteanDecoyActionEvent
+
+- type: entity
+  id: ActionWGProteanCell
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: EntityTargetAction
+    icon:
+      sprite: Mobs/Aliens/slimes.rsi
+      state: blue_adult_slime
+    itemIconStyle: NoItem
+    checkCanInteract: false
+    checkCanAccess: false
+    range: 8
+    whitelist:
+      components:
+      - MobState
+    event: !type:WGProteanCellActionEvent
+
+- type: entity
+  id: ActionWGProteanFetch
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: EntityTargetAction
+    icon:
+      sprite: Mobs/Aliens/slimes.rsi
+      state: green_adult_slime
+    itemIconStyle: NoItem
+    checkCanInteract: false
+    checkCanAccess: false
+    range: 8
+    whitelist:
+      components:
+      - Item
+    event: !type:WGProteanFetchActionEvent
+
+- type: entity
+  id: ActionWGProteanKnit
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: InstantAction
+    icon:
+      sprite: Objects/Specific/Medical/medical.rsi
+      state: medicated-suture
+    itemIconStyle: NoItem
+    checkCanInteract: false
+    event: !type:WGProteanKnitActionEvent
+
+- type: entity
+  id: ActionWGProteanDraw
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: InstantAction
+    icon:
+      sprite: Objects/Weapons/Guns/Projectiles/projectiles2.rsi
+      state: shard
+    itemIconStyle: NoItem
+    checkCanInteract: false
+    event: !type:WGProteanDrawActionEvent
+
+# Shots of the Protean's own mass: grey goo, blunt rather than piercing.
+- type: entity
+  abstract: true
+  parent: BaseBullet
+  id: WGProteanShotBase
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: Sprite
+    sprite: Objects/Weapons/Guns/Projectiles/projectiles2.rsi
+    layers:
+    - state: ball
+      color: "#b8c4d0"
+  - type: TimedDespawn
+    lifetime: 2
+
+- type: entity
+  parent: WGProteanShotBase
+  id: WGProteanShotHeavy
+  components:
+  - type: Sprite
+    sprite: Objects/Weapons/Guns/Projectiles/projectiles2.rsi
+    layers:
+    - state: slug
+      color: "#b8c4d0"
+  - type: Projectile
+    damage:
+      types:
+        Blunt: 22
+
+- type: entity
+  parent: WGProteanShotBase
+  id: WGProteanShotSpray
+  components:
+  - type: Projectile
+    damage:
+      types:
+        Blunt: 4
+
+- type: entity
+  parent: WGProteanShotBase
+  id: WGProteanShotSteady
+  components:
+  - type: Projectile
+    damage:
+      types:
+        Blunt: 10
+
+# Grown into the host's hand; it can't be put down and dissolves after half a minute.
+- type: entity
+  parent: BaseItem
+  id: WGProteanAlloyWhip
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: Sprite
+    sprite: Objects/Weapons/Melee/armblade.rsi
+    state: icon
+    color: "#b8c4d0"
+  - type: Item
+    size: Huge
+    sprite: Objects/Weapons/Melee/armblade.rsi
+  - type: MeleeWeapon
+    wideAnimationRotation: 90
+    attackRate: 1
+    range: 2.5
+    damage:
+      types:
+        Slash: 12
+        Blunt: 4
+  - type: TimedDespawn
+    lifetime: 30
+
+# A copy of the host split off the Protean; the holo projector's decoy, in goo. It pops when struck.
+- type: entity
+  parent: WGHoloDecoy
+  id: WGProteanDecoy
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: TimedDespawn
+    lifetime: 15
+  - type: SpawnOnDespawn
+    prototype: WGProteanSplat
+
+- type: entity
+  id: WGProteanSplat
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: Sprite
+    sprite: Effects/chempuff.rsi
+    state: chempuff
+    drawdepth: Effects
+    noRot: true
+    scale: 1.5, 1.5
+    color: "#9aa2acd0"
+  - type: TimedDespawn
+    lifetime: 0.3
+
+# A cell of the Protean set on one creature. It leaves its host alone and dissolves after twenty seconds.
+- type: entity
+  parent:
+  - BaseSimpleMob
+  - MobCombat
+  id: WGProteanHostileCell
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: Sprite
+    drawdepth: SmallMobs
+    sprite: Mobs/Aliens/slimes.rsi
+    scale: 0.5, 0.5
+    layers:
+    - state: blue_adult_slime
+      color: "#b8c4d0"
+  - type: Physics
+    bodyType: KinematicController
+  - type: Fixtures
+    fixtures:
+      fix1:
+        shape:
+          !type:PhysShapeCircle
+          radius: 0.2
+        density: 20
+        mask:
+        - SmallMobMask
+        layer:
+        - SmallMobLayer
+  - type: MobThresholds
+    thresholds:
+      0: Alive
+      20: Dead
+  - type: MovementSpeedModifier
+    baseWalkSpeed: 4.5
+    baseSprintSpeed: 4.5
+  - type: NpcFactionMember
+    factions:
+    - Passive
+  - type: HTN
+    rootTask:
+      task: RatServantTargetAttackCompound
+  - type: MeleeWeapon
+    angle: 0
+    animation: WeaponArcBite
+    attackRate: 1.5
+    damage:
+      types:
+        Blunt: 5
+        Caustic: 2
+  - type: TimedDespawn
+    lifetime: 20
+  - type: SpawnOnDespawn
+    prototype: WGProteanSplat
+
+# A fifth of the Protean, rolling off to fetch something and bring it back.
+- type: entity
+  id: WGProteanFetchBlob
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: Sprite
+    drawdepth: SmallMobs
+    noRot: true
+    sprite: Mobs/Aliens/slimes.rsi
+    scale: 0.45, 0.45
+    layers:
+    - state: green_adult_slime
+      color: "#b8c4d0"
+  - type: Clickable
+  - type: InteractionOutline
+  - type: Physics
+    bodyType: KinematicController
+  - type: Fixtures
+    fixtures:
+      fix1:
+        shape:
+          !type:PhysShapeCircle
+          radius: 0.2
+        density: 20
+        mask:
+        - SmallMobMask
+        layer:
+        - SmallMobLayer
+  - type: InputMover
+  - type: MobMover
+  - type: MovementSpeedModifier
+    baseWalkSpeed: 3.5
+    baseSprintSpeed: 3.5
+  - type: Damageable
+  - type: Destructible
+    thresholds:
+    - trigger:
+        !type:DamageTrigger
+        damage: 15
+      behaviors:
+      - !type:DoActsBehavior
+        acts: [ "Destruction" ]
+  - type: HTN
+    rootTask:
+      task: FollowCompound
+    blackboard:
+      FollowCloseRange: !type:Single
+        0.4
+      FollowRange: !type:Single
+        0.6
+  - type: TimedDespawn
+    lifetime: 40
