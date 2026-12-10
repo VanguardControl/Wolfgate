@@ -186,7 +186,7 @@ unmarked:
     reason: Comic Neue font and its OFL licence for the Clown trait speech.
   - path: .gitmodules
     module: Engine
-    reason: The engine submodule points at the Lupine fork (branch wolfgate/v295) instead of space-wizards.
+    reason: The engine submodule points at the Lupine fork (branch wolfgate/v297) instead of space-wizards.
   - path: .config/dotnet-tools.json
     module: null
     reason: dotnet-ef local tool manifest (pinned 10.0.12) for generating EF migrations.
@@ -508,6 +508,9 @@ unmarked:
   - path: Resources/Maps/_Mono/POI/Dungeons/zvezda.yml
     module: TradeGoods
     reason: A trade-goods vendor in the cargo bay, beside the turn-in chute.
+  - path: Resources/Maps/_Mono/POI/Dungeons/zvezda.yml
+    module: null
+    reason: The cargo request console comes linked to the bay's cargo telepad.
   - path: Resources/Maps/_Mono/POI/tsfmchalcyon.yml
     module: TradeGoods
     reason: A trade-goods vendor in the reception lobby, by the turn-in chute.
@@ -3193,3 +3196,42 @@ unmarked:
   - path: Resources/Textures/_NF/Clothing/Head/Hardsuits/scaf.rsi/
     module: null
     reason: Vulpkanin helmet for mercenary SCAF suit.
+  - path: "Resources/Textures/Clothing/Head/Hardsuits/**/meta.json"
+    module: null
+    reason: A removed species' equipped states dropped from the RSI.
+  - path: "Resources/Textures/Clothing/Head/Welding/welding.rsi/meta.json"
+    module: null
+    reason: A removed species' equipped states dropped from the RSI.
+  - path: "Resources/Textures/Clothing/Mask/*.rsi/meta.json"
+    module: null
+    reason: A removed species' equipped states dropped from the RSI.
+  - path: "Resources/Textures/Clothing/OuterClothing/Hardsuits/**/meta.json"
+    module: null
+    reason: A removed species' equipped states dropped from the RSI.
+  - path: "Resources/Textures/_Goobstation/Clothing/Armor/heavy_armor.rsi/meta.json"
+    module: null
+    reason: A removed species' equipped states dropped from the RSI.
+  - path: "Resources/Textures/_Goobstation/Clothing/Head/Hardsuits/*.rsi/meta.json"
+    module: null
+    reason: A removed species' equipped states dropped from the RSI.
+  - path: "Resources/Textures/_Goobstation/Clothing/Head/Modsuits/*.rsi/meta.json"
+    module: null
+    reason: A removed species' equipped states dropped from the RSI.
+  - path: "Resources/Textures/_Mono/Clothing/Head/Hardsuits/*.rsi/meta.json"
+    module: null
+    reason: A removed species' equipped states dropped from the RSI.
+  - path: "Resources/Textures/_Mono/Clothing/Mask/gasdi-watchdog.rsi/meta.json"
+    module: null
+    reason: A removed species' equipped states dropped from the RSI.
+  - path: "Resources/Textures/_Mono/Clothing/OuterClothing/Hardsuits/*.rsi/meta.json"
+    module: null
+    reason: A removed species' equipped states dropped from the RSI.
+  - path: "Resources/Textures/_NF/Clothing/Head/Hardsuits/*.rsi/meta.json"
+    module: null
+    reason: A removed species' equipped states dropped from the RSI.
+  - path: "Resources/Textures/_NF/Clothing/Head/Helmets/fsb_eva_helmet.rsi/meta.json"
+    module: null
+    reason: A removed species' equipped states dropped from the RSI.
+  - path: "Resources/Textures/_NF/Clothing/OuterClothing/Hardsuits/*.rsi/meta.json"
+    module: null
+    reason: A removed species' equipped states dropped from the RSI.

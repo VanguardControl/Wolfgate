@@ -1976,7 +1976,7 @@ thermal shutdown). Branch `Wolfmed-m4`, from `7baf456a14`.
   any range: "is smoking, too hot to touch". The alert `WolfmedOutCoreHeat`. Coming out: "Core temperature back under the
   line. Systems online.", or "… Still down: {cause}." when something else holds the chassis. The card's bar (for a
   player who turned the readout off) is what is left of the core.
-- **Organ data (plan §9.2).** Marked parent edits: A′ lungs (Feroxi, Harpy, Goblin, Hydrakin); B hearts (`OrganAnimalHeart`,
+- **Organ data (plan §9.2).** Marked parent edits: A′ lungs (Feroxi, Harpy, Goblin); B hearts (`OrganAnimalHeart`,
   `OrganArachnidHeart`) and the arachnid's `OrganAnimalLungs`; C brains, hearts and lungs (protogen, which covers every
   Proto- subspecies and ProtoThaven; skrell; the diona's nymph brain and lungs; the slime's `SentientSlimeCore` as its brain,
   and its gas sacs). **A balance change to announce:** moths, reptilians, vulpkanin, canines, felionoids, tajaran, rodentia,
@@ -3410,7 +3410,7 @@ Measured (`WolfmedMacheteTest`): organs held 15 under `wolfmed.organ_hit_cap` 5,
 died on the third of them. A human chest shares the reach damage across five organs by a roll, so three hits cost it
 the lungs and liver and left the heart at 7.7; a Skrell's torso carries Wolfmed data on its heart and lungs only, so
 the same damage fell on two organs at the full cap each and the heart went on hit 3. About eighty-five species organ
-prototypes (Vox, Thaven, Resomi, Shadekin, Hydrakin, Goblin, Avali, Arachnid, Dwarf, Yowie, Synth, the Protogen
+prototypes (Vox, Thaven, Resomi, Shadekin, Goblin, Avali, Arachnid, Dwarf, Yowie, Synth, the Protogen
 subspecies and more) lack the data the same way. The owner chose balance over parity: species are allowed to differ,
 but no torso should fall to three hits. The Wolfmed torso bases (`WGWolfmedOrganHeart`, `Lungs`, `Liver`, `Stomach`,
 `Kidneys`) now set 25, and `wolfmed.organ_hit_cap` is 3 (was 5), so a heavy hit needs nine of its kind to fail the
@@ -3623,7 +3623,7 @@ the centre of the species' part sprite and the human one over the four direction
 Only y is measured, because a layer offset applies in every direction and a sideways shift flips between south and
 north. All 41 round-start species are listed; 16 are zero, among them human, dwarf, goblin, oni, IPC, Rodentia,
 Vulpkanin and WGCanine. The largest shifts: Resomi (and ProtoResomi) head, chest and arms down 3, hands
-down 2; Diona arms down 3; Hydrakin arms and hands down 2, legs up 2; Thaven head up 2.
+down 2; Diona arms down 3; Thaven head up 2.
 ## Playtest 4, IV (2026-09-27)
 
 "We need to add IVs ... It should act exactly like the one on Nova code. SAM should also have a blood reservoir." Nova's
@@ -5133,6 +5133,53 @@ pain), blasts 107 / 411, thigh cut 50 / 109. Every revive held. Not yet re-measu
 
 Changed feel to watch in playtest: one thigh cut with an artery downs in about two minutes (was four), the artery now carrying the cut's
 severity; a blast still leaves three small wounds per part, one of each kind.
+
+## Chest compressions without lungs (2026-12-02)
+
+Kiki's rule: every species gives CPR, and lungs decide what it is worth, not whether it happens.
+`WolfmedRevivalSystem.GetCprKind(rescuer, body)` is the one place that says so. Rescue breaths need lungs at both
+ends (`Full`): a `Respirator` and at least one lung organ in the body, counted the way `WolfmedBreathingSystem` counts
+them, because a surgeon who takes the lungs out leaves the `Respirator` behind. With lungs missing at either end it is
+chest compressions alone (`Compressions`). A body with no lungs takes
+compressions when it was built with a heart and its brain runs the oxygenation clock: the Shadekin today, the Moyo when
+they land. A machine (IPC, Synth, a synthetic body) runs no such clock and a skeleton has no organs, so they take
+nothing (`None`) and the verb refuses. `CPRTraining` sits on `BaseMobSpecies` and `MobIPC` now, and the synthetic
+biotype no longer strips it. Monkey, kobold and the cyborg chassis picker are left without it.
+
+Compressions alone (`WolfmedCprComponent.BreathsEnd` not running), against CPR with breaths:
+
+- the arrest and blood drains run at `wolfmed.brain_cpr_compression_factor` (0.5, against 0.25);
+- the airway's drains (no air, damaged lungs, sedation) keep their rate, where breaths answer for them;
+- a living arrested brain is held at `wolfmed.brain_cpr_compression_floor` (0.25, against 0.4), under the damage line;
+- a corpse's brain refills in 180 s, against 90;
+- no Asphyxiation is healed, a covered mouth does not stop it, and off a wound host the upstream resuscitation roll is
+  halved.
+
+Two rescuers: breaths last as long as their giver's cycle, and a rescuer without lungs joining in does not take them
+away. The crew medic NPC follows the same rule.
+
+Measured in `WolfmedCompressionCprTest`, human and Shadekin alike, from a full brain with compressions from the stop:
+the damage line at 217 s (a bare arrest: 108 s), the hold at 270 s, blur and slur at 394 s, half the brain at 994 s,
+brain death at 1744 s, about 29 minutes (a bare arrest: 451 s).
+
+Organ health is a `FixedPoint2`, and `UpdateBrainDamage` hands it one second's loss at a time, which is cut down to
+hundredths. So tissue is lost in steps of 0.01 a second, and the hold line moves brain death in steps too: over 0.32
+nothing is lost, 0.25 to 0.32 is the 29 minutes, 0.17 to 0.24 is 1009 s (about 17 minutes), 0.09 to 0.16 is 773 s and
+0.08 or under 663 s. The same cut turns the bare arrest's 0.05 a second into 0.04. Left as it is: every clock test is
+calibrated on it.
+
+Review of the pull request, 2026-12-02, four points and all four held:
+
+- The rule read the `Respirator` alone, so a human with the lungs taken out was still given CPR with breaths, which
+  answered for an airway with no lungs behind it and healed Asphyxiation. The lung organs are counted now, at both
+  ends. Such a patient takes compressions, and the airway's drain keeps its rate under them, so they buy little.
+- A patient who stopped qualifying mid-cycle (a brain taken out) was still marked as under CPR when the cycle ended,
+  and the rescuer went on to the next one. `OnCPRDoAfter` ends there, as the start refuses.
+- `DrainRate` named the drain that was largest before the hands slowed it. Under compressions the airway's drain is
+  not slowed and can come out on top, and the hypoxia cause now names it (ruined lungs over a stopped heart: 0.005 a
+  second against the halved arrest's 0.0028).
+- `GetBrainDeathSeconds` summed the unrounded loss, so the analyzer said 723 s where the brain had 1354 s left under
+  compressions. It takes a second's loss cut to hundredths, as `UpdateBrainDamage` does.
 
 ## Arrest collapse (2026-11-17)
 
