@@ -99,9 +99,28 @@ public sealed partial class AutoSurgeonSystem
         if (surgeon.ComponentsToUser is not { Count: > 0 } toUser)
             return surgeon.ComponentsToPart is { Count: > 0 };
 
+        if (surgeon.TargetOrgan == null && TryComp<WGPartUpgradeKeysComponent>(target, out var mirror))
+            return toUser.Keys.All(mirror.Keys.Contains);
+
         var onAdd = surgeon.TargetOrgan == null
             ? CompOrNull<BodyPartComponent>(target)?.OnAdd
             : CompOrNull<OrganComponent>(target)?.OnAdd;
         return onAdd != null && toUser.Keys.All(onAdd.ContainsKey);
+    }
+
+    /// <summary>
+    /// Copies a part's <c>OnAdd</c> keys to its networked mirror, after the server changes them, so the client sees the
+    /// same upgrades.
+    /// </summary>
+    public void WgSyncUpgradeKeys(Entity<BodyPartComponent> part)
+    {
+        if (_netManager.IsClient)
+            return;
+
+        var mirror = EnsureComp<WGPartUpgradeKeysComponent>(part);
+        mirror.Keys.Clear();
+        if (part.Comp.OnAdd != null)
+            mirror.Keys.UnionWith(part.Comp.OnAdd.Keys);
+        Dirty(part, mirror);
     }
 }

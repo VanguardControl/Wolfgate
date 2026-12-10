@@ -367,11 +367,12 @@ public sealed partial class WolfgateMarkingPicker : BoxContainer
 
     /// <summary>
     /// One marking per look when every species' markings are offered: another species' copy of the same art, such as
-    /// the Shadekin's moth wings, is dropped in favour of the one the species takes, else the first by id.
+    /// the Shadekin's moth wings, is dropped in favour of the one the species takes, else the first by id. Copies on
+    /// different body parts are kept apart, as each takes its own part's points.
     /// </summary>
     private IEnumerable<MarkingPrototype> WithoutCopies(IEnumerable<MarkingPrototype> markings)
     {
-        return markings.GroupBy(ArtKey)
+        return markings.GroupBy(m => (m.BodyPart, ArtKey(m)))
             .Select(copies => copies.OrderBy(m => Native(m) ? 0 : 1).ThenBy(m => m.ID, StringComparer.Ordinal).First());
     }
 

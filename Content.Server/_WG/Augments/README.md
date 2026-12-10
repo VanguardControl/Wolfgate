@@ -326,6 +326,7 @@ scratch, so an unpicked augment comes off it.
 - [`Content.Shared/_WG/Augments/WGOpticalCamoComponent.cs`](../../../Content.Shared/_WG/Augments/WGOpticalCamoComponent.cs)
 - [`Content.Shared/_WG/Augments/WGPainEditorComponent.cs`](../../../Content.Shared/_WG/Augments/WGPainEditorComponent.cs)
 - [`Content.Shared/_WG/Augments/WGPainEditorSystem.cs`](../../../Content.Shared/_WG/Augments/WGPainEditorSystem.cs)
+- [`Content.Shared/_WG/Augments/WGPartUpgradeKeysComponent.cs`](../../../Content.Shared/_WG/Augments/WGPartUpgradeKeysComponent.cs)
 - [`Content.Shared/_WG/Augments/WGReflexBoosterComponent.cs`](../../../Content.Shared/_WG/Augments/WGReflexBoosterComponent.cs)
 - [`Content.Shared/_WG/Augments/WGReflexBoosterSystem.cs`](../../../Content.Shared/_WG/Augments/WGReflexBoosterSystem.cs)
 - [`Content.Shared/_WG/Augments/WGReviverComponent.cs`](../../../Content.Shared/_WG/Augments/WGReviverComponent.cs)
@@ -471,6 +472,7 @@ scratch, so an unpicked augment comes off it.
   - a trait with its own limbs takes those slots
   - augments the new species can't take are dropped
   - bought augments stay like the bank, or the import would sell them back
+  - compare with the saved slot, as kept unsaved augment picks can equal the old profile
 - [`Content.Server.Database/Model.cs`](../../../Content.Server.Database/Model.cs): augments picked per slot (slot:augment[:style] entries) and priced ones paid for.
 - [`Content.Server/_Goobstation/PairedExtendable/PairedExtendableSystem.cs`](../../_Goobstation/PairedExtendable/PairedExtendableSystem.cs)
   - adds the part the extendable comes out of
@@ -504,6 +506,8 @@ scratch, so an unpicked augment comes off it.
   - augments reapply and detect upgrades
   - flesh-only implants refuse a synthetic part, as in the creator
   - of several limbs the first without the upgrade, which its paid mark goes on
+  - recheck the host on the part this completion actually upgrades; another kit may have taken the first
+  - OnAdd isn't networked; mirror its keys for the client's surgery checks
 - [`Content.Shared/Body/Systems/SharedBodySystem.Parts.cs`](../../../Content.Shared/Body/Systems/SharedBodySystem.Parts.cs): a part cut loose for an augment isn't lost
 - [`Content.Shared/Damage/Systems/StaminaSystem.cs`](../../../Content.Shared/Damage/Systems/StaminaSystem.cs)
   - who dealt it and with what, for the hand shield

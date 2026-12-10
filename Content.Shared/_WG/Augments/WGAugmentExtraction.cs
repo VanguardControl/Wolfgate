@@ -3,6 +3,7 @@ using Content.Shared._Shitmed.BodyEffects;
 using Content.Shared._Shitmed.Medical.Surgery.Conditions;
 using Content.Shared._Shitmed.Medical.Surgery.Steps;
 using Content.Shared.Body.Part;
+using Content.Shared.Damage.Components;
 using Robust.Shared.GameStates;
 using Robust.Shared.Prototypes;
 
@@ -84,11 +85,25 @@ public sealed class WGAugmentExtractionSystem : EntitySystem
         {
             left.Remove(key);
             effect?.Active.Remove(key);
-            if (part.Comp.Body is { } body)
-                RemComp(body, data.Component.GetType());
+            if (part.Comp.Body is not { } body)
+                continue;
+
+            // The buff is shared with medicine such as potassium iodide: take off only this upgrade's modifiers.
+            if (data.Component is DamageProtectionBuffComponent given
+                && TryComp<DamageProtectionBuffComponent>(body, out var buff))
+            {
+                foreach (var modifier in given.Modifiers.Keys)
+                    buff.Modifiers.Remove(modifier);
+                if (buff.Modifiers.Count == 0)
+                    RemComp(body, buff);
+                continue;
+            }
+
+            RemComp(body, data.Component.GetType());
         }
 
         part.Comp.OnAdd = left;
         Dirty(part);
+        _autoSurgeon.WgSyncUpgradeKeys(part);
     }
 }

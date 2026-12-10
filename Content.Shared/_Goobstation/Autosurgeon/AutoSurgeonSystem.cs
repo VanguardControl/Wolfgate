@@ -166,6 +166,14 @@ public sealed partial class AutoSurgeonSystem : EntitySystem // WOLFGATE(Augment
             return;
         }
 
+        // WOLFGATE(Augments) START: recheck the host on the part this completion actually upgrades; another kit may have taken the first
+        if (WgRefusesHost(ent, args.Target.Value, args.User))
+        {
+            _audio.Stop(ent.Comp.ActiveSound);
+            return;
+        }
+        // WOLFGATE END
+
         var addedToPart = AddComponents(part, ent.Comp.ComponentsToPart); // if none were actually added the part is probably already upgraded
 
         if (addedToPart != null // null indicates there were no components to add in the first place, so it's fine
@@ -207,6 +215,7 @@ public sealed partial class AutoSurgeonSystem : EntitySystem // WOLFGATE(Augment
                 addedToOnAdd = comps;
             }
         }
+        WgSyncUpgradeKeys((part, partComp)); // WOLFGATE(Augments): OnAdd isn't networked; mirror its keys for the client's surgery checks
 
         var addedToUser = AddComponents(user, addedToOnAdd);
         if (addedToUser == null)
