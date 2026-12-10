@@ -14,6 +14,9 @@
       map: ["enum.StorageVisualLayers.Base"]
     - state: suitstoragedoorclosed
       map: ["enum.StorageVisualLayers.Door"]
+    - state: welded
+      visible: false
+      map: ["enum.WeldableLayers.BaseWelded"]
     - state: locked
       map: ["enum.LockVisualLayers.Lock"]
       shader: unshaded
@@ -23,7 +26,6 @@
     stateDoorClosed: suitstoragedoorclosed
     stateLocked: locked
     stateUnlocked: unlocked
-    stateWelded: suitstoragedoorwelded
   - type: EntityStorage
     closeSound:
       path: /Audio/Machines/boltsdown.ogg
