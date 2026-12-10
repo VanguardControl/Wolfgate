@@ -321,6 +321,7 @@ namespace Content.Shared.Preferences
             BloodColor = other.BloodColor; // WOLFGATE(BloodColour)
             ProteanAccent = other.ProteanAccent; // WOLFGATE(Proteans)
             ProteanPuddle = other.ProteanPuddle; // WOLFGATE(Proteans)
+            BloodChemistry = other.BloodChemistry; // WOLFGATE(BloodChemistry)
             MessageSound = other.MessageSound; // WOLFGATE(EmoteVoices)
             SpeechVoice = other.SpeechVoice; // WOLFGATE(Voice)
             CombatMusic = new(other.CombatMusic); // WOLFGATE(CombatMusic)
@@ -371,6 +372,7 @@ namespace Content.Shared.Preferences
             BloodColor = other.BloodColor; // WOLFGATE(BloodColour)
             ProteanAccent = other.ProteanAccent; // WOLFGATE(Proteans)
             ProteanPuddle = other.ProteanPuddle; // WOLFGATE(Proteans)
+            BloodChemistry = other.BloodChemistry; // WOLFGATE(BloodChemistry)
             MessageSound = other.MessageSound; // WOLFGATE(EmoteVoices)
             SpeechVoice = other.SpeechVoice; // WOLFGATE(Voice)
             CombatMusic = new(other.CombatMusic); // WOLFGATE(CombatMusic)
@@ -727,6 +729,7 @@ namespace Content.Shared.Preferences
             if (BloodColor != other.BloodColor) return false; // WOLFGATE(BloodColour)
             if (ProteanAccent != other.ProteanAccent) return false; // WOLFGATE(Proteans)
             if (ProteanPuddle != other.ProteanPuddle) return false; // WOLFGATE(Proteans)
+            if (BloodChemistry != other.BloodChemistry) return false; // WOLFGATE(BloodChemistry)
             if (ScreamVoice != other.ScreamVoice || LaughVoice != other.LaughVoice) return false; // WOLFGATE(EmoteVoices)
             if (MessageSound != other.MessageSound) return false; // WOLFGATE(EmoteVoices)
             if (!Equals(SpeechVoice, other.SpeechVoice)) return false; // WOLFGATE(Voice)
@@ -977,6 +980,7 @@ namespace Content.Shared.Preferences
 
             _traitPreferences.Clear();
             _traitPreferences.UnionWith(GetValidTraits(traits, prototypeManager));
+            EnsureBloodChemistryValid(prototypeManager); // WOLFGATE(BloodChemistry): after the biotype and traits, which can rule a pick out
 
             // Checks prototypes exist for all loadouts and dump / set to default if not.
             var toRemove = new ValueList<string>();
@@ -1125,6 +1129,7 @@ namespace Content.Shared.Preferences
             hashCode.Add(BloodColor); // WOLFGATE(BloodColour)
             hashCode.Add(ProteanAccent); // WOLFGATE(Proteans)
             hashCode.Add((int) ProteanPuddle); // WOLFGATE(Proteans)
+            hashCode.Add(BloodChemistry); // WOLFGATE(BloodChemistry)
             hashCode.Add(ScreamVoice); // WOLFGATE(EmoteVoices)
             hashCode.Add(LaughVoice); // WOLFGATE(EmoteVoices)
             hashCode.Add(MessageSound); // WOLFGATE(EmoteVoices)
