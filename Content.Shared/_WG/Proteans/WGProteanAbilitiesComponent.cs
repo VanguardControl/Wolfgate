@@ -1,3 +1,4 @@
+using Content.Shared._WG.Modsuits;
 using Content.Shared.Actions;
 using Robust.Shared.GameStates;
 using Robust.Shared.Prototypes;
@@ -19,6 +20,37 @@ public sealed partial class WGProteanAbilitiesComponent : Component
 
     [DataField]
     public Dictionary<WGProteanShot, WGProteanShotEntry> Shots = new();
+
+    /// <summary>Shots a set of plates changes, by plate pattern: TSF plates superheat the heavy shot, pirate plates scatter.</summary>
+    [DataField]
+    public Dictionary<ProtoId<ModPatternPrototype>, Dictionary<WGProteanShot, WGProteanShotEntry>> PlateShots = new();
+
+    /// <summary>Plates that can build a charge for the stun shot; police plates.</summary>
+    [DataField]
+    public List<ProtoId<ModPatternPrototype>> StunPlates = new();
+
+    /// <summary>Mass shed as slurry per shot of a gun too heavy for a Protean: a two-handed one, or anything Large and up.</summary>
+    [DataField]
+    public float RecoilMass = 1.5f;
+
+    /// <summary>Recoil mass for a gun that has to be wielded in both hands.</summary>
+    [DataField]
+    public float WieldedRecoilMass = 3f;
+
+    /// <summary>Opens a console the host stands at, for a worn Protean.</summary>
+    [DataField]
+    public float ConsoleReach = 1.5f;
+
+    /// <summary>Drift a Protean feels, as a share of what it would; the Coda that made it has less hold on it.</summary>
+    [DataField]
+    public float DriftFelt = 0.6f;
+
+    /// <summary>Drift a host keeps off just for wearing a Protean, and more for each slot it covers on bare skin.</summary>
+    [DataField]
+    public float HostDriftBase = 0.1f;
+
+    [DataField]
+    public float HostDriftPerContact = 0.05f;
 
     /// <summary>When each action is ready again, by action prototype; game time.</summary>
     [DataField]
@@ -98,6 +130,12 @@ public enum WGProteanShot : byte
 
     /// <summary>A steady mid shot that spends little.</summary>
     Steady,
+
+    /// <summary>A glob that eats into what it hits.</summary>
+    Caustic,
+
+    /// <summary>A charged shot that drains stamina; police plates only.</summary>
+    Stun,
 }
 
 [DataDefinition]
@@ -170,3 +208,5 @@ public sealed partial class WGProteanFetchActionEvent : EntityTargetActionEvent;
 public sealed partial class WGProteanKnitActionEvent : InstantActionEvent;
 
 public sealed partial class WGProteanDrawActionEvent : InstantActionEvent;
+
+public sealed partial class WGProteanConsoleActionEvent : EntityTargetActionEvent;
