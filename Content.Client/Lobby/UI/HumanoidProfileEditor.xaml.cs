@@ -335,6 +335,7 @@ namespace Content.Client.Lobby.UI
             InitializeSizePercent(); // WOLFGATE(Humanoid): typed percentages for height and width
             InitializeBloodColour(); // WOLFGATE(BloodColour)
             InitializeProteanLook(); // WOLFGATE(Proteans)
+            InitializeBloodChemistry(); // WOLFGATE(BloodChemistry)
 
             #endregion Sex
 
@@ -604,6 +605,7 @@ namespace Content.Client.Lobby.UI
                 Profile = profile;
                 SetDirty();
                 UpdateAugments(); // WOLFGATE(Augments): a trait with its own limbs claims those slots
+                UpdateBloodChemistry(); // WOLFGATE(BloodChemistry): a trait can need the species' own blood
             };
             // WOLFGATE END
 
@@ -1478,6 +1480,7 @@ namespace Content.Client.Lobby.UI
             RefreshLoadouts();
             RefreshSpecies();
             RefreshTraits();
+            UpdateBloodChemistry(); // WOLFGATE(BloodChemistry): after the traits the species rules out are dropped
             RefreshFlavorText();
             RefreshSavedItems(); // Mono
             ReloadPreview();
@@ -2172,6 +2175,7 @@ namespace Content.Client.Lobby.UI
             RefreshLoadouts();
             // Frontier: In case there's species restrictions for traits
             RefreshTraits(); // Frontier
+            UpdateBloodChemistry(); // WOLFGATE(BloodChemistry): the new species has its own chemistry and choices
             UpdateSexControls(); // update sex for new species
             UpdateSpeciesGuidebookIcon();
             UpdateGenitalEditor(); // WOLFGATE(Genitals): context only; browsing an excluded species keeps the anatomy
@@ -2766,9 +2770,13 @@ namespace Content.Client.Lobby.UI
                 profile = profile
                     .WithBankBalance(oldProfile.BankBalance) // Frontier: no free money (enforce import, don't care about import)
                     .WithPersistentData(oldProfile.Flags, oldProfile.Components, oldProfile.Items); // Mono: no becoming God either
+                profile = profile.WithAugmentsOf(oldProfile); // WOLFGATE(Augments): bought augments stay like the bank, or the import would sell them back
                 SetProfile(profile, CharacterSlot);
 
-                IsDirty = !profile.MemberwiseEquals(oldProfile);
+                // WOLFGATE(Augments) START: compare with the saved slot, as kept unsaved augment picks can equal the old profile
+                // IsDirty = !profile.MemberwiseEquals(oldProfile);
+                SetDirty();
+                // WOLFGATE END
             }
             catch (Exception exc)
             {
