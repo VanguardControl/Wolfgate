@@ -200,6 +200,23 @@
   categories:
   - WGAsfGrantGear
 
+# The hardsuits the same research prints, for crew who can't wear a plating.
+- type: listing
+  id: WGAsfGrantHardsuitSpatio
+  productEntity: ClothingOuterHardsuitSpatio
+  cost:
+    WGAsfRewardGrant: 30
+  categories:
+  - WGAsfGrantGear
+
+- type: listing
+  id: WGAsfGrantHardsuitMercenary
+  productEntity: ClothingOuterHardsuitMercenary
+  cost:
+    WGAsfRewardGrant: 60
+  categories:
+  - WGAsfGrantGear
+
 # Research: tools for the work the bounties pay for
 - type: listing
   id: WGAsfGrantArtifactContainer

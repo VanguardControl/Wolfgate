@@ -156,7 +156,7 @@ list (`WGShipbreakerWarrantSystem`). Lawful property is a ship registered to ano
 the owner's name), or a live
 encounter ship whose faction isn't in `outlawFactions` (pirates, the ADS, the Reavers) and isn't a derelict. A ship
 freed from its encounter with its deed is anyone's. Each further lawful break adds its reward to the same warrant.
-When the breaker dies, the players who hurt them in person share it equally; if none did, it stands, and it comes off
+When the breaker dies (for a Protean, collapses into its seed), the players who hurt them in person share it equally; if none did, it stands, and it comes off
 the board unpaid if their body is deleted. A warrant posted while the board was down is posted on the next break.
 
 ## Mobile drydock

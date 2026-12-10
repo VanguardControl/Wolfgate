@@ -19,6 +19,8 @@ What a Protean is now:
   examine how far along it is and whether its player is still there. Deleting the seed grows another, so nothing
   that deletes items can take the player; one that falls down a chasm grows back where the body collapsed, or is
   lost if that place is gone. `WGProteanCollapsingEvent` is raised on the Protean before anything moves.
+- Killed: a Protean never dies, so a dormant one answers `GetCharactedDeadIcEvent` as dead (`WGProteanSystem`), which
+  completes kill objectives, and collapsing pays a shipbreaker warrant on it as dying would (`WGShipbreakerWarrantSystem`).
 - Reform: at 40 mass (fed by anyone, over the 3 s feeding do-after) it rebuilds over 40 s, then spends 7 s Freshly
   reformed: slowed and taking double damage. Unfed, after `wg.protean.self_reform_minutes` (0 for never) it draws back
   the slurry within 2 tiles and rebuilds with whatever that comes to, so reforming never makes mass. It only rebuilds
@@ -42,6 +44,9 @@ What a Protean is now:
   persistent flag on the character (`wg-protean-plate:<pattern>`). Platings it spawns with, in its hands or the bag
   the harness empties, are learned when the harness grows (`WGProteanHarnessGrownEvent`). Loadouts that once handed
   out a control unit hand out its plating in hand, to Proteans only (`WGEffectSpeciesProtean`, `loadouts.yml`).
+  Everyone else who lost a modsuit gets a matching hardsuit (`hardsuits.yml`): the judge's hardsuit for judges, the
+  engineering hardsuit for TSF engineers, the ATU T-23 for Medical Dispatch, the UF-16 from USSP advanced suits
+  research, and the spationaut and mercenary hardsuits from the ASF Field and Aegis research, grants and armoury.
 - Worn (`WGProteanWornSystem`): a Protean with its plates in offers itself to someone with an empty back, who gets a
   yes or no window (`WGProteanAskEui`). On yes the harness moves to the host's back with the Protean riding inside it
   (`WGProteanWornComponent`, `WGProteanHostComponent`), a weave fills an empty jumpsuit slot, and the plates deploy onto
@@ -106,7 +111,8 @@ Entry points: `WGProteanSystem` (shared: surgery, hardsuits, examine, seed EMP, 
 `Gather`, `FinishSeep`, `TrySelectAnimal`); `WGProteanDietPrototype` (`wgProteanDiet`) and
 `WGProteanTraceComponent` for what materials give. Prototypes: `species.yml` (species, speech verb, damage set),
 `body.yml` (body, parts, seed), `mobs.yml` (mob and creator dummy), `nanomass.yml` (diet, slurry, traces, alerts),
-`collapse.yml` (lurch, Freshly reformed, the shimmer emote), `harness.yml` (harness, weave), `worn.yml` (actions, the consent toggle), `forms.yml` (puddles, animal polymorphs, form
+`collapse.yml` (lurch, Freshly reformed, the shimmer emote), `harness.yml` (harness, weave), `hardsuits.yml` (hardsuits
+for those who lost a modsuit), `worn.yml` (actions, the consent toggle), `forms.yml` (puddles, animal polymorphs, form
 actions), `shaders.yml`, `loadouts.yml` (the Protean-only loadout gate), `guidebook.yml`, `wolfmed.yml` (excused from Wolfmed's wound host
 check). A Protean is never rolled as a medical bounty patient: hurt, it would collapse to its seed.
 Every tuning number is a DataField on those components or prototypes. Strings are in
@@ -116,8 +122,9 @@ Absorbing, feeding, collapsing and reforming go in the admin log as `WGProtean`.
 hardsuits) and `ProteanNanomassTest` (upkeep, absorbing and refusals, feeding, slurry, traces, EMP)
 `ProteanCollapseTest` (collapse, the collapsing event, reform, self-reform with and without a player, a lost seed, a
 seed down a chasm, the profile fields) `ProteanHarnessTest` (harness, weave, power, plates) `ProteanWornTest`
-(wearing, leaving, binding, contact, assists), `ProteanFormsTest` (puddle, seep, animals) and `ProteanLockTest` (no
-spawnable control unit, every one migrates, no gear hands one out).
+(wearing, leaving, binding, contact, assists), `ProteanFormsTest` (puddle, seep, animals), `ProteanLockTest` (no
+spawnable control unit, every one migrates, no gear hands one out) and `ProteanKilledTest` (a collapse completes a kill
+objective and pays a shipbreaker warrant).
 
 A new species makes `WolfmedRangeMapTest` fail until the range map is regenerated (`WolfmedRangeMapGenerator`,
 explicit, with `WOLFMED_RANGE_OUT` set).
@@ -179,6 +186,7 @@ explicit, with `WOLFMED_RANGE_OUT` set).
 - [`Content.IntegrationTests/Tests/_WG/Proteans/ProteanCollapseTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Proteans/ProteanCollapseTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Proteans/ProteanFormsTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Proteans/ProteanFormsTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Proteans/ProteanHarnessTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Proteans/ProteanHarnessTest.cs)
+- [`Content.IntegrationTests/Tests/_WG/Proteans/ProteanKilledTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Proteans/ProteanKilledTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Proteans/ProteanLockTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Proteans/ProteanLockTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Proteans/ProteanNanomassTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Proteans/ProteanNanomassTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Proteans/ProteanWornTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Proteans/ProteanWornTest.cs)
@@ -190,6 +198,7 @@ explicit, with `WOLFMED_RANGE_OUT` set).
 - [`Resources/Prototypes/_WG/Proteans/collapse.yml`](../../../Resources/Prototypes/_WG/Proteans/collapse.yml)
 - [`Resources/Prototypes/_WG/Proteans/forms.yml`](../../../Resources/Prototypes/_WG/Proteans/forms.yml)
 - [`Resources/Prototypes/_WG/Proteans/guidebook.yml`](../../../Resources/Prototypes/_WG/Proteans/guidebook.yml)
+- [`Resources/Prototypes/_WG/Proteans/hardsuits.yml`](../../../Resources/Prototypes/_WG/Proteans/hardsuits.yml)
 - [`Resources/Prototypes/_WG/Proteans/harness.yml`](../../../Resources/Prototypes/_WG/Proteans/harness.yml)
 - [`Resources/Prototypes/_WG/Proteans/loadouts.yml`](../../../Resources/Prototypes/_WG/Proteans/loadouts.yml)
 - [`Resources/Prototypes/_WG/Proteans/mobs.yml`](../../../Resources/Prototypes/_WG/Proteans/mobs.yml)
@@ -228,13 +237,20 @@ explicit, with `WOLFMED_RANGE_OUT` set).
 - [`Resources/Prototypes/_Mono/Loadouts/ColonialOutpost/security_guard.yml`](../../../Resources/Prototypes/_Mono/Loadouts/ColonialOutpost/security_guard.yml)
   - shown, so a guard can pick a hardsuit now the security modsuit is gone
   - the guard's space suit, now the security modsuit is gone
+  - the judge's hardsuit, for the Soldat modsuit only Proteans grow now
 - [`Resources/Prototypes/_Mono/Loadouts/ColonialOutpost/StationRep/bags.yml`](../../../Resources/Prototypes/_Mono/Loadouts/ColonialOutpost/StationRep/bags.yml): modsuits come only from Proteans, so a Protean takes the plating instead
 - [`Resources/Prototypes/_Mono/Loadouts/MedicalDispatch/bags.yml`](../../../Resources/Prototypes/_Mono/Loadouts/MedicalDispatch/bags.yml): modsuits come only from Proteans, so a Protean takes the plating instead
+- [`Resources/Prototypes/_Mono/Loadouts/MedicalDispatch/role_loadouts_mdd.yml`](../../../Resources/Prototypes/_Mono/Loadouts/MedicalDispatch/role_loadouts_mdd.yml): the contractor outer group plus the ATU tacsuit, now the sanitater modsuit is Protean-only
 - [`Resources/Prototypes/_Mono/Loadouts/Mercenary/back.yml`](../../../Resources/Prototypes/_Mono/Loadouts/Mercenary/back.yml): modsuits come only from Proteans, so a Protean takes the plating instead
 - [`Resources/Prototypes/_Mono/Loadouts/outer.yml`](../../../Resources/Prototypes/_Mono/Loadouts/outer.yml): modsuits come only from Proteans, so a Protean takes the plating instead
 - [`Resources/Prototypes/_Mono/Loadouts/TSFMC/bags.yml`](../../../Resources/Prototypes/_Mono/Loadouts/TSFMC/bags.yml): modsuits come only from Proteans, so a Protean takes the plating instead
+- [`Resources/Prototypes/_Mono/Loadouts/TSFMC/role_loadouts_tsfmc.yml`](../../../Resources/Prototypes/_Mono/Loadouts/TSFMC/role_loadouts_tsfmc.yml): the TSF outer group plus the engineering hardsuit, now the engineer modsuits are Protean-only
 - [`Resources/Prototypes/_Mono/Loadouts/USSP/bags.yml`](../../../Resources/Prototypes/_Mono/Loadouts/USSP/bags.yml): modsuits come only from Proteans, so a Protean takes the plating instead
+- [`Resources/Prototypes/_Mono/Recipes/Lathes/Packs/Factions/ussp.yml`](../../../Resources/Prototypes/_Mono/Recipes/Lathes/Packs/Factions/ussp.yml): the UF-16 for whoever can't wear the platings
+- [`Resources/Prototypes/_Mono/Research/USSP/ussp_suits.yml`](../../../Resources/Prototypes/_Mono/Research/USSP/ussp_suits.yml): the UF-16 for whoever can't wear the platings
 - [`Resources/Prototypes/_NF/Entities/Mobs/Corpses/medical_corpse.yml`](../../../Resources/Prototypes/_NF/Entities/Mobs/Corpses/medical_corpse.yml): a hurt Protean collapses to its seed, so it can't be a patient
+- [`Resources/Prototypes/_NF/Loadouts/role_loadouts.yml`](../../../Resources/Prototypes/_NF/Loadouts/role_loadouts.yml): the contractor outer group plus the ATU tacsuit, now the sanitater modsuit is Protean-only
+- [`Resources/Prototypes/_NF/Loadouts/stationrep_loadout_groups.yml`](../../../Resources/Prototypes/_NF/Loadouts/stationrep_loadout_groups.yml): the plating for a Protean, else a backpack; the overseer's hardsuit stands in for the Bulwark
 - [`Resources/Prototypes/Entities/Mobs/Player/humanoid.yml`](../../../Resources/Prototypes/Entities/Mobs/Player/humanoid.yml): event roles spawn in hardsuits, which Proteans don't wear
 - [`Resources/Prototypes/Guidebook/species.yml`](../../../Resources/Prototypes/Guidebook/species.yml)
 

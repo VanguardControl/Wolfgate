@@ -38,6 +38,7 @@
   recipeUnlocks:
   - ClothingModsuitUSSPVaryagUSSP
   - ClothingModsuitUSSPZastavnikUSSP
+  - WGClothingOuterHardsuitOfficerCombatUSSP # WOLFGATE(Proteans): the UF-16 for whoever can't wear the platings
   technologyPrerequisites:
   - UsspMediumSuits
   position: 5, -17
