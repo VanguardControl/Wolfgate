@@ -156,8 +156,7 @@ namespace Content.Server.Database.Migrations.Postgres
                     b.HasKey("RoundId", "LogId", "PlayerUserId")
                         .HasName("PK_admin_log_player");
 
-                    b.HasIndex("PlayerUserId")
-                        .HasDatabaseName("IX_admin_log_player_player_user_id");
+                    b.HasIndex("PlayerUserId", "RoundId", "LogId");
 
                     b.ToTable("admin_log_player", (string)null);
                 });
@@ -975,6 +974,10 @@ namespace Content.Server.Database.Migrations.Postgres
                     b.Property<int>("Biotype")
                         .HasColumnType("integer")
                         .HasColumnName("biotype");
+
+                    b.Property<string>("BloodChemistry")
+                        .HasColumnType("text")
+                        .HasColumnName("blood_chemistry");
 
                     b.Property<string>("BloodColor")
                         .HasColumnType("text")

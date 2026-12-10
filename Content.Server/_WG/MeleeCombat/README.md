@@ -4,6 +4,12 @@ Stamina-driven melee for every species, with no dice. Every option costs stamina
 unable to guard, swing or dodge. Nothing is rolled: the same inputs at the same moment always end the same way, and
 the attacker's client predicts the result.
 
+Cyborgs have no stamina and no guard, parry or dodge, but their swings aren't free: `WGMeleeCellPowered` (on
+`BaseBorgChassis`) makes each swing cost what it would cost a fighter's stamina, light chains included, converted to
+cell charge at `chargePerStamina` (1 J a point). A swing the cell can't pay is refused with a popup. The server pays
+and checks the cell (`WGMeleeCellSystem`); a client lets the swing through, as it doesn't know the charge. NPCs swing
+for free, as fighters' light swings do, and breaking walls and rocks costs nothing.
+
 Keys are in the human context (options, "Melee combat"), in combat mode only:
 
 | Key | Default | What it does |
@@ -97,6 +103,16 @@ pool that decays at 5.5 a second instead of 5, so with half breath they recover 
 (a human 10). A weapon can pin its own modes with
 `WGMeleeModes`. Otherwise it gets the tuning's `autoModes` for its main damage type.
 
+Glowing weapons: `WGMeleeTintFromGags` on a weapon with a `WGGags` colour draws its light-strike target marks, its
+ghost frames (tinted 80% toward the colour instead of 35%), the heavy windup's mode mark and the released sweep in that
+colour instead of the mode's, through `WGMeleeCombatSystem.DisplayColor`; the windup wedge, the guard and parry rims,
+the sparks and the status icons keep theirs, and the modes still read by their shapes. `WGMeleeEcho` gives a weapon a
+crescent that replays a slash a beat behind it: `WGMeleeEffectsSystem` queues one for each light strike, riposte and
+(with `heavy`) released heavy in a mode that is not Stab or Strike, `delay` after the strike, and
+`WGMeleeImpactOverlay` draws its frames around the swinger for `duration`, turned from north to the swing's heading,
+mirrored for a weapon that swings left (`MeleeWeaponComponent.SwingLeft`, as the stock arc is) and tinted with the
+weapon's first `WGGags` colour. The Moyo's laminar cartel blade uses both.
+
 Shields: guarding with a switched-on hand shield in hand raises it (`HeldShield`). Upstream's block action, which
 rooted its user and covered every side, is no longer granted for hand shields. A raised shield widens the guard cone
 by `ShieldGuardArc` and multiplies its cost by `ShieldGuardCost`, both read with the shield as the weapon, so one
@@ -144,6 +160,7 @@ scratch for SS14. No code was ported.
 
 ### Server
 
+- [`Content.Server/_WG/MeleeCombat/WGMeleeCellSystem.cs`](WGMeleeCellSystem.cs)
 - [`Content.Server/_WG/MeleeCombat/WGMeleeNpcGuardSystem.cs`](WGMeleeNpcGuardSystem.cs)
 
 ### Shared
@@ -151,13 +168,17 @@ scratch for SS14. No code was ported.
 - [`Content.Shared/_WG/MeleeCombat/BlockingSystem.Guard.cs`](../../../Content.Shared/_WG/MeleeCombat/BlockingSystem.Guard.cs)
 - [`Content.Shared/_WG/MeleeCombat/ReflectSystem.Guard.cs`](../../../Content.Shared/_WG/MeleeCombat/ReflectSystem.Guard.cs)
 - [`Content.Shared/_WG/MeleeCombat/StaminaSystem.Guard.cs`](../../../Content.Shared/_WG/MeleeCombat/StaminaSystem.Guard.cs)
+- [`Content.Shared/_WG/MeleeCombat/WGMeleeCellPoweredComponent.cs`](../../../Content.Shared/_WG/MeleeCombat/WGMeleeCellPoweredComponent.cs)
 - [`Content.Shared/_WG/MeleeCombat/WGMeleeCombatantComponent.cs`](../../../Content.Shared/_WG/MeleeCombat/WGMeleeCombatantComponent.cs)
+- [`Content.Shared/_WG/MeleeCombat/WGMeleeCombatSystem.Cell.cs`](../../../Content.Shared/_WG/MeleeCombat/WGMeleeCombatSystem.Cell.cs)
 - [`Content.Shared/_WG/MeleeCombat/WGMeleeCombatSystem.cs`](../../../Content.Shared/_WG/MeleeCombat/WGMeleeCombatSystem.cs)
 - [`Content.Shared/_WG/MeleeCombat/WGMeleeCombatSystem.Defense.cs`](../../../Content.Shared/_WG/MeleeCombat/WGMeleeCombatSystem.Defense.cs)
 - [`Content.Shared/_WG/MeleeCombat/WGMeleeCombatSystem.Effects.cs`](../../../Content.Shared/_WG/MeleeCombat/WGMeleeCombatSystem.Effects.cs)
+- [`Content.Shared/_WG/MeleeCombat/WGMeleeCombatSystem.Glow.cs`](../../../Content.Shared/_WG/MeleeCombat/WGMeleeCombatSystem.Glow.cs)
 - [`Content.Shared/_WG/MeleeCombat/WGMeleeCombatSystem.Moves.cs`](../../../Content.Shared/_WG/MeleeCombat/WGMeleeCombatSystem.Moves.cs)
 - [`Content.Shared/_WG/MeleeCombat/WGMeleeCombatSystem.Shields.cs`](../../../Content.Shared/_WG/MeleeCombat/WGMeleeCombatSystem.Shields.cs)
 - [`Content.Shared/_WG/MeleeCombat/WGMeleeEvents.cs`](../../../Content.Shared/_WG/MeleeCombat/WGMeleeEvents.cs)
+- [`Content.Shared/_WG/MeleeCombat/WGMeleeGlowComponents.cs`](../../../Content.Shared/_WG/MeleeCombat/WGMeleeGlowComponents.cs)
 - [`Content.Shared/_WG/MeleeCombat/WGMeleeIconPrototype.cs`](../../../Content.Shared/_WG/MeleeCombat/WGMeleeIconPrototype.cs)
 - [`Content.Shared/_WG/MeleeCombat/WGMeleePrototypes.cs`](../../../Content.Shared/_WG/MeleeCombat/WGMeleePrototypes.cs)
 - [`Content.Shared/_WG/MeleeCombat/WGMeleeStatModifiersComponent.cs`](../../../Content.Shared/_WG/MeleeCombat/WGMeleeStatModifiersComponent.cs)
@@ -176,6 +197,7 @@ scratch for SS14. No code was ported.
 
 ### Integration tests
 
+- [`Content.IntegrationTests/Tests/_WG/MeleeCombat/WGMeleeCellTest.cs`](../../../Content.IntegrationTests/Tests/_WG/MeleeCombat/WGMeleeCellTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/MeleeCombat/WGMeleeCombatTest.cs`](../../../Content.IntegrationTests/Tests/_WG/MeleeCombat/WGMeleeCombatTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/MeleeCombat/WGMeleeModeHudTest.cs`](../../../Content.IntegrationTests/Tests/_WG/MeleeCombat/WGMeleeModeHudTest.cs)
 
@@ -243,6 +265,7 @@ scratch for SS14. No code was ported.
   - the wield bonus's Shock moves to Heat, so a wielded heavy stays under the internal burn's 15
   - Shock stays under the internal burn's 15 through every melee multiplier, so a hit can't spasm-stun
 - [`Resources/Prototypes/_NF/Guidebook/nf14.yml`](../../../Resources/Prototypes/_NF/Guidebook/nf14.yml): melee combat guide
+- [`Resources/Prototypes/Entities/Mobs/Cyborgs/base_borg_chassis.yml`](../../../Resources/Prototypes/Entities/Mobs/Cyborgs/base_borg_chassis.yml): melee swings cost cell charge in place of stamina
 - [`Resources/Prototypes/Entities/Mobs/Species/base.yml`](../../../Resources/Prototypes/Entities/Mobs/Species/base.yml): species fight with guard, parry, dodge and windups
 - [`Resources/Prototypes/Entities/Objects/Weapons/Melee/stunprod.yml`](../../../Resources/Prototypes/Entities/Objects/Weapons/Melee/stunprod.yml): batons are clubs in melee; only a thrown prod still stuns
 - [`Resources/Prototypes/Entities/Objects/Weapons/security.yml`](../../../Resources/Prototypes/Entities/Objects/Weapons/security.yml)

@@ -226,8 +226,12 @@ namespace Content.Server.Database
                 .HasForeignKey(player => player.PlayerUserId)
                 .HasPrincipalKey(player => player.UserId);
 
+            // WOLFGATE(LogInvestigator) START: a player's logs are read newest first, and this index hands them over in that order
+            // modelBuilder.Entity<AdminLogPlayer>()
+            //     .HasIndex(p => p.PlayerUserId);
             modelBuilder.Entity<AdminLogPlayer>()
-                .HasIndex(p => p.PlayerUserId);
+                .HasIndex(p => new { p.PlayerUserId, p.RoundId, p.LogId });
+            // WOLFGATE END
 
             modelBuilder.Entity<Round>()
                 .HasIndex(round => round.StartDate);
@@ -809,6 +813,9 @@ namespace Content.Server.Database
 
         // WOLFGATE(BloodColour): blood and flesh colour as hex, null for the species' own.
         [Column("blood_color")] public string? BloodColor { get; set; }
+
+        // WOLFGATE(BloodChemistry): the wgBloodChemistry prototype id, null for the species' own.
+        [Column("blood_chemistry")] public string? BloodChemistry { get; set; }
 
         // WOLFGATE(ChatFont): the wgChatFont prototype id, empty for the default.
         [Column("chat_font")] public string ChatFont { get; set; } = "";

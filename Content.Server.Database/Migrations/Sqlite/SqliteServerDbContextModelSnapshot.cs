@@ -141,8 +141,7 @@ namespace Content.Server.Database.Migrations.Sqlite
                     b.HasKey("RoundId", "LogId", "PlayerUserId")
                         .HasName("PK_admin_log_player");
 
-                    b.HasIndex("PlayerUserId")
-                        .HasDatabaseName("IX_admin_log_player_player_user_id");
+                    b.HasIndex("PlayerUserId", "RoundId", "LogId");
 
                     b.ToTable("admin_log_player", (string)null);
                 });
@@ -921,6 +920,10 @@ namespace Content.Server.Database.Migrations.Sqlite
                     b.Property<int>("Biotype")
                         .HasColumnType("INTEGER")
                         .HasColumnName("biotype");
+
+                    b.Property<string>("BloodChemistry")
+                        .HasColumnType("TEXT")
+                        .HasColumnName("blood_chemistry");
 
                     b.Property<string>("BloodColor")
                         .HasColumnType("TEXT")
