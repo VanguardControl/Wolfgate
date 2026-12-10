@@ -108,6 +108,7 @@
     stunPlates:
     - WGPatternSecurity
     - WGPatternHeadOfSecurity
+  - type: WGProteanPets
   - type: WGProteanForms
     animals:
       MobMouse: WGProteanMouse

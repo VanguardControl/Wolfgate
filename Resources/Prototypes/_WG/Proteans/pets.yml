@@ -1,0 +1,150 @@
+# A Protean's sludge pet (WGProteanPetSystem). The sprite is Smile's baby slime, tinted grey, so Smile's head
+# displacement fits a hat on it; borrowed until the Protean sprite pass.
+
+- type: entity
+  id: ActionWGProteanPetSplit
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: InstantAction
+    icon:
+      sprite: Mobs/Aliens/slimes.rsi
+      state: rainbow_baby_slime
+    itemIconStyle: NoItem
+    checkCanInteract: false
+    useDelay: 10
+    event: !type:WGProteanPetSplitActionEvent
+
+- type: entity
+  id: ActionWGProteanPetRecall
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: InstantAction
+    icon:
+      sprite: Mobs/Aliens/slimes.rsi
+      state: rainbow_slime_extract
+    itemIconStyle: NoItem
+    checkCanInteract: false
+    event: !type:WGProteanPetRecallActionEvent
+
+- type: entity
+  id: ActionWGProteanPetFocus
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: InstantAction
+    icon:
+      sprite: Interface/Actions/actions_borg.rsi
+      state: state-laws
+    itemIconStyle: NoItem
+    checkCanInteract: false
+    useDelay: 2
+    event: !type:WGProteanPetFocusActionEvent
+
+- type: entity
+  id: ActionWGProteanPetReturn
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: InstantAction
+    icon:
+      sprite: Mobs/Aliens/slimes.rsi
+      state: green_adult_slime
+    itemIconStyle: NoItem
+    checkCanInteract: false
+    event: !type:WGProteanPetReturnActionEvent
+
+# Whatever the pet tries to say comes out as a hum.
+- type: accent
+  id: WGProteanHum
+  fullReplacements:
+  - wg-protean-pet-hum-1
+  - wg-protean-pet-hum-2
+  - wg-protean-pet-hum-3
+  - wg-protean-pet-hum-4
+
+# A lump of the Protean that follows it about. No hands: it moves, emotes, hums and wears a hat. Fragile.
+- type: entity
+  parent: [ BaseMob, StripableInventoryBase ]
+  id: WGProteanSludgePet
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: Sprite
+    drawdepth: SmallMobs
+    sprite: Mobs/Aliens/slimes.rsi
+    layers:
+    - state: rainbow_baby_slime
+      color: "#b8c4d0"
+    - map: [ "head" ]
+  - type: Fixtures
+    fixtures:
+      fix1:
+        shape:
+          !type:PhysShapeCircle
+          radius: 0.2
+        density: 20
+        mask:
+        - SmallMobMask
+        layer:
+        - SmallMobLayer
+  - type: MovementSpeedModifier
+    baseWalkSpeed: 3
+    baseSprintSpeed: 4.5
+  - type: Inventory
+    speciesId: slime
+    templateId: head
+    displacements:
+      head:
+        sizeMaps:
+          32:
+            sprite: Mobs/Pets/Smile/smile_displacement.rsi
+            state: head
+  - type: Damageable
+    damageModifierSet: WGProtean
+  - type: Destructible
+    thresholds:
+    - trigger:
+        !type:DamageTrigger
+        damage: 15
+      behaviors:
+      - !type:DoActsBehavior
+        acts: [ "Destruction" ]
+  - type: HTN
+    rootTask:
+      task: FollowCompound
+    blackboard:
+      FollowCloseRange: !type:Single
+        1.0
+      FollowRange: !type:Single
+        1.6
+      IdleTime: !type:Single
+        1
+  - type: Speech
+    speechVerb: Slime
+    speechSounds: Slime
+    allowedEmotes: [ 'Squish', 'Bubble', 'Pop' ]
+  - type: Emoting
+  - type: Vocal
+    sounds:
+      Male: AnimalSlime
+      Female: AnimalSlime
+      Unsexed: AnimalSlime
+  - type: TypingIndicator
+    proto: slime
+  - type: ReplacementAccent
+    accent: WGProteanHum
+  - type: LanguageKnowledge
+    speaks:
+    - TauCetiBasic
+    understands:
+    - TauCetiBasic
+  - type: FootstepModifier
+    footstepSoundCollection:
+      path: /Audio/Effects/Footsteps/slime1.ogg
+      params:
+        volume: -6
+  - type: InteractionPopup
+    successChance: 0.8
+    interactSuccessString: petting-success-slimes
+    interactFailureString: petting-failure-generic
+  - type: Tag
+    tags:
+    - DoorBumpOpener
+    - FootstepSound

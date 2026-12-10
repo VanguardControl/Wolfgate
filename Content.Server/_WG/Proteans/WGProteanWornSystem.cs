@@ -15,6 +15,7 @@ using Content.Shared.Interaction;
 using Content.Shared.Interaction.Events;
 using Content.Shared.Inventory;
 using Content.Shared.Inventory.Events;
+using Content.Shared.Mind.Components;
 using Content.Shared.Mobs;
 using Content.Shared.Mobs.Systems;
 using Content.Shared.Movement.Systems;
@@ -433,6 +434,10 @@ public sealed partial class WGProteanWornSystem : EntitySystem
     /// <summary>A worn Protean whose player is gone can't keep anyone bound.</summary>
     private void OnWornDetached(Entity<WGProteanWornComponent> ent, ref PlayerDetachedEvent args)
     {
+        // A player who moved into their sludge pet hasn't left.
+        if (TryComp(ent, out WGProteanPetsComponent? pets) && pets.Pet is { } pet && HasComp<VisitingMindComponent>(pet))
+            return;
+
         Unbind(ent);
     }
 
