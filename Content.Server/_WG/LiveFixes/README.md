@@ -32,6 +32,18 @@ Errors from the first day of the v295 live logs (2026-11-29):
   copy starts over when something aboard is deleted mid-copy (`WGHullRetireSystem`).
 - A polymorph that transfers the inventory, to or from a body with none (a polybolted shark or slime), and its revert
   no longer log an error (`ServerInventorySystem.TransferEntityInventories`). The spawn-all test caught it at random.
+- A chameleon disguise forgets the object it copied as that object is deleted (`WGChameleonSourceCleanupSystem`). It
+  kept pointing at it, so every state sent for the disguise afterwards, such as to a player walking up to it, failed to
+  resolve it. That player's client draws the disguise from the object's prototype, as it did before. A test of the
+  projector's sprite fix caught it (9 Dec); it was not seen in the live logs.
+
+Errors from the 8-9 Dec live logs, each thrown every tick or every hit until its cause went away:
+
+- A guided missile whose ship was deleted threw in `FireControlSystem` every tick (894 times in one burst).
+- An encounter ship answering fire from a shooter cleanup had just deleted (`WGEncounterZoneSystem.AnswerFire`).
+- A thrown item that destroys what it hits no longer flashes, sounds or kicks the camera of the deleted target
+  (`DamageOtherOnHitSystem`).
+- A cockpit's mining page whose gunnery console was deleted (`WGMiningBeamSystem.GunneryGrid`).
 
 The `PendingAcks` race and transfer socket fixes that used to sit here as a patch file are now the first commit of the
 Lupine engine fork; see `Docs/_WG/Engine/README.md`.
@@ -43,6 +55,7 @@ Lupine engine fork; see `Docs/_WG/Engine/README.md`.
 
 ### Server
 
+- [`Content.Server/_WG/LiveFixes/WGChameleonSourceCleanupSystem.cs`](WGChameleonSourceCleanupSystem.cs)
 - [`Content.Server/_WG/LiveFixes/WGColdDamage.cs`](WGColdDamage.cs)
 - [`Content.Server/_WG/LiveFixes/WGGrapplingHookCleanupSystem.cs`](WGGrapplingHookCleanupSystem.cs)
 - [`Content.Server/_WG/LiveFixes/WGOrphanSolutionSweepSystem.cs`](WGOrphanSolutionSweepSystem.cs)
@@ -50,12 +63,14 @@ Lupine engine fork; see `Docs/_WG/Engine/README.md`.
 
 ### Shared
 
+- [`Content.Shared/_WG/LiveFixes/SharedChameleonProjectorSystem.WGSource.cs`](../../../Content.Shared/_WG/LiveFixes/SharedChameleonProjectorSystem.WGSource.cs)
 - [`Content.Shared/_WG/LiveFixes/SharedGunSystem.WGRevolverState.cs`](../../../Content.Shared/_WG/LiveFixes/SharedGunSystem.WGRevolverState.cs)
 
 ### Integration tests
 
 - [`Content.IntegrationTests/Tests/_WG/LiveFixes/CharacterSaveTest.cs`](../../../Content.IntegrationTests/Tests/_WG/LiveFixes/CharacterSaveTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/LiveFixes/ShipCopySaveTest.cs`](../../../Content.IntegrationTests/Tests/_WG/LiveFixes/ShipCopySaveTest.cs)
+- [`Content.IntegrationTests/Tests/_WG/LiveFixes/WGChameleonSourceCleanupTest.cs`](../../../Content.IntegrationTests/Tests/_WG/LiveFixes/WGChameleonSourceCleanupTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/LiveFixes/WGGrapplingHookCleanupTest.cs`](../../../Content.IntegrationTests/Tests/_WG/LiveFixes/WGGrapplingHookCleanupTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/LiveFixes/WGOrphanSolutionSweepTest.cs`](../../../Content.IntegrationTests/Tests/_WG/LiveFixes/WGOrphanSolutionSweepTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/LiveFixes/WGPolymorphInventoryTest.cs`](../../../Content.IntegrationTests/Tests/_WG/LiveFixes/WGPolymorphInventoryTest.cs)
@@ -72,6 +87,7 @@ Lupine engine fork; see `Docs/_WG/Engine/README.md`.
 
 - [`Content.Server/_CE/ZLevels/Chat/CEZLevelsSpeakingSystem.cs`](../../_CE/ZLevels/Chat/CEZLevelsSpeakingSystem.cs): the speaker can be deleted with its map before this fires
 - [`Content.Server/_Mono/Botany/PlantAnalyzer/PlantAnalyzerSystem.cs`](../../_Mono/Botany/PlantAnalyzer/PlantAnalyzerSystem.cs): growth stages can't be extracted, so say so instead of failing silently
+- [`Content.Server/_Mono/FireControl/FireControlSystem.TargetGuided.cs`](../../_Mono/FireControl/FireControlSystem.TargetGuided.cs): a deleted shooter threw every tick; was Transform(shooter)
 - [`Content.Server/_Mono/StationEvents/AutoExtendRuleComponent.cs`](../../_Mono/StationEvents/AutoExtendRuleComponent.cs): guards near a vault kept it from ever leaving after its departure warning
 - [`Content.Server/_Mono/StationEvents/AutoExtendRuleSystem.cs`](../../_Mono/StationEvents/AutoExtendRuleSystem.cs)
   - extensions are capped
@@ -89,6 +105,7 @@ Lupine engine fork; see `Docs/_WG/Engine/README.md`.
   - a grid destroyed in play is normal and must not stop the rest of the cleanup
 - [`Content.Server/_NF/StationEvents/EventSystems/LinkedLifecycleGridSystem.cs`](../../_NF/StationEvents/EventSystems/LinkedLifecycleGridSystem.cs): observers and other mobs that can't pull have no puller
 - [`Content.Server/Administration/Commands/PlayTimeCommands.cs`](../../Administration/Commands/PlayTimeCommands.cs): this async void command threw unobserved while the player's times were loading
+- [`Content.Server/Damage/Systems/DamageOtherOnHitSystem.cs`](../../Damage/Systems/DamageOtherOnHitSystem.cs): the hit can destroy the target, and the effects below threw on it
 - [`Content.Server/Damage/Systems/ExaminableDamageSystem.cs`](../../Damage/Systems/ExaminableDamageSystem.cs): indestructible scenery has no damage level
 - [`Content.Server/Database/ServerDbBase.cs`](../../Database/ServerDbBase.cs)
   - a save that collided with another one retries once on the rows that save left

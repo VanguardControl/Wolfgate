@@ -11234,3 +11234,169 @@ Entries:
   id: 100704
   time: '2026-12-09T01:18:10.0000000+00:00'
   url: https://github.com/VanguardControl/Wolfgate/pull/1024
+- author: Layla-Veridian
+  changes:
+    - type: Fix
+      message: >-
+        The chameleon projector's disguise is drawn again. Disguised players
+        were invisible and could not be right-clicked.
+  id: 100705
+  time: '2026-12-09T10:17:08.0000000+00:00'
+  url: https://github.com/VanguardControl/Wolfgate/pull/1033
+- author: Layla-Veridian
+  changes:
+    - type: Fix
+      message: Harpies no longer slowly suffocate in air with a trace of smoke.
+  id: 100706
+  time: '2026-12-09T10:18:47.0000000+00:00'
+  url: https://github.com/VanguardControl/Wolfgate/pull/1034
+- author: Happyowl93
+  changes:
+    - type: Add
+      message: >-
+        The first time a character joins a military or political faction (TSF,
+        PDV, Viper Group, USSP, ASF, MMC, Underground), it is locked to that
+        faction. It can still play Vagrant, Caelestinus and Medical. Admins can
+        reset the lock. USSP and MMC share the lock
+    - type: Tweak
+      message: >-
+        Player company perks (company radio, ID tag, rank kit, payroll and cuts)
+        now apply only when you spawn in a Vagrant job. Faction jobs pause them
+        without removing you from the company.
+  id: 100707
+  time: '2026-12-09T12:32:58.0000000+00:00'
+  url: https://github.com/VanguardControl/Wolfgate/pull/1025
+- author: Happyowl93
+  changes:
+    - type: Tweak
+      message: >-
+        Stab heavy attacks no longer wind up faster than other modes, and drain
+        guards a little less.
+    - type: Tweak
+      message: >-
+        Oni lost their melee damage bonus. They have more stamina that recovers
+        slower in a fight, slightly less brute resistance and much better gun
+        aim.
+    - type: Tweak
+      message: You can guard and parry while lying down or getting up.
+    - type: Fix
+      message: Getting hit no longer stops you from getting up.
+    - type: Tweak
+      message: >-
+        Guarding with a shield raises it, and you can still move. A raised
+        shield stops shots from the front for stamina; a lowered one protects
+        nothing, except the heavy ballistic shield.
+    - type: Tweak
+      message: >-
+        Energy and mirror shields only reflect shots while raised, from the
+        front.
+    - type: Tweak
+      message: A shove into the front of your guard only tires you.
+    - type: Tweak
+      message: Blows the Zaslon hand shield stops also tire you, as a guard does.
+    - type: Tweak
+      message: >-
+        A personal energy field now takes shots before reflective gear and the
+        Zaslon hand shield.
+  id: 100708
+  time: '2026-12-09T16:21:57.0000000+00:00'
+  url: https://github.com/VanguardControl/Wolfgate/pull/1035
+- author: Happyowl93
+  changes:
+    - type: Add
+      message: >-
+        You now get a warning before a spawn that would lock your character to a
+        faction.
+  id: 100709
+  time: '2026-12-09T19:01:45.0000000+00:00'
+  url: https://github.com/VanguardControl/Wolfgate/pull/1044
+- author: ImogenOC
+  changes:
+    - type: Tweak
+      message: >-
+        Asteroid fields and wrecks are no longer swept away by grid cleanup
+        while players are around their area; they go when nobody is near.
+    - type: Fix
+      message: >-
+        Fixed several causes of server lag at high population, including ship
+        guns, NPC ship removal and asteroid fields respawning over and over.
+  id: 100710
+  time: '2026-12-09T22:54:58.0000000+00:00'
+  url: https://github.com/VanguardControl/Wolfgate/pull/1038
+- author: ImogenOC
+  changes:
+    - type: Fix
+      message: >-
+        ADS emergencies no longer keep launching Wyrm sweeps at a ship that is
+        already disabled.
+    - type: Fix
+      message: >-
+        NPC crew stranded on another ship no longer take its helm or gunnery
+        console.
+    - type: Fix
+      message: >-
+        Anvilhold rebuilds machines that were broken down to a frame or had
+        their board or parts removed.
+    - type: Fix
+      message: Anvilhold's atmos mixer and distro pump start switched on.
+    - type: Fix
+      message: Upgraded barricades no longer sit crooked on rotated ships.
+    - type: Tweak
+      message: Xenos are now a team antagonist, and can't found a crew.
+    - type: Tweak
+      message: Reflective resin walls reflect lasers as well as bullets.
+    - type: Tweak
+      message: Zvezda is listed last in the station picker and described as a derelict.
+  id: 100711
+  time: '2026-12-10T00:11:01.0000000+00:00'
+  url: https://github.com/VanguardControl/Wolfgate/pull/1042
+- author: Layla-Veridian
+  changes:
+    - type: Fix
+      message: >-
+        Hitting machines, lockers and crates with a melee weapon no longer
+        throws an error on your client.
+  id: 100712
+  time: '2026-12-10T00:12:56.0000000+00:00'
+  url: https://github.com/VanguardControl/Wolfgate/pull/1046
+- author: ImogenOC
+  changes:
+    - type: Fix
+      message: >-
+        Tapetum eyes' night vision now works on Shadekin in the light, and
+        switching it off gives the Shadekin its own night vision back.
+    - type: Fix
+      message: >-
+        Cleanup no longer deletes a severed limb that has a bought prosthetic or
+        implant on it.
+    - type: Fix
+      message: >-
+        Augment autosurgeons refuse bodies their implant can't go in, so the
+        Pain Editor no longer installs into an IPC.
+    - type: Fix
+      message: Importing a character no longer sells its augments.
+    - type: Fix
+      message: Radiation-resistant suits now protect IPCs.
+    - type: Fix
+      message: A cortical borer can relinquish control of an unconscious host.
+    - type: Fix
+      message: An IPC's warcry uses the voice of its pronouns.
+    - type: Fix
+      message: An AI driving a shell can use the crew radio.
+    - type: Fix
+      message: Harpy wings now draw over tanks and backpacks.
+    - type: Fix
+      message: Hugging a hot IPC no longer overheats you.
+    - type: Fix
+      message: Reptilians' digitigrade legs now show through suits.
+    - type: Add
+      message: >-
+        Added an Extract Augment surgery that takes a torso or head augment out
+        in its spent autosurgeon.
+    - type: Fix
+      message: >-
+        Moth wings no longer show twice in the marking picker, and the head's
+        marking points say which category they count.
+  id: 100713
+  time: '2026-12-10T02:02:25.0000000+00:00'
+  url: https://github.com/VanguardControl/Wolfgate/pull/1037
