@@ -2,7 +2,7 @@
 - type: species
   id: WGProtean
   name: species-name-protean
-  roundStart: false
+  roundStart: true
   prototype: MobWGProtean
   sprites: MobSlimeSprites
   defaultSkinTone: "#b8b8b8"

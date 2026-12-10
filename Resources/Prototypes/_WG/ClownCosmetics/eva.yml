@@ -110,6 +110,7 @@
 - type: entity
   parent: ClothingModsuitBase
   id: ADTClothingModsuitBackClown
+  categories: [ HideSpawnMenu ]
   components:
   - type: Sprite
     sprite: _WG/ClownCosmetics/Clothing/EVA/Modsuit/clown_control.rsi
@@ -125,6 +126,7 @@
 - type: entity
   parent: ADTClothingModsuitBackClown
   id: ADTClothingModsuitBackClownPowerCell
+  categories: [ HideSpawnMenu ]
   components:
   - type: ModSuit
     startingModules:

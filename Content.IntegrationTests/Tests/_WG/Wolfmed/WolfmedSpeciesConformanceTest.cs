@@ -82,6 +82,10 @@ public sealed class WolfmedSpeciesConformanceTest : WolfmedGameTest
                          .OrderBy(species => species.ID))
             foreach (var biotype in new[] { WGBiotype.Organic, WGBiotype.Synthetic })
             {
+                // A locked species ignores the stored biotype, so only its own is a real run.
+                if (species.BiotypeLocked && biotype != species.Biotype)
+                    continue;
+
                 var id = (species.ID, biotype);
                 native[species.ID] = species.Biotype;
                 failed[id] = new HashSet<WolfmedSpeciesCheck>();
@@ -199,7 +203,8 @@ public sealed class WolfmedSpeciesConformanceTest : WolfmedGameTest
             var own = native[species] == biotype;
             var exception = own ? exceptions.GetValueOrDefault(species) : null;
             var mechanical = ladders.GetValueOrDefault((species, biotype));
-            if (mechanical != (biotype == WGBiotype.Synthetic))
+            // A body that is no wound host runs neither ladder; its WoundHost failure says so.
+            if (!checks.Contains(WolfmedSpeciesCheck.WoundHost) && mechanical != (biotype == WGBiotype.Synthetic))
                 problems.Add($"{run}: runs the {(mechanical ? "machine" : "organic")} ladder");
 
             var excused = exception?.Excuses.ToHashSet() ?? new HashSet<WolfmedSpeciesCheck>();

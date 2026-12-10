@@ -25,6 +25,7 @@
   - ClothingOuterHardsuitUsspM10USSP
   - ClothingModsuitUSSPVaryagUSSP
   - ClothingModsuitUSSPZastavnikUSSP
+  - WGClothingOuterHardsuitOfficerCombatUSSP # WOLFGATE(Proteans): the UF-16 for whoever can't wear the platings
 
 - type: latheRecipePack
   id: MonoUSSPVouchersDynamic

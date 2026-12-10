@@ -4,6 +4,7 @@ using Content.Server._WG.NpcCrew.Systems;
 using Content.Server.Administration.Logs;
 using Content.Server.Chat.Managers;
 using Content.Shared._NF.BountyContracts;
+using Content.Shared._WG.Proteans;
 using Content.Shared.Damage;
 using Content.Shared.Database;
 using Content.Shared.Mobs;
@@ -14,7 +15,8 @@ namespace Content.Server._WG.Drydock;
 
 /// <summary>
 /// Warrants on shipbreakers: posted on the bounty board's warrant list, raised by each further break, and paid to the
-/// players who hurt the wanted in person once they die. Withdrawn unpaid if the wanted's body is gone first.
+/// players who hurt the wanted in person once they die, or collapse if they are a Protean. Withdrawn unpaid if the
+/// wanted's body is gone first.
 /// </summary>
 public sealed partial class WGShipbreakerWarrantSystem : EntitySystem
 {
@@ -32,6 +34,7 @@ public sealed partial class WGShipbreakerWarrantSystem : EntitySystem
         SubscribeLocalEvent<WGShipbreakerWarrantComponent, BeforeDamageChangedEvent>(OnDamaged,
             before: [typeof(Content.Shared._Onyx.Wounds.WoundDamageRoutingSystem)]);
         SubscribeLocalEvent<WGShipbreakerWarrantComponent, MobStateChangedEvent>(OnMobStateChanged);
+        SubscribeLocalEvent<WGShipbreakerWarrantComponent, WGProteanCollapsingEvent>(OnProteanCollapsing);
         SubscribeLocalEvent<WGShipbreakerWarrantComponent, ComponentShutdown>(OnShutdown);
     }
 
@@ -80,12 +83,21 @@ public sealed partial class WGShipbreakerWarrantSystem : EntitySystem
             ent.Comp.Fighters.Add(actor.PlayerSession.UserId);
     }
 
-    /// <summary>Pays the warrant when the wanted dies, if anyone who hurt them can take it; otherwise it stands.</summary>
     private void OnMobStateChanged(Entity<WGShipbreakerWarrantComponent> ent, ref MobStateChangedEvent args)
     {
-        if (args.NewMobState != MobState.Dead)
-            return;
+        if (args.NewMobState == MobState.Dead)
+            Pay(ent);
+    }
 
+    /// <summary>A Protean never dies; collapsing into its seed is its death for the warrant.</summary>
+    private void OnProteanCollapsing(Entity<WGShipbreakerWarrantComponent> ent, ref WGProteanCollapsingEvent args)
+    {
+        Pay(ent);
+    }
+
+    /// <summary>Pays the warrant when the wanted dies, if anyone who hurt them can take it; otherwise it stands.</summary>
+    private void Pay(Entity<WGShipbreakerWarrantComponent> ent)
+    {
         var hunters = new List<ICommonSession>();
         foreach (var user in ent.Comp.Fighters)
         {

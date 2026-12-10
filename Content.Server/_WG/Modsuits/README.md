@@ -50,8 +50,11 @@ installed into the unit and spend the core's charge while they run.
   core (`ModsuitLockTest`). What sold or dropped a suit hands out its plating instead, and platings and modules
   stay in research, lathes, uplinks and shops; cargo sells four civilian platings as `WGModsuitKit`. A plating is a
   child of `WGBaseModsuitPlating`, which adds its examine hint. The `WGModsuitPlating*` ones belong to suits that
-  were never built by hand: they have no construction graph edge, and `patterns.py` lists them in `PLATINGS`. Job
-  loadouts and emergency-response gear still hand out whole suits.
+  were never built by hand: they have no construction graph edge, and `patterns.py` lists them in `PLATINGS`.
+  Control units stay as prototypes, since patterns are generated from them and tests build on them, but every one
+  is `HideSpawnMenu`, and `Resources/migration.yml` turns each into its plating on a loaded map or ship (units with
+  no plating into the hardsuit that replaces them). Loadouts hand out platings to Proteans only, and the
+  emergency-response suit storages hold ERT hardsuits. `ProteanLockTest` holds all three.
 
 Entry points: `ModSuitComponent`, `ModModuleComponent`, `ModPartComponent`, `ModThemePrototype`,
 `ModSuitSystem` (parts, activation, power, modules, UI), the module systems under
@@ -269,6 +272,12 @@ module that grips the void like magboots grip a hull.
 - [`Resources/Audio/_Goobstation/Items/Modsuit/sonic_jackhammer.ogg`](../../../Resources/Audio/_Goobstation/Items/Modsuit/sonic_jackhammer.ogg): MODsuit module sounds ported from GoobStation.
 - [`Resources/Audio/_Goobstation/Machines/ErrorBeep2.wav`](../../../Resources/Audio/_Goobstation/Machines/ErrorBeep2.wav): MODsuit module sounds ported from GoobStation.
 - [`Resources/Audio/_Goobstation/Machines/MaxTempAlertCut.wav`](../../../Resources/Audio/_Goobstation/Machines/MaxTempAlertCut.wav): MODsuit module sounds ported from GoobStation.
+- [`Resources/migration.yml`](../../../Resources/migration.yml)
+  - control units became platings; was WGAsfClothingModsuitAegis
+  - control units became platings; was WGAsfClothingModsuitAegisPowerCell
+  - control units became platings; was WGAsfClothingModsuitField
+  - control units became platings; was WGAsfClothingModsuitFieldPowerCell
+  - modsuits come only from Proteans, so control units load as their platings
 - [`Resources/Prototypes/_Goobstation/Catalog/Cargo/cargo_science.yml`](../../../Resources/Prototypes/_Goobstation/Catalog/Cargo/cargo_science.yml): cargo no longer sells MOD cores
 - [`Resources/Prototypes/_Goobstation/Catalog/selectable_sets.yml`](../../../Resources/Prototypes/_Goobstation/Catalog/selectable_sets.yml): the selector offers the plating instead of the suit
 - [`Resources/Prototypes/_Goobstation/Recipes/Lathes/robotics.yml`](../../../Resources/Prototypes/_Goobstation/Recipes/Lathes/robotics.yml): MODsuit recipes moved to _WG/Modsuits.
@@ -278,6 +287,7 @@ module that grips the void like magboots grip a hull.
   - modsuits come only from Proteans, so the kit holds the plating
 - [`Resources/Prototypes/_Mono/Catalogs/uplink_catalog.yml`](../../../Resources/Prototypes/_Mono/Catalogs/uplink_catalog.yml): sells the Rogue plating, under its own name, instead of the suit
 - [`Resources/Prototypes/_Mono/Entities/Clothing/Back/modsuit.yml`](../../../Resources/Prototypes/_Mono/Entities/Clothing/Back/modsuit.yml)
+  - modsuits come only from Proteans
   - the native module system owns the suit parts
   - premade suits come with basic modules, crafted ones come empty
   - a MOD core replaces the power cell
@@ -315,15 +325,13 @@ module that grips the void like magboots grip a hull.
   - MODsuit parts use the native module system.
   - the native module system sets its own sealed appearance
   - MODsuit boots add no slowdown; the chestplate and control unit carry the suit's cap
-- [`Resources/Prototypes/_Mono/Loadouts/MedicalDispatch/bags.yml`](../../../Resources/Prototypes/_Mono/Loadouts/MedicalDispatch/bags.yml)
-  - Adjust price for loadouts
-  - Add sanitater and standard modsuit to loadouts
+- [`Resources/Prototypes/_Mono/Loadouts/MedicalDispatch/bags.yml`](../../../Resources/Prototypes/_Mono/Loadouts/MedicalDispatch/bags.yml): Adjust price for loadouts
 - [`Resources/Prototypes/_Mono/Recipes/Lathes/clothing-modsuit.yml`](../../../Resources/Prototypes/_Mono/Recipes/Lathes/clothing-modsuit.yml): prints the plating instead of the suit
 - [`Resources/Prototypes/_Mono/Recipes/Lathes/Factions/equipment_ussp.yml`](../../../Resources/Prototypes/_Mono/Recipes/Lathes/Factions/equipment_ussp.yml): prints the plating instead of the suit
 - [`Resources/Prototypes/_Mono/Research/USSP/ussp_suits.yml`](../../../Resources/Prototypes/_Mono/Research/USSP/ussp_suits.yml): unlocks platings instead of suits
 - [`Resources/Prototypes/_NF/Catalog/Fills/Crates/expeditions_loot.yml`](../../../Resources/Prototypes/_NF/Catalog/Fills/Crates/expeditions_loot.yml): modsuits come only from Proteans, so the crate holds the hardsuit
 - [`Resources/Prototypes/_NF/Entities/Markers/Spawners/Random/dungeon_items_engineering.yml`](../../../Resources/Prototypes/_NF/Entities/Markers/Spawners/Random/dungeon_items_engineering.yml): modsuits come only from Proteans, so dungeons drop the plating
-- [`Resources/Prototypes/_NF/Loadouts/contractor_loadout_groups.yml`](../../../Resources/Prototypes/_NF/Loadouts/contractor_loadout_groups.yml): Add sanitater and standard modsuit to loadouts
+- [`Resources/Prototypes/_NF/Loadouts/contractor_loadout_groups.yml`](../../../Resources/Prototypes/_NF/Loadouts/contractor_loadout_groups.yml): Add the sanitater plating to loadouts
 - [`Resources/Prototypes/_NF/Recipes/Lathes/clothing-eva.yml`](../../../Resources/Prototypes/_NF/Recipes/Lathes/clothing-eva.yml): prints the hardsuit it is named for, not the modsuit
 - [`Resources/Prototypes/_NF/Research/industrial.yml`](../../../Resources/Prototypes/_NF/Research/industrial.yml): shells, parts and cores are no longer researched
 - [`Resources/Prototypes/Catalog/Fills/Lockers/engineer.yml`](../../../Resources/Prototypes/Catalog/Fills/Lockers/engineer.yml): modsuits come only from Proteans, so lockers hold the hardsuit

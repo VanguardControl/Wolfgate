@@ -60,3 +60,7 @@ public sealed partial class WGProteanWeaveComponent : Component;
 /// <summary>Raised on a Protean that can't hold its suit: it ran thin or an EMP hit it.</summary>
 [ByRefEvent]
 public readonly record struct WGProteanSlackEvent(bool DropPlates);
+
+/// <summary>Raised on a Protean once its harness has grown and the bag it replaced is stowed.</summary>
+[ByRefEvent]
+public readonly record struct WGProteanHarnessGrownEvent(EntityUid Harness);

@@ -15,10 +15,24 @@
 
 - type: loadout
   id: TsfmcEngiClothingModsuit2
-  equipment:
-    back: ClothingModsuitEngineerPowerCell
+# WOLFGATE(Proteans) START: modsuits come only from Proteans, so a Protean takes the plating instead
+  effects:
+  - !type:GroupLoadoutEffect
+    proto: WGEffectSpeciesProtean
+  inhand:
+  - ModsuitPlatingEngineer
+#  equipment:
+#    back: ClothingModsuitEngineerPowerCell
+# WOLFGATE END
 
 - type: loadout
   id: TsfmcEngiClothingModsuit
-  equipment:
-    back: ClothingModsuitVoltaPowerCell
+# WOLFGATE(Proteans) START: modsuits come only from Proteans, so a Protean takes the plating instead
+  effects:
+  - !type:GroupLoadoutEffect
+    proto: WGEffectSpeciesProtean
+  inhand:
+  - WGModsuitPlatingVolta
+#  equipment:
+#    back: ClothingModsuitVoltaPowerCell
+# WOLFGATE END

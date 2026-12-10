@@ -1,4 +1,5 @@
-# Lantern Post armoury: ASF-coloured racks filled with coilguns, and suit storage for the Field platings.
+# Lantern Post armoury: ASF-coloured racks filled with coilguns, and suit storage for the Field platings and the
+# spationaut hardsuits that stand in for them.
 
 - type: entity
   id: WGAsfGunRack
@@ -64,6 +65,7 @@
   - type: StorageFill
     contents:
     - id: WGModsuitPlatingAsfField
+    - id: ClothingOuterHardsuitSpatio
     - id: ClothingMaskBreath
     - id: OxygenTankFilled
     - id: NitrogenTankFilled

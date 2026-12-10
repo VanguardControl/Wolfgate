@@ -6,6 +6,7 @@
   speciesBlacklist:
   - Monkey
   - Kobold
+  - WGProtean # WOLFGATE(Proteans): event roles spawn in hardsuits, which Proteans don't wear
   # end-backmen: species
   components:
     - type: RandomHumanoidAppearance

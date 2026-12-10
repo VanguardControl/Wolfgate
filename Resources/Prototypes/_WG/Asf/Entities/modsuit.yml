@@ -7,6 +7,7 @@
 - type: entity
   parent: [ ClothingModsuitBase, BaseFactionGearOtherFactionT2 ]
   id: WGAsfClothingModsuitField
+  categories: [ HideSpawnMenu ]
   components:
   - type: Contraband
     allowedDepartments: [ WGAsf ]
@@ -29,6 +30,7 @@
 - type: entity
   parent: WGAsfClothingModsuitField
   id: WGAsfClothingModsuitFieldPowerCell
+  categories: [ HideSpawnMenu ]
   suffix: High-Capacity Battery
   components:
   - type: ModSuit
@@ -127,6 +129,7 @@
 - type: entity
   parent: [ WGAsfClothingModsuitField, BaseFactionGearOtherFactionT3 ]
   id: WGAsfClothingModsuitAegis
+  categories: [ HideSpawnMenu ]
   components:
   - type: Contraband
     severity: OtherFactionGear3
@@ -159,6 +162,7 @@
 - type: entity
   parent: WGAsfClothingModsuitAegis
   id: WGAsfClothingModsuitAegisPowerCell
+  categories: [ HideSpawnMenu ]
   suffix: High-Capacity Battery
   components:
   - type: ModSuit

@@ -1,6 +1,7 @@
 - type: entity
   parent: ClothingModsuitBase
   id: ClothingModsuitUSSPVaryag
+  categories: [ HideSpawnMenu ] # WOLFGATE(Modsuits): modsuits come only from Proteans
   name: USSP Varyag Modsuit Core
   description: The power and life-support core of the Varyag modsuit.
   components:
@@ -25,6 +26,7 @@
 - type: entity
   parent: ClothingModsuitUSSPVaryag
   id: ClothingModsuitUSSPVaryagPowerCell
+  categories: [ HideSpawnMenu ] # WOLFGATE(Modsuits): modsuits come only from Proteans
   suffix: High-Capacity Battery
   components:
   # WOLFGATE(Modsuits) START: premade suits come with basic modules, crafted ones come empty
@@ -61,6 +63,7 @@
 - type: entity
   parent: ClothingModsuitBase
   id: ClothingModsuitUSSPZastavnik
+  categories: [ HideSpawnMenu ] # WOLFGATE(Modsuits): modsuits come only from Proteans
   name: USSP Zastavnik Modsuit Core
   description: The sealed backpack unit powering the Zastavnik suit’s life support and locking mechanisms.
   components:
@@ -85,6 +88,7 @@
 - type: entity
   parent: ClothingModsuitUSSPZastavnik
   id: ClothingModsuitUSSPZastavnikPowerCell
+  categories: [ HideSpawnMenu ] # WOLFGATE(Modsuits): modsuits come only from Proteans
   suffix: High-Capacity Battery
   components:
   # WOLFGATE(Modsuits) START: premade suits come with basic modules, crafted ones come empty
@@ -122,6 +126,7 @@
 - type: entity
   parent: ClothingModsuitBase
   id: ClothingModsuitRogue
+  categories: [ HideSpawnMenu ] # WOLFGATE(Modsuits): modsuits come only from Proteans
   name: RX-01 hardsuit control unit
   description: Core control unit for the RX-01. Survives power spikes, hull breaches, and black market ingenuity. Somehow. Also has built in experimental voidboots.
   components:
@@ -158,6 +163,7 @@
 - type: entity
   parent: ClothingModsuitRogue
   id: ClothingModsuitRoguePowerCell
+  categories: [ HideSpawnMenu ] # WOLFGATE(Modsuits): modsuits come only from Proteans
   suffix: High-Capacity Battery
   components:
   # WOLFGATE(Modsuits) START: premade suits come with basic modules, crafted ones come empty
@@ -195,6 +201,7 @@
 - type: entity
   parent: ClothingModsuitBase
   id: ClothingModsuitVolta
+  categories: [ HideSpawnMenu ] # WOLFGATE(Modsuits): modsuits come only from Proteans
   name: TSF Volta Experimental Modsuit
   description: A modified sidegrade of the sapper modsuit model for TSFMC, featuring improved ballistic plates and explosion deflecting systems.
   components:
@@ -244,6 +251,7 @@
 - type: entity
   parent: ClothingModsuitVolta
   id: ClothingModsuitVoltaPowerCell
+  categories: [ HideSpawnMenu ] # WOLFGATE(Modsuits): modsuits come only from Proteans
   suffix: High-Capacity Battery
   components:
   # WOLFGATE(Modsuits) START: premade suits come with basic modules, crafted ones come empty
@@ -285,6 +293,7 @@
 - type: entity
   parent: ClothingModsuitBase
   id: ClothingModsuitMercenary
+  categories: [ HideSpawnMenu ] # WOLFGATE(Modsuits): modsuits come only from Proteans
   name: mercenary gallóglach hardsuit control unit
   description: A modular hardsuit control module unit equipped with enhanced actuators in the legs to allow for rapid assault or retreat actions.
   components:
@@ -334,6 +343,7 @@
 - type: entity
   parent: ClothingModsuitMercenary
   id: ClothingModsuitMercenaryPowerCell
+  categories: [ HideSpawnMenu ] # WOLFGATE(Modsuits): modsuits come only from Proteans
   suffix: High-Capacity Battery
   components:
   # WOLFGATE(Modsuits) START: premade suits come with basic modules, crafted ones come empty

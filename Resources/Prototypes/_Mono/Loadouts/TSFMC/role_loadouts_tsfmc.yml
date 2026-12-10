@@ -191,7 +191,10 @@
   - TsfmcJumpsuitEngi
   - TsfmcGloves
   - TsfmcEngiModsuit
-  - TsfmcOuterClothing
+  # WOLFGATE(Proteans) START: the TSF outer group plus the engineering hardsuit, now the engineer modsuits are Protean-only
+  # - TsfmcOuterClothing
+  - WGTsfmcEngiOuterClothing
+  # WOLFGATE END
   - TsfmcShoes
   - TsfmcFace
   - TsfmcBalaclava

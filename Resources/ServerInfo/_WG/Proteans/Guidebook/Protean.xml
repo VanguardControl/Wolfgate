@@ -1,0 +1,54 @@
+<Document>
+  # Proteans
+
+  <Box>
+    <GuideEntityEmbed Entity="MobWGProtean" Caption=""/>
+  </Box>
+
+  A Protean is a swarm of machines around one solid seed. They need no clothes and no air, they do not bleed, and they cannot be augmented. They are easy to hurt. When damaged enough, they collapse into a seed and wait to be fed.
+
+  Everything a Protean does costs them nanomass, and they rebuild their mass by absorbing materials. Their plates are modsuit plating grown from the body: good for tools and storage, poor as armor. A Protean can also be worn by someone else, functioning better when their host wears less clothing.
+
+  ## Playing a Protean
+
+  ### Nanomass
+
+  The [bold]Nanomass[/bold] alert shows how much of you there is. Holding a shape spends it slowly, and a full load lasts about half an hour. Healing, plates and modules spend more. When you are nearly empty you run thin: you slow down and your plates shut off.
+
+  Use [bold]Absorb[/bold] on material in your hand or nearby to fill back up. Ten steel sheets fill an empty body. Some materials leave a trace for ten minutes: plasteel hardens you, glass makes you limber, plasma speeds your healing but makes you catch fire easily, and uranium lowers your upkeep. You won't absorb anything alive, anything with something inside it, money, IDs, keys, suit modules or platings.
+
+  Someone else can [bold]Feed[/bold] you material from their hand. It takes a few seconds, and the healing it brings comes in slowly over the next quarter of a minute. Getting hit starts that over.
+
+  ### Getting hurt
+
+  You are fragile, worst of all against piercing, slashing and shocks. Every hit sheds some of your mass as grey slurry on the floor; walk over it to take it back. With about a third of your mass or more, you heal by yourself half a minute after your last hit, spending mass to do it. An EMP burns mass and knocks you down.
+
+  ### Collapse
+
+  You don't die. When you take enough damage, your body falls apart into slurry and you wait inside your seed. The seed can [bold]Lurch[/bold] a tile at a time, though not out of a pocket, a hand or a locker. Anyone can feed your seed. At 40 nanomass it rebuilds you over 40 seconds, and for a few seconds afterwards you are soft and slow. If nobody comes for a long while, the seed gathers the slurry around it and stands you up with whatever it found.
+
+  ### Your harness
+
+  You grow a harness on your back: a modsuit made of you, with its own storage, running on your nanomass rather than a power cell. Its plates start as Standard. Use [bold]Absorb plating[/bold] on a modsuit plating to learn its plates, and [bold]Shift plate[/bold] to change to any plates you know. Civilian plates stay learned into later rounds. You won't wear a hardsuit.
+
+  A weave fills your jumpsuit slot, so you have pockets and an ID without clothes.
+
+  ### Shapes
+
+  [bold]Puddle[/bold] lets go of your shape. As a puddle you are slow and cheap to keep up, you can [bold]Seep through[/bold] a door that isn't welded, and you can crawl into an air vent or scrubber and come out at another. [bold]Gather[/bold] pulls you back together. [bold]Take a small shape[/bold] makes you a small animal, and [bold]Copy an object[/bold] disguises you as something nearby until something touches or hits you. Each change costs a little mass. Whatever you hold, and anything large in your harness, stays behind.
+
+  ### Being worn
+
+  With your plates in, you can [bold]Offer yourself as a suit[/bold] to someone with nothing on their back. If they accept, you ride there and your plates close over them. Either of you can run the suit, and it still spends your mass. The less they wear under you, the less you cost to keep up. For a while at a time you can help them carry, treat patients or build faster. [bold]Bind on[/bold] asks to hold on so they can't simply take you off. [bold]Leave your host[/bold] lets go at any time.
+
+  ## Dealing with Proteans
+
+  - A Protean that falls apart isn't dead. Look for a glowing seed where it fell; examining the seed tells you how close it is to coming back.
+  - To keep one down, keep its seed. A seed in a pocket, a hand or a locker can't roll away. It only comes back if someone feeds it, or if it is left long enough to gather its slurry, so clean that up too.
+  - EMPs burn their mass and knock them flat. Piercing, slashing and shocks hurt them most; poison, radiation and suffocation do nothing.
+  - Every hit leaves slurry behind, so a trail of grey sludge shows where one went.
+  - A puddle slips under doors and through vents. Weld them to keep it out.
+  - That crate might be a Protean. A copied object's surface crawls when you look closely, and touching it breaks the disguise.
+  - Feeding one material heals it, slowly. Don't hand metal to the one you are fighting.
+  - Surgery and augments don't work on them. They heal themselves.
+</Document>

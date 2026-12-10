@@ -1,0 +1,7 @@
+# Proteans stand outside Wolfmed: no wounds, organs to fail or blood (see the module README).
+- type: wolfmedSpeciesException
+  id: WGProtean
+  excuses: [ WoundHost ]
+  reason: >-
+    A swarm of machines around one seed: it takes flat damage and collapses to the seed, so it is no wound host and runs
+    neither ladder.

@@ -32,13 +32,10 @@ public sealed class ModsuitLockTest
     private static readonly string[] SuitParts =
         ["ModsuitShell", "ModsuitHelmet", "ModsuitChestplate", "ModsuitGauntlets", "ModsuitBoots"];
 
-    /// <summary>Containers that still hold suits or cores. Nothing maps, sells or spawns them; the emergency-response gear change removes them.</summary>
+    /// <summary>Containers that still hold suits or cores. Nothing maps, sells or spawns them.</summary>
     private static readonly string[] Unplaced =
     [
         "CrateScienceModsuitCoresFilled",
-        "SuitStorageApocryphal", "SuitStorageInquisitory", "SuitStoragePraetorian",
-        "SuitStorageResponsoryEngineering", "SuitStorageResponsoryJanitorial", "SuitStorageResponsoryLeader",
-        "SuitStorageResponsoryMedical", "SuitStorageResponsorySecurity",
     ];
 
     /// <summary>Control units that were issued whole and never had a plating of their own.</summary>
