@@ -3,6 +3,7 @@ using Content.Shared._WG.Modsuits.Components;
 using Content.Shared.Storage;
 using Content.Shared.Storage.EntitySystems;
 using Robust.Shared.Containers;
+using Robust.Shared.Network;
 
 namespace Content.Shared._WG.Modsuits.Modules;
 
@@ -19,8 +20,16 @@ public sealed partial class ModStorageModuleSystem : EntitySystem
     [Dependency] private SharedContainerSystem _container = default!;
     [Dependency] private SharedStorageSystem _storage = default!;
     [Dependency] private SharedTransformSystem _transform = default!;
+    [Dependency] private INetManager _net = default!;
+
+    // The storage and what it holds come from the server. A client that ran these itself, as when a state set the module
+    // inactive, emptied the storage onto the floor on its own screen: other players saw the wearer's stored items lying
+    // there all shift.
     private void OnActivated(Entity<ModStorageModuleComponent> ent, ref ModModuleActivatedEvent args)
     {
+        if (_net.IsClient)
+            return;
+
         if (TryComp<StorageComponent>(args.Suit, out var own))
         {
             Enlarge(ent, (args.Suit, own));
@@ -69,6 +78,9 @@ public sealed partial class ModStorageModuleSystem : EntitySystem
 
     private void OnDeactivated(Entity<ModStorageModuleComponent> ent, ref ModModuleDeactivatedEvent args)
     {
+        if (_net.IsClient)
+            return;
+
         if (ent.Comp.Replaced is { } grid)
         {
             ent.Comp.Replaced = null;
