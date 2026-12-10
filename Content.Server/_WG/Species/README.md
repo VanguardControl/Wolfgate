@@ -66,6 +66,7 @@ counts toward a Shadekin's light exposure; its drawn light stays client-side.
 
 ### Server
 
+- [`Content.Server/_WG/Species/ShadekinRegenerationSystem.Wounds.cs`](ShadekinRegenerationSystem.Wounds.cs)
 - [`Content.Server/_WG/Species/WGIgnitionLightSystem.cs`](WGIgnitionLightSystem.cs)
 - [`Content.Server/_WG/Species/WGNeverThirstySystem.cs`](WGNeverThirstySystem.cs)
 
@@ -234,7 +235,10 @@ counts toward a Shadekin's light exposure; its drawn light stays client-side.
 - [`Content.Server/_HL/Silicons/Synths/Surgery/SynthSurgerySystem.Steps.cs`](../../_HL/Silicons/Synths/Surgery/SynthSurgerySystem.Steps.cs): ported from HardLight
 - [`Content.Server/_HL/Silicons/Synths/SynthShockSystem.cs`](../../_HL/Silicons/Synths/SynthShockSystem.cs): ported from HardLight
 - [`Content.Server/_HL/Traits/Physical/LightSensitivitySystem.cs`](../../_HL/Traits/Physical/LightSensitivitySystem.cs): ported from HardLight (Shadekin traits)
-- [`Content.Server/_HL/Traits/Physical/ShadekinRegenerationSystem.cs`](../../_HL/Traits/Physical/ShadekinRegenerationSystem.cs): ported from HardLight (Shadekin traits)
+- [`Content.Server/_HL/Traits/Physical/ShadekinRegenerationSystem.cs`](../../_HL/Traits/Physical/ShadekinRegenerationSystem.cs)
+  - ported from HardLight (Shadekin traits)
+  - partial, for the wound mend
+  - open wounds outlast the damage, and the regen mends them as Platelet Factories does
 - [`Content.Server/_Impstation/Thaven/ThavenMoodsEui.cs`](../../_Impstation/Thaven/ThavenMoodsEui.cs): ported from HardLight
 - [`Content.Server/_Impstation/Thaven/ThavenMoodSystem.cs`](../../_Impstation/Thaven/ThavenMoodSystem.cs): ported from HardLight
 - [`Content.Server/_Starlight/Actions/Stasis/StasisFrozenSystem.cs`](../../_Starlight/Actions/Stasis/StasisFrozenSystem.cs): ported from HardLight
@@ -465,6 +469,7 @@ counts toward a Shadekin's light exposure; its drawn light stays client-side.
   - was 0.2; Feroxi never get thirsty, so they never dry out either
   - no drain, a Kelotane overdose included, makes a Feroxi thirsty
 - [`Resources/Prototypes/_DV/Entities/Mobs/Species/harpy.yml`](../../../Resources/Prototypes/_DV/Entities/Mobs/Species/harpy.yml)
+  - placed under the wings (RArmExtension); unplaced, it drew over them
   - moved above Hair, as on the in-game harpy
   - horns draw over hair in the character editor
 - [`Resources/Prototypes/_DV/Entities/Mobs/Species/rodentia.yml`](../../../Resources/Prototypes/_DV/Entities/Mobs/Species/rodentia.yml): HardLight balance, squeeze instead of walking under tables
