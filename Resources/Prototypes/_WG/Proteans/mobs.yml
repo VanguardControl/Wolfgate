@@ -61,6 +61,25 @@
   - type: WGProtean
   - type: WGProteanPatterns
   - type: WGProteanWearable
+  - type: WGProteanAbilities
+    shots:
+      Heavy:
+        projectile: WGProteanShotHeavy
+        speed: 25
+        cost: 8
+        cooldown: 3
+      Spray:
+        projectile: WGProteanShotSpray
+        count: 4
+        spread: 24
+        speed: 18
+        cost: 4
+        cooldown: 1.5
+      Steady:
+        projectile: WGProteanShotSteady
+        speed: 22
+        cost: 2
+        cooldown: 1.2
   - type: WGProteanForms
     animals:
       MobMouse: WGProteanMouse

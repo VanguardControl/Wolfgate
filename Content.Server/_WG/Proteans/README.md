@@ -63,6 +63,14 @@ What a Protean is now:
   cooldown, kept on the Protean across wearings and ended when it leaves: movement
   (7 s, faster, hands held still), medical (60 s, quicker treatment and carrying; one marked line in
   `HealingSystem.cs`), construction (60 s, quicker tools). A host's plates show the Protean's accent in their seams.
+- Worn abilities (`WGProteanAbilitiesSystem`, `abilities.yml`), each paid in mass, acting from the host and on its own
+  cooldown kept on the Protean (`WGProteanAbilitiesComponent.Ready`, re-applied by `WGProteanWornEvent`): shoot mass
+  in three modes from `mobs.yml` (heavy 22 Blunt for 8, spray of four 4 Blunt globs for 4, steady 10 Blunt for 2),
+  shots ignoring host and harness; an alloy whip in a free hand (reach 2.5, 30 s, can't be let go, gone when the
+  Protean leaves); a decoy of the host (the holo projector's decoy, 15 s, pops when struck); a hostile cell set on one
+  creature (ignores the host, 20 s); fetch, a fifth of the mass rolling to an item and back to the host's hands, the
+  mass rejoining (or spilling as slurry if the blob is destroyed); knit wounds (bleeding and 15 wound damage); draw
+  shrapnel (one lodged object, cleanly). Blobs and cells stay awake on their errand (`NPCSystem.Sleep.cs`).
 - Forms (`WGProteanFormsSystem`), each 5 mass, plates in and suit off first, held items and anything larger than
   Normal in the harness left behind. Puddle: a polymorph into the small slime or spill the player picked, slow, able
   to crawl vents and to seep under an adjacent door in 5 s (welded doors stop it, the door never opens). The body waits
@@ -130,6 +138,7 @@ explicit, with `WOLFMED_RANGE_OUT` set).
 
 - [`Content.Server/_WG/Proteans/HealingSystem.Proteans.cs`](HealingSystem.Proteans.cs)
 - [`Content.Server/_WG/Proteans/WGNanomassSystem.cs`](WGNanomassSystem.cs)
+- [`Content.Server/_WG/Proteans/WGProteanAbilitiesSystem.cs`](WGProteanAbilitiesSystem.cs)
 - [`Content.Server/_WG/Proteans/WGProteanAskEui.cs`](WGProteanAskEui.cs)
 - [`Content.Server/_WG/Proteans/WGProteanCollapseSystem.cs`](WGProteanCollapseSystem.cs)
 - [`Content.Server/_WG/Proteans/WGProteanFormsSystem.cs`](WGProteanFormsSystem.cs)
@@ -146,6 +155,7 @@ explicit, with `WOLFMED_RANGE_OUT` set).
 - [`Content.Shared/_WG/Proteans/InventorySystem.Proteans.cs`](../../../Content.Shared/_WG/Proteans/InventorySystem.Proteans.cs)
 - [`Content.Shared/_WG/Proteans/SharedArmorSystem.Proteans.cs`](../../../Content.Shared/_WG/Proteans/SharedArmorSystem.Proteans.cs)
 - [`Content.Shared/_WG/Proteans/WGNanomassComponent.cs`](../../../Content.Shared/_WG/Proteans/WGNanomassComponent.cs)
+- [`Content.Shared/_WG/Proteans/WGProteanAbilitiesComponent.cs`](../../../Content.Shared/_WG/Proteans/WGProteanAbilitiesComponent.cs)
 - [`Content.Shared/_WG/Proteans/WGProteanAbsorbDoAfterEvent.cs`](../../../Content.Shared/_WG/Proteans/WGProteanAbsorbDoAfterEvent.cs)
 - [`Content.Shared/_WG/Proteans/WGProteanComponent.cs`](../../../Content.Shared/_WG/Proteans/WGProteanComponent.cs)
 - [`Content.Shared/_WG/Proteans/WGProteanCVars.cs`](../../../Content.Shared/_WG/Proteans/WGProteanCVars.cs)
@@ -170,6 +180,7 @@ explicit, with `WOLFMED_RANGE_OUT` set).
 
 ### Integration tests
 
+- [`Content.IntegrationTests/Tests/_WG/Proteans/ProteanAbilitiesTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Proteans/ProteanAbilitiesTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Proteans/ProteanArmourTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Proteans/ProteanArmourTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Proteans/ProteanBodyTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Proteans/ProteanBodyTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Proteans/ProteanCollapseTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Proteans/ProteanCollapseTest.cs)
@@ -182,6 +193,7 @@ explicit, with `WOLFMED_RANGE_OUT` set).
 
 ### Prototypes
 
+- [`Resources/Prototypes/_WG/Proteans/abilities.yml`](../../../Resources/Prototypes/_WG/Proteans/abilities.yml)
 - [`Resources/Prototypes/_WG/Proteans/body.yml`](../../../Resources/Prototypes/_WG/Proteans/body.yml)
 - [`Resources/Prototypes/_WG/Proteans/collapse.yml`](../../../Resources/Prototypes/_WG/Proteans/collapse.yml)
 - [`Resources/Prototypes/_WG/Proteans/forms.yml`](../../../Resources/Prototypes/_WG/Proteans/forms.yml)

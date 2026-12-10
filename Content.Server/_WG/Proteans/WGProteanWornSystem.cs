@@ -291,6 +291,9 @@ public sealed partial class WGProteanWornSystem : EntitySystem
             SetAssistCooldown((protean, worn), wearable);
         }
 
+        var wornEvent = new WGProteanWornEvent(host);
+        RaiseLocalEvent(protean, ref wornEvent);
+
         Dirty(protean, worn);
         _popup.PopupEntity(Loc.GetString("wg-protean-worn-others", ("protean", Identity.Entity(protean, EntityManager)), ("host", Identity.Entity(host, EntityManager))), host);
         _adminLog.Add(LogType.WGProtean, LogImpact.Medium, $"{ToPrettyString(protean):player} is now worn by {ToPrettyString(host):host}");

@@ -211,3 +211,50 @@ ent-WGProteanPuddleSpillMob = puddle
 ent-WGProteanMimicProjector = { wg-protean-mimic-object-name }
     .desc = { wg-protean-mimic-object-desc }
 wg-protean-feed-start-target = { $user } starts pressing { $item } into you.
+
+## Worn abilities (draft, not yet seen by Moon)
+wg-protean-shot-mode = { $mode ->
+    [Heavy] Heavy shots: one hard slug.
+    [Spray] Spray: a fan of small globs.
+   *[other] Steady shots: cheap and even.
+}
+wg-protean-whip-already = Your whip is already out.
+wg-protean-whip-no-hand = Their hands are full.
+wg-protean-whip-others = A grey lash uncoils from the suit into { $host }'s hand.
+wg-protean-cell-refuse = Your cells won't go after that.
+wg-protean-cell-others = A knot of grey goo drops off { $host }'s suit and goes looking for someone.
+wg-protean-fetch-refuse = You can't fetch that.
+wg-protean-knit-nothing = There is nothing of theirs you can knit.
+wg-protean-knit-others = Grey threads creep over { $host }'s wounds and pull them shut.
+wg-protean-draw-nothing = Nothing is lodged in them.
+wg-protean-draw-others = The suit squeezes, and something lodged in { $host } slides out.
+ent-ActionWGProteanShot = Shoot mass
+    .desc = Fire a shot of yourself from your host's back. Costs nanomass.
+ent-ActionWGProteanShotMode = Change shot
+    .desc = Switch between heavy, spray and steady shots.
+ent-ActionWGProteanWhip = Alloy whip
+    .desc = Grow a whip into your host's free hand for half a minute.
+ent-ActionWGProteanDecoy = Split mass
+    .desc = Split off a copy of your host that wanders away.
+ent-ActionWGProteanCell = Hostile cell
+    .desc = Drop a cell of yourself and set it on a creature.
+ent-ActionWGProteanFetch = Fetch
+    .desc = Send a fifth of yourself to roll over to an item and bring it back.
+ent-ActionWGProteanKnit = Knit wounds
+    .desc = Slow your host's bleeding and pull some of their wounds shut.
+ent-ActionWGProteanDraw = Draw shrapnel
+    .desc = Work a lodged round or shard out of your host.
+ent-WGProteanShotHeavy = nanite slug
+    .desc = A hard lump of grey metal, moving fast.
+ent-WGProteanShotSpray = nanite glob
+    .desc = A small blob of grey goo.
+ent-WGProteanShotSteady = nanite shot
+    .desc = A round of grey goo.
+ent-WGProteanAlloyWhip = alloy whip
+    .desc = A long, flexing lash of grey metal, grown out of the suit and into the hand.
+ent-WGProteanDecoy = hologram
+ent-WGProteanSplat = splat
+ent-WGProteanHostileCell = hostile cell
+    .desc = A fist-sized knot of grey goo, very interested in someone.
+ent-WGProteanFetchBlob = rolling blob
+    .desc = A ball of grey goo on an errand.
