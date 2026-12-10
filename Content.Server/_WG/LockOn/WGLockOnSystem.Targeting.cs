@@ -1,5 +1,6 @@
 using System.Numerics;
 using Content.Shared.Ghost;
+using Content.Shared.Item;
 using Robust.Shared.Audio.Components;
 using Robust.Shared.GameObjects;
 using Robust.Shared.Map;
@@ -67,7 +68,9 @@ public sealed partial class WGLockOnSystem
             }
 
             // A sound playing in space is an entity too, named for its file ("Audio (/Audio/...)"); it is no target.
-            if (HasComp<AudioComponent>(uid))
+            // Nor is loose clutter that can be picked up (cable, sheets, severed limbs): it would win the lock over the
+            // ship behind it. Rocks, wrecks, mobs and missiles aren't items and still lock.
+            if (HasComp<AudioComponent>(uid) || HasComp<ItemComponent>(uid))
                 continue;
 
             var position = _transform.GetWorldPosition(xform);
