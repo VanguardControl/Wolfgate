@@ -211,6 +211,13 @@ ent-WGProteanPuddleSpillMob = puddle
 ent-WGProteanMimicProjector = { wg-protean-mimic-object-name }
     .desc = { wg-protean-mimic-object-desc }
 wg-protean-feed-start-target = { $user } starts pressing { $item } into you.
+wg-protean-share-verb = Share mass
+wg-protean-share-start = { $giver } presses part of itself into them.
+wg-protean-share-given = You give up { $amount } of yourself.
+wg-protean-share-received = { $giver } pours part of itself into you. You knit together.
+wg-protean-share-refuse = There is nothing there to take it.
+wg-protean-share-too-thin = There isn't enough of you to spare.
+wg-protean-share-full = They can't hold any more.
 
 ## Worn abilities (draft, not yet seen by Moon)
 wg-protean-shot-mode = { $mode ->

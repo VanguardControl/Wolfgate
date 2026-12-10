@@ -60,6 +60,7 @@ public sealed partial class WGNanomassSystem : EntitySystem
     [Dependency] private MovementSpeedModifierSystem _speed = default!;
     [Dependency] private PointLightSystem _lights = default!;
     [Dependency] private SharedBodySystem _body = default!;
+    [Dependency] private SharedContainerSystem _container = default!;
     [Dependency] private SharedDoAfterSystem _doAfter = default!;
     [Dependency] private SharedPopupSystem _popup = default!;
     [Dependency] private SharedStackSystem _stacks = default!;
@@ -80,6 +81,7 @@ public sealed partial class WGNanomassSystem : EntitySystem
     public override void Initialize()
     {
         base.Initialize();
+        InitializeShare();
 
         CachePlatingTags();
         SubscribeLocalEvent<PrototypesReloadedEventArgs>(OnPrototypesReloaded);
@@ -467,6 +469,7 @@ public sealed partial class WGNanomassSystem : EntitySystem
     /// <summary>Someone else's Feed verb on the Protean, offered for the item in their active hand.</summary>
     private void OnInteractionVerbs(Entity<WGNanomassComponent> ent, ref GetVerbsEvent<InteractionVerb> args)
     {
+        AddShareVerb(ent, ref args);
         if (!args.CanInteract || !args.CanAccess || args.User == ent.Owner || args.Using is not { } item
             || !Absorbable(ent, item))
             return;

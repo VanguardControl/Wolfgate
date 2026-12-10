@@ -92,6 +92,21 @@ public sealed partial class WGNanomassComponent : Component
     [DataField(customTypeSerializer: typeof(TimeOffsetSerializer)), AutoPausedField]
     public TimeSpan DigestStart;
 
+    /// <summary>Mass one share gives another Protean, at most.</summary>
+    [DataField]
+    public float ShareAmount = 10f;
+
+    /// <summary>Mass a Protean keeps for itself when sharing; it won't give below this.</summary>
+    [DataField]
+    public float ShareReserve = 15f;
+
+    /// <summary>How long sharing mass takes.</summary>
+    [DataField]
+    public TimeSpan ShareDelay = TimeSpan.FromSeconds(3);
+
+    /// <summary>Healing the receiver digests for each point of mass it is given.</summary>
+    [DataField]
+    public float ShareHealPerMass = 1f;
     /// <summary>Mass one food item gives: a trace, as a Protean eats for the taste.</summary>
     [DataField]
     public float FoodMass = 0.5f;
