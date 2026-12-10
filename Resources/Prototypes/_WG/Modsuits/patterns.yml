@@ -205,6 +205,7 @@
     gloves: ClothingModsuitGauntletsUSSPVaryag
     outerClothing: ClothingModsuitChestplateUSSPVaryag
     shoes: ClothingModsuitBootsUSSPVaryag
+  plating: WGModsuitPlatingVaryag
 
 - type: modPattern
   id: WGPatternZastavnik
@@ -216,6 +217,7 @@
     gloves: ClothingModsuitGauntletsUSSPZastavnik
     outerClothing: ClothingModsuitChestplateUSSPZastavnik
     shoes: ClothingModsuitBootsUSSPZastavnik
+  plating: WGModsuitPlatingZastavnik
 
 - type: modPattern
   id: WGPatternRogue
@@ -227,6 +229,7 @@
     gloves: ClothingModsuitGauntletsRogue
     outerClothing: ClothingModsuitChestplateRogue
     shoes: ClothingModsuitBootsRogue
+  plating: WGModsuitPlatingRogue
 
 - type: modPattern
   id: WGPatternVolta
@@ -238,6 +241,7 @@
     gloves: ClothingModsuitGauntletsVolta
     outerClothing: ClothingModsuitChestplateVolta
     shoes: ClothingModsuitBootsVolta
+  plating: WGModsuitPlatingVolta
 
 - type: modPattern
   id: WGPatternMercenary
@@ -249,6 +253,7 @@
     gloves: ClothingModsuitGauntletsMercenary
     outerClothing: ClothingModsuitChestplateMercenary
     shoes: ClothingModsuitBootsMercenary
+  plating: WGModsuitPlatingMercenary
 
 - type: modPattern
   id: WGPatternAsfField
@@ -263,6 +268,7 @@
   inbuiltModules:
   - ModsuitModuleBuiltinInsulation
   - ModsuitModuleVoidBoots
+  plating: WGModsuitPlatingAsfField
 
 - type: modPattern
   id: WGPatternAsfAegis
@@ -278,6 +284,7 @@
   - ModsuitModuleBuiltinInsulation
   - ModsuitModuleBuiltinAegisShield
   - ModsuitModuleVoidBoots
+  plating: WGModsuitPlatingAsfAegis
 
 - type: modPattern
   id: WGPatternSyndicate
@@ -289,6 +296,7 @@
     gloves: ClothingModsuitGauntletsSyndicate
     outerClothing: ClothingModsuitChestplateSyndicate
     shoes: ClothingModsuitBootsSyndicate
+  plating: WGModsuitPlatingSyndicate
 
 - type: modPattern
   id: WGPatternElite
@@ -300,6 +308,7 @@
     gloves: ClothingModsuitGauntletsSyndicateElite
     outerClothing: ClothingModsuitChestplateSyndicateElite
     shoes: ClothingModsuitBootsSyndicateElite
+  plating: WGModsuitPlatingElite
 
 - type: modPattern
   id: WGPatternContractor
@@ -319,6 +328,7 @@
   - ModsuitModuleBuiltinAutoInjector
   - ModsuitModuleBuiltinChameleon
   - ModsuitModuleBuiltinInstrument
+  plating: WGModsuitPlatingContractor
 
 - type: modPattern
   id: WGPatternCorporate
@@ -339,6 +349,7 @@
   - ModsuitModuleBuiltinAutoInjector
   - ModsuitModuleBuiltinInstrument
   - ModsuitModuleBuiltinSphereTransformCorporate
+  plating: WGModsuitPlatingCorporate
 
 - type: modPattern
   id: WGPatternResponsoryLeader

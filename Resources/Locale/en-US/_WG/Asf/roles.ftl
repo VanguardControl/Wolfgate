@@ -42,7 +42,7 @@ ent-WGAsfShieldGenerator = FS-421V "Bastion" Outpost Shield Generator
 ent-WGAsfResearchServer = ASF R&D server
     .desc = Stores Lantern Post's research, ship LPC designs included.
 ent-WGAsfLathe = ASF fabricator
-    .desc = Prints ASF ship LPCs, coilguns, field modsuits and shipgun ammo from researched designs.
+    .desc = Prints ASF ship LPCs, coilguns, modsuit platings and shipgun ammo from researched designs.
 
 wg-asf-research-discipline = Astraeus Star Federation
 wg-asf-research-lpc-civilian = ASF civilian LPCs

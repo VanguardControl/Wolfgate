@@ -3,18 +3,12 @@
 - type: technology
   id: ModsuitsTech
   name: research-technology-modsuits
-  entityIcon: ModsuitCoreStandard
+  entityIcon: ModsuitPlatingExternal
   discipline: Experimental
   tier: 1
   cost: 5000
   recipeUnlocks:
-  - ModsuitChestplate
-  - ModsuitBoots
-  - ModsuitHelmet
-  - ModsuitGauntlets
-  - ModsuitShell
   - ModsuitPlatingExternal
-  - ModsuitCoreStandard
   - ModsuitModuleStorageCompact
   - ModsuitModuleStorageCase
   - ModsuitModuleFlashlight
@@ -30,8 +24,6 @@
   tier: 1
   cost: 7500
   recipeUnlocks:
-  - ModsuitCorePlasma
-  - ModsuitCoreStandardMicroreactor
   - ModsuitModuleStorageLarge
   - ModsuitModuleStorageBluespace
   - ModsuitModuleStorageHolding

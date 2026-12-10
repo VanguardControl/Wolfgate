@@ -470,12 +470,12 @@
 - type: entity
   id: SuitStorageCorporate
   parent: SuitStorageBase
-  suffix: Corporate Modsuit
+  suffix: Corporate Plating
   components:
     - type: StorageFill
       contents:
           - id: OxygenTankFilled
-          - id: ClothingModsuitCorporate
+          - id: WGModsuitPlatingCorporate
           - id: ClothingMaskBreath
 
 - type: entity
@@ -617,12 +617,12 @@
 - type: entity
   id: SuitStorageTrainer
   parent: SuitStorageBase
-  suffix: Trainer Modsuit
+  suffix: Trainer, Corporate Plating
   components:
     - type: StorageFill
       contents:
           - id: OxygenTankFilled
-          - id: ClothingModsuitCorporate
+          - id: WGModsuitPlatingCorporate
           - id: ClothingMaskBreath
 
 - type: entity

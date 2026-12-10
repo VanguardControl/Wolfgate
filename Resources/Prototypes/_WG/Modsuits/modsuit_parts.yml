@@ -123,8 +123,17 @@
           shell-secured: { state: shell-secured }
 
 - type: entity
-  id: ModsuitPlatingExternal
+  id: WGBaseModsuitPlating
   parent: PartModsuit
+  abstract: true
+  components:
+  - type: ExtendDescription
+    descriptionList:
+    - description: wg-protean-plating-hint
+
+- type: entity
+  id: ModsuitPlatingExternal
+  parent: WGBaseModsuitPlating
   name: MOD standard external plating
   description: A part used in MOD construction.
   components:
@@ -144,7 +153,7 @@
 
 - type: entity
   id: ModsuitPlatingParamedic
-  parent: PartModsuit
+  parent: WGBaseModsuitPlating
   name: MOD standard paramedic 'sanitater' plating
   description: A part used in MOD construction.
   components:
@@ -164,7 +173,7 @@
 
 - type: entity
   id: ModsuitPlatingEngineer
-  parent: PartModsuit
+  parent: WGBaseModsuitPlating
   name: MOD standard engineer 'sapper' plating
   description: A part used in MOD construction.
   components:
@@ -184,7 +193,7 @@
 
 - type: entity
   id: ModsuitPlatingMining
-  parent: PartModsuit
+  parent: WGBaseModsuitPlating
   name: MOD mining plating
   description: A part used in MOD construction.
   components:
@@ -204,7 +213,7 @@
 
 - type: entity
   id: ModsuitPlatingLoader
-  parent: PartModsuit
+  parent: WGBaseModsuitPlating
   name: MOD loader plating
   description: A part used in MOD construction. An experimental motorized harness plating from Scarborough Arms, issued to quartermasters.
   components:
@@ -224,7 +233,7 @@
 
 - type: entity
   id: ModsuitPlatingSecurity
-  parent: PartModsuit
+  parent: WGBaseModsuitPlating
   name: MOD standard security 'soldat' plating
   description: A part used in MOD construction.
   components:
@@ -244,7 +253,7 @@
 
 - type: entity
   id: ModsuitPlatingHeadOfSecurity
-  parent: PartModsuit
+  parent: WGBaseModsuitPlating
   name: MOD standard head of security 'bulwark' plating
   description: A part used in MOD construction.
   components:
@@ -264,7 +273,7 @@
 
 - type: entity
   id: ModsuitPlatingCaptain
-  parent: PartModsuit
+  parent: WGBaseModsuitPlating
   name: MOD standard captain's magnate plating
   description: A part used in MOD construction.
   components:
@@ -284,7 +293,7 @@
 
 - type: entity
   id: ModsuitPlatingRD
-  parent: PartModsuit
+  parent: WGBaseModsuitPlating
   name: MOD standard RD's 'minerva' plating
   description: A part used in MOD construction.
   components:
@@ -304,7 +313,7 @@
 
 - type: entity
   id: ModsuitPlatingAtmostech
-  parent: PartModsuit
+  parent: WGBaseModsuitPlating
   name: MOD standard atmospheric technician's 'aeolus' plating
   description: A part used in MOD construction.
   components:
@@ -324,7 +333,7 @@
 
 - type: entity
   id: ModsuitPlatingBrigMed
-  parent: PartModsuit
+  parent: WGBaseModsuitPlating
   name: MOD standard security trauma plating
   description: A part used in MOD construction.
   components:
@@ -344,7 +353,7 @@
 
 - type: entity
   id: ModsuitPlatingPraetorian
-  parent: PartModsuit
+  parent: WGBaseModsuitPlating
   name: MOD praetorian plating
   description: A part used in MOD construction. Issued to Blueshield Officers.
   components:
@@ -362,6 +371,228 @@
     tags:
     - ModsuitPart
     - ModsuitPlatingPraetorian
+
+# Platings of suits that were never built by hand: no construction graph edge, only a Protean can use them.
+
+- type: entity
+  id: WGModsuitPlatingVaryag
+  parent: WGBaseModsuitPlating
+  name: Varyag plating
+  description: MOD plating cut to the USSP's Varyag pattern.
+  components:
+  - type: Sprite
+    state: standard-plating
+  - type: Icon
+    state: standard-plating
+  - type: PhysicalComposition
+    materialComposition:
+      Steel: 75
+      Glass: 37
+      Plasma: 12
+  - type: Tag
+    tags:
+    - ModsuitPart
+    - WGModsuitPlatingVaryag
+
+- type: entity
+  id: WGModsuitPlatingZastavnik
+  parent: WGBaseModsuitPlating
+  name: Zastavnik plating
+  description: MOD plating cut to the USSP's Zastavnik pattern.
+  components:
+  - type: Sprite
+    state: standard-plating
+  - type: Icon
+    state: standard-plating
+  - type: PhysicalComposition
+    materialComposition:
+      Steel: 75
+      Glass: 37
+      Plasma: 12
+  - type: Tag
+    tags:
+    - ModsuitPart
+    - WGModsuitPlatingZastavnik
+
+- type: entity
+  id: WGModsuitPlatingRogue
+  parent: WGBaseModsuitPlating
+  name: Rogue plating
+  description: MOD plating from Ullman Industries' RX-01 prototype.
+  components:
+  - type: Sprite
+    state: standard-plating
+  - type: Icon
+    state: standard-plating
+  - type: PhysicalComposition
+    materialComposition:
+      Steel: 75
+      Glass: 37
+      Plasma: 12
+  - type: Tag
+    tags:
+    - ModsuitPart
+    - WGModsuitPlatingRogue
+
+- type: entity
+  id: WGModsuitPlatingVolta
+  parent: WGBaseModsuitPlating
+  name: Volta plating
+  description: MOD plating made for the TSFMC's combat engineers.
+  components:
+  - type: Sprite
+    state: standard-plating
+  - type: Icon
+    state: standard-plating
+  - type: PhysicalComposition
+    materialComposition:
+      Steel: 75
+      Glass: 37
+      Plasma: 12
+  - type: Tag
+    tags:
+    - ModsuitPart
+    - WGModsuitPlatingVolta
+
+- type: entity
+  id: WGModsuitPlatingMercenary
+  parent: WGBaseModsuitPlating
+  name: Mercenary plating
+  description: MOD plating made for guns for hire.
+  components:
+  - type: Sprite
+    state: standard-plating
+  - type: Icon
+    state: standard-plating
+  - type: PhysicalComposition
+    materialComposition:
+      Steel: 75
+      Glass: 37
+      Plasma: 12
+  - type: Tag
+    tags:
+    - ModsuitPart
+    - WGModsuitPlatingMercenary
+
+- type: entity
+  id: WGModsuitPlatingAsfField
+  parent: WGBaseModsuitPlating
+  name: ASF Field plating
+  description: MOD plating the ASF issues to its field crews.
+  components:
+  - type: Sprite
+    state: standard-plating
+  - type: Icon
+    state: standard-plating
+  - type: PhysicalComposition
+    materialComposition:
+      Steel: 75
+      Glass: 37
+      Plasma: 12
+  - type: Tag
+    tags:
+    - ModsuitPart
+    - WGModsuitPlatingAsfField
+
+- type: entity
+  id: WGModsuitPlatingAsfAegis
+  parent: WGBaseModsuitPlating
+  name: ASF Aegis plating
+  description: ASF MOD plating with hardlight seams.
+  components:
+  - type: Sprite
+    state: standard-plating
+  - type: Icon
+    state: standard-plating
+  - type: PhysicalComposition
+    materialComposition:
+      Steel: 75
+      Glass: 37
+      Plasma: 12
+  - type: Tag
+    tags:
+    - ModsuitPart
+    - WGModsuitPlatingAsfAegis
+
+- type: entity
+  id: WGModsuitPlatingSyndicate
+  parent: WGBaseModsuitPlating
+  name: Syndicate plating
+  description: MOD plating made for Syndicate agents.
+  components:
+  - type: Sprite
+    state: standard-plating
+  - type: Icon
+    state: standard-plating
+  - type: PhysicalComposition
+    materialComposition:
+      Steel: 75
+      Glass: 37
+      Plasma: 12
+  - type: Tag
+    tags:
+    - ModsuitPart
+    - WGModsuitPlatingSyndicate
+
+- type: entity
+  id: WGModsuitPlatingElite
+  parent: WGBaseModsuitPlating
+  name: Elite plating
+  description: Heavy MOD plating made for the Syndicate's elite.
+  components:
+  - type: Sprite
+    state: standard-plating
+  - type: Icon
+    state: standard-plating
+  - type: PhysicalComposition
+    materialComposition:
+      Steel: 75
+      Glass: 37
+      Plasma: 12
+  - type: Tag
+    tags:
+    - ModsuitPart
+    - WGModsuitPlatingElite
+
+- type: entity
+  id: WGModsuitPlatingContractor
+  parent: WGBaseModsuitPlating
+  name: Contractor plating
+  description: MOD plating made for Syndicate contractors.
+  components:
+  - type: Sprite
+    state: standard-plating
+  - type: Icon
+    state: standard-plating
+  - type: PhysicalComposition
+    materialComposition:
+      Steel: 75
+      Glass: 37
+      Plasma: 12
+  - type: Tag
+    tags:
+    - ModsuitPart
+    - WGModsuitPlatingContractor
+
+- type: entity
+  id: WGModsuitPlatingCorporate
+  parent: WGBaseModsuitPlating
+  name: Corporate plating
+  description: MOD plating made for corporate officials.
+  components:
+  - type: Sprite
+    state: standard-plating
+  - type: Icon
+    state: standard-plating
+  - type: PhysicalComposition
+    materialComposition:
+      Steel: 75
+      Glass: 37
+      Plasma: 12
+  - type: Tag
+    tags:
+    - ModsuitPart
+    - WGModsuitPlatingCorporate
 
 - type: entity
   id: ModsuitCoreStandard
