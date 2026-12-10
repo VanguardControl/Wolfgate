@@ -95,10 +95,6 @@
     - type: ModSuitSealedVisuals
       spriteLayer: sealed
       clothingVisuals:
-        head-hydrakin:
-        - state: equipped-HEAD-sealed
-        - state: equipped-HEAD-sealed-unshaded
-          shader: unshaded
         head-feroxi:
         - state: equipped-HEAD-sealed
         - state: equipped-HEAD-sealed-unshaded
@@ -159,8 +155,6 @@
     - type: Clothing
       clothingVisuals:
         head-feroxi:
-        - state: equipped-HEAD
-        head-hydrakin:
         - state: equipped-HEAD
 
 - type: entity
@@ -338,10 +332,6 @@
     - type: ModSuitSealedVisuals
       spriteLayer: sealed
       clothingVisuals:
-        head-hydrakin:
-        - state: equipped-HEAD-sealed
-        - state: equipped-HEAD-sealed-unshaded
-          shader: unshaded
         head-feroxi:
         - state: equipped-HEAD-sealed
         - state: equipped-HEAD-sealed-unshaded
@@ -400,8 +390,6 @@
         head-vulpkanin:
         - state: equipped-HEAD
         head-feroxi:
-        - state: equipped-HEAD
-        head-hydrakin:
         - state: equipped-HEAD
 
 - type: entity
@@ -574,8 +562,6 @@
         - state: equipped-HEAD
         head-feroxi:
         - state: equipped-HEAD
-        head-hydrakin:
-        - state: equipped-HEAD
     - type: ModSuitSealedVisuals
       clothingVisuals:
         head:
@@ -585,8 +571,6 @@
         head-vulpkanin:
         - state: equipped-HEAD-sealed
         head-feroxi:
-        - state: equipped-HEAD-sealed
-        head-hydrakin:
         - state: equipped-HEAD-sealed
 
 - type: entity
@@ -722,8 +706,6 @@
       - state: equipped-HEAD
       head-feroxi:
       - state: equipped-HEAD
-      head-hydrakin:
-      - state: equipped-HEAD
   - type: Armor
     modifiers:
       coefficients:
@@ -752,10 +734,6 @@
       - state: equipped-HEAD-sealed-unshaded
         shader: unshaded
       head-feroxi:
-      - state: equipped-HEAD-sealed
-      - state: equipped-HEAD-sealed-unshaded
-        shader: unshaded
-      head-hydrakin:
       - state: equipped-HEAD-sealed
       - state: equipped-HEAD-sealed-unshaded
         shader: unshaded
@@ -882,8 +860,6 @@
       - state: equipped-HEAD
       head-feroxi:
       - state: equipped-HEAD
-      head-hydrakin:
-      - state: equipped-HEAD
   - type: Armor
     modifiers:
       coefficients:
@@ -915,10 +891,6 @@
       - state: equipped-HEAD-sealed-unshaded
         shader: unshaded
       head-feroxi:
-      - state: equipped-HEAD-sealed
-      - state: equipped-HEAD-sealed-unshaded
-        shader: unshaded
-      head-hydrakin:
       - state: equipped-HEAD-sealed
       - state: equipped-HEAD-sealed-unshaded
         shader: unshaded
@@ -1053,8 +1025,6 @@
       - state: equipped-HEAD
       head-feroxi:
       - state: equipped-HEAD
-      head-hydrakin:
-      - state: equipped-HEAD
   - type: Armor
     modifiers:
       coefficients:
@@ -1086,10 +1056,6 @@
       - state: equipped-HEAD-sealed-unshaded
         shader: unshaded
       head-feroxi:
-      - state: equipped-HEAD-sealed
-      - state: equipped-HEAD-sealed-unshaded
-        shader: unshaded
-      head-hydrakin:
       - state: equipped-HEAD-sealed
       - state: equipped-HEAD-sealed-unshaded
         shader: unshaded
@@ -1266,8 +1232,6 @@
       - state: equipped-HEAD
       head-feroxi:
       - state: equipped-HEAD
-      head-hydrakin:
-      - state: equipped-HEAD
   - type: Armor
     modifiers:
       coefficients:
@@ -1299,10 +1263,6 @@
       - state: equipped-HEAD-sealed-unshaded
         shader: unshaded
       head-feroxi:
-      - state: equipped-HEAD-sealed
-      - state: equipped-HEAD-sealed-unshaded
-        shader: unshaded
-      head-hydrakin:
       - state: equipped-HEAD-sealed
       - state: equipped-HEAD-sealed-unshaded
         shader: unshaded
@@ -1516,10 +1476,6 @@
     - type: ModSuitSealedVisuals
       spriteLayer: sealed
       clothingVisuals:
-        head-hydrakin:
-        - state: equipped-HEAD-sealed
-        - state: equipped-HEAD-sealed-unshaded
-          shader: unshaded
         head-feroxi:
         - state: equipped-HEAD-sealed
         - state: equipped-HEAD-sealed-unshaded
@@ -1702,10 +1658,6 @@
     - type: ModSuitSealedVisuals
       spriteLayer: sealed
       clothingVisuals:
-        head-hydrakin:
-        - state: equipped-HEAD-sealed
-        - state: equipped-HEAD-sealed-unshaded
-          shader: unshaded
         head-feroxi:
         - state: equipped-HEAD-sealed
         - state: equipped-HEAD-sealed-unshaded
@@ -1896,8 +1848,6 @@
   components:
     - type: Clothing
       clothingVisuals:
-        head-hydrakin:
-        - state: equipped-HEAD
         head-feroxi:
         - state: equipped-HEAD
         head:
@@ -1929,10 +1879,6 @@
     - type: ModSuitSealedVisuals
       spriteLayer: sealed
       clothingVisuals:
-        head-hydrakin:
-        - state: equipped-HEAD-sealed
-        - state: equipped-HEAD-sealed-unshaded
-          shader: unshaded
         head-feroxi:
         - state: equipped-HEAD-sealed
         - state: equipped-HEAD-sealed-unshaded
@@ -2127,10 +2073,6 @@
     - type: ModSuitSealedVisuals
       spriteLayer: sealed
       clothingVisuals:
-        head-hydrakin:
-        - state: equipped-HEAD-sealed
-        - state: equipped-HEAD-sealed-unshaded
-          shader: unshaded
         head-feroxi:
         - state: equipped-HEAD-sealed
         - state: equipped-HEAD-sealed-unshaded
@@ -2318,10 +2260,6 @@
     - type: ModSuitSealedVisuals
       spriteLayer: sealed
       clothingVisuals:
-        head-hydrakin:
-        - state: equipped-HEAD-sealed
-        - state: equipped-HEAD-sealed-unshaded
-          shader: unshaded
         head-feroxi:
         - state: equipped-HEAD-sealed
         - state: equipped-HEAD-sealed-unshaded
@@ -2507,10 +2445,6 @@
     - type: ModSuitSealedVisuals
       spriteLayer: sealed
       clothingVisuals:
-        head-hydrakin:
-        - state: equipped-HEAD-sealed
-        - state: equipped-HEAD-sealed-unshaded
-          shader: unshaded
         head-feroxi:
         - state: equipped-HEAD-sealed
         - state: equipped-HEAD-sealed-unshaded
@@ -2699,10 +2633,6 @@
     - type: ModSuitSealedVisuals
       spriteLayer: sealed
       clothingVisuals:
-        head-hydrakin:
-        - state: equipped-HEAD-sealed
-        - state: equipped-HEAD-sealed-unshaded
-          shader: unshaded
         head-feroxi:
         - state: equipped-HEAD-sealed
         - state: equipped-HEAD-sealed-unshaded
@@ -2888,10 +2818,6 @@
     - type: ModSuitSealedVisuals
       spriteLayer: sealed
       clothingVisuals:
-        head-hydrakin:
-        - state: equipped-HEAD-sealed
-        - state: equipped-HEAD-sealed-unshaded
-          shader: unshaded
         head-feroxi:
         - state: equipped-HEAD-sealed
         - state: equipped-HEAD-sealed-unshaded
