@@ -104,7 +104,43 @@ public sealed class BloodChemistryPicker : BoxContainer
             StyleClasses = { StyleBase.StyleClassLabelSubText },
             HorizontalExpand = true,
         };
-        AddChild(_description);
+        // Measured at its own width, the blurb's one long line widened the Body card past the window's edge.
+        AddChild(new WrapToArrangedWidth(_description) { HorizontalExpand = true });
+    }
+
+    /// <summary>
+    /// Holds a wrapping label without letting its text widen the layout: it asks for no width of its own, and measures
+    /// the label at the width it is given, so the text wraps to the card instead of stretching it.
+    /// </summary>
+    private sealed class WrapToArrangedWidth : Control
+    {
+        private readonly Control _child;
+        private float _width = float.PositiveInfinity;
+
+        public WrapToArrangedWidth(Control child)
+        {
+            _child = child;
+            AddChild(child);
+        }
+
+        protected override Vector2 MeasureOverride(Vector2 availableSize)
+        {
+            _child.Measure(new Vector2(MathF.Min(availableSize.X, _width), availableSize.Y));
+            return new Vector2(0f, _child.DesiredSize.Y);
+        }
+
+        protected override Vector2 ArrangeOverride(Vector2 finalSize)
+        {
+            // Wrapped at another width the height was wrong; measure again at the width the card gave.
+            if (MathF.Abs(finalSize.X - _width) > 0.5f)
+            {
+                _width = finalSize.X;
+                InvalidateMeasure();
+            }
+
+            _child.Arrange(UIBox2.FromDimensions(Vector2.Zero, finalSize));
+            return finalSize;
+        }
     }
 
     /// <summary>
