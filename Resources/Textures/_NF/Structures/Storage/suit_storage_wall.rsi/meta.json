@@ -8,34 +8,28 @@
   },
   "states": [
     {
-      "name": "generic"
+      "name": "suitstoragebody",
+      "directions": 4
     },
     {
-      "name": "generic_door"
+      "name": "suitstoragedoorclosed",
+      "directions": 4
     },
     {
-      "name": "generic_open"
+      "name": "suitstoragedooropen",
+      "directions": 4
     },
     {
-      "name": "locked"
+      "name": "locked",
+      "directions": 4
     },
     {
-      "name": "panel"
+      "name": "unlocked",
+      "directions": 4
     },
     {
-      "name": "slot_jetpack"
-    },
-    {
-      "name": "slot_suit"
-    },
-    {
-      "name": "slot_tank"
-    },
-    {
-      "name": "unlocked"
-    },
-    {
-      "name": "welded"
+      "name": "welded",
+      "directions": 4
     }
   ]
 }
