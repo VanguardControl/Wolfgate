@@ -297,9 +297,10 @@ public abstract partial class ServerDbBase
         foreach (var property in root.EnumerateObject())
         {
             var value = property.Value;
+            // TryGetInt32 throws rather than failing on a non-number, and some logged objects carry a string "id".
             if (value.ValueKind != JsonValueKind.Object
                 || !value.TryGetProperty("id", out var idElement)
-                || !idElement.TryGetInt32(out var id))
+                || Int(idElement) is not { } id)
                 continue;
 
             var name = value.TryGetProperty("name", out var nameElement) && nameElement.ValueKind == JsonValueKind.String
@@ -317,10 +318,10 @@ public abstract partial class ServerDbBase
                 && positions.TryGetProperty(property.Name, out var pos)
                 && pos.ValueKind == JsonValueKind.Object)
             {
-                map = pos.TryGetProperty("map", out var m) ? m.GetInt32() : null;
-                grid = pos.TryGetProperty("grid", out var g) && g.ValueKind == JsonValueKind.Number ? g.GetInt32() : null;
-                x = pos.TryGetProperty("x", out var px) ? px.GetSingle() : null;
-                y = pos.TryGetProperty("y", out var py) ? py.GetSingle() : null;
+                map = pos.TryGetProperty("map", out var m) ? Int(m) : null;
+                grid = pos.TryGetProperty("grid", out var g) ? Int(g) : null;
+                x = pos.TryGetProperty("x", out var px) && px.ValueKind == JsonValueKind.Number ? px.GetSingle() : null;
+                y = pos.TryGetProperty("y", out var py) && py.ValueKind == JsonValueKind.Number ? py.GetSingle() : null;
             }
 
             var prototype = value.TryGetProperty("prototype", out var protoElement) && protoElement.ValueKind == JsonValueKind.String
@@ -332,6 +333,17 @@ public abstract partial class ServerDbBase
         }
 
         return refs.ToArray();
+    }
+
+    /// <summary>A JSON value as an int: a whole number, or a string holding one; null for anything else.</summary>
+    private static int? Int(JsonElement element)
+    {
+        return element.ValueKind switch
+        {
+            JsonValueKind.Number when element.TryGetInt32(out var number) => number,
+            JsonValueKind.String when int.TryParse(element.GetString(), out var parsed) => parsed,
+            _ => null,
+        };
     }
 
     /// <summary>The "damage" a log's JSON records, if any.</summary>
