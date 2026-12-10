@@ -1,5 +1,6 @@
 using System.Linq;
 using Content.Server.EUI;
+using Content.Server.Mind;
 using Content.Shared._Common.Consent;
 using Content.Shared._WG.Modsuits;
 using Content.Shared._WG.Modsuits.Components;
@@ -78,10 +79,11 @@ public sealed partial class WGProteanWornSystem : EntitySystem
         SubscribeLocalEvent<WGProteanWornComponent, WGProteanAssistActionEvent>(OnAssistAction);
         SubscribeLocalEvent<WGProteanWornComponent, WGProteanCollapsingEvent>(OnCollapsing);
         SubscribeLocalEvent<WGProteanWornComponent, PlayerDetachedEvent>(OnWornDetached);
-        SubscribeLocalEvent<WGProteanWornComponent, EntityTerminatingEvent>(OnWornTerminating);
+        // Before minds react to the deletion, so a Protean driving its host is back in its own body first.
+        SubscribeLocalEvent<WGProteanWornComponent, EntityTerminatingEvent>(OnWornTerminating, before: new[] { typeof(MindSystem) });
         SubscribeLocalEvent<WGProteanHostComponent, MobStateChangedEvent>(OnHostState);
         SubscribeLocalEvent<WGProteanHostComponent, PlayerDetachedEvent>(OnHostDetached);
-        SubscribeLocalEvent<WGProteanHostComponent, EntityTerminatingEvent>(OnHostTerminating);
+        SubscribeLocalEvent<WGProteanHostComponent, EntityTerminatingEvent>(OnHostTerminating, before: new[] { typeof(MindSystem) });
         SubscribeLocalEvent<WGProteanHostComponent, IsUnequippingAttemptEvent>(OnHostUnequipAttempt);
         SubscribeLocalEvent<WGProteanHostComponent, DidUnequipEvent>(OnHostUnequipped);
         SubscribeLocalEvent<WGProteanHarnessComponent, GetVerbsEvent<Verb>>(OnHarnessVerbs);
@@ -93,6 +95,7 @@ public sealed partial class WGProteanWornSystem : EntitySystem
         SubscribeLocalEvent<WGProteanAssistComponent, WGHealingDelayEvent>(OnAssistHealing);
         SubscribeLocalEvent<WGProteanAssistComponent, ModifyCarryDurationEvent>(OnAssistCarry);
         SubscribeLocalEvent<WGProteanAssistComponent, Content.Shared._WG.ArmorSpecialization.WGToolSpeedEvent>(OnAssistTools);
+        InitializeControl();
     }
 
     public override void Update(float frameTime)
@@ -125,6 +128,7 @@ public sealed partial class WGProteanWornSystem : EntitySystem
             }
         }
 
+        UpdateControl(now);
         if (now < _nextContact)
             return;
 
@@ -274,7 +278,8 @@ public sealed partial class WGProteanWornSystem : EntitySystem
         Dirty(harness.Owner, harness.Comp1);
         var rider = _container.EnsureContainer<ContainerSlot>(harness, WGProteanWornComponent.RiderContainer);
         _container.Insert(protean, rider, force: true);
-        AddComp(host, new WGProteanHostComponent { Protean = protean });
+        var hosted = new WGProteanHostComponent { Protean = protean };
+        AddComp(host, hosted);
 
         if (!_inventory.TryGetSlotEntity(host, WGProteanHarnessSystem.WeaveSlot, out _))
             worn.HostWeave = _harness.GrowWeave(protean, host);
@@ -289,6 +294,7 @@ public sealed partial class WGProteanWornSystem : EntitySystem
             }
 
             SetAssistCooldown((protean, worn), wearable);
+            _actions.AddAction(host, ref hosted.OfferAction, wearable.ControlOfferAction);
         }
 
         var wornEvent = new WGProteanWornEvent(host);
@@ -426,6 +432,10 @@ public sealed partial class WGProteanWornSystem : EntitySystem
 
     private void OnHostDetached(Entity<WGProteanHostComponent> ent, ref PlayerDetachedEvent args)
     {
+        // Players move in and out of a body the Protean drives; that isn't the host leaving.
+        if (HasComp<WGProteanControlledComponent>(ent))
+            return;
+
         if (TryComp(ent.Comp.Protean, out WGProteanWornComponent? worn))
             Unbind((ent.Comp.Protean, worn), "wg-protean-release-gone");
     }
@@ -433,6 +443,10 @@ public sealed partial class WGProteanWornSystem : EntitySystem
     /// <summary>A worn Protean whose player is gone can't keep anyone bound.</summary>
     private void OnWornDetached(Entity<WGProteanWornComponent> ent, ref PlayerDetachedEvent args)
     {
+        // Its player went into the host's body, not away.
+        if (TryComp(ent.Comp.Host, out WGProteanControlledComponent? controlled) && controlled.Protean == ent.Owner)
+            return;
+
         Unbind(ent);
     }
 
@@ -494,6 +508,9 @@ public sealed partial class WGProteanWornSystem : EntitySystem
     /// <summary>Takes the host's side of the wearing off them, assists included.</summary>
     private void ReleaseHost(EntityUid host)
     {
+        EndControl(host);
+        if (TryComp(host, out WGProteanHostComponent? hosted))
+            _actions.RemoveAction(host, hosted.OfferAction);
         RemComp<WGProteanHostComponent>(host);
         if (RemComp<WGProteanAssistComponent>(host))
             _speed.RefreshMovementSpeedModifiers(host);

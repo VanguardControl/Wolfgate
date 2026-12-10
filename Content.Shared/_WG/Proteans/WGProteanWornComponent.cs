@@ -36,6 +36,10 @@ public sealed partial class WGProteanHostComponent : Component
 {
     [DataField, AutoNetworkedField]
     public EntityUid Protean;
+
+    /// <summary>The host's action to offer the Protean their body.</summary>
+    [DataField]
+    public EntityUid? OfferAction;
 }
 
 /// <summary>On a host while a worn Protean's assist runs.</summary>
@@ -105,10 +109,42 @@ public sealed partial class WGProteanWearableComponent : Component
     [DataField]
     public float ConstructionSpeed = 1.35f;
 
+    /// <summary>Mass a second while driving a downed host.</summary>
+    [DataField]
+    public float ControlDownedUpkeep = 0.3f;
+
+    /// <summary>Mass a second while driving an awake host who said yes.</summary>
+    [DataField]
+    public float ControlConsentedUpkeep = 0.1f;
+
+    /// <summary>Share of the damage a driven host takes that lands on the Protean too.</summary>
+    [DataField]
+    public float ControlDamageShare = 0.3f;
+
+    /// <summary>Speed multiplier for a dead host the Protean walks.</summary>
+    [DataField]
+    public float ControlDeadSpeed = 0.5f;
+
+    /// <summary>Granted to the host's body while the Protean drives it.</summary>
+    [DataField]
+    public EntProtoId ControlReleaseAction = "ActionWGProteanReleaseControl";
+
+    /// <summary>Granted to the host while they wear the Protean.</summary>
+    [DataField]
+    public EntProtoId ControlOfferAction = "ActionWGProteanOfferControl";
+
+    /// <summary>Granted to the host's own player while they wait inside.</summary>
+    [DataField]
+    public EntProtoId ControlTakeBackAction = "ActionWGProteanTakeBack";
+
+    /// <summary>What the host's own player is moved into while the Protean drives.</summary>
+    [DataField]
+    public EntProtoId ControlPassenger = "WGProteanPassenger";
+
     [DataField]
     public List<EntProtoId> WornActions = new()
     {
-        "ActionWGProteanLeave", "ActionWGProteanBind", "ActionWGProteanSuit",
+        "ActionWGProteanLeave", "ActionWGProteanBind", "ActionWGProteanSuit", "ActionWGProteanControl",
         "ActionWGProteanAssistMovement", "ActionWGProteanAssistMedical", "ActionWGProteanAssistConstruction",
         "ActionWGProteanShot", "ActionWGProteanShotMode", "ActionWGProteanWhip", "ActionWGProteanDecoy",
         "ActionWGProteanCell", "ActionWGProteanFetch", "ActionWGProteanKnit", "ActionWGProteanDraw", "ActionWGProteanConsole",
