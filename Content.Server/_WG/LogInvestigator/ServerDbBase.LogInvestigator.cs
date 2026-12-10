@@ -297,10 +297,9 @@ public abstract partial class ServerDbBase
         foreach (var property in root.EnumerateObject())
         {
             var value = property.Value;
-            // TryGetInt32 throws rather than failing on a non-number, and some logged objects carry a string "id".
             if (value.ValueKind != JsonValueKind.Object
                 || !value.TryGetProperty("id", out var idElement)
-                || Int(idElement) is not { } id)
+                || !TryInt(idElement, out var id))
                 continue;
 
             var name = value.TryGetProperty("name", out var nameElement) && nameElement.ValueKind == JsonValueKind.String
@@ -318,10 +317,10 @@ public abstract partial class ServerDbBase
                 && positions.TryGetProperty(property.Name, out var pos)
                 && pos.ValueKind == JsonValueKind.Object)
             {
-                map = pos.TryGetProperty("map", out var m) ? Int(m) : null;
-                grid = pos.TryGetProperty("grid", out var g) ? Int(g) : null;
-                x = pos.TryGetProperty("x", out var px) && px.ValueKind == JsonValueKind.Number ? px.GetSingle() : null;
-                y = pos.TryGetProperty("y", out var py) && py.ValueKind == JsonValueKind.Number ? py.GetSingle() : null;
+                map = pos.TryGetProperty("map", out var m) && TryInt(m, out var mapId) ? mapId : null;
+                grid = pos.TryGetProperty("grid", out var g) && TryInt(g, out var gridId) ? gridId : null;
+                x = pos.TryGetProperty("x", out var px) && TryFloat(px, out var posX) ? posX : null;
+                y = pos.TryGetProperty("y", out var py) && TryFloat(py, out var posY) ? posY : null;
             }
 
             var prototype = value.TryGetProperty("prototype", out var protoElement) && protoElement.ValueKind == JsonValueKind.String
@@ -335,15 +334,17 @@ public abstract partial class ServerDbBase
         return refs.ToArray();
     }
 
-    /// <summary>A JSON value as an int: a whole number, or a string holding one; null for anything else.</summary>
-    private static int? Int(JsonElement element)
+    /// <summary>Reads a whole number; the Try getters throw on a value that is not a number, such as a prototype id.</summary>
+    private static bool TryInt(JsonElement element, out int value)
     {
-        return element.ValueKind switch
-        {
-            JsonValueKind.Number when element.TryGetInt32(out var number) => number,
-            JsonValueKind.String when int.TryParse(element.GetString(), out var parsed) => parsed,
-            _ => null,
-        };
+        value = 0;
+        return element.ValueKind == JsonValueKind.Number && element.TryGetInt32(out value);
+    }
+
+    private static bool TryFloat(JsonElement element, out float value)
+    {
+        value = 0;
+        return element.ValueKind == JsonValueKind.Number && element.TryGetSingle(out value);
     }
 
     /// <summary>The "damage" a log's JSON records, if any.</summary>
