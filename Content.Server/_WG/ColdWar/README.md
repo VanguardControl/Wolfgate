@@ -47,7 +47,6 @@ the same level through `declaredWar` in `wgStanding` and `requiresWar` on its en
 ### Guidebook
 
 - [`Resources/ServerInfo/_WG/ColdWar/Guidebook/Factions/PDV_StandingOrders.xml`](../../../Resources/ServerInfo/_WG/ColdWar/Guidebook/Factions/PDV_StandingOrders.xml)
-- [`Resources/ServerInfo/_WG/ColdWar/Guidebook/Rules/Conflict/Five_DeclaringWar.xml`](../../../Resources/ServerInfo/_WG/ColdWar/Guidebook/Rules/Conflict/Five_DeclaringWar.xml)
 
 ## Non-modular edits
 
@@ -69,7 +68,6 @@ the same level through `declaredWar` in `wgStanding` and `requiresWar` on its en
 - [`Resources/Locale/en-US/alert-levels/alert-levels.ftl`](../../../Resources/Locale/en-US/alert-levels/alert-levels.ftl): the cold level is the Caelestinus Accord, not only a ceasefire on base strikes
 - [`Resources/Prototypes/_Mono/Entities/Objects/Devices/Misc/faction_war_declarator.yml`](../../../Resources/Prototypes/_Mono/Entities/Objects/Devices/Misc/faction_war_declarator.yml): the declarator also withdraws a declaration and calls a war off
 - [`Resources/Prototypes/_Mono/Guidebook/factions.yml`](../../../Resources/Prototypes/_Mono/Guidebook/factions.yml): the Vanguard's standing orders page
-- [`Resources/Prototypes/_Mono/Guidebook/rules.yml`](../../../Resources/Prototypes/_Mono/Guidebook/rules.yml)
 - [`Resources/Prototypes/_NF/Datasets/tips.yml`](../../../Resources/Prototypes/_NF/Datasets/tips.yml): three cold war tips
 - [`Resources/ServerInfo/_Mono/Guidebook/Factions/TSFMC_SOP.xml`](../../../Resources/ServerInfo/_Mono/Guidebook/Factions/TSFMC_SOP.xml)
   - Vanguard ships answer hails under the Accord; was "you may choose to hail or immediately open fire" at all times
