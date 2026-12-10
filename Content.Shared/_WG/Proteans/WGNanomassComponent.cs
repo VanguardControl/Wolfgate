@@ -92,6 +92,10 @@ public sealed partial class WGNanomassComponent : Component
     [DataField(customTypeSerializer: typeof(TimeOffsetSerializer)), AutoPausedField]
     public TimeSpan DigestStart;
 
+    /// <summary>Mass one food item gives: a trace, as a Protean eats for the taste.</summary>
+    [DataField]
+    public float FoodMass = 0.5f;
+
     /// <summary>Mass shed as slurry per point of damage taken.</summary>
     [DataField]
     public float SlurryPerDamage = 0.3f;

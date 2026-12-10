@@ -80,6 +80,34 @@
         speed: 22
         cost: 2
         cooldown: 1.2
+      Caustic:
+        projectile: WGProteanShotCaustic
+        speed: 18
+        cost: 5
+        cooldown: 2
+      Stun:
+        projectile: WGProteanShotStun
+        speed: 24
+        cost: 6
+        cooldown: 2.5
+    plateShots:
+      WGPatternVolta:
+        Heavy:
+          projectile: WGProteanShotSuperheated
+          speed: 25
+          cost: 9
+          cooldown: 3
+      WGPatternRogue:
+        Spray:
+          projectile: WGProteanShotScatter
+          count: 6
+          spread: 32
+          speed: 18
+          cost: 6
+          cooldown: 2
+    stunPlates:
+    - WGPatternSecurity
+    - WGPatternHeadOfSecurity
   - type: WGProteanForms
     animals:
       MobMouse: WGProteanMouse

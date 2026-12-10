@@ -110,6 +110,22 @@
     checkCanInteract: false
     event: !type:WGProteanDrawActionEvent
 
+- type: entity
+  id: ActionWGProteanConsole
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: EntityTargetAction
+    icon:
+      sprite: Interface/Actions/actions_borg.rsi
+      state: state-laws
+    itemIconStyle: NoItem
+    checkCanInteract: false
+    checkCanAccess: false
+    range: 2
+    whitelist:
+      components:
+      - ActivatableUI
+    event: !type:WGProteanConsoleActionEvent
 # Shots of the Protean's own mass: grey goo, blunt rather than piercing.
 - type: entity
   abstract: true
@@ -156,6 +172,65 @@
     damage:
       types:
         Blunt: 10
+
+- type: entity
+  parent: WGProteanShotBase
+  id: WGProteanShotCaustic
+  components:
+  - type: Sprite
+    sprite: Objects/Weapons/Guns/Projectiles/projectiles2.rsi
+    layers:
+    - state: ball
+      color: "#9fc46a"
+  - type: Projectile
+    damage:
+      types:
+        Caustic: 9
+        Blunt: 2
+
+- type: entity
+  parent: WGProteanShotBase
+  id: WGProteanShotStun
+  components:
+  - type: Sprite
+    sprite: Objects/Weapons/Guns/Projectiles/projectiles2.rsi
+    layers:
+    - state: spark
+      color: "#c8e8ff"
+      shader: unshaded
+  - type: Projectile
+    damage:
+      types:
+        Shock: 1
+  - type: StaminaDamageOnCollide
+    damage: 30
+
+# TSF plates superheat the heavy shot.
+- type: entity
+  parent: WGProteanShotBase
+  id: WGProteanShotSuperheated
+  components:
+  - type: Sprite
+    sprite: Objects/Weapons/Guns/Projectiles/projectiles2.rsi
+    layers:
+    - state: slug
+      color: "#ff9a4a"
+      shader: unshaded
+  - type: Projectile
+    damage:
+      types:
+        Heat: 18
+        Blunt: 6
+
+# Pirate plates spread the spray wider and harder, like a shotgun.
+- type: entity
+  parent: WGProteanShotBase
+  id: WGProteanShotScatter
+  components:
+  - type: Projectile
+    damage:
+      types:
+        Blunt: 6
 
 # Grown into the host's hand; it can't be put down and dissolves after half a minute.
 - type: entity

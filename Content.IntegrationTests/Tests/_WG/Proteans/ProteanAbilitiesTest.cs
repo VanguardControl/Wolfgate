@@ -99,7 +99,9 @@ public sealed class ProteanAbilitiesTest
 
             var abilities = entities.GetComponent<WGProteanAbilitiesComponent>(mob);
             entities.EventBus.RaiseLocalEvent(mob, new WGProteanShotModeActionEvent { Performer = mob });
-            Assert.That(abilities.Shot, Is.EqualTo(WGProteanShot.Heavy));
+            Assert.That(abilities.Shot, Is.EqualTo(WGProteanShot.Caustic));
+            entities.EventBus.RaiseLocalEvent(mob, new WGProteanShotModeActionEvent { Performer = mob });
+            Assert.That(abilities.Shot, Is.EqualTo(WGProteanShot.Heavy), "standard plates can't charge a stun shot");
             entities.EventBus.RaiseLocalEvent(mob, new WGProteanShotModeActionEvent { Performer = mob });
             Assert.That(abilities.Shot, Is.EqualTo(WGProteanShot.Spray));
         });

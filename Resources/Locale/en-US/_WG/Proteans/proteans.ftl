@@ -216,8 +216,23 @@ wg-protean-feed-start-target = { $user } starts pressing { $item } into you.
 wg-protean-shot-mode = { $mode ->
     [Heavy] Heavy shots: one hard slug.
     [Spray] Spray: a fan of small globs.
+    [Caustic] Caustic shots: globs that eat into what they hit.
+    [Stun] Charged shots: they drain the strength out of a target.
    *[other] Steady shots: cheap and even.
 }
+wg-protean-shot-no-charge = These plates can't hold a charge. Change shot.
+wg-protean-console-refuse = Your host has to be standing at it.
+wg-protean-gun-too-thin = There isn't enough of you to take that kick.
+ent-ActionWGProteanConsole = Use console
+    .desc = Work a console your host is standing at, from their back.
+ent-WGProteanShotCaustic = caustic glob
+    .desc = A glob of grey goo that eats into what it hits.
+ent-WGProteanShotStun = charged glob
+    .desc = A crackling bead of goo.
+ent-WGProteanShotSuperheated = superheated slug
+    .desc = A slug of metal glowing orange.
+ent-WGProteanShotScatter = nanite pellet
+    .desc = A small hard pellet of grey metal.
 wg-protean-whip-already = Your whip is already out.
 wg-protean-whip-no-hand = Their hands are full.
 wg-protean-whip-others = A grey lash uncoils from the suit into { $host }'s hand.
