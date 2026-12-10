@@ -32,6 +32,19 @@ installed into the unit and spend the core's charge while they run.
   the DNA-lock state, cover state, a module table with per-module icons and power/complexity columns, hardware
   rows for each part and a toggle-all control. It uses the restored `icons.rsi` icon set and sends activate,
   deploy, toggle, pin and eject messages.
+- **Patterns.** A `modPattern` (players say "plate") names a theme, four parts, inbuilt modules and the
+  plating tag that teaches it. `patterns.yml` and the plate names are generated from the control units by
+  `Tools/_WG/Modsuits/patterns.py`; run it after adding or changing a control unit (`--check` reports stale
+  output), and `ModPatternTest` fails until you do. `ModSuitSystem.TryReplate` regrows an inactive, retracted
+  suit as another pattern: the old parts and inbuilt modules go, and removable modules the new theme forbids or
+  can't fit leave newest first (never storage modules) into the suit's storage or next to it. Groundwork for
+  Proteans, who grow their own plates.
+- **Body power.** A suit with `BodyPower` set runs on a body instead of a core: something answers
+  `ModSuitGetBatteryEvent`, `DrainScale` converts joules to whatever that battery holds, nothing recharges it, and it
+  keeps storage of its own, which a storage module replaces while installed if it is larger. Proteans' harnesses are
+  the only ones.
+- **Armour.** No plate part stops more than a fifth of any damage type, boosters included
+  (`ModArmorModuleSystem.LowestCoefficient`, held by `ModPatternArmourCapTest`). The emergency response suits are exempt.
 
 Entry points: `ModSuitComponent`, `ModModuleComponent`, `ModPartComponent`, `ModThemePrototype`,
 `ModSuitSystem` (parts, activation, power, modules, UI), the module systems under
@@ -82,6 +95,7 @@ module that grips the void like magboots grip a hull.
 - [`Content.Shared/_WG/Modsuits/Components/ModPartComponent.cs`](../../../Content.Shared/_WG/Modsuits/Components/ModPartComponent.cs)
 - [`Content.Shared/_WG/Modsuits/Components/ModSealedComponentsComponent.cs`](../../../Content.Shared/_WG/Modsuits/Components/ModSealedComponentsComponent.cs)
 - [`Content.Shared/_WG/Modsuits/Components/ModSuitComponent.cs`](../../../Content.Shared/_WG/Modsuits/Components/ModSuitComponent.cs)
+- [`Content.Shared/_WG/Modsuits/ModPatternPrototype.cs`](../../../Content.Shared/_WG/Modsuits/ModPatternPrototype.cs)
 - [`Content.Shared/_WG/Modsuits/ModSuitEvents.cs`](../../../Content.Shared/_WG/Modsuits/ModSuitEvents.cs)
 - [`Content.Shared/_WG/Modsuits/ModSuitUi.cs`](../../../Content.Shared/_WG/Modsuits/ModSuitUi.cs)
 - [`Content.Shared/_WG/Modsuits/ModThemePrototype.cs`](../../../Content.Shared/_WG/Modsuits/ModThemePrototype.cs)
@@ -136,6 +150,7 @@ module that grips the void like magboots grip a hull.
 - [`Content.Shared/_WG/Modsuits/Systems/ModSuitSystem.cs`](../../../Content.Shared/_WG/Modsuits/Systems/ModSuitSystem.cs)
 - [`Content.Shared/_WG/Modsuits/Systems/ModSuitSystem.Modules.cs`](../../../Content.Shared/_WG/Modsuits/Systems/ModSuitSystem.Modules.cs)
 - [`Content.Shared/_WG/Modsuits/Systems/ModSuitSystem.Parts.cs`](../../../Content.Shared/_WG/Modsuits/Systems/ModSuitSystem.Parts.cs)
+- [`Content.Shared/_WG/Modsuits/Systems/ModSuitSystem.Patterns.cs`](../../../Content.Shared/_WG/Modsuits/Systems/ModSuitSystem.Patterns.cs)
 - [`Content.Shared/_WG/Modsuits/Systems/ModSuitSystem.Power.cs`](../../../Content.Shared/_WG/Modsuits/Systems/ModSuitSystem.Power.cs)
 - [`Content.Shared/_WG/Modsuits/Systems/ModSuitSystem.Ui.cs`](../../../Content.Shared/_WG/Modsuits/Systems/ModSuitSystem.Ui.cs)
 
@@ -164,6 +179,9 @@ module that grips the void like magboots grip a hull.
 
 ### Integration tests
 
+- [`Content.IntegrationTests/Tests/_WG/Modsuits/ModPatternArmourCapTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Modsuits/ModPatternArmourCapTest.cs)
+- [`Content.IntegrationTests/Tests/_WG/Modsuits/ModPatternTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Modsuits/ModPatternTest.cs)
+- [`Content.IntegrationTests/Tests/_WG/Modsuits/ModReplateTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Modsuits/ModReplateTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Modsuits/ModsuitModulesContentTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Modsuits/ModsuitModulesContentTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Modsuits/ModsuitModuleTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Modsuits/ModsuitModuleTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Modsuits/ModSuitWindowTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Modsuits/ModSuitWindowTest.cs)
@@ -183,6 +201,7 @@ module that grips the void like magboots grip a hull.
 - [`Resources/Prototypes/_WG/Modsuits/lathe.yml`](../../../Resources/Prototypes/_WG/Modsuits/lathe.yml)
 - [`Resources/Prototypes/_WG/Modsuits/mod_modules.yml`](../../../Resources/Prototypes/_WG/Modsuits/mod_modules.yml)
 - [`Resources/Prototypes/_WG/Modsuits/modsuit_parts.yml`](../../../Resources/Prototypes/_WG/Modsuits/modsuit_parts.yml)
+- [`Resources/Prototypes/_WG/Modsuits/patterns.yml`](../../../Resources/Prototypes/_WG/Modsuits/patterns.yml)
 - [`Resources/Prototypes/_WG/Modsuits/research.yml`](../../../Resources/Prototypes/_WG/Modsuits/research.yml)
 - [`Resources/Prototypes/_WG/Modsuits/shaders.yml`](../../../Resources/Prototypes/_WG/Modsuits/shaders.yml)
 - [`Resources/Prototypes/_WG/Modsuits/suits.yml`](../../../Resources/Prototypes/_WG/Modsuits/suits.yml)
@@ -193,6 +212,7 @@ module that grips the void like magboots grip a hull.
 ### Localization
 
 - [`Resources/Locale/en-US/_WG/Modsuits/modsuit.ftl`](../../../Resources/Locale/en-US/_WG/Modsuits/modsuit.ftl)
+- [`Resources/Locale/en-US/_WG/Modsuits/patterns.ftl`](../../../Resources/Locale/en-US/_WG/Modsuits/patterns.ftl)
 
 ### Textures
 
@@ -203,6 +223,10 @@ module that grips the void like magboots grip a hull.
 ### Guidebook
 
 - [`Resources/ServerInfo/_WG/Modsuits/Guidebook/Modsuits.xml`](../../../Resources/ServerInfo/_WG/Modsuits/Guidebook/Modsuits.xml)
+
+### Tools
+
+- [`Tools/_WG/Modsuits/patterns.py`](../../../Tools/_WG/Modsuits/patterns.py)
 
 ## Non-modular edits
 
@@ -252,13 +276,27 @@ module that grips the void like magboots grip a hull.
   - the rsi only has the default and vox states, so other species drew an error sprite
   - helmet lights cannot be toggled on a worn suit; the flashlight module provides light
   - the rsi only has the default, vox and vulpkanin states, so other species drew an error sprite
+  - plates stop at most a fifth, was 0.5
 - [`Resources/Prototypes/_Mono/Entities/Clothing/OuterClothing/modsuit.yml`](../../../Resources/Prototypes/_Mono/Entities/Clothing/OuterClothing/modsuit.yml)
   - MODsuit parts use the native module system.
   - the rsi only has the default and vox states, so sealed species drew an error sprite
   - heavy MODsuit chestplates add at most 5% on top of the control unit's 5%
+  - a plate stops at most a fifth, so it adds no slowdown; was 0.95
+  - plates stop at most a fifth, was 0.5
+  - plates stop at most a fifth, was 0.4
+  - plates stop at most a fifth, was 0.75
+  - plates stop at most a fifth, was 0.45
+  - plates stop at most a fifth, was 0.3
+  - plates stop at most a fifth, was 0.55
+  - plates stop at most a fifth, was 0.35
+  - plates stop at most a fifth, was 0.525
+  - plates stop at most a fifth, was 0.2
   - light MODsuit chestplates add no slowdown; the control unit supplies the 5% cap
   - the native module system sets its own sealed appearance
   - the rsi has no resomi state, so sealed Resomi drew an error sprite
+  - plates stop at most a fifth, was 0.65
+  - plates stop at most a fifth, was 0.1
+  - plates stop at most a fifth, was 0.6
 - [`Resources/Prototypes/_Mono/Entities/Clothing/Shoes/modsuit.yml`](../../../Resources/Prototypes/_Mono/Entities/Clothing/Shoes/modsuit.yml)
   - MODsuit parts use the native module system.
   - the native module system sets its own sealed appearance

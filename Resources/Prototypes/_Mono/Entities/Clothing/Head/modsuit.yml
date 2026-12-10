@@ -270,7 +270,7 @@
         Slash: 0.90
         Piercing: 0.90
         Heat: 0.90
-        Radiation: 0.5
+        Radiation: 0.8 # WOLFGATE(Modsuits): plates stop at most a fifth, was 0.5
   # WOLFGATE(Modsuits) START: helmet lights cannot be toggled on a worn suit; the flashlight module provides light
 #   - type: ToggleableVisuals
 #     spriteLayer: light
@@ -356,7 +356,7 @@
         Slash: 0.90
         Piercing: 0.90
         Heat: 0.90
-        Radiation: 0.5
+        Radiation: 0.8 # WOLFGATE(Modsuits): plates stop at most a fifth, was 0.5
   # WOLFGATE(Modsuits) START: helmet lights cannot be toggled on a worn suit; the flashlight module provides light
 #   #THIS WILL BE REPLACED WITH MODULE ↓↓
 #   - type: ToggleableVisuals

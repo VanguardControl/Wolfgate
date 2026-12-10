@@ -3,8 +3,7 @@ namespace Content.Shared._WG.Proteans;
 /// <summary>
 /// On a trace status effect entity (<c>nanomass.yml</c>): how it bends the Protean's nanomass and damage while it
 /// lasts. Absorbing a material in the diet adds its trace for <see cref="WGProteanDietPrototype.TraceDuration"/>.
-/// Multipliers from several traces at once multiply together. A trace with every field at its default (Limber,
-/// Conductive) only shows its alert until the forms and modules PRs read it.
+/// Multipliers from several traces at once multiply together.
 /// </summary>
 [RegisterComponent]
 public sealed partial class WGProteanTraceComponent : Component
@@ -28,6 +27,14 @@ public sealed partial class WGProteanTraceComponent : Component
     /// <summary>Multiplies walking and sprinting speed.</summary>
     [DataField]
     public float Speed = 1f;
+
+    /// <summary>Multiplies what the harness draws.</summary>
+    [DataField]
+    public float Modules = 1f;
+
+    /// <summary>Multiplies how long changing shape or plates takes.</summary>
+    [DataField]
+    public float Shift = 1f;
 
     /// <summary>Gives the Protean a faint light of this colour while it lasts, if it has none of its own.</summary>
     [DataField]

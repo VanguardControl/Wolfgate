@@ -1,0 +1,93 @@
+# Grown by every Protean. No core slot, wires panel or construction: it runs on nanomass and never comes off.
+- type: entity
+  parent: [ Clothing, ContentsExplosionResistanceBase ]
+  id: WGProteanHarness
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: Appearance
+  - type: Sprite
+    sprite: _Goobstation/Clothing/Back/Modsuits/standard.rsi
+    layers:
+    - state: control
+    - state: control-sealed
+      visible: false
+      shader: unshaded
+      map: [ "sealed" ]
+  - type: Item
+    size: Ginormous
+  - type: Clothing
+    quickEquip: false
+    slots:
+    - back
+  - type: ContainerContainer
+    containers:
+      storagebase: !type:Container
+        ents: []
+      mod-parts: !type:Container
+        ents: []
+      mod-modules: !type:Container
+        ents: []
+  - type: Storage
+    grid:
+    - 0,0,7,4
+    maxItemSize: Huge
+  - type: UserInterface
+    interfaces:
+      enum.StorageUiKey.Key:
+        type: StorageBoundUserInterface
+      enum.ModSuitUiKey.Key:
+        type: ModSuitBoundUserInterface
+      enum.RadialSelectorUiKey.Key:
+        type: RadialSelectorMenuBUI
+  - type: UseDelay
+    delay: 0.5
+  - type: ExplosionResistance
+    damageCoefficient: 0.9
+  - type: ModSuit
+    theme: ModThemeStandard
+    bodyPower: wg-protean-charge-label
+    parts:
+      head: ClothingModsuitHelmetStandard
+      gloves: ClothingModsuitGauntletsStandard
+      outerClothing: ClothingModsuitChestplateStandard
+      shoes: ClothingModsuitBootsStandard
+  - type: ModSuitSealedVisuals
+    spriteLayer: sealed
+    clothingVisuals:
+      back:
+      - state: equipped-BACKPACK-sealed
+  - type: DoAfter
+  - type: WGProteanHarness
+
+# Starts as bare sheen, with nothing drawn on the body, and can be made to look like any jumpsuit.
+- type: entity
+  parent: Clothing
+  id: WGProteanWeave
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: Sprite
+    sprite: _WG/Xenobiology/Specific/Xenobiology/extract.rsi
+    state: core
+  - type: Clothing
+    quickEquip: false
+    slots:
+    - innerclothing
+  - type: ChameleonClothing
+    slot: [ innerclothing ]
+    default: WGProteanWeave
+  - type: UserInterface
+    interfaces:
+      enum.ChameleonUiKey.Key:
+        type: ChameleonBoundUserInterface
+  - type: WGProteanWeave
+
+- type: entity
+  id: ActionWGProteanShiftPlate
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: InstantAction
+    icon:
+      sprite: _Goobstation/Objects/Specific/Robotics/modsuit_parts.rsi
+      state: standard-plating
+    itemIconStyle: NoItem
+    event: !type:WGProteanShiftPlateActionEvent

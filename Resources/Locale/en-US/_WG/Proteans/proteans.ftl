@@ -69,6 +69,26 @@ wg-protean-augments-tab = A Protean has no fixed parts to replace. Augments do n
 wg-protean-autosurgeon-refuse = The machine finds nothing to cut. { $target }'s body closes around the tools.
 wg-protean-surgery-refuse = There is nothing here to operate on. They're just... Goo.
 
+## Harness and plates
+wg-protean-rig-name = protean harness
+wg-protean-rig-desc = Where a Protean keeps its modules, its storage and itself. It does not come off.
+wg-protean-rig-strip = That is part of them. It does not come off.
+wg-protean-storage-title = Body storage
+wg-protean-skin-name = weave
+wg-protean-skin-desc = A layer of the Protean's own body, shaped like clothing. It holds pockets and an ID like the real thing.
+wg-protean-charge-label = Nanomass
+wg-protean-learn-verb = Absorb plating
+wg-protean-learn = You take { $plating } apart and keep the shape of it. Plate learned: { $pattern }.
+wg-protean-learn-known = You already know this plate.
+wg-protean-shift-name = Shift plate
+wg-protean-shift-desc = Regrow your plates as another plate you know. Costs nanomass. Plates must be in and the suit off.
+wg-protean-shift-busy = Draw your plates in first.
+wg-protean-shift-done = { $name }'s plates dissolve and regrow as { $pattern }.
+wg-protean-not-enough = There is not enough of you for that.
+wg-protean-module-overflow = { $module } no longer fits and drops into your storage.
+wg-protean-plates-drop = Your plates slide off. There is not enough of you to hold them.
+wg-protean-recharger-refuse = The charger does nothing for you. You run on material, not current.
+
 ## Guide entries
 species-name-protean = Protean
 
@@ -77,6 +97,12 @@ ent-WGProteanSeed = { wg-protean-core-name }
     .desc = { wg-protean-core-desc }
 ent-WGProteanSlurry = { wg-protean-slurry-name }
     .desc = { wg-protean-slurry-desc }
+ent-WGProteanHarness = { wg-protean-rig-name }
+    .desc = { wg-protean-rig-desc }
+ent-WGProteanWeave = { wg-protean-skin-name }
+    .desc = { wg-protean-skin-desc }
+ent-ActionWGProteanShiftPlate = { wg-protean-shift-name }
+    .desc = { wg-protean-shift-desc }
 
 ## Draft, not yet seen by Moon
 wg-protean-hardsuit-refuse = Absolutely not. Proteans don't wear the competition.

@@ -40,6 +40,11 @@ public sealed partial class ModSuitSystem
     /// <summary>Returns the battery the suit draws from, either in the core itself or in its cell slot.</summary>
     public Entity<BatteryComponent>? GetBattery(Entity<ModSuitComponent> ent)
     {
+        var ev = new ModSuitGetBatteryEvent();
+        RaiseLocalEvent(ent, ref ev);
+        if (ev.Handled)
+            return ev.Battery;
+
         if (GetCore(ent) is not { } core)
             return null;
 
@@ -68,8 +73,24 @@ public sealed partial class ModSuitSystem
         return ev.CurrentCharge;
     }
 
+    /// <summary>
+    /// The charge in percent, or null with no battery. Only the server can read a battery, so the client uses the
+    /// copy <see cref="SyncCharge"/> networks.
+    /// </summary>
+    public int? GetChargePercent(Entity<ModSuitComponent> ent)
+    {
+        if (_net.IsClient)
+            return ent.Comp.HasBattery ? (int) MathF.Round(ent.Comp.Charge / MathF.Max(1f, ent.Comp.MaxCharge) * 100f) : null;
+
+        if (GetBattery(ent) is not { } battery)
+            return null;
+
+        return (int) MathF.Round(GetCharge(battery) / MathF.Max(1f, battery.Comp.MaxCharge) * 100f);
+    }
+
     public bool HasCharge(Entity<ModSuitComponent> ent, float amount)
     {
+        amount *= ent.Comp.DrainScale;
         if (_net.IsClient)
             return ent.Comp.Charge >= amount;
 
@@ -81,6 +102,7 @@ public sealed partial class ModSuitSystem
         if (amount <= 0f)
             return true;
 
+        amount *= ent.Comp.DrainScale;
         if (_net.IsClient)
             return ent.Comp.Charge >= amount;
 
@@ -157,6 +179,19 @@ public sealed partial class ModSuitSystem
     public void RefreshDrain(Entity<ModSuitComponent> ent)
     {
         SyncCharge(ent);
+    }
+
+    /// <summary>Sets what a joule costs and catches the suit up with a battery that isn't in a core.</summary>
+    public void SetDrainScale(Entity<ModSuitComponent> ent, float scale)
+    {
+        if (ent.Comp.DrainScale != scale)
+        {
+            ent.Comp.DrainScale = scale;
+            Dirty(ent);
+        }
+
+        SyncCharge(ent);
+        SetPowered(ent, HasCharge(ent, 0.01f));
     }
 
     private void OnPowerCellChanged(Entity<ModSuitComponent> ent, ref PowerCellChangedEvent args)
@@ -269,7 +304,7 @@ public sealed partial class ModSuitSystem
             return;
         }
 
-        var drain = GetTotalDrain(ent);
+        var drain = GetTotalDrain(ent) * ent.Comp.DrainScale;
         if (drain <= 0f)
             return;
 
@@ -293,7 +328,8 @@ public sealed partial class ModSuitSystem
         if (_timing.ApplyingState || ent.Comp.Wearer is not { } wearer)
             return;
 
-        if (ent.Comp.State == ModSuitState.Inactive || GetCore(ent) == null)
+        // A suit that runs on a body has no core, only the battery the server copies over.
+        if (ent.Comp.State == ModSuitState.Inactive || (GetCore(ent) == null && !ent.Comp.HasBattery))
         {
             _alerts.ClearAlert(wearer, ent.Comp.PowerAlert);
             return;
