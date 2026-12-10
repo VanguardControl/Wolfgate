@@ -7,6 +7,7 @@ using Content.Shared.Examine;
 using Content.Shared.Humanoid.Prototypes;
 using Content.Shared.Interaction.Events;
 using Content.Shared.Inventory.Events;
+using Content.Shared.Mind;
 using Content.Shared.Movement.Systems;
 using Content.Shared.Popups;
 using Content.Shared.Tag;
@@ -43,6 +44,7 @@ public sealed partial class WGProteanSystem : EntitySystem
         SubscribeLocalEvent<WGProteanDormantComponent, BeforeDamageChangedEvent>(OnDormantDamage);
         SubscribeLocalEvent<WGProteanDormantComponent, InteractionAttemptEvent>(OnDormantInteract);
         SubscribeLocalEvent<WGProteanDormantComponent, AttackAttemptEvent>(OnDormantAttack);
+        SubscribeLocalEvent<WGProteanDormantComponent, GetCharactedDeadIcEvent>(OnDormantDeadIc);
         SubscribeLocalEvent<WGProteanHarnessComponent, BeingUnequippedAttemptEvent>(OnHarnessUnequip);
         SubscribeLocalEvent<WGProteanWeaveComponent, BeingUnequippedAttemptEvent>(OnWeaveUnequip);
         SubscribeLocalEvent<WGNanomassComponent, RefreshMovementSpeedModifiersEvent>(OnRefreshSpeed);
@@ -160,6 +162,12 @@ public sealed partial class WGProteanSystem : EntitySystem
     private void OnDormantAttack(Entity<WGProteanDormantComponent> ent, ref AttackAttemptEvent args)
     {
         args.Cancel();
+    }
+
+    /// <summary>A Protean never dies, so collapsing into its seed is what counts as killed for objectives.</summary>
+    private void OnDormantDeadIc(Entity<WGProteanDormantComponent> ent, ref GetCharactedDeadIcEvent args)
+    {
+        args.Dead = true;
     }
 
     /// <summary>The client refreshes its predicted speed when the server's <see cref="WGNanomassComponent.Thin"/> arrives.</summary>
