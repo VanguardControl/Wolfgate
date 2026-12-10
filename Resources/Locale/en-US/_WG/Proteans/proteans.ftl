@@ -280,3 +280,27 @@ ent-WGProteanHostileCell = hostile cell
     .desc = A fist-sized knot of grey goo, very interested in someone.
 ent-WGProteanFetchBlob = rolling blob
     .desc = A ball of grey goo on an errand.
+
+## Sludge pets (draft, not yet seen by Moon)
+wg-protean-pet-already = Your pet is already out.
+wg-protean-pet-none = You have no pet out.
+wg-protean-pet-split-self = A lump of you drops off and shakes itself into shape.
+wg-protean-pet-split-others = A lump of grey sludge drops off { $name } and shakes itself.
+wg-protean-pet-recall = You call your pet back.
+wg-protean-pet-dissolve = The sludge slumps and runs away into nothing.
+wg-protean-pet-thin = There isn't enough of you to keep your pet. It comes back.
+wg-protean-pet-focus-refuse = You can't put your focus there now.
+wg-protean-pet-hum-1 = Hmm.
+wg-protean-pet-hum-2 = Hmmm?
+wg-protean-pet-hum-3 = Mm-hm.
+wg-protean-pet-hum-4 = Hmmmmm!
+ent-WGProteanSludgePet = sludge pet
+    .desc = A small lump of grey nanite sludge that follows its Protean about.
+ent-ActionWGProteanPetSplit = Split off pet
+    .desc = Split off a small lump of yourself to follow you about. It takes some of your mass with it and costs a little more while it's out.
+ent-ActionWGProteanPetRecall = Recall pet
+    .desc = Call your pet back to rejoin you. If it can't get to you, it dissolves and its mass comes back anyway.
+ent-ActionWGProteanPetFocus = Focus on pet
+    .desc = Move your focus into your pet, to see, move and hum through it. Your body stays where it is.
+ent-ActionWGProteanPetReturn = Return to body
+    .desc = Move your focus back into your body.
