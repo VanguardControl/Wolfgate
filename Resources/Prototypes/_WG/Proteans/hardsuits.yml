@@ -1,0 +1,54 @@
+# Modsuits come only from Proteans, so whoever lost one to that gets a matching hardsuit here. Proteans refuse
+# hardsuits, and the harness sheds any a loadout forces on them.
+
+# Judges: the judge's hardsuit, beside the private security one in security_guard.yml.
+- type: loadout
+  id: WGSecurityGuardHardsuitJudge
+  equipment:
+    outerClothing: ClothingOuterHardsuitSecurity
+
+# TSF engineers: the engineering hardsuit for the Sapper. The M86, already in the group, stands in for the Volta.
+- type: loadout
+  id: WGTsfmcEngiHardsuitEngineering
+  equipment:
+    outerClothing: ClothingOuterHardsuitEngineering
+
+- type: loadoutGroup
+  id: WGTsfmcEngiOuterClothing
+  name: loadout-group-contractor-outerclothing
+  minLimit: 1
+  loadouts:
+  - WGTsfmcEngiHardsuitEngineering
+  subgroups:
+  - TsfmcOuterClothing
+  fallbacks:
+  - TsfmcClothingOuterHardsuitM86
+
+# Medical Dispatch: their own ATU T-23 tacsuit for the sanitater, at the sanitater's price.
+- type: loadout
+  id: WGMdHardsuitTrauma
+  price: 5000
+  equipment:
+    outerClothing: ClothingOuterHardsuitTrauma
+
+- type: loadoutGroup
+  id: WGMdOuterClothing
+  name: loadout-group-contractor-outerclothing
+  minLimit: 0
+  loadouts:
+  - WGMdHardsuitTrauma
+  subgroups:
+  - ContractorOuterClothing
+
+# USSP: the UF-16 "Voenkom" for the Zastavnik. Like USSPModsuitUSSPZastavnik, no group offers it.
+- type: loadout
+  id: WGUSSPHardsuitOfficerCombat
+  price: 75000
+  equipment:
+    outerClothing: ClothingOuterHardsuitOfficerCombat
+
+# USSP advanced suits research prints the UF-16 beside the Varyag and Zastavnik platings.
+- type: latheRecipe
+  parent: MonoHardsuitT3Recipe
+  id: WGClothingOuterHardsuitOfficerCombatUSSP
+  result: ClothingOuterHardsuitOfficerCombat

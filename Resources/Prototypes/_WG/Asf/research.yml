@@ -1,4 +1,4 @@
-# ASF ship vouchers, coilguns and modsuit platings are researched on Lantern Post's server and printed at its fabricator, like other factions' LPCs.
+# ASF ship vouchers, coilguns, modsuit platings and hardsuits are researched on Lantern Post's server and printed at its fabricator, like other factions' LPCs.
 
 - type: techDiscipline
   id: WGAsf
@@ -79,6 +79,7 @@
   cost: 20000 # as the TSF M82c's basic equipment
   recipeUnlocks:
   - WGAsfClothingModsuitField
+  - WGAsfClothingOuterHardsuitSpatio
   technologyPrerequisites:
   - UniversalMaterialResearchT1
   position: -3, -7
@@ -92,6 +93,7 @@
   cost: 45000
   recipeUnlocks:
   - WGAsfClothingModsuitAegis
+  - WGAsfClothingOuterHardsuitMercenary
   technologyPrerequisites:
   - WGAsfFieldModsuit
   - UniversalMaterialResearchT2
@@ -205,6 +207,18 @@
     Gold: 1000
     Plasma: 1000
 
+# Modsuits come only from Proteans, so each plating tier also prints a hardsuit: the spationaut for survey work,
+# the mercenary suit for the Aegis's armoured work.
+- type: latheRecipe
+  parent: MonoHardsuitT1Recipe
+  id: WGAsfClothingOuterHardsuitSpatio
+  result: ClothingOuterHardsuitSpatio
+
+- type: latheRecipe
+  parent: MonoHardsuitT2Recipe
+  id: WGAsfClothingOuterHardsuitMercenary
+  result: ClothingOuterHardsuitMercenary
+
 - type: latheRecipePack
   id: WGAsfResearch
   recipes:
@@ -218,6 +232,8 @@
   - WGAsfBoxCoilSlug
   - WGAsfClothingModsuitField
   - WGAsfClothingModsuitAegis
+  - WGAsfClothingOuterHardsuitSpatio
+  - WGAsfClothingOuterHardsuitMercenary
 
 - type: entity
   id: WGAsfResearchServer
