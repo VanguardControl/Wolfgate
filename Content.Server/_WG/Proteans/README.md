@@ -63,6 +63,33 @@ What a Protean is now:
   cooldown, kept on the Protean across wearings and ended when it leaves: movement
   (7 s, faster, hands held still), medical (60 s, quicker treatment and carrying; one marked line in
   `HealingSystem.cs`), construction (60 s, quicker tools). A host's plates show the Protean's accent in their seams.
+- Control (`WGProteanWornSystem.Control.cs`, `control.yml`): a worn Protean's Take control drives its host's body.
+  A host who is critical or dead is taken at once (admin log High); an awake one is asked through the same yes or no
+  window, and a host can Offer control from their own action, which asks the Protean. Downed, the body walks and uses
+  its hands until the host is Alive again; critical bodies can't speak or emote, and a dead one only walks, at
+  `ControlDeadSpeed` (half). A lent body stays lent until either side ends it, even if the host goes down. It ends
+  when the Protean gives it back (an action on the body), the host takes it back (an action on their passenger), the
+  Protean runs thin or collapses, leaves or is taken off, or either is deleted. While driving, the Protean pays
+  `ControlDownedUpkeep` (0.3 a second) or `ControlConsentedUpkeep` (0.1), and `ControlDamageShare` (30%) of every hit
+  on the body lands on it too; all on `WGProteanWearableComponent`.
+  - How control moves: no mind changes owner. The Protean's mind visits the host (`SharedMindSystem.Visit`), as a
+    ghost visits; the host's own mind, if it is in the body, visits a `WGProteanPassenger` inside the body first, so
+    the host's player watches from where they stand, hears what is said, can't move, speak or emote, and has Take
+    back control. Ending unvisits both, so each player lands in the body their mind owns; the host can't be left
+    unattached, and if they come back some other way (a revival prompt) the next update hands the body back. Mind
+    swap (`TransferTo` both ways, as the cortical borer does) was ruled out: it moves ownership, so a deletion or a
+    crash mid-swap leaves a mind in the wrong body or a fish. Relaying input (`RelayInputMover`) moves the body but
+    can't use its hands.
+  - Ghosting while driving, or from a passenger whose host isn't dead, gives the body back instead and returns the
+    player to their own body, since ghosting from a critical body would kill the host. A dead host's player may
+    ghost out of the passenger and the Protean keeps walking the body; returning to the body takes it back. Worn
+    and host deletion run before `MindSystem`'s, so the minds are home before it reacts.
+  - A downed body: `MobStateSystem` cancels moving, hands and consciousness for critical and dead mobs. Rather than
+    run after it and un-cancel, which would also undo stuns, cuffs and buckles, `MobStateSystem.Proteans.cs` adds one
+    check at the top of its `CheckAct` and `CheckConcious` (two marked checks): a critical body that is driven passes
+    everything but speech and emotes, a dead one only moving, turning and standing. It is shared and networked, so
+    the client predicts the walking. The body stands while driven and lies back down when let go. A sleeping or
+    knocked-out host is not "downed" here: sleep stuns and knocks down through other systems.
 - Worn abilities (`WGProteanAbilitiesSystem`, `abilities.yml`), each paid in mass, acting from the host and on its own
   cooldown kept on the Protean (`WGProteanAbilitiesComponent.Ready`, re-applied by `WGProteanWornEvent`): shoot mass
   in three modes from `mobs.yml` (heavy 22 Blunt for 8, spray of four 4 Blunt globs for 4, steady 10 Blunt for 2),
@@ -142,23 +169,25 @@ Entry points: `WGProteanSystem` (shared: surgery, hardsuits, examine, seed EMP, 
 `WGProteanComponent`; `WGNanomassSystem` (server: everything that moves mass; `GetMass`, `SetMass`, `TryAbsorb`,
 `SpillSlurry`, `Reclaim`) on `WGNanomassComponent`; `WGProteanCollapseSystem` (`TryCollapse`, `Reform`);
 `WGProteanLookSystem` (profile look, `Shimmer`); `WGProteanHarnessSystem` (`GetHarness`);
-`WGProteanPlatesSystem` (`TryLearn`, `TryShift`); `WGProteanWornSystem` (`TryWear`, `Leave`, `Contact`); `WGProteanFormsSystem` (`TryPuddle`,
+`WGProteanPlatesSystem` (`TryLearn`, `TryShift`); `WGProteanWornSystem` (`TryWear`, `Leave`, `Contact`, `TryStartControl`, `EndControl`); `WGProteanFormsSystem` (`TryPuddle`,
 `Gather`, `FinishSeep`, `TrySelectAnimal`); `WGProteanPetSystem` (`TrySplit`, `Recall`, `TryFocus`, `Unfocus`, `Dissolve`); `WGProteanDietPrototype` (`wgProteanDiet`) and
 `WGProteanTraceComponent` for what materials give. Prototypes: `species.yml` (species, speech verb, damage set),
 `body.yml` (body, parts, seed), `mobs.yml` (mob and creator dummy), `nanomass.yml` (diet, slurry, traces, alerts),
-`collapse.yml` (lurch, Freshly reformed, the shimmer emote), `harness.yml` (harness, weave), `hardsuits.yml` (hardsuits
+`collapse.yml` (lurch, Freshly reformed, the shimmer emote), `control.yml` (driving the host: actions, passenger), `harness.yml` (harness, weave), `hardsuits.yml` (hardsuits
 for those who lost a modsuit), `worn.yml` (actions, the consent toggle), `forms.yml` (puddles, animal polymorphs, form
 actions), `pets.yml` (the sludge pet, its actions, the hum accent), `shaders.yml`, `loadouts.yml` (the Protean-only loadout gate), `guidebook.yml`, `wolfmed.yml` (excused from Wolfmed's wound host
 check). A Protean is never rolled as a medical bounty patient: hurt, it would collapse to its seed.
 Every tuning number is a DataField on those components or prototypes. Strings are in
 `Resources/Locale/en-US/_WG/Proteans/proteans.ftl`; lines Moon hasn't seen sit under its `## Draft` heading.
 
-Absorbing, feeding, collapsing and reforming go in the admin log as `WGProtean`. Tests: `ProteanBodyTest` (body, damage, biotype, augments,
+Absorbing, feeding, collapsing, reforming and every take, ask, offer, answer and release of control go in the admin
+log as `WGProtean`. Tests: `ProteanBodyTest` (body, damage, biotype, augments,
 hardsuits) and `ProteanNanomassTest` (upkeep, absorbing and refusals, feeding, slurry, traces, EMP)
 `ProteanCollapseTest` (collapse, the collapsing event, reform, self-reform with and without a player, a lost seed, a
 seed down a chasm, the profile fields) `ProteanPetTest` (split, follow, recall, a destroyed pet's slurry, focus and
 its returns, a hat) `ProteanHarnessTest` (harness, weave, power, plates) `ProteanWornTest`
-(wearing, leaving, binding, contact, assists), `ProteanStackTest` (a Protean wearing a Protean), `ProteanFormsTest` (puddle, seep, animals), `ProteanLockTest` (no
+(wearing, leaving, binding, contact, assists), `ProteanControlTest` (a critical host, a dead host walking slower,
+release, ask and take back, offer, upkeep and shared damage, running thin, collapsing, leaving, host deletion), `ProteanStackTest` (a Protean wearing a Protean), `ProteanFormsTest` (puddle, seep, animals), `ProteanLockTest` (no
 spawnable control unit, every one migrates, no gear hands one out) and `ProteanKilledTest` (a collapse completes a kill
 objective and pays a shipbreaker warrant).
 
@@ -185,17 +214,21 @@ explicit, with `WOLFMED_RANGE_OUT` set).
 - [`Content.Server/_WG/Proteans/WGProteanPetSystem.cs`](WGProteanPetSystem.cs)
 - [`Content.Server/_WG/Proteans/WGProteanPlatesSystem.cs`](WGProteanPlatesSystem.cs)
 - [`Content.Server/_WG/Proteans/WGProteanSlurryComponent.cs`](WGProteanSlurryComponent.cs)
+- [`Content.Server/_WG/Proteans/WGProteanWornSystem.Control.cs`](WGProteanWornSystem.Control.cs)
 - [`Content.Server/_WG/Proteans/WGProteanWornSystem.cs`](WGProteanWornSystem.cs)
 
 ### Shared
 
 - [`Content.Shared/_WG/Proteans/HumanoidCharacterProfile.Proteans.cs`](../../../Content.Shared/_WG/Proteans/HumanoidCharacterProfile.Proteans.cs)
 - [`Content.Shared/_WG/Proteans/InventorySystem.Proteans.cs`](../../../Content.Shared/_WG/Proteans/InventorySystem.Proteans.cs)
+- [`Content.Shared/_WG/Proteans/MobStateSystem.Proteans.cs`](../../../Content.Shared/_WG/Proteans/MobStateSystem.Proteans.cs)
 - [`Content.Shared/_WG/Proteans/SharedArmorSystem.Proteans.cs`](../../../Content.Shared/_WG/Proteans/SharedArmorSystem.Proteans.cs)
 - [`Content.Shared/_WG/Proteans/WGNanomassComponent.cs`](../../../Content.Shared/_WG/Proteans/WGNanomassComponent.cs)
 - [`Content.Shared/_WG/Proteans/WGProteanAbilitiesComponent.cs`](../../../Content.Shared/_WG/Proteans/WGProteanAbilitiesComponent.cs)
 - [`Content.Shared/_WG/Proteans/WGProteanAbsorbDoAfterEvent.cs`](../../../Content.Shared/_WG/Proteans/WGProteanAbsorbDoAfterEvent.cs)
 - [`Content.Shared/_WG/Proteans/WGProteanComponent.cs`](../../../Content.Shared/_WG/Proteans/WGProteanComponent.cs)
+- [`Content.Shared/_WG/Proteans/WGProteanControlledComponent.cs`](../../../Content.Shared/_WG/Proteans/WGProteanControlledComponent.cs)
+- [`Content.Shared/_WG/Proteans/WGProteanControlledSystem.cs`](../../../Content.Shared/_WG/Proteans/WGProteanControlledSystem.cs)
 - [`Content.Shared/_WG/Proteans/WGProteanCVars.cs`](../../../Content.Shared/_WG/Proteans/WGProteanCVars.cs)
 - [`Content.Shared/_WG/Proteans/WGProteanDietPrototype.cs`](../../../Content.Shared/_WG/Proteans/WGProteanDietPrototype.cs)
 - [`Content.Shared/_WG/Proteans/WGProteanDormantComponent.cs`](../../../Content.Shared/_WG/Proteans/WGProteanDormantComponent.cs)
@@ -224,6 +257,7 @@ explicit, with `WOLFMED_RANGE_OUT` set).
 - [`Content.IntegrationTests/Tests/_WG/Proteans/ProteanBodyTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Proteans/ProteanBodyTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Proteans/ProteanCallsTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Proteans/ProteanCallsTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Proteans/ProteanCollapseTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Proteans/ProteanCollapseTest.cs)
+- [`Content.IntegrationTests/Tests/_WG/Proteans/ProteanControlTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Proteans/ProteanControlTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Proteans/ProteanFormsTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Proteans/ProteanFormsTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Proteans/ProteanHarnessTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Proteans/ProteanHarnessTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Proteans/ProteanKilledTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Proteans/ProteanKilledTest.cs)
@@ -239,6 +273,7 @@ explicit, with `WOLFMED_RANGE_OUT` set).
 - [`Resources/Prototypes/_WG/Proteans/abilities.yml`](../../../Resources/Prototypes/_WG/Proteans/abilities.yml)
 - [`Resources/Prototypes/_WG/Proteans/body.yml`](../../../Resources/Prototypes/_WG/Proteans/body.yml)
 - [`Resources/Prototypes/_WG/Proteans/collapse.yml`](../../../Resources/Prototypes/_WG/Proteans/collapse.yml)
+- [`Resources/Prototypes/_WG/Proteans/control.yml`](../../../Resources/Prototypes/_WG/Proteans/control.yml)
 - [`Resources/Prototypes/_WG/Proteans/forms.yml`](../../../Resources/Prototypes/_WG/Proteans/forms.yml)
 - [`Resources/Prototypes/_WG/Proteans/guidebook.yml`](../../../Resources/Prototypes/_WG/Proteans/guidebook.yml)
 - [`Resources/Prototypes/_WG/Proteans/hardsuits.yml`](../../../Resources/Prototypes/_WG/Proteans/hardsuits.yml)
@@ -276,6 +311,9 @@ explicit, with `WOLFMED_RANGE_OUT` set).
 - [`Content.Shared.Database/LogType.cs`](../../../Content.Shared.Database/LogType.cs): what a Protean absorbs, and later its collapses and form changes
 - [`Content.Shared/Armor/SharedArmorSystem.cs`](../../../Content.Shared/Armor/SharedArmorSystem.cs): a Protean's armour covers only the part hit
 - [`Content.Shared/Inventory/InventorySystem.Equip.cs`](../../../Content.Shared/Inventory/InventorySystem.Equip.cs): a Protean's hardsuit refusal shows above it
+- [`Content.Shared/Mobs/Systems/MobStateSystem.Subscribers.cs`](../../../Content.Shared/Mobs/Systems/MobStateSystem.Subscribers.cs)
+  - a critical host a worn Protean drives still uses their hands
+  - a downed host a worn Protean drives still moves
 - [`Content.Shared/Preferences/HumanoidCharacterProfile.cs`](../../../Content.Shared/Preferences/HumanoidCharacterProfile.cs)
 - [`Content.Shared/Strip/SharedStrippableSystem.cs`](../../../Content.Shared/Strip/SharedStrippableSystem.cs): a Protean's hardsuit refusal shows its own line above it
 - [`Resources/Prototypes/_Mono/Loadouts/ColonialOutpost/security_guard.yml`](../../../Resources/Prototypes/_Mono/Loadouts/ColonialOutpost/security_guard.yml)
