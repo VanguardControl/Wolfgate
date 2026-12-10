@@ -14,6 +14,7 @@ using Content.Shared._WG.Contracts;
 using Content.Shared._WG.Planets;
 using Content.Shared._WG.Vehicles.Base;
 using Content.Shared.CCVar;
+using Content.Shared.Damage.Systems;
 using Content.Shared.Mind;
 using Content.Shared.Mobs.Systems;
 using Robust.Shared.GameObjects;
@@ -180,6 +181,8 @@ public sealed class ContractRoadSweepTest
             central = ContractFlowTest.Station(server, map, Vector2.Zero, "Frontier");
             board = entMan.SpawnEntity("WGContractBoard", new EntityCoordinates(ContractFlowTest.Largest(server, central), 4.5f, 4.5f));
             mob = entMan.SpawnEntity("MobHuman", new EntityCoordinates(ContractFlowTest.Largest(server, central), 2.5f, 2.5f));
+            // The ambushes set wildlife on the holder; this test is about the sweep, so the holder is never brought down.
+            entMan.System<SharedGodmodeSystem>().EnableGodmode(mob);
             var minds = entMan.System<SharedMindSystem>();
             var mind = minds.CreateMind(pair.Player!.UserId, "Test Patroller");
             minds.TransferTo(mind.Owner, mob);
