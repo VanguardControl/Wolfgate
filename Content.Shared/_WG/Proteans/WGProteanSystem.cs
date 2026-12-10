@@ -130,9 +130,10 @@ public sealed partial class WGProteanSystem : EntitySystem
         }
     }
 
+    /// <summary>Nobody takes a harness off its own Protean, and a host wearing a bound one has to tear it free.</summary>
     private void OnHarnessUnequip(Entity<WGProteanHarnessComponent> ent, ref BeingUnequippedAttemptEvent args)
     {
-        if (ent.Comp.Protean != args.UnEquipTarget)
+        if (ent.Comp.Moving || ent.Comp.Protean != args.UnEquipTarget && !(ent.Comp.Bound && ent.Comp.Host == args.UnEquipTarget))
             return;
 
         args.Reason = "wg-protean-rig-strip";

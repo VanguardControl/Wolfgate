@@ -99,13 +99,21 @@ public sealed partial class WGProteanHarnessSystem : EntitySystem
         while (query.MoveNext(out var uid, out var harness, out var suit))
         {
             var draw = harness.Protean is { } protean ? _nanomass.ModuleDraw(protean) : 1f;
+            draw *= MathF.Max(0f, 1f - harness.ContactSaving * harness.Contact);
             _modSuit.SetDrainScale((uid, suit), harness.MassPerJoule * draw);
         }
     }
 
-    /// <summary>The harness on a Protean's own back.</summary>
+    /// <summary>A Protean's harness: on its own back, or on its host's while it is worn.</summary>
     public Entity<WGProteanHarnessComponent, ModSuitComponent>? GetHarness(EntityUid protean)
     {
+        if (TryComp(protean, out WGProteanWornComponent? worn))
+        {
+            if (TryComp(worn.Harness, out WGProteanHarnessComponent? carried) && TryComp(worn.Harness, out ModSuitComponent? carriedSuit))
+                return (worn.Harness, carried, carriedSuit);
+            return null;
+        }
+
         if (_inventory.TryGetSlotEntity(protean, BackSlot, out var back)
             && TryComp(back, out WGProteanHarnessComponent? harness)
             && TryComp(back, out ModSuitComponent? suit))
@@ -116,6 +124,10 @@ public sealed partial class WGProteanHarnessSystem : EntitySystem
 
     private void Grow(Entity<WGProteanPatternsComponent> ent)
     {
+        // A worn Protean's harness is on its host.
+        if (HasComp<WGProteanWornComponent>(ent))
+            return;
+
         if (GetHarness(ent) == null)
             GrowHarness(ent);
 
@@ -161,6 +173,12 @@ public sealed partial class WGProteanHarnessSystem : EntitySystem
         }
 
         _popup.PopupEntity(Loc.GetString(protean.HardsuitRefuse), uid, uid);
+    }
+
+    /// <summary>Grows a Protean's weave on someone else, a host with nothing in their jumpsuit slot.</summary>
+    public EntityUid? GrowWeave(EntityUid protean, EntityUid wearer)
+    {
+        return TryComp(protean, out WGProteanPatternsComponent? patterns) ? GrowInto(wearer, patterns.Weave, WeaveSlot) : null;
     }
 
     private EntityUid? GrowInto(EntityUid protean, string prototype, string slot)
@@ -209,7 +227,8 @@ public sealed partial class WGProteanHarnessSystem : EntitySystem
         }
     }
 
-    private void Stow(EntityUid protean, EntityUid harness, EntityUid item)
+    /// <summary>Puts an item into the harness's storage, or at the Protean's feet if it doesn't fit.</summary>
+    public void Stow(EntityUid protean, EntityUid harness, EntityUid item)
     {
         if (!_storage.Insert(harness, item, out _, playSound: false))
             _transform.DropNextTo(item, protean);
@@ -217,11 +236,12 @@ public sealed partial class WGProteanHarnessSystem : EntitySystem
 
     /// <summary>
     /// Nothing takes a harness off a Protean but code that forces it, such as a polymorph or an admin changing its
-    /// outfit. The Protean keeps its removable modules and what was inside, and grows another.
+    /// outfit. The Protean keeps its removable modules and what was inside, and grows another. Taking it off a host
+    /// is the worn system's, which makes the Protean let go.
     /// </summary>
     private void OnHarnessUnequipped(Entity<WGProteanHarnessComponent> ent, ref GotUnequippedEvent args)
     {
-        if (ent.Comp.Protean != args.Equipee || TerminatingOrDeleted(ent) || TerminatingOrDeleted(args.Equipee))
+        if (ent.Comp.Moving || ent.Comp.Protean != args.Equipee || TerminatingOrDeleted(ent) || TerminatingOrDeleted(args.Equipee))
             return;
 
         var coords = _transform.GetMoverCoordinates(args.Equipee);

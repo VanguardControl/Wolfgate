@@ -13,6 +13,26 @@ public sealed partial class WGProteanHarnessComponent : Component
     [DataField, AutoNetworkedField]
     public EntityUid? Protean;
 
+    /// <summary>Who wears the Protean, while someone does.</summary>
+    [DataField, AutoNetworkedField]
+    public EntityUid? Host;
+
+    /// <summary>The host said yes to the Protean binding on: tearing it free takes time, or can't be done.</summary>
+    [DataField, AutoNetworkedField]
+    public bool Bound;
+
+    /// <summary>Slots the Protean covers with nothing of its wearer's under it.</summary>
+    [DataField, AutoNetworkedField]
+    public int Contact;
+
+    /// <summary>Upkeep saved per contact slot.</summary>
+    [DataField]
+    public float ContactSaving;
+
+    /// <summary>Set while code moves the harness between backs, so it isn't treated as torn off.</summary>
+    [ViewVariables]
+    public bool Moving;
+
     /// <summary>
     /// Nanomass one joule of suit drain costs. Suits draw tens of joules a second and a body is only 100 mass, so
     /// this is what makes a full load last about 25 minutes in plates.

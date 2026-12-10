@@ -1,8 +1,8 @@
 # Proteans
 
 Proteans are a nanite-slime species: a swarm of machines around one solid seed. This module is the body,
-its collapse and its plates so far (PRs B1, B2 and C of the Protean workplan); being worn and the puddle and mimic forms
-come in later PRs. The species (`WGProtean`) is not round-start yet, so only admins can spawn one
+its collapse, its plates and being worn so far (PRs B1 to D of the Protean workplan); the puddle and mimic forms come
+in a later PR. The species (`WGProtean`) is not round-start yet, so only admins can spawn one
 (`MobWGProtean`).
 
 What a Protean is now:
@@ -40,6 +40,22 @@ What a Protean is now:
 - Plates (`WGProteanPlatesSystem`): a Protean knows Standard, and learns others by absorbing a plating (4 s). Shift
   plate regrows its plates as another one it knows for 10 mass. Civilian plates are kept past the round as a
   persistent flag on the character (`wg-protean-plate:<pattern>`).
+- Worn (`WGProteanWornSystem`): a Protean with its plates in offers itself to someone with an empty back, who gets a
+  yes or no window (`WGProteanAskEui`). On yes the harness moves to the host's back with the Protean riding inside it
+  (`WGProteanWornComponent`, `WGProteanHostComponent`), a weave fills an empty jumpsuit slot, and the plates deploy onto
+  the host. Both of them can run the suit (`ModSuitOperatorEvent`); upkeep and soaked damage still come out of the
+  Protean. It lets go whenever it likes, before it collapses, and when its host is deleted. However the harness comes
+  off the host (the host, a stripper, a forced unequip), the Protean lets go with it and wears it again at the host's
+  feet. Deleting a worn Protean deletes its harness and leaves the host as they were.
+- Binding asks the host again, one window at a time, and only binds the host it asked. A bound Protean doesn't come
+  off like a bag: the host tears it free over 10 s, or can't at all with the "A Protean I wear may bind on" consent
+  toggle on. An unbound one comes straight off. A host going critical or disconnecting, or the Protean's own player
+  leaving, only clears the binding: the Protean stays on and the suit stays sealed.
+- Contact, only while worn: each part slot the Protean fills with nothing of the host's under it, and the weave, saves
+  6% upkeep and seals 6% faster. The host feeds it by using material on the harness. Three assists on one 60 s
+  cooldown, kept on the Protean across wearings and ended when it leaves: movement
+  (7 s, faster, hands held still), medical (60 s, quicker treatment and carrying; one marked line in
+  `HealingSystem.cs`), construction (60 s, quicker tools). A host's plates show the Protean's accent in their seams.
 - Synthetic and locked there: `biotypeLocked` on the species makes `WGBiotypeRules.Resolve` ignore a stored Organic,
   and the creator greys out the other button.
 - Nanomass is the charge of the seed's battery (0 to 100). `WGNanomassSystem` spends it on upkeep (a full load
@@ -67,17 +83,18 @@ Entry points: `WGProteanSystem` (shared: surgery, hardsuits, examine, seed EMP, 
 `WGProteanComponent`; `WGNanomassSystem` (server: everything that moves mass; `GetMass`, `SetMass`, `TryAbsorb`,
 `SpillSlurry`, `Reclaim`) on `WGNanomassComponent`; `WGProteanCollapseSystem` (`TryCollapse`, `Reform`);
 `WGProteanLookSystem` (profile look, `Shimmer`); `WGProteanHarnessSystem` (`GetHarness`);
-`WGProteanPlatesSystem` (`TryLearn`, `TryShift`); `WGProteanDietPrototype` (`wgProteanDiet`) and
+`WGProteanPlatesSystem` (`TryLearn`, `TryShift`); `WGProteanWornSystem` (`TryWear`, `Leave`, `Contact`); `WGProteanDietPrototype` (`wgProteanDiet`) and
 `WGProteanTraceComponent` for what materials give. Prototypes: `species.yml` (species, speech verb, damage set),
 `body.yml` (body, parts, seed), `mobs.yml` (mob and creator dummy), `nanomass.yml` (diet, slurry, traces, alerts),
-`collapse.yml` (lurch, Freshly reformed, the shimmer emote), `harness.yml` (harness, weave), `shaders.yml`.
+`collapse.yml` (lurch, Freshly reformed, the shimmer emote), `harness.yml` (harness, weave), `worn.yml` (actions, the consent toggle), `shaders.yml`.
 Every tuning number is a DataField on those components or prototypes. Strings are in
 `Resources/Locale/en-US/_WG/Proteans/proteans.ftl`; lines Moon hasn't seen sit under its `## Draft` heading.
 
 Absorbing, feeding, collapsing and reforming go in the admin log as `WGProtean`. Tests: `ProteanBodyTest` (body, damage, biotype, augments,
 hardsuits) and `ProteanNanomassTest` (upkeep, absorbing and refusals, feeding, slurry, traces, EMP)
 `ProteanCollapseTest` (collapse, the collapsing event, reform, self-reform with and without a player, a lost seed, a
-seed down a chasm, the profile fields) and `ProteanHarnessTest` (harness, weave, power, plates).
+seed down a chasm, the profile fields) `ProteanHarnessTest` (harness, weave, power, plates) and `ProteanWornTest`
+(wearing, leaving, binding, contact, assists).
 
 A new species makes `WolfmedRangeMapTest` fail until the range map is regenerated (`WolfmedRangeMapGenerator`,
 explicit, with `WOLFMED_RANGE_OUT` set).
@@ -89,13 +106,16 @@ explicit, with `WOLFMED_RANGE_OUT` set).
 
 ### Server
 
+- [`Content.Server/_WG/Proteans/HealingSystem.Proteans.cs`](HealingSystem.Proteans.cs)
 - [`Content.Server/_WG/Proteans/WGNanomassSystem.cs`](WGNanomassSystem.cs)
+- [`Content.Server/_WG/Proteans/WGProteanAskEui.cs`](WGProteanAskEui.cs)
 - [`Content.Server/_WG/Proteans/WGProteanCollapseSystem.cs`](WGProteanCollapseSystem.cs)
 - [`Content.Server/_WG/Proteans/WGProteanGlowComponent.cs`](WGProteanGlowComponent.cs)
 - [`Content.Server/_WG/Proteans/WGProteanHarnessSystem.cs`](WGProteanHarnessSystem.cs)
 - [`Content.Server/_WG/Proteans/WGProteanLookSystem.cs`](WGProteanLookSystem.cs)
 - [`Content.Server/_WG/Proteans/WGProteanPlatesSystem.cs`](WGProteanPlatesSystem.cs)
 - [`Content.Server/_WG/Proteans/WGProteanSlurryComponent.cs`](WGProteanSlurryComponent.cs)
+- [`Content.Server/_WG/Proteans/WGProteanWornSystem.cs`](WGProteanWornSystem.cs)
 
 ### Shared
 
@@ -114,10 +134,12 @@ explicit, with `WOLFMED_RANGE_OUT` set).
 - [`Content.Shared/_WG/Proteans/WGProteanSeedComponent.cs`](../../../Content.Shared/_WG/Proteans/WGProteanSeedComponent.cs)
 - [`Content.Shared/_WG/Proteans/WGProteanSystem.cs`](../../../Content.Shared/_WG/Proteans/WGProteanSystem.cs)
 - [`Content.Shared/_WG/Proteans/WGProteanTraceComponent.cs`](../../../Content.Shared/_WG/Proteans/WGProteanTraceComponent.cs)
+- [`Content.Shared/_WG/Proteans/WGProteanWornComponent.cs`](../../../Content.Shared/_WG/Proteans/WGProteanWornComponent.cs)
 
 ### Client
 
 - [`Content.Client/_WG/Proteans/HumanoidProfileEditor.Proteans.cs`](../../../Content.Client/_WG/Proteans/HumanoidProfileEditor.Proteans.cs)
+- [`Content.Client/_WG/Proteans/WGProteanAskEui.cs`](../../../Content.Client/_WG/Proteans/WGProteanAskEui.cs)
 - [`Content.Client/_WG/Proteans/WGProteanLookPicker.cs`](../../../Content.Client/_WG/Proteans/WGProteanLookPicker.cs)
 - [`Content.Client/_WG/Proteans/WGProteanPlateGrowthSystem.cs`](../../../Content.Client/_WG/Proteans/WGProteanPlateGrowthSystem.cs)
 - [`Content.Client/_WG/Proteans/WGProteanVisualsSystem.cs`](../../../Content.Client/_WG/Proteans/WGProteanVisualsSystem.cs)
@@ -129,6 +151,7 @@ explicit, with `WOLFMED_RANGE_OUT` set).
 - [`Content.IntegrationTests/Tests/_WG/Proteans/ProteanCollapseTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Proteans/ProteanCollapseTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Proteans/ProteanHarnessTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Proteans/ProteanHarnessTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Proteans/ProteanNanomassTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Proteans/ProteanNanomassTest.cs)
+- [`Content.IntegrationTests/Tests/_WG/Proteans/ProteanWornTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Proteans/ProteanWornTest.cs)
 
 ### Prototypes
 
@@ -139,6 +162,7 @@ explicit, with `WOLFMED_RANGE_OUT` set).
 - [`Resources/Prototypes/_WG/Proteans/nanomass.yml`](../../../Resources/Prototypes/_WG/Proteans/nanomass.yml)
 - [`Resources/Prototypes/_WG/Proteans/shaders.yml`](../../../Resources/Prototypes/_WG/Proteans/shaders.yml)
 - [`Resources/Prototypes/_WG/Proteans/species.yml`](../../../Resources/Prototypes/_WG/Proteans/species.yml)
+- [`Resources/Prototypes/_WG/Proteans/worn.yml`](../../../Resources/Prototypes/_WG/Proteans/worn.yml)
 
 ### Localization
 
@@ -148,6 +172,7 @@ explicit, with `WOLFMED_RANGE_OUT` set).
 
 - [`Resources/Textures/_WG/Proteans/Shaders/goo.swsl`](../../../Resources/Textures/_WG/Proteans/Shaders/goo.swsl)
 - [`Resources/Textures/_WG/Proteans/Shaders/grow.swsl`](../../../Resources/Textures/_WG/Proteans/Shaders/grow.swsl)
+- [`Resources/Textures/_WG/Proteans/Shaders/seam.swsl`](../../../Resources/Textures/_WG/Proteans/Shaders/seam.swsl)
 
 ## Non-modular edits
 
@@ -155,6 +180,7 @@ explicit, with `WOLFMED_RANGE_OUT` set).
 - [`Content.Client/Lobby/UI/HumanoidProfileEditor.xaml.cs`](../../../Content.Client/Lobby/UI/HumanoidProfileEditor.xaml.cs): only Proteans have these controls
 - [`Content.Server.Database/Model.cs`](../../../Content.Server.Database/Model.cs): a Protean's accent colour as hex, null for the default, and its puddle look.
 - [`Content.Server/Database/ServerDbBase.cs`](../../Database/ServerDbBase.cs)
+- [`Content.Server/Medical/HealingSystem.cs`](../../Medical/HealingSystem.cs): a worn Protean's medical assist speeds its host's treatment
 - [`Content.Shared.Database/LogType.cs`](../../../Content.Shared.Database/LogType.cs): what a Protean absorbs, and later its collapses and form changes
 - [`Content.Shared/Armor/SharedArmorSystem.cs`](../../../Content.Shared/Armor/SharedArmorSystem.cs): a Protean's armour covers only the part hit
 - [`Content.Shared/Inventory/InventorySystem.Equip.cs`](../../../Content.Shared/Inventory/InventorySystem.Equip.cs): a Protean's hardsuit refusal shows above it
