@@ -509,6 +509,9 @@
     - type: GuideHelp
       guides:
       - AirVent
+    # WOLFGATE(RMCCore): vents and pipes accept crawlers
+    - type: VentCrawlable
+      travelDirection: Longitudinal
 
 - type: entity
   parent: [ BaseMachine, ConstructibleMachine ]

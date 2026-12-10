@@ -61,6 +61,18 @@
   - type: WGProtean
   - type: WGProteanPatterns
   - type: WGProteanWearable
+  - type: WGProteanForms
+    animals:
+      MobMouse: WGProteanMouse
+      MobLizard: WGProteanLizard
+      MobFrog: WGProteanFrog
+      MobSnake: WGProteanSnake
+      MobPossum: WGProteanPossum
+      MobRaccoon: WGProteanRaccoon
+      MobCrab: WGProteanCrab
+      MobParrot: WGProteanParrot
+      MobBat: WGProteanBat
+      MobButterfly: WGProteanButterfly
   - type: WGNanomass
     absorbBlacklist:
       components:
