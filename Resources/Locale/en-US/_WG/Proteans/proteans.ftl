@@ -273,3 +273,7 @@ ent-WGProteanHostileCell = hostile cell
     .desc = A fist-sized knot of grey goo, very interested in someone.
 ent-WGProteanFetchBlob = rolling blob
     .desc = A ball of grey goo on an errand.
+
+## Carrying another Protean (draft, not yet seen by Moon)
+wg-protean-stack-worn = A Protean being worn can't carry another.
+wg-protean-stack-carrying = Let your rider off first.
