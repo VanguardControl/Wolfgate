@@ -334,6 +334,7 @@ namespace Content.Client.Lobby.UI
             InitializeCombatMusic(); // WOLFGATE(CombatMusic)
             InitializeSizePercent(); // WOLFGATE(Humanoid): typed percentages for height and width
             InitializeBloodColour(); // WOLFGATE(BloodColour)
+            InitializeProteanLook(); // WOLFGATE(Proteans)
             InitializeBloodChemistry(); // WOLFGATE(BloodChemistry)
 
             #endregion Sex
@@ -1461,6 +1462,7 @@ namespace Content.Client.Lobby.UI
             UpdateSpeechVoiceControls(); // WOLFGATE(Voice)
             UpdateCombatMusicControls(); // WOLFGATE(CombatMusic)
             UpdateBloodColour(); // WOLFGATE(BloodColour)
+            UpdateProteanLook(); // WOLFGATE(Proteans)
             UpdateSaveButton();
             UpdateMarkings();
             // WOLFGATE(Genitals) START: sync the anatomy tab and doll with the loaded profile
@@ -2146,6 +2148,7 @@ namespace Content.Client.Lobby.UI
             UpdateLegStyle(); // WOLFGATE(LegStyle): legs the new species lacks fall back to its own
             UpdateAugments(); // WOLFGATE(Augments): augments the new species can't take are dropped
             UpdateTypingBubble(); // WOLFGATE(TypingBubble): the species' own bubble changes with it
+            UpdateProteanLook(); // WOLFGATE(Proteans): only Proteans have these controls
             UpdateBodyRigStats(); // WOLFGATE(BodyRig): a species has a size of its own
             // WOLFGATE(Humanoid) START: keep the species picker and dropdown in step, drop hair the new species lacks
             EnforceSpeciesHair();

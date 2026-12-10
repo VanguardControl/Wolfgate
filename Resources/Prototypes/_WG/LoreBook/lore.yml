@@ -46,6 +46,13 @@
   - WGLoreChimera
   - WGLoreXenonids
 
+- type: guideEntry
+  id: WGLoreProteans
+  name: wg-lore-entry-proteans
+  text: "/ServerInfo/_WG/LoreBook/Peoples/Proteans.xml"
+  lore: true
+  priority: 25
+
 # Pages that unsettle the book, kept together at the back.
 - type: guideEntry
   id: WGLoreForbidden

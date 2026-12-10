@@ -1,8 +1,8 @@
 # Proteans
 
-Proteans are a nanite-slime species: a swarm of machines around one solid seed. This module is the body so far
-(PR B1 of the Protean workplan); collapse and reform, the harness and plates, being worn and the puddle and mimic
-forms come in later PRs. The species (`WGProtean`) is not round-start yet, so only admins can spawn one
+Proteans are a nanite-slime species: a swarm of machines around one solid seed. This module is the body
+and its collapse so far (PRs B1 and B2 of the Protean workplan); the harness and plates, being worn and the puddle and
+mimic forms come in later PRs. The species (`WGProtean`) is not round-start yet, so only admins can spawn one
 (`MobWGProtean`).
 
 What a Protean is now:
@@ -11,7 +11,23 @@ What a Protean is now:
   Slime sprites, markings and voice for now. Its body has the usual part layout with one organ, the seed
   (`WGProteanSeed`), and no part can be severed or destroyed.
 - Fragile: damage set `WGProtean` (Blunt 1.2, Slash and Piercing 1.3, Heat 1.2, Shock 1.5; Poison, Radiation,
-  Cellular, Asphyxiation and Bloodloss do nothing). Critical at 75, dead at 150 until collapse replaces both.
+  Cellular, Asphyxiation and Bloodloss do nothing). At 75 damage it collapses; it never dies or gibs.
+- Collapse (`WGProteanCollapseSystem`): the body sheds all its mass as slurry, worn gear falls off, the seed organ
+  drops to the floor and the mob goes into a container on it, marked `WGProteanDormantComponent`. The entity never
+  changes, so mind, bank account and records stay put. Inside, it can't be hurt or interact; its one action is Lurch,
+  which rolls a loose seed about a tile. The seed glows in the accent colour, makes a sound now and then and says on
+  examine how far along it is and whether its player is still there. Deleting the seed grows another, so nothing
+  that deletes items can take the player; one that falls down a chasm grows back where the body collapsed, or is
+  lost if that place is gone. `WGProteanCollapsingEvent` is raised on the Protean before anything moves.
+- Reform: at 40 mass (fed by anyone, over the 3 s feeding do-after) it rebuilds over 40 s, then spends 7 s Freshly
+  reformed: slowed and taking double damage. Unfed, after `wg.protean.self_reform_minutes` (0 for never) it draws back
+  the slurry within 2 tiles and rebuilds with whatever that comes to, so reforming never makes mass. It only rebuilds
+  by itself while a connected player is in it or ghosted and able to return, so no empty body stands up.
+- Look: an accent colour and a puddle look, picked in the creator by Proteans only, kept on the profile
+  (`protean_accent`, `protean_puddle`) and copied to `WGProteanComponent` on spawn. `WGProteanVisualsSystem` (client)
+  draws the body layers with one of four shared goo shaders (`shaders.yml`, all `goo.swsl`): plain, dripping from
+  30 damage, gaps from 55, glitter during a shimmer. The Gooey Proteans graphics option turns them off. The Shimmer
+  emote glitters on demand.
 - Synthetic and locked there: `biotypeLocked` on the species makes `WGBiotypeRules.Resolve` ignore a stored Organic,
   and the creator greys out the other button.
 - Nanomass is the charge of the seed's battery (0 to 100). `WGNanomassSystem` spends it on upkeep (a full load
@@ -36,14 +52,18 @@ What a Protean is now:
 
 Entry points: `WGProteanSystem` (shared: surgery, hardsuits, examine, seed EMP, thin slowdown) on
 `WGProteanComponent`; `WGNanomassSystem` (server: everything that moves mass; `GetMass`, `SetMass`, `TryAbsorb`,
-`SpillSlurry`, `Reclaim`) on `WGNanomassComponent`; `WGProteanDietPrototype` (`wgProteanDiet`) and
+`SpillSlurry`, `Reclaim`) on `WGNanomassComponent`; `WGProteanCollapseSystem` (`TryCollapse`, `Reform`);
+`WGProteanLookSystem` (profile look, `Shimmer`); `WGProteanDietPrototype` (`wgProteanDiet`) and
 `WGProteanTraceComponent` for what materials give. Prototypes: `species.yml` (species, speech verb, damage set),
-`body.yml` (body, parts, seed), `mobs.yml` (mob and creator dummy), `nanomass.yml` (diet, slurry, traces, alerts).
+`body.yml` (body, parts, seed), `mobs.yml` (mob and creator dummy), `nanomass.yml` (diet, slurry, traces, alerts),
+`collapse.yml` (lurch, Freshly reformed, the shimmer emote), `shaders.yml`.
 Every tuning number is a DataField on those components or prototypes. Strings are in
 `Resources/Locale/en-US/_WG/Proteans/proteans.ftl`; lines Moon hasn't seen sit under its `## Draft` heading.
 
-Absorbing and feeding go in the admin log as `WGProtean`. Tests: `ProteanBodyTest` (body, damage, biotype, augments,
-hardsuits) and `ProteanNanomassTest` (upkeep, absorbing and refusals, feeding, slurry, traces, EMP).
+Absorbing, feeding, collapsing and reforming go in the admin log as `WGProtean`. Tests: `ProteanBodyTest` (body, damage, biotype, augments,
+hardsuits) and `ProteanNanomassTest` (upkeep, absorbing and refusals, feeding, slurry, traces, EMP)
+and `ProteanCollapseTest` (collapse, the collapsing event, reform, self-reform with and without a player, a lost
+seed, a seed down a chasm, the profile fields).
 
 A new species makes `WolfmedRangeMapTest` fail until the range map is regenerated (`WolfmedRangeMapGenerator`,
 explicit, with `WOLFMED_RANGE_OUT` set).
@@ -56,40 +76,64 @@ explicit, with `WOLFMED_RANGE_OUT` set).
 ### Server
 
 - [`Content.Server/_WG/Proteans/WGNanomassSystem.cs`](WGNanomassSystem.cs)
+- [`Content.Server/_WG/Proteans/WGProteanCollapseSystem.cs`](WGProteanCollapseSystem.cs)
 - [`Content.Server/_WG/Proteans/WGProteanGlowComponent.cs`](WGProteanGlowComponent.cs)
+- [`Content.Server/_WG/Proteans/WGProteanLookSystem.cs`](WGProteanLookSystem.cs)
 - [`Content.Server/_WG/Proteans/WGProteanSlurryComponent.cs`](WGProteanSlurryComponent.cs)
 
 ### Shared
 
+- [`Content.Shared/_WG/Proteans/HumanoidCharacterProfile.Proteans.cs`](../../../Content.Shared/_WG/Proteans/HumanoidCharacterProfile.Proteans.cs)
 - [`Content.Shared/_WG/Proteans/InventorySystem.Proteans.cs`](../../../Content.Shared/_WG/Proteans/InventorySystem.Proteans.cs)
 - [`Content.Shared/_WG/Proteans/WGNanomassComponent.cs`](../../../Content.Shared/_WG/Proteans/WGNanomassComponent.cs)
 - [`Content.Shared/_WG/Proteans/WGProteanAbsorbDoAfterEvent.cs`](../../../Content.Shared/_WG/Proteans/WGProteanAbsorbDoAfterEvent.cs)
 - [`Content.Shared/_WG/Proteans/WGProteanComponent.cs`](../../../Content.Shared/_WG/Proteans/WGProteanComponent.cs)
+- [`Content.Shared/_WG/Proteans/WGProteanCVars.cs`](../../../Content.Shared/_WG/Proteans/WGProteanCVars.cs)
 - [`Content.Shared/_WG/Proteans/WGProteanDietPrototype.cs`](../../../Content.Shared/_WG/Proteans/WGProteanDietPrototype.cs)
+- [`Content.Shared/_WG/Proteans/WGProteanDormantComponent.cs`](../../../Content.Shared/_WG/Proteans/WGProteanDormantComponent.cs)
+- [`Content.Shared/_WG/Proteans/WGProteanEvents.cs`](../../../Content.Shared/_WG/Proteans/WGProteanEvents.cs)
 - [`Content.Shared/_WG/Proteans/WGProteanSeedComponent.cs`](../../../Content.Shared/_WG/Proteans/WGProteanSeedComponent.cs)
 - [`Content.Shared/_WG/Proteans/WGProteanSystem.cs`](../../../Content.Shared/_WG/Proteans/WGProteanSystem.cs)
 - [`Content.Shared/_WG/Proteans/WGProteanTraceComponent.cs`](../../../Content.Shared/_WG/Proteans/WGProteanTraceComponent.cs)
 
+### Client
+
+- [`Content.Client/_WG/Proteans/HumanoidProfileEditor.Proteans.cs`](../../../Content.Client/_WG/Proteans/HumanoidProfileEditor.Proteans.cs)
+- [`Content.Client/_WG/Proteans/WGProteanLookPicker.cs`](../../../Content.Client/_WG/Proteans/WGProteanLookPicker.cs)
+- [`Content.Client/_WG/Proteans/WGProteanVisualsSystem.cs`](../../../Content.Client/_WG/Proteans/WGProteanVisualsSystem.cs)
+
 ### Integration tests
 
 - [`Content.IntegrationTests/Tests/_WG/Proteans/ProteanBodyTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Proteans/ProteanBodyTest.cs)
+- [`Content.IntegrationTests/Tests/_WG/Proteans/ProteanCollapseTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Proteans/ProteanCollapseTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Proteans/ProteanNanomassTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Proteans/ProteanNanomassTest.cs)
 
 ### Prototypes
 
 - [`Resources/Prototypes/_WG/Proteans/body.yml`](../../../Resources/Prototypes/_WG/Proteans/body.yml)
+- [`Resources/Prototypes/_WG/Proteans/collapse.yml`](../../../Resources/Prototypes/_WG/Proteans/collapse.yml)
 - [`Resources/Prototypes/_WG/Proteans/mobs.yml`](../../../Resources/Prototypes/_WG/Proteans/mobs.yml)
 - [`Resources/Prototypes/_WG/Proteans/nanomass.yml`](../../../Resources/Prototypes/_WG/Proteans/nanomass.yml)
+- [`Resources/Prototypes/_WG/Proteans/shaders.yml`](../../../Resources/Prototypes/_WG/Proteans/shaders.yml)
 - [`Resources/Prototypes/_WG/Proteans/species.yml`](../../../Resources/Prototypes/_WG/Proteans/species.yml)
 
 ### Localization
 
 - [`Resources/Locale/en-US/_WG/Proteans/proteans.ftl`](../../../Resources/Locale/en-US/_WG/Proteans/proteans.ftl)
 
+### Textures
+
+- [`Resources/Textures/_WG/Proteans/Shaders/goo.swsl`](../../../Resources/Textures/_WG/Proteans/Shaders/goo.swsl)
+
 ## Non-modular edits
 
+- [`Content.Client/Lobby/UI/HumanoidProfileEditor.xaml`](../../../Content.Client/Lobby/UI/HumanoidProfileEditor.xaml): a Protean's accent and puddle look, filled in by HumanoidProfileEditor.Proteans.cs
+- [`Content.Client/Lobby/UI/HumanoidProfileEditor.xaml.cs`](../../../Content.Client/Lobby/UI/HumanoidProfileEditor.xaml.cs): only Proteans have these controls
+- [`Content.Server.Database/Model.cs`](../../../Content.Server.Database/Model.cs): a Protean's accent colour as hex, null for the default, and its puddle look.
+- [`Content.Server/Database/ServerDbBase.cs`](../../Database/ServerDbBase.cs)
 - [`Content.Shared.Database/LogType.cs`](../../../Content.Shared.Database/LogType.cs): what a Protean absorbs, and later its collapses and form changes
 - [`Content.Shared/Inventory/InventorySystem.Equip.cs`](../../../Content.Shared/Inventory/InventorySystem.Equip.cs): a Protean's hardsuit refusal shows above it
+- [`Content.Shared/Preferences/HumanoidCharacterProfile.cs`](../../../Content.Shared/Preferences/HumanoidCharacterProfile.cs)
 - [`Content.Shared/Strip/SharedStrippableSystem.cs`](../../../Content.Shared/Strip/SharedStrippableSystem.cs): a Protean's hardsuit refusal shows its own line above it
 
 <!-- WOLFGATE-GENERATED END -->

@@ -141,7 +141,8 @@ public sealed partial class WGNanomassSystem : EntitySystem
     /// </summary>
     private void Tick(Entity<WGNanomassComponent> ent, float seconds, TimeSpan now)
     {
-        if (GetSeed(ent) is not { } seed)
+        // A seed on the floor holds what it is given; only a body costs upkeep.
+        if (HasComp<WGProteanDormantComponent>(ent) || GetSeed(ent) is not { } seed)
             return;
 
         var traces = Traces(ent);
@@ -185,9 +186,16 @@ public sealed partial class WGNanomassSystem : EntitySystem
         ent.Comp.Digesting -= amount;
     }
 
-    /// <summary>The Protean's seed and its battery, while the seed is in the body.</summary>
+    /// <summary>The Protean's seed and its battery: the organ in its body, or the seed a collapsed one is inside.</summary>
     public Entity<BatteryComponent>? GetSeed(EntityUid protean)
     {
+        if (TryComp(protean, out WGProteanDormantComponent? dormant))
+        {
+            if (TryComp(dormant.Seed, out BatteryComponent? stored))
+                return (dormant.Seed, stored);
+            return null;
+        }
+
         // Resolving a missing body logs an error; a nanomass holder may have none (tests add the component alone).
         if (!TryComp(protean, out BodyComponent? body)
             || !_body.TryGetBodyOrganEntityComps<WGProteanSeedComponent>((protean, body), out var seeds))
@@ -256,7 +264,7 @@ public sealed partial class WGNanomassSystem : EntitySystem
             ent.Comp.Thin = thin;
             Dirty(ent);
             _speed.RefreshMovementSpeedModifiers(ent);
-            if (wentThin && announce)
+            if (wentThin && announce && !HasComp<WGProteanDormantComponent>(ent))
                 _popup.PopupEntity(Loc.GetString("wg-protean-mass-starving"), ent, ent, PopupType.MediumCaution);
         }
 
@@ -327,8 +335,22 @@ public sealed partial class WGNanomassSystem : EntitySystem
         Reclaim(ent, args.Tripper);
     }
 
+    /// <summary>Takes back every slurry within <paramref name="range"/> of the spot; true if any came back.</summary>
+    public bool GatherSlurry(EntityUid protean, MapCoordinates around, float range)
+    {
+        _slurry.Clear();
+        _lookup.GetEntitiesInRange(around, range, _slurry, LookupFlags.Uncontained);
+        var gathered = false;
+        foreach (var slurry in _slurry)
+        {
+            gathered |= Reclaim(slurry, protean, popup: false);
+        }
+
+        return gathered;
+    }
+
     /// <summary>A Protean takes back the slurry's mass, as much as it holds; what's left stays on the floor.</summary>
-    public bool Reclaim(Entity<WGProteanSlurryComponent> slurry, EntityUid protean)
+    public bool Reclaim(Entity<WGProteanSlurryComponent> slurry, EntityUid protean, bool popup = true)
     {
         if (!TryComp(protean, out WGNanomassComponent? nanomass) || GetSeed(protean) is not { } seed)
             return false;
@@ -342,7 +364,8 @@ public sealed partial class WGNanomassSystem : EntitySystem
         if (slurry.Comp.Mass <= 0.01f)
             QueueDel(slurry);
 
-        _popup.PopupEntity(Loc.GetString("wg-protean-slurry-reclaim"), protean, protean);
+        if (popup)
+            _popup.PopupEntity(Loc.GetString("wg-protean-slurry-reclaim"), protean, protean);
         Refresh((protean, nanomass));
         return true;
     }
@@ -365,6 +388,9 @@ public sealed partial class WGNanomassSystem : EntitySystem
     /// </summary>
     private void OnEmp(Entity<WGNanomassComponent> ent, ref EmpPulseEvent args)
     {
+        if (HasComp<WGProteanDormantComponent>(ent))
+            return;
+
         args.Affected = true;
         var heavy = args.EnergyConsumption >= ent.Comp.EmpHeavyEnergy;
         if (GetSeed(ent) is { } seed)
@@ -411,7 +437,7 @@ public sealed partial class WGNanomassSystem : EntitySystem
     }
 
     /// <summary>Whether the verb shows: anything with a material in the diet, and living things, which are refused.</summary>
-    private bool Absorbable(Entity<WGNanomassComponent> ent, EntityUid item)
+    public bool Absorbable(Entity<WGNanomassComponent> ent, EntityUid item)
     {
         return HasComp<MobStateComponent>(item) || YieldPerItem(ent, item, out _) > 0f;
     }
@@ -489,9 +515,11 @@ public sealed partial class WGNanomassSystem : EntitySystem
         seed = default;
         diet = default!;
         var told = feeder ?? ent.Owner;
+        var dormant = CompOrNull<WGProteanDormantComponent>(ent);
+        var anchor = dormant?.Seed ?? ent.Owner;
         if (Refusal(ent, item) is { } refusal)
         {
-            _popup.PopupEntity(Loc.GetString(refusal), ent, told);
+            _popup.PopupEntity(Loc.GetString(refusal), anchor, told);
             return false;
         }
 
@@ -503,7 +531,7 @@ public sealed partial class WGNanomassSystem : EntitySystem
         diet = index;
         if (seed.Comp.MaxCharge - seed.Comp.CurrentCharge <= 0.01f)
         {
-            _popup.PopupEntity(Loc.GetString("wg-protean-absorb-full"), ent, told);
+            _popup.PopupEntity(Loc.GetString("wg-protean-absorb-full"), anchor, told);
             return false;
         }
 
@@ -520,6 +548,8 @@ public sealed partial class WGNanomassSystem : EntitySystem
         if (!CanAbsorb(ent, item, feeder, out var seed, out var diet))
             return false;
 
+        var dormant = CompOrNull<WGProteanDormantComponent>(ent);
+        var anchor = dormant?.Seed ?? ent.Owner;
         var perItem = YieldPerItem(ent, item, out var traces);
         var room = seed.Comp.MaxCharge - seed.Comp.CurrentCharge;
         var count = _stacks.GetCount(item);
@@ -537,11 +567,18 @@ public sealed partial class WGNanomassSystem : EntitySystem
         string own;
         if (feeder is { } user)
         {
-            if (ent.Comp.Digesting <= 0f)
-                ent.Comp.DigestStart = _timing.CurTime;
-            ent.Comp.Digesting = Math.Min(ent.Comp.Digesting + ent.Comp.FedHeal, ent.Comp.DigestMax);
+            if (dormant == null)
+            {
+                if (ent.Comp.Digesting <= 0f)
+                    ent.Comp.DigestStart = _timing.CurTime;
+                ent.Comp.Digesting = Math.Min(ent.Comp.Digesting + ent.Comp.FedHeal, ent.Comp.DigestMax);
+            }
+
             own = Loc.GetString("wg-protean-fed-self", ("user", Identity.Entity(user, EntityManager)), ("item", itemName));
-            _popup.PopupEntity(Loc.GetString("wg-protean-fed-user", ("item", itemName), ("target", Identity.Entity(ent, EntityManager))), ent, user);
+            var fed = dormant != null
+                ? Loc.GetString("wg-protean-core-feed", ("item", itemName))
+                : Loc.GetString("wg-protean-fed-user", ("item", itemName), ("target", Identity.Entity(ent, EntityManager)));
+            _popup.PopupEntity(fed, anchor, user);
         }
         else
         {
@@ -613,6 +650,7 @@ public sealed partial class WGNanomassSystem : EntitySystem
     /// <summary>A glowing trace lights the Protean, unless it already has a light of its own, which is left alone.</summary>
     private void OnTraceApplied(Entity<WGProteanTraceComponent> ent, ref StatusEffectAppliedEvent args)
     {
+        _speed.RefreshMovementSpeedModifiers(args.Target);
         if (ent.Comp.Glow is not { } color || HasComp<PointLightComponent>(args.Target))
             return;
 
@@ -625,6 +663,7 @@ public sealed partial class WGNanomassSystem : EntitySystem
     /// <summary>Removes the light only if a trace added it (<see cref="WGProteanGlowComponent"/>).</summary>
     private void OnTraceRemoved(Entity<WGProteanTraceComponent> ent, ref StatusEffectRemovedEvent args)
     {
+        _speed.RefreshMovementSpeedModifiers(args.Target);
         if (ent.Comp.Glow == null || !RemComp<WGProteanGlowComponent>(args.Target))
             return;
 

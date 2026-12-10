@@ -17,12 +17,15 @@
   - type: Damageable
     damageContainer: Biological
     damageModifierSet: WGProtean
-  # Collapse replaces Critical and Dead in the next PR.
+  # Going critical collapses a Protean into its seed, so it never dies and never gibs. Dead is there only because
+  # polymorphs scale damage by it; nothing reaches it, since collapsing heals the body.
   - type: MobThresholds
     thresholds:
       0: Alive
       75: Critical
-      150: Dead
+      1000: Dead
+  - type: Destructible
+    thresholds: []
   - type: DamageVisuals
     damageOverlayGroups:
       Brute:
@@ -33,7 +36,7 @@
   - type: Speech
     speechVerb: WGProtean
     speechSounds: Slime
-    allowedEmotes: ['Squish', 'Bubble', 'Pop']
+    allowedEmotes: ['Squish', 'Bubble', 'Pop', 'WGShimmer']
   - type: TypingIndicator
     proto: slime
   - type: Vocal
@@ -83,6 +86,7 @@
   components:
   - type: HumanoidAppearance
     species: WGProtean
+  - type: WGProtean
   - type: Inventory
     femaleDisplacements:
       jumpsuit:

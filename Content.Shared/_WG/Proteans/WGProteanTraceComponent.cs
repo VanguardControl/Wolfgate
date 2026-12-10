@@ -25,6 +25,10 @@ public sealed partial class WGProteanTraceComponent : Component
     [DataField]
     public float Heat = 1f;
 
+    /// <summary>Multiplies walking and sprinting speed.</summary>
+    [DataField]
+    public float Speed = 1f;
+
     /// <summary>Gives the Protean a faint light of this colour while it lasts, if it has none of its own.</summary>
     [DataField]
     public Color? Glow;

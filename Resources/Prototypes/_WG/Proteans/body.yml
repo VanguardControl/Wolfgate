@@ -154,3 +154,16 @@
     startingCharge: 100
     pricePerJoule: 0
   - type: WGProteanSeed
+  # Both come on when the Protean collapses.
+  - type: PointLight
+    enabled: false
+    radius: 1.5
+    energy: 1.2
+  - type: SpamEmitSound
+    enabled: false
+    minInterval: 30
+    maxInterval: 90
+    sound:
+      collection: Squishes
+      params:
+        volume: -6
