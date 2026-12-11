@@ -146,7 +146,7 @@
     class: Ballistic
     size: Medium
 
-# WOLFGATE
+# WOLFGATE: add Blackout burst EMP cannon (Tarnyx variant)
 - type: entity
   id: WeaponTurretTarnyxReloadBurst
   name: BLACKOUT 90mm Burst EMP Cannon
