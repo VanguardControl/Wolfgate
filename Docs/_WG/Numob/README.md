@@ -581,7 +581,7 @@ twitch:
   the areas they have visited.
   Ideas: daily routines, objects mobs can use with a seat count and a cooldown, small idle movements between walks,
   sleeping mobs that wake on noise, and herds that turn together.
-- Consider giving mobs healing items.
+- Consider giving mobs healing items in their inventories. None currently start with any.
 - Prototype humanoid mobs that fight in space with an EVA suit or hardsuit, a jetpack and an air tank.
 - Consider family relationships, such as "Mercs are hostile to: (other mob types)", as a whitelist or a blacklist,
   or "Allied to: (mob types)" so they actively team up. There would probably be few of these, but it should at least
@@ -595,10 +595,6 @@ twitch:
   humanoids territorial. Merciful lets them spare players who stop attacking or run away, but they don't forgive a
   player who takes advantage of that mercy.
 - Consider preventing friendly fire on a mob's own allies.
-- Consider hive adaptation: hive bodies grow resistant to the damage type the hive takes most, until the player
-  switches weapons.
-- Let humanoids use grenades (research gap 9): no kit gives any, there is no throw range, mobs don't throw one to
-  flush a target out of cover, and they never move away from a grenade.
 - Consider barks for animal mobs, such as screams or roars when they have the sounds. Maybe emotes for humanoids
   too, or at least a framework that lets devs add emotes and species sounds as barks.
 - Consider changing barks in vacuum: the Speech module turns them into whispers that carry about 2 tiles, so a fight
@@ -616,3 +612,13 @@ twitch:
 - Interaction beyond combat, such as feeding animals so they don't attack you. Or others ones for humanoids. (Throw spesos at mercs?)
 - Consider more complex movement and dodging in melee. Zombies may need their own, for example dumb melee against
   smart melee.
+- Improve the arena map: more elaborate, larger rooms and layouts, with items on the floors (guns, ammo, melee,
+  grenades and so on).
+- Consider removing the VGroid command.
+- Playtest various types of content with numob on in a release build, and check performance.
+- Another optimisation pass, particularly for netcode.
+- Mobs crowd the same routes: only cover picking and `followGap` spread them, paths don't avoid ground other mobs
+  are using.
+- Finish the difficulty modifier (`MobDifficulty`): settle what it scales and by how much, make it tunable per grid
+  spawn, and drop the adaptive pacing in its favour.
+- Mobs finding bodies and doors left open, especially paired with patrols.
