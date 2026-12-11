@@ -1078,6 +1078,29 @@ namespace Content.Server.Database.Migrations.Postgres
                         .HasColumnType("real")
                         .HasColumnName("height");
 
+                    b.Property<string>("KeptModules")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("kept_modules");
+
+                    b.Property<int>("KeptNeglect")
+                        .HasColumnType("integer")
+                        .HasColumnName("kept_neglect");
+
+                    b.Property<string>("KeptPlate")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("kept_plate");
+
+                    b.Property<string>("KeptPlates")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("kept_plates");
+
+                    b.Property<bool>("KeptSuit")
+                        .HasColumnType("boolean")
+                        .HasColumnName("kept_suit");
+
                     b.Property<string>("LaughVoice")
                         .IsRequired()
                         .HasColumnType("text")

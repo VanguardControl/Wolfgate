@@ -1,0 +1,124 @@
+# Buying a kept suit (WGKeptSuitSystem, SettleKeptSuit): paid once in the creator's Kept suit tab, like augments, and
+# brought in from a role's back loadout. Prices are the owner's: double the design doc's proposal.
+- type: wgKeptSuitShop
+  id: WGKeptSuitShop
+  price: 800000
+  neglectLapse: 3
+  plates:
+  # Civilian plates: any role that lists the kept harness can start in one.
+  - pattern: WGPatternEngineer
+    price: 150000
+  - pattern: WGPatternAtmostech
+    price: 150000
+  - pattern: WGPatternParamedic
+    price: 150000
+  - pattern: WGPatternMining
+    price: 150000
+  - pattern: WGPatternLoader
+    price: 150000
+  - pattern: WGPatternClown
+    price: 150000
+  # Faction plates, by tier: brought in only by the loadouts below, which only that faction's roles list.
+  - pattern: WGPatternVolta
+    price: 400000
+    faction: wg-kept-suit-faction-tsf
+  - pattern: WGPatternVaryag
+    price: 400000
+    faction: wg-kept-suit-faction-ussp
+  - pattern: WGPatternRogue
+    price: 600000
+    faction: wg-kept-suit-faction-pdv
+  - pattern: WGPatternZastavnik
+    price: 800000
+    faction: wg-kept-suit-faction-ussp
+
+# The kept harness in the plate picked in the creator, or Standard. Judge roles never list these.
+- type: loadout
+  id: WGLoadoutKeptHarness
+  price: 0
+  previewEntity: WGKeptHarnessDisplay
+  effects:
+  - !type:WGOwnsKeptSuitLoadoutEffect
+  equipment:
+    back: WGKeptHarness
+
+- type: loadout
+  id: WGLoadoutKeptHarnessVolta
+  price: 0
+  dummyEntity: WGKeptHarnessDisplayVolta
+  previewEntity: WGKeptHarnessDisplayVolta
+  effects:
+  - !type:WGOwnsKeptSuitLoadoutEffect
+    plate: WGPatternVolta
+  equipment:
+    back: WGKeptHarness
+
+- type: loadout
+  id: WGLoadoutKeptHarnessVaryag
+  price: 0
+  dummyEntity: WGKeptHarnessDisplayVaryag
+  previewEntity: WGKeptHarnessDisplayVaryag
+  effects:
+  - !type:WGOwnsKeptSuitLoadoutEffect
+    plate: WGPatternVaryag
+  equipment:
+    back: WGKeptHarness
+
+- type: loadout
+  id: WGLoadoutKeptHarnessZastavnik
+  price: 0
+  dummyEntity: WGKeptHarnessDisplayZastavnik
+  previewEntity: WGKeptHarnessDisplayZastavnik
+  effects:
+  - !type:WGOwnsKeptSuitLoadoutEffect
+    plate: WGPatternZastavnik
+  equipment:
+    back: WGKeptHarness
+
+- type: loadout
+  id: WGLoadoutKeptHarnessRogue
+  price: 0
+  dummyEntity: WGKeptHarnessDisplayRogue
+  previewEntity: WGKeptHarnessDisplayRogue
+  effects:
+  - !type:WGOwnsKeptSuitLoadoutEffect
+    plate: WGPatternRogue
+  equipment:
+    back: WGKeptHarness
+
+# Sprite-only stand-ins the loadout window and the creator tab draw and name; never spawned in play.
+- type: entity
+  id: WGKeptHarnessDisplay
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: Sprite
+    sprite: _Goobstation/Clothing/Back/Modsuits/standard.rsi
+    state: control
+
+- type: entity
+  parent: WGKeptHarnessDisplay
+  id: WGKeptHarnessDisplayVolta
+  categories: [ HideSpawnMenu ]
+
+- type: entity
+  parent: WGKeptHarnessDisplay
+  id: WGKeptHarnessDisplayVaryag
+  categories: [ HideSpawnMenu ]
+
+- type: entity
+  parent: WGKeptHarnessDisplay
+  id: WGKeptHarnessDisplayZastavnik
+  categories: [ HideSpawnMenu ]
+
+- type: entity
+  parent: WGKeptHarnessDisplay
+  id: WGKeptHarnessDisplayRogue
+  categories: [ HideSpawnMenu ]
+
+- type: entity
+  id: WGKeptPlateDisplay
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: Sprite
+    sprite: _Goobstation/Objects/Specific/Robotics/modsuit_parts.rsi
+    state: standard-plating

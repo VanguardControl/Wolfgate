@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using System.Linq;
 using Content.Shared._WG.Modsuits.Components;
+using Content.Shared._WG.Proteans;
 using Content.Shared.Preferences.Loadouts;
 using Content.Shared.Roles;
 using Robust.Shared.ContentPack;
@@ -123,7 +124,7 @@ public sealed class ProteanLockTest
         await pair.CleanReturnAsync();
     }
 
-    /// <summary>No loadout or starting gear hands out a control unit.</summary>
+    /// <summary>No loadout or starting gear hands out a control unit, but for the kept harness to a character who bought one.</summary>
     [Test]
     public async Task NoGearHandsOutASuit()
     {
@@ -138,12 +139,14 @@ public sealed class ProteanLockTest
             {
                 foreach (var loadout in protoMan.EnumeratePrototypes<LoadoutPrototype>())
                 {
-                    Check($"loadout {loadout.ID}", loadout);
+                    // A bought kept harness, gated on owning one.
+                    var bought = loadout.Effects.OfType<WGOwnsKeptSuitLoadoutEffect>().Any();
+                    Check($"loadout {loadout.ID}", loadout, bought);
                 }
 
                 foreach (var gear in protoMan.EnumeratePrototypes<StartingGearPrototype>())
                 {
-                    Check($"starting gear {gear.ID}", gear);
+                    Check($"starting gear {gear.ID}", gear, false);
                 }
             });
         });
@@ -151,11 +154,14 @@ public sealed class ProteanLockTest
         await pair.CleanReturnAsync();
         return;
 
-        void Check(string source, IEquipmentLoadout gear)
+        void Check(string source, IEquipmentLoadout gear, bool bought)
         {
             var items = gear.Equipment.Values.Concat(gear.Inhand).Concat(gear.Storage.Values.SelectMany(s => s));
             foreach (var item in items)
             {
+                if (bought && item == KeptHarness)
+                    continue;
+
                 if (protoMan.TryIndex(item, out var proto) && proto.TryComp<ModSuitComponent>(out _, factory))
                     Assert.Fail($"{source} hands out {item}; modsuits come only from Proteans, so hand out its plating");
             }

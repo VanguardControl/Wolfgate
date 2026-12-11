@@ -6,6 +6,11 @@
   - USSPBackpack
   - USSPDuffel
   - USSPSatchel
+  # WOLFGATE(Proteans) START: the kept suit, for a character who bought one, and the USSP's own plates
+  - WGLoadoutKeptHarness
+  - WGLoadoutKeptHarnessVaryag
+  - WGLoadoutKeptHarnessZastavnik
+  # WOLFGATE END
   fallbacks:
   - USSPBackpack
 

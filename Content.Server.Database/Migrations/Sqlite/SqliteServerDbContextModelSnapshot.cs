@@ -1024,6 +1024,29 @@ namespace Content.Server.Database.Migrations.Sqlite
                         .HasColumnType("REAL")
                         .HasColumnName("height");
 
+                    b.Property<string>("KeptModules")
+                        .IsRequired()
+                        .HasColumnType("TEXT")
+                        .HasColumnName("kept_modules");
+
+                    b.Property<int>("KeptNeglect")
+                        .HasColumnType("INTEGER")
+                        .HasColumnName("kept_neglect");
+
+                    b.Property<string>("KeptPlate")
+                        .IsRequired()
+                        .HasColumnType("TEXT")
+                        .HasColumnName("kept_plate");
+
+                    b.Property<string>("KeptPlates")
+                        .IsRequired()
+                        .HasColumnType("TEXT")
+                        .HasColumnName("kept_plates");
+
+                    b.Property<bool>("KeptSuit")
+                        .HasColumnType("INTEGER")
+                        .HasColumnName("kept_suit");
+
                     b.Property<string>("LaughVoice")
                         .IsRequired()
                         .HasColumnType("TEXT")

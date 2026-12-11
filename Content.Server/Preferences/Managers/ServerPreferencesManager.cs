@@ -170,6 +170,8 @@ namespace Content.Server.Preferences.Managers
             {
                 wgAugmentsSettled = SettleAugments(userId, slot, ref wgAugmented,
                     curPrefs.Characters.GetValueOrDefault(slot) as HumanoidCharacterProfile, wgSentBalance);
+                // WOLFGATE(Proteans): the kept suit is bought and sold the same way, from what the augments left
+                wgAugmentsSettled |= SettleKeptSuit(userId, session, ref wgAugmented, curPrefs.Characters.GetValueOrDefault(slot) as HumanoidCharacterProfile);
                 profile = wgAugmented;
             }
             // WOLFGATE END

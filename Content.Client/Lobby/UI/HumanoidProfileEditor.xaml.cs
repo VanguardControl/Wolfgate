@@ -2771,6 +2771,7 @@ namespace Content.Client.Lobby.UI
                     .WithBankBalance(oldProfile.BankBalance) // Frontier: no free money (enforce import, don't care about import)
                     .WithPersistentData(oldProfile.Flags, oldProfile.Components, oldProfile.Items); // Mono: no becoming God either
                 profile = profile.WithAugmentsOf(oldProfile); // WOLFGATE(Augments): bought augments stay like the bank, or the import would sell them back
+                profile = profile.WithKeptSuit(oldProfile.KeptSuit); // WOLFGATE(Proteans): a bought kept suit stays too, or the import would sell it back
                 SetProfile(profile, CharacterSlot);
 
                 // WOLFGATE(Augments) START: compare with the saved slot, as kept unsaved augment picks can equal the old profile

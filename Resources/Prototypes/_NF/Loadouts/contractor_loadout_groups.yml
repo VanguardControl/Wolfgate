@@ -338,6 +338,9 @@
   - WGContractorClothingBackpackSatchelBlueshield
   - WGContractorClothingBackpackMessengerBlueshield
   # WOLFGATE END
+  # WOLFGATE(Proteans) START: the kept suit, for a character who bought one
+  - WGLoadoutKeptHarness
+  # WOLFGATE END
   fallbacks:
   - ContractorClothingBackpack
 

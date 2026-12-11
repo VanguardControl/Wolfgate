@@ -818,6 +818,13 @@ namespace Content.Server.Database
         [Column("protean_accent")] public string? ProteanAccent { get; set; }
         [Column("protean_puddle")] public int ProteanPuddle { get; set; }
         // WOLFGATE END
+        // WOLFGATE(Proteans) START: the kept suit owned, its plates, the one it starts in, saved modules and neglect.
+        [Column("kept_suit")] public bool KeptSuit { get; set; }
+        [Column("kept_plates")] public string KeptPlates { get; set; } = "";
+        [Column("kept_plate")] public string KeptPlate { get; set; } = "";
+        [Column("kept_modules")] public string KeptModules { get; set; } = "";
+        [Column("kept_neglect")] public int KeptNeglect { get; set; }
+        // WOLFGATE END
         // WOLFGATE(BloodChemistry): the wgBloodChemistry prototype id, null for the species' own.
         [Column("blood_chemistry")] public string? BloodChemistry { get; set; }
 

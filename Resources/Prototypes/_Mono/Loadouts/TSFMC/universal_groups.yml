@@ -35,6 +35,10 @@
   - WGRMCLoadoutSatchelMarine
   - WGRMCLoadoutBackpackSmock
   # WOLFGATE END
+  # WOLFGATE(Proteans) START: the kept suit, for a character who bought one, and the TSF's own plate
+  - WGLoadoutKeptHarness
+  - WGLoadoutKeptHarnessVolta
+  # WOLFGATE END
   fallbacks:
   - TsfmcClothingBackpack
 
@@ -76,6 +80,10 @@
   - WGRMCLoadoutBackpackMarine
   - WGRMCLoadoutSatchelMarine
   - WGRMCLoadoutBackpackSmock
+  # WOLFGATE END
+  # WOLFGATE(Proteans) START: the kept suit, for a character who bought one, and the TSF's own plate
+  - WGLoadoutKeptHarness
+  - WGLoadoutKeptHarnessVolta
   # WOLFGATE END
   fallbacks:
   - TsfmcEngiClothingModsuit
