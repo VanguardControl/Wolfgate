@@ -86,7 +86,7 @@ public sealed partial class WGProteanWornSystem : EntitySystem
         SubscribeLocalEvent<WGProteanHostComponent, PlayerDetachedEvent>(OnHostDetached);
         SubscribeLocalEvent<WGProteanHostComponent, EntityTerminatingEvent>(OnHostTerminating, before: new[] { typeof(MindSystem) });
         SubscribeLocalEvent<WGProteanHostComponent, WGProteanCollapsingEvent>(OnHostCollapsing);
-        SubscribeLocalEvent<WGProteanHarnessComponent, EntityTerminatingEvent>(OnHarnessTerminating);
+        SubscribeLocalEvent<WGProteanHarnessComponent, EntityTerminatingEvent>(OnHarnessTerminating, before: new[] { typeof(MindSystem) });
         SubscribeLocalEvent<WGProteanHostComponent, IsUnequippingAttemptEvent>(OnHostUnequipAttempt);
         SubscribeLocalEvent<WGProteanHostComponent, DidUnequipEvent>(OnHostUnequipped);
         SubscribeLocalEvent<WGProteanHarnessComponent, GetVerbsEvent<Verb>>(OnHarnessVerbs);
