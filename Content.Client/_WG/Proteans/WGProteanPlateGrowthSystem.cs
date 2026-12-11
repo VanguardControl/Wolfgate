@@ -35,7 +35,7 @@ public sealed partial class WGProteanPlateGrowthSystem : EntitySystem
     private void OnVisualsUpdated(Entity<ModPartComponent> ent, ref EquipmentVisualsUpdatedEvent args)
     {
         if (Owner(ent) is not { } protean
-            || protean != args.Equipee && !HasComp<WGProteanHostComponent>(args.Equipee)
+            || protean != args.Equipee && !HasComp<WGProteanHostComponent>(args.Equipee) && !HasComp<WGProteanKeptHarnessComponent>(ent.Comp.Suit)
             || !TryComp(args.Equipee, out SpriteComponent? sprite))
             return;
 

@@ -46,13 +46,14 @@ installed into the unit and spend the core's charge while they run.
 - **Armour.** No plate part stops more than a fifth of any damage type, boosters included
   (`ModArmorModuleSystem.LowestCoefficient`, held by `ModPatternArmourCapTest`). The emergency response suits are exempt.
 
-- **Supply.** Suits come only from Proteans, so nothing prints, sells or drops a control unit, shell, suit part or
+- **Supply.** Suits come only from Proteans, a player's own or one kept in a `WGKeptHarness` (Proteans module), so
+  nothing prints, sells or drops a control unit, shell, suit part or
   core (`ModsuitLockTest`). What sold or dropped a suit hands out its plating instead, and platings and modules
   stay in research, lathes, uplinks and shops; cargo sells four civilian platings as `WGModsuitKit`. A plating is a
   child of `WGBaseModsuitPlating`, which adds its examine hint. The `WGModsuitPlating*` ones belong to suits that
   were never built by hand: they have no construction graph edge, and `patterns.py` lists them in `PLATINGS`.
   Control units stay as prototypes, since patterns are generated from them and tests build on them, but every one
-  is `HideSpawnMenu`, and `Resources/migration.yml` turns each into its plating on a loaded map or ship (units with
+  but the kept harness is `HideSpawnMenu`, and `Resources/migration.yml` turns each into its plating on a loaded map or ship (units with
   no plating into the hardsuit that replaces them). Loadouts hand out platings to Proteans only, and the
   emergency-response suit storages hold ERT hardsuits. `ProteanLockTest` holds all three.
 

@@ -1,0 +1,57 @@
+# The kept Protean (WGProteanKeptSystem): a stapled Protean that lives in a harness and powers it as a plain modsuit
+# for whoever wears it. Admin-spawned for now; buying one comes later.
+
+# The harness. Same suit as a Protean's, a fifth hungrier, and it spawns its kept Protean at map init.
+- type: entity
+  parent: WGProteanHarness
+  id: WGKeptHarness
+  components:
+  - type: WGProteanHarness
+    massPerJoule: 0.0002
+  - type: WGProteanKeptHarness
+
+# The Protean inside: the body only, with no plates, abilities, forms, pets or being worn. Never on the map by itself.
+- type: entity
+  save: false
+  parent: BaseMobWGProteanBody
+  id: MobWGProteanKept
+  categories: [ HideSpawnMenu ]
+  components:
+  # A flat grey-white where a player's accent would be.
+  - type: WGProtean
+    accent: "#a9aeb4"
+  - type: Consent
+  - type: WGProteanKept
+    emotes:
+      Worn: [ Squish ]
+      TakenOff: [ Bubble ]
+      Fed: [ Squish, Bubble ]
+      Hungry: [ Sigh, Bubble ]
+      Thin: [ Gasp, Pop ]
+      Collapse: [ Pop ]
+      Reform: [ Squish ]
+      WearerHurt: [ Gasp, Squish ]
+      Vacuum: [ Gasp ]
+      Idle: [ Bubble, Squish, Sigh ]
+    barks:
+      Worn:
+      - wg-protean-kept-bark-worn-1
+      - wg-protean-kept-bark-worn-2
+      Fed:
+      - wg-protean-kept-bark-fed-1
+      - wg-protean-kept-bark-fed-2
+      - wg-protean-kept-bark-fed-3
+      Hungry:
+      - wg-protean-kept-bark-hungry-1
+      - wg-protean-kept-bark-hungry-2
+      Thin:
+      - wg-protean-kept-bark-thin-1
+      - wg-protean-kept-bark-thin-2
+      Reform:
+      - wg-protean-kept-bark-reform-1
+      WearerHurt:
+      - wg-protean-kept-bark-hurt-1
+      - wg-protean-kept-bark-hurt-2
+      Vacuum:
+      - wg-protean-kept-bark-vacuum-1
+      - wg-protean-kept-bark-vacuum-2

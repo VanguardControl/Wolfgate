@@ -650,6 +650,8 @@ public sealed partial class WGNanomassSystem : EntitySystem
             _stacks.Use(item, taken);
 
         Refresh(ent);
+        var fedEvent = new WGProteanFedEvent(feeder, gained);
+        RaiseLocalEvent(ent, ref fedEvent);
         return true;
     }
 

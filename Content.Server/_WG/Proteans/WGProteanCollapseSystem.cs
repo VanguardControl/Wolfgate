@@ -156,6 +156,9 @@ public sealed partial class WGProteanCollapseSystem : EntitySystem
             || !TryComp(battery, out WGProteanSeedComponent? seed))
             return false;
 
+        if (HasComp<WGProteanKeptComponent>(uid))
+            return CollapseKept((uid, nanomass), damageable, battery);
+
         var collapsing = new WGProteanCollapsingEvent();
         RaiseLocalEvent(uid, ref collapsing);
         if (TerminatingOrDeleted(uid))
@@ -225,6 +228,9 @@ public sealed partial class WGProteanCollapseSystem : EntitySystem
     /// <summary>Stands the Protean up where its seed is, in a body that hasn't set yet.</summary>
     public bool Reform(Entity<WGProteanDormantComponent> ent)
     {
+        if (HasComp<WGProteanKeptComponent>(ent))
+            return ReformKept(ent);
+
         var seedUid = ent.Comp.Seed;
         if (!TryComp(seedUid, out WGProteanSeedComponent? seed)
             || _body.GetRootPartOrNull(ent) is not { } root)

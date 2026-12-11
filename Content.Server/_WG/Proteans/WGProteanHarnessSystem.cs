@@ -104,9 +104,16 @@ public sealed partial class WGProteanHarnessSystem : EntitySystem
         }
     }
 
-    /// <summary>A Protean's harness: on its own back, or on its host's while it is worn.</summary>
+    /// <summary>A Protean's harness: on its own back, on its host's while it is worn, or the one a kept Protean is stapled into.</summary>
     public Entity<WGProteanHarnessComponent, ModSuitComponent>? GetHarness(EntityUid protean)
     {
+        if (TryComp(protean, out WGProteanKeptComponent? kept))
+        {
+            if (TryComp(kept.Harness, out WGProteanHarnessComponent? keptHarness) && TryComp(kept.Harness, out ModSuitComponent? keptSuit))
+                return (kept.Harness.Value, keptHarness, keptSuit);
+            return null;
+        }
+
         if (TryComp(protean, out WGProteanWornComponent? worn))
         {
             if (TryComp(worn.Harness, out WGProteanHarnessComponent? carried) && TryComp(worn.Harness, out ModSuitComponent? carriedSuit))
@@ -124,8 +131,8 @@ public sealed partial class WGProteanHarnessSystem : EntitySystem
 
     private void Grow(Entity<WGProteanPatternsComponent> ent)
     {
-        // A worn Protean's harness is on its host.
-        if (HasComp<WGProteanWornComponent>(ent))
+        // A worn Protean's harness is on its host; a kept one lives in its harness and grows nothing.
+        if (HasComp<WGProteanWornComponent>(ent) || HasComp<WGProteanKeptComponent>(ent))
             return;
 
         if (GetHarness(ent) == null)
@@ -285,7 +292,9 @@ public sealed partial class WGProteanHarnessSystem : EntitySystem
     private void OnGetBattery(Entity<WGProteanHarnessComponent> ent, ref ModSuitGetBatteryEvent args)
     {
         args.Handled = true;
-        if (ent.Comp.Protean is { } protean)
+        // A collapsed kept Protean's seed is saving up to rebuild; the suit gets none of it.
+        if (ent.Comp.Protean is { } protean
+            && !(HasComp<WGProteanKeptComponent>(protean) && HasComp<WGProteanDormantComponent>(protean)))
             args.Battery = _nanomass.GetSeed(protean);
     }
 

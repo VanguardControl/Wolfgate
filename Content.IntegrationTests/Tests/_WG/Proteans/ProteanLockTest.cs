@@ -19,6 +19,10 @@ namespace Content.IntegrationTests.Tests._WG.Proteans;
 public sealed class ProteanLockTest
 {
     private const string Harness = "WGProteanHarness";
+
+    /// <summary>The kept harness: a control unit, but only with a stapled Protean in it.</summary>
+    private const string KeptHarness = "WGKeptHarness";
+
     private static readonly ResPath Migration = new("/migration.yml");
 
     /// <summary>A ship whose saved grid holds a paramedic control unit.</summary>
@@ -35,7 +39,7 @@ public sealed class ProteanLockTest
         await server.WaitAssertion(() =>
         {
             var spawnable = server.ProtoMan.EnumeratePrototypes<EntityPrototype>()
-                .Where(p => !p.Abstract && !p.HideSpawnMenu && p.ID != Harness && p.TryComp<ModSuitComponent>(out _, factory))
+                .Where(p => !p.Abstract && !p.HideSpawnMenu && p.ID != Harness && p.ID != KeptHarness && p.TryComp<ModSuitComponent>(out _, factory))
                 .Select(p => p.ID)
                 .ToList();
 
@@ -67,7 +71,7 @@ public sealed class ProteanLockTest
             }
 
             var units = protoMan.EnumeratePrototypes<EntityPrototype>()
-                .Where(p => !p.Abstract && p.ID != Harness && p.TryComp<ModSuitComponent>(out _, factory))
+                .Where(p => !p.Abstract && p.ID != Harness && p.ID != KeptHarness && p.TryComp<ModSuitComponent>(out _, factory))
                 .Select(p => p.ID);
 
             Assert.Multiple(() =>
