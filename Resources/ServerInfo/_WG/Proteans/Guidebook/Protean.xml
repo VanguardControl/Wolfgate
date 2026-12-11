@@ -17,6 +17,8 @@
 
   Use [bold]Absorb[/bold] on material in your hand or nearby to fill back up. Ten steel sheets fill an empty body. Some materials leave a trace for ten minutes: plasteel hardens you, glass makes you limber, plasma speeds your healing but makes you catch fire easily, and uranium lowers your upkeep. You won't absorb anything alive, anything with something inside it, money, IDs, keys, suit modules or platings. You can eat food for the taste; it gives only a trace of mass.
 
+  Proteans look after each other. With an empty hand, use [bold]Share mass[/bold] on another Protean to pour part of yourself into them; it heals them slowly, the way being fed does. Used on a collapsed Protean's seed, it helps them rebuild. You always keep enough of yourself to stay on your feet.
+
   You can fire a pistol or a small gun like anyone else. Anything heavier kicks pieces of you loose with every shot, and if there isn't enough of you to spare, you can't fire it at all.
 
   Someone else can [bold]Feed[/bold] you material from their hand. It takes a few seconds, and the healing it brings comes in slowly over the next quarter of a minute. Getting hit starts that over.
@@ -41,9 +43,15 @@
 
   ### Being worn
 
-  With your plates in, you can [bold]Offer yourself as a suit[/bold] to someone with nothing on their back. If they accept, you ride there and your plates close over them. Either of you can run the suit, and it still spends your mass. The less they wear under you, the less you cost to keep up. For a while at a time you can help them carry, treat patients or build faster. [bold]Bind on[/bold] asks to hold on so they can't simply take you off. [bold]Leave your host[/bold] lets go at any time.
+  With your plates in, you can [bold]Offer yourself as a suit[/bold] to someone with nothing on their back. If they accept, you ride there and your plates close over them. Either of you can run the suit, and it still spends your mass. The less they wear under you, the less you cost to keep up. For a while at a time you can help them carry, treat patients or build faster. [bold]Bind on[/bold] asks to hold on so they can't simply take you off. [bold]Leave your host[/bold] lets go at any time. You can also ride another Protean, inside its harness with your plates kept in, but a Protean that rides or carries one can't take a third.
+
+  If your host goes down, [bold]Take control[/bold] lets you walk their body and use their hands until they wake; a dead body only walks, slowly. An awake host can lend you their body, when you ask or when they offer, and take it back whenever they like. Driving a body costs you mass, and a share of every hit it takes lands on you.
 
   Worn, you act for yourself too, paying in mass. [bold]Shoot mass[/bold] fires heavy, spray, steady or caustic shots of yourself from their back; [bold]Change shot[/bold] switches between them. Police plates can hold a charge for a shot that drains a target's strength, TSF plates superheat the heavy shot, and pirate plates scatter the spray. [bold]Use console[/bold] works a console your host stands at. [bold]Alloy whip[/bold] grows a long-reaching whip into their free hand for half a minute. [bold]Split mass[/bold] sends a copy of them wandering off, and [bold]Hostile cell[/bold] sets a knot of you on one creature. [bold]Fetch[/bold] rolls a fifth of you over to an item and back with it. [bold]Knit wounds[/bold] and [bold]Draw shrapnel[/bold] tend to your host.
+
+  ### Your pet
+
+  [bold]Split off pet[/bold] drops a small lump of you that follows you about, worn or not, and costs a little mass while it is out. [bold]Recall pet[/bold] takes it back, [bold]Focus on pet[/bold] lets you look and move through it while your body stays put, and anyone can put a hat on it.
 
   ## Dealing with Proteans
 
