@@ -150,6 +150,14 @@ public sealed partial class ModSuitSystem
         return true;
     }
 
+    /// <summary>Installs a module with no user and the panel shut, as a loadout fits one; false if the suit can't take it.</summary>
+    public bool TryFitModule(Entity<ModSuitComponent> ent, EntityUid moduleUid)
+    {
+        return TryComp<ModModuleComponent>(moduleUid, out var moduleComp)
+               && CanInstallModule(ent, (moduleUid, moduleComp), out _, ignorePanel: true)
+               && InstallModule(ent, (moduleUid, moduleComp));
+    }
+
     private bool InstallModule(Entity<ModSuitComponent> ent, Entity<ModModuleComponent> module)
     {
         if (!_container.Insert(module.Owner, ent.Comp.ModulesContainer))

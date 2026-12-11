@@ -321,6 +321,7 @@ namespace Content.Shared.Preferences
             BloodColor = other.BloodColor; // WOLFGATE(BloodColour)
             ProteanAccent = other.ProteanAccent; // WOLFGATE(Proteans)
             ProteanPuddle = other.ProteanPuddle; // WOLFGATE(Proteans)
+            KeptSuit = other.KeptSuit.Clone(); // WOLFGATE(Proteans)
             BloodChemistry = other.BloodChemistry; // WOLFGATE(BloodChemistry)
             MessageSound = other.MessageSound; // WOLFGATE(EmoteVoices)
             SpeechVoice = other.SpeechVoice; // WOLFGATE(Voice)
@@ -372,6 +373,7 @@ namespace Content.Shared.Preferences
             BloodColor = other.BloodColor; // WOLFGATE(BloodColour)
             ProteanAccent = other.ProteanAccent; // WOLFGATE(Proteans)
             ProteanPuddle = other.ProteanPuddle; // WOLFGATE(Proteans)
+            KeptSuit = other.KeptSuit.Clone(); // WOLFGATE(Proteans)
             BloodChemistry = other.BloodChemistry; // WOLFGATE(BloodChemistry)
             MessageSound = other.MessageSound; // WOLFGATE(EmoteVoices)
             SpeechVoice = other.SpeechVoice; // WOLFGATE(Voice)
@@ -729,6 +731,7 @@ namespace Content.Shared.Preferences
             if (BloodColor != other.BloodColor) return false; // WOLFGATE(BloodColour)
             if (ProteanAccent != other.ProteanAccent) return false; // WOLFGATE(Proteans)
             if (ProteanPuddle != other.ProteanPuddle) return false; // WOLFGATE(Proteans)
+            if (!KeptSuit.Equals(other.KeptSuit)) return false; // WOLFGATE(Proteans)
             if (BloodChemistry != other.BloodChemistry) return false; // WOLFGATE(BloodChemistry)
             if (ScreamVoice != other.ScreamVoice || LaughVoice != other.LaughVoice) return false; // WOLFGATE(EmoteVoices)
             if (MessageSound != other.MessageSound) return false; // WOLFGATE(EmoteVoices)
@@ -956,6 +959,7 @@ namespace Content.Shared.Preferences
             BloodColor = WGBloodColourRules.Validate(BloodColor); // WOLFGATE(BloodColour)
             ProteanAccent = ProteanAccent?.WithAlpha(1f); // WOLFGATE(Proteans)
             ProteanPuddle = ValidProteanPuddle(ProteanPuddle); // WOLFGATE(Proteans)
+            EnsureKeptSuitValid(prototypeManager); // WOLFGATE(Proteans): plates no longer sold are dropped, and a Protean asks for none
             CombatMusic = WGCombatMusicRules.Validate(CombatMusic, prototypeManager); // WOLFGATE(CombatMusic): unknown and repeated tracks are dropped
 
             // Check if the company exists, if not set to "None"
@@ -1129,6 +1133,7 @@ namespace Content.Shared.Preferences
             hashCode.Add(BloodColor); // WOLFGATE(BloodColour)
             hashCode.Add(ProteanAccent); // WOLFGATE(Proteans)
             hashCode.Add((int) ProteanPuddle); // WOLFGATE(Proteans)
+            hashCode.Add(KeptSuit); // WOLFGATE(Proteans)
             hashCode.Add(BloodChemistry); // WOLFGATE(BloodChemistry)
             hashCode.Add(ScreamVoice); // WOLFGATE(EmoteVoices)
             hashCode.Add(LaughVoice); // WOLFGATE(EmoteVoices)

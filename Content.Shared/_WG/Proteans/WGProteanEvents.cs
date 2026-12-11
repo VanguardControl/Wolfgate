@@ -10,6 +10,10 @@ public sealed partial class WGProteanLurchActionEvent : WorldTargetActionEvent;
 [ByRefEvent]
 public record struct WGProteanCollapsingEvent;
 
+/// <summary>Raised on a Protean after it takes in mass from something it absorbed or was fed.</summary>
+[ByRefEvent]
+public readonly record struct WGProteanFedEvent(EntityUid? Feeder, float Gained);
+
 /// <summary>What a Protean looks like as a puddle, picked in the creator.</summary>
 [Serializable, NetSerializable]
 public enum WGProteanPuddle : byte

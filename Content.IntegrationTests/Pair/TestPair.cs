@@ -7,6 +7,7 @@ using Content.IntegrationTests.Tests.Destructible;
 using Content.IntegrationTests.Tests.DeviceNetwork;
 using Content.IntegrationTests.Tests._WG.Vehicles; // WOLFGATE(Vehicles)
 using Content.IntegrationTests.Tests._WG.WolfChem.Narcotics; // WOLFGATE(WolfChem)
+using Content.IntegrationTests.Tests._WG.Proteans; // WOLFGATE(Proteans)
 using Content.Server.GameTicking;
 using Content.Shared.CCVar;
 using Content.Shared.Players;
@@ -154,6 +155,7 @@ public sealed partial class TestPair : RobustIntegrationTest.TestPair, IAsyncDis
             entSysMan.LoadExtraSystemType<TestDestructibleListenerSystem>();
             entSysMan.LoadExtraSystemType<VehicleEventProbeSystem>(); // WOLFGATE(Vehicles): records the events the vehicle mover raises
             entSysMan.LoadExtraSystemType<RadioProbeSystem>(); // WOLFGATE(WolfChem): records radio sends for the narcotic heat test
+            entSysMan.LoadExtraSystemType<KeptFreedProbeSystem>(); // WOLFGATE(Proteans): records a kept Protean being freed
         };
         return opts;
     }

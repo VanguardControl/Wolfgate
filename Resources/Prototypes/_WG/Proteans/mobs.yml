@@ -1,8 +1,9 @@
 # Not on BaseMobSpeciesOrganic, which brings blood, breathing, wounds and pain; nothing here eats, drinks or breathes.
+# The body alone: seed, mass, collapse. A kept Protean (kept.yml) is only this; a player's adds BaseMobWGProtean's layer.
 - type: entity
   save: false
   parent: [ BaseMobSpecies, MobAtmosStandard, MobFlammable ]
-  id: BaseMobWGProtean
+  id: BaseMobWGProteanBody
   name: Urist McProtean
   abstract: true
   components:
@@ -59,6 +60,28 @@
   - type: WGBiotype
     biotype: Synthetic
   - type: WGProtean
+  - type: WGNanomass
+    absorbBlacklist:
+      components:
+      - IdCard
+      - Pda
+      - NukeDisk
+      - AccessOverrider
+      - DoorRemote
+      - Currency
+      - ShipyardVoucher
+      - Implanter
+  - type: WGNoAugments
+    reason: wg-protean-augments-tab
+    autosurgeonRefuse: wg-protean-autosurgeon-refuse
+
+# What a player brings: plates, being worn, abilities, pets and forms.
+- type: entity
+  save: false
+  parent: BaseMobWGProteanBody
+  id: BaseMobWGProtean
+  abstract: true
+  components:
   - type: WGProteanPatterns
   - type: WGProteanWearable
   - type: WGProteanAbilities
@@ -121,20 +144,6 @@
       MobParrot: WGProteanParrot
       MobBat: WGProteanBat
       MobButterfly: WGProteanButterfly
-  - type: WGNanomass
-    absorbBlacklist:
-      components:
-      - IdCard
-      - Pda
-      - NukeDisk
-      - AccessOverrider
-      - DoorRemote
-      - Currency
-      - ShipyardVoucher
-      - Implanter
-  - type: WGNoAugments
-    reason: wg-protean-augments-tab
-    autosurgeonRefuse: wg-protean-autosurgeon-refuse
 
 - type: entity
   save: false
