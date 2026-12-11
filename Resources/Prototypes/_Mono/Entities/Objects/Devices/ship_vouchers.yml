@@ -800,7 +800,6 @@
     companyName: Colonial
     vessels:
     - Petra
-    # WOLFGATE(Shipyard) START: new CASC T1 ships on the Colonial voucher
+    # WOLFGATE(Shipyard) START: add Bailiff to the Colonial voucher
     - Bailiff
-    - WGRoswell # the Judges' own T1; the guard voucher it was on is no longer issued
     # WOLFGATE END
