@@ -11782,3 +11782,20 @@ Entries:
   id: 100728
   time: '2026-12-11T01:07:26.0000000+00:00'
   url: https://github.com/VanguardControl/Wolfgate/pull/1077
+- author: Happyowl93
+  changes:
+    - type: Add
+      message: >-
+        Wild xenonid hives show on the planet map as an unknown signal until
+        someone reaches them.
+    - type: Add
+      message: >-
+        Ghosts can play Aerumna's wild xenonids, from a hive's brood or out in
+        the wild.
+    - type: Tweak
+      message: >-
+        Aerumna's hive ground and cavern nest are home to the new xenonid
+        castes.
+  id: 100729
+  time: '2026-12-11T11:43:23.0000000+00:00'
+  url: https://github.com/VanguardControl/Wolfgate/pull/1081
