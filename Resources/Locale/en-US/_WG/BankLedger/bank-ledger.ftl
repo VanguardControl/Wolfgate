@@ -51,6 +51,7 @@ wg-bank-ledger-note-hold-up = Hold-up
 wg-bank-ledger-note-scratch-ticket = Scratch ticket
 wg-bank-ledger-note-bounty = Bounty
 wg-bank-ledger-note-contract-owed = Owed contract pay
+wg-bank-ledger-note-order-board = Order board: { $order }
 
 # Staff ledger (Player Panel)
 wg-bank-ledger-admin-button = Bank ledger
