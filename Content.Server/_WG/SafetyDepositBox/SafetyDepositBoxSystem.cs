@@ -425,9 +425,7 @@ public sealed partial class SafetyDepositBoxSystem : EntitySystem
             try
             {
                 Log.Info($"Serializing item: {ToPrettyString(item)}");
-                using var writer = new StringWriter();
-                _loader.TrySaveEntity(item, writer);
-                entityDataList.Add(writer.ToString());
+                entityDataList.Add(SaveStoredItem(item, storageComp));
             }
             catch (Exception ex)
             {
@@ -696,6 +694,7 @@ public sealed partial class SafetyDepositBoxSystem : EntitySystem
             var refused = 0;
             if (TryComp<StorageComponent>(boxEntity, out var storageComp))
             {
+                var loaded = new List<EntityUid>();
                 foreach (var itemData in box.Items)
                 {
                     try
@@ -712,20 +711,15 @@ public sealed partial class SafetyDepositBoxSystem : EntitySystem
                         // Mark item as having been stored in a deposit box
                         EnsureComp<SafetyDepositStoredComponent>(itemEntity);
                         ClearSavedCooldowns(itemEntity);
-
-                        // Insert into storage
-                        if (!_storage.Insert(boxEntity, itemEntity, out _, storageComp: storageComp, playSound: false))
-                        {
-                            DropRefusedItem(player, boxId, boxEntity, itemEntity);
-                            refused++;
-                        }
-
+                        loaded.Add(itemEntity);
                     }
                     catch (Exception ex)
                     {
                         Log.Error($"Failed to deserialize item from safety deposit box {boxId}: {ex}");
                     }
                 }
+
+                refused = PutBackStoredItems(player, boxId, boxEntity, storageComp, loaded);
             }
             else
             {
