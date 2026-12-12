@@ -25,6 +25,7 @@ wg-encounter-distress-adrift = Mayday, mayday. This is {$name}, adrift at {$x}, 
 }
 wg-encounter-zone-warn-label = WARNING ZONE
 wg-encounter-zone-attack-label = ATTACK ZONE
+wg-encounter-marker-attacking = ATTACKING
 wg-encounter-zone-warn-1 = {$intruder}, you are {$distance} metres off a restricted vessel. Divert your course and open the range now.
 wg-encounter-zone-warn-2 = {$intruder}, you are inside our warning zone. Turn away immediately or you will be fired upon.
 wg-encounter-zone-warn-3 = Vessel {$intruder}, this is your warning. Alter course away from us. Do not approach.

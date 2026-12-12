@@ -35,6 +35,10 @@ wg-ads-zone-warn-3 = FINAL NOTICE. {$intruder}, you are {$distance} metres insid
 
 # The query an ADS ship puts over a hail to every other vessel in its zone, the answers it offers, and its replies
 wg-ads-zone-hail-question = DIRECTIVE QUERY. ARE YOU A THREAT TO THE AUTOMATED DEFENSE SYSTEM?
+wg-ads-zone-hail-scanning = SCANNING. STAND BY.
+wg-ads-zone-hail-tajaran = TAJARAN LIFE SIGNS DETECTED ABOARD. VESSEL DECLARED A THREAT. DISARMAMENT DIRECTIVE IN EFFECT.
+wg-ads-zone-hail-hostile-lifeform = HOSTILE LIFEFORM SIGNS DETECTED ABOARD. VESSEL DECLARED A THREAT. DISARMAMENT DIRECTIVE IN EFFECT.
+wg-ads-zone-hail-attacker = PRIOR HOSTILITY RECORD CONFIRMED. VESSEL DECLARED A THREAT. DISARMAMENT DIRECTIVE IN EFFECT.
 wg-ads-zone-hail-yes = YES
 wg-ads-zone-hail-no = NO
 wg-ads-zone-hail-declared = THREAT DECLARED. YOUR VESSEL WILL BE MADE COMBAT-INEFFECTIVE.

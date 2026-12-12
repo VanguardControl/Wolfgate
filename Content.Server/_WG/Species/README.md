@@ -830,6 +830,12 @@ counts toward a Shadekin's light exposure; its drawn light stays client-side.
 - [`Resources/ServerInfo/Guidebook/Mobs/_DV/Feroxi.xml`](../../../Resources/ServerInfo/Guidebook/Mobs/_DV/Feroxi.xml): Feroxi never get thirsty; removed the thirst, "Parched" suffocation and saline drawbacks
 - [`Resources/ServerInfo/Guidebook/Mobs/Shadekin.xml`](../../../Resources/ServerInfo/Guidebook/Mobs/Shadekin.xml): ported from HardLight
 - [`Resources/ServerInfo/Guidebook/Mobs/Skrell.xml`](../../../Resources/ServerInfo/Guidebook/Mobs/Skrell.xml): ported from HardLight
+- [`Resources/ServerInfo/Guidebook/Mobs/Tajaran.xml`](../../../Resources/ServerInfo/Guidebook/Mobs/Tajaran.xml)
+  - pluralize the Tajaran guidebook heading
+  - clarify ADS scans and closed-storage counterplay
+  - add the Tajaran empire and house lore
+  - add the Tajaran lore overview
+  - add Tajaran Mandate and house lore
 - [`Resources/Textures/_Bubber/`](../../../Resources/Textures/_Bubber/): Bubberstation species and marking sprites, ported in
 - [`Resources/Textures/_CD/Mobs/`](../../../Resources/Textures/_CD/Mobs/): Cosmatic Drift mob sprites, ported in
 - [`Resources/Textures/_DV/Mobs/Customization/kitsune/`](../../../Resources/Textures/_DV/Mobs/Customization/kitsune/): Kitsune marking sprites, ported in
