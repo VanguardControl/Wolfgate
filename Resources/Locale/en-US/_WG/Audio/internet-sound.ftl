@@ -74,3 +74,13 @@ cmd-playinternetsoundpa-invalid-args = Expected a grid entity id, a link and an 
 cmd-playinternetsoundpa-invalid-grid = {$grid} isn't a grid.
 cmd-stopinternetsound-desc = Stops the current internet sound for everyone.
 cmd-stopinternetsound-help = Usage: {$command}
+
+# The link to a playing song (#396).
+wg-internet-sound-link-line = Now playing: { $title }
+wg-internet-sound-link-open = Open link
+wg-internet-sound-link-cancel = Cancel
+wg-internet-sound-link-title = Song link
+wg-internet-sound-link-confirm = Open this link from { $host } in your browser?
+cmd-wg_songlink-desc = Opens the link of a song you heard, after asking.
+cmd-wg_songlink-help = Usage: wg_songlink <song number>
+cmd-wg_songlink-unknown = No link for that song.
