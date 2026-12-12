@@ -1,0 +1,28 @@
+{
+ "version": 1,
+ "license": "CC-BY-SA-3.0",
+ "copyright": "Drawn for The Last Light (Wolfgate Moyo project, 2026), built on the RTG (Structures/Power/Generation/rtg.rsi, taken from tgstation at commit https://github.com/tgstation/tgstation/commit/99ed48ce8d3ba7e2d26d68519e05eae277c94685). Moyo look after the RimWorld mod \"Moyo - From the Depth\" by Nemonian, used with permission.",
+ "size": {
+  "x": 32,
+  "y": 32
+ },
+ "states": [
+  {
+   "name": "core"
+  },
+  {
+   "name": "core_unshaded",
+   "delays": [
+    [
+     0.6,
+     0.6,
+     0.6,
+     0.6
+    ]
+   ]
+  },
+  {
+   "name": "core_damaged"
+  }
+ ]
+}

@@ -1,0 +1,22 @@
+{
+    "version": 1,
+    "license": "CC-BY-SA-3.0",
+    "copyright": "Pixel art by the Moyo SS14 art project for Wolfgate (script-drawn, reviewed and approved by Kiki). Approved v3 heavy helmet. The icon is the south worn frame, as a placeholder. Based on art from the RimWorld mod \"Moyo - From the Depth\" by Nemonian, used with permission.",
+    "size": {
+        "x": 32,
+        "y": 32
+    },
+    "states": [
+        {
+            "name": "icon"
+        },
+        {
+            "name": "equipped-HELMET",
+            "directions": 4
+        },
+        {
+            "name": "equipped-HELMET-unshaded",
+            "directions": 4
+        }
+    ]
+}

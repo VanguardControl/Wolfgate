@@ -1,0 +1,59 @@
+# The Last Light's stock: every piece of Moyo gear, in one list. The Keeper's shop and the outfitter vendor both sell
+# from it. LastLightTest fails when a Moyo item is missing here, so new gear can't be forgotten.
+- type: vendingMachineInventory
+  id: WGMoyoOutpostInventory
+  startingInventory:
+    # Abyss wardrobe
+    WGClothingUniformAbyssSuit: 4
+    WGClothingUniformAbyssBasic: 4
+    WGClothingUniformAbyssCommoner: 4
+    WGClothingUniformAbyssCartel: 4
+    WGClothingUniformAbyssSailor: 4
+    WGClothingHandsAbyssGloves: 4
+    WGClothingShoesAbyssThighhighs: 4
+    WGClothingOuterAbyssFormal: 3
+    WGClothingOuterAbyssCartelOvercoat: 3
+    WGClothingNeckAbyssHoodedCloak: 3
+    # Armour and suits
+    WGClothingOuterArmorAbyssScout: 2
+    WGClothingOuterArmorAbyssHeavy: 2
+    WGClothingHeadHelmetAbyssHeavy: 2
+    WGClothingOuterHardsuitAbyss: 2
+    # Arms
+    WGMoyoLaminarBlade: 2
+    # Survival and medicine
+    WGBoxSurvivalMoyo: 4
+    WGDeepBluePack: 6
+    WGFoodMoyoPlasmaRation: 8
+
+# The outfitter at The Last Light. Draws its own power, so the outpost needs no APC for it.
+- type: entity
+  parent: [VendingMachineClothing, BaseStructureDisableAnchoring]
+  id: WGVendingMachineMoyoOutpost
+  # Name and description: Locale/en-US/_WG/MoyoOutpost/outpost.ftl.
+  components:
+  - type: Sprite
+    sprite: _WG/MoyoOutpost/moyo_outfitter.rsi
+    layers:
+    - state: "off"
+      map: ["enum.VendingMachineVisualLayers.Base"]
+    - state: "off"
+      map: ["enum.VendingMachineVisualLayers.BaseUnshaded"]
+      shader: unshaded
+      color: "#96EBFF"
+    - state: panel
+      map: ["enum.WiresVisualLayers.MaintenancePanel"]
+  - type: VendingMachine
+    pack: WGMoyoOutpostInventory
+    canRecolor: true
+    canReturnItems: true
+    offState: off
+    brokenState: broken
+    normalState: normal-unshaded
+    denyState: deny-unshaded
+  - type: ApcPowerReceiver
+    needsPower: false
+  - type: PointLight
+    radius: 1.8
+    energy: 1.6
+    color: "#96EBFF"

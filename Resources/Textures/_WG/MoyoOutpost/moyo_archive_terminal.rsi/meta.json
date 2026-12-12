@@ -1,0 +1,49 @@
+{
+ "version": 1,
+ "license": "CC-BY-SA-3.0",
+ "copyright": "Drawn for The Last Light (Wolfgate Moyo project, 2026), built on the computer (Structures/Machines/computers.rsi, taken from tgstation at commit https://github.com/tgstation/tgstation/commit/bd6873fd4dd6a61d7e46f1d75cd4d90f64c40894). Moyo look after the RimWorld mod \"Moyo - From the Depth\" by Nemonian, used with permission.",
+ "size": {
+  "x": 32,
+  "y": 32
+ },
+ "states": [
+  {
+   "name": "computer",
+   "directions": 4
+  },
+  {
+   "name": "screen",
+   "directions": 4,
+   "delays": [
+    [
+     0.4,
+     0.4,
+     0.4,
+     0.4
+    ],
+    [
+     0.4,
+     0.4,
+     0.4,
+     0.4
+    ],
+    [
+     0.4,
+     0.4,
+     0.4,
+     0.4
+    ],
+    [
+     0.4,
+     0.4,
+     0.4,
+     0.4
+    ]
+   ]
+  },
+  {
+   "name": "broken",
+   "directions": 4
+  }
+ ]
+}

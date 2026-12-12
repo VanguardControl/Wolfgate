@@ -1,0 +1,107 @@
+{
+ "version": 1,
+ "license": "CC-BY-SA-3.0",
+ "copyright": "Drawn by script for the Wolfgate Moyo project, 2026. Based on art from the RimWorld mod \"Moyo - From the Depth\" by Nemonian, used with permission.",
+ "size": {
+  "x": 32,
+  "y": 32
+ },
+ "states": [
+  {
+   "name": "path0"
+  },
+  {
+   "name": "path1"
+  },
+  {
+   "name": "path2"
+  },
+  {
+   "name": "path3"
+  },
+  {
+   "name": "path4"
+  },
+  {
+   "name": "path5"
+  },
+  {
+   "name": "path6"
+  },
+  {
+   "name": "path7"
+  },
+  {
+   "name": "path8"
+  },
+  {
+   "name": "path9"
+  },
+  {
+   "name": "path10"
+  },
+  {
+   "name": "path11"
+  },
+  {
+   "name": "path12"
+  },
+  {
+   "name": "path13"
+  },
+  {
+   "name": "path14"
+  },
+  {
+   "name": "path15"
+  },
+  {
+   "name": "dead0"
+  },
+  {
+   "name": "dead1"
+  },
+  {
+   "name": "dead2"
+  },
+  {
+   "name": "dead3"
+  },
+  {
+   "name": "dead4"
+  },
+  {
+   "name": "dead5"
+  },
+  {
+   "name": "dead6"
+  },
+  {
+   "name": "dead7"
+  },
+  {
+   "name": "dead8"
+  },
+  {
+   "name": "dead9"
+  },
+  {
+   "name": "dead10"
+  },
+  {
+   "name": "dead11"
+  },
+  {
+   "name": "dead12"
+  },
+  {
+   "name": "dead13"
+  },
+  {
+   "name": "dead14"
+  },
+  {
+   "name": "dead15"
+  }
+ ]
+}

@@ -1,0 +1,29 @@
+{
+ "version": 1,
+ "license": "CC-BY-SA-3.0",
+ "copyright": "Repainted for the Wolfgate Moyo project, 2026, from Structures/Storage/Crates/generic.rsi (created by EmoGarbage404 for Space Station 14). Moyo colours after the RimWorld mod \"Moyo - From the Depth\" by Nemonian, used with permission.",
+ "size": {
+  "x": 32,
+  "y": 32
+ },
+ "states": [
+  {
+   "name": "icon"
+  },
+  {
+   "name": "base"
+  },
+  {
+   "name": "closed"
+  },
+  {
+   "name": "open"
+  },
+  {
+   "name": "welded"
+  },
+  {
+   "name": "broken"
+  }
+ ]
+}

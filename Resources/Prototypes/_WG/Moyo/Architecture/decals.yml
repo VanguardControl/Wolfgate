@@ -1,0 +1,33 @@
+# Moyo floor markings.
+
+- type: decal
+  id: WGMoyoDecalMarkChevron
+  tags: ["moyo"]
+  defaultCleanable: false
+  sprite:
+    sprite: _WG/Moyo/Architecture/decals.rsi
+    state: mark_chevron
+
+- type: decal
+  id: WGMoyoDecalMarkStripe
+  tags: ["moyo"]
+  defaultCleanable: false
+  sprite:
+    sprite: _WG/Moyo/Architecture/decals.rsi
+    state: mark_stripe
+
+- type: decal
+  id: WGMoyoDecalMarkCorner
+  tags: ["moyo"]
+  defaultCleanable: false
+  sprite:
+    sprite: _WG/Moyo/Architecture/decals.rsi
+    state: mark_corner
+
+- type: decal
+  id: WGMoyoDecalMarkLens
+  tags: ["moyo"]
+  defaultCleanable: false
+  sprite:
+    sprite: _WG/Moyo/Architecture/decals.rsi
+    state: mark_lens

@@ -1,0 +1,114 @@
+# Moyo hull walls (the architecture kit). They join by the fork's Bitmask smoothing (_WG/BitmaskWalls).
+
+- type: entity
+  abstract: true
+  parent: BaseWallTierOne
+  id: WGMoyoBaseHull
+  components:
+  - type: IconSmooth
+    key: walls
+    mode: Bitmask
+    base: wall-
+  - type: RCDDeconstructable
+    cost: 6
+    delay: 8
+    fx: EffectRCDDeconstruct8
+
+- type: entity
+  parent: WGMoyoBaseHull
+  id: WGMoyoHullRoyal
+  components:
+  - type: Sprite
+    sprite: _WG/Moyo/Architecture/hull_royal.rsi
+    state: wall-0
+  - type: Icon
+    sprite: _WG/Moyo/Architecture/hull_royal.rsi
+    state: full
+
+- type: entity
+  parent: WGMoyoBaseHull
+  id: WGMoyoHullRoyalWornA
+  components:
+  - type: Sprite
+    sprite: _WG/Moyo/Architecture/hull_royal_worn_a.rsi
+    state: wall-0
+  - type: Icon
+    sprite: _WG/Moyo/Architecture/hull_royal_worn_a.rsi
+    state: full
+
+- type: entity
+  parent: WGMoyoBaseHull
+  id: WGMoyoHullRoyalWornB
+  components:
+  - type: Sprite
+    sprite: _WG/Moyo/Architecture/hull_royal_worn_b.rsi
+    state: wall-0
+  - type: Icon
+    sprite: _WG/Moyo/Architecture/hull_royal_worn_b.rsi
+    state: full
+
+- type: entity
+  parent: WGMoyoBaseHull
+  id: WGMoyoHullNavy
+  components:
+  - type: Sprite
+    sprite: _WG/Moyo/Architecture/hull_navy.rsi
+    state: wall-0
+  - type: Icon
+    sprite: _WG/Moyo/Architecture/hull_navy.rsi
+    state: full
+
+- type: entity
+  parent: WGMoyoBaseHull
+  id: WGMoyoHullNavyWornA
+  components:
+  - type: Sprite
+    sprite: _WG/Moyo/Architecture/hull_navy_worn_a.rsi
+    state: wall-0
+  - type: Icon
+    sprite: _WG/Moyo/Architecture/hull_navy_worn_a.rsi
+    state: full
+
+- type: entity
+  parent: WGMoyoBaseHull
+  id: WGMoyoHullNavyWornB
+  components:
+  - type: Sprite
+    sprite: _WG/Moyo/Architecture/hull_navy_worn_b.rsi
+    state: wall-0
+  - type: Icon
+    sprite: _WG/Moyo/Architecture/hull_navy_worn_b.rsi
+    state: full
+
+- type: entity
+  parent: WGMoyoBaseHull
+  id: WGMoyoHullCommoner
+  components:
+  - type: Sprite
+    sprite: _WG/Moyo/Architecture/hull_commoner.rsi
+    state: wall-0
+  - type: Icon
+    sprite: _WG/Moyo/Architecture/hull_commoner.rsi
+    state: full
+
+- type: entity
+  parent: WGMoyoBaseHull
+  id: WGMoyoHullCommonerWornA
+  components:
+  - type: Sprite
+    sprite: _WG/Moyo/Architecture/hull_commoner_worn_a.rsi
+    state: wall-0
+  - type: Icon
+    sprite: _WG/Moyo/Architecture/hull_commoner_worn_a.rsi
+    state: full
+
+- type: entity
+  parent: WGMoyoBaseHull
+  id: WGMoyoHullCommonerWornB
+  components:
+  - type: Sprite
+    sprite: _WG/Moyo/Architecture/hull_commoner_worn_b.rsi
+    state: wall-0
+  - type: Icon
+    sprite: _WG/Moyo/Architecture/hull_commoner_worn_b.rsi
+    state: full

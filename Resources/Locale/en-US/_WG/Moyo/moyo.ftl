@@ -222,6 +222,12 @@ ent-WGMoyoLaminarBlade = laminar cartel blade
 ent-WGClothingOuterArmorAbyssScout = abyssal scout armour
     .desc = Scout armour that trades protection for mobility, cut for a Moyo with a large open midriff for cooling. Other species will find it breezy. Do not get shot in this. Made in the Abyss.
 
+ent-WGClothingOuterArmorAbyssHeavy = abyssal heavy armour
+    .desc = Smooth, layered plate cut for a Moyo, with vents along the sides so the wearer can shed heat. It turns blades and blows well but bullets less so, and it weighs you down. Made in the Abyss.
+
+ent-WGClothingHeadHelmetAbyssHeavy = abyssal heavy helmet
+    .desc = A rounded helmet to match the abyssal heavy armour, with a glowing visor line. Made in the Abyss.
+
 # The art project's outfits (Entities/Clothing/outfits.yml), sold by the ClothesMate.
 ent-WGClothingUniformAbyssBasic = abyss basic bodysuit
     .desc = A navy high-cut bodysuit with a cyan collar. Made in the Abyss.

@@ -1,0 +1,20 @@
+{
+ "version": 1,
+ "license": "CC-BY-SA-3.0",
+ "copyright": "Repainted for the Wolfgate Moyo project, 2026, from the water tank in Structures/Storage/tanks.rsi (taken from tgstation via Skyrat-tg). Moyo colours after the RimWorld mod \"Moyo - From the Depth\" by Nemonian, used with permission.",
+ "size": {
+  "x": 32,
+  "y": 32
+ },
+ "states": [
+  {
+   "name": "tank"
+  },
+  {
+   "name": "tank_unshaded"
+  },
+  {
+   "name": "tank_broken"
+  }
+ ]
+}

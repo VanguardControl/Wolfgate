@@ -1,0 +1,19 @@
+{
+ "version": 1,
+ "license": "CC-BY-SA-3.0",
+ "copyright": "Drawn for The Last Light (Wolfgate Moyo project, 2026), built on the marble stand by prazat911 (ADT Structures/Decoration/marble_structures/marble_stand.rsi). Moyo look after the RimWorld mod \"Moyo - From the Depth\" by Nemonian, used with permission.",
+ "size": {
+  "x": 32,
+  "y": 32
+ },
+ "states": [
+  {
+   "name": "lectern",
+   "directions": 4
+  },
+  {
+   "name": "lectern_unshaded",
+   "directions": 4
+  }
+ ]
+}

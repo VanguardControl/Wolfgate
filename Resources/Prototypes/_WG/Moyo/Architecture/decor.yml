@@ -1,0 +1,45 @@
+# Moyo decor.
+
+- type: entity
+  parent: WGMoyoBaseFlatDecor
+  id: WGMoyoKelp1
+  components:
+  - type: Sprite
+    sprite: _WG/Moyo/Architecture/kelp.rsi
+    layers:
+    - state: kelp_1
+    - state: kelp_1_unshaded
+      shader: unshaded
+
+- type: entity
+  parent: WGMoyoBaseFlatDecor
+  id: WGMoyoKelp2
+  components:
+  - type: Sprite
+    sprite: _WG/Moyo/Architecture/kelp.rsi
+    layers:
+    - state: kelp_2
+    - state: kelp_2_unshaded
+      shader: unshaded
+
+- type: entity
+  parent: WGMoyoBaseFlatDecor
+  id: WGMoyoKelp3
+  components:
+  - type: Sprite
+    sprite: _WG/Moyo/Architecture/kelp.rsi
+    layers:
+    - state: kelp_3
+    - state: kelp_3_unshaded
+      shader: unshaded
+
+- type: entity
+  parent: WGMoyoBaseFlatDecor
+  id: WGMoyoKelp4
+  components:
+  - type: Sprite
+    sprite: _WG/Moyo/Architecture/kelp.rsi
+    layers:
+    - state: kelp_4
+    - state: kelp_4_unshaded
+      shader: unshaded

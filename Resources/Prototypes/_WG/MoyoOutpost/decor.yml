@@ -1,0 +1,92 @@
+# Armour stands in the outfitter: a Moyo glass dress form wearing one piece of the gear. Display only; the gear itself
+# is sold at the vendor. The glow art is a white master, tinted here.
+- type: entity
+  abstract: true
+  parent: WGMoyoBaseDecor
+  id: WGMoyoOutpostBaseArmourStand
+  components:
+  - type: Sprite
+    sprite: _WG/MoyoOutpost/moyo_armour_stand.rsi
+    layers:
+    - state: stand
+    - state: stand_unshaded
+      shader: unshaded
+      color: "#96EBFF"
+
+- type: entity
+  parent: WGMoyoOutpostBaseArmourStand
+  id: WGMoyoOutpostArmourStandHeavy
+  components:
+  - type: Sprite
+    layers:
+    - state: stand
+    - state: stand_unshaded
+      shader: unshaded
+      color: "#96EBFF"
+    - state: heavy
+
+- type: entity
+  parent: WGMoyoOutpostBaseArmourStand
+  id: WGMoyoOutpostArmourStandScout
+  components:
+  - type: Sprite
+    layers:
+    - state: stand
+    - state: stand_unshaded
+      shader: unshaded
+      color: "#96EBFF"
+    - state: scout
+
+- type: entity
+  parent: WGMoyoOutpostBaseArmourStand
+  id: WGMoyoOutpostArmourStandHardsuit
+  components:
+  - type: Sprite
+    layers:
+    - state: stand
+    - state: stand_unshaded
+      shader: unshaded
+      color: "#96EBFF"
+    - state: hardsuit
+
+- type: entity
+  parent: WGMoyoOutpostBaseArmourStand
+  id: WGMoyoOutpostArmourStandFormal
+  components:
+  - type: Sprite
+    layers:
+    - state: stand
+    - state: stand_unshaded
+      shader: unshaded
+      color: "#96EBFF"
+    - state: formal
+
+# The deep-core generator in the utility room. Set dressing: the outpost's machines draw their own power.
+- type: entity
+  parent: WGMoyoBaseDecor
+  id: WGMoyoOutpostGenerator
+  components:
+  - type: Sprite
+    sprite: _WG/MoyoOutpost/moyo_generator.rsi
+    layers:
+    - state: core
+    - state: core_unshaded
+      shader: unshaded
+      color: "#96EBFF"
+  - type: PointLight
+    color: "#96EBFF"
+    radius: 2.2
+    energy: 0.8
+
+# The station's name plaque, one at each walkway entrance.
+- type: entity
+  parent: BaseSign
+  id: WGMoyoOutpostNamePlaque
+  components:
+  - type: Sprite
+    sprite: _WG/MoyoOutpost/moyo_name_plaque.rsi
+    layers:
+    - state: plaque
+    - state: plaque_unshaded
+      shader: unshaded
+      color: "#96EBFF"

@@ -1,0 +1,20 @@
+{
+ "version": 1,
+ "license": "CC-BY-SA-3.0",
+ "copyright": "Repainted for the Wolfgate Moyo project, 2026, from Structures/Piping/Atmospherics/Portable/portable_scrubber.rsi (taken from tgstation, modified by Rane). Moyo colours after the RimWorld mod \"Moyo - From the Depth\" by Nemonian, used with permission.",
+ "size": {
+  "x": 32,
+  "y": 32
+ },
+ "states": [
+  {
+   "name": "pump"
+  },
+  {
+   "name": "pump_unshaded"
+  },
+  {
+   "name": "pump_broken"
+  }
+ ]
+}

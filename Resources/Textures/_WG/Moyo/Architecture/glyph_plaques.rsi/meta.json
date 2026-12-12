@@ -1,0 +1,83 @@
+{
+ "version": 1,
+ "license": "CC-BY-SA-3.0",
+ "copyright": "Drawn by script for the Wolfgate Moyo project, 2026. Based on art from the RimWorld mod \"Moyo - From the Depth\" by Nemonian, used with permission.",
+ "size": {
+  "x": 32,
+  "y": 32
+ },
+ "states": [
+  {
+   "name": "dock"
+  },
+  {
+   "name": "dock_unshaded"
+  },
+  {
+   "name": "dock_worn"
+  },
+  {
+   "name": "rest"
+  },
+  {
+   "name": "rest_unshaded"
+  },
+  {
+   "name": "rest_worn"
+  },
+  {
+   "name": "water"
+  },
+  {
+   "name": "water_unshaded"
+  },
+  {
+   "name": "water_worn"
+  },
+  {
+   "name": "forge"
+  },
+  {
+   "name": "forge_unshaded"
+  },
+  {
+   "name": "forge_worn"
+  },
+  {
+   "name": "store"
+  },
+  {
+   "name": "store_unshaded"
+  },
+  {
+   "name": "store_worn"
+  },
+  {
+   "name": "danger"
+  },
+  {
+   "name": "danger_unshaded"
+  },
+  {
+   "name": "danger_worn"
+  },
+  {
+   "name": "up"
+  },
+  {
+   "name": "up_unshaded"
+  },
+  {
+   "name": "up_worn"
+  },
+  {
+   "name": "down"
+  },
+  {
+   "name": "down_unshaded"
+  },
+  {
+   "name": "down_worn"
+  }
+ ]
+}

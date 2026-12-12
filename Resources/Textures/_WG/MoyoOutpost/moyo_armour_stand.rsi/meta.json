@@ -1,0 +1,29 @@
+{
+ "version": 1,
+ "license": "CC-BY-SA-3.0",
+ "copyright": "Drawn for The Last Light (Wolfgate Moyo project, 2026), built on the mannequin by BombasterDS (Structures/Decoration/mannequin.rsi). Dressed states show the worn sprites of the abyssal heavy armour and helmet (Moyo SS14 art project, approved by Kiki), abyssal scout armour and formal coat (Crumpaloo, commissioned for Wolfgate), abyssal hardsuit (SUI) and its helmet (Kiki). Moyo look after the RimWorld mod \"Moyo - From the Depth\" by Nemonian, used with permission.",
+ "size": {
+  "x": 32,
+  "y": 32
+ },
+ "states": [
+  {
+   "name": "stand"
+  },
+  {
+   "name": "stand_unshaded"
+  },
+  {
+   "name": "heavy"
+  },
+  {
+   "name": "scout"
+  },
+  {
+   "name": "hardsuit"
+  },
+  {
+   "name": "formal"
+  }
+ ]
+}

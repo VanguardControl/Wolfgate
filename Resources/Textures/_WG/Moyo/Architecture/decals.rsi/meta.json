@@ -1,0 +1,83 @@
+{
+ "version": 1,
+ "license": "CC-BY-SA-3.0",
+ "copyright": "Drawn by script for the Wolfgate Moyo project, 2026. Based on art from the RimWorld mod \"Moyo - From the Depth\" by Nemonian, used with permission.",
+ "size": {
+  "x": 32,
+  "y": 32
+ },
+ "states": [
+  {
+   "name": "silt_1"
+  },
+  {
+   "name": "silt_2"
+  },
+  {
+   "name": "silt_3"
+  },
+  {
+   "name": "silt_4"
+  },
+  {
+   "name": "silt_5"
+  },
+  {
+   "name": "silt_6"
+  },
+  {
+   "name": "stain_1"
+  },
+  {
+   "name": "stain_2"
+  },
+  {
+   "name": "stain_3"
+  },
+  {
+   "name": "stain_4"
+  },
+  {
+   "name": "crack_1"
+  },
+  {
+   "name": "crack_2"
+  },
+  {
+   "name": "crack_3"
+  },
+  {
+   "name": "crack_4"
+  },
+  {
+   "name": "scorch_1"
+  },
+  {
+   "name": "scorch_2"
+  },
+  {
+   "name": "rubble_1"
+  },
+  {
+   "name": "rubble_2"
+  },
+  {
+   "name": "rubble_3"
+  },
+  {
+   "name": "rubble_4"
+  },
+  {
+   "name": "mark_chevron"
+  },
+  {
+   "name": "mark_stripe"
+  },
+  {
+   "name": "mark_corner"
+  },
+  {
+   "name": "mark_lens"
+  }
+ ]
+}

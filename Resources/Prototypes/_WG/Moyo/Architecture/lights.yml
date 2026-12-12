@@ -1,0 +1,125 @@
+# Moyo lights. Wall lights stand on the floor tile and draw on the wall above (offset 0, 1), like the stock ones.
+
+- type: entity
+  parent: AlwaysPoweredWallLight
+  id: WGMoyoWallLightCyan
+  components:
+  - type: Sprite
+    sprite: _WG/Moyo/Architecture/wall_light_cyan.rsi
+  - type: PointLight
+    color: "#96EBFF"
+    radius: 4.5
+    energy: 0.9
+    offset: "0, 0.495"
+
+- type: entity
+  parent: AlwaysPoweredWallLight
+  id: WGMoyoWallLightViolet
+  components:
+  - type: Sprite
+    sprite: _WG/Moyo/Architecture/wall_light_violet.rsi
+  - type: PointLight
+    color: "#D796FF"
+    radius: 4.5
+    energy: 0.9
+    offset: "0, 0.495"
+
+- type: entity
+  parent: WGMoyoBaseDecor
+  id: WGMoyoOrbLampCyan
+  components:
+  - type: Sprite
+    sprite: _WG/Moyo/Architecture/orb_lamp.rsi
+    layers:
+    - state: base
+    - state: glow
+      shader: unshaded
+  - type: PointLight
+    color: "#96EBFF"
+    radius: 3.5
+    energy: 0.8
+    offset: "0, 0.25"
+
+- type: entity
+  parent: WGMoyoBaseDecor
+  id: WGMoyoOrbLampViolet
+  components:
+  - type: Sprite
+    sprite: _WG/Moyo/Architecture/orb_lamp.rsi
+    layers:
+    - state: base
+    - state: glow_violet
+      shader: unshaded
+  - type: PointLight
+    color: "#D796FF"
+    radius: 3.5
+    energy: 0.8
+    offset: "0, 0.25"
+
+- type: entity
+  id: WGMoyoGlowPathCyan
+  placement:
+    mode: SnapgridCenter
+  components:
+  - type: Transform
+    anchored: true
+  - type: Clickable
+  - type: Sprite
+    drawdepth: FloorObjects
+    sprite: _WG/Moyo/Architecture/glow_path_cyan.rsi
+    layers:
+    - state: path0
+      shader: unshaded
+  - type: Icon
+    sprite: _WG/Moyo/Architecture/glow_path_cyan.rsi
+    state: path12
+  - type: IconSmooth
+    key: WGMoyoGlowPath
+    mode: CardinalFlags
+    base: path
+  - type: Physics
+    bodyType: Static
+    canCollide: false
+  - type: Fixtures
+    fixtures:
+      fix1:
+        shape:
+          !type:PhysShapeAabb {}
+  - type: PointLight
+    color: "#96EBFF"
+    radius: 1.5
+    energy: 0.3
+
+- type: entity
+  id: WGMoyoGlowPathViolet
+  placement:
+    mode: SnapgridCenter
+  components:
+  - type: Transform
+    anchored: true
+  - type: Clickable
+  - type: Sprite
+    drawdepth: FloorObjects
+    sprite: _WG/Moyo/Architecture/glow_path_violet.rsi
+    layers:
+    - state: path0
+      shader: unshaded
+  - type: Icon
+    sprite: _WG/Moyo/Architecture/glow_path_violet.rsi
+    state: path12
+  - type: IconSmooth
+    key: WGMoyoGlowPath
+    mode: CardinalFlags
+    base: path
+  - type: Physics
+    bodyType: Static
+    canCollide: false
+  - type: Fixtures
+    fixtures:
+      fix1:
+        shape:
+          !type:PhysShapeAabb {}
+  - type: PointLight
+    color: "#D796FF"
+    radius: 1.5
+    energy: 0.3

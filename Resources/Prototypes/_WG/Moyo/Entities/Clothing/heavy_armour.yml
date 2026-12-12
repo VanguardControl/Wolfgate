@@ -1,0 +1,55 @@
+# Abyssal heavy armour and helmet (the approved v3 mock-up, Textures/_WG/Moyo/Clothing/.../abyss_heavy_*.rsi). A sidegrade
+# to the armour vest: harder against blades and blows, softer against bullets and heat, and slower. Vented like all
+# abyssal gear, so it insulates nothing. The glow trim is its own unshaded layer.
+- type: entity
+  parent: ClothingOuterArmorBase
+  id: WGClothingOuterArmorAbyssHeavy
+  # Name and description: Locale/en-US/_WG/Moyo/moyo.ftl.
+  components:
+  - type: Sprite
+    sprite: _WG/Moyo/Clothing/OuterClothing/abyss_heavy_armour.rsi
+  - type: Clothing
+    sprite: _WG/Moyo/Clothing/OuterClothing/abyss_heavy_armour.rsi
+    clothingVisuals:
+      outerClothing:
+      - state: equipped-OUTERCLOTHING
+      - state: equipped-OUTERCLOTHING-unshaded
+        shader: unshaded
+  - type: Armor
+    coverage: [ Torso, Arm, Leg ]
+    modifiers:
+      coefficients:
+        Blunt: 0.5
+        Slash: 0.5
+        Piercing: 0.7
+        Heat: 0.85
+        Caustic: 0.9
+  - type: ClothingSpeedModifier
+    walkModifier: 0.9
+    sprintModifier: 0.9
+  - type: TemperatureProtection
+    heatingCoefficient: 1
+    coolingCoefficient: 1
+
+- type: entity
+  parent: ClothingHeadHelmetBase
+  id: WGClothingHeadHelmetAbyssHeavy
+  # Name and description: Locale/en-US/_WG/Moyo/moyo.ftl.
+  components:
+  - type: Sprite
+    sprite: _WG/Moyo/Clothing/Head/abyss_heavy_helmet.rsi
+  - type: Clothing
+    sprite: _WG/Moyo/Clothing/Head/abyss_heavy_helmet.rsi
+    clothingVisuals:
+      head:
+      - state: equipped-HELMET
+      - state: equipped-HELMET-unshaded
+        shader: unshaded
+  - type: Armor
+    coverage: [ Head ]
+    modifiers:
+      coefficients:
+        Blunt: 0.85
+        Slash: 0.85
+        Piercing: 0.95
+        Heat: 0.95

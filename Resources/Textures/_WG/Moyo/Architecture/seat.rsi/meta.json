@@ -1,0 +1,23 @@
+{
+ "version": 1,
+ "license": "CC-BY-SA-3.0",
+ "copyright": "Repainted for the Wolfgate Moyo project, 2026, from the pilot seat (\"shuttle\") in Structures/Furniture/chairs.rsi (taken from tgstation, commit 11402f6ae62facc2e8bcfa1f8ef5353b26663278). Moyo colours after the RimWorld mod \"Moyo - From the Depth\" by Nemonian, used with permission.",
+ "size": {
+  "x": 32,
+  "y": 32
+ },
+ "states": [
+  {
+   "name": "seat",
+   "directions": 4
+  },
+  {
+   "name": "seat_unshaded",
+   "directions": 4
+  },
+  {
+   "name": "seat_broken",
+   "directions": 4
+  }
+ ]
+}

@@ -1,0 +1,130 @@
+# Moyo viewports and portholes. They join the hull walls.
+
+- type: entity
+  parent: Window
+  id: WGMoyoViewportRoyal
+  components:
+  - type: Sprite
+    sprite: _WG/Moyo/Architecture/viewport_royal.rsi
+    state: wall-0
+  - type: Icon
+    sprite: _WG/Moyo/Architecture/viewport_royal.rsi
+    state: full
+  - type: IconSmooth
+    key: walls
+    mode: Bitmask
+    base: wall-
+  - type: DamageVisuals
+    thresholds: [5, 10, 20]
+    damageDivisor: 2
+    trackAllDamage: true
+    damageOverlay:
+      sprite: _WG/Moyo/Architecture/glass_cracks.rsi
+
+- type: entity
+  parent: Window
+  id: WGMoyoPortholeRoyal
+  components:
+  - type: Sprite
+    sprite: _WG/Moyo/Architecture/porthole_royal.rsi
+    state: wall-0
+  - type: Icon
+    sprite: _WG/Moyo/Architecture/porthole_royal.rsi
+    state: full
+  - type: IconSmooth
+    key: walls
+    mode: Bitmask
+    base: wall-
+  - type: DamageVisuals
+    thresholds: [5, 10, 20]
+    damageDivisor: 2
+    trackAllDamage: true
+    damageOverlay:
+      sprite: _WG/Moyo/Architecture/glass_cracks.rsi
+  - type: Occluder
+
+- type: entity
+  parent: Window
+  id: WGMoyoViewportNavy
+  components:
+  - type: Sprite
+    sprite: _WG/Moyo/Architecture/viewport_navy.rsi
+    state: wall-0
+  - type: Icon
+    sprite: _WG/Moyo/Architecture/viewport_navy.rsi
+    state: full
+  - type: IconSmooth
+    key: walls
+    mode: Bitmask
+    base: wall-
+  - type: DamageVisuals
+    thresholds: [5, 10, 20]
+    damageDivisor: 2
+    trackAllDamage: true
+    damageOverlay:
+      sprite: _WG/Moyo/Architecture/glass_cracks.rsi
+
+- type: entity
+  parent: Window
+  id: WGMoyoPortholeNavy
+  components:
+  - type: Sprite
+    sprite: _WG/Moyo/Architecture/porthole_navy.rsi
+    state: wall-0
+  - type: Icon
+    sprite: _WG/Moyo/Architecture/porthole_navy.rsi
+    state: full
+  - type: IconSmooth
+    key: walls
+    mode: Bitmask
+    base: wall-
+  - type: DamageVisuals
+    thresholds: [5, 10, 20]
+    damageDivisor: 2
+    trackAllDamage: true
+    damageOverlay:
+      sprite: _WG/Moyo/Architecture/glass_cracks.rsi
+  - type: Occluder
+
+- type: entity
+  parent: Window
+  id: WGMoyoViewportCommoner
+  components:
+  - type: Sprite
+    sprite: _WG/Moyo/Architecture/viewport_commoner.rsi
+    state: wall-0
+  - type: Icon
+    sprite: _WG/Moyo/Architecture/viewport_commoner.rsi
+    state: full
+  - type: IconSmooth
+    key: walls
+    mode: Bitmask
+    base: wall-
+  - type: DamageVisuals
+    thresholds: [5, 10, 20]
+    damageDivisor: 2
+    trackAllDamage: true
+    damageOverlay:
+      sprite: _WG/Moyo/Architecture/glass_cracks.rsi
+
+- type: entity
+  parent: Window
+  id: WGMoyoPortholeCommoner
+  components:
+  - type: Sprite
+    sprite: _WG/Moyo/Architecture/porthole_commoner.rsi
+    state: wall-0
+  - type: Icon
+    sprite: _WG/Moyo/Architecture/porthole_commoner.rsi
+    state: full
+  - type: IconSmooth
+    key: walls
+    mode: Bitmask
+    base: wall-
+  - type: DamageVisuals
+    thresholds: [5, 10, 20]
+    damageDivisor: 2
+    trackAllDamage: true
+    damageOverlay:
+      sprite: _WG/Moyo/Architecture/glass_cracks.rsi
+  - type: Occluder

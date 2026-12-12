@@ -1,0 +1,19 @@
+{
+ "version": 1,
+ "license": "CC-BY-SA-3.0",
+ "copyright": "Drawn for The Last Light (Wolfgate Moyo project, 2026), built on the bookshelf (Structures/Furniture/bookshelf.rsi, taken from CEV-Eris at commit https://github.com/discordia-space/CEV-Eris/commit/f777c8ddf7a529b002df17909566d5d93b8ad201 and edited by Kit0vras). Moyo look after the RimWorld mod \"Moyo - From the Depth\" by Nemonian, used with permission.",
+ "size": {
+  "x": 32,
+  "y": 32
+ },
+ "states": [
+  {
+   "name": "shelf",
+   "directions": 4
+  },
+  {
+   "name": "shelf_unshaded",
+   "directions": 4
+  }
+ ]
+}

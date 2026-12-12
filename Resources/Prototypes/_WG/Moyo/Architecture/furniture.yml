@@ -1,0 +1,413 @@
+# Moyo furniture, consoles and glyph plaques.
+
+- type: entity
+  abstract: true
+  parent: BaseStructure
+  id: WGMoyoBaseDecor
+  components:
+  - type: Sprite
+    drawdepth: Objects
+  - type: Rotatable
+  - type: Damageable
+    damageContainer: StructuralInorganic
+    damageModifierSet: Metallic
+  - type: Destructible
+    thresholds:
+    - trigger:
+        !type:DamageTrigger
+        damage: 100
+      behaviors:
+      - !type:DoActsBehavior
+        acts: [ "Destruction" ]
+
+- type: entity
+  abstract: true
+  parent: WGMoyoBaseDecor
+  id: WGMoyoBaseFlatDecor
+  components:
+  - type: Physics
+    bodyType: Static
+    canCollide: false
+
+- type: entity
+  parent: BaseComputer
+  id: WGMoyoConsole
+  components:
+  - type: Sprite
+    sprite: _WG/Moyo/Architecture/console.rsi
+    layers:
+    - map: ["computerLayerBody"]
+      state: computer
+    - map: ["computerLayerKeyboard"]
+      state: keyboard
+    - map: ["computerLayerScreen"]
+      state: screen
+    - map: ["computerLayerKeys"]
+      state: keys
+    - map: [ "enum.WiresVisualLayers.MaintenancePanel" ]
+      state: panel_open
+  - type: ApcPowerReceiver
+    needsPower: false
+  - type: PointLight
+    color: "#78C8FF"
+    radius: 1.8
+    energy: 0.4
+
+- type: entity
+  parent: ChairBase
+  id: WGMoyoSeat
+  components:
+  - type: Sprite
+    sprite: _WG/Moyo/Architecture/seat.rsi
+    layers:
+    - state: seat
+    - state: seat_unshaded
+      shader: unshaded
+
+- type: entity
+  parent: TableBase
+  id: WGMoyoTableRound
+  components:
+  - type: Sprite
+    sprite: _WG/Moyo/Architecture/table_round.rsi
+    layers:
+    - state: table
+    - state: table_unshaded
+      shader: unshaded
+  - type: Icon
+    sprite: _WG/Moyo/Architecture/table_round.rsi
+    state: table
+  - type: IconSmooth
+    key: WGMoyoTableRound
+    mode: NoSprite
+
+- type: entity
+  parent: TableBase
+  id: WGMoyoTableLong
+  components:
+  - type: Sprite
+    sprite: _WG/Moyo/Architecture/table_long.rsi
+  - type: Icon
+    sprite: _WG/Moyo/Architecture/table_long.rsi
+    state: full
+  - type: IconSmooth
+    key: WGMoyoTableLong
+    base: state_
+
+- type: entity
+  parent: Bed
+  id: WGMoyoRestPod
+  components:
+  - type: Sprite
+    sprite: _WG/Moyo/Architecture/rest_pod.rsi
+    state: pod
+    noRot: true # one-way art, like the stock bed
+    layers:
+    - state: pod
+    - state: pod_unshaded
+      shader: unshaded
+  - type: Transform
+    noRot: false
+
+- type: entity
+  parent: CrateBaseWeldable
+  id: WGMoyoContainer
+  components:
+  - type: Icon
+    sprite: _WG/Moyo/Architecture/container.rsi
+    state: icon
+  - type: Sprite
+    sprite: _WG/Moyo/Architecture/container.rsi
+    layers:
+    - state: base
+      map: ["enum.StorageVisualLayers.Base"]
+    - state: closed
+      map: ["enum.StorageVisualLayers.Door"]
+    - state: welded
+      visible: false
+      map: ["enum.WeldableLayers.BaseWelded"]
+    - state: paper
+      sprite: Structures/Storage/Crates/labels.rsi
+      map: ["enum.PaperLabelVisuals.Layer"]
+
+- type: entity
+  parent: WGMoyoBaseDecor
+  id: WGMoyoTank
+  components:
+  - type: Sprite
+    sprite: _WG/Moyo/Architecture/tank_deepblue.rsi
+    layers:
+    - state: tank
+    - state: tank_unshaded
+      shader: unshaded
+  - type: PointLight
+    color: "#6EAAFF"
+    radius: 2.2
+    energy: 0.5
+
+- type: entity
+  parent: WGMoyoBaseDecor
+  id: WGMoyoPump
+  components:
+  - type: Sprite
+    sprite: _WG/Moyo/Architecture/pump.rsi
+    layers:
+    - state: pump
+    - state: pump_unshaded
+      shader: unshaded
+
+- type: entity
+  parent: BaseSign
+  id: WGMoyoPlaqueDockCyan
+  components:
+  - type: Sprite
+    sprite: _WG/Moyo/Architecture/glyph_plaques.rsi
+    layers:
+    - state: dock
+    - state: dock_unshaded
+      shader: unshaded
+      color: "#96EBFF"
+
+- type: entity
+  parent: BaseSign
+  id: WGMoyoPlaqueDockViolet
+  components:
+  - type: Sprite
+    sprite: _WG/Moyo/Architecture/glyph_plaques.rsi
+    layers:
+    - state: dock
+    - state: dock_unshaded
+      shader: unshaded
+      color: "#D796FF"
+
+- type: entity
+  parent: BaseSign
+  id: WGMoyoPlaqueDockWorn
+  components:
+  - type: Sprite
+    sprite: _WG/Moyo/Architecture/glyph_plaques.rsi
+    state: dock_worn
+
+- type: entity
+  parent: BaseSign
+  id: WGMoyoPlaqueRestCyan
+  components:
+  - type: Sprite
+    sprite: _WG/Moyo/Architecture/glyph_plaques.rsi
+    layers:
+    - state: rest
+    - state: rest_unshaded
+      shader: unshaded
+      color: "#96EBFF"
+
+- type: entity
+  parent: BaseSign
+  id: WGMoyoPlaqueRestViolet
+  components:
+  - type: Sprite
+    sprite: _WG/Moyo/Architecture/glyph_plaques.rsi
+    layers:
+    - state: rest
+    - state: rest_unshaded
+      shader: unshaded
+      color: "#D796FF"
+
+- type: entity
+  parent: BaseSign
+  id: WGMoyoPlaqueRestWorn
+  components:
+  - type: Sprite
+    sprite: _WG/Moyo/Architecture/glyph_plaques.rsi
+    state: rest_worn
+
+- type: entity
+  parent: BaseSign
+  id: WGMoyoPlaqueWaterCyan
+  components:
+  - type: Sprite
+    sprite: _WG/Moyo/Architecture/glyph_plaques.rsi
+    layers:
+    - state: water
+    - state: water_unshaded
+      shader: unshaded
+      color: "#96EBFF"
+
+- type: entity
+  parent: BaseSign
+  id: WGMoyoPlaqueWaterViolet
+  components:
+  - type: Sprite
+    sprite: _WG/Moyo/Architecture/glyph_plaques.rsi
+    layers:
+    - state: water
+    - state: water_unshaded
+      shader: unshaded
+      color: "#D796FF"
+
+- type: entity
+  parent: BaseSign
+  id: WGMoyoPlaqueWaterWorn
+  components:
+  - type: Sprite
+    sprite: _WG/Moyo/Architecture/glyph_plaques.rsi
+    state: water_worn
+
+- type: entity
+  parent: BaseSign
+  id: WGMoyoPlaqueForgeCyan
+  components:
+  - type: Sprite
+    sprite: _WG/Moyo/Architecture/glyph_plaques.rsi
+    layers:
+    - state: forge
+    - state: forge_unshaded
+      shader: unshaded
+      color: "#96EBFF"
+
+- type: entity
+  parent: BaseSign
+  id: WGMoyoPlaqueForgeViolet
+  components:
+  - type: Sprite
+    sprite: _WG/Moyo/Architecture/glyph_plaques.rsi
+    layers:
+    - state: forge
+    - state: forge_unshaded
+      shader: unshaded
+      color: "#D796FF"
+
+- type: entity
+  parent: BaseSign
+  id: WGMoyoPlaqueForgeWorn
+  components:
+  - type: Sprite
+    sprite: _WG/Moyo/Architecture/glyph_plaques.rsi
+    state: forge_worn
+
+- type: entity
+  parent: BaseSign
+  id: WGMoyoPlaqueStoreCyan
+  components:
+  - type: Sprite
+    sprite: _WG/Moyo/Architecture/glyph_plaques.rsi
+    layers:
+    - state: store
+    - state: store_unshaded
+      shader: unshaded
+      color: "#96EBFF"
+
+- type: entity
+  parent: BaseSign
+  id: WGMoyoPlaqueStoreViolet
+  components:
+  - type: Sprite
+    sprite: _WG/Moyo/Architecture/glyph_plaques.rsi
+    layers:
+    - state: store
+    - state: store_unshaded
+      shader: unshaded
+      color: "#D796FF"
+
+- type: entity
+  parent: BaseSign
+  id: WGMoyoPlaqueStoreWorn
+  components:
+  - type: Sprite
+    sprite: _WG/Moyo/Architecture/glyph_plaques.rsi
+    state: store_worn
+
+- type: entity
+  parent: BaseSign
+  id: WGMoyoPlaqueDangerCyan
+  components:
+  - type: Sprite
+    sprite: _WG/Moyo/Architecture/glyph_plaques.rsi
+    layers:
+    - state: danger
+    - state: danger_unshaded
+      shader: unshaded
+      color: "#96EBFF"
+
+- type: entity
+  parent: BaseSign
+  id: WGMoyoPlaqueDangerViolet
+  components:
+  - type: Sprite
+    sprite: _WG/Moyo/Architecture/glyph_plaques.rsi
+    layers:
+    - state: danger
+    - state: danger_unshaded
+      shader: unshaded
+      color: "#D796FF"
+
+- type: entity
+  parent: BaseSign
+  id: WGMoyoPlaqueDangerWorn
+  components:
+  - type: Sprite
+    sprite: _WG/Moyo/Architecture/glyph_plaques.rsi
+    state: danger_worn
+
+- type: entity
+  parent: BaseSign
+  id: WGMoyoPlaqueUpCyan
+  components:
+  - type: Sprite
+    sprite: _WG/Moyo/Architecture/glyph_plaques.rsi
+    layers:
+    - state: up
+    - state: up_unshaded
+      shader: unshaded
+      color: "#96EBFF"
+
+- type: entity
+  parent: BaseSign
+  id: WGMoyoPlaqueUpViolet
+  components:
+  - type: Sprite
+    sprite: _WG/Moyo/Architecture/glyph_plaques.rsi
+    layers:
+    - state: up
+    - state: up_unshaded
+      shader: unshaded
+      color: "#D796FF"
+
+- type: entity
+  parent: BaseSign
+  id: WGMoyoPlaqueUpWorn
+  components:
+  - type: Sprite
+    sprite: _WG/Moyo/Architecture/glyph_plaques.rsi
+    state: up_worn
+
+- type: entity
+  parent: BaseSign
+  id: WGMoyoPlaqueDownCyan
+  components:
+  - type: Sprite
+    sprite: _WG/Moyo/Architecture/glyph_plaques.rsi
+    layers:
+    - state: down
+    - state: down_unshaded
+      shader: unshaded
+      color: "#96EBFF"
+
+- type: entity
+  parent: BaseSign
+  id: WGMoyoPlaqueDownViolet
+  components:
+  - type: Sprite
+    sprite: _WG/Moyo/Architecture/glyph_plaques.rsi
+    layers:
+    - state: down
+    - state: down_unshaded
+      shader: unshaded
+      color: "#D796FF"
+
+- type: entity
+  parent: BaseSign
+  id: WGMoyoPlaqueDownWorn
+  components:
+  - type: Sprite
+    sprite: _WG/Moyo/Architecture/glyph_plaques.rsi
+    state: down_worn

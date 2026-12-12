@@ -1,0 +1,24 @@
+# The Last Light: a Moyo waystation that is in the sector every round. A ring corridor holds six docking locks round a
+# central habitat; a walkway runs straight through it east to west. Loaded from gridPath only, so it has no station
+# jobs. Its doors, lights and vendor draw their own power, and its gravity is the grid's own.
+- type: pointOfInterest
+  id: WGMoyoLastLight
+  parent: BasePOI
+  name: 'The Last Light'
+  minimumDistance: 4500
+  maximumDistance: 6500
+  spawnGroup: Required
+  gridPath: /Maps/_WG/MoyoOutpost/last_light.yml
+  addComponents:
+  - type: IFF
+    color: "#3C8CFF"
+  - type: WorldGenDistanceCarver
+    distanceThresholds:
+    - maxDistance: 800
+      prob: 0.0
+    - maxDistance: 1500
+      prob: 0.3
+  - type: PreventPilot
+  - type: Gravity
+    enabled: true
+    inherent: true

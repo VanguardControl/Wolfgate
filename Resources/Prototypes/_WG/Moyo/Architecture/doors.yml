@@ -1,0 +1,281 @@
+# Moyo lens doors and the two-tile docking lock. Doors draw their own power, so a map needs no APC for them.
+# The docking lock is one 64 x 64 sprite offset half a tile along the wall; WGMoyoDockingLockFiller holds the second
+# tile: east of the lock when it faces south, north when east, west when north, south when west.
+
+- type: entity
+  parent: Airlock
+  id: WGMoyoLensDoorRoyal
+  components:
+  - type: Sprite
+    sprite: _WG/Moyo/Architecture/lens_door_royal.rsi
+    layers:
+    - state: closed
+      map: ["enum.DoorVisualLayers.Base"]
+    - state: closed_unlit
+      shader: unshaded
+      sprite: _WG/Moyo/Architecture/lens_door_effects_royal.rsi
+      map: ["enum.DoorVisualLayers.BaseUnlit"]
+      visible: true
+    - state: welded
+      sprite: _WG/Moyo/Architecture/lens_door_effects_royal.rsi
+      map: ["enum.WeldableLayers.BaseWelded"]
+    - state: bolted_unlit
+      shader: unshaded
+      sprite: _WG/Moyo/Architecture/lens_door_effects_royal.rsi
+      map: ["enum.DoorVisualLayers.BaseBolted"]
+    - state: emergency_unlit
+      sprite: _WG/Moyo/Architecture/lens_door_effects_royal.rsi
+      map: ["enum.DoorVisualLayers.BaseEmergencyAccess"]
+      shader: unshaded
+    - state: panel_open
+      sprite: _WG/Moyo/Architecture/lens_door_effects_royal.rsi
+      map: ["enum.WiresVisualLayers.MaintenancePanel"]
+    - state: electrified_ai
+      sprite: Interface/Misc/ai_hud.rsi
+      shader: unshaded
+      visible: false
+      map: ["enum.ElectrifiedLayers.HUD"]
+    - state: electrified
+      sprite: Effects/electricity.rsi
+      shader: unshaded
+      visible: false
+      map: ["enum.ElectrifiedLayers.Sparks"]
+  - type: ApcPowerReceiver
+    needsPower: false
+
+- type: entity
+  parent: Airlock
+  id: WGMoyoLensDoorNavy
+  components:
+  - type: Sprite
+    sprite: _WG/Moyo/Architecture/lens_door_navy.rsi
+    layers:
+    - state: closed
+      map: ["enum.DoorVisualLayers.Base"]
+    - state: closed_unlit
+      shader: unshaded
+      sprite: _WG/Moyo/Architecture/lens_door_effects_navy.rsi
+      map: ["enum.DoorVisualLayers.BaseUnlit"]
+      visible: true
+    - state: welded
+      sprite: _WG/Moyo/Architecture/lens_door_effects_navy.rsi
+      map: ["enum.WeldableLayers.BaseWelded"]
+    - state: bolted_unlit
+      shader: unshaded
+      sprite: _WG/Moyo/Architecture/lens_door_effects_navy.rsi
+      map: ["enum.DoorVisualLayers.BaseBolted"]
+    - state: emergency_unlit
+      sprite: _WG/Moyo/Architecture/lens_door_effects_navy.rsi
+      map: ["enum.DoorVisualLayers.BaseEmergencyAccess"]
+      shader: unshaded
+    - state: panel_open
+      sprite: _WG/Moyo/Architecture/lens_door_effects_navy.rsi
+      map: ["enum.WiresVisualLayers.MaintenancePanel"]
+    - state: electrified_ai
+      sprite: Interface/Misc/ai_hud.rsi
+      shader: unshaded
+      visible: false
+      map: ["enum.ElectrifiedLayers.HUD"]
+    - state: electrified
+      sprite: Effects/electricity.rsi
+      shader: unshaded
+      visible: false
+      map: ["enum.ElectrifiedLayers.Sparks"]
+  - type: ApcPowerReceiver
+    needsPower: false
+
+- type: entity
+  parent: Airlock
+  id: WGMoyoLensDoorCommoner
+  components:
+  - type: Sprite
+    sprite: _WG/Moyo/Architecture/lens_door_commoner.rsi
+    layers:
+    - state: closed
+      map: ["enum.DoorVisualLayers.Base"]
+    - state: closed_unlit
+      shader: unshaded
+      sprite: _WG/Moyo/Architecture/lens_door_effects_commoner.rsi
+      map: ["enum.DoorVisualLayers.BaseUnlit"]
+      visible: true
+    - state: welded
+      sprite: _WG/Moyo/Architecture/lens_door_effects_commoner.rsi
+      map: ["enum.WeldableLayers.BaseWelded"]
+    - state: bolted_unlit
+      shader: unshaded
+      sprite: _WG/Moyo/Architecture/lens_door_effects_commoner.rsi
+      map: ["enum.DoorVisualLayers.BaseBolted"]
+    - state: emergency_unlit
+      sprite: _WG/Moyo/Architecture/lens_door_effects_commoner.rsi
+      map: ["enum.DoorVisualLayers.BaseEmergencyAccess"]
+      shader: unshaded
+    - state: panel_open
+      sprite: _WG/Moyo/Architecture/lens_door_effects_commoner.rsi
+      map: ["enum.WiresVisualLayers.MaintenancePanel"]
+    - state: electrified_ai
+      sprite: Interface/Misc/ai_hud.rsi
+      shader: unshaded
+      visible: false
+      map: ["enum.ElectrifiedLayers.HUD"]
+    - state: electrified
+      sprite: Effects/electricity.rsi
+      shader: unshaded
+      visible: false
+      map: ["enum.ElectrifiedLayers.Sparks"]
+  - type: ApcPowerReceiver
+    needsPower: false
+
+- type: entity
+  parent: AirlockShuttle
+  id: WGMoyoDockingLockRoyal
+  components:
+  - type: Sprite
+    sprite: _WG/Moyo/Architecture/docking_lock_royal.rsi
+    offset: 0.5,0
+    layers:
+    - state: closed
+      map: ["enum.DoorVisualLayers.Base"]
+    - state: closed_unlit
+      shader: unshaded
+      sprite: _WG/Moyo/Architecture/docking_lock_effects_royal.rsi
+      map: ["enum.DoorVisualLayers.BaseUnlit"]
+      visible: true
+    - state: welded
+      sprite: _WG/Moyo/Architecture/lens_door_effects_royal.rsi
+      map: ["enum.WeldableLayers.BaseWelded"]
+    - state: bolted_unlit
+      shader: unshaded
+      sprite: _WG/Moyo/Architecture/docking_lock_effects_royal.rsi
+      map: ["enum.DoorVisualLayers.BaseBolted"]
+    - state: emergency_unlit
+      sprite: _WG/Moyo/Architecture/docking_lock_effects_royal.rsi
+      map: ["enum.DoorVisualLayers.BaseEmergencyAccess"]
+      shader: unshaded
+    - state: panel_open
+      sprite: _WG/Moyo/Architecture/lens_door_effects_royal.rsi
+      map: ["enum.WiresVisualLayers.MaintenancePanel"]
+    - state: electrified_ai
+      sprite: Interface/Misc/ai_hud.rsi
+      shader: unshaded
+      visible: false
+      map: ["enum.ElectrifiedLayers.HUD"]
+    - state: electrified
+      sprite: Effects/electricity.rsi
+      shader: unshaded
+      visible: false
+      map: ["enum.ElectrifiedLayers.Sparks"]
+  - type: ApcPowerReceiver
+    needsPower: false
+
+- type: entity
+  parent: AirlockShuttle
+  id: WGMoyoDockingLockNavy
+  components:
+  - type: Sprite
+    sprite: _WG/Moyo/Architecture/docking_lock_navy.rsi
+    offset: 0.5,0
+    layers:
+    - state: closed
+      map: ["enum.DoorVisualLayers.Base"]
+    - state: closed_unlit
+      shader: unshaded
+      sprite: _WG/Moyo/Architecture/docking_lock_effects_navy.rsi
+      map: ["enum.DoorVisualLayers.BaseUnlit"]
+      visible: true
+    - state: welded
+      sprite: _WG/Moyo/Architecture/lens_door_effects_navy.rsi
+      map: ["enum.WeldableLayers.BaseWelded"]
+    - state: bolted_unlit
+      shader: unshaded
+      sprite: _WG/Moyo/Architecture/docking_lock_effects_navy.rsi
+      map: ["enum.DoorVisualLayers.BaseBolted"]
+    - state: emergency_unlit
+      sprite: _WG/Moyo/Architecture/docking_lock_effects_navy.rsi
+      map: ["enum.DoorVisualLayers.BaseEmergencyAccess"]
+      shader: unshaded
+    - state: panel_open
+      sprite: _WG/Moyo/Architecture/lens_door_effects_navy.rsi
+      map: ["enum.WiresVisualLayers.MaintenancePanel"]
+    - state: electrified_ai
+      sprite: Interface/Misc/ai_hud.rsi
+      shader: unshaded
+      visible: false
+      map: ["enum.ElectrifiedLayers.HUD"]
+    - state: electrified
+      sprite: Effects/electricity.rsi
+      shader: unshaded
+      visible: false
+      map: ["enum.ElectrifiedLayers.Sparks"]
+  - type: ApcPowerReceiver
+    needsPower: false
+
+- type: entity
+  parent: AirlockShuttle
+  id: WGMoyoDockingLockCommoner
+  components:
+  - type: Sprite
+    sprite: _WG/Moyo/Architecture/docking_lock_commoner.rsi
+    offset: 0.5,0
+    layers:
+    - state: closed
+      map: ["enum.DoorVisualLayers.Base"]
+    - state: closed_unlit
+      shader: unshaded
+      sprite: _WG/Moyo/Architecture/docking_lock_effects_commoner.rsi
+      map: ["enum.DoorVisualLayers.BaseUnlit"]
+      visible: true
+    - state: welded
+      sprite: _WG/Moyo/Architecture/lens_door_effects_commoner.rsi
+      map: ["enum.WeldableLayers.BaseWelded"]
+    - state: bolted_unlit
+      shader: unshaded
+      sprite: _WG/Moyo/Architecture/docking_lock_effects_commoner.rsi
+      map: ["enum.DoorVisualLayers.BaseBolted"]
+    - state: emergency_unlit
+      sprite: _WG/Moyo/Architecture/docking_lock_effects_commoner.rsi
+      map: ["enum.DoorVisualLayers.BaseEmergencyAccess"]
+      shader: unshaded
+    - state: panel_open
+      sprite: _WG/Moyo/Architecture/lens_door_effects_commoner.rsi
+      map: ["enum.WiresVisualLayers.MaintenancePanel"]
+    - state: electrified_ai
+      sprite: Interface/Misc/ai_hud.rsi
+      shader: unshaded
+      visible: false
+      map: ["enum.ElectrifiedLayers.HUD"]
+    - state: electrified
+      sprite: Effects/electricity.rsi
+      shader: unshaded
+      visible: false
+      map: ["enum.ElectrifiedLayers.Sparks"]
+  - type: ApcPowerReceiver
+    needsPower: false
+
+- type: entity
+  parent: BaseStructure
+  id: WGMoyoDockingLockFiller
+  components:
+  - type: Sprite
+    drawdepth: Doors
+    sprite: _WG/Moyo/Architecture/docking_lock_navy.rsi
+    state: closed
+    visible: false
+  - type: Icon
+    sprite: _WG/Moyo/Architecture/docking_lock_navy.rsi
+    state: closed
+  - type: IconSmooth
+    key: walls
+    mode: NoSprite
+  - type: Fixtures
+    fixtures:
+      fix1:
+        shape:
+          !type:PhysShapeAabb
+          bounds: "-0.5,-0.5,0.5,0.5"
+        density: 1000
+        mask:
+        - FullTileMask
+        layer:
+        - WallLayer
+  - type: Airtight
+  - type: Occluder

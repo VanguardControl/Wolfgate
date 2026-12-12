@@ -1,0 +1,20 @@
+{
+ "version": 1,
+ "license": "CC-BY-SA-3.0",
+ "copyright": "Drawn by script for the Wolfgate Moyo project, 2026. Based on art from the RimWorld mod \"Moyo - From the Depth\" by Nemonian, used with permission.",
+ "size": {
+  "x": 32,
+  "y": 32
+ },
+ "states": [
+  {
+   "name": "DamageOverlay_5"
+  },
+  {
+   "name": "DamageOverlay_10"
+  },
+  {
+   "name": "DamageOverlay_20"
+  }
+ ]
+}

@@ -108,6 +108,16 @@ Three additions of 2026-12-09:
   storage, so an item there draws over everything, tails included; `WGClothingLayer` (`layer: back`) draws the blade at
   the back slot's place in either slot, under the hair, neck slots and tail. `WGLoadoutMoyoLaminarBlade` sits
   beside the machete in `ContractorFirearm` and the mercenary weapon group, for every species, at the machete's price.
+- **The abyssal heavy armour and helmet** (`Entities/Clothing/heavy_armour.yml`, the art project's game-ready
+  `abyss_heavy_armour` and `abyss_heavy_helmet`; 2026-12-12). Armour and helmet with an unshaded glow layer, close to
+  riot armour (a little less against blows, a little more against heat) at 0.9 speed, so a sidegrade.
+  Sold only at The Last Light (`_WG/MoyoOutpost`) for now.
+- **The architecture kit** (`Architecture/*.yml`, `Textures/_WG/Moyo/Architecture`, 2026-12-12): hull walls,
+  viewports, lens doors and docking locks, lights, furniture, 11 floor tiles and 4 decals, promoted from the art
+  project's in-game test pack, with its revision 2 doors (the stock airlock repainted, so CC-BY-SA-4.0), floor seams
+  and furniture. The round hull is the one in use; the pack's square and diagonal walls stay out (Kiki, 2026-12-12).
+  The ruin pieces (breaches, jammed doors, rubble) wait for the ruined colony.
+  The Last Light is built from it.
 
 Entry points: `WGMoyo` (species), `WGMobMoyo` (the mob, where every number sits), `WGDeepBlue` (the blood),
 `WGDeepBluePack` (the medic's pack for it), `WGMoyan` (the language), `WGOrganMoyoMacrochondria` and `WGOrganMoyoVent`
@@ -614,6 +624,14 @@ heat all gets out and a cool one's does not.
 
 - [`Resources/Prototypes/_WG/Moyo/Actions/purge.yml`](../../../Resources/Prototypes/_WG/Moyo/Actions/purge.yml)
 - [`Resources/Prototypes/_WG/Moyo/Alerts/alerts.yml`](../../../Resources/Prototypes/_WG/Moyo/Alerts/alerts.yml)
+- [`Resources/Prototypes/_WG/Moyo/Architecture/decals.yml`](../../../Resources/Prototypes/_WG/Moyo/Architecture/decals.yml)
+- [`Resources/Prototypes/_WG/Moyo/Architecture/decor.yml`](../../../Resources/Prototypes/_WG/Moyo/Architecture/decor.yml)
+- [`Resources/Prototypes/_WG/Moyo/Architecture/doors.yml`](../../../Resources/Prototypes/_WG/Moyo/Architecture/doors.yml)
+- [`Resources/Prototypes/_WG/Moyo/Architecture/furniture.yml`](../../../Resources/Prototypes/_WG/Moyo/Architecture/furniture.yml)
+- [`Resources/Prototypes/_WG/Moyo/Architecture/lights.yml`](../../../Resources/Prototypes/_WG/Moyo/Architecture/lights.yml)
+- [`Resources/Prototypes/_WG/Moyo/Architecture/tiles.yml`](../../../Resources/Prototypes/_WG/Moyo/Architecture/tiles.yml)
+- [`Resources/Prototypes/_WG/Moyo/Architecture/walls.yml`](../../../Resources/Prototypes/_WG/Moyo/Architecture/walls.yml)
+- [`Resources/Prototypes/_WG/Moyo/Architecture/windows.yml`](../../../Resources/Prototypes/_WG/Moyo/Architecture/windows.yml)
 - [`Resources/Prototypes/_WG/Moyo/Body/grown.yml`](../../../Resources/Prototypes/_WG/Moyo/Body/grown.yml)
 - [`Resources/Prototypes/_WG/Moyo/Body/organs.yml`](../../../Resources/Prototypes/_WG/Moyo/Body/organs.yml)
 - [`Resources/Prototypes/_WG/Moyo/Body/parts.yml`](../../../Resources/Prototypes/_WG/Moyo/Body/parts.yml)
@@ -624,6 +642,7 @@ heat all gets out and a cool one's does not.
 - [`Resources/Prototypes/_WG/Moyo/Datasets/names.yml`](../../../Resources/Prototypes/_WG/Moyo/Datasets/names.yml)
 - [`Resources/Prototypes/_WG/Moyo/Entities/Clothing/abyss.yml`](../../../Resources/Prototypes/_WG/Moyo/Entities/Clothing/abyss.yml)
 - [`Resources/Prototypes/_WG/Moyo/Entities/Clothing/hardsuit.yml`](../../../Resources/Prototypes/_WG/Moyo/Entities/Clothing/hardsuit.yml)
+- [`Resources/Prototypes/_WG/Moyo/Entities/Clothing/heavy_armour.yml`](../../../Resources/Prototypes/_WG/Moyo/Entities/Clothing/heavy_armour.yml)
 - [`Resources/Prototypes/_WG/Moyo/Entities/Clothing/outfits.yml`](../../../Resources/Prototypes/_WG/Moyo/Entities/Clothing/outfits.yml)
 - [`Resources/Prototypes/_WG/Moyo/Entities/Effects/light_speech.yml`](../../../Resources/Prototypes/_WG/Moyo/Entities/Effects/light_speech.yml)
 - [`Resources/Prototypes/_WG/Moyo/Entities/Effects/purge.yml`](../../../Resources/Prototypes/_WG/Moyo/Entities/Effects/purge.yml)
@@ -651,16 +670,75 @@ heat all gets out and a cool one's does not.
 
 ### Localization
 
+- [`Resources/Locale/en-US/_WG/Moyo/architecture.ftl`](../../../Resources/Locale/en-US/_WG/Moyo/architecture.ftl)
 - [`Resources/Locale/en-US/_WG/Moyo/moyo.ftl`](../../../Resources/Locale/en-US/_WG/Moyo/moyo.ftl)
 
 ### Textures
 
+- [`Resources/Textures/_WG/Moyo/Architecture/console.rsi/`](../../../Resources/Textures/_WG/Moyo/Architecture/console.rsi/)
+- [`Resources/Textures/_WG/Moyo/Architecture/container.rsi/`](../../../Resources/Textures/_WG/Moyo/Architecture/container.rsi/)
+- [`Resources/Textures/_WG/Moyo/Architecture/decals.rsi/`](../../../Resources/Textures/_WG/Moyo/Architecture/decals.rsi/)
+- [`Resources/Textures/_WG/Moyo/Architecture/docking_lock_commoner.rsi/`](../../../Resources/Textures/_WG/Moyo/Architecture/docking_lock_commoner.rsi/)
+- [`Resources/Textures/_WG/Moyo/Architecture/docking_lock_effects_commoner.rsi/`](../../../Resources/Textures/_WG/Moyo/Architecture/docking_lock_effects_commoner.rsi/)
+- [`Resources/Textures/_WG/Moyo/Architecture/docking_lock_effects_navy.rsi/`](../../../Resources/Textures/_WG/Moyo/Architecture/docking_lock_effects_navy.rsi/)
+- [`Resources/Textures/_WG/Moyo/Architecture/docking_lock_effects_royal.rsi/`](../../../Resources/Textures/_WG/Moyo/Architecture/docking_lock_effects_royal.rsi/)
+- [`Resources/Textures/_WG/Moyo/Architecture/docking_lock_navy.rsi/`](../../../Resources/Textures/_WG/Moyo/Architecture/docking_lock_navy.rsi/)
+- [`Resources/Textures/_WG/Moyo/Architecture/docking_lock_royal.rsi/`](../../../Resources/Textures/_WG/Moyo/Architecture/docking_lock_royal.rsi/)
+- [`Resources/Textures/_WG/Moyo/Architecture/glass_cracks.rsi/`](../../../Resources/Textures/_WG/Moyo/Architecture/glass_cracks.rsi/)
+- [`Resources/Textures/_WG/Moyo/Architecture/glow_path_cyan.rsi/`](../../../Resources/Textures/_WG/Moyo/Architecture/glow_path_cyan.rsi/)
+- [`Resources/Textures/_WG/Moyo/Architecture/glow_path_violet.rsi/`](../../../Resources/Textures/_WG/Moyo/Architecture/glow_path_violet.rsi/)
+- [`Resources/Textures/_WG/Moyo/Architecture/glyph_plaques.rsi/`](../../../Resources/Textures/_WG/Moyo/Architecture/glyph_plaques.rsi/)
+- [`Resources/Textures/_WG/Moyo/Architecture/hull_commoner.rsi/`](../../../Resources/Textures/_WG/Moyo/Architecture/hull_commoner.rsi/)
+- [`Resources/Textures/_WG/Moyo/Architecture/hull_commoner_worn_a.rsi/`](../../../Resources/Textures/_WG/Moyo/Architecture/hull_commoner_worn_a.rsi/)
+- [`Resources/Textures/_WG/Moyo/Architecture/hull_commoner_worn_b.rsi/`](../../../Resources/Textures/_WG/Moyo/Architecture/hull_commoner_worn_b.rsi/)
+- [`Resources/Textures/_WG/Moyo/Architecture/hull_navy.rsi/`](../../../Resources/Textures/_WG/Moyo/Architecture/hull_navy.rsi/)
+- [`Resources/Textures/_WG/Moyo/Architecture/hull_navy_worn_a.rsi/`](../../../Resources/Textures/_WG/Moyo/Architecture/hull_navy_worn_a.rsi/)
+- [`Resources/Textures/_WG/Moyo/Architecture/hull_navy_worn_b.rsi/`](../../../Resources/Textures/_WG/Moyo/Architecture/hull_navy_worn_b.rsi/)
+- [`Resources/Textures/_WG/Moyo/Architecture/hull_royal.rsi/`](../../../Resources/Textures/_WG/Moyo/Architecture/hull_royal.rsi/)
+- [`Resources/Textures/_WG/Moyo/Architecture/hull_royal_worn_a.rsi/`](../../../Resources/Textures/_WG/Moyo/Architecture/hull_royal_worn_a.rsi/)
+- [`Resources/Textures/_WG/Moyo/Architecture/hull_royal_worn_b.rsi/`](../../../Resources/Textures/_WG/Moyo/Architecture/hull_royal_worn_b.rsi/)
+- [`Resources/Textures/_WG/Moyo/Architecture/kelp.rsi/`](../../../Resources/Textures/_WG/Moyo/Architecture/kelp.rsi/)
+- [`Resources/Textures/_WG/Moyo/Architecture/lens_door_commoner.rsi/`](../../../Resources/Textures/_WG/Moyo/Architecture/lens_door_commoner.rsi/)
+- [`Resources/Textures/_WG/Moyo/Architecture/lens_door_effects_commoner.rsi/`](../../../Resources/Textures/_WG/Moyo/Architecture/lens_door_effects_commoner.rsi/)
+- [`Resources/Textures/_WG/Moyo/Architecture/lens_door_effects_navy.rsi/`](../../../Resources/Textures/_WG/Moyo/Architecture/lens_door_effects_navy.rsi/)
+- [`Resources/Textures/_WG/Moyo/Architecture/lens_door_effects_royal.rsi/`](../../../Resources/Textures/_WG/Moyo/Architecture/lens_door_effects_royal.rsi/)
+- [`Resources/Textures/_WG/Moyo/Architecture/lens_door_navy.rsi/`](../../../Resources/Textures/_WG/Moyo/Architecture/lens_door_navy.rsi/)
+- [`Resources/Textures/_WG/Moyo/Architecture/lens_door_royal.rsi/`](../../../Resources/Textures/_WG/Moyo/Architecture/lens_door_royal.rsi/)
+- [`Resources/Textures/_WG/Moyo/Architecture/orb_lamp.rsi/`](../../../Resources/Textures/_WG/Moyo/Architecture/orb_lamp.rsi/)
+- [`Resources/Textures/_WG/Moyo/Architecture/porthole_commoner.rsi/`](../../../Resources/Textures/_WG/Moyo/Architecture/porthole_commoner.rsi/)
+- [`Resources/Textures/_WG/Moyo/Architecture/porthole_navy.rsi/`](../../../Resources/Textures/_WG/Moyo/Architecture/porthole_navy.rsi/)
+- [`Resources/Textures/_WG/Moyo/Architecture/porthole_royal.rsi/`](../../../Resources/Textures/_WG/Moyo/Architecture/porthole_royal.rsi/)
+- [`Resources/Textures/_WG/Moyo/Architecture/pump.rsi/`](../../../Resources/Textures/_WG/Moyo/Architecture/pump.rsi/)
+- [`Resources/Textures/_WG/Moyo/Architecture/rest_pod.rsi/`](../../../Resources/Textures/_WG/Moyo/Architecture/rest_pod.rsi/)
+- [`Resources/Textures/_WG/Moyo/Architecture/seat.rsi/`](../../../Resources/Textures/_WG/Moyo/Architecture/seat.rsi/)
+- [`Resources/Textures/_WG/Moyo/Architecture/table_long.rsi/`](../../../Resources/Textures/_WG/Moyo/Architecture/table_long.rsi/)
+- [`Resources/Textures/_WG/Moyo/Architecture/table_round.rsi/`](../../../Resources/Textures/_WG/Moyo/Architecture/table_round.rsi/)
+- [`Resources/Textures/_WG/Moyo/Architecture/tank_deepblue.rsi/`](../../../Resources/Textures/_WG/Moyo/Architecture/tank_deepblue.rsi/)
+- [`Resources/Textures/_WG/Moyo/Architecture/Tiles/deck_commoner.png`](../../../Resources/Textures/_WG/Moyo/Architecture/Tiles/deck_commoner.png)
+- [`Resources/Textures/_WG/Moyo/Architecture/Tiles/deck_commoner_worn.png`](../../../Resources/Textures/_WG/Moyo/Architecture/Tiles/deck_commoner_worn.png)
+- [`Resources/Textures/_WG/Moyo/Architecture/Tiles/deck_navy.png`](../../../Resources/Textures/_WG/Moyo/Architecture/Tiles/deck_navy.png)
+- [`Resources/Textures/_WG/Moyo/Architecture/Tiles/deck_navy_worn.png`](../../../Resources/Textures/_WG/Moyo/Architecture/Tiles/deck_navy_worn.png)
+- [`Resources/Textures/_WG/Moyo/Architecture/Tiles/footing.png`](../../../Resources/Textures/_WG/Moyo/Architecture/Tiles/footing.png)
+- [`Resources/Textures/_WG/Moyo/Architecture/Tiles/grate_channel.png`](../../../Resources/Textures/_WG/Moyo/Architecture/Tiles/grate_channel.png)
+- [`Resources/Textures/_WG/Moyo/Architecture/Tiles/grate_channel_silted.png`](../../../Resources/Textures/_WG/Moyo/Architecture/Tiles/grate_channel_silted.png)
+- [`Resources/Textures/_WG/Moyo/Architecture/Tiles/ledge_hull.png`](../../../Resources/Textures/_WG/Moyo/Architecture/Tiles/ledge_hull.png)
+- [`Resources/Textures/_WG/Moyo/Architecture/Tiles/pale_royal.png`](../../../Resources/Textures/_WG/Moyo/Architecture/Tiles/pale_royal.png)
+- [`Resources/Textures/_WG/Moyo/Architecture/Tiles/pale_royal_plain.png`](../../../Resources/Textures/_WG/Moyo/Architecture/Tiles/pale_royal_plain.png)
+- [`Resources/Textures/_WG/Moyo/Architecture/Tiles/pale_royal_worn.png`](../../../Resources/Textures/_WG/Moyo/Architecture/Tiles/pale_royal_worn.png)
+- [`Resources/Textures/_WG/Moyo/Architecture/Tiles/subfloor.png`](../../../Resources/Textures/_WG/Moyo/Architecture/Tiles/subfloor.png)
+- [`Resources/Textures/_WG/Moyo/Architecture/viewport_commoner.rsi/`](../../../Resources/Textures/_WG/Moyo/Architecture/viewport_commoner.rsi/)
+- [`Resources/Textures/_WG/Moyo/Architecture/viewport_navy.rsi/`](../../../Resources/Textures/_WG/Moyo/Architecture/viewport_navy.rsi/)
+- [`Resources/Textures/_WG/Moyo/Architecture/viewport_royal.rsi/`](../../../Resources/Textures/_WG/Moyo/Architecture/viewport_royal.rsi/)
+- [`Resources/Textures/_WG/Moyo/Architecture/wall_light_cyan.rsi/`](../../../Resources/Textures/_WG/Moyo/Architecture/wall_light_cyan.rsi/)
+- [`Resources/Textures/_WG/Moyo/Architecture/wall_light_violet.rsi/`](../../../Resources/Textures/_WG/Moyo/Architecture/wall_light_violet.rsi/)
 - [`Resources/Textures/_WG/Moyo/Clothing/Hands/abyss_gloves.rsi/`](../../../Resources/Textures/_WG/Moyo/Clothing/Hands/abyss_gloves.rsi/)
 - [`Resources/Textures/_WG/Moyo/Clothing/Head/abyss_hardsuit_helmet.rsi/`](../../../Resources/Textures/_WG/Moyo/Clothing/Head/abyss_hardsuit_helmet.rsi/)
+- [`Resources/Textures/_WG/Moyo/Clothing/Head/abyss_heavy_helmet.rsi/`](../../../Resources/Textures/_WG/Moyo/Clothing/Head/abyss_heavy_helmet.rsi/)
 - [`Resources/Textures/_WG/Moyo/Clothing/Head/cloak_hood.rsi/`](../../../Resources/Textures/_WG/Moyo/Clothing/Head/cloak_hood.rsi/)
 - [`Resources/Textures/_WG/Moyo/Clothing/Neck/hooded_cloak.rsi/`](../../../Resources/Textures/_WG/Moyo/Clothing/Neck/hooded_cloak.rsi/)
 - [`Resources/Textures/_WG/Moyo/Clothing/OuterClothing/abyss_formal.rsi/`](../../../Resources/Textures/_WG/Moyo/Clothing/OuterClothing/abyss_formal.rsi/)
 - [`Resources/Textures/_WG/Moyo/Clothing/OuterClothing/abyss_hardsuit.rsi/`](../../../Resources/Textures/_WG/Moyo/Clothing/OuterClothing/abyss_hardsuit.rsi/)
+- [`Resources/Textures/_WG/Moyo/Clothing/OuterClothing/abyss_heavy_armour.rsi/`](../../../Resources/Textures/_WG/Moyo/Clothing/OuterClothing/abyss_heavy_armour.rsi/)
 - [`Resources/Textures/_WG/Moyo/Clothing/OuterClothing/abyss_scout_armour.rsi/`](../../../Resources/Textures/_WG/Moyo/Clothing/OuterClothing/abyss_scout_armour.rsi/)
 - [`Resources/Textures/_WG/Moyo/Clothing/OuterClothing/cartel_overcoat.rsi/`](../../../Resources/Textures/_WG/Moyo/Clothing/OuterClothing/cartel_overcoat.rsi/)
 - [`Resources/Textures/_WG/Moyo/Clothing/Shoes/abyss_thighhighs.rsi/`](../../../Resources/Textures/_WG/Moyo/Clothing/Shoes/abyss_thighhighs.rsi/)
