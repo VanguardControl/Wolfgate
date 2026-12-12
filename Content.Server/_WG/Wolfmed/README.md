@@ -1900,6 +1900,7 @@ Skipped ("dirty-disposed").
 - [`Resources/Prototypes/_NF/Body/Organs/goblin_organs.yml`](../../../Resources/Prototypes/_NF/Body/Organs/goblin_organs.yml)
   - M4: OD16 parity, Wolfmed lung data (plan 9.2 group A-prime)
   - in the lungs slot; BaseHumanOrgan leaves it blank, so surgery and the analyzer missed it
+- [`Resources/Prototypes/_NF/Catalog/Bounties/medical_bounties.yml`](../../../Resources/Prototypes/_NF/Catalog/Bounties/medical_bounties.yml)
 - [`Resources/Prototypes/_NF/Catalog/Fills/Backpacks/duffelbag.yml`](../../../Resources/Prototypes/_NF/Catalog/Fills/Backpacks/duffelbag.yml)
   - i suppose we're doing Fluent now, name and desc change for LARP
   - field surgery duffel sprites

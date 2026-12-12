@@ -11799,3 +11799,33 @@ Entries:
   id: 100729
   time: '2026-12-11T11:43:23.0000000+00:00'
   url: https://github.com/VanguardControl/Wolfgate/pull/1081
+- author: Rayforx
+  changes:
+    - type: Tweak
+      message: Medical bounties pay twice as much
+  id: 100730
+  time: '2026-12-11T16:07:41.0000000+00:00'
+  url: https://github.com/VanguardControl/Wolfgate/pull/1075
+- author: Layla-Veridian
+  changes:
+    - type: Fix
+      message: >-
+        Hardsuits and full-body outfits no longer smear into one long foot on
+        digitigrade legs, for every species.
+    - type: Fix
+      message: The abyssal hardsuit no longer freezes its wearer in space.
+    - type: Tweak
+      message: The abyssal hardsuit has the same armor as the basic hardsuit.
+    - type: Tweak
+      message: >-
+        The abyssal hardsuit uses water only from a tank on your internals. With
+        a water vapor tank connected, it also keeps a Moyo cool, even on
+        Fervidus.
+    - type: Tweak
+      message: >-
+        Moyo can no longer pick heart augments, which stopped their membrane
+        from sealing in space. One you own sells back when you next save that
+        character.
+  id: 100731
+  time: '2026-12-11T16:32:43.0000000+00:00'
+  url: https://github.com/VanguardControl/Wolfgate/pull/1083
