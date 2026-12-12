@@ -705,6 +705,7 @@ public sealed partial class WGDrydockSystem : EntitySystem
             state.StoredChemicals = StoredChemicals(working);
         }
 
+        var anvilholdWork = 0;
         if (ship is { } berthed)
         {
             state.ShipName = MetaData(berthed).EntityName;
@@ -721,6 +722,8 @@ public sealed partial class WGDrydockSystem : EntitySystem
                     AssignMaterials(pay, items, working);
                     state.RepairMaterials = SumBills(items);
                     state.RepairParts = SumParts(items);
+                    anvilholdWork = WorkSignature(items);
+                    state.AnvilholdQuote = AnvilholdQuote(berthed, anvilholdWork).Repair;
                 }
                 else
                 {
@@ -770,6 +773,15 @@ public sealed partial class WGDrydockSystem : EntitySystem
 
         if (chop == null)
             AddModuleState(console, state, ship, comp, pay);
+
+        if (pay != null && job == null && ship is { } quoted)
+        {
+            var anvilhold = AnvilholdQuote(quoted, anvilholdWork);
+            foreach (var entry in state.Upgrades)
+            {
+                entry.AnvilholdPrice = anvilhold.Refits.GetValueOrDefault(entry.Id);
+            }
+        }
 
         return state;
     }
