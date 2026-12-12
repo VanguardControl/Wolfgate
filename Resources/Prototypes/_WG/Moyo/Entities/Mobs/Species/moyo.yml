@@ -182,7 +182,7 @@
   - type: WGMoyoRegeneration
   # Station senses (WGMoyoSensesSystem): the antennae flutter in radiation: the WGMoyoRadiationSense alert, and a word
   # once the level has sat in a new band (faint, strong, dangerous, overwhelming) for three seconds, with the way to the
-  # source when it rose; the Still Antennae action mutes the words, never the alert. The Sense action reads the
+  # source when it rose; the Still Rhinophores action mutes the words, never the alert. The Sense action reads the
   # pressure and temperature around the body
   # and how much of an artifact within three tiles is open. That closeness has a price: a node unlocking within
   # those three tiles has a 5 % chance, 3 more for every node already open and 5 more for every level of depth, 60
