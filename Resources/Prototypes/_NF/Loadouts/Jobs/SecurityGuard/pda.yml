@@ -1,5 +1,4 @@
 - type: loadout
-  id: SecurityGuardSecurityGuardPDA
+  id: JudgePDA
   equipment:
-    id: SecurityGuardPDA
-    
+    id: JudgePDA

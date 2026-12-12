@@ -225,9 +225,9 @@
   result: ClothingHeadHelmetEVA
 
 - type: latheRecipe
-  id: ClothingHeadHelmetEVALarge
+  id: ClothingHeadHelmetEVAEmergency
   parent: NFBaseEVAHelmetRecipe
-  result: ClothingHeadHelmetEVALarge
+  result: ClothingHeadHelmetEVAEmergency
 
 # - type: latheRecipe # Probably should be available via T2-T3
   # id: ClothingHeadHelmetAncient

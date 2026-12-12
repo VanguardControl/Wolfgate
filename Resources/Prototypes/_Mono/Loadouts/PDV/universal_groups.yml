@@ -336,7 +336,6 @@
   - WGRMCLoadoutBootsGrey
   - WGRMCLoadoutBootsJungle
   - WGRMCLoadoutBootsUrban
-  - WGRMCLoadoutBootsJackboots
   - WGRMCLoadoutBootsSwat
   # WOLFGATE END
   fallbacks:
@@ -354,7 +353,6 @@
   - WGRMCLoadoutBootsGrey
   - WGRMCLoadoutBootsJungle
   - WGRMCLoadoutBootsUrban
-  - WGRMCLoadoutBootsJackboots
   - WGRMCLoadoutBootsSwat
   # WOLFGATE END
   fallbacks:
@@ -443,11 +441,11 @@
   minLimit: 1
   maxLimit: 1
   loadouts:
-  - MonoSecurityGuardBackpack
-  - MonoSecurityGuardSatchel
-  - MonoSecurityGuardDuffel
+  - TacticalBackpack
+  - TacticalSatchel
+  - TacticalDuffel
   fallbacks:
-  - MonoSecurityGuardBackpack
+  - TacticalBackpack
 
 - type: loadoutGroup
   id: PDVHead

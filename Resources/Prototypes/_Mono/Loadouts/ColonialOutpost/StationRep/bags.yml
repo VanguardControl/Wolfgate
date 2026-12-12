@@ -1,6 +1,26 @@
 #T0
 - type: loadout
-  id: StationRepClothingModsuitHeadOfSecurityPowerCell
+  id: StationRepClothingModsuitOverseerPowerCell
   price: 0
   equipment:
     back: ClothingModsuitHeadOfSecurityPowerCell
+
+- type: loadout
+  id: StationRepBackpack
+  equipment:
+    back: ClothingBackpackOverseer
+
+- type: loadout
+  id: StationRepSatchel
+  equipment:
+    back: ClothingBackpackSatchelOverseer
+
+- type: loadout
+  id: StationRepDuffel
+  equipment:
+    back: ClothingBackpackDuffelOverseer
+
+- type: loadout
+  id: StationRepMessenger
+  equipment:
+    back: ClothingBackpackMessengerOverseer

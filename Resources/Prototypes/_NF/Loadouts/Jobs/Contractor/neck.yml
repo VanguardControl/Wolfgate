@@ -468,16 +468,6 @@
   equipment:
     neck: ClothingNeckMantleCap
 
-#T3 for lols
-- type: loadout
-  id: ContractorClothingNeckCloakCapFormal
-  effects:
-  - !type:GroupLoadoutEffect
-    proto: ContractorT3
-  price: 0 # Mono
-  equipment:
-    neck: ClothingNeckCloakCapFormal
-
 - type: loadout
   id: ContractorClothingNeckCloakQm
   effects:
@@ -495,24 +485,6 @@
   price: 0 # Mono
   equipment:
     neck: ClothingNeckMantleQM
-
-- type: loadout
-  id: ContractorClothingCloakCmo
-  effects:
-  - !type:GroupLoadoutEffect
-    proto: ContractorT3
-  price: 0 # Mono
-  equipment:
-    neck: ClothingCloakCmo
-
-- type: loadout
-  id: ContractorClothingNeckMantleCMO
-  effects:
-  - !type:GroupLoadoutEffect
-    proto: ContractorT3
-  price: 0 # Mono
-  equipment:
-    neck: ClothingNeckMantleCMO
 
 - type: loadout
   id: ContractorClothingNeckCloakRd
@@ -539,7 +511,7 @@
     proto: ContractorT3
   price: 0 # Mono
   equipment:
-    neck: ClothingNeckCloakWhiteCe # WOLFGATE(Resprites): GoobStation cloak resprite renamed the chief engineer's cloak
+    neck: ClothingNeckCloakCe
 
 - type: loadout
   id: ContractorClothingNeckMantleCE
@@ -548,7 +520,7 @@
     proto: ContractorT3
   price: 0 # Mono
   equipment:
-    neck: ClothingNeckMantleWhiteCE # WOLFGATE(Resprites): GoobStation mantle resprite renamed the chief engineer's mantle
+    neck: ClothingNeckMantleCE
 
 - type: loadout
   id: ContractorClothingNeckCloakVoid

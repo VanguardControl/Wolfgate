@@ -1,19 +1,19 @@
 - type: loadout
-  id: DocClothingBackpackMedical
+  id: DocClothingBackpackCMO
   equipment:
-    back: ClothingBackpackMedical
+    back: ClothingBackpackCMO
 
 - type: loadout
-  id: DocClothingBackpackDuffelMedical
+  id: DocClothingBackpackDuffelCMO
   equipment:
-    back: ClothingBackpackDuffelMedical
+    back: ClothingBackpackDuffelCMO
 
 - type: loadout
-  id: DocClothingBackpackSatchelMedical
+  id: DocClothingBackpackSatchelCMO
   equipment:
-    back: ClothingBackpackSatchelMedical
+    back: ClothingBackpackSatchelCMO
 
 - type: loadout
-  id: DocClothingBackpackMessengerMedical
+  id: DocClothingBackpackMessengerCMO
   equipment:
-    back: ClothingBackpackMessengerMedical
+    back: ClothingBackpackMessengerCMO

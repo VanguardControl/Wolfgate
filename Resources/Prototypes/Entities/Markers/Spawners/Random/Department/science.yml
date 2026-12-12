@@ -21,7 +21,7 @@
     prototypes:
     - ClothingHandsGlovesLatex
     - ClothingMaskSterile
-    - ClothingOuterCoatRnd
+    - ClothingOuterCoatLabRnd
     - NetworkConfigurator
     - PowerCellSmall
     - PowerCellMedium

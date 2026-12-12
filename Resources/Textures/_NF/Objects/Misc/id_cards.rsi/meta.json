@@ -129,6 +129,26 @@
     {
       "name": "pirate-inhand-right",
       "directions": 4
+    },
+    {
+      "name": "caelestinus"
+    },
+    {
+      "name": "caelestinus-inhand-left",
+      "directions": 4
+    },
+    {
+      "name": "caelestinus-inhand-right",
+      "directions": 4
+    },
+    {
+      "name": "idjudge"
+    },
+    {
+      "name": "idoverseer"
+    },
+    {
+      "name": "iddoc"
     }
   ]
 }

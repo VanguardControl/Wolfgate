@@ -7,7 +7,7 @@ needs its line there too. Judges spawn with `WGBookCommonWrit`,
 a book that opens that page. Items listed in the Writ's Schedule of Unlawful Material carry `Contraband` with the
 `WGUnlawful` severity, so examine marks them. `Docs/_WG/Bench/LAWBOOK.md` is the review copy.
 
-**Judges.** A judge or the Overseer (`SecurityGuard`, `StationRepresentative`: `WGBenchSystem.JudgeJobs`) has the Bench app preinstalled on their PDA (`SecurityGuardPDA`, `SrPDA`, so a reprinted PDA keeps it), and `WGBenchSystem` installs it on any other PDA a judge spawns with. A
+**Judges.** A judge or the Overseer (`SecurityGuard`, `StationRepresentative`: `WGBenchSystem.JudgeJobs`) has the Bench app preinstalled on their PDA (`JudgePDA`, `SrPDA`, so a reprinted PDA keeps it), and `WGBenchSystem` installs it on any other PDA a judge spawns with. A
 `WGBenchTerminal` gives the same tools in place. Ticket tab: pick someone within `wg.bench.range` (3 tiles, plus 1.5 so someone stepping back stays listed and can be ticketed), tick laws
 and set each fine inside its range, add posted ordinances or custom charges, then Issue. Ledger tab: the round's
 tickets, and Pardon. Laws tab: the Writ, plus ordinances judges post for the round. Only judges can act; anyone else

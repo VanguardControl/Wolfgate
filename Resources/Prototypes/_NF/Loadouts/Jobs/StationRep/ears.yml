@@ -1,5 +1,5 @@
 - type: loadout
-  id: StationRepClothingHeadsetAltCentComCommon
+  id: StationRepClothingHeadsetAltOverseer
   price: 0
   equipment:
-    ears: ClothingHeadsetAltCentComCommonSR # Mono
+    ears: ClothingHeadsetAltOverseer

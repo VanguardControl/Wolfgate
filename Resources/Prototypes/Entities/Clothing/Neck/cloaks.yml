@@ -1,8 +1,8 @@
 - type: entity
   parent: ClothingNeckBase
   id: ClothingNeckCloakCentcom
-  name: central commander's cloak
-  description: A pompous and elite green cloak with a nice gold trim, tailored specifically to the Central Commander. It's so heavy, the gold trim might be real.
+  name: overseer's cloak
+  description: A pompous and elite green cloak with a nice gold trim, tailored specifically to the Overseer of Caelestinus Central. It's so heavy, the gold trim might be real.
   components:
   - type: Sprite
     sprite: Clothing/Neck/Cloaks/centcomcloakformal.rsi
@@ -17,7 +17,7 @@
   description: A pompous and comfy blue cloak with a nice gold trim, while not particularly valuable as your other possessions, it sure is fancy.
   components:
   - type: Sprite
-    sprite: _WG/Resprites/Goobstation/Clothing/Neck/Cloaks/cap.rsi # WOLFGATE(Resprites): GoobStation cloak resprite
+    sprite: Clothing/Neck/Cloaks/cap.rsi # WOLFGATE(Resprites): GoobStation cloak resprite
   - type: StealTarget
     stealGroup:
     - HeadCloak
@@ -29,7 +29,7 @@
   description: An exquisite dark and red cloak fitting for those who can assert dominance over wrongdoers. Take a stab at being civil in prosecution!
   components:
   - type: Sprite
-    sprite: _WG/Resprites/Goobstation/Clothing/Neck/Cloaks/hos.rsi # WOLFGATE(Resprites): GoobStation cloak resprite
+    sprite: Clothing/Neck/Cloaks/hos.rsi # WOLFGATE(Resprites): GoobStation cloak resprite
   - type: StealTarget
     stealGroup:
     - HeadCloak
@@ -37,28 +37,15 @@
 # WOLFGATE(Resprites) START: GoobStation cloak resprites; the old chief engineer's cloak is now the white one, with a green variant alongside.
 - type: entity
   parent: ClothingNeckBase
-  id: ClothingNeckCloakWhiteCe
-  name: chief engineer's white cloak
+  id: ClothingNeckCloakCe
+  name: chief engineer's cloak
   description: A white cloak with orange adornments, given to those who proved themselves to master the precise art of engineering.
   components:
   - type: Sprite
-    sprite: _WG/Resprites/Goobstation/Clothing/Neck/Cloaks/ChiefEngineer/whitece.rsi
+    sprite: Clothing/Neck/Cloaks/ce.rsi
   - type: StealTarget
     stealGroup:
     - HeadCloak
-
-- type: entity
-  parent: ClothingNeckBase
-  id: ClothingNeckCloakGreenCe
-  name: chief engineer's green cloak
-  description: A green cloak with yellow and blue adornments, given to those who proved themselves to master the precise art of engineering.
-  components:
-  - type: Sprite
-    sprite: _WG/Resprites/Goobstation/Clothing/Neck/Cloaks/ChiefEngineer/greence.rsi
-  - type: StealTarget
-    stealGroup:
-    - HeadCloak
-# WOLFGATE END
 
 - type: entity
   parent: ClothingNeckBase
@@ -79,7 +66,7 @@
   description: A white cloak with violet stripes, showing your status as the arbiter of cutting-edge technology.
   components:
   - type: Sprite
-    sprite: _WG/Resprites/Goobstation/Clothing/Neck/Cloaks/rd.rsi # WOLFGATE(Resprites): GoobStation cloak resprite
+    sprite: Clothing/Neck/Cloaks/rd.rsi
   - type: StealTarget
     stealGroup:
     - HeadCloak
@@ -91,7 +78,7 @@
   description: A strong brown cloak with a reflective stripe, while not as fancy as others, it does show your managing skills.
   components:
   - type: Sprite
-    sprite: _WG/Resprites/Goobstation/Clothing/Neck/Cloaks/qm.rsi # WOLFGATE(Resprites): GoobStation cloak resprite
+    sprite: Clothing/Neck/Cloaks/qm.rsi
   - type: StealTarget
     stealGroup:
     - HeadCloak
@@ -103,7 +90,7 @@
   description: A blue cloak with red shoulders and gold buttons, proving you are the gatekeeper to any airlock on the station.
   components:
   - type: Sprite
-    sprite: _WG/Resprites/Goobstation/Clothing/Neck/Cloaks/hop.rsi # WOLFGATE(Resprites): GoobStation cloak resprite
+    sprite: Clothing/Neck/Cloaks/hop.rsi
   - type: StealTarget
     stealGroup:
     - HeadCloak
@@ -125,18 +112,6 @@
   components:
   - type: Sprite
     sprite: Clothing/Neck/Cloaks/nanotrasen.rsi
-
-- type: entity
-  parent: ClothingNeckBase
-  id: ClothingNeckCloakCapFormal
-  name: captain's formal cloak
-  description: A lavish and decorated cloak for special occasions.
-  components:
-  - type: Sprite
-    sprite: Clothing/Neck/Cloaks/capcloakformal.rsi
-  - type: StealTarget
-    stealGroup:
-    - HeadCloak
 
 - type: entity
   parent: ClothingNeckBase

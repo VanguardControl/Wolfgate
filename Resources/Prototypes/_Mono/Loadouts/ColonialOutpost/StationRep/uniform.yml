@@ -1,0 +1,9 @@
+- type: loadout
+  id: StationRepJumpsuitOverseer
+  equipment:
+    jumpsuit: ClothingUniformJumpsuitOverseer
+
+- type: loadout
+  id: StationRepJumpskirtOverseer
+  equipment:
+    jumpsuit: ClothingUniformJumpskirtOverseer

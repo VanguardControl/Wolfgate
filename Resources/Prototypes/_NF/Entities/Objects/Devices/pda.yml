@@ -401,3 +401,66 @@
     - AstroNavCartridge
     - LedgerCartridge
     - MedTekCartridge #medtek preloaded. Should be ok.
+
+- type: entity
+  parent: BaseSecurityPDA
+  id: JudgePDA
+  name: judge PDA
+  description: Green like Caelestinus Central! You sense a subtle aura of authority emanating from it.
+  components:
+  - type: Pda
+    id: SecurityGuardIDCard
+  - type: Appearance
+    appearanceDataInit:
+      enum.PdaVisuals.PdaType:
+        !type:String
+        pda-judge
+  - type: PdaBorderColor
+    borderColor: "#153515"
+  - type: Icon
+    state: pda-judge
+  # WOLFGATE(Bench) START: judges carry the Bench app from the PDA itself, so a reprinted PDA keeps it
+  - type: CartridgeLoader
+    preinstalled:
+    - CrewManifestCartridge
+    - NotekeeperCartridge
+    - NewsReaderCartridge
+    - BountyContractsCartridge
+    - AstroNavCartridge
+    - WantedListCartridge
+    - WGBenchCartridge
+  # WOLFGATE END
+
+- type: entity
+  parent: BaseSecurityPDA
+  id: OverseerPDA
+  name: overseer PDA
+  description: It looks oddly regal, you can't quite put your finger on it, nonetheless, this one is for the Overseer of Caelestinus!
+  components:
+  - type: Pda
+    id: SrIDCard
+    penSlot:
+      startingItem: PenCentcom
+      priority: -1
+      whitelist:
+        tags:
+        - Write
+  - type: Appearance
+    appearanceDataInit:
+      enum.PdaVisuals.PdaType:
+        !type:String
+        pda-centcom
+  - type: PdaBorderColor
+    borderColor: "#00842e"
+  - type: Icon
+    state: pda-centcom
+  - type: CartridgeLoader
+    preinstalled:
+    - CrewManifestCartridge
+    - NotekeeperCartridge
+    - NewsReaderCartridge
+    - BountyContractsCartridge
+    - AstroNavCartridge
+    - LedgerCartridge
+    - MailMetricsCartridge
+    - WGBenchCartridge # WOLFGATE(Bench): the Overseer carries the Bench app from the PDA itself
