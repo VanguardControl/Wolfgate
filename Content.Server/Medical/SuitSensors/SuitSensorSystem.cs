@@ -130,8 +130,8 @@ public sealed partial class SuitSensorSystem : EntitySystem
             //     continue;
             // WOLFGATE END
 
-            // WOLFGATE(NpcCrew): only bodies a player has been in show on the crew monitor (#626)
-            if (sensor.User is not { } wgUser || !HasComp<WGPlayerBodyComponent>(wgUser))
+            // WOLFGATE(NpcCrew): only bodies that still hold a player's mind show on the crew monitor (#626)
+            if (sensor.User is not { } wgUser || !WGPlayerBodySystem.IsPlayerBody(EntityManager, wgUser))
                 continue;
 
             //Retrieve active server address if the sensor isn't connected to a server

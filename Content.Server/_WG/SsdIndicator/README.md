@@ -29,6 +29,7 @@ marked call in `SharedMindSystem.OnExamined` adds the line from `SharedMindSyste
 ### Integration tests
 
 - [`Content.IntegrationTests/Tests/_WG/SsdIndicator/WGDiedSsdTest.cs`](../../../Content.IntegrationTests/Tests/_WG/SsdIndicator/WGDiedSsdTest.cs)
+- [`Content.IntegrationTests/Tests/_WG/SsdIndicator/WGSsdTimeTest.cs`](../../../Content.IntegrationTests/Tests/_WG/SsdIndicator/WGSsdTimeTest.cs)
 
 ### Localization
 

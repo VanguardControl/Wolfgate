@@ -428,9 +428,10 @@ simulated counterpart of `WGPilotDockedEvent`.
 An encounter ship's own passengers (`WGEncounterPassengerComponent`) are authorised aboard it whatever their faction, so a
 crew never turns on what it carries, such as the Remade aboard a flesh ship.
 
-The crew monitor lists only bodies a player has been in (#626). `WGPlayerBodySystem` puts `WGPlayerBodyComponent` on any
-mob a player is attached to, and it stays after they disconnect or ghost, so SSD and dead players stay listed while NPCs
-of every kind drop off; one marked check in `SuitSensorSystem` skips the rest. The same change fixes the crew monitoring
+The crew monitor lists only bodies that still hold a player's mind (#626): the player is in it, SSD, or dead and
+watching as a ghost. NPCs of every kind drop off, and so do bodies a player has left for good, such as the old body after
+a respawn or a mob they briefly controlled, which otherwise showed as "Unknown". `WGPlayerBodySystem.IsPlayerBody` makes
+the check; one marked line in `SuitSensorSystem` skips the rest. The same change fixes the crew monitoring
 server's timeout, which compared the seconds part of a reading's age instead of the whole age.
 
 <!-- WOLFGATE-GENERATED START -->
@@ -586,7 +587,6 @@ server's timeout, which compared the seconds part of a reading's age instead of 
 - [`Content.Server/_WG/NpcCrew/Systems/WGRadioOperatorSystem.cs`](Systems/WGRadioOperatorSystem.cs)
 - [`Content.Server/_WG/NpcCrew/WGCrewEvents.cs`](WGCrewEvents.cs)
 - [`Content.Server/_WG/NpcCrew/WGCrewSkills.cs`](WGCrewSkills.cs)
-- [`Content.Server/_WG/NpcCrew/WGPlayerBodyComponent.cs`](WGPlayerBodyComponent.cs)
 - [`Content.Server/_WG/NpcCrew/WGPlayerBodySystem.cs`](WGPlayerBodySystem.cs)
 
 ### Shared
@@ -761,7 +761,7 @@ server's timeout, which compared the seconds part of a reading's age instead of 
   - attribute crew bursts without changing the muzzle.
 - [`Content.Server/_Mono/SpaceArtillery/SpaceArtillerySystem.cs`](../../_Mono/SpaceArtillery/SpaceArtillerySystem.cs): notify crew of damaging impacts from other ships.
 - [`Content.Server/Medical/CrewMonitoring/CrewMonitoringServerSystem.cs`](../../Medical/CrewMonitoring/CrewMonitoringServerSystem.cs): the whole age, not its seconds part, which wrapped every minute and kept stale sensors (#626)
-- [`Content.Server/Medical/SuitSensors/SuitSensorSystem.cs`](../../Medical/SuitSensors/SuitSensorSystem.cs): only bodies a player has been in show on the crew monitor (#626)
+- [`Content.Server/Medical/SuitSensors/SuitSensorSystem.cs`](../../Medical/SuitSensors/SuitSensorSystem.cs): only bodies that still hold a player's mind show on the crew monitor (#626)
 - [`Content.Server/NPC/Pathfinding/PathfindingSystem.Common.cs`](../../NPC/Pathfinding/PathfindingSystem.Common.cs)
   - access-aware NPCs may plan through readers and check permission at the door.
   - a loose crate costs a shove, so crew go round it when they can.

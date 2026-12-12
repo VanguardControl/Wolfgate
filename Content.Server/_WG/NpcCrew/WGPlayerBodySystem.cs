@@ -1,20 +1,20 @@
-using Content.Shared.Mobs.Components;
-using Robust.Shared.Player;
+using Content.Shared.Mind;
+using Content.Shared.Mind.Components;
 
 namespace Content.Server._WG.NpcCrew;
 
-/// <summary>Marks every mob a player is put into with <see cref="WGPlayerBodyComponent"/>.</summary>
-public sealed class WGPlayerBodySystem : EntitySystem
+/// <summary>Tells player bodies from everything else for the crew monitor (#626).</summary>
+public static class WGPlayerBodySystem
 {
-    public override void Initialize()
+    /// <summary>
+    /// Whether a body still holds a player's mind: played now, SSD, or dead with its player watching as a ghost. NPCs,
+    /// and bodies a player has left for good (respawned, or moved to another body), are not.
+    /// </summary>
+    public static bool IsPlayerBody(IEntityManager entities, EntityUid body)
     {
-        base.Initialize();
-        SubscribeLocalEvent<PlayerAttachedEvent>(OnPlayerAttached);
-    }
-
-    private void OnPlayerAttached(PlayerAttachedEvent args)
-    {
-        if (HasComp<MobStateComponent>(args.Entity))
-            EnsureComp<WGPlayerBodyComponent>(args.Entity);
+        return entities.TryGetComponent(body, out MindContainerComponent? container)
+               && container.Mind is { } mind
+               && entities.TryGetComponent(mind, out MindComponent? mindComp)
+               && mindComp.UserId != null;
     }
 }
