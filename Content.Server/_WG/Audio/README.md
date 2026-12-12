@@ -39,6 +39,7 @@ link the server sent.
 - [`Content.Server/_WG/Audio/InternetSound/InternetSoundSystem.Audience.cs`](InternetSound/InternetSoundSystem.Audience.cs)
 - [`Content.Server/_WG/Audio/InternetSound/InternetSoundSystem.cs`](InternetSound/InternetSoundSystem.cs)
 - [`Content.Server/_WG/Audio/InternetSound/InternetSoundSystem.Source.cs`](InternetSound/InternetSoundSystem.Source.cs)
+- [`Content.Server/_WG/Audio/InternetSound/InternetSoundTitle.cs`](InternetSound/InternetSoundTitle.cs)
 - [`Content.Server/_WG/Audio/InternetSound/InternetSoundTransfer.cs`](InternetSound/InternetSoundTransfer.cs)
 
 ### Shared
@@ -79,6 +80,7 @@ link the server sent.
 - [`Content.Tests/_WG/Audio/InternetSoundHttpsTest.cs`](../../../Content.Tests/_WG/Audio/InternetSoundHttpsTest.cs)
 - [`Content.Tests/_WG/Audio/InternetSoundResourcesTest.cs`](../../../Content.Tests/_WG/Audio/InternetSoundResourcesTest.cs)
 - [`Content.Tests/_WG/Audio/InternetSoundSandboxTest.cs`](../../../Content.Tests/_WG/Audio/InternetSoundSandboxTest.cs)
+- [`Content.Tests/_WG/Audio/InternetSoundTitleTest.cs`](../../../Content.Tests/_WG/Audio/InternetSoundTitleTest.cs)
 - [`Content.Tests/_WG/Audio/InternetSoundTransferTest.cs`](../../../Content.Tests/_WG/Audio/InternetSoundTransferTest.cs)
 - [`Content.Tests/_WG/Audio/WGSoundBudgetTest.cs`](../../../Content.Tests/_WG/Audio/WGSoundBudgetTest.cs)
 
