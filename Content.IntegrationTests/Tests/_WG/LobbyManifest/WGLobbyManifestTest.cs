@@ -2,6 +2,7 @@ using System.Linq;
 using Content.Server._WG.LobbyManifest;
 using Content.Shared.Mind;
 using Content.Shared.Players;
+using Content.Shared.Roles;
 using Robust.Shared.GameObjects;
 
 namespace Content.IntegrationTests.Tests._WG.LobbyManifest;
@@ -28,15 +29,24 @@ public sealed class WGLobbyManifestTest
             entMan.System<MetaDataSystem>().SetEntityName(player, "Manifest Player");
             var npc = entMan.SpawnEntity("MobHuman", map.GridCoords);
             entMan.System<MetaDataSystem>().SetEntityName(npc, "Manifest Npc");
-            minds.TransferTo(minds.CreateMind(session.UserId).Owner, player);
+            var mind = minds.CreateMind(session.UserId).Owner;
+            minds.TransferTo(mind, player);
+            entMan.System<SharedRoleSystem>().MindAddJobRole(mind, silent: true, jobPrototype: "Passenger");
         });
         await pair.RunTicksSync(5);
 
         await server.WaitAssertion(() =>
         {
-            var names = entMan.System<WGLobbyManifestSystem>().Entries().Select(e => e.Name).ToList();
+            var entries = entMan.System<WGLobbyManifestSystem>().Entries();
+            var names = entries.Select(e => e.Name).ToList();
             Assert.That(names, Does.Contain("Manifest Player"), "A player's character should be listed.");
             Assert.That(names, Does.Not.Contain("Manifest Npc"), "A body no player owns shouldn't be.");
+
+            // A Passenger outside any company shows the job's icon, with no company rank or faction colour.
+            var player = entries.Single(e => e.Name == "Manifest Player");
+            Assert.That(player.JobIcon?.Id, Is.EqualTo("JobIconPassenger"));
+            Assert.That(player.CompanyRank, Is.Zero);
+            Assert.That(player.FactionColor, Is.Null);
         });
 
         // A ghost isn't a character in the round.

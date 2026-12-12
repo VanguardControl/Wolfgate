@@ -1,5 +1,6 @@
 using Content.Server.GameTicking;
 using Content.Shared._Mono.Company;
+using Content.Shared._WG.Companies;
 using Content.Shared._WG.FactionLock;
 using Content.Shared._WG.LobbyManifest;
 using Content.Shared._WG.NpcCrew;
@@ -9,6 +10,7 @@ using Content.Shared.Ghost;
 using Content.Shared.Mind;
 using Content.Shared.Mobs.Components;
 using Content.Shared.Roles.Jobs;
+using Content.Shared.StatusIcon;
 using Robust.Shared.Network;
 using Robust.Shared.Prototypes;
 using Robust.Shared.Timing;
@@ -66,27 +68,46 @@ public sealed class WGLobbyManifestSystem : EntitySystem
 
             var role = Loc.GetString("wg-lobby-manifest-unknown-role");
             var rank = int.MinValue;
+            ProtoId<JobIconPrototype>? icon = null;
             if (_jobs.MindTryGetJob(mindId, out var job))
             {
                 role = job.LocalizedName;
                 rank = job.RealDisplayWeight;
+                icon = job.Icon;
             }
 
-            if (_idCard.TryFindIdCard(body, out var card) && !string.IsNullOrWhiteSpace(card.Comp.LocalizedJobTitle))
-                role = card.Comp.LocalizedJobTitle;
+            var companyRank = 0;
+            if (_idCard.TryFindIdCard(body, out var card))
+            {
+                if (!string.IsNullOrWhiteSpace(card.Comp.LocalizedJobTitle))
+                    role = card.Comp.LocalizedJobTitle;
+                if (TryComp<WGCompanyRankIconComponent>(card, out var rankIcon))
+                    companyRank = rankIcon.RankId;
+            }
 
-            entries.Add(new WGLobbyManifestEntry(Name(body), role, FactionName(body), rank));
+            var (faction, color) = Faction(body);
+            entries.Add(new WGLobbyManifestEntry(Name(body), role, faction, rank, icon, companyRank, color));
         }
 
         return entries;
     }
 
-    /// <summary>The display name of the body's faction, or the Vagrant label for none.</summary>
-    private string FactionName(EntityUid body)
+    /// <summary>
+    /// The body's faction name and colour, or the Vagrant label and no colour. The colour is the family's root company's
+    /// when it is one (TSF, PDV), else the body's own company's, as in the ghost warp menu.
+    /// </summary>
+    private (string Name, Color? Color) Faction(EntityUid body)
     {
-        var faction = WGCompanyFamily.Of(CompOrNull<CompanyComponent>(body)?.CompanyName.Id);
-        return faction.Length == 0
-            ? Loc.GetString("wg-lobby-manifest-vagrant")
-            : WGFactionLockPolicy.DisplayName(faction, _prototype);
+        if (!TryComp<CompanyComponent>(body, out var company))
+            return (Loc.GetString("wg-lobby-manifest-vagrant"), null);
+
+        var faction = WGCompanyFamily.Of(company.CompanyName.Id);
+        if (faction.Length == 0)
+            return (Loc.GetString("wg-lobby-manifest-vagrant"), null);
+
+        var source = _prototype.TryIndex<CompanyPrototype>(faction, out var root) ? root
+            : _prototype.TryIndex(company.CompanyName, out var own) ? own
+            : null;
+        return (WGFactionLockPolicy.DisplayName(faction, _prototype), source?.Color);
     }
 }
