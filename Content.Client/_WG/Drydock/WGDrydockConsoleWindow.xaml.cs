@@ -64,8 +64,8 @@ public sealed partial class WGDrydockConsoleWindow : FancyWindow
     private readonly WGDrydockReadout _damage = new("drydock-ui-count-damage", counter: true);
     private readonly WGDrydockReadout _quote = new("drydock-ui-quote");
 
-    /// <summary>On a console that charges materials, what Anvilhold would charge for the same repair (#1291).</summary>
-    private readonly WGDrydockReadout _anvilholdQuote = new("drydock-ui-anvilhold-quote");
+    /// <summary>On a console that charges materials, the credit estimate for the same repair (#1291).</summary>
+    private readonly WGDrydockReadout _anvilholdQuote = new("drydock-ui-repair-estimate");
     private readonly WGDrydockReadout _salvage = new("drydock-ui-salvage");
     private readonly WGDrydockReadout _cash = new("drydock-ui-chop-cash");
     private readonly WGDrydockReadout _warrant = new("drydock-ui-chop-warrant");
@@ -612,7 +612,7 @@ public sealed partial class WGDrydockConsoleWindow : FancyWindow
                 var bill = BillRows(entry.NextMaterials, entry.NextParts, state.StoredMaterials).ToList();
                 if (entry.AnvilholdPrice > 0)
                 {
-                    bill.Add(new WGDrydockReadoutRow(Loc.GetString("drydock-ui-anvilhold-row"),
+                    bill.Add(new WGDrydockReadoutRow(Loc.GetString("drydock-ui-refit-estimate"),
                         Loc.GetString("drydock-ui-credits", ("price", entry.AnvilholdPrice.ToString("N0", CultureInfo.InvariantCulture))), Muted));
                 }
 

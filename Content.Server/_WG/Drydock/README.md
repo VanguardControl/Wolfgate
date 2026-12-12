@@ -253,8 +253,9 @@ usual prices, and each viewer is sent their own (`WGDrydockQuoteMessage`); a ter
 window are built per viewer and carry theirs in the state (`WGDrydockConsoleState.Quote`). A chop shop values a ship
 bought at a bargain less its discount, as a shipyard does.
 
-A console that charges materials also shows what Anvilhold would charge in credits for the same repair, and for each
-refit's next tier, as a reference (#1291). `WGDrydockSystem.Anvilhold.cs` prices the work with an Anvilhold berth
+A console that charges materials also shows a credit estimate for the same repair ("Repair estimate") and for each
+refit's next tier ("Refit estimate"), as a reference (#1291). The figure is what Anvilhold would charge, but the UI doesn't
+name it. `WGDrydockSystem.Anvilhold.cs` prices the work with an Anvilhold berth
 console's own settings (a credits console on the unbreakable drydock station) and the yard's live service price, and
 keeps each ship's quote for 10 s while its damage stays the same. With no Anvilhold in the sector the line is hidden.
 
