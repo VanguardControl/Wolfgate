@@ -138,6 +138,7 @@ speech, radio, emotes, LOOC, dead chat and OOC, while older symbols such as ♥ 
   - the NanoChat number a character keeps from round to round
 - [`Content.Server/Chat/Managers/ChatManager.cs`](../../Chat/Managers/ChatManager.cs): emoji are for ColoTalk only
 - [`Content.Server/Chat/Systems/ChatSystem.cs`](../../Chat/Systems/ChatSystem.cs): emoji are for ColoTalk only
+- [`Content.Server/PDA/PdaSystem.cs`](../../PDA/PdaSystem.cs): emoji in a quoted ColoTalk message draw in the emoji font, not as missing glyphs
 - [`Resources/Prototypes/Entities/Objects/Misc/identification_cards.yml`](../../../Resources/Prototypes/Entities/Objects/Misc/identification_cards.yml): the card holds its NanoChat number and messages
 
 <!-- WOLFGATE-GENERATED END -->

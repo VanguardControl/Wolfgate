@@ -24,6 +24,35 @@ public static class WGEmojiFilter
         return builder.ToString();
     }
 
+    /// <summary>
+    /// Markup with each run of emoji wrapped in the Default font tag, whose emoji fallback draws them, so a ColoTalk
+    /// message quoted in game chat (the PDA's notice) shows its emoji in place of the missing-glyph mark. The rest keeps
+    /// the chat's own font. Expects text already escaped for markup.
+    /// </summary>
+    public static string WrapForDisplay(string markup)
+    {
+        if (!HasEmoji(markup))
+            return markup;
+
+        var builder = new StringBuilder(markup.Length + 32);
+        var open = false;
+        foreach (var rune in markup.EnumerateRunes())
+        {
+            var emoji = IsEmoji(rune.Value);
+            if (emoji != open)
+            {
+                builder.Append(emoji ? "[font=\"Default\"]" : "[/font]");
+                open = emoji;
+            }
+
+            builder.Append(rune.ToString());
+        }
+
+        if (open)
+            builder.Append("[/font]");
+        return builder.ToString();
+    }
+
     private static bool HasEmoji(string message)
     {
         foreach (var rune in message.EnumerateRunes())

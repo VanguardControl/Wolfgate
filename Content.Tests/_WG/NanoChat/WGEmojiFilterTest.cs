@@ -20,6 +20,14 @@ public sealed class WGEmojiFilterTest
         Assert.That(WGEmojiFilter.Strip(input), Is.EqualTo(expected));
     }
 
+    [TestCase("hello 😀", "hello [font=\"Default\"]😀[/font]")]
+    [TestCase("👋🚀 then 😡", "[font=\"Default\"]👋🚀[/font] then [font=\"Default\"]😡[/font]")]
+    [TestCase("no emoji at all", "no emoji at all")]
+    public void WrapsEmojiInTheDefaultFont(string input, string expected)
+    {
+        Assert.That(WGEmojiFilter.WrapForDisplay(input), Is.EqualTo(expected));
+    }
+
     [Test]
     public void EveryPickerEmojiIsStripped()
     {
