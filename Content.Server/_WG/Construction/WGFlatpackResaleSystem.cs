@@ -17,7 +17,7 @@ namespace Content.Server._WG.Construction;
 /// Every other flatpack, such as one found or made with a flatpacker, keeps its normal price. Salvaged hardware keeps
 /// the drydock's own resale share.
 /// </summary>
-public sealed class WGFlatpackPriceSystem : EntitySystem
+public sealed class WGFlatpackResaleSystem : EntitySystem
 {
     [Dependency] private IConfigurationManager _cfg = default!;
     [Dependency] private StationSystem _station = default!;
@@ -25,14 +25,18 @@ public sealed class WGFlatpackPriceSystem : EntitySystem
     public override void Initialize()
     {
         base.Initialize();
-        SubscribeLocalEvent<FlatpackComponent, PriceCalculationEvent>(OnPrice);
+        // On the purchase mark, as FlatpackComponent's price belongs to FlatpackPrices; ahead of it, so a bought turret
+        // flatpack resells for its share of what was paid, not the turret's price.
+        SubscribeLocalEvent<VendingMachinePurchaseComponent, PriceCalculationEvent>(OnPrice,
+            before: new[] { typeof(FlatpackPrices.WGFlatpackPriceSystem) });
         SubscribeLocalEvent<WGPalletSaleEvent>(OnSale);
         SubscribeLocalEvent<WGPalletAppraisalEvent>(OnAppraisal);
     }
 
-    private void OnPrice(Entity<FlatpackComponent> ent, ref PriceCalculationEvent args)
+    private void OnPrice(Entity<VendingMachinePurchaseComponent> ent, ref PriceCalculationEvent args)
     {
         if (args.Handled
+            || !HasComp<FlatpackComponent>(ent)
             || HasComp<WGSalvagedHardwareComponent>(ent)
             || ResalePrice(ent) is not { } price)
             return;

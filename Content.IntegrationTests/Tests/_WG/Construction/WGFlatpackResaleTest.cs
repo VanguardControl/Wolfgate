@@ -1,8 +1,10 @@
 using System.Collections.Generic;
 using Content.Server._WG.CargoSales;
 using Content.Server._WG.Construction;
+using Content.Server._WG.FlatpackPrices;
 using Content.Server.Cargo.Systems;
 using Content.Shared._Mono.VendingMachine;
+using Content.Shared.Construction.Components;
 using Robust.Shared.GameObjects;
 
 namespace Content.IntegrationTests.Tests._WG.Construction;
@@ -12,7 +14,7 @@ namespace Content.IntegrationTests.Tests._WG.Construction;
 /// normal price (#416).
 /// </summary>
 [TestFixture]
-[TestOf(typeof(WGFlatpackPriceSystem))]
+[TestOf(typeof(WGFlatpackResaleSystem))]
 public sealed class WGFlatpackResaleTest
 {
     private const string Flatpack = "WeaponTurretPinholeFlatpack";
@@ -28,13 +30,17 @@ public sealed class WGFlatpackResaleTest
         {
             var pricing = server.System<PricingSystem>();
             var found = server.EntMan.SpawnEntity(Flatpack, map.GridCoords);
-            Assert.That(server.System<WGFlatpackPriceSystem>().ResalePrice(found), Is.Null,
+            Assert.That(server.System<WGFlatpackResaleSystem>().ResalePrice(found), Is.Null,
                 "A flatpack nobody bought should keep its normal price.");
-            Assert.That(pricing.GetPrice(found), Is.LessThan(10000), "A found Pinhole flatpack shouldn't be priced like the turret.");
+            var turretPrice = server.System<WGFlatpackPriceSystem>().TurretPrice(server.EntMan.GetComponent<FlatpackComponent>(found).Entity);
+            Assert.That(turretPrice, Is.Not.Null, "The Pinhole flatpack should unpack into a priced turret.");
+            Assert.That(pricing.GetPrice(found), Is.EqualTo(turretPrice!.Value).Within(0.01),
+                "A found turret flatpack should keep FlatpackPrices' turret price.");
 
             var bought = server.EntMan.SpawnEntity(Flatpack, map.GridCoords);
             server.EntMan.AddComponent<VendingMachinePurchaseComponent>(bought).OriginalPurchasePrice = 750;
-            Assert.That(pricing.GetPrice(bought), Is.EqualTo(600).Within(0.01), "A bought flatpack should resell for 80% of what was paid.");
+            Assert.That(pricing.GetPrice(bought), Is.EqualTo(600).Within(0.01),
+                "A bought flatpack, turret or not, should resell for 80% of what was paid.");
 
             // A high-market console pays 1.25x; the bought flatpack's share of that bonus is held back, the found one's isn't.
             var goods = new HashSet<EntityUid> { found, bought };
