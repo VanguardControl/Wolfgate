@@ -263,6 +263,7 @@ internal sealed partial class ChatManager : IChatManager
     /// <param name="type">The type of message.</param>
     public void TrySendOOCMessage(ICommonSession player, string message, OOCChatType type)
     {
+        message = Content.Server._WG.NanoChat.WGEmojiFilter.Strip(message); // WOLFGATE(NanoChat): emoji are for ColoTalk only
         if (HandleRateLimit(player) != RateLimitStatus.Allowed)
             return;
 

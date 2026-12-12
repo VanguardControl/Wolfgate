@@ -192,6 +192,7 @@ public sealed partial class ChatSystem : SharedChatSystem
         LanguagePrototype? languageOverride = null // Einstein Engines - Language
         )
     {
+        message = Content.Server._WG.NanoChat.WGEmojiFilter.Strip(message); // WOLFGATE(NanoChat): emoji are for ColoTalk only
         if (HasComp<GhostComponent>(source) && !HasComp<WGManifestedComponent>(source)) // WOLFGATE(AdminObserver): a manifested admin observer speaks in character
         {
             // Ghosts can only send dead chat messages, so we'll forward it to InGame OOC.
@@ -331,6 +332,7 @@ public sealed partial class ChatSystem : SharedChatSystem
         ICommonSession? player = null
         )
     {
+        message = Content.Server._WG.NanoChat.WGEmojiFilter.Strip(message); // WOLFGATE(NanoChat): emoji are for ColoTalk only
         // WOLFGATE(ChatLimits): LOOC takes the in-character length limit; dead chat keeps the OOC one
         if (!CanSendInGame(message, shell, player, type == InGameOOCChatType.Looc ? _configurationManager.GetCVar(WGChatLimitCVars.IcMaxMessageLength) : null))
             return;
