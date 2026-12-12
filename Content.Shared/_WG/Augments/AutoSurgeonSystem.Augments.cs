@@ -5,6 +5,7 @@ using Content.Shared._WG.LimbTargeting;
 using Content.Shared.Body.Organ;
 using Content.Shared.Body.Part;
 using Content.Shared.Damage;
+using Content.Shared.IdentityManagement;
 using Content.Shared.Popups;
 using Robust.Shared.Prototypes;
 
@@ -14,6 +15,17 @@ public sealed partial class AutoSurgeonSystem
 {
     [Dependency] private IPrototypeManager _wgProto = default!;
     [Dependency] private SharedPopupSystem _wgPopup = default!;
+
+    /// <summary>Whether the body takes no augments; tells the user so from the server.</summary>
+    public bool WgRefusesBody(EntityUid body)
+    {
+        if (!TryComp(body, out WGNoAugmentsComponent? none))
+            return false;
+
+        if (_netManager.IsServer)
+            _wgPopup.PopupEntity(Loc.GetString(none.AutosurgeonRefuse, ("target", Identity.Entity(body, EntityManager))), body, body);
+        return true;
+    }
 
     /// <summary>
     /// The part or organ an upgrading autosurgeon works on in a body, if it has one. Of several limbs it is the first,
