@@ -249,6 +249,7 @@ public sealed partial class BankSystem : SharedBankSystem
             return false;
         }
         _prefsManager.SetProfile(session.UserId, index, newProfile);
+        WgLedger(session.UserId.UserId, index, -leftoverAmount, balance); // WOLFGATE(BankLedger): the bank share of a withdrawal
         newBalance = balance;
         // Update any active admin UI with new balance
         RaiseLocalEvent(new BalanceChangedEvent(session, newBalance.Value));
@@ -284,6 +285,7 @@ public sealed partial class BankSystem : SharedBankSystem
             return false;
         }
         _prefsManager.SetProfile(session.UserId, index, newProfile);
+        WgLedger(session.UserId.UserId, index, amount, newBalance.Value); // WOLFGATE(BankLedger)
         _prefsManager.ResendPreferences(session.UserId); // WOLFGATE(Feedback): the in-round creator shows the deposit; withdrawals are too frequent to push
         // Update any active admin UI with new balance
         RaiseLocalEvent(new BalanceChangedEvent(session, newBalance.Value));
@@ -301,6 +303,7 @@ public sealed partial class BankSystem : SharedBankSystem
     /// <returns>true if the transaction was successful, false if it was not</returns>
     public async Task<bool> TryBankWithdrawOffline(NetUserId userId, PlayerPreferences prefs, HumanoidCharacterProfile profile, int amount)
     {
+        var wgLabel = WgLedgerLabel(); // WOLFGATE(BankLedger): the caller's ledger label, closed by the time the save below returns
         if (amount <= 0)
         {
             _log.Info($"TryBankWithdrawOffline: {amount} is invalid");
@@ -336,6 +339,7 @@ public sealed partial class BankSystem : SharedBankSystem
             await _db.SaveCharacterSlotAsync(userId, newProfile, index);
         }
 
+        WgLedger(userId.UserId, index, -amount, balance, wgLabel); // WOLFGATE(BankLedger)
         _log.Info($"Offline player {userId} withdrew {amount}");
         return true;
     }
@@ -351,6 +355,7 @@ public sealed partial class BankSystem : SharedBankSystem
     /// <returns>true if the transaction was successful, false if it was not</returns>
     public async Task<bool> TryBankDepositOffline(NetUserId userId, PlayerPreferences prefs, HumanoidCharacterProfile profile, int amount)
     {
+        var wgLabel = WgLedgerLabel(); // WOLFGATE(BankLedger): the caller's ledger label, closed by the time the save below returns
         if (amount <= 0)
         {
             _log.Info($"TryBankDepositOffline: {amount} is invalid");
@@ -378,6 +383,7 @@ public sealed partial class BankSystem : SharedBankSystem
             await _db.SaveCharacterSlotAsync(userId, newProfile, index);
         }
 
+        WgLedger(userId.UserId, index, amount, newBalance, wgLabel); // WOLFGATE(BankLedger)
         _log.Info($"Offline player {userId} deposited {amount}");
         return true;
     }

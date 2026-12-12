@@ -1,4 +1,8 @@
 using System.Linq;
+using Content.Shared.Database;
+using Content.Shared._WG.BankLedger;
+using Content.Server.Administration.Logs;
+using Content.Server._WG.BankLedger;
 using Content.Server._WG.Augments;
 using Content.Shared._WG.Augments;
 using Content.Shared.Preferences;
@@ -10,6 +14,7 @@ namespace Content.Server.Preferences.Managers;
 public sealed partial class ServerPreferencesManager
 {
     [Dependency] private IComponentFactory _wgFactory = default!;
+    [Dependency] private IAdminLogManager _wgAdminLog = default!;
 
     /// <summary>
     /// Settles the augments of a profile a client saved. Unlocks only come from the stored profile. An unlocked augment
@@ -60,6 +65,7 @@ public sealed partial class ServerPreferencesManager
             paid[id] = copies - 1;
             balance += refund;
             _sawmill.Info($"User {userId} sold augment {id} off {name} for {refund}.");
+            WgRecordAugment(userId, character, name, sold.ID, refund, balance);
         }
 
         foreach (var id in WGAugmentRules.Less(storedUnlocks, picked.Select(pick => pick.Augment)).OrderBy(o => o.Id))
@@ -87,6 +93,7 @@ public sealed partial class ServerPreferencesManager
             balance -= augment.Price;
             unlocks.Add(augment.ID);
             _sawmill.Info($"User {userId} unlocked augment {augment.ID} on {name} for {augment.Price}.");
+            WgRecordAugment(userId, character, name, augment.ID, -augment.Price, balance);
             return true;
         }
 
@@ -129,6 +136,8 @@ public sealed partial class ServerPreferencesManager
             .WithAugmentFound(found)
             .WithAugments(choices)
             .WithAugmentImplants(implants);
+        // Bought and sold out of the round, in the character editor, so written now rather than with the next batch.
+        _entityManager.System<WGBankLedgerSystem>().Flush();
         return changed
                || sentBalance != balance
                || !WGAugmentRules.SameCopies(sent.AugmentUnlocks, profile.AugmentUnlocks)
@@ -153,5 +162,22 @@ public sealed partial class ServerPreferencesManager
             Preferences = prefs,
             Settings = new GameSettings { MaxCharacterSlots = MaxCharacterSlots },
         }, session.Channel);
+    }
+
+    /// <summary>
+    /// Records cyberware bought or sold back in the character editor in the character's bank ledger and the admin log
+    /// (#1347), since it changes the balance directly rather than through the bank system.
+    /// </summary>
+    private void WgRecordAugment(NetUserId userId, int character, string name, string augment, long amount, long balance)
+    {
+        if (amount == 0)
+            return;
+
+        var ledger = _entityManager.System<WGBankLedgerSystem>();
+        using (ledger.Reason(WGBankLedgerKind.Cyberware, _protos.TryIndex<WGAugmentPrototype>(augment, out var proto) && proto.Name is { } title ? Loc.GetString(title) : augment))
+            ledger.Record(userId.UserId, character, amount, balance);
+
+        _wgAdminLog.Add(LogType.Action, LogImpact.Low,
+            $"User {userId} {(amount < 0 ? "bought" : "sold back")} cyberware {augment} on {name} for {Math.Abs(amount)}, leaving {balance} in the bank");
     }
 }
