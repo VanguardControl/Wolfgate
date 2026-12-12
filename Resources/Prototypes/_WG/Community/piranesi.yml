@@ -1,0 +1,38 @@
+# Author
+# MacaroniCritter (Discord, Github)
+
+- type: vessel
+  id: WGPiranesi
+  parent: BaseVessel
+  name: 'Piranesi'
+  description: 'The Bold. This is a luxury-class inquisitor boasting a full command and research suite, a kitchen, bar, and garden, and enough thrust to haul two standard vessels in its inner dock. Since the Unmooring, this model has been refitted with a drift stabilizer to ward off the grasp of the deepest anomalies beyond the Anchors. It is armed with a centered AK800 and four Prometheus Laser Cannons, with an MS-100 and CTLA-160 included.'
+  price: 514336 # appraised at 428614
+  category: Large # 1137 tiles
+  group: Shipyard
+  shuttlePath: /SharedMaps/_WG/Community/piranesi.yml
+  guidebookPage: null
+  class:
+  - Capital
+  - Expedition
+  - Science
+  - Civilian
+  engine:
+  - Plasma
+
+- type: gameMap
+  id: WGPiranesi
+  mapName: 'Piranesi'
+  mapPath: /SharedMaps/_WG/Community/piranesi.yml
+  minPlayers: 0
+  stations:
+    WGPiranesi:
+      stationProto: StandardFrontierVessel
+      components:
+      - type: StationNameSetup
+        mapNameTemplate: 'Piranesi {1}'
+        nameGenerator:
+          !type:NanotrasenNameGenerator
+          prefixCreator: '14'
+      - type: StationJobs
+        availableJobs:
+          Contractor: [ 0, 0 ]
