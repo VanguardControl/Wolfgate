@@ -19,7 +19,7 @@
   parent: OrganHumanBrain
   name: deep-core
   suffix: "moyo"
-  description: "A self-contained knot of super-dense plasma. Without constant regulation, the fusion reaction fails instantaneously and goes inert."
+  description: "A ball of very dense plasma. The fusion reaction must have constant control. Without it, the reaction stops immediately."
   components:
   - type: WGMoyoTissue
     poisonPerSecond: 2
@@ -54,7 +54,7 @@
   parent: OrganHumanEyes
   name: abyssal eyes
   suffix: "moyo"
-  description: "Enlarged eyes built for the abyss."
+  description: "Large eyes, made for the abyss."
   components:
   - type: WGMoyoTissue
     poisonPerSecond: 2
@@ -174,7 +174,7 @@
   parent: BaseHumanOrgan
   name: abyssal vent
   suffix: "moyo"
-  description: "Two rows of gill-like slits from a Moyo's dorsal. They flutter when held near anything radioactive."
+  description: "Two rows of slits from the back of a Moyo. They flutter near radioactive objects."
   components:
   - type: WGMoyoTissue
     poisonPerSecond: 2

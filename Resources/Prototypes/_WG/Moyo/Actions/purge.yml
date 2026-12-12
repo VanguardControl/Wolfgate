@@ -28,7 +28,7 @@
       state: sense
     event: !type:WGMoyoSenseActionEvent
 
-# Still Antennae (WGMoyoSensesSystem): a toggle; on while the antennae keep quiet about the radiation they feel. The
+# Still Rhinophores (WGMoyoSensesSystem): a toggle; on while the antennae keep quiet about the radiation they feel. The
 # alert shows either way.
 - type: entity
   id: WGActionMoyoAntennae

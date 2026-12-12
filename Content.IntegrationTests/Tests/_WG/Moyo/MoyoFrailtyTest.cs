@@ -244,7 +244,7 @@ public sealed class MoyoFrailtyTest : WolfmedGameTest
         });
         await Pair.RunTicksSync(5);
 
-        const string cooks = "Holds your own heat in";
+        const string cooks = "Keeps your body heat in";
         const string shields = "Shields you from heat";
         await server.WaitAssertion(() =>
         {
