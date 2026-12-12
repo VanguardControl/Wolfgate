@@ -79,7 +79,9 @@
 - type: entity
   parent: ClothingUniformBase
   id: ClothingUniformJumpsuitNfsd
-  name: TSFMC jumpsuit
+  # WOLFGATE(TsfnRanks) START: we're getting rid of the stupid Chinese navy ranks. TSFMC to TSFN makeover
+  name: TSFN jumpsuit
+  # WOLFGATE END
   description: A long sleeved jumpsuit produced for deputy colonels. Designed to reduce chaffing between the legs for the comfort of skin, slime, scales, fluff, and wood.
   components:
   - type: Sprite
@@ -90,7 +92,9 @@
 - type: entity
   parent: ClothingUniformBase
   id: ClothingUniformJumpsuitNfsdShort
-  name: TSFMC jumpsuit
+  # WOLFGATE(TsfnRanks) START: we're getting rid of the stupid Chinese navy ranks. TSFMC to TSFN makeover
+  name: TSFN jumpsuit
+  # WOLFGATE END
   description: A short sleeved jumpsuit produced for deputy colonels. Designed to reduce chaffing between the legs for the comfort of skin, slime, scales, fluff, and wood.
   components:
   - type: Sprite
@@ -101,7 +105,9 @@
 - type: entity
   parent: ClothingUniformBase
   id: ClothingUniformJumpsuitNfsdTacBlack
-  name: TSFMC tactical jumpsuit
+  # WOLFGATE(TsfnRanks) START: we're getting rid of the stupid Chinese navy ranks. TSFMC to TSFN makeover
+  name: TSFN tactical jumpsuit
+  # WOLFGATE END
   description: A tactical jumpsuit for deputies in the field.
   components:
   - type: Sprite
@@ -112,7 +118,9 @@
 - type: entity
   parent: ClothingUniformBase
   id: ClothingUniformJumpsuitNfsdTacGray
-  name: TSFMC tactical jumpsuit
+  # WOLFGATE(TsfnRanks) START: we're getting rid of the stupid Chinese navy ranks. TSFMC to TSFN makeover
+  name: TSFN tactical jumpsuit
+  # WOLFGATE END
   description: A tactical jumpsuit for deputies in the field.
   components:
   - type: Sprite
@@ -123,7 +131,9 @@
 - type: entity
   parent: ClothingUniformBase
   id: ClothingUniformJumpsuitNfsdTacCamo
-  name: TSFMC tactical jumpsuit
+  # WOLFGATE(TsfnRanks) START: we're getting rid of the stupid Chinese navy ranks. TSFMC to TSFN makeover
+  name: TSFN tactical jumpsuit
+  # WOLFGATE END
   description: A tactical jumpsuit for deputies in the field.
   components:
   - type: Sprite

@@ -1,13 +1,15 @@
-- type: loadout
-  id: TsfmcRankO5
-  name: TSFMC O-5 (LTCOL)
-  components:
-  - type: ChatRank
-    rank: tsf-o5
-
-- type: loadout
-  id: TsfmcRankO6
-  name: TSFMC O-6 (COL)
-  components:
-  - type: ChatRank
-    rank: tsf-o6
+# WOLFGATE(TsfnRanks) START: we don't be needing this anymore TSFMC to TSFN makeover
+# - type: loadout
+#   id: TsfmcRankO5
+#   name: TSFN O-5 (LTCOL)
+#   components:
+#   - type: ChatRank
+#     rank: tsf-o5
+#
+# - type: loadout
+#   id: TsfmcRankO6
+#   name: TSFN O-6 (COL)
+#   components:
+#   - type: ChatRank
+#     rank: tsf-o6
+# WOLFGATE END

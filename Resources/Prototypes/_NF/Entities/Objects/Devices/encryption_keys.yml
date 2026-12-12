@@ -19,9 +19,13 @@
 - type: entity
   parent: [ BaseFactionGearTSFT1, EncryptionKey ]
   id: EncryptionKeyNfsd
-  name: TSFMC encryption key
+  # WOLFGATE(TsfnRanks) START: we're getting rid of the stupid Chinese navy ranks. TSFMC to TSFN makeover
+  name: TSFN encryption key
+  # WOLFGATE END
   categories: [ DoNotMap ]
-  description: An encryption key for the TSFMC channel.
+  # WOLFGATE(TsfnRanks) START: we're getting rid of the stupid Chinese navy ranks. TSFMC to TSFN makeover
+  description: An encryption key for the TSFN channel.
+  # WOLFGATE END
   components:
   - type: EncryptionKey
     channels:

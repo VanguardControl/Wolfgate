@@ -35,7 +35,9 @@
   id: TSFNChengduComputer
   parent: BaseCarrierComputer
   name: TSFN chengdu internal hangar console
-  description: Lighter shipyard using the Chengdu's internal hangars, doesn't have access to the full roster of TSFMC ships.
+  # WOLFGATE(TsfnRanks) START: we're getting rid of the stupid Chinese navy ranks. TSFMC to TSFN makeover
+  description: Lighter shipyard using the Chengdu's internal hangars, doesn't have access to the full roster of TSFN ships.
+  # WOLFGATE END
   components:
   - type: ShipyardListing
     shuttles:

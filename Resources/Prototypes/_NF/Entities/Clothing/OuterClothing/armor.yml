@@ -57,7 +57,9 @@
 - type: entity
   parent: ClothingOuterBaseLarge
   id: ClothingOuterArmorNfsd
-  name: TSFMC armor
+  # WOLFGATE(TsfnRanks) START: we're getting rid of the stupid Chinese navy ranks. TSFMC to TSFN makeover
+  name: TSFN armor
+  # WOLFGATE END
   description: Get shot, maybe survive?
   components:
   - type: Sprite

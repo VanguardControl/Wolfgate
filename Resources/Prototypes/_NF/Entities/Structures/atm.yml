@@ -278,7 +278,9 @@
 - type: entity
   parent: BaseStationAdminBankATM
   id: StationAdminBankATMNfsd
-  description: Used to transfer funds to and from TSFMC-FOB's bank account.
+  # WOLFGATE(TsfnRanks) START: TSFMC to TSFN makeover
+  description: Used to transfer funds to and from TSFN Halcyon's bank account.
+  # WOLFGATE END
   suffix: TSFMC
   components:
   - type: StationBankATM

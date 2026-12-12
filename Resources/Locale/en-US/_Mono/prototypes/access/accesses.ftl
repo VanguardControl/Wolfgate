@@ -9,11 +9,15 @@ id-card-access-level-pdv = PDV
 id-card-access-level-pdv-vizier = PDV Grand Vizier
 id-card-access-level-pdv-command = PDV Command
 
-id-card-access-level-tsfmc = TSFMC
+# WOLFGATE(TsfnRanks) START: TSFMC to TSFN makeover
+id-card-access-level-tsfmc = TSFN
+# WOLFGATE END
 id-card-access-level-tsfmc-engineer = TSF Engineering
 id-card-access-level-tsfmc-armory = TSF Armory
-id-card-access-level-tsfmc-captain = TSFMC Captain
-id-card-access-level-tsfmc-colonel = TSFMC Colonel
+# WOLFGATE(TsfnRanks) START: TSFMC to TSFN makeover. this is not going to get confusing at all.
+id-card-access-level-tsfmc-captain = TSFN Ensign
+id-card-access-level-tsfmc-colonel = TSFN Captain
+# WOLFGATE END
 
 id-card-access-level-caelestinus = Caelestinus
 id-card-access-level-caelestinus-command = Caelestinus Command

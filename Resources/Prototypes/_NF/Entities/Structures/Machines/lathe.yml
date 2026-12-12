@@ -126,8 +126,10 @@
 - type: entity
   id: NfsdTechFab
   parent: [ BlueprintReceiverBase, SecurityTechFab ]
-  name: TSFMC techfab
-  description: Prints equipment for use by TSFMC.
+  # WOLFGATE(TsfnRanks) START: TSFMC to TSFN makeover
+  name: TSFN techfab
+  description: Prints equipment for use by TSFN.
+  # WOLFGATE END
   components:
   - type: Sprite
     sprite: _NF/Structures/Machines/techfab.rsi

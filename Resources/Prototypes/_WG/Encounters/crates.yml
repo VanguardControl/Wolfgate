@@ -30,7 +30,7 @@
 - type: entity
   id: WGCrateArmsTsfRifles
   parent: CrateNfsdSecure1
-  name: TSFMC rifle crate
+  name: TSFN rifle crate
   description: Two Lecter service rifles with spare magazines. Requires Security access to open.
   components:
   - type: StorageFill
@@ -43,7 +43,7 @@
 - type: entity
   id: WGCrateArmsVault
   parent: CrateNfsdSecure2
-  name: TSFMC mixed arms crate
+  name: TSFN mixed arms crate
   description: A rifle, an SMG, a laser rifle and a shotgun, with ammunition for each. Requires Security access to open.
   components:
   - type: StorageFill

@@ -57,8 +57,10 @@
 - type: entity
   parent: ClothingMaskGasSecurity
   id: ClothingMaskGasNfsd
-  name: TSFMC gas mask
-  description: A standard issue TSFMC gas mask.
+  # WOLFGATE(TsfnRanks) START: we're getting rid of the stupid Chinese navy ranks. TSFMC to TSFN makeover
+  name: TSFN gas mask
+  description: A standard issue TSFN gas mask.
+  # WOLFGATE END
   components:
   - type: Sprite
     sprite: _NF/Clothing/Mask/nfsd.rsi
@@ -72,7 +74,9 @@
 - type: entity
   parent: ClothingMaskGasSwat
   id: ClothingMaskGasSheriff
-  name: TSFMC colonel gas mask
+  # WOLFGATE(TsfnRanks) START: we're getting rid of the stupid Chinese navy ranks. TSFMC to TSFN makeover
+  name: TSFN captain gas mask
+  # WOLFGATE END
   description: A gas mask worthy of a colonel.
   components:
   - type: Sprite

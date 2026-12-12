@@ -152,7 +152,9 @@
 - type: entity
   parent: [NFClothingBeltStorageBase, ContentsExplosionResistanceBase]
   id: ClothingBeltWebbingsBigTSFMC
-  name: TSFMC large chest rig
+  # WOLFGATE(TsfnRanks) START: we're getting rid of the stupid Chinese navy ranks. TSFMC to TSFN makeover
+  name: TSFN large chest rig
+  # WOLFGATE END
   description: A set of tactical webbing worn by marines.
   components:
   - type: StaticPrice

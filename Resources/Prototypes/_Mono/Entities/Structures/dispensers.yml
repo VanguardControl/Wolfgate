@@ -228,7 +228,9 @@
 - type: entity
   parent: BaseCargoChute
   id: CargoChuteTSFMC
-  name: TSFMC cargo turn-in chute
+  # WOLFGATE(TsfnRanks) START: we're getting rid of the stupid Chinese navy ranks. TSFMC to TSFN makeover
+  name: TSFN cargo turn-in chute
+  # WOLFGATE END
   description: A machine with piping systems that lead into the bowels of the station, accepting export goods for trade deeds.
   components:
   - type: Dispenser

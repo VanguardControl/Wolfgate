@@ -59,7 +59,7 @@ entities:
   - uid: 1
     components:
     - type: MetaData
-      name: TSFMC Flagship Halcyon
+      name: TSFN Flagship Halcyon
     - type: Transform
       pos: -5.6500416,-0.06740886
       parent: invalid
@@ -47474,7 +47474,7 @@ entities:
         stampedColor: '#00BE00FF'
         stampedName: stamp-component-stamped-name-approved
       content: >-
-        [bold]TSFMC 'Halcyon Dominion' Product Manifest (ETSD 0.34.12)[/bold]
+        [bold]TSFN 'Halcyon Dominion' Product Manifest (ETSD 0.34.12)[/bold]
 
         Model-BB Front Battleship #7
 

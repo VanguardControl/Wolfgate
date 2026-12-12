@@ -16,6 +16,15 @@ external:
 # Edits outside _WG that can't hold a WOLFGATE marker: JSON, images, audio, rich-text .txt and map files.
 # Each entry has a path (a file, a folder or a glob), the module it serves (null for a standalone edit) and a reason.
 unmarked:
+  - path: Resources/Maps/_Mono/POI/tsfmchalcyon.yml
+    module: TsfnRanks
+    reason: Rename player-facing TSFMC signage and paperwork to TSFN.
+  - path: Resources/Maps/_Mono/POI/tsfmchalcyon_hw.yml
+    module: TsfnRanks
+    reason: Rename player-facing TSFMC signage and paperwork to TSFN.
+  - path: Resources/Maps/_Mono/POI/tsfmcoutpost.yml
+    module: TsfnRanks
+    reason: Rename player-facing TSFMC signage and paperwork to TSFN.
   - path: Resources/Maps/_Mono/POI/anomalouslab.yml
     module: null
     reason: Caelestinus Expansion I (#675) reverted.

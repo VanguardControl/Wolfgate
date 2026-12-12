@@ -55,8 +55,10 @@
 - type: entity
   parent: BaseSignDirectionalNF
   id: SignDirectionalNfsd
-  name: TSFMC outpost sign
-  description: A direction sign, pointing out which way an TSFMC outpost is.
+  # WOLFGATE(TsfnRanks) START: we're getting rid of the stupid Chinese navy ranks. TSFMC to TSFN makeover
+  name: TSFN outpost sign
+  description: A direction sign, pointing out which way a TSFN outpost is.
+  # WOLFGATE END
   components:
   - type: Sprite
     state: direction_nfsd
@@ -91,8 +93,10 @@
 - type: entity
   parent: NFBaseSign
   id: SignNfsd
-  name: TSFMC sign
-  description: A sign that marks the area beyond as an TSFMC area.
+  # WOLFGATE(TsfnRanks) START: we're getting rid of the stupid Chinese navy ranks. TSFMC to TSFN makeover
+  name: TSFN sign
+  description: A sign that marks the area beyond as a TSFN area.
+  # WOLFGATE END
   components:
   - type: Sprite
     state: nfsd
@@ -101,7 +105,9 @@
   parent: NFBaseSign
   id: SignNfsdArmoury
   name: armory sign
-  description: A sign that marks the area beyond as an TSFMC armory.
+  # WOLFGATE(TsfnRanks) START: we're getting rid of the stupid Chinese navy ranks. TSFMC to TSFN makeover
+  description: A sign that marks the area beyond as a TSFN armory.
+  # WOLFGATE END
   components:
   - type: Sprite
     state: armoury
@@ -110,7 +116,9 @@
   parent: NFBaseSign
   id: SignNfsdBrief
   name: briefing sign
-  description: A sign that marks the area beyond as an TSFMC briefing room.
+  # WOLFGATE(TsfnRanks) START: we're getting rid of the stupid Chinese navy ranks. TSFMC to TSFN makeover
+  description: A sign that marks the area beyond as a TSFN briefing room.
+  # WOLFGATE END
   components:
   - type: Sprite
     state: brief
@@ -119,7 +127,9 @@
   parent: NFBaseSign
   id: SignNfsdBrig
   name: brig sign
-  description: A sign that marks the area beyond as an TSFMC brig.
+  # WOLFGATE(TsfnRanks) START: we're getting rid of the stupid Chinese navy ranks. TSFMC to TSFN makeover
+  description: A sign that marks the area beyond as a TSFN brig.
+  # WOLFGATE END
   components:
   - type: Sprite
     state: brig
@@ -128,7 +138,9 @@
   parent: NFBaseSign
   id: SignNfsdBrigmed
   name: medbay sign
-  description: A sign that marks the area beyond as an TSFMC medbay.
+  # WOLFGATE(TsfnRanks) START: we're getting rid of the stupid Chinese navy ranks. TSFMC to TSFN makeover
+  description: A sign that marks the area beyond as a TSFN medbay.
+  # WOLFGATE END
   components:
   - type: Sprite
     state: brigmed
@@ -137,7 +149,9 @@
   parent: NFBaseSign
   id: SignNfsdDetective
   name: detective sign
-  description: A sign that marks the area beyond as an TSFMC detective's office.
+  # WOLFGATE(TsfnRanks) START: we're getting rid of the stupid Chinese navy ranks. TSFMC to TSFN makeover
+  description: A sign that marks the area beyond as a TSFN detective's office.
+  # WOLFGATE END
   components:
   - type: Sprite
     state: detective
@@ -146,7 +160,9 @@
   parent: NFBaseSign
   id: SignNfsdLaw
   name: lawyer sign
-  description: A sign that marks the area beyond as an TSFMC lawyer's office.
+  # WOLFGATE(TsfnRanks) START: we're getting rid of the stupid Chinese navy ranks. TSFMC to TSFN makeover
+  description: A sign that marks the area beyond as a TSFN lawyer's office.
+  # WOLFGATE END
   components:
   - type: Sprite
     state: law
@@ -155,7 +171,9 @@
   parent: NFBaseSign
   id: SignNfsdRange
   name: shooting range sign
-  description: A sign that marks the area beyond as an TSFMC shooting range.
+  # WOLFGATE(TsfnRanks) START: we're getting rid of the stupid Chinese navy ranks. TSFMC to TSFN makeover
+  description: A sign that marks the area beyond as a TSFN shooting range.
+  # WOLFGATE END
   components:
   - type: Sprite
     state: range
@@ -164,7 +182,9 @@
   parent: NFBaseSign
   id: SignNfsdEvidence
   name: evidence sign
-  description: A sign that marks the area beyond as an TSFMC evidence room.
+  # WOLFGATE(TsfnRanks) START: we're getting rid of the stupid Chinese navy ranks. TSFMC to TSFN makeover
+  description: A sign that marks the area beyond as a TSFN evidence room.
+  # WOLFGATE END
   components:
   - type: Sprite
     state: evidence

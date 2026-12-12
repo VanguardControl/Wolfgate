@@ -86,7 +86,8 @@ guide-entry-machine-upgrading = Machine Upgrading
 guide-entry-robotics = Robotics
 guide-entry-cyborgs = Cyborgs
 # Frontier: Security<TSFMC
-guide-entry-security = TSFMC
+# WOLFGATE(TsfnRanks): well this is probably a better name. TSFMC -> TSFN
+guide-entry-security = TSF Navy Task Force Halcyon
 guide-entry-forensics = Forensics
 guide-entry-defusal = Large Bomb Defusal
 guide-entry-criminal-records = Criminal Records

@@ -1,7 +1,9 @@
 - type: entity
   parent: ComputerComms
   id: TSFComputerComms
-  name: TSFMC communications computer
+  # WOLFGATE(TsfnRanks) START: we're getting rid of the stupid Chinese navy ranks. TSFMC to TSFN makeover
+  name: TSFN communications computer
+  # WOLFGATE END
   description: A communications console used by UN Trans-Solar installations to make sector-wide announcements. # WOLFGATE(LoreBook): the UN name
   components:
   - type: Sprite

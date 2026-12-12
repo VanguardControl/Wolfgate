@@ -1,8 +1,10 @@
 - type: entity
   id: BannerNfsd
   parent: BannerBase
-  name: TSFMC banner
-  description: A banner displaying the colors of the United Nations Trans-Solar Marine Corps' Department. # WOLFGATE(LoreBook): the UN name; was "Trans-Solar Federation Marine Corps"
+  # WOLFGATE(TsfnRanks) START: TSFMC to TSFN makeover
+  name: TSFN banner
+  description: A banner displaying the colors of the United Nations Trans-Solar Navy.
+  # WOLFGATE END
   components:
   - type: Sprite
     sprite: _NF/Structures/Decoration/banner.rsi
@@ -14,8 +16,10 @@
 - type: entity
   id: FlagNfsd
   parent: BannerBase
-  name: TSFMC flag
-  description: A flag displaying the colors of the United Nations Trans-Solar Marine Corps. # WOLFGATE(LoreBook): the UN name; was "Trans-Solar Federation Marine Corps"
+  # WOLFGATE(TsfnRanks) START: we're getting rid of the stupid Chinese navy ranks. TSFMC to TSFN makeover
+  name: TSFN flag
+  description: A flag displaying the colors of the United Nations Trans-Solar Navy.
+  # WOLFGATE END
   components:
   - type: Sprite
     sprite: _NF/Structures/Decoration/banner.rsi

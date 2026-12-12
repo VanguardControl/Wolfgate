@@ -20,7 +20,9 @@
 - type: entity
   parent: BaseFactionWarDeclarator
   id: WarDeclaratorTsf
-  name: TSFMC war declarator
+  # WOLFGATE(TsfnRanks) START: we're getting rid of the stupid Chinese navy ranks. TSFMC to TSFN makeover
+  name: TSFN war declarator
+  # WOLFGATE END
   components:
   - type: FactionWarDeclarator
     faction: TSF

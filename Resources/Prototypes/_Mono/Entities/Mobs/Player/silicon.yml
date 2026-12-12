@@ -10,9 +10,11 @@
   id: MonoTSFBorgNameset
   values:
   - Federation Silicon
-  - TSFMC Compliance Unit
-  - TSFMC Sgt. Reckless
-  - TSFMC Judge & Jury
+  # WOLFGATE(TsfnRanks) START: we're getting rid of the stupid Chinese navy ranks. TSFMC to TSFN makeover
+  - TSFN Compliance Unit
+  - TSFN Sgt. Reckless
+  - TSFN Judge & Jury
+  # WOLFGATE END
 
 # Xenoborg borg names
 - type: dataset
@@ -59,13 +61,15 @@
 - type: dataset
   id: TSFMCCoreNameset
   values:
-  - TSFMC Watcher
-  - TSFMC Upholder
-  - TSFMC Robocop
-  - TSFMC Silicon
-  - TSFMCAI.exe
-  - TSFMC Dog
-  - TSFMC Unit
+  # WOLFGATE(TsfnRanks) START: we're getting rid of the stupid Chinese navy ranks. TSFMC to TSFN makeover
+  - TSFN Watcher
+  - TSFN Upholder
+  - TSFN Robocop
+  - TSFN Silicon
+  - TSFNAI.exe
+  - TSFN Dog
+  - TSFN Unit
+  # WOLFGATE END
 
 - type: dataset
   id: PDVCoreNameset

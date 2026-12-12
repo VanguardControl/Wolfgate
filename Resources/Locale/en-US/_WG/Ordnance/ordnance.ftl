@@ -18,7 +18,7 @@ ent-WGOrdnanceTerminalMieyo = { ent-WGOrdnanceTerminalBase }
     .desc = { ent-WGOrdnanceTerminalBase.desc }
 
 wg-ordnance-faction-pdv = The PDV
-wg-ordnance-faction-tsf = The TSFMC
+wg-ordnance-faction-tsf = The TSFN
 wg-ordnance-faction-ussp = The USSP
 wg-ordnance-faction-underground = The Underground
 wg-ordnance-faction-mieyo = Mieyo

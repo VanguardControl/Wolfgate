@@ -43,7 +43,9 @@
 - type: entity
   parent: BaseComputerOverwatch
   id: TSFOverwatchComputer
-  name: TSFMC overwatch console
+  # WOLFGATE(TsfnRanks) START: we're getting rid of the stupid Chinese navy ranks. TSFMC to TSFN makeover
+  name: TSFN overwatch console
+  # WOLFGATE END
   components:
   - type: OverwatchConsole
     faction: TSF
@@ -144,7 +146,9 @@
 - type: entity
   parent: BaseHandheldOverwatchConsole
   id: TSFHandheldOverwatchConsole
-  name: TSFMC handheld overwatch console
+  # WOLFGATE(TsfnRanks) START: we're getting rid of the stupid Chinese navy ranks. TSFMC to TSFN makeover
+  name: TSFN handheld overwatch console
+  # WOLFGATE END
   components:
   - type: OverwatchConsole
     faction: TSF

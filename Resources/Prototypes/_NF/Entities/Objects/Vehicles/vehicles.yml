@@ -445,8 +445,10 @@
   parent:
   - VehicleHoverbikeMailcarrier
   id: VehicleHoverbikeNfsd
-  name: TSFMC hoverbike
-  description: An TSFMC issued turbine with bike handles. Very safe.
+  # WOLFGATE(TsfnRanks) START: we're getting rid of the stupid Chinese navy ranks. TSFMC to TSFN makeover
+  name: TSFN hoverbike
+  description: A TSFN-issued turbine with bike handles. Very safe.
+  # WOLFGATE END
   components:
   - type: Vehicle
     northOver: true

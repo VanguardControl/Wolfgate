@@ -11,8 +11,10 @@ job-name-md-medic = Emergency Responder
 job-name-caelestinus-worker = Caelestinus Worker
 
 # MARK: TSF
-job-name-tsf-engineer = TSFMC Engineer
-job-name-tsf-borg = TSFMC Cyborg
+# WOLFGATE(TsfnRanks) START: TSFMC to TSFN makeover
+job-name-tsf-engineer = TSFN Engineer
+job-name-tsf-borg = TSFN Cyborg
+# WOLFGATE END
 job-name-tsf-civilian = TSF Contractor
 
 # MARK: PDV

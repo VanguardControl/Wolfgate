@@ -1,8 +1,10 @@
 - type: entity
   parent: [StorePresetSecurityUplink, VendingMachine]
   id: VendingMachineTSFMCUplink
-  name: TSFMC equipment requisition station
-  description: A central TSFMC material access lift. Lets you access deep storage at the cost of FMC, which represent merit and accumulated resources.
+  # WOLFGATE(TsfnRanks) START: we're getting rid of the stupid Chinese navy ranks. TSFMC to TSFN makeover
+  name: TSFN equipment requisition station
+  description: A central TSFN material access lift. Lets you access deep storage at the cost of FMC, which represent merit and accumulated resources.
+  # WOLFGATE END
   components:
   - type: VendingMachine
     offState: tsf

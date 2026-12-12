@@ -27,15 +27,19 @@
 - type: entity
   id: BoxFolderNfsdForms
   parent: [FillNfsdForms, BoxFolderPalGreen]
-  name: TSFMC form folder
-  description: A folder filled with TSFMC paperwork templates.
+  # WOLFGATE(TsfnRanks) START: we're getting rid of the stupid Chinese navy ranks. TSFMC to TSFN makeover
+  name: TSFN form folder
+  description: A folder filled with TSFN paperwork templates.
+  # WOLFGATE END
   suffix: Forms, Green
 
 - type: entity
   id: BoxFolderNfsdFormsBrown
   parent: [FillNfsdForms, BoxFolderPalBrown]
-  name: TSFMC form folder
-  description: A folder filled with TSFMC paperwork templates.
+  # WOLFGATE(TsfnRanks) START: we're getting rid of the stupid Chinese navy ranks. TSFMC to TSFN makeover
+  name: TSFN form folder
+  description: A folder filled with TSFN paperwork templates.
+  # WOLFGATE END
   suffix: Forms, Brown
 
 # Forms
@@ -46,6 +50,7 @@
   categories: [ HideSpawnMenu ]
   components:
   - type: Paper
+    # WOLFGATE(TsfnRanks) START: we're getting rid of the stupid Chinese navy ranks. TSFMC to TSFN makeover
     # WOLFGATE(LoreBook): the UN name on the letterhead; was "Trans-Solar Federation Marine Corps"
     content: |2
       [color=#40516e]◥[bold]N[/bold]◣ [bold]United Nations Trans-Solar Marine Corps[/bold][/color]
@@ -65,7 +70,8 @@
 
 
 
-      [color=#AAAAAA]This Warrant is only valid when requested by an agent of the TSFMC and approved, signed, and stamped by a [italic]distinct[/italic] (unless impossible) officer ranked Bailiff or above or a Station Representative.[/color]
+      [color=#AAAAAA]This Warrant is only valid when requested by an agent of the TSFN and approved, signed, and stamped by a [italic]distinct[/italic] (unless impossible) officer ranked Ensign or above or a Station Representative.[/color]
+    # WOLFGATE END
 
 - type: entity # Creator: Starly (Shaw Clifflower)
   id: PaperWrittenNfsdReport
@@ -74,6 +80,7 @@
   categories: [ HideSpawnMenu ]
   components:
   - type: Paper
+    # WOLFGATE(TsfnRanks) START: we're getting rid of the stupid Chinese navy ranks. TSFMC to TSFN makeover
     # WOLFGATE(LoreBook): the UN name on the letterhead; was "Trans-Solar Federation Marine Corps"
     content: |2
       [color=#40516e]◥[bold]N[/bold]◣ [bold]United Nations Trans-Solar Marine Corps[/bold][/color]
@@ -110,7 +117,8 @@
 
 
 
-      [color=#AAAAAA]I, the [italic]Bailiff or Colonel[/italic] of the TSFMC, or an agent acting on their behalf, certify that everything written in this report is correct and truthful. I am aware of the penalties should anything in this report be proven incorrect, falsified, or exaggerated.[/color]
+      [color=#AAAAAA]I, the [italic]Ensign or Captain[/italic] of the TSFN, or an agent acting on their behalf, certify that everything written in this report is correct and truthful. I am aware of the penalties should anything in this report be proven incorrect, falsified, or exaggerated.[/color]
+    # WOLFGATE END
 
 - type: entity
   id: PaperWrittenNfsdArrestWarrant
@@ -119,6 +127,7 @@
   categories: [ HideSpawnMenu ]
   components:
   - type: Paper
+    # WOLFGATE(TsfnRanks) START: we're getting rid of the stupid Chinese navy ranks. TSFMC to TSFN makeover
     # WOLFGATE(LoreBook): the UN name on the letterhead; was "Trans-Solar Federation Marine Corps"
     content: |2
       [color=#40516e]◥[bold]N[/bold]◣ [bold]United Nations Trans-Solar Marine Corps[/bold][/color]
@@ -148,7 +157,8 @@
 
 
 
-      [color=#AAAAAA]This warrant is only valid when requested by an agent of the TSFMC, and approved, signed and stamped by a distinct (unless impossible) officer ranked Bailiff or above, or a Station Representative.[/color]
+      [color=#AAAAAA]This warrant is only valid when requested by an agent of the TSFN, and approved, signed and stamped by a distinct (unless impossible) officer ranked Ensign or above, or a Station Representative.[/color]
+    # WOLFGATE END
 
 - type: entity # Creator: Kwentov (Vica)
   id: PaperWrittenNfsdArrestReport
@@ -195,6 +205,7 @@
   parent: Paper
   components:
   - type: Paper
+    # WOLFGATE(TsfnRanks) START: we're getting rid of the stupid Chinese navy ranks. TSFMC to TSFN makeover
     # WOLFGATE(LoreBook): the UN name on the letterhead; was "Trans-Solar Federation Marine Corps"
     content: |2 # If editing this, edit PaperWrittenFrontierEmployeePayHistory
       [color=#40516e]◥[bold]N[/bold]◣ [bold]United Nations Trans-Solar Marine Corps[/bold][/color]
@@ -223,7 +234,8 @@
       [bold]Sign Off Time:[/bold]
 
 
-      [color=#AAAAAA]This Form is considered NT Sensitive Data, Class 2, and is for internal TSFMC use only.[/color]
+      [color=#AAAAAA]This Form is considered NT Sensitive Data, Class 2, and is for internal TSFN use only.[/color]
+    # WOLFGATE END
 
 
 - type: entity # Based on form made by Blumbee (Aki Suboshi)
@@ -327,6 +339,7 @@
   categories: [ HideSpawnMenu ]
   components:
   - type: Paper
+    # WOLFGATE(TsfnRanks) START: we're getting rid of the stupid Chinese navy ranks. TSFMC to TSFN makeover
     # WOLFGATE(LoreBook): the UN name on the letterhead; was "Trans-Solar Federation Marine Corps"
     content: |2 # When updating this, update PaperWrittenFrontierAuthorization
       [color=#40516e]◥[bold]N[/bold]◣ [bold]United Nations Trans-Solar Marine Corps[/bold][/color]
@@ -341,7 +354,7 @@
           [bullet]XXXXXXXX, Colossus Central Overseer
           [bullet]XXXXXXXX, Colonel
 
-      This document authorizes the above vessel and its captain to assist and cooperate with the TSFMC and Frontier authorities in neutralizing hostile bluespace threats to Frontier. These include, but are not limited to:
+      This document authorizes the above vessel and its captain to assist and cooperate with the TSFN and Frontier authorities in neutralizing hostile bluespace threats to Frontier. These include, but are not limited to:
           [bullet] Cultist vessels
           [bullet] Syndicate vessels
           [bullet] Wizard Federation vessels
@@ -349,12 +362,13 @@
 
       This document does NOT deputize the authorized party. The authorized party is not granted special privileges to arrest, detain, and prosecute individuals associated with Nanotrasen.
 
-      [bold]Any contraband seized during operations aboard hostile vessels must be surrendered, either to the TSFMC or the Colossus Central's overseer (further referred to as simply 'Overseer'), for a cash bounty. Failure to surrender contraband will lead to the forfeiture of this agreement, and the authorized party may be liable for criminal charges.[/bold]
+      [bold]Any contraband seized during operations aboard hostile vessels must be surrendered, either to the TSFN or the Colossus Central's overseer (further referred to as simply 'Overseer'), for a cash bounty. Failure to surrender contraband will lead to the forfeiture of this agreement, and the authorized party may be liable for criminal charges.[/bold]
 
-      The authorized party is to keep a copy of this document for inspection. The authorized party is expected to maintain contact with TSFMC command and/or the Overseer to minimize casualties.
+      The authorized party is to keep a copy of this document for inspection. The authorized party is expected to maintain contact with TSFN command and/or the Overseer to minimize casualties.
 
-      Before engaging with hostile vessels, the authorized party is expected to follow any instructions given by the TSFMC for staging or other preparation prior to boarding.
+      Before engaging with hostile vessels, the authorized party is expected to follow any instructions given by the TSFN for staging or other preparation prior to boarding.
 
 
 
       [color=#AAAAAA]This Form is void without the signatures of both Parties and a stamp of Frontier Command (Colonel or Colossus Central's overseer).[/color]
+    # WOLFGATE END

@@ -66,8 +66,10 @@
 - type: entity
   id: BookTSFSOP
   parent: BaseGuidebook
-  name: TSFMC SOP
-  description: A book containing the SOP for the TSFMC forces deployed to the Colossus Sector.
+  # WOLFGATE(TsfnRanks) START: TSFMC to TSFN makeover
+  name: TSFN SOP
+  description: A book containing the SOP for the TSFN forces deployed to the Colossus Sector.
+  # WOLFGATE END
   components:
   - type: Sprite
     layers:

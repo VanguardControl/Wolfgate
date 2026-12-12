@@ -167,7 +167,6 @@ in the upstream `_Mono` lore, factions and star system pages.
 - [`Resources/Prototypes/_Mono/Shipyard/CivilianMil/qj490classic.yml`](../../../Resources/Prototypes/_Mono/Shipyard/CivilianMil/qj490classic.yml): the UN name; was "Solarian"
 - [`Resources/Prototypes/_Mono/Shipyard/TSF/shiv.yml`](../../../Resources/Prototypes/_Mono/Shipyard/TSF/shiv.yml): the UN name; was "Solarian"
 - [`Resources/Prototypes/_NF/Catalog/Fills/Paper/forms_nfsd.yml`](../../../Resources/Prototypes/_NF/Catalog/Fills/Paper/forms_nfsd.yml): the UN name on the letterhead; was "Trans-Solar Federation Marine Corps"
-- [`Resources/Prototypes/_NF/Entities/Structures/Decoration/banners.yml`](../../../Resources/Prototypes/_NF/Entities/Structures/Decoration/banners.yml): the UN name; was "Trans-Solar Federation Marine Corps"
 - [`Resources/Prototypes/Entities/Clothing/Ears/headsets.yml`](../../../Resources/Prototypes/Entities/Clothing/Ears/headsets.yml): the UN name; was "Trans-Solar Federation"
 - [`Resources/Prototypes/Entities/Structures/Machines/Computers/computers.yml`](../../../Resources/Prototypes/Entities/Structures/Machines/Computers/computers.yml): the UN name; was "Trans-Solarian Federation"
 - [`Resources/Prototypes/Entities/Structures/Wallmounts/Signs/posters.yml`](../../../Resources/Prototypes/Entities/Structures/Wallmounts/Signs/posters.yml): the UN name; was "Trans-Solar Federation"
@@ -184,7 +183,6 @@ in the upstream `_Mono` lore, factions and star system pages.
   - the fleet's new name; was "Trans-Solarian Federation"
   - Reavers and the sector's threats; was "from the PDV and rogue elements"
   - Reavers, not the PDV; was "hiding from PDV and pirates than from TSF"
-- [`Resources/ServerInfo/_Mono/Guidebook/Factions/underground.xml`](../../../Resources/ServerInfo/_Mono/Guidebook/Factions/underground.xml): the United Nations, and the Round Table's trade gone illegal; was "the Trans-Solarian Federation"
 - [`Resources/ServerInfo/_Mono/Guidebook/Factions/USSP.xml`](../../../Resources/ServerInfo/_Mono/Guidebook/Factions/USSP.xml): the Union's home on Vetrograd, without the civil war; the upstream text is kept in the comment below
 - [`Resources/ServerInfo/_Mono/Guidebook/Factions/USSP_Remnants.xml`](../../../Resources/ServerInfo/_Mono/Guidebook/Factions/USSP_Remnants.xml): the Union as the sector's first traders, and the Requisition in place of the civil war; the upstream text is kept in the comment below
 - [`Resources/ServerInfo/_Mono/Guidebook/Factions/viper_group.xml`](../../../Resources/ServerInfo/_Mono/Guidebook/Factions/viper_group.xml): the Vipers as the living half of the battle group that armed the Dynasty; the earlier text is kept in the comment below

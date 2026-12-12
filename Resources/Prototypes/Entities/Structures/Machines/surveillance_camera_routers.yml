@@ -173,7 +173,9 @@
 - type: entity
   parent: SurveillanceCameraRouterBase
   id: SurveillanceCameraRouterTSF
-  name: tsfmc camera router
+  # WOLFGATE(TsfnRanks) START: we're getting rid of the stupid Chinese navy ranks. TSFMC to TSFN makeover
+  name: tsfn camera router
+  # WOLFGATE END
   suffix: TSFMC
   components:
     - type: SurveillanceCameraRouter

@@ -1,7 +1,9 @@
 - type: entity
   parent: ClothingUniformBase
   id: ClothingUniformTSFMC
-  name: TSFMC type-45U combat uniform
+  # WOLFGATE(TsfnRanks) START: we're getting rid of the stupid Chinese navy ranks. TSFMC to TSFN makeover
+  name: TSFN type-45U combat uniform
+  # WOLFGATE END
   description: A combat uniform in TSF Type-45U urban camouflage. Its outfitted with a blue TSF flag armband.
   components:
   - type: Sprite
@@ -15,7 +17,9 @@
 - type: entity
   parent: ClothingUniformBase
   id: ClothingUniformTSFMCDesert
-  name: TSFMC type-47D combat uniform
+  # WOLFGATE(TsfnRanks) START: we're getting rid of the stupid Chinese navy ranks. TSFMC to TSFN makeover
+  name: TSFN type-47D combat uniform
+  # WOLFGATE END
   description: A combat uniform in TSF Type-47D desert camouflage. Its outfitted with a blue TSF flag armband.
   components:
   - type: Sprite
@@ -29,7 +33,9 @@
 - type: entity
   parent: ClothingUniformBase
   id: ClothingUniformTSFMCForest
-  name: TSFMC type-47F combat uniform
+  # WOLFGATE(TsfnRanks) START: we're getting rid of the stupid Chinese navy ranks. TSFMC to TSFN makeover
+  name: TSFN type-47F combat uniform
+  # WOLFGATE END
   description: A combat uniform in TSF Type-47F forest camouflage. Its outfitted with a blue TSF flag armband.
   components:
   - type: Sprite
@@ -81,7 +87,9 @@
 - type: entity
   parent: ClothingUniformBase
   id: ClothingUniformTsfmcMopp
-  name: TSFMC type-49C MOPP suit
+  # WOLFGATE(TsfnRanks) START: we're getting rid of the stupid Chinese navy ranks. TSFMC to TSFN makeover
+  name: TSFN type-49C MOPP suit
+  # WOLFGATE END
   description: A heavy protective suit. It'll slow you down a bit, but it'll make sure nothing you don't want gets in your body. Be the bane of all Chimeras.
   components:
   - type: Sprite
@@ -136,7 +144,9 @@
 - type: entity
   parent: ClothingUniformBase
   id: ClothingUniformTSFMCEngi
-  name: TSFMC engineer uniform
+  # WOLFGATE(TsfnRanks) START: we're getting rid of the stupid Chinese navy ranks. TSFMC to TSFN makeover
+  name: TSFN engineer uniform
+  # WOLFGATE END
   description: A combat uniform in TSF Type-45U urban camouflage. It has high-vis markings for engineers.
   components:
   - type: Sprite
@@ -150,7 +160,9 @@
 - type: entity
   parent: ClothingUniformBase
   id: ClothingUniformTSFMCDress
-  name: TSFMC dress uniform
+  # WOLFGATE(TsfnRanks) START: we're getting rid of the stupid Chinese navy ranks. TSFMC to TSFN makeover
+  name: TSFN dress uniform
+  # WOLFGATE END
   description: A military dress uniform for special occasions, complete with stripes and rank insignia.
   components:
   - type: Sprite

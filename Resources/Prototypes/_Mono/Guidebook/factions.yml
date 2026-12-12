@@ -20,7 +20,8 @@
   - Underground
 - type: guideEntry
   id: TSFMC_Entry
-  name: TSFMC
+  # WOLFGATE(TsfnRanks): we're kind of both the TSFMC and TSFN here so just changing it to the wider faction
+  name: UN-TSF
   text: "/ServerInfo/_Mono/Guidebook/Factions/TSFMC.xml"
   priority: 2
   children:

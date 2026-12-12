@@ -1,7 +1,9 @@
 - type: entity
   parent: DoorRemoteDefault
   id: DoorRemoteNfsd
-  name: TSFMC door remote
+  # WOLFGATE(TsfnRanks) START: we're getting rid of the stupid Chinese navy ranks. TSFMC to TSFN makeover
+  name: TSFN door remote
+  # WOLFGATE END
   components:
   - type: Sprite
     layers:

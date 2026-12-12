@@ -2,7 +2,9 @@
   parent: ComputerCargoOrders
   id: ComputerCargoOrdersUnderground
   name: underground cargo request console
-  description: Used to order supplies and approve requests. This one is also capable of ordering underground supply crates to be smuggled for telecrystals. Biolocked to prevent the TSFMC or PDV from accessing it.
+  # WOLFGATE(TsfnRanks) START: we're getting rid of the stupid Chinese navy ranks. TSFMC to TSFN makeover
+  description: Used to order supplies and approve requests. This one is also capable of ordering underground supply crates to be smuggled for telecrystals. Biolocked to prevent the TSFN or PDV from accessing it.
+  # WOLFGATE END
   components:
   - type: CargoOrderConsole
     allowedGroups: 
@@ -13,7 +15,9 @@
     - CrateTradeContrabandSecureUnderground
   - type: ExtendDescription
     descriptionList: 
-    - description: Purchasing Underground Black Market supply crates will notify the TSFMC.
+    # WOLFGATE(TsfnRanks) START: we're getting rid of the stupid Chinese navy ranks. TSFMC to TSFN makeover
+    - description: Purchasing Underground Black Market supply crates will notify the TSFN.
+    # WOLFGATE END
       color: "#4f94ad"
       requireDetailRange: true
   - type: CompanyAccessReader
@@ -29,4 +33,6 @@
   parent: [ComputerTabletopCargoOrders, ComputerCargoOrdersUnderground]
   id: ComputerTabletopCargoOrdersUnderground
   name: underground cargo request console
-  description: Used to order supplies and approve requests. This one is also capable of ordering underground supply crates to be smuggled for telecrystals. Biolocked to prevent the TSFMC or PDV from accessing it.
+  # WOLFGATE(TsfnRanks) START: we're getting rid of the stupid Chinese navy ranks. TSFMC to TSFN makeover
+  description: Used to order supplies and approve requests. This one is also capable of ordering underground supply crates to be smuggled for telecrystals. Biolocked to prevent the TSFN or PDV from accessing it.
+  # WOLFGATE END

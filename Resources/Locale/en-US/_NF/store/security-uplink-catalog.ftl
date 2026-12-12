@@ -8,21 +8,37 @@ store-category-secvouchers = Vouchers
 store-category-secmaterials = Materials
 
 uplink-security-hardsuit-name = Private M73 Tacsuit
-uplink-security-hardsuit-desc = The standard-issue TSFMC space proof suit for patrol duty. This bronze variant has private rank markings.
+# WOLFGATE(TsfnRanks) START: we're getting rid of the stupid Chinese navy ranks. TSFMC to TSFN makeover
+uplink-security-hardsuit-desc = The standard-issue TSFN space proof suit for patrol duty. This bronze variant has private rank markings.
+# WOLFGATE END
 uplink-security-hardsuit-patrol-name = Corporal M73 Tacsuit
-uplink-security-hardsuit-patrol-desc = The standard-issue TSFMC space proof suit for patrol duty. This silver variant has corporal rank markings.
+# WOLFGATE(TsfnRanks) START: we're getting rid of the stupid Chinese navy ranks. TSFMC to TSFN makeover
+uplink-security-hardsuit-patrol-desc = The standard-issue TSFN space proof suit for patrol duty. This silver variant has corporal rank markings.
+# WOLFGATE END
 uplink-security-hardsuit-brigmedic-name = Corpsman M73 Tacsuit
-uplink-security-hardsuit-brigmedic-desc = The standard-issue TSFMC space proof suit for patrol duty. This brighter variant has corpsman rank markings.
-uplink-security-hardsuit-warden-name = Captain M73 Tacsuit
-uplink-security-hardsuit-warden-desc = The standard-issue TSFMC space proof suit for patrol duty. This gold variant has captain rank markings.
+# WOLFGATE(TsfnRanks) START: we're getting rid of the stupid Chinese navy ranks. TSFMC to TSFN makeover
+uplink-security-hardsuit-brigmedic-desc = The standard-issue TSFN space proof suit for patrol duty. This brighter variant has corpsman rank markings.
+# WOLFGATE END
+# WOLFGATE(TsfnRanks) START: we're getting rid of the stupid Chinese navy ranks. TSFMC to TSFN makeover
+uplink-security-hardsuit-warden-name = Ensign M73 Tacsuit
+uplink-security-hardsuit-warden-desc = The standard-issue TSFN space proof suit for patrol duty. This gold variant has ensign rank markings.
+# WOLFGATE END
 uplink-security-hardsuit-experimental-name = M92-X Tacsuit
-uplink-security-hardsuit-experimental-desc = A very heavily armored TSFMC suit. This space proof marvel of engineering uses state of the art alloys to provide immense protection while sacrificing little mobility.
+# WOLFGATE(TsfnRanks) START: we're getting rid of the stupid Chinese navy ranks. TSFMC to TSFN makeover
+uplink-security-hardsuit-experimental-desc = A very heavily armored TSFN suit. This space proof marvel of engineering uses state of the art alloys to provide immense protection while sacrificing little mobility.
+# WOLFGATE END
 uplink-security-hardsuit-sheriff-name = M92 Tacsuit
-uplink-security-hardsuit-sheriff-desc = The standard-issue TSFMC space proof suit for patrol duty. This gold variant has colonel rank markings.
+# WOLFGATE(TsfnRanks) START: we're getting rid of the stupid Chinese navy ranks. TSFMC to TSFN makeover
+uplink-security-hardsuit-sheriff-desc = The standard-issue TSFN space proof suit for patrol duty. This gold variant has captain rank markings.
+# WOLFGATE END
 uplink-security-hardsuit-combat-name = M93 Tacsuit
-uplink-security-hardsuit-combat-desc = A heavily armored TSFMC suit. Space proof, with thick armor plating at the expense of mobility.
+# WOLFGATE(TsfnRanks) START: we're getting rid of the stupid Chinese navy ranks. TSFMC to TSFN makeover
+uplink-security-hardsuit-combat-desc = A heavily armored TSFN suit. Space proof, with thick armor plating at the expense of mobility.
+# WOLFGATE END
 uplink-security-hardsuit-command-name = M93-C Tacsuit
-uplink-security-hardsuit-command-desc = A heavily armored TSFMC suit. Space proof, with thick armor plating at the expense of mobility. This variant has supervisor rank markings.
+# WOLFGATE(TsfnRanks) START: we're getting rid of the stupid Chinese navy ranks. TSFMC to TSFN makeover
+uplink-security-hardsuit-command-desc = A heavily armored TSFN suit. Space proof, with thick armor plating at the expense of mobility. This variant has supervisor rank markings.
+# WOLFGATE END
 uplink-security-lethalarmory-name = Lethal Armory Stock Crate
 uplink-security-lethalarmory-desc = A crate containing weapons necessary to fill an armory.
 uplink-security-nonlethalarmory-name = Non-lethal Armory Stock Crate
@@ -61,12 +77,16 @@ uplink-security-holo-name = Holobarrier
 uplink-security-holo-desc = A battery powered holoprojecter that places temporary barriers to bar movement.
 uplink-security-jetpack-name = Jetpack
 uplink-security-jetpack-desc = A pre-filled jetpack for EVA. Comes in a fashionable green.
-uplink-security-magboots-name = TSFMC Magboots
+# WOLFGATE(TsfnRanks) START: we're getting rid of the stupid Chinese navy ranks. TSFMC to TSFN makeover
+uplink-security-magboots-name = TSFN Magboots
+# WOLFGATE END
 uplink-security-magboots-desc = Light weight magboots designed to keep the wearer grounded in low and no gravity environments.
-uplink-security-techfab-name = TSFMC Techfab
-uplink-security-techfab-desc = A circuit board for a TSFMC Techfab. Allows the production of ammunition, magazines, weapons, and numerous other utilities. Uses raw resources. Can be upgraded.
-uplink-security-key-name = TSFMC Encryption Keys
-uplink-security-key-desc = A box of 4 encryption keys that give access to the TSFMC radio channel.
+# WOLFGATE(TsfnRanks) START: we're getting rid of the stupid Chinese navy ranks. TSFMC to TSFN makeover
+uplink-security-techfab-name = TSFN Techfab
+uplink-security-techfab-desc = A circuit board for a TSFN Techfab. Allows the production of ammunition, magazines, weapons, and numerous other utilities. Uses raw resources. Can be upgraded.
+uplink-security-key-name = TSFN Encryption Keys
+uplink-security-key-desc = A box of 4 encryption keys that give access to the TSFN radio channel.
+# WOLFGATE END
 uplink-security-emprocket-name = EMP Rocket
 uplink-security-emprocket-desc = An EMP rocket for the RPG-7.
 uplink-security-Magazine9x19mmPistolFMJ-name = 9x19mm Pistol Magazines
@@ -106,9 +126,13 @@ uplink-security-captainsword-desc = A sword normally reserved for captains, admi
 uplink-security-navyofficersword-name = Navy Officer Sabre
 uplink-security-navyofficersword-desc = A sword normally reserved for navy officers, admiralty, and other high command of the solarian naval forces. Has a small chance to reflect incoming projectiles.
 uplink-security-pulsepistol-name = Pulse Pistol
-uplink-security-pulsepistol-desc = A high powered laser pistol normally reserved as a sidearm for TSFMC and TSFN officers. Has an internal low emission charging cell, for some degree of prolonged use.
+# WOLFGATE(TsfnRanks) START: we're getting rid of the stupid Chinese navy ranks. TSFMC to TSFN makeover
+uplink-security-pulsepistol-desc = A high powered laser pistol normally reserved as a sidearm for TSFN and TSFN officers. Has an internal low emission charging cell, for some degree of prolonged use.
+# WOLFGATE END
 uplink-security-pulsecarbine-name = Pulse Carbine
-uplink-security-pulsecarbine-desc = A high powered laser carbine normally reserved for elite TSFMC units. Has an internal low emission charging cell, for some degree of prolonged use.
+# WOLFGATE(TsfnRanks) START: we're getting rid of the stupid Chinese navy ranks. TSFMC to TSFN makeover
+uplink-security-pulsecarbine-desc = A high powered laser carbine normally reserved for elite TSFN units. Has an internal low emission charging cell, for some degree of prolonged use.
+# WOLFGATE END
 uplink-security-hammer-name = Breaching Hammer
 uplink-security-hammer-desc = A large, two-handed hammer that is perfect for breaking down doors, or breaching through hull plating.
 uplink-security-teleshield-name = Telescopic Shield
@@ -116,7 +140,9 @@ uplink-security-teleshield-desc = An expandable handheld shield offering excelle
 uplink-security-energyshield-name = Energy Shield
 uplink-security-energyshield-desc = An exotic energy shield that blocks most incoming damage.
 uplink-security-swat-name = Swat Gas Mask
-uplink-security-swat-desc = A full-face covering version of the standard issue TSFMC Gas Mask.
+# WOLFGATE(TsfnRanks) START: we're getting rid of the stupid Chinese navy ranks. TSFMC to TSFN makeover
+uplink-security-swat-desc = A full-face covering version of the standard issue TSFN Gas Mask.
+# WOLFGATE END
 uplink-security-speedloader-name = .357 magnum Speed Loader
 uplink-security-speedloader-desc = A revolver speed loader that comes pre-loaded with .357 magnum cartridges.
 uplink-security-speedloaderrubber-name = .357 magnum Rubber Speed Loader
@@ -149,8 +175,10 @@ uplink-security-stingergrenade-box-desc = A grenade that releases a large burst 
 uplink-security-breachingcharge-box-name = Breaching Charge
 uplink-security-breachingcharge-box-desc = A plastic explosive that can be planted onto any surface in order to breach through it. Creates a loud buzzing noise when primed.
 # Mono edit end
-uplink-security-hoverbike-name = TSFMC Hoverbike Flatpack
-uplink-security-hoverbike-desc = Flatpack containing TSFMC issued turbine with bike handles. Keys already slotted in the ignition. Very safe.
+# WOLFGATE(TsfnRanks) START: we're getting rid of the stupid Chinese navy ranks. TSFMC to TSFN makeover
+uplink-security-hoverbike-name = TSFN Hoverbike Flatpack
+uplink-security-hoverbike-desc = Flatpack containing a TSFN-issued turbine with bike handles. Keys already slotted in the ignition. Very safe.
+# WOLFGATE END
 uplink-security-trackingdart-bundle-name = Tracking Dart Bundle
 uplink-security-trackingdart-bundle-desc = A bundle containing a Lake type launcher, 3 tracking darts and 3 pinpointers.
 uplink-security-emp-bundle-name = EMP Bundle

@@ -755,7 +755,9 @@
 - type: entity
   parent: ClothingBackpackMessengerContractor
   id: ClothingBackpackMessengerNfsdBrown
-  name: TSFMC messenger bag
+  # WOLFGATE(TsfnRanks) START: we're getting rid of the stupid Chinese navy ranks. TSFMC to TSFN makeover
+  name: TSFN messenger bag
+  # WOLFGATE END
   components:
   - type: Sprite
     sprite: _NF/Clothing/Back/Messenger/color.rsi
@@ -800,7 +802,9 @@
 - type: entity
   parent: ClothingBackpackMessengerContractor
   id: ClothingBackpackMessengerNfsdCream
-  name: TSFMC messenger bag
+  # WOLFGATE(TsfnRanks) START: we're getting rid of the stupid Chinese navy ranks. TSFMC to TSFN makeover
+  name: TSFN messenger bag
+  # WOLFGATE END
   components:
   - type: Sprite
     sprite: _NF/Clothing/Back/Messenger/color.rsi

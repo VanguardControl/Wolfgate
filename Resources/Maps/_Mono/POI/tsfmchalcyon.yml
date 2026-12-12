@@ -65,7 +65,7 @@ entities:
   - uid: 1
     components:
     - type: MetaData
-      name: TSFMC Flagship Halcyon
+      name: TSFN Flagship Halcyon
     - type: Transform
       parent: invalid
       pos: -7,2
@@ -50544,7 +50544,7 @@ entities:
         stampedColor: '#00BE00FF'
         reapply: True
       content: >-
-        [bold]TSFMC 'Halcyon Dominion' Product Manifest (ETSD 0.34.12)[/bold]
+        [bold]TSFN 'Halcyon Dominion' Product Manifest (ETSD 0.34.12)[/bold]
 
         Model-BB Front Battleship #7
 
@@ -50650,7 +50650,7 @@ entities:
 
         [bullet/] Capture the Derelict drillsite and station a detachment of at least 2 marines if not more.
 
-        [bullet/] Set up a TSFMC access only bunker (needs access changer) and barricades. When research allows, station a mech support force.
+        [bullet/] Set up a TSFN access only bunker (needs access changer) and barricades. When research allows, station a mech support force.
 
         [bullet/] Set up fabricator units on the Drillsite to turn the POI into a forward base of operations. Until then, supply ships will ensure that the occupational force is able to set up defenses.
 
@@ -50813,7 +50813,7 @@ entities:
       parent: 5676
     - type: Paper
       content: >-
-        [head=3]TSFMC Rules of Engagement[/head]
+        [head=3]TSFN Rules of Engagement[/head]
 
 
         Some of this is loosely covered under the Standard Operating Procedure (SOP), but this document will attempt to go into more specifics.
@@ -50846,7 +50846,7 @@ entities:
         [bold]Capturing Prisoners of War:[/bold]
 
 
-        CIVILIANS are not covered under Prisoners of War. POWs are those specifically who were engaging TSFMC forces in combat, and may or may not be subject to execution for war related crimes against the TSF or TSF protected civilians in the sector. Captured POWs are afforded the same rights as jailed civilians, such as food, water, basic clothes, etc.
+        CIVILIANS are not covered under Prisoners of War. POWs are those specifically who were engaging TSFN forces in combat, and may or may not be subject to execution for war related crimes against the TSF or TSF protected civilians in the sector. Captured POWs are afforded the same rights as jailed civilians, such as food, water, basic clothes, etc.
 
 
         [bullet/] Make an effort to either recover bodies or allow them to be recovered. While certain prisoners may be tagged as a VIP to refuse access to the other side or medics, most individuals may be released as long as they have been searched for any TSF items (comm chips, etc).
@@ -50887,7 +50887,7 @@ entities:
                               ╚══════════════════╝[/color]
                             [head=3][color=#1b487e]Trans-Solarian Federation[/color][/head]
 
-        [bold]21st Mechanized Cavalry Brigade, Colossus Detachment, TSFMC Halcyon[/bold]
+        [bold]21st Mechanized Cavalry Brigade, Colossus Detachment, TSFN Halcyon[/bold]
 
 
         [head=2]Mining and Material Supply Contract Form[/head]
@@ -50904,7 +50904,7 @@ entities:
 
         [head=3]I. Scope of Commission[/head]
 
-        X, hereafter referred to as the Contractor, is hereby commissioned to procure and deliver the following materials to the TSFMC Halcyon:
+        X, hereafter referred to as the Contractor, is hereby commissioned to procure and deliver the following materials to the TSFN Halcyon:
 
         [bullet/]
 
@@ -50984,7 +50984,7 @@ entities:
       canCollide: False
     - type: Paper
       content: >-
-        [head=3]TSFMC Rules of Engagement[/head]
+        [head=3]TSFN Rules of Engagement[/head]
 
 
         Some of this is loosely covered under the Standard Operating Procedure (SOP), but this document will attempt to go into more specifics.
@@ -51017,7 +51017,7 @@ entities:
         [bold]Capturing Prisoners of War:[/bold]
 
 
-        CIVILIANS are not covered under Prisoners of War. POWs are those specifically who were engaging TSFMC forces in combat, and may or may not be subject to execution for war related crimes against the TSF or TSF protected civilians in the sector. Captured POWs are afforded the same rights as jailed civilians, such as food, water, basic clothes, etc.
+        CIVILIANS are not covered under Prisoners of War. POWs are those specifically who were engaging TSFN forces in combat, and may or may not be subject to execution for war related crimes against the TSF or TSF protected civilians in the sector. Captured POWs are afforded the same rights as jailed civilians, such as food, water, basic clothes, etc.
 
 
         [bullet/] Make an effort to either recover bodies or allow them to be recovered. While certain prisoners may be tagged as a VIP to refuse access to the other side or medics, most individuals may be released as long as they have been searched for any TSF items (comm chips, etc).
@@ -51048,7 +51048,7 @@ entities:
       canCollide: False
     - type: Paper
       content: >-
-        [head=3][color=#1b487e]       Trans-Solarian Federation Marine Corps[/color][/head]
+        [head=3][color=#1b487e]       Trans-Solarian Federation Navy[/color][/head]
 
 
         [color=#1b487e]                         ╔══════════════════╗
@@ -51063,7 +51063,7 @@ entities:
         [head=3][color=#1b487e]21st Mechanized Cavalry Brigade, Colossus Detachment[/color][/head]
 
 
-        [bold]To: TSFMC Command
+        [bold]To: TSFN Command
 
         From: Colonel (Redacted)
 
@@ -51075,7 +51075,7 @@ entities:
         Sir,
 
 
-        Today should mark approximately the 12th month that the TSFMC Halcyon has been stationed in the Colossus Sector, assuming that the monolithic emissions hasn't somehow managed to disrupt the local timezone compared to back home. The Halcyon has suffered repeated assaults, some worse than others, that have forced us to rebuild repeatedly until the ship is somewhat of a far cry from its stock model. The thrusters are all blown out, and atmos has been rewired numerous times. The awkwardly tacked on civilian arm has become an almost undetachable part of the Halcyon now, with loyal citizens coming and going with cargo.
+        Today should mark approximately the 12th month that the TSFN Halcyon has been stationed in the Colossus Sector, assuming that the monolithic emissions hasn't somehow managed to disrupt the local timezone compared to back home. The Halcyon has suffered repeated assaults, some worse than others, that have forced us to rebuild repeatedly until the ship is somewhat of a far cry from its stock model. The thrusters are all blown out, and atmos has been rewired numerous times. The awkwardly tacked on civilian arm has become an almost undetachable part of the Halcyon now, with loyal citizens coming and going with cargo.
 
 
         We've lost numerous marines, with the DNA databanks going offline several times leaving many of them completely unrecoverable. Some of them were more expendable than others, some have left the Brigade struggling to recover.

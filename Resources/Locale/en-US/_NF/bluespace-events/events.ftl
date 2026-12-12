@@ -9,11 +9,13 @@ station-event-bluespace-scrap-end-announcement = Critical bluespace instability 
 
 # WOLFGATE(LoreBook) START: the UN name
 # station-event-bluespace-vault-start-announcement = A Solarian armored supply-vault is inbound to the sector. The TSFMC may declare the vault a restricted No Fly Zone. The TSFMC will be rewarded for its safe return, and must under no circumstances allow the server on-board to be stolen.
-station-event-bluespace-vault-start-announcement = A United Nations armored supply-vault is inbound to the sector. The TSFMC may declare the vault a restricted No Fly Zone. The TSFMC will be rewarded for its safe return, and must under no circumstances allow the server on-board to be stolen.
+station-event-bluespace-vault-start-announcement = A United Nations armored supply-vault is inbound to the sector. The TSFN may declare the vault a restricted No Fly Zone. The TSFN will be rewarded for its safe return, and must under no circumstances allow the server on-board to be stolen.
 # WOLFGATE END
 station-event-bluespace-vault-warning-announcement = Remote FTL procedures initialized, five minutes until vault extraction.
-station-event-bluespace-vault-end-announcement = We have retrieved the vault from this area of Colossus space. TSFMC accounts have been subsidized.
-station-event-bluespace-cache-start-announcement = A weapons cache originating from the Phaethon Dynasty is inbound to the sector. The TSFMC may declare the cache a No Fly Zone.
+# WOLFGATE(TsfnRanks) START: we're getting rid of the stupid Chinese navy ranks. TSFMC to TSFN makeover
+station-event-bluespace-vault-end-announcement = We have retrieved the vault from this area of Colossus space. TSFN accounts have been subsidized.
+station-event-bluespace-cache-start-announcement = A weapons cache originating from the Phaethon Dynasty is inbound to the sector. The TSFN may declare the cache a No Fly Zone.
+# WOLFGATE END
 station-event-bluespace-cache-warning-announcement = Remote FTL procedures initialized, five minutes until weapons cache extraction.
 station-event-bluespace-cache-end-announcement = We have retrieved the Phaethon weapons cache from your sector.
 

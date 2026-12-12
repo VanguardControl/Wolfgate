@@ -196,7 +196,9 @@
   parent: ClothingModsuitBase
   id: ClothingModsuitVolta
   name: TSF Volta Experimental Modsuit
-  description: A modified sidegrade of the sapper modsuit model for TSFMC, featuring improved ballistic plates and explosion deflecting systems.
+  # WOLFGATE(TsfnRanks) START: we're getting rid of the stupid Chinese navy ranks. TSFMC to TSFN makeover
+  description: A modified sidegrade of the sapper modsuit model for TSFN, featuring improved ballistic plates and explosion deflecting systems.
+  # WOLFGATE END
   components:
   - type: Sprite
     sprite: _Mono/Clothing/Back/Modsuits/tsfmc-volta.rsi

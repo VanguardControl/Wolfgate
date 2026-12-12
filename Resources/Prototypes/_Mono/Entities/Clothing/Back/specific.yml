@@ -32,7 +32,9 @@
 - type: entity
   parent: NFClothingBackpack
   id: ClothingBackpackTsfmc
-  name: TSFMC backpack
+  # WOLFGATE(TsfnRanks) START: we're getting rid of the stupid Chinese navy ranks. TSFMC to TSFN makeover
+  name: TSFN backpack
+  # WOLFGATE END
   description: Part of a standard marine load bearing system.
   components:
   - type: Sprite
@@ -41,7 +43,9 @@
 - type: entity
   parent: NFClothingDuffel # Frontier: ClothingBackpackDuffelNFClothingDuffel
   id: ClothingBackpackDuffelTsfmc
-  name: TSFMC duffel bag
+  # WOLFGATE(TsfnRanks) START: we're getting rid of the stupid Chinese navy ranks. TSFMC to TSFN makeover
+  name: TSFN duffel bag
+  # WOLFGATE END
   description: Part of a standard marine load bearing system.
   components:
   - type: Sprite
@@ -50,7 +54,9 @@
 - type: entity
   parent: ClothingBackpackSatchel
   id: ClothingBackpackSatchelTsfmc
-  name: TSFMC satchel
+  # WOLFGATE(TsfnRanks) START: we're getting rid of the stupid Chinese navy ranks. TSFMC to TSFN makeover
+  name: TSFN satchel
+  # WOLFGATE END
   description: Part of a standard marine load bearing system.
   components:
   - type: Sprite

@@ -95,13 +95,19 @@ uplink-security-smilodon-desc = The QBH-50-C Smilodon is a directed-energy light
 uplink-security-anubis-name = QLU-907 Anubis
 uplink-security-anubis-desc = The QLU-907 Anubis, a magazine-fed six-shot 35mm grenade launcher as the TSF's answer to the PDV's China Lake.
 
-uplink-security-t0-voucher-name = TSFMC Tier 0 Ship Voucher
+# WOLFGATE(TsfnRanks) START: we're getting rid of the stupid Chinese navy ranks. TSFMC to TSFN makeover
+uplink-security-t0-voucher-name = TSFN Tier 0 Ship Voucher
+# WOLFGATE END
 uplink-security-t0-voucher-desc = A single-use voucher for any small ship.
 
-uplink-security-t1-voucher-name = TSFMC Tier 1 Ship Voucher
+# WOLFGATE(TsfnRanks) START: we're getting rid of the stupid Chinese navy ranks. TSFMC to TSFN makeover
+uplink-security-t1-voucher-name = TSFN Tier 1 Ship Voucher
+# WOLFGATE END
 uplink-security-t1-voucher-desc = A TSF requisitions voucher for any medium ship.
 
-uplink-security-t2-voucher-name = TSFMC Tier 2 Ship Voucher
+# WOLFGATE(TsfnRanks) START: we're getting rid of the stupid Chinese navy ranks. TSFMC to TSFN makeover
+uplink-security-t2-voucher-name = TSFN Tier 2 Ship Voucher
+# WOLFGATE END
 uplink-security-t2-voucher-desc = A TSF requisitions voucher for any medium ship.
 
 uplink-security-sentry-mk290-name = MK-290 Deployable Sentry System

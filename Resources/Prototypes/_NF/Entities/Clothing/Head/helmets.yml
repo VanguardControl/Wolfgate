@@ -19,8 +19,10 @@
 - type: entity
   parent: ClothingHeadHelmetBasic
   id: ClothingHeadHelmetNfsd
-  name: TSFMC helmet
-  description: An TSFMC issued helmet to protect your head.
+  # WOLFGATE(TsfnRanks) START: we're getting rid of the stupid Chinese navy ranks. TSFMC to TSFN makeover
+  name: TSFN helmet
+  description: A TSFN-issued helmet to protect your head.
+  # WOLFGATE END
   components:
   - type: Sprite
     sprite: _NF/Clothing/Head/Helmets/nfsd.rsi

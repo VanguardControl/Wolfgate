@@ -59,8 +59,11 @@
 - type: entity
   parent: ClothingNeckBase
   id: ClothingNeckColonelCloak
-  name: colonel's cloak
-  description: An official TSFMC cloak befitting a commanding officer with authority over the sector, complete with rankbars and trim.
+  # WOLFGATE(TsfnRanks) START: we're getting rid of the stupid Chinese navy ranks. TSFMC to TSFN makeover
+  # name: colonel's cloak
+  name: captain's cloak
+  description: An official TSFN cloak befitting a commanding officer with authority over the sector, complete with rankbars and trim.
+  # WOLFGATE END
   components:
   - type: Sprite
     sprite: _Mono/Clothing/Neck/Cloaks/tsfcolonelcloak.rsi
@@ -68,8 +71,11 @@
 - type: entity
   parent: ClothingNeckBase
   id: ClothingNeckCaptainCloak
-  name: captain's cloak
-  description: A fashionable TSFMC cloak for the Captain and XO of the marine detachment.
+  # WOLFGATE(TsfnRanks) START: we're getting rid of the stupid Chinese navy ranks. TSFMC to TSFN makeover
+  # name: captain's cloak
+  name: ensign's cloak
+  description: A formal TSFN cloak for the task force's executive officer.
+  # WOLFGATE END
   components:
   - type: Sprite
     sprite: _Mono/Clothing/Neck/Cloaks/tsfcaptaincloak.rsi
@@ -78,7 +84,9 @@
   parent: ClothingNeckBase
   id: ClothingNeckTSFCloak
   name: tsf officer's cloak
-  description: A more subtle TSFMC cloak for an officer to blend in while still appearing commanding.
+  # WOLFGATE(TsfnRanks) START: we're getting rid of the stupid Chinese navy ranks. TSFMC to TSFN makeover
+  description: A more subtle TSFN cloak for an officer to blend in while still appearing commanding.
+  # WOLFGATE END
   components:
   - type: Sprite
     sprite: _Mono/Clothing/Neck/Cloaks/tsfcloak.rsi

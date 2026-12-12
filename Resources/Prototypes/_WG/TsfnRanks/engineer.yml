@@ -1,0 +1,30 @@
+- type: loadout
+  id: WGTsfnRankEnginemanRecruit
+  name: Engineman Recruit (ENR)
+  components:
+  - type: ChatRank
+    rank: wg-tsfn-rank-engineman-recruit-chat
+
+- type: loadout
+  id: WGTsfnRankEnginemanApprentice
+  name: Engineman Apprentice (ENA)
+  effects:
+  - !type:JobRequirementLoadoutEffect
+    requirement: !type:RoleTimeRequirement
+      role: JobTsfEngineer
+      time: 36000 # 10 hours
+  components:
+  - type: ChatRank
+    rank: wg-tsfn-rank-engineman-apprentice-chat
+
+- type: loadout
+  id: WGTsfnRankEngineman
+  name: Engineman (EN)
+  effects:
+  - !type:JobRequirementLoadoutEffect
+    requirement: !type:RoleTimeRequirement
+      role: JobTsfEngineer
+      time: 72000 # 20 hours
+  components:
+  - type: ChatRank
+    rank: wg-tsfn-rank-engineman-chat

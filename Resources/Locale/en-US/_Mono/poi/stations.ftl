@@ -1,5 +1,7 @@
-frontier-lobby-tsfmc-secondary-subtext = A backup operating center for the TSFMC.
-frontier-lobby-tsfmc-secondary-description = The TFSMC Secondary Outpost is a alternate backup outpost, incase the main TSFMC Flagship is rendered inoperable. It contains a basic shipyard, and not much else.
+# WOLFGATE(TsfnRanks) START: we're getting rid of the stupid Chinese navy ranks. TSFMC to TSFN makeover
+frontier-lobby-tsfmc-secondary-subtext = A backup operating center for the TSFN.
+frontier-lobby-tsfmc-secondary-description = The TSFN Secondary Outpost is a alternate backup outpost, incase the main TSFN Flagship is rendered inoperable. It contains a basic shipyard, and not much else.
+# WOLFGATE END
 
 frontier-lobby-camelot-subtext = A military station operated by the USSP.
 frontier-lobby-camelot-description = This is NOT a safezone. This is not a recommended spawn point for new players. Both a expedition and standard shipyard is available here however.
@@ -35,5 +37,5 @@ frontier-lobby-underground-subtext = A hideout harboring enemies of the United N
 #    - [color=red][bold]All roles on this station are actively wanted by the TSFMC and should expect to be killed on sight if discovered.[/bold][/color] That said, you get some pretty neat benefits from it.
 frontier-lobby-underground-description = A hideout with its IFF disabled in the Outer Cloud, containing a medbay, manufactory and an UndergroundVend that serves as a direct link to a distant Persean black market.
 
-   - [color=red][bold]All roles on this station are wanted by the TSFMC.[/bold][/color] They may arrest you on sight, but you are not kill on sight: lethal force still needs an RP reason and escalation. That said, you get some pretty neat benefits from it.
+   - [color=red][bold]All roles on this station are wanted by the TSFN.[/bold][/color] They may arrest you on sight, but you are not kill on sight: lethal force still needs an RP reason and escalation. That said, you get some pretty neat benefits from it.
 # WOLFGATE END

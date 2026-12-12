@@ -391,7 +391,9 @@
   parent: VendingMachineCredit # Mono - removed BaseStructureDisableAnchoring
   id: VendingMachineNfsdDrobe
   name: TSFMCDrobe
-  description: A vending machine for TSFMC clothing!
+  # WOLFGATE(TsfnRanks) START: we're getting rid of the stupid Chinese navy ranks. TSFMC to TSFN makeover
+  description: A vending machine for TSFN clothing!
+  # WOLFGATE END
   components:
   - type: VendingMachine
     pack: NfsdDrobeInventory
@@ -442,7 +444,9 @@
   parent: VendingMachineCredit # Mono - removed BaseStructureDisableAnchoring
   id: VendingMachineNfsdTech
   name: TSFMCTech
-  description: A vending machine for TSFMC tech!
+  # WOLFGATE(TsfnRanks) START: we're getting rid of the stupid Chinese navy ranks. TSFMC to TSFN makeover
+  description: A vending machine for TSFN tech!
+  # WOLFGATE END
   components:
   - type: VendingMachine
     pack: NfsdTechInventory

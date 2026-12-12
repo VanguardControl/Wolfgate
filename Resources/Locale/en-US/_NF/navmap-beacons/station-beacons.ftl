@@ -11,7 +11,9 @@ station-beacon-shops = Shops
 station-beacon-vending-machines = Vend
 station-beacon-transit-shuttle = Bus Stop
 station-beacon-dock = Dock
-station-beacon-nfsd = TSFMC
+# WOLFGATE(TsfnRanks) START: we're getting rid of the stupid Chinese navy ranks. TSFMC to TSFN makeover
+station-beacon-nfsd = TSFN
+# WOLFGATE END
 station-beacon-nfsd-brig = Brig
 station-beacon-cafe = Cafe
 station-beacon-conference = Conference

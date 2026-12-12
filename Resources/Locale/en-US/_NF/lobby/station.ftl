@@ -1,2 +1,4 @@
 ﻿station-frontier-outpost = Colonial Outpost
-station-nsfd = TSFMC-FOB
+# WOLFGATE(TsfnRanks) START: we're getting rid of the stupid Chinese navy ranks. TSFMC to TSFN makeover
+station-nsfd = TSFN-FOB
+# WOLFGATE END

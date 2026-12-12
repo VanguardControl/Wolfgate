@@ -2,7 +2,7 @@
 
   # Smuggling Prevention
 
-  As a marine in the TSFMC, part of your job is to prevent the smuggling of Phaethon Dynasty supply crates.
+  <!-- WOLFGATE(TsfnRanks): TSFMC to TSFN -->As part of TSFN Task Force Halcyon, you are responsible for preventing the smuggling of Phaethon Dynasty supply crates.
 
   Smugglers use [color=#9ef5ff]dead drops[/color], objects where the Phaethon Dynasty leaves notes with clues to the location of [color=#9c8245]drop pods[/color] filled with supplies.
 
@@ -12,7 +12,7 @@
   - Ask around to see if the public's seen suspicious activity.
   - Be on the lookout for strange traffic patterns.
 
-  As TSFMC marines, part of your job is to prevent smuggling, and to prosecute anyone supporting the Phaethon Dynasty.
+  <!-- WOLFGATE(TsfnRanks): TSFMC to TSFN -->As part of TSFN Task Force Halcyon, part of your job is to prevent smuggling, and to prosecute anyone supporting the Phaethon Dynasty
 
   <!-- WOLFGATE(LoreBook): smuggled money feeds the Reavers -->Smuggled goods fenced through the Underground also pay for the guns of the [lorelink="Ashfall Reavers" link="WGLoreReavers"].
 
@@ -43,6 +43,6 @@
     <GuideEntityEmbed Entity="FederationMilitaryCredit"/>
   </Box>
 
-  <!-- WOLFGATE(ColdWar): was "Those supporting the bloody massacre carried out by the Phaethon Dynasty" -->[bold]Remember to use any DNA you find to track down and prosecute the smugglers.[/bold] Those supporting the Phaethon Dynasty must be brought to justice. 
+  <!-- WOLFGATE(ColdWar): was "Those supporting the bloody massacre carried out by the Phaethon Dynasty" -->[bold]Remember to use any DNA you find to track down and prosecute the smugglers.[/bold] Those supporting the Phaethon Dynasty must be brought to justice.
 
 </Document>

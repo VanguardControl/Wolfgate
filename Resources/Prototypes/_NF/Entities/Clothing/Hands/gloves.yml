@@ -27,7 +27,9 @@
 - type: entity
   parent: ClothingHandsGlovesCombat
   id: ClothingHandsGlovesCombatNfsdBrown
-  name: TSFMC combat gloves
+  # WOLFGATE(TsfnRanks) START: we're getting rid of the stupid Chinese navy ranks. TSFMC to TSFN makeover
+  name: TSFN combat gloves
+  # WOLFGATE END
   description: Insulated gloves for a deputy sheriff.
   components:
   - type: Sprite
@@ -40,7 +42,9 @@
 - type: entity
   parent: ClothingHandsGlovesCombatNfsdBrown
   id: ClothingHandsGlovesCombatNfsdCream
-  name: TSFMC combat gloves
+  # WOLFGATE(TsfnRanks) START: we're getting rid of the stupid Chinese navy ranks. TSFMC to TSFN makeover
+  name: TSFN combat gloves
+  # WOLFGATE END
   description: Insulated gloves for a deputy sheriff.
   components:
   - type: Sprite

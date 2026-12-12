@@ -30,12 +30,14 @@ frontier-lobby-medical-description = TSF civilian medical dispatch hub. Here you
    - Drop off medical bounties
  Some of the roles on this station are whitelist-only and require an application in the discord to be accepted.
 
-frontier-lobby-nfsd-subtext = The center of operations for the TSFMC.
-frontier-lobby-nfsd-description = The TFSMC-FOB is the center of operations for the TSF's armed expansion into the Colossus. Here you can:
-   - Join the TSFMC department
+# WOLFGATE(TsfnRanks) START: we're getting rid of the stupid Chinese navy ranks. TSFMC to TSFN makeover
+frontier-lobby-nfsd-subtext = The center of operations for the TSFN.
+frontier-lobby-nfsd-description = The TFSN Halcyon is the center of operations for the TSF's armed expansion into the Colossus. Here you can:
+   - Join the TSFN task force
    - Apply for a bounty hunting license
    - Report crimes
    - Turn in contraband
+# WOLFGATE END
 
 monolith-lobby-tsf-industry-subtext = The center of TSF civilian operations.
 monolith-lobby-tsf-industry-description = The "Stellar Blessing" is a small colony vessel filled with prospecting civilians looking to make a living. Spawn here as a civilian and make said living, while obeying your government's authority.

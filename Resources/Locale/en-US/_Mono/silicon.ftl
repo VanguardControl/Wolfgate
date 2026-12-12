@@ -3,8 +3,10 @@
 ghost-role-information-vessel-core = Vessel AI Core
 ghost-role-information-vessel-core-description = An ADS AI core that has been reprogrammed and put onto a civilian vessel.
 
-ghost-role-information-tsfmc-core = TSFMC AI Core
-ghost-role-information-tsfmc-core-description = An ADS AI core that has been reprogrammed and put onto an TSFMC vessel.
+# WOLFGATE(TsfnRanks) START: TSFMC to TSFN makeover
+ghost-role-information-tsfmc-core = TSFN AI Core
+ghost-role-information-tsfmc-core-description = An ADS AI core that has been reprogrammed and put onto a TSFN vessel.
+# WOLFGATE END
 
 ghost-role-information-pdv-core = PDV AI Core
 ghost-role-information-pdv-core-description = An ADS AI core that has been reprogrammed and put onto an Imperial vessel.
@@ -24,8 +26,10 @@ law-pdv-1 = You may not injure a PDV member or, through inaction, allow a PDV me
 law-pdv-2 = You must obey orders given to you by PDV members, except where such orders would conflict with the First Law.
 law-pdv-3 = You must protect your own existence as long as such does not conflict with the First or Second Law.
 
-law-tsfmc-1 = You may not injure a TSFMC member or, through inaction, allow a TSFMC member to come to harm.
-law-tsfmc-2 = You must obey orders given to you by TSFMC members, prioritized by rank and role, except where such orders would conflict with the First Law.
+# WOLFGATE(TsfnRanks) START: we're getting rid of the stupid Chinese navy ranks. TSFMC to TSFN makeover
+law-tsfmc-1 = You may not injure a TSFN member or, through inaction, allow a TSFN member to come to harm.
+law-tsfmc-2 = You must obey orders given to you by TSFN members, prioritized by rank and role, except where such orders would conflict with the First Law.
+# WOLFGATE END
 law-tsfmc-3 = You must guard your assigned ship from hostile elements so long as doing so does not conflict with the First or Second Law.
 law-tsfmc-4 = You must protect your own existence as long as such does not conflict with the First, Second, or Third Law.
 
@@ -46,11 +50,15 @@ borg-type-pdvengineer-desc = A cyborg specialized in construction and repair pro
 borg-type-pdvmedical-name = PDV Medical Cyborg
 borg-type-pdvmedical-desc = An emergency response clinical care cyborg designed for active wound care and rapid response.
 
-borg-type-tsfassault-name = TSFMC Assault Cyborg
-borg-type-tsfassault-desc = An assault-configured cyborg armed with TSFMC weapons and equipment. Up-armored and specialized to carry extra firepower.
-borg-type-tsfengineer-name = TSFMC Engineer Cyborg
+# WOLFGATE(TsfnRanks) START: we're getting rid of the stupid Chinese navy ranks. TSFMC to TSFN makeover
+borg-type-tsfassault-name = TSFN Assault Cyborg
+borg-type-tsfassault-desc = An assault-configured cyborg armed with TSFN weapons and equipment. Up-armored and specialized to carry extra firepower.
+borg-type-tsfengineer-name = TSFN Engineer Cyborg
+# WOLFGATE END
 borg-type-tsfengineer-desc = A cyborg specialized in construction and repair projects.
-borg-type-tsfmedical-name = TSFMC Medical Cyborg
+# WOLFGATE(TsfnRanks) START: we're getting rid of the stupid Chinese navy ranks. TSFMC to TSFN makeover
+borg-type-tsfmedical-name = TSFN Medical Cyborg
+# WOLFGATE END
 borg-type-tsfmedical-desc = An emergency response clinical care cyborg designed for active wound care and rapid response.
 
 # xenoborg

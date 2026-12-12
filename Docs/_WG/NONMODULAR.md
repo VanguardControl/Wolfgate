@@ -505,12 +505,16 @@ Standalone edits outside `_WG` that serve no module: files with an untagged `WOL
 - [`Resources/Locale/en-US/_Mono/store/pdv-uplink-catalog.ftl`](../../Resources/Locale/en-US/_Mono/store/pdv-uplink-catalog.ftl): the uplink had no 5.56 for the Vympel it sells
 - [`Resources/Locale/en-US/_Mono/weapons/gun.ftl`](../../Resources/Locale/en-US/_Mono/weapons/gun.ftl): Caelestinus Expansion I (#675) reverted
 - [`Resources/Locale/en-US/_NF/advertisements/vending/fuelvend.ftl`](../../Resources/Locale/en-US/_NF/advertisements/vending/fuelvend.ftl): the engine is the IRE everywhere else in game, so these lines say IRE too
+- [`Resources/Locale/en-US/_NF/job/job-names.ftl`](../../Resources/Locale/en-US/_NF/job/job-names.ftl): we're getting rid of the stupid Chinese navy ranks. TSFMC to TSFN makeover
 - [`Resources/Locale/en-US/_NF/shipyard/shipyard-console-component.ftl`](../../Resources/Locale/en-US/_NF/shipyard/shipyard-console-component.ftl): the engine is the IRE everywhere else in game, so these lines say IRE too
 - [`Resources/Locale/en-US/ame/components/ame-controller-component.ftl`](../../Resources/Locale/en-US/ame/components/ame-controller-component.ftl): the engine is the IRE everywhere else in game, so these lines say IRE too
 - [`Resources/Locale/en-US/cargo/bounties.ftl`](../../Resources/Locale/en-US/cargo/bounties.ftl): the engine is the IRE everywhere else in game, so these lines say IRE too
 - [`Resources/Locale/en-US/construction/conditions/wallmount.ftl`](../../Resources/Locale/en-US/construction/conditions/wallmount.ftl): say the ghost must face the builder, the usual reason a wallmount is refused
 - [`Resources/Locale/en-US/datasets/figurines.ftl`](../../Resources/Locale/en-US/datasets/figurines.ftl): the engine is the IRE everywhere else in game, so these lines say IRE too
 - [`Resources/Locale/en-US/holopad/holopad.ftl`](../../Resources/Locale/en-US/holopad/holopad.ftl): the engine is the IRE everywhere else in game, so these lines say IRE too
+- [`Resources/Locale/en-US/job/job-names.ftl`](../../Resources/Locale/en-US/job/job-names.ftl)
+  - TSFMC to TSFN makeover
+  - we're getting rid of the stupid Chinese navy ranks. TSFMC to TSFN makeover
 - [`Resources/Locale/en-US/navmap-beacons/station-beacons.ftl`](../../Resources/Locale/en-US/navmap-beacons/station-beacons.ftl): the engine is the IRE everywhere else in game, so these lines say IRE too
 - [`Resources/Locale/en-US/objectives/conditions/steal-target-groups.ftl`](../../Resources/Locale/en-US/objectives/conditions/steal-target-groups.ftl): the engine is the IRE everywhere else in game, so these lines say IRE too
 - [`Resources/Locale/en-US/paper/paper-misc.ftl`](../../Resources/Locale/en-US/paper/paper-misc.ftl): the engine is the IRE everywhere else in game, so this note says IRE too

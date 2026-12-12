@@ -90,8 +90,10 @@
 - type: entity
   id: ComputerShipyardNfsd
   parent: [BaseStructureDisableToolUse, BaseStructureIndestructible, ComputerShipyardBase]
-  name: TSFMC shipyard console
-  description: Used to buy TSFMC vessels.
+  # WOLFGATE(TsfnRanks) START: we're getting rid of the stupid Chinese navy ranks. TSFMC to TSFN makeover
+  name: TSFN shipyard console
+  description: Used to buy TSFN vessels.
+  # WOLFGATE END
   components:
   - type: Sprite
     sprite: _NF/Structures/Machines/computers.rsi

@@ -60,7 +60,9 @@
 - type: entity
   parent: ClothingOuterStorageBase
   id: ClothingOuterCoatNfsdBomber
-  name: TSFMC bomber
+  # WOLFGATE(TsfnRanks) START: we're getting rid of the stupid Chinese navy ranks. TSFMC to TSFN makeover
+  name: TSFN bomber
+  # WOLFGATE END
   description: Lookin' slick Tom.
   components:
   - type: Sprite
@@ -71,7 +73,9 @@
 - type: entity
   parent: ClothingOuterStorageBase
   id: ClothingOuterCoatNfsdBomberBrigmed
-  name: TSFMC brigmedic bomber
+  # WOLFGATE(TsfnRanks) START: we're getting rid of the stupid Chinese navy ranks. TSFMC to TSFN makeover
+  name: TSFN brigmedic bomber
+  # WOLFGATE END
   description: Blood may stain.
   components:
   - type: Sprite
@@ -82,7 +86,9 @@
 - type: entity
   parent: ClothingOuterStorageBase
   id: ClothingOuterCoatNfsdFormal
-  name: TSFMC formal coat
+  # WOLFGATE(TsfnRanks) START: we're getting rid of the stupid Chinese navy ranks. TSFMC to TSFN makeover
+  name: TSFN formal coat
+  # WOLFGATE END
   description: Snazzy.
   components:
   - type: Sprite
@@ -93,7 +99,9 @@
 - type: entity
   parent: ClothingOuterStorageBase
   id: ClothingOuterCoatNfsdFormalSheriff
-  name: TSFMC colonel's formal coat
+  # WOLFGATE(TsfnRanks) START: we're getting rid of the stupid Chinese navy ranks. TSFMC to TSFN makeover
+  name: TSFN captain's formal coat
+  # WOLFGATE END
   description: Very snazzy.
   components:
   - type: Sprite
@@ -104,7 +112,9 @@
 - type: entity
   parent: ClothingOuterStorageBase
   id: ClothingOuterCoatNfsdLongCoat
-  name: TSFMC long coat
+  # WOLFGATE(TsfnRanks) START: we're getting rid of the stupid Chinese navy ranks. TSFMC to TSFN makeover
+  name: TSFN long coat
+  # WOLFGATE END
   description: Big iron on his hip...
   components:
   - type: Sprite

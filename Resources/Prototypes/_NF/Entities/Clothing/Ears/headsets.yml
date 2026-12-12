@@ -13,7 +13,9 @@
 - type: entity
   parent: ClothingHeadset
   id: ClothingHeadsetNfsdBrown
-  name: TSFMC headset
+  # WOLFGATE(TsfnRanks) START: we're getting rid of the stupid Chinese navy ranks. TSFMC to TSFN makeover
+  name: TSFN headset
+  # WOLFGATE END
   components:
   - type: Sprite
     sprite: _NF/Clothing/Ears/Headsets/nfsd_e_brown.rsi

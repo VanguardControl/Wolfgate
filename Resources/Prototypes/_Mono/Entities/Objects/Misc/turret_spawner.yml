@@ -1,7 +1,9 @@
 - type: entity
   id: SpawnMobWeaponTurretLaserTSFMC
   parent: MarkerBase
-  name: TSFMC laser turret spawner
+  # WOLFGATE(TsfnRanks) START: we're getting rid of the stupid Chinese navy ranks. TSFMC to TSFN makeover
+  name: TSFN laser turret spawner
+  # WOLFGATE END
   suffix: TSFMC, Frontier
   components:
   - type: Sprite
@@ -31,7 +33,9 @@
 - type: entity
   id: SpawnMobWeaponTurretTFSMC
   parent: MarkerBase
-  name: TSFMC ballistic turret spawner
+  # WOLFGATE(TsfnRanks) START: we're getting rid of the stupid Chinese navy ranks. TSFMC to TSFN makeover
+  name: TSFN ballistic turret spawner
+  # WOLFGATE END
   suffix: TSFMC, Frontier
   components:
   - type: Sprite
@@ -76,7 +80,9 @@
 - type: entity
   id: SpawnMobWeaponTurretLaserTSFMCCrocus
   parent: SpawnMobWeaponTurretLaserTSFMC
-  name: TSFMC invulnverable laser turret spawner
+  # WOLFGATE(TsfnRanks) START: we're getting rid of the stupid Chinese navy ranks. TSFMC to TSFN makeover
+  name: TSFN invulnverable laser turret spawner
+  # WOLFGATE END
   suffix: TSFMC, Crocus
   components:
   - type: ConditionalSpawner

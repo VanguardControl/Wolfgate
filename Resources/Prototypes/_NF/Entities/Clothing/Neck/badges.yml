@@ -1,7 +1,9 @@
 - type: entity # Base Badge
   parent: ClothingNeckBase
   id: ClothingNeckNfsdBadge
-  name: TSFMC badge
+  # WOLFGATE(TsfnRanks) START: we're getting rid of the stupid Chinese navy ranks. TSFMC to TSFN makeover
+  name: TSFN badge
+  # WOLFGATE END
   description: Respect my authority!
   abstract: true
   components:
@@ -19,14 +21,18 @@
 - type: entity
   parent: ClothingNeckNfsdBadge
   id: ClothingNeckNfsdBadgeSecurityCadet
-  name: TSFMC cadet badge
+  # WOLFGATE(TsfnRanks) START: we're getting rid of the stupid Chinese navy ranks. TSFMC to TSFN makeover
+  name: TSFN cadet badge
+  # WOLFGATE END
   suffix: Bronze - Cadet
 
 - type: entity
   parent: ClothingNeckNfsdBadge
   id: ClothingNeckNfsdBadgeSecurity
   suffix: Silver - Deputy
-  name: TSFMC deputy badge
+  # WOLFGATE(TsfnRanks) START: we're getting rid of the stupid Chinese navy ranks. TSFMC to TSFN makeover
+  name: TSFN deputy badge
+  # WOLFGATE END
   components:
   - type: Sprite
     sprite: _NF/Clothing/Neck/Scarfs/nfsd_silver_badge.rsi
@@ -40,7 +46,9 @@
   parent: ClothingNeckNfsdBadge
   id: ClothingNeckNfsdBadgeSecurityBrigmedic
   suffix: Silver - Brigmedic
-  name: TSFMC brigmedic badge
+  # WOLFGATE(TsfnRanks) START: we're getting rid of the stupid Chinese navy ranks. TSFMC to TSFN makeover
+  name: TSFN brigmedic badge
+  # WOLFGATE END
   components:
   - type: Sprite
     sprite: _NF/Clothing/Neck/Scarfs/nfsd_silvercross_badge.rsi
@@ -54,7 +62,9 @@
   parent: ClothingNeckNfsdBadge
   id: ClothingNeckNfsdBadgeDetective
   suffix: Silver - Detective
-  name: TSFMC detective badge
+  # WOLFGATE(TsfnRanks) START: we're getting rid of the stupid Chinese navy ranks. TSFMC to TSFN makeover
+  name: TSFN detective badge
+  # WOLFGATE END
   components:
   - type: Sprite
     sprite: _NF/Clothing/Neck/Scarfs/nfsd_silver_badge.rsi
@@ -68,7 +78,9 @@
   parent: ClothingNeckNfsdBadge
   id: ClothingNeckNfsdBadgeSeniorOfficer
   suffix: Gold - Sergeant
-  name: TSFMC sergeant badge
+  # WOLFGATE(TsfnRanks) START: we're getting rid of the stupid Chinese navy ranks. TSFMC to TSFN makeover
+  name: TSFN sergeant badge
+  # WOLFGATE END
   components:
   - type: Sprite
     sprite: _NF/Clothing/Neck/Scarfs/nfsd_gold_badge.rsi
@@ -82,7 +94,9 @@
   parent: ClothingNeckNfsdBadge
   id: ClothingNeckNfsdBadgeWarden
   suffix: Gold - Bailiff
-  name: TSFMC bailiff badge
+  # WOLFGATE(TsfnRanks) START: we're getting rid of the stupid Chinese navy ranks. TSFMC to TSFN makeover
+  name: TSFN ensign badge
+  # WOLFGATE END
   components:
   - type: Sprite
     sprite: _NF/Clothing/Neck/Scarfs/nfsd_gold_badge.rsi
@@ -96,7 +110,9 @@
   parent: ClothingNeckNfsdBadge
   id: ClothingNeckNfsdBadgeSheriff
   suffix: Star - Colonel
-  name: TSFMC colonel badge
+  # WOLFGATE(TsfnRanks) START: we're getting rid of the stupid Chinese navy ranks. TSFMC to TSFN makeover
+  name: TSFN captain badge
+  # WOLFGATE END
   components:
   - type: Sprite
     sprite: _NF/Clothing/Neck/Scarfs/nfsd_star_badge.rsi
@@ -111,7 +127,9 @@
   parent: ClothingNeckBase
   id: ClothingNeckPublicAffairsLiaisonBadge
   name: public affairs liaison badge
-  description: A badge for grade 4 paperwork wizards affiliated with the TSFMC.
+  # WOLFGATE(TsfnRanks) START: we're getting rid of the stupid Chinese navy ranks. TSFMC to TSFN makeover
+  description: A badge for grade 4 paperwork wizards affiliated with the TSFN.
+  # WOLFGATE END
   components:
   - type: Sprite
     sprite: _NF/Clothing/Neck/Misc/palbadge.rsi

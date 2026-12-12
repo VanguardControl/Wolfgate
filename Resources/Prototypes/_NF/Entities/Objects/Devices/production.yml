@@ -84,8 +84,10 @@
 - type: entity
   id: NfsdTechFabCircuitboard
   parent: SecurityTechFabCircuitboard
-  name: TSFMC techfab machine board
-  description: A machine printed circuit board for an TSFMC techfab.
+  # WOLFGATE(TsfnRanks) START: we're getting rid of the stupid Chinese navy ranks. TSFMC to TSFN makeover
+  name: TSFN techfab machine board
+  description: A machine printed circuit board for a TSFN techfab.
+  # WOLFGATE END
   components:
     - type: Sprite
       sprite: _NF/Objects/Misc/module.rsi
@@ -105,7 +107,9 @@
 - type: entity
   id: ThrusterNfsdMachineCircuitboard
   parent: ThrusterMachineCircuitboard
-  name: TSFMC thruster machine board
+  # WOLFGATE(TsfnRanks) START: we're getting rid of the stupid Chinese navy ranks. TSFMC to TSFN makeover
+  name: TSFN thruster machine board
+  # WOLFGATE END
   components:
   - type: MachineBoard
     prototype: ThrusterNfsd
@@ -163,7 +167,9 @@
 - type: entity
   id: GyroscopeNfsdMachineCircuitboard
   parent: GyroscopeMachineCircuitboard
-  name: TSFMC gyroscope machine board
+  # WOLFGATE(TsfnRanks) START: we're getting rid of the stupid Chinese navy ranks. TSFMC to TSFN makeover
+  name: TSFN gyroscope machine board
+  # WOLFGATE END
   components:
   - type: MachineBoard
     prototype: GyroscopeNfsd
@@ -171,7 +177,9 @@
 - type: entity
   id: SmallGyroscopeNfsdMachineCircuitboard
   parent: SmallGyroscopeMachineCircuitboard
-  name: small TSFMC gyroscope machine board
+  # WOLFGATE(TsfnRanks) START: we're getting rid of the stupid Chinese navy ranks. TSFMC to TSFN makeover
+  name: small TSFN gyroscope machine board
+  # WOLFGATE END
   components:
   - type: MachineBoard
     prototype: SmallGyroscopeNfsd

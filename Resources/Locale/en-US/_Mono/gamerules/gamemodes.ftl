@@ -1,7 +1,7 @@
 mono-roguetsf-title = Arms Race (TSF|PDV)
 # WOLFGATE(LoreBook) START: war rounds are the Accord breaking
 # mono-roguetsf-description = Native PDV imperials threaten the local TSFMC detachment in the sector.
-mono-roguetsf-description = The Caelestinus Accord has broken. Native PDV imperials threaten the local TSFMC detachment in the sector.
+mono-roguetsf-description = The Caelestinus Accord has broken. Native PDV imperials threaten the local TSFN detachment in the sector.
 # WOLFGATE END
 
 mono-roguetsf-hyperwar-title = Hyperwar (TSF|PDV)
@@ -23,7 +23,9 @@ mono-mixed-description = The sector is full of danger, and the Federation and th
 # WOLFGATE END
 
 mono-tsfussp-title = Cold War (TSF)
-mono-tsfussp-description = TSF colonization efforts are threatened by USSP expansion. A cold war is in place between the local TSFMC detachment and USSP colonization forces.
+# WOLFGATE(TsfnRanks) START: we're getting rid of the stupid Chinese navy ranks. TSFMC to TSFN makeover
+mono-tsfussp-description = TSF colonization efforts are threatened by USSP expansion. A cold war is in place between the local TSFN detachment and USSP colonization forces.
+# WOLFGATE END
 
 # WOLFGATE(ColdWar) START: the default round opens under the Caelestinus Accord
 # mono-standard-title = Insurgency (TSF|PDV)

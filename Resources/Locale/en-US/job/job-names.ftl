@@ -82,7 +82,8 @@ JobChiefEngineer = Chief Engineer
 JobChiefMedicalOfficer = Chief Medical Officer
 JobClown = Clown
 JobDetective = Detective
-JobBrigmedic = Corpsman
+# WOLFGATE: TSFMC to TSFN makeover
+JobBrigmedic = TSFN Corpsman
 JobERTChaplain = ERT Chaplain
 JobERTEngineer = ERT Engineer
 JobERTJanitor = ERT Janitor
@@ -92,7 +93,8 @@ JobERTSecurity = ERT Security
 # Frontier: Head of Personnel<Station Representative
 JobHeadOfPersonnel = Station Representative
 # Mono: Head of Security<TSFMC Colonel
-JobHeadOfSecurity = TSFMC Colonel
+# WOLFGATE: TSFMC to TSFN makeover
+JobHeadOfSecurity = TSFN Captain
 JobJanitor = Janitor
 JobLawyer = Lawyer
 JobLibrarian = Librarian
@@ -113,12 +115,14 @@ JobScientist = Scientist
 # Frontier: Security Cadet<Cadet
 JobSecurityCadet = Cadet
 # Mono: Security Officer<TSFMC Corporal
-JobSecurityOfficer = TSFMC Corporal
+# WOLFGATE: we're getting rid of the stupid Chinese navy ranks. TSFMC to TSFN makeover
+JobSecurityOfficer = TSFN Crewmate
 JobServiceWorker = Service Worker
 JobStationAi = Station AI
 JobStationEngineer = Station Engineer
 JobTechnicalAssistant = Technical Assistant
 JobVisitor = Visitor
 # Mono: Warden<TSFMC Captain
-JobWarden = TSFMC Captain
+# WOLFGATE: we're getting rid of the stupid Chinese navy ranks. TSFMC to TSFN makeover
+JobWarden = TSFN Ensign
 JobZookeeper = Zookeeper

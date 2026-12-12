@@ -65,8 +65,10 @@
 - type: entity
   id: ResearchAndDevelopmentServerTSFMC
   parent: BaseRdServerFaction
-  name: TSFMC R&D server
-  description: Contains the collective knowledge of the TSFMC in this sector.
+  # WOLFGATE(TsfnRanks) START: we're getting rid of the stupid Chinese navy ranks. TSFMC to TSFN makeover
+  name: TSFN R&D server
+  description: Contains the collective knowledge of the TSFN in this sector.
+  # WOLFGATE END
   components:
   - type: Sprite
     sprite: _Mono/Structures/Machines/server.rsi
