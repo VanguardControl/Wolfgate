@@ -416,13 +416,13 @@
     startingCharge: 2000
   - type: PirateBountyItem # Mono
     id: ExperimentalFactionWeapon
-  # Mono Additions
+  # WOLFGATE(Weapons) START: 3 second delay before regaining 1 shot every 2 seconds as opposed to 30 second delay to regain 2 shots a second 
   - type: BatterySelfRecharger
     autoRecharge: true
-    autoRechargeRate: 200
+    autoRechargeRate: 50
     autoRechargePause: true
-    autoRechargePauseTime: 30
-  # End Mono
+    autoRechargePauseTime: 3
+  # WOLFGATE END
 
 - type: entity
   name: VCD QBH-12 Pulse Carbine
@@ -465,13 +465,13 @@
     startingCharge: 3000
   - type: PirateBountyItem # Mono
     id: ExperimentalFactionWeapon
-  # Mono Additions
+  # WOLFGATE(Weapons) START: 2 second delay before regaining 1 shot every seconds as opposed to 30 second delay to regain 2 shots a second.
   - type: BatterySelfRecharger
     autoRecharge: true
-    autoRechargeRate: 200
+    autoRechargeRate: 100
     autoRechargePause: true
-    autoRechargePauseTime: 30
-  # End Mono
+    autoRechargePauseTime: 2
+  # WOLFGATE END
 
 - type: entity
   name: VCD QBH-11 Pulse Rifle
@@ -509,16 +509,16 @@
     startingCharge: 6000 # Mono
   - type: PirateBountyItem # Mono
     id: ExperimentalFactionWeapon
-  # Mono Additions
+  # WOLFGATE(Weapons) START: 2 second delay before regaining 1.5 shot every seconds as opposed to 30 second delay to regain 2 shots a second. 
   - type: BatterySelfRecharger
     autoRecharge: true
-    autoRechargeRate: 200
+    autoRechargeRate: 150
     autoRechargePause: true
-    autoRechargePauseTime: 30
+    autoRechargePauseTime: 2
   - type: SpeedModifiedOnWield
     walkModifier: 0.90
     sprintModifier: 0.85
-  # End Mono
+  # WOLFGATE END
 
   # Mono Addition
 
@@ -558,16 +558,16 @@
     startingCharge: 6000 # Mono
   - type: PirateBountyItem # Mono
     id: ExperimentalFactionWeapon
-  # Mono Additions
+  # WOLFGATE(Weapons) START: Cyborg variant of the rifle has a higher charge delay but same charge rate to the pulse rifle
   - type: BatterySelfRecharger
     autoRecharge: true
-    autoRechargeRate: 200
+    autoRechargeRate: 150
     autoRechargePause: true
-    autoRechargePauseTime: 30
+    autoRechargePauseTime: 4
   - type: SpeedModifiedOnWield
     walkModifier: 0.90
     sprintModifier: 0.85
-  # End Mono
+  # WOLFGATE END
 
 - type: entity
   name: laser cannon
