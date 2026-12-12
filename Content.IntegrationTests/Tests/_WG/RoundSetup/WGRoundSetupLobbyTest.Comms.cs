@@ -23,6 +23,10 @@ using Robust.Shared.Map;
 using Robust.Shared.Player;
 using Robust.Shared.Localization;
 
+using Content.Server.Medical.SuitSensors;
+using Content.Shared.Inventory;
+using Content.Shared.Medical.SuitSensor;
+
 namespace Content.IntegrationTests.Tests._WG.RoundSetup;
 
 public sealed partial class WGRoundSetupLobbyTest
@@ -138,6 +142,7 @@ public sealed partial class WGRoundSetupLobbyTest
             {
                 var xform = server.EntMan.GetComponent<TransformComponent>(hostBody);
                 server.System<SharedTransformSystem>().SetCoordinates(crewBody, xform.Coordinates.Offset(new Vector2(2000, 0)));
+                SetSensors(crewBody, SuitSensorMode.SensorCords);
             });
             await pair.RunTicksSync(pair.SecondsToTicks(0.5f));
             await pair.Client.WaitAssertion(() =>
@@ -146,6 +151,15 @@ public sealed partial class WGRoundSetupLobbyTest
                 Assert.That(hud.Signal!.Leader, Is.EqualTo("Crew Scout"));
                 Assert.That(hud.Signal.Status, Is.EqualTo(WGCrewLeaderStatus.Tracking));
                 Assert.That(hud.Signal.Offset!.Value.Length(), Is.GreaterThan(1990), "Leader tracking must work beyond the client's PVS.");
+            });
+            // #1302: the tracker points only while the target's suit sensors give coordinates.
+            await server.WaitPost(() => SetSensors(crewBody, SuitSensorMode.SensorVitals));
+            await pair.RunTicksSync(pair.SecondsToTicks(0.5f));
+            await pair.Client.WaitAssertion(() =>
+            {
+                var hud = pair.Client.System<WGCrewHudSystem>();
+                Assert.That(hud.Signal!.Status, Is.EqualTo(WGCrewLeaderStatus.Unavailable), "Vitals-only sensors must not be tracked.");
+                Assert.That(hud.Signal.Offset, Is.Null);
             });
             await server.WaitPost(() =>
             {
@@ -187,6 +201,13 @@ public sealed partial class WGRoundSetupLobbyTest
             foreach (var child in root.Children)
             foreach (var descendant in CrewControls(child))
                 yield return descendant;
+        }
+
+        void SetSensors(EntityUid body, SuitSensorMode mode)
+        {
+            Assert.That(server.System<InventorySystem>().TryGetSlotEntity(body, "jumpsuit", out var suit), "The crew member wears no jumpsuit.");
+            var sensor = server.EntMan.GetComponent<SuitSensorComponent>(suit!.Value);
+            server.System<SuitSensorSystem>().SetSensor((suit.Value, sensor), mode, body);
         }
 
         async Task AsGuest(ICommonSession guest, WGRoundSetupRequest request)
