@@ -1,7 +1,6 @@
 wg-newbie-examine = [color=lightgreen]{CAPITALIZE(SUBJECT($ent))} {CONJUGATE-BE($ent)} new around here.[/color]
 wg-newbie-ship-name = {$name} (L)
 wg-newbie-option-show-tag = Show my newbie tag (new players only; turning it off drops newbie protection)
-guide-entry-wg-rule-conflict-six-new-players = Conflict Rule 6 - New Players
 
 wg-newbie-welcome-title = Welcome to Wolfgate
 wg-newbie-welcome-text = You're new here. Until you've played {$hours} hours, your newbie tag puts a learner plate over your head and [bold](L)[/bold] after your ship's name, and other players are told to go easy on you while it shows.

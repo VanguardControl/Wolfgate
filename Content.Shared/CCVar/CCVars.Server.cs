@@ -18,7 +18,10 @@ public sealed partial class CCVars
     ///     Guide Entry Prototype ID to be displayed as the server rules.
     /// </summary>
     public static readonly CVarDef<string> RulesFile =
-        CVarDef.Create("server.rules_file", "MonolithRuleset", CVar.REPLICATED | CVar.SERVER); // Monolith
+        // WOLFGATE(Rules) START: the Aphelion ruleset replaces Monolith's
+        // CVarDef.Create("server.rules_file", "MonolithRuleset", CVar.REPLICATED | CVar.SERVER); // Monolith
+        CVarDef.Create("server.rules_file", "WGRuleset", CVar.REPLICATED | CVar.SERVER);
+        // WOLFGATE END
 
     /// <summary>
     ///     Guide entry that is displayed by default when a guide is opened.

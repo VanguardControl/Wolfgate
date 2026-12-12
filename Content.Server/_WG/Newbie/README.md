@@ -62,7 +62,6 @@ the icon. `Tools/_WG/Newbie/gen_newbie_icon.py` draws the plate.
 
 ### Prototypes
 
-- [`Resources/Prototypes/_WG/Newbie/guidebook.yml`](../../../Resources/Prototypes/_WG/Newbie/guidebook.yml)
 - [`Resources/Prototypes/_WG/Newbie/status_icons.yml`](../../../Resources/Prototypes/_WG/Newbie/status_icons.yml)
 
 ### Localization
@@ -72,10 +71,6 @@ the icon. `Tools/_WG/Newbie/gen_newbie_icon.py` draws the plate.
 ### Textures
 
 - [`Resources/Textures/_WG/Newbie/newbie_mark.rsi/`](../../../Resources/Textures/_WG/Newbie/newbie_mark.rsi/)
-
-### Guidebook
-
-- [`Resources/ServerInfo/_WG/Newbie/Guidebook/Rules/Conflict/Six_NewPlayers.xml`](../../../Resources/ServerInfo/_WG/Newbie/Guidebook/Rules/Conflict/Six_NewPlayers.xml)
 
 ### Tools
 
@@ -89,7 +84,6 @@ the icon. `Tools/_WG/Newbie/gen_newbie_icon.py` draws the plate.
 - [`Content.IntegrationTests/PoolManager.Cvars.cs`](../../../Content.IntegrationTests/PoolManager.Cvars.cs): welcome popups would open over other tests' windows
 - [`Content.Server/Traits/TraitSystem.cs`](../../Traits/TraitSystem.cs): new players can't spawn with a kill-target trait
 - [`Content.Shared/Shuttles/Systems/SharedShuttleSystem.IFF.cs`](../../../Content.Shared/Shuttles/Systems/SharedShuttleSystem.IFF.cs): tag a new player's ship
-- [`Resources/Prototypes/_Mono/Guidebook/rules.yml`](../../../Resources/Prototypes/_Mono/Guidebook/rules.yml)
 - [`Resources/Prototypes/_Mono/Traits/physical.yml`](../../../Resources/Prototypes/_Mono/Traits/physical.yml): it makes them a kill target, which the newbie rules forbid
 - [`Resources/ServerInfo/_Mono/Guidebook/Rules/MonolithRuleset.xml`](../../../Resources/ServerInfo/_Mono/Guidebook/Rules/MonolithRuleset.xml): the new player rule
 
