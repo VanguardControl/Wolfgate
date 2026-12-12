@@ -159,6 +159,7 @@ counts toward a Shadekin's light exposure; its drawn light stays client-side.
 ### Textures
 
 - [`Resources/Textures/_WG/Species/Effects/speech.rsi/`](../../../Resources/Textures/_WG/Species/Effects/speech.rsi/)
+- [`Resources/Textures/_WG/Species/Mobs/Customization/largesharktail_64x32.rsi/`](../../../Resources/Textures/_WG/Species/Mobs/Customization/largesharktail_64x32.rsi/)
 - [`Resources/Textures/_WG/Species/Mobs/Customization/synthliz.rsi/`](../../../Resources/Textures/_WG/Species/Mobs/Customization/synthliz.rsi/)
 - [`Resources/Textures/_WG/Species/Mobs/Species/Canine/parts.rsi/`](../../../Resources/Textures/_WG/Species/Mobs/Species/Canine/parts.rsi/)
 - [`Resources/Textures/_WG/Species/Mobs/Species/Vulpkanin/parts.rsi/`](../../../Resources/Textures/_WG/Species/Mobs/Species/Vulpkanin/parts.rsi/)
