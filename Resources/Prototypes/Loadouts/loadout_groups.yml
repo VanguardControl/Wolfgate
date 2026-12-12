@@ -222,6 +222,7 @@
   # WOLFGATE END
   # WOLFGATE(Moyo) START: the Moyo wardrobe, for every species
   - WGLoadoutMoyoAbyssSuit
+  - WGLoadoutMoyoColdSuit
   # WOLFGATE END
 
 - type: loadoutGroup
@@ -237,6 +238,9 @@
   - WGMeridianLoadoutClothingNeckPauldronCommander
   - WGMeridianLoadoutClothingNeckTieBunnytieCaptain
   - WGMeridianLoadoutClothingNeckTieBunnytieHop
+  # WOLFGATE END
+  # WOLFGATE(Moyo) START: the Moyo wardrobe, for every species
+  - WGLoadoutMoyoCoolingField
   # WOLFGATE END
 
 - type: loadoutGroup
@@ -337,6 +341,7 @@
   # WOLFGATE END
   # WOLFGATE(Moyo) START: the Moyo wardrobe, for every species
   - WGLoadoutMoyoAbyssSuit
+  - WGLoadoutMoyoColdSuit
   # WOLFGATE END
 
 - type: loadoutGroup
@@ -351,6 +356,9 @@
   - WGMeridianLoadoutClothingNeckPauldronCommander
   - WGMeridianLoadoutClothingNeckTieBunnytieCaptain
   - WGMeridianLoadoutClothingNeckTieBunnytieHop
+  # WOLFGATE END
+  # WOLFGATE(Moyo) START: the Moyo wardrobe, for every species
+  - WGLoadoutMoyoCoolingField
   # WOLFGATE END
 
 - type: loadoutGroup
@@ -525,6 +533,7 @@
   # WOLFGATE END
   # WOLFGATE(Moyo) START: the Moyo wardrobe, for every species
   - WGLoadoutMoyoAbyssSuit
+  - WGLoadoutMoyoColdSuit
   # WOLFGATE END
 
 - type: loadoutGroup
@@ -751,6 +760,9 @@
   - WGMeridianLoadoutClothingNeckWreath
   - WGMeridianLoadoutClothingNeckWreathIcewing
   - WGMeridianLoadoutClothingNeckWreathMagmawing
+  # WOLFGATE END
+  # WOLFGATE(Moyo) START: the Moyo wardrobe, for every species
+  - WGLoadoutMoyoCoolingField
   # WOLFGATE END
 
 - type: loadoutGroup
@@ -989,6 +1001,7 @@
   # WOLFGATE END
   # WOLFGATE(Moyo) START: the Moyo wardrobe, for every species
   - WGLoadoutMoyoAbyssSuit
+  - WGLoadoutMoyoColdSuit
   # WOLFGATE END
 
 - type: loadoutGroup
@@ -1037,6 +1050,7 @@
   # WOLFGATE END
   # WOLFGATE(Moyo) START: the Moyo wardrobe, for every species
   - WGLoadoutMoyoAbyssSuit
+  - WGLoadoutMoyoColdSuit
   # WOLFGATE END
 
 - type: loadoutGroup
@@ -1075,6 +1089,7 @@
   # WOLFGATE END
   # WOLFGATE(Moyo) START: the Moyo wardrobe, for every species
   - WGLoadoutMoyoAbyssSuit
+  - WGLoadoutMoyoColdSuit
   # WOLFGATE END
 
 - type: loadoutGroup
@@ -1109,6 +1124,7 @@
   # WOLFGATE END
   # WOLFGATE(Moyo) START: the Moyo wardrobe, for every species
   - WGLoadoutMoyoAbyssSuit
+  - WGLoadoutMoyoColdSuit
   # WOLFGATE END
 
 - type: loadoutGroup
@@ -1122,6 +1138,9 @@
   - WGMeridianLoadoutClothingNeckTieBunnytieLawyerBlue
   - WGMeridianLoadoutClothingNeckTieBunnytieLawyerGood
   - WGMeridianLoadoutClothingNeckTieBunnytieLawyerRed
+  # WOLFGATE END
+  # WOLFGATE(Moyo) START: the Moyo wardrobe, for every species
+  - WGLoadoutMoyoCoolingField
   # WOLFGATE END
 
 - type: loadoutGroup
@@ -1167,6 +1186,7 @@
   # WOLFGATE END
   # WOLFGATE(Moyo) START: the Moyo wardrobe, for every species
   - WGLoadoutMoyoAbyssSuit
+  - WGLoadoutMoyoColdSuit
   # WOLFGATE END
 
 - type: loadoutGroup
@@ -1203,6 +1223,9 @@
   - WGMeridianLoadoutClothingNeckChaplain
   - WGMeridianLoadoutClothingNeckChaplainBlack
   # WOLFGATE END
+  # WOLFGATE(Moyo) START: the Moyo wardrobe, for every species
+  - WGLoadoutMoyoCoolingField
+  # WOLFGATE END
 
 - type: loadoutGroup
   id: JanitorHead
@@ -1234,6 +1257,7 @@
   # WOLFGATE END
   # WOLFGATE(Moyo) START: the Moyo wardrobe, for every species
   - WGLoadoutMoyoAbyssSuit
+  - WGLoadoutMoyoColdSuit
   # WOLFGATE END
 
 - type: loadoutGroup
@@ -1297,6 +1321,7 @@
   # WOLFGATE END
   # WOLFGATE(Moyo) START: the Moyo wardrobe, for every species
   - WGLoadoutMoyoAbyssSuit
+  - WGLoadoutMoyoColdSuit
   # WOLFGATE END
 
 - type: loadoutGroup
@@ -1358,6 +1383,7 @@
   # WOLFGATE END
   # WOLFGATE(Moyo) START: the Moyo wardrobe, for every species
   - WGLoadoutMoyoAbyssSuit
+  - WGLoadoutMoyoColdSuit
   # WOLFGATE END
 
 - type: loadoutGroup
@@ -1450,6 +1476,7 @@
   # WOLFGATE END
   # WOLFGATE(Moyo) START: the Moyo wardrobe, for every species
   - WGLoadoutMoyoAbyssSuit
+  - WGLoadoutMoyoColdSuit
   # WOLFGATE END
 
 - type: loadoutGroup
@@ -1633,6 +1660,7 @@
   # WOLFGATE END
   # WOLFGATE(Moyo) START: the Moyo wardrobe, for every species
   - WGLoadoutMoyoAbyssSuit
+  - WGLoadoutMoyoColdSuit
   # WOLFGATE END
 
 - type: loadoutGroup
@@ -1868,6 +1896,7 @@
   # WOLFGATE END
   # WOLFGATE(Moyo) START: the Moyo wardrobe, for every species
   - WGLoadoutMoyoAbyssSuit
+  - WGLoadoutMoyoColdSuit
   # WOLFGATE END
 
 - type: loadoutGroup
@@ -1883,6 +1912,9 @@
   - WGMeridianLoadoutClothingNeckTieBunnytieBitrunner
   - WGMeridianLoadoutClothingNeckTieBunnytieCargo
   - WGMeridianLoadoutClothingNeckTieBunnytieMiner
+  # WOLFGATE END
+  # WOLFGATE(Moyo) START: the Moyo wardrobe, for every species
+  - WGLoadoutMoyoCoolingField
   # WOLFGATE END
 
 - type: loadoutGroup
@@ -1970,6 +2002,7 @@
   # WOLFGATE END
   # WOLFGATE(Moyo) START: the Moyo wardrobe, for every species
   - WGLoadoutMoyoAbyssSuit
+  - WGLoadoutMoyoColdSuit
   # WOLFGATE END
 
 - type: loadoutGroup
@@ -2092,6 +2125,7 @@
   # WOLFGATE END
   # WOLFGATE(Moyo) START: the Moyo wardrobe, for every species
   - WGLoadoutMoyoAbyssSuit
+  - WGLoadoutMoyoColdSuit
   # WOLFGATE END
 
 - type: loadoutGroup
@@ -2110,6 +2144,9 @@
   - WGMeridianLoadoutClothingNeckCloakSkillRewardConstruction
   - WGMeridianLoadoutClothingNeckTieBunnytieCe
   - WGMeridianLoadoutClothingNeckTieBunnytieEngineer
+  # WOLFGATE END
+  # WOLFGATE(Moyo) START: the Moyo wardrobe, for every species
+  - WGLoadoutMoyoCoolingField
   # WOLFGATE END
 
 - type: loadoutGroup
@@ -2154,6 +2191,7 @@
   # WOLFGATE END
   # WOLFGATE(Moyo) START: the Moyo wardrobe, for every species
   - WGLoadoutMoyoAbyssSuit
+  - WGLoadoutMoyoColdSuit
   # WOLFGATE END
 
 - type: loadoutGroup
@@ -2200,6 +2238,7 @@
   # WOLFGATE END
   # WOLFGATE(Moyo) START: the Moyo wardrobe, for every species
   - WGLoadoutMoyoAbyssSuit
+  - WGLoadoutMoyoColdSuit
   # WOLFGATE END
 
 - type: loadoutGroup
@@ -2263,6 +2302,7 @@
   # WOLFGATE END
   # WOLFGATE(Moyo) START: the Moyo wardrobe, for every species
   - WGLoadoutMoyoAbyssSuit
+  - WGLoadoutMoyoColdSuit
   # WOLFGATE END
 
 - type: loadoutGroup
@@ -2333,6 +2373,9 @@
   - WGMeridianLoadoutClothingAccessoryArmbandScience
   - WGMeridianLoadoutClothingNeckTieBunnytieScientist
   # WOLFGATE END
+  # WOLFGATE(Moyo) START: the Moyo wardrobe, for every species
+  - WGLoadoutMoyoCoolingField
+  # WOLFGATE END
 
 - type: loadoutGroup
   id: ResearchDirectorJumpsuit
@@ -2354,6 +2397,7 @@
   # WOLFGATE END
   # WOLFGATE(Moyo) START: the Moyo wardrobe, for every species
   - WGLoadoutMoyoAbyssSuit
+  - WGLoadoutMoyoColdSuit
   # WOLFGATE END
 
 - type: loadoutGroup
@@ -2398,6 +2442,9 @@
   - WGMeridianLoadoutClothingNeckTieBunnytieRoboticist
   - WGMeridianLoadoutClothingNeckTieBunnytieScientist
   # WOLFGATE END
+  # WOLFGATE(Moyo) START: the Moyo wardrobe, for every species
+  - WGLoadoutMoyoCoolingField
+  # WOLFGATE END
 
 - type: loadoutGroup
   id: ScientistJumpsuit
@@ -2426,6 +2473,7 @@
   # WOLFGATE END
   # WOLFGATE(Moyo) START: the Moyo wardrobe, for every species
   - WGLoadoutMoyoAbyssSuit
+  - WGLoadoutMoyoColdSuit
   # WOLFGATE END
 
 - type: loadoutGroup
@@ -2498,6 +2546,7 @@
   # WOLFGATE END
   # WOLFGATE(Moyo) START: the Moyo wardrobe, for every species
   - WGLoadoutMoyoAbyssSuit
+  - WGLoadoutMoyoColdSuit
   # WOLFGATE END
 
 # Security
@@ -2586,6 +2635,7 @@
   # WOLFGATE END
   # WOLFGATE(Moyo) START: the Moyo wardrobe, for every species
   - WGLoadoutMoyoAbyssSuit
+  - WGLoadoutMoyoColdSuit
   # WOLFGATE END
 
 - type: loadoutGroup
@@ -2608,6 +2658,9 @@
   - WGMeridianLoadoutClothingNeckPauldron
   - ContractorClothingNeckCloakSanabi
   - ContractorClothingNeckIFFRed
+  # WOLFGATE END
+  # WOLFGATE(Moyo) START: the Moyo wardrobe, for every species
+  - WGLoadoutMoyoCoolingField
   # WOLFGATE END
 
 - type: loadoutGroup
@@ -2691,6 +2744,7 @@
   # WOLFGATE END
   # WOLFGATE(Moyo) START: the Moyo wardrobe, for every species
   - WGLoadoutMoyoAbyssSuit
+  - WGLoadoutMoyoColdSuit
   # WOLFGATE END
 
 - type: loadoutGroup
@@ -2781,6 +2835,7 @@
   # WOLFGATE END
   # WOLFGATE(Moyo) START: the Moyo wardrobe, for every species
   - WGLoadoutMoyoAbyssSuit
+  - WGLoadoutMoyoColdSuit
   # WOLFGATE END
 
 - type: loadoutGroup
@@ -2859,6 +2914,9 @@
   - WGMeridianLoadoutClothingNeckTieBunnytieDetective
   - WGMeridianLoadoutClothingNeckTieDetective
   # WOLFGATE END
+  # WOLFGATE(Moyo) START: the Moyo wardrobe, for every species
+  - WGLoadoutMoyoCoolingField
+  # WOLFGATE END
 
 - type: loadoutGroup
   id: DetectiveJumpsuit
@@ -2878,6 +2936,7 @@
   # WOLFGATE END
   # WOLFGATE(Moyo) START: the Moyo wardrobe, for every species
   - WGLoadoutMoyoAbyssSuit
+  - WGLoadoutMoyoColdSuit
   # WOLFGATE END
 
 - type: loadoutGroup
@@ -2934,6 +2993,7 @@
   # WOLFGATE END
   # WOLFGATE(Moyo) START: the Moyo wardrobe, for every species
   - WGLoadoutMoyoAbyssSuit
+  - WGLoadoutMoyoColdSuit
   # WOLFGATE END
 
 - type: loadoutGroup
@@ -3013,6 +3073,7 @@
   # WOLFGATE END
   # WOLFGATE(Moyo) START: the Moyo wardrobe, for every species
   - WGLoadoutMoyoAbyssSuit
+  - WGLoadoutMoyoColdSuit
   # WOLFGATE END
 
 - type: loadoutGroup
@@ -3065,6 +3126,9 @@
   - WGMeridianLoadoutClothingNeckTieBunnytieCoroner
   - WGMeridianLoadoutClothingNeckTieBunnytieDoctor
   - WGMeridianLoadoutClothingNeckTieBunnytieParamedic
+  # WOLFGATE END
+  # WOLFGATE(Moyo) START: the Moyo wardrobe, for every species
+  - WGLoadoutMoyoCoolingField
   # WOLFGATE END
 
 - type: loadoutGroup
@@ -3138,6 +3202,7 @@
   # WOLFGATE END
   # WOLFGATE(Moyo) START: the Moyo wardrobe, for every species
   - WGLoadoutMoyoAbyssSuit
+  - WGLoadoutMoyoColdSuit
   # WOLFGATE END
 
 - type: loadoutGroup
@@ -3254,6 +3319,7 @@
   # WOLFGATE END
   # WOLFGATE(Moyo) START: the Moyo wardrobe, for every species
   - WGLoadoutMoyoAbyssSuit
+  - WGLoadoutMoyoColdSuit
   # WOLFGATE END
 
 - type: loadoutGroup
@@ -3290,6 +3356,7 @@
   # WOLFGATE END
   # WOLFGATE(Moyo) START: the Moyo wardrobe, for every species
   - WGLoadoutMoyoAbyssSuit
+  - WGLoadoutMoyoColdSuit
   # WOLFGATE END
 
 - type: loadoutGroup
@@ -3391,6 +3458,7 @@
   # WOLFGATE END
   # WOLFGATE(Moyo) START: the Moyo wardrobe, for every species
   - WGLoadoutMoyoAbyssSuit
+  - WGLoadoutMoyoColdSuit
   # WOLFGATE END
 
 - type: loadoutGroup
@@ -3596,6 +3664,7 @@
   # WOLFGATE END
   # WOLFGATE(Moyo) START: the Moyo wardrobe, for every species
   - WGLoadoutMoyoAbyssSuit
+  - WGLoadoutMoyoColdSuit
   # WOLFGATE END
 
 - type: loadoutGroup
@@ -3629,6 +3698,7 @@
   # WOLFGATE END
   # WOLFGATE(Moyo) START: the Moyo wardrobe, for every species
   - WGLoadoutMoyoAbyssSuit
+  - WGLoadoutMoyoColdSuit
   # WOLFGATE END
 
 - type: loadoutGroup
@@ -3777,6 +3847,7 @@
   # WOLFGATE END
   # WOLFGATE(Moyo) START: the Moyo wardrobe, for every species
   - WGLoadoutMoyoAbyssSuit
+  - WGLoadoutMoyoColdSuit
   # WOLFGATE END
 
 - type: loadoutGroup
