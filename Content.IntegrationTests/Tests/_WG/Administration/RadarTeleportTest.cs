@@ -27,7 +27,8 @@ namespace Content.IntegrationTests.Tests._WG.Administration;
 
 /// <summary>
 /// The admin mass scanner: an admin ghost gets the resizable, far-zooming window, can see past IFF, is told where
-/// the players are and can jump to one, and with the toggle on is moved to the clicked spot. Nobody else gets any of it.
+/// the players are and can jump to one, and with the toggle on is moved to the clicked spot. Other ghosts get only the
+/// click-to-teleport, on their own map.
 /// </summary>
 [TestOf(typeof(RadarTeleportSystem))]
 public sealed class RadarTeleportTest : InteractionTest
@@ -76,11 +77,11 @@ public sealed class RadarTeleportTest : InteractionTest
     }
 
     /// <summary>
-    /// A ghost who isn't an admin gets the plain scanner with no toggle, and hand-sent requests from it or from an
-    /// admin in a body are ignored.
+    /// A ghost who isn't an admin gets the plain scanner with no toggle; a click on it moves the ghost (#1518), within
+    /// the map it is on only. A hand-sent request from an admin in a body is ignored.
     /// </summary>
     [Test]
-    public async Task OnlyAdminGhostsTeleport()
+    public async Task GhostsTeleportWithinTheirMap()
     {
         await SetAdmin(false);
         var body = SPlayer;
@@ -89,8 +90,25 @@ public sealed class RadarTeleportTest : InteractionTest
         Assert.That(FindControl(window, Toggle), Is.Null, "A ghost who isn't an admin shouldn't get the toggle.");
 
         var start = await Position(ghost);
-        await SendRequest(start);
-        Assert.That(await Position(ghost), Is.EqualTo(start), "A request from a ghost who isn't an admin should be ignored.");
+        await ClickControl(GetControlFromField<ShuttleNavControl>("RadarScreen", window));
+        await RunTicks(5);
+        var clicked = await Position(ghost);
+        Assert.Multiple(() =>
+        {
+            Assert.That(clicked.MapId, Is.EqualTo(start.MapId), "A click should keep the ghost on its map.");
+            Assert.That((clicked.Position - start.Position).Length(), Is.GreaterThan(0.5f), "A click should teleport the ghost.");
+        });
+
+        await SendRequest(clicked);
+        var moved = await Position(ghost);
+        Assert.That((moved.Position - clicked.Offset(new Vector2(10f, 10f)).Position).Length(), Is.LessThan(0.01f),
+            "A request on the ghost's own map should move it.");
+
+        var other = MapId.Nullspace;
+        await Server.WaitPost(() => SEntMan.System<SharedMapSystem>().CreateMap(out other));
+        await SendRequest(new MapCoordinates(moved.Position, other));
+        Assert.That(await Position(ghost), Is.EqualTo(moved), "A ghost who isn't an admin shouldn't reach another map.");
+        await Server.WaitPost(() => SEntMan.System<SharedMapSystem>().DeleteMap(other));
 
         await SetAdmin(true);
         await Server.WaitPost(() =>

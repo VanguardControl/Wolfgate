@@ -15,7 +15,7 @@ using Robust.Shared.Player;
 namespace Content.Server._WG.Administration.Systems;
 
 /// <summary>
-/// Moves an admin ghost to the spot it clicked on the mass scanner.
+/// Moves a ghost to the spot it clicked on the mass scanner.
 /// </summary>
 public sealed partial class RadarTeleportSystem : EntitySystem
 {
@@ -38,16 +38,19 @@ public sealed partial class RadarTeleportSystem : EntitySystem
     }
 
     /// <summary>
-    /// Moves the player's ghost to the target. Only for admins who are currently a ghost.
+    /// Moves the player's ghost to the target. An admin may go to any map; any other ghost stays on the map it is on,
+    /// which is the one its scanner shows (#1518).
     /// </summary>
     public bool TryTeleport(ICommonSession player, MapCoordinates target)
     {
         if (player.AttachedEntity is not { } ghost
             || !HasComp<GhostComponent>(ghost)
-            || !_adminManager.HasAdminFlag(player, AdminFlags.Admin)
             || !float.IsFinite(target.X)
             || !float.IsFinite(target.Y)
             || !_map.MapExists(target.MapId))
+            return false;
+
+        if (!_adminManager.HasAdminFlag(player, AdminFlags.Admin) && Transform(ghost).MapID != target.MapId)
             return false;
 
         if (TryComp<FollowerComponent>(ghost, out var follower))
