@@ -1,0 +1,40 @@
+# Vessel prototype made in mapping mode from "Medusa". Check every field before it goes in the game.
+# Grid: put Medusa.yml at Resources/SharedMaps/_WG/Community/medusa.yml
+# Prototype: put this file, Medusa.vessel.yml, at Resources/Prototypes/_WG/Community/medusa.yml
+# Guessed from the grid (412 tiles), not set by the mapper: description, category, engine. Check them.
+# Set by the mapper in the export wizard: name, price, class, group, access, requireCrew.
+
+- type: vessel
+  id: WGMedusa
+  parent: BaseVessel
+  name: 'SSY Medusa'
+  description: 'Savannah Shipyards originally created the Medusa as a dedicated anti-piracy interdiction ship. While it is effective at disabling enemy ships to board, it turns out most organizations would much rather disable a ship from a distance instead of risk a boarding action. Are you braver than they are?'
+  price: 160000 # appraised at 58705
+  category: Medium # 412 tiles
+  group: Shipyard
+  shuttlePath: /SharedMaps/_WG/Community/medusa.yml
+  guidebookPage: null
+  class:
+  - Pursuit
+  - Mercenary
+  - Brawler
+  engine:
+  - Bananium
+
+- type: gameMap
+  id: WGMedusa
+  mapName: 'Medusa'
+  mapPath: /SharedMaps/_WG/Community/medusa.yml
+  minPlayers: 0
+  stations:
+    WGMedusa:
+      stationProto: StandardFrontierVessel
+      components:
+      - type: StationNameSetup
+        mapNameTemplate: 'Medusa MIL{1}'
+        nameGenerator:
+          !type:NanotrasenNameGenerator
+          prefixCreator: '14'
+      - type: StationJobs
+        availableJobs:
+          Contractor: [ 0, 0 ]
