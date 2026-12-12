@@ -32,7 +32,12 @@ public sealed class WGEmojiFontTest
             var cache = client.ResolveDependency<IResourceCache>();
             var ui = client.ResolveDependency<IUserInterfaceManager>();
 
-            // A plain bubble: its markup through the engine's font tag.
+            // A plain bubble: the label must let its font tag through (the plain SetMessage drops it), and the tag
+            // must resolve to a font with emoji.
+            var tags = client.ResolveDependency<MarkupTagManager>();
+            Assert.That(tags.TryGetMarkupTagHandler("font", NanoChatMessageBubble.MessageTags, out _),
+                "A message bubble's label must allow the font tag, or its emoji draw as the missing-glyph mark.");
+
             var message = FormattedMessage.FromMarkupPermissive($"[font=\"Default\"]{FormattedMessage.EscapeText(WGEmojiPicker.Emoji[0])}[/font]");
             var context = new Stack<Font>();
             context.Push(cache.GetFont("/Fonts/NotoSans/NotoSans-Regular.ttf", 12));
