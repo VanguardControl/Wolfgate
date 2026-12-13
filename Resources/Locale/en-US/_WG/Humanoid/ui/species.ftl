@@ -26,7 +26,7 @@ species-summary-shadekin = Does not breathe. Stronger in the dark, bleeds badly.
 species-summary-skrell = Handles heat and cold. Brittle under blows. Drinks twice as much.
 species-summary-slimeperson = Squishy. Shrugs off blows, splits under blades. Hates cold. Holds items inside.
 species-summary-synth = Android. No air or food, runs on a battery. Shock hurts. No cloning.
-species-summary-tajaran = Furred and built for cold. Fragile. Silent on bare paws.
+species-summary-tajaran = [color=#ff5555]Hunted by the ADS.[/color] Furred and built for cold. Fragile. Silent on bare paws.
 species-summary-thaven = Bound by Moods you have to play out. Their hits drain stamina.
 species-summary-vox = Breathes nitrogen. Oxygen is poison. Lives on internals.
 species-summary-vulpkanin = Sharp nose, dog colour vision. Burns a little easier.
