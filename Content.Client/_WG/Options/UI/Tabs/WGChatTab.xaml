@@ -8,6 +8,7 @@
                 <CheckBox Name="LogInChatCheckBox" Text="{Loc 'ui-options-log-in-chat'}" />
                 <CheckBox Name="CoalesceIdenticalMessagesCheckBox" Text="{Loc 'ui-options-coalesce-identical-messages'}" />
                 <CheckBox Name="ShowMyTypingCheckBox" Text="{Loc 'ui-options-wg-show-my-typing'}" />
+                <CheckBox Name="ShowShortbandOriginCheckBox" Text="{Loc 'wg-shortband-option-show-origin'}" />
                 <ui:OptionSlider Name="ChatTextSizeSlider" Title="{Loc 'ui-options-wg-chat-text-size'}" />
                 <ui:OptionSlider Name="ChatLineSpacingSlider" Title="{Loc 'ui-options-wg-chat-line-spacing'}" />
                 <Label Text="{Loc 'wg-options-section-chat-input'}" StyleClasses="LabelKeyText"/>
