@@ -1,15 +1,19 @@
 using System.Collections.Generic;
 using System.Linq;
 using System.Numerics;
+using System.Reflection;
+using Content.Client._WG.ChatFade;
 using Content.Client._WG.Options.UI.Tabs;
 using Content.Client.UserInterface.Systems.Chat;
 using Content.Client.UserInterface.Systems.Chat.Widgets;
 using Content.IntegrationTests.Tests._WG.Options;
 using Content.Server.Radio;
 using Content.Server.Radio.EntitySystems;
+using Content.Shared._WG.ChatTextSize;
 using Content.Shared._WG.Shortband;
 using Content.Shared.Chat;
 using Content.Shared.Radio.Components;
+using Robust.Client.Graphics;
 using Robust.Client.UserInterface;
 using Robust.Client.UserInterface.Controls;
 using Robust.Client.UserInterface.RichText;
@@ -105,6 +109,7 @@ public sealed class WGShortbandTest
             var tags = client.ResolveDependency<MarkupTagManager>();
             var chat = ui.GetUIController<ChatUIController>();
             var previous = cfg.GetCVar(WGShortbandCVars.ShowOrigin);
+            var previousSize = cfg.GetCVar(ChatTextSizeCVars.Size);
             ChatBox? box = null;
             ChatMessage? message = null;
             try
@@ -133,6 +138,48 @@ public sealed class WGShortbandTest
                 cfg.SetCVar(WGShortbandCVars.ShowOrigin, true);
                 Assert.That(Origin().Text, Is.EqualTo("[The Far Horizon]"));
                 Assert.That(Origin().ToolTip, Is.EqualTo("Origin: The Far Horizon"));
+
+                var updateSize = typeof(ChatBox).GetMethod("WgUpdateTextSize", BindingFlags.Instance | BindingFlags.NonPublic)!;
+                cfg.SetCVar(WGShortbandCVars.ShowOrigin, false);
+                var existing = Origin();
+                foreach (var size in new[] { 16, 24 })
+                {
+                    cfg.SetCVar(ChatTextSizeCVars.Size, size);
+                    updateSize.Invoke(box, null);
+                    log.ForceRunStyleUpdate();
+                    Assert.That(Origin(), Is.SameAs(existing));
+                    Assert.That(log.TryGetStyleProperty<Font>("font", out var chatFont), Is.True);
+                    Assert.That(Origin().TryGetStyleProperty<Font>(Label.StylePropertyFont, out var originFont), Is.True);
+                    Assert.That(originFont, Is.SameAs(chatFont));
+                }
+
+                cfg.SetCVar(WGShortbandCVars.ShowOrigin, true);
+                log.ForceRunStyleUpdate();
+                Assert.That(log.TryGetStyleProperty<Font>("font", out var inlineChatFont), Is.True);
+                Assert.That(Origin().TryGetStyleProperty<Font>(Label.StylePropertyFont, out var inlineFont), Is.True);
+                Assert.That(inlineFont, Is.SameAs(inlineChatFont));
+                cfg.SetCVar(ChatTextSizeCVars.Size, 0);
+                updateSize.Invoke(box, null);
+                log.ForceRunStyleUpdate();
+                if (Origin().TryGetStyleProperty<Font>(Label.StylePropertyFont, out var defaultFont))
+                    Assert.That(defaultFont, Is.Not.SameAs(inlineFont));
+
+                var original = log.GetMessage(^1);
+                log.SetMessage(^1, WGChatFade.Scale(original, 0.25f), tagsAllowed: null);
+                var faded = Origin();
+                Assert.That(faded.Modulate.A, Is.EqualTo(0.25f).Within(0.001f));
+                var normalColor = faded.FontColorOverride;
+                typeof(Control).GetMethod("MouseEntered", BindingFlags.Instance | BindingFlags.NonPublic)!.Invoke(faded, null);
+                Assert.That(faded.FontColorOverride, Is.Not.EqualTo(normalColor));
+                Assert.That(faded.Modulate.A, Is.EqualTo(0.25f).Within(0.001f));
+                typeof(Control).GetMethod("MouseExited", BindingFlags.Instance | BindingFlags.NonPublic)!.Invoke(faded, null);
+                Assert.That(faded.FontColorOverride, Is.EqualTo(normalColor));
+                Assert.That(faded.Modulate.A, Is.EqualTo(0.25f).Within(0.001f));
+
+                log.SetMessage(^1, WGChatFade.Scale(log.GetMessage(^1), 0.6f), tagsAllowed: null);
+                Assert.That(Origin().Modulate.A, Is.EqualTo(0.6f).Within(0.001f));
+                log.SetMessage(^1, WGChatFade.Scale(log.GetMessage(^1), 1f), tagsAllowed: null);
+                Assert.That(Origin().Modulate.A, Is.EqualTo(1f));
             }
             finally
             {
@@ -140,6 +187,7 @@ public sealed class WGShortbandTest
                 if (message != null)
                     chat.History.RemoveAll(entry => ReferenceEquals(entry.Msg, message));
                 cfg.SetCVar(WGShortbandCVars.ShowOrigin, previous);
+                cfg.SetCVar(ChatTextSizeCVars.Size, previousSize);
             }
         });
         await pair.CleanReturnAsync();

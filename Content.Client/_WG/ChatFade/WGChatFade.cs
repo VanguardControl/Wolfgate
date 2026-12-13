@@ -1,3 +1,5 @@
+using Content.Client._WG.Shortband;
+using Content.Shared._WG.Shortband;
 using Robust.Shared.Utility;
 
 namespace Content.Client._WG.ChatFade;
@@ -120,6 +122,17 @@ public static class WGChatFade
         var scaled = new FormattedMessage(message.Count);
         foreach (var node in message.Nodes)
         {
+            if (node.Name == WGShortbandOrigin.Tag && !node.Closing)
+            {
+                var linkAttributes = new Dictionary<string, MarkupParameter>(node.Attributes);
+                linkAttributes.Remove(WGShortbandLinkTag.FadeAttribute);
+                if (!restore)
+                    linkAttributes[WGShortbandLinkTag.FadeAttribute] = new MarkupParameter(Color.White.WithAlpha(Math.Clamp(alpha, 0, 1)));
+
+                scaled.PushTag(new MarkupNode(node.Name, node.Value, linkAttributes));
+                continue;
+            }
+
             if (node.Name != "color" || node.Closing || !node.Value.TryGetColor(out var shown))
             {
                 scaled.PushTag(node);
