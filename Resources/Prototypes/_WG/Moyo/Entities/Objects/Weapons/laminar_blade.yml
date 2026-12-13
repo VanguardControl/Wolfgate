@@ -30,6 +30,7 @@
     sprite: _WG/Moyo/Objects/Weapons/Melee/laminar_blade.rsi
     quickEquip: false
     slots:
+    - belt
     - back
     - suitStorage
   # Bodies have no suit storage layer, so the slot draws on top of everything, tails included.
