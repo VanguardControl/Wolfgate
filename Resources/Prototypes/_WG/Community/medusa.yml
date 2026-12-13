@@ -25,6 +25,7 @@
   id: WGMedusa
   mapName: 'Medusa'
   mapPath: /SharedMaps/_WG/Community/medusa.yml
+  isGrid: true
   minPlayers: 0
   stations:
     WGMedusa:
