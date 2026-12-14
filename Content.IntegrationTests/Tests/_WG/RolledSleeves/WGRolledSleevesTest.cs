@@ -170,7 +170,11 @@ public sealed class WGRolledSleevesTest : InteractionTest
             await Server.WaitAssertion(() =>
             {
                 var suit = SEntMan.SpawnEntity("ClothingUniformJumpsuitDetective", SEntMan.GetCoordinates(TargetCoords));
-                equipped = SEntMan.System<InventorySystem>().TryEquip(mob, suit, "jumpsuit", force: true);
+                var inventory = SEntMan.System<InventorySystem>();
+                // A Protean's weave fills the slot already; it makes way for the suit.
+                if (inventory.TryUnequip(mob, "jumpsuit", out var weave, silent: true, force: true))
+                    SEntMan.DeleteEntity(weave);
+                equipped = inventory.TryEquip(mob, suit, "jumpsuit", force: true);
                 if (equipped)
                 {
                     var comp = SEntMan.GetComponent<WGRolledSleevesComponent>(suit);

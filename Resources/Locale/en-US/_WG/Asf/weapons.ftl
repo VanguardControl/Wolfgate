@@ -27,7 +27,7 @@ ent-WGAsfPistolRack = ASF sidearm rack
 ent-WGAsfPistolRackFilled = { ent-WGAsfPistolRack }
     .desc = { ent-WGAsfPistolRack.desc }
 ent-WGAsfSuitStoragePathfinder = ASF suit storage unit
-    .desc = Holds ASF Field plating, a breath mask and air tanks. Needs ASF security access.
+    .desc = Holds ASF Field plating, a spationaut hardsuit, a breath mask and air tanks. Needs ASF security access.
 ent-WGAsfSuitStorageEVA = ASF EVA suit storage unit
     .desc = Holds an ASF EVA suit, a breath mask and air tanks.
 

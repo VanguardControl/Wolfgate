@@ -36,6 +36,9 @@ namespace Content.IntegrationTests.Tests._WG.Wolfmed;
 [TestOf(typeof(WolfmedSpawnInjurySystem))]
 public sealed class WolfmedCorpseSpawnTest : WolfmedGameTest
 {
+    /// <summary>The settings every medical bounty patient is rolled from; its blacklist names species that never are.</summary>
+    private static readonly ProtoId<RandomHumanoidSettingsPrototype> BountySettings = "MedicalBounty";
+
     [TestCase("SalvageHumanCorpse")]
     [TestCase("MobRandomMedicCorpse")]
     [TestCase("DungeonHumanCorpseRandomMedic")]
@@ -165,9 +168,10 @@ public sealed class WolfmedCorpseSpawnTest : WolfmedGameTest
         {
             new WolfmedScenario(SEntMan).SetAir(map.MapUid, true);
             var unfit = new List<string>();
+            var neverPatients = SProtoMan.Index(BountySettings).SpeciesBlacklist;
             foreach (var species in SProtoMan.EnumeratePrototypes<SpeciesPrototype>())
             {
-                if (!species.RoundStart)
+                if (!species.RoundStart || neverPatients.Contains(species.ID))
                     continue;
 
                 var fitting = 0;

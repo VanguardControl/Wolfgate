@@ -23,4 +23,8 @@ public sealed partial class WGShipbreakerWarrantComponent : Component
     /// <summary>Players who hurt the wanted in person.</summary>
     [ViewVariables]
     public HashSet<NetUserId> Fighters = new();
+
+    /// <summary>How long a wanted Protean has to stay collapsed before the warrant pays.</summary>
+    [DataField]
+    public TimeSpan ProteanDownTime = TimeSpan.FromMinutes(5);
 }

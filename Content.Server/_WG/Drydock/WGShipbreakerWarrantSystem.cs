@@ -4,17 +4,20 @@ using Content.Server._WG.NpcCrew.Systems;
 using Content.Server.Administration.Logs;
 using Content.Server.Chat.Managers;
 using Content.Shared._NF.BountyContracts;
+using Content.Shared._WG.Proteans;
 using Content.Shared.Damage;
 using Content.Shared.Database;
 using Content.Shared.Mobs;
 using Robust.Server.Player;
 using Robust.Shared.Player;
+using Robust.Shared.Timing;
 
 namespace Content.Server._WG.Drydock;
 
 /// <summary>
 /// Warrants on shipbreakers: posted on the bounty board's warrant list, raised by each further break, and paid to the
-/// players who hurt the wanted in person once they die. Withdrawn unpaid if the wanted's body is gone first.
+/// players who hurt the wanted in person once they die, or stay collapsed a while if they are a Protean. Withdrawn
+/// unpaid if the wanted's body is gone first.
 /// </summary>
 public sealed partial class WGShipbreakerWarrantSystem : EntitySystem
 {
@@ -24,6 +27,11 @@ public sealed partial class WGShipbreakerWarrantSystem : EntitySystem
     [Dependency] private IPlayerManager _players = default!;
     [Dependency] private IChatManager _chat = default!;
     [Dependency] private IAdminLogManager _adminLog = default!;
+    [Dependency] private IGameTiming _timing = default!;
+
+    private static readonly TimeSpan UpdateInterval = TimeSpan.FromSeconds(1);
+
+    private TimeSpan _nextUpdate;
 
     public override void Initialize()
     {
@@ -80,12 +88,37 @@ public sealed partial class WGShipbreakerWarrantSystem : EntitySystem
             ent.Comp.Fighters.Add(actor.PlayerSession.UserId);
     }
 
-    /// <summary>Pays the warrant when the wanted dies, if anyone who hurt them can take it; otherwise it stands.</summary>
     private void OnMobStateChanged(Entity<WGShipbreakerWarrantComponent> ent, ref MobStateChangedEvent args)
     {
-        if (args.NewMobState != MobState.Dead)
+        if (args.NewMobState == MobState.Dead)
+            Pay(ent);
+    }
+
+    /// <summary>
+    /// A Protean never dies; staying in its seed for <see cref="WGShipbreakerWarrantComponent.ProteanDownTime"/> is its
+    /// death for the warrant. One fed back up sooner is still wanted, and whoever hurt it keeps their claim.
+    /// </summary>
+    public override void Update(float frameTime)
+    {
+        base.Update(frameTime);
+
+        var now = _timing.CurTime;
+        if (now < _nextUpdate)
             return;
 
+        _nextUpdate = now + UpdateInterval;
+
+        var query = EntityQueryEnumerator<WGShipbreakerWarrantComponent, WGProteanDormantComponent>();
+        while (query.MoveNext(out var uid, out var warrant, out var dormant))
+        {
+            if (now >= dormant.CollapsedAt + warrant.ProteanDownTime)
+                Pay((uid, warrant));
+        }
+    }
+
+    /// <summary>Pays the warrant when the wanted dies, if anyone who hurt them can take it; otherwise it stands.</summary>
+    private void Pay(Entity<WGShipbreakerWarrantComponent> ent)
+    {
         var hunters = new List<ICommonSession>();
         foreach (var user in ent.Comp.Fighters)
         {
