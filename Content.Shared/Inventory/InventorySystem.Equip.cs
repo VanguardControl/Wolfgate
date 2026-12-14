@@ -576,7 +576,10 @@ public abstract partial class InventorySystem
         RaiseLocalEvent(itemUid, itemAttemptEvent, true);
         if (itemAttemptEvent.Cancelled)
         {
-            reason = attemptEvent.Reason ?? reason;
+            // WOLFGATE(Proteans) START: an item's own reason for staying on was never shown
+            // reason = attemptEvent.Reason ?? reason;
+            reason = itemAttemptEvent.Reason ?? attemptEvent.Reason ?? reason;
+            // WOLFGATE END
             return false;
         }
 

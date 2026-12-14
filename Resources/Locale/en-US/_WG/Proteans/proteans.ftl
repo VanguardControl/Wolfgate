@@ -39,9 +39,18 @@ wg-protean-trace-plasma-desc = You heal fast and catch fire easily.
 wg-protean-trace-uranium-name = Self-sustaining
 wg-protean-trace-uranium-desc = Your upkeep is lower. You glow a little.
 
-## Nanomass, from the critique (draft, not yet seen by Moon)
+## Nanomass, from the critique
 wg-protean-mass-no-heal = You are too thin to heal. Absorb some material.
 wg-protean-slurry-mopped = You mop up the slurry.
+
+## Feeding a Protean, from the critique
+wg-protean-feed-full = They cannot hold any more.
+wg-protean-feed-refuse-living = They won't take that. It is alive.
+wg-protean-feed-refuse-container = Empty that first.
+wg-protean-feed-refuse-owned = Their mass refuses that. It belongs to someone.
+wg-protean-feed-refuse-module = That is a suit module. Fit it to the harness instead.
+wg-protean-feed-refuse-plating = That is suit plating. Their mass won't break it down.
+wg-protean-feed-refuse-anchored = That is fixed in place. They can't pull it loose.
 
 ## Collapse and reform
 wg-protean-collapse-others = { $name } loses their shape and pours down around a small, hard seed.
@@ -56,7 +65,7 @@ wg-protean-reform-self = You are whole again, and soft. Give it a moment.
 wg-protean-fresh-name = Freshly reformed
 wg-protean-fresh-desc = Your body has not set. You are slow, and anything that hits you hits twice as hard.
 
-## Collapse and reform, from the critique (draft, not yet seen by Moon)
+## Collapse and reform, from the critique
 wg-protean-seed-stuck-fed-only = Only being fed will bring you back.
 wg-protean-reform-start = You begin to draw a body. You will stand up in about { $seconds } seconds.
 wg-protean-seed-alert-name = Dormant
@@ -102,9 +111,73 @@ wg-protean-module-overflow = { $module } no longer fits and drops into your stor
 wg-protean-plates-drop = Your plates slide off. There is not enough of you to hold them.
 wg-protean-recharger-refuse = The charger does nothing for you. You run on material, not current.
 
-## Harness, from the critique (draft, not yet seen by Moon)
+## Harness, from the critique
 wg-protean-harness-search-verb = Search harness
 wg-protean-harness-search-alert = { $user } is searching your harness!
+
+## Worn
+wg-protean-offer-verb = Offer yourself as a suit
+wg-protean-offer-title = A Protean offers itself
+wg-protean-offer-body = { $name } offers to be worn as your suit. They will ride on you, see what you see, and can run their own modules. They can leave whenever they choose.
+wg-protean-offer-accept = Wear them
+wg-protean-offer-decline = No
+wg-protean-worn-others = { $protean } pours over { $host } and settles into plates.
+wg-protean-bind-name = Bind on
+wg-protean-bind-desc = Ask your host to let you hold on. While bound, they cannot take you off without tearing free.
+wg-protean-bind-body = { $name } asks to bind on. You will not be able to take them off without tearing free, which takes ten seconds.
+wg-protean-bind-accept = Let them
+wg-protean-bind-decline = No
+wg-protean-tear-verb = Tear free
+wg-protean-tear-others = { $host } starts tearing { $protean } off.
+wg-protean-leave-name = Leave your host
+wg-protean-leave-others = { $protean } lets go and pools at { $host }'s feet.
+wg-protean-release-critical = Your host has gone under. Your binding loosens, but you hold their seal.
+wg-protean-release-gone = Your host's mind has gone. Your binding loosens, but you hold their seal.
+wg-protean-ask-pending = You are still waiting for an answer.
+wg-protean-host-feed = You feed { $item } to the Protean you are wearing.
+wg-protean-contact = Contact { $count } of 5: less upkeep, faster seal.
+wg-protean-consent-name = Protean binding
+wg-protean-consent-desc = Lets a Protean you are wearing bind on so that you cannot tear free. Leave it off and you can always remove them.
+wg-protean-assist-move-name = Carry them faster
+wg-protean-assist-move-desc = For a few seconds your host moves much faster. You hold their hands still while you do it.
+wg-protean-assist-move-others = { $protean } drives { $host }'s legs.
+wg-protean-assist-medical-name = Steady their hands
+wg-protean-assist-medical-desc = While this is on, your host treats and carries patients faster. It costs nanomass, and turns Guide their tools off.
+wg-protean-assist-medical-others = { $protean } steadies { $host }'s hands.
+wg-protean-assist-build-name = Guide their tools
+wg-protean-assist-build-desc = While this is on, your host builds and uses tools faster. It costs nanomass, and turns Steady their hands off.
+wg-protean-assist-build-others = { $protean } guides { $host }'s tools.
+consent-WGProteanBinding = { wg-protean-consent-name }
+    .desc = { wg-protean-consent-desc }
+ent-ActionWGProteanLeave = { wg-protean-leave-name }
+    .desc = { wg-protean-leave-desc }
+ent-ActionWGProteanBind = { wg-protean-bind-name }
+    .desc = { wg-protean-bind-desc }
+ent-ActionWGProteanAssistMovement = { wg-protean-assist-move-name }
+    .desc = { wg-protean-assist-move-desc }
+ent-ActionWGProteanAssistMedical = { wg-protean-assist-medical-name }
+    .desc = { wg-protean-assist-medical-desc }
+ent-ActionWGProteanAssistConstruction = { wg-protean-assist-build-name }
+    .desc = { wg-protean-assist-build-desc }
+
+## Wearing a Protean, from the critique
+wg-protean-leave-desc = You let go. The suit comes off your host, sealed or not, and you are left soft and vulnerable for a few seconds.
+wg-protean-bind-body-fast = { $name } asks to bind on. Your consent settings let a Protean hold on, so you will not be able to take them off or tear free.
+wg-protean-bind-late = They said yes, but you can't bind on now.
+wg-protean-bound-host = They are bound to you. Use Tear free on the harness to get them off.
+wg-protean-bound-host-fast = They are bound to you, and your consent settings let them hold on. You can't tear free.
+wg-protean-bound-others = They are holding on. They won't come off someone who is up and free.
+wg-protean-ask-yes = { $name } said yes.
+wg-protean-ask-no = { $name } said no.
+wg-protean-ask-wait = They said no. You can ask again in { $seconds ->
+        [one] a second
+       *[other] { $seconds } seconds
+    }.
+wg-protean-offer-too-far = They said yes, but you are too far apart.
+wg-protean-host-low = The Protean you are wearing is running low. Feed them before the suit goes.
+wg-protean-host-thin = The Protean you are wearing has run thin. Feed them.
+wg-protean-host-thin-plates = The Protean you are wearing has run thin. Their plates slide off you.
+wg-protean-host-emp = Static tears through the Protean you are wearing. Your suit is off.
 
 ## Guide entries
 species-name-protean = Protean
@@ -133,4 +206,9 @@ wg-protean-shimmer-name = Shimmer
 wg-protean-shimmer-msg = shimmers.
 ent-ActionWGProteanLurch = Lurch
     .desc = Roll your seed about a tile. It is not much, but it is all you have.
+wg-protean-offer-no-room = They have something on their back already.
+wg-protean-suit-name = Run the suit
+wg-protean-suit-desc = Open your suit's controls while you ride on your host.
+ent-ActionWGProteanSuit = { wg-protean-suit-name }
+    .desc = { wg-protean-suit-desc }
 wg-protean-feed-start-target = { $user } starts pressing { $item } into you.

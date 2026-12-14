@@ -45,6 +45,20 @@ public record struct ModSuitWearerChangedEvent(EntityUid? OldWearer, EntityUid? 
 [ByRefEvent]
 public record struct ModSuitUpdatedEvent;
 
+/// <summary>Raised on a suit to ask whether someone other than its wearer may run it.</summary>
+[ByRefEvent]
+public record struct ModSuitOperatorEvent(EntityUid User)
+{
+    public bool Allowed;
+}
+
+/// <summary>Raised on a suit that is on to ask whether someone may take it off its wearer anyway.</summary>
+[ByRefEvent]
+public record struct ModSuitSealedUnequipEvent(EntityUid User, EntityUid Wearer)
+{
+    public bool Allowed;
+}
+
 /// <summary>Raised on a suit to find its battery; a handler that answers replaces the core.</summary>
 [ByRefEvent]
 public record struct ModSuitGetBatteryEvent

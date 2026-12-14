@@ -9,7 +9,17 @@ public sealed partial class ModSuitSystem
     /// <summary>Activation delay after a springlock or magnetic deployment module changes it.</summary>
     public TimeSpan GetActivationStepTime(Entity<ModSuitComponent> ent)
     {
-        return _proto.Index(ent.Comp.Theme).ActivationStepTime * ent.Comp.ActivationStepMultiplier;
+        return _proto.Index(ent.Comp.Theme).ActivationStepTime * ent.Comp.ActivationStepMultiplier * ent.Comp.BodyStepMultiplier;
+    }
+
+    /// <summary>Sets the step multiplier that comes from how the suit sits on its wearer.</summary>
+    public void SetBodyStepMultiplier(Entity<ModSuitComponent> ent, float multiplier)
+    {
+        if (ent.Comp.BodyStepMultiplier == multiplier)
+            return;
+
+        ent.Comp.BodyStepMultiplier = multiplier;
+        Dirty(ent);
     }
 
     /// <summary>Multiplies the suit's activation step delay, used by deployment-speed modules.</summary>
@@ -244,7 +254,8 @@ public sealed partial class ModSuitSystem
         FinishActivation(ent, true);
     }
 
-    private void BreakSeal(Entity<ModSuitComponent> ent)
+    /// <summary>Cuts a suit off at once and tells its wearer loudly, with why on the next line if given.</summary>
+    public void BreakSeal(Entity<ModSuitComponent> ent, string? why = null)
     {
         var wearer = ent.Comp.Wearer;
         ForceDeactivate(ent, true);
@@ -252,7 +263,10 @@ public sealed partial class ModSuitSystem
         if (wearer == null)
             return;
 
-        _popup.PopupEntity(Loc.GetString("modsuit-seal-broken"), wearer.Value, wearer.Value, PopupType.LargeCaution);
+        var message = Loc.GetString("modsuit-seal-broken");
+        if (why != null)
+            message += "\n" + why;
+        _popup.PopupEntity(message, wearer.Value, wearer.Value, PopupType.LargeCaution);
         _audio.PlayPvs(ent.Comp.SealBrokenSound, ent);
     }
 
