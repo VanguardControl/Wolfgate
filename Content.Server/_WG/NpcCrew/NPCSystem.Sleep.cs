@@ -110,6 +110,9 @@ public sealed partial class NPCSystem
 
         var hasNearbyPlayer = _wgCrewSleep.StaysAwake(npcUid);
         hasNearbyPlayer |= _wgWaypoints.AutopilotEngaged(npcUid, htn);
+        // A Protean's fetching blob or hostile cell is on an errand and lasts seconds; it never dozes off.
+        hasNearbyPlayer |= HasComp<Content.Shared._WG.Proteans.WGProteanFetchComponent>(npcUid)
+            || HasComp<Content.Shared._WG.Proteans.WGProteanCellComponent>(npcUid);
 
         var minDistance = htn.SleepPlayerCheckRangeOverride ?? _playerPauseDistance;
         if (htn.SleepMaxGridSpeed is { } ms
