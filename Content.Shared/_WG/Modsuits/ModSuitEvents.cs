@@ -1,5 +1,6 @@
 using Content.Shared.Actions;
 using Content.Shared.DoAfter;
+using Content.Shared.Power.Components;
 using Robust.Shared.Serialization;
 
 namespace Content.Shared._WG.Modsuits;
@@ -43,6 +44,14 @@ public record struct ModSuitWearerChangedEvent(EntityUid? OldWearer, EntityUid? 
 
 [ByRefEvent]
 public record struct ModSuitUpdatedEvent;
+
+/// <summary>Raised on a suit to find its battery; a handler that answers replaces the core.</summary>
+[ByRefEvent]
+public record struct ModSuitGetBatteryEvent
+{
+    public bool Handled;
+    public Entity<BatteryComponent>? Battery;
+}
 
 [ByRefEvent]
 public record struct ModSuitAccessAttemptEvent(EntityUid User)

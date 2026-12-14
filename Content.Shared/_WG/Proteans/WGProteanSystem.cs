@@ -5,6 +5,7 @@ using Content.Shared.Damage;
 using Content.Shared.Emp;
 using Content.Shared.Examine;
 using Content.Shared.Humanoid.Prototypes;
+using Content.Shared.Interaction;
 using Content.Shared.Interaction.Events;
 using Content.Shared.Inventory.Events;
 using Content.Shared.Movement.Systems;
@@ -25,6 +26,7 @@ namespace Content.Shared._WG.Proteans;
 public sealed partial class WGProteanSystem : EntitySystem
 {
     [Dependency] private MovementSpeedModifierSystem _speed = default!;
+    [Dependency] private SharedInteractionSystem _interaction = default!;
     [Dependency] private SharedPopupSystem _popup = default!;
     [Dependency] private StatusEffectsSystem _status = default!;
     [Dependency] private TagSystem _tags = default!;
@@ -43,6 +45,9 @@ public sealed partial class WGProteanSystem : EntitySystem
         SubscribeLocalEvent<WGProteanDormantComponent, BeforeDamageChangedEvent>(OnDormantDamage);
         SubscribeLocalEvent<WGProteanDormantComponent, InteractionAttemptEvent>(OnDormantInteract);
         SubscribeLocalEvent<WGProteanDormantComponent, AttackAttemptEvent>(OnDormantAttack);
+        SubscribeLocalEvent<WGProteanHarnessComponent, BeingUnequippedAttemptEvent>(OnHarnessUnequip);
+        SubscribeLocalEvent<WGProteanWeaveComponent, BeingUnequippedAttemptEvent>(OnWeaveUnequip);
+        SubscribeLocalEvent<WGProteanSearcherComponent, AccessibleOverrideEvent>(OnSearcherAccessible);
         SubscribeLocalEvent<WGNanomassComponent, RefreshMovementSpeedModifiersEvent>(OnRefreshSpeed);
         SubscribeLocalEvent<WGNanomassComponent, AfterAutoHandleStateEvent>(OnNanomassState);
     }
@@ -55,7 +60,7 @@ public sealed partial class WGProteanSystem : EntitySystem
 
     /// <summary>
     /// Refuses a hardsuit piece with <see cref="WGProteanComponent.HardsuitRefuse"/>. Forced equips (job loadouts)
-    /// never raise this event, so they get through; the harness PR covers loadouts.
+    /// never raise this event, so the server's harness system takes those pieces off after the harness grows.
     /// </summary>
     private void OnEquipAttempt(Entity<WGProteanComponent> ent, ref IsEquippingAttemptEvent args)
     {
@@ -126,6 +131,31 @@ public sealed partial class WGProteanSystem : EntitySystem
         {
             args.ModifySpeed(trace.Comp2.Speed, trace.Comp2.Speed);
         }
+    }
+
+    private void OnHarnessUnequip(Entity<WGProteanHarnessComponent> ent, ref BeingUnequippedAttemptEvent args)
+    {
+        if (ent.Comp.Protean != args.UnEquipTarget)
+            return;
+
+        args.Reason = "wg-protean-rig-strip";
+        args.Cancel();
+    }
+
+    /// <summary>A searched harness is in reach while its Protean is.</summary>
+    private void OnSearcherAccessible(Entity<WGProteanSearcherComponent> ent, ref AccessibleOverrideEvent args)
+    {
+        if (args.Handled || args.Target != ent.Comp.Harness || !_interaction.CanAccessEquipment(ent, args.Target))
+            return;
+
+        args.Handled = true;
+        args.Accessible = true;
+    }
+
+    private void OnWeaveUnequip(Entity<WGProteanWeaveComponent> ent, ref BeingUnequippedAttemptEvent args)
+    {
+        args.Reason = "wg-protean-rig-strip";
+        args.Cancel();
     }
 
     /// <summary>Nothing reaches a Protean inside its seed.</summary>
