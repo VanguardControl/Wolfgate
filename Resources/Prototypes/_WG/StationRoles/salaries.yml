@@ -9,6 +9,10 @@
   wage: 16000
 
 - type: wgStationSalary
+  id: StationTrafficController
+  wage: 14000
+
+- type: wgStationSalary
   id: SecurityGuard
   wage: 12000
 

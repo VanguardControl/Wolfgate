@@ -16,18 +16,22 @@
   assignedCompany: Colonial
   supervisors: job-supervisors-sr
   weight: 160
-  displayWeight: 50 # Second from the top
-  setPreference: false
+  displayWeight: 56 # Second from the top
+  #setPreference: false # WolfGate revert
   access:
   - Maintenance
   - External
   - Caelestinus
   - CaelestinusCommand
+  guides:        #WolfGate
+  - Caelestinus
   special:
   - !type:AddComponentSpecial
     components:
     - type: ChatRank
       rank: cc-stc
+    - type: RadioOnCryosleep
+      radioChannel: Service # service = caelestinus
   - !type:GiveItemOnHolidaySpecial
     holiday: FrontierBirthday
     prototype: FrontierBirthdayGift
@@ -40,5 +44,5 @@
     back:
     - Flash
     - RubberStampStc
-  # - EncryptionKeyStationMaster # Mono
+    - EncryptionKeyStationMasterSR # WolfGate
     - PhoneInstrumentHigh
