@@ -989,6 +989,29 @@ namespace Content.Server.Database.Migrations.Postgres
                         .HasColumnType("character varying(64)")
                         .HasColumnName("body_rig");
 
+                    b.Property<string>("BondedModules")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("bonded_modules");
+
+                    b.Property<int>("BondedNeglect")
+                        .HasColumnType("integer")
+                        .HasColumnName("bonded_neglect");
+
+                    b.Property<string>("BondedPlate")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("bonded_plate");
+
+                    b.Property<string>("BondedPlates")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("bonded_plates");
+
+                    b.Property<bool>("BondedSuit")
+                        .HasColumnType("boolean")
+                        .HasColumnName("bonded_suit");
+
                     b.Property<string>("CharacterName")
                         .IsRequired()
                         .HasColumnType("text")

@@ -1,5 +1,6 @@
 using System.Linq;
 using Content.Server.Power.EntitySystems;
+using Content.Shared._WG.EnergyShield;
 using Content.Shared._WG.Modsuits;
 using Content.Shared._WG.Modsuits.Components;
 using Content.Shared._WG.Modsuits.Systems;
@@ -64,6 +65,8 @@ public sealed partial class WGProteanHarnessSystem : EntitySystem
         SubscribeLocalEvent<WGProteanHarnessComponent, ModSuitGetBatteryEvent>(OnGetBattery);
         SubscribeLocalEvent<WGProteanHarnessComponent, GotUnequippedEvent>(OnHarnessUnequipped);
         SubscribeLocalEvent<WGProteanHarnessComponent, InventoryRelayedEvent<DamageModifyEvent>>(OnDamageModify);
+        SubscribeLocalEvent<WGProteanHarnessComponent, WGEnergyShieldBlockAttemptEvent>(OnShieldBlock);
+        SubscribeLocalEvent<WGProteanHarnessComponent, WGEnergyShieldStoppedEvent>(OnShieldStopped);
         SubscribeLocalEvent<WGProteanHarnessComponent, InventoryRelayedEvent<FindInventoryBatteryEvent>>(OnFindBattery);
         SubscribeLocalEvent<WGProteanWeaveComponent, InteractUsingEvent>(OnWeaveInteractUsing);
         SubscribeLocalEvent<WGProteanWeaveComponent, GotUnequippedEvent>(OnWeaveUnequipped);
@@ -114,9 +117,16 @@ public sealed partial class WGProteanHarnessSystem : EntitySystem
         return MathF.Max(0f, 1f - harness.ContactSaving * harness.Contact);
     }
 
-    /// <summary>A Protean's harness: on its own back, or on its host's while it is worn.</summary>
+    /// <summary>A Protean's harness: on its own back, on its host's while it is worn, or the one a bonded Protean is stapled into.</summary>
     public Entity<WGProteanHarnessComponent, ModSuitComponent>? GetHarness(EntityUid protean)
     {
+        if (TryComp(protean, out WGProteanBondedComponent? bonded))
+        {
+            if (TryComp(bonded.Harness, out WGProteanHarnessComponent? bondedHarness) && TryComp(bonded.Harness, out ModSuitComponent? bondedSuit))
+                return (bonded.Harness.Value, bondedHarness, bondedSuit);
+            return null;
+        }
+
         if (TryComp(protean, out WGProteanWornComponent? worn))
         {
             if (TryComp(worn.Harness, out WGProteanHarnessComponent? carried) && TryComp(worn.Harness, out ModSuitComponent? carriedSuit))
@@ -134,8 +144,8 @@ public sealed partial class WGProteanHarnessSystem : EntitySystem
 
     private void Grow(Entity<WGProteanPatternsComponent> ent)
     {
-        // A worn Protean's harness is on its host.
-        if (HasComp<WGProteanWornComponent>(ent))
+        // A worn Protean's harness is on its host; a bonded one lives in its harness and grows nothing.
+        if (HasComp<WGProteanWornComponent>(ent) || HasComp<WGProteanBondedComponent>(ent))
             return;
 
         // Only the harness a Protean spawns with brings the metal, and only if it grew that one itself.
@@ -318,7 +328,9 @@ public sealed partial class WGProteanHarnessSystem : EntitySystem
     private void OnGetBattery(Entity<WGProteanHarnessComponent> ent, ref ModSuitGetBatteryEvent args)
     {
         args.Handled = true;
-        if (ent.Comp.Protean is { } protean)
+        // A collapsed bonded Protean's seed is saving up to rebuild; the suit gets none of it.
+        if (ent.Comp.Protean is { } protean
+            && !(HasComp<WGProteanBondedComponent>(protean) && HasComp<WGProteanDormantComponent>(protean)))
             args.Battery = _nanomass.GetSeed(protean);
     }
 
@@ -352,6 +364,20 @@ public sealed partial class WGProteanHarnessSystem : EntitySystem
         var stopped = before - Harm(damage);
         if (stopped > 0f)
             _nanomass.SpendMass(protean, stopped * ent.Comp.SoakCost);
+    }
+
+    /// <summary>A shield grown from the harness has nothing behind it while its Protean is thin.</summary>
+    private void OnShieldBlock(Entity<WGProteanHarnessComponent> ent, ref WGEnergyShieldBlockAttemptEvent args)
+    {
+        if (TryComp(ent.Comp.Protean, out WGNanomassComponent? nanomass) && nanomass.Thin)
+            args.Blocked = false;
+    }
+
+    /// <summary>What a shield grown from the harness stops costs as much as what the plates do.</summary>
+    private void OnShieldStopped(Entity<WGProteanHarnessComponent> ent, ref WGEnergyShieldStoppedEvent args)
+    {
+        if (ent.Comp.Protean is { } protean)
+            _nanomass.SpendMass(protean, args.Amount * ent.Comp.SoakCost);
     }
 
     private static float Harm(DamageSpecifier damage)

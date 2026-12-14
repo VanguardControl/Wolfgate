@@ -1,10 +1,12 @@
 using Content.Client.Clothing;
 using Content.Shared._WG.Modsuits.Components;
 using Content.Shared._WG.Proteans;
+using Content.Shared.CCVar;
 using Content.Shared.Clothing;
 using Content.Shared.Inventory.Events;
 using Robust.Client.GameObjects;
 using Robust.Client.Graphics;
+using Robust.Shared.Configuration;
 using Robust.Shared.Prototypes;
 using Robust.Shared.Timing;
 
@@ -12,16 +14,23 @@ namespace Content.Client._WG.Proteans;
 
 /// <summary>
 /// Draws a plate growing out of a Protean as it deploys, onto the Protean or its host. On a host the grown plate keeps
-/// the Protean's colour in its seams.
+/// the Protean's colour in its seams. A bonded Protean's seams flicker while it goes hungry, until it runs thin and the
+/// plates drop; with reduced motion they dim instead.
 /// </summary>
 public sealed partial class WGProteanPlateGrowthSystem : EntitySystem
 {
+    [Dependency] private IConfigurationManager _cfg = default!;
     [Dependency] private IGameTiming _timing = default!;
     [Dependency] private IPrototypeManager _proto = default!;
 
     private static readonly ProtoId<ShaderPrototype> GrowShader = "WGProteanPlateGrow";
     private static readonly ProtoId<ShaderPrototype> SeamShader = "WGProteanSeam";
     private static readonly TimeSpan GrowTime = TimeSpan.FromSeconds(0.7);
+
+    /// <summary>How bright a hungry bonded Protean's seams are, at the middle of the flicker and with reduced motion.</summary>
+    private const float HungryGlow = 0.5f;
+
+    private bool _still;
 
     public override void Initialize()
     {
@@ -30,12 +39,13 @@ public sealed partial class WGProteanPlateGrowthSystem : EntitySystem
         SubscribeLocalEvent<ModPartComponent, EquipmentVisualsUpdatedEvent>(OnVisualsUpdated);
         SubscribeLocalEvent<WGProteanPlateGrowthComponent, GotUnequippedEvent>(OnUnequipped);
         SubscribeLocalEvent<WGProteanPlateGrowthComponent, ComponentShutdown>(OnShutdown);
+        Subs.CVar(_cfg, CCVars.ReducedMotion, still => _still = still, true);
     }
 
     private void OnVisualsUpdated(Entity<ModPartComponent> ent, ref EquipmentVisualsUpdatedEvent args)
     {
         if (Owner(ent) is not { } protean
-            || protean != args.Equipee && !HasComp<WGProteanHostComponent>(args.Equipee)
+            || protean != args.Equipee && !HasComp<WGProteanHostComponent>(args.Equipee) && !HasComp<WGProteanBondedHarnessComponent>(ent.Comp.Suit)
             || !TryComp(args.Equipee, out SpriteComponent? sprite))
             return;
 
@@ -45,6 +55,7 @@ public sealed partial class WGProteanPlateGrowthSystem : EntitySystem
             growth = AddComp<WGProteanPlateGrowthComponent>(ent);
             growth.Start = _timing.RealTime;
             growth.Wearer = args.Equipee;
+            growth.Protean = protean;
             growth.Shader = _proto.Index(GrowShader).InstanceUnique();
             growth.Shader.SetParameter("progress", 0f);
             if (args.Equipee != protean && TryComp(protean, out WGProteanComponent? look))
@@ -79,7 +90,10 @@ public sealed partial class WGProteanPlateGrowthSystem : EntitySystem
         while (query.MoveNext(out _, out var growth))
         {
             if (growth.Shader == null)
+            {
+                Flicker(growth);
                 continue;
+            }
 
             var progress = (float) ((_timing.RealTime - growth.Start) / GrowTime);
             if (progress < 1f)
@@ -87,6 +101,34 @@ public sealed partial class WGProteanPlateGrowthSystem : EntitySystem
             else
                 Finish(growth);
         }
+    }
+
+    private void Flicker(WGProteanPlateGrowthComponent growth)
+    {
+        if (growth.Seam == null || !TryComp(growth.Protean, out WGProteanBondedComponent? bonded))
+            return;
+
+        var glow = SeamGlow(bonded.Hungry, _still, _timing.RealTime.TotalSeconds);
+        if (MathHelper.CloseTo(glow, growth.Glow))
+            return;
+
+        growth.Glow = glow;
+        growth.Seam.SetParameter("glow", glow);
+    }
+
+    /// <summary>
+    /// How bright a bonded Protean's seams are: whole while it is fed; hungry, an uneven flicker of about two a second,
+    /// slow enough not to strobe, or a steady dimness when motion is reduced.
+    /// </summary>
+    public static float SeamGlow(bool hungry, bool still, double time)
+    {
+        if (!hungry)
+            return 1f;
+
+        if (still)
+            return HungryGlow;
+
+        return (float) (HungryGlow + 0.45 * Math.Sin(time * 5.1) * Math.Sin(time * 8.7 + 1.3));
     }
 
     private void OnUnequipped(Entity<WGProteanPlateGrowthComponent> ent, ref GotUnequippedEvent args)
@@ -173,11 +215,17 @@ public sealed partial class WGProteanPlateGrowthComponent : Component
     public TimeSpan Start;
     public EntityUid Wearer;
 
+    /// <summary>The Protean the plate is made of.</summary>
+    public EntityUid Protean;
+
     /// <summary>Null once it has grown.</summary>
     public ShaderInstance? Shader;
 
     /// <summary>The seam tint on a host's plate, once it has grown.</summary>
     public ShaderInstance? Seam;
+
+    /// <summary>How bright the seam tint was last drawn, where 1 is whole.</summary>
+    public float Glow = 1f;
 
     public HashSet<string> Layers = new();
 }

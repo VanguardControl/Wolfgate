@@ -46,7 +46,7 @@ public sealed partial class WGProteanHarnessComponent : Component
     [DataField]
     public float MassPerJoule = 1f / 6000f;
 
-    /// <summary>Nanomass lost per point of damage the plates stop.</summary>
+    /// <summary>Nanomass lost per point of damage the plates, or a shield built into them, stop.</summary>
     [DataField]
     public float SoakCost = 0.2f;
 

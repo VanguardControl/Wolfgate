@@ -81,6 +81,7 @@
     gloves: ClothingModsuitGauntletsLoader
     outerClothing: ClothingModsuitChestplateLoader
     shoes: ClothingModsuitBootsLoader
+  airtight: false
   plating: ModsuitPlatingLoader
   civilian: true
 
@@ -205,13 +206,15 @@
     gloves: ClothingModsuitGauntletsUSSPVaryag
     outerClothing: ClothingModsuitChestplateUSSPVaryag
     shoes: ClothingModsuitBootsUSSPVaryag
+  inbuiltModules:
+  - ModsuitModuleBuiltinFlashProtection
   plating: WGModsuitPlatingVaryag
 
 - type: modPattern
   id: WGPatternZastavnik
   name: wg-mod-pattern-zastavnik
   source: ClothingModsuitUSSPZastavnik
-  theme: ModThemeStandard
+  theme: ModThemeResearch
   parts:
     head: ClothingModsuitHelmetUSSPZastavnik
     gloves: ClothingModsuitGauntletsUSSPZastavnik
@@ -223,7 +226,7 @@
   id: WGPatternRogue
   name: wg-mod-pattern-rogue
   source: ClothingModsuitRogue
-  theme: ModThemeStandard
+  theme: ModThemeResearch
   parts:
     head: ClothingModsuitHelmetRogue
     gloves: ClothingModsuitGauntletsRogue
@@ -241,6 +244,8 @@
     gloves: ClothingModsuitGauntletsVolta
     outerClothing: ClothingModsuitChestplateVolta
     shoes: ClothingModsuitBootsVolta
+  inbuiltModules:
+  - ModsuitModuleBuiltinInsulation
   plating: WGModsuitPlatingVolta
 
 - type: modPattern
@@ -253,6 +258,8 @@
     gloves: ClothingModsuitGauntletsMercenary
     outerClothing: ClothingModsuitChestplateMercenary
     shoes: ClothingModsuitBootsMercenary
+  inbuiltModules:
+  - ModsuitModuleJumpJet
   plating: WGModsuitPlatingMercenary
 
 - type: modPattern

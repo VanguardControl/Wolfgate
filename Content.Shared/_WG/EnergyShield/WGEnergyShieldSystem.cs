@@ -257,15 +257,18 @@ public sealed partial class WGEnergyShieldSystem : EntitySystem
         args.Cancelled = true;
         Ripple(ent, args.TargetPart, args.Origin, false);
 
+        var harm = GetHarm(args.Damage, personal.Shield.BlockDamageModifier);
         if (cost <= personal.Runtime.Charge)
         {
             Spend(shield, personal, cost);
+            Stopped(shield, ent, harm);
             return;
         }
 
         // Not enough charge for the whole hit: the field takes what it can and the rest lands.
         var through = 1f - personal.Runtime.Charge / cost;
         Spend(shield, personal, personal.Runtime.Charge);
+        Stopped(shield, ent, harm * (1f - through));
 
         var rest = new DamageSpecifier();
         foreach (var (type, amount) in args.Damage.DamageDict)
@@ -300,13 +303,17 @@ public sealed partial class WGEnergyShieldSystem : EntitySystem
         if (cost > personal.Runtime.Charge)
         {
             // A partial stop: the field soaks what it can and the rest still tires the wearer.
-            args.Value *= 1f - personal.Runtime.Charge / cost;
+            var share = personal.Runtime.Charge / cost;
+            var stopped = args.Value * share;
+            args.Value *= 1f - share;
             Spend(shield, personal, personal.Runtime.Charge);
+            Stopped(shield, ent, stopped);
             return;
         }
 
         args.Cancelled = true;
         Spend(shield, personal, cost);
+        Stopped(shield, ent, args.Value);
     }
 
     private void OnRefreshSpeed(Entity<WGEnergyShieldWearerComponent> ent, ref RefreshMovementSpeedModifiersEvent args)
@@ -359,6 +366,26 @@ public sealed partial class WGEnergyShieldSystem : EntitySystem
         }
 
         return cost;
+    }
+
+    /// <summary>The damage of the types the field charges for, before its modifiers.</summary>
+    private static float GetHarm(DamageSpecifier damage, DamageModifierSet modifiers)
+    {
+        var harm = 0f;
+        foreach (var (type, amount) in damage.DamageDict)
+        {
+            if (amount > FixedPoint2.Zero && modifiers.Coefficients.GetValueOrDefault(type, 1f) > 0f)
+                harm += amount.Float();
+        }
+
+        return harm;
+    }
+
+    /// <summary>Whatever powers the shield may charge for what it stopped, and can take the shield away.</summary>
+    private void Stopped(EntityUid shield, EntityUid wearer, float amount)
+    {
+        var ev = new WGEnergyShieldStoppedEvent(wearer, amount);
+        RaiseLocalEvent(shield, ref ev);
     }
 
     private bool TryGetRunningShield(Entity<WGEnergyShieldWearerComponent> ent,

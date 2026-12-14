@@ -50,3 +50,5 @@
   id: WGProteanSeam
   kind: source
   path: "/Textures/_WG/Proteans/Shaders/seam.swsl"
+  params:
+    glow: 1.0

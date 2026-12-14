@@ -25,6 +25,10 @@ public sealed partial class ModPatternPrototype : IPrototype
     [DataField]
     public List<EntProtoId> InbuiltModules = new();
 
+    /// <summary>Whether the helmet and chestplate hold pressure once sealed. The client can't read that off the parts.</summary>
+    [DataField]
+    public bool Airtight = true;
+
     /// <summary>Construction tag of the plating item that teaches this pattern; null where no plating exists yet.</summary>
     [DataField]
     public ProtoId<TagPrototype>? Plating;
