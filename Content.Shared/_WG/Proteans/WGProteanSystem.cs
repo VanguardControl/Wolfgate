@@ -54,6 +54,7 @@ public sealed partial class WGProteanSystem : EntitySystem
         SubscribeLocalEvent<WGProteanComponent, IsEquippingAttemptEvent>(OnEquipAttempt);
         SubscribeLocalEvent<WGProteanComponent, GetVerbsEvent<InteractionVerb>>(OnInteractionVerbs);
         SubscribeLocalEvent<WGProteanComponent, ExaminedEvent>(OnExamined);
+        SubscribeLocalEvent<WGProteanAwayComponent, ExaminedEvent>(OnAwayExamined);
         SubscribeLocalEvent<WGProteanSeedComponent, EmpAttemptEvent>(OnSeedEmpAttempt);
         SubscribeLocalEvent<WGProteanDormantComponent, BeforeDamageChangedEvent>(OnDormantDamage);
         SubscribeLocalEvent<WGProteanDormantComponent, InteractionAttemptEvent>(OnDormantInteract);
@@ -133,6 +134,13 @@ public sealed partial class WGProteanSystem : EntitySystem
             : null;
         if (line is { } shown)
             args.PushMarkup(Loc.GetString(shown));
+    }
+
+    /// <summary>A body whose player is focused on its sludge pet.</summary>
+    private void OnAwayExamined(Entity<WGProteanAwayComponent> ent, ref ExaminedEvent args)
+    {
+        if (args.IsInDetailsRange)
+            args.PushMarkup(Loc.GetString("wg-protean-pet-away-examine"));
     }
 
     /// <summary>The seed's battery would otherwise lose a pulse's whole drain; the body's EMP handler burns mass instead.</summary>

@@ -100,6 +100,21 @@ public sealed partial class WGNanomassComponent : Component
     [DataField(customTypeSerializer: typeof(TimeOffsetSerializer)), AutoPausedField]
     public TimeSpan DigestStart;
 
+    /// <summary>Mass one share gives another Protean, at most.</summary>
+    [DataField]
+    public float ShareAmount = 10f;
+
+    /// <summary>Mass a Protean keeps for itself when sharing; it won't give below this.</summary>
+    [DataField]
+    public float ShareReserve = 15f;
+
+    /// <summary>How long sharing mass takes.</summary>
+    [DataField]
+    public TimeSpan ShareDelay = TimeSpan.FromSeconds(3);
+
+    /// <summary>Healing the receiver digests for each point of mass it is given.</summary>
+    [DataField]
+    public float ShareHealPerMass = 1f;
     /// <summary>Mass one food item gives: a trace, as a Protean eats for the taste.</summary>
     [DataField]
     public float FoodMass = 0.5f;
@@ -123,6 +138,14 @@ public sealed partial class WGNanomassComponent : Component
     /// <summary>When the line for taking slurry back may next show.</summary>
     [DataField(customTypeSerializer: typeof(TimeOffsetSerializer)), AutoPausedField]
     public TimeSpan NextReclaimPopup;
+
+    /// <summary>How long the sound of absorbing runs, over bites that follow each other.</summary>
+    [DataField]
+    public TimeSpan AbsorbSoundTime = TimeSpan.FromSeconds(2);
+
+    /// <summary>When absorbing may next make its sound.</summary>
+    [DataField(customTypeSerializer: typeof(TimeOffsetSerializer)), AutoPausedField]
+    public TimeSpan NextAbsorbSound;
 
     /// <summary>Mass burnt by a heavy EMP.</summary>
     [DataField]

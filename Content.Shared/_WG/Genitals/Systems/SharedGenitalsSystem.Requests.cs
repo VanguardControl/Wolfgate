@@ -1,4 +1,5 @@
 using Content.Shared._WG.Genitals.Components;
+using Content.Shared._WG.Proteans;
 using Content.Shared.Administration.Logs;
 using Content.Shared.Database;
 using Content.Shared.Humanoid;
@@ -16,6 +17,7 @@ public abstract partial class SharedGenitalsSystem
     [Dependency] private GenitalConsentSystem _consent = default!;
     [Dependency] private SharedArousalSystem _arousal = default!;
     [Dependency] private ISharedAdminLogManager _adminLog = default!;
+    [Dependency] private WGProteanControlledSystem _proteans = default!;
 
     private void InitializeRequests()
     {
@@ -38,12 +40,16 @@ public abstract partial class SharedGenitalsSystem
         return AnatomyEnabled && AllowRequest(session, request, slot) && TryGetOwnBody(session, out ent);
     }
 
-    /// <summary>The sender's attached entity, when the kill switch is on and it has GenitalsComponent and strict master consent.</summary>
+    /// <summary>
+    /// The sender's attached entity, when the kill switch is on and it has GenitalsComponent and strict master consent.
+    /// Never a host's body a Protean is driving.
+    /// </summary>
     protected bool TryGetOwnBody(ICommonSession session, out Entity<GenitalsComponent> ent)
     {
         ent = default;
         if (!AnatomyEnabled
             || session.AttachedEntity is not { } uid
+            || _proteans.IsDriven(uid)
             || !TryComp<GenitalsComponent>(uid, out var genitals)
             || !_consent.HasMaster(uid))
             return false;

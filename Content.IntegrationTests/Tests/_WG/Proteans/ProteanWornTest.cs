@@ -1,14 +1,20 @@
+using System.Collections.Generic;
 using System.Linq;
 using Content.Client.Popups;
 using Content.Server._WG.Proteans;
+using Content.Server.Atmos.Components;
+using Content.Server.Atmos.EntitySystems;
 using Content.Server.Resist;
+using Content.Server.Temperature.Components;
 using Content.Shared._Common.Consent;
 using Content.Shared._WG.Modsuits;
 using Content.Shared._WG.Modsuits.Components;
+using Content.Shared._WG.Modsuits.RadialSelector;
 using Content.Shared._WG.Modsuits.Systems;
 using Content.Shared._WG.Proteans;
 using Content.Shared.ActionBlocker;
 using Content.Shared.Actions;
+using Content.Shared.Atmos;
 using Content.Shared.Bed.Sleep;
 using Content.Shared.Cuffs;
 using Content.Shared.Damage;
@@ -649,6 +655,93 @@ public sealed class ProteanWornTest
         await pair.CleanReturnAsync();
     }
 
+    /// <summary>
+    /// Cold and vacuum hurt no Protean, worn or not, however bare its host. What heat and high pressure do to one that is
+    /// worn depends on its host: their suit covers it, and a bare host shares nothing.
+    /// </summary>
+    [Test]
+    public async Task SharedProtectionTest()
+    {
+        await using var pair = await PoolManager.GetServerClient();
+        var server = pair.Server;
+        var entities = server.EntMan;
+        var worn = entities.System<WGProteanWornSystem>();
+        var harnesses = entities.System<WGProteanHarnessSystem>();
+        var modSuit = entities.System<ModSuitSystem>();
+        var inventory = entities.System<InventorySystem>();
+        var map = await pair.CreateTestMap();
+        var hosts = new[] { "MobHuman", "MobHuman", "MobHuman", Protean, Protean };
+        var riders = new EntityUid[hosts.Length];
+        var bodies = new EntityUid[hosts.Length];
+        var before = new Dictionary<EntityUid, float>();
+        float Damage(EntityUid uid) => entities.GetComponent<DamageableComponent>(uid).TotalDamage.Float();
+
+        await server.WaitPost(() =>
+        {
+            for (var i = 0; i < hosts.Length; i++)
+            {
+                riders[i] = entities.SpawnEntity(Protean, map.GridCoords);
+                bodies[i] = entities.SpawnEntity(hosts[i], map.GridCoords);
+            }
+        });
+        await pair.RunTicksSync(5);
+
+        await server.WaitAssertion(() =>
+        {
+            for (var i = 0; i < hosts.Length; i++)
+            {
+                entities.System<WGNanomassSystem>().SetMass(riders[i], 100f);
+                Assert.That(worn.TryWear(riders[i], bodies[i]), $"rider {i} should go on");
+            }
+
+            void Seal(EntityUid protean)
+            {
+                var harness = harnesses.GetHarness(protean)!.Value;
+                foreach (var slot in harness.Comp2.PartEntities.Keys.ToArray())
+                    Assert.That(modSuit.TryDeployPart((harness.Owner, harness.Comp2), slot, null, true), $"the {slot} plate should deploy");
+                modSuit.ForceActivate((harness.Owner, harness.Comp2));
+            }
+
+            // Sealed in the Protean's own plates, bare, in a hardsuit, a Protean in its own plates, a bare Protean.
+            Seal(riders[0]);
+            Assert.That(inventory.SpawnItemInSlot(bodies[2], "outerClothing", "ClothingOuterHardsuitEVA", force: true));
+            Assert.That(inventory.SpawnItemInSlot(bodies[2], "head", "ClothingHeadHelmetEVA", force: true));
+            entities.System<WGNanomassSystem>().SetMass(bodies[3], 100f);
+            Seal(bodies[3]);
+
+            // A trace of gas at 20 K, so the cold has something to travel through.
+            var air = new GasMixture(Atmospherics.CellVolume) { Temperature = 20f };
+            air.AdjustMoles(Gas.Nitrogen, 20f);
+            entities.System<AtmosphereSystem>().SetMapAtmosphere(map.MapUid, false, air);
+
+            // The vacuum they spawned in may have hurt them once already, before anyone was dressed.
+            foreach (var uid in riders.Concat(bodies))
+                before[uid] = Damage(uid);
+        });
+
+        await pair.RunSeconds(10f);
+        await server.WaitAssertion(() =>
+        {
+            float Hurt(EntityUid uid) => Damage(uid) - before[uid];
+            float Heat(EntityUid uid) => entities.GetComponent<TemperatureComponent>(uid).CurrentTemperature;
+            var state = string.Join("; ", riders.Select((r, i) => $"{i}: rider {Hurt(r):F1} at {Heat(r):F0} K, host {Hurt(bodies[i]):F1} at {Heat(bodies[i]):F0} K"));
+            Assert.Multiple(() =>
+            {
+                Assert.That(riders.Concat(new[] { bodies[3], bodies[4] }).Select(Hurt), Is.All.Zero, $"cold and vacuum hurt no Protean ({state})");
+                Assert.That(Hurt(bodies[1]), Is.GreaterThan(0f), $"the test needs air that hurts a bare human ({state})");
+                Assert.That(Heat(riders[0]), Is.GreaterThan(Heat(riders[1]) + 5f), $"sealed keeps the heat in ({state})");
+
+                var barotrauma = entities.System<BarotraumaSystem>();
+                float Crush(EntityUid uid) => barotrauma.GetFeltHighPressure(uid, entities.GetComponent<BarotraumaComponent>(uid), 2000f);
+                for (var i = 0; i < hosts.Length; i++)
+                    Assert.That(Crush(riders[i]), Is.EqualTo(Crush(bodies[i])).Within(0.1f), $"rider {i} should feel the pressure its host does");
+                Assert.That(Crush(riders[2]), Is.LessThan(Crush(riders[1])), "a host's hardsuit should keep pressure off the Protean too");
+            });
+        });
+
+        await pair.CleanReturnAsync();
+    }
+
     /// <summary>Contact counts the slots the Protean fills with nothing under it, and an assist speeds the host.</summary>
     [Test]
     public async Task ContactAndAssistTest()
@@ -680,6 +773,82 @@ public sealed class ProteanWornTest
             Assert.That(worn.TryWear(mob, host));
             Assert.That(Assist(entities, mob, WGProteanAssist.Movement), Is.False, "wearing again should not reset the cooldown");
             Assert.That(Assist(entities, mob, WGProteanAssist.Medical), "nor should the cooldown touch the others");
+        });
+
+        await pair.CleanReturnAsync();
+    }
+
+    /// <summary>Shots, assists and tending are off the bar and in wheels, which list them, do what is picked and light while one is on.</summary>
+    [Test]
+    public async Task WheelsTest()
+    {
+        await using var pair = await PoolManager.GetServerClient();
+        var server = pair.Server;
+        var entities = server.EntMan;
+        var actions = entities.System<SharedActionsSystem>();
+        var wheels = entities.System<WGProteanWheelSystem>();
+        var ui = entities.System<SharedUserInterfaceSystem>();
+        var (mob, host) = await Spawn(pair);
+        EntityUid harness = default;
+
+        EntityUid Find(string id) => entities.GetComponent<WGProteanWornComponent>(mob).Actions
+            .Single(a => entities.GetComponent<MetaDataComponent>(a).EntityPrototype?.ID == id);
+
+        BaseActionComponent Data(string id) => actions.TryGetActionData(Find(id), out var data) ? data : null;
+
+        string[] Open(string wheel)
+        {
+            var uid = Find(wheel);
+            var instant = entities.GetComponent<InstantActionComponent>(uid);
+            actions.PerformAction(mob, null, uid, instant, instant.Event, server.Timing.CurTime, false);
+            Assert.That(ui.IsUiOpen(harness, RadialSelectorUiKey.Key, mob), $"{wheel} should open");
+            Assert.That(ui.TryGetUiState<RadialSelectorState>(harness, RadialSelectorUiKey.Key, out var state));
+            return state!.Entries.Select(e => e.Prototype).ToArray();
+        }
+
+        await server.WaitAssertion(() =>
+        {
+            Assert.That(wheels.TrySelect(mob, "wg-protean-shot-name-heavy"), Is.False, "there are no wheels unworn");
+            Assert.That(entities.System<WGProteanWornSystem>().TryWear(mob, host));
+            harness = entities.GetComponent<WGProteanWornComponent>(mob).Harness;
+
+            string[] assists = ["ActionWGProteanAssistMovement", "ActionWGProteanAssistMedical", "ActionWGProteanAssistConstruction"];
+            string[] tending = ["ActionWGProteanKnit", "ActionWGProteanDraw"];
+            Assert.Multiple(() =>
+            {
+                foreach (var held in assists.Concat(tending).Append("ActionWGProteanShotMode"))
+                    Assert.That(Data(held)?.AttachedEntity, Is.Null, $"{held} should be off the bar");
+                foreach (var shown in new[] { "ActionWGProteanShotWheel", "ActionWGProteanAssistWheel", "ActionWGProteanTendWheel", "ActionWGProteanWhip" })
+                    Assert.That(Data(shown)?.AttachedEntity, Is.EqualTo(mob), $"{shown} should be on the bar");
+            });
+
+            Assert.That(Open("ActionWGProteanAssistWheel"), Is.EquivalentTo(assists));
+            Assert.That(Open("ActionWGProteanTendWheel"), Is.EquivalentTo(tending));
+            Assert.That(Open("ActionWGProteanShotWheel"), Does.Contain("wg-protean-shot-name-heavy").And.Not.Contain("wg-protean-shot-name-stun"));
+        });
+
+        await pair.RunTicksSync(30);
+        await server.WaitAssertion(() =>
+        {
+            Assert.That(ui.IsUiOpen(harness, RadialSelectorUiKey.Key, mob), "a wheel should stay open inside the harness");
+
+            Assert.That(wheels.TrySelect(mob, "wg-protean-shot-name-heavy"));
+            var abilities = entities.GetComponent<WGProteanAbilitiesComponent>(mob);
+            Assert.That(abilities.Shot, Is.EqualTo(WGProteanShot.Heavy));
+            Assert.That(wheels.TrySelect(mob, "wg-protean-shot-name-stun"));
+            Assert.That(abilities.Shot, Is.EqualTo(WGProteanShot.Heavy), "plates without a charge can't be set to a charged shot");
+
+            Assert.That(Data("ActionWGProteanAssistWheel").Toggled, Is.False);
+            Assert.That(wheels.TrySelect(mob, "ActionWGProteanAssistConstruction"));
+            Assert.That(entities.GetComponent<WGProteanAssistComponent>(host).Held, Is.EqualTo(WGProteanAssist.Construction));
+            Assert.That(Data("ActionWGProteanAssistWheel").Toggled, "the wheel should light with its assist");
+            Assert.That(wheels.TrySelect(mob, "ActionWGProteanAssistConstruction"));
+            Assert.That(entities.GetComponent<WGProteanAssistComponent>(host).Held, Is.EqualTo(WGProteanAssist.Construction),
+                "a second pick inside the cooldown should do nothing");
+
+            Assert.That(wheels.TrySelect(mob, "ActionWGProteanWhip"), Is.False, "only what a wheel holds can be picked");
+            entities.System<WGProteanWornSystem>().Leave((mob, entities.GetComponent<WGProteanWornComponent>(mob)));
+            Assert.That(wheels.TrySelect(mob, "ActionWGProteanAssistConstruction"), Is.False, "the wheels go with the host");
         });
 
         await pair.CleanReturnAsync();

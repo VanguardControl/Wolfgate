@@ -1,6 +1,7 @@
 using Content.Client._Common.Consent;
 using Content.Shared._WG.Genitals.Components;
 using Content.Shared._WG.Genitals.Systems;
+using Content.Shared._WG.Proteans;
 using Content.Shared.Humanoid;
 using Content.Shared.Prototypes;
 using Robust.Client.Player;
@@ -16,6 +17,7 @@ public sealed partial class ClientGenitalConsentSystem : GenitalConsentSystem
     [Dependency] private IPlayerManager _player = default!;
     [Dependency] private IPrototypeManager _proto = default!;
     [Dependency] private SharedGenitalsSystem _genitals = default!;
+    [Dependency] private WGProteanControlledSystem _proteans = default!;
 
     /// <summary>The local player's saved master switch. False until the server has sent consent settings, so it fails closed.</summary>
     public bool ViewerHasMaster()
@@ -27,12 +29,15 @@ public sealed partial class ClientGenitalConsentSystem : GenitalConsentSystem
 
     /// <summary>
     /// The local viewer's character is adult, or is not a humanoid (a ghost or observer), the rule examiners follow. True
-    /// without an attached entity (the lobby).
+    /// without an attached entity (the lobby). A Protean driving a host or focused on its pet is judged by its own body.
     /// </summary>
     public bool ViewerIsAdult()
     {
-        return _player.LocalEntity is not { } viewer
-               || !HasComp<HumanoidAppearanceComponent>(viewer)
+        if (_player.LocalEntity is not { } local)
+            return true;
+
+        var viewer = _proteans.PlayersBody(local);
+        return !HasComp<HumanoidAppearanceComponent>(viewer)
                || _genitals.IsAdult(viewer);
     }
 
@@ -49,7 +54,7 @@ public sealed partial class ClientGenitalConsentSystem : GenitalConsentSystem
         if (IsClientSide(target) && TryComp<GenitalsComponent>(target, out var genitals) && genitals.IsPreview)
             return true;
 
-        if (_player.LocalEntity == target)
+        if (_player.LocalEntity == target && !_proteans.IsDriven(target))
             return true;
 
         return TargetConsents(target);
@@ -61,7 +66,8 @@ public sealed partial class ClientGenitalConsentSystem : GenitalConsentSystem
     /// </summary>
     public override Dictionary<NetEntity, List<EntProtoId>> FilterSurgeryChoices(Dictionary<NetEntity, List<EntProtoId>> choices)
     {
-        if (AnatomyEnabled && ViewerHasMaster() && _player.LocalEntity is { } surgeon && _genitals.IsAdult(surgeon))
+        if (AnatomyEnabled && ViewerHasMaster() && _player.LocalEntity is { } surgeon && !_proteans.IsDriven(surgeon)
+            && _genitals.IsAdult(surgeon))
             return choices;
 
         var filtered = new Dictionary<NetEntity, List<EntProtoId>>(choices.Count);

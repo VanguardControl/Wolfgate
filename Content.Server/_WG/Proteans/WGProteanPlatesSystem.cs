@@ -41,6 +41,8 @@ public sealed partial class WGProteanPlatesSystem : EntitySystem
     [Dependency] private WGNanomassSystem _nanomass = default!;
     [Dependency] private WGProteanFormsSystem _forms = default!;
     [Dependency] private WGProteanHarnessSystem _harness = default!;
+    [Dependency] private WGProteanSoundSystem _sounds = default!;
+    [Dependency] private WGProteanWheelSystem _wheels = default!;
 
     /// <summary>Prefix of the persistent flag that remembers a civilian plate.</summary>
     public const string FlagPrefix = "wg-protean-plate:";
@@ -185,8 +187,8 @@ public sealed partial class WGProteanPlatesSystem : EntitySystem
         if (ent.Comp.Protean != args.Actor || !TryComp(args.Actor, out WGProteanPatternsComponent? patterns))
             return;
 
-        // The harness's menu also lists the animals a Protean can become.
-        if (_forms.TrySelectAnimal(args.Actor, args.SelectedItem))
+        // The harness's menu also lists the animals a Protean can become, and what its wheels hold.
+        if (_wheels.TrySelect(args.Actor, args.SelectedItem) || _forms.TrySelectAnimal(args.Actor, args.SelectedItem))
             return;
 
         var name = args.SelectedItem;
@@ -256,6 +258,7 @@ public sealed partial class WGProteanPlatesSystem : EntitySystem
         _adminLog.Add(LogType.WGProtean, LogImpact.Low, $"{ToPrettyString(ent.Owner):player} shifted their plates from {old} to {pattern.ID}");
         var done = Loc.GetString("wg-protean-shift-done", ("name", Identity.Entity(ent, EntityManager)), ("pattern", Loc.GetString(pattern.Name)));
         _popup.PopupEntity(done, ent, Filter.PvsExcept(ent), true);
+        _sounds.Play(ent, WGProteanSound.Plates);
 
         // One popup for the Protean: two at once on the same entity draw over each other.
         foreach (var module in dropped)

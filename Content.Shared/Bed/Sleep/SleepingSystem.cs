@@ -74,7 +74,7 @@ public sealed partial class SleepingSystem : EntitySystem
     {
         // TODO is this necessary?
         // Shouldn't the interaction have already been blocked by a general interaction check?
-        if (ent.Owner == args.User)
+        if (ent.Owner == args.User && !WgProteanDrives(ent)) // WOLFGATE(Proteans): a Protean driving a sleeping host gets them out of bed
             args.Cancelled = true;
     }
 
@@ -146,17 +146,25 @@ public sealed partial class SleepingSystem : EntitySystem
             return;
         }
 
+        // WOLFGATE(Proteans): the Protean driving a sleeping host talks with their mouth
+        if (WgProteanDrives(ent))
+            return;
+
         args.Cancel();
     }
 
     private void OnSeeAttempt(Entity<SleepingComponent> ent, ref CanSeeAttemptEvent args)
     {
-        if (ent.Comp.LifeStage <= ComponentLifeStage.Running)
+        if (ent.Comp.LifeStage <= ComponentLifeStage.Running && !WgProteanDrives(ent)) // WOLFGATE(Proteans): the Protean driving a sleeping host sees through their eyes
             args.Cancel();
     }
 
     private void OnPointAttempt(Entity<SleepingComponent> ent, ref PointAttemptEvent args)
     {
+        // WOLFGATE(Proteans): the Protean driving a sleeping host points with their hand
+        if (WgProteanDrives(ent))
+            return;
+
         args.Cancel();
     }
 
@@ -167,6 +175,10 @@ public sealed partial class SleepingSystem : EntitySystem
 
     private void OnConsciousAttempt(Entity<SleepingComponent> ent, ref ConsciousAttemptEvent args)
     {
+        // WOLFGATE(Proteans): the Protean driving a sleeping host uses their hands
+        if (WgProteanDrives(ent))
+            return;
+
         args.Cancelled = true;
     }
 
@@ -309,6 +321,10 @@ public sealed partial class SleepingSystem : EntitySystem
     public bool TryWaking(Entity<SleepingComponent?> ent, bool force = false, EntityUid? user = null)
     {
         if (!Resolve(ent, ref ent.Comp, false))
+            return false;
+
+        // WOLFGATE(Proteans): a driven sleeper's own hands can't shake them awake
+        if (!force && user == ent.Owner && WgProteanDrives(ent))
             return false;
 
         if (!force && HasComp<ForcedSleepingComponent>(ent))

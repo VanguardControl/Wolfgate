@@ -39,6 +39,7 @@ public sealed partial class WGProteanHarnessSystem : EntitySystem
     [Dependency] private SharedStorageSystem _storage = default!;
     [Dependency] private SharedTransformSystem _transform = default!;
     [Dependency] private WGNanomassSystem _nanomass = default!;
+    [Dependency] private WGProteanSeatSystem _seats = default!;
     [Dependency] private WGProteanSystem _protean = default!;
 
     public const string BackSlot = "back";
@@ -374,7 +375,7 @@ public sealed partial class WGProteanHarnessSystem : EntitySystem
             _modSuit.ForceDeactivate(suit, false);
 
         if (args.DropPlates && _modSuit.RetractAll(suit))
-            _popup.PopupEntity(Loc.GetString("wg-protean-plates-drop"), ent, ent, PopupType.MediumCaution);
+            _seats.Tell(ent, Loc.GetString("wg-protean-plates-drop"), PopupType.MediumCaution);
     }
 
     /// <summary>

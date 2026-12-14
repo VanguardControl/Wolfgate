@@ -1,4 +1,5 @@
 using Content.Shared._Common.Consent;
+using Content.Shared._Starlight.CollectiveMind;
 using Content.Shared.Actions;
 using Content.Shared.DoAfter;
 using Content.Shared.Eui;
@@ -8,12 +9,18 @@ using Robust.Shared.Serialization;
 
 namespace Content.Shared._WG.Proteans;
 
-/// <summary>On a Protean riding inside its harness on someone's back.</summary>
+/// <summary>
+/// On a Protean riding inside its harness on someone's back. A Protean host's back holds its own harness, so a rider's
+/// harness goes inside that one instead (<see cref="StackContainer"/>).
+/// </summary>
 [RegisterComponent, NetworkedComponent, AutoGenerateComponentState]
 public sealed partial class WGProteanWornComponent : Component
 {
     /// <summary>Container in the harness that holds the Protean.</summary>
     public const string RiderContainer = "wg-protean-rider";
+
+    /// <summary>Container in a Protean host's own harness that holds its rider's harness, with the rider inside.</summary>
+    public const string StackContainer = "wg-protean-stack";
 
     [DataField, AutoNetworkedField]
     public EntityUid Host;
@@ -40,6 +47,26 @@ public sealed partial class WGProteanWornComponent : Component
     /// <summary>The host has been told the Protean runs thin; cleared once it doesn't.</summary>
     [DataField]
     public bool ToldThin;
+
+    [DataField]
+    public WGProteanLine Line = new();
+}
+
+/// <summary>One end of the private line between a worn Protean and its host, and what to put back when it closes.</summary>
+[DataDefinition]
+public sealed partial class WGProteanLine
+{
+    /// <summary>The line while it is open.</summary>
+    [DataField]
+    public ProtoId<CollectiveMindPrototype>? Channel;
+
+    /// <summary>Whether the body had no collective mind before the line gave it one.</summary>
+    [DataField]
+    public bool AddedMind;
+
+    /// <summary>The collective mind a bare <c>+</c> reached before the line took it.</summary>
+    [DataField]
+    public ProtoId<CollectiveMindPrototype>? OldMind;
 }
 
 /// <summary>On someone wearing a Protean.</summary>
@@ -48,6 +75,13 @@ public sealed partial class WGProteanHostComponent : Component
 {
     [DataField, AutoNetworkedField]
     public EntityUid Protean;
+
+    /// <summary>The host's action to offer the Protean their body.</summary>
+    [DataField]
+    public EntityUid? OfferAction;
+
+    [DataField]
+    public WGProteanLine Line = new();
 }
 
 /// <summary>On a host while any of a worn Protean's assists runs; the movement one may run beside either of the others.</summary>
@@ -125,13 +159,70 @@ public sealed partial class WGProteanWearableComponent : Component
     [DataField]
     public float ConstructionSpeed = 1.35f;
 
+    /// <summary>Mass a second while driving a downed host.</summary>
+    [DataField]
+    public float ControlDownedUpkeep = 0.3f;
+
+    /// <summary>Mass a second while driving an awake host who said yes.</summary>
+    [DataField]
+    public float ControlConsentedUpkeep = 0.1f;
+
+    /// <summary>Share of the damage a driven host takes that lands on the Protean too.</summary>
+    [DataField]
+    public float ControlDamageShare = 0.3f;
+
+    /// <summary>Speed multiplier for a dead host the Protean walks.</summary>
+    [DataField]
+    public float ControlDeadSpeed = 0.5f;
+
+    /// <summary>At this much mass a driver is warned that it can't hold on much longer.</summary>
+    [DataField]
+    public float ControlWarnMass = 15f;
+
+    /// <summary>A Protean driving a host or focused on its pet is told its own body is being hurt at most this often.</summary>
+    [DataField]
+    public TimeSpan AwayHurtInterval = TimeSpan.FromSeconds(5);
+
+    /// <summary>When it can next be told.</summary>
+    [DataField, AutoPausedField]
+    public TimeSpan NextAwayHurt;
+
+    /// <summary>Granted to the host's body while the Protean drives it.</summary>
+    [DataField]
+    public EntProtoId ControlReleaseAction = "ActionWGProteanReleaseControl";
+
+    /// <summary>Granted to the host while they wear the Protean.</summary>
+    [DataField]
+    public EntProtoId ControlOfferAction = "ActionWGProteanOfferControl";
+
+    /// <summary>Granted to the host's own player while they wait inside.</summary>
+    [DataField]
+    public EntProtoId ControlTakeBackAction = "ActionWGProteanTakeBack";
+
+    /// <summary>What the host's own player is moved into while the Protean drives.</summary>
+    [DataField]
+    public EntProtoId ControlPassenger = "WGProteanPassenger";
+
+    /// <summary>The private line between a worn Protean and its host.</summary>
+    [DataField]
+    public ProtoId<CollectiveMindPrototype> InsideLine = "WGProteanInside";
+
+    /// <summary>What a critical body is given to end or leave itself with; hidden from the Protean while it drives.</summary>
+    [DataField]
+    public HashSet<EntProtoId> ControlHiddenActions = new()
+    {
+        "ActionCritSuccumb", "ActionCritFakeDeath", "ActionCritLastWords",
+        "WGActionWolfmedSuccumb", "WGActionWolfmedLastWords", "WGActionWolfmedWaitAsGhost",
+    };
+
     [DataField]
     public List<EntProtoId> WornActions = new()
     {
-        "ActionWGProteanLeave", "ActionWGProteanBind", "ActionWGProteanSuit",
+        "ActionWGProteanLeave", "ActionWGProteanBind", "ActionWGProteanSuit", "ActionWGProteanControl",
         "ActionWGProteanAssistMovement", "ActionWGProteanAssistMedical", "ActionWGProteanAssistConstruction",
         "ActionWGProteanShot", "ActionWGProteanShotMode", "ActionWGProteanWhip", "ActionWGProteanDecoy",
         "ActionWGProteanCell", "ActionWGProteanFetch", "ActionWGProteanKnit", "ActionWGProteanDraw", "ActionWGProteanConsole",
+        "ActionWGProteanShotWheel", "ActionWGProteanAssistWheel", "ActionWGProteanTendWheel",
     };
 }
 

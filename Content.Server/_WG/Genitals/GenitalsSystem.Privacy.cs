@@ -4,6 +4,7 @@ using Content.Shared._WG.Genitals;
 using Content.Shared._WG.Genitals.Components;
 using Content.Shared._WG.Genitals.Events;
 using Content.Shared._WG.Genitals.Systems;
+using Content.Shared._WG.Proteans;
 using Content.Shared.Humanoid;
 using Content.Shared.Mind;
 using Content.Shared.Players;
@@ -21,6 +22,7 @@ public sealed partial class GenitalsSystem
     [Dependency] private IServerConsentManager _consentManager = default!;
     [Dependency] private GenitalConsentSystem _consent = default!;
     [Dependency] private SharedMindSystem _mind = default!;
+    [Dependency] private WGProteanControlledSystem _proteans = default!;
 
     /// <summary>Players the filter allowed at their last check; only a newly allowed player causes a resend.</summary>
     private readonly HashSet<NetUserId> _anatomyViewers = new();
@@ -35,6 +37,7 @@ public sealed partial class GenitalsSystem
     /// <summary>
     /// Whether the session may receive the body's GenitalsComponent: the body is its attached entity, or the session is an
     /// anatomy viewer and the body's player is present (an SSD body counts as not consenting). A null session is allowed.
+    /// Nobody receives a body a Protean drives; its player's return resends it.
     /// </summary>
     /// <remarks>
     /// Called from PVS worker threads, so it only reads. Replay recording never calls it (RobustToolbox skips the
@@ -43,18 +46,19 @@ public sealed partial class GenitalsSystem
     public bool CanReceiveAnatomy(ICommonSession? session, EntityUid body)
     {
         return session == null
-               || session.AttachedEntity == body
+               || (session.AttachedEntity == body && !_proteans.IsDriven(body))
                || (IsAnatomyViewer(session) && _consent.IsActivelyPresent(body));
     }
 
     /// <summary>
     /// A humanoid attached entity must be adult (ghosts and observers pass, as on the client), and Adult content must be
     /// on for it or for the body its mind owns: a visiting ghost has no toggles of its own. <paramref name="changed"/> reads
-    /// as <paramref name="changedOn"/>, for a toggle that is not assigned yet.
+    /// as <paramref name="changedOn"/>, for a toggle that is not assigned yet. A Protean driving a host or focused on its pet
+    /// is judged by its own body, and a host waiting inside theirs by that one.
     /// </summary>
     private bool IsAnatomyViewer(ICommonSession session, EntityUid? changed = null, bool changedOn = false)
     {
-        var viewer = session.AttachedEntity;
+        EntityUid? viewer = session.AttachedEntity is { } attached ? _proteans.PlayersBody(attached) : null;
         if (viewer != null && TryComp<HumanoidAppearanceComponent>(viewer, out var humanoid) && !IsAdult(humanoid.Age))
             return false;
 

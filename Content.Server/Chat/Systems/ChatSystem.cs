@@ -218,6 +218,10 @@ public sealed partial class ChatSystem : SharedChatSystem
         if (!CanSendInGame(message, shell, player, _configurationManager.GetCVar(WGChatLimitCVars.IcMaxMessageLength))) // WOLFGATE(ChatLimits): in-character length limit
             return;
 
+        // WOLFGATE(Proteans): a host waiting inside their body and the Protean driving it talk between themselves
+        if (EntityManager.System<Content.Server._WG.Proteans.WGProteanWornSystem>().TrySendInside(source, message, desiredType))
+            return;
+
         ignoreActionBlocker = CheckIgnoreSpeechBlocker(source, ignoreActionBlocker);
 
         // this method is a disaster

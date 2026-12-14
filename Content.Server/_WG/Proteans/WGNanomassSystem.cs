@@ -69,6 +69,9 @@ public sealed partial class WGNanomassSystem : EntitySystem
     [Dependency] private StatusEffectsSystem _status = default!;
     [Dependency] private SharedTransformSystem _transform = default!;
     [Dependency] private TagSystem _tags = default!;
+    [Dependency] private WGProteanControlledSystem _controlled = default!;
+    [Dependency] private WGProteanSeatSystem _seats = default!;
+    [Dependency] private WGProteanSoundSystem _sounds = default!;
     [Dependency] private WGProteanHarnessSystem _harness = default!;
 
     /// <summary>Slurry this close to a new spill takes its mass instead of a second puddle.</summary>
@@ -89,6 +92,7 @@ public sealed partial class WGNanomassSystem : EntitySystem
     public override void Initialize()
     {
         base.Initialize();
+        InitializeShare();
 
         CachePlatingTags();
         SubscribeLocalEvent<PrototypesReloadedEventArgs>(OnPrototypesReloaded);
@@ -330,30 +334,65 @@ public sealed partial class WGNanomassSystem : EntitySystem
         ent.Comp.CannotHeal = cannotHeal;
 
         if (fell is { } line && announce && !HasComp<WGProteanDormantComponent>(ent))
-            _popup.PopupEntity(Loc.GetString(line), ent, ent, PopupType.MediumCaution);
-
-        if (HasComp<WGProteanDormantComponent>(ent))
         {
-            // A seed shows its own alert: these would call it slow and plated.
-            _alerts.ClearAlert(ent, ent.Comp.MassAlert);
-            _alerts.ClearAlert(ent, ent.Comp.ThinAlert);
-        }
-        else if (thin)
-        {
-            _alerts.ClearAlert(ent, ent.Comp.MassAlert);
-            _alerts.ShowAlert(ent, ent.Comp.ThinAlert);
-        }
-        else
-        {
-            _alerts.ClearAlert(ent, ent.Comp.ThinAlert);
-            var max = Math.Max(seed.Comp.MaxCharge, 1f);
-            _alerts.ShowAlert(ent, ent.Comp.MassAlert, (short) Math.Clamp(MathF.Round(mass / max * 10f), 0f, 10f));
+            _seats.Tell(ent, Loc.GetString(line), PopupType.MediumCaution);
         }
 
+        ShowGauge(ent.AsNullable());
         if (thin)
             GoSlack(ent, true);
 
         return fell;
+    }
+
+    /// <summary>
+    /// Shows the HUD gauge on the Protean and on wherever its player is, a driven host or the pet. A Protean host being
+    /// driven shows its rider's instead of its own.
+    /// </summary>
+    public void ShowGauge(Entity<WGNanomassComponent?> ent)
+    {
+        if (!Resolve(ent, ref ent.Comp, false) || GetSeed(ent) is not { } seed)
+            return;
+
+        // A seed shows its own alert: these would call it slow and plated.
+        if (HasComp<WGProteanDormantComponent>(ent))
+        {
+            _alerts.ClearAlert(ent, ent.Comp.MassAlert);
+            _alerts.ClearAlert(ent, ent.Comp.ThinAlert);
+            return;
+        }
+
+        if (!_controlled.IsDriven(ent))
+            ShowGaugeOn(ent.Owner, ent.Comp, seed.Comp);
+
+        var seat = _seats.Seat(ent);
+        if (seat != ent.Owner)
+            ShowGaugeOn(seat, ent.Comp, seed.Comp);
+    }
+
+    private void ShowGaugeOn(EntityUid body, WGNanomassComponent comp, BatteryComponent battery)
+    {
+        if (comp.Thin)
+        {
+            _alerts.ClearAlert(body, comp.MassAlert);
+            _alerts.ShowAlert(body, comp.ThinAlert);
+            return;
+        }
+
+        _alerts.ClearAlert(body, comp.ThinAlert);
+        var max = Math.Max(battery.MaxCharge, 1f);
+        _alerts.ShowAlert(body, comp.MassAlert, (short) Math.Clamp(MathF.Round(battery.CurrentCharge / max * 10f), 0f, 10f));
+    }
+
+    /// <summary>Takes a Protean's gauge off a body its player has left, and gives a Protean host its own back.</summary>
+    public void ClearGauge(Entity<WGNanomassComponent?> protean, EntityUid body)
+    {
+        if (!Resolve(protean, ref protean.Comp, false))
+            return;
+
+        _alerts.ClearAlert(body, protean.Comp.MassAlert);
+        _alerts.ClearAlert(body, protean.Comp.ThinAlert);
+        ShowGauge(body);
     }
 
     /// <summary>
@@ -480,6 +519,7 @@ public sealed partial class WGNanomassSystem : EntitySystem
         {
             nanomass.NextReclaimPopup = _timing.CurTime + nanomass.ReclaimPopupInterval;
             _popup.PopupEntity(Loc.GetString("wg-protean-slurry-reclaim"), protean, protean);
+            _sounds.Play(protean, WGProteanSound.Reclaim);
         }
 
         Refresh((protean, nanomass));
@@ -517,7 +557,7 @@ public sealed partial class WGNanomassSystem : EntitySystem
         var message = Loc.GetString(heavy ? "wg-protean-emp" : "wg-protean-emp-light");
         if (Refresh(ent, announce: false) is { } fell)
             message += "\n" + Loc.GetString(fell);
-        _popup.PopupEntity(message, ent, ent, PopupType.MediumCaution);
+        _seats.Tell(ent, message, PopupType.MediumCaution);
     }
 
     /// <summary>The Protean's own Absorb verb, on items nearby or in hand. Innate verbs are raised on the user.</summary>
@@ -539,6 +579,7 @@ public sealed partial class WGNanomassSystem : EntitySystem
     /// <summary>Someone else's Feed verb on the Protean, offered for the item in their active hand.</summary>
     private void OnInteractionVerbs(Entity<WGNanomassComponent> ent, ref GetVerbsEvent<InteractionVerb> args)
     {
+        AddShareVerb(ent, ref args);
         if (!args.CanInteract || !args.CanAccess || args.User == ent.Owner || args.Using is not { } item
             || !Absorbable(ent, item))
             return;
@@ -709,6 +750,13 @@ public sealed partial class WGNanomassSystem : EntitySystem
         var itemName = Identity.Entity(item, EntityManager);
 
         _battery.SetCharge(seed, seed.Comp.CurrentCharge + gained, seed.Comp);
+        if (_timing.CurTime >= ent.Comp.NextAbsorbSound)
+        {
+            // Longer than a bite, so it isn't started again over itself.
+            ent.Comp.NextAbsorbSound = _timing.CurTime + ent.Comp.AbsorbSoundTime;
+            _sounds.Play(anchor, WGProteanSound.Absorb);
+        }
+
         foreach (var trace in traces.Distinct())
         {
             _status.TrySetStatusEffectDuration(ent, trace, diet.TraceDuration);

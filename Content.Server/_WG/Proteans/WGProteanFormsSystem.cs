@@ -80,6 +80,7 @@ public sealed partial class WGProteanFormsSystem : EntitySystem
     [Dependency] private WGNanomassSystem _nanomass = default!;
     [Dependency] private WGProteanCollapseSystem _collapse = default!;
     [Dependency] private WGProteanHarnessSystem _harness = default!;
+    [Dependency] private WGProteanSoundSystem _sounds = default!;
 
     private static readonly EntProtoId GatherAction = "ActionWGProteanGather";
     private static readonly EntProtoId SeepAction = "ActionWGProteanSeep";
@@ -197,6 +198,10 @@ public sealed partial class WGProteanFormsSystem : EntitySystem
 
         if (HasComp<WGProteanDormantComponent>(ent))
             return "wg-protean-shift-busy";
+
+        // A rider in the harness would be left inside a paused body or a disguise.
+        if (HasComp<WGProteanHostComponent>(ent))
+            return "wg-protean-stack-carrying";
 
         if (_harness.GetHarness(ent) is { } harness
             && (harness.Comp2.State != ModSuitState.Inactive || _modSuit.GetDeployedParts((harness.Owner, harness.Comp2)).Any()))
@@ -335,6 +340,7 @@ public sealed partial class WGProteanFormsSystem : EntitySystem
                 form.ActionEntities.Add(added);
         }
 
+        _sounds.Play(shape, pooled ? WGProteanSound.Puddle : WGProteanSound.Shape);
         _adminLog.Add(LogType.WGProtean, LogImpact.Medium, $"{ToPrettyString(ent.Owner):player} became {ToPrettyString(shape):shape}");
         return shape;
     }
@@ -450,6 +456,7 @@ public sealed partial class WGProteanFormsSystem : EntitySystem
             return null;
 
         _popup.PopupCoordinates(Loc.GetString("wg-protean-cohere-others"), at, Filter.PvsExcept(body), true);
+        _sounds.Play(at, WGProteanSound.Gather);
         _adminLog.Add(LogType.WGProtean, LogImpact.Medium, $"{ToPrettyString(body):player} gathered back into its body");
         return body;
     }
@@ -535,6 +542,7 @@ public sealed partial class WGProteanFormsSystem : EntitySystem
         }
 
         EnsureComp<WGProteanMimicComponent>(ent);
+        _sounds.Play(ent, WGProteanSound.Shape);
         _adminLog.Add(LogType.WGProtean, LogImpact.Medium, $"{ToPrettyString(ent.Owner):player} copied {ToPrettyString(target):target}");
         return true;
     }
@@ -588,6 +596,7 @@ public sealed partial class WGProteanFormsSystem : EntitySystem
 
         _stun.TryKnockdown(uid, forms.MimicStagger, true);
         _popup.PopupEntity(Loc.GetString(why), uid, uid, PopupType.MediumCaution);
+        _sounds.Play(uid, WGProteanSound.MimicBreak);
         _popup.PopupEntity(Loc.GetString("wg-protean-mimic-break-others", ("thing", Loc.GetString("wg-protean-mimic-thing")), ("name", Identity.Entity(uid, EntityManager))),
             uid, Filter.PvsExcept(uid), true);
     }
@@ -644,6 +653,7 @@ public sealed partial class WGProteanFormsSystem : EntitySystem
             return;
 
         _popup.PopupEntity(Loc.GetString("wg-protean-seep-self"), ent, ent);
+        _sounds.Play(ent, WGProteanSound.Seep);
         _popup.PopupEntity(Loc.GetString("wg-protean-seep-near"), ent, Filter.PvsExcept(ent), true);
         if (SeepRefusal(ent, args.Target, out var far) == null)
             _popup.PopupCoordinates(Loc.GetString("wg-protean-seep-far"), far, Filter.Pvs(far, entityMan: EntityManager).RemoveWhereAttachedEntity(e => e == ent.Owner), true);

@@ -1,4 +1,5 @@
 using System.Numerics;
+using Content.Shared._WG.Proteans;
 using Content.Shared._WG.Wolfmed.CCVar;
 using Content.Shared._WG.Wolfmed.Consciousness;
 using Content.Shared._WG.Wolfmed.Life;
@@ -27,6 +28,7 @@ public sealed partial class WolfmedDyingEffectsSystem : EntitySystem
     [Dependency] private SharedContentEyeSystem _eye = default!;
     // HUD: a mechanical body has its own presentation and must never get the organic one.
     [Dependency] private WolfmedSyntheticHudOverlaySystem _synthetic = default!;
+    [Dependency] private WGProteanControlledSystem _proteans = default!;
 
     /// <summary>Damage, as a share of the crit threshold, where the effects start.</summary>
     public const float StartRatio = 0.5f;
@@ -152,7 +154,7 @@ public sealed partial class WolfmedDyingEffectsSystem : EntitySystem
 
         // BRAIN: a stopped heart gets its own banner, on the same fade, until the body actually dies.
         var arrest = !dead && _enabled && local is { } arrested && !_synthetic.OwnsView(arrested) &&
-                     HasComp<WolfmedCardiacArrestComponent>(arrested);
+                     HasComp<WolfmedCardiacArrestComponent>(arrested) && !_proteans.HidesDownedView(arrested);
         _arrestTime = arrest ? (_arrestTime < 0f ? 0f : _arrestTime + frameTime) : -1f;
         _dead += ((dead ? 1f : 0f) - _dead) * Math.Min(1f, frameTime * 1.2f);
         if (!dead && _dead < 0.01f)
@@ -181,6 +183,7 @@ public sealed partial class WolfmedDyingEffectsSystem : EntitySystem
     private bool IsDead(EntityUid player)
     {
         return TryComp(player, out MobStateComponent? mob) && mob.CurrentState == MobState.Dead &&
+               !_proteans.HidesDownedView(player) &&
                TryComp(player, out MobThresholdsComponent? thresholds) && thresholds.ShowOverlays;
     }
 
@@ -189,7 +192,8 @@ public sealed partial class WolfmedDyingEffectsSystem : EntitySystem
         if (!TryComp(player, out MobStateComponent? mob) ||
             !TryComp(player, out DamageableComponent? damageable) ||
             !TryComp(player, out MobThresholdsComponent? thresholds) ||
-            !thresholds.ShowOverlays)
+            !thresholds.ShowOverlays ||
+            _proteans.HidesDownedView(player))
             return 0f;
 
         // CONSC: a wound host's damage total says nothing about how far gone it is. Consciousness does, so

@@ -57,6 +57,7 @@ public sealed partial class WGProteanCollapseSystem : EntitySystem
     [Dependency] private ThrowingSystem _throwing = default!;
     [Dependency] private WGNanomassSystem _nanomass = default!;
     [Dependency] private WGProteanLookSystem _look = default!;
+    [Dependency] private WGProteanSoundSystem _sounds = default!;
 
     private static readonly TimeSpan UpdateInterval = TimeSpan.FromSeconds(1);
 
@@ -164,6 +165,7 @@ public sealed partial class WGProteanCollapseSystem : EntitySystem
         _popup.PopupEntity(line, player, player);
         _popup.PopupEntity(Loc.GetString("wg-protean-reform-others"), ent.Comp.Seed,
             Filter.Pvs(ent.Comp.Seed).RemoveWhereAttachedEntity(e => e == player), true);
+        _sounds.Play(ent.Comp.Seed, WGProteanSound.Rebuild);
         return false;
     }
 
@@ -219,6 +221,7 @@ public sealed partial class WGProteanCollapseSystem : EntitySystem
         var coords = _transform.GetMoverCoordinates(uid);
         _popup.PopupCoordinates(Loc.GetString("wg-protean-collapse-others", ("name", Identity.Entity(uid, EntityManager))),
             coords, Filter.PvsExcept(uid), true, PopupType.LargeCaution);
+        _sounds.Play(coords, WGProteanSound.Collapse);
         _adminLog.Add(LogType.WGProtean, LogImpact.Medium, $"{ToPrettyString(uid):player} collapsed into their seed at {coords:coordinates}");
 
         var mass = _nanomass.GetMass(uid);
