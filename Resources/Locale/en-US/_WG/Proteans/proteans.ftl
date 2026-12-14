@@ -43,7 +43,33 @@ wg-protean-trace-uranium-desc = Your upkeep is lower. You glow a little.
 wg-protean-mass-no-heal = You are too thin to heal. Absorb some material.
 wg-protean-slurry-mopped = You mop up the slurry.
 
+## Collapse and reform
+wg-protean-collapse-others = { $name } loses their shape and pours down around a small, hard seed.
+wg-protean-collapse-self = You cannot hold together. You fall back into your seed and wait.
+wg-protean-core-examine-dormant = It is dormant. Feed it material and it will rebuild.
+wg-protean-core-examine-progress = It has gathered { $percent }% of what it needs.
+wg-protean-core-examine-empty = Nothing answers from inside. It may not come back.
+wg-protean-core-feed = You feed { $item } to the seed. It takes it.
+wg-protean-self-reform = Nobody came. You begin gathering what you can reach.
+wg-protean-reform-others = The seed begins to draw itself a body.
+wg-protean-reform-self = You are whole again, and soft. Give it a moment.
+wg-protean-fresh-name = Freshly reformed
+wg-protean-fresh-desc = Your body has not set. You are slow, and anything that hits you hits twice as hard.
+
+## Collapse and reform, from the critique (draft, not yet seen by Moon)
+wg-protean-seed-stuck-fed-only = Only being fed will bring you back.
+wg-protean-reform-start = You begin to draw a body. You will stand up in about { $seconds } seconds.
+wg-protean-seed-alert-name = Dormant
+wg-protean-seed-alert-desc = You are waiting in your seed. The level is how much of the mass you need has gathered, from being fed or from slurry close by. The clock runs until you gather yourself, then until you stand up. It stops for a while when someone carries you off.
+
 ## Ported from Meridian Rift
+wg-protean-seed-examine-quiet = They have gone quiet and have not answered anything for { $minutes } minutes. They may come round soon.
+wg-protean-seed-examine-adrift = They are adrift, but still tethered. Feeding the seed may yet draw them back.
+wg-protean-seed-examine-listless = They are listless. Life out here must have been too much for them. Any recovery is unlikely.
+wg-protean-seed-stuck = Being fed will bring you back. If nobody comes, you will gather yourself in about { $minutes ->
+        [one] a minute
+       *[other] { $minutes } minutes
+    }.
 wg-protean-emp-light = Your nanites feel fuzzy and slow to answer.
 wg-protean-mass-full = You are all there again.
 
@@ -68,4 +94,13 @@ ent-WGProteanSlurry = { wg-protean-slurry-name }
 ## Draft, not yet seen by Moon
 wg-protean-hardsuit-refuse = Absolutely not. Proteans don't wear the competition.
 wg-protean-feed-verb = Feed
+wg-protean-creator-accent = Accent colour
+wg-protean-creator-accent-tooltip = The colour your seed glows.
+wg-protean-creator-puddle = Puddle
+wg-protean-creator-puddle-slime = Small slime
+wg-protean-creator-puddle-spill = Spill
+wg-protean-shimmer-name = Shimmer
+wg-protean-shimmer-msg = shimmers.
+ent-ActionWGProteanLurch = Lurch
+    .desc = Roll your seed about a tile. It is not much, but it is all you have.
 wg-protean-feed-start-target = { $user } starts pressing { $item } into you.

@@ -16,6 +16,7 @@
                 <CheckBox Name="GrainCheckBox" Text="{Loc 'ui-options-wg-grain'}" />
                 <Label Text="{Loc 'ui-options-wg-effects'}" StyleClasses="LabelKeyText"/>
                 <CheckBox Name="HeatHazeCheckBox" Text="{Loc 'ui-options-wg-heat-haze'}" />
+                <CheckBox Name="ProteanGooCheckBox" Text="{Loc 'ui-options-wg-protean-goo'}" />
                 <ui:OptionSlider Name="HeatHazeStrengthSlider" Title="{Loc 'ui-options-wg-heat-haze-strength'}" />
                 <CheckBox Name="ShockwaveCheckBox" Text="{Loc 'ui-options-wg-shockwave'}" />
                 <ui:OptionSlider Name="ShockwaveStrengthSlider" Title="{Loc 'ui-options-wg-shockwave-strength'}" />

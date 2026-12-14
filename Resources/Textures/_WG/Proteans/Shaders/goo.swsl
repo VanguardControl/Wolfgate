@@ -1,0 +1,29 @@
+// A Protean's body: rows sway by whole pixels, a highlight drifts across, and hurt or changing bodies drip, open gaps
+// and glitter. Works in the sheet's own pixels, so it needs no render target and one instance serves every Protean.
+
+uniform highp float wobble;  // sway, in pixels
+uniform highp float drip;    // how far columns run, in pixels
+uniform highp float gaps;    // share of the body missing
+uniform highp float glitter; // share of the body sparkling
+
+highp float noise(highp vec2 cell) {
+    return fract(sin(dot(cell, vec2(12.9898, 78.233))) * 43758.5453);
+}
+
+void fragment() {
+    highp vec2 cell = floor(UV / TEXTURE_PIXEL_SIZE);
+    highp float sway = floor(sin(cell.y * 0.55 + TIME * 2.2) * wobble + 0.5);
+    highp float run = floor(max(0.0, sin(cell.x * 1.7 + TIME * 0.8)) * drip + 0.5);
+    highp vec4 base = zTexture(UV + vec2(sway, run) * TEXTURE_PIXEL_SIZE);
+
+    highp float sheen = smoothstep(0.7, 1.0, sin((cell.x + cell.y) * 0.35 - TIME * 1.5));
+    base.rgb += vec3(0.22 * sheen);
+
+    highp float spark = step(1.0 - glitter, noise(cell + floor(TIME * 8.0)));
+    base.rgb += vec3(0.8 * spark);
+
+    highp float hole = step(noise(floor(cell / 2.0) + floor(TIME * 1.5)), gaps);
+    base.a *= 1.0 - hole;
+
+    COLOR = base;
+}

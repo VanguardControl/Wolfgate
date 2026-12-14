@@ -1113,6 +1113,14 @@ namespace Content.Server.Database.Migrations.Postgres
                         .HasColumnType("integer")
                         .HasColumnName("pref_unavailable");
 
+                    b.Property<string>("ProteanAccent")
+                        .HasColumnType("text")
+                        .HasColumnName("protean_accent");
+
+                    b.Property<int>("ProteanPuddle")
+                        .HasColumnType("integer")
+                        .HasColumnName("protean_puddle");
+
                     b.Property<string>("ScreamVoice")
                         .IsRequired()
                         .HasColumnType("text")

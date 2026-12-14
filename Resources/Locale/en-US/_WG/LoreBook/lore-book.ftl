@@ -31,6 +31,7 @@ wg-lore-entry-threats = Things That Hunt
 wg-lore-entry-monolith = The Monolith
 wg-lore-entry-chimera = Chimera
 wg-lore-entry-xenonids = Xenonids
+wg-lore-entry-proteans = Proteans
 wg-lore-entry-forbidden = Forbidden
 wg-lore-entry-guide = Lore Book
 wg-lore-entry-factions-guide = Factions

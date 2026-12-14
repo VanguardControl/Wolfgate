@@ -1,4 +1,5 @@
 using Content.Shared.Tag;
+using Robust.Shared.GameStates;
 using Robust.Shared.Prototypes;
 
 namespace Content.Shared._WG.Proteans;
@@ -7,9 +8,28 @@ namespace Content.Shared._WG.Proteans;
 /// Marks a Protean's body for <see cref="WGProteanSystem"/>: it can't be operated on, won't wear hardsuits and
 /// describes its damage on examine. Nanomass lives on <see cref="WGNanomassComponent"/>.
 /// </summary>
-[RegisterComponent]
+[RegisterComponent, NetworkedComponent, AutoGenerateComponentState, AutoGenerateComponentPause]
 public sealed partial class WGProteanComponent : Component
 {
+    /// <summary>Accent of a Protean whose player hasn't picked one.</summary>
+    public static readonly Color DefaultAccent = Color.FromHex("#5AD1FF");
+
+    /// <summary>The player's accent colour: the seed's glow, and the seams of plates on a host.</summary>
+    [DataField, AutoNetworkedField]
+    public Color Accent = DefaultAccent;
+
+    /// <summary>What the Protean looks like as a puddle.</summary>
+    [DataField, AutoNetworkedField]
+    public WGProteanPuddle Puddle;
+
+    /// <summary>The body glitters until then.</summary>
+    [DataField, AutoNetworkedField, AutoPausedField]
+    public TimeSpan ShimmerUntil;
+
+    /// <summary>How long a shimmer lasts.</summary>
+    [DataField]
+    public TimeSpan ShimmerTime = TimeSpan.FromSeconds(4);
+
     /// <summary>Clothing with this tag, and anything attached to such clothing, can't be put on the Protean.</summary>
     [DataField]
     public ProtoId<TagPrototype> HardsuitTag = "Hardsuit";
