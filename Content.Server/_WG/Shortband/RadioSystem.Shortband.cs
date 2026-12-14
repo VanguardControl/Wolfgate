@@ -1,5 +1,6 @@
 using Content.Shared._WG.Shortband;
 using Content.Shared.Radio;
+using Content.Shared.Shuttles.Components;
 using Robust.Shared.Map.Components;
 
 namespace Content.Server.Radio.EntitySystems;
@@ -13,7 +14,11 @@ public sealed partial class RadioSystem
             return null;
 
         var grid = HasComp<MapGridComponent>(speaker) ? speaker : Transform(speaker).GridUid;
-        var name = grid is { } uid ? Name(uid) : null;
+        var name = grid is { } uid &&
+                   (!TryComp<IFFComponent>(uid, out var iff) ||
+                    (iff.Flags & (IFFFlags.HideLabel | IFFFlags.Hide | IFFFlags.HideLabelAlways)) == 0)
+            ? Name(uid)
+            : null;
         return WGShortbandOrigin.Link(name);
     }
 

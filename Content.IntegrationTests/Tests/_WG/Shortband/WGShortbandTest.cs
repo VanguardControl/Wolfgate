@@ -9,10 +9,12 @@ using Content.Client.UserInterface.Systems.Chat.Widgets;
 using Content.IntegrationTests.Tests._WG.Options;
 using Content.Server.Radio;
 using Content.Server.Radio.EntitySystems;
+using Content.Server.Shuttles.Systems;
 using Content.Shared._WG.ChatTextSize;
 using Content.Shared._WG.Shortband;
 using Content.Shared.Chat;
 using Content.Shared.Radio.Components;
+using Content.Shared.Shuttles.Components;
 using Robust.Client.Graphics;
 using Robust.Client.UserInterface;
 using Robust.Client.UserInterface.Controls;
@@ -63,6 +65,32 @@ public sealed class WGShortbandTest
 
             metadata.SetEntityName(map.Grid.Owner, "Renamed");
             Assert.That(understood, Does.Contain(expected), "Earlier messages retain their original location.");
+
+            var shuttles = server.System<ShuttleSystem>();
+            foreach (var flag in new[] { IFFFlags.HideLabel, IFFFlags.Hide, IFFFlags.HideLabelAlways })
+            {
+                shuttles.AddIFFFlag(map.Grid.Owner, flag);
+                probe.Heard.Clear();
+                radio.SendRadioMessage(sender, "Testing hidden shortband", "Traffic", sender);
+                Assert.That(probe.Heard, Has.Count.EqualTo(1));
+                var hiddenVariants = new[] { probe.Heard[0].Understood, probe.Heard[0].Obfuscated };
+                foreach (var variant in hiddenVariants)
+                {
+                    Assert.That(variant, Does.Contain($"\\[Shortband\\] {WGShortbandOrigin.Link(null)}"));
+                    Assert.That(variant, Does.Not.Contain(WGShortbandOrigin.Link("Renamed")));
+                    Assert.That(variant, Does.Not.Contain("Renamed"));
+                }
+
+                shuttles.RemoveIFFFlag(map.Grid.Owner, flag);
+                Assert.That(hiddenVariants[0], Does.Contain(WGShortbandOrigin.Link(null)),
+                    "Re-enabling IFF does not reveal the origin of an earlier transmission.");
+            }
+
+            probe.Heard.Clear();
+            radio.SendRadioMessage(sender, "Testing visible shortband", "Traffic", sender);
+            Assert.That(probe.Heard, Has.Count.EqualTo(1));
+            Assert.That(probe.Heard[0].Understood, Does.Contain(WGShortbandOrigin.Link("Renamed")));
+            Assert.That(understood, Does.Contain(expected), "IFF changes do not rewrite earlier messages.");
 
             probe.Heard.Clear();
             radio.SendRadioMessage(sender, "Testing common", "Common", sender);
