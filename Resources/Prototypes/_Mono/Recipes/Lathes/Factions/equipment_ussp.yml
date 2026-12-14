@@ -39,7 +39,8 @@
 - type: latheRecipe
   parent: MonoHardsuitT2Recipe
   id: ClothingModsuitUSSPVaryagUSSP
-  result: ClothingModsuitUSSPVaryag
+  # result: ClothingModsuitUSSPVaryag
+  result: WGModsuitPlatingVaryag # WOLFGATE(Modsuits): prints the plating instead of the suit
   materials:
     Steel: 8500
     Plasteel: 8000
@@ -53,7 +54,8 @@
 - type: latheRecipe
   parent: MonoHardsuitT2Recipe
   id: ClothingModsuitUSSPZastavnikUSSP
-  result: ClothingModsuitUSSPZastavnik
+  # result: ClothingModsuitUSSPZastavnik
+  result: WGModsuitPlatingZastavnik # WOLFGATE(Modsuits): prints the plating instead of the suit
   materials:
     Steel: 8500
     Plasteel: 6000

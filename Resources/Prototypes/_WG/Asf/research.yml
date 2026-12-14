@@ -1,4 +1,4 @@
-# ASF ship vouchers, coilguns and field modsuits are researched on Lantern Post's server and printed at its fabricator, like other factions' LPCs.
+# ASF ship vouchers, coilguns and modsuit platings are researched on Lantern Post's server and printed at its fabricator, like other factions' LPCs.
 
 - type: techDiscipline
   id: WGAsf
@@ -73,7 +73,7 @@
 - type: technology
   id: WGAsfFieldModsuit
   name: wg-asf-research-field-modsuit
-  entityIcon: WGAsfClothingModsuitField
+  entityIcon: WGModsuitPlatingAsfField
   discipline: WGAsf
   tier: 1
   cost: 20000 # as the TSF M82c's basic equipment
@@ -86,7 +86,7 @@
 - type: technology
   id: WGAsfAegisModsuit
   name: wg-asf-research-aegis-modsuit
-  entityIcon: WGAsfClothingModsuitAegis
+  entityIcon: WGModsuitPlatingAsfAegis
   discipline: WGAsf
   tier: 2
   cost: 45000
@@ -181,7 +181,7 @@
 - type: latheRecipe
   parent: MonoHardsuitT1Recipe
   id: WGAsfClothingModsuitField
-  result: WGAsfClothingModsuitField
+  result: WGModsuitPlatingAsfField
   materials: # the M82c's T1 cost, plus the helmet, gauntlets and boots
     Glass: 300
     Steel: 3500
@@ -194,7 +194,7 @@
 - type: latheRecipe
   parent: MonoHardsuitT2Recipe
   id: WGAsfClothingModsuitAegis
-  result: WGAsfClothingModsuitAegis
+  result: WGModsuitPlatingAsfAegis
   materials: # T2 suit cost plus the shield emitter
     Glass: 500
     Steel: 3500

@@ -44,13 +44,15 @@
   - ClothingOuterHardsuitClown
   - ClothingOuterHardsuitMime
   - ClothingOuterHardsuitPilot
-  - ModsuitChestplate
-  - ModsuitBoots
-  - ModsuitHelmet
-  - ModsuitGauntlets
-  - ModsuitShell
+  # WOLFGATE(Modsuits) START: shells, parts and cores are no longer researched
+  # - ModsuitChestplate
+  # - ModsuitBoots
+  # - ModsuitHelmet
+  # - ModsuitGauntlets
+  # - ModsuitShell
   - ModsuitPlatingExternal
-  - ModsuitCoreStandard
+  # - ModsuitCoreStandard
+  # WOLFGATE END
   technologyPrerequisites:
   - AdvancedParts
   position: 1, 8

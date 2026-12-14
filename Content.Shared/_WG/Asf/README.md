@@ -12,7 +12,7 @@ spine, flared shoulders with the docks, a pinched waist and a wide engineering s
 - Command, private: the bridge in the forward dome, fire control (gunnery server and a second gunnery console) in the
   raised starboard sensor block, the shipyard hall in the port arm tip, and the envoy office behind the bridge with the
   envoy's cabin and the wardrobe room (`WGAsfDrobe`) off a port hall. The starboard arm holds the post and its armoury:
-  three suit storage units (`WGAsfSuitStoragePathfinder`, ASF security access) each with a charged Pathfinder modsuit,
+  three suit storage units (`WGAsfSuitStoragePathfinder`, ASF security access) each with a Field plating,
   a breath mask and tanks; a rifle rack (`WGAsfGunRackFilled`, three coil rifles), a sidearm rack
   (`WGAsfPistolRackFilled`, four coil pistols) and a table with four slug boxes and a box each of rifle and pistol
   magazines. Racks and suit units are in `Entities/armory.yml`.
@@ -65,7 +65,7 @@ spine, flared shoulders with the docks, a pinched waist and a wide engineering s
   any artifact or one with a lasting effect (holds liquid, wanders, speed, drill, multitool, lamp, rainbow lamp,
   radiation, gravity well, stealth). Like other bounties, items handed in are
   paid by the reward only. ASF crew spend ARG at the grant kiosk (`WGAsfGrantKiosk`, the MMC requisition kiosk in
-  purple): hull vouchers (civilian 30, escort 60, Lodestar 250), coil arms and ammo, both modsuits and
+  purple): hull vouchers (civilian 30, escort 60, Lodestar 250), coil arms and ammo, both modsuit platings and
   xenoarchaeology tools. ARG has no cash payout. Checked by `AsfGrantsTest`.
 - Lantern Post clears drones within 1.5 km and keeps world-gen debris out of 800 m, like Hokkaido and Camelot.
 - Access (`faction.yml`): every role has `WGAsf` (private rooms), all but the Colonist have `WGAsfBridge`, the
@@ -97,7 +97,8 @@ spine, flared shoulders with the docks, a pinched waist and a wide engineering s
   charge, violet). The shield sits on the control unit (back slot), not the chestplate: a chestplate's item toggle also
   drives its seal, so toggling a shield there would drop the suit's pressure protection. `ShieldRequiresSeal`
   (`ShieldRequiresSealSystem`, the module's only C#) keeps the shield down until the suit is sealed and drops it when
-  the suit unseals.
+  the suit unseals. Suits come only from Proteans, so research, the fabricator, the kiosk and the armoury hand out
+  each suit's plating (`WGModsuitPlatingAsfField`, `WGModsuitPlatingAsfAegis`).
 
 ## Ported from Hullrot: Eclipsion
 

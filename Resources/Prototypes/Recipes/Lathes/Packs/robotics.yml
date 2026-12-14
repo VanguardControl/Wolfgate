@@ -107,11 +107,13 @@
 - type: latheRecipePack
   id: Modsuits
   recipes:
-  - ModsuitChestplate
-  - ModsuitBoots
-  - ModsuitHelmet
-  - ModsuitGauntlets
-  - ModsuitShell
+  # WOLFGATE(Modsuits) START: shells, parts and cores are no longer printed
+  # - ModsuitChestplate
+  # - ModsuitBoots
+  # - ModsuitHelmet
+  # - ModsuitGauntlets
+  # - ModsuitShell
   - ModsuitPlatingExternal
-  - ModsuitCoreStandard
+  # - ModsuitCoreStandard
+  # WOLFGATE END
 # Mono/Goob changes end
