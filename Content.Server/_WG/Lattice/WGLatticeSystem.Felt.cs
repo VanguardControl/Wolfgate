@@ -42,6 +42,10 @@ public sealed partial class WGLatticeSystem
         if (TryComp<WGGroundedComponent>(mob, out var grounded) && _timing.CurTime < grounded.Until)
             felt *= 1f - Math.Clamp(grounded.Share, 0f, 1f);
 
+        var resist = new WGDriftResistEvent(1f);
+        RaiseLocalEvent(mob, ref resist);
+        felt *= Math.Clamp(resist.Multiplier, 0f, 1f);
+
         if (HasComp<SleepingComponent>(mob))
         {
             var sheltered = TryComp<WGLatticeShelterComponent>(carrier, out var shelter) && shelter.Shelter > 0f;
@@ -136,3 +140,7 @@ public sealed partial class WGGroundedComponent : Component
     [ViewVariables]
     public float Share;
 }
+
+/// <summary>Raised on a person while working out the Drift they feel; each answer multiplies in to keep some off.</summary>
+[ByRefEvent]
+public record struct WGDriftResistEvent(float Multiplier = 1f);

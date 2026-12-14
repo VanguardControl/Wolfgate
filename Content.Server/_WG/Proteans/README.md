@@ -84,10 +84,22 @@ What a Protean is now:
   creature (ignores the host, 20 s); fetch, a fifth of the mass rolling to an item and back to the host's hands, the
   mass rejoining (or spilling as slurry if the blob is destroyed); knit wounds (bleeding and 15 wound damage); draw
   shrapnel (one lodged object, cleanly). Blobs and cells stay awake on their errand (`NPCSystem.Sleep.cs`).
+  Two more shots: caustic (9 Caustic, 2 Blunt for 5) for anyone, and a charged stun shot (30 stamina for 6) only on
+  police plates (`stunPlates`: Security, Head of Security). Plates change shots through `plateShots`: TSF's Volta
+  superheats the heavy shot (18 Heat, 6 Blunt), the pirates' Rogue turns the spray into six 6 Blunt pellets. Use
+  console presses a console the host stands at (1.5 m) as the Protean, so power, locks, company and its own ID decide
+  whether it opens, and a helm makes it the pilot. `WGProteanReachSystem` keeps what it has open in reach while the
+  host stands by it, consoles and the host's own gear alike.
   While its host's plates are out, the shots, whip, decoy and cell won't spend below `PlateReserve` (20 mass).
-- The same abilities unworn: the shots in `OwnShots` (steady), the whip, decoy and cell also act from the Protean's own
-  body at the same cost, through actions of their own (`OwnActions`, `ActionWGProteanOwn*`) that swap places with the
-  worn ones and share their cooldowns. Not in its seed, in another shape or inside something (`ActsFrom`).
+- The same abilities unworn: the shots in `OwnShots` (steady, caustic), the whip, decoy and cell also act from the
+  Protean's own body at the same cost, through actions of their own (`OwnActions`, `ActionWGProteanOwn*`) that swap
+  places with the worn ones and share their cooldowns. Not in its seed, in another shape or inside something (`ActsFrom`).
+- Guns: a Protean fires light guns as anyone does. A heavy one (wielded in both hands, or Large and up) kicks mass loose as
+  slurry by what it fires: 0.04 for each point of damage, pellets and the gun's modifier counted and damage to
+  structures not, at least 0.25, and at least 3 for anything with a warhead. Beams and bolts count like bullets. One too
+  thin to spare it can't fire (`SelfBeforeGunShotEvent`).
+- The Coda: a Protean feels 60% of the Drift it would (`WGDriftResistEvent`, raised by `WGLatticeSystem.Felt.cs`), and
+  its host keeps 10% off, plus 5% for each slot the Protean covers on bare skin. It can't say "Coda" either.
 - Forms (`WGProteanFormsSystem`), each 5 mass, plates in and suit off first, held items and anything larger than
   Normal in the harness left behind. Puddle: a polymorph into the small slime or spill the player picked, slow, able
   to crawl vents and to seep under an adjacent door in 5 s (welded doors stop it, the door never opens). The body waits
@@ -111,7 +123,8 @@ What a Protean is now:
   of 25 mass a second until it is full, the item is gone or it moves or is hit (ten steel sheets fill an empty body);
   someone else can Feed it the item in
   their hand over 3 s, like force-feeding a drink. A feeding banks 20 healing (40 at most), digested at a rate that
-  climbs to 2 a second over 10 s; a hit starts the climb over. Living things show the verb too, so the refusal can be read. It refuses the living, containers holding things, paid
+  climbs to 2 a second over 10 s; a hit starts the climb over. Food goes in too, for half a point of mass and no
+  healing. Living things show the verb too, so the refusal can be read. It refuses the living, containers holding things, paid
   augments, keys, IDs and money, MODsuit modules and platings (any `ModsuitPlating*` or `WGModsuitPlating*` tag), and anything anchored
   or with a static body. Plasteel, glass, silver or gold, plasma and uranium leave a ten-minute trace
   status effect (`WGProteanTraceComponent`): Hardened takes 0.8 damage, Surging heals three times as fast and
@@ -192,6 +205,7 @@ explicit, with `WOLFMED_RANGE_OUT` set).
 - [`Content.Shared/_WG/Proteans/WGProteanFormsComponent.cs`](../../../Content.Shared/_WG/Proteans/WGProteanFormsComponent.cs)
 - [`Content.Shared/_WG/Proteans/WGProteanHarnessComponent.cs`](../../../Content.Shared/_WG/Proteans/WGProteanHarnessComponent.cs)
 - [`Content.Shared/_WG/Proteans/WGProteanPatternsComponent.cs`](../../../Content.Shared/_WG/Proteans/WGProteanPatternsComponent.cs)
+- [`Content.Shared/_WG/Proteans/WGProteanReachSystem.cs`](../../../Content.Shared/_WG/Proteans/WGProteanReachSystem.cs)
 - [`Content.Shared/_WG/Proteans/WGProteanSearcherComponent.cs`](../../../Content.Shared/_WG/Proteans/WGProteanSearcherComponent.cs)
 - [`Content.Shared/_WG/Proteans/WGProteanSeedComponent.cs`](../../../Content.Shared/_WG/Proteans/WGProteanSeedComponent.cs)
 - [`Content.Shared/_WG/Proteans/WGProteanSystem.cs`](../../../Content.Shared/_WG/Proteans/WGProteanSystem.cs)
@@ -211,6 +225,7 @@ explicit, with `WOLFMED_RANGE_OUT` set).
 - [`Content.IntegrationTests/Tests/_WG/Proteans/ProteanAbilitiesTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Proteans/ProteanAbilitiesTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Proteans/ProteanArmourTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Proteans/ProteanArmourTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Proteans/ProteanBodyTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Proteans/ProteanBodyTest.cs)
+- [`Content.IntegrationTests/Tests/_WG/Proteans/ProteanCallsTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Proteans/ProteanCallsTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Proteans/ProteanCollapseTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Proteans/ProteanCollapseTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Proteans/ProteanFormsTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Proteans/ProteanFormsTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Proteans/ProteanHarnessTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Proteans/ProteanHarnessTest.cs)
