@@ -78,6 +78,11 @@
       guides:
       - AirVent
       - DeviceMonitoringAndControl
+    # WOLFGATE(RMCCore): vents and pipes accept crawlers
+    - type: VentCrawlable
+      travelDirection: South
+    - type: VentEntrance
+    - type: VentExit
 
 - type: entity
   parent: GasUnaryBase
@@ -170,6 +175,11 @@
       guides:
       - AirScrubber
       - DeviceMonitoringAndControl
+    # WOLFGATE(RMCCore): vents and pipes accept crawlers
+    - type: VentCrawlable
+      travelDirection: South
+    - type: VentEntrance
+    - type: VentExit
 
 - type: entity
   parent: GasUnaryBase

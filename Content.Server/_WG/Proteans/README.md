@@ -1,8 +1,8 @@
 # Proteans
 
 Proteans are a nanite-slime species: a swarm of machines around one solid seed. This module is the body,
-its collapse, its plates and being worn so far (PRs B1 to D of the Protean workplan); the puddle and mimic forms come
-in a later PR. The species (`WGProtean`) is not round-start yet, so only admins can spawn one
+its collapse, its plates, being worn and its other shapes (PRs B1 to E of the Protean workplan). The species opens
+at round start in the last PR of the series, which also retires the control units. The species (`WGProtean`) is not round-start yet, so only admins can spawn one
 (`MobWGProtean`).
 
 What a Protean is now:
@@ -68,6 +68,18 @@ What a Protean is now:
   assists, ended when it leaves: movement (7 s, faster, hands held still and no attacking or throwing, 60 s cooldown kept on the Protean across wearings), and
   medical (quicker treatment and carrying; one marked line in `HealingSystem.cs`) or construction (quicker tools), one
   at a time, on until switched off or thin, 0.05 mass a second. A host's plates show the Protean's accent in their seams.
+- Forms (`WGProteanFormsSystem`), each 5 mass, plates in and suit off first, held items and anything larger than
+  Normal in the harness left behind. Puddle: a polymorph into the small slime or spill the player picked, slow, able
+  to crawl vents and to seep under an adjacent door in 5 s (welded doors stop it, the door never opens). The body waits
+  paused, so the form charges its upkeep, a sixteenth while a puddle; running thin gathers it back. A form that is
+  eaten, recycled or deleted brings the body back where it was, with the mind, and collapses it into its seed.
+  Damage goes in and out by share: a shape at what takes it down equals the body at 75, and only what changed while in
+  the shape comes back, so changing heals nothing (`CarryInto`, `CarryBack`; the polymorphs transfer none themselves).
+  An animal shape loses its breath, hunger and thirst and feels no low pressure or cold, as the body doesn't.
+  Animals: ten small mobs through polymorph, picked on the harness's radial menu. Objects: the chameleon projector's
+  disguise, through a hidden `WGProteanMimicProjector` spawned into a container on the Protean, so breaking a copy
+  removes only the copy's own actions; never a person, not from inside a container, its surface crawls on close
+  examine, and a touch, damage, or an attack, shot or throw of its own breaks it and staggers the Protean. A change that would be refused costs nothing.
 - Synthetic and locked there: `biotypeLocked` on the species makes `WGBiotypeRules.Resolve` ignore a stored Organic,
   and the creator greys out the other button.
 - Nanomass is the charge of the seed's battery (0 to 100). `WGNanomassSystem` spends it on upkeep (a full load
@@ -97,10 +109,12 @@ Entry points: `WGProteanSystem` (shared: surgery, hardsuits, examine, seed EMP, 
 `WGProteanComponent`; `WGNanomassSystem` (server: everything that moves mass; `GetMass`, `SetMass`, `TryAbsorb`,
 `SpillSlurry`, `Reclaim`) on `WGNanomassComponent`; `WGProteanCollapseSystem` (`TryCollapse`, `Reform`);
 `WGProteanLookSystem` (profile look, `Shimmer`); `WGProteanHarnessSystem` (`GetHarness`);
-`WGProteanPlatesSystem` (`TryLearn`, `TryShift`); `WGProteanWornSystem` (`TryWear`, `Leave`, `Contact`); `WGProteanDietPrototype` (`wgProteanDiet`) and
+`WGProteanPlatesSystem` (`TryLearn`, `TryShift`); `WGProteanWornSystem` (`TryWear`, `Leave`, `Contact`); `WGProteanFormsSystem` (`TryPuddle`,
+`Gather`, `FinishSeep`, `TrySelectAnimal`); `WGProteanDietPrototype` (`wgProteanDiet`) and
 `WGProteanTraceComponent` for what materials give. Prototypes: `species.yml` (species, speech verb, damage set),
 `body.yml` (body, parts, seed), `mobs.yml` (mob and creator dummy), `nanomass.yml` (diet, slurry, traces, alerts),
-`collapse.yml` (lurch, Freshly reformed, the shimmer emote), `harness.yml` (harness, weave), `worn.yml` (actions, the consent toggle), `shaders.yml`.
+`collapse.yml` (lurch, Freshly reformed, the shimmer emote), `harness.yml` (harness, weave), `worn.yml` (actions, the consent toggle), `forms.yml` (puddles, animal polymorphs, form
+actions), `shaders.yml`.
 Every tuning number is a DataField on those components or prototypes. Strings are in
 `Resources/Locale/en-US/_WG/Proteans/proteans.ftl`; lines Moon hasn't seen sit under its `## Draft` heading.
 
@@ -110,7 +124,7 @@ hardsuits) and `ProteanNanomassTest` (upkeep, absorbing and refusals, feeding, s
 coming back, a held seed, drawing slurry, a lost seed, a seed down a chasm, the profile fields),
 `ProteanHarnessTest` (harness, its steel, spilling on collapse, searching a cuffed one, weave, power, plates) and
 `ProteanWornTest` (wearing, leaving, climbing out, binding, stripping, asking, feeding through the harness, warnings,
-contact, assists).
+contact, assists) and `ProteanFormsTest` (puddle, seep, animals and what they don't feel, damage carried, what breaks a copy).
 
 A new species makes `WolfmedRangeMapTest` fail until the range map is regenerated (`WolfmedRangeMapGenerator`,
 explicit, with `WOLFMED_RANGE_OUT` set).
@@ -127,6 +141,7 @@ explicit, with `WOLFMED_RANGE_OUT` set).
 - [`Content.Server/_WG/Proteans/WGNanomassSystem.Mop.cs`](WGNanomassSystem.Mop.cs)
 - [`Content.Server/_WG/Proteans/WGProteanAskEui.cs`](WGProteanAskEui.cs)
 - [`Content.Server/_WG/Proteans/WGProteanCollapseSystem.cs`](WGProteanCollapseSystem.cs)
+- [`Content.Server/_WG/Proteans/WGProteanFormsSystem.cs`](WGProteanFormsSystem.cs)
 - [`Content.Server/_WG/Proteans/WGProteanGlowComponent.cs`](WGProteanGlowComponent.cs)
 - [`Content.Server/_WG/Proteans/WGProteanHarnessSystem.cs`](WGProteanHarnessSystem.cs)
 - [`Content.Server/_WG/Proteans/WGProteanHarnessSystem.Search.cs`](WGProteanHarnessSystem.Search.cs)
@@ -147,6 +162,7 @@ explicit, with `WOLFMED_RANGE_OUT` set).
 - [`Content.Shared/_WG/Proteans/WGProteanDietPrototype.cs`](../../../Content.Shared/_WG/Proteans/WGProteanDietPrototype.cs)
 - [`Content.Shared/_WG/Proteans/WGProteanDormantComponent.cs`](../../../Content.Shared/_WG/Proteans/WGProteanDormantComponent.cs)
 - [`Content.Shared/_WG/Proteans/WGProteanEvents.cs`](../../../Content.Shared/_WG/Proteans/WGProteanEvents.cs)
+- [`Content.Shared/_WG/Proteans/WGProteanFormsComponent.cs`](../../../Content.Shared/_WG/Proteans/WGProteanFormsComponent.cs)
 - [`Content.Shared/_WG/Proteans/WGProteanHarnessComponent.cs`](../../../Content.Shared/_WG/Proteans/WGProteanHarnessComponent.cs)
 - [`Content.Shared/_WG/Proteans/WGProteanPatternsComponent.cs`](../../../Content.Shared/_WG/Proteans/WGProteanPatternsComponent.cs)
 - [`Content.Shared/_WG/Proteans/WGProteanSearcherComponent.cs`](../../../Content.Shared/_WG/Proteans/WGProteanSearcherComponent.cs)
@@ -168,6 +184,7 @@ explicit, with `WOLFMED_RANGE_OUT` set).
 - [`Content.IntegrationTests/Tests/_WG/Proteans/ProteanArmourTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Proteans/ProteanArmourTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Proteans/ProteanBodyTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Proteans/ProteanBodyTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Proteans/ProteanCollapseTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Proteans/ProteanCollapseTest.cs)
+- [`Content.IntegrationTests/Tests/_WG/Proteans/ProteanFormsTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Proteans/ProteanFormsTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Proteans/ProteanHarnessTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Proteans/ProteanHarnessTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Proteans/ProteanNanomassTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Proteans/ProteanNanomassTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Proteans/ProteanWornTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Proteans/ProteanWornTest.cs)
@@ -176,6 +193,7 @@ explicit, with `WOLFMED_RANGE_OUT` set).
 
 - [`Resources/Prototypes/_WG/Proteans/body.yml`](../../../Resources/Prototypes/_WG/Proteans/body.yml)
 - [`Resources/Prototypes/_WG/Proteans/collapse.yml`](../../../Resources/Prototypes/_WG/Proteans/collapse.yml)
+- [`Resources/Prototypes/_WG/Proteans/forms.yml`](../../../Resources/Prototypes/_WG/Proteans/forms.yml)
 - [`Resources/Prototypes/_WG/Proteans/harness.yml`](../../../Resources/Prototypes/_WG/Proteans/harness.yml)
 - [`Resources/Prototypes/_WG/Proteans/mobs.yml`](../../../Resources/Prototypes/_WG/Proteans/mobs.yml)
 - [`Resources/Prototypes/_WG/Proteans/nanomass.yml`](../../../Resources/Prototypes/_WG/Proteans/nanomass.yml)
