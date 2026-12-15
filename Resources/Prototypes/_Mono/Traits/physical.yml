@@ -181,6 +181,7 @@
       consumptionSpeedMultiplier: 2.0
 
 - type: trait
+  # WOLFGATE(Traits): renamed due to misspelling (Spinarette)
   id: BionicSpinneret
   name: trait-bionic-spinneret-name
   description: trait-bionic-spinneret-desc

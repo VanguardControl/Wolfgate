@@ -14,10 +14,10 @@
   canRotate: false
   canBuildInImpassable: false
   entityWhitelist:
-    #tags:
-    #- SpiderCraft
+    tags:
+    - SpiderCraft
     components:
-    - Sericulture
+    - Sericulture #Wolfgate
   conditions:
     - !type:TileNotBlocked
 
@@ -37,10 +37,10 @@
   canRotate: false
   canBuildInImpassable: false
   entityWhitelist:
-    #tags:
-    #- SpiderCraft
+    tags:
+    - SpiderCraft
     components:
-    - Sericulture
+    - Sericulture #Wolfgate
   conditions:
     - !type:TileNotBlocked
 
@@ -60,10 +60,10 @@
   canRotate: false
   canBuildInImpassable: false
   entityWhitelist:
-    #tags:
-    #- SpiderCraft
+    tags:
+    - SpiderCraft
     components:
-    - Sericulture
+    - Sericulture #Wolfgate
   conditions:
     - !type:TileNotBlocked
 
@@ -82,8 +82,8 @@
   placementMode: SnapgridCenter
   canBuildInImpassable: false
   entityWhitelist:
-    #tags:
-    #- SpiderCraft
+    tags:
+    - SpiderCraft
     components:
     - Sericulture
 
@@ -103,8 +103,8 @@
   canRotate: false
   canBuildInImpassable: false
   entityWhitelist:
-    #tags:
-    #- SpiderCraft
+    tags:
+    - SpiderCraft
     components:
     - Sericulture
 
@@ -123,10 +123,10 @@
   placementMode: SnapgridCenter
   canBuildInImpassable: false
   entityWhitelist:
-    #tags:
-    #- SpiderCraft
+    tags:
+    - SpiderCraft
     components:
-    - Sericulture
+    - Sericulture #Wolfgate
   conditions:
     - !type:TileNotBlocked
 
@@ -146,9 +146,9 @@
   canRotate: false
   canBuildInImpassable: false
   entityWhitelist:
-    #tags:
-    #- SpiderCraft
+    tags:
+    - SpiderCraft
     components:
-    - Sericulture
+    - Sericulture #Wolfgate
   conditions:
     - !type:TileNotBlocked
