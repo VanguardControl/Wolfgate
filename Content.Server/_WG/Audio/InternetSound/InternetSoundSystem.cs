@@ -87,6 +87,9 @@ public sealed partial class InternetSoundSystem : EntitySystem
         public int Id;
         public string Title = string.Empty;
 
+        /// <summary>The link it was played from, given to listeners unless the play is stealthed.</summary>
+        public string Url = string.Empty;
+
         /// <summary>Who asked for it, for the admin window and the logs.</summary>
         public string Requester = string.Empty;
 
@@ -312,6 +315,7 @@ public sealed partial class InternetSoundSystem : EntitySystem
         {
             Id = id,
             Title = uri.AbsoluteUri,
+            Url = uri.AbsoluteUri,
             Requester = requester,
             Stealth = stealth,
             Grid = grid,
