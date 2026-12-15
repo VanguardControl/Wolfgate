@@ -14,8 +14,10 @@
   canRotate: false
   canBuildInImpassable: false
   entityWhitelist:
-    tags:
-    - SpiderCraft
+    #tags:
+    #- SpiderCraft
+    components:
+    - Sericulture
   conditions:
     - !type:TileNotBlocked
 
@@ -35,8 +37,10 @@
   canRotate: false
   canBuildInImpassable: false
   entityWhitelist:
-    tags:
-    - SpiderCraft
+    #tags:
+    #- SpiderCraft
+    components:
+    - Sericulture
   conditions:
     - !type:TileNotBlocked
 
@@ -56,8 +60,10 @@
   canRotate: false
   canBuildInImpassable: false
   entityWhitelist:
-    tags:
-    - SpiderCraft
+    #tags:
+    #- SpiderCraft
+    components:
+    - Sericulture
   conditions:
     - !type:TileNotBlocked
 
@@ -76,8 +82,10 @@
   placementMode: SnapgridCenter
   canBuildInImpassable: false
   entityWhitelist:
-    tags:
-    - SpiderCraft
+    #tags:
+    #- SpiderCraft
+    components:
+    - Sericulture
 
 - type: construction
   name: web crate
@@ -95,8 +103,10 @@
   canRotate: false
   canBuildInImpassable: false
   entityWhitelist:
-    tags:
-    - SpiderCraft
+    #tags:
+    #- SpiderCraft
+    components:
+    - Sericulture
 
 - type: construction
   name: web door
@@ -113,8 +123,10 @@
   placementMode: SnapgridCenter
   canBuildInImpassable: false
   entityWhitelist:
-    tags:
-    - SpiderCraft
+    #tags:
+    #- SpiderCraft
+    components:
+    - Sericulture
   conditions:
     - !type:TileNotBlocked
 
@@ -134,7 +146,9 @@
   canRotate: false
   canBuildInImpassable: false
   entityWhitelist:
-    tags:
-    - SpiderCraft
+    #tags:
+    #- SpiderCraft
+    components:
+    - Sericulture
   conditions:
     - !type:TileNotBlocked

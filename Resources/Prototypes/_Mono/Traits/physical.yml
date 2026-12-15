@@ -181,9 +181,9 @@
       consumptionSpeedMultiplier: 2.0
 
 - type: trait
-  id: BionicSpinarette
-  name: trait-bionic-spinarette-name
-  description: trait-bionic-spinarette-desc
+  id: BionicSpinneret
+  name: trait-bionic-spinneret-name
+  description: trait-bionic-spinneret-desc
   category: Physical
   cost: 2
 # WOLFGATE(Biotype): synthetic bodies can't take this, whatever the species

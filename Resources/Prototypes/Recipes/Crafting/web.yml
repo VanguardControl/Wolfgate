@@ -7,8 +7,10 @@
   category: construction-category-tiles
   description: "Nice and smooth."
   entityWhitelist:
-    tags:
-    - SpiderCraft
+    #tags:
+    #- SpiderCraft
+    components:
+    - Sericulture
   icon:
     sprite: Objects/Tiles/web.rsi
     state: icon
@@ -23,8 +25,10 @@
   category: construction-category-clothing
   description: "Surprisingly warm and durable."
   entityWhitelist:
-    tags:
-    - SpiderCraft
+    #tags:
+    #- SpiderCraft
+    components:
+    - Sericulture
   icon:
     sprite: Clothing/OuterClothing/WinterCoats/coatweb.rsi
     state: icon
@@ -39,8 +43,10 @@
   category: construction-category-clothing
   description: "At least it's something."
   entityWhitelist:
-    tags:
-    - SpiderCraft
+    #tags:
+    #- SpiderCraft
+    components:
+    - Sericulture
   icon:
     sprite: Clothing/Uniforms/Jumpsuit/web.rsi
     state: icon
@@ -55,8 +61,10 @@
   category: construction-category-clothing
   description: "At least it's something."
   entityWhitelist:
-    tags:
-    - SpiderCraft
+    #tags:
+    #- SpiderCraft
+    components:
+    - Sericulture
   icon:
     sprite: Clothing/Uniforms/Jumpskirt/web.rsi
     state: icon
@@ -71,8 +79,10 @@
   category: construction-category-materials
   description: "Feels just like cloth, strangely enough."
   entityWhitelist:
-    tags:
-    - SpiderCraft
+    #tags:
+    #- SpiderCraft
+    components:
+    - Sericulture
   icon:
     sprite: Objects/Materials/materials.rsi
     state: cloth_3
@@ -87,8 +97,10 @@
   category: construction-category-clothing
   description: "It's thick enough to handle a few blows, but probably not heat."
   entityWhitelist:
-    tags:
-    - SpiderCraft
+    #tags:
+    #- SpiderCraft
+    components:
+    - Sericulture
   icon:
     sprite: Objects/Weapons/Melee/web-shield.rsi
     state: icon
@@ -103,8 +115,10 @@
   category: construction-category-clothing
   description: "Tightly woven web should protect against the cold"
   entityWhitelist:
-    tags:
-    - SpiderCraft
+    #tags:
+    #- SpiderCraft
+    components:
+    - Sericulture
   icon:
     sprite: Clothing/Shoes/Boots/winterbootsweb.rsi
     state: icon
@@ -119,8 +133,10 @@
   category: construction-category-clothing
   description: "Strong web cocoon used to restrain criminal or preys, its also prevent rotting."
   entityWhitelist:
-    tags:
-    - SpiderCraft
+    #tags:
+    #- SpiderCraft
+    components:
+    - Sericulture
   icon:
     sprite: Clothing/OuterClothing/Misc/webcocoon.rsi
     state: cocoon
