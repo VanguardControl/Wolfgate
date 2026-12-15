@@ -4,8 +4,8 @@ meta:
   engineVersion: 291.0.4
   forkId: wolfgate-mapping
   forkVersion: 20261124-142757-5bcd597-tm740-b8438d08
-  time: 12/15/2026 23:40:53
-  entityCount: 619
+  time: 12/15/2026 23:54:19
+  entityCount: 622
 maps: []
 grids:
 - 1
@@ -510,12 +510,18 @@ entities:
       - 212
       - 256
       - 253
+      - 8
   - uid: 3
     components:
     - type: Transform
       parent: 1
       rot: 1.5707963267948966 rad
       pos: -2.5,0.5
+    - type: DeviceList
+      devices:
+      - 462
+      - 622
+      - 183
   - uid: 4
     components:
     - type: Transform
@@ -527,6 +533,7 @@ entities:
       - 211
       - 212
       - 252
+      - 82
   - uid: 5
     components:
     - type: Transform
@@ -538,6 +545,7 @@ entities:
       - 211
       - 255
       - 258
+      - 499
 - proto: AirlockExternalGlassNfsdLocked
   entities:
   - uid: 6
@@ -577,6 +585,37 @@ entities:
     - type: Transform
       parent: 1
       pos: -0.5,-10.5
+- proto: AirSensor
+  entities:
+  - uid: 8
+    components:
+    - type: Transform
+      parent: 1
+      pos: -3.5,-2.5
+    - type: DeviceNetwork
+      deviceLists:
+      - 2
+  - uid: 298
+    components:
+    - type: Transform
+      parent: 1
+      pos: -1.5,-7.5
+  - uid: 499
+    components:
+    - type: Transform
+      parent: 1
+      pos: 4.5,-3.5
+    - type: DeviceNetwork
+      deviceLists:
+      - 5
+  - uid: 622
+    components:
+    - type: Transform
+      parent: 1
+      pos: 0.5,-0.5
+    - type: DeviceNetwork
+      deviceLists:
+      - 3
 - proto: AmmoLoader
   entities:
   - uid: 12
@@ -2177,6 +2216,9 @@ entities:
     - type: Transform
       parent: 1
       pos: -1.5,0.5
+    - type: DeviceNetwork
+      deviceLists:
+      - 3
     - type: AtmosPipeColor
       color: '#03FCD3FF'
   - uid: 252
@@ -2222,6 +2264,7 @@ entities:
     - type: DeviceNetwork
       deviceLists:
       - invalid
+      - 4
     - type: AtmosPipeColor
       color: '#990000FF'
   - uid: 256
@@ -2255,20 +2298,9 @@ entities:
       parent: 1
       rot: 1.5707963267948966 rad
       pos: -1.5,-0.5
-  - uid: 499
-    components:
-    - type: Transform
-      parent: 1
-      rot: -4.71238898038469 rad
-      pos: -1.5,-0.5
-      anchored: False
-    - type: Physics
-      bodyType: Dynamic
     - type: DeviceNetwork
       deviceLists:
-      - invalid
-    - type: AtmosPipeColor
-      color: '#DD0075FF'
+      - 3
 - proto: GeneratorCRPinchShuttle
   entities:
   - uid: 257
@@ -3828,26 +3860,16 @@ entities:
       pos: -2.5,7.5
 - proto: WallReinforced
   entities:
-  - uid: 8
-    components:
-    - type: Transform
-      parent: 1
-      pos: 5.5,-0.5
-  - uid: 298
-    components:
-    - type: Transform
-      parent: 1
-      pos: 1.5,2.5
   - uid: 321
     components:
     - type: Transform
       parent: 1
-      pos: -1.5,3.5
+      pos: 5.5,-0.5
   - uid: 373
     components:
     - type: Transform
       parent: 1
-      pos: 1.5,3.5
+      pos: 1.5,2.5
   - uid: 374
     components:
     - type: Transform
@@ -3872,7 +3894,7 @@ entities:
     components:
     - type: Transform
       parent: 1
-      pos: 3.5,0.5
+      pos: -1.5,3.5
   - uid: 392
     components:
     - type: Transform
@@ -3882,12 +3904,12 @@ entities:
     components:
     - type: Transform
       parent: 1
-      pos: -2.5,3.5
+      pos: 1.5,3.5
   - uid: 394
     components:
     - type: Transform
       parent: 1
-      pos: -4.5,1.5
+      pos: 3.5,0.5
   - uid: 396
     components:
     - type: Transform
@@ -3897,7 +3919,7 @@ entities:
     components:
     - type: Transform
       parent: 1
-      pos: -4.5,0.5
+      pos: -2.5,3.5
   - uid: 406
     components:
     - type: Transform
@@ -3907,17 +3929,17 @@ entities:
     components:
     - type: Transform
       parent: 1
-      pos: -0.5,3.5
+      pos: -4.5,1.5
   - uid: 408
     components:
     - type: Transform
       parent: 1
-      pos: 0.5,3.5
+      pos: -4.5,0.5
   - uid: 421
     components:
     - type: Transform
       parent: 1
-      pos: -2.5,2.5
+      pos: -0.5,3.5
   - uid: 426
     components:
     - type: Transform
@@ -3932,7 +3954,7 @@ entities:
     components:
     - type: Transform
       parent: 1
-      pos: 2.5,1.5
+      pos: 0.5,3.5
   - uid: 430
     components:
     - type: Transform
@@ -3948,7 +3970,7 @@ entities:
     components:
     - type: Transform
       parent: 1
-      pos: 3.5,1.5
+      pos: -2.5,2.5
   - uid: 452
     components:
     - type: Transform
@@ -4055,6 +4077,16 @@ entities:
     - type: Transform
       parent: 1
       pos: 1.5,0.5
+  - uid: 490
+    components:
+    - type: Transform
+      parent: 1
+      pos: 2.5,1.5
+  - uid: 496
+    components:
+    - type: Transform
+      parent: 1
+      pos: 3.5,1.5
   - uid: 497
     components:
     - type: Transform
