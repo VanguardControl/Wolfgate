@@ -17,7 +17,7 @@
     tags:
     - SpiderCraft
     components:
-    - Sericulture #Wolfgate
+    - Sericulture # WOLFGATE(Traits): lets Bionic Spinneret characters craft web items
   conditions:
     - !type:TileNotBlocked
 
@@ -40,7 +40,7 @@
     tags:
     - SpiderCraft
     components:
-    - Sericulture #Wolfgate
+    - Sericulture # WOLFGATE(Traits): lets Bionic Spinneret characters craft web items
   conditions:
     - !type:TileNotBlocked
 
@@ -63,7 +63,7 @@
     tags:
     - SpiderCraft
     components:
-    - Sericulture #Wolfgate
+    - Sericulture # WOLFGATE(Traits): lets Bionic Spinneret characters craft web items
   conditions:
     - !type:TileNotBlocked
 
@@ -126,7 +126,7 @@
     tags:
     - SpiderCraft
     components:
-    - Sericulture #Wolfgate
+    - Sericulture # WOLFGATE(Traits): lets Bionic Spinneret characters craft web items
   conditions:
     - !type:TileNotBlocked
 
@@ -149,6 +149,6 @@
     tags:
     - SpiderCraft
     components:
-    - Sericulture #Wolfgate
+    - Sericulture # WOLFGATE(Traits): lets Bionic Spinneret characters craft web items
   conditions:
     - !type:TileNotBlocked
