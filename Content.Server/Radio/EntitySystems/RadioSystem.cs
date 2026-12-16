@@ -141,6 +141,8 @@ public sealed partial class RadioSystem : EntitySystem
         if (!_messages.Add(message))
             return;
 
+        var wgShortbandLink = WgShortbandLink(messageSource, channel); // WOLFGATE(Shortband): capture the speaker's grid before transforms
+
         var evt = new TransformSpeakerNameEvent(messageSource, MetaData(messageSource).EntityName);
         evt.FromRadio = true; // Mono/Crescent - Chatranks
         RaiseLocalEvent(messageSource, evt);
@@ -185,7 +187,10 @@ public sealed partial class RadioSystem : EntitySystem
         //     ("channel", channelText), // Frontier: $"\\[{channel.LocalizedName}\\]"<channelText
         //     ("name", name),
         //     ("message", content));
-        var wrappedMessage = WrapRadioMessage(messageSource, channel, name, content, language, false); // Einstein Engines - Language
+        // WOLFGATE(Shortband) START: add the origin beside the channel
+        // var wrappedMessage = WrapRadioMessage(messageSource, channel, name, content, language, false); // Einstein Engines - Language
+        var wrappedMessage = WrapRadioMessage(messageSource, channel, name, content, language, false, wgShortbandLink);
+        // WOLFGATE END
 
         // most radios are relayed to chat, so lets parse the chat message beforehand
         // var chat = new ChatMessage(
@@ -203,7 +208,10 @@ public sealed partial class RadioSystem : EntitySystem
         var obfuscated = _language.ObfuscateSpeech(content, language);
         // WOLFGATE(ChatFormatting): emphasis delimiters convert to BBCode after obfuscation
         obfuscated = ChatSystem.ConvertCustomEmphasisToBBCode(obfuscated);
-        var obfuscatedWrapped = WrapRadioMessage(messageSource, channel, name, obfuscated, language, true);
+        // WOLFGATE(Shortband) START: preserve the origin for unfamiliar languages
+        // var obfuscatedWrapped = WrapRadioMessage(messageSource, channel, name, obfuscated, language, true);
+        var obfuscatedWrapped = WrapRadioMessage(messageSource, channel, name, obfuscated, language, true, wgShortbandLink);
+        // WOLFGATE END
         var notUdsMsg = new ChatMessage(ChatChannel.Radio, obfuscated, obfuscatedWrapped, NetEntity.Invalid, null);
         var ev = new RadioReceiveEvent(messageSource, channel, msg, notUdsMsg, language, radioSource, message); // WOLFGATE(ChatFormatting): the raw words, for speakers
         // Einstein Engines - Language end
@@ -292,7 +300,11 @@ public sealed partial class RadioSystem : EntitySystem
         string name,
         string message,
         LanguagePrototype language,
-        bool obfuscated)
+        // WOLFGATE(Shortband) START: pass the transmission-time origin into the wrap
+        // bool obfuscated)
+        bool obfuscated,
+        string? wgShortbandLink)
+        // WOLFGATE END
     {
         // TODO: code duplication with ChatSystem.WrapMessage
         var speech = _chat.GetSpeechVerb(source, message);
@@ -321,7 +333,10 @@ public sealed partial class RadioSystem : EntitySystem
             ("fontType", languageFont ?? chatFont?.Font ?? speech.FontId), // WOLFGATE(ChatFont): the speaker's picked font, under a language's own
             ("fontSize", WGChatFontRules.ScaleSize(language.SpeechOverride.FontSize ?? speech.FontSize, chatFont)), // WOLFGATE(ChatFont): the picked font's size scale
             ("verb", _chat.WgSpeechActionVerb(source) ?? Loc.GetString(_random.Pick(speech.SpeechVerbStrings))), // WOLFGATE(EmoteSpeech): an action typed before the words takes the verb's place
-            ("channel", $"\\[{WGCrewChannelName(source, channel)}\\]"), // WOLFGATE(RoundSetup): show the private crew channel name
+            // WOLFGATE(Shortband) START: origin follows the channel
+            // ("channel", $"\\[{WGCrewChannelName(source, channel)}\\]"), // WOLFGATE(RoundSetup): show the private crew channel name
+            ("channel", WgShortbandChannel($"\\[{WGCrewChannelName(source, channel)}\\]", wgShortbandLink)),
+            // WOLFGATE END
             ("name", namestring),
             ("message", message));
     }

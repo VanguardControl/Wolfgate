@@ -62,6 +62,7 @@ public partial class ChatBox : UIWidget
         _coalescence = _cfg.GetCVar(CCVars.CoalesceIdenticalMessages); // i am uncomfortable calling repopulate on chatbox in its ctor, even though it worked in testing i'll still err on the side of caution
         _cfg.OnValueChanged(CCVars.CoalesceIdenticalMessages, UpdateCoalescence, false); // eplicitly false to underline the above comment
         // WD EDIT END
+        WgSubscribeShortbandOrigin(); // WOLFGATE(Shortband): refresh existing messages when the preference changes
     }
 
     private void UpdateCoalescence(bool value) { _coalescence = value; Repopulate(); } // WD EDIT
@@ -280,5 +281,6 @@ public partial class ChatBox : UIWidget
         ChatInput.Input.OnTextChanged -= OnTextChanged;
         ChatInput.ChannelSelector.OnChannelSelect -= OnChannelSelect;
         _cfg.UnsubValueChanged(CCVars.CoalesceIdenticalMessages, UpdateCoalescence); // WD EDIT
+        WgUnsubscribeShortbandOrigin(); // WOLFGATE(Shortband): remove the preference listener
     }
 }

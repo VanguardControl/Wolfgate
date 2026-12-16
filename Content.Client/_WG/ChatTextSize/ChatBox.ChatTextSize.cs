@@ -1,5 +1,6 @@
 using System.Linq;
 using Content.Client._WG.ChatTextSize;
+using Content.Client._WG.Shortband;
 using Content.Client.Stylesheets;
 using Content.Shared._WG.ChatTextSize;
 using Robust.Client.Graphics;
@@ -46,7 +47,10 @@ public partial class ChatBox
 
         Contents.Stylesheet = null;
         if (sheet == null || size <= 0 && spacing <= 0)
+        {
+            WgInvalidateShortbandLabelMeasures();
             return;
+        }
 
         Font font;
         if (size > 0)
@@ -68,6 +72,24 @@ public partial class ChatBox
         var rule = new StyleRule(
             new SelectorElement(typeof(OutputPanel), new[] { WgTextSizeClass }, null, null),
             new[] { new StyleProperty("font", font) });
-        Contents.Stylesheet = new Stylesheet(sheet.Rules.Append(rule).ToList());
+        var rules = sheet.Rules.Append(rule);
+        if (size > 0)
+        {
+            rules = rules.Append(new StyleRule(
+                new SelectorElement(typeof(Label), new[] { WGShortbandLinkTag.StyleClass }, null, null),
+                new[] { new StyleProperty(Label.StylePropertyFont, font) }));
+        }
+
+        Contents.Stylesheet = new Stylesheet(rules.ToList());
+        WgInvalidateShortbandLabelMeasures();
+    }
+
+    private void WgInvalidateShortbandLabelMeasures()
+    {
+        foreach (var label in Contents.Children.OfType<Label>())
+        {
+            if (label.HasStyleClass(WGShortbandLinkTag.StyleClass))
+                label.InvalidateMeasure();
+        }
     }
 }
