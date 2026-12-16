@@ -270,3 +270,123 @@
         reagents:
         - ReagentId: Amatoxin
           Quantity: 10
+
+#luca
+- type: entity
+  parent: PlushieHuman
+  id: PPlushieLuca
+  name: doomed plushie
+  description: This thing looks exhausted. Somehow, you get the impression he is part of several minorities.
+  components:
+  - type: Sprite
+    sprite: _Priv/Entities/Objects/Fun/lucaplush.rsi
+    state: icon
+  - type: Clothing
+    sprite: _Priv/Entities/Objects/Fun/lucaplush.rsi
+    quickEquip: false
+    slots:
+    - HEAD
+    inhandVisuals:
+      left:
+      - sprite: _Priv/Entities/Objects/Fun/lucaplush.rsi
+      - state: inhand-left
+      right:
+      - sprite: _Priv/Entities/Objects/Fun/lucaplush.rsi
+      - state: inhand-right
+   - type: SolutionContainerManager
+    solutions:
+      food:
+        maxVol: 20
+        reagents:
+        - ReagentId: Gestalzitine
+          Quantity: 10
+
+#lynn
+- type: entity
+  parent: PlushieHuman
+  id: PPlushieLynn
+  name: darling plushie
+  description: Despite everything, she smiles brightly. Anything you tell her falls flat on an indifferent grin.
+  components:
+  - type: Sprite
+    sprite: _Priv/Entities/Objects/Fun/lynnplush.rsi
+    state: icon
+  - type: Clothing
+    sprite: _Priv/Entities/Objects/Fun/lynnplush.rsi
+    quickEquip: false
+    slots:
+    - HEAD
+    inhandVisuals:
+      left:
+      - sprite: _Priv/Entities/Objects/Fun/lynnplush.rsi
+      - state: inhand-left
+      right:
+      - sprite: _Priv/Entities/Objects/Fun/lynnplush.rsi
+      - state: inhand-right
+   - type: SolutionContainerManager
+    solutions:
+      food:
+        maxVol: 20
+        reagents:
+        - ReagentId: Laughter
+          Quantity: 10
+
+#hale
+- type: entity
+  parent: PlushieHuman
+  id: PPlushieHale
+  name: devout plushie
+  description: However hard you press into this plushie, your force doesn't leave a mark. Is this supposed to be a pirate...?
+  components:
+  - type: Sprite
+    sprite: _Priv/Entities/Objects/Fun/haleplush.rsi
+    state: icon
+  - type: Clothing
+    sprite: _Priv/Entities/Objects/Fun/haleplush.rsi
+    quickEquip: false
+    slots:
+    - HEAD
+    inhandVisuals:
+      left:
+      - sprite: _Priv/Entities/Objects/Fun/haleplush.rsi
+      - state: inhand-left
+      right:
+      - sprite: _Priv/Entities/Objects/Fun/haleplush.rsi
+      - state: inhand-right
+   - type: SolutionContainerManager
+    solutions:
+      food:
+        maxVol: 20
+        reagents:
+        - ReagentId: Heroin
+          Quantity: 10
+
+#nico
+- type: entity
+  parent: PlushieHuman
+  id: PPlushieNico
+  name: dissolute plushie
+  description: You get the willies just looking at this plushie. It radiates filial piety. Repulsive.
+  components:
+  - type: Sprite
+    sprite: _Priv/Entities/Objects/Fun/nicoplush.rsi
+    state: icon
+  - type: Clothing
+    sprite: _Priv/Entities/Objects/Fun/nicoplush.rsi
+    quickEquip: false
+    slots:
+    - HEAD
+    inhandVisuals:
+      left:
+      - sprite: _Priv/Entities/Objects/Fun/nicoplush.rsi
+      - state: inhand-left
+      right:
+      - sprite: _Priv/Entities/Objects/Fun/nicoplush.rsi
+      - state: inhand-right
+   - type: SolutionContainerManager
+    solutions:
+      food:
+        maxVol: 20
+        reagents:
+        - ReagentId: Ammonia
+          Quantity: 10
