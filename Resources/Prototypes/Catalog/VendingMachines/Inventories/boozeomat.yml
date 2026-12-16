@@ -58,9 +58,11 @@
     DrinkCaramelBottleFull: 3 # Caramel for ice cream stuff
     GlassChoppedNuts: 5 # Metaglass of chopped nuts; Here as a stop-gap until we make pistachios growable
     # End DeltaV additions
+    WGNeurowareStickBooze: 5 # WOLFGATE(WolfChem): a synthetic drinks from a stick
   contrabandInventory:
     EthanolChemistryBottle: 3
     DrinkBottleOfNothingFull: 1
+    WGNeurowareStickBoozeRotgut: 2 # WOLFGATE(WolfChem): a synthetic drinks from a stick
     DrinkCumBottleFull: 1 # Priv
     DrinkPremiumGinBottleFull: 1 # Priv
   emaggedInventory:
@@ -71,4 +73,5 @@
     DrinkPremiumTequilaBottleFull: 1 # Frontier
     DrinkPremiumVodkaBottleFull: 1 # Frontier
     DrinkPremiumWhiskeyBottleFull: 1 # Frontier
+    WGNeurowareStickBoozeReserve: 1 # WOLFGATE(WolfChem): a synthetic drinks from a stick
     DrinkPremiumVermouthBottleFull: 1 # Priv
