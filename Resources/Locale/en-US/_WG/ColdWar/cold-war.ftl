@@ -4,7 +4,6 @@ wg-cold-war-ceasefire-withdrawn = Attention! The {$faction} has withdrawn its of
 wg-cold-war-declarator-cooldown = The declarator is recharging. Ready in {$seconds} seconds.
 wg-cold-war-declarator-unlinked = War declaration failed: No uplink
 
-guide-entry-wg-rule-conflict-five-declaring-war = Conflict Rule 5 - Breaking the Accord
 guide-entry-wg-pdv-standing-orders = Standing Orders
 
 wg-escalation-preset-title = Escalation (TSF|PDV, 3hr)

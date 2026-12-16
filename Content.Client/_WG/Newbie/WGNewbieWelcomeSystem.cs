@@ -15,7 +15,7 @@ namespace Content.Client._WG.Newbie;
 /// </summary>
 public sealed partial class WGNewbieWelcomeSystem : EntitySystem
 {
-    private static readonly ProtoId<GuideEntryPrototype> RuleEntry = "WGRuleConflictSixNewPlayers";
+    private static readonly ProtoId<GuideEntryPrototype> RuleEntry = "WGRuleWG13";
 
     [Dependency] private IConfigurationManager _cfg = default!;
     [Dependency] private IUserInterfaceManager _ui = default!;
