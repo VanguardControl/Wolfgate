@@ -39,3 +39,45 @@
   files:
   - /Audio/Voice/Human/malescream_2.ogg
   - /Audio/Voice/Human/malescream_5.ogg
+
+- type: soundCollection
+  id: LynnActivate
+  files:
+  - /Audio/_Priv/Voice/lynnplush_activate1.ogg
+  - /Audio/_Priv/Voice/lynnplush_activate2.ogg
+  - /Audio/_Priv/Voice/lynnplush_activate3.ogg
+
+- type: soundCollection
+  id: LynnCollide
+  files:
+  - /Audio/_Priv/Voice/lynnplush_collide1.ogg
+  - /Audio/_Priv/Voice/lynnplush_collide2.ogg
+
+- type: soundCollection
+  id: LynnHit
+  files:
+  - /Audio/_Priv/Voice/lynnplush_hit1.ogg
+  - /Audio/_Priv/Voice/lynnplush_hit2.ogg
+  - /Audio/_Priv/Voice/lynnplush_hit3.ogg
+  - /Audio/_Priv/Voice/lynnplush_hit4.ogg
+  - /Audio/_Priv/Voice/lynnplush_hit5.ogg
+  - /Audio/_Priv/Voice/lynnplush_hit6.ogg
+
+- type: soundCollection
+  id: LynnLand
+  files:
+  - /Audio/_Priv/Voice/lynnplush_land1.ogg
+  - /Audio/_Priv/Voice/lynnplush_land2.ogg
+
+- type: soundCollection
+  id: LynnUse
+  files:
+  - /Audio/_Priv/Voice/lynnplush_use1.ogg
+  - /Audio/_Priv/Voice/lynnplush_use2.ogg
+  - /Audio/_Priv/Voice/lynnplush_use3.ogg
+
+- type: soundCollection
+  id: LucaNoises
+  files:
+  - /Audio/_Priv/Voice/lucaplush1.ogg
+  - /Audio/_Priv/Voice/lucaplush2.ogg
