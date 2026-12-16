@@ -151,6 +151,7 @@ public sealed partial class RadioSystem : EntitySystem
         message = transformEv.Message;
         messageSource = transformEv.MessageSource;
         // End Frontier
+        WgTagShipName(ref transformEv); // WOLFGATE(Shuttles): shortband calls from a player ship carry its name
 
         var name = transformEv.Name; // Frontier: evt.VoiceName<transformEv.Name
         name = FormattedMessage.EscapeText(name);
@@ -329,7 +330,7 @@ public sealed partial class RadioSystem : EntitySystem
     /// <inheritdoc cref="TelecomServerComponent"/>
     private bool HasActiveServer(MapId mapId, string channelId)
     {
-        var servers = EntityQuery<TelecomServerComponent, EncryptionKeyHolderComponent, ApcPowerReceiverComponent, TransformComponent>();
+        var servers = EntityQuery<TelecomServerComponent, EncryptionKeyHolderComponent, ApcPowerReceiverComponent, TransformComponent>(true); // WOLFGATE(ColdStorage): a server on a station in stasis still relays
         foreach (var (_, keys, power, transform) in servers)
         {
             if (transform.MapID == mapId &&

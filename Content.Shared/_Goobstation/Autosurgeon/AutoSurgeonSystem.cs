@@ -86,6 +86,14 @@ public sealed partial class AutoSurgeonSystem : EntitySystem // WOLFGATE(Augment
         // Handle replacing the part
         if (ent.Comp.NewPartProto != null)
         {
+            // WOLFGATE(BioAugments) START: mutations may have changed during the procedure
+            if (WgRefusesBio(ent, args.Target.Value, args.Target.Value))
+            {
+                _audio.Stop(ent.Comp.ActiveSound);
+                return;
+            }
+            // WOLFGATE END
+
             var parent = _body.GetBodyChildrenOfType(args.Target.Value, ent.Comp.TargetBodyPart, symmetry: ent.Comp.TargetBodyPartSymmetry)
                 .FirstOrDefault()
                 .Id;
@@ -269,8 +277,16 @@ public sealed partial class AutoSurgeonSystem : EntitySystem // WOLFGATE(Augment
         foreach (var (name, data) in comps)
         {
             var newComp = (Component)_componentFactory.GetComponent(name);
+            // WOLFGATE(Augments) START: an implant's damage buff joins the one a trait or a drug gave
+            // if (HasComp(ent, newComp.GetType()))
+            //     continue;
             if (HasComp(ent, newComp.GetType()))
+            {
+                if (_wgDamageBuffs.Merge(ent, data.Component))
+                    result.Add(name, data);
                 continue;
+            }
+            // WOLFGATE END
 
             newComp.Owner = ent;
             object? temp = newComp;
