@@ -277,6 +277,7 @@ namespace Content.Server.Cargo.Systems
                 var tax = (int)Math.Floor(cost * taxCoeff);
                 _bank.TrySectorDeposit(account, tax, LedgerEntryType.CargoTax);
             }
+            using var ledgerReason = EntityManager.System<Content.Server._WG.BankLedger.WGBankLedgerSystem>().Reason(Content.Shared._WG.BankLedger.WGBankLedgerKind.Purchase, Loc.GetString("wg-bank-ledger-note-cargo-order")); // WOLFGATE(BankLedger): the ledger says this was a cargo order
             _bank.TryBankWithdraw(player, cost);
             // End Frontier
 

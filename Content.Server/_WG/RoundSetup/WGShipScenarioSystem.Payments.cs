@@ -3,6 +3,7 @@ using Content.Shared._Mono.Shipyard;
 using Content.Shared._NF.Shipyard.Prototypes;
 using Content.Shared.Preferences;
 using Robust.Shared.Player;
+using Content.Shared._WG.BankLedger;
 
 namespace Content.Server._WG.RoundSetup;
 
@@ -65,6 +66,8 @@ public sealed partial class WGShipScenarioSystem
             reason = capReason;
             return false;
         }
+        // The bank ledger names each payment, and any refund, after the ship (#1347).
+        using var ledgerReason = _bankLedger.Reason(WGBankLedgerKind.CrewPayment, vessel.Name);
         foreach (var part in contributions)
         {
             var preferences = _preferences.GetPreferences(part.Player.UserId);

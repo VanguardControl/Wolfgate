@@ -1,7 +1,9 @@
 using System.Linq;
 using Content.Server._NF.Bank;
+using Content.Server._WG.BankLedger;
 using Content.Server.Popups;
 using Content.Server.Stack;
+using Content.Shared._WG.BankLedger;
 using Content.Shared._WG.Farming;
 using Content.Shared.Examine;
 using Content.Shared.Interaction;
@@ -45,6 +47,7 @@ public sealed class WGOrderBoardSystem : EntitySystem
     [Dependency] private IPrototypeManager _proto = default!;
     [Dependency] private IRobustRandom _random = default!;
     [Dependency] private BankSystem _bank = default!;
+    [Dependency] private WGBankLedgerSystem _ledger = default!;
     [Dependency] private PopupSystem _popup = default!;
     [Dependency] private StackSystem _stack = default!;
     [Dependency] private TagSystem _tags = default!;
@@ -127,7 +130,11 @@ public sealed class WGOrderBoardSystem : EntitySystem
                 pay += order.Bonus;
 
             // Paid first: someone with no bank account keeps their goods rather than handing them over for nothing.
-            if (!_bank.TryBankDeposit(args.User, pay))
+            bool paid;
+            using (_ledger.Reason(WGBankLedgerKind.Sale, Loc.GetString("wg-bank-ledger-note-order-board", ("order", Loc.GetString(order.Name)))))
+                paid = _bank.TryBankDeposit(args.User, pay);
+
+            if (!paid)
             {
                 _popup.PopupEntity(Loc.GetString("wg-order-no-account"), ent, args.User);
                 return;
