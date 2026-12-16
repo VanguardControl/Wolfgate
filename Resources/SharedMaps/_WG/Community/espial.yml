@@ -161,7 +161,7 @@ entities:
   - uid: 513
     components:
     - type: MetaData
-      name: SY Reach
+      name: HI Espial
     - type: Transform
       parent: invalid
     - type: MapGrid

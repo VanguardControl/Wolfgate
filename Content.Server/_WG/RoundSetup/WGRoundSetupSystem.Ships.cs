@@ -21,7 +21,7 @@ public sealed partial class WGRoundSetupSystem
     private IReadOnlyCollection<EntityUid> CrewGrids(Lobby lobby) => _ships.HasAssignedShip(lobby.Id) || WGRoundSetupPolicy.IsShip(lobby.Scenario) ||
         WGRoundSetupPolicy.IsFormed(lobby.Scenario)
         ? _ships.GetActiveGrids(lobby.Id)
-        : lobby.Scenario == WGRoundScenario.Doomed ? _doomed.GetGrids(lobby.Id) : _crash.GetGrids(lobby.Id);
+        : _crash.GetGrids(lobby.Id);
 
     private WGRoundSetupShip? CurrentShip(Lobby lobby) => CrewGrids(lobby)
         .Select(grid => _ships.SnapshotShip(grid)).FirstOrDefault(ship => ship != null);
