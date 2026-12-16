@@ -80,9 +80,7 @@
     - ActionXenoAcidNormal
     - ActionXenoPheromones
     - ActionXenoWordQueen
-    - ActionXenoPsychicWhisper
-    - ActionXenoPsychicRadiance
-    - ActionXenoGiveOrder
+    - ActionXenoPsychic
     - ActionXenoGut
     - ActionXenoPlantWeeds
     - ActionXenoChooseStructure
@@ -125,7 +123,7 @@
     plasmaRegenOnWeeds: 4
     plasmaTransferDelay: 0
   - type: CMArmor
-    xenoArmor: 25
+    xenoArmor: 20
     explosionArmor: 100
   - type: XenoWordQueen
   - type: VehicleDamageMultiplier
