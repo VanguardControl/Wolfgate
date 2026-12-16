@@ -24,7 +24,6 @@ public sealed partial class WGRoundSetupSystem : EntitySystem
     [Dependency] private UserDbDataManager _userDb = default!;
     [Dependency] private IServerPreferencesManager _preferences = default!;
     [Dependency] private WGCrashScenarioSystem _crash = default!;
-    [Dependency] private WGDoomedScenarioSystem _doomed = default!;
     [Dependency] private WGShipScenarioSystem _ships = default!;
 
     private readonly Dictionary<int, Lobby> _lobbies = new();
@@ -486,7 +485,6 @@ public sealed partial class WGRoundSetupSystem : EntitySystem
                 if (lobby.Scenario == msg.Scenario && lobby.Faction == faction)
                     return true;
                 _crash.RemoveScenario(lobby.Id);
-                _doomed.RemoveScenario(lobby.Id);
                 _ships.RemoveScenario(lobby.Id);
                 lobby.Scenario = msg.Scenario;
                 lobby.Faction = faction;
@@ -636,7 +634,6 @@ public sealed partial class WGRoundSetupSystem : EntitySystem
                 _companies.ReleaseLicence(licence);
             _lobbies.Remove(lobby.Id);
             _crash.RemoveScenario(lobby.Id);
-            _doomed.RemoveScenario(lobby.Id);
             _ships.RemoveScenario(lobby.Id);
         }
         else if (lobby.Host == user)
@@ -772,7 +769,7 @@ public sealed partial class WGRoundSetupSystem : EntitySystem
             CanJoin = canEnter, CanJoinLive = canJoinLive,
             OwnCompany = _companies.CompanyIdOf(session),
             CompanyRank = _companies.RankFor(session)?.Title,
-            FieldCompanies = own == null || own.Host == session.UserId ? FieldCompanies(session) : Array.Empty<WGRoundSetupCompany>(), CrashlandedAvailable = _crash.IsAvailable, DoomedAvailable = _doomed.IsAvailable, OwnLobby = own?.Id,
+            FieldCompanies = own == null || own.Host == session.UserId ? FieldCompanies(session) : Array.Empty<WGRoundSetupCompany>(), CrashlandedAvailable = _crash.IsAvailable, OwnLobby = own?.Id,
             // A launched crew whose members are all dead, gone or in cryosleep drops off everyone else's list.
             Lobbies = _lobbies.Values.Where(lobby => lobby == own || !lobby.Started || HasActiveMembers(lobby)).Select(ForRecipient).ToArray(),
             Invitations = _lobbies.Values.Where(l => l.Invitations.Contains(session.UserId))

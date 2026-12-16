@@ -32,17 +32,15 @@ Hosts can set a ship name on Your ship before launch; Next or Enter saves it. Pu
 
 Spawned crew members receive a private radio channel (`:k`) named after their crew, using the existing radio speech, languages and jamming pipeline. Membership is checked on every transmission and delivery; other crews and all-channel listeners cannot hear it. Leaving or respawning removes it without changing existing job radio channels. An SL arrow at the bottom of the status alerts points to the current leader beyond view range, follows leadership changes, turns red when the leader is down, and its tooltip names the leader, any downed, missing or off-map state, and the crew radio key. It clears on respawn and disconnect. Captains receive a non-modal bottom-right join-request card with Accept, Deny and Later; Later keeps the request in Who can join. Cards never take keyboard focus and stale role approvals are rejected. Crew purchases also initialize the normal shipyard sale service, so their owner can sell at a compatible dock without first buying another ship; occupancy and docking checks still apply.
 
-Down With Ye' Ship! starts the crew aboard the SY Reach, free and with no deed, on clear space between drone zones 1 and 2 (the first two `WGDroneRingsComponent` radii, else 4-8 km out). The first arrival springs `WGDoomedReaverAmbush`: three Reaver gunships at tier 4 or 5, 800 m out on three sides, that attack the Reach and fight until nobody aboard is left (`disengage: Destroy`). Their crews fire on sight, and the Reach's FTL is jammed until the encounter resolves. The Reach uses crew access, so the crew opens its doors without owning it. Ship crew jobs apply.
-
 Launched crews show how they are doing. Each spawned member's roster entry reads Alive, Critical, Dead or Missing (body deleted), crew details and the own-crew page show how many deployed members are alive, and crew rows replace the aboard count with a living count, red when nobody is left. The ship line rates the largest surviving grid against the largest deck seen since that ship was assigned: intact from 90%, damaged from 50%, wrecked below that, destroyed with no grid left. Statuses are sampled every two seconds and a change sends a snapshot. When every deployed member is down or the ship is wrecked or destroyed, the join and accept buttons show a warning and need a second press. Rules live in `WGCrewStatusPolicy`; the server side is `WGRoundSetupSystem.Status`.
 
-Every scenario card, crew detail and crew row shows a colour-coded difficulty from `WGRoundSetupPolicy.Difficulty`: Ship and Faction Crew are Normal (green), Crashlanded Very Hard (orange), Down With Ye' Ship! Impossible (red). Easy (blue) and Hard (yellow) exist for later scenarios.
+Every scenario card, crew detail and crew row shows a colour-coded difficulty from `WGRoundSetupPolicy.Difficulty`: Ship and Faction Crew are Normal (green), and Crashlanded is Very Hard (orange). Easy (blue) and Hard (yellow) exist for later scenarios.
 
 Players already in the round can form or join a crew without respawning (live members). Crew Setup's Create tab offers them one choice, Formed Crew: it starts at once around the host's current character, with no launch or purchase, and picks up a ship from a member's deed under Your ship. Live members can join Formed crews and launched Ship crews by request, invitation or open access; they take a free opening as a label only, keep their ID, job and gear, and get the crew radio, leader arrow, status tracking and crew ship access. Hosts can remove live members. Unspawned players join a Formed crew only once it has a ship to spawn on. Rules live in `WGRoundSetupPolicy.AllowsLiveMembers`; the server side is `WGRoundSetupSystem.Live`.
 
 Hosts turn on Looking for crew in Who can join. A crew shows as recruiting only while outsiders could take an opening (Public or Request access, late joining on, a free slot); recruiting crews sort to the top of every crew list with a slow pulsing border. Post for crew sends a 200-character in-character posting, at most every 10 minutes, as a Crew Board chat line and a bottom-right card to every connected player outside a crew who could join it. The card's View opens the crew in Crew Setup; Mute sets the client setting `wg.round_setup.show_postings` to false. Postings go to the admin log, and `crewunpost <id>` withdraws one. The server side is `WGRoundSetupSystem.Postings`; the card is `WGCrewPostingCardSystem`.
 
-Entry points: `WGRoundSetupSystem`, `GameTicker.RoundSetup`, `WGCrashScenarioSystem`, `WGDoomedScenarioSystem`, `WGShipScenarioSystem`, and the client Crew Setup window.
+Entry points: `WGRoundSetupSystem`, `GameTicker.RoundSetup`, `WGCrashScenarioSystem`, `WGShipScenarioSystem`, and the client Crew Setup window.
 
 A broadcast queues every viewer's snapshot and sends at most 12 a tick (`WGRoundSetupSystem.SendQueuedStates`), since each snapshot walks every lobby, its jobs and its members for that viewer. A viewer still queued from the last broadcast isn't queued twice; its snapshot is built when it is sent.
 
@@ -66,8 +64,6 @@ When a Ship crew's leader picks a vessel, its hull file starts parsing off the m
 - [`Content.Server/_WG/RoundSetup/WGCrashScenarioSystem.Equipment.cs`](WGCrashScenarioSystem.Equipment.cs)
 - [`Content.Server/_WG/RoundSetup/WGCrashScenarioSystem.Flight.cs`](WGCrashScenarioSystem.Flight.cs)
 - [`Content.Server/_WG/RoundSetup/WGCrewUnpostCommand.cs`](WGCrewUnpostCommand.cs)
-- [`Content.Server/_WG/RoundSetup/WGDoomedScenarioComponent.cs`](WGDoomedScenarioComponent.cs)
-- [`Content.Server/_WG/RoundSetup/WGDoomedScenarioSystem.cs`](WGDoomedScenarioSystem.cs)
 - [`Content.Server/_WG/RoundSetup/WGPlayerCrewRadioComponent.cs`](WGPlayerCrewRadioComponent.cs)
 - [`Content.Server/_WG/RoundSetup/WGRoundSetupSystem.Broadcast.cs`](WGRoundSetupSystem.Broadcast.cs)
 - [`Content.Server/_WG/RoundSetup/WGRoundSetupSystem.Companies.cs`](WGRoundSetupSystem.Companies.cs)
@@ -160,7 +156,6 @@ When a Ship crew's leader picks a vessel, its hull file starts parsing off the m
 - [`Content.IntegrationTests/Tests/_WG/RoundSetup/CrashPocketTest.cs`](../../../Content.IntegrationTests/Tests/_WG/RoundSetup/CrashPocketTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/RoundSetup/CrashScenarioTest.cs`](../../../Content.IntegrationTests/Tests/_WG/RoundSetup/CrashScenarioTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/RoundSetup/CrewLoadoutTest.cs`](../../../Content.IntegrationTests/Tests/_WG/RoundSetup/CrewLoadoutTest.cs)
-- [`Content.IntegrationTests/Tests/_WG/RoundSetup/DoomedScenarioTest.cs`](../../../Content.IntegrationTests/Tests/_WG/RoundSetup/DoomedScenarioTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/RoundSetup/RoundSetupDemoTest.cs`](../../../Content.IntegrationTests/Tests/_WG/RoundSetup/RoundSetupDemoTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/RoundSetup/RoundSetupUiTest.cs`](../../../Content.IntegrationTests/Tests/_WG/RoundSetup/RoundSetupUiTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/RoundSetup/RoundSetupUiTest.Refresh.cs`](../../../Content.IntegrationTests/Tests/_WG/RoundSetup/RoundSetupUiTest.Refresh.cs)
@@ -197,7 +192,6 @@ When a Ship crew's leader picks a vessel, its hull file starts parsing off the m
 
 - [`Resources/Prototypes/_WG/RoundSetup/crash.yml`](../../../Resources/Prototypes/_WG/RoundSetup/crash.yml)
 - [`Resources/Prototypes/_WG/RoundSetup/crash_effects.yml`](../../../Resources/Prototypes/_WG/RoundSetup/crash_effects.yml)
-- [`Resources/Prototypes/_WG/RoundSetup/doomed.yml`](../../../Resources/Prototypes/_WG/RoundSetup/doomed.yml)
 - [`Resources/Prototypes/_WG/RoundSetup/loadout_groups.yml`](../../../Resources/Prototypes/_WG/RoundSetup/loadout_groups.yml)
 - [`Resources/Prototypes/_WG/RoundSetup/radio.yml`](../../../Resources/Prototypes/_WG/RoundSetup/radio.yml)
 - [`Resources/Prototypes/_WG/RoundSetup/ship.yml`](../../../Resources/Prototypes/_WG/RoundSetup/ship.yml)
