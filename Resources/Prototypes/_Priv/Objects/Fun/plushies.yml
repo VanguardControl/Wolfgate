@@ -293,7 +293,7 @@
       right:
       - sprite: _Priv/Entities/Objects/Fun/lucaplush.rsi
       - state: inhand-right
-   - type: SolutionContainerManager
+  - type: SolutionContainerManager
     solutions:
       food:
         maxVol: 20
@@ -323,7 +323,7 @@
       right:
       - sprite: _Priv/Entities/Objects/Fun/lynnplush.rsi
       - state: inhand-right
-   - type: SolutionContainerManager
+  - type: SolutionContainerManager
     solutions:
       food:
         maxVol: 20
@@ -353,7 +353,7 @@
       right:
       - sprite: _Priv/Entities/Objects/Fun/haleplush.rsi
       - state: inhand-right
-   - type: SolutionContainerManager
+  - type: SolutionContainerManager
     solutions:
       food:
         maxVol: 20
@@ -383,7 +383,7 @@
       right:
       - sprite: _Priv/Entities/Objects/Fun/nicoplush.rsi
       - state: inhand-right
-   - type: SolutionContainerManager
+  - type: SolutionContainerManager
     solutions:
       food:
         maxVol: 20
