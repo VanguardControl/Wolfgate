@@ -4,7 +4,7 @@ meta:
   engineVersion: 297.0.2
   forkId: ""
   forkVersion: ""
-  time: 12/17/2026 15:51:33
+  time: 12/17/2026 16:32:26
   entityCount: 930
 maps: []
 grids:
@@ -2934,7 +2934,7 @@ entities:
               localPosition: 5.5,-14.5
             2:
               protoIndex: 16
-              originalEntity: 677
+              originalEntity: invalid
               localPosition: 5.5,-14.5
             3:
               protoIndex: 18
@@ -6949,8 +6949,6 @@ entities:
     - type: Transform
       parent: 1
       pos: 5.4796376,-18.376825
-    - type: Physics
-      canCollide: False
 - proto: ClothingBeltUtilityEngineering
   entities:
   - uid: 367
@@ -7300,6 +7298,7 @@ entities:
       pos: 5.5,-4.5
     - type: GasMixer
       inletTwoConcentration: 0.21
+      inletOneConcentration: 0.79
 - proto: GasPipeBend
   entities:
   - uid: 410
