@@ -10,7 +10,7 @@ completed, one side left, nothing left) and removes its ships once no player is 
 round-start encounters once the stations exist, then starts weighted encounters that fit, in open space, beside a
 station or on a circuit of several. It is off until `wg.encounters.enabled` is set. `WGEncounterVoteSystem` has the
 lobby vote for the preset. `WGEncounterZoneSystem` warns player ships of another company off a ship's warning zone
-and has its crew fire on them inside its attack zone; the hail and the call to arms are made once for a side, by
+and has its crew fire on them inside its attack zone, until they leave the warning zone unless they fired back; the hail and the call to arms are made once for a side, by
 whichever of its ships speaks first, however many hold the zone, and the radar draws one pair of rings round a side
 (its widest ranges plus the spread of its ships) rather than a ring per hull. Whose side a vessel is on is judged by
 conduct as well as colours: `WGEncounterRewardSystem` answers the crews' friendly-fire query, vouching for a vessel
@@ -102,7 +102,9 @@ their zones standing until cleanup, where every other resolved encounter's zones
 
 A resolved ship is never removed while players are aboard, while it is docked with a player-owned ship (one with a
 deed), or within `wg.encounters.cleanup_grace` (300 s) of the last time either was true, so stepping off a wreck to
-fetch tools doesn't lose it.
+fetch tools doesn't lose it. Otherwise it goes once no player has been within `wg.encounters.cleanup_range` (2500 m) for
+`wg.encounters.cleanup_delay` (300 s), or, however near players are, `wg.encounters.cleanup_linger` (1200 s) after the
+last visit to or fight with any ship of the encounter, so working through the wrecks one by one doesn't lose the rest.
 
 An encounter an admin starts, from the window or the command, is pinned unless told otherwise (the "Keep until ended"
 box, or `jump` on the command): it has no clock, takes no slot under the scheduler's cap, never jumps out, and its
@@ -336,6 +338,7 @@ stops. Extorters weigh the four nearest crewed ships and go for the richest hold
 - [`Content.IntegrationTests/Tests/_WG/Encounters/WGEncounterTest.Extort.cs`](../../../Content.IntegrationTests/Tests/_WG/Encounters/WGEncounterTest.Extort.cs)
 - [`Content.IntegrationTests/Tests/_WG/Encounters/WGEncounterTest.FriendlyFire.cs`](../../../Content.IntegrationTests/Tests/_WG/Encounters/WGEncounterTest.FriendlyFire.cs)
 - [`Content.IntegrationTests/Tests/_WG/Encounters/WGEncounterTest.Fuel.cs`](../../../Content.IntegrationTests/Tests/_WG/Encounters/WGEncounterTest.Fuel.cs)
+- [`Content.IntegrationTests/Tests/_WG/Encounters/WGEncounterTest.GunshipZone.cs`](../../../Content.IntegrationTests/Tests/_WG/Encounters/WGEncounterTest.GunshipZone.cs)
 - [`Content.IntegrationTests/Tests/_WG/Encounters/WGEncounterTest.KillBounty.cs`](../../../Content.IntegrationTests/Tests/_WG/Encounters/WGEncounterTest.KillBounty.cs)
 - [`Content.IntegrationTests/Tests/_WG/Encounters/WGEncounterTest.MapRoot.cs`](../../../Content.IntegrationTests/Tests/_WG/Encounters/WGEncounterTest.MapRoot.cs)
 - [`Content.IntegrationTests/Tests/_WG/Encounters/WGEncounterTest.Mechs.cs`](../../../Content.IntegrationTests/Tests/_WG/Encounters/WGEncounterTest.Mechs.cs)

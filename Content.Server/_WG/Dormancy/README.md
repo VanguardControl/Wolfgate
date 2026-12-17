@@ -25,8 +25,7 @@ What uses it, and the other idle costs fixed here:
 - `CEZLevelsSystem.WGGroundContact`: a static or sleeping hull's ground contact (the nav screen readout) is sampled
   once every 60 ticks instead of every tick, and the ground friction controller skips sleeping hulls, which have
   nothing to scrape.
-- `FlammableSystem.WGSweep`: the once-a-second sweep over every flammable entity runs ten times a second instead of
-  every tick.
+- [Fire](../Fire/README.md) checks which flammable entities are due for an update ten times a second.
 - `WGVehicleElectricalSystem` (Vehicles) walks the receivers on vehicle cabin maps instead of every power receiver
   in the world.
 
@@ -45,7 +44,9 @@ the planet, so a pilot overhead wakes the ground below. A city block never sleep
 own level or the level above, which sees down into it. A player, a body with a mind and a vehicle with a cabin are never paused, nor anything they
 are in. A sleeping region is swept once a minute for anything that turned up since, such as an event's spawn.
 `NPCRetaliationSystem.WGPause` moves an NPC's attack memories on by however long it was paused, so a grudge outlasts
-the sleep. Pausing, not saving and deleting, was chosen: saving drops references held outside data fields (a
+the sleep. A proximity trigger's times, which sit at the end of time between flashes, are capped before it is paused,
+since waking adds the pause to them and overflowed (Gandalf2k15's fix, from
+[pull request 783](https://github.com/VanguardControl/Wolfgate/pull/783), AGPL-3.0). Pausing, not saving and deleting, was chosen: saving drops references held outside data fields (a
 stranger's home, a trader's counter), loading can't be spread over ticks without breaking links between the pieces,
 and taking walls away would disturb the air, power and navmesh round them. `wg.planet_site_stash` turns it off; tests
 run with it off unless they turn it on.
@@ -61,7 +62,6 @@ each system's update cost and what it walks; run it by hand when tuning.
 ### Server
 
 - [`Content.Server/_WG/Dormancy/CEZLevelsSystem.WGGroundContact.cs`](CEZLevelsSystem.WGGroundContact.cs)
-- [`Content.Server/_WG/Dormancy/FlammableSystem.WGSweep.cs`](FlammableSystem.WGSweep.cs)
 - [`Content.Server/_WG/Dormancy/NPCRetaliationSystem.WGPause.cs`](NPCRetaliationSystem.WGPause.cs)
 - [`Content.Server/_WG/Dormancy/WGDormancySystem.cs`](WGDormancySystem.cs)
 - [`Content.Server/_WG/Dormancy/WGSiteStashSystem.cs`](WGSiteStashSystem.cs)
@@ -72,6 +72,7 @@ each system's update cost and what it walks; run it by hand when tuning.
 
 - [`Content.IntegrationTests/Tests/_WG/Dormancy/DormancyTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Dormancy/DormancyTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Dormancy/PlanetIdleProfileTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Dormancy/PlanetIdleProfileTest.cs)
+- [`Content.IntegrationTests/Tests/_WG/Dormancy/ProximityTriggerPauseTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Dormancy/ProximityTriggerPauseTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Dormancy/SiteStashTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Dormancy/SiteStashTest.cs)
 
 ## Non-modular edits
@@ -79,7 +80,6 @@ each system's update cost and what it walks; run it by hand when tuning.
 - [`Content.IntegrationTests/PoolManager.Cvars.cs`](../../../Content.IntegrationTests/PoolManager.Cvars.cs): tests look at a formed world's sites with nobody near
 - [`Content.Server/_CE/ZLevels/Core/CEZGroundFrictionController.cs`](../../_CE/ZLevels/Core/CEZGroundFrictionController.cs): a sleeping hull has no velocity or force to scrape, so skip sampling its grip.
 - [`Content.Server/_CE/ZLevels/Core/CEZLevelsSystem.GroundFriction.cs`](../../_CE/ZLevels/Core/CEZLevelsSystem.GroundFriction.cs): a resting hull's contact is sampled now and then, not every tick.
-- [`Content.Server/Atmos/EntitySystems/FlammableSystem.cs`](../../Atmos/EntitySystems/FlammableSystem.cs): the once-a-second sweep runs ten times a second, not every tick.
 - [`Content.Server/Body/Systems/BloodstreamSystem.cs`](../../Body/Systems/BloodstreamSystem.cs)
   - skips NPC bodies nobody is near
   - an NPC body no player is near on a planet skips its upkeep

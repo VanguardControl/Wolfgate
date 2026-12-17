@@ -49,6 +49,14 @@ public sealed partial class WGCodaSiteSystem
     {
         if (Transform(ent).GridUid is { } grid)
             ent.Comp.Grid = grid;
+
+        // Whoever keeps a round out here is not killed by where they keep it: thin air, cold, or none at all.
+        // Godmode stops damage only, and the cold and the vacuum kill a body without dealing any.
+        EnsureComp<Content.Server.Atmos.Components.PressureImmunityComponent>(ent);
+        EnsureComp<Content.Shared._Shitmed.Body.Components.BreathingImmunityComponent>(ent);
+        if (TryComp<Content.Server.Atmos.Components.BarotraumaComponent>(ent, out var barotrauma))
+            barotrauma.HasImmunity = true;
+        RemComp<Content.Server.Temperature.Components.TemperatureComponent>(ent);
     }
 
     private void ResetRoutines()
@@ -246,8 +254,14 @@ public sealed partial class WGCodaSiteSystem
         return !tileRef.Tile.IsEmpty && !_turf.IsSpace(tileRef);
     }
 
-    /// <summary>Floor with floor on all four sides, so never the hull's edge, and nothing solid on it.</summary>
+    /// <summary>Clear floor with no door on it: an open firelock shuts on whoever stands in it once the air goes.</summary>
     private bool Standable(EntityUid grid, MapGridComponent gridComp, Vector2i tile)
+    {
+        return ClearFloor(grid, gridComp, tile) && DoorsOn(grid, gridComp, tile).Count == 0;
+    }
+
+    /// <summary>Floor with floor on all four sides, so never the hull's edge, and nothing solid on it now.</summary>
+    private bool ClearFloor(EntityUid grid, MapGridComponent gridComp, Vector2i tile)
     {
         if (!Floor(grid, gridComp, tile))
             return false;
@@ -280,7 +294,7 @@ public sealed partial class WGCodaSiteSystem
     /// </summary>
     private bool Passable(EntityUid grid, MapGridComponent gridComp, Vector2i tile)
     {
-        if (Standable(grid, gridComp, tile))
+        if (ClearFloor(grid, gridComp, tile))
             return true;
 
         var doors = DoorsOn(grid, gridComp, tile);
@@ -825,7 +839,7 @@ public sealed partial class WGCodaSiteSystem
         {
             if (topic != null)
             {
-                line = Tell(routine, user, topic, name);
+                line = Tell(listener, routine, user, topic, name);
             }
             else if (direct && words.Count <= 5 && Fit(text, $"{answers}-more-keys") > 0)
             {
@@ -833,7 +847,7 @@ public sealed partial class WGCodaSiteSystem
                 if (talking && thread.Topic != null)
                 {
                     topic = thread.Topic;
-                    line = Tell(routine, user, topic, name);
+                    line = Tell(listener, routine, user, topic, name);
                 }
                 else
                 {
@@ -879,18 +893,29 @@ public sealed partial class WGCodaSiteSystem
     }
 
     /// <summary>The next line of a topic this visitor hasn't heard; once they have heard them all, a word to say so.</summary>
-    private string? Tell(WGCodaRoutineComponent routine, Robust.Shared.Network.NetUserId user, string topic, (string, object) name)
+    private string? Tell(EntityUid listener, WGCodaRoutineComponent routine, Robust.Shared.Network.NetUserId user, string topic,
+        (string, object) name)
     {
         var keys = LineKeys($"{routine.Answers}-{topic}");
         if (keys.Count == 0)
             return null;
 
+        // Still water: where the nearest Rest lies from where the one asked stands, or that there is none to be seen.
+        var args = new[] { name };
+        if (topic == StillWaterTopic)
+        {
+            if (StillWater(listener) is not { } water)
+                return PickLine(routine, $"{routine.Answers}-{topic}-none", name);
+
+            args = new[] { name, ("bearing", (object) water.Bearing), ("km", (object) water.Km) };
+        }
+
         var told = routine.Told.GetValueOrDefault((user, topic));
         routine.Told[(user, topic)] = told + 1;
         if (told < keys.Count)
-            return Loc.GetString(keys[told], name);
+            return Loc.GetString(keys[told], args);
 
-        return PickLine(routine, $"{routine.Answers}-again", name) ?? Loc.GetString(keys[told % keys.Count], name);
+        return PickLine(routine, $"{routine.Answers}-again", name) ?? Loc.GetString(keys[told % keys.Count], args);
     }
 
     /// <summary>A Fluent list of words and phrases, split at its commas.</summary>

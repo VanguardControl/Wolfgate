@@ -1,5 +1,6 @@
 using System.Numerics;
 using Content.Server.Atmos.Components;
+using Content.Server.Explosion.Components;
 using Content.Server.Power.Components;
 using System.Linq;
 using Content.Shared._WG.CCVar;
@@ -64,6 +65,9 @@ public sealed partial class WGSiteStashSystem : EntitySystem
     /// <summary>Awake bodies put to sleep before being paused, since the round began.</summary>
     public int BodiesSlept;
 
+    /// <summary>Entities paused here whose bodies were awake, to be woken with them.</summary>
+    private readonly HashSet<EntityUid> _slept = new();
+
     /// <summary>Every region being watched, for tests and the admin.</summary>
     public IReadOnlyList<WGStashRegion> Regions => _regions;
 
@@ -93,6 +97,13 @@ public sealed partial class WGSiteStashSystem : EntitySystem
         Subs.CVar(_cfg, CVars.NetMaxUpdateRange, value => _pvsRange = value, true);
 
         InitializeRegions();
+        SubscribeLocalEvent<EntityTerminatingEvent>(OnTerminating);
+    }
+
+    /// <summary>Forgets a paused body that is deleted before it is woken, as with a wreck cleaned up in stasis.</summary>
+    private void OnTerminating(ref EntityTerminatingEvent args)
+    {
+        _slept.Remove(args.Entity.Owner);
     }
 
     /// <summary>Turned off, everything paused wakes at once and nothing is watched any more.</summary>
@@ -106,7 +117,7 @@ public sealed partial class WGSiteStashSystem : EntitySystem
         {
             foreach (var uid in region.Paused)
             {
-                Wake(uid);
+                WakeEntity(uid);
             }
         }
 
@@ -212,7 +223,7 @@ public sealed partial class WGSiteStashSystem : EntitySystem
                 var end = Math.Min(region.Paused.Count, region.Cursor + Slice);
                 for (; region.Cursor < end; region.Cursor++)
                 {
-                    Wake(region.Paused[region.Cursor]);
+                    WakeEntity(region.Paused[region.Cursor]);
                 }
             }
 
@@ -282,27 +293,66 @@ public sealed partial class WGSiteStashSystem : EntitySystem
         return _watch.Elapsed.TotalMilliseconds >= _budget;
     }
 
+    /// <summary>The latest a paused time field may be: far enough that a round's worth of pauses can be added to it.</summary>
+    private static readonly TimeSpan Farthest = TimeSpan.FromDays(36500);
+
     /// <summary>Pauses one entity and remembers it; one paused already, by its map or anyone else, is left to them.</summary>
-    private void Pause(WGStashRegion region, EntityUid uid)
+    internal void Pause(WGStashRegion region, EntityUid uid)
     {
-        if (!_metaQuery.TryComp(uid, out var meta) || meta.EntityLifeStage >= EntityLifeStage.Terminating || meta.EntityPaused)
-            return;
-
-        // Physics ignores pausing, so an awake body would keep its contacts in the solver forever.
-        if (_physicsQuery.TryComp(uid, out var body) && body.Awake && !body.IgnorePaused)
-        {
-            _physics.SetAwake((uid, body), false);
-            BodiesSlept++;
-        }
-
-        _meta.SetEntityPaused(uid, true, meta);
-        region.Paused.Add(uid);
+        if (PauseEntity(uid))
+            region.Paused.Add(uid);
     }
 
-    private void Wake(EntityUid uid)
+    /// <summary>Pauses one entity, which puts its body to sleep; false if it is going or paused already, by its map or anyone else.</summary>
+    public bool PauseEntity(EntityUid uid)
     {
-        if (_metaQuery.TryComp(uid, out var meta) && meta.EntityLifeStage < EntityLifeStage.Terminating)
-            _meta.SetEntityPaused(uid, false, meta);
+        if (!_metaQuery.TryComp(uid, out var meta) || meta.EntityLifeStage >= EntityLifeStage.Terminating || meta.EntityPaused)
+            return false;
+
+        // A proximity trigger's times can sit at the end of time (the trigger parks them there, and the offset serializer
+        // caps them there), and the pause is added to them on waking: that addition overflowed and threw out of the wake.
+        if (TryComp<TriggerOnProximityComponent>(uid, out var proximity))
+        {
+            if (proximity.NextTrigger > Farthest)
+                proximity.NextTrigger = Farthest;
+
+            if (proximity.NextVisualUpdate > Farthest)
+                proximity.NextVisualUpdate = Farthest;
+        }
+
+        var awake = _physicsQuery.TryComp(uid, out var body) && body.Awake && !body.IgnorePaused;
+        _meta.SetEntityPaused(uid, true, meta);
+        if (awake)
+        {
+            BodiesSlept++;
+            _slept.Add(uid);
+
+            // With physics.sleep_paused_bodies off it would keep its contacts in the solver for the whole pause.
+            if (body!.Awake)
+                _physics.SetAwake((uid, body), false);
+        }
+
+        return true;
+    }
+
+    /// <summary>Unpauses one entity; false if it is going, or on a paused map, which unpauses it when it resumes.</summary>
+    public bool WakeEntity(EntityUid uid)
+    {
+        var slept = _slept.Remove(uid);
+        if (!_metaQuery.TryComp(uid, out var meta) || meta.EntityLifeStage >= EntityLifeStage.Terminating)
+            return false;
+
+        if (_xformQuery.TryComp(uid, out var xform) && xform.MapUid is { } map && map != uid && _metaQuery.TryComp(map, out var mapMeta) && mapMeta.EntityPaused)
+            return false;
+
+        _meta.SetEntityPaused(uid, false, meta);
+
+        // The engine wakes the bodies it put to sleep, but not an item on a grid, which stops colliding as it sleeps. Left
+        // so, it would lie still on a running belt.
+        if (slept && _physicsQuery.TryComp(uid, out var body) && !body.Awake)
+            _physics.WakeBody(uid, body: body);
+
+        return true;
     }
 
     /// <summary>
@@ -404,7 +454,7 @@ public sealed partial class WGSiteStashSystem : EntitySystem
     }
 
     /// <summary>Whether an entity keeps the whole thing it is part of awake.</summary>
-    private bool Blocks(EntityUid uid)
+    public bool Blocks(EntityUid uid)
     {
         return HasComp<ActorComponent>(uid)
                || TryComp<MindContainerComponent>(uid, out var mind) && mind.HasMind
@@ -413,7 +463,7 @@ public sealed partial class WGSiteStashSystem : EntitySystem
     }
 
     /// <summary>An anchored wall, window, door or cable: nothing to pause, as it does nothing a tick.</summary>
-    private bool IsInert(EntityUid uid, TransformComponent xform)
+    public bool IsInert(EntityUid uid, TransformComponent xform)
     {
         return xform.Anchored && (HasComp<AirtightComponent>(uid) || HasComp<CableComponent>(uid));
     }

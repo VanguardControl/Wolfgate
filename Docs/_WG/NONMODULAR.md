@@ -22,7 +22,6 @@ Standalone edits outside `_WG` that serve no module: files with an untagged `WOL
   - the assembler's recipes
   - the medical assembler is a lathe now, so show its lathe recipe
 - [`Content.Client/_RMC14/Weapons/Ranged/Prediction/GunPredictionSystem.cs`](../../Content.Client/_RMC14/Weapons/Ranged/Prediction/GunPredictionSystem.cs): restore the licence header removed by Kill Spdx
-- [`Content.Client/Atmos/EntitySystems/FireVisualizerSystem.cs`](../../Content.Client/Atmos/EntitySystems/FireVisualizerSystem.cs): a mob that arrives burning would get its light child before it is initialised itself; the appearance update queued at startup lays it.
 - [`Content.Client/Atmos/Monitor/UI/Widgets/SensorInfo.xaml.cs`](../../Content.Client/Atmos/Monitor/UI/Widgets/SensorInfo.xaml.cs)
   - a device whose threshold list lacks this gas crashed the window
   - use the checked threshold
@@ -65,7 +64,7 @@ Standalone edits outside `_WG` that serve no module: files with an untagged `WOL
 - [`Content.Client/MachineLinking/UI/SignalTimerWindow.xaml.cs`](../../Content.Client/MachineLinking/UI/SignalTimerWindow.xaml.cs): restore the licence header removed by Kill Spdx
 - [`Content.Client/NightVision/NightVisionSystem.cs`](../../Content.Client/NightVision/NightVisionSystem.cs): relayed gear sits on the item, so refresh the local wearer instead
 - [`Content.Client/Parallax/ParallaxSystem.cs`](../../Content.Client/Parallax/ParallaxSystem.cs): a map without a Parallax component falls back to this name, so load it or space is black
-- [`Content.Client/Polymorph/Systems/ChameleonProjectorSystem.cs`](../../Content.Client/Polymorph/Systems/ChameleonProjectorSystem.cs): the source's hover outline came along as a post-shader with no prototype, which threw on init
+- [`Content.Client/Polymorph/Systems/ChameleonProjectorSystem.cs`](../../Content.Client/Polymorph/Systems/ChameleonProjectorSystem.cs): the source's hover outline comes along as a post-shader, which the disguise would keep
 - [`Content.Client/Projectiles/ProjectileSystem.cs`](../../Content.Client/Projectiles/ProjectileSystem.cs): restore the licence header removed by Kill Spdx
 - [`Content.Client/Shuttles/UI/BaseShuttleControl.xaml.cs`](../../Content.Client/Shuttles/UI/BaseShuttleControl.xaml.cs)
   - v291 Box2 asserts on inverted corners in debug builds; order them
@@ -81,6 +80,7 @@ Standalone edits outside `_WG` that serve no module: files with an untagged `WOL
 - [`Content.Client/UserInterface/Systems/Chat/Widgets/ChatBox.xaml.cs`](../../Content.Client/UserInterface/Systems/Chat/Widgets/ChatBox.xaml.cs): Replay seeks and filter changes rebuild the output from scratch.
 - [`Content.Client/UserInterface/Systems/Info/InfoUIController.cs`](../../Content.Client/UserInterface/Systems/Info/InfoUIController.cs): upstream DefaultRuleset is commented out
 - [`Content.Client/UserInterface/Systems/Sandbox/SandboxUIController.cs`](../../Content.Client/UserInterface/Systems/Sandbox/SandboxUIController.cs): a HUD layout swap rebuilds the button visible
+- [`Content.Client/UserInterface/Systems/Storage/StorageUIController.cs`](../../Content.Client/UserInterface/Systems/Storage/StorageUIController.cs): a drop past the grid's edge threw in Reclaim and left the item stuck to the cursor, so it goes back
 - [`Content.Client/VendingMachines/VendingMachineBoundUserInterface.cs`](../../Content.Client/VendingMachines/VendingMachineBoundUserInterface.cs): skip updates queued before Open(), _uiSystem is still null and the NRE crashes state handling
 - [`Content.Client/Weapons/Ranged/Systems/GunSystem.cs`](../../Content.Client/Weapons/Ranged/Systems/GunSystem.cs): restore the licence header removed by Kill Spdx
 - [`Content.Client/Wires/UI/WiresMenu.cs`](../../Content.Client/Wires/UI/WiresMenu.cs)
@@ -96,9 +96,11 @@ Standalone edits outside `_WG` that serve no module: files with an untagged `WOL
   - dispose skips a pair the test already returned
   - a returned pair can be borrowed by another test before this test's `await using` disposes it
 - [`Content.IntegrationTests/Pair/TestPair.Recycle.cs`](../../Content.IntegrationTests/Pair/TestPair.Recycle.cs)
+  - the preset reset on recycle
   - pooled client windows are closed on return
   - a window left open covers the next test's UI
   - the pooled client keeps its windows across tests, and one left open intercepts the next test's clicks
+  - the ticker keeps its preset across tests, and one left set starts the next test's round with its rules
 - [`Content.IntegrationTests/PoolManager.Cvars.cs`](../../Content.IntegrationTests/PoolManager.Cvars.cs): a round-restart vote throws on a dummy session's join
 - [`Content.IntegrationTests/Tests/_NF/ShipyardTests.cs`](../../Content.IntegrationTests/Tests/_NF/ShipyardTests.cs)
   - expected-value appraisal
@@ -117,8 +119,12 @@ Standalone edits outside `_WG` that serve no module: files with an untagged `WOL
 - [`Content.Server/_Crescent/ShipShields/ShipShieldsSystem.Commands.cs`](../../Content.Server/_Crescent/ShipShields/ShipShieldsSystem.Commands.cs): restore the licence header removed by Kill Spdx
 - [`Content.Server/_Crescent/ShipShields/ShipShieldsSystem.Emitter.cs`](../../Content.Server/_Crescent/ShipShields/ShipShieldsSystem.Emitter.cs): restore the licence header removed by Kill Spdx
 - [`Content.Server/_DV/Mail/EntitySystems/DelayedItemSystem.cs`](../../Content.Server/_DV/Mail/EntitySystems/DelayedItemSystem.cs): a placeholder leaves its container as it is deleted; spawning onto it then logged an error
+- [`Content.Server/_DV/TapeRecorder/TapeRecorderSystem.cs`](../../Content.Server/_DV/TapeRecorder/TapeRecorderSystem.cs)
+  - a tape keeps the language it heard
+  - replay in the language it was spoken in; the recorder's own made it a universal translator
+  - keep the language it was spoken in
+  - a transcript is garbled in languages the one printing it doesn't understand
 - [`Content.Server/_EinsteinEngines/Medical/CPR/CPRTrainingComponent.cs`](../../Content.Server/_EinsteinEngines/Medical/CPR/CPRTrainingComponent.cs): was -6, which left patients slipping in and out of crit
-- [`Content.Server/_ES/TileFires/ESTileFireSystem.cs`](../../Content.Server/_ES/TileFires/ESTileFireSystem.cs): a grid deleted mid-explosion has no transform left to fire
 - [`Content.Server/_FarHorizons/Power/Generation/FissionGenerator/NuclearCentrifugeComponent.cs`](../../Content.Server/_FarHorizons/Power/Generation/FissionGenerator/NuclearCentrifugeComponent.cs): relabelled MIT as in HardLight b602e8d485
 - [`Content.Server/_FarHorizons/Power/Generation/FissionGenerator/NuclearCentrifugeSystem.cs`](../../Content.Server/_FarHorizons/Power/Generation/FissionGenerator/NuclearCentrifugeSystem.cs): relabelled MIT as in HardLight b602e8d485
 - [`Content.Server/_Funkystation/Atmos/Reactions/HealiumProductionReaction.cs`](../../Content.Server/_Funkystation/Atmos/Reactions/HealiumProductionReaction.cs): below 23 K it made more healium than the gas it took
@@ -191,8 +197,9 @@ Standalone edits outside `_WG` that serve no module: files with an untagged `WOL
 - [`Content.Server/Atmos/EntitySystems/AtmosphereSystem.HighPressureDelta.cs`](../../Content.Server/Atmos/EntitySystems/AtmosphereSystem.HighPressureDelta.cs)
   - Vector2 for the space-wind NaN guard
   - a zero vector here normalises to NaN, which the impulse writes into the mob's position
-- [`Content.Server/Atmos/EntitySystems/FlammableSystem.cs`](../../Content.Server/Atmos/EntitySystems/FlammableSystem.cs): a flammable without appearance (an envelope, a xeno wall) has no fire visuals to set, not an error
 - [`Content.Server/Atmos/EntitySystems/HeatExchangerSystem.cs`](../../Content.Server/Atmos/EntitySystems/HeatExchangerSystem.cs): restore the licence header removed by Kill Spdx
+- [`Content.Server/Atmos/Piping/Trinary/EntitySystems/GasFilterSystem.cs`](../../Content.Server/Atmos/Piping/Trinary/EntitySystems/GasFilterSystem.cs): preset filters set filteredGas, which the multigas filter never reads, so they filtered nothing
+- [`Content.Server/Body/Components/ThermalRegulatorComponent.cs`](../../Content.Server/Body/Components/ThermalRegulatorComponent.cs): dropped a removed species from the credit
 - [`Content.Server/Body/Systems/RespiratorSystem.cs`](../../Content.Server/Body/Systems/RespiratorSystem.cs): entities without a respirator cannot metabolize inhaled gases; absence is valid.
 - [`Content.Server/Cargo/Systems/CargoSystem.Shuttle.cs`](../../Content.Server/Cargo/Systems/CargoSystem.Shuttle.cs)
   - sums the bounty hand-in value
@@ -205,6 +212,7 @@ Standalone edits outside `_WG` that serve no module: files with an untagged `WOL
   - the speech style reaches a deaf listener's wrap too
   - a speech style decides the bold too
   - a voice mask's speech style wins, as it did before the language port dropped it here
+- [`Content.Server/Construction/Conditions/MachineFrameComplete.cs`](../../Content.Server/Construction/Conditions/MachineFrameComplete.cs): the count still missing, not the total
 - [`Content.Server/Construction/ConstructionSystem.Interactions.cs`](../../Content.Server/Construction/ConstructionSystem.Interactions.cs): a tag or component step takes one item off a stack, not the whole stack
 - [`Content.Server/Damage/Systems/DamageOtherOnHitSystem.cs`](../../Content.Server/Damage/Systems/DamageOtherOnHitSystem.cs): restore the licence header removed by Kill Spdx
 - [`Content.Server/DeviceLinking/Systems/SignalTimerSystem.cs`](../../Content.Server/DeviceLinking/Systems/SignalTimerSystem.cs): restore the licence header removed by Kill Spdx
@@ -221,6 +229,11 @@ Standalone edits outside `_WG` that serve no module: files with an untagged `WOL
   - a blocker never clears earlier than the current iteration.
 - [`Content.Server/Explosion/EntitySystems/TriggerSystem.cs`](../../Content.Server/Explosion/EntitySystems/TriggerSystem.cs): restore the licence header removed by Kill Spdx
 - [`Content.Server/GameTicking/GameTicker.Spawning.cs`](../../Content.Server/GameTicking/GameTicker.Spawning.cs): OwO accent removed
+- [`Content.Server/Gateway/Systems/GatewaySystem.cs`](../../Content.Server/Gateway/Systems/GatewaySystem.cs)
+  - unlink gateways pointing at a deleted destination
+  - guard against stale links to deleted gateways before GetNetEntity
+  - skip audio, portal removal and appearance on a deleted destination
+  - close any gateway still linked to this deleted destination
 - [`Content.Server/Ghost/Roles/Components/ToggleableGhostRoleComponent.cs`](../../Content.Server/Ghost/Roles/Components/ToggleableGhostRoleComponent.cs): a device that only carries the wipe verb (a PDA) keeps its own activation
 - [`Content.Server/Ghost/Roles/ToggleableGhostRoleSystem.cs`](../../Content.Server/Ghost/Roles/ToggleableGhostRoleSystem.cs): a device that only carries the wipe verb (a PDA) leaves using and activating it to its own UI
 - [`Content.Server/Kitchen/EntitySystems/MicrowaveSystem.cs`](../../Content.Server/Kitchen/EntitySystems/MicrowaveSystem.cs)
@@ -244,6 +257,10 @@ Standalone edits outside `_WG` that serve no module: files with an untagged `WOL
 - [`Content.Server/Nutrition/EntitySystems/DrinkSystem.cs`](../../Content.Server/Nutrition/EntitySystems/DrinkSystem.cs): restore the licence header removed by Kill Spdx
 - [`Content.Server/Nutrition/EntitySystems/FoodSystem.cs`](../../Content.Server/Nutrition/EntitySystems/FoodSystem.cs): restore the licence header removed by Kill Spdx
 - [`Content.Server/Nyanotrasen/Kitchen/EntitySystems/DeepFryerSystem.cs`](../../Content.Server/Nyanotrasen/Kitchen/EntitySystems/DeepFryerSystem.cs): a saved item keeps its original name, so reloading it adds no prefix
+- [`Content.Server/PDA/Ringer/RingerSystem.cs`](../../Content.Server/PDA/Ringer/RingerSystem.cs)
+  - "your PDA vibrates" goes to whoever carries it, not to everyone standing near
+  - the ring from a message, like the one above, only tells the carrier
+  - finds the player carrying a ringer, however many bags deep; nobody for one lying around
 - [`Content.Server/Polymorph/Systems/PolymorphSystem.cs`](../../Content.Server/Polymorph/Systems/PolymorphSystem.cs): skip the copy when either body isn't humanoid, as when an artifact turns a monkey into a lizard
 - [`Content.Server/Power/EntitySystems/PowerMonitoringConsoleSystem.cs`](../../Content.Server/Power/EntitySystems/PowerMonitoringConsoleSystem.cs)
   - drop children deleted while still in this collection, they have no metadata to update
@@ -275,6 +292,7 @@ Standalone edits outside `_WG` that serve no module: files with an untagged `WOL
   - pick the dock without teleporting the shuttle there before the jump
   - FTLKnockdownImmune, dropped by Monolith#3414, stops the knockdown again
   - the jump knocks crew down but never throws them off the grid; only leaving it strands you
+- [`Content.Server/Shuttles/Systems/SpaceGarbageSystem.cs`](../../Content.Server/Shuttles/Systems/SpaceGarbageSystem.cs): only garbage adrift in space; food crossing between docked grids touched the other airlock and vanished
 - [`Content.Server/Solar/EntitySystems/PowerSolarControlConsoleSystem.cs`](../../Content.Server/Solar/EntitySystems/PowerSolarControlConsoleSystem.cs)
   - closed UIs skip updates, so refresh on open
   - refresh the state on open; the update loop skips closed UIs
@@ -301,6 +319,7 @@ Standalone edits outside `_WG` that serve no module: files with an untagged `WOL
 - [`Content.Shared/_Crescent/ShipShields/ShipShieldedComponent.cs`](../../Content.Shared/_Crescent/ShipShields/ShipShieldedComponent.cs): restore the licence header removed by Kill Spdx
 - [`Content.Shared/_Crescent/ShipShields/ShipShieldEmitterComponent.cs`](../../Content.Shared/_Crescent/ShipShields/ShipShieldEmitterComponent.cs): restore the licence header removed by Kill Spdx
 - [`Content.Shared/_Crescent/ShipShields/ShipShieldVisualsComponent.cs`](../../Content.Shared/_Crescent/ShipShields/ShipShieldVisualsComponent.cs): restore the licence header removed by Kill Spdx
+- [`Content.Shared/_DV/TapeRecorder/TapeCasetteRecordedMessage.cs`](../../Content.Shared/_DV/TapeRecorder/TapeCasetteRecordedMessage.cs): the language it was spoken in, so a replay keeps it; null on tapes recorded before
 - [`Content.Shared/_FarHorizons/Power/Generation/FissionGenerator/NuclearReactorComponent.cs`](../../Content.Shared/_FarHorizons/Power/Generation/FissionGenerator/NuclearReactorComponent.cs): relabelled MIT as in HardLight b602e8d485
 - [`Content.Shared/_FarHorizons/Power/Generation/FissionGenerator/ReactorPartComponent.cs`](../../Content.Shared/_FarHorizons/Power/Generation/FissionGenerator/ReactorPartComponent.cs): relabelled MIT as in HardLight b602e8d485
 - [`Content.Shared/_FarHorizons/Power/Generation/FissionGenerator/TurbineComponent.cs`](../../Content.Shared/_FarHorizons/Power/Generation/FissionGenerator/TurbineComponent.cs): relabelled MIT as in HardLight b602e8d485
@@ -341,7 +360,10 @@ Standalone edits outside `_WG` that serve no module: files with an untagged `WOL
   - resolve the Black Flash damage specification type
   - document the armed action's flat damage bonus
   - flat bonus added after melee modifiers, about 100 with a bare fist
-- [`Content.Shared/_Mono/BlackFlash/BlackFlashSystem.cs`](../../Content.Shared/_Mono/BlackFlash/BlackFlashSystem.cs): apply configured flat damage after melee modifiers
+- [`Content.Shared/_Mono/BlackFlash/BlackFlashCVars.cs`](../../Content.Shared/_Mono/BlackFlash/BlackFlashCVars.cs): dropped a removed species
+- [`Content.Shared/_Mono/BlackFlash/BlackFlashSystem.cs`](../../Content.Shared/_Mono/BlackFlash/BlackFlashSystem.cs)
+  - apply configured flat damage after melee modifiers
+  - don't launch the locker or crate the user is inside
 - [`Content.Shared/_Mono/Detection/DetectionSystem.cs`](../../Content.Shared/_Mono/Detection/DetectionSystem.cs): a NaN or infinite heat made a grid undetectable, so radar dropped its hull
 - [`Content.Shared/_Mono/Economy/SharedCreditReceiverSystem.cs`](../../Content.Shared/_Mono/Economy/SharedCreditReceiverSystem.cs): _log was never assigned, so every log line in TryCashPayment threw a NullReferenceException
 - [`Content.Shared/_Mono/ShipGuns/ShipGunClassComponent.cs`](../../Content.Shared/_Mono/ShipGuns/ShipGunClassComponent.cs): restore the licence header removed by Kill Spdx
@@ -358,6 +380,7 @@ Standalone edits outside `_WG` that serve no module: files with an untagged `WOL
 - [`Content.Shared/_Mono/Traits/Physical/StrikingCallusesComponent.cs`](../../Content.Shared/_Mono/Traits/Physical/StrikingCallusesComponent.cs): restore the licence header removed by Kill Spdx
 - [`Content.Shared/_Mono/Traits/Physical/TenacityComponent.cs`](../../Content.Shared/_Mono/Traits/Physical/TenacityComponent.cs): restore the licence header removed by Kill Spdx
 - [`Content.Shared/_Mono/Traits/Physical/TrapAvoiderSystem.cs`](../../Content.Shared/_Mono/Traits/Physical/TrapAvoiderSystem.cs): restore the licence header removed by Kill Spdx
+- [`Content.Shared/_NF/CCVar/NFCCVars.cs`](../../Content.Shared/_NF/CCVar/NFCCVars.cs): the URL is a secret, so the panel and cvar listings hide it
 - [`Content.Shared/_NF/Medical/SharedMedicalGuideDataSystem.cs`](../../Content.Shared/_NF/Medical/SharedMedicalGuideDataSystem.cs)
   - the assembler's recipes
   - the medical assembler is a lathe now, so a source can be a lathe recipe
@@ -413,12 +436,13 @@ Standalone edits outside `_WG` that serve no module: files with an untagged `WOL
 - [`Content.Shared/Polymorph/Systems/SharedChameleonProjectorSystem.cs`](../../Content.Shared/Polymorph/Systems/SharedChameleonProjectorSystem.cs)
   - unanchoring left the mob a Dynamic body
   - unanchoring left the mob a Dynamic body it could not walk
+  - a disguise already going with its user's map was deleted a second time
 - [`Content.Shared/Preferences/HumanoidCharacterProfile.cs`](../../Content.Shared/Preferences/HumanoidCharacterProfile.cs)
   - restore the licence header removed by Kill Spdx
   - the company is passed through the constructor
   - copies keep the company
   - Synths name themselves like IPCs
-  - digits are allowed in names, as the validation regex above already allows them
+  - digits and apostrophes are allowed in names, as the validation regex above already allows them
   - count downsides first so a positive trait isn't dropped by set order
   - MemberwiseEquals - Equals(other) resolved to this override and recursed forever.
   - hash only what MemberwiseEquals compares by value
@@ -437,6 +461,10 @@ Standalone edits outside `_WG` that serve no module: files with an untagged `WOL
 - [`Content.Shared/Strip/Components/ThievingComponent.cs`](../../Content.Shared/Strip/Components/ThievingComponent.cs): restore the licence header removed by Kill Spdx
 - [`Content.Shared/Strip/SharedStrippableSystem.cs`](../../Content.Shared/Strip/SharedStrippableSystem.cs): restore the licence header removed by Kill Spdx
 - [`Content.Shared/Strip/ThievingSystem.cs`](../../Content.Shared/Strip/ThievingSystem.cs): restore the licence header removed by Kill Spdx
+- [`Content.Shared/Teleportation/Systems/LinkedEntitySystem.cs`](../../Content.Shared/Teleportation/Systems/LinkedEntitySystem.cs): unlink first even when second is a one-way target or already deleted
+- [`Content.Shared/Teleportation/Systems/SharedPortalSystem.cs`](../../Content.Shared/Teleportation/Systems/SharedPortalSystem.cs)
+  - clear dangling EnteredPortal refs before PVS serializes them
+  - clear dangling EnteredPortal references when a portal is deleted
 - [`Content.Shared/Temperature/Systems/SharedTemperatureSystem.cs`](../../Content.Shared/Temperature/Systems/SharedTemperatureSystem.cs): a band takes the slowdown of the lowest threshold above it; warming past a threshold gave it that threshold's heavier slowdown
 - [`Content.Shared/Traits/Assorted/AlcoholToleranceComponent.cs`](../../Content.Shared/Traits/Assorted/AlcoholToleranceComponent.cs): restore the licence header removed by Kill Spdx
 - [`Content.Shared/Traits/TraitPrototype.cs`](../../Content.Shared/Traits/TraitPrototype.cs): restore the licence header removed by Kill Spdx
@@ -447,6 +475,7 @@ Standalone edits outside `_WG` that serve no module: files with an untagged `WOL
   - wielding goes first and doesn't also switch the mode
   - a use that wielded the gun isn't a mode switch
 - [`Content.Shared/Weapons/Ranged/Systems/SharedGunSystem.Revolver.cs`](../../Content.Shared/Weapons/Ranged/Systems/SharedGunSystem.Revolver.cs): C# % keeps the sign, index 0 gave -1 and crashed the server
+- [`Content.Shared/Wires/SharedWiresSystem.cs`](../../Content.Shared/Wires/SharedWiresSystem.cs): an open panel took alt-click from the machine's own verb, such as ejecting a beaker
 - [`LEGAL.md`](../../LEGAL.md)
   - licence files live in LICENSES/
   - credit the Starlight licence and the Goonstation-derived reactor
@@ -467,14 +496,17 @@ Standalone edits outside `_WG` that serve no module: files with an untagged `WOL
 - [`Resources/Audio/_Mono/Weapons/Guns/Gunshots/attributions.yml`](../../Resources/Audio/_Mono/Weapons/Guns/Gunshots/attributions.yml): restore the licence header removed by Kill Spdx
 - [`Resources/Audio/Effects/Gasp/attributions.yml`](../../Resources/Audio/Effects/Gasp/attributions.yml): Goon-sourced audio is CC-BY-NC-SA-3.0, not the label it was imported with
 - [`Resources/keybinds.yml`](../../Resources/keybinds.yml): camera focus toggle unbound by default; players hit it with Space by accident
+- [`Resources/Locale/en-US/_EinsteinEngines/chat/managers/chat-language.ftl`](../../Resources/Locale/en-US/_EinsteinEngines/chat/managers/chat-language.ftl): dropped a removed language
 - [`Resources/Locale/en-US/_Everdream/accessories/hair.ftl`](../../Resources/Locale/en-US/_Everdream/accessories/hair.ftl): Everdream hair port
 - [`Resources/Locale/en-US/_Goobstation/guidebook/guides.ftl`](../../Resources/Locale/en-US/_Goobstation/guidebook/guides.ftl): restore the licence header removed by Kill Spdx
 - [`Resources/Locale/en-US/_Mono/guidebook/guides.ftl`](../../Resources/Locale/en-US/_Mono/guidebook/guides.ftl): was Monolith Rules
 - [`Resources/Locale/en-US/_Mono/job/job-description.ftl`](../../Resources/Locale/en-US/_Mono/job/job-description.ftl): fugitives are wanted for arrest, not kill on sight
+- [`Resources/Locale/en-US/_Mono/metabolizer-types.ftl`](../../Resources/Locale/en-US/_Mono/metabolizer-types.ftl): dropped a removed species
 - [`Resources/Locale/en-US/_Mono/poi/stations.ftl`](../../Resources/Locale/en-US/_Mono/poi/stations.ftl)
   - keeps [bold]; upstream's [color=bold] tag is unbalanced
   - the map has one UndergroundVend, not four; its roles are wanted, not kill on sight
 - [`Resources/Locale/en-US/_Mono/prototypes/access/accesses.ftl`](../../Resources/Locale/en-US/_Mono/prototypes/access/accesses.ftl): Monolith#4816 shipped the Underground access levels without names
+- [`Resources/Locale/en-US/_Mono/reagents/medicine.ftl`](../../Resources/Locale/en-US/_Mono/reagents/medicine.ftl): dropped a removed species from the description
 - [`Resources/Locale/en-US/_Mono/store/pdv-uplink-catalog.ftl`](../../Resources/Locale/en-US/_Mono/store/pdv-uplink-catalog.ftl): the uplink had no 5.56 for the Vympel it sells
 - [`Resources/Locale/en-US/_Mono/weapons/gun.ftl`](../../Resources/Locale/en-US/_Mono/weapons/gun.ftl): Caelestinus Expansion I (#675) reverted
 - [`Resources/Locale/en-US/_NF/advertisements/vending/fuelvend.ftl`](../../Resources/Locale/en-US/_NF/advertisements/vending/fuelvend.ftl): the engine is the IRE everywhere else in game, so these lines say IRE too
@@ -495,7 +527,10 @@ Standalone edits outside `_WG` that serve no module: files with an untagged `WOL
 - [`Resources/Maps/_Mono/Outpost/caelestinus_central.yml`](../../Resources/Maps/_Mono/Outpost/caelestinus_central.yml): Sector map entity gets its Parallax component and Colossus Sector name back after the
 - [`Resources/Maps/_Mono/POI/anomalouslab.yml`](../../Resources/Maps/_Mono/POI/anomalouslab.yml): Caelestinus Expansion I (#675) reverted.
 - [`Resources/Maps/_Mono/POI/Dungeons/lancelot.yml`](../../Resources/Maps/_Mono/POI/Dungeons/lancelot.yml): The plasma miner trickles 2 mol/s, down from 400, and refills its chamber to the 6,500 kPa it starts at.
-- [`Resources/Maps/_Mono/POI/Dungeons/zvezda.yml`](../../Resources/Maps/_Mono/POI/Dungeons/zvezda.yml): Zvezda lighting re-work and power generation.
+- [`Resources/Maps/_Mono/POI/Dungeons/zvezda.yml`](../../Resources/Maps/_Mono/POI/Dungeons/zvezda.yml)
+  - Zvezda lighting re-work and power generation.
+  - The cargo request console comes linked to the bay's cargo telepad.
+  - An APC cable reaches the fuel vendor, which had no power.
 - [`Resources/Maps/_Mono/POI/pdvhelios.yml`](../../Resources/Maps/_Mono/POI/pdvhelios.yml): Helios mapping fixes for lighting, wallmounts and small layout tweaks.
 - [`Resources/Maps/_Mono/POI/sevastopol.yml`](../../Resources/Maps/_Mono/POI/sevastopol.yml): The plasma miner trickles 2 mol/s, down from 400, and refills its chamber to the 6,500 kPa it starts at.
 - [`Resources/Maps/_Mono/POI/tsfmc_industry.yml`](../../Resources/Maps/_Mono/POI/tsfmc_industry.yml): Stellar Blessing lighting, colour-coded distro, fire suit lockers and extinguishers.
@@ -507,11 +542,14 @@ Standalone edits outside `_WG` that serve no module: files with an untagged `WOL
 - [`Resources/Prototypes/_EinsteinEngines/InventoryTemplates/ipc_inventory_template.yml`](../../Resources/Prototypes/_EinsteinEngines/InventoryTemplates/ipc_inventory_template.yml)
   - neck2 shared its strip cell with helmetattachment and could not be stripped
   - neck3 shared its strip cell with wallet and could not be stripped
+- [`Resources/Prototypes/_EinsteinEngines/Recipes/Lathes/Packs/language.yml`](../../Resources/Prototypes/_EinsteinEngines/Recipes/Lathes/Packs/language.yml): dropped a removed language's implanter
 - [`Resources/Prototypes/_Funkystation/Atmospherics/gases.yml`](../../Resources/Prototypes/_Funkystation/Atmospherics/gases.yml): healium is a small premium on the frezon it takes, 18 -> 6 (Mono 3\<18)
+- [`Resources/Prototypes/_Funkystation/Reagents/gases.yml`](../../Resources/Prototypes/_Funkystation/Reagents/gases.yml): dropped a removed species
 - [`Resources/Prototypes/_Goobstation/Body/Parts/tajaran.yml`](../../Resources/Prototypes/_Goobstation/Body/Parts/tajaran.yml): 5% faster sprint than the base leg
 - [`Resources/Prototypes/_Goobstation/Damage/modifier_sets.yml`](../../Resources/Prototypes/_Goobstation/Damage/modifier_sets.yml): no extra brute damage (was 1.15), unlike felinids; heat and cold unchanged
 - [`Resources/Prototypes/_Goobstation/Entities/Clothing/Eyes/glasses.yml`](../../Resources/Prototypes/_Goobstation/Entities/Clothing/Eyes/glasses.yml): an invalid default leaves the chameleon menu empty
 - [`Resources/Prototypes/_Goobstation/Entities/Clothing/OuterClothing/hardsuits.yml`](../../Resources/Prototypes/_Goobstation/Entities/Clothing/OuterClothing/hardsuits.yml): turned in like the other PDV T3 hardsuits
+- [`Resources/Prototypes/_Goobstation/Entities/Mobs/Player/humanoid.yml`](../../Resources/Prototypes/_Goobstation/Entities/Mobs/Player/humanoid.yml): dropped a removed species
 - [`Resources/Prototypes/_Goobstation/Entities/Mobs/Species/tajaran.yml`](../../Resources/Prototypes/_Goobstation/Entities/Mobs/Species/tajaran.yml)
   - full-size sprite, matching the human-size hitbox
   - claws deal only Slash, unlike felinids
@@ -557,10 +595,14 @@ Standalone edits outside `_WG` that serve no module: files with an untagged `WOL
 - [`Resources/Prototypes/_Mono/Entities/Objects/Devices/Circuitboards/Machine/turrets.yml`](../../Resources/Prototypes/_Mono/Entities/Objects/Devices/Circuitboards/Machine/turrets.yml): restore the licence header removed by Kill Spdx
 - [`Resources/Prototypes/_Mono/Entities/Objects/Devices/flatpack.yml`](../../Resources/Prototypes/_Mono/Entities/Objects/Devices/flatpack.yml): restore the licence header removed by Kill Spdx
 - [`Resources/Prototypes/_Mono/Entities/Objects/Devices/Misc/identification_cards.yml`](../../Resources/Prototypes/_Mono/Entities/Objects/Devices/Misc/identification_cards.yml): using the card in hand opens its menu instead of putting it in a pocket, as PDAs do
+- [`Resources/Prototypes/_Mono/Entities/Objects/Devices/Misc/translator_implanters.yml`](../../Resources/Prototypes/_Mono/Entities/Objects/Devices/Misc/translator_implanters.yml): dropped a removed language
+- [`Resources/Prototypes/_Mono/Entities/Objects/Devices/translator_implants.yml`](../../Resources/Prototypes/_Mono/Entities/Objects/Devices/translator_implants.yml): dropped a removed language
 - [`Resources/Prototypes/_Mono/Entities/Objects/Economy/components.yml`](../../Resources/Prototypes/_Mono/Entities/Objects/Economy/components.yml): Monolith#4805 commented the price out with the flash, leaving 300 for a good made from 1800
 - [`Resources/Prototypes/_Mono/Entities/Objects/Electronics/mech.yml`](../../Resources/Prototypes/_Mono/Entities/Objects/Electronics/mech.yml): restore the licence header removed by Kill Spdx
+- [`Resources/Prototypes/_Mono/Entities/Objects/Misc/translators.yml`](../../Resources/Prototypes/_Mono/Entities/Objects/Misc/translators.yml): dropped a removed language
 - [`Resources/Prototypes/_Mono/Entities/Objects/Specific/Mechs/mech_construction.yml`](../../Resources/Prototypes/_Mono/Entities/Objects/Specific/Mechs/mech_construction.yml): restore the licence header removed by Kill Spdx
 - [`Resources/Prototypes/_Mono/Entities/Objects/Specific/Robotics/borg_modules.yml`](../../Resources/Prototypes/_Mono/Entities/Objects/Specific/Robotics/borg_modules.yml): its own id; the shared Security id made every faction weapon module a duplicate of the rest
+- [`Resources/Prototypes/_Mono/Entities/Objects/Specific/Science/TechDisks/tech_disks_language.yml`](../../Resources/Prototypes/_Mono/Entities/Objects/Specific/Science/TechDisks/tech_disks_language.yml): dropped a removed language
 - [`Resources/Prototypes/_Mono/Entities/Objects/Tools/repair.yml`](../../Resources/Prototypes/_Mono/Entities/Objects/Tools/repair.yml): was 2000, about three times its print cost
 - [`Resources/Prototypes/_Mono/Entities/Objects/Weapons/Guns/Launchers/mpssm.yml`](../../Resources/Prototypes/_Mono/Entities/Objects/Weapons/Guns/Launchers/mpssm.yml): restore the licence header removed by Kill Spdx
 - [`Resources/Prototypes/_Mono/Entities/Objects/Weapons/Guns/Snipers/snipers.yml`](../../Resources/Prototypes/_Mono/Entities/Objects/Weapons/Guns/Snipers/snipers.yml): low-cap 7.62x51 mags fit like every other 7.62x51 rifle
@@ -598,6 +640,7 @@ Standalone edits outside `_WG` that serve no module: files with an untagged `WOL
 - [`Resources/Prototypes/_Mono/Loadouts/PDV/role_loadouts_rogue.yml`](../../Resources/Prototypes/_Mono/Loadouts/PDV/role_loadouts_rogue.yml)
   - PDV roles had no PDA cartridges
   - PDV roles had no fun loadout tab
+- [`Resources/Prototypes/_Mono/Loadouts/TSFMC/role_loadouts_tsfmc.yml`](../../Resources/Prototypes/_Mono/Loadouts/TSFMC/role_loadouts_tsfmc.yml): the colonel can pick extra keys, medical included, like the captain (#1496)
 - [`Resources/Prototypes/_Mono/PointsOfInterest/tsfmcindustry.yml`](../../Resources/Prototypes/_Mono/PointsOfInterest/tsfmcindustry.yml): its cargo request computer needs an order database or it opens blank
 - [`Resources/Prototypes/_Mono/Recipes/Construction/furniture.yml`](../../Resources/Prototypes/_Mono/Recipes/Construction/furniture.yml): Caelestinus Expansion I (#675) reverted
 - [`Resources/Prototypes/_Mono/Recipes/Construction/Graphs/Mechs/broadsword_construction.yml`](../../Resources/Prototypes/_Mono/Recipes/Construction/Graphs/Mechs/broadsword_construction.yml): restore the licence header removed by Kill Spdx
@@ -612,6 +655,7 @@ Standalone edits outside `_WG` that serve no module: files with an untagged `WOL
   - TSF Balance Pack; lowering the cost in copper/lithium a smidge to reduce the tedium (by a smidge)
   - PDV pack, composite cost 12000->9000
   - PDV pack, composite cost 23000->18000
+- [`Resources/Prototypes/_Mono/Recipes/Lathes/language.yml`](../../Resources/Prototypes/_Mono/Recipes/Lathes/language.yml): dropped a removed language
 - [`Resources/Prototypes/_Mono/Recipes/Lathes/Packs/ammo.yml`](../../Resources/Prototypes/_Mono/Recipes/Lathes/Packs/ammo.yml): loose SKR rounds, so vagrants can refill their magazines
 - [`Resources/Prototypes/_Mono/Recipes/Lathes/Packs/Factions/caelestinus.yml`](../../Resources/Prototypes/_Mono/Recipes/Lathes/Packs/Factions/caelestinus.yml): Caelestinus Expansion I (#675) reverted
 - [`Resources/Prototypes/_Mono/Recipes/Lathes/Packs/Factions/phaethon_dynasty.yml`](../../Resources/Prototypes/_Mono/Recipes/Lathes/Packs/Factions/phaethon_dynasty.yml): its tech disk promised it, but the lathes never listed it
@@ -623,7 +667,9 @@ Standalone edits outside `_WG` that serve no module: files with an untagged `WOL
 - [`Resources/Prototypes/_Mono/Roles/Jobs/Crocus/infantry_tsf.yml`](../../Resources/Prototypes/_Mono/Roles/Jobs/Crocus/infantry_tsf.yml): AllAccess gave infantry Captain, HoS and Command access but not Tsfmc, so their own garrison stayed shut
 - [`Resources/Prototypes/_Mono/Roles/Jobs/Medical/medic.yml`](../../Resources/Prototypes/_Mono/Roles/Jobs/Medical/medic.yml): responders start with advanced jaws of life
 - [`Resources/Prototypes/_Mono/Roles/Jobs/TSFMC/civilian.yml`](../../Resources/Prototypes/_Mono/Roles/Jobs/TSFMC/civilian.yml): TSF contractors speak and understand Sol Common
-- [`Resources/Prototypes/_Mono/Shipyard/PDV/europa.yml`](../../Resources/Prototypes/_Mono/Shipyard/PDV/europa.yml): Europa refit fills its four empty hardpoints with GS-001 Equinox autocannons.
+- [`Resources/Prototypes/_Mono/Shipyard/PDV/europa.yml`](../../Resources/Prototypes/_Mono/Shipyard/PDV/europa.yml)
+  - Europa refit fills its four empty hardpoints with GS-001 Equinox autocannons.
+  - was AME, but the Europa flies on a fission reactor
 - [`Resources/Prototypes/_Mono/Traits/physical.yml`](../../Resources/Prototypes/_Mono/Traits/physical.yml): restore the licence header removed by Kill Spdx
 - [`Resources/Prototypes/_Mono/Turf/plating.yml`](../../Resources/Prototypes/_Mono/Turf/plating.yml): restore the licence header removed by Kill Spdx
 - [`Resources/Prototypes/_NF/bounty_contract_collections.yml`](../../Resources/Prototypes/_NF/bounty_contract_collections.yml)
@@ -631,15 +677,18 @@ Standalone edits outside `_WG` that serve no module: files with an untagged `WOL
   - and removes them
 - [`Resources/Prototypes/_NF/Catalog/Fills/Lockers/heads.yml`](../../Resources/Prototypes/_NF/Catalog/Fills/Lockers/heads.yml): Caelestinus Expansion I (#675) reverted
 - [`Resources/Prototypes/_NF/Catalog/VendingMachines/Inventories/engivend.yml`](../../Resources/Prototypes/_NF/Catalog/VendingMachines/Inventories/engivend.yml): radiation suits buyable from the EngiVend
+- [`Resources/Prototypes/_NF/Entities/Clothing/Wallet/base_wallet.yml`](../../Resources/Prototypes/_NF/Entities/Clothing/Wallet/base_wallet.yml): ID cards, vehicle keys and radio encryption keys go in wallets (#454)
 - [`Resources/Prototypes/_NF/Entities/Objects/Consumable/Food/meals.yml`](../../Resources/Prototypes/_NF/Entities/Objects/Consumable/Food/meals.yml): OwO accent removed
 - [`Resources/Prototypes/_NF/Entities/Objects/Devices/door_remote.yml`](../../Resources/Prototypes/_NF/Entities/Objects/Devices/door_remote.yml): Halcyon doors read the Tsfmc tag since the access refactor, which Security no longer holds
 - [`Resources/Prototypes/_NF/Entities/Objects/Specific/chemical-containers.yml`](../../Resources/Prototypes/_NF/Entities/Objects/Specific/chemical-containers.yml): one map key in both hands crashed Resomi clients; SolutionContainerVisuals adds the fill
 - [`Resources/Prototypes/_NF/Entities/Objects/Weapons/Guns/Ammunition/Projectiles/misc.yml`](../../Resources/Prototypes/_NF/Entities/Objects/Weapons/Guns/Ammunition/Projectiles/misc.yml): a flare that lands inside a wall still lights the room
 - [`Resources/Prototypes/_NF/Entities/Objects/Weapons/Guns/expedition_guns.yml`](../../Resources/Prototypes/_NF/Entities/Objects/Weapons/Guns/expedition_guns.yml): was WeaponSubMachineGunTypewriter, class-3 contraband since Monolith#4816
+- [`Resources/Prototypes/_NF/Entities/Stations/nanotrasen.yml`](../../Resources/Prototypes/_NF/Entities/Stations/nanotrasen.yml): TSFMC Industry and ASF Lantern Post spawn crew, whose IDs had no record to key ship doors to
 - [`Resources/Prototypes/_NF/Entities/Structures/atm.yml`](../../Resources/Prototypes/_NF/Entities/Structures/atm.yml): the access refactor took the payroll console from Fireteam Leaders
 - [`Resources/Prototypes/_NF/Entities/Structures/Machines/Computers/computers_tabletop.yml`](../../Resources/Prototypes/_NF/Entities/Structures/Machines/Computers/computers_tabletop.yml)
   - the access refactor took the payroll console from Fireteam Leaders
   - Medical Dispatch staff are Colonial since Monolith#4807
+- [`Resources/Prototypes/_NF/Entities/Structures/Storage/Closets/suit_storage_wall.yml`](../../Resources/Prototypes/_NF/Entities/Structures/Storage/Closets/suit_storage_wall.yml): Update wall-mounted suit storage sprites, name, description and sounds.
 - [`Resources/Prototypes/_NF/Events/events.yml`](../../Resources/Prototypes/_NF/Events/events.yml)
   - gas leak event disabled
   - vent clog event disabled
@@ -658,7 +707,6 @@ Standalone edits outside `_WG` that serve no module: files with an untagged `WOL
 - [`Resources/Prototypes/_NF/Smuggling/report_message_sets.yml`](../../Resources/Prototypes/_NF/Smuggling/report_message_sets.yml)
   - PDV pack, TSF pod report 2 min later
   - PDV pack, tighter PDV pod coordinates
-- [`Resources/Prototypes/_Obelisk/Species/hydrakin.yml`](../../Resources/Prototypes/_Obelisk/Species/hydrakin.yml): hydrakin is not selectable in character creation
 - [`Resources/Prototypes/_Shitmed/Body/Organs/cybernetic.yml`](../../Resources/Prototypes/_Shitmed/Body/Organs/cybernetic.yml): priced as a printed part, not the 4500 harvested organ it inherits
 - [`Resources/Prototypes/_Shitmed/Entities/Objects/Devices/Circuitboards/Machine/production.yml`](../../Resources/Prototypes/_Shitmed/Entities/Objects/Devices/Circuitboards/Machine/production.yml): a machine part under stackRequirements can't be inserted; the frame reads parts from requirements
 - [`Resources/Prototypes/_StarLight/Entities/Mobs/Species/felionoid.yml`](../../Resources/Prototypes/_StarLight/Entities/Mobs/Species/felionoid.yml): OwO accent removed
@@ -693,6 +741,7 @@ Standalone edits outside `_WG` that serve no module: files with an untagged `WOL
 - [`Resources/Prototypes/Entities/Objects/Devices/chameleon_projector.yml`](../../Resources/Prototypes/Entities/Objects/Devices/chameleon_projector.yml): a spent medipen's disguise draws nothing, so its user turns invisible
 - [`Resources/Prototypes/Entities/Objects/Devices/door_remote.yml`](../../Resources/Prototypes/Entities/Objects/Devices/door_remote.yml): the Overseer's remote opens the Caelestinus command doors it is issued for
 - [`Resources/Prototypes/Entities/Objects/Devices/pda.yml`](../../Resources/Prototypes/Entities/Objects/Devices/pda.yml): E and Z open the PDA instead of searching for a player to control it
+- [`Resources/Prototypes/Entities/Objects/Materials/materials.yml`](../../Resources/Prototypes/Entities/Objects/Materials/materials.yml): construction boxes and bags take diamonds like every other refined material
 - [`Resources/Prototypes/Entities/Objects/Misc/identification_cards.yml`](../../Resources/Prototypes/Entities/Objects/Misc/identification_cards.yml)
   - using the card in hand opens its menu instead of putting it in a pocket, as PDAs do
   - the universal card opens the Underground Black Market too
@@ -709,6 +758,9 @@ Standalone edits outside `_WG` that serve no module: files with an untagged `WOL
 - [`Resources/Prototypes/Entities/Structures/Machines/chemistry.yml`](../../Resources/Prototypes/Entities/Structures/Machines/chemistry.yml): a tabletop machine's fixture, so it anchors on tables and counters like the grinder
 - [`Resources/Prototypes/Entities/Structures/Machines/Computers/computers.yml`](../../Resources/Prototypes/Entities/Structures/Machines/Computers/computers.yml): restore the licence header removed by Kill Spdx
 - [`Resources/Prototypes/Entities/Structures/Specific/Atmospherics/vox.yml`](../../Resources/Prototypes/Entities/Structures/Specific/Atmospherics/vox.yml): a gas missing from this list crashed the air alarm UI
+- [`Resources/Prototypes/Entities/Structures/Wallmounts/air_alarm.yml`](../../Resources/Prototypes/Entities/Structures/Wallmounts/air_alarm.yml)
+  - this sprite's alarm1 is amber and alarm2 red, the other way round from upstream's
+  - the xeno sprite keeps upstream's colours, alarm1 red and alarm2 amber
 - [`Resources/Prototypes/GameRules/pests.yml`](../../Resources/Prototypes/GameRules/pests.yml)
   - pest events were crowding out the rest of the table (was 6)
   - each pest event at most once per 90 minutes
@@ -720,9 +772,6 @@ Standalone edits outside `_WG` that serve no module: files with an untagged `WOL
   - neck2 shared its strip cell with helmetattachment and could not be stripped
   - neck3 shared its strip cell with wallet and could not be stripped
 - [`Resources/Prototypes/InventoryTemplates/human_inventory_template.yml`](../../Resources/Prototypes/InventoryTemplates/human_inventory_template.yml)
-  - neck2 shared its strip cell with helmetattachment and could not be stripped
-  - neck3 shared its strip cell with wallet and could not be stripped
-- [`Resources/Prototypes/InventoryTemplates/hydrakin_inventory_template.yml`](../../Resources/Prototypes/InventoryTemplates/hydrakin_inventory_template.yml)
   - neck2 shared its strip cell with helmetattachment and could not be stripped
   - neck3 shared its strip cell with wallet and could not be stripped
 - [`Resources/Prototypes/Nyanotrasen/Roles/Jobs/Civilian/service_worker.yml`](../../Resources/Prototypes/Nyanotrasen/Roles/Jobs/Civilian/service_worker.yml): Caelestinus Expansion I (#675) reverted
@@ -814,6 +863,7 @@ Standalone edits outside `_WG` that serve no module: files with an untagged `WOL
 - [`Resources/SharedMaps/_Mono/Shuttles/Civilian/caracara.yml`](../../Resources/SharedMaps/_Mono/Shuttles/Civilian/caracara.yml)
   - PDV pack, top-left thruster was mapped disabled.
   - Its air mixer ran at the 50/50 default; set to 21% oxygen, 79% nitrogen.
+- [`Resources/SharedMaps/_Mono/Shuttles/MMC/senkusha.yml`](../../Resources/SharedMaps/_Mono/Shuttles/MMC/senkusha.yml): fixing the shield, shuffling some machines around and adding fire extinguishers and a defib
 - [`Resources/SharedMaps/_Mono/Shuttles/PDV/bazalt.yml`](../../Resources/SharedMaps/_Mono/Shuttles/PDV/bazalt.yml): PDV pack hull, back to Monolith's plastitanium walls after the adamantite refit was reverted.
 - [`Resources/SharedMaps/_Mono/Shuttles/PDV/europa.yml`](../../Resources/SharedMaps/_Mono/Shuttles/PDV/europa.yml): PDV pack hull, back to Monolith's plastitanium walls after the adamantite refit was reverted.
 - [`Resources/SharedMaps/_Mono/Shuttles/PDV/gadfly.yml`](../../Resources/SharedMaps/_Mono/Shuttles/PDV/gadfly.yml): PDV pack hull, back to Monolith's plastitanium walls after the adamantite refit was reverted.
@@ -835,6 +885,9 @@ Standalone edits outside `_WG` that serve no module: files with an untagged `WOL
 - [`Resources/Textures/_FarHorizons/Structures/Power/Generation/FissionGenerator/reactor_parts.rsi/`](../../Resources/Textures/_FarHorizons/Structures/Power/Generation/FissionGenerator/reactor_parts.rsi/): Licence corrected to CC-BY-NC-SA-3.0, as the sprite is taken from Goonstation, whose assets are BY-NC-SA.
 - [`Resources/Textures/_FarHorizons/Structures/Power/Generation/FissionGenerator/turbine.rsi/`](../../Resources/Textures/_FarHorizons/Structures/Power/Generation/FissionGenerator/turbine.rsi/): Licence corrected to CC-BY-NC-SA-3.0, as the sprite is taken from Goonstation, whose assets are BY-NC-SA.
 - [`Resources/Textures/_Floof/Mobs/Customization/skyrattails.rsi/`](../../Resources/Textures/_Floof/Mobs/Customization/skyrattails.rsi/): The leopard wag's front layers hold the fourth frame as long as the back layers, so the halves stay in step.
+- [`Resources/Textures/_Goobstation/Clothing/Armor/heavy_armor.rsi/meta.json`](../../Resources/Textures/_Goobstation/Clothing/Armor/heavy_armor.rsi/meta.json): A removed species' equipped states dropped from the RSI.
+- `Resources/Textures/_Goobstation/Clothing/Head/Hardsuits/*.rsi/meta.json`: A removed species' equipped states dropped from the RSI.
+- `Resources/Textures/_Goobstation/Clothing/Head/Modsuits/*.rsi/meta.json`: A removed species' equipped states dropped from the RSI.
 - [`Resources/Textures/_Goobstation/Objects/Misc/RadioStation/vinyls.rsi/`](../../Resources/Textures/_Goobstation/Objects/Misc/RadioStation/vinyls.rsi/): Licence corrected to CC-BY-NC-SA-3.0, as the sprite is taken from Goonstation, whose assets are BY-NC-SA.
 - [`Resources/Textures/_Goobstation/Objects/Misc/RadioStation/vinylsleeves.rsi/`](../../Resources/Textures/_Goobstation/Objects/Misc/RadioStation/vinylsleeves.rsi/): Licence corrected to CC-BY-NC-SA-3.0, as the sprite is taken from Goonstation, whose assets are BY-NC-SA.
 - [`Resources/Textures/_Goobstation/Objects/Weapons/Guns/Battery/lawbringer.rsi/`](../../Resources/Textures/_Goobstation/Objects/Weapons/Guns/Battery/lawbringer.rsi/): Licence corrected to CC-BY-NC-SA-3.0, as the sprite is taken from Goonstation, whose assets are BY-NC-SA.
@@ -842,11 +895,18 @@ Standalone edits outside `_WG` that serve no module: files with an untagged `WOL
 - [`Resources/Textures/_Goobstation/Structures/Machines/StationRadio/stationradioserver.rsi/`](../../Resources/Textures/_Goobstation/Structures/Machines/StationRadio/stationradioserver.rsi/): Licence corrected to CC-BY-NC-SA-3.0, as the sprite is taken from Goonstation, whose assets are BY-NC-SA.
 - [`Resources/Textures/_Goobstation/Structures/Machines/StationRadio/tapedeck.rsi/`](../../Resources/Textures/_Goobstation/Structures/Machines/StationRadio/tapedeck.rsi/): Licence corrected to CC-BY-NC-SA-3.0, as the sprite is taken from Goonstation, whose assets are BY-NC-SA.
 - [`Resources/Textures/_Goobstation/Structures/Machines/StationRadio/vinylplayer.rsi/`](../../Resources/Textures/_Goobstation/Structures/Machines/StationRadio/vinylplayer.rsi/): Licence corrected to CC-BY-NC-SA-3.0, as the sprite is taken from Goonstation, whose assets are BY-NC-SA.
+- `Resources/Textures/_Mono/Clothing/Head/Hardsuits/*.rsi/meta.json`: A removed species' equipped states dropped from the RSI.
+- [`Resources/Textures/_Mono/Clothing/Head/Hardsuits/m82.rsi/`](../../Resources/Textures/_Mono/Clothing/Head/Hardsuits/m82.rsi/): Vulpkanin sprites for Faction suits.
+- [`Resources/Textures/_Mono/Clothing/Head/Hardsuits/m86.rsi/`](../../Resources/Textures/_Mono/Clothing/Head/Hardsuits/m86.rsi/): Vulpkanin sprites for Faction suits.
 - [`Resources/Textures/_Mono/Clothing/Head/Hardsuits/mmc_combat.rsi/`](../../Resources/Textures/_Mono/Clothing/Head/Hardsuits/mmc_combat.rsi/): Vulpkanin helmet for MMC combat suit.
 - [`Resources/Textures/_Mono/Clothing/Head/Hardsuits/mmc_mining.rsi/`](../../Resources/Textures/_Mono/Clothing/Head/Hardsuits/mmc_mining.rsi/): Vulpkanin helmet for MMC mining suit.
 - [`Resources/Textures/_Mono/Clothing/Head/Hardsuits/scaf_pirate.rsi/`](../../Resources/Textures/_Mono/Clothing/Head/Hardsuits/scaf_pirate.rsi/): Vulpkanin helmet for PDV SCAF suit.
+- [`Resources/Textures/_Mono/Clothing/Head/Hardsuits/syndieelite.rsi/`](../../Resources/Textures/_Mono/Clothing/Head/Hardsuits/syndieelite.rsi/): Vulpkanin sprites for Faction suits.
+- [`Resources/Textures/_Mono/Clothing/Mask/gasdi-watchdog.rsi/meta.json`](../../Resources/Textures/_Mono/Clothing/Mask/gasdi-watchdog.rsi/meta.json): A removed species' equipped states dropped from the RSI.
+- `Resources/Textures/_Mono/Clothing/OuterClothing/Hardsuits/*.rsi/meta.json`: A removed species' equipped states dropped from the RSI.
 - [`Resources/Textures/_Mono/Structures/Decoration/banner.rsi/`](../../Resources/Textures/_Mono/Structures/Decoration/banner.rsi/): Caelestinus Expansion I (#675) reverted.
 - [`Resources/Textures/_Mono/Structures/Machines/server.rsi/`](../../Resources/Textures/_Mono/Structures/Machines/server.rsi/): Caelestinus Expansion I (#675) reverted.
+- `Resources/Textures/_NF/Clothing/Head/Hardsuits/*.rsi/meta.json`: A removed species' equipped states dropped from the RSI.
 - [`Resources/Textures/_NF/Clothing/Head/Hardsuits/nfsd.rsi/`](../../Resources/Textures/_NF/Clothing/Head/Hardsuits/nfsd.rsi/): Licence and credit set as in HardLight 0fc067be74.
 - [`Resources/Textures/_NF/Clothing/Head/Hardsuits/nfsd_combat.rsi/`](../../Resources/Textures/_NF/Clothing/Head/Hardsuits/nfsd_combat.rsi/): Licence and credit set as in HardLight 0fc067be74.
 - [`Resources/Textures/_NF/Clothing/Head/Hardsuits/nfsd_command.rsi/`](../../Resources/Textures/_NF/Clothing/Head/Hardsuits/nfsd_command.rsi/): Licence and credit set as in HardLight 0fc067be74.
@@ -854,8 +914,15 @@ Standalone edits outside `_WG` that serve no module: files with an untagged `WOL
 - [`Resources/Textures/_NF/Clothing/Head/Hardsuits/nfsd_sheriff.rsi/`](../../Resources/Textures/_NF/Clothing/Head/Hardsuits/nfsd_sheriff.rsi/): Licence and credit set as in HardLight 0fc067be74.
 - [`Resources/Textures/_NF/Clothing/Head/Hardsuits/scaf.rsi/`](../../Resources/Textures/_NF/Clothing/Head/Hardsuits/scaf.rsi/): Vulpkanin helmet for mercenary SCAF suit.
 - [`Resources/Textures/_NF/Clothing/Head/Hats/stc_cap.rsi/equipped-HELMET-vulpkanin.png`](../../Resources/Textures/_NF/Clothing/Head/Hats/stc_cap.rsi/equipped-HELMET-vulpkanin.png): The vulpkanin state was a winter coat hood; it now draws the cap itself.
+- [`Resources/Textures/_NF/Clothing/Head/Helmets/fsb_eva_helmet.rsi/meta.json`](../../Resources/Textures/_NF/Clothing/Head/Helmets/fsb_eva_helmet.rsi/meta.json): A removed species' equipped states dropped from the RSI.
+- `Resources/Textures/_NF/Clothing/OuterClothing/Hardsuits/*.rsi/meta.json`: A removed species' equipped states dropped from the RSI.
 - [`Resources/Textures/_NF/Effects/mobspawn.rsi/`](../../Resources/Textures/_NF/Effects/mobspawn.rsi/): Licence corrected to CC-BY-NC-SA-3.0, as the sprite is taken from Goonstation, whose assets are BY-NC-SA.
 - [`Resources/Textures/_NF/Structures/Machines/scrap_processor.rsi/`](../../Resources/Textures/_NF/Structures/Machines/scrap_processor.rsi/): Licence corrected to CC-BY-NC-SA-3.0, as the sprite is taken from Goonstation, whose assets are BY-NC-SA.
+- [`Resources/Textures/_NF/Structures/Storage/suit_storage_wall.rsi/`](../../Resources/Textures/_NF/Structures/Storage/suit_storage_wall.rsi/): wallmount locker resprites
+- `Resources/Textures/Clothing/Head/Hardsuits/**/meta.json`: A removed species' equipped states dropped from the RSI.
+- [`Resources/Textures/Clothing/Head/Welding/welding.rsi/meta.json`](../../Resources/Textures/Clothing/Head/Welding/welding.rsi/meta.json): A removed species' equipped states dropped from the RSI.
+- `Resources/Textures/Clothing/Mask/*.rsi/meta.json`: A removed species' equipped states dropped from the RSI.
+- `Resources/Textures/Clothing/OuterClothing/Hardsuits/**/meta.json`: A removed species' equipped states dropped from the RSI.
 - [`Resources/Textures/Mobs/Animals/mothroach/displacement.rsi/`](../../Resources/Textures/Mobs/Animals/mothroach/displacement.rsi/): Displacement pixels whose source falls outside the frame are transparent, so worn items stop sampling neighbouring atlas art.
 - [`Resources/Textures/Objects/Fun/rubber_hammer.rsi/`](../../Resources/Textures/Objects/Fun/rubber_hammer.rsi/): Licence corrected to CC-BY-NC-SA-3.0, as the sprite is taken from Goonstation, whose assets are BY-NC-SA.
 - [`Resources/Textures/Objects/Misc/chopstick.rsi/`](../../Resources/Textures/Objects/Misc/chopstick.rsi/): Licence corrected to CC-BY-NC-SA-3.0, as the sprite is taken from Goonstation, whose assets are BY-NC-SA.

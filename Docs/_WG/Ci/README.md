@@ -2,6 +2,9 @@
 
 Repository tooling run by GitHub Actions; nothing in game.
 
+- `validate-schema/action.yml` runs Paul Ritter's v1 YAML validator directly on the runner with Python and
+  Yamale. The map and attribution workflows supply their own schema, path pattern and custom validators.
+  Both use strict validation and can run when Docker Hub is unavailable.
 - `modules.py` checks the module rules in `AGENTS.md` and generates the module READMEs and `Docs/_WG/NONMODULAR.md`
   (`--write`, `--check`, `--pr-check <ref>`). `modules.yml` lists the modules outside `_WG` and the edits that can't
   hold a marker. `.github/workflows/wg-modules.yml` runs it on every pull request.
@@ -15,8 +18,8 @@ Repository tooling run by GitHub Actions; nothing in game.
   7 minutes each, with at most a third above the average test count, since memory grows with the tests a host has
   run. The `rest` shard runs every test no other shard names, so new modules always run. Rerun
   `python Tools/_WG/Ci/shards.py` and commit `shards.json` when one shard runs well past the others.
-- Each shard caps the test host's GC heap at 13 GiB, so a shard outgrowing its 16 GB runner fails a named test
-  instead of losing the runner. `memory_watch.sh` prints the runner's memory into the job log every minute, and
+- Each shard caps the test host's GC heap at 10.5 GiB and adds 6 GB of swap, so a shard outgrowing its 16 GB runner
+  fails a named test instead of losing the runner. `memory_watch.sh` prints the runner's memory into the job log every minute, and
   `WGTestMemoryLog` writes the host's memory after every test to `memory.tsv` in the shard's NUnit artifact.
 
 Its marked edits are the publish workflows and the separate Wolfgate changelog (`Resources/Changelog/Wolfgate.yml`,
@@ -44,6 +47,7 @@ entry ids from 100000).
 - [`Tools/_WG/Ci/shards.json`](../../../Tools/_WG/Ci/shards.json)
 - [`Tools/_WG/Ci/shards.py`](../../../Tools/_WG/Ci/shards.py)
 - [`Tools/_WG/Ci/test_merge.py`](../../../Tools/_WG/Ci/test_merge.py)
+- [`Tools/_WG/Ci/validate-schema/action.yml`](../../../Tools/_WG/Ci/validate-schema/action.yml)
 
 ## Non-modular edits
 
@@ -119,6 +123,8 @@ entry ids from 100000).
   - a test merge or test fork build is not a release of main, so its entries are not announced
   - Wolfgate copy that also posts Wolfgate.yml
 - [`.github/workflows/test-packaging.yml`](../../../.github/workflows/test-packaging.yml): prototype and map edits don't change packaging; build files do
+- [`.github/workflows/validate-rgas.yml`](../../../.github/workflows/validate-rgas.yml): run the same validator without pulling its base image from Docker Hub
+- [`.github/workflows/validate_mapfiles.yml`](../../../.github/workflows/validate_mapfiles.yml): run the same validator without pulling its base image from Docker Hub
 - [`.github/workflows/wg-modules.yml`](../../../.github/workflows/wg-modules.yml): checks the module docs and non-modular edits with Tools/_WG/Ci/modules.py (see AGENTS.md)
 - [`.gitignore`](../../../.gitignore): written by Tools/_WG/Ci/test_merge.py in a test merge build; never committed
 - [`Content.Client/Atmos/EntitySystems/AtmosPipeLayersSystem.cs`](../../../Content.Client/Atmos/EntitySystems/AtmosPipeLayersSystem.cs): SetBaseRsi leaves layer bounds stale, tripping the client's bounds assert
