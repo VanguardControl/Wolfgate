@@ -81,3 +81,21 @@
   files:
   - /Audio/_Priv/Voice/lucaplush1.ogg
   - /Audio/_Priv/Voice/lucaplush2.ogg
+
+- type: soundCollection
+  id: HaleNoises
+  files:
+  - /Audio/_Priv/Voice/agnelchirp1.ogg
+  - /Audio/_Priv/Voice/agnelchirp2.ogg
+  - /Audio/_Priv/Voice/agnelchirp3.ogg
+  - /Audio/_Priv/Voice/agnelchirp4.ogg
+  - /Audio/_Priv/Voice/agnelchirp6.ogg
+  - /Audio/_Priv/Voice/agnelchirp7.ogg
+  - /Audio/_Priv/Voice/agnelchirp8.ogg
+  - /Audio/_Priv/Voice/agnelchirp10.ogg
+  - /Audio/_Priv/Voice/agnelchirp_tarhar.ogg
+  - /Audio/_Priv/Voice/awooga.ogg
+  - /Audio/_Priv/Voice/bing3.ogg
+  - /Audio/_Priv/Voice/bing6.ogg
+  - /Audio/_Priv/Voice/bing8.ogg
+  - /Audio/_Priv/Voice/cancerchirp7.ogg
