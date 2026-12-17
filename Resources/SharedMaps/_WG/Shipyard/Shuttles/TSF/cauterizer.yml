@@ -4,7 +4,7 @@ meta:
   engineVersion: 297.0.2
   forkId: ""
   forkVersion: ""
-  time: 12/17/2026 16:32:26
+  time: 12/17/2026 17:02:09
   entityCount: 930
 maps: []
 grids:
@@ -2934,7 +2934,7 @@ entities:
               localPosition: 5.5,-14.5
             2:
               protoIndex: 16
-              originalEntity: invalid
+              originalEntity: 677
               localPosition: 5.5,-14.5
             3:
               protoIndex: 18
@@ -6949,6 +6949,8 @@ entities:
     - type: Transform
       parent: 1
       pos: 5.4796376,-18.376825
+    - type: Physics
+      canCollide: False
 - proto: ClothingBeltUtilityEngineering
   entities:
   - uid: 367
