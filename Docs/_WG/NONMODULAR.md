@@ -22,7 +22,6 @@ Standalone edits outside `_WG` that serve no module: files with an untagged `WOL
   - the assembler's recipes
   - the medical assembler is a lathe now, so show its lathe recipe
 - [`Content.Client/_RMC14/Weapons/Ranged/Prediction/GunPredictionSystem.cs`](../../Content.Client/_RMC14/Weapons/Ranged/Prediction/GunPredictionSystem.cs): restore the licence header removed by Kill Spdx
-- [`Content.Client/Atmos/EntitySystems/FireVisualizerSystem.cs`](../../Content.Client/Atmos/EntitySystems/FireVisualizerSystem.cs): a mob that arrives burning would get its light child before it is initialised itself; the appearance update queued at startup lays it.
 - [`Content.Client/Atmos/Monitor/UI/Widgets/SensorInfo.xaml.cs`](../../Content.Client/Atmos/Monitor/UI/Widgets/SensorInfo.xaml.cs)
   - a device whose threshold list lacks this gas crashed the window
   - use the checked threshold
@@ -126,7 +125,6 @@ Standalone edits outside `_WG` that serve no module: files with an untagged `WOL
   - keep the language it was spoken in
   - a transcript is garbled in languages the one printing it doesn't understand
 - [`Content.Server/_EinsteinEngines/Medical/CPR/CPRTrainingComponent.cs`](../../Content.Server/_EinsteinEngines/Medical/CPR/CPRTrainingComponent.cs): was -6, which left patients slipping in and out of crit
-- [`Content.Server/_ES/TileFires/ESTileFireSystem.cs`](../../Content.Server/_ES/TileFires/ESTileFireSystem.cs): a grid deleted mid-explosion has no transform left to fire
 - [`Content.Server/_FarHorizons/Power/Generation/FissionGenerator/NuclearCentrifugeComponent.cs`](../../Content.Server/_FarHorizons/Power/Generation/FissionGenerator/NuclearCentrifugeComponent.cs): relabelled MIT as in HardLight b602e8d485
 - [`Content.Server/_FarHorizons/Power/Generation/FissionGenerator/NuclearCentrifugeSystem.cs`](../../Content.Server/_FarHorizons/Power/Generation/FissionGenerator/NuclearCentrifugeSystem.cs): relabelled MIT as in HardLight b602e8d485
 - [`Content.Server/_Funkystation/Atmos/Reactions/HealiumProductionReaction.cs`](../../Content.Server/_Funkystation/Atmos/Reactions/HealiumProductionReaction.cs): below 23 K it made more healium than the gas it took
@@ -199,7 +197,6 @@ Standalone edits outside `_WG` that serve no module: files with an untagged `WOL
 - [`Content.Server/Atmos/EntitySystems/AtmosphereSystem.HighPressureDelta.cs`](../../Content.Server/Atmos/EntitySystems/AtmosphereSystem.HighPressureDelta.cs)
   - Vector2 for the space-wind NaN guard
   - a zero vector here normalises to NaN, which the impulse writes into the mob's position
-- [`Content.Server/Atmos/EntitySystems/FlammableSystem.cs`](../../Content.Server/Atmos/EntitySystems/FlammableSystem.cs): a flammable without appearance (an envelope, a xeno wall) has no fire visuals to set, not an error
 - [`Content.Server/Atmos/EntitySystems/HeatExchangerSystem.cs`](../../Content.Server/Atmos/EntitySystems/HeatExchangerSystem.cs): restore the licence header removed by Kill Spdx
 - [`Content.Server/Atmos/Piping/Trinary/EntitySystems/GasFilterSystem.cs`](../../Content.Server/Atmos/Piping/Trinary/EntitySystems/GasFilterSystem.cs): preset filters set filteredGas, which the multigas filter never reads, so they filtered nothing
 - [`Content.Server/Body/Components/ThermalRegulatorComponent.cs`](../../Content.Server/Body/Components/ThermalRegulatorComponent.cs): dropped a removed species from the credit
@@ -383,6 +380,7 @@ Standalone edits outside `_WG` that serve no module: files with an untagged `WOL
 - [`Content.Shared/_Mono/Traits/Physical/StrikingCallusesComponent.cs`](../../Content.Shared/_Mono/Traits/Physical/StrikingCallusesComponent.cs): restore the licence header removed by Kill Spdx
 - [`Content.Shared/_Mono/Traits/Physical/TenacityComponent.cs`](../../Content.Shared/_Mono/Traits/Physical/TenacityComponent.cs): restore the licence header removed by Kill Spdx
 - [`Content.Shared/_Mono/Traits/Physical/TrapAvoiderSystem.cs`](../../Content.Shared/_Mono/Traits/Physical/TrapAvoiderSystem.cs): restore the licence header removed by Kill Spdx
+- [`Content.Shared/_NF/CCVar/NFCCVars.cs`](../../Content.Shared/_NF/CCVar/NFCCVars.cs): the URL is a secret, so the panel and cvar listings hide it
 - [`Content.Shared/_NF/Medical/SharedMedicalGuideDataSystem.cs`](../../Content.Shared/_NF/Medical/SharedMedicalGuideDataSystem.cs)
   - the assembler's recipes
   - the medical assembler is a lathe now, so a source can be a lathe recipe
@@ -444,7 +442,7 @@ Standalone edits outside `_WG` that serve no module: files with an untagged `WOL
   - the company is passed through the constructor
   - copies keep the company
   - Synths name themselves like IPCs
-  - digits are allowed in names, as the validation regex above already allows them
+  - digits and apostrophes are allowed in names, as the validation regex above already allows them
   - count downsides first so a positive trait isn't dropped by set order
   - MemberwiseEquals - Equals(other) resolved to this override and recursed forever.
   - hash only what MemberwiseEquals compares by value
@@ -642,6 +640,7 @@ Standalone edits outside `_WG` that serve no module: files with an untagged `WOL
 - [`Resources/Prototypes/_Mono/Loadouts/PDV/role_loadouts_rogue.yml`](../../Resources/Prototypes/_Mono/Loadouts/PDV/role_loadouts_rogue.yml)
   - PDV roles had no PDA cartridges
   - PDV roles had no fun loadout tab
+- [`Resources/Prototypes/_Mono/Loadouts/TSFMC/role_loadouts_tsfmc.yml`](../../Resources/Prototypes/_Mono/Loadouts/TSFMC/role_loadouts_tsfmc.yml): the colonel can pick extra keys, medical included, like the captain (#1496)
 - [`Resources/Prototypes/_Mono/PointsOfInterest/tsfmcindustry.yml`](../../Resources/Prototypes/_Mono/PointsOfInterest/tsfmcindustry.yml): its cargo request computer needs an order database or it opens blank
 - [`Resources/Prototypes/_Mono/Recipes/Construction/furniture.yml`](../../Resources/Prototypes/_Mono/Recipes/Construction/furniture.yml): Caelestinus Expansion I (#675) reverted
 - [`Resources/Prototypes/_Mono/Recipes/Construction/Graphs/Mechs/broadsword_construction.yml`](../../Resources/Prototypes/_Mono/Recipes/Construction/Graphs/Mechs/broadsword_construction.yml): restore the licence header removed by Kill Spdx
@@ -678,6 +677,7 @@ Standalone edits outside `_WG` that serve no module: files with an untagged `WOL
   - and removes them
 - [`Resources/Prototypes/_NF/Catalog/Fills/Lockers/heads.yml`](../../Resources/Prototypes/_NF/Catalog/Fills/Lockers/heads.yml): Caelestinus Expansion I (#675) reverted
 - [`Resources/Prototypes/_NF/Catalog/VendingMachines/Inventories/engivend.yml`](../../Resources/Prototypes/_NF/Catalog/VendingMachines/Inventories/engivend.yml): radiation suits buyable from the EngiVend
+- [`Resources/Prototypes/_NF/Entities/Clothing/Wallet/base_wallet.yml`](../../Resources/Prototypes/_NF/Entities/Clothing/Wallet/base_wallet.yml): ID cards, vehicle keys and radio encryption keys go in wallets (#454)
 - [`Resources/Prototypes/_NF/Entities/Objects/Consumable/Food/meals.yml`](../../Resources/Prototypes/_NF/Entities/Objects/Consumable/Food/meals.yml): OwO accent removed
 - [`Resources/Prototypes/_NF/Entities/Objects/Devices/door_remote.yml`](../../Resources/Prototypes/_NF/Entities/Objects/Devices/door_remote.yml): Halcyon doors read the Tsfmc tag since the access refactor, which Security no longer holds
 - [`Resources/Prototypes/_NF/Entities/Objects/Specific/chemical-containers.yml`](../../Resources/Prototypes/_NF/Entities/Objects/Specific/chemical-containers.yml): one map key in both hands crashed Resomi clients; SolutionContainerVisuals adds the fill
@@ -896,9 +896,12 @@ Standalone edits outside `_WG` that serve no module: files with an untagged `WOL
 - [`Resources/Textures/_Goobstation/Structures/Machines/StationRadio/tapedeck.rsi/`](../../Resources/Textures/_Goobstation/Structures/Machines/StationRadio/tapedeck.rsi/): Licence corrected to CC-BY-NC-SA-3.0, as the sprite is taken from Goonstation, whose assets are BY-NC-SA.
 - [`Resources/Textures/_Goobstation/Structures/Machines/StationRadio/vinylplayer.rsi/`](../../Resources/Textures/_Goobstation/Structures/Machines/StationRadio/vinylplayer.rsi/): Licence corrected to CC-BY-NC-SA-3.0, as the sprite is taken from Goonstation, whose assets are BY-NC-SA.
 - `Resources/Textures/_Mono/Clothing/Head/Hardsuits/*.rsi/meta.json`: A removed species' equipped states dropped from the RSI.
+- [`Resources/Textures/_Mono/Clothing/Head/Hardsuits/m82.rsi/`](../../Resources/Textures/_Mono/Clothing/Head/Hardsuits/m82.rsi/): Vulpkanin sprites for Faction suits.
+- [`Resources/Textures/_Mono/Clothing/Head/Hardsuits/m86.rsi/`](../../Resources/Textures/_Mono/Clothing/Head/Hardsuits/m86.rsi/): Vulpkanin sprites for Faction suits.
 - [`Resources/Textures/_Mono/Clothing/Head/Hardsuits/mmc_combat.rsi/`](../../Resources/Textures/_Mono/Clothing/Head/Hardsuits/mmc_combat.rsi/): Vulpkanin helmet for MMC combat suit.
 - [`Resources/Textures/_Mono/Clothing/Head/Hardsuits/mmc_mining.rsi/`](../../Resources/Textures/_Mono/Clothing/Head/Hardsuits/mmc_mining.rsi/): Vulpkanin helmet for MMC mining suit.
 - [`Resources/Textures/_Mono/Clothing/Head/Hardsuits/scaf_pirate.rsi/`](../../Resources/Textures/_Mono/Clothing/Head/Hardsuits/scaf_pirate.rsi/): Vulpkanin helmet for PDV SCAF suit.
+- [`Resources/Textures/_Mono/Clothing/Head/Hardsuits/syndieelite.rsi/`](../../Resources/Textures/_Mono/Clothing/Head/Hardsuits/syndieelite.rsi/): Vulpkanin sprites for Faction suits.
 - [`Resources/Textures/_Mono/Clothing/Mask/gasdi-watchdog.rsi/meta.json`](../../Resources/Textures/_Mono/Clothing/Mask/gasdi-watchdog.rsi/meta.json): A removed species' equipped states dropped from the RSI.
 - `Resources/Textures/_Mono/Clothing/OuterClothing/Hardsuits/*.rsi/meta.json`: A removed species' equipped states dropped from the RSI.
 - [`Resources/Textures/_Mono/Structures/Decoration/banner.rsi/`](../../Resources/Textures/_Mono/Structures/Decoration/banner.rsi/): Caelestinus Expansion I (#675) reverted.

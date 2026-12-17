@@ -23,7 +23,9 @@ In `WolfmedConsciousnessSystem.Trauma.cs`, physical wounds count in full while o
 when stabilized. Burns use their own progression.
 The worst injury on each part counts most. Brain or core damage, poor circulation and fluid loss compound it.
 Organic bodies use `wolfmed.trauma_threshold` (180 by default). Mechanical chassis get 15 extra points
-(195 by default). Setting the threshold to zero disables both. Trauma normally stops holding a patient
+(195 by default). A body larger than its species multiplies either by its size toughness (CharacterSize), up to
+about 1.26 at 200% scale, and each of its wounds bleeds up to 10% faster. Setting the threshold
+to zero disables both. Trauma normally stops holding a patient
 unconscious below `wolfmed.trauma_recovery` (70% of their threshold). No new death timer runs.
 `WolfmedCombatRecoveryTest` compares suit and medication combinations and checks sensor privacy.
 Three M-10 Synth controls take twelve 20-point blunt torso impacts and one 25-point impact, one second apart.
@@ -2161,6 +2163,7 @@ Skipped ("dirty-disposed").
   - playtest 5: the combat kit had no tourniquet. Thirteen of its fourteen cells.
 - [`Resources/Prototypes/Catalog/VendingMachines/Inventories/medical.yml`](../../../Resources/Prototypes/Catalog/VendingMachines/Inventories/medical.yml)
   - a chassis's blood pack, as the wall NanoMed stocks it
+  - anaesthetic gas for surgery without a trip to atmos (#1739)
   - W7: the only cure for a spread infection (W5).
   - W7: the only treatment for charring (W4).
   - the topical way to clean a wound (W5 antiseptics work by touch).
@@ -2269,6 +2272,7 @@ Skipped ("dirty-disposed").
   - ITEMS, playtest 5: 7x2, room for the tourniquet, splint, suture and painkillers.
   - medical gear only, so a kit is no longer a 7x2 pouch for anything small
   - playtest 5: 7x2 like the other kits, room for a tourniquet, a splint and an epinephrine pen.
+- [`Resources/Prototypes/Entities/Objects/Specific/Medical/surgery.yml`](../../../Resources/Prototypes/Entities/Objects/Specific/Medical/surgery.yml): the multitool can do the skin graft step, so charring needs no separate graft (#1701)
 - [`Resources/Prototypes/Entities/Objects/Specific/Research/anomaly.yml`](../../../Resources/Prototypes/Entities/Objects/Specific/Research/anomaly.yml): a blunt weapon can execute, with bludgeoning lines in place of the throat-slitting ones
 - [`Resources/Prototypes/Entities/Objects/Specific/Robotics/borg_modules.yml`](../../../Resources/Prototypes/Entities/Objects/Specific/Robotics/borg_modules.yml)
   - the field items Wolfmed's wound and IPC treatments call for
