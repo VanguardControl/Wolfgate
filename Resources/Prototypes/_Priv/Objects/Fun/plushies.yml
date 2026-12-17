@@ -360,7 +360,7 @@
       collection: LynnUse
   - type: MeleeWeapon
     attackRate: 5
-    soundhit:
+    soundHit:
       collection: LynnHit
 
 #hale
