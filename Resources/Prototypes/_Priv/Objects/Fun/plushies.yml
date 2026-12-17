@@ -270,6 +270,33 @@
         reagents:
         - ReagentId: Amatoxin
           Quantity: 10
+#sounds
+  - type: EmitSoundOnUse
+    sound:
+      collection: LynnUse
+      params:
+        volume: 1
+  - type: EmitSoundOnLand
+    sound:
+      collection: LynnLand
+      params:
+        volume: 1
+  - type: EmitSoundOnActivate
+    sound:
+      collection: LynnActivate
+  - type: EmitSoundOnCollide
+    sound:
+      collection: LynnCollide
+  - type: Food
+    requiresSpecialDigestion: true
+    useSound:
+      collection: LynnUse
+  - type: MeleeWeapon
+    attackrate: 10
+    soundhit:
+      collection: LynnHit
+      params:
+        volume: 1
 
 #luca
 - type: entity
