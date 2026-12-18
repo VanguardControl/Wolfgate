@@ -266,6 +266,8 @@ public sealed class RosterTest
             cut = entMan.SpawnEntity(Exploder, WGRemadeDirectorTest.At(map, -10, -10));
             LimbsTest.Hit(pair, cut, "Slash", 40, TargetBodyPart.LeftArm, near);
             Assert.That(entMan.GetComponent<WGRemadeLimbsComponent>(cut).Severed, Does.Contain("l_arm"), "the cut didn't take the pustule off.");
+            // Only the cut was wanted of it: left beside the exploder, it can bite it to death before the check.
+            entMan.DeleteEntity(near);
         });
         await pair.RunSeconds(4f);
 
@@ -275,7 +277,7 @@ public sealed class RosterTest
             Assert.That(entMan.System<MobStateSystem>().IsDead(shot), Is.True, "the exploder lived through its own burst.");
             Assert.That(entMan.Deleted(bystander) || LimbsTest.Total(pair, bystander) > 0f, Is.True, "the burst didn't touch someone a tile away.");
             Assert.That(entMan.GetComponent<WGRemadeExploderComponent>(cut).Detonated, Is.False, "a pustule cut off up close still burst.");
-            Assert.That(entMan.System<MobStateSystem>().IsAlive(cut), Is.True);
+            Assert.That(entMan.System<MobStateSystem>().IsAlive(cut), Is.True, $"the exploder died of the cut, damage {LimbsTest.Total(pair, cut)}. {WGRemadeDirectorTest.Describe(pair, cut)}");
         });
         await pair.CleanReturnAsync();
     }
