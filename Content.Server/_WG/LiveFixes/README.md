@@ -7,8 +7,9 @@ row the other save removed, retries once against the rows that save left. `WGPro
 per character. Record console filters and a store's starting map are no longer saved, so a ship
 copy doesn't fail or point at something outside the ship.
 
-An admin's change to a player's bank balance that fails to save is taken back out of the cached profile, so running the
-command again doesn't apply it twice. Moving the ahelp relay to another webhook drops the old channel's message ids: an
+An admin's change to a player's bank balance that fails to save is taken back out of the player's profile, so running the
+command again doesn't apply it twice. If an edit saved meanwhile took the failed balance with it, the corrected profile is
+saved after it. Moving the ahelp relay to another webhook drops the old channel's message ids: an
 open ahelp is posted again in full to the new one.
 
 Cold damage goes through `WGColdDamage`. A cold threshold at or below 0 K (the "immune to cold" mobs) deals no cold
@@ -71,7 +72,6 @@ Lupine engine fork; see `Docs/_WG/Engine/README.md`.
 
 ### Server
 
-- [`Content.Server/_WG/LiveFixes/BankSystem.SaveUndo.cs`](BankSystem.SaveUndo.cs)
 - [`Content.Server/_WG/LiveFixes/ServerPreferencesManager.BankUndo.cs`](ServerPreferencesManager.BankUndo.cs)
 - [`Content.Server/_WG/LiveFixes/WGChameleonSourceCleanupSystem.cs`](WGChameleonSourceCleanupSystem.cs)
 - [`Content.Server/_WG/LiveFixes/WGColdDamage.cs`](WGColdDamage.cs)
@@ -135,6 +135,7 @@ Lupine engine fork; see `Docs/_WG/Engine/README.md`.
 - [`Content.Server/_NF/StationEvents/EventSystems/LinkedLifecycleGridSystem.cs`](../../_NF/StationEvents/EventSystems/LinkedLifecycleGridSystem.cs): observers and other mobs that can't pull have no puller
 - [`Content.Server/Administration/Commands/PlayTimeCommands.cs`](../../Administration/Commands/PlayTimeCommands.cs): this async void command threw unobserved while the player's times were loading
 - [`Content.Server/Administration/Systems/BwoinkSystem.cs`](../../Administration/Systems/BwoinkSystem.cs)
+  - tells an answer to an earlier webhook setting from the current one's
   - the old webhook's channel and message ids aren't the new one's
   - kept, as the links to an ahelp's embed are built from it
   - an id only counts for the webhook that gave it
@@ -151,6 +152,9 @@ Lupine engine fork; see `Docs/_WG/Engine/README.md`.
 - [`Content.Server/Explosion/EntitySystems/ExplosionSystem.GridMap.cs`](../../Explosion/EntitySystems/ExplosionSystem.GridMap.cs): a neighbour's change in the same batch may have added this tile already
 - [`Content.Server/Inventory/ServerInventorySystem.cs`](../../Inventory/ServerInventorySystem.cs): a polymorph to or from a body with no inventory has nothing to transfer, not an error
 - [`Content.Server/NPC/HTN/PrimitiveTasks/Operators/Interactions/AltInteractOperator.cs`](../../NPC/HTN/PrimitiveTasks/Operators/Interactions/AltInteractOperator.cs): the planned target can be eaten or deleted before the NPC reaches it
+- [`Content.Server/Preferences/Managers/ServerPreferencesManager.cs`](../../Preferences/Managers/ServerPreferencesManager.cs)
+  - a failed bank change is no longer in what was read
+  - how often the cache was read from the database again
 - [`Content.Server/Procedural/DungeonSystem.Rooms.cs`](../../Procedural/DungeonSystem.Rooms.cs): a wall or grille over a tile the room leaves out has nothing to anchor to when the grid has none there
 - [`Content.Server/Shuttles/Systems/SpaceGarbageSystem.cs`](../../Shuttles/Systems/SpaceGarbageSystem.cs): an earlier handler of the same collision may have deleted either one
 - [`Content.Server/StationRecords/Components/GeneralStationRecordConsoleComponent.cs`](../../StationRecords/Components/GeneralStationRecordConsoleComponent.cs): not saved; a set filter has no serializer and failed the ship copy

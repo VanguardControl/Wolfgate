@@ -349,7 +349,7 @@ public sealed partial class BankSystem : SharedBankSystem
         {
             // WOLFGATE(LiveFixes) START: a save that fails isn't reported as a payment made
             // _prefsManager.SetProfile(userId, index, newProfile);
-            await WgSaveBalance(userId, index, newProfile, -amount);
+            await _prefsManager.SaveBankChange(userId, index, newProfile, -amount);
             // WOLFGATE END
         }
         else
@@ -398,7 +398,7 @@ public sealed partial class BankSystem : SharedBankSystem
         {
             // WOLFGATE(LiveFixes) START: a save that fails isn't reported as a payment made
             // _prefsManager.SetProfile(userId, index, newProfile);
-            await WgSaveBalance(userId, index, newProfile, amount);
+            await _prefsManager.SaveBankChange(userId, index, newProfile, amount);
             // WOLFGATE END
         }
         else

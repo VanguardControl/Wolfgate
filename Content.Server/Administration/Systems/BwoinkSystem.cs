@@ -69,6 +69,7 @@ namespace Content.Server.Administration.Systems
         private readonly Dictionary<NetUserId, DiscordRelayInteraction> _relayMessages = new();
 
         private Dictionary<NetUserId, string> _oldMessageIds = new();
+        private int _wgWebhookChanges; // WOLFGATE(LiveFixes): tells an answer to an earlier webhook setting from the current one's
         private readonly Dictionary<NetUserId, Queue<DiscordRelayedData>> _messageQueues = new();
         private readonly HashSet<NetUserId> _processingChannels = new();
         private readonly Dictionary<NetUserId, (TimeSpan Timestamp, bool Typing)> _typingUpdateTimestamps = new();
@@ -392,6 +393,7 @@ namespace Content.Server.Administration.Systems
             }
 
             _webhookData = null;
+            var change = ++_wgWebhookChanges;
             // WOLFGATE END
             _webhookUrl = url;
 
@@ -410,7 +412,7 @@ namespace Content.Server.Administration.Systems
                 // WOLFGATE(LiveFixes) START: kept, as the links to an ahelp's embed are built from it
                 // await GetWebhookData(url); // Frontier - Support for Custom URLS, we still want to see if theres Webhook data available
                 var customData = await GetWebhookData(url);
-                if (_webhookUrl == url) // it may have changed again while this one answered
+                if (_wgWebhookChanges == change) // it may have changed again while this one answered
                     _webhookData = customData;
                 // WOLFGATE END
                 return;
@@ -426,7 +428,7 @@ namespace Content.Server.Administration.Systems
             // WOLFGATE(LiveFixes) START: kept, as the links to an ahelp's embed are built from it
             // await GetWebhookData(url); // Frontier - Support for Custom URLS
             var data = await GetWebhookData(url);
-            if (_webhookUrl == url) // it may have changed again while this one answered
+            if (_wgWebhookChanges == change) // it may have changed again while this one answered
                 _webhookData = data;
             // WOLFGATE END
         }
@@ -560,7 +562,7 @@ namespace Content.Server.Administration.Systems
             // WOLFGATE END
             if (existingEmbed.Id == null)
             {
-                var wgPostedTo = _webhookUrl; // WOLFGATE(LiveFixes): an id only counts for the webhook that gave it
+                var wgPostedAt = _wgWebhookChanges; // WOLFGATE(LiveFixes): an id only counts for the webhook that gave it
                 var request = await _httpClient.PostAsync($"{_webhookUrl}?wait=true",
                     new StringContent(JsonSerializer.Serialize(payload), Encoding.UTF8, "application/json"));
 
@@ -584,7 +586,7 @@ namespace Content.Server.Administration.Systems
 
                 // WOLFGATE(LiveFixes): an id from a webhook that was changed meanwhile isn't kept
                 // existingEmbed.Id = id.ToString();
-                if (_webhookUrl == wgPostedTo)
+                if (_wgWebhookChanges == wgPostedAt)
                     existingEmbed.Id = id.ToString();
             }
             else
