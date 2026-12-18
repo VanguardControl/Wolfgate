@@ -53,7 +53,7 @@ stay when their chunk unloads, and stay on their layer (a tunnel or burrow never
 plasma and chasm tiles take none of it (`BlockWeeds`, `BlockXenoConstruction`). `XenoPlanetTest` covers this.
 
 Queens and hivelords can secrete acid spires on surface weeds within 80 tiles of the landing zone.
-Each hive gets three, at least 30 tiles apart. `WGAcidSpireSystem` warns the nearest ship with an engine in range,
+Each hive can grow up to 10 spires, at least 30 tiles apart. `WGAcidSpireSystem` warns the nearest ship with an engine in range,
 then strikes a linear thruster every four seconds, preferring landing thrusters. Landed ships and ships in the
 atmosphere are exposed. Reaching orbit or flying out of range breaks the lock.
 

@@ -17,7 +17,7 @@ public sealed partial class WGAcidSpireComponent : Component
 
     /// <summary>Maximum live spires across the hive.</summary>
     [DataField]
-    public int HiveLimit = 3;
+    public int HiveLimit = 10;
 
     /// <summary>Time from the console warning to the first strike.</summary>
     [DataField]

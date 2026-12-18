@@ -59,10 +59,15 @@ public sealed partial class XenoPlanetTest
             em.EventBus.RaiseLocalEvent(builder, finish);
             Assert.That(finish.Handled, Is.True);
             Assert.That(Failure(East(29)), Is.EqualTo("wg-xeno-spire-spacing"));
-            Assert.That(Failure(East(30)), Is.Null);
-            SetHive(planet, hive, em.SpawnAttachedTo(SpireId, East(30)));
-            SetHive(planet, hive, em.SpawnAttachedTo(SpireId, East(60)));
-            Assert.That(Failure(East(90)), Is.EqualTo("wg-xeno-spire-limit"));
+            // The first spire stands at the centre. Add nine more within the landing ring's reach.
+            foreach (var offset in new[] { 30, 60, 90, 120, 150, -30, -60, -90, -120 })
+            {
+                var site = East(offset);
+                Assert.That(Failure(site), Is.Null);
+                SetHive(planet, hive, em.SpawnAttachedTo(SpireId, site));
+            }
+
+            Assert.That(Failure(East(-150)), Is.EqualTo("wg-xeno-spire-limit"));
         });
 
         await Teardown(pair, planet.World);
