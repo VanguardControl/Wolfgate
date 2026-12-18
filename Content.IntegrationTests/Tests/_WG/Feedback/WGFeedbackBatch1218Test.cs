@@ -91,10 +91,56 @@ public sealed class WGFeedbackBatch1218Test
         await PoolManager.WaitUntil(server, () => doorComp.State == DoorState.Closed);
         Assert.That(doorComp.State, Is.EqualTo(DoorState.Closed), "The demag didn't close the door.");
 
+        // Broken into again, then put right by hand: the demag has nothing left to undo, and leaves the bolts down.
+        var doors = server.System<Content.Server.Doors.Systems.DoorSystem>();
+        await server.WaitAssertion(() =>
+            Assert.That(emags.TryEmagEffect(breaker, user, door), Is.True, "The access breaker didn't work a second time."));
+        await PoolManager.WaitUntil(server, () => doorComp.State == DoorState.Open);
+        await server.WaitAssertion(() =>
+        {
+            doors.SetBoltsDown((door, bolts), false);
+            Assert.That(doors.TryClose(door, doorComp), Is.True, "The unbolted door didn't close.");
+        });
+        await PoolManager.WaitUntil(server, () => doorComp.State == DoorState.Closed);
+        await server.WaitAssertion(() =>
+        {
+            doors.SetBoltsDown((door, bolts), true);
+            Assert.That(emags.TryUnemagEffect(demag, user, door), Is.False, "The demag worked on a door that had been put right.");
+            Assert.That(bolts.BoltsDown, Is.True, "The demag dropped the crew's bolts.");
+        });
+
         await server.WaitPost(() =>
         {
             foreach (var uid in new[] { door, user, breaker, demag })
                 entMan.DeleteEntity(uid);
+        });
+        await pair.CleanReturnAsync();
+    }
+
+    /// <summary>An airlock broken into while its ship was unlocked answers to the ship again once the ship is locked.</summary>
+    [Test]
+    public async Task LockingAShipTakesBackABrokenIntoDoor()
+    {
+        await using var pair = await PoolManager.GetServerClient();
+        var server = pair.Server;
+        var entMan = server.EntMan;
+        var map = await pair.CreateTestMap();
+        EntityUid door = default;
+
+        await server.WaitPost(() =>
+        {
+            door = entMan.SpawnEntity("AirlockShuttle", map.GridCoords);
+            entMan.EnsureComponent<EmaggedComponent>(door).EmagType = EmagType.Access;
+            var ship = map.Grid.Owner;
+            entMan.System<Content.Server._WG.ShipAccess.WGShipAccessServerSystem>().SetLocked(
+                (ship, entMan.EnsureComponent<Content.Shared._WG.ShipAccess.WGShipAccessComponent>(ship)), true);
+        });
+        await server.WaitRunTicks(5);
+
+        await server.WaitAssertion(() =>
+        {
+            Assert.That(Content.IntegrationTests.Tests._WG.ShipAccess.ShipAccessTest.ReaderLocked(entMan, door), Is.True, "The broken-into door still lets everyone in.");
+            entMan.DeleteEntity(door);
         });
         await pair.CleanReturnAsync();
     }
