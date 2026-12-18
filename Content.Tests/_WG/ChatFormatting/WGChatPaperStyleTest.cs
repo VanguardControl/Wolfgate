@@ -115,6 +115,43 @@ public sealed class WGChatPaperStyleTest
         Assert.That(Draw(typed), Is.EqualTo((typed, new string('.', typed.Length))));
     }
 
+    /// <summary>Text on either side of a style tag doesn't join into a tag when that one comes off.</summary>
+    [Test]
+    [TestCase("[wg[wave][/wave]style=\"900s\"]abc[/wg[wave][/wave]style]", "[wgstyle=\"900s\"]abc[/wgstyle]")]
+    [TestCase("[bo[wave][/wave]ld]a", "[bold]a")]
+    [TestCase("\\[wave][/wave]\\", "[wave]\\")]
+    public void TextCantJoinIntoATag(string typed, string text)
+    {
+        var expected = (text, new string('.', text.Length));
+        Assert.Multiple(() =>
+        {
+            Assert.That(Draw(typed), Is.EqualTo(expected));
+            Assert.That(Draw(typed, letters: 0), Is.EqualTo(expected));
+            Assert.That(Draw(typed, enabled: false), Is.EqualTo(expected));
+        });
+    }
+
+    /// <summary>A tag the rich text parser can't read shows as text, so it is styled with the words around it.</summary>
+    [Test]
+    [TestCase("[wave]a[foo=!]b[/wave]", "a[foo=!]b")]
+    [TestCase("[wave]a[ /color]b[/wave]", "a[ /color]b")]
+    public void TagsThatCantBeReadCountAsText(string typed, string text)
+    {
+        Assert.That(Draw(typed), Is.EqualTo((text, new string('m', text.Length))), WGPaperStyle.Markup(typed, Letters));
+    }
+
+    /// <summary>A long unfinished tag is read in one pass; trying it again from every letter took seconds at this length.</summary>
+    [Test]
+    [TestCase('a')]
+    [TestCase(' ')]
+    public void UnfinishedTagsAreQuick(char filler)
+    {
+        var typed = "[" + new string(filler, 50_000) + "[wave]b[/wave]";
+        var watch = System.Diagnostics.Stopwatch.StartNew();
+        WGPaperStyle.Markup(typed, Letters);
+        Assert.That(watch.Elapsed.TotalSeconds, Is.LessThan(1));
+    }
+
     /// <summary>The server's limits hold: only so many letters move, and with styling off the tags only come off.</summary>
     [Test]
     public void TheLimitsHold()

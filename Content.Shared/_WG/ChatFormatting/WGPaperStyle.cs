@@ -1,6 +1,7 @@
 using System.Linq;
 using System.Text;
 using System.Text.RegularExpressions;
+using Robust.Shared.Utility;
 
 namespace Content.Shared._WG.ChatFormatting;
 
@@ -11,10 +12,11 @@ namespace Content.Shared._WG.ChatFormatting;
 /// </summary>
 public static class WGPaperStyle
 {
-    // Anything the rich text parser could take for a tag; a parameter in quotes may hold brackets.
-    private static readonly Regex Tag = new(@"\G\[\s*/?\s*(\p{L}[\p{L}\p{Nd}]*)(?:""(?:\\.|[^""\\])*""|[^\[\]""])*\]", RegexOptions.Singleline);
+    // Anything the rich text parser could take for a tag; a parameter in quotes may hold brackets. The groups never give
+    // characters back, or a long unfinished tag would be tried again from every letter of it.
+    private static readonly Regex Tag = new(@"\G\[(?>\s*)/?(?>\s*)(\p{L}(?>[\p{L}\p{Nd}]*))(?>(?:""(?>(?:\\.|[^""\\])*)""|[^\[\]""])*)\]", RegexOptions.Singleline);
 
-    /// <summary>A piece of the page: a tag as typed, or text as typed with where its characters are among those drawn.</summary>
+    /// <summary>A piece of the page: a tag as typed, or escaped text with where its characters are among those drawn.</summary>
     private readonly record struct Piece(string Source, int Start, int Length);
 
     /// <summary>
@@ -38,7 +40,6 @@ public static class WGPaperStyle
             // A backslash before one of these is left out when the page is drawn.
             if (typed[i] == '\\' && i + 1 < typed.Length && typed[i + 1] is '\\' or '[' or ']' or '/')
             {
-                source.Append(typed[i]);
                 i++;
                 Draw(typed[i]);
                 continue;
@@ -60,7 +61,7 @@ public static class WGPaperStyle
             }
 
             var tag = Tag.Match(typed, i);
-            if (!tag.Success)
+            if (!tag.Success || !IsTag(tag.Value))
             {
                 Draw(typed[i]);
                 continue;
@@ -70,7 +71,6 @@ public static class WGPaperStyle
             if (tag.Groups[1].Value.Equals(WGChatStyleWire.TagName, StringComparison.OrdinalIgnoreCase))
             {
                 changed = true;
-                source.Append('\\');
                 Draw(typed[i]);
                 continue;
             }
@@ -114,6 +114,10 @@ public static class WGPaperStyle
 
         void Draw(char character)
         {
+            // Escaped, so text on either side of a tag that came off can't join into a new one.
+            if (character is '[' or '\\')
+                source.Append('\\');
+
             source.Append(character);
             drawn.Append(character);
             owners.Add(stretches.Owner);
@@ -136,5 +140,11 @@ public static class WGPaperStyle
             pieces.Add(new Piece(source.ToString(), start, drawn.Length - start));
             source.Clear();
         }
+    }
+
+    /// <summary>Whether the rich text parser reads this as a tag. One it can't, such as <c>[foo=!]</c>, is drawn as text.</summary>
+    private static bool IsTag(string tag)
+    {
+        return FormattedMessage.TryParse(tag, out var nodes, out _) && nodes.Count > 0 && nodes[0].Name != null;
     }
 }
