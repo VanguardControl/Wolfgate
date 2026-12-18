@@ -1,6 +1,7 @@
 using Content.Server.NPC;
 using Content.Server.NPC.HTN;
 using Content.Server.NPC.Systems;
+using Content.Server._WG.Numob;
 using Content.Shared._WG.Xenonids.Parasite;
 using Content.Shared.Mobs;
 using Content.Shared.Mobs.Systems;
@@ -43,6 +44,7 @@ public sealed partial class WGParasiteAISystem : EntitySystem
         SubscribeLocalEvent<WGParasiteAIComponent, EntGotRemovedFromContainerMessage>(OnRemoved);
         SubscribeLocalEvent<WGParasiteAIComponent, PlayerDetachedEvent>(OnPlayerDetached);
         SubscribeLocalEvent<WGParasiteAIComponent, MobStateChangedEvent>(OnMobStateChanged);
+        SubscribeLocalEvent<WGParasiteAIComponent, NPCStayAwakeEvent>(OnStayAwake);
     }
 
     public override void Update(float frameTime)
@@ -103,6 +105,12 @@ public sealed partial class WGParasiteAISystem : EntitySystem
     {
         return !TerminatingOrDeleted(uid) && !HasComp<ActorComponent>(uid) && !HasComp<StunnedComponent>(uid)
                && !_mobState.IsDead(uid) && !_container.IsEntityInContainer(uid);
+    }
+
+    /// <summary>A hatched hugger only has an HTN while a host is near, and that host may be in crit with nobody about.</summary>
+    private void OnStayAwake(Entity<WGParasiteAIComponent> ent, ref NPCStayAwakeEvent args)
+    {
+        args.StaysAwake |= ent.Comp.WakeRange != null;
     }
 
     private void OnMapInit(Entity<WGParasiteAIComponent> ent, ref MapInitEvent args)

@@ -41,8 +41,12 @@ public sealed partial class NPCSteeringSystem
     {
         DebugTools.Assert(!poly.Data.IsFreeSpace);
 
-        // WOLFGATE(NpcCrew): crew shove a loose crate off their path
-        if (TryShoveCrewObstacle(uid, component, poly) is { } shove)
+        // WOLFGATE(Numob): bound hands cannot shove crates, open doors or break obstacles
+        if (_numob.IsRestrained(uid))
+            return SteeringObstacleStatus.Failed;
+
+        // WOLFGATE(Numob): shoving NPCs push a loose crate off their path
+        if (TryShoveObstacle(uid, component, poly) is { } shove)
             return shove;
         // TODO: Store PathFlags on the steering comp
         // and be able to re-check it.
@@ -84,8 +88,8 @@ public sealed partial class NPCSteeringSystem
             var isAccessRequired = (poly.Data.Flags & PathfindingBreadcrumbFlag.Access) != 0x0;
             var isClimbable = (poly.Data.Flags & PathfindingBreadcrumbFlag.Climb) != 0x0;
 
-            // WOLFGATE(NpcCrew) START: open authorized doors through normal interaction before considering prying.
-            if (isDoor && TryOpenCrewAccessDoor(uid, component, obstacleEnts))
+            // WOLFGATE(Numob) START: open authorized doors through normal interaction before considering prying.
+            if (isDoor && TryOpenAccessDoor(uid, component, obstacleEnts))
                 return SteeringObstacleStatus.Continuing;
             // WOLFGATE END
 
@@ -130,7 +134,8 @@ public sealed partial class NPCSteeringSystem
                             if (!TryNotePryAttempt(uid, ent))
                                 return SteeringObstacleStatus.Failed;
 
-                            _pryingSystem.TryPry(ent, uid, out id, uid);
+                            if (!WgTryPry(uid, ent, out id))
+                                return SteeringObstacleStatus.Failed;
                         }
                         // WOLFGATE END
 
@@ -180,12 +185,15 @@ public sealed partial class NPCSteeringSystem
             // Try smashing obstacles.
             else if ((component.Flags & PathFlags.Smashing) != 0x0)
             {
-                // WOLFGATE(Xenonids) START: between swings it waits; this fell through to Failed and dropped the path after one blow
-                if (_melee.TryGetWeapon(uid, out _, out var wgCooling) && wgCooling.NextAttack > _timing.CurTime)
-                    return obstacleEnts.Count == 0 ? SteeringObstacleStatus.Completed : SteeringObstacleStatus.Continuing;
+                // WOLFGATE(Xenonids) START: the blow that cleared the way ends the smash, though the weapon is still cooling
+                if (obstacleEnts.Count == 0 && _melee.TryGetWeapon(uid, out _, out var wgCooling) && wgCooling.NextAttack > _timing.CurTime)
+                    return SteeringObstacleStatus.Completed;
                 // WOLFGATE END
 
-                if (_melee.TryGetWeapon(uid, out _, out var meleeWeapon) && meleeWeapon.NextAttack <= _timing.CurTime && TryComp<CombatModeComponent>(uid, out var combatMode))
+                // WOLFGATE(Numob) START: attack with the weapon the component is on, a held one asserted when attacked as the mob
+                // if (_melee.TryGetWeapon(uid, out _, out var meleeWeapon) && meleeWeapon.NextAttack <= _timing.CurTime && TryComp<CombatModeComponent>(uid, out var combatMode))
+                if (_melee.TryGetWeapon(uid, out var meleeUid, out var meleeWeapon) && meleeWeapon.NextAttack <= _timing.CurTime && TryComp<CombatModeComponent>(uid, out var combatMode))
+                // WOLFGATE END
                 {
                     _combat.SetInCombatMode(uid, true, combatMode);
                     var destructibleQuery = GetEntityQuery<DestructibleComponent>();
@@ -197,9 +205,15 @@ public sealed partial class NPCSteeringSystem
                     foreach (var ent in obstacleEnts)
                     {
                         // TODO: Validate we can damage it
-                        if (destructibleQuery.HasComponent(ent))
+                        // WOLFGATE(Numob) START: mobs with window care don't smash a window that would vent the room
+                        // if (destructibleQuery.HasComponent(ent))
+                        if (destructibleQuery.HasComponent(ent) && !MobSparesObstacle(uid, ent))
+                        // WOLFGATE END
                         {
-                            attackResult = _melee.AttemptLightAttack(uid, uid, meleeWeapon, ent);
+                            // WOLFGATE(Numob) START: attack with the weapon the component is on
+                            // attackResult = _melee.AttemptLightAttack(uid, uid, meleeWeapon, ent);
+                            attackResult = _melee.AttemptLightAttack(uid, meleeUid, meleeWeapon, ent);
+                            // WOLFGATE END
                             break;
                         }
                     }
@@ -215,6 +229,12 @@ public sealed partial class NPCSteeringSystem
 
                     return SteeringObstacleStatus.Continuing;
                 }
+                // WOLFGATE(Numob) START: between two swings the smash is still going, not failed
+                else if (meleeWeapon != null && meleeWeapon.NextAttack > _timing.CurTime && obstacleEnts.Count > 0)
+                {
+                    return SteeringObstacleStatus.Continuing;
+                }
+                // WOLFGATE END
             }
 
             return SteeringObstacleStatus.Failed;
