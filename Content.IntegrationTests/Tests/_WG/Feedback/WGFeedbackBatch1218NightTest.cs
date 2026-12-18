@@ -73,7 +73,7 @@ public sealed class WGFeedbackBatch1218NightTest
         {
             // The plow is a part for trying out vehicles, which no player gets.
             var nameless = protos.EnumeratePrototypes<EntityPrototype>()
-                .Where(p => !p.Abstract && p.ID.StartsWith("WG") && p.ID != "WGVehicleTestPlow" && p.Name == "item")
+                .Where(p => !p.Abstract && !pair.IsTestPrototype(p) && p.ID.StartsWith("WG") && p.ID != "WGVehicleTestPlow" && p.Name == "item")
                 .Select(p => p.ID);
             Assert.That(nameless, Is.Empty, "Items with no name of their own.");
 
