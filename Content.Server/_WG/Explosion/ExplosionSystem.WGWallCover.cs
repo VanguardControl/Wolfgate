@@ -1,7 +1,9 @@
 using System.Numerics;
 using Content.Shared._WG.CCVar;
+using Content.Shared.Atmos;
 using Content.Shared.Damage;
 using Content.Shared.Damage.Components;
+using Content.Shared.Doors.Components;
 using Robust.Shared.Map;
 using Robust.Shared.Map.Components;
 
@@ -106,10 +108,23 @@ public sealed partial class ExplosionSystem
         return !_damageableQuery.HasComp(uid) && !IsBlockingTurf(uid);
     }
 
-    /// <summary>Whether a wall stood on the tile before the blast and still does.</summary>
+    /// <summary>Whether a wall or a closed door stood on the tile before the blast and still does.</summary>
     private bool WgOutlasted(EntityUid uid, HashSet<EntityUid> processed)
     {
-        return _wgTouching.Count > 0 && processed.Contains(uid) && IsBlockingTurf(uid);
+        return _wgTouching.Count > 0 && processed.Contains(uid) && (IsBlockingTurf(uid) || WgClosedDoor(uid));
+    }
+
+    /// <summary>Whether something is a closed door that seals its whole tile, as an airlock is and a windoor isn't.</summary>
+    private bool WgClosedDoor(EntityUid uid)
+    {
+        return HasComp<DoorComponent>(uid)
+               && !EntityManager.IsQueuedForDeletion(uid)
+               && _airtightQuery.TryGetComponent(uid, out var airtight)
+               && airtight.AirBlocked
+               && airtight.AirBlockedDirection == AtmosDirection.All
+               && _physicsQuery.TryGetComponent(uid, out var body)
+               && body.CanCollide
+               && body.Hard;
     }
 
     /// <summary>

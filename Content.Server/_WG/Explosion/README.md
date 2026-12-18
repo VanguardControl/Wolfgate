@@ -11,7 +11,7 @@ ring, `shockwave.swsl`).
 
 An explosion stops at a wall, window or closed door it can't break (upstream's tile flood), but it does hit the tile
 that wall stands on, and everything whose bounds touch that tile. Someone leaning on the far side took all of it. Now
-`ExplosionSystem.WGWallCover` holds back whatever only touches a tile until the tile's walls have taken the blast. If
+`ExplosionSystem.WGWallCover` holds back whatever only touches a tile until the tile's walls and closed airlocks have taken the blast. If
 none is left standing it takes the full effect. If one is, and the blast has yet to hit the tile it stands on, it is
 left to that tile; if it stepped there after the blast passed, it takes the full effect here. Otherwise it takes `wg.explosion_wall_share` (0.1) of the damage and fire, and a throw as strong as that share
 of the blast would give. The bullet-sized blasts of the BattleLoad module follow the same rule. When a shell bursts in

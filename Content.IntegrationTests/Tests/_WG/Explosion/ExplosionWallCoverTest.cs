@@ -23,6 +23,7 @@ public sealed class ExplosionWallCoverTest
     private const string Wall = "WGTestBlastWall";
     private const string WeakWall = "WGTestBlastWallWeak";
     private const string Body = "WGTestBlastBody";
+    private const string Airlock = "WGTestBlastAirlock";
     private const string Type = "Default";
 
     private static readonly Vector2 WallPos = new(0.5f, 0.5f);
@@ -51,6 +52,22 @@ public sealed class ExplosionWallCoverTest
         - MidImpassable
   - type: Damageable
     damageContainer: StructuralInorganic
+
+- type: entity
+  parent: WGTestBlastWall
+  id: WGTestBlastAirlock
+  components:
+  - type: Door
+  - type: Fixtures
+    fixtures:
+      fix1:
+        shape:
+          !type:PhysShapeAabb
+          bounds: ""-0.49,-0.49,0.49,0.49""
+        mask:
+        - FullTileMask
+        layer:
+        - AirlockLayer
 
 - type: entity
   id: WGTestBlastWall
@@ -145,6 +162,7 @@ public sealed class ExplosionWallCoverTest
     [TestCase(null, -0.5f, 1f)]
     [TestCase(Wall, -0.5f, 0.1f)]
     [TestCase(Wall, 0.05f, 0.1f)]
+    [TestCase(Airlock, -0.5f, 0.1f)]
     public async Task BulletSizedBlastIsCoveredToo(string? wall, float burst, float expected)
     {
         await WithGrid(0.1f, async (pair, grid) =>

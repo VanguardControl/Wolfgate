@@ -280,7 +280,7 @@ public sealed partial class ExplosionSystem
             foreach (var entity in _anchored)
             {
                 tileBlocked |= IsBlockingTurf(entity);
-                wgStanding |= tileBlocked && WgOutlasted(entity, processed); // WOLFGATE(Explosion): not the girder a broken wall leaves
+                wgStanding |= WgOutlasted(entity, processed); // WOLFGATE(Explosion): not the girder a broken wall leaves
             }
         }
         WgSettleTouching(grid, tile, wgStanding, wgReach, throwForce, damage, epicenter, id, fireStacks, cause); // WOLFGATE(Explosion): a standing wall covers what leans on it
