@@ -3265,3 +3265,18 @@ unmarked:
   - path: Resources/Maps/_Mono/POI/pdvhelios.yml
     module: FactionBalance
     reason: Three windoors that asked for pirate or Syndicate access now open to PDV access.
+  - path: Resources/Audio/_Goobstation/Weapons/Effects/nanotrasenenergyhum.ogg
+    module: Judges
+    reason: Sounds for BSO weapons
+  - path: Resources/Audio/_Goobstation/Weapons/Effects/nanotrasenenergyoff.ogg
+    module: Judges
+    reason: Sounds for BSO weapons
+  - path: Resources/Audio/_Goobstation/Weapons/Effects/nanotrasenenergyon.ogg
+    module: Judges
+    reason: Sounds for BSO weapons
+  - path: Resources/Textures/_Goobstation/Objects/Shields/blueshieldshield.rsi/
+    module: Judges
+    reason: Port of Goobstation BSO shield
+  - path: Resources/Textures/_Goobstation/Objects/Weapons/Melee/blueshield_mace.rsi/
+    module: Judges
+    reason: Port of Goobstation BSO mace
