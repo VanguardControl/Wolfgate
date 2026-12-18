@@ -102,6 +102,22 @@ public sealed class WGTitleScreenTest
                 "the title stops short of its buttons");
             Assert.That(button.GlobalPosition.X + button.Width, Is.LessThanOrEqualTo(panel.GlobalPosition.X + panel.Width + 1));
 
+            // Opened, the row shows the title in full over several lines, which must not squeeze its buttons.
+            var fullTitle = Descendants(panel).OfType<RichTextLabel>().First();
+            var pairOfButtons = buttons.Take(2).ToList();
+            var widths = pairOfButtons.Select(b => b.Width).ToList();
+            var oneLine = marquee.Height;
+            marquee.Visible = false;
+            fullTitle.Visible = true;
+            Layout(screen, new Vector2(1280, 720));
+            Assert.That(fullTitle.Height, Is.GreaterThan(oneLine), "the title wraps");
+            Assert.That(pairOfButtons.Select(b => b.Width), Is.EqualTo(widths).Within(0.5f));
+            Assert.That(pairOfButtons.All(b => b.Width >= 24f), Is.True, "the icons have room");
+            Assert.That(fullTitle.GlobalPosition.X + fullTitle.Width, Is.LessThanOrEqualTo(button.GlobalPosition.X + 1));
+            marquee.Visible = true;
+            fullTitle.Visible = false;
+            Layout(screen, new Vector2(1280, 720));
+
             var page = Descendants(screen).Single(control => control.Name == "LobbyMenuPage");
             var menu = Descendants(screen).Single(control => control.Name == "LobbyMenu");
             Assert.That(panel.GlobalPosition.Y, Is.GreaterThanOrEqualTo(page.GlobalPosition.Y + page.Height - 1));

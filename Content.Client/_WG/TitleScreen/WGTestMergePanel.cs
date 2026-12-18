@@ -39,6 +39,11 @@ public sealed class WGTestMergePanel : PanelContainer
     private const float BoxGlow = 0.2f;
     private const float HeadingGlow = 0.24f;
 
+    /// <summary>The size of a row's icon buttons, and the gap before the first, in UI units.</summary>
+    private const float ButtonWidth = 26f;
+    private const float ButtonHeight = 24f;
+    private const float ButtonGap = 6f;
+
     private static readonly Color Accent = Color.FromHex("#f0a830");
     private static readonly Color Muted = Color.FromHex("#9aa3ad");
 
@@ -167,10 +172,13 @@ public sealed class WGTestMergePanel : PanelContainer
         line.AddChild(fullTitle);
         fold.AddChild(line);
 
-        var header = new BoxContainer { Orientation = BoxContainer.LayoutOrientation.Horizontal, SeparationOverride = 6 };
+        // Not a box container: a wrapped title asks for the whole row and would squeeze the buttons. They lie over the
+        // row's end instead, with the title held clear of them.
+        var buttons = Buttons(pr);
+        fold.Margin = new Thickness(0, 0, buttons.ChildCount * ButtonWidth + ButtonGap, 0);
+        var header = new Control();
         header.AddChild(fold);
-
-        header.AddChild(Buttons(pr));
+        header.AddChild(buttons);
 
         var notes = new RichTextLabel { HorizontalExpand = true };
         notes.SetMessage(FormattedMessage.FromMarkupPermissive(Notes(pr)), tagsAllowed: null);
@@ -205,6 +213,7 @@ public sealed class WGTestMergePanel : PanelContainer
         {
             Orientation = BoxContainer.LayoutOrientation.Horizontal,
             SeparationOverride = 0,
+            HorizontalAlignment = HAlignment.Right,
             VerticalAlignment = VAlignment.Top,
         };
 
@@ -235,7 +244,8 @@ public sealed class WGTestMergePanel : PanelContainer
             ToolTip = tooltip,
             StyleClasses = { StyleNano.StyleClassChatFilterOptionButton },
             StyleBoxOverride = ChatInputBox.WgStripBox(texture, openLeft, openRight),
-            MinSize = new Vector2(26, 24),
+            MinHeight = ButtonHeight,
+            SetWidth = ButtonWidth,
         };
         var glyph = WGFontAwesome.Label(icon, 12, style);
         glyph.HorizontalAlignment = HAlignment.Center;
