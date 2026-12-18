@@ -11,7 +11,8 @@ using Robust.Shared.Player;
 namespace Content.Shared._WG.Xenonids.Parasite;
 
 // WOLFGATE: RMC's parasite AI (idle/active/dying, trap leaps, cannibalising) drives an NPC module that is not ported;
-// the components stay as data and this part keeps only what players use: taking over a parasite and its flags.
+// the components stay as data and this part keeps what players use, taking over a parasite and its flags, and the hook
+// Wolfgate's own hunting AI (WGParasiteAISystem) attaches with.
 public abstract partial class SharedXenoParasiteSystem
 {
     [Dependency] private SharedUserInterfaceSystem _ui = default!;
@@ -27,6 +28,12 @@ public abstract partial class SharedXenoParasiteSystem
         SubscribeLocalEvent<ParasiteTiredOutComponent, MapInitEvent>(OnParasiteAIMapInit);
         SubscribeLocalEvent<ParasiteTiredOutComponent, UpdateMobStateEvent>(OnParasiteAIUpdateMobState,
             after: [typeof(MobThresholdSystem), typeof(SharedXenoPheromonesSystem)]);
+    }
+
+    /// <summary>The parasite starts climbing onto a host that is down or nested, as a player's does on Use.</summary>
+    public bool TryAttach(Entity<XenoParasiteComponent> parasite, EntityUid victim)
+    {
+        return StartInfect(parasite, victim, parasite);
     }
 
     private void OnPlayerAdded(Entity<XenoParasiteComponent> para, ref PlayerAttachedEvent args)

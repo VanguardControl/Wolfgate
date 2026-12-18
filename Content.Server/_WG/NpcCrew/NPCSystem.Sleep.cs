@@ -4,6 +4,7 @@ using Content.Server.NPC.Components;
 using Content.Server.NPC.HTN;
 using Content.Server._WG.NpcCrew.Systems;
 using Content.Server._WG.Waypoints;
+using Content.Server._WG.Xenonids.Parasite.AI;
 using Content.Shared.Ghost;
 using Content.Shared.Mind.Components;
 using Content.Shared.Mobs;
@@ -110,6 +111,8 @@ public sealed partial class NPCSystem
 
         var hasNearbyPlayer = _wgCrewSleep.StaysAwake(npcUid);
         hasNearbyPlayer |= _wgWaypoints.AutopilotEngaged(npcUid, htn);
+        // A hatched parasite only has an HTN while a host is near, and that host may be in crit with nobody about.
+        hasNearbyPlayer |= TryComp<WGParasiteAIComponent>(npcUid, out var parasite) && parasite.WakeRange != null;
 
         var minDistance = htn.SleepPlayerCheckRangeOverride ?? _playerPauseDistance;
         if (htn.SleepMaxGridSpeed is { } ms
