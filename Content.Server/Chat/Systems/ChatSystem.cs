@@ -240,6 +240,10 @@ public sealed partial class ChatSystem : SharedChatSystem
 
         if (player != null)
             message = WgFoldLines(message.TrimStart(), desiredType);
+        // WOLFGATE(StaffMentions) START: staff pings; the username stays out of in-character text
+        using var wgMentions = EntityManager.System<Content.Server._WG.StaffMentions.WGStaffMentionSystem>().Begin(player, message, true, out message, routed: true);
+        if (message.Length == 0)
+            return;
         // WOLFGATE END
 
         if (desiredType == InGameICChatType.Speak && message.StartsWith(LocalPrefix))
@@ -357,6 +361,12 @@ public sealed partial class ChatSystem : SharedChatSystem
             return;
 
         message = SanitizeInGameOOCMessage(message);
+
+        // WOLFGATE(StaffMentions) START: staff pings; the username stays out of LOOC and dead chat
+        using var wgMentions = EntityManager.System<Content.Server._WG.StaffMentions.WGStaffMentionSystem>().Begin(player, message, true, out message);
+        if (message.Length == 0)
+            return;
+        // WOLFGATE END
 
         var sendType = type;
         // If dead player LOOC is disabled, unless you are an admin with Moderator perms, send dead messages to dead chat

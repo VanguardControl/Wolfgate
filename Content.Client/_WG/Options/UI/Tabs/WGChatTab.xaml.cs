@@ -23,6 +23,7 @@ public sealed partial class WGChatTab : Control
         WgAddChatWindowOptions();
         WgAddSpeechBubbleOptions();
         WgAddNotificationOptions();
+        WgAddQuickSignalOptions();
 
         Control.Initialize();
     }

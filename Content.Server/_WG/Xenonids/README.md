@@ -59,17 +59,31 @@ are wild castes too (`WGXeno*Wild`). The planet fauna system strips their ghost 
 cannot supply extra bodies when the brood runs out.
 
 Combat uses the caste and strain thresholds in `Entities/Mobs/Xeno`. `CMArmorSystem` applies fractional penetration
-to the xeno's remaining Brute armor, including stance and facing bonuses. A Defender has 350 health before critical
+to carapace armor against Brute damage and the Heat from energy beams and bolts, including stance and facing
+bonuses. Unarmored castes resist 20% of laser Heat before penetration. Ordinary resin takes normal Heat
+from a laser and still burns at 1.5 times the base rate. Reflective resin keeps its own resistances. A Defender has 350 health before critical
 and 20 armor. Fortifying adds 10 armor and 5 more from the front. Steelcrest can move and gets 5 and 8 instead.
 Runners sprint at 7.5 tiles per second. `XenoBalanceTest` checks damage, movement, healing and sale prices.
 
+### Aerumna's opening
+
+For the first hour of the round (`wg.xeno_hive_maturation_seconds`), wild cores on Aerumna glow violet,
+resist damage and stay off the map. Examine a core for the remaining time. Both hive hunts wait until maturation
+on Aerumna. Built cores remain vulnerable. Players can leave, fight and evolve from the start.
+Wild cores replace one lost body every 90 seconds even under sustained losses. The first player Queen on
+Aerumna brings the default hive's burrowed larva reserve up to two once per round during this window.
+Hearts and blood from xenos killed on the surface or in the cavern during maturation yield 10% of the usual goo.
+The death determines the yield even if the body travels off-world. Research and sale values stay the same.
+
+### Wild hives
+
 Aerumna is the xenos' homeworld. Its wild hives grow in the cavern below (`WGWildHiveDirectorSystem`, on caverns whose
 level adds `WGWildHiveRange`): up to two, each 12 to 30 steps from a cavern mouth other than the gate, with a resin
-spire (`WGHiveMarkerPylon`) on the mouth's lip above and a site signal over the spire on the planet map, a "?" until someone
+spire (`WGHiveMarkerPylon`) on the mouth's lip once mature and a site signal on the planet map, a "?" until someone
 reaches the spire and a hive glyph after. A destroyed hive grows back by an eligible mouth, possibly the same one,
 30 to 45 minutes later. A wild core (`WGHiveCoreXenoWild`, `WGWildHiveSystem`) gains a level every 20 minutes up to 5. While a player is
 within 40 tiles it lays out two eggs and five resin walls per level, plus a pylon at level 3, and lets out its brood:
-one xeno plus one per level, tougher castes from higher levels. Each loss restarts an 8-minute wait for the next
+one xeno plus one per level, tougher castes from higher levels. After maturation, each loss restarts an 8-minute wait for the next
 replacement. The core then raises one xeno every 8 minutes until full. It takes unplayed guards back inside
 2 minutes after the last player leaves. A played xeno keeps its brood slot through caste changes until it dies.
 Destroyed, it leaves 2 + level jars of royal jelly, a strong brute and burn healer that strains the heart
@@ -113,7 +127,8 @@ Wild guards validate targets before using abilities and wait seven seconds after
 Overlapping nodes of the same hive and strength can keep weeds alive when a node falls.
 Wild guards use their existing actions against the AI target until a ghost takes over.
 
-Dissection also yields a blood sample per body (7,500 research points). Mature wild cores
+Dissection also yields a blood sample per body (7,500 research points). A reagent grinder can extract 15u of
+black goo from the sample or 15–350u from a heart, consuming the specimen. Mature wild cores
 drop one plasma sample per level above two (15,000 points each). The Blood Queen's heart
 is worth 200,000 points or 150,000 credits. Sample repeats diminish independently of hearts.
 
@@ -1229,6 +1244,7 @@ MIT code, Copyright (c) 2023-2026 RMC-14. Defender crest by SabreML based on ale
 - [`Content.IntegrationTests/Tests/_WG/Xenonids/XenoParalyzingSlashTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Xenonids/XenoParalyzingSlashTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Xenonids/XenoParasiteTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Xenonids/XenoParasiteTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Xenonids/XenoParasiteVariantTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Xenonids/XenoParasiteVariantTest.cs)
+- [`Content.IntegrationTests/Tests/_WG/Xenonids/XenoPlanetTest.Combat.cs`](../../../Content.IntegrationTests/Tests/_WG/Xenonids/XenoPlanetTest.Combat.cs)
 - [`Content.IntegrationTests/Tests/_WG/Xenonids/XenoPlanetTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Xenonids/XenoPlanetTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Xenonids/XenoPlanetTest.Underground.cs`](../../../Content.IntegrationTests/Tests/_WG/Xenonids/XenoPlanetTest.Underground.cs)
 - [`Content.IntegrationTests/Tests/_WG/Xenonids/XenoQueenEyeTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Xenonids/XenoQueenEyeTest.cs)
@@ -1775,6 +1791,7 @@ MIT code, Copyright (c) 2023-2026 RMC-14. Defender crest by SabreML based on ale
 
 ### Docs
 
+- [`Docs/_WG/Xenonids/AERUMNA_BALANCE.md`](../../../Docs/_WG/Xenonids/AERUMNA_BALANCE.md)
 - [`Docs/_WG/Xenonids/component-audit.md`](../../../Docs/_WG/Xenonids/component-audit.md)
 - [`Docs/_WG/Xenonids/port-manifest.md`](../../../Docs/_WG/Xenonids/port-manifest.md)
 - [`Docs/_WG/Xenonids/PORT_BRIEF.md`](../../../Docs/_WG/Xenonids/PORT_BRIEF.md)
@@ -1790,6 +1807,7 @@ MIT code, Copyright (c) 2023-2026 RMC-14. Defender crest by SabreML based on ale
   - wild xenos leave nested hosts alone
 - [`Content.Server/Shuttles/Systems/ThrusterSystem.cs`](../../Shuttles/Systems/ThrusterSystem.cs): a xeno has complex interaction for its hive, not for a ship's controls
 - [`Content.Server/Weapons/Melee/MeleeWeaponSystem.cs`](../../Weapons/Melee/MeleeWeaponSystem.cs): a xeno's own fail chance and the held item's malus don't stack
+- [`Content.Shared/_CE/ZLevels/Core/EntitySystems/CESharedZLevelsSystem.Update.cs`](../../../Content.Shared/_CE/ZLevels/Core/EntitySystems/CESharedZLevelsSystem.Update.cs): preserve airborne leaps until the leap system lands them
 - [`Content.Shared/Doors/Systems/SharedDoorSystem.Bolts.cs`](../../../Content.Shared/Doors/Systems/SharedDoorSystem.Bolts.cs): resin doors are airlocks without bolts; no error spam
 - [`Content.Shared/Eye/VisibilityFlags.cs`](../../../Content.Shared/Eye/VisibilityFlags.cs): things only xenos see
 - [`Content.Shared/Interaction/SharedInteractionSystem.cs`](../../../Content.Shared/Interaction/SharedInteractionSystem.cs): devoured mobs and devouring xenos override combat-mode interaction
