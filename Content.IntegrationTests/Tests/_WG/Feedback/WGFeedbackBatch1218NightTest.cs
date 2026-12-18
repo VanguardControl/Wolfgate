@@ -1,0 +1,125 @@
+#nullable enable
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using System.Numerics;
+using System.Text.RegularExpressions;
+using Content.Shared._WG.Avali.Feathers;
+using Content.Shared.Materials.OreSilo;
+using Content.Shared.Movement.Components;
+using Content.Shared.Movement.Events;
+using Content.Shared.VendingMachines;
+using Robust.Shared.ContentPack;
+using Robust.Shared.GameObjects;
+using Robust.Shared.Map;
+using Robust.Shared.Maths;
+using Robust.Shared.Prototypes;
+using Robust.Shared.Utility;
+
+namespace Content.IntegrationTests.Tests._WG.Feedback;
+
+/// <summary>Player reports from the night 2026-12-18 feedback export.</summary>
+[TestFixture]
+public sealed class WGFeedbackBatch1218NightTest
+{
+    /// <summary>Report 2444: a modsuit's jetpack module doesn't fly by itself, as a jetpack does.</summary>
+    [TestCase("ModsuitModuleJetpack", false)]
+    [TestCase("JetpackBlueFilled", true)]
+    public async Task OnlyJetpacksFlyInHand(string pack, bool flies)
+    {
+        await using var pair = await PoolManager.GetServerClient();
+        var server = pair.Server;
+        var em = server.EntMan;
+        var map = await pair.CreateTestMap();
+
+        await server.WaitAssertion(() =>
+        {
+            var user = em.SpawnEntity("MobHuman", new MapCoordinates(new Vector2(200f, 200f), map.MapId));
+            var held = em.SpawnEntity(pack, new MapCoordinates(new Vector2(200f, 200f), map.MapId));
+            Assert.That(server.System<Content.Shared.Hands.EntitySystems.SharedHandsSystem>().TryPickupAnyHand(user, held), Is.True);
+
+            em.EventBus.RaiseLocalEvent(held, new ToggleJetpackEvent { Performer = user });
+            Assert.That(em.HasComponent<ActiveJetpackComponent>(held), Is.EqualTo(flies));
+            em.DeleteEntity(user);
+        });
+
+        await pair.CleanReturnAsync();
+    }
+
+    /// <summary>Report 2451: a feather that was saved has its donor's colour when it is loaded again.</summary>
+    [Test]
+    public async Task SavedFeatherKeepsItsColour()
+    {
+        await using var pair = await PoolManager.GetServerClient();
+        var server = pair.Server;
+        var em = server.EntMan;
+
+        await server.WaitAssertion(() =>
+        {
+            // As a load does it: the saved fields are there before the feather starts.
+            var feather = em.CreateEntityUninitialized("AvaliFeather", MapCoordinates.Nullspace);
+            em.GetComponent<FeatherComponent>(feather).Color = Color.Teal;
+            em.InitializeAndStartEntity(feather);
+
+            Assert.That(server.System<SharedAppearanceSystem>().TryGetData<Color>(feather, FeatherVisuals.FeatherColor, out var color), Is.True);
+            Assert.That(color, Is.EqualTo(Color.Teal));
+            em.DeleteEntity(feather);
+        });
+
+        await pair.CleanReturnAsync();
+    }
+
+    /// <summary>Reports 2449, 2450: the EVA tank dispenser doesn't run out, and the uniform printer links to a silo.</summary>
+    [Test]
+    public async Task TankDispenserAndUniformPrinter()
+    {
+        await using var pair = await PoolManager.GetServerClient();
+        var server = pair.Server;
+
+        await server.WaitAssertion(() => Assert.Multiple(() =>
+        {
+            var tanks = server.ProtoMan.Index<VendingMachineInventoryPrototype>("TankDispenserEVAInventory").StartingInventory;
+            Assert.That(tanks, Is.Not.Empty);
+            Assert.That(tanks.Values, Is.All.EqualTo(uint.MaxValue));
+            Assert.That(server.ProtoMan.Index<EntityPrototype>("UniformPrinter").TryComp<OreSiloClientComponent>(out _, server.EntMan.ComponentFactory), Is.True);
+        }));
+
+        await pair.CleanReturnAsync();
+    }
+
+    /// <summary>Report 2448: a guide page that closes a tag it never opened throws each frame it is shown.</summary>
+    [Test]
+    public async Task GuidePagesCloseOnlyTagsTheyOpened()
+    {
+        await using var pair = await PoolManager.GetServerClient();
+        var server = pair.Server;
+        var resources = server.ResolveDependency<IResourceManager>();
+        var tag = new Regex(@"(?<!\\)\[(/?)(color|bold|italic|bolditalic|head|font|mono)\b([^\]]*)\]");
+
+        await server.WaitAssertion(() => Assert.Multiple(() =>
+        {
+            var pages = resources.ContentFindFiles("/ServerInfo").Where(path => path.Extension == "xml").ToList();
+            Assert.That(pages, Is.Not.Empty);
+            foreach (var page in pages)
+            {
+                using var reader = new StreamReader(resources.ContentFileRead(page));
+                var text = Regex.Replace(reader.ReadToEnd(), "<!--.*?-->", string.Empty, RegexOptions.Singleline);
+                foreach (var paragraph in Regex.Split(text, @"\n\s*\n|<[^>]+>|\n\s*- "))
+                {
+                    var open = new Dictionary<string, int>();
+                    foreach (Match match in tag.Matches(paragraph))
+                    {
+                        if (match.Groups[3].Value.TrimEnd().EndsWith('/'))
+                            continue;
+
+                        var name = match.Groups[2].Value;
+                        open[name] = open.GetValueOrDefault(name) + (match.Groups[1].Length > 0 ? -1 : 1);
+                        Assert.That(open[name], Is.GreaterThanOrEqualTo(0), $"{page} closes [{name}] too often in: {paragraph.Trim()}");
+                    }
+                }
+            }
+        }));
+
+        await pair.CleanReturnAsync();
+    }
+}
