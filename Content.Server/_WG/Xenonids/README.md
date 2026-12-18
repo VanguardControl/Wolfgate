@@ -268,6 +268,7 @@ MIT code, Copyright (c) 2023-2026 RMC-14. Defender crest by SabreML based on ale
 - [`Content.Server/_WG/Xenonids/Watch/XenoWatchSystem.cs`](Watch/XenoWatchSystem.cs)
 - [`Content.Server/_WG/Xenonids/Weeds/RemoveInvalidWeedsCommand.cs`](Weeds/RemoveInvalidWeedsCommand.cs)
 - [`Content.Server/_WG/Xenonids/Weeds/XenoWeedsSystem.cs`](Weeds/XenoWeedsSystem.cs)
+- [`Content.Server/_WG/Xenonids/Wild/NPCSteeringComponent.Smash.cs`](Wild/NPCSteeringComponent.Smash.cs)
 - [`Content.Server/_WG/Xenonids/Wild/NPCSteeringSystem.Smash.cs`](Wild/NPCSteeringSystem.Smash.cs)
 - [`Content.Server/_WG/Xenonids/Wild/WGTargetNotNestedCon.cs`](Wild/WGTargetNotNestedCon.cs)
 - [`Content.Server/_WG/Xenonids/Wild/WGWildHiveComponent.cs`](Wild/WGWildHiveComponent.cs)
@@ -1820,6 +1821,7 @@ MIT code, Copyright (c) 2023-2026 RMC-14. Defender crest by SabreML based on ale
 - [`Content.Server/Chat/Systems/ChatSystem.cs`](../../Chat/Systems/ChatSystem.cs): a xeno's radio prefix sends the message to its hive instead
 - [`Content.Server/NPC/Systems/NPCSteeringSystem.Obstacles.cs`](../../NPC/Systems/NPCSteeringSystem.Obstacles.cs)
   - what can't be climbed, such as a wired barricade, is smashed below
+  - a climb turned down as it starts is smashed instead, from the next update
   - the blow that cleared the way ends the smash, though the weapon is still cooling
 - [`Content.Server/NPC/Systems/NPCUtilitySystem.cs`](../../NPC/Systems/NPCUtilitySystem.cs)
   - AI facehuggers pick hosts they can still infect

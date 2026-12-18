@@ -181,6 +181,11 @@ public sealed partial class NPCSteeringSystem
 
                 if (obstacleEnts.Count == 0)
                     return SteeringObstacleStatus.Completed;
+
+                // WOLFGATE(Xenonids) START: a climb turned down as it starts is smashed instead, from the next update
+                if (WgSmashAfterRefusedClimb(component))
+                    return SteeringObstacleStatus.Continuing;
+                // WOLFGATE END
             }
             // Try smashing obstacles.
             else if ((component.Flags & PathFlags.Smashing) != 0x0)

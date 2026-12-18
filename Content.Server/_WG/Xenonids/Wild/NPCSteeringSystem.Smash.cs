@@ -8,6 +8,9 @@ namespace Content.Server.NPC.Systems;
 
 public sealed partial class NPCSteeringSystem
 {
+    /// <summary>How long an NPC smashes what it was refused a climb over before it tries the climb again.</summary>
+    private static readonly TimeSpan WgRefusedClimbSmash = TimeSpan.FromSeconds(2);
+
     /// <summary>
     /// Whether an NPC that can both climb and smash has to smash: nothing in its way can be climbed, such as a barricade
     /// topped with barbed wire or an autodoc.
@@ -21,6 +24,9 @@ public sealed partial class NPCSteeringSystem
         if (TryComp<ClimbingComponent>(uid, out var climbing) && (climbing.IsClimbing || climbing.NextTransition != null))
             return false;
 
+        if (component.WgSmashUntil > _timing.CurTime)
+            return true;
+
         foreach (var ent in obstacles)
         {
             if (!TryComp<ClimbableComponent>(ent, out var climbable) || !_climb.CanVault(climbable, uid, uid, out _))
@@ -33,6 +39,18 @@ public sealed partial class NPCSteeringSystem
                 return false;
         }
 
+        return true;
+    }
+
+    /// <summary>
+    /// Sends an NPC whose climb was turned down as it started to smashing for a while. False if it can't smash.
+    /// </summary>
+    private bool WgSmashAfterRefusedClimb(NPCSteeringComponent component)
+    {
+        if ((component.Flags & PathFlags.Smashing) == 0x0)
+            return false;
+
+        component.WgSmashUntil = _timing.CurTime + WgRefusedClimbSmash;
         return true;
     }
 }

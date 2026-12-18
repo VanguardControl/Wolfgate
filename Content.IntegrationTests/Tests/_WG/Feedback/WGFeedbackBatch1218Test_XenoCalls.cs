@@ -226,6 +226,40 @@ public sealed class WGFeedbackBatch1218XenoCallsTest : WolfmedGameTest
             Assert.That(Flags(edge) & PathfindingBreadcrumbFlag.Climb, Is.EqualTo(PathfindingBreadcrumbFlag.None), "Paths still lead over a wired barricade."));
     }
 
+    /// <summary>#2228: a wild xeno whose climb is turned down as it starts smashes its way through instead of giving up.</summary>
+    [Test]
+    public async Task WildXenosSmashWhenTheClimbIsRefusedTest()
+    {
+        var map = await Floor(5);
+        var tables = new List<EntityUid>();
+        EntityUid wild = default;
+
+        await Server.WaitPost(() =>
+        {
+            for (var y = -1; y <= 1; y++)
+                tables.Add(SEntMan.SpawnEntity("Table", new EntityCoordinates(map.Grid, 2.5f, y + 0.5f)));
+        });
+        await RunSeconds(2);
+        await Server.WaitAssertion(() =>
+        {
+            wild = SEntMan.SpawnEntity("WGXenoDroneWild", At(map, 0));
+            SEntMan.RemoveComponent<HTNComponent>(wild);
+            SEntMan.EnsureComponent<ActiveNPCComponent>(wild);
+
+            // Nothing it starts can run, so every climb passes its checks and is then refused.
+            SEntMan.RemoveComponent<DoAfterComponent>(wild);
+
+            var steering = SEntMan.System<NPCSteeringSystem>();
+            var component = steering.Register(wild, At(map, 5));
+            component.Flags = PathFlags.Climbing | PathFlags.Smashing;
+            Assert.That(steering.WgMustSmash(wild, component, tables), Is.False, "Precondition: the tables look climbable.");
+        });
+
+        Assert.That(await Until(() => tables.Exists(table => SEntMan.Deleted(table)
+                || SEntMan.GetComponent<DamageableComponent>(table).TotalDamage > FixedPoint2.Zero), 20f),
+            "It gave up at tables it could have smashed.");
+    }
+
     /// <summary>#2228: a row of tables costs a climber that can also smash no more than one that can't.</summary>
     [Test]
     public async Task SmashingClimbersPayForTheClimbTest()
