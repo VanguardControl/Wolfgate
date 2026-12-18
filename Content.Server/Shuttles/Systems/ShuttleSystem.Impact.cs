@@ -101,6 +101,8 @@ public sealed partial class ShuttleSystem
         Subs.CVar(_cfg, MonoCVars.ImpactSweepDelay, val => _sweepDelay = float.IsFinite(val) ? Math.Clamp(val, 0f, 3600f) : 0f, true); // WOLFGATE(Cleanup): a delay that isn't a number threw in every impact
         Subs.CVar(_cfg, MonoCVars.ImpactSweepRadius, val => _sweepRadius = val, true);
 
+        InitializeWallShield(); // WOLFGATE(ShipCombat): standing walls shield what is behind them
+
         _platingMass = _protoManager.Index(_platingId).Mass;
     }
 
@@ -408,6 +410,8 @@ public sealed partial class ShuttleSystem
             tilesToProcess.Add(new ImpactTileData(tileRef.GridIndices, tileEnergy, distanceFactor));
         }
 
+        WgShieldImpact(uid, tilesToProcess, centerTile, dir); // WOLFGATE(ShipCombat): outward from the contact, so a wall is settled before what it shields
+
         // Process tiles sequentially for safety
         var brokenTiles = new List<(Vector2i, Tile)>();
         var sparkTiles = new List<Vector2i>();
@@ -446,6 +450,7 @@ public sealed partial class ShuttleSystem
         for (var i = startIndex; i < endIndex; i++)
         {
             var tileData = tilesToProcess[i];
+            tileData.Energy *= WgWallShare(tileData.Tile); // WOLFGATE(ShipCombat): a share gets past a standing wall
 
             bool canBreakTile = true;
 
@@ -482,6 +487,7 @@ public sealed partial class ShuttleSystem
                     && (physics.CollisionLayer & (int)CollisionGroup.Impassable) != 0)
                 {
                     canBreakTile = false;
+                    WgStandingWall(tileData.Tile); // WOLFGATE(ShipCombat)
                 }
                 else
                 {
