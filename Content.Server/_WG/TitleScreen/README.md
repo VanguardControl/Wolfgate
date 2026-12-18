@@ -33,8 +33,8 @@ The lobby's title screen and the game window's title.
 - **Test merges**: `WGTestMergePanel` sits at the foot of the lobby menu and lists the pull requests this build carries.
   It starts at the menu housing's left edge and runs about an inch (96 UI units) past the menu column, less when the
   character preview needs the room (`LobbyGui.SyncTestMergeWidth`). A long title is cut to the row and starts to
-  scroll across as soon as the pointer is on the row (`WGMarqueeLabel`). That row lights up and sounds as a menu entry
-  does (`WGMenuGlow.FollowRow`). Clicking a row turns its chevron (`WGChevron`), shows the whole title
+  scroll across as soon as the pointer is on the row (`WGMarqueeLabel`). That row glows round its edge and sounds as a
+  menu entry does, its text unchanged (`WGMenuGlow.FollowRow`). Clicking a row turns its chevron (`WGChevron`), shows the whole title
   and folds open the pull request's "How to test" section. Two small icon buttons end each row, in the look of the chat
   input's: GitHub opens the pull request there, and the question mark opens `WGTestMergeWindow`, the whole description
   laid out from its Markdown (`WGMarkdown`). The list and descriptions come from the test merge stamp

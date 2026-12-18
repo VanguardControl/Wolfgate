@@ -26,9 +26,6 @@ public sealed class WGMarqueeLabel : Control
     /// <summary>The button the text sits in, whose hover sets it scrolling.</summary>
     public BaseButton? Row { get; set; }
 
-    /// <summary>The label that draws the text.</summary>
-    public Label Label => _label;
-
     /// <summary>How far the text has scrolled, in UI units.</summary>
     public float Offset => _offset;
 

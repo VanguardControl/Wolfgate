@@ -53,11 +53,11 @@ public sealed class WGMenuGlow : Control
         }
     }
 
-    /// <summary>Follows a row with no hover colour of its own: its text turns <paramref name="colour"/> with the light.</summary>
+    /// <summary>Follows a row with no hover colour of its own, lighting the space round it and leaving its text alone.</summary>
     /// <param name="window">What the row scrolls in, which the light stops at.</param>
-    public void FollowRow(ContainerButton row, Label label, Color colour, Control window, params Control[] text)
+    public void FollowRow(ContainerButton row, Color colour, Control window)
     {
-        _entries.Add(new Entry(row, label) { Colour = colour, Window = window, Text = text });
+        _entries.Add(new Entry(row, null) { Colour = colour, Window = window });
     }
 
     /// <summary>Stops following everything.</summary>
@@ -100,19 +100,15 @@ public sealed class WGMenuGlow : Control
                 // Each hover starts at the top of a breath, so the entry answers at once.
                 if (entry.Strength <= 0f)
                     entry.Age = Period / 2f;
-                if (entry.Text == null)
+                if (entry.Label != null)
                     entry.Colour = button.ActualModulateSelf.WithAlpha(1f);
             }
 
             entry.Age += seconds;
             entry.Strength = WGGlow.Approach(entry.Strength, lit ? 1f : 0f, lit ? FadeIn : FadeOut, seconds);
             entry.Breath = still ? 1f : WGGlow.Breath(entry.Age, Period, Low);
-            WGGlow.Letters(entry.Label, entry.Colour, LetterStrength * entry.Strength * entry.Breath);
-            if (entry.Text == null)
-                continue;
-
-            foreach (var text in entry.Text)
-                text.Modulate = Color.InterpolateBetween(Color.White, entry.Colour, entry.Strength);
+            if (entry.Label != null)
+                WGGlow.Letters(entry.Label, entry.Colour, LetterStrength * entry.Strength * entry.Breath);
         }
     }
 
@@ -144,12 +140,11 @@ public sealed class WGMenuGlow : Control
     }
 
     /// <summary>A followed button and its light.</summary>
-    private sealed class Entry(ContainerButton button, Label label)
+    private sealed class Entry(ContainerButton button, Label? label)
     {
         public readonly ContainerButton Button = button;
-        public readonly Label Label = label;
+        public readonly Label? Label = label;
         public Control? Window;
-        public Control[]? Text;
         public Color Colour = Color.White;
         public float Strength;
         public float Breath = 1f;

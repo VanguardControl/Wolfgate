@@ -18,7 +18,7 @@ namespace Content.Client._WG.TitleScreen;
 /// <remarks>
 /// A row folds open on a click to show the pull request's "How to test" section. Two small icon buttons at its end open
 /// the pull request on GitHub and its whole description. The box and its heading have a faint glow that swells slowly,
-/// and holds steady under reduced motion. The row under the pointer lights up as a menu entry does. Hidden when the
+/// and holds steady under reduced motion. The row under the pointer glows round its edge. Hidden when the
 /// build carries no test merges or while <see cref="Suppressed"/> is set.
 /// </remarks>
 public sealed class WGTestMergePanel : PanelContainer
@@ -177,7 +177,7 @@ public sealed class WGTestMergePanel : PanelContainer
         line.AddChild(fullTitle);
         fold.AddChild(line);
         title.Row = fold;
-        _rowGlow.FollowRow(fold, title.Label, Accent, _scroll, title, fullTitle);
+        _rowGlow.FollowRow(fold, Accent, _scroll);
 
         // Not a box container: a wrapped title asks for the whole row and would squeeze the buttons. They lie over the
         // row's end instead, with the title held clear of them.
