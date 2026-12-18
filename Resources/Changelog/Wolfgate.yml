@@ -12981,3 +12981,42 @@ Entries:
   id: 100790
   time: '2026-12-18T18:31:58.0000000+00:00'
   url: https://github.com/VanguardControl/Wolfgate/pull/1199
+- author: Layla-Veridian
+  changes:
+    - type: Add
+      message: >-
+        Added the maid hardsuit, a basic hardsuit with an apron and a helmet
+        lamp. Pick it in the loadout or buy it from an EVA vendor.
+  id: 100791
+  time: '2026-12-18T20:19:55.0000000+00:00'
+  url: https://github.com/VanguardControl/Wolfgate/pull/1161
+- author: ImogenOC
+  changes:
+    - type: Add
+      message: >-
+        Drydocks can record your ship's current fit for a price, so repairs
+        rebuild the parts you added. Each added part is covered for one rebuild.
+    - type: Tweak
+      message: >-
+        Walls that survive a ship collision shield what is behind them from most
+        of the damage.
+    - type: Tweak
+      message: >-
+        Leaning on the far side of a wall that survives an explosion no longer
+        gets you the full blast.
+    - type: Fix
+      message: >-
+        An explosion that breaks an airlock or blast door carries on past it,
+        even with a fan on the same tile.
+  id: 100792
+  time: '2026-12-18T22:08:40.0000000+00:00'
+  url: https://github.com/VanguardControl/Wolfgate/pull/1191
+- author: ImogenOC
+  changes:
+    - type: Add
+      message: >-
+        Gradients, rainbow, shake, wave and scramble text work on paper, with
+        the same tags as in chat.
+  id: 100793
+  time: '2026-12-18T22:12:06.0000000+00:00'
+  url: https://github.com/VanguardControl/Wolfgate/pull/1194
