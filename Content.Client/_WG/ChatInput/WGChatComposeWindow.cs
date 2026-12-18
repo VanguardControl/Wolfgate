@@ -1,4 +1,5 @@
 using System.Numerics;
+using Content.Client._WG.FontAwesome;
 using Content.Client._WG.Subtle;
 using Content.Client.Stylesheets;
 using Content.Client.UserInterface.Systems.Chat;
@@ -64,7 +65,7 @@ public sealed partial class WGChatComposeWindow : DefaultWindow
     private readonly Label _override;
     private readonly Label _note;
     private readonly Label _refusal;
-    private readonly List<Button> _formatButtons;
+    private readonly List<WGFormatButton> _formatButtons;
 
     /// <summary>The target list's entries, by their id in it.</summary>
     private readonly List<WGSubtleChoice> _reaches = new();
@@ -94,6 +95,9 @@ public sealed partial class WGChatComposeWindow : DefaultWindow
 
     /// <summary>The text box, for tests.</summary>
     public TextEdit Editor => _text;
+
+    /// <summary>The toolbar's formatting buttons, in order, for tests.</summary>
+    public IReadOnlyList<WGFormatButton> FormatButtons => _formatButtons;
 
     /// <summary>The markup the preview last showed; empty while there is nothing to show.</summary>
     public string PreviewMarkup => _composer.PreviewMarkup;
@@ -132,13 +136,16 @@ public sealed partial class WGChatComposeWindow : DefaultWindow
         _box = box;
         _chat = UserInterfaceManager.GetUIController<ChatUIController>();
         _entities.EntitySysManager.TryGetEntitySystem(out _subtleSystem);
-        MinSize = new Vector2(480, 400);
+        MinSize = new Vector2(560, 400);
         SetSize = new Vector2(640, 540);
 
         _composer = new WGComposer { Hint = Loc.GetString("wg-chat-compose-hint") };
         _text = _composer.Editor;
         _text.Placeholder = new Rope.Leaf(Loc.GetString("wg-chat-compose-placeholder"));
         _formatButtons = _composer.FormatButtons;
+        _composer.AddFormatButton("color", WGFormatButton.ColorIcon(_colorSwatch), _ => ShowColors());
+        _composer.AddFormatButton("gradient", _gradientSwatch, _ => ShowGradients());
+        _composer.AddFormatButton("effect", WGFontAwesome.Label("wand-magic-sparkles"), ShowEffects);
 
         _channelPicker = new WGIconOptionButton { ToolTip = Loc.GetString("wg-chat-compose-channel-tooltip"), MinWidth = 140 };
         _reachPicker = new WGIconOptionButton { ToolTip = Loc.GetString("wg-subtle-reach-tooltip"), MinWidth = 220, Visible = false };
@@ -230,6 +237,7 @@ public sealed partial class WGChatComposeWindow : DefaultWindow
         if (_subtleSystem != null)
             _subtleSystem.TargetsChanged += FillReaches;
         OnClose += KeepDraft;
+        OnClose += CloseStyleWindows;
 
         SetSubtle(subtle);
     }
@@ -688,7 +696,7 @@ public sealed partial class WGChatComposeWindow : DefaultWindow
 
         try
         {
-            return WGChatPreview.Markup(channel, body, _entities, _player, _prototypes);
+            return WGChatPreview.Markup(channel, body, _entities, _player, _prototypes, _cfg);
         }
         catch (Exception)
         {

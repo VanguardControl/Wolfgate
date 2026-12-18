@@ -1,3 +1,4 @@
+using Content.Client._WG.FontAwesome;
 using Content.Client.Stylesheets;
 using Content.Shared._WG.ChatInput;
 using Content.Shared.Input;
@@ -71,11 +72,11 @@ public sealed class WGComposer : Control
     /// <summary>The row over the text box: <see cref="ButtonRow"/>, then a gap, then whatever a host adds.</summary>
     public BoxContainer Toolbar { get; }
 
-    /// <summary>The emphasis buttons. More buttons that edit the selection go on the end of this row.</summary>
+    /// <summary>The emphasis buttons, and after them any a host adds with <see cref="AddFormatButton"/>.</summary>
     public BoxContainer ButtonRow { get; }
 
     /// <summary>The buttons that format the text; a host disables them where formatting doesn't apply.</summary>
-    public List<Button> FormatButtons { get; } = new();
+    public List<WGFormatButton> FormatButtons { get; } = new();
 
     /// <summary>Whether plain Enter sends, as in a one-line chat box. Ctrl+Enter always does.</summary>
     public bool EnterSends { get; set; }
@@ -217,16 +218,10 @@ public sealed class WGComposer : Control
             Children = { _textPanel },
         };
 
-        ButtonRow = new BoxContainer
-        {
-            Orientation = BoxContainer.LayoutOrientation.Horizontal,
-            Children =
-            {
-                FormatButton("bold", WGChatFormatEdit.Bold, StyleBase.ButtonOpenRight),
-                FormatButton("italic", WGChatFormatEdit.Italic, StyleBase.ButtonOpenBoth),
-                FormatButton("small", WGChatFormatEdit.Small, StyleBase.ButtonOpenLeft),
-            },
-        };
+        ButtonRow = new BoxContainer { Orientation = BoxContainer.LayoutOrientation.Horizontal };
+        AddFormatButton("bold", WGFontAwesome.Label("bold"), _ => Format(WGChatFormatEdit.Bold));
+        AddFormatButton("italic", WGFontAwesome.Label("italic"), _ => Format(WGChatFormatEdit.Italic));
+        AddFormatButton("small", WGFormatButton.SmallIcon(), _ => Format(WGChatFormatEdit.Small));
 
         Toolbar = new BoxContainer
         {
@@ -372,17 +367,25 @@ public sealed class WGComposer : Control
         _underEditor++;
     }
 
-    private Button FormatButton(string key, char delimiter, string styleClass)
+    /// <summary>
+    /// Adds a button to the end of <see cref="ButtonRow"/>. It shows only an icon, so its tooltip,
+    /// <c>wg-chat-compose-(key)-tooltip</c>, starts with its name.
+    /// </summary>
+    public WGFormatButton AddFormatButton(string key, Control icon, Action<Control> pressed)
     {
-        var button = new Button
+        // The row reads as one strip, so the button that was last loses its outer edge.
+        if (FormatButtons.Count > 1)
         {
-            Text = Loc.GetString($"wg-chat-compose-{key}"),
-            ToolTip = Loc.GetString($"wg-chat-compose-{key}-tooltip"),
-            MinWidth = 64,
-            StyleClasses = { styleClass },
-        };
-        button.OnPressed += _ => Format(delimiter);
+            var last = FormatButtons[FormatButtons.Count - 1];
+            last.RemoveStyleClass(StyleBase.ButtonOpenLeft);
+            last.AddStyleClass(StyleBase.ButtonOpenBoth);
+        }
+
+        var styleClass = FormatButtons.Count == 0 ? StyleBase.ButtonOpenRight : StyleBase.ButtonOpenLeft;
+        var button = new WGFormatButton(icon, styleClass) { ToolTip = Loc.GetString($"wg-chat-compose-{key}-tooltip") };
+        button.OnPressed += _ => pressed(button);
         FormatButtons.Add(button);
+        ButtonRow.AddChild(button);
         return button;
     }
 
