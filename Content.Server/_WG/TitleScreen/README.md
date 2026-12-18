@@ -11,13 +11,16 @@ The lobby's title screen and the game window's title.
   Wolfgate's own name shows as a pixel wordmark instead (`WGTitleWordmark`): the splash logo's lettering on a 12 px
   grid, each letter one colour of the logo's spectrum under a near and far bloom, drawn at whole-pixel scales (3× at
   100% UI). `Tools/_WG/TitleScreen/wordmark.py` draws `Resources/Textures/_WG/TitleScreen/wordmark.png`. Any other
-  name, such as a test server's, and the Futurist skin keep the text title.
-- **Test merges**: `WGTestMergePanel` sits at the foot of the lobby menu, a little wider than its housing, and lists the pull requests
-  this build carries. A long title is cut to the row and scrolls across while the pointer is over it
-  (`WGMarqueeLabel`). A folded row has an Open PR button to the pull request on GitHub. Clicking a row turns its
-  chevron (`WGChevron`), shows the whole title and folds open the pull request's "How to test" section, with a
-  Description button that opens `WGTestMergeWindow`, the whole description laid out from its Markdown
-  (`WGMarkdown`), with a button to the pull request on GitHub. The list and descriptions come from the test merge stamp
+  name, such as a test server's, and the Futurist skin keep the text title. Each letter is its own button: it brightens
+  under the pointer, dips and flares on a click, and raises `WGTitleWordmark.OnLetterPressed`. `WGWordmarkLetters` holds
+  where each one sits in the texture.
+- **Test merges**: `WGTestMergePanel` sits at the foot of the lobby menu and lists the pull requests this build carries.
+  It starts at the menu housing's left edge and runs about an inch (96 UI units) past the menu column, less when the
+  character preview needs the room (`LobbyGui.SyncTestMergeWidth`). A long title is cut to the row and scrolls across
+  while the pointer is over it (`WGMarqueeLabel`). Clicking a row turns its chevron (`WGChevron`), shows the whole title
+  and folds open the pull request's "How to test" section. Two small icon buttons end each row, in the look of the chat
+  input's: GitHub opens the pull request there, and the question mark opens `WGTestMergeWindow`, the whole description
+  laid out from its Markdown (`WGMarkdown`). The list and descriptions come from the test merge stamp
   (`SymphonyTestMerges`), written by `Tools/_WG/Ci/test_merge.py` or by SSymphony's box build; a stamp without `body`
   shows a line saying the description isn't included. Descriptions are cut at 20,000 characters; a cut one is marked
   `truncated` in the stamp (or reaches the limit, from a writer that doesn't mark it), so a row whose notes were cut
@@ -36,9 +39,12 @@ The lobby's title screen and the game window's title.
   sent. Settings are clamped (drift 8 to 180 seconds, rate 0 to 4, where 0 stops the random effects), sent to every
   client and kept in `/symphony/lobby/neon.json` over a restart, written beside it first so a failed save leaves the
   last good one. Added in Symphony module version 23.
+- **Glow**: the test merge box and its heading have a faint glow that swells every 5 seconds. The menu entry under the
+  pointer glows in its hover colour and breathes every 2.6 seconds (`WGMenuGlow`, a light behind the entries, so the
+  buttons themselves are unchanged). Both are drawn by `WGGlow`, and hold steady under Reduced Motion.
 - **Menu housing**: the title, the main actions and the menu entries sit in one panel (`LobbyHousing`, the skin's
   window panel at the chat dock's opacity), after Aphelion's lobby nav panel. The active crews and the test merges sit
-  outside it, the test merges a little wider. The title is centred over the neon rule under it. The round start
+  outside it. The title is centred over the neon rule under it. The round start
   countdown sits centred above the character preview, on the nameplate's soft shadow (`WGSoftShadow`, which draws
   nothing while the countdown is blank). On a window too narrow for the character column, a copy shows under the
   title instead.
@@ -70,12 +76,15 @@ the Character Creator. Their strings follow the rules in
 - [`Content.Client/_WG/TitleScreen/LobbyGui.TitleScreen.cs`](../../../Content.Client/_WG/TitleScreen/LobbyGui.TitleScreen.cs)
 - [`Content.Client/_WG/TitleScreen/TitleWindowManager.Status.cs`](../../../Content.Client/_WG/TitleScreen/TitleWindowManager.Status.cs)
 - [`Content.Client/_WG/TitleScreen/WGChevron.cs`](../../../Content.Client/_WG/TitleScreen/WGChevron.cs)
+- [`Content.Client/_WG/TitleScreen/WGGlow.cs`](../../../Content.Client/_WG/TitleScreen/WGGlow.cs)
 - [`Content.Client/_WG/TitleScreen/WGMarqueeLabel.cs`](../../../Content.Client/_WG/TitleScreen/WGMarqueeLabel.cs)
+- [`Content.Client/_WG/TitleScreen/WGMenuGlow.cs`](../../../Content.Client/_WG/TitleScreen/WGMenuGlow.cs)
 - [`Content.Client/_WG/TitleScreen/WGNeonRule.cs`](../../../Content.Client/_WG/TitleScreen/WGNeonRule.cs)
 - [`Content.Client/_WG/TitleScreen/WGTestMergePanel.cs`](../../../Content.Client/_WG/TitleScreen/WGTestMergePanel.cs)
 - [`Content.Client/_WG/TitleScreen/WGTestMergeWindow.cs`](../../../Content.Client/_WG/TitleScreen/WGTestMergeWindow.cs)
 - [`Content.Client/_WG/TitleScreen/WGTitleScreenSystem.cs`](../../../Content.Client/_WG/TitleScreen/WGTitleScreenSystem.cs)
 - [`Content.Client/_WG/TitleScreen/WGTitleWordmark.cs`](../../../Content.Client/_WG/TitleScreen/WGTitleWordmark.cs)
+- [`Content.Client/_WG/TitleScreen/WGWordmarkLetters.cs`](../../../Content.Client/_WG/TitleScreen/WGWordmarkLetters.cs)
 
 ### Integration tests
 
@@ -83,10 +92,12 @@ the Character Creator. Their strings follow the rules in
 
 ### Unit tests
 
+- [`Content.Tests/_WG/TitleScreen/WGGlowTest.cs`](../../../Content.Tests/_WG/TitleScreen/WGGlowTest.cs)
 - [`Content.Tests/_WG/TitleScreen/WGMarkdownTest.cs`](../../../Content.Tests/_WG/TitleScreen/WGMarkdownTest.cs)
 - [`Content.Tests/_WG/TitleScreen/WGNeonTimingsTest.cs`](../../../Content.Tests/_WG/TitleScreen/WGNeonTimingsTest.cs)
 - [`Content.Tests/_WG/TitleScreen/WGSafeFileTest.cs`](../../../Content.Tests/_WG/TitleScreen/WGSafeFileTest.cs)
 - [`Content.Tests/_WG/TitleScreen/WGServerNameTest.cs`](../../../Content.Tests/_WG/TitleScreen/WGServerNameTest.cs)
+- [`Content.Tests/_WG/TitleScreen/WGWordmarkLettersTest.cs`](../../../Content.Tests/_WG/TitleScreen/WGWordmarkLettersTest.cs)
 
 ### Localization
 
@@ -112,7 +123,8 @@ the Character Creator. Their strings follow the rules in
 - [`Content.Client/Lobby/UI/LobbyGui.xaml`](../../../Content.Client/Lobby/UI/LobbyGui.xaml)
   - titleScreen and wgcp namespaces for the neon rule, the test merge panel and the countdown's shadow
   - the title and main actions join the menu entries in the page, so one housing holds all three
-  - the housing round the title and menu, after Aphelion's lobby panel; the test merges below sit a little wider
+  - the housing round the title and menu, after Aphelion's lobby panel; the test merges below share its left edge
+  - the light behind the menu entry under the pointer
   - the pixel wordmark, which stands in for the text title on skins that have it
   - the title sits centred over its neon rule
   - the spectrum rule under the title drifts, glows and plays its effects
@@ -120,7 +132,7 @@ the Character Creator. Their strings follow the rules in
   - closes the housing
   - the crews line up with the menu text inside the housing
   - the round info gives way to the test merge panel; the shift details are in the window title
-  - test merges under the menu, a little wider than its housing
+  - test merges under the menu, from its housing's left edge to past its right one
   - the round start countdown, centred over the character on the nameplate's shadow
 - [`Content.Client/Lobby/UI/LobbyGui.xaml.cs`](../../../Content.Client/Lobby/UI/LobbyGui.xaml.cs): the title's neon rule answers Join Round
 - [`Content.Client/Lobby/UI/Roles/TraitExpandCollapseButtons.cs`](../../../Content.Client/Lobby/UI/Roles/TraitExpandCollapseButtons.cs): hard-coded label moved to Fluent

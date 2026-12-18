@@ -11,7 +11,8 @@ from PIL import Image, ImageChops, ImageFilter
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..", ".."))
 OUT = os.path.join(ROOT, "Resources", "Textures", "_WG", "TitleScreen", "wordmark.png")
 
-# 12 px caps, 2 px strokes, clipped outer corners, after logo.png's hand-drawn letters.
+# 12 px caps, 2 px strokes, clipped outer corners, after logo.png's letters. WGWordmarkLetters (client) holds where each
+# one sits in the texture, so change both together.
 GLYPHS = {
     "W": ["##...##...##"] * 10 + ["############", ".##########."],
     "O": [".########.", "##########"] + ["##......##"] * 8 + ["##########", ".########."],

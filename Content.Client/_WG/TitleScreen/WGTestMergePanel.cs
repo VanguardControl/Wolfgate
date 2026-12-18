@@ -1,25 +1,53 @@
+using System.Numerics;
+using Content.Client._WG.FontAwesome;
+using Content.Client.Resources;
+using Content.Client.Stylesheets;
+using Content.Client.UserInterface.Systems.Chat.Controls;
 using Content.Shared._WG.TitleScreen;
 using Robust.Client.Graphics;
+using Robust.Client.ResourceManagement;
 using Robust.Client.UserInterface;
 using Robust.Client.UserInterface.Controls;
+using Robust.Shared.Configuration;
+using Robust.Shared.Timing;
 using Robust.Shared.Utility;
 
 namespace Content.Client._WG.TitleScreen;
 
 /// <summary>The lobby's list of the pull requests this build carries as test merges.</summary>
 /// <remarks>
-/// A row folds open on a click to show the pull request's "How to test" section; its Description button opens the whole
-/// description. Hidden when the build carries no test merges or while <see cref="Suppressed"/> is set.
+/// A row folds open on a click to show the pull request's "How to test" section. Two small icon buttons at its end open
+/// the pull request on GitHub and its whole description. The box and its heading have a faint glow that swells slowly,
+/// and holds steady under reduced motion. Hidden when the build carries no test merges or while
+/// <see cref="Suppressed"/> is set.
 /// </remarks>
 public sealed class WGTestMergePanel : PanelContainer
 {
     /// <summary>The heading whose section a folded-open row shows.</summary>
     public const string HowToTestHeading = "How to test";
 
+    /// <summary>Names of a row's two buttons.</summary>
+    public const string GitHubButton = "WGTestMergeGitHub";
+    public const string DescriptionButton = "WGTestMergeDescription";
+
+    /// <summary>Seconds one swell of the glow takes, and its dimmest point as a share of its brightest.</summary>
+    private const float GlowPeriod = 5f;
+    private const float GlowLow = 0.35f;
+
+    /// <summary>How far the box's glow reaches, in UI units, and how strong it and the heading's get.</summary>
+    private const float GlowReach = 10f;
+    private const float BoxGlow = 0.2f;
+    private const float HeadingGlow = 0.24f;
+
     private static readonly Color Accent = Color.FromHex("#f0a830");
     private static readonly Color Muted = Color.FromHex("#9aa3ad");
 
+    [Dependency] private IConfigurationManager _cfg = default!;
+
     private readonly BoxContainer _rows;
+    private readonly Label _heading;
+    private float _glowAge;
+    private float _glow;
     private WGTitleScreenSystem? _system;
     private WGTestMergeWindow? _window;
     private bool _suppressed;
@@ -38,6 +66,7 @@ public sealed class WGTestMergePanel : PanelContainer
     /// <summary>Builds the panel's heading and its empty list.</summary>
     public WGTestMergePanel()
     {
+        IoCManager.InjectDependencies(this);
         Visible = false;
         HorizontalExpand = true;
         PanelOverride = new StyleBoxFlat
@@ -51,7 +80,7 @@ public sealed class WGTestMergePanel : PanelContainer
             ContentMarginBottomOverride = 10,
         };
 
-        var heading = new Label
+        _heading = new Label
         {
             Text = Loc.GetString("wg-title-screen-test-merges"),
             StyleClasses = { "LabelHeading" },
@@ -68,7 +97,7 @@ public sealed class WGTestMergePanel : PanelContainer
         scroll.AddChild(_rows);
 
         var column = new BoxContainer { Orientation = BoxContainer.LayoutOrientation.Vertical };
-        column.AddChild(heading);
+        column.AddChild(_heading);
         column.AddChild(scroll);
         AddChild(column);
     }
@@ -91,6 +120,22 @@ public sealed class WGTestMergePanel : PanelContainer
         _window?.Close();
     }
 
+    /// <summary>Moves the glow's slow swell on.</summary>
+    protected override void FrameUpdate(FrameEventArgs args)
+    {
+        base.FrameUpdate(args);
+        _glowAge = (_glowAge + args.DeltaSeconds) % GlowPeriod;
+        _glow = WGGlow.Still(_cfg) ? 0.6f : WGGlow.Breath(_glowAge, GlowPeriod, GlowLow);
+        WGGlow.Letters(_heading, Accent, HeadingGlow * _glow);
+    }
+
+    /// <summary>Draws the glow round the box, then the box.</summary>
+    protected override void Draw(DrawingHandleScreen handle)
+    {
+        WGGlow.Halo(handle, PixelSizeBox, Accent, BoxGlow * _glow, GlowReach * UIScale);
+        base.Draw(handle);
+    }
+
     /// <summary>Rebuilds a row for each test merge, and hides the panel when there are none.</summary>
     private void Rebuild()
     {
@@ -105,7 +150,7 @@ public sealed class WGTestMergePanel : PanelContainer
         Visible = !_suppressed && _rows.ChildCount > 0;
     }
 
-    /// <summary>One pull request's row: the folding header with its title and Open PR button, and the notes under it.</summary>
+    /// <summary>One pull request's row: the folding title, its two icon buttons, and the notes under them.</summary>
     private Control Row(WGTestMergeEntry pr)
     {
         var chevron = new WGChevron { Color = Accent, VerticalAlignment = VAlignment.Top, Margin = new Thickness(0, 2, 0, 0) };
@@ -125,32 +170,10 @@ public sealed class WGTestMergePanel : PanelContainer
         var header = new BoxContainer { Orientation = BoxContainer.LayoutOrientation.Horizontal, SeparationOverride = 6 };
         header.AddChild(fold);
 
-        // Folded, the row offers its pull request on GitHub; open, its description in the game instead.
-        Button? openPr = null;
-        if (pr.Url.StartsWith(WGTestMergeWindow.LinkPrefix, StringComparison.Ordinal))
-        {
-            openPr = new Button
-            {
-                Text = Loc.GetString("wg-title-screen-test-merge-open-pr"),
-                ToolTip = Loc.GetString("wg-title-screen-test-merge-open-pr-tooltip", ("number", pr.Number)),
-                StyleClasses = { "ButtonSmall" },
-                VerticalAlignment = VAlignment.Top,
-            };
-            var url = pr.Url;
-            openPr.OnPressed += _ => IoCManager.Resolve<IUriOpener>().OpenUri(url);
-            header.AddChild(openPr);
-        }
+        header.AddChild(Buttons(pr));
 
         var notes = new RichTextLabel { HorizontalExpand = true };
         notes.SetMessage(FormattedMessage.FromMarkupPermissive(Notes(pr)), tagsAllowed: null);
-        var description = new Button
-        {
-            Text = Loc.GetString("wg-title-screen-test-merge-description"),
-            ToolTip = Loc.GetString("wg-title-screen-test-merge-description-tooltip", ("number", pr.Number)),
-            StyleClasses = { "ButtonSmall" },
-            HorizontalAlignment = HAlignment.Right,
-        };
-        description.OnPressed += _ => OpenWindow(pr);
 
         var details = new BoxContainer
         {
@@ -160,7 +183,6 @@ public sealed class WGTestMergePanel : PanelContainer
             Margin = new Thickness(20, 2, 0, 6),
         };
         details.AddChild(notes);
-        details.AddChild(description);
 
         fold.OnToggled += args =>
         {
@@ -168,14 +190,57 @@ public sealed class WGTestMergePanel : PanelContainer
             title.Visible = !args.Pressed;
             fullTitle.Visible = args.Pressed;
             details.Visible = args.Pressed;
-            if (openPr != null)
-                openPr.Visible = !args.Pressed;
         };
 
         var row = new BoxContainer { Orientation = BoxContainer.LayoutOrientation.Vertical };
         row.AddChild(header);
         row.AddChild(details);
         return row;
+    }
+
+    /// <summary>A row's buttons, joined in one strip like the chat's: its GitHub page, when it has one, and its description.</summary>
+    private BoxContainer Buttons(WGTestMergeEntry pr)
+    {
+        var strip = new BoxContainer
+        {
+            Orientation = BoxContainer.LayoutOrientation.Horizontal,
+            SeparationOverride = 0,
+            VerticalAlignment = VAlignment.Top,
+        };
+
+        var onGitHub = pr.Url.StartsWith(WGTestMergeWindow.LinkPrefix, StringComparison.Ordinal);
+        if (onGitHub)
+        {
+            var url = pr.Url;
+            var github = IconButton(GitHubButton, "github", WGFontAwesomeStyle.Brands, false, true,
+                Loc.GetString("wg-title-screen-test-merge-open-pr-tooltip", ("number", pr.Number)));
+            github.OnPressed += _ => IoCManager.Resolve<IUriOpener>().OpenUri(url);
+            strip.AddChild(github);
+        }
+
+        var description = IconButton(DescriptionButton, "circle-question", WGFontAwesomeStyle.Solid, onGitHub, false,
+            Loc.GetString("wg-title-screen-test-merge-description-tooltip", ("number", pr.Number)));
+        description.OnPressed += _ => OpenWindow(pr);
+        strip.AddChild(description);
+        return strip;
+    }
+
+    /// <summary>A small icon button in the look of the chat input's, square on the sides that join a neighbour.</summary>
+    private static Button IconButton(string name, string icon, WGFontAwesomeStyle style, bool openLeft, bool openRight, string tooltip)
+    {
+        var texture = IoCManager.Resolve<IResourceCache>().GetTexture("/Textures/Interface/Nano/button.svg.96dpi.png");
+        var button = new Button
+        {
+            Name = name,
+            ToolTip = tooltip,
+            StyleClasses = { StyleNano.StyleClassChatFilterOptionButton },
+            StyleBoxOverride = ChatInputBox.WgStripBox(texture, openLeft, openRight),
+            MinSize = new Vector2(26, 24),
+        };
+        var glyph = WGFontAwesome.Label(icon, 12, style);
+        glyph.HorizontalAlignment = HAlignment.Center;
+        button.AddChild(glyph);
+        return button;
     }
 
     /// <summary>The "How to test" section as markup, or a muted line saying there is none.</summary>

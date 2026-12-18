@@ -44,7 +44,8 @@ public sealed class WGTitleScreenTest
     }
 
     /// <summary>
-    /// The panel lists each merge with a Description button and sits under the menu page, inside the menu column.
+    /// The panel lists each merge with its two icon buttons, and sits under the menu page from the menu's left edge to a
+    /// little past its right one, clear of the character.
     /// </summary>
     [Test]
     public async Task TestMergePanelListsMerges()
@@ -67,9 +68,7 @@ public sealed class WGTitleScreenTest
                     "author", "https://github.com/VanguardControl/Wolfgate/pull/1067", "## How to test\nJoin the lobby."),
                 new(9, "No description", "author", "https://example.com/pull/9"),
             });
-            var viewport = new Vector2(1280, 720);
-            screen.Measure(viewport);
-            screen.Arrange(UIBox2.FromDimensions(Vector2.Zero, viewport));
+            var viewport = Layout(screen, new Vector2(1280, 720));
 
             var panel = screen.TestMerges;
             Assert.That(panel.VisibleInTree, Is.True);
@@ -79,12 +78,11 @@ public sealed class WGTitleScreenTest
             Assert.That(labels, Does.Contain("No description"));
             Assert.That(labels, Has.None.StartsWith("#"));
             Assert.That(Descendants(panel).OfType<WGMarqueeLabel>().All(m => m.ToolTip == null), Is.True);
-            // Folded rows offer Open PR (only for a GitHub link) and keep Description for when they are opened.
-            var openPr = Loc.GetString("wg-title-screen-test-merge-open-pr");
-            var describe = Loc.GetString("wg-title-screen-test-merge-description");
+            // Every row has its description button, and a GitHub one only for a GitHub link; both are icons alone.
             var buttons = Descendants(panel).OfType<Button>().ToList();
-            Assert.That(buttons.Count(b => b.Text == openPr && b.VisibleInTree), Is.EqualTo(1));
-            Assert.That(buttons.Count(b => b.Text == describe), Is.EqualTo(2));
+            Assert.That(buttons.Count(b => b.Name == WGTestMergePanel.GitHubButton && b.VisibleInTree), Is.EqualTo(1));
+            Assert.That(buttons.Count(b => b.Name == WGTestMergePanel.DescriptionButton && b.VisibleInTree), Is.EqualTo(2));
+            Assert.That(buttons.All(b => string.IsNullOrEmpty(b.Text) && !string.IsNullOrEmpty(b.ToolTip)), Is.True);
 
             // Notes cut off by the size limit say so, even when what the build kept is only blank space.
             var cut = Loc.GetString("wg-title-screen-test-merge-notes-cut");
@@ -93,7 +91,6 @@ public sealed class WGTitleScreenTest
                 Does.Contain(cut));
             Assert.That(WGTestMergePanel.Notes(new WGTestMergeEntry(1, "t", "a", "u", "Intro only.")),
                 Does.Contain(Loc.GetString("wg-title-screen-test-merge-no-test-notes")));
-            Assert.That(buttons.Any(b => b.Text == describe && b.VisibleInTree), Is.False, "Description shows only when a row is open");
             Assert.That(Descendants(panel).OfType<WGChevron>().Count(), Is.EqualTo(2));
 
             // A long title is cut to the row, not allowed to widen the panel.
@@ -101,26 +98,33 @@ public sealed class WGTitleScreenTest
             Assert.That(marquee.Width, Is.LessThan(panel.Width));
             var button = Descendants(panel).OfType<Button>().First();
             Assert.That(marquee.GlobalPosition.X + marquee.Width, Is.LessThanOrEqualTo(button.GlobalPosition.X + 1),
-                "the title stops short of its Open PR button");
+                "the title stops short of its buttons");
             Assert.That(button.GlobalPosition.X + button.Width, Is.LessThanOrEqualTo(panel.GlobalPosition.X + panel.Width + 1));
 
             var page = Descendants(screen).Single(control => control.Name == "LobbyMenuPage");
             var menu = Descendants(screen).Single(control => control.Name == "LobbyMenu");
             Assert.That(panel.GlobalPosition.Y, Is.GreaterThanOrEqualTo(page.GlobalPosition.Y + page.Height - 1));
             Assert.That(panel.GlobalPosition.Y + panel.Height, Is.LessThanOrEqualTo(viewport.Y + 1));
-            Assert.That(panel.GlobalPosition.X, Is.GreaterThanOrEqualTo(menu.GlobalPosition.X - 1));
-            Assert.That(panel.GlobalPosition.X + panel.Width, Is.LessThanOrEqualTo(menu.GlobalPosition.X + menu.Width + 1),
-                "the panel is as wide as the menu column, no wider");
 
-            // The housing holds the title and menu but not the crews or test merges, which sit a little wider than it;
-            // the neon rule stays under the title rather than on the housing's edge.
+            // The housing holds the title and menu but not the crews or test merges, which share its left edge; the neon
+            // rule stays under the title rather than on the housing's edge.
             var housing = Descendants(screen).OfType<PanelContainer>().Single(control => control.Name == "LobbyHousing");
+            Assert.That(panel.GlobalPosition.X, Is.EqualTo(housing.GlobalPosition.X).Within(1f));
+            Assert.That(panel.GlobalPosition.X + panel.Width,
+                Is.InRange(menu.GlobalPosition.X + menu.Width - 1, menu.GlobalPosition.X + menu.Width + LobbyGui.TestMergeReach + 1));
+            if (panel.Width > menu.Width)
+            {
+                Assert.That(panel.GlobalPosition.X + panel.Width, Is.LessThanOrEqualTo(screen.CharacterPreview.GlobalPosition.X),
+                    "the panel stops short of the character");
+            }
             var housed = Descendants(housing).ToList();
             Assert.That(housed, Does.Contain(screen.ServerName).And.Contain(screen.TitleWordmark)
                 .And.Contain(screen.ReadyButton).And.Contain(screen.LeaveButton));
             Assert.That(housed, Does.Not.Contain(panel));
             Assert.That(housed.Any(control => control.Name == "ActiveCrews"), Is.False);
-            Assert.That(panel.Width, Is.GreaterThan(housing.Width), "the test merges sit a little wider than the menu");
+            Assert.That(panel.Width, Is.GreaterThan(housing.Width), "the test merges sit wider than the menu");
+            Assert.That(housed, Does.Contain(screen.MenuGlow), "the menu's light sits in its housing, behind the entries");
+            Assert.That(screen.MenuGlow.StrengthOf(screen.LeaveButton), Is.Zero, "nothing glows without the pointer on it");
             // The round start countdown sits above the character preview, centred on it, outside the menu.
             var hero = Descendants(screen).Single(control => control.Name == "CharacterHero");
             Assert.That(Descendants(hero), Does.Contain(screen.StartTime));
@@ -161,6 +165,21 @@ public sealed class WGTitleScreenTest
             Assert.That(screen.TitleWordmark.Showing, Is.False, "another name keeps the text title");
             Assert.That(screen.ServerName.Visible, Is.True);
             screen.SetTitle(shownTitle);
+
+            // Each letter of the wordmark answers a click on its own.
+            var pressed = new List<int>();
+            Action<int> listen = pressed.Add;
+            screen.TitleWordmark.OnLetterPressed += listen;
+            for (var i = 0; i < WGWordmarkLetters.Count; i++)
+                screen.TitleWordmark.Press(i);
+            screen.TitleWordmark.OnLetterPressed -= listen;
+            Assert.That(pressed, Is.EqualTo(Enumerable.Range(0, WGWordmarkLetters.Count)));
+
+            // With room to spare, the panel runs its full reach past the menu column.
+            Layout(screen, new Vector2(1920, 1080));
+            Assert.That(panel.GlobalPosition.X, Is.EqualTo(housing.GlobalPosition.X).Within(1f));
+            Assert.That(panel.GlobalPosition.X + panel.Width,
+                Is.EqualTo(menu.GlobalPosition.X + menu.Width + LobbyGui.TestMergeReach).Within(1f));
 
             panel.Suppressed = true;
             Assert.That(panel.Visible, Is.False);
@@ -233,6 +252,19 @@ public sealed class WGTitleScreenTest
         });
 
         await pair.CleanReturnAsync();
+    }
+
+    /// <summary>Lays the lobby out at a size, and again once the test merge panel has taken its width; returns the last size.</summary>
+    private static Vector2 Layout(LobbyGui screen, Vector2 size)
+    {
+        screen.Measure(size);
+        screen.Arrange(UIBox2.FromDimensions(Vector2.Zero, size));
+        screen.SyncTestMergeWidth();
+        // A slightly different size, as a control given the same one again keeps its old layout.
+        size -= new Vector2(4, 4);
+        screen.Measure(size);
+        screen.Arrange(UIBox2.FromDimensions(Vector2.Zero, size));
+        return size;
     }
 
     private static IEnumerable<Control> Descendants(Control root)

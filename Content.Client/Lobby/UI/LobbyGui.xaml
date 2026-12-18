@@ -167,8 +167,10 @@
                         <!-- WOLFGATE(TitleScreen): the title and main actions join the menu entries in the page, so one housing holds all three -->
                         <roundSetup:WGFadingScrollContainer Name="LobbyMenuPage" VerticalExpand="True" HorizontalExpand="True">
                             <BoxContainer Orientation="Vertical" SeparationOverride="0">
-                                <!-- WOLFGATE(TitleScreen): the housing round the title and menu, after Aphelion's lobby panel; the test merges below sit a little wider -->
+                                <!-- WOLFGATE(TitleScreen): the housing round the title and menu, after Aphelion's lobby panel; the test merges below share its left edge -->
                                 <PanelContainer Name="LobbyHousing" StyleClasses="LobbyHousing" Margin="6 0 6 0">
+                                <!-- WOLFGATE(TitleScreen): the light behind the menu entry under the pointer -->
+                                <titleScreen:WGMenuGlow Name="MenuGlow" Access="Public" />
                                 <BoxContainer Orientation="Vertical" SeparationOverride="0">
                                     <BoxContainer Name="HeaderContainer" Access="Public" Orientation="Vertical" SeparationOverride="0">
                                         <!-- WOLFGATE(TitleScreen): the pixel wordmark, which stands in for the text title on skins that have it -->
@@ -222,8 +224,8 @@
                                 </ScrollContainer>
                             </BoxContainer>
                         </roundSetup:WGFadingScrollContainer>
-                        <!-- WOLFGATE(TitleScreen): test merges under the menu, a little wider than its housing -->
-                        <titleScreen:WGTestMergePanel Name="TestMerges" Access="Public" Margin="0 8 0 0" />
+                        <!-- WOLFGATE(TitleScreen): test merges under the menu, from its housing's left edge to past its right one -->
+                        <titleScreen:WGTestMergePanel Name="TestMerges" Access="Public" Margin="6 8 0 0" />
                     </BoxContainer>
                     <BoxContainer Name="CharacterHero" Orientation="Vertical" HorizontalExpand="True" VerticalExpand="True" Margin="0 16" SeparationOverride="8">
                         <!-- WOLFGATE(Symphony): the notice staff set from the SSymphony panel; hidden when there is none -->
