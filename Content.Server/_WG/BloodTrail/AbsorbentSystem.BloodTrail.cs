@@ -5,6 +5,7 @@ using Content.Shared.FixedPoint;
 using Content.Shared.Fluids;
 using Content.Shared.Fluids.Components;
 using Content.Shared.Tag;
+using Content.Shared._WG.Wolfmed.Gore;
 using Content.Shared.Timing;
 using Robust.Shared.Map;
 using Robust.Shared.Map.Components;
@@ -22,8 +23,9 @@ public sealed partial class AbsorbentSystem
     private static readonly ProtoId<TagPrototype> CatwalkTag = "Catwalk";
 
     /// <summary>
-    /// A mop used on a wall, or on anything else fixed in place with blood over it, washes that tile. The blood is an
-    /// entity nobody can click, so the click lands on the wall. Returns true if the mop did anything.
+    /// A mop used on a wall, or on anything else fixed in place with blood over it, washes that tile. Blood on a wall is
+    /// an entity nobody can click, so the click lands on the wall; a mark that can be clicked is washed the same way.
+    /// Returns true if the mop did anything.
     /// </summary>
     private bool TryMopWall(EntityUid user, EntityUid used, AbsorbentComponent absorber, EntityUid target)
     {
@@ -31,7 +33,7 @@ public sealed partial class AbsorbentSystem
             return false;
 
         var xform = Transform(target);
-        return xform.Anchored
+        return (xform.Anchored || HasComp<WolfmedCleanableComponent>(target))
                && xform.GridUid is { } gridUid
                && TryComp(gridUid, out MapGridComponent? grid)
                && _gore.HasCleanables(gridUid, grid, _mapSystem.TileIndicesFor(gridUid, grid, xform.Coordinates))

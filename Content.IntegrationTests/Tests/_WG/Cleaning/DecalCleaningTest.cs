@@ -145,6 +145,37 @@ public sealed class DecalCleaningTest
         await pair.CleanReturnAsync();
     }
 
+    /// <summary>The blood the Remade Director leaves on floors washes off, whether the mop is used on the mark or on the floor by it.</summary>
+    [TestCase("WGRemadeSmear", true)]
+    [TestCase("WGRemadeSmear", false)]
+    [TestCase("WGRemadeSplatter", true)]
+    [TestCase("WGRemadeSplatter", false)]
+    public async Task MopScrubsRemadeBlood(string mark, bool onMark)
+    {
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings { Connected = false });
+        var server = pair.Server;
+        var map = await pair.CreateTestMap();
+        var entMan = server.EntMan;
+        var solutions = entMan.System<SharedSolutionContainerSystem>();
+
+        await server.WaitAssertion(() =>
+        {
+            LayFloor(entMan, map);
+            var blood = entMan.SpawnEntity(mark, new EntityCoordinates(map.Grid, 0.5f, 0.5f));
+            var user = entMan.SpawnEntity("MobHuman", new EntityCoordinates(map.Grid, 0.5f, 1.5f));
+            var mop = entMan.SpawnEntity("MopItem", new EntityCoordinates(map.Grid, 0.5f, 1.5f));
+            entMan.RemoveComponent<UseDelayComponent>(mop);
+            Assert.That(solutions.TryGetSolution(mop, AbsorbentComponent.SolutionName, out var soln, out _), Is.True);
+            Assert.That(solutions.TryAddReagent(soln!.Value, "Water", 20), Is.True);
+
+            entMan.System<SharedInteractionSystem>()
+                .InteractDoAfter(user, mop, onMark ? blood : null, new EntityCoordinates(map.Grid, 0.5f, 0.5f), true);
+            Assert.That(entMan.Deleted(blood) || entMan.IsQueuedForDeletion(blood), Is.True, $"The mop left {mark} on the floor.");
+        });
+
+        await pair.CleanReturnAsync();
+    }
+
     [Test]
     public async Task CleanbotPicksDirtyTile()
     {
