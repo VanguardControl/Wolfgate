@@ -57,6 +57,9 @@ public sealed partial class WGCrushingDoorRetrySystem : EntitySystem
         crusher.WantsShut = false;
         // Does nothing while it is closing or crushing: it lets go by itself, and now stays open.
         _doors.SetNextStateChange(uid, null);
+        // Cancelling isn't sent by itself, and a client still holding the old time would show the door closing.
+        if (TryComp<DoorComponent>(uid, out var door))
+            Dirty(uid, door);
         return true;
     }
 }
