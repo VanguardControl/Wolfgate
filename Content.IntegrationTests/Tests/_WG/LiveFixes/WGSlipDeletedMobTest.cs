@@ -11,6 +11,7 @@ namespace Content.IntegrationTests.Tests._WG.LiveFixes;
 [TestOf(typeof(SlipperySystem))]
 public sealed class WGSlipDeletedMobTest
 {
+#pragma warning disable RA0002 // Sets up and reads the soap's step trigger.
     [Test]
     public async Task DeletedMobDoesNotSlipTest()
     {
@@ -27,12 +28,10 @@ public sealed class WGSlipDeletedMobTest
             gravity.Enabled = true;
             gravity.Inherent = true;
 
-            var soap = entMan.SpawnEntity("Soap", map.GridCoords);
+            var soap = entMan.SpawnAttachedTo("Soap", map.GridCoords);
             trigger = entMan.GetComponent<StepTriggerComponent>(soap);
-#pragma warning disable RA0002 // Slips whoever steps off it, not on.
-            trigger.StepOn = true;
-#pragma warning restore RA0002
-            mob = entMan.SpawnEntity("MobHuman", map.GridCoords);
+            trigger.StepOn = true; // Slips whoever steps off it, not on.
+            mob = entMan.SpawnAttachedTo("MobHuman", map.GridCoords);
         });
 
         for (var i = 0; i < 60 && !trigger.Colliding.Contains(mob); i++)
@@ -51,4 +50,5 @@ public sealed class WGSlipDeletedMobTest
 
         await pair.CleanReturnAsync();
     }
+#pragma warning restore RA0002
 }
