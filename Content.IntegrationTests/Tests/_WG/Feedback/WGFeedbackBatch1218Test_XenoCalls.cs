@@ -81,6 +81,27 @@ public sealed class WGFeedbackBatch1218XenoCallsTest : WolfmedGameTest
         Assert.That(await Until(() => SEntMan.GetComponent<InfectableComponent>(human).BeingInfected, 20f), "The parasite never took the host.");
     }
 
+    /// <summary>A player who takes over a parasite that is climbing onto a host doesn't infect it without choosing to.</summary>
+    [Test]
+    public async Task TakingOverAParasiteStopsItsAttachTest()
+    {
+        var map = await Floor(4);
+        EntityUid human = default, parasite = default;
+
+        await Server.WaitAssertion(() =>
+        {
+            human = SEntMan.SpawnEntity("MobHuman", At(map, 1));
+            Assert.That(SEntMan.System<SharedStunSystem>().TryParalyze(human, TimeSpan.FromMinutes(2), true), "The host didn't go down.");
+            parasite = SEntMan.SpawnEntity(Parasite, At(map, 1));
+            SEntMan.RemoveComponent<HTNComponent>(parasite);
+            Assert.That(SEntMan.System<SharedXenoParasiteSystem>().TryAttach((parasite, SEntMan.GetComponent<XenoParasiteComponent>(parasite)), human),
+                "The parasite didn't start to attach.");
+            Server.PlayerMan.SetAttachedEntity(ServerSession!, parasite);
+        });
+        Assert.That(await Until(() => SEntMan.GetComponent<InfectableComponent>(human).BeingInfected, 3f), Is.False,
+            "The attach went on after a player took the parasite over.");
+    }
+
     /// <summary>#2271: a hive's wide swing and area abilities spare a wild xeno; an attack aimed at it lands.</summary>
     [Test]
     public async Task HiveSparesWildXenosTest()

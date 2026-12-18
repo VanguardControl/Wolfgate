@@ -105,8 +105,9 @@ through what blocks every open way to a target (`NavSmash`), wired barricades in
 A hive's wide swings and area abilities pass over them (`XenoSystem.CanAreaAttackTarget`); attacks aimed at one land.
 
 A parasite nobody plays hunts by itself (`WGParasiteAISystem`): it leaps at a host on its feet and climbs onto one that
-is down, in crit or nested. A hatched one (`CMXenoParasite`) has an HTN only while a host it can infect is within
-`wakeRange`; held, stored, worn, stunned or alone it has none, and costs a distance check a second.
+is down, in crit or nested. A hatched one (`CMXenoParasite`) has no HTN until a host it can infect comes within
+`wakeRange` (10 tiles), and keeps it until every host is 4 tiles further off than that. Held, stored, worn, stunned or
+alone it has none, and costs a distance check a second. A player who takes one over stops any attach it had begun.
 
 Outsiders move at 90% speed on natural weeds, 80% on ordinary weeds and 65% on hive weeds. An armored outer
 suit raises these to 95%, 85% and 75%. All xenos can heal on wild weeds. Natural patches heal at half rate.
@@ -1812,7 +1813,9 @@ MIT code, Copyright (c) 2023-2026 RMC-14. Defender crest by SabreML based on ale
 - [`Content.Client/Options/UI/Tabs/KeyRebindTab.xaml.cs`](../../../Content.Client/Options/UI/Tabs/KeyRebindTab.xaml.cs): RMC's xeno keys
 - [`Content.Client/Weapons/Melee/MeleeWeaponSystem.cs`](../../../Content.Client/Weapons/Melee/MeleeWeaponSystem.cs): xeno wide swing calls it
 - [`Content.Server/Chat/Systems/ChatSystem.cs`](../../Chat/Systems/ChatSystem.cs): a xeno's radio prefix sends the message to its hive instead
-- [`Content.Server/NPC/Systems/NPCSteeringSystem.Obstacles.cs`](../../NPC/Systems/NPCSteeringSystem.Obstacles.cs): what can't be climbed, such as a wired barricade, is smashed below
+- [`Content.Server/NPC/Systems/NPCSteeringSystem.Obstacles.cs`](../../NPC/Systems/NPCSteeringSystem.Obstacles.cs)
+  - what can't be climbed, such as a wired barricade, is smashed below
+  - between swings it waits; this fell through to Failed and dropped the path after one blow
 - [`Content.Server/NPC/Systems/NPCUtilitySystem.cs`](../../NPC/Systems/NPCUtilitySystem.cs)
   - AI facehuggers pick hosts they can still infect
   - wild xenos leave nested hosts alone
@@ -1830,6 +1833,7 @@ MIT code, Copyright (c) 2023-2026 RMC-14. Defender crest by SabreML based on ale
 - [`Content.Shared/Weapons/Melee/SharedMeleeWeaponSystem.cs`](../../../Content.Shared/Weapons/Melee/SharedMeleeWeaponSystem.cs)
   - a hive's wide swings spare wild xenos
   - a hive's wide swing passes over wild xenos; a light attack still hits one
+  - a swing that met only wild xenos sounds like a miss
 - [`Content.Shared/Weapons/Ranged/Components/TargetedProjectileComponent.cs`](../../../Content.Shared/Weapons/Ranged/Components/TargetedProjectileComponent.cs): the xeno projectile system sets the target of its shots
 - [`Resources/keybinds.yml`](../../../Resources/keybinds.yml): RMC's xeno wide swing, xeno rest and resist keys
 - [`Resources/Prototypes/_Mono/ai_factions.yml`](../../../Resources/Prototypes/_Mono/ai_factions.yml): station turrets shoot xenos

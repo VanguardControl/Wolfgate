@@ -725,6 +725,9 @@ public abstract partial class SharedMeleeWeaponSystem : EntitySystem
             entities.RemoveAt(i);
         }
 
+        // WOLFGATE(Xenonids): a hive's wide swing passes over wild xenos; a light attack still hits one
+        var wgSpared = entities.RemoveAll(hit => _wgXeno.SparesWild(user, hit)) > 0;
+
         var targets = new List<EntityUid>();
         var damageQuery = GetEntityQuery<DamageableComponent>();
 
@@ -736,9 +739,6 @@ public abstract partial class SharedMeleeWeaponSystem : EntitySystem
 
             targets.Add(entity);
         }
-
-        // WOLFGATE(Xenonids): a hive's wide swing passes over wild xenos; a light attack still hits one
-        targets.RemoveAll(hit => _wgXeno.SparesWild(user, hit));
 
         // Sawmill.Debug($"Melee damage is {damage.Total} out of {component.Damage.Total}");
 
@@ -835,6 +835,12 @@ public abstract partial class SharedMeleeWeaponSystem : EntitySystem
             _meleeSound.PlayHitSound(target, playerUid, GetHighestDamageSound(appliedDamage, _protoManager), hitEvent.HitSoundOverride ?? _wolfmedSounds.GetHitSound(target, appliedDamage, meleeUid, user, component), component); // WOLFGATE(Wolfmed): flesh takes Bob's stab or melee sound
             _wolfmedSounds.PlayHitOverlays(target, playerUid, meleeUid, appliedDamage); // WOLFGATE(Wolfmed): playtest 4, as above
         }
+        // WOLFGATE(Xenonids) START: a swing that met only wild xenos sounds like a miss
+        else if (wgSpared)
+        {
+            _meleeSound.PlaySwingSound(playerUid, meleeUid, component);
+        }
+        // WOLFGATE END
 
         if (appliedDamage.GetTotal() > FixedPoint2.Zero)
         {

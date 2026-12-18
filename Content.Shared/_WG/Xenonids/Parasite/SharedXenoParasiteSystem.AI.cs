@@ -1,6 +1,7 @@
 using Content.Shared._WG.Xenonids.Egg;
 using Content.Shared._WG.Xenonids.Pheromones;
 using Content.Shared.Database;
+using Content.Shared.DoAfter;
 using Content.Shared.Ghost;
 using Content.Shared.Mobs;
 using Content.Shared.Mobs.Components;
@@ -40,6 +41,20 @@ public abstract partial class SharedXenoParasiteSystem
     {
         RemCompDeferred<ParasiteAIComponent>(para);
         RemCompDeferred<ParasiteAIDelayAddComponent>(para);
+        CancelAttach(para);
+    }
+
+    /// <summary>Stops an attach the parasite's own AI began, so a player who takes it over infects nobody without choosing to.</summary>
+    private void CancelAttach(EntityUid parasite)
+    {
+        if (!TryComp(parasite, out DoAfterComponent? doAfters))
+            return;
+
+        foreach (var doAfter in new List<DoAfter.DoAfter>(doAfters.DoAfters.Values))
+        {
+            if (doAfter.Args.Event is AttachParasiteDoAfterEvent)
+                _doAfter.Cancel(doAfter.Id, doAfters);
+        }
     }
 
     private void OnPlayerRemoved(Entity<XenoParasiteComponent> para, ref PlayerDetachedEvent args)

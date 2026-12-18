@@ -180,6 +180,11 @@ public sealed partial class NPCSteeringSystem
             // Try smashing obstacles.
             else if ((component.Flags & PathFlags.Smashing) != 0x0)
             {
+                // WOLFGATE(Xenonids) START: between swings it waits; this fell through to Failed and dropped the path after one blow
+                if (_melee.TryGetWeapon(uid, out _, out var wgCooling) && wgCooling.NextAttack > _timing.CurTime)
+                    return obstacleEnts.Count == 0 ? SteeringObstacleStatus.Completed : SteeringObstacleStatus.Continuing;
+                // WOLFGATE END
+
                 if (_melee.TryGetWeapon(uid, out _, out var meleeWeapon) && meleeWeapon.NextAttack <= _timing.CurTime && TryComp<CombatModeComponent>(uid, out var combatMode))
                 {
                     _combat.SetInCombatMode(uid, true, combatMode);
