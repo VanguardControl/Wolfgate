@@ -514,6 +514,8 @@ public sealed class RosterTest
             WGRemadeDirectorTest.SpawnCrewman(pair, WGRemadeDirectorTest.At(map, -20, -20));
             victim = entMan.SpawnEntity("MobHuman", WGRemadeDirectorTest.At(map, 0, 0));
             puker = entMan.SpawnEntity(Puker, WGRemadeDirectorTest.At(map, 4, 0));
+            // Vomit while the victim is up: a human passes out in this vacuum, which can come before the puker notices them.
+            abilities.KeepTarget(puker, victim);
         });
 
         var vomit = abilities.Find<WGVomitAbility>(puker)!;
@@ -522,7 +524,7 @@ public sealed class RosterTest
 
         await server.WaitAssertion(() =>
         {
-            Assert.That(vomit.Vomits, Is.GreaterThan(0), "it never vomited.");
+            Assert.That(vomit.Vomits, Is.GreaterThan(0), $"it never vomited. {WGRemadeDirectorTest.Describe(pair, puker)}");
             Assert.That(vomit.Hits, Is.GreaterThan(0), "the vomit hit nobody.");
             Assert.That(Caustic(entMan, victim), Is.GreaterThan(0f), "the acid did no damage.");
             Assert.That(entMan.HasComponent<SlowedDownComponent>(victim), Is.True, "the acid didn't slow them.");
