@@ -81,7 +81,7 @@ drydock-module-not-owner = Only the ship's deed holder can empty its module slot
 drydock-module-removed = Removed { $module } from slot { $slot }.
 
 drydock-record-no-record = This ship has no repair record to change.
-drydock-record-not-owner = Only the ship's deed holder can change its repair record.
+drydock-record-not-owner = Only the ship's owner can change its repair record. Carry the ship's deed.
 drydock-record-damaged = Repair the ship first. Only an undamaged ship can be recorded.
 drydock-record-unchanged = The ship already matches its repair record.
 drydock-record-only-uncovered = Nothing to record. These can't be covered: { $parts }.
@@ -91,6 +91,10 @@ drydock-record-added = Added, each covered for one rebuild: { $parts }.
 drydock-record-tiles = { $count ->
     [one] Added { $count } hull tile.
    *[other] Added { $count } hull tiles.
+}
+drydock-record-moved = { $count ->
+    [one] Moved or turned: { $count } part.
+   *[other] Moved or turned: { $count } parts.
 }
 drydock-record-dropped = { $count ->
     [one] Taken off the record: { $count } part no longer aboard.

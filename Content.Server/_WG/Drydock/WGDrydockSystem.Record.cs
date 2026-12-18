@@ -1,9 +1,11 @@
 using System.Linq;
+using Content.Server._Mono.FireControl;
 using Content.Server._Mono.ShipRepair;
 using Content.Server.Power.Components;
 using Content.Shared._Mono.ShipRepair.Components;
 using Content.Shared._NF.Shipyard.Components;
 using Content.Shared._WG.Drydock;
+using Content.Shared._WG.ShipAccess;
 using Content.Shared.Cargo.Components;
 using Content.Shared.Chat;
 using Content.Shared.Construction.Components;
@@ -27,6 +29,7 @@ namespace Content.Server._WG.Drydock;
 public sealed partial class WGDrydockSystem
 {
     [Dependency] private ShipRepairSystem _shipRepair = default!;
+    [Dependency] private WGShipAccessSystem _shipAccess = default!;
 
     /// <summary>Least time between presses a console answers, as each looks over the whole ship.</summary>
     private static readonly TimeSpan RecordDelay = TimeSpan.FromSeconds(0.5);
@@ -107,7 +110,8 @@ public sealed partial class WGDrydockSystem
         if (!TryComp<ShipRepairDataComponent>(ship, out var data))
             return Deny(console, comp, actor, Loc.GetString("drydock-record-no-record"));
 
-        if (TryComp<ShuttleDeedComponent>(ship, out var deed) && deed.ShuttleOwner != Name(actor))
+        // The name on the deed proves nothing, as anyone can share it.
+        if (HasComp<ShuttleDeedComponent>(ship) && !_shipAccess.IsOwner(actor, ship))
             return Deny(console, comp, actor, Loc.GetString("drydock-record-not-owner"));
 
         // The unpriced list leaves out what a player changed on purpose, such as new flooring or a gun they unbolted.
@@ -150,7 +154,7 @@ public sealed partial class WGDrydockSystem
         Dirty(ship, data);
 
         _adminLog.Add(LogType.Action, LogImpact.Medium,
-            $"{ToPrettyString(actor):actor} recorded the current fit of {ToPrettyString(ship):ship} for {price}: {fit.Added.Values.Sum()} parts and {fit.AddedTiles} tiles added, {fit.Dropped} parts dropped");
+            $"{ToPrettyString(actor):actor} recorded the current fit of {ToPrettyString(ship):ship} for {price}: {fit.Added.Values.Sum()} parts and {fit.AddedTiles} tiles added, {fit.Moved} parts moved, {fit.Dropped} parts dropped");
         ReportFit(actor, fit, Loc.GetString("drydock-record-done", ("price", price.ToString("N0"))));
         _audio.PlayPvs(comp.ConfirmSound, console);
         UpdateUi(console, comp, true);
@@ -172,10 +176,13 @@ public sealed partial class WGDrydockSystem
         public int AddedTiles;
         public int Dropped;
 
+        /// <summary>Recorded parts that now stand or face elsewhere. They cost nothing beyond the fee.</summary>
+        public int Moved;
+
         /// <summary>What covering the additions costs, before the fee.</summary>
         public long Price;
 
-        public bool Changed => Added.Count > 0 || AddedTiles > 0 || Dropped > 0;
+        public bool Changed => Added.Count > 0 || AddedTiles > 0 || Dropped > 0 || Moved > 0;
     }
 
     /// <summary>Takes the ship's snapshot again without keeping it, and prices what was added since the one it has.</summary>
@@ -224,6 +231,8 @@ public sealed partial class WGDrydockSystem
                 {
                     spec.WgOnce = before.WgOnce;
                     kept++;
+                    if (HasMoved(original, before, spec))
+                        fit.Moved++;
                     continue;
                 }
 
@@ -252,6 +261,13 @@ public sealed partial class WGDrydockSystem
 
         fit.Dropped = entries - kept;
         return fit;
+    }
+
+    /// <summary>Whether a part stands or faces elsewhere than recorded. Guns turn as they aim, so their facing doesn't count.</summary>
+    private bool HasMoved(NetEntity part, ShipRepairEntitySpecifier before, ShipRepairEntitySpecifier now)
+    {
+        return !before.LocalPosition.EqualsApprox(now.LocalPosition, 0.01)
+               || !before.Rotation.EqualsApprox(now.Rotation, 0.01) && !HasComp<FireControlRotateComponent>(GetEntity(part));
     }
 
     /// <summary>
@@ -336,6 +352,8 @@ public sealed partial class WGDrydockSystem
             lines.Add(Loc.GetString("drydock-record-added", ("parts", NameParts(fit.Added))));
         if (fit.AddedTiles > 0)
             lines.Add(Loc.GetString("drydock-record-tiles", ("count", fit.AddedTiles)));
+        if (fit.Moved > 0)
+            lines.Add(Loc.GetString("drydock-record-moved", ("count", fit.Moved)));
         if (fit.Dropped > 0)
             lines.Add(Loc.GetString("drydock-record-dropped", ("count", fit.Dropped)));
         if (fit.Uncovered.Count > 0)

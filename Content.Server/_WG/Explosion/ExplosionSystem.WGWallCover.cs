@@ -1,6 +1,7 @@
 using System.Numerics;
 using Content.Shared._WG.CCVar;
 using Content.Shared.Damage;
+using Content.Shared.Damage.Components;
 using Robust.Shared.Map;
 using Robust.Shared.Map.Components;
 
@@ -39,11 +40,51 @@ public sealed partial class ExplosionSystem
 
             return false;
         }
+
+        /// <summary>Whether the blast is past a tile already, so what moved onto it since is left out there.</summary>
+        public bool Passed(Vector2i tile)
+        {
+            return Flood != null && Flood.WgDone.Contains(tile);
+        }
     }
 
     private void InitializeWallCover()
     {
+        SubscribeLocalEvent<GodmodeComponent, ComponentStartup>(OnWgGodmodeStartup);
+        SubscribeLocalEvent<GodmodeComponent, ComponentShutdown>(OnWgGodmodeShutdown);
         Subs.CVar(_cfg, ShipCombatCVars.ExplosionWallShare, value => _wgWallShare = float.IsFinite(value) ? Math.Clamp(value, 0f, 1f) : 1f, true);
+    }
+
+    private void OnWgGodmodeStartup(Entity<GodmodeComponent> ent, ref ComponentStartup args)
+    {
+        WgRefreshBlocker(ent);
+    }
+
+    private void OnWgGodmodeShutdown(Entity<GodmodeComponent> ent, ref ComponentShutdown args)
+    {
+        WgRefreshBlocker(ent);
+    }
+
+    /// <summary>Whether godmode keeps something from breaking; not while it is being taken off.</summary>
+    private bool WgInGodmode(EntityUid uid)
+    {
+        return TryComp<GodmodeComponent>(uid, out var godmode) && godmode.LifeStage < ComponentLifeStage.Stopping;
+    }
+
+    /// <summary>Works out again what blast a wall or door withstands, once godmode is put on it or taken off.</summary>
+    private void WgRefreshBlocker(EntityUid uid)
+    {
+        if (TerminatingOrDeleted(uid)
+            || LifeStage(uid) < EntityLifeStage.Initialized
+            || !_airtightQuery.TryGetComponent(uid, out var airtight)
+            || !airtight.AirBlocked)
+        {
+            return;
+        }
+
+        var xform = Transform(uid);
+        if (xform.Anchored && xform.GridUid is { } gridUid && TryComp<MapGridComponent>(gridUid, out var grid))
+            UpdateAirtightMap(gridUid, grid, _map.CoordinatesToTile(gridUid, grid, xform.Coordinates));
     }
 
     /// <summary>Holds back an entity that only touches the tile being processed. False when its middle is on the tile.</summary>
@@ -73,8 +114,9 @@ public sealed partial class ExplosionSystem
 
     /// <summary>
     /// Processes what was held back. With no wall left standing it takes the tile's full effect. Behind one that stands,
-    /// it is left to its own tile if the blast hits that too, and otherwise takes the share: of the damage and the fire,
-    /// and of the throw as much as that share of the blast would throw it.
+    /// it is left to its own tile if the blast has yet to hit that, and takes the full effect if it stepped there after the
+    /// blast did. Otherwise it takes the share: of the damage and the fire, and of the throw as much as that share of the
+    /// blast would throw it.
     /// </summary>
     private void WgSettleTouching(Entity<MapGridComponent> grid,
         Vector2i tile,
@@ -101,7 +143,8 @@ public sealed partial class ExplosionSystem
             if (standing)
             {
                 var own = WgTileUnder(grid, xform);
-                if (reach.Contains(own))
+                var reached = reach.Contains(own);
+                if (reached && !reach.Passed(own))
                 {
                     _wgOwnTile.Add(uid);
                     continue;
@@ -109,7 +152,8 @@ public sealed partial class ExplosionSystem
 
                 // Off the grid's edge nothing says whether the blast went round, so it stays as it was. A blast inside
                 // the wall's own tile, as a shell bursting on its face is, has nothing between it and that side.
-                full = !_map.TryGetTileRef(grid, grid.Comp, own, out var tileRef)
+                full = reached
+                       || !_map.TryGetTileRef(grid, grid.Comp, own, out var tileRef)
                        || tileRef.Tile.IsEmpty
                        || Vector2.Dot(burst, Vector2.Normalize((Vector2) (own - tile))) > WgBurstSide;
             }

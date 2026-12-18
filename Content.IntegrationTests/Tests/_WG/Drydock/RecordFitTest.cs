@@ -7,9 +7,11 @@ using Content.Server._WG.Drydock;
 using Content.Server.Shuttles.Components;
 using Content.Shared._Mono.ShipRepair.Components;
 using Content.Shared._NF.Bank.Components;
+using Content.Shared._NF.Shipyard.Components;
 using Content.Shared._WG.Drydock;
 using Content.Shared.Damage;
 using Content.Shared.Damage.Prototypes;
+using Content.Shared.Hands.EntitySystems;
 using Robust.Shared.GameObjects;
 using Robust.Shared.Map;
 using Robust.Shared.Maths;
@@ -107,6 +109,120 @@ public sealed class RecordFitTest
                 .Where(e => data.EntityPalette[e.ProtoIndex].Id == "WallSolid").ToArray();
             Assert.That(walls, Has.Length.EqualTo(1));
             Assert.That(walls[0].WgOnce, Is.False, "The rebuilt wall is down to one more rebuild.");
+        });
+
+        await pair.CleanReturnAsync();
+    }
+
+    /// <summary>A paid part that was rebuilt doesn't keep a wall of the ship's own under it from coming back.</summary>
+    [Test]
+    public async Task RebuiltPaidPartLeavesRoomForWhatItOverlaps()
+    {
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings { Connected = true, Dirty = true });
+        var server = pair.Server;
+        var em = server.EntMan;
+        var map = await pair.CreateTestMap();
+        EntityUid ship = map.Grid;
+        var drydock = server.System<WGDrydockSystem>();
+
+        await server.WaitAssertion(() =>
+        {
+            DrydockTest.SetFloor(pair, ship, 6);
+            var wall = DrydockTest.SpawnAnchored(pair, ship, "WallSolid", new Vector2i(3, 2));
+            server.System<ShipRepairSystem>().GenerateRepairData(ship);
+            var payer = DrydockTest.CreatePayer(pair, map.MapId);
+            var (console, comp) = SpawnConsole(pair, map.MapId);
+
+            // It also covers the tile the wall is on.
+            var large = DrydockTest.SpawnAnchored(pair, ship, "ThrusterLarge", new Vector2i(2, 3));
+            drydock.TryRecordFit(console, comp, ship, payer);
+            Assert.That(drydock.TryRecordFit(console, comp, ship, payer), Is.True, "The second press should record the fit.");
+
+            em.DeleteEntity(large);
+            var rebuild = Missing(drydock, ship, comp);
+            Assert.That(rebuild.Select(i => i.Prototype!.Value.Id), Is.EqualTo(new[] { "ThrusterLarge" }));
+            drydock.ApplyItem(ship, rebuild[0]);
+
+            em.DeleteEntity(wall);
+            rebuild = Missing(drydock, ship, comp);
+            Assert.That(rebuild.Select(i => i.Prototype!.Value.Id), Is.EqualTo(new[] { "WallSolid" }), "The rebuilt thruster blocks the wall.");
+            drydock.ApplyItem(ship, rebuild[0]);
+            Assert.That(Missing(drydock, ship, comp), Is.Empty, "The wall was charged for but not rebuilt.");
+        });
+
+        await pair.CleanReturnAsync();
+    }
+
+    /// <summary>A recorded part that only moved can be recorded where it is now, for the fee alone.</summary>
+    [Test]
+    public async Task MovedPartIsRecordedForTheFee()
+    {
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings { Connected = true, Dirty = true });
+        var server = pair.Server;
+        var em = server.EntMan;
+        var map = await pair.CreateTestMap();
+        EntityUid ship = map.Grid;
+        var drydock = server.System<WGDrydockSystem>();
+        var xforms = server.System<SharedTransformSystem>();
+
+        await server.WaitAssertion(() =>
+        {
+            var wall = SetUpShip(pair, ship);
+            var payer = DrydockTest.CreatePayer(pair, map.MapId);
+            var (console, comp) = SpawnConsole(pair, map.MapId);
+            var moved = new Vector2(AddedTile.X + 0.5f, AddedTile.Y + 0.5f);
+            xforms.Unanchor(wall);
+            xforms.SetLocalPosition(wall, moved);
+            xforms.AnchorEntity(wall);
+
+            var before = Balance(em, payer);
+            drydock.TryRecordFit(console, comp, ship, payer);
+            Assert.That(drydock.TryRecordFit(console, comp, ship, payer), Is.True, "The second press should record the move.");
+            Assert.That(before - Balance(em, payer), Is.EqualTo(drydock.RepairFee(ship, comp)), "A moved part was charged for as added.");
+
+            var parts = em.GetComponent<ShipRepairDataComponent>(ship).Chunks.Values.SelectMany(c => c.Entities.Values).ToArray();
+            Assert.That(parts, Has.Length.EqualTo(1));
+            Assert.That(parts[0].LocalPosition.EqualsApprox(moved), Is.True, "The old place is still on the record.");
+            Assert.That(drydock.TryRecordFit(console, comp, ship, payer), Is.False);
+            Assert.That(drydock.TryRecordFit(console, comp, ship, payer), Is.False, "An unchanged ship was recorded again.");
+        });
+
+        await pair.CleanReturnAsync();
+    }
+
+    /// <summary>Sharing the name on a ship's deed isn't enough to change its record; carrying the deed is.</summary>
+    [Test]
+    public async Task NamesakeOfTheOwnerIsRefused()
+    {
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings { Connected = true, Dirty = true });
+        var server = pair.Server;
+        var em = server.EntMan;
+        var map = await pair.CreateTestMap();
+        EntityUid ship = map.Grid;
+        var drydock = server.System<WGDrydockSystem>();
+
+        await server.WaitAssertion(() =>
+        {
+            SetUpShip(pair, ship);
+            var payer = DrydockTest.CreatePayer(pair, map.MapId);
+            var (console, comp) = SpawnConsole(pair, map.MapId);
+            DrydockTest.SpawnAnchored(pair, ship, Added, AddedTile);
+#pragma warning disable RA0002
+            em.AddComponent<ShuttleDeedComponent>(ship).ShuttleOwner = em.GetComponent<MetaDataComponent>(payer).EntityName;
+#pragma warning restore RA0002
+            var before = Balance(em, payer);
+
+            for (var press = 0; press < 2; press++)
+                Assert.That(drydock.TryRecordFit(console, comp, ship, payer), Is.False, "A namesake changed the ship's record.");
+            Assert.That(Balance(em, payer), Is.EqualTo(before), "A refusal charged the player.");
+
+            var card = em.SpawnEntity("PassengerIDCard", em.GetComponent<TransformComponent>(payer).Coordinates);
+#pragma warning disable RA0002
+            em.EnsureComponent<ShuttleDeedComponent>(card).ShuttleUid = ship;
+#pragma warning restore RA0002
+            Assert.That(server.System<SharedHandsSystem>().TryPickupAnyHand(payer, card), Is.True);
+            drydock.TryRecordFit(console, comp, ship, payer);
+            Assert.That(drydock.TryRecordFit(console, comp, ship, payer), Is.True, "The deed holder was refused.");
         });
 
         await pair.CleanReturnAsync();

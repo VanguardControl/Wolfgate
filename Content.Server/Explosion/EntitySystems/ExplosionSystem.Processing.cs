@@ -960,6 +960,7 @@ sealed class Explosion
                     Cause);
             }
 
+            _explosionData[_currentDataIndex - 1].WgFlood?.WgDone.Add(_currentEnumerator.Current); // WOLFGATE(Explosion): what steps on it later is hit elsewhere or not at all
             if (!MoveNext())
                 break;
         }

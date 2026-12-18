@@ -173,7 +173,8 @@ public sealed class ExplosionWallCoverTest
 
     /// <summary>
     /// The way into a sealed cell is barred by a blocker the blast can't break: a strong one sharing its tile with a weak
-    /// one, listed in either order, or one in godmode. One it can break lets it in, a fan on the same tile or not.
+    /// one, listed in either order, or one in godmode. One it can break lets it in, a fan on the same tile or not, and so
+    /// does one whose godmode was taken off.
     /// </summary>
     [TestCase(Wall, WeakWall, false, false)]
     [TestCase(WeakWall, Wall, false, false)]
@@ -181,7 +182,8 @@ public sealed class ExplosionWallCoverTest
     [TestCase(WeakWall, null, false, true)]
     [TestCase(WeakWall, "AtmosDeviceFanTiny", false, true)]
     [TestCase("AtmosDeviceFanTiny", WeakWall, false, true)]
-    public async Task BlastStopsAtTheStrongestBlocker(string first, string? second, bool godmode, bool enters)
+    [TestCase(WeakWall, null, true, true, true)]
+    public async Task BlastStopsAtTheStrongestBlocker(string first, string? second, bool godmode, bool enters, bool takenOff = false)
     {
         await WithGrid(0.1f, async (pair, grid) =>
         {
@@ -203,6 +205,8 @@ public sealed class ExplosionWallCoverTest
                     em.SpawnEntity(second, new EntityCoordinates(grid, WallPos));
                 if (godmode)
                     em.System<GodmodeSystem>().EnableGodmode(blocker);
+                if (takenOff)
+                    em.System<GodmodeSystem>().DisableGodmode(blocker);
 
                 inside = em.SpawnEntity(Body, new EntityCoordinates(grid, new Vector2(1.5f, 0.5f)));
                 Explode(pair, grid, 1500f);

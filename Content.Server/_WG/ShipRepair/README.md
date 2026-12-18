@@ -53,6 +53,7 @@ links, hand-on, the merge) and the marked edits in `SharedShipRepairSystem.Tool`
 - [`Content.Shared/_WG/ShipRepair/WGHullSectionComponent.cs`](../../../Content.Shared/_WG/ShipRepair/WGHullSectionComponent.cs)
 - [`Content.Shared/_WG/ShipRepair/WGHullSectionEvents.cs`](../../../Content.Shared/_WG/ShipRepair/WGHullSectionEvents.cs)
 - [`Content.Shared/_WG/ShipRepair/WGHullSectionSystem.cs`](../../../Content.Shared/_WG/ShipRepair/WGHullSectionSystem.cs)
+- [`Content.Shared/_WG/ShipRepair/WGPaidRebuildComponent.cs`](../../../Content.Shared/_WG/ShipRepair/WGPaidRebuildComponent.cs)
 
 ### Client
 

@@ -238,6 +238,9 @@ public sealed class ExplosionGridTileFlood : ExplosionTileFlood
     {
         return ProcessedTiles.Contains(tile) || UnenteredBlockedTiles.Contains(tile) || EnteredBlockedTiles.Contains(tile);
     }
+
+    /// <summary>The tiles the blast has finished with. It doesn't come back to them.</summary>
+    public readonly HashSet<Vector2i> WgDone = new();
     // WOLFGATE END
 
     private void JumpToSpace(Vector2i tile)

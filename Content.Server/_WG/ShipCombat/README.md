@@ -21,7 +21,8 @@ Walls shield a ship in a collision (`ShuttleSystem.WGWallShield`). An impact dam
 `shuttle.impact.radius` of the contact; it now works outward from there, and what lies behind a wall that is still
 standing takes `wg.impact_wall_share` of the energy (0.1). The share doesn't shrink with a second wall. A wall the same
 impact destroys stops shielding, and the hull's outer face, level with the contact, is never shielded. Anything that
-blocks like a wall counts, such as a window or a closed airlock. The cover is worked out once per tile on a reused
+blocks like a wall and fills most of its tile counts, such as a window or a closed airlock, but not a diagonal wall or a
+windoor. The cover is worked out once per tile on a reused
 map, so it costs no line of sight checks.
 
 <!-- WOLFGATE-GENERATED START -->
@@ -59,8 +60,10 @@ map, so it costs no line of sight checks.
   - a gun with a turn rate turns toward the target and holds fire until laid on it.
 - [`Content.Server/Shuttles/Systems/ShuttleSystem.Impact.cs`](../../Shuttles/Systems/ShuttleSystem.Impact.cs)
   - standing walls shield what is behind them
+  - which way each hull is hit, whether or not it is slowed
   - outward from the contact, so a wall is settled before what it shields
   - a share gets past a standing wall
+  - a closed airlock covers as a wall does
 - [`Resources/Prototypes/_Mono/Entities/SpaceArtillery/SpaceArtillery/base_launcher.yml`](../../../Resources/Prototypes/_Mono/Entities/SpaceArtillery/SpaceArtillery/base_launcher.yml): rotating guns of this class turn at a limited rate.
 
 <!-- WOLFGATE-GENERATED END -->

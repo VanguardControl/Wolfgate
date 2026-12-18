@@ -249,7 +249,9 @@ public sealed partial class ShuttleSystem
             toOtherEnergy = AbsorbWolfgateHullCollision(args.OtherEntity, worldPoint, toOtherEnergy, otherVelocity, ourVelocity, worldNormal, jungleDiff);
             // WOLFGATE END
 
+            _wgPush = otherVelocity - ourVelocity; // WOLFGATE(ShipCombat): which way each hull is hit, whether or not it is slowed
             DoGridImpact((args.OurEntity, ourGrid, ourXform, ourBody), args.OurFixture, inelasticVel, ourVelocity, ourTile, ourTiles, toUsEnergy);
+            _wgPush = ourVelocity - otherVelocity; // WOLFGATE(ShipCombat)
             DoGridImpact((args.OtherEntity, otherGrid, otherXform, otherBody), args.OtherFixture, inelasticVel, otherVelocity, otherTile, otherTiles, toOtherEnergy);
         }
 
@@ -487,10 +489,11 @@ public sealed partial class ShuttleSystem
                     && (physics.CollisionLayer & (int)CollisionGroup.Impassable) != 0)
                 {
                     canBreakTile = false;
-                    WgStandingWall(tileData.Tile); // WOLFGATE(ShipCombat)
+                    WgStandingWall(tileData.Tile, localEnt, physics); // WOLFGATE(ShipCombat)
                 }
                 else
                 {
+                    WgStandingDoor(tileData.Tile, localEnt, physics); // WOLFGATE(ShipCombat): a closed airlock covers as a wall does
                     var direction = WgCapImpactThrow(throwDirection * tileData.DistanceFactor, physics); // WOLFGATE(ThrowSweep): thrown no faster than walls can stop
                     _throwing.TryThrow(localEnt, direction, physics, localEnt.Comp, _projQuery, direction.Length(), playSound: false);
                 }

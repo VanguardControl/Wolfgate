@@ -238,7 +238,7 @@ public sealed partial class ExplosionSystem
         }
 
         if (totalDamageTarget == FixedPoint2.MaxValue || !_damageableQuery.TryGetComponent(uid, out var damageable)
-            || HasComp<Content.Shared.Damage.Components.GodmodeComponent>(uid)) // WOLFGATE(Explosion): it takes no damage, so it never breaks
+            || WgInGodmode(uid)) // WOLFGATE(Explosion): it takes no damage, so it never breaks
         {
             for (var i = 0; i < explosionTolerance.Length; i++)
             {
