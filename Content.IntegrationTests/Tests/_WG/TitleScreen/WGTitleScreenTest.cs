@@ -102,6 +102,15 @@ public sealed class WGTitleScreenTest
                 "the title stops short of its buttons");
             Assert.That(button.GlobalPosition.X + button.Width, Is.LessThanOrEqualTo(panel.GlobalPosition.X + panel.Width + 1));
 
+            // Nothing in a row takes the pointer from it, or it would neither light up nor sound. Its title scrolls at once.
+            var row = Descendants(panel).OfType<ContainerButton>().First(b => b is not Button);
+            Assert.That(Descendants(row).All(c => c.MouseFilter == Control.MouseFilterMode.Ignore), Is.True);
+            Assert.That(marquee.Row, Is.SameAs(row));
+            marquee.Advance(0.05f, true);
+            Assert.That(marquee.Offset, Is.GreaterThan(0f), "no wait before the first scroll");
+            marquee.Advance(10f, false);
+            Assert.That(marquee.Offset, Is.Zero);
+
             // Opened, the row shows the title in full over several lines, which must not squeeze its buttons.
             var fullTitle = Descendants(panel).OfType<RichTextLabel>().First();
             var pairOfButtons = buttons.Take(2).ToList();

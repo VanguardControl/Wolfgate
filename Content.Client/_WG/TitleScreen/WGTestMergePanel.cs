@@ -18,8 +18,8 @@ namespace Content.Client._WG.TitleScreen;
 /// <remarks>
 /// A row folds open on a click to show the pull request's "How to test" section. Two small icon buttons at its end open
 /// the pull request on GitHub and its whole description. The box and its heading have a faint glow that swells slowly,
-/// and holds steady under reduced motion. Hidden when the build carries no test merges or while
-/// <see cref="Suppressed"/> is set.
+/// and holds steady under reduced motion. The row under the pointer lights up as a menu entry does. Hidden when the
+/// build carries no test merges or while <see cref="Suppressed"/> is set.
 /// </remarks>
 public sealed class WGTestMergePanel : PanelContainer
 {
@@ -50,6 +50,8 @@ public sealed class WGTestMergePanel : PanelContainer
     [Dependency] private IConfigurationManager _cfg = default!;
 
     private readonly BoxContainer _rows;
+    private readonly ScrollContainer _scroll;
+    private readonly WGMenuGlow _rowGlow = new();
     private readonly Label _heading;
     private float _glowAge;
     private float _glow;
@@ -92,18 +94,20 @@ public sealed class WGTestMergePanel : PanelContainer
             FontColorOverride = Accent,
         };
         _rows = new BoxContainer { Orientation = BoxContainer.LayoutOrientation.Vertical, SeparationOverride = 2 };
-        var scroll = new ScrollContainer
+        _scroll = new ScrollContainer
         {
             HScrollEnabled = false,
             ReturnMeasure = true,
             MaxHeight = 220,
             Margin = new Thickness(0, 4, 0, 0),
         };
-        scroll.AddChild(_rows);
+        _scroll.AddChild(_rows);
 
         var column = new BoxContainer { Orientation = BoxContainer.LayoutOrientation.Vertical };
         column.AddChild(_heading);
-        column.AddChild(scroll);
+        column.AddChild(_scroll);
+        // Behind the rows, and outside the scroll, which would cut the light off at its edges.
+        AddChild(_rowGlow);
         AddChild(column);
     }
 
@@ -144,6 +148,7 @@ public sealed class WGTestMergePanel : PanelContainer
     /// <summary>Rebuilds a row for each test merge, and hides the panel when there are none.</summary>
     private void Rebuild()
     {
+        _rowGlow.Clear();
         _rows.RemoveAllChildren();
         foreach (var pr in _system?.TestMerges ?? Array.Empty<WGTestMergeEntry>())
             _rows.AddChild(Row(pr));
@@ -171,6 +176,8 @@ public sealed class WGTestMergePanel : PanelContainer
         line.AddChild(title);
         line.AddChild(fullTitle);
         fold.AddChild(line);
+        title.Row = fold;
+        _rowGlow.FollowRow(fold, title.Label, Accent, _scroll, title, fullTitle);
 
         // Not a box container: a wrapped title asks for the whole row and would squeeze the buttons. They lie over the
         // row's end instead, with the title held clear of them.

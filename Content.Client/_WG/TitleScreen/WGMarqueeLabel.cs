@@ -5,7 +5,7 @@ using Robust.Shared.Timing;
 
 namespace Content.Client._WG.TitleScreen;
 
-/// <summary>One line of text cut to its width that scrolls across while hovered when it is too long to fit.</summary>
+/// <summary>One line of text cut to its width that scrolls across while its row is hovered when it is too long to fit.</summary>
 public sealed class WGMarqueeLabel : Control
 {
     /// <summary>Scroll speed while hovered, in UI units per second.</summary>
@@ -22,6 +22,15 @@ public sealed class WGMarqueeLabel : Control
     private float _offset;
     private float _held;
     private int _direction = 1;
+
+    /// <summary>The button the text sits in, whose hover sets it scrolling.</summary>
+    public BaseButton? Row { get; set; }
+
+    /// <summary>The label that draws the text.</summary>
+    public Label Label => _label;
+
+    /// <summary>How far the text has scrolled, in UI units.</summary>
+    public float Offset => _offset;
 
     /// <summary>The text shown; setting it scrolls back to the start.</summary>
     public string? Text
@@ -42,13 +51,13 @@ public sealed class WGMarqueeLabel : Control
         set => _label.FontColorOverride = value;
     }
 
-    /// <summary>A clipped label that sees the pointer but lets clicks through to its row.</summary>
+    /// <summary>A clipped label that leaves the pointer to its row.</summary>
     public WGMarqueeLabel()
     {
         RectClipContent = true;
         HorizontalExpand = true;
-        // Pass, so hovering reaches this control while clicks still reach the row button underneath.
-        MouseFilter = MouseFilterMode.Pass;
+        // Taking the pointer would keep the row from lighting up and sounding under it.
+        MouseFilter = MouseFilterMode.Ignore;
         _label = new Label { MouseFilter = MouseFilterMode.Ignore };
         AddChild(_label);
     }
@@ -70,38 +79,36 @@ public sealed class WGMarqueeLabel : Control
         return finalSize;
     }
 
-    protected override void MouseEntered()
-    {
-        base.MouseEntered();
-        _hovered = true;
-        _held = 0;
-        _direction = 1;
-    }
-
-    protected override void MouseExited()
-    {
-        base.MouseExited();
-        _hovered = false;
-    }
-
-    /// <summary>Scrolls while hovered, holding at each end, and slides home once the pointer leaves.</summary>
     protected override void FrameUpdate(FrameEventArgs args)
     {
         base.FrameUpdate(args);
+        Advance(args.DeltaSeconds, Row?.IsHovered ?? false);
+    }
+
+    /// <summary>Scrolls from the moment it is hovered, holding at each end, and slides home once the pointer leaves.</summary>
+    public void Advance(float seconds, bool hovered)
+    {
+        if (hovered && !_hovered)
+        {
+            _held = Hold;
+            _direction = 1;
+        }
+
+        _hovered = hovered;
         var overflow = Overflow;
         var before = _offset;
 
         if (!_hovered || overflow <= 0)
         {
-            _offset = MathF.Max(0, _offset - ReturnSpeed * args.DeltaSeconds);
+            _offset = MathF.Max(0, _offset - ReturnSpeed * seconds);
         }
         else if (_held < Hold)
         {
-            _held += args.DeltaSeconds;
+            _held += seconds;
         }
         else
         {
-            _offset += _direction * Speed * args.DeltaSeconds;
+            _offset += _direction * Speed * seconds;
             if (_offset >= overflow || _offset <= 0)
             {
                 _offset = Math.Clamp(_offset, 0, overflow);

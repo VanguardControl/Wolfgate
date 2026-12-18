@@ -7,10 +7,11 @@ using Robust.Shared.Timing;
 
 namespace Content.Client._WG.TitleScreen;
 
-/// <summary>Light behind the lobby's menu entries: the one under the pointer glows softly and breathes.</summary>
+/// <summary>Light behind the lobby's menu entries and test merge rows: the one under the pointer glows softly and breathes.</summary>
 /// <remarks>
-/// It sits behind the entries in their housing and follows the buttons it is given, so the buttons themselves stay as
-/// they are. Each takes the colour its stylesheet gives it on hover. Under reduced motion the glow holds steady.
+/// It sits behind the entries in their box and follows the buttons it is given, so the buttons themselves stay as they
+/// are. A menu entry takes the colour its stylesheet gives it on hover, a row the one it is followed with. Under reduced
+/// motion the glow holds steady.
 /// </remarks>
 public sealed class WGMenuGlow : Control
 {
@@ -46,14 +47,27 @@ public sealed class WGMenuGlow : Control
         foreach (var child in root.Children)
         {
             if (child is Button button)
-                _entries.Add(new Entry(button));
+                _entries.Add(new Entry(button, button.Label));
             else
                 Follow(child);
         }
     }
 
+    /// <summary>Follows a row with no hover colour of its own: its text turns <paramref name="colour"/> with the light.</summary>
+    /// <param name="window">What the row scrolls in, which the light stops at.</param>
+    public void FollowRow(ContainerButton row, Label label, Color colour, Control window, params Control[] text)
+    {
+        _entries.Add(new Entry(row, label) { Colour = colour, Window = window, Text = text });
+    }
+
+    /// <summary>Stops following everything.</summary>
+    public void Clear()
+    {
+        _entries.Clear();
+    }
+
     /// <summary>How brightly a followed button is lit now, from 0 to 1.</summary>
-    public float StrengthOf(Button button)
+    public float StrengthOf(ContainerButton button)
     {
         foreach (var entry in _entries)
         {
@@ -86,13 +100,19 @@ public sealed class WGMenuGlow : Control
                 // Each hover starts at the top of a breath, so the entry answers at once.
                 if (entry.Strength <= 0f)
                     entry.Age = Period / 2f;
-                entry.Colour = button.ActualModulateSelf.WithAlpha(1f);
+                if (entry.Text == null)
+                    entry.Colour = button.ActualModulateSelf.WithAlpha(1f);
             }
 
             entry.Age += seconds;
             entry.Strength = WGGlow.Approach(entry.Strength, lit ? 1f : 0f, lit ? FadeIn : FadeOut, seconds);
             entry.Breath = still ? 1f : WGGlow.Breath(entry.Age, Period, Low);
-            WGGlow.Letters(button.Label, entry.Colour, LetterStrength * entry.Strength * entry.Breath);
+            WGGlow.Letters(entry.Label, entry.Colour, LetterStrength * entry.Strength * entry.Breath);
+            if (entry.Text == null)
+                continue;
+
+            foreach (var text in entry.Text)
+                text.Modulate = Color.InterpolateBetween(Color.White, entry.Colour, entry.Strength);
         }
     }
 
@@ -104,16 +124,32 @@ public sealed class WGMenuGlow : Control
             if (entry.Strength <= 0f || !entry.Button.VisibleInTree)
                 continue;
 
-            var at = (Vector2) (entry.Button.GlobalPixelPosition - GlobalPixelPosition);
-            WGGlow.Halo(handle, UIBox2.FromDimensions(at, entry.Button.PixelSize), entry.Colour,
-                HaloStrength * entry.Strength * entry.Breath, Reach * UIScale);
+            var box = BoxOf(entry.Button);
+            if (entry.Window != null)
+            {
+                var window = BoxOf(entry.Window);
+                box = new UIBox2(box.Left, MathF.Max(box.Top, window.Top), box.Right, MathF.Min(box.Bottom, window.Bottom));
+                if (box.Bottom <= box.Top)
+                    continue;
+            }
+
+            WGGlow.Halo(handle, box, entry.Colour, HaloStrength * entry.Strength * entry.Breath, Reach * UIScale);
         }
     }
 
-    /// <summary>A followed button and its light.</summary>
-    private sealed class Entry(Button button)
+    /// <summary>Where a control lies from this one's top left corner, in pixels.</summary>
+    private UIBox2 BoxOf(Control control)
     {
-        public readonly Button Button = button;
+        return UIBox2.FromDimensions((Vector2) (control.GlobalPixelPosition - GlobalPixelPosition), control.PixelSize);
+    }
+
+    /// <summary>A followed button and its light.</summary>
+    private sealed class Entry(ContainerButton button, Label label)
+    {
+        public readonly ContainerButton Button = button;
+        public readonly Label Label = label;
+        public Control? Window;
+        public Control[]? Text;
         public Color Colour = Color.White;
         public float Strength;
         public float Breath = 1f;
