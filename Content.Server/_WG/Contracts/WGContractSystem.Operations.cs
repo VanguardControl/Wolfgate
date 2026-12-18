@@ -15,6 +15,7 @@ using Content.Shared.Xenoarchaeology.Artifact.Components;
 using Robust.Shared.Map;
 using Robust.Shared.Map.Components;
 using Robust.Shared.Player;
+using Robust.Shared.Prototypes;
 using Robust.Shared.Random;
 
 namespace Content.Server._WG.Contracts;

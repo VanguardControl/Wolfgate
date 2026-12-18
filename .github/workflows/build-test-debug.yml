@@ -96,7 +96,7 @@ jobs:
         name: build-warnings
 
     - name: Check for new warnings in Wolfgate files
-      run: python3 Tools/_WG/Ci/warnings.py build-warnings.log
+      run: python3 Tools/_WG/Ci/build_warnings.py build-warnings.log
   # WOLFGATE END
 
   build:

@@ -3,6 +3,7 @@ using Content.Shared.Bed.Sleep;
 using Content.Shared.Mobs.Components;
 using Robust.Shared.Map.Components;
 using Robust.Shared.Player;
+using Robust.Shared.Prototypes;
 
 namespace Content.Server._WG.Lattice;
 

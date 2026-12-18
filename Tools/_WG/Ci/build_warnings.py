@@ -2,10 +2,10 @@
 """Fails a build whose Wolfgate files gained compiler or analyzer warnings.
 
 Reads a build log, counts the warnings of each code in each Wolfgate file, and compares them with the ones already
-there, kept in warnings.json. Other files aren't counted: an upstream merge brings its own.
+there, kept in build_warnings.json. Other files aren't counted: an upstream merge brings its own.
 
-    python Tools/_WG/Ci/warnings.py <build log>            lists what is new; exits 1 if anything is
-    python Tools/_WG/Ci/warnings.py <build log> --write    records the log's warnings as the ones already there
+    python Tools/_WG/Ci/build_warnings.py <build log>            lists what is new; exits 1 if anything is
+    python Tools/_WG/Ci/build_warnings.py <build log> --write    records the log's warnings as the ones already there
 
 Fix a new warning rather than recording it. Record only after clearing warnings, so they can't come back.
 """
@@ -19,7 +19,7 @@ from collections import Counter
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[3]
-KNOWN = REPO / "Tools/_WG/Ci/warnings.json"
+KNOWN = REPO / "Tools/_WG/Ci/build_warnings.json"
 
 # <file>(<line>,<column>): warning <code>: <message> [<project>]
 WARNING = re.compile(
@@ -59,7 +59,7 @@ def main() -> int:
         for (path, code), count in sorted(counts.items()):
             known.setdefault(path, {})[code] = count
         KNOWN.write_text(json.dumps(known, indent=2) + "\n", encoding="utf-8", newline="\n")
-        print(f"warnings.py: recorded {len(found)} warnings in {len(known)} files.")
+        print(f"build_warnings.py: recorded {len(found)} warnings in {len(known)} files.")
         return 0
 
     known = json.loads(KNOWN.read_text(encoding="utf-8"))
@@ -70,12 +70,12 @@ def main() -> int:
             print(f"::error file={path},line={line},col={column},title={code}::{text}")
 
     if gained:
-        print(f"warnings.py: {len(gained)} Wolfgate files have warnings they didn't have before, listed above. "
+        print(f"build_warnings.py: {len(gained)} Wolfgate files have warnings they didn't have before, listed above. "
               "Where a file already had some of the same code, all of them are listed.")
         return 1
 
     cleared = sum(count - counts.get((path, code), 0) for path, codes in known.items() for code, count in codes.items())
-    print(f"warnings.py: OK, {len(found)} known warnings" + (f", {cleared} fewer than recorded." if cleared else "."))
+    print(f"build_warnings.py: OK, {len(found)} known warnings" + (f", {cleared} fewer than recorded." if cleared else "."))
     return 0
 
 

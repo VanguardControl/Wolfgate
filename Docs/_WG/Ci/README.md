@@ -18,9 +18,9 @@ Repository tooling run by GitHub Actions; nothing in game.
   7 minutes each, with at most a third above the average test count, since memory grows with the tests a host has
   run. The `rest` shard runs every test no other shard names, so new modules always run. Rerun
   `python Tools/_WG/Ci/shards.py` and commit `shards.json` when one shard runs well past the others.
-- `warnings.py` fails a pull request whose build gives a Wolfgate file a compiler or analyzer warning it didn't have.
-  The ones left over are counted by file and code in `warnings.json`. Fix a new warning. After clearing old ones, take
-  `build-warnings` from the run's artifacts and record the lower counts with `warnings.py build-warnings.log --write`.
+- `build_warnings.py` fails a pull request whose build gives a Wolfgate file a compiler or analyzer warning it didn't have.
+  The ones left over are counted by file and code in `build_warnings.json`. Fix a new warning. After clearing old ones, take
+  `build-warnings` from the run's artifacts and record the lower counts with `build_warnings.py build-warnings.log --write`.
   Upstream files aren't checked. The ported arcade emulator (`Content.Client/_WG/MameArcade/Engine/.editorconfig`) and
   the test projects turn off the codes that don't suit them.
 - Each shard caps the test host's GC heap at 10.5 GiB and adds 6 GB of swap, so a shard outgrowing its 16 GB runner
@@ -45,6 +45,8 @@ entry ids from 100000).
 
 - [`Tools/_WG/Ci/actions_changelogs_since_last_run.py`](../../../Tools/_WG/Ci/actions_changelogs_since_last_run.py)
 - [`Tools/_WG/Ci/actions_discord_pr_notify.py`](../../../Tools/_WG/Ci/actions_discord_pr_notify.py)
+- [`Tools/_WG/Ci/build_warnings.json`](../../../Tools/_WG/Ci/build_warnings.json)
+- [`Tools/_WG/Ci/build_warnings.py`](../../../Tools/_WG/Ci/build_warnings.py)
 - [`Tools/_WG/Ci/memory_watch.sh`](../../../Tools/_WG/Ci/memory_watch.sh)
 - [`Tools/_WG/Ci/modules.py`](../../../Tools/_WG/Ci/modules.py)
 - [`Tools/_WG/Ci/modules.yml`](../../../Tools/_WG/Ci/modules.yml)
@@ -53,8 +55,6 @@ entry ids from 100000).
 - [`Tools/_WG/Ci/shards.py`](../../../Tools/_WG/Ci/shards.py)
 - [`Tools/_WG/Ci/test_merge.py`](../../../Tools/_WG/Ci/test_merge.py)
 - [`Tools/_WG/Ci/validate-schema/action.yml`](../../../Tools/_WG/Ci/validate-schema/action.yml)
-- [`Tools/_WG/Ci/warnings.json`](../../../Tools/_WG/Ci/warnings.json)
-- [`Tools/_WG/Ci/warnings.py`](../../../Tools/_WG/Ci/warnings.py)
 
 ## Non-modular edits
 
