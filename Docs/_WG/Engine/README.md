@@ -24,8 +24,13 @@ decision.
 ## v299 (2026-12-16)
 
 On v297 any game state over 488 bytes went out reliably, so one lost packet froze that player until it was resent.
-Upstream v299 (#7306) sends states unreliably and lets Lidgren fragment them, and the stock v299 client handles it, so
-the move to v299 is the fix; QUIC was shelved for it.
+Upstream v299 (#7306) sends states unreliably and lets Lidgren fragment them. The move to v299 was meant to end those
+freezes, and QUIC was shelved for it.
+
+The first live test merge (2026-12-17) ran at 5 tps. Lidgren's unreliable channel has a 128-message window and drops
+fragments that don't fit, which loses the whole state; the next delta starts from the same old tick and is larger.
+The server logged 286,794 dropped states in 25 minutes. Lupine#21 sends states over 488 bytes reliably again
+(`net.pvs_reliable_size`), as v297 did, so a lost packet can still hold up a player's large states until it is resent.
 
 The content side follows upstream #7300, which replaced `IPlacementManager` on client and server with
 `PlacementSystem` / `SharedPlacementSystem` and turned its net messages into entity events. Content's port follows
@@ -54,7 +59,8 @@ On CI, #924's v295 engine lost the `wg-npc` test shard's runner twice, probably 
 
 Rebased from `wolfgate/v297` onto `v299.0.0` on 2026-12-16, with the fixes then waiting on side branches of the fork
 (pause parking, the eviction subtree, PVS metrics, the full-state guard, the transfer fallback memory) on top.
-Lupine#17 to #20, merged into `wolfgate/v297` the same day, were carried onto it as well (`d2d865585`). The
+Lupine#17 to #20, merged into `wolfgate/v297` the same day, were carried onto it as well (`d2d865585`). Lupine#21
+(`b37095a0e`) is for v299 only. The
 event-bus pooled-buffer patch (Lupine#5) is dropped: upstream v298 (#7246, #7262) removed `RaiseLocalOrdered`, and
 every raise now walks the archetype's precomputed handler array, which allocates nothing. Its ordered-dispatch tests
 stay, to pin handler order on the new dispatch. Upstream v298 also added `AnchorStateChangedEvent.Reanchoring`
@@ -117,9 +123,12 @@ partition, so those halves of the first and fourth patches are gone.
 | `pvs: shorter main-thread waits` | PVS | The game state cost about 155 ms/s of main-thread time at peak, mostly the game thread waiting. Same states, only scheduling, each on by default: sessions build through ParallelManager's caller-runs loop, most expensive first (`net.pvs_claim_serialize`); sessions gather visible chunks on workers with a serial merge (`net.pvs_parallel_gather`); the dirty-chunk job runs caller-runs after the serial work instead of behind the acks (`net.pvs_chunk_caller_runs`). New: `robust_pvs_slowest_session_seconds`, and "Wait Previous Jobs" and "Ack Wait" in `robust_game_state_update_usage`. Lupine#20. |
 | `pvs: force delta for per-session force-send lists` | PVS | `net.pvs_force_delta` for per-session lists, which map-scoped PVS uses for every grid in a watched system: a session whose acked state covers its list only gets the grids modified or added since; the leave job and eviction sweep skip what it holds, and an entry leaving the list is sent once more. Non-grid entries keep the stock walk. `net.pvs_session_force_delta`, **off** until a test server has run it. Lupine#20. |
 | `pvs: share component states between players within a tick` | PVS | Each changed component's state was built again for every player who sees it. With `net.pvs_share_states` (**off**), a per-tick cache keyed by component and from-tick reuses it. Auto-generated states share automatically; hand-written handlers only once server content calls `PvsOverrideSystem.AllowSharedState<T>()`; `SessionSpecific` components and replays never. `net.pvs_share_states_verify` rebuilds 1 in 32 shared states and stops sharing a type on a mismatch. `robust_pvs_shared_states_total{result}`. Lupine#19. |
+| `pvs: send states over 488 bytes reliably again` | PVS, network | Upstream v299 sends every state unreliably unless forced, and Lidgren drops the fragments of a large one that don't fit its window (see the v299 section). States over `net.pvs_reliable_size` (488 bytes compressed, v297's limit) go reliably and count as acked once sent; 0 gives upstream's behaviour, and it can be changed on a running server. `robust_pvs_states_sent_total{delivery}` and `robust_pvs_state_bytes_total{delivery}` count them, with `net.pvs_session_metrics` on. Lupine#21. |
+| `pvs: skip an empty state when a client is too far behind for dirty lists` | PVS | With PVS off, a client more than 20 ticks behind gets a state built from every entity, and one whose only changes were in a component that player may not see (an owner-only one on someone else's mob) logged an error, which fails a test. It is skipped, as the dirty-list path already did; a state built from tick zero still logs. Lupine#21. |
+| `pvs: count the ack of a forced reliable state after an overflow` | PVS | A client more than 20 ticks behind has an overflow entry for its oldest sent state. An ack for a newer tick discarded the entry and the ack with it, and a forced reliable send always hit that, so every later state held everything in view in full and the client never caught up. The stale entry is discarded and the acked tick is then looked up in the history. Lupine#21. |
 
 Tests: `Robust.Server.IntegrationTests/GameStates/PvsEvictionTest.cs`, `PvsRangeLimitedGridTest.cs`, `PvsForceDeltaTest.cs`,
-`NetTrafficStatsTest.cs`, `PvsFullStateGuardTest.cs`, `PvsSessionMetricsTest.cs`, `PvsSessionForceDeltaTest.cs`, `PvsSharedStatesTest.cs`, `Robust.Server.IntegrationTests/Network/TransferFallbackTest.cs`,
+`NetTrafficStatsTest.cs`, `PvsFullStateGuardTest.cs`, `PvsSessionMetricsTest.cs`, `PvsSessionForceDeltaTest.cs`, `PvsSharedStatesTest.cs`, `PvsStateDeliveryTest.cs`, `Robust.Server.IntegrationTests/Network/TransferFallbackTest.cs`,
 `Robust.Shared.IntegrationTests/Physics/FarOriginPrecision_Test.cs`, `FarGridPrecision_Test.cs`, `AwakeContacts_Test.cs`,
 `IslandListPool_Test.cs`, `PausedBodySleep_Test.cs`, `BodilessMovedGrid_Test.cs`, `Robust.Shared.IntegrationTests/Map/GridReAnchorEvents_Tests.cs`,
 `Robust.Shared.IntegrationTests/EntitySerialization/StagedGridLoadTest.cs`,
