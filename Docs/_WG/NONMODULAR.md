@@ -37,6 +37,11 @@ Standalone edits outside `_WG` that serve no module: files with an untagged `WOL
   - only reset on a change
   - a merge left the old guard nested over the new one, so an empty beaker with a full buffer threw
   - fire on mouse down; every update rebuilds these buttons, so one between press and release ate the click
+- [`Content.Client/Chemistry/UI/Thermobath/ThermobathMenu.xaml.cs`](../../Content.Client/Chemistry/UI/Thermobath/ThermobathMenu.xaml.cs)
+  - kelvin a second at most, for a long hold
+  - how hard a long hold picks up speed
+  - the machine's last word trails a held button and would pull it back
+  - room temperature to 1000 K took over 20 s to hold; the first second is nearly as fine as it was
 - [`Content.Client/DisplacementMap/DisplacementMapSystem.cs`](../../Content.Client/DisplacementMap/DisplacementMapSystem.cs): wizden#34876, an unshaded layer stays unshaded once displaced
 - [`Content.Client/Drunk/DrunkOverlay.cs`](../../Content.Client/Drunk/DrunkOverlay.cs): restore the licence header removed by Kill Spdx
 - [`Content.Client/Guidebook/GuidebookDataSystem.cs`](../../Content.Client/Guidebook/GuidebookDataSystem.cs)
@@ -239,7 +244,9 @@ Standalone edits outside `_WG` that serve no module: files with an untagged `WOL
 - [`Content.Server/Kitchen/EntitySystems/MicrowaveSystem.cs`](../../Content.Server/Kitchen/EntitySystems/MicrowaveSystem.cs)
   - microwaves leave emags in hand
   - an emag is used on a machine, so it stays in hand instead of going in with the food
-- [`Content.Server/Kitchen/EntitySystems/ReagentGrinderSystem.cs`](../../Content.Server/Kitchen/EntitySystems/ReagentGrinderSystem.cs): a wrench or drill goes to anchoring, not a "can't put it in" popup
+- [`Content.Server/Kitchen/EntitySystems/ReagentGrinderSystem.cs`](../../Content.Server/Kitchen/EntitySystems/ReagentGrinderSystem.cs)
+  - the tolerance was 1% of the whole stack, so a big one gave up an item more than fit and lost the lot
+  - a wrench or drill goes to anchoring, not a "can't put it in" popup
 - [`Content.Server/Kitchen/EntitySystems/SharpSystem.cs`](../../Content.Server/Kitchen/EntitySystems/SharpSystem.cs): another knife finishing on the same target this tick already butchered it, so don't drop twice
 - [`Content.Server/Lightning/LightningSystem.cs`](../../Content.Server/Lightning/LightningSystem.cs)
   - restore the licence header removed by Kill Spdx
@@ -531,6 +538,7 @@ Standalone edits outside `_WG` that serve no module: files with an untagged `WOL
   - Zvezda lighting re-work and power generation.
   - The cargo request console comes linked to the bay's cargo telepad.
   - An APC cable reaches the fuel vendor, which had no power.
+- [`Resources/Maps/_Mono/POI/hokkaido.yml`](../../Resources/Maps/_Mono/POI/hokkaido.yml): Loose cable coils are ordinary ones; the cyborg coils mapped there stay in the hand at zero.
 - [`Resources/Maps/_Mono/POI/pdvhelios.yml`](../../Resources/Maps/_Mono/POI/pdvhelios.yml): Helios mapping fixes for lighting, wallmounts and small layout tweaks.
 - [`Resources/Maps/_Mono/POI/sevastopol.yml`](../../Resources/Maps/_Mono/POI/sevastopol.yml): The plasma miner trickles 2 mol/s, down from 400, and refills its chamber to the 6,500 kPa it starts at.
 - [`Resources/Maps/_Mono/POI/tsfmc_industry.yml`](../../Resources/Maps/_Mono/POI/tsfmc_industry.yml): Stellar Blessing lighting, colour-coded distro, fire suit lockers and extinguishers.
