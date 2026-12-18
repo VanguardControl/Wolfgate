@@ -65,12 +65,16 @@ public sealed class StraightAscentTest
 
         /// <summary>A connected player is the pilot.</summary>
         Player = 128,
+
+        /// <summary>The hull's origin tile is plating, which grips harder than floor.</summary>
+        Plating = 256,
     }
 
     [TestCase(Flight.Straight)]
     [TestCase(Flight.Steer)]
     [TestCase(Flight.Slide)]
     [TestCase(Flight.Park | Flight.Slide)]
+    [TestCase(Flight.Plating | Flight.Slide)]
     [TestCase(Flight.Far)]
     [TestCase(Flight.Slide | Flight.Neighbour)]
     [TestCase(Flight.Loose)]
@@ -99,6 +103,15 @@ public sealed class StraightAscentTest
         var groundMap = entMan.GetComponent<MapComponent>(ground).MapId;
         var hull = await BuildHull(pair, groundMap, origin);
         await AddLandingThrusters(pair, hull, 3);
+
+        if (flight.HasFlag(Flight.Plating))
+        {
+            await server.WaitPost(() =>
+            {
+                var plating = server.ResolveDependency<ITileDefinitionManager>()["Plating"].TileId;
+                server.System<SharedMapSystem>().SetTile(hull, entMan.GetComponent<MapGridComponent>(hull), Vector2i.Zero, new Tile(plating));
+            });
+        }
 
         if (flight.HasFlag(Flight.Neighbour))
             await BuildHull(pair, groundMap, origin + new Vector2(15.1f, 0f));
