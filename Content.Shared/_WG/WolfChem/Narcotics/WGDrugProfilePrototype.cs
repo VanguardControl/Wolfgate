@@ -86,6 +86,10 @@ public sealed partial class WGDrugProfilePrototype : IPrototype
     [DataField]
     public float DependenceGain;
 
+    /// <summary>The user is told nothing as its phases change, for a profile that only rides along with another drug.</summary>
+    [DataField]
+    public bool Quiet;
+
     /// <summary>The drug is legal, so a stick written with its twin carries no narcotic marks.</summary>
     [DataField]
     public bool Legal;

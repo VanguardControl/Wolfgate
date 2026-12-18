@@ -4,16 +4,22 @@ using System.Numerics;
 using Content.IntegrationTests.Pair;
 using Content.IntegrationTests.Tests._WG.Wolfmed;
 using Content.Server._EinsteinEngines.Language;
+using Content.Server._WG.WolfChem.Narcotics;
+using Content.Server.Body.Components;
+using Content.Server.Body.Systems;
 using Content.Server.NPC;
 using Content.Server.NPC.HTN;
 using Content.Server.NPC.Pathfinding;
 using Content.Shared._EinsteinEngines.Language.Components;
+using Content.Shared._WG.WolfChem.Narcotics;
 using Content.Shared._WG.Xenonids;
 using Content.Shared._WG.Xenonids.Hive;
 using Content.Shared._WG.Xenonids.Parasite;
 using Content.Shared.Chemistry.EntitySystems;
+using Content.Shared.Chemistry.Reagent;
 using Content.Shared.CombatMode;
 using Content.Shared.Damage;
+using Content.Shared.Damage.Components;
 using Content.Shared.Damage.Prototypes;
 using Content.Shared.FixedPoint;
 using Content.Shared.Gravity;
@@ -223,6 +229,45 @@ public sealed class WGFeedbackBatch1218XenoCallsTest : WolfmedGameTest
             Assert.That(SEntMan.System<SharedSolutionContainerSystem>().TryGetSolution(pen, "pen", out _, out var dose));
             Assert.That(dose!.GetTotalPrototypeQuantity("Desoxyephedrine"), Is.EqualTo(FixedPoint2.New(4)));
             Assert.That(dose.GetTotalPrototypeQuantity("Dylovene"), Is.EqualTo(FixedPoint2.New(10)));
+        });
+    }
+
+    /// <summary>#2327: the pen keeps the old dose's resistances for a while, then only its speed, and its high lasts no longer for them.</summary>
+    [Test]
+    public async Task StimulantPenResistsStunsFirstTest()
+    {
+        const string stabiliser = "WGCombatStabiliser";
+        var map = await CreateTestMap();
+
+        await Server.WaitAssertion(() =>
+        {
+            var solutions = SEntMan.System<SharedSolutionContainerSystem>();
+            var intoxication = SEntMan.System<WGIntoxicationSystem>();
+            var human = SEntMan.SpawnEntity("MobHuman", map.GridCoords);
+            var pen = SEntMan.SpawnEntity("StimulantAutoInjector", map.GridCoords);
+            Assert.That(solutions.TryGetSolution(pen, "pen", out _, out var dose));
+            Assert.That(SEntMan.System<BloodstreamSystem>().TryAddToChemicals(human, dose!.Clone()));
+            var drugs = SEntMan.EnsureComponent<WGIntoxicationComponent>(human);
+            var traits = new[] { WGDrugTrait.StunResistance, WGDrugTrait.StaminaCritResistance, WGDrugTrait.IgnoreDamageSlowdown };
+
+            intoxication.Tick(0f);
+            Assert.That(intoxication.GetTier(drugs, "WGCrystal"), Is.Zero, "The pen gives more than a light dose of crystal.");
+            foreach (var trait in traits)
+                Assert.That(intoxication.HasTrait(human, trait), $"A fresh pen gives no {trait}.");
+            Assert.That(SEntMan.HasComponent<IgnoreSlowOnDamageComponent>(human));
+
+            Assert.That(solutions.TryGetSolution(human, BloodstreamComponent.DefaultChemicalsSolutionName, out var blood, out _));
+            Assert.That(solutions.RemoveReagent(blood!.Value, stabiliser, dose.GetTotalPrototypeQuantity(stabiliser)));
+            intoxication.Tick(0f);
+            Assert.That(intoxication.GetTier(drugs, "WGCrystal"), Is.Zero, "The speed went with the stabiliser.");
+            foreach (var trait in traits)
+                Assert.That(intoxication.HasTrait(human, trait), Is.False, $"{trait} outlasts the stabiliser.");
+            Assert.That(SEntMan.HasComponent<IgnoreSlowOnDamageComponent>(human), Is.False);
+
+            float Seconds(string reagent) => dose.GetTotalPrototypeQuantity(reagent).Float()
+                / SProtoMan.Index<ReagentPrototype>(reagent).Metabolisms!["Narcotic"].MetabolismRate.Float();
+            Assert.That(Seconds(stabiliser), Is.EqualTo(200f).Within(1f));
+            Assert.That(Seconds(stabiliser), Is.LessThan(Seconds("Desoxyephedrine")));
         });
     }
 

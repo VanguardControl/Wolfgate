@@ -21,7 +21,8 @@ for ethanol: the `Drunk` effect's `perUnitInBlood` holds the drunk timer at the 
 overdose one). Other upstream status effects from reagents (rainbows, muting, drowsiness, forced sleep) are held with
 `refresh: true` the same way, and `perUnitInBlood` on `GenericStatusEffect` scales the held time by the units left
 where a reagent's old length must stay (mute toxin, chloral hydrate, fentanyl); the recreational ones clear slower
-so they last as long as they used to.
+so they last as long as they used to. A profile marked `quiet` changes phase without a popup: the stimulant auto-injector's
+`WGCombatStabiliser` gives a light Crystal dose the heavy one's resistances for 200 seconds.
 `WGDependenceSystem` builds a per-family habit with tolerance and withdrawal, which only reaching the family's first tier ends; a meter above the withdrawal mark
 fades at a quarter of the rate, and five habit traits (stimulant, opioid, Halo, cannabis, nicotine) start a character dependent with a first fix in hand, a copied program stick for a neuroware host; cannabis and nicotine withdrawal stop at cravings. The client draws one overlay per family and tints incoming chat (`WGDrugChatSystem`) and changes world sounds (`WGDrugAudioSystem`);
 `WGDrugSpeechSystem` rushes stimulant speech and trails opioid speech off, and `WGNodSystem` makes a heavy opioid high
@@ -403,6 +404,7 @@ client partial of `WolfmedSyntheticHudOverlaySystem`. Sticks are in `Resources/P
 - [`Resources/Prototypes/_NF/Entities/Objects/Specific/Medical/hypospray.yml`](../../../Resources/Prototypes/_NF/Entities/Objects/Specific/Medical/hypospray.yml)
   - the dose is smaller, and lasts about six minutes
   - was 10, about 17 minutes at crystal's clearance
+  - the resistances 10 u of desoxyephedrine gave for its first 200 seconds
 - [`Resources/Prototypes/_NF/Loadouts/contractor_loadout_groups.yml`](../../../Resources/Prototypes/_NF/Loadouts/contractor_loadout_groups.yml): a synthetic's flask
 - [`Resources/Prototypes/_Onyx/Reagents/Medicine/medicine.yml`](../../../Resources/Prototypes/_Onyx/Reagents/Medicine/medicine.yml)
   - medical opioids build dependence slowly through the Opium profile
