@@ -309,7 +309,7 @@ public sealed class StraightAscentTest
         text.Write($"map={xform.MapUid} pos={xforms.GetWorldPosition(hull)} rot={xforms.GetWorldRotation(hull).Theta:F3} ");
         text.Write($"type={body.BodyType} status={body.BodyStatus} awake={body.Awake} collide={body.CanCollide} paused={meta.EntityPaused} ");
         text.Write($"sleepOk={body.SleepingAllowed} sleepTime={body.SleepTime:F2} fixedRot={body.FixedRotation} ");
-        text.Write($"v={body.LinearVelocity.Length():E2} w={body.AngularVelocity:E2} force={body.Force.Length():E2} torque={body.Torque:E2} ");
+        text.Write($"v={body.LinearVelocity.Length():E2} w={body.AngularVelocity:E2} torque={body.Torque:E2} ");
         text.Write($"damping={body.LinearDamping:F3}/{body.AngularDamping:F3} modifier={shuttle.DampingModifier:F3}/{shuttle.BodyModifier:F3} ");
         text.Write($"invMass={body.InvMass:E2} invI={body.InvI:E2} enabled={shuttle.Enabled} ");
         text.Write($"thrust=[{string.Join(",", shuttle.LinearThrust.Select(t => t.ToString("F0")))}] turn={shuttle.AngularThrust:F0} ");
