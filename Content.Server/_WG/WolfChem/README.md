@@ -2,7 +2,8 @@
 
 Wolfgate chemistry in three parts, each in its own subfolder: `Narcotics` (street drugs, intoxication and
 dependence), `Purity` (a grade any reagent can carry) and `Neuroware` (drug programs for synthetics). The design brief
-for all three is [Docs/_WG/WolfChem/DESIGN.md](../../../Docs/_WG/WolfChem/DESIGN.md).
+for all three is [Docs/_WG/WolfChem/DESIGN.md](../../../Docs/_WG/WolfChem/DESIGN.md). `Thermobath` lets better capacitors
+raise the thermobath's heating and cooling power (`WGThermoregulatorUpgradeSystem`).
 
 ## Narcotics
 
@@ -119,10 +120,27 @@ integrity, so a stick yields at most as many sticks as it has loads; the missing
 share makes a running program glitch (stun, a forced beep, scrambled speech, a false HUD fault). A blank used on
 anything that holds a drug with a twin (3 s) reads it in and uses it up: the stick's integrity is the drug's grade,
 and it takes up to three loads, none larger than a full one. Blanks print at the autolathe. A written stick is a
-narcotic at the market unless its profile is `legal`, as cannabis and its twin Idle are. The Wolfmed synthetic HUD lists what is running as fault lines and its shader is driven by the tier,
-Redline's speed costs charge and heat, and a chassis panel reboot stops every program and clears the levels.
+narcotic at the market unless its profile is `legal`, as cannabis, nicotine and alcohol are. The Wolfmed synthetic HUD lists what is running as fault lines and its shader is driven by the tier,
+Redline's speed costs charge and heat, and a chassis panel reboot stops every program, clears the levels and sobers the body up.
 
-Entry points: `WGNeurowareSystem` (`TryStartLoad`, `Load`, `TryCopy`, `TryStartEncode`, `Encode`, `Tick`), `WGNeurowareStickComponent`, and the
+A use gives a full, half or quarter load, set from the stick's alternative verbs (`doseFraction`), so `loads` runs down
+in parts; a copy still takes a whole one. `MUTE SOFTWARE` on the chassis panel (`WGChassisComponent.MuteSoftware`)
+leaves programs, their reboot advice, the habit line and false faults out of the owner's readout. An overdose and its
+advice, the crash after a program and all damage still show. Drinks overdose on how drunk the body is, all of them
+together, and the client shows whatever the server still lists.
+
+Drinks and smokes are programs too. `WGAlcohol` (family `Alcohol`) is fed only by sticks: `drunkPerLevel` holds a host's
+`Drunk` timer through `WGAlcoholSystem`, at what the same units of ethanol would hold an organic body, and every alcohol
+profile on a body counts towards one drunkenness. Bar drinks hold no ethanol until they are metabolised, so a
+profile's `encodeFrom` matches a reagent by what it yields (`WGNeurowareSystem.Encode.cs`). The unusual drinks and smokes
+are profiles of their own, for their name, banner and fault lines. The booze-o-mat and the cigarette machine stock the
+basic sticks, with unusual ones behind the panel and the emag; `WGNeurowareStickVice` puts those in stick loot, among
+random bottles and cigarettes, and on `WGNeurowareStickViceSpawner` for mappers. The pocket stick
+(`WGNeurowareStickPersonal`, `rewritable`) is a synthetic's hip flask from the contractor's trinkets: it goes back to blank when
+it runs out, takes only legal programs and can't be copied from. Each program's name is one string in
+`Narcotics/twins.ftl`.
+
+Entry points: `WGNeurowareSystem` (`TryStartLoad`, `Load`, `SetDose`, `TryCopy`, `TryStartEncode`, `Encode`, `Tick`), `WGNeurowareStickComponent`, and the
 client partial of `WolfmedSyntheticHudOverlaySystem`. Sticks are in `Resources/Prototypes/_WG/WolfChem/Neuroware`.
 
 <!-- WOLFGATE-GENERATED START -->
@@ -160,6 +178,8 @@ client partial of `WolfmedSyntheticHudOverlaySystem`. Sticks are in `Resources/P
 - [`Content.Server/_WG/WolfChem/Narcotics/WGRefusesNarcoticsComponent.cs`](Narcotics/WGRefusesNarcoticsComponent.cs)
 - [`Content.Server/_WG/WolfChem/Narcotics/WGSecondhandSmokeSystem.cs`](Narcotics/WGSecondhandSmokeSystem.cs)
 - [`Content.Server/_WG/WolfChem/Neuroware/WGNeurowareSystem.cs`](Neuroware/WGNeurowareSystem.cs)
+- [`Content.Server/_WG/WolfChem/Neuroware/WGNeurowareSystem.Dose.cs`](Neuroware/WGNeurowareSystem.Dose.cs)
+- [`Content.Server/_WG/WolfChem/Neuroware/WGNeurowareSystem.Encode.cs`](Neuroware/WGNeurowareSystem.Encode.cs)
 - [`Content.Server/_WG/WolfChem/Purity/BotanySystem.Purity.cs`](Purity/BotanySystem.Purity.cs)
 - [`Content.Server/_WG/WolfChem/Purity/WGCreateGradedEntity.cs`](Purity/WGCreateGradedEntity.cs)
 - [`Content.Server/_WG/WolfChem/Purity/WGProducePurityComponent.cs`](Purity/WGProducePurityComponent.cs)
@@ -171,6 +191,8 @@ client partial of `WolfmedSyntheticHudOverlaySystem`. Sticks are in `Resources/P
 - [`Content.Server/_WG/WolfChem/Purity/WGPurityTintSystem.cs`](Purity/WGPurityTintSystem.cs)
 - [`Content.Server/_WG/WolfChem/Purity/WGSolutionPurityComponent.cs`](Purity/WGSolutionPurityComponent.cs)
 - [`Content.Server/_WG/WolfChem/Purity/WGSolutionPuritySystem.cs`](Purity/WGSolutionPuritySystem.cs)
+- [`Content.Server/_WG/WolfChem/Thermobath/WGThermoregulatorUpgradeComponent.cs`](Thermobath/WGThermoregulatorUpgradeComponent.cs)
+- [`Content.Server/_WG/WolfChem/Thermobath/WGThermoregulatorUpgradeSystem.cs`](Thermobath/WGThermoregulatorUpgradeSystem.cs)
 
 ### Shared
 
@@ -195,6 +217,7 @@ client partial of `WolfmedSyntheticHudOverlaySystem`. Sticks are in `Resources/P
 - [`Content.Shared/_WG/WolfChem/Purity/WGPurityText.cs`](../../../Content.Shared/_WG/WolfChem/Purity/WGPurityText.cs)
 - [`Content.Shared/_WG/WolfChem/Purity/WGPurityTintVisuals.cs`](../../../Content.Shared/_WG/WolfChem/Purity/WGPurityTintVisuals.cs)
 - [`Content.Shared/_WG/WolfChem/Purity/WGReactionPurityPrototype.cs`](../../../Content.Shared/_WG/WolfChem/Purity/WGReactionPurityPrototype.cs)
+- [`Content.Shared/_WG/WolfChem/Thermobath/ThermoregulatorSystem.Power.cs`](../../../Content.Shared/_WG/WolfChem/Thermobath/ThermoregulatorSystem.Power.cs)
 
 ### Client
 
@@ -231,6 +254,7 @@ client partial of `WolfmedSyntheticHudOverlaySystem`. Sticks are in `Resources/P
 - [`Content.IntegrationTests/Tests/_WG/WolfChem/Narcotics/StatusInBloodTest.cs`](../../../Content.IntegrationTests/Tests/_WG/WolfChem/Narcotics/StatusInBloodTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/WolfChem/Narcotics/SubstanceTest.cs`](../../../Content.IntegrationTests/Tests/_WG/WolfChem/Narcotics/SubstanceTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/WolfChem/Neuroware/NeurowareTest.cs`](../../../Content.IntegrationTests/Tests/_WG/WolfChem/Neuroware/NeurowareTest.cs)
+- [`Content.IntegrationTests/Tests/_WG/WolfChem/Neuroware/ViceStickTest.cs`](../../../Content.IntegrationTests/Tests/_WG/WolfChem/Neuroware/ViceStickTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/WolfChem/Purity/PurityTest.cs`](../../../Content.IntegrationTests/Tests/_WG/WolfChem/Purity/PurityTest.cs)
 
 ### Unit tests
@@ -261,6 +285,7 @@ client partial of `WolfmedSyntheticHudOverlaySystem`. Sticks are in `Resources/P
 - [`Resources/Prototypes/_WG/WolfChem/Narcotics/tags.yml`](../../../Resources/Prototypes/_WG/WolfChem/Narcotics/tags.yml)
 - [`Resources/Prototypes/_WG/WolfChem/Narcotics/traits.yml`](../../../Resources/Prototypes/_WG/WolfChem/Narcotics/traits.yml)
 - [`Resources/Prototypes/_WG/WolfChem/Neuroware/lathe.yml`](../../../Resources/Prototypes/_WG/WolfChem/Neuroware/lathe.yml)
+- [`Resources/Prototypes/_WG/WolfChem/Neuroware/loadout.yml`](../../../Resources/Prototypes/_WG/WolfChem/Neuroware/loadout.yml)
 - [`Resources/Prototypes/_WG/WolfChem/Neuroware/loot.yml`](../../../Resources/Prototypes/_WG/WolfChem/Neuroware/loot.yml)
 - [`Resources/Prototypes/_WG/WolfChem/Neuroware/shaders.yml`](../../../Resources/Prototypes/_WG/WolfChem/Neuroware/shaders.yml)
 - [`Resources/Prototypes/_WG/WolfChem/Neuroware/sticks.yml`](../../../Resources/Prototypes/_WG/WolfChem/Neuroware/sticks.yml)
@@ -282,6 +307,7 @@ client partial of `WolfmedSyntheticHudOverlaySystem`. Sticks are in `Resources/P
 - [`Resources/Locale/en-US/_WG/WolfChem/Narcotics/twins.ftl`](../../../Resources/Locale/en-US/_WG/WolfChem/Narcotics/twins.ftl)
 - [`Resources/Locale/en-US/_WG/WolfChem/Neuroware/neuroware.ftl`](../../../Resources/Locale/en-US/_WG/WolfChem/Neuroware/neuroware.ftl)
 - [`Resources/Locale/en-US/_WG/WolfChem/Purity/purity.ftl`](../../../Resources/Locale/en-US/_WG/WolfChem/Purity/purity.ftl)
+- [`Resources/Locale/en-US/_WG/WolfChem/Thermobath/thermobath.ftl`](../../../Resources/Locale/en-US/_WG/WolfChem/Thermobath/thermobath.ftl)
 
 ### Textures
 
@@ -359,6 +385,7 @@ client partial of `WolfmedSyntheticHudOverlaySystem`. Sticks are in `Resources/P
   - grades of Reagents
   - grades of BufferReagents
 - [`Content.Shared/MedicalScanner/HealthAnalyzerScannedUserMessage.cs`](../../../Content.Shared/MedicalScanner/HealthAnalyzerScannedUserMessage.cs): drug levels, held effects and dependence
+- [`Content.Shared/Temperature/Components/ThermoregulatorComponent.cs`](../../../Content.Shared/Temperature/Components/ThermoregulatorComponent.cs): parts change it, and the client predicts the temperature
 - [`Resources/Locale/en-US/_Mono/reagents/narcotics.ftl`](../../../Resources/Locale/en-US/_Mono/reagents/narcotics.ftl): the crystal takes 25u since Monolith's fent buff, and leftover fent explodes
 - [`Resources/Prototypes/_EinsteinEngines/Entities/Mobs/Player/silicon_base.yml`](../../../Resources/Prototypes/_EinsteinEngines/Entities/Mobs/Player/silicon_base.yml): neuroware twins apply these to a synthetic's own body
 - [`Resources/Prototypes/_ES/Reagents/gases.yml`](../../../Resources/Prototypes/_ES/Reagents/gases.yml): thin haze from smoking is harmless; fire-thick smoke still chokes
@@ -378,18 +405,27 @@ client partial of `WolfmedSyntheticHudOverlaySystem`. Sticks are in `Resources/P
 - [`Resources/Prototypes/_Mono/Recipes/Reactions/fentanyl.yml`](../../../Resources/Prototypes/_Mono/Recipes/Reactions/fentanyl.yml): under 25u it waits instead of eating the fentanyl for no crystal
 - [`Resources/Prototypes/_NF/Body/Organs/goblin_organs.yml`](../../../Resources/Prototypes/_NF/Body/Organs/goblin_organs.yml): at full rate the stomach cleared ethanol before it could make a goblin drunk
 - [`Resources/Prototypes/_NF/Entities/Objects/Specific/Hydroponics/leaves.yml`](../../../Resources/Prototypes/_NF/Entities/Objects/Specific/Hydroponics/leaves.yml): fits a baggie
+- [`Resources/Prototypes/_NF/Loadouts/contractor_loadout_groups.yml`](../../../Resources/Prototypes/_NF/Loadouts/contractor_loadout_groups.yml): a synthetic's flask
 - [`Resources/Prototypes/_Onyx/Reagents/Medicine/medicine.yml`](../../../Resources/Prototypes/_Onyx/Reagents/Medicine/medicine.yml)
   - medical opioids build dependence slowly through the Opium profile
   - medical opioids build dependence slowly through the Heroin profile
 - [`Resources/Prototypes/Body/Organs/moth.yml`](../../../Resources/Prototypes/Body/Organs/moth.yml): at full rate the stomach cleared ethanol before it could make a moth drunk
 - [`Resources/Prototypes/Catalog/Fills/Crates/botany.yml`](../../../Resources/Prototypes/Catalog/Fills/Crates/botany.yml): drug crops come only from this crate and dealers
+- [`Resources/Prototypes/Catalog/VendingMachines/Inventories/boozeomat.yml`](../../../Resources/Prototypes/Catalog/VendingMachines/Inventories/boozeomat.yml): a synthetic drinks from a stick
+- [`Resources/Prototypes/Catalog/VendingMachines/Inventories/cigs.yml`](../../../Resources/Prototypes/Catalog/VendingMachines/Inventories/cigs.yml)
+  - a synthetic smokes from a stick, or reads a cigarette into a blank
+  - a synthetic smokes from a stick
+- [`Resources/Prototypes/Entities/Markers/Spawners/Random/Food_Drinks/drinks_bottles.yml`](../../../Resources/Prototypes/Entities/Markers/Spawners/Random/Food_Drinks/drinks_bottles.yml): a synthetic's drink turns up among the bottles
 - [`Resources/Prototypes/Entities/Markers/Spawners/Random/maintenance.yml`](../../../Resources/Prototypes/Entities/Markers/Spawners/Random/maintenance.yml): neuroware sticks turn up in maintenance
 - [`Resources/Prototypes/Entities/Markers/Spawners/Random/Salvage/tables_loot.yml`](../../../Resources/Prototypes/Entities/Markers/Spawners/Random/Salvage/tables_loot.yml): neuroware sticks turn up in salvage treasure
+- [`Resources/Prototypes/Entities/Markers/Spawners/Random/smokables.yml`](../../../Resources/Prototypes/Entities/Markers/Spawners/Random/smokables.yml): a synthetic's smoke turns up among the cigarettes
 - [`Resources/Prototypes/Entities/Objects/Consumable/Smokeables/Cigarettes/cigarette.yml`](../../../Resources/Prototypes/Entities/Objects/Consumable/Smokeables/Cigarettes/cigarette.yml): the THC cigarette held plant fertiliser instead of THC
 - [`Resources/Prototypes/Entities/Objects/Specific/Hydroponics/leaves.yml`](../../../Resources/Prototypes/Entities/Objects/Specific/Hydroponics/leaves.yml)
   - fits a baggie
   - fits a baggie and a bong bowl
-- [`Resources/Prototypes/Entities/Structures/Machines/chemistry.yml`](../../../Resources/Prototypes/Entities/Structures/Machines/chemistry.yml): cold enough for crystal shards and opium resin
+- [`Resources/Prototypes/Entities/Structures/Machines/chemistry.yml`](../../../Resources/Prototypes/Entities/Structures/Machines/chemistry.yml)
+  - cold enough for crystal shards and opium resin
+  - better capacitors heat and cool faster, as a hot plate's do
 - [`Resources/Prototypes/Guidebook/medical.yml`](../../../Resources/Prototypes/Guidebook/medical.yml): drugs, grades and neuroware
 - [`Resources/Prototypes/Hydroponics/seeds.yml`](../../../Resources/Prototypes/Hydroponics/seeds.yml): the opium poppy is a poppy mutation
 - [`Resources/Prototypes/Reagents/cleaning.yml`](../../../Resources/Prototypes/Reagents/cleaning.yml)

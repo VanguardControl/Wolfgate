@@ -44,10 +44,11 @@ using Content.Shared.Atmos.Components;
 using System.Linq;
 using Content.Shared.StatusEffect; // Frontier
 using Content.Server._WG.Xenonids.Parasite.AI; // WOLFGATE(Xenonids)
+using Content.Server._WG.Xenonids.Wild; // WOLFGATE(Xenonids)
+using Content.Shared._WG.Xenonids.Construction.Nest; // WOLFGATE(Xenonids)
 using Content.Shared._WG.Xenonids.Parasite; // WOLFGATE(Xenonids)
+using Content.Shared.Zombies; // WOLFGATE(Xenonids)
 using Content.Server._WG.Fauna; // WOLFGATE(Fauna)
-using Content.Server._WG.NpcCrew.HTN; // WOLFGATE(NpcCrew)
-using Content.Server._WG.NpcCrew.Systems; // WOLFGATE(NpcCrew)
 
 namespace Content.Server.NPC.Systems;
 
@@ -462,7 +463,14 @@ public sealed partial class NPCUtilitySystem : EntitySystem
             {
                 return TryComp<InfectableComponent>(targetUid, out var infectable)
                        && !infectable.BeingInfected
+                       && !HasComp<ZombieComponent>(targetUid)
                        && !HasComp<VictimInfectedComponent>(targetUid) ? 1f : 0f;
+            }
+            // WOLFGATE END
+            // WOLFGATE(Xenonids) START: wild xenos leave nested hosts alone
+            case WGTargetNotNestedCon:
+            {
+                return HasComp<XenoNestedComponent>(targetUid) ? 0f : 1f;
             }
             // WOLFGATE END
             // WOLFGATE(Fauna) START: fauna pick items their corpse eater accepts, such as ore
@@ -472,17 +480,9 @@ public sealed partial class NPCUtilitySystem : EntitySystem
                        && _faunaEater.CanEat((owner, eater), targetUid) ? 1f : 0f;
             }
             // WOLFGATE END
-            // WOLFGATE(NpcCrew) START: crew keep their chores on the ship they serve, one crewman to each
-            case WGTargetOnHomeGridCon:
-            {
-                var home = EntityManager.System<WGCrewSystem>().HomeGrid(owner) ?? Transform(owner).GridUid;
-                return home != null && Transform(targetUid).GridUid == home ? 1f : 0f;
-            }
-            case WGTargetUnclaimedCon:
-            {
-                return EntityManager.System<WGCrewClaimSystem>().ClaimedByOther(owner, targetUid, "Target") ? 0f : 1f;
-            }
-            // WOLFGATE END
+            // WOLFGATE(Numob): a module's own considerations score themselves
+            case Content.Server._WG.Numob.MobUtilityConsideration custom:
+                return custom.GetScore(EntityManager, owner, targetUid);
             default:
                 throw new NotImplementedException();
         }

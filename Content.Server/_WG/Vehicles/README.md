@@ -6,6 +6,11 @@ carrier). A vehicle is a grid-locked body that a driver steers from a walkable i
 (wheels, treads, armour, turrets and guns) are fitted to it and take the damage. Vehicles are admin-spawned; there is no
 supply console, lift or vendor.
 
+To drive between a planet and its caverns, stop in line with the stairs at the lip or foot, leave the engine
+running and the brake off, and use **Drive on cavern stairs**. SharedVehicleFallSystem checks the whole landing
+for floor, obstacles and occupants. A successful crossing keeps the heading and starts a five-second delay on
+the chassis. Driving off a ledge still uses normal fall damage.
+
 The game has no xenonids, marines, skills, squads or RMC power, so everything that depends on them was stripped.
 Wolfgate's own ride-on vehicles (`Content.Shared/Vehicle`: hoverbikes, janicarts, wheelchairs) are untouched; RMC's
 base layer is renamed `RMCVehicle*` so the two cannot clash.
@@ -138,6 +143,7 @@ The seat HUD also hosts hull and component health, vehicle switches, weapon sele
 - [`Content.Server/_WG/Vehicles/Bison/CMUCargoVehicleSystem.cs`](Bison/CMUCargoVehicleSystem.cs)
 - [`Content.Server/_WG/Vehicles/Bison/CMUCargoVehicleSystem.Destruct.cs`](Bison/CMUCargoVehicleSystem.Destruct.cs)
 - [`Content.Server/_WG/Vehicles/Bison/CMUCargoVehicleSystem.Interior.cs`](Bison/CMUCargoVehicleSystem.Interior.cs)
+- [`Content.Server/_WG/Vehicles/Core/RadioSystem.Vehicle.cs`](Core/RadioSystem.Vehicle.cs)
 - [`Content.Server/_WG/Vehicles/Core/ShuttleSystem.VehicleImpact.cs`](Core/ShuttleSystem.VehicleImpact.cs)
 - [`Content.Server/_WG/Vehicles/Core/VehicleChatRelaySystem.cs`](Core/VehicleChatRelaySystem.cs)
 - [`Content.Server/_WG/Vehicles/Core/VehicleEntranceItemSystem.cs`](Core/VehicleEntranceItemSystem.cs)
@@ -221,6 +227,7 @@ The seat HUD also hosts hull and component health, vehicle switches, weapon sele
 - [`Content.Shared/_WG/Vehicles/Crushing/VehicleSmashRuleSystem.cs`](../../../Content.Shared/_WG/Vehicles/Crushing/VehicleSmashRuleSystem.cs)
 - [`Content.Shared/_WG/Vehicles/Falling/SharedVehicleFallSystem.cs`](../../../Content.Shared/_WG/Vehicles/Falling/SharedVehicleFallSystem.cs)
 - [`Content.Shared/_WG/Vehicles/Falling/SharedVehicleFallSystem.Landing.cs`](../../../Content.Shared/_WG/Vehicles/Falling/SharedVehicleFallSystem.Landing.cs)
+- [`Content.Shared/_WG/Vehicles/Falling/SharedVehicleFallSystem.Stairs.cs`](../../../Content.Shared/_WG/Vehicles/Falling/SharedVehicleFallSystem.Stairs.cs)
 - [`Content.Shared/_WG/Vehicles/Falling/VehicleFallComponent.cs`](../../../Content.Shared/_WG/Vehicles/Falling/VehicleFallComponent.cs)
 - [`Content.Shared/_WG/Vehicles/Falling/VehicleFellEvent.cs`](../../../Content.Shared/_WG/Vehicles/Falling/VehicleFellEvent.cs)
 - [`Content.Shared/_WG/Vehicles/Falling/WGVehicleParachuteSystem.cs`](../../../Content.Shared/_WG/Vehicles/Falling/WGVehicleParachuteSystem.cs)
@@ -383,6 +390,7 @@ The seat HUD also hosts hull and component health, vehicle switches, weapon sele
 - [`Content.IntegrationTests/Tests/_WG/Vehicles/VehicleInteriorTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Vehicles/VehicleInteriorTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Vehicles/VehicleNpcAttackTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Vehicles/VehicleNpcAttackTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Vehicles/VehiclePathfindingTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Vehicles/VehiclePathfindingTest.cs)
+- [`Content.IntegrationTests/Tests/_WG/Vehicles/VehicleRadioTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Vehicles/VehicleRadioTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Vehicles/VehicleRigs.cs`](../../../Content.IntegrationTests/Tests/_WG/Vehicles/VehicleRigs.cs)
 - [`Content.IntegrationTests/Tests/_WG/Vehicles/VehicleRosterTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Vehicles/VehicleRosterTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Vehicles/VehicleRunoverTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Vehicles/VehicleRunoverTest.cs)
@@ -1035,10 +1043,10 @@ The seat HUD also hosts hull and component health, vehicle switches, weapon sele
   - a vehicle leaving a chunk frees the tiles its hull blocked there
   - a vehicle blocks every tile under its hull
 - [`Content.Server/NPC/Systems/NPCCombatSystem.Melee.cs`](../../NPC/Systems/NPCCombatSystem.Melee.cs): a vehicle is in reach once its hull is.
-- [`Content.Server/NPC/Systems/NPCSystem.cs`](../../NPC/Systems/NPCSystem.cs)
-  - an NPC in a vehicle's cabin is where the vehicle is too, as players are, or he sleeps on boarding.
-  - a player in a vehicle's cabin is where the vehicle is.
 - [`Content.Server/NPC/Systems/NPCUtilitySystem.cs`](../../NPC/Systems/NPCUtilitySystem.cs): an occupied vehicle is a live target.
+- [`Content.Server/Radio/EntitySystems/RadioSystem.cs`](../../Radio/EntitySystems/RadioSystem.cs)
+  - a vehicle's cabin is a map of its own, so its radios work from where the hull is
+  - range is measured from the hull for radios in a cabin
 - [`Content.Server/Shuttles/Systems/RadarConsoleSystem.cs`](../../Shuttles/Systems/RadarConsoleSystem.cs)
   - carried in or out of a vehicle.
   - needed for MapUidChangedEvent.

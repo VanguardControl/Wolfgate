@@ -14,7 +14,12 @@ how many of each prototype spawned and were deleted since the one before.
 - Console: `wg_entcensus [now] [rows]` (Debug flag) prints the last count: place, prototypes, largest grids, spawns.
   `now` counts everything in one tick.
 
-Other systems read `WGEntityCensusSystem.Last`.
+Other systems read `WGEntityCensusSystem.Last`. One that shows it to someone calls `Watch()`, which has the count run
+every `wg.census.watch_interval` seconds (30) for the next half minute, without the log lines.
+
+`WGEntityCensusSystem.Flow` holds how many there are of each prototype right now, without a walk: every entity is
+counted in as it is made and out as it goes. It also has what came and went in the last whole minute, and the counts
+of the ten before. An entity made without a prototype joins it at the next census, when it can be named.
 
 ## Physics census
 
@@ -29,6 +34,9 @@ by the solver each tick without saying what they were.
   - sleep disabled, touching a contact, jointed
   - grid, mob, projectile, ship shield, piloted hull, and piloted hull at rest
   - off any grid, on a map whose own grid is the ground (planets), on no map, paused
+  - far: no player's entity, ghosts included, within `wg.census.physics_far_range` (96 m) of the body's bounds;
+    moving far and piloted far are subsets. If moving far is a small share of moving, pausing what nobody is near
+    (grid stasis) saves little physics.
 - Gauge: `wg_physics_awake{bucket}`.
 - Log: one `Awake census` line every `wg.census.physics_log_every` counts (10, so every five minutes), with the
   buckets and the ten prototypes that move most.
@@ -58,6 +66,7 @@ pause: a powered player ship, for one, might have to stay awake.
 - [`Content.Server/_WG/EntityCensus/WGIdleGridSystem.cs`](WGIdleGridSystem.cs)
 - [`Content.Server/_WG/EntityCensus/WGPhysicsCensusCommand.cs`](WGPhysicsCensusCommand.cs)
 - [`Content.Server/_WG/EntityCensus/WGPhysicsCensusSystem.cs`](WGPhysicsCensusSystem.cs)
+- [`Content.Server/_WG/EntityCensus/WGPrototypeFlow.cs`](WGPrototypeFlow.cs)
 
 ### Integration tests
 

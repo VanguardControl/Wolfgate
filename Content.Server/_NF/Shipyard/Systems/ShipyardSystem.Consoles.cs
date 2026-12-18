@@ -162,6 +162,9 @@ public sealed partial class ShipyardSystem : SharedShipyardSystem
 
         var name = vessel.Name;
 
+        if (voucher is null && WgHullLocked(shipyardConsoleUid, player, vessel, component)) // WOLFGATE(Contracts): faction flagships wait for standing with the faction's board, unless a voucher already paid for one
+            return; // WOLFGATE(Contracts)
+
         if (vessel.Price <= 0)
             return;
 
@@ -436,7 +439,7 @@ public sealed partial class ShipyardSystem : SharedShipyardSystem
             WGCreateBuyerRecord(shuttleStation.Value, targetId, player);
         // WOLFGATE END
         _records.Synchronize(shuttleStation!.Value);
-        // WOLFGATE(LiveFixes): a market outpost's console sells ships but keeps no records
+        // WOLFGATE(LiveFixes): a ship console can stand on a station that keeps no crew records
         // _records.Synchronize(station);
         if (HasComp<StationRecordsComponent>(station)) _records.Synchronize(station);
 
@@ -587,6 +590,7 @@ public sealed partial class ShipyardSystem : SharedShipyardSystem
             _records.Synchronize(stationUid);
         }
 
+        _wgStasis.Wake(shuttleUid); // WOLFGATE(ColdStorage): the sale prechecks look at the hull's items, which are paused in stasis
         var shuttleName = ToPrettyString(shuttleUid); // Grab the name before it gets 1984'd
 
         // Check for shipyard blacklisting components
@@ -1293,7 +1297,9 @@ public sealed partial class ShipyardSystem : SharedShipyardSystem
         var shipName = GetFullName(deed);
 
         // Remove the deed component from the ID card
+        var wgUnassigned = new _WG.Shipyard.ShipDeedUnassignedEvent(deed.ShuttleUid.Value, player); // WOLFGATE(RoundSetup): read before the deed goes
         RemComp<ShuttleDeedComponent>(targetId);
+        RaiseLocalEvent(ref wgUnassigned); // WOLFGATE(RoundSetup): a crew lets go of a ship its owner unassigned
 
         // Set the cooldown
         cooldown.NextUnassignTime = currentTime + cooldown.CooldownDuration;
