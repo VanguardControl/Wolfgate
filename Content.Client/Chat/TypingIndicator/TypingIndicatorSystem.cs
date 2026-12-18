@@ -13,6 +13,7 @@ public sealed partial class TypingIndicatorSystem : SharedTypingIndicatorSystem
     [Dependency] private IGameTiming _time = default!;
     [Dependency] private IPlayerManager _playerManager = default!;
     [Dependency] private IConfigurationManager _cfg = default!;
+    [Dependency] private SharedAppearanceSystem _wgAppearance = default!; // WOLFGATE(Performance)
 
     private readonly TimeSpan _typingTimeout = TimeSpan.FromSeconds(2);
     private TimeSpan _lastTextChange;
@@ -96,10 +97,17 @@ public sealed partial class TypingIndicatorSystem : SharedTypingIndicatorSystem
             state = TypingIndicatorState.None; // WOLFGATE(HideTyping)
 
         // WOLFGATE(Performance) START: every key pressed in chat sent the same state again
-        if (_wgSent == (_playerManager.LocalEntity.Value, state))
+        // Sent again all the same if the indicator shows something else, as after the server cleared it.
+        var body = _playerManager.LocalEntity.Value;
+        var shown = TypingIndicatorState.None;
+        if (TryComp(body, out AppearanceComponent? look)
+            && _wgAppearance.TryGetData<TypingIndicatorState>(body, TypingIndicatorVisuals.State, out var applied, look))
+            shown = applied;
+
+        if (_wgSent == (body, state) && shown == state)
             return;
 
-        _wgSent = (_playerManager.LocalEntity.Value, state);
+        _wgSent = (body, state);
         // WOLFGATE END
 
         // send a networked event to server

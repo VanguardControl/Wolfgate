@@ -19,6 +19,7 @@ using Content.Shared.Power.Components;
 using Content.Shared.Power.EntitySystems;
 using Robust.Shared.Containers;
 using Robust.Shared.Map;
+using Robust.Shared.Network; // WOLFGATE(Performance)
 using Robust.Shared.Physics.Events;
 using Robust.Shared.Timing;
 
@@ -30,6 +31,7 @@ public sealed partial class RoboticArmSystem : EntitySystem
     [Dependency] private AutomationFilterSystem _filter = default!;
     [Dependency] private CollisionWakeSystem _wake = default!;
     [Dependency] private IGameTiming _timing = default!;
+    [Dependency] private INetManager _wgNet = default!; // WOLFGATE(Performance)
     [Dependency] private SharedMapSystem _map = default!;
     [Dependency] private ItemSlotsSystem _slots = default!;
     [Dependency] private SharedAppearanceSystem _appearance = default!;
@@ -332,7 +334,11 @@ public sealed partial class RoboticArmSystem : EntitySystem
         var found = EntityUid.Invalid;
         // WOLFGATE(Performance) START: a pile the destination won't take was checked whole by every arm twice a second
         // for (var i = count - 1; i >= 0; i--)
-        var wgStart = ent.Comp.WgNextInput >= 0 && ent.Comp.WgNextInput < count ? ent.Comp.WgNextInput : count - 1;
+        // Only the server knows how far through a large pile it is, so the client waits for its pick.
+        if (count > WgInputsPerLook && _wgNet.IsClient)
+            return false;
+
+        var wgStart = count > WgInputsPerLook && ent.Comp.WgNextInput >= 0 && ent.Comp.WgNextInput < count ? ent.Comp.WgNextInput : count - 1;
         var wgLooks = Math.Min(count, WgInputsPerLook);
         ent.Comp.WgNextInput = wgLooks < count ? (wgStart - wgLooks + count) % count : -1;
         for (var wgLook = 0; wgLook < wgLooks; wgLook++)

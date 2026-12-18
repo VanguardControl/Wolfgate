@@ -79,6 +79,9 @@ public sealed partial class WGContractSystem : EntitySystem
     private readonly Dictionary<WGContractHolder, int> _owed = new();
     private readonly Dictionary<WGContractHolder, List<WGContract>> _history = new();
     private readonly Dictionary<string, TimeSpan> _nextOffer = new();
+
+    /// <summary>When a contractor whose last roll gave no offer tries again. Apart from refills, which hold a first look.</summary>
+    private readonly Dictionary<string, TimeSpan> _offerRetry = new();
     private int _nextId = 1;
     private TimeSpan _nextCheck;
     private TimeSpan _nextOffers;
@@ -138,6 +141,7 @@ public sealed partial class WGContractSystem : EntitySystem
         _shortHandedHelped.Clear();
         _mapContext = null;
         _nextOffer.Clear();
+        _offerRetry.Clear();
         _offerQueue.Clear();
         _chapterQueue.Clear();
         _departures.Clear();
@@ -679,7 +683,8 @@ public sealed partial class WGContractSystem : EntitySystem
     /// <summary>Posts one offer for a contractor with room for it on the board.</summary>
     private void FillOffers(WGContractorPrototype contractor, TimeSpan now)
     {
-        if (now < _nextOffer.GetValueOrDefault(contractor.ID) || BoardStation() is not { } board)
+        if (now < _nextOffer.GetValueOrDefault(contractor.ID) || now < _offerRetry.GetValueOrDefault(contractor.ID)
+            || BoardStation() is not { } board)
             return;
 
         var homes = ContractorHomes();
@@ -695,7 +700,7 @@ public sealed partial class WGContractSystem : EntitySystem
         if (RollOffer(contractor, homes, board, _players.PlayerCount, now) is not { } offer)
         {
             // Each failed roll searched the sector for a site, so it isn't repeated every pass.
-            _nextOffer[contractor.ID] = now + OfferRetry;
+            _offerRetry[contractor.ID] = now + OfferRetry;
             return;
         }
 
