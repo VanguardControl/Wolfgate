@@ -5,11 +5,13 @@ using System.Linq;
 using System.Numerics;
 using System.Text.RegularExpressions;
 using Content.Client._WG.Wolfmed.Overlays;
+using Content.Client.Explosion;
 using Content.Server._WG.WolfChem.Narcotics;
 using Content.Server.EntityEffects.Effects;
 using Content.Shared._WG.Avali.Feathers;
 using Content.Shared._WG.Wolfmed.Consciousness;
 using Content.Shared.Chemistry.Reagent;
+using Content.Shared.Explosion.Components;
 using Content.Shared.Materials.OreSilo;
 using Content.Shared.Movement.Components;
 using Content.Shared.Movement.Events;
@@ -59,6 +61,51 @@ public sealed class WGFeedbackBatch1218NightTest
     public void StandingBodiesDoNotSway(WolfmedConsciousness state, bool arrest, bool sways)
     {
         Assert.That(WolfmedDyingEffectsSystem.Sways(state, arrest), Is.EqualTo(sways));
+    }
+
+    /// <summary>Report 2454: an explosion's light goes with it, whichever of its components the engine removes first.</summary>
+    [TestCase(false)]
+    [TestCase(true)]
+    public async Task ExplosionLightsGoOut(bool texturesFirst)
+    {
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings { Connected = true });
+        var map = await pair.CreateTestMap();
+        await pair.RunTicksSync(5);
+        var client = pair.Client;
+        var em = client.EntMan;
+        EntityUid blast = default;
+
+        int Lights()
+        {
+            var count = 0;
+            var query = em.AllEntityQueryEnumerator<MetaDataComponent>();
+            while (query.MoveNext(out var meta))
+            {
+                if (meta.EntityPrototype?.ID == "ExplosionLight" && meta.EntityLifeStage < EntityLifeStage.Terminating)
+                    count++;
+            }
+
+            return count;
+        }
+
+        await client.WaitAssertion(() =>
+        {
+            blast = em.Spawn(null, MapCoordinates.Nullspace);
+            var visuals = em.ComponentFactory.GetComponent<ExplosionVisualsComponent>();
+            visuals.Epicenter = map.MapCoords;
+            visuals.ExplosionType = "Default";
+            visuals.Intensity = new List<float> { 1f, 1f };
+            em.AddComponent(blast, visuals);
+            Assert.That(Lights(), Is.EqualTo(1), "Precondition: the explosion lights up.");
+
+            if (texturesFirst)
+                em.RemoveComponent<ExplosionVisualsTexturesComponent>(blast);
+            em.DeleteEntity(blast);
+        });
+        await pair.RunTicksSync(2);
+        await client.WaitAssertion(() => Assert.That(Lights(), Is.Zero, "The explosion's light stayed on."));
+
+        await pair.CleanReturnAsync();
     }
 
     /// <summary>Report 2327: a drink that makes a drug doesn't make it far faster than the blood clears it.</summary>

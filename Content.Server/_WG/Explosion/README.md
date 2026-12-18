@@ -39,6 +39,9 @@ ring, `shockwave.swsl`).
 
 ## Non-modular edits
 
+- [`Content.Client/Explosion/ExplosionOverlaySystem.cs`](../../../Content.Client/Explosion/ExplosionOverlaySystem.cs)
+  - deletes the light whichever component goes first
+  - engine v299 removes a deleted entity's components in reverse name order, so this one
 - [`Content.Server/Explosion/EntitySystems/ExplosionSystem.cs`](../../Explosion/EntitySystems/ExplosionSystem.cs): lets the shockwave push shove entities out from the epicentre.
 
 <!-- WOLFGATE-GENERATED END -->
