@@ -281,16 +281,20 @@ public sealed class WolfmedCombatRecoveryTest : WolfmedGameTest
             Assert.That(vitals.PainFaintUntil, Is.GreaterThan(deadline ?? SGameTiming.CurTime));
         });
 
-    /// <summary>A fire going out does not turn the pain it already caused into a fresh injury; pain added later is one.</summary>
+    /// <summary>A fire going out neither extends a faint nor starts another after waking; a new wound still does it.</summary>
     [TestCase(true)]
     [TestCase(false)]
-    public Task FireGoingOutIsNotAFreshInjury(bool duringFaint) =>
+    public Task FireGoingOutIsNoFreshInjury(bool duringFaint) =>
         WithPatient("MobHuman", (s, body, _) =>
         {
+            var wounds = SEntMan.System<WoundSystem>();
             var flammable = SEntMan.System<FlammableSystem>();
-            flammable.SetFireStacks(body, 5, ignite: true);
             var pain = SEntMan.System<PainSystem>();
-            pain.SetPain(s.Part(body, BodyPartType.Torso), 100);
+            var torso = s.Part(body, BodyPartType.Torso);
+            var bruise = wounds.CreateOrMergeWound(torso, "BluntWound", 20);
+            Assert.That(bruise, Is.Not.Null);
+            flammable.SetFireStacks(body, 5, ignite: true);
+            pain.SetPain(torso, 100);
             pain.SetPain(s.Part(body, BodyPartType.Head), 100);
             var vitals = s.Vitals(body);
             Assert.That(vitals.PainFaintUntil, Is.Not.Null);
@@ -306,16 +310,13 @@ public sealed class WolfmedCombatRecoveryTest : WolfmedGameTest
             var deadline = vitals.PainFaintUntil;
             pain.SetPain(s.Part(body, BodyPartType.Arm, BodyPartSymmetry.Left), 60);
             s.Consciousness.Refresh(body);
-            Assert.That(vitals.PainFaintUntil, Is.EqualTo(deadline), "burning alone counted as a fresh injury.");
-
             flammable.Extinguish(body);
             s.Consciousness.Refresh(body);
-            Assert.That(vitals.PainFaintUntil, Is.EqualTo(deadline), "the fire going out counted as a fresh injury.");
+            Assert.That(vitals.PainFaintUntil, Is.EqualTo(deadline), "The fire going out counted as an injury.");
 
-            pain.SetPain(s.Part(body, BodyPartType.Arm, BodyPartSymmetry.Right), 60);
+            wounds.ChangeSeverity(bruise!.Value, 10);
             s.Consciousness.Refresh(body);
-            Assert.That(vitals.PainFaintUntil, Is.GreaterThan(deadline ?? SGameTiming.CurTime),
-                "major new pain after the fire did not count.");
+            Assert.That(vitals.PainFaintUntil, Is.GreaterThan(deadline ?? SGameTiming.CurTime), "A new wound no longer faints.");
         });
 
     [Test]
