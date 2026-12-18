@@ -381,6 +381,7 @@ namespace Content.Server.Administration.Systems
         private async void OnWebhookChanged(string url)
         {
             _webhookUrl = url;
+            _webhookData = null; // WOLFGATE(LiveFixes): the old webhook's channel isn't the new one's
 
             RaiseNetworkEvent(new BwoinkDiscordRelayUpdated(!string.IsNullOrWhiteSpace(url)));
 
@@ -394,7 +395,10 @@ namespace Content.Server.Administration.Systems
             {
                 // TODO: Ideally, CVar validation during setting should be better integrated
                 Log.Warning("Webhook URL does not appear to be valid. Using anyways...");
-                await GetWebhookData(url); // Frontier - Support for Custom URLS, we still want to see if theres Webhook data available
+                // WOLFGATE(LiveFixes) START: kept, as the links to an ahelp's embed are built from it
+                // await GetWebhookData(url); // Frontier - Support for Custom URLS, we still want to see if theres Webhook data available
+                _webhookData = await GetWebhookData(url);
+                // WOLFGATE END
                 return;
             }
 
@@ -405,7 +409,10 @@ namespace Content.Server.Administration.Systems
             }
 
             // Fire and forget
-            await GetWebhookData(url); // Frontier - Support for Custom URLS
+            // WOLFGATE(LiveFixes) START: kept, as the links to an ahelp's embed are built from it
+            // await GetWebhookData(url); // Frontier - Support for Custom URLS
+            _webhookData = await GetWebhookData(url);
+            // WOLFGATE END
         }
 
         private async Task<WebhookData?> GetWebhookData(string url)

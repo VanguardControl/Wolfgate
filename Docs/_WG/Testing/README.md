@@ -53,6 +53,11 @@ branchy single-threaded .NET per pair).
 ## Non-modular edits
 
 - [`.gitignore`](../../../.gitignore): NUnit results written by Tools/_WG/Testing/test.ps1
+- [`Content.IntegrationTests/Tests/CargoTest.cs`](../../../Content.IntegrationTests/Tests/CargoTest.cs): runs again
+- [`Content.IntegrationTests/Tests/GameRules/FailAndStartPresetTest.cs`](../../../Content.IntegrationTests/Tests/GameRules/FailAndStartPresetTest.cs): runs again
+- [`Content.IntegrationTests/Tests/Internals/AutoInternalsTests.cs`](../../../Content.IntegrationTests/Tests/Internals/AutoInternalsTests.cs): runs again
+- [`Content.IntegrationTests/Tests/Minds/GhostTests.cs`](../../../Content.IntegrationTests/Tests/Minds/GhostTests.cs): runs again
 - [`Content.IntegrationTests/Tests/PrototypeTests/PrototypeTests.cs`](../../../Content.IntegrationTests/Tests/PrototypeTests/PrototypeTests.cs): four independent two-minute tests, otherwise a serial five-minute tail of the whole run
+- [`Content.IntegrationTests/Tests/StoreTests.cs`](../../../Content.IntegrationTests/Tests/StoreTests.cs): runs again
 
 <!-- WOLFGATE-GENERATED END -->
