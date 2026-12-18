@@ -2,6 +2,7 @@
 using System.Collections.Generic;
 using System.Linq;
 using System.Numerics;
+using Content.IntegrationTests.Tests._WG.MappingMode;
 using Content.Server._WG.MappingTools;
 using Content.Shared._WG.MappingTools;
 using Content.Shared.Atmos;
@@ -216,6 +217,56 @@ public sealed class MappingToolsTest
                 Assert.That(anchored.MoveNext(out var restored), Is.True, "The erased fixture comes back.");
                 Assert.That(entMan.GetComponent<MetaDataComponent>(restored!.Value).EntityPrototype?.ID, Is.EqualTo("WGMappingToolsTestFixture"));
             });
+        });
+
+        await pair.CleanReturnAsync();
+    }
+
+    /// <summary>
+    /// A tile changed by something else earlier in the same tick is what undoing a placement over it restores.
+    /// </summary>
+    [Test]
+    public async Task PlacementUndoKeepsEarlierChange()
+    {
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings { Connected = true, Dirty = true });
+        var server = pair.Server;
+        var entMan = server.EntMan;
+        var tileDefs = server.ResolveDependency<ITileDefinitionManager>();
+        var testMap = await pair.CreateTestMap();
+
+        var mapSys = entMan.System<MapSystem>();
+        var tools = entMan.System<MappingToolsSystem>();
+        var session = pair.Player!;
+        var grid = testMap.Grid;
+        var cell = new Vector2i(1, 0);
+        var coords = new EntityCoordinates(grid, new Vector2(1.5f, 0.5f));
+
+        int TileAt() => mapSys.TryGetTileRef(grid, grid, cell, out var tile) ? tile.Tile.TypeId : 0;
+
+        await server.WaitPost(() =>
+        {
+            mapSys.SetTile(grid, grid, cell, new Tile(tileDefs["Plating"].TileId));
+
+            // The engine ignores placements from a player without an entity.
+            if (session.AttachedEntity == null)
+                server.PlayerMan.SetAttachedEntity(session, entMan.SpawnEntity(null, coords));
+        });
+        await pair.RunTicksSync(2);
+
+        await server.WaitAssertion(() =>
+        {
+            var steel = tileDefs["FloorSteel"].TileId;
+            var white = tileDefs["FloorWhite"].TileId;
+            mapSys.SetTile(grid, grid, cell, new Tile(steel));
+            WGMappingModeTestUtil.RaiseAs(entMan, session, new RequestPlaceTilesEvent
+            {
+                TileType = white,
+                Coordinates = new List<NetCoordinates> { entMan.GetNetCoordinates(coords) },
+            });
+            Assert.That(TileAt(), Is.EqualTo(white), "The placement goes through.");
+
+            tools.StepHistory(session, redo: false);
+            Assert.That(TileAt(), Is.EqualTo(steel));
         });
 
         await pair.CleanReturnAsync();

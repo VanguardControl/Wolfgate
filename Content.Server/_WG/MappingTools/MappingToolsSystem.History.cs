@@ -11,6 +11,7 @@ using Robust.Shared.Placement;
 using Robust.Shared.Player;
 using Robust.Shared.Timing;
 using Robust.Shared.Utility;
+using EnginePlacementSystem = Robust.Server.Placement.PlacementSystem;
 
 namespace Content.Server._WG.MappingTools;
 
@@ -33,8 +34,8 @@ public sealed partial class MappingToolsSystem
     private readonly Dictionary<ICommonSession, History> _histories = new();
 
     /// <summary>
-    /// Tile changes seen this tick by grid and cell, claimed by the <see cref="PlacementTileEvent"/> the engine raises
-    /// right after its own.
+    /// Tile changes by grid and cell since the last update or tile placement request, claimed by the
+    /// <see cref="PlacementTileEvent"/> the engine raises right after its own.
     /// </summary>
     private readonly Dictionary<(EntityUid Grid, Vector2i Indices), MappingTileChange> _tileChanges = new();
 
@@ -48,6 +49,7 @@ public sealed partial class MappingToolsSystem
     private void InitializeHistory()
     {
         SubscribeLocalEvent<TileChangedEvent>(OnTileChanged);
+        SubscribeNetworkEvent<RequestPlaceTilesEvent>(OnPlaceTilesRequest, before: [typeof(EnginePlacementSystem)]);
         SubscribeLocalEvent<PlacementTileEvent>(OnPlacementTile);
         SubscribeLocalEvent<PlacementEntityEvent>(OnPlacementEntity);
         SubscribeNetworkEvent<RequestDecalPlacementEvent>(OnDecalPlacement, before: [typeof(DecalSystem)]);
@@ -352,6 +354,14 @@ public sealed partial class MappingToolsSystem
             var old = _tileChanges.TryGetValue(key, out var earlier) ? earlier.Old : change.OldTile;
             _tileChanges[key] = new MappingTileChange(ev.Entity, change.GridIndices, old, change.NewTile);
         }
+    }
+
+    /// <summary>
+    /// Forgets earlier tile changes, so undoing this placement restores the tiles it replaced and not older ones.
+    /// </summary>
+    private void OnPlaceTilesRequest(RequestPlaceTilesEvent ev, EntitySessionEventArgs args)
+    {
+        _tileChanges.Clear();
     }
 
     private void OnPlacementTile(PlacementTileEvent ev)
