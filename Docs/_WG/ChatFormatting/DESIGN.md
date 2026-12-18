@@ -181,7 +181,7 @@ The existing Reduced Motion setting holds all letters still and the rainbow fixe
 
 ## Composer
 
-Beside Bold, Italic and Small:
+Beside Bold, Italic and Small, in one row of icon buttons with their names in the tooltips:
 
 - **Color**, **Gradient** and **Effect** buttons that wrap the selection, or add a pair to type between, as the
   existing buttons do. Pressing one again on styled text takes it off.

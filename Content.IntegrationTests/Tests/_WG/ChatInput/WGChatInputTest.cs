@@ -324,6 +324,15 @@ public sealed class WGChatInputTest
             composer.OpenCentered();
             composer.Editor.CursorPosition = new TextEdit.CursorPos(7, TextEdit.LineBreakBias.Top);
             composer.Editor.SelectionStart = new TextEdit.CursorPos(2, TextEdit.LineBreakBias.Top);
+            // The buttons are icons in one row with the channel list, so each needs a tooltip to name it.
+            Assert.That(composer.FormatButtons, Has.Count.EqualTo(6));
+            foreach (var button in composer.FormatButtons)
+            {
+                Assert.That(button.Parent, Is.SameAs(composer.ReachPicker.Parent), "A formatting button is on another row.");
+                Assert.That(button.ToolTip, Is.Not.Null.And.Not.Empty);
+                Assert.That(button.Disabled, Is.False, "Local takes formatting.");
+            }
+
             composer.ToggleStyle("color", "#ff0000");
             Assert.That(composer.PreviewMarkup, Does.Contain("[wgstyle="), "The preview didn't show the colour.");
             Assert.That(composer.PreviewMarkup, Does.Not.Contain("[color=#ff0000]"), "The preview shows the tag.");

@@ -15,12 +15,9 @@ cmd-chatstyleblock-failed = The change wasn't saved. The cause is in the log.
 cmd-chatstyleblock-blocked = { $player } can no longer style their chat. Their messages go out as plain text.
 cmd-chatstyleblock-unblocked = { $player } can style their chat again.
 
-wg-chat-compose-color = Color
-wg-chat-compose-color-tooltip = Opens a color picker. Apply colors the selected text, and applying the same color again takes it off. With nothing selected, it adds a pair of tags to type between.
-wg-chat-compose-gradient = Gradient
-wg-chat-compose-gradient-tooltip = Opens a picker for 2 to 8 colors that blend across the selected text.
-wg-chat-compose-effect = Effect
-wg-chat-compose-effect-tooltip = Rainbow and moving text. Pick one for the selected text, or pick it again to take it off.
+wg-chat-compose-color-tooltip = Color. Opens a color picker. Apply colors the selected text, and applying the same color again takes it off. With nothing selected, it adds a pair of tags to type between.
+wg-chat-compose-gradient-tooltip = Gradient. Opens a picker for 2 to 8 colors that blend across the selected text.
+wg-chat-compose-effect-tooltip = Effect. Rainbow and moving text. Pick one for the selected text, or pick it again to take it off.
 
 wg-chat-style-color-title = Text Color
 wg-chat-style-gradient-title = Text Gradient

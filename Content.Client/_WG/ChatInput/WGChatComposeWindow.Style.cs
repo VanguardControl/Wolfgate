@@ -1,7 +1,6 @@
 using System.Linq;
 using System.Numerics;
 using Content.Client._WG.ChatFormatting;
-using Content.Client.Stylesheets;
 using Content.Shared._WG.ChatFormatting;
 using Content.Shared._WG.ChatInput;
 using Robust.Client.UserInterface;
@@ -26,41 +25,16 @@ public sealed partial class WGChatComposeWindow
     private WGStylePickerWindow? _gradientPicker;
     private Popup? _effects;
 
-    /// <summary>The row of style buttons under the toolbar.</summary>
-    private Control StyleRow()
-    {
-        var effect = StyleButton("effect", StyleBase.ButtonOpenLeft, ShowEffects);
-        return new BoxContainer
-        {
-            Orientation = BoxContainer.LayoutOrientation.Horizontal,
-            Children =
-            {
-                StyleButton("color", StyleBase.ButtonOpenRight, _ => ShowColors()),
-                StyleButton("gradient", StyleBase.ButtonOpenBoth, _ => ShowGradients()),
-                effect,
-            },
-        };
-    }
-
-    private Button StyleButton(string key, string styleClass, Action<Control> pressed)
-    {
-        var button = new Button
-        {
-            Text = Loc.GetString($"wg-chat-compose-{key}"),
-            ToolTip = Loc.GetString($"wg-chat-compose-{key}-tooltip"),
-            MinWidth = 64,
-            StyleClasses = { styleClass },
-        };
-        button.OnPressed += _ => pressed(button);
-        _formatButtons.Add(button);
-        return button;
-    }
+    /// <summary>The colours last applied, shown on the color and gradient buttons.</summary>
+    private readonly WGColorSwatch _colorSwatch = new(_lastColor);
+    private readonly WGColorSwatch _gradientSwatch = new(_lastGradient);
 
     private void ShowColors()
     {
         _colorPicker ??= MakePicker("wg-chat-style-color-title", 1, 1, _lastColor, colors =>
         {
             _lastColor = colors;
+            _colorSwatch.Colors = colors;
             ToggleStyle(WGChatStyle.ColorTag, WGChatStyle.Hex(colors[0]));
         });
         _colorPicker.OpenCentered();
@@ -71,6 +45,7 @@ public sealed partial class WGChatComposeWindow
         _gradientPicker ??= MakePicker("wg-chat-style-gradient-title", 2, WGChatStyle.MaxGradientColors, _lastGradient, colors =>
         {
             _lastGradient = colors;
+            _gradientSwatch.Colors = colors;
             ToggleStyle(WGChatStyle.GradientTag, string.Join(",", colors.Select(WGChatStyle.Hex)));
         });
         _gradientPicker.OpenCentered();
