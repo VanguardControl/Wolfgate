@@ -12936,3 +12936,57 @@ Entries:
   id: 100787
   time: '2026-12-18T17:54:44.0000000+00:00'
   url: https://github.com/VanguardControl/Wolfgate/pull/1121
+- author: Happyowl93
+  changes:
+    - type: Tweak
+      message: >-
+        NPC ship crews fight with the new mob AI. They take cover, hear gunfire,
+        remember where they last saw you, and get out of fire and vacuum.
+    - type: Add
+      message: NPC crews pick up ammo, guns, grenades and medicine during a fight.
+    - type: Tweak
+      message: >-
+        NPC crew chores, bartending, cooking and medics were rebuilt and should
+        get stuck less.
+  id: 100788
+  time: '2026-12-18T18:13:49.0000000+00:00'
+  url: https://github.com/VanguardControl/Wolfgate/pull/1084
+- author: ImogenOC
+  changes:
+    - type: Add
+      message: >-
+        A tick box on the underwear pages of the Markings tab shows your
+        underwear on a custom body.
+    - type: Fix
+      message: >-
+        Ships can dock at the Anvilhold Drydock and the Blackanvil Chop-Shop
+        from the helm.
+    - type: Fix
+      message: >-
+        Taking a SmartArmory or SmartFridge apart drops its contents instead of
+        deleting them.
+    - type: Fix
+      message: >-
+        The Markings tab no longer pushes the preview out of the window for
+        characters with a custom body.
+  id: 100789
+  time: '2026-12-18T18:19:23.0000000+00:00'
+  url: https://github.com/VanguardControl/Wolfgate/pull/1200
+- author: Sushiburger
+  changes:
+    - type: Fix
+      message: >-
+        Fixed energy weapon projectiles improperly displaying between firing
+        modes.
+  id: 100790
+  time: '2026-12-18T18:31:58.0000000+00:00'
+  url: https://github.com/VanguardControl/Wolfgate/pull/1199
+- author: Layla-Veridian
+  changes:
+    - type: Add
+      message: >-
+        Added the maid hardsuit, a basic hardsuit with an apron and a helmet
+        lamp. Pick it in the loadout or buy it from an EVA vendor.
+  id: 100791
+  time: '2026-12-18T20:19:55.0000000+00:00'
+  url: https://github.com/VanguardControl/Wolfgate/pull/1161
