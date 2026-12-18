@@ -143,6 +143,10 @@ public sealed partial class WolfmedConsciousnessComponent : Component
     /// <summary>Physical trauma at the faint transition, to separate new hits from ongoing fire.</summary>
     public float FaintTraumaBaseline;
 
+    /// <summary>Server: summed pain when the body was last seen burning since the faint transition, so fire pain stays old once the fire is out.</summary>
+    [ViewVariables]
+    public float FaintFirePain;
+
     /// <summary>Server: only a significant fresh increase bypasses this deadline.</summary>
     [ViewVariables]
     public TimeSpan PainFaintCooldownUntil;

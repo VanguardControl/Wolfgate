@@ -541,10 +541,15 @@ public sealed partial class WolfmedConsciousnessSystem : SharedWolfmedConsciousn
         var line = pain.SoftPainCap.Float() * _painOut;
         var blocked = _relief.LiftsUnconscious(body.Owner) ||
                       _relief.EndsFaint(body.Owner) && summed - _relief.GetStrongRelief(body.Owner) < line;
-        var rise = summed >= comp.PainFaintBaseline + MathF.Max(1f, _faintRise);
-        // Burns can raise both pain and fluid loss without a new physical injury.
+        var riseNeeded = MathF.Max(1f, _faintRise);
+        var rise = summed >= comp.PainFaintBaseline + riseNeeded;
+        // Burns can raise both pain and fluid loss without a new physical injury. What the fire added stays old after
+        // it goes out, so only pain past that counts.
+        var burning = TryComp(body, out FlammableComponent? fire) && fire.OnFire;
+        if (burning)
+            comp.FaintFirePain = summed;
         var freshInjury = rise && (woundSeverity > comp.FaintTraumaBaseline ||
-                                   !TryComp(body, out FlammableComponent? fire) || !fire.OnFire);
+                                   !burning && summed >= comp.FaintFirePain + riseNeeded);
 
         if (comp.PainFaintUntil is { } until)
         {
@@ -564,6 +569,7 @@ public sealed partial class WolfmedConsciousnessSystem : SharedWolfmedConsciousn
             comp.PainFaintStart = null;
             comp.PainFaintBaseline = summed;
             comp.FaintTraumaBaseline = woundSeverity;
+            comp.FaintFirePain = 0f;
             comp.PainFaintCooldownUntil = now + TimeSpan.FromSeconds(MathF.Max(0f, _faintCooldown));
             comp.PainFaintArmed = false;
             return false;
@@ -580,6 +586,7 @@ public sealed partial class WolfmedConsciousnessSystem : SharedWolfmedConsciousn
 
         comp.PainFaintStart = now;
         comp.FaintTraumaBaseline = woundSeverity;
+        comp.FaintFirePain = 0f;
         comp.PainFaintBaseline = summed;
         var duration = mechanical ? StartReboot(comp) : _faintSeconds;
         comp.FaintExtended = false;
@@ -820,6 +827,7 @@ public sealed partial class WolfmedConsciousnessSystem : SharedWolfmedConsciousn
         comp.PainFaintArmed = true;
         comp.PainFaintBaseline = 0f;
         comp.FaintTraumaBaseline = 0f;
+        comp.FaintFirePain = 0f;
         comp.PainFaintCooldownUntil = TimeSpan.Zero;
         comp.HeadBlowUntil = null; // M3
         comp.HeadBlowStart = null;

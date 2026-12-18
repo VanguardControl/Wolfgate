@@ -281,6 +281,43 @@ public sealed class WolfmedCombatRecoveryTest : WolfmedGameTest
             Assert.That(vitals.PainFaintUntil, Is.GreaterThan(deadline ?? SGameTiming.CurTime));
         });
 
+    /// <summary>A fire going out does not turn the pain it already caused into a fresh injury; pain added later is one.</summary>
+    [TestCase(true)]
+    [TestCase(false)]
+    public Task FireGoingOutIsNotAFreshInjury(bool duringFaint) =>
+        WithPatient("MobHuman", (s, body, _) =>
+        {
+            var flammable = SEntMan.System<FlammableSystem>();
+            flammable.SetFireStacks(body, 5, ignite: true);
+            var pain = SEntMan.System<PainSystem>();
+            pain.SetPain(s.Part(body, BodyPartType.Torso), 100);
+            pain.SetPain(s.Part(body, BodyPartType.Head), 100);
+            var vitals = s.Vitals(body);
+            Assert.That(vitals.PainFaintUntil, Is.Not.Null);
+
+            vitals.PainFaintStart = SGameTiming.CurTime - TimeSpan.FromSeconds(1);
+            if (!duringFaint)
+            {
+                vitals.PainFaintUntil = SGameTiming.CurTime;
+                s.Consciousness.Refresh(body);
+                Assert.That(vitals.PainFaintUntil, Is.Null);
+            }
+
+            var deadline = vitals.PainFaintUntil;
+            pain.SetPain(s.Part(body, BodyPartType.Arm, BodyPartSymmetry.Left), 60);
+            s.Consciousness.Refresh(body);
+            Assert.That(vitals.PainFaintUntil, Is.EqualTo(deadline), "burning alone counted as a fresh injury.");
+
+            flammable.Extinguish(body);
+            s.Consciousness.Refresh(body);
+            Assert.That(vitals.PainFaintUntil, Is.EqualTo(deadline), "the fire going out counted as a fresh injury.");
+
+            pain.SetPain(s.Part(body, BodyPartType.Arm, BodyPartSymmetry.Right), 60);
+            s.Consciousness.Refresh(body);
+            Assert.That(vitals.PainFaintUntil, Is.GreaterThan(deadline ?? SGameTiming.CurTime),
+                "major new pain after the fire did not count.");
+        });
+
     [Test]
     public async Task RecoveryEndsBeforeNextRegularPoll()
     {
