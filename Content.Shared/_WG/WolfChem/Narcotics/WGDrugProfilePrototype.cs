@@ -86,7 +86,10 @@ public sealed partial class WGDrugProfilePrototype : IPrototype
     [DataField]
     public float DependenceGain;
 
-    /// <summary>The user is told nothing as its phases change, for a profile that only rides along with another drug.</summary>
+    /// <summary>
+    /// For a profile that only rides along with another drug: its traits apply, but the user is told nothing as its
+    /// phases change and it never counts as a high of its family.
+    /// </summary>
     [DataField]
     public bool Quiet;
 

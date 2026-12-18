@@ -1,6 +1,7 @@
 #nullable enable
 using System.Collections.Generic;
 using System.Numerics;
+using System.Threading;
 using Content.IntegrationTests.Pair;
 using Content.IntegrationTests.Tests._WG.Wolfmed;
 using Content.Server._EinsteinEngines.Language;
@@ -8,22 +9,28 @@ using Content.Server._WG.WolfChem.Narcotics;
 using Content.Server.Body.Components;
 using Content.Server.Body.Systems;
 using Content.Server.NPC;
+using Content.Server.NPC.Components;
 using Content.Server.NPC.HTN;
 using Content.Server.NPC.Pathfinding;
+using Content.Server.NPC.Systems;
 using Content.Shared._EinsteinEngines.Language.Components;
+using Content.Shared._WG.Barricades;
 using Content.Shared._WG.WolfChem.Narcotics;
 using Content.Shared._WG.Xenonids;
 using Content.Shared._WG.Xenonids.Hive;
 using Content.Shared._WG.Xenonids.Parasite;
+using Content.Shared.Chemistry.Components;
 using Content.Shared.Chemistry.EntitySystems;
 using Content.Shared.Chemistry.Reagent;
 using Content.Shared.CombatMode;
 using Content.Shared.Damage;
 using Content.Shared.Damage.Components;
 using Content.Shared.Damage.Prototypes;
+using Content.Shared.DoAfter;
 using Content.Shared.FixedPoint;
 using Content.Shared.Gravity;
 using Content.Shared.Hands.EntitySystems;
+using Content.Shared.NPC;
 using Content.Shared.Stunnable;
 using Content.Shared.Weapons.Melee;
 using Robust.Shared.GameObjects;
@@ -102,6 +109,9 @@ public sealed class WGFeedbackBatch1218XenoCallsTest : WolfmedGameTest
             SEntMan.RemoveComponent<HTNComponent>(parasite);
             Assert.That(SEntMan.System<SharedXenoParasiteSystem>().TryAttach((parasite, SEntMan.GetComponent<XenoParasiteComponent>(parasite)), human),
                 "The parasite didn't start to attach.");
+            Assert.That(SEntMan.HasComponent<ActiveDoAfterComponent>(parasite), "The parasite said it was attaching and wasn't.");
+            Assert.That(SEntMan.System<SharedXenoParasiteSystem>().TryAttach((parasite, SEntMan.GetComponent<XenoParasiteComponent>(parasite)), human),
+                Is.False, "A second attach started on top of the first.");
             Server.PlayerMan.SetAttachedEntity(ServerSession!, parasite);
         });
         Assert.That(await Until(() => SEntMan.GetComponent<InfectableComponent>(human).BeingInfected, 3f), Is.False,
@@ -169,6 +179,80 @@ public sealed class WGFeedbackBatch1218XenoCallsTest : WolfmedGameTest
             Assert.That(poly, Is.Not.Null, "The barricade's tile has no path data.");
             Assert.That(poly!.Data.Damage, Is.GreaterThan(0f), "A barricade registers no path damage.");
         });
+    }
+
+    /// <summary>#2228: wild xenos climb what they can and break the rest, and their paths are priced the same way.</summary>
+    [Test]
+    public async Task WildXenosSmashOnlyWhatTheyCannotClimbTest()
+    {
+        var map = await Floor(8);
+        EntityUid barricade = default;
+
+        PathfindingBreadcrumbFlag Flags(EntityCoordinates at) =>
+            SEntMan.System<PathfindingSystem>().GetPoly(at)?.Data.Flags ?? PathfindingBreadcrumbFlag.None;
+        var edge = new EntityCoordinates(map.Grid, 2.5f, 0.06f);
+
+        await Server.WaitPost(() =>
+        {
+            barricade = SEntMan.SpawnEntity("CMBarricadeMetal", At(map, 2));
+            SEntMan.SpawnEntity("WGMachineAutodoc", At(map, 4));
+            SEntMan.SpawnEntity("Table", At(map, 6));
+        });
+        await RunSeconds(2);
+
+        await Server.WaitAssertion(() =>
+        {
+            Assert.That(Flags(edge) & PathfindingBreadcrumbFlag.Climb, Is.Not.EqualTo(PathfindingBreadcrumbFlag.None), "A bare barricade can't be climbed.");
+            Assert.That(Flags(At(map, 6)) & PathfindingBreadcrumbFlag.Climb, Is.Not.EqualTo(PathfindingBreadcrumbFlag.None), "A table can't be climbed.");
+            Assert.That(Flags(At(map, 4)) & PathfindingBreadcrumbFlag.Climb, Is.EqualTo(PathfindingBreadcrumbFlag.None), "Paths lead over an autodoc.");
+
+            var wild = SEntMan.SpawnEntity("WGXenoDroneWild", At(map, 0));
+            var steering = new NPCSteeringComponent { Flags = PathFlags.Climbing | PathFlags.Smashing };
+            bool MustSmash(string id, int x) => SEntMan.System<NPCSteeringSystem>()
+                .WgMustSmash(wild, steering, new List<EntityUid> { SEntMan.SpawnEntity(id, At(map, x)) });
+            Assert.That(MustSmash("Table", 1), Is.False, "It smashes a table it could climb.");
+            Assert.That(MustSmash("WGMachineAutodoc", 1), "It waits to climb an autodoc, which lets nobody.");
+
+            var barbed = SEntMan.GetComponent<BarbedComponent>(barricade);
+#pragma warning disable RA0002 // Wired as a finished roll of wire does it.
+            barbed.IsBarbed = true;
+#pragma warning restore RA0002
+            var ev = new BarbedStateChangedEvent();
+            SEntMan.EventBus.RaiseLocalEvent(barricade, ref ev);
+            Assert.That(SEntMan.System<NPCSteeringSystem>().WgMustSmash(wild, steering, new List<EntityUid> { barricade }), "It waits to climb barbed wire.");
+        });
+        await RunSeconds(2);
+        await Server.WaitAssertion(() =>
+            Assert.That(Flags(edge) & PathfindingBreadcrumbFlag.Climb, Is.EqualTo(PathfindingBreadcrumbFlag.None), "Paths still lead over a wired barricade."));
+    }
+
+    /// <summary>#2228: a row of tables costs a climber that can also smash no more than one that can't.</summary>
+    [Test]
+    public async Task SmashingClimbersPayForTheClimbTest()
+    {
+        var map = await Floor(5);
+        Task<float?>? climbs = null, both = null;
+
+        await Server.WaitPost(() =>
+        {
+            for (var y = -1; y <= 1; y++)
+                SEntMan.SpawnEntity("Table", new EntityCoordinates(map.Grid, 2.5f, y + 0.5f));
+        });
+        await RunSeconds(2);
+        await Server.WaitPost(() =>
+        {
+            var wild = SEntMan.SpawnEntity("WGXenoDroneWild", At(map, 0));
+            SEntMan.RemoveComponent<HTNComponent>(wild);
+            Task<float?> Ask(PathFlags flags) =>
+                SEntMan.System<PathfindingSystem>().GetPathDistance(wild, At(map, 5), 0.5f, CancellationToken.None, flags);
+            climbs = Ask(PathFlags.Climbing);
+            both = Ask(PathFlags.Climbing | PathFlags.Smashing);
+        });
+        Assert.That(await Until(() => climbs!.IsCompleted && both!.IsCompleted, 10f), "The paths were never found.");
+
+        var price = await climbs!;
+        Assert.That(price, Is.Not.Null, "Nothing can climb over the tables.");
+        Assert.That(await both!, Is.EqualTo(price!.Value).Within(0.01f), "A climber that can smash pays to smash what it climbs.");
     }
 
     /// <summary>#2220: xenos speak and understand their own language, and start out in the crew's.</summary>
@@ -268,6 +352,26 @@ public sealed class WGFeedbackBatch1218XenoCallsTest : WolfmedGameTest
                 / SProtoMan.Index<ReagentPrototype>(reagent).Metabolisms!["Narcotic"].MetabolismRate.Float();
             Assert.That(Seconds(stabiliser), Is.EqualTo(200f).Within(1f));
             Assert.That(Seconds(stabiliser), Is.LessThan(Seconds("Desoxyephedrine")));
+        });
+    }
+
+    /// <summary>#2327: the pen's stabiliser resists stuns without counting as a stimulant high.</summary>
+    [Test]
+    public async Task StabiliserIsNoHighTest()
+    {
+        var map = await CreateTestMap();
+
+        await Server.WaitAssertion(() =>
+        {
+            var intoxication = SEntMan.System<WGIntoxicationSystem>();
+            var human = SEntMan.SpawnEntity("MobHuman", map.GridCoords);
+            Assert.That(SEntMan.System<BloodstreamSystem>().TryAddToChemicals(human, new Solution("WGCombatStabiliser", FixedPoint2.New(2))));
+            var drugs = SEntMan.EnsureComponent<WGIntoxicationComponent>(human);
+
+            intoxication.Tick(0f);
+            Assert.That(intoxication.HasTrait(human, WGDrugTrait.StunResistance), "The stabiliser resists no stuns.");
+            Assert.That(intoxication.IsFamilyHigh(human, WGDrugFamily.Stimulant), Is.False, "The stabiliser counts as a high.");
+            Assert.That(intoxication.FamilyPhase(drugs, WGDrugFamily.Stimulant), Is.EqualTo(WGDrugPhase.None));
         });
     }
 

@@ -22,7 +22,7 @@ for ethanol: the `Drunk` effect's `perUnitInBlood` holds the drunk timer at the 
 overdose one). Other upstream status effects from reagents (rainbows, muting, drowsiness, forced sleep) are held with
 `refresh: true` the same way, and `perUnitInBlood` on `GenericStatusEffect` scales the held time by the units left
 where a reagent's old length must stay (mute toxin, chloral hydrate, fentanyl); the recreational ones clear slower
-so they last as long as they used to. A profile marked `quiet` changes phase without a popup: the stimulant auto-injector's
+so they last as long as they used to. A profile marked `quiet` changes phase without a popup and never counts as a high of its family: the stimulant auto-injector's
 `WGCombatStabiliser` gives a light Crystal dose the heavy one's resistances for 200 seconds.
 `WGDependenceSystem` builds a per-family habit with tolerance and withdrawal, which only reaching the family's first tier ends; a meter above the withdrawal mark
 fades at a quarter of the rate, and five habit traits (stimulant, opioid, Halo, cannabis, nicotine) start a character dependent with a first fix in hand, a copied program stick for a neuroware host; cannabis and nicotine withdrawal stop at cravings. The client draws one overlay per family and tints incoming chat (`WGDrugChatSystem`) and changes world sounds (`WGDrugAudioSystem`);
