@@ -38,6 +38,7 @@ namespace Content.Client.Lobby.UI
             LeaveButton.OnPressed += _ => _consoleHost.ExecuteCommand("disconnect");
             OptionsButton.OnPressed += _ => UserInterfaceManager.GetUIController<OptionsUIController>().ToggleWindow();
             LoreBookButton.OnPressed += _ => UserInterfaceManager.GetUIController<WGLoreBookUIController>().Toggle(); // WOLFGATE(LoreBook)
+            WGCrewManifestButton.OnPressed += _ => IoCManager.Resolve<IEntityManager>().System<Content.Client._WG.LobbyManifest.WGLobbyManifestSystem>().Open(); // WOLFGATE(LobbyManifest)
 
             // WOLFGATE(Stylesheets) START: menu entry for character setup; un-readies first like LobbyState.OnSetupPressed
             CustomizeButton.OnPressed += _ =>
