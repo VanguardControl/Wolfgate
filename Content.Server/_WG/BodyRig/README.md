@@ -341,7 +341,7 @@ outfits on every body, and asserts that every garment comes out unchanged on the
 - [`Content.Client/Lobby/UI/CharacterPickerButton.xaml`](../../../Content.Client/Lobby/UI/CharacterPickerButton.xaml): a view that places what a custom body wears at anchors (xmlns:bodyRig above)
 - [`Content.Client/Lobby/UI/HumanoidProfileEditor.xaml`](../../../Content.Client/Lobby/UI/HumanoidProfileEditor.xaml)
   - opens the custom body builder (HumanoidProfileEditor.BodyRig.cs)
-  - says that a custom body shows none of these (HumanoidProfileEditor.BodyRig.cs)
+  - says that a custom body shows none of these; outside the scroll area it pushes the preview out of the window
   - what the custom body changes in play (HumanoidProfileEditor.BodyRig.cs)
 - [`Content.Client/Lobby/UI/HumanoidProfileEditor.xaml.cs`](../../../Content.Client/Lobby/UI/HumanoidProfileEditor.xaml.cs)
   - a custom body's anchors follow the preview's facing

@@ -1,4 +1,5 @@
 using System.Numerics;
+using Content.Client._WG.PixelShift;
 using Content.Shared._WG.Gags;
 using Content.Shared._WG.MeleeCombat;
 using Content.Shared.Camera;
@@ -128,6 +129,10 @@ public sealed partial class WGMeleeEffectsSystem : EntitySystem
     public override void Initialize()
     {
         base.Initialize();
+        // While the pixel shift is off the sprite. Moving the offset with it on left the shift behind on every turn.
+        UpdatesAfter.Add(typeof(WGPixelShiftRestoreSystem));
+        UpdatesBefore.Add(typeof(WGPixelShiftVisualsSystem));
+
         // From the server for others' effects, raised locally for the ones this client predicts.
         SubscribeAllEvent<WGMeleeEffectEvent>(OnEffect);
     }
