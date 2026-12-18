@@ -60,6 +60,7 @@ branchy single-threaded .NET per pair).
 - [`Content.IntegrationTests/Tests/PrototypeTests/PrototypeTests.cs`](../../../Content.IntegrationTests/Tests/PrototypeTests/PrototypeTests.cs): four independent two-minute tests, otherwise a serial five-minute tail of the whole run
 - [`Content.IntegrationTests/Tests/StoreTests.cs`](../../../Content.IntegrationTests/Tests/StoreTests.cs)
   - runs again
+  - enough for any listing the discounts may pick, some of which cost over 20
   - a component event only reaches engine events, so the store never got this
   - as above
 

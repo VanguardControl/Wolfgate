@@ -79,7 +79,9 @@ public sealed class StoreTests
             var mind = mindSystem.CreateMind(null);
             mindSystem.TransferTo(mind, human, mind: mind);
 
-            FixedPoint2 originalBalance = 20;
+            // WOLFGATE(Testing): enough for any listing the discounts may pick, some of which cost over 20
+            // FixedPoint2 originalBalance = 20;
+            FixedPoint2 originalBalance = 1000;
             uplinkSystem.AddUplink(human, originalBalance, null, true);
 
             var storeComponent = entManager.GetComponent<StoreComponent>(pda);

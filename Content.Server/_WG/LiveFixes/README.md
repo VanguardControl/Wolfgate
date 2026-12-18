@@ -7,6 +7,10 @@ row the other save removed, retries once against the rows that save left. `WGPro
 per character. Record console filters and a store's starting map are no longer saved, so a ship
 copy doesn't fail or point at something outside the ship.
 
+An admin's change to a player's bank balance that fails to save is taken back out of the cached profile, so running the
+command again doesn't apply it twice. Moving the ahelp relay to another webhook drops the old channel's message ids: an
+open ahelp is posted again in full to the new one.
+
 Cold damage goes through `WGColdDamage`. A cold threshold at or below 0 K (the "immune to cold" mobs) deals no cold
 damage, and a NaN or infinite multiplier deals none either; upstream's curve gave NaN for a mob cooled past a negative
 threshold, and `FixedPoint2` threw on it in the spawn-all test.
@@ -67,6 +71,8 @@ Lupine engine fork; see `Docs/_WG/Engine/README.md`.
 
 ### Server
 
+- [`Content.Server/_WG/LiveFixes/BankSystem.SaveUndo.cs`](BankSystem.SaveUndo.cs)
+- [`Content.Server/_WG/LiveFixes/ServerPreferencesManager.BankUndo.cs`](ServerPreferencesManager.BankUndo.cs)
 - [`Content.Server/_WG/LiveFixes/WGChameleonSourceCleanupSystem.cs`](WGChameleonSourceCleanupSystem.cs)
 - [`Content.Server/_WG/LiveFixes/WGColdDamage.cs`](WGColdDamage.cs)
 - [`Content.Server/_WG/LiveFixes/WGGrapplingHookCleanupSystem.cs`](WGGrapplingHookCleanupSystem.cs)
@@ -81,6 +87,7 @@ Lupine engine fork; see `Docs/_WG/Engine/README.md`.
 
 ### Integration tests
 
+- [`Content.IntegrationTests/Tests/_WG/LiveFixes/BankSaveFailureTest.cs`](../../../Content.IntegrationTests/Tests/_WG/LiveFixes/BankSaveFailureTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/LiveFixes/CharacterSaveTest.cs`](../../../Content.IntegrationTests/Tests/_WG/LiveFixes/CharacterSaveTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/LiveFixes/CprSoundLoopTest.cs`](../../../Content.IntegrationTests/Tests/_WG/LiveFixes/CprSoundLoopTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/LiveFixes/ShipCopySaveTest.cs`](../../../Content.IntegrationTests/Tests/_WG/LiveFixes/ShipCopySaveTest.cs)
@@ -128,8 +135,10 @@ Lupine engine fork; see `Docs/_WG/Engine/README.md`.
 - [`Content.Server/_NF/StationEvents/EventSystems/LinkedLifecycleGridSystem.cs`](../../_NF/StationEvents/EventSystems/LinkedLifecycleGridSystem.cs): observers and other mobs that can't pull have no puller
 - [`Content.Server/Administration/Commands/PlayTimeCommands.cs`](../../Administration/Commands/PlayTimeCommands.cs): this async void command threw unobserved while the player's times were loading
 - [`Content.Server/Administration/Systems/BwoinkSystem.cs`](../../Administration/Systems/BwoinkSystem.cs)
-  - the old webhook's channel isn't the new one's
+  - the old webhook's channel and message ids aren't the new one's
   - kept, as the links to an ahelp's embed are built from it
+  - an id only counts for the webhook that gave it
+  - an id from a webhook that was changed meanwhile isn't kept
 - [`Content.Server/Chat/Systems/ChatSystem.Emote.cs`](../../Chat/Systems/ChatSystem.Emote.cs): several emotes may share a word, and each body gets the one it can do
 - [`Content.Server/Damage/Systems/DamageOtherOnHitSystem.cs`](../../Damage/Systems/DamageOtherOnHitSystem.cs): the hit can destroy the target, and the effects below threw on it
 - [`Content.Server/Damage/Systems/ExaminableDamageSystem.cs`](../../Damage/Systems/ExaminableDamageSystem.cs): indestructible scenery has no damage level

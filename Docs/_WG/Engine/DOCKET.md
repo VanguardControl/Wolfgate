@@ -46,7 +46,7 @@ reaches players at the next engine bump.
 ## Client: the tile atlas is close to 2048 pixels tall
 
 - **Where:** `Robust.Client/Map/ClydeTileDefinitionManager.cs`, which packs every tile into one texture.
-- **Evidence:** 4,019 tiles made a 2048 x 2016 atlas on 2026-12-18. Past 4,096 tiles it grows taller than 2048, and the
+- **Evidence:** 4,019 tiles made a 2048 x 2016 atlas on 2026-12-18. Past 4,096 tiles it grows wider than 2048, and the
   engine's own warning says some machines have no textures that large.
 - **Wanted:** more than one atlas, or a check of the machine's limit. This is a client fix, so it goes upstream. Until
   then, count tiles before a large batch of new ones goes in.

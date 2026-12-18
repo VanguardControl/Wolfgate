@@ -318,6 +318,10 @@ public sealed partial class StationSpawningSystem : SharedStationSpawningSystem
         else if (prototype?.StartingGear is not null)
         {
             EquipStartingGear(entity.Value, prototype.StartingGear, raiseEvent: false);
+
+            // An IPC takes the headset's keys, as above.
+            if (HasComp<EncryptionKeyHolderComponent>(entity.Value) && _prototypeManager.TryIndex(prototype.StartingGear, out var wgGear))
+                _internalEncryption.TryInsertEncryptionKey(entity.Value, wgGear);
         }
         // WOLFGATE END
 

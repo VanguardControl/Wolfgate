@@ -380,8 +380,20 @@ namespace Content.Server.Administration.Systems
 
         private async void OnWebhookChanged(string url)
         {
+            // WOLFGATE(LiveFixes) START: the old webhook's channel and message ids aren't the new one's
+            if (_webhookUrl != url)
+            {
+                _oldMessageIds.Clear();
+                // An open ahelp keeps its text, and its next message posts it to the new channel.
+                foreach (var embed in _relayMessages.Values)
+                {
+                    embed.Id = null;
+                }
+            }
+
+            _webhookData = null;
+            // WOLFGATE END
             _webhookUrl = url;
-            _webhookData = null; // WOLFGATE(LiveFixes): the old webhook's channel isn't the new one's
 
             RaiseNetworkEvent(new BwoinkDiscordRelayUpdated(!string.IsNullOrWhiteSpace(url)));
 
@@ -397,7 +409,9 @@ namespace Content.Server.Administration.Systems
                 Log.Warning("Webhook URL does not appear to be valid. Using anyways...");
                 // WOLFGATE(LiveFixes) START: kept, as the links to an ahelp's embed are built from it
                 // await GetWebhookData(url); // Frontier - Support for Custom URLS, we still want to see if theres Webhook data available
-                _webhookData = await GetWebhookData(url);
+                var customData = await GetWebhookData(url);
+                if (_webhookUrl == url) // it may have changed again while this one answered
+                    _webhookData = customData;
                 // WOLFGATE END
                 return;
             }
@@ -411,7 +425,9 @@ namespace Content.Server.Administration.Systems
             // Fire and forget
             // WOLFGATE(LiveFixes) START: kept, as the links to an ahelp's embed are built from it
             // await GetWebhookData(url); // Frontier - Support for Custom URLS
-            _webhookData = await GetWebhookData(url);
+            var data = await GetWebhookData(url);
+            if (_webhookUrl == url) // it may have changed again while this one answered
+                _webhookData = data;
             // WOLFGATE END
         }
 
@@ -544,6 +560,7 @@ namespace Content.Server.Administration.Systems
             // WOLFGATE END
             if (existingEmbed.Id == null)
             {
+                var wgPostedTo = _webhookUrl; // WOLFGATE(LiveFixes): an id only counts for the webhook that gave it
                 var request = await _httpClient.PostAsync($"{_webhookUrl}?wait=true",
                     new StringContent(JsonSerializer.Serialize(payload), Encoding.UTF8, "application/json"));
 
@@ -565,7 +582,10 @@ namespace Content.Server.Administration.Systems
                     return;
                 }
 
-                existingEmbed.Id = id.ToString();
+                // WOLFGATE(LiveFixes): an id from a webhook that was changed meanwhile isn't kept
+                // existingEmbed.Id = id.ToString();
+                if (_webhookUrl == wgPostedTo)
+                    existingEmbed.Id = id.ToString();
             }
             else
             {
