@@ -60,7 +60,7 @@ On CI, #924's v295 engine lost the `wg-npc` test shard's runner twice, probably 
 Rebased from `wolfgate/v297` onto `v299.0.0` on 2026-12-16, with the fixes then waiting on side branches of the fork
 (pause parking, the eviction subtree, PVS metrics, the full-state guard, the transfer fallback memory) on top.
 Lupine#17 to #20, merged into `wolfgate/v297` the same day, were carried onto it as well (`d2d865585`). Lupine#21
-(`b37095a0e`) is for v299 only. The
+(`fe748fe61`) is for v299 only. The
 event-bus pooled-buffer patch (Lupine#5) is dropped: upstream v298 (#7246, #7262) removed `RaiseLocalOrdered`, and
 every raise now walks the archetype's precomputed handler array, which allocates nothing. Its ordered-dispatch tests
 stay, to pin handler order on the new dispatch. Upstream v298 also added `AnchorStateChangedEvent.Reanchoring`
