@@ -22,14 +22,14 @@ public sealed class WGStyleFont : Font
     /// <summary>The time the letters have moved to, or null to hold them still.</summary>
     private readonly float? _time;
 
-    /// <summary>Whether colours too dark for the chat are lightened, the moving rainbow's included.</summary>
-    private readonly bool _brighten;
+    /// <summary>The contrast colours too dark for the chat are lightened to, the moving rainbow's included; 1 for none.</summary>
+    private readonly float _contrast;
 
     private int _at;
 
-    public WGStyleFont(Font inner, WGDrawnStyles styles, Stack<Color> colors, float? time = null, bool brighten = false)
+    public WGStyleFont(Font inner, WGDrawnStyles styles, Stack<Color> colors, float? time = null, float contrast = 1f)
     {
-        _brighten = brighten;
+        _contrast = contrast;
         _inner = inner;
         _styles = styles;
         _colors = colors;
@@ -63,8 +63,8 @@ public sealed class WGStyleFont : Font
     private Color Rainbow(int index, float time)
     {
         var color = WGTextMotion.Rainbow(index, time);
-        return _brighten
-            ? WGChatStyle.Unpack(WGChatContrast.Brighten(WGChatStyle.Pack(color), WGChatStyle.Pack(StyleNano.ChatBackgroundColor)))
+        return _contrast > 1f
+            ? WGChatStyle.Unpack(WGChatContrast.Brighten(WGChatStyle.Pack(color), WGChatStyle.Pack(StyleNano.ChatBackgroundColor), _contrast))
             : color;
     }
 

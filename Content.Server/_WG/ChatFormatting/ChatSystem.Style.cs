@@ -183,7 +183,7 @@ public sealed partial class ChatSystem
     /// The voice colours <paramref name="source"/> is heard in, or null for none. They are left off a voice that isn't
     /// the speaker's own, since they would give it away, and under a language's colour, which says what is spoken.
     /// </summary>
-    private int[]? WgVoiceColors(EntityUid source, LanguagePrototype language, TransformSpeakerNameEvent heard)
+    public int[]? WgVoiceColors(EntityUid source, LanguagePrototype language, TransformSpeakerNameEvent heard)
     {
         if (heard.WgDisguised
             || language.SpeechOverride.Color != null
@@ -198,17 +198,31 @@ public sealed partial class ChatSystem
     /// <summary>As <see cref="WgStyledSpeech"/>, with the speaker's <paramref name="voice"/> colours where none were typed.</summary>
     private string WgVoicedSpeech(EntityUid source, string words, int[]? voice)
     {
+        return WgVoicedSpeech(source, words, voice, radio: false);
+    }
+
+    /// <summary>
+    /// As <see cref="WgStyledSpeech"/> for a radio line, with the speaker's <paramref name="voice"/> colours marked so that
+    /// only listeners who ask for them see them.
+    /// </summary>
+    public string WgRadioSpeech(EntityUid source, string words, int[]? voice)
+    {
+        return WgVoicedSpeech(source, words, voice, radio: true);
+    }
+
+    private string WgVoicedSpeech(EntityUid source, string words, int[]? voice, bool radio)
+    {
         if (voice == null)
             return WgStyledSpeech(source, words);
 
         // Kept with the message's own markup, since a whisper makes it again for each listener.
         if (_wgStyles.Count == 0 || _wgStyles[^1].Source != source)
-            return WGChatEmphasis.Safe(WGChatStyle.Underlay(new WGStyledText(words), voice));
+            return WGChatEmphasis.Safe(WGChatStyle.Underlay(new WGStyledText(words), voice, radio));
 
         var written = _wgStyles[^1].Written;
-        var key = ("\u0001" + words, false);
+        var key = ((radio ? "\u0002" : "\u0001") + words, false);
         if (!written.TryGetValue(key, out var markup))
-            written[key] = markup = WGChatEmphasis.Safe(WGChatStyle.Underlay(WgStyleFor(source, words), voice));
+            written[key] = markup = WGChatEmphasis.Safe(WGChatStyle.Underlay(WgStyleFor(source, words), voice, radio));
 
         return markup;
     }

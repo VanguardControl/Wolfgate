@@ -161,9 +161,12 @@ In the Chat options tab, client-side and saved:
 
 - **Styled chat:** Full (default), Colors only, Off. Colors only holds letters still and makes `[scramble]` plain;
   Off draws the words as if they were never styled. It changes lines already in the log too.
-- **Brighten dark styled text:** on by default. Lightens a color a player chose that is too close to the chat
-  background until it is readable, keeping its hue. A contrast of 4.5:1 is the target. Channel and language colors
-  are left as they are.
+- **Brighten dark chat colors:** a slider from 0% (colors as picked) to 100% (a contrast of 7:1), at 35% by default,
+  about 3:1. Lightens a color a player chose that is too close to the chat background. The color is turned up in its
+  own hue first, so dark red becomes a stronger red, and is only mixed with white when that isn't enough. Channel and
+  language colors are left as they are.
+- **Show voice colors on radio:** off by default. The server marks voice colors in a radio line, and the listener's
+  client draws them or leaves the channel's color.
 
 The existing Reduced Motion setting holds all letters still and the rainbow fixed, whatever the setting above says.
 

@@ -6,8 +6,8 @@ namespace Content.Shared._WG.ChatFormatting;
 
 /// <summary>
 /// The one tag styled words are sent in, <c>[wgstyle="5:ff0000:0000ff,3w"]</c>, with the words whole inside it so
-/// filters and codewords still match. Each run is a length, a letter for the rainbow (r) and for a motion (s, w or x),
-/// and a colour or the two colours it blends between. Only the server writes it; one a player types is escaped.
+/// filters and codewords still match. Each run is a length, a letter for the rainbow (r), for a motion (s, w or x) and for
+/// a voice colour on the radio (v), and a colour or the two colours it blends between. Only the server writes it; one a player types is escaped.
 /// </summary>
 public static class WGChatStyleWire
 {
@@ -26,6 +26,7 @@ public static class WGChatStyleWire
     private const char Shake = 's';
     private const char Wave = 'w';
     private const char Scramble = 'x';
+    private const char RadioVoice = 'v';
 
     // An escaped character is matched first, so a tag a player typed, which is escaped, is never taken for a real one.
     private static readonly Regex Tags = new(@"\\.|\[/?" + TagName + @"[^\]]*\]", RegexOptions.Singleline);
@@ -64,6 +65,9 @@ public static class WGChatStyleWire
                     runs.Append(Scramble);
                     break;
             }
+
+            if (style.RadioVoice)
+                runs.Append(RadioVoice);
 
             if (style.HasColor)
             {
@@ -107,7 +111,8 @@ public static class WGChatStyleWire
 
             for (var i = 0; i < length; i++)
             {
-                styles.Add(parts.Length == 1 ? style : style.WithColor(from == to ? from : Step(from, to, i, length)));
+                var colored = parts.Length == 1 ? style : style.WithColor(from == to ? from : Step(from, to, i, length));
+                styles.Add(style.RadioVoice ? colored.WithRadioVoice() : colored);
             }
         }
 
@@ -141,6 +146,9 @@ public static class WGChatStyleWire
                 case Scramble:
                     style = style.WithMotion(WGMotion.Scramble);
                     break;
+                case RadioVoice:
+                    style = style.WithRadioVoice();
+                    break;
                 default:
                     return false;
             }
@@ -159,6 +167,7 @@ public static class WGChatStyleWire
         while (length < MaxBlend && start + length < styles.Count
                && styles[start + length].HasColor
                && styles[start + length].Motion == styles[start].Motion
+               && styles[start + length].RadioVoice == styles[start].RadioVoice
                && IsBlend(styles, start, length + 1))
         {
             length++;

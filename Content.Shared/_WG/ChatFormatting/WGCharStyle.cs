@@ -26,6 +26,7 @@ public readonly record struct WGCharStyle(int Value)
     private const int ColorBit = 1 << 24;
     private const int RainbowBit = 1 << 25;
     private const int MotionShift = 26;
+    private const int RadioVoiceBit = 1 << 28;
 
     /// <summary>A character in the colour <paramref name="rgb"/>, <c>0xRRGGBB</c>.</summary>
     public static WGCharStyle Colored(int rgb)
@@ -42,6 +43,9 @@ public readonly record struct WGCharStyle(int Value)
     /// <summary>Whether the character is in the drifting rainbow, in place of a colour.</summary>
     public bool Rainbow => (Value & RainbowBit) != 0;
 
+    /// <summary>Whether the colour is the speaker's voice colour on the radio, which a listener shows only if they ask to.</summary>
+    public bool RadioVoice => (Value & RadioVoiceBit) != 0;
+
     /// <summary>The colour as <c>0xRRGGBB</c>; only meant for a character that <see cref="HasColor"/>.</summary>
     public int Color => Value & ColorMask;
 
@@ -55,6 +59,12 @@ public readonly record struct WGCharStyle(int Value)
     public WGCharStyle WithColor(int rgb)
     {
         return Colored(rgb).WithMotion(Motion);
+    }
+
+    /// <summary>The same style, with its colour marked as a voice colour on the radio; see <see cref="RadioVoice"/>.</summary>
+    public WGCharStyle WithRadioVoice()
+    {
+        return new WGCharStyle(Value | RadioVoiceBit);
     }
 
     /// <summary>The same motion in the rainbow, in place of any colour.</summary>

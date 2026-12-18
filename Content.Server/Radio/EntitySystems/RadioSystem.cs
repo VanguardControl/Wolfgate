@@ -153,6 +153,7 @@ public sealed partial class RadioSystem : EntitySystem
         message = transformEv.Message;
         messageSource = transformEv.MessageSource;
         // End Frontier
+        var wgVoice = transformEv.Name.StartsWith(evt.VoiceName, StringComparison.Ordinal) ? _chat.WgVoiceColors(wgSpeaker, language, evt) : null; // WOLFGATE(ChatFormatting): the speaker's voice colours, unless the radio hides who it is
         WgTagShipName(ref transformEv); // WOLFGATE(Shuttles): shortband calls from a player ship carry its name
 
         var name = transformEv.Name; // Frontier: evt.VoiceName<transformEv.Name
@@ -170,7 +171,7 @@ public sealed partial class RadioSystem : EntitySystem
 
         // WOLFGATE(ChatFormatting): emphasis delimiters convert to BBCode after escape (so ~ replacement doesn't corrupt tags)
         // With the speaker's colours, unless the game sent it as markup already.
-        content = escapeMarkup ? _chat.WgStyledSpeech(wgSpeaker, message) : ChatSystem.ConvertCustomEmphasisToBBCode(content);
+        content = escapeMarkup ? _chat.WgRadioSpeech(wgSpeaker, message, wgVoice) : ChatSystem.ConvertCustomEmphasisToBBCode(content);
 
         // Frontier: append frequency if the channel requests it
         string channelText;
@@ -208,7 +209,7 @@ public sealed partial class RadioSystem : EntitySystem
         // var obfuscated = _language.ObfuscateSpeech(content, language);
         // obfuscated = ChatSystem.ConvertCustomEmphasisToBBCode(obfuscated);
         var obfuscated = _language.ObfuscateSpeech(escapeMarkup ? message : content, language);
-        obfuscated = escapeMarkup ? _chat.WgStyledSpeech(wgSpeaker, obfuscated) : ChatSystem.ConvertCustomEmphasisToBBCode(obfuscated);
+        obfuscated = escapeMarkup ? _chat.WgRadioSpeech(wgSpeaker, obfuscated, wgVoice) : ChatSystem.ConvertCustomEmphasisToBBCode(obfuscated);
         // WOLFGATE END
         var obfuscatedWrapped = WrapRadioMessage(messageSource, channel, name, obfuscated, language, true);
         var notUdsMsg = new ChatMessage(ChatChannel.Radio, ChatSystem.WgUnstyled(obfuscated), obfuscatedWrapped, NetEntity.Invalid, null); // WOLFGATE(ChatFormatting): as above

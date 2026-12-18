@@ -289,6 +289,44 @@ public sealed class ChatStyleTest
         await pair.CleanReturnAsync();
     }
 
+    /// <summary>A radio line carries the speaker's voice colour marked as one, and nothing of a disguised voice.</summary>
+    [Test]
+    public async Task ARadioLineMarksTheVoiceColor()
+    {
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings { Connected = true, Dirty = true });
+        var player = await GenitalConsentTestHelpers.AttachToNewBody(pair);
+        var radio = pair.Server.System<RadioSystem>();
+        var entMan = pair.Server.EntMan;
+
+        await pair.Server.WaitPost(() =>
+        {
+            entMan.EnsureComponent<IntrinsicRadioReceiverComponent>(player.Body);
+            entMan.EnsureComponent<ActiveRadioComponent>(player.Body).ReceiveAllChannels = true;
+            entMan.EnsureComponent<TelecomExemptComponent>(player.Body);
+            entMan.System<SharedHumanoidAppearanceSystem>()
+                .LoadProfile(player.Body, HumanoidCharacterProfile.RandomWithSpecies("Human").WithVoiceColor("#0000ff"));
+            radio.SendRadioMessage(player.Body, "crimson words", SharedChatSystem.CommonChannel, player.Body);
+        });
+
+        var raw = await LastLine(pair, ChatChannel.Radio, "crimson");
+        var styles = FormattedMessage.FromMarkupOrThrow(raw).Nodes
+            .Where(node => node.Name == WGChatStyleWire.TagName && !node.Closing)
+            .SelectMany(node => WGChatStyleWire.Decode(node.Value.StringValue!))
+            .ToArray();
+        Assert.That(styles, Is.Not.Empty, raw);
+        Assert.That(styles, Is.All.EqualTo(WGCharStyle.Colored(0x0000FF).WithRadioVoice()), raw);
+
+        await pair.Server.WaitPost(() =>
+        {
+            entMan.EnsureComponent<VoiceOverrideComponent>(player.Body).NameOverride = "Someone Else";
+            radio.SendRadioMessage(player.Body, "guess who", SharedChatSystem.CommonChannel, player.Body);
+        });
+        var disguised = await LastLine(pair, ChatChannel.Radio, "guess");
+        Assert.That(disguised, Does.Not.Contain(WGChatStyleWire.TagName), "The voice color gives the speaker away.");
+
+        await pair.CleanReturnAsync();
+    }
+
     /// <summary>A message that starts with a style tag stays on its channel, while any other bracket is still OOC.</summary>
     [Test]
     public async Task AStyleTagAtTheStartIsNotOoc()

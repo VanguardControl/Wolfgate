@@ -19,14 +19,15 @@ Players style their words with `[color=red]words[/color]`, `[gradient=#f00,#00f]
 them (`WGChatStyleEdit`), with a picker that saves palettes players can trade as text (`WGStylePickerWindow`,
 `WGChatPalette`). A character can also have a voice color, picked under the chat font in the creator (`WGVoiceColor`,
 `WGVoiceColorComponent`): it colors speech and whispers where nothing was typed, except in a language with its own
-color, on the radio, or when a voice mask or the like hides the voice (`TransformSpeakerNameEvent.WgDisguised`). `ChatSystem.WgBeginStyle` takes the tags off as a
+color, or when a voice mask or the like hides the voice (`TransformSpeakerNameEvent.WgDisguised`). Radio lines carry it
+marked (`WGCharStyle.RadioVoice`), and only listeners who turn it on in their options see it there. `ChatSystem.WgBeginStyle` takes the tags off as a
 message comes in and holds a style for each character (`WGCharStyle`), so accents, languages, voices and radios only meet plain words.
 `WgStyledSpeech` matches the styles back to each listener's version of the words (`WGStyleAlign`) and sends them as one
 `[wgstyle]` tag (`WGChatStyleWire`) with the words whole inside it, so filters and codewords still match. The tag is only
 in a message's wrapped line, never its plain text, which voices and the broadcast tower read. Radios, telephones, camera
 monitors and the decks above and below say a line again in its style through `WgRepeatStyle`. On the client `WGStyleTag`
 draws the tag through a font that colors and moves each character (`WGStyleFont`, `WGTextMotion`). A message that starts with a style tag isn't taken
-for OOC. Options > Wolfgate > Chat shows colors and motion, colors only or neither, and brightens dark colors; Reduced
+for OOC. Options > Wolfgate > Chat shows colors and motion, colors only or neither, and has a slider for how far dark colors are brightened; Reduced
 Motion holds all letters still. Staff stop a player from styling their chat with `chatstyleblock <player> [true/false]`,
 which lasts across rounds. `wg.chat.style_enabled` and `wg.chat.style_motion` turn styling or motion off for everyone, and
 at most `wg.chat.style_motion_letters` (300) letters of a message move. The design is in `Docs/_WG/ChatFormatting/DESIGN.md`.
@@ -161,6 +162,7 @@ Entry points: `ChatSystem.WgSafeSpeech` and `ChatSystem.ConvertCustomEmphasisToB
   - said again in the speaker's colours
 - [`Content.Server/Radio/EntitySystems/RadioSystem.cs`](../../Radio/EntitySystems/RadioSystem.cs)
   - who the typed colours are held under, before a radio renames the source
+  - the speaker's voice colours, unless the radio hides who it is
   - emphasis delimiters convert to BBCode after escape (so ~ replacement doesn't corrupt tags)
   - the colours are only in the wrap; voices and the broadcast tower read the text
   - the plain words are scrambled, then marked up, so the scrambler never meets a tag

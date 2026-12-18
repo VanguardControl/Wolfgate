@@ -29,7 +29,7 @@ public sealed class WGStyleFontTest
     {
         // The emoji is two characters, so the colour after it is the fourth.
         var words = WGChatStyle.Parse("a[color=#ff0000]\U0001F3B8[/color][color=#0000ff]b[/color]c");
-        var font = new WGStyleFont(new DummyFont(), WGStyleTag.Read(WGChatStyleWire.Encode(words.Styles!), false), Colors(Plain));
+        var font = new WGStyleFont(new DummyFont(), WGStyleTag.Read(WGChatStyleWire.Encode(words.Styles!)), Colors(Plain));
         var drawn = words.Text.EnumerateRunes().Select(rune => font.Next(rune, Plain).Color).ToArray();
 
         Assert.That(drawn, Is.EqualTo(new[] { Plain, Color.FromHex("#ff0000"), Color.FromHex("#0000ff"), Plain }));
@@ -40,7 +40,7 @@ public sealed class WGStyleFontTest
     {
         var faded = Plain.WithAlpha(0.5f);
         var colors = Colors(faded);
-        var font = new WGStyleFont(new DummyFont(), WGStyleTag.Read("9:ff0000", false), colors);
+        var font = new WGStyleFont(new DummyFont(), WGStyleTag.Read("9:ff0000"), colors);
         var rune = new Rune('x');
         var red = Color.FromHex("#ff0000").WithAlpha(0.5f);
 
@@ -57,10 +57,23 @@ public sealed class WGStyleFontTest
         });
     }
 
+    /// <summary>A voice colour on the radio is only drawn for a listener who asked for them; a typed one always is.</summary>
+    [Test]
+    public void RadioVoiceColorsAreTheListenersChoice()
+    {
+        var red = Color.FromHex("#ff0000");
+        var blue = Color.FromHex("#0000ff");
+        Assert.Multiple(() =>
+        {
+            Assert.That(WGStyleTag.Read("1:ff0000,1v:0000ff").Colors, Is.EqualTo(new Color?[] { red, null }));
+            Assert.That(WGStyleTag.Read("1:ff0000,1v:0000ff", radioVoice: true).Colors, Is.EqualTo(new Color?[] { red, blue }));
+        });
+    }
+
     [Test]
     public void LettersOnlyMoveWhenAskedTo()
     {
-        var styles = WGStyleTag.Read("1w,1r,40x", false);
+        var styles = WGStyleTag.Read("1w,1r,40x");
         var still = new WGStyleFont(new DummyFont(), styles, Colors(Plain));
         var moving = new WGStyleFont(new DummyFont(), styles, Colors(Plain), 1f);
         var later = new WGStyleFont(new DummyFont(), styles, Colors(Plain), 2f);

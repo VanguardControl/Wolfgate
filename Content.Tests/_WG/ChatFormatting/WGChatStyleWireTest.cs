@@ -95,6 +95,21 @@ public sealed class WGChatStyleWireTest
         });
     }
 
+    /// <summary>A voice colour on the radio is sent marked, and only where nothing was typed.</summary>
+    [Test]
+    public void RadioVoiceColorsAreMarked()
+    {
+        var words = WGChatStyle.Underlay(WGChatStyle.Parse("[color=red]ab[/color][shake]cd[/shake]ef"), new[] { 0x0000FF, 0x00FF00 }, radioVoice: true);
+        var back = WGChatStyleWire.Decode(WGChatStyleWire.Encode(words.Styles!));
+        Assert.Multiple(() =>
+        {
+            Assert.That(back.Select(style => style.RadioVoice), Is.EqualTo(new[] { false, false, true, true, true, true }));
+            Assert.That(back.Select(style => style.Motion == WGMotion.Shake), Is.EqualTo(new[] { false, false, true, true, false, false }));
+            Assert.That(back[0].Color, Is.EqualTo(0xFF0000));
+            Assert.That(back[5].Color, Is.EqualTo(0x00FF00));
+        });
+    }
+
     [Test]
     public void StrippingLeavesATypedTagAlone()
     {
@@ -128,6 +143,34 @@ public sealed class WGChatStyleWireTest
             Assert.That(WGChatContrast.Ratio(shown, background), Is.GreaterThanOrEqualTo(WGChatContrast.Readable - 0.05f));
             if (WGChatContrast.Ratio(color, background) >= WGChatContrast.Readable)
                 Assert.That(shown, Is.EqualTo(color), "A readable colour is left alone.");
+        });
+    }
+
+    /// <summary>At the default setting a dark colour is turned up in its own hue, with no white in it.</summary>
+    [Test]
+    public void ADarkRedStaysRed()
+    {
+        var shown = WGChatContrast.Brighten(0x8B0000, 0x2B2B2B, WGChatContrast.RatioFor(WGChatStyleCVars.Brightness.DefaultValue));
+        Assert.Multiple(() =>
+        {
+            Assert.That(shown >> 16, Is.InRange(0x8C, 0xFF));
+            Assert.That(shown & 0xFFFF, Is.Zero, $"{shown:x6} has turned pink.");
+        });
+    }
+
+    /// <summary>The setting runs from colours as picked to the strongest contrast, and more of it is never darker.</summary>
+    [Test]
+    public void BrightnessIsTheReadersChoice()
+    {
+        const int background = 0x2B2B2B;
+        var ratios = Enumerable.Range(0, 11)
+            .Select(step => WGChatContrast.Ratio(WGChatContrast.Brighten(0x200010, background, WGChatContrast.RatioFor(step / 10f)), background))
+            .ToArray();
+        Assert.Multiple(() =>
+        {
+            Assert.That(WGChatContrast.Brighten(0x200010, background, WGChatContrast.RatioFor(0f)), Is.EqualTo(0x200010));
+            Assert.That(ratios.Skip(1), Is.Ordered.Ascending);
+            Assert.That(ratios[^1], Is.EqualTo(WGChatContrast.Strongest).Within(0.1f));
         });
     }
 }

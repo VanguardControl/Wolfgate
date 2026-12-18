@@ -26,7 +26,8 @@ public static class ChatLogSaver
         var channels = tab.Channels;
         var cfg = IoCManager.Resolve<IConfigurationManager>();
         var styled = cfg.GetCVar(WGChatStyleCVars.Shown) != (int) WGChatStyleMode.Off;
-        var brighten = cfg.GetCVar(WGChatStyleCVars.Brighten);
+        var contrast = WGChatContrast.RatioFor(cfg.GetCVar(WGChatStyleCVars.Brightness));
+        var radioVoice = cfg.GetCVar(WGChatStyleCVars.RadioVoice);
         var sb = new StringBuilder();
 
         sb.Append(
@@ -76,7 +77,7 @@ public static class ChatLogSaver
 
             if (success && nodes != null)
             {
-                sb.Append(ConvertNodesToHtml(nodes, styled, brighten));
+                sb.Append(ConvertNodesToHtml(nodes, styled, contrast, radioVoice));
             }
             else
             {
@@ -95,7 +96,7 @@ public static class ChatLogSaver
     /// <summary>
     ///     Converts a list of <see cref="MarkupNode"/> to HTML using a flat pass with a tag stack.
     /// </summary>
-    private static string ConvertNodesToHtml(IReadOnlyList<MarkupNode> nodes, bool styled, bool brighten)
+    private static string ConvertNodesToHtml(IReadOnlyList<MarkupNode> nodes, bool styled, float contrast, bool radioVoice)
     {
         // The typed colours the text is under, and how far into them it is.
         Color?[]? colors = null;
@@ -136,7 +137,7 @@ public static class ChatLogSaver
             {
                 if (styled && node.Name == WGChatStyleWire.TagName && node.Value.StringValue is { } runs)
                 {
-                    colors = WGStyleTag.Read(runs, brighten).Colors;
+                    colors = WGStyleTag.Read(runs, contrast, radioVoice).Colors;
                     colorAt = 0;
                     overrides = 0;
                 }

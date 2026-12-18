@@ -26,7 +26,7 @@ public sealed partial class WGStyleTag : IMarkupTagHandler
     [Dependency] private IConfigurationManager _cfg = default!;
     [Dependency] private IGameTiming _timing = default!;
 
-    private readonly Dictionary<(string Runs, bool Brighten), WGDrawnStyles> _read = new();
+    private readonly Dictionary<(string Runs, float Contrast, bool RadioVoice), WGDrawnStyles> _read = new();
 
     public string Name => WGChatStyleWire.TagName;
 
@@ -44,8 +44,9 @@ public sealed partial class WGStyleTag : IMarkupTagHandler
         float? time = mode == WGChatStyleMode.ColorsOnly || _cfg.GetCVar(CCVars.ReducedMotion)
             ? null
             : (float) (_timing.RealTime.TotalSeconds % 3600);
-        var brighten = _cfg.GetCVar(WGChatStyleCVars.Brighten);
-        context.Font.Push(new WGStyleFont(font, Styles(runs, brighten), context.Color, time, brighten));
+        var contrast = WGChatContrast.RatioFor(_cfg.GetCVar(WGChatStyleCVars.Brightness));
+        var styles = Styles(runs, contrast, _cfg.GetCVar(WGChatStyleCVars.RadioVoice));
+        context.Font.Push(new WGStyleFont(font, styles, context.Color, time, contrast));
     }
 
     public void PopDrawContext(MarkupNode node, MarkupDrawingContext context)
@@ -53,21 +54,24 @@ public sealed partial class WGStyleTag : IMarkupTagHandler
         context.Font.Pop();
     }
 
-    private WGDrawnStyles Styles(string runs, bool brighten)
+    private WGDrawnStyles Styles(string runs, float contrast, bool radioVoice)
     {
-        if (_read.TryGetValue((runs, brighten), out var styles))
+        if (_read.TryGetValue((runs, contrast, radioVoice), out var styles))
             return styles;
 
         if (_read.Count >= CacheSize)
             _read.Clear();
 
-        styles = Read(runs, brighten);
-        _read[(runs, brighten)] = styles;
+        styles = Read(runs, contrast, radioVoice);
+        _read[(runs, contrast, radioVoice)] = styles;
         return styles;
     }
 
-    /// <summary>A tag's styles and still colours, the dark ones lightened when asked for.</summary>
-    public static WGDrawnStyles Read(string runs, bool brighten)
+    /// <summary>
+    /// A tag's styles and still colours, the dark ones lightened to <paramref name="contrast"/>. Voice colours on the radio
+    /// are only there with <paramref name="radioVoice"/>.
+    /// </summary>
+    public static WGDrawnStyles Read(string runs, float contrast = 1f, bool radioVoice = false)
     {
         var background = WGChatStyle.Pack(StyleNano.ChatBackgroundColor);
         var styles = WGChatStyleWire.Decode(runs);
@@ -75,8 +79,8 @@ public sealed partial class WGStyleTag : IMarkupTagHandler
         for (var i = 0; i < styles.Length; i++)
         {
             var still = WGChatStyle.Still(styles[i], i);
-            if (still.HasColor)
-                colors[i] = WGChatStyle.Unpack(brighten ? WGChatContrast.Brighten(still.Color, background) : still.Color);
+            if (still.HasColor && (radioVoice || !still.RadioVoice))
+                colors[i] = WGChatStyle.Unpack(WGChatContrast.Brighten(still.Color, background, contrast));
         }
 
         return new WGDrawnStyles(styles, colors);

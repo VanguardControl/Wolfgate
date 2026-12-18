@@ -192,8 +192,9 @@ public static class WGChatStyle
 
     /// <summary>
     /// The words coloured <paramref name="colors"/> from end to end, as one gradient, wherever the player gave no colour.
+    /// With <paramref name="radioVoice"/> they are marked as a voice colour on the radio, which each listener shows or not.
     /// </summary>
-    public static WGStyledText Underlay(WGStyledText words, int[] colors)
+    public static WGStyledText Underlay(WGStyledText words, int[] colors, bool radioVoice = false)
     {
         if (colors.Length == 0 || words.Text.Length == 0)
             return words;
@@ -202,7 +203,14 @@ public static class WGChatStyle
         for (var i = 0; i < styles.Length; i++)
         {
             var typed = words.Styles?[i] ?? default;
-            styles[i] = typed.HasColor || typed.Rainbow ? typed : typed.WithColor(Blend(colors, i, styles.Length));
+            if (!typed.HasColor && !typed.Rainbow)
+            {
+                typed = typed.WithColor(Blend(colors, i, styles.Length));
+                if (radioVoice)
+                    typed = typed.WithRadioVoice();
+            }
+
+            styles[i] = typed;
         }
 
         return new WGStyledText(words.Text, styles);

@@ -39,7 +39,11 @@ public sealed class WGChatStyleCVars
     public static readonly CVarDef<string> Palettes =
         CVarDef.Create("wg.chat.style_palettes", "", CVar.CLIENTONLY | CVar.ARCHIVE);
 
-    /// <summary>Whether this client lightens player colours too dark to read against the chat.</summary>
-    public static readonly CVarDef<bool> Brighten =
-        CVarDef.Create("wg.chat.style_brighten", true, CVar.CLIENTONLY | CVar.ARCHIVE);
+    /// <summary>How far this client lightens player colours too dark for the chat, from 0 to 1; see <see cref="WGChatContrast.RatioFor"/>.</summary>
+    public static readonly CVarDef<float> Brightness =
+        CVarDef.Create("wg.chat.style_brightness", 0.35f, CVar.CLIENTONLY | CVar.ARCHIVE);
+
+    /// <summary>Whether this client shows voice colours on the radio, in place of the channel's colour.</summary>
+    public static readonly CVarDef<bool> RadioVoice =
+        CVarDef.Create("wg.chat.style_radio_voice", false, CVar.CLIENTONLY | CVar.ARCHIVE);
 }

@@ -344,13 +344,13 @@ public sealed class WGChatInputTest
             chat.WgComposerDraft = null;
 
             // The preview stops letters past the server's motion limit, as the sent message will.
-            var limit = client.CfgMan.GetCVar(WGChatStyleCVars.MotionLetters);
-            box.Input.SetText($"[shake]{new string('a', limit + 1)}[/shake]");
+            var moving = client.CfgMan.GetCVar(WGChatStyleCVars.MotionLetters);
+            box.Input.SetText($"[shake]{new string('a', moving + 1)}[/shake]");
             composer = new WGChatComposeWindow(box);
             composer.OpenCentered();
             var runs = FormattedMessage.FromMarkupOrThrow(composer.PreviewMarkup).Nodes
                 .First(node => node.Name == WGChatStyleWire.TagName && !node.Closing).Value.StringValue!;
-            Assert.That(WGChatStyleWire.Decode(runs).Count(style => style.Moves), Is.EqualTo(limit));
+            Assert.That(WGChatStyleWire.Decode(runs).Count(style => style.Moves), Is.EqualTo(moving));
             composer.Close();
             chat.WgComposerDraft = null;
 
