@@ -124,18 +124,12 @@ public sealed class StoreTests
 
 
                     var buyMsg = new StoreBuyListingMessage(discountedListingItem.ID){Actor = human};
-                    server.EntMan.EventBus.RaiseComponentEvent(pda, storeComponent, buyMsg);
+                    // WOLFGATE(Testing): a component event only reaches engine events, so the store never got this
+                    // server.EntMan.EventBus.RaiseComponentEvent(pda, storeComponent, buyMsg);
+                    server.EntMan.EventBus.RaiseLocalEvent(pda, buyMsg);
 
                     var newBalance = storeComponent.Balance[UplinkSystem.TelecrystalCurrencyPrototype];
-                    // WOLFGATE(Testing) START: names the listing a store refused, and why
-                    // Assert.That(newBalance.Value, Is.EqualTo((originalBalance - plainDiscountedCost).Value), "Expected to have balance reduced by discounted cost");
-                    var args = new ListingConditionArgs(storeComponent.AccountOwner ?? human, pda, discountedListingItem, entManager);
-                    var conditions = discountedListingItem.Conditions?.Select(x => $"{x.GetType().Name} {x.Condition(args)}").ToArray() ?? Array.Empty<string>();
-                    Assert.That(newBalance.Value, Is.EqualTo((originalBalance - plainDiscountedCost).Value),
-                        $"Expected to have balance reduced by discounted cost. {itemId}: cost {string.Join(", ", discountedListingItem.Cost)}, "
-                        + $"balance {string.Join(", ", storeComponent.Balance)}, listing categories {string.Join(", ", discountedListingItem.Categories)}, "
-                        + $"store categories {string.Join(", ", storeComponent.Categories)}, conditions {string.Join(", ", conditions)}");
-                    // WOLFGATE END
+                    Assert.That(newBalance.Value, Is.EqualTo((originalBalance - plainDiscountedCost).Value), "Expected to have balance reduced by discounted cost");
                     Assert.That(
                         discountedListingItem.IsCostModified,
                         Is.False,
@@ -145,7 +139,9 @@ public sealed class StoreTests
                     Assert.That(costAfterBuy.Value, Is.EqualTo(prototypeCost.Value), "Expected cost after discount refund to be equal to prototype cost.");
 
                     var refundMsg = new StoreRequestRefundMessage { Actor = human };
-                    server.EntMan.EventBus.RaiseComponentEvent(pda, storeComponent, refundMsg);
+                    // WOLFGATE(Testing): as above
+                    // server.EntMan.EventBus.RaiseComponentEvent(pda, storeComponent, refundMsg);
+                    server.EntMan.EventBus.RaiseLocalEvent(pda, refundMsg);
 
                     // get refreshed item after refund re-generated items
                     discountedListingItem = storeComponent.FullListingsCatalog.First(x => x.ID == itemId);
