@@ -65,6 +65,7 @@ module), and the Mentor examine line is a chip.
 - [`Content.Client/_WG/ExamineCard/ExamineCardSystem.cs`](../../../Content.Client/_WG/ExamineCard/ExamineCardSystem.cs)
 - [`Content.Client/_WG/ExamineCard/ExamineChipFlow.cs`](../../../Content.Client/_WG/ExamineCard/ExamineChipFlow.cs)
 - [`Content.Client/_WG/ExamineCard/ExamineSideColumn.cs`](../../../Content.Client/_WG/ExamineCard/ExamineSideColumn.cs)
+- [`Content.Client/_WG/ExamineCard/ExamineSystem.Carried.cs`](../../../Content.Client/_WG/ExamineCard/ExamineSystem.Carried.cs)
 - [`Content.Client/_WG/ExamineCard/ExamineSystem.ExamineCard.cs`](../../../Content.Client/_WG/ExamineCard/ExamineSystem.ExamineCard.cs)
 
 ### Integration tests
@@ -81,6 +82,7 @@ module), and the Mentor examine line is a chip.
 
 ## Non-modular edits
 
+- [`Content.Client/Examine/ExamineSystem.cs`](../../../Content.Client/Examine/ExamineSystem.cs): the eye lags a fast ship, which put things the examiner carries off screen
 - [`Content.Server/_White/Examine/ExaminableCharacterSystem.cs`](../../_White/Examine/ExaminableCharacterSystem.cs): the ID card replaces the worn-item lines and their copy in chat, at any range
 
 <!-- WOLFGATE-GENERATED END -->
