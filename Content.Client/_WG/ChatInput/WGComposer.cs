@@ -69,13 +69,13 @@ public sealed class WGComposer : Control
     /// <summary>The frame around the text box; a host can give it a <see cref="PanelContainer.PanelOverride"/>.</summary>
     public PanelContainer Frame => _frame;
 
-    /// <summary>The row over the text box: <see cref="ButtonRow"/>, then a gap, then whatever a host adds.</summary>
+    /// <summary>The row over the text box: <see cref="FormatButtons"/>, then a gap, then whatever a host adds.</summary>
     public BoxContainer Toolbar { get; }
 
-    /// <summary>The emphasis buttons, and after them any a host adds with <see cref="AddFormatButton"/>.</summary>
-    public BoxContainer ButtonRow { get; }
-
-    /// <summary>The buttons that format the text; a host disables them where formatting doesn't apply.</summary>
+    /// <summary>
+    /// The emphasis buttons, then any a host adds with <see cref="AddFormatButton"/>. A host disables them where
+    /// formatting doesn't apply.
+    /// </summary>
     public List<WGFormatButton> FormatButtons { get; } = new();
 
     /// <summary>Whether plain Enter sends, as in a one-line chat box. Ctrl+Enter always does.</summary>
@@ -204,20 +204,14 @@ public sealed class WGComposer : Control
             Children = { _textPanel },
         };
 
-        ButtonRow = new BoxContainer { Orientation = BoxContainer.LayoutOrientation.Horizontal };
-        AddFormatButton("bold", WGFontAwesome.Label("bold"), _ => Format(WGChatFormatEdit.Bold));
-        AddFormatButton("italic", WGFontAwesome.Label("italic"), _ => Format(WGChatFormatEdit.Italic));
-        AddFormatButton("small", WGFormatButton.SmallIcon(), _ => Format(WGChatFormatEdit.Small));
-
         Toolbar = new BoxContainer
         {
             Orientation = BoxContainer.LayoutOrientation.Horizontal,
-            Children =
-            {
-                ButtonRow,
-                new Control { HorizontalExpand = true },
-            },
+            Children = { new Control { HorizontalExpand = true } },
         };
+        AddFormatButton("bold", WGFontAwesome.Label("bold"), _ => Format(WGChatFormatEdit.Bold));
+        AddFormatButton("italic", WGFontAwesome.Label("italic"), _ => Format(WGChatFormatEdit.Italic));
+        AddFormatButton("small", WGFormatButton.SmallIcon(), _ => Format(WGChatFormatEdit.Small));
 
         _previewHeader = new Label { Text = Loc.GetString("wg-chat-compose-preview"), StyleClasses = { StyleNano.StyleClassLabelSubText } };
         _previewPanel = new PanelContainer
@@ -354,7 +348,7 @@ public sealed class WGComposer : Control
     }
 
     /// <summary>
-    /// Adds a button to the end of <see cref="ButtonRow"/>. It shows only an icon, so its tooltip,
+    /// Adds a button after the last of <see cref="FormatButtons"/>. It shows only an icon, so its tooltip,
     /// <c>wg-chat-compose-(key)-tooltip</c>, starts with its name.
     /// </summary>
     public WGFormatButton AddFormatButton(string key, Control icon, Action<Control> pressed)
@@ -371,7 +365,8 @@ public sealed class WGComposer : Control
         var button = new WGFormatButton(icon, styleClass) { ToolTip = Loc.GetString($"wg-chat-compose-{key}-tooltip") };
         button.OnPressed += _ => pressed(button);
         FormatButtons.Add(button);
-        ButtonRow.AddChild(button);
+        Toolbar.AddChild(button);
+        button.SetPositionInParent(FormatButtons.Count - 1);
         return button;
     }
 
