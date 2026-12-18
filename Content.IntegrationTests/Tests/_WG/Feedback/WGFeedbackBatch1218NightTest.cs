@@ -63,6 +63,33 @@ public sealed class WGFeedbackBatch1218NightTest
         Assert.That(WolfmedDyingEffectsSystem.Sways(state, arrest), Is.EqualTo(sways));
     }
 
+    /// <summary>Report 2456: a Wolfgate item has a name, not the "item" every item falls back on, and a variant has its parent's.</summary>
+    [Test]
+    public async Task ItemsHaveNames()
+    {
+        await using var pair = await PoolManager.GetServerClient();
+        var protos = pair.Server.ProtoMan;
+        await pair.Server.WaitAssertion(() =>
+        {
+            // The plow is a part for trying out vehicles, which no player gets.
+            var nameless = protos.EnumeratePrototypes<EntityPrototype>()
+                .Where(p => !p.Abstract && p.ID.StartsWith("WG") && p.ID != "WGVehicleTestPlow" && p.Name == "item")
+                .Select(p => p.ID);
+            Assert.That(nameless, Is.Empty, "Items with no name of their own.");
+
+            foreach (var (variant, parent) in new[]
+                     {
+                         ("WGNeurowareStickIdleCopy", "WGNeurowareStickIdle"), ("WGCrackRockCut", "WGCrackRock"),
+                         ("WGKitArmorUL6", "WGRMCArmorUL6"),
+                     })
+            {
+                Assert.That(protos.Index<EntityPrototype>(variant).Name, Is.EqualTo(protos.Index<EntityPrototype>(parent).Name), variant);
+            }
+        });
+
+        await pair.CleanReturnAsync();
+    }
+
     /// <summary>Report 2454: an explosion's light goes with it, whichever of its components the engine removes first.</summary>
     [TestCase(false)]
     [TestCase(true)]
