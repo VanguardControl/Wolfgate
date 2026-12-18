@@ -19,7 +19,7 @@
   <!-- WOLFGATE(Synthetics): only syringes are blocked -->- Syringes [color=red]will not work[/color] on a Synth. Reagents have to be swallowed instead.
   <!-- WOLFGATE(Synthetics): carbon and fullerene packs do nothing for it -->- To refill a Synth faster, use a [color=yellow]hydraulic fluid pack[/color], an IV or the autodoc.
   - They receive [color=#8147ff]40% more Shock damage[/color], [color=#B9BF93]25% less Blunt damage[/color], [color=#B9BF93]10% less Slash damage[/color], [color=#ffa500]5% more Piercing damage[/color], [color=#B9BF93]15% less Heat damage[/color], [color=#1e90ff]40% less Cold damage[/color], and [color=#B9BF93]20% less Radiation damage[/color].
-  <!-- WOLFGATE(Synthetics): shock no longer deals Cellular damage -->- Synths take [color=#B9BF93]no Poison damage[/color], but they are [color=#C8FF75]not immune to Cellular damage[/color].
+  <!-- WOLFGATE(Synthetics): shock no longer deals Cellular damage -->- Attacks do a Synth [color=#B9BF93]no Poison damage[/color], but poison it [color=red]swallows[/color] still hurts. It is [color=#C8FF75]not immune to Cellular damage[/color].
   - EMPs are [color=red]dangerous[/color] but not lethal, capable of [color=yellow]completely depleting their internal battery[/color]. Additionally, Synths receive extra Shock damage when hit and suffer temporary movement impairment and blindness.
 
   <Box>
@@ -33,6 +33,6 @@
   ## Nanites
 
   - Nanites function as the most effective means of treatment for Synth injuries, despite a [color=red]dangerous OD at >10.5 units[/color], and can be [color=yellow]created via chemistry[/color] using an [color=yellow]electrolysis[/color] machine. [color=red]Warning! Nanites are incredibly lethal to organic species and should be handled with extreme caution![/color]
-  <!-- WOLFGATE(Synthetics): the two share a name -->- Nanite fuel is a different reagent. It powers [color=yellow]nanite applicators[/color], repairs nothing when swallowed and poisons organic species.
+  <!-- WOLFGATE(Synthetics): the two share a name -->- Nanite fuel is a different reagent. It powers [color=yellow]nanite applicators[/color], repairs nothing when swallowed and [color=red]poisons whoever drinks it[/color], Synths included.
 
 </Document>
