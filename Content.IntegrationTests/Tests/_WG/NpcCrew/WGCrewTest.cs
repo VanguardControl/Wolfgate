@@ -824,9 +824,10 @@ public sealed partial class WGCrewTest : InteractionTest
         if (SEntMan.TryGetComponent<Content.Server._WG.Numob.MobSensesComponent>(crew, out var senses))
         {
             sb.Append($"sensed={senses.Hostile} seen={senses.HostileVisible} ");
-            // Which way he looks and how far he has noticed each hostile, as one behind him goes unseen.
+            // Which way he looks, and when he noticed each hostile or how near he is to it, as one behind him goes unseen.
             sb.Append($"facing={Server.System<SharedTransformSystem>().GetWorldRotation(crew).Degrees:0} ");
-            sb.Append($"known={senses.Known.Count} noticing=[{string.Join(",", senses.Awareness.Select(a => $"{a.Key}:{a.Value:0.00}"))}] ");
+            sb.Append($"known=[{string.Join(",", senses.Known.Select(k => $"{k.Uid}:{(STiming.CurTime - k.NoticedAt).TotalSeconds:0.0}s ago"))}] ");
+            sb.Append($"noticing=[{string.Join(",", senses.Awareness.Select(a => $"{a.Key}:{a.Value:0.00}"))}] ");
         }
 
         sb.Append($"target={(htn.Blackboard.TryGetValue<EntityUid>("Target", out var target, SEntMan) ? target.ToString() : "none")} ");

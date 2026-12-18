@@ -403,13 +403,15 @@ public sealed class RosterTest
             WGRemadeDirectorTest.LayDeck(pair, map);
             crewman = WGRemadeDirectorTest.SpawnCrewman(pair, WGRemadeDirectorTest.At(map, 0, 0));
             leaper = entMan.SpawnEntity(Leaper, WGRemadeDirectorTest.At(map, 10, 0));
+            // Start in leap range, before a stroll takes it out of it or close enough to bite.
+            abilities.KeepTarget(leaper, crewman);
         });
 
         var leap = abilities.Find<WGLeapAbility>(leaper)!;
         await WGRemadeDirectorTest.RunUntil(pair, () => leap.Hit, 40);
         await server.WaitAssertion(() =>
         {
-            Assert.That(leap.Leaps, Is.GreaterThan(0), "it never leapt.");
+            Assert.That(leap.Leaps, Is.GreaterThan(0), $"it never leapt. {WGRemadeDirectorTest.Describe(pair, leaper)}");
             Assert.That(leap.Hit, Is.True, "it leapt and didn't land on the crewman.");
             Assert.That(LimbsTest.Total(pair, crewman), Is.GreaterThan(0f), "the leap did no damage.");
         });
@@ -461,6 +463,8 @@ public sealed class RosterTest
             WGRemadeDirectorTest.LayDeck(pair, map);
             crewman = WGRemadeDirectorTest.SpawnCrewman(pair, WGRemadeDirectorTest.At(map, 0, 0));
             far = entMan.SpawnEntity(Spitter, WGRemadeDirectorTest.At(map, 10, 0));
+            // Start in range of its long spit, before a stroll takes it elsewhere.
+            abilities.KeepTarget(far, crewman);
         });
 
         var shots = entMan.GetComponent<WGRemadeAbilitiesComponent>(far).Abilities.OfType<WGShootAbility>().ToList();
@@ -555,6 +559,8 @@ public sealed class RosterTest
             crewman = WGRemadeDirectorTest.SpawnCrewman(pair, WGRemadeDirectorTest.At(map, 0, 0));
             lurker = entMan.SpawnEntity(Lurker, WGRemadeDirectorTest.At(map, 11, 0));
             Assert.That(shell.IsOpen(lurker), Is.False, "it spawned with its shell open.");
+            // Start in range of its spines, before a stroll takes it elsewhere.
+            abilities.KeepTarget(lurker, crewman);
         });
 
         var spines = abilities.Find<WGSpineAbility>(lurker)!;
