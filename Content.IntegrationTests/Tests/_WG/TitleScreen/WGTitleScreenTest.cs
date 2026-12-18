@@ -17,6 +17,7 @@ namespace Content.IntegrationTests.Tests._WG.TitleScreen;
 [TestFixture]
 public sealed class WGTitleScreenTest
 {
+    /// <summary>A client that connects hears the round, player count and DEFCON, and an unstamped build has no test merges.</summary>
     [Test]
     public async Task ClientGetsStatus()
     {
