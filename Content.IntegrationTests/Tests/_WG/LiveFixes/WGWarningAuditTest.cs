@@ -19,6 +19,7 @@ public sealed class WGWarningAuditTest
     {
         await using var pair = await PoolManager.GetServerClient();
         var server = pair.Server;
+        var loc = server.ResolveDependency<ILocalizationManager>();
 
         await server.WaitAssertion(() =>
         {
@@ -30,10 +31,10 @@ public sealed class WGWarningAuditTest
                         continue;
 
                     foreach (var effect in reagent.Metabolisms.SelectMany(entry => entry.Value.Effects).OfType<GenericStatusEffect>())
-                        Assert.That(Loc.HasString($"reagent-effect-status-effect-{effect.Key}"), $"{reagent.ID}'s {effect.Key} has no name.");
+                        Assert.That(loc.HasString($"reagent-effect-status-effect-{effect.Key}"), $"{reagent.ID}'s {effect.Key} has no name.");
                 }
 
-                Assert.That(Loc.HasString("hud-chatbox-highlights-tooltip"), "The chat highlight button has no tooltip.");
+                Assert.That(loc.HasString("hud-chatbox-highlights-tooltip"), "The chat highlight button has no tooltip.");
             });
         });
 
