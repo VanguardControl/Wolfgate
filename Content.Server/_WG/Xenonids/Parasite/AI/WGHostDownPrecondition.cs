@@ -1,3 +1,4 @@
+using Content.Server._WG.Numob.HTN;
 using Content.Server.NPC;
 using Content.Server.NPC.HTN.Preconditions;
 using Content.Shared._WG.Xenonids.Construction.Nest;
@@ -10,6 +11,7 @@ namespace Content.Server._WG.Xenonids.Parasite.AI;
 /// Whether the host lies down or hangs in a nest, so a facehugger can climb onto it. A leap passes over such a host and
 /// only takes one on its feet, which is what <see cref="IsDown"/> false asks for.
 /// </summary>
+[NumobRequires]
 public sealed partial class WGHostDownPrecondition : HTNPrecondition
 {
     [Dependency] private IEntityManager _entManager = default!;

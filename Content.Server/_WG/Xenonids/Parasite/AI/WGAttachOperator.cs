@@ -1,3 +1,4 @@
+using Content.Server._WG.Numob.HTN;
 using Content.Server.NPC;
 using Content.Server.NPC.HTN;
 using Content.Server.NPC.HTN.PrimitiveTasks;
@@ -7,6 +8,7 @@ using Content.Shared.DoAfter;
 namespace Content.Server._WG.Xenonids.Parasite.AI;
 
 /// <summary>HTN operator with which a facehugger climbs onto the downed or nested host it has reached, as a player's does on Use.</summary>
+[NumobRequires]
 public sealed partial class WGAttachOperator : HTNOperator
 {
     [Dependency] private IEntityManager _entManager = default!;
