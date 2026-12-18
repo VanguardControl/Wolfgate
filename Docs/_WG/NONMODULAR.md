@@ -470,6 +470,9 @@ Standalone edits outside `_WG` that serve no module: files with an untagged `WOL
   - clear dangling EnteredPortal refs before PVS serializes them
   - clear dangling EnteredPortal references when a portal is deleted
 - [`Content.Shared/Temperature/Systems/SharedTemperatureSystem.cs`](../../Content.Shared/Temperature/Systems/SharedTemperatureSystem.cs): a band takes the slowdown of the lowest threshold above it; warming past a threshold gave it that threshold's heavier slowdown
+- [`Content.Shared/Tiles/FloorTileSystem.cs`](../../Content.Shared/Tiles/FloorTileSystem.cs)
+  - the plating a floor is laid on, and its damaged look-alike, which no floor names as its base
+  - a floor goes on damaged plating as on sound plating
 - [`Content.Shared/Traits/Assorted/AlcoholToleranceComponent.cs`](../../Content.Shared/Traits/Assorted/AlcoholToleranceComponent.cs): restore the licence header removed by Kill Spdx
 - [`Content.Shared/Traits/TraitPrototype.cs`](../../Content.Shared/Traits/TraitPrototype.cs): restore the licence header removed by Kill Spdx
 - [`Content.Shared/Weapons/Melee/Events/MeleeHitEvent.cs`](../../Content.Shared/Weapons/Melee/Events/MeleeHitEvent.cs): support hit damage that bypasses melee modifier sets
@@ -535,7 +538,10 @@ Standalone edits outside `_WG` that serve no module: files with an untagged `WOL
   - Zvezda lighting re-work and power generation.
   - The cargo request console comes linked to the bay's cargo telepad.
   - An APC cable reaches the fuel vendor, which had no power.
-- [`Resources/Maps/_Mono/POI/pdvhelios.yml`](../../Resources/Maps/_Mono/POI/pdvhelios.yml): Helios mapping fixes for lighting, wallmounts and small layout tweaks.
+- [`Resources/Maps/_Mono/POI/pdvhelios.yml`](../../Resources/Maps/_Mono/POI/pdvhelios.yml)
+  - Helios mapping fixes for lighting, wallmounts and small layout tweaks.
+  - Mapped the disposal pipe missing from the trunk line at 21.5,14.5.
+- [`Resources/Maps/_Mono/POI/pdvhelios_hw.yml`](../../Resources/Maps/_Mono/POI/pdvhelios_hw.yml): Mapped the disposal pipe missing from the trunk line at 21.5,14.5.
 - [`Resources/Maps/_Mono/POI/sevastopol.yml`](../../Resources/Maps/_Mono/POI/sevastopol.yml): The plasma miner trickles 2 mol/s, down from 400, and refills its chamber to the 6,500 kPa it starts at.
 - [`Resources/Maps/_Mono/POI/tsfmc_industry.yml`](../../Resources/Maps/_Mono/POI/tsfmc_industry.yml): Stellar Blessing lighting, colour-coded distro, fire suit lockers and extinguishers.
 - [`Resources/Maps/Dungeon/haunted.yml`](../../Resources/Maps/Dungeon/haunted.yml): Removed every chasm.
@@ -605,6 +611,8 @@ Standalone edits outside `_WG` that serve no module: files with an untagged `WOL
 - [`Resources/Prototypes/_Mono/Entities/Objects/Electronics/mech.yml`](../../Resources/Prototypes/_Mono/Entities/Objects/Electronics/mech.yml): restore the licence header removed by Kill Spdx
 - [`Resources/Prototypes/_Mono/Entities/Objects/Misc/translators.yml`](../../Resources/Prototypes/_Mono/Entities/Objects/Misc/translators.yml): dropped a removed language
 - [`Resources/Prototypes/_Mono/Entities/Objects/Specific/Mechs/mech_construction.yml`](../../Resources/Prototypes/_Mono/Entities/Objects/Specific/Mechs/mech_construction.yml): restore the licence header removed by Kill Spdx
+- [`Resources/Prototypes/_Mono/Entities/Objects/Specific/Mechs/mechs.yml`](../../Resources/Prototypes/_Mono/Entities/Objects/Specific/Mechs/mechs.yml): says the frame is slow under gravity
+- [`Resources/Prototypes/_Mono/Entities/Objects/Specific/Mechs/Weapons/Gun/combat.yml`](../../Resources/Prototypes/_Mono/Entities/Objects/Specific/Mechs/Weapons/Gun/combat.yml): says where the gun won't fire
 - [`Resources/Prototypes/_Mono/Entities/Objects/Specific/Robotics/borg_modules.yml`](../../Resources/Prototypes/_Mono/Entities/Objects/Specific/Robotics/borg_modules.yml): its own id; the shared Security id made every faction weapon module a duplicate of the rest
 - [`Resources/Prototypes/_Mono/Entities/Objects/Specific/Science/TechDisks/tech_disks_language.yml`](../../Resources/Prototypes/_Mono/Entities/Objects/Specific/Science/TechDisks/tech_disks_language.yml): dropped a removed language
 - [`Resources/Prototypes/_Mono/Entities/Objects/Tools/repair.yml`](../../Resources/Prototypes/_Mono/Entities/Objects/Tools/repair.yml): was 2000, about three times its print cost
@@ -788,6 +796,7 @@ Standalone edits outside `_WG` that serve no module: files with an untagged `WOL
   - only a batch overheated past 400 K explodes, so a controlled one can be made
   - the explosion popup shows only when it explodes
 - [`Resources/Prototypes/Shaders/displacement.yml`](../../Resources/Prototypes/Shaders/displacement.yml): wizden#38042, displacement without the stencil test, which hid displaced layers in UI sprite views
+- [`Resources/ServerInfo/_Mono/Guidebook/Robotics/s2mechs.xml`](../../Resources/ServerInfo/_Mono/Guidebook/Robotics/s2mechs.xml): says the frames are slow under gravity
 - [`Resources/ServerInfo/_Mono/Guidebook/Rules/Conflict/Four_PortStriking.xml`](../../Resources/ServerInfo/_Mono/Guidebook/Rules/Conflict/Four_PortStriking.xml)
   - fixed broken link, was MonolithRuleRoleplayEightSafeZones
   - was color=blue, unreadable on the dark background
