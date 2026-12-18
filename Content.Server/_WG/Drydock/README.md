@@ -67,6 +67,25 @@ do; IRE shielding's cost is an edge on its own graph. Healing
 costs the rebuild price times the share of health lost. Work is capped at 50% of the ship's shipyard price
 (`VesselComponent`), or 40% of its full rebuild price for ships not bought at one. A fee of 2.5% of that value (at least 1,500 cr) comes on top and is never refunded.
 
+## Recording a fit
+
+A repair rebuilds what the ship's snapshot holds, which is the ship as it was bought. Record current fit, at a berth
+console or terminal that takes credits, takes the snapshot again as the ship stands (`WGDrydockSystem.Record.cs`). The
+ship has to be berthed, still and undamaged, and on a ship with a deed only the deed holder may. The first press quotes
+the price and lists what would change; a second within 30 s pays it, if the price is still the same.
+
+Rebuilding is much cheaper than buying: the ship repair tool rebuilds a 30,000 thlr gun for about 100 charges, a repair
+is capped at half the ship's price, and a part with no listed price costs 60. So an added part pays its cover price
+when it is recorded, and that buys one rebuild (`WgOnce` on its snapshot entry), after which it is off the record until
+it is recorded again. The cover price (`CoverPrice`) is 60 thlr plus the largest of twice its listed price, its
+construction materials in full and its dearest flatpack, vending price included. An ore magnet comes to 10,060 and a
+Parasol to 30,060. Parts already on the record stay on it for nothing, even moved elsewhere aboard. An added tile costs
+the tile price, and only flooring the ship's record already has, or plating, is taken. On top comes the repair fee.
+Commanded ships' price rules don't apply.
+
+Vending machines, filled storage and parts with nothing to price them by, such as fission reactors and gravity
+generators, can't be covered. Cable can, at 60.
+
 ## Refits
 
 A ship owns refits (`WGShipRefitsComponent`, saved with it): a tier of a refit line (`wgShipRefit`, `refits.yml`) and
@@ -287,6 +306,7 @@ keeps each ship's quote for 10 s while its damage stays the same. With no Anvilh
 - [`Content.Server/_WG/Drydock/WGDrydockSystem.Linking.cs`](WGDrydockSystem.Linking.cs)
 - [`Content.Server/_WG/Drydock/WGDrydockSystem.Materials.cs`](WGDrydockSystem.Materials.cs)
 - [`Content.Server/_WG/Drydock/WGDrydockSystem.Modules.cs`](WGDrydockSystem.Modules.cs)
+- [`Content.Server/_WG/Drydock/WGDrydockSystem.Record.cs`](WGDrydockSystem.Record.cs)
 - [`Content.Server/_WG/Drydock/WGDrydockSystem.Refits.cs`](WGDrydockSystem.Refits.cs)
 - [`Content.Server/_WG/Drydock/WGDrydockSystem.Supplies.cs`](WGDrydockSystem.Supplies.cs)
 - [`Content.Server/_WG/Drydock/WGDrydockSystem.Terminal.cs`](WGDrydockSystem.Terminal.cs)
@@ -354,6 +374,7 @@ keeps each ship's quote for 10 s while its damage stays the same. With no Anvilh
 - [`Content.IntegrationTests/Tests/_WG/Drydock/MobileDrydockSiloTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Drydock/MobileDrydockSiloTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Drydock/MobileDrydockTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Drydock/MobileDrydockTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Drydock/MobileDrydockUpgradeTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Drydock/MobileDrydockUpgradeTest.cs)
+- [`Content.IntegrationTests/Tests/_WG/Drydock/RecordFitTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Drydock/RecordFitTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Drydock/ShipbreakerWarrantTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Drydock/ShipbreakerWarrantTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Drydock/WGDrydockTerminalTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Drydock/WGDrydockTerminalTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Drydock/WGSalvagedFlatpackPriceTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Drydock/WGSalvagedFlatpackPriceTest.cs)
