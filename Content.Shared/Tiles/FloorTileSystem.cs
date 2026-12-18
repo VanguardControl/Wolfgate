@@ -200,7 +200,7 @@ public sealed partial class FloorTileSystem : EntitySystem
 
     public bool HasBaseTurf(ContentTileDefinition tileDef, string baseTurf)
     {
-        return tileDef.BaseTurf == baseTurf;
+        return tileDef.BaseTurf == baseTurf || tileDef.WgAlsoOnTurf == baseTurf; // WOLFGATE: some floors go on a second tile too
     }
 
     private void PlaceAt(EntityUid user, EntityUid gridUid, MapGridComponent mapGrid, EntityCoordinates location,
