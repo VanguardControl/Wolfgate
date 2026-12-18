@@ -4,7 +4,12 @@ using System.IO;
 using System.Linq;
 using System.Numerics;
 using System.Text.RegularExpressions;
+using Content.Client._WG.Wolfmed.Overlays;
+using Content.Server._WG.WolfChem.Narcotics;
+using Content.Server.EntityEffects.Effects;
 using Content.Shared._WG.Avali.Feathers;
+using Content.Shared._WG.Wolfmed.Consciousness;
+using Content.Shared.Chemistry.Reagent;
 using Content.Shared.Materials.OreSilo;
 using Content.Shared.Movement.Components;
 using Content.Shared.Movement.Events;
@@ -41,6 +46,52 @@ public sealed class WGFeedbackBatch1218NightTest
             em.EventBus.RaiseLocalEvent(held, new ToggleJetpackEvent { Performer = user });
             Assert.That(em.HasComponent<ActiveJetpackComponent>(held), Is.EqualTo(flies));
             em.DeleteEntity(user);
+        });
+
+        await pair.CleanReturnAsync();
+    }
+
+    /// <summary>Report 2452: the view stops swaying once a poisoned body is back on its feet.</summary>
+    [TestCase(WolfmedConsciousness.Up, false, false)]
+    [TestCase(WolfmedConsciousness.Up, true, true)]
+    [TestCase(WolfmedConsciousness.Downed, false, true)]
+    [TestCase(WolfmedConsciousness.Unconscious, false, true)]
+    public void StandingBodiesDoNotSway(WolfmedConsciousness state, bool arrest, bool sways)
+    {
+        Assert.That(WolfmedDyingEffectsSystem.Sways(state, arrest), Is.EqualTo(sways));
+    }
+
+    /// <summary>Report 2327: a drink that makes a drug doesn't make it far faster than the blood clears it.</summary>
+    [Test]
+    public async Task DrinksDoNotPileUpDrugs()
+    {
+        await using var pair = await PoolManager.GetServerClient();
+        var server = pair.Server;
+        var protos = server.ProtoMan;
+
+        await server.WaitAssertion(() =>
+        {
+            var intoxication = server.System<WGIntoxicationSystem>();
+            var found = 0;
+            Assert.Multiple(() =>
+            {
+                foreach (var drink in protos.EnumeratePrototypes<ReagentPrototype>())
+                {
+                    if (drink.Metabolisms == null)
+                        continue;
+
+                    foreach (var made in drink.Metabolisms.SelectMany(entry => entry.Value.Effects).OfType<AdjustReagent>())
+                    {
+                        if (made.Amount <= 0 || made.Reagent is not { } drug || intoxication.Doses(drug).Count == 0)
+                            continue;
+
+                        found++;
+                        var clears = protos.Index<ReagentPrototype>(drug).Metabolisms!.Min(entry => entry.Value.MetabolismRate.Float());
+                        Assert.That(made.Amount.Float(), Is.LessThanOrEqualTo(clears * 5f), $"{drink.ID} piles up {drug}.");
+                    }
+                }
+            });
+            Assert.That(found, Is.GreaterThan(0), "No drink makes a drug, so this checks nothing.");
         });
 
         await pair.CleanReturnAsync();
