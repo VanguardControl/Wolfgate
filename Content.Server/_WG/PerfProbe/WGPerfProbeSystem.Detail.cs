@@ -131,7 +131,7 @@ public sealed partial class WGPerfProbeSystem
                 ["power_batteries"] = power.CountBatteries,
             },
             Atmos = _atmos.WGLastLoad()
-                .Select(l => new WGPerfAtmos { Measure = l.Measure, Attended = l.Attended, Rest = l.Rest })
+                .Select(l => new WGPerfAtmos { Measure = l.Measure, Attended = l.Attended, Rest = l.Elsewhere })
                 .ToArray(),
             Heap = new Dictionary<string, long>
             {

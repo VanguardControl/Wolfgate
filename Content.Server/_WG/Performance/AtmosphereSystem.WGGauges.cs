@@ -56,7 +56,7 @@ public sealed partial class AtmosphereSystem
     }
 
     /// <summary>The load as last sampled, by measure, on grids with a player near and on the rest.</summary>
-    public IEnumerable<(string Measure, int Attended, int Rest)> WGLastLoad()
+    public IEnumerable<(string Measure, int Attended, int Elsewhere)> WGLastLoad()
     {
         for (var i = 0; i < (int) WGAtmosMeasure.Count; i++)
         {
