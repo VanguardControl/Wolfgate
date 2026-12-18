@@ -182,6 +182,7 @@ refresh of everyone.
 - [`Content.IntegrationTests/Tests/_WG/Feedback/WGFeedbackBatch1213WorldTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Feedback/WGFeedbackBatch1213WorldTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Feedback/WGFeedbackBatch1218EveningTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Feedback/WGFeedbackBatch1218EveningTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Feedback/WGFeedbackBatch1218FloorTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Feedback/WGFeedbackBatch1218FloorTest.cs)
+- [`Content.IntegrationTests/Tests/_WG/Feedback/WGFeedbackBatch1218Test.cs`](../../../Content.IntegrationTests/Tests/_WG/Feedback/WGFeedbackBatch1218Test.cs)
 - [`Content.IntegrationTests/Tests/_WG/Feedback/WGFeedbackBatch1218Test_Bodies.cs`](../../../Content.IntegrationTests/Tests/_WG/Feedback/WGFeedbackBatch1218Test_Bodies.cs)
 - [`Content.IntegrationTests/Tests/_WG/Feedback/WGGasTankLeakTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Feedback/WGGasTankLeakTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Feedback/WGTsfPayrollAccessTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Feedback/WGTsfPayrollAccessTest.cs)

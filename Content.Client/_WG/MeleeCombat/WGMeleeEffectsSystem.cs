@@ -129,7 +129,8 @@ public sealed partial class WGMeleeEffectsSystem : EntitySystem
     public override void Initialize()
     {
         base.Initialize();
-        // While the pixel shift is off the sprite. Moving the offset with it on left the shift behind on every turn.
+
+        // Pixel shift only takes itself back off a sprite nothing else has moved, so the brace goes on before it.
         UpdatesAfter.Add(typeof(WGPixelShiftRestoreSystem));
         UpdatesBefore.Add(typeof(WGPixelShiftVisualsSystem));
 
