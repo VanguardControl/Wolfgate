@@ -178,7 +178,7 @@
                                         <!-- WOLFGATE(TitleScreen): the title sits centred over its neon rule -->
                                         <RichTextLabel Name="ServerName" Access="Public" StyleClasses="LobbyTitle" HorizontalAlignment="Center" />
                                         <!-- WOLFGATE(TitleScreen): the spectrum rule under the title drifts, glows and plays its effects -->
-                                        <titleScreen:WGNeonRule Name="TitleRule" Access="Public" StyleClasses="LobbyTitleRule" MinHeight="4" Margin="0 2 0 4" />
+                                        <titleScreen:WGNeonRule Name="TitleRule" Access="Public" StyleClasses="LobbyTitleRule" MinHeight="4" Margin="0 8 0 4" />
                                         <!-- WOLFGATE(TitleScreen): the round start countdown moved above the character preview; this copy shows only while that column is hidden -->
                                         <Label Name="MenuStartTime" Access="Public" StyleClasses="LobbyStatus" HorizontalAlignment="Center" Visible="False" />
                                     </BoxContainer>
@@ -262,6 +262,8 @@
         </PanelContainer>
     </BoxContainer>
     <PanelContainer Name="SkinScanlines" StyleClasses="LobbyScanlines" MouseFilter="Ignore" Visible="False" />
+    <!-- WOLFGATE(TitleScreen): the title's letters while they move, clear of the menu's edges -->
+    <titleScreen:WGWordmarkOverlay Name="WordmarkOverlay" Access="Public" />
     <!-- WOLFGATE(LobbyShenanigans): the layer the lobby fun plays on, over everything and never taking a click -->
     <shenanigans:LobbyShenanigansLayer Name="ShenaniganLayer" />
     <!-- WOLFGATE END -->

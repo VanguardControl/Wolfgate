@@ -175,6 +175,17 @@ public sealed class WGTitleScreenTest
             screen.TitleWordmark.OnLetterPressed -= listen;
             Assert.That(pressed, Is.EqualTo(Enumerable.Range(0, WGWordmarkLetters.Count)));
 
+            // This visit has a reaction of its own from the pool; the panel's choice takes over, then gives it back.
+            var picked = screen.TitleWordmark.Reaction;
+            Assert.That(picked, Is.Not.Null);
+            Assert.That(system.LetterSettings.Pool, Does.Contain(picked!.Value));
+            var forced = picked == WGLetterReaction.Relay ? WGLetterReaction.Hop : WGLetterReaction.Relay;
+            system.SetLetterSettings(new WGLetterSettings { Click = forced });
+            Assert.That(screen.TitleWordmark.Reaction, Is.EqualTo(forced));
+            system.SetLetterSettings(new WGLetterSettings());
+            Assert.That(screen.TitleWordmark.Reaction, Is.EqualTo(picked));
+            Assert.That(screen.WordmarkOverlay.Wordmark, Is.SameAs(screen.TitleWordmark));
+
             // With room to spare, the panel runs its full reach past the menu column.
             Layout(screen, new Vector2(1920, 1080));
             Assert.That(panel.GlobalPosition.X, Is.EqualTo(housing.GlobalPosition.X).Within(1f));
@@ -227,6 +238,46 @@ public sealed class WGTitleScreenTest
         // Back to the defaults, so the next test on this pair sees them.
         await client.WaitPost(() => client.System<WGTitleScreenSystem>().NeonTriggered -= listen);
         await server.WaitPost(() => server.System<Content.Server._WG.TitleScreen.WGNeonRuleSystem>().Apply(new WGNeonSettings()));
+        await pair.RunTicksSync(5);
+        await pair.CleanReturnAsync();
+    }
+
+    /// <summary>The panel's letter settings reach clients, its rate clamped, and so does a reaction played for everyone.</summary>
+    [Test]
+    public async Task LettersFollowThePanel()
+    {
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings { Connected = true });
+        var server = pair.Server;
+        var client = pair.Client;
+        var played = new List<WGLetterReaction>();
+        Action<WGLetterReaction> listen = played.Add;
+
+        await client.WaitPost(() => client.System<WGTitleScreenSystem>().LetterTriggered += listen);
+        await server.WaitPost(() =>
+        {
+            var letters = server.System<Content.Server._WG.TitleScreen.WGLetterSystem>();
+            letters.Apply(new WGLetterSettings
+            {
+                Pool = new HashSet<WGLetterReaction> { WGLetterReaction.Hop, WGLetterReaction.Sparks },
+                Click = WGLetterReaction.GagEach,
+                IdleRate = 50f,
+            });
+            letters.Trigger(WGLetterReaction.SplitFlap);
+        });
+        await pair.RunTicksSync(10);
+
+        await client.WaitAssertion(() =>
+        {
+            var settings = client.System<WGTitleScreenSystem>().LetterSettings;
+            Assert.That(settings.Pool, Is.EquivalentTo(new[] { WGLetterReaction.Hop, WGLetterReaction.Sparks }));
+            Assert.That(settings.Click, Is.EqualTo(WGLetterReaction.GagEach));
+            Assert.That(settings.IdleRate, Is.EqualTo(WGLetterSettings.MaxIdleRate));
+            Assert.That(played, Is.EqualTo(new[] { WGLetterReaction.SplitFlap }));
+        });
+
+        // Back to the defaults, so the next test on this pair sees them.
+        await client.WaitPost(() => client.System<WGTitleScreenSystem>().LetterTriggered -= listen);
+        await server.WaitPost(() => server.System<Content.Server._WG.TitleScreen.WGLetterSystem>().Apply(new WGLetterSettings()));
         await pair.RunTicksSync(5);
         await pair.CleanReturnAsync();
     }

@@ -10,10 +10,23 @@ The lobby's title screen and the game window's title.
 - **Lobby title**: the same name without its hub tags (`WGServerName.Clean`). On a skin with the neon rule (Retro),
   Wolfgate's own name shows as a pixel wordmark instead (`WGTitleWordmark`): the splash logo's lettering on a 12 px
   grid, each letter one colour of the logo's spectrum under a near and far bloom, drawn at whole-pixel scales (3× at
-  100% UI). `Tools/_WG/TitleScreen/wordmark.py` draws `Resources/Textures/_WG/TitleScreen/wordmark.png`. Any other
-  name, such as a test server's, and the Futurist skin keep the text title. Each letter is its own button: it brightens
-  under the pointer, dips and flares on a click, and raises `WGTitleWordmark.OnLetterPressed`. `WGWordmarkLetters` holds
-  where each one sits in the texture.
+  100% UI). Any other name, such as a test server's, and the Futurist skin keep the text title. `WGWordmarkLetters` has
+  the letters' pixels, which are drawn one by one; `Tools/_WG/TitleScreen/wordmark.py` draws their bloom,
+  `Resources/Textures/_WG/TitleScreen/wordmark_bloom.png`, in white so each letter tints its own.
+- **Letter reactions**: every letter of the wordmark is a button, and there are ten things a click can do
+  (`WGLetterReaction`): Hop, Dead Tube, Colour Swap, Knocked Loose, Sparks, Eight Keys, Relay, Split-Flap, One Gag Each
+  and Pixel Scatter. Each visit to the lobby picks one at random from the pool, unless the panel has chosen one for
+  everyone. `WGLetterPlay` and the classes in `WGLetterPlays.cs` work out where each letter is, without drawing it, so
+  they can be tested; `WGTitleWordmark` draws it, and `WGWordmarkOverlay` takes over while letters move so the menu's
+  edges don't cut them off. Letters fall onto, and send light along, the neon rule. Eight Keys plays
+  `letter_note.wav` (made by `Tools/_WG/TitleScreen/letter_note.py`) at the interface volume. Under Reduced Motion the
+  letters only brighten.
+- **Letter controls**: `WGLetterSystem` serves `/symphony/lobby/letters` for the SSymphony panel's Lobby card, behind the
+  admin API token. GET returns the settings and the reactions with their names. POST `{"trigger": "<id>"}` plays one on
+  every title now, without sound; POST `{"settings": {"click": "random" or an id, "idle_rate", "reactions": {"<id>":
+  bool}}}` changes only the fields sent. `reactions` is the pool the random ones come from. `idle_rate` (0 to 4, 0 by
+  default) is how often a letter plays one of them by itself, 1 being about once a minute. The settings go to every client
+  and are kept in `/symphony/lobby/letters.json` over a restart. Added in Symphony module version 24.
 - **Test merges**: `WGTestMergePanel` sits at the foot of the lobby menu and lists the pull requests this build carries.
   It starts at the menu housing's left edge and runs about an inch (96 UI units) past the menu column, less when the
   character preview needs the room (`LobbyGui.SyncTestMergeWidth`). A long title is cut to the row and scrolls across
@@ -60,12 +73,14 @@ the Character Creator. Their strings follow the rules in
 
 ### Server
 
+- [`Content.Server/_WG/TitleScreen/WGLetterSystem.cs`](WGLetterSystem.cs)
 - [`Content.Server/_WG/TitleScreen/WGNeonRuleSystem.cs`](WGNeonRuleSystem.cs)
 - [`Content.Server/_WG/TitleScreen/WGSafeFile.cs`](WGSafeFile.cs)
 - [`Content.Server/_WG/TitleScreen/WGTitleScreenSystem.cs`](WGTitleScreenSystem.cs)
 
 ### Shared
 
+- [`Content.Shared/_WG/TitleScreen/WGLetterSettings.cs`](../../../Content.Shared/_WG/TitleScreen/WGLetterSettings.cs)
 - [`Content.Shared/_WG/TitleScreen/WGMarkdown.cs`](../../../Content.Shared/_WG/TitleScreen/WGMarkdown.cs)
 - [`Content.Shared/_WG/TitleScreen/WGNeonSettings.cs`](../../../Content.Shared/_WG/TitleScreen/WGNeonSettings.cs)
 - [`Content.Shared/_WG/TitleScreen/WGServerName.cs`](../../../Content.Shared/_WG/TitleScreen/WGServerName.cs)
@@ -77,6 +92,8 @@ the Character Creator. Their strings follow the rules in
 - [`Content.Client/_WG/TitleScreen/TitleWindowManager.Status.cs`](../../../Content.Client/_WG/TitleScreen/TitleWindowManager.Status.cs)
 - [`Content.Client/_WG/TitleScreen/WGChevron.cs`](../../../Content.Client/_WG/TitleScreen/WGChevron.cs)
 - [`Content.Client/_WG/TitleScreen/WGGlow.cs`](../../../Content.Client/_WG/TitleScreen/WGGlow.cs)
+- [`Content.Client/_WG/TitleScreen/WGLetterPlay.cs`](../../../Content.Client/_WG/TitleScreen/WGLetterPlay.cs)
+- [`Content.Client/_WG/TitleScreen/WGLetterPlays.cs`](../../../Content.Client/_WG/TitleScreen/WGLetterPlays.cs)
 - [`Content.Client/_WG/TitleScreen/WGMarqueeLabel.cs`](../../../Content.Client/_WG/TitleScreen/WGMarqueeLabel.cs)
 - [`Content.Client/_WG/TitleScreen/WGMenuGlow.cs`](../../../Content.Client/_WG/TitleScreen/WGMenuGlow.cs)
 - [`Content.Client/_WG/TitleScreen/WGNeonRule.cs`](../../../Content.Client/_WG/TitleScreen/WGNeonRule.cs)
@@ -85,6 +102,7 @@ the Character Creator. Their strings follow the rules in
 - [`Content.Client/_WG/TitleScreen/WGTitleScreenSystem.cs`](../../../Content.Client/_WG/TitleScreen/WGTitleScreenSystem.cs)
 - [`Content.Client/_WG/TitleScreen/WGTitleWordmark.cs`](../../../Content.Client/_WG/TitleScreen/WGTitleWordmark.cs)
 - [`Content.Client/_WG/TitleScreen/WGWordmarkLetters.cs`](../../../Content.Client/_WG/TitleScreen/WGWordmarkLetters.cs)
+- [`Content.Client/_WG/TitleScreen/WGWordmarkOverlay.cs`](../../../Content.Client/_WG/TitleScreen/WGWordmarkOverlay.cs)
 
 ### Integration tests
 
@@ -93,6 +111,8 @@ the Character Creator. Their strings follow the rules in
 ### Unit tests
 
 - [`Content.Tests/_WG/TitleScreen/WGGlowTest.cs`](../../../Content.Tests/_WG/TitleScreen/WGGlowTest.cs)
+- [`Content.Tests/_WG/TitleScreen/WGLetterPlayTest.cs`](../../../Content.Tests/_WG/TitleScreen/WGLetterPlayTest.cs)
+- [`Content.Tests/_WG/TitleScreen/WGLetterReactionsTest.cs`](../../../Content.Tests/_WG/TitleScreen/WGLetterReactionsTest.cs)
 - [`Content.Tests/_WG/TitleScreen/WGMarkdownTest.cs`](../../../Content.Tests/_WG/TitleScreen/WGMarkdownTest.cs)
 - [`Content.Tests/_WG/TitleScreen/WGNeonTimingsTest.cs`](../../../Content.Tests/_WG/TitleScreen/WGNeonTimingsTest.cs)
 - [`Content.Tests/_WG/TitleScreen/WGSafeFileTest.cs`](../../../Content.Tests/_WG/TitleScreen/WGSafeFileTest.cs)
@@ -107,11 +127,17 @@ the Character Creator. Their strings follow the rules in
 ### Textures
 
 - [`Resources/Textures/_WG/TitleScreen/attributions.yml`](../../../Resources/Textures/_WG/TitleScreen/attributions.yml)
-- [`Resources/Textures/_WG/TitleScreen/wordmark.png`](../../../Resources/Textures/_WG/TitleScreen/wordmark.png)
-- [`Resources/Textures/_WG/TitleScreen/wordmark.png.yml`](../../../Resources/Textures/_WG/TitleScreen/wordmark.png.yml)
+- [`Resources/Textures/_WG/TitleScreen/wordmark_bloom.png`](../../../Resources/Textures/_WG/TitleScreen/wordmark_bloom.png)
+- [`Resources/Textures/_WG/TitleScreen/wordmark_bloom.png.yml`](../../../Resources/Textures/_WG/TitleScreen/wordmark_bloom.png.yml)
+
+### Audio
+
+- [`Resources/Audio/_WG/TitleScreen/attributions.yml`](../../../Resources/Audio/_WG/TitleScreen/attributions.yml)
+- [`Resources/Audio/_WG/TitleScreen/letter_note.wav`](../../../Resources/Audio/_WG/TitleScreen/letter_note.wav)
 
 ### Tools
 
+- [`Tools/_WG/TitleScreen/letter_note.py`](../../../Tools/_WG/TitleScreen/letter_note.py)
 - [`Tools/_WG/TitleScreen/wordmark.py`](../../../Tools/_WG/TitleScreen/wordmark.py)
 
 ## Non-modular edits
@@ -134,6 +160,7 @@ the Character Creator. Their strings follow the rules in
   - the round info gives way to the test merge panel; the shift details are in the window title
   - test merges under the menu, from its housing's left edge to past its right one
   - the round start countdown, centred over the character on the nameplate's shadow
+  - the title's letters while they move, clear of the menu's edges
 - [`Content.Client/Lobby/UI/LobbyGui.xaml.cs`](../../../Content.Client/Lobby/UI/LobbyGui.xaml.cs): the title's neon rule answers Join Round
 - [`Content.Client/Lobby/UI/Roles/TraitExpandCollapseButtons.cs`](../../../Content.Client/Lobby/UI/Roles/TraitExpandCollapseButtons.cs): hard-coded label moved to Fluent
 - [`Resources/Locale/en-US/_Common/consent.ftl`](../../../Resources/Locale/en-US/_Common/consent.ftl): title case

@@ -38,9 +38,9 @@ public sealed partial class StyleWolfgate
         var scanlines = new StyleBoxTexture { Texture = Tex("scanlines.png"), Mode = StyleBoxTexture.StretchMode.Tile };
         // A skin without a neon rule gets no box at all, so the rule draws neither its tube nor its effects (TitleScreen).
         StyleBox titleRule = _skin.NeonTitleRule ? new StyleBoxTexture { Texture = Tex("title_rule.png") } : new StyleBoxEmpty();
-        // The pixel wordmark belongs with the neon rule; a skin without one keeps the text title.
+        // The pixel wordmark's bloom belongs with the neon rule; a skin without one keeps the text title.
         StyleBox titleWordmark = _skin.NeonTitleRule
-            ? new StyleBoxTexture { Texture = _resCache.GetTexture("/Textures/_WG/TitleScreen/wordmark.png") }
+            ? new StyleBoxTexture { Texture = _resCache.GetTexture("/Textures/_WG/TitleScreen/wordmark_bloom.png") }
             : new StyleBoxEmpty();
 
         var navBox = new StyleBoxTexture { Texture = Tex("nav_button.png") };

@@ -16,6 +16,9 @@ public sealed partial class LobbyGui
     private void InitializeTitleScreen()
     {
         TitleWordmark.Fallback = ServerName;
+        TitleWordmark.Rule = TitleRule;
+        WordmarkOverlay.Wordmark = TitleWordmark;
+        SetAnchorPreset(WordmarkOverlay, LayoutPreset.Wide);
         MenuGlow.Follow(LobbyHousing);
         ReadyButton.OnPressed += _ =>
         {

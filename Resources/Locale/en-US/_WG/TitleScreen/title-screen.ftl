@@ -26,6 +26,29 @@ wg-title-screen-test-merge-no-description = This build doesn't include the pull 
 wg-title-screen-test-merge-no-test-notes = The description has no testing notes.
 wg-title-screen-test-merge-notes-cut = This build only carries the start of the description, and the testing notes weren't in it.
 
+## The title's letter reactions, as the SSymphony panel lists them.
+
+wg-title-screen-letters-hop = Hop
+wg-title-screen-letters-hop-description = The letter jumps, and its neighbours bob after it.
+wg-title-screen-letters-deadtube = Dead Tube
+wg-title-screen-letters-deadtube-description = The letter flickers out until it is clicked again. With all eight out, the sign restarts.
+wg-title-screen-letters-colourswap = Colour Swap
+wg-title-screen-letters-colourswap-description = The letter steps through the logo's colours. With all eight matching, the neon rule flashes.
+wg-title-screen-letters-knockedloose = Knocked Loose
+wg-title-screen-letters-knockedloose-description = The first click leaves the letter swinging from a corner. The second drops it onto the neon rule, and it climbs back.
+wg-title-screen-letters-sparks = Sparks
+wg-title-screen-letters-sparks-description = The letter throws sparks that bounce off the neon rule and light it.
+wg-title-screen-letters-eightkeys = Eight Keys
+wg-title-screen-letters-eightkeys-description = Each letter plays its own note, at the player's interface volume.
+wg-title-screen-letters-relay = Relay
+wg-title-screen-letters-relay-description = Light runs out from the letter to the others, and along the neon rule.
+wg-title-screen-letters-splitflap = Split-Flap
+wg-title-screen-letters-splitflap-description = The letter rattles through the others like a departure board and lands back on itself.
+wg-title-screen-letters-gageach = One Gag Each
+wg-title-screen-letters-gageach-description = Every letter has its own trick: W howls, O rolls, L falls over, F drops its bar, G pulls, A lifts off, T spins and E opens its drawers.
+wg-title-screen-letters-pixelscatter = Pixel Scatter
+wg-title-screen-letters-pixelscatter-description = The letter bursts into its pixels and comes back together.
+
 ## The neon rule's effects, as the SSymphony panel lists them.
 
 wg-title-screen-neon-sweep = Calibration Sweep

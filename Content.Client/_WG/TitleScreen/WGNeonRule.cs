@@ -43,6 +43,13 @@ public sealed class WGNeonRule : PanelContainer
     /// <summary>The quad a span is drawn with, reused: stackalloc fails the client sandbox.</summary>
     private readonly DrawVertexUV2D[] _span = new DrawVertexUV2D[4];
     private float _pulseAt = 0.5f;
+
+    /// <summary>Seconds a coloured light runs, and how far along the rule it gets, as a share of the width.</summary>
+    private const float GlintSeconds = 0.9f;
+    private const float GlintReach = 0.9f;
+
+    /// <summary>Coloured lights running out from a point, with the seconds each has run.</summary>
+    private readonly List<(float At, Color Colour, float Ran)> _glints = new();
     private bool _pointerOver;
 
     /// <summary>Effects playing now, with the seconds each has run.</summary>
@@ -74,6 +81,13 @@ public sealed class WGNeonRule : PanelContainer
     {
         if (Settings.Enabled.Contains(effect))
             Play(effect);
+    }
+
+    /// <summary>Runs a light out both ways from a point on the screen, as when something lands on the rule.</summary>
+    public void Glint(float globalPixelX, Color colour)
+    {
+        if (!ReducedMotion && PixelSize.X > 0)
+            _glints.Add((Math.Clamp((globalPixelX - GlobalPixelPosition.X) / PixelSize.X, 0f, 1f), colour, 0f));
     }
 
     protected override void EnteredTree()
@@ -126,6 +140,15 @@ public sealed class WGNeonRule : PanelContainer
                 _playing.Remove(effect);
             else
                 _playing[effect] = ran;
+        }
+
+        for (var i = _glints.Count - 1; i >= 0; i--)
+        {
+            var (at, colour, ran) = _glints[i];
+            if (reduced || ran + dt >= GlintSeconds)
+                _glints.RemoveAt(i);
+            else
+                _glints[i] = (at, colour, ran + dt);
         }
 
         if (reduced)
@@ -234,6 +257,9 @@ public sealed class WGNeonRule : PanelContainer
         if (pulse >= 0)
             DrawPulse(handle, box, pulse, brightness);
 
+        foreach (var (at, colour, ran) in _glints)
+            DrawFronts(handle, box, at, ran / GlintSeconds * GlintReach, (1f - ran / GlintSeconds) * brightness, colour);
+
         var ticks = Progress(WGNeonEffect.Ticks);
         if (ticks >= 0)
             DrawTicks(handle, box, WGNeonTimings.TicksStrength(ticks) * brightness);
@@ -312,19 +338,24 @@ public sealed class WGNeonRule : PanelContainer
     /// <summary>Two bright fronts running out both ways from where the pointer came on.</summary>
     private void DrawPulse(DrawingHandleScreen handle, UIBox2 box, float t, float brightness)
     {
+        DrawFronts(handle, box, _pulseAt, MathF.Max(_pulseAt, 1f - _pulseAt) * t, (1f - t) * 0.9f * brightness, Highlight);
+    }
+
+    /// <summary>Two bright fronts <paramref name="reach"/> either side of a point.</summary>
+    private void DrawFronts(DrawingHandleScreen handle, UIBox2 box, float from, float reach, float strength, Color colour)
+    {
         const float halfWidth = 0.05f;
-        var reach = MathF.Max(_pulseAt, 1f - _pulseAt) * t;
-        var strength = (1f - t) * 0.9f * brightness;
         DrawGlint(handle, box, x =>
         {
-            var d = MathF.Min(MathF.Abs(x - (_pulseAt - reach)), MathF.Abs(x - (_pulseAt + reach))) / halfWidth;
+            var d = MathF.Min(MathF.Abs(x - (from - reach)), MathF.Abs(x - (from + reach))) / halfWidth;
             return d >= 1f ? 0f : (1f - d) * strength;
-        });
+        }, colour);
     }
 
     /// <summary>A highlight over the tube, its strength at each point along it given by <paramref name="strength"/>.</summary>
-    private void DrawGlint(DrawingHandleScreen handle, UIBox2 box, Func<float, float> strength)
+    private void DrawGlint(DrawingHandleScreen handle, UIBox2 box, Func<float, float> strength, Color? colour = null)
     {
+        var light = colour ?? Highlight;
         var spill = 2f * UIScale;
         for (var i = 0; i < Slices; i++)
         {
@@ -334,7 +365,7 @@ public sealed class WGNeonRule : PanelContainer
             if (alpha <= 0.001f)
                 continue;
             handle.DrawRect(new UIBox2(box.Left + box.Width * from, box.Top - spill, box.Left + box.Width * to, box.Bottom + spill),
-                Highlight.WithAlpha(alpha));
+                light.WithAlpha(alpha));
         }
     }
 

@@ -27,10 +27,19 @@ public sealed class WGTitleScreenSystem : EntitySystem
     /// <summary>Raised when the panel sets an effect off for everyone.</summary>
     public event Action<WGNeonEffect>? NeonTriggered;
 
+    /// <summary>How the lobby title's letters behave, as the server last said.</summary>
+    public WGLetterSettings LetterSettings { get; private set; } = new();
+
+    /// <summary>Raised when the letters' settings arrive.</summary>
+    public event Action? LettersChanged;
+
+    /// <summary>Raised when the panel plays a reaction for everyone.</summary>
+    public event Action<WGLetterReaction>? LetterTriggered;
+
     /// <summary>What the title was last built from, so it is only rebuilt when that changes.</summary>
     private (WGServerStatusEvent? Status, bool Started, long Minutes)? _shownFor;
 
-    /// <summary>Listens for the status, test merges and neon settings the server sends.</summary>
+    /// <summary>Listens for the status, test merges, neon and letter settings the server sends.</summary>
     public override void Initialize()
     {
         base.Initialize();
@@ -38,6 +47,15 @@ public sealed class WGTitleScreenSystem : EntitySystem
         SubscribeNetworkEvent<WGTestMergesEvent>(ev => SetTestMerges(ev.Merges));
         SubscribeNetworkEvent<WGNeonSettingsEvent>(ev => NeonSettings = ev.Settings);
         SubscribeNetworkEvent<WGNeonTriggerEvent>(ev => NeonTriggered?.Invoke(ev.Effect));
+        SubscribeNetworkEvent<WGLetterSettingsEvent>(ev => SetLetterSettings(ev.Settings));
+        SubscribeNetworkEvent<WGLetterTriggerEvent>(ev => LetterTriggered?.Invoke(ev.Reaction));
+    }
+
+    /// <summary>Takes the letters' settings and tells the title.</summary>
+    public void SetLetterSettings(WGLetterSettings settings)
+    {
+        LetterSettings = settings;
+        LettersChanged?.Invoke();
     }
 
     /// <summary>Replaces the test merge list and tells the lobby panel.</summary>

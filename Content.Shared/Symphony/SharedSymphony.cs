@@ -32,8 +32,10 @@ public static class SharedSymphony
     /// categories by name, and /symphony/investigate/report, the log investigator's scripted reports for any round (20
     /// and 21 are kept for other work). Version 23 added /symphony/lobby/neon: the lobby title rule's settings (drift,
     /// glow, how often its random effects come, which effects may play), and setting one of its effects off for everyone.
+    /// Version 24 added /symphony/lobby/letters: what a click on the lobby title's letters does, which reactions may come
+    /// up at random and how often by themselves, and playing one for everyone.
     /// </summary>
-    public const int ModuleVersion = 23;
+    public const int ModuleVersion = 24;
 
     /// <summary>
     /// Key of the one-time Discord link URL in a whitelist refusal's structured properties.
