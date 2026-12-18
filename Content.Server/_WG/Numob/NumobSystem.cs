@@ -930,6 +930,8 @@ public sealed partial class NumobSystem : EntitySystem
         var position = _transform.GetWorldPosition(uid);
         if (!TryComp<NPCSteeringComponent>(uid, out var steering)
             || steering.Status != SteeringStatus.Moving
+            // The first look at a new mob has no earlier position to compare with.
+            || senses.StuckSince == TimeSpan.Zero
             || (position - senses.StuckPosition).Length() > senses.StuckDistance
             // A mob standing beside what it walks to, such as its melee target, is where it wants to be.
             || (_transform.ToMapCoordinates(steering.Coordinates).Position - position).Length() <= senses.StuckNear
