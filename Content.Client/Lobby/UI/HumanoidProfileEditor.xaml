@@ -313,6 +313,13 @@
                                         <Control HorizontalExpand="True" />
                                         <OptionButton Name="ChatFontButton" MinWidth="180" ToolTip="{Loc 'wg-chat-font-tooltip'}" />
                                     </BoxContainer>
+                                    <!-- WOLFGATE(ChatFormatting): the colour of the character's speech (HumanoidProfileEditor.VoiceColor.cs) -->
+                                    <BoxContainer HorizontalExpand="True" SeparationOverride="6">
+                                        <Label Text="{Loc 'wg-voice-color-label'}" StyleClasses="CreatorFieldLabel" VAlign="Center" />
+                                        <Control HorizontalExpand="True" />
+                                        <Button Name="VoiceColorButton" MinWidth="120" ToolTip="{Loc 'wg-voice-color-tooltip'}" />
+                                        <Button Name="VoiceColorClearButton" Text="{Loc 'wg-voice-color-clear'}" />
+                                    </BoxContainer>
                                     <RichTextLabel Name="ChatFontPreview" HorizontalExpand="True" />
                                     <!-- WOLFGATE(TypingBubble): the bubble shown over the character while they type (HumanoidProfileEditor.TypingBubble.cs) -->
                                     <Label Text="{Loc 'wg-typing-bubble-label'}" StyleClasses="CreatorFieldLabel" Margin="0 6 0 0" />
@@ -414,11 +421,13 @@
                         <Label Text="{Loc 'wg-custom-marking-creator-hint'}" StyleClasses="CreatorFieldLabel" />
                     </BoxContainer>
                 </PanelContainer>
-                <!-- WOLFGATE(BodyRig): says that a custom body shows none of these (HumanoidProfileEditor.BodyRig.cs) -->
-                <RichTextLabel Name="BodyRigMarkingsNote" Margin="0 0 0 8" Visible="False" />
                 <ScrollContainer VerticalExpand="True" HScrollEnabled="False">
-                    <!-- WOLFGATE(Genitals): Genital ignored, so leftover genital markings never show here; anatomy has its own tab. -->
-                    <wgh:WolfgateMarkingPicker Name="Markings" IgnoreCategories="Hair,FacialHair,Genital" />
+                    <!-- WOLFGATE(BodyRig): says that a custom body shows none of these; outside the scroll area it pushes the preview out of the window -->
+                    <BoxContainer Orientation="Vertical" HorizontalExpand="True">
+                        <RichTextLabel Name="BodyRigMarkingsNote" Margin="0 0 0 8" Visible="False" />
+                        <!-- WOLFGATE(Genitals): Genital ignored, so leftover genital markings never show here; anatomy has its own tab. -->
+                        <wgh:WolfgateMarkingPicker Name="Markings" IgnoreCategories="Hair,FacialHair,Genital" />
+                    </BoxContainer>
                 </ScrollContainer>
             </BoxContainer>
             <!-- WOLFGATE(Genitals): anatomy tab (xmlns:wgg), appended last so tabs 0-5 keep their indices -->
