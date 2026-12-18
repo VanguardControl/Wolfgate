@@ -428,6 +428,7 @@ keeps each ship's quote for 10 s while its damage stays the same. With no Anvilh
   - scrap derelict events stay breakable
   - drydocks refuse to break event grids and their pieces
 - [`Content.Shared/_Crescent/Hardpoints/SharedHardpointSystem.cs`](../../../Content.Shared/_Crescent/Hardpoints/SharedHardpointSystem.cs): a destroyed gun leaves a dead entry behind, which blocked rebuilt guns
+- [`Content.Shared/_Mono/ShipRepair/SharedShipRepairSystem.cs`](../../../Content.Shared/_Mono/ShipRepair/SharedShipRepairSystem.cs): a price quote takes a snapshot it doesn't keep
 - [`Content.Shared/Construction/SharedFlatpackSystem.cs`](../../../Content.Shared/Construction/SharedFlatpackSystem.cs): salvaged hardware unpacks damaged
 - [`Resources/Prototypes/_Mono/Entities/Objects/Devices/ship_vouchers.yml`](../../../Resources/Prototypes/_Mono/Entities/Objects/Devices/ship_vouchers.yml): single use, so a drydock repair undercuts printing another card
 - [`Resources/Prototypes/_Mono/Entities/Structures/Power/apc.yml`](../../../Resources/Prototypes/_Mono/Entities/Structures/Power/apc.yml): a drydock or repair tool rebuilds a destroyed LAPC like any APC

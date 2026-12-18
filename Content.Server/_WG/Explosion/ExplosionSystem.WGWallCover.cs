@@ -56,6 +56,15 @@ public sealed partial class ExplosionSystem
         return true;
     }
 
+    /// <summary>
+    /// Whether something airtight holds nothing but air: no body collides with it and no damage breaks it, as with a fan.
+    /// It says nothing about how strong the door or wall sharing its tile is.
+    /// </summary>
+    private bool WgOnlyHoldsAir(EntityUid uid)
+    {
+        return !_damageableQuery.HasComp(uid) && !IsBlockingTurf(uid);
+    }
+
     /// <summary>Whether a wall stood on the tile before the blast and still does.</summary>
     private bool WgOutlasted(EntityUid uid, HashSet<EntityUid> processed)
     {

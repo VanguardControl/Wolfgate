@@ -173,12 +173,15 @@ public sealed class ExplosionWallCoverTest
 
     /// <summary>
     /// The way into a sealed cell is barred by a blocker the blast can't break: a strong one sharing its tile with a weak
-    /// one, listed in either order, or one in godmode. The blast used to carry on as soon as it expected the weak one gone.
+    /// one, listed in either order, or one in godmode. One it can break lets it in, a fan on the same tile or not.
     /// </summary>
-    [TestCase(Wall, WeakWall, false)]
-    [TestCase(WeakWall, Wall, false)]
-    [TestCase(WeakWall, null, true)]
-    public async Task BlastStopsAtTheStrongestBlocker(string first, string? second, bool godmode)
+    [TestCase(Wall, WeakWall, false, false)]
+    [TestCase(WeakWall, Wall, false, false)]
+    [TestCase(WeakWall, null, true, false)]
+    [TestCase(WeakWall, null, false, true)]
+    [TestCase(WeakWall, "AtmosDeviceFanTiny", false, true)]
+    [TestCase("AtmosDeviceFanTiny", WeakWall, false, true)]
+    public async Task BlastStopsAtTheStrongestBlocker(string first, string? second, bool godmode, bool enters)
     {
         await WithGrid(0.1f, async (pair, grid) =>
         {
@@ -207,7 +210,9 @@ public sealed class ExplosionWallCoverTest
             await pair.RunTicksSync(60);
 
             await pair.Server.WaitAssertion(() =>
-                Assert.That(Damage(em, inside), Is.Zero, "The blast went past a blocker that was still standing."));
+                Assert.That(Damage(em, inside) > 0f, Is.EqualTo(enters), enters
+                    ? "The blast broke the only thing holding it and still didn't get in."
+                    : "The blast went past a blocker that was still standing."));
         });
     }
 

@@ -5,6 +5,7 @@ using Content.IntegrationTests.Pair;
 using Content.Server._Mono.ShipRepair;
 using Content.Server._WG.Drydock;
 using Content.Server.Shuttles.Components;
+using Content.Shared._Mono.ShipRepair.Components;
 using Content.Shared._NF.Bank.Components;
 using Content.Shared._WG.Drydock;
 using Content.Shared.Damage;
@@ -69,6 +70,43 @@ public sealed class RecordFitTest
             Assert.That(rebuilt, Is.Not.EqualTo(EntityUid.Invalid), "The part was not rebuilt.");
             em.DeleteEntity(rebuilt);
             Assert.That(Missing(drydock, ship, comp), Is.Empty, "One payment covered a second rebuild.");
+        });
+
+        await pair.CleanReturnAsync();
+    }
+
+    /// <summary>A stock part lost and rebuilt by hand keeps the cover the ship was sold with, and isn't charged for.</summary>
+    [Test]
+    public async Task HandRebuiltStockPartKeepsItsCover()
+    {
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings { Connected = true, Dirty = true });
+        var server = pair.Server;
+        var em = server.EntMan;
+        var map = await pair.CreateTestMap();
+        EntityUid ship = map.Grid;
+        var drydock = server.System<WGDrydockSystem>();
+
+        await server.WaitAssertion(() =>
+        {
+            var wall = SetUpShip(pair, ship);
+            var payer = DrydockTest.CreatePayer(pair, map.MapId);
+            var (console, comp) = SpawnConsole(pair, map.MapId);
+
+            em.DeleteEntity(wall);
+            DrydockTest.SpawnAnchored(pair, ship, "WallSolid", WallTile);
+            DrydockTest.SpawnAnchored(pair, ship, Added, AddedTile);
+            var before = Balance(em, payer);
+            var price = drydock.RepairFee(ship, comp) + drydock.CoverPrice(comp, server.ProtoMan.Index<EntityPrototype>(Added))!.Value;
+
+            drydock.TryRecordFit(console, comp, ship, payer);
+            Assert.That(drydock.TryRecordFit(console, comp, ship, payer), Is.True, "The second press should record the fit.");
+            Assert.That(before - Balance(em, payer), Is.EqualTo(price), "The rebuilt wall was charged for.");
+
+            var data = em.GetComponent<ShipRepairDataComponent>(ship);
+            var walls = data.Chunks.Values.SelectMany(c => c.Entities.Values)
+                .Where(e => data.EntityPalette[e.ProtoIndex].Id == "WallSolid").ToArray();
+            Assert.That(walls, Has.Length.EqualTo(1));
+            Assert.That(walls[0].WgOnce, Is.False, "The rebuilt wall is down to one more rebuild.");
         });
 
         await pair.CleanReturnAsync();

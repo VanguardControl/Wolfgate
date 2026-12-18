@@ -28,6 +28,9 @@ public sealed partial class WGDrydockSystem
 {
     [Dependency] private ShipRepairSystem _shipRepair = default!;
 
+    /// <summary>Least time between presses a console answers, as each looks over the whole ship.</summary>
+    private static readonly TimeSpan RecordDelay = TimeSpan.FromSeconds(0.5);
+
     /// <summary>How long a quoted price stands for the press that pays it.</summary>
     private static readonly TimeSpan RecordOfferTime = TimeSpan.FromSeconds(30);
 
@@ -88,6 +91,10 @@ public sealed partial class WGDrydockSystem
             return;
         }
 
+        if (_timing.CurTime < comp.NextRecord)
+            return;
+
+        comp.NextRecord = _timing.CurTime + RecordDelay;
         TryRecordFit(uid, comp, ship, args.Actor);
     }
 
@@ -178,12 +185,13 @@ public sealed partial class WGDrydockSystem
         var palette = data.EntityPalette;
         data.Chunks = new Dictionary<Vector2i, ShipRepairChunk>();
         data.EntityPalette = new List<EntProtoId>();
-        _shipRepair.GenerateRepairData(ship);
+        _shipRepair.GenerateRepairData(ship, wgSend: false);
         var fit = new FitSurvey { Chunks = data.Chunks, Palette = data.EntityPalette };
         data.Chunks = chunks;
         data.EntityPalette = palette;
 
         var recorded = new Dictionary<NetEntity, ShipRepairEntitySpecifier>();
+        var lost = new Dictionary<(string Proto, Vector2i Tile), Stack<ShipRepairEntitySpecifier>>();
         var flooring = new HashSet<int> { _tileDefs[RecordPlating.Id].TileId };
         var entries = 0;
         foreach (var chunk in chunks.Values)
@@ -194,6 +202,14 @@ public sealed partial class WGDrydockSystem
             {
                 if (spec.OriginalEntity is { } original)
                     recorded[original] = spec;
+
+                if (!IsMissing(ship, spec))
+                    continue;
+
+                var spot = (palette[spec.ProtoIndex].Id, _hull.TileOf(ship, spec.LocalPosition));
+                if (!lost.TryGetValue(spot, out var gone))
+                    lost[spot] = gone = new Stack<ShipRepairEntitySpecifier>();
+                gone.Push(spec);
             }
         }
 
@@ -207,6 +223,15 @@ public sealed partial class WGDrydockSystem
                 if (spec.OriginalEntity is { } original && recorded.TryGetValue(original, out var before))
                 {
                     spec.WgOnce = before.WgOnce;
+                    kept++;
+                    continue;
+                }
+
+                // One built by hand where a recorded part of its kind was lost takes over that part's cover.
+                if (lost.TryGetValue((fit.Palette[spec.ProtoIndex].Id, _hull.TileOf(ship, spec.LocalPosition)), out var replaced)
+                    && replaced.TryPop(out var old))
+                {
+                    spec.WgOnce = old.WgOnce;
                     kept++;
                     continue;
                 }

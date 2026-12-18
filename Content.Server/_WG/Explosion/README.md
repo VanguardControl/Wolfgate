@@ -57,6 +57,8 @@ unbreakable.
 
 - [`Content.Server/Explosion/EntitySystems/ExplosionGridTileFlood.cs`](../../Explosion/EntitySystems/ExplosionGridTileFlood.cs): lets a tile's processing tell what another tile of the blast will hit
 - [`Content.Server/Explosion/EntitySystems/ExplosionSystem.Airtight.cs`](../../Explosion/EntitySystems/ExplosionSystem.Airtight.cs)
+  - a fan on a door's tile doesn't make the door unbreakable
+  - a fan with no other blocker stops a blast, as it always has
   - the sides can change under the same strongest blocker
   - it takes no damage, so it never breaks
   - the strongest blocker on the tile counts, as documented, not the last one listed
