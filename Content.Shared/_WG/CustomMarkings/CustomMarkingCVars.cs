@@ -15,11 +15,11 @@ public sealed class CustomMarkingCVars
 
     /// <summary>Most custom markings one character can wear. Replicated so the creator can show it.</summary>
     public static readonly CVarDef<int> MaxWorn =
-        CVarDef.Create("wg.custom_markings.max_worn", 5, CVar.SERVER | CVar.REPLICATED);
+        CVarDef.Create("wg.custom_markings.max_worn", 50, CVar.SERVER | CVar.REPLICATED);
 
     /// <summary>Most markings a player's library holds. Replicated so the creator can show it.</summary>
     public static readonly CVarDef<int> LibraryLimit =
-        CVarDef.Create("wg.custom_markings.library_limit", 24, CVar.SERVER | CVar.REPLICATED);
+        CVarDef.Create("wg.custom_markings.library_limit", 240, CVar.SERVER | CVar.REPLICATED);
 
     /// <summary>
     /// Most frames a marking may be saved with; 1 allows only still markings. Art saved under a higher setting

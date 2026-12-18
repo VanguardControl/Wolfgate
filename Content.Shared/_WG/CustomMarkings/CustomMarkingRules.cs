@@ -18,7 +18,7 @@ public static class CustomMarkingRules
     public const int PixelBytes = SheetSize * SheetSize * 4;
 
     /// <summary>Most frames a marking has, whatever the server setting says. One is a still marking.</summary>
-    public const int MaxFrames = 32;
+    public const int MaxFrames = 320;
 
     /// <summary>The shortest a frame of an animated marking shows, in milliseconds: about one rendered frame.</summary>
     public const int MinFrameTime = 20;

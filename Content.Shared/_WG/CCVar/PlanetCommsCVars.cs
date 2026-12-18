@@ -13,5 +13,5 @@ public sealed class PlanetCommsCVars
     /// its edge. Off, nothing is gated.
     /// </summary>
     public static readonly CVarDef<bool> Enabled =
-        CVarDef.Create("wg.planet_comms", true, CVar.SERVERONLY);
+        CVarDef.Create("wg.planet_comms", false, CVar.SERVERONLY);
 }

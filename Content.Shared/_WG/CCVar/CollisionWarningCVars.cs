@@ -24,7 +24,7 @@ public sealed class CollisionWarningCVars
     /// Seconds to contact at which the warning escalates from advisory to imminent.
     /// </summary>
     public static readonly CVarDef<float> ImminentTime =
-        CVarDef.Create("wg.tcas.imminent_time", 5f, CVar.SERVERONLY);
+        CVarDef.Create("wg.tcas.imminent_time", 2f, CVar.SERVERONLY);
 
     /// <summary>
     /// Floor on closing speed, under which nothing warns however heavy the two ships are. Whether a

@@ -19,5 +19,5 @@ public sealed class WGChatLimitCVars
 
     /// <summary>How many chat messages the client keeps for refilling its chat boxes.</summary>
     public static readonly CVarDef<int> HistoryMax =
-        CVarDef.Create("wg.chat.history_max", 2000, CVar.CLIENTONLY | CVar.ARCHIVE);
+        CVarDef.Create("wg.chat.history_max", 32000, CVar.CLIENTONLY | CVar.ARCHIVE);
 }

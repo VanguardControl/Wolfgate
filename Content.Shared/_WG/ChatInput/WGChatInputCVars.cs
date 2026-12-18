@@ -8,7 +8,7 @@ public sealed class WGChatInputCVars
 {
     /// <summary>Whether Escape also clears what was typed. Off keeps the draft for when the chat is focused again.</summary>
     public static readonly CVarDef<bool> EscapeClears =
-        CVarDef.Create("wg.chat.escape_clears", false, CVar.CLIENTONLY | CVar.ARCHIVE);
+        CVarDef.Create("wg.chat.escape_clears", true, CVar.CLIENTONLY | CVar.ARCHIVE);
 
     /// <summary>
     /// When the channel selector shows the characters left in place of the channel's name, as a

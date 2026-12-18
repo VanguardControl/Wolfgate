@@ -16,5 +16,5 @@ public sealed class CharacterPreviewCVars
 
     /// <summary>Whether the lobby's character preview turns slowly on its own.</summary>
     public static readonly CVarDef<bool> LobbyAutoSpin =
-        CVarDef.Create("wg.lobby_preview_spin", false, CVar.ARCHIVE | CVar.CLIENTONLY);
+        CVarDef.Create("wg.lobby_preview_spin", true, CVar.ARCHIVE | CVar.CLIENTONLY);
 }

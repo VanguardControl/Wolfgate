@@ -46,7 +46,7 @@ public sealed class InternetSoundCVars
     /// yt-dlp executable. A bare name is looked up on PATH.
     /// </summary>
     public static readonly CVarDef<string> YtDlpPath =
-        CVarDef.Create("wg.internet_sound.ytdlp_path", "yt-dlp", CVar.SERVERONLY);
+        CVarDef.Create("wg.internet_sound.ytdlp_path", "./resources/bin/yt-dlp", CVar.SERVERONLY);
 
     /// <summary>
     /// Netscape-format cookie file from a YouTube account, passed to yt-dlp with --cookies. Empty for none.
@@ -85,7 +85,7 @@ public sealed class InternetSoundCVars
     /// ffmpeg executable used to convert downloads for sending. A bare name is looked up on PATH.
     /// </summary>
     public static readonly CVarDef<string> FfmpegPath =
-        CVarDef.Create("wg.internet_sound.ffmpeg_path", "ffmpeg", CVar.SERVERONLY);
+        CVarDef.Create("wg.internet_sound.ffmpeg_path", "./resources/bin/yt-dlp", CVar.SERVERONLY);
 
     /// <summary>
     /// Longest sound in seconds. Longer links are refused.
