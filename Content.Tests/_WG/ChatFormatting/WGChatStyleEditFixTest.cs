@@ -1,3 +1,4 @@
+using System;
 using System.Globalization;
 using System.Linq;
 using Content.Shared._WG.ChatFormatting;
@@ -39,6 +40,60 @@ public sealed class WGChatStyleEditFixTest
         const string text = @"\[color=red]hi[/color]";
         var result = WGChatStyleEdit.Remove(text, 12, 14, colors: true);
         Assert.That(result.Text, Does.StartWith(@"\[color=red]hi"), "The escaped tag and the text after it stay.");
+    }
+
+    /// <summary>A backslash next to the selection doesn't escape the tags put around it, and stays in the message.</summary>
+    [Test]
+    [TestCase(@"\abc", 1, 4)]
+    [TestCase(@"abc\", 0, 4)]
+    [TestCase(@"abc\ d", 0, 5)]
+    [TestCase(@"\\abc", 2, 5)]
+    [TestCase(@"a\b", 1, 2)]
+    public void ABackslashDoesntEscapeTheNewTags(string text, int start, int end)
+    {
+        var result = WGChatStyleEdit.Toggle(text, start, end, WGChatStyle.ColorTag, "red");
+        Assert.That(WGChatStyle.Parse(result.Text).Text, Is.EqualTo(text), result.Text);
+    }
+
+    /// <summary>Taking a colour off part of a stretch leaves it on the rest, whatever else is open.</summary>
+    [Test]
+    public void TheRestOfAStretchKeepsItsColor()
+    {
+        const string text = "[color=red]one [wave]two three[/color] four[/wave]";
+        var start = text.IndexOf("two", StringComparison.Ordinal);
+        var shown = WGChatStyle.Parse(WGChatStyleEdit.Remove(text, start, start + 3, colors: true).Text);
+        Assert.Multiple(() =>
+        {
+            Assert.That(shown.Text, Is.EqualTo("one two three four"));
+            Assert.That(shown.Styles!.Select(style => style.HasColor), Is.EqualTo("rrrr...rrrrrr.....".Select(c => c == 'r')));
+            Assert.That(shown.Styles!.Select(style => style.Moves), Is.EqualTo("....wwwwwwwwwwwwww".Select(c => c == 'w')));
+        });
+    }
+
+    /// <summary>Tags that cross still close by name, however many are open.</summary>
+    [Test]
+    public void ManyOpenTagsAreReadInOnePass()
+    {
+        var typed = string.Concat(Enumerable.Repeat("[wave]", 200000)) + "[color=red]a[/wave]b[/color]c" + string.Concat(Enumerable.Repeat("[/shake]", 200000));
+        var read = WGChatStyle.Parse(typed);
+        Assert.Multiple(() =>
+        {
+            Assert.That(read.Text, Is.EqualTo("abc"));
+            Assert.That(read.Styles!.Select(style => style.HasColor), Is.EqualTo(new[] { true, true, false }));
+            Assert.That(read.Styles!.All(style => style.Motion == WGMotion.Wave), Is.True);
+        });
+    }
+
+    /// <summary>A name that comes again replaces the first, even when the list is full.</summary>
+    [Test]
+    public void ALaterPaletteReplacesTheFirstWhenFull()
+    {
+        var read = WGChatPalette.ReadAll("A: red\nB: red\nC: red\nA: blue", 2);
+        Assert.Multiple(() =>
+        {
+            Assert.That(read.Select(palette => palette.Name), Is.EqualTo(new[] { "A", "B" }));
+            Assert.That(read[0].Colors, Is.EqualTo(new[] { 0x0000FF }));
+        });
     }
 
     /// <summary>A selection that ends inside a tag takes in the whole tag, so none is cut in two.</summary>

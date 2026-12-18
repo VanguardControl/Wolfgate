@@ -5,6 +5,7 @@ using Content.Shared.Chat;
 using Content.Shared.IdentityManagement;
 using Content.Shared.Speech;
 using Robust.Client.Player;
+using Robust.Shared.Configuration;
 using Robust.Shared.Prototypes;
 using Robust.Shared.Utility;
 
@@ -55,12 +56,17 @@ public static class WGChatPreview
     }
 
     /// <summary>The message as markup for the chat log, built as the server builds it for the channel.</summary>
-    public static string Markup(ChatSelectChannel channel, string body, IEntityManager entities, IPlayerManager player, IPrototypeManager prototypes)
+    public static string Markup(ChatSelectChannel channel, string body, IEntityManager entities, IPlayerManager player, IPrototypeManager prototypes,
+        IConfigurationManager cfg)
     {
         body = ChatUIController.WgFoldNewlines(channel, body).Trim();
 
         var styled = TakesEmphasis(channel) ? WGChatStyle.Parse(body) : new WGStyledText(body);
         body = styled.Text;
+
+        // The server's limits: styling can be off, and only so many letters move, counted as typed and again as sent.
+        var letters = cfg.GetCVar(WGChatStyleCVars.Motion) ? cfg.GetCVar(WGChatStyleCVars.MotionLetters) : 0;
+        styled = cfg.GetCVar(WGChatStyleCVars.Enabled) ? WGChatStyle.LimitMotion(styled, letters) : new WGStyledText(body);
 
         // An action typed before speech takes the verb's place; in an emote, the words after it are quoted.
         string? actionVerb = null;
@@ -91,7 +97,7 @@ public static class WGChatPreview
         else
         {
             var words = styled.AlignTo(FormattedMessage.RemoveMarkupPermissive(body));
-            message = channel == ChatSelectChannel.Emotes ? EmoteMarkup(words) : WGChatEmphasis.Safe(words, WrapIsItalic(channel));
+            message = channel == ChatSelectChannel.Emotes ? EmoteMarkup(words, letters) : WGChatEmphasis.Safe(WGChatStyle.LimitMotion(words, letters), WrapIsItalic(channel));
         }
 
         if (channel == ChatSelectChannel.OOC && player.LocalSession is { } session)
@@ -150,18 +156,19 @@ public static class WGChatPreview
 
     /// <summary>
     /// An emote as the server writes it: narration and each quote styled apart, with the quotation marks plain, since
-    /// the server puts them back around the spoken words.
+    /// the server puts them back around the spoken words. The parts share the <paramref name="letters"/> that may move.
     /// </summary>
-    private static string EmoteMarkup(WGStyledText words)
+    private static string EmoteMarkup(WGStyledText words, int letters)
     {
         var segments = WGEmoteSpeechParser.Split(words.Text);
         if (!WGEmoteSpeechParser.HasSpeech(segments))
-            return WGChatEmphasis.Safe(words, italic: true);
+            return WGChatEmphasis.Safe(WGChatStyle.LimitMotion(words, letters), italic: true);
 
         var markup = new System.Text.StringBuilder();
         foreach (var segment in segments)
         {
-            var part = WGChatEmphasis.Safe(words.Slice(segment.Start, segment.Text.Length), italic: true);
+            var styled = WGChatStyle.LimitMotion(words.Slice(segment.Start, segment.Text.Length), ref letters);
+            var part = WGChatEmphasis.Safe(styled, italic: true);
             markup.Append(segment.Spoken ? $"\"{part}\"" : part);
         }
 

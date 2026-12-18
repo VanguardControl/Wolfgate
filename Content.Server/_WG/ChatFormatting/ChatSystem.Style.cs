@@ -94,8 +94,14 @@ public sealed partial class ChatSystem
     /// <summary>Until disposed, what <paramref name="source"/> sends is plain, such as an emote a typed smiley sets off.</summary>
     private WGStyleScope WgNoStyle(EntityUid source)
     {
+        return WgHoldStyle(source, default);
+    }
+
+    /// <summary>Until disposed, what <paramref name="source"/> is saying is <paramref name="words"/>, in their styling.</summary>
+    private WGStyleScope WgHoldStyle(EntityUid source, WGStyledText words)
+    {
         var scope = new WGStyleScope(this, _wgStyles.Count, _wgRepeatedStyle);
-        _wgStyles.Add(new WGHeldStyle { Source = source });
+        _wgStyles.Add(new WGHeldStyle { Source = source, Words = words });
         return scope;
     }
 

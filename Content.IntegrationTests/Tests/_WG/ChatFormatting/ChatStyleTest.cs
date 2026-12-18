@@ -21,6 +21,18 @@ using Robust.Shared.Utility;
 
 namespace Content.IntegrationTests.Tests._WG.ChatFormatting;
 
+/// <summary>Hands what is said to a test while it is being said, as a radio or telephone takes it.</summary>
+public sealed class WGChatStyleObserver : EntitySystem
+{
+    public Action<EntitySpokeEvent>? Spoke;
+
+    public override void Initialize()
+    {
+        base.Initialize();
+        SubscribeLocalEvent<EntitySpokeEvent>(ev => Spoke?.Invoke(ev));
+    }
+}
+
 /// <summary>Colours a player types reach listeners on their words, and nowhere staff or the game took them off.</summary>
 [TestFixture]
 [TestOf(typeof(ChatSystem))]
@@ -134,6 +146,31 @@ public sealed class ChatStyleTest
             Assert.That(ColorsOf(raw, "crimson"), Is.EqualTo(Enumerable.Repeat(0xFF0000, 7)), raw);
             Assert.That(raw, Does.Not.Contain("[color=#ff0000]"), "The device must not print the tag.");
         });
+
+        await pair.CleanReturnAsync();
+    }
+
+    /// <summary>What repeats an emote's quoted words takes the colours of the quote, not of the same word before it.</summary>
+    [Test]
+    public async Task AnEmotesQuoteIsRepeatedInItsOwnColors()
+    {
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings { Connected = true, Dirty = true });
+        var player = await GenitalConsentTestHelpers.AttachToNewBody(pair);
+        var chat = pair.Server.System<ChatSystem>();
+        var observer = pair.Server.System<WGChatStyleObserver>();
+
+        WGStyledText heard = default;
+        await pair.Server.WaitPost(() =>
+        {
+            observer.Spoke = ev => heard = chat.WgStyleFor(ev.Source, ev.Message);
+            chat.TrySendInGameICMessage(player.Body, "mouths [color=#ff0000]hello[/color] then says \"[color=#0000ff]hello[/color]\"",
+                InGameICChatType.Emote, ChatTransmitRange.Normal);
+            observer.Spoke = null;
+        });
+
+        Assert.That(heard.Text, Does.Contain("ello"), "The quote wasn't spoken.");
+        var at = heard.Text.IndexOf("ello", StringComparison.Ordinal);
+        Assert.That(heard.Styles?.Skip(at).Take(4).Select(style => style.Color), Is.EqualTo(Enumerable.Repeat(0x0000FF, 4)));
 
         await pair.CleanReturnAsync();
     }

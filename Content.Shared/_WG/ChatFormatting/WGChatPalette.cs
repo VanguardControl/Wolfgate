@@ -27,10 +27,22 @@ public sealed record WGChatPalette(string Name, int[] Colors)
     public static List<WGChatPalette> ReadAll(string text, int limit = MaxPalettes)
     {
         var palettes = new List<WGChatPalette>();
+        // Where each name is, since a pasted text can have any number of lines.
+        var places = new Dictionary<string, int>();
         foreach (var line in text.Split('\n'))
         {
-            if (Read(line) is { } palette)
-                Put(palettes, palette, limit);
+            if (Read(line) is not { } palette)
+                continue;
+
+            if (places.TryGetValue(palette.Name, out var place))
+            {
+                palettes[place] = palette;
+            }
+            else if (palettes.Count < limit)
+            {
+                places[palette.Name] = palettes.Count;
+                palettes.Add(palette);
+            }
         }
 
         return palettes;

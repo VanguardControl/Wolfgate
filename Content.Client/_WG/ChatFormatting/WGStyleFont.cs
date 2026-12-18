@@ -15,8 +15,9 @@ public sealed class WGStyleFont : Font
     private readonly Font _inner;
     private readonly WGDrawnStyles _styles;
 
-    /// <summary>The colour the words have without the styling.</summary>
-    private readonly Color _plain;
+    /// <summary>The colours of the markup being drawn, and how many there were when the styled words began.</summary>
+    private readonly Stack<Color> _colors;
+    private readonly int _depth;
 
     /// <summary>The time the letters have moved to, or null to hold them still.</summary>
     private readonly float? _time;
@@ -26,12 +27,13 @@ public sealed class WGStyleFont : Font
 
     private int _at;
 
-    public WGStyleFont(Font inner, WGDrawnStyles styles, Color plain, float? time = null, bool brighten = false)
+    public WGStyleFont(Font inner, WGDrawnStyles styles, Stack<Color> colors, float? time = null, bool brighten = false)
     {
         _brighten = brighten;
         _inner = inner;
         _styles = styles;
-        _plain = plain;
+        _colors = colors;
+        _depth = colors.Count;
         _time = time;
     }
 
@@ -67,8 +69,8 @@ public sealed class WGStyleFont : Font
     }
 
     /// <summary>
-    /// What to draw for the next character, given the colour the markup asks for. A colour put inside the words by
-    /// something else, such as a filter's highlight, wins. The line's opacity is kept, for the chat's fade.
+    /// What to draw for the next character, given the colour the markup asks for. A colour tag opened inside the
+    /// words by something else, such as a filter's highlight, wins until it closes. The line's opacity is kept, for the chat's fade.
     /// </summary>
     public (Rune Rune, Vector2 Offset, Color Color) Next(Rune rune, Color color)
     {
@@ -79,7 +81,7 @@ public sealed class WGStyleFont : Font
             return (rune, Vector2.Zero, color);
 
         var style = _styles.Styles[at];
-        if (color == _plain && _styles.Colors[at] is { } styled)
+        if (_colors.Count <= _depth && _styles.Colors[at] is { } styled)
             color = (style.Rainbow && _time is { } turned ? Rainbow(at, turned) : styled).WithAlpha(color.A);
 
         if (_time is not { } time || style.Motion == WGMotion.None)

@@ -863,7 +863,7 @@ public sealed partial class WGChatComposeWindow : DefaultWindow
         var color = radio?.Color ?? WGChatPreview.ChannelColor(channel);
         try
         {
-            PreviewMarkup = WGChatPreview.Markup(channel, body, _entities, _player, _prototypes);
+            PreviewMarkup = WGChatPreview.Markup(channel, body, _entities, _player, _prototypes, _cfg);
             preview.PushColor(color);
             preview.AddMarkupOrThrow(PreviewMarkup);
             preview.Pop();

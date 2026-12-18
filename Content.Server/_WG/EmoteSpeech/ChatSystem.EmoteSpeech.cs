@@ -88,12 +88,34 @@ public sealed partial class ChatSystem
 
         // Voice blips, triggers and recorders hear the words as speech.
         var said = string.Join(" ", spoken.Where(s => !string.IsNullOrWhiteSpace(s)));
-        RaiseLocalEvent(source, new EntitySpokeEvent(source, said, null, false, language), true);
+        // A radio or telephone that repeats them takes the colours of the quotes, not of the narration.
+        using (WgHoldStyle(source, WgSpokenStyle(styled, spoken)))
+        {
+            RaiseLocalEvent(source, new EntitySpokeEvent(source, said, null, false, language), true);
+        }
 
         if (!hideLog)
             _adminLogger.Add(LogType.Chat, LogImpact.Low, $"Emote with speech from {ToPrettyString(source):user} as {name}: {action}");
 
         return true;
+    }
+
+    /// <summary>The spoken parts of an emote joined as they are said, each in the colours typed over it.</summary>
+    private static WGStyledText WgSpokenStyle(WGStyledText[] styled, string[] spoken)
+    {
+        var parts = new List<WGStyledText>();
+        for (var i = 0; i < spoken.Length; i++)
+        {
+            if (string.IsNullOrWhiteSpace(spoken[i]))
+                continue;
+
+            if (parts.Count > 0)
+                parts.Add(new WGStyledText(" "));
+
+            parts.Add(styled[i].AlignTo(spoken[i]));
+        }
+
+        return WGStyledText.Concat(parts.ToArray());
     }
 
     /// <summary>The emote as one listener takes it in: narration as written, quotes in the speech colour where the player gave none.</summary>

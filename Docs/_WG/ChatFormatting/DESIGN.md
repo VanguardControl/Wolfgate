@@ -100,8 +100,8 @@ Three paths need more than that:
 
 - **Radio** turns emphasis into tags before it scrambles the language, so the scrambler already works on marked-up
   text. Scrambling moves to the plain words, and both versions are marked up after it.
-- **Radio speakers and telephones** say a line again through the same entry point. They are handed the words with their
-  tags written back in, in place of the plain words `WgRawMessage` and the telephone event carry now.
+- **Radio speakers and telephones** say a line again through the same entry point. They are handed the plain words, and
+  `WgRepeatStyle` holds the styling for that one send, since tags are only read from a player's own message.
 - **Xeno hive chat** branches off after the entry. It is handed the message as typed, so it still shows tags as text.
 
 ### Matching style to changed words

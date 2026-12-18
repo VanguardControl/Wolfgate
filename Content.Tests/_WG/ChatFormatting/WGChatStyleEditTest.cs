@@ -47,6 +47,7 @@ public sealed class WGChatStyleEditTest
     [TestCase("{hello}", "[shake]{hello}[/shake]", "on")]
     [TestCase("[shake]{hello}[/shake]", "{hello}", "off")]
     [TestCase("[wave]{hello}[/wave]", "[shake]{hello}[/shake]", "in place of another")]
+    [TestCase("[shake]a {b} c[/shake]", "[shake]a [/shake]{b}[shake] c[/shake]", "off part of a longer stretch")]
     [TestCase("[rainbow]{hello}[/rainbow]", "[rainbow][shake]{hello}[/shake][/rainbow]", "with the rainbow, which is a colour")]
     public void AnEffectGoesOnTheSelection(string before, string after, string reason)
     {
@@ -58,6 +59,13 @@ public sealed class WGChatStyleEditTest
     [TestCase("[gradient=red,blue]{hello}[/gradient]", "{hello}", "around it")]
     [TestCase("{a [color=red]b[/color] [shake]c[/shake]}", "{a b [shake]c[/shake]}", "inside it")]
     [TestCase("{hello}", "{hello}", "none there")]
+    [TestCase("[color=red]{hello} world[/color]", "{hello}[color=red] world[/color]", "the start of a stretch")]
+    [TestCase("[color=red]hello {world}[/color]", "[color=red]hello [/color]{world}", "the end of a stretch")]
+    [TestCase("[color=red]a {b} c[/color]", "[color=red]a [/color]{b}[color=red] c[/color]", "the middle of a stretch")]
+    [TestCase("[color=red]a [color=blue]b {c} d[/color] e[/color]", "[color=red]a [color=blue]b [/color][/color]{c}[color=red][color=blue] d[/color] e[/color]", "the middle of two")]
+    [TestCase("[color=red]a {b[/color] c}", "[color=red]a [/color]{b c}", "a stretch that ends inside")]
+    [TestCase("[color=red]a {b}", "[color=red]a [/color]{b}", "a tag that was never closed")]
+    [TestCase("[color=red]a{} b[/color]", "[color=red]a{} b[/color]", "nothing selected")]
     public void ColorsComeOff(string before, string after, string reason)
     {
         var (text, start, end) = Read(before);

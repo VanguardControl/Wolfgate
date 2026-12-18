@@ -343,6 +343,17 @@ public sealed class WGChatInputTest
             Assert.That(chat.WgComposerDraft?.Text, Is.EqualTo("a [wave]quiet[/wave] word"), "The second press didn't take the colour off.");
             chat.WgComposerDraft = null;
 
+            // The preview stops letters past the server's motion limit, as the sent message will.
+            var limit = client.CfgMan.GetCVar(WGChatStyleCVars.MotionLetters);
+            box.Input.SetText($"[shake]{new string('a', limit + 1)}[/shake]");
+            composer = new WGChatComposeWindow(box);
+            composer.OpenCentered();
+            var runs = FormattedMessage.FromMarkupOrThrow(composer.PreviewMarkup).Nodes
+                .First(node => node.Name == WGChatStyleWire.TagName && !node.Closing).Value.StringValue!;
+            Assert.That(WGChatStyleWire.Decode(runs).Count(style => style.Moves), Is.EqualTo(limit));
+            composer.Close();
+            chat.WgComposerDraft = null;
+
             // The pickers take as many colours as their tag does, and open without a palette saved.
             var picker = new WGStylePickerWindow("test", 2, WGChatStyle.MaxGradientColors);
             picker.SetColors(new[] { 0xFF0000 });

@@ -35,7 +35,7 @@ public sealed partial class WGStyleTag : IMarkupTagHandler
         // Every push has its pop, so a tag that draws nothing pushes the font it found.
         var font = context.Font.Peek();
         var mode = (WGChatStyleMode) _cfg.GetCVar(WGChatStyleCVars.Shown);
-        if (mode == WGChatStyleMode.Off || node.Value.StringValue is not { } runs || !context.Color.TryPeek(out var color))
+        if (mode == WGChatStyleMode.Off || node.Value.StringValue is not { } runs)
         {
             context.Font.Push(font);
             return;
@@ -45,7 +45,7 @@ public sealed partial class WGStyleTag : IMarkupTagHandler
             ? null
             : (float) (_timing.RealTime.TotalSeconds % 3600);
         var brighten = _cfg.GetCVar(WGChatStyleCVars.Brighten);
-        context.Font.Push(new WGStyleFont(font, Styles(runs, brighten), color, time, brighten));
+        context.Font.Push(new WGStyleFont(font, Styles(runs, brighten), context.Color, time, brighten));
     }
 
     public void PopDrawContext(MarkupNode node, MarkupDrawingContext context)

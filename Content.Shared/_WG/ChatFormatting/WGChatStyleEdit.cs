@@ -1,3 +1,4 @@
+using System.Linq;
 using System.Text;
 using Content.Shared._WG.ChatInput;
 
@@ -12,6 +13,9 @@ public static class WGChatStyleEdit
     /// <summary>A pair of tags around the selection: where the open tag starts, and where the close tag ends.</summary>
     private readonly record struct Around(int Start, int OpenEnd, int CloseStart, int End);
 
+    /// <summary>A tag left open before the selection: its name, the tag as typed, and where it is.</summary>
+    private readonly record struct Opened(string Name, string Tag, int Start, int End);
+
     /// <summary>
     /// Puts the tag <paramref name="name"/> around the selection, with <paramref name="value"/> after an equals sign if
     /// it has one. The same tag already there comes off instead, and another of its kind is changed to it. With nothing
@@ -21,22 +25,92 @@ public static class WGChatStyleEdit
     {
         Trim(text, ref start, ref end);
         var open = value == null ? $"[{name}]" : $"[{name}={value}]";
-        if (FindAround(text, ref start, ref end, WGChatStyle.Colors(name)) is not { } around)
-            return Wrap(text, start, end, name, open);
+        var colors = WGChatStyle.Colors(name);
+        if (FindAround(text, ref start, ref end, colors) is not { } around)
+        {
+            // Part of a longer stretch that has this very tag, with no other of its kind inside: it comes off that part.
+            return start < end
+                   && OpenAt(text, start, colors) is { Count: > 0 } outer && outer[^1].Tag == open
+                   && TakeOut(text, start, end, colors).Inner.Length == end - start
+                ? Remove(text, start, end, colors)
+                : Wrap(text, start, end, name, open);
+        }
 
         var same = text.Substring(around.Start, around.OpenEnd - around.Start) == open;
         return Replace(text, around, start, end, same ? string.Empty : open, same ? string.Empty : $"[/{name}]");
     }
 
-    /// <summary>Takes the colour, or the motion, off the selection.</summary>
+    /// <summary>
+    /// Takes the colour, or the motion, off the selection. A stretch that reaches past it is closed before it and opened
+    /// again after it, so the words outside keep theirs; a gradient starts over there.
+    /// </summary>
     public static WGChatFormatResult Remove(string text, int start, int end, bool colors)
     {
         Trim(text, ref start, ref end);
         if (FindAround(text, ref start, ref end, colors) is { } around)
             return Replace(text, around, start, end, string.Empty, string.Empty);
 
-        var (before, inner, after) = TakeOut(text, start, end, colors);
-        return Join(text, start, end, before, inner, after);
+        if (start == end)
+            return new WGChatFormatResult(text, start, end);
+
+        var (closed, inner, after) = TakeOut(text, start, end, colors);
+        var outer = OpenAt(text, start, colors);
+        var before = new StringBuilder();
+        var from = start;
+        for (var level = outer.Count - 1; level >= 0; level--)
+        {
+            // One opened right before the selection has nothing left in it, so it goes instead of closing.
+            if (before.Length == 0 && outer[level].End == from)
+                from = outer[level].Start;
+            else
+                before.Append($"[/{outer[level].Name}]");
+        }
+
+        foreach (var name in closed)
+        {
+            var match = outer.FindLastIndex(opened => opened.Name == name);
+            if (match >= 0)
+                outer.RemoveAt(match);
+        }
+
+        // In the same way, one that closes right after the selection isn't opened again.
+        var to = end;
+        while (after.Length == 0 && outer.Count > 0 && CloseStartingAt(text, to, outer[^1].Name) is { } closeEnd)
+        {
+            to = closeEnd;
+            outer.RemoveAt(outer.Count - 1);
+        }
+
+        if (to < text.Length)
+            after = string.Concat(outer.Select(opened => opened.Tag)) + after;
+
+        return Join(text, from, to, before.ToString(), inner, after);
+    }
+
+    /// <summary>The tags of this kind still open at <paramref name="at"/>, the innermost last.</summary>
+    private static List<Opened> OpenAt(string text, int at, bool colors)
+    {
+        var open = new List<Opened>();
+        for (var i = 0; i < at;)
+        {
+            if (!ReadTag(text, i, out var name, out var closes, out var tagEnd))
+            {
+                i++;
+                continue;
+            }
+
+            if (WGChatStyle.Colors(name) == colors)
+            {
+                if (!closes)
+                    open.Add(new Opened(name, text.Substring(i, tagEnd - i), i, tagEnd));
+                else if (open.FindLastIndex(opened => opened.Name == name) is >= 0 and var match)
+                    open.RemoveAt(match);
+            }
+
+            i = tagEnd;
+        }
+
+        return open;
     }
 
     /// <summary>
@@ -45,19 +119,25 @@ public static class WGChatStyleEdit
     /// </summary>
     private static bool ReadTag(string text, int start, out string name, out bool closes, out int end)
     {
-        var slashes = 0;
-        for (var i = start - 1; i >= 0 && text[i] == '\\'; i--)
-        {
-            slashes++;
-        }
-
-        if (slashes % 2 == 1)
+        if (AfterEscape(text, start))
         {
             (name, closes, end) = (string.Empty, false, start);
             return false;
         }
 
         return WGChatStyle.TryReadTag(text, start, out name, out closes, out end);
+    }
+
+    /// <summary>Whether a backslash right before <paramref name="at"/> would escape a tag put there.</summary>
+    private static bool AfterEscape(string text, int at)
+    {
+        var slashes = 0;
+        for (var i = at - 1; i >= 0 && text[i] == '\\'; i--)
+        {
+            slashes++;
+        }
+
+        return slashes % 2 == 1;
     }
 
     /// <summary>Moves an end of the selection that falls inside a tag to the edge of that tag, so no tag is cut in two.</summary>
@@ -70,7 +150,10 @@ public static class WGChatStyleEdit
         return toStart ? open : end;
     }
 
-    /// <summary>Puts the selection in order and leaves the spaces at its ends out.</summary>
+    /// <summary>
+    /// Puts the selection in order and leaves the spaces at its ends out. An end right after a backslash moves before it,
+    /// since a tag put there would be escaped.
+    /// </summary>
     private static void Trim(string text, ref int start, ref int end)
     {
         start = Math.Clamp(start, 0, text.Length);
@@ -86,13 +169,20 @@ public static class WGChatStyleEdit
             start++;
         }
 
-        while (end > start && char.IsWhiteSpace(text[end - 1]))
+        while (end > start && (char.IsWhiteSpace(text[end - 1]) || AfterEscape(text, end)))
         {
             end--;
         }
 
-        if (start == end)
-            start = end = caret;
+        var empty = start == end;
+        if (empty)
+            start = caret;
+
+        if (AfterEscape(text, start))
+            start--;
+
+        if (empty)
+            end = start;
     }
 
     /// <summary>
@@ -184,18 +274,18 @@ public static class WGChatStyleEdit
 
     private static WGChatFormatResult Wrap(string text, int start, int end, string name, string open)
     {
-        var (before, inner, after) = TakeOut(text, start, end, WGChatStyle.Colors(name));
-        var result = Join(text, start, end, before + open, inner, $"[/{name}]" + after);
-        return result;
+        var (closed, inner, after) = TakeOut(text, start, end, WGChatStyle.Colors(name));
+        var before = string.Concat(closed.Select(other => $"[/{other}]"));
+        return Join(text, start, end, before + open, inner, $"[/{name}]" + after);
     }
 
     /// <summary>
-    /// The selection without the tags of this kind in it. One that only starts or only ends in the selection is closed
-    /// before it or opened again after it, so what lies outside keeps its style.
+    /// The selection without the tags of this kind in it: the names of those that only end in it, to close before it, and
+    /// the tags that only start in it, to open again after it, so what lies outside keeps its style.
     /// </summary>
-    private static (string Before, string Inner, string After) TakeOut(string text, int start, int end, bool colors)
+    private static (List<string> Closed, string Inner, string After) TakeOut(string text, int start, int end, bool colors)
     {
-        var before = new StringBuilder();
+        var closed = new List<string>();
         var inner = new StringBuilder(end - start);
         var open = new List<(string Name, string Tag)>();
         for (var i = start; i < end;)
@@ -221,7 +311,7 @@ public static class WGChatStyleEdit
             if (match >= 0)
                 open.RemoveAt(match);
             else
-                before.Append(tag);
+                closed.Add(name);
         }
 
         var after = new StringBuilder();
@@ -230,7 +320,7 @@ public static class WGChatStyleEdit
             after.Append(tag);
         }
 
-        return (before.ToString(), inner.ToString(), after.ToString());
+        return (closed, inner.ToString(), after.ToString());
     }
 
     private static WGChatFormatResult Join(string text, int start, int end, string before, string inner, string after)
