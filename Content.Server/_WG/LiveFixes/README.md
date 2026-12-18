@@ -57,6 +57,9 @@ Using the CPR verb again to stop CPR cancelled the do-after and was refused as a
 started a new looping CPR sound that nothing stopped. It played on for everyone nearby, through reconnects (reported
 13 Dec). The sound now starts only with a do-after, and a rescuer keeps one loop at most.
 
+A mob deleted while standing on something that slips whoever steps off it was knocked down mid-deletion, which threw and
+left the deletion half done. `SlipperySystem.TrySlip` ignores it now. The spawn-all test caught it at random (18 Dec).
+
 The `PendingAcks` race and transfer socket fixes that used to sit here as a patch file are now the first commit of the
 Lupine engine fork; see `Docs/_WG/Engine/README.md`.
 
@@ -89,6 +92,7 @@ Lupine engine fork; see `Docs/_WG/Engine/README.md`.
 - [`Content.IntegrationTests/Tests/_WG/LiveFixes/WGGrapplingHookCleanupTest.cs`](../../../Content.IntegrationTests/Tests/_WG/LiveFixes/WGGrapplingHookCleanupTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/LiveFixes/WGOrphanSolutionSweepTest.cs`](../../../Content.IntegrationTests/Tests/_WG/LiveFixes/WGOrphanSolutionSweepTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/LiveFixes/WGPolymorphInventoryTest.cs`](../../../Content.IntegrationTests/Tests/_WG/LiveFixes/WGPolymorphInventoryTest.cs)
+- [`Content.IntegrationTests/Tests/_WG/LiveFixes/WGSlipDeletedMobTest.cs`](../../../Content.IntegrationTests/Tests/_WG/LiveFixes/WGSlipDeletedMobTest.cs)
 
 ### Unit tests
 
@@ -147,6 +151,7 @@ Lupine engine fork; see `Docs/_WG/Engine/README.md`.
 - [`Content.Shared/DoAfter/SharedDoAfterSystem.cs`](../../../Content.Shared/DoAfter/SharedDoAfterSystem.cs): a user that can't do this just fails, which isn't an error
 - [`Content.Shared/Hands/EntitySystems/SharedHandsSystem.Interactions.cs`](../../../Content.Shared/Hands/EntitySystems/SharedHandsSystem.Interactions.cs): a client can send a drop at coordinates on no entity
 - [`Content.Shared/MouseRotator/SharedMouseRotatorSystem.cs`](../../../Content.Shared/MouseRotator/SharedMouseRotatorSystem.cs): a request sent just before the player changed bodies arrives late, which isn't an error
+- [`Content.Shared/Slippery/SlipperySystem.cs`](../../../Content.Shared/Slippery/SlipperySystem.cs): deleting a mob ends its contacts, which counted as stepping off and slipped it
 - [`Content.Shared/Species/Systems/GibActionSystem.cs`](../../../Content.Shared/Species/Systems/GibActionSystem.cs): a later state change tried to remove the old action again
 - [`Content.Shared/Station/SharedStationSpawningSystem.cs`](../../../Content.Shared/Station/SharedStationSpawningSystem.cs): a mob deleted during spawn can't take gear
 - [`Content.Shared/Store/Components/StoreComponent.cs`](../../../Content.Shared/Store/Components/StoreComponent.cs): not saved; a ship copy can't reference the map it left, and a loaded copy has no refund map
