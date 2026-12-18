@@ -1,6 +1,5 @@
 using Content.Server.Shuttles.Components;
 using Content.Shared.CCVar;
-using Content.Shared.Movement.Events;
 using Robust.Shared.Configuration;
 using Robust.Shared.Physics.Components;
 using Robust.Shared.Physics.Events;
@@ -34,11 +33,9 @@ public sealed partial class WGAirborneDampingSystem : EntitySystem
         if (args.NewStatus != BodyStatus.InAir || !ent.Comp.Running)
             return;
 
-        // The same figure the friction controller gives an airborne grid.
-        var friction = new TileFrictionEvent(1f);
-        RaiseLocalEvent(ent, ref friction);
-
-        var damping = MathF.Max(_minDamping, _airDamping * friction.Modifier);
+        // The figure the friction controller gives an airborne grid. Worked out here rather than by raising its
+        // TileFrictionEvent, which also samples the ground under the hull and keeps that sample for a while.
+        var damping = MathF.Max(_minDamping, _airDamping * ent.Comp.DampingModifier);
         _physics.SetLinearDamping(ent, args.PhysicsComponent, damping);
         _physics.SetAngularDamping(ent, args.PhysicsComponent, damping);
     }
