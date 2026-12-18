@@ -360,7 +360,7 @@
   parent: ClothingOuterHardsuitBase
   id: ClothingOuterHardsuitSecurity
   name: judge's hardsuit
-  description: A special suit that protects against hazardous, low pressure environments. Has an additional layer of armor.
+  description: A standard-issue suit that protects against hazardous, low pressure environments. Armored for security purposes, and mainly worn by the Judges.
   components:
   # WOLFGATE(ArmorSpecialization): spall liner.
   - type: WGWoundWard
@@ -703,7 +703,7 @@
   parent: ClothingOuterHardsuitBase
   id: ClothingOuterHardsuitSecurityRed
   name: overseer's hardsuit
-  description: A special suit that protects against hazardous, low pressure environments. Has an additional layer of armor.
+  description: A special, and expensive suit that protects against hazardous, low pressure environments. Heavily armored, and mainly worn by the Overseer.
   components:
   # WOLFGATE(ArmorSpecialization): spall liner and concussion ward.
   - type: WGWoundWard

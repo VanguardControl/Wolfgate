@@ -1,0 +1,4 @@
+- type: loadout
+  id: StationRepGlasses
+  equipment:
+    eyes: ClothingEyesGlassesExecutive

@@ -13,7 +13,7 @@ namespace Content.IntegrationTests.Tests._WG.Bench;
 [TestOf(typeof(WGBenchSystem))]
 public sealed class BenchPdaTest
 {
-    [TestCase("SecurityGuardPDA")]
+    [TestCase("JudgePDA")]
     [TestCase("SrPDA")]
     public async Task JudgePdaHasBench(string pdaProto)
     {

@@ -66,6 +66,78 @@
     back: ClothingBackpackMessengerCaptain
 
 - type: loadout
+  id: ContractorClothingBackpackSecurity
+  effects:
+  - !type:GroupLoadoutEffect
+    proto: ContractorT1
+  price: 0 # Mono
+  equipment:
+    back: ClothingBackpackSecurity
+
+- type: loadout
+  id: ContractorClothingBackpackDuffelSecurity
+  effects:
+  - !type:GroupLoadoutEffect
+    proto: ContractorT1
+  price: 0 # Mono
+  equipment:
+    back: ClothingBackpackDuffelSecurity
+
+- type: loadout
+  id: ContractorClothingBackpackSatchelSecurity
+  effects:
+  - !type:GroupLoadoutEffect
+    proto: ContractorT1
+  price: 0 # Mono
+  equipment:
+    back: ClothingBackpackSatchelSecurity
+
+- type: loadout
+  id: ContractorClothingBackpackMessengerSecurity
+  effects:
+  - !type:GroupLoadoutEffect
+    proto: ContractorT1
+  price: 0 # Mono
+  equipment:
+    back: ClothingBackpackMessengerSecurity
+
+- type: loadout
+  id: ContractorClothingBackpackTactical
+  effects:
+  - !type:GroupLoadoutEffect
+    proto: ContractorT1
+  price: 0 # Mono
+  equipment:
+    back: ClothingBackpackTactical
+
+- type: loadout
+  id: ContractorClothingBackpackDuffelTactical
+  effects:
+  - !type:GroupLoadoutEffect
+    proto: ContractorT1
+  price: 0 # Mono
+  equipment:
+    back: ClothingBackpackDuffelTactical
+
+- type: loadout
+  id: ContractorClothingBackpackSatchelTactical
+  effects:
+  - !type:GroupLoadoutEffect
+    proto: ContractorT1
+  price: 0 # Mono
+  equipment:
+    back: ClothingBackpackSatchelTactical
+
+- type: loadout
+  id: ContractorClothingBackpackMessengerTactical
+  effects:
+  - !type:GroupLoadoutEffect
+    proto: ContractorT1
+  price: 0 # Mono
+  equipment:
+    back: ClothingBackpackMessengerTactical
+
+- type: loadout
   id: ContractorClothingBackpackSalvage
   effects:
   - !type:GroupLoadoutEffect

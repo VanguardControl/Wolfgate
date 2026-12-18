@@ -62,7 +62,7 @@
     coolingCoefficient: 0.5
   - type: ToggleableClothing # Goobstation - Modsuits change
     clothingPrototypes:
-      head: ClothingHeadHelmetEVALarge
+      head: ClothingHeadHelmetEVAEmergency
 
 #Prisoner EVA
 - type: entity

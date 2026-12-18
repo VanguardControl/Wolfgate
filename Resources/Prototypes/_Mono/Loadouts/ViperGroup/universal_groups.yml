@@ -3,11 +3,16 @@
   name: loadout-group-contractor-backpack
   minLimit: 1
   loadouts:
-  - MonoSecurityGuardBackpack
-  - MonoSecurityGuardSatchel
-  - MonoSecurityGuardDuffel
+  - SecurityGuardBackpack
+  - SecurityGuardSatchel
+  - SecurityGuardDuffel
+  - SecurityGuardMessenger
+  - TacticalBackpack
+  - TacticalSatchel
+  - TacticalDuffel
+  - TacticalMessenger
   fallbacks:
-  - MonoSecurityGuardBackpack
+  - SecurityGuardBackpack
 
 - type: loadoutGroup
   id: VGGloves

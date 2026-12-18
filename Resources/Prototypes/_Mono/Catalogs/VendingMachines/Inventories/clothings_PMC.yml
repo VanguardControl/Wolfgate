@@ -87,9 +87,9 @@
     ClothingBackpackDuffelMercenary: 4294967295
     ClothingBackpackSatchelMercenary: 4294967295
     ClothingBackpackMessengerMercenary: 4294967295
-    ClothingBackpackSecurity: 4294967295 # Infinite
-    ClothingBackpackDuffelSecurity: 4294967295 # Infinite
-    ClothingBackpackSatchelSecurity: 4294967295 # Infinite
+    ClothingBackpackTactical: 4294967295 # Infinite
+    ClothingBackpackDuffelTactical: 4294967295 # Infinite
+    ClothingBackpackSatchelTactical: 4294967295 # Infinite
     #ClothingBackpackMessengerSecurity: 4294967295 # Infinite
     # region Glasses
     ClothingEyesBallisticGogglesRed: 4294967295 # Infinite

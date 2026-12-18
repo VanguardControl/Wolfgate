@@ -253,6 +253,9 @@
   - node: headofsecurity
     entity: ClothingModsuitHeadOfSecurity
 
+  - node: overseer
+    entity: ClothingModsuitOverseer
+
   - node: engineer
     entity: ClothingModsuitEngineer
 

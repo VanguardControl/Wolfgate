@@ -11,6 +11,12 @@
     jumpsuit: ClothingUniformJumpsuitViperGroupTurtleneck
 
 - type: loadout
+  id: VGClothingJumpsuitC
+  price: 0
+  equipment:
+    jumpsuit: ClothingUniformJumpsuitOperative
+
+- type: loadout
   id: VGClothingJumpskirtA
   price: 0
   equipment:

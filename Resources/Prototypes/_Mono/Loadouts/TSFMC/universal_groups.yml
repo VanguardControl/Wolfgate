@@ -6,9 +6,10 @@
   - TsfmcClothingBackpack
   - TsfmcClothingSatchel
   - TsfmcClothingDuffel
-  - MonoSecurityGuardBackpack
-  - MonoSecurityGuardSatchel
-  - MonoSecurityGuardDuffel
+  - TacticalBackpack
+  - TacticalSatchel
+  - TacticalDuffel
+  - TacticalMessenger
   # WOLFGATE(RMCClothing) START: RMC-14 military clothing, written by Tools/_WG/RMCClothing/port.py
   - WGRMCLoadoutBackpackMarineMedic
   - WGRMCLoadoutBackpackMarineTech
@@ -48,9 +49,10 @@
   - TsfmcClothingBackpack
   - TsfmcClothingSatchel
   - TsfmcClothingDuffel
-  - MonoSecurityGuardBackpack
-  - MonoSecurityGuardSatchel
-  - MonoSecurityGuardDuffel
+  - TacticalBackpack
+  - TacticalSatchel
+  - TacticalDuffel
+  - TacticalMessenger
   # WOLFGATE(RMCClothing) START: RMC-14 military clothing, written by Tools/_WG/RMCClothing/port.py
   - WGRMCLoadoutBackpackMarineMedic
   - WGRMCLoadoutBackpackMarineTech
@@ -156,7 +158,6 @@
   - WGRMCLoadoutBootsGrey
   - WGRMCLoadoutBootsJungle
   - WGRMCLoadoutBootsUrban
-  - WGRMCLoadoutBootsJackboots
   - WGRMCLoadoutBootsSwat
   # WOLFGATE END
   fallbacks:

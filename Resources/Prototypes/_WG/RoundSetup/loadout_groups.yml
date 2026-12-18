@@ -99,10 +99,8 @@
   - MedicalDoctorWintercoat
   - SeniorPhysicianLabCoat
   - WGMeridianLoadoutClothingSuitApronSurgical
-  - WGMeridianLoadoutClothingSuitHoodedWintercoatMedicalCoroner
   - WGMeridianLoadoutClothingSuitJacketFrontierColonistMedical
   - WGMeridianLoadoutClothingSuitJacketTailcoatPsychologist
-  - WGMeridianLoadoutClothingSuitToggleLabcoat
   - WGMeridianLoadoutClothingSuitToggleLabcoatCmoDoctorTailcoat
   - WGMeridianLoadoutClothingSuitToggleLabcoatCoronerDoctorTailcoat
   - WGMeridianLoadoutClothingSuitToggleLabcoatDoctorTailcoat
@@ -114,7 +112,6 @@
   - WGMeridianLoadoutClothingSuitToggleLabcoatNovaLalunevest
   - WGMeridianLoadoutClothingSuitToggleLabcoatNovaSurgicalGown
   - WGMeridianLoadoutClothingSuitToggleLabcoatNovaSurgicalGownHardlight
-  - WGMeridianLoadoutClothingSuitToggleLabcoatParamedic
   - WGMeridianLoadoutClothingSuitToggleLabcoatParamedicDoctorTailcoat
   - WGMeridianLoadoutClothingSuitToggleLabcoatResearchDirector
   - WGMeridianLoadoutClothingSuitToggleLabcoatResearchDirectorTailcoat
@@ -166,7 +163,6 @@
   - ChemistLabCoat
   - ChemistWintercoat
   - WGMeridianLoadoutClothingSuitApronSurgical
-  - WGMeridianLoadoutClothingSuitHoodedWintercoatMedicalCoroner
   - WGMeridianLoadoutClothingSuitJacketFrontierColonistMedical
   - WGMeridianLoadoutClothingSuitJacketTailcoatPsychologist
   - WGMeridianLoadoutClothingSuitToggleLabcoat
@@ -210,10 +206,8 @@
   - ParamedicWindbreaker
   - ParamedicWintercoat
   - WGMeridianLoadoutClothingSuitApronSurgical
-  - WGMeridianLoadoutClothingSuitHoodedWintercoatMedicalCoroner
   - WGMeridianLoadoutClothingSuitJacketFrontierColonistMedical
   - WGMeridianLoadoutClothingSuitJacketTailcoatPsychologist
-  - WGMeridianLoadoutClothingSuitToggleLabcoat
   - WGMeridianLoadoutClothingSuitToggleLabcoatCmoDoctorTailcoat
   - WGMeridianLoadoutClothingSuitToggleLabcoatCoronerDoctorTailcoat
   - WGMeridianLoadoutClothingSuitToggleLabcoatDoctorTailcoat
@@ -225,7 +219,6 @@
   - WGMeridianLoadoutClothingSuitToggleLabcoatNovaLalunevest
   - WGMeridianLoadoutClothingSuitToggleLabcoatNovaSurgicalGown
   - WGMeridianLoadoutClothingSuitToggleLabcoatNovaSurgicalGownHardlight
-  - WGMeridianLoadoutClothingSuitToggleLabcoatParamedic
   - WGMeridianLoadoutClothingSuitToggleLabcoatParamedicDoctorTailcoat
   - WGMeridianLoadoutClothingSuitToggleLabcoatResearchDirector
   - WGMeridianLoadoutClothingSuitToggleLabcoatResearchDirectorTailcoat
@@ -376,7 +369,6 @@
   - BartenderVest
   - BartenderApron
   - BartenderWintercoat
-  - WGMeridianLoadoutClothingSuitHoodedWintercoatNovaBartender
   - ContractorClothingOuterSuitEmergency
   - ContractorClothingOuterHardsuitEVA
   - ContractorClothingOuterHardsuitBasic
@@ -397,7 +389,6 @@
   minLimit: 0
   loadouts:
   - JanitorWintercoat
-  - WGMeridianLoadoutClothingSuitHoodedWintercoatJanitor
   - WGMeridianLoadoutClothingSuitJacketTailcoatJanitor
   - ContractorClothingOuterSuitEmergency
   - ContractorClothingOuterHardsuitEVA

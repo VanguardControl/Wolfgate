@@ -67,7 +67,7 @@
 
 - type: loadout
   id: TrooperUniform
-  equipment: 
+  equipment:
     jumpsuit: ClothingUniformSecurityTrooper
 
 - type: loadout
@@ -85,22 +85,6 @@
     proto: SeniorOfficer
   equipment:
     jumpsuit: ClothingUniformJumpskirtSeniorOfficer
-
-# Back
-- type: loadout
-  id: SecurityBackpack
-  equipment:
-    back: ClothingBackpackSecurity
-
-- type: loadout
-  id: SecuritySatchel
-  equipment:
-    back: ClothingBackpackSatchelSecurity
-
-- type: loadout
-  id: SecurityDuffel
-  equipment:
-    back: ClothingBackpackDuffelSecurity
 
 # Belt
 - type: loadout
@@ -123,6 +107,11 @@
   id: ArmorVestSlim
   equipment:
     outerClothing: ClothingOuterArmorBasicSlim
+
+- type: loadout
+  id: ArmorHazardJudge
+  equipment:
+    outerClothing: ClothingOuterVestHazardJudge
 
 - type: loadout
   id: SecurityOfficerWintercoat

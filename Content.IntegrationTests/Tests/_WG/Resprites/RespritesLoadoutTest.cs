@@ -13,10 +13,9 @@ public sealed class RespritesLoadoutTest
 {
     private static readonly string[] LoadoutIds =
     {
-        "ContractorClothingCloakCmo",
-        "ContractorClothingNeckMantleCMO",
-        "WGContractorClothingNeckCloakHos",
-        "WGContractorClothingNeckMantleHOS",
+        "DocClothingCloakCmo",
+        "DocClothingNeckMantleCMO",
+        "StationRepOverseerCloak",
     };
 
     [Test]

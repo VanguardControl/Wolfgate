@@ -127,6 +127,8 @@
   - WGMeridianLoadoutClothingUnderSolfed
   - WGMeridianLoadoutClothingUnderSolfedEmergencyfire
   - WGMeridianLoadoutClothingUnderSolfedEmergencymed
+  - WGMeridianLoadoutClothingUnderSolfedOfficer
+  - WGMeridianLoadoutClothingUnderSolfedOfficerLowrnk
   - WGMeridianLoadoutClothingUnderSolfedOfficialCivil
   - WGMeridianLoadoutClothingUnderSolfedOfficialSocial
   - WGMeridianLoadoutClothingUnderSuitBeige
@@ -186,9 +188,6 @@
   - MercenaryClothingBackpackDuffelMercenary
   - MercenaryClothingBackpackSatchelMercenary
   - MercenaryClothingBackpackMessengerMercenary
-  - SecurityBackpack
-  - SecuritySatchel
-  - SecurityDuffel
   subgroups:
   - MonoMercenaryBackpack # Mono
   # - MonoUSSPBackpack # Mono
@@ -246,8 +245,6 @@
   - WGMeridianLoadoutClothingSuitFedcoatModernMedsci
   - WGMeridianLoadoutClothingSuitFlakjack
   - WGMeridianLoadoutClothingSuitFrenchtrench
-  - WGMeridianLoadoutClothingSuitHazardvest
-  - WGMeridianLoadoutClothingSuitHazardvestPress
   - WGMeridianLoadoutClothingSuitHeartSweater
   - WGMeridianLoadoutClothingSuitHoodedBeeCostume
   - WGMeridianLoadoutClothingSuitHoodedEtherealRaincoat
@@ -256,15 +253,6 @@
   - WGMeridianLoadoutClothingSuitHoodedLeather
   - WGMeridianLoadoutClothingSuitHoodedSharkCostume
   - WGMeridianLoadoutClothingSuitHoodedShorkCostume
-  - WGMeridianLoadoutClothingSuitHoodedWintercoatCustom
-  - WGMeridianLoadoutClothingSuitHoodedWintercoatEva
-  - WGMeridianLoadoutClothingSuitHoodedWintercoatNova
-  - WGMeridianLoadoutClothingSuitHoodedWintercoatNovaChristmas
-  - WGMeridianLoadoutClothingSuitHoodedWintercoatNovaChristmasGreen
-  - WGMeridianLoadoutClothingSuitHoodedWintercoatNovaNarsie
-  - WGMeridianLoadoutClothingSuitHoodedWintercoatNovaRatvar
-  - WGMeridianLoadoutClothingSuitHoodedWintercoatPullover
-  - WGMeridianLoadoutClothingSuitHoodedWintercoatZipup
   - WGMeridianLoadoutClothingSuitJacketBlazer
   - WGMeridianLoadoutClothingSuitJacketBomber
   - WGMeridianLoadoutClothingSuitJacketCapjacket
@@ -460,7 +448,6 @@
   - WGMeridianLoadoutClothingHeadHatsColonial
   - WGMeridianLoadoutClothingHeadHatsFlakhelm
   - WGMeridianLoadoutClothingHeadHatsImperial
-  - WGMeridianLoadoutClothingHeadHatsIntern
   - WGMeridianLoadoutClothingHeadHatsTophatBalloon
   - WGMeridianLoadoutClothingHeadHenchmenHat
   - WGMeridianLoadoutClothingHeadHoodedBeeHood
@@ -469,15 +456,6 @@
   - WGMeridianLoadoutClothingHeadHoodedLeather
   - WGMeridianLoadoutClothingHeadHoodedSharkHood
   - WGMeridianLoadoutClothingHeadHoodedShorkHood
-  - WGMeridianLoadoutClothingHeadHoodedWinterhood
-  - WGMeridianLoadoutClothingHeadHoodedWinterhoodEva
-  - WGMeridianLoadoutClothingHeadHoodedWinterhoodNova
-  - WGMeridianLoadoutClothingHeadHoodedWinterhoodNovaChristmas
-  - WGMeridianLoadoutClothingHeadHoodedWinterhoodNovaChristmasGreen
-  - WGMeridianLoadoutClothingHeadHoodedWinterhoodNovaNarsie
-  - WGMeridianLoadoutClothingHeadHoodedWinterhoodNovaRatvar
-  - WGMeridianLoadoutClothingHeadHoodedWinterhoodPullover
-  - WGMeridianLoadoutClothingHeadHoodedWinterhoodZipup
   - WGMeridianLoadoutClothingHeadHoodedWolfCoatHoodie
   - WGMeridianLoadoutClothingHeadLargeBow
   - WGMeridianLoadoutClothingHeadLargeBowBackBow
@@ -503,10 +481,6 @@
   - WGMeridianLoadoutClothingHeadSoftYankeeRimless
   - WGMeridianLoadoutClothingHeadStandaloneHood
   - WGMeridianLoadoutClothingHeadUtilityBeekeeperHead
-  - WGMeridianLoadoutClothingHeadUtilitySurgerycap
-  - WGMeridianLoadoutClothingHeadUtilitySurgerycapBlack
-  - WGMeridianLoadoutClothingHeadUtilitySurgerycapGreen
-  - WGMeridianLoadoutClothingHeadUtilitySurgerycapPurple
   - WGMeridianLoadoutClothingHeadUtilityWeldingHat
   - WGMeridianLoadoutClothingHeadWaldo
   - WGMeridianLoadoutClothingHeadWig

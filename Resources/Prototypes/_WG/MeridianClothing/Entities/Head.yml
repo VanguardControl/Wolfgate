@@ -2466,16 +2466,6 @@
 
 - type: entity
   parent: ClothingHeadBase
-  id: WGMeridianClothingHeadHatsIntern
-  components:
-  - type: Sprite
-    sprite: _WG/MeridianClothing/Head/hats_intern.rsi
-    state: icon
-  - type: Clothing
-    sprite: _WG/MeridianClothing/Head/hats_intern.rsi
-
-- type: entity
-  parent: ClothingHeadBase
   id: WGMeridianClothingHeadHatsSyndicateInterdyneDeckofficerBlack
   components:
   - type: Sprite

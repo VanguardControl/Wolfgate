@@ -26,9 +26,11 @@
     UniformScrubsColorGreen: 4
     UniformScrubsColorBlue: 4
     UniformScrubsColorPurple: 4
+    UniformScrubsColorBlack: 4
     ClothingHeadHatSurgcapGreen: 4
     ClothingHeadHatSurgcapBlue: 4
     ClothingHeadHatSurgcapPurple: 4
+    ClothingHeadHatSurgcapBlack: 4
     # WOLFGATE(MeridianClothing) START: Meridian Rift clothing, written by Tools/_WG/MeridianClothing/port.py
     WGMeridianClothingAccessoryMedalSilverEmergencyServicesMedical: 2
     WGMeridianClothingGlassesEyepatchMedical: 2
@@ -53,10 +55,8 @@
     WGMeridianClothingNeckTieBunnytieDoctor: 2
     WGMeridianClothingNeckTieBunnytieParamedic: 2
     WGMeridianClothingSuitApronSurgical: 2
-    WGMeridianClothingSuitHoodedWintercoatMedicalCoroner: 2
     WGMeridianClothingSuitJacketFrontierColonistMedical: 2
     WGMeridianClothingSuitJacketTailcoatPsychologist: 2
-    WGMeridianClothingSuitToggleLabcoat: 2
     WGMeridianClothingSuitToggleLabcoatCmoDoctorTailcoat: 2
     WGMeridianClothingSuitToggleLabcoatCoronerDoctorTailcoat: 2
     WGMeridianClothingSuitToggleLabcoatDoctorTailcoat: 2
@@ -68,18 +68,11 @@
     WGMeridianClothingSuitToggleLabcoatNovaLalunevest: 2
     WGMeridianClothingSuitToggleLabcoatNovaSurgicalGown: 2
     WGMeridianClothingSuitToggleLabcoatNovaSurgicalGownHardlight: 2
-    WGMeridianClothingSuitToggleLabcoatParamedic: 2
     WGMeridianClothingSuitToggleLabcoatParamedicDoctorTailcoat: 2
-    WGMeridianClothingSuitToggleLabcoatResearchDirector: 2
-    WGMeridianClothingSuitToggleLabcoatResearchDirectorTailcoat: 2
-    WGMeridianClothingSuitToggleLabcoatRoboticistDoctorTailcoat: 2
-    WGMeridianClothingSuitToggleLabcoatScienceDoctorTailcoat: 2
     WGMeridianClothingUnderAkulaWetsuitJobMedical: 2
     WGMeridianClothingUnderMiscPsyche: 2
     WGMeridianClothingUnderRankCivilianPsychologistBunnysuit: 2
     WGMeridianClothingUnderRankMedicalChiefMedicalOfficerScrubs: 2
-    WGMeridianClothingUnderRankMedicalChiefMedicalOfficerTurtleneck: 2
-    WGMeridianClothingUnderRankMedicalChiefMedicalOfficerTurtleneckSkirt: 2
     WGMeridianClothingUnderRankMedicalCmoBunnysuit: 2
     WGMeridianClothingUnderRankMedicalCoroner: 2
     WGMeridianClothingUnderRankMedicalCoronerBunnysuit: 2
@@ -99,6 +92,8 @@
 # Paramed:
     ClothingUniformJumpsuitParamedic: 4
     ClothingUniformJumpskirtParamedic: 4
+    ClothingUniformJumpsuitParamedicFormal: 4
+    ClothingUniformJumpskirtParamedicFormal: 4
     ClothingOuterWinterPara: 2
     ClothingShoesBootsWinterParamedic: 2
     ClothingOuterCoatParamedicWB: 2

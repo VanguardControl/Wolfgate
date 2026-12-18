@@ -48,6 +48,23 @@
     - SecurityHelmet
     - PetWearable
 
+#Judge Helmet (Security Helmet)
+- type: entity
+  parent: ClothingHeadHelmetBase
+  id: ClothingHeadHelmetSecurity
+  name: security helmet
+  description: Standard security gear. Protects the head from impacts, this one has a red visor!
+  components:
+  - type: Sprite
+    sprite: Clothing/Head/Helmets/security_judge.rsi
+  - type: Clothing
+    sprite: Clothing/Head/Helmets/security_judge.rsi
+  - type: Tag
+    tags:
+    - WhitelistChameleon
+    - SecurityHelmet
+    - PetWearable
+
 #Mercenary Helmet
 - type: entity
   parent: ClothingHeadHelmetBase

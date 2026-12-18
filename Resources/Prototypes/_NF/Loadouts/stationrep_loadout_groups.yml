@@ -1,4 +1,40 @@
 # Mono edit.
+- type: loadoutGroup
+  id: StationRepGloves
+  name: loadout-group-contractor-gloves
+  loadouts:
+  - CombatGloves
+  - ColorBlackGloves
+  - FingerlessGloves
+  # WOLFGATE(Moyo) START: the Moyo wardrobe, Moyo only
+  - WGLoadoutMoyoAbyssGloves
+  # WOLFGATE END
+  fallbacks:
+  - CombatGloves
+
+- type: loadoutGroup
+  id: StationRepGlasses
+  name: loadout-group-contractor-glasses
+  hidden: true # No point in showing this, it gets auto-selected.
+  loadouts:
+  - StationRepGlasses
+  fallbacks:
+  - StationRepGlasses
+
+- type: loadoutGroup
+  id: StationRepNeck
+  name: loadout-group-contractor-neck
+  minLimit: 0
+  loadouts:
+  - StationRepOverseerCloak
+
+- type: loadoutGroup
+  id: StationRepHead
+  name: loadout-group-contractor-head
+  minLimit: 0
+  loadouts:
+  - StationRepOverseerCap
+  - StationRepOverseerBeret
 
 - type: loadoutGroup
   id: StationRepOuterClothing
@@ -6,37 +42,39 @@
   minLimit: 0
   loadouts:
   - StationRepClothingOuterHardsuitSecurityRed
-  subgroups:
-  - HeadofSecurityOuterClothing
+  - StationRepClothingOuterCoatOverseer
+  - StationRepClothingOuterVestWebOverseer
 
 - type: loadoutGroup
   id: StationRepBackpack
   name: loadout-group-contractor-backpack
   loadouts:
-  - StationRepClothingModsuitHeadOfSecurityPowerCell
+  - StationRepBackpack
+  - StationRepSatchel
+  - StationRepDuffel
+  - StationRepMessenger
+  - StationRepClothingModsuitOverseerPowerCell
   subgroups:
-  - SecurityBackpack
+  - StationRepBackpack
+
+- type: loadoutGroup
+  id: StationRepJumpsuit
+  name: loadout-group-contractor-jumpsuit
+  minLimit: 1
+  loadouts:
+  - StationRepJumpsuitOverseer
+  - StationRepJumpskirtOverseer
+  fallbacks:
+  - StationRepJumpsuitOverseer
 
 - type: loadoutGroup
   id: StationRepEars
   name: loadout-group-contractor-ears
-  minLimit: 1
-  maxLimit: 1
+  hidden: true # No point in showing this, it gets auto-selected.
   loadouts:
-  - StationRepClothingHeadsetAltCentComCommon
-  subgroups:
-  - MercenaryEars
-  - PilotEars
-  - ContractorEars
+  - StationRepClothingHeadsetAltOverseer
   fallbacks:
-  - StationRepClothingHeadsetAltCentComCommon
-
-- type: loadoutGroup
-  id: StationRepGloves
-  name: loadout-group-contractor-gloves
-  minLimit: 0
-  loadouts:
-  - StationRepClothingHandsGlovesCombat # Mono
+  - StationRepClothingHeadsetAltOverseer
 
 - type: loadoutGroup
   id: StationRepPDA

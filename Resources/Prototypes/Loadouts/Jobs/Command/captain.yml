@@ -47,11 +47,6 @@
     neck: ClothingNeckCloakCap
 
 - type: loadout
-  id: CaptainCloakFormal
-  equipment:
-    neck: ClothingNeckCloakCapFormal
-
-- type: loadout
   id: CaptainMantle
   equipment:
     neck: ClothingNeckMantleCap

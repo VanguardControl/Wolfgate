@@ -38,7 +38,7 @@
   - type: Tag
     tags:
     - PetWearable
-    
+
 - type: entity
   parent: ClothingEyesBase
   id: ClothingEyesGlassesGarGiga
@@ -60,7 +60,7 @@
   - type: Tag
     tags:
     - PetWearable
-    
+
 - type: entity
   parent: ClothingEyesBase
   id: ClothingEyesGlassesMeson
@@ -79,7 +79,7 @@
   - type: Tag
     tags:
     - PetWearable
-    
+
 - type: entity
   parent: ClothingEyesBase
   id: ClothingEyesGlasses
@@ -287,7 +287,7 @@
     - type: Tag
       tags:
       - PetWearable
-    
+
 - type: entity
   parent: [ClothingEyesBase]
   id: ClothingEyesVisorNinja
@@ -311,3 +311,30 @@
   - type: Tag
     tags:
     - PetWearable
+
+# Eyes
+- type: entity
+  parent: [ClothingEyesBase, ClothingEyesGlassesSunglasses]
+  id: ClothingEyesGlassesExecutive
+  name: executive sunglasses
+  description: Sunglasses that incorporate a security HUD, along with every other possible HUD. The gold mirror lenses cycle through eleven proprietary sensor suites at the touch of a button and are perfect for letting people know you're the king. They're worth as much as some frontier colonies and twice as fragile, so don't accidentally sit on them.
+  components:
+  - type: Sprite
+    sprite: Clothing/Eyes/Glasses/executiveglasses.rsi
+  - type: Clothing
+    sprite: Clothing/Eyes/Glasses/executiveglasses.rsi
+  - type: ShowHealthBars
+    damageContainers:
+    - Inorganic
+    - Silicon
+    - Biological
+    - WGSiliconWolfmed # WOLFGATE(Wolfmed): the IPC's container, so its bar shows
+    - Synth # WOLFGATE(Wolfmed): the HardLight Synth's container, so its bar shows
+  - type: ShowHealthIcons
+    damageContainers:
+    - Biological
+  - type: ShowJobIcons
+  - type: ShowMindShieldIcons
+  - type: ShowHungerIcons
+  - type: ShowThirstIcons
+  - type: ShowCriminalRecordIcons

@@ -17,3 +17,23 @@
   id: SecurityGuardMessenger
   equipment:
     back: ClothingBackpackMessengerSecurity
+
+- type: loadout
+  id: TacticalBackpack
+  equipment:
+    back: ClothingBackpackTactical
+
+- type: loadout
+  id: TacticalSatchel
+  equipment:
+    back: ClothingBackpackSatchelTactical
+
+- type: loadout
+  id: TacticalDuffel
+  equipment:
+    back: ClothingBackpackDuffelTactical
+
+- type: loadout
+  id: TacticalMessenger
+  equipment:
+    back: ClothingBackpackMessengerTactical
