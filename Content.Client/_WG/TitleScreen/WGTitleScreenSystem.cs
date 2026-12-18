@@ -36,6 +36,9 @@ public sealed class WGTitleScreenSystem : EntitySystem
     /// <summary>Raised when the panel plays a reaction for everyone.</summary>
     public event Action<WGLetterReaction>? LetterTriggered;
 
+    /// <summary>Raised when the panel clicks a letter for everyone.</summary>
+    public event Action<WGLetterReaction, int>? LetterPressed;
+
     /// <summary>What the title was last built from, so it is only rebuilt when that changes.</summary>
     private (WGServerStatusEvent? Status, bool Started, long Minutes)? _shownFor;
 
@@ -49,6 +52,7 @@ public sealed class WGTitleScreenSystem : EntitySystem
         SubscribeNetworkEvent<WGNeonTriggerEvent>(ev => NeonTriggered?.Invoke(ev.Effect));
         SubscribeNetworkEvent<WGLetterSettingsEvent>(ev => SetLetterSettings(ev.Settings));
         SubscribeNetworkEvent<WGLetterTriggerEvent>(ev => LetterTriggered?.Invoke(ev.Reaction));
+        SubscribeNetworkEvent<WGLetterPressEvent>(ev => LetterPressed?.Invoke(ev.Reaction, ev.Letter));
     }
 
     /// <summary>Takes the letters' settings and tells the title.</summary>

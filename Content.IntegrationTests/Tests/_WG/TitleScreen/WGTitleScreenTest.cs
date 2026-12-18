@@ -186,6 +186,19 @@ public sealed class WGTitleScreenTest
             Assert.That(screen.TitleWordmark.Reaction, Is.EqualTo(picked));
             Assert.That(screen.WordmarkOverlay.Wordmark, Is.SameAs(screen.TitleWordmark));
 
+            // The panel's live clicks play until the player clicks a letter of their own.
+            if (screen.TitleWordmark.HasArt)
+            {
+                screen.SetTitle("Wolfgate");
+                screen.TitleWordmark.PressFromPanel(WGLetterReaction.DeadTube, 3);
+                screen.TitleWordmark.PressFromPanel(WGLetterReaction.DeadTube, 4);
+                screen.TitleWordmark.Advance(2f);
+                Assert.That(screen.TitleWordmark.Playing, Is.EqualTo(WGLetterReaction.DeadTube), "it stays a while after the last click");
+                screen.TitleWordmark.Press(0);
+                Assert.That(screen.TitleWordmark.Playing, Is.Null);
+                screen.SetTitle(shownTitle);
+            }
+
             // With room to spare, the panel runs its full reach past the menu column.
             Layout(screen, new Vector2(1920, 1080));
             Assert.That(panel.GlobalPosition.X, Is.EqualTo(housing.GlobalPosition.X).Within(1f));
@@ -251,8 +264,14 @@ public sealed class WGTitleScreenTest
         var client = pair.Client;
         var played = new List<WGLetterReaction>();
         Action<WGLetterReaction> listen = played.Add;
+        var clicked = new List<(WGLetterReaction, int)>();
+        Action<WGLetterReaction, int> hear = (reaction, letter) => clicked.Add((reaction, letter));
 
-        await client.WaitPost(() => client.System<WGTitleScreenSystem>().LetterTriggered += listen);
+        await client.WaitPost(() =>
+        {
+            client.System<WGTitleScreenSystem>().LetterTriggered += listen;
+            client.System<WGTitleScreenSystem>().LetterPressed += hear;
+        });
         await server.WaitPost(() =>
         {
             var letters = server.System<Content.Server._WG.TitleScreen.WGLetterSystem>();
@@ -263,6 +282,9 @@ public sealed class WGTitleScreenTest
                 IdleRate = 50f,
             });
             letters.Trigger(WGLetterReaction.SplitFlap);
+            for (var i = 0; i < Content.Server._WG.TitleScreen.WGLetterSystem.PressesPerSecond; i++)
+                Assert.That(letters.Press(WGLetterReaction.Relay, i % WGLetterReactions.Letters), Is.True);
+            Assert.That(letters.Press(WGLetterReaction.Relay, 0), Is.False, "clicks past the limit go no further");
         });
         await pair.RunTicksSync(10);
 
@@ -273,10 +295,16 @@ public sealed class WGTitleScreenTest
             Assert.That(settings.Click, Is.EqualTo(WGLetterReaction.GagEach));
             Assert.That(settings.IdleRate, Is.EqualTo(WGLetterSettings.MaxIdleRate));
             Assert.That(played, Is.EqualTo(new[] { WGLetterReaction.SplitFlap }));
+            Assert.That(clicked, Has.Count.EqualTo(Content.Server._WG.TitleScreen.WGLetterSystem.PressesPerSecond));
+            Assert.That(clicked[3], Is.EqualTo((WGLetterReaction.Relay, 3)));
         });
 
         // Back to the defaults, so the next test on this pair sees them.
-        await client.WaitPost(() => client.System<WGTitleScreenSystem>().LetterTriggered -= listen);
+        await client.WaitPost(() =>
+        {
+            client.System<WGTitleScreenSystem>().LetterTriggered -= listen;
+            client.System<WGTitleScreenSystem>().LetterPressed -= hear;
+        });
         await server.WaitPost(() => server.System<Content.Server._WG.TitleScreen.WGLetterSystem>().Apply(new WGLetterSettings()));
         await pair.RunTicksSync(5);
         await pair.CleanReturnAsync();

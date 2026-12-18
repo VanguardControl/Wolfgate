@@ -19,8 +19,8 @@ namespace Content.Client._WG.TitleScreen;
 /// <remarks>
 /// Its style box's texture is the letters' bloom; it shows only for Wolfgate's own name on a skin that has one, and hides
 /// the text title while it does. Each visit to the lobby picks one reaction at random from the pool for clicks, unless the
-/// SSymphony panel has chosen one (<see cref="WGLetterSettings"/>). The panel can also play one for everyone, and have
-/// letters play by themselves. Under reduced motion the letters only brighten.
+/// SSymphony panel has chosen one (<see cref="WGLetterSettings"/>). The panel can also play one for everyone, click single
+/// letters for everyone, and have letters play by themselves. Under reduced motion the letters only brighten.
 /// </remarks>
 public sealed class WGTitleWordmark : PanelContainer
 {
@@ -36,6 +36,9 @@ public sealed class WGTitleWordmark : PanelContainer
     /// <summary>The shortest and longest wait before a letter plays by itself, at the panel's rate of 1.</summary>
     private const float IdleMin = 40f;
     private const float IdleMax = 80f;
+
+    /// <summary>Seconds the panel's clicks stay as they left the letters after the last one, such as a tube it put out.</summary>
+    private const float LiveSeconds = 8f;
 
     private const int Pad = WGWordmarkLetters.Pad;
     private static readonly ResolvedPathSpecifier NoteSound = new("/Audio/_WG/TitleScreen/letter_note.wav");
@@ -59,6 +62,7 @@ public sealed class WGTitleWordmark : PanelContainer
     private WGLetterPlay? _guest;
     private WGLetterReaction? _picked;
     private float _guestAge;
+    private float _liveLeft;
     private float _idleLeft;
     private string _title = string.Empty;
     private int? _over;
@@ -119,6 +123,7 @@ public sealed class WGTitleWordmark : PanelContainer
         _system = _systems.GetEntitySystem<WGTitleScreenSystem>();
         _system.LettersChanged += Choose;
         _system.LetterTriggered += Show;
+        _system.LetterPressed += PressFromPanel;
         _picked = null;
         _idleLeft = IdleWait();
         Choose();
@@ -131,6 +136,7 @@ public sealed class WGTitleWordmark : PanelContainer
         {
             _system.LettersChanged -= Choose;
             _system.LetterTriggered -= Show;
+            _system.LetterPressed -= PressFromPanel;
         }
 
         EndGuest();
@@ -170,10 +176,27 @@ public sealed class WGTitleWordmark : PanelContainer
             _script.Enqueue(press);
     }
 
+    /// <summary>Plays a click made on the panel's preview; clicks that follow on build on each other, as a player's do.</summary>
+    public void PressFromPanel(WGLetterReaction reaction, int letter)
+    {
+        if (!Showing || WGGlow.Still(_cfg) || letter < 0 || letter >= WGWordmarkLetters.Count)
+            return;
+
+        if (_liveLeft <= 0f || _guest?.Reaction != reaction)
+        {
+            EndGuest();
+            _guest = Make(reaction, true);
+        }
+
+        _liveLeft = LiveSeconds;
+        _guest!.Press(letter);
+    }
+
     private void EndGuest()
     {
         _guest = null;
         _guestAge = 0f;
+        _liveLeft = 0f;
         _script.Clear();
     }
 
@@ -298,9 +321,10 @@ public sealed class WGTitleWordmark : PanelContainer
             _guest.Floor = floor;
             _guest.Advance(seconds);
             _guestAge += seconds;
+            _liveLeft = MathF.Max(0f, _liveLeft - seconds);
             while (_script.TryPeek(out var next) && next.At <= _guestAge)
                 _guest.Press(_script.Dequeue().Letter);
-            if (_script.Count == 0 && _guest.Resting)
+            if (_script.Count == 0 && _guest.Resting && _liveLeft <= 0f)
                 EndGuest();
         }
         else
@@ -308,7 +332,7 @@ public sealed class WGTitleWordmark : PanelContainer
             PlayByChance(seconds);
         }
 
-        Lifted = (_guest != null || _play is { Resting: false }) && InFullView();
+        Lifted = (_script.Count > 0 || _guest is { Resting: false } || _play is { Resting: false }) && InFullView();
     }
 
     /// <summary>Counts down to the next reaction that comes by itself, at the panel's rate, while nothing else moves.</summary>

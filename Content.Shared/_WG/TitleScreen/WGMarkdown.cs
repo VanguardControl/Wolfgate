@@ -97,7 +97,12 @@ public static class WGMarkdown
     {
         private char _mark;
         private int _length;
-        private int _indent;
+
+        /// <summary>How far in the text of each list item being read starts, outermost first.</summary>
+        private readonly List<int> _items = new();
+
+        /// <summary>How far in the block's surroundings start: its list item's text, or 0.</summary>
+        private int _base;
 
         /// <summary>Whether the lines being read are inside a block.</summary>
         public bool Open => _length > 0;
@@ -107,6 +112,8 @@ public static class WGMarkdown
         {
             var indent = line.Length - line.TrimStart().Length;
             var trimmed = line.Trim();
+            if (!Open && trimmed.Length > 0)
+                FollowLists(trimmed, indent);
             if (trimmed.Length < 3 || trimmed[0] is not ('`' or '~'))
                 return false;
             var mark = trimmed[0];
@@ -119,19 +126,48 @@ public static class WGMarkdown
                 // A backtick fence's info string can't hold a backtick, or it is inline code instead.
                 if (mark == '`' && trimmed[run..].Contains('`'))
                     return false;
+
+                // Four or more spaces in from the text round it, a fence is a line of indented code instead.
+                var surroundings = _items.Count > 0 ? _items[^1] : 0;
+                if (indent > surroundings + 3)
+                    return false;
                 _mark = mark;
                 _length = run;
-                _indent = indent;
+                _base = surroundings;
                 return true;
             }
 
-            // A closing fence sits at most three spaces in: past that it is a line of the code. A block opened deeper,
-            // inside a list item, may close up to three spaces past its own fence.
-            var limit = _indent <= 3 ? 3 : _indent + 3;
-            if (mark != _mark || run < _length || trimmed.Length > run || indent > limit)
+            // The same goes for closing one: past three spaces in, it is a line of the code.
+            if (mark != _mark || run < _length || trimmed.Length > run || indent > _base + 3)
                 return false;
             _length = 0;
             return true;
+        }
+
+        /// <summary>Keeps track of which list items a line outside code is in, and of the one it starts.</summary>
+        private void FollowLists(string trimmed, int indent)
+        {
+            while (_items.Count > 0 && indent < _items[^1])
+                _items.RemoveAt(_items.Count - 1);
+
+            var surroundings = _items.Count > 0 ? _items[^1] : 0;
+            if (indent > surroundings + 3)
+                return;
+
+            var marker = 0;
+            if (trimmed[0] is '-' or '*' or '+')
+            {
+                marker = 1;
+            }
+            else
+            {
+                while (marker < trimmed.Length && trimmed[marker] is >= '0' and <= '9')
+                    marker++;
+                marker = marker is > 0 and < 10 && marker < trimmed.Length && trimmed[marker] is '.' or ')' ? marker + 1 : 0;
+            }
+
+            if (marker > 0 && marker < trimmed.Length && trimmed[marker] == ' ')
+                _items.Add(indent + marker + 1);
         }
     }
 
@@ -564,7 +600,7 @@ public static class WGMarkdown
             if (c == '!' && i + 1 < text.Length && text[i + 1] == '[' && Link(text, i + 1) is { } image)
             {
                 // Pictures can't be shown here; their alt text stands in when there is one.
-                output.Append(FormattedMessage.EscapeText(image.Label));
+                output.Append(Inline(image.Label, palette));
                 i = image.End;
                 continue;
             }
@@ -618,34 +654,40 @@ public static class WGMarkdown
     private readonly record struct LinkMatch(string Label, int End);
 
     /// <summary>"[label](target)" starting at <paramref name="start"/>; the target itself isn't shown.</summary>
-    /// <remarks>The target ends at its outer closing parenthesis: balanced and escaped ones inside it belong to it.</remarks>
+    /// <remarks>
+    /// The label ends at its outer closing bracket and the target at its outer closing parenthesis: balanced and escaped
+    /// ones inside belong to them.
+    /// </remarks>
     private static LinkMatch? Link(string text, int start)
     {
-        var close = text.IndexOf(']', start + 1);
+        var close = Closing(text, start + 1, '[', ']');
         if (close < 0 || close + 1 >= text.Length || text[close + 1] != '(')
             return null;
 
+        var end = Closing(text, close + 2, '(', ')');
+        return end < 0 ? null : new LinkMatch(text[(start + 1)..close], end + 1);
+    }
+
+    /// <summary>Where the bracket already open before <paramref name="from"/> closes, or -1.</summary>
+    private static int Closing(string text, int from, char opening, char closing)
+    {
         var depth = 0;
-        for (var i = close + 2; i < text.Length; i++)
+        for (var i = from; i < text.Length; i++)
         {
             if (text[i] == '\\')
             {
                 i++;
-                continue;
             }
-
-            if (text[i] == '(')
+            else if (text[i] == opening)
             {
                 depth++;
             }
-            else if (text[i] == ')')
+            else if (text[i] == closing && depth-- == 0)
             {
-                if (depth == 0)
-                    return new LinkMatch(text[(start + 1)..close], i + 1);
-                depth--;
+                return i;
             }
         }
 
-        return null;
+        return -1;
     }
 }

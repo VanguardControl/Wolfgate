@@ -23,10 +23,13 @@ The lobby's title screen and the game window's title.
   letters only brighten.
 - **Letter controls**: `WGLetterSystem` serves `/symphony/lobby/letters` for the SSymphony panel's Lobby card, behind the
   admin API token. GET returns the settings and the reactions with their names. POST `{"trigger": "<id>"}` plays one on
-  every title now, without sound; POST `{"settings": {"click": "random" or an id, "idle_rate", "reactions": {"<id>":
-  bool}}}` changes only the fields sent. `reactions` is the pool the random ones come from. `idle_rate` (0 to 4, 0 by
-  default) is how often a letter plays one of them by itself, 1 being about once a minute. The settings go to every client
-  and are kept in `/symphony/lobby/letters.json` over a restart. Added in Symphony module version 24.
+  every title now, without sound; POST `{"press": {"letter": 0 to 7, "reaction": "<id>"}}` clicks one letter on every
+  title, which is how the panel's live preview passes staff clicks on (10 a second at most, then 429); POST
+  `{"settings": {"click": "random" or an id, "idle_rate", "reactions": {"<id>": bool}}}` changes only the fields sent.
+  Clicks from the panel build on each other and clear 8 seconds after the last, or when the player clicks a letter.
+  `reactions` is the pool the random ones come from. `idle_rate` (0 to 4, 0 by default) is how often a letter plays one
+  of them by itself, 1 being about once a minute. The settings go to every client and are kept in
+  `/symphony/lobby/letters.json` over a restart. Added in Symphony module version 24.
 - **Test merges**: `WGTestMergePanel` sits at the foot of the lobby menu and lists the pull requests this build carries.
   It starts at the menu housing's left edge and runs about an inch (96 UI units) past the menu column, less when the
   character preview needs the room (`LobbyGui.SyncTestMergeWidth`). A long title is cut to the row and scrolls across

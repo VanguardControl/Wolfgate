@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using System.Linq;
 using System.Net;
 using System.Net.Http;
@@ -16,22 +17,33 @@ using Robust.Shared.Configuration;
 using Robust.Shared.ContentPack;
 using Robust.Shared.Enums;
 using Robust.Shared.Player;
+using Robust.Shared.Timing;
 using Robust.Shared.Utility;
 
 namespace Content.Server._WG.TitleScreen;
 
 /// <summary>The lobby title's letters as the SSymphony panel runs them, kept over a restart.</summary>
 /// <remarks>
-/// The panel picks which reactions may come up at random, what a click does, and can play one for everyone at once.
+/// The panel picks which reactions may come up at random and what a click does. It can also play one for everyone at once,
+/// or pass on the clicks made on its own live preview, a few a second at most.
 /// Behind the admin API token, as the other lobby endpoints are.
 /// </remarks>
 public sealed class WGLetterSystem : EntitySystem
 {
-    /// <summary>GET: the settings and the reactions. POST {"trigger": id} plays one now; {"settings": {...}} changes them.</summary>
+    /// <summary>
+    /// GET: the settings and the reactions. POST {"trigger": id} plays one now; {"press": {"letter", "reaction"}} clicks
+    /// one letter; {"settings": {...}} changes them.
+    /// </summary>
     public const string Path = "/symphony/lobby/letters";
 
     /// <summary>What the panel calls a click that plays the visit's random pick.</summary>
     public const string RandomClick = "random";
+
+    /// <summary>Most clicks passed on to players in a second, whoever makes them.</summary>
+    public const int PressesPerSecond = 10;
+
+    /// <summary>How long after one logged click the next is logged, so a session of them is a line or two.</summary>
+    private static readonly TimeSpan PressLogGap = TimeSpan.FromMinutes(1);
 
     private static readonly ResPath SavedDir = new("/symphony/lobby");
     private static readonly ResPath SavedFile = new("/symphony/lobby/letters.json");
@@ -42,7 +54,10 @@ public sealed class WGLetterSystem : EntitySystem
     [Dependency] private IResourceManager _resources = default!;
     [Dependency] private IPlayerManager _players = default!;
     [Dependency] private GameTicker _ticker = default!;
+    [Dependency] private IGameTiming _timing = default!;
 
+    private readonly Queue<TimeSpan> _presses = new();
+    private TimeSpan _pressLogged = TimeSpan.MinValue;
     private WGLetterSettings _settings = new();
 
     /// <summary>The settings every client's title follows.</summary>
@@ -72,6 +87,20 @@ public sealed class WGLetterSystem : EntitySystem
     public void Trigger(WGLetterReaction reaction)
     {
         RaiseNetworkEvent(new WGLetterTriggerEvent(reaction), Filter.Empty().AddPlayers(_players.NetworkedSessions));
+    }
+
+    /// <summary>Clicks a letter on every client's title now; false when too many have come in the last second.</summary>
+    public bool Press(WGLetterReaction reaction, int letter)
+    {
+        var now = _timing.RealTime;
+        while (_presses.TryPeek(out var first) && now - first >= TimeSpan.FromSeconds(1))
+            _presses.Dequeue();
+        if (_presses.Count >= PressesPerSecond)
+            return false;
+
+        _presses.Enqueue(now);
+        RaiseNetworkEvent(new WGLetterPressEvent(reaction, letter), Filter.Empty().AddPlayers(_players.NetworkedSessions));
+        return true;
     }
 
     /// <summary>Takes new settings, tells every client and saves them; false when they couldn't be saved.</summary>
@@ -115,13 +144,21 @@ public sealed class WGLetterSystem : EntitySystem
 
         WGLetterReaction reaction = default;
         var triggering = body?.Trigger != null;
+        var asked = (triggering ? 1 : 0) + (body?.Settings != null ? 1 : 0) + (body?.Press != null ? 1 : 0);
         if (body == null
-            || triggering == (body.Settings != null)
+            || asked != 1
             || triggering && !WGLetterReactions.TryParse(body.Trigger!, out reaction)
+            || body.Press is { } sent && (sent.Letter is < 0 or >= WGLetterReactions.Letters || !WGLetterReactions.TryParse(sent.Reaction, out reaction))
             || body.Settings?.Click is { } click && click != RandomClick && !WGLetterReactions.TryParse(click, out _))
         {
             var ids = string.Join("|", WGLetterReactions.All.Select(WGLetterReactions.Id));
-            await context.RespondAsync($"expected {{\"trigger\": \"{ids}\"}} or {{\"settings\": {{\"click\": \"{RandomClick}\" or one of them, \"idle_rate\", \"reactions\": {{\"<id>\": true|false}}}}}}", HttpStatusCode.BadRequest);
+            await context.RespondAsync($"expected {{\"trigger\": \"{ids}\"}}, {{\"press\": {{\"letter\": 0 to {WGLetterReactions.Letters - 1}, \"reaction\": one of them}}}} or {{\"settings\": {{\"click\": \"{RandomClick}\" or one of them, \"idle_rate\", \"reactions\": {{\"<id>\": true|false}}}}}}", HttpStatusCode.BadRequest);
+            return true;
+        }
+
+        if (body.Press is { } press)
+        {
+            await HandlePress(context, body.Actor, reaction, press.Letter);
             return true;
         }
 
@@ -141,6 +178,29 @@ public sealed class WGLetterSystem : EntitySystem
             : $"{body.Actor ?? "The panel"} changed the lobby title's letters{(state.Saved == false ? ", but the settings couldn't be saved and last only until the next restart" : "")}");
         await context.RespondJsonAsync(state);
         return true;
+    }
+
+    /// <summary>Passes a click on the panel's live preview on to everyone, or says there have been too many.</summary>
+    private async Task HandlePress(IStatusHandlerContext context, string? actor, WGLetterReaction reaction, int letter)
+    {
+        var state = await _tasks.OnMainThread(() =>
+        {
+            if (!Press(reaction, letter))
+                return null;
+
+            if (_pressLogged == TimeSpan.MinValue || _timing.RealTime - _pressLogged >= PressLogGap)
+            {
+                _pressLogged = _timing.RealTime;
+                Log.Info($"{actor ?? "The panel"} is clicking the lobby title for everyone ({WGLetterReactions.Id(reaction)})");
+            }
+
+            return State();
+        });
+
+        if (state == null)
+            await context.RespondAsync("too many clicks at once", HttpStatusCode.TooManyRequests);
+        else
+            await context.RespondJsonAsync(state);
     }
 
     /// <summary>The current settings with only the fields the panel sent changed.</summary>
@@ -226,8 +286,15 @@ public sealed class WGLetterSystem : EntitySystem
     private sealed class LettersBody
     {
         [JsonPropertyName("trigger")] public string? Trigger { get; set; }
+        [JsonPropertyName("press")] public PressBody? Press { get; set; }
         [JsonPropertyName("settings")] public SettingsBody? Settings { get; set; }
         [JsonPropertyName("actor")] public string? Actor { get; set; }
+    }
+
+    private sealed class PressBody
+    {
+        [JsonPropertyName("letter")] public int Letter { get; set; } = -1;
+        [JsonPropertyName("reaction")] public string Reaction { get; set; } = "";
     }
 
     private sealed class SettingsBody

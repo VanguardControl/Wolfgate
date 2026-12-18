@@ -201,6 +201,32 @@ public sealed class WGMarkdownTest
         Assert.That(shifted, Does.Contain("# build").And.EndWith("Done."));
     }
 
+    /// <summary>A fence four spaces in is indented code at the top level, but opens a block inside a list item.</summary>
+    [Test]
+    public void FencesOpenOnlyWhereTheyCan()
+    {
+        Assert.That(WGMarkdown.Section("    ```\n\n## How to test\nJoin lobby.", "How to test"), Is.EqualTo("Join lobby."));
+
+        // Four spaces is where the text of "10. " starts, and of an item in an item.
+        var numbered = WGMarkdown.Section("## How to test\n10. Build:\n    ```sh\n    # build\n    ```\nDone.\n## Next\nx", "How to test");
+        Assert.That(numbered, Does.Contain("# build").And.EndWith("Done."));
+        var nested = WGMarkdown.Section("## How to test\n- Build\n  - On Linux:\n\n    ```sh\n# build\n    ```\n- Done.\n## Next\nx", "How to test");
+        Assert.That(nested, Does.Contain("# build").And.EndWith("- Done."));
+
+        // Back out of the list, four spaces is code again.
+        Assert.That(WGMarkdown.Section("- One\n\nText\n\n    ```\n\n## How to test\nJoin.", "How to test"), Is.EqualTo("Join."));
+    }
+
+    /// <summary>Brackets inside a link's label, balanced or escaped, belong to the label.</summary>
+    [Test]
+    public void LinkLabelsKeepTheirBrackets()
+    {
+        Assert.That(WGMarkdown.ToMarkup("[Guide [v2]](docs) end"), Is.EqualTo("[color=#56d4dc]Guide \\[v2][/color] end"));
+        Assert.That(WGMarkdown.ToMarkup("[a \\] b](docs) end"), Is.EqualTo("[color=#56d4dc]a ] b[/color] end"));
+        Assert.That(WGMarkdown.ToMarkup("![shot [2]](a.png) end"), Is.EqualTo("shot \\[2] end"));
+        Assert.That(WGMarkdown.ToMarkup("[open [Guide](docs)"), Does.Contain("[color=#56d4dc]Guide[/color]"));
+    }
+
     /// <summary>An escaped pipe stays inside its table cell, code spans included.</summary>
     [Test]
     public void EscapedPipeStaysInItsCell()

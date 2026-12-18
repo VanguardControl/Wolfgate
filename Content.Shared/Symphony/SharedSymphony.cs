@@ -33,7 +33,7 @@ public static class SharedSymphony
     /// and 21 are kept for other work). Version 23 added /symphony/lobby/neon: the lobby title rule's settings (drift,
     /// glow, how often its random effects come, which effects may play), and setting one of its effects off for everyone.
     /// Version 24 added /symphony/lobby/letters: what a click on the lobby title's letters does, which reactions may come
-    /// up at random and how often by themselves, and playing one for everyone.
+    /// up at random and how often by themselves, and playing one, or clicking one letter, for everyone.
     /// </summary>
     public const int ModuleVersion = 24;
 

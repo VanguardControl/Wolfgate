@@ -83,9 +83,28 @@ public sealed class WGLetterTriggerEvent : EntityEventArgs
     }
 }
 
+/// <summary>Clicks one letter on every client's title now, from the panel's live preview.</summary>
+[Serializable, NetSerializable]
+public sealed class WGLetterPressEvent : EntityEventArgs
+{
+    public WGLetterReaction Reaction;
+
+    /// <summary>The letter's place in the word, from 0.</summary>
+    public int Letter;
+
+    public WGLetterPressEvent(WGLetterReaction reaction, int letter)
+    {
+        Reaction = reaction;
+        Letter = letter;
+    }
+}
+
 /// <summary>The reactions' names for the panel, and how one is picked.</summary>
 public static class WGLetterReactions
 {
+    /// <summary>How many letters the title has.</summary>
+    public const int Letters = 8;
+
     /// <summary>Every reaction, in the panel's order.</summary>
     public static readonly WGLetterReaction[] All =
     {

@@ -1,5 +1,6 @@
 using System.Linq;
 using Content.Client._WG.TitleScreen;
+using Content.Shared._WG.TitleScreen;
 using NUnit.Framework;
 
 namespace Content.Tests._WG.TitleScreen;
@@ -13,6 +14,7 @@ public sealed class WGWordmarkLettersTest
     [Test]
     public void LettersSitSideBySide()
     {
+        Assert.That(WGWordmarkLetters.Count, Is.EqualTo(WGLetterReactions.Letters), "the panel counts the letters the same");
         Assert.That(WGWordmarkLetters.Width, Is.EqualTo(94));
         Assert.That(WGWordmarkLetters.BloomWidth, Is.EqualTo(144));
         for (var i = 1; i < WGWordmarkLetters.Count; i++)
