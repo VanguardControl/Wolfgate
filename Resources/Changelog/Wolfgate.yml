@@ -12589,3 +12589,185 @@ Entries:
   id: 100765
   time: '2026-12-16T10:34:24.0000000+00:00'
   url: https://github.com/VanguardControl/Wolfgate/pull/1143
+- author: Zero-Keeper
+  changes:
+    - type: Add
+      message: VNS-Botania
+  id: 100766
+  time: '2026-12-16T12:34:15.0000000+00:00'
+  url: https://github.com/VanguardControl/Wolfgate/pull/937
+- author: Happyowl93
+  changes:
+    - type: Add
+      message: >-
+        Withdraw black goo at a personal ATM. Up to 120u arrives in a large
+        beaker and larger amounts arrive in a metal barrel.
+    - type: Add
+      message: Find Black Goo in the Medical guide or open it from ATM help.
+  id: 100767
+  time: '2026-12-16T12:50:34.0000000+00:00'
+  url: https://github.com/VanguardControl/Wolfgate/pull/1147
+- author: ImogenOC
+  changes:
+    - type: Tweak
+      message: >-
+        The PDA and MODsuit window icons are redrawn from one shared icon set,
+        and the MODsuit icons are sharper.
+  id: 100768
+  time: '2026-12-16T13:15:40.0000000+00:00'
+  url: https://github.com/VanguardControl/Wolfgate/pull/1148
+- author: Sushiburger
+  changes:
+    - type: Add
+      message: 'New TSF T2 suit: TSFAC M91u Flight Suit'
+    - type: Tweak
+      message: >-
+        TSF/PDV could spawn with t2 suits. This was an oversight. Factioners now
+        spawn with their t1 suits.
+    - type: Tweak
+      message: TSF Corpsman now can spawn with their suit.
+  id: 100769
+  time: '2026-12-16T13:44:28.0000000+00:00'
+  url: https://github.com/VanguardControl/Wolfgate/pull/1091
+- author: Happyowl93
+  changes:
+    - type: Fix
+      message: >-
+        Fixed cargo request consoles approving orders when the bank refused
+        payment.
+  id: 100770
+  time: '2026-12-16T16:40:15.0000000+00:00'
+  url: https://github.com/VanguardControl/Wolfgate/pull/1155
+- author: Happyowl93
+  changes:
+    - type: Tweak
+      message: >-
+        Rewrote NPC conversations, trader dialogue, crew chatter and ship
+        communications across Wolfgate.
+    - type: Fix
+      message: >-
+        Corrected several misleading instructions and inconsistent currency
+        references.
+  id: 100771
+  time: '2026-12-16T19:08:47.0000000+00:00'
+  url: https://github.com/VanguardControl/Wolfgate/pull/1156
+- author: Happyowl93
+  changes:
+    - type: Tweak
+      message: >-
+        A ship that rams another hull can shield at most half of its own impact
+        energy.
+    - type: Tweak
+      message: Concentrating shields no longer increases collision protection.
+    - type: Tweak
+      message: Parasol deflectors can absorb at most 25% of a hull impact.
+    - type: Fix
+      message: Cycling a Scion Ward no longer clears damage or bypasses an overload.
+  id: 100772
+  time: '2026-12-16T19:10:20.0000000+00:00'
+  url: https://github.com/VanguardControl/Wolfgate/pull/1159
+- author: Rayforx
+  changes:
+    - type: Tweak
+      message: Tether prices
+  id: 100773
+  time: '2026-12-16T21:07:18.0000000+00:00'
+  url: https://github.com/VanguardControl/Wolfgate/pull/1165
+- author: Happyowl93
+  changes:
+    - type: Fix
+      message: Rain now extinguishes exposed fires and burning mobs on planets.
+    - type: Fix
+      message: Fixed fires persisting indefinitely under certain conditions.
+    - type: Fix
+      message: Standing in fire now continuously builds fire stacks.
+    - type: Tweak
+      message: Increased damage from lower fire stacks.
+  id: 100774
+  time: '2026-12-16T21:11:01.0000000+00:00'
+  url: https://github.com/VanguardControl/Wolfgate/pull/1164
+- author: Stalkeros2
+  changes:
+    - type: Add
+      message: >-
+        ND, whoever that might be, has began its rollout of X/F-11 Strike Wyvern
+        fighter-interceptor platforms across the Federation space force.
+  id: 100775
+  time: '2026-12-16T22:17:03.0000000+00:00'
+  url: https://github.com/VanguardControl/Wolfgate/pull/1082
+- author: Happyowl93
+  changes:
+    - type: Add
+      message: >-
+        Character size now affects movement, stamina, physical mass, resource
+        consumption, carrying capacity and other physical characteristics.
+    - type: Add
+      message: >-
+        Very tall characters now experience indoor clearance restrictions and
+        can stoop to avoid bumping their heads.
+    - type: Add
+      message: >-
+        Added consensual piggyback and shoulder rides between characters of
+        sufficiently different sizes.
+    - type: Add
+      message: Added assisted carrying for particularly heavy patients.
+    - type: Add
+      message: >-
+        Added reinforced furniture, oversized beds and lockers, weighing
+        platforms and a large crew accommodation kit through Supply.
+    - type: Add
+      message: >-
+        Added relative height descriptions, expanded Body Stats, physical
+        measurements on health analyzers and a Character Size guidebook entry.
+    - type: Tweak
+      message: >-
+        Increased character scaling limits to allow standard sprites to reach
+        200% size, with a maximum final frame of 64×64 pixels.
+    - type: Tweak
+      message: Character width is now limited relative to height.
+    - type: Tweak
+      message: Footsteps, landing sounds and footprints now reflect character size.
+  id: 100776
+  time: '2026-12-17T17:30:53.0000000+00:00'
+  url: https://github.com/VanguardControl/Wolfgate/pull/1118
+- author: antanananat
+  changes:
+    - type: Add
+      message: TSF Corpsman Locker (Filled) with a few things.
+    - type: Fix
+      message: >-
+        Z-Pinch on the Cauterizer has the proper starting power level, and the
+        radiation locker is moved a little down
+    - type: Fix
+      message: empty lockers on the Cauterizer no longer empty
+  id: 100777
+  time: '2026-12-17T18:05:13.0000000+00:00'
+  url: https://github.com/VanguardControl/Wolfgate/pull/1173
+- author: FurmanSak
+  changes:
+    - type: Fix
+      message: >-
+        Contract parcels that ask for thruster or gyroscope flatpacks now take
+        ones made at a flatpacker, including faction variants. Small thrusters
+        and gyroscopes don't count.
+  id: 100778
+  time: '2026-12-17T21:25:39.0000000+00:00'
+  url: https://github.com/VanguardControl/Wolfgate/pull/1145
+- author: Happyowl93
+  changes:
+    - type: Tweak
+      message: >-
+        Aerumna's natural hive cores harden for the first hour. Wild brood
+        recovers faster and the first player Queen can start with up to two
+        burrowed larvae.
+    - type: Tweak
+      message: >-
+        Hearts and blood from xenonids killed on Aerumna during this opening
+        yield less black goo.
+    - type: Tweak
+      message: >-
+        Xenonid armor now protects against laser Heat. Ordinary resin takes less
+        damage from lasers.
+  id: 100779
+  time: '2026-12-18T01:55:53.0000000+00:00'
+  url: https://github.com/VanguardControl/Wolfgate/pull/1183
