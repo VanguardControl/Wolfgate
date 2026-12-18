@@ -86,6 +86,7 @@ within 40 tiles it lays out two eggs and five resin walls per level, plus a pylo
 one xeno plus one per level, tougher castes from higher levels. After maturation, each loss restarts an 8-minute wait for the next
 replacement. The core then raises one xeno every 8 minutes until full. It takes unplayed guards back inside
 2 minutes after the last player leaves. A played xeno keeps its brood slot through caste changes until it dies.
+The core and pylon are mended with plasma like a built hive's.
 Destroyed, it leaves 2 + level jars of royal jelly, a strong brute and burn healer that strains the heart
 (`Spoils/royal_jelly.yml`), and 1 + level chitin chunks; a built core leaves one jar and one or two chunks.
 Ghosts take wild xenos: the core offers one slot per xeno kept inside (`GhostRoleMobSpawner`, the next caste out), and
@@ -98,9 +99,12 @@ infestation bounty (`WGContractMarshalsHiveBounty`, tier 5, four crew) binds any
 or four players in a built hive. The purge adds 24,000 per point up to 15 points. Infestation adds 28,000 per
 point up to 29. Both follow the hive's worth until taken and include the world's hazard pay.
 
-The brood are wild castes (`WGXeno*Wild` in `Xenonids/Wild`) that join no hive and run a guard AI
-(`WGXenoGuardCompound`): they go for anything hostile nearby but never a nested host (`WGTargetNotNestedCon`, and
-`WGXenoGuardSystem` drops a target the moment it is nested), and the AI sleeps when a player takes the body.
+The brood are wild castes (`WGXeno*Wild` in `Xenonids/Wild`) that join no hive. Numob runs them as its
+`WildXenonids` family: they hunt as a hive, drag a downed host to the nearest grown egg and leave it there. They never
+fight a nested host, and leave a downed host that is infected or lying by a grown or opening egg alone until it gets up (see the
+Numob README). With numob off they keep their guard AI (`WGXenoGuardCompound`): anything hostile nearby but never a
+nested host (`WGTargetNotNestedCon`). Either way `WGXenoGuardSystem` drops a target the moment it is nested, and the
+AI sleeps when a player takes the body.
 
 Outsiders move at 90% speed on natural weeds, 80% on ordinary weeds and 65% on hive weeds. An armored outer
 suit raises these to 95%, 85% and 75%. All xenos can heal on wild weeds. Natural patches heal at half rate.
@@ -1819,6 +1823,7 @@ MIT code, Copyright (c) 2023-2026 RMC-14. Defender crest by SabreML based on ale
 - [`Content.Shared/Weapons/Ranged/Components/TargetedProjectileComponent.cs`](../../../Content.Shared/Weapons/Ranged/Components/TargetedProjectileComponent.cs): the xeno projectile system sets the target of its shots
 - [`Resources/keybinds.yml`](../../../Resources/keybinds.yml): RMC's xeno wide swing, xeno rest and resist keys
 - [`Resources/Prototypes/_Mono/ai_factions.yml`](../../../Resources/Prototypes/_Mono/ai_factions.yml): station turrets shoot xenos
+- [`Resources/Prototypes/_Mono/Entities/Objects/Devices/nuke.yml`](../../../Resources/Prototypes/_Mono/Entities/Objects/Devices/nuke.yml): a xeno's acid can't melt a nuke
 - [`Resources/Prototypes/_Mono/Entities/Structures/Machines/shield_generator.yml`](../../../Resources/Prototypes/_Mono/Entities/Structures/Machines/shield_generator.yml): the biodome excites xenonid DNA too
 - [`Resources/Prototypes/_Mono/Entities/Structures/walls.yml`](../../../Resources/Prototypes/_Mono/Entities/Structures/walls.yml)
   - RMC's reinforced wall rule, only very sharp xeno claws break it
@@ -1841,6 +1846,7 @@ MIT code, Copyright (c) 2023-2026 RMC-14. Defender crest by SabreML based on ale
   - xeno claws get past the flat reductions RMC structures don't have
 - [`Resources/Prototypes/Entities/Structures/Doors/Airlocks/base_structureairlocks.yml`](../../../Resources/Prototypes/Entities/Structures/Doors/Airlocks/base_structureairlocks.yml): sharp xeno claws break any airlock, very sharp ones faster
 - [`Resources/Prototypes/Entities/Structures/Machines/lathe.yml`](../../../Resources/Prototypes/Entities/Structures/Machines/lathe.yml): the egg stasis case
+- [`Resources/Prototypes/Entities/Structures/Machines/nuke.yml`](../../../Resources/Prototypes/Entities/Structures/Machines/nuke.yml): a xeno's acid can't melt a nuke
 - [`Resources/Prototypes/Entities/Structures/Walls/walls.yml`](../../../Resources/Prototypes/Entities/Structures/Walls/walls.yml)
   - RMC's wall rule, sharp xeno claws break it in 20 hits and blunter ones not at all
   - walls hold up resin doors and membranes, as RMC's walls do
