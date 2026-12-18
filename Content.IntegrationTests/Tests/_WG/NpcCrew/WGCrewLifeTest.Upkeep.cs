@@ -110,6 +110,13 @@ public sealed partial class WGCrewLifeTest
             var inventory = entMan.System<InventorySystem>();
             var deckhand = Crewman(entMan, scene, "WGCrewDeckhand");
             var crew = entMan.GetComponent<WGCrewComponent>(deckhand);
+            // Crew get a card only on a grid that counts as a ship.
+            if (!inventory.TryGetSlotEntity(deckhand, "id", out _))
+            {
+                var card = entMan.SpawnEntity("PassengerIDCard", scene.Origin);
+                Assert.That(inventory.TryEquip(deckhand, card, "id", silent: true, force: true), Is.True, "Precondition: he takes a card.");
+            }
+
             var carried = new Dictionary<string, EntityUid>();
             foreach (var slot in new[] { "id", "pocket1", "pocket2" })
             {
