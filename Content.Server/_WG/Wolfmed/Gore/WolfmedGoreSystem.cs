@@ -50,6 +50,20 @@ public sealed partial class WolfmedGoreSystem : EntitySystem
     private readonly HashSet<Entity<WolfmedCleanableComponent>> _cleanablesOnTile = new();
 
     /// <inheritdoc/>
+    public override void Initialize()
+    {
+        base.Initialize();
+        SubscribeLocalEvent<WolfmedBloodSplatComponent, EntParentChangedMessage>(OnSplatParentChanged);
+    }
+
+    /// <summary>A wall splat whose tile is gone falls off its grid; it goes instead of floating in space.</summary>
+    private void OnSplatParentChanged(Entity<WolfmedBloodSplatComponent> ent, ref EntParentChangedMessage args)
+    {
+        if (args.OldParent != null && args.Transform.GridUid == null && !TerminatingOrDeleted(ent))
+            QueueDel(ent);
+    }
+
+    /// <inheritdoc/>
     public override void Update(float frameTime)
     {
         if (_pending.Count == 0)
