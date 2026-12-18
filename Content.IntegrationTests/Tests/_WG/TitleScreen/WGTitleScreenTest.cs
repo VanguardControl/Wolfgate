@@ -118,6 +118,7 @@ public sealed class WGTitleScreenTest
             var oneLine = marquee.Height;
             marquee.Visible = false;
             fullTitle.Visible = true;
+            Invalidate(fullTitle);
             Layout(screen, new Vector2(1280, 720));
             Assert.That(fullTitle.Height, Is.GreaterThan(oneLine), "the title wraps");
             Assert.That(pairOfButtons.Select(b => b.Width), Is.EqualTo(widths).Within(0.5f));
@@ -125,6 +126,7 @@ public sealed class WGTitleScreenTest
             Assert.That(fullTitle.GlobalPosition.X + fullTitle.Width, Is.LessThanOrEqualTo(button.GlobalPosition.X + 1));
             marquee.Visible = true;
             fullTitle.Visible = false;
+            Invalidate(fullTitle);
             Layout(screen, new Vector2(1280, 720));
 
             var page = Descendants(screen).Single(control => control.Name == "LobbyMenuPage");
@@ -370,6 +372,13 @@ public sealed class WGTitleScreenTest
         screen.Measure(size);
         screen.Arrange(UIBox2.FromDimensions(Vector2.Zero, size));
         return size;
+    }
+
+    /// <summary>Drops the kept layout of a control and everything holding it, which the next frame would do in game.</summary>
+    private static void Invalidate(Control control)
+    {
+        for (var current = control; current != null; current = current.Parent)
+            current.InvalidateMeasure();
     }
 
     private static IEnumerable<Control> Descendants(Control root)
