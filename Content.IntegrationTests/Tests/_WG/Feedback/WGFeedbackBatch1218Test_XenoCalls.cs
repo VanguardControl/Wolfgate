@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Numerics;
 using System.Threading;
 using Content.IntegrationTests.Pair;
+using Content.IntegrationTests.Tests._WG.Numob;
 using Content.IntegrationTests.Tests._WG.Wolfmed;
 using Content.Server._EinsteinEngines.Language;
 using Content.Server._WG.WolfChem.Narcotics;
@@ -242,22 +243,36 @@ public sealed class WGFeedbackBatch1218XenoCallsTest : WolfmedGameTest
         await RunSeconds(2);
         await Server.WaitAssertion(() =>
         {
+            // Only the steering below moves it. Its AI stays on it, switched off, as paths read what it can do from there.
             wild = SEntMan.SpawnEntity("WGXenoDroneWild", At(map, 0));
-            SEntMan.RemoveComponent<HTNComponent>(wild);
-            SEntMan.EnsureComponent<ActiveNPCComponent>(wild);
+            var htn = SEntMan.GetComponent<HTNComponent>(wild);
+            htn.Enabled = false;
+            SEntMan.System<NPCSystem>().WakeNPC(wild, htn);
 
             // Nothing it starts can run, so every climb passes its checks and is then refused.
             SEntMan.RemoveComponent<DoAfterComponent>(wild);
 
             var steering = SEntMan.System<NPCSteeringSystem>();
             var component = steering.Register(wild, At(map, 5));
-            component.Flags = PathFlags.Climbing | PathFlags.Smashing;
+            const PathFlags both = PathFlags.Climbing | PathFlags.Smashing;
+            Assert.That(component.Flags & both, Is.EqualTo(both), "Precondition: it can climb and smash.");
             Assert.That(steering.WgMustSmash(wild, component, tables), Is.False, "Precondition: the tables look climbable.");
         });
 
-        Assert.That(await Until(() => tables.Exists(table => SEntMan.Deleted(table)
-                || SEntMan.GetComponent<DamageableComponent>(table).TotalDamage > FixedPoint2.Zero), 20f),
-            "It gave up at tables it could have smashed.");
+        var smashed = false;
+        var state = string.Empty;
+        await NumobTestKit.StayAwake(Pair, async () =>
+        {
+            smashed = await Until(() => tables.Exists(table => SEntMan.Deleted(table)
+                || SEntMan.GetComponent<DamageableComponent>(table).TotalDamage > FixedPoint2.Zero), 20f);
+            await Server.WaitPost(() =>
+            {
+                var steering = SEntMan.GetComponentOrNull<NPCSteeringComponent>(wild);
+                state = $"at {SEntMan.GetComponent<TransformComponent>(wild).LocalPosition}, awake {SEntMan.HasComponent<ActiveNPCComponent>(wild)}, "
+                    + $"steering {steering?.Status}, path {steering?.CurrentPath.Count}, failed paths {steering?.FailedPathCount}, smashes until {steering?.WgSmashUntil}";
+            });
+        });
+        Assert.That(smashed, $"It gave up at tables it could have smashed: {state}.");
     }
 
     /// <summary>#2228: a row of tables costs a climber that can also smash no more than one that can't.</summary>
