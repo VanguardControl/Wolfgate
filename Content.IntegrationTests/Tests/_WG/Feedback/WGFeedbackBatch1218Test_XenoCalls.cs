@@ -1,0 +1,242 @@
+#nullable enable
+using System.Collections.Generic;
+using System.Numerics;
+using Content.IntegrationTests.Pair;
+using Content.IntegrationTests.Tests._WG.Wolfmed;
+using Content.Server._EinsteinEngines.Language;
+using Content.Server.NPC;
+using Content.Server.NPC.HTN;
+using Content.Server.NPC.Pathfinding;
+using Content.Shared._EinsteinEngines.Language.Components;
+using Content.Shared._WG.Xenonids;
+using Content.Shared._WG.Xenonids.Hive;
+using Content.Shared._WG.Xenonids.Parasite;
+using Content.Shared.Chemistry.EntitySystems;
+using Content.Shared.CombatMode;
+using Content.Shared.Damage;
+using Content.Shared.Damage.Prototypes;
+using Content.Shared.FixedPoint;
+using Content.Shared.Gravity;
+using Content.Shared.Hands.EntitySystems;
+using Content.Shared.Stunnable;
+using Content.Shared.Weapons.Melee;
+using Robust.Shared.GameObjects;
+using Robust.Shared.Map;
+using Robust.Shared.Maths;
+using Robust.Shared.Prototypes;
+
+namespace Content.IntegrationTests.Tests._WG.Feedback;
+
+/// <summary>The owner's picks from the 2026-12-18 feedback: parasites, wild xenos, the hellspawn and the stimulant pen.</summary>
+[TestFixture]
+public sealed class WGFeedbackBatch1218XenoCallsTest : WolfmedGameTest
+{
+    private const string Parasite = "CMXenoParasite";
+    private static readonly ProtoId<DamageTypePrototype> Piercing = "Piercing";
+
+    /// <summary>#2294, #2296: a hatched parasite has an AI only while a host is near, and none in a xeno's hand.</summary>
+    [Test]
+    public async Task ParasiteThinksOnlyNearHostsTest()
+    {
+        var map = await Floor(14);
+        EntityUid parasite = default, human = default;
+
+        bool Thinks() => SEntMan.HasComponent<HTNComponent>(parasite);
+
+        await Server.WaitPost(() => parasite = SEntMan.SpawnEntity(Parasite, At(map, 0)));
+        await RunSeconds(2.5f);
+        await Server.WaitAssertion(() =>
+        {
+            Assert.That(Thinks(), Is.False, "A parasite with no host near has an AI.");
+            human = SEntMan.SpawnEntity("MobHuman", At(map, 9));
+        });
+        Assert.That(await Until(Thinks, 2f), "A host nine tiles off didn't wake the parasite.");
+
+        await Server.WaitPost(() => SEntMan.DeleteEntity(human));
+        Assert.That(await Until(() => !Thinks(), 2f), "The parasite kept its AI with the host gone.");
+
+        await Server.WaitAssertion(() =>
+        {
+            var drone = SEntMan.SpawnEntity("CMXenoDrone", SEntMan.GetComponent<TransformComponent>(parasite).Coordinates);
+            Assert.That(SEntMan.System<SharedHandsSystem>().TryPickupAnyHand(drone, parasite, checkActionBlocker: false),
+                "The drone didn't pick the parasite up.");
+            SEntMan.SpawnEntity("MobHuman", At(map, 5));
+        });
+        Assert.That(await Until(Thinks, 2.5f), Is.False, "A held parasite has an AI.");
+    }
+
+    /// <summary>#2294, #2296: a hatched parasite climbs onto a host that is lying down, which no leap would hit.</summary>
+    [Test]
+    public async Task ParasiteTakesDownedHostTest()
+    {
+        var map = await Floor(8);
+        EntityUid human = default;
+
+        await Server.WaitAssertion(() =>
+        {
+            human = SEntMan.SpawnEntity("MobHuman", At(map, 4));
+            Assert.That(SEntMan.System<SharedStunSystem>().TryParalyze(human, TimeSpan.FromMinutes(2), true), "The host didn't go down.");
+            SEntMan.SpawnEntity(Parasite, At(map, 0));
+        });
+        Assert.That(await Until(() => SEntMan.GetComponent<InfectableComponent>(human).BeingInfected, 20f), "The parasite never took the host.");
+    }
+
+    /// <summary>#2271: a hive's wide swing and area abilities spare a wild xeno; an attack aimed at it lands.</summary>
+    [Test]
+    public async Task HiveSparesWildXenosTest()
+    {
+        var map = await Floor(4);
+        EntityUid drone = default, wild = default, human = default;
+
+        await Server.WaitAssertion(() =>
+        {
+            drone = SEntMan.SpawnEntity("CMXenoDrone", At(map, 0));
+            wild = SEntMan.SpawnEntity("WGXenoDroneWild", At(map, 1));
+            human = SEntMan.SpawnEntity("MobHuman", At(map, 1));
+            var hive = SEntMan.SpawnEntity("CMXenoHive", MapCoordinates.Nullspace);
+            SEntMan.System<SharedXenoHiveSystem>().SetHive(drone, hive);
+
+            var xeno = SEntMan.System<XenoSystem>();
+            Assert.Multiple(() =>
+            {
+                Assert.That(xeno.CanAreaAttackTarget(drone, wild), Is.False, "An area ability hits a wild xeno.");
+                Assert.That(xeno.CanAbilityAttackTarget(drone, wild), "An aimed ability can't hit a wild xeno.");
+                Assert.That(xeno.CanAreaAttackTarget(drone, human), "An area ability spares a human.");
+                Assert.That(xeno.CanAreaAttackTarget(wild, drone), "A wild xeno's area ability spares the hive.");
+            });
+
+            SEntMan.System<SharedCombatModeSystem>().SetInCombatMode(drone, true);
+            var melee = SEntMan.System<SharedMeleeWeaponSystem>();
+            var claws = SEntMan.GetComponent<MeleeWeaponComponent>(drone);
+            FixedPoint2 Hurt(EntityUid uid) => SEntMan.GetComponent<DamageableComponent>(uid).TotalDamage;
+
+            claws.NextAttack = SGameTiming.CurTime;
+            Assert.That(melee.AttemptHeavyAttack(drone, drone, claws, new List<EntityUid> { wild, human }, At(map, 1)), "The drone didn't swing.");
+            Assert.That(Hurt(human), Is.GreaterThan(FixedPoint2.Zero), "The wide swing missed the human.");
+            Assert.That(Hurt(wild), Is.EqualTo(FixedPoint2.Zero), "The wide swing hurt the wild xeno.");
+
+            claws.NextAttack = SGameTiming.CurTime;
+            Assert.That(melee.AttemptLightAttack(drone, drone, claws, wild), "The drone didn't claw.");
+            Assert.That(Hurt(wild), Is.GreaterThan(FixedPoint2.Zero), "A blow aimed at the wild xeno did nothing.");
+        });
+    }
+
+    /// <summary>#2228: wild xenos plan through what they can break, and a barricade counts as that.</summary>
+    [Test]
+    public async Task WildXenosPlanThroughBarricadesTest()
+    {
+        var map = await Floor(4);
+
+        await Server.WaitPost(() => SEntMan.SpawnEntity("CMBarricadeMetal", At(map, 2)));
+        await RunSeconds(2);
+
+        await Server.WaitAssertion(() =>
+        {
+            var pathfinding = SEntMan.System<PathfindingSystem>();
+            var wild = SEntMan.SpawnEntity("WGXenoDroneWild", At(map, 0));
+            var flags = pathfinding.GetFlags(SEntMan.GetComponent<HTNComponent>(wild).Blackboard);
+            Assert.That((flags & PathFlags.Smashing) != 0x0, "Wild xenos don't plan to smash.");
+
+            // It stands on the south edge of its tile.
+            var poly = pathfinding.GetPoly(new EntityCoordinates(map.Grid, 2.5f, 0.06f));
+            Assert.That(poly, Is.Not.Null, "The barricade's tile has no path data.");
+            Assert.That(poly!.Data.Damage, Is.GreaterThan(0f), "A barricade registers no path damage.");
+        });
+    }
+
+    /// <summary>#2220: xenos speak and understand their own language, and start out in the crew's.</summary>
+    [TestCase("CMXenoDrone")]
+    [TestCase("CMXenoQueen")]
+    public async Task XenosKnowTheirLanguageTest(string xeno)
+    {
+        var map = await CreateTestMap();
+
+        await Server.WaitAssertion(() =>
+        {
+            var uid = SEntMan.SpawnEntity(xeno, map.GridCoords);
+            var languages = SEntMan.System<LanguageSystem>();
+            foreach (var language in new[] { "TauCetiBasic", "Xeno" })
+            {
+                Assert.That(languages.CanSpeak(uid, language), $"{xeno} can't speak {language}.");
+                Assert.That(languages.CanUnderstand(uid, language), $"{xeno} can't understand {language}.");
+            }
+
+            Assert.That(SEntMan.GetComponent<LanguageSpeakerComponent>(uid).CurrentLanguage, Is.EqualTo("TauCetiBasic"));
+        });
+    }
+
+    /// <summary>#2280: the Fervidus hellspawn takes 40% less from bullets and slows later and less; the plain one is as it was.</summary>
+    [Test]
+    public async Task FervidusHellspawnTest()
+    {
+        var map = await CreateTestMap();
+
+        await Server.WaitAssertion(() =>
+        {
+            var damageable = SEntMan.System<DamageableSystem>();
+            var bullet = new DamageSpecifier(SProtoMan.Index(Piercing), 10);
+            foreach (var (id, taken, slowdowns) in new[]
+                     {
+                         ("WGMobHellspawnFervidus", 6f, new Dictionary<FixedPoint2, float> { [200] = 0.8f, [350] = 0.6f }),
+                         ("MobHellspawn", 10f, new Dictionary<FixedPoint2, float> { [60] = 0.7f, [80] = 0.5f }),
+                     })
+            {
+                var uid = SEntMan.SpawnEntity(id, map.GridCoords);
+                damageable.TryChangeDamage(uid, bullet);
+                Assert.That(SEntMan.GetComponent<DamageableComponent>(uid).TotalDamage.Float(), Is.EqualTo(taken).Within(0.01f), id);
+                Assert.That(SEntMan.GetComponent<Content.Shared.Damage.Components.SlowOnDamageComponent>(uid).SpeedModifierThresholds,
+                    Is.EquivalentTo(slowdowns), id);
+            }
+        });
+    }
+
+    /// <summary>#2327: the stimulant pen holds 4 u of desoxyephedrine.</summary>
+    [Test]
+    public async Task StimulantPenDoseTest()
+    {
+        var map = await CreateTestMap();
+
+        await Server.WaitAssertion(() =>
+        {
+            var pen = SEntMan.SpawnEntity("StimulantAutoInjector", map.GridCoords);
+            Assert.That(SEntMan.System<SharedSolutionContainerSystem>().TryGetSolution(pen, "pen", out _, out var dose));
+            Assert.That(dose!.GetTotalPrototypeQuantity("Desoxyephedrine"), Is.EqualTo(FixedPoint2.New(4)));
+            Assert.That(dose.GetTotalPrototypeQuantity("Dylovene"), Is.EqualTo(FixedPoint2.New(10)));
+        });
+    }
+
+    /// <summary>A strip of floor with air and gravity, three tiles wide and reaching <paramref name="length"/> tiles east.</summary>
+    private async Task<TestMapData> Floor(int length)
+    {
+        var map = await CreateTestMap();
+        await Server.WaitPost(() =>
+        {
+            var maps = SEntMan.System<SharedMapSystem>();
+            for (var x = -1; x <= length; x++)
+            for (var y = -1; y <= 1; y++)
+                maps.SetTile(map.Grid, new Vector2i(x, y), map.Tile.Tile);
+
+            var gravity = SEntMan.EnsureComponent<GravityComponent>(map.Grid.Owner);
+            gravity.Enabled = true;
+            gravity.Inherent = true;
+            SEntMan.Dirty(map.Grid.Owner, gravity);
+        });
+        return map;
+    }
+
+    /// <summary>The middle of the strip's tile <paramref name="x"/>.</summary>
+    private static EntityCoordinates At(TestMapData map, int x) => new(map.Grid, new Vector2(x + 0.5f, 0.5f));
+
+    /// <summary>Runs the server until the condition holds, for at most <paramref name="seconds"/>.</summary>
+    private async Task<bool> Until(Func<bool> condition, float seconds)
+    {
+        var met = false;
+        for (var tick = 0; tick < seconds * 30 && !met; tick++)
+        {
+            await RunTicksSync(1);
+            await Server.WaitPost(() => met = condition());
+        }
+
+        return met;
+    }
+}

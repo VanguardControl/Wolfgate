@@ -127,7 +127,8 @@
   name: stimulant auto-injector
   parent: NFChemicalMedipen
   id: StimulantAutoInjector
-  description: A rapid dose of potent stimulants and governing agents. Contains desoxyephedrine and dylovene. Use with extreme caution.
+  # WOLFGATE(WolfChem): the dose is smaller, and lasts about six minutes
+  description: A rapid dose of potent stimulants and governing agents. Contains desoxyephedrine and dylovene, and lasts about six minutes. Use with extreme caution.
   components:
   - type: Sprite
     sprite: _NF/Objects/Specific/Medical/medipen.rsi
@@ -144,7 +145,7 @@
         maxVol: 20
         reagents:
         - ReagentId: Desoxyephedrine
-          Quantity: 10
+          Quantity: 4 # WOLFGATE(WolfChem): was 10, about 17 minutes at crystal's clearance
         - ReagentId: Dylovene
           Quantity: 10
 
