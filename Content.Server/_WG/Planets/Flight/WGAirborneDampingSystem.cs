@@ -2,7 +2,7 @@ using Content.Server.Shuttles.Components;
 using Content.Shared.CCVar;
 using Content.Shared.Movement.Events;
 using Robust.Shared.Configuration;
-using Robust.Shared.Physics;
+using Robust.Shared.Physics.Components;
 using Robust.Shared.Physics.Events;
 using Robust.Shared.Physics.Systems;
 
