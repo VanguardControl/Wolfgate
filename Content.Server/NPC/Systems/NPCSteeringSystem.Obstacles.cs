@@ -143,7 +143,10 @@ public sealed partial class NPCSteeringSystem
                     return SteeringObstacleStatus.Completed;
             }
             // Try climbing obstacles
-            else if ((component.Flags & PathFlags.Climbing) != 0x0 && isClimbable)
+            // WOLFGATE(Xenonids) START: what can't be climbed, such as a wired barricade, is smashed below
+            // else if ((component.Flags & PathFlags.Climbing) != 0x0 && isClimbable)
+            else if ((component.Flags & PathFlags.Climbing) != 0x0 && isClimbable && !WgMustSmash(uid, component, obstacleEnts))
+            // WOLFGATE END
             {
                 if (TryComp<ClimbingComponent>(uid, out var climbing))
                 {

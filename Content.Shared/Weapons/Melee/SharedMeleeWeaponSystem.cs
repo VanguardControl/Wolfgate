@@ -54,6 +54,7 @@ public abstract partial class SharedMeleeWeaponSystem : EntitySystem
     [Dependency] private   WolfmedOrganicSoundSystem _wolfmedSounds = default!; // WOLFGATE(Wolfmed): Bob's stab and melee hit sounds on flesh
     [Dependency] private   BarricadeMeleeBlockSystem _barricadeMelee = default!; // WOLFGATE(Barricades): melee hits on barricades in the way
     [Dependency] private   WGMeleeCombatSystem _wgMeleeCombat = default!; // WOLFGATE(MeleeCombat): guard, parry and windups decide each swing
+    [Dependency] private   Content.Shared._WG.Xenonids.XenoSystem _wgXeno = default!; // WOLFGATE(Xenonids): a hive's wide swings spare wild xenos
 
     private const int AttackMask = (int) (CollisionGroup.MobMask | CollisionGroup.Opaque);
 
@@ -735,6 +736,9 @@ public abstract partial class SharedMeleeWeaponSystem : EntitySystem
 
             targets.Add(entity);
         }
+
+        // WOLFGATE(Xenonids): a hive's wide swing passes over wild xenos; a light attack still hits one
+        targets.RemoveAll(hit => _wgXeno.SparesWild(user, hit));
 
         // Sawmill.Debug($"Melee damage is {damage.Total} out of {component.Damage.Total}");
 

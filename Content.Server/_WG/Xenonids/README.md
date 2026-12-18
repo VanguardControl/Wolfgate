@@ -100,7 +100,13 @@ point up to 29. Both follow the hive's worth until taken and include the world's
 
 The brood are wild castes (`WGXeno*Wild` in `Xenonids/Wild`) that join no hive and run a guard AI
 (`WGXenoGuardCompound`): they go for anything hostile nearby but never a nested host (`WGTargetNotNestedCon`, and
-`WGXenoGuardSystem` drops a target the moment it is nested), and the AI sleeps when a player takes the body.
+`WGXenoGuardSystem` drops a target the moment it is nested), and the AI sleeps when a player takes the body. They break
+through what blocks every open way to a target (`NavSmash`), wired barricades included (`NPCSteeringSystem.Smash`).
+A hive's wide swings and area abilities pass over them (`XenoSystem.CanAreaAttackTarget`); attacks aimed at one land.
+
+A parasite nobody plays hunts by itself (`WGParasiteAISystem`): it leaps at a host on its feet and climbs onto one that
+is down, in crit or nested. A hatched one (`CMXenoParasite`) has an HTN only while a host it can infect is within
+`wakeRange`; held, stored, worn, stunned or alone it has none, and costs a distance check a second.
 
 Outsiders move at 90% speed on natural weeds, 80% on ordinary weeds and 65% on hive weeds. An armored outer
 suit raises these to 95%, 85% and 75%. All xenos can heal on wild weeds. Natural patches heal at half rate.
@@ -143,7 +149,7 @@ the seal or the case hatches it at once. The Anomalous Lab pays for one delivere
 `XenoHomeworldTest` covers these.
 
 Cut from RMC: marines, tactical maps, intel, dropship hijack, areas, RMC fire, medical and surgery (an infection ends
-in a burst or the host's death), language, the parasite and other xeno NPC AI, guidebook pages, figurines, RMC's
+in a burst or the host's death), language, RMC's own parasite and xeno NPC AI, guidebook pages, figurines, RMC's
 night vision and the ghost xeno HUD toggle. Each cut is a `WOLFGATE:` comment where the code or prototype changed.
 Port notes and API differences are in `Docs/_WG/Xenonids/PORT_BRIEF.md`.
 
@@ -230,6 +236,8 @@ MIT code, Copyright (c) 2023-2026 RMC-14. Defender crest by SabreML based on ale
 - [`Content.Server/_WG/Xenonids/Name/XenoNicknameSystem.cs`](Name/XenoNicknameSystem.cs)
 - [`Content.Server/_WG/Xenonids/NeurotoxinSystem.cs`](NeurotoxinSystem.cs)
 - [`Content.Server/_WG/Xenonids/Ovipositor/XenoOvipositorHiveNotifySystem.cs`](Ovipositor/XenoOvipositorHiveNotifySystem.cs)
+- [`Content.Server/_WG/Xenonids/Parasite/AI/WGAttachOperator.cs`](Parasite/AI/WGAttachOperator.cs)
+- [`Content.Server/_WG/Xenonids/Parasite/AI/WGHostDownPrecondition.cs`](Parasite/AI/WGHostDownPrecondition.cs)
 - [`Content.Server/_WG/Xenonids/Parasite/AI/WGLeapOperator.cs`](Parasite/AI/WGLeapOperator.cs)
 - [`Content.Server/_WG/Xenonids/Parasite/AI/WGNPCLeapComponent.cs`](Parasite/AI/WGNPCLeapComponent.cs)
 - [`Content.Server/_WG/Xenonids/Parasite/AI/WGNPCLeapSystem.cs`](Parasite/AI/WGNPCLeapSystem.cs)
@@ -254,6 +262,7 @@ MIT code, Copyright (c) 2023-2026 RMC-14. Defender crest by SabreML based on ale
 - [`Content.Server/_WG/Xenonids/Watch/XenoWatchSystem.cs`](Watch/XenoWatchSystem.cs)
 - [`Content.Server/_WG/Xenonids/Weeds/RemoveInvalidWeedsCommand.cs`](Weeds/RemoveInvalidWeedsCommand.cs)
 - [`Content.Server/_WG/Xenonids/Weeds/XenoWeedsSystem.cs`](Weeds/XenoWeedsSystem.cs)
+- [`Content.Server/_WG/Xenonids/Wild/NPCSteeringSystem.Smash.cs`](Wild/NPCSteeringSystem.Smash.cs)
 - [`Content.Server/_WG/Xenonids/Wild/WGTargetNotNestedCon.cs`](Wild/WGTargetNotNestedCon.cs)
 - [`Content.Server/_WG/Xenonids/Wild/WGWildHiveComponent.cs`](Wild/WGWildHiveComponent.cs)
 - [`Content.Server/_WG/Xenonids/Wild/WGWildHiveDirectorSystem.cs`](Wild/WGWildHiveDirectorSystem.cs)
@@ -1061,6 +1070,7 @@ MIT code, Copyright (c) 2023-2026 RMC-14. Defender crest by SabreML based on ale
 - [`Content.Shared/_WG/Xenonids/Weeds/XenoWeedsSpreadingComponent.cs`](../../../Content.Shared/_WG/Xenonids/Weeds/XenoWeedsSpreadingComponent.cs)
 - [`Content.Shared/_WG/Xenonids/WGXenoCVars.cs`](../../../Content.Shared/_WG/Xenonids/WGXenoCVars.cs)
 - [`Content.Shared/_WG/Xenonids/Wild/WGXenoWildComponent.cs`](../../../Content.Shared/_WG/Xenonids/Wild/WGXenoWildComponent.cs)
+- [`Content.Shared/_WG/Xenonids/Wild/XenoSystem.Wild.cs`](../../../Content.Shared/_WG/Xenonids/Wild/XenoSystem.Wild.cs)
 - [`Content.Shared/_WG/Xenonids/Word/XenoWordQueenActionComponent.cs`](../../../Content.Shared/_WG/Xenonids/Word/XenoWordQueenActionComponent.cs)
 - [`Content.Shared/_WG/Xenonids/Word/XenoWordQueenActionEvent.cs`](../../../Content.Shared/_WG/Xenonids/Word/XenoWordQueenActionEvent.cs)
 - [`Content.Shared/_WG/Xenonids/Word/XenoWordQueenComponent.cs`](../../../Content.Shared/_WG/Xenonids/Word/XenoWordQueenComponent.cs)
@@ -1802,6 +1812,7 @@ MIT code, Copyright (c) 2023-2026 RMC-14. Defender crest by SabreML based on ale
 - [`Content.Client/Options/UI/Tabs/KeyRebindTab.xaml.cs`](../../../Content.Client/Options/UI/Tabs/KeyRebindTab.xaml.cs): RMC's xeno keys
 - [`Content.Client/Weapons/Melee/MeleeWeaponSystem.cs`](../../../Content.Client/Weapons/Melee/MeleeWeaponSystem.cs): xeno wide swing calls it
 - [`Content.Server/Chat/Systems/ChatSystem.cs`](../../Chat/Systems/ChatSystem.cs): a xeno's radio prefix sends the message to its hive instead
+- [`Content.Server/NPC/Systems/NPCSteeringSystem.Obstacles.cs`](../../NPC/Systems/NPCSteeringSystem.Obstacles.cs): what can't be climbed, such as a wired barricade, is smashed below
 - [`Content.Server/NPC/Systems/NPCUtilitySystem.cs`](../../NPC/Systems/NPCUtilitySystem.cs)
   - AI facehuggers pick hosts they can still infect
   - wild xenos leave nested hosts alone
@@ -1816,6 +1827,9 @@ MIT code, Copyright (c) 2023-2026 RMC-14. Defender crest by SabreML based on ale
   - RMC passes the pushing mob
   - the mob pushing into this one
 - [`Content.Shared/Weapons/Melee/MeleeWeaponComponent.cs`](../../../Content.Shared/Weapons/Melee/MeleeWeaponComponent.cs): xeno wide swing; the wide-swing key does a heavy attack with this weapon
+- [`Content.Shared/Weapons/Melee/SharedMeleeWeaponSystem.cs`](../../../Content.Shared/Weapons/Melee/SharedMeleeWeaponSystem.cs)
+  - a hive's wide swings spare wild xenos
+  - a hive's wide swing passes over wild xenos; a light attack still hits one
 - [`Content.Shared/Weapons/Ranged/Components/TargetedProjectileComponent.cs`](../../../Content.Shared/Weapons/Ranged/Components/TargetedProjectileComponent.cs): the xeno projectile system sets the target of its shots
 - [`Resources/keybinds.yml`](../../../Resources/keybinds.yml): RMC's xeno wide swing, xeno rest and resist keys
 - [`Resources/Prototypes/_Mono/ai_factions.yml`](../../../Resources/Prototypes/_Mono/ai_factions.yml): station turrets shoot xenos
