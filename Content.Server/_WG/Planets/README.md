@@ -537,6 +537,7 @@ left dirty, and built again when someone comes near or a path is asked for acros
 - [`Content.IntegrationTests/Tests/_WG/Planets/PullPointerTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Planets/PullPointerTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Planets/SectorBodyPinTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Planets/SectorBodyPinTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Planets/SetDownTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Planets/SetDownTest.cs)
+- [`Content.IntegrationTests/Tests/_WG/Planets/StraightAscentTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Planets/StraightAscentTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Planets/StructuralCrashTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Planets/StructuralCrashTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Planets/TerrainArrivalLoadTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Planets/TerrainArrivalLoadTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Planets/TerrainAtmosphereTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Planets/TerrainAtmosphereTest.cs)
