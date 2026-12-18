@@ -127,7 +127,15 @@ public sealed class StoreTests
                     server.EntMan.EventBus.RaiseComponentEvent(pda, storeComponent, buyMsg);
 
                     var newBalance = storeComponent.Balance[UplinkSystem.TelecrystalCurrencyPrototype];
-                    Assert.That(newBalance.Value, Is.EqualTo((originalBalance - plainDiscountedCost).Value), "Expected to have balance reduced by discounted cost");
+                    // WOLFGATE(Testing) START: names the listing a store refused, and why
+                    // Assert.That(newBalance.Value, Is.EqualTo((originalBalance - plainDiscountedCost).Value), "Expected to have balance reduced by discounted cost");
+                    var args = new ListingConditionArgs(storeComponent.AccountOwner ?? human, pda, discountedListingItem, entManager);
+                    var conditions = discountedListingItem.Conditions?.Select(x => $"{x.GetType().Name} {x.Condition(args)}").ToArray() ?? Array.Empty<string>();
+                    Assert.That(newBalance.Value, Is.EqualTo((originalBalance - plainDiscountedCost).Value),
+                        $"Expected to have balance reduced by discounted cost. {itemId}: cost {string.Join(", ", discountedListingItem.Cost)}, "
+                        + $"balance {string.Join(", ", storeComponent.Balance)}, listing categories {string.Join(", ", discountedListingItem.Categories)}, "
+                        + $"store categories {string.Join(", ", storeComponent.Categories)}, conditions {string.Join(", ", conditions)}");
+                    // WOLFGATE END
                     Assert.That(
                         discountedListingItem.IsCostModified,
                         Is.False,

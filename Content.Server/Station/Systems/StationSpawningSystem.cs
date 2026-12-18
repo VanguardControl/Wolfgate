@@ -314,6 +314,12 @@ public sealed partial class StationSpawningSystem : SharedStationSpawningSystem
             }
             /// End Frontier: overwriting EquipRoleLoadout
         }
+        // WOLFGATE(Roles) START: a job with no role loadout still gets its starting gear
+        else if (prototype?.StartingGear is not null)
+        {
+            EquipStartingGear(entity.Value, prototype.StartingGear, raiseEvent: false);
+        }
+        // WOLFGATE END
 
         // Mono start
         if (profile != null)
