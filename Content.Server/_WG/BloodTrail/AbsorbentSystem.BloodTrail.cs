@@ -1,6 +1,7 @@
 using System.Numerics;
 using Content.Server._WG.Cleaning;
 using Content.Server._WG.Wolfmed.Gore;
+using Content.Shared.Chemistry.Components;
 using Content.Shared.FixedPoint;
 using Content.Shared.Fluids;
 using Content.Shared.Fluids.Components;
