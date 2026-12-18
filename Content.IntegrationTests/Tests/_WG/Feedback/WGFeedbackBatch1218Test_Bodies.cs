@@ -80,7 +80,7 @@ public sealed class WGFeedbackBatch1218BodiesTest : WolfmedGameTest
             Assert.That(SEntMan.HasComponent<TemporaryBlindnessComponent>(mob), Is.False, $"{species} spawned blind."));
     }
 
-    /// <summary>#2275: a host whose nest is destroyed can walk.</summary>
+    /// <summary>#2275: a host whose nest is destroyed is set down once, beside the wall, and can walk.</summary>
     [Test]
     public async Task FreedHostCanWalkTest()
     {
@@ -100,6 +100,10 @@ public sealed class WGFeedbackBatch1218BodiesTest : WolfmedGameTest
             Assert.That(SEntMan.HasComponent<XenoNestedComponent>(human), Is.False, "The host is still nested.");
             Assert.That(SEntMan.GetComponent<XenoNestSurfaceComponent>(wall).Nests, Is.Empty, "The wall still holds the nest.");
             Assert.That(SEntMan.System<ActionBlockerSystem>().CanMove(human), "The freed host can't walk.");
+
+            var transform = SEntMan.System<SharedTransformSystem>();
+            var distance = (transform.GetWorldPosition(human) - transform.GetWorldPosition(wall)).Length();
+            Assert.That(distance, Is.EqualTo(1.02f).Within(0.1f), "The freed host was moved more than once.");
         });
     }
 
@@ -255,7 +259,7 @@ public sealed class WGFeedbackBatch1218BodiesTest : WolfmedGameTest
     {
         var human = SEntMan.SpawnEntity("MobHuman", coords);
         var wall = SEntMan.SpawnEntity("WallXenoResin", coords);
-        var nest = SEntMan.SpawnAttachedTo("XenoNest", new EntityCoordinates(wall, Vector2.Zero));
+        var nest = SEntMan.SpawnAttachedTo("XenoNest", new EntityCoordinates(wall, new Vector2(0f, -0.52f)));
 
         var nestComp = SEntMan.EnsureComponent<XenoNestComponent>(nest);
         var nested = SEntMan.EnsureComponent<XenoNestedComponent>(human);

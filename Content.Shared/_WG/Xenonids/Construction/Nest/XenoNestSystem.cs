@@ -159,7 +159,7 @@ public sealed partial class XenoNestSystem : EntitySystem
 
     private void OnNestedRemove(Entity<XenoNestedComponent> ent, ref ComponentRemove args)
     {
-        DetachNested(null, ent);
+        DetachNested(null, ent, ent.Comp);
         _actionBlocker.UpdateCanMove(ent);
 
         _parasite.RefreshIncubationMultipliers(ent.Owner);
@@ -350,10 +350,6 @@ public sealed partial class XenoNestSystem : EntitySystem
 
     private void OnNestedCancel<T>(Entity<XenoNestedComponent> ent, ref T args) where T : CancellableEntityEventArgs
     {
-        // The component still hears the movement check its own removal makes.
-        if (ent.Comp.LifeStage > ComponentLifeStage.Running)
-            return;
-
         args.Cancel();
     }
 
@@ -573,7 +569,11 @@ public sealed partial class XenoNestSystem : EntitySystem
 
     }
 
-    private void DetachNested(EntityUid? nest, EntityUid? nestedNullable)
+    /// <summary>
+    /// Takes a host out of its nest, once, and sets it down in front of the wall. A component being removed can't be
+    /// looked up any more, so its own removal passes it as <paramref name="nestedComp"/>.
+    /// </summary>
+    private void DetachNested(EntityUid? nest, EntityUid? nestedNullable, XenoNestedComponent? nestedComp = null)
     {
         if (_timing.ApplyingState)
             return;
@@ -585,18 +585,16 @@ public sealed partial class XenoNestSystem : EntitySystem
             return;
         }
 
-        if (TryComp(nested, out XenoNestedComponent? nestedComp))
-        {
-            nest ??= nestedComp.Nest;
+        // Already out of the nest: moving it again would push it on, or pull it out of a body bag.
+        if (nestedComp == null && !TryComp(nested, out nestedComp) || nestedComp.Detached)
+            return;
 
-            if (nestedComp.Detached)
-                return;
-
-            nestedComp.Detached = true;
+        nest ??= nestedComp.Nest;
+        nestedComp.Detached = true;
+        if (!nestedComp.Deleted)
             Dirty(nested, nestedComp);
 
-            FreeSurface(nest);
-        }
+        FreeSurface(nest);
 
         var position = xform.LocalPosition;
         _transform.SetLocalPosition(nested, position + xform.LocalRotation.ToWorldVec() / 2);

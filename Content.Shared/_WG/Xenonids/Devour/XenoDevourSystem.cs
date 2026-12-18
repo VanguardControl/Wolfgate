@@ -210,10 +210,6 @@ public sealed partial class XenoDevourSystem : EntitySystem
 
     private void OnDevouredAttempt<T>(Entity<DevouredComponent> devoured, ref T args) where T : CancellableEntityEventArgs
     {
-        // The component still hears the movement check its own removal makes.
-        if (devoured.Comp.LifeStage > ComponentLifeStage.Running)
-            return;
-
         args.Cancel();
     }
 
