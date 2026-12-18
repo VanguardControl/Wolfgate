@@ -29,7 +29,7 @@ public sealed class WGChoirTest
         await server.WaitAssertion(() =>
         {
             var session = players.Sessions.Single();
-            var mob = entities.SpawnEntity("MobHuman", map.GridCoords);
+            var mob = entities.SpawnAttachedTo("MobHuman", map.GridCoords);
             players.SetAttachedEntity(session, mob, force: true);
 
             config.SetCVar(WGChoirCVars.MinPlayers, 0);
@@ -73,7 +73,7 @@ public sealed class WGChoirTest
 
         await server.WaitAssertion(() =>
         {
-            var lucky = entities.SpawnEntity("MobHuman", map.GridCoords);
+            var lucky = entities.SpawnAttachedTo("MobHuman", map.GridCoords);
             var minds = entities.System<Content.Shared.Mind.SharedMindSystem>();
             var mind = minds.CreateMind(null);
             minds.TransferTo(mind, lucky);
@@ -83,7 +83,7 @@ public sealed class WGChoirTest
             Assert.That(entities.System<Content.Shared.Roles.SharedRoleSystem>().MindHasRole<WGChoirRoleComponent>(mind), Is.True,
                 "a member has no Choir role for admins to see.");
 
-            var unlucky = entities.SpawnEntity("MobHuman", map.GridCoords);
+            var unlucky = entities.SpawnAttachedTo("MobHuman", map.GridCoords);
             entities.EnsureComponent<WGChoirOfferComponent>(unlucky);
             choir.Answer(unlucky, true);
             Assert.That(entities.HasComponent<WGChoirMemberComponent>(unlucky), Is.False, "the bad side of the toss joined anyway.");
@@ -92,7 +92,7 @@ public sealed class WGChoirTest
                 "the bad side of the toss isn't turning Remade.");
 
             // Someone who can't turn, here dosed with necrotoxin protection, joins instead of dying for nothing.
-            var shielded = entities.SpawnEntity("MobHuman", map.GridCoords);
+            var shielded = entities.SpawnAttachedTo("MobHuman", map.GridCoords);
             entities.EnsureComponent<WGChoirOfferComponent>(shielded);
             entities.EnsureComponent<Content.Server._WG.Remade.Counterplay.WGNecrotoxinProtectedComponent>(shielded);
             choir.Answer(shielded, true);
@@ -117,7 +117,7 @@ public sealed class WGChoirTest
         await server.WaitAssertion(() =>
         {
             var session = players.Sessions.Single();
-            mob = entities.SpawnEntity("MobHuman", map.GridCoords);
+            mob = entities.SpawnAttachedTo("MobHuman", map.GridCoords);
             var minds = entities.System<Content.Shared.Mind.SharedMindSystem>();
             var mind = minds.CreateMind(session.UserId);
             minds.TransferTo(mind, mob);

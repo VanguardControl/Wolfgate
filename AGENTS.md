@@ -161,6 +161,7 @@ the Starlight License and others. `Docs/_WG/Contributing/AI_POLICY.md` applies t
 ## Verifying
 
 - Build the affected projects. Say so plainly if you didn't.
+- A new compiler or analyzer warning in a Wolfgate file fails CI (`Tools/_WG/Ci/warnings.py`). Fix it; don't record it.
 - Prototype changes: start a headless server and grep its log for `[ERRO]`/`[FATL]`, then run
   `dotnet run --project Content.YAMLLinter -c Release`. The linter always crashes in DebugOpt on Windows.
 - Logic: add an NUnit test under `Content.IntegrationTests/Tests/_WG` (or `Content.Tests/_WG` for pure logic

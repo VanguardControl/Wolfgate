@@ -37,8 +37,8 @@ public sealed class NumobSensesTest
 
             var listener = Spawn(entMan, Mob, map.GridCoords, new Vector2(4f, 0f));
             Spawn(entMan, Mob, map.GridCoords, new Vector2(1f, 0f));
-            var friendDoor = entMan.SpawnEntity(Door, map.GridCoords);
-            var lonelyDoor = entMan.SpawnEntity(Door, map.GridCoords.Offset(new Vector2(8f, 0f)));
+            var friendDoor = entMan.SpawnAttachedTo(Door, map.GridCoords);
+            var lonelyDoor = entMan.SpawnAttachedTo(Door, map.GridCoords.Offset(new Vector2(8f, 0f)));
 
             doors.StartOpening(friendDoor);
             Assert.That(senses.TryGetAlert(listener, out _, out _), Is.False,
@@ -148,7 +148,7 @@ public sealed class NumobSensesTest
             await server.WaitPost(() =>
             {
                 if (hidden)
-                    wall = entMan.SpawnEntity("WallSolid", NumobTestKit.Tile(map, 5, 2));
+                    wall = entMan.SpawnAttachedTo("WallSolid", NumobTestKit.Tile(map, 5, 2));
                 else
                     entMan.DeleteEntity(wall);
             });
@@ -160,7 +160,7 @@ public sealed class NumobSensesTest
         {
             NumobTestKit.Floor(pair, map, 12, 5);
             mob = NumobTestKit.Mob(entMan, Mob, NumobTestKit.Tile(map, 1, 2));
-            hostile = entMan.SpawnEntity("MobHuman", NumobTestKit.Tile(map, 8, 2));
+            hostile = entMan.SpawnAttachedTo("MobHuman", NumobTestKit.Tile(map, 8, 2));
             var factions = entMan.System<NpcFactionSystem>();
             factions.ClearFactions(mob);
             factions.AddFaction(mob, "Syndicate");
@@ -194,7 +194,7 @@ public sealed class NumobSensesTest
     /// <summary>Spawns a converted, awake mob at an offset from the coordinates.</summary>
     private static EntityUid Spawn(IEntityManager entMan, string proto, EntityCoordinates at, Vector2 offset)
     {
-        var mob = entMan.SpawnEntity(proto, at.Offset(offset));
+        var mob = entMan.SpawnAttachedTo(proto, at.Offset(offset));
         var ai = entMan.EnsureComponent<NumobComponent>(mob);
         Assert.That(ai.Live, Is.True, "the mob did not activate");
         entMan.System<NPCSystem>().WakeNPC(mob);

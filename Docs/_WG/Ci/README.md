@@ -18,6 +18,11 @@ Repository tooling run by GitHub Actions; nothing in game.
   7 minutes each, with at most a third above the average test count, since memory grows with the tests a host has
   run. The `rest` shard runs every test no other shard names, so new modules always run. Rerun
   `python Tools/_WG/Ci/shards.py` and commit `shards.json` when one shard runs well past the others.
+- `warnings.py` fails a pull request whose build gives a Wolfgate file a compiler or analyzer warning it didn't have.
+  The ones left over are counted by file and code in `warnings.json`. Fix a new warning. After clearing old ones, take
+  `build-warnings` from the run's artifacts and record the lower counts with `warnings.py build-warnings.log --write`.
+  Upstream files aren't checked. The ported arcade emulator (`Content.Client/_WG/MameArcade/Engine/.editorconfig`) and
+  the test projects turn off the codes that don't suit them.
 - Each shard caps the test host's GC heap at 10.5 GiB and adds 6 GB of swap, so a shard outgrowing its 16 GB runner
   fails a named test instead of losing the runner. `memory_watch.sh` prints the runner's memory into the job log every minute, and
   `WGTestMemoryLog` writes the host's memory after every test to `memory.tsv` in the shard's NUnit artifact.
@@ -48,6 +53,8 @@ entry ids from 100000).
 - [`Tools/_WG/Ci/shards.py`](../../../Tools/_WG/Ci/shards.py)
 - [`Tools/_WG/Ci/test_merge.py`](../../../Tools/_WG/Ci/test_merge.py)
 - [`Tools/_WG/Ci/validate-schema/action.yml`](../../../Tools/_WG/Ci/validate-schema/action.yml)
+- [`Tools/_WG/Ci/warnings.json`](../../../Tools/_WG/Ci/warnings.json)
+- [`Tools/_WG/Ci/warnings.py`](../../../Tools/_WG/Ci/warnings.py)
 
 ## Non-modular edits
 
@@ -64,6 +71,7 @@ entry ids from 100000).
   - unit tests run once, on the shard the plan gives them
   - run one shard of the plan, with a hang timeout, a GC heap cap and memory logs
   - one artifact per shard
+  - a pull request can't add warnings to Wolfgate files
   - report failure instead of skipping when a shard fails; a skipped required check counts as passed
 - [`.github/workflows/changelog.yml`](../../../.github/workflows/changelog.yml)
   - built-in token instead of bot PAT
@@ -129,12 +137,14 @@ entry ids from 100000).
 - [`.gitignore`](../../../.gitignore): written by Tools/_WG/Ci/test_merge.py in a test merge build; never committed
 - [`Content.Client/Atmos/EntitySystems/AtmosPipeLayersSystem.cs`](../../../Content.Client/Atmos/EntitySystems/AtmosPipeLayersSystem.cs): SetBaseRsi leaves layer bounds stale, tripping the client's bounds assert
 - [`Content.Client/Doors/DoorSystem.cs`](../../../Content.Client/Doors/DoorSystem.cs): SetBaseRsi leaves layer bounds stale, tripping the client's bounds assert
+- [`Content.IntegrationTests/Content.IntegrationTests.csproj`](../../../Content.IntegrationTests/Content.IntegrationTests.csproj): tests write prototype ids out, and make prototypes and patterns on the spot
 - [`Content.IntegrationTests/Tests/EntityTest.cs`](../../../Content.IntegrationTests/Tests/EntityTest.cs)
   - in slices, as the different-maps test; all at once ran the 16 GB runner out of memory
   - timed progress of the spawn-all slices, so a slow core shard shows where the time goes
 - [`Content.IntegrationTests/Tests/Networking/SimplePredictReconcileTest.cs`](../../../Content.IntegrationTests/Tests/Networking/SimplePredictReconcileTest.cs)
   - send states on the tick thread so none reaches the client a tick late and short its buffer
   - restore for the next test on this pair
+- [`Content.Tests/Content.Tests.csproj`](../../../Content.Tests/Content.Tests.csproj): tests write prototype ids out, and make prototypes and patterns on the spot
 - [`Tools/changelog/changelog.js`](../../../Tools/changelog/changelog.js)
   - was getHighestCLNumber() + 1
   - new entry ids never go below CHANGELOG_START_ID

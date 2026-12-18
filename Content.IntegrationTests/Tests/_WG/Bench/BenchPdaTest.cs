@@ -25,7 +25,7 @@ public sealed class BenchPdaTest
 
         await server.WaitAssertion(() =>
         {
-            var pda = entMan.SpawnEntity(pdaProto, map.GridCoords);
+            var pda = entMan.SpawnAttachedTo(pdaProto, map.GridCoords);
             var installed = entMan.System<CartridgeLoaderSystem>().GetInstalled(pda)
                 .Select(program => entMan.GetComponent<MetaDataComponent>(program).EntityPrototype?.ID);
 

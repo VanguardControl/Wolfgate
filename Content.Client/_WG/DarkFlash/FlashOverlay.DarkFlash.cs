@@ -6,6 +6,8 @@ namespace Content.Client.Flash;
 
 public sealed partial class FlashOverlay
 {
+    private static readonly ProtoId<ShaderPrototype> WgStillShader = "WGFlashedEffectStill";
+
     [Dependency] private IConfigurationManager _wgCfg = default!;
 
     private ShaderInstance? _wgStillShader;
@@ -16,6 +18,6 @@ public sealed partial class FlashOverlay
         if (!_wgCfg.GetCVar(DarkFlashCVars.Enabled))
             return _shader;
 
-        return _wgStillShader ??= _prototypeManager.Index<ShaderPrototype>("WGFlashedEffectStill").InstanceUnique();
+        return _wgStillShader ??= _prototypeManager.Index(WgStillShader).InstanceUnique();
     }
 }
