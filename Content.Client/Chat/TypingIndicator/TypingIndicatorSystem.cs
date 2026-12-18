@@ -18,6 +18,7 @@ public sealed partial class TypingIndicatorSystem : SharedTypingIndicatorSystem
     private TimeSpan _lastTextChange;
     private bool _isClientTyping;
     private bool _isClientChatFocused;
+    private (EntityUid Entity, TypingIndicatorState State)? _wgSent; // WOLFGATE(Performance): what the server was last told
 
     public override void Initialize()
     {
@@ -93,6 +94,13 @@ public sealed partial class TypingIndicatorSystem : SharedTypingIndicatorSystem
 
         if (!_cfg.GetCVar(HideTypingCVars.ShowMyTyping)) // WOLFGATE(HideTyping): the player chose not to show it
             state = TypingIndicatorState.None; // WOLFGATE(HideTyping)
+
+        // WOLFGATE(Performance) START: every key pressed in chat sent the same state again
+        if (_wgSent == (_playerManager.LocalEntity.Value, state))
+            return;
+
+        _wgSent = (_playerManager.LocalEntity.Value, state);
+        // WOLFGATE END
 
         // send a networked event to server
         RaisePredictiveEvent(new TypingChangedEvent(state));
