@@ -43,14 +43,14 @@ public sealed class WGFeedbackBatch1218Test
 
     [Test]
     [TestOf(typeof(EmagSystem))]
-    public async Task DemagUnboltsAndClosesAnEmaggedDoor()
+    public async Task DemagUnboltsAndClosesABrokenIntoDoor()
     {
         await using var pair = await PoolManager.GetServerClient();
         var server = pair.Server;
         var entMan = server.EntMan;
         var emags = server.System<EmagSystem>();
         var map = await pair.CreateTestMap();
-        EntityUid door = default, user = default, emag = default, demag = default;
+        EntityUid door = default, user = default, breaker = default, demag = default;
         DoorComponent doorComp = default!;
         DoorBoltComponent bolts = default!;
 
@@ -61,7 +61,8 @@ public sealed class WGFeedbackBatch1218Test
             bolts = entMan.GetComponent<DoorBoltComponent>(door);
             var away = map.GridCoords.Offset(new Vector2(5f, 0f));
             user = entMan.SpawnEntity("MobHuman", away);
-            emag = entMan.SpawnEntity("Emag", away);
+            // Doors answer to the access breaker; the emag proper works on machines only.
+            breaker = entMan.SpawnEntity("AccessBreaker", away);
             demag = entMan.SpawnEntity("Demag", away);
         });
         // The power net runs twice a second.
@@ -72,17 +73,17 @@ public sealed class WGFeedbackBatch1218Test
             // The test map has no power grid; a powered-up event stands in for it.
             var powered = new PowerChangedEvent(true, 0f);
             entMan.EventBus.RaiseLocalEvent(door, ref powered);
-            Assert.That(emags.TryUnemagEffect(demag, user, door), Is.False, "A door nobody emagged was demagged.");
-            Assert.That(emags.TryEmagEffect(emag, user, door), Is.True, "The emag didn't work on the door.");
-            Assert.That(emags.TryUnemagEffect(demag, user, door), Is.False, "The demag worked before the emag had finished.");
+            Assert.That(emags.TryUnemagEffect(demag, user, door), Is.False, "A door nobody broke into was demagged.");
+            Assert.That(emags.TryEmagEffect(breaker, user, door), Is.True, "The access breaker didn't work on the door.");
+            Assert.That(emags.TryUnemagEffect(demag, user, door), Is.False, "The demag worked before the breaker had finished.");
         });
 
         await PoolManager.WaitUntil(server, () => doorComp.State == DoorState.Open);
-        Assert.That(bolts.BoltsDown, Is.True, "Precondition: an emag leaves the door open and bolted.");
+        Assert.That(bolts.BoltsDown, Is.True, "Precondition: an access breaker leaves the door open and bolted.");
 
         await server.WaitAssertion(() =>
         {
-            Assert.That(emags.TryUnemagEffect(demag, user, door), Is.True, "The demag did nothing to an emagged door.");
+            Assert.That(emags.TryUnemagEffect(demag, user, door), Is.True, "The demag did nothing to a door that was broken into.");
             Assert.That(bolts.BoltsDown, Is.False, "The demag left the door bolted.");
             Assert.That(entMan.HasComponent<EmaggedComponent>(door), Is.False, "The door still counts as emagged.");
         });
@@ -92,7 +93,7 @@ public sealed class WGFeedbackBatch1218Test
 
         await server.WaitPost(() =>
         {
-            foreach (var uid in new[] { door, user, emag, demag })
+            foreach (var uid in new[] { door, user, breaker, demag })
                 entMan.DeleteEntity(uid);
         });
         await pair.CleanReturnAsync();
