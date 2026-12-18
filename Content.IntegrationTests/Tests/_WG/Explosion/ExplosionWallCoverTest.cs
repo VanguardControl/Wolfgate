@@ -27,11 +27,11 @@ public sealed class ExplosionWallCoverTest
 
     private static readonly Vector2 WallPos = new(0.5f, 0.5f);
 
-    /// <summary>East of the wall and against it, its middle on the next tile.</summary>
-    private static readonly Vector2 Behind = new(1.36f, 0.5f);
+    /// <summary>East of the wall and just into its tile, its middle on the next one.</summary>
+    private static readonly Vector2 Behind = new(1.34f, 0.5f);
 
-    /// <summary>West of the wall and against it.</summary>
-    private static readonly Vector2 InFront = new(-0.36f, 0.5f);
+    /// <summary>West of the wall and just into its tile.</summary>
+    private static readonly Vector2 InFront = new(-0.34f, 0.5f);
 
     // Nothing resists, so the damage taken is the blast that arrived. The body is static, so no blast moves it.
     [TestPrototypes]
