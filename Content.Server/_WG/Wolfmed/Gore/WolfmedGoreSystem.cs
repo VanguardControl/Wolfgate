@@ -176,9 +176,7 @@ public sealed partial class WolfmedGoreSystem : EntitySystem
     public float CleanTile(EntityUid gridUid, MapGridComponent grid, Vector2i tile, float budget)
     {
         var spent = 0f;
-        var centre = new EntityCoordinates(gridUid, (Vector2) tile + new Vector2(0.5f, 0.5f));
-        _cleanablesOnTile.Clear();
-        _lookup.GetEntitiesInRange(centre, 0.45f, _cleanablesOnTile);
+        FindCleanables(gridUid, grid, tile);
 
         foreach (var cleanable in _cleanablesOnTile)
         {
@@ -204,6 +202,26 @@ public sealed partial class WolfmedGoreSystem : EntitySystem
         }
 
         return spent;
+    }
+
+    /// <summary>Whether a tile has blood on it that had to be an entity, as a wall's does.</summary>
+    public bool HasCleanables(EntityUid gridUid, MapGridComponent grid, Vector2i tile)
+    {
+        FindCleanables(gridUid, grid, tile);
+        return _cleanablesOnTile.Count > 0;
+    }
+
+    /// <summary>
+    /// Gathers the cleanable entities on a tile, wherever on it they sit: a mapped one can be off its centre. One washed
+    /// off already this tick is left out.
+    /// </summary>
+    private void FindCleanables(EntityUid gridUid, MapGridComponent grid, Vector2i tile)
+    {
+        _cleanablesOnTile.Clear();
+        var centre = new EntityCoordinates(gridUid, (Vector2) tile + new Vector2(0.5f, 0.5f));
+        _lookup.GetEntitiesInRange(centre, 0.75f, _cleanablesOnTile);
+        _cleanablesOnTile.RemoveWhere(ent => TerminatingOrDeleted(ent) || EntityManager.IsQueuedForDeletion(ent)
+            || Transform(ent).GridUid != gridUid || _map.TileIndicesFor(gridUid, grid, Transform(ent).Coordinates) != tile);
     }
 
     /// <summary>The reach of one wash: the tile and half a tile around it, as CleanDecalsReaction has it.</summary>
