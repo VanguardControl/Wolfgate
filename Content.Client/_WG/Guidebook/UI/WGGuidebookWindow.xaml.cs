@@ -150,7 +150,7 @@ public sealed partial class WGGuidebookWindow : FancyWindow, ILinkClickHandler
         {
             selected = Tree.Items.FirstOrDefault()?.Metadata is GuideEntry first
                 ? new ProtoId<GuideEntryPrototype>(first.Id)
-                : null;
+                : (ProtoId<GuideEntryPrototype>?) null;
         }
 
         if (selected is { } target && entries.ContainsKey(target))
