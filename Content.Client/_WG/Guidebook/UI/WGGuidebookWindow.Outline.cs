@@ -28,6 +28,7 @@ public sealed partial class WGGuidebookWindow
     private Control?[] _outlineTargets = Array.Empty<Control?>();
     private bool _outlineWanted = true;
     private int _outlineCurrent = -1;
+    private int _outlineDrawn;
     private int _outlineFrames;
     private string? _outlineAnchor;
 
@@ -126,8 +127,14 @@ public sealed partial class WGGuidebookWindow
         {
             var heading = headings[i];
             var index = i;
+            var drawn = _outlineTargets[i] != null;
+            if (drawn)
+                _outlineDrawn++;
+
+            // A heading the parser kept inside a paragraph has nothing to scroll to; its row keeps its place, unseen.
             var row = new Label
             {
+                Visible = drawn,
                 Text = WGGuidePageText.Plain(heading.Text),
                 FontColorOverride = OutlineColor,
                 ClipText = true,
@@ -160,14 +167,15 @@ public sealed partial class WGGuidebookWindow
         _outlineRows.Clear();
         _outlineTargets = Array.Empty<Control?>();
         _outlineCurrent = -1;
+        _outlineDrawn = 0;
         _outlineAnchor = null;
         _outlineFrames = 0;
     }
 
-    /// <summary>Shows the outline on a page with enough headings, unless it was toggled off or results are showing.</summary>
+    /// <summary>Shows the outline on a page with enough drawn headings, unless it was toggled off or results are showing.</summary>
     private void UpdateOutlineVisibility()
     {
-        var enough = CurrentPage is { } page && page.Headings.Count >= OutlineMinHeadings && _outlineRows.Count > 0;
+        var enough = CurrentPage != null && _outlineDrawn >= OutlineMinHeadings;
         _outlineToggle.Disabled = !enough;
         OutlineHost.Visible = enough && _outlineWanted && PageScroll.Visible && !SearchHost.Visible;
     }

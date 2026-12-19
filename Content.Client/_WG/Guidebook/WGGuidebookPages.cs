@@ -21,8 +21,12 @@ public sealed class WGGuidebookPages : EntitySystem
     public static readonly ResPath UploadRoot = new("/Uploaded/guidebook");
 
     private readonly Dictionary<string, WGGuidePage> _pages = new();
+    private readonly List<ProtoId<GuideEntryPrototype>> _replaced = new();
 
-    /// <summary>Raised after pages are dropped: with the entry ID for one page, or null for all of them.</summary>
+    /// <summary>
+    /// Raised after pages are dropped: with the entry ID for one page, or null for all of them. Also raised with the
+    /// entry ID on the frame after <see cref="Get"/> replaced a kept page with a newly uploaded file.
+    /// </summary>
     public event Action<ProtoId<GuideEntryPrototype>?>? Invalidated;
 
     public override void Initialize()
@@ -58,7 +62,26 @@ public sealed class WGGuidebookPages : EntitySystem
 
         var page = Read(entry.Id, source, uploaded);
         _pages[entry.Id] = page;
+
+        // Told on the next frame: whoever asked may be halfway through building an index from these pages.
+        if (kept != null)
+            _replaced.Add(entry.Id);
+
         return page;
+    }
+
+    public override void FrameUpdate(float frameTime)
+    {
+        base.FrameUpdate(frameTime);
+        if (_replaced.Count == 0)
+            return;
+
+        var replaced = _replaced.ToArray();
+        _replaced.Clear();
+        foreach (var id in replaced)
+        {
+            Invalidated?.Invoke(id);
+        }
     }
 
     /// <summary>The page for an entry ID, if it is a guide entry prototype.</summary>

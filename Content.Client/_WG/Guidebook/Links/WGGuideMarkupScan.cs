@@ -18,8 +18,11 @@ public static class WGGuideMarkupScan
 
     private static readonly Regex TagNamePattern = new(@"^\s*([A-Za-z][A-Za-z0-9]*)");
 
-    /// <summary>The markup with every stretch of plain text passed through <paramref name="rewrite"/>, in page order.</summary>
-    public static string RewritePlain(string markup, Func<string, string> rewrite)
+    /// <summary>
+    /// The markup with every stretch of plain text passed through <paramref name="rewrite"/>, in page order.
+    /// <paramref name="kept"/> is told each stretch left as it is, by start and length, in the same order.
+    /// </summary>
+    public static string RewritePlain(string markup, Func<string, string> rewrite, Action<int, int>? kept = null)
     {
         var builder = new StringBuilder(markup.Length + 256);
         var position = 0;
@@ -30,6 +33,7 @@ public static class WGGuideMarkupScan
 
             builder.Append(markup, start, end - start);
             position = end;
+            kept?.Invoke(start, end - start);
         }
 
         if (position < markup.Length)
@@ -91,7 +95,7 @@ public static class WGGuideMarkupScan
                 }
                 else
                 {
-                    var close = text.IndexOf('>', i + 1);
+                    var close = TagClose(text, i + 1, '>');
                     end = close < 0 ? text.Length : close + 1;
                 }
             }
@@ -114,9 +118,33 @@ public static class WGGuideMarkupScan
         return ranges;
     }
 
+    /// <summary>
+    /// Where a tag closes: the first <paramref name="close"/> that isn't inside a quoted value on its line, such as a
+    /// link label holding a bracket. With none, the first <paramref name="close"/> of any kind, or -1.
+    /// </summary>
+    private static int TagClose(string text, int from, char close)
+    {
+        var quoted = false;
+        for (var i = from; i < text.Length; i++)
+        {
+            var c = text[i];
+            if (quoted && c == '\n')
+                break;
+
+            if (quoted && c == '\\')
+                i++;
+            else if (c == '"')
+                quoted = !quoted;
+            else if (c == close && !quoted)
+                return i;
+        }
+
+        return text.IndexOf(close, from);
+    }
+
     private static int MarkupTagEnd(string text, int start)
     {
-        var close = text.IndexOf(']', start + 1);
+        var close = TagClose(text, start + 1, ']');
         if (close < 0)
             return text.Length;
 
