@@ -140,7 +140,7 @@ public sealed class WGGuidebookAccountTest
             Assert.That(data.MarkFor("A", HashA), Is.EqualTo(WGGuideMark.None));
             Assert.That(data.MarkFor("A", HashB), Is.EqualTo(WGGuideMark.Updated));
             Assert.That(data.MarkFor("B", HashA), Is.EqualTo(WGGuideMark.New));
-            Assert.That(WGGuideAccountData.MarkFor(HashA.ToUpperInvariant(), HashA), Is.EqualTo(WGGuideMark.None));
+            Assert.That(WGGuideAccountData.MarkOf(HashA.ToUpperInvariant(), HashA), Is.EqualTo(WGGuideMark.None));
             Assert.That(WGGuideAccountData.IsHash(HashA));
             Assert.That(WGGuideAccountData.IsHash(null), Is.False);
             Assert.That(WGGuideAccountData.IsHash(HashA + "0"), Is.False);
