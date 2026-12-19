@@ -1,6 +1,6 @@
 wg-guide-section-character = Your Character
 wg-guide-section-ships = Ships and Flight
-wg-guide-section-earning = Earning
+wg-guide-section-earning = Economy
 wg-guide-section-combat = Combat and Threats
 
 wg-guide-home-sections = Sections
