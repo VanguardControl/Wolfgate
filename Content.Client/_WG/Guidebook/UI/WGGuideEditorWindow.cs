@@ -8,6 +8,7 @@ using Content.Client.Guidebook.Controls;
 using Content.Client.Stylesheets;
 using Content.Client.UserInterface.Controls;
 using Content.Shared._WG.Guidebook.Editing;
+using Content.Shared._WG.Guidebook.Markdown;
 using Content.Shared.Guidebook;
 using Robust.Client.UserInterface;
 using Robust.Client.UserInterface.Controls;
@@ -18,9 +19,10 @@ using Robust.Shared.Utility;
 namespace Content.Client._WG.Guidebook.UI;
 
 /// <summary>
-/// Suggests an edit to one guide page: its markup on the left with a toolbar that inserts markup, the page as the book
-/// draws it on the right, refreshed shortly after typing stops, and under it what is wrong with the markup and which
-/// page titles could be linked. Send asks the license question once, then sends the whole page for review.
+/// Suggests an edit to one guide page: its text as stored (guide Markdown for a <c>.md</c> page) on the left with a
+/// toolbar that inserts Markdown or tags, the page as the book draws it on the right, refreshed shortly after typing
+/// stops, and under it what keeps the text from parsing and which page titles could be linked. Send asks the license
+/// question once, then sends the whole page for review.
 /// </summary>
 public sealed class WGGuideEditorWindow : FancyWindow
 {
@@ -37,9 +39,13 @@ public sealed class WGGuideEditorWindow : FancyWindow
 
     private readonly GuideEntry _entry;
     private readonly string _original;
+    private readonly bool _markdown;
     private readonly Func<string, string> _filter;
     private readonly Func<IEnumerable<(string Id, string Title)>> _titles;
+    private readonly Func<IEnumerable<(string Id, string Title)>> _loreTitles;
+    private readonly Action _openGuide;
     private readonly WGGuideEditClientSystem _edits;
+    private readonly WGGuidebookPages _pages;
 
     private readonly TextEdit _text;
     private readonly BoxContainer _preview;
@@ -55,29 +61,37 @@ public sealed class WGGuideEditorWindow : FancyWindow
     private float? _previewWait = 0;
     private float? _sendWait;
     private bool _parses;
+    private string? _markupProblem;
     private bool _touched;
     private List<WGGuideLinkSuggestion> _offered = new();
 
     /// <summary>The entry being edited.</summary>
     public string Page => _entry.Id;
 
-    /// <summary>The editor's markup now.</summary>
+    /// <summary>The editor's text now, in the page's stored format.</summary>
     public string Text => Rope.Collapse(_text.TextRope);
 
     /// <summary>
-    /// Opens on <paramref name="entry"/> with <paramref name="original"/>, the markup the book shows now.
-    /// <paramref name="filter"/> rewrites the markup before the preview parses it, as the book's text filters do;
-    /// <paramref name="titles"/> lists the pages links may point at.
+    /// Opens on <paramref name="entry"/> with <paramref name="original"/>, the page text the book shows now as stored.
+    /// <paramref name="filter"/> rewrites document markup before the preview parses it, as the book's text filters do;
+    /// <paramref name="titles"/> and <paramref name="loreTitles"/> list the pages and lore entries links may point at;
+    /// <paramref name="openGuide"/> opens the writing guide.
     /// </summary>
     public WGGuideEditorWindow(GuideEntry entry, string original, Func<string, string> filter,
-        Func<IEnumerable<(string Id, string Title)>> titles)
+        Func<IEnumerable<(string Id, string Title)>> titles, Func<IEnumerable<(string Id, string Title)>> loreTitles,
+        Action openGuide)
     {
         IoCManager.InjectDependencies(this);
         _entry = entry;
         _original = WGGuideTextHash.Normalize(original);
+        _markdown = WGGuideMarkdown.IsMarkdownPath(entry.Text);
         _filter = filter;
         _titles = titles;
-        _edits = IoCManager.Resolve<IEntityManager>().System<WGGuideEditClientSystem>();
+        _loreTitles = loreTitles;
+        _openGuide = openGuide;
+        var entMan = IoCManager.Resolve<IEntityManager>();
+        _edits = entMan.System<WGGuideEditClientSystem>();
+        _pages = entMan.System<WGGuidebookPages>();
 
         Title = Loc.GetString("wg-guidebook-edit-title", ("page", Loc.GetString(entry.Name)));
         SetSize = new Vector2(1200, 760);
@@ -226,10 +240,16 @@ public sealed class WGGuideEditorWindow : FancyWindow
         }
     }
 
+    /// <summary>
+    /// Two rows of tools: text (emphasis, code, colour, headings, lists, links, keys) and blocks (callouts, pictures,
+    /// item cards and layout tags). Emphasis, code, links, pictures and callouts are written as guide Markdown on a
+    /// Markdown page; the rest have no Markdown form and are written as tags.
+    /// </summary>
     private BoxContainer Toolbar()
     {
-        var bar = new BoxContainer { Orientation = BoxContainer.LayoutOrientation.Horizontal, HorizontalExpand = true, SeparationOverride = 2 };
-        void Add(string key, Action pressed)
+        var textRow = new BoxContainer { Orientation = BoxContainer.LayoutOrientation.Horizontal, HorizontalExpand = true, SeparationOverride = 2 };
+        var blockRow = new BoxContainer { Orientation = BoxContainer.LayoutOrientation.Horizontal, HorizontalExpand = true, SeparationOverride = 2 };
+        void Add(BoxContainer row, string key, Action pressed)
         {
             var button = new Button
             {
@@ -237,24 +257,67 @@ public sealed class WGGuideEditorWindow : FancyWindow
                 ToolTip = Loc.GetString($"wg-guidebook-edit-tool-{key}-tooltip"),
             };
             button.OnPressed += _ => pressed();
-            bar.AddChild(button);
+            row.AddChild(button);
         }
 
-        Add("bold", () => WrapSelection("[bold]", "[/bold]", "wg-guidebook-edit-placeholder-text"));
-        Add("italic", () => WrapSelection("[italic]", "[/italic]", "wg-guidebook-edit-placeholder-text"));
-        Add("color", () => WrapSelection("[color=#5FBF73]", "[/color]", "wg-guidebook-edit-placeholder-text"));
-        Add("heading", () => Apply(WGGuideEditorMarkup.PrefixLine(Text, _text.CursorPosition.Index, "## ")));
-        Add("list", () => Apply(WGGuideEditorMarkup.PrefixLine(Text, _text.CursorPosition.Index, "- ")));
-        Add("link", OpenLinkPicker);
-        Add("item", OpenItemPicker);
-        Add("callout", () => BlockSelection("<Callout Kind=\"tip\">", "</Callout>"));
-        Add("collapsible", () => BlockSelection(
+        if (_markdown)
+        {
+            Add(textRow, "bold", () => WrapSelection("**", "**", "wg-guidebook-edit-placeholder-text"));
+            Add(textRow, "italic", () => WrapSelection("*", "*", "wg-guidebook-edit-placeholder-text"));
+            Add(textRow, "code", () => WrapSelection("`", "`", "wg-guidebook-edit-placeholder-text"));
+        }
+        else
+        {
+            Add(textRow, "bold", () => WrapSelection("[bold]", "[/bold]", "wg-guidebook-edit-placeholder-text"));
+            Add(textRow, "italic", () => WrapSelection("[italic]", "[/italic]", "wg-guidebook-edit-placeholder-text"));
+            Add(textRow, "code", () => WrapSelection("[mono]", "[/mono]", "wg-guidebook-edit-placeholder-text"));
+        }
+
+        Add(textRow, "color", () => WrapSelection("[color=#5FBF73]", "[/color]", "wg-guidebook-edit-placeholder-text"));
+        Add(textRow, "heading", () => Apply(WGGuideEditorMarkup.PrefixLine(Text, _text.CursorPosition.Index, "## ")));
+        Add(textRow, "list", () => Apply(WGGuideEditorMarkup.PrefixLine(Text, _text.CursorPosition.Index, "- ")));
+        Add(textRow, "link", () => OpenLinkPicker(false));
+        Add(textRow, "lore", () => OpenLinkPicker(true));
+        Add(textRow, "key", () => WrapSelection("[keybind=\"", "\"/]", "wg-guidebook-edit-placeholder-key"));
+        Add(textRow, "guide", _openGuide);
+
+        if (_markdown)
+        {
+            Add(blockRow, "tip", () => CalloutSelection("TIP"));
+            Add(blockRow, "warning", () => CalloutSelection("WARNING"));
+            Add(blockRow, "note", () => CalloutSelection("NOTE"));
+        }
+        else
+        {
+            Add(blockRow, "tip", () => BlockSelection("<Callout Kind=\"tip\">", "</Callout>"));
+            Add(blockRow, "warning", () => BlockSelection("<Callout Kind=\"warning\">", "</Callout>"));
+            Add(blockRow, "note", () => BlockSelection("<Callout Kind=\"note\">", "</Callout>"));
+        }
+
+        Add(blockRow, "picture", () => Apply(WGGuideEditorMarkup.Insert(Text, _text.SelectionLower.Index, _text.SelectionUpper.Index,
+            WGGuideEditorMarkup.Picture(Loc.GetString("wg-guidebook-edit-placeholder-caption"), "/Textures/", _markdown))));
+        Add(blockRow, "item", OpenItemPicker);
+        Add(blockRow, "box", () => BlockSelection("<Box>", "</Box>"));
+        Add(blockRow, "collapsible", () => BlockSelection(
             string.Concat("<Collapsible Title=\"", Loc.GetString("wg-guidebook-edit-placeholder-title"), "\">"), "</Collapsible>"));
-        Add("steps", () => Apply(WGGuideEditorMarkup.Steps(Text, _text.SelectionLower.Index, _text.SelectionUpper.Index,
-            Loc.GetString("wg-guidebook-edit-placeholder-step"))));
-        Add("picture", () => Apply(WGGuideEditorMarkup.Insert(Text, _text.SelectionLower.Index, _text.SelectionUpper.Index,
-            string.Concat("<GuideImage Path=\"/Textures/\" Caption=\"", Loc.GetString("wg-guidebook-edit-placeholder-caption"), "\"/>"))));
-        return bar;
+        Add(blockRow, "steps", () => Apply(WGGuideEditorMarkup.Cells(Text, _text.SelectionLower.Index, _text.SelectionUpper.Index,
+            "<Steps>", "</Steps>", Loc.GetString("wg-guidebook-edit-placeholder-step"))));
+        Add(blockRow, "table", () => Apply(WGGuideEditorMarkup.Cells(Text, _text.SelectionLower.Index, _text.SelectionUpper.Index,
+            "<Table Columns=\"2\">", "</Table>", Loc.GetString("wg-guidebook-edit-placeholder-text"), 4)));
+
+        return new BoxContainer
+        {
+            Orientation = BoxContainer.LayoutOrientation.Vertical,
+            HorizontalExpand = true,
+            SeparationOverride = 2,
+            Children = { textRow, blockRow },
+        };
+    }
+
+    private void CalloutSelection(string kind)
+    {
+        Apply(WGGuideEditorMarkup.Callout(Text, _text.SelectionLower.Index, _text.SelectionUpper.Index, kind,
+            Loc.GetString("wg-guidebook-edit-placeholder-text")));
     }
 
     private void WrapSelection(string open, string close, string placeholder)
@@ -288,22 +351,26 @@ public sealed class WGGuideEditorWindow : FancyWindow
         OnEdited();
     }
 
-    private void OpenLinkPicker()
+    /// <summary>Picks a guide page, or with <paramref name="lore"/> a lore entry, and links the selection or its title to it.</summary>
+    private void OpenLinkPicker(bool lore)
     {
         var start = _text.SelectionLower.Index;
         var end = _text.SelectionUpper.Index;
         var selected = end > start ? Text.Substring(start, end - start) : null;
+        var titles = lore ? _loreTitles : _titles;
 
-        OpenPicker(Loc.GetString("wg-guidebook-edit-picker-link"), Loc.GetString("wg-guidebook-edit-picker-link-placeholder"),
+        OpenPicker(Loc.GetString(lore ? "wg-guidebook-edit-picker-lore" : "wg-guidebook-edit-picker-link"),
+            Loc.GetString("wg-guidebook-edit-picker-link-placeholder"),
             query =>
             {
                 var lower = query.ToLowerInvariant();
-                return _titles()
+                return titles()
                     .Where(t => lower.Length == 0 || t.Title.ToLowerInvariant().Contains(lower))
                     .OrderBy(t => t.Title, StringComparer.CurrentCultureIgnoreCase)
                     .Select(t => (t.Id, t.Title));
             },
-            (id, title) => Apply(WGGuideEditorMarkup.Insert(Text, start, end, WGGuideEditorMarkup.TextLink(selected ?? title, id))));
+            (id, title) => Apply(WGGuideEditorMarkup.Insert(Text, start, end,
+                WGGuideEditorMarkup.Link(selected ?? title, id, lore, _markdown))));
     }
 
     private void OpenItemPicker()
@@ -350,7 +417,10 @@ public sealed class WGGuideEditorWindow : FancyWindow
         UpdateSend();
     }
 
-    /// <summary>Draws the preview again, disposing the last one so its item cards' entities go, and lists what is wrong.</summary>
+    /// <summary>
+    /// Draws the preview again, disposing the last one so its item cards' entities go, and lists what is wrong. The text
+    /// is turned into document markup first, then filtered and parsed as the book does.
+    /// </summary>
     private void RefreshPreview()
     {
         foreach (var child in _preview.Children.ToArray())
@@ -359,16 +429,22 @@ public sealed class WGGuideEditorWindow : FancyWindow
         }
 
         var text = Text;
-        var drawn = _parsing.TryAddMarkup(_preview, _filter(text));
-        _parses = drawn && !HasError(_preview);
+        var markup = WGGuidePageSource.ToMarkup(text, _entry.Text);
+
+        // The check the server runs on a suggestion, with the client's tag names as well.
+        _markupProblem = WGGuideMarkupCheck.ErrorId(WGGuideMarkupCheck.Check(markup, _pages.IsTag));
+        var drawn = _parsing.TryAddMarkup(_preview, _filter(markup));
+        _parses = drawn && !HasError(_preview) && _markupProblem == null;
 
         _problems.RemoveAllChildren();
-        if (!_parses)
+        if (_markupProblem != null)
+            AddProblem(Loc.GetString(_markupProblem));
+        else if (!_parses)
             AddProblem(Loc.GetString("wg-guidebook-edit-problem-parse"));
 
         var linked = new HashSet<string>();
         var missing = new List<string>();
-        foreach (var link in WGGuidePageText.Links(text))
+        foreach (var link in WGGuidePageText.Links(markup))
         {
             var id = WGGuideLinkIndex.TargetId(link.Target);
             if (id.Length == 0)
@@ -412,7 +488,7 @@ public sealed class WGGuideEditorWindow : FancyWindow
         if (suggestion.Start + suggestion.Length > text.Length)
             return;
 
-        var edited = WGGuideEditorMarkup.AcceptSuggestion(text, suggestion);
+        var edited = WGGuideEditorMarkup.AcceptSuggestion(text, suggestion, _markdown);
         var end = suggestion.Start + (edited.Length - text.Length) + suggestion.Length;
         Apply(new WGGuideMarkupEdit(edited, end, end));
     }
@@ -445,7 +521,7 @@ public sealed class WGGuideEditorWindow : FancyWindow
         _send.ToolTip = _sendWait != null
             ? Loc.GetString("wg-guidebook-edit-sending")
             : !_parses && _previewWait == null
-                ? Loc.GetString("wg-guidebook-edit-problem-parse")
+                ? Loc.GetString(_markupProblem ?? "wg-guidebook-edit-problem-parse")
                 : problem != null ? Loc.GetString(problem) : null;
     }
 
