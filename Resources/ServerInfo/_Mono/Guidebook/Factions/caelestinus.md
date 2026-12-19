@@ -1,4 +1,3 @@
-<!-- WOLFGATE(LoreBook) START: Caelestinus as the Round Table's hub, and the Bench as the fleet's jurists; the upstream text is kept in the comment below -->
 <!--
     # Caelestinus
 
@@ -35,4 +34,3 @@
     > Answer to no navy.
 
     Caelestinus Central sits at the heart of the sector, in the middle of [the Lattice](WGLoreLattice). The United Nations and the Dynasty signed [the Accord](WGLoreAccord) here, and their soldiers now drink in the same bar. The Writ forbids them to fight aboard, but these days it rarely needs to.
-<!-- WOLFGATE END -->

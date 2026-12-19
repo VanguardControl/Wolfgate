@@ -8,7 +8,7 @@
 
 	[color=#a4885c]Recommended Crew:[/color] 1-3
 
-	<!-- WOLFGATE: the engine is the IRE everywhere else in game -->[color=#a4885c]Power Gen Type:[/color] IRE
+	[color=#a4885c]Power Gen Type:[/color] IRE
 
 	[color=#a4885c]Expeditions:[/color] None
 
@@ -32,7 +32,7 @@ IED's expert logistics sector has determined that in order to produce the Motley
   <GuideEntityEmbed Entity="APCBasic"/>
   </Box>
 
-  <!-- WOLFGATE: the engine is the IRE everywhere else in game -->- Check that the dual IRE setup is in place.
+  - Check that the dual IRE setup is in place.
   - Check that the SMES unit is anchored to the floor.
   - Check that the substation unit is anchored to the floor.
   - Check that the rear APC unit's Main Breaker is toggled on.
@@ -40,17 +40,17 @@ IED's expert logistics sector has determined that in order to produce the Motley
   - Check that the front APC unit's Main Breaker is toggled on.
   - Check the APC units' current Load\* (W).
 
-  <!-- WOLFGATE: the engine is the IRE everywhere else in game -->## 1.2. IRE unit.
+  ## 1.2. IRE unit.
   <Box>
   <GuideEntityEmbed Entity="AmeController"/>
   <GuideEntityEmbed Entity="AmeJar"/>
   </Box>
 
-  <!-- WOLFGATE: the engine is the IRE everywhere else in game -->- Check that the IRE unit has at least one core.
+  - Check that the IRE unit has at least one core.
   - Make sure the injector is adjacent to the shielding.
-  <!-- WOLFGATE: the engine is the IRE everywhere else in game -->- Check that the IRE unit is connected to the cable terminal of your SMES via HV.
-  <!-- WOLFGATE: the engine is the IRE everywhere else in game -->- Check the fuel remaining of the IRE unit.
-  <!-- WOLFGATE: the engine is the IRE everywhere else in game -->- Set the IRE unit output power to 2 injections.
+  - Check that the IRE unit is connected to the cable terminal of your SMES via HV.
+  - Check the fuel remaining of the IRE unit.
+  - Set the IRE unit output power to 2 injections.
   - Enable Injection.
 
   ## 2. Atmospherics

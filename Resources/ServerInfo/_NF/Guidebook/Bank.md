@@ -8,7 +8,7 @@ Money that you **deposit** at an [color=#44cc00]ATM[/color] on the Colonial Outp
     <GuideEntityEmbed Entity="ComputerBankATM"/>
     <GuideEntityEmbed Entity="SpaceCash1000"/>
   </Box>
-  <!-- WOLFGATE(Currency): the currency is thalers -->You can access your personal bank account at any time to withdraw your hard-earned [color=#44cc00]Thalers[/color] at any [color=#44cc00]Galactic Bank ATM[/color].
+  You can access your personal bank account at any time to withdraw your hard-earned [color=#44cc00]Thalers[/color] at any [color=#44cc00]Galactic Bank ATM[/color].
 
 Any ATM that you find that isn't directly labelled **withdraw only** lets you withdraw and deposit cash.
 Make sure you deposit your cash and sell off your ship before ending your shift!
@@ -21,5 +21,5 @@ Make sure you deposit your cash and sell off your ship before ending your shift!
   </Box>
   Your bank account can be used through [color=#44cc00]Galactic Bank ATMs[/color], [color=#44cc00]cargo computers[/color], and [color=#44cc00]vending machines[/color].
 
-<!-- WOLFGATE(Currency): the currency is thalers -->When trading with other people, you'll usually deal in stacks of [color=#44cc00]Thalers[/color].
+When trading with other people, you'll usually deal in stacks of [color=#44cc00]Thalers[/color].
 Be sure to deposit these at an [color=#44cc00]ATM[/color] before ending your shift.

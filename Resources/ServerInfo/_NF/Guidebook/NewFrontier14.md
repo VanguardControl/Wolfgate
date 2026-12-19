@@ -1,6 +1,6 @@
   # The Monolith Beckons
 
-<!-- WOLFGATE: wording -->Like many others before and after you, you've come to this sector for many things. You came for glory, The Monolith, war or money. You're here for a reason, it's time to get started.
+Like many others before and after you, you've come to this sector for many things. You came for glory, The Monolith, war or money. You're here for a reason, it's time to get started.
 
 [color=#33bbff]If you'd like a hand, ask on the radio, or talk to somebody.[/color]
 The [color=#dd0000]Station Traffic Control[/color] or [color=#009933]Colonial Liaison[/color] should be able to help, they're commonly found on the CO.

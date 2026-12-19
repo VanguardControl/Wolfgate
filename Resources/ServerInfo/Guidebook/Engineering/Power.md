@@ -27,7 +27,7 @@
   This will extend the runtime of the station's batteries by a significant amount, giving you more time to setup the station's higher-tier [generators.](Generators)
   You can extend this even further by setting up [solar panels](SolarPanels), which generate power for free.
 
-  <!-- WOLFGATE: the engine is the IRE everywhere else in game -->After setting up the [IRE](AME) and [Solars](SolarPanels), you should be generating a decent amount of power.
+  After setting up the [IRE](AME) and [Solars](SolarPanels), you should be generating a decent amount of power.
 
   Now that you've bought yourself time, you can focus on setting up higher-tier [generators](Generators) like the [Singularity Engine](SingularityEngine), which can provide power for the rest of the shift.
 

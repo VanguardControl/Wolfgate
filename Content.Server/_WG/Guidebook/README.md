@@ -511,7 +511,5 @@ A bad parameter is a 400 `{ "error": "bad_request", "message" }`.
   - Markdown page
 - [`Resources/Prototypes/Guidebook/station.yml`](../../../Resources/Prototypes/Guidebook/station.yml): Markdown page
 - `Resources/ServerInfo/**/*.md`: Guide pages converted from the old XML format to Markdown.
-- [`Resources/ServerInfo/_Mono/Guidebook/BeginnerGuide.md`](../../../Resources/ServerInfo/_Mono/Guidebook/BeginnerGuide.md): server name
-- [`Resources/ServerInfo/_NF/Guidebook/Expeditions.md`](../../../Resources/ServerInfo/_NF/Guidebook/Expeditions.md): the link named a page ID that doesn't exist
 
 <!-- WOLFGATE-GENERATED END -->

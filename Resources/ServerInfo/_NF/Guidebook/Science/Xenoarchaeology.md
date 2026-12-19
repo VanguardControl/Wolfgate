@@ -1,4 +1,3 @@
-<!-- WOLFGATE(Xenoarch): wizden's rework page with the sector intro from the old Frontier page -->
 
   # Xenoarchaeology
 
@@ -30,7 +29,7 @@
   </Box>
   - **Artifact Analyzer:** Stationary device that scans artifacts, sending data to the Console.
   - **[Analysis Console:](AnalysisConsole)** Stationary device that is used to display the node tree. Must be linked to an Analyzer with a multitool.
-  <!-- WOLFGATE: grammar -->- **Node Scanner:** Small hand-held device. It shows the ID of the node being activated and whether the artifact is ready to trigger, so a scientist can work near the artifact without direct access to the console.
+  - **Node Scanner:** Small hand-held device. It shows the ID of the node being activated and whether the artifact is ready to trigger, so a scientist can work near the artifact without direct access to the console.
 
   <Box>
     <GuideEntityEmbed Entity="CrateArtifactContainer" Caption="Artifact Container"/>

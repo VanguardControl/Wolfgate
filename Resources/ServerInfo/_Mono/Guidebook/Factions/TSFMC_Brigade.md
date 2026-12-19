@@ -1,4 +1,3 @@
-<!-- WOLFGATE(LoreBook) START: the 21st Brigade, the Halcyon, the lost Mandate and the last patrols; the upstream text is kept in the comment below -->
 <!--
 # The 21st Brigade
 
@@ -71,4 +70,3 @@ New marines are assigned to a troop, a company-sized unit, under one of these ba
 *Quartermaster's monthly return, the Halcyon. The same line has appeared in every return since the Long Night.*
 
 "Personnel: at strength. Source of replacements: per UN Command."
-<!-- WOLFGATE END -->

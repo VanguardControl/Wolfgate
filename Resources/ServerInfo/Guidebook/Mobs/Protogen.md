@@ -8,5 +8,5 @@
 
   They are capable of playing digital music innately and suffer less damage from lacking air.
 
-  <!-- WOLFGATE: grammar -->Their durable bodies make them take 20% less Blunt damage, 10% less Piercing/Slash damage, but their hybrid electronic nature makes them take 30% more heat, 30% more cold, 50% more shock and 55% more radiation damage.
+  Their durable bodies make them take 20% less Blunt damage, 10% less Piercing/Slash damage, but their hybrid electronic nature makes them take 30% more heat, 30% more cold, 50% more shock and 55% more radiation damage.
 

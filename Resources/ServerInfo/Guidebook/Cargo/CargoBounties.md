@@ -1,5 +1,5 @@
   # Cargo Bounties
-  <!-- WOLFGATE(Currency): the currency is thalers -->While [Cargo](Cargo) can make [color=cyan]thalers[color] selling just about anything, more thalers can be made by fulfilling [color=cyan]bounties[/color] found through the Cargo Bounty Computer.
+  While [Cargo](Cargo) can make [color=cyan]thalers[color] selling just about anything, more thalers can be made by fulfilling [color=cyan]bounties[/color] found through the Cargo Bounty Computer.
 
   ## Starting Bounties
 

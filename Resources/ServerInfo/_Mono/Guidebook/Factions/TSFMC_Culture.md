@@ -1,4 +1,3 @@
-<!-- WOLFGATE(LoreBook) START: Earth after the Day of Ash, as its marines remember it; the upstream text is kept in the comment below -->
 <!--
 # Culture
 
@@ -52,4 +51,3 @@ The UN fleet sailed under a single mandate: to secure a habitable world by any m
 ## Remembrance
 
 Once a year, on the Day of Ash, the marines stand a watch for Earth and read out the names of the ships that are gone. They close the watch the way they close every message home: "Terra waits."
-<!-- WOLFGATE END -->

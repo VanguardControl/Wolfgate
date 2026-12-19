@@ -10,19 +10,19 @@ Remember, 70% of your value is in your biogenetic IP!
 <GuideEntityEmbed Entity="MedicalPod"/>
 </Box>
 
-<!-- WOLFGATE: typo -->These life-saving emergency pods can be found on [color=#88b0d1]ship wreckage[/color]. Each emergency pod comes equipped with [color=#ffff00]blinking indicators[/color]. You can see these at a glance in the dark, and they have a distinct [color=#80b9c4]health analyzer[/color] display on the side.
+These life-saving emergency pods can be found on [color=#88b0d1]ship wreckage[/color]. Each emergency pod comes equipped with [color=#ffff00]blinking indicators[/color]. You can see these at a glance in the dark, and they have a distinct [color=#80b9c4]health analyzer[/color] display on the side.
 
 These pods tend to be anchored to their ship, but they are **heavy**. If needed, the occupant can be ejected and brought into safety quickly. Remember, they're still vulnerable to barotrauma.
 
 ## Recovering Bounties
 
-<!-- WOLFGATE: wording -->To safely transport the bodies, **before the bounty can be redeemed, they must first be resuscitated back to health**.  Ensure that the body is alive, stable and breathing. [color=#00ffff]Cryogenic[/color] medications used in cryo pods are recommended for cases with extreme damage for efficient use of resources.
+To safely transport the bodies, **before the bounty can be redeemed, they must first be resuscitated back to health**.  Ensure that the body is alive, stable and breathing. [color=#00ffff]Cryogenic[/color] medications used in cryo pods are recommended for cases with extreme damage for efficient use of resources.
 
 ## Claiming Bounties
 
 Once the bountied asset is stable, they'll likely remain in a catatonic state. Don't worry, this is normal, and you will not be held liable for malpractice.
 
-<!-- WOLFGATE(Currency): the currency is thalers -->When you are ready to redeem the bounty, return the asset to the nearest [color=#469bbd]body retrieval unit[/color]. Simply insert the revived asset into the unit. [color=#d40606]Both lights[/color] should be on. Open the panel on the unit and hit the "Redeem" button, and enjoy the hard-earned thalers.
+When you are ready to redeem the bounty, return the asset to the nearest [color=#469bbd]body retrieval unit[/color]. Simply insert the revived asset into the unit. [color=#d40606]Both lights[/color] should be on. Open the panel on the unit and hit the "Redeem" button, and enjoy the hard-earned thalers.
 
 <Box>
 <GuideEntityEmbed Entity="MachineMedicalBountyRedemption"/>

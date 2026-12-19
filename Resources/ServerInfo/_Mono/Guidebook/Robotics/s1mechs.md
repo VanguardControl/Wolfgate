@@ -1,6 +1,6 @@
 #Series 1 Combat Mechs
 
-  <!-- WOLFGATE: wording -->The cheapest and most frequently deployed Mechs, most often used as a suit of Powered Armor for infantry conflicts and boarding actions.
+  The cheapest and most frequently deployed Mechs, most often used as a suit of Powered Armor for infantry conflicts and boarding actions.
 
   All S1 Mechs are space insulated, provide breathable atmosphere, and have maneuvering jets.
 

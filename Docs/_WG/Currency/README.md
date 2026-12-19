@@ -48,12 +48,5 @@ the number itself, not a preformatted string.
 - [`Resources/Prototypes/Datasets/ion_storm.yml`](../../../Resources/Prototypes/Datasets/ion_storm.yml): the currency is thalers
 - [`Resources/Prototypes/Entities/Objects/Misc/space_cash.yml`](../../../Resources/Prototypes/Entities/Objects/Misc/space_cash.yml): the currency is thalers
 - [`Resources/Prototypes/Entities/Structures/Wallmounts/Signs/bar_sign.yml`](../../../Resources/Prototypes/Entities/Structures/Wallmounts/Signs/bar_sign.yml): the currency is thalers
-- [`Resources/ServerInfo/_Mono/Guidebook/BeginnerGuide.md`](../../../Resources/ServerInfo/_Mono/Guidebook/BeginnerGuide.md): the currency is thalers
-- [`Resources/ServerInfo/_Mono/Guidebook/Rules/Roleplay/Nine_CommandingRoles.md`](../../../Resources/ServerInfo/_Mono/Guidebook/Rules/Roleplay/Nine_CommandingRoles.md): the currency is thalers
-- [`Resources/ServerInfo/_NF/Guidebook/Bank.md`](../../../Resources/ServerInfo/_NF/Guidebook/Bank.md): the currency is thalers
-- [`Resources/ServerInfo/_NF/Guidebook/Medical/MedicalBounties.md`](../../../Resources/ServerInfo/_NF/Guidebook/Medical/MedicalBounties.md): the currency is thalers
-- [`Resources/ServerInfo/_NF/Guidebook/NFSD/Smuggling.md`](../../../Resources/ServerInfo/_NF/Guidebook/NFSD/Smuggling.md): the currency is thalers, and the UN fleet's credit UNMC
-- [`Resources/ServerInfo/Guidebook/Cargo/Cargo.md`](../../../Resources/ServerInfo/Guidebook/Cargo/Cargo.md): the currency is thalers
-- [`Resources/ServerInfo/Guidebook/Cargo/CargoBounties.md`](../../../Resources/ServerInfo/Guidebook/Cargo/CargoBounties.md): the currency is thalers
 
 <!-- WOLFGATE-GENERATED END -->

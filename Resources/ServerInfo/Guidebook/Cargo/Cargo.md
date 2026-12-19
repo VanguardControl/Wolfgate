@@ -2,7 +2,7 @@
 
   The Supply department, also known as [color=cyan]Cargo[/color], supplies the station with necessary resources, such as fuel and raw materials, and comfort resources, such as lottery tickets and plushies.
 
-  <!-- WOLFGATE(Currency): the currency is thalers -->They raise the [color=cyan]thalers[/color] (the currency of the station) for this through many methods, such as taking bounties, selling miscellaneous items, and salvaging, allowing them to purchase a wide variety of equipment from off-station for any crew member's needs. It is Cargo's job to fulfill the needs of the rest of the station.
+  They raise the [color=cyan]thalers[/color] (the currency of the station) for this through many methods, such as taking bounties, selling miscellaneous items, and salvaging, allowing them to purchase a wide variety of equipment from off-station for any crew member's needs. It is Cargo's job to fulfill the needs of the rest of the station.
 
   ## Personnel
 
@@ -38,7 +38,7 @@
 
   After the shuttle is loaded, fly it to the Trade Station. There, move the sellable items onto the green [color=cyan]Cargo Selling Pallets[/color], and then go to the [color=cyan]Cargo Sale Computer[/color] and click *"Sell"*.
 
-  <!-- WOLFGATE(Currency): the currency is thalers -->Now, you can take those thalers and bring them back to the station and deposit them into the [color=cyan]Cargo Request Computer[/color].
+  Now, you can take those thalers and bring them back to the station and deposit them into the [color=cyan]Cargo Request Computer[/color].
 
   You can also make even more money by completing [bounties](CargoBounties) or selling valuable items from [salvage](Salvage).
 
@@ -48,9 +48,9 @@
     <GuideEntityEmbed Entity="ComputerCargoOrders"/>
   </Box>
 
-  <!-- WOLFGATE(Currency): the currency is thalers -->Every order begins at a [color=cyan]Cargo Request Computer[/color]. First and foremost, making an order requires that Cargo has enough thalers. If Cargo doesn't have the money, get some.
+  Every order begins at a [color=cyan]Cargo Request Computer[/color]. First and foremost, making an order requires that Cargo has enough thalers. If Cargo doesn't have the money, get some.
 
-  <!-- WOLFGATE(Currency): the currency is thalers -->It is also the sole discretion of Cargo to fulfill any given request. If Cargo is tight on thalers, they are free to deny requests that are not immediately necessary.
+  It is also the sole discretion of Cargo to fulfill any given request. If Cargo is tight on thalers, they are free to deny requests that are not immediately necessary.
 
   To make an order, click the name of whatever is requested, provide the recipient, type an appropriate reason for why they need it, and then press "Approve" on the order.
 
