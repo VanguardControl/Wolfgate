@@ -13,6 +13,10 @@ public static class WGGlossaryFilter
 {
     private static readonly Regex Spaces = new(@"\s+");
 
+    private static readonly Regex MarkedTerm = new(
+        string.Concat(@"^\[\s*", WGTermTag.TagName, "\\b[^\\]]*?\\bkey\\s*=\\s*\"([^\"]*)\""),
+        RegexOptions.IgnoreCase);
+
     // One reference, swapped whole, so clients in one test process never see half of another's cache.
     private static Compiled? _compiled;
 
@@ -26,7 +30,16 @@ public static class WGGlossaryFilter
 
         var pattern = Pattern(terms, out var keys);
         var used = new HashSet<string>();
-        return WGGuideMarkupScan.RewritePlain(markup, plain => Mark(plain, pattern, keys, used));
+        return WGGuideMarkupScan.RewritePlain(
+            markup,
+            plain => Mark(plain, pattern, keys, used),
+            (start, length) =>
+            {
+                // A term the page marked itself counts as its first use.
+                var marked = MarkedTerm.Match(markup, start, length);
+                if (marked.Success)
+                    used.Add(marked.Groups[1].Value);
+            });
     }
 
     private static string Mark(string plain, Regex pattern, Dictionary<string, string> keys, HashSet<string> used)
