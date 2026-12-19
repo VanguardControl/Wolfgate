@@ -28,7 +28,8 @@ public abstract partial class SharedSericultureSystem : EntitySystem
     {
         base.Initialize();
 
-        SubscribeLocalEvent<SericultureComponent, MapInitEvent>(OnMapInit);
+        // WOLFGATE(Traits): traits and autosurgeons can add Sericulture after the entity has mapped in
+        SubscribeLocalEvent<SericultureComponent, ComponentStartup>(OnStartup);
         SubscribeLocalEvent<SericultureComponent, ComponentShutdown>(OnCompRemove);
         SubscribeLocalEvent<SericultureComponent, SericultureActionEvent>(OnSericultureStart);
         SubscribeLocalEvent<SericultureComponent, SericultureDoAfterEvent>(OnSericultureDoAfter);
@@ -37,7 +38,7 @@ public abstract partial class SharedSericultureSystem : EntitySystem
     /// <summary>
     /// Giveths the action to preform sericulture on the entity
     /// </summary>
-    private void OnMapInit(EntityUid uid, SericultureComponent comp, MapInitEvent args)
+    private void OnStartup(EntityUid uid, SericultureComponent comp, ComponentStartup args)
     {
         _actionsSystem.AddAction(uid, ref comp.ActionEntity, comp.Action);
     }

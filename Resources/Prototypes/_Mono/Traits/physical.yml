@@ -200,6 +200,8 @@
       productionLength: 2
       entityProduced: MaterialWebSilk1
       hungerCost: 4
+    # WOLFGATE(Traits): allow this trait to craft and weave spider silk
+    - type: WGBionicSpinarette
 
 # WOLFGATE(Traits) START: removed; its slow-on-damage is skipped because every species already has one, so it was free points.
 # - type: trait
