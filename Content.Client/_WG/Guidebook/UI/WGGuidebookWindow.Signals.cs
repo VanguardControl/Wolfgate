@@ -16,7 +16,7 @@ public sealed partial class WGGuidebookWindow
     public static readonly TimeSpan SignalsSendInterval = TimeSpan.FromMinutes(1);
 
     [Dependency] private IGameTiming _signalsTiming = default!;
-    [Dependency] private IConfigurationManager _signalsCfg = default!;
+    private IConfigurationManager _signalsCfg => _cfg;
     [Dependency] private IClipboardManager _signalsClipboard = default!;
 
     private readonly WGGuideDwellClock _dwell = new();
