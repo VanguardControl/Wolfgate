@@ -77,6 +77,10 @@ The page filter for `filterEnabled` pages is core's own private `FilterBox`.
 - `void HandleClick(string link)`: `ILinkClickHandler`. Takes `EntryId`, `EntryId#anchor` or `#anchor`.
 - `void GoBack()`, `void GoForward()`, `void GoHome()`: history steps; `GoHome` records one.
 - `void ShowHome()`: home page without a history step. `void ShowSearch(bool show)`: swap `SearchHost` in or out.
+- `List<Func<GuideEntry, WGGuidePage, string, string>> TextFilters`: each rewrites a page's markup just before it is
+  parsed (entry, page data, markup in, markup out), in the order added. Use it to mark glossary terms or search hits.
+  The page's hash, plain text and headings still come from the unfiltered text.
+- `void Redraw()`: parse and draw the open page again, such as after a text filter or display setting changed.
 - `void UpdateGuides(entries, rootEntries, forceRoot, selected)`: what the controller calls on every open; rebuilds the
   tree only when the entry set, roots or forced root changed.
 - `void RebuildTree()`: rebuild from the current entries (after a layout or visibility change).

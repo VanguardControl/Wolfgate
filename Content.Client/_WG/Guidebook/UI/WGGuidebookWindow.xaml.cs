@@ -54,6 +54,12 @@ public sealed partial class WGGuidebookWindow : FancyWindow, ILinkClickHandler
     /// <summary>The page data of the entry on show, or null on the home page.</summary>
     public WGGuidePage? CurrentPage { get; private set; }
 
+    /// <summary>
+    /// Rewrite a page's markup just before it is parsed: entry, page data, markup in, markup out. They run in the order
+    /// added. The page's hash, plain text and headings still come from the unfiltered text.
+    /// </summary>
+    public List<Func<GuideEntry, WGGuidePage, string, string>> TextFilters { get; } = new();
+
     /// <summary>Raised after a page is drawn: the entry, its page data and the anchor asked for, if any.</summary>
     public event Action<GuideEntry, WGGuidePage, string?>? PageShown;
 
@@ -295,8 +301,24 @@ public sealed partial class WGGuidebookWindow : FancyWindow, ILinkClickHandler
             return;
         }
 
-        if (!_parsing.TryAddMarkup(PageBody, page.Text))
+        var text = page.Text;
+        foreach (var filter in TextFilters)
+        {
+            text = filter(entry, page, text);
+        }
+
+        if (!_parsing.TryAddMarkup(PageBody, text))
             _sawmill.Error($"Failed to parse contents of guide document {entry.Id}.");
+    }
+
+    /// <summary>Draws the open page again, such as after a text filter or a display setting changed.</summary>
+    public void Redraw()
+    {
+        if (Current is not { } current || !TryGetEntry(current, out var entry))
+            return;
+
+        _renderedId = null;
+        ShowEntry(entry, CurrentAnchor);
     }
 
     private void SelectRow(ProtoId<GuideEntryPrototype>? id)
