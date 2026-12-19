@@ -188,6 +188,18 @@ pages went to the sections, and the station Command jobs) and `icons` for entrie
 `WGGuideLayoutSystem` applies `hide` as a tree shaper, adds the single rules under the core ruleset and finds each
 row's icon.
 
+### Automatic title links
+
+`WGGuideAutoLinkFilter` is a text filter that turns the first mention of another page's title into a link to it. It
+matches whole words in the title's exact case, longest title first, and only in plain text: `WGGuideMarkupScan` (shared
+with the glossary filter) skips headings, tags and their attributes, comments and existing links. It skips the page's
+own title, pages the writer already linked by hand, titles under 4 characters and titles two pages share. It runs
+before the glossary filter, because a term marked first would split a title that contains it.
+
+An entry with `autoLink: false` is never a link target; entries titled with one everyday word (Power, Medical, Jobs)
+set it. Players turn the links off with `wg.guidebook.auto_links`. "Linked from" and "See also" read the page as
+written, so they count hand-written links only.
+
 Search, the outline, home page, settings and the rest come from later work on this module and are described where
 they land.
 
