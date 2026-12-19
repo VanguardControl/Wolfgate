@@ -141,8 +141,7 @@ namespace Content.Server.Database.Migrations.Sqlite
                     b.HasKey("RoundId", "LogId", "PlayerUserId")
                         .HasName("PK_admin_log_player");
 
-                    b.HasIndex("PlayerUserId")
-                        .HasDatabaseName("IX_admin_log_player_player_user_id");
+                    b.HasIndex("PlayerUserId", "RoundId", "LogId");
 
                     b.ToTable("admin_log_player", (string)null);
                 });
@@ -820,6 +819,10 @@ namespace Content.Server.Database.Migrations.Sqlite
                         .HasColumnType("INTEGER")
                         .HasColumnName("player_id");
 
+                    b.Property<bool>("ChatStyleBlocked")
+                        .HasColumnType("INTEGER")
+                        .HasColumnName("chat_style_blocked");
+
                     b.Property<DateTime>("FirstSeenTime")
                         .HasColumnType("TEXT")
                         .HasColumnName("first_seen_time");
@@ -922,6 +925,10 @@ namespace Content.Server.Database.Migrations.Sqlite
                         .HasColumnType("INTEGER")
                         .HasColumnName("biotype");
 
+                    b.Property<string>("BloodChemistry")
+                        .HasColumnType("TEXT")
+                        .HasColumnName("blood_chemistry");
+
                     b.Property<string>("BloodColor")
                         .HasColumnType("TEXT")
                         .HasColumnName("blood_color");
@@ -931,6 +938,10 @@ namespace Content.Server.Database.Migrations.Sqlite
                         .HasMaxLength(64)
                         .HasColumnType("TEXT")
                         .HasColumnName("body_rig");
+
+                    b.Property<bool>("BodyRigUnderwear")
+                        .HasColumnType("INTEGER")
+                        .HasColumnName("body_rig_underwear");
 
                     b.Property<string>("CharacterName")
                         .IsRequired()
@@ -1091,6 +1102,11 @@ namespace Content.Server.Database.Migrations.Sqlite
                     b.Property<string>("TypingIndicator")
                         .HasColumnType("TEXT")
                         .HasColumnName("typing_indicator");
+
+                    b.Property<string>("VoiceColor")
+                        .IsRequired()
+                        .HasColumnType("TEXT")
+                        .HasColumnName("voice_color");
 
                     b.Property<float>("Width")
                         .HasColumnType("REAL")
@@ -2512,9 +2528,17 @@ namespace Content.Server.Database.Migrations.Sqlite
                         .HasColumnType("TEXT")
                         .HasColumnName("contractor");
 
+                    b.Property<int>("Favours")
+                        .HasColumnType("INTEGER")
+                        .HasColumnName("favours");
+
                     b.Property<int>("LastRound")
                         .HasColumnType("INTEGER")
                         .HasColumnName("last_round");
+
+                    b.Property<int>("Peak")
+                        .HasColumnType("INTEGER")
+                        .HasColumnName("peak");
 
                     b.Property<Guid>("PlayerUserId")
                         .HasColumnType("TEXT")
@@ -2535,6 +2559,46 @@ namespace Content.Server.Database.Migrations.Sqlite
                         .IsUnique();
 
                     b.ToTable("wolfgate_contract_standing", (string)null);
+                });
+
+            modelBuilder.Entity("Content.Server.Database.WolfgateContractStory", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER")
+                        .HasColumnName("wolfgate_contract_story_id");
+
+                    b.Property<int>("Chapters")
+                        .HasColumnType("INTEGER")
+                        .HasColumnName("chapters");
+
+                    b.Property<string>("CharacterName")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("TEXT")
+                        .HasColumnName("character_name");
+
+                    b.Property<Guid>("PlayerUserId")
+                        .HasColumnType("TEXT")
+                        .HasColumnName("player_user_id");
+
+                    b.Property<string>("Story")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("TEXT")
+                        .HasColumnName("story");
+
+                    b.Property<DateTime>("Updated")
+                        .HasColumnType("TEXT")
+                        .HasColumnName("updated");
+
+                    b.HasKey("Id")
+                        .HasName("PK_wolfgate_contract_story");
+
+                    b.HasIndex("PlayerUserId", "CharacterName", "Story")
+                        .IsUnique();
+
+                    b.ToTable("wolfgate_contract_story", (string)null);
                 });
 
             modelBuilder.Entity("Content.Server.Database.WolfgateCustomMarking", b =>

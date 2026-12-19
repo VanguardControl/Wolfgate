@@ -1,4 +1,5 @@
 wg-melee-too-tired = Your stamina is too low.
+wg-melee-cell-drained = Your power cell is too low to swing.
 wg-melee-evaded = { CAPITALIZE(THE($target)) } dodges the attack!
 wg-melee-guard-broken-self = Your guard breaks!
 wg-melee-guard-broken = { CAPITALIZE(THE($target)) }'s guard breaks!
@@ -39,10 +40,10 @@ wg-melee-mode-blunt-desc = Each hit also causes stamina damage. Causes concussio
 wg-melee-mode-sunder = Sunder
 wg-melee-mode-sunder-desc = Heavy attacks go through armor and drain guards fast. A guard cannot deflect them. Light attacks do not change.
 
-ui-options-header-wg-melee = Melee combat
+ui-options-header-wg-melee = Melee Combat
 ui-options-function-wg-melee-guard = Guard (hold to guard, tap to parry, tap during a windup to feint)
-ui-options-function-wg-melee-dodge = Dodge (while you move)
-ui-options-function-wg-melee-cycle-mode = Change attack mode
+ui-options-function-wg-melee-dodge = Dodge (While You Move)
+ui-options-function-wg-melee-cycle-mode = Change Attack Mode
 
 guide-entry-wg-melee-combat = Melee Combat
 

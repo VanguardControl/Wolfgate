@@ -209,6 +209,14 @@ public sealed partial class BankSystem : SharedBankSystem
         }
 
         int balance = profile.BankBalance;
+        // WOLFGATE(VgContracts) START: keep signed contracts covered until the bank releases their holds
+        if (ViperPaymentPending(session.UserId))
+            return false;
+        var held = ViperHold(session.UserId, prefs.IndexOfCharacter(profile));
+        if (held > balance)
+            return false;
+        balance -= held;
+        // WOLFGATE END
         long totalBalance = balance;
 
         if (spendLongTerm)
@@ -240,6 +248,7 @@ public sealed partial class BankSystem : SharedBankSystem
         }
         // WOLFGATE END
         balance -= leftoverAmount;
+        balance += held; // WOLFGATE(VgContracts): reserved funds remain in the account
 
         var newProfile = profile.WithBankBalance(balance);
         var index = prefs.IndexOfCharacter(profile);
@@ -274,6 +283,10 @@ public sealed partial class BankSystem : SharedBankSystem
             return false;
         }
 
+        // WOLFGATE(VgContracts) START: reject overflowing credits and concurrent balance changes
+        if (ViperPaymentPending(session.UserId) || amount > int.MaxValue - profile.BankBalance)
+            return false;
+        // WOLFGATE END
         newBalance = profile.BankBalance + amount;
 
         var newProfile = profile.WithBankBalance(newBalance.Value);
@@ -308,6 +321,12 @@ public sealed partial class BankSystem : SharedBankSystem
         }
 
         int balance = profile.BankBalance;
+        // WOLFGATE(VgContracts) START: keep signed contracts covered until the bank releases their holds
+        if (ViperPaymentPending(userId))
+            return false;
+        if (ViperHold(userId, prefs.IndexOfCharacter(profile)) is > 0 and var held && balance - held < amount)
+            return false;
+        // WOLFGATE END
 
         if (balance < amount)
         {
@@ -328,7 +347,10 @@ public sealed partial class BankSystem : SharedBankSystem
         // Update preferences in cache if the player data exists
         if (_prefsManager.TryGetCachedPreferences(userId, out var cachedPrefs))
         {
-            _prefsManager.SetProfile(userId, index, newProfile);
+            // WOLFGATE(LiveFixes) START: a save that fails isn't reported as a payment made
+            // _prefsManager.SetProfile(userId, index, newProfile);
+            await _prefsManager.SaveBankChange(userId, index, newProfile, -amount);
+            // WOLFGATE END
         }
         else
         {
@@ -357,6 +379,10 @@ public sealed partial class BankSystem : SharedBankSystem
             return false;
         }
 
+        // WOLFGATE(VgContracts) START: reject overflowing credits and concurrent balance changes
+        if (ViperPaymentPending(userId) || amount > int.MaxValue - profile.BankBalance)
+            return false;
+        // WOLFGATE END
         int newBalance = profile.BankBalance + amount;
 
         var newProfile = profile.WithBankBalance(newBalance);
@@ -370,7 +396,10 @@ public sealed partial class BankSystem : SharedBankSystem
         // Update preferences in cache if the player data exists
         if (_prefsManager.TryGetCachedPreferences(userId, out var cachedPrefs))
         {
-            _prefsManager.SetProfile(userId, index, newProfile);
+            // WOLFGATE(LiveFixes) START: a save that fails isn't reported as a payment made
+            // _prefsManager.SetProfile(userId, index, newProfile);
+            await _prefsManager.SaveBankChange(userId, index, newProfile, amount);
+            // WOLFGATE END
         }
         else
         {

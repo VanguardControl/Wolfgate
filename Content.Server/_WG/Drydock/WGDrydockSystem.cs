@@ -1,3 +1,4 @@
+using Content.Server._WG.ColdStorage;
 using Content.Server._WG.ShipCommand;
 using Content.Shared._WG.ShipCommand;
 using System.Linq;
@@ -64,6 +65,7 @@ public sealed partial class WGDrydockSystem : EntitySystem
     [Dependency] private WGTradeMarketSystem _tradeMarket = default!;
     [Dependency] private WGShipServiceSystem _shipServices = default!;
     [Dependency] private ITileDefinitionManager _tileDefs = default!;
+    [Dependency] private WGGridStasisSystem _stasis = default!;
 
     /// <summary>Upper bound on ship tiles kept for ambient sparks.</summary>
     private const int MaxSparkTiles = 512;
@@ -87,10 +89,12 @@ public sealed partial class WGDrydockSystem : EntitySystem
         SubscribeLocalEvent<WGDrydockConsoleComponent, WGDrydockCleanDriftMessage>(OnCleanDrift);
         SubscribeLocalEvent<WGDrydockCraneComponent, MapInitEvent>(OnCraneMapInit);
         SubscribeLocalEvent<WGDrydockCraneComponent, ComponentShutdown>(OnCraneShutdown);
+        SubscribeLocalEvent<WGDrydockJobComponent, ComponentShutdown>(OnJobShutdown);
         SubscribeLocalEvent<PrototypesReloadedEventArgs>(_ =>
         {
             _estimates.Clear();
             _constructionMaterials.Clear();
+            _flatpackPrices = null;
         });
 
         InitializeBerthLights();
@@ -100,6 +104,7 @@ public sealed partial class WGDrydockSystem : EntitySystem
         InitializeUpgrades();
         InitializeTerminal();
         InitializeModules();
+        InitializeRecord();
     }
 
     /// <summary>
@@ -386,14 +391,17 @@ public sealed partial class WGDrydockSystem : EntitySystem
         return false;
     }
 
-    /// <summary>Adds a rebuild item for each snapshot entity the ship is missing.</summary>
+    /// <summary>Adds a rebuild item for each snapshot entity the ship is missing. Free work leaves a gun lying loose aboard alone, as a player may have unbolted it.</summary>
     private void AddMissingEntities(EntityUid ship, ShipRepairDataComponent data, WGDrydockConsoleComponent? comp, List<WGDrydockWorkItem> items)
     {
         foreach (var (chunkPos, chunk) in data.Chunks)
         {
             foreach (var (specId, spec) in chunk.Entities)
             {
-                if (!IsMissing(ship, spec) || IsSpotTaken(ship, data, chunk, spec))
+                if (!IsMissing(ship, spec) || IsSpotTaken(ship, data, spec))
+                    continue;
+
+                if (comp == null && TryGetOriginal(spec, out var loose) && _hull.IsLooseAboard(loose, ship))
                     continue;
 
                 var proto = _prototype.Index<EntityPrototype>(data.EntityPalette[spec.ProtoIndex].Id);
@@ -504,10 +512,10 @@ public sealed partial class WGDrydockSystem : EntitySystem
             !data.Chunks.TryGetValue(item.ChunkPos, out var chunk) ||
             !chunk.Entities.TryGetValue(item.SpecId, out var spec) ||
             !IsMissing(ship, spec) ||
-            IsSpotTaken(ship, data, chunk, spec))
+            IsSpotTaken(ship, data, spec))
             return;
 
-        // Only a drifting or debris original can still be here; remove it before rebuilding.
+        // Only a drifting original, a loose gun or debris can still be here; remove it before rebuilding.
         if (TryGetOriginal(spec, out var original))
             QueueDel(original);
 
@@ -527,6 +535,8 @@ public sealed partial class WGDrydockSystem : EntitySystem
         {
             _refits.Apply(refit, entity, owned.Tier);
         }
+
+        _shipRepair.WgSpendCover(ship, data, chunk, item.SpecId);
     }
 
     private void ApplyHeal(WGDrydockWorkItem item)
@@ -641,7 +651,7 @@ public sealed partial class WGDrydockSystem : EntitySystem
             $"{s.MissingTiles}/{s.MissingParts}/{s.DamagedParts}/{s.RepairPrice}",
             $"{s.Working}/{s.PowerRatio}/{s.CraneCount}/{s.BlockedCranes}/{s.Deploying}/{s.Progress}/{s.RemainingSeconds}",
             $"{s.Booking}/{s.BookedBerth}/{s.BookingSeconds}/{s.Notice}/{s.PaysWithMaterials}/{s.BerthLightsOn}",
-            $"{s.CanBreak}/{s.Breakable}/{s.Breaking}/{s.BreakOnly}/{s.BreakCash}/{s.BreakWarrant}/{s.BreakRefusal}/{s.CleanDriftPrice}",
+            $"{s.CanBreak}/{s.Breakable}/{s.Breaking}/{s.BreakOnly}/{s.BreakCash}/{s.BreakWarrant}/{s.BreakRefusal}/{s.CleanDriftPrice}/{s.CanRecord}",
             DictKey(s.BreakYield),
             $"{s.Station}/{s.BerthConsole}/{s.BerthLabel}/{s.BerthArea}/{s.Approach}/{s.Ship}/{s.Marks.Count}",
             DictKey(s.RepairMaterials),
@@ -705,6 +715,7 @@ public sealed partial class WGDrydockSystem : EntitySystem
             state.StoredChemicals = StoredChemicals(working);
         }
 
+        var anvilholdWork = 0;
         if (ship is { } berthed)
         {
             state.ShipName = MetaData(berthed).EntityName;
@@ -721,6 +732,8 @@ public sealed partial class WGDrydockSystem : EntitySystem
                     AssignMaterials(pay, items, working);
                     state.RepairMaterials = SumBills(items);
                     state.RepairParts = SumParts(items);
+                    anvilholdWork = WorkSignature(items);
+                    state.AnvilholdQuote = AnvilholdQuote(berthed, anvilholdWork).Repair;
                 }
                 else
                 {
@@ -730,7 +743,10 @@ public sealed partial class WGDrydockSystem : EntitySystem
 
             // Credit consoles also clean Drift soaked into a hull by the Coda.
             if (job == null && chop == null && pay == null)
+            {
                 state.CleanDriftPrice = _lattice.CleanDriftQuote(berthed);
+                state.CanRecord = HasComp<ShipRepairDataComponent>(berthed);
+            }
         }
 
         if (CanBreak(console, out var breaker))
@@ -770,6 +786,15 @@ public sealed partial class WGDrydockSystem : EntitySystem
 
         if (chop == null)
             AddModuleState(console, state, ship, comp, pay);
+
+        if (pay != null && job == null && ship is { } quoted)
+        {
+            var anvilhold = AnvilholdQuote(quoted, anvilholdWork);
+            foreach (var entry in state.Upgrades)
+            {
+                entry.AnvilholdPrice = anvilhold.Refits.GetValueOrDefault(entry.Id);
+            }
+        }
 
         return state;
     }
@@ -1041,6 +1066,14 @@ public sealed partial class WGDrydockSystem : EntitySystem
         return TryGetBerth(console, comp, out var berth) && berth.Cranes.Any(c => Transform(c).GridUid == ship);
     }
 
+    /// <summary>However a job ends, even with its console destroyed, its ship may sleep again.</summary>
+    private void OnJobShutdown(Entity<WGDrydockJobComponent> ent, ref ComponentShutdown args)
+    {
+        _stasis.Unpin(ent.Comp.Ship, $"drydock {ent.Owner}");
+        if (ent.Comp.Berth is { } berth)
+            _stasis.Unpin(berth, $"drydock {ent.Owner}");
+    }
+
     /// <summary>Starts a paid job: queues its items, then deploys the cranes over the ship.</summary>
     public void StartJob(EntityUid console, WGDrydockConsoleComponent comp, EntityUid ship, EntityUid? payer, List<WGDrydockWorkItem> items, int price, bool paidInMaterials = false, string? voucher = null, float refundScale = 1f)
     {
@@ -1053,6 +1086,10 @@ public sealed partial class WGDrydockSystem : EntitySystem
         TurnOffBerthLights(console, comp);
         var job = AddComp<WGDrydockJobComponent>(console);
         job.Ship = ship;
+        _stasis.Pin(ship, $"drydock {console}");
+        job.Berth = Transform(console).GridUid;
+        if (job.Berth is { } berth)
+            _stasis.Pin(berth, $"drydock {console}");
         job.Payer = payer;
         job.PaidInMaterials = paidInMaterials;
         job.Voucher = voucher;
@@ -1167,15 +1204,14 @@ public sealed partial class WGDrydockSystem : EntitySystem
         return false;
     }
 
-    /// <summary>Whether a snapshot entity is gone, or its original drifts in space or sits on debris of the ship.</summary>
+    /// <summary>Whether a snapshot entity is gone, or its original drifts in space, is a gun lying loose aboard or sits on debris of the ship.</summary>
     private bool IsMissing(EntityUid ship, ShipRepairEntitySpecifier spec)
     {
         if (!TryGetOriginal(spec, out var original))
             return true;
 
         // A part whose floor was blown out is deparented into space; it is lost, as the repair tool treats it.
-        var grid = Transform(original).GridUid;
-        return grid == null || grid != ship && _hull.IsDebrisOf(grid, ship);
+        return Transform(original).GridUid == null || _hull.IsDebrisOf(original, ship);
     }
 
     /// <summary>
@@ -1183,11 +1219,11 @@ public sealed partial class WGDrydockSystem : EntitySystem
     /// snapshot machine a machine frame doesn't: it is what is left of that machine broken or taken apart, and the
     /// rebuild replaces it. Anything else, such as a pipe, still counts a frame a player built there.
     /// </summary>
-    private bool IsSpotTaken(EntityUid ship, ShipRepairDataComponent data, ShipRepairChunk chunk, ShipRepairEntitySpecifier spec)
+    private bool IsSpotTaken(EntityUid ship, ShipRepairDataComponent data, ShipRepairEntitySpecifier spec)
     {
         var proto = data.EntityPalette[spec.ProtoIndex];
         return TryComp<MapGridComponent>(ship, out var grid) &&
-            _hull.IsSpotTaken((ship, grid), proto, _hull.TileOf(ship, spec.LocalPosition), data, chunk,
+            _hull.IsSpotTaken((ship, grid), spec, data,
                 IsMachine(proto) ? new Func<EntityUid, bool>(IsMachineFrame) : null);
     }
 

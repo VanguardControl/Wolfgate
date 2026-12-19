@@ -706,11 +706,16 @@ public sealed class ContractPlanetTest
 
                 xforms.SetCoordinates(beacon.Value, at);
                 var owed = contracts.Owed(holder);
-                var expected = WGContractSystem.CrewPool((int) System.Math.Round(lift.Reward * WGContractSystem.ExtractionPay),
-                    server.ResolveDependency<IPrototypeManager>().Index<WGContractPrototype>(lift.Prototype), 1);
+                var template = server.ResolveDependency<IPrototypeManager>().Index<WGContractPrototype>(lift.Prototype);
+                // Its bonus objectives are all met here: nobody died, and it is done well inside the time.
+                var bonus = template.Bonuses.Sum(b => b.Pay);
+                var expected = WGContractSystem.CrewPool((int) System.Math.Round(lift.Reward * WGContractSystem.ExtractionPay * (1f + bonus)),
+                    template, 1);
                 Assert.That(contracts.TryExtract(beacon.Value, mob), Is.True, "The beacon did not send the find up.");
                 Assert.That(lift.Status, Is.EqualTo(WGContractStatus.Completed), "Extracting the find did not complete the recovery.");
-                Assert.That(contracts.Owed(holder) - owed, Is.EqualTo(expected), "The extraction did not pay 85% of the fee.");
+                // A newcomer's first finished contract this shift pays more, if this is it.
+                Assert.That(contracts.Owed(holder) - owed, Is.EqualTo(expected).Or.EqualTo(expected + (int) System.MathF.Round(expected * server.ProtoMan.Index<WGContractStandingPrototype>("WGContractStanding").NewcomerPay)),
+                    "The extraction did not pay 85% of the fee, with its bonuses.");
             });
             await pair.RunTicksSync(5);
 
@@ -748,11 +753,14 @@ public sealed class ContractPlanetTest
             });
 
             // Every planetside template in the game starts on the site with its objective inside it, and gives the site back.
-            // Road sweeps, cavern contracts and ecology supply claim no surface site; their own tests cover them.
+            // Road sweeps, cavern contracts and ecology supply claim no surface site; their own tests cover them. Only
+            // this fixture's world is built, so a template kept to other worlds can't post here.
             await server.WaitAssertion(() =>
             {
                 var planetside = proto.EnumeratePrototypes<WGContractPrototype>()
-                    .Where(p => p.Objective.Planet is { Cavern: false } && p.Objective is not (WGContractSweep or WGContractSupply)).ToList();
+                    .Where(p => p.Objective.Planet is { Cavern: false } planet
+                                && (planet.Worlds.Count == 0 || planet.Worlds.Contains(PlanetFixture.SurfaceProto))
+                                && p.Objective is not (WGContractSweep or WGContractSupply)).ToList();
                 Assert.That(planetside, Has.Count.GreaterThan(10));
                 foreach (var template in planetside)
                 {

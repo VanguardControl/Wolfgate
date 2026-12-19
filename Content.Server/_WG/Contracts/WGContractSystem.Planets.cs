@@ -1,4 +1,5 @@
 using System.Linq;
+using Content.Server._WG.Caverns;
 using Content.Server._WG.PlanetPois;
 using Content.Server._WG.Planets;
 using Content.Server.Ghost.Roles.Components;
@@ -55,7 +56,37 @@ public sealed partial class WGContractSystem
     /// <summary>What the contract's world pays against its template, from the world's fauna pool; 1 off a planet.</summary>
     public float HazardPay(WGContract contract)
     {
-        return contract.PlanetWorld is { } world && FaunaFor(world) is { } fauna ? fauna.HazardPay : 1f;
+        return (contract.PlanetWorld ?? contract.QuarryWorld) is { } world && FaunaFor(world) is { } fauna ? fauna.HazardPay : 1f;
+    }
+
+    /// <summary>Most an objective's work may pay against its template; a hunt's quarry may stand on any world.</summary>
+    public float MaxHazardPayFor(WGContractObjective objective)
+    {
+        if (objective is not WGContractHunt)
+            return MaxHazardPay(objective.Planet);
+
+        return _proto.EnumeratePrototypes<WGContractWorldFaunaPrototype>()
+            .Where(fauna => !ExcludedWorlds.Contains(fauna.World.Id))
+            .Select(fauna => fauna.HazardPay)
+            .DefaultIfEmpty(1f)
+            .Max();
+    }
+
+    /// <summary>The world whose ground or one of whose layers, such as its cavern, holds an entity; null off the worlds.</summary>
+    private string? WorldOf(EntityUid uid)
+    {
+        if (Transform(uid).MapUid is not { } map)
+            return null;
+
+        var networks = EntityQueryEnumerator<WGPlanetNetworkComponent>();
+        while (networks.MoveNext(out var network))
+        {
+            if (network.GroundMap == map || network.Layers.Contains(map) || network.LowerLayers.Contains(map)
+                || TryComp<WGCavernGroundComponent>(network.GroundMap, out var cavern) && cavern.Cavern == map)
+                return network.Surface;
+        }
+
+        return null;
     }
 
     /// <summary>Most any world a planetside objective may stand on pays against its template; 1 for work off a planet.</summary>
@@ -448,7 +479,7 @@ public sealed partial class WGContractSystem
         var site = contract.PlanetGround is { } g && contract.PlanetSite is { } i && TryComp<WGPlanetPoiComponent>(g, out var record)
                    && i < record.Sites.Count
             ? Loc.GetString(record.Sites[i].Name)
-            : _proto.Index(contract.Prototype).Objective.Planet is { Cavern: true }
+            : Objective(contract).Planet is { Cavern: true }
                 ? Loc.GetString("wg-contract-site-cavern")
                 : Loc.GetString("wg-contract-site-unknown");
         return (site, world);

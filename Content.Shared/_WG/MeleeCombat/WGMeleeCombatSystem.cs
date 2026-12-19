@@ -2,6 +2,7 @@ using System.Numerics;
 using Content.Shared._Goobstation.Weapons.Multihit;
 using Content.Shared._Mono.Claws;
 using Content.Shared._Onyx.Wounds;
+using Content.Shared._WG.CharacterSize;
 using Content.Shared._WG.Wolfmed.Wounds;
 using Content.Shared.CombatMode;
 using Content.Shared.Damage;
@@ -63,6 +64,7 @@ public sealed partial class WGMeleeCombatSystem : EntitySystem
     [Dependency] private SharedStunSystem _stun = default!;
     [Dependency] private SharedTransformSystem _transform = default!;
     [Dependency] private RotateToFaceSystem _rotateToFace = default!;
+    [Dependency] private SharedCharacterSizeSystem _size = default!;
     [Dependency] private StaminaSystem _stamina = default!;
     [Dependency] private StandingStateSystem _standing = default!;
     [Dependency] private ThrowingSystem _throwing = default!;
@@ -359,10 +361,11 @@ public sealed partial class WGMeleeCombatSystem : EntitySystem
     public bool CanSwing(EntityUid attacker, EntityUid weapon, AttackEvent attack, bool fromInput)
     {
         if (!TryComp<WGMeleeCombatantComponent>(attacker, out var combatant))
-            return true;
+            return CanSwingOnCell(attacker, weapon, attack);
 
         combatant.Releasing = false;
         combatant.SwingStopped = false;
+        combatant.LightLanded = false;
         var now = _timing.CurTime;
 
         // An NPC holding a reflex guard keeps it up instead of swinging out of it.
@@ -424,7 +427,10 @@ public sealed partial class WGMeleeCombatSystem : EntitySystem
     public void OnSwing(EntityUid attacker, EntityUid weapon, AttackEvent attack, int swings)
     {
         if (!TryComp<WGMeleeCombatantComponent>(attacker, out var combatant))
+        {
+            PayCellSwing(attacker, weapon, attack, swings);
             return;
+        }
 
         if (attack is LightAttackEvent light)
         {
@@ -432,8 +438,8 @@ public sealed partial class WGMeleeCombatSystem : EntitySystem
             if (now >= combatant.LightChainResetAt)
                 combatant.LightChain = 0;
 
-            // Breaking walls and rocks is work, not a fight: it neither costs nor builds the chain.
-            if (!HitsObject(light))
+            // A blow that lands, on a body or a wall, neither costs nor builds the chain; a miss or a stopped one does.
+            if (!combatant.LightLanded)
             {
                 var cost = IsNpc(attacker) ? 0f : LightSwingCost(attacker, weapon, combatant) * swings;
                 if (cost > 0f)
@@ -516,12 +522,13 @@ public sealed partial class WGMeleeCombatSystem : EntitySystem
         return LightCost(user, weapon) + chain * Stat(user, weapon, WGMeleeStat.LightChainCost);
     }
 
-    /// <summary>Weapon reach after the active attack mode's spacing multiplier.</summary>
+    /// <summary>Weapon reach after the swinger's size (CharacterSize) and the active attack mode's spacing multiplier.</summary>
     public float SwingRange(EntityUid user, EntityUid weapon, float baseRange)
     {
+        var range = baseRange * _size.Reach(user);
         return HasComp<WGMeleeCombatantComponent>(user)
-            ? baseRange * CurrentMode(user, weapon).RangeMultiplier
-            : baseRange;
+            ? range * CurrentMode(user, weapon).RangeMultiplier
+            : range;
     }
 
     /// <summary>Weapon heavy arc after the active attack mode's spacing multiplier.</summary>
@@ -646,6 +653,20 @@ public sealed partial class WGMeleeCombatSystem : EntitySystem
 
     #region Update
 
+    /// <summary>
+    /// Drops the auto-defend attacker once its window has passed or it is gone. A networked reference to a deleted
+    /// entity makes every state sent for this fighter log an error.
+    /// </summary>
+    private void ForgetAutoDefendSource(EntityUid uid, WGMeleeCombatantComponent combatant, TimeSpan now)
+    {
+        if (!_net.IsServer || combatant.AutoDefendSource is not { } source ||
+            now < combatant.AutoDefendUntil && !TerminatingOrDeleted(source))
+            return;
+
+        combatant.AutoDefendSource = null;
+        Dirty(uid, combatant);
+    }
+
     public override void Update(float frameTime)
     {
         base.Update(frameTime);
@@ -668,6 +689,7 @@ public sealed partial class WGMeleeCombatSystem : EntitySystem
             // Set for one swing only; an attack refused after CanSwing never reaches OnSwing to clear it.
             combatant.Releasing = false;
             UpdateWinded(uid, combatant);
+            ForgetAutoDefendSource(uid, combatant, now);
 
             if (!combatant.Guarding && combatant.WindupWeapon == null)
             {

@@ -38,13 +38,16 @@ wg-flight-fix-convert-add = Fix: convert all { $convert } ordinary thrusters and
         [one] thruster
        *[other] thrusters
     }.
-wg-flight-fix-power = Fix: add { $short } kW of power supply.
+wg-flight-fix-power = Fix: add { $short } kW of power supply. A switched-on thruster out of an APC's reach counts its whole draw as short: power it or switch it off.
 wg-flight-hint-grounded = Hold ascend or press Liftoff to take off.
 wg-flight-hint-air = Ascend and descend change altitude.
 wg-flight-hint-orbit = Hold descend to enter the atmosphere.
 
 ## Descent gates
 wg-flight-landing-blocked = Can't set down here. There's something solid under the hull.
+wg-flight-descent-floor-blocked = Can't descend here. A building's upper floor is under the hull.
+wg-flight-hover-helm = The ship is holding above the ground. It hasn't landed. Hold descend at the helm to set it down.
+wg-flight-hover-door = The ship is still in the air. If you step out, you can't climb back in.
 wg-flight-busy = This hull is already under way.
 wg-flight-descent-refused = Atmospheric entry refused.
 wg-flight-lift-warning = Lift is only { $percent }%. Use Enter atmosphere on the console to descend anyway.

@@ -55,6 +55,15 @@ carry no markers; check them on an upstream merge:
   however deep, to the blacklist, the allow list and the limits, and hands back what fails. Stored items count first,
   so what goes over a limit comes out of the bags. A hardsuit's helmet is exempt, as it belongs to the suit. Inserting
   counts the same way, against what the box already holds.
+- A client doesn't run the insert check while it applies server state: the server has already decided, and what is in the
+  box may have arrived without its solutions' contents. For the same reason `SharedStorageSystem` doesn't throw an item
+  out of a bag it finds no room in then; its place comes with the storage's state. `SafetyDepositStateTest` covers both.
+- `SafetyDepositBoxSystem.Layout.cs` is Wolfgate's own. On deposit each item is saved with its place in the grid
+  (`SafetyDepositSlotComponent`, removed again once saved); on withdrawal `PutBackStoredItems` puts each back in that
+  place, then anything without one largest first. Upstream filled the box first-fit in saved order, so small items
+  could take the room a suit or bag had, and it was dropped as refused.
+- Unopened drone blackbox recorders and rogue unit bundles (`RogueSiliconGiftBox`) are refused: they hold the stock
+  parts, boards and flatpacks the box refuses.
 - The guidebook lists the refused and allowed items from the box prototype (`SafetyDepositRefusedEmbed`,
   `List="Allowed"`). The implant string's key now matches its component, `SubdermalImplant`.
 
@@ -67,8 +76,11 @@ carry no markers; check them on an upstream merge:
 
 - [`Content.Server/_WG/SafetyDepositBox/BankSystem.Refresh.cs`](BankSystem.Refresh.cs)
 - [`Content.Server/_WG/SafetyDepositBox/SafetyDepositBoxSystem.cs`](SafetyDepositBoxSystem.cs)
+- [`Content.Server/_WG/SafetyDepositBox/SafetyDepositBoxSystem.Devices.cs`](SafetyDepositBoxSystem.Devices.cs)
+- [`Content.Server/_WG/SafetyDepositBox/SafetyDepositBoxSystem.Layout.cs`](SafetyDepositBoxSystem.Layout.cs)
 - [`Content.Server/_WG/SafetyDepositBox/SafetyDepositBoxSystem.Refused.cs`](SafetyDepositBoxSystem.Refused.cs)
 - [`Content.Server/_WG/SafetyDepositBox/SafetyDepositBoxSystem.Timers.cs`](SafetyDepositBoxSystem.Timers.cs)
+- [`Content.Server/_WG/SafetyDepositBox/SafetyDepositSlotComponent.cs`](SafetyDepositSlotComponent.cs)
 
 ### Shared
 
@@ -97,6 +109,7 @@ carry no markers; check them on an upstream merge:
 - [`Content.IntegrationTests/Tests/_WG/SafetyDepositBox/SafetyDepositBoxDamoclesTest.cs`](../../../Content.IntegrationTests/Tests/_WG/SafetyDepositBox/SafetyDepositBoxDamoclesTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/SafetyDepositBox/SafetyDepositBoxPurchaseTest.cs`](../../../Content.IntegrationTests/Tests/_WG/SafetyDepositBox/SafetyDepositBoxPurchaseTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/SafetyDepositBox/SafetyDepositBoxWithdrawTest.cs`](../../../Content.IntegrationTests/Tests/_WG/SafetyDepositBox/SafetyDepositBoxWithdrawTest.cs)
+- [`Content.IntegrationTests/Tests/_WG/SafetyDepositBox/SafetyDepositStateTest.cs`](../../../Content.IntegrationTests/Tests/_WG/SafetyDepositBox/SafetyDepositStateTest.cs)
 
 ### Prototypes
 
@@ -116,6 +129,10 @@ carry no markers; check them on an upstream merge:
 
 ## Non-modular edits
 
+- [`Content.Shared/Chemistry/EntitySystems/SharedSolutionContainerSystem.cs`](../../../Content.Shared/Chemistry/EntitySystems/SharedSolutionContainerSystem.cs)
+  - on a client a new solution can be in its slot before its state is applied
+  - was Comp\<SolutionComponent>(solutionId), which threw
+- [`Content.Shared/Storage/EntitySystems/SharedStorageSystem.cs`](../../../Content.Shared/Storage/EntitySystems/SharedStorageSystem.cs): the server already placed it, and its position comes with the storage's state
 - [`Resources/Prototypes/_Mono/Entities/Objects/Weapons/Guns/Pistols/pistol.yml`](../../../Resources/Prototypes/_Mono/Entities/Objects/Weapons/Guns/Pistols/pistol.yml): the Godfather's exclusive sidearm can't be banked
 - [`Resources/Prototypes/Entities/Clothing/OuterClothing/base_clothingouter.yml`](../../../Resources/Prototypes/Entities/Clothing/OuterClothing/base_clothingouter.yml): was Ginormous; a hardsuit fits a medium or large deposit box
 - [`Resources/Prototypes/Entities/Clothing/OuterClothing/hardsuits.yml`](../../../Resources/Prototypes/Entities/Clothing/OuterClothing/hardsuits.yml): the default 4x4 Huge shape, so the suit fits a deposit box like the rest

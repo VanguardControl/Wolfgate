@@ -3,6 +3,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using Content.Client.UserInterface.Systems.Chat;
+using Content.Server._EinsteinEngines.Language;
 using Content.Server.Chat.Systems;
 using Content.Server.Ghost.Roles.Components;
 using Content.Server.Mind;
@@ -27,15 +28,16 @@ using Robust.Shared.Network;
 
 namespace Content.IntegrationTests.Tests._WG.Xenonids;
 
-/// <summary>Playtest fixes: hive chat for ghosts, one xeno language, no spawn mute, monkey hosts, larva offers and the join action.</summary>
+/// <summary>Playtest fixes: hive chat for ghosts, the xenos' languages, no spawn mute, monkey hosts, larva offers and the join action.</summary>
 [TestFixture]
 public sealed class XenoHiveFixesTest
 {
     private const string Basic = "TauCetiBasic";
+    private const string Xeno = "Xeno";
 
-    /// <summary>Every caste, the lesser drone included, speaks and understands the crew's language and starts unmuted.</summary>
+    /// <summary>Every caste, the lesser drone included, speaks and understands the crew's language and Xeno, starts in the crew's and is unmuted.</summary>
     [Test]
-    public async Task XenosShareOneLanguageAndAreNotMuted()
+    public async Task XenosShareLanguagesAndAreNotMuted()
     {
         await using var pair = await PoolManager.GetServerClient();
         var server = pair.Server;
@@ -55,12 +57,21 @@ public sealed class XenoHiveFixesTest
 
         await server.WaitAssertion(() =>
         {
+            // Before MakeSentient, which evolution and the larva queue never call.
+            var languages = entities.System<LanguageSystem>();
+            var queens = languages.GetLanguage(spawned.Single(xeno => xeno.Id == "CMXenoQueen").Uid).ID;
+            Assert.That(queens, Is.EqualTo(Basic), "The queen speaks the crew's language.");
+            foreach (var (id, uid) in spawned)
+            {
+                Assert.That(languages.CanUnderstand(uid, queens), $"{id} understands the queen.");
+            }
+
             foreach (var (id, uid) in spawned)
             {
                 MakeSentientCommand.MakeSentient(uid, entities, true, true);
                 var speaker = entities.GetComponent<LanguageSpeakerComponent>(uid);
-                Assert.That(speaker.SpokenLanguages.Select(l => l.Id), Is.EquivalentTo(new[] { Basic }), $"{id} speaks the crew's language only.");
-                Assert.That(speaker.UnderstoodLanguages.Select(l => l.Id), Does.Contain(Basic), $"{id} understands the crew's language.");
+                Assert.That(speaker.SpokenLanguages.Select(l => l.Id), Is.EquivalentTo(new[] { Basic, Xeno }), $"{id} speaks the crew's language and its own.");
+                Assert.That(speaker.UnderstoodLanguages.Select(l => l.Id), Is.SupersetOf(new[] { Basic, Xeno }), $"{id} understands both.");
                 Assert.That(speaker.CurrentLanguage, Is.EqualTo(Basic), $"{id} speaks in it by default.");
                 Assert.That(entities.HasComponent<MutedComponent>(uid), Is.False, $"{id} must not spawn muted.");
             }

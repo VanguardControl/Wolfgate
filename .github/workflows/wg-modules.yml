@@ -18,12 +18,12 @@ jobs:
     name: Wolfgate Modules
     runs-on: ubuntu-latest
     steps:
-    - uses: actions/checkout@v4.2.2
+    - uses: actions/checkout@v5 # WOLFGATE(Ci): v4.2.2 runs on a Node version GitHub dropped
       with:
         fetch-depth: 0
 
     - name: Set up Python 3.10
-      uses: actions/setup-python@v3
+      uses: actions/setup-python@v6 # WOLFGATE(Ci): v3 runs on a Node version GitHub dropped
       with:
         python-version: "3.10"
 
@@ -37,6 +37,13 @@ jobs:
     - name: Check clothing shapes
       if: ${{ !cancelled() }}
       run: python3 Tools/_WG/ClothingLayer/shapes.py --check
+
+    # WOLFGATE(Numob): fails on any problem the behaviour editor's Problems tab would list
+    - name: Check numob behaviour trees
+      if: ${{ !cancelled() }}
+      run: |
+        python3 Tools/_WG/Numob/editor/serve.py --check
+        node Tools/_WG/Numob/editor/validate.mjs
 
     # WOLFGATE(Engine): fails while the engine gitlink is not a commit on the Lupine branch .gitmodules names
     - name: Check the engine gitlink is on its Lupine branch

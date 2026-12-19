@@ -29,6 +29,7 @@ using Content.Shared.Standing;
 using Content.Shared.StepTrigger.Systems;
 using Content.Shared.Stunnable;
 using Content.Shared.Vehicle.Components;
+using Content.Shared.Zombies;
 using Robust.Server.Audio;
 using Robust.Shared.Containers;
 using Robust.Shared.Map;
@@ -149,6 +150,9 @@ public sealed partial class XenoResinHoleSystem : SharedXenoResinHoleSystem
         {
             return;
         }
+        if (_xenoWeeds.BlocksCavernAccess(location, xeno.Owner))
+            return;
+
         _xenoPlasma.TryRemovePlasma(xeno.Owner, args.PlasmaCost);
         PlaceResinHole(xeno, location, args.ResinHolePrototype);
         QueueDel(args.Target);
@@ -363,6 +367,7 @@ public sealed partial class XenoResinHoleSystem : SharedXenoResinHoleSystem
 
             args.Continue = TryComp<InfectableComponent>(args.Tripper, out var infected)
                 && !infected.BeingInfected
+                && !HasComp<ZombieComponent>(args.Tripper)
                 && !HasComp<VictimInfectedComponent>(args.Tripper);
             return;
         }

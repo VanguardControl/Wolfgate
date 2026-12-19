@@ -3,7 +3,7 @@
 
   In melee, [bold]stamina[/bold] decides the fight. Each attack, guard, dodge and feint uses stamina. When your stamina
   is gone, you cannot guard, attack or dodge. There is no random chance. The same actions at the same time always give
-  the same result. Your timing and your attention decide the fight.
+  the same result.
 
   All of this page applies only in [bold]combat mode[/bold], and only when you stand and are not stunned. The keys
   below show your current binds. To change them, go to Options, Controls, [italic]Melee combat[/italic].
@@ -71,9 +71,10 @@
 
   ## Attacks
 
-  A light attack uses a small quantity of stamina. It hits immediately. Use light attacks to keep pressure on an
-  opponent, and to hit an opponent who is exposed. Each light attack made as soon as your weapon is ready again costs
-  more stamina than the one before. Wait a moment between attacks to reset the cost.
+  A light attack hits immediately. If it hits, it costs no stamina. If it misses, or a guard, parry or dodge stops it,
+  it uses a small quantity of stamina, so you must have that stamina to attack. Use light attacks to keep pressure on
+  an opponent, and to hit an opponent who is exposed. Each light attack that costs stamina, made as soon as your
+  weapon is ready again, costs more than the one before. Wait a moment between attacks to reset the cost.
 
   A [bold]heavy attack[/bold] causes 1.75 times the damage and goes through more armor. On the ground, you also move
   forward a small distance when it hits. But a heavy attack has a windup:
@@ -87,7 +88,7 @@
   windup is different (see "Clashes" below). After the commit notch, you turn slowly, and you cannot feint or dodge.
   Hits still cause damage to you, but your heavy attack continues.
 
-  Thus a light attack can stop a heavy attack only if it is fast. After the notch, a light attack only trades a small
+  A light attack can stop a heavy attack only if it is fast. After the notch, a light attack only trades a small
   hit for a large hit. Heavy and slow weapons have longer windups.
 
   ## Guard

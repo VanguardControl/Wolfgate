@@ -1,6 +1,7 @@
 # Drydock
 
-Anvilhold Drydock is a POI station (`WGDrydock`, `Resources/Maps/_WG/Drydock/drydock.yml`) that repairs and refits
+Anvilhold Drydock, whose docks take visiting ships though it can't be piloted (`WGVisitorDocks`), is a POI station
+(`WGDrydock`, `Resources/Maps/_WG/Drydock/drydock.yml`) that repairs and refits
 ships parked in its four berths, North, East, South and West. A pilot either pulls up to a berth console or hails the
 dockmaster from their helm (Hailing module) and books a berth. A ship sold with a mobile drydock console also works as one, paying in
 materials instead of credits. A `WGDrydockRepairVoucher` on the payer, in hand, a worn slot or a cyborg's put-away tool module, pays for one whole
@@ -66,6 +67,27 @@ structure with no recipe can have a build-cost graph in `construction.yml`, as t
 do; IRE shielding's cost is an edge on its own graph. Healing
 costs the rebuild price times the share of health lost. Work is capped at 50% of the ship's shipyard price
 (`VesselComponent`), or 40% of its full rebuild price for ships not bought at one. A fee of 2.5% of that value (at least 1,500 cr) comes on top and is never refunded.
+
+## Recording a fit
+
+A repair rebuilds what the ship's snapshot holds, which is the ship as it was bought. Record current fit, at a berth
+console or terminal that takes credits, takes the snapshot again as the ship stands (`WGDrydockSystem.Record.cs`). The
+ship has to be berthed, still and undamaged, and a ship with a deed has to be recorded by whoever carries it or is
+registered as the owner (`WGShipAccessSystem.IsOwner`), not by a namesake. The first press quotes
+the price and lists what would change; a second within 30 s pays it, if the price is still the same.
+
+Rebuilding is much cheaper than buying: the ship repair tool rebuilds a 30,000 thlr gun for about 100 charges, a repair
+is capped at half the ship's price, and a part with no listed price costs 60. So an added part pays its cover price
+when it is recorded, and that buys one rebuild (`WgOnce` on its snapshot entry), after which it is off the record until
+it is recorded again. The rebuilt part keeps its place (`WGPaidRebuildComponent`), so parts of the ship it overlaps can
+still be rebuilt. The cover price (`CoverPrice`) is 60 thlr plus the largest of twice its listed price, its
+construction materials in full and its dearest flatpack, vending price included. An ore magnet comes to 10,060 and a
+Parasol to 30,060. Parts already on the record stay on it for nothing, and moving or turning one costs only the fee to record. An added tile costs
+the tile price, and only flooring the ship's record already has, or plating, is taken. On top comes the repair fee.
+Commanded ships' price rules don't apply.
+
+Vending machines, filled storage and parts with nothing to price them by, such as fission reactors and gravity
+generators, can't be covered. Cable can, at 60.
 
 ## Refits
 
@@ -195,8 +217,9 @@ A mobile console also breaks up the ship in its berth for materials (`WGDrydockS
 its Break hull key. Anything but a station can be broken: outposts and POIs (station members with no `ShuttleDeed` whose
 station isn't a vessel's, as `ExtraShuttleInformation` marks it) and the drydock's own grid are refused, and so is a
 grid with an indestructible wall, window or door, such as a vault or monolith fragment. The console says why in place
-of the salvage bill. Bluespace event grids (VGroids, UIVs) and the pieces split off them are refused too while they
-have no deed, so event loot stays with the event. Player ships, admin-spawned ships with or without an owner and
+of the salvage bill, wrapped under the readout. Bluespace event grids (VGroids, UIVs) and the pieces split off them are
+refused too while they have no deed, so event loot stays with the event; an event rule carrying
+`WGBreakableEventGrids`, such as the scrap derelicts of `BluespaceSalvage`, doesn't mark its grids, so they break up. Player ships, admin-spawned ships with or without an owner and
 encounter ships are fair game. Breaking a crewed
 ship is an attack on it, reported on start and with every tile through `WGCrewAlertSystem.ReportBreaking`, so its
 crew, escorts and allies respond. The attack is blamed on the breaker's vessel, the console's own grid when that is a
@@ -219,7 +242,8 @@ A stripped machine's board and parts, and a computer's board, go to the crane's 
 floor beside the crane when the silo doesn't take them; its board's sheets are paid in the yield. Guns on hardpoints
 come off whole as a `WGSalvagedFlatpack`, put
 in the parts silo or left at the crane the same way. It unpacks at half the damage that would destroy the gun and sells
-for a quarter of its price.
+for a quarter of its price. The unpacked gun carries a `WGBargainComponent` for the rest, so it resells for no more than
+its flatpack would have; repairs still go by its full price.
 
 The hull keeps its repair snapshot, so a repair can rebuild what was broken. An encounter leaves a hull alone for 5
 minutes after its last broken tile (`WGHulkComponent`).
@@ -252,6 +276,12 @@ usual prices, and each viewer is sent their own (`WGDrydockQuoteMessage`); a ter
 window are built per viewer and carry theirs in the state (`WGDrydockConsoleState.Quote`). A chop shop values a ship
 bought at a bargain less its discount, as a shipyard does.
 
+A console that charges materials also shows a credit estimate for the same repair ("Repair estimate") and for each
+refit's next tier ("Refit estimate"), as a reference (#1291). The figure is what Anvilhold would charge, but the UI doesn't
+name it. `WGDrydockSystem.Anvilhold.cs` prices the work with an Anvilhold berth
+console's own settings (a credits console on the unbreakable drydock station) and the yard's live service price, and
+keeps each ship's quote for 10 s while its damage stays the same. With no Anvilhold in the sector the line is hidden.
+
 <!-- WOLFGATE-GENERATED START -->
 <!-- Generated by python Tools/_WG/Ci/modules.py --write. Don't edit by hand. -->
 
@@ -260,12 +290,14 @@ bought at a bargain less its discount, as a shipyard does.
 ### Server
 
 - [`Content.Server/_WG/Drydock/WGBluespaceEventGridComponent.cs`](WGBluespaceEventGridComponent.cs)
+- [`Content.Server/_WG/Drydock/WGBreakableEventGridsComponent.cs`](WGBreakableEventGridsComponent.cs)
 - [`Content.Server/_WG/Drydock/WGDrydockBerth.cs`](WGDrydockBerth.cs)
 - [`Content.Server/_WG/Drydock/WGDrydockBookingComponent.cs`](WGDrydockBookingComponent.cs)
 - [`Content.Server/_WG/Drydock/WGDrydockChopShopComponent.cs`](WGDrydockChopShopComponent.cs)
 - [`Content.Server/_WG/Drydock/WGDrydockCraneUpgradesComponent.cs`](WGDrydockCraneUpgradesComponent.cs)
 - [`Content.Server/_WG/Drydock/WGDrydockJobComponent.cs`](WGDrydockJobComponent.cs)
 - [`Content.Server/_WG/Drydock/WGDrydockRepairVoucherComponent.cs`](WGDrydockRepairVoucherComponent.cs)
+- [`Content.Server/_WG/Drydock/WGDrydockSystem.Anvilhold.cs`](WGDrydockSystem.Anvilhold.cs)
 - [`Content.Server/_WG/Drydock/WGDrydockSystem.BerthLights.cs`](WGDrydockSystem.BerthLights.cs)
 - [`Content.Server/_WG/Drydock/WGDrydockSystem.Blockers.cs`](WGDrydockSystem.Blockers.cs)
 - [`Content.Server/_WG/Drydock/WGDrydockSystem.Booking.cs`](WGDrydockSystem.Booking.cs)
@@ -277,6 +309,7 @@ bought at a bargain less its discount, as a shipyard does.
 - [`Content.Server/_WG/Drydock/WGDrydockSystem.Linking.cs`](WGDrydockSystem.Linking.cs)
 - [`Content.Server/_WG/Drydock/WGDrydockSystem.Materials.cs`](WGDrydockSystem.Materials.cs)
 - [`Content.Server/_WG/Drydock/WGDrydockSystem.Modules.cs`](WGDrydockSystem.Modules.cs)
+- [`Content.Server/_WG/Drydock/WGDrydockSystem.Record.cs`](WGDrydockSystem.Record.cs)
 - [`Content.Server/_WG/Drydock/WGDrydockSystem.Refits.cs`](WGDrydockSystem.Refits.cs)
 - [`Content.Server/_WG/Drydock/WGDrydockSystem.Supplies.cs`](WGDrydockSystem.Supplies.cs)
 - [`Content.Server/_WG/Drydock/WGDrydockSystem.Terminal.cs`](WGDrydockSystem.Terminal.cs)
@@ -293,6 +326,7 @@ bought at a bargain less its discount, as a shipyard does.
 - [`Content.Server/_WG/Drydock/WGShipbreakerWarrantSystem.cs`](WGShipbreakerWarrantSystem.cs)
 - [`Content.Server/_WG/Drydock/WGShipRefitsComponent.cs`](WGShipRefitsComponent.cs)
 - [`Content.Server/_WG/Drydock/WGShipRefitSystem.cs`](WGShipRefitSystem.cs)
+- [`Content.Server/_WG/Drydock/WGVisitorDocksComponent.cs`](WGVisitorDocksComponent.cs)
 
 ### Shared
 
@@ -344,8 +378,10 @@ bought at a bargain less its discount, as a shipyard does.
 - [`Content.IntegrationTests/Tests/_WG/Drydock/MobileDrydockSiloTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Drydock/MobileDrydockSiloTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Drydock/MobileDrydockTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Drydock/MobileDrydockTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Drydock/MobileDrydockUpgradeTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Drydock/MobileDrydockUpgradeTest.cs)
+- [`Content.IntegrationTests/Tests/_WG/Drydock/RecordFitTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Drydock/RecordFitTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Drydock/ShipbreakerWarrantTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Drydock/ShipbreakerWarrantTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Drydock/WGDrydockTerminalTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Drydock/WGDrydockTerminalTest.cs)
+- [`Content.IntegrationTests/Tests/_WG/Drydock/WGSalvagedFlatpackPriceTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Drydock/WGSalvagedFlatpackPriceTest.cs)
 
 ### Prototypes
 
@@ -392,12 +428,17 @@ bought at a bargain less its discount, as a shipyard does.
   - an entity deleted while tinted has no sprite to restore
   - gives an entity back its own colour, once
 - [`Content.Server/_Crescent/Hardpoint/HardpointSystem.cs`](../../_Crescent/Hardpoint/HardpointSystem.cs): a queued grid with no fire control (a station, debris) returned instead of skipping,
-- [`Content.Server/_NF/StationEvents/Events/BluespaceErrorRule.cs`](../../_NF/StationEvents/Events/BluespaceErrorRule.cs): drydocks refuse to break event grids and their pieces
+- [`Content.Server/_NF/StationEvents/Events/BluespaceErrorRule.cs`](../../_NF/StationEvents/Events/BluespaceErrorRule.cs)
+  - scrap derelict events stay breakable
+  - drydocks refuse to break event grids and their pieces
+- [`Content.Server/Shuttles/Systems/DockingSystem.cs`](../../Shuttles/Systems/DockingSystem.cs): the drydocks can't be piloted, but take visitors
 - [`Content.Shared/_Crescent/Hardpoints/SharedHardpointSystem.cs`](../../../Content.Shared/_Crescent/Hardpoints/SharedHardpointSystem.cs): a destroyed gun leaves a dead entry behind, which blocked rebuilt guns
+- [`Content.Shared/_Mono/ShipRepair/SharedShipRepairSystem.cs`](../../../Content.Shared/_Mono/ShipRepair/SharedShipRepairSystem.cs): a price quote takes a snapshot it doesn't keep
 - [`Content.Shared/Construction/SharedFlatpackSystem.cs`](../../../Content.Shared/Construction/SharedFlatpackSystem.cs): salvaged hardware unpacks damaged
 - [`Resources/Prototypes/_Mono/Entities/Objects/Devices/ship_vouchers.yml`](../../../Resources/Prototypes/_Mono/Entities/Objects/Devices/ship_vouchers.yml): single use, so a drydock repair undercuts printing another card
 - [`Resources/Prototypes/_Mono/Entities/Structures/Power/apc.yml`](../../../Resources/Prototypes/_Mono/Entities/Structures/Power/apc.yml): a drydock or repair tool rebuilds a destroyed LAPC like any APC
 - [`Resources/Prototypes/_Mono/Entities/Structures/Power/Generators/generators.yml`](../../../Resources/Prototypes/_Mono/Entities/Structures/Power/Generators/generators.yml): build cost the drydock prices the reactor's rebuild and salvage from
+- [`Resources/Prototypes/_NF/Events/nf_bluespace_salvage_events.yml`](../../../Resources/Prototypes/_NF/Events/nf_bluespace_salvage_events.yml): scrap derelicts are salvage, so drydocks may break them up
 - [`Resources/Prototypes/Catalog/Cargo/cargo_engines.yml`](../../../Resources/Prototypes/Catalog/Cargo/cargo_engines.yml): above the ~10k a drydock break pays for the controller, mostly its fissile; was 6000
 - [`Resources/Prototypes/Entities/Structures/Power/Generation/ame.yml`](../../../Resources/Prototypes/Entities/Structures/Power/Generation/ame.yml): build cost the drydock prices the controller's rebuild and salvage from
 - [`Resources/Prototypes/Recipes/Construction/Graphs/utilities/ame_shielding.yml`](../../../Resources/Prototypes/Recipes/Construction/Graphs/utilities/ame_shielding.yml): build cost the drydock prices the shielding's rebuild and salvage from; no recipe uses it
