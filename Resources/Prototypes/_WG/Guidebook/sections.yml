@@ -1,0 +1,28 @@
+# Top-level sections of the guidebook's contents tree that no existing entry fits. layout.yml fills them.
+- type: guideEntry
+  id: WGGuideSectionCharacter
+  name: wg-guide-section-character
+  text: "/ServerInfo/_WG/Guidebook/Sections/Character.xml"
+  icon:
+    entity: Mirror
+
+- type: guideEntry
+  id: WGGuideSectionShips
+  name: wg-guide-section-ships
+  text: "/ServerInfo/_WG/Guidebook/Sections/Ships.xml"
+  icon:
+    entity: ComputerShuttle
+
+- type: guideEntry
+  id: WGGuideSectionEarning
+  name: wg-guide-section-earning
+  text: "/ServerInfo/_WG/Guidebook/Sections/Earning.xml"
+  icon:
+    entity: SpaceCash1000
+
+- type: guideEntry
+  id: WGGuideSectionCombat
+  name: wg-guide-section-combat
+  text: "/ServerInfo/_WG/Guidebook/Sections/Combat.xml"
+  icon:
+    entity: WeaponPistolMk58
