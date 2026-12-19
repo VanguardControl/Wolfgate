@@ -187,8 +187,11 @@ described where they land.
 - [`Content.Client/_WG/Guidebook/Glossary/WGTermTag.cs`](../../../Content.Client/_WG/Guidebook/Glossary/WGTermTag.cs)
 - [`Content.Client/_WG/Guidebook/GuidebookUIController.Guidebook.cs`](../../../Content.Client/_WG/Guidebook/GuidebookUIController.Guidebook.cs)
 - [`Content.Client/_WG/Guidebook/Layout/WGGuideLayoutSystem.cs`](../../../Content.Client/_WG/Guidebook/Layout/WGGuideLayoutSystem.cs)
+- [`Content.Client/_WG/Guidebook/Links/WGGuideAutoLinkFilter.cs`](../../../Content.Client/_WG/Guidebook/Links/WGGuideAutoLinkFilter.cs)
+- [`Content.Client/_WG/Guidebook/Links/WGGuideAutoLinkTitles.cs`](../../../Content.Client/_WG/Guidebook/Links/WGGuideAutoLinkTitles.cs)
 - [`Content.Client/_WG/Guidebook/Links/WGGuideLinkIndex.cs`](../../../Content.Client/_WG/Guidebook/Links/WGGuideLinkIndex.cs)
 - [`Content.Client/_WG/Guidebook/Links/WGGuideLinkPreview.cs`](../../../Content.Client/_WG/Guidebook/Links/WGGuideLinkPreview.cs)
+- [`Content.Client/_WG/Guidebook/Links/WGGuideMarkupScan.cs`](../../../Content.Client/_WG/Guidebook/Links/WGGuideMarkupScan.cs)
 - [`Content.Client/_WG/Guidebook/Search/WGGuideSearchIndex.cs`](../../../Content.Client/_WG/Guidebook/Search/WGGuideSearchIndex.cs)
 - [`Content.Client/_WG/Guidebook/Settings/WGGuideHelpKeySystem.cs`](../../../Content.Client/_WG/Guidebook/Settings/WGGuideHelpKeySystem.cs)
 - [`Content.Client/_WG/Guidebook/Settings/WGGuideHiddenSectionsOption.cs`](../../../Content.Client/_WG/Guidebook/Settings/WGGuideHiddenSectionsOption.cs)
@@ -268,6 +271,17 @@ described where they land.
   - opens the Wolfgate window when it is the one in use
   - closes the Wolfgate window when it is the one in use
 - [`Resources/keybinds.yml`](../../../Resources/keybinds.yml): guide for the hovered or held thing, beside F1 for admin help
+- [`Resources/Prototypes/_Mono/Guidebook/gunnery.yml`](../../../Resources/Prototypes/_Mono/Guidebook/gunnery.yml): an everyday word, so mentions of it don't link here
+- [`Resources/Prototypes/Guidebook/chemicals.yml`](../../../Resources/Prototypes/Guidebook/chemicals.yml): an everyday word, so mentions of it don't link here
+- [`Resources/Prototypes/Guidebook/command.yml`](../../../Resources/Prototypes/Guidebook/command.yml): an everyday word, so mentions of it don't link here
+- [`Resources/Prototypes/Guidebook/engineering.yml`](../../../Resources/Prototypes/Guidebook/engineering.yml): an everyday word, so mentions of it don't link here
+- [`Resources/Prototypes/Guidebook/medical.yml`](../../../Resources/Prototypes/Guidebook/medical.yml): an everyday word, so mentions of it don't link here
+- [`Resources/Prototypes/Guidebook/newplayer.yml`](../../../Resources/Prototypes/Guidebook/newplayer.yml): an everyday word, so mentions of it don't link here
+- [`Resources/Prototypes/Guidebook/references.yml`](../../../Resources/Prototypes/Guidebook/references.yml): an everyday word, so mentions of it don't link here
+- [`Resources/Prototypes/Guidebook/science.yml`](../../../Resources/Prototypes/Guidebook/science.yml): an everyday word, so mentions of it don't link here
+- [`Resources/Prototypes/Guidebook/service.yml`](../../../Resources/Prototypes/Guidebook/service.yml): an everyday word, so mentions of it don't link here
+- [`Resources/Prototypes/Guidebook/shiftandcrew.yml`](../../../Resources/Prototypes/Guidebook/shiftandcrew.yml): an everyday word, so mentions of it don't link here
+- [`Resources/Prototypes/Guidebook/species.yml`](../../../Resources/Prototypes/Guidebook/species.yml): an everyday word, so mentions of it don't link here
 - [`Resources/ServerInfo/_NF/Guidebook/Expeditions.xml`](../../../Resources/ServerInfo/_NF/Guidebook/Expeditions.xml): the link named a page ID that doesn't exist
 
 <!-- WOLFGATE-GENERATED END -->
