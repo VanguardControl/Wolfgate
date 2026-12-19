@@ -65,3 +65,39 @@ public sealed record WGGuideLiveRevision(int Id, string Page, string Text, strin
 
 /// <summary>A player credited for a page: they wrote an approved or merged edit to it.</summary>
 public sealed record WGGuideRevisionAuthor(Guid UserId, string Name);
+
+/// <summary>The statuses a guidebook page report moves through, as stored.</summary>
+public static class WGGuideReportStatus
+{
+    public const string Open = "open";
+    public const string Resolved = "resolved";
+    public const string Dismissed = "dismissed";
+
+    /// <summary>Every status, in the order the panel lists them.</summary>
+    public static readonly string[] All = { Open, Resolved, Dismissed };
+}
+
+/// <summary>One look at a page by one player: when it was opened, UTC, and how long it stayed open.</summary>
+public sealed record WGGuideVisit(Guid Player, string Page, DateTime Opened, int Seconds);
+
+/// <summary>One player's looks at one page over a range: how many, how long in all, and the latest.</summary>
+public sealed record WGGuideVisitor(Guid Player, int Views, long Seconds, DateTime LastOpened);
+
+/// <summary>How many different players opened a page over a range.</summary>
+public sealed record WGGuidePageReaders(string Page, int Readers);
+
+/// <summary>A player's report of a problem with a page, with how staff handled it.</summary>
+public sealed record WGGuideReport(
+    int Id,
+    Guid Player,
+    string Page,
+    string? Heading,
+    string PageHash,
+    string Text,
+    string Status,
+    DateTime Created,
+    Guid? HandledByUserId,
+    string? HandledByName,
+    DateTime? HandledAt,
+    string? Reply,
+    bool ReplySeen);

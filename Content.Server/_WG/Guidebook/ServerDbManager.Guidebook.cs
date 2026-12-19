@@ -78,6 +78,61 @@ public partial interface IServerDbManager
 
     /// <summary>The players who wrote an approved or merged edit to a page, first contributor first.</summary>
     Task<List<WGGuideRevisionAuthor>> GetGuidebookRevisionAuthorsAsync(string page, CancellationToken cancel = default);
+
+    /// <summary>Stores page visits, all in one write.</summary>
+    Task AddGuidebookVisitsAsync(IReadOnlyCollection<WGGuideVisit> visits, CancellationToken cancel = default);
+
+    /// <summary>A player's visits, newest first.</summary>
+    /// <param name="before">Only visits opened before this time, for the next page of results, or all when null.</param>
+    Task<List<WGGuideVisit>> GetGuidebookPlayerVisitsAsync(Guid userId, DateTime? before, int limit, CancellationToken cancel = default);
+
+    /// <summary>
+    /// Who opened a page from the UTC day of <paramref name="from"/> to that of <paramref name="to"/>, both included: each
+    /// player's views, seconds and latest visit, most views first.
+    /// </summary>
+    Task<List<WGGuideVisitor>> GetGuidebookPageVisitorsAsync(string page, DateTime from, DateTime to, int limit,
+        CancellationToken cancel = default);
+
+    /// <summary>How many different players opened each page over the UTC days given, both included.</summary>
+    /// <param name="page">Only this page, or every page when null.</param>
+    Task<List<WGGuidePageReaders>> GetGuidebookReadersAsync(DateTime from, DateTime to, string? page = null,
+        CancellationToken cancel = default);
+
+    /// <summary>Deletes visits opened before a time and returns how many went.</summary>
+    Task<int> PruneGuidebookVisitsAsync(DateTime before, CancellationToken cancel = default);
+
+    /// <summary>Stores a page report and returns its number. Times are UTC.</summary>
+    Task<int> AddGuidebookReportAsync(WolfgateGuidebookReport report, CancellationToken cancel = default);
+
+    /// <summary>How many page reports a player has sent since a time, for the daily limit.</summary>
+    Task<int> CountGuidebookReportsSinceAsync(Guid userId, DateTime since, CancellationToken cancel = default);
+
+    /// <summary>The page report with this number, or null.</summary>
+    Task<WGGuideReport?> GetGuidebookReportAsync(int id, CancellationToken cancel = default);
+
+    /// <summary>Page reports, newest first.</summary>
+    /// <param name="status">Only reports with this status, or any when null.</param>
+    /// <param name="page">Only reports on this page, or any when null.</param>
+    /// <param name="beforeId">Only reports numbered below this, for the next page of results, or all when null.</param>
+    Task<List<WGGuideReport>> GetGuidebookReportsAsync(string? status, string? page, int? beforeId, int limit,
+        CancellationToken cancel = default);
+
+    /// <summary>
+    /// Sets a report's status, reply and who handled it, and marks the reply unseen. False when no report has this
+    /// number.
+    /// </summary>
+    Task<bool> DecideGuidebookReportAsync(int id, string status, string? reply, Guid? handledByUserId, string? handledByName,
+        DateTime handledAt, CancellationToken cancel = default);
+
+    /// <summary>A player's handled reports with a reply they have not dismissed, oldest first.</summary>
+    Task<List<WGGuideReport>> GetGuidebookUnseenRepliesAsync(Guid userId, int limit, CancellationToken cancel = default);
+
+    /// <summary>Marks the replies on these reports of the player's as seen and returns how many changed.</summary>
+    Task<int> MarkGuidebookRepliesSeenAsync(Guid userId, IReadOnlyCollection<int> ids, CancellationToken cancel = default);
+
+    /// <summary>Open reports per page.</summary>
+    /// <param name="page">Only this page, or every page when null.</param>
+    Task<Dictionary<string, int>> GetGuidebookOpenReportCountsAsync(string? page = null, CancellationToken cancel = default);
 }
 
 public sealed partial class ServerDbManager
@@ -190,5 +245,88 @@ public sealed partial class ServerDbManager
     {
         DbReadOpsMetric.Inc();
         return RunDbCommand(() => _db.GetGuidebookRevisionAuthorsAsync(page, cancel));
+    }
+
+    public Task AddGuidebookVisitsAsync(IReadOnlyCollection<WGGuideVisit> visits, CancellationToken cancel = default)
+    {
+        DbWriteOpsMetric.Inc();
+        return RunDbCommand(() => _db.AddGuidebookVisitsAsync(visits, cancel));
+    }
+
+    public Task<List<WGGuideVisit>> GetGuidebookPlayerVisitsAsync(Guid userId, DateTime? before, int limit,
+        CancellationToken cancel = default)
+    {
+        DbReadOpsMetric.Inc();
+        return RunDbCommand(() => _db.GetGuidebookPlayerVisitsAsync(userId, before, limit, cancel));
+    }
+
+    public Task<List<WGGuideVisitor>> GetGuidebookPageVisitorsAsync(string page, DateTime from, DateTime to, int limit,
+        CancellationToken cancel = default)
+    {
+        DbReadOpsMetric.Inc();
+        return RunDbCommand(() => _db.GetGuidebookPageVisitorsAsync(page, from, to, limit, cancel));
+    }
+
+    public Task<List<WGGuidePageReaders>> GetGuidebookReadersAsync(DateTime from, DateTime to, string? page = null,
+        CancellationToken cancel = default)
+    {
+        DbReadOpsMetric.Inc();
+        return RunDbCommand(() => _db.GetGuidebookReadersAsync(from, to, page, cancel));
+    }
+
+    public Task<int> PruneGuidebookVisitsAsync(DateTime before, CancellationToken cancel = default)
+    {
+        DbWriteOpsMetric.Inc();
+        return RunDbCommand(() => _db.PruneGuidebookVisitsAsync(before, cancel));
+    }
+
+    public Task<int> AddGuidebookReportAsync(WolfgateGuidebookReport report, CancellationToken cancel = default)
+    {
+        DbWriteOpsMetric.Inc();
+        return RunDbCommand(() => _db.AddGuidebookReportAsync(report, cancel));
+    }
+
+    public Task<int> CountGuidebookReportsSinceAsync(Guid userId, DateTime since, CancellationToken cancel = default)
+    {
+        DbReadOpsMetric.Inc();
+        return RunDbCommand(() => _db.CountGuidebookReportsSinceAsync(userId, since, cancel));
+    }
+
+    public Task<WGGuideReport?> GetGuidebookReportAsync(int id, CancellationToken cancel = default)
+    {
+        DbReadOpsMetric.Inc();
+        return RunDbCommand(() => _db.GetGuidebookReportAsync(id, cancel));
+    }
+
+    public Task<List<WGGuideReport>> GetGuidebookReportsAsync(string? status, string? page, int? beforeId, int limit,
+        CancellationToken cancel = default)
+    {
+        DbReadOpsMetric.Inc();
+        return RunDbCommand(() => _db.GetGuidebookReportsAsync(status, page, beforeId, limit, cancel));
+    }
+
+    public Task<bool> DecideGuidebookReportAsync(int id, string status, string? reply, Guid? handledByUserId, string? handledByName,
+        DateTime handledAt, CancellationToken cancel = default)
+    {
+        DbWriteOpsMetric.Inc();
+        return RunDbCommand(() => _db.DecideGuidebookReportAsync(id, status, reply, handledByUserId, handledByName, handledAt, cancel));
+    }
+
+    public Task<List<WGGuideReport>> GetGuidebookUnseenRepliesAsync(Guid userId, int limit, CancellationToken cancel = default)
+    {
+        DbReadOpsMetric.Inc();
+        return RunDbCommand(() => _db.GetGuidebookUnseenRepliesAsync(userId, limit, cancel));
+    }
+
+    public Task<int> MarkGuidebookRepliesSeenAsync(Guid userId, IReadOnlyCollection<int> ids, CancellationToken cancel = default)
+    {
+        DbWriteOpsMetric.Inc();
+        return RunDbCommand(() => _db.MarkGuidebookRepliesSeenAsync(userId, ids, cancel));
+    }
+
+    public Task<Dictionary<string, int>> GetGuidebookOpenReportCountsAsync(string? page = null, CancellationToken cancel = default)
+    {
+        DbReadOpsMetric.Inc();
+        return RunDbCommand(() => _db.GetGuidebookOpenReportCountsAsync(page, cancel));
     }
 }
