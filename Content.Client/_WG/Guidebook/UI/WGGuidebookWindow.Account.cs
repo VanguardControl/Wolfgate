@@ -198,15 +198,8 @@ public sealed partial class WGGuidebookWindow
         UpdateAccountStar();
         UpdateTreeStars();
 
-        foreach (var child in _accountSidebarRows.Children.ToArray())
-        {
-            child.Dispose();
-        }
-
-        foreach (var child in HomeFavorites.Children.ToArray())
-        {
-            child.Dispose();
-        }
+        _accountSidebarRows.RemoveAllChildren();
+        HomeFavorites.RemoveAllChildren();
 
         var favorites = _account.Data?.Favorites ?? new List<string>();
         var shown = new List<(string Id, GuideEntry Entry)>();
@@ -260,10 +253,7 @@ public sealed partial class WGGuidebookWindow
     /// <summary>Lists up to <see cref="HomeChangedLimit"/> New and Updated pages on the home page, Updated first.</summary>
     private void UpdateAccountChanged()
     {
-        foreach (var child in HomeChanged.Children.ToArray())
-        {
-            child.Dispose();
-        }
+        HomeChanged.RemoveAllChildren();
 
         var marked = new List<(string Id, WGGuideMark Mark, string Name, GuideEntry Entry)>();
         foreach (var (id, mark) in _account.Marked())
