@@ -47,7 +47,7 @@ public abstract partial class ServerDbBase
         catch (DbUpdateException)
         {
             // Another server made the row first.
-            ctx.Entry(entry).State = EntityState.Detached;
+            ctx.Entry(entry).State = Microsoft.EntityFrameworkCore.EntityState.Detached;
             await Update();
         }
     }
@@ -90,7 +90,7 @@ public abstract partial class ServerDbBase
             catch (DbUpdateException)
             {
                 // Another server made the row first; add to it instead.
-                ctx.Entry(row).State = EntityState.Detached;
+                ctx.Entry(row).State = Microsoft.EntityFrameworkCore.EntityState.Detached;
                 await Update();
             }
         }
@@ -149,7 +149,7 @@ public abstract partial class ServerDbBase
             catch (DbUpdateException)
             {
                 // Another server made the row first; add to it instead.
-                ctx.Entry(row).State = EntityState.Detached;
+                ctx.Entry(row).State = Microsoft.EntityFrameworkCore.EntityState.Detached;
                 await Update();
             }
         }
@@ -212,7 +212,7 @@ public abstract partial class ServerDbBase
         catch (DbUpdateException)
         {
             // The same player voted from another server in the meantime; the later vote wins.
-            ctx.Entry(row).State = EntityState.Detached;
+            ctx.Entry(row).State = Microsoft.EntityFrameworkCore.EntityState.Detached;
             await Update();
         }
     }
