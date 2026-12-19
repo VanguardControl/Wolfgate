@@ -584,7 +584,7 @@ claim is held where its buoys went); everything that runs an objective reads `Ob
 
 ### Guidebook
 
-- [`Resources/ServerInfo/_WG/Contracts/Guidebook/Contracts.xml`](../../../Resources/ServerInfo/_WG/Contracts/Guidebook/Contracts.xml)
+- [`Resources/ServerInfo/_WG/Contracts/Guidebook/Contracts.md`](../../../Resources/ServerInfo/_WG/Contracts/Guidebook/Contracts.md)
 
 ### Docs
 
