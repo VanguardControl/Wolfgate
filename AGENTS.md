@@ -37,8 +37,10 @@ Database migrations stay in `Content.Server.Database/Migrations` and are named `
 (the hub integration, `*/Symphony` and `*.Symphony.cs`) is the one module outside `_WG`; its paths are listed in
 `Tools/_WG/Ci/modules.yml`.
 
-The markers below were set up to track Wolfgate's edits for Monolith merges, which no longer happen, so this rule
-is under review. Until it changes, CI enforces it as written, and the markers also feed the generated module docs.
+The markers below were set up to track Wolfgate's edits for Monolith merges, which no longer happen. The rule is
+being narrowed to files under the Starlight License or MPL-2.0, where a marker shows which lines are Wolfgate's and
+under the AGPL. Until CI changes, it enforces the rule as written here for every file outside `_WG`. Markers already
+in the tree stay.
 
 Any edit to a file outside `_WG` is non-modular and must be marked with the module it serves:
 
@@ -152,7 +154,7 @@ the Starlight License and others. `Docs/_WG/Contributing/AI_POLICY.md` applies t
 ## Engine traps
 
 - Don't edit `RobustToolbox` from a content branch. It is the Lupine submodule (`Docs/_WG/Engine`): engine changes are
-  server-only patches on its `wolfgate/v295` branch, filed in the engine docket first, and the gitlink moves with a PR.
+  server-only patches on its `wolfgate/v299` branch, filed in the engine docket first, and the gitlink moves with a PR.
 - Client and Shared code is checked against `RobustToolbox/Robust.Shared/ContentPack/Sandbox.yml` at client
   load, and the compiler won't catch a violation. Not allowed: `BinaryWriter`, `EndOfStreamException`,
   `ConditionalWeakTable`, `System.Diagnostics.Process`, a collection expression assigned to a `List<T>`, and

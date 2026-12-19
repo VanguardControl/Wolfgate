@@ -27,7 +27,7 @@ Every feature is a module with a PascalCase name (`Traders`, `ShipPa`, `Tether`)
 
 If you edit a file outside `_WG`, mark it with the module it's for.
 
-We set these markers up to keep Monolith merges easy. We don't merge from Monolith any more, so this rule is under review, but CI still checks it and the module READMEs are built from it. Keep marking edits until it changes.
+We set these markers up to keep Monolith merges easy, and we don't merge from Monolith any more. The rule is being narrowed to files under the Starlight License or MPL-2.0, where a marker shows which lines are ours and under the AGPL. CI still checks every file outside `_WG` until that change lands, so keep marking edits until then. Markers already in the tree stay.
 
 One line:
 
