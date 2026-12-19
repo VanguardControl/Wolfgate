@@ -35,7 +35,7 @@ public sealed partial class WGGuideLayoutSystem : EntitySystem
     private readonly Queue<(WGGuidebookTree Tree, GuideEntry Entry)> _pending = new();
     // By tree, so a window built while another's rows are still queued gets its own icons.
     private readonly HashSet<(WGGuidebookTree Tree, string Id)> _queued = new();
-    private Dictionary<string, string>? _helpers;
+    private Dictionary<string, List<string>>? _helpers;
 
     public override void Initialize()
     {
@@ -124,19 +124,65 @@ public sealed partial class WGGuideLayoutSystem : EntitySystem
     }
 
     /// <summary>
-    /// Works out an entry's icon now: its own or a layout's, then the first entity its page shows, then an entity whose
-    /// guidebook help opens it, then the nearest ancestor in the tree with an icon of its own. Only the first three are
-    /// kept; the ancestor is found again for each tree.
+    /// Works out an entry's icon now: the first usable one of <see cref="Candidates"/>, else the nearest ancestor in the
+    /// tree with a usable icon of its own. Only the entry's own is kept; the ancestor is found again for each tree.
     /// </summary>
     public SpriteSpecifier? Resolve(WGGuidebookTree? tree, GuideEntry entry)
     {
         if (!_icons.TryGetValue(entry.Id, out var own))
         {
-            own = ExplicitIcon(entry.Id, entry) ?? EmbedIcon(entry) ?? HelperIcon(entry.Id);
+            own = FirstUsable(Candidates(entry), IsUsable);
             _icons[entry.Id] = own;
         }
 
         return own ?? AncestorIcon(tree, entry.Id);
+    }
+
+    /// <summary>
+    /// An entry's own icon candidates, best first: its own icon and the layouts', then each entity its page shows, then
+    /// the entities whose guidebook help opens it (first-listed help first, then by ID).
+    /// </summary>
+    public IEnumerable<SpriteSpecifier> Candidates(GuideEntry entry)
+    {
+        foreach (var icon in ExplicitCandidates(entry.Id, entry))
+        {
+            yield return icon;
+        }
+
+        foreach (var embed in _pages.Get(entry).EmbeddedEntities)
+        {
+            if (_proto.HasIndex<EntityPrototype>(embed))
+                yield return new SpriteSpecifier.EntityPrototype(embed);
+        }
+
+        _helpers ??= BuildHelpers();
+        if (!_helpers.TryGetValue(entry.Id, out var helpers))
+            yield break;
+
+        foreach (var helper in helpers)
+        {
+            yield return new SpriteSpecifier.EntityPrototype(helper);
+        }
+    }
+
+    /// <summary>The first candidate <paramref name="usable"/> accepts, or null.</summary>
+    public static SpriteSpecifier? FirstUsable(IEnumerable<SpriteSpecifier> candidates, Func<SpriteSpecifier, bool> usable)
+    {
+        foreach (var candidate in candidates)
+        {
+            if (usable(candidate))
+                return candidate;
+        }
+
+        return null;
+    }
+
+    /// <summary>Whether an icon draws as itself rather than as the engine's error sprite.</summary>
+    public bool IsUsable(SpriteSpecifier icon)
+    {
+        var texture = _sprite.Frame0(icon);
+        return !ReferenceEquals(texture, _sprite.GetFallbackState().Frame0)
+            && !ReferenceEquals(texture, _sprite.GetFallbackTexture());
     }
 
     /// <summary>Forgets every icon found, so the next build looks them up again.</summary>
@@ -163,35 +209,22 @@ public sealed partial class WGGuideLayoutSystem : EntitySystem
         }
     }
 
+    /// <summary>The entry's own icon, else a layout's, whichever is usable first.</summary>
     private SpriteSpecifier? ExplicitIcon(string id, GuideEntry? entry)
     {
+        return FirstUsable(ExplicitCandidates(id, entry), IsUsable);
+    }
+
+    private IEnumerable<SpriteSpecifier> ExplicitCandidates(string id, GuideEntry? entry)
+    {
         if (entry?.Icon is { } own)
-            return own;
+            yield return own;
 
         foreach (var layout in Layouts())
         {
             if (layout.Icons.TryGetValue(id, out var icon))
-                return icon;
+                yield return icon;
         }
-
-        return null;
-    }
-
-    private SpriteSpecifier? EmbedIcon(GuideEntry entry)
-    {
-        foreach (var embed in _pages.Get(entry).EmbeddedEntities)
-        {
-            if (_proto.HasIndex<EntityPrototype>(embed))
-                return new SpriteSpecifier.EntityPrototype(embed);
-        }
-
-        return null;
-    }
-
-    private SpriteSpecifier? HelperIcon(string id)
-    {
-        _helpers ??= BuildHelpers();
-        return _helpers.TryGetValue(id, out var entity) ? new SpriteSpecifier.EntityPrototype(entity) : null;
     }
 
     private SpriteSpecifier? AncestorIcon(WGGuidebookTree? tree, string id)
@@ -213,10 +246,10 @@ public sealed partial class WGGuideLayoutSystem : EntitySystem
         return null;
     }
 
-    /// <summary>Entry ID to the entity prototype whose guidebook help opens it: first-listed help wins, then lowest ID.</summary>
-    private Dictionary<string, string> BuildHelpers()
+    /// <summary>Entry ID to the entity prototypes whose guidebook help opens it: first-listed help first, then by ID.</summary>
+    private Dictionary<string, List<string>> BuildHelpers()
     {
-        var best = new Dictionary<string, (bool First, string Entity)>();
+        var found = new Dictionary<string, List<(bool First, string Entity)>>();
         foreach (var proto in _proto.EnumeratePrototypes<EntityPrototype>())
         {
             if (proto.Abstract || !proto.TryComp<GuideHelpComponent>(out var help, _factory))
@@ -225,18 +258,21 @@ public sealed partial class WGGuideLayoutSystem : EntitySystem
             for (var i = 0; i < help.Guides.Count; i++)
             {
                 var guide = help.Guides[i].Id;
-                var first = i == 0;
-                if (best.TryGetValue(guide, out var held) &&
-                    (held.First && !first || held.First == first && string.CompareOrdinal(held.Entity, proto.ID) <= 0))
-                {
-                    continue;
-                }
+                if (!found.TryGetValue(guide, out var list))
+                    found[guide] = list = new List<(bool First, string Entity)>();
 
-                best[guide] = (first, proto.ID);
+                list.Add((i == 0, proto.ID));
             }
         }
 
-        return best.ToDictionary(p => p.Key, p => p.Value.Entity);
+        return found.ToDictionary(
+            p => p.Key,
+            p => p.Value
+                .OrderByDescending(h => h.First)
+                .ThenBy(h => h.Entity, StringComparer.Ordinal)
+                .Select(h => h.Entity)
+                .Distinct()
+                .ToList());
     }
 
     private void AddIcon(Label label, SpriteSpecifier icon)

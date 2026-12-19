@@ -1,6 +1,6 @@
-  # Playing together
+  # Playing Together
 
-  ## Join codes
+  ## Join Codes
 
   Every session has a six character join code. Find it in the Session tab of the Mapping window, or under Session in Properties. **Copy** copies it. Give it to the people you want; they type it under **Join a session** in the lobby.
 
@@ -20,7 +20,7 @@
 
   You can own one session at a time.
 
-  ## Leaving and coming back
+  ## Leaving and Coming Back
 
   **Leave session** in the Session tab takes you back to the lobby. Save first. You can only come back with the join code.
 
@@ -28,7 +28,7 @@
 
   A session closes as soon as its last member leaves, autosaving first if anything changed. If every member is away it waits 5 minutes before it closes.
 
-  ## Sharing the work
+  ## Sharing the Work
 
   Everyone in a session builds on the same maps and can change anything on them. Each of you has your own undo history, so Ctrl+Z only takes back your own edits. Each of you saves into your own library.
 

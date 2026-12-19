@@ -1,4 +1,4 @@
-# Soups, salads and pasta
+# Soups, Salads and Pasta
 ## Soups
 These are the station's bowl soups, put together on the board. For soups simmered in a pot, see [Soups and stews](WGRecipesSoups).
 <WGRecipeEmbed Kind="Kitchen" Groups="Soup"/>

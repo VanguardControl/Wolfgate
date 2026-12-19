@@ -3,7 +3,7 @@ The writing guide. Each section shows the Markdown, then the result, so this pag
 parses. Anything that breaks shows a red error box here.
 -->
 
-# Writing guide pages
+# Writing Guide Pages
 
 Guide pages are Markdown files under `Resources/ServerInfo`, one per guide entry. A blank line starts a new paragraph. The full rules are in `Docs/_WG/Guidebook/page-format.md`.
 
@@ -34,7 +34,7 @@ A line starting with a dash is a list item, and two dashes make a sub-item:
 
 Every page lists its related pages and the pages that link to it at the bottom. To suggest pages yourself, give the entry a `related:` list in its `guideEntry` prototype.
 
-## Glossary terms
+## Glossary Terms
 
 The first time a page uses a term from the glossary, it is drawn in a softer colour with its definition on hover. Nothing is needed in the page for this. To add a term, add a line to the glossary page in the form it describes at its top.
 

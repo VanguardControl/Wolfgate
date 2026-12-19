@@ -4,7 +4,7 @@
 
   Nobody saw it happen. The debris ring around the star had always blinded long-range sensors. When the light came back, it came from an accretion disk spinning around a black hole. Ships that were near the star at the time were never heard from again.
 
-  ## What changed
+  ## What Changed
 
   - The communications-killing debris ring was swallowed into the disk. Close orbit is now merely deadly instead of impossible.
   - The worlds kept their orbits, but not their weather. [Thrascias](Thrascias) lost its upper storms, [Aerumna](Aerumna) lost its biomass, and the quakes on [Merak](Merak) eased enough to land.

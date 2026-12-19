@@ -28,6 +28,26 @@ public sealed class WGGuidebookCoreTest
         "</Document>\n";
 
     [Test]
+    public void RecentListsOnlyNamedPages()
+    {
+        var recent = new ProtoId<GuideEntryPrototype>[] { "A", "Gone", "B", "A", "Blank", "C", "D" };
+        string? Name(ProtoId<GuideEntryPrototype> id) => id.Id switch
+        {
+            "Gone" => null,
+            "Blank" => null,
+            _ => id.Id,
+        };
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(WGGuidebookWindow.RecentShown(recent, 10, Name).Select(id => id.Id), Is.EqualTo(new[] { "A", "B", "C", "D" }),
+                "a page with nothing to show was listed, or a page twice.");
+            Assert.That(WGGuidebookWindow.RecentShown(recent, 2, Name).Select(id => id.Id), Is.EqualTo(new[] { "A", "B" }),
+                "skipped pages count towards the limit.");
+        });
+    }
+
+    [Test]
     public void SamplePageIsRead()
     {
         var page = new WGGuidePage("Sample", Sample, new Robust.Shared.Utility.ResPath("/Sample.xml"));

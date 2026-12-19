@@ -18,7 +18,7 @@
 
   [color=#9fd3ff]***It should not be there.***[/color]
 
-  ## What has been seen
+  ## What Has Been Seen
 
   *Salvage crew debrief. Three accounts, taken separately.*
 
@@ -42,7 +42,7 @@
 
   [color=#808080]*No reply is on file.*[/color]
 
-  ## Where it comes from
+  ## Where It Comes From
 
   There is a rumour, passed between salvage crews who work deep within [the Coda](WGLoreUnmooring), and never confirmed: a Moon orbiting a fractured planet, *its surface wilting away like petals on a rose.*
 
@@ -60,7 +60,7 @@
 
   "I don't know. [color=#e8482a]**It screamed.**[/color] We tried to turn, but it tore our ship in half. That's all I can remember."
 
-  ## If it finds you
+  ## If It Finds You
 
   Stay out of its marks. Don't let it keep you. It has left ships alone before, once it was *done* with them.
 

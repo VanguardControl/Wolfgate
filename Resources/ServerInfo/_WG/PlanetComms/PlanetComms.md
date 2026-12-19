@@ -7,7 +7,7 @@
     <GuideEntityEmbed Entity="WGMassTransceiverBroken"/>
   </Box>
 
-  ## When a world is dark
+  ## When a World Is Dark
 
   A world is [color=#3fe05a]up[/color] while any mass transceiver on it, from the caverns to orbit, has power and is in one piece. Otherwise it is [color=#ff3030]dark[/color]:
 
@@ -18,7 +18,7 @@
 
   The **crew channel** and **handheld radios** work either way.
 
-  ## Keeping it running
+  ## Keeping It Running
 
   - The transceiver draws 3 kW from the nearest APC. Cut the power, or hit it with an EMP, and the world goes dark.
   - Enough damage from gunfire or explosions wrecks it.

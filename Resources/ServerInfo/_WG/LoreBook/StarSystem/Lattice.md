@@ -14,20 +14,20 @@
 
   Whoever raised them knew the star would fall. Whoever raised them built for it, and then left.
 
-  ## What is known
+  ## What Is Known
 
   - There are six. The charts call them **Alpha**, **Beta**, **Gamma**, **Delta**, **Epsilon** and **Zeta**. They stand on the corners of a hexagon nobody measured out, accurate to the centimetre.
   - Each wears different glyphs. Each sits inside a field that looks very like the one a Scion raises at the end of its song. Nobody likes that.
   - They are armed. Their guns are not ours. They answer whoever fires on them, and they do not miss.
   - The drones are theirs. Near a working anchor they mend it and guard it. Far from one, they forgot what they were for, and now they mend the only fault they can still find: us.
 
-  ## What is not known
+  ## What Is Not Known
 
   - What they are made of. Shards chipped from a pillar's base by a fallen ship became [color=#d070ff]exotic matter[/color]. The same matter is found in the rock past the anchors' reach. Nobody has asked the obvious question in writing.
   - How to make another. Smaller copies can be built from exotic matter. They hold a little. They are not the same.
   - What happens if they all go dark.
 
-  ## From the record
+  ## From the Record
 
   *Lattice survey team, voice log, Delta anchor. The team leader's name has been removed at the family's request.*
 

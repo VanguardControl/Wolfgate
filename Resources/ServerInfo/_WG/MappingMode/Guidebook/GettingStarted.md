@@ -1,4 +1,4 @@
-  # Getting started
+  # Getting Started
 
   ## Lobby
 
@@ -11,7 +11,7 @@
 
   You are in one session at a time. Creating, joining or opening a map takes you out of the one you were in.
 
-  ## What you are
+  ## What You Are
 
   In a session you are a mapping observer. You fly through walls and build with the mapping tools. You can't pick things up, use machines, attack, emote or speak in local chat. Other mappers can't erase, select or move you.
 
@@ -19,7 +19,7 @@
 
   A new map is empty space. Pick a floor in the Tiles tab and click in space to start a grid, or draw a rectangle of floor in Shape mode. Floor laid in space after that joins the nearest grid.
 
-  ## The screen
+  ## The Screen
 
   - **Left**: the palette, with Entities, Tiles and Decals tabs.
   - **Middle**: the view. The mode bar starts bottom left. The quick-select bar runs along the bottom with the cursor readout beside it.
@@ -43,7 +43,7 @@
 
   The Mapping window has five tabs. **Session** holds the join code, members, autosave and Leave session. **Grids** lists your grids. **Reference** previews and places reference grids. **Save** saves and downloads. **Library** lists your maps. The escape menu's **Mapping** entry opens it too.
 
-  ## Moving panels
+  ## Moving Panels
 
   Every docked panel has an **Undock** button that puts it in its own window. Close the window or press **Dock it back** to return it. The window's pop-out button moves it onto another monitor.
 
