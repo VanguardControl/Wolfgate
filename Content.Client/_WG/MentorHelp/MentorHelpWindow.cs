@@ -209,7 +209,7 @@ public sealed class MentorHelpWindow : DefaultWindow
         _tabs.SetTabVisible(1, showQueue);
         _tabs.SetTabVisible(BoardTab, state.IsMentor || state.Staff);
         _tabs.SetTabVisible(ApplicationsTab, state.ApplicationStaff || state.IsMentor && state.Tier == MentorTier.Senior);
-        if (!showQueue || !_tabs.GetTabVisible(_tabs.CurrentTab))
+        if (!_tabs.GetTabVisible(_tabs.CurrentTab))
             _tabs.CurrentTab = 0;
 
         UpdateQueue();
