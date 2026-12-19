@@ -24,7 +24,7 @@ public sealed partial class WGMarketSystem : EntitySystem
     }
 
     private bool Holding(EntityUid loader) => _player.LocalEntity is { } holder
-        && TryComp<TransformComponent>(loader, out var transform) && transform.ParentUid == holder;
+        && TryComp(loader, out TransformComponent? transform) && transform.ParentUid == holder;
 
     private void OnParentChanged(Entity<CartridgeLoaderComponent> ent, ref EntParentChangedMessage args)
     {
