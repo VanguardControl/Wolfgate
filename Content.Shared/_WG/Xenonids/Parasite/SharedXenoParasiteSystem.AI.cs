@@ -44,8 +44,11 @@ public abstract partial class SharedXenoParasiteSystem
         CancelAttach(para);
     }
 
-    /// <summary>Stops an attach the parasite's own AI began, so a player who takes it over infects nobody without choosing to.</summary>
-    private void CancelAttach(EntityUid parasite)
+    /// <summary>
+    /// Stops an attach the parasite itself began: a player who takes it over infects nobody without choosing to, and one
+    /// that is picked up infects nobody from the hand.
+    /// </summary>
+    public void CancelAttach(EntityUid parasite)
     {
         if (!TryComp(parasite, out DoAfterComponent? doAfters))
             return;

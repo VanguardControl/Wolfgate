@@ -1817,13 +1817,16 @@ MIT code, Copyright (c) 2023-2026 RMC-14. Defender crest by SabreML based on ale
 
 - [`Content.Client/Input/ContentContexts.cs`](../../../Content.Client/Input/ContentContexts.cs): RMC's resist key and the xenonid input context xeno mobs use
 - [`Content.Client/Options/UI/Tabs/KeyRebindTab.xaml.cs`](../../../Content.Client/Options/UI/Tabs/KeyRebindTab.xaml.cs): RMC's xeno keys
-- [`Content.Client/Weapons/Melee/MeleeWeaponSystem.cs`](../../../Content.Client/Weapons/Melee/MeleeWeaponSystem.cs): xeno wide swing calls it
+- [`Content.Client/Weapons/Melee/MeleeWeaponSystem.cs`](../../../Content.Client/Weapons/Melee/MeleeWeaponSystem.cs)
+  - a hive's wide swings spare wild xenos
+  - xeno wide swing calls it
+  - what a hive's wide swing spares goes last, so it takes no target's place
 - [`Content.Server/Chat/Systems/ChatSystem.cs`](../../Chat/Systems/ChatSystem.cs): a xeno's radio prefix sends the message to its hive instead
 - [`Content.Server/NPC/Systems/NPCSteeringSystem.Context.cs`](../../NPC/Systems/NPCSteeringSystem.Context.cs): one that climbs or smashes its way settles too, or it sways in and out of reach and never starts
 - [`Content.Server/NPC/Systems/NPCSteeringSystem.Obstacles.cs`](../../NPC/Systems/NPCSteeringSystem.Obstacles.cs)
   - what can't be climbed, such as a wired barricade, is smashed below
   - a climb turned down as it starts is smashed instead, from the next update
-  - the blow that cleared the way ends the smash, though the weapon is still cooling
+  - with nothing left in the way the smash is over, whoever cleared it
 - [`Content.Server/NPC/Systems/NPCUtilitySystem.cs`](../../NPC/Systems/NPCUtilitySystem.cs)
   - AI facehuggers pick hosts they can still infect
   - wild xenos leave nested hosts alone
@@ -1840,7 +1843,7 @@ MIT code, Copyright (c) 2023-2026 RMC-14. Defender crest by SabreML based on ale
 - [`Content.Shared/Weapons/Melee/MeleeWeaponComponent.cs`](../../../Content.Shared/Weapons/Melee/MeleeWeaponComponent.cs): xeno wide swing; the wide-swing key does a heavy attack with this weapon
 - [`Content.Shared/Weapons/Melee/SharedMeleeWeaponSystem.cs`](../../../Content.Shared/Weapons/Melee/SharedMeleeWeaponSystem.cs)
   - a hive's wide swings spare wild xenos
-  - a hive's wide swing passes over wild xenos; a light attack still hits one
+  - a hive's wide swing passes over wild xenos, which take up none of its targets; a light attack still hits one
   - a swing that met only wild xenos sounds like a miss
 - [`Content.Shared/Weapons/Ranged/Components/TargetedProjectileComponent.cs`](../../../Content.Shared/Weapons/Ranged/Components/TargetedProjectileComponent.cs): the xeno projectile system sets the target of its shots
 - [`Resources/keybinds.yml`](../../../Resources/keybinds.yml): RMC's xeno wide swing, xeno rest and resist keys

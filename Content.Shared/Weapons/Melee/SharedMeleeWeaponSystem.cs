@@ -702,6 +702,9 @@ public abstract partial class SharedMeleeWeaponSystem : EntitySystem
             return true;
         }
 
+        // WOLFGATE(Xenonids): a hive's wide swing passes over wild xenos, which take up none of its targets; a light attack still hits one
+        var wgSpared = entities.RemoveAll(hit => _wgXeno.SparesWild(user, hit)) > 0;
+
         // Naughty input
         if (entities.Count > MaxTargets)
         {
@@ -726,9 +729,6 @@ public abstract partial class SharedMeleeWeaponSystem : EntitySystem
             // Bad input
             entities.RemoveAt(i);
         }
-
-        // WOLFGATE(Xenonids): a hive's wide swing passes over wild xenos; a light attack still hits one
-        var wgSpared = entities.RemoveAll(hit => _wgXeno.SparesWild(user, hit)) > 0;
 
         var targets = new List<EntityUid>();
         var damageQuery = GetEntityQuery<DamageableComponent>();

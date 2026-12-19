@@ -123,6 +123,28 @@ public sealed class WGFeedbackBatch1218XenoCallsTest : WolfmedGameTest
             "The attach went on after a player took the parasite over.");
     }
 
+    /// <summary>A parasite picked up while it climbs onto a host doesn't infect them from the hand.</summary>
+    [Test]
+    public async Task PickingUpAParasiteStopsItsAttachTest()
+    {
+        var map = await Floor(4);
+        EntityUid human = default;
+
+        await Server.WaitAssertion(() =>
+        {
+            human = SEntMan.SpawnEntity("MobHuman", At(map, 1));
+            Assert.That(SEntMan.System<SharedStunSystem>().TryParalyze(human, TimeSpan.FromMinutes(2), true), "The host didn't go down.");
+            var parasite = SEntMan.SpawnEntity(Parasite, At(map, 1));
+            Assert.That(SEntMan.System<SharedXenoParasiteSystem>().TryAttach((parasite, SEntMan.GetComponent<XenoParasiteComponent>(parasite)), human),
+                "The parasite didn't start to attach.");
+            var drone = SEntMan.SpawnEntity("CMXenoDrone", At(map, 1));
+            Assert.That(SEntMan.System<SharedHandsSystem>().TryPickupAnyHand(drone, parasite, checkActionBlocker: false),
+                "The drone didn't pick the parasite up.");
+        });
+        Assert.That(await Until(() => SEntMan.GetComponent<InfectableComponent>(human).BeingInfected, 3f), Is.False,
+            "The parasite infected the host from the drone's hand.");
+    }
+
     /// <summary>#2271: a hive's wide swing and area abilities spare a wild xeno; an attack aimed at it lands.</summary>
     [Test]
     public async Task HiveSparesWildXenosTest()
@@ -160,6 +182,13 @@ public sealed class WGFeedbackBatch1218XenoCallsTest : WolfmedGameTest
             claws.NextAttack = SGameTiming.CurTime;
             Assert.That(melee.AttemptLightAttack(drone, drone, claws, wild), "The drone didn't claw.");
             Assert.That(Hurt(wild), Is.GreaterThan(FixedPoint2.Zero), "A blow aimed at the wild xeno did nothing.");
+
+            // As many as one swing can hit, after a wild xeno that mustn't count as one of them.
+            var crowd = Enumerable.Range(0, SharedMeleeWeaponSystem.MaxTargets)
+                .Select(_ => SEntMan.SpawnEntity("MobHuman", At(map, 1))).ToList();
+            claws.NextAttack = SGameTiming.CurTime;
+            Assert.That(melee.AttemptHeavyAttack(drone, drone, claws, crowd.Prepend(wild).ToList(), At(map, 1)), "The drone didn't swing at the crowd.");
+            Assert.That(crowd.Count(uid => Hurt(uid) > FixedPoint2.Zero), Is.EqualTo(crowd.Count), "The wild xeno took a target's place.");
         });
     }
 
@@ -196,12 +225,21 @@ public sealed class WGFeedbackBatch1218XenoCallsTest : WolfmedGameTest
         PathfindingBreadcrumbFlag Flags(EntityCoordinates at) =>
             SEntMan.System<PathfindingSystem>().GetPoly(at)?.Data.Flags ?? PathfindingBreadcrumbFlag.None;
         var edge = new EntityCoordinates(map.Grid, 2.5f, 0.06f);
+        var stacked = new EntityCoordinates(map.Grid, 7.5f, 0.06f);
 
         await Server.WaitPost(() =>
         {
             barricade = SEntMan.SpawnEntity("CMBarricadeMetal", At(map, 2));
             SEntMan.SpawnEntity("WGMachineAutodoc", At(map, 4));
             SEntMan.SpawnEntity("Table", At(map, 6));
+
+            // One wired barricade between two bare ones, all with the same collision.
+            SEntMan.SpawnEntity("CMBarricadeMetal", At(map, 7));
+            var wired = SEntMan.SpawnEntity("CMBarricadeMetal", At(map, 7));
+            SEntMan.SpawnEntity("CMBarricadeMetal", At(map, 7));
+#pragma warning disable RA0002 // Wired as a finished roll of wire does it.
+            SEntMan.GetComponent<BarbedComponent>(wired).IsBarbed = true;
+#pragma warning restore RA0002
         });
         await RunSeconds(2);
 
@@ -210,6 +248,7 @@ public sealed class WGFeedbackBatch1218XenoCallsTest : WolfmedGameTest
             Assert.That(Flags(edge) & PathfindingBreadcrumbFlag.Climb, Is.Not.EqualTo(PathfindingBreadcrumbFlag.None), "A bare barricade can't be climbed.");
             Assert.That(Flags(At(map, 6)) & PathfindingBreadcrumbFlag.Climb, Is.Not.EqualTo(PathfindingBreadcrumbFlag.None), "A table can't be climbed.");
             Assert.That(Flags(At(map, 4)) & PathfindingBreadcrumbFlag.Climb, Is.EqualTo(PathfindingBreadcrumbFlag.None), "Paths lead over an autodoc.");
+            Assert.That(Flags(stacked) & PathfindingBreadcrumbFlag.Climb, Is.EqualTo(PathfindingBreadcrumbFlag.None), "A bare barricade hides the wired one beside it.");
 
             var wild = SEntMan.SpawnEntity("WGXenoDroneWild", At(map, 0));
             var steering = new NPCSteeringComponent { Flags = PathFlags.Climbing | PathFlags.Smashing };

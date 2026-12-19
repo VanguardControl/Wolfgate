@@ -627,7 +627,14 @@ public sealed partial class PathfindingSystem
 
                             // If entity doesn't intersect this node (e.g. thindows) then ignore it.
                             if (!colliding)
+                            // WOLFGATE(NpcNav) START: one that adds no collision to what is already here may still bar the way over
+                            //     continue;
+                            {
+                                if (climbable == true && WgBarsClimb(ent, xform, fixtures, localPos))
+                                    climbable = false;
                                 continue;
+                            }
+                            // WOLFGATE END
 
                             // WOLFGATE(Numob): one solid thing that is not a loose crate rules out shoving
                             movable = (movable ?? true) && IsShovable(ent, xform);

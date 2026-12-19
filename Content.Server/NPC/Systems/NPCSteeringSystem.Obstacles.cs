@@ -190,8 +190,8 @@ public sealed partial class NPCSteeringSystem
             // Try smashing obstacles.
             else if ((component.Flags & PathFlags.Smashing) != 0x0)
             {
-                // WOLFGATE(Xenonids) START: the blow that cleared the way ends the smash, though the weapon is still cooling
-                if (obstacleEnts.Count == 0 && _melee.TryGetWeapon(uid, out _, out var wgCooling) && wgCooling.NextAttack > _timing.CurTime)
+                // WOLFGATE(Xenonids) START: with nothing left in the way the smash is over, whoever cleared it
+                if (obstacleEnts.Count == 0)
                     return SteeringObstacleStatus.Completed;
                 // WOLFGATE END
 

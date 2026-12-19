@@ -37,6 +37,7 @@ An NPC that can both climb and smash pays the climb's price for what it can clim
   - whether everything solid at this point can be climbed
   - door, access and climb flags belong to the points an entity covers, not every later point in the tile
   - a fixture thinner than a sample cell can miss every sample point, so it blocks the cells it overlaps
+  - one that adds no collision to what is already here may still bar the way over
   - a window on a table, barbed wire or an autodoc is no way over
   - set once everything solid here has been seen
 

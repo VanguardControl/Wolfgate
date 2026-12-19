@@ -25,6 +25,7 @@ public sealed partial class WGParasiteAISystem : EntitySystem
     [Dependency] private MobStateSystem _mobState = default!;
     [Dependency] private SharedContainerSystem _container = default!;
     [Dependency] private SharedTransformSystem _transform = default!;
+    [Dependency] private SharedXenoParasiteSystem _parasites = default!;
     [Dependency] private IGameTiming _timing = default!;
 
     private static readonly TimeSpan ScanInterval = TimeSpan.FromSeconds(1);
@@ -121,6 +122,7 @@ public sealed partial class WGParasiteAISystem : EntitySystem
     private void OnInserted(Entity<WGParasiteAIComponent> ent, ref EntGotInsertedIntoContainerMessage args)
     {
         RemComp<HTNComponent>(ent);
+        _parasites.CancelAttach(ent);
     }
 
     private void OnRemoved(Entity<WGParasiteAIComponent> ent, ref EntGotRemovedFromContainerMessage args)
