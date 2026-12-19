@@ -7,11 +7,18 @@ page, clickable breadcrumbs, a recent-pages list and cached page data that searc
 read from. Lore pages still open in the Lore Book.
 
 Players who want the old window set `wg.guidebook.classic` (client, saved) to true; it takes effect at the next lobby
-or round. An uploaded file at `/Uploaded/guidebook/<EntryId>.xml` replaces that entry's text for every client.
+or round. An uploaded file at `/Uploaded/guidebook/<EntryId>.md` (`.xml` while the entry's own page is still `.xml`)
+replaces that entry's text for every client.
+
+Pages are guide Markdown (`.md`), described in `Docs/_WG/Guidebook/page-format.md`. Where a page file is read,
+`WGGuidePageSource` turns a `.md` page into the old document markup through `WGGuideMarkdown.ToDocument`, and the stock
+parser takes it from there; the path's extension decides, never the content. `python Tools/_WG/Guidebook/pages_md.py`
+converts old `.xml` pages (`--verify`, `--convert`, `--all`, `--check`) and writes the test vectors (`--vectors`).
 
 Entry points: `WGGuidebookWindow` (`Content.Client/_WG/Guidebook/UI`), `WGGuidebookTree`, `WGGuidebookPages` (the page
 data service), the controller partial `GuidebookUIController.Guidebook.cs`, `GuideEntry.Guidebook.cs` (`icon`,
-`related` and `keywords` on guide entries) and `WGGuidebookCVars`.
+`related` and `keywords` on guide entries), `WGGuidebookCVars`, and `WGGuideMarkdown` and `WGGuidePageSource`
+(`Content.Shared/_WG/Guidebook/Markdown`).
 
 ## Design notes
 
@@ -124,8 +131,9 @@ invalidated.
 **Page data.** `WGGuidebookPages` is a client `EntitySystem`: `IoCManager.Resolve<IEntityManager>().System<WGGuidebookPages>()`,
 or `[Dependency]` in another system, or `client.System<WGGuidebookPages>()` in a test.
 
-- `WGGuidePage Get(GuideEntry entry)`: the entry's page, read once and kept. An uploaded file at `UploadPath(id)`
-  (`/Uploaded/guidebook/<EntryId>.xml`) wins over `entry.Text`; a newly uploaded file is picked up on the next `Get`.
+- `WGGuidePage Get(GuideEntry entry)`: the entry's page, read once and kept. An uploaded file at `UploadPath(entry)`
+  (`/Uploaded/guidebook/<EntryId>.md`, or `.xml` for an `.xml` page) wins over `entry.Text`; a newly uploaded file is
+  picked up on the next `Get`.
 - `bool TryGet(ProtoId<GuideEntryPrototype> id, out WGGuidePage? page)`: the same by ID.
 - `void Invalidate()` / `void Invalidate(ProtoId<GuideEntryPrototype> id)`: drop kept pages, such as after an upload
   changes a file (the engine raises no event for that). A guide entry prototype reload invalidates everything.
@@ -137,9 +145,10 @@ or `[Dependency]` in another system, or `client.System<WGGuidebookPages>()` in a
 | Member | Type | Holds |
 |---|---|---|
 | `Id` | `ProtoId<GuideEntryPrototype>` | the entry |
-| `Text` | `string` | raw markup |
+| `Text` | `string` | document markup: the stored text, transpiled first for a `.md` page |
+| `Stored` | `string` | the text as stored in the file |
 | `Source`, `Uploaded`, `Missing` | `ResPath`, `bool`, `bool` | where it came from; `Missing` means unreadable and empty |
-| `Hash`, `HashHex` | `ulong`, `string` | FNV-1a 64 of `Text`, stable across sessions; 16 hex digits |
+| `Hash`, `HashHex` | `ulong`, `string` | FNV-1a 64 of `Stored`, stable across sessions; 16 hex digits |
 | `PlainText` | `string` | words only: comments, XML and markup tags, heading and list marks stripped, link text kept |
 | `Headings` | `IReadOnlyList<WGGuideHeading>` | `Level` (1 to 3), `Text`, `Slug` (unique on the page: `core-rules`, `core-rules-2`) |
 | `Links` | `IReadOnlyList<WGGuideLink>` | every `textlink` and `lorelink`: `Target`, `Text`, `Lore` |
@@ -253,6 +262,8 @@ A bad parameter is a 400 `{ "error": "bad_request", "message" }`.
 - [`Content.Shared/_WG/Guidebook/Editing/WGGuideLineDiff.cs`](../../../Content.Shared/_WG/Guidebook/Editing/WGGuideLineDiff.cs)
 - [`Content.Shared/_WG/Guidebook/Editing/WGGuideTextHash.cs`](../../../Content.Shared/_WG/Guidebook/Editing/WGGuideTextHash.cs)
 - [`Content.Shared/_WG/Guidebook/GuideEntry.Guidebook.cs`](../../../Content.Shared/_WG/Guidebook/GuideEntry.Guidebook.cs)
+- [`Content.Shared/_WG/Guidebook/Markdown/WGGuideMarkdown.cs`](../../../Content.Shared/_WG/Guidebook/Markdown/WGGuideMarkdown.cs)
+- [`Content.Shared/_WG/Guidebook/Markdown/WGGuidePageSource.cs`](../../../Content.Shared/_WG/Guidebook/Markdown/WGGuidePageSource.cs)
 - [`Content.Shared/_WG/Guidebook/Signals/WGGuideReportMessages.cs`](../../../Content.Shared/_WG/Guidebook/Signals/WGGuideReportMessages.cs)
 - [`Content.Shared/_WG/Guidebook/Signals/WGGuideReportRules.cs`](../../../Content.Shared/_WG/Guidebook/Signals/WGGuideReportRules.cs)
 - [`Content.Shared/_WG/Guidebook/Signals/WGGuideSignalMessages.cs`](../../../Content.Shared/_WG/Guidebook/Signals/WGGuideSignalMessages.cs)
@@ -333,10 +344,16 @@ A bad parameter is a 400 `{ "error": "bad_request", "message" }`.
 - [`Content.IntegrationTests/Tests/_WG/Guidebook/WGGuidebookEditingTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Guidebook/WGGuidebookEditingTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Guidebook/WGGuidebookLayoutTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Guidebook/WGGuidebookLayoutTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Guidebook/WGGuidebookLinksTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Guidebook/WGGuidebookLinksTest.cs)
+- [`Content.IntegrationTests/Tests/_WG/Guidebook/WGGuidebookMarkdownTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Guidebook/WGGuidebookMarkdownTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Guidebook/WGGuidebookReportsTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Guidebook/WGGuidebookReportsTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Guidebook/WGGuidebookSearchTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Guidebook/WGGuidebookSearchTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Guidebook/WGGuidebookSettingsTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Guidebook/WGGuidebookSettingsTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Guidebook/WGGuidebookSignalsTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Guidebook/WGGuidebookSignalsTest.cs)
+
+### Unit tests
+
+- [`Content.Tests/_WG/Guidebook/WGGuideMarkdownTest.cs`](../../../Content.Tests/_WG/Guidebook/WGGuideMarkdownTest.cs)
+- [`Content.Tests/_WG/Guidebook/WGGuideMarkdownVectors.cs`](../../../Content.Tests/_WG/Guidebook/WGGuideMarkdownVectors.cs)
 
 ### Prototypes
 
@@ -360,15 +377,26 @@ A bad parameter is a 400 `{ "error": "bad_request", "message" }`.
 
 ### Guidebook
 
-- [`Resources/ServerInfo/_WG/Guidebook/Glossary.xml`](../../../Resources/ServerInfo/_WG/Guidebook/Glossary.xml)
-- [`Resources/ServerInfo/_WG/Guidebook/Sections/Character.xml`](../../../Resources/ServerInfo/_WG/Guidebook/Sections/Character.xml)
-- [`Resources/ServerInfo/_WG/Guidebook/Sections/Combat.xml`](../../../Resources/ServerInfo/_WG/Guidebook/Sections/Combat.xml)
-- [`Resources/ServerInfo/_WG/Guidebook/Sections/Earning.xml`](../../../Resources/ServerInfo/_WG/Guidebook/Sections/Earning.xml)
-- [`Resources/ServerInfo/_WG/Guidebook/Sections/Ships.xml`](../../../Resources/ServerInfo/_WG/Guidebook/Sections/Ships.xml)
-- [`Resources/ServerInfo/_WG/Guidebook/WritingPages.xml`](../../../Resources/ServerInfo/_WG/Guidebook/WritingPages.xml)
+- [`Resources/ServerInfo/_WG/Guidebook/Glossary.md`](../../../Resources/ServerInfo/_WG/Guidebook/Glossary.md)
+- [`Resources/ServerInfo/_WG/Guidebook/Sections/Character.md`](../../../Resources/ServerInfo/_WG/Guidebook/Sections/Character.md)
+- [`Resources/ServerInfo/_WG/Guidebook/Sections/Combat.md`](../../../Resources/ServerInfo/_WG/Guidebook/Sections/Combat.md)
+- [`Resources/ServerInfo/_WG/Guidebook/Sections/Earning.md`](../../../Resources/ServerInfo/_WG/Guidebook/Sections/Earning.md)
+- [`Resources/ServerInfo/_WG/Guidebook/Sections/Ships.md`](../../../Resources/ServerInfo/_WG/Guidebook/Sections/Ships.md)
+- [`Resources/ServerInfo/_WG/Guidebook/WritingPages.md`](../../../Resources/ServerInfo/_WG/Guidebook/WritingPages.md)
+
+### Tools
+
+- [`Tools/_WG/Guidebook/pages_md.py`](../../../Tools/_WG/Guidebook/pages_md.py)
+- [`Tools/_WG/Guidebook/vectors.json`](../../../Tools/_WG/Guidebook/vectors.json)
+
+### Docs
+
+- [`Docs/_WG/Guidebook/page-format.md`](../../../Docs/_WG/Guidebook/page-format.md)
 
 ## Non-modular edits
 
+- [`Content.Client/Guidebook/Controls/GuidebookWindow.xaml.cs`](../../../Content.Client/Guidebook/Controls/GuidebookWindow.xaml.cs): Markdown pages
+- [`Content.Client/Guidebook/DocumentParsingManager.cs`](../../../Content.Client/Guidebook/DocumentParsingManager.cs): Markdown pages
 - [`Content.Client/Guidebook/Richtext/TextLinkTag.cs`](../../../Content.Client/Guidebook/Richtext/TextLinkTag.cs)
   - supplies a link's hover preview: the label and its link target
   - hover preview of the linked page
@@ -381,33 +409,83 @@ A bad parameter is a 400 `{ "error": "bad_request", "message" }`.
   - toggles the Wolfgate window when it is the one in use
   - opens the Wolfgate window when it is the one in use
   - closes the Wolfgate window when it is the one in use
+- [`Content.IntegrationTests/Tests/Guidebook/GuideEntryPrototypeTests.cs`](../../../Content.IntegrationTests/Tests/Guidebook/GuideEntryPrototypeTests.cs): Markdown pages
 - [`Content.Server.Database/Model.cs`](../../../Content.Server.Database/Model.cs)
   - players' guidebook settings, page totals, visits, ratings, page reports and suggested edits
   - one row per player, per day and page, per day and term, and per player and page; visit and report lookups
 - [`Content.Shared/Administration/AdminFlags.cs`](../../../Content.Shared/Administration/AdminFlags.cs): guidebook editor flag
 - [`Resources/keybinds.yml`](../../../Resources/keybinds.yml): guide for the hovered or held thing, beside F1 for admin help
-- [`Resources/Prototypes/_Mono/Guidebook/gunnery.yml`](../../../Resources/Prototypes/_Mono/Guidebook/gunnery.yml): an everyday word, so mentions of it don't link here
-- [`Resources/Prototypes/_Mono/Guidebook/misc.yml`](../../../Resources/Prototypes/_Mono/Guidebook/misc.yml): these pages sit in the guidebook's Wolfgate sections
-- [`Resources/Prototypes/_NF/Guidebook/nf14.yml`](../../../Resources/Prototypes/_NF/Guidebook/nf14.yml): these pages sit in New Player and the guidebook's Wolfgate sections
-- [`Resources/Prototypes/Guidebook/chemicals.yml`](../../../Resources/Prototypes/Guidebook/chemicals.yml): an everyday word, so mentions of it don't link here
-- [`Resources/Prototypes/Guidebook/command.yml`](../../../Resources/Prototypes/Guidebook/command.yml): an everyday word, so mentions of it don't link here
-- [`Resources/Prototypes/Guidebook/engineering.yml`](../../../Resources/Prototypes/Guidebook/engineering.yml): an everyday word, so mentions of it don't link here
-- [`Resources/Prototypes/Guidebook/medical.yml`](../../../Resources/Prototypes/Guidebook/medical.yml): an everyday word, so mentions of it don't link here
+- [`Resources/Prototypes/_CE/Guidebook/flight.yml`](../../../Resources/Prototypes/_CE/Guidebook/flight.yml): Markdown page
+- [`Resources/Prototypes/_DV/Guidebook/species.yml`](../../../Resources/Prototypes/_DV/Guidebook/species.yml): Markdown page
+- [`Resources/Prototypes/_FarHorizons/Guidebook/engineering.yml`](../../../Resources/Prototypes/_FarHorizons/Guidebook/engineering.yml): Markdown page
+- [`Resources/Prototypes/_Goobstation/Guidebook/engineering.yml`](../../../Resources/Prototypes/_Goobstation/Guidebook/engineering.yml): Markdown page
+- [`Resources/Prototypes/_Mono/Guidebook/basics.yml`](../../../Resources/Prototypes/_Mono/Guidebook/basics.yml): Markdown page
+- [`Resources/Prototypes/_Mono/Guidebook/creatures.yml`](../../../Resources/Prototypes/_Mono/Guidebook/creatures.yml): Markdown page
+- [`Resources/Prototypes/_Mono/Guidebook/economy.yml`](../../../Resources/Prototypes/_Mono/Guidebook/economy.yml): Markdown page
+- [`Resources/Prototypes/_Mono/Guidebook/factions.yml`](../../../Resources/Prototypes/_Mono/Guidebook/factions.yml): Markdown page
+- [`Resources/Prototypes/_Mono/Guidebook/gunnery.yml`](../../../Resources/Prototypes/_Mono/Guidebook/gunnery.yml)
+  - Markdown page
+  - an everyday word, so mentions of it don't link here
+- [`Resources/Prototypes/_Mono/Guidebook/lore.yml`](../../../Resources/Prototypes/_Mono/Guidebook/lore.yml): Markdown page
+- [`Resources/Prototypes/_Mono/Guidebook/mechs.yml`](../../../Resources/Prototypes/_Mono/Guidebook/mechs.yml): Markdown page
+- [`Resources/Prototypes/_Mono/Guidebook/misc.yml`](../../../Resources/Prototypes/_Mono/Guidebook/misc.yml)
+  - Markdown page
+  - these pages sit in the guidebook's Wolfgate sections
+- [`Resources/Prototypes/_Mono/Guidebook/rules.yml`](../../../Resources/Prototypes/_Mono/Guidebook/rules.yml): Markdown page
+- [`Resources/Prototypes/_Mono/Guidebook/shipyard.yml`](../../../Resources/Prototypes/_Mono/Guidebook/shipyard.yml): Markdown page
+- [`Resources/Prototypes/_Mono/Guidebook/starsystem.yml`](../../../Resources/Prototypes/_Mono/Guidebook/starsystem.yml): Markdown page
+- [`Resources/Prototypes/_NF/Guidebook/engineering.yml`](../../../Resources/Prototypes/_NF/Guidebook/engineering.yml): Markdown page
+- [`Resources/Prototypes/_NF/Guidebook/expeditions.yml`](../../../Resources/Prototypes/_NF/Guidebook/expeditions.yml): Markdown page
+- [`Resources/Prototypes/_NF/Guidebook/medical.yml`](../../../Resources/Prototypes/_NF/Guidebook/medical.yml): Markdown page
+- [`Resources/Prototypes/_NF/Guidebook/nf14.yml`](../../../Resources/Prototypes/_NF/Guidebook/nf14.yml)
+  - Markdown page
+  - these pages sit in New Player and the guidebook's Wolfgate sections
+- [`Resources/Prototypes/_NF/Guidebook/references.yml`](../../../Resources/Prototypes/_NF/Guidebook/references.yml): Markdown page
+- [`Resources/Prototypes/_NF/Guidebook/rules.yml`](../../../Resources/Prototypes/_NF/Guidebook/rules.yml): Markdown page
+- [`Resources/Prototypes/_NF/Guidebook/species.yml`](../../../Resources/Prototypes/_NF/Guidebook/species.yml): Markdown page
+- [`Resources/Prototypes/_NF/Guidebook/starting_gear.yml`](../../../Resources/Prototypes/_NF/Guidebook/starting_gear.yml): Markdown page
+- [`Resources/Prototypes/Guidebook/antagonist.yml`](../../../Resources/Prototypes/Guidebook/antagonist.yml): Markdown page
+- [`Resources/Prototypes/Guidebook/cargo.yml`](../../../Resources/Prototypes/Guidebook/cargo.yml): Markdown page
+- [`Resources/Prototypes/Guidebook/chemicals.yml`](../../../Resources/Prototypes/Guidebook/chemicals.yml)
+  - Markdown page
+  - an everyday word, so mentions of it don't link here
+- [`Resources/Prototypes/Guidebook/command.yml`](../../../Resources/Prototypes/Guidebook/command.yml)
+  - an everyday word, so mentions of it don't link here
+  - Markdown page
+- [`Resources/Prototypes/Guidebook/engineering.yml`](../../../Resources/Prototypes/Guidebook/engineering.yml)
+  - an everyday word, so mentions of it don't link here
+  - Markdown page
+- [`Resources/Prototypes/Guidebook/medical.yml`](../../../Resources/Prototypes/Guidebook/medical.yml)
+  - an everyday word, so mentions of it don't link here
+  - Markdown page
 - [`Resources/Prototypes/Guidebook/newplayer.yml`](../../../Resources/Prototypes/Guidebook/newplayer.yml)
+  - Markdown page
   - the beginner guide and Monolith basics lead New Player
   - New Player holds the first-day pages; character pages sit in Your character
   - an everyday word, so mentions of it don't link here
   - these pages sit beside it in the Your character section
 - [`Resources/Prototypes/Guidebook/references.yml`](../../../Resources/Prototypes/Guidebook/references.yml)
+  - Markdown page
   - listed after Medical Recipes
   - the glossary and the page-writing guide are reference pages
   - an everyday word, so mentions of it don't link here
-- [`Resources/Prototypes/Guidebook/science.yml`](../../../Resources/Prototypes/Guidebook/science.yml): an everyday word, so mentions of it don't link here
-- [`Resources/Prototypes/Guidebook/service.yml`](../../../Resources/Prototypes/Guidebook/service.yml): an everyday word, so mentions of it don't link here
+- [`Resources/Prototypes/Guidebook/rules.yml`](../../../Resources/Prototypes/Guidebook/rules.yml): Markdown page
+- [`Resources/Prototypes/Guidebook/science.yml`](../../../Resources/Prototypes/Guidebook/science.yml)
+  - an everyday word, so mentions of it don't link here
+  - Markdown page
+- [`Resources/Prototypes/Guidebook/security.yml`](../../../Resources/Prototypes/Guidebook/security.yml): Markdown page
+- [`Resources/Prototypes/Guidebook/service.yml`](../../../Resources/Prototypes/Guidebook/service.yml)
+  - an everyday word, so mentions of it don't link here
+  - Markdown page
 - [`Resources/Prototypes/Guidebook/shiftandcrew.yml`](../../../Resources/Prototypes/Guidebook/shiftandcrew.yml)
   - an everyday word, so mentions of it don't link here
   - after the Wolfgate sections in the contents tree
-- [`Resources/Prototypes/Guidebook/species.yml`](../../../Resources/Prototypes/Guidebook/species.yml): an everyday word, so mentions of it don't link here
-- [`Resources/ServerInfo/_NF/Guidebook/Expeditions.xml`](../../../Resources/ServerInfo/_NF/Guidebook/Expeditions.xml): the link named a page ID that doesn't exist
+  - Markdown page
+- [`Resources/Prototypes/Guidebook/species.yml`](../../../Resources/Prototypes/Guidebook/species.yml)
+  - an everyday word, so mentions of it don't link here
+  - Markdown page
+- [`Resources/Prototypes/Guidebook/station.yml`](../../../Resources/Prototypes/Guidebook/station.yml): Markdown page
+- `Resources/ServerInfo/**/*.md`: Guide pages converted from the old XML format to Markdown.
+- [`Resources/ServerInfo/_NF/Guidebook/Expeditions.md`](../../../Resources/ServerInfo/_NF/Guidebook/Expeditions.md): the link named a page ID that doesn't exist
 
 <!-- WOLFGATE-GENERATED END -->

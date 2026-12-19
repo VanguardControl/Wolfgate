@@ -175,6 +175,8 @@ public sealed class WGGuidebookSignalsTest
         var alice = new NetUserId(Guid.NewGuid());
         var bob = new NetUserId(Guid.NewGuid());
         var term = "wgtest " + Guid.NewGuid().ToString("N")[..12];
+        // The tally forgets a past day once it is written, so readers only count once within the current day.
+        var today = DateTime.SpecifyKind(DateTime.UtcNow.Date, DateTimeKind.Utc);
 
         string page = default!;
         await server.WaitPost(() =>
@@ -185,8 +187,8 @@ public sealed class WGGuidebookSignalsTest
                 .First(system.Ratable);
         });
 
-        var before = (await db.GetGuidebookPageStatsAsync(Day, Day, page)).SingleOrDefault();
-        var missesBefore = (await db.GetGuidebookSearchMissesAsync(Day, Day, 1000)).SingleOrDefault(m => m.Term == term)?.Count ?? 0;
+        var before = (await db.GetGuidebookPageStatsAsync(today, today, page)).SingleOrDefault();
+        var missesBefore = (await db.GetGuidebookSearchMissesAsync(today, today, 1000)).SingleOrDefault(m => m.Term == term)?.Count ?? 0;
 
         Task flush = Task.CompletedTask;
         var counted = 0;
@@ -197,9 +199,9 @@ public sealed class WGGuidebookSignalsTest
                 new() { Page = page, Seconds = 30 },
                 new() { Page = page, Seconds = 1 },
                 new() { Page = "WGNoSuchPage", Seconds = 30 },
-            }, Day);
-            system.RecordViews(bob, new List<WGGuideView> { new() { Page = page, Seconds = 15 } }, Day);
-            system.RecordMisses(alice, new List<string> { term, term.ToUpperInvariant(), "\u0001bad" }, Day);
+            }, today);
+            system.RecordViews(bob, new List<WGGuideView> { new() { Page = page, Seconds = 15 } }, today);
+            system.RecordMisses(alice, new List<string> { term, term.ToUpperInvariant(), "\u0001bad" }, today);
             flush = system.FlushAsync();
         });
         await flush;
@@ -207,13 +209,13 @@ public sealed class WGGuidebookSignalsTest
 
         await server.WaitPost(() =>
         {
-            system.RecordViews(alice, new List<WGGuideView> { new() { Page = page, Seconds = 5 } }, Day);
+            system.RecordViews(alice, new List<WGGuideView> { new() { Page = page, Seconds = 5 } }, today);
             flush = system.FlushAsync();
         });
         await flush;
 
-        var after = (await db.GetGuidebookPageStatsAsync(Day, Day, page)).Single();
-        var missesAfter = (await db.GetGuidebookSearchMissesAsync(Day, Day, 1000)).Single(m => m.Term == term).Count;
+        var after = (await db.GetGuidebookPageStatsAsync(today, today, page)).Single();
+        var missesAfter = (await db.GetGuidebookSearchMissesAsync(today, today, 1000)).Single(m => m.Term == term).Count;
         Assert.Multiple(() =>
         {
             Assert.That(after.Views - (before?.Views ?? 0), Is.EqualTo(3));

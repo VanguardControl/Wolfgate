@@ -219,6 +219,8 @@ public sealed class WGGuidebookAccountTest
 
         Assert.That(licensed, Does.Contain("\"licenseAgreed\":true").And.Contain("licenseAgreedAt"));
 
+        // The server takes WGGuidebookAccountSystem.UpdatesPerSecond changes a second of real time and this test has sent that many.
+        await Task.Delay(TimeSpan.FromSeconds(1.1));
         await client.WaitPost(() => clientAccount.ToggleFavorite(favorite));
         await WaitFor(pair, () => account.Get(session)?.IsFavorite(favorite) == false, "The favourite was never removed.");
         await Await(pair, () => account.FlushAsync(user));
