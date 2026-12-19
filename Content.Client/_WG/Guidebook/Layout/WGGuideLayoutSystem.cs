@@ -15,8 +15,9 @@ using Robust.Shared.Utility;
 namespace Content.Client._WG.Guidebook.Layout;
 
 /// <summary>
-/// Applies <see cref="WGGuideLayoutPrototype"/>s to the guidebook's contents tree, shows the single rules under the
-/// core ruleset, and finds each row's icon. Icons that need a page read are found a few rows per frame and kept.
+/// Hides the entries <see cref="WGGuideLayoutPrototype"/>s list from the guidebook's contents tree, shows the single
+/// rules under the core ruleset, and finds each row's icon. Icons that need a page read are found a few rows per frame
+/// and kept.
 /// </summary>
 public sealed class WGGuideLayoutSystem : EntitySystem
 {
@@ -53,42 +54,18 @@ public sealed class WGGuideLayoutSystem : EntitySystem
         return _proto.EnumeratePrototypes<WGGuideLayoutPrototype>().OrderBy(l => l.ID, StringComparer.Ordinal);
     }
 
-    /// <summary>
-    /// Applies every layout to a shape. With <paramref name="reshape"/> false only <c>hide</c> applies, for a view a
-    /// caller built with its own roots. IDs missing from the shape are skipped.
-    /// </summary>
-    public void Apply(WGGuideTreeShape shape, bool reshape)
+    /// <summary>Takes every layout's hidden entries out of a shape. A hidden entry that is the only root stays.</summary>
+    public void Apply(WGGuideTreeShape shape)
     {
         foreach (var layout in Layouts())
         {
-            Apply(shape, layout, reshape);
+            Apply(shape, layout);
         }
     }
 
-    /// <summary>Applies one layout to a shape; see <see cref="Apply(WGGuideTreeShape, bool)"/>.</summary>
-    public static void Apply(WGGuideTreeShape shape, WGGuideLayoutPrototype layout, bool reshape)
+    /// <summary>Takes one layout's hidden entries out of a shape; see <see cref="Apply(WGGuideTreeShape)"/>.</summary>
+    public static void Apply(WGGuideTreeShape shape, WGGuideLayoutPrototype layout)
     {
-        if (reshape)
-        {
-            var index = 0;
-            foreach (var root in layout.Roots)
-            {
-                if (shape.Move(new ProtoId<GuideEntryPrototype>(root), null, index))
-                    index++;
-            }
-
-            foreach (var (parent, children) in layout.Place)
-            {
-                var parentId = new ProtoId<GuideEntryPrototype>(parent);
-                var at = 0;
-                foreach (var child in children)
-                {
-                    if (shape.Move(new ProtoId<GuideEntryPrototype>(child), parentId, at))
-                        at++;
-                }
-            }
-        }
-
         foreach (var hidden in layout.Hide)
         {
             var id = new ProtoId<GuideEntryPrototype>(hidden);
