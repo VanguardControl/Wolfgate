@@ -99,7 +99,7 @@ public static class WGVgContractRules
 {
     public const int MaxTargets = 6;
     public const int MinPrice = 1000;
-    public const int MaxPrice = 5000000;
+    public const int MaxPrice = 20000000;
     public const int MaxTitle = 40;
     public const int MaxDetails = 300;
     public const int MaxMessage = 200;
@@ -107,6 +107,9 @@ public static class WGVgContractRules
 
     /// <summary>Contracts one client may have open or in work at a time.</summary>
     public const int MaxLive = 3;
+
+    /// <summary>Closed contracts the history lists, newest first.</summary>
+    public const int HistoryLength = 10;
 
     /// <summary>Accept whole prices, optionally grouped in thousands with a single separator.</summary>
     public static bool TryPrice(string text, out int price)
@@ -252,6 +255,9 @@ public sealed class WGVgContractsBook
 
     /// <summary>The viewer's own contracts, newest first.</summary>
     public List<WGVgContractView> Mine = new();
+
+    /// <summary>The Group's closed contracts, newest first. Filled for Vipers only.</summary>
+    public List<WGVgContractView> History = new();
 
     /// <summary>Every live contract. Filled for Vipers only.</summary>
     public List<WGVgContractView> Board = new();
