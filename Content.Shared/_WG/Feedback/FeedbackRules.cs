@@ -28,9 +28,6 @@ public static class FeedbackRules
 
     public const string DefaultCategory = "other";
 
-    /// <summary>The area a report from a guidebook page is filed under.</summary>
-    public const string GuidebookCategory = "guidebook";
-
     /// <summary>The top of the survey's enjoyment scale.</summary>
     public const int MaxRating = 5;
 
@@ -52,7 +49,6 @@ public static class FeedbackRules
         "visual",
         "audio",
         "performance",
-        GuidebookCategory,
         DefaultCategory,
     };
 

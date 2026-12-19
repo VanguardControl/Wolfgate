@@ -83,26 +83,6 @@ public sealed class FeedbackSubmitEvent : EntityEventArgs
 
     /// <summary>A JPEG or PNG of the game as it was when the window opened, or null.</summary>
     public byte[]? Screenshot;
-
-    /// <summary>The guidebook page the report is about, when it was opened from a page's Report a problem button.</summary>
-    public FeedbackGuidePage? GuidePage;
-}
-
-/// <summary>The guidebook page a report is about, as the client saw it. Never trusted.</summary>
-[Serializable, NetSerializable]
-public sealed class FeedbackGuidePage
-{
-    /// <summary>The guide entry's ID.</summary>
-    public string EntryId = string.Empty;
-
-    /// <summary>The page's title as the player read it.</summary>
-    public string Title = string.Empty;
-
-    /// <summary>The hash of the page text the player read, 16 hex digits.</summary>
-    public string Hash = string.Empty;
-
-    /// <summary>The section in view, by its anchor, or null.</summary>
-    public string? Section;
 }
 
 /// <summary>The server's answer to a <see cref="FeedbackSubmitEvent"/>.</summary>
