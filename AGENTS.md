@@ -1,7 +1,9 @@
 # Wolfgate agent guidelines
 
-Wolfgate is a downstream fork of Monolith (itself built on Frontier, Delta-V, CE and other layers). Every rule
-here exists to keep upstream merges cheap and Wolfgate changes easy to find.
+Wolfgate is an independent project. It began from Monolith's code (itself built on Frontier, Delta-V, CE and
+other layers) and no longer follows or merges from Monolith. Code outside `_WG` is inherited: it came from Space
+Station 14, Monolith and the forks under them, and keeps their licenses and credits. These rules keep each
+Wolfgate feature in one place and its edits to inherited code easy to find.
 
 ## Modularity
 
@@ -26,13 +28,17 @@ PascalCase name is its folder name in every area:
 Every file under a `_WG` folder sits inside a module folder; below it, any sub-structure is fine. A new feature
 gets a new module, not files at a `_WG` root.
 
-Namespaces follow the folder (`Content.Server._WG.Traders`). A partial class that extends an upstream system
-lives in its module folder but keeps the upstream namespace.
+Namespaces follow the folder (`Content.Server._WG.Traders`). A partial class that extends an inherited system
+lives in its module folder but keeps that system's namespace.
 
-Content ported from another fork may keep that fork's folder and IDs (`_HL`, `_Common`, `_Floof`, ...).
+Content ported from another fork may keep that fork's folder and IDs (`_HL`, `_Common`, `_Floof`, ...). The fork
+folders already here (`_Mono`, `_NF`, `_DV`, ...) keep their names, namespaces and IDs.
 Database migrations stay in `Content.Server.Database/Migrations` and are named `Wolfgate<Change>`. Symphony
 (the hub integration, `*/Symphony` and `*.Symphony.cs`) is the one module outside `_WG`; its paths are listed in
 `Tools/_WG/Ci/modules.yml`.
+
+The markers below were set up to track Wolfgate's edits for Monolith merges, which no longer happen, so this rule
+is under review. Until it changes, CI enforces it as written, and the markers also feed the generated module docs.
 
 Any edit to a file outside `_WG` is non-modular and must be marked with the module it serves:
 
@@ -60,10 +66,10 @@ Any edit to a file outside `_WG` is non-modular and must be marked with the modu
   `Tools/_WG/Ci/modules.yml` instead (see below). Generated EF migration and snapshot files and
   `Resources/Changelog` are exempt entirely.
 
-Keep upstream edits to the smallest hook that works. Prefer, in order: a new `_WG` system that subscribes to
-existing events, a partial class in `_WG`, then a marked edit. Don't reformat, reorder or re-indent upstream
-code, and don't delete upstream code outright; comment or branch around it inside a marked block so a merge
-shows what changed.
+Keep a feature's code in its module. Prefer, in order: a new `_WG` system that subscribes to existing events, a
+partial class in `_WG`, then a marked edit. Inherited code may be reformatted, reordered or deleted when the change
+needs it. `--pr-check` still counts every changed line as an edit, so a reformat goes inside a marked block, and a
+pull request that only deletes lines from a file needs a marker somewhere in that file.
 
 ## Documenting changes
 
@@ -87,18 +93,21 @@ runs `--check`, which fails when the generated docs are stale, a marker names an
 don't pair, a standalone marker has no reason, a `_WG` file sits outside a module folder or a module has no
 README or still has the TODO overview; and `--pr-check origin/<base>`,
 which fails when a pull request adds or changes lines outside `_WG` that no marker covers, or changes a file that
-can't hold one and has no `unmarked` entry (skipped for `[AUTOPORT]` pull requests). A marker elsewhere in the
-file doesn't cover a new edit, and lines that match Monolith at `fork_point` in `modules.yml` need none (move it
-forward after merging Monolith in). It prints the marker to add, or an `unmarked` entry with `TODO` for the module and
-reason; `--check` fails until both are filled in.
+can't hold one and has no `unmarked` entry. A marker elsewhere in the file doesn't cover a new edit, and lines
+that match Monolith at `fork_point` in `modules.yml` need none, such as an inherited file put back as it was.
+`fork_point` no longer moves. The workflow still skips `--pr-check` for `[AUTOPORT]` titles and `autoport/`
+branches, which were Monolith ports; don't use either. It prints the marker to add, or an `unmarked` entry with
+`TODO` for the module and reason; `--check` fails until both are filled in.
 
 ## Before building
 
-- Check whether the feature already exists in upstream SS14 or any fork layer (`_NF`, `_Mono`, `_DV`, `_CE`,
-  `_Goobstation`, ...). Grep verbs, commands, components and loc strings. Report what exists and how it differs
-  before building anything new.
+- Check whether the feature already exists in the inherited Space Station 14 code or any fork layer (`_NF`,
+  `_Mono`, `_DV`, `_CE`, `_Goobstation`, ...). Grep verbs, commands, components and loc strings. Report what exists
+  and how it differs before building anything new.
 - When porting from another fork, check that the systems and components it depends on exist here. HardLight
   in particular has renames and systems Wolfgate lacks.
+- Monolith is now a fork like any other. Code from its later commits comes in as a port under the rules below, not
+  as a merge.
 
 ## Licensing and ports
 
@@ -116,11 +125,11 @@ the Starlight License and others. `Docs/_WG/Contributing/AI_POLICY.md` applies t
   the port commit a `Co-authored-by:` trailer for each original author, using their GitHub noreply address.
 - Keep each asset's `license` and `copyright` in its `meta.json` or `attributions.yml`. Name the original author
   and source, not Wolfgate.
-- Never remove or change an existing SPDX header or copyright line, upstream or ported.
+- Never remove or change an existing SPDX header or copyright line, inherited or ported.
 - MPL-2.0 is per file. A marked edit to an MPL-2.0 file is MPL-2.0 too. Don't move MPL code into `_WG` or into a
   file under another license. Don't paste AGPL code into an MIT or MPL-2.0 file; put it in a `_WG` system instead.
 - `_WG` files take no license header. They are AGPL-3.0 unless their module README says otherwise. `MARKERS.md` is
-  the upstream Frontier convention and doesn't apply here.
+  Frontier's convention and doesn't apply here.
 
 ## Code style
 
@@ -134,7 +143,7 @@ the Starlight License and others. `Docs/_WG/Contributing/AI_POLICY.md` applies t
   `/Textures/_WG/FontAwesome/Solid/<name>.svg.192dpi.png` in YAML). Add a missing texture to `TEXTURES` in
   `Tools/_WG/FontAwesome/font_awesome.py`. Never add another copy of Font Awesome; the module README has the details.
 - Wolfgate prototype IDs take a `WG` prefix (`WGTractorBeamEmitter`), unless they deliberately override an
-  upstream ID or were ported from another fork. Renaming an entity ID needs a `Resources/migration.yml` entry
+  inherited ID or were ported from another fork. Renaming an entity ID needs a `Resources/migration.yml` entry
   (inside its `WOLFGATE` block). Renaming an ID that is saved (profiles, consent rows, loadouts, cvars) needs an
   entry in `Content.Shared/_WG/Prototypes/WGLegacyPrototypeIds.cs`.
 - `Content.Server/_WG/SafetyDepositBox` and `Content.Client/_WG/SafetyDepositBox` are the reference for tone and
@@ -148,7 +157,7 @@ the Starlight License and others. `Docs/_WG/Contributing/AI_POLICY.md` applies t
   load, and the compiler won't catch a violation. Not allowed: `BinaryWriter`, `EndOfStreamException`,
   `ConditionalWeakTable`, `System.Diagnostics.Process`, a collection expression assigned to a `List<T>`, and
   `string += char`. Put these in Server, or use `new List<T> { ... }` and `StringBuilder`.
-- Only one system may subscribe a given (component, event) pair. Before subscribing to an upstream component's
+- Only one system may subscribe a given (component, event) pair. Before subscribing to an inherited component's
   event, grep for an existing subscription; a duplicate compiles and then crashes the server at startup.
 - `DefaultWindow` subclasses must not name controls `CloseButton`, `ContentsContainer`, `TitleLabel` or
   `WindowHeader`.
@@ -176,7 +185,7 @@ the Starlight License and others. `Docs/_WG/Contributing/AI_POLICY.md` applies t
 ## Git and PRs
 
 - Never commit to `main`. Work on a branch and open a PR against `VanguardControl/Wolfgate`. Pass
-  `--repo VanguardControl/Wolfgate` to `gh`; plain `gh` resolves to upstream Monolith.
+  `--repo VanguardControl/Wolfgate` to `gh`, so a clone with another fork's remote can't send it elsewhere.
 - Fill in `.github/PULL_REQUEST_TEMPLATE.md`, including a `:cl:` changelog for player-facing changes.
 - Read CI results from the PR's checks, not from local re-runs. Several lints and map tests give false results
   on Windows.
