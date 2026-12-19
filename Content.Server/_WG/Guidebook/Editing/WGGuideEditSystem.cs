@@ -65,7 +65,7 @@ public sealed record WGGuideReviewOpen(WGGuideRevision Revision, string? Shipped
 /// and stops serving one whose shipped page changed (stale) or took it in (retired). Suggestions are whole page texts in
 /// the format of the entry's own page, checked after they are turned into document markup.
 /// </summary>
-public sealed class WGGuideEditSystem : EntitySystem
+public sealed partial class WGGuideEditSystem : EntitySystem
 {
     [Dependency] private IConfigurationManager _cfg = default!;
     [Dependency] private IServerDbManager _db = default!;

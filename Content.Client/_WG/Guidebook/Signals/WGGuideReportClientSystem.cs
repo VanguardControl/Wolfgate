@@ -8,7 +8,7 @@ namespace Content.Client._WG.Guidebook.Signals;
 /// Sends the player's page reports and carries the answers back, and asks for staff replies to their reports when the
 /// guidebook opens. Replies the player dismisses are marked seen on the server.
 /// </summary>
-public sealed class WGGuideReportClientSystem : EntitySystem
+public sealed partial class WGGuideReportClientSystem : EntitySystem
 {
     /// <summary>Replies are asked for at most this often, however often the guidebook opens.</summary>
     public static readonly TimeSpan RepliesInterval = TimeSpan.FromMinutes(5);

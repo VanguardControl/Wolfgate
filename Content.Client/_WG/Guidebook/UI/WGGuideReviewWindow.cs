@@ -18,7 +18,7 @@ namespace Content.Client._WG.Guidebook.UI;
 /// Reviews suggested page edits: the pending and stale ones on the left; for the one picked, the page as it is and as
 /// suggested side by side, the line-by-line difference of their markup under them, and Approve and Reject with a note.
 /// </summary>
-public sealed class WGGuideReviewWindow : FancyWindow
+public sealed partial class WGGuideReviewWindow : FancyWindow
 {
     [Dependency] private DocumentParsingManager _parsing = default!;
     [Dependency] private IPrototypeManager _proto = default!;

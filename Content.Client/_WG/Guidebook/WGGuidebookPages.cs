@@ -14,7 +14,7 @@ namespace Content.Client._WG.Guidebook;
 /// <c>/Uploaded/guidebook/&lt;EntryId&gt;.md</c> (or <c>.xml</c>, the extension of the entry's own page) wins over the
 /// entry's own text. Pages are dropped on a guide entry prototype reload and on <see cref="Invalidate()"/>.
 /// </summary>
-public sealed class WGGuidebookPages : EntitySystem
+public sealed partial class WGGuidebookPages : EntitySystem
 {
     [Dependency] private IPrototypeManager _proto = default!;
     [Dependency] private IResourceManager _res = default!;

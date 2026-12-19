@@ -21,7 +21,7 @@ namespace Content.Server._WG.Guidebook.Signals;
 /// row with its player and goes in the same write, and visits older than
 /// <see cref="WGGuidebookServerCVars.VisitLogDays"/> are deleted once a day.
 /// </summary>
-public sealed class WGGuideSignalsSystem : EntitySystem
+public sealed partial class WGGuideSignalsSystem : EntitySystem
 {
     /// <summary>Most views a player may have counted in an hour.</summary>
     public const int ViewsPerHour = 300;

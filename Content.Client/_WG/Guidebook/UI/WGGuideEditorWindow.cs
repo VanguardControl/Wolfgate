@@ -24,7 +24,7 @@ namespace Content.Client._WG.Guidebook.UI;
 /// stops, and under it what keeps the text from parsing and which page titles could be linked. Send asks the license
 /// question once, then sends the whole page for review.
 /// </summary>
-public sealed class WGGuideEditorWindow : FancyWindow
+public sealed partial class WGGuideEditorWindow : FancyWindow
 {
     [Dependency] private DocumentParsingManager _parsing = default!;
     [Dependency] private IPrototypeManager _proto = default!;

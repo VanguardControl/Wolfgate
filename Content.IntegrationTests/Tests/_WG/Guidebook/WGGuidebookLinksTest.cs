@@ -92,6 +92,10 @@ public sealed class WGGuidebookLinksTest
             "</Document>\n";
 
         Assert.That(WGGlossaryFilter.Apply(page, SampleTerms), Is.EqualTo(page));
+
+        // A heading may start right after a tag, even one that follows text on the same line.
+        const string compact = "<Document><Box>Money.</Box><Box># Thaler\n</Box></Document>";
+        Assert.That(WGGlossaryFilter.Apply(compact, SampleTerms), Is.EqualTo(compact));
     }
 
     [Test]

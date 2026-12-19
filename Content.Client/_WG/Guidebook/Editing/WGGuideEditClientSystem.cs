@@ -12,7 +12,7 @@ namespace Content.Client._WG.Guidebook.Editing;
 /// The client's side of suggested page edits: asks the server for the player's status, contributors and review data,
 /// keeps what comes back, and drops a page from <see cref="WGGuidebookPages"/> once a new uploaded copy of it is here.
 /// </summary>
-public sealed class WGGuideEditClientSystem : EntitySystem
+public sealed partial class WGGuideEditClientSystem : EntitySystem
 {
     [Dependency] private IClientAdminManager _admin = default!;
     [Dependency] private IPrototypeManager _proto = default!;
