@@ -1,6 +1,8 @@
 using Content.Server.Atmos.Components;
 using Content.Server.Atmos.EntitySystems;
 using Content.Server._Mono.Radar;
+using Content.Server._WG.IonJetpack; // WOLFGATE(IonJetpack)
+using Content.Shared._WG.IonJetpack; // WOLFGATE(IonJetpack)
 using Content.Shared._WG.Planets.Jetpack; // WOLFGATE(Planets)
 using Content.Shared._WG.BodyRig; // WOLFGATE(BodyRig)
 using Content.Shared.Atmos.Components;
@@ -19,6 +21,7 @@ public sealed partial class JetpackSystem : SharedJetpackSystem
     [Dependency] private EntityManager _entityManager = default!;
     [Dependency] private WGAtmosphericJetpackSystem _wgAtmosphericJetpack = default!; // WOLFGATE(Planets)
     [Dependency] private BodyRigShapeSystem _wgShape = default!; // WOLFGATE(BodyRig)
+    [Dependency] private WGIonJetpackSystem _wgIonJetpack = default!; // WOLFGATE(IonJetpack)
 
     public override void Initialize()
     {
@@ -39,6 +42,11 @@ public sealed partial class JetpackSystem : SharedJetpackSystem
         // WOLFGATE(Modsuits) START: the ion jetpack module burns the suit core, not a gas tank
         if (HasComp<ModJetpackModuleComponent>(uid))
             return base.CanEnable(uid, user, component);
+        // WOLFGATE END
+
+        // WOLFGATE(IonJetpack) START: the ion jetpack runs on a power cell, not a gas tank
+        if (TryComp<WGIonJetpackComponent>(uid, out var wgIon))
+            return base.CanEnable(uid, user, component) && _wgIonJetpack.HasPower((uid, wgIon), user);
         // WOLFGATE END
 
         return base.CanEnable(uid, user, component) &&
