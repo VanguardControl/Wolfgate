@@ -1,4 +1,3 @@
-<Document>
   # Forensics
 
   There are a lot of tools to help you gather and examine the evidence at your disposal
@@ -45,4 +44,3 @@
   <Box>
     <GuideEntityEmbed Entity="ComputerStationRecords"/>
   </Box>
-</Document>

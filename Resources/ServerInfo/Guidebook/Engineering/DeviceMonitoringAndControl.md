@@ -1,5 +1,4 @@
-﻿<Document>
-  # Device Monitoring and Control
+﻿  # Device Monitoring and Control
   Given the station-wide nature of the atmospherics network, it is important to have a way to monitor and control devices from a central location.
 
   Using these systems, Atmospherics can monitor and control the atmosphere across the entire station.
@@ -36,4 +35,3 @@
     [color=#999999][italic]Monitoring of whole pipe networks[italic][/color]
   </Box>
 
-</Document>

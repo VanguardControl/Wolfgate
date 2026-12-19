@@ -1,4 +1,3 @@
-<Document>
   # Vox
 
   <Box>
@@ -25,4 +24,3 @@
 
   Vox deal Slash damage with their unarmed attack.
 
-</Document>

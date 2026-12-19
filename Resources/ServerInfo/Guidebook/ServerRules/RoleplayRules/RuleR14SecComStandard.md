@@ -1,5 +1,4 @@
-﻿<Document>
-  # Roleplay Rule 14 - Set an example if playing command or security
+﻿  # Roleplay Rule 14 - Set an example if playing command or security
   All command and security roles are held to stricter interpretations of the rules.
   - Command roles are not learning roles. Members of command must be competent.
   - Security roles are not for inexperienced players. Members of security are expected to know game basics and be more familiar with server rules than a new player.
@@ -34,4 +33,3 @@
   - A member of command gives a random crewmember substantial additional access for no reason, unnecessarily, or for a poor reason.
   - A member of command gives a random crewmember access to a high security area, like the armory or another member of command's office, for no reason, unnecessarily, or for a poor reason.
   - Security releases an antagonist from the brig in exchange for the antagonist buying them contraband.
-</Document>

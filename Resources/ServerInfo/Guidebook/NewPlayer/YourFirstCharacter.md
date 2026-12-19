@@ -1,4 +1,3 @@
-<Document>
 # The Captains and the Clowns
 This is a guide for editing your character's appearance. Make sure you read Character Creation first.
 Upon creating your character, you may be intimidated by your vast range of options.
@@ -51,4 +50,3 @@ These are [color=#a4885c]cosmetic[/color] and have no effect on gameplay.
 Memorable characters are usually remembered for their personality, their deeds and their [color=#a4885c]robustness[/color], but that doesn't mean you have to be some sort of hotshot.
 
 Don't sweat having a big, flashy and memorable character. Make your own story that you'll be remembered for.
-</Document>

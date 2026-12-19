@@ -1,4 +1,3 @@
-<Document>
 
 # Core Medications
 
@@ -33,4 +32,3 @@ This is a list of -all- medications available, including ones previously listed.
 
 <GuideReagentGroupEmbed Group="Medicine"/>
 
-</Document>

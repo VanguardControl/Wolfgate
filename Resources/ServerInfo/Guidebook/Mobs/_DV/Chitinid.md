@@ -1,4 +1,3 @@
-<Document>
   # Chitinid
 
   <Box>
@@ -24,4 +23,3 @@
   - They are deceptively heavy due to their lifestyle and diet.
   - Bug Blood.
 
-</Document>

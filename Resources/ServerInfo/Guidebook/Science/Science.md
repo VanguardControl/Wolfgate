@@ -1,4 +1,3 @@
-<Document>
 # Science
 [color=#c96dbf]Science[/color], often called Research and Development, is a job made up of both generating research points to unlock new technologies as well as using said technologies to produce new items at lathes to help out the sector.
   
@@ -11,7 +10,7 @@ The most important thing inside your department is the R&D server, which stores 
 
 Each technology costs [color=#a4885c]Research Points[/color] and unlocks recipes at lathes. Some technologies will also have prerequisites you have to unlock before you can research them.
 
-[textlink="Click here to see a list of technologies." link="Technologies"].
+[Click here to see a list of technologies.](Technologies).
 
 ## Disciplines
 Technologies are spread over 4 different Disciplines:
@@ -41,4 +40,3 @@ In order to progress further, you have to research up to [color=brown]75%[/color
   </Box>
 At a lathe, you can choose a server to allow it print whatever recipes you have unlocked. Recipes require various materials (steel, glass, plastic, gold, plasma) which can be acquired from miners or salvagers.
 
-</Document>

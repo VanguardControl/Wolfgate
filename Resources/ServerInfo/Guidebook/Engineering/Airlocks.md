@@ -1,5 +1,4 @@
-﻿<Document>
-  # Airlocks
+﻿  # Airlocks
   Airlocks are used to control access to different areas of the station.
 
   <Box>
@@ -7,7 +6,7 @@
     <GuideEntityEmbed Entity="AirlockGlass" Caption=""/>
   </Box>
 
-  Airlocks can be opened using either [color=yellow][bold][keybind="Use"][/bold][/color] with an empty hand, [color=yellow][bold][keybind="ActivateItemInWorld"][/bold][/color] if hands are full, or by colliding with the airlock.
+  Airlocks can be opened using either [color=yellow]**[keybind="Use"]**[/color] with an empty hand, [color=yellow]**[keybind="ActivateItemInWorld"]**[/color] if hands are full, or by colliding with the airlock.
 
   Airlocks will only open if you have an ID card with the correct access level.
   The ID card must be in your hand or in your ID slot.
@@ -22,7 +21,7 @@
     <GuideEntityEmbed Entity="DoorElectronics" Caption=""/>
   </Box>
 
-  Airlocks block gas flow, so they can be used to seal off areas in case of a [textlink="hull breach" link="Spacing"] or a [textlink="fire." link="Fires"]
+  Airlocks block gas flow, so they can be used to seal off areas in case of a [hull breach](Spacing) or a [fire.](Fires)
   They also store gas on their tile, even when closed, so be careful when opening them during or after a gas leak.
 
   ## Bolting and Emergency Access
@@ -57,7 +56,7 @@
   They can open, close, bolt, and set to emergency access using these remotes.
 
   ## Linking
-  Airlocks can be linked using the [textlink="Link" link="Networking"] system to other devices.
+  Airlocks can be linked using the [Link](Networking) system to other devices.
   This allows for proper station airlocks to space, or to link multiple airlocks together.
 
   ## Styling
@@ -134,4 +133,3 @@
   - [color=red]Cut the wire[/color]: Disables AI access. The AI can no longer control the door.
   - [color=green]Mend the wire[/color]: Re-enables AI access.
 
-</Document>

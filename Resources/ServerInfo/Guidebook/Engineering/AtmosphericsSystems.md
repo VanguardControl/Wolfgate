@@ -1,5 +1,4 @@
-﻿<Document>
-  # Atmospherics Systems
+﻿  # Atmospherics Systems
   Atmos has a wide variety of devices catered to moving, managing, and otherwise manipulating gas.
   These devices often work together to maintain a safe, breathable atmosphere for the crew, or to achieve a common task.
 
@@ -55,4 +54,3 @@
     [color=#999999][italic] Devices to mine new gas for the station to use, and store it for later[italic][/color]
   </Box>
 
-</Document>

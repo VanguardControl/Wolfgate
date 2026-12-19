@@ -1,4 +1,3 @@
-<Document>
   # Roleplay Rule 9 - As an antagonist, do not cause excessive death, damage, or destruction beyond your objectives
   This rule is not intended to disallow reasonable steps taken to complete your objectives. As an antagonist, you can always kill in bona fide self defense. Taking steps to permanently round remove many people who are no longer an immediate threat to you is almost always excessive, even if it is done to prevent yourself from being discovered.
 
@@ -25,4 +24,3 @@
   - As a traitor with 3 kill objectives, taking steps to permanently round remove many non-objective people who are no longer an immediate threat to you, even if it is done to prevent yourself from being discovered.
   - Setting up an electrified grille in maintenance and using it to kill anyone who walks into it with the hope that one of your objectives will be one of them.
   - Sabotaging power station-wide 10 minutes into the round to make a steal objective easier to accomplish.
-</Document>

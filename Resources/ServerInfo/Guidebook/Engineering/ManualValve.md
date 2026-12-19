@@ -1,5 +1,4 @@
-﻿<Document>
-  # Manual Valve
+﻿  # Manual Valve
   The manual valve is as simple as it gets.
   Allows or blocks the flow of gasses depending on if it's open or closed.
   <Box>
@@ -12,4 +11,3 @@
   - Allowing or blocking the bypass of a recyclernet, to space waste gas directly
   - Connecting or isolating heaters/coolers from the station's distro
 
-</Document>

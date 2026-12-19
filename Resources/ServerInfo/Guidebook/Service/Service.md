@@ -1,4 +1,3 @@
-<Document>
 # Service
 [color=#9fed58]Service[/color] keeps the station clean, efficient and sane so that all other departments can do their jobs better and keep their staff happy. They also end up doing most of the paperwork on the station.
 
@@ -31,4 +30,3 @@ Chefs often need ingredients that only botanists can grow efficiently. The barte
 The lawyer may invite the mime to play charades to convince the judge that their client is innocent.
 
 A lot of [color=#a4885c]collaboration[/color] is necessary within and without [color=#9fed58]Service[/color]. Often times, [color=#9fed58]Service[/color] is required by other departments, so be on your toes.
-</Document>

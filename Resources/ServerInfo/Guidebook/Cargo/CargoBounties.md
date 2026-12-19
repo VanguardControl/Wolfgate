@@ -1,6 +1,5 @@
-<Document>
   # Cargo Bounties
-  <!-- WOLFGATE(Currency): the currency is thalers -->While [textlink="Cargo" link="Cargo"] can make [color=cyan]thalers[color] selling just about anything, more thalers can be made by fulfilling [color=cyan]bounties[/color] found through the Cargo Bounty Computer.
+  <!-- WOLFGATE(Currency): the currency is thalers -->While [Cargo](Cargo) can make [color=cyan]thalers[color] selling just about anything, more thalers can be made by fulfilling [color=cyan]bounties[/color] found through the Cargo Bounty Computer.
 
   ## Starting Bounties
 
@@ -42,4 +41,3 @@
   Just transport it to the [color=cyan]Trading Station[/color], sell it, and you are done!
 
   When you return, there should be a new bounty to take its place.
-</Document>

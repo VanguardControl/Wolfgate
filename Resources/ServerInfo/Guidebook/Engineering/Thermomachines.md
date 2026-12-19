@@ -1,6 +1,5 @@
-﻿<Document>
-  # Thermomachines
-  Thermomachines are devices that manipulate the temperature of gasses within a [textlink="pipe network" link="PipeNetworks"] or exposed atmosphere.
+﻿  # Thermomachines
+  Thermomachines are devices that manipulate the temperature of gasses within a [pipe network](PipeNetworks) or exposed atmosphere.
   <Box>
     <GuideEntityEmbed Entity="SpaceHeater" Caption=""/>
     <GuideEntityEmbed Entity="GasThermoMachineHeater" Caption=""/>
@@ -8,7 +7,7 @@
   </Box>
   They are essential for maintaining the temperature of gasses for various applications.
 
-  All thermomachines work by using [textlink="electrical power" link="Power"] to heat or cool the atmosphere.
+  All thermomachines work by using [electrical power](Power) to heat or cool the atmosphere.
   How much they heat/cool the atmosphere is directly related to the amount of power they consume.
 
   Thermomachines also have an efficiency coefficient, which determines how much they can heat or cool the atmosphere per unit of power consumed.
@@ -35,7 +34,7 @@
   Botany or science will often request these to maintain the temperature of their plants or department.
 
   ## Pipenet Thermomachines (Freezer and Heater)
-  Pipenet thermomachines are more powerful stationary temperature control units that can be used to heat or cool gas in a [textlink="pipenet." link="PipeNetworks"]
+  Pipenet thermomachines are more powerful stationary temperature control units that can be used to heat or cool gas in a [pipenet.](PipeNetworks)
 
   <Box>
     <GuideEntityEmbed Entity="GasThermoMachineHeater"/>
@@ -72,4 +71,3 @@
   However, they also leak [color=orange][protodata="GasThermoMachineHellfireFreezer" comp="GasThermoMachine" member="EnergyLeakPercentage" format="P0"/][/color] of their energy to the surrounding environment, heating or cooling the exposed atmosphere respectively.
   This can be dangerous if not properly managed.
 
-</Document>

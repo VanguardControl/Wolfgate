@@ -1,6 +1,5 @@
-﻿<Document>
-  # Gas Mining and Storage
-  Gasses are often permanently used. Whether they are lost to [textlink="space" link="Spacing"] or used in a burn chamber, the station needs to be able to produce more gas to replace what is lost.
+﻿  # Gas Mining and Storage
+  Gasses are often permanently used. Whether they are lost to [space](Spacing) or used in a burn chamber, the station needs to be able to produce more gas to replace what is lost.
   It also needs to store this gas in a safe and efficient manner.
 
   ## Gas Miners
@@ -11,9 +10,9 @@
     <GuideEntityEmbed Entity="GasMinerNitrogenStation"/>
   </Box>
 
-  Gas miners constantly produce room temperature gas and push it into the exposed atmosphere. They require no power to function, and never stop working unless they have reached the defined [bold]cutoff pressure[/bold].
+  Gas miners constantly produce room temperature gas and push it into the exposed atmosphere. They require no power to function, and never stop working unless they have reached the defined **cutoff pressure**.
 
-  You can see more information about the gas miners by inspecting them using [color=yellow][bold][keybind="ExamineEntity"][/bold][/color].
+  You can see more information about the gas miners by inspecting them using [color=yellow]**[keybind="ExamineEntity"]**[/color].
   Try inspecting the gas miners presented above.
 
   Gas miners come in tiers, with the larger versions having a higher pressure cutoff than the smaller versions.
@@ -61,6 +60,5 @@
   - The recyclernet injects reclaimed gasses into the gas storage tanks for reuse.
   - Setups like the distronet and burn chamber remove gasses from the gas storage tanks.
 
-  Gas storage tanks are designed to be able to be measured using a [textlink="Gas Analyzer" link="AtmosTools"].
-  Because the outflow vent is a [textlink="passive vent" link="PassiveVent"], you can use a [textlink="gas analyzer" link="AtmosTools"] to measure the gas content of the [textlink="pump's" link="Pumps"] input, which is drawing from the gas storage tank.
-</Document>
+  Gas storage tanks are designed to be able to be measured using a [Gas Analyzer](AtmosTools).
+  Because the outflow vent is a [passive vent](PassiveVent), you can use a [gas analyzer](AtmosTools) to measure the gas content of the [pump's](Pumps) input, which is drawing from the gas storage tank.

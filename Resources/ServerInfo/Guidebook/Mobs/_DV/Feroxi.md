@@ -1,4 +1,3 @@
-<Document>
   # Feroxi
 
   <Box>
@@ -23,4 +22,3 @@
   - They take 10% more Slash damage.
 <!-- WOLFGATE(Species): Feroxi never get thirsty; removed the thirst, "Parched" suffocation and saline drawbacks -->  - Your lungs are unremovable as they're integrated with your gills.
 
-</Document>

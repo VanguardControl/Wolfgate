@@ -1,5 +1,4 @@
-﻿<Document>
-  # Tesla Engine
+﻿  # Tesla Engine
   The Tesla Engine is a powerful generator that uses a contained ball of lightning to produce energy for the station.
   <Box>
     <GuideEntityEmbed Entity="TeslaGenerator"/>
@@ -102,4 +101,3 @@
   </Box>
 
 
-</Document>

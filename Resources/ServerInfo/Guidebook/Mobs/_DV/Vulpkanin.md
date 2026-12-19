@@ -1,4 +1,3 @@
-<Document>
   # Vulpkanin
 
   <Box>
@@ -25,4 +24,3 @@
 
   - They take 10% more Heat damage.
 
-</Document>

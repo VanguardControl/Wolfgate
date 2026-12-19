@@ -1,5 +1,4 @@
-﻿<Document>
-  # Roleplay Rule 11-1 - Escalation Involving Animals
+﻿  # Roleplay Rule 11-1 - Escalation Involving Animals
   Escalation rules are looser with animals than with people. These looser requirements do not apply to the requirements other people attacking each other have, even if their fighting is directly related to the conflict involving the animal.
 
   Non-pets, such as mice and monkeys, can be freely killed with any IC reason such as pest control, or for food. These roles are often available in numbers as ghost roles, so removing one from the round doesn’t typically remove them all.
@@ -33,4 +32,3 @@
   - A crewmember attacks security for killing a space carp they adopted.
   - Ian gibs someone who was trying to kill someone.
   - Hamlet attacks security for trying to arrest someone he likes.
-</Document>

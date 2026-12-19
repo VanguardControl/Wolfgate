@@ -1,4 +1,3 @@
-<Document>
   # Species
 
   Nanotrasen employs a variety of sapient species.
@@ -43,4 +42,3 @@
     <GuideEntityEmbed Entity="MobYowie" Caption="Yowie"/>
   </Box>
 
-</Document>

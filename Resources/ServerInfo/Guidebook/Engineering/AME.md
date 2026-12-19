@@ -1,8 +1,7 @@
-<Document>
   # Isotopes Reaction Engine (IRE)
   The Isotopes Reaction Engine is an advanced but expensive generator for the station, providing a sizable chunk of power for a limited time.
 
-  It's mainly used to assist engineers in starting up bigger engines like the [textlink="Singularity Engine" link="SingularityEngine"] or [textlink="Tesla Engine" link="TeslaEngine"], by supplementing the station's [textlink="batteries" link="PowerStorage"] with partial power to extend their runtime.
+  It's mainly used to assist engineers in starting up bigger engines like the [Singularity Engine](SingularityEngine) or [Tesla Engine](TeslaEngine), by supplementing the station's [batteries](PowerStorage) with partial power to extend their runtime.
 
   ## Construction
   <Box>Required parts:</Box>
@@ -12,7 +11,7 @@
   <GuideEntityEmbed Entity="AmeJar"/>
   </Box>
 
-  The IRE Controller is the part of the IRE that outputs power to the station's grid through an [textlink="HV connection" link="VoltageNetworks"].
+  The IRE Controller is the part of the IRE that outputs power to the station's grid through an [HV connection](VoltageNetworks).
   Because of this, you'll want to start your IRE construction with the controller on top of an [color=orange]HV wire[/color].
 
   Most stations have exposed [color=orange]HV wiring[/color] or designated spots to wrench an IRE controller, so that it connects to the grid.
@@ -71,6 +70,5 @@
 
   Any more than this ratio will eventually result in the engine [color=#ff0000]overheating[/color] and, shortly afterwards, [color=#ff0000]exploding[/color].
 
-  The IRE controller will [textlink="report" link="InspectingPower"] on both the amount of power it is providing to the grid, and the theoretical maximum power it could provide if demanded.
+  The IRE controller will [report](InspectingPower) on both the amount of power it is providing to the grid, and the theoretical maximum power it could provide if demanded.
 
-</Document>

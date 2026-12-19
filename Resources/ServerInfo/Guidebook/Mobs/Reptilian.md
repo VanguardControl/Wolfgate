@@ -1,4 +1,3 @@
-<Document>
   # Reptilians
 
   <Box>
@@ -13,4 +12,3 @@
 
   They take [color=#ffa500]30% more Cold damage.[/color]
 
-</Document>

@@ -1,4 +1,3 @@
-<Document>
   # Slime People
 
   <Box>
@@ -10,7 +9,7 @@
   They exhale nitrous oxide and are unaffected by it.
   Their body can process 6 reagents at the same time instead of just 2.
 
-  Slimepeople have an [bold]internal 2x3 storage inventory[/bold] inside of their slime membrane. Anyone can see what's inside and take it out of you without asking,
+  Slimepeople have an **internal 2x3 storage inventory** inside of their slime membrane. Anyone can see what's inside and take it out of you without asking,
   so be careful.
 
   Slimepeople have slight accelerated regeneration compared to other humanoids. They're also capable of hardening their fists, and as such have stronger punches,
@@ -22,4 +21,3 @@
 
   They take [color=#1e90ff]80% less Cellular damage, 40% less Blunt damage and 20% less Poison damage[/color], but [color=#ffa500]50% more Cold damage, 20% more Slash damage and 20% more Piercing damage[/color].
 
-</Document>

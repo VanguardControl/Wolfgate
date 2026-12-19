@@ -1,4 +1,3 @@
-<Document>
 # Glossary
 
 This page contains most slang terms you might encounter on the station and throughout the community !
@@ -188,4 +187,3 @@ The baseline version of the game. Any changes to Upstream will "flow" down to al
 ## Validhunter
 A player who hunts down "valids", as in people that are valid to kill, even though this person isn't security.
 
-</Document>

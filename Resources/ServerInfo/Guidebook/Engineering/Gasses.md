@@ -1,5 +1,4 @@
-﻿<Document>
-  # Gasses
+﻿  # Gasses
   Gasses are a critical part of the station's operation.
   You may know them as the stuff you breathe, but they are also used in many other ways.
 
@@ -167,4 +166,3 @@
 
 
 
-</Document>

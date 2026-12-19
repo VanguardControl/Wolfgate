@@ -1,6 +1,5 @@
-﻿<Document>
-  # Roleplay Rule 15 - Command and Security must follow Space Law
-  All non-antagonist command and security roles must obey [textlink="Space Law" link="SpaceLaw"]. This includes non-antagonists who are promoted to or gain a position during the round in any way. This also includes non-antagonists who are acting as a security role.
+﻿  # Roleplay Rule 15 - Command and Security must follow Space Law
+  All non-antagonist command and security roles must obey [Space Law](SpaceLaw). This includes non-antagonists who are promoted to or gain a position during the round in any way. This also includes non-antagonists who are acting as a security role.
 
   Space Law violations should be prioritized based on severity and the current situation.
 
@@ -27,4 +26,3 @@
   - An antagonist in any role
   - A cyborg
   - A passenger who is helping to fight off nuclear operatives
-</Document>

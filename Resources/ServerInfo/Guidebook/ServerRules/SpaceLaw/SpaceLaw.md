@@ -1,5 +1,4 @@
-﻿<Document>
-  # Space Law
+﻿  # Space Law
   On Space Station 14, stations operate under abbreviated space law. All crew, passengers, and visitors aboard the station are expected to follow these laws.
 
   Foreign invaders, such as nuclear operatives, ninjas, and pirates, are not protected under space law. Traitors are not foreign invaders so are usually protected by space law.
@@ -56,5 +55,4 @@
   [color=#a4885c]Execution:[/color] A humane way of dealing with extremely unruly crewmates. Within reason, a prisoner who has been given the death sentence may pick how they wish to be killed, common methods are firing line, lethal injection, exile, and high voltage electrocution. Another alternate method of "execution" is the process of placing a staff's mind into a borg, this is allowed so long as it is lawful. Execution can only be issued with the captain's or acting captain's approval; if the HoS is acting captain or there is no acting captain, all heads of staff are to hold a vote on the matter.
 
   ## Crime Listing
-  - [textlink="Crime Listing" link="SpaceLawCrimeList"]
-</Document>
+  - [Crime Listing](SpaceLawCrimeList)

@@ -1,5 +1,4 @@
-﻿<Document>
-  # Roleplay Rule 11 - Follow reasonable escalation
+﻿  # Roleplay Rule 11 - Follow reasonable escalation
   Antagonists are fully exempt from escalation rules. Non-antagonists who are in a conflict with antagonists are not exempt. Escalation should typically follow steps or a pattern of conflict types similar to:
   - Verbal
   - Non-harmful
@@ -24,7 +23,7 @@
   People using or brandishing Syndicate items can typically be presumed to have lethal intent. Someone with lethal intent can typically be immediately escalated against at a lethal level, a notable exception is if you have the tools to safely detain them.
 
   ## Escalation Involving Animals
-  See [textlink="Escalation Involving Animals" link="RuleR11-1"].
+  See [Escalation Involving Animals](RuleR11-1).
 
   ## Exemptions
   Escalation rules aren't enforced against non-players, but players will be held responsible for rule violations even if they don't realize that a character or animal was controlled by another player. Characters who have purple text saying that they are catatonic are considered non-players. Characters who are disconnected are still considered players.
@@ -33,7 +32,7 @@
   Escalation rules are enforced even against non-players.
 
   ## Examples of Conflict Types
-  See [textlink="Examples of Conflict Types" link="RuleR11-2"].
+  See [Examples of Conflict Types](RuleR11-2).
 
   ## Example Scenarios
   These examples assume that you are not an antagonist.
@@ -64,4 +63,3 @@
   - Randomly picking fights with people.
   - A chef and bartender reach the lethal level of conflict through appropriate escalation. The chef crits the bartender and does not take them to medbay or security. The chef immediately tries to crit the bartender next time they run into each other.
   - A chef and bartender reach the lethal level of conflict through appropriate escalation. The chef crits the bartender and takes them to the medbay or security. The bartender immediately tries to crit the chef next time they run into each other.
-</Document>

@@ -1,5 +1,4 @@
-﻿<Document>
-  # Roleplay Rule 11-2 - Examples of Conflict Types
+﻿  # Roleplay Rule 11-2 - Examples of Conflict Types
   ## Verbal
   - Shouting
   - Yelling
@@ -27,4 +26,3 @@
   - Not taking someone who you killed or put into crit to the medbay or security
   - Hiding someone's body
   - Spacing someone's body
-</Document>

@@ -1,6 +1,5 @@
-﻿<Document>
-  # Power Storage
-  Because of [textlink="Power Ramping" link="Ramping"], it is important to have power storage devices to help flatten out spikes and dips in power usage, as well as to provide power in the event of a power deficit.
+﻿  # Power Storage
+  Because of [Power Ramping](Ramping), it is important to have power storage devices to help flatten out spikes and dips in power usage, as well as to provide power in the event of a power deficit.
 
   Each transformer for its respective power level ([color=orange]HV[/color], [color=yellow]MV[/color], and [color=green]LV[/color]) has an attached small battery to handle minor spikes and dips; however, this is not viable in the case of a large grid deficit.
 
@@ -47,4 +46,3 @@
 
   Keep in mind that these aren't a magic solution to power deficits and they can't store infinite energy.
   A station load will drain these battries quickly if there is no power source partially supporting them.
-</Document>

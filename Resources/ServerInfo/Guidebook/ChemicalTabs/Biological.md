@@ -1,4 +1,3 @@
-<Document>
 
 # Biological
 
@@ -6,4 +5,3 @@ These reagents include chemicals that you can get from certain materials and fro
 
 <GuideReagentGroupEmbed Group="Biological"/>
 
-</Document>

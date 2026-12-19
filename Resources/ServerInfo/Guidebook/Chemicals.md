@@ -1,5 +1,4 @@
-﻿<Document>
-# Chemicals
+﻿# Chemicals
 
 Chemicals are a powerful tool that can cause a variety of effects when consumed. Some can be found in plants, purchased from cargo, or be synthesized through combination with other chemicals.
 
@@ -34,4 +33,3 @@ Knowing different types of chemicals and their effects is important for being ab
 
 ## Other
 <GuideReagentGroupEmbed Group="Unknown"/>
-</Document>

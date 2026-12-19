@@ -1,4 +1,3 @@
-<Document>
   # Humans
 
   <Box>
@@ -10,4 +9,3 @@
 
   They interact [color=#ffa500]about 20% faster[/color] compared to other species.
 
-</Document>

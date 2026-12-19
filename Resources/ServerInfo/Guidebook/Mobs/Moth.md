@@ -1,4 +1,3 @@
-<Document>
   # Moth People
 
   <Box>
@@ -16,4 +15,3 @@
 
   This species is capable of flight on planets and other areas with altitude. Read the Flight entry for more information.
 
-</Document>

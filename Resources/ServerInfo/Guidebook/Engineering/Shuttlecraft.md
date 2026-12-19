@@ -1,4 +1,3 @@
-<Document>
   # Shuttle-craft
 
   Shuttle construction is straightforward, albeit rather expensive and hard to pull off within an hour.
@@ -83,9 +82,9 @@
   It's a good idea to install four thrusters, one on each side of the platform, to ensure you can move in any direction.
 
   They must be pointing outward into space to function and will not fire if there's a tile in the way of the nozzle.
-  You can rotate thrusters—even anchored ones—using either [color=yellow][bold][keybind="RotateObjectClockwise"][/bold][/color] or [color=yellow][bold][keybind="RotateObjectCounterclockwise"][/bold][/color] to rotate clockwise or counterclockwise.
+  You can rotate thrusters—even anchored ones—using either [color=yellow]**[keybind="RotateObjectClockwise"]**[/color] or [color=yellow]**[keybind="RotateObjectCounterclockwise"]**[/color] to rotate clockwise or counterclockwise.
 
-  Thrusters can be disabled or enabled using [color=yellow][bold][keybind="Use"][/bold][/color] with an empty hand or [color=yellow][bold][keybind="ActivateItemInWorld"][/bold][/color].
+  Thrusters can be disabled or enabled using [color=yellow]**[keybind="Use"]**[/color] with an empty hand or [color=yellow]**[keybind="ActivateItemInWorld"]**[/color].
 
   ## Rotational Control
   Now that you have directional control, you'll need to install a gyroscope to control your rotation.
@@ -133,4 +132,3 @@
   If they are, congratulations! You should have a functional shuttle!
 
   Making it livable and good-looking is left as an exercise to the reader.
-</Document>

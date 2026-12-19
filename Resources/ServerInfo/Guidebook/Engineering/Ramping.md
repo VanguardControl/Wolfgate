@@ -1,5 +1,4 @@
-﻿<Document>
-  # Ramping
+﻿  # Ramping
   Contrary to what one might expect from a video game electrical simulation, power is not instantly provided upon request.
 
   Generators and batteries take time to ramp up to match the draw imposed on them, which leads to brownouts when there are large changes in current draw all at once; for example, when batteries run out.
@@ -17,4 +16,3 @@
   This can also happen when a large power consuming device or department is reconnected to the grid.
   The sudden increase in power draw will cause a brownout until the generators can ramp up to match the new demand.
 
-</Document>

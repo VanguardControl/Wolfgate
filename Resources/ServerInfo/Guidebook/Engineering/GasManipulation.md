@@ -1,9 +1,8 @@
-﻿<Document>
-  # Gas Manipulation
+﻿  # Gas Manipulation
   Atmos has a wide variety of tools and equipment at their disposal for the manipulation of gasses throughout the station.
 
-  [bold]Warning: unanchoring (unwrenching) most devices containing gas will [color=red]leak gas[/color] into the atmosphere.[/bold]
-  You can safely unanchor [textlink="canisters" link="GasCanisters"], [textlink="portable scrubbers" link="PortableScrubber"], [textlink="condensers" link="GasCondensing"], and [textlink="thermomachines" link="Thermomachines"].
+  **Warning: unanchoring (unwrenching) most devices containing gas will [color=red]leak gas[/color] into the atmosphere.**
+  You can safely unanchor [canisters](GasCanisters), [portable scrubbers](PortableScrubber), [condensers](GasCondensing), and [thermomachines](Thermomachines).
 
   <Box>
     <GuideEntityEmbed Entity="GasPipeStraight" Caption=""/>
@@ -106,4 +105,3 @@
   <Box>
     [color=#999999][italic]Condensing gasses for further use[italic][/color]
   </Box>
-</Document>

@@ -1,5 +1,4 @@
-﻿<Document>
-  # Pipes
+﻿  # Pipes
   Pipes are used to distribute gasses from one place to another.
   There are a wide variety of pipes available to construct:
 
@@ -11,8 +10,8 @@
     <GuideEntityEmbed Entity="GasPipeFourway" Caption="fourway"/>
   </Box>
 
-  Pipes will [color=#a4885c]automatically connect[/color] to other pipes when anchored (or wrenched) to the hull to form a [textlink="network of pipes." link="PipeNetworks"]
-  A network of pipes is commonly called a [textlink="pipenet" link="PipeNetworks"].
+  Pipes will [color=#a4885c]automatically connect[/color] to other pipes when anchored (or wrenched) to the hull to form a [network of pipes.](PipeNetworks)
+  A network of pipes is commonly called a [pipenet](PipeNetworks).
 
   Pipes will [color=red]not connect[/color] to pipes that are already connected to a different pipe.
   For example, building a bent pipe on top of a straight pipe to form a makeshift T-junction will not work.
@@ -22,4 +21,3 @@
 
   You can color pipes (and most equipment that handles gasses) using a spray painter.
   This is commonly done to distinguish the air and waste components of the station's Distro pipenet.
-</Document>

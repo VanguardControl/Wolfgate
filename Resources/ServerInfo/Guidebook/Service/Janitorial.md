@@ -1,4 +1,3 @@
-<Document>
 # Janitorial
 
 You keep things clean, it's a rough job sometimes, but someone's gotta do it. This will walk you through the tools of the trade, and how they're used.
@@ -55,4 +54,3 @@ A good janitor is always on the lookout for a bit more to do, and there are plen
 <GuideReagentEmbed Reagent="SpaceCleaner"/>
 <GuideReagentEmbed Reagent="Ammonia"/>
 
-</Document>

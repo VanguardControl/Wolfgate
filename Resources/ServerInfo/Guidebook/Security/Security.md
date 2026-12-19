@@ -1,8 +1,7 @@
-<Document>
 # Security
 Ensuring the safety of both station and crew is number one for [color=#cb0000]Security[/color]. They are ready for any situation, and [color=#cb0000]Security[/color] are on hand to maintain order and control crowds.
 
-They face [textlink="Syndicate Agents" link="Traitors"], [textlink="Nuclear Operatives" link="NuclearOperatives"], [textlink="Zombies" link="Zombies"] and unruly staff.
+They face [Syndicate Agents](Traitors), [Nuclear Operatives](NuclearOperatives), [Zombies](Zombies) and unruly staff.
 
 ## Personnel
 [color=#cb0000]Security[/color]'s staff is made up of Security Cadets, Security Officers, and the Detective. [color=#cb0000]Security[/color] is run by the Warden and Head of Security.
@@ -40,4 +39,3 @@ Should the situation dictate, [color=#cb0000]Security[/color] have access to las
     <GuideEntityEmbed Entity="WeaponPistolMk58"/>
     <GuideEntityEmbed Entity="WeaponRifleLecter"/>
   </Box>
-</Document>

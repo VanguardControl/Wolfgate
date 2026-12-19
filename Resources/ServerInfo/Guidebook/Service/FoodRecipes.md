@@ -1,4 +1,3 @@
-<Document>
 
 # Microwave Recipes
 
@@ -49,4 +48,3 @@ This is the latest published version of NanoTrasen Central Command Kitchen de Cu
 ## Secret
 <GuideMicrowaveGroupEmbed Group="Secret"/>
 
-</Document>

@@ -1,5 +1,4 @@
-﻿<Document>
-  # Passive Gate
+﻿  # Passive Gate
   The passive gate is a simple one-way valve that prevents gasses from flowing backwards.
   <Box>
     <GuideEntityEmbed Entity="GasPassiveGate"/>
@@ -10,6 +9,5 @@
 
   It's useful in many applications, for example:
   - Preventing a pure gas from getting contaminated via a mixed gas flowing back through the pipe.
-  - Preventing pressure or temperature changes across two [textlink="pipenets" link="PipeNetworks"] in the opposite direction.
-  - Quickly checking the flow rate on a pipenet without needing a [textlink="gas analyzer" link="AtmosTools"].
-</Document>
+  - Preventing pressure or temperature changes across two [pipenets](PipeNetworks) in the opposite direction.
+  - Quickly checking the flow rate on a pipenet without needing a [gas analyzer](AtmosTools).

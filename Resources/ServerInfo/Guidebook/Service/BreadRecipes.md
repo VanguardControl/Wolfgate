@@ -1,4 +1,3 @@
-<Document>
 
 # Breads
 
@@ -6,4 +5,3 @@ A fresh loaf of bread is without equal, and breads are often incorporated into o
 
 <GuideMicrowaveGroupEmbed Group="Breads"/>
 
-</Document>

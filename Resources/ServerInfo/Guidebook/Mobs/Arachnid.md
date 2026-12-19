@@ -1,4 +1,3 @@
-<Document>
   # Arachnids
 
   <Box>
@@ -22,4 +21,3 @@
   Arachnids can create Websilk at the cost of getting more hungry. They (and only they) can craft bundles of websilk into various items from clothing and shields to entire walls.
 
 
-</Document>

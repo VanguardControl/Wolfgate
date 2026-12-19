@@ -1,5 +1,4 @@
-﻿<Document>
-  # Ban Types
+﻿  # Ban Types
 
   Bans can be appealed at forum.ss14.io in the ban appeals section.
 
@@ -8,4 +7,3 @@
 
   ## Game Ban
   Also called a "server ban", this ban prevents you from connecting to all Wizard's Den servers.
-</Document>

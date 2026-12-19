@@ -1,5 +1,4 @@
-﻿<Document>
-  # Roleplay Rule 3 - Roleplay a normal person
+﻿  # Roleplay Rule 3 - Roleplay a normal person
   - Do not use texting/messaging acronyms (ex: "lol", "wtf", "brb", "lmao", "thx", "sgtm") or emoticons (ex: ":)", "xD") in-character.
   - Do not mention out-of-character (OOC) concepts like game admins or developers in character.
   - Do not use emotes to bypass muted or accented speech.
@@ -17,4 +16,3 @@
   - Say "god blew him up" or "centcomm must have bluespaced a bomb to him"
   - Point at cheese
   - Point at the cargo order console then emote "shoots finger guns"
-</Document>

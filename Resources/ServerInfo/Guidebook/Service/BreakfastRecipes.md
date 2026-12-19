@@ -1,4 +1,3 @@
-<Document>
 
 # Breakfast Recipes
 
@@ -6,4 +5,3 @@ A wonderful way to start a shift! Or perhaps, to treat the crew to brunch midway
 
 <GuideMicrowaveGroupEmbed Group="Breakfast"/>
 
-</Document>

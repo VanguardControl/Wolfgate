@@ -1,8 +1,7 @@
-<Document>
 # Important Character Creation Tips
 This is a guide for the parts of character creation that effect gameplay.
 
-[textlink="For a guide on making cosmetic changes, click here." link="YourFirstCharacter"]
+[For a guide on making cosmetic changes, click here.](YourFirstCharacter)
 
 ## Spawn Priority
 This has no effect on this servers gameplay.
@@ -14,7 +13,7 @@ You also given an option to automatically be a spacer or to be sent back to the 
 
 Some jobs are locked until you've played long enough as other entry level jobs.
 
-[textlink="For more infomation about jobs, click here." link="Jobs"]
+[For more infomation about jobs, click here.](Jobs)
 
 ## Job Loadouts
 You may also choose [color=#a4885c]loadouts[/color] for each job. Loadouts are the clothing items and trinkets that you spawn with upon joining the game. Some loadout items are locked behind playtime restrictions.
@@ -61,4 +60,3 @@ They include:
 - Short-sighted (somewhat limits your vision without prescription glasses)
 - Snoring (you make loud snoring sounds when asleep)
 - Unrevivable (you cannot be resuscitated when you meet your untimely demise)
-</Document>

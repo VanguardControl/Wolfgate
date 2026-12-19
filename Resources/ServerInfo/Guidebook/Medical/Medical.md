@@ -1,4 +1,3 @@
-<Document>
 # Medical
 This is the department where people go to when they're hurt, it's up to the folks working here to fix them.
 
@@ -29,4 +28,3 @@ Right now, medbay is divided into two different sets of care:
     <GuideEntityEmbed Entity="PillCanister"/>
     <GuideEntityEmbed Entity="ChemMaster"/>
   </Box>
-</Document>

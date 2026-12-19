@@ -1,4 +1,4 @@
-<!-- WOLFGATE(Species): ported from HardLight --><Document>
+<!-- WOLFGATE(Species): ported from HardLight -->
   # Shadekin
 
   <Box>
@@ -28,4 +28,3 @@
   [color=yellow]Light Exposure:[/color] [color=red]EXTREME[/color]
   - Get burned [color=red]1[/color] heat damage per second.
 
-</Document>

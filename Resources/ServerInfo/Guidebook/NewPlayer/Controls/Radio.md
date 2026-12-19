@@ -1,4 +1,3 @@
-<Document>
 # Speech and Text Channels
 Talking is a key part of Space Station 14. You can press [keybind="FocusChatInputWindow"/] to jump to the text box.
 
@@ -61,4 +60,3 @@ OOC (out-of-character) channels exist outside of the game world. They are LOOC, 
 LOOC is on during the rounds, OOC is typically off until the round ends and you can only see and talk in Dead chat when you are, well, dead.
 
 Do not discuss the current round in the Discord or in OOC if it's on during the round.
-</Document>

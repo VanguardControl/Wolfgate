@@ -1,4 +1,3 @@
-<Document>
 
 # Medicinal Recipes
 
@@ -6,4 +5,3 @@ These preparations have interesting medical effects, or are just straight-up med
 
 <GuideMicrowaveGroupEmbed Group="Medicinal"/>
 
-</Document>

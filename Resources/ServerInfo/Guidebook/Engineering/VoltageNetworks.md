@@ -1,5 +1,4 @@
-﻿<Document>
-  # Voltage Networks
+﻿  # Voltage Networks
   In Space Station 14, power distribution is divided into three separate voltage networks.
   These networks are the [color=green]Low Voltage[/color] Network, the [color=Yellow]Medium Voltage[/color] Network, and the [color=orange]High Voltage[/color] Network.
 
@@ -92,4 +91,3 @@
 
   Energized [color=Orange]High Voltage[/color] and [color=Yellow]Medium Voltage[/color] cabling hurts, so be sure to wear insulated gloves when working with it.
 
-</Document>

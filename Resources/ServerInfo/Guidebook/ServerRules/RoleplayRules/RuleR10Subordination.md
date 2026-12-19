@@ -1,5 +1,4 @@
-﻿<Document>
-  # Roleplay Rule 10 - Listen to your team leader
+﻿  # Roleplay Rule 10 - Listen to your team leader
   Captains lead all departments and other members of command. Department heads lead members of their department. Certain antagonist teams have team leaders, like nuclear operative commanders or head revolutionaries. You are not required to perfectly follow orders given to you by your leaders, but you should generally allow your leaders to lead and not interfere with their ability to. You can choose to ignore unreasonable orders, including ones which are will result in your death unless you are an antagonist with an objective that requires you to die.
 
   Team antagonists have to listen to the leader of their antagonist team. Team antagonists do not have to listen to any other leaders, including leaders of other antagonist teams. Solo antagonists do not have to listen to any leaders at all.
@@ -23,4 +22,3 @@
   - An engineer refuses an order from the Chief Engineer to setup the singularity because they prefer a different power source.
   - An engineer refuses to perform a task because they don't know how to do it, and refuses to be taught for no reason.
   - A head revolutionary orders revolutionaries to blend in and not do anything illegal until they are told to reveal themselves. Instead, revolutionaries collect weapons and attack security.
-</Document>

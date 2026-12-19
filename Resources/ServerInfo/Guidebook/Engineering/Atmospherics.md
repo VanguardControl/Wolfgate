@@ -1,4 +1,3 @@
-<Document>
   # Atmospherics
   Atmospherics is the engineering subdepartment responsible for maintaining the station's atmosphere, and ensuring that it is safe and breathable for the crew.
 
@@ -13,13 +12,12 @@
   </Box>
 
   ## Responsibilities
-  Generally, you'll be responding to [textlink="atmospheric upsets" link="AtmosphericUpsets"] throughout the station.
-  These can range from minor leaks to full-on [textlink="fires" link="Fires"] or [textlink="spacing" link="Spacing"] incidents.
+  Generally, you'll be responding to [atmospheric upsets](AtmosphericUpsets) throughout the station.
+  These can range from minor leaks to full-on [fires](Fires) or [spacing](Spacing) incidents.
 
-  People from other departments may also request [textlink="canned gasses" link="GasCanisters"] for their department duties, such as [textlink="plasma" link="Gasses"] for the [textlink="Research Department" link="Science"] or [textlink="carbon dioxide" link="Gasses"] for [textlink="Chemistry" link="Chemist"].
+  People from other departments may also request [canned gasses](GasCanisters) for their department duties, such as [plasma](Gasses) for the [Research Department](Science) or [carbon dioxide](Gasses) for [Chemistry](Chemist).
 
-  In your downtime, you may seek to improve the station by setting up rooms with different atmospheres for [textlink="Voxes" link="Vox"] and other species, or by setting up production of [textlink="exotic gasses" link="Gasses"] for the station's needs.
+  In your downtime, you may seek to improve the station by setting up rooms with different atmospheres for [Voxes](Vox) and other species, or by setting up production of [exotic gasses](Gasses) for the station's needs.
 
   When there's no work to do, you may be expected to help regular Station Engineers with their tasks, and mentor new Station Engineers and Atmospheric Technicians.
 
-</Document>

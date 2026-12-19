@@ -1,4 +1,3 @@
-<Document>
   # Roleplay Rule 13 - Stick to your role
   Requesting job changes is not prohibited by this rule. This rule is loosened if the station is understaffed or if there is a significant threat to you.
 
@@ -23,4 +22,3 @@
   - As a passenger, reinforcing substations.
   - As a passenger, hunting for antagonists or lawbreakers.
   - As a passenger, fighting or preparing to defend someone else from someone who has been trying to kill a random crewmember.
-</Document>

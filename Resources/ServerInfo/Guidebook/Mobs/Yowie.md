@@ -1,4 +1,3 @@
-<Document>
   # Yowie
 
   <Box>
@@ -21,4 +20,3 @@
   They seem to have spent most of their time experimenting with some of the most dangerous and experimental drugs, and on review, they've built up a bigger tolerance to most chemicals.
 
 
-</Document>

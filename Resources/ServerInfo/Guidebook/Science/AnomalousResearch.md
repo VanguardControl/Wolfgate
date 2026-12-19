@@ -1,4 +1,3 @@
-<Document>
 # Anomalous Research
 
 Anomalous Research is a subdepartment of Science focused around the containment and manipulation of various unique anomalies.
@@ -38,4 +37,3 @@ Pulses are semi-regular bursts of anomalous effects. They're moderately dangerou
 
 Supercritical events are only seen if an anomaly reaches 100% severity. If this happens, the anomaly will swell before disappearing into a catastrophic event. These should be avoided at all costs!
 
-</Document>

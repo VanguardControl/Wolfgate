@@ -1,4 +1,3 @@
-<Document>
   # Power
   Power is the lifeblood of the station.
   Without it, the station will quickly fall into chaos.
@@ -16,20 +15,19 @@
   There are many different aspects to Space Station 14's power system simulation, as well as Engineering's intended gameplay.
 
   Some important information to keep in mind includes:
-  - Station [textlink="generators" link="Generators"] are tiered and follow a hierarchy. The lower the tier, the less they are sustainable, but the easier they are to setup. The higher the tier, the more sustainable they are, but the more complex they are to setup.
-  - Space Station 14 features [textlink="voltage networks" link="VoltageNetworks"], which distribute power across the station and are stepped down in voltage by machines, so they can be used by other machines.
-  - Power [textlink="generators" link="Generators"] have [textlink="ramping" link="Ramping"], which means they take time to match the grid's demand to their supply.
+  - Station [generators](Generators) are tiered and follow a hierarchy. The lower the tier, the less they are sustainable, but the easier they are to setup. The higher the tier, the more sustainable they are, but the more complex they are to setup.
+  - Space Station 14 features [voltage networks](VoltageNetworks), which distribute power across the station and are stepped down in voltage by machines, so they can be used by other machines.
+  - Power [generators](Generators) have [ramping](Ramping), which means they take time to match the grid's demand to their supply.
 
   ## Starting Out
-  At the start of the shift, the station is running off of purely [textlink="battery" link="PowerStorage"] power.
+  At the start of the shift, the station is running off of purely [battery](PowerStorage) power.
   This will at most last 5-10 minutes, depending on the station's power draw.
 
-  To extend this, you can start up the station's [textlink="Isotopes Reaction Engine" link="AME"], or [textlink="IRE." link="AME"]
-  This will extend the runtime of the station's batteries by a significant amount, giving you more time to setup the station's higher-tier [textlink="generators." link="Generators"]
-  You can extend this even further by setting up [textlink="solar panels" link="SolarPanels"], which generate power for free.
+  To extend this, you can start up the station's [Isotopes Reaction Engine](AME), or [IRE.](AME)
+  This will extend the runtime of the station's batteries by a significant amount, giving you more time to setup the station's higher-tier [generators.](Generators)
+  You can extend this even further by setting up [solar panels](SolarPanels), which generate power for free.
 
-  <!-- WOLFGATE: the engine is the IRE everywhere else in game -->After setting up the [textlink="IRE" link="AME"] and [textlink="Solars" link="SolarPanels"], you should be generating a decent amount of power.
+  <!-- WOLFGATE: the engine is the IRE everywhere else in game -->After setting up the [IRE](AME) and [Solars](SolarPanels), you should be generating a decent amount of power.
 
-  Now that you've bought yourself time, you can focus on setting up higher-tier [textlink="generators" link="Generators"] like the [textlink="Singularity Engine" link="SingularityEngine"], which can provide power for the rest of the shift.
+  Now that you've bought yourself time, you can focus on setting up higher-tier [generators](Generators) like the [Singularity Engine](SingularityEngine), which can provide power for the rest of the shift.
 
-</Document>

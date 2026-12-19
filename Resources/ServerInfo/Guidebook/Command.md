@@ -1,4 +1,3 @@
-<Document>
 # Command
 The heads of each department come together to form the [color=#1b67a5]Command[/color] department, a force to be reckoned with and the handlers of the station. They usually have access to special equipment and their own rooms. They are often wanted dead.
 
@@ -53,4 +52,3 @@ To make the swamp of paperwork (that will definitely overwhelm you) even harder 
   <Box>
     <GuideEntityEmbed Entity="RubberStampCaptain"/>
   </Box>
-</Document>

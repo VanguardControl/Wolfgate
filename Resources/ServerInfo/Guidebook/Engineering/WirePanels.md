@@ -1,5 +1,4 @@
-﻿<Document>
-  # Wire Panels
+﻿  # Wire Panels
   Some station devices like airlocks, vending machines, and arcade consoles have wire panels, which control certain aspects of their functionality.
 
   These panels can be opened using a screwdriver to access the wiring inside.
@@ -26,4 +25,3 @@
   You can't pulse wires if the wire you're trying to pulse is cut. You have to mend the wire first.
 
 
-</Document>

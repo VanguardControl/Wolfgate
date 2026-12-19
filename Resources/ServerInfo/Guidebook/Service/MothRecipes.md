@@ -1,4 +1,3 @@
-<Document>
 
 # Moth Foods
 
@@ -7,4 +6,3 @@ Fixing them these wonderful meals is a great way to not embarass their dignity.
 
 <GuideMicrowaveGroupEmbed Group="Moth"/>
 
-</Document>

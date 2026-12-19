@@ -1,5 +1,4 @@
-﻿<Document>
-  # Criminal Records
+﻿  # Criminal Records
   The criminal records console is accessible in every station's security department, it serves the purpose of tracking and managing the criminal history and status of anybody part of the crew manifest.
 
   <Box>
@@ -37,4 +36,3 @@
     - Select a line of unwanted history and click "Delete" to remove it. Excellent for keeping records clean from the clown's stolen ID antics.
 
   Now you can be the desk jockey you've always wanted to be.
-</Document>

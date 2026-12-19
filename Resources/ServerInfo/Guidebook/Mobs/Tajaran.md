@@ -1,4 +1,3 @@
-<Document>
   # Tajaran
 
   <Box>
@@ -29,4 +28,3 @@
 
   This species lands softer when dropping from high altitudes. (In layman's terms, they have a higher distance where falling does not hurt or stun them.)
 
-</Document>

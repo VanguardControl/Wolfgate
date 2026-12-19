@@ -1,4 +1,3 @@
-<Document>
   # Airlock Upgrades
   It is not uncommon for plucky individuals to try and bypass an airlock by meddling with its internal wiring.
 
@@ -73,4 +72,3 @@
   -	Weld the plasteel sheets into place.
   - Add the metal rods to the airlock.
   -	Close the maintenance panel using the screwdriver.
-</Document>

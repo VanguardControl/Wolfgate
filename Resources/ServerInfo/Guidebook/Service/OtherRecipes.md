@@ -1,4 +1,3 @@
-<Document>
 
 # Other Recipes
 
@@ -6,4 +5,3 @@ The NanoTrasen Central Command Kitchen de Cuisine is still deliberating on the c
 
 <GuideMicrowaveGroupEmbed Group="Other"/>
 
-</Document>

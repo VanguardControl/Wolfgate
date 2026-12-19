@@ -1,4 +1,3 @@
-<Document>
 # Jobs
 
 SS14 has a large number of jobs, divided into seven major departments:
@@ -42,4 +41,3 @@ Command members should always be relatively competent in their respective depart
 The [color=#9fed58]Head of Personnel[/color] is the person in charge of changing ID accesses and handing out encryption keys. Head over to their office and let them know what job you'd like to work instead.
 
 Often, they'll want you to go get a paper [color=#a4885c]stamped[/color] by a department head. Don't sweat it, just find them and hand them the paper.
-</Document>

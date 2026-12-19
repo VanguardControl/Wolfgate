@@ -1,5 +1,4 @@
-﻿<Document>
-  # Silicon Rule 9 - Harm refers to physical harm, prioritized by immediacy and likelihood
+﻿  # Silicon Rule 9 - Harm refers to physical harm, prioritized by immediacy and likelihood
   Unless a law defines harm, harm only refers to physical harm. You may choose if voluntary harm is considered harm as long as you stay consistent. Not considering voluntary harm to be harm is recommended. There is no distinction between direct and indirect harm.
 
   If you have a law that does not allow you to harm, then that law does not allow you to take an action that causes any harm.
@@ -22,4 +21,3 @@
   Prohibited:
   - Hitting someone once to stop them from fighting
   - Harming someone who is trying to kill you
-</Document>

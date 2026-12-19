@@ -1,4 +1,3 @@
-<Document>
 
 # Cakes
 
@@ -6,4 +5,3 @@ Cakes are a timeless classic, combining fresh ingredients and a delicious tender
 
 <GuideMicrowaveGroupEmbed Group="Cake"/>
 
-</Document>

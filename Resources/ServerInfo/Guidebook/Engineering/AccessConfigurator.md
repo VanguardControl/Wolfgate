@@ -1,4 +1,3 @@
-<Document>
   # Access Configurator
   The access configurator is a tool used to specify what type of personnel may use certain devices.
 
@@ -20,7 +19,7 @@
   - Any changes made will be applied [color=#a4885c]immediately[/color] - simply eject the ID card from the access configurator and close the UI when you are done.
 
   ## Restrictions on changing access
-  As a safety precaution, the inserted ID must possess [bold]all[/bold] of the access requirements that are currently active on the connected device in order to modify it.
+  As a safety precaution, the inserted ID must possess **all** of the access requirements that are currently active on the connected device in order to modify it.
 
   For example, a device which can be accessed by both 'Science' and 'Medical' personnel can only by modified using an ID card that has access to [color=#a4885c]both[/color] of these departments.
   The access configurator will warn the user if the inserted ID card does not have sufficient privileges to modify a device.
@@ -47,4 +46,3 @@
   If you don't have an Access Configurator, you can still fix the airlock by partially deconstructing it until you remove the door electronics, and then reconstructing it.
   This will reset the airlock to the default access requirements it had at the start of the shift.
 
-</Document>

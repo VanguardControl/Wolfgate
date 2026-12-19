@@ -1,4 +1,3 @@
-<Document>
   # Onis
 
   <Box>
@@ -23,4 +22,3 @@
   - They are harder to carry and pull.
   - They are bigger than Humans, making them easier to hit.
 
-</Document>

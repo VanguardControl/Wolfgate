@@ -1,10 +1,9 @@
-<Document>
 # Chemist
 Now you've done it. You picked the one job where -math- is mandatory. Grab your beaker, pull up a chair, and get cracking, it's time to cook up some chems.
 
 While chemists primarily make medications, there's a very wide variety of chemicals that can be made, all of which are showcased in the Chemicals entry of the Guidebook.
 
-[textlink="Click here to see a complete list of chemicals." link="Chemicals"]
+[Click here to see a complete list of chemicals.](Chemicals)
 
 ## Equipment:
 
@@ -48,4 +47,3 @@ Speaking of experimentation, there are a few more toy you can use when it comes 
     <GuideEntityEmbed Entity="ChemicalPayload"/>
     <GuideEntityEmbed Entity="TimerTrigger"/>
   </Box>
-</Document>

@@ -1,4 +1,3 @@
-<Document>
   # Cargo
 
   The Supply department, also known as [color=cyan]Cargo[/color], supplies the station with necessary resources, such as fuel and raw materials, and comfort resources, such as lottery tickets and plushies.
@@ -19,7 +18,7 @@
 
   The main struggle of any Cargo department is not having enough money.
 
-  Cargo makes their money by selling things at the [color=cyan]Trading Station[/color]. Almost everything on the station has economic value that you can sell, as seen via the [color=cyan]appraisal tool[/color]. That value then further increases when you sell it as part of a [textlink="bounty" link="CargoBounties"].
+  Cargo makes their money by selling things at the [color=cyan]Trading Station[/color]. Almost everything on the station has economic value that you can sell, as seen via the [color=cyan]appraisal tool[/color]. That value then further increases when you sell it as part of a [bounty](CargoBounties).
 
   <Box>
     <GuideEntityEmbed Entity="AppraisalTool"/>
@@ -37,11 +36,11 @@
     <GuideEntityEmbed Entity="ComputerCargoOrders"/>
   </Box>
 
-  After the shuttle is loaded, fly it to the Trade Station. There, move the sellable items onto the green [color=cyan]Cargo Selling Pallets[/color], and then go to the [color=cyan]Cargo Sale Computer[/color] and click [italic]"Sell"[/italic].
+  After the shuttle is loaded, fly it to the Trade Station. There, move the sellable items onto the green [color=cyan]Cargo Selling Pallets[/color], and then go to the [color=cyan]Cargo Sale Computer[/color] and click *"Sell"*.
 
   <!-- WOLFGATE(Currency): the currency is thalers -->Now, you can take those thalers and bring them back to the station and deposit them into the [color=cyan]Cargo Request Computer[/color].
 
-  You can also make even more money by completing [textlink="bounties" link="CargoBounties"] or selling valuable items from [textlink="salvage" link="Salvage"].
+  You can also make even more money by completing [bounties](CargoBounties) or selling valuable items from [salvage](Salvage).
 
   ## Ordering
 
@@ -81,10 +80,9 @@
   After interacting with the computer, there should be a navigation view from the shuttle. Here are the steps for piloting the shuttle to and from the Trading Station:
 
   - First, switch to the [color=yellow]"DOCK"[/color] screen and [color=yellow]undock[/color] any airlocks between the shuttle and the station.
-  - Now, with the shuttle disconnected, you can pilot it. [italic]Remember that you are flying in space and momentum is conserved[/italic].
+  - Now, with the shuttle disconnected, you can pilot it. *Remember that you are flying in space and momentum is conserved*.
   - The controls are [color=yellow][keybind="ShuttleStrafeUp"][/color] and [color=yellow][keybind="ShuttleStrafeDown"][/color] for strafing up and down, [color=yellow][keybind="ShuttleStrafeLeft"][/color] and [color=yellow][keybind="ShuttleStrafeRight"][/color] for strafing left and right, and [color=yellow][keybind="ShuttleRotateLeft"][/color] and [color=yellow][keybind="ShuttleRotateRight"][/color] for turning left and right. To brake, press [color=yellow][keybind="ShuttleBrake"][/color].
   - Then pilot the shuttle to the [color=cyan]Trade Station[/color].
   - Once you are there, [color=yellow]dock[/color] to the airlocks and you are done.
 
-  [textlink="Learn about bounties, a way to maximize your on-station profits." link="CargoBounties"]
-</Document>
+  [Learn about bounties, a way to maximize your on-station profits.](CargoBounties)

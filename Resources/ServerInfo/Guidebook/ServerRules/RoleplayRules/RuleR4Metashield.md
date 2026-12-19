@@ -1,5 +1,4 @@
-﻿<Document>
-  # Roleplay Rule 4 - Do not metagame, obey the Metashield
+﻿  # Roleplay Rule 4 - Do not metagame, obey the Metashield
   Something that is "shielded" cannot be known by your character during a round until the "revealing condition" happens. This also means that your character cannot do things based on "shielded" information. Knowing or acting on something that is shielded before the revealing condition is met is referred to as metagaming.
 
   Revealing conditions reveal the shielded information for the round, not for a specific instance. This means that once a revealing condition is met in a round, the shield no longer applies in any case for the remainder of the round.
@@ -101,4 +100,3 @@
   - The fact that the Syndicate are enemies of Nanotrasen and the TSF, and that they regularly attempt to send covert agents to spy on, sabotage, or attack in the colonial space.
   - A character's typical appearance. Though you should keep in mind that multiple characters can share the same name.
   - The fact that the Syndicate have covert items capable of getting items to them, and that these items are known as uplinks.
-</Document>

@@ -1,4 +1,3 @@
-<Document>
 # A.P.E.
 
 The Anomalous Particle Emitter is a machine used to interface with anomalies. It is the primary way of manipulating the stats of an anomaly.
@@ -18,4 +17,3 @@ Which particle type corresponds to each effect is unique and can be learned by s
 
 The A.P.E. can also be locked by anyone with science access, which prevents it from being deconstructed, turned on or off, or having the particle type switched.
 
-</Document>

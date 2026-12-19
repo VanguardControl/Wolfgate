@@ -1,4 +1,3 @@
-<Document>
 # Machine Upgrading
 
 Machines help the station run smoothly, and as a scientist, you can help them run even better!
@@ -35,4 +34,3 @@ If you want to upgrade an existing machine, simply deconstruct it with a screwdr
 
 You can also quickly upgrade machines by using an RPED, loading it with machine parts, and then clicking on a machine. It will quickly be upgraded with whatever parts were inserted.
 <GuideEntityEmbed Entity="RPED"/>
-</Document>

@@ -1,4 +1,3 @@
-<Document>
   
   # Specialized Brute Chemicals
 
@@ -14,7 +13,7 @@
   <GuideReagentEmbed Reagent="Razorium"/>
   To avoid this, make sure the patient is done metabolizing one brute medication before giving them another. Keep an eye on the rate their health is changing.
 
-  [bold]Some examples of mixtures that create Razorium are as follows:[/bold]
+  **Some examples of mixtures that create Razorium are as follows:**
 
   Bicaridine and Puncturase
 
@@ -24,5 +23,4 @@
 
   Lacerinol and Bruizine
 
-  Please note that [bold]any[/bold] combination of these 4 chemicals will likely mix and create Razorium! Be careful when creating these chemicals, as they contain Bicaridine. Any leftover Bicaridine will likely mix to create Razorium!
-</Document>
+  Please note that **any** combination of these 4 chemicals will likely mix and create Razorium! Be careful when creating these chemicals, as they contain Bicaridine. Any leftover Bicaridine will likely mix to create Razorium!

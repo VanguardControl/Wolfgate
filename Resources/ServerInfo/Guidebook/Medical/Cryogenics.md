@@ -1,4 +1,3 @@
-<Document>
 # Cryogenics
 Cryogenics can be a bit daunting to understand, but hopefully, quick run through of this diagram, you'll learn how to work it! So, let's go over what each part does:
 
@@ -51,4 +50,3 @@ The standard pressure for a gas pump is 100.325 kpa. Cryoxadone works at under 1
 <GuideReagentEmbed Reagent="Necrosol"/>
 <GuideReagentEmbed Reagent="Opporozidone"/>
 
-</Document>

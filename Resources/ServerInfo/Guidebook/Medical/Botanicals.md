@@ -1,4 +1,3 @@
-<Document>
 # Botanicals
 
 Botany and Chemistry can often work together to produce better medicine (or recreational cocktails). It may be worthwhile to give them the fertilizers they need, and request some medicinal plants in return.
@@ -17,4 +16,3 @@ Botany and Chemistry can often work together to produce better medicine (or recr
 <GuideReagentEmbed Reagent="Dylovene"/>
 <GuideReagentEmbed Reagent="Phalanximine"/>
 
-</Document>

@@ -1,4 +1,3 @@
-<Document>
 # Medical Doctor
 It's time to heal. Or at least, try to heal, anyway. Medical Doctors are the primary caretakers of every boo boo and ouchie crewmembers get on the station, be it a small scratch, or boiled skin.
 
@@ -74,4 +73,3 @@ Not counting airloss, Defibrillator's can be used to revive patients under 200 t
 <GuideEntityEmbed Entity="Ointment"/>
 </Box>
 
-</Document>

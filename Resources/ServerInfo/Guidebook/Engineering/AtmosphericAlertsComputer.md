@@ -1,5 +1,4 @@
-﻿<Document>
-  # Atmospheric Alerts Computer
+﻿  # Atmospheric Alerts Computer
   The Atmospheric Alerts Computer is a computer that shows information on all air alarms and fire alarms across the station.
 
   <Box>
@@ -23,8 +22,7 @@
 
   Clicking on an air alarm on the list or on the map will show detailed information about the atmosphere in that area, which can help gauge the type of emergency that is occurring.
 
-  A list of triggered [textlink="fire alarms" link="FireAndGasControl"] is also displayed on the Atmospheric Alerts Computer in a separate tab, which can be used to quickly identify areas that might be on fire.
+  A list of triggered [fire alarms](FireAndGasControl) is also displayed on the Atmospheric Alerts Computer in a separate tab, which can be used to quickly identify areas that might be on fire.
 
   You can silence specific alarms (such as alarms that monitor burn chambers and freezers) by clicking on the alarm in the list and pressing the "Silence alerts" button.
   This will hide the alarm from the list, but it will still be visible on the map.
-</Document>

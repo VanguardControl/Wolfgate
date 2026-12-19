@@ -1,4 +1,3 @@
-<Document>
   # Rodentia
 
   <Box>
@@ -29,4 +28,3 @@
   - Always triggers mousetraps, regardless of whether or not they are wearing shoes.
   - Gets hungry 33% faster.
 
-</Document>

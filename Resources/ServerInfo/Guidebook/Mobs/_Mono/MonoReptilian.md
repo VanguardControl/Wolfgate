@@ -1,4 +1,3 @@
-<Document>
   # Reptilians
 
   <Box>
@@ -58,4 +57,3 @@
   </Box>
   <!-- WOLFGATE: grammar -->- Wearing winter clothes or hardsuits will let you generate enough heat to stay somewhat comfortable.
   - Reptilians are capable of exchanging heat with other creatures by hugging them. Hugging colder creature, however, will make situation worse.
-</Document>

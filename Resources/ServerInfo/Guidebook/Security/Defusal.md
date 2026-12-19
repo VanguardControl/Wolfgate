@@ -1,5 +1,4 @@
-﻿<Document>
-  # Large Bomb Defusal
+﻿  # Large Bomb Defusal
   So, you found a large bomb and it's beeping. These bombs take a long time to detonate and punch a big hole into the hull. Just keep reading, and nobody will explode.
 
   ## Gear
@@ -70,4 +69,3 @@
 
   [color=#a4885c]Dummy Wire[/color]
   - Dummy wires don't do anything. You can pulse, cut, and mend them freely and they will not affect the bomb at all.
-</Document>

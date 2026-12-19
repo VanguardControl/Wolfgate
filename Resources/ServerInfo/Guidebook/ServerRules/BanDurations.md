@@ -1,5 +1,4 @@
-﻿<Document>
-  # Ban Durations
+﻿  # Ban Durations
 
   Bans can be appealed at forum.ss14.io in the ban appeals section.
 
@@ -14,4 +13,3 @@
 
   ## Permanent
   This is a ban that is only appealable if the ban was inappropriately placed, including if the ban should not have been permanent. If the result of the appeal is that the ban was appropriately placed, the ban may not be appealed again and will not be lifted. These bans are extremely rare, but are applied to players who continually cause problems even after a voucher ban or users who have completely unacceptable behavior may be permanently removed.
-</Document>

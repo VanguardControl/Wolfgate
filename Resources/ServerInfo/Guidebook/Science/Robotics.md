@@ -1,4 +1,3 @@
-<Document>
   # Robotics
   The science team has the ability to create several unique types of robots to suit the station's needs. In order to begin, you'll want to research [color=#a4885c]Robotics[/color] technology.
 
@@ -7,7 +6,7 @@
 <GuideEntityEmbed Entity="ExosuitFabricator" Caption="Exosuit Fabricator"/>
 </Box>
   The [color=#a4885c]Exosuit Fabricator[/color] is where you'll be printing out most of the parts for your creations, such as:
-  - [textlink="Cyborg" link="Cyborgs"] limbs
+  - [Cyborg](Cyborgs) limbs
   - Mech parts and equipment
   - Proximity sensors
 
@@ -39,7 +38,7 @@
 </Box>
   [color=#a4885c]Mechs[/color] are giant behemoths of metal designed to carry out a variety of functions respective to their model. They are piloted by players and require power cells to function.
 
-  Each mech requires its own unique set of limbs and parts to create. These can be fabricated at the Exosuit Fabricator, the same as any other part, save for the required [color=#a4885c]circuit boards[/color], which are made at a [color=#a4885c]Circuit Board Imprinter[/color], which can normally be found in the [textlink="science" link="Science"] department.
+  Each mech requires its own unique set of limbs and parts to create. These can be fabricated at the Exosuit Fabricator, the same as any other part, save for the required [color=#a4885c]circuit boards[/color], which are made at a [color=#a4885c]Circuit Board Imprinter[/color], which can normally be found in the [science](Science) department.
 <Box>
 <GuideEntityEmbed Entity="RipleyCentralElectronics" Caption="Ripley central controls module"/>
 </Box>
@@ -61,4 +60,3 @@
 </Box>
   - To install equipment, just click on the mech with the equipment in your hand.
   - To use equipment, perform the "Cycle Equipment" action until the tool you desire is equipped.
-</Document>

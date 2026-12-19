@@ -1,4 +1,4 @@
-<!-- WOLFGATE(Species): ported from HardLight --><Document>
+<!-- WOLFGATE(Species): ported from HardLight -->
   # Skrell
 
   <Box>
@@ -6,7 +6,7 @@
   </Box>
 
   Skrell are a species of amphibious, anura/cephalopod-like humanoids known for their distinctive appearance and advanced technology. They have a unique physiology that allows them to thrive in aquatic environments and possess a natural resistance to cold and heat.
-  <!-- WOLFGATE: typo -->*NOTE: Skrell are considered adults at 120 years of age and can live up to 500 years.*
+  <!-- WOLFGATE: typo -->\*NOTE: Skrell are considered adults at 120 years of age and can live up to 500 years.\*
 
   ## Racial Features
 
@@ -18,4 +18,3 @@
   <!-- WOLFGATE: drop status note -->- Skrell are a naturally psionic species and possess innate telepathic abilities. They can form pockets of communal dreamscapes where Skrell can consciously interact in their sleep.
   - Possess limited facial muscles, relying on head-tail movements, vocalization, and various other body movements to express themselves.
   - Are a single-gender species, though they may present as masculine or feminine to better blend in with other species.
-</Document>

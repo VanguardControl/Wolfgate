@@ -1,4 +1,3 @@
-<Document>
 
 # Salads
 
@@ -6,4 +5,3 @@ Show off the freshness of your ingredients by serving them with just the right d
 
 <GuideMicrowaveGroupEmbed Group="Salad"/>
 
-</Document>

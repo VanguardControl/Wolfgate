@@ -1,4 +1,3 @@
-<Document>
 # Cloning
 If all else fails, patients will need to be cloned. This should only be used as a last resort, if recovery is impossible. This is most often the case when the body has started to rot, or if they have excessive amounts of damage.
 
@@ -20,4 +19,3 @@ Dragging a body onto the biomass reclaimer (with your cursor) will mulch it for 
 <GuideEntityEmbed Entity="MaterialBiomass"/>
 </Box>
 
-</Document>

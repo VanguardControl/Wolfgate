@@ -1,11 +1,10 @@
-<Document>
   # Nuclear Operatives
 
   <Box>
-    [color=#999999][italic]"OPERATIVES STANDBY. YOUR OBJECTIVES ARE SIMPLE.[/italic][/color]
+    [color=#999999]*"OPERATIVES STANDBY. YOUR OBJECTIVES ARE SIMPLE.*[/color]
   </Box>
   <Box>
-    [color=#999999][italic]DELIVER THE PAYLOAD AND GET OUT BEFORE THE PAYLOAD DETONATES. BEGIN MISSION."[/italic][/color]
+    [color=#999999]*DELIVER THE PAYLOAD AND GET OUT BEFORE THE PAYLOAD DETONATES. BEGIN MISSION."*[/color]
   </Box>
   <Box>
     <GuideEntityEmbed Entity="PosterContrabandEnlistGorlex" Caption=""/>
@@ -15,9 +14,9 @@
 
   ## Operatives
   Your team will be made up of several different roles, which are:
-  - [bold]Operatives[/bold], standard soldiers who can take up the grunt work.
-  - The [bold]Agent[/bold] who works with reagents to make medicines or chemical weapons.
-  - The [bold]Commander[/bold] who draws up the plan and leads the team.
+  - **Operatives**, standard soldiers who can take up the grunt work.
+  - The **Agent** who works with reagents to make medicines or chemical weapons.
+  - The **Commander** who draws up the plan and leads the team.
 
   <Box>
     <GuideEntityEmbed Entity="ClothingOuterHardsuitSyndie"/>
@@ -30,7 +29,7 @@
   ## The Disk
 
   Each operative starts with a [color=cyan]pinpointer[/color], which you should turn on and keep with you at all times. It will always point to the [color=cyan]nuclear authentication disk.[/color]
-  The disk belongs to the [color=yellow]Captain[/color], who will almost always have it on them. Follow the direction of the arrow on the pinpointer to the disk, and [italic]do whatever it takes to get it[/italic].
+  The disk belongs to the [color=yellow]Captain[/color], who will almost always have it on them. Follow the direction of the arrow on the pinpointer to the disk, and *do whatever it takes to get it*.
 
   <Box>
     <GuideEntityEmbed Entity="PinpointerNuclear"/>
@@ -38,7 +37,7 @@
   </Box>
 
   ## Preparation
-  Each member in your squad has been given an [color=cyan]uplink[/color] to purchase everything you will need for the mission, similar to [textlink="traitors." link="Traitors"]
+  Each member in your squad has been given an [color=cyan]uplink[/color] to purchase everything you will need for the mission, similar to [traitors.](Traitors)
 
   <Box>
     <GuideEntityEmbed Entity="BaseUplinkRadio200TC" Caption="your uplink"/>
@@ -60,10 +59,10 @@
     <GuideEntityEmbed Entity="ClothingEyesGlassesOutlawGlasses" Caption="Pointless"/>
   </Box>
 
-  You'll also have to choose if you want to [color=red]declare war[/color] or not. Doing so grants your team [bold]40 extra telecrystals each[/bold].
+  You'll also have to choose if you want to [color=red]declare war[/color] or not. Doing so grants your team **40 extra telecrystals each**.
   However, the crew will immediately know of your existence and will have plenty of time to prepare for your arrival.
 
-  The [bold]Commander[/bold] is the only person who can declare war. Make your choice quick, [italic]this is a limited-time offer![/italic]
+  The **Commander** is the only person who can declare war. Make your choice quick, *this is a limited-time offer!*
   <Box>
     <GuideEntityEmbed Entity="NukeOpsDeclarationOfWar"/>
   </Box>
@@ -71,8 +70,8 @@
   ## Getting to the Station
   You've got the plan, you've got the gear. Now, execute.
 
-  Grab a [bold]jetpack[/bold] from your armory and go with your other operatives to your [color=cyan]shuttle[/color].
-  Among other things you may need, you'll find an [bold]IFF Computer[/bold] on the shuttle. It allows you to hide from other ships and mass scanners when [italic]Show IFF[/italic] and [italic]Show Vessel[/italic] are toggled off.
+  Grab a **jetpack** from your armory and go with your other operatives to your [color=cyan]shuttle[/color].
+  Among other things you may need, you'll find an **IFF Computer** on the shuttle. It allows you to hide from other ships and mass scanners when *Show IFF* and *Show Vessel* are toggled off.
 
   When everyone is ready, FTL to the station and fly to it with a jetpack. Don't forget the code, your pinpointers and the nuke if you're taking it.
 
@@ -82,13 +81,13 @@
   </Box>
 
   ## The Nuke & Arming Procedure
-  You have a paper with the [color=cyan]nuclear authentication codes[/color] on your shuttle. [bold]Check to see if the nuke ID matches the one on your shuttle.[/bold] If it doesn't, you'll be arming the station's nuke instead.
+  You have a paper with the [color=cyan]nuclear authentication codes[/color] on your shuttle. **Check to see if the nuke ID matches the one on your shuttle.** If it doesn't, you'll be arming the station's nuke instead.
 
-  - Obtain the [bold]nuclear authentication disk[/bold] and insert it into the nuke.
-  - Type in the [bold]nuclear authentication code[/bold] and press "[bold]E[/bold]" on the keypad to Enter.
-  - [bold]To begin the self-destruct sequence, press [color=#EB2D3A]ARM[/color][/bold]. After 300 seconds, the nuke will explode.
-  - [bold]Defend the nuke[/bold], even if it's at the cost of your lives! The mission requirements do not include your return.
-  - It takes 30 seconds for someone to [bold]disarm[/bold] the nuke. Re-arming it is possible, but the chance of mission success drops if you let it happen.
+  - Obtain the **nuclear authentication disk** and insert it into the nuke.
+  - Type in the **nuclear authentication code** and press "**E**" on the keypad to Enter.
+  - **To begin the self-destruct sequence, press [color=#EB2D3A]ARM[/color]**. After 300 seconds, the nuke will explode.
+  - **Defend the nuke**, even if it's at the cost of your lives! The mission requirements do not include your return.
+  - It takes 30 seconds for someone to **disarm** the nuke. Re-arming it is possible, but the chance of mission success drops if you let it happen.
   - Should the nuke be re-armed, the timer will start from where it left off.
 
   <Box>
@@ -99,22 +98,21 @@
 
   The [color=#00ff00]victor[/color] of the round is announced on the round end screen, as well as the scale of their victory.
 
-  [bold][color=red]Syndicate Major Victory![/color][/bold]
+  **[color=red]Syndicate Major Victory![/color]**
   - The nuke detonates on the station.
   - The crew escapes on evac, but the nuke is still armed.
   - The nuke is armed and delivered to Central Command on the evac shuttle.
 
-  [bold][color=red]Syndicate Minor Victory[/color][/bold]
+  **[color=red]Syndicate Minor Victory[/color]**
   - The crew escapes on evac, but every operative survives.
   - The crew escapes and some operatives die, but the crew loses the disk.
 
-  [bold][color=#999999]Neutral Victory[/color][/bold]
+  **[color=#999999]Neutral Victory[/color]**
   - The nuke detonates off the station.
 
-  [bold][color=green]Crew Minor Victory[/color][/bold]
+  **[color=green]Crew Minor Victory[/color]**
   - The crew escapes on evac with the disk and some operatives die.
 
-  [bold][color=green]Crew Major Victory![/color][/bold]
+  **[color=green]Crew Major Victory![/color]**
   - All operatives die.
   - The crew blow up the nuclear operative outpost with the nuke.
-</Document>

@@ -1,4 +1,3 @@
-<Document>
   # Antagonists
   Antagonists are the driving force of every shift.
   They are the catalysts for chaos, conflict and mystery in Space Station 14 that also serve to provide a challenge the TSF and its [color=#cb0000]Security[/color] force.
@@ -8,11 +7,10 @@
 
   ## Various Antagonists
   Antagonists can take many forms, like:
-  - [textlink="Traitors" link="Traitors"] amongst the crew who must assassinate, steal and decieve.
-  - [textlink="Thieves" link="Thieves"] driven by kleptomania, determined to get their fix using their special gloves.
-  - [textlink="Revolutionaries" link="Revolutionaries"] who are intent on taking control of the station from the inside.
+  - [Traitors](Traitors) amongst the crew who must assassinate, steal and decieve.
+  - [Thieves](Thieves) driven by kleptomania, determined to get their fix using their special gloves.
+  - [Revolutionaries](Revolutionaries) who are intent on taking control of the station from the inside.
   - [textlink="Nuclear operatives" link="Nuclear Operatives"], with the goal of infiltrating and destroying the station.
-  - [textlink="Space Ninjas" link="SpaceNinja"], masters of espionage and sabotage with special gear.
-  - [textlink="Zombies" link="Zombies"] that crave the flesh of every crew member and creature on board.
-  - [textlink="Various non-humanoid creatures" link="MinorAntagonists"] that generally attack anything that moves.
-</Document>
+  - [Space Ninjas](SpaceNinja), masters of espionage and sabotage with special gear.
+  - [Zombies](Zombies) that crave the flesh of every crew member and creature on board.
+  - [Various non-humanoid creatures](MinorAntagonists) that generally attack anything that moves.

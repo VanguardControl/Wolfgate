@@ -1,4 +1,3 @@
-<Document>
   # Core Rule 13 - Use realistic character names, and do not use names of famous people
   - No names of people or characters from the real world
   - No titles/honorifics
@@ -73,4 +72,3 @@
   - [color=#994444]Bad:[/color] Joe Mamma
   - [color=#994444]Bad:[/color] Middle-Aged Man
   - [color=#994444]Bad:[/color] Operative Whiskey
-</Document>

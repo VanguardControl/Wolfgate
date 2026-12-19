@@ -1,4 +1,3 @@
-<Document>
   # Resomi
 
   <Box>
@@ -20,4 +19,3 @@
 
   Their unarmed attack deals Slash damage.
 
-</Document>

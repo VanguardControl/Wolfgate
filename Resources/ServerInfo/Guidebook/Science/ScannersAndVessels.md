@@ -1,4 +1,3 @@
-<Document>
 ## Anomaly Scanner
 
 The Anomaly Scanner is used to gather various information on anomalies. They can be found inside of the lockers in the science department.
@@ -21,4 +20,3 @@ The amount of points a vessel generates per second is based on the severity, sta
 
 Be careful: if an anomaly goes [color=#a4885c]supercritical[/color], the vessel it is linked to will explode. This may damage the station and nearby equipment.
 
-</Document>

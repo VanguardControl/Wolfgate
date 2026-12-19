@@ -1,4 +1,3 @@
-<Document>
 
 # Pies & Bars
 
@@ -6,4 +5,3 @@ Pies and bars are a great way to fix desserts for a group of people, and to make
 
 <GuideMicrowaveGroupEmbed Group="Pie"/>
 
-</Document>
