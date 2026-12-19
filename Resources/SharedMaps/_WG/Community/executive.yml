@@ -2443,7 +2443,6 @@ entities:
     - type: Transform
       parent: 1
       pos: 1.5,10.5
-      anchored: False
     - type: Physics
       canCollide: True
       bodyType: Dynamic
