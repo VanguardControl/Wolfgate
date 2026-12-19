@@ -13,18 +13,32 @@ using Robust.Shared.Prototypes;
 
 namespace Content.IntegrationTests.Tests._WG.Guidebook;
 
-/// <summary>The guide layout names real entries once each, and the shaped tree lists every page once.</summary>
+/// <summary>
+/// The guide entries' own children and priority give the contents tree its sections in order, each page under one
+/// parent, and the layout's hidden entries and icons name real entries.
+/// </summary>
 [TestFixture]
 public sealed class WGGuidebookLayoutTest
 {
     private static readonly ProtoId<WGGuideLayoutPrototype> DefaultLayout = "WGGuideLayoutDefault";
 
-    // Placed under Reference by the layout, but added by the glossary and guide-writing work; a branch without them
-    // must still pass, and the layout skips an ID with no entry.
-    private static readonly HashSet<string> NotYetAdded = new() { "WGGlossary", "WGGuideWriting" };
+    /// <summary>The top level of the whole book, in display order.</summary>
+    private static readonly string[] ExpectedRoots =
+    {
+        "NewPlayer",
+        "MonolithRuleset",
+        "WGGuideSectionCharacter",
+        "WGGuideSectionShips",
+        "WGGuideSectionEarning",
+        "WGGuideSectionCombat",
+        "Jobs",
+        "WGHomestead",
+        "References",
+        "WGMappingGuide",
+    };
 
     [Test]
-    public async Task LayoutNamesEntriesOnce()
+    public async Task EntriesHaveOneParentEach()
     {
         await using var pair = await PoolManager.GetServerClient(new PoolSettings { Connected = true });
         var client = pair.Client;
@@ -35,31 +49,25 @@ public sealed class WGGuidebookLayoutTest
         {
             Assert.Multiple(() =>
             {
-                var placed = new HashSet<string>();
-                foreach (var layout in prototypes.EnumeratePrototypes<WGGuideLayoutPrototype>())
+                var parents = new Dictionary<string, string>();
+                foreach (var entry in prototypes.EnumeratePrototypes<GuideEntryPrototype>())
                 {
-                    var ids = layout.Roots
-                        .Concat(layout.Place.Keys)
-                        .Concat(layout.Place.Values.SelectMany(c => c))
-                        .Concat(layout.Hide)
-                        .Concat(layout.Icons.Keys);
-                    foreach (var id in ids.Where(id => !NotYetAdded.Contains(id)))
+                    foreach (var child in entry.Children)
                     {
-                        Assert.That(prototypes.HasIndex<GuideEntryPrototype>(id), $"{layout.ID} names {id}, which is no guide entry.");
-                    }
-
-                    foreach (var id in layout.Roots.Concat(layout.Place.Values.SelectMany(c => c)))
-                    {
-                        Assert.That(placed.Add(id), $"{id} is placed twice, or both placed and a root.");
-                    }
-
-                    foreach (var id in layout.Hide)
-                    {
-                        Assert.That(placed, Does.Not.Contain(id), $"{id} is both hidden and placed.");
+                        Assert.That(prototypes.HasIndex(child), $"{entry.ID} lists {child}, which is no guide entry.");
+                        var first = parents.TryAdd(child.Id, entry.ID);
+                        Assert.That(first, $"{child} is a child of both {parents[child.Id]} and {entry.ID}.");
                     }
                 }
 
                 Assert.That(prototypes.HasIndex<WGGuideLayoutPrototype>(DefaultLayout), $"{DefaultLayout} is missing.");
+                foreach (var layout in prototypes.EnumeratePrototypes<WGGuideLayoutPrototype>())
+                {
+                    foreach (var id in layout.Hide.Concat(layout.Icons.Keys))
+                    {
+                        Assert.That(prototypes.HasIndex<GuideEntryPrototype>(id), $"{layout.ID} names {id}, which is no guide entry.");
+                    }
+                }
             });
         });
 
@@ -67,7 +75,7 @@ public sealed class WGGuidebookLayoutTest
     }
 
     [Test]
-    public async Task ShapedTreeListsEachPageOnce()
+    public async Task TreeListsEachPageOnce()
     {
         await using var pair = await PoolManager.GetServerClient(new PoolSettings { Connected = true });
         var client = pair.Client;
@@ -85,22 +93,42 @@ public sealed class WGGuidebookLayoutTest
 
             var fancy = new FancyTree();
             var tree = new WGGuidebookTree(fancy);
-            tree.AddShaper(shape => layouts.Apply(shape, true));
+            tree.AddShaper(shape => layouts.Apply(shape));
             var visible = layouts.WithRules(tree.StockVisible);
             tree.Visibility = visible;
             tree.Build(entries);
 
+            var shape = tree.Shape!;
             var rows = fancy.Items.Select(i => ((GuideEntry) i.Metadata!).Id).ToList();
             var expected = entries.Values.Where(e => visible(e) && !hidden.Contains(e.Id)).Select(e => e.Id).ToList();
-            var roots = prototypes.Index<WGGuideLayoutPrototype>(DefaultLayout).Roots
-                .Where(id => entries.ContainsKey(new ProtoId<GuideEntryPrototype>(id)))
-                .ToList();
+
+            // How often each entry is reached from the roots, counting every list it sits in.
+            var reached = new Dictionary<string, int>();
+            var stack = new Stack<ProtoId<GuideEntryPrototype>>(shape.Roots.AsEnumerable().Reverse());
+            while (stack.TryPop(out var id))
+            {
+                reached.TryGetValue(id.Id, out var count);
+                reached[id.Id] = count + 1;
+                if (count > 0 || !shape.Children.TryGetValue(id, out var children))
+                    continue;
+
+                foreach (var child in children)
+                {
+                    stack.Push(child);
+                }
+            }
 
             Assert.Multiple(() =>
             {
+                Assert.That(shape.Roots.Select(r => r.Id), Is.EqualTo(ExpectedRoots), "the top level isn't the expected sections.");
                 Assert.That(rows, Is.Unique, "an entry has two rows.");
                 Assert.That(rows, Is.EquivalentTo(expected), "a page has no row, or a hidden page has one.");
-                Assert.That(tree.Shape!.Roots.Select(r => r.Id), Is.EqualTo(roots), "the top level isn't the layout's roots.");
+                foreach (var row in rows)
+                {
+                    reached.TryGetValue(row, out var times);
+                    Assert.That(times, Is.EqualTo(1), $"{row} is reached {times} times from the roots.");
+                }
+
                 Assert.That(rows, Does.Contain("MonolithRuleCoreOneCommonSense"), "single rules have no rows.");
             });
         });
