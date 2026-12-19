@@ -20,14 +20,14 @@ The TSF is led by a President, who on the surface is elected by public vote. How
 Winter Solstice, while typically considered synonymous with TSF High Command, is actually a specialist division within and has the authority to grant itself access to any operation and unit it sees fit to. In addition to largely controlling the military, it also has massive influence over the civilian side of the government. Members of WS are fanatically loyal, handpicked from the military either on merit and skill, or connections. Not every high level officer is a member of WS, but those who are carry more authority outside the typical chain of command. It is considered a great honor to be in the presence of Winter Solstice officers and their spec ops protection units, though their presence often inspires fear in the common civilian and even soldier.
 
 -->
-<Document>
+
 # Culture
 
-[italic]This is Earth as its marines remember it.[/italic]
+*This is Earth as its marines remember it.*
 
 ## The Day of Ash
 
-The marines' Earth ended in a single day. Hundreds of nuclear detonations brought down most of what the world had built. Radioactive ash settled over what was left. Nobody aboard the [italic]Halcyon[/italic] agrees on who fired first. Three versions of the story are told in the mess halls, and no officer has ever tried to settle which is true.
+The marines' Earth ended in a single day. Hundreds of nuclear detonations brought down most of what the world had built. Radioactive ash settled over what was left. Nobody aboard the *Halcyon* agrees on who fired first. Three versions of the story are told in the mess halls, and no officer has ever tried to settle which is true.
 
 The marines call the Earth they left Caligo, the murk, after the colour of its sky.
 
@@ -47,10 +47,9 @@ The directorate still has officers in Colossus. They are few, and they keep thei
 
 ## The Mandate
 
-The UN fleet sailed under a single mandate: to secure a habitable world by any means. The [textlink="jurists" link="WGLoreJudges"] who sailed with it held that no mandate could override the Charter. They lost that argument, and they stayed with the fleet only as far as Colossus.
+The UN fleet sailed under a single mandate: to secure a habitable world by any means. The [jurists](WGLoreJudges) who sailed with it held that no mandate could override the Charter. They lost that argument, and they stayed with the fleet only as far as Colossus.
 
 ## Remembrance
 
 Once a year, on the Day of Ash, the marines stand a watch for Earth and read out the names of the ships that are gone. They close the watch the way they close every message home: "Terra waits."
 <!-- WOLFGATE END -->
-</Document>

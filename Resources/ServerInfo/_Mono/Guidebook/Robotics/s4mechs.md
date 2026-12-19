@@ -1,4 +1,3 @@
-<Document>
   # Series 4 Combat Mechs
 
  The very expensive finale to the Mechanized lineup in the Colossus Sector, S4 Mechs are exclusively usable in microgravity and mount weapons intended for use against ships.
@@ -32,7 +31,7 @@
     <GuideEntityEmbed Entity="HeavyMechRPG" Caption="R-3 Bazooka"/>
   </Box>
  - The Metronome 220mm Heavy Burst Cannon is a mostly-accurate 3-round burst, long range autocannon. Max Range: ~800m.
- - The Ravager-type Plasma Cannon is an [italic]extremely[/italic] damaging ship-destroying automatic cannon. Max Range: ~550m.
+ - The Ravager-type Plasma Cannon is an *extremely* damaging ship-destroying automatic cannon. Max Range: ~550m.
  - The R-3 Bazooka is a very slow firing short-ranged missile launcher with minimal target tracking. Max Range: ~256m.
 
 ##EWAR Modules
@@ -45,4 +44,3 @@
   - The E-58 "Blanket" Jammer launches a radar emitter producing a 40m radius radar jamming "blanket", somewhat obscuring Mechs and projectiles from radar observation.
   - The E-58 "Spark" Jammer launches a series of small emitters that are visible from radar observation.
 
-</Document>

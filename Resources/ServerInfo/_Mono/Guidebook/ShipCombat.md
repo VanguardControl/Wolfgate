@@ -1,4 +1,3 @@
-<Document>
   # Ship Warfare
 
 Warfare on the frontier is usually done via the means of [color=orange]ship gunnery[/color].
@@ -28,4 +27,3 @@ Missiles will only track grids with a shuttle console, and are immediately point
 
 Most missiles have a tracking delay before attempting to seek out targets, and will not lock onto targets around 200 meters or less away from the origin ship, depending on the missile size.
 
-</Document>

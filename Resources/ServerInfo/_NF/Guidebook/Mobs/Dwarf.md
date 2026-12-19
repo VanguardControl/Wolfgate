@@ -1,4 +1,3 @@
-<Document>
   # Dwarves
 
   <Box>
@@ -15,4 +14,3 @@
 
   A dwarf instinctively knows where the choice ore veins are, and can sense the presence of ore up to 5 meters away.
 
-</Document>

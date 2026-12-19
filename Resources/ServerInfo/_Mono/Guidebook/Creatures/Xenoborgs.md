@@ -1,11 +1,10 @@
-<Document>
   # Xenoborgs
 
   <Box>
-    [color=#2288ff][italic]RESISTANCE IS FUTILE[/italic][/color]
+    [color=#2288ff]*RESISTANCE IS FUTILE*[/color]
   </Box>
   <Box>
-    [color=#2288ff][italic]YOU WILL BE ASSIMILATED[/italic][/color]
+    [color=#2288ff]*YOU WILL BE ASSIMILATED*[/color]
   </Box>
   <Box>
     <GuideEntityEmbed Entity="MMIFilled" Caption=""/>
@@ -38,7 +37,7 @@
   Each type of Xenoborg has unique modules that only fit in that specific type. The Mothership Core can produce upgrade modules designed for specific Xenoborg types.
 
   All Xenoborgs have a pinpointer pointing to the Mothership's location, a GPS, and a material bag for collecting materials for the creation of more xenoborgs, and at least basic tools.
-  [bold]Basic xenoborg modules:[/bold]
+  **Basic xenoborg modules:**
   <Box>
     <GuideEntityEmbed Entity="XenoborgModuleBasic" Caption="basic xenoborg module"/>
     <GuideEntityEmbed Entity="XenoborgModuleTool" Caption="tool xenoborg module"/>
@@ -51,7 +50,7 @@
   The Engineer Xenoborg is a hacker and breacher. Their job is to break into the ships and stations to provide access points for other xenoborgs to attack and ambush bodies with sentient brains. They have a built-in access breaker, for quickly bolting open doors, and a collection of tools for repairing the mothership, and other xenoborgs.
 
 
-  <!-- WOLFGATE(Xenoborgs): wizden upgrade modules -->[bold]Engineer upgrade modules:[/bold]
+  <!-- WOLFGATE(Xenoborgs): wizden upgrade modules -->**Engineer upgrade modules:**
   <!-- WOLFGATE(Xenoborgs): wizden upgrade modules --><Box><GuideEntityEmbed Entity="XenoborgModuleConstruction"/><GuideEntityEmbed Entity="XenoborgModuleDeflectorField"/><GuideEntityEmbed Entity="XenoborgModuleTileGun"/></Box>
   <!-- WOLFGATE(Xenoborgs): wizden upgrade modules --><Box><GuideEntityEmbed Entity="XenoborgModuleNaniteGun"/><GuideEntityEmbed Entity="XenoborgModuleOilGun"/><GuideEntityEmbed Entity="XenoborgModuleZap"/></Box>
 
@@ -62,7 +61,7 @@
   The Heavy Xenoborg is a slow but tanky brawler, with a built-in laser gun for gunning down bodies with sentient brains. They contain a radio jammer to silence bodies with sentient brains from calling for help and potentially delaying the station discovering the Xenoborg threat.
 
 
-  <!-- WOLFGATE(Xenoborgs): wizden upgrade modules -->[bold]Heavy upgrade modules:[/bold]
+  <!-- WOLFGATE(Xenoborgs): wizden upgrade modules -->**Heavy upgrade modules:**
   <!-- WOLFGATE(Xenoborgs): wizden upgrade modules --><Box><GuideEntityEmbed Entity="XenoborgModuleLaser"/><GuideEntityEmbed Entity="XenoborgModuleBurstFireLaser"/><GuideEntityEmbed Entity="XenoborgModuleGuidedMissileLauncher"/></Box>
   <!-- WOLFGATE(Xenoborgs): wizden upgrade modules --><Box><GuideEntityEmbed Entity="XenoborgModuleRocket"/><GuideEntityEmbed Entity="XenoborgModuleHeavyRadioactive"/></Box>
 
@@ -73,7 +72,7 @@
   The Scout Xenoborg is a fast, close-quarters attack borg designed for hit and run attacks. They are most effective in moving dead bodies to the mothership, and rescuing Xenoborgs lost in space.
 
 
-  <!-- WOLFGATE(Xenoborgs): wizden upgrade modules -->[bold]Scout upgrade modules:[/bold]
+  <!-- WOLFGATE(Xenoborgs): wizden upgrade modules -->**Scout upgrade modules:**
   <!-- WOLFGATE(Xenoborgs): wizden upgrade modules --><Box><GuideEntityEmbed Entity="XenoborgModuleJump"/><GuideEntityEmbed Entity="XenoborgModuleSword"/><GuideEntityEmbed Entity="XenoborgModuleEnergySword"/></Box>
   <!-- WOLFGATE(Xenoborgs): wizden upgrade modules --><Box><GuideEntityEmbed Entity="XenoborgModuleBioKinfe"/><GuideEntityEmbed Entity="XenoborgModuleSpaceMovement"/></Box>
 
@@ -81,7 +80,7 @@
   <Box>
     <GuideEntityEmbed Entity="XenoborgChassisStealth" Caption=""/>
   </Box>
-  <!-- WOLFGATE: grammar -->The [bold]Stealth Xenoborg[/bold] has a built-in hypopen that regenerates a sleeping reagent to disable bodies with sentient brains. They also contain a cloaking device making the borg nearly invisible. They also have a chameleon projector allowing the borg to disguise itself as random objects.
+  <!-- WOLFGATE: grammar -->The **Stealth Xenoborg** has a built-in hypopen that regenerates a sleeping reagent to disable bodies with sentient brains. They also contain a cloaking device making the borg nearly invisible. They also have a chameleon projector allowing the borg to disguise itself as random objects.
 
   <!-- WOLFGATE(Xenoborgs): wizden upgrade modules -->A xenoborg holds one [color=red]primary weapon[/color] module and one [color=orange]secondary weapon[/color] module at a time; examine a module to see which it is.
 
@@ -113,12 +112,11 @@
 
   ## Winning
 
-  [bold][color=#2288ff]Xenoborg Major Victory![/color][/bold]
+  **[color=#2288ff]Xenoborg Major Victory![/color]**
   - The Sector is clear of all organics and all are Xenoborgs.
 
   ## Losing
-  [bold][color=yellow]Defeat![/color][/bold]
+  **[color=yellow]Defeat![/color]**
   - The Mothership Core is destroyed
   - All xenoborgs are destroyed.
 
-</Document>

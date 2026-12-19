@@ -1,4 +1,3 @@
-<Document>
   # Xenos
   
   Xenos, occasionally referred to as simply "Aliens", are extraterrestrial lifeforms that use other living beings as hosts for development during their lifecycle. With black carapaces and wicked sharp claws, powerful night vision, and the ability to see people through walls, xenos are extremely dangerous. They are intelligent and capable of communicating to one another via hivemind. They hunt using co-operative tactics, and pose a massive threat to stations and planetside facilities if left unchecked.
@@ -15,13 +14,13 @@
   <Box>
   <GuideEntityEmbed Entity="MobXeno"/>
   </Box>
-  - [bold][color=#a4885c]Health thresholds:[/color][/bold] 50 (death)
-  - [bold][color=#a4885c]Run (walk) speed:[/color][/bold] 4 m/s (4 m/s)[bold][color=#a4885c]*[/color][/bold]
-  - [bold][color=#a4885c]Damage (type):[/color][/bold] 6 [color=red]Brute[/color]
-  - [bold][color=#a4885c]Damage resistances:[/color][/bold] none
-  - [bold][color=#a4885c]Special abilities:[/color][/bold] none
+  - **[color=#a4885c]Health thresholds:[/color]** 50 (death)
+  - **[color=#a4885c]Run (walk) speed:[/color]** 4 m/s (4 m/s)**[color=#a4885c]\*[/color]**
+  - **[color=#a4885c]Damage (type):[/color]** 6 [color=red]Brute[/color]
+  - **[color=#a4885c]Damage resistances:[/color]** none
+  - **[color=#a4885c]Special abilities:[/color]** none
   
-  [bold][color=#a4885c]*[/color][/bold] - [italic]an average human can run at 4.5 m/s and walk at 2.5 m/s.[/italic]
+  **[color=#a4885c]\*[/color]** - *an average human can run at 4.5 m/s and walk at 2.5 m/s.*
   
   [bold][color=#a4885c]________________________________________________________________________[/color]
   
@@ -32,11 +31,11 @@
   <Box>
   <GuideEntityEmbed Entity="MobXenoDrone"/>
   </Box>
-  - [bold][color=#a4885c]Health thresholds:[/color][/bold] 70 (death)
-  - [bold][color=#a4885c]Run (walk) speed:[/color][/bold] 3.5 m/s (3 m/s)
-  - [bold][color=#a4885c]Damage (type):[/color][/bold] 5 [color=red]Brute[/color]
-  - [bold][color=#a4885c]Damage resistances:[/color][/bold] none
-  - [bold][color=#a4885c]Special abilities:[/color][/bold] none
+  - **[color=#a4885c]Health thresholds:[/color]** 70 (death)
+  - **[color=#a4885c]Run (walk) speed:[/color]** 3.5 m/s (3 m/s)
+  - **[color=#a4885c]Damage (type):[/color]** 5 [color=red]Brute[/color]
+  - **[color=#a4885c]Damage resistances:[/color]** none
+  - **[color=#a4885c]Special abilities:[/color]** none
   
   [bold][color=#a4885c]________________________________________________________________________[/color]
   
@@ -47,11 +46,11 @@
   <Box>
   <GuideEntityEmbed Entity="MobXenoPraetorian"/>
   </Box>
-  - [bold][color=#a4885c]Health thresholds:[/color][/bold] 100 (death)
-  - [bold][color=#a4885c]Run (walk) speed:[/color][/bold] 4 m/s (4 m/s)
-  - [bold][color=#a4885c]Damage (type):[/color][/bold] 10 [color=red]Brute[/color]
-  - [bold][color=#a4885c]Damage resistances:[/color][/bold] none
-  - [bold][color=#a4885c]Special abilities:[/color][/bold] none
+  - **[color=#a4885c]Health thresholds:[/color]** 100 (death)
+  - **[color=#a4885c]Run (walk) speed:[/color]** 4 m/s (4 m/s)
+  - **[color=#a4885c]Damage (type):[/color]** 10 [color=red]Brute[/color]
+  - **[color=#a4885c]Damage resistances:[/color]** none
+  - **[color=#a4885c]Special abilities:[/color]** none
   
   [bold][color=#a4885c]________________________________________________________________________[/color]
   
@@ -62,11 +61,11 @@
   <Box>
   <GuideEntityEmbed Entity="MobXenoRavager"/>
   </Box>
-  - [bold][color=#a4885c]Health thresholds:[/color][/bold] 150 (death)
-  - [bold][color=#a4885c]Run (walk) speed:[/color][/bold] 4.2 m/s (2.3 m/s)
-  - [bold][color=#a4885c]Damage (type):[/color][/bold] 14 [color=red]Brute[/color]
-  - [bold][color=#a4885c]Damage resistances:[/color][/bold] none
-  - [bold][color=#a4885c]Special abilities:[/color][/bold] none
+  - **[color=#a4885c]Health thresholds:[/color]** 150 (death)
+  - **[color=#a4885c]Run (walk) speed:[/color]** 4.2 m/s (2.3 m/s)
+  - **[color=#a4885c]Damage (type):[/color]** 14 [color=red]Brute[/color]
+  - **[color=#a4885c]Damage resistances:[/color]** none
+  - **[color=#a4885c]Special abilities:[/color]** none
   
   [bold][color=#a4885c]________________________________________________________________________[/color]
   
@@ -77,11 +76,11 @@
   <Box>
   <GuideEntityEmbed Entity="MobXenoRunner"/>
   </Box>
-  - [bold][color=#a4885c]Health thresholds:[/color][/bold] 50 (death)
-  - [bold][color=#a4885c]Run (walk) speed:[/color][/bold] 6 m/s (2.7 m/s)
-  - [bold][color=#a4885c]Damage (type):[/color][/bold] 3 [color=red]Brute[/color]
-  - [bold][color=#a4885c]Damage resistances:[/color][/bold] none
-  - [bold][color=#a4885c]Special abilities:[/color][/bold] none
+  - **[color=#a4885c]Health thresholds:[/color]** 50 (death)
+  - **[color=#a4885c]Run (walk) speed:[/color]** 6 m/s (2.7 m/s)
+  - **[color=#a4885c]Damage (type):[/color]** 3 [color=red]Brute[/color]
+  - **[color=#a4885c]Damage resistances:[/color]** none
+  - **[color=#a4885c]Special abilities:[/color]** none
   
   [bold][color=#a4885c]________________________________________________________________________[/color]
   
@@ -92,11 +91,11 @@
   <Box>
   <GuideEntityEmbed Entity="MobXenoSpitter"/>
   </Box>
-  - [bold][color=#a4885c]Health thresholds:[/color][/bold] 75 (death)
-  - [bold][color=#a4885c]Run (walk) speed:[/color][/bold] 4 m/s (4 m/s)
-  - [bold][color=#a4885c]Damage (type):[/color][/bold] 5 [color=orange]Caustic[/color]
-  - [bold][color=#a4885c]Damage resistances:[/color][/bold] none
-  - [bold][color=#a4885c]Special abilities:[/color][/bold] Shooter (acid)
+  - **[color=#a4885c]Health thresholds:[/color]** 75 (death)
+  - **[color=#a4885c]Run (walk) speed:[/color]** 4 m/s (4 m/s)
+  - **[color=#a4885c]Damage (type):[/color]** 5 [color=orange]Caustic[/color]
+  - **[color=#a4885c]Damage resistances:[/color]** none
+  - **[color=#a4885c]Special abilities:[/color]** Shooter (acid)
   
   [bold][color=#a4885c]________________________________________________________________________[/color]
   
@@ -107,11 +106,11 @@
   <Box>
   <GuideEntityEmbed Entity="WeaponTurretXeno"/>
   </Box>
-  - [bold][color=#a4885c]Health thresholds:[/color][/bold] 75 (death)
-  - [bold][color=#a4885c]Run (walk) speed:[/color][/bold] 0 m/s (0 m/s)
-  - [bold][color=#a4885c]Damage (type):[/color][/bold] 5 [color=orange]Caustic[/color]
-  - [bold][color=#a4885c]Damage resistances:[/color][/bold] none
-  - [bold][color=#a4885c]Special abilities:[/color][/bold] Turret, Shooter (acid)
+  - **[color=#a4885c]Health thresholds:[/color]** 75 (death)
+  - **[color=#a4885c]Run (walk) speed:[/color]** 0 m/s (0 m/s)
+  - **[color=#a4885c]Damage (type):[/color]** 5 [color=orange]Caustic[/color]
+  - **[color=#a4885c]Damage resistances:[/color]** none
+  - **[color=#a4885c]Special abilities:[/color]** Turret, Shooter (acid)
   
   [bold][color=#a4885c]________________________________________________________________________[/color]
   
@@ -122,11 +121,11 @@
   <Box>
   <GuideEntityEmbed Entity="MobXenoQueen"/>
   </Box>
-  - [bold][color=#a4885c]Health thresholds:[/color][/bold] 250 (death)
-  - [bold][color=#a4885c]Run (walk) speed:[/color][/bold] 3.8 m/s (2.8 m/s)
-  - [bold][color=#a4885c]Damage (type):[/color][/bold] 20 [color=red]Brute[/color]
-  - [bold][color=#a4885c]Damage resistances:[/color][/bold] none
-  - [bold][color=#a4885c]Special abilities:[/color][/bold] none
+  - **[color=#a4885c]Health thresholds:[/color]** 250 (death)
+  - **[color=#a4885c]Run (walk) speed:[/color]** 3.8 m/s (2.8 m/s)
+  - **[color=#a4885c]Damage (type):[/color]** 20 [color=red]Brute[/color]
+  - **[color=#a4885c]Damage resistances:[/color]** none
+  - **[color=#a4885c]Special abilities:[/color]** none
   
   [bold][color=#a4885c]________________________________________________________________________[/color]
   
@@ -142,4 +141,3 @@
   <GuideEntityEmbed Entity="XenoWardingTower"/>
   </Box>
   Destroy a certain number of [color=#a4885c]xeno warding towers[/color] within given time constraints to earn a monetary reward.
-</Document>

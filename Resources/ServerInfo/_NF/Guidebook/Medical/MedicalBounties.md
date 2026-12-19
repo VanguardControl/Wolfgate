@@ -1,4 +1,3 @@
-<Document>
 # Medical Bounties
 
 With space being as dangerous as it is on the Frontier, NT has created an initiative to reward retrieving, healing, and transporting valuable corpses back to medical facilities on inner worlds.
@@ -13,11 +12,11 @@ Remember, 70% of your value is in your biogenetic IP!
 
 <!-- WOLFGATE: typo -->These life-saving emergency pods can be found on [color=#88b0d1]ship wreckage[/color]. Each emergency pod comes equipped with [color=#ffff00]blinking indicators[/color]. You can see these at a glance in the dark, and they have a distinct [color=#80b9c4]health analyzer[/color] display on the side.
 
-These pods tend to be anchored to their ship, but they are [bold]heavy[/bold]. If needed, the occupant can be ejected and brought into safety quickly. Remember, they're still vulnerable to barotrauma.
+These pods tend to be anchored to their ship, but they are **heavy**. If needed, the occupant can be ejected and brought into safety quickly. Remember, they're still vulnerable to barotrauma.
 
 ## Recovering Bounties
 
-<!-- WOLFGATE: wording -->To safely transport the bodies, [bold]before the bounty can be redeemed, they must first be resuscitated back to health[/bold].  Ensure that the body is alive, stable and breathing. [color=#00ffff]Cryogenic[/color] medications used in cryo pods are recommended for cases with extreme damage for efficient use of resources.
+<!-- WOLFGATE: wording -->To safely transport the bodies, **before the bounty can be redeemed, they must first be resuscitated back to health**.  Ensure that the body is alive, stable and breathing. [color=#00ffff]Cryogenic[/color] medications used in cryo pods are recommended for cases with extreme damage for efficient use of resources.
 
 ## Claiming Bounties
 
@@ -33,4 +32,3 @@ Once the bountied asset is stable, they'll likely remain in a catatonic state. D
 
 Starting in 2472, safety initiatives within Nanotrasen and other TSF states promoted the creation of LifeSavior emergency medical pods, for use in catastrophic incidents aboard stations and shuttles. This initiative ended two years ago due to mounting pressure over unfounded, unprovable claims that emergency pod-based fatalities outnumbered saved lives by 5:1.
 
-</Document>

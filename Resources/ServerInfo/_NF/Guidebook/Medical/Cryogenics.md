@@ -1,4 +1,3 @@
-<Document>
 # Cryogenics
 <!-- WOLFGATE: wording -->Cryogenics takes some learning, but hopefully, a quick run through of this diagram, you'll learn how to work it! Here is what each part does:
 
@@ -54,4 +53,3 @@ Cryo pods filter out each cryogenic medicine from the beaker in the pod, injecti
 <GuideReagentEmbed Reagent="Stelloxadone"/>
 <GuideReagentEmbed Reagent="Traumoxadone"/>
 
-</Document>

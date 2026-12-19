@@ -1,4 +1,4 @@
-<!-- WOLFGATE(Species): ported from HardLight --><Document>
+<!-- WOLFGATE(Species): ported from HardLight -->
   # Felionoid
 
   <Box>
@@ -26,4 +26,3 @@
   - No slips can help mitigate some of the knockback from firing weapons, but not all of it!
   - Also keep in mind that any stamina resistance you have DOES work to reduce the stamina damage from these weapons.
 
-</Document>

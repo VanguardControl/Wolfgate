@@ -1,7 +1,6 @@
-<Document>
 # TSFMC Standard Operating Procedure
 
-The following document outlines the general procedures and behavior marines should expect to have. Failure to adhere to this document may result in warnings, docked pay, demerits, dismissal from service, or even execution, depending on how bad the transgression is or if multiple infractions occurred. Allowance will be made for honest mistakes, [italic]willful disobedience[/italic] and intentional harm towards fellow marines will be punished.
+The following document outlines the general procedures and behavior marines should expect to have. Failure to adhere to this document may result in warnings, docked pay, demerits, dismissal from service, or even execution, depending on how bad the transgression is or if multiple infractions occurred. Allowance will be made for honest mistakes, *willful disobedience* and intentional harm towards fellow marines will be punished.
 
 <!-- WOLFGATE: server name -->[color=red]OOC Note: This SOP is In Character only and will not be punished by admins in AHELP short of breaking the actual OOC rules on Wolfgate. You may follow or disobey this SOP of your own free will, but you may face IC punishments from your superior officers.[/color]
 
@@ -59,4 +58,3 @@ The following document outlines the general procedures and behavior marines shou
 Treat them with dignity and respect. Do not perform experiments on them, do not leave them without basic clothes, PDA, food and water. Torture should be avoided unless absolutely necessary, i.e. to reveal critically important information.
 
 
-</Document>

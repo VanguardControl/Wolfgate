@@ -1,4 +1,3 @@
-<Document>
   # Armor Mechanics
 
   ## Coefficient Resistance
@@ -19,7 +18,7 @@
 
 
   This can become more complicated, though, when a player is wearing multiple items that grant it armor protection.
-  In such an example, armor resistance is *not* additive - instead, it is multiplicative as so:
+  In such an example, armor resistance is \*not\* additive - instead, it is multiplicative as so:
 
 
     Example: [color=red]30[/color] pierce damage bullet hits a player wearing three pieces of armor, each with a [color=cyan]0.6[/color] pierce damage coefficient.
@@ -75,4 +74,3 @@
   Some armors have energy shields built in. These follow the same mechanics as energy shields, with their battery counting as the shields' health pool.
   To activate their shield, alt-click the armor while it is equipped, or toggle it in the right-click context menu.
 
-</Document>

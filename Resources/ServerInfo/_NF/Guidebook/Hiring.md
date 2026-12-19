@@ -1,4 +1,3 @@
-<Document>
   # Hiring Crew
   <Box>
     <GuideEntityEmbed Entity="ComputerStationRecords"/>
@@ -18,4 +17,3 @@ It's a good idea to make sure your crew understand:
 As a Captain, remember:
 - You're responsible for the well-being of your crew.
 - A Captain's only as good as their word!
-</Document>

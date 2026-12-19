@@ -11,7 +11,7 @@
   For ordinary citizens, servicemen, and officials alike, the Union remains more than a defeated cause. It is a living state with its own society, armed forces, and traditions, sustained by discipline, memory, and the belief that history has not yet finished with it. Though diminished in strength, the USSP remains a consequential power whose influence extends beyond its present borders, and whose choices may yet shape the future of the sector in ways both subtle and severe.
 
 -->
-<Document>
+
   # USSP Overview
 
   The [color=yellow]Union of Soviet Socialist Planets[/color] is a workers' state born from the collapse of the old corporate order. It began as a small industrial company on the colony of Vetrograd, under the star [color=yellow]Nova Cygni[/color]. When the Corporate War destroyed the megacorporations above it, the company's workers took it over. The Union is held together by ideology, by central institutions, and by a deeply instilled belief that collective purpose will outlast private ambition.
@@ -22,4 +22,3 @@
 
   The Union in Colossus has had no word from home in all the time since. It met the United Nations only here. Before that, it knew the United Nations only from history books. For its citizens, guards, and officials alike, the Union remains a living state with its own society and traditions. It is sustained by discipline, by memory, and by the belief that history has not yet finished with it.
 <!-- WOLFGATE END -->
-</Document>

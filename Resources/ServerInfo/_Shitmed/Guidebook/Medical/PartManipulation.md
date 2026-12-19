@@ -1,4 +1,3 @@
-<Document>
 # Part Manipulation
 This is how you will turn felinids into humans, or vice versa if you're feeling particularly cruel.
 
@@ -48,4 +47,3 @@ By default, every Chief Medical Officer has access to a Medical Biofabricator bo
 Your patient has taken enough damage to the point that their limb's nerves were badly damaged, and they need to be healed properly before it can work again.
 For this you can try the Tend Wounds surgeries, or letting them use topicals on their wounds.
 
-</Document>

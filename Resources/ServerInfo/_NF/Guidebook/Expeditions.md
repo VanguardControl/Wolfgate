@@ -1,4 +1,3 @@
-<Document>
   # Salvage Expeditions
   <Box>
   <GuideEntityEmbed Entity="ComputerSalvageExpedition"/>
@@ -6,9 +5,9 @@
   </Box>
 
   When going on expedition, your ship will jump to a planet and you need to complete an objective in a limited time.
-  When that time runs out, the ship jumps back, [bold]whether you're on it or not[/bold].
+  When that time runs out, the ship jumps back, **whether you're on it or not**.
 
-  Ships purchased at Colonial Outpost [bold]cannot[/bold] go on expedition, but [italic]any purchased at [bold]Expeditionary Lodge[/bold] can[/italic].
+  Ships purchased at Colonial Outpost **cannot** go on expedition, but *any purchased at **Expeditionary Lodge** can*.
   You will need to use the [color=#a4885c]salvage console[/color] onboard.
 
   To go on an expedition:
@@ -41,39 +40,39 @@
 
   # Gear
   ## Environmental Hazards
-  The first hazard you will encounter on the planet is [italic]the planet itself[/italic]. Planetary environments are diverse: the atmosphere and temperature can vary - both can be dangerous. The [color=#a4885c]salvage console[/color] will give you a rough idea of what conditions on the planet are in the [color=#a4885c]Modifiers[/color] section of the mission description. This information will help you to decide what environmental protection gear you need, if any.
+  The first hazard you will encounter on the planet is *the planet itself*. Planetary environments are diverse: the atmosphere and temperature can vary - both can be dangerous. The [color=#a4885c]salvage console[/color] will give you a rough idea of what conditions on the planet are in the [color=#a4885c]Modifiers[/color] section of the mission description. This information will help you to decide what environmental protection gear you need, if any.
 
   <Box>
   <GuideEntityEmbed Entity="FloorLiquidPlasmaEntity"/>
   <GuideEntityEmbed Entity="FloorLavaEntity"/>
   </Box>
-  [bold][color=#a4885c]Biomes:[/color][/bold]
-  - [bold]Grassland/Caves/Shadow:[/bold] no hazards have been observed so far.
-  - [bold]Snow:[/bold] liquid plasma pools can be encountered in this biome. Touching one will set you on fire.
-  - [bold]Lava:[/bold] lava pools can be encountered in this biome. Touching one will set you on fire.
+  **[color=#a4885c]Biomes:[/color]**
+  - **Grassland/Caves/Shadow:** no hazards have been observed so far.
+  - **Snow:** liquid plasma pools can be encountered in this biome. Touching one will set you on fire.
+  - **Lava:** lava pools can be encountered in this biome. Touching one will set you on fire.
 
-If you [italic]do[/italic] get set on fire, remember to [bold]click the [color=#ee0000]fire icon[/color][/bold] to stop, drop and roll. It may take [bold]multiple tries[/bold] to put yourself out.
+If you *do* get set on fire, remember to **click the [color=#ee0000]fire icon[/color]** to stop, drop and roll. It may take **multiple tries** to put yourself out.
 
   <Box>
   <GuideEntityEmbed Entity="ClothingMaskGas"/>
   <GuideEntityEmbed Entity="AirTankFilled"/>
   </Box>
-  [bold][color=#a4885c]Air quality modifiers:[/color][/bold]
-  - [bold]None:[/bold] the air is safe to breathe without internals on.
-  - [bold]Dangerous atmosphere:[/bold] ranges from a toxic atmosphere to none at all. Internals must be on, and an EVA suit or hardsuit in extreme cases.
-  - [bold]Volatile atmosphere:[/bold] the atmosphere has gaseous plasma in it. Internals must be on. Depending on the other gases present, the atmosphere may combust and engulf the entire planet.
+  **[color=#a4885c]Air quality modifiers:[/color]**
+  - **None:** the air is safe to breathe without internals on.
+  - **Dangerous atmosphere:** ranges from a toxic atmosphere to none at all. Internals must be on, and an EVA suit or hardsuit in extreme cases.
+  - **Volatile atmosphere:** the atmosphere has gaseous plasma in it. Internals must be on. Depending on the other gases present, the atmosphere may combust and engulf the entire planet.
 
   <Box>
   <GuideEntityEmbed Entity="ClothingOuterWinterMiner"/>
   <GuideEntityEmbed Entity="ClothingOuterHardsuitEVA"/>
   <GuideEntityEmbed Entity="ClothingOuterHardsuitBasic"/>
   </Box>
-  [bold][color=#a4885c]Temperature modifiers:[/color][/bold]
-  - [bold]None:[/bold] the temperature on the planet is warm, no special equipment is needed.
-  - [bold]Low temperature:[/bold] cold, but bearable. Reptilians are advised to wear a winter coat or hardsuit.
-  - [bold]Extreme cold:[/bold] temperatures are close to absolute zero, a hardsuit is required.
-  - [bold]High temperature:[/bold] unpleasantly hot, roughly 150 centigrade. Heat-resistant gear or a hardsuit are needed.
-  - [bold]Extreme heat:[/bold] temperatures are very high, a hardsuit is mandatory.
+  **[color=#a4885c]Temperature modifiers:[/color]**
+  - **None:** the temperature on the planet is warm, no special equipment is needed.
+  - **Low temperature:** cold, but bearable. Reptilians are advised to wear a winter coat or hardsuit.
+  - **Extreme cold:** temperatures are close to absolute zero, a hardsuit is required.
+  - **High temperature:** unpleasantly hot, roughly 150 centigrade. Heat-resistant gear or a hardsuit are needed.
+  - **Extreme heat:** temperatures are very high, a hardsuit is mandatory.
 
   <Box>
   <GuideEntityEmbed Entity="Flare"/>
@@ -81,12 +80,12 @@ If you [italic]do[/italic] get set on fire, remember to [bold]click the [color=#
   <GuideEntityEmbed Entity="FlashlightLantern"/>
   <GuideEntityEmbed Entity="Floodlight"/>
   </Box>
-  [bold][color=#a4885c]Time of day:[/color][/bold]
-  - [bold]Morning/Day/Evening times:[/bold] the ambient light on the planet is sufficient, no need for light sources.
-  - [bold]Night time:[/bold] complete darkness, light sources are required for navigating the planet.
+  **[color=#a4885c]Time of day:[/color]**
+  - **Morning/Day/Evening times:** the ambient light on the planet is sufficient, no need for light sources.
+  - **Night time:** complete darkness, light sources are required for navigating the planet.
 
-  [bold][color=#a4885c]Time constraints:[/color][/bold]
-  <!-- WOLFGATE: typo -->- [bold]Rush:[/bold] you will have less time to complete the expedition. Set your priorities in advance, and avoid being slowed down too much with heavy gear.
+  **[color=#a4885c]Time constraints:[/color]**
+  <!-- WOLFGATE: typo -->- **Rush:** you will have less time to complete the expedition. Set your priorities in advance, and avoid being slowed down too much with heavy gear.
 
   ## Tools
   <Box>
@@ -104,7 +103,7 @@ If you [italic]do[/italic] get set on fire, remember to [bold]click the [color=#
   </Box>
   Salvaging often requires digging through layers of rocks to reach an abandoned facility, as well as deconstructing walls and windows, to gain entrance to the ruins. You may need to pry open unpowered airlocks or dismantle valuable machinery to take back. Tools can make hard tasks easier, like using a crowbar to pry open airlocks (much faster than using your hands), or make impossible tasks possible, like mining through rocks with a drill. Also, tools like a handheld radio can provide a way for crewmates to talk without a telecommunication server.
 
-  For more details see the Guidebook entries on [textlink="Engineering" link="Engineering"] and [textlink="Construction" link="Construction"].
+  For more details see the Guidebook entries on [Engineering](Engineering) and [Construction](Construction).
 
   ## Medicine
   <Box>
@@ -122,7 +121,7 @@ If you [italic]do[/italic] get set on fire, remember to [bold]click the [color=#
 
   Before going on expedition, consider buying medical supplies for the types of damage you're likely to receive ([color=red]brute[/color] and [color=#ffa500]burn[/color]), and supplies to stop [color=red]bleeding[/color], like [color=#a4885c]gauze[/color] or [color=#a4885c]epinephrine[/color]. Basic medications can be bought from vending machines. More efficient, advanced ones are harder to obtain, but most of the time they can be bought from other players providing medical services.
 
-  <!-- WOLFGATE(Guidebook): the link named a page ID that doesn't exist -->Remember, having medical supplies at hand is only half the job! Remember to [textlink="learn the basics of medical care" link="MedicalDoctor"].
+  <!-- WOLFGATE(Guidebook): the link named a page ID that doesn't exist -->Remember, having medical supplies at hand is only half the job! Remember to [learn the basics of medical care](MedicalDoctor).
 
   ## Armor
   <Box>
@@ -134,8 +133,8 @@ If you [italic]do[/italic] get set on fire, remember to [bold]click the [color=#
   Most of the time, you can't avoid getting hit. Wearing armor reduces damage taken, keeping you in action for longer, and giving you a chance to go and heal. Since different types of enemies do different types of damage, choosing your armor wisely will significantly increase your chances of survival.
 
   Here are some examples for your consideration:
-  - [textlink="Syndicate naval forces" link="MobsExpeditionGuideSyndicate"] use firearms that deal [color=yellow]piercing[/color] damage. Wearing armor with high pierce resistance (like a bulletproof vest) is a good choice.
-  - [textlink="Rogue silicons" link="MobsExpeditionGuideSilicons"] mostly deal [color=#ffa500]heat[/color] damage: wearing a reflective vest is a good choice.
+  - [Syndicate naval forces](MobsExpeditionGuideSyndicate) use firearms that deal [color=yellow]piercing[/color] damage. Wearing armor with high pierce resistance (like a bulletproof vest) is a good choice.
+  - [Rogue silicons](MobsExpeditionGuideSilicons) mostly deal [color=#ffa500]heat[/color] damage: wearing a reflective vest is a good choice.
 
   ## Teamwork
   <Box>
@@ -144,7 +143,7 @@ If you [italic]do[/italic] get set on fire, remember to [bold]click the [color=#
   <GuideEntityEmbed Entity="GuidebookMemeNpcUgly" Caption="the ugly"/>
   <GuideEntityEmbed Entity="GuidebookMemeNpcThatGuy" Caption="and that guy"/>
   </Box>
-  By far, your best bet at surviving expeditions is your crewmates. You might [italic]know[/italic] how to heal yourself, but you [italic]can't[/italic] if you're unconscious.
+  By far, your best bet at surviving expeditions is your crewmates. You might *know* how to heal yourself, but you *can't* if you're unconscious.
 
   <Box>
   <GuideEntityEmbed Entity="TelecomServerFilledShuttle"/>
@@ -165,6 +164,5 @@ If you [italic]do[/italic] get set on fire, remember to [bold]click the [color=#
   <GuideEntityEmbed Entity="ClothingEyesHudMedical"/>
   <GuideEntityEmbed Entity="ClothingEyesHudDiagnostic"/>
   </Box>
-  Adaptability is key: strategies and tactics that work against [textlink="xenos" link="MobsExpeditionGuideXenos"] might not work well against [textlink="mercenaries" link="MobsExpeditionGuideMercenaries"], and vice versa. The Guidebook entries on hostile entities may provide some insight into what to expect planetside, but they [italic]cannot[/italic] replace firsthand experience. Instead, descend to the planet, salvage what you can, and face danger head-on. The riches won't wait around forever!
+  Adaptability is key: strategies and tactics that work against [xenos](MobsExpeditionGuideXenos) might not work well against [mercenaries](MobsExpeditionGuideMercenaries), and vice versa. The Guidebook entries on hostile entities may provide some insight into what to expect planetside, but they *cannot* replace firsthand experience. Instead, descend to the planet, salvage what you can, and face danger head-on. The riches won't wait around forever!
 
-</Document>

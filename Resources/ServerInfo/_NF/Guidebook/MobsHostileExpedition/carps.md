@@ -1,4 +1,3 @@
-<Document>
   # Carps
   
   Space Carp are alien lifeforms that travel through space in schools. In the event a space station is in the path of a traveling school, anyone unlucky enough to be outside of the station's walls will be attacked.
@@ -15,13 +14,13 @@
   <Box>
   <GuideEntityEmbed Entity="MobCarp"/>
   </Box>
-  - [bold][color=#a4885c]Health thresholds:[/color][/bold] 50 (death)
-  - [bold][color=#a4885c]Run speed:[/color][/bold] 4.5 m/s[bold][color=#a4885c]*[/color][/bold]
-  - [bold][color=#a4885c]Damage (type):[/color][/bold] 5 [color=red]Slash[/color], 5 [color=yellow]Piercing[/color]
-  - [bold][color=#a4885c]Damage resistances:[/color][/bold] none
-  - [bold][color=#a4885c]Special abilities:[/color][/bold] Flier
+  - **[color=#a4885c]Health thresholds:[/color]** 50 (death)
+  - **[color=#a4885c]Run speed:[/color]** 4.5 m/s**[color=#a4885c]\*[/color]**
+  - **[color=#a4885c]Damage (type):[/color]** 5 [color=red]Slash[/color], 5 [color=yellow]Piercing[/color]
+  - **[color=#a4885c]Damage resistances:[/color]** none
+  - **[color=#a4885c]Special abilities:[/color]** Flier
   
-  [bold][color=#a4885c]*[/color][/bold] - [italic]an average human can run at 4.5 m/s and walk at 2.5 m/s.[/italic]
+  **[color=#a4885c]\*[/color]** - *an average human can run at 4.5 m/s and walk at 2.5 m/s.*
   
   [bold][color=#a4885c]________________________________________________________________________[/color]
   
@@ -34,11 +33,11 @@
   <Box>
   <GuideEntityEmbed Entity="MobCarpMagic"/>
   </Box>
-  - [bold][color=#a4885c]Health thresholds:[/color][/bold] 50 (death)
-  - [bold][color=#a4885c]Run speed:[/color][/bold] 4.5 m/s
-  - [bold][color=#a4885c]Damage (type):[/color][/bold] 5 [color=red]Slash[/color], 5 [color=yellow]Piercing[/color]
-  - [bold][color=#a4885c]Damage resistances:[/color][/bold] none
-  - [bold][color=#a4885c]Special abilities:[/color][/bold] Flier
+  - **[color=#a4885c]Health thresholds:[/color]** 50 (death)
+  - **[color=#a4885c]Run speed:[/color]** 4.5 m/s
+  - **[color=#a4885c]Damage (type):[/color]** 5 [color=red]Slash[/color], 5 [color=yellow]Piercing[/color]
+  - **[color=#a4885c]Damage resistances:[/color]** none
+  - **[color=#a4885c]Special abilities:[/color]** Flier
   
   [bold][color=#a4885c]________________________________________________________________________[/color]
   
@@ -53,11 +52,11 @@
   <Box>
   <GuideEntityEmbed Entity="MobCarpHolo"/>
   </Box>
-  - [bold][color=#a4885c]Health thresholds:[/color][/bold] 50 (death)
-  - [bold][color=#a4885c]Run speed:[/color][/bold] 4.5 m/s
-  - [bold][color=#a4885c]Damage (type):[/color][/bold] 5 [color=red]Slash[/color], 5 [color=yellow]Piercing[/color]
-  - [bold][color=#a4885c]Damage resistances:[/color][/bold] none
-  - [bold][color=#a4885c]Special abilities:[/color][/bold] Flier, Incorporeal
+  - **[color=#a4885c]Health thresholds:[/color]** 50 (death)
+  - **[color=#a4885c]Run speed:[/color]** 4.5 m/s
+  - **[color=#a4885c]Damage (type):[/color]** 5 [color=red]Slash[/color], 5 [color=yellow]Piercing[/color]
+  - **[color=#a4885c]Damage resistances:[/color]** none
+  - **[color=#a4885c]Special abilities:[/color]** Flier, Incorporeal
   
   [bold][color=#a4885c]________________________________________________________________________[/color]
   
@@ -70,11 +69,11 @@
   <Box>
   <GuideEntityEmbed Entity="MobCarpRainbow"/>
   </Box>
-  - [bold][color=#a4885c]Health thresholds:[/color][/bold] 50 (death)
-  - [bold][color=#a4885c]Run speed:[/color][/bold] 4.5 m/s
-  - [bold][color=#a4885c]Damage (type):[/color][/bold] 5 [color=red]Slash[/color], 5 [color=yellow]Piercing[/color]
-  - [bold][color=#a4885c]Damage resistances:[/color][/bold] none
-  - [bold][color=#a4885c]Special abilities:[/color][/bold] Flier
+  - **[color=#a4885c]Health thresholds:[/color]** 50 (death)
+  - **[color=#a4885c]Run speed:[/color]** 4.5 m/s
+  - **[color=#a4885c]Damage (type):[/color]** 5 [color=red]Slash[/color], 5 [color=yellow]Piercing[/color]
+  - **[color=#a4885c]Damage resistances:[/color]** none
+  - **[color=#a4885c]Special abilities:[/color]** Flier
   
   [bold][color=#a4885c]________________________________________________________________________[/color]
   
@@ -87,11 +86,11 @@
   <Box>
   <GuideEntityEmbed Entity="MobShark"/>
   </Box>
-  - [bold][color=#a4885c]Health thresholds:[/color][/bold] 80 (death)
-  - [bold][color=#a4885c]Run speed:[/color][/bold] 4.5 m/s
-  - [bold][color=#a4885c]Damage (type):[/color][/bold] 7 [color=red]Slash[/color], 5 [color=#9A54BF]Bloodloss[/color]
-  - [bold][color=#a4885c]Damage resistances:[/color][/bold] none
-  - [bold][color=#a4885c]Special abilities:[/color][/bold] Flier
+  - **[color=#a4885c]Health thresholds:[/color]** 80 (death)
+  - **[color=#a4885c]Run speed:[/color]** 4.5 m/s
+  - **[color=#a4885c]Damage (type):[/color]** 7 [color=red]Slash[/color], 5 [color=#9A54BF]Bloodloss[/color]
+  - **[color=#a4885c]Damage resistances:[/color]** none
+  - **[color=#a4885c]Special abilities:[/color]** Flier
   
   [bold][color=#a4885c]________________________________________________________________________[/color]
   
@@ -104,11 +103,11 @@
   <Box>
   <GuideEntityEmbed Entity="MobSnake"/>
   </Box>
-  - [bold][color=#a4885c]Health thresholds:[/color][/bold] 50 (death)
-  - [bold][color=#a4885c]Run speed:[/color][/bold] 4.5 m/s
-  - [bold][color=#a4885c]Damage (type):[/color][/bold] 3 [color=red]Slash[/color], 3 [color=#9A54BF]Bloodloss[/color], 4 [color=lime]Poison[/color]
-  - [bold][color=#a4885c]Damage resistances:[/color][/bold] none
-  - [bold][color=#a4885c]Special abilities:[/color][/bold] Small, Poison
+  - **[color=#a4885c]Health thresholds:[/color]** 50 (death)
+  - **[color=#a4885c]Run speed:[/color]** 4.5 m/s
+  - **[color=#a4885c]Damage (type):[/color]** 3 [color=red]Slash[/color], 3 [color=#9A54BF]Bloodloss[/color], 4 [color=lime]Poison[/color]
+  - **[color=#a4885c]Damage resistances:[/color]** none
+  - **[color=#a4885c]Special abilities:[/color]** Small, Poison
   
   <GuideReagentEmbed Reagent="Toxin"/>
   
@@ -123,11 +122,11 @@
   <Box>
   <GuideEntityEmbed Entity="MobDragon"/>
   </Box>
-  - [bold][color=#a4885c]Health thresholds:[/color][/bold] 200 (death)
-  - [bold][color=#a4885c]Run speed:[/color][/bold] 5 m/s
-  - [bold][color=#a4885c]Damage (type):[/color][/bold] 15 [color=red]Slash[/color], 15 [color=yellow]Piercing[/color]
-  - [bold][color=#a4885c]Damage resistances:[/color][/bold] none
-  - [bold][color=#a4885c]Special abilities:[/color][/bold] Flier
+  - **[color=#a4885c]Health thresholds:[/color]** 200 (death)
+  - **[color=#a4885c]Run speed:[/color]** 5 m/s
+  - **[color=#a4885c]Damage (type):[/color]** 15 [color=red]Slash[/color], 15 [color=yellow]Piercing[/color]
+  - **[color=#a4885c]Damage resistances:[/color]** none
+  - **[color=#a4885c]Special abilities:[/color]** Flier
   
   [bold][color=#a4885c]________________________________________________________________________[/color]
   
@@ -143,4 +142,3 @@
   <GuideEntityEmbed Entity="CarpStatue"/>
   </Box>
   Destroy a certain number of [color=#a4885c]carp statues[/color] within given time constraints to earn a monetary reward.
-</Document>

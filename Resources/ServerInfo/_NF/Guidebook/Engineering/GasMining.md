@@ -1,4 +1,3 @@
-<Document>
 # Gas Mining
 Asteroids in the Frontier sector are a reliable source of large amounts of normally gaseous elements in the form of [color=gold]solidified deposits[/color].
 
@@ -70,8 +69,7 @@ Selling gas can be done through canisters, which can be crafted from [color=gray
 - Canisters can be sold using cargo pallets and cargo sales consoles, like any other good.
 - Gas sales points can accept massive amounts of gas at a time, and require gas to be pumped in through a gaslock.
 
-Both sales methods pay according to the [bold]purity[/bold] of your mix. Be sure to filter your gas! The easier it is for NT to separate your gases out, the better the pay.
+Both sales methods pay according to the **purity** of your mix. Be sure to filter your gas! The easier it is for NT to separate your gases out, the better the pay.
 
 Best of luck out there, greenhorn, and keep at it.
 
-</Document>

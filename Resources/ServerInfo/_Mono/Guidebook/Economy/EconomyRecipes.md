@@ -1,4 +1,3 @@
-<Document>
 
   # Economy Recipes
 
@@ -26,4 +25,3 @@
 
   <GuideMicrowaveGroupEmbed Group="PrecisionAssembler"/>
 
-</Document>

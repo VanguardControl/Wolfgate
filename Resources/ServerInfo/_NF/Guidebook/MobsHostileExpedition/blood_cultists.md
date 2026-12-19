@@ -1,4 +1,3 @@
-<Document>
   # Blood Cult
   
   There are some things that we may never fully understand. There are entities in the depths of space, ancient and powerful, desiring to bring destruction to the universe and mold it in their own image. They extend their influence from the void, manipulating the minds of humans in the hope of returning to this plane of existence.
@@ -15,13 +14,13 @@
   <Box>
   <GuideEntityEmbed Entity="MobBloodCultistPriest"/>
   </Box>
-  - [bold][color=#a4885c]Health thresholds:[/color][/bold] 100 (crit), 140 (death)
-  - [bold][color=#a4885c]Run (walk) speed:[/color][/bold] 4.5 m/s (2.5 m/s)[bold][color=#a4885c]*[/color][/bold]
-  - [bold][color=#a4885c]Damage (type):[/color][/bold] 10 [color=red]Slash[/color] (blood lightning)
-  - [bold][color=#a4885c]Damage resistances:[/color][/bold] [color=red]Blunt[/color], [color=red]Slash[/color] and [color=orange]Heat[/color] 50%; [color=yellow]Piercing[/color] 40% (acolyte armor)
-  - [bold][color=#a4885c]Special abilities:[/color][/bold] Caster (blood lightning)
+  - **[color=#a4885c]Health thresholds:[/color]** 100 (crit), 140 (death)
+  - **[color=#a4885c]Run (walk) speed:[/color]** 4.5 m/s (2.5 m/s)**[color=#a4885c]\*[/color]**
+  - **[color=#a4885c]Damage (type):[/color]** 10 [color=red]Slash[/color] (blood lightning)
+  - **[color=#a4885c]Damage resistances:[/color]** [color=red]Blunt[/color], [color=red]Slash[/color] and [color=orange]Heat[/color] 50%; [color=yellow]Piercing[/color] 40% (acolyte armor)
+  - **[color=#a4885c]Special abilities:[/color]** Caster (blood lightning)
   
-  [bold][color=#a4885c]*[/color][/bold] - [italic]an average human can run at 4.5 m/s and walk at 2.5 m/s.[/italic]
+  **[color=#a4885c]\*[/color]** - *an average human can run at 4.5 m/s and walk at 2.5 m/s.*
   
   [bold][color=#a4885c]________________________________________________________________________[/color]
   
@@ -33,11 +32,11 @@
   <GuideEntityEmbed Entity="MobBloodCultistJanitor"/>
   <GuideEntityEmbed Entity="ClothingBeltCultForceField"/>
   </Box>
-  - [bold][color=#a4885c]Health thresholds:[/color][/bold] 100 (crit), 140 (death)
-  - [bold][color=#a4885c]Run (walk) speed:[/color][/bold] 4.5 m/s (2.5 m/s)
-  - [bold][color=#a4885c]Damage (type):[/color][/bold] 0-35 [color=red]Slash[/color] (1 [color=red]Slash[/color] per soaplet)
-  - [bold][color=#a4885c]Damage resistances:[/color][/bold] [color=red]Blunt[/color], [color=red]Slash[/color] and [color=orange]Heat[/color] 10%; [color=yellow]Piercing[/color] 60%; [color=yellow]Explosion[/color] 20% (cult janitor robes)
-  - [bold][color=#a4885c]Special abilities:[/color][/bold] Caster (cluster razor soap), Reflection (10%, all projectiles)
+  - **[color=#a4885c]Health thresholds:[/color]** 100 (crit), 140 (death)
+  - **[color=#a4885c]Run (walk) speed:[/color]** 4.5 m/s (2.5 m/s)
+  - **[color=#a4885c]Damage (type):[/color]** 0-35 [color=red]Slash[/color] (1 [color=red]Slash[/color] per soaplet)
+  - **[color=#a4885c]Damage resistances:[/color]** [color=red]Blunt[/color], [color=red]Slash[/color] and [color=orange]Heat[/color] 10%; [color=yellow]Piercing[/color] 60%; [color=yellow]Explosion[/color] 20% (cult janitor robes)
+  - **[color=#a4885c]Special abilities:[/color]** Caster (cluster razor soap), Reflection (10%, all projectiles)
   
   [bold][color=#a4885c]________________________________________________________________________[/color]
   
@@ -48,11 +47,11 @@
   <Box>
   <GuideEntityEmbed Entity="MobBloodCultistAcolyte"/>
   </Box>
-  - [bold][color=#a4885c]Health thresholds:[/color][/bold] 100 (crit), 140 (death)
-  - [bold][color=#a4885c]Run (walk) speed:[/color][/bold] 4.5 m/s (2.5 m/s)
-  <!-- WOLFGATE: typo -->- [bold][color=#a4885c]Damage (type):[/color][/bold] 16 [color=red]Slash[/color] (eldritch sword)
-  - [bold][color=#a4885c]Damage resistances:[/color][/bold] [color=red]Blunt[/color], [color=red]Slash[/color] and [color=orange]Heat[/color] 50%; [color=yellow]Piercing[/color] 40% (acolyte armor)
-  - [bold][color=#a4885c]Special abilities:[/color][/bold] none
+  - **[color=#a4885c]Health thresholds:[/color]** 100 (crit), 140 (death)
+  - **[color=#a4885c]Run (walk) speed:[/color]** 4.5 m/s (2.5 m/s)
+  <!-- WOLFGATE: typo -->- **[color=#a4885c]Damage (type):[/color]** 16 [color=red]Slash[/color] (eldritch sword)
+  - **[color=#a4885c]Damage resistances:[/color]** [color=red]Blunt[/color], [color=red]Slash[/color] and [color=orange]Heat[/color] 50%; [color=yellow]Piercing[/color] 40% (acolyte armor)
+  - **[color=#a4885c]Special abilities:[/color]** none
   
   [bold][color=#a4885c]________________________________________________________________________[/color]
   
@@ -63,33 +62,33 @@
   <Box>
   <GuideEntityEmbed Entity="MobBloodCultistZealotMelee"/>
   </Box>
-  - [bold][color=#a4885c]Health thresholds:[/color][/bold] 100 (crit), 140 (death)
-  - [bold][color=#a4885c]Run (walk) speed:[/color][/bold] 4.5 m/s (2.5 m/s)
-  - [bold][color=#a4885c]Damage (type):[/color][/bold] 12 [color=red]Slash[/color] (ritual dagger)
-  - [bold][color=#a4885c]Damage resistances:[/color][/bold] [color=red]Blunt[/color], [color=red]Slash[/color] and [color=yellow]Piercing[/color] 30%; [color=orange]Heat[/color] 20%; [color=orange]Heat[/color] and [color=yellow]Explosion[/color] 10% (Cult robes)
-  - [bold][color=#a4885c]Special abilities:[/color][/bold] none
+  - **[color=#a4885c]Health thresholds:[/color]** 100 (crit), 140 (death)
+  - **[color=#a4885c]Run (walk) speed:[/color]** 4.5 m/s (2.5 m/s)
+  - **[color=#a4885c]Damage (type):[/color]** 12 [color=red]Slash[/color] (ritual dagger)
+  - **[color=#a4885c]Damage resistances:[/color]** [color=red]Blunt[/color], [color=red]Slash[/color] and [color=yellow]Piercing[/color] 30%; [color=orange]Heat[/color] 20%; [color=orange]Heat[/color] and [color=yellow]Explosion[/color] 10% (Cult robes)
+  - **[color=#a4885c]Special abilities:[/color]** none
   
   [bold][color=#a4885c]________________________________________________________________________[/color]
   
   <Box>
   <GuideEntityEmbed Entity="MobBloodCultistZealotRanged"/>
   </Box>
-  - [bold][color=#a4885c]Health thresholds:[/color][/bold] 100 (crit), 140 (death)
-  - [bold][color=#a4885c]Run (walk) speed:[/color][/bold] 4.5 m/s (2.5 m/s)
-  - [bold][color=#a4885c]Damage (type):[/color][/bold] 20 [color=red]Slash[/color], 5 [color=#9A54BF]Bloodloss[/color] (blooddrinker crossbow bolt)
-  - [bold][color=#a4885c]Damage resistances:[/color][/bold] [color=red]Blunt[/color], [color=red]Slash[/color] and [color=yellow]Piercing[/color] 30%; [color=orange]Heat[/color] 20%; [color=orange]Heat[/color] and [color=yellow]Explosion[/color] 10% (Cult robes)
-  - [bold][color=#a4885c]Special abilities:[/color][/bold] Shooter (blooddrinker crossbow bolt)
+  - **[color=#a4885c]Health thresholds:[/color]** 100 (crit), 140 (death)
+  - **[color=#a4885c]Run (walk) speed:[/color]** 4.5 m/s (2.5 m/s)
+  - **[color=#a4885c]Damage (type):[/color]** 20 [color=red]Slash[/color], 5 [color=#9A54BF]Bloodloss[/color] (blooddrinker crossbow bolt)
+  - **[color=#a4885c]Damage resistances:[/color]** [color=red]Blunt[/color], [color=red]Slash[/color] and [color=yellow]Piercing[/color] 30%; [color=orange]Heat[/color] 20%; [color=orange]Heat[/color] and [color=yellow]Explosion[/color] 10% (Cult robes)
+  - **[color=#a4885c]Special abilities:[/color]** Shooter (blooddrinker crossbow bolt)
   
   [bold][color=#a4885c]________________________________________________________________________[/color]
   
   <Box>
   <GuideEntityEmbed Entity="MobBloodCultistCaster"/>
   </Box>
-  - [bold][color=#a4885c]Health thresholds:[/color][/bold] 100 (crit), 140 (death)
-  - [bold][color=#a4885c]Run (walk) speed:[/color][/bold] 4.5 m/s (2.5 m/s)
-  - [bold][color=#a4885c]Damage (type):[/color][/bold] 5 [color=red]Slash[/color], 2 [color=#9A54BF]Bloodloss[/color] (Blood Bolt Spell)
-  - [bold][color=#a4885c]Damage resistances:[/color][/bold] [color=red]Blunt[/color], [color=red]Slash[/color] and [color=yellow]Piercing[/color] 30%; [color=orange]Heat[/color] 20%; [color=orange]Heat[/color] and [color=yellow]Explosion[/color] 10% (Cult robes)
-  - [bold][color=#a4885c]Special abilities:[/color][/bold] Caster (Blood Bolt Spell)
+  - **[color=#a4885c]Health thresholds:[/color]** 100 (crit), 140 (death)
+  - **[color=#a4885c]Run (walk) speed:[/color]** 4.5 m/s (2.5 m/s)
+  - **[color=#a4885c]Damage (type):[/color]** 5 [color=red]Slash[/color], 2 [color=#9A54BF]Bloodloss[/color] (Blood Bolt Spell)
+  - **[color=#a4885c]Damage resistances:[/color]** [color=red]Blunt[/color], [color=red]Slash[/color] and [color=yellow]Piercing[/color] 30%; [color=orange]Heat[/color] 20%; [color=orange]Heat[/color] and [color=yellow]Explosion[/color] 10% (Cult robes)
+  - **[color=#a4885c]Special abilities:[/color]** Caster (Blood Bolt Spell)
   
   [bold][color=#a4885c]________________________________________________________________________[/color]
   
@@ -102,11 +101,11 @@
   <Box>
   <GuideEntityEmbed Entity="MobBloodCultLeech"/>
   </Box>
-  - [bold][color=#a4885c]Health thresholds:[/color][/bold] 80 (crit), 130 (death)
-  - [bold][color=#a4885c]Run (walk) speed:[/color][/bold] 6 m/s (4 m/s)
-  - [bold][color=#a4885c]Damage (type):[/color][/bold] 10 [color=red]Slash[/color]
-  - [bold][color=#a4885c]Damage resistances:[/color][/bold] none
-  - [bold][color=#a4885c]Special abilities:[/color][/bold] Regeneration (weak)
+  - **[color=#a4885c]Health thresholds:[/color]** 80 (crit), 130 (death)
+  - **[color=#a4885c]Run (walk) speed:[/color]** 6 m/s (4 m/s)
+  - **[color=#a4885c]Damage (type):[/color]** 10 [color=red]Slash[/color]
+  - **[color=#a4885c]Damage resistances:[/color]** none
+  - **[color=#a4885c]Special abilities:[/color]** Regeneration (weak)
   
   [bold][color=#a4885c]________________________________________________________________________[/color]
   
@@ -117,11 +116,11 @@
   <Box>
   <GuideEntityEmbed Entity="BloodCultTurret"/>
   </Box>
-  - [bold][color=#a4885c]Health thresholds:[/color][/bold] 300
-  - [bold][color=#a4885c]Run (walk) speed:[/color][/bold] 0 m/s (0 m/s)
-  - [bold][color=#a4885c]Damage (type):[/color][/bold] 5 [color=red]Slash[/color], 2 [color=#9A54BF]Bloodloss[/color] (Blood Bolt Spell)
-  - [bold][color=#a4885c]Damage resistances:[/color][/bold] none
-  - [bold][color=#a4885c]Special abilities:[/color][/bold] Turret, Caster (Blood Bolt Spell)
+  - **[color=#a4885c]Health thresholds:[/color]** 300
+  - **[color=#a4885c]Run (walk) speed:[/color]** 0 m/s (0 m/s)
+  - **[color=#a4885c]Damage (type):[/color]** 5 [color=red]Slash[/color], 2 [color=#9A54BF]Bloodloss[/color] (Blood Bolt Spell)
+  - **[color=#a4885c]Damage resistances:[/color]** none
+  - **[color=#a4885c]Special abilities:[/color]** Turret, Caster (Blood Bolt Spell)
   
   [bold][color=#a4885c]________________________________________________________________________[/color]
   
@@ -139,11 +138,11 @@
   <GuideEntityEmbed Entity="MobBloodCultistAscended"/>
   <GuideEntityEmbed Entity="ClothingNeckAmuletBloodCult"/>
   </Box>
-  - [bold][color=#a4885c]Health thresholds:[/color][/bold] 300 (crit), 400 (death)
-  - [bold][color=#a4885c]Run (walk) speed:[/color][/bold] 4.5 m/s (2.5 m/s)
-  - [bold][color=#a4885c]Damage (type):[/color][/bold] 20 [color=red]Slash[/color]
-  - [bold][color=#a4885c]Damage resistances:[/color][/bold] none
-  - [bold][color=#a4885c]Special abilities:[/color][/bold] Flier, Summoner (Drained One), Reflection (30%, energy)
+  - **[color=#a4885c]Health thresholds:[/color]** 300 (crit), 400 (death)
+  - **[color=#a4885c]Run (walk) speed:[/color]** 4.5 m/s (2.5 m/s)
+  - **[color=#a4885c]Damage (type):[/color]** 20 [color=red]Slash[/color]
+  - **[color=#a4885c]Damage resistances:[/color]** none
+  - **[color=#a4885c]Special abilities:[/color]** Flier, Summoner (Drained One), Reflection (30%, energy)
   
   [bold][color=#a4885c]________________________________________________________________________[/color]
   
@@ -158,11 +157,11 @@
   <Box>
   <GuideEntityEmbed Entity="MobBloodCultDrainedOneGuidebook"/>
   </Box>
-  - [bold][color=#a4885c]Health thresholds:[/color][/bold] 100 (crit), 130 (death)
-  - [bold][color=#a4885c]Run (walk) speed:[/color][/bold] 4.5 m/s (2.5 m/s)
-  - [bold][color=#a4885c]Damage (type):[/color][/bold] 4 [color=#9A54BF]Asphyxiation[/color]
-  - [bold][color=#a4885c]Damage resistances:[/color][/bold] none
-  - [bold][color=#a4885c]Special abilities:[/color][/bold] Regeneration (weak), Incorporeal
+  - **[color=#a4885c]Health thresholds:[/color]** 100 (crit), 130 (death)
+  - **[color=#a4885c]Run (walk) speed:[/color]** 4.5 m/s (2.5 m/s)
+  - **[color=#a4885c]Damage (type):[/color]** 4 [color=#9A54BF]Asphyxiation[/color]
+  - **[color=#a4885c]Damage resistances:[/color]** none
+  - **[color=#a4885c]Special abilities:[/color]** Regeneration (weak), Incorporeal
   
   [bold][color=#a4885c]________________________________________________________________________[/color]
   
@@ -177,11 +176,11 @@
   <Box>
   <GuideEntityEmbed Entity="MobBloodCultShadeGuidebook"/>
   </Box>
-  - [bold][color=#a4885c]Health thresholds:[/color][/bold] 100 (crit), 130 (death)
-  - [bold][color=#a4885c]Run (walk) speed:[/color][/bold] 4.5 m/s (2.5 m/s)
-  - [bold][color=#a4885c]Damage (type):[/color][/bold] 2 [color=red]Slash[/color], 2 [color=#9A54BF]Bloodloss[/color]
-  - [bold][color=#a4885c]Damage resistances:[/color][/bold] none
-  - [bold][color=#a4885c]Special abilities:[/color][/bold] Regeneration (weak), Incorporeal
+  - **[color=#a4885c]Health thresholds:[/color]** 100 (crit), 130 (death)
+  - **[color=#a4885c]Run (walk) speed:[/color]** 4.5 m/s (2.5 m/s)
+  - **[color=#a4885c]Damage (type):[/color]** 2 [color=red]Slash[/color], 2 [color=#9A54BF]Bloodloss[/color]
+  - **[color=#a4885c]Damage resistances:[/color]** none
+  - **[color=#a4885c]Special abilities:[/color]** Regeneration (weak), Incorporeal
   
   [bold][color=#a4885c]________________________________________________________________________[/color]
   
@@ -197,4 +196,3 @@
   <GuideEntityEmbed Entity="BloodCollector"/>
   </Box>
   Destroy a certain number of [color=#a4885c]blood collectors[/color] within given time constraints to earn a monetary reward.
-</Document>

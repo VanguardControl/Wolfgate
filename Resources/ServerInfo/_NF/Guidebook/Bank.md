@@ -1,8 +1,7 @@
-<Document>
   # Central Galactic Bank
 
 As a contractor in the galaxy, you are licensed under the Central Galactic Bank. This permits you access to a persistent bank account.
-Money that you [bold]deposit[/bold] at an [color=#44cc00]ATM[/color] on the Colonial Outpost or any other ATM will be stored in your account.
+Money that you **deposit** at an [color=#44cc00]ATM[/color] on the Colonial Outpost or any other ATM will be stored in your account.
 
 ## ATMs
   <Box>
@@ -11,7 +10,7 @@ Money that you [bold]deposit[/bold] at an [color=#44cc00]ATM[/color] on the Colo
   </Box>
   <!-- WOLFGATE(Currency): the currency is thalers -->You can access your personal bank account at any time to withdraw your hard-earned [color=#44cc00]Thalers[/color] at any [color=#44cc00]Galactic Bank ATM[/color].
 
-Any ATM that you find that isn't directly labelled [bold]withdraw only[/bold] lets you withdraw and deposit cash.
+Any ATM that you find that isn't directly labelled **withdraw only** lets you withdraw and deposit cash.
 Make sure you deposit your cash and sell off your ship before ending your shift!
 
 ## Account Access
@@ -24,4 +23,3 @@ Make sure you deposit your cash and sell off your ship before ending your shift!
 
 <!-- WOLFGATE(Currency): the currency is thalers -->When trading with other people, you'll usually deal in stacks of [color=#44cc00]Thalers[/color].
 Be sure to deposit these at an [color=#44cc00]ATM[/color] before ending your shift.
-</Document>

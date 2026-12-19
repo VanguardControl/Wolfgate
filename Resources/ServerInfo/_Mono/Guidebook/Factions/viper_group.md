@@ -4,7 +4,7 @@
 
  Post-Corporate war the Vipers had entirely migrated into USSP space with a PMC front, moving away from being associated publicly with the USSP's military and acting independently. With the USSP growing content with their sphere of influence amongst the stars following a series of devastating TSF incursions reclaiming territory from the USSP, the Vipers left their domain to prowl with their best virtue; Greed. The Vipers expanded their reach to target more opportunistic areas where one would not look twice their way upon catching their insignia, such as destabilized frontier planets and spacehubs of various groups of interest as they became notorious for conducting raids on supply and shipping routes; most notably those of the emergent TSF and PD. With leadership often violently switching hands once a Viper commander's fangs grow dull, the Vipers are seen as a wildcard whose only interest is thalers and fullfilling contracts to the letter.
 -->
-<Document>
+
   # The Viper Group
 
  The Viper Group began as a Syndicate privateering company under the wing of Gorlex. It was run with military discipline and devoted to wrecking Nanotrasen's shipping. When the Corporate War ruined both megacorporations, one Gorlex battle group refused to disband. Instead, it sold its services to the workers' state on Vetrograd, as deniable privateers behind a mercenary front. It made a respectable name and a good profit there, selling looted Nanotrasen and Syndicate equipment to the Union and its black markets.
@@ -15,15 +15,14 @@
 
   The Group's standing orders, as set by whichever commander holds its fangs, are to:
 
-  > [bold][color=red]Take any contract that pays, from anyone.[/color][/bold]
+  > **[color=red]Take any contract that pays, from anyone.[/color]**
 
-  > [bold][color=red]Fulfil every contract to the letter: no more, no less.[/color][/bold]
+  > **[color=red]Fulfil every contract to the letter: no more, no less.[/color]**
 
-  > [bold][color=red]Raid TSF and Dynasty shipping when it pays, and answer to no flag.[/color][/bold]
+  > **[color=red]Raid TSF and Dynasty shipping when it pays, and answer to no flag.[/color]**
 
 <Box Margin="0">
   <GuideEntityEmbed Entity="CompanyLogoViperGroup" Caption=" " Margin="-20"/>
 </Box>
 
 <!-- WOLFGATE END -->
-</Document>

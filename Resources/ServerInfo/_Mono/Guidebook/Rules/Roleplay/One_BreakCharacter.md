@@ -1,4 +1,3 @@
-<Document>
 # Roleplay Rule 1
 ## Do not break character.
 
@@ -15,4 +14,3 @@
 
 <!-- WOLFGATE: rule colours readable on light and dark backgrounds -->- [color=#d93c3c]Outright refusal or lack of intent to roleplay or interact with others is a violation of this rule.[/color]
 
-</Document>

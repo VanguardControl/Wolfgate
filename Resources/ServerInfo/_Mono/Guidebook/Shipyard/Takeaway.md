@@ -1,4 +1,3 @@
-<Document>
   # TAKEAWAY-CLASS SERVICE SHUTTLE
   <Box>
   <GuideEntityEmbed Entity="ServiceTechFab"/>
@@ -55,8 +54,8 @@
   <GuideEntityEmbed Entity="ComputerPowerMonitoring"/>
   </Box>
 
-  - Check power sourced by solar panels at power monitoring computer* (W).
-  - Check the power monitoring computer's current network Load* (W).
+  - Check power sourced by solar panels at power monitoring computer\* (W).
+  - Check the power monitoring computer's current network Load\* (W).
   - Check the fuel remaining in the generator unit.
   - Set the generator unit output power to cover solar power shortfall.
 
@@ -91,12 +90,11 @@
 
   - Check that the gyroscope is anchored, powered, and enabled.
   - Check that the mini gravity generator is anchored, powered, and enabled.
-  - Check that the thrusters are powered, and enabled.**
+  - Check that the thrusters are powered, and enabled.\*\*
 
   ## Sidenotes
 
   * - Takeaway-class service shuttles are equipped with a power monitoring computer that can be used to appraise the ship's total power production and consumption. An unmodified Takeaway-class shuttle requires ~26.25 kW of power to remain operational.
   
-  <!-- WOLFGATE: grammar -->** - The bridge houses a thruster power switch that enables conservation of power. The thrusters will be disabled when the indicator strobe is on. In the event of external tampering, this switch can also be used to cycle and correct the thrusters. Take care to observe power draw at the power monitoring computer upon making changes. 
+  <!-- WOLFGATE: grammar -->\*\* - The bridge houses a thruster power switch that enables conservation of power. The thrusters will be disabled when the indicator strobe is on. In the event of external tampering, this switch can also be used to cycle and correct the thrusters. Take care to observe power draw at the power monitoring computer upon making changes. 
 
-</Document>

@@ -1,4 +1,3 @@
-<Document>
   # Punks
   
   Undesirable squatters in abandoned NT property, these punks wreak havoc, litter the surroundings, indulge in substance abuse, and generally damage property in the name of having a good time.
@@ -13,68 +12,68 @@
   <Box>
   <GuideEntityEmbed Entity="MobPunkGangerMeleeT1" Caption=""/>
   </Box>
-  - [bold][color=#a4885c]Health thresholds:[/color][/bold] 100 (crit), 140 (death)
-  - [bold][color=#a4885c]Run speed:[/color][/bold] 4.5 m/s[bold][color=#a4885c]*[/color][/bold]
-  - [bold][color=#a4885c]Damage (type):[/color][/bold] 12 [color=red]Blunt[/color]
-  - [bold][color=#a4885c]Damage resistances:[/color][/bold] none
-  - [bold][color=#a4885c]Special abilities:[/color][/bold] none
+  - **[color=#a4885c]Health thresholds:[/color]** 100 (crit), 140 (death)
+  - **[color=#a4885c]Run speed:[/color]** 4.5 m/s**[color=#a4885c]\*[/color]**
+  - **[color=#a4885c]Damage (type):[/color]** 12 [color=red]Blunt[/color]
+  - **[color=#a4885c]Damage resistances:[/color]** none
+  - **[color=#a4885c]Special abilities:[/color]** none
   
-  [bold][color=#a4885c]*[/color][/bold] - [italic]an average human can run at 4.5 m/s and walk at 2.5 m/s.[/italic]
+  **[color=#a4885c]\*[/color]** - *an average human can run at 4.5 m/s and walk at 2.5 m/s.*
   
   [bold][color=#a4885c]________________________________________________________________________[/color]
   
   <Box>
   <GuideEntityEmbed Entity="MobPunkGangerMeleeT2" Caption=""/>
   </Box>
-  - [bold][color=#a4885c]Health thresholds:[/color][/bold] 100 (crit), 140 (death)
-  - [bold][color=#a4885c]Run speed:[/color][/bold] 4.5 m/s
-  - [bold][color=#a4885c]Damage (type):[/color][/bold] 16 [color=red]Blunt[/color]
-  - [bold][color=#a4885c]Damage resistances:[/color][/bold] [color=red]Blunt[/color], [color=red]Slash[/color] and [color=yellow]Piercing[/color] 25%; [color=orange]Heat[/color] 20%; [color=orange]Caustic[/color] 10%; [color=orange]Explosion[/color] 10% (punk armor)
-  - [bold][color=#a4885c]Special abilities:[/color][/bold] none
+  - **[color=#a4885c]Health thresholds:[/color]** 100 (crit), 140 (death)
+  - **[color=#a4885c]Run speed:[/color]** 4.5 m/s
+  - **[color=#a4885c]Damage (type):[/color]** 16 [color=red]Blunt[/color]
+  - **[color=#a4885c]Damage resistances:[/color]** [color=red]Blunt[/color], [color=red]Slash[/color] and [color=yellow]Piercing[/color] 25%; [color=orange]Heat[/color] 20%; [color=orange]Caustic[/color] 10%; [color=orange]Explosion[/color] 10% (punk armor)
+  - **[color=#a4885c]Special abilities:[/color]** none
   
   [bold][color=#a4885c]________________________________________________________________________[/color]
   
   <Box>
   <GuideEntityEmbed Entity="MobPunkGangerMeleeT3" Caption=""/>
   </Box>
-  - [bold][color=#a4885c]Health thresholds:[/color][/bold] 100 (crit), 140 (death)
-  - [bold][color=#a4885c]Run speed:[/color][/bold] 4.5 m/s
-  - [bold][color=#a4885c]Damage (type):[/color][/bold] 18 [color=red]Blunt[/color]
-  - [bold][color=#a4885c]Damage resistances:[/color][/bold] [color=red]Blunt[/color], [color=red]Slash[/color] 10%; [color=yellow]Piercing[/color] 60%; [color=orange]Heat[/color] 10%; [color=orange]Explosion[/color] 20% (punk heavy armor)
-  - [bold][color=#a4885c]Special abilities:[/color][/bold] none
+  - **[color=#a4885c]Health thresholds:[/color]** 100 (crit), 140 (death)
+  - **[color=#a4885c]Run speed:[/color]** 4.5 m/s
+  - **[color=#a4885c]Damage (type):[/color]** 18 [color=red]Blunt[/color]
+  - **[color=#a4885c]Damage resistances:[/color]** [color=red]Blunt[/color], [color=red]Slash[/color] 10%; [color=yellow]Piercing[/color] 60%; [color=orange]Heat[/color] 10%; [color=orange]Explosion[/color] 20% (punk heavy armor)
+  - **[color=#a4885c]Special abilities:[/color]** none
   
   [bold][color=#a4885c]________________________________________________________________________[/color]
   
   <Box>
   <GuideEntityEmbed Entity="MobPunkGangerPistol" Caption=""/>
   </Box>
-  - [bold][color=#a4885c]Health thresholds:[/color][/bold] 100 (crit), 140 (death)
-  - [bold][color=#a4885c]Run speed:[/color][/bold] 4 m/s
-  - [bold][color=#a4885c]Damage (type):[/color][/bold] 16 [color=yellow]Piercing[/color] (.35 round)
-  - [bold][color=#a4885c]Damage resistances:[/color][/bold] none
-  <!-- WOLFGATE: consistent weapon name -->- [bold][color=#a4885c]Special abilities:[/color][/bold] Shooter (mk58)
+  - **[color=#a4885c]Health thresholds:[/color]** 100 (crit), 140 (death)
+  - **[color=#a4885c]Run speed:[/color]** 4 m/s
+  - **[color=#a4885c]Damage (type):[/color]** 16 [color=yellow]Piercing[/color] (.35 round)
+  - **[color=#a4885c]Damage resistances:[/color]** none
+  <!-- WOLFGATE: consistent weapon name -->- **[color=#a4885c]Special abilities:[/color]** Shooter (mk58)
   
   [bold][color=#a4885c]________________________________________________________________________[/color]
   
   <Box>
   <GuideEntityEmbed Entity="MobPunkGangerShotgun" Caption=""/>
   </Box>
-  - [bold][color=#a4885c]Health thresholds:[/color][/bold] 100 (crit), 140 (death)
-  - [bold][color=#a4885c]Run speed:[/color][/bold] 4 m/s
-  - [bold][color=#a4885c]Damage (type):[/color][/bold] 10-60 [color=yellow]Piercing[/color] (10 per shotgun pellet)
-  - [bold][color=#a4885c]Damage resistances:[/color][/bold] none
-  - [bold][color=#a4885c]Special abilities:[/color][/bold] Shooter (shotgun)
+  - **[color=#a4885c]Health thresholds:[/color]** 100 (crit), 140 (death)
+  - **[color=#a4885c]Run speed:[/color]** 4 m/s
+  - **[color=#a4885c]Damage (type):[/color]** 10-60 [color=yellow]Piercing[/color] (10 per shotgun pellet)
+  - **[color=#a4885c]Damage resistances:[/color]** none
+  - **[color=#a4885c]Special abilities:[/color]** Shooter (shotgun)
   
   [bold][color=#a4885c]________________________________________________________________________[/color]
   
   <Box>
   <GuideEntityEmbed Entity="MobPunkGangerSmg" Caption=""/>
   </Box>
-  - [bold][color=#a4885c]Health thresholds:[/color][/bold] 100 (crit), 140 (death)
-  - [bold][color=#a4885c]Run speed:[/color][/bold] 4 m/s
-  - [bold][color=#a4885c]Damage (type):[/color][/bold] 16 [color=yellow]Piercing[/color] (.35 round)
-  - [bold][color=#a4885c]Damage resistances:[/color][/bold] [color=red]Blunt[/color], [color=red]Slash[/color] and [color=yellow]Piercing[/color] 25%; [color=orange]Heat[/color] 20%; [color=orange]Caustic[/color] 10%; [color=orange]Explosion[/color] 10% (punk armor)
-  - [bold][color=#a4885c]Special abilities:[/color][/bold] Shooter (drozd)
+  - **[color=#a4885c]Health thresholds:[/color]** 100 (crit), 140 (death)
+  - **[color=#a4885c]Run speed:[/color]** 4 m/s
+  - **[color=#a4885c]Damage (type):[/color]** 16 [color=yellow]Piercing[/color] (.35 round)
+  - **[color=#a4885c]Damage resistances:[/color]** [color=red]Blunt[/color], [color=red]Slash[/color] and [color=yellow]Piercing[/color] 25%; [color=orange]Heat[/color] 20%; [color=orange]Caustic[/color] 10%; [color=orange]Explosion[/color] 10% (punk armor)
+  - **[color=#a4885c]Special abilities:[/color]** Shooter (drozd)
   
   [bold][color=#a4885c]________________________________________________________________________[/color]
   
@@ -85,11 +84,11 @@
   <Box>
   <GuideEntityEmbed Entity="MobPunkGangerLeader" Caption=""/>
   </Box>
-  - [bold][color=#a4885c]Health thresholds:[/color][/bold] 100 (crit), 140 (death)
-  - [bold][color=#a4885c]Run speed:[/color][/bold] 4 m/s
-  - [bold][color=#a4885c]Damage (type):[/color][/bold] 17 [color=orange]Heat[/color]
-  - [bold][color=#a4885c]Damage resistances:[/color][/bold] [color=red]Blunt[/color], [color=red]Slash[/color] 10%; [color=yellow]Piercing[/color] 60%; [color=orange]Heat[/color] 10%; [color=orange]Explosion[/color] 20% (punk heavy armor)
-  - [bold][color=#a4885c]Special abilities:[/color][/bold] Shooter (laser rifle)
+  - **[color=#a4885c]Health thresholds:[/color]** 100 (crit), 140 (death)
+  - **[color=#a4885c]Run speed:[/color]** 4 m/s
+  - **[color=#a4885c]Damage (type):[/color]** 17 [color=orange]Heat[/color]
+  - **[color=#a4885c]Damage resistances:[/color]** [color=red]Blunt[/color], [color=red]Slash[/color] 10%; [color=yellow]Piercing[/color] 60%; [color=orange]Heat[/color] 10%; [color=orange]Explosion[/color] 20% (punk heavy armor)
+  - **[color=#a4885c]Special abilities:[/color]** Shooter (laser rifle)
   
   [bold][color=#a4885c]________________________________________________________________________[/color]
   
@@ -105,4 +104,3 @@
   <GuideEntityEmbed Entity="PunkPartySupplies"/>
   </Box>
   Destroy a certain number of [color=#a4885c]party supplies[/color] within given time constraints to earn a monetary reward.
-</Document>

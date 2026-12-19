@@ -1,4 +1,3 @@
-<Document>
 # Core Rule 1
 ## Use common sense.
 
@@ -6,6 +5,5 @@
 <!-- WOLFGATE: rule colours readable on light and dark backgrounds -->- If you are in doubt as to whether something is against the rules, [color=#b8860b]consult an admin[/color].
 <!-- WOLFGATE: rule colours readable on light and dark backgrounds -->- When in doubt, act in [color=#2e9e4f]good faith[/color] and consider the [color=#b8860b]spirit of the rules[/color].
 
-<!-- WOLFGATE: rule colours readable on light and dark backgrounds -->[italic][color=#2e9e4f]Common sense and good judgment are expected at all times.[/color][/italic]
+<!-- WOLFGATE: rule colours readable on light and dark backgrounds -->*[color=#2e9e4f]Common sense and good judgment are expected at all times.[/color]*
 
-</Document>

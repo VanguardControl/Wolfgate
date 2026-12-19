@@ -1,4 +1,3 @@
-<Document>
 # Utility Surgeries
 
 ## Tend Wounds
@@ -21,4 +20,3 @@ patients, such as the dumb Technical Assistant that just walked into the burn ch
 This surgery allows you to implant any Tiny or Small item into a patient's torso. To begin you need to open an incision, and then open their ribcage.
 Your patient cannot access the implanted item normally, though there may be uses for this, such as hiding the Nuclear Authentication Disk.
 
-</Document>

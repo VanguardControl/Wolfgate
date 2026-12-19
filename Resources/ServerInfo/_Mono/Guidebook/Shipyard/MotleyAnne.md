@@ -1,4 +1,3 @@
-<Document>
   # DOCKYARD 'MOTLEY ANNE'
   <Box>
   <GuideEntityEmbed Entity="ConveyorBelt"/>
@@ -37,9 +36,9 @@ IED's expert logistics sector has determined that in order to produce the Motley
   - Check that the SMES unit is anchored to the floor.
   - Check that the substation unit is anchored to the floor.
   - Check that the rear APC unit's Main Breaker is toggled on.
-  - Check the APC units current Load* (W).
+  - Check the APC units current Load\* (W).
   - Check that the front APC unit's Main Breaker is toggled on.
-  - Check the APC units' current Load* (W).
+  - Check the APC units' current Load\* (W).
 
   <!-- WOLFGATE: the engine is the IRE everywhere else in game -->## 1.2. IRE unit.
   <Box>
@@ -98,4 +97,3 @@ IED's expert logistics sector has determined that in order to produce the Motley
    - The small compartment in the dockyard can be used for a silo to provide universal materials to the mech stations.
    - The dockyard is intended to hold artillery for fighters to resupply quickly and redeploy from their respective ports.
    - The server inside the dockyard compartment comes with universal ammo for producing fighter bomber artillery.
-</Document>

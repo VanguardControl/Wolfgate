@@ -1,4 +1,3 @@
-<Document>
   # Series 2 Combat Mechs
 
   An expensive and adaptable selection, the S2 Armored Frames provide a stronger and faster combat platform compared to S1 mechs but find it difficult to maneuver indoors.
@@ -42,4 +41,3 @@ Medium Mech Weapons cannot be fired while under the effects of Gravity.
   - The CL-03 EMP Coilgun is a dedicated anti-ship weapon, capable of disabling electrical devices in a large radius.
   - The ASM-55 TOW is a dedicated anti-ship weapon, firing long-range guided 150mm missiles that lock on to ships.
 
-</Document>

@@ -77,38 +77,38 @@
   - While durable, their armor is quite heavy, reducing wearer maneuverability in combat and becoming a nuisance outside of it.
 
 -->
-<Document>
+
 # The UN Trans-Solar Federation
 
   The [color=cyan]United Nations Trans-Solar Federation[/color] (UN-TSF) is what remains of the last fleet Earth ever sent out. It is made up of two services: the Trans-Solar Marine Corps (UN-TSMC) and the Trans-Solar Navy (UN-TSN). Most people in the sector still call it the TSF.
 
   The marines remember an Earth buried under radioactive ash. It happened in a single day, which they call the Day of Ash. In the years that followed, probes from Luna and Mars found Colossus, and the United Nations built a fleet to make a home there. The fleet sailed under one mandate: to secure a habitable world by any means.
 
-  When the UN fleet arrived, it found that every habitable world was already spoken for. It seized the [textlink="Union's" link="USSP_Entry"] Freeports in the Requisition, and then it turned on the [color=tan]Phaethon Dynasty[/color]. To the locals, the Dynasty were the rightful rulers of the sector, and the marines were invaders. To many of them, they still are.
+  When the UN fleet arrived, it found that every habitable world was already spoken for. It seized the [Union's](USSP_Entry) Freeports in the Requisition, and then it turned on the [color=tan]Phaethon Dynasty[/color]. To the locals, the Dynasty were the rightful rulers of the sector, and the marines were invaders. To many of them, they still are.
 
-  Then Kyphrus fell, and the Unmooring caught the UN fleet strung out along the sector's edge. Within forty days, almost all of it was gone. What remains is the [italic]Halcyon[/italic], a handful of capital patrols, and the marines of the [textlink="21st Brigade" link="TSFMC_Brigade"]. These marines believe that Earth is dying behind them, and that they are its last hope.
+  Then Kyphrus fell, and the Unmooring caught the UN fleet strung out along the sector's edge. Within forty days, almost all of it was gone. What remains is the *Halcyon*, a handful of capital patrols, and the marines of the [21st Brigade](TSFMC_Brigade). These marines believe that Earth is dying behind them, and that they are its last hope.
 
   The detachment is backed by powerful technology. Its gear favours durable equipment and heavy weapons, such as pulse lasers. It is also a very long way from home, short of ships, and surrounded by drones that the sector's [color=pink]anomalous emissions[/color] have corrupted. Its [color=yellow]marines[/color] hold a defensive posture. They make do with local resources, and with strategies their training never covered.
 
-  Its standing orders arrive with every draft of [textlink="reinforcements" link="WGLoreReinforcements"], sealed and signed by UN Command. Every envelope holds the same three orders:
+  Its standing orders arrive with every draft of [reinforcements](WGLoreReinforcements), sealed and signed by UN Command. Every envelope holds the same three orders:
 
-  > [bold][color=red]Hold the Halcyon. While she flies, Earth still has hope.[/color][/bold]
+  > **[color=red]Hold the Halcyon. While she flies, Earth still has hope.[/color]**
 
-  > [bold][color=red]Keep the Lattice standing. There is no home in a sector that has come apart.[/color][/bold]
+  > **[color=red]Keep the Lattice standing. There is no home in a sector that has come apart.[/color]**
 
-  > [bold][color=red]Uphold the law of the Colonel and the United Nations within its own structure. Protect loyal civilians, and bring pirates, smugglers, and Reavers to justice.[/color][/bold]
+  > **[color=red]Uphold the law of the Colonel and the United Nations within its own structure. Protect loyal civilians, and bring pirates, smugglers, and Reavers to justice.[/color]**
 
   The commanding officer sets day-to-day objectives as situations unfold. With the detachment cut off, the task beneath all of them is survival. [color=yellow]Marines[/color] may be called on to fend off anomalous threats and to defend the anchors. They may also be sent to gather resources from wreckage, or to study technology that might strengthen the detachment. Here, a marine relies on discipline and the Chain of Command.
 
 # The Chain of Command
 
-  The [color=gold][bold]Chain of Command[/bold][/color] is a tool to keep order and discipline in the [color=cyan]TSFMC[/color], but it is not a weapon to brutalize your fellow [color=yellow]Marines[/color]. Follow it, obey orders, and treat your fellow [color=yellow]Marines[/color] with respect, no matter if they are above you, the same rank as you, or below you. The CoC is made up of, in order of authority, [color=gold]Colonel[/color]s, [color=cyan]Captain[/color], [color=silver]Fireteam Leaders[/color], [color=yellow]Marines[/color] (of multiple roles), and Cyborgs.
+  The [color=gold]**Chain of Command**[/color] is a tool to keep order and discipline in the [color=cyan]TSFMC[/color], but it is not a weapon to brutalize your fellow [color=yellow]Marines[/color]. Follow it, obey orders, and treat your fellow [color=yellow]Marines[/color] with respect, no matter if they are above you, the same rank as you, or below you. The CoC is made up of, in order of authority, [color=gold]Colonel[/color]s, [color=cyan]Captain[/color], [color=silver]Fireteam Leaders[/color], [color=yellow]Marines[/color] (of multiple roles), and Cyborgs.
 
-1.  The [color=gold]Colonel[/color] is the [bold]Commanding Officer (CO)[/bold] and the highest authority in the sector for the [color=cyan]TSF[/color]. The Colonel answers only to [color=cyan]UN Command[/color], whose orders arrive sealed or through Winter Solstice. The detachment's goals and its diplomacy are theirs to set. Most tasks pass to the [color=cyan]Captain[/color]s, and from them to the [color=silver]FTL[/color]s. The Colonel may lead an operation in person, but there is nobody left to take their place if they do not come back.
+1.  The [color=gold]Colonel[/color] is the **Commanding Officer (CO)** and the highest authority in the sector for the [color=cyan]TSF[/color]. The Colonel answers only to [color=cyan]UN Command[/color], whose orders arrive sealed or through Winter Solstice. The detachment's goals and its diplomacy are theirs to set. Most tasks pass to the [color=cyan]Captain[/color]s, and from them to the [color=silver]FTL[/color]s. The Colonel may lead an operation in person, but there is nobody left to take their place if they do not come back.
 
   Keep in mind the realities your troops fight against as well — while you may be in charge, you are responsible for your [color=yellow]Marines[/color]' safety and success, and for their failures and deaths.
   
-2.  The [color=cyan]Captain[/color] is the [bold]Executive Officer (XO)[/bold] of the detachment and right hand of the [color=gold]Colonel[/color]. Their job entails taking the directives laid down by the [color=gold]Colonel[/color] and breaking them down into detailed objectives for the Fireteams under their battalion. They may also be an experienced officer in combat, able to head out into the fray to personally oversee operations as needed.
+2.  The [color=cyan]Captain[/color] is the **Executive Officer (XO)** of the detachment and right hand of the [color=gold]Colonel[/color]. Their job entails taking the directives laid down by the [color=gold]Colonel[/color] and breaking them down into detailed objectives for the Fireteams under their battalion. They may also be an experienced officer in combat, able to head out into the fray to personally oversee operations as needed.
 
 3.  [color=silver]Fireteam Leaders[/color] live on the front line with the [color=yellow]Marines[/color] under their command and are directly responsible for the training and real-time organization of their fireteam in battle, be it in space or on the ground. They are a [color=yellow]Marines[/color]'s closest connection to detachment command, and as such [color=silver]FTL[/color]s should be in constant communication with their [color=yellow]Marines[/color]. [color=silver]FTL[/color]s answer to the [color=cyan]Captain[/color] and command their own fireteam, assigned either by their superiors or handpicked from among the unassigned [color=yellow]Marines[/color].
 
@@ -159,4 +159,3 @@
   - Like most of their gear, some [color=cyan]TSFMC[/color] armors are vulnerable to high-strength EMP attacks, discharging their shield capacitors.
   - While durable, their armor is quite heavy, reducing wearer maneuverability in combat and becoming a nuisance outside of it.
 <!-- WOLFGATE END -->
-</Document>

@@ -1,4 +1,3 @@
-<Document>
   # USSP SOP
 
   [color=yellow]Article 1.[/color]
@@ -31,4 +30,3 @@
   [color=yellow]Article 10.[/color]
   A serviceman, regardless of rank, accused of misconduct in his post, may face court martial whenever possible. Such matters are expected to receive proper review, testimony, and the fair judgement of equals.
 
-</Document>

@@ -1,4 +1,3 @@
-<Document>
   # Diona
 
   <Box>
@@ -13,7 +12,7 @@
 
   They take [color=#1e90ff]30% less Blunt damage, 20% less Slash damage, and 10% less Piercing damage[/color];
   but [color=#ffa500]50% more Heat damage, 20% more Shock damage, and they can easily
-  catch on fire when receiving enough Heat damage from *any* source.[/color]
+  catch on fire when receiving enough Heat damage from \*any\* source.[/color]
 
   ## Make Like A Tree And Leave
   <Box>
@@ -36,4 +35,3 @@
   and there will be little to no evidence beyond their word about who they were before.
 
 
-</Document>

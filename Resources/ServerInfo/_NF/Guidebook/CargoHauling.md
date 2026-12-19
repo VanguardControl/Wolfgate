@@ -1,4 +1,3 @@
-<Document>
   # Cargo Hauling
 
 One of the ways you can make money in the Colossus Sector is by moving shipments of [color=peru]trading crates[/color].
@@ -19,7 +18,7 @@ Selling a crate at its destination station will result in receiving more money t
 
 ## Express Deliveries
 
-Some crates are labelled as [color=yellow]express deliveries[/color].  These provide a bonus if delivered [italic]to the destination[/italic] on time.
+Some crates are labelled as [color=yellow]express deliveries[/color].  These provide a bonus if delivered *to the destination* on time.
 
   <Box>
     <GuideEntityEmbed Entity="CrateTradeSecureHigh"/>
@@ -30,4 +29,3 @@ To make deliveries in time, make sure to keep your cargo bay organized so the cr
 
 Remember, more hands make light work, so crew up to help deliveries run smoothly!
 
-</Document>

@@ -1,4 +1,3 @@
-<Document>
   # Underground Black Market
 
   <Box>
@@ -27,11 +26,10 @@
 
   The Underground Black Market and its inhabitants are hiding for a reason.
 
-  <!-- WOLFGATE: the UN fleet's credit is UNMC; the faction rewrite never calls the TSF the Federation -->> [color=crimson]Fugitives[/color] are actively wanted by the [color=cyan]TSFMC[/color], giving them [bold]150[/bold] [color=yellow]UNMC[/color] if they manage to catch one.
+  <!-- WOLFGATE: the UN fleet's credit is UNMC; the faction rewrite never calls the TSF the Federation -->> [color=crimson]Fugitives[/color] are actively wanted by the [color=cyan]TSFMC[/color], giving them **150** [color=yellow]UNMC[/color] if they manage to catch one.
 
-  <!-- WOLFGATE: the UN fleet's credit is UNMC; the faction rewrite never calls the TSF the Federation -->> The [color=purple]Godfather[/color] has an even more lucrative bounty, with the TSFMC being offered [bold]400[/bold] [color=yellow]UNMC[/color] for their capture.
+  <!-- WOLFGATE: the UN fleet's credit is UNMC; the faction rewrite never calls the TSF the Federation -->> The [color=purple]Godfather[/color] has an even more lucrative bounty, with the TSFMC being offered **400** [color=yellow]UNMC[/color] for their capture.
 
-  <!-- WOLFGATE: wording -->Also, the [color=tan]Phaethon Dynasty's Sultanate[/color] is investigating these fugitives due to their status, and may end up marking them as [color=red][bold]heretics[/bold][/color] to be hunted down and assassinated by the [color=tan]PDV[/color].
+  <!-- WOLFGATE: wording -->Also, the [color=tan]Phaethon Dynasty's Sultanate[/color] is investigating these fugitives due to their status, and may end up marking them as [color=red]**heretics**[/color] to be hunted down and assassinated by the [color=tan]PDV[/color].
 
-  [italic][color=gray](For this reason, the Heretic trait is ineligible to be chosen by Godfather/Fugitive, as they already have it by default.)[/color][/italic]
-</Document>
+  *[color=gray](For this reason, the Heretic trait is ineligible to be chosen by Godfather/Fugitive, as they already have it by default.)[/color]*

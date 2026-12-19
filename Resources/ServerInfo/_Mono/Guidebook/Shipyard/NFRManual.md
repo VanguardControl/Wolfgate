@@ -1,8 +1,7 @@
-<Document>
   # NUCLEAR FISSION REACTOR VESSEL OPERATION MANUAL
   <!-- WOLFGATE START: unclosed markup tag -->
   <Box>
-    [color=#999999][italic]DISTRIBUTED BY INTERNATIONAL SPACEFLIGHT NUCLEAR COMMISSION - 23-04-2357[/italic][/color]
+    [color=#999999]*DISTRIBUTED BY INTERNATIONAL SPACEFLIGHT NUCLEAR COMMISSION - 23-04-2357*[/color]
   </Box>
   <!-- WOLFGATE END -->
 
@@ -10,13 +9,13 @@
   [color=#999999]SKIP STEP 2 AND 3 FOR RESTARTS W/O REFUELING[/color]
 
   - 1 - Ensure that the reactor and turbine controls are independent, and that turbine RPM is not linked to control rod insertion.
-  - 2 - Turn on the [color=cyan][bold]PRIMARY COOLANT PUMP[/bold][/color]
+  - 2 - Turn on the [color=cyan]**PRIMARY COOLANT PUMP**[/color]
   - 3 - Insert fuel rods into designated spots.
-    -- Assuming (0,0) is the topleft corner, for a [color=cyan][bold]standard 5x5 grid[/bold][/color] reactor layout, this is (1,1), (3,1), (1,3) and (3,3).
-    -- Assuming (0,0) is the topleft corner, for a [color=cyan][bold]standard 7x7 grid[/bold][/color] reactor layout, this is (1,4), (3,4), and (5,4).
+    -- Assuming (0,0) is the topleft corner, for a [color=cyan]**standard 5x5 grid**[/color] reactor layout, this is (1,1), (3,1), (1,3) and (3,3).
+    -- Assuming (0,0) is the topleft corner, for a [color=cyan]**standard 7x7 grid**[/color] reactor layout, this is (1,4), (3,4), and (5,4).
   - 4 - Raise the control rods to 70%-50% insertion.
   - 5 - Monitor turbine RPM until temperature & RPM are holding stable.
-  - 6 (FOR CREWS LACKING SUFFICIENT STAFF) - Connect the turbine [color=Cyan]high RPM[/color] port to the reactor [color=OrangeRed][bold]control rod down[/bold][/color] signal port, and connect the turbine [color=Cyan]low RPM[/color] port to the reactor [color=OrangeRed][bold]control rod up[/bold][/color] signal port.
+  - 6 (FOR CREWS LACKING SUFFICIENT STAFF) - Connect the turbine [color=Cyan]high RPM[/color] port to the reactor [color=OrangeRed]**control rod down**[/color] signal port, and connect the turbine [color=Cyan]low RPM[/color] port to the reactor [color=OrangeRed]**control rod up**[/color] signal port.
     -- Automatic control rod insertion is not recommended for turbine flow rates exceeding 200.
     -- Automatic control rod insertion is not recommended for larger reactors.
 
@@ -39,4 +38,3 @@
   - Protective gloves are required for handling reactor rods with a temperature exceeding 80c/353k.
   -- No protection is currently available for rods exceeding temperatures of 500c/773k.
 
-</Document>

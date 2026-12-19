@@ -1,4 +1,3 @@
-<Document>
   # Dinosaurs
   
   <!-- WOLFGATE: wording -->Enigmatic behemoths from a bygone era. It would seem that nature took the same path on some distant planets as it did on Earth.
@@ -15,13 +14,13 @@
   <Box>
   <GuideEntityEmbed Entity="MobDinosaurCompyExpeditions"/>
   </Box>
-  - [bold][color=#a4885c]Health thresholds:[/color][/bold] 50 (death)
-  - [bold][color=#a4885c]Run (walk) speed:[/color][/bold] 4.1 m/s (4.1 m/s)[bold][color=#a4885c]*[/color][/bold]
-  - [bold][color=#a4885c]Damage (type):[/color][/bold] 8 [color=red]Slash[/color]
-  - [bold][color=#a4885c]Damage resistances:[/color][/bold] none
-  - [bold][color=#a4885c]Special abilities:[/color][/bold] none
+  - **[color=#a4885c]Health thresholds:[/color]** 50 (death)
+  - **[color=#a4885c]Run (walk) speed:[/color]** 4.1 m/s (4.1 m/s)**[color=#a4885c]\*[/color]**
+  - **[color=#a4885c]Damage (type):[/color]** 8 [color=red]Slash[/color]
+  - **[color=#a4885c]Damage resistances:[/color]** none
+  - **[color=#a4885c]Special abilities:[/color]** none
   
-  [bold][color=#a4885c]*[/color][/bold] - [italic]an average human can run at 4.5 m/s and walk at 2.5 m/s.[/italic]
+  **[color=#a4885c]\*[/color]** - *an average human can run at 4.5 m/s and walk at 2.5 m/s.*
   
   [bold][color=#a4885c]________________________________________________________________________[/color]
   
@@ -32,11 +31,11 @@
   <Box>
   <GuideEntityEmbed Entity="MobDinosaurDiloExpeditions"/>
   </Box>
-  - [bold][color=#a4885c]Health thresholds:[/color][/bold] 50 (death)
-  - [bold][color=#a4885c]Run (walk) speed:[/color][/bold] 4.3 m/s (4.3 m/s)
-  - [bold][color=#a4885c]Damage (type):[/color][/bold] 8 [color=red]Slash[/color], 2 [color=orange]Caustic[/color]
-  - [bold][color=#a4885c]Damage resistances:[/color][/bold] none
-  - [bold][color=#a4885c]Special abilities:[/color][/bold] none
+  - **[color=#a4885c]Health thresholds:[/color]** 50 (death)
+  - **[color=#a4885c]Run (walk) speed:[/color]** 4.3 m/s (4.3 m/s)
+  - **[color=#a4885c]Damage (type):[/color]** 8 [color=red]Slash[/color], 2 [color=orange]Caustic[/color]
+  - **[color=#a4885c]Damage resistances:[/color]** none
+  - **[color=#a4885c]Special abilities:[/color]** none
   
   [bold][color=#a4885c]________________________________________________________________________[/color]
   
@@ -47,11 +46,11 @@
   <Box>
   <GuideEntityEmbed Entity="MobDinosaurRaptorExpeditions"/>
   </Box>
-  - [bold][color=#a4885c]Health thresholds:[/color][/bold] 80 (death)
-  - [bold][color=#a4885c]Run (walk) speed:[/color][/bold] 4.5 m/s (4.5 m/s)
-  - [bold][color=#a4885c]Damage (type):[/color][/bold] 18 [color=red]Slash[/color]
-  - [bold][color=#a4885c]Damage resistances:[/color][/bold] none
-  - [bold][color=#a4885c]Special abilities:[/color][/bold] none
+  - **[color=#a4885c]Health thresholds:[/color]** 80 (death)
+  - **[color=#a4885c]Run (walk) speed:[/color]** 4.5 m/s (4.5 m/s)
+  - **[color=#a4885c]Damage (type):[/color]** 18 [color=red]Slash[/color]
+  - **[color=#a4885c]Damage resistances:[/color]** none
+  - **[color=#a4885c]Special abilities:[/color]** none
   
   [bold][color=#a4885c]________________________________________________________________________[/color]
   
@@ -62,11 +61,11 @@
   <Box>
   <GuideEntityEmbed Entity="MobDinosaurParaExpeditions"/>
   </Box>
-  - [bold][color=#a4885c]Health thresholds:[/color][/bold] 100 (death)
-  - [bold][color=#a4885c]Run (walk) speed:[/color][/bold] 4 m/s (4 m/s)
-  - [bold][color=#a4885c]Damage (type):[/color][/bold] 6 [color=red]Blunt[/color]
-  - [bold][color=#a4885c]Damage resistances:[/color][/bold] none
-  - [bold][color=#a4885c]Special abilities:[/color][/bold] none
+  - **[color=#a4885c]Health thresholds:[/color]** 100 (death)
+  - **[color=#a4885c]Run (walk) speed:[/color]** 4 m/s (4 m/s)
+  - **[color=#a4885c]Damage (type):[/color]** 6 [color=red]Blunt[/color]
+  - **[color=#a4885c]Damage resistances:[/color]** none
+  - **[color=#a4885c]Special abilities:[/color]** none
   
   [bold][color=#a4885c]________________________________________________________________________[/color]
   
@@ -77,11 +76,11 @@
   <Box>
   <GuideEntityEmbed Entity="MobDinosaurKentroExpeditions"/>
   </Box>
-  - [bold][color=#a4885c]Health thresholds:[/color][/bold] 150 (death)
-  - [bold][color=#a4885c]Run (walk) speed:[/color][/bold] 2.5 m/s (2.5 m/s)
-  - [bold][color=#a4885c]Damage (type):[/color][/bold] 10 [color=red]Blunt[/color]
-  - [bold][color=#a4885c]Damage resistances:[/color][/bold] none
-  - [bold][color=#a4885c]Special abilities:[/color][/bold] none
+  - **[color=#a4885c]Health thresholds:[/color]** 150 (death)
+  - **[color=#a4885c]Run (walk) speed:[/color]** 2.5 m/s (2.5 m/s)
+  - **[color=#a4885c]Damage (type):[/color]** 10 [color=red]Blunt[/color]
+  - **[color=#a4885c]Damage resistances:[/color]** none
+  - **[color=#a4885c]Special abilities:[/color]** none
   
   [bold][color=#a4885c]________________________________________________________________________[/color]
   
@@ -92,11 +91,11 @@
   <Box>
   <GuideEntityEmbed Entity="MobDinosaurTrikeExpeditions"/>
   </Box>
-  - [bold][color=#a4885c]Health thresholds:[/color][/bold] 200 (death)
-  - [bold][color=#a4885c]Run (walk) speed:[/color][/bold] 3 m/s (3 m/s)
-  - [bold][color=#a4885c]Damage (type):[/color][/bold] 15 [color=yellow]Piercing[/color]
-  - [bold][color=#a4885c]Damage resistances:[/color][/bold] none
-  - [bold][color=#a4885c]Special abilities:[/color][/bold] none
+  - **[color=#a4885c]Health thresholds:[/color]** 200 (death)
+  - **[color=#a4885c]Run (walk) speed:[/color]** 3 m/s (3 m/s)
+  - **[color=#a4885c]Damage (type):[/color]** 15 [color=yellow]Piercing[/color]
+  - **[color=#a4885c]Damage resistances:[/color]** none
+  - **[color=#a4885c]Special abilities:[/color]** none
   
   [bold][color=#a4885c]________________________________________________________________________[/color]
   
@@ -107,11 +106,11 @@
   <Box>
   <GuideEntityEmbed Entity="MobDinosaurAnkiExpeditions"/>
   </Box>
-  - [bold][color=#a4885c]Health thresholds:[/color][/bold] 250 (death)
-  - [bold][color=#a4885c]Run (walk) speed:[/color][/bold] 2 m/s (2 m/s)
-  - [bold][color=#a4885c]Damage (type):[/color][/bold] 8 [color=red]Blunt[/color]
-  - [bold][color=#a4885c]Damage resistances:[/color][/bold] none
-  - [bold][color=#a4885c]Special abilities:[/color][/bold] none
+  - **[color=#a4885c]Health thresholds:[/color]** 250 (death)
+  - **[color=#a4885c]Run (walk) speed:[/color]** 2 m/s (2 m/s)
+  - **[color=#a4885c]Damage (type):[/color]** 8 [color=red]Blunt[/color]
+  - **[color=#a4885c]Damage resistances:[/color]** none
+  - **[color=#a4885c]Special abilities:[/color]** none
   
   [bold][color=#a4885c]________________________________________________________________________[/color]
   
@@ -122,11 +121,11 @@
   <Box>
   <GuideEntityEmbed Entity="MobDinosaurSpinoExpeditions"/>
   </Box>
-  - [bold][color=#a4885c]Health thresholds:[/color][/bold] 350 (death)
-  - [bold][color=#a4885c]Run (walk) speed:[/color][/bold] 4.5 m/s (4.5 m/s)
-  - [bold][color=#a4885c]Damage (type):[/color][/bold] 12 [color=red]Blunt[/color]
-  - [bold][color=#a4885c]Damage resistances:[/color][/bold] none
-  - [bold][color=#a4885c]Special abilities:[/color][/bold] none
+  - **[color=#a4885c]Health thresholds:[/color]** 350 (death)
+  - **[color=#a4885c]Run (walk) speed:[/color]** 4.5 m/s (4.5 m/s)
+  - **[color=#a4885c]Damage (type):[/color]** 12 [color=red]Blunt[/color]
+  - **[color=#a4885c]Damage resistances:[/color]** none
+  - **[color=#a4885c]Special abilities:[/color]** none
   
   [bold][color=#a4885c]________________________________________________________________________[/color]
   
@@ -137,11 +136,11 @@
   <Box>
   <GuideEntityEmbed Entity="MobDinosaurStegoExpeditions"/>
   </Box>
-  - [bold][color=#a4885c]Health thresholds:[/color][/bold] 350 (death)
-  - [bold][color=#a4885c]Run (walk) speed:[/color][/bold] 2.5 m/s (2.5 m/s)
-  - [bold][color=#a4885c]Damage (type):[/color][/bold] 12 [color=red]Blunt[/color], 8 [color=yellow]Piercing[/color]
-  - [bold][color=#a4885c]Damage resistances:[/color][/bold] none
-  - [bold][color=#a4885c]Special abilities:[/color][/bold] none
+  - **[color=#a4885c]Health thresholds:[/color]** 350 (death)
+  - **[color=#a4885c]Run (walk) speed:[/color]** 2.5 m/s (2.5 m/s)
+  - **[color=#a4885c]Damage (type):[/color]** 12 [color=red]Blunt[/color], 8 [color=yellow]Piercing[/color]
+  - **[color=#a4885c]Damage resistances:[/color]** none
+  - **[color=#a4885c]Special abilities:[/color]** none
   
   [bold][color=#a4885c]________________________________________________________________________[/color]
   
@@ -152,11 +151,11 @@
   <Box>
   <GuideEntityEmbed Entity="MobDinosaurTrexExpeditions"/>
   </Box>
-  - [bold][color=#a4885c]Health thresholds:[/color][/bold] 450 (death)
-  - [bold][color=#a4885c]Run (walk) speed:[/color][/bold] 4.5 m/s (4.5 m/s)
-  - [bold][color=#a4885c]Damage (type):[/color][/bold] 15 [color=red]Blunt[/color], 10 [color=yellow]Piercing[/color]
-  - [bold][color=#a4885c]Damage resistances:[/color][/bold] none
-  - [bold][color=#a4885c]Special abilities:[/color][/bold] none
+  - **[color=#a4885c]Health thresholds:[/color]** 450 (death)
+  - **[color=#a4885c]Run (walk) speed:[/color]** 4.5 m/s (4.5 m/s)
+  - **[color=#a4885c]Damage (type):[/color]** 15 [color=red]Blunt[/color], 10 [color=yellow]Piercing[/color]
+  - **[color=#a4885c]Damage resistances:[/color]** none
+  - **[color=#a4885c]Special abilities:[/color]** none
   
   [bold][color=#a4885c]________________________________________________________________________[/color]
   
@@ -172,4 +171,3 @@
   <GuideEntityEmbed Entity="DinosaurEgg"/>
   </Box>
   Destroy a certain amount of [color=#a4885c]dinosaur eggs[/color] within given time constraints to earn a monetary reward.
-</Document>

@@ -1,4 +1,3 @@
-<Document>
 #Series 1 Combat Mechs
 
   <!-- WOLFGATE: wording -->The cheapest and most frequently deployed Mechs, most often used as a suit of Powered Armor for infantry conflicts and boarding actions.
@@ -56,4 +55,3 @@ The [color=crimson]Syndicate[/color] created variations of the standard powered 
 
   These mechs are invariably better than the standard-issue versions, featuring significant improvements to armor plating and an expanded equipment capacity.
 
-</Document>

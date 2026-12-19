@@ -1,4 +1,3 @@
-<Document>
   # Syndicate Naval Forces
 
   In the far-off Rogue Space, a coalition of corporate entities allied against TSF intrusions into Rogue Space
@@ -15,13 +14,13 @@
   <GuideEntityEmbed Entity="MobSyndicateNavalDeckhandA"/>
   <GuideEntityEmbed Entity="MobSyndicateNavalDeckhandVoid"/>
   </Box>
-  - [bold][color=#a4885c]Health thresholds:[/color][/bold] 100 (crit), 130 (death)
-  - [bold][color=#a4885c]Run (walk) speed:[/color][/bold] 4.5 m/s (2.5 m/s)[bold][color=#a4885c]*[/color][/bold]
-  - [bold][color=#a4885c]Damage (type):[/color][/bold] 16 [color=yellow]Piercing[/color] (.35 round)
-  - [bold][color=#a4885c]Damage resistances:[/color][/bold] [color=red]Blunt[/color], [color=red]Slash[/color] and [color=yellow]Piercing[/color] 30%; [color=orange]Heat[/color] 20%; [color=orange]Caustic[/color] 10%; [color=yellow]Explosion[/color] 10% (armor vest)
-  - [bold][color=#a4885c]Special abilities:[/color][/bold] Shooter (Viper)
+  - **[color=#a4885c]Health thresholds:[/color]** 100 (crit), 130 (death)
+  - **[color=#a4885c]Run (walk) speed:[/color]** 4.5 m/s (2.5 m/s)**[color=#a4885c]\*[/color]**
+  - **[color=#a4885c]Damage (type):[/color]** 16 [color=yellow]Piercing[/color] (.35 round)
+  - **[color=#a4885c]Damage resistances:[/color]** [color=red]Blunt[/color], [color=red]Slash[/color] and [color=yellow]Piercing[/color] 30%; [color=orange]Heat[/color] 20%; [color=orange]Caustic[/color] 10%; [color=yellow]Explosion[/color] 10% (armor vest)
+  - **[color=#a4885c]Special abilities:[/color]** Shooter (Viper)
 
-  [bold][color=#a4885c]*[/color][/bold] - [italic]an average human can run at 4.5 m/s and walk at 2.5 m/s.[/italic]
+  **[color=#a4885c]\*[/color]** - *an average human can run at 4.5 m/s and walk at 2.5 m/s.*
 
   [bold][color=#a4885c]________________________________________________________________________[/color]
 
@@ -33,11 +32,11 @@
   <GuideEntityEmbed Entity="MobSyndicateNavalEngineerA"/>
   <GuideEntityEmbed Entity="MobSyndicateNavalEngineerVoid"/>
   </Box>
-  - [bold][color=#a4885c]Health thresholds:[/color][/bold] 100 (crit), 130 (death)
-  - [bold][color=#a4885c]Run (walk) speed:[/color][/bold] 4.5 m/s (2.5 m/s)
-  - [bold][color=#a4885c]Damage (type):[/color][/bold] 10 [color=yellow]Piercing[/color] (shotgun cartridge)
-  - [bold][color=#a4885c]Damage resistances:[/color][/bold] [color=red]Blunt[/color], [color=red]Slash[/color] and [color=yellow]Piercing[/color] 30%; [color=orange]Heat[/color] 20%; [color=orange]Caustic[/color] 10%; [color=yellow]Explosion[/color] 10% (armor vest)
-  - [bold][color=#a4885c]Special abilities:[/color][/bold] Shooter (Shotgun)
+  - **[color=#a4885c]Health thresholds:[/color]** 100 (crit), 130 (death)
+  - **[color=#a4885c]Run (walk) speed:[/color]** 4.5 m/s (2.5 m/s)
+  - **[color=#a4885c]Damage (type):[/color]** 10 [color=yellow]Piercing[/color] (shotgun cartridge)
+  - **[color=#a4885c]Damage resistances:[/color]** [color=red]Blunt[/color], [color=red]Slash[/color] and [color=yellow]Piercing[/color] 30%; [color=orange]Heat[/color] 20%; [color=orange]Caustic[/color] 10%; [color=yellow]Explosion[/color] 10% (armor vest)
+  - **[color=#a4885c]Special abilities:[/color]** Shooter (Shotgun)
 
   [bold][color=#a4885c]________________________________________________________________________[/color]
 
@@ -48,11 +47,11 @@
   <Box>
   <GuideEntityEmbed Entity="MobSyndicateNavalSaboteurA"/>
   </Box>
-  - [bold][color=#a4885c]Health thresholds:[/color][/bold] 100 (crit), 130 (death)
-  - [bold][color=#a4885c]Run (walk) speed:[/color][/bold] 4.5 m/s (2.5 m/s)
-  - [bold][color=#a4885c]Damage (type):[/color][/bold] 0; EMP rounds (discharges batteries)
-  - [bold][color=#a4885c]Damage resistances:[/color][/bold] [color=red]Blunt[/color], [color=red]Slash[/color] and [color=yellow]Piercing[/color] 30%; [color=orange]Heat[/color] 20%; [color=orange]Caustic[/color] 10%; [color=yellow]Explosion[/color] 10% (armor vest)
-  - [bold][color=#a4885c]Special abilities:[/color][/bold] Shooter (Viper)
+  - **[color=#a4885c]Health thresholds:[/color]** 100 (crit), 130 (death)
+  - **[color=#a4885c]Run (walk) speed:[/color]** 4.5 m/s (2.5 m/s)
+  - **[color=#a4885c]Damage (type):[/color]** 0; EMP rounds (discharges batteries)
+  - **[color=#a4885c]Damage resistances:[/color]** [color=red]Blunt[/color], [color=red]Slash[/color] and [color=yellow]Piercing[/color] 30%; [color=orange]Heat[/color] 20%; [color=orange]Caustic[/color] 10%; [color=yellow]Explosion[/color] 10% (armor vest)
+  - **[color=#a4885c]Special abilities:[/color]** Shooter (Viper)
 
   [bold][color=#a4885c]________________________________________________________________________[/color]
 
@@ -64,11 +63,11 @@
   <GuideEntityEmbed Entity="MobSyndicateNavalMedicA"/>
   <GuideEntityEmbed Entity="MobSyndicateNavalMedicVoid"/>
   </Box>
-  - [bold][color=#a4885c]Health thresholds:[/color][/bold] 100 (crit), 130 (death)
-  - [bold][color=#a4885c]Run (walk) speed:[/color][/bold] 4.5 m/s (2.5 m/s)
-  - [bold][color=#a4885c]Damage (type):[/color][/bold] 6 [color=yellow]Piercing[/color], 6 [color=lime]Poison[/color] (syndicate dart)
-  - [bold][color=#a4885c]Damage resistances:[/color][/bold] [color=red]Blunt[/color] 20%; [color=red]Slash[/color] 15%; [color=yellow]Piercing[/color] 35%; [color=orange]Heat[/color] 15%; [color=orange]Caustic[/color] 25% (armored medical gown)
-  - [bold][color=#a4885c]Special abilities:[/color][/bold] Shooter (syndicate dart)
+  - **[color=#a4885c]Health thresholds:[/color]** 100 (crit), 130 (death)
+  - **[color=#a4885c]Run (walk) speed:[/color]** 4.5 m/s (2.5 m/s)
+  - **[color=#a4885c]Damage (type):[/color]** 6 [color=yellow]Piercing[/color], 6 [color=lime]Poison[/color] (syndicate dart)
+  - **[color=#a4885c]Damage resistances:[/color]** [color=red]Blunt[/color] 20%; [color=red]Slash[/color] 15%; [color=yellow]Piercing[/color] 35%; [color=orange]Heat[/color] 15%; [color=orange]Caustic[/color] 25% (armored medical gown)
+  - **[color=#a4885c]Special abilities:[/color]** Shooter (syndicate dart)
 
   <GuideReagentEmbed Reagent="Impedrezene"/>
   <GuideReagentEmbed Reagent="ChloralHydrate"/>
@@ -83,11 +82,11 @@
   <GuideEntityEmbed Entity="MobSyndicateNavalOperatorA"/>
   <GuideEntityEmbed Entity="MobSyndicateNavalOperatorVoid"/>
   </Box>
-  - [bold][color=#a4885c]Health thresholds:[/color][/bold] 100 (crit), 130 (death)
-  - [bold][color=#a4885c]Run (walk) speed:[/color][/bold] 4.5 m/s (2.5 m/s)
-  - [bold][color=#a4885c]Damage (type):[/color][/bold] 16 [color=yellow]Piercing[/color] (.35 round)
-  - [bold][color=#a4885c]Damage resistances:[/color][/bold] [color=red]Blunt[/color] and [color=red]Slash[/color] 10%; [color=yellow]Piercing[/color] 60%; [color=orange]Heat[/color] 10%; [color=yellow]Explosion[/color] 20% (bulletproof vest)
-  - [bold][color=#a4885c]Special abilities:[/color][/bold] Shooter (SMG)
+  - **[color=#a4885c]Health thresholds:[/color]** 100 (crit), 130 (death)
+  - **[color=#a4885c]Run (walk) speed:[/color]** 4.5 m/s (2.5 m/s)
+  - **[color=#a4885c]Damage (type):[/color]** 16 [color=yellow]Piercing[/color] (.35 round)
+  - **[color=#a4885c]Damage resistances:[/color]** [color=red]Blunt[/color] and [color=red]Slash[/color] 10%; [color=yellow]Piercing[/color] 60%; [color=orange]Heat[/color] 10%; [color=yellow]Explosion[/color] 20% (bulletproof vest)
+  - **[color=#a4885c]Special abilities:[/color]** Shooter (SMG)
 
   [bold][color=#a4885c]________________________________________________________________________[/color]
 
@@ -98,11 +97,11 @@
   <Box>
   <GuideEntityEmbed Entity="MobSyndicateNavalGrenadierA"/>
   </Box>
-  - [bold][color=#a4885c]Health thresholds:[/color][/bold] 100 (crit), 130 (death)
-  - [bold][color=#a4885c]Run (walk) speed:[/color][/bold] 4.5 m/s (2.5 m/s)
-  - [bold][color=#a4885c]Damage (type):[/color][/bold] Varied [color=yellow]Explosion[/color]
-  - [bold][color=#a4885c]Damage resistances:[/color][/bold] [color=red]Blunt[/color], [color=red]Slash[/color] and [color=yellow]Piercing[/color] 10%; [color=orange]Heat[/color] 25%; [color=yellow]Explosion[/color] 85% (syndicate bomb suit)
-  - [bold][color=#a4885c]Special abilities:[/color][/bold] Shooter (China Lake)
+  - **[color=#a4885c]Health thresholds:[/color]** 100 (crit), 130 (death)
+  - **[color=#a4885c]Run (walk) speed:[/color]** 4.5 m/s (2.5 m/s)
+  - **[color=#a4885c]Damage (type):[/color]** Varied [color=yellow]Explosion[/color]
+  - **[color=#a4885c]Damage resistances:[/color]** [color=red]Blunt[/color], [color=red]Slash[/color] and [color=yellow]Piercing[/color] 10%; [color=orange]Heat[/color] 25%; [color=yellow]Explosion[/color] 85% (syndicate bomb suit)
+  - **[color=#a4885c]Special abilities:[/color]** Shooter (China Lake)
 
   [bold][color=#a4885c]________________________________________________________________________[/color]
 
@@ -113,11 +112,11 @@
   <Box>
   <GuideEntityEmbed Entity="MobSyndicateNavalChemwarriorA"/>
   </Box>
-  - [bold][color=#a4885c]Health thresholds:[/color][/bold] 100 (crit), 130 (death)
-  - [bold][color=#a4885c]Run (walk) speed:[/color][/bold] 4.5 m/s (2.5 m/s)
-  - [bold][color=#a4885c]Damage (type):[/color][/bold] varied
-  - [bold][color=#a4885c]Damage resistances:[/color][/bold] none
-  - [bold][color=#a4885c]Special abilities:[/color][/bold] Shooter (spray nozzle)
+  - **[color=#a4885c]Health thresholds:[/color]** 100 (crit), 130 (death)
+  - **[color=#a4885c]Run (walk) speed:[/color]** 4.5 m/s (2.5 m/s)
+  - **[color=#a4885c]Damage (type):[/color]** varied
+  - **[color=#a4885c]Damage resistances:[/color]** none
+  - **[color=#a4885c]Special abilities:[/color]** Shooter (spray nozzle)
 
 
   [bold][color=#a4885c]________________________________________________________________________[/color]
@@ -125,12 +124,12 @@
   <Box>
   <GuideEntityEmbed Entity="MobSyndicateNavalChemwarriorB"/>
   </Box>
-  - [bold][color=#a4885c]Health thresholds:[/color][/bold] 100 (crit), 130 (death)
-  - [bold][color=#a4885c]Run (walk) speed:[/color][/bold] 4.5 m/s (2.5 m/s)
-  - [bold][color=#a4885c]Damage (type):[/color][/bold] varied
-  - [bold][color=#a4885c]Damage resistances:[/color][/bold] [color=yellow]Piercing[/color] 60%; [color=orange]Heat[/color] 40%; [color=yellow]Caustic[/color] 60% (syndicate bio suit)
-  - [bold][color=#a4885c]Damage weaknesses:[/color][/bold] [color=red]Slash[/color] 20%; [color=yellow]Explosion[/color] 40%
-  - [bold][color=#a4885c]Special abilities:[/color][/bold] Shooter (spray nozzle)
+  - **[color=#a4885c]Health thresholds:[/color]** 100 (crit), 130 (death)
+  - **[color=#a4885c]Run (walk) speed:[/color]** 4.5 m/s (2.5 m/s)
+  - **[color=#a4885c]Damage (type):[/color]** varied
+  - **[color=#a4885c]Damage resistances:[/color]** [color=yellow]Piercing[/color] 60%; [color=orange]Heat[/color] 40%; [color=yellow]Caustic[/color] 60% (syndicate bio suit)
+  - **[color=#a4885c]Damage weaknesses:[/color]** [color=red]Slash[/color] 20%; [color=yellow]Explosion[/color] 40%
+  - **[color=#a4885c]Special abilities:[/color]** Shooter (spray nozzle)
 
   [bold][color=#a4885c]________________________________________________________________________[/color]
 
@@ -142,11 +141,11 @@
   <GuideEntityEmbed Entity="MobSyndicateNavalSecondOfficerA"/>
   <GuideEntityEmbed Entity="MobSyndicateNavalSecondOfficerVoid"/>
   </Box>
-  - [bold][color=#a4885c]Health thresholds:[/color][/bold] 100 (crit), 130 (death)
-  - [bold][color=#a4885c]Run (walk) speed:[/color][/bold] 4.5 m/s (2.5 m/s)
-  - [bold][color=#a4885c]Damage (type):[/color][/bold] 17 [color=orange]Heat[/color] (advanced laser pistol)
-  - [bold][color=#a4885c]Damage resistances:[/color][/bold] [color=red]Blunt[/color], [color=red]Slash[/color] and [color=yellow]Piercing[/color] 30%; [color=orange]Heat[/color] 20%; [color=orange]Caustic[/color] 10%; [color=yellow]Explosion[/color] 10% (armor vest)
-  - [bold][color=#a4885c]Special abilities:[/color][/bold] Shooter (advanced laser pistol)
+  - **[color=#a4885c]Health thresholds:[/color]** 100 (crit), 130 (death)
+  - **[color=#a4885c]Run (walk) speed:[/color]** 4.5 m/s (2.5 m/s)
+  - **[color=#a4885c]Damage (type):[/color]** 17 [color=orange]Heat[/color] (advanced laser pistol)
+  - **[color=#a4885c]Damage resistances:[/color]** [color=red]Blunt[/color], [color=red]Slash[/color] and [color=yellow]Piercing[/color] 30%; [color=orange]Heat[/color] 20%; [color=orange]Caustic[/color] 10%; [color=yellow]Explosion[/color] 10% (armor vest)
+  - **[color=#a4885c]Special abilities:[/color]** Shooter (advanced laser pistol)
 
   [bold][color=#a4885c]________________________________________________________________________[/color]
 
@@ -158,11 +157,11 @@
   <GuideEntityEmbed Entity="MobSyndicateNavalCaptainA"/>
   <GuideEntityEmbed Entity="MobSyndicateNavalCaptainVoid"/>
   </Box>
-  - [bold][color=#a4885c]Health thresholds:[/color][/bold] 100 (crit), 130 (death)
-  - [bold][color=#a4885c]Run (walk) speed:[/color][/bold] 4.5 m/s (2.5 m/s)
-  - [bold][color=#a4885c]Damage (type):[/color][/bold] 35 [color=yellow]Piercing[/color] (.45 round)
-  - [bold][color=#a4885c]Damage resistances:[/color][/bold] [color=red]Blunt[/color], [color=red]Slash[/color], [color=yellow]Piercing[/color] and [color=orange]Heat[/color] 30%;  [color=orange]Caustic[/color] 25%; [color=yellow]Explosion[/color] 10% (syndicate's armored coat)
-  - [bold][color=#a4885c]Special abilities:[/color][/bold] Shooter (python revolver)
+  - **[color=#a4885c]Health thresholds:[/color]** 100 (crit), 130 (death)
+  - **[color=#a4885c]Run (walk) speed:[/color]** 4.5 m/s (2.5 m/s)
+  - **[color=#a4885c]Damage (type):[/color]** 35 [color=yellow]Piercing[/color] (.45 round)
+  - **[color=#a4885c]Damage resistances:[/color]** [color=red]Blunt[/color], [color=red]Slash[/color], [color=yellow]Piercing[/color] and [color=orange]Heat[/color] 30%;  [color=orange]Caustic[/color] 25%; [color=yellow]Explosion[/color] 10% (syndicate's armored coat)
+  - **[color=#a4885c]Special abilities:[/color]** Shooter (python revolver)
 
   [bold][color=#a4885c]________________________________________________________________________[/color]
 
@@ -173,11 +172,11 @@
   <Box>
   <GuideEntityEmbed Entity="MobSyndicateNavalCommanderA"/>
   </Box>
-  - [bold][color=#a4885c]Health thresholds:[/color][/bold] 100 (crit), 130 (death)
-  - [bold][color=#a4885c]Run (walk) speed:[/color][/bold] 4.5 m/s (2.5 m/s)
-  - [bold][color=#a4885c]Damage (type):[/color][/bold] 35 [color=yellow]Piercing[/color] (.30 round)
-  - [bold][color=#a4885c]Damage resistances:[/color][/bold] [color=red]Blunt[/color], [color=red]Slash[/color], [color=yellow]Piercing[/color] 40%; [color=orange]Heat[/color] 80%; [color=orange]Caustic[/color] 50%; [color=lime]Radiation[/color] 99%; [color=yellow]Explosion[/color] 80% (syndicate's elite hardsuit)
-  - [bold][color=#a4885c]Special abilities:[/color][/bold] Shooter (akm)
+  - **[color=#a4885c]Health thresholds:[/color]** 100 (crit), 130 (death)
+  - **[color=#a4885c]Run (walk) speed:[/color]** 4.5 m/s (2.5 m/s)
+  - **[color=#a4885c]Damage (type):[/color]** 35 [color=yellow]Piercing[/color] (.30 round)
+  - **[color=#a4885c]Damage resistances:[/color]** [color=red]Blunt[/color], [color=red]Slash[/color], [color=yellow]Piercing[/color] 40%; [color=orange]Heat[/color] 80%; [color=orange]Caustic[/color] 50%; [color=lime]Radiation[/color] 99%; [color=yellow]Explosion[/color] 80% (syndicate's elite hardsuit)
+  - **[color=#a4885c]Special abilities:[/color]** Shooter (akm)
 
   [bold][color=#a4885c]________________________________________________________________________[/color]
 
@@ -193,4 +192,3 @@
   <GuideEntityEmbed Entity="CybersunDataMiner"/>
   </Box>
   Destroy a certain number of [color=#a4885c]cybersun data miners[/color] within given time constraints to earn a monetary reward.
-</Document>

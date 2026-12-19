@@ -1,10 +1,9 @@
-<Document>
   # Colossus Shipyards
 
 To assist in developing the Colossus Sector, shuttles from SHM or various corporations can be rented for use.
 All rentals last for one shift. Rented shuttles return to the corporate parent company at the end of shift.
 The value of shuttles is returned to the purchaser when ended through a ship console.
-To avoid losses, [bold]make sure you end your rental before ending your shift[/bold].
+To avoid losses, **make sure you end your rental before ending your shift**.
 
 ## Shipyard Console
   <Box>
@@ -26,7 +25,7 @@ Congratulations, you're now the Captain of your own ship!
 To end your rental:
 - Make sure your rented ship is docked with Colonial Outpost.
 - Make sure nobody is aboard the ship.
-- Eject the ID card [bold]used to purchase the ship[/bold] from your PDA.
+- Eject the ID card **used to purchase the ship** from your PDA.
 - Insert the ID card into an unused [color=#cccc00]shipyard console[/color].
 - Use the shipyard console to bring up its interface.
 - Press the Sell button on the console. The value will be deposited into your bank account.
@@ -41,7 +40,6 @@ To end your rental:
   </Box>
   Ships come equipped with the tools and supplies needed to perform one or more tasks in the Colossus Sector (e.g. mining, research, medical, food services).
 
-Ships, especially larger ones, work best with a crew. Refer to the [bold]Hiring[/bold] section for more info.
+Ships, especially larger ones, work best with a crew. Refer to the **Hiring** section for more info.
 Space is a lonely, dangerous place, and you'll have a much better time when you work with a crew.
 
-</Document>

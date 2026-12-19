@@ -1,4 +1,3 @@
-<Document>
 
   # Industry
 
@@ -13,4 +12,3 @@
   <!-- WOLFGATE: typo -->They can be sold, or more commonly, used for creating advanced machines like thrusters, shield generators, and processing equipment.
   Basic components can be bought from a cargo terminal, while more advanced ones may require visiting an industrial point of interest like a faction base.
 
-</Document>

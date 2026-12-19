@@ -1,4 +1,3 @@
-<Document>
   # Aerumna
 
   A biological experiment gone wrong. A miserable failure by every sense of the word.
@@ -12,7 +11,6 @@
 
   <!-- WOLFGATE(LoreBook): Aerumna is the xenonid homeworld since the biomass died back -->## Since the Collapse
 
-  <!-- WOLFGATE(LoreBook): Aerumna is the xenonid homeworld since the biomass died back -->The biomass described above died back after [textlink="the Collapse" link="WGLoreCollapse"]. What survived of it is on [textlink="Carcinoma" link="WGLoreCarcinoma"].
+  <!-- WOLFGATE(LoreBook): Aerumna is the xenonid homeworld since the biomass died back -->The biomass described above died back after [the Collapse](WGLoreCollapse). What survived of it is on [Carcinoma](WGLoreCarcinoma).
 
-  <!-- WOLFGATE(LoreBook): Aerumna is the xenonid homeworld since the biomass died back -->Under it were fungal forests, clay flats, boulder fields and crystal. Glowing slugs, shadow cats and gravity crabs live there now, and a chromite leviathan hunts the plains. So do the [textlink="xenonids" link="WGLoreXenonids"]: Aerumna is their homeworld.
-</Document>
+  <!-- WOLFGATE(LoreBook): Aerumna is the xenonid homeworld since the biomass died back -->Under it were fungal forests, clay flats, boulder fields and crystal. Glowing slugs, shadow cats and gravity crabs live there now, and a chromite leviathan hunts the plains. So do the [xenonids](WGLoreXenonids): Aerumna is their homeworld.

@@ -34,29 +34,29 @@
   Due to the anomalous interference at the fringes of the Colossus sector, the local Federation military is seperated from their main battalions, and the Dynasty is still a developing power. This has lead to an uneasy ceasefire. War only starts if both the Colonel and the Grand Vizier declare it. Your PDA shows the current war level.
   No side is morally correct - Syndicate-originating technology is often unethical, and the TSF may be overstepping their bounds, but what is certain is that this conflict brings yet another danger to the already deadly sector.
 -->
-<Document>
+
   # Welcome to Colossus
   You came to Colossus for the same reason everyone does: the money, the mystery, or nowhere else to go.
 
-  [bold]You are not leaving.[/bold] Nobody does. No ship, no signal, and no soul has ever made it out of the sector. Ships that fly for the edge come back with their instruments screaming, or they do not come back. You live here now.
+  **You are not leaving.** Nobody does. No ship, no signal, and no soul has ever made it out of the sector. Ships that fly for the edge come back with their instruments screaming, or they do not come back. You live here now.
 
   ## Why Here?
   Outside, Colossus is known only as a place that things vanish into. That has been reason enough.
 
-  - [bold]The mystery.[/bold] Every expedition lost here is followed by one sent to find it. Then that one is lost too.
-  - [bold]The money.[/bold] A lost fleet, a lost colony, and a vanished trade venture make a salvage legend. Nobody outside has ever collected on it.
-  - [bold]Nowhere else to go.[/bold] A door that only opens inward suits a debtor, a deserter, or anyone hunted.
+  - **The mystery.** Every expedition lost here is followed by one sent to find it. Then that one is lost too.
+  - **The money.** A lost fleet, a lost colony, and a vanished trade venture make a salvage legend. Nobody outside has ever collected on it.
+  - **Nowhere else to go.** A door that only opens inward suits a debtor, a deserter, or anyone hunted.
 
   Some never chose at all. Ships are taken off the lanes near the sector's edge, and a few arrive from years that match nobody else's.
 
   A few say they were called. Nobody likes to ask by what.
 
   ## What you need to know
-  - [bold]The sun is gone.[/bold] Kyphrus collapsed into a black hole. Its bent light hangs over every viewport. See [textlink="The Collapse" link="WGLoreCollapse"].
-  - [bold]Reality is held in place.[/bold] Six alien anchors around Caelestinus Central keep the world agreeing with itself. Past their reach, it stops. Stay inside unless you are paid well, and maybe even then. See [textlink="The Lattice" link="WGLoreLattice"] and [textlink="The Unmooring" link="WGLoreUnmooring"].
-  - [bold]There is law, and it has judges.[/bold] The Bench of Caelestinus upholds the [textlink="Common Writ" link="WGCommonWrit"] across the whole sector. Most of it is common sense. The part about things brought back from beyond the anchors is not negotiable.
-  - [bold]The war is over.[/bold] The United Nations and the Phaethon Dynasty fought a long war, until the sun fell. Now they hold the line together, because if the Lattice fails, everyone dies. See [textlink="Factions" link="Factions"].
-  - [bold]The sector hunts back.[/bold] Reavers, old machines, flesh that walks, and stones that sing. See [textlink="Things That Hunt" link="WGLoreThreats"].
+  - **The sun is gone.** Kyphrus collapsed into a black hole. Its bent light hangs over every viewport. See [The Collapse](WGLoreCollapse).
+  - **Reality is held in place.** Six alien anchors around Caelestinus Central keep the world agreeing with itself. Past their reach, it stops. Stay inside unless you are paid well, and maybe even then. See [The Lattice](WGLoreLattice) and [The Unmooring](WGLoreUnmooring).
+  - **There is law, and it has judges.** The Bench of Caelestinus upholds the [Common Writ](WGCommonWrit) across the whole sector. Most of it is common sense. The part about things brought back from beyond the anchors is not negotiable.
+  - **The war is over.** The United Nations and the Phaethon Dynasty fought a long war, until the sun fell. Now they hold the line together, because if the Lattice fails, everyone dies. See [Factions](Factions).
+  - **The sector hunts back.** Reavers, old machines, flesh that walks, and stones that sing. See [Things That Hunt](WGLoreThreats).
 
   ## Who you are
   Nanotrasen is a ruin and the Syndicate a rumour. Nobody here is a corporate wage-slave any more. You might be a marine of the United Nations, a Vanguard warrior who answers only to the Sultan, a trader, a salvager, a doctor, or someone throwing the dice one last time.
@@ -64,6 +64,5 @@
   Out here you owe loyalty to your crew, your ship, and yourself, in that order. Watch your back.
 
   ## Read on
-  [textlink="A Short History" link="Timeline"] tells how the sector got this way, and [textlink="The Sector Today" link="WGLorePresentDay"] tells where it stands. Both are short. Read them before your first flight.
+  [A Short History](Timeline) tells how the sector got this way, and [The Sector Today](WGLorePresentDay) tells where it stands. Both are short. Read them before your first flight.
 <!-- WOLFGATE END -->
-</Document>

@@ -1,4 +1,3 @@
-<Document>
   # Beginner's Guide
 
   <!-- WOLFGATE: wording -->Starting out (even with some knowledge of operations on other forks) can be intimidating, with all of our unique content.
@@ -6,7 +5,7 @@
 
   <!-- WOLFGATE: server name -->This guide aims to help you through your first shift, get accustomed to Wolfgate gameplay, and get some more money in your account.
 
-  <!-- WOLFGATE(LoreBook): point new players at the lore book -->For who your character is and why they are here, read [lorelink="Welcome to Colossus" link="BasicLore"] in the lore book.
+  <!-- WOLFGATE(LoreBook): point new players at the lore book -->For who your character is and why they are here, read [Welcome to Colossus](lore:BasicLore) in the lore book.
 
   ## Making your first character
 
@@ -28,7 +27,7 @@
 
   Traits are small perks that you can add to your character. While most forks have traits that are largely cosmetic or negative (like accents and disabilities), in Monolith there are "Physical" traits with more gameplay impact.
   These traits range from small health buffs, to faster do-afters, to bionics. However, you can only take a limited amount of positive buffs before needing to take other negative perks.
-  [bold]Note: Bionic parts are vulnerable to EMP. Watch out for EMP weapons while rocking cool speed legs.[/bold]
+  **Note: Bionic parts are vulnerable to EMP. Watch out for EMP weapons while rocking cool speed legs.**
 
   ### Bank
 
@@ -41,7 +40,7 @@
   ## Spawning In
 
   When first spawning in (usually as a TSF Contractor, PDV Freeman or MMC Employee), you will likely be faced with a spawnroom. Around the various stations are vendors. Some important pickups include tools and a weapon.
-  After getting your bearings, locate a shipyard console (usually blue colored). [bold]You will not be able to use your faction's shipyard unless you are a military role.[/bold] Use a Scrapyard or regular shipyard instead.
+  After getting your bearings, locate a shipyard console (usually blue colored). **You will not be able to use your faction's shipyard unless you are a military role.** Use a Scrapyard or regular shipyard instead.
   You will spawn in with all your loadout items, along with a survival box containing multiple essentials: A pocket oxygen tank, food, a mass scanner, a crowbar, a space and epinephrine pen, and two flares.
 
   ### Using a Shipyard Console
@@ -75,4 +74,3 @@
   <!-- WOLFGATE(Currency): the currency is thalers -->Before entering cryosleep or otherwise disconnecting after a run, make sure to dock your ship to a station with a shipyard console and sell it. This will give back roughly 75% of the value on the ship. Also, make sure to deposit all your thalers at an ATM
   so that they aren't lost!
 
-</Document>

@@ -1,4 +1,4 @@
-<!-- WOLFGATE(Species): ported from HardLight --><Document>
+<!-- WOLFGATE(Species): ported from HardLight -->
   # Synths
 
   <Box>
@@ -14,7 +14,7 @@
   - They can speak and understand Galactic Common and EAL.
   - They rely on an internal battery, which can be [color=yellow]replaced via surgery[/color]. Mechanical functions will be [color=yellow]impaired[/color] if it reaches 0% charge.
   <!-- WOLFGATE(Synthetics): a synthetic has no hunger or thirst -->- They never go hungry or thirsty. Food is still useful: the nutriment in it [color=yellow]recharges the battery[/color].
-  <!-- WOLFGATE(Synthetics): the self-repair and the halved healing are gone -->- They do not repair themselves. A welder, a wrench or a cable coil fixes most damage: see [textlink="Synths and You" link="WGSynthsAndYou"].
+  <!-- WOLFGATE(Synthetics): the self-repair and the halved healing are gone -->- They do not repair themselves. A welder, a wrench or a cable coil fixes most damage: see [Synths and You](WGSynthsAndYou).
   <!-- WOLFGATE(Synthetics): a Synth runs on the IPC's fluid -->- They run on hydraulic fluid, which refills slowly by itself. Losing too much of it [color=red]shuts the chassis down[/color].
   <!-- WOLFGATE(Synthetics): only syringes are blocked -->- Syringes [color=red]will not work[/color] on a Synth. Reagents have to be swallowed instead.
   <!-- WOLFGATE(Synthetics): carbon and fullerene packs do nothing for it -->- To refill a Synth faster, use a [color=yellow]hydraulic fluid pack[/color], an IV or the autodoc.
@@ -35,4 +35,3 @@
   - Nanites function as the most effective means of treatment for Synth injuries, despite a [color=red]dangerous OD at >10.5 units[/color], and can be [color=yellow]created via chemistry[/color] using an [color=yellow]electrolysis[/color] machine. [color=red]Warning! Nanites are incredibly lethal to organic species and should be handled with extreme caution![/color]
   <!-- WOLFGATE(Synthetics): the two share a name -->- Nanite fuel is a different reagent. It powers [color=yellow]nanite applicators[/color], repairs nothing when swallowed and [color=red]poisons whoever drinks it[/color], Synths included.
 
-</Document>

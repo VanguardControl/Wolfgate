@@ -1,4 +1,3 @@
-<Document>
   # Fervidus
 
   An incredibly hot planet, seas of lava cutting into the basalt crust.
@@ -13,7 +12,6 @@
 
   <!-- WOLFGATE(LoreBook): Fervidus's present-day wildlife after the Collapse -->## Since the Collapse
 
-  <!-- WOLFGATE(LoreBook): Fervidus's present-day wildlife after the Collapse -->Fervidus is still the hottest world in the system: ash wastes, lava crust and tar pools under a sky of falling ash. The [textlink="Ashfall Reavers" link="WGLoreReavers"] took their name from its ash belts.
+  <!-- WOLFGATE(LoreBook): Fervidus's present-day wildlife after the Collapse -->Fervidus is still the hottest world in the system: ash wastes, lava crust and tar pools under a sky of falling ash. The [Ashfall Reavers](WGLoreReavers) took their name from its ash belts.
 
   <!-- WOLFGATE(LoreBook): Fervidus's present-day wildlife after the Collapse -->Its wildlife was not native. Laser raptors are a Syndicate weapons line gone feral, bred from stock aboard the battle group that died in this sector. Ash golems and cinder slimes came later, and nobody can say from where. Ash hawks ride the heat and stoop on anyone walking alone.
-</Document>

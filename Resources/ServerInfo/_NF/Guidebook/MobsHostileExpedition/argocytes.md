@@ -1,4 +1,3 @@
-<Document>
   # Argocytes
   
   A distant relative of Xenos, Argocytes are known throughout the sector for their ability to eat and digest almost anything, from organic matter to reinforced plastitanium vault walls. Just like Xenos, this species is well-acclimated to hostile environments: neither the vacuum of space nor the extreme heat and pressure of a planet consumed by plasma fire can kill these creatures.
@@ -17,13 +16,13 @@
   <Box>
   <GuideEntityEmbed Entity="MobArgocyteSlurvaExpeditions"/>
   </Box>
-  - [bold][color=#a4885c]Health thresholds:[/color][/bold] 15 (death)
-  - [bold][color=#a4885c]Run (walk) speed:[/color][/bold] 3 m/s (3 m/s)[bold][color=#a4885c]*[/color][/bold]
-  - [bold][color=#a4885c]Damage (type):[/color][/bold] 3 [color=red]Slash[/color]
-  - [bold][color=#a4885c]Damage resistances:[/color][/bold] none
-  - [bold][color=#a4885c]Special abilities:[/color][/bold] none
+  - **[color=#a4885c]Health thresholds:[/color]** 15 (death)
+  - **[color=#a4885c]Run (walk) speed:[/color]** 3 m/s (3 m/s)**[color=#a4885c]\*[/color]**
+  - **[color=#a4885c]Damage (type):[/color]** 3 [color=red]Slash[/color]
+  - **[color=#a4885c]Damage resistances:[/color]** none
+  - **[color=#a4885c]Special abilities:[/color]** none
   
-  [bold][color=#a4885c]*[/color][/bold] - [italic]an average human can run at 4.5 m/s and walk at 2.5 m/s.[/italic]
+  **[color=#a4885c]\*[/color]** - *an average human can run at 4.5 m/s and walk at 2.5 m/s.*
   
   [bold][color=#a4885c]________________________________________________________________________[/color]
   
@@ -34,11 +33,11 @@
   <Box>
   <GuideEntityEmbed Entity="MobArgocyteSkitterExpeditions"/>
   </Box>
-  - [bold][color=#a4885c]Health thresholds:[/color][/bold] 30 (death)
-  - [bold][color=#a4885c]Run (walk) speed:[/color][/bold] 3.5 m/s (3.5 m/s)
-  - [bold][color=#a4885c]Damage (type):[/color][/bold] 6 [color=red]Slash[/color]
-  - [bold][color=#a4885c]Damage resistances:[/color][/bold] none
-  - [bold][color=#a4885c]Special abilities:[/color][/bold] none
+  - **[color=#a4885c]Health thresholds:[/color]** 30 (death)
+  - **[color=#a4885c]Run (walk) speed:[/color]** 3.5 m/s (3.5 m/s)
+  - **[color=#a4885c]Damage (type):[/color]** 6 [color=red]Slash[/color]
+  - **[color=#a4885c]Damage resistances:[/color]** none
+  - **[color=#a4885c]Special abilities:[/color]** none
   
   [bold][color=#a4885c]________________________________________________________________________[/color]
   
@@ -49,11 +48,11 @@
   <Box>
   <GuideEntityEmbed Entity="MobArgocyteSwiperExpeditions"/>
   </Box>
-  - [bold][color=#a4885c]Health thresholds:[/color][/bold] 40 (death)
-  - [bold][color=#a4885c]Run (walk) speed:[/color][/bold] 3.5 m/s (3 m/s)
-  - [bold][color=#a4885c]Damage (type):[/color][/bold] 8 [color=red]Slash[/color]
-  - [bold][color=#a4885c]Damage resistances:[/color][/bold] none
-  - [bold][color=#a4885c]Special abilities:[/color][/bold] none
+  - **[color=#a4885c]Health thresholds:[/color]** 40 (death)
+  - **[color=#a4885c]Run (walk) speed:[/color]** 3.5 m/s (3 m/s)
+  - **[color=#a4885c]Damage (type):[/color]** 8 [color=red]Slash[/color]
+  - **[color=#a4885c]Damage resistances:[/color]** none
+  - **[color=#a4885c]Special abilities:[/color]** none
   
   [bold][color=#a4885c]________________________________________________________________________[/color]
   
@@ -64,11 +63,11 @@
   <Box>
   <GuideEntityEmbed Entity="MobArgocyteGliderExpeditions"/>
   </Box>
-  - [bold][color=#a4885c]Health thresholds:[/color][/bold] 50 (death)
-  - [bold][color=#a4885c]Run (walk) speed:[/color][/bold] 4.5 m/s (4.5 m/s)
-  - [bold][color=#a4885c]Damage (type):[/color][/bold] 10 [color=red]Slash[/color]
-  - [bold][color=#a4885c]Damage resistances:[/color][/bold] none
-  - [bold][color=#a4885c]Special abilities:[/color][/bold] none
+  - **[color=#a4885c]Health thresholds:[/color]** 50 (death)
+  - **[color=#a4885c]Run (walk) speed:[/color]** 4.5 m/s (4.5 m/s)
+  - **[color=#a4885c]Damage (type):[/color]** 10 [color=red]Slash[/color]
+  - **[color=#a4885c]Damage resistances:[/color]** none
+  - **[color=#a4885c]Special abilities:[/color]** none
   
   [bold][color=#a4885c]________________________________________________________________________[/color]
   
@@ -79,11 +78,11 @@
   <Box>
   <GuideEntityEmbed Entity="MobArgocyteCrawlerExpeditions"/>
   </Box>
-  - [bold][color=#a4885c]Health thresholds:[/color][/bold] 60 (death)
-  - [bold][color=#a4885c]Run (walk) speed:[/color][/bold] 5 m/s (5 m/s)
-  - [bold][color=#a4885c]Damage (type):[/color][/bold] 12 [color=red]Slash[/color]
-  - [bold][color=#a4885c]Damage resistances:[/color][/bold] none
-  - [bold][color=#a4885c]Special abilities:[/color][/bold] none
+  - **[color=#a4885c]Health thresholds:[/color]** 60 (death)
+  - **[color=#a4885c]Run (walk) speed:[/color]** 5 m/s (5 m/s)
+  - **[color=#a4885c]Damage (type):[/color]** 12 [color=red]Slash[/color]
+  - **[color=#a4885c]Damage resistances:[/color]** none
+  - **[color=#a4885c]Special abilities:[/color]** none
   
   [bold][color=#a4885c]________________________________________________________________________[/color]
   
@@ -94,11 +93,11 @@
   <Box>
   <GuideEntityEmbed Entity="MobArgocyteFounderExpeditions"/>
   </Box>
-  - [bold][color=#a4885c]Health thresholds:[/color][/bold] 150 (death)
-  - [bold][color=#a4885c]Run (walk) speed:[/color][/bold] 4.5 m/s (4.5 m/s)
-  - [bold][color=#a4885c]Damage (type):[/color][/bold] 16 [color=red]Slash[/color]
-  - [bold][color=#a4885c]Damage resistances:[/color][/bold] none
-  - [bold][color=#a4885c]Special abilities:[/color][/bold] none
+  - **[color=#a4885c]Health thresholds:[/color]** 150 (death)
+  - **[color=#a4885c]Run (walk) speed:[/color]** 4.5 m/s (4.5 m/s)
+  - **[color=#a4885c]Damage (type):[/color]** 16 [color=red]Slash[/color]
+  - **[color=#a4885c]Damage resistances:[/color]** none
+  - **[color=#a4885c]Special abilities:[/color]** none
   
   [bold][color=#a4885c]________________________________________________________________________[/color]
   
@@ -109,11 +108,11 @@
   <Box>
   <GuideEntityEmbed Entity="MobArgocyteBarrierExpeditions"/>
   </Box>
-  - [bold][color=#a4885c]Health thresholds:[/color][/bold] 35 (death)
-  - [bold][color=#a4885c]Run (walk) speed:[/color][/bold] 3.5 m/s (3 m/s)
-  - [bold][color=#a4885c]Damage (type):[/color][/bold] 3 [color=red]Blunt[/color]
-  - [bold][color=#a4885c]Damage resistances:[/color][/bold] none
-  - [bold][color=#a4885c]Special abilities:[/color][/bold] none
+  - **[color=#a4885c]Health thresholds:[/color]** 35 (death)
+  - **[color=#a4885c]Run (walk) speed:[/color]** 3.5 m/s (3 m/s)
+  - **[color=#a4885c]Damage (type):[/color]** 3 [color=red]Blunt[/color]
+  - **[color=#a4885c]Damage resistances:[/color]** none
+  - **[color=#a4885c]Special abilities:[/color]** none
   
   [bold][color=#a4885c]________________________________________________________________________[/color]
   
@@ -124,11 +123,11 @@
   <Box>
   <GuideEntityEmbed Entity="MobArgocyteMolderExpeditions"/>
   </Box>
-  - [bold][color=#a4885c]Health thresholds:[/color][/bold] 80 (death)
-  - [bold][color=#a4885c]Run (walk) speed:[/color][/bold] 3.5 m/s (3.5 m/s)
-  - [bold][color=#a4885c]Damage (type):[/color][/bold] 8 [color=red]Blunt[/color]
-  - [bold][color=#a4885c]Damage resistances:[/color][/bold] none
-  - [bold][color=#a4885c]Special abilities:[/color][/bold] none
+  - **[color=#a4885c]Health thresholds:[/color]** 80 (death)
+  - **[color=#a4885c]Run (walk) speed:[/color]** 3.5 m/s (3.5 m/s)
+  - **[color=#a4885c]Damage (type):[/color]** 8 [color=red]Blunt[/color]
+  - **[color=#a4885c]Damage resistances:[/color]** none
+  - **[color=#a4885c]Special abilities:[/color]** none
   
   [bold][color=#a4885c]________________________________________________________________________[/color]
   
@@ -139,11 +138,11 @@
   <Box>
   <GuideEntityEmbed Entity="MobArgocytePouncerExpeditions"/>
   </Box>
-  - [bold][color=#a4885c]Health thresholds:[/color][/bold] 100 (death)
-  - [bold][color=#a4885c]Run (walk) speed:[/color][/bold] 3.5 m/s (3.5 m/s)
-  - [bold][color=#a4885c]Damage (type):[/color][/bold] 10 [color=red]Blunt[/color]
-  - [bold][color=#a4885c]Damage resistances:[/color][/bold] none
-  - [bold][color=#a4885c]Special abilities:[/color][/bold] none
+  - **[color=#a4885c]Health thresholds:[/color]** 100 (death)
+  - **[color=#a4885c]Run (walk) speed:[/color]** 3.5 m/s (3.5 m/s)
+  - **[color=#a4885c]Damage (type):[/color]** 10 [color=red]Blunt[/color]
+  - **[color=#a4885c]Damage resistances:[/color]** none
+  - **[color=#a4885c]Special abilities:[/color]** none
   
   [bold][color=#a4885c]________________________________________________________________________[/color]
   
@@ -154,11 +153,11 @@
   <Box>
   <GuideEntityEmbed Entity="MobArgocyteHarvesterExpeditions"/>
   </Box>
-  - [bold][color=#a4885c]Health thresholds:[/color][/bold] 90 (death)
-  - [bold][color=#a4885c]Run (walk) speed:[/color][/bold] 3.5 m/s (3.5 m/s)
-  - [bold][color=#a4885c]Damage (type):[/color][/bold] 8 [color=orange]Caustic[/color]
-  - [bold][color=#a4885c]Damage resistances:[/color][/bold] none
-  - [bold][color=#a4885c]Special abilities:[/color][/bold] none
+  - **[color=#a4885c]Health thresholds:[/color]** 90 (death)
+  - **[color=#a4885c]Run (walk) speed:[/color]** 3.5 m/s (3.5 m/s)
+  - **[color=#a4885c]Damage (type):[/color]** 8 [color=orange]Caustic[/color]
+  - **[color=#a4885c]Damage resistances:[/color]** none
+  - **[color=#a4885c]Special abilities:[/color]** none
   
   [bold][color=#a4885c]________________________________________________________________________[/color]
   
@@ -169,11 +168,11 @@
   <Box>
   <GuideEntityEmbed Entity="MobArgocyteEnforcerExpeditions"/>
   </Box>
-  - [bold][color=#a4885c]Health thresholds:[/color][/bold] 140 (death)
-  - [bold][color=#a4885c]Run (walk) speed:[/color][/bold] 3.5 m/s (3.5 m/s)
-  - [bold][color=#a4885c]Damage (type):[/color][/bold] 16 [color=red]Blunt[/color]
-  - [bold][color=#a4885c]Damage resistances:[/color][/bold] none
-  - [bold][color=#a4885c]Special abilities:[/color][/bold] none
+  - **[color=#a4885c]Health thresholds:[/color]** 140 (death)
+  - **[color=#a4885c]Run (walk) speed:[/color]** 3.5 m/s (3.5 m/s)
+  - **[color=#a4885c]Damage (type):[/color]** 16 [color=red]Blunt[/color]
+  - **[color=#a4885c]Damage resistances:[/color]** none
+  - **[color=#a4885c]Special abilities:[/color]** none
   
   [bold][color=#a4885c]________________________________________________________________________[/color]
   
@@ -184,11 +183,11 @@
   <Box>
   <GuideEntityEmbed Entity="MobArgocyteLeviathingExpeditions"/>
   </Box>
-  - [bold][color=#a4885c]Health thresholds:[/color][/bold] 500 (death)
-  - [bold][color=#a4885c]Run (walk) speed:[/color][/bold] 3.5 m/s (3.5 m/s)
-  - [bold][color=#a4885c]Damage (type):[/color][/bold] 25 [color=red]Blunt[/color]
-  - [bold][color=#a4885c]Damage resistances:[/color][/bold] none
-  - [bold][color=#a4885c]Special abilities:[/color][/bold] none
+  - **[color=#a4885c]Health thresholds:[/color]** 500 (death)
+  - **[color=#a4885c]Run (walk) speed:[/color]** 3.5 m/s (3.5 m/s)
+  - **[color=#a4885c]Damage (type):[/color]** 25 [color=red]Blunt[/color]
+  - **[color=#a4885c]Damage resistances:[/color]** none
+  - **[color=#a4885c]Special abilities:[/color]** none
   
   [bold][color=#a4885c]________________________________________________________________________[/color]
   
@@ -204,4 +203,3 @@
   <GuideEntityEmbed Entity="ArgocyteEgg"/>
   </Box>
   Destroy a certain number of [color=#a4885c]argocyte eggs[/color] within given time constraints to earn a monetary reward.
-</Document>

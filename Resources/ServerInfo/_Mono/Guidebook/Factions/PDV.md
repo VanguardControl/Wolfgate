@@ -65,14 +65,14 @@ The [color=tan]Phaethon Dynasty Imperial Vanguard[/color] is an isolated monarch
   [color=red]Weaknesses:[/color]
   - Just like the weaponry, there is no objectively good armor, you have to prepare what is available with what is necessary.
 -->
-<Document>
+
   # The Phaethon Dynasty Vanguard
 
-  The Phaethon Dynasty has ruled the worlds of Colossus for longer than anyone outside it can reckon. Its people came here from a dying Earth, aboard a ship called the [italic]Phaethon[/italic]. No register beyond the sector lists a ship of that name, and the Dynasty has never seen a reason to explain it.
+  The Phaethon Dynasty has ruled the worlds of Colossus for longer than anyone outside it can reckon. Its people came here from a dying Earth, aboard a ship called the *Phaethon*. No register beyond the sector lists a ship of that name, and the Dynasty has never seen a reason to explain it.
 
   To everyone who came later, the Dynasty are the locals. That includes the Union's traders, the United Nations, and the prospectors and desperate people who followed them. To the Dynasty, everyone else is a guest, and some are better guests than others.
 
-  The [color=tan]Vanguard[/color] is the Dynasty's sword: its soldiers, pilots, surgeons, and artificers. They answer to the [color=purple]Grand Vizier[/color], and through the Grand Vizier to [textlink="the Sultan" link="WGLoreSultan"].
+  The [color=tan]Vanguard[/color] is the Dynasty's sword: its soldiers, pilots, surgeons, and artificers. They answer to the [color=purple]Grand Vizier[/color], and through the Grand Vizier to [the Sultan](WGLoreSultan).
 
   ## Born here
 
@@ -90,9 +90,9 @@ The [color=tan]Phaethon Dynasty Imperial Vanguard[/color] is an isolated monarch
 
   ## The Sultan's peace
 
-  During the Long Night, the Sultan sent one word to the Vanguard: [italic]hold[/italic]. The Vanguard stopped fighting. Its artificers worked beside United Nations engineers to wake the last of [textlink="the Lattice" link="WGLoreLattice"]. Its ships stood guard over the very foundries they had spent the war trying to burn.
+  During the Long Night, the Sultan sent one word to the Vanguard: *hold*. The Vanguard stopped fighting. Its artificers worked beside United Nations engineers to wake the last of [the Lattice](WGLoreLattice). Its ships stood guard over the very foundries they had spent the war trying to burn.
 
-  The war has not resumed, and the Sultan has not said that it may. See the [textlink="standing orders" link="WGPdvStandingOrders"].
+  The war has not resumed, and the Sultan has not said that it may. See the [standing orders](WGPdvStandingOrders).
 
   The Vanguard has not forgiven the United Nations, and it does not need to. It needs the anchors to stand. A Rahkshan may hate the marine beside them, but they will still hold the line together. The Sultan has willed it, and the alternative is oblivion.
 
@@ -100,11 +100,11 @@ The [color=tan]Phaethon Dynasty Imperial Vanguard[/color] is an isolated monarch
 
   The Sultan has given her Vanguard three directives:
 
-  > [bold][color=red]Hold the Lattice. The Sultan held reality itself together once. She should not have to do it again.[/color][/bold]
+  > **[color=red]Hold the Lattice. The Sultan held reality itself together once. She should not have to do it again.[/color]**
 
-  > [bold][color=red]Protect the people of Colossus. They are her subjects, whether or not they know it.[/color][/bold]
+  > **[color=red]Protect the people of Colossus. They are her subjects, whether or not they know it.[/color]**
 
-  > [bold][color=red]Hunt the heretics: those who answer the song, those who break the anchors, and those who raise a hand against the Sultan.[/color][/bold]
+  > **[color=red]Hunt the heretics: those who answer the song, those who break the anchors, and those who raise a hand against the Sultan.[/color]**
 
   # Hierarchy (I-V)
 
@@ -160,4 +160,3 @@ The [color=tan]Phaethon Dynasty Imperial Vanguard[/color] is an isolated monarch
   [color=red]Weaknesses:[/color]
   - As with the weapons, no suit is best at everything. Match what is available to what the job needs.
 <!-- WOLFGATE END -->
-</Document>

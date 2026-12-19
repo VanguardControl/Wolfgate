@@ -1,4 +1,3 @@
-<Document>
 # Ranks and General Protocol
 
 <!-- WOLFGATE: wording -->Every Marine has a rank and a posting, though not every Marine has a position aboard the Halcyon. The Chain of Command normally places officers above enlisted when following orders, but this may not be the case when NCOs (Non-Commissioned Officers) are assigned as FTLs. Regardless of position, though, an enlisted will always salute an officer, and an officer will always salute a higher-ranking officer. An enlisted will NEVER salute another enlisted but will come to attention in the presence of a Sergeant or higher in charge of a platoon. Respect and protocol go hand in hand.
@@ -57,4 +56,3 @@ Chain of Command (CoC) - A disciplinary tool to keep order in a unit. On Halcyon
 - E-6 Hospital Corpsman 1st Class (HM1)
 - E-7 Chief Hospital Corpsman (HMC)
 
-</Document>

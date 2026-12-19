@@ -1,4 +1,3 @@
-<Document>
   # Piloting
   <Box>
     <GuideEntityEmbed Entity="ComputerShuttle"/>
@@ -23,13 +22,12 @@ Newly purchased shuttles start docked with Colonial Outpost. To undock, follow t
   <Box>
     <GuideEntityEmbed Entity="AirlockGlassShuttle"/>
   </Box>
-  [bold]Before docking your ship with:[/bold]
-- [bold][color=#979797]Another ship[/color][/bold], it is best practice to announce your intention to dock over the traffic channel ([color=#CC6633]:d[/color]).
-- [bold][color=#ffd700]Colonial Outpost[/color][/bold], stop 200m out, request permission to dock from the Station Traffic Controller (STC) over the traffic radio channel ([color=#CC6633]:d[/color]).
-- [bold][color=#ffa500]Another station[/color][/bold], docks are first come, first serve. Be courteous and leave space where possible.
+  **Before docking your ship with:**
+- **[color=#979797]Another ship[/color]**, it is best practice to announce your intention to dock over the traffic channel ([color=#CC6633]:d[/color]).
+- **[color=#ffd700]Colonial Outpost[/color]**, stop 200m out, request permission to dock from the Station Traffic Controller (STC) over the traffic radio channel ([color=#CC6633]:d[/color]).
+- **[color=#ffa500]Another station[/color]**, docks are first come, first serve. Be courteous and leave space where possible.
 
 To dock the ship:
 - Pilot towards the target so a set of its airlocks are nearby a set of airlocks of the target.
 - When very close, click on the DOCK tab for a closer view.
 - When next to the airlock, you can click "Dock" when highlighted to attach to the target.
-</Document>

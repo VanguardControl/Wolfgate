@@ -1,5 +1,5 @@
 <!-- WOLFGATE(Planets): Asclepiu is called Verda -->
-<Document>
+
   # Verda
 
   A hospitable planet with a stable biosphere and a breathable atmosphere.
@@ -18,5 +18,4 @@
 
   <!-- WOLFGATE(LoreBook): a restricted stretch of Verda's forest -->Far from the city, survey flights lose their instruments over the same stretch of deep forest. The United Nations lists that stretch as restricted, and gives no reason.
 
-  <!-- WOLFGATE(LoreBook): Verda's present-day wildlife and its city -->Verda is the one world with a real city. See [textlink="Crocus" link="WGLoreCrocus"].
-</Document>
+  <!-- WOLFGATE(LoreBook): Verda's present-day wildlife and its city -->Verda is the one world with a real city. See [Crocus](WGLoreCrocus).

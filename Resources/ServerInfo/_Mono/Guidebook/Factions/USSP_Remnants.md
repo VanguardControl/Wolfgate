@@ -84,7 +84,7 @@
 <Document>
   # The Union in Colossus
 
-  The [color=yellow]Union of Soviet Socialist Planets[/color] was the first group of outsiders the Dynasty allowed to stay. It came to Colossus to trade. Its venture was called Operation Roundtable. The plan was to build six Freeports with a seventh between them as a hub, and so open the sector to commerce. In time, the Union built all seven. The hub is now known as [textlink="Caelestinus Central" link="Caelestinus"].
+  The [color=yellow]Union of Soviet Socialist Planets[/color] was the first group of outsiders the Dynasty allowed to stay. It came to Colossus to trade. Its venture was called Operation Roundtable. The plan was to build six Freeports with a seventh between them as a hub, and so open the sector to commerce. In time, the Union built all seven. The hub is now known as [Caelestinus Central](Caelestinus).
 
   ## The Requisition
 
@@ -110,11 +110,11 @@
 
   The Union's objectives, as briefed by the Commission Board before contact was lost, are to:
 
-  > [bold][color=red]Secure Camelot as a centre of operations.[/color][/bold]
+  > **[color=red]Secure Camelot as a centre of operations.[/color]**
 
-  > [bold][color=red]Maintain workable relations with neutral and non-hostile groups.[/color][/bold]
+  > **[color=red]Maintain workable relations with neutral and non-hostile groups.[/color]**
 
-  > [bold][color=red]Help any civilian craft that asks for aid.[/color][/bold]
+  > **[color=red]Help any civilian craft that asks for aid.[/color]**
 
   # The Chain of Command
 

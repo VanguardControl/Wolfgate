@@ -1,4 +1,3 @@
-<Document>
   # Economy Basics
   The colossus sector, being isolated from the rest of the galaxy's industry, requires significant effort from in-sector residents to make most electronics and structures. Luckily, the processes involved have been greatly simplified.
   This PDA entry will educate the want-to-be-industrialist on the basics of industry and the starting of a new native economy.
@@ -24,12 +23,12 @@
     <GuideEntityEmbed Entity="KitchenReagentGrinder" Caption="reagent grinder"/>
   </Box>
 
-  Now that you (presumably) have found these workstations and the materials needed to use them, it is time to start up the assembly line. You can find a reference table of [color=orange]Arc Furnace[/color] and [color=cyan]Precision Assembler[/color] recipes [textlink="in the Economy Recipes guidebook page." link="EconomyRecipes"]
+  Now that you (presumably) have found these workstations and the materials needed to use them, it is time to start up the assembly line. You can find a reference table of [color=orange]Arc Furnace[/color] and [color=cyan]Precision Assembler[/color] recipes [in the Economy Recipes guidebook page.](EconomyRecipes)
   At first, the table will look confusing, and that is because it is. Generally, economy goods can be split into four numbered "tiers" of value - The higher the tier, the more valuable a component is, but that value comes from effort.
   All tier 1 components (needed for all others) can usually be created in the [color=gray]industrial steel lathe[/color], and are foundational to most other items. They can be made out of raw sheets of material refined from an ore processor, and are crafted like any other lathe-produced item - simply insert the sheets of material, click the desired item in the menu, and wait.
 
   Tier 2 components are where products get complicated. They all require initial production from an [color=orange]Arc Furnace[/color] or [color=cyan]Precision Assembler[/color], and many also require additional components to be added after fabrication.
-  [bold][color=yellow]Remember: All "unfinished" products say what they need to start construction in their description![/color][/bold]
+  **[color=yellow]Remember: All "unfinished" products say what they need to start construction in their description![/color]**
   [color=red]IMPORTANT: Most components are fragile! Be cautious when introducing them to possible damage sources![/color]
 
   To help explain the process of creating a Tier 2 product, this tutorial will include a walk-through about creating a Heavy Armor Plate.
@@ -48,4 +47,3 @@
   After the two basic armor plates and the container of silver are inserted into the furnace, a [color=green]green[/color] "assemble" button should be active. (If the recipe is incompatible pressing the button will do nothing.) Pressing the button will initiate the furnace's production sequence, and afterwards a heavy armor plate should be produced.
   If you need to eject the contents of the furnace (for example, if you put the wrong materials in), a [color=red]red[/color] "eject contents" button should be highlighted. Pressing this will do what it says and eject all contents of the furnace.
 
-</Document>

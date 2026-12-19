@@ -1,4 +1,3 @@
-<Document>
 # Organ Manipulation
 These surgeries allow you to remove or replace organs from a patient for healthy ones. Which can help treat conditions on their bodies.
 
@@ -48,4 +47,3 @@ By default, every Chief Medical Officer has access to a Medical Biofabricator bo
 
 Your patient's body rejected the organ as it is in a bad shape, try using a fresh organ from a donor, or getting a new one from the Medical Biofabricator.
 
-</Document>

@@ -1,4 +1,3 @@
-<Document>
     # Material Effects
     This table lists the effects of each material within the reactor.
 
@@ -6,7 +5,7 @@
 
     Neutron Stimulated Emmission Chance, Stimulated Emmission Chance, and Reflection Chance require that it passes the Neutron Interact Chance first.
 
-    (*) means the statistic is multiplied by Neutron Cross Section, which changes based on rod type. Those statistics are written assuming Neutron Cross Section = 1.
+    (\*) means the statistic is multiplied by Neutron Cross Section, which changes based on rod type. Those statistics are written assuming Neutron Cross Section = 1.
     <Table Columns="8">
         <ColorBox>
             <Box>
@@ -20,7 +19,7 @@
         </ColorBox>
         <ColorBox>
             <Box>
-                Neutron Interact Chance*
+                Neutron Interact Chance\*
             </Box>
         </ColorBox>
         <ColorBox>
@@ -35,12 +34,12 @@
         </ColorBox>
         <ColorBox>
             <Box>
-                Neutron Decay Chance*
+                Neutron Decay Chance\*
             </Box>
         </ColorBox>
         <ColorBox>
             <Box>
-                Decay Chance*
+                Decay Chance\*
             </Box>
         </ColorBox>
         <ColorBox>
@@ -670,4 +669,3 @@
     - Control Rod: 0-2 (depending on insertion level)
     - Gas Channel: 0.5
     - Heat Exhanger: 0.1
-</Document>

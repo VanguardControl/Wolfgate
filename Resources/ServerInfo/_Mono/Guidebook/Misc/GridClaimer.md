@@ -1,4 +1,3 @@
-<Document>
   # Claiming Debris
   <Box>
     <GuideEntityEmbed Entity="BannerNGC"/>
@@ -17,4 +16,3 @@
   - Event grids (VGroids, unidentified vessels, etc.)
   - Debris
   - Asteroids
-</Document>

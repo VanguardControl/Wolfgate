@@ -1,4 +1,3 @@
-<Document>
   # Explorers
 
   These foolhardy souls scavenge through ruins for the promise of loot and high adventure, similar to you. Unlike you, however, they do not possess the license to operate in NT-controlled space. Exterminate with prejudice.
@@ -13,13 +12,13 @@
   <Box>
   <GuideEntityEmbed Entity="MobExplorerMeleeT1"/>
   </Box>
-  - [bold][color=#a4885c]Health thresholds:[/color][/bold] 100 (crit), 130 (death)
-  - [bold][color=#a4885c]Run speed:[/color][/bold] 4.5 m/s[bold][color=#a4885c]*[/color][/bold]
-  - [bold][color=#a4885c]Damage (type):[/color][/bold] 6 [color=red]Blunt[/color], 6 [color=yellow]Piercing[/color]
-  - [bold][color=#a4885c]Damage resistances:[/color][/bold] none
-  - [bold][color=#a4885c]Special abilities:[/color][/bold] none
+  - **[color=#a4885c]Health thresholds:[/color]** 100 (crit), 130 (death)
+  - **[color=#a4885c]Run speed:[/color]** 4.5 m/s**[color=#a4885c]\*[/color]**
+  - **[color=#a4885c]Damage (type):[/color]** 6 [color=red]Blunt[/color], 6 [color=yellow]Piercing[/color]
+  - **[color=#a4885c]Damage resistances:[/color]** none
+  - **[color=#a4885c]Special abilities:[/color]** none
 
-  [bold][color=#a4885c]*[/color][/bold] - [italic]an average human can run at 4.5 m/s and walk at 2.5 m/s.[/italic]
+  **[color=#a4885c]\*[/color]** - *an average human can run at 4.5 m/s and walk at 2.5 m/s.*
 
   [bold][color=#a4885c]________________________________________________________________________[/color]
 
@@ -30,11 +29,11 @@
   <Box>
   <GuideEntityEmbed Entity="MobExplorerRangedT1"/>
   </Box>
-  - [bold][color=#a4885c]Health thresholds:[/color][/bold] 100 (crit), 130 (death)
-  - [bold][color=#a4885c]Run speed:[/color][/bold] 4 m/s
-  - [bold][color=#a4885c]Damage (type):[/color][/bold] 12 [color=red]Blunt[/color]
-  - [bold][color=#a4885c]Damage resistances:[/color][/bold] none
-  - [bold][color=#a4885c]Special abilities:[/color][/bold] Shooter (unwielded PKA)
+  - **[color=#a4885c]Health thresholds:[/color]** 100 (crit), 130 (death)
+  - **[color=#a4885c]Run speed:[/color]** 4 m/s
+  - **[color=#a4885c]Damage (type):[/color]** 12 [color=red]Blunt[/color]
+  - **[color=#a4885c]Damage resistances:[/color]** none
+  - **[color=#a4885c]Special abilities:[/color]** Shooter (unwielded PKA)
 
   [bold][color=#a4885c]________________________________________________________________________[/color]
 
@@ -45,11 +44,11 @@
   <Box>
   <GuideEntityEmbed Entity="MobExplorerMeleeT2"/>
   </Box>
-  - [bold][color=#a4885c]Health thresholds:[/color][/bold] 100 (crit), 130 (death)
-  - [bold][color=#a4885c]Run speed:[/color][/bold] 4.5 m/s
-  - [bold][color=#a4885c]Damage (type):[/color][/bold] 7 [color=red]Blunt[/color], 6 [color=red]Slash[/color]
-  - [bold][color=#a4885c]Damage resistances:[/color][/bold] [color=red]Blunt[/color], [color=red]Slash[/color] and [color=yellow]Piercing[/color] 10%; [color=orange]Heat[/color] 5%; [color=orange]Caustic[/color] 10%
-  - [bold][color=#a4885c]Special abilities:[/color][/bold] none
+  - **[color=#a4885c]Health thresholds:[/color]** 100 (crit), 130 (death)
+  - **[color=#a4885c]Run speed:[/color]** 4.5 m/s
+  - **[color=#a4885c]Damage (type):[/color]** 7 [color=red]Blunt[/color], 6 [color=red]Slash[/color]
+  - **[color=#a4885c]Damage resistances:[/color]** [color=red]Blunt[/color], [color=red]Slash[/color] and [color=yellow]Piercing[/color] 10%; [color=orange]Heat[/color] 5%; [color=orange]Caustic[/color] 10%
+  - **[color=#a4885c]Special abilities:[/color]** none
 
   [bold][color=#a4885c]________________________________________________________________________[/color]
 
@@ -60,11 +59,11 @@
   <Box>
   <GuideEntityEmbed Entity="MobExplorerRangedT2"/>
   </Box>
-  - [bold][color=#a4885c]Health thresholds:[/color][/bold] 100 (crit), 130 (death)
-  - [bold][color=#a4885c]Run speed:[/color][/bold] 4 m/s
-  - [bold][color=#a4885c]Damage (type):[/color][/bold] 12 [color=red]Blunt[/color]
-  - [bold][color=#a4885c]Damage resistances:[/color][/bold] [color=red]Blunt[/color], [color=red]Slash[/color] and [color=yellow]Piercing[/color] 10%; [color=orange]Heat[/color] 5%; [color=orange]Caustic[/color] 10%
-  - [bold][color=#a4885c]Special abilities:[/color][/bold] Shooter (unwielded PKA)
+  - **[color=#a4885c]Health thresholds:[/color]** 100 (crit), 130 (death)
+  - **[color=#a4885c]Run speed:[/color]** 4 m/s
+  - **[color=#a4885c]Damage (type):[/color]** 12 [color=red]Blunt[/color]
+  - **[color=#a4885c]Damage resistances:[/color]** [color=red]Blunt[/color], [color=red]Slash[/color] and [color=yellow]Piercing[/color] 10%; [color=orange]Heat[/color] 5%; [color=orange]Caustic[/color] 10%
+  - **[color=#a4885c]Special abilities:[/color]** Shooter (unwielded PKA)
 
   [bold][color=#a4885c]________________________________________________________________________[/color]
 
@@ -75,11 +74,11 @@
   <Box>
   <GuideEntityEmbed Entity="MobExplorerMeleeT3"/>
   </Box>
-  - [bold][color=#a4885c]Health thresholds:[/color][/bold] 100 (crit), 130 (death)
-  - [bold][color=#a4885c]Run speed:[/color][/bold] 4.5 m/s
-  - [bold][color=#a4885c]Damage (type):[/color][/bold] 2 [color=red]Blunt[/color], 2 [color=red]Slash[/color], 2 [color=yellow]Piercing[/color]
-  - [bold][color=#a4885c]Damage resistances:[/color][/bold] [color=red]Blunt[/color], [color=red]Slash[/color] and [color=yellow]Piercing[/color] 15%; [color=orange]Heat[/color] 10%; [color=orange]Caustic[/color] 15%
-  - [bold][color=#a4885c]Special abilities:[/color][/bold] none
+  - **[color=#a4885c]Health thresholds:[/color]** 100 (crit), 130 (death)
+  - **[color=#a4885c]Run speed:[/color]** 4.5 m/s
+  - **[color=#a4885c]Damage (type):[/color]** 2 [color=red]Blunt[/color], 2 [color=red]Slash[/color], 2 [color=yellow]Piercing[/color]
+  - **[color=#a4885c]Damage resistances:[/color]** [color=red]Blunt[/color], [color=red]Slash[/color] and [color=yellow]Piercing[/color] 15%; [color=orange]Heat[/color] 10%; [color=orange]Caustic[/color] 15%
+  - **[color=#a4885c]Special abilities:[/color]** none
 
   [bold][color=#a4885c]________________________________________________________________________[/color]
 
@@ -90,11 +89,11 @@
   <Box>
   <GuideEntityEmbed Entity="MobExplorerRangedT3"/>
   </Box>
-  - [bold][color=#a4885c]Health thresholds:[/color][/bold] 100 (crit), 130 (death)
-  - [bold][color=#a4885c]Run speed:[/color][/bold] 4 m/s
-  - [bold][color=#a4885c]Damage (type):[/color][/bold] 16 [color=red]Blunt[/color]
-  - [bold][color=#a4885c]Damage resistances:[/color][/bold] [color=red]Blunt[/color], [color=red]Slash[/color] and [color=yellow]Piercing[/color] 15%; [color=orange]Heat[/color] 10%; [color=orange]Caustic[/color] 15%
-  - [bold][color=#a4885c]Special abilities:[/color][/bold] Shooter (wielded PKA)
+  - **[color=#a4885c]Health thresholds:[/color]** 100 (crit), 130 (death)
+  - **[color=#a4885c]Run speed:[/color]** 4 m/s
+  - **[color=#a4885c]Damage (type):[/color]** 16 [color=red]Blunt[/color]
+  - **[color=#a4885c]Damage resistances:[/color]** [color=red]Blunt[/color], [color=red]Slash[/color] and [color=yellow]Piercing[/color] 15%; [color=orange]Heat[/color] 10%; [color=orange]Caustic[/color] 15%
+  - **[color=#a4885c]Special abilities:[/color]** Shooter (wielded PKA)
 
   [bold][color=#a4885c]________________________________________________________________________[/color]
 
@@ -107,12 +106,12 @@
   <Box>
   <GuideEntityEmbed Entity="MobExplorerHauler"/>
   </Box>
-  - [bold][color=#a4885c]Health thresholds:[/color][/bold] 200 (death)
-  - [bold][color=#a4885c]Run speed:[/color][/bold] 4.5 m/s
-  - [bold][color=#a4885c]Damage (type):[/color][/bold] 20 [color=red]Blunt[/color]
-  - [bold][color=#a4885c]Damage resistances:[/color][/bold] [color=red]Blunt[/color] 30%; [color=red]Slash[/color] 50%; [color=yellow]Piercing[/color] 30%; [color=orange]Caustic[/color] 10%
-  - [bold][color=#a4885c]Damage weaknesses:[/color][/bold] [color=orange]Structural[/color] 20%; [color=orange]Shock[/color] 50%; [color=lime]Radiation[/color] 20%
-  - [bold][color=#a4885c]Special abilities:[/color][/bold] Immunity ([color=orange]Cold[/color], [color=lime]Poison[/color], [color=#9A54BF]Asphyxiation[/color], [color=#9A54BF]Bloodloss[/color], [color=#da8b8b]Cellular[/color])
+  - **[color=#a4885c]Health thresholds:[/color]** 200 (death)
+  - **[color=#a4885c]Run speed:[/color]** 4.5 m/s
+  - **[color=#a4885c]Damage (type):[/color]** 20 [color=red]Blunt[/color]
+  - **[color=#a4885c]Damage resistances:[/color]** [color=red]Blunt[/color] 30%; [color=red]Slash[/color] 50%; [color=yellow]Piercing[/color] 30%; [color=orange]Caustic[/color] 10%
+  - **[color=#a4885c]Damage weaknesses:[/color]** [color=orange]Structural[/color] 20%; [color=orange]Shock[/color] 50%; [color=lime]Radiation[/color] 20%
+  - **[color=#a4885c]Special abilities:[/color]** Immunity ([color=orange]Cold[/color], [color=lime]Poison[/color], [color=#9A54BF]Asphyxiation[/color], [color=#9A54BF]Bloodloss[/color], [color=#da8b8b]Cellular[/color])
 
   [bold][color=#a4885c]________________________________________________________________________[/color]
 
@@ -123,11 +122,11 @@
   <Box>
   <GuideEntityEmbed Entity="MobExplorerBoss"/>
   </Box>
-  - [bold][color=#a4885c]Health thresholds:[/color][/bold] 120 (crit), 150 (death)
-  - [bold][color=#a4885c]Run speed:[/color][/bold] 4.5 m/s
-  - [bold][color=#a4885c]Damage (type):[/color][/bold] 16 [color=orange]Heat[/color], 4 [color=yellow]Piercing[/color]
-  - [bold][color=#a4885c]Damage resistances:[/color][/bold] [color=red]Blunt[/color] and [color=red]Slash[/color] 50%; [color=yellow]Piercing[/color] 50%; [color=orange]Heat[/color] 30%; [color=orange]Caustic[/color] 50%
-  <!-- WOLFGATE: unclosed markup tags -->- [bold][color=#a4885c]Special abilities:[/color][/bold] Deflection (2.5%)
+  - **[color=#a4885c]Health thresholds:[/color]** 120 (crit), 150 (death)
+  - **[color=#a4885c]Run speed:[/color]** 4.5 m/s
+  - **[color=#a4885c]Damage (type):[/color]** 16 [color=orange]Heat[/color], 4 [color=yellow]Piercing[/color]
+  - **[color=#a4885c]Damage resistances:[/color]** [color=red]Blunt[/color] and [color=red]Slash[/color] 50%; [color=yellow]Piercing[/color] 50%; [color=orange]Heat[/color] 30%; [color=orange]Caustic[/color] 50%
+  <!-- WOLFGATE: unclosed markup tags -->- **[color=#a4885c]Special abilities:[/color]** Deflection (2.5%)
 
   [bold][color=#a4885c]________________________________________________________________________[/color]
 
@@ -143,4 +142,3 @@
   <GuideEntityEmbed Entity="ExplorersLootRadar"/>
   </Box>
   Destroy a certain number of [color=#a4885c]salvage radars[/color] within given time constraints to earn a monetary reward.
-</Document>

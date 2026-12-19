@@ -1,4 +1,3 @@
-<Document>
 	# Nuclear Generator
 
 	The [color=GreenYellow]Nuclear Generator[/color] generates [color=gold]power[/color] by heating a gas through fission reactions in a  [color=GreenYellow]Nuclear Reactor[/color] , which then spins a Gas [color=DarkOrange]Turbine[/color].
@@ -29,7 +28,7 @@
 
 	They transfer [color=OrangeRed]heat[/color] and interact with [color=DarkTurquoise]neutrons[/color] within the [color=GreenYellow]Reactor[/color].
 
-	If a [color=gold]Reactor Rod[/color]'s [bold]Temperature[/bold] reaches 1700 kelvin, it will begin to [color=Crimson]melt[/color].
+	If a [color=gold]Reactor Rod[/color]'s **Temperature** reaches 1700 kelvin, it will begin to [color=Crimson]melt[/color].
 
 	Once melted it will become much more active and able to transfer [color=OrangeRed]heat[/color] into the [color=GreenYellow]Reactor[/color], which may cause a total [color=OrangeRed]meltdown[/color].
 
@@ -45,17 +44,17 @@
 	They can emit [color=DarkTurquoise]neutrons[/color] through spontaneous decay and from interacting with existing [color=DarkTurquoise]neutrons[/color], which also creates [color=OrangeRed]heat[/color].
 
 	They have two statistics that determine their effectiveness and volatility:
-	- [bold]Neutron Radioactivity[/bold]: Creates [color=cyan]high-energy neutrons[/color] and large amounts of [color=OrangeRed]heat[/color]. Decays into Radioactivity.
-	- [bold]Radioactivity[/bold]: Creates [color=DarkTurquoise]neutrons[/color] and [color=OrangeRed]heat[/color]. Decays into [color=LightSteelBlue]Spent Fuel[/color].
+	- **Neutron Radioactivity**: Creates [color=cyan]high-energy neutrons[/color] and large amounts of [color=OrangeRed]heat[/color]. Decays into Radioactivity.
+	- **Radioactivity**: Creates [color=DarkTurquoise]neutrons[/color] and [color=OrangeRed]heat[/color]. Decays into [color=LightSteelBlue]Spent Fuel[/color].
 
-	They also keep track of how much [bold][color=LightSteelBlue]Spent Fuel[/color][/bold] they contain, which does not affect the [color=Chartreuse]Fuel Rod[/color]'s performance, but can indicate when it is time to replace it.
+	They also keep track of how much **[color=LightSteelBlue]Spent Fuel[/color]** they contain, which does not affect the [color=Chartreuse]Fuel Rod[/color]'s performance, but can indicate when it is time to replace it.
 
 	<Box>
 		<GuideEntityEmbed Entity="NuclearCentrifuge"/>
 		<GuideEntityEmbed Entity="IngotPlutonium"/>
 	</Box>
 
-	Once a [color=Chartreuse]Fuel Rod[/color] contains enough [bold][color=LightSteelBlue]Spent Fuel[/color][/bold], it can be reprocessed by a nuclear centrifuge to create [color=Magenta]plutonium[/color], which can be used to make [color=Magenta]plutonium fuel rods[/color].
+	Once a [color=Chartreuse]Fuel Rod[/color] contains enough **[color=LightSteelBlue]Spent Fuel[/color]**, it can be reprocessed by a nuclear centrifuge to create [color=Magenta]plutonium[/color], which can be used to make [color=Magenta]plutonium fuel rods[/color].
 
 	### Control Rods
   [color=LightSkyBlue]Control rods[/color] control the flow of [color=DarkTurquoise]neutrons[/color] within the [color=GreenYellow]Reactor[/color].
@@ -67,7 +66,7 @@
 	### Gas Channels
   [color=PaleVioletRed]Gas Channels[/color] transfer [color=OrangeRed]heat[/color] from themselves into the [color=SkyBlue]coolant gas[/color] that flows through them.
 
-	Each [color=PaleVioletRed]Gas Channel[/color] will increase the flow rate by [bold]100 L/s[/bold], allowing the [color=GreenYellow]Reactor[/color] to process more gas at once.
+	Each [color=PaleVioletRed]Gas Channel[/color] will increase the flow rate by **100 L/s**, allowing the [color=GreenYellow]Reactor[/color] to process more gas at once.
 
 	### Heat Exchangers
   [color=Crimson]Heat Exchangers[/color] guide the spread of [color=OrangeRed]heat[/color] within the [color=GreenYellow]Reactor[/color].
@@ -106,19 +105,19 @@
 	### Status Panel
 	The status panel gives information on the [color=GreenYellow]Reactor[/color] as a whole and provides control of the [color=LightSkyBlue]control rods[/color].
 
-	The [color=Red][bold]Temperature Gauge[/bold][/color] shows the current temperature of the [color=GreenYellow]Reactor[/color], in a range between 0 and 2000 kelvin.
+	The [color=Red]**Temperature Gauge**[/color] shows the current temperature of the [color=GreenYellow]Reactor[/color], in a range between 0 and 2000 kelvin.
 
 	If the [color=GreenYellow]Reactor[/color] ever reaches 2000 kelvin, it will [color=red]meltdown[/color].
 
-	The [color=MediumSpringGreen][bold]Radiation Gauge[/bold][/color] shows the current [color=MediumSpringGreen]radiation[/color] being emitted by the [color=GreenYellow]Reactor[/color], in a range between 0 and 50 rads.
+	The [color=MediumSpringGreen]**Radiation Gauge**[/color] shows the current [color=MediumSpringGreen]radiation[/color] being emitted by the [color=GreenYellow]Reactor[/color], in a range between 0 and 50 rads.
 
-	The [color=OrangeRed][bold]Thermal Power Gauge[/bold][/color] shows an estimation of the amount of [color=OrangeRed]thermal power[/color] being made by the [color=GreenYellow]Reactor[/color], in a range between 0 and 10 000 000 thermal watts (Wt).
+	The [color=OrangeRed]**Thermal Power Gauge**[/color] shows an estimation of the amount of [color=OrangeRed]thermal power[/color] being made by the [color=GreenYellow]Reactor[/color], in a range between 0 and 10 000 000 thermal watts (Wt).
 
-  [color=OrangeRed]Thermal Power[/color] is a decent estimation of how much [color=gold]power[/color] can be extracted from the gas by the [bold][color=DarkOrange]Turbine[/color][/bold].
+  [color=OrangeRed]Thermal Power[/color] is a decent estimation of how much [color=gold]power[/color] can be extracted from the gas by the **[color=DarkOrange]Turbine[/color]**.
 
   [color=OrangeRed]Thermal Power[/color] has a tendency to increase and decrease as the [color=GreenYellow]Reactor[/color] runs, rarely remaining stable.
 
-	The [bold][color=LightSkyBlue]Control Rod Gauges[/color][/bold] show the actual and set insertion levels of the [color=LightSkyBlue]control rods[/color] within the [color=GreenYellow]Reactor[/color], and provide buttons to change the insertion level.
+	The **[color=LightSkyBlue]Control Rod Gauges[/color]** show the actual and set insertion levels of the [color=LightSkyBlue]control rods[/color] within the [color=GreenYellow]Reactor[/color], and provide buttons to change the insertion level.
 
 	## Cooling the Reactor
 	The [color=GreenYellow]Reactor[/color] is cooled through the use of gasses, but some gasses have effects on the [color=GreenYellow]Reactor[/color] when in sufficient quantities:
@@ -126,28 +125,28 @@
 	<Box>
 		<GuideEntityEmbed Entity="PlasmaCanister" Caption=""/>
 	</Box>
-	[color=#ff3300][bold]Plasma[/bold][/color] has a reactive effect, creating more [color=DarkTurquoise]neutrons[/color] and decaying into [color=#13ff4b][bold]Tritium[/bold][/color].
+	[color=#ff3300]**Plasma**[/color] has a reactive effect, creating more [color=DarkTurquoise]neutrons[/color] and decaying into [color=#13ff4b]**Tritium**[/color].
 
 	If there is enough plasma within the [color=GreenYellow]Reactor[/color], it may end up going into a runaway reaction and [color=red]melting down[/color].
 
 	<Box>
 		<GuideEntityEmbed Entity="CarbonDioxideCanister" Caption=""/>
 	</Box>
-	[color=#4e4e4e][bold]Carbon Dioxide[/bold][/color] has a moderative effect, removing [color=DarkTurquoise]neutrons[/color] that come into contact with it.
+	[color=#4e4e4e]**Carbon Dioxide**[/color] has a moderative effect, removing [color=DarkTurquoise]neutrons[/color] that come into contact with it.
 
 	This can be used to regulate a plasma reaction or slow down the [color=GreenYellow]Reactor[/color].
 
 	<Box>
 		<GuideEntityEmbed Entity="TritiumCanister" Caption=""/>
 	</Box>
-	[color=#13ff4b][bold]Tritium[/bold][/color] transmutes within a [color=GreenYellow]Reactor[/color], randomly decaying into a wide variety of gasses:
-	- [color=#2887e8][bold]Oxygen[/bold][/color]
-	- [color=#FF0000][bold]Nitrogen[/bold][/color]
-	- [color=#56941e][bold]Ammonia[/bold][/color]
-	- [color=#8f00ff][bold]Nitrous Oxide[/bold][/color]
-	- [color=#3a758c][bold]Frezon[/bold][/color]
+	[color=#13ff4b]**Tritium**[/color] transmutes within a [color=GreenYellow]Reactor[/color], randomly decaying into a wide variety of gasses:
+	- [color=#2887e8]**Oxygen**[/color]
+	- [color=#FF0000]**Nitrogen**[/color]
+	- [color=#56941e]**Ammonia**[/color]
+	- [color=#8f00ff]**Nitrous Oxide**[/color]
+	- [color=#3a758c]**Frezon**[/color]
 
-	In the presence of [color=#2887e8][bold]Oxygen[/bold][/color] and at the temperatures of the [color=GreenYellow]Reactor[/color], [color=#13ff4b][bold]Tritium[/bold][/color] will begin to burn, [color=red]creating large amounts of heat[/color].
+	In the presence of [color=#2887e8]**Oxygen**[/color] and at the temperatures of the [color=GreenYellow]Reactor[/color], [color=#13ff4b]**Tritium**[/color] will begin to burn, [color=red]creating large amounts of heat[/color].
 
 	## Reactor Radiation
 	<Box>
@@ -206,14 +205,14 @@
 
 	If the [color=DarkOrange]Turbine[/color] [color=MediumTurquoise]RPM[/color] gets too high, it will start to take damage.
 
-	<!-- WOLFGATE(Feedback): bold was never closed and the colour closed twice, which broke the page -->Prolonged time spent at [color=red]overspeed[/color] or [bold][color=crimson]excessive overspeed[/color][/bold] will cause the [color=DarkOrange]Turbine[/color] to [color=red]tear itself apart[/color].
+	<!-- WOLFGATE(Feedback): bold was never closed and the colour closed twice, which broke the page -->Prolonged time spent at [color=red]overspeed[/color] or **[color=crimson]excessive overspeed[/color]** will cause the [color=DarkOrange]Turbine[/color] to [color=red]tear itself apart[/color].
 
 	Damage to the [color=DarkOrange]Turbine[/color] can be repaired with a [color=yellow]welder[/color], though it will likely take multiple attempts to fully repair it.
 
 	### Overtemp
 	The gas going into the [color=DarkOrange]Turbine[/color] is too hot.
 
-	If the gas coming into the [color=DarkOrange]Turbine[/color] is hotter than [color=red]3000 kelvin[/color], it will trigger an [bold][color=red]emergency purge valve[/color][/bold] and dump the gas into the room.
+	If the gas coming into the [color=DarkOrange]Turbine[/color] is hotter than [color=red]3000 kelvin[/color], it will trigger an **[color=red]emergency purge valve[/color]** and dump the gas into the room.
 
 	This hot gas can cause [color=red]serious burns[/color] to personnel or even a [color=OrangeRed]fire[/color], if the gas is flammable.
 
@@ -239,4 +238,3 @@
 
 	Over time, the [color=Chartreuse]Fuel Rods[/color] will lose radioactivity, meaning the [color=LightSkyBlue]Control Rods[/color] should be retracted further or the [color=Chartreuse]fuel rods[/color] replaced.
 
-</Document>

@@ -1,4 +1,3 @@
-<Document>
 # ZERO TOLERANCE RULES
 
 The rules below are absolute. Players caught violating them may be banned without prior warning.
@@ -10,4 +9,3 @@ The rules below are absolute. Players caught violating them may be banned withou
 
   - Do not intentionally strike the Colonial Outpost (CO).
   -- Do not intentionally strike docked ships at CO.
-</Document>

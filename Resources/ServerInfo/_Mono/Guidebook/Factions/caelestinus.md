@@ -15,25 +15,24 @@
 
     [color=#279659]Caelestinus[/color] control the civilian population centre in the center of the Colossus Sector known as [color=#279659]Caelestinus Central[/color], working to keep it safe from any belligerents who may wish to endanger its inhabitants for whatever reason. 
 -->
-<Document>
+
     # Caelestinus
-    Caelestinus Central was built as the hub of Operation Roundtable. It was the seventh Freeport, and the exchange through which the [textlink="Union's" link="USSP_Entry"] other six were meant to trade. The Dynasty chose its plot, in the middle of six dead pillars that nobody understood at the time.
+    Caelestinus Central was built as the hub of Operation Roundtable. It was the seventh Freeport, and the exchange through which the [Union's](USSP_Entry) other six were meant to trade. The Dynasty chose its plot, in the middle of six dead pillars that nobody understood at the time.
 
     When the United Nations began the Requisition, the Union armed itself to resist. Central's administrators declared the hub neutral, to protect the people living aboard. It has answered to no navy since. The Union still calls it the seventh Freeport. Central does not.
 
     The UN fleet's own jurists arrived not long afterwards. They had argued that the fleet's mandate could not override the United Nations Charter. When they lost that argument, they crossed over to Central rather than serve under the mandate. Some people still call them ColSec.
 
-    The UN fleet's medical service followed them, because it would not refuse a patient on orders. Since the Caelestinus Accord, the jurists have been known as [textlink="the Bench" link="WGLoreJudges"].
+    The UN fleet's medical service followed them, because it would not refuse a patient on orders. Since the Caelestinus Accord, the jurists have been known as [the Bench](WGLoreJudges).
 
     Caelestinus is run in two halves:
-    - [bold]The Bench[/bold]: the [bold]Overseer[/bold] and the [bold]judges[/bold]. They hold the anchors, the station, and the [textlink="Common Writ" link="WGCommonWrit"].
-    - [bold]Medical Dispatch[/bold]: the [bold]Director of Care[/bold] and the [bold]Emergency Responders[/bold]. They answer for everyone, the Bench's prisoners included.
+    - **The Bench**: the **Overseer** and the **judges**. They hold the anchors, the station, and the [Common Writ](WGCommonWrit).
+    - **Medical Dispatch**: the **Director of Care** and the **Emergency Responders**. They answer for everyone, the Bench's prisoners included.
 
     Caelestinus keeps three oaths and does not compromise on them:
     > Protect and aid the people of the Colossus sector.
     > Bring down any threat to their well-being.
     > Answer to no navy.
 
-    Caelestinus Central sits at the heart of the sector, in the middle of [textlink="the Lattice" link="WGLoreLattice"]. The United Nations and the Dynasty signed [textlink="the Accord" link="WGLoreAccord"] here, and their soldiers now drink in the same bar. The Writ forbids them to fight aboard, but these days it rarely needs to.
+    Caelestinus Central sits at the heart of the sector, in the middle of [the Lattice](WGLoreLattice). The United Nations and the Dynasty signed [the Accord](WGLoreAccord) here, and their soldiers now drink in the same bar. The Writ forbids them to fight aboard, but these days it rarely needs to.
 <!-- WOLFGATE END -->
-</Document>

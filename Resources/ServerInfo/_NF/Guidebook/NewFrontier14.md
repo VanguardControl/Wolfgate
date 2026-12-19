@@ -1,4 +1,3 @@
-<Document>
   # The Monolith Beckons
 
 <!-- WOLFGATE: wording -->Like many others before and after you, you've come to this sector for many things. You came for glory, The Monolith, war or money. You're here for a reason, it's time to get started.
@@ -12,7 +11,7 @@ The [color=#dd0000]Station Traffic Control[/color] or [color=#009933]Colonial Li
     <GuideEntityEmbed Entity="SpaceCash1000"/>
     <GuideEntityEmbed Entity="ComputerShipyard"/>
   </Box>
-  Any money that you make is [bold]yours[/bold], and will be available in future shifts if deposited at a [color=#44cc00]Galactic Bank ATM[/color] on Colonial Outpost or Tinnia's Rest.
+  Any money that you make is **yours**, and will be available in future shifts if deposited at a [color=#44cc00]Galactic Bank ATM[/color] on Colonial Outpost or Tinnia's Rest.
 
 To make money, why not:
 - Join a ship's crew? Ask on the radio if anyone needs extra crew, and work to help your captain.
@@ -31,4 +30,3 @@ Be sure to stock up at the Trade Depot if going out on an extended voyage, and t
 
 Shifts on the Colossus Sector typically last for [color=#33bbff]six hours[/color].
 If you need to end your shift early or take a break, use the [color=#33bbff]cryo sleep chambers[/color] in the medbay on Colonial Outpost.
-</Document>

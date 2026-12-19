@@ -1,4 +1,3 @@
-<Document>
 # Roleplay Rule 3
 ## Type with proper grammar in in-character text chat.
 
@@ -6,6 +5,5 @@
 <!-- WOLFGATE: rule colours readable on light and dark backgrounds -->- Avoid using [color=#d93c3c]contemporary internet slang[/color], abbreviations (e.g., "brb," "pls," "tf"), or text emojis (e.g., ":D," ":)") in IC chat. While some common slang and abbreviations may be automatically converted to proper words, not all are covered—so always strive to use proper language yourself.
 <!-- WOLFGATE: rule colours readable on light and dark backgrounds -->- Strive for [color=#2e9e4f]clarity[/color] and [color=#2e9e4f]immersion[/color] in your IC writing.
 
-<!-- WOLFGATE: rule colours readable on light and dark backgrounds -->[italic][color=#2e9e4f]Good grammar helps everyone understand and enjoy the story.[/color][/italic]
+<!-- WOLFGATE: rule colours readable on light and dark backgrounds -->*[color=#2e9e4f]Good grammar helps everyone understand and enjoy the story.[/color]*
 
-</Document>

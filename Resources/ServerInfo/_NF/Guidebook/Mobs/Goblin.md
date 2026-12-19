@@ -1,4 +1,3 @@
-<Document>
   # Goblins
 
   <Box>
@@ -28,4 +27,3 @@
   - Always triggers mousetraps, even when wearing shoes.
   - They don't like to be sprayed with water or space cleaner.
 
-</Document>

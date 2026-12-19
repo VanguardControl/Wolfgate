@@ -1,58 +1,58 @@
-<!-- WOLFGATE: was "# Monolith Rules" --><Document>
+<!-- WOLFGATE: was "# Monolith Rules" -->
 # Wolfgate Rules
 
 ## Foreword
 
-<!-- WOLFGATE START: Wolfgate branding foreword -->[italic]Wolfgate is a derivative of [bold]Monolith[/bold], and our ruleset is based on theirs.[/italic]
+<!-- WOLFGATE START: Wolfgate branding foreword -->*Wolfgate is a derivative of **Monolith**, and our ruleset is based on theirs.*
 
 <!-- WOLFGATE END -->Servers are often a diluted mess of rules and restrictions that hinder players' creative abilities and freedom to craft their own experiences.
 
-We do expect, at the very least, that you [bold]stay in-character, adhere to the setting, and engage in quality roleplay to the best of your abilities[/bold].
+We do expect, at the very least, that you **stay in-character, adhere to the setting, and engage in quality roleplay to the best of your abilities**.
 
 This ensures your enjoyment and enhances the experience for the other players around you.
 
-<!-- WOLFGATE(LoreBook): the primer is in the lore book; was a textlink -->[bold]Please make sure to also read [lorelink="the lore primer" link="BasicLore"] to better understand your character's circumstances and context to the round.[/bold]
+<!-- WOLFGATE(LoreBook): the primer is in the lore book; was a textlink -->**Please make sure to also read [the lore primer](lore:BasicLore) to better understand your character's circumstances and context to the round.**
 
 # Rule List
 
 All of the below rules apply at all times, including between rounds, in-game, and elsewhere in our community.
 
-<!-- WOLFGATE: rule colours readable on light and dark backgrounds -->[color=#d93c3c][italic]If any of the links do not work, use the guidebook version on the escape or (Numpad 0) menus.[/italic][/color]
-<!-- WOLFGATE: rule colours readable on light and dark backgrounds -->[color=#d93c3c][italic]These rules are expected to be read in their entirety.[/italic][/color]
+<!-- WOLFGATE: rule colours readable on light and dark backgrounds -->[color=#d93c3c]*If any of the links do not work, use the guidebook version on the escape or (Numpad 0) menus.*[/color]
+<!-- WOLFGATE: rule colours readable on light and dark backgrounds -->[color=#d93c3c]*These rules are expected to be read in their entirety.*[/color]
 
 ## Core Rules
 <!-- WOLFGATE START: Wolfgate branding, age threshold was 16 -->These are the core rules of Wolfgate:
-- 0. [textlink="Players must be, and act, 18 or above to play Wolfgate." link="MonolithRuleCoreZeroAgeThreshold"]
-<!-- WOLFGATE END -->- 1. [textlink="Use common sense." link="MonolithRuleCoreOneCommonSense"]
-- 2. [textlink="Respect each other." link="MonolithRuleCoreTwoRespect"]
-- 3. [textlink="Do not engage in cheating or exploits." link="MonolithRuleCoreThreeCheatingExploits"]
-- 4. [textlink="Do not use alternative accounts." link="MonolithRuleCoreFourAlternativeAccounts"]
-- 5. [textlink="All communication must be in English." link="MonolithRuleCoreFiveLanguages"]
-- 6. [textlink="Do not abuse the Admin Help System." link="MonolithRuleCoreSixAhelp"]
-- 7. [textlink="Do not threaten to report a player." link="MonolithRuleCoreSevenThreatenToReport"]
+- 0. [Players must be, and act, 18 or above to play Wolfgate.](MonolithRuleCoreZeroAgeThreshold)
+<!-- WOLFGATE END -->- 1. [Use common sense.](MonolithRuleCoreOneCommonSense)
+- 2. [Respect each other.](MonolithRuleCoreTwoRespect)
+- 3. [Do not engage in cheating or exploits.](MonolithRuleCoreThreeCheatingExploits)
+- 4. [Do not use alternative accounts.](MonolithRuleCoreFourAlternativeAccounts)
+- 5. [All communication must be in English.](MonolithRuleCoreFiveLanguages)
+- 6. [Do not abuse the Admin Help System.](MonolithRuleCoreSixAhelp)
+- 7. [Do not threaten to report a player.](MonolithRuleCoreSevenThreatenToReport)
 
 ## Roleplay Rules
 <!-- WOLFGATE: Wolfgate branding -->These are the roleplay rules of Wolfgate:
-- 1. [textlink="Do not break character." link="MonolithRuleRoleplayOneBreakCharacter"]
-- 2. [textlink="Avoid misusing in-character text chat." link="MonolithRuleRoleplayTwoTextChat"]
-- 3. [textlink="Type with proper grammar in in-character text chat." link="MonolithRuleRoleplayThreeProperGrammar"]
-- 4. [textlink="Do not name yourself well known people or things." link="MonolithRuleRoleplayFourCharacterActions"]
-<!-- WOLFGATE START: rule 5 "Erotic roleplay is prohibited." removed, later rules renumbered (#27) -->- 5. [textlink="Do not metagame." link="MonolithRuleRoleplaySixMetagame"]
-- 6. [textlink="Safe Zones" link="MonolithRuleRoleplaySevenSafeZones"]
-- 7. [textlink="Do not abandon your faction role." link="MonolithRuleRoleplayEightFactionRoles"]
-- 8. [textlink="Commanders have higher standards." link="MonolithRuleRoleplayNineCommandingRoles"]
+- 1. [Do not break character.](MonolithRuleRoleplayOneBreakCharacter)
+- 2. [Avoid misusing in-character text chat.](MonolithRuleRoleplayTwoTextChat)
+- 3. [Type with proper grammar in in-character text chat.](MonolithRuleRoleplayThreeProperGrammar)
+- 4. [Do not name yourself well known people or things.](MonolithRuleRoleplayFourCharacterActions)
+<!-- WOLFGATE START: rule 5 "Erotic roleplay is prohibited." removed, later rules renumbered (#27) -->- 5. [Do not metagame.](MonolithRuleRoleplaySixMetagame)
+- 6. [Safe Zones](MonolithRuleRoleplaySevenSafeZones)
+- 7. [Do not abandon your faction role.](MonolithRuleRoleplayEightFactionRoles)
+- 8. [Commanders have higher standards.](MonolithRuleRoleplayNineCommandingRoles)
 
 <!-- WOLFGATE END -->## Conflict Rules
 <!-- WOLFGATE: Wolfgate branding -->These are the conflict rules of Wolfgate:
-- 1. [textlink="Avoid random deathmatch." link="MonolithRuleConflictOneRandomDeathmatch"]
-- 2. [textlink="Adhere to the new life rule." link="MonolithRuleConflictTwoNewLife"]
-- 3. [textlink="Engage in fair play when making demands." link="MonolithRuleConflictThreeFairPlay"]
-- 4. [textlink="Follow the conditions for portstriking." link="MonolithRuleConflictFourPortStriking"]
-<!-- WOLFGATE(ColdWar): the war declaration rule -->- 5. [textlink="Follow the conditions for declaring war." link="WGRuleConflictFiveDeclaringWar"]
-<!-- WOLFGATE(Newbie): the new player rule -->- 6. [textlink="Go easy on new players." link="WGRuleConflictSixNewPlayers"]
+- 1. [Avoid random deathmatch.](MonolithRuleConflictOneRandomDeathmatch)
+- 2. [Adhere to the new life rule.](MonolithRuleConflictTwoNewLife)
+- 3. [Engage in fair play when making demands.](MonolithRuleConflictThreeFairPlay)
+- 4. [Follow the conditions for portstriking.](MonolithRuleConflictFourPortStriking)
+<!-- WOLFGATE(ColdWar): the war declaration rule -->- 5. [Follow the conditions for declaring war.](WGRuleConflictFiveDeclaringWar)
+<!-- WOLFGATE(Newbie): the new player rule -->- 6. [Go easy on new players.](WGRuleConflictSixNewPlayers)
 
 ## Admin Decisions
-<!-- WOLFGATE: rule colours readable on light and dark backgrounds -->- [color=#b8860b][bold]All admin decisions are final.[/bold][/color]
+<!-- WOLFGATE: rule colours readable on light and dark backgrounds -->- [color=#b8860b]**All admin decisions are final.**[/color]
 <!-- WOLFGATE: rule colours readable on light and dark backgrounds -->- Rules are enforced to the [color=#b8860b]spirit of the rules[/color] and subject to admin interpretation.
 - Admins may disregard any/all rules if they deem it in the best interest of the current round, the server, and/or the community.
 - Admins are accountable for their actions. Abuse of admin privileges will be dealt with by staff.
@@ -63,4 +63,3 @@ All of the below rules apply at all times, including between rounds, in-game, an
 -- This includes, but is not limited to: ship deeds, money, respawns and revivals.
 -- Any action taken is at the staff's discretion, and depends on the circumstances.
 
-</Document>

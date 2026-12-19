@@ -1,4 +1,3 @@
-<Document>
   # Mechs
 
   Industrial Exoskeletons, Powered Armor, and Combat Frames.
@@ -63,4 +62,3 @@
 - Camera Zoom controls can be used in S2/S4 Mechs to scale how far you can see down to normal zoom, when needed.
 - Mechs standing on a ship's lattice/tiles will survive an FTL jump even while exposed to space.
 - Power Cages can be inserted into Mechs instead of standard Power Cells. These are printable at a Mercenary Techfab or Military-Multipurpose Assembler with the applicable researched technology.
-</Document>

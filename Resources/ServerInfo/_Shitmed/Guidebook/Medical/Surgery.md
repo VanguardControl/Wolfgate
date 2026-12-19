@@ -1,4 +1,3 @@
-<Document>
 # Surgery
 Your usual weekly activity. By performing surgical operations on your patients, you can heal wounds, remove or add body parts, organs, and more.
 
@@ -37,4 +36,3 @@ To engage in surgery, you'll need a set of surgical tools.
 
 Once you've got tools in hand, interact with your patient to begin surgery. You'll be able to choose which part you want to operate on.
 
-</Document>
