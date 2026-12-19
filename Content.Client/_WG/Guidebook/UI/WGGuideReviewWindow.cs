@@ -279,10 +279,8 @@ public sealed partial class WGGuideReviewWindow : FancyWindow
     /// <summary>Draws a page's stored text as the book would: turned into document markup, filtered, then parsed.</summary>
     private void Draw(BoxContainer target, GuideEntry? entry, string stored)
     {
-        foreach (var child in target.Children.ToArray())
-        {
-            child.Dispose();
-        }
+        WGGuidePageControls.DeleteEmbeddedEntities(target, _entMan);
+        target.RemoveAllChildren();
 
         if (entry == null || stored.Length == 0)
             return;

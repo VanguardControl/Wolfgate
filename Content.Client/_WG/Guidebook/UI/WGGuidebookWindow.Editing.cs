@@ -139,7 +139,7 @@ public sealed partial class WGGuidebookWindow
 
     private void UpdateEditingButtons()
     {
-        if (Disposed)
+        if (IsShutDown)
             return;
 
         var entry = CurrentEntry;
@@ -188,7 +188,7 @@ public sealed partial class WGGuidebookWindow
 
     private void OnEditingContributors(string page)
     {
-        if (Disposed || CurrentEntry is not { } entry || entry.Id != page || CurrentPage is not { } shown)
+        if (IsShutDown || CurrentEntry is not { } entry || entry.Id != page || CurrentPage is not { } shown)
             return;
 
         FillEditingMeta(entry, shown);
@@ -223,7 +223,7 @@ public sealed partial class WGGuidebookWindow
 
     private void OnEditingEnabledChanged(bool enabled)
     {
-        if (Disposed)
+        if (IsShutDown)
             return;
 
         UpdateEditingButtons();

@@ -423,10 +423,8 @@ public sealed partial class WGGuideEditorWindow : FancyWindow
     /// </summary>
     private void RefreshPreview()
     {
-        foreach (var child in _preview.Children.ToArray())
-        {
-            child.Dispose();
-        }
+        WGGuidePageControls.DeleteEmbeddedEntities(_preview, IoCManager.Resolve<IEntityManager>());
+        _preview.RemoveAllChildren();
 
         var text = Text;
         var markup = WGGuidePageSource.ToMarkup(text, _entry.Text);
@@ -553,7 +551,7 @@ public sealed partial class WGGuideEditorWindow : FancyWindow
 
     private void DoSend(bool agreed)
     {
-        if (Disposed)
+        if (!IsOpen)
             return;
 
         _sendWait = SendTimeout;
@@ -609,9 +607,7 @@ public sealed partial class WGGuideEditorWindow : FancyWindow
         _picker?.Close();
         _dialog?.Close();
 
-        foreach (var child in _preview.Children.ToArray())
-        {
-            child.Dispose();
-        }
+        WGGuidePageControls.DeleteEmbeddedEntities(_preview, IoCManager.Resolve<IEntityManager>());
+        _preview.RemoveAllChildren();
     }
 }

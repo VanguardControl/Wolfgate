@@ -30,7 +30,7 @@ namespace Content.Server.Symphony;
 /// merged, and lists the live revisions the bot builds that pull request from. Its web editor checks a player, records
 /// their licence agreement and sends their suggestion through the game's own checks. Behind the admin API token.
 /// </summary>
-public sealed class SymphonyGuidebookEditsSystem : EntitySystem
+public sealed partial class SymphonyGuidebookEditsSystem : EntitySystem
 {
     /// <summary>GET lists revisions: <c>?status=pending&amp;page=EntryId&amp;limit=100</c>, all optional.</summary>
     public const string RevisionsPath = "/symphony/guidebook/revisions";
