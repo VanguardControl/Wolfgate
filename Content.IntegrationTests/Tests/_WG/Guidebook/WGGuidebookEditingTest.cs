@@ -5,12 +5,18 @@ using Content.Client._WG.Guidebook;
 using Content.Client._WG.Guidebook.Editing;
 using Content.IntegrationTests.Pair;
 using Content.Server._WG.Guidebook;
+using Content.Server._WG.Guidebook.Account;
 using Content.Server._WG.Guidebook.Editing;
 using Content.Server._WG.UploadCache;
 using Content.Server.Database;
 using Content.Shared._WG.Guidebook.Editing;
+using Content.Shared._WG.Guidebook.Markdown;
+using Content.Shared._WG.UploadCache;
+using Content.Shared.Guidebook;
 using Robust.Shared.ContentPack;
+using Robust.Shared.Prototypes;
 using Robust.Shared.Utility;
+using WGUploadCacheManager = Content.Client._WG.UploadCache.WGUploadCacheManager;
 
 namespace Content.IntegrationTests.Tests._WG.Guidebook;
 
@@ -44,8 +50,8 @@ public sealed class WGGuidebookEditingTest
     [Test]
     public void ValidationChecksTextAndSummary()
     {
-        const string original = "<Document>\n# Page\nText.\n</Document>\n";
-        const string edited = "<Document>\n# Page\nBetter text.\n</Document>\n";
+        const string original = "# Page\n\nText.\n";
+        const string edited = "# Page\n\nBetter **text**.\n";
         Assert.Multiple(() =>
         {
             Assert.That(WGGuideEditRules.Validate(edited, original, "Clearer wording"), Is.Null);
@@ -134,19 +140,238 @@ public sealed class WGGuidebookEditingTest
     public void LinkSuggestionsSkipMarkup()
     {
         const string text =
-            "<Document>\n# Glossary heading\n" +
+            "# Glossary heading\n\n" +
             "<GuideEntityEmbed Entity=\"X\" Caption=\"Glossary\"/>\n" +
-            "See the [textlink=\"Shipyard\" link=\"Shipyard\"] and the glossary for words.\n" +
-            "</Document>\n";
+            "See the [Shipyard](Shipyard), `Glossary` and [the Lore](lore:Glossary) and the glossary for words.\n";
         var pages = new[] { ("WGGlossary", "Glossary"), ("Shipyard", "Shipyard"), ("Self", "Words") };
 
         var found = WGGuideEditorMarkup.LinkSuggestions(text, pages, "Self", new[] { "Shipyard" });
         Assert.That(found, Has.Count.EqualTo(1));
         Assert.That(text.Substring(found[0].Start, found[0].Length), Is.EqualTo("glossary"),
-            "Only the plain-text use is offered, not the heading or the caption.");
+            "Only the plain-text use is offered, not the heading, caption, code span or a link's target.");
 
-        var linked = WGGuideEditorMarkup.AcceptSuggestion(text, found[0]);
-        Assert.That(linked, Does.Contain("the [textlink=\"glossary\" link=\"WGGlossary\"] for words"));
+        Assert.Multiple(() =>
+        {
+            Assert.That(WGGuideEditorMarkup.AcceptSuggestion(text, found[0], true), Does.Contain("and the [glossary](WGGlossary) for words"));
+            Assert.That(WGGuideEditorMarkup.AcceptSuggestion(text, found[0], false),
+                Does.Contain("the [textlink=\"glossary\" link=\"WGGlossary\"] for words"), "An old .xml page keeps bracket links.");
+            Assert.That(WGGuideEditorMarkup.Link("a=b", "Page", false, true), Is.EqualTo("[textlink=\"a=b\" link=\"Page\"]"),
+                "A label Markdown can't hold falls back to the tag.");
+            Assert.That(WGGuideEditorMarkup.Link("Kyphrus", "Kyphrus", true, true), Is.EqualTo("[Kyphrus](lore:Kyphrus)"));
+            Assert.That(WGGuideEditorMarkup.Callout("One\nTwo", 0, 7, "TIP", "x").Text, Is.EqualTo("> [!TIP]\n> One\n> Two"));
+        });
+    }
+
+    /// <summary>The markup check refuses what the parser would, and passes every shipped page on both sides.</summary>
+    [Test]
+    public async Task MarkupCheckFollowsTheParser()
+    {
+        var page = new ResPath("/ServerInfo/Test.md");
+        Assert.Multiple(() =>
+        {
+            Assert.That(WGGuideEditRules.CheckMarkup("# Title\n\n**Bold** and [a link](WGGlossary).\n", page), Is.Null);
+            Assert.That(WGGuideEditRules.CheckMarkup("# Heading with <angle> words\n\nText.\n", page), Is.Null,
+                "A heading line shows as typed.");
+            Assert.That(WGGuideEditRules.CheckMarkup("# Title\n\n<Box>\nNever closed.\n", page),
+                Is.EqualTo("wg-guidebook-edit-error-markup-tag"));
+            Assert.That(WGGuideEditRules.CheckMarkup("<Box>\n  a\n</Steps>\n", page), Is.EqualTo("wg-guidebook-edit-error-markup-tag"));
+            Assert.That(WGGuideEditRules.CheckMarkup("<Box Margin=4>a</Box>\n", page), Is.EqualTo("wg-guidebook-edit-error-markup-tag"));
+            Assert.That(WGGuideEditRules.CheckMarkup("Text <!-- never closed\n", page), Is.EqualTo("wg-guidebook-edit-error-markup-comment"));
+            Assert.That(WGGuideEditRules.CheckMarkup("A [ stray bracket.\n", page), Is.EqualTo("wg-guidebook-edit-error-markup-text"));
+            Assert.That(WGGuideEditRules.CheckMarkup("An escaped \\[ bracket.\n", page), Is.Null);
+            Assert.That(WGGuideEditRules.CheckMarkup("<NoSuchTag/>\n", page, name => name == "Document"),
+                Is.EqualTo("wg-guidebook-edit-error-markup-unknown"));
+        });
+
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings { Connected = true });
+        var serverRes = pair.Server.ResolveDependency<IResourceManager>();
+        var serverProto = pair.Server.ResolveDependency<IPrototypeManager>();
+        await pair.Server.WaitAssertion(() =>
+        {
+            foreach (var entry in serverProto.EnumeratePrototypes<GuideEntryPrototype>())
+            {
+                if (!serverRes.ContentFileExists(entry.Text))
+                    continue;
+
+                var markup = WGGuidePageSource.Read(serverRes, entry.Text);
+                Assert.That(WGGuideMarkupCheck.Check(markup), Is.EqualTo(WGGuideMarkupProblem.None), $"{entry.ID} ({entry.Text}) on the server");
+            }
+        });
+
+        var clientRes = pair.Client.ResolveDependency<IResourceManager>();
+        var clientProto = pair.Client.ResolveDependency<IPrototypeManager>();
+        var pages = pair.Client.System<WGGuidebookPages>();
+        await pair.Client.WaitAssertion(() =>
+        {
+            foreach (var entry in clientProto.EnumeratePrototypes<GuideEntryPrototype>())
+            {
+                if (!clientRes.ContentFileExists(entry.Text))
+                    continue;
+
+                var markup = WGGuidePageSource.Read(clientRes, entry.Text);
+                Assert.That(WGGuideMarkupCheck.Check(markup, pages.IsTag), Is.EqualTo(WGGuideMarkupProblem.None),
+                    $"{entry.ID} ({entry.Text}) on the client");
+            }
+        });
+
+        await pair.CleanReturnAsync();
+    }
+
+    /// <summary>
+    /// An upload at <c>&lt;EntryId&gt;.md</c> replaces a Markdown page; one that doesn't parse is ignored for the shipped
+    /// page, with nothing logged above debug.
+    /// </summary>
+    [Test]
+    public async Task OverrideReplacesPageAndBadOneFallsBack()
+    {
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings { Connected = true });
+        var client = pair.Client;
+        var cache = client.ResolveDependency<WGUploadCacheManager>();
+        var proto = client.ResolveDependency<IPrototypeManager>();
+        var pages = client.System<WGGuidebookPages>();
+
+        const string good = "# Writing guide pages\n\nAn **approved** edit.\n";
+        const string bad = "# Writing guide pages\n\n<Box>\nNever closed.\n";
+
+        await client.WaitAssertion(() =>
+        {
+            var entry = proto.Index<GuideEntryPrototype>(Page);
+            var upload = WGGuidebookPages.UploadPath(entry);
+            Assert.That(upload, Is.EqualTo(new ResPath("/Uploaded/guidebook/" + Page + ".md")));
+
+            Mount(cache, upload, good);
+            pages.Invalidate(Page);
+            var page = pages.Get(entry);
+            Assert.Multiple(() =>
+            {
+                Assert.That(page.Uploaded, "The upload replaces the page.");
+                Assert.That(page.Source, Is.EqualTo(upload));
+                Assert.That(page.Stored, Is.EqualTo(good));
+                Assert.That(page.Text, Does.Contain("[bold]approved[/bold]"), "The upload is read as Markdown.");
+            });
+
+            Mount(cache, upload, bad);
+            pages.Invalidate(Page);
+            page = pages.Get(entry);
+            Assert.Multiple(() =>
+            {
+                Assert.That(page.Uploaded, Is.False, "An upload that doesn't parse gives way to the shipped page.");
+                Assert.That(page.Source, Is.EqualTo(entry.Text));
+                Assert.That(pages.Get(entry), Is.SameAs(page), "The refused upload isn't read again on every open.");
+            });
+
+            // Drop the uploads so the pooled client shows the shipped page again.
+            cache.Apply(new WGUploadManifestEvent());
+            pages.Invalidate(Page);
+            Assert.That(pages.Get(entry).Uploaded, Is.False);
+        });
+
+        await pair.CleanReturnAsync();
+    }
+
+    /// <summary>Mounts a file on the client as if the server had shared it.</summary>
+    private static void Mount(WGUploadCacheManager cache, ResPath path, string text)
+    {
+        var data = Encoding.UTF8.GetBytes(text);
+        var hash = WGUploadCache.Hash(data);
+        var manifest = new WGUploadManifestEvent();
+        manifest.Files.Add(new WGUploadEntry
+        {
+            Path = "guidebook/" + path.Filename,
+            Hash = hash,
+            Size = data.Length,
+        });
+        cache.Apply(manifest);
+        cache.Receive(hash, data);
+    }
+
+    /// <summary>A suggestion that doesn't parse once turned into markup is refused before it is stored.</summary>
+    [Test]
+    public async Task BrokenMarkdownSuggestionIsRefused()
+    {
+        await using var pair = await PoolManager.GetServerClient();
+        var edits = pair.Server.System<WGGuideEditSystem>();
+        await Await(pair, () => edits.Ready);
+
+        var (id, error) = await Await(pair, () => edits.StoreSuggestionAsync(Guid.NewGuid(), "Tess", Page,
+            "# Writing guide pages\n\n<Collapsible Title=\"Open\">\nNever closed.\n", "Broken", null));
+        Assert.Multiple(() =>
+        {
+            Assert.That(id, Is.Zero);
+            Assert.That(error, Is.EqualTo("wg-guidebook-edit-error-markup-tag"));
+        });
+
+        await pair.CleanReturnAsync();
+    }
+
+    /// <summary>The panel's suggest path runs the game's checks, and a licence agreement is recorded for an offline player.</summary>
+    [Test]
+    public async Task PanelSuggestionChecksTheAuthor()
+    {
+        await using var pair = await PoolManager.GetServerClient();
+        var server = pair.Server;
+        var edits = server.System<WGGuideEditSystem>();
+        var account = server.System<WGGuidebookAccountSystem>();
+        var db = server.ResolveDependency<IServerDbManager>();
+        var author = Guid.NewGuid();
+        const string text = "# Writing guide pages\n\nA suggestion from the **web**.\n";
+
+        await Await(pair, () => edits.Ready);
+        var baseHash = edits.ShippedHash(Page)!;
+        var floor = server.CfgMan.GetCVar(WGGuideEditCVars.MinPlaytimeMinutes);
+
+        var (_, playtime) = await Await(pair, () => edits.SuggestFromPanelAsync(author, "Web", Page, baseHash, text, "Web edit"));
+        Assert.That(playtime, Is.EqualTo("wg-guidebook-edit-error-playtime"), "An offline player with no playtime is below the floor.");
+
+        await server.WaitPost(() => server.CfgMan.SetCVar(WGGuideEditCVars.MinPlaytimeMinutes, 0));
+        try
+        {
+            var eligibility = await Await(pair, () => edits.EligibilityAsync(author));
+            Assert.Multiple(() =>
+            {
+                Assert.That(eligibility.Block, Is.EqualTo(WGGuideEditBlock.None));
+                Assert.That(eligibility.LicenseAgreed, Is.False);
+                Assert.That(eligibility.Remaining, Is.EqualTo(server.CfgMan.GetCVar(WGGuideEditCVars.DailyLimit)));
+            });
+
+            var (_, license) = await Await(pair, () => edits.SuggestFromPanelAsync(author, "Web", Page, baseHash, text, "Web edit"));
+            Assert.That(license, Is.EqualTo("wg-guidebook-edit-error-license"));
+
+            // The player has never been online: the agreement goes straight into their stored account data.
+            Assert.That(await Await(pair, () => account.AgreeLicenseAsync(author)), Is.True);
+            Assert.That(await Await(pair, () => account.LicenseAgreedAsync(author)), Is.True);
+            var json = await db.GetGuidebookPlayerDataAsync(author);
+            Assert.That(json, Is.Not.Null);
+            var stored = WGGuideAccountSerializer.Deserialize(json!);
+            Assert.Multiple(() =>
+            {
+                Assert.That(stored!.LicenseAgreed);
+                Assert.That(stored.LicenseAgreedAt, Is.Not.Null);
+            });
+
+            var (_, stale) = await Await(pair, () => edits.SuggestFromPanelAsync(author, "Web", Page, "0123456789abcdef", text, "Web edit"));
+            Assert.That(stale, Is.EqualTo("wg-guidebook-edit-error-stale"), "A base the server's page doesn't match is refused.");
+
+            var (id, error) = await Await(pair, () => edits.SuggestFromPanelAsync(author, "Web", Page, baseHash, text, "Web edit"));
+            Assert.That(error, Is.Null);
+            var revision = await db.GetGuidebookRevisionAsync(id);
+            Assert.Multiple(() =>
+            {
+                Assert.That(revision!.Status, Is.EqualTo(WGGuideRevisionStatusIds.Pending));
+                Assert.That(revision.AuthorUserId, Is.EqualTo(author));
+                Assert.That(revision.BaseHash, Is.EqualTo(baseHash));
+                Assert.That(revision.Text, Is.EqualTo(text));
+            });
+
+            Assert.That((await Await(pair, () => edits.DecideAsync(id, false, null, "Test", null))).Outcome,
+                Is.EqualTo(WGGuideDecideOutcome.Done));
+        }
+        finally
+        {
+            await server.WaitPost(() => server.CfgMan.SetCVar(WGGuideEditCVars.MinPlaytimeMinutes, floor));
+        }
+
+        await pair.CleanReturnAsync();
     }
 
     [Test]
@@ -160,14 +385,16 @@ public sealed class WGGuidebookEditingTest
         var res = server.ResolveDependency<IResourceManager>();
         var author = Guid.NewGuid();
         var reviewer = Guid.NewGuid();
-        var upload = new ResPath("/Uploaded/guidebook/" + Page + ".xml");
+        var upload = new ResPath("/Uploaded/guidebook/" + Page + ".md");
+        var relative = edits.PageUploadPath(Page);
 
         await Await(pair, () => edits.Ready);
         Assert.That(edits.CanReadShipped, "A dev server reads Resources/ServerInfo.");
         Assert.That(edits.IsLocked(Page), Is.False);
+        Assert.That(relative, Is.EqualTo(new ResPath("guidebook/" + Page + ".md")), "A Markdown page's edit is served as .md.");
 
-        var first = "<Document>\n# Writing guide pages\nFirst suggestion.\n</Document>\n";
-        var second = "<Document>\n# Writing guide pages\nSecond suggestion.\n</Document>\n";
+        var first = "# Writing guide pages\n\nFirst *suggestion*.\n";
+        var second = "# Writing guide pages\n\nSecond **suggestion**.\n";
 
         var (a, error) = await Await(pair, () => edits.StoreSuggestionAsync(author, "Tess", Page, first.Replace("\n", "\r\n"), "First", null));
         Assert.That(error, Is.Null);
@@ -188,7 +415,7 @@ public sealed class WGGuidebookEditingTest
         {
             Assert.That((await db.GetGuidebookLiveRevisionsAsync()).Where(r => r.Page == Page).Select(r => r.Id), Is.EqualTo(new[] { a }));
             Assert.That(edits.LiveRevision(Page), Is.EqualTo(a));
-            Assert.That(uploads.Files, Does.Contain(WGGuideEditSystem.UploadPath(Page)));
+            Assert.That(uploads.Files, Does.Contain(relative));
             Assert.That(Read(res, upload), Is.EqualTo(first));
         });
 
@@ -213,7 +440,7 @@ public sealed class WGGuidebookEditingTest
         {
             Assert.That((await db.GetGuidebookLiveRevisionsAsync()).Where(r => r.Page == Page), Is.Empty);
             Assert.That(edits.LiveRevision(Page), Is.Null);
-            Assert.That(uploads.Files, Does.Not.Contain(WGGuideEditSystem.UploadPath(Page)));
+            Assert.That(uploads.Files, Does.Not.Contain(relative));
             Assert.That(res.ContentFileExists(upload), Is.False);
         });
 

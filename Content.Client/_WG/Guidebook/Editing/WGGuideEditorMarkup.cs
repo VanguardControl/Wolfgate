@@ -1,3 +1,4 @@
+using System.Text;
 using System.Text.RegularExpressions;
 using Content.Client._WG.Guidebook.Links;
 
@@ -9,7 +10,10 @@ public sealed record WGGuideLinkSuggestion(string Id, string Title, int Start, i
 /// <summary>An edit to the editor's text and where the selection ends up.</summary>
 public readonly record struct WGGuideMarkupEdit(string Text, int SelectionStart, int SelectionEnd);
 
-/// <summary>Text edits for the page editor's toolbar, and the plain-text link suggestions. No controls.</summary>
+/// <summary>
+/// Text edits for the page editor's toolbar, and the plain-text link suggestions. No controls. Where guide Markdown has
+/// a form (emphasis, code, links, pictures, callouts) the helpers write it; tags write the rest.
+/// </summary>
 public static class WGGuideEditorMarkup
 {
     /// <summary>At most this many link suggestions are offered at once.</summary>
@@ -17,6 +21,15 @@ public static class WGGuideEditorMarkup
 
     /// <summary>Titles shorter than this are too likely to be ordinary words.</summary>
     public const int MinTitleLength = 4;
+
+    private const string CellOpen = "<Box HorizontalAlignment=\"Left\">";
+    private const string CellClose = "</Box>";
+
+    /// <summary>Markdown code spans, links and pictures, which link suggestions leave alone.</summary>
+    private static readonly Regex MarkdownSpans = new(@"`[^`\n]+`|!?\[[^\[\]""\\\n]*\]\([^()\s""\\\[\]<>]+\)");
+
+    /// <summary>A target a Markdown link can hold: a page ID with an optional <c>#heading-slug</c>.</summary>
+    private static readonly Regex LinkTarget = new(@"^[A-Za-z0-9_.\-#:]+$");
 
     /// <summary>
     /// Puts <paramref name="open"/> and <paramref name="close"/> around the selection, or around
@@ -48,25 +61,63 @@ public static class WGGuideEditorMarkup
         return new WGGuideMarkupEdit(result, innerStart, innerStart + indented.Length);
     }
 
-    /// <summary>Puts each selected line, or the placeholder, in its own <c>Box</c> inside a <c>Steps</c> tag.</summary>
-    public static WGGuideMarkupEdit Steps(string text, int start, int end, string placeholder)
+    /// <summary>
+    /// A Markdown callout: <c>&gt; [!TIP]</c> (or <c>WARNING</c>, <c>NOTE</c>) on a line of its own, then each selected
+    /// line, or the placeholder, after <c>&gt; </c>. Selects the callout's text.
+    /// </summary>
+    public static WGGuideMarkupEdit Callout(string text, int start, int end, string kind, string placeholder)
     {
         (start, end) = Order(text, start, end);
         var inner = end > start ? text.Substring(start, end - start) : placeholder;
-        var lines = new List<string>();
-        foreach (var line in inner.Split('\n'))
+        var body = new StringBuilder();
+        foreach (var line in inner.TrimEnd('\n').Split('\n'))
         {
-            var trimmed = line.Trim();
-            if (trimmed.Length > 0)
-                lines.Add(string.Concat("<Box HorizontalAlignment=\"Left\">", trimmed, "</Box>"));
+            if (body.Length > 0)
+                body.Append('\n');
+
+            body.Append(line.Trim().Length == 0 ? ">" : string.Concat("> ", line.TrimStart()));
+        }
+
+        var header = string.Concat("> [!", kind, "]");
+        var before = start > 0 && text[start - 1] != '\n' ? "\n" : string.Empty;
+        var after = end < text.Length && text[end] != '\n' ? "\n" : string.Empty;
+        var bodyText = body.ToString();
+        var result = string.Concat(new[] { text.Substring(0, start), before, header, "\n", bodyText, after, text.Substring(end) });
+        var innerStart = start + before.Length + header.Length + 1;
+        return new WGGuideMarkupEdit(result, innerStart, innerStart + bodyText.Length);
+    }
+
+    /// <summary>
+    /// Puts each selected line in its own left-aligned <c>Box</c> inside <paramref name="open"/> and
+    /// <paramref name="close"/>, as a <c>Steps</c> or <c>Table</c> block wants. With nothing selected it writes
+    /// <paramref name="empty"/> placeholder boxes.
+    /// </summary>
+    public static WGGuideMarkupEdit Cells(string text, int start, int end, string open, string close, string placeholder,
+        int empty = 1)
+    {
+        (start, end) = Order(text, start, end);
+        var lines = new List<string>();
+        if (end > start)
+        {
+            foreach (var line in text.Substring(start, end - start).Split('\n'))
+            {
+                var trimmed = line.Trim();
+                if (trimmed.Length > 0)
+                    lines.Add(string.Concat(CellOpen, trimmed, CellClose));
+            }
         }
 
         if (lines.Count == 0)
-            lines.Add(string.Concat("<Box HorizontalAlignment=\"Left\">", placeholder, "</Box>"));
+        {
+            for (var i = 0; i < Math.Max(1, empty); i++)
+            {
+                lines.Add(string.Concat(CellOpen, placeholder, CellClose));
+            }
+        }
 
-        // The selection gives way to the steps, which go in as the block's placeholder.
+        // The selection gives way to the cells, which go in as the block's placeholder.
         var without = string.Concat(text.Substring(0, start), text.Substring(end));
-        return Block(without, start, start, "<Steps>", "</Steps>", string.Join("\n", lines));
+        return Block(without, start, start, open, close, string.Join("\n", lines));
     }
 
     /// <summary>Puts <paramref name="prefix"/> at the start of the cursor's line, replacing a heading or list mark already there.</summary>
@@ -98,15 +149,45 @@ public static class WGGuideEditorMarkup
         return new WGGuideMarkupEdit(result, start + insert.Length, start + insert.Length);
     }
 
-    /// <summary>A text link's markup, with the quotes in its label and target taken out.</summary>
+    /// <summary>A text link's bracket markup, with the quotes in its label and target taken out.</summary>
     public static string TextLink(string label, string target)
     {
         return string.Concat(new[] { "[textlink=\"", label.Replace("\"", "'"), "\" link=\"", target.Replace("\"", string.Empty), "\"]" });
     }
 
+    /// <summary>A lore link's bracket markup, with the quotes in its label and target taken out.</summary>
+    public static string LoreLink(string label, string target)
+    {
+        return string.Concat(new[] { "[lorelink=\"", label.Replace("\"", "'"), "\" link=\"", target.Replace("\"", string.Empty), "\"]" });
+    }
+
     /// <summary>
-    /// Page titles that appear as whole words in the page's plain text (outside tags, headings, links and comments),
-    /// whose page it doesn't already link to, first use of each, longest titles first.
+    /// A link in the page's format: <c>[label](PageId)</c> in Markdown, or <c>[label](lore:EntryId)</c> for a lore
+    /// page. A label or target Markdown can't hold, and any link on an old <c>.xml</c> page, is bracket markup.
+    /// </summary>
+    public static string Link(string label, string target, bool lore, bool markdown)
+    {
+        if (markdown && IsLinkLabel(label) && LinkTarget.IsMatch(target))
+            return string.Concat(new[] { "[", label, "](", lore ? "lore:" : string.Empty, target, ")" });
+
+        return lore ? LoreLink(label, target) : TextLink(label, target);
+    }
+
+    /// <summary>
+    /// A picture in the page's format: <c>![caption](/path)</c> in Markdown, else a <c>GuideImage</c> tag. A caption
+    /// Markdown can't hold falls back to the tag.
+    /// </summary>
+    public static string Picture(string caption, string path, bool markdown)
+    {
+        if (markdown && caption.IndexOfAny(new[] { '[', ']', '"', '\\' }) < 0)
+            return string.Concat(new[] { "![", caption, "](", path, ")" });
+
+        return string.Concat(new[] { "<GuideImage Path=\"", path, "\" Caption=\"", caption.Replace("\"", "'"), "\"/>" });
+    }
+
+    /// <summary>
+    /// Page titles that appear as whole words in the page's plain text (outside tags, headings, links, code and
+    /// comments), whose page it doesn't already link to, first use of each, longest titles first.
     /// </summary>
     public static List<WGGuideLinkSuggestion> LinkSuggestions(string text, IEnumerable<(string Id, string Title)> pages,
         string selfId, ICollection<string> linked)
@@ -143,8 +224,8 @@ public static class WGGuideEditorMarkup
         return found;
     }
 
-    /// <summary>Wraps a suggestion's words in a text link to its page.</summary>
-    public static string AcceptSuggestion(string text, WGGuideLinkSuggestion suggestion)
+    /// <summary>Turns a suggestion's words into a link to its page, in the page's format.</summary>
+    public static string AcceptSuggestion(string text, WGGuideLinkSuggestion suggestion, bool markdown)
     {
         if (suggestion.Start < 0 || suggestion.Start + suggestion.Length > text.Length)
             return text;
@@ -152,16 +233,27 @@ public static class WGGuideEditorMarkup
         var words = text.Substring(suggestion.Start, suggestion.Length);
         return string.Concat(
             text.Substring(0, suggestion.Start),
-            TextLink(words, suggestion.Id),
+            Link(words, suggestion.Id, false, markdown),
             text.Substring(suggestion.Start + suggestion.Length));
     }
 
-    /// <summary>The stretches of the text a reader sees as plain words, between what the glossary filter protects.</summary>
+    /// <summary>
+    /// The stretches of the text a reader sees as plain words: what the book's text filters leave alone in markup, less
+    /// Markdown code spans, links and pictures.
+    /// </summary>
     public static List<(int Start, int End)> PlainSpans(string text)
     {
+        var guarded = WGGuideMarkupScan.ProtectedRanges(text);
+        foreach (Match match in MarkdownSpans.Matches(text))
+        {
+            guarded.Add((match.Index, match.Index + match.Length));
+        }
+
+        guarded.Sort((a, b) => a.Start.CompareTo(b.Start));
+
         var spans = new List<(int Start, int End)>();
         var position = 0;
-        foreach (var (start, end) in WGGuideMarkupScan.ProtectedRanges(text))
+        foreach (var (start, end) in guarded)
         {
             if (start > position)
                 spans.Add((position, start));
@@ -172,6 +264,11 @@ public static class WGGuideEditorMarkup
             spans.Add((position, text.Length));
 
         return spans;
+    }
+
+    private static bool IsLinkLabel(string label)
+    {
+        return label.Length > 0 && label[0] != '/' && label.IndexOfAny(new[] { '[', ']', '"', '\\', '=' }) < 0;
     }
 
     private static bool Overlaps(List<WGGuideLinkSuggestion> found, int start, int length)

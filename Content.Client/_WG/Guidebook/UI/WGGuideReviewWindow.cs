@@ -5,6 +5,7 @@ using Content.Client.Guidebook;
 using Content.Client.Stylesheets;
 using Content.Client.UserInterface.Controls;
 using Content.Shared._WG.Guidebook.Editing;
+using Content.Shared._WG.Guidebook.Markdown;
 using Content.Shared.Guidebook;
 using Robust.Client.UserInterface;
 using Robust.Client.UserInterface.Controls;
@@ -32,7 +33,7 @@ public sealed class WGGuideReviewWindow : FancyWindow
 
     private readonly WGGuideEditClientSystem _edits;
     private readonly WGGuidebookPages _pages;
-    private readonly Func<string, string> _filter;
+    private readonly Func<GuideEntry, string, string> _filter;
 
     private readonly BoxContainer _list;
     private readonly Label _empty;
@@ -50,8 +51,11 @@ public sealed class WGGuideReviewWindow : FancyWindow
     private WGGuideReviewRevisionEvent? _open;
     private bool _waiting;
 
-    /// <summary><paramref name="filter"/> rewrites markup before it is drawn, as the book's text filters do.</summary>
-    public WGGuideReviewWindow(Func<string, string> filter)
+    /// <summary>
+    /// <paramref name="filter"/> rewrites a page's document markup before it is drawn, as the book's text filters do for
+    /// that entry.
+    /// </summary>
+    public WGGuideReviewWindow(Func<GuideEntry, string, string> filter)
     {
         IoCManager.InjectDependencies(this);
         _edits = _entMan.System<WGGuideEditClientSystem>();
@@ -255,9 +259,11 @@ public sealed class WGGuideReviewWindow : FancyWindow
             ("page", PageTitle(ev.Page)), ("author", ev.Author), ("summary", ev.Summary));
         _staleNote.Visible = ev.Stale;
 
-        var current = _proto.TryIndex<GuideEntryPrototype>(ev.Page, out var entry) ? _pages.Get(entry).Text : string.Empty;
-        Draw(_current, current);
-        Draw(_suggested, ev.Text);
+        // The diff is of the stored text (Markdown for a .md page); both previews go through the transpiler.
+        GuideEntryPrototype? entry = _proto.TryIndex<GuideEntryPrototype>(ev.Page, out var found) ? found : null;
+        var current = entry != null ? _pages.Get(entry).Stored : string.Empty;
+        Draw(_current, entry, current);
+        Draw(_suggested, entry, ev.Text);
         ShowDiff(current, ev.Text);
 
         _approve.Disabled = ev.Stale;
@@ -270,18 +276,21 @@ public sealed class WGGuideReviewWindow : FancyWindow
         }
     }
 
-    private void Draw(BoxContainer target, string markup)
+    /// <summary>Draws a page's stored text as the book would: turned into document markup, filtered, then parsed.</summary>
+    private void Draw(BoxContainer target, GuideEntry? entry, string stored)
     {
         foreach (var child in target.Children.ToArray())
         {
             child.Dispose();
         }
 
-        if (markup.Length > 0)
-            _parsing.TryAddMarkup(target, _filter(markup));
+        if (entry == null || stored.Length == 0)
+            return;
+
+        _parsing.TryAddMarkup(target, _filter(entry, WGGuidePageSource.ToMarkup(stored, entry.Text)));
     }
 
-    /// <summary>The markup's changed lines, a few unchanged ones around each, removed in red and added in green.</summary>
+    /// <summary>The stored text's changed lines, a few unchanged ones around each, removed in red and added in green.</summary>
     private void ShowDiff(string before, string after)
     {
         var lines = WGGuideLineDiff.Diff(before, after);
@@ -367,8 +376,8 @@ public sealed class WGGuideReviewWindow : FancyWindow
         _open = null;
         _heading.Text = Loc.GetString("wg-guidebook-review-pick");
         _staleNote.Visible = false;
-        Draw(_current, string.Empty);
-        Draw(_suggested, string.Empty);
+        Draw(_current, null, string.Empty);
+        Draw(_suggested, null, string.Empty);
         _diff.SetMessage(FormattedMessage.Empty);
         _edits.RequestReviewList();
     }
@@ -393,7 +402,7 @@ public sealed class WGGuideReviewWindow : FancyWindow
         _edits.ReviewListReceived -= OnList;
         _edits.ReviewRevisionReceived -= OnRevision;
         _edits.ReviewResult -= OnResult;
-        Draw(_current, string.Empty);
-        Draw(_suggested, string.Empty);
+        Draw(_current, null, string.Empty);
+        Draw(_suggested, null, string.Empty);
     }
 }

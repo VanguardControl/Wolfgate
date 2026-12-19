@@ -51,7 +51,7 @@ public sealed class WGGuideEditDraftEvent : EntityEventArgs
     public string Summary = string.Empty;
 }
 
-/// <summary>A suggested edit: the whole new page markup.</summary>
+/// <summary>A suggested edit: the whole new page text, in the format of the entry's own page (guide Markdown for <c>.md</c>).</summary>
 [Serializable, NetSerializable]
 public sealed class WGGuideEditSubmitEvent : EntityEventArgs
 {

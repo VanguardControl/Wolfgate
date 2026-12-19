@@ -1,4 +1,6 @@
 using System.Text;
+using Content.Shared._WG.Guidebook.Markdown;
+using Robust.Shared.Utility;
 
 namespace Content.Shared._WG.Guidebook.Editing;
 
@@ -30,7 +32,7 @@ public enum WGGuideRevisionCheck : byte
 /// <summary>The rules of suggested page edits that need no server: limits, validation, eligibility and staleness.</summary>
 public static class WGGuideEditRules
 {
-    /// <summary>The most a page's markup may be, in UTF-8 bytes.</summary>
+    /// <summary>The most a page's stored text may be, in UTF-8 bytes.</summary>
     public const int MaxTextBytes = 64 * 1024;
 
     /// <summary>Longest summary, as the table stores it.</summary>
@@ -75,8 +77,27 @@ public static class WGGuideEditRules
     }
 
     /// <summary>
-    /// The Fluent id of what is wrong with a suggestion, or null when it may be sent. <paramref name="original"/> is the
-    /// markup the writer started from.
+    /// The file name an approved edit of a page is served under in <c>/Uploaded/guidebook</c>. It takes the extension of
+    /// the entry's own page, so the override is in the same format: <c>&lt;EntryId&gt;.md</c> for a Markdown page.
+    /// </summary>
+    public static string UploadName(string id, ResPath page)
+    {
+        return WGGuideMarkdown.IsMarkdownPath(page) ? $"{id}.md" : $"{id}.xml";
+    }
+
+    /// <summary>
+    /// The Fluent id of what keeps a page's text from parsing, or null. The text is in the format of
+    /// <paramref name="page"/>, the entry's own page path, and is turned into document markup first, as the book does.
+    /// </summary>
+    public static string? CheckMarkup(string text, ResPath page, Func<string, bool>? knownTag = null)
+    {
+        var markup = WGGuidePageSource.ToMarkup(text, page);
+        return WGGuideMarkupCheck.ErrorId(WGGuideMarkupCheck.Check(markup, knownTag));
+    }
+
+    /// <summary>
+    /// The Fluent id of what is wrong with a suggestion's text and summary, or null. <paramref name="original"/> is the
+    /// page text, as stored, the writer started from. The markup is checked apart, by <see cref="CheckMarkup"/>.
     /// </summary>
     public static string? Validate(string text, string original, string summary)
     {

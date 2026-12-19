@@ -133,7 +133,9 @@ or `[Dependency]` in another system, or `client.System<WGGuidebookPages>()` in a
 
 - `WGGuidePage Get(GuideEntry entry)`: the entry's page, read once and kept. An uploaded file at `UploadPath(entry)`
   (`/Uploaded/guidebook/<EntryId>.md`, or `.xml` for an `.xml` page) wins over `entry.Text`; a newly uploaded file is
-  picked up on the next `Get`.
+  picked up on the next `Get`. An upload whose markup fails `WGGuideMarkupCheck` is logged at debug level and the
+  shipped page is shown instead, until the upload changes or the page is invalidated.
+- `bool IsTag(string name)`: whether a component tag name has a control, for `WGGuideMarkupCheck`.
 - `bool TryGet(ProtoId<GuideEntryPrototype> id, out WGGuidePage? page)`: the same by ID.
 - `void Invalidate()` / `void Invalidate(ProtoId<GuideEntryPrototype> id)`: drop kept pages, such as after an upload
   changes a file (the engine raises no event for that). A guide entry prototype reload invalidates everything.
@@ -188,6 +190,29 @@ row's icon.
 
 Search, the outline, home page, settings and the rest come from later work on this module and are described where
 they land.
+
+### Page editing
+
+Players past `wg.guidebook.edit_min_playtime_minutes` (600) may suggest `wg.guidebook.edit_daily_limit` (5) edits a
+rolling day to any page but lore and rule pages, from the Edit button in game or from the panel's web editor. A
+suggestion is the whole page as stored: guide Markdown for a `.md` page. The editor opens on the stored text, its
+toolbar writes Markdown where the format has a form (bold, italic, code, links, lore links, pictures, tip, warning and
+note callouts) and tags for the rest (colour, keys, item cards, boxes, collapsibles, steps, tables), and its Writing
+guide button opens `WGGuideWriting`. The preview, the review window's two previews and every check turn the text into
+document markup first (`WGGuidePageSource.ToMarkup`); the review diff is of the stored text.
+
+`WGGuideMarkupCheck` (shared) reads document markup as the parser does without building controls: comments close,
+component tags are well formed and nest, and the rich text between them parses (`FormattedMessage.ValidMarkup`). It is
+lenient where the parser depends on context, and every shipped page passes it (`WGGuidebookEditingTest`). The server
+runs it on every suggestion (`WGGuideEditRules.CheckMarkup`) and refuses one that fails with a `markup-*` reason; the
+client's preview runs it with tag names too. An approved edit is served at `/Uploaded/guidebook/<EntryId>.md`
+(`WGGuideEditRules.UploadName`), and the client falls back to the shipped page when an upload fails the check.
+
+The panel reaches the same paths through `SymphonyGuidebookEditsSystem`: `EligibilityAsync` and `SuggestFromPanelAsync`
+work for an offline player (playtime from `play_time`, admin flags from the stored rank and flags), and
+`WGGuidebookAccountSystem.AgreeLicenseAsync` records the licence agreement in the account data, through memory when
+the player's document is loaded and straight to `wolfgate_guidebook_player` otherwise. Live edits written before the
+pages became Markdown carry the old page's hash, so they go stale at start and stop being served.
 
 ### Reading signals, visits and page reports
 
@@ -260,6 +285,7 @@ A bad parameter is a 400 `{ "error": "bad_request", "message" }`.
 - [`Content.Shared/_WG/Guidebook/Editing/WGGuideEditMessages.cs`](../../../Content.Shared/_WG/Guidebook/Editing/WGGuideEditMessages.cs)
 - [`Content.Shared/_WG/Guidebook/Editing/WGGuideEditRules.cs`](../../../Content.Shared/_WG/Guidebook/Editing/WGGuideEditRules.cs)
 - [`Content.Shared/_WG/Guidebook/Editing/WGGuideLineDiff.cs`](../../../Content.Shared/_WG/Guidebook/Editing/WGGuideLineDiff.cs)
+- [`Content.Shared/_WG/Guidebook/Editing/WGGuideMarkupCheck.cs`](../../../Content.Shared/_WG/Guidebook/Editing/WGGuideMarkupCheck.cs)
 - [`Content.Shared/_WG/Guidebook/Editing/WGGuideTextHash.cs`](../../../Content.Shared/_WG/Guidebook/Editing/WGGuideTextHash.cs)
 - [`Content.Shared/_WG/Guidebook/GuideEntry.Guidebook.cs`](../../../Content.Shared/_WG/Guidebook/GuideEntry.Guidebook.cs)
 - [`Content.Shared/_WG/Guidebook/Markdown/WGGuideMarkdown.cs`](../../../Content.Shared/_WG/Guidebook/Markdown/WGGuideMarkdown.cs)

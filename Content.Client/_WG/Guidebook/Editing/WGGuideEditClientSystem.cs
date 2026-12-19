@@ -171,10 +171,16 @@ public sealed class WGGuideEditClientSystem : EntitySystem
         }
     }
 
-    /// <summary>Whether the uploaded copy of a page is what the server said: gone for null, or text with that hash.</summary>
+    /// <summary>
+    /// Whether the uploaded copy of a page is what the server said: gone for null, or text with that hash. It is read
+    /// where <see cref="WGGuidebookPages"/> reads it, in the format of the entry's own page.
+    /// </summary>
     private bool Arrived(string page, string? hash)
     {
-        var path = WGGuidebookPages.UploadPath(page);
+        if (!_proto.TryIndex<GuideEntryPrototype>(page, out var entry))
+            return true;
+
+        var path = WGGuidebookPages.UploadPath(entry);
         if (!_res.TryContentFileRead(path, out var stream))
             return hash == null;
 

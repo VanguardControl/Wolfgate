@@ -4,12 +4,16 @@ using Content.Shared._WG.Guidebook.Editing;
 using Content.Shared.Guidebook;
 using Robust.Client.UserInterface.Controls;
 using Robust.Shared.Configuration;
+using Robust.Shared.Prototypes;
 
 namespace Content.Client._WG.Guidebook.UI;
 
 public sealed partial class WGGuidebookWindow
 {
     private IConfigurationManager _editingCfg => _cfg;
+
+    /// <summary>The in-game page on writing guide pages, opened from the editor.</summary>
+    private static readonly ProtoId<GuideEntryPrototype> WritingGuideId = "WGGuideWriting";
 
     private readonly BoxContainer _editingMeta = new()
     {
@@ -69,9 +73,14 @@ public sealed partial class WGGuidebookWindow
             open.Close();
         }
 
+        // A writer edits the page as stored (Markdown for a .md page), not the markup it becomes.
         var shownEntry = entry;
         var shownPage = page;
-        _editingEditor = new WGGuideEditorWindow(entry, page.Text, text => FilterForPreview(shownEntry, shownPage, text), EditingTitles);
+        _editingEditor = new WGGuideEditorWindow(entry, page.Stored,
+            markup => FilterForPreview(shownEntry, shownPage, markup),
+            EditingTitles,
+            EditingLoreTitles,
+            () => Navigate(WritingGuideId));
         _editingEditor.OnClose += () => _editingEditor = null;
         _editingEditor.OpenCentered();
     }
@@ -89,9 +98,7 @@ public sealed partial class WGGuidebookWindow
             return;
         }
 
-        _editingReview = new WGGuideReviewWindow(text => CurrentEntry is { } entry && CurrentPage is { } page
-            ? FilterForPreview(entry, page, text)
-            : text);
+        _editingReview = new WGGuideReviewWindow((entry, markup) => FilterForPreview(entry, _pages.Get(entry), markup));
         _editingReview.OnClose += () => _editingReview = null;
         _editingReview.OpenCentered();
     }
@@ -105,6 +112,15 @@ public sealed partial class WGGuidebookWindow
         }
 
         return text;
+    }
+
+    /// <summary>The lore entries a lore link may point at.</summary>
+    private IEnumerable<(string Id, string Title)> EditingLoreTitles()
+    {
+        return _proto.EnumeratePrototypes<GuideEntryPrototype>()
+            .Where(entry => IsLoreEntry(entry.ID))
+            .Select(entry => (entry.ID, Loc.GetString(entry.Name)))
+            .ToList();
     }
 
     /// <summary>The pages a link may point at: every indexed page but lore.</summary>
