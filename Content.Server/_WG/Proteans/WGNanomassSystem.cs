@@ -331,7 +331,7 @@ public sealed partial class WGNanomassSystem : EntitySystem
             return existing;
         }
 
-        var spilled = Spawn(prototype, coordinates);
+        var spilled = SpawnAttachedTo(prototype, coordinates);
         EnsureComp<WGProteanSlurryComponent>(spilled).Mass = mass;
         return spilled;
     }
