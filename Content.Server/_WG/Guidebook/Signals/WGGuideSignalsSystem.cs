@@ -17,12 +17,19 @@ namespace Content.Server._WG.Guidebook.Signals;
 /// <summary>
 /// Takes what guidebook readers send: finished page views, searches that found nothing and page votes. Views and
 /// misses add up in memory per UTC day and go to the database every few minutes, at round end and at shutdown; votes
-/// are stored at once. Nothing records which player read which page: readers are only counted.
+/// are stored at once. With <see cref="WGGuidebookServerCVars.VisitLog"/> on, each counted view is also kept as a visit
+/// row with its player and goes in the same write, and visits older than
+/// <see cref="WGGuidebookServerCVars.VisitLogDays"/> are deleted once a day.
 /// </summary>
 public sealed class WGGuideSignalsSystem : EntitySystem
 {
     /// <summary>Most views a player may have counted in an hour.</summary>
     public const int ViewsPerHour = 300;
+
+    /// <summary>Most visits kept waiting for a write, as when the database is down; older ones are dropped first.</summary>
+    public const int MaxQueuedVisits = 20000;
+
+    private static readonly TimeSpan PruneInterval = TimeSpan.FromDays(1);
 
     /// <summary>Most different missed searches a player may have counted in an hour.</summary>
     public const int TermsPerHour = 20;
@@ -48,7 +55,9 @@ public sealed class WGGuideSignalsSystem : EntitySystem
     private readonly WGGuideRateLimiter _voteLimit = new(VotesPerMinute, TimeSpan.FromMinutes(1));
     private readonly Dictionary<NetUserId, (TimeSpan Start, HashSet<string> Terms)> _terms = new();
     private readonly HashSet<string> _lore = new();
+    private readonly List<WGGuideVisit> _visits = new();
     private TimeSpan _nextFlush;
+    private DateTime _nextPrune = DateTime.MinValue;
     private Task? _flushTask;
 
     public override void Initialize()
@@ -109,6 +118,7 @@ public sealed class WGGuideSignalsSystem : EntitySystem
     /// </summary>
     public int RecordViews(NetUserId user, IEnumerable<WGGuideView> views, DateTime time)
     {
+        var log = _cfg.GetCVar(WGGuidebookServerCVars.VisitLog);
         var counted = 0;
         foreach (var view in views)
         {
@@ -123,10 +133,37 @@ public sealed class WGGuideSignalsSystem : EntitySystem
                 break;
 
             _pages.Add(time, page, user.UserId, view.Seconds);
+            if (log)
+                QueueVisit(new WGGuideVisit(user.UserId, page, time - TimeSpan.FromSeconds(view.Seconds), view.Seconds));
+
             counted++;
         }
 
         return counted;
+    }
+
+    /// <summary>Visits waiting for the next write, oldest first.</summary>
+    public IReadOnlyList<WGGuideVisit> QueuedVisits => _visits;
+
+    /// <summary>
+    /// Deletes visits older than <see cref="WGGuidebookServerCVars.VisitLogDays"/> days before <paramref name="now"/> and
+    /// returns how many went. Does nothing when the setting is 0.
+    /// </summary>
+    public async Task<int> PruneVisitsAsync(DateTime now)
+    {
+        var days = _cfg.GetCVar(WGGuidebookServerCVars.VisitLogDays);
+        if (days <= 0)
+            return 0;
+
+        return await _db.PruneGuidebookVisitsAsync(now.AddDays(-days));
+    }
+
+    private void QueueVisit(WGGuideVisit visit)
+    {
+        if (_visits.Count >= MaxQueuedVisits)
+            _visits.RemoveAt(0);
+
+        _visits.Add(visit);
     }
 
     /// <summary>
@@ -219,6 +256,38 @@ public sealed class WGGuideSignalsSystem : EntitySystem
                 Log.Error($"Could not write the guidebook search misses for {day:yyyy-MM-dd}: {e}");
                 _misses.Return(day, counts);
             }
+        }
+
+        if (_visits.Count > 0)
+        {
+            var visits = new List<WGGuideVisit>(_visits);
+            _visits.Clear();
+            try
+            {
+                await _db.AddGuidebookVisitsAsync(visits);
+            }
+            catch (Exception e)
+            {
+                Log.Error($"Could not write {visits.Count} guidebook visits: {e}");
+                // Put them back ahead of any that arrived meanwhile, within the cap.
+                _visits.InsertRange(0, visits);
+                if (_visits.Count > MaxQueuedVisits)
+                    _visits.RemoveRange(0, _visits.Count - MaxQueuedVisits);
+            }
+        }
+
+        var now = DateTime.UtcNow;
+        if (now < _nextPrune)
+            return;
+
+        _nextPrune = now + PruneInterval;
+        try
+        {
+            await PruneVisitsAsync(now);
+        }
+        catch (Exception e)
+        {
+            Log.Error($"Could not delete old guidebook visits: {e}");
         }
     }
 
