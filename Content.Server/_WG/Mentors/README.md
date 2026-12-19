@@ -24,7 +24,7 @@ controls, never a ghost or an antagonist (the mark would tie that character to a
 plate in the card's footer band beside the Wolfgate mark (`WGMentorSigil`), and the crown plate over the head
 (`WGMentorIconSystem`, status icons `WGMentorIcon*`) unless the mentor turned it off in the mentor window
 (`wg.mentor.show_crown`). Only players who turn on "Show Mentor Icons" in Options > Wolfgate > Interface see the crown
-over heads (`wg.mentor.show_icons`, client-only, off by default). OOC and LOOC lines from an on-duty mentor carry the `[M]` tag before the name, never inside
+over heads (`wg.mentor.show_icons`, client-only, off by default). OOC and LOOC lines from an on-duty mentor carry an icon (`MentorIconTag`, Font Awesome) before the name, never inside
 the wrap's markup or words (`MentorChatTag`). The plates
 are drawn by `Tools/_WG/Mentors/gen_mentor_marks.py`: a low silver crown for Trainees, gold for Mentors, gold on an
 olive plate for Seniors.
@@ -154,6 +154,7 @@ Read and written through `ServerDbManager.Mentors.cs`.
 - [`Content.Client/_WG/Mentors/MentorApplicationsControl.cs`](../../../Content.Client/_WG/Mentors/MentorApplicationsControl.cs)
 - [`Content.Client/_WG/Mentors/MentorApplicationWindow.cs`](../../../Content.Client/_WG/Mentors/MentorApplicationWindow.cs)
 - [`Content.Client/_WG/Mentors/MentorBoardControl.cs`](../../../Content.Client/_WG/Mentors/MentorBoardControl.cs)
+- [`Content.Client/_WG/Mentors/MentorIconTag.cs`](../../../Content.Client/_WG/Mentors/MentorIconTag.cs)
 - [`Content.Client/_WG/Mentors/MentoringUIController.cs`](../../../Content.Client/_WG/Mentors/MentoringUIController.cs)
 - [`Content.Client/_WG/Mentors/MentoringWindow.cs`](../../../Content.Client/_WG/Mentors/MentoringWindow.cs)
 - [`Content.Client/_WG/Mentors/MentorStaffTab.cs`](../../../Content.Client/_WG/Mentors/MentorStaffTab.cs)
@@ -171,6 +172,7 @@ Read and written through `ServerDbManager.Mentors.cs`.
 - [`Content.IntegrationTests/Tests/_WG/Mentors/MentorBanTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Mentors/MentorBanTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Mentors/MentorChatTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Mentors/MentorChatTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Mentors/MentorDbTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Mentors/MentorDbTest.cs)
+- [`Content.IntegrationTests/Tests/_WG/Mentors/MentorIconTagTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Mentors/MentorIconTagTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Mentors/MentorMarksTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Mentors/MentorMarksTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Mentors/MentorReviewTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Mentors/MentorReviewTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Mentors/MentorRosterTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Mentors/MentorRosterTest.cs)

@@ -35,7 +35,6 @@ wg-mentor-examine = They are a Mentor.
 wg-examine-chip-mentor = Mentor
 wg-mentor-card-tooltip = This player is a Mentor. Ask them how the game works in Mentor Help (Shift+F1).
 wg-mentor-crown-option = Show My Mentor Crown
-wg-mentor-chat-tag = [M]
 
 guide-entry-wg-mentor-coc = Mentor Code of Conduct
 
@@ -102,6 +101,7 @@ guide-entry-wg-mentor-staff = Managing Mentors
 
 
 # DRAFT: not on the strings page yet; Moon to confirm or rewrite before the PR.
+wg-mentor-chat-icon-tooltip = Mentor on duty
 wg-mentor-cmd-not-on-roster = { $player } isn't a Mentor.
 wg-mentor-cmd-not-restorable = { $player } isn't suspended or inactive, or still has a ban in force.
 wg-mentor-cmd-grant-restore = { $player } is suspended or inactive. Use mentor restore to bring them back.

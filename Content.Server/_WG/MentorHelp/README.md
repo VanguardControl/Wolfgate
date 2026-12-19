@@ -36,6 +36,9 @@ the queue. In the queue, mentors claim, unclaim, take over with a note, hand a q
 and reply, and switch their duty. The menu button turns red when a reply, a new question or a notice arrives while
 the window is closed; only a hand-off from the ahelp (staff moving the player's question there, or a refused question
 the player sent from the ahelp) opens it. The window is kept when closed, so drafts and the selected ticket stay.
+What makes the sound also writes a chat line with an `[Open Question]` link (`MentorHelpUIController.Chat.cs`,
+`MentorHelpLinkTag`): in Mentor Chat for responders, in the Server channel for the player whose question it is. A
+question already on screen gets no line.
 
 Helping the player find answers:
 
@@ -131,6 +134,8 @@ tinted with the other buttons.
 - [`Content.Client/_WG/MentorHelp/BwoinkControl.MentorHelp.cs`](../../../Content.Client/_WG/MentorHelp/BwoinkControl.MentorHelp.cs)
 - [`Content.Client/_WG/MentorHelp/MentorGuideLinks.cs`](../../../Content.Client/_WG/MentorHelp/MentorGuideLinks.cs)
 - [`Content.Client/_WG/MentorHelp/MentorHelpAHelpHeader.cs`](../../../Content.Client/_WG/MentorHelp/MentorHelpAHelpHeader.cs)
+- [`Content.Client/_WG/MentorHelp/MentorHelpLinkTag.cs`](../../../Content.Client/_WG/MentorHelp/MentorHelpLinkTag.cs)
+- [`Content.Client/_WG/MentorHelp/MentorHelpUIController.Chat.cs`](../../../Content.Client/_WG/MentorHelp/MentorHelpUIController.Chat.cs)
 - [`Content.Client/_WG/MentorHelp/MentorHelpUIController.cs`](../../../Content.Client/_WG/MentorHelp/MentorHelpUIController.cs)
 - [`Content.Client/_WG/MentorHelp/MentorHelpWindow.cs`](../../../Content.Client/_WG/MentorHelp/MentorHelpWindow.cs)
 - [`Content.Client/_WG/MentorHelp/WGClientMentorHelpSystem.cs`](../../../Content.Client/_WG/MentorHelp/WGClientMentorHelpSystem.cs)
