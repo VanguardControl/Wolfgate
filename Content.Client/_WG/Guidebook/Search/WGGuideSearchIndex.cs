@@ -61,11 +61,23 @@ public sealed class WGGuideSearchDoc
         var headings = page.Headings;
         HeadingLower = new string[headings.Count];
         HeadingAt = new int[headings.Count];
+        for (var i = 0; i < headings.Count; i++)
+        {
+            HeadingLower[i] = WGGuideSearchIndex.Lower(WGGuidePageText.Plain(headings[i].Text));
+        }
+
+        var offsets = WGGuidePageText.HeadingOffsets(page.Text, out var length);
+        if (offsets.Count == headings.Count && length == Body.Length)
+        {
+            offsets.CopyTo(HeadingAt);
+            return;
+        }
+
+        // The page couldn't be cut at its headings: take the first place each one's text shows up after the last.
         var cursor = 0;
         for (var i = 0; i < headings.Count; i++)
         {
-            var text = WGGuideSearchIndex.Lower(WGGuidePageText.Plain(headings[i].Text));
-            HeadingLower[i] = text;
+            var text = HeadingLower[i];
             var at = text.Length == 0 ? -1 : BodyLower.IndexOf(text, cursor, StringComparison.Ordinal);
             if (at < 0)
             {
