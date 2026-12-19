@@ -274,6 +274,7 @@ public sealed partial class PricingSystem : EntitySystem
         }
 
         price = WgBargainPrice(uid, price); // WOLFGATE(ShipCommand): a bargain resells for no more than was paid
+        price *= WgBodyShare(uid); // WOLFGATE(BodySales): a whole body sells wholesale
 
         if (includeContents && TryComp<ContainerManagerComponent>(uid, out var containers))
         {
@@ -281,7 +282,7 @@ public sealed partial class PricingSystem : EntitySystem
             {
                 foreach (var ent in container.ContainedEntities)
                 {
-                    price += GetPrice(ent);
+                    price += GetPrice(ent) * WgBodyShare(uid, container); // WOLFGATE(BodySales): organs still in a body sell wholesale
                 }
             }
         }
@@ -322,6 +323,7 @@ public sealed partial class PricingSystem : EntitySystem
         }
 
         price = WgBargainPrice(uid, price); // WOLFGATE(ShipCommand): a bargain resells for no more than was paid
+        price *= WgBodyShare(uid); // WOLFGATE(BodySales): a whole body sells wholesale
 
         if (includeContents && TryComp<ContainerManagerComponent>(uid, out var containers))
         {
@@ -329,7 +331,7 @@ public sealed partial class PricingSystem : EntitySystem
             {
                 foreach (var ent in container.ContainedEntities)
                 {
-                    price += GetPriceWithVendingDiscount(ent, currentGrid);
+                    price += GetPriceWithVendingDiscount(ent, currentGrid) * WgBodyShare(uid, container); // WOLFGATE(BodySales): organs still in a body sell wholesale
                 }
             }
         }
@@ -358,7 +360,7 @@ public sealed partial class PricingSystem : EntitySystem
             {
                 foreach (var ent in container.ContainedEntities)
                 {
-                    price += GetPriceConditional(ent, true, predicate);
+                    price += GetPriceConditional(ent, true, predicate) * WgBodyShare(uid, container); // WOLFGATE(BodySales): organs still in a body sell wholesale
                 }
             }
         }
