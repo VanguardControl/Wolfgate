@@ -99,6 +99,16 @@ public sealed partial class WGGuidebookWindow
             _searchDirty = true;
         };
         TreeRebuilt += () => _searchDirty = true;
+
+        // A query still waiting to run would put its results over the page just opened.
+        PageShown += (_, _, _) => DropSearchWait();
+        HomeShown += DropSearchWait;
+    }
+
+    private void DropSearchWait()
+    {
+        _searchWait = null;
+        _searchMissWait = null;
     }
 
     /// <summary>Runs a query now, as if typed into the search box, and shows its results.</summary>

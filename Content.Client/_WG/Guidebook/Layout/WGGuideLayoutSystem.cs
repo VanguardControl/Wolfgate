@@ -32,7 +32,8 @@ public sealed class WGGuideLayoutSystem : EntitySystem
 
     private readonly Dictionary<string, SpriteSpecifier?> _icons = new();
     private readonly Queue<(WGGuidebookTree Tree, GuideEntry Entry)> _pending = new();
-    private readonly HashSet<string> _queued = new();
+    // By tree, so a window built while another's rows are still queued gets its own icons.
+    private readonly HashSet<(WGGuidebookTree Tree, string Id)> _queued = new();
     private Dictionary<string, string>? _helpers;
 
     public override void Initialize()
@@ -114,7 +115,7 @@ public sealed class WGGuideLayoutSystem : EntitySystem
             return icon;
         }
 
-        if (_queued.Add(entry.Id))
+        if (_queued.Add((tree, entry.Id)))
             _pending.Enqueue((tree, entry));
 
         return null;
@@ -149,7 +150,7 @@ public sealed class WGGuideLayoutSystem : EntitySystem
 
         for (var i = 0; i < IconsPerFrame && _pending.TryDequeue(out var next); i++)
         {
-            _queued.Remove(next.Entry.Id);
+            _queued.Remove((next.Tree, next.Entry.Id));
             if (Resolve(next.Tree, next.Entry) is not { } icon)
                 continue;
 

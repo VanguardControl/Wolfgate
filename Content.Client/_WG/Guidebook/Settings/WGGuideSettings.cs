@@ -1,4 +1,5 @@
 using System.Linq;
+using Content.Client._WG.Guidebook.Layout;
 using Content.Client._WG.Guidebook.UI;
 using Content.Client._WG.LoreBook;
 using Content.Client.UserInterface.Systems.Info;
@@ -105,8 +106,8 @@ public static class WGGuideSettings
     }
 
     /// <summary>
-    /// The top-level sections of the whole book in stock order, without lore or single rules. The window's own list
-    /// (<c>WGGuidebookWindow.SectionRoots</c>) also follows any layout; this one is for when no window has been built.
+    /// The top-level sections of the whole book in stock order, without lore, single rules or entries a layout hides:
+    /// the same list as the window's own (<c>WGGuidebookWindow.SectionRoots</c>), for when no window has been built.
     /// </summary>
     public static List<ProtoId<GuideEntryPrototype>> StockSections(
         IPrototypeManager prototypes,
@@ -117,7 +118,13 @@ public static class WGGuideSettings
             .Where(e => !lore.IsLore(e.ID))
             .ToDictionary(e => new ProtoId<GuideEntryPrototype>(e.ID), e => (GuideEntry) e);
         var coreRule = ui.GetUIController<InfoUIController>().GetCoreRuleEntry().ID;
-        return WGGuideTreeShape.FromChildren(entries).Roots
+        var shape = WGGuideTreeShape.FromChildren(entries);
+        foreach (var layout in prototypes.EnumeratePrototypes<WGGuideLayoutPrototype>().OrderBy(l => l.ID, StringComparer.Ordinal))
+        {
+            WGGuideLayoutSystem.Apply(shape, layout);
+        }
+
+        return shape.Roots
             .Where(id => !entries[id].RuleEntry || id.Id == coreRule)
             .ToList();
     }
