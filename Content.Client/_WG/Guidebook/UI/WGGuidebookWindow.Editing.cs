@@ -9,7 +9,7 @@ namespace Content.Client._WG.Guidebook.UI;
 
 public sealed partial class WGGuidebookWindow
 {
-    [Dependency] private IConfigurationManager _editingCfg = default!;
+    private IConfigurationManager _editingCfg => _cfg;
 
     private readonly BoxContainer _editingMeta = new()
     {

@@ -329,7 +329,7 @@ public sealed class WGGuideEditorWindow : FancyWindow
             {
                 var caption = _proto.TryIndex<EntityPrototype>(id, out var proto) ? proto.Name.Replace("\"", "'") : id;
                 Apply(WGGuideEditorMarkup.Insert(Text, start, end,
-                    string.Concat("<Box>\n  <GuideEntityEmbed Entity=\"", id, "\" Caption=\"", caption, "\"/>\n</Box>")));
+                    string.Concat(new[] { "<Box>\n  <GuideEntityEmbed Entity=\"", id, "\" Caption=\"", caption, "\"/>\n</Box>" })));
             });
     }
 

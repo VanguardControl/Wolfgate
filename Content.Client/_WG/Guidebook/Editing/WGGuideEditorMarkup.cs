@@ -26,7 +26,7 @@ public static class WGGuideEditorMarkup
     {
         (start, end) = Order(text, start, end);
         var inner = end > start ? text.Substring(start, end - start) : placeholder;
-        var result = string.Concat(text.Substring(0, start), open, inner, close, text.Substring(end));
+        var result = string.Concat(new[] { text.Substring(0, start), open, inner, close, text.Substring(end) });
         var innerStart = start + open.Length;
         return new WGGuideMarkupEdit(result, innerStart, innerStart + inner.Length);
     }
@@ -42,7 +42,7 @@ public static class WGGuideEditorMarkup
         var indented = "  " + inner.TrimEnd('\n').Replace("\n", "\n  ");
         var before = start > 0 && text[start - 1] != '\n' ? "\n" : string.Empty;
         var after = end < text.Length && text[end] != '\n' ? "\n" : string.Empty;
-        var block = string.Concat(before, open, "\n", indented, "\n", close, after);
+        var block = string.Concat(new[] { before, open, "\n", indented, "\n", close, after });
         var result = string.Concat(text.Substring(0, start), block, text.Substring(end));
         var innerStart = start + before.Length + open.Length + 1;
         return new WGGuideMarkupEdit(result, innerStart, innerStart + indented.Length);
@@ -101,7 +101,7 @@ public static class WGGuideEditorMarkup
     /// <summary>A text link's markup, with the quotes in its label and target taken out.</summary>
     public static string TextLink(string label, string target)
     {
-        return string.Concat("[textlink=\"", label.Replace("\"", "'"), "\" link=\"", target.Replace("\"", string.Empty), "\"]");
+        return string.Concat(new[] { "[textlink=\"", label.Replace("\"", "'"), "\" link=\"", target.Replace("\"", string.Empty), "\"]" });
     }
 
     /// <summary>
