@@ -99,6 +99,7 @@ The page filter for `filterEnabled` pages is core's own private `FilterBox`.
 | `TreeRebuilt` | `Action` | after the tree is built again and the open page reselected |
 | `WindowOpened` | `Action` | when the window opens from closed |
 | `WindowClosed` | `Action` | when it closes |
+| `WindowDisposed` | `Action` | once, when the window is disposed; drop outside subscriptions here |
 | `RecentChanged` | `Action` | when `Recent` changes |
 | `HistoryChanged` | `Action` | when the back or forward stacks change |
 

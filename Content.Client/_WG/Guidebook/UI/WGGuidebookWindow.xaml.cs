@@ -75,6 +75,9 @@ public sealed partial class WGGuidebookWindow : FancyWindow, ILinkClickHandler
     /// <summary>Raised when the window closes.</summary>
     public event Action? WindowClosed;
 
+    /// <summary>Raised once when the window is disposed, for feature partials to drop their outside subscriptions.</summary>
+    public event Action? WindowDisposed;
+
     public WGGuidebookWindow()
     {
         RobustXamlLoader.Load(this);
@@ -417,7 +420,10 @@ public sealed partial class WGGuidebookWindow : FancyWindow, ILinkClickHandler
     protected override void Dispose(bool disposing)
     {
         base.Dispose(disposing);
-        if (disposing)
-            _pages.Invalidated -= OnPagesInvalidated;
+        if (!disposing)
+            return;
+
+        _pages.Invalidated -= OnPagesInvalidated;
+        WindowDisposed?.Invoke();
     }
 }
