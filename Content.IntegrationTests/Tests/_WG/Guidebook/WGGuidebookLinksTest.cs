@@ -315,7 +315,7 @@ public sealed class WGGuidebookLinksTest
                 var page = pages.Get(prototypes.Index<GuideEntryPrototype>(id));
                 var plain = new Document();
                 var plainParsed = parser.TryAddMarkup(plain, page.Text) && Errors(plain).Count == 0;
-                plain.Dispose();
+                WGGuidePageControls.DeleteEmbeddedEntities(plain, client.EntMan);
                 if (!plainParsed)
                     return;
 
@@ -328,7 +328,7 @@ public sealed class WGGuidebookLinksTest
                 if (!parser.TryAddMarkup(document, filtered) || Errors(document).Count > 0)
                     failures.Add($"{id} stops parsing once page titles are linked.");
 
-                document.Dispose();
+                WGGuidePageControls.DeleteEmbeddedEntities(document, client.EntMan);
             });
 
             await client.WaitRunTicks(1);

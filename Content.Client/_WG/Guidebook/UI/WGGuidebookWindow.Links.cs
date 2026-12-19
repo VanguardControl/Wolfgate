@@ -452,7 +452,7 @@ public sealed partial class WGGuidebookWindow
 
     private void OnAutoLinksChanged(bool enabled)
     {
-        if (Disposed)
+        if (IsShutDown)
         {
             _linksCfg.UnsubValueChanged(WGGuidebookSettingsCVars.AutoLinks, OnAutoLinksChanged);
             return;
