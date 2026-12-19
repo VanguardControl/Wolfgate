@@ -15,7 +15,7 @@ namespace Content.Client._WG.Guidebook.UI;
 /// Builds the guidebook's contents into a <see cref="FancyTree"/>. The tree's shape, row icons and which entries show
 /// are hooks other features set: <see cref="AddShaper"/>, <see cref="IconFor"/>, <see cref="Visibility"/>.
 /// </summary>
-public sealed class WGGuidebookTree
+public sealed partial class WGGuidebookTree
 {
     [Dependency] private IEntityManager _entMan = default!;
     [Dependency] private IUserInterfaceManager _ui = default!;

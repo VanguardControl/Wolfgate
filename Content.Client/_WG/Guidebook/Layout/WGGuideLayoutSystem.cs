@@ -19,7 +19,7 @@ namespace Content.Client._WG.Guidebook.Layout;
 /// rules under the core ruleset, and finds each row's icon. Icons that need a page read are found a few rows per frame
 /// and kept.
 /// </summary>
-public sealed class WGGuideLayoutSystem : EntitySystem
+public sealed partial class WGGuideLayoutSystem : EntitySystem
 {
     [Dependency] private IComponentFactory _factory = default!;
     [Dependency] private IPrototypeManager _proto = default!;
@@ -30,6 +30,7 @@ public sealed class WGGuideLayoutSystem : EntitySystem
     /// <summary>How many icons are looked up per frame.</summary>
     private const int IconsPerFrame = 12;
 
+    // Each entry's own icon, or null for none. A section's icon is never kept: it depends on the tree asking.
     private readonly Dictionary<string, SpriteSpecifier?> _icons = new();
     private readonly Queue<(WGGuidebookTree Tree, GuideEntry Entry)> _pending = new();
     // By tree, so a window built while another's rows are still queued gets its own icons.
@@ -101,13 +102,14 @@ public sealed class WGGuideLayoutSystem : EntitySystem
     }
 
     /// <summary>
-    /// The icon for a row in a tree: the entry's own, a layout's, or one found before. Otherwise the row is queued, its
-    /// icon looked up over the next frames and added to the row, and null returned for now.
+    /// The icon for a row in a tree: the entry's own, a layout's, or one found before, else its section's in this tree
+    /// once the entry is known to have none. Otherwise the row is queued, its icon looked up over the next frames and
+    /// added to the row, and null returned for now.
     /// </summary>
     public SpriteSpecifier? IconFor(WGGuidebookTree tree, GuideEntry entry)
     {
         if (_icons.TryGetValue(entry.Id, out var known))
-            return known;
+            return known ?? AncestorIcon(tree, entry.Id);
 
         if (ExplicitIcon(entry.Id, entry) is { } icon)
         {
@@ -123,16 +125,18 @@ public sealed class WGGuideLayoutSystem : EntitySystem
 
     /// <summary>
     /// Works out an entry's icon now: its own or a layout's, then the first entity its page shows, then an entity whose
-    /// guidebook help opens it, then the nearest ancestor in the tree with an icon of its own. Kept once found.
+    /// guidebook help opens it, then the nearest ancestor in the tree with an icon of its own. Only the first three are
+    /// kept; the ancestor is found again for each tree.
     /// </summary>
     public SpriteSpecifier? Resolve(WGGuidebookTree? tree, GuideEntry entry)
     {
-        if (_icons.TryGetValue(entry.Id, out var known))
-            return known;
+        if (!_icons.TryGetValue(entry.Id, out var own))
+        {
+            own = ExplicitIcon(entry.Id, entry) ?? EmbedIcon(entry) ?? HelperIcon(entry.Id);
+            _icons[entry.Id] = own;
+        }
 
-        var icon = ExplicitIcon(entry.Id, entry) ?? EmbedIcon(entry) ?? HelperIcon(entry.Id) ?? AncestorIcon(tree, entry.Id);
-        _icons[entry.Id] = icon;
-        return icon;
+        return own ?? AncestorIcon(tree, entry.Id);
     }
 
     /// <summary>Forgets every icon found, so the next build looks them up again.</summary>

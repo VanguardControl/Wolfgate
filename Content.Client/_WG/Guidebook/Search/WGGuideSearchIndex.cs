@@ -120,7 +120,7 @@ public sealed record WGGuideSearchResult(
 /// Full-text search over guide pages. Built once over a set of entries; each query scans every page, which is fast
 /// enough for a few hundred pages. Every query word must match somewhere, case ignored.
 /// </summary>
-public sealed class WGGuideSearchIndex
+public sealed partial class WGGuideSearchIndex
 {
     [Dependency] private IComponentFactory _factory = default!;
     [Dependency] private IEntityManager _entMan = default!;
