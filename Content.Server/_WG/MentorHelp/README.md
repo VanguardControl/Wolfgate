@@ -64,7 +64,7 @@ With the Admin Help:
   (`AHelpUIController.MentorHelp.cs`, `MentorHelpUIController.AskFromAHelp`).
 - Staff: **Convert to MH** opens a ticket from the player's last ahelp line, tells both sides (a staff notice
   stored with the ahelp ticket) and resolves the ahelp ticket; only staff who may answer that ahelp can, and a refusal
-  says why in the ahelp. **Mentor Help** opens the queue. Mentors get `(Mentor)` and players with an open question `?` before
+  says why in the ahelp. **MH Queue** opens the queue. Mentors get `(Mentor)` and players with an open question `?` before
   their name. On the ticket panel these sit among the ticket buttons, the marks in the ticket rows (spelled out on
   hover and in the player card; `AHelpTicketsControl.MentorHelp.cs`); with `wg.ahelp.tickets_panel` off, in the
   older panel and its player list (`BwoinkControl.MentorHelp.cs`).
