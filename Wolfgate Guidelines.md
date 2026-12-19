@@ -1,6 +1,6 @@
 # Wolfgate Guidelines
 
-Wolfgate is its own project. It started from Monolith's code and doesn't follow or merge from Monolith any more. Code outside `_WG` is inherited from Space Station 14, Monolith and the forks under them, and keeps their licenses and credits. These rules keep each of our features in one place, so you can find everything a feature adds or changes.
+Wolfgate is its own project, built from Monolith's code. These rules keep each feature in one place, so you can find everything it adds or changes.
 
 ## 1. Put your stuff in `_WG`
 
@@ -21,13 +21,10 @@ Every feature is a module with a PascalCase name (`Traders`, `ShipPa`, `Tether`)
 - New feature, new module. No loose files sitting directly in a `_WG` folder.
 - Namespaces follow the folder (`Content.Server._WG.Traders`).
 - Stuff ported from another fork can keep that fork's folder (`_HL`, `_Floof`, ...).
-- Fork folders we already have (`_Mono`, `_NF`, `_DV`, ...) keep their names, namespaces and IDs.
 
 ## 2. Mark anything you touch outside `_WG`
 
 If you edit a file outside `_WG`, mark it with the module it's for.
-
-We set these markers up to keep Monolith merges easy, and we don't merge from Monolith any more. The rule is being narrowed to files under the Starlight License or MPL-2.0, where a marker shows which lines are ours and under the AGPL. CI still checks every file outside `_WG` until that change lands, so keep marking edits until then. Markers already in the tree stay.
 
 One line:
 
@@ -56,7 +53,7 @@ Keep a feature's code in its module. Try these in order:
 2. A partial class in `_WG`
 3. A marked edit
 
-You can reformat, reorder or delete code outside `_WG` when your change needs it. CI counts every changed line as an edit, so put a reformat inside a marked block, and leave a marker in a file you only deleted lines from.
+Every changed line outside `_WG` needs a marker, reformatted lines included. If you only delete lines from a file, leave a marker in it.
 
 ## 3. Give your module a README
 
@@ -104,7 +101,7 @@ CI fails if the docs are stale or an edit outside `_WG` has no marker, and it pr
 
 ## 4. Check it doesn't already exist
 
-Before building something, grep for it. The Space Station 14 code we inherited or one of the fork layers (`_NF`, `_Mono`, `_DV`, `_CE`, `_Goobstation`) might already have it. If you're porting from another fork, check the systems it depends on exist here too. HardLight especially has renames that will bite you. Monolith counts as another fork now: anything newer from it comes in as a port, not a merge.
+Before building something, grep for it. Space Station 14 itself or one of the fork layers (`_NF`, `_Mono`, `_DV`, `_CE`, `_Goobstation`) might already have it. If you're porting from another fork, check the systems it depends on exist here too. HardLight especially has renames that will bite you.
 
 Porting also means checking the license. Code under MIT, MPL-2.0, AGPL, GPL-3.0 or GPL-2.0-or-later, or the Starlight License, is fine. Code under GPL-2.0-only, a non-commercial license or no license at all isn't, so ask first. Name the original author, the source PR and the license in the module README, keep each asset's `license` and `copyright` in its `meta.json`, and add a `Co-authored-by:` line for the original author. Never strip an existing SPDX header or copyright line. AGENTS.md has the full list.
 
@@ -114,7 +111,7 @@ Porting also means checking the license. Code under MIT, MPL-2.0, AGPL, GPL-3.0 
 - Short comments. A one line `/// <summary>` on types and public stuff, and a `//` only where it isn't obvious.
 - `[Dependency] private X _x = default!;` with no `readonly`.
 - No hard-coded player text. Everything goes through Fluent in `Resources/Locale/en-US/_WG`.
-- Prototype IDs start with `WG` (`WGTractorBeamEmitter`), unless you're overriding an inherited ID or porting.
+- Prototype IDs start with `WG` (`WGTractorBeamEmitter`), unless you're overriding an existing ID or porting.
 - Renaming an entity ID needs a `Resources/migration.yml` entry.
 - `Content.Server/_WG/SafetyDepositBox` is a good example to copy from.
 
