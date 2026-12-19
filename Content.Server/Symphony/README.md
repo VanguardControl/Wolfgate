@@ -32,7 +32,7 @@ The hooks for the SSymphony panel. It is the one module outside `_WG`: its files
   (tick times, entities, memory, network) and how long ago the last tick ran, and `GET /symphony/perf/detail` the tables
   of what the time and the entities go to. Neither waits for the main thread, so both answer during a stall. Laid out
   in the [PerfProbe module](../_WG/PerfProbe/README.md).
-- Guidebook (contract version 26), all GET and read-only: `/symphony/guidebook/stats?from=YYYY-MM-DD&to=YYYY-MM-DD&page=Id`
+- Guidebook (contract version 27; 26 is the mentor roster on the Mentor pull requests), all GET and read-only: `/symphony/guidebook/stats?from=YYYY-MM-DD&to=YYYY-MM-DD&page=Id`
   answers each page's views, unique players and reading seconds per UTC day (`page` optional);
   `/symphony/guidebook/ratings?page=Id` answers Yes and No votes per page and text hash, with the No reasons counted
   (keep the hash that matches the page as it reads now); `/symphony/guidebook/misses?from=...&to=...&limit=50` answers
@@ -70,6 +70,7 @@ ticket table, the feedback table, the census tables, the guidebook tables or any
 - [`Content.Server/Symphony/SymphonyCommandsSystem.cs`](SymphonyCommandsSystem.cs)
 - [`Content.Server/Symphony/SymphonyCVarsSystem.cs`](SymphonyCVarsSystem.cs)
 - [`Content.Server/Symphony/SymphonyFeedbackSystem.cs`](SymphonyFeedbackSystem.cs)
+- [`Content.Server/Symphony/SymphonyGuidebookSystem.cs`](SymphonyGuidebookSystem.cs)
 - [`Content.Server/Symphony/SymphonyHubSystem.cs`](SymphonyHubSystem.cs)
 - [`Content.Server/Symphony/SymphonyInvestigateSystem.cs`](SymphonyInvestigateSystem.cs)
 - [`Content.Server/Symphony/SymphonyLinkTickets.cs`](SymphonyLinkTickets.cs)
