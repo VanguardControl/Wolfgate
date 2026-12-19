@@ -181,23 +181,34 @@ described where they land.
 
 ### Client
 
+- [`Content.Client/_WG/Guidebook/Glossary/WGGlossary.cs`](../../../Content.Client/_WG/Guidebook/Glossary/WGGlossary.cs)
+- [`Content.Client/_WG/Guidebook/Glossary/WGGlossaryFilter.cs`](../../../Content.Client/_WG/Guidebook/Glossary/WGGlossaryFilter.cs)
+- [`Content.Client/_WG/Guidebook/Glossary/WGTermTag.cs`](../../../Content.Client/_WG/Guidebook/Glossary/WGTermTag.cs)
 - [`Content.Client/_WG/Guidebook/GuidebookUIController.Guidebook.cs`](../../../Content.Client/_WG/Guidebook/GuidebookUIController.Guidebook.cs)
 - [`Content.Client/_WG/Guidebook/Layout/WGGuideLayoutSystem.cs`](../../../Content.Client/_WG/Guidebook/Layout/WGGuideLayoutSystem.cs)
+- [`Content.Client/_WG/Guidebook/Links/WGGuideLinkIndex.cs`](../../../Content.Client/_WG/Guidebook/Links/WGGuideLinkIndex.cs)
+- [`Content.Client/_WG/Guidebook/Links/WGGuideLinkPreview.cs`](../../../Content.Client/_WG/Guidebook/Links/WGGuideLinkPreview.cs)
 - [`Content.Client/_WG/Guidebook/Search/WGGuideSearchIndex.cs`](../../../Content.Client/_WG/Guidebook/Search/WGGuideSearchIndex.cs)
 - [`Content.Client/_WG/Guidebook/Settings/WGGuideHelpKeySystem.cs`](../../../Content.Client/_WG/Guidebook/Settings/WGGuideHelpKeySystem.cs)
 - [`Content.Client/_WG/Guidebook/Settings/WGGuideHiddenSectionsOption.cs`](../../../Content.Client/_WG/Guidebook/Settings/WGGuideHiddenSectionsOption.cs)
 - [`Content.Client/_WG/Guidebook/Settings/WGGuideSettings.cs`](../../../Content.Client/_WG/Guidebook/Settings/WGGuideSettings.cs)
+- [`Content.Client/_WG/Guidebook/Tags/Callout.cs`](../../../Content.Client/_WG/Guidebook/Tags/Callout.cs)
+- [`Content.Client/_WG/Guidebook/Tags/Collapsible.cs`](../../../Content.Client/_WG/Guidebook/Tags/Collapsible.cs)
+- [`Content.Client/_WG/Guidebook/Tags/GuideImage.cs`](../../../Content.Client/_WG/Guidebook/Tags/GuideImage.cs)
+- [`Content.Client/_WG/Guidebook/Tags/Steps.cs`](../../../Content.Client/_WG/Guidebook/Tags/Steps.cs)
 - [`Content.Client/_WG/Guidebook/UI/WGGuidebookTree.cs`](../../../Content.Client/_WG/Guidebook/UI/WGGuidebookTree.cs)
 - [`Content.Client/_WG/Guidebook/UI/WGGuidebookWindow.ContextHelp.cs`](../../../Content.Client/_WG/Guidebook/UI/WGGuidebookWindow.ContextHelp.cs)
 - [`Content.Client/_WG/Guidebook/UI/WGGuidebookWindow.History.cs`](../../../Content.Client/_WG/Guidebook/UI/WGGuidebookWindow.History.cs)
 - [`Content.Client/_WG/Guidebook/UI/WGGuidebookWindow.Home.cs`](../../../Content.Client/_WG/Guidebook/UI/WGGuidebookWindow.Home.cs)
 - [`Content.Client/_WG/Guidebook/UI/WGGuidebookWindow.Layout.cs`](../../../Content.Client/_WG/Guidebook/UI/WGGuidebookWindow.Layout.cs)
+- [`Content.Client/_WG/Guidebook/UI/WGGuidebookWindow.Links.cs`](../../../Content.Client/_WG/Guidebook/UI/WGGuidebookWindow.Links.cs)
 - [`Content.Client/_WG/Guidebook/UI/WGGuidebookWindow.Outline.cs`](../../../Content.Client/_WG/Guidebook/UI/WGGuidebookWindow.Outline.cs)
 - [`Content.Client/_WG/Guidebook/UI/WGGuidebookWindow.Search.cs`](../../../Content.Client/_WG/Guidebook/UI/WGGuidebookWindow.Search.cs)
 - [`Content.Client/_WG/Guidebook/UI/WGGuidebookWindow.Settings.cs`](../../../Content.Client/_WG/Guidebook/UI/WGGuidebookWindow.Settings.cs)
 - [`Content.Client/_WG/Guidebook/UI/WGGuidebookWindow.xaml`](../../../Content.Client/_WG/Guidebook/UI/WGGuidebookWindow.xaml)
 - [`Content.Client/_WG/Guidebook/UI/WGGuidebookWindow.xaml.cs`](../../../Content.Client/_WG/Guidebook/UI/WGGuidebookWindow.xaml.cs)
 - [`Content.Client/_WG/Guidebook/UI/WGGuideChecklist.cs`](../../../Content.Client/_WG/Guidebook/UI/WGGuideChecklist.cs)
+- [`Content.Client/_WG/Guidebook/UI/WGGuideFooterLink.cs`](../../../Content.Client/_WG/Guidebook/UI/WGGuideFooterLink.cs)
 - [`Content.Client/_WG/Guidebook/UI/WGGuideHomeTile.cs`](../../../Content.Client/_WG/Guidebook/UI/WGGuideHomeTile.cs)
 - [`Content.Client/_WG/Guidebook/UI/WGGuideSearchRow.cs`](../../../Content.Client/_WG/Guidebook/UI/WGGuideSearchRow.cs)
 - [`Content.Client/_WG/Guidebook/UI/WGGuideSearchTicker.cs`](../../../Content.Client/_WG/Guidebook/UI/WGGuideSearchTicker.cs)
@@ -211,32 +222,41 @@ described where they land.
 
 - [`Content.IntegrationTests/Tests/_WG/Guidebook/WGGuidebookCoreTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Guidebook/WGGuidebookCoreTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Guidebook/WGGuidebookLayoutTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Guidebook/WGGuidebookLayoutTest.cs)
+- [`Content.IntegrationTests/Tests/_WG/Guidebook/WGGuidebookLinksTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Guidebook/WGGuidebookLinksTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Guidebook/WGGuidebookSearchTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Guidebook/WGGuidebookSearchTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Guidebook/WGGuidebookSettingsTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Guidebook/WGGuidebookSettingsTest.cs)
 
 ### Prototypes
 
 - [`Resources/Prototypes/_WG/Guidebook/checklist.yml`](../../../Resources/Prototypes/_WG/Guidebook/checklist.yml)
+- [`Resources/Prototypes/_WG/Guidebook/glossary.yml`](../../../Resources/Prototypes/_WG/Guidebook/glossary.yml)
 - [`Resources/Prototypes/_WG/Guidebook/layout.yml`](../../../Resources/Prototypes/_WG/Guidebook/layout.yml)
 - [`Resources/Prototypes/_WG/Guidebook/sections.yml`](../../../Resources/Prototypes/_WG/Guidebook/sections.yml)
+- [`Resources/Prototypes/_WG/Guidebook/writing.yml`](../../../Resources/Prototypes/_WG/Guidebook/writing.yml)
 
 ### Localization
 
 - [`Resources/Locale/en-US/_WG/Guidebook/guide-names.ftl`](../../../Resources/Locale/en-US/_WG/Guidebook/guide-names.ftl)
 - [`Resources/Locale/en-US/_WG/Guidebook/guidebook.ftl`](../../../Resources/Locale/en-US/_WG/Guidebook/guidebook.ftl)
 - [`Resources/Locale/en-US/_WG/Guidebook/layout.ftl`](../../../Resources/Locale/en-US/_WG/Guidebook/layout.ftl)
+- [`Resources/Locale/en-US/_WG/Guidebook/links.ftl`](../../../Resources/Locale/en-US/_WG/Guidebook/links.ftl)
 - [`Resources/Locale/en-US/_WG/Guidebook/search.ftl`](../../../Resources/Locale/en-US/_WG/Guidebook/search.ftl)
 - [`Resources/Locale/en-US/_WG/Guidebook/settings.ftl`](../../../Resources/Locale/en-US/_WG/Guidebook/settings.ftl)
 
 ### Guidebook
 
+- [`Resources/ServerInfo/_WG/Guidebook/Glossary.xml`](../../../Resources/ServerInfo/_WG/Guidebook/Glossary.xml)
 - [`Resources/ServerInfo/_WG/Guidebook/Sections/Character.xml`](../../../Resources/ServerInfo/_WG/Guidebook/Sections/Character.xml)
 - [`Resources/ServerInfo/_WG/Guidebook/Sections/Combat.xml`](../../../Resources/ServerInfo/_WG/Guidebook/Sections/Combat.xml)
 - [`Resources/ServerInfo/_WG/Guidebook/Sections/Earning.xml`](../../../Resources/ServerInfo/_WG/Guidebook/Sections/Earning.xml)
 - [`Resources/ServerInfo/_WG/Guidebook/Sections/Ships.xml`](../../../Resources/ServerInfo/_WG/Guidebook/Sections/Ships.xml)
+- [`Resources/ServerInfo/_WG/Guidebook/WritingPages.xml`](../../../Resources/ServerInfo/_WG/Guidebook/WritingPages.xml)
 
 ## Non-modular edits
 
+- [`Content.Client/Guidebook/Richtext/TextLinkTag.cs`](../../../Content.Client/Guidebook/Richtext/TextLinkTag.cs)
+  - supplies a link's hover preview: the label and its link target
+  - hover preview of the linked page
 - [`Content.Client/Input/ContentContexts.cs`](../../../Content.Client/Input/ContentContexts.cs): opens the guide for the hovered or held thing
 - [`Content.Client/Options/UI/Tabs/KeyRebindTab.xaml.cs`](../../../Content.Client/Options/UI/Tabs/KeyRebindTab.xaml.cs): opens the guide for the hovered or held thing
 - [`Content.Client/UserInterface/Systems/Guidebook/GuidebookUIController.cs`](../../../Content.Client/UserInterface/Systems/Guidebook/GuidebookUIController.cs)
