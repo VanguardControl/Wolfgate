@@ -183,7 +183,7 @@ public sealed class WGGuidebookEditingTest
                 Is.EqualTo("wg-guidebook-edit-error-markup-unknown"));
         });
 
-        await using var pair = await PoolManager.GetServerClient();
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings { Connected = true });
         var serverRes = pair.Server.ResolveDependency<IResourceManager>();
         var serverProto = pair.Server.ResolveDependency<IPrototypeManager>();
         await pair.Server.WaitAssertion(() =>
