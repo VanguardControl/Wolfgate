@@ -171,17 +171,35 @@ described where they land.
 
 ## Files
 
+### Server
+
+- [`Content.Server/_WG/Guidebook/Account/WGGuideAccountSerializer.cs`](Account/WGGuideAccountSerializer.cs)
+- [`Content.Server/_WG/Guidebook/Account/WGGuidebookAccountSystem.cs`](Account/WGGuidebookAccountSystem.cs)
+- [`Content.Server/_WG/Guidebook/ServerDbBase.Guidebook.cs`](ServerDbBase.Guidebook.cs)
+- [`Content.Server/_WG/Guidebook/ServerDbManager.Guidebook.cs`](ServerDbManager.Guidebook.cs)
+- [`Content.Server/_WG/Guidebook/Signals/WGGuideMissTally.cs`](Signals/WGGuideMissTally.cs)
+- [`Content.Server/_WG/Guidebook/Signals/WGGuidePageTally.cs`](Signals/WGGuidePageTally.cs)
+- [`Content.Server/_WG/Guidebook/Signals/WGGuideRateLimiter.cs`](Signals/WGGuideRateLimiter.cs)
+- [`Content.Server/_WG/Guidebook/Signals/WGGuideSignalsSystem.cs`](Signals/WGGuideSignalsSystem.cs)
+- [`Content.Server/_WG/Guidebook/WGGuidebookDbRecords.cs`](WGGuidebookDbRecords.cs)
+
 ### Shared
 
-- [`Content.Shared/_WG/Guidebook/GuideEntry.Guidebook.cs`](GuideEntry.Guidebook.cs)
-- [`Content.Shared/_WG/Guidebook/WGGuidebookCVars.cs`](WGGuidebookCVars.cs)
-- [`Content.Shared/_WG/Guidebook/WGGuidebookKeys.cs`](WGGuidebookKeys.cs)
-- [`Content.Shared/_WG/Guidebook/WGGuidebookSettingsCVars.cs`](WGGuidebookSettingsCVars.cs)
-- [`Content.Shared/_WG/Guidebook/WGGuideChecklistPrototype.cs`](WGGuideChecklistPrototype.cs)
-- [`Content.Shared/_WG/Guidebook/WGGuideLayoutPrototype.cs`](WGGuideLayoutPrototype.cs)
+- [`Content.Shared/_WG/Guidebook/Account/WGGuideAccountData.cs`](../../../Content.Shared/_WG/Guidebook/Account/WGGuideAccountData.cs)
+- [`Content.Shared/_WG/Guidebook/Account/WGGuideAccountEvents.cs`](../../../Content.Shared/_WG/Guidebook/Account/WGGuideAccountEvents.cs)
+- [`Content.Shared/_WG/Guidebook/GuideEntry.Guidebook.cs`](../../../Content.Shared/_WG/Guidebook/GuideEntry.Guidebook.cs)
+- [`Content.Shared/_WG/Guidebook/Signals/WGGuideSignalMessages.cs`](../../../Content.Shared/_WG/Guidebook/Signals/WGGuideSignalMessages.cs)
+- [`Content.Shared/_WG/Guidebook/Signals/WGGuideSignalRules.cs`](../../../Content.Shared/_WG/Guidebook/Signals/WGGuideSignalRules.cs)
+- [`Content.Shared/_WG/Guidebook/WGGuidebookCVars.cs`](../../../Content.Shared/_WG/Guidebook/WGGuidebookCVars.cs)
+- [`Content.Shared/_WG/Guidebook/WGGuidebookKeys.cs`](../../../Content.Shared/_WG/Guidebook/WGGuidebookKeys.cs)
+- [`Content.Shared/_WG/Guidebook/WGGuidebookServerCVars.cs`](../../../Content.Shared/_WG/Guidebook/WGGuidebookServerCVars.cs)
+- [`Content.Shared/_WG/Guidebook/WGGuidebookSettingsCVars.cs`](../../../Content.Shared/_WG/Guidebook/WGGuidebookSettingsCVars.cs)
+- [`Content.Shared/_WG/Guidebook/WGGuideChecklistPrototype.cs`](../../../Content.Shared/_WG/Guidebook/WGGuideChecklistPrototype.cs)
+- [`Content.Shared/_WG/Guidebook/WGGuideLayoutPrototype.cs`](../../../Content.Shared/_WG/Guidebook/WGGuideLayoutPrototype.cs)
 
 ### Client
 
+- [`Content.Client/_WG/Guidebook/Account/WGGuideAccountClientSystem.cs`](../../../Content.Client/_WG/Guidebook/Account/WGGuideAccountClientSystem.cs)
 - [`Content.Client/_WG/Guidebook/Glossary/WGGlossary.cs`](../../../Content.Client/_WG/Guidebook/Glossary/WGGlossary.cs)
 - [`Content.Client/_WG/Guidebook/Glossary/WGGlossaryFilter.cs`](../../../Content.Client/_WG/Guidebook/Glossary/WGGlossaryFilter.cs)
 - [`Content.Client/_WG/Guidebook/Glossary/WGTermTag.cs`](../../../Content.Client/_WG/Guidebook/Glossary/WGTermTag.cs)
@@ -193,11 +211,15 @@ described where they land.
 - [`Content.Client/_WG/Guidebook/Settings/WGGuideHelpKeySystem.cs`](../../../Content.Client/_WG/Guidebook/Settings/WGGuideHelpKeySystem.cs)
 - [`Content.Client/_WG/Guidebook/Settings/WGGuideHiddenSectionsOption.cs`](../../../Content.Client/_WG/Guidebook/Settings/WGGuideHiddenSectionsOption.cs)
 - [`Content.Client/_WG/Guidebook/Settings/WGGuideSettings.cs`](../../../Content.Client/_WG/Guidebook/Settings/WGGuideSettings.cs)
+- [`Content.Client/_WG/Guidebook/Signals/WGGuideDwellClock.cs`](../../../Content.Client/_WG/Guidebook/Signals/WGGuideDwellClock.cs)
+- [`Content.Client/_WG/Guidebook/Signals/WGGuideSignalsSystem.cs`](../../../Content.Client/_WG/Guidebook/Signals/WGGuideSignalsSystem.cs)
 - [`Content.Client/_WG/Guidebook/Tags/Callout.cs`](../../../Content.Client/_WG/Guidebook/Tags/Callout.cs)
 - [`Content.Client/_WG/Guidebook/Tags/Collapsible.cs`](../../../Content.Client/_WG/Guidebook/Tags/Collapsible.cs)
 - [`Content.Client/_WG/Guidebook/Tags/GuideImage.cs`](../../../Content.Client/_WG/Guidebook/Tags/GuideImage.cs)
 - [`Content.Client/_WG/Guidebook/Tags/Steps.cs`](../../../Content.Client/_WG/Guidebook/Tags/Steps.cs)
+- [`Content.Client/_WG/Guidebook/UI/WGGuideAccountPageRow.cs`](../../../Content.Client/_WG/Guidebook/UI/WGGuideAccountPageRow.cs)
 - [`Content.Client/_WG/Guidebook/UI/WGGuidebookTree.cs`](../../../Content.Client/_WG/Guidebook/UI/WGGuidebookTree.cs)
+- [`Content.Client/_WG/Guidebook/UI/WGGuidebookWindow.Account.cs`](../../../Content.Client/_WG/Guidebook/UI/WGGuidebookWindow.Account.cs)
 - [`Content.Client/_WG/Guidebook/UI/WGGuidebookWindow.ContextHelp.cs`](../../../Content.Client/_WG/Guidebook/UI/WGGuidebookWindow.ContextHelp.cs)
 - [`Content.Client/_WG/Guidebook/UI/WGGuidebookWindow.History.cs`](../../../Content.Client/_WG/Guidebook/UI/WGGuidebookWindow.History.cs)
 - [`Content.Client/_WG/Guidebook/UI/WGGuidebookWindow.Home.cs`](../../../Content.Client/_WG/Guidebook/UI/WGGuidebookWindow.Home.cs)
@@ -206,6 +228,7 @@ described where they land.
 - [`Content.Client/_WG/Guidebook/UI/WGGuidebookWindow.Outline.cs`](../../../Content.Client/_WG/Guidebook/UI/WGGuidebookWindow.Outline.cs)
 - [`Content.Client/_WG/Guidebook/UI/WGGuidebookWindow.Search.cs`](../../../Content.Client/_WG/Guidebook/UI/WGGuidebookWindow.Search.cs)
 - [`Content.Client/_WG/Guidebook/UI/WGGuidebookWindow.Settings.cs`](../../../Content.Client/_WG/Guidebook/UI/WGGuidebookWindow.Settings.cs)
+- [`Content.Client/_WG/Guidebook/UI/WGGuidebookWindow.Signals.cs`](../../../Content.Client/_WG/Guidebook/UI/WGGuidebookWindow.Signals.cs)
 - [`Content.Client/_WG/Guidebook/UI/WGGuidebookWindow.xaml`](../../../Content.Client/_WG/Guidebook/UI/WGGuidebookWindow.xaml)
 - [`Content.Client/_WG/Guidebook/UI/WGGuidebookWindow.xaml.cs`](../../../Content.Client/_WG/Guidebook/UI/WGGuidebookWindow.xaml.cs)
 - [`Content.Client/_WG/Guidebook/UI/WGGuideChecklist.cs`](../../../Content.Client/_WG/Guidebook/UI/WGGuideChecklist.cs)
@@ -214,6 +237,8 @@ described where they land.
 - [`Content.Client/_WG/Guidebook/UI/WGGuideSearchRow.cs`](../../../Content.Client/_WG/Guidebook/UI/WGGuideSearchRow.cs)
 - [`Content.Client/_WG/Guidebook/UI/WGGuideSearchTicker.cs`](../../../Content.Client/_WG/Guidebook/UI/WGGuideSearchTicker.cs)
 - [`Content.Client/_WG/Guidebook/UI/WGGuideSettingsWindow.cs`](../../../Content.Client/_WG/Guidebook/UI/WGGuideSettingsWindow.cs)
+- [`Content.Client/_WG/Guidebook/UI/WGGuideSignalsFooter.cs`](../../../Content.Client/_WG/Guidebook/UI/WGGuideSignalsFooter.cs)
+- [`Content.Client/_WG/Guidebook/UI/WGGuideSignalsTicker.cs`](../../../Content.Client/_WG/Guidebook/UI/WGGuideSignalsTicker.cs)
 - [`Content.Client/_WG/Guidebook/UI/WGGuideTreeShape.cs`](../../../Content.Client/_WG/Guidebook/UI/WGGuideTreeShape.cs)
 - [`Content.Client/_WG/Guidebook/WGGuidebookPages.cs`](../../../Content.Client/_WG/Guidebook/WGGuidebookPages.cs)
 - [`Content.Client/_WG/Guidebook/WGGuidePage.cs`](../../../Content.Client/_WG/Guidebook/WGGuidePage.cs)
@@ -221,11 +246,14 @@ described where they land.
 
 ### Integration tests
 
+- [`Content.IntegrationTests/Tests/_WG/Guidebook/WGGuidebookAccountTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Guidebook/WGGuidebookAccountTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Guidebook/WGGuidebookCoreTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Guidebook/WGGuidebookCoreTest.cs)
+- [`Content.IntegrationTests/Tests/_WG/Guidebook/WGGuidebookDbTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Guidebook/WGGuidebookDbTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Guidebook/WGGuidebookLayoutTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Guidebook/WGGuidebookLayoutTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Guidebook/WGGuidebookLinksTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Guidebook/WGGuidebookLinksTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Guidebook/WGGuidebookSearchTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Guidebook/WGGuidebookSearchTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Guidebook/WGGuidebookSettingsTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Guidebook/WGGuidebookSettingsTest.cs)
+- [`Content.IntegrationTests/Tests/_WG/Guidebook/WGGuidebookSignalsTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Guidebook/WGGuidebookSignalsTest.cs)
 
 ### Prototypes
 
@@ -237,12 +265,14 @@ described where they land.
 
 ### Localization
 
+- [`Resources/Locale/en-US/_WG/Guidebook/account.ftl`](../../../Resources/Locale/en-US/_WG/Guidebook/account.ftl)
 - [`Resources/Locale/en-US/_WG/Guidebook/guide-names.ftl`](../../../Resources/Locale/en-US/_WG/Guidebook/guide-names.ftl)
 - [`Resources/Locale/en-US/_WG/Guidebook/guidebook.ftl`](../../../Resources/Locale/en-US/_WG/Guidebook/guidebook.ftl)
 - [`Resources/Locale/en-US/_WG/Guidebook/layout.ftl`](../../../Resources/Locale/en-US/_WG/Guidebook/layout.ftl)
 - [`Resources/Locale/en-US/_WG/Guidebook/links.ftl`](../../../Resources/Locale/en-US/_WG/Guidebook/links.ftl)
 - [`Resources/Locale/en-US/_WG/Guidebook/search.ftl`](../../../Resources/Locale/en-US/_WG/Guidebook/search.ftl)
 - [`Resources/Locale/en-US/_WG/Guidebook/settings.ftl`](../../../Resources/Locale/en-US/_WG/Guidebook/settings.ftl)
+- [`Resources/Locale/en-US/_WG/Guidebook/signals.ftl`](../../../Resources/Locale/en-US/_WG/Guidebook/signals.ftl)
 
 ### Guidebook
 
@@ -267,6 +297,10 @@ described where they land.
   - toggles the Wolfgate window when it is the one in use
   - opens the Wolfgate window when it is the one in use
   - closes the Wolfgate window when it is the one in use
+- [`Content.Server.Database/Model.cs`](../../../Content.Server.Database/Model.cs)
+  - players' guidebook settings, page totals, ratings and suggested page edits
+  - one row per player, per day and page, per day and term, and per player and page
+- [`Content.Shared/Administration/AdminFlags.cs`](../../../Content.Shared/Administration/AdminFlags.cs): guidebook editor flag
 - [`Resources/keybinds.yml`](../../../Resources/keybinds.yml): guide for the hovered or held thing, beside F1 for admin help
 
 <!-- WOLFGATE-GENERATED END -->
