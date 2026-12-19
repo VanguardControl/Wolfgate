@@ -3106,6 +3106,86 @@ namespace Content.Server.Database.Migrations.Postgres
                     b.ToTable("wolfgate_guidebook_rating", (string)null);
                 });
 
+            modelBuilder.Entity("Content.Server.Database.WolfgateGuidebookReport", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasColumnName("wolfgate_guidebook_report_id");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTime>("Created")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created");
+
+                    b.Property<DateTime?>("HandledAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("handled_at");
+
+                    b.Property<string>("HandledByName")
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("handled_by_name");
+
+                    b.Property<Guid?>("HandledByUserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("handled_by_user_id");
+
+                    b.Property<string>("Heading")
+                        .HasMaxLength(128)
+                        .HasColumnType("character varying(128)")
+                        .HasColumnName("heading");
+
+                    b.Property<string>("Page")
+                        .IsRequired()
+                        .HasMaxLength(128)
+                        .HasColumnType("character varying(128)")
+                        .HasColumnName("page");
+
+                    b.Property<string>("PageHash")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)")
+                        .HasColumnName("page_hash");
+
+                    b.Property<Guid>("PlayerUserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("player_user_id");
+
+                    b.Property<string>("Reply")
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)")
+                        .HasColumnName("reply");
+
+                    b.Property<bool>("ReplySeen")
+                        .HasColumnType("boolean")
+                        .HasColumnName("reply_seen");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)")
+                        .HasColumnName("status");
+
+                    b.Property<string>("Text")
+                        .IsRequired()
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)")
+                        .HasColumnName("text");
+
+                    b.HasKey("Id")
+                        .HasName("PK_wolfgate_guidebook_report");
+
+                    b.HasIndex("Page");
+
+                    b.HasIndex("PlayerUserId", "Created");
+
+                    b.HasIndex("Status", "Created");
+
+                    b.ToTable("wolfgate_guidebook_report", (string)null);
+                });
+
             modelBuilder.Entity("Content.Server.Database.WolfgateGuidebookRevision", b =>
                 {
                     b.Property<int>("Id")
@@ -3222,6 +3302,45 @@ namespace Content.Server.Database.Migrations.Postgres
                         .IsUnique();
 
                     b.ToTable("wolfgate_guidebook_search_miss", (string)null);
+                });
+
+            modelBuilder.Entity("Content.Server.Database.WolfgateGuidebookVisit", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasColumnName("wolfgate_guidebook_visit_id");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTime>("Opened")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("opened");
+
+                    b.Property<string>("Page")
+                        .IsRequired()
+                        .HasMaxLength(128)
+                        .HasColumnType("character varying(128)")
+                        .HasColumnName("page");
+
+                    b.Property<Guid>("PlayerUserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("player_user_id");
+
+                    b.Property<int>("Seconds")
+                        .HasColumnType("integer")
+                        .HasColumnName("seconds");
+
+                    b.HasKey("Id")
+                        .HasName("PK_wolfgate_guidebook_visit");
+
+                    b.HasIndex("Opened");
+
+                    b.HasIndex("Page");
+
+                    b.HasIndex("PlayerUserId");
+
+                    b.ToTable("wolfgate_guidebook_visit", (string)null);
                 });
 
             modelBuilder.Entity("Content.Server.Database.WolfgateNanoChatNumber", b =>

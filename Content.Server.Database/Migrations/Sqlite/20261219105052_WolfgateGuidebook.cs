@@ -62,6 +62,30 @@ namespace Content.Server.Database.Migrations.Sqlite
                 });
 
             migrationBuilder.CreateTable(
+                name: "wolfgate_guidebook_report",
+                columns: table => new
+                {
+                    wolfgate_guidebook_report_id = table.Column<int>(type: "INTEGER", nullable: false)
+                        .Annotation("Sqlite:Autoincrement", true),
+                    player_user_id = table.Column<Guid>(type: "TEXT", nullable: false),
+                    page = table.Column<string>(type: "TEXT", maxLength: 128, nullable: false),
+                    heading = table.Column<string>(type: "TEXT", maxLength: 128, nullable: true),
+                    page_hash = table.Column<string>(type: "TEXT", maxLength: 16, nullable: false),
+                    text = table.Column<string>(type: "TEXT", maxLength: 1000, nullable: false),
+                    status = table.Column<string>(type: "TEXT", maxLength: 16, nullable: false),
+                    created = table.Column<DateTime>(type: "TEXT", nullable: false),
+                    handled_by_user_id = table.Column<Guid>(type: "TEXT", nullable: true),
+                    handled_by_name = table.Column<string>(type: "TEXT", maxLength: 64, nullable: true),
+                    handled_at = table.Column<DateTime>(type: "TEXT", nullable: true),
+                    reply = table.Column<string>(type: "TEXT", maxLength: 1000, nullable: true),
+                    reply_seen = table.Column<bool>(type: "INTEGER", nullable: false)
+                },
+                constraints: table =>
+                {
+                    table.PrimaryKey("PK_wolfgate_guidebook_report", x => x.wolfgate_guidebook_report_id);
+                });
+
+            migrationBuilder.CreateTable(
                 name: "wolfgate_guidebook_revision",
                 columns: table => new
                 {
@@ -101,6 +125,22 @@ namespace Content.Server.Database.Migrations.Sqlite
                     table.PrimaryKey("PK_wolfgate_guidebook_search_miss", x => x.wolfgate_guidebook_search_miss_id);
                 });
 
+            migrationBuilder.CreateTable(
+                name: "wolfgate_guidebook_visit",
+                columns: table => new
+                {
+                    wolfgate_guidebook_visit_id = table.Column<int>(type: "INTEGER", nullable: false)
+                        .Annotation("Sqlite:Autoincrement", true),
+                    player_user_id = table.Column<Guid>(type: "TEXT", nullable: false),
+                    page = table.Column<string>(type: "TEXT", maxLength: 128, nullable: false),
+                    opened = table.Column<DateTime>(type: "TEXT", nullable: false),
+                    seconds = table.Column<int>(type: "INTEGER", nullable: false)
+                },
+                constraints: table =>
+                {
+                    table.PrimaryKey("PK_wolfgate_guidebook_visit", x => x.wolfgate_guidebook_visit_id);
+                });
+
             migrationBuilder.CreateIndex(
                 name: "IX_wolfgate_guidebook_page_stat_day_page",
                 table: "wolfgate_guidebook_page_stat",
@@ -125,6 +165,21 @@ namespace Content.Server.Database.Migrations.Sqlite
                 unique: true);
 
             migrationBuilder.CreateIndex(
+                name: "IX_wolfgate_guidebook_report_page",
+                table: "wolfgate_guidebook_report",
+                column: "page");
+
+            migrationBuilder.CreateIndex(
+                name: "IX_wolfgate_guidebook_report_player_user_id_created",
+                table: "wolfgate_guidebook_report",
+                columns: new[] { "player_user_id", "created" });
+
+            migrationBuilder.CreateIndex(
+                name: "IX_wolfgate_guidebook_report_status_created",
+                table: "wolfgate_guidebook_report",
+                columns: new[] { "status", "created" });
+
+            migrationBuilder.CreateIndex(
                 name: "IX_wolfgate_guidebook_revision_author_user_id_created",
                 table: "wolfgate_guidebook_revision",
                 columns: new[] { "author_user_id", "created" });
@@ -144,6 +199,21 @@ namespace Content.Server.Database.Migrations.Sqlite
                 table: "wolfgate_guidebook_search_miss",
                 columns: new[] { "day", "term" },
                 unique: true);
+
+            migrationBuilder.CreateIndex(
+                name: "IX_wolfgate_guidebook_visit_opened",
+                table: "wolfgate_guidebook_visit",
+                column: "opened");
+
+            migrationBuilder.CreateIndex(
+                name: "IX_wolfgate_guidebook_visit_page",
+                table: "wolfgate_guidebook_visit",
+                column: "page");
+
+            migrationBuilder.CreateIndex(
+                name: "IX_wolfgate_guidebook_visit_player_user_id",
+                table: "wolfgate_guidebook_visit",
+                column: "player_user_id");
         }
 
         /// <inheritdoc />
@@ -159,10 +229,16 @@ namespace Content.Server.Database.Migrations.Sqlite
                 name: "wolfgate_guidebook_rating");
 
             migrationBuilder.DropTable(
+                name: "wolfgate_guidebook_report");
+
+            migrationBuilder.DropTable(
                 name: "wolfgate_guidebook_revision");
 
             migrationBuilder.DropTable(
                 name: "wolfgate_guidebook_search_miss");
+
+            migrationBuilder.DropTable(
+                name: "wolfgate_guidebook_visit");
         }
     }
 }
