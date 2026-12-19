@@ -1,10 +1,10 @@
-  # Mapping server
+  # Mapping Server
 
   This server is a mapping workshop. Rounds never start. You build maps and ships on your own map with the mapping tools, save them to your library on the server and download them to your computer.
 
   Others can join your map with its join code and build with you.
 
-  ## Read in this order
+  ## Read in This Order
 
   - **Getting started**: the lobby, what you are and the screen.
   - **Build modes**: the nine modes and their clicks.

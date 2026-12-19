@@ -1,5 +1,5 @@
 # Conflict Rule 6
-## Go easy on new players
+## Go Easy on New Players
 
 *[color=#b8860b]New players have a learner plate over their head, "They are new around here." when examined, and **(L)** after their ship's name on radar and hails.[/color]*
 

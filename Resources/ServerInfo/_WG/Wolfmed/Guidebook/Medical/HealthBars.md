@@ -1,9 +1,9 @@
 
-# Health bars and crew monitoring
+# Health Bars and Crew Monitoring
 
 Someone is on the deck. **Look at the symbol first.** A down arrow means they are awake. A blue Z means they may wake on their own. A red cross means you need to find out what is keeping them under.
 
-## Reading the bar
+## Reading the Bar
 
 A medical HUD shows organic patients. A diagnostic HUD shows chassis. The four segments show how close someone is to losing the ability to stand. Pain relief can bring the bar back up while a wound is still bleeding.
 
@@ -11,7 +11,7 @@ A medical HUD shows organic patients. A diagnostic HUD shows chassis. The four s
 <WolfmedMeterEmbed State="Wounded">**Wounded** · Yellow heart. They can still get around. Check for bleeding if the bar keeps falling.</WolfmedMeterEmbed>
 <WolfmedMeterEmbed State="Severe">**Severe** · Orange warning. They are close to going down. Help them reach safety while they can still move.</WolfmedMeterEmbed>
 
-## On the deck
+## On the Deck
 
 Watch the lights beside the symbol on your HUD. **Pulsing lights** mean a faint or restart is on a timer. A new injury can delay waking or leave the patient needing treatment.
 
@@ -28,7 +28,7 @@ Watch the lights beside the symbol on your HUD. **Pulsing lights** mean a faint 
 
 A chassis can keep moving after a hard impact and collapse later as fluid leaks out. Repair the leak, restore the fluid and scan again. See [Synths and You](WGSynthsAndYou).
 
-## Crew monitoring
+## Crew Monitoring
 
 Set your suit sensors to **Vitals** to send your condition or **Coordinates** to include your location. **Binary** only reports whether you are alive. **Off** sends nothing.
 

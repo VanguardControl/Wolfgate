@@ -184,7 +184,23 @@ its new parent and comment it out of the old one; an entry nothing lists becomes
 `layout.yml` keeps the two things an entry can't say about itself: `hide` (entries with no row: Miscellaneous, whose
 pages went to the sections, and the station Command jobs) and `icons` for entries other modules own.
 `WGGuideLayoutSystem` applies `hide` as a tree shaper, adds the single rules under the core ruleset and finds each
-row's icon.
+row's icon: the entry's own or a layout's, then each entity its page shows, then the entities whose guidebook help
+opens it, then the nearest ancestor's. A candidate that draws as the engine's error sprite (`IsUsable` is false) is
+skipped for the next one.
+
+Every section starts collapsed; opening a page expands the path to it. The `wg.guidebook.tree_depth` setting opens
+that many levels below the top sections instead. A click on a row's arrow opens or closes it without selecting the
+row (`WGGuidebookTree` handles the arrow itself; `FancyTree` is unchanged).
+
+### Home page legend
+
+The home page ends with `HomeLegend`, which explains the marks pages use: glossary terms, page and lore links, item
+guide links and the callout kinds. A feature that adds a mark adds its own row from its `Init*` partial:
+
+- `AddLegendRow(string sample, Color color, string description)`: a word in the mark's colour.
+- `AddLegendRow(Control sample, string description)`: any control drawn the way pages draw the mark, such as an icon.
+
+Pass localized text. Rows show in the order added, after the built-in ones.
 
 ### Automatic title links
 
@@ -311,6 +327,7 @@ A bad parameter is a 400 `{ "error": "bad_request", "message" }`.
 - [`Content.Client/_WG/Guidebook/UI/WGGuidebookWindow.History.cs`](../../../Content.Client/_WG/Guidebook/UI/WGGuidebookWindow.History.cs)
 - [`Content.Client/_WG/Guidebook/UI/WGGuidebookWindow.Home.cs`](../../../Content.Client/_WG/Guidebook/UI/WGGuidebookWindow.Home.cs)
 - [`Content.Client/_WG/Guidebook/UI/WGGuidebookWindow.Layout.cs`](../../../Content.Client/_WG/Guidebook/UI/WGGuidebookWindow.Layout.cs)
+- [`Content.Client/_WG/Guidebook/UI/WGGuidebookWindow.Legend.cs`](../../../Content.Client/_WG/Guidebook/UI/WGGuidebookWindow.Legend.cs)
 - [`Content.Client/_WG/Guidebook/UI/WGGuidebookWindow.Links.cs`](../../../Content.Client/_WG/Guidebook/UI/WGGuidebookWindow.Links.cs)
 - [`Content.Client/_WG/Guidebook/UI/WGGuidebookWindow.Outline.cs`](../../../Content.Client/_WG/Guidebook/UI/WGGuidebookWindow.Outline.cs)
 - [`Content.Client/_WG/Guidebook/UI/WGGuidebookWindow.Reports.cs`](../../../Content.Client/_WG/Guidebook/UI/WGGuidebookWindow.Reports.cs)
@@ -411,6 +428,9 @@ A bad parameter is a 400 `{ "error": "bad_request", "message" }`.
   - one row per player, per day and page, per day and term, and per player and page; visit and report lookups
 - [`Content.Shared/Administration/AdminFlags.cs`](../../../Content.Shared/Administration/AdminFlags.cs): guidebook editor flag
 - [`Resources/keybinds.yml`](../../../Resources/keybinds.yml): guide for the hovered or held thing, beside F1 for admin help
+- [`Resources/Locale/en-US/_NF/guidebook/guides.ftl`](../../../Resources/Locale/en-US/_NF/guidebook/guides.ftl): server name
+- [`Resources/Locale/en-US/guidebook/guidebook.ftl`](../../../Resources/Locale/en-US/guidebook/guidebook.ftl): matches the Title Case entry name
+- [`Resources/Locale/en-US/guidebook/guides.ftl`](../../../Resources/Locale/en-US/guidebook/guides.ftl): Title Case entry name
 - [`Resources/Prototypes/_CE/Guidebook/flight.yml`](../../../Resources/Prototypes/_CE/Guidebook/flight.yml): Markdown page
 - [`Resources/Prototypes/_DV/Guidebook/species.yml`](../../../Resources/Prototypes/_DV/Guidebook/species.yml): Markdown page
 - [`Resources/Prototypes/_FarHorizons/Guidebook/engineering.yml`](../../../Resources/Prototypes/_FarHorizons/Guidebook/engineering.yml): Markdown page
@@ -482,6 +502,7 @@ A bad parameter is a 400 `{ "error": "bad_request", "message" }`.
   - Markdown page
 - [`Resources/Prototypes/Guidebook/station.yml`](../../../Resources/Prototypes/Guidebook/station.yml): Markdown page
 - `Resources/ServerInfo/**/*.md`: Guide pages converted from the old XML format to Markdown.
+- [`Resources/ServerInfo/_Mono/Guidebook/BeginnerGuide.md`](../../../Resources/ServerInfo/_Mono/Guidebook/BeginnerGuide.md): server name
 - [`Resources/ServerInfo/_NF/Guidebook/Expeditions.md`](../../../Resources/ServerInfo/_NF/Guidebook/Expeditions.md): the link named a page ID that doesn't exist
 
 <!-- WOLFGATE-GENERATED END -->

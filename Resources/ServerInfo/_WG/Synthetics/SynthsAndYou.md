@@ -12,7 +12,7 @@ You do not need surgery for most of it. You need a few tools, a free pair of han
     <GuideEntityEmbed Entity="Multitool"/>
   </Box>
 
-## What a synthetic is
+## What a Synthetic Is
 
 A synthetic is anyone with the **Synthetic** biotype, which a player picks in the character creator for any species, plus every IPC and Synth. It looks like whatever species it is. Underneath it is a chassis: hydraulic fluid instead of blood, a power cell, a coolant pump, and a positronic core or CCU where the brain would be.
 
@@ -20,7 +20,7 @@ No medicine, topical, reagent or injection does anything to a chassis. A synth n
 
 Painkillers do nothing either. A synth's "pain" is sensor load: damage readings piling up in its diagnostics, which a reboot clears (see the end of this page). It is not a reason to reach for a pen.
 
-## Reading one
+## Reading One
 
 Use a **diagnostic HUD** to see the chassis bar and a **health analyzer** to read the faults. See [Health Bars and Crew Monitoring](WGWolfmedHealthBars) for the full key.
 
@@ -36,7 +36,7 @@ The synth sees its own readout: a list of faults on its screen. You can see the 
     <GuideEntityEmbed Entity="Multitool"/>
   </Box>
 
-## Repairs by hand
+## Repairs by Hand
 
 None of this needs an incision. Scan, match the finding to the tool, and work.
 
@@ -68,7 +68,7 @@ A **nanite applicator** does the welder's job on a chassis and runs on its own f
     <GuideEntityEmbed Entity="NaniteApplicator"/>
   </Box>
 
-## The chassis bay
+## The Chassis Bay
 
 The torso plating opens. Alt-click the synth and choose **Open chassis bay**: three seconds, hold still. A synth can open its own from its chassis panel, which takes it six.
 
@@ -115,7 +115,7 @@ With no working collector every rad goes into the core, and a core corrupted to 
     <GuideEntityEmbed Entity="Welder"/>
   </Box>
 
-## Death and revival
+## Death and Revival
 
 A destroyed core is death, but not the end. A core that is only damaged (by hits, heat or radiation) is fixed the same way, before it gets there. Lay the synth down and run **Repair Positronic Core** on the torso; a Synth's core, the **CCU**, sits in the head, and its surgery is **Repair Synth Core** on the head. Unbolt the housing with a wrench, re-flash the core with a multitool, weld the housing shut. A destroyed core then needs a **Reboot** (alt-click the body).
 
@@ -128,7 +128,7 @@ A repaired core is the same person. A replacement core is a new one. A chassis h
     <GuideEntityEmbed Entity="Welder"/>
   </Box>
 
-## What the synth does for itself
+## What the Synth Does for Itself
 
 So you know what you are looking at. Every synthetic has a **chassis panel** action, and it works even while the synth is downed.
 

@@ -20,7 +20,7 @@
     direction.
   - **Attack mode** ([keybind="WGMeleeCycleMode"]): changes how you attack with the weapon in your hand.
 
-  ## How to read the fight
+  ## How to Read the Fight
 
   Fighters show their next action on the floor around them:
 
@@ -122,7 +122,7 @@
   goes through the field, you hear the field ripple. Each melee attack delays the recharge of the field, as a shot
   does. A shot from your own gun also delays it. To fight an opponent with an energy shield, go near and stay near.
 
-  ## Parry, deflection and riposte
+  ## Parry, Deflection and Riposte
 
   When you raise your guard, a short **parry window** opens. It lasts approximately a quarter of a second. It
   opens a maximum of one time each second. You must have some stamina for it to open. A fighter with no stamina can
@@ -196,7 +196,7 @@
   all of a fight. You cannot dodge for a short time after an opponent parries or deflects your attack, after a clash,
   or after a feint catches you. After your heavy attack is committed, you cannot dodge.
 
-  ## Clashes and disarms
+  ## Clashes and Disarms
 
   When a heavy attack hits a heavy windup that faces it, the two attacks **clash**. This does not occur if
   that windup started less than a fifth of a second before. Thus you can answer a heavy attack with your own. Start
@@ -214,7 +214,7 @@
   fighters stagger, lose stamina and cannot attack for a short time. In all cases, the heavy attack stops at the clash
   and hits no other target.
 
-  ## Attack modes
+  ## Attack Modes
 
   Most weapons have more than one attack mode. Push [keybind="WGMeleeCycleMode"] to change the mode. The modes of a
   weapon come from its damage type. In combat mode, a panel near the body part selector shows the mode of your
@@ -238,7 +238,7 @@
 
   For the wounds that each mode causes more easily, see [Wounds](WGWounds).
 
-  ## Fights against NPCs
+  ## Fights Against NPCs
 
   Humanoid NPCs also see windups. When an NPC sees your heavy windup, it turns to you after a short time and raises
   its guard. The time is a little different each time. It keeps its guard up until the attack is done. If three light

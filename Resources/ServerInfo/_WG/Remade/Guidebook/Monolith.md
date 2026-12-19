@@ -1,4 +1,4 @@
-  # The Monolith and its Gifts
+  # The Monolith and Its Gifts
 
   ## The Scion
 

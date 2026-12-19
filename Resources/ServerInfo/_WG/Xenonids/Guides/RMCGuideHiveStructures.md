@@ -28,7 +28,7 @@
   - 2 Hive Pylons
   - 1 Acid Pillar per Hivelord or Queen
 
-  ## What do they do?
+  ## What Do They Do?
 
   **Egg Morphers**: Egg morphers act as a large egg that launch parasites upon any host that enters its vicinity. Gradually produces up to 6 parasites and stores 12 which can be retrieved by Xenonids.
 
@@ -46,7 +46,7 @@
 
   **Resin Sensor**: A mass scanner for the hive. Any Xenonid of the hive can use it to see the ships and grids nearby, centred on the sensor.
 
-  ## Where to place!
+  ## Where to Place!
   Since they are limited it is always best to communicate with your hive when you are placing one.
 
   Hive clusters can be used at the frontline to stall host attacks or at the backline for nesting spots, usually accompanied by a tunnel, these nesting spots will also have 2 or more egg morphers.

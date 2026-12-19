@@ -16,7 +16,7 @@
      complexity cap.
   6. Wear the control unit on your back.
 
-  ## Using the suit
+  ## Using the Suit
 
   - Right-click the control unit and pick **MOD interface** to see its parts, modules, complexity and
     charge. The interface works while worn or on the ground.
@@ -45,7 +45,7 @@
   scanners, a chameleon projector and many more. Department techfabs sell their own themed modules and
   plating, and some themes come with built-in modules that cannot be removed.
 
-  ## Built-in themes
+  ## Built-In Themes
 
   - **Loader**: hydraulic arms, a loader clamp and a hydraulic magnet, worn by the Quartermaster.
   - **Mining**: sphere transform and ash accretion, for asteroid work.

@@ -10,7 +10,7 @@ Street drugs are cooked, grown and sold all over the sector, and every one of th
     <GuideEntityEmbed Entity="WGNeurowareStickWhiteline"/>
   </Box>
 
-## The drugs
+## The Drugs
 
 - **Cocaine** (stimulant): a little faster, stamina comes back quicker, and it takes the edge off pain. The crash is short and tired.
 - **Crack** (stimulant): cocaine, stronger and half as long. It hooks you three times as fast and the crash is worse.
@@ -25,7 +25,7 @@ Street drugs are cooked, grown and sold all over the sector, and every one of th
 - **Cannabis and hash**: THC, as it always was.
 - **Nicotine**: a small stamina lift and a habit.
 
-## Taking them
+## Taking Them
 
 **Lines.** Use a baggie of powder on a table to lay out a line, then use the line to take it. A mask or helmet over your face blocks it. An empty baggie is crafted from a sheet of plastic. It holds 10u, four lines, of cocaine, heroin, crystal or ephedrine powder, or a few solid drugs: rocks, shards, resin, hash, cannabis, dried shrooms or fentanyl crystals. Click the baggie with a solid, or click a loose solid with the baggie, to put it in. Use the baggie in your hand to take one back out, or use it on a table to set one down when it holds no powder. Examining a baggie up close shows what is tucked inside.
 
@@ -35,7 +35,7 @@ Street drugs are cooked, grown and sold all over the sector, and every one of th
 
 Everything else goes the usual way: pills, syringes, pipes and joints.
 
-## Highs and crashes
+## Highs and Crashes
 
 A high has three phases: **light**, **heavy** and **overdose**. A popup tells you each time you go deeper or come back up. Your screen, your hearing, your voice and the way chat reads to you all change with the drug and get stronger with each phase. Others hear the difference in how you talk.
 
@@ -51,11 +51,11 @@ When the drug drops below a light dose, the **crash** begins. Most crashes grow 
 
 A health analyzer's **Conditions** tab lists every high, crash and habit, the reagents behind each, how long they take to clear and what clears them faster.
 
-## What others see
+## What Others See
 
 Anyone who examines you can tell. Up close, with your eyes uncovered, even a light high shows in your face: pinpoint pupils on opioids, blown ones on stimulants, red eyes on cannabis, a flush on Halo or drink. Glasses, a mask or a helmet over the eyes hide that. A heavy high shows in the way you move, from any distance and through a sealed suit, and so does an overdose, a crash up close, and withdrawal once the shakes start. None of it names the drug.
 
-## Flying high
+## Flying High
 
 What you are on changes how a ship answers you, more with each phase.
 
@@ -64,7 +64,7 @@ What you are on changes how a ship answers you, more with each phase.
 - **Cannabis**: soft brakes and a slow turn.
 - **Alcohol**: your heading wanders while you fly.
 
-## Ending a high
+## Ending a High
 
 These clear the drug from the blood. The crash still comes, and so does the Poison Anvil owes.
 
@@ -137,17 +137,17 @@ Blank sticks print at an autolathe. Blank and loaded sticks also turn up in main
 
 Alt-click a stick, or use its menu, to set how much of a load one use gives: a quarter, half or all of it.
 
-### Drinks and smokes
+### Drinks and Smokes
 
 Synthetics can drink and smoke too, and it is all legal. The Booze-O-Mat sells a drink on a stick and the cigarette machine sells a smoke, with blanks beside it. One load of drink makes a synthetic drunk and two make it blind drunk. Rarer drinks and smokes turn up among bottles, cigarettes and salvage.
 
 A blank also reads an open drink or a cigarette. Strong drink fills more loads than weak. The **pocket stick**, in a synthetic contractor's trinkets, works like a hip flask: it wipes itself when it runs out so it can be filled again. It takes legal programs only, and nothing copies off it.
 
-### On the readout
+### On the Readout
 
 A synthetic with the Wolfmed HUD sees what is running as fault lines. **MUTE SOFTWARE** on the chassis panel hides them. Damage still shows, and so does an overdose. A **reboot** from the chassis panel kills every running program and ends the high, drink included, but not the habit.
 
-## The law
+## The Law
 
 Possession is a citation and trafficking an impound. The drug is the contraband, whatever it is in: a beaker, syringe, pill or storage tank of it is marked and sold the same as a baggie, and packing it in a crate changes nothing. Loading neuroware into someone who didn't agree to it is a crime against their person.
 

@@ -9,11 +9,11 @@ Cast a line from any lake or pond on a world with a fishing rod, and stay put wh
 <GuideEntityEmbed Entity="WGCrabCage"/>
 </Box>
 
-## Getting started
+## Getting Started
 - You'll need a **fishing rod**. The Homestead Supply vendor sells them, and cargo sells a fishing crate with a couple of rods and some bait.
 - Any lake or pond out on a world will do. If there's no water near home, build a **fish pond** from the construction menu or buy one from the Homestead Supply. It comes stocked.
 
-## Casting and reeling in
+## Casting and Reeling In
 - Use the rod on the water to cast your line, then settle in and wait. Stay put, though: wander off, and the line goes slack.
 - When something bites, you'll know it. Use the rod right away to reel it in. Pull too soon and you'll scare it off, but wait too long and it slips the hook.
 - If nothing seems to live in the water, try somewhere else.
@@ -26,7 +26,7 @@ Bait the hook by using bait on the rod. It holds a good few at once, and each ca
 
 A baited hook brings the fish in sooner, and it lands finer ones: [color=#C0C0C0]silver[/color], [color=#FFD700]gold[/color], or now and then even [color=#B57EDC]iridium[/color]. Worms do better than dough balls.
 
-## Better rods
+## Better Rods
 As you get the hang of it, a better rod makes every trip by the water a little sweeter. You can buy one from the Homestead Supply or build one from the construction menu.
 - The **fiberglass rod** gets bites sooner, gives you longer to reel in, and lands finer fish.
 - The **iridium rod** does all of that even better, and luck seems to follow it.
@@ -36,12 +36,12 @@ As you get the hang of it, a better rod makes every trip by the water a little s
 <GuideEntityEmbed Entity="WGFishingRodIridium"/>
 </Box>
 
-## Crab cages
+## Crab Cages
 A **crab cage** does the fishing while you get on with your day. Load it with bait, then use it on the water right beside you to set it. Every so often something wanders in; when you see movement inside, use it with an empty hand to take out the catch. Each catch uses up one bait, so keep it stocked. Pick the cage up to bring it home.
 
 Cages catch the shellfish of the water they sit in: crabs, shrimp, clams, oysters and lobsters. You can buy them from the Homestead Supply or build them from a little steel.
 
-## What's biting
+## What's Biting
 Fish follow the weather, so each kind of world has its own catch:
 - **Frozen worlds**: arctic char, cod, salmon, plaice, crab, lanternfish and monkfish.
 - **Cool worlds**: carp, perch, pike, salmon, cod, sole, crab, clams and eels.
@@ -53,7 +53,7 @@ Some fish only come out at certain times, so it's worth trying the same water ag
 - **After dark**: moonfish on frozen worlds, cardinalfish on cool worlds, soulfish on warm worlds and firefish on hot worlds.
 - **In the rain**: needlefish on frozen worlds, sockeye on cool and warm worlds, and zipzaps on hot worlds.
 
-## Something special
+## Something Special
 Every so often the water gives up more than a fish.
 - Each kind of water hides one **legendary fish**: the glacier king crab, the elder eel, the golden carp, the abyssal angler, and in a fish pond, the pond angel. You might fish for a long time before you meet one. Good bait and a good rod help, and when one does bite, you'll know. They fetch a fortune, but plenty of anglers keep theirs to show off.
 - Now and then you'll reel in **junk**: seaweed, driftwood, an old boot or a scrap of soggy paper. Good bait keeps it off the hook, and seaweed has its uses in the kitchen.
@@ -65,7 +65,7 @@ Every so often the water gives up more than a fish.
 <GuideEntityEmbed Entity="WGPearl"/>
 </Box>
 
-## From the water to the table
+## From the Water to the Table
 - Chop a fish on a prep board to fillet it, or a shellfish to pick out its meat. See [Cooking](WGCooking).
 - Fry or bake a fillet, or fry the shellfish meat. In the pot, fillets make fish broth, or fish chowder with potato and onion, and shellfish meat makes a rich seafood bisque.
 - Cooked fish and shellfish count as home cooking, so a good fish supper does you good.

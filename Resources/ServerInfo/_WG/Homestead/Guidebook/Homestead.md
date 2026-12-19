@@ -9,7 +9,7 @@ This page covers growing food, gathering, fishing, hunting and cooking. Start wi
 <GuideEntityEmbed Entity="WGFishingRod"/>
 </Box>
 
-## Where to start
+## Where to Start
 - [Cooking](WGCooking): the hearth, the prep board, pans and pots, and what a good meal does for you. [Brewing](WGBrewing) covers tea, coffee and cocoa from the kettle.
 - [Recipes](WGRecipes): every dish, soup and brew, and how to make each one.
 - [Farming](WGFarming): growing crops, keeping animals, and turning the harvest into goods worth selling.

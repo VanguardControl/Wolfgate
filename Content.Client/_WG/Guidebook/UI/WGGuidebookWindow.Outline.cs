@@ -2,6 +2,7 @@ using Content.Shared.Guidebook;
 using Robust.Client.UserInterface;
 using Robust.Client.UserInterface.Controls;
 using Robust.Shared.Input;
+using Robust.Shared.Utility;
 
 namespace Content.Client._WG.Guidebook.UI;
 
@@ -24,7 +25,8 @@ public sealed partial class WGGuidebookWindow
 
     private Button _outlineToggle = default!;
     private BoxContainer _outlineList = default!;
-    private readonly List<Label> _outlineRows = new();
+    private readonly List<RichTextLabel> _outlineRows = new();
+    private readonly List<string> _outlineTexts = new();
     private Control?[] _outlineTargets = Array.Empty<Control?>();
     private bool _outlineWanted = true;
     private int _outlineCurrent = -1;
@@ -132,18 +134,20 @@ public sealed partial class WGGuidebookWindow
                 _outlineDrawn++;
 
             // A heading the parser kept inside a paragraph has nothing to scroll to; its row keeps its place, unseen.
-            var row = new Label
+            // Rich text so a long heading wraps in the narrow column instead of being cut off.
+            var row = new RichTextLabel
             {
                 Visible = drawn,
-                Text = WGGuidePageText.Plain(heading.Text),
-                FontColorOverride = OutlineColor,
-                ClipText = true,
+                HorizontalExpand = true,
                 MouseFilter = MouseFilterMode.Stop,
                 DefaultCursorShape = CursorShape.Hand,
                 Margin = new Thickness(12 * (Math.Clamp(heading.Level, 1, 3) - 1), 1, 0, 1),
             };
-            row.OnMouseEntered += _ => row.FontColorOverride = OutlineHoverColor;
-            row.OnMouseExited += _ => row.FontColorOverride = index == _outlineCurrent ? OutlineCurrentColor : OutlineColor;
+            _outlineRows.Add(row);
+            _outlineTexts.Add(WGGuidePageText.Plain(heading.Text));
+            SetOutlineColor(index, OutlineColor);
+            row.OnMouseEntered += _ => SetOutlineColor(index, OutlineHoverColor);
+            row.OnMouseExited += _ => SetOutlineColor(index, index == _outlineCurrent ? OutlineCurrentColor : OutlineColor);
             row.OnKeyBindDown += args =>
             {
                 if (args.Function != EngineKeyFunctions.UIClick)
@@ -153,8 +157,16 @@ public sealed partial class WGGuidebookWindow
                 ScrollToHeading(index);
             };
             _outlineList.AddChild(row);
-            _outlineRows.Add(row);
         }
+    }
+
+    /// <summary>Draws an outline row's heading text in a colour.</summary>
+    private void SetOutlineColor(int index, Color color)
+    {
+        if (index < 0 || index >= _outlineRows.Count)
+            return;
+
+        _outlineRows[index].SetMessage(FormattedMessage.FromUnformatted(_outlineTexts[index]), color);
     }
 
     private void ClearOutline()
@@ -165,6 +177,7 @@ public sealed partial class WGGuidebookWindow
         }
 
         _outlineRows.Clear();
+        _outlineTexts.Clear();
         _outlineTargets = Array.Empty<Control?>();
         _outlineCurrent = -1;
         _outlineDrawn = 0;
@@ -263,11 +276,9 @@ public sealed partial class WGGuidebookWindow
         if (current == _outlineCurrent)
             return;
 
-        if (_outlineCurrent >= 0 && _outlineCurrent < _outlineRows.Count)
-            _outlineRows[_outlineCurrent].FontColorOverride = OutlineColor;
-
+        var previous = _outlineCurrent;
         _outlineCurrent = current;
-        if (current >= 0 && current < _outlineRows.Count)
-            _outlineRows[current].FontColorOverride = OutlineCurrentColor;
+        SetOutlineColor(previous, OutlineColor);
+        SetOutlineColor(current, OutlineCurrentColor);
     }
 }

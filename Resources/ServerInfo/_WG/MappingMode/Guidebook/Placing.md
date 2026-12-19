@@ -1,4 +1,4 @@
-  # Placing things
+  # Placing Things
 
   ## Palette
 
@@ -29,7 +29,7 @@
 
   Left click places. Right click erases decals. R or Ctrl+wheel turns it 90 degrees. A tile holds 16 decals at most.
 
-  ## Quick-select bar
+  ## Quick-Select Bar
 
   The bar along the bottom holds pages of ten slots. Click a slot to hold its entry.
 
@@ -45,7 +45,7 @@
 
   Middle click in Place mode, press 6 for Pick mode, or press **Eyedropper** in the Tools tab. Click an entity to hold it at the same rotation, or bare floor to hold that tile.
 
-  ## Mobs need spawners
+  ## Mobs Need Spawners
 
   Mobs never save into a map file. You can place one and see it, but it is gone from the saved and downloaded map. Maps use spawner markers, named **SpawnMob...**, which make the mob when a round starts.
 

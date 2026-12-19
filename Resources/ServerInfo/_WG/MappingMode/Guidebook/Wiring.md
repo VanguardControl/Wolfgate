@@ -44,6 +44,6 @@
 
   An airlock keeps its access in its electronics, which only appear when the map is used in a round. Until then the door holds the setting and passes it on.
 
-  ## Seeing links
+  ## Seeing Links
 
   Turn on **Links (signals, device lists)** in the Layers tab to see every link on your level. Signal links are amber, device lists blue.
