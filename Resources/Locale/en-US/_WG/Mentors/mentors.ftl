@@ -246,6 +246,7 @@ wg-mentor-review-own = You can't review your own application.
 wg-mentor-review-on-roster = They're already on the Mentor roster, so the application was closed.
 wg-mentor-review-blocked = They can't be approved now: { $reason }
 wg-mentor-review-needs-staff = Only Staff can approve this one: something on the record needs a Staff look.
+wg-mentor-review-read-only = You can read this application, but approving or denying it needs the Moderator flag or a Senior Mentor.
 wg-mentor-review-needs-staff-note = Something on this player's record needs a Staff look. You can deny it, but only Staff can approve it.
 wg-mentor-review-approve-warning = They become a Trainee Mentor at once and are told so.
 wg-mentor-review-notes-hidden = This player has admin notes in the clean-record window. Reading them needs the View Notes flag.

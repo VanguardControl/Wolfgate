@@ -34,6 +34,15 @@ public sealed class MentorStaffBypassTest
         await MentorHelpTicketTest.WaitFor(pair, () => admins.HasAdminFlag(staff, AdminFlags.Moderator),
             "Staff never got Moderator.");
 
+        // Staff read applications without being mentors; a player doesn't.
+        var review = server.System<WGMentorStaffSystem>();
+        await server.WaitAssertion(() =>
+        {
+            Assert.That(mentors.IsMentor(staff.UserId), Is.False);
+            Assert.That(review.CanSeeApplications(staff));
+            Assert.That(review.CanSeeApplications(player), Is.False);
+        });
+
         // Join at Senior: on the roster at once, with none of the hours.
         Assert.That(await MentorHelpTicketTest.Run(pair, () =>
             applications.StaffTestAsync(staff, MentorPageAction.StaffJoin, MentorTier.Senior)), Is.Null);

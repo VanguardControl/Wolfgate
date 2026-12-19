@@ -78,7 +78,7 @@ round restart), without the `Job:` prefix. Placed from the Ban Panel's Mentor gr
 
 Staff: the Mentors tab in the admin menu (`MentorStaffTab`, server side `WGMentorStaffSystem`) has the roster with
 notes, the selected row's history, and tier, revoke, restore, notes and add-a-Mentor (Moderator); pending applications
-(Moderator) as a list of cards, oldest first, with a name or number search, Needs Staff and Has Concerns filters and
+(read with Adminhelp or Moderator, decided with Moderator; also in the Mentor Help window) as a list of cards, oldest first, with a name or number search, Needs Staff and Has Concerns filters and
 a sort, where Review opens one in its own window with the answers, the record and Approve or Deny; stored tickets
 searchable by number or player or mentor name with transcripts (Adminhelp or Moderator); and the leaderboard with
 escalations and fallbacks. A part the viewer's flags don't allow says so. The panel's changes carry the panel user's

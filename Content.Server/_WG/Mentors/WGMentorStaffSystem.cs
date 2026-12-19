@@ -45,6 +45,21 @@ public sealed class WGMentorStaffSystem : EntitySystem
         return _admin.HasAdminFlag(session, AdminFlags.Adminhelp) || _admin.HasAdminFlag(session, AdminFlags.Moderator);
     }
 
+    /// <summary>Whether a player may read waiting applications: all staff who see the Mentors tab, and reviewers.</summary>
+    public bool CanSeeApplications(ICommonSession session)
+    {
+        return IsStaff(session) || _applications.CanReview(session);
+    }
+
+    private async Task SendApplicationsAsync(ICommonSession session)
+    {
+        Send(session, new WGMentorStaffApplicationsEvent
+        {
+            Rows = await ApplicationsAsync(session),
+            CanDecide = _applications.CanReview(session),
+        });
+    }
+
     private async Task SendViewAsync(ICommonSession session, WGMentorStaffRequestEvent ev)
     {
         switch (ev.View)
@@ -52,8 +67,8 @@ public sealed class WGMentorStaffSystem : EntitySystem
             case MentorStaffView.Roster when IsStaff(session):
                 Send(session, new WGMentorStaffRosterEvent { Rows = await RosterAsync() });
                 break;
-            case MentorStaffView.Applications when _applications.CanReview(session):
-                Send(session, new WGMentorStaffApplicationsEvent { Rows = await ApplicationsAsync(session) });
+            case MentorStaffView.Applications when CanSeeApplications(session):
+                await SendApplicationsAsync(session);
                 break;
             case MentorStaffView.Tickets when IsStaff(session):
                 Send(session, new WGMentorStaffTicketsEvent { Rows = await TicketsAsync(ev.Search) });
@@ -124,7 +139,7 @@ public sealed class WGMentorStaffSystem : EntitySystem
 
     /// <summary>
     /// Pending applications, oldest first, with their answers. Staff with Moderator see what kept each one from
-    /// going through at once, notes only with ViewNotes; a Senior Mentor sees only that it needs staff.
+    /// going through at once, notes only with ViewNotes; a Senior Mentor or other staff see only that it needs a look.
     /// </summary>
     public Task<List<MentorApplicationRow>> ApplicationsAsync(ICommonSession viewer)
     {
@@ -323,7 +338,7 @@ public sealed class WGMentorStaffSystem : EntitySystem
         var problem = await _applications.ReviewAsync(ev.Id, ev.Approve, ev.Reason, ev.ReapplyDays, session.UserId, moderator);
         Result(session, MentorStaffResultKind.Review,
             problem ?? Loc.GetString(ev.Approve ? "wg-mentor-review-approved" : "wg-mentor-review-denied"));
-        Send(session, new WGMentorStaffApplicationsEvent { Rows = await ApplicationsAsync(session) });
+        await SendApplicationsAsync(session);
     }
 
     /// <summary>Usernames for many players in one query.</summary>

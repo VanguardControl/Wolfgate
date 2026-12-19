@@ -29,7 +29,10 @@ public sealed class MentorApplicationReviewWindow : DefaultWindow
 
     private MentorApplicationRow _application;
 
-    public MentorApplicationReviewWindow(MentorApplicationRow application)
+    /// <summary>Whether this viewer may approve and deny; without it the window is for reading.</summary>
+    private bool _canDecide;
+
+    public MentorApplicationReviewWindow(MentorApplicationRow application, bool canDecide)
     {
         _application = application;
         Title = Loc.GetString("wg-mentor-review-title", ("id", application.Id));
@@ -95,13 +98,14 @@ public sealed class MentorApplicationReviewWindow : DefaultWindow
         root.AddChild(body);
         Contents.AddChild(root);
 
-        SetApplication(application);
+        SetApplication(application, canDecide);
     }
 
     /// <summary>Shows the application as the latest list has it; what's typed in the boxes stays.</summary>
-    public void SetApplication(MentorApplicationRow application)
+    public void SetApplication(MentorApplicationRow application, bool canDecide)
     {
         _application = application;
+        _canDecide = canDecide;
         MentorUi.SetLine(_name, application.Name);
         MentorUi.SetLine(_summary, MentorApplicationsControl.Summary(application));
 
@@ -125,7 +129,7 @@ public sealed class MentorApplicationReviewWindow : DefaultWindow
             _record.AddChild(MentorUi.Text(Loc.GetString("wg-mentor-review-notes-hidden"), MentorUi.Warm));
 
         if (application.NeedsStaff)
-            _record.AddChild(MentorUi.Text(Loc.GetString("wg-mentor-review-needs-staff-note"), MentorUi.Warm));
+            _record.AddChild(MentorUi.Text(Loc.GetString(canDecide ? "wg-mentor-review-needs-staff-note" : "wg-mentor-review-needs-staff"), MentorUi.Warm));
 
         if (_record.ChildCount == 0)
             _record.AddChild(MentorUi.Text(Loc.GetString("wg-mentor-review-record-none"), MentorUi.Good));
@@ -169,6 +173,17 @@ public sealed class MentorApplicationReviewWindow : DefaultWindow
     /// <summary>Deny needs a reason and a valid wait; only Staff may approve an application that needs Staff.</summary>
     private void UpdateActions()
     {
+        if (!_canDecide)
+        {
+            foreach (var button in new[] { _approve, _deny })
+            {
+                button.Disabled = true;
+                button.ToolTip = Loc.GetString("wg-mentor-review-read-only");
+            }
+
+            return;
+        }
+
         var needsStaff = _application.NeedsStaff;
         var reason = _reason.Text.Trim().Length > 0;
         var days = DaysValid(out _);

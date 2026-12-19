@@ -865,14 +865,8 @@ public sealed class MentorStaffTab : Control
         _system = null;
     }
 
-    /// <summary>Applications are reviewed with Moderator; without it the part isn't offered.</summary>
     private void OnAdminStatus()
     {
-        var moderator = _adminManager.HasFlag(AdminFlags.Moderator);
-        _tabs.SetTabVisible(ApplicationsTab, moderator);
-        if (!moderator && _tabs.CurrentTab == ApplicationsTab)
-            _tabs.CurrentTab = RosterTab;
-
         UpdateMentorActions();
     }
 

@@ -30,6 +30,9 @@ public sealed class MentorHelpWindowState
     public bool CanEditCanned;
     public bool Sound;
     public MentorTier Tier;
+
+    /// <summary>Staff who may read mentor applications: the Adminhelp or Moderator flag.</summary>
+    public bool ApplicationStaff;
 }
 
 /// <summary>
@@ -205,7 +208,7 @@ public sealed class MentorHelpWindow : DefaultWindow
         var showQueue = state.Responder || state.IsMentor;
         _tabs.SetTabVisible(1, showQueue);
         _tabs.SetTabVisible(BoardTab, state.IsMentor || state.Staff);
-        _tabs.SetTabVisible(ApplicationsTab, state.IsMentor && state.Tier == MentorTier.Senior);
+        _tabs.SetTabVisible(ApplicationsTab, state.ApplicationStaff || state.IsMentor && state.Tier == MentorTier.Senior);
         if (!showQueue || !_tabs.GetTabVisible(_tabs.CurrentTab))
             _tabs.CurrentTab = 0;
 

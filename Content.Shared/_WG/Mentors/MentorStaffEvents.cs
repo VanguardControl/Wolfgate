@@ -148,6 +148,9 @@ public sealed class WGMentorStaffRosterEvent : EntityEventArgs
 public sealed class WGMentorStaffApplicationsEvent : EntityEventArgs
 {
     public List<MentorApplicationRow> Rows = new();
+
+    /// <summary>Whether the receiver may approve and deny, not only read: Moderator, or a Senior Mentor.</summary>
+    public bool CanDecide;
 }
 
 [Serializable, NetSerializable]
