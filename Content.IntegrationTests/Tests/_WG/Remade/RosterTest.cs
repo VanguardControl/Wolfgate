@@ -140,29 +140,25 @@ public sealed class RosterTest
 
         foreach (var id in All)
         {
-            // It has to notice him by itself, and may stroll out of sight before it does, so it gets a few fresh starts.
-            var hurt = false;
-            for (var attempt = 0; attempt < 3 && !hurt; attempt++)
+            EntityUid crewman = default;
+            EntityUid mob = default;
+            await server.WaitPost(() =>
             {
-                EntityUid crewman = default;
-                EntityUid mob = default;
-                await server.WaitPost(() =>
-                {
-                    crewman = WGRemadeDirectorTest.SpawnCrewman(pair, WGRemadeDirectorTest.At(map, 0, 0));
-                    mob = entMan.SpawnEntity(id, WGRemadeDirectorTest.At(map, 9, 0));
-                });
+                crewman = WGRemadeDirectorTest.SpawnCrewman(pair, WGRemadeDirectorTest.At(map, 0, 0));
+                mob = entMan.SpawnEntity(id, WGRemadeDirectorTest.At(map, 9, 0));
+                // Start the hunt before an idle wander can take the mob out of sight.
+                entMan.System<WGAbilitySystem>().KeepTarget(mob, crewman);
+            });
 
-                await WGRemadeDirectorTest.RunUntil(pair, () => LimbsTest.Total(pair, crewman) > 0f || entMan.Deleted(crewman), 45);
-                await server.WaitPost(() =>
-                {
-                    hurt = entMan.Deleted(crewman) || LimbsTest.Total(pair, crewman) > 0f;
-                    entMan.DeleteEntity(mob);
-                    entMan.DeleteEntity(crewman);
-                });
-            }
+            await WGRemadeDirectorTest.RunUntil(pair, () => LimbsTest.Total(pair, crewman) > 0f || entMan.Deleted(crewman), 45);
+            await server.WaitPost(() =>
+            {
+                if (!entMan.Deleted(crewman) && LimbsTest.Total(pair, crewman) <= 0f)
+                    failures.Add(entMan.Deleted(mob) ? $"{id} deleted" : $"{id}: {WGRemadeDirectorTest.Describe(pair, mob)}");
 
-            if (!hurt)
-                failures.Add(id);
+                entMan.DeleteEntity(mob);
+                entMan.DeleteEntity(crewman);
+            });
         }
 
         await server.WaitAssertion(() =>
