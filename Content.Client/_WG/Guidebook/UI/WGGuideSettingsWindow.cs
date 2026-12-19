@@ -14,7 +14,7 @@ namespace Content.Client._WG.Guidebook.UI;
 /// The guidebook's own settings, opened from its toolbar. Every change is saved at once; the same settings sit on the
 /// Wolfgate Interface tab of the options.
 /// </summary>
-public sealed class WGGuideSettingsWindow : FancyWindow
+public sealed partial class WGGuideSettingsWindow : FancyWindow
 {
     [Dependency] private IConfigurationManager _cfg = default!;
     [Dependency] private IPrototypeManager _proto = default!;

@@ -104,10 +104,12 @@ public static class WGGlossaryFilter
             }
             else if (c == '<')
             {
-                // A heading may follow a marker comment or a tag on its line, and still parses as a heading.
-                keepsLineStart = lineStart;
+                // A heading may start right after a tag, wherever the tag sits on its line. A marker comment before a
+                // heading leaves it a heading.
+                keepsLineStart = true;
                 if (string.CompareOrdinal(text, i, "<!--", 0, 4) == 0)
                 {
+                    keepsLineStart = lineStart;
                     var close = text.IndexOf("-->", i + 4, StringComparison.Ordinal);
                     end = close < 0 ? text.Length : close + 3;
                 }
