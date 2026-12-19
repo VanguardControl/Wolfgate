@@ -38,17 +38,19 @@ public sealed class WGObstacleBoundsTest
         await server.WaitPost(() => entMan.DeleteEntity(map.Grid));
 
         var ship = await BuildHull(pair, map.MapId);
-        Entity<MapGridComponent> hull = default;
+        var hull = EntityUid.Invalid;
+        MapGridComponent Grid(EntityUid uid) => entMan.GetComponent<MapGridComponent>(uid);
+
         await server.WaitPost(() =>
         {
             // 40 by 10 tiles, starting 40 tiles from the origin.
-            hull = maps.CreateGridEntity(map.MapId);
+            hull = maps.CreateGridEntity(map.MapId).Owner;
             var tiles = new List<(Vector2i, Tile)>();
             for (var x = 40; x < 80; x++)
             for (var y = 0; y < 10; y++)
                 tiles.Add((new Vector2i(x, y), plating));
-            maps.SetTiles(hull.Owner, hull.Comp, tiles);
-            xforms.SetWorldPosition(hull.Owner, new Vector2(500f, 500f));
+            maps.SetTiles(hull, Grid(hull), tiles);
+            xforms.SetWorldPosition(hull, new Vector2(500f, 500f));
         });
         await server.WaitRunTicks(30);
 
@@ -57,20 +59,20 @@ public sealed class WGObstacleBoundsTest
         await server.WaitPost(() =>
         {
             pilot = entMan.SpawnAttachedTo(null, new EntityCoordinates(ship, new Vector2(3.5f, 3.5f)));
-            var reach = hull.Comp.LocalAABB.Size.Length() / 2f
-                        + entMan.GetComponent<MapGridComponent>(ship).LocalAABB.Size.Length() / 2f
+            var reach = Grid(hull).LocalAABB.Size.Length() / 2f
+                        + Grid(ship).LocalAABB.Size.Length() / 2f
                         + new ShipSteererComponent().EvasionBuffer;
 
             // Turned so the origin lies to the side of the tiles: away from the ship's line, or back across it.
             var turn = Angle.FromDegrees(inTheWay ? -100 : 100);
             middle = new Vector2(Ahead, reach * (inTheWay ? 0.7f : 1.3f));
-            xforms.SetWorldPositionRotation(hull.Owner, middle - turn.RotateVec(hull.Comp.LocalAABB.Center), turn);
+            xforms.SetWorldPositionRotation(hull, middle - turn.RotateVec(Grid(hull).LocalAABB.Center), turn);
         });
         await server.WaitRunTicks(5);
 
         await server.WaitAssertion(() =>
         {
-            var found = Vector2.Transform(hull.Comp.LocalAABB.Center, xforms.GetWorldMatrix(hull.Owner));
+            var found = Vector2.Transform(Grid(hull).LocalAABB.Center, xforms.GetWorldMatrix(hull));
             Assert.That((found - middle).Length(), Is.LessThan(1f), "Precondition: the hull is where it was put.");
 
             var physics = server.System<SharedPhysicsSystem>();
