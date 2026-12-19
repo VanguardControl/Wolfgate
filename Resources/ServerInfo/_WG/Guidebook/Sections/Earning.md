@@ -1,6 +1,4 @@
-<Document>
 # Earning
-Ways to make money and keep it. Money you deposit in the [textlink="bank" link="Bank"] is still yours next shift.
+Ways to make money and keep it. Money you deposit in the [bank](Bank) is still yours next shift.
 
-Most work comes from [textlink="Contracts" link="WGContracts"], [textlink="Cargo Hauling" link="CargoHauling"] and [textlink="Expeditions" link="Expeditions"]. [textlink="Industrial Components" link="Economy"] covers the goods factories make and sell.
-</Document>
+Most work comes from [Contracts](WGContracts), [Cargo Hauling](CargoHauling) and [Expeditions](Expeditions). [Industrial Components](Economy) covers the goods factories make and sell.

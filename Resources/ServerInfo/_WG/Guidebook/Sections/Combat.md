@@ -1,6 +1,4 @@
-<Document>
 # Combat and threats
-How to fight and what you will be up against. [textlink="Ship Gunnery" link="WeaponsSystems"] and [textlink="Melee Combat" link="WGMeleeCombat"] cover the weapons, while [textlink="Armor Mechanics" link="ArmorExplanation"] and [textlink="MODsuits" link="WGModsuits"] cover staying alive under fire.
+How to fight and what you will be up against. [Ship Gunnery](WeaponsSystems) and [Melee Combat](WGMeleeCombat) cover the weapons, while [Armor Mechanics](ArmorExplanation) and [MODsuits](WGModsuits) cover staying alive under fire.
 
-[textlink="Creatures of the Sector" link="Creatures"] and [textlink="The Monolith and the Remade" link="WGRemadeGuide"] describe what hunts you, and [textlink="Defusal" link="Defusal"] tells you what to do about a ticking bomb.
-</Document>
+[Creatures of the Sector](Creatures) and [The Monolith and the Remade](WGRemadeGuide) describe what hunts you, and [Defusal](Defusal) tells you what to do about a ticking bomb.

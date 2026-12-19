@@ -1,17 +1,23 @@
 <!--
-Writing guide pages. Each section shows a tag's markup in mono, then the tag itself in use, so this page also proves
-every tag still parses. A tag that breaks shows a red error box here.
+The writing guide. Each section shows the Markdown, then the result, so this page also proves every construct still
+parses. Anything that breaks shows a red error box here.
 -->
-<Document>
+
 # Writing guide pages
 
-Guide pages are XML files under [mono]Resources/ServerInfo[/mono]. Each page sits inside one [mono]\<Document\>[/mono] tag. Plain text between tags is rich text, and a blank line starts a new paragraph. To show a [mono]\<[/mono] or [mono]\>[/mono] as text, put a backslash before it. An opening square bracket that isn't markup takes a backslash too.
+Guide pages are Markdown files under `Resources/ServerInfo`, one per guide entry. A blank line starts a new paragraph. The full rules are in `Docs/_WG/Guidebook/page-format.md`.
 
-## Headings and text
+## Headings
 
-Start a line with [mono]#[/mono], [mono]##[/mono] or [mono]###[/mono] for a heading. The outline and anchors are built from them, so keep one idea per heading.
+Start a line with `#`, `##` or `###` for a heading. The outline and the anchors for links come from headings, so keep one idea per heading. A heading shows exactly what you type, so keep markup out of it.
 
-Inline markup: [mono]\[bold]bold\[/bold][/mono] gives [bold]bold[/bold], [mono]\[italic]italic\[/italic][/mono] gives [italic]italic[/italic], and [mono]\[color=#5FBF73]green\[/color][/mono] gives [color=#5FBF73]green[/color]. [mono]\[keybind="OpenGuidebook"/][/mono] shows the player's own key for an action: [keybind="OpenGuidebook"/].
+## Text
+
+`**bold**` gives **bold**, `*italic*` gives *italic* and `***both***` gives ***both***. Backticks show text in a fixed-width font, exactly as typed: \`Ctrl\` gives `Ctrl`. A span starts and ends on the same line.
+
+A star or backtick with no partner on its line shows as it is. If one would pair up by mistake, put a backslash before it. Do the same for a `\<` or a `\[` that is meant as text.
+
+Bracket tags from the old format still work anywhere in a page. Use them where Markdown has no word for it: `\[color=#5FBF73]green\[/color]` gives [color=#5FBF73]green[/color], and `\[keybind="OpenGuidebook"/]` shows the player's own key for an action: [keybind="OpenGuidebook"/].
 
 ## Lists
 
@@ -22,56 +28,63 @@ A line starting with a dash is a list item, and two dashes make a sub-item:
 
 ## Links
 
-[mono]\[textlink="the glossary" link="WGGlossary"][/mono] opens another page: [textlink="the glossary" link="WGGlossary"]. Add [mono]#heading-slug[/mono] to the ID to open the page at a heading. A link's hover shows the start of the page it opens.
+`\[the glossary](WGGlossary)` opens another page by its entry ID: [the glossary](WGGlossary). Add `#heading-slug` to the ID to open the page at a heading. A link's hover shows the start of the page it opens.
 
-[mono]\[lorelink="Kyphrus" link="Kyphrus"][/mono] opens a page of the lore book instead: [lorelink="Kyphrus" link="Kyphrus"].
+`\[Kyphrus](lore:Kyphrus)` opens a page of the lore book instead: [Kyphrus](lore:Kyphrus).
 
-Every page lists its related pages and the pages that link to it at the bottom. To suggest pages yourself, give the entry a [mono]related:[/mono] list in its [mono]guideEntry[/mono] prototype.
+Every page lists its related pages and the pages that link to it at the bottom. To suggest pages yourself, give the entry a `related:` list in its `guideEntry` prototype.
 
 ## Glossary terms
 
 The first time a page uses a term from the glossary, it is drawn in a softer colour with its definition on hover. Nothing is needed in the page for this. To add a term, add a line to the glossary page in the form it describes at its top.
 
+## Callouts
+
+Lines starting with `>` make a callout when the first one is `> \[!TIP]`, `> \[!WARNING]` or `> \[!NOTE]`:
+
+> [!TIP]
+> Keep a callout to a sentence or two.
+
+> [!WARNING]
+> Use a warning only when a mistake costs the player something.
+
+> [!NOTE]
+> A note, for anything else worth setting apart.
+
+## Pictures
+
+`!\[A caption](/Textures/Logo/logo.png)` shows a picture with a caption under it:
+
+![A picture with its caption](/Textures/Logo/logo.png)
+
+For a sprite, use the tag and give the RSI as the path with a state. `Scale="2"` draws it twice as large:
+<GuideImage Path="/Textures/Objects/Tools/emag.rsi" State="icon" Scale="2" Caption="An RSI state at twice its size"/>
+
 ## Layout
 
-[mono]\<Box\>[/mono] lays its children out in a row, centred:
+Component tags lay things out. `\<Box\>` puts its children in a row, centred:
 <Box>
   <GuideEntityEmbed Entity="ClothingHandsGlovesColorYellow" Caption="Insulated gloves"/>
 </Box>
 
-[mono]\<ColorBox Color="#1E2128" OutlineColor="#6FA3E0"\>[/mono] draws a filled box with an outline around one child:
+`\<GuideEntityEmbed Entity="..." Caption="..."/\>` shows an item card. Players can examine it, and when the item has its own guide page, a link under the card opens it.
+
+`\<ColorBox Color="#1E2128" OutlineColor="#6FA3E0"\>` draws a filled box with an outline around one child:
 <ColorBox Color="#1E2128" OutlineColor="#6FA3E0">
   <Box Margin="6">
     A box with a blue outline.
   </Box>
 </ColorBox>
 
-[mono]\<Table Columns="2"\>[/mono] fills its children into columns, left to right:
+`\<Table Columns="2"\>` fills its children into columns, left to right:
 <Table Columns="2">
-  <Box HorizontalAlignment="Left">[bold]Tag[/bold]</Box>
-  <Box HorizontalAlignment="Left">[bold]Use[/bold]</Box>
+  <Box HorizontalAlignment="Left">**Tag**</Box>
+  <Box HorizontalAlignment="Left">**Use**</Box>
   <Box HorizontalAlignment="Left">Box</Box>
   <Box HorizontalAlignment="Left">A row of things.</Box>
 </Table>
 
-[mono]\<GuideEntityEmbed Entity="..." Caption="..."/\>[/mono] shows an item card. Players can examine it, and when the item has its own guide page, a link under the card opens it.
-
-## Callouts
-
-[mono]\<Callout Kind="tip"\>...\</Callout\>[/mono] boxes an aside. The kind is tip, warning or note; note is the default.
-<Callout Kind="tip">
-  Keep a callout to a sentence or two.
-</Callout>
-<Callout Kind="warning">
-  Use a warning only when a mistake costs the player something.
-</Callout>
-<Callout>
-  A note, for anything else worth setting apart.
-</Callout>
-
-## Collapsible sections
-
-[mono]\<Collapsible Title="..."\>...\</Collapsible\>[/mono] hides its children under a header button. Add [mono]Open="true"[/mono] to start it open.
+`\<Collapsible Title="..."\>` hides its children under a header button. Add `Open="true"` to start it open:
 <Collapsible Title="Show the details">
   Long tables, full recipe lists and rarely needed detail can live here.
 </Collapsible>
@@ -79,21 +92,13 @@ The first time a page uses a term from the glossary, it is drawn in a softer col
   It closes when you press its header.
 </Collapsible>
 
-## Steps
-
-[mono]\<Steps\>...\</Steps\>[/mono] numbers each child down the left. Put each step in its own [mono]\<Box\>[/mono]:
+`\<Steps\>` numbers each child down the left. Put each step in its own `\<Box\>`:
 <Steps>
   <Box HorizontalAlignment="Left">Open the shipyard console.</Box>
   <Box HorizontalAlignment="Left">Insert your ID card.</Box>
   <Box HorizontalAlignment="Left">Pick a ship and buy it.</Box>
 </Steps>
 
-## Pictures
-
-[mono]\<GuideImage Path="/Textures/..." Caption="..."/\>[/mono] shows a picture with a caption under it. For a sprite, give the RSI as the path and add [mono]State="..."[/mono]. [mono]Scale="2"[/mono] draws it twice as large.
-<GuideImage Path="/Textures/Objects/Tools/emag.rsi" State="icon" Scale="2" Caption="An RSI state at twice its size"/>
-
 ## Comments
 
-[mono]\<!-- ... --\>[/mono] is a comment that never shows. The parser only skips a comment directly before content, so put it at the start of a line or just before [mono]\<Document\>[/mono].
-</Document>
+`\<!-- ... --\>` is a comment that never shows. Comment lines at the very top of a page are kept out of its contents. Elsewhere, start a line with the comment, and never put one first inside a tag such as a box.

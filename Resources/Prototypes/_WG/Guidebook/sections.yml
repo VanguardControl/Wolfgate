@@ -2,27 +2,27 @@
 - type: guideEntry
   id: WGGuideSectionCharacter
   name: wg-guide-section-character
-  text: "/ServerInfo/_WG/Guidebook/Sections/Character.xml"
+  text: "/ServerInfo/_WG/Guidebook/Sections/Character.md"
   icon:
     entity: Mirror
 
 - type: guideEntry
   id: WGGuideSectionShips
   name: wg-guide-section-ships
-  text: "/ServerInfo/_WG/Guidebook/Sections/Ships.xml"
+  text: "/ServerInfo/_WG/Guidebook/Sections/Ships.md"
   icon:
     entity: ComputerShuttle
 
 - type: guideEntry
   id: WGGuideSectionEarning
   name: wg-guide-section-earning
-  text: "/ServerInfo/_WG/Guidebook/Sections/Earning.xml"
+  text: "/ServerInfo/_WG/Guidebook/Sections/Earning.md"
   icon:
     entity: SpaceCash1000
 
 - type: guideEntry
   id: WGGuideSectionCombat
   name: wg-guide-section-combat
-  text: "/ServerInfo/_WG/Guidebook/Sections/Combat.xml"
+  text: "/ServerInfo/_WG/Guidebook/Sections/Combat.md"
   icon:
     entity: WeaponPistolMk58

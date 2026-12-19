@@ -1,6 +1,4 @@
-<Document>
 # Ships and flight
-Flying a ship, getting one and finding a crew for it. [textlink="Piloting" link="Piloting"] starts at the shuttle console, the [textlink="Shipyard" link="Shipyard"] lists the shuttles you can rent, and [textlink="Hiring Crew" link="Hiring"] covers taking on hands.
+Flying a ship, getting one and finding a crew for it. [Piloting](Piloting) starts at the shuttle console, the [Shipyard](Shipyard) lists the shuttles you can rent, and [Hiring Crew](Hiring) covers taking on hands.
 
-The further you fly from Caelestinus Central, the more the sector changes around you. [textlink="Sector Topology" link="SectorTopology"] and [textlink="The Lattice and Drift" link="WGLatticeGuide"] explain how.
-</Document>
+The further you fly from Caelestinus Central, the more the sector changes around you. [Sector Topology](SectorTopology) and [The Lattice and Drift](WGLatticeGuide) explain how.
