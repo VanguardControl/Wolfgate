@@ -22,7 +22,7 @@
   - name: wg-trait-group-augments
     traits:
     - PrybarProsthetics
-    - BionicSpinarette
+    - BionicSpinneret
     - StrikingCalluses
   - name: wg-trait-group-skills
     traits:
