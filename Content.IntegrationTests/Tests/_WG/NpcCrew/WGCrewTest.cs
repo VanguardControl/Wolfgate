@@ -788,7 +788,8 @@ public sealed partial class WGCrewTest : InteractionTest
             if (gravity)
                 Server.System<GravitySystem>().EnableGravity(grid);
         });
-        await RunTicks(5);
+        // Crew forget a hostile and drop a job they find no path to, so the deck's navmesh comes before any of them.
+        await RunTicks(Ticks(1));
         return grid;
     }
 
