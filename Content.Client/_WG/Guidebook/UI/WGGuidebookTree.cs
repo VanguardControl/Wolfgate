@@ -6,6 +6,7 @@ using Content.Shared.Guidebook;
 using Robust.Client.GameObjects;
 using Robust.Client.UserInterface;
 using Robust.Client.UserInterface.Controls;
+using Robust.Shared.Input;
 using Robust.Shared.Prototypes;
 using Robust.Shared.Utility;
 
@@ -148,6 +149,8 @@ public sealed partial class WGGuidebookTree
         var item = _tree.AddItem(parent);
         item.Metadata = entry;
         item.Label.Text = Loc.GetString(entry.Name);
+        item.Icon.MouseFilter = Control.MouseFilterMode.Pass;
+        item.Icon.OnKeyBindDown += args => OnArrowDown(item, args);
         _items[id] = item;
         AddIcon(item, entry);
         RowBuilt?.Invoke(item, entry);
@@ -159,6 +162,19 @@ public sealed partial class WGGuidebookTree
         {
             AddRow(shape, child, item);
         }
+    }
+
+    /// <summary>
+    /// A click on a row's arrow opens or closes it without selecting it. The stock tree only toggles a row that is
+    /// already selected, so the first click on an arrow would open the page instead.
+    /// </summary>
+    private static void OnArrowDown(TreeItem item, GUIBoundKeyEventArgs args)
+    {
+        if (args.Function != EngineKeyFunctions.UIClick || item.Body.ChildCount == 0)
+            return;
+
+        args.Handle();
+        item.SetExpanded(!item.Expanded);
     }
 
     private void AddIcon(TreeItem item, GuideEntry entry)

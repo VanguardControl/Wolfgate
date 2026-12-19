@@ -60,11 +60,8 @@ public sealed partial class WGGuidebookWindow
         WindowOpened += ApplyTextScale;
         WindowClosed += SaveSettingsState;
 
-        SettingsButton = new Button
-        {
-            Text = Loc.GetString("wg-guidebook-settings-button"),
-            ToolTip = Loc.GetString("wg-guidebook-settings-button-tooltip"),
-        };
+        SettingsButton = new Button();
+        SetToolbarIcon(SettingsButton, "gear", "wg-guidebook-settings-button", "wg-guidebook-settings-button-tooltip");
         SettingsButton.OnPressed += _ => OpenSettings();
         ToolbarExtras.AddChild(SettingsButton);
     }
@@ -172,10 +169,11 @@ public sealed partial class WGGuidebookWindow
 
     private void OnSettingsTreeRebuilt()
     {
+        // Depth 0 leaves only the top sections showing; each level more opens one more level of rows.
         var depth = Math.Clamp(_settingsCfg.GetCVar(WGGuidebookSettingsCVars.TreeDepth), 0, WGGuidebookSettingsCVars.MaxTreeDepth);
         if (depth > 0)
         {
-            Tree.SetAllExpanded(true, depth);
+            Tree.SetAllExpanded(true, depth - 1);
             if (Current is { } current && TreeBuilder.TryGetItem(current, out var item))
                 Tree.ExpandParentEntries(item.Index);
         }

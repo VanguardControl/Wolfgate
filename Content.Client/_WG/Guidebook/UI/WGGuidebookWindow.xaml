@@ -8,9 +8,9 @@
                       Title="{Loc 'wg-guidebook-window-title'}">
     <BoxContainer Orientation="Vertical" HorizontalExpand="True" VerticalExpand="True">
         <BoxContainer Name="Toolbar" Access="Public" Orientation="Horizontal" HorizontalExpand="True" Margin="4 2 4 4">
-            <Button Name="BackButton" Access="Public" Text="{Loc 'wg-guidebook-back'}" ToolTip="{Loc 'wg-guidebook-back-tooltip'}" Disabled="True" StyleClasses="OpenRight" />
-            <Button Name="ForwardButton" Access="Public" Text="{Loc 'wg-guidebook-forward'}" ToolTip="{Loc 'wg-guidebook-forward-tooltip'}" Disabled="True" StyleClasses="OpenBoth" />
-            <Button Name="HomeButton" Access="Public" Text="{Loc 'wg-guidebook-home'}" ToolTip="{Loc 'wg-guidebook-home-tooltip'}" StyleClasses="OpenLeft" Margin="0 0 8 0" />
+            <Button Name="BackButton" Access="Public" Disabled="True" StyleClasses="OpenRight" />
+            <Button Name="ForwardButton" Access="Public" Disabled="True" StyleClasses="OpenBoth" />
+            <Button Name="HomeButton" Access="Public" StyleClasses="OpenLeft" Margin="0 0 8 0" />
             <LineEdit Name="SearchBox" Access="Public" HorizontalExpand="True" PlaceHolder="{Loc 'wg-guidebook-search-placeholder'}" />
             <BoxContainer Name="ToolbarExtras" Access="Public" Orientation="Horizontal" HorizontalAlignment="Right" Margin="8 0 0 0" />
         </BoxContainer>
