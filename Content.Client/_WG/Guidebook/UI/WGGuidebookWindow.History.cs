@@ -18,9 +18,9 @@ public sealed partial class WGGuidebookWindow
     private static readonly Color CrumbColor = Color.CornflowerBlue;
     private static readonly Color CrumbHoverColor = Color.LightSkyBlue;
 
-    // A null step is the home page.
-    private readonly List<ProtoId<GuideEntryPrototype>?> _back = new();
-    private readonly List<ProtoId<GuideEntryPrototype>?> _forward = new();
+    // A step with no page is the home page. The anchor is the one the page was opened at.
+    private readonly List<(ProtoId<GuideEntryPrototype>? Page, string? Anchor)> _back = new();
+    private readonly List<(ProtoId<GuideEntryPrototype>? Page, string? Anchor)> _forward = new();
     private readonly List<ProtoId<GuideEntryPrototype>> _recent = new();
     private bool _hasShown;
 
@@ -45,7 +45,7 @@ public sealed partial class WGGuidebookWindow
 
         var target = _back[_back.Count - 1];
         _back.RemoveAt(_back.Count - 1);
-        _forward.Add(Current);
+        _forward.Add((Current, CurrentAnchor));
         Go(target);
     }
 
@@ -57,7 +57,7 @@ public sealed partial class WGGuidebookWindow
 
         var target = _forward[_forward.Count - 1];
         _forward.RemoveAt(_forward.Count - 1);
-        _back.Add(Current);
+        _back.Add((Current, CurrentAnchor));
         Go(target);
     }
 
@@ -86,10 +86,10 @@ public sealed partial class WGGuidebookWindow
         RecentChanged?.Invoke();
     }
 
-    private void Go(ProtoId<GuideEntryPrototype>? target)
+    private void Go((ProtoId<GuideEntryPrototype>? Page, string? Anchor) target)
     {
-        if (target is { } id)
-            Navigate(id, addHistory: false);
+        if (target.Page is { } id)
+            Navigate(id, target.Anchor, addHistory: false);
         else
             ShowHome();
 
@@ -101,7 +101,7 @@ public sealed partial class WGGuidebookWindow
         if (!_hasShown)
             return;
 
-        _back.Add(Current);
+        _back.Add((Current, CurrentAnchor));
         if (_back.Count > HistoryLimit)
             _back.RemoveAt(0);
 

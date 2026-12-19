@@ -85,6 +85,8 @@ public sealed partial class WGGuidebookWindow
         _pages.Invalidated += OnLinksPagesInvalidated;
         _linksCfg.OnValueChanged(WGGuidebookSettingsCVars.HoverPreviews, OnHoverPreviewsChanged);
         _linksCfg.OnValueChanged(WGGuidebookSettingsCVars.AutoLinks, OnAutoLinksChanged);
+        _proto.PrototypesReloaded += OnLinksPrototypesReloaded;
+        WindowDisposed += DropLinksSubscriptions;
 
         // Titles link before glossary marking: the glossary skips link text, but a term marked first would split a title.
         TextFilters.Add(LinkPageTitles);
@@ -449,5 +451,19 @@ public sealed partial class WGGuidebookWindow
         }
 
         Redraw();
+    }
+
+    private void OnLinksPrototypesReloaded(PrototypesReloadedEventArgs args)
+    {
+        if (args.WasModified<EntityPrototype>())
+            _entityGuides = null;
+    }
+
+    private void DropLinksSubscriptions()
+    {
+        _pages.Invalidated -= OnLinksPagesInvalidated;
+        _linksCfg.UnsubValueChanged(WGGuidebookSettingsCVars.HoverPreviews, OnHoverPreviewsChanged);
+        _linksCfg.UnsubValueChanged(WGGuidebookSettingsCVars.AutoLinks, OnAutoLinksChanged);
+        _proto.PrototypesReloaded -= OnLinksPrototypesReloaded;
     }
 }

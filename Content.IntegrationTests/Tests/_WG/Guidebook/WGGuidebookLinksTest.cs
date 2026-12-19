@@ -81,6 +81,20 @@ public sealed class WGGuidebookLinksTest
     }
 
     [Test]
+    public void FilterKeepsQuotedTagsAndMarkedTerms()
+    {
+        // A closing bracket inside a quoted value doesn't end its tag, and a term the page marked is its first use.
+        const string page =
+            "<Document>\n" +
+            "<Collapsible Title=\"> thaler\">\n" +
+            "A [textlink=\"] thaler\" link=\"Bank\"] then [wgterm=\"Thalers\" key=\"thaler\"/] and thaler again.\n" +
+            "</Collapsible>\n" +
+            "</Document>\n";
+
+        Assert.That(WGGlossaryFilter.Apply(page, SampleTerms), Is.EqualTo(page));
+    }
+
+    [Test]
     public void AutoLinksOnlyPlainText()
     {
         const string page =

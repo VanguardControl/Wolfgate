@@ -24,13 +24,17 @@ public sealed class WGGuidebookPages : EntitySystem
     public static readonly ResPath UploadRoot = new("/Uploaded/guidebook");
 
     private readonly Dictionary<string, WGGuidePage> _pages = new();
+    private readonly List<ProtoId<GuideEntryPrototype>> _replaced = new();
 
     /// <summary>Entries whose uploaded text didn't parse; their shipped page is shown until the upload changes.</summary>
     private readonly HashSet<string> _refused = new();
 
     private HashSet<string>? _tags;
 
-    /// <summary>Raised after pages are dropped: with the entry ID for one page, or null for all of them.</summary>
+    /// <summary>
+    /// Raised after pages are dropped: with the entry ID for one page, or null for all of them. Also raised with the
+    /// entry ID on the frame after <see cref="Get"/> replaced a kept page with a newly uploaded file.
+    /// </summary>
     public event Action<ProtoId<GuideEntryPrototype>?>? Invalidated;
 
     public override void Initialize()
@@ -75,7 +79,27 @@ public sealed class WGGuidebookPages : EntitySystem
         }
 
         _pages[entry.Id] = page;
+
+        // Told on the next frame: whoever asked may be halfway through building an index from these pages. A refused
+        // upload leaves the shipped page in place, which is nothing to tell.
+        if (kept != null && kept.Source != page.Source)
+            _replaced.Add(entry.Id);
+
         return page;
+    }
+
+    public override void FrameUpdate(float frameTime)
+    {
+        base.FrameUpdate(frameTime);
+        if (_replaced.Count == 0)
+            return;
+
+        var replaced = _replaced.ToArray();
+        _replaced.Clear();
+        foreach (var id in replaced)
+        {
+            Invalidated?.Invoke(id);
+        }
     }
 
     /// <summary>Whether a component tag name has a control, as the guidebook parser finds them.</summary>

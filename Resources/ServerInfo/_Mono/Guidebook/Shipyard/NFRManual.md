@@ -1,9 +1,7 @@
   # NUCLEAR FISSION REACTOR VESSEL OPERATION MANUAL
-  <!-- WOLFGATE START: unclosed markup tag -->
-  <Box>
+  <!-- WOLFGATE: unclosed markup tag --><Box>
     [color=#999999]*DISTRIBUTED BY INTERNATIONAL SPACEFLIGHT NUCLEAR COMMISSION - 23-04-2357*[/color]
   </Box>
-  <!-- WOLFGATE END -->
 
   ## STARTUP
   [color=#999999]SKIP STEP 2 AND 3 FOR RESTARTS W/O REFUELING[/color]

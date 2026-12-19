@@ -46,6 +46,31 @@ public static class WGGuidePageText
         return headings;
     }
 
+    /// <summary>
+    /// Where each of <see cref="Headings"/> starts in <see cref="Plain"/> of the same text. <paramref name="length"/> is
+    /// the plain length the pieces between headings add up to; it differs from the real one when the text can't be cut
+    /// at its heading lines, such as with a tag left open across one, and the offsets are then no use.
+    /// </summary>
+    public static List<int> HeadingOffsets(string text, out int length)
+    {
+        var stripped = StripComments(text);
+        var offsets = new List<int>();
+        var from = 0;
+        length = 0;
+        foreach (Match match in Heading.Matches(stripped))
+        {
+            if (match.Groups[2].Value.Trim().Length == 0)
+                continue;
+
+            length = PlainJoined(length, stripped.Substring(from, match.Index - from));
+            offsets.Add(length == 0 ? 0 : length + 1);
+            from = match.Index;
+        }
+
+        length = PlainJoined(length, stripped.Substring(from));
+        return offsets;
+    }
+
     /// <summary>Every <c>textlink</c> and <c>lorelink</c> in page order, repeats included.</summary>
     public static List<WGGuideLink> Links(string text)
     {
@@ -123,6 +148,13 @@ public static class WGGuidePageText
         }
 
         return hash;
+    }
+
+    /// <summary>The length of plain text once this piece's plain text follows it after one space.</summary>
+    private static int PlainJoined(int length, string piece)
+    {
+        var plain = Plain(piece).Length;
+        return plain == 0 ? length : length == 0 ? plain : length + 1 + plain;
     }
 
     private static string UniqueSlug(string title, HashSet<string> used)

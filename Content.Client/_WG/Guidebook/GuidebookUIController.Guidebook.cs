@@ -3,6 +3,7 @@ using Content.Client._WG.Guidebook.Settings;
 using Content.Client._WG.Guidebook.UI;
 using Content.Client._WG.LoreBook;
 using Content.Client.Lobby;
+using Content.Shared._WG.CCVar;
 using Content.Shared._WG.Guidebook;
 using Content.Shared.CCVar;
 using Content.Shared.Guidebook;
@@ -190,6 +191,8 @@ public sealed partial class GuidebookUIController
     {
         base.Initialize();
         _configuration.OnValueChanged(WGGuidebookSettingsCVars.TextScale, _ => _wgWindow?.ApplyTextScale());
+        // A new skin replaces the stylesheet the scaled page text was copied from.
+        _configuration.OnValueChanged(WolfgateCVars.UiStyle, _ => _wgWindow?.ApplyTextScale());
         _configuration.OnValueChanged(WGGuidebookSettingsCVars.TreeDepth, _ => WGRebuildTree());
         _configuration.OnValueChanged(WGGuidebookSettingsCVars.HiddenSections, value =>
         {

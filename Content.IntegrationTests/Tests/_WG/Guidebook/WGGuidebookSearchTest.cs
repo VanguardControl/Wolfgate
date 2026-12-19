@@ -56,6 +56,24 @@ public sealed class WGGuidebookSearchTest
     }
 
     [Test]
+    public void BodyMatchSitsUnderItsOwnHeading()
+    {
+        // "Tools" is in the first paragraph too; the second heading still starts where its own line does.
+        var entry = new GuideEntry { Id = "Sample", Name = "Sample", Text = new ResPath("/Sample.xml") };
+        var page = new WGGuidePage(
+            "Sample",
+            "<Document>\n# Overview\n\nTools are available. Quartz belongs here.\n\n## Tools\n\nUse a wrench.\n</Document>",
+            new ResPath("/Sample.xml"));
+        var doc = new WGGuideSearchDoc(entry, page, "Sample", new List<string>(), new List<string>());
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(doc.HeadingBefore(doc.BodyLower.IndexOf("quartz", StringComparison.Ordinal)), Is.EqualTo(0));
+            Assert.That(doc.HeadingBefore(doc.BodyLower.IndexOf("wrench", StringComparison.Ordinal)), Is.EqualTo(1));
+        });
+    }
+
+    [Test]
     public async Task SearchFindsPages()
     {
         await using var pair = await PoolManager.GetServerClient(new PoolSettings { Connected = true });
