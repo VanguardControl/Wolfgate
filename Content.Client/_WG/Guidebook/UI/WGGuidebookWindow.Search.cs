@@ -103,6 +103,21 @@ public sealed partial class WGGuidebookWindow
         // A query still waiting to run would put its results over the page just opened.
         PageShown += (_, _, _) => DropSearchWait();
         HomeShown += DropSearchWait;
+
+        _proto.PrototypesReloaded += OnSearchPrototypesReloaded;
+        WindowDisposed += () => _proto.PrototypesReloaded -= OnSearchPrototypesReloaded;
+    }
+
+    /// <summary>Item names, and the pages their help opens, come from entity prototypes.</summary>
+    private void OnSearchPrototypesReloaded(PrototypesReloadedEventArgs args)
+    {
+        if (!args.WasModified<EntityPrototype>())
+            return;
+
+        _searchDirty = true;
+        _searchIndex.Clear(items: true);
+        if (SearchHost.Visible)
+            RunSearch();
     }
 
     private void DropSearchWait()

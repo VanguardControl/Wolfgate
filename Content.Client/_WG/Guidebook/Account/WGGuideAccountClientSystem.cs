@@ -12,7 +12,7 @@ namespace Content.Client._WG.Guidebook.Account;
 /// them on, and works out which pages are New or Updated. Page hashes are read a few pages per frame and kept until
 /// <see cref="WGGuidebookPages.Invalidated"/>.
 /// </summary>
-public sealed class WGGuideAccountClientSystem : EntitySystem
+public sealed partial class WGGuideAccountClientSystem : EntitySystem
 {
     [Dependency] private IGameTiming _timing = default!;
     [Dependency] private IPrototypeManager _proto = default!;

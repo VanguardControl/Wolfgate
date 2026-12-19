@@ -10,7 +10,7 @@ namespace Content.Client._WG.Guidebook.Signals;
 /// keeps the player's votes on the pages they have opened this connection. Works in the lobby; a server that never
 /// answers only leaves the vote buttons unlit.
 /// </summary>
-public sealed class WGGuideSignalsSystem : EntitySystem
+public sealed partial class WGGuideSignalsSystem : EntitySystem
 {
     /// <summary>The most views kept waiting; older ones are dropped first.</summary>
     public const int MaxQueuedViews = 120;

@@ -16,7 +16,7 @@ namespace Content.Server._WG.Guidebook.Signals;
 /// the panel, and a reply reaches the player the next time they open the guidebook. Kept apart from the Feedback
 /// module's bug reports.
 /// </summary>
-public sealed class WGGuideReportSystem : EntitySystem
+public sealed partial class WGGuideReportSystem : EntitySystem
 {
     /// <summary>Most reports a player may try to send in a minute, before the daily limit is looked up.</summary>
     public const int SubmitsPerMinute = 5;

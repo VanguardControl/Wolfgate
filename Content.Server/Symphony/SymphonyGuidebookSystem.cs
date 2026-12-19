@@ -25,7 +25,7 @@ namespace Content.Server.Symphony;
 /// version of the text, the searches that found nothing and the page report queue, which it also decides on. Behind
 /// the admin API token; every path is a GET except the report decision, a POST.
 /// </summary>
-public sealed class SymphonyGuidebookSystem : EntitySystem
+public sealed partial class SymphonyGuidebookSystem : EntitySystem
 {
     /// <summary>GET daily page totals: ?from=YYYY-MM-DD&amp;to=YYYY-MM-DD&amp;page=EntryId (page optional).</summary>
     public const string StatsPath = "/symphony/guidebook/stats";

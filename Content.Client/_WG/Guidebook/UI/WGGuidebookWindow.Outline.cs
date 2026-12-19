@@ -193,6 +193,10 @@ public sealed partial class WGGuidebookWindow
         var next = 0;
         for (var i = 0; i < headings.Count; i++)
         {
+            // An undrawn heading mustn't take the label of a later one with the same text.
+            if (!headings[i].Drawn)
+                continue;
+
             var style = headings[i].Level switch
             {
                 1 => HeadingStyle1,

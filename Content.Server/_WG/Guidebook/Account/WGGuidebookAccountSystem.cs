@@ -18,7 +18,7 @@ namespace Content.Server._WG.Guidebook.Account;
 /// client, changed by the small updates the client sends, and written back a few seconds after a change and when they
 /// leave. Works in the lobby and in a round alike.
 /// </summary>
-public sealed class WGGuidebookAccountSystem : EntitySystem
+public sealed partial class WGGuidebookAccountSystem : EntitySystem
 {
     [Dependency] private IServerDbManager _db = default!;
     [Dependency] private IGameTiming _timing = default!;
