@@ -228,8 +228,8 @@ public sealed class WGFeedbackBatch1218NightTest
             foreach (var page in pages)
             {
                 using var reader = new StreamReader(resources.ContentFileRead(page));
-                var text = Regex.Replace(reader.ReadToEnd(), "<!--.*?-->", string.Empty, RegexOptions.Singleline);
-                foreach (var paragraph in Regex.Split(text, @"\n\s*\n|<[^>]+>|\n\s*- "))
+                var text = Regex.Replace(reader.ReadToEnd(), @"(?<!\\)<!--.*?-->", string.Empty, RegexOptions.Singleline);
+                foreach (var paragraph in Regex.Split(text, @"\n\s*\n|(?<!\\)<[^>]+>|\n\s*- "))
                 {
                     var open = new Dictionary<string, int>();
                     foreach (Match match in tag.Matches(paragraph))

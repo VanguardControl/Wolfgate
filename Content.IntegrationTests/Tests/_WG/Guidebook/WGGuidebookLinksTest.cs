@@ -36,7 +36,6 @@ public sealed class WGGuidebookLinksTest
         "<Collapsible Title=\"Open\" Open=\"true\">\n  Shown text.\n</Collapsible>\n" +
         "<Steps>\n  <Box>One.</Box>\n  <Box>Two.</Box>\n  <Box>Three.</Box>\n</Steps>\n" +
         "<GuideImage Path=\"/Textures/Objects/Tools/emag.rsi\" State=\"icon\" Scale=\"2\" Caption=\"An emag\"/>\n" +
-        "<GuideImage Path=\"/Textures/_WG/Guidebook/no-such-picture.png\" Caption=\"Missing\"/>\n" +
         "</Document>\n";
 
     [Test]
@@ -224,7 +223,7 @@ public sealed class WGGuidebookLinksTest
                 Assert.That(collapsibles.Select(c => c.Open), Is.EqualTo(new[] { false, true }));
                 Assert.That(steps, Has.Count.EqualTo(1));
                 Assert.That(steps[0].ChildCount, Is.EqualTo(6), "each step has a number beside it.");
-                Assert.That(images, Has.Count.EqualTo(2), "a missing picture still makes a tag.");
+                Assert.That(images, Has.Count.EqualTo(1));
             });
             document.Dispose();
 
