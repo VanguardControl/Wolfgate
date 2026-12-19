@@ -31,7 +31,7 @@ admins have none),
 |---|---|---|
 | `wolfgate_feedback_report_id` | integer | The report's number, shown to the player as `#N`. |
 | `kind` | varchar(16) | `bug`, `suggestion` or `survey`. |
-| `category` | varchar(32) | `gameplay`, `ships`, `combat`, `medical`, `interface`, `map`, `visual`, `audio`, `performance`, `guidebook` or `other`. |
+| `category` | varchar(32) | `gameplay`, `ships`, `combat`, `medical`, `interface`, `map`, `visual`, `audio`, `performance` or `other`. |
 | `severity` | varchar(16), null | `minor`, `major` or `blocking`, as the player rated a bug. Null for a suggestion. |
 | `title` | varchar(100) | |
 | `description` | text | Up to 4000 characters. |
@@ -98,10 +98,6 @@ refresh of everyone.
 - `survey`: surveys only. `trigger` (`cryo` or `leaving`) and `rating`.
 - `admin_log`: the last 40 admin log lines naming the player this round, oldest first: `time_utc`, `type`, `impact`,
   `message`. The rest is in `admin_log` under `round_id`.
-- `guide_page`: only on a report sent from a guidebook page's Report a problem button, which also files it under
-  `guidebook`. Sent by the client and not checked: `entry_id` (the guide entry), `title`, `hash` (the 16 hex digit
-  hash of the page text the player read, as page ratings store it) and `section` (the anchor of the section in view,
-  or null).
 - `client`: sent by the client and not checked. `trusted` (always false), `screenshot` (whether one was kept),
   `info` (`time_utc`, `build.*`, `state`, `locale`, `window.size`, `window.mode`, `fps`, `ping`, `ui.scale`,
   `ui.layout`, `ui.theme`, `ui.style`, `ui.focused`, `ui.windows`, `eye.*`, `entity`), and `log`: the client's last

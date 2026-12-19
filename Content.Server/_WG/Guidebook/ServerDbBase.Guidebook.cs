@@ -394,6 +394,226 @@ public abstract partial class ServerDbBase
         return authors.Select(a => new WGGuideRevisionAuthor(a.UserId, a.Name ?? string.Empty)).ToList();
     }
 
+    public async Task AddGuidebookVisitsAsync(IReadOnlyCollection<WGGuideVisit> visits, CancellationToken cancel = default)
+    {
+        if (visits.Count == 0)
+            return;
+
+        await using var db = await GetDb(cancel);
+        var ctx = db.DbContext;
+
+        foreach (var visit in visits)
+        {
+            ctx.WolfgateGuidebookVisit.Add(new WolfgateGuidebookVisit
+            {
+                PlayerUserId = visit.Player,
+                Page = visit.Page,
+                Opened = WGGuideUtc(visit.Opened),
+                Seconds = visit.Seconds,
+            });
+        }
+
+        await ctx.SaveChangesAsync(cancel);
+    }
+
+    public async Task<List<WGGuideVisit>> GetGuidebookPlayerVisitsAsync(Guid userId, DateTime? before, int limit,
+        CancellationToken cancel = default)
+    {
+        DateTime? until = before == null ? null : WGGuideUtc(before.Value);
+        await using var db = await GetDb(cancel);
+
+        var rows = await db.DbContext.WolfgateGuidebookVisit
+            .AsNoTracking()
+            .Where(v => v.PlayerUserId == userId && (until == null || v.Opened < until))
+            .OrderByDescending(v => v.Opened)
+            .ThenByDescending(v => v.Id)
+            .Take(limit)
+            .ToListAsync(cancel);
+
+        return rows
+            .Select(v => new WGGuideVisit(v.PlayerUserId, v.Page, NormalizeDatabaseTime(v.Opened), v.Seconds))
+            .ToList();
+    }
+
+    public async Task<List<WGGuideVisitor>> GetGuidebookPageVisitorsAsync(string page, DateTime from, DateTime to, int limit,
+        CancellationToken cancel = default)
+    {
+        from = WGGuideDay(from);
+        var end = WGGuideDay(to).AddDays(1);
+        await using var db = await GetDb(cancel);
+
+        var groups = await db.DbContext.WolfgateGuidebookVisit
+            .Where(v => v.Page == page && v.Opened >= from && v.Opened < end)
+            .GroupBy(v => v.PlayerUserId)
+            .Select(g => new
+            {
+                Player = g.Key,
+                Views = g.Count(),
+                Seconds = g.Sum(v => (long) v.Seconds),
+                Last = g.Max(v => v.Opened),
+            })
+            .OrderByDescending(g => g.Views)
+            .ThenBy(g => g.Player)
+            .Take(limit)
+            .ToListAsync(cancel);
+
+        return groups
+            .Select(g => new WGGuideVisitor(g.Player, g.Views, g.Seconds, NormalizeDatabaseTime(g.Last)))
+            .ToList();
+    }
+
+    public async Task<List<WGGuidePageReaders>> GetGuidebookReadersAsync(DateTime from, DateTime to, string? page = null,
+        CancellationToken cancel = default)
+    {
+        from = WGGuideDay(from);
+        var end = WGGuideDay(to).AddDays(1);
+        await using var db = await GetDb(cancel);
+
+        var groups = await db.DbContext.WolfgateGuidebookVisit
+            .Where(v => v.Opened >= from && v.Opened < end && (page == null || v.Page == page))
+            .GroupBy(v => v.Page)
+            .Select(g => new { Page = g.Key, Readers = g.Select(v => v.PlayerUserId).Distinct().Count() })
+            .ToListAsync(cancel);
+
+        return groups
+            .OrderBy(g => g.Page, StringComparer.Ordinal)
+            .Select(g => new WGGuidePageReaders(g.Page, g.Readers))
+            .ToList();
+    }
+
+    public async Task<int> PruneGuidebookVisitsAsync(DateTime before, CancellationToken cancel = default)
+    {
+        before = WGGuideUtc(before);
+        await using var db = await GetDb(cancel);
+
+        return await db.DbContext.WolfgateGuidebookVisit
+            .Where(v => v.Opened < before)
+            .ExecuteDeleteAsync(cancel);
+    }
+
+    public async Task<int> AddGuidebookReportAsync(WolfgateGuidebookReport report, CancellationToken cancel = default)
+    {
+        await using var db = await GetDb(cancel);
+
+        db.DbContext.WolfgateGuidebookReport.Add(report);
+        await db.DbContext.SaveChangesAsync(cancel);
+        return report.Id;
+    }
+
+    public async Task<int> CountGuidebookReportsSinceAsync(Guid userId, DateTime since, CancellationToken cancel = default)
+    {
+        since = WGGuideUtc(since);
+        await using var db = await GetDb(cancel);
+
+        return await db.DbContext.WolfgateGuidebookReport
+            .CountAsync(r => r.PlayerUserId == userId && r.Created > since, cancel);
+    }
+
+    public async Task<WGGuideReport?> GetGuidebookReportAsync(int id, CancellationToken cancel = default)
+    {
+        await using var db = await GetDb(cancel);
+
+        var row = await db.DbContext.WolfgateGuidebookReport
+            .AsNoTracking()
+            .SingleOrDefaultAsync(r => r.Id == id, cancel);
+
+        return row == null ? null : WGGuideReportRecord(row);
+    }
+
+    public async Task<List<WGGuideReport>> GetGuidebookReportsAsync(string? status, string? page, int? beforeId, int limit,
+        CancellationToken cancel = default)
+    {
+        await using var db = await GetDb(cancel);
+
+        var rows = await db.DbContext.WolfgateGuidebookReport
+            .AsNoTracking()
+            .Where(r => (status == null || r.Status == status)
+                && (page == null || r.Page == page)
+                && (beforeId == null || r.Id < beforeId))
+            .OrderByDescending(r => r.Id)
+            .Take(limit)
+            .ToListAsync(cancel);
+
+        return rows.Select(WGGuideReportRecord).ToList();
+    }
+
+    public async Task<bool> DecideGuidebookReportAsync(int id, string status, string? reply, Guid? handledByUserId,
+        string? handledByName, DateTime handledAt, CancellationToken cancel = default)
+    {
+        handledAt = WGGuideUtc(handledAt);
+        await using var db = await GetDb(cancel);
+
+        var changed = await db.DbContext.WolfgateGuidebookReport
+            .Where(r => r.Id == id)
+            .ExecuteUpdateAsync(setters => setters
+                .SetProperty(r => r.Status, status)
+                .SetProperty(r => r.Reply, reply)
+                .SetProperty(r => r.ReplySeen, false)
+                .SetProperty(r => r.HandledByUserId, handledByUserId)
+                .SetProperty(r => r.HandledByName, handledByName)
+                .SetProperty(r => r.HandledAt, (DateTime?) handledAt), cancel);
+
+        return changed > 0;
+    }
+
+    public async Task<List<WGGuideReport>> GetGuidebookUnseenRepliesAsync(Guid userId, int limit, CancellationToken cancel = default)
+    {
+        await using var db = await GetDb(cancel);
+
+        var rows = await db.DbContext.WolfgateGuidebookReport
+            .AsNoTracking()
+            .Where(r => r.PlayerUserId == userId && r.Status != WGGuideReportStatus.Open && r.Reply != null && !r.ReplySeen)
+            .OrderBy(r => r.Id)
+            .Take(limit)
+            .ToListAsync(cancel);
+
+        return rows.Select(WGGuideReportRecord).ToList();
+    }
+
+    public async Task<int> MarkGuidebookRepliesSeenAsync(Guid userId, IReadOnlyCollection<int> ids, CancellationToken cancel = default)
+    {
+        if (ids.Count == 0)
+            return 0;
+
+        var list = ids.ToList();
+        await using var db = await GetDb(cancel);
+
+        return await db.DbContext.WolfgateGuidebookReport
+            .Where(r => r.PlayerUserId == userId && list.Contains(r.Id) && r.Reply != null)
+            .ExecuteUpdateAsync(setters => setters.SetProperty(r => r.ReplySeen, true), cancel);
+    }
+
+    public async Task<Dictionary<string, int>> GetGuidebookOpenReportCountsAsync(string? page = null, CancellationToken cancel = default)
+    {
+        await using var db = await GetDb(cancel);
+
+        var groups = await db.DbContext.WolfgateGuidebookReport
+            .Where(r => r.Status == WGGuideReportStatus.Open && (page == null || r.Page == page))
+            .GroupBy(r => r.Page)
+            .Select(g => new { Page = g.Key, Count = g.Count() })
+            .ToListAsync(cancel);
+
+        return groups.ToDictionary(g => g.Page, g => g.Count);
+    }
+
+    private WGGuideReport WGGuideReportRecord(WolfgateGuidebookReport row)
+    {
+        return new WGGuideReport(row.Id, row.PlayerUserId, row.Page, row.Heading, row.PageHash, row.Text, row.Status,
+            NormalizeDatabaseTime(row.Created), row.HandledByUserId, row.HandledByName, NormalizeDatabaseTime(row.HandledAt),
+            row.Reply, row.ReplySeen);
+    }
+
+    /// <summary>A time as UTC, which the Postgres provider requires of timestamps.</summary>
+    private static DateTime WGGuideUtc(DateTime time)
+    {
+        return time.Kind switch
+        {
+            DateTimeKind.Local => time.ToUniversalTime(),
+            DateTimeKind.Unspecified => DateTime.SpecifyKind(time, DateTimeKind.Utc),
+            _ => time,
+        };
+    }
+
     /// <summary>Midnight UTC of the day a time falls on, as the daily tables store it.</summary>
     private static DateTime WGGuideDay(DateTime time)
     {

@@ -1,6 +1,4 @@
-using Content.Client._WG.Feedback;
 using Content.Client._WG.Guidebook.Signals;
-using Content.Shared._WG.Feedback;
 using Content.Shared._WG.Guidebook;
 using Content.Shared._WG.Guidebook.Signals;
 using Content.Shared.Guidebook;
@@ -53,6 +51,7 @@ public sealed partial class WGGuidebookWindow
         _signals.VoteChanged += OnSignalsVoteChanged;
         _signals.VoteRefused += OnSignalsVoteRefused;
         _signalsCfg.OnValueChanged(WGGuidebookServerCVars.WebUrl, OnSignalsWebUrlChanged, true);
+        InitReports();
     }
 
     /// <summary>
@@ -174,16 +173,7 @@ public sealed partial class WGGuidebookWindow
 
     private void OnSignalsReport()
     {
-        if (CurrentEntry is not { } entry || CurrentPage is not { } page)
-            return;
-
-        UserInterfaceManager.GetUIController<FeedbackUIController>().OpenGuidePageReport(new FeedbackGuidePage
-        {
-            EntryId = entry.Id,
-            Title = Loc.GetString(entry.Name),
-            Hash = page.HashHex,
-            Section = SignalsSection(),
-        });
+        OpenReport();
     }
 
     private void OnSignalsCopy()

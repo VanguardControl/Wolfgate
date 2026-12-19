@@ -58,22 +58,6 @@ public sealed partial class FeedbackWindow : DefaultWindow
         SetKind(FeedbackKind.Bug);
     }
 
-    /// <summary>
-    /// Sets the form up for a report about a guidebook page: a bug in the guidebook area, titled after the page unless a
-    /// title is already written, with a note saying which page goes with it.
-    /// </summary>
-    public void PresetGuidePage(string page)
-    {
-        BugTab.Pressed = true;
-        SetKind(FeedbackKind.Bug);
-        CategoryOption.SelectId(Array.IndexOf(FeedbackRules.Categories, FeedbackRules.GuidebookCategory));
-        if (TitleEdit.Text.Trim().Length == 0)
-            TitleEdit.Text = Loc.GetString("wg-feedback-guide-title", ("page", page));
-
-        AttachedNote.SetMarkup(Loc.GetString("wg-feedback-attached-note") + "\n"
-            + Loc.GetString("wg-feedback-guide-page", ("page", FormattedMessage.EscapeText(page))));
-    }
-
     /// <summary>Shows the screenshot option once there is a screenshot to send.</summary>
     public void SetScreenshotReady(bool ready)
     {

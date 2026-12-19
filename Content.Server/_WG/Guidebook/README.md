@@ -163,8 +163,65 @@ the same hash is already drawn, and disposes the old page's controls so their en
 lobby or round starts, from `wg.guidebook.classic`. `OpenGuidebookLink(page, link)` opens a page and follows a link from
 it in whichever window is active; the newbie welcome uses it to open one rule.
 
-Search, the outline, layout overlay, home page, settings and the rest come from later work on this module and are
-described where they land.
+### Contents tree
+
+The tree's sections and their order come from the guide entries themselves, so the classic window shows them too.
+The four Wolfgate sections in `Resources/Prototypes/_WG/Guidebook/sections.yml` list their pages as `children`; each
+page's old parent upstream has that line commented out in a `WOLFGATE(Guidebook)` block, and an entry gained from
+elsewhere is added there with a marker. Top-level order is the stock `priority` sort: New Player (-3), the rules (-2),
+the sections (1 to 4), Jobs (10), Homestead (11), References (30), Mapping server (40). To move a page, list it under
+its new parent and comment it out of the old one; an entry nothing lists becomes a top-level row.
+
+`layout.yml` keeps the two things an entry can't say about itself: `hide` (entries with no row: Miscellaneous, whose
+pages went to the sections, and the station Command jobs) and `icons` for entries other modules own.
+`WGGuideLayoutSystem` applies `hide` as a tree shaper, adds the single rules under the core ruleset and finds each
+row's icon.
+
+Search, the outline, home page, settings and the rest come from later work on this module and are described where
+they land.
+
+### Reading signals, visits and page reports
+
+The client times each page view (`WGGuideDwellClock`, 2 s to 10 min) and sends finished views and searches that found
+nothing about once a minute (`WGGuideSignalsBatchEvent`). `WGGuideSignalsSystem` checks them (guide entries only, not
+lore, 300 views per player an hour), adds them to the day's totals in memory and writes every
+`wg.guidebook.stats_flush_seconds` (300), at round end and at shutdown. With `wg.guidebook.visit_log` on (default), each
+counted view is also queued as a visit row and goes in the same write as one batch; once a day that write also
+deletes visits older than `wg.guidebook.visit_log_days` (90; 0 keeps all).
+
+Report a problem, under each page, opens `WGGuideReportWindow`: the page's name, a section (the whole page or one of
+its headings), up to 1000 characters and Send. `WGGuideReportSystem` refuses lore and unknown pages, bad hashes, text
+under 5 or over 1000 characters, more than 5 tries a minute and more than `wg.guidebook.reports_per_day` (3; 0 turns
+reports off) a rolling day, then stores the report. Ratings and reports take no playtime check. When staff decide a
+report with a reply, the player's client gets it the next time the guidebook opens (asked at most every 5 minutes) and
+shows it in a strip above the page until they press Dismiss, which marks it seen. Bug reports in the Feedback module
+are separate and know nothing of the guidebook.
+
+Tables (one migration, `WolfgateGuidebook`):
+
+| Table | Columns | Indexes |
+|---|---|---|
+| `wolfgate_guidebook_visit` | `wolfgate_guidebook_visit_id` int, `player_user_id` uuid, `page` varchar(128), `opened` timestamp (UTC), `seconds` int | `player_user_id`, `page`, `opened` |
+| `wolfgate_guidebook_report` | `wolfgate_guidebook_report_id` int, `player_user_id` uuid, `page` varchar(128), `heading` varchar(128) null, `page_hash` varchar(16), `text` varchar(1000), `status` varchar(16) (`open`, `resolved`, `dismissed`), `created` timestamp, `handled_by_user_id` uuid null, `handled_by_name` varchar(64) null, `handled_at` timestamp null, `reply` varchar(1000) null, `reply_seen` bool | (`status`, `created`), `page`, (`player_user_id`, `created`) |
+
+Symphony endpoints, behind the admin API token (times are UTC, written `2026-12-19T10:00:00Z`):
+
+- `GET /symphony/guidebook/stats?from&to&page`: as before (`days`), plus `readers` (`[{ page, readers }]`: distinct
+  players with a visit over the range) and `open_reports` (`{ "<page>": count }`).
+- `GET /symphony/guidebook/visits?player=<guid>&before=<time>&limit=100` (at most 1000): `player`, `name` (last seen,
+  or null), `visits` (`[{ page, opened, seconds }]`, newest first), `next_before` (the last `opened` when the page is
+  full, else null).
+- `GET /symphony/guidebook/visitors?page=Id&from=YYYY-MM-DD&to=YYYY-MM-DD&limit=500` (at most 5000; days as for
+  `stats`): `page`, `from`, `to`, `visitors` (`[{ player, name, views, seconds, last_opened }]`, most views first).
+- `GET /symphony/guidebook/reports?status=&page=&before=<report id>&limit=50` (at most 500): `status`, `page`,
+  `reports` (`[{ id, player, name, page, heading, hash, text, status, created, handled_by, handled_by_user_id,
+  handled_at, reply, reply_seen }]`, newest first), `next_before` (the last `id` when the page is full, else null).
+- `POST /symphony/guidebook/reports/decide` with `{ "id": 1, "status": "resolved", "reply": "optional", "staff":
+  "name", "staff_user_id": "optional guid" }`: sets the status, reply (trimmed, cut to 1000) and handler, marks the
+  reply unseen, and answers `id`, `status`, `reply`, `handled_by`, `handled_at`. 400 for a bad body, 404 for an
+  unknown id.
+
+A bad parameter is a 400 `{ "error": "bad_request", "message" }`.
 
 <!-- WOLFGATE-GENERATED START -->
 <!-- Generated by python Tools/_WG/Ci/modules.py --write. Don't edit by hand. -->
@@ -181,6 +238,7 @@ described where they land.
 - [`Content.Server/_WG/Guidebook/Signals/WGGuideMissTally.cs`](Signals/WGGuideMissTally.cs)
 - [`Content.Server/_WG/Guidebook/Signals/WGGuidePageTally.cs`](Signals/WGGuidePageTally.cs)
 - [`Content.Server/_WG/Guidebook/Signals/WGGuideRateLimiter.cs`](Signals/WGGuideRateLimiter.cs)
+- [`Content.Server/_WG/Guidebook/Signals/WGGuideReportSystem.cs`](Signals/WGGuideReportSystem.cs)
 - [`Content.Server/_WG/Guidebook/Signals/WGGuideSignalsSystem.cs`](Signals/WGGuideSignalsSystem.cs)
 - [`Content.Server/_WG/Guidebook/WGGuidebookDbRecords.cs`](WGGuidebookDbRecords.cs)
 
@@ -195,6 +253,8 @@ described where they land.
 - [`Content.Shared/_WG/Guidebook/Editing/WGGuideLineDiff.cs`](../../../Content.Shared/_WG/Guidebook/Editing/WGGuideLineDiff.cs)
 - [`Content.Shared/_WG/Guidebook/Editing/WGGuideTextHash.cs`](../../../Content.Shared/_WG/Guidebook/Editing/WGGuideTextHash.cs)
 - [`Content.Shared/_WG/Guidebook/GuideEntry.Guidebook.cs`](../../../Content.Shared/_WG/Guidebook/GuideEntry.Guidebook.cs)
+- [`Content.Shared/_WG/Guidebook/Signals/WGGuideReportMessages.cs`](../../../Content.Shared/_WG/Guidebook/Signals/WGGuideReportMessages.cs)
+- [`Content.Shared/_WG/Guidebook/Signals/WGGuideReportRules.cs`](../../../Content.Shared/_WG/Guidebook/Signals/WGGuideReportRules.cs)
 - [`Content.Shared/_WG/Guidebook/Signals/WGGuideSignalMessages.cs`](../../../Content.Shared/_WG/Guidebook/Signals/WGGuideSignalMessages.cs)
 - [`Content.Shared/_WG/Guidebook/Signals/WGGuideSignalRules.cs`](../../../Content.Shared/_WG/Guidebook/Signals/WGGuideSignalRules.cs)
 - [`Content.Shared/_WG/Guidebook/WGGuidebookCVars.cs`](../../../Content.Shared/_WG/Guidebook/WGGuidebookCVars.cs)
@@ -214,13 +274,17 @@ described where they land.
 - [`Content.Client/_WG/Guidebook/Glossary/WGTermTag.cs`](../../../Content.Client/_WG/Guidebook/Glossary/WGTermTag.cs)
 - [`Content.Client/_WG/Guidebook/GuidebookUIController.Guidebook.cs`](../../../Content.Client/_WG/Guidebook/GuidebookUIController.Guidebook.cs)
 - [`Content.Client/_WG/Guidebook/Layout/WGGuideLayoutSystem.cs`](../../../Content.Client/_WG/Guidebook/Layout/WGGuideLayoutSystem.cs)
+- [`Content.Client/_WG/Guidebook/Links/WGGuideAutoLinkFilter.cs`](../../../Content.Client/_WG/Guidebook/Links/WGGuideAutoLinkFilter.cs)
+- [`Content.Client/_WG/Guidebook/Links/WGGuideAutoLinkTitles.cs`](../../../Content.Client/_WG/Guidebook/Links/WGGuideAutoLinkTitles.cs)
 - [`Content.Client/_WG/Guidebook/Links/WGGuideLinkIndex.cs`](../../../Content.Client/_WG/Guidebook/Links/WGGuideLinkIndex.cs)
 - [`Content.Client/_WG/Guidebook/Links/WGGuideLinkPreview.cs`](../../../Content.Client/_WG/Guidebook/Links/WGGuideLinkPreview.cs)
+- [`Content.Client/_WG/Guidebook/Links/WGGuideMarkupScan.cs`](../../../Content.Client/_WG/Guidebook/Links/WGGuideMarkupScan.cs)
 - [`Content.Client/_WG/Guidebook/Search/WGGuideSearchIndex.cs`](../../../Content.Client/_WG/Guidebook/Search/WGGuideSearchIndex.cs)
 - [`Content.Client/_WG/Guidebook/Settings/WGGuideHelpKeySystem.cs`](../../../Content.Client/_WG/Guidebook/Settings/WGGuideHelpKeySystem.cs)
 - [`Content.Client/_WG/Guidebook/Settings/WGGuideHiddenSectionsOption.cs`](../../../Content.Client/_WG/Guidebook/Settings/WGGuideHiddenSectionsOption.cs)
 - [`Content.Client/_WG/Guidebook/Settings/WGGuideSettings.cs`](../../../Content.Client/_WG/Guidebook/Settings/WGGuideSettings.cs)
 - [`Content.Client/_WG/Guidebook/Signals/WGGuideDwellClock.cs`](../../../Content.Client/_WG/Guidebook/Signals/WGGuideDwellClock.cs)
+- [`Content.Client/_WG/Guidebook/Signals/WGGuideReportClientSystem.cs`](../../../Content.Client/_WG/Guidebook/Signals/WGGuideReportClientSystem.cs)
 - [`Content.Client/_WG/Guidebook/Signals/WGGuideSignalsSystem.cs`](../../../Content.Client/_WG/Guidebook/Signals/WGGuideSignalsSystem.cs)
 - [`Content.Client/_WG/Guidebook/Tags/Callout.cs`](../../../Content.Client/_WG/Guidebook/Tags/Callout.cs)
 - [`Content.Client/_WG/Guidebook/Tags/Collapsible.cs`](../../../Content.Client/_WG/Guidebook/Tags/Collapsible.cs)
@@ -236,6 +300,7 @@ described where they land.
 - [`Content.Client/_WG/Guidebook/UI/WGGuidebookWindow.Layout.cs`](../../../Content.Client/_WG/Guidebook/UI/WGGuidebookWindow.Layout.cs)
 - [`Content.Client/_WG/Guidebook/UI/WGGuidebookWindow.Links.cs`](../../../Content.Client/_WG/Guidebook/UI/WGGuidebookWindow.Links.cs)
 - [`Content.Client/_WG/Guidebook/UI/WGGuidebookWindow.Outline.cs`](../../../Content.Client/_WG/Guidebook/UI/WGGuidebookWindow.Outline.cs)
+- [`Content.Client/_WG/Guidebook/UI/WGGuidebookWindow.Reports.cs`](../../../Content.Client/_WG/Guidebook/UI/WGGuidebookWindow.Reports.cs)
 - [`Content.Client/_WG/Guidebook/UI/WGGuidebookWindow.Search.cs`](../../../Content.Client/_WG/Guidebook/UI/WGGuidebookWindow.Search.cs)
 - [`Content.Client/_WG/Guidebook/UI/WGGuidebookWindow.Settings.cs`](../../../Content.Client/_WG/Guidebook/UI/WGGuidebookWindow.Settings.cs)
 - [`Content.Client/_WG/Guidebook/UI/WGGuidebookWindow.Signals.cs`](../../../Content.Client/_WG/Guidebook/UI/WGGuidebookWindow.Signals.cs)
@@ -247,6 +312,8 @@ described where they land.
 - [`Content.Client/_WG/Guidebook/UI/WGGuideEditorWindow.cs`](../../../Content.Client/_WG/Guidebook/UI/WGGuideEditorWindow.cs)
 - [`Content.Client/_WG/Guidebook/UI/WGGuideFooterLink.cs`](../../../Content.Client/_WG/Guidebook/UI/WGGuideFooterLink.cs)
 - [`Content.Client/_WG/Guidebook/UI/WGGuideHomeTile.cs`](../../../Content.Client/_WG/Guidebook/UI/WGGuideHomeTile.cs)
+- [`Content.Client/_WG/Guidebook/UI/WGGuideReportReplyNotice.cs`](../../../Content.Client/_WG/Guidebook/UI/WGGuideReportReplyNotice.cs)
+- [`Content.Client/_WG/Guidebook/UI/WGGuideReportWindow.cs`](../../../Content.Client/_WG/Guidebook/UI/WGGuideReportWindow.cs)
 - [`Content.Client/_WG/Guidebook/UI/WGGuideReviewWindow.cs`](../../../Content.Client/_WG/Guidebook/UI/WGGuideReviewWindow.cs)
 - [`Content.Client/_WG/Guidebook/UI/WGGuideSearchRow.cs`](../../../Content.Client/_WG/Guidebook/UI/WGGuideSearchRow.cs)
 - [`Content.Client/_WG/Guidebook/UI/WGGuideSearchTicker.cs`](../../../Content.Client/_WG/Guidebook/UI/WGGuideSearchTicker.cs)
@@ -266,6 +333,7 @@ described where they land.
 - [`Content.IntegrationTests/Tests/_WG/Guidebook/WGGuidebookEditingTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Guidebook/WGGuidebookEditingTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Guidebook/WGGuidebookLayoutTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Guidebook/WGGuidebookLayoutTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Guidebook/WGGuidebookLinksTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Guidebook/WGGuidebookLinksTest.cs)
+- [`Content.IntegrationTests/Tests/_WG/Guidebook/WGGuidebookReportsTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Guidebook/WGGuidebookReportsTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Guidebook/WGGuidebookSearchTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Guidebook/WGGuidebookSearchTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Guidebook/WGGuidebookSettingsTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Guidebook/WGGuidebookSettingsTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Guidebook/WGGuidebookSignalsTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Guidebook/WGGuidebookSignalsTest.cs)
@@ -314,10 +382,32 @@ described where they land.
   - opens the Wolfgate window when it is the one in use
   - closes the Wolfgate window when it is the one in use
 - [`Content.Server.Database/Model.cs`](../../../Content.Server.Database/Model.cs)
-  - players' guidebook settings, page totals, ratings and suggested page edits
-  - one row per player, per day and page, per day and term, and per player and page
+  - players' guidebook settings, page totals, visits, ratings, page reports and suggested edits
+  - one row per player, per day and page, per day and term, and per player and page; visit and report lookups
 - [`Content.Shared/Administration/AdminFlags.cs`](../../../Content.Shared/Administration/AdminFlags.cs): guidebook editor flag
 - [`Resources/keybinds.yml`](../../../Resources/keybinds.yml): guide for the hovered or held thing, beside F1 for admin help
+- [`Resources/Prototypes/_Mono/Guidebook/gunnery.yml`](../../../Resources/Prototypes/_Mono/Guidebook/gunnery.yml): an everyday word, so mentions of it don't link here
+- [`Resources/Prototypes/_Mono/Guidebook/misc.yml`](../../../Resources/Prototypes/_Mono/Guidebook/misc.yml): these pages sit in the guidebook's Wolfgate sections
+- [`Resources/Prototypes/_NF/Guidebook/nf14.yml`](../../../Resources/Prototypes/_NF/Guidebook/nf14.yml): these pages sit in New Player and the guidebook's Wolfgate sections
+- [`Resources/Prototypes/Guidebook/chemicals.yml`](../../../Resources/Prototypes/Guidebook/chemicals.yml): an everyday word, so mentions of it don't link here
+- [`Resources/Prototypes/Guidebook/command.yml`](../../../Resources/Prototypes/Guidebook/command.yml): an everyday word, so mentions of it don't link here
+- [`Resources/Prototypes/Guidebook/engineering.yml`](../../../Resources/Prototypes/Guidebook/engineering.yml): an everyday word, so mentions of it don't link here
+- [`Resources/Prototypes/Guidebook/medical.yml`](../../../Resources/Prototypes/Guidebook/medical.yml): an everyday word, so mentions of it don't link here
+- [`Resources/Prototypes/Guidebook/newplayer.yml`](../../../Resources/Prototypes/Guidebook/newplayer.yml)
+  - the beginner guide and Monolith basics lead New Player
+  - New Player holds the first-day pages; character pages sit in Your character
+  - an everyday word, so mentions of it don't link here
+  - these pages sit beside it in the Your character section
+- [`Resources/Prototypes/Guidebook/references.yml`](../../../Resources/Prototypes/Guidebook/references.yml)
+  - listed after Medical Recipes
+  - the glossary and the page-writing guide are reference pages
+  - an everyday word, so mentions of it don't link here
+- [`Resources/Prototypes/Guidebook/science.yml`](../../../Resources/Prototypes/Guidebook/science.yml): an everyday word, so mentions of it don't link here
+- [`Resources/Prototypes/Guidebook/service.yml`](../../../Resources/Prototypes/Guidebook/service.yml): an everyday word, so mentions of it don't link here
+- [`Resources/Prototypes/Guidebook/shiftandcrew.yml`](../../../Resources/Prototypes/Guidebook/shiftandcrew.yml)
+  - an everyday word, so mentions of it don't link here
+  - after the Wolfgate sections in the contents tree
+- [`Resources/Prototypes/Guidebook/species.yml`](../../../Resources/Prototypes/Guidebook/species.yml): an everyday word, so mentions of it don't link here
 - [`Resources/ServerInfo/_NF/Guidebook/Expeditions.xml`](../../../Resources/ServerInfo/_NF/Guidebook/Expeditions.xml): the link named a page ID that doesn't exist
 
 <!-- WOLFGATE-GENERATED END -->
