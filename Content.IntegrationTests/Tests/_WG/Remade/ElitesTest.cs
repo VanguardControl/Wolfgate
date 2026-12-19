@@ -163,6 +163,14 @@ public sealed class ElitesTest
         await pair.CleanReturnAsync();
     }
 
+    /// <summary>Give the Tripod's thrown target a deck to land on so it stays within stabbing range.</summary>
+    private static void LayDeckWithGravity(TestPair pair, TestMapData map)
+    {
+        WGRemadeDirectorTest.LayDeck(pair, map);
+        pair.Server.EntMan.EnsureComponent<Content.Shared.Gravity.GravityComponent>(map.Grid.Owner);
+        pair.Server.System<Content.Server.Gravity.GravitySystem>().EnableGravity(map.Grid.Owner);
+    }
+
     [Test]
     public async Task EveryEliteWalksToACrewmanAndHurtsIt()
     {
@@ -175,7 +183,7 @@ public sealed class ElitesTest
         await server.WaitPost(() =>
         {
             server.CfgMan.SetCVar(CCVars.NPCEnabled, true);
-            WGRemadeDirectorTest.LayDeck(pair, map);
+            LayDeckWithGravity(pair, map);
         });
 
         foreach (var id in Limbed.Append(Arm).Append(Leg).Append(Head))
@@ -186,13 +194,14 @@ public sealed class ElitesTest
             {
                 crewman = WGRemadeDirectorTest.SpawnCrewman(pair, WGRemadeDirectorTest.At(map, 0, 0));
                 mob = entMan.SpawnEntity(id, WGRemadeDirectorTest.At(map, 9, 0));
+                entMan.System<SharedTransformSystem>().SetLocalRotation(mob, (-Vector2.UnitX).ToWorldAngle());
             });
 
             await WGRemadeDirectorTest.RunUntil(pair, () => LimbsTest.Total(pair, crewman) > 0f || entMan.Deleted(crewman), 60);
             await server.WaitPost(() =>
             {
                 if (!entMan.Deleted(crewman) && LimbsTest.Total(pair, crewman) <= 0f)
-                    failures.Add(id);
+                    failures.Add($"{id} ({WGRemadeDirectorTest.Describe(pair, mob)})");
 
                 entMan.DeleteEntity(mob);
                 entMan.DeleteEntity(crewman);
@@ -318,10 +327,13 @@ public sealed class ElitesTest
                 windows.Add(entMan.SpawnEntity("Window", WGRemadeDirectorTest.At(map, 4, y)));
 
             brute = entMan.SpawnEntity(Brute, WGRemadeDirectorTest.At(map, 13, 0));
+            // Start the charge test with a target across the glass, before patrol can take it out of range.
+            entMan.System<WGAbilitySystem>().KeepTarget(brute, crewman);
         });
 
         var ram = entMan.System<WGAbilitySystem>().Find<WGRamAbility>(brute)!;
-        await WGRemadeDirectorTest.RunUntil(pair, () => ram.Smashed > 0, 40);
+        // A smash counts a hit immediately. Destruction may take several hits and a queued deletion.
+        await WGRemadeDirectorTest.RunUntil(pair, () => windows.Any(window => entMan.Deleted(window)), 40);
         var broken = 0;
         await server.WaitPost(() => broken = windows.Count(window => entMan.Deleted(window)));
         await WGRemadeDirectorTest.RunUntil(pair, () => LimbsTest.Total(pair, crewman) > 0f || entMan.Deleted(crewman), 40);
@@ -376,6 +388,8 @@ public sealed class ElitesTest
             crewman = WGRemadeDirectorTest.SpawnCrewman(pair, WGRemadeDirectorTest.At(map, 2, 0));
             other = entMan.SpawnEntity("MobHuman", WGRemadeDirectorTest.At(map, -2, 0));
             brute = entMan.SpawnEntity(Brute, WGRemadeDirectorTest.At(map, 0, 0));
+            // Slam from where it stands, before a stroll takes it out of reach of one of them.
+            entMan.System<WGAbilitySystem>().KeepTarget(brute, crewman);
         });
 
         var slam = entMan.System<WGAbilitySystem>().Find<WGSwingAbility>(brute)!;
@@ -385,7 +399,7 @@ public sealed class ElitesTest
         await server.WaitAssertion(() =>
         {
             Assert.That(slam.Swings, Is.GreaterThan(0), "it never slammed.");
-            Assert.That(slam.Hits, Is.GreaterThanOrEqualTo(2), "the slam missed someone standing beside it.");
+            Assert.That(slam.Hits, Is.GreaterThanOrEqualTo(2), $"the slam missed someone standing beside it. {WGRemadeDirectorTest.Describe(pair, brute)}");
             Assert.That(LimbsTest.Total(pair, other), Is.GreaterThan(0f), "the man on the far side wasn't hurt.");
             server.PlayerMan.SetAttachedEntity(pair.Player!, null);
             server.CfgMan.SetCVar(CCVars.NPCEnabled, false);
@@ -567,11 +581,13 @@ public sealed class ElitesTest
         {
             server.CfgMan.SetCVar(CCVars.NPCEnabled, true);
             WGRemadeDirectorTest.LayDeck(pair, map);
-            WGRemadeDirectorTest.SpawnCrewman(pair, WGRemadeDirectorTest.At(map, 0, 0));
+            var crewman = WGRemadeDirectorTest.SpawnCrewman(pair, WGRemadeDirectorTest.At(map, 0, 0));
             hunter = entMan.SpawnEntity(Hunter, WGRemadeDirectorTest.At(map, 10, 0));
             slasher = entMan.SpawnEntity("WGRemadeSlasher", WGRemadeDirectorTest.At(map, 12, 3));
             entMan.EnsureComponent<WGRemadeComponent>(slasher);
             entMan.EnsureComponent<WGRemadeComponent>(hunter);
+            // Taunt while its friend is beside it and the crewman lives: the slasher can kill him before the hunter notices him.
+            entMan.System<WGAbilitySystem>().KeepTarget(hunter, crewman);
         });
 
         var taunt = entMan.System<WGAbilitySystem>().Find<WGTauntAbility>(hunter)!;
@@ -580,8 +596,8 @@ public sealed class ElitesTest
 
         await server.WaitAssertion(() =>
         {
-            Assert.That(taunt.Taunts, Is.GreaterThan(0), "the hunter never taunted.");
-            Assert.That(buffed, Is.True, "its friend never got the buff.");
+            Assert.That(taunt.Taunts, Is.GreaterThan(0), $"the hunter never taunted. {WGRemadeDirectorTest.Describe(pair, hunter)}");
+            Assert.That(buffed, Is.True, $"its friend never got the buff. Hunter {WGRemadeDirectorTest.Describe(pair, hunter)}; friend {WGRemadeDirectorTest.Describe(pair, slasher)}");
             Assert.That(entMan.GetComponent<WGTauntBuffComponent>(slasher).Multiplier, Is.EqualTo(0.7f).Within(0.001f));
             server.PlayerMan.SetAttachedEntity(pair.Player!, null);
             server.CfgMan.SetCVar(CCVars.NPCEnabled, false);
@@ -658,6 +674,8 @@ public sealed class ElitesTest
             WGRemadeDirectorTest.LayDeck(pair, map);
             crewman = WGRemadeDirectorTest.SpawnCrewman(pair, WGRemadeDirectorTest.At(map, 0, 0));
             arm = entMan.SpawnEntity(Arm, WGRemadeDirectorTest.At(map, 4, 0));
+            // Start in leap range before patrol or a melee approach can take the arm out of it.
+            entMan.System<WGAbilitySystem>().KeepTarget(arm, crewman);
         });
 
         var latch = entMan.System<WGAbilitySystem>().Find<WGLatchAbility>(arm)!;
@@ -690,9 +708,11 @@ public sealed class ElitesTest
         await server.WaitPost(() =>
         {
             server.CfgMan.SetCVar(CCVars.NPCEnabled, true);
-            WGRemadeDirectorTest.LayDeck(pair, map);
+            LayDeckWithGravity(pair, map);
             crewman = WGRemadeDirectorTest.SpawnCrewman(pair, WGRemadeDirectorTest.At(map, 0, 0));
             tripod = entMan.SpawnEntity(Tripod, WGRemadeDirectorTest.At(map, 9, 0));
+            // Pick the target while it is in tongue range. The Tripod can also kill with a longer-range pounce.
+            entMan.System<WGAbilitySystem>().KeepTarget(tripod, crewman);
         });
 
         var tongue = entMan.System<WGAbilitySystem>().Find<WGTongueAbility>(tripod)!;
@@ -711,10 +731,10 @@ public sealed class ElitesTest
 
         await server.WaitAssertion(() =>
         {
-            Assert.That(tongue.Hauls, Is.GreaterThan(0), "the tongue never went out.");
+            Assert.That(tongue.Hauls, Is.GreaterThan(0), $"the tongue never went out. {WGRemadeDirectorTest.Describe(pair, tripod)}");
             Assert.That(farthest, Is.GreaterThan(3f), "it hauled someone who was already beside it.");
             Assert.That(closestAfter, Is.LessThan(2.5f), "the crewman wasn't dragged in.");
-            Assert.That(tongue.Stabbed, Is.True, "the haul ended without a stab.");
+            Assert.That(tongue.Stabbed, Is.True, $"the haul ended without a stab. Closest {closestAfter:F2} m. {WGRemadeDirectorTest.Describe(pair, tripod)}");
             Assert.That(LimbsTest.Total(pair, crewman), Is.GreaterThan(0f), "the stab did nothing.");
             server.PlayerMan.SetAttachedEntity(pair.Player!, null);
             server.CfgMan.SetCVar(CCVars.NPCEnabled, false);
