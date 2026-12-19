@@ -11,3 +11,4 @@ wg-guidebook-home-placeholder = Pick a page from the contents on the left.
 wg-guidebook-home-placeholder-new = New here? Open "New? Start here!" first.
 wg-guidebook-breadcrumb-separator = ›
 wg-guidebook-page-missing = This page couldn't be loaded.
+wg-guidebook-toolbar-tooltip = { $name }. { $hint }
