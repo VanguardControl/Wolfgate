@@ -318,5 +318,6 @@ described where they land.
   - one row per player, per day and page, per day and term, and per player and page
 - [`Content.Shared/Administration/AdminFlags.cs`](../../../Content.Shared/Administration/AdminFlags.cs): guidebook editor flag
 - [`Resources/keybinds.yml`](../../../Resources/keybinds.yml): guide for the hovered or held thing, beside F1 for admin help
+- [`Resources/ServerInfo/_NF/Guidebook/Expeditions.xml`](../../../Resources/ServerInfo/_NF/Guidebook/Expeditions.xml): the link named a page ID that doesn't exist
 
 <!-- WOLFGATE-GENERATED END -->
