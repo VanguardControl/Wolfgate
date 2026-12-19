@@ -872,7 +872,9 @@ Standalone edits outside `_WG` that serve no module: files with an untagged `WOL
 - [`Resources/ServerInfo/_Mono/Guidebook/Rules/Conflict/Three_FairPlay.xml`](../../Resources/ServerInfo/_Mono/Guidebook/Rules/Conflict/Three_FairPlay.xml): rule colours readable on light and dark backgrounds
 - [`Resources/ServerInfo/_Mono/Guidebook/Rules/Conflict/Two_NewLife.xml`](../../Resources/ServerInfo/_Mono/Guidebook/Rules/Conflict/Two_NewLife.xml): rule colours readable on light and dark backgrounds
 - [`Resources/ServerInfo/_Mono/Guidebook/Rules/Five_Languages.xml`](../../Resources/ServerInfo/_Mono/Guidebook/Rules/Five_Languages.xml): rule colours readable on light and dark backgrounds
-- [`Resources/ServerInfo/_Mono/Guidebook/Rules/Four_AlternativeAccounts.xml`](../../Resources/ServerInfo/_Mono/Guidebook/Rules/Four_AlternativeAccounts.xml): rule colours readable on light and dark backgrounds
+- [`Resources/ServerInfo/_Mono/Guidebook/Rules/Four_AlternativeAccounts.xml`](../../Resources/ServerInfo/_Mono/Guidebook/Rules/Four_AlternativeAccounts.xml)
+  - rule colours readable on light and dark backgrounds
+  - closing line removed, it repeated across the rule pages
 - [`Resources/ServerInfo/_Mono/Guidebook/Rules/MonolithRuleset.xml`](../../Resources/ServerInfo/_Mono/Guidebook/Rules/MonolithRuleset.xml)
   - was "# Monolith Rules"
   - Wolfgate branding foreword
@@ -984,7 +986,7 @@ Standalone edits outside `_WG` that serve no module: files with an untagged `WOL
   - typo
   - drop status note
 - [`Resources/ServerInfo/Guidebook/Mobs/Tajaran.xml`](../../Resources/ServerInfo/Guidebook/Mobs/Tajaran.xml): Tajarans split further from felinids
-- [`Resources/ServerInfo/Guidebook/NewPlayer/CharacterCreation.xml`](../../Resources/ServerInfo/Guidebook/NewPlayer/CharacterCreation.xml): link target does not exist
+- [`Resources/ServerInfo/Guidebook/NewPlayer/CharacterCreation.xml`](../../Resources/ServerInfo/Guidebook/NewPlayer/CharacterCreation.xml): antagonists link hidden, its target does not exist
 - [`Resources/ServerInfo/Guidebook/NewPlayer/NewPlayer.xml`](../../Resources/ServerInfo/Guidebook/NewPlayer/NewPlayer.xml): link target does not exist
 - [`Resources/ServerInfo/Guidebook/ServerRules/CoreRules/RuleC0.xml`](../../Resources/ServerInfo/Guidebook/ServerRules/CoreRules/RuleC0.xml)
   - ERP is allowed, rule 4 only covers shock content
