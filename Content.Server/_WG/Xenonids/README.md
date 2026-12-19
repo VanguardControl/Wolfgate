@@ -113,6 +113,10 @@ half a second. Critical xenos can still recover on friendly weeds after the dela
 the strongest nearby bonus to health and plasma, up to 1.5 times beside a core or 1.25 beside a pylon,
 fading over 12 or 8 tiles respectively. A heart with a hive only helps its own xenos.
 
+Vacuum and time off weeds stop hurting a xeno at death. Castes leave a corpse without a random gib roll.
+`WGXenoBloodSystem` counts only damage taken after death. Twice the caste's death threshold
+in additional damage destroys the corpse.
+
 A dead xeno (`WGXenoSpoilsSystem`) is either butchered with a knife for chitin (two per tier, twelve and two jars of
 jelly for a queen or king) or dissected with a scalpel (Dissect verb) for a heart specimen. A research server takes the
 heart (`WGXenoHeartSystem`) as 20,000, 40,000, 70,000 or 150,000 points for tier 1, 2, 3 or a queen or king, and half
@@ -120,6 +124,21 @@ as much as the last for each heart of a caste its ship's servers have already ha
 kept on the grid). Dissecting removes the butchering, and butchering leaves
 no body. Cargo values xenonid chitin at 6,000 per chunk, jelly at 13,500 per jar and sealed eggs at 22,500.
 Intact hearts can instead be sold for 13,500, 27,000, 45,000 or 108,000 by tier.
+
+### Boarding and Screech
+
+Xenonids can attack, melt and pry open ship doors. They cannot use or damage other installed
+ship fixtures, including hulls, windows, generators and consoles. This includes the Queen at
+the helm. Crew, loose items and hive structures keep their usual interaction rules.
+
+`XenoSystem.IsProtectedShipPart` checks the target's current grid for vessel, deed, access or
+command records. `WGXenoShipSystem` also recognizes unregistered shuttles with anchored
+propulsion and replicates that state to clients. Station membership excludes a grid from this
+fallback. Thrusters and gyroscopes stay protected even when detached.
+
+The regular Queen no longer has Gut. Mature Queens can Screech every 90 seconds for 250 plasma.
+Screech paralyzes nearby enemies for 7 seconds within four tiles and stuns those farther away
+for 6 seconds out to seven tiles, regardless of group size. Parasites keep their separate stun.
 
 ### Hive encounters
 
@@ -258,6 +277,7 @@ MIT code, Copyright (c) 2023-2026 RMC-14. Defender crest by SabreML based on ale
 - [`Content.Server/_WG/Xenonids/Watch/XenoWatchSystem.cs`](Watch/XenoWatchSystem.cs)
 - [`Content.Server/_WG/Xenonids/Weeds/RemoveInvalidWeedsCommand.cs`](Weeds/RemoveInvalidWeedsCommand.cs)
 - [`Content.Server/_WG/Xenonids/Weeds/XenoWeedsSystem.cs`](Weeds/XenoWeedsSystem.cs)
+- [`Content.Server/_WG/Xenonids/WGXenoShipSystem.cs`](WGXenoShipSystem.cs)
 - [`Content.Server/_WG/Xenonids/Wild/WGTargetNotNestedCon.cs`](Wild/WGTargetNotNestedCon.cs)
 - [`Content.Server/_WG/Xenonids/Wild/WGWildHiveComponent.cs`](Wild/WGWildHiveComponent.cs)
 - [`Content.Server/_WG/Xenonids/Wild/WGWildHiveDirectorSystem.cs`](Wild/WGWildHiveDirectorSystem.cs)
@@ -1064,6 +1084,7 @@ MIT code, Copyright (c) 2023-2026 RMC-14. Defender crest by SabreML based on ale
 - [`Content.Shared/_WG/Xenonids/Weeds/XenoWeedsComponent.cs`](../../../Content.Shared/_WG/Xenonids/Weeds/XenoWeedsComponent.cs)
 - [`Content.Shared/_WG/Xenonids/Weeds/XenoWeedsSpreadingComponent.cs`](../../../Content.Shared/_WG/Xenonids/Weeds/XenoWeedsSpreadingComponent.cs)
 - [`Content.Shared/_WG/Xenonids/WGXenoCVars.cs`](../../../Content.Shared/_WG/Xenonids/WGXenoCVars.cs)
+- [`Content.Shared/_WG/Xenonids/WGXenoProtectedComponent.cs`](../../../Content.Shared/_WG/Xenonids/WGXenoProtectedComponent.cs)
 - [`Content.Shared/_WG/Xenonids/Wild/WGXenoWildComponent.cs`](../../../Content.Shared/_WG/Xenonids/Wild/WGXenoWildComponent.cs)
 - [`Content.Shared/_WG/Xenonids/Word/XenoWordQueenActionComponent.cs`](../../../Content.Shared/_WG/Xenonids/Word/XenoWordQueenActionComponent.cs)
 - [`Content.Shared/_WG/Xenonids/Word/XenoWordQueenActionEvent.cs`](../../../Content.Shared/_WG/Xenonids/Word/XenoWordQueenActionEvent.cs)
@@ -1082,6 +1103,7 @@ MIT code, Copyright (c) 2023-2026 RMC-14. Defender crest by SabreML based on ale
 - [`Content.Shared/_WG/Xenonids/XenoSystem.ConsoleUse.cs`](../../../Content.Shared/_WG/Xenonids/XenoSystem.ConsoleUse.cs)
 - [`Content.Shared/_WG/Xenonids/XenoSystem.cs`](../../../Content.Shared/_WG/Xenonids/XenoSystem.cs)
 - [`Content.Shared/_WG/Xenonids/XenoSystem.HiveVsHive.cs`](../../../Content.Shared/_WG/Xenonids/XenoSystem.HiveVsHive.cs)
+- [`Content.Shared/_WG/Xenonids/XenoSystem.Ships.cs`](../../../Content.Shared/_WG/Xenonids/XenoSystem.Ships.cs)
 - [`Content.Shared/_WG/Xenonids/XenoSystem.Visuals.cs`](../../../Content.Shared/_WG/Xenonids/XenoSystem.Visuals.cs)
 - [`Content.Shared/_WG/Xenonids/XenoVisualLayers.cs`](../../../Content.Shared/_WG/Xenonids/XenoVisualLayers.cs)
 - [`Content.Shared/_WG/Xenonids/Zoom/XenoGetZoomEvent.cs`](../../../Content.Shared/_WG/Xenonids/Zoom/XenoGetZoomEvent.cs)
@@ -1809,7 +1831,10 @@ MIT code, Copyright (c) 2023-2026 RMC-14. Defender crest by SabreML based on ale
 - [`Content.Server/NPC/Systems/NPCUtilitySystem.cs`](../../NPC/Systems/NPCUtilitySystem.cs)
   - AI facehuggers pick hosts they can still infect
   - wild xenos leave nested hosts alone
-- [`Content.Server/Shuttles/Systems/ThrusterSystem.cs`](../../Shuttles/Systems/ThrusterSystem.cs): a xeno has complex interaction for its hive, not for a ship's controls
+- [`Content.Server/Shuttles/Systems/ThrusterSystem.cs`](../../Shuttles/Systems/ThrusterSystem.cs)
+  - a xeno has complex interaction for its hive, not for a ship's controls
+  - protect propulsion only on initialized maps
+  - drop protection when propulsion is removed
 - [`Content.Server/Weapons/Melee/MeleeWeaponSystem.cs`](../../Weapons/Melee/MeleeWeaponSystem.cs): a xeno's own fail chance and the held item's malus don't stack
 - [`Content.Shared/_CE/ZLevels/Core/EntitySystems/CESharedZLevelsSystem.Update.cs`](../../../Content.Shared/_CE/ZLevels/Core/EntitySystems/CESharedZLevelsSystem.Update.cs): preserve airborne leaps until the leap system lands them
 - [`Content.Shared/Doors/Systems/SharedDoorSystem.Bolts.cs`](../../../Content.Shared/Doors/Systems/SharedDoorSystem.Bolts.cs): resin doors are airlocks without bolts; no error spam

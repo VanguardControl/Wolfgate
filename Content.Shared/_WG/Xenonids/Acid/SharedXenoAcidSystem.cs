@@ -50,6 +50,7 @@ public abstract partial class SharedXenoAcidSystem : EntitySystem
     [Dependency] private IGameTiming _timing = default!;
     [Dependency] private SharedTransformSystem _transform = default!;
     [Dependency] private XenoEnergySystem _xenoEnergy = default!;
+    [Dependency] private XenoSystem _xeno = default!;
     [Dependency] private XenoPlasmaSystem _xenoPlasma = default!;
     [Dependency] private SharedAudioSystem _audio = default!;
 
@@ -294,6 +295,12 @@ public abstract partial class SharedXenoAcidSystem : EntitySystem
     /// </summary>
     public bool TryGetCorrodible(EntityUid target, out CorrodibleInfo info)
     {
+        if (_xeno.IsProtectedShipPart(target))
+        {
+            info = default;
+            return false;
+        }
+
         if (TryComp(target, out CorrodibleComponent? corrodible))
         {
             info = new CorrodibleInfo(corrodible.TimeToApply, corrodible.Structure, corrodible.MeltTimeMult, corrodible.MinimumAcidStrength);
@@ -321,7 +328,7 @@ public abstract partial class SharedXenoAcidSystem : EntitySystem
     public void ApplyAcid(EntProtoId acidId, XenoAcidStrength strength, EntityUid target, float dps, float lightDps,
         TimeSpan time, SoundSpecifier? acidSound = null, bool inherit = false)
     {
-        if (_net.IsClient)
+        if (_net.IsClient || _xeno.IsProtectedShipPart(target))
             return;
 
         // A chassis must never take the timed deletion path, even when occupied.
@@ -378,6 +385,12 @@ public abstract partial class SharedXenoAcidSystem : EntitySystem
         var damageableCorrodingQuery = EntityQueryEnumerator<DamageableCorrodingComponent>();
         while (damageableCorrodingQuery.MoveNext(out var uid, out var damageableCorrodingComponent))
         {
+            if (_xeno.IsProtectedShipPart(uid))
+            {
+                RemoveAcid(uid);
+                continue;
+            }
+
             if (time >= damageableCorrodingComponent.NextDamageAt)
             {
                 _damageable.TryChangeDamage(uid, damageableCorrodingComponent.Damage);
@@ -402,6 +415,12 @@ public abstract partial class SharedXenoAcidSystem : EntitySystem
         var timedCorrodingQuery = EntityQueryEnumerator<TimedCorrodingComponent>();
         while (timedCorrodingQuery.MoveNext(out var uid, out var timedCorrodingComponent))
         {
+            if (_xeno.IsProtectedShipPart(uid))
+            {
+                RemoveAcid(uid);
+                continue;
+            }
+
             if (time < timedCorrodingComponent.CorrodesAt)
                 continue;
 
