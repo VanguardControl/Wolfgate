@@ -2,6 +2,7 @@
 using System.Numerics;
 using Content.Server._WG.Xenonids.Construction.AcidSpire;
 using Content.Server.Shuttles.Components;
+using Content.Shared._CE.ZLevels.Core.Components;
 using Content.Shared._WG.PlanetMap;
 using Content.Shared._WG.Xenonids.Construction.Events;
 using Content.Shared.Damage;
@@ -47,8 +48,11 @@ public sealed partial class XenoPlanetTest
             }
 
             EntityCoordinates East(float distance) => new(planet.Ground, at.Position + new Vector2(distance, 0));
-            Assert.That(Failure(East(176)), Is.Null);
-            Assert.That(Failure(East(177)), Is.EqualTo("wg-xeno-spire-landing"));
+            Assert.That(Failure(at), Is.EqualTo("wg-xeno-spire-landing"));
+            Assert.That(Failure(East(175)), Is.EqualTo("wg-xeno-spire-landing"));
+            Assert.That(Failure(East(176)), Is.EqualTo("wg-xeno-spire-landing"));
+            Assert.That(Failure(East(177)), Is.Null);
+            map.Centre = at.Position - new Vector2(0, 177);
             Assert.That(Failure(new EntityCoordinates(planet.World.Cavern, at.Position)), Is.EqualTo("wg-xeno-spire-landing"));
             map.LandingRadius = 0;
             Assert.That(Failure(at), Is.EqualTo("wg-xeno-spire-landing"));
@@ -59,7 +63,7 @@ public sealed partial class XenoPlanetTest
             em.EventBus.RaiseLocalEvent(builder, finish);
             Assert.That(finish.Handled, Is.True);
             Assert.That(Failure(East(29)), Is.EqualTo("wg-xeno-spire-spacing"));
-            // The first spire stands at the centre. Add nine more within the landing ring's reach.
+            // All ten spires lie outside the protected area.
             foreach (var offset in new[] { 30, 60, 90, 120, 150, -30, -60, -90, -120 })
             {
                 var site = East(offset);
@@ -74,7 +78,7 @@ public sealed partial class XenoPlanetTest
         await pair.CleanReturnAsync();
     }
 
-    /// <summary>Only a ship below orbit can be hit, and its gyro and other engines survive the first shot.</summary>
+    /// <summary>A pre-existing spire loses its lock as soon as the engines enter the protected zone.</summary>
     [Test]
     public async Task AcidSpireEngines([Values] bool airborne)
     {
@@ -82,11 +86,16 @@ public sealed partial class XenoPlanetTest
         var (planet, centre) = await Create(pair);
         var em = planet.Entities;
         var tiles = pair.Server.ResolveDependency<ITileDefinitionManager>();
+        await pair.RunSeconds(2);
         EntityUid ship = default, landing = default, ordinary = default, gyro = default, spire = default;
         FixedPoint2 Damage(EntityUid uid) => em.GetComponent<DamageableComponent>(uid).TotalDamage;
         await pair.Server.WaitPost(() =>
         {
             var at = planet.At(centre);
+            // A legacy spire can reach the ring. The western edge is 30.5 tiles east of the spire.
+            var zone = em.GetComponent<WGPlanetMapComponent>(planet.World.Layers[^1]);
+            zone.Centre = at.Position + new Vector2(60.5f, 0.5f);
+            zone.LandingRadius = 30;
             spire = em.SpawnAttachedTo(SpireId, at);
             var maps = em.System<SharedMapSystem>();
             var transform = em.System<SharedTransformSystem>();
@@ -94,6 +103,8 @@ public sealed partial class XenoPlanetTest
             EntityUid Hull(EntityUid layer, float offset)
             {
                 var grid = maps.CreateGridEntity(em.GetComponent<MapComponent>(layer).MapId);
+                // Keep the unpowered test hulls at their assigned altitude throughout the firing cycle.
+                em.EnsureComponent<CEZMappingAnchorGridComponent>(grid);
                 transform.SetLocalPosition(grid.Owner, at.Position + new Vector2(offset, 0));
                 for (var x = 0; x < 3; x++)
                     maps.SetTile(grid, new Vector2i(x, 0), floor);
@@ -122,11 +133,19 @@ public sealed partial class XenoPlanetTest
             Assert.That(Damage(landing), Is.EqualTo(FixedPoint2.New(50)));
             Assert.That(Damage(ordinary), Is.EqualTo(FixedPoint2.Zero));
             Assert.That(Damage(gyro), Is.EqualTo(FixedPoint2.Zero));
-            em.System<SharedTransformSystem>().SetLocalPosition(ship, new Vector2(150, 0));
+            em.System<SharedTransformSystem>().SetLocalPosition(ship, planet.At(centre).Position + new Vector2(30, 0));
         });
-        await pair.RunSeconds(1);
+        await pair.RunSeconds(5);
         await pair.Server.WaitAssertion(() =>
-            Assert.That(em.GetComponent<WGAcidSpireComponent>(spire).Target, Is.Null));
+        {
+            var zone = em.GetComponent<WGPlanetMapComponent>(planet.World.Layers[^1]);
+            var position = em.System<SharedTransformSystem>().GetWorldPosition(ordinary);
+            Assert.That(em.GetComponent<TransformComponent>(ship).MapUid, Is.EqualTo(airborne ? planet.World.Layers[1] : planet.Ground));
+            Assert.That(Vector2.Distance(position, zone.Centre), Is.EqualTo(zone.LandingRadius));
+            Assert.That(em.GetComponent<WGAcidSpireComponent>(spire).Target, Is.Null);
+            Assert.That(Damage(ordinary), Is.EqualTo(FixedPoint2.Zero), "The ring boundary is protected.");
+            Assert.That(Damage(landing), Is.EqualTo(FixedPoint2.New(50)), "No further hits inside the ring.");
+        });
 
         await Teardown(pair, planet.World);
         await pair.CleanReturnAsync();

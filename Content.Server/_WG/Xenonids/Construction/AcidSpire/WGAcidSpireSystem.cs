@@ -19,7 +19,7 @@ using Robust.Shared.Utility;
 
 namespace Content.Server._WG.Xenonids.Construction.AcidSpire;
 
-/// <summary>Defends a landing zone by striking engines on its planet's surface and air layers.</summary>
+/// <summary>Strikes surface and airborne engines outside the planet's protected landing zone.</summary>
 public sealed partial class WGAcidSpireSystem : EntitySystem
 {
     [Dependency] private SharedRMCAnimationSystem _animation = default!;
@@ -56,6 +56,13 @@ public sealed partial class WGAcidSpireSystem : EntitySystem
         return null;
     }
 
+    /// <summary>The landing ring itself is protected because a spire can hit at its exact maximum range.</summary>
+    private static bool ReachesLandingZone(WGPlanetMapComponent map, Vector2 position, float range = 0f)
+    {
+        var radius = map.LandingRadius + range;
+        return Vector2.DistanceSquared(position, map.Centre) <= radius * radius;
+    }
+
     private void OnPlacement(Entity<XenoConstructionComponent> builder, ref WGXenoPlacementAttemptEvent args)
     {
         if (!args.Structure.TryComp(out WGAcidSpireComponent? spire, _factory))
@@ -66,7 +73,7 @@ public sealed partial class WGAcidSpireSystem : EntitySystem
             Surface(grid) is not { } planet ||
             !TryComp<WGPlanetMapComponent>(planet.OrbitMap, out var map) ||
             map.LandingRadius <= 0 ||
-            Vector2.Distance(position.Position, map.Centre) > map.LandingRadius + spire.Range)
+            ReachesLandingZone(map, position.Position, spire.Range))
         {
             args.Failure = "wg-xeno-spire-landing";
             return;
@@ -163,7 +170,8 @@ public sealed partial class WGAcidSpireSystem : EntitySystem
             return null;
 
         var layer = TryComp<CEZTransitMapComponent>(map, out var transit) ? transit.LowerMap : map;
-        if (layer is not { } level || level == planet.OrbitMap || !planet.Layers.Contains(level))
+        if (layer is not { } level || level == planet.OrbitMap || !planet.Layers.Contains(level) ||
+            !TryComp<WGPlanetMapComponent>(planet.OrbitMap, out var zone) || zone.LandingRadius <= 0)
             return null;
 
         EntityUid? best = null;
@@ -175,8 +183,9 @@ public sealed partial class WGAcidSpireSystem : EntitySystem
                 thruster.Type != ThrusterType.Linear || !Transform(uid).Anchored)
                 continue;
 
-            var distance = Vector2.DistanceSquared(position, _transform.GetWorldPosition(uid));
-            if (distance > range * range)
+            var enginePosition = _transform.GetWorldPosition(uid);
+            var distance = Vector2.DistanceSquared(position, enginePosition);
+            if (distance > range * range || ReachesLandingZone(zone, enginePosition))
                 continue;
 
             closest = MathF.Min(closest, distance);
