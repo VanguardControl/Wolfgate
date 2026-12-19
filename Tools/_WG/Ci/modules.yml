@@ -4,7 +4,7 @@
 # match it, such as an inherited file put back as it was.
 fork_point: 0e58c7c0312741882471975c86f74ebb9b829825
 
-# Licenses whose files need every Wolfgate edit marked: the marker shows which lines are Wolfgate's, under the AGPL.
+# Licenses whose files need every Wolfgate edit marked: the marker shows which lines are Wolfgate's.
 # A file is under a license when it matches one of its paths (a file, a folder ending in /, or a glob; ** crosses
 # folders, * doesn't), is listed in one of its lists (one path per line), or has an SPDX header naming one of its spdx
 # ids, and matches none of its excludes. Add a newly ported folder under one of these licenses to its paths.

@@ -25,7 +25,7 @@ Every feature is a module with a PascalCase name (`Traders`, `ShipPa`, `Tether`)
 
 ## 2. Mark your edits to Starlight and MPL-2.0 files
 
-Files under the Starlight License or MPL-2.0 need a marker on every edit, naming the module it's for. It shows which lines are ours and under the AGPL. Everywhere else a marker is optional.
+Files under the Starlight License or MPL-2.0 need a marker on every edit, naming the module it's for. It shows which lines are ours. Everywhere else a marker is optional.
 
 Starlight files are the code in `_Starlight` and `_FarHorizons` folders. MPL-2.0 files have an `MPL-2.0` SPDX header or are listed in `Tools/_WG/Ci/mpl-2.0.txt`. The full rule is `licenses` in `Tools/_WG/Ci/modules.yml`.
 
