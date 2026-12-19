@@ -5,7 +5,7 @@ using Robust.Shared.Network;
 
 namespace Content.Client._WG.AHelpTickets;
 
-/// <summary>Mentor Help on the staff ticket panel: Send to Mentor Help, the queue, and the mentor and open-question marks.</summary>
+/// <summary>Mentor Help on the staff ticket panel: Convert to MH, MH Queue, and the mentor and open-question marks.</summary>
 public sealed partial class AHelpTicketsControl
 {
     private WGClientMentorSystem? _wgMentors;
