@@ -313,7 +313,7 @@ public sealed partial class WGGuidebookWindow
     {
         foreach (var row in _searchRows)
         {
-            row.Dispose();
+            row.Orphan();
         }
 
         _searchRows.Clear();

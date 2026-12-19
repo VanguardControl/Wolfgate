@@ -1,6 +1,7 @@
 using System.Text;
 using Content.Client.Guidebook.Components;
 using Content.Shared.Guidebook;
+using Robust.Shared.Localization;
 using Robust.Shared.Prototypes;
 using Robust.Shared.Utility;
 
@@ -118,6 +119,7 @@ public sealed partial class WGGuideSearchIndex
 {
     [Dependency] private IComponentFactory _factory = default!;
     [Dependency] private IEntityManager _entMan = default!;
+    [Dependency] private ILocalizationManager _loc = default!;
     [Dependency] private IPrototypeManager _proto = default!;
 
     /// <summary>Snippet length in characters, around the first body match.</summary>
@@ -163,7 +165,7 @@ public sealed partial class WGGuideSearchIndex
             var keywords = new List<string>();
             foreach (var keyword in entry.Keywords)
             {
-                keywords.Add(Loc.TryGetString(keyword, out var localized) ? localized : keyword);
+                keywords.Add(_loc.TryGetString(keyword, out var localized) ? localized : keyword);
             }
 
             var items = new List<string>();
@@ -462,7 +464,7 @@ public sealed partial class WGGuideSearchIndex
             if (proto.Abstract || proto.HideSpawnMenu)
                 continue;
 
-            if (!proto.TryGetComponent<GuideHelpComponent>(out var help, _factory))
+            if (!proto.TryComp<GuideHelpComponent>(out var help, _factory))
                 continue;
 
             foreach (var guide in help.Guides)

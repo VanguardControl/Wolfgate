@@ -189,7 +189,7 @@ public sealed class WGGuidebookLinksTest
                 var page = pages.Get(prototypes.Index<GuideEntryPrototype>(id));
                 var plain = new Document();
                 var plainParsed = parser.TryAddMarkup(plain, page.Text) && Errors(plain).Count == 0;
-                plain.Dispose();
+                WGGuidePageControls.DeleteEmbeddedEntities(plain, client.EntMan);
                 if (!plainParsed)
                     return;
 
@@ -201,7 +201,7 @@ public sealed class WGGuidebookLinksTest
                 if (!parser.TryAddMarkup(document, filtered) || Errors(document).Count > 0)
                     failures.Add($"{id} stops parsing once glossary terms are marked.");
 
-                document.Dispose();
+                WGGuidePageControls.DeleteEmbeddedEntities(document, client.EntMan);
             });
 
             await client.WaitRunTicks(1);
@@ -243,13 +243,13 @@ public sealed class WGGuidebookLinksTest
                 Assert.That(steps[0].ChildCount, Is.EqualTo(6), "each step has a number beside it.");
                 Assert.That(images, Has.Count.EqualTo(1));
             });
-            document.Dispose();
+            WGGuidePageControls.DeleteEmbeddedEntities(document, client.EntMan);
 
             Assert.That(pages.TryGet("WGGuideWriting", out var writing), "the writing guide entry is missing.");
             var guide = new Document();
             Assert.That(parser.TryAddMarkup(guide, writing!.Text), "the writing guide doesn't parse.");
             Assert.That(Errors(guide), Is.Empty, "the writing guide has a guidebook error in it.");
-            guide.Dispose();
+            WGGuidePageControls.DeleteEmbeddedEntities(guide, client.EntMan);
         });
 
         await pair.CleanReturnAsync();

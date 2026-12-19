@@ -65,7 +65,7 @@ public sealed partial class GuidebookUIController
         return true;
     }
 
-    /// <summary>Disposes the Wolfgate window when its lobby or round ends. True if there was one.</summary>
+    /// <summary>Shuts the Wolfgate window down when its lobby or round ends. True if there was one.</summary>
     private bool WGStateExited()
     {
         if (_wgWindow == null)
@@ -74,7 +74,7 @@ public sealed partial class GuidebookUIController
         _wgWindow.OnClose -= WGWindowClosed;
         _wgWindow.OnOpen -= OnWindowOpen;
         _wgWindow.SaveSettingsState();
-        _wgWindow.Dispose();
+        _wgWindow.Shutdown();
         _wgWindow = null;
         CommandBinds.Unregister<GuidebookUIController>();
         return true;
