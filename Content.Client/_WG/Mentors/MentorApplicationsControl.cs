@@ -10,7 +10,7 @@ namespace Content.Client._WG.Mentors;
 /// <summary>
 /// Waiting mentor applications as a list of cards, with a search, two filters and a sort. Review opens one in a
 /// <see cref="MentorApplicationReviewWindow"/>, one window per application.
-/// In the staff Mentors tab and, for Senior Mentors, in the mentor window (D3).
+/// In the staff Mentors tab and, for staff and Senior Mentors, in the mentor window (D3).
 /// </summary>
 public sealed class MentorApplicationsControl : BoxContainer
 {
@@ -31,6 +31,9 @@ public sealed class MentorApplicationsControl : BoxContainer
     private readonly Dictionary<int, MentorApplicationReviewWindow> _windows = new();
 
     private List<MentorApplicationRow> _rows = new();
+
+    /// <summary>Whether this viewer may approve and deny, as the server last said.</summary>
+    private bool _canDecide;
 
     /// <summary>The application whose window sent the last review, to show the server's answer there.</summary>
     private int? _reviewing;
@@ -166,12 +169,13 @@ public sealed class MentorApplicationsControl : BoxContainer
     private void OnApplications(WGMentorStaffApplicationsEvent ev)
     {
         _rows = ev.Rows;
+        _canDecide = ev.CanDecide;
 
         // A window whose application was decided or withdrawn closes; the rest take the latest row.
         foreach (var (id, window) in _windows.ToList())
         {
             if (_rows.FirstOrDefault(r => r.Id == id) is { } row)
-                window.SetApplication(row);
+                window.SetApplication(row, _canDecide);
             else
                 window.Close();
         }
@@ -340,7 +344,7 @@ public sealed class MentorApplicationsControl : BoxContainer
         if (_rows.FirstOrDefault(r => r.Id == id) is not { } application)
             return;
 
-        var window = new MentorApplicationReviewWindow(application);
+        var window = new MentorApplicationReviewWindow(application, _canDecide);
         window.ReviewPressed += (approve, reason, days) =>
         {
             _reviewing = id;

@@ -49,6 +49,10 @@ Mentor's request to visit opens it. The window is kept when closed, so drafts an
 from the window stays in its box until the server's update shows it arrived, so a refusal doesn't lose it, and times
 shown (waiting, reopen) are measured against the server's clock, sent with each update.
 
+What makes the sound also writes a chat line with an `[Open Question]` link (`MentorHelpUIController.Chat.cs`,
+`MentorHelpLinkTag`): in Mentor Chat for responders, in the Server channel for the player whose question it is. A
+question already on screen gets no line.
+
 The window is laid out like the staff ticket panel (`AHelpTicketsControl`). In the queue, the questions are on the
 left, searchable by name or #number, with Mine, Waiting and Closed filters, grouped Waiting, Claimed by You, Claimed by
 Others, Asked by You and Closed. The conversation is in the middle as chat bubbles (`MentorChatView`, the ticket
@@ -179,6 +183,8 @@ tinted with the other buttons.
 - [`Content.Client/_WG/MentorHelp/MentorColumns.cs`](../../../Content.Client/_WG/MentorHelp/MentorColumns.cs)
 - [`Content.Client/_WG/MentorHelp/MentorGuideLinks.cs`](../../../Content.Client/_WG/MentorHelp/MentorGuideLinks.cs)
 - [`Content.Client/_WG/MentorHelp/MentorHelpAHelpHeader.cs`](../../../Content.Client/_WG/MentorHelp/MentorHelpAHelpHeader.cs)
+- [`Content.Client/_WG/MentorHelp/MentorHelpLinkTag.cs`](../../../Content.Client/_WG/MentorHelp/MentorHelpLinkTag.cs)
+- [`Content.Client/_WG/MentorHelp/MentorHelpUIController.Chat.cs`](../../../Content.Client/_WG/MentorHelp/MentorHelpUIController.Chat.cs)
 - [`Content.Client/_WG/MentorHelp/MentorHelpUIController.cs`](../../../Content.Client/_WG/MentorHelp/MentorHelpUIController.cs)
 - [`Content.Client/_WG/MentorHelp/MentorHelpWindow.cs`](../../../Content.Client/_WG/MentorHelp/MentorHelpWindow.cs)
 - [`Content.Client/_WG/MentorHelp/MentorHelpWindow.Earlier.cs`](../../../Content.Client/_WG/MentorHelp/MentorHelpWindow.Earlier.cs)

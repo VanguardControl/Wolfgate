@@ -1,5 +1,6 @@
 using System.Linq;
 using Content.Client._WG.Mentors;
+using Content.Client.Administration.Managers;
 using Content.Client.UserInterface.Controls;
 using Content.Client.UserInterface.Systems.Bwoink;
 using Content.Client.UserInterface.Systems.MenuBar.Widgets;
@@ -9,6 +10,7 @@ using Content.Shared._WG.MentorCritters;
 using Content.Shared._WG.MentorObserve;
 using Content.Client._WG.MentorObserve;
 using Robust.Shared.Prototypes;
+using Content.Shared.Administration;
 using JetBrains.Annotations;
 using Robust.Client.UserInterface;
 using Robust.Client.UserInterface.Controllers;
@@ -27,11 +29,12 @@ namespace Content.Client._WG.MentorHelp;
 /// marks the menu button when a reply or a new question arrives while the window is closed.
 /// </summary>
 [UsedImplicitly]
-public sealed class MentorHelpUIController : UIController,
+public sealed partial class MentorHelpUIController : UIController,
     IOnSystemChanged<WGClientMentorHelpSystem>,
     IOnSystemChanged<WGClientMentorSystem>,
     IOnSystemChanged<WGClientMentorObserveSystem>
 {
+    [Dependency] private IClientAdminManager _admin = default!;
     [Dependency] private IConfigurationManager _cfg = default!;
     [Dependency] private IPrototypeManager _prototypes = default!;
 
@@ -302,6 +305,7 @@ public sealed class MentorHelpUIController : UIController,
             Critters = Critters(),
             ReturnKey = _observe?.ReturnKey(),
             ClockOffset = _help.ClockOffset,
+            ApplicationStaff = _admin.HasFlag(AdminFlags.Adminhelp) || _admin.HasFlag(AdminFlags.Moderator),
         });
     }
 
@@ -310,15 +314,17 @@ public sealed class MentorHelpUIController : UIController,
     {
         PlaySound();
         OnAlert();
+        ChatOwnLine();
     }
 
     /// <summary>A new question or message in the queue: a sound if the responder wants one.</summary>
-    private void OnQueueAlert()
+    private void OnQueueAlert(MentorHelpTicketView ticket)
     {
         if (_cfg.GetCVar(MentorHelpCVars.Sound))
             PlaySound();
 
         OnAlert();
+        ChatQueueLine(ticket);
     }
 
     private void PlaySound()

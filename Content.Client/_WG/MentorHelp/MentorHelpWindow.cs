@@ -53,6 +53,9 @@ public sealed class MentorHelpWindowState
 
     /// <summary>How far the server's clock is ahead of this PC's; times from the server are compared with ours plus this.</summary>
     public TimeSpan ClockOffset;
+
+    /// <summary>Staff who may read mentor applications: the Adminhelp or Moderator flag.</summary>
+    public bool ApplicationStaff;
 }
 
 /// <summary>
@@ -287,6 +290,27 @@ public sealed partial class MentorHelpWindow : DefaultWindow
         _tabs.CurrentTab = AskTab;
     }
 
+    /// <summary>Whether the Ask tab, with this player's own question, is in front.</summary>
+    public bool ShowsAsk => _tabs.CurrentTab == AskTab;
+
+    /// <summary>Whether a question is selected with the queue in front.</summary>
+    public bool ShowsTicket(int ticket)
+    {
+        return _tabs.CurrentTab == QueueTab && _selected == ticket;
+    }
+
+    /// <summary>Opens the queue on a question; false when it isn't listed any more.</summary>
+    public bool ShowTicket(int ticket)
+    {
+        if (_state.Tickets.All(t => t.Id != ticket))
+            return false;
+
+        SelectTicket(ticket);
+        _tabs.CurrentTab = QueueTab;
+        RefreshQueue();
+        return true;
+    }
+
     /// <summary>
     /// Shows a notice from the server under the tabs. A notice is how a refusal arrives, so text waiting for the
     /// server's word stays in its box for the player to fix or send again.
@@ -328,7 +352,7 @@ public sealed partial class MentorHelpWindow : DefaultWindow
         _tabs.SetTabVisible(QueueTab, showQueue);
         _tabs.SetTabVisible(HistoryTab, state.IsMentor || state.Staff);
         _tabs.SetTabVisible(BoardTab, state.IsMentor || state.Staff);
-        _tabs.SetTabVisible(ApplicationsTab, state.IsMentor && state.Tier == MentorTier.Senior);
+        _tabs.SetTabVisible(ApplicationsTab, state.ApplicationStaff || state.IsMentor && state.Tier == MentorTier.Senior);
         _tabs.SetTabVisible(SettingsTab, state.IsMentor || state.Responder);
         if (!_tabs.GetTabVisible(_tabs.CurrentTab))
             _tabs.CurrentTab = AskTab;

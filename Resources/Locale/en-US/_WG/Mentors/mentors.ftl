@@ -35,7 +35,6 @@ wg-mentor-examine = They are a Mentor.
 wg-examine-chip-mentor = Mentor
 wg-mentor-card-tooltip = This player is a Mentor. Ask them how the game works in Mentor Help (Shift+F1).
 wg-mentor-crown-option = Show My Mentor Crown
-wg-mentor-chat-tag = [M]
 
 guide-entry-wg-mentor-coc = Mentor Code of Conduct
 
@@ -104,6 +103,7 @@ guide-entry-wg-mentor-staff = Managing Mentors
 
 
 # DRAFT: not on the strings page yet; Moon to confirm or rewrite before the PR.
+wg-mentor-chat-icon-tooltip = Mentor on duty
 wg-mentor-cmd-not-on-roster = { $player } isn't a Mentor.
 wg-mentor-cmd-not-restorable = { $player } isn't suspended or inactive, or still has a ban in force.
 wg-mentor-cmd-grant-restore = { $player } is suspended or inactive. Use mentor restore to bring them back.
@@ -248,6 +248,7 @@ wg-mentor-review-own = You can't review your own application.
 wg-mentor-review-on-roster = They're already on the Mentor roster, so the application was closed.
 wg-mentor-review-blocked = They can't be approved now: { $reason }
 wg-mentor-review-needs-staff = Only Staff can approve this one: something on the record needs a Staff look.
+wg-mentor-review-read-only = You can read this application, but approving or denying it needs the Moderator flag or a Senior Mentor.
 wg-mentor-review-needs-staff-note = Something on this player's record needs a Staff look. You can deny it, but only Staff can approve it.
 wg-mentor-review-approve-warning = They become a Trainee Mentor at once and are told so.
 wg-mentor-review-notes-hidden = This player has admin notes in the clean-record window. Reading them needs the View Notes flag.

@@ -28,8 +28,8 @@ public sealed class WGClientMentorHelpSystem : EntitySystem
     /// <summary>Raised when a responder wrote in this player's own ticket.</summary>
     public event Action? OwnReply;
 
-    /// <summary>Raised when a ticket this responder sees is new or has a new message.</summary>
-    public event Action? QueueAlert;
+    /// <summary>Raised with a ticket this responder sees when it is new or has a new message.</summary>
+    public event Action<MentorHelpTicketView>? QueueAlert;
 
     /// <summary>Raised with a notice from the server.</summary>
     public event Action<string>? Notice;
@@ -160,7 +160,7 @@ public sealed class WGClientMentorHelpSystem : EntitySystem
         _tickets[ev.Ticket.Id] = ev.Ticket;
         // A responder's own question already sounds through OwnReply.
         if (ev.Alert && !ev.Ticket.Mine && ev.Ticket.Lines.LastOrDefault() is { Own: false })
-            QueueAlert?.Invoke();
+            QueueAlert?.Invoke(ev.Ticket);
 
         Changed?.Invoke();
     }
@@ -177,7 +177,7 @@ public sealed class WGClientMentorHelpSystem : EntitySystem
         _tickets[ev.Ticket.Id] = ev.Ticket;
         // A responder's own question already sounds through OwnReply.
         if (ev.Alert && !ev.Ticket.Mine && !ev.Line.Own)
-            QueueAlert?.Invoke();
+            QueueAlert?.Invoke(ev.Ticket);
 
         Changed?.Invoke();
     }
