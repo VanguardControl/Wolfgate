@@ -70,7 +70,7 @@ public sealed class WGGuideAccountData
     }
 
     /// <summary>A page's mark from the hash it was last read at (null if never) and its hash now.</summary>
-    public static WGGuideMark MarkFor(string? readHash, string currentHash)
+    public static WGGuideMark MarkOf(string? readHash, string currentHash)
     {
         if (readHash == null)
             return WGGuideMark.New;
@@ -83,7 +83,7 @@ public sealed class WGGuideAccountData
     /// <summary>A page's mark against its hash now.</summary>
     public WGGuideMark MarkFor(string id, string currentHash)
     {
-        return MarkFor(Read.TryGetValue(id, out var read) ? read : null, currentHash);
+        return MarkOf(Read.TryGetValue(id, out var read) ? read : null, currentHash);
     }
 
     public bool IsFavorite(string id)
