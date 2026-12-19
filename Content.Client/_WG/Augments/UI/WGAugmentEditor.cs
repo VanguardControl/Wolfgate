@@ -361,6 +361,12 @@ public sealed partial class WGAugmentEditor : BoxContainer
 
     private void UpdateHint()
     {
+        if (_profile != null && WGAugmentRules.NoAugmentsReason(_profile.Species, _proto, _factory) is { } reason)
+        {
+            _hint.Text = Loc.GetString(reason);
+            return;
+        }
+
         var region = _doll.Hovered ?? _doll.Selected;
         _hint.Text = _biological ? Loc.GetString("wg-bio-whole-body")
             : region is { } shown ? RegionName(shown) : Loc.GetString("wg-augments-pick");
