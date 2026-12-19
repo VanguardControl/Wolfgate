@@ -21,6 +21,7 @@ public static class WGGuidePageText
     private static readonly Regex LineMarks = new(@"^[ \t]*(#{1,3}|-{1,2})[ \t]*", RegexOptions.Multiline);
     private static readonly Regex Escape = new(@"\\(.)");
     private static readonly Regex Spaces = new(@"\s+");
+    private static readonly Regex SlugTag = new(@"\[[^\]]*\]");
 
     /// <summary>The markup with comments removed. Everything else here reads from this.</summary>
     public static string StripComments(string text)
@@ -84,18 +85,22 @@ public static class WGGuidePageText
         return Spaces.Replace(plain, " ").Trim();
     }
 
-    /// <summary>A lowercase slug of letters and digits joined by dashes, such as <c>core-rules</c>.</summary>
+    /// <summary>
+    /// A slug such as <c>core-rules</c>, the same one the web guide makes: markup tags removed, A to Z lowercased, each
+    /// run of characters outside <c>a-z0-9</c> one dash, no dash at either end, <c>section</c> if nothing is left.
+    /// </summary>
     public static string Slug(string title)
     {
         var builder = new StringBuilder();
         var dash = false;
-        foreach (var c in title.ToLowerInvariant())
+        foreach (var c in SlugTag.Replace(title, string.Empty).Trim())
         {
-            if (char.IsLetterOrDigit(c))
+            var lower = c is >= 'A' and <= 'Z' ? (char) (c + ('a' - 'A')) : c;
+            if (lower is >= 'a' and <= 'z' or >= '0' and <= '9')
             {
                 if (dash && builder.Length > 0)
                     builder.Append('-');
-                builder.Append(c);
+                builder.Append(lower);
                 dash = false;
             }
             else
