@@ -25,17 +25,17 @@ public sealed partial class MentorHelpWindow
     // The asker's side.
     private readonly BoxContainer _visitBox = Column();
     private readonly RichTextLabel _visitText = new();
-    private readonly GridContainer _visitButtons = Grid(2);
+    private readonly GridContainer _visitButtons = Grid(1);
 
     // The responder's side.
     private readonly BoxContainer _visitSection = Column();
     private readonly Label _visitWaiting = Line(sub: true);
-    private readonly GridContainer _visitWatch = Grid(2);
+    private readonly GridContainer _visitWatch = Grid(1);
     private readonly Label _critterLabel = Line(sub: true);
     private readonly OptionButton _critterPick = new() { HorizontalExpand = true };
-    private readonly GridContainer _visitCritter = Grid(2);
+    private readonly GridContainer _visitCritter = Grid(1);
     private readonly Label _visitStaffLabel = Line(sub: true);
-    private readonly GridContainer _visitStaff = Grid(2);
+    private readonly GridContainer _visitStaff = Grid(1);
     private string? _visitKey;
 
     private Control BuildVisitBox()

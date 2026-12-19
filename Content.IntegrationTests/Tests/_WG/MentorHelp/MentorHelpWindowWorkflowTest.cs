@@ -7,6 +7,7 @@ using Content.Client._WG.ChatInput;
 using Content.Client._WG.MentorHelp;
 using Content.Client._WG.UserInterface.Controls;
 using Content.Client.UserInterface.Controls;
+using Content.Client.UserInterface.Systems.Chat;
 using Content.IntegrationTests.Pair;
 using Content.IntegrationTests.Tests._WG.CombatConsole;
 using Content.Server._WG.MentorHelp;
@@ -179,6 +180,19 @@ public sealed class MentorHelpWindowWorkflowTest
         await Step(pair, window, "Mentor: claimed and answered", () =>
         {
             Check(ButtonNamed(window, loc.GetString("wg-mhelp-unclaim"), required: false) != null, "the claimer can unclaim");
+        });
+
+        // The question was announced in chat with a link, and the link opens it from another tab.
+        await client.WaitPost(() =>
+        {
+            Check(ui.GetUIController<ChatUIController>().History.Any(h => h.Item2.WrappedMessage.Contains($"[{MentorHelpLinkTag.TagName}={theirs.Id}/]")),
+                "a new question writes a chat line with a link");
+            SelectTab(window, loc.GetString("wg-mhelp-window-title"));
+            ui.GetUIController<MentorHelpUIController>().OpenTicket(theirs.Id);
+        });
+        await Step(pair, window, "Mentor: opened from the chat link", () =>
+        {
+            Check(LabelsWithText(window, "Any trade station buys ore.").Any(), "the chat link opens the question in the queue");
         });
 
         // Mark answered asks first, and holds through an update from the server.
@@ -396,6 +410,10 @@ public sealed class MentorHelpWindowWorkflowTest
                 yield return $"{Describe(control)} is squeezed to {button.Width:0} px";
             }
 
+            // A button that clips its text still has to show all of it.
+            if (control is Button { ClipText: true } clipped && clipped.Label.Text is { Length: > 0 } && TextWidth(clipped) > clipped.Label.Width + 1)
+                yield return $"{Describe(control)} cuts off its text at {clipped.Width:0} px";
+
             // A plain label doesn't wrap: wider text than its box is cut off, unless it clips on purpose.
             if (control is Label { ClipText: false } label && label.Parent is not Button && label.Text is { Length: > 0 }
                 && label.DesiredSize.X > label.Width + 1)
@@ -403,6 +421,16 @@ public sealed class MentorHelpWindowWorkflowTest
                 yield return $"{Describe(control)} is cut off at {label.Width:0} px";
             }
         }
+    }
+
+    /// <summary>The width a clipping button's text needs; a clipping label doesn't ask for it.</summary>
+    private static float TextWidth(Button button)
+    {
+        button.Label.ClipText = false;
+        button.Label.Measure(Vector2Helpers.Infinity);
+        var width = button.Label.DesiredSize.X;
+        button.Label.ClipText = true;
+        return width;
     }
 
     private static bool InScroll(Control control, Control root)

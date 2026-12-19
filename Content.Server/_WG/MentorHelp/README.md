@@ -33,7 +33,7 @@ On the client, `WGClientMentorHelpSystem` holds what the server sends, and `Ment
 `MentorHelpWindow` from the menu bar button, the lobby menu and Shift+F1 (`WGMentorHelpKeys`). Its tabs: the player's
 own question (ask with a topic and the secret-role box, reply, end, rate, reopen); for responders, the queue; for
 mentors and staff, History (below) and Settings (duty, starting off duty, the crown, the sound). Beside a closed
-question, Ask Something Else shows the new-question form alone, with Back to return to the last question until the new
+question, Ask Something Else in the right column shows the new-question form alone, with Back to return to the last question until the new
 one is sent. Under the question or the form, Earlier Questions lists the player's other questions this round, each a
 row that opens to its conversation (`MentorHelpWindow.Earlier.cs`). In the queue, mentors claim, unclaim,
 take over with a note, hand a question to another responder picked from those who can answer it (Staff in stealth are listed to Staff only), mark it answered,

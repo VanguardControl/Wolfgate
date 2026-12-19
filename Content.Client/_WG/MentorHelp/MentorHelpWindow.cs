@@ -103,7 +103,7 @@ public sealed partial class MentorHelpWindow : DefaultWindow
 
     // The asker's tab: the form, then their question as a chat with its actions on the right.
     private readonly BoxContainer _form = Column();
-    private readonly Button _newQuestion = new();
+    private readonly Button _newQuestion = new() { ClipText = true, HorizontalExpand = true, StyleClasses = { "OpenBoth" } };
     private readonly Button _askBack = new();
     private bool _askAnother;
     private readonly WGShipAdminDropdown _topic = new() { HorizontalExpand = true };
@@ -197,7 +197,7 @@ public sealed partial class MentorHelpWindow : DefaultWindow
     private readonly Label _headerTitle = Line();
     private readonly Label _headerName = Line();
     private readonly Label _headerTags = Line(sub: true);
-    private readonly GridContainer _actionGrid = Grid(2);
+    private readonly GridContainer _actionGrid = Grid(1);
     private readonly Button _claim = GridButton("wg-mhelp-claim", "wg-mhelp-claim-tooltip");
     private readonly Button _unclaim = GridButton("wg-mhelp-unclaim", "wg-mhelp-unclaim-tooltip");
     private readonly WGWarnButton _resolve = GridConfirm("wg-mhelp-resolve", "wg-mhelp-resolve-warning", "wg-mhelp-resolve-tooltip");
@@ -414,13 +414,12 @@ public sealed partial class MentorHelpWindow : DefaultWindow
         main.AddChild(_form);
 
         _newQuestion.Text = Loc.GetString("wg-mhelp-ask-another");
-        _newQuestion.HorizontalAlignment = HAlignment.Left;
         _newQuestion.OnPressed += _ =>
         {
             _askAnother = true;
             UpdateOwn();
         };
-        main.AddChild(_newQuestion);
+        _ownActions.AddChild(_newQuestion);
 
         // The question itself takes the rest of the page, its reply box right under it.
         _ownBox.VerticalExpand = true;
@@ -463,7 +462,7 @@ public sealed partial class MentorHelpWindow : DefaultWindow
         _ownColumn.AddChild(_reopenHint);
 
         _rateBox.AddChild(Heading("wg-mhelp-section-rate"));
-        var rate = Grid(2);
+        var rate = Grid(1);
         rate.AddChild(GridButton("wg-mhelp-rate-up", null, () => Rate(true)));
         rate.AddChild(GridButton("wg-mhelp-rate-down", null, () => Rate(false)));
         _rateBox.AddChild(rate);
@@ -736,7 +735,7 @@ public sealed partial class MentorHelpWindow : DefaultWindow
         _ownStaff.Visible = own.Status == MentorTicketStatus.Waiting && _state.MentorsOnDuty == 0;
         _ownReopen.Visible = !open && own.ReopenUntil != null;
         _report.Visible = own.Answered && !own.Reported;
-        _ownActions.Visible = _end.Visible || _ownStaff.Visible || _ownReopen.Visible || _report.Visible;
+        _ownActions.Visible = _newQuestion.Visible || _end.Visible || _ownStaff.Visible || _ownReopen.Visible || _report.Visible;
 
         var reopenMinutes = own.ReopenUntil is { } until ? (int) Math.Ceiling((until - ServerNow()).TotalMinutes) : 0;
         _reopenHint.Visible = _ownReopen.Visible;
@@ -1377,7 +1376,7 @@ public sealed partial class MentorHelpWindow : DefaultWindow
 
     /// <summary>
     /// The scrolling column on the right of a page. Its scrollbar's room is kept and every line is a single clipped
-    /// label, so nothing re-wraps under the buttons.
+    /// label, so nothing re-wraps under the buttons. The buttons take a row each: two to a row cut off their text.
     /// </summary>
     private static ScrollContainer SideColumn(BoxContainer column)
     {
@@ -1385,7 +1384,7 @@ public sealed partial class MentorHelpWindow : DefaultWindow
         {
             HScrollEnabled = false,
             ReserveScrollbarSpace = true,
-            MinWidth = 240,
+            MinWidth = 260,
             VerticalExpand = true,
             SizeFlagsStretchRatio = 1,
             Children = { column },
