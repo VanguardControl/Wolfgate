@@ -5,6 +5,7 @@ using Content.Client._WG.Guidebook.UI;
 using Content.Server._WG.Guidebook;
 using Content.Server._WG.Guidebook.Signals;
 using Content.Server.Database;
+using Content.Shared._WG.Guidebook;
 using Content.Shared._WG.Guidebook.Signals;
 using Content.Shared.Guidebook;
 using Robust.Shared.Network;
@@ -242,6 +243,120 @@ public sealed class WGGuidebookSignalsTest
             Assert.That(read.Helpful, Is.False);
             Assert.That(read.Reason, Is.EqualTo("unclear"));
         });
+
+        await pair.CleanReturnAsync();
+    }
+
+    [Test]
+    public async Task VisitsAreLoggedForThePlayerAndThePage()
+    {
+        await using var pair = await PoolManager.GetServerClient();
+        var server = pair.Server;
+        var db = server.ResolveDependency<IServerDbManager>();
+        var proto = server.ResolveDependency<IPrototypeManager>();
+        var system = server.System<WGGuideSignalsSystem>();
+        var alice = new NetUserId(Guid.NewGuid());
+        var bob = new NetUserId(Guid.NewGuid());
+        var carol = new NetUserId(Guid.NewGuid());
+        var now = DateTime.UtcNow;
+
+        string page = default!;
+        await server.WaitPost(() =>
+        {
+            page = proto.EnumeratePrototypes<GuideEntryPrototype>()
+                .Select(e => e.ID)
+                .OrderBy(id => id, StringComparer.Ordinal)
+                .First(system.Countable);
+        });
+
+        var readersBefore = (await db.GetGuidebookReadersAsync(now.AddDays(-1), now, page)).SingleOrDefault()?.Readers ?? 0;
+
+        Task flush = Task.CompletedTask;
+        await server.WaitPost(() =>
+        {
+            system.RecordViews(alice, new List<WGGuideView> { new() { Page = page, Seconds = 40 } }, now);
+            system.RecordViews(bob, new List<WGGuideView>
+            {
+                new() { Page = page, Seconds = 20 },
+                new() { Page = page, Seconds = 12 },
+            }, now);
+
+            // With the log off, a view still counts towards the totals but leaves no visit.
+            server.CfgMan.SetCVar(WGGuidebookServerCVars.VisitLog, false);
+            system.RecordViews(carol, new List<WGGuideView> { new() { Page = page, Seconds = 30 } }, now);
+            server.CfgMan.SetCVar(WGGuidebookServerCVars.VisitLog, true);
+
+            Assert.That(system.QueuedVisits.Count(v => v.Player == bob.UserId), Is.EqualTo(2), "Visits wait for the next write.");
+            flush = system.FlushAsync();
+        });
+        await flush;
+
+        var alices = await db.GetGuidebookPlayerVisitsAsync(alice.UserId, null, 10);
+        Assert.That(alices, Has.Count.EqualTo(1));
+        Assert.Multiple(() =>
+        {
+            Assert.That(alices[0].Page, Is.EqualTo(page));
+            Assert.That(alices[0].Seconds, Is.EqualTo(40));
+            Assert.That(alices[0].Opened, Is.EqualTo(now.AddSeconds(-40)).Within(TimeSpan.FromSeconds(1)),
+                "A visit was opened its reading time before the view was reported.");
+        });
+
+        var bobs = await db.GetGuidebookPlayerVisitsAsync(bob.UserId, null, 10);
+        Assert.That(bobs.Select(v => v.Seconds), Is.EqualTo(new[] { 12, 20 }), "Newest first.");
+        var older = await db.GetGuidebookPlayerVisitsAsync(bob.UserId, bobs[0].Opened, 10);
+        Assert.That(older.Select(v => v.Seconds), Is.EqualTo(new[] { 20 }), "before pages back through older visits.");
+        Assert.That(await db.GetGuidebookPlayerVisitsAsync(carol.UserId, null, 10), Is.Empty);
+
+        var visitors = await db.GetGuidebookPageVisitorsAsync(page, now.AddDays(-1), now, 5000);
+        var aliceRow = visitors.SingleOrDefault(v => v.Player == alice.UserId);
+        var bobRow = visitors.SingleOrDefault(v => v.Player == bob.UserId);
+        Assert.Multiple(() =>
+        {
+            Assert.That(aliceRow?.Views, Is.EqualTo(1));
+            Assert.That(aliceRow?.Seconds, Is.EqualTo(40));
+            Assert.That(bobRow?.Views, Is.EqualTo(2));
+            Assert.That(bobRow?.Seconds, Is.EqualTo(32));
+            Assert.That(bobRow?.LastOpened, Is.EqualTo(now.AddSeconds(-12)).Within(TimeSpan.FromSeconds(1)));
+            Assert.That(visitors.Any(v => v.Player == carol.UserId), Is.False);
+        });
+
+        var readersAfter = (await db.GetGuidebookReadersAsync(now.AddDays(-1), now, page)).Single().Readers;
+        Assert.That(readersAfter - readersBefore, Is.EqualTo(2), "Alice and Bob read the page; Carol left no visit.");
+
+        await pair.CleanReturnAsync();
+    }
+
+    [Test]
+    public async Task PruneDropsOldVisitsUnlessKeptForever()
+    {
+        await using var pair = await PoolManager.GetServerClient();
+        var server = pair.Server;
+        var db = server.ResolveDependency<IServerDbManager>();
+        var system = server.System<WGGuideSignalsSystem>();
+        var player = Guid.NewGuid();
+        var now = DateTime.UtcNow;
+
+        await server.WaitPost(() => server.CfgMan.SetCVar(WGGuidebookServerCVars.VisitLogDays, 0));
+        await db.AddGuidebookVisitsAsync(new List<WGGuideVisit>
+        {
+            new(player, "WGTestPage", now.AddDays(-200), 10),
+            new(player, "WGTestPage", now.AddDays(-1), 15),
+        });
+
+        var pruned = Task.FromResult(0);
+        await server.WaitPost(() => pruned = system.PruneVisitsAsync(now));
+        Assert.That(await pruned, Is.Zero);
+        Assert.That(await db.GetGuidebookPlayerVisitsAsync(player, null, 10), Has.Count.EqualTo(2), "0 keeps every visit.");
+
+        await server.WaitPost(() =>
+        {
+            server.CfgMan.SetCVar(WGGuidebookServerCVars.VisitLogDays, 90);
+            pruned = system.PruneVisitsAsync(now);
+        });
+        Assert.That(await pruned, Is.GreaterThanOrEqualTo(1));
+
+        var left = await db.GetGuidebookPlayerVisitsAsync(player, null, 10);
+        Assert.That(left.Select(v => v.Seconds), Is.EqualTo(new[] { 15 }), "Only the visit inside 90 days stays.");
 
         await pair.CleanReturnAsync();
     }
