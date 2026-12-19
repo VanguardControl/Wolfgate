@@ -154,7 +154,7 @@ public static class WGGlossaryFilter
             if (!keys.TryGetValue(Spaces.Replace(word, " ").ToLowerInvariant(), out var key) || !used.Add(key))
                 return match.Value;
 
-            return string.Concat("[", WGTermTag.TagName, "=\"", match.Value, "\" key=\"", key, "\"/]");
+            return string.Concat(new[] { "[", WGTermTag.TagName, "=\"", match.Value, "\" key=\"", key, "\"/]" });
         });
     }
 

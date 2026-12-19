@@ -15,7 +15,7 @@ namespace Content.Client._WG.Guidebook.UI;
 
 public sealed partial class WGGuidebookWindow
 {
-    [Dependency] private IConfigurationManager _settingsCfg = default!;
+    private IConfigurationManager _settingsCfg => _cfg;
     [Dependency] private IResourceCache _settingsResCache = default!;
 
     private readonly HashSet<string> _settingsHidden = new();
