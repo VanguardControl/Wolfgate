@@ -37,7 +37,25 @@ The hooks for the SSymphony panel. It is the one module outside `_WG`: its files
   written; `POST /symphony/guidebook/decide` `{ "id", "approve", "reviewer", "reviewer_user_id"?, "note"? }` approves or
   rejects one the way a reviewer in game does (409 `busy`, `stale` or `wrong_status`); `POST /symphony/guidebook/merged`
   `{ "ids", "actor"? }` marks edits as merged into the repository; `GET /symphony/guidebook/live` answers the edits being
-  served, with their text and authors, for the bot that builds the pull request.
+  served, with their text and authors, for the bot that builds the pull request. `revisions`, `revision` and `live` give
+  each edit's `path` (the entry's page file, such as `/ServerInfo/Guidebook/Medical/Medical.md`, or null for an unknown
+  entry) and `format` (`markdown` or `xml`, from the path's extension), so the bot writes the right file. An edit's
+  `text` is the whole page as stored, in that format.
+- Guidebook web editor (contract version 27): `GET /symphony/guidebook/eligibility?player=<guid>` answers `player`,
+  `can_suggest`, `reason` (null when it can), `message`, `license_agreed` (null when the account data can't be read),
+  `remaining_today` (null for reviewers), `minutes_left`, `reviewer` and `enabled`. It works for an offline player:
+  playtime and admin flags then come from the database. `POST /symphony/guidebook/license` `{ "player" }` records the
+  one-time licence agreement the in-game Agree button records, online or offline, and answers `player` and
+  `license_agreed`. `POST /symphony/guidebook/suggest` `{ "page", "base_hash", "text", "summary", "author_user_id",
+  "author_name" }` runs the checks a suggestion from the game gets and stores it pending; it answers `id` and `status`.
+  `base_hash` is the panel's own FNV-1a 64 hash of the shipped page text with a BOM dropped and line endings made LF
+  (`WGGuideTextHash.ContentHash`, 16 lowercase hex digits), since the live server's package has no `ServerInfo` folder.
+  Refusals: 403 `{ "error": "not_eligible", "reason", "message" }` with `reason` `disabled`, `playtime`, `daily`,
+  `loading`, `license` or `locked`; 409 `busy` (a suggestion from the same player is being stored) or `stale` (this
+  server has the shipped page and its hash isn't `base_hash`); 400 `{ "error": "bad_request", "reason"?, "message" }`
+  for a bad body or a text rule (`unknown-page`, `empty`, `too-long`, `unchanged`, `no-summary`, `summary-long`,
+  `markup-comment`, `markup-tag`, `markup-text`); 500 `failed`. A reason is the game's Fluent id after
+  `wg-guidebook-edit-error-`.
 - Guidebook (contract version 27; 26 is the mentor roster on the Mentor pull requests), all GET and read-only: `/symphony/guidebook/stats?from=YYYY-MM-DD&to=YYYY-MM-DD&page=Id`
   answers each page's views, unique players and reading seconds per UTC day (`page` optional);
   `/symphony/guidebook/ratings?page=Id` answers Yes and No votes per page and text hash, with the No reasons counted
