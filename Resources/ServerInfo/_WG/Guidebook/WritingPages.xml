@@ -3,11 +3,11 @@ Writing guide pages. Each section shows a tag's markup in mono, then the tag its
 every tag still parses. A tag that breaks shows a red error box here.
 -->
 <Document>
-# Writing guide pages
+# Writing Guide Pages
 
 Guide pages are XML files under [mono]Resources/ServerInfo[/mono]. Each page sits inside one [mono]\<Document\>[/mono] tag. Plain text between tags is rich text, and a blank line starts a new paragraph. To show a [mono]\<[/mono] or [mono]\>[/mono] as text, put a backslash before it. An opening square bracket that isn't markup takes a backslash too.
 
-## Headings and text
+## Headings and Text
 
 Start a line with [mono]#[/mono], [mono]##[/mono] or [mono]###[/mono] for a heading. The outline and anchors are built from them, so keep one idea per heading.
 
@@ -28,7 +28,7 @@ A line starting with a dash is a list item, and two dashes make a sub-item:
 
 Every page lists its related pages and the pages that link to it at the bottom. To suggest pages yourself, give the entry a [mono]related:[/mono] list in its [mono]guideEntry[/mono] prototype.
 
-## Glossary terms
+## Glossary Terms
 
 The first time a page uses a term from the glossary, it is drawn in a softer colour with its definition on hover. Nothing is needed in the page for this. To add a term, add a line to the glossary page in the form it describes at its top.
 
@@ -69,7 +69,7 @@ The first time a page uses a term from the glossary, it is drawn in a softer col
   A note, for anything else worth setting apart.
 </Callout>
 
-## Collapsible sections
+## Collapsible Sections
 
 [mono]\<Collapsible Title="..."\>...\</Collapsible\>[/mono] hides its children under a header button. Add [mono]Open="true"[/mono] to start it open.
 <Collapsible Title="Show the details">
