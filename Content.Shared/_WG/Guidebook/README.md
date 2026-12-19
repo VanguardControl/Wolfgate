@@ -174,6 +174,9 @@ described where they land.
 
 - [`Content.Shared/_WG/Guidebook/GuideEntry.Guidebook.cs`](GuideEntry.Guidebook.cs)
 - [`Content.Shared/_WG/Guidebook/WGGuidebookCVars.cs`](WGGuidebookCVars.cs)
+- [`Content.Shared/_WG/Guidebook/WGGuidebookKeys.cs`](WGGuidebookKeys.cs)
+- [`Content.Shared/_WG/Guidebook/WGGuidebookSettingsCVars.cs`](WGGuidebookSettingsCVars.cs)
+- [`Content.Shared/_WG/Guidebook/WGGuideChecklistPrototype.cs`](WGGuideChecklistPrototype.cs)
 - [`Content.Shared/_WG/Guidebook/WGGuideLayoutPrototype.cs`](WGGuideLayoutPrototype.cs)
 
 ### Client
@@ -181,17 +184,24 @@ described where they land.
 - [`Content.Client/_WG/Guidebook/GuidebookUIController.Guidebook.cs`](../../../Content.Client/_WG/Guidebook/GuidebookUIController.Guidebook.cs)
 - [`Content.Client/_WG/Guidebook/Layout/WGGuideLayoutSystem.cs`](../../../Content.Client/_WG/Guidebook/Layout/WGGuideLayoutSystem.cs)
 - [`Content.Client/_WG/Guidebook/Search/WGGuideSearchIndex.cs`](../../../Content.Client/_WG/Guidebook/Search/WGGuideSearchIndex.cs)
+- [`Content.Client/_WG/Guidebook/Settings/WGGuideHelpKeySystem.cs`](../../../Content.Client/_WG/Guidebook/Settings/WGGuideHelpKeySystem.cs)
+- [`Content.Client/_WG/Guidebook/Settings/WGGuideHiddenSectionsOption.cs`](../../../Content.Client/_WG/Guidebook/Settings/WGGuideHiddenSectionsOption.cs)
+- [`Content.Client/_WG/Guidebook/Settings/WGGuideSettings.cs`](../../../Content.Client/_WG/Guidebook/Settings/WGGuideSettings.cs)
 - [`Content.Client/_WG/Guidebook/UI/WGGuidebookTree.cs`](../../../Content.Client/_WG/Guidebook/UI/WGGuidebookTree.cs)
+- [`Content.Client/_WG/Guidebook/UI/WGGuidebookWindow.ContextHelp.cs`](../../../Content.Client/_WG/Guidebook/UI/WGGuidebookWindow.ContextHelp.cs)
 - [`Content.Client/_WG/Guidebook/UI/WGGuidebookWindow.History.cs`](../../../Content.Client/_WG/Guidebook/UI/WGGuidebookWindow.History.cs)
 - [`Content.Client/_WG/Guidebook/UI/WGGuidebookWindow.Home.cs`](../../../Content.Client/_WG/Guidebook/UI/WGGuidebookWindow.Home.cs)
 - [`Content.Client/_WG/Guidebook/UI/WGGuidebookWindow.Layout.cs`](../../../Content.Client/_WG/Guidebook/UI/WGGuidebookWindow.Layout.cs)
 - [`Content.Client/_WG/Guidebook/UI/WGGuidebookWindow.Outline.cs`](../../../Content.Client/_WG/Guidebook/UI/WGGuidebookWindow.Outline.cs)
 - [`Content.Client/_WG/Guidebook/UI/WGGuidebookWindow.Search.cs`](../../../Content.Client/_WG/Guidebook/UI/WGGuidebookWindow.Search.cs)
+- [`Content.Client/_WG/Guidebook/UI/WGGuidebookWindow.Settings.cs`](../../../Content.Client/_WG/Guidebook/UI/WGGuidebookWindow.Settings.cs)
 - [`Content.Client/_WG/Guidebook/UI/WGGuidebookWindow.xaml`](../../../Content.Client/_WG/Guidebook/UI/WGGuidebookWindow.xaml)
 - [`Content.Client/_WG/Guidebook/UI/WGGuidebookWindow.xaml.cs`](../../../Content.Client/_WG/Guidebook/UI/WGGuidebookWindow.xaml.cs)
+- [`Content.Client/_WG/Guidebook/UI/WGGuideChecklist.cs`](../../../Content.Client/_WG/Guidebook/UI/WGGuideChecklist.cs)
 - [`Content.Client/_WG/Guidebook/UI/WGGuideHomeTile.cs`](../../../Content.Client/_WG/Guidebook/UI/WGGuideHomeTile.cs)
 - [`Content.Client/_WG/Guidebook/UI/WGGuideSearchRow.cs`](../../../Content.Client/_WG/Guidebook/UI/WGGuideSearchRow.cs)
 - [`Content.Client/_WG/Guidebook/UI/WGGuideSearchTicker.cs`](../../../Content.Client/_WG/Guidebook/UI/WGGuideSearchTicker.cs)
+- [`Content.Client/_WG/Guidebook/UI/WGGuideSettingsWindow.cs`](../../../Content.Client/_WG/Guidebook/UI/WGGuideSettingsWindow.cs)
 - [`Content.Client/_WG/Guidebook/UI/WGGuideTreeShape.cs`](../../../Content.Client/_WG/Guidebook/UI/WGGuideTreeShape.cs)
 - [`Content.Client/_WG/Guidebook/WGGuidebookPages.cs`](../../../Content.Client/_WG/Guidebook/WGGuidebookPages.cs)
 - [`Content.Client/_WG/Guidebook/WGGuidePage.cs`](../../../Content.Client/_WG/Guidebook/WGGuidePage.cs)
@@ -202,9 +212,11 @@ described where they land.
 - [`Content.IntegrationTests/Tests/_WG/Guidebook/WGGuidebookCoreTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Guidebook/WGGuidebookCoreTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Guidebook/WGGuidebookLayoutTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Guidebook/WGGuidebookLayoutTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Guidebook/WGGuidebookSearchTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Guidebook/WGGuidebookSearchTest.cs)
+- [`Content.IntegrationTests/Tests/_WG/Guidebook/WGGuidebookSettingsTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Guidebook/WGGuidebookSettingsTest.cs)
 
 ### Prototypes
 
+- [`Resources/Prototypes/_WG/Guidebook/checklist.yml`](../../../Resources/Prototypes/_WG/Guidebook/checklist.yml)
 - [`Resources/Prototypes/_WG/Guidebook/layout.yml`](../../../Resources/Prototypes/_WG/Guidebook/layout.yml)
 - [`Resources/Prototypes/_WG/Guidebook/sections.yml`](../../../Resources/Prototypes/_WG/Guidebook/sections.yml)
 
@@ -214,6 +226,7 @@ described where they land.
 - [`Resources/Locale/en-US/_WG/Guidebook/guidebook.ftl`](../../../Resources/Locale/en-US/_WG/Guidebook/guidebook.ftl)
 - [`Resources/Locale/en-US/_WG/Guidebook/layout.ftl`](../../../Resources/Locale/en-US/_WG/Guidebook/layout.ftl)
 - [`Resources/Locale/en-US/_WG/Guidebook/search.ftl`](../../../Resources/Locale/en-US/_WG/Guidebook/search.ftl)
+- [`Resources/Locale/en-US/_WG/Guidebook/settings.ftl`](../../../Resources/Locale/en-US/_WG/Guidebook/settings.ftl)
 
 ### Guidebook
 
@@ -224,11 +237,15 @@ described where they land.
 
 ## Non-modular edits
 
+- [`Content.Client/Input/ContentContexts.cs`](../../../Content.Client/Input/ContentContexts.cs): opens the guide for the hovered or held thing
+- [`Content.Client/Options/UI/Tabs/KeyRebindTab.xaml.cs`](../../../Content.Client/Options/UI/Tabs/KeyRebindTab.xaml.cs): opens the guide for the hovered or held thing
 - [`Content.Client/UserInterface/Systems/Guidebook/GuidebookUIController.cs`](../../../Content.Client/UserInterface/Systems/Guidebook/GuidebookUIController.cs)
   - the Wolfgate window replaces this one unless wg.guidebook.classic is on
+  - players can turn the lobby auto-open off
   - the Wolfgate window is disposed in its own partial
   - toggles the Wolfgate window when it is the one in use
   - opens the Wolfgate window when it is the one in use
   - closes the Wolfgate window when it is the one in use
+- [`Resources/keybinds.yml`](../../../Resources/keybinds.yml): guide for the hovered or held thing, beside F1 for admin help
 
 <!-- WOLFGATE-GENERATED END -->
