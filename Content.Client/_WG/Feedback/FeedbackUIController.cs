@@ -68,6 +68,8 @@ public sealed partial class FeedbackUIController : UIController, IOnSystemChange
     private ISawmill _sawmill = default!;
 
     private int _openIn;
+    // The guidebook page the open window's report is about, if it was opened from one.
+    private FeedbackGuidePage? _guidePage;
     private byte[]? _screenshot;
     // Counts captures, so a screenshot that finishes encoding after a newer one was asked for is dropped.
     private int _capture;
@@ -119,6 +121,31 @@ public sealed partial class FeedbackUIController : UIController, IOnSystemChange
         if (_openIn > 0)
             return;
 
+        _guidePage = null;
+        BeginOpen();
+    }
+
+    /// <summary>
+    /// Opens the feedback window for a report about a guidebook page, which is sent along with the report. The report
+    /// goes in the same queue, with the same cooldown, as any other.
+    /// </summary>
+    public void OpenGuidePageReport(FeedbackGuidePage page)
+    {
+        _guidePage = page;
+        if (_window != null)
+        {
+            _window.PresetGuidePage(page.Title);
+            _window.MoveToFront();
+            return;
+        }
+
+        if (_openIn == 0)
+            BeginOpen();
+    }
+
+    /// <summary>Takes the screenshot and client details, and opens the window a few frames later.</summary>
+    private void BeginOpen()
+    {
         _info = GatherInfo();
         _screenshot = null;
         _capture++;
@@ -255,10 +282,16 @@ public sealed partial class FeedbackUIController : UIController, IOnSystemChange
             return;
 
         _window = new FeedbackWindow();
-        _window.OnClose += () => _window = null;
+        _window.OnClose += () =>
+        {
+            _window = null;
+            _guidePage = null;
+        };
         _window.Submitted += OnSubmitted;
         _window.HistoryRequested += () => _feedback?.RequestHistory();
         _window.SetScreenshotReady(_screenshot != null);
+        if (_guidePage != null)
+            _window.PresetGuidePage(_guidePage.Title);
         _window.OpenCentered();
     }
 
@@ -270,6 +303,7 @@ public sealed partial class FeedbackUIController : UIController, IOnSystemChange
         report.ClientInfo = _info;
         report.ClientLog = _log.Snapshot();
         report.Screenshot = _window.AttachScreenshot ? _screenshot : null;
+        report.GuidePage = _guidePage;
         _feedback.Submit(report);
     }
 
