@@ -1,0 +1,141 @@
+using System.Text;
+using System.Text.RegularExpressions;
+
+namespace Content.Client._WG.Guidebook;
+
+/// <summary>A heading on a guide page: 1 for <c>#</c>, 2 for <c>##</c>, 3 for <c>###</c>, and a slug unique on its page.</summary>
+public sealed record WGGuideHeading(int Level, string Text, string Slug);
+
+/// <summary>A link on a guide page: its target entry ID, the text it shows and whether it opens the lore book.</summary>
+public sealed record WGGuideLink(string Target, string Text, bool Lore);
+
+/// <summary>Reads guide page markup for search, outlines and links without building any controls.</summary>
+public static class WGGuidePageText
+{
+    private static readonly Regex Comment = new("<!--.*?-->", RegexOptions.Singleline);
+    private static readonly Regex Heading = new(@"^[ \t]*(#{1,3})[ \t]*([^\r\n]+)", RegexOptions.Multiline);
+    private static readonly Regex Link = new("\\[(textlink|lorelink)\\s*=\\s*\"([^\"]*)\"[^\\]]*?\\blink\\s*=\\s*\"([^\"]+)\"[^\\]]*\\]");
+    private static readonly Regex Embed = new("<\\s*GuideEntityEmbed\\b[^>]*?\\bEntity\\s*=\\s*\"([^\"]+)\"");
+    private static readonly Regex XmlTag = new("<[^<>]*>");
+    private static readonly Regex MarkupTag = new(@"(?<!\\)\[/?[A-Za-z][^\[\]]*\]");
+    private static readonly Regex LineMarks = new(@"^[ \t]*(#{1,3}|-{1,2})[ \t]*", RegexOptions.Multiline);
+    private static readonly Regex Escape = new(@"\\(.)");
+    private static readonly Regex Spaces = new(@"\s+");
+    private static readonly Regex SlugTag = new(@"\[[^\]]*\]");
+
+    /// <summary>The markup with comments removed. Everything else here reads from this.</summary>
+    public static string StripComments(string text)
+    {
+        return Comment.Replace(text, string.Empty);
+    }
+
+    /// <summary>The headings in page order.</summary>
+    public static List<WGGuideHeading> Headings(string text)
+    {
+        var headings = new List<WGGuideHeading>();
+        var used = new HashSet<string>();
+        foreach (Match match in Heading.Matches(StripComments(text)))
+        {
+            var title = match.Groups[2].Value.Trim();
+            if (title.Length == 0)
+                continue;
+
+            headings.Add(new WGGuideHeading(match.Groups[1].Value.Length, title, UniqueSlug(title, used)));
+        }
+
+        return headings;
+    }
+
+    /// <summary>Every <c>textlink</c> and <c>lorelink</c> in page order, repeats included.</summary>
+    public static List<WGGuideLink> Links(string text)
+    {
+        var links = new List<WGGuideLink>();
+        foreach (Match match in Link.Matches(StripComments(text)))
+        {
+            links.Add(new WGGuideLink(match.Groups[3].Value, match.Groups[2].Value, match.Groups[1].Value == "lorelink"));
+        }
+
+        return links;
+    }
+
+    /// <summary>The entity prototype IDs of the page's <c>GuideEntityEmbed</c> tags, each once, in page order.</summary>
+    public static List<string> Embeds(string text)
+    {
+        var embeds = new List<string>();
+        var seen = new HashSet<string>();
+        foreach (Match match in Embed.Matches(StripComments(text)))
+        {
+            var id = match.Groups[1].Value;
+            if (seen.Add(id))
+                embeds.Add(id);
+        }
+
+        return embeds;
+    }
+
+    /// <summary>The words a reader sees: tags, comments and heading and list marks gone, link text kept, spaces collapsed.</summary>
+    public static string Plain(string text)
+    {
+        var plain = StripComments(text);
+        plain = Link.Replace(plain, match => match.Groups[2].Value);
+        plain = XmlTag.Replace(plain, " ");
+        plain = MarkupTag.Replace(plain, string.Empty);
+        plain = LineMarks.Replace(plain, string.Empty);
+        plain = Escape.Replace(plain, match => match.Groups[1].Value);
+        return Spaces.Replace(plain, " ").Trim();
+    }
+
+    /// <summary>
+    /// A slug such as <c>core-rules</c>, the same one the web guide makes: markup tags removed, A to Z lowercased, each
+    /// run of characters outside <c>a-z0-9</c> one dash, no dash at either end, <c>section</c> if nothing is left.
+    /// </summary>
+    public static string Slug(string title)
+    {
+        var builder = new StringBuilder();
+        var dash = false;
+        foreach (var c in SlugTag.Replace(title, string.Empty).Trim())
+        {
+            var lower = c is >= 'A' and <= 'Z' ? (char) (c + ('a' - 'A')) : c;
+            if (lower is >= 'a' and <= 'z' or >= '0' and <= '9')
+            {
+                if (dash && builder.Length > 0)
+                    builder.Append('-');
+                builder.Append(lower);
+                dash = false;
+            }
+            else
+            {
+                dash = true;
+            }
+        }
+
+        return builder.Length > 0 ? builder.ToString() : "section";
+    }
+
+    /// <summary>FNV-1a over the text's UTF-16 code units. The same text gives the same hash in every session.</summary>
+    public static ulong Hash(string text)
+    {
+        var hash = 14695981039346656037UL;
+        foreach (var c in text)
+        {
+            hash ^= c;
+            hash *= 1099511628211UL;
+        }
+
+        return hash;
+    }
+
+    private static string UniqueSlug(string title, HashSet<string> used)
+    {
+        var slug = Slug(title);
+        if (used.Add(slug))
+            return slug;
+
+        for (var i = 2; ; i++)
+        {
+            var numbered = string.Concat(slug, "-", i.ToString());
+            if (used.Add(numbered))
+                return numbered;
+        }
+    }
+}

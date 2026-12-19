@@ -1,4 +1,5 @@
 #nullable enable
+using Content.Shared._WG.Guidebook.Markdown;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
@@ -223,13 +224,12 @@ public sealed class WGFeedbackBatch1218NightTest
 
         await server.WaitAssertion(() => Assert.Multiple(() =>
         {
-            var pages = resources.ContentFindFiles("/ServerInfo").Where(path => path.Extension == "xml").ToList();
+            var pages = resources.ContentFindFiles("/ServerInfo").Where(path => path.Extension is "xml" or "md").ToList();
             Assert.That(pages, Is.Not.Empty);
             foreach (var page in pages)
             {
-                using var reader = new StreamReader(resources.ContentFileRead(page));
-                var text = Regex.Replace(reader.ReadToEnd(), "<!--.*?-->", string.Empty, RegexOptions.Singleline);
-                foreach (var paragraph in Regex.Split(text, @"\n\s*\n|<[^>]+>|\n\s*- "))
+                var text = Regex.Replace(WGGuidePageSource.Read(resources, page), @"(?<!\\)<!--.*?-->", string.Empty, RegexOptions.Singleline);
+                foreach (var paragraph in Regex.Split(text, @"\n\s*\n|(?<!\\)<[^>]+>|\n\s*- "))
                 {
                     var open = new Dictionary<string, int>();
                     foreach (Match match in tag.Matches(paragraph))

@@ -584,7 +584,7 @@ claim is held where its buoys went); everything that runs an objective reads `Ob
 
 ### Guidebook
 
-- [`Resources/ServerInfo/_WG/Contracts/Guidebook/Contracts.xml`](../../../Resources/ServerInfo/_WG/Contracts/Guidebook/Contracts.xml)
+- [`Resources/ServerInfo/_WG/Contracts/Guidebook/Contracts.md`](../../../Resources/ServerInfo/_WG/Contracts/Guidebook/Contracts.md)
 
 ### Docs
 
@@ -613,7 +613,6 @@ claim is held where its buoys went); everything that runs an objective reads `Ob
 - [`Resources/Maps/_Mono/POI/tsfmchalcyon.yml`](../../../Resources/Maps/_Mono/POI/tsfmchalcyon.yml): TSF faction contract boards with pickup pads in the arrival hall, by both west public docks and the navy dock hall.
 - [`Resources/Prototypes/_Mono/Entities/Objects/Weapons/Guns/Ammunition/Projectiles/12_gauge.yml`](../../../Resources/Prototypes/_Mono/Entities/Objects/Weapons/Guns/Ammunition/Projectiles/12_gauge.yml): ammunition contracts refuse beanbags
 - [`Resources/Prototypes/_Mono/Entities/Objects/Weapons/Guns/Ammunition/Projectiles/4_gauge.yml`](../../../Resources/Prototypes/_Mono/Entities/Objects/Weapons/Guns/Ammunition/Projectiles/4_gauge.yml): ammunition contracts refuse beanbags
-- [`Resources/Prototypes/_NF/Guidebook/nf14.yml`](../../../Resources/Prototypes/_NF/Guidebook/nf14.yml): contract board guide
 - [`Resources/Prototypes/Entities/Objects/Weapons/Guns/Projectiles/projectiles.yml`](../../../Resources/Prototypes/Entities/Objects/Weapons/Guns/Projectiles/projectiles.yml)
   - ammunition contracts refuse practice rounds
   - ammunition contracts refuse rubber rounds

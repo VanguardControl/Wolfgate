@@ -78,7 +78,7 @@ stop ships that won't heave to.
 
 ### Guidebook
 
-- [`Resources/ServerInfo/_WG/Bench/Guidebook/CommonWrit.xml`](../../../Resources/ServerInfo/_WG/Bench/Guidebook/CommonWrit.xml)
+- [`Resources/ServerInfo/_WG/Bench/Guidebook/CommonWrit.md`](../../../Resources/ServerInfo/_WG/Bench/Guidebook/CommonWrit.md)
 
 ### Docs
 
