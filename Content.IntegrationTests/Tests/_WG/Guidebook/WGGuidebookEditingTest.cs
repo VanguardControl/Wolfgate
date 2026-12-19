@@ -3,6 +3,7 @@ using System.Linq;
 using System.Text;
 using Content.Client._WG.Guidebook;
 using Content.Client._WG.Guidebook.Editing;
+using Content.IntegrationTests.Pair;
 using Content.Server._WG.Guidebook;
 using Content.Server._WG.Guidebook.Editing;
 using Content.Server._WG.UploadCache;
