@@ -48,16 +48,16 @@ public static class WGGuideEditRules
     public static readonly TimeSpan LimitWindow = TimeSpan.FromHours(24);
 
     /// <summary>
-    /// Whether a player may suggest an edit, and if not why. Reviewers skip the playtime floor and the daily limit.
-    /// <paramref name="playtime"/> is null while the server has not read it.
+    /// Whether a player may suggest an edit, and if not why. Staff (<paramref name="staff"/>) skip the playtime floor and
+    /// the daily limit. <paramref name="playtime"/> is null while the server has not read it.
     /// </summary>
-    public static WGGuideEditBlock Eligibility(bool enabled, bool reviewer, TimeSpan? playtime, int minMinutes,
+    public static WGGuideEditBlock Eligibility(bool enabled, bool staff, TimeSpan? playtime, int minMinutes,
         int sentToday, int dailyLimit)
     {
         if (!enabled)
             return WGGuideEditBlock.Disabled;
 
-        if (reviewer)
+        if (staff)
             return WGGuideEditBlock.None;
 
         if (playtime is not { } played)

@@ -206,8 +206,10 @@ they land.
 ### Page editing
 
 Players past `wg.guidebook.edit_min_playtime_minutes` (600) may suggest `wg.guidebook.edit_daily_limit` (5) edits a
-rolling day to any page but lore and rule pages, from the Edit button in game or from the panel's web editor. A
-suggestion is the whole page as stored: guide Markdown for a `.md` page. The editor opens on the stored text, its
+rolling day to any page but lore and rule pages, from the Edit button in game or from the panel's web editor. Staff,
+any active admin (`IAdminManager.IsAdmin`, or a stored admin row neither suspended nor deadminned for the panel), skip
+the playtime floor and the daily limit, with or without the `Guidebook` flag; they still need editing on, an unlocked
+page, the licence agreement and a suggestion that passes the text checks. A suggestion is the whole page as stored: guide Markdown for a `.md` page. The editor opens on the stored text, its
 toolbar writes Markdown where the format has a form (bold, italic, code, links, lore links, pictures, tip, warning and
 note callouts) and tags for the rest (colour, keys, item cards, boxes, collapsibles, steps, tables), and its Writing
 guide button opens `WGGuideWriting`. The preview, the review window's two previews and every check turn the text into

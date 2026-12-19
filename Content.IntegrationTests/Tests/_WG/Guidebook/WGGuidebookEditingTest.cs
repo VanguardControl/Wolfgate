@@ -1,4 +1,5 @@
 #nullable enable
+using System.Collections.Generic;
 using System.Linq;
 using System.Text;
 using Content.Client._WG.Guidebook;
@@ -14,6 +15,7 @@ using Content.Shared._WG.Guidebook.Markdown;
 using Content.Shared._WG.UploadCache;
 using Content.Shared.Guidebook;
 using Robust.Shared.ContentPack;
+using Robust.Shared.Network;
 using Robust.Shared.Prototypes;
 using Robust.Shared.Utility;
 using WGUploadCacheManager = Content.Client._WG.UploadCache.WGUploadCacheManager;
@@ -41,7 +43,9 @@ public sealed class WGGuidebookEditingTest
             Assert.That(WGGuideEditRules.Eligibility(true, false, TimeSpan.FromMinutes(600), 600, 4, 5), Is.EqualTo(WGGuideEditBlock.None));
             Assert.That(WGGuideEditRules.Eligibility(true, false, hours, 600, 5, 5), Is.EqualTo(WGGuideEditBlock.DailyLimit));
             Assert.That(WGGuideEditRules.Eligibility(true, true, TimeSpan.Zero, 600, 50, 5), Is.EqualTo(WGGuideEditBlock.None),
-                "Reviewers skip the floor and the limit.");
+                "Staff skip the floor and the limit.");
+            Assert.That(WGGuideEditRules.Eligibility(true, true, null, 600, 0, 5), Is.EqualTo(WGGuideEditBlock.None),
+                "Staff don't wait for their playtime to load.");
             Assert.That(WGGuideEditRules.MinutesLeft(TimeSpan.FromMinutes(599.5), 600), Is.EqualTo(1));
             Assert.That(WGGuideEditRules.MinutesLeft(hours, 600), Is.Zero);
         });
@@ -369,6 +373,79 @@ public sealed class WGGuidebookEditingTest
         finally
         {
             await server.WaitPost(() => server.CfgMan.SetCVar(WGGuideEditCVars.MinPlaytimeMinutes, floor));
+        }
+
+        await pair.CleanReturnAsync();
+    }
+
+    /// <summary>
+    /// Staff, here an offline admin with no guidebook flag, skip the playtime floor and the daily limit; a player who isn't
+    /// staff is refused for each as before. Staff still agree to the licence.
+    /// </summary>
+    [Test]
+    public async Task StaffSkipTheLimits()
+    {
+        await using var pair = await PoolManager.GetServerClient();
+        var server = pair.Server;
+        var edits = server.System<WGGuideEditSystem>();
+        var account = server.System<WGGuidebookAccountSystem>();
+        var db = server.ResolveDependency<IServerDbManager>();
+        var staff = Guid.NewGuid();
+        var player = Guid.NewGuid();
+        const string text = "# Writing guide pages\n\nA suggestion from **staff**.\n";
+
+        await Await(pair, () => edits.Ready);
+        var baseHash = edits.ShippedHash(Page)!;
+        var floor = server.CfgMan.GetCVar(WGGuideEditCVars.MinPlaytimeMinutes);
+        var limit = server.CfgMan.GetCVar(WGGuideEditCVars.DailyLimit);
+
+        // An admin row with no flags: staff, but not a reviewer.
+        await db.AddAdminAsync(new Admin { UserId = staff, Flags = new List<AdminFlag>() });
+        try
+        {
+            await server.WaitPost(() => server.CfgMan.SetCVar(WGGuideEditCVars.MinPlaytimeMinutes, 600));
+            var below = await Await(pair, () => edits.EligibilityAsync(player));
+            var staffBelow = await Await(pair, () => edits.EligibilityAsync(staff));
+            Assert.Multiple(() =>
+            {
+                Assert.That(below.Block, Is.EqualTo(WGGuideEditBlock.Playtime), "No playtime is below the floor.");
+                Assert.That(below.Staff, Is.False);
+                Assert.That(staffBelow.Block, Is.EqualTo(WGGuideEditBlock.None), "Staff skip the floor.");
+                Assert.That(staffBelow.Staff);
+                Assert.That(staffBelow.Reviewer, Is.False, "Staff need no guidebook flag.");
+                Assert.That(staffBelow.MinutesLeft, Is.Zero);
+                Assert.That(staffBelow.Remaining, Is.EqualTo(-1));
+            });
+
+            var (_, playtime) = await Await(pair, () => edits.SuggestFromPanelAsync(player, "Player", Page, baseHash, text, "Edit"));
+            Assert.That(playtime, Is.EqualTo("wg-guidebook-edit-error-playtime"));
+
+            var (_, license) = await Await(pair, () => edits.SuggestFromPanelAsync(staff, "Staff", Page, baseHash, text, "Edit"));
+            Assert.That(license, Is.EqualTo("wg-guidebook-edit-error-license"), "Staff still agree to the licence.");
+
+            await server.WaitPost(() =>
+            {
+                server.CfgMan.SetCVar(WGGuideEditCVars.MinPlaytimeMinutes, 0);
+                server.CfgMan.SetCVar(WGGuideEditCVars.DailyLimit, 0);
+            });
+            Assert.That((await Await(pair, () => edits.EligibilityAsync(player))).Block, Is.EqualTo(WGGuideEditBlock.DailyLimit));
+            var (_, daily) = await Await(pair, () => edits.SuggestFromPanelAsync(player, "Player", Page, baseHash, text, "Edit"));
+            Assert.That(daily, Is.EqualTo("wg-guidebook-edit-error-daily"));
+
+            Assert.That(await Await(pair, () => account.AgreeLicenseAsync(staff)), Is.True);
+            var (id, error) = await Await(pair, () => edits.SuggestFromPanelAsync(staff, "Staff", Page, baseHash, text, "Edit"));
+            Assert.That(error, Is.Null, "Staff skip the daily limit.");
+            Assert.That((await Await(pair, () => edits.DecideAsync(id, false, null, "Test", null))).Outcome,
+                Is.EqualTo(WGGuideDecideOutcome.Done));
+        }
+        finally
+        {
+            await server.WaitPost(() =>
+            {
+                server.CfgMan.SetCVar(WGGuideEditCVars.MinPlaytimeMinutes, floor);
+                server.CfgMan.SetCVar(WGGuideEditCVars.DailyLimit, limit);
+            });
+            await db.RemoveAdminAsync(new NetUserId(staff));
         }
 
         await pair.CleanReturnAsync();

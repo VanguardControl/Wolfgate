@@ -446,7 +446,7 @@ public sealed class SymphonyGuidebookEditsSystem : EntitySystem
             ["reason"] = error == null ? null : Reason(error),
             ["message"] = message,
             ["license_agreed"] = eligibility.LicenseAgreed,
-            ["remaining_today"] = eligibility.Reviewer ? null : JsonValue.Create(eligibility.Remaining),
+            ["remaining_today"] = eligibility.Staff ? null : JsonValue.Create(eligibility.Remaining),
             ["minutes_left"] = eligibility.MinutesLeft,
             ["reviewer"] = eligibility.Reviewer,
             ["enabled"] = eligibility.Enabled,

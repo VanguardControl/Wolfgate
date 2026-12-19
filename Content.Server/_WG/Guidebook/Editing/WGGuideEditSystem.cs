@@ -48,19 +48,19 @@ public enum WGGuideDecideOutcome : byte
 public sealed record WGGuideDecision(WGGuideDecideOutcome Outcome, string Status, bool Live);
 
 /// <summary>
-/// Whether an account may suggest an edit: the block (None when it may), whether it reviews, playtime minutes still
-/// needed, suggestions left today (-1 for reviewers), whether it agreed to the licence (null when unreadable), and
-/// whether editing is on.
+/// Whether an account may suggest an edit: the block (None when it may), whether it reviews, whether it is staff (who
+/// skip the playtime floor and the daily limit), playtime minutes still needed (0 for staff), suggestions left today
+/// (-1 for staff), whether it agreed to the licence (null when unreadable), and whether editing is on.
 /// </summary>
-public sealed record WGGuideEditEligibility(WGGuideEditBlock Block, bool Reviewer, int MinutesLeft, int Remaining,
-    bool? LicenseAgreed, bool Enabled);
+public sealed record WGGuideEditEligibility(WGGuideEditBlock Block, bool Reviewer, bool Staff, int MinutesLeft,
+    int Remaining, bool? LicenseAgreed, bool Enabled);
 
 /// <summary>A suggestion opened for review: its row, the shipped page's hash if known, and whether it is stale.</summary>
 public sealed record WGGuideReviewOpen(WGGuideRevision Revision, string? ShippedHash, bool Stale);
 
 /// <summary>
-/// Suggested guidebook page edits: takes them from players past the playtime floor, a few a day each; lets holders of
-/// <see cref="AdminFlags.Guidebook"/> approve or reject them; serves every approved edit to all clients through
+/// Suggested guidebook page edits: takes them from players past the playtime floor, a few a day each, and from active
+/// admins without either limit; lets holders of <see cref="AdminFlags.Guidebook"/> approve or reject them; serves every approved edit to all clients through
 /// <see cref="WGUploadCacheSystem"/> at <c>/Uploaded/guidebook/&lt;EntryId&gt;.md</c> (<c>.xml</c> for an old page);
 /// and stops serving one whose shipped page changed (stale) or took it in (retired). Suggestions are whole page texts in
 /// the format of the entry's own page, checked after they are turned into document markup.
@@ -317,7 +317,7 @@ public sealed partial class WGGuideEditSystem : EntitySystem
 
     /// <summary>
     /// Whether an account may suggest an edit now, by the checks a suggestion from the game gets. Works for a player who
-    /// is offline: their playtime and admin flags then come from the database.
+    /// is offline: their playtime and admin status then come from the database.
     /// </summary>
     public async Task<WGGuideEditEligibility> EligibilityAsync(Guid userId)
     {
@@ -327,28 +327,31 @@ public sealed partial class WGGuideEditSystem : EntitySystem
         var limit = _cfg.GetCVar(WGGuideEditCVars.DailyLimit);
 
         bool reviewer;
+        bool staff;
         TimeSpan? playtime = null;
         if (_players.TryGetSessionById(user, out var session) && session.Status != SessionStatus.Disconnected)
         {
             reviewer = _admins.HasAdminFlag(session, AdminFlags.Guidebook);
+            staff = _admins.IsAdmin(session);
             playtime = Playtime(session);
         }
         else
         {
-            reviewer = await StoredReviewerAsync(user);
+            (staff, reviewer) = await StoredAdminAsync(user);
         }
 
-        if (!reviewer && playtime == null)
+        if (!staff && playtime == null)
             playtime = await StoredPlaytimeAsync(userId);
 
-        var sent = reviewer ? 0 : await CountTodayAsync(user);
-        var block = WGGuideEditRules.Eligibility(enabled, reviewer, playtime, minutes, sent, limit);
+        var sent = staff ? 0 : await CountTodayAsync(user);
+        var block = WGGuideEditRules.Eligibility(enabled, staff, playtime, minutes, sent, limit);
         var agreed = await _account.LicenseAgreedAsync(userId);
         return new WGGuideEditEligibility(
             block,
             reviewer,
-            WGGuideEditRules.MinutesLeft(playtime, minutes),
-            reviewer ? -1 : Math.Max(0, limit - sent),
+            staff,
+            staff ? 0 : WGGuideEditRules.MinutesLeft(playtime, minutes),
+            staff ? -1 : Math.Max(0, limit - sent),
             agreed,
             enabled);
     }
@@ -398,13 +401,16 @@ public sealed partial class WGGuideEditSystem : EntitySystem
         return TimeSpan.Zero;
     }
 
-    /// <summary>Whether an offline account holds the guidebook flag by its stored admin rank and flags, as the admin manager reads them.</summary>
-    private async Task<bool> StoredReviewerAsync(NetUserId user)
+    /// <summary>
+    /// Whether an offline account is an active admin (a stored admin row, neither suspended nor deadminned) and whether
+    /// it holds the guidebook flag, by its stored admin rank and flags as the admin manager reads them.
+    /// </summary>
+    private async Task<(bool Staff, bool Reviewer)> StoredAdminAsync(NetUserId user)
     {
         try
         {
             if (await _db.GetAdminDataForAsync(user) is not { Suspended: false, Deadminned: false } admin)
-                return false;
+                return (false, false);
 
             var flags = AdminFlags.None;
             if (admin.AdminRank?.Flags is { } rankFlags)
@@ -419,12 +425,12 @@ public sealed partial class WGGuideEditSystem : EntitySystem
                 }
             }
 
-            return (flags & AdminFlags.Guidebook) != 0;
+            return (true, (flags & AdminFlags.Guidebook) != 0);
         }
         catch (Exception e)
         {
             Log.Error($"Could not read the admin flags of {user}: {e}");
-            return false;
+            return (false, false);
         }
     }
 
@@ -449,9 +455,9 @@ public sealed partial class WGGuideEditSystem : EntitySystem
 
         try
         {
-            var reviewer = _admins.HasAdminFlag(session, AdminFlags.Guidebook);
-            var sent = reviewer ? 0 : await CountTodayAsync(user);
-            var block = Block(session, reviewer, sent);
+            var staff = _admins.IsAdmin(session);
+            var sent = staff ? 0 : await CountTodayAsync(user);
+            var block = Block(session, staff, sent);
             if (block != WGGuideEditBlock.None)
             {
                 Answer(session, ev.Page, 0, BlockError(block));
@@ -492,11 +498,11 @@ public sealed partial class WGGuideEditSystem : EntitySystem
         return _db.CountGuidebookRevisionsSinceAsync(user.UserId, DateTime.UtcNow - WGGuideEditRules.LimitWindow);
     }
 
-    private WGGuideEditBlock Block(ICommonSession session, bool reviewer, int sent)
+    private WGGuideEditBlock Block(ICommonSession session, bool staff, int sent)
     {
         return WGGuideEditRules.Eligibility(
             _cfg.GetCVar(WGGuideEditCVars.Enabled),
-            reviewer,
+            staff,
             Playtime(session),
             _cfg.GetCVar(WGGuideEditCVars.MinPlaytimeMinutes),
             sent,
@@ -539,13 +545,14 @@ public sealed partial class WGGuideEditSystem : EntitySystem
     private async Task SendStatusAsync(ICommonSession session)
     {
         var reviewer = _admins.HasAdminFlag(session, AdminFlags.Guidebook);
-        var sent = reviewer ? 0 : await CountTodayAsync(session.UserId);
+        var staff = _admins.IsAdmin(session);
+        var sent = staff ? 0 : await CountTodayAsync(session.UserId);
         var minutes = _cfg.GetCVar(WGGuideEditCVars.MinPlaytimeMinutes);
         var status = new WGGuideEditStatusEvent
         {
-            Block = Block(session, reviewer, sent),
-            MinutesLeft = WGGuideEditRules.MinutesLeft(Playtime(session), minutes),
-            Remaining = reviewer ? -1 : Math.Max(0, _cfg.GetCVar(WGGuideEditCVars.DailyLimit) - sent),
+            Block = Block(session, staff, sent),
+            MinutesLeft = staff ? 0 : WGGuideEditRules.MinutesLeft(Playtime(session), minutes),
+            Remaining = staff ? -1 : Math.Max(0, _cfg.GetCVar(WGGuideEditCVars.DailyLimit) - sent),
             LicenseAgreed = _account.IsLoaded(session) && _account.LicenseAgreed(session),
             Reviewer = reviewer,
             Pending = reviewer ? _pending : 0,

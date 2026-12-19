@@ -12,10 +12,10 @@ public sealed class WGGuideEditStatusEvent : EntityEventArgs
 {
     public WGGuideEditBlock Block;
 
-    /// <summary>Playtime minutes still needed, for <see cref="WGGuideEditBlock.Playtime"/>.</summary>
+    /// <summary>Playtime minutes still needed, for <see cref="WGGuideEditBlock.Playtime"/>; 0 for staff.</summary>
     public int MinutesLeft;
 
-    /// <summary>Suggestions left in the last 24 hours; -1 for reviewers, who have no limit.</summary>
+    /// <summary>Suggestions left in the last 24 hours; -1 for staff, who skip the playtime floor and the daily limit.</summary>
     public int Remaining;
 
     /// <summary>Whether the player has agreed to contribute under the repository's license.</summary>

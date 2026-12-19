@@ -43,7 +43,8 @@ The hooks for the SSymphony panel. It is the one module outside `_WG`: its files
   `text` is the whole page as stored, in that format.
 - Guidebook web editor (contract version 27): `GET /symphony/guidebook/eligibility?player=<guid>` answers `player`,
   `can_suggest`, `reason` (null when it can), `message`, `license_agreed` (null when the account data can't be read),
-  `remaining_today` (null for reviewers), `minutes_left`, `reviewer` and `enabled`. It works for an offline player:
+  `remaining_today` (null for staff, any active admin, who skip the playtime floor and the daily limit),
+  `minutes_left` (0 for staff), `reviewer` and `enabled`. It works for an offline player:
   playtime and admin flags then come from the database. `POST /symphony/guidebook/license` `{ "player" }` records the
   one-time licence agreement the in-game Agree button records, online or offline, and answers `player` and
   `license_agreed`. `POST /symphony/guidebook/suggest` `{ "page", "base_hash", "text", "summary", "author_user_id",
