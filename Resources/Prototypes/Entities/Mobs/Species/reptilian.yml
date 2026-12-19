@@ -158,9 +158,6 @@
         key: SlurredSpeech
         component: SlurredAccent
         time: 2
-      - !type:PopupMessage
-        probability: 0.03
-        messages: [ wg-reptilian-cold-1, wg-reptilian-cold-2 ]
       # WOLFGATE END
     - maximumTemperature: 285
       effects:

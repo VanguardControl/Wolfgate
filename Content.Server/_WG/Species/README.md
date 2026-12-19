@@ -153,7 +153,6 @@ counts toward a Shadekin's light exposure; its drawn light stays client-side.
 - [`Resources/Locale/en-US/_WG/Species/mismatched-parts.ftl`](../../../Resources/Locale/en-US/_WG/Species/mismatched-parts.ftl)
 - [`Resources/Locale/en-US/_WG/Species/reagents/meta/medicine.ftl`](../../../Resources/Locale/en-US/_WG/Species/reagents/meta/medicine.ftl)
 - [`Resources/Locale/en-US/_WG/Species/reagents/meta/physical-desc.ftl`](../../../Resources/Locale/en-US/_WG/Species/reagents/meta/physical-desc.ftl)
-- [`Resources/Locale/en-US/_WG/Species/reptilian.ftl`](../../../Resources/Locale/en-US/_WG/Species/reptilian.ftl)
 - [`Resources/Locale/en-US/_WG/Species/shitmed-species.ftl`](../../../Resources/Locale/en-US/_WG/Species/shitmed-species.ftl)
 - [`Resources/Locale/en-US/_WG/Species/species.ftl`](../../../Resources/Locale/en-US/_WG/Species/species.ftl)
 
@@ -755,7 +754,7 @@ counts toward a Shadekin's light exposure; its drawn light stays client-side.
 - [`Resources/Prototypes/Entities/Mobs/Customization/Markings/Vulpkanin/vulpkanin_head.yml`](../../../Resources/Prototypes/Entities/Mobs/Customization/Markings/Vulpkanin/vulpkanin_head.yml): ported from HardLight
 - [`Resources/Prototypes/Entities/Mobs/Customization/Markings/Vulpkanin/vulpkanin_limbs.yml`](../../../Resources/Prototypes/Entities/Mobs/Customization/Markings/Vulpkanin/vulpkanin_limbs.yml): ported from HardLight
 - [`Resources/Prototypes/Entities/Mobs/Customization/Markings/Vulpkanin/vulpkanin_tail.yml`](../../../Resources/Prototypes/Entities/Mobs/Customization/Markings/Vulpkanin/vulpkanin_tail.yml): ported from HardLight
-- [`Resources/Prototypes/Entities/Mobs/Species/reptilian.yml`](../../../Resources/Prototypes/Entities/Mobs/Species/reptilian.yml): the cold holds a short drunkenness instead of adding to the timer for as long as it lasts, and a popup says they are too cold
+- [`Resources/Prototypes/Entities/Mobs/Species/reptilian.yml`](../../../Resources/Prototypes/Entities/Mobs/Species/reptilian.yml): the cold holds a short drunkenness instead of adding to the timer for as long as it lasts.
 - [`Resources/Prototypes/Floof/Entities/Mobs/Customization/Markings/reptilian.yml`](../../../Resources/Prototypes/Floof/Entities/Mobs/Customization/Markings/reptilian.yml)
   - ported from HardLight
   - Wolfgate species in the list
