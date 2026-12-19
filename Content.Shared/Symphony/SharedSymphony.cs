@@ -35,8 +35,11 @@ public static class SharedSymphony
     /// Version 24 added /symphony/lobby/letters: what a click on the lobby title's letters does, which reactions may come
     /// up at random and how often by themselves, and playing one, or clicking one letter, for everyone. Version 25 added
     /// /symphony/perf, the server second by second, and /symphony/perf/detail, what its time and entities go to.
+    /// Version 26 added mentors: wolfgate_mentor and wolfgate_mentor_application, which the panel reads, /symphony/mentors
+    /// (the roster, and grant, revoke, tier and restore), /symphony/mentors/refresh, /symphony/mentors/application (approve
+    /// or deny) and /symphony/mentors/leaderboard.
     /// </summary>
-    public const int ModuleVersion = 25;
+    public const int ModuleVersion = 26;
 
     /// <summary>
     /// Key of the one-time Discord link URL in a whitelist refusal's structured properties.
