@@ -19,7 +19,8 @@ Repository tooling run by GitHub Actions; nothing in game.
   run. The `rest` shard runs every test no other shard names, so new modules always run. Rerun
   `python Tools/_WG/Ci/shards.py` and commit `shards.json` when one shard runs well past the others.
 - `build_warnings.py` fails a pull request whose build gives a Wolfgate file a compiler or analyzer warning it didn't have.
-  The ones left over are counted by file and code in `build_warnings.json`. Fix a new warning. After clearing old ones, take
+  The ones left over are counted by file and code in `build_warnings.json`. Fix a new warning. The one to record is
+  use of a type the engine has made obsolete while upstream's own code still needs it. After clearing old ones, take
   `build-warnings` from the run's artifacts and record the lower counts with `build_warnings.py build-warnings.log --write`.
   Upstream files aren't checked. The ported arcade emulator (`Content.Client/_WG/MameArcade/Engine/.editorconfig`) and
   the test projects turn off the codes that don't suit them.

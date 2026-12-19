@@ -382,10 +382,34 @@
   "Content.Server/_WG/WolfChem/Purity/WGSolutionPuritySystem.cs": {
     "CS0618": 2
   },
+  "Content.Shared/_WG/MappingMode/WGMappingObserverSystem.cs": {
+    "CS0618": 1
+  },
+  "Content.Shared/_WG/RMCCore/Vents/SharedVentCrawlingSystem.cs": {
+    "CS0618": 1
+  },
   "Content.Shared/_WG/Vehicles/Grid/GridVehicleMoveSystem.Collision.cs": {
     "CS0618": 1
   },
   "Content.Shared/_WG/Vehicles/Weapons/BulletBox/BulletBoxSystem.cs": {
+    "CS0618": 1
+  },
+  "Content.Shared/_WG/Xenonids/Burrow/SharedXenoBurrowSystem.cs": {
+    "CS0618": 1
+  },
+  "Content.Shared/_WG/Xenonids/Construction/Nest/XenoNestSystem.cs": {
+    "CS0618": 1
+  },
+  "Content.Shared/_WG/Xenonids/Destroy/SharedXenoDestroySystem.cs": {
+    "CS0618": 1
+  },
+  "Content.Shared/_WG/Xenonids/Devour/XenoDevourSystem.cs": {
+    "CS0618": 1
+  },
+  "Content.Shared/_WG/Xenonids/Fortify/XenoFortifySystem.cs": {
+    "CS0618": 1
+  },
+  "Content.Shared/_WG/Xenonids/Parasite/SharedXenoParasiteSystem.cs": {
     "CS0618": 1
   }
 }
