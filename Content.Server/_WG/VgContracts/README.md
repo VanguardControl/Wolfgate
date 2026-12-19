@@ -4,6 +4,8 @@ V.NET lets players hire the Viper Group through a PDA. Download it from Utility 
 Viper jobs and Viper cyborgs start with it. The Viper contract board at Camelot also offers **V.NET dispatch**
 from its context menu. The board keeps its usual faction missions.
 
+The Grail also uses the character holds and atomic payment batch for Blackwire. A debit may explicitly include a withheld fee. V.NET contracts continue to transfer the full debit to their recipients.
+
 ## Hiring a crew
 
 Post a fee between 1,000 and 5,000,000 thalers. An offer lasts 45 minutes. A client can have three live
@@ -32,8 +34,9 @@ stays with the signer if the client cancels an active custom job.
 
 The signer and eligible Vipers in their Crew Setup crew at signing share final payments. The client
 and any concealed target are excluded. The signer handles advance refunds when dropping a job.
-Each account is tied to its character slot. A rename keeps the hold, and a live contract prevents
-deletion of that slot. The bank saves the debit and every crew credit together. Persistent characters
+Each account is tied to its character slot. A rename keeps the hold, and the character's contracts and
+flag follow the new name, as contract standing does (`WGContractHolderRenamedEvent`). A live contract
+prevents deletion of that slot. The bank saves the debit and every crew credit together. Persistent characters
 can receive payment offline. If any share cannot be delivered, the payment stays due for retry.
 After five minutes a Viper can flag overdue unsecured debt. Flagging announces the debt on Viper radio
 and blocks new posts. The flag clears once all debts are settled. A lieutenant or commander can waive

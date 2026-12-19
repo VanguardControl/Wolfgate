@@ -605,9 +605,9 @@ public sealed class CharacterStudioTest : InteractionTest
             {
                 var doll = others[0]!.Value;
                 inventory.TryUnequip(doll, "head", silent: true, force: true, reparent: false);
-                var hat = CEntMan.SpawnEntity("ClothingHeadHatBeret", Robust.Shared.Map.MapCoordinates.Nullspace);
+                var hat = CEntMan.Spawn("ClothingHeadHatBeret", Robust.Shared.Map.MapCoordinates.Nullspace);
                 Assert.That(inventory.TryEquip(doll, hat, "head", true, true), Is.True);
-                Assert.That(inventory.TryEquip(doll, CEntMan.SpawnEntity(item, Robust.Shared.Map.MapCoordinates.Nullspace), slot, true, true), Is.True, item);
+                Assert.That(inventory.TryEquip(doll, CEntMan.Spawn(item, Robust.Shared.Map.MapCoordinates.Nullspace), slot, true, true), Is.True, item);
                 raise.Invoke(_window, new object[] { doll, null });
                 Assert.That(CEntMan.Deleted(hat), Is.True, item);
                 Assert.That(inventory.TryGetSlotEntity(doll, "head", out _), Is.True, item);
@@ -2226,7 +2226,7 @@ public sealed class CharacterStudioTest : InteractionTest
         Assert.That(drafts, Has.Count.GreaterThan(before));
         await Client.WaitAssertion(() =>
         {
-            var item = CEntMan.SpawnEntity("Crowbar", Robust.Shared.Map.MapCoordinates.Nullspace);
+            var item = CEntMan.Spawn("Crowbar", Robust.Shared.Map.MapCoordinates.Nullspace);
             Invoke("Equip", CEntMan.System<InventorySystem>(), Dolls[0]!.Value, item, "nowhere");
             Assert.That(CEntMan.Deleted(item), Is.True);
 
@@ -2442,7 +2442,11 @@ public sealed class CharacterStudioTest : InteractionTest
         {
             Assert.That(panel.VisibleInTree, Is.True);
             Assert.That(Control<Control>("_inspector").Visible, Is.False);
-            Assert.That(panel.Stats, Is.Empty, "The species' body has none.");
+            var build = panel.Stats.Single(s => s.Id == "build");
+            Assert.That(build.Number, Is.EqualTo(100));
+            Assert.That(build.Name, Is.EqualTo("Average"));
+            Assert.That(panel.Stats.Single(s => s.Id == "weight").Number, Is.EqualTo(100));
+            Assert.That(panel.Stats.Any(s => s.Id == "hands"), Is.False, "An ordinary profile has no custom limbs.");
         });
 
         await Client.WaitPost(() =>

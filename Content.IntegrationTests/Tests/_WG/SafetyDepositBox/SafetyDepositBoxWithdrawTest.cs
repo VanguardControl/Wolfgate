@@ -4,6 +4,7 @@ using System.Linq;
 using Content.IntegrationTests.Pair;
 using Content.Server._WG.SafetyDepositBox;
 using Content.Server.Database;
+using Content.Server.DeviceNetwork.Systems;
 using Content.Server.GameTicking;
 using Content.Server.Preferences.Managers;
 using Content.Shared._WG.SafetyDepositBox.Components;
@@ -35,6 +36,7 @@ public sealed class SafetyDepositBoxWithdrawTest
     private const string ChangedProto = "Crowbar";
     private const string KeptProto = "Wrench";
     private const string RefusedProto = "WGSafetyDepositWithdrawTestRefused";
+    private const string MonitorProto = "HandheldCrewMonitor";
     private const string MissingProto = "WGSafetyDepositWithdrawTestRemoved";
     private const string DelayedProto = "WGSafetyDepositWithdrawTestDelayed";
     private const string PouchProto = "WGSafetyDepositWithdrawTestPouch";
@@ -188,7 +190,7 @@ public sealed class SafetyDepositBoxWithdrawTest
                 LongCooldown(item);
             if (!entMan.TryGetComponent<StorageComponent>(item, out var pouch))
                 return;
-            var child = entMan.SpawnEntity(DelayedChildProto, bench.Coords);
+            var child = entMan.SpawnAttachedTo(DelayedChildProto, bench.Coords);
             LongCooldown(child);
             Assert.That(entMan.System<SharedStorageSystem>().Insert(item, child, out _, storageComp: pouch, playSound: false));
         });
@@ -207,6 +209,26 @@ public sealed class SafetyDepositBoxWithdrawTest
             Assert.That(contents, Has.Count.EqualTo(1), "The pouch lost what it held.");
             Assert.That(delays.IsDelayed(contents[0]), Is.False, "The item inside the pouch is still on its saved cooldown.");
         });
+
+        await bench.Db.DeleteSafetyDepositBox(boxId);
+        await pair.CleanReturnAsync();
+    }
+
+    /// <summary>A stored device joins its network again, which map init does only once in an item's life.</summary>
+    [Test]
+    public async Task WithdrawnDevicesRejoinTheirNetwork()
+    {
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings { Connected = true, Dirty = true });
+        var bench = await Bench.Create(pair);
+
+        var boxId = await bench.DepositBox(new[] { MonitorProto });
+        await bench.Send(new SafetyDepositWithdrawMessage(boxId));
+
+        var monitors = await bench.StoredItems(MonitorProto);
+        Assert.That(monitors, Has.Count.EqualTo(1), "The crew monitor didn't come out.");
+        await pair.Server.WaitAssertion(() =>
+            Assert.That(bench.EntMan.System<DeviceNetworkSystem>().IsDeviceConnected(monitors[0], null), Is.True,
+                "The withdrawn crew monitor isn't on its network, so it hears nothing from the server."));
 
         await bench.Db.DeleteSafetyDepositBox(boxId);
         await pair.CleanReturnAsync();
@@ -237,12 +259,12 @@ public sealed class SafetyDepositBoxWithdrawTest
 
             foreach (var position in at)
             {
-                var pebble = entMan.SpawnEntity(PebbleProto, bench.Coords);
+                var pebble = entMan.SpawnAttachedTo(PebbleProto, bench.Coords);
                 Assert.That(storage.InsertAt(box, pebble, new ItemStorageLocation(Angle.Zero, position), out _, playSound: false),
                     $"A pebble didn't go in at {position}.");
             }
 
-            var big = entMan.SpawnEntity(SquareProto, bench.Coords);
+            var big = entMan.SpawnAttachedTo(SquareProto, bench.Coords);
             Assert.That(storage.InsertAt(box, big, square, out _, playSound: false), "The square didn't go in.");
         });
 
@@ -342,8 +364,8 @@ public sealed class SafetyDepositBoxWithdrawTest
                 var entMan = bench.EntMan;
                 var mindSys = entMan.System<SharedMindSystem>();
 
-                bench.Console = entMan.SpawnEntity(ConsoleProto, bench.Coords);
-                bench.Body = entMan.SpawnEntity(PlayerProto, bench.Coords);
+                bench.Console = entMan.SpawnAttachedTo(ConsoleProto, bench.Coords);
+                bench.Body = entMan.SpawnAttachedTo(PlayerProto, bench.Coords);
                 mindSys.TransferTo(mindSys.CreateMind(player.UserId).Owner, bench.Body);
                 Assert.That(player.AttachedEntity, Is.EqualTo(bench.Body), "The player didn't get the body.");
 
@@ -384,7 +406,7 @@ public sealed class SafetyDepositBoxWithdrawTest
 
             await Pair.Server.WaitAssertion(() =>
             {
-                var box = EntMan.SpawnEntity(BoxProto, Coords);
+                var box = EntMan.SpawnAttachedTo(BoxProto, Coords);
                 var comp = EntMan.EnsureComponent<SafetyDepositBoxComponent>(box);
                 comp.BoxId = boxId;
                 comp.OwnerId = UserId;
@@ -394,7 +416,7 @@ public sealed class SafetyDepositBoxWithdrawTest
                 fill?.Invoke(box, storage);
                 foreach (var proto in fill == null ? protos : Array.Empty<string>())
                 {
-                    var item = EntMan.SpawnEntity(proto, Coords);
+                    var item = EntMan.SpawnAttachedTo(proto, Coords);
                     prepare?.Invoke(item);
                     Assert.That(storage.Insert(box, item, out _, playSound: false), Is.True,
                         $"{proto} doesn't go in {BoxProto}; pick an item that does.");

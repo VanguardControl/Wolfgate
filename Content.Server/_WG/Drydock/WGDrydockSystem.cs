@@ -94,6 +94,7 @@ public sealed partial class WGDrydockSystem : EntitySystem
         {
             _estimates.Clear();
             _constructionMaterials.Clear();
+            _flatpackPrices = null;
         });
 
         InitializeBerthLights();
@@ -103,6 +104,7 @@ public sealed partial class WGDrydockSystem : EntitySystem
         InitializeUpgrades();
         InitializeTerminal();
         InitializeModules();
+        InitializeRecord();
     }
 
     /// <summary>
@@ -520,7 +522,7 @@ public sealed partial class WGDrydockSystem : EntitySystem
         // What is left of a broken or dismantled machine on the spot gives way to the rebuilt one.
         ClearMachineFrames(ship, data.EntityPalette[spec.ProtoIndex], _hull.TileOf(ship, spec.LocalPosition));
 
-        var entity = Spawn(data.EntityPalette[spec.ProtoIndex].Id, new EntityCoordinates(ship, spec.LocalPosition));
+        var entity = SpawnAttachedTo(data.EntityPalette[spec.ProtoIndex].Id, new EntityCoordinates(ship, spec.LocalPosition));
         _transform.SetLocalRotation(entity, spec.Rotation);
         // The snapshot only holds anchored entities, but some prototypes, such as the mobile drydock crane, spawn loose.
         if (!Transform(entity).Anchored)
@@ -533,6 +535,8 @@ public sealed partial class WGDrydockSystem : EntitySystem
         {
             _refits.Apply(refit, entity, owned.Tier);
         }
+
+        _shipRepair.WgSpendCover(ship, data, chunk, item.SpecId);
     }
 
     private void ApplyHeal(WGDrydockWorkItem item)
@@ -647,7 +651,7 @@ public sealed partial class WGDrydockSystem : EntitySystem
             $"{s.MissingTiles}/{s.MissingParts}/{s.DamagedParts}/{s.RepairPrice}",
             $"{s.Working}/{s.PowerRatio}/{s.CraneCount}/{s.BlockedCranes}/{s.Deploying}/{s.Progress}/{s.RemainingSeconds}",
             $"{s.Booking}/{s.BookedBerth}/{s.BookingSeconds}/{s.Notice}/{s.PaysWithMaterials}/{s.BerthLightsOn}",
-            $"{s.CanBreak}/{s.Breakable}/{s.Breaking}/{s.BreakOnly}/{s.BreakCash}/{s.BreakWarrant}/{s.BreakRefusal}/{s.CleanDriftPrice}",
+            $"{s.CanBreak}/{s.Breakable}/{s.Breaking}/{s.BreakOnly}/{s.BreakCash}/{s.BreakWarrant}/{s.BreakRefusal}/{s.CleanDriftPrice}/{s.CanRecord}",
             DictKey(s.BreakYield),
             $"{s.Station}/{s.BerthConsole}/{s.BerthLabel}/{s.BerthArea}/{s.Approach}/{s.Ship}/{s.Marks.Count}",
             DictKey(s.RepairMaterials),
@@ -739,7 +743,10 @@ public sealed partial class WGDrydockSystem : EntitySystem
 
             // Credit consoles also clean Drift soaked into a hull by the Coda.
             if (job == null && chop == null && pay == null)
+            {
                 state.CleanDriftPrice = _lattice.CleanDriftQuote(berthed);
+                state.CanRecord = HasComp<ShipRepairDataComponent>(berthed);
+            }
         }
 
         if (CanBreak(console, out var breaker))
@@ -1242,7 +1249,7 @@ public sealed partial class WGDrydockSystem : EntitySystem
         if (!IsMachine(proto) || !TryComp<MapGridComponent>(ship, out var grid))
             return;
 
-        var anchored = _map.GetAnchoredEntitiesEnumerator(ship, grid, tile);
+        var anchored = _map.GetAnchoredEntities(ship, grid, tile);
         while (anchored.MoveNext(out var uid))
         {
             if (IsMachineFrame(uid.Value))

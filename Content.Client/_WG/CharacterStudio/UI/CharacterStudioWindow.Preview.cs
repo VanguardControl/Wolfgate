@@ -343,7 +343,7 @@ public sealed partial class CharacterStudioWindow
         var inventory = _entMan.System<InventorySystem>();
         foreach (var (slot, item) in _proto.Index(gear).Equipment)
         {
-            Equip(inventory, doll, _entMan.SpawnEntity(item, MapCoordinates.Nullspace), slot);
+            Equip(inventory, doll, _entMan.Spawn(item, MapCoordinates.Nullspace), slot);
         }
     }
 
@@ -384,7 +384,7 @@ public sealed partial class CharacterStudioWindow
                 continue;
 
             Strip(inventory, doll, slot);
-            var raised = _entMan.SpawnEntity(piece, MapCoordinates.Nullspace);
+            var raised = _entMan.Spawn(piece, MapCoordinates.Nullspace);
             // A modsuit's parts are drawn sealed, as they are in use.
             if (_entMan.HasComponent<ModPartComponent>(raised))
                 _entMan.System<SharedAppearanceSystem>().SetData(raised, ModSuitVisuals.Sealed, true);
@@ -468,7 +468,7 @@ public sealed partial class CharacterStudioWindow
 
         foreach (var mount in wanted)
         {
-            Equip(inventory, doll, _entMan.SpawnEntity(_proto.Index(mount.Type).Sample, MapCoordinates.Nullspace), mount.Slot);
+            Equip(inventory, doll, _entMan.Spawn(_proto.Index(mount.Type).Sample, MapCoordinates.Nullspace), mount.Slot);
         }
     }
 
@@ -578,7 +578,7 @@ public sealed partial class CharacterStudioWindow
         }
         else
         {
-            var size = _cfg.GetCVar(BodyRigCVars.ShapeStats) ? BodyRigSize.Mass(Shows(body)) : 1f;
+            var size = _cfg.GetCVar(BodyRigCVars.ShapeStats) ? Measures(body).Mass : 1f;
             _summary.Text = Loc.GetString("wg-character-studio-summary",
                 ("size", Percent(size)),
                 ("parts", body.Parts.Count),

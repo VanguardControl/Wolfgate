@@ -126,7 +126,7 @@ the Starlight License and others. `Docs/_WG/Contributing/AI_POLICY.md` applies t
 
 - Comments are short and precise: a one-line `/// <summary>` on types, public members and non-trivial methods;
   a brief `//` only where the intent isn't obvious. No narrative or restating comments.
-- Dependencies: `[Dependency] private X _x = default!;`, without `readonly`.
+- Dependencies: `[Dependency] private X _x = default!;`, without `readonly`, in a `partial` class.
 - Every player-facing string goes through Fluent in `Resources/Locale/en-US/_WG`. No hard-coded text.
 - Generic or simple UI icons come from the shared Font Awesome Free set (module `FontAwesome`), not new sprites:
   `WGFontAwesome.Label(name)` for a font glyph, or where a texture is needed the PNGs in
@@ -161,6 +161,8 @@ the Starlight License and others. `Docs/_WG/Contributing/AI_POLICY.md` applies t
 ## Verifying
 
 - Build the affected projects. Say so plainly if you didn't.
+- A new compiler or analyzer warning in a Wolfgate file fails CI (`Tools/_WG/Ci/build_warnings.py`). Fix it. Record it only
+  if the engine made a type obsolete that upstream's own code still needs.
 - Prototype changes: start a headless server and grep its log for `[ERRO]`/`[FATL]`, then run
   `dotnet run --project Content.YAMLLinter -c Release`. The linter always crashes in DebugOpt on Windows.
 - Logic: add an NUnit test under `Content.IntegrationTests/Tests/_WG` (or `Content.Tests/_WG` for pure logic
