@@ -4,13 +4,13 @@ meta:
   engineVersion: 297.0.2
   forkId: wolfgate-mapping
   forkVersion: 20261217-141747-e66421b-7e70b783
-  time: 12/19/2026 06:03:22
-  entityCount: 784
-maps:
-- 762
+  time: 12/19/2026 06:50:22
+  entityCount: 780
+maps: []
 grids:
 - 1
-orphans: []
+orphans:
+- 1
 nullspace: []
 tilemap:
   1: Space
@@ -72,7 +72,7 @@ entities:
     - type: MetaData
       name: Executive
     - type: Transform
-      parent: 762
+      parent: invalid
       pos: -1,1
     - type: MapGrid
       chunks:
@@ -457,18 +457,6 @@ entities:
         path: /Audio/Misc/redalert.ogg
       announcementChime: !type:SoundPathSpecifier
         path: /Audio/Announcements/attention.ogg
-  - uid: 762
-    components:
-    - type: MetaData
-      name: 'Mapping: executive'
-    - type: Transform
-    - type: Map
-      mapPaused: True
-    - type: GridTree
-    - type: Broadphase
-    - type: ChunkContainer
-      chunkEntities: []
-    - type: OccluderTree
 - proto: ADTChairBarStool2
   entities:
   - uid: 435
@@ -705,6 +693,11 @@ entities:
     - type: Transform
       parent: 1
       pos: 3.5,17.5
+  - uid: 272
+    components:
+    - type: Transform
+      parent: 1
+      pos: -5.5,14.5
   - uid: 300
     components:
     - type: Transform
@@ -720,6 +713,11 @@ entities:
     - type: Transform
       parent: 1
       pos: -1.5,18.5
+  - uid: 397
+    components:
+    - type: Transform
+      parent: 1
+      pos: -5.5,13.5
   - uid: 511
     components:
     - type: Transform
@@ -850,6 +848,11 @@ entities:
     - type: Transform
       parent: 1
       pos: -2.5,14.5
+  - uid: 762
+    components:
+    - type: Transform
+      parent: 1
+      pos: -5.5,12.5
   - uid: 767
     components:
     - type: Transform
@@ -860,21 +863,6 @@ entities:
     - type: Transform
       parent: 1
       pos: 6.5,15.5
-  - uid: 769
-    components:
-    - type: Transform
-      parent: 1
-      pos: -5.5,12.5
-  - uid: 770
-    components:
-    - type: Transform
-      parent: 1
-      pos: -5.5,13.5
-  - uid: 771
-    components:
-    - type: Transform
-      parent: 1
-      pos: -5.5,14.5
   - uid: 772
     components:
     - type: Transform
@@ -2276,7 +2264,7 @@ entities:
       inletTwoConcentration: 0.21
 - proto: GasPassiveVent
   entities:
-  - uid: 272
+  - uid: 217
     components:
     - type: Transform
       parent: 1
@@ -2457,6 +2445,7 @@ entities:
       pos: 1.5,10.5
       anchored: False
     - type: Physics
+      canCollide: True
       bodyType: Dynamic
     - type: AtmosPipeColor
       color: '#0055CCFF'
@@ -2518,6 +2507,7 @@ entities:
       pos: 1.5,6.5
       anchored: False
     - type: Physics
+      canCollide: True
       bodyType: Dynamic
     - type: AtmosPipeColor
       color: '#0055CCFF'
@@ -3161,14 +3151,6 @@ entities:
     - type: Transform
       parent: 1
       pos: 3.5,7.5
-- proto: GreebleRadiator1
-  entities:
-  - uid: 765
-    components:
-    - type: Transform
-      parent: 1
-      rot: 3.141592653589793 rad
-      pos: -5.5,11.5
 - proto: Grille
   entities:
   - uid: 17
@@ -5586,20 +5568,6 @@ entities:
       parent: 1
       rot: -1.5707963267948966 rad
       pos: -0.5,18.5
-- proto: WGGreeblePoleAnchor
-  entities:
-  - uid: 217
-    components:
-    - type: Transform
-      parent: 1
-      rot: 1.5707963267948966 rad
-      pos: -5.5,12.5
-  - uid: 397
-    components:
-    - type: Transform
-      parent: 1
-      rot: 1.5707963267948966 rad
-      pos: -5.5,13.5
 - proto: WGGreebleWidePanel
   entities:
   - uid: 779
