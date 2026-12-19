@@ -61,6 +61,8 @@ Entry points: `WGUnstuckSystem.TryUnstuck` (server), the `UnstuckButton` in `Esc
 
 ## Non-modular edits
 
+Only files under the Starlight License or MPL-2.0 must mark every edit, so for other files this lists the marked edits only.
+
 - [`Content.Client/Options/UI/EscapeMenu.xaml`](../../../Content.Client/Options/UI/EscapeMenu.xaml): frees a player stuck inside a wall
 - [`Content.Client/UserInterface/Systems/EscapeMenu/EscapeUIController.cs`](../../../Content.Client/UserInterface/Systems/EscapeMenu/EscapeUIController.cs): asks the server to free a player stuck inside a wall
 - [`Content.IntegrationTests/PoolManager.Cvars.cs`](../../../Content.IntegrationTests/PoolManager.Cvars.cs): tests put players in walls; the unstuck test turns it on

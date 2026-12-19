@@ -46,6 +46,8 @@ spawn-time switch, the kill switch for its conversion of spawned mobs (on by def
 
 ## Non-modular edits
 
+Only files under the Starlight License or MPL-2.0 must mark every edit, so for other files this lists the marked edits only.
+
 None.
 
 <!-- WOLFGATE-GENERATED END -->

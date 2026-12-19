@@ -239,6 +239,8 @@ Rerun any Skipped test on its own: pair tests can be skipped by unrelated
 
 ## Non-modular edits
 
+Only files under the Starlight License or MPL-2.0 must mark every edit, so for other files this lists the marked edits only.
+
 - [`Content.Shared/_CE/ZLevels/Climbing/CEZLevelClimbingSystem.cs`](../../../Content.Shared/_CE/ZLevels/Climbing/CEZLevelClimbingSystem.cs): a fired harpoon strikes another ship's machines, but still clears its own
 - [`Content.Shared/Weapons/Ranged/Systems/SharedGunSystem.cs`](../../../Content.Shared/Weapons/Ranged/Systems/SharedGunSystem.cs)
   - manned turret gun relay

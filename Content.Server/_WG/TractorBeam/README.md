@@ -259,6 +259,8 @@ piloted thrust/braking, crowded battles and the appearance of long beams.
 
 ## Non-modular edits
 
+Only files under the Starlight License or MPL-2.0 must mark every edit, so for other files this lists the marked edits only.
+
 - [`Content.Client/Shuttles/UI/ShuttleConsoleWindow.xaml`](../../../Content.Client/Shuttles/UI/ShuttleConsoleWindow.xaml): xmlns:tractor for the capture banner
 - [`Content.Client/Shuttles/UI/ShuttleConsoleWindow.xaml.cs`](../../../Content.Client/Shuttles/UI/ShuttleConsoleWindow.xaml.cs)
 - [`Content.Server/Physics/Controllers/MoverController.cs`](../../Physics/Controllers/MoverController.cs): Track linear/angular braking and show the correct counterthrust directions.

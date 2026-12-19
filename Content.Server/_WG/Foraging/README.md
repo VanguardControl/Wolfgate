@@ -34,6 +34,8 @@ Foraging on planets (`WGForagingSystem`). Every minute each planet world with pl
 
 ## Non-modular edits
 
+Only files under the Starlight License or MPL-2.0 must mark every edit, so for other files this lists the marked edits only.
+
 - [`Resources/ServerInfo/Guidebook/Service/Botany.xml`](../../../Resources/ServerInfo/Guidebook/Service/Botany.xml): link the foraging guide
 
 <!-- WOLFGATE-GENERATED END -->

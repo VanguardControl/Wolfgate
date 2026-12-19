@@ -69,6 +69,8 @@ profile), `WGIntentsCultist` (blood cultists), `WGIntentsMugger` (strangers' mug
 
 ## Non-modular edits
 
+Only files under the Starlight License or MPL-2.0 must mark every edit, so for other files this lists the marked edits only.
+
 - [`Resources/Prototypes/_NF/Entities/Mobs/NPCs/mob_hostile_bloodcultist.yml`](../../../Resources/Prototypes/_NF/Entities/Mobs/NPCs/mob_hostile_bloodcultist.yml): cultists cut a trophy off the downed instead of killing
 
 <!-- WOLFGATE-GENERATED END -->

@@ -41,6 +41,8 @@ Entry points: the server `MarkingToggleSystem` (checks and applies the requests)
 
 ## Non-modular edits
 
+Only files under the Starlight License or MPL-2.0 must mark every edit, so for other files this lists the marked edits only.
+
 - [`Content.Shared/_Shitmed/Body/Systems/SharedBodySystem.PartAppearance.cs`](../../../Content.Shared/_Shitmed/Body/Systems/SharedBodySystem.PartAppearance.cs)
   - the server's humanoid state already has the part's markings
   - a limb leaving PVS isn't dropped; the server's humanoid state covers real drops

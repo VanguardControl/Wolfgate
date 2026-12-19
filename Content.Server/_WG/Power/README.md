@@ -60,6 +60,8 @@ Central's premium flatpack vendor sells an LAPC substation flatpack, `WGFlatpack
 
 ## Non-modular edits
 
+Only files under the Starlight License or MPL-2.0 must mark every edit, so for other files this lists the marked edits only.
+
 - [`Content.Server/_FarHorizons/Power/Generation/FissionGenerator/NuclearReactorSystem.cs`](../../_FarHorizons/Power/Generation/FissionGenerator/NuclearReactorSystem.cs): pipes spawn on the reactor's grid, so a ship over the ground doesn't anchor them to it
 - [`Content.Server/_FarHorizons/Power/Generation/FissionGenerator/TurbineSystem.cs`](../../_FarHorizons/Power/Generation/FissionGenerator/TurbineSystem.cs): pipes spawn on the turbine's grid, so a ship over the ground doesn't anchor them to it
 - [`Content.Shared/_FarHorizons/Power/Generation/FissionGenerator/SharedTurbineSystem.cs`](../../../Content.Shared/_FarHorizons/Power/Generation/FissionGenerator/SharedTurbineSystem.cs): a mended turbine gets half its blades back and stays shut until it is set up

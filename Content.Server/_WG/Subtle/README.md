@@ -81,6 +81,8 @@ Subtle and Subtler have their own check, `CanSubtle`: whenever the body can emot
 
 ## Non-modular edits
 
+Only files under the Starlight License or MPL-2.0 must mark every edit, so for other files this lists the marked edits only.
+
 - [`Content.Client/Chat/Managers/ChatManager.cs`](../../../Content.Client/Chat/Managers/ChatManager.cs): subtle emote channel
 - [`Content.Client/Input/ContentContexts.cs`](../../../Content.Client/Input/ContentContexts.cs)
   - opens a new Subtle composer

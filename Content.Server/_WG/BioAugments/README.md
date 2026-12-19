@@ -217,6 +217,8 @@ mono Vorbis cues. Art and sound direction by Happyowl93. The original art and so
 
 ## Non-modular edits
 
+Only files under the Starlight License or MPL-2.0 must mark every edit, so for other files this lists the marked edits only.
+
 - [`Content.Client/_NF/Bank/BUI/BankATMMenuBoundUserInterface.cs`](../../../Content.Client/_NF/Bank/BUI/BankATMMenuBoundUserInterface.cs): withdraw stored chemicals
 - [`Content.Client/_NF/Bank/BUI/BankATMWithdrawOnlyMenuBoundUserInterface.cs`](../../../Content.Client/_NF/Bank/BUI/BankATMWithdrawOnlyMenuBoundUserInterface.cs): withdraw stored chemicals
 - [`Content.Client/_NF/Bank/UI/BankATMMenu.xaml`](../../../Content.Client/_NF/Bank/UI/BankATMMenu.xaml): withdraw stored chemicals

@@ -460,6 +460,8 @@ scratch, so an unpicked augment comes off it.
 
 ## Non-modular edits
 
+Only files under the Starlight License or MPL-2.0 must mark every edit, so for other files this lists the marked edits only.
+
 - [`Content.Client/_White/Overlays/ThermalVisionOverlay.cs`](../../../Content.Client/_White/Overlays/ThermalVisionOverlay.cs): every mob shows, body or not (NF mercenaries have none); smoke hides only who is in it
 - [`Content.Client/Humanoid/HumanoidAppearanceSystem.cs`](../../../Content.Client/Humanoid/HumanoidAppearanceSystem.cs)
   - the doll shows the picked augments, client-side only

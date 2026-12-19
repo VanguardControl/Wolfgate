@@ -46,6 +46,8 @@ space (`ShipPreviewLift.RatedLoad`).
 
 ## Non-modular edits
 
+Only files under the Starlight License or MPL-2.0 must mark every edit, so for other files this lists the marked edits only.
+
 - [`Content.Client/_NF/Shipyard/BUI/ShipyardConsoleBoundUserInterface.cs`](../../_NF/Shipyard/BUI/ShipyardConsoleBoundUserInterface.cs)
   - unused now
   - the Wolfgate ship previewer replaces the Mono preview-map flow for this button.

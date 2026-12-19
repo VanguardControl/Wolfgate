@@ -200,6 +200,8 @@ render it; a `wgIcon` points at `/Textures/_WG/FontAwesome/Solid/<name>.svg.192d
 
 ## Non-modular edits
 
+Only files under the Starlight License or MPL-2.0 must mark every edit, so for other files this lists the marked edits only.
+
 - [`Content.Client/Input/ContentContexts.cs`](../../../Content.Client/Input/ContentContexts.cs): Shift+Enter starts a new line in the chat input
 - [`Content.Client/UserInterface/Systems/Chat/ChatUIController.cs`](../../../Content.Client/UserInterface/Systems/Chat/ChatUIController.cs)
   - a message that isn't sent flashes the box

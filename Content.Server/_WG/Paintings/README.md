@@ -93,6 +93,8 @@ block from the console, and each painting's hash is in the `WGPainting` admin lo
 
 ## Non-modular edits
 
+Only files under the Starlight License or MPL-2.0 must mark every edit, so for other files this lists the marked edits only.
+
 - [`Content.Server.Database/Model.cs`](../../../Content.Server.Database/Model.cs)
   - the art catalogue
   - paintings scanned into the art catalogue

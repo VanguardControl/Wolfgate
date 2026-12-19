@@ -119,6 +119,8 @@ console panel), the client `ShipPaMeshSystem` (plays the ship's programme from r
 
 ## Non-modular edits
 
+Only files under the Starlight License or MPL-2.0 must mark every edit, so for other files this lists the marked edits only.
+
 - [`Resources/Prototypes/_Mono/Guidebook/shipyard.yml`](../../../Resources/Prototypes/_Mono/Guidebook/shipyard.yml)
 - [`Resources/Prototypes/Entities/Structures/Wallmounts/air_alarm.yml`](../../../Resources/Prototypes/Entities/Structures/Wallmounts/air_alarm.yml): stands in for PA speakers on ships that have none
 

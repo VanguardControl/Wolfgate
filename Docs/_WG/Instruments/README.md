@@ -25,6 +25,8 @@ the window). UI files match wizden 2d25896763.
 
 ## Non-modular edits
 
+Only files under the Starlight License or MPL-2.0 must mark every edit, so for other files this lists the marked edits only.
+
 - [`Content.Client/Audio/Midi/MidiFileCollectionManager.cs`](../../../Content.Client/Audio/Midi/MidiFileCollectionManager.cs): wizden#44469 + #41604 MIDI file collection, ported whole.
 - [`Content.Client/Instruments/InstrumentSystem.cs`](../../../Content.Client/Instruments/InstrumentSystem.cs)
   - wizden#41272 MIDI min volume.

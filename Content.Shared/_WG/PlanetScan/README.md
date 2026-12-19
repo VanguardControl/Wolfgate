@@ -42,6 +42,8 @@ surface prototype.
 
 ## Non-modular edits
 
+Only files under the Starlight License or MPL-2.0 must mark every edit, so for other files this lists the marked edits only.
+
 - [`Content.Client/Shuttles/UI/ShuttleMapControl.FarHorizons.xaml.cs`](../../../Content.Client/Shuttles/UI/ShuttleMapControl.FarHorizons.xaml.cs): worlds draw as their own planet sprite, at a size that reads as a world.
 - [`Content.Client/Shuttles/UI/ShuttleMapControl.xaml.cs`](../../../Content.Client/Shuttles/UI/ShuttleMapControl.xaml.cs): hovering a world opens its scan.
 - [`Content.Client/Shuttles/UI/ShuttleNavControl.FarHorizons.xaml.cs`](../../../Content.Client/Shuttles/UI/ShuttleNavControl.FarHorizons.xaml.cs)

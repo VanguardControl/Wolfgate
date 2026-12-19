@@ -258,6 +258,8 @@ icons. Only the sprites were ported; the rest key code is Wolfgate's.
 
 ## Non-modular edits
 
+Only files under the Starlight License or MPL-2.0 must mark every edit, so for other files this lists the marked edits only.
+
 - [`Content.Client/Chat/Managers/ChatManager.cs`](../../../Content.Client/Chat/Managers/ChatManager.cs): a manifested admin observer's say is in character, so its dead chat goes by dsay
 - [`Content.Client/Clothing/ClientClothingSystem.cs`](../../../Content.Client/Clothing/ClientClothingSystem.cs): an avatar's copied sprite holds the worn layers of the body it shows, under the same keys
 - [`Content.Client/Input/ContentContexts.cs`](../../../Content.Client/Input/ContentContexts.cs)

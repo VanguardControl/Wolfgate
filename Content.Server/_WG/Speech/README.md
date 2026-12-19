@@ -44,6 +44,8 @@ have no air. Whispers strip markup permissively, so a stray `[` no longer throws
 
 ## Non-modular edits
 
+Only files under the Starlight License or MPL-2.0 must mark every edit, so for other files this lists the marked edits only.
+
 - [`Content.IntegrationTests/PoolManager.Cvars.cs`](../../../Content.IntegrationTests/PoolManager.Cvars.cs): test maps have no air; the vacuum speech test turns it on
 - [`Content.Server/Chat/Systems/ChatSystem.cs`](../../Chat/Systems/ChatSystem.cs)
   - thin air only carries a whisper

@@ -91,6 +91,8 @@ event, component and prototype. It is in the pinned engine from `wolfgate/v295` 
 
 ## Non-modular edits
 
+Only files under the Starlight License or MPL-2.0 must mark every edit, so for other files this lists the marked edits only.
+
 - [`Content.IntegrationTests/PoolManager.Cvars.cs`](../../../Content.IntegrationTests/PoolManager.Cvars.cs): test maps have no viewer, and the pair waits for the client to get them
 - [`Content.Server/_Battlefield14/FactionTracking/FactionTrackingSystem.cs`](../../_Battlefield14/FactionTracking/FactionTrackingSystem.cs)
   - partial for send-on-change

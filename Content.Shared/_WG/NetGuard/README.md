@@ -24,6 +24,8 @@ engine change and is on the engine docket.
 
 ## Non-modular edits
 
+Only files under the Starlight License or MPL-2.0 must mark every edit, so for other files this lists the marked edits only.
+
 - [`Content.Shared/_Common/Consent/MsgUpdateConsent.cs`](../../_Common/Consent/MsgUpdateConsent.cs): reject lengths past the packet end
 - [`Content.Shared/Eui/MsgEuiMessage.cs`](../../Eui/MsgEuiMessage.cs): reject lengths past the packet end
 - [`Content.Shared/Preferences/MsgUpdateCharacter.cs`](../../Preferences/MsgUpdateCharacter.cs): reject lengths past the packet end

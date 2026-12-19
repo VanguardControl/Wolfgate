@@ -37,6 +37,8 @@ prototypes in `_Mono` with `WOLFGATE(ArmorBalance)` markers.
 
 ## Non-modular edits
 
+Only files under the Starlight License or MPL-2.0 must mark every edit, so for other files this lists the marked edits only.
+
 - [`Content.Shared/Item/HeldSpeedModifierSystem.cs`](../../../Content.Shared/Item/HeldSpeedModifierSystem.cs): carrying a fast suit must not speed you up; held suits stacked the buff.
 - [`Resources/Maps/_Mono/POI/tsfmchalcyon.yml`](../../../Resources/Maps/_Mono/POI/tsfmchalcyon.yml): Reverts Monolith#4845, putting the mapped M82b and M82c suit storage back in place of the M86.
 - [`Resources/Maps/_Mono/POI/tsfmchalcyon_hw.yml`](../../../Resources/Maps/_Mono/POI/tsfmchalcyon_hw.yml): Reverts Monolith#4845, putting the mapped M82b and M82c suit storage back in place of the M86.

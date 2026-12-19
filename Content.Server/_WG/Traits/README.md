@@ -80,6 +80,8 @@ them free under Quirks.
 
 ## Non-modular edits
 
+Only files under the Starlight License or MPL-2.0 must mark every edit, so for other files this lists the marked edits only.
+
 - [`Content.Client/Lobby/UI/HumanoidProfileEditor.xaml`](../../../Content.Client/Lobby/UI/HumanoidProfileEditor.xaml)
   - the tr xmlns on the root tag below is for the card-based trait editor.
   - card-based trait editor; the flat upstream list stays hidden as a fallback

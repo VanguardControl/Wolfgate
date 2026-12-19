@@ -48,6 +48,8 @@ rules), `WGRoofOverlay` (the drawing).
 
 ## Non-modular edits
 
+Only files under the Starlight License or MPL-2.0 must mark every edit, so for other files this lists the marked edits only.
+
 - [`Content.Client/Light/RoofOverlay.cs`](../../../Content.Client/Light/RoofOverlay.cs)
   - a ghost sees no roof shade over buildings and ships, only underground.
   - a ghost sees ships unshaded

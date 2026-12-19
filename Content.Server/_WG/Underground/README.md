@@ -75,6 +75,8 @@ Admins can use `contractlist` to inspect jobs and `contractpost WGContractHollow
 
 ## Non-modular edits
 
+Only files under the Starlight License or MPL-2.0 must mark every edit, so for other files this lists the marked edits only.
+
 - [`Content.Server/_NF/Shipyard/Systems/ShipyardSystem.Consoles.cs`](../../_NF/Shipyard/Systems/ShipyardSystem.Consoles.cs): Rook requires standing even with a voucher
 - [`Resources/Locale/en-US/_Mono/job/department.ftl`](../../../Resources/Locale/en-US/_Mono/job/department.ftl): retire the Underground department description
 - [`Resources/Locale/en-US/_Mono/poi/stations.ftl`](../../../Resources/Locale/en-US/_Mono/poi/stations.ftl): replace the wanted-role notice with the cantina listing

@@ -35,6 +35,8 @@ Used by the Cybersun stealth hardsuit helmet, which also carries the CV-53 helme
 
 ## Non-modular edits
 
+Only files under the Starlight License or MPL-2.0 must mark every edit, so for other files this lists the marked edits only.
+
 - [`Content.Client/Stealth/StealthSystem.cs`](../../../Content.Client/Stealth/StealthSystem.cs): a glowing visor keeps its own colour; the blue tint would blacken it.
 - [`Content.Shared/Stealth/SharedStealthSystem.cs`](../../Stealth/SharedStealthSystem.cs): a wearer who switched stealth off stays visible on revival.
 - [`Resources/Prototypes/_Goobstation/Entities/Clothing/Head/hardsuit-helmets.yml`](../../../Resources/Prototypes/_Goobstation/Entities/Clothing/Head/hardsuit-helmets.yml)

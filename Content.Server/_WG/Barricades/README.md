@@ -119,6 +119,8 @@ Entry points: `BarricadeSystem` (placement, sandbags, entrenching tool), `Shared
 
 ## Non-modular edits
 
+Only files under the Starlight License or MPL-2.0 must mark every edit, so for other files this lists the marked edits only.
+
 - [`Content.Client/Damage/DamageVisualsComponent.cs`](../../../Content.Client/Damage/DamageVisualsComponent.cs): sprites drawn entirely on a target layer stay visible when undamaged
 - [`Content.Client/Damage/DamageVisualsSystem.cs`](../../../Content.Client/Damage/DamageVisualsSystem.cs)
   - keep a body-only layer visible at zero damage

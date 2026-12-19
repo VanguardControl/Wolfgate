@@ -18,6 +18,8 @@ zombies on approach and in melee, and a stranger and a crewman sent walking.
 
 ## Non-modular edits
 
+Only files under the Starlight License or MPL-2.0 must mark every edit, so for other files this lists the marked edits only.
+
 - [`Content.Server/Zombies/ZombieSystem.Transform.cs`](../../../Content.Server/Zombies/ZombieSystem.Transform.cs): combat mode above ran before HTN existed, so it gave this mindless zombie a mouse rotator and pinned its facing.
 
 <!-- WOLFGATE-GENERATED END -->

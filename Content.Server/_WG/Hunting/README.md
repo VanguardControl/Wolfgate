@@ -61,6 +61,8 @@ tables; don't edit `hunting.yml` or the marked table entries by hand.
 
 ## Non-modular edits
 
+Only files under the Starlight License or MPL-2.0 must mark every edit, so for other files this lists the marked edits only.
+
 - [`Content.Server/Kitchen/EntitySystems/SharpSystem.cs`](../../Kitchen/EntitySystems/SharpSystem.cs)
   - collect the cuts for hunting to grade
   - let hunting grade the cuts by how clean the kill was, before the carcass goes

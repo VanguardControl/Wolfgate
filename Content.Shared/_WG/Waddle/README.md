@@ -32,6 +32,8 @@ Impstation. The wearer gets a "Toggle Waddling" hotbar action and a "Waddling" a
 
 ## Non-modular edits
 
+Only files under the Starlight License or MPL-2.0 must mark every edit, so for other files this lists the marked edits only.
+
 - [`Resources/Prototypes/_DV/Entities/Clothing/Shoes/winter-boots.yml`](../../../Resources/Prototypes/_DV/Entities/Clothing/Shoes/winter-boots.yml)
 - [`Resources/Prototypes/Entities/Clothing/Shoes/misc.yml`](../../../Resources/Prototypes/Entities/Clothing/Shoes/misc.yml): weaker tilt and a quack on toggle
 - [`Resources/Prototypes/Entities/Clothing/Shoes/specific.yml`](../../../Resources/Prototypes/Entities/Clothing/Shoes/specific.yml)

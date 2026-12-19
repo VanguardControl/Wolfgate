@@ -124,6 +124,8 @@ project (art CC BY-SA 3.0). Everything here is sold at the Homestead Supply vend
 
 ## Non-modular edits
 
+Only files under the Starlight License or MPL-2.0 must mark every edit, so for other files this lists the marked edits only.
+
 - [`Content.Server/Animals/Systems/EggLayerSystem.cs`](../../Animals/Systems/EggLayerSystem.cs): pass the eggs to animal mood to roll their quality
 - [`Content.Server/Botany/Systems/PlantHolderSystem.cs`](../../Botany/Systems/PlantHolderSystem.cs): pass the harvest to farming to roll its quality
 - [`Resources/ServerInfo/Guidebook/Service/Botany.xml`](../../../Resources/ServerInfo/Guidebook/Service/Botany.xml): link the farming guide for light, weather, quality and farm machines

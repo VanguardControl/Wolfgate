@@ -55,6 +55,8 @@ Entry points: `WGRadarTagLayout` (the grouping, pure geometry) and `ShuttleNavCo
 
 ## Non-modular edits
 
+Only files under the Starlight License or MPL-2.0 must mark every edit, so for other files this lists the marked edits only.
+
 - [`Content.Client/_Mono/FireControl/UI/FireControlWindow.xaml`](../../_Mono/FireControl/UI/FireControlWindow.xaml): radars always mark docks, so there is nothing to toggle
 - [`Content.Client/_Mono/FireControl/UI/FireControlWindow.xaml.cs`](../../_Mono/FireControl/UI/FireControlWindow.xaml.cs): radars always mark docks, so there is nothing to toggle
 - [`Content.Client/Shuttles/UI/NavScreen.xaml`](../../Shuttles/UI/NavScreen.xaml): radars always mark docks, so there is nothing to toggle

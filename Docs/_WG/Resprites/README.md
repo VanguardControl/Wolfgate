@@ -429,6 +429,8 @@ The chief engineer's white and green ensembles and the chief medical officer's e
 
 ## Non-modular edits
 
+Only files under the Starlight License or MPL-2.0 must mark every edit, so for other files this lists the marked edits only.
+
 - [`Resources/migration.yml`](../../../Resources/migration.yml): GoobStation command cloak and mantle resprites renamed the chief engineer's set
 - [`Resources/Prototypes/_Goobstation/Entities/Objects/Weapons/Guns/Battery/battery_guns.yml`](../../../Resources/Prototypes/_Goobstation/Entities/Objects/Weapons/Guns/Battery/battery_guns.yml): Toriate's Lawbringer sprite
 - [`Resources/Prototypes/_Mono/Entities/Objects/Tools/repair.yml`](../../../Resources/Prototypes/_Mono/Entities/Objects/Tools/repair.yml)

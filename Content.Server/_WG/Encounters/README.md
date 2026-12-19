@@ -412,6 +412,8 @@ stops. Extorters weigh the four nearest crewed ships and go for the richest hold
 
 ## Non-modular edits
 
+Only files under the Starlight License or MPL-2.0 must mark every edit, so for other files this lists the marked edits only.
+
 - [`Content.Client/Shuttles/UI/DockingScreen.xaml.cs`](../../../Content.Client/Shuttles/UI/DockingScreen.xaml.cs): flash the clamp refusal on the plot.
 - [`Content.Client/Shuttles/UI/MapScreen.xaml.cs`](../../../Content.Client/Shuttles/UI/MapScreen.xaml.cs): list encounters among the sector objects
 - [`Content.Client/Shuttles/UI/ShuttleDockControl.xaml.cs`](../../../Content.Client/Shuttles/UI/ShuttleDockControl.xaml.cs)

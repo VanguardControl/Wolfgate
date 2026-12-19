@@ -81,6 +81,8 @@ a rope already pull with their real mass of about 55.
 
 ## Non-modular edits
 
+Only files under the Starlight License or MPL-2.0 must mark every edit, so for other files this lists the marked edits only.
+
 - [`Content.Server/Shuttles/Systems/ShuttleConsoleSystem.FTL.cs`](../../Shuttles/Systems/ShuttleConsoleSystem.FTL.cs): cargo lengthens the spool
 - [`Resources/Prototypes/_Crescent/Entities/Objects/Misc/trade.yml`](../../../Resources/Prototypes/_Crescent/Entities/Objects/Misc/trade.yml): trade crates weigh down the ship carrying them
 - [`Resources/Prototypes/_NF/Entities/Structures/Specific/TradingCrates/base.yml`](../../../Resources/Prototypes/_NF/Entities/Structures/Specific/TradingCrates/base.yml): trading crates load the ship carrying them

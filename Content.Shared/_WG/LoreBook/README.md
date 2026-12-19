@@ -108,6 +108,8 @@ in the upstream `_Mono` lore, factions and star system pages.
 
 ## Non-modular edits
 
+Only files under the Starlight License or MPL-2.0 must mark every edit, so for other files this lists the marked edits only.
+
 - [`Content.Client/Guidebook/Controls/GuidebookWindow.xaml.cs`](../../../Content.Client/Guidebook/Controls/GuidebookWindow.xaml.cs): a link to a lore page opens the lore book
 - [`Content.Client/Guidebook/GuidebookSystem.cs`](../../../Content.Client/Guidebook/GuidebookSystem.cs): lore-only help gets the lore book button instead
 - [`Content.Client/Lobby/UI/LobbyGui.xaml`](../../../Content.Client/Lobby/UI/LobbyGui.xaml): lore book entry in the lobby menu

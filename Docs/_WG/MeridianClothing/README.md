@@ -1987,6 +1987,8 @@ Without `--write` it only reports what it would port; `--report <file>` lists wh
 
 ## Non-modular edits
 
+Only files under the Starlight License or MPL-2.0 must mark every edit, so for other files this lists the marked edits only.
+
 - [`Resources/Prototypes/_Mono/Loadouts/ColonialOutpost/security_guard.yml`](../../../Resources/Prototypes/_Mono/Loadouts/ColonialOutpost/security_guard.yml): Meridian Rift clothing, written by Tools/_WG/MeridianClothing/port.py
 - [`Resources/Prototypes/_Mono/Loadouts/Crocus/dockworker_groups.yml`](../../../Resources/Prototypes/_Mono/Loadouts/Crocus/dockworker_groups.yml): Meridian Rift clothing, written by Tools/_WG/MeridianClothing/port.py
 - [`Resources/Prototypes/_Mono/Loadouts/MedicalDispatch/universal_groups.yml`](../../../Resources/Prototypes/_Mono/Loadouts/MedicalDispatch/universal_groups.yml): Meridian Rift clothing, written by Tools/_WG/MeridianClothing/port.py

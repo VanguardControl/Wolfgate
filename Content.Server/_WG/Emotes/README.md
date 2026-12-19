@@ -28,6 +28,8 @@ Entry point: `ChatSystem.ResolveTypedEmote`, called from `SendEntityEmote`.
 
 ## Non-modular edits
 
+Only files under the Starlight License or MPL-2.0 must mark every edit, so for other files this lists the marked edits only.
+
 - [`Content.Server/Chat/Systems/ChatSystem.cs`](../../Chat/Systems/ChatSystem.cs)
   - a typed trigger word like *salute shows that emote's own message
   - match the trigger on what was typed

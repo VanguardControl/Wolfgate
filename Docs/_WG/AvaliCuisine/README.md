@@ -74,6 +74,8 @@ AGPL-3.0; sprites by MidoriWroth are CC-BY-SA-3.0.
 
 ## Non-modular edits
 
+Only files under the Starlight License or MPL-2.0 must mark every edit, so for other files this lists the marked edits only.
+
 - [`Resources/Prototypes/_Mono/Catalogs/VendingMachines/Inventories/flatpackvendpremium.yml`](../../../Resources/Prototypes/_Mono/Catalogs/VendingMachines/Inventories/flatpackvendpremium.yml): the Avali pantry vendor is bought here too
 
 <!-- WOLFGATE-GENERATED END -->

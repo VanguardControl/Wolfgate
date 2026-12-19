@@ -129,6 +129,8 @@ carry no markers; check them on an upstream merge:
 
 ## Non-modular edits
 
+Only files under the Starlight License or MPL-2.0 must mark every edit, so for other files this lists the marked edits only.
+
 - [`Content.Shared/Chemistry/EntitySystems/SharedSolutionContainerSystem.cs`](../../../Content.Shared/Chemistry/EntitySystems/SharedSolutionContainerSystem.cs)
   - on a client a new solution can be in its slot before its state is applied
   - was Comp\<SolutionComponent>(solutionId), which threw

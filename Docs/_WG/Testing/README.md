@@ -52,6 +52,8 @@ branchy single-threaded .NET per pair).
 
 ## Non-modular edits
 
+Only files under the Starlight License or MPL-2.0 must mark every edit, so for other files this lists the marked edits only.
+
 - [`.gitignore`](../../../.gitignore): NUnit results written by Tools/_WG/Testing/test.ps1
 - [`Content.IntegrationTests/Tests/CargoTest.cs`](../../../Content.IntegrationTests/Tests/CargoTest.cs): runs again
 - [`Content.IntegrationTests/Tests/GameRules/FailAndStartPresetTest.cs`](../../../Content.IntegrationTests/Tests/GameRules/FailAndStartPresetTest.cs): runs again

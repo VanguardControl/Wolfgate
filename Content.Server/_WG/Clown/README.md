@@ -49,6 +49,8 @@ Entry points: `JugglingSystem`, `BalloonTwistingSystem`, `ClownFontSystem`, and 
 
 ## Non-modular edits
 
+Only files under the Starlight License or MPL-2.0 must mark every edit, so for other files this lists the marked edits only.
+
 - [`Resources/Fonts/ComicNeue`](../../../Resources/Fonts/ComicNeue): Comic Neue font and its OFL licence for the Clown trait speech.
 - [`Resources/Prototypes/_NF/Catalog/VendingMachines/Inventories/cuddlycritter.yml`](../../../Resources/Prototypes/_NF/Catalog/VendingMachines/Inventories/cuddlycritter.yml)
 - [`Resources/Prototypes/_NF/Loadouts/contractor_loadout_groups.yml`](../../../Resources/Prototypes/_NF/Loadouts/contractor_loadout_groups.yml)

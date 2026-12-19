@@ -35,6 +35,8 @@ Ported from GoobStation's _Shitmed item-switch system, without its battery-power
 
 ## Non-modular edits
 
+Only files under the Starlight License or MPL-2.0 must mark every edit, so for other files this lists the marked edits only.
+
 - [`Content.Shared/Verbs/VerbCategory.cs`](../../../Content.Shared/Verbs/VerbCategory.cs): category for switching an item's appearance state
 
 <!-- WOLFGATE-GENERATED END -->

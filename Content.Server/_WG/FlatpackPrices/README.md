@@ -22,6 +22,8 @@ of the turret's (100 against 10,000 for the TARNYX), so a turret was worth far m
 
 ## Non-modular edits
 
+Only files under the Starlight License or MPL-2.0 must mark every edit, so for other files this lists the marked edits only.
+
 None.
 
 <!-- WOLFGATE-GENERATED END -->

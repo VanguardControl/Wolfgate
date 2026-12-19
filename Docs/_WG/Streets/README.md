@@ -335,6 +335,8 @@ Marines Universe's AGPL-3.0; the art is CC-BY-SA-3.0 unless its `meta.json` says
 
 ## Non-modular edits
 
+Only files under the Starlight License or MPL-2.0 must mark every edit, so for other files this lists the marked edits only.
+
 - [`Resources/Prototypes/_RMC14/Entities/Structures/Furniture/bench.yml`](../../../Resources/Prototypes/_RMC14/Entities/Structures/Furniture/bench.yml)
   - in the spawn menu's Streets group
   - a vehicle drives through it

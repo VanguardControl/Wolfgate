@@ -85,6 +85,8 @@ Tuning is in `Resources/Prototypes/_WG/Fragments/fragments.yml`; the logic is `W
 
 ## Non-modular edits
 
+Only files under the Starlight License or MPL-2.0 must mark every edit, so for other files this lists the marked edits only.
+
 - [`Resources/Prototypes/_Mono/Events/mono_monolithic_events.yml`](../../../Resources/Prototypes/_Mono/Events/mono_monolithic_events.yml): the Remade fragment between the faction bases replaces the plain one
 
 <!-- WOLFGATE-GENERATED END -->

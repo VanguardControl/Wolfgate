@@ -44,6 +44,8 @@ doesn't occur.
 
 ## Non-modular edits
 
+Only files under the Starlight License or MPL-2.0 must mark every edit, so for other files this lists the marked edits only.
+
 - [`Content.Client/Xenoarchaeology/Artifact/XenoArtifactSystem.cs`](../../../Content.Client/Xenoarchaeology/Artifact/XenoArtifactSystem.cs): wizden's xenoarch rework
 - [`Content.Client/Xenoarchaeology/Equipment/ArtifactAnalyzerSystem.cs`](../../../Content.Client/Xenoarchaeology/Equipment/ArtifactAnalyzerSystem.cs): wizden's xenoarch rework
 - [`Content.Client/Xenoarchaeology/Ui/AnalysisConsoleBoundUserInterface.cs`](../../../Content.Client/Xenoarchaeology/Ui/AnalysisConsoleBoundUserInterface.cs): wizden's xenoarch rework

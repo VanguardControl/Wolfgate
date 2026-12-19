@@ -87,6 +87,8 @@ Entry points: `WGSpecialistKitSystem`, `WGKitCaseSystem`, `WGSpecialistKitCompon
 
 ## Non-modular edits
 
+Only files under the Starlight License or MPL-2.0 must mark every edit, so for other files this lists the marked edits only.
+
 - [`Content.Client/_RMC14/Vendors/CMAutomatedVendorBui.cs`](../../../Content.Client/_RMC14/Vendors/CMAutomatedVendorBui.cs)
   - a specialist kit's row opens its gear list and its Take button vends it
   - a specialist rack has no reagents

@@ -34,6 +34,8 @@ traders and minigame hosts 0.6, the old miner 0.1. Drawn guns are noticed from p
 
 ## Non-modular edits
 
+Only files under the Starlight License or MPL-2.0 must mark every edit, so for other files this lists the marked edits only.
+
 None.
 
 <!-- WOLFGATE-GENERATED END -->

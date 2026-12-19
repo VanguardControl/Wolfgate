@@ -50,6 +50,8 @@ any tags left open, so the markup stays valid.
 
 ## Non-modular edits
 
+Only files under the Starlight License or MPL-2.0 must mark every edit, so for other files this lists the marked edits only.
+
 - [`Content.Client/Chat/UI/SpeechBubble.cs`](../../../Content.Client/Chat/UI/SpeechBubble.cs)
   - a long bubble shown whole is capped in height and scrolls
   - a long message stays up longer

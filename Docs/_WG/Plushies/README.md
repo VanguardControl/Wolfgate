@@ -18,6 +18,8 @@ Wolfgate's own plushies, for mappers to place and admins to spawn. So far only t
 
 ## Non-modular edits
 
+Only files under the Starlight License or MPL-2.0 must mark every edit, so for other files this lists the marked edits only.
+
 None.
 
 <!-- WOLFGATE-GENERATED END -->

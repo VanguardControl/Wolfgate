@@ -318,6 +318,8 @@ client ships `Resources/Textures/_WG/DoomArcade`: `TimGM6mb.sf2` (GPL-2.0, see `
 
 ## Non-modular edits
 
+Only files under the Starlight License or MPL-2.0 must mark every edit, so for other files this lists the marked edits only.
+
 - [`LEGAL.md`](../../../LEGAL.md): credit the Doom engine and game data licences
 
 <!-- WOLFGATE-GENERATED END -->

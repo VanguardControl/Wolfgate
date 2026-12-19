@@ -60,6 +60,8 @@ The other way round, an action typed before speech takes the speech verb's place
 
 ## Non-modular edits
 
+Only files under the Starlight License or MPL-2.0 must mark every edit, so for other files this lists the marked edits only.
+
 - [`Content.Server/Chat/Systems/ChatSystem.cs`](../../Chat/Systems/ChatSystem.cs)
   - an action typed before the words takes the verb's place
   - the action was for this message only

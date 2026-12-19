@@ -33,6 +33,8 @@ refills the cell in its battery organ slot (`SynthBatteryPowerSystem`, `Rejuvena
 
 ## Non-modular edits
 
+Only files under the Starlight License or MPL-2.0 must mark every edit, so for other files this lists the marked edits only.
+
 - [`Content.Server/_EinsteinEngines/Power/Systems/BatteryDrinkerSystem.cs`](../../_EinsteinEngines/Power/Systems/BatteryDrinkerSystem.cs)
   - was System.Linq
   - PowerCellSlotComponent access removed, no longer needed

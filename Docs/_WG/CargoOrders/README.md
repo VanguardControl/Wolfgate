@@ -17,6 +17,8 @@ show enough money to cover the order.
 
 ## Non-modular edits
 
+Only files under the Starlight License or MPL-2.0 must mark every edit, so for other files this lists the marked edits only.
+
 - [`Content.Server/Cargo/Systems/CargoSystem.Orders.cs`](../../../Content.Server/Cargo/Systems/CargoSystem.Orders.cs)
   - a frozen balance can cover the price even when the bank refuses payment
   - payment was taken before approval and tax

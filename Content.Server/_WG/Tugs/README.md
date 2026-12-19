@@ -77,6 +77,8 @@ the rider on free floor beside the tug.
 
 ## Non-modular edits
 
+Only files under the Starlight License or MPL-2.0 must mark every edit, so for other files this lists the marked edits only.
+
 - [`Resources/Prototypes/_Crescent/Entities/Objects/Misc/trade.yml`](../../../Resources/Prototypes/_Crescent/Entities/Objects/Misc/trade.yml): drawn upright like other crates, not turned sideways on a towed trolley
 
 <!-- WOLFGATE-GENERATED END -->

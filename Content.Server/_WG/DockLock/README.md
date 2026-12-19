@@ -52,6 +52,8 @@ from the locked side only.
 
 ## Non-modular edits
 
+Only files under the Starlight License or MPL-2.0 must mark every edit, so for other files this lists the marked edits only.
+
 - [`Content.Client/Shuttles/UI/DockingScreen.xaml.cs`](../../../Content.Client/Shuttles/UI/DockingScreen.xaml.cs): each port's lock key sits under its entry
 - [`Content.Server/Shuttles/Systems/DockingSystem.cs`](../../Shuttles/Systems/DockingSystem.cs)
   - a locked port won't undock from its own helm

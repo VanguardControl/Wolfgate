@@ -51,6 +51,8 @@ The lobby's character preview gets the same kind of care:
 
 ## Non-modular edits
 
+Only files under the Starlight License or MPL-2.0 must mark every edit, so for other files this lists the marked edits only.
+
 - [`Content.Client/Lobby/LobbyUIController.cs`](../../../Content.Client/Lobby/LobbyUIController.cs)
   - clothes toggle under the preview
   - name only, no age

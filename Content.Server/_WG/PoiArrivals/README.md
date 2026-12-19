@@ -53,6 +53,8 @@ the seal is removed from its map.
 
 ## Non-modular edits
 
+Only files under the Starlight License or MPL-2.0 must mark every edit, so for other files this lists the marked edits only.
+
 - [`Content.Server/_NF/GameRule/NfAdventureRuleSystem.cs`](../../_NF/GameRule/NfAdventureRuleSystem.cs): jumps into the sector later in the shift instead
 - [`Resources/Maps/_Mono/POI/sevastopol.yml`](../../../Resources/Maps/_Mono/POI/sevastopol.yml): The vault's 30-minute timed seal is removed, as the station now arrives mid-shift.
 

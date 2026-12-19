@@ -84,6 +84,8 @@ The prototypes are in `Resources/Prototypes/_WG/BritishFood`.
 
 ## Non-modular edits
 
+Only files under the Starlight License or MPL-2.0 must mark every edit, so for other files this lists the marked edits only.
+
 - [`Resources/Maps/_Mono/Outpost/caelestinus_central.yml`](../../../Resources/Maps/_Mono/Outpost/caelestinus_central.yml): Mrs. Luvvit's Pie & Mash in the trade hall kiosk row, in place of a potted plant and its front pane.
 - [`Resources/Prototypes/_Mono/Catalogs/VendingMachines/Inventories/flatpackvendpremium.yml`](../../../Resources/Prototypes/_Mono/Catalogs/VendingMachines/Inventories/flatpackvendpremium.yml): the pie vendor is bought here, as tg's imported vendors are by cargo
 - [`Resources/Prototypes/_NF/Entities/Markers/Spawners/Random/dungeon_items_kitchen.yml`](../../../Resources/Prototypes/_NF/Entities/Markers/Spawners/Random/dungeon_items_kitchen.yml): found in ruins, as the vendor is mapped into them on Meridian

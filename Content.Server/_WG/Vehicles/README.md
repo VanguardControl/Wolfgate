@@ -1017,6 +1017,8 @@ The seat HUD also hosts hull and component health, vehicle switches, weapon sele
 
 ## Non-modular edits
 
+Only files under the Starlight License or MPL-2.0 must mark every edit, so for other files this lists the marked edits only.
+
 - [`Content.Client/Eye/EyeLerpingSystem.cs`](../../../Content.Client/Eye/EyeLerpingSystem.cs): an eye watching something on another map turns with the grid under what it watches
 - [`Content.Client/Gameplay/GameplayStateBase.cs`](../../../Content.Client/Gameplay/GameplayStateBase.cs)
   - the sprite fade system can ask for clickables without the click-through rule, so it still sees cabin roofs

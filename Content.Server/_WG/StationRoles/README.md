@@ -41,6 +41,8 @@ it, and a short account pays everyone on it the same share.
 
 ## Non-modular edits
 
+Only files under the Starlight License or MPL-2.0 must mark every edit, so for other files this lists the marked edits only.
+
 - [`Content.Client/_NF/LateJoin/Controls/StationPickerControl.xaml.cs`](../../../Content.Client/_NF/LateJoin/Controls/StationPickerControl.xaml.cs): salaried jobs show their wage
 - [`Content.Client/_NF/LateJoin/Windows/PickerWindow.xaml`](../../../Content.Client/_NF/LateJoin/Windows/PickerWindow.xaml)
   - window title is Station Roles

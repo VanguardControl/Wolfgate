@@ -51,6 +51,8 @@ the same level through `declaredWar` in `wgStanding` and `requiresWar` on its en
 
 ## Non-modular edits
 
+Only files under the Starlight License or MPL-2.0 must mark every edit, so for other files this lists the marked edits only.
+
 - [`Content.Server/_Mono/WarDeclarator/ManualPortstrikeRuleSystem.cs`](../../_Mono/WarDeclarator/ManualPortstrikeRuleSystem.cs): each use flips the faction's stance, so a declaration or a war can be called off
 - [`Resources/Locale/en-US/_Mono/gamerules/gamemodes.ftl`](../../../Resources/Locale/en-US/_Mono/gamerules/gamemodes.ftl)
   - the default round opens under the Caelestinus Accord

@@ -17,6 +17,8 @@ still answers for itself. The fix is marked edits in `SharedObjectivesSystem` an
 
 ## Non-modular edits
 
+Only files under the Starlight License or MPL-2.0 must mark every edit, so for other files this lists the marked edits only.
+
 - [`Content.Server/Objectives/Systems/DieConditionSystem.cs`](../../../Content.Server/Objectives/Systems/DieConditionSystem.cs): was uid, the objective, which is never a mind
 - [`Content.Server/Objectives/Systems/EscapeShuttleConditionSystem.cs`](../../../Content.Server/Objectives/Systems/EscapeShuttleConditionSystem.cs): was uid, the objective, which is never a mind
 - [`Content.Server/Objectives/Systems/StealConditionSystem.cs`](../../../Content.Server/Objectives/Systems/StealConditionSystem.cs): a mind's objective counts what its body holds and pulls; was args.MindId

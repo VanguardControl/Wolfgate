@@ -37,6 +37,8 @@ over the game view, never over UI.
 
 ## Non-modular edits
 
+Only files under the Starlight License or MPL-2.0 must mark every edit, so for other files this lists the marked edits only.
+
 - [`Content.Client/Outline/InteractionOutlineSystem.cs`](../../../Content.Client/Outline/InteractionOutlineSystem.cs)
   - no outline on mobs in the dark
   - a player or mob hidden in the dark gets no hover outline

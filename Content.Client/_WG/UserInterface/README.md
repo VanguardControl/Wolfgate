@@ -72,6 +72,8 @@ Client controls other Wolfgate UI is built from.
 
 ## Non-modular edits
 
+Only files under the Starlight License or MPL-2.0 must mark every edit, so for other files this lists the marked edits only.
+
 - [`Content.Client/Humanoid/EyeColorPicker.cs`](../../Humanoid/EyeColorPicker.cs): swatches + sliders
 - [`Content.Client/Humanoid/MarkingPicker.xaml.cs`](../../Humanoid/MarkingPicker.xaml.cs): swatches + sliders
 - [`Content.Client/Humanoid/SingleMarkingPicker.xaml.cs`](../../Humanoid/SingleMarkingPicker.xaml.cs): swatches + sliders

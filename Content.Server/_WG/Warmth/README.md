@@ -89,6 +89,8 @@ unchanged.
 
 ## Non-modular edits
 
+Only files under the Starlight License or MPL-2.0 must mark every edit, so for other files this lists the marked edits only.
+
 - [`Content.Server/_Mono/Temperature/Systems/EntityRadiusHeaterSystem.cs`](../../_Mono/Temperature/Systems/EntityRadiusHeaterSystem.cs)
   - the activation checks moved into IsActive, which the warmth system shares
   - shared activation check, plus braziers that burn and heaters set to cool

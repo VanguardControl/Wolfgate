@@ -209,6 +209,8 @@ tables via `ServerDbBase.Companies`); it reloads at each round restart once pend
 
 ## Non-modular edits
 
+Only files under the Starlight License or MPL-2.0 must mark every edit, so for other files this lists the marked edits only.
+
 - [`Content.Client/_NF/LateJoin/Windows/PickerWindow.xaml`](../../../Content.Client/_NF/LateJoin/Windows/PickerWindow.xaml)
   - xmlns:companies for the join as rank bar
   - company members can join the round as their rank

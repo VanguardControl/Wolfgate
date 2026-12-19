@@ -31,6 +31,8 @@ for the cleanbot's `WGCleanNearbyDecalsCompound`.
 
 ## Non-modular edits
 
+Only files under the Starlight License or MPL-2.0 must mark every edit, so for other files this lists the marked edits only.
+
 - [`Content.Server/Chemistry/TileReactions/CleanDecalsReaction.cs`](../../Chemistry/TileReactions/CleanDecalsReaction.cs)
   - mapped decals saved with the flag off
   - honour the prototype's defaultCleanable

@@ -34,6 +34,8 @@ the carrier's console commands it, fouled by a same-faction hull and clear again
 
 ## Non-modular edits
 
+Only files under the Starlight License or MPL-2.0 must mark every edit, so for other files this lists the marked edits only.
+
 - [`Content.Server/_Mono/NPC/HTN/ShipTargetingSystem.cs`](../../_Mono/NPC/HTN/ShipTargetingSystem.cs): a drone holds fire while its carrier or a friendly ship is in the line
 
 <!-- WOLFGATE-GENERATED END -->

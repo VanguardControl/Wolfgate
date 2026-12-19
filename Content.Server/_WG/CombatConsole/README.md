@@ -181,6 +181,8 @@ the Wolfgate maintainer. No specific video/channel URL or license text was suppl
 
 ## Non-modular edits
 
+Only files under the Starlight License or MPL-2.0 must mark every edit, so for other files this lists the marked edits only.
+
 - [`Content.Client/_Mono/FireControl/UI/FireControlConsoleBoundUserInterface.cs`](../../../Content.Client/_Mono/FireControl/UI/FireControlConsoleBoundUserInterface.cs): send group and flare commands through the console UI.
 - [`Content.Client/_Mono/FireControl/UI/FireControlWindow.xaml`](../../../Content.Client/_Mono/FireControl/UI/FireControlWindow.xaml)
   - register the battery grid namespace on the window.

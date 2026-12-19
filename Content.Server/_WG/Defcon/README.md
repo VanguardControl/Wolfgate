@@ -74,6 +74,8 @@ without an announcement, unlock, bias the score, score it now, and see each sour
 
 ## Non-modular edits
 
+Only files under the Starlight License or MPL-2.0 must mark every edit, so for other files this lists the marked edits only.
+
 - [`Content.Server/PDA/PdaSystem.cs`](../../PDA/PdaSystem.cs)
   - refresh PDAs on a DEFCON change
   - the sector DEFCON replaces the legacy alert level while it is on

@@ -207,6 +207,8 @@ module that grips the void like magboots grip a hull.
 
 ## Non-modular edits
 
+Only files under the Starlight License or MPL-2.0 must mark every edit, so for other files this lists the marked edits only.
+
 - [`Content.Client/Movement/Systems/JetpackSystem.cs`](../../../Content.Client/Movement/Systems/JetpackSystem.cs)
   - MOD jetpack modules keep their own module sprite, which has no jetpack icon states
   - a MOD jetpack module sits inside the suit, so use the wearer's body for position and velocity.

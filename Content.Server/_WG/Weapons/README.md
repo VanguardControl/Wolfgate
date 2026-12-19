@@ -235,6 +235,8 @@ keeps the bolas (`CatcherAmmoTest`).
 
 ## Non-modular edits
 
+Only files under the Starlight License or MPL-2.0 must mark every edit, so for other files this lists the marked edits only.
+
 - [`Content.Client/_Emberfall/Weapons/Ranged/Overlays/Systems/TracerSystem.cs`](../../../Content.Client/_Emberfall/Weapons/Ranged/Overlays/Systems/TracerSystem.cs): a hidden projectile draws no trail, e.g. the server's copy of a shot the shooter predicted
 - [`Content.Client/_RMC14/Weapons/Ranged/Prediction/GunPredictionSystem.cs`](../../../Content.Client/_RMC14/Weapons/Ranged/Prediction/GunPredictionSystem.cs)
   - Linq no longer used, Numerics for the sweep

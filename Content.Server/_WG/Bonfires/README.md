@@ -39,6 +39,8 @@ Entry points: `WGBonfireFuelSystem.AddFuel`, `SetLit`, `FuelOf`.
 
 ## Non-modular edits
 
+Only files under the Starlight License or MPL-2.0 must mark every edit, so for other files this lists the marked edits only.
+
 - [`Content.Server/_Mono/Temperature/Systems/EntityRadiusHeaterSystem.cs`](../../_Mono/Temperature/Systems/EntityRadiusHeaterSystem.cs): a fire that has burnt out gives no warmth
 - [`Resources/Prototypes/Entities/Structures/Decoration/bonfire.yml`](../../../Resources/Prototypes/Entities/Structures/Decoration/bonfire.yml)
   - named so the sprite can show a burnt-out fire

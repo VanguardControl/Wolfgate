@@ -49,6 +49,8 @@ Wolfgate replacements for the Crescent biome and station music, swapped in a poo
 
 ## Non-modular edits
 
+Only files under the Starlight License or MPL-2.0 must mark every edit, so for other files this lists the marked edits only.
+
 - [`Content.Client/_Crescent/SpaceBiomes/SpaceBiomeTextDisplaySystem.cs`](../../_Crescent/SpaceBiomes/SpaceBiomeTextDisplaySystem.cs): the music system crossfades on a biome change; stopping here cut tracks
 - [`Content.Client/Audio/ContentAudioSystem.AmbientMusic.cs`](../../Audio/ContentAudioSystem.AmbientMusic.cs)
   - read its own timer, not the replay timer

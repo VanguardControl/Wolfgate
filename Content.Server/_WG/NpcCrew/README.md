@@ -855,6 +855,8 @@ server's timeout, which compared the seconds part of a reading's age instead of 
 
 ## Non-modular edits
 
+Only files under the Starlight License or MPL-2.0 must mark every edit, so for other files this lists the marked edits only.
+
 - [`Content.Client/Shuttles/UI/ShuttleNavControl.xaml.cs`](../../../Content.Client/Shuttles/UI/ShuttleNavControl.xaml.cs): Admin tags and battlegroup lines for NPC-crewed ships.
 - [`Content.Client/Verbs/VerbSystem.cs`](../../../Content.Client/Verbs/VerbSystem.cs)
   - opt-in traces distinguish missing UI replies from stale player attachments.

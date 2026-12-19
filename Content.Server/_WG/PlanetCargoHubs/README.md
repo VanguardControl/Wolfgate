@@ -78,6 +78,8 @@ does not mark the berths.
 
 ## Non-modular edits
 
+Only files under the Starlight License or MPL-2.0 must mark every edit, so for other files this lists the marked edits only.
+
 - [`Content.IntegrationTests/PoolManager.Cvars.cs`](../../../Content.IntegrationTests/PoolManager.Cvars.cs): a hub would take the room other tests' sites expect
 - [`Content.Server/_NF/Cargo/Systems/CargoSystem.TradeCrates.cs`](../../_NF/Cargo/Systems/CargoSystem.TradeCrates.cs): a planetside depot names its world
 - [`Content.Server/_NF/GameRule/PointOfInterestSystem.cs`](../../_NF/GameRule/PointOfInterestSystem.cs): a depot built on a planet this round gets no space station

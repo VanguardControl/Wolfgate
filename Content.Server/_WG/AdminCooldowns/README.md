@@ -19,6 +19,8 @@ Wolfgate modules with their own request cooldowns (Boombox, ShipPa, Hailing, Fee
 
 ## Non-modular edits
 
+Only files under the Starlight License or MPL-2.0 must mark every edit, so for other files this lists the marked edits only.
+
 - [`Content.Client/Communications/UI/CommunicationsConsoleBoundUserInterface.cs`](../../../Content.Client/Communications/UI/CommunicationsConsoleBoundUserInterface.cs): admins skip the announcement cooldown
 - [`Content.Client/Fax/UI/FaxWindow.xaml.cs`](../../../Content.Client/Fax/UI/FaxWindow.xaml.cs): admins skip the send timeout
 - [`Content.Client/Holopad/HolopadWindow.xaml.cs`](../../../Content.Client/Holopad/HolopadWindow.xaml.cs): admins skip the broadcast cooldown

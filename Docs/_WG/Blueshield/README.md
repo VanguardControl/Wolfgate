@@ -57,6 +57,8 @@ its black and white cloak, mantle and cloak-and-mantle forms through the ItemSwi
 
 ## Non-modular edits
 
+Only files under the Starlight License or MPL-2.0 must mark every edit, so for other files this lists the marked edits only.
+
 - [`Resources/Prototypes/_NF/Loadouts/contractor_loadout_groups.yml`](../../../Resources/Prototypes/_NF/Loadouts/contractor_loadout_groups.yml): blueshield officer clothing ported from GoobStation
 
 <!-- WOLFGATE-GENERATED END -->

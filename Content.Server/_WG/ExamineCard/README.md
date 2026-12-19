@@ -79,6 +79,8 @@ old lines with `wg.examine_card.enabled`.
 
 ## Non-modular edits
 
+Only files under the Starlight License or MPL-2.0 must mark every edit, so for other files this lists the marked edits only.
+
 - [`Content.Client/Examine/ExamineSystem.cs`](../../../Content.Client/Examine/ExamineSystem.cs): the eye lags a fast ship, which put things the examiner carries off screen
 - [`Content.Server/_White/Examine/ExaminableCharacterSystem.cs`](../../_White/Examine/ExaminableCharacterSystem.cs): the ID card replaces the worn-item lines and their copy in chat, at any range
 

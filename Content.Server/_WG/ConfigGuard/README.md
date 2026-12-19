@@ -29,6 +29,8 @@ SQLite database, no whitelist and no bans.
 
 ## Non-modular edits
 
+Only files under the Starlight License or MPL-2.0 must mark every edit, so for other files this lists the marked edits only.
+
 - [`Content.Server/Content.Server.csproj`](../../Content.Server.csproj): parses the config file at boot, as the engine does
 
 <!-- WOLFGATE-GENERATED END -->

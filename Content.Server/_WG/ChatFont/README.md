@@ -50,6 +50,8 @@ through `WGChatFontTags`, the bubble only for a speaker with a picked font.
 
 ## Non-modular edits
 
+Only files under the Starlight License or MPL-2.0 must mark every edit, so for other files this lists the marked edits only.
+
 - [`Content.Client/Chat/UI/SpeechBubble.cs`](../../../Content.Client/Chat/UI/SpeechBubble.cs)
   - the bubble's text keeps the speaker's picked font
   - the speaker's picked font

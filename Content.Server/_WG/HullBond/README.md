@@ -50,6 +50,8 @@ bolted to. The refusal is server-side, so the client may show the wrench startin
 
 ## Non-modular edits
 
+Only files under the Starlight License or MPL-2.0 must mark every edit, so for other files this lists the marked edits only.
+
 - [`Resources/Prototypes/_Mono/Entities/Clothing/AmmoLoader/ammo_loader.yml`](../../../Resources/Prototypes/_Mono/Entities/Clothing/AmmoLoader/ammo_loader.yml): an ammo loader only bolts down on its first hull
 - [`Resources/Prototypes/_Mono/Entities/Structures/Machines/ftldrive.yml`](../../../Resources/Prototypes/_Mono/Entities/Structures/Machines/ftldrive.yml): a bluespace drive only bolts down on its first hull
 - [`Resources/Prototypes/_Mono/Entities/Structures/Machines/shield_generator.yml`](../../../Resources/Prototypes/_Mono/Entities/Structures/Machines/shield_generator.yml): a shield generator only bolts down on its first hull

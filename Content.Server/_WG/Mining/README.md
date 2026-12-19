@@ -54,6 +54,8 @@ networked audio entity per cluster instead of one per rock. `GatherSoundThrottle
 
 ## Non-modular edits
 
+Only files under the Starlight License or MPL-2.0 must mark every edit, so for other files this lists the marked edits only.
+
 - [`Content.Client/_NF/Atmos/BUI/GasSaleConsoleBoundUserInterface.cs`](../../../Content.Client/_NF/Atmos/BUI/GasSaleConsoleBoundUserInterface.cs): payout currency
 - [`Content.Client/_NF/Atmos/UI/GasSaleMenu.cs`](../../../Content.Client/_NF/Atmos/UI/GasSaleMenu.cs)
   - payout currency

@@ -53,6 +53,8 @@ control, drones) never open the list. The orbit marker entity (`WGPoiSignal`) no
 
 ## Non-modular edits
 
+Only files under the Starlight License or MPL-2.0 must mark every edit, so for other files this lists the marked edits only.
+
 - [`Content.Client/Shuttles/UI/ShuttleNavControl.FarHorizons.xaml.cs`](../../../Content.Client/Shuttles/UI/ShuttleNavControl.FarHorizons.xaml.cs): what a world holds, over its name.
 - [`Content.Client/Shuttles/UI/ShuttleNavControl.xaml.cs`](../../../Content.Client/Shuttles/UI/ShuttleNavControl.xaml.cs)
   - where a click on a world began.

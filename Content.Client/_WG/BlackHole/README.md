@@ -58,6 +58,8 @@ texture is unavailable.
 
 ## Non-modular edits
 
+Only files under the Starlight License or MPL-2.0 must mark every edit, so for other files this lists the marked edits only.
+
 - [`Content.Client/_FarHorizons/StarSystem/AsteroidBeltOverlay.cs`](../../_FarHorizons/StarSystem/AsteroidBeltOverlay.cs): draw nearby bodies after the star and its background lensing.
 - [`Content.Client/_FarHorizons/StarSystem/PlanetOverlay.cs`](../../_FarHorizons/StarSystem/PlanetOverlay.cs): draw nearby bodies after the star and its background lensing.
 - [`Content.Client/_FarHorizons/StarSystem/StarOverlay.cs`](../../_FarHorizons/StarSystem/StarOverlay.cs)

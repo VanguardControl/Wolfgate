@@ -71,6 +71,8 @@ They are rendered by `make_sultan_hymn.py`, kept outside the repo with the Choir
 
 ## Non-modular edits
 
+Only files under the Starlight License or MPL-2.0 must mark every edit, so for other files this lists the marked edits only.
+
 - [`Resources/Maps/_Mono/POI/pdvhelios.yml`](../../../Resources/Maps/_Mono/POI/pdvhelios.yml): The altar of the Blessed Figure is the Sultan's altar, which sings her hymns.
 
 <!-- WOLFGATE-GENERATED END -->

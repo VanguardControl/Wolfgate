@@ -75,6 +75,8 @@ and its answer lies where it was (`WGLostWorldsScrapAnswer*`: never found any ot
 
 ## Non-modular edits
 
+Only files under the Starlight License or MPL-2.0 must mark every edit, so for other files this lists the marked edits only.
+
 - [`Resources/Prototypes/Entities/Markers/Spawners/Random/maintenance.yml`](../../../Resources/Prototypes/Entities/Markers/Spawners/Random/maintenance.yml): found records of worlds on no chart turn up in maintenance
 - [`Resources/Prototypes/Entities/Structures/Storage/filing_cabinets.yml`](../../../Resources/Prototypes/Entities/Structures/Storage/filing_cabinets.yml): now and then a found record of the lost worlds is filed among the paperwork
 

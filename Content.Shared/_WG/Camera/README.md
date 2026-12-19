@@ -36,6 +36,8 @@ rotation; `WGDefaultNorthSystem.WantsNorth` is read from a marked edit in `Share
 
 ## Non-modular edits
 
+Only files under the Starlight License or MPL-2.0 must mark every edit, so for other files this lists the marked edits only.
+
 - [`Content.Client/Camera/CameraRecoilSystem.cs`](../../../Content.Client/Camera/CameraRecoilSystem.cs): kicks move the view a short way and hard ones shake faster instead of further
 - [`Content.Shared/Movement/Systems/SharedMoverController.Input.cs`](../../Movement/Systems/SharedMoverController.Input.cs): the Default to North option faces the new grid's north
 

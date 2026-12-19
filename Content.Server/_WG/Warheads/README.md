@@ -126,6 +126,8 @@ Entry points: `WGWarheadSystem` (countdowns, detonation, arming, designer spawns
 
 ## Non-modular edits
 
+Only files under the Starlight License or MPL-2.0 must mark every edit, so for other files this lists the marked edits only.
+
 - [`Content.Server/Nuke/NukeSystem.cs`](../../Nuke/NukeSystem.cs): flash, shockwave, radiation and fallout
 - [`Resources/Prototypes/_Mono/Entities/SpaceArtillery/SpaceArtillery/Missile/Cartridge/sandbox_ammo.yml`](../../../Resources/Prototypes/_Mono/Entities/SpaceArtillery/SpaceArtillery/Missile/Cartridge/sandbox_ammo.yml): impact sets off a nuclear payload; Explosive stays for when it is shot down
 - [`Resources/Prototypes/Entities/Structures/Machines/nuke.yml`](../../../Resources/Prototypes/Entities/Structures/Machines/nuke.yml)

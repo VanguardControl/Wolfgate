@@ -146,6 +146,8 @@ the Character Creator. Their strings follow the rules in
 
 ## Non-modular edits
 
+Only files under the Starlight License or MPL-2.0 must mark every edit, so for other files this lists the marked edits only.
+
 - [`Content.Client/GameTicking/Managers/TitleWindowManager.cs`](../../../Content.Client/GameTicking/Managers/TitleWindowManager.cs): the name once, without hub tags, then the shift details
 - [`Content.Client/Lobby/LobbyState.cs`](../../../Content.Client/Lobby/LobbyState.cs)
   - hub tags left off; the title may draw as the pixel wordmark

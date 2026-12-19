@@ -91,6 +91,8 @@ costs its operation's stake.
 
 ## Non-modular edits
 
+Only files under the Starlight License or MPL-2.0 must mark every edit, so for other files this lists the marked edits only.
+
 - [`Resources/Prototypes/_Mono/Entities/Structures/Machines/uplinks.yml`](../../../Resources/Prototypes/_Mono/Entities/Structures/Machines/uplinks.yml): the uplink tab operations are called in from
 - [`Resources/Prototypes/_NF/GameRules/roundstart.yml`](../../../Resources/Prototypes/_NF/GameRules/roundstart.yml)
   - the weapons cache is now PDV's Dynasty Arms Drop operation

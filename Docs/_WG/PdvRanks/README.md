@@ -37,6 +37,8 @@ unnoticed, and the pasha ranks (Mirliva and up) are left for admin and event rol
 
 ## Non-modular edits
 
+Only files under the Starlight License or MPL-2.0 must mark every edit, so for other files this lists the marked edits only.
+
 - [`Content.Client/Lobby/UI/Loadouts/LoadoutGroupContainer.xaml.cs`](../../../Content.Client/Lobby/UI/Loadouts/LoadoutGroupContainer.xaml.cs): a loadout name may be a Fluent key
 - [`Resources/Prototypes/_Mono/Loadouts/PDV/role_loadouts_rogue.yml`](../../../Resources/Prototypes/_Mono/Loadouts/PDV/role_loadouts_rogue.yml): Ottoman chat rank ladder
 - [`Resources/Prototypes/_NF/Roles/Jobs/Pirates/pirate_captain.yml`](../../../Resources/Prototypes/_NF/Roles/Jobs/Pirates/pirate_captain.yml): the rank comes from the loadout ladder, whose default is Grand Vizier (Vzr.)

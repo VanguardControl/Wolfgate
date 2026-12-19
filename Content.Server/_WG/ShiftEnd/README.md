@@ -75,6 +75,8 @@ Entry points: `WGShiftEndSystem` (call, cancel, panel state), `WGShiftEndSystem.
 
 ## Non-modular edits
 
+Only files under the Starlight License or MPL-2.0 must mark every edit, so for other files this lists the marked edits only.
+
 - [`Content.Server/_NF/Shipyard/Systems/ShipyardSystem.cs`](../../_NF/Shipyard/Systems/ShipyardSystem.cs): the shift-end panel's shipyard sells a ship wherever it is
 
 <!-- WOLFGATE-GENERATED END -->

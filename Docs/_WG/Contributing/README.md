@@ -17,6 +17,8 @@ Contributor policies that go beyond the code rules in [`AGENTS.md`](../../../AGE
 
 ## Non-modular edits
 
+Only files under the Starlight License or MPL-2.0 must mark every edit, so for other files this lists the marked edits only.
+
 - [`.github/PULL_REQUEST_TEMPLATE.md`](../../../.github/PULL_REQUEST_TEMPLATE.md)
   - guidelines checkbox links the Wolfgate guidelines, not Monolith's devwiki
   - AI checkbox links the Wolfgate AI policy

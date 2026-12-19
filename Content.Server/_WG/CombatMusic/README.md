@@ -91,6 +91,8 @@ and add a `wgCombatTrack` prototype plus its three strings.
 
 ## Non-modular edits
 
+Only files under the Starlight License or MPL-2.0 must mark every edit, so for other files this lists the marked edits only.
+
 - [`Content.Client/Audio/ContentAudioSystem.AmbientMusic.cs`](../../../Content.Client/Audio/ContentAudioSystem.AmbientMusic.cs)
   - the next combat track once one ends
   - the character's playlist, else the faction's tracks shuffled

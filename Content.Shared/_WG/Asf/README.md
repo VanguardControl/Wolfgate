@@ -298,6 +298,8 @@ The wardrobe sprites and the seven hulls come from
 
 ## Non-modular edits
 
+Only files under the Starlight License or MPL-2.0 must mark every edit, so for other files this lists the marked edits only.
+
 - [`Content.Server/_NF/BountyContracts/BountyContractSystem.Ui.cs`](../../../Content.Server/_NF/BountyContracts/BountyContractSystem.Ui.cs)
   - whose crew can't be picked as a contract's target
   - ASF crew have a record at their station and on ships they buy, but aren't listed as targets

@@ -26,6 +26,8 @@ No character is younger than 18, whatever species they are. Some species list a 
 
 ## Non-modular edits
 
+Only files under the Starlight License or MPL-2.0 must mark every edit, so for other files this lists the marked edits only.
+
 - [`Content.Shared/Preferences/HumanoidCharacterProfile.cs`](../../Preferences/HumanoidCharacterProfile.cs)
   - a random character is never below 18
   - never below 18, whatever the species' own range says

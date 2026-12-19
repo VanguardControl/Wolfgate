@@ -38,6 +38,8 @@ speech bubble back at most 2 seconds, however long it is.
 
 ## Non-modular edits
 
+Only files under the Starlight License or MPL-2.0 must mark every edit, so for other files this lists the marked edits only.
+
 - [`Content.Client/UserInterface/Systems/Chat/ChatUIController.cs`](../../../Content.Client/UserInterface/Systems/Chat/ChatUIController.cs)
   - a long message holds the next bubble back at most a couple of seconds
   - keep the history to its cap

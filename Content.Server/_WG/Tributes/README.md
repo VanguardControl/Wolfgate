@@ -30,6 +30,8 @@ Small in-game nods to people the community wants to remember. So far, for Sir Pa
 
 ## Non-modular edits
 
+Only files under the Starlight License or MPL-2.0 must mark every edit, so for other files this lists the marked edits only.
+
 - [`Resources/Prototypes/Catalog/VendingMachines/Inventories/coffee.yml`](../../../Resources/Prototypes/Catalog/VendingMachines/Inventories/coffee.yml): Earl Grey for Sir Patrick Stewart
 
 <!-- WOLFGATE-GENERATED END -->

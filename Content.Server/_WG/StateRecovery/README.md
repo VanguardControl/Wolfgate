@@ -55,6 +55,8 @@ full state if there was nothing to remove or the previous window's purge didn't 
 
 ## Non-modular edits
 
+Only files under the Starlight License or MPL-2.0 must mark every edit, so for other files this lists the marked edits only.
+
 - [`Content.Server/Entry/EntryPoint.cs`](../../Entry/EntryPoint.cs): before game states are built
 
 <!-- WOLFGATE-GENERATED END -->

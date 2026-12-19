@@ -17,6 +17,8 @@ CASC Lightning or Hornet at the Frontier Staff Shipyard. The Roswell and Petra s
 
 ## Non-modular edits
 
+Only files under the Starlight License or MPL-2.0 must mark every edit, so for other files this lists the marked edits only.
+
 - [`Resources/Audio/_Goobstation/Weapons/Effects/nanotrasenenergyhum.ogg`](../../../Resources/Audio/_Goobstation/Weapons/Effects/nanotrasenenergyhum.ogg): Sounds for BSO weapons
 - [`Resources/Audio/_Goobstation/Weapons/Effects/nanotrasenenergyoff.ogg`](../../../Resources/Audio/_Goobstation/Weapons/Effects/nanotrasenenergyoff.ogg): Sounds for BSO weapons
 - [`Resources/Audio/_Goobstation/Weapons/Effects/nanotrasenenergyon.ogg`](../../../Resources/Audio/_Goobstation/Weapons/Effects/nanotrasenenergyon.ogg): Sounds for BSO weapons

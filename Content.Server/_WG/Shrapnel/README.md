@@ -24,6 +24,8 @@ moving ship's velocity. `ShrapnelBehaviorTest` covers the gyroscope.
 
 ## Non-modular edits
 
+Only files under the Starlight License or MPL-2.0 must mark every edit, so for other files this lists the marked edits only.
+
 - [`Resources/Prototypes/Entities/Structures/Shuttles/thrusters.yml`](../../../Resources/Prototypes/Entities/Structures/Shuttles/thrusters.yml)
   - bursts into shrapnel like a shrapnel grenade instead of exploding
   - no blast, the destructible's ShrapnelBehavior replaces it

@@ -77,6 +77,8 @@ Entry points: `WGChatFiltersUIController` (`Apply`, `SetQuick`, `AddTerm`, `Remo
 
 ## Non-modular edits
 
+Only files under the Starlight License or MPL-2.0 must mark every edit, so for other files this lists the marked edits only.
+
 - [`Content.Client/Options/UI/Tabs/AccessibilityTab.xaml.cs`](../../../Content.Client/Options/UI/Tabs/AccessibilityTab.xaml.cs): the quick filters in the chat's filter popup replace it
 - [`Content.Client/UserInterface/Systems/Chat/ChatUIController.cs`](../../../Content.Client/UserInterface/Systems/Chat/ChatUIController.cs)
   - the chat filters read the character themselves; the keyword auto-fill is off

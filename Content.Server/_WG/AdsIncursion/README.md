@@ -175,6 +175,8 @@ challenge [q r] | dreadnought | pause | resume | clear`, and see every campaign 
 
 ## Non-modular edits
 
+Only files under the Starlight License or MPL-2.0 must mark every edit, so for other files this lists the marked edits only.
+
 - [`Resources/Prototypes/_Mono/Guidebook/factions.yml`](../../../Resources/Prototypes/_Mono/Guidebook/factions.yml)
 
 <!-- WOLFGATE-GENERATED END -->

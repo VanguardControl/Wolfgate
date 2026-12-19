@@ -63,6 +63,8 @@ loadouts has to be carried over to `LoadoutCatalog` by hand.
 
 ## Non-modular edits
 
+Only files under the Starlight License or MPL-2.0 must mark every edit, so for other files this lists the marked edits only.
+
 - [`Content.Client/Lobby/UI/HumanoidProfileEditor.xaml.cs`](../../Lobby/UI/HumanoidProfileEditor.xaml.cs): the editor opens the Wolfgate loadout window in place of the stock one
 - [`Resources/Prototypes/_Mono/Loadouts/gun.yml`](../../../Resources/Prototypes/_Mono/Loadouts/gun.yml): the mercenary Iroh costs 30000 instead of 100000
 

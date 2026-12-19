@@ -59,6 +59,8 @@ which plays the track from the item at its place on the timeline.
 
 ## Non-modular edits
 
+Only files under the Starlight License or MPL-2.0 must mark every edit, so for other files this lists the marked edits only.
+
 - [`Resources/Prototypes/_NF/Catalog/VendingMachines/Inventories/autotunevend.yml`](../../../Resources/Prototypes/_NF/Catalog/VendingMachines/Inventories/autotunevend.yml): sold beside the instruments
 - [`Resources/Prototypes/_NF/Loadouts/contractor_loadout_groups.yml`](../../../Resources/Prototypes/_NF/Loadouts/contractor_loadout_groups.yml): portable internet speaker.
 

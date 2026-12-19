@@ -37,6 +37,8 @@ marked call in `SharedMindSystem.OnExamined` adds the line from `SharedMindSyste
 
 ## Non-modular edits
 
+Only files under the Starlight License or MPL-2.0 must mark every edit, so for other files this lists the marked edits only.
+
 - [`Content.Client/SSDIndicator/SSDIndicatorSystem.cs`](../../../Content.Client/SSDIndicator/SSDIndicatorSystem.cs): bodies that died while SSD keep the icon
 - [`Content.Shared/Mind/SharedMindSystem.cs`](../../../Content.Shared/Mind/SharedMindSystem.cs): roughly how long a living SSD body has been away (#1321)
 

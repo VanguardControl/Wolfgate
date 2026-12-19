@@ -75,6 +75,8 @@ links, hand-on, the merge) and the marked edits in `SharedShipRepairSystem.Tool`
 
 ## Non-modular edits
 
+Only files under the Starlight License or MPL-2.0 must mark every edit, so for other files this lists the marked edits only.
+
 - [`Content.Client/_Mono/ShipRepair/ShipRepairSystem.Ghosts.cs`](../../../Content.Client/_Mono/ShipRepair/ShipRepairSystem.Ghosts.cs)
   - tells a gun lying loose aboard from one in place
   - a gun lying loose aboard can be rebuilt, so it gets a ghost

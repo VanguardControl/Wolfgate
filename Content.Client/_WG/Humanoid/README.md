@@ -62,6 +62,8 @@ and under the uniform, one per character. Each species that can wear them maps t
 
 ## Non-modular edits
 
+Only files under the Starlight License or MPL-2.0 must mark every edit, so for other files this lists the marked edits only.
+
 - [`Content.Client/Clickable/ClickMapManager.cs`](../../Clickable/ClickMapManager.cs)
   - memo for HasOpaquePixels, since a frame's emptiness never changes once loaded.
   - opaque frame check for the character creator

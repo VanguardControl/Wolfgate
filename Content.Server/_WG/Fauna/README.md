@@ -863,6 +863,8 @@ Fauna uses the Malo skin for its Lurker and the original Lurker sheet for its sp
 
 ## Non-modular edits
 
+Only files under the Starlight License or MPL-2.0 must mark every edit, so for other files this lists the marked edits only.
+
 - [`Content.Client/Weapons/Melee/MeleeWeaponSystem.Effects.cs`](../../../Content.Client/Weapons/Melee/MeleeWeaponSystem.Effects.cs): the user can be deleted or leave PVS mid-swing
 - [`Content.Server/NPC/Systems/NPCUtilitySystem.cs`](../../NPC/Systems/NPCUtilitySystem.cs): fauna pick items their corpse eater accepts, such as ore
 - [`Content.Shared/Abilities/Goliath/GoliathTentacleSystem.cs`](../../../Content.Shared/Abilities/Goliath/GoliathTentacleSystem.cs): honour ExtraSpawns and offset diagonals by a whole tile

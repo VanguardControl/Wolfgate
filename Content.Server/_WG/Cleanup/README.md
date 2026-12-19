@@ -89,6 +89,8 @@ the ramming was, wherever the ship is by then.
 
 ## Non-modular edits
 
+Only files under the Starlight License or MPL-2.0 must mark every edit, so for other files this lists the marked edits only.
+
 - [`Content.Server/_Mono/Cleanup/BaseCleanupSystem.cs`](../../_Mono/Cleanup/BaseCleanupSystem.cs)
   - an interval cvar of zero or less turns this system's passes off
   - the time this pass stands for, whatever the cvar does meanwhile

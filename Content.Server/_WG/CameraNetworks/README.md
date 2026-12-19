@@ -16,6 +16,8 @@ anywhere in range.
 
 ## Non-modular edits
 
+Only files under the Starlight License or MPL-2.0 must mark every edit, so for other files this lists the marked edits only.
+
 - [`Content.Server/SurveillanceCamera/Systems/SurveillanceCameraRouterSystem.cs`](../../SurveillanceCamera/Systems/SurveillanceCameraRouterSystem.cs): a local router hides its subnet from monitors on other grids
 - [`Resources/Prototypes/_Mono/Entities/Structures/Machines/Computers/surveillance_camera_routers.yml`](../../../Resources/Prototypes/_Mono/Entities/Structures/Machines/Computers/surveillance_camera_routers.yml): only monitors on this grid see the subnet
 

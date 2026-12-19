@@ -1924,6 +1924,8 @@ See the [DS13 sprite credits](../../../Content.Server/_WG/Remade/README.md#ds13-
 
 ## Non-modular edits
 
+Only files under the Starlight License or MPL-2.0 must mark every edit, so for other files this lists the marked edits only.
+
 - [`Resources/Audio/_CP14/Effects/attributions.yml`](../../../Resources/Audio/_CP14/Effects/attributions.yml): ported from CrystallEdge
 - [`Resources/Audio/_CP14/Effects/bone_crush1.ogg`](../../../Resources/Audio/_CP14/Effects/bone_crush1.ogg): Bone crack sound, ported from CrystallEdge.
 - [`Resources/Audio/_CP14/Effects/bone_crush2.ogg`](../../../Resources/Audio/_CP14/Effects/bone_crush2.ogg): Bone crack sound, ported from CrystallEdge.

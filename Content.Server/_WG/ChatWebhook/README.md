@@ -23,6 +23,8 @@ Entry points: `ChatWebhookSystem`, which listens for `ChatWebhookEvent`, raised 
 
 ## Non-modular edits
 
+Only files under the Starlight License or MPL-2.0 must mark every edit, so for other files this lists the marked edits only.
+
 - [`Content.Server/Chat/Systems/ChatSystem.cs`](../../Chat/Systems/ChatSystem.cs): one-way Discord webhook copy
 
 <!-- WOLFGATE-GENERATED END -->

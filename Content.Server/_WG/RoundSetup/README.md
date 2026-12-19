@@ -230,6 +230,8 @@ When a Ship crew's leader picks a vessel, its hull file starts parsing off the m
 
 ## Non-modular edits
 
+Only files under the Starlight License or MPL-2.0 must mark every edit, so for other files this lists the marked edits only.
+
 - [`Content.Client/Lobby/LobbyState.cs`](../../../Content.Client/Lobby/LobbyState.cs)
   - the normal jobs picker is managed by the Round Setup lobby partial
   - the preparation header supplies its own lobby context

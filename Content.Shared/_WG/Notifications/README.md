@@ -42,6 +42,8 @@ which listens to `GhostSystem.GhostRoleCountUpdated`.
 
 ## Non-modular edits
 
+Only files under the Starlight License or MPL-2.0 must mark every edit, so for other files this lists the marked edits only.
+
 - [`Content.Client/GameTicking/Managers/ClientGameTicker.cs`](../../../Content.Client/GameTicking/Managers/ClientGameTicker.cs): the player can turn this window flash off
 - [`Content.Client/UserInterface/Systems/Bwoink/AHelpUIController.cs`](../../../Content.Client/UserInterface/Systems/Bwoink/AHelpUIController.cs): the player can turn this window flash off
 - [`Content.Client/UserInterface/Systems/Chat/ChatUIController.cs`](../../../Content.Client/UserInterface/Systems/Chat/ChatUIController.cs)

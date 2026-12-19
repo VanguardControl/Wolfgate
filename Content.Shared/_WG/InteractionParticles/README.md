@@ -61,6 +61,8 @@ come from the ES spark system already under `Content.Shared/_ES/Sparks`; `ESSpar
 
 ## Non-modular edits
 
+Only files under the Starlight License or MPL-2.0 must mark every edit, so for other files this lists the marked edits only.
+
 - [`Content.Client/Doors/DoorSystem.cs`](../../../Content.Client/Doors/DoorSystem.cs)
   - settle on the final sprite once the open/close animation finishes
   - only stop animations that belong to another state

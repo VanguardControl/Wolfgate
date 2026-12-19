@@ -51,6 +51,8 @@ The extras (`loot.yml`, written by hand; art from `port_fishing_loot.py`) are a 
 
 ## Non-modular edits
 
+Only files under the Starlight License or MPL-2.0 must mark every edit, so for other files this lists the marked edits only.
+
 - [`Resources/ServerInfo/Guidebook/Service/Chef.xml`](../../../Resources/ServerInfo/Guidebook/Service/Chef.xml): link the fishing guide
 
 <!-- WOLFGATE-GENERATED END -->

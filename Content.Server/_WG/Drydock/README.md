@@ -422,6 +422,8 @@ keeps each ship's quote for 10 s while its damage stays the same. With no Anvilh
 
 ## Non-modular edits
 
+Only files under the Starlight License or MPL-2.0 must mark every edit, so for other files this lists the marked edits only.
+
 - [`Content.Client/_Mono/NaniteOverlay/NaniteOverlaySystem.cs`](../../../Content.Client/_Mono/NaniteOverlay/NaniteOverlaySystem.cs)
   - a repaired entity drops out of the query, so its tint is undone here
   - the condition was inverted, so a repaired entity kept its damage tint

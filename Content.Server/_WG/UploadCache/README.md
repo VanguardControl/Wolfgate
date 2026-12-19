@@ -42,6 +42,8 @@ engine's channel.
 
 ## Non-modular edits
 
+Only files under the Starlight License or MPL-2.0 must mark every edit, so for other files this lists the marked edits only.
+
 - [`Content.Client/IoC/ClientContentIoC.cs`](../../../Content.Client/IoC/ClientContentIoC.cs): keeps shared files on disk across joins
 - [`Content.Shared/Content.Shared.csproj`](../../../Content.Shared/Content.Shared.csproj): hashes shared files; the sandbox allows it, the engine ships it, Robust.Shared keeps it compile-private
 

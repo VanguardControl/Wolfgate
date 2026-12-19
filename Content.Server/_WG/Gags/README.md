@@ -74,6 +74,8 @@ MeridianClothing module is where the recolourable items come from.
 
 ## Non-modular edits
 
+Only files under the Starlight License or MPL-2.0 must mark every edit, so for other files this lists the marked edits only.
+
 - [`Content.Client/Lobby/LobbyUIController.cs`](../../../Content.Client/Lobby/LobbyUIController.cs): picked colours on the preview
 - [`Content.Client/Lobby/UI/HumanoidProfileEditor.xaml.cs`](../../../Content.Client/Lobby/UI/HumanoidProfileEditor.xaml.cs): colours picked for a recolourable item
 - [`Content.Client/VendingMachines/UI/VendingMachineMenu.xaml`](../../../Content.Client/VendingMachines/UI/VendingMachineMenu.xaml)

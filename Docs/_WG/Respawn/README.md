@@ -25,6 +25,8 @@ left in a popup.
 
 ## Non-modular edits
 
+Only files under the Starlight License or MPL-2.0 must mark every edit, so for other files this lists the marked edits only.
+
 - [`Content.Client/_Corvax/Respawn/RespawnSystem.cs`](../../../Content.Client/_Corvax/Respawn/RespawnSystem.cs)
   - the server forgets every timer here
   - last round's timer is not shown in the new one

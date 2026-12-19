@@ -52,6 +52,8 @@ the do-after (#1068).
 
 ## Non-modular edits
 
+Only files under the Starlight License or MPL-2.0 must mark every edit, so for other files this lists the marked edits only.
+
 - [`Content.Server/_Mono/CorticalBorer/CorticalBorerSystem.Abilities.cs`](../../_Mono/CorticalBorer/CorticalBorerSystem.Abilities.cs)
   - consent to infest
   - players can refuse borers in the consent menu
