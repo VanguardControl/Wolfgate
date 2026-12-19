@@ -171,14 +171,20 @@ described where they land.
 
 ## Files
 
+### Server
+
+- [`Content.Server/_WG/Guidebook/ServerDbBase.Guidebook.cs`](ServerDbBase.Guidebook.cs)
+- [`Content.Server/_WG/Guidebook/ServerDbManager.Guidebook.cs`](ServerDbManager.Guidebook.cs)
+- [`Content.Server/_WG/Guidebook/WGGuidebookDbRecords.cs`](WGGuidebookDbRecords.cs)
+
 ### Shared
 
-- [`Content.Shared/_WG/Guidebook/GuideEntry.Guidebook.cs`](GuideEntry.Guidebook.cs)
-- [`Content.Shared/_WG/Guidebook/WGGuidebookCVars.cs`](WGGuidebookCVars.cs)
-- [`Content.Shared/_WG/Guidebook/WGGuidebookKeys.cs`](WGGuidebookKeys.cs)
-- [`Content.Shared/_WG/Guidebook/WGGuidebookSettingsCVars.cs`](WGGuidebookSettingsCVars.cs)
-- [`Content.Shared/_WG/Guidebook/WGGuideChecklistPrototype.cs`](WGGuideChecklistPrototype.cs)
-- [`Content.Shared/_WG/Guidebook/WGGuideLayoutPrototype.cs`](WGGuideLayoutPrototype.cs)
+- [`Content.Shared/_WG/Guidebook/GuideEntry.Guidebook.cs`](../../../Content.Shared/_WG/Guidebook/GuideEntry.Guidebook.cs)
+- [`Content.Shared/_WG/Guidebook/WGGuidebookCVars.cs`](../../../Content.Shared/_WG/Guidebook/WGGuidebookCVars.cs)
+- [`Content.Shared/_WG/Guidebook/WGGuidebookKeys.cs`](../../../Content.Shared/_WG/Guidebook/WGGuidebookKeys.cs)
+- [`Content.Shared/_WG/Guidebook/WGGuidebookSettingsCVars.cs`](../../../Content.Shared/_WG/Guidebook/WGGuidebookSettingsCVars.cs)
+- [`Content.Shared/_WG/Guidebook/WGGuideChecklistPrototype.cs`](../../../Content.Shared/_WG/Guidebook/WGGuideChecklistPrototype.cs)
+- [`Content.Shared/_WG/Guidebook/WGGuideLayoutPrototype.cs`](../../../Content.Shared/_WG/Guidebook/WGGuideLayoutPrototype.cs)
 
 ### Client
 
@@ -222,6 +228,7 @@ described where they land.
 ### Integration tests
 
 - [`Content.IntegrationTests/Tests/_WG/Guidebook/WGGuidebookCoreTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Guidebook/WGGuidebookCoreTest.cs)
+- [`Content.IntegrationTests/Tests/_WG/Guidebook/WGGuidebookDbTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Guidebook/WGGuidebookDbTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Guidebook/WGGuidebookLayoutTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Guidebook/WGGuidebookLayoutTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Guidebook/WGGuidebookLinksTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Guidebook/WGGuidebookLinksTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Guidebook/WGGuidebookSearchTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Guidebook/WGGuidebookSearchTest.cs)
@@ -267,6 +274,10 @@ described where they land.
   - toggles the Wolfgate window when it is the one in use
   - opens the Wolfgate window when it is the one in use
   - closes the Wolfgate window when it is the one in use
+- [`Content.Server.Database/Model.cs`](../../../Content.Server.Database/Model.cs)
+  - players' guidebook settings, page totals, ratings and suggested page edits
+  - one row per player, per day and page, per day and term, and per player and page
+- [`Content.Shared/Administration/AdminFlags.cs`](../../../Content.Shared/Administration/AdminFlags.cs): guidebook editor flag
 - [`Resources/keybinds.yml`](../../../Resources/keybinds.yml): guide for the hovered or held thing, beside F1 for admin help
 
 <!-- WOLFGATE-GENERATED END -->
