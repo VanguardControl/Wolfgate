@@ -384,7 +384,8 @@ public sealed class DirectorBehaviourTest
             director.Phase = WGRemadeDirectorPhase.Stalk;
             director.PhaseEnd = server.ResolveDependency<IGameTiming>().CurTime;
         });
-        await RunUntil(pair, () => director.Horde.Count >= 4, 10);
+        // Three come for someone alone at the Harvest.
+        await RunUntil(pair, () => director.Horde.Count >= 3, 10);
         var used = new HashSet<EntityUid>();
         var wave = new List<EntityUid>();
         EntityUid NearestVent(EntityUid remade) => vents.MinBy(vent => (transforms.GetWorldPosition(vent) - transforms.GetWorldPosition(remade)).LengthSquared())!;
@@ -404,7 +405,7 @@ public sealed class DirectorBehaviourTest
 
         await server.WaitAssertion(() =>
         {
-            Assert.That(director.Horde.Count, Is.GreaterThanOrEqualTo(4), $"the wave was too small to split. It set out as: {string.Join("; ", wave.Select(remade => entMan.Deleted(remade) ? $"{remade} deleted" : $"{entMan.ToPrettyString(remade)} {Describe(pair, remade)}"))}.");
+            Assert.That(director.Horde.Count, Is.GreaterThanOrEqualTo(3), $"the wave was too small to split. It set out as: {string.Join("; ", wave.Select(remade => entMan.Deleted(remade) ? $"{remade} deleted" : $"{entMan.ToPrettyString(remade)} {Describe(pair, remade)}"))}.");
             foreach (var remade in director.Horde)
             {
                 if (entMan.GetComponent<WGRemadeBehaviourComponent>(remade).ArrivalVent is { } exit)
