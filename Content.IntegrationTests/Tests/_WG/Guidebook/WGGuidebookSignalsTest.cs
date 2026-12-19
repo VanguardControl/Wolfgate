@@ -1,7 +1,6 @@
 #nullable enable
 using System.Collections.Generic;
 using System.Linq;
-using Content.Client._WG.Guidebook.Signals;
 using Content.Client._WG.Guidebook.UI;
 using Content.Server._WG.Guidebook;
 using Content.Server._WG.Guidebook.Signals;
@@ -10,6 +9,7 @@ using Content.Shared._WG.Guidebook.Signals;
 using Content.Shared.Guidebook;
 using Robust.Shared.Network;
 using Robust.Shared.Prototypes;
+using WGGuideDwellClock = Content.Client._WG.Guidebook.Signals.WGGuideDwellClock;
 
 namespace Content.IntegrationTests.Tests._WG.Guidebook;
 
