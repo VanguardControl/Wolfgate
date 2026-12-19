@@ -30,7 +30,10 @@ public sealed class WGGuideSearchDoc
     /// <summary>Each heading's plain text, lowercased, in page order.</summary>
     public readonly string[] HeadingLower;
 
-    /// <summary>Where each heading starts in <see cref="BodyLower"/>, for finding the heading above a body match.</summary>
+    /// <summary>
+    /// Where each heading starts in <see cref="BodyLower"/>, for finding the heading above a body match. Past the end
+    /// for every heading when the page's text couldn't be cut at its heading lines.
+    /// </summary>
     public readonly int[] HeadingAt;
 
     public readonly List<string> Keywords;
@@ -73,20 +76,11 @@ public sealed class WGGuideSearchDoc
             return;
         }
 
-        // The page couldn't be cut at its headings: take the first place each one's text shows up after the last.
-        var cursor = 0;
-        for (var i = 0; i < headings.Count; i++)
+        // The page couldn't be cut at its headings. No heading is placed, so a body match opens the page at its top
+        // and never under a heading guessed from where its words show up.
+        for (var i = 0; i < HeadingAt.Length; i++)
         {
-            var text = HeadingLower[i];
-            var at = text.Length == 0 ? -1 : BodyLower.IndexOf(text, cursor, StringComparison.Ordinal);
-            if (at < 0)
-            {
-                HeadingAt[i] = cursor;
-                continue;
-            }
-
-            HeadingAt[i] = at;
-            cursor = at + text.Length;
+            HeadingAt[i] = int.MaxValue;
         }
     }
 
