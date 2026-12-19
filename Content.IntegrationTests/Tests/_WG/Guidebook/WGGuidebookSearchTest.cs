@@ -83,10 +83,21 @@ public sealed class WGGuidebookSearchTest
         const string examples = "Write \\[textlink=\"the glossary\" link=\"WGGlossary\"] or \\<GuideEntityEmbed Entity=\"Wrench\"/\\>, " +
                                 "then see [textlink=\"the bank\" link=\"Bank\"].";
 
+        // The page parser takes its escapes out before rich text reads the rest, so \\[ is an escaped bracket too.
+        const string twice = "\\\\[textlink=\"x\" link=\"Bank\"]";
+
+        // The labels the parser draws for that page: the first "## Tools" has none.
+        var labels = new List<(int Level, string Text)> { (1, "Actual"), (2, "Tools"), (3, "After") };
+
         Assert.Multiple(() =>
         {
             Assert.That(headings.Select(h => h.Slug), Is.EqualTo(new[] { "actual", "tools", "tools-2", "after" }));
             Assert.That(headings.Select(h => h.Drawn), Is.EqualTo(new[] { true, false, true, true }));
+            Assert.That(WGGuidePageText.PairHeadings(headings, labels), Is.EqualTo(new[] { 0, -1, 1, 2 }),
+                "tools-2 has no label to scroll to.");
+
+            Assert.That(WGGuidePageText.Links(twice), Is.Empty);
+            Assert.That(WGGuidePageText.Plain(twice), Is.EqualTo("[textlink=\"x\" link=\"Bank\"]"));
 
             Assert.That(WGGuidePageText.Links(examples).Select(l => l.Target), Is.EqualTo(new[] { "Bank" }));
             Assert.That(WGGuidePageText.Embeds(examples), Is.Empty);
