@@ -32,6 +32,12 @@ The hooks for the SSymphony panel. It is the one module outside `_WG`: its files
   (tick times, entities, memory, network) and how long ago the last tick ran, and `GET /symphony/perf/detail` the tables
   of what the time and the entities go to. Neither waits for the main thread, so both answer during a stall. Laid out
   in the [PerfProbe module](../_WG/PerfProbe/README.md).
+- Guidebook edits (contract version 27): `GET /symphony/guidebook/revisions?status=&page=&limit=` lists suggested page
+  edits; `GET /symphony/guidebook/revision?id=N` answers one with its text and whether its page changed since it was
+  written; `POST /symphony/guidebook/decide` `{ "id", "approve", "reviewer", "reviewer_user_id"?, "note"? }` approves or
+  rejects one the way a reviewer in game does (409 `busy`, `stale` or `wrong_status`); `POST /symphony/guidebook/merged`
+  `{ "ids", "actor"? }` marks edits as merged into the repository; `GET /symphony/guidebook/live` answers the edits being
+  served, with their text and authors, for the bot that builds the pull request.
 - Guidebook (contract version 27; 26 is the mentor roster on the Mentor pull requests), all GET and read-only: `/symphony/guidebook/stats?from=YYYY-MM-DD&to=YYYY-MM-DD&page=Id`
   answers each page's views, unique players and reading seconds per UTC day (`page` optional);
   `/symphony/guidebook/ratings?page=Id` answers Yes and No votes per page and text hash, with the No reasons counted
@@ -70,6 +76,7 @@ ticket table, the feedback table, the census tables, the guidebook tables or any
 - [`Content.Server/Symphony/SymphonyCommandsSystem.cs`](SymphonyCommandsSystem.cs)
 - [`Content.Server/Symphony/SymphonyCVarsSystem.cs`](SymphonyCVarsSystem.cs)
 - [`Content.Server/Symphony/SymphonyFeedbackSystem.cs`](SymphonyFeedbackSystem.cs)
+- [`Content.Server/Symphony/SymphonyGuidebookEditsSystem.cs`](SymphonyGuidebookEditsSystem.cs)
 - [`Content.Server/Symphony/SymphonyGuidebookSystem.cs`](SymphonyGuidebookSystem.cs)
 - [`Content.Server/Symphony/SymphonyHubSystem.cs`](SymphonyHubSystem.cs)
 - [`Content.Server/Symphony/SymphonyInvestigateSystem.cs`](SymphonyInvestigateSystem.cs)
