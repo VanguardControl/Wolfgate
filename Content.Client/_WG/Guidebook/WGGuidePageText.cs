@@ -17,14 +17,19 @@ public sealed record WGGuideLink(string Target, string Text, bool Lore);
 public static class WGGuidePageText
 {
     // An opener after an odd run of backslashes is escaped: text the page shows, such as an example, and not a tag.
+    // A page is read in two stages. The page parser takes comments, tags and its own escapes (PageEscape) first; what
+    // is left of a paragraph is rich text, which reads its backslashes again. So tags in angle brackets are matched in
+    // the page as written, and links and other bracket tags only after UnescapePage.
     private const string Unescaped = @"(?<=(?<!\\)(?:\\\\)*)";
+
+    private static readonly Regex PageEscape = new(@"\\([<>\\\-="" nt])");
 
     private static readonly Regex Comment = new(Unescaped + "<!--.*?-->", RegexOptions.Singleline);
     private static readonly Regex Heading = new(@"^[ \t]*(#{1,3})[ \t]*([^\r\n]+)", RegexOptions.Multiline);
     private static readonly Regex Link = new(Unescaped + "\\[(textlink|lorelink)\\s*=\\s*\"([^\"]*)\"[^\\]]*?\\blink\\s*=\\s*\"([^\"]+)\"[^\\]]*\\]");
     private static readonly Regex Embed = new(Unescaped + "<\\s*GuideEntityEmbed\\b[^>]*?\\bEntity\\s*=\\s*\"([^\"]+)\"");
     private static readonly Regex XmlTag = new(Unescaped + "<[^<>]*>");
-    private static readonly Regex MarkupTag = new(@"(?<!\\)\[/?[A-Za-z][^\[\]]*\]");
+    private static readonly Regex MarkupTag = new(Unescaped + @"\[/?[A-Za-z][^\[\]]*\]");
     private static readonly Regex LineMarks = new(@"^[ \t]*(#{1,3}|-{1,2})[ \t]*", RegexOptions.Multiline);
     private static readonly Regex Escape = new(@"\\(.)");
     private static readonly Regex Spaces = new(@"\s+");
@@ -106,7 +111,7 @@ public static class WGGuidePageText
     public static List<WGGuideLink> Links(string text)
     {
         var links = new List<WGGuideLink>();
-        foreach (Match match in Link.Matches(StripComments(text)))
+        foreach (Match match in Link.Matches(UnescapePage(StripComments(text))))
         {
             links.Add(new WGGuideLink(match.Groups[3].Value, match.Groups[2].Value, match.Groups[1].Value == "lorelink"));
         }
@@ -133,12 +138,55 @@ public static class WGGuidePageText
     public static string Plain(string text)
     {
         var plain = StripComments(text);
-        plain = Link.Replace(plain, match => match.Groups[2].Value);
         plain = XmlTag.Replace(plain, " ");
+        plain = UnescapePage(plain);
+        plain = Link.Replace(plain, match => match.Groups[2].Value);
         plain = MarkupTag.Replace(plain, string.Empty);
         plain = LineMarks.Replace(plain, string.Empty);
         plain = Escape.Replace(plain, match => match.Groups[1].Value);
         return Spaces.Replace(plain, " ").Trim();
+    }
+
+    /// <summary>
+    /// Which drawn heading label each heading owns: for every heading, an index into <paramref name="labels"/> (the
+    /// level and plain text of each label the page parser drew, in page order), or -1. An undrawn heading gets none,
+    /// and takes none from a later heading with the same text.
+    /// </summary>
+    public static int[] PairHeadings(IReadOnlyList<WGGuideHeading> headings, IReadOnlyList<(int Level, string Text)> labels)
+    {
+        var pairs = new int[headings.Count];
+        var next = 0;
+        for (var i = 0; i < headings.Count; i++)
+        {
+            pairs[i] = -1;
+            if (!headings[i].Drawn)
+                continue;
+
+            var level = Math.Clamp(headings[i].Level, 1, 3);
+            var text = Plain(headings[i].Text);
+            for (var j = next; j < labels.Count; j++)
+            {
+                if (labels[j].Level != level || labels[j].Text != text)
+                    continue;
+
+                pairs[i] = j;
+                next = j + 1;
+                break;
+            }
+        }
+
+        return pairs;
+    }
+
+    /// <summary>The text with the page parser's own escapes taken out, as rich text then reads it.</summary>
+    private static string UnescapePage(string text)
+    {
+        return PageEscape.Replace(text, match => match.Value[1] switch
+        {
+            'n' => "\n",
+            't' => "\t",
+            var c => c.ToString(),
+        });
     }
 
     /// <summary>
