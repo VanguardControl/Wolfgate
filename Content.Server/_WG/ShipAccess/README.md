@@ -211,8 +211,6 @@ shut out of a helm that ended up on a broken-off section.
 
 ## Non-modular edits
 
-Only files under the Starlight License or MPL-2.0 must mark every edit, so for other files this lists the marked edits only.
-
 - [`Content.Client/Shuttles/BUI/ShuttleConsoleBoundUserInterface.cs`](../../../Content.Client/Shuttles/BUI/ShuttleConsoleBoundUserInterface.cs)
 - [`Content.Client/Shuttles/UI/ShuttleConsoleWindow.xaml`](../../../Content.Client/Shuttles/UI/ShuttleConsoleWindow.xaml)
   - xmlns:access for the access tab

@@ -114,8 +114,6 @@ PDA state is empty because a normal screen update can be visible to nearby playe
 
 ## Non-modular edits
 
-Only files under the Starlight License or MPL-2.0 must mark every edit, so for other files this lists the marked edits only.
-
 - [`Content.Server/_NF/Bank/BankSystem.cs`](../../_NF/Bank/BankSystem.cs)
   - keep signed contracts covered until the bank releases their holds
   - reserved funds remain in the account

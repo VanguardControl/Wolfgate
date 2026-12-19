@@ -1,7 +1,7 @@
 <!-- WOLFGATE(Branding) START: rebrand from Monolith to Wolfgate -->
 <p align="center"><img alt="Wolfgate" width="800" height="266" src="Resources/Textures/_WG/Branding/Logo/logo.png" /></p>
 
-Wolfgate is an independent project that began from the code of [Monolith](https://github.com/Monolith-Station/Monolith), itself a fork of [Frontier Station 14](https://github.com/new-frontiers-14/frontier-station-14), and no longer follows it. It runs on the [Robust Toolbox](https://github.com/space-wizards/RobustToolbox) engine written in C#.
+Wolfgate is an independent project that began from the code of [Monolith](https://github.com/Monolith-Station/Monolith), itself a fork of [Frontier Station 14](https://github.com/new-frontiers-14/frontier-station-14). It runs on the [Robust Toolbox](https://github.com/space-wizards/RobustToolbox) engine written in C#.
 
 This is the primary repo for Wolfgate.
 

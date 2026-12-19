@@ -26,8 +26,6 @@ character selections one at a time in the order they were asked for, from `Serve
 
 ## Non-modular edits
 
-Only files under the Starlight License or MPL-2.0 must mark every edit, so for other files this lists the marked edits only.
-
 - [`Content.Server/Database/ServerDbManager.cs`](../../Database/ServerDbManager.cs)
   - a selection stays in order with a slot deletion, which also writes the selection
   - overlapping saves of one player collide on the unique trait index

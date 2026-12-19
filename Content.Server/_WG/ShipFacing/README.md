@@ -58,8 +58,6 @@ Starsector, and the cursor marks a fixed point. Let go, they swing back to the s
 
 ## Non-modular edits
 
-Only files under the Starlight License or MPL-2.0 must mark every edit, so for other files this lists the marked edits only.
-
 - [`Content.Client/Eye/EyeLerpingSystem.cs`](../../../Content.Client/Eye/EyeLerpingSystem.cs): the camera stands still while the pilot steers by the cursor
 - [`Content.Client/Options/UI/Tabs/KeyRebindTab.xaml.cs`](../../../Content.Client/Options/UI/Tabs/KeyRebindTab.xaml.cs): turn toward the cursor
 - [`Content.Client/Shuttles/Systems/ShuttleConsoleSystem.cs`](../../../Content.Client/Shuttles/Systems/ShuttleConsoleSystem.cs): the facing key works while piloting

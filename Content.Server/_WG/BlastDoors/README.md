@@ -33,8 +33,6 @@ linked to one button end up in step.
 
 ## Non-modular edits
 
-Only files under the Starlight License or MPL-2.0 must mark every edit, so for other files this lists the marked edits only.
-
 - [`Content.Server/DeviceLinking/Systems/DoorSignalControlSystem.cs`](../../DeviceLinking/Systems/DoorSignalControlSystem.cs)
   - a door still trying to close stays open
   - a blast door that is blocked keeps trying, or it falls out of step with the rest

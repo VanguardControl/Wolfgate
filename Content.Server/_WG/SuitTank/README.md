@@ -51,8 +51,6 @@ Entry points: `WGSuitTankStorageComponent` (marks a suit whose `Storage` feeds i
 
 ## Non-modular edits
 
-Only files under the Starlight License or MPL-2.0 must mark every edit, so for other files this lists the marked edits only.
-
 - [`Content.Server/Atmos/EntitySystems/GasTankSystem.cs`](../../Atmos/EntitySystems/GasTankSystem.cs): a tank in the user's worn suit stays connected
 - [`Content.Shared/Atmos/EntitySystems/SharedGasTankSystem.cs`](../../../Content.Shared/Atmos/EntitySystems/SharedGasTankSystem.cs)
   - a hardsuit's built-in tank has no connect delay, and connected never

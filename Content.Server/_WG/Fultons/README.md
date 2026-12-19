@@ -36,8 +36,6 @@ to send casualties and prisoners to a linked beacon, mostly from planets.
 
 ## Non-modular edits
 
-Only files under the Starlight License or MPL-2.0 must mark every edit, so for other files this lists the marked edits only.
-
 - [`Content.Server/Salvage/FultonSystem.cs`](../../Salvage/FultonSystem.cs): a person who came to stays; one held by someone is let go first
 - [`Content.Shared/Salvage/Fulton/SharedFultonSystem.cs`](../../../Content.Shared/Salvage/Fulton/SharedFultonSystem.cs)
   - only helpless people go up, and the refusals went to the fulton rather than its user

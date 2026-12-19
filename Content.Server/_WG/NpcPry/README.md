@@ -23,8 +23,6 @@ pried, bumped or clicked open, such as blast doors, are routed round for numobs 
 
 ## Non-modular edits
 
-Only files under the Starlight License or MPL-2.0 must mark every edit, so for other files this lists the marked edits only.
-
 - [`Content.Server/NPC/Systems/NPCSteeringSystem.Obstacles.cs`](../../NPC/Systems/NPCSteeringSystem.Obstacles.cs): give up on a door that keeps failing instead of retrying every tick
 - [`Content.Shared/Prying/Systems/PryingSystem.cs`](../../../Content.Shared/Prying/Systems/PryingSystem.cs): NPCs retry doors often; only log pries by players
 

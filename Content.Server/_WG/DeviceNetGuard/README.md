@@ -38,8 +38,6 @@ along a chain of alarms, and the relaying stops. A runaway backlog is dropped on
 
 ## Non-modular edits
 
-Only files under the Starlight License or MPL-2.0 must mark every edit, so for other files this lists the marked edits only.
-
 - [`Content.Server/Atmos/Monitor/Systems/AirAlarmSystem.cs`](../../Atmos/Monitor/Systems/AirAlarmSystem.cs)
   - a relayed mode keeps the stamp of the alarm that set it
   - a mode set at this alarm gets a new stamp

@@ -46,8 +46,6 @@ the blows it turns aside while rising decide how hurt it is once up.
 
 ## Non-modular edits
 
-Only files under the Starlight License or MPL-2.0 must mark every edit, so for other files this lists the marked edits only.
-
 - [`Content.Server/_White/Standing/LayingDownSystem.cs`](../../_White/Standing/LayingDownSystem.cs): a client only answers for its own body
 - [`Content.Shared/_White/Standing/SharedLayingDownSystem.cs`](../../../Content.Shared/_White/Standing/SharedLayingDownSystem.cs): hitting a body each time it rose kept it down for good; a fresh knockdown still can
 - [`Content.Shared/Stunnable/SharedStunSystem.cs`](../../../Content.Shared/Stunnable/SharedStunSystem.cs)

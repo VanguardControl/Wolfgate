@@ -37,8 +37,6 @@ Entry points: `WolfgateSpawnUIController` (opens `WolfgateSpawnWindow` and drive
 
 ## Non-modular edits
 
-Only files under the Starlight License or MPL-2.0 must mark every edit, so for other files this lists the marked edits only.
-
 - [`Content.Client/Administration/UI/Tabs/AdminbusTab/AdminbusTab.xaml.cs`](../../Administration/UI/Tabs/AdminbusTab/AdminbusTab.xaml.cs): categorised spawn menu
 - [`Content.Client/UserInterface/Systems/Sandbox/SandboxUIController.cs`](../../UserInterface/Systems/Sandbox/SandboxUIController.cs): the categorised spawn menu replaces the engine's flat EntitySpawningUIController.
 

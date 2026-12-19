@@ -470,8 +470,6 @@ front body and rest frames: lights out with a flickering halo, and a crooked, bl
 
 ## Non-modular edits
 
-Only files under the Starlight License or MPL-2.0 must mark every edit, so for other files this lists the marked edits only.
-
 - [`Content.Shared/Silicons/Borgs/SharedBorgSwitchableTypeSystem.cs`](../../Silicons/Borgs/SharedBorgSwitchableTypeSystem.cs): tells the skin's pose system which subtype was chosen
 
 <!-- WOLFGATE-GENERATED END -->

@@ -117,8 +117,6 @@ the character's profile. Nothing keys on a species or a mob prototype.
 
 ## Non-modular edits
 
-Only files under the Starlight License or MPL-2.0 must mark every edit, so for other files this lists the marked edits only.
-
 - [`Content.Server/Speech/EntitySystems/DamagedSiliconAccentSystem.cs`](../../Speech/EntitySystems/DamagedSiliconAccentSystem.cs): the chance ramps up from DamageAtStartCorruption, not from the first point of damage.
 - [`Content.Shared/_Onyx/Wounds/BodyPartFunctionalitySystem.cs`](../../../Content.Shared/_Onyx/Wounds/BodyPartFunctionalitySystem.cs): a chassis part isolated from the panel has no servos.
 - [`Content.Shared/_Onyx/Wounds/PainSystem.cs`](../../../Content.Shared/_Onyx/Wounds/PainSystem.cs): a chassis part isolated from the panel has its damage sensors off.

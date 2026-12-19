@@ -183,8 +183,6 @@ Entry points: `WGGroundCoverSystem.StepMap`, `UpdateChunk`, `GetDepth`, `SetDept
 
 ## Non-modular edits
 
-Only files under the Starlight License or MPL-2.0 must mark every edit, so for other files this lists the marked edits only.
-
 - [`Content.Shared/Movement/Systems/SharedMoverController.cs`](../../../Content.Shared/Movement/Systems/SharedMoverController.cs): snow cover crunches underfoot over the floor's own sound
 - [`Resources/Prototypes/Entities/Objects/Specific/Hydroponics/tools.yml`](../../../Resources/Prototypes/Entities/Objects/Specific/Hydroponics/tools.yml): clears snow cover
 - [`Resources/Prototypes/Entities/Objects/Tools/tools.yml`](../../../Resources/Prototypes/Entities/Objects/Tools/tools.yml): clears snow cover

@@ -52,8 +52,6 @@ Entry points: `AdminFlags.Event`, `EventChatCommand` (`esay`), `ChatManager.Send
 
 ## Non-modular edits
 
-Only files under the Starlight License or MPL-2.0 must mark every edit, so for other files this lists the marked edits only.
-
 - [`Content.Client/Administration/Systems/BwoinkSystem.cs`](../../../Content.Client/Administration/Systems/BwoinkSystem.cs): send the ahelp category
 - [`Content.Client/Chat/Managers/ChatManager.cs`](../../../Content.Client/Chat/Managers/ChatManager.cs): event staff chat
 - [`Content.Client/UserInterface/Systems/Bwoink/AHelpUIController.cs`](../../../Content.Client/UserInterface/Systems/Bwoink/AHelpUIController.cs)

@@ -22,8 +22,6 @@ All are prototypes in `greebles.yml`, parented to Mono's `BaseGreeble`.
 
 ## Non-modular edits
 
-Only files under the Starlight License or MPL-2.0 must mark every edit, so for other files this lists the marked edits only.
-
 None.
 
 <!-- WOLFGATE-GENERATED END -->

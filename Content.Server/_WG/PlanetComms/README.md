@@ -68,8 +68,6 @@ handlers) and `ChatSystem.PlanetComms.cs`, which the marked announcement edits i
 
 ## Non-modular edits
 
-Only files under the Starlight License or MPL-2.0 must mark every edit, so for other files this lists the marked edits only.
-
 - [`Content.Server/Chat/Systems/ChatSystem.cs`](../../Chat/Systems/ChatSystem.cs)
   - sessions on a world with no mass transceiver up miss it
   - off-world sources miss dark worlds

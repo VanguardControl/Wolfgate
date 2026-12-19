@@ -38,8 +38,6 @@ Entry points: `CargoSystem.WgRefuseOverLimit`, called from `SellPallets` and `Up
 
 ## Non-modular edits
 
-Only files under the Starlight License or MPL-2.0 must mark every edit, so for other files this lists the marked edits only.
-
 - [`Content.Server/Cargo/Systems/CargoSystem.Shuttle.cs`](../../Cargo/Systems/CargoSystem.Shuttle.cs)
   - the console shows what whoever is looking at it would be paid
   - a pallet that would be refused pays nothing, so it shows nothing

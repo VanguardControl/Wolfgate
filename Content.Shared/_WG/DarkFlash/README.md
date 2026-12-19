@@ -40,8 +40,6 @@ shader, and the colour choice in `WGNuclearFlashOverlay`.
 
 ## Non-modular edits
 
-Only files under the Starlight License or MPL-2.0 must mark every edit, so for other files this lists the marked edits only.
-
 - [`Content.Client/Flash/FlashOverlay.cs`](../../../Content.Client/Flash/FlashOverlay.cs): a still fade for players who turn on dark flash
 
 <!-- WOLFGATE-GENERATED END -->

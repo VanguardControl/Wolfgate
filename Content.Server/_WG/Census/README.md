@@ -116,8 +116,6 @@ With the admin API token (`Authorization: SS14Token <admin.api_token>`). Refusal
 
 ## Non-modular edits
 
-Only files under the Starlight License or MPL-2.0 must mark every edit, so for other files this lists the marked edits only.
-
 - [`Content.Client/Info/LinkBanner.cs`](../../../Content.Client/Info/LinkBanner.cs): census list in the lobby footer, with the count yet to answer
 - [`Content.Client/Options/UI/EscapeMenu.xaml`](../../../Content.Client/Options/UI/EscapeMenu.xaml)
   - census namespace for the Census button

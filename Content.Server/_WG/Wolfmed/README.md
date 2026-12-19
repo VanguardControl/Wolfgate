@@ -970,8 +970,6 @@ Skipped ("dirty-disposed").
 
 ## Non-modular edits
 
-Only files under the Starlight License or MPL-2.0 must mark every edit, so for other files this lists the marked edits only.
-
 - [`Content.Client/_Onyx/HealthExaminable/ExamineSystem.PartStatus.cs`](../../../Content.Client/_Onyx/HealthExaminable/ExamineSystem.PartStatus.cs): ported from Onyx for Wolfmed.
 - [`Content.Client/_Onyx/HealthExaminable/PartStatusTag.cs`](../../../Content.Client/_Onyx/HealthExaminable/PartStatusTag.cs): ported from Onyx for Wolfmed.
 - [`Content.Client/_Onyx/Medical/HealthAnalyzer/EllipsisLabel.cs`](../../../Content.Client/_Onyx/Medical/HealthAnalyzer/EllipsisLabel.cs): ported from Onyx for Wolfmed.

@@ -61,8 +61,6 @@ choice), `WGLimbPlacesComponent` (the limbs a body was made with and their zones
 
 ## Non-modular edits
 
-Only files under the Starlight License or MPL-2.0 must mark every edit, so for other files this lists the marked edits only.
-
 - [`Content.Client/_Shitmed/Targeting/TargetingSystem.cs`](../../../Content.Client/_Shitmed/Targeting/TargetingSystem.cs)
   - the limb status comes with the state
   - redraws the status doll once the server's limb status is in

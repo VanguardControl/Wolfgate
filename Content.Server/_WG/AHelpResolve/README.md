@@ -44,8 +44,6 @@ Entry points: the `BwoinkSystem` partials (`AHelpStaffSound`, `OnAHelpResolve`, 
 
 ## Non-modular edits
 
-Only files under the Starlight License or MPL-2.0 must mark every edit, so for other files this lists the marked edits only.
-
 - [`Content.Client/Administration/UI/Bwoink/BwoinkControl.xaml`](../../../Content.Client/Administration/UI/Bwoink/BwoinkControl.xaml)
   - resolve button
   - player actions on a row of their own, or the split leaves the player list 100 px wide

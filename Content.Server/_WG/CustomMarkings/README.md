@@ -226,8 +226,6 @@ nothing uses is kept, 0 to keep it forever).
 
 ## Non-modular edits
 
-Only files under the Starlight License or MPL-2.0 must mark every edit, so for other files this lists the marked edits only.
-
 - [`Content.Client/Clickable/ClickMapManager.cs`](../../../Content.Client/Clickable/ClickMapManager.cs)
   - exact opacity of one pixel, to split a marking along limb outlines
   - see ClickMapManager.IsOpaque.

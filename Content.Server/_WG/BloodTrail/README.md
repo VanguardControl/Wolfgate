@@ -43,8 +43,6 @@ a full stain lasts five prints, and a spot holds at most `MaxPrintsNearby` print
 
 ## Non-modular edits
 
-Only files under the Starlight License or MPL-2.0 must mark every edit, so for other files this lists the marked edits only.
-
 - [`Content.Server/Fluids/EntitySystems/AbsorbentSystem.cs`](../../Fluids/EntitySystems/AbsorbentSystem.cs)
   - a mop used on bare floor, or a catwalk over it, washes the blood decals off the tile
   - the floor can drink all the water, so AddSolution may raise no change event

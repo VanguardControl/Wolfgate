@@ -32,8 +32,6 @@ rejecting the client-only component.
 
 ## Non-modular edits
 
-Only files under the Starlight License or MPL-2.0 must mark every edit, so for other files this lists the marked edits only.
-
 - [`Content.Client/_SCP/Bloom/BloomOverlaySystem.cs`](../../_SCP/Bloom/BloomOverlaySystem.cs)
   - skips lamps hidden behind their wall
   - no bloom from a lamp on the far face of a wall, which FOV leaves in view

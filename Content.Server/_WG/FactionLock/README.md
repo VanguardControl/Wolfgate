@@ -58,8 +58,6 @@ Admin commands: `factionlock_get <player> [slot]`, `factionlock_reset <player> <
 
 ## Non-modular edits
 
-Only files under the Starlight License or MPL-2.0 must mark every edit, so for other files this lists the marked edits only.
-
 - [`Content.Client/_NF/LateJoin/Windows/PickerWindow.xaml.cs`](../../../Content.Client/_NF/LateJoin/Windows/PickerWindow.xaml.cs): warn before a spawn that locks the character to a faction
 - [`Content.Client/Players/PlayTimeTracking/JobRequirementsManager.cs`](../../../Content.Client/Players/PlayTimeTracking/JobRequirementsManager.cs): block jobs from other non-civilian factions for locked characters
 - [`Content.IntegrationTests/PoolManager.Cvars.cs`](../../../Content.IntegrationTests/PoolManager.Cvars.cs): a faction spawn would lock the pooled character for later tests

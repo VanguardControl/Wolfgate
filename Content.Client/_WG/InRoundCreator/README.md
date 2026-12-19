@@ -24,8 +24,6 @@ and `InRoundCreatorWindow`, whose close button asks about unsaved edits first.
 
 ## Non-modular edits
 
-Only files under the Starlight License or MPL-2.0 must mark every edit, so for other files this lists the marked edits only.
-
 - [`Content.Client/Lobby/LobbyUIController.cs`](../../Lobby/LobbyUIController.cs)
   - IOnStateExited\<GameplayState> added
   - slot picked in the in-round creator; picking there must not select the character

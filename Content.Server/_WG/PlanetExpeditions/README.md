@@ -59,8 +59,6 @@ sweep every two seconds for thrusters built or consoles installed afterwards.
 
 ## Non-modular edits
 
-Only files under the Starlight License or MPL-2.0 must mark every edit, so for other files this lists the marked edits only.
-
 - [`Content.Client/Salvage/UI/SalvageExpeditionWindow.xaml.cs`](../../../Content.Client/Salvage/UI/SalvageExpeditionWindow.xaml.cs)
   - says so when no site is free
   - a site mission names its site and world

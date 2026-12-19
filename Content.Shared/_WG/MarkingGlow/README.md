@@ -63,8 +63,6 @@ switches, and saved choices are kept.
 
 ## Non-modular edits
 
-Only files under the Starlight License or MPL-2.0 must mark every edit, so for other files this lists the marked edits only.
-
 - [`Content.Client/Humanoid/HumanoidAppearanceSystem.cs`](../../../Content.Client/Humanoid/HumanoidAppearanceSystem.cs)
   - before the event, so erasing the eyes keeps their glow
   - the doll glows as the profile says

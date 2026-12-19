@@ -42,8 +42,6 @@ from a drag. Everything is client-side and goes through the existing `OpenSlotSt
 
 ## Non-modular edits
 
-Only files under the Starlight License or MPL-2.0 must mark every edit, so for other files this lists the marked edits only.
-
 - [`Content.Client/Options/UI/Tabs/KeyRebindTab.xaml.cs`](../../../Content.Client/Options/UI/Tabs/KeyRebindTab.xaml.cs): SS13 worn storage click
 - [`Content.Client/UserInterface/Systems/Inventory/InventoryUIController.cs`](../../../Content.Client/UserInterface/Systems/Inventory/InventoryUIController.cs)
   - release of a held worn storage click

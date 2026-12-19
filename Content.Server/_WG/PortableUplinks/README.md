@@ -27,8 +27,6 @@ Entry point: `WGPortableUplinkSystem`.
 
 ## Non-modular edits
 
-Only files under the Starlight License or MPL-2.0 must mark every edit, so for other files this lists the marked edits only.
-
 - [`Resources/Prototypes/_NF/Entities/Objects/Specific/pirate.yml`](../../../Resources/Prototypes/_NF/Entities/Objects/Specific/pirate.yml): only opens on a grid with a PDV requisition station
 - [`Resources/Prototypes/_NF/Entities/Objects/Specific/security.yml`](../../../Resources/Prototypes/_NF/Entities/Objects/Specific/security.yml): only opens on a grid with a TSFMC requisition station
 

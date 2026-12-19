@@ -35,8 +35,6 @@ side. At `physics.target_minimum_tickrate` 30 a step is a whole tick, so 30 m/s 
 
 ## Non-modular edits
 
-Only files under the Starlight License or MPL-2.0 must mark every edit, so for other files this lists the marked edits only.
-
 - [`Content.Server/Shuttles/Systems/ShuttleSystem.Impact.cs`](../../Shuttles/Systems/ShuttleSystem.Impact.cs): thrown no faster than walls can stop
 - [`Content.Server/Teleportation/PortalSystem.cs`](../../Teleportation/PortalSystem.cs): a portal jump in CollideContacts is not physics travel
 

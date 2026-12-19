@@ -28,8 +28,6 @@ and 24. They aren't sold or made anywhere: they turn up in crates in the holds o
 
 ## Non-modular edits
 
-Only files under the Starlight License or MPL-2.0 must mark every edit, so for other files this lists the marked edits only.
-
 None.
 
 <!-- WOLFGATE-GENERATED END -->

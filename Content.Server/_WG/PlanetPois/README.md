@@ -234,8 +234,6 @@ outside and the gas station has none; their traders only breathe, which takes mo
 
 ## Non-modular edits
 
-Only files under the Starlight License or MPL-2.0 must mark every edit, so for other files this lists the marked edits only.
-
 - [`Content.Server/Zombies/ZombieSystem.cs`](../../Zombies/ZombieSystem.cs): an inert zombie's kills do not rise
 
 <!-- WOLFGATE-GENERATED END -->

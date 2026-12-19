@@ -82,8 +82,6 @@ either, or off a part still on one, appraise for 25% of their new value wherever
 
 ## Non-modular edits
 
-Only files under the Starlight License or MPL-2.0 must mark every edit, so for other files this lists the marked edits only.
-
 - [`Resources/Maps/_Mono/Outpost/caelestinus_central.yml`](../../../Resources/Maps/_Mono/Outpost/caelestinus_central.yml): The military outfitter counter placed beside the ATMs on the Central Command map.
 
 <!-- WOLFGATE-GENERATED END -->

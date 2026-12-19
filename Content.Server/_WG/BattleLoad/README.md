@@ -38,8 +38,6 @@ and `WGFragmentCleanupSystem`.
 
 ## Non-modular edits
 
-Only files under the Starlight License or MPL-2.0 must mark every edit, so for other files this lists the marked edits only.
-
 - [`Content.Server/_CE/Power/CEZCableVerticalSystem.cs`](../../_CE/Power/CEZCableVerticalSystem.cs): batched into one scan per tick, see CEZCableVerticalSystem.BattleLoad.cs
 - [`Content.Server/_CE/ZLevels/Core/CEZLevelsSystem.Gravity.cs`](../../_CE/ZLevels/Core/CEZLevelsSystem.Gravity.cs): each set is collected once per tick, not once per pair
 - [`Content.Server/Explosion/EntitySystems/ExplosionSystem.cs`](../../Explosion/EntitySystems/ExplosionSystem.cs)

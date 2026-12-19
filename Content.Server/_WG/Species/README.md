@@ -179,8 +179,6 @@ counts toward a Shadekin's light exposure; its drawn light stays client-side.
 
 ## Non-modular edits
 
-Only files under the Starlight License or MPL-2.0 must mark every edit, so for other files this lists the marked edits only.
-
 - [`Content.Client/_CE/ZLevels/Core/CEClientZLevelsSystem.cs`](../../../Content.Client/_CE/ZLevels/Core/CEClientZLevelsSystem.cs): only touch the draw depth when the entity takes off or lands
 - [`Content.Client/_DV/Abilities/CrawlUnderObjectsSystem.cs`](../../../Content.Client/_DV/Abilities/CrawlUnderObjectsSystem.cs)
   - unused, dropped when this system was reworked to use SpriteSystem

@@ -52,8 +52,6 @@ and out of savings at an ATM, and pays interest on them each round.
 
 ## Non-modular edits
 
-Only files under the Starlight License or MPL-2.0 must mark every edit, so for other files this lists the marked edits only.
-
 - [`Content.Client/_NF/Bank/BUI/BankATMMenuBoundUserInterface.cs`](../../../Content.Client/_NF/Bank/BUI/BankATMMenuBoundUserInterface.cs): bank and savings transfers
 - [`Content.Client/_NF/Bank/UI/BankATMMenu.xaml`](../../../Content.Client/_NF/Bank/UI/BankATMMenu.xaml): move money between the bank and savings
 - [`Content.Client/_NF/Bank/UI/BankATMMenu.xaml.cs`](../../../Content.Client/_NF/Bank/UI/BankATMMenu.xaml.cs): the savings transfer row

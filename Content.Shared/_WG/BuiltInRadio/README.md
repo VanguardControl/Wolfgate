@@ -23,8 +23,6 @@ channels. The shortband key left the loadout menu, but still exists for intercom
 
 ## Non-modular edits
 
-Only files under the Starlight License or MPL-2.0 must mark every edit, so for other files this lists the marked edits only.
-
 - [`Content.IntegrationTests/Tests/EncryptionKeys/RemoveEncryptionKeys.cs`](../../../Content.IntegrationTests/Tests/EncryptionKeys/RemoveEncryptionKeys.cs): built-in shortband counts too
 - [`Content.Server/Radio/EntitySystems/HeadsetSystem.cs`](../../../Content.Server/Radio/EntitySystems/HeadsetSystem.cs): a headset on a map being edited stays as its prototype has it, whatever is built in
 - [`Content.Shared/Radio/EntitySystems/EncryptionKeySystem.cs`](../../Radio/EntitySystems/EncryptionKeySystem.cs)

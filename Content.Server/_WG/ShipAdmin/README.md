@@ -197,8 +197,6 @@ Entry points: `WGShipAdminSystem` (`Open`, `BuildList`, `BuildDetail`, and one p
 
 ## Non-modular edits
 
-Only files under the Starlight License or MPL-2.0 must mark every edit, so for other files this lists the marked edits only.
-
 - [`Content.Server/GameTicking/Rules/GameRuleSystem.cs`](../../GameTicking/Rules/GameRuleSystem.cs): mark the starting rule so its target pickers honour where staff aimed it
 - [`Content.Server/GameTicking/Rules/GameRuleSystem.Utility.cs`](../../GameTicking/Rules/GameRuleSystem.Utility.cs)
   - an event staff aimed at one station goes there or nowhere

@@ -71,8 +71,6 @@ the player was let in: the screen says so until the lobby or the game takes over
 
 ## Non-modular edits
 
-Only files under the Starlight License or MPL-2.0 must mark every edit, so for other files this lists the marked edits only.
-
 - [`Content.Client/Entry/EntryPoint.cs`](../../../Content.Client/Entry/EntryPoint.cs): register the queue message
 - [`Content.Client/IoC/ClientContentIoC.cs`](../../../Content.Client/IoC/ClientContentIoC.cs): shows the queue screen when the server is full
 - [`Content.Server/Connection/ConnectionManager.cs`](../../Connection/ConnectionManager.cs): queued players aren't playing, and a full server lets a player in to wait

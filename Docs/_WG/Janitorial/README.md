@@ -12,8 +12,6 @@ None.
 
 ## Non-modular edits
 
-Only files under the Starlight License or MPL-2.0 must mark every edit, so for other files this lists the marked edits only.
-
 - [`Resources/Prototypes/_Mono/Outpost/caelestinus.yml`](../../../Resources/Prototypes/_Mono/Outpost/caelestinus.yml): janitors are back on Caelestinus
 - [`Resources/Prototypes/_NF/Roles/Jobs/Civilian/janitor.yml`](../../../Resources/Prototypes/_NF/Roles/Jobs/Civilian/janitor.yml): janitors are back on Caelestinus, so the job can be picked; was false
 

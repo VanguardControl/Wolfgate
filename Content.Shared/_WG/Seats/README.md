@@ -24,8 +24,6 @@ The pilot seat swivels: a seated pilot who clicks somewhere turns the seat towar
 
 ## Non-modular edits
 
-Only files under the Starlight License or MPL-2.0 must mark every edit, so for other files this lists the marked edits only.
-
 - [`Content.Shared/Buckle/SharedBuckleSystem.Buckle.cs`](../../Buckle/SharedBuckleSystem.Buckle.cs): a seated body isn't pushed off its seat by tables, walls or a bunkmate.
 - [`Resources/Prototypes/Entities/Structures/Furniture/chairs.yml`](../../../Resources/Prototypes/Entities/Structures/Furniture/chairs.yml): the pilot seat swivels toward where you click, like Frontier's
 

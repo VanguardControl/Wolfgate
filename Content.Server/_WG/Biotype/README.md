@@ -96,8 +96,6 @@ Surgery steps don't make a Synthetic patient scream (#821); pain still applies.
 
 ## Non-modular edits
 
-Only files under the Starlight License or MPL-2.0 must mark every edit, so for other files this lists the marked edits only.
-
 - [`Content.Client/Damage/DamageVisualsSystem.cs`](../../../Content.Client/Damage/DamageVisualsSystem.cs): a converted body keeps its species' visuals, so groups its new container lacks are dropped
 - [`Content.Client/Lobby/UI/HumanoidProfileEditor.xaml`](../../../Content.Client/Lobby/UI/HumanoidProfileEditor.xaml): organic or synthetic body, a two-way switch (HumanoidProfileEditor.Biotype.cs)
 - [`Content.Client/Lobby/UI/HumanoidProfileEditor.xaml.cs`](../../../Content.Client/Lobby/UI/HumanoidProfileEditor.xaml.cs)

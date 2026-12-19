@@ -53,8 +53,6 @@ Balance Rework doc.
 
 ## Non-modular edits
 
-Only files under the Starlight License or MPL-2.0 must mark every edit, so for other files this lists the marked edits only.
-
 - [`Resources/Maps/_Mono/POI/camelot.yml`](../../../Resources/Maps/_Mono/POI/camelot.yml): A research data farm in the lathe room beside the R&D server, as the other faction stations have.
 - [`Resources/Maps/_Mono/POI/hokkaido.yml`](../../../Resources/Maps/_Mono/POI/hokkaido.yml): A research data farm beside the R&D server, as the other faction stations have.
 - [`Resources/Maps/_Mono/POI/pdvhelios.yml`](../../../Resources/Maps/_Mono/POI/pdvhelios.yml): Three windoors that asked for pirate or Syndicate access now open to PDV access.

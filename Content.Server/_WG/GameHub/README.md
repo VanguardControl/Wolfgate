@@ -63,8 +63,6 @@ and Space Villain aren't listed because they run on the server, tied to their ca
 
 ## Non-modular edits
 
-Only files under the Starlight License or MPL-2.0 must mark every edit, so for other files this lists the marked edits only.
-
 - [`Content.Client/Entry/EntryPoint.cs`](../../../Content.Client/Entry/EntryPoint.cs): register the game data transfer
 - [`Content.Client/IoC/ClientContentIoC.cs`](../../../Content.Client/IoC/ClientContentIoC.cs): downloads and caches game data
 - [`Content.Packaging/ClientPackaging.cs`](../../../Content.Packaging/ClientPackaging.cs): game data under GameData reaches players through the in-game download

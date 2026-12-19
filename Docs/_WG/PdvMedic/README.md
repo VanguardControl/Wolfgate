@@ -34,8 +34,6 @@ Rakhshan art.
 
 ## Non-modular edits
 
-Only files under the Starlight License or MPL-2.0 must mark every edit, so for other files this lists the marked edits only.
-
 - [`Resources/Maps/_Mono/POI/pdvhelios.yml`](../../../Resources/Maps/_Mono/POI/pdvhelios.yml): Mapped Jarrah spawn markers by the other PDV spawns.
 - [`Resources/Maps/_Mono/POI/pdvhelios_hw.yml`](../../../Resources/Maps/_Mono/POI/pdvhelios_hw.yml): Mapped Jarrah spawn markers by the other PDV spawns.
 - [`Resources/Maps/_Mono/Supercapitals/jupiter_hw.yml`](../../../Resources/Maps/_Mono/Supercapitals/jupiter_hw.yml): Mapped Jarrah spawn markers by the other PDV spawns.

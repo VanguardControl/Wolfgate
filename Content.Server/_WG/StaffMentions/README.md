@@ -79,8 +79,6 @@ Mentor chat, once it is in, needs one line where its messages come in, as `TrySe
 
 ## Non-modular edits
 
-Only files under the Starlight License or MPL-2.0 must mark every edit, so for other files this lists the marked edits only.
-
 - [`Content.Client/UserInterface/Systems/Chat/ChatUIController.cs`](../../../Content.Client/UserInterface/Systems/Chat/ChatUIController.cs)
   - a staff ping opening a message isn't the emote prefix
   - a staff ping is coloured, tinted and heard

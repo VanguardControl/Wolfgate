@@ -63,8 +63,6 @@ Entry points:
 
 ## Non-modular edits
 
-Only files under the Starlight License or MPL-2.0 must mark every edit, so for other files this lists the marked edits only.
-
 - [`Content.Client/UserInterface/Controls/SlotButton.cs`](../../../Content.Client/UserInterface/Controls/SlotButton.cs): a mount's slot says which part of the body it is on
 - [`Content.Shared/Inventory/InventorySystem.Slots.cs`](../../Inventory/InventorySystem.Slots.cs): a body's mounts follow its template's slots
 - [`Content.Shared/Inventory/SlotFlags.cs`](../../Inventory/SlotFlags.cs): gear mounts of custom bodies

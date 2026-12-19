@@ -61,8 +61,6 @@ Black Mesa gonarch breaths and a gas hiss, imported by `Tools/_WG/PlanetVents/im
 
 ## Non-modular edits
 
-Only files under the Starlight License or MPL-2.0 must mark every edit, so for other files this lists the marked edits only.
-
 None.
 
 <!-- WOLFGATE-GENERATED END -->

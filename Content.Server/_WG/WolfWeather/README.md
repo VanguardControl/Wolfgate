@@ -151,8 +151,6 @@ Entry points: `SharedWolfWeatherSystem.SetWeather`, `WGPlanetWeatherSystem.Resol
 
 ## Non-modular edits
 
-Only files under the Starlight License or MPL-2.0 must mark every edit, so for other files this lists the marked edits only.
-
 - [`Content.Client/Overlays/StencilOverlay.cs`](../../../Content.Client/Overlays/StencilOverlay.cs): a map with WolfWeather state is drawn by WolfWeatherOverlay instead, never both.
 - [`Content.Client/Weather/WeatherSystem.cs`](../../../Content.Client/Weather/WeatherSystem.cs): a map with WolfWeather state plays WolfWeather's loops instead, never both.
 - [`Content.Shared/_CE/ZLevels/Weather/CEWeatherSystem.cs`](../../../Content.Shared/_CE/ZLevels/Weather/CEWeatherSystem.cs): weather falls on a surface only, never on a level below or above one.

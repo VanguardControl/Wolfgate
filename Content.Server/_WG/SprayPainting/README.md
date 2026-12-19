@@ -44,8 +44,6 @@ catalogue and sprite tint), `SprayPainterExpansionComponent` and `SprayPaintable
 
 ## Non-modular edits
 
-Only files under the Starlight License or MPL-2.0 must mark every edit, so for other files this lists the marked edits only.
-
 - [`Content.Client/SprayPainter/UI/SprayPainterBoundUserInterface.cs`](../../../Content.Client/SprayPainter/UI/SprayPainterBoundUserInterface.cs)
   - tabbed grids use direct style and colour callbacks
   - decal pattern, paint colour and removal controls

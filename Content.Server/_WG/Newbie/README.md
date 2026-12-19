@@ -83,8 +83,6 @@ the icon. `Tools/_WG/Newbie/gen_newbie_icon.py` draws the plate.
 
 ## Non-modular edits
 
-Only files under the Starlight License or MPL-2.0 must mark every edit, so for other files this lists the marked edits only.
-
 - [`Content.Client/Lobby/UI/HumanoidProfileEditor.xaml.cs`](../../../Content.Client/Lobby/UI/HumanoidProfileEditor.xaml.cs)
   - say why a newbie's saved pick won't apply
   - new players can't take kill-target traits

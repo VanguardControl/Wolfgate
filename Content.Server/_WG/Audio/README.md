@@ -95,8 +95,6 @@ nullspace, such as a loop on something out of view, which the lobby's listener w
 
 ## Non-modular edits
 
-Only files under the Starlight License or MPL-2.0 must mark every edit, so for other files this lists the marked edits only.
-
 - [`Content.Client/Audio/AmbientSoundSystem.cs`](../../../Content.Client/Audio/AmbientSoundSystem.cs): Stop is refused during state application, orphaning a looping stream on server deletes
 - [`Content.Client/Audio/AudioUIController.cs`](../../../Content.Client/Audio/AudioUIController.cs)
   - no sound when neither file loads

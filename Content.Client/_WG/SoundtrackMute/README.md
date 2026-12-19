@@ -20,8 +20,6 @@ after you are out of range. It can be turned off on the Wolfgate > Audio options
 
 ## Non-modular edits
 
-Only files under the Starlight License or MPL-2.0 must mark every edit, so for other files this lists the marked edits only.
-
 None.
 
 <!-- WOLFGATE-GENERATED END -->

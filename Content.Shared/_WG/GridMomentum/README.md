@@ -30,8 +30,6 @@ deleted uid and log a resolve error.
 
 ## Non-modular edits
 
-Only files under the Starlight License or MPL-2.0 must mark every edit, so for other files this lists the marked edits only.
-
 - [`Content.Shared/Movement/Systems/SharedMoverController.cs`](../../Movement/Systems/SharedMoverController.cs)
   - before the returns below, so a mob pulled off a ship keeps its speed
   - off a grid, slow down and push off relative to the grid the mob left, not the map

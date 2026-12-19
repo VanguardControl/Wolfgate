@@ -122,8 +122,6 @@ the species' own when there is none. `MessageSoundTest` fails when a playable sp
 
 ## Non-modular edits
 
-Only files under the Starlight License or MPL-2.0 must mark every edit, so for other files this lists the marked edits only.
-
 - [`Content.Client/Lobby/UI/HumanoidProfileEditor.xaml`](../../../Content.Client/Lobby/UI/HumanoidProfileEditor.xaml): Voice card, filled in by HumanoidProfileEditor.EmoteVoices.cs
 - [`Content.Client/Lobby/UI/HumanoidProfileEditor.xaml.cs`](../../../Content.Client/Lobby/UI/HumanoidProfileEditor.xaml.cs): a closed editor stops its voice preview
 - [`Content.Server.Database/Model.cs`](../../../Content.Server.Database/Model.cs)

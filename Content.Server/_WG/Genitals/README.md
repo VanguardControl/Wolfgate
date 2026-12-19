@@ -229,8 +229,6 @@ property), which the Headshot module fetches and shows above the text. `MarkingS
 
 ## Non-modular edits
 
-Only files under the Starlight License or MPL-2.0 must mark every edit, so for other files this lists the marked edits only.
-
 - [`Content.Client/_Common/Consent/ClientConsentManager.cs`](../../../Content.Client/_Common/Consent/ClientConsentManager.cs): ported from HardLight (consent system)
 - [`Content.Client/_Common/Consent/ConsentSystem.cs`](../../../Content.Client/_Common/Consent/ConsentSystem.cs): ported from HardLight (consent system)
 - [`Content.Client/_Common/Consent/IClientConsentManager.cs`](../../../Content.Client/_Common/Consent/IClientConsentManager.cs): ported from HardLight (consent system)

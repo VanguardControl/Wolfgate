@@ -16,8 +16,6 @@ salvagers to strip or for a drydock to break up. The first is the Aurelius. A ne
 
 ## Non-modular edits
 
-Only files under the Starlight License or MPL-2.0 must mark every edit, so for other files this lists the marked edits only.
-
 - [`Resources/Prototypes/_NF/Events/nf_bluespace_salvage_events.yml`](../../../Resources/Prototypes/_NF/Events/nf_bluespace_salvage_events.yml): the Aurelius joins the scrap derelicts the event spawns
 
 <!-- WOLFGATE-GENERATED END -->

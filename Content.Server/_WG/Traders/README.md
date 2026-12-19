@@ -139,8 +139,6 @@ so they resell for no more, and each sale is recorded as service use.
 
 ## Non-modular edits
 
-Only files under the Starlight License or MPL-2.0 must mark every edit, so for other files this lists the marked edits only.
-
 - [`Content.Client/_NF/Shipyard/BUI/ShipyardConsoleBoundUserInterface.cs`](../../../Content.Client/_NF/Shipyard/BUI/ShipyardConsoleBoundUserInterface.cs): an NPC dealer only sells; the card is theirs to hold and the server refuses both buttons.
 - [`Content.Client/_NF/Shipyard/UI/ShipyardConsoleMenu.xaml.cs`](../../../Content.Client/_NF/Shipyard/UI/ShipyardConsoleMenu.xaml.cs): an NPC dealer only sells ships; the server refuses these two anyway.
 - [`Content.IntegrationTests/Tests/PrototypeSaveTest.cs`](../../../Content.IntegrationTests/Tests/PrototypeSaveTest.cs): traders are skipped; they are humanoids kept savable so mappers can place them

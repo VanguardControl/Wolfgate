@@ -220,8 +220,6 @@ the script back in line first.
 
 ## Non-modular edits
 
-Only files under the Starlight License or MPL-2.0 must mark every edit, so for other files this lists the marked edits only.
-
 - [`Content.Server/Construction/ConstructionSystem.Initial.cs`](../../Construction/ConstructionSystem.Initial.cs): left the material container behind, blocking every later craft
 - [`Content.Shared/Storage/EntitySystems/SharedStorageSystem.cs`](../../../Content.Shared/Storage/EntitySystems/SharedStorageSystem.cs): a mess kit packs by its own size
 - [`Resources/migration.yml`](../../../Resources/migration.yml): Mono's kettle gives way to ours, the only one that brews

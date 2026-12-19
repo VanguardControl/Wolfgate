@@ -29,8 +29,6 @@ the button's reader holds. `LockableButtonAccessTest` covers it.
 
 ## Non-modular edits
 
-Only files under the Starlight License or MPL-2.0 must mark every edit, so for other files this lists the marked edits only.
-
 - [`Content.Server/DeviceLinking/Systems/SignalSwitchSystem.cs`](../../DeviceLinking/Systems/SignalSwitchSystem.cs): a locked switch fires only for someone its reader admits
 - [`Resources/Prototypes/Entities/Structures/Wallmounts/switch.yml`](../../../Resources/Prototypes/Entities/Structures/Wallmounts/switch.yml): a card with access presses the button, and it stays locked
 

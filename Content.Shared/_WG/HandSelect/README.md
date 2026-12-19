@@ -27,8 +27,6 @@ marked edits add to the human input context in `ContentContexts` and to the Cont
 
 ## Non-modular edits
 
-Only files under the Starlight License or MPL-2.0 must mark every edit, so for other files this lists the marked edits only.
-
 - [`Content.Client/Input/ContentContexts.cs`](../../../Content.Client/Input/ContentContexts.cs)
   - swap to left hand
   - swap to right hand

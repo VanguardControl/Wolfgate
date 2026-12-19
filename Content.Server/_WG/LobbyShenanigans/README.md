@@ -46,8 +46,6 @@ and description; `LobbyShenanigansLayer` finds it by reflection and the panel li
 
 ## Non-modular edits
 
-Only files under the Starlight License or MPL-2.0 must mark every edit, so for other files this lists the marked edits only.
-
 - [`Content.Client/Lobby/UI/LobbyGui.xaml`](../../../Content.Client/Lobby/UI/LobbyGui.xaml)
   - shenanigans namespace for the layer the lobby fun plays on
   - the layer the lobby fun plays on, over everything and never taking a click

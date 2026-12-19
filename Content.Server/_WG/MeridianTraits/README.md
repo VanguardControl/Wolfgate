@@ -177,8 +177,6 @@ to. Peanut butter in the blood cake is sugar here.
 
 ## Non-modular edits
 
-Only files under the Starlight License or MPL-2.0 must mark every edit, so for other files this lists the marked edits only.
-
 - [`Content.Client/HealthAnalyzer/UI/HealthAnalyzerWindow.xaml`](../../../Content.Client/HealthAnalyzer/UI/HealthAnalyzerWindow.xaml)
   - xmlns:hemophage on the window tag is the hemophage scan row's namespace.
   - a hemophage's tumor and blood reserve, under the readings.

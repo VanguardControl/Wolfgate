@@ -71,8 +71,6 @@ by Udav Okruzhen under CC-BY-SA-3.0. The original states are `generic_underlay`,
 
 ## Non-modular edits
 
-Only files under the Starlight License or MPL-2.0 must mark every edit, so for other files this lists the marked edits only.
-
 - [`Content.Client/Atmos/EntitySystems/FireVisualizerSystem.cs`](../../../Content.Client/Atmos/EntitySystems/FireVisualizerSystem.cs)
   - removes the fire underlay layer
   - adds a fire underlay layer below the sprite

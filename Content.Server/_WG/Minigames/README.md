@@ -100,8 +100,6 @@ Returns against the best play:
 
 ## Non-modular edits
 
-Only files under the Starlight License or MPL-2.0 must mark every edit, so for other files this lists the marked edits only.
-
 - [`Resources/Maps/_Mono/Outpost/caelestinus_central.yml`](../../../Resources/Maps/_Mono/Outpost/caelestinus_central.yml): Two game hosts, the dealer and the riddle sage, seated at the bar lounge tables.
 
 <!-- WOLFGATE-GENERATED END -->

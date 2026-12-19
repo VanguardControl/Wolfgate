@@ -62,8 +62,6 @@ click reaches the menu through the radar's existing click handling in `ShuttleNa
 
 ## Non-modular edits
 
-Only files under the Starlight License or MPL-2.0 must mark every edit, so for other files this lists the marked edits only.
-
 - [`Content.Server/Shuttles/Systems/DockingSystem.Shuttle.cs`](../../Shuttles/Systems/DockingSystem.Shuttle.cs): the docking ship itself is no obstacle, so one that flew up to a dock can take it
 
 <!-- WOLFGATE-GENERATED END -->

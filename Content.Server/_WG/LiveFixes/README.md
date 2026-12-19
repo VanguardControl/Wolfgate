@@ -113,8 +113,6 @@ Lupine engine fork; see `Docs/_WG/Engine/README.md`.
 
 ## Non-modular edits
 
-Only files under the Starlight License or MPL-2.0 must mark every edit, so for other files this lists the marked edits only.
-
 - [`Content.Client/TurretController/TurretControllerBoundUserInterface.cs`](../../../Content.Client/TurretController/TurretControllerBoundUserInterface.cs): without this the window drops the states sent to it, and closing it never reaches the server
 - [`Content.Server/_CE/ZLevels/Chat/CEZLevelsSpeakingSystem.cs`](../../_CE/ZLevels/Chat/CEZLevelsSpeakingSystem.cs): the speaker can be deleted with its map before this fires
 - [`Content.Server/_EinsteinEngines/Medical/CPR/CPRSystem.cs`](../../_EinsteinEngines/Medical/CPR/CPRSystem.cs): the CPR loop plays only for a do-after that started

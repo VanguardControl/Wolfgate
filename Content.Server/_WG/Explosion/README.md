@@ -55,8 +55,6 @@ unbreakable until it is taken off.
 
 ## Non-modular edits
 
-Only files under the Starlight License or MPL-2.0 must mark every edit, so for other files this lists the marked edits only.
-
 - [`Content.Client/Explosion/ExplosionOverlaySystem.cs`](../../../Content.Client/Explosion/ExplosionOverlaySystem.cs)
   - deletes the light whichever component goes first
   - engine v299 removes a deleted entity's components in reverse name order, so this one

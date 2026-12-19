@@ -43,8 +43,6 @@ leaks all round. That throws items, plays wind, keeps atmos busy and used to ale
 
 ## Non-modular edits
 
-Only files under the Starlight License or MPL-2.0 must mark every edit, so for other files this lists the marked edits only.
-
 - [`Content.Server/Atmos/EntitySystems/AtmosphereSystem.Monstermos.cs`](../../Atmos/EntitySystems/AtmosphereSystem.Monstermos.cs)
   - a room refilling into a hole vents forever; cut its air and let it leak quietly
   - log a breach once a minute, naming a marker staff can follow to it

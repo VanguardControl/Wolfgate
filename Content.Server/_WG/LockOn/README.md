@@ -66,8 +66,6 @@ Tuning lives on `WGLockOnComponent.MaxRange` (2560 m by default; a held lock cle
 
 ## Non-modular edits
 
-Only files under the Starlight License or MPL-2.0 must mark every edit, so for other files this lists the marked edits only.
-
 - [`Content.Client/_Mono/FireControl/UI/FireControlConsoleBoundUserInterface.cs`](../../../Content.Client/_Mono/FireControl/UI/FireControlConsoleBoundUserInterface.cs)
   - the lock overlay and its middle-click input.
   - cursor tracking gets its own event so a throttled move never reads as a lock click.

@@ -1,9 +1,7 @@
 # Wolfgate agent guidelines
 
-Wolfgate is an independent project. It began from Monolith's code (itself built on Frontier, Delta-V, CE and
-other layers) and no longer follows or merges from Monolith. Code outside `_WG` is inherited: it came from Space
-Station 14, Monolith and the forks under them, and keeps their licenses and credits. These rules keep each
-Wolfgate feature in one place and its edits to inherited code easy to find.
+Wolfgate is its own project, built from Monolith's code (itself built on Frontier, Delta-V, CE and other layers).
+These rules keep each Wolfgate feature in one place and its edits to the rest of the code easy to find.
 
 ## Modularity
 
@@ -28,20 +26,20 @@ PascalCase name is its folder name in every area:
 Every file under a `_WG` folder sits inside a module folder; below it, any sub-structure is fine. A new feature
 gets a new module, not files at a `_WG` root.
 
-Namespaces follow the folder (`Content.Server._WG.Traders`). A partial class that extends an inherited system
+Namespaces follow the folder (`Content.Server._WG.Traders`). A partial class that extends an existing system
 lives in its module folder but keeps that system's namespace.
 
-Content ported from another fork may keep that fork's folder and IDs (`_HL`, `_Common`, `_Floof`, ...). The fork
-folders already here (`_Mono`, `_NF`, `_DV`, ...) keep their names, namespaces and IDs.
+Content ported from another fork may keep that fork's folder and IDs (`_HL`, `_Common`, `_Floof`, ...).
 Database migrations stay in `Content.Server.Database/Migrations` and are named `Wolfgate<Change>`. Symphony
 (the hub integration, `*/Symphony` and `*.Symphony.cs`) is the one module outside `_WG`; its paths are listed in
 `Tools/_WG/Ci/modules.yml`.
 
 Any edit to a file outside `_WG` is non-modular. In a file under the Starlight License or MPL-2.0 it must be marked
-with the module it serves; the marker shows which lines are Wolfgate's. Elsewhere a marker is optional. Starlight files are the code in `_Starlight` and `_FarHorizons` folders; MPL-2.0 files have an `MPL-2.0`
-SPDX header or are listed in `Tools/_WG/Ci/mpl-2.0.txt`. `licenses` in `Tools/_WG/Ci/modules.yml` holds the full
-rule; a newly ported Starlight or MPL-2.0 folder is added to its `paths`, and a moved MPL-2.0 file keeps its entry
-under the new path. A marker takes one of these forms:
+with the module it serves; the marker shows which lines are Wolfgate's. Elsewhere a marker is optional. Starlight
+files are the code in `_Starlight` and `_FarHorizons` folders; MPL-2.0 files have an `MPL-2.0` SPDX header or are
+listed in `Tools/_WG/Ci/mpl-2.0.txt`. `licenses` in `Tools/_WG/Ci/modules.yml` holds the full rule; a newly ported
+Starlight or MPL-2.0 folder is added to its `paths`, and a moved MPL-2.0 file keeps its entry under the new path. A
+marker takes one of these forms:
 
 - A single line: `// WOLFGATE(Traders): reason` at the end of the line or on the line above. The reason may be
   left out (`// WOLFGATE(Traders)`) only where the module makes it obvious, such as a `using` line; the
@@ -68,9 +66,9 @@ under the new path. A marker takes one of these forms:
   snapshot files and `Resources/Changelog` are exempt entirely.
 
 Keep a feature's code in its module. Prefer, in order: a new `_WG` system that subscribes to existing events, a
-partial class in `_WG`, then a marked edit. Inherited code may be reformatted, reordered or deleted when the change
-needs it. In a Starlight or MPL-2.0 file `--pr-check` counts every changed line as an edit, so a reformat goes inside
-a marked block, and a pull request that only deletes lines from such a file needs a marker somewhere in that file.
+partial class in `_WG`, then a marked edit. In a Starlight or MPL-2.0 file `--pr-check` counts every changed line as
+an edit: a reformat goes inside a marked block, and a pull request that only deletes lines from such a file needs a
+marker somewhere in that file.
 
 ## Documenting changes
 
@@ -97,19 +95,17 @@ don't pair, a standalone marker has no reason, a `_WG` file sits outside a modul
 README or still has the TODO overview, or a `licenses` path in `modules.yml` matches no file; and
 `--pr-check origin/<base>`, which fails when a pull request adds or changes lines in a Starlight or MPL-2.0 file that
 no marker covers, or changes such a file that can't hold one and has no `unmarked` entry. A marker elsewhere in the
-file doesn't cover a new edit, and lines that match Monolith at `fork_point` in `modules.yml` need none, such as an
-inherited file put back as it was. It prints the marker to add, or an `unmarked` entry with `TODO` for the module
-and reason; `--check` fails until both are filled in. `python Tools/_WG/Ci/test_modules.py` tests `--pr-check`.
+file doesn't cover a new edit, and lines that match the `fork_point` commit in `modules.yml` need none, such as a
+file put back as it was. It prints the marker to add, or an `unmarked` entry with `TODO` for the module and reason;
+`--check` fails until both are filled in. `python Tools/_WG/Ci/test_modules.py` tests `--pr-check`.
 
 ## Before building
 
-- Check whether the feature already exists in the inherited Space Station 14 code or any fork layer (`_NF`,
-  `_Mono`, `_DV`, `_CE`, `_Goobstation`, ...). Grep verbs, commands, components and loc strings. Report what exists
-  and how it differs before building anything new.
+- Check whether the feature already exists in Space Station 14 itself or any fork layer (`_NF`, `_Mono`, `_DV`,
+  `_CE`, `_Goobstation`, ...). Grep verbs, commands, components and loc strings. Report what exists and how it
+  differs before building anything new.
 - When porting from another fork, check that the systems and components it depends on exist here. HardLight
   in particular has renames and systems Wolfgate lacks.
-- Monolith is now a fork like any other. Code from its later commits comes in as a port under the rules below, not
-  as a merge.
 
 ## Licensing and ports
 
@@ -127,7 +123,7 @@ the Starlight License and others. `Docs/_WG/Contributing/AI_POLICY.md` applies t
   the port commit a `Co-authored-by:` trailer for each original author, using their GitHub noreply address.
 - Keep each asset's `license` and `copyright` in its `meta.json` or `attributions.yml`. Name the original author
   and source, not Wolfgate.
-- Never remove or change an existing SPDX header or copyright line, inherited or ported.
+- Never remove or change an existing SPDX header or copyright line.
 - MPL-2.0 is per file. A marked edit to an MPL-2.0 file is MPL-2.0 too. Don't move MPL code into `_WG` or into a
   file under another license. Don't paste AGPL code into an MIT or MPL-2.0 file; put it in a `_WG` system instead.
 - `_WG` files take no license header. They are AGPL-3.0 unless their module README says otherwise. `MARKERS.md` is
@@ -145,7 +141,7 @@ the Starlight License and others. `Docs/_WG/Contributing/AI_POLICY.md` applies t
   `/Textures/_WG/FontAwesome/Solid/<name>.svg.192dpi.png` in YAML). Add a missing texture to `TEXTURES` in
   `Tools/_WG/FontAwesome/font_awesome.py`. Never add another copy of Font Awesome; the module README has the details.
 - Wolfgate prototype IDs take a `WG` prefix (`WGTractorBeamEmitter`), unless they deliberately override an
-  inherited ID or were ported from another fork. Renaming an entity ID needs a `Resources/migration.yml` entry
+  existing ID or were ported from another fork. Renaming an entity ID needs a `Resources/migration.yml` entry
   (inside its `WOLFGATE` block). Renaming an ID that is saved (profiles, consent rows, loadouts, cvars) needs an
   entry in `Content.Shared/_WG/Prototypes/WGLegacyPrototypeIds.cs`.
 - `Content.Server/_WG/SafetyDepositBox` and `Content.Client/_WG/SafetyDepositBox` are the reference for tone and
@@ -159,7 +155,7 @@ the Starlight License and others. `Docs/_WG/Contributing/AI_POLICY.md` applies t
   load, and the compiler won't catch a violation. Not allowed: `BinaryWriter`, `EndOfStreamException`,
   `ConditionalWeakTable`, `System.Diagnostics.Process`, a collection expression assigned to a `List<T>`, and
   `string += char`. Put these in Server, or use `new List<T> { ... }` and `StringBuilder`.
-- Only one system may subscribe a given (component, event) pair. Before subscribing to an inherited component's
+- Only one system may subscribe a given (component, event) pair. Before subscribing to an existing component's
   event, grep for an existing subscription; a duplicate compiles and then crashes the server at startup.
 - `DefaultWindow` subclasses must not name controls `CloseButton`, `ContentsContainer`, `TitleLabel` or
   `WindowHeader`.

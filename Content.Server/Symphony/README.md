@@ -100,8 +100,6 @@ ticket table, the feedback table, the census tables or any of the endpoints chan
 
 ## Non-modular edits
 
-Only files under the Starlight License or MPL-2.0 must mark every edit, so for other files this lists the marked edits only.
-
 - [`.github/workflows/publish.yml`](../../.github/workflows/publish.yml): run name for the SSymphony panel
 - [`Content.Client/Audio/ContentAudioSystem.LobbyMusic.cs`](../../Content.Client/Audio/ContentAudioSystem.LobbyMusic.cs)
   - attempt

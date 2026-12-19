@@ -49,8 +49,6 @@ text for both the server and the preview.
 
 ## Non-modular edits
 
-Only files under the Starlight License or MPL-2.0 must mark every edit, so for other files this lists the marked edits only.
-
 - [`Content.Client/Administration/UI/Tabs/AdminTab/AdminTab.xaml`](../../../Content.Client/Administration/UI/Tabs/AdminTab/AdminTab.xaml): roleplay announcement window next to the plain one
 
 <!-- WOLFGATE-GENERATED END -->

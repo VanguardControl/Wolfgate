@@ -153,8 +153,6 @@ wade) and catwalks where it turns.
 
 ## Non-modular edits
 
-Only files under the Starlight License or MPL-2.0 must mark every edit, so for other files this lists the marked edits only.
-
 - [`Content.Client/_CE/ZLevels/Core/Overlays/CEZLevelShadowOverlay.cs`](../../../Content.Client/_CE/ZLevels/Core/Overlays/CEZLevelShadowOverlay.cs): a city's upper floors are buildings, roofed already, not a ship overhead.
 - [`Resources/Prototypes/_Mono/Loadouts/Crocus/dockworker.yml`](../../../Resources/Prototypes/_Mono/Loadouts/Crocus/dockworker.yml): dockworkers spawn with a bag, headset, PDA, survival box and wallet
 - [`Resources/Prototypes/_Mono/Roles/Jobs/Crocus/dockworker.yml`](../../../Resources/Prototypes/_Mono/Roles/Jobs/Crocus/dockworker.yml): dockworkers keep Common so they can talk to anyone

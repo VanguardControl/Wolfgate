@@ -82,8 +82,6 @@ prototypes in `Resources/Prototypes/_WG/PdaStorage`.
 
 ## Non-modular edits
 
-Only files under the Starlight License or MPL-2.0 must mark every edit, so for other files this lists the marked edits only.
-
 - [`Content.Client/PDA/PdaBoundUserInterface.cs`](../../../Content.Client/PDA/PdaBoundUserInterface.cs): eject the inserted data disk
 - [`Content.Server/CartridgeLoader/CartridgeLoaderSystem.cs`](../../CartridgeLoader/CartridgeLoaderSystem.cs)
   - consume only the cartridge that was installed from

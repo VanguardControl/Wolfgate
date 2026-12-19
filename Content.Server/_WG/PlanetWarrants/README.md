@@ -65,8 +65,6 @@ gives the open warrant nearest a point on a world, and `Recipients(warrant)` say
 
 ## Non-modular edits
 
-Only files under the Starlight License or MPL-2.0 must mark every edit, so for other files this lists the marked edits only.
-
 - [`Content.IntegrationTests/PoolManager.Cvars.cs`](../../../Content.IntegrationTests/PoolManager.Cvars.cs): warrants would spawn hunted creatures on other tests' worlds
 
 <!-- WOLFGATE-GENERATED END -->

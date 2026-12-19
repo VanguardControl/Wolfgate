@@ -1343,8 +1343,6 @@ The [Fennec](https://github.com/DS-13-Dev-Team/DS13-1.0/pull/2247) came directly
 
 ## Non-modular edits
 
-Only files under the Starlight License or MPL-2.0 must mark every edit, so for other files this lists the marked edits only.
-
 - [`Content.Server/Lathe/LatheSystem.cs`](../../Lathe/LatheSystem.cs): lets a print from Monolith-made stock mark its product unsellable
 - [`Content.Server/Materials/MaterialStorageSystem.cs`](../../Materials/MaterialStorageSystem.cs): Monolith-made material stays in the silo, or it would sell as sheets
 - [`Resources/Fonts/_DS13/`](../../../Resources/Fonts/_DS13/): DS13's Shage Marker-script font (CC-BY 3.0, BlueNexus) for the Monolith Tap's glyphs.

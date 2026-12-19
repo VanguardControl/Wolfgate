@@ -66,8 +66,6 @@ the badge above is already there), and `WGBrandingFooter` adds a logo strip as t
 
 ## Non-modular edits
 
-Only files under the Starlight License or MPL-2.0 must mark every edit, so for other files this lists the marked edits only.
-
 - [`Content.Client/Lathe/UI/LatheMenu.xaml.cs`](../../Lathe/UI/LatheMenu.xaml.cs): Wolfgate title bar
 - [`Content.Client/MainMenu/UI/MainMenuControl.xaml.cs`](../../MainMenu/UI/MainMenuControl.xaml.cs): Wolfgate logo
 - [`Content.Client/Shuttles/UI/RadarConsoleWindow.xaml.cs`](../../Shuttles/UI/RadarConsoleWindow.xaml.cs): Wolfgate title bar

@@ -61,8 +61,6 @@ and for the corgi, puppy and fox. Every other species, Hydrakin included, uses t
 
 ## Non-modular edits
 
-Only files under the Starlight License or MPL-2.0 must mark every edit, so for other files this lists the marked edits only.
-
 - [`Resources/Prototypes/_NF/Catalog/VendingMachines/Inventories/cuddlycritter.yml`](../../../Resources/Prototypes/_NF/Catalog/VendingMachines/Inventories/cuddlycritter.yml): sold beside the other balls
 - [`Resources/Prototypes/_NF/Loadouts/contractor_loadout_groups.yml`](../../../Resources/Prototypes/_NF/Loadouts/contractor_loadout_groups.yml): a free trinket like the other balls
 

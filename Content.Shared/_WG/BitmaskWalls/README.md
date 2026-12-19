@@ -28,8 +28,6 @@ which of its eight neighbours are walls. A `WallFrill` wall also draws its top o
 
 ## Non-modular edits
 
-Only files under the Starlight License or MPL-2.0 must mark every edit, so for other files this lists the marked edits only.
-
 - [`Content.Client/IconSmoothing/IconSmoothComponent.cs`](../../../Content.Client/IconSmoothing/IconSmoothComponent.cs): walls drawn from tg's baked bitmask states
 - [`Content.Client/IconSmoothing/IconSmoothSystem.cs`](../../../Content.Client/IconSmoothing/IconSmoothSystem.cs)
   - bitmask walls join their diagonal neighbours

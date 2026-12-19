@@ -62,8 +62,6 @@ The warning makes the hang visible; it doesn't remove it. That takes a fallback 
 
 ## Non-modular edits
 
-Only files under the Starlight License or MPL-2.0 must mark every edit, so for other files this lists the marked edits only.
-
 - [`Content.Client/Entry/EntryPoint.cs`](../../../Content.Client/Entry/EntryPoint.cs): register the download size message
 - [`Content.Client/IoC/ClientContentIoC.cs`](../../../Content.Client/IoC/ClientContentIoC.cs): holds the server's download size
 - [`Content.Client/Launcher/LauncherConnecting.cs`](../../../Content.Client/Launcher/LauncherConnecting.cs)

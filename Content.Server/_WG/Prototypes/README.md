@@ -49,8 +49,6 @@ an existing prototype and that no old id still exists.
 
 ## Non-modular edits
 
-Only files under the Starlight License or MPL-2.0 must mark every edit, so for other files this lists the marked edits only.
-
 - [`Content.Server/_Common/Consent/PlayerConsentSettingsExtensions.cs`](../../_Common/Consent/PlayerConsentSettingsExtensions.cs): rows saved before a toggle rename load under its current id.
 - [`Content.Server/Database/ServerDbBase.cs`](../../Database/ServerDbBase.cs)
   - rows holding renamed prototype ids are saved under the current ids on load.

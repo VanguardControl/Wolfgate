@@ -19,8 +19,6 @@ the number itself, not a preformatted string.
 
 ## Non-modular edits
 
-Only files under the Starlight License or MPL-2.0 must mark every edit, so for other files this lists the marked edits only.
-
 - [`Content.Client/Store/Ui/StoreMenu.xaml.cs`](../../../Content.Client/Store/Ui/StoreMenu.xaml.cs): plural currency names need an amount
 - [`Resources/Locale/en-US/_DV/cartridge-loader/cartridges.ftl`](../../../Resources/Locale/en-US/_DV/cartridge-loader/cartridges.ftl): the currency is thalers
 - [`Resources/Locale/en-US/_Goobstation/round-end/round-end-summary-window.ftl`](../../../Resources/Locale/en-US/_Goobstation/round-end/round-end-summary-window.ftl): the currency is thalers

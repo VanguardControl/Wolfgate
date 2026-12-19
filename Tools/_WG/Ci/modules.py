@@ -708,7 +708,7 @@ class Modules:
                 out.append("")
         if not areas:
             out += ["None.", ""]
-        out += ["## Non-modular edits", "", EDITS_NOTE, ""]
+        out += ["## Non-modular edits", ""]
         out += self.render_edits(self.edits.get(module.name, {}), base_dir)
         out += ["", GEN_END]
         return "\n".join(out)
@@ -821,7 +821,7 @@ class Modules:
         added = Modules.added_lines(merge_base, head, path)
         if not added:
             return None
-        # Lines that match fork_point are inherited code, e.g. an inherited file put back as it was.
+        # Lines that match fork_point aren't Wolfgate's, e.g. a file put back as it was.
         if fork_point and git("cat-file", "-e", f"{fork_point}:{path}").wait() == 0:
             changed = set(Modules.added_lines(fork_point, head, path))
             added = [n for n in added if n in changed]

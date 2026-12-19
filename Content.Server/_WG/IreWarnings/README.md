@@ -38,8 +38,6 @@ seconds per controller.
 
 ## Non-modular edits
 
-Only files under the Starlight License or MPL-2.0 must mark every edit, so for other files this lists the marked edits only.
-
 - [`Content.Client/Ame/UI/AmeWindow.xaml`](../../../Content.Client/Ame/UI/AmeWindow.xaml): core stability and safe injection limit
 - [`Content.Client/Ame/UI/AmeWindow.xaml.cs`](../../../Content.Client/Ame/UI/AmeWindow.xaml.cs): core stability and safe injection limit
 - [`Content.Server/Ame/EntitySystems/AmeControllerSystem.cs`](../../Ame/EntitySystems/AmeControllerSystem.cs): core stability and safe injection limit for the window

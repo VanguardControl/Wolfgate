@@ -172,8 +172,6 @@ keyed triggers that make missiles explode at the end of their flight (here they 
 
 ## Non-modular edits
 
-Only files under the Starlight License or MPL-2.0 must mark every edit, so for other files this lists the marked edits only.
-
 - [`Content.Client/Animations/SineWaveAnimationSystem.cs`](../../../Content.Client/Animations/SineWaveAnimationSystem.cs): wizden#45362 sine wave sprite animation, ported whole.
 - [`Content.Client/Sprite/SimpleSpriteOverlaySystem.cs`](../../../Content.Client/Sprite/SimpleSpriteOverlaySystem.cs): wizden#43126 sprite overlay for borg modules, ported whole.
 - [`Content.Server/_Mono/Atmos/EntitySystems/SelfRechargingGasTankSystem.cs`](../../_Mono/Atmos/EntitySystems/SelfRechargingGasTankSystem.cs): ported from Monolith #4558

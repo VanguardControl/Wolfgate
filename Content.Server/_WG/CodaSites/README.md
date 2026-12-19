@@ -241,8 +241,6 @@ only something solid that wasn't mapped on that tile, or anyone standing there, 
 
 ## Non-modular edits
 
-Only files under the Starlight License or MPL-2.0 must mark every edit, so for other files this lists the marked edits only.
-
 None.
 
 <!-- WOLFGATE-GENERATED END -->

@@ -50,8 +50,6 @@ the hull would hide anything drawn in the ground's own pass beneath it.
 
 ## Non-modular edits
 
-Only files under the Starlight License or MPL-2.0 must mark every edit, so for other files this lists the marked edits only.
-
 - [`Content.Client/Options/UI/Tabs/KeyRebindTab.xaml.cs`](../../../Content.Client/Options/UI/Tabs/KeyRebindTab.xaml.cs): landing guide toggle
 - [`Content.Client/Shuttles/Systems/ShuttleConsoleSystem.cs`](../../../Content.Client/Shuttles/Systems/ShuttleConsoleSystem.cs): the landing guide toggle works while piloting
 - [`Resources/keybinds.yml`](../../../Resources/keybinds.yml): landing guide toggle while piloting

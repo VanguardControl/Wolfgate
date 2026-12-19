@@ -46,8 +46,6 @@ neck-suit case in `ClothingLayerSystem.TryGetIndex`.
 
 ## Non-modular edits
 
-Only files under the Starlight License or MPL-2.0 must mark every edit, so for other files this lists the marked edits only.
-
 - [`Content.Client/Clothing/ClientClothingSystem.cs`](../../../Content.Client/Clothing/ClientClothingSystem.cs)
   - a suit in a neck slot draws its outer-suit sprites
   - look up visuals by visualSlot instead of args.Slot

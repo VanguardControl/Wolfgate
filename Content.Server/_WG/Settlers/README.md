@@ -87,8 +87,6 @@ it opens.
 
 ## Non-modular edits
 
-Only files under the Starlight License or MPL-2.0 must mark every edit, so for other files this lists the marked edits only.
-
 - [`Resources/Prototypes/Guidebook/references.yml`](../../../Resources/Prototypes/Guidebook/references.yml): games section
 
 <!-- WOLFGATE-GENERATED END -->

@@ -57,8 +57,6 @@ gear at spawn. Frontier's loadout code only gave it to jobs that have a loadout.
 
 ## Non-modular edits
 
-Only files under the Starlight License or MPL-2.0 must mark every edit, so for other files this lists the marked edits only.
-
 - [`Content.Client/_NF/LateJoin/Controls/StationPickerControl.xaml.cs`](../../../Content.Client/_NF/LateJoin/Controls/StationPickerControl.xaml.cs): custom job title
 - [`Content.Client/Lobby/UI/HumanoidProfileEditor.xaml.cs`](../../../Content.Client/Lobby/UI/HumanoidProfileEditor.xaml.cs)
   - it edits the same role loadout

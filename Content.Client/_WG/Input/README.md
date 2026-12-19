@@ -18,8 +18,6 @@ Fixes for key and mouse binds.
 
 ## Non-modular edits
 
-Only files under the Starlight License or MPL-2.0 must mark every edit, so for other files this lists the marked edits only.
-
 - [`Resources/keybinds.yml`](../../../Resources/keybinds.yml)
   - it swallows the click, so anything else bound to middle mouse goes first
   - holding Shift to walk doesn't cancel the plain middle mouse binds

@@ -107,8 +107,6 @@ listed under `unmarked` in `Tools/_WG/Ci/modules.yml` with the engine change it 
 
 ## Non-modular edits
 
-Only files under the Starlight License or MPL-2.0 must mark every edit, so for other files this lists the marked edits only.
-
 - [`.github/workflows/validate-rgas.yml`](../../../.github/workflows/validate-rgas.yml): use the engine's schema, which knows the engine fonts' licences, as upstream does
 - [`Content.Client/_CE/IconSmoothing/CEIconSmoothSystem.cs`](../../../Content.Client/_CE/IconSmoothing/CEIconSmoothSystem.cs): engine v297 raises ComponentShutdown by-ref
 - [`Content.Client/_CE/ZLevels/Core/Overlays/CEZGridConnectorOverlay.cs`](../../../Content.Client/_CE/ZLevels/Core/Overlays/CEZGridConnectorOverlay.cs): Engine v280 removed IMapManager; uses SharedMapSystem.

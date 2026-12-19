@@ -36,8 +36,6 @@ the top of `HandleDirChange`.
 
 ## Non-modular edits
 
-Only files under the Starlight License or MPL-2.0 must mark every edit, so for other files this lists the marked edits only.
-
 - [`Content.Client/Input/ContentContexts.cs`](../../../Content.Client/Input/ContentContexts.cs): hold to turn without moving
 - [`Content.Client/Options/UI/Tabs/KeyRebindTab.xaml.cs`](../../../Content.Client/Options/UI/Tabs/KeyRebindTab.xaml.cs): hold to turn without moving
 - [`Content.Shared/Movement/Systems/SharedMoverController.Input.cs`](../../Movement/Systems/SharedMoverController.Input.cs): the held turn key turns instead of moving

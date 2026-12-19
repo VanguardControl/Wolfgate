@@ -617,8 +617,6 @@ the carrier. The client joins the two through `WGContractInbox`.
 
 ## Non-modular edits
 
-Only files under the Starlight License or MPL-2.0 must mark every edit, so for other files this lists the marked edits only.
-
 - [`Content.Client/_NF/Shipyard/BUI/ShipyardConsoleBoundUserInterface.cs`](../../../Content.Client/_NF/Shipyard/BUI/ShipyardConsoleBoundUserInterface.cs)
   - request the viewer's standing after the window opens
   - standing is private to the buyer

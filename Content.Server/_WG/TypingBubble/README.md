@@ -40,8 +40,6 @@ changes the bubble still wins. The picked bubble keeps its own offset.
 
 ## Non-modular edits
 
-Only files under the Starlight License or MPL-2.0 must mark every edit, so for other files this lists the marked edits only.
-
 - [`Content.Client/Chat/TypingIndicator/TypingIndicatorVisualizerSystem.cs`](../../../Content.Client/Chat/TypingIndicator/TypingIndicatorVisualizerSystem.cs): the profile's pick, under clothing's
 - [`Content.Client/Lobby/UI/HumanoidProfileEditor.xaml`](../../../Content.Client/Lobby/UI/HumanoidProfileEditor.xaml): the bubble shown over the character while they type (HumanoidProfileEditor.TypingBubble.cs)
 - [`Content.Client/Lobby/UI/HumanoidProfileEditor.xaml.cs`](../../../Content.Client/Lobby/UI/HumanoidProfileEditor.xaml.cs): the species' own bubble changes with it

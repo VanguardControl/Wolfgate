@@ -92,8 +92,6 @@ narrowed to its text. Only named checkboxes, sliders and drop-downs have keys, s
 
 ## Non-modular edits
 
-Only files under the Starlight License or MPL-2.0 must mark every edit, so for other files this lists the marked edits only.
-
 - [`Content.Client/Options/UI/OptionsMenu.xaml`](../../Options/UI/OptionsMenu.xaml)
   - settings search bar above the tabs
   - SS14 and Wolfgate master tabs (xmlns:wgui), the stock tabs on the first page

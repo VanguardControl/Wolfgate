@@ -86,8 +86,6 @@ Resomi preen and shed feathers too (#1407), reusing the Avali feather tinted to 
 
 ## Non-modular edits
 
-Only files under the Starlight License or MPL-2.0 must mark every edit, so for other files this lists the marked edits only.
-
 - [`Content.Server/Wagging/WaggingSystem.cs`](../../Wagging/WaggingSystem.cs): the flight toggle also wagged the tail
 - [`Content.Shared/_CE/ZLevels/Flight/CESharedZFlightSystem.Controllable.cs`](../../../Content.Shared/_CE/ZLevels/Flight/CESharedZFlightSystem.Controllable.cs): the tail-wag toggle also started flight
 - [`Resources/Locale/en-US/_Starlight/Avali/stasis.ftl`](../../../Resources/Locale/en-US/_Starlight/Avali/stasis.ftl): stasis is a short hold now, not an open-ended heal

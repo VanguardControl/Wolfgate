@@ -31,8 +31,6 @@ it was (an NPC's combat mode adds none) until they toggle combat mode.
 
 ## Non-modular edits
 
-Only files under the Starlight License or MPL-2.0 must mark every edit, so for other files this lists the marked edits only.
-
 - [`Content.Shared/CombatMode/SharedCombatModeSystem.cs`](../../CombatMode/SharedCombatModeSystem.cs): the player turned facing the cursor off
 
 <!-- WOLFGATE-GENERATED END -->

@@ -224,8 +224,6 @@ who never picked a style does not get the Retro skin with the Futurist HUD; a HU
 
 ## Non-modular edits
 
-Only files under the Starlight License or MPL-2.0 must mark every edit, so for other files this lists the marked edits only.
-
 - [`Content.Client/Entry/EntryPoint.cs`](../../Entry/EntryPoint.cs): Wolfgate HUD theme by default
 - [`Content.Client/Lobby/LobbyState.cs`](../../Lobby/LobbyState.cs)
   - rich label so long names wrap in the menu column; unformatted so brackets in names survive

@@ -21,8 +21,6 @@ flatpack itself still exists, builds the broken drill and sells for nothing.
 
 ## Non-modular edits
 
-Only files under the Starlight License or MPL-2.0 must mark every edit, so for other files this lists the marked edits only.
-
 - [`Resources/Prototypes/_Mono/Catalogs/MMCUplink/flatpack_catalog.yml`](../../../Resources/Prototypes/_Mono/Catalogs/MMCUplink/flatpack_catalog.yml): laser drills are broken, so the flatpack is no longer sold
 - [`Resources/Prototypes/_Mono/Entities/Objects/Devices/flatpack.yml`](../../../Resources/Prototypes/_Mono/Entities/Objects/Devices/flatpack.yml): the drill it builds is broken, so no cargo value
 - [`Resources/Prototypes/_Mono/Entities/Structures/Machines/laser_drill.yml`](../../../Resources/Prototypes/_Mono/Entities/Structures/Machines/laser_drill.yml): replaced by a broken prop in _WG/BrokenMachines

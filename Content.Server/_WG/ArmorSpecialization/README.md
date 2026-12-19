@@ -98,8 +98,6 @@ in a fight and not only on paper. Each is one component on the suit, and each re
 
 ## Non-modular edits
 
-Only files under the Starlight License or MPL-2.0 must mark every edit, so for other files this lists the marked edits only.
-
 - [`Content.Server/_Onyx/Chat/EmoteOnDamageSystem.PainSounds.cs`](../../_Onyx/Chat/EmoteOnDamageSystem.PainSounds.cs): worn gear may silence pain noises (the mime's vow).
 - [`Content.Server/_Onyx/Wounds/OrganDamageSystem.cs`](../../_Onyx/Wounds/OrganDamageSystem.cs): a blast liner keeps an explosion from reaching the organs it covers.
 - [`Content.Shared/_Onyx/Wounds/PainSystem.cs`](../../../Content.Shared/_Onyx/Wounds/PainSystem.cs): worn gear may silence the pain-shock scream (the mime's vow).

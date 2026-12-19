@@ -11,8 +11,6 @@ None.
 
 ## Non-modular edits
 
-Only files under the Starlight License or MPL-2.0 must mark every edit, so for other files this lists the marked edits only.
-
 - [`Resources/Prototypes/_Mono/SoundCollections/lobby.yml`](../../../Resources/Prototypes/_Mono/SoundCollections/lobby.yml): Wolfgate lobby playlist, empty until new tracks are added
 
 <!-- WOLFGATE-GENERATED END -->

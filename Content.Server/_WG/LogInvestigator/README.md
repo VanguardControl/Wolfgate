@@ -132,8 +132,6 @@ log their damage under the `damage` key.
 
 ## Non-modular edits
 
-Only files under the Starlight License or MPL-2.0 must mark every edit, so for other files this lists the marked edits only.
-
 - [`Content.Client/Administration/UI/CustomControls/AdminLogLabel.cs`](../../../Content.Client/Administration/UI/CustomControls/AdminLogLabel.cs): each line names its type and is coloured by impact
 - [`Content.Client/Administration/UI/Logs/AdminLogsControl.xaml.cs`](../../../Content.Client/Administration/UI/Logs/AdminLogsControl.xaml.cs): logs with no player (explosions, game rules) are shown unless turned off
 - [`Content.Client/Administration/UI/Logs/AdminLogsEui.cs`](../../../Content.Client/Administration/UI/Logs/AdminLogsEui.cs): filter impact on the server, not only the loaded page

@@ -106,8 +106,6 @@ Film comes in a camera film crate on every cargo console: three canisters for 50
 
 ## Non-modular edits
 
-Only files under the Starlight License or MPL-2.0 must mark every edit, so for other files this lists the marked edits only.
-
 - [`Content.Client/Verbs/UI/VerbMenuUIController.cs`](../../../Content.Client/Verbs/UI/VerbMenuUIController.cs)
   - nested verb categories list under their top category
   - keep a category whose verbs are all in nested categories

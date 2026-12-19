@@ -31,8 +31,6 @@ Entry points: `JigglePhysicsComponent` (spring settings, displacement RSI and la
 
 ## Non-modular edits
 
-Only files under the Starlight License or MPL-2.0 must mark every edit, so for other files this lists the marked edits only.
-
 - [`Resources/Prototypes/Entities/Mobs/NPCs/slimes.yml`](../../../Resources/Prototypes/Entities/Mobs/NPCs/slimes.yml): slimes wobble
 - [`Resources/Prototypes/Entities/Objects/Consumable/Food/soup.yml`](../../../Resources/Prototypes/Entities/Objects/Consumable/Food/soup.yml): amanita jelly wobbles, from Trauma Station
 

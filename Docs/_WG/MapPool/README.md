@@ -17,8 +17,6 @@ default pool and that each votable preset's pool takes a full server.
 
 ## Non-modular edits
 
-Only files under the Starlight License or MPL-2.0 must mark every edit, so for other files this lists the marked edits only.
-
 - [`Resources/Prototypes/_Mono/Outpost/caelestinus.yml`](../../../Resources/Prototypes/_Mono/Outpost/caelestinus.yml): the only pool map takes any player count and is the fallback.
 - [`Resources/Prototypes/Maps/saltern.yml`](../../../Resources/Prototypes/Maps/saltern.yml): Saltern doesn't load on this fork, so it must never be the fallback.
 

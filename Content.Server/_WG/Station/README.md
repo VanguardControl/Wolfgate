@@ -29,8 +29,6 @@ its lobby text calls it a derelict (`Resources/Locale/en-US/_WG/Station/lobby.ft
 
 ## Non-modular edits
 
-Only files under the Starlight License or MPL-2.0 must mark every edit, so for other files this lists the marked edits only.
-
 - [`Content.Server/Station/Systems/StationJobsSystem.cs`](../../Station/Systems/StationJobsSystem.cs): only Vagrant is handed out as overflow
 - [`Content.Server/Station/Systems/StationJobsSystem.Roundstart.cs`](../../Station/Systems/StationJobsSystem.Roundstart.cs): no Vagrant slot anywhere; tell them instead of leaving them silently in the lobby
 - [`Resources/Locale/en-US/preferences/ui/humanoid-profile-editor.ftl`](../../../Resources/Locale/en-US/preferences/ui/humanoid-profile-editor.ftl): overflow is Vagrant only

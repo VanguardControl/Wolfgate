@@ -213,8 +213,6 @@ Hammerhead swap their heavy guns for L85s, and the hardpoints under the swapped 
 
 ## Non-modular edits
 
-Only files under the Starlight License or MPL-2.0 must mark every edit, so for other files this lists the marked edits only.
-
 - [`Content.Client/_NF/Shipyard/BUI/ShipyardConsoleBoundUserInterface.cs`](../../_NF/Shipyard/BUI/ShipyardConsoleBoundUserInterface.cs): classic ships filter
 - [`Content.Client/_NF/Shipyard/UI/ShipyardConsoleMenu.xaml`](../../_NF/Shipyard/UI/ShipyardConsoleMenu.xaml): classic ships filter, hidden when the listing has none
 - [`Content.Client/_NF/Shipyard/UI/ShipyardConsoleMenu.xaml.cs`](../../_NF/Shipyard/UI/ShipyardConsoleMenu.xaml.cs)

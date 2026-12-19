@@ -52,8 +52,6 @@ nor the markers appear on a console with no grid under it, such as a handheld sc
 
 ## Non-modular edits
 
-Only files under the Starlight License or MPL-2.0 must mark every edit, so for other files this lists the marked edits only.
-
 - [`Content.Client/Shuttles/UI/RadarConsoleWindow.xaml.cs`](../../../Content.Client/Shuttles/UI/RadarConsoleWindow.xaml.cs): a mass scanner can mark waypoints but has no autopilot.
 - [`Content.Client/Shuttles/UI/ShuttleNavControl.xaml.cs`](../../../Content.Client/Shuttles/UI/ShuttleNavControl.xaml.cs)
   - the waypoint key and panel overlay the radar.

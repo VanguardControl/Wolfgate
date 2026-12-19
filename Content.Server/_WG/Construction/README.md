@@ -73,8 +73,6 @@ price event.
 
 ## Non-modular edits
 
-Only files under the Starlight License or MPL-2.0 must mark every edit, so for other files this lists the marked edits only.
-
 - [`Content.Client/Construction/UI/ConstructionMenu.xaml`](../../../Content.Client/Construction/UI/ConstructionMenu.xaml)
   - was Horizontal, which squeezed the category list in beside the search bar
   - repeat-craft row for item recipes (xmlns:wgc above)

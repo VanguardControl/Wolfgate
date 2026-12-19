@@ -51,8 +51,6 @@ checkbox on `WGInterfaceTab`. `WGBloomSystem` adds `WGBloomOverlay` while `scp.l
 
 ## Non-modular edits
 
-Only files under the Starlight License or MPL-2.0 must mark every edit, so for other files this lists the marked edits only.
-
 - [`Content.Client/_SCP/Bloom/BloomOverlaySystem.cs`](../../_SCP/Bloom/BloomOverlaySystem.cs): WGBloomOverlay replaces these per-lamp overlays
 - [`Content.Shared/CCVar/CCVars.Interface.cs`](../../../Content.Shared/CCVar/CCVars.Interface.cs): saved, now that Options has a checkbox for it
 - [`Content.Shared/CCVar/CCVars.Parallax.cs`](../../../Content.Shared/CCVar/CCVars.Parallax.cs): saved, now that Options has a checkbox for it

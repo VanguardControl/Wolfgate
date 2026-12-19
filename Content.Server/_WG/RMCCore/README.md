@@ -394,8 +394,6 @@ each cut is a `// WOLFGATE:` line where the code changed. The xeno types it refe
 
 ## Non-modular edits
 
-Only files under the Starlight License or MPL-2.0 must mark every edit, so for other files this lists the marked edits only.
-
 - [`Content.Server/Chat/Systems/ChatSystem.cs`](../../Chat/Systems/ChatSystem.cs)
   - the deaf hear no whispers
   - the deaf catch only a few letters of nearby speech

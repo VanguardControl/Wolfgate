@@ -138,8 +138,6 @@ Coyote outfits sit on `ClothingUniformSkirtBase`, and the unicycle handles like 
 
 ## Non-modular edits
 
-Only files under the Starlight License or MPL-2.0 must mark every edit, so for other files this lists the marked edits only.
-
 - [`Content.Client/Buckle/BuckleSystem.cs`](../../../Content.Client/Buckle/BuckleSystem.cs): Frontier's MaintainSpriteLayers keeps the rider's draw depth
 - [`Content.Shared/Buckle/Components/StrapComponent.cs`](../../../Content.Shared/Buckle/Components/StrapComponent.cs): Frontier's MaintainSpriteLayers, so a unicycle rider stays drawn over the wheel
 - [`Resources/migration.yml`](../../../Resources/migration.yml): WG prefix on the ported clown and mime clothing

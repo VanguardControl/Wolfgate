@@ -163,8 +163,6 @@ rotation maths).
 
 ## Non-modular edits
 
-Only files under the Starlight License or MPL-2.0 must mark every edit, so for other files this lists the marked edits only.
-
 - [`Content.Client/Commands/MappingClientSideSetupCommand.cs`](../../../Content.Client/Commands/MappingClientSideSetupCommand.cs): open the mapping tools window
 - [`Content.Shared/Input/ContentKeyFunctions.cs`](../../../Content.Shared/Input/ContentKeyFunctions.cs): Select tool, clipboard, undo and z-level keys for the mapping tools
 - [`Resources/clientCommandPerms.yml`](../../../Resources/clientCommandPerms.yml): client-only command that opens the mapping tools window

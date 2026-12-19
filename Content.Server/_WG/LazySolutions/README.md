@@ -42,8 +42,6 @@ Tests run with it on (`PoolManager.Cvars.cs`), so the whole suite exercises it. 
 
 ## Non-modular edits
 
-Only files under the Starlight License or MPL-2.0 must mark every edit, so for other files this lists the marked edits only.
-
 - [`Content.IntegrationTests/PoolManager.Cvars.cs`](../../../Content.IntegrationTests/PoolManager.Cvars.cs): off by default, on here so every test runs against it
 - [`Content.Server/Administration/UI/EditSolutionsEui.cs`](../../Administration/UI/EditSolutionsEui.cs): or all of them are still data
 - [`Content.Server/Cargo/Systems/PricingSystem.cs`](../../Cargo/Systems/PricingSystem.cs)

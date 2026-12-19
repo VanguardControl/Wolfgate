@@ -183,8 +183,6 @@ these names; the blood reagents keep their own.
 
 ## Non-modular edits
 
-Only files under the Starlight License or MPL-2.0 must mark every edit, so for other files this lists the marked edits only.
-
 - [`Content.Client/HealthAnalyzer/UI/HealthAnalyzerWindow.xaml`](../../../Content.Client/HealthAnalyzer/UI/HealthAnalyzerWindow.xaml)
   - xmlns:bloodChemistry on the window tag is the blood chemistry row's namespace.
   - a column, so the blood's treatment lines share the readings box.

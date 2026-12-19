@@ -36,8 +36,6 @@ that mask (`heat_haze.swsl`), just above the fire sprites so ghosts and HUD over
 
 ## Non-modular edits
 
-Only files under the Starlight License or MPL-2.0 must mark every edit, so for other files this lists the marked edits only.
-
 None.
 
 <!-- WOLFGATE-GENERATED END -->
