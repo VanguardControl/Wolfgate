@@ -47,14 +47,23 @@ public enum WGGuideDecideOutcome : byte
 /// <summary>A review decision's outcome and the suggestion's status after it.</summary>
 public sealed record WGGuideDecision(WGGuideDecideOutcome Outcome, string Status, bool Live);
 
+/// <summary>
+/// Whether an account may suggest an edit: the block (None when it may), whether it reviews, playtime minutes still
+/// needed, suggestions left today (-1 for reviewers), whether it agreed to the licence (null when unreadable), and
+/// whether editing is on.
+/// </summary>
+public sealed record WGGuideEditEligibility(WGGuideEditBlock Block, bool Reviewer, int MinutesLeft, int Remaining,
+    bool? LicenseAgreed, bool Enabled);
+
 /// <summary>A suggestion opened for review: its row, the shipped page's hash if known, and whether it is stale.</summary>
 public sealed record WGGuideReviewOpen(WGGuideRevision Revision, string? ShippedHash, bool Stale);
 
 /// <summary>
 /// Suggested guidebook page edits: takes them from players past the playtime floor, a few a day each; lets holders of
 /// <see cref="AdminFlags.Guidebook"/> approve or reject them; serves every approved edit to all clients through
-/// <see cref="WGUploadCacheSystem"/> at <c>/Uploaded/guidebook/&lt;EntryId&gt;.xml</c>; and stops serving one whose
-/// shipped page changed (stale) or took it in (retired).
+/// <see cref="WGUploadCacheSystem"/> at <c>/Uploaded/guidebook/&lt;EntryId&gt;.md</c> (<c>.xml</c> for an old page);
+/// and stops serving one whose shipped page changed (stale) or took it in (retired). Suggestions are whole page texts in
+/// the format of the entry's own page, checked after they are turned into document markup.
 /// </summary>
 public sealed class WGGuideEditSystem : EntitySystem
 {
@@ -136,10 +145,27 @@ public sealed class WGGuideEditSystem : EntitySystem
         base.Shutdown();
     }
 
-    /// <summary>The upload path of a page, relative to <c>/Uploaded</c>.</summary>
-    public static ResPath UploadPath(string page)
+    /// <summary>
+    /// Where an entry's approved edit is served, relative to <c>/Uploaded</c>: <c>guidebook/&lt;EntryId&gt;.md</c> for a
+    /// Markdown page, <c>.xml</c> for an old one, so the client reads it in the format of the entry's own page.
+    /// </summary>
+    public static ResPath UploadPath(GuideEntryPrototype entry)
     {
-        return new ResPath($"guidebook/{page}.xml");
+        return new ResPath("guidebook/" + WGGuideEditRules.UploadName(entry.ID, entry.Text));
+    }
+
+    /// <summary>The upload path of a page's approved edit by entry ID. A page with no prototype is taken as Markdown.</summary>
+    public ResPath PageUploadPath(string page)
+    {
+        return _proto.TryIndex<GuideEntryPrototype>(page, out var entry)
+            ? UploadPath(entry)
+            : new ResPath("guidebook/" + page + ".md");
+    }
+
+    /// <summary>The path of an entry's shipped page file, such as <c>/ServerInfo/Guidebook/Medical/Medical.md</c>, or null.</summary>
+    public ResPath? PagePath(string page)
+    {
+        return _proto.TryIndex<GuideEntryPrototype>(page, out var entry) ? entry.Text : null;
     }
 
     /// <summary>Whether suggestions to this entry are refused: lore and rule pages.</summary>
@@ -219,7 +245,7 @@ public sealed class WGGuideEditSystem : EntitySystem
                 }
 
                 _live[rev.Page] = new LiveEntry(rev.Id, full.Status, rev.BaseHash, rev.Text, textHash);
-                lastPath = UploadPath(rev.Page);
+                lastPath = PageUploadPath(rev.Page);
                 lastData = Encoding.UTF8.GetBytes(rev.Text);
                 _uploads.Load(lastPath.Value, lastData);
             }
@@ -250,7 +276,7 @@ public sealed class WGGuideEditSystem : EntitySystem
         if (!_cfg.GetCVar(WGGuideEditCVars.Enabled))
             return (0, "wg-guidebook-edit-error-disabled");
 
-        if (!_proto.HasIndex<GuideEntryPrototype>(page))
+        if (!_proto.TryIndex<GuideEntryPrototype>(page, out var entry))
             return (0, "wg-guidebook-edit-error-unknown-page");
 
         if (IsLocked(page))
@@ -261,6 +287,10 @@ public sealed class WGGuideEditSystem : EntitySystem
         var original = _live.TryGetValue(page, out var live) ? live.Text : ShippedText(page) ?? string.Empty;
         if (WGGuideEditRules.Validate(clean, original, cleanSummary) is { } problem)
             return (0, problem);
+
+        // The server has no controls, so tag names go unchecked here; the client's preview checks them.
+        if (WGGuideEditRules.CheckMarkup(clean, entry.Text) is { } broken)
+            return (0, broken);
 
         var baseHash = ShippedHash(page);
         if (baseHash == null && WGGuideTextHash.IsHash(clientShippedHash))
@@ -283,6 +313,119 @@ public sealed class WGGuideEditSystem : EntitySystem
         Log.Info($"{authorName} suggested guidebook edit #{id} to {page}: {cleanSummary}");
         await RefreshPendingAsync();
         return (id, null);
+    }
+
+    /// <summary>
+    /// Whether an account may suggest an edit now, by the checks a suggestion from the game gets. Works for a player who
+    /// is offline: their playtime and admin flags then come from the database.
+    /// </summary>
+    public async Task<WGGuideEditEligibility> EligibilityAsync(Guid userId)
+    {
+        var user = new NetUserId(userId);
+        var enabled = _cfg.GetCVar(WGGuideEditCVars.Enabled);
+        var minutes = _cfg.GetCVar(WGGuideEditCVars.MinPlaytimeMinutes);
+        var limit = _cfg.GetCVar(WGGuideEditCVars.DailyLimit);
+
+        bool reviewer;
+        TimeSpan? playtime = null;
+        if (_players.TryGetSessionById(user, out var session) && session.Status != SessionStatus.Disconnected)
+        {
+            reviewer = _admins.HasAdminFlag(session, AdminFlags.Guidebook);
+            playtime = Playtime(session);
+        }
+        else
+        {
+            reviewer = await StoredReviewerAsync(user);
+        }
+
+        if (!reviewer && playtime == null)
+            playtime = await StoredPlaytimeAsync(userId);
+
+        var sent = reviewer ? 0 : await CountTodayAsync(user);
+        var block = WGGuideEditRules.Eligibility(enabled, reviewer, playtime, minutes, sent, limit);
+        var agreed = await _account.LicenseAgreedAsync(userId);
+        return new WGGuideEditEligibility(
+            block,
+            reviewer,
+            WGGuideEditRules.MinutesLeft(playtime, minutes),
+            reviewer ? -1 : Math.Max(0, limit - sent),
+            agreed,
+            enabled);
+    }
+
+    /// <summary>
+    /// Stores a suggestion sent from the panel, after the checks one from the game gets: busy, eligibility, licence,
+    /// then the page and text rules. <paramref name="baseHash"/> is the panel's hash of the shipped page it started
+    /// from; when this server reads its own pages, a different one is refused as stale. Returns the stored number, or
+    /// 0 and the Fluent id of why it was refused.
+    /// </summary>
+    public async Task<(int Id, string? Error)> SuggestFromPanelAsync(Guid userId, string authorName, string page,
+        string baseHash, string text, string summary)
+    {
+        var user = new NetUserId(userId);
+        if (!_sending.Add(user))
+            return (0, "wg-guidebook-edit-error-busy");
+
+        try
+        {
+            var eligibility = await EligibilityAsync(userId);
+            if (eligibility.Block != WGGuideEditBlock.None)
+                return (0, BlockError(eligibility.Block));
+
+            if (eligibility.LicenseAgreed != true)
+                return (0, eligibility.LicenseAgreed == null ? "wg-guidebook-edit-error-loading" : "wg-guidebook-edit-error-license");
+
+            if (ShippedHash(page) is { } shipped && shipped != baseHash)
+                return (0, "wg-guidebook-edit-error-stale");
+
+            return await StoreSuggestionAsync(userId, authorName, page, text, summary, baseHash);
+        }
+        finally
+        {
+            _sending.Remove(user);
+        }
+    }
+
+    /// <summary>A player's overall playtime as last saved, for one who is offline. None saved is none played.</summary>
+    private async Task<TimeSpan> StoredPlaytimeAsync(Guid userId)
+    {
+        foreach (var time in await _db.GetPlayTimes(userId))
+        {
+            if (time.Tracker == PlayTimeTrackingShared.TrackerOverall)
+                return time.TimeSpent;
+        }
+
+        return TimeSpan.Zero;
+    }
+
+    /// <summary>Whether an offline account holds the guidebook flag by its stored admin rank and flags, as the admin manager reads them.</summary>
+    private async Task<bool> StoredReviewerAsync(NetUserId user)
+    {
+        try
+        {
+            if (await _db.GetAdminDataForAsync(user) is not { Suspended: false, Deadminned: false } admin)
+                return false;
+
+            var flags = AdminFlags.None;
+            if (admin.AdminRank?.Flags is { } rankFlags)
+                flags = AdminFlagsHelper.NamesToFlags(rankFlags.Select(f => f.Flag));
+
+            if (admin.Flags is { } own)
+            {
+                foreach (var flag in own)
+                {
+                    var value = AdminFlagsHelper.NameToFlag(flag.Flag);
+                    flags = flag.Negative ? flags & ~value : flags | value;
+                }
+            }
+
+            return (flags & AdminFlags.Guidebook) != 0;
+        }
+        catch (Exception e)
+        {
+            Log.Error($"Could not read the admin flags of {user}: {e}");
+            return false;
+        }
     }
 
     private string? ShippedText(string page)
@@ -365,7 +508,8 @@ public sealed class WGGuideEditSystem : EntitySystem
         return _playTime.TryGetTrackerTime(session, PlayTimeTrackingShared.TrackerOverall, out var time) ? time : null;
     }
 
-    private static string BlockError(WGGuideEditBlock block)
+    /// <summary>The Fluent id of why a block refuses a suggestion.</summary>
+    public static string BlockError(WGGuideEditBlock block)
     {
         return block switch
         {
@@ -810,7 +954,7 @@ public sealed class WGGuideEditSystem : EntitySystem
     private void Serve(string page, LiveEntry entry)
     {
         _live[page] = entry;
-        _uploads.Put(UploadPath(page), Encoding.UTF8.GetBytes(entry.Text));
+        _uploads.Put(PageUploadPath(page), Encoding.UTF8.GetBytes(entry.Text));
         Broadcast(new WGGuideEditPageChangedEvent { Page = page, TextHash = entry.TextHash });
     }
 
@@ -821,7 +965,7 @@ public sealed class WGGuideEditSystem : EntitySystem
             return;
 
         _live.Remove(page);
-        _uploads.Remove(UploadPath(page));
+        _uploads.Remove(PageUploadPath(page));
         Broadcast(new WGGuideEditPageChangedEvent { Page = page, TextHash = null });
     }
 
