@@ -82,7 +82,7 @@ public sealed class WGGuidebookSettingsTest
             Assert.That(WGGuideSettings.StartPages, Does.Contain(WGGuidebookSettingsCVars.StartPage.DefaultValue));
             Assert.That(WGGuidebookSettingsCVars.StartPage.DefaultValue, Is.EqualTo(WGGuidebookSettingsCVars.StartHome));
             Assert.That(WGGuidebookSettingsCVars.LastPage.DefaultValue, Is.Empty);
-            Assert.That(WGGuidebookSettingsCVars.TreeDepth.DefaultValue, Is.InRange(0, WGGuidebookSettingsCVars.MaxTreeDepth));
+            Assert.That(WGGuidebookSettingsCVars.TreeDepth.DefaultValue, Is.Zero, "the contents should open with every section collapsed.");
             Assert.That(WGGuidebookSettingsCVars.WindowWidth.DefaultValue, Is.Zero);
             Assert.That(WGGuidebookSettingsCVars.WindowHeight.DefaultValue, Is.Zero);
             Assert.That(WGGuidebookSettingsCVars.AutoOpenNewPlayers.DefaultValue, Is.True);

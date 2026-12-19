@@ -1,4 +1,4 @@
-  # Atmos and pipes
+  # Atmos and Pipes
 
   <Box>
     <GuideEntityEmbed Entity="GasVentPump" Caption="Air vent"/>
@@ -41,11 +41,11 @@
 
   A draw that skips cells says how many and why: pipes left alone with Replace off, or devices in the way. Devices are never rebuilt.
 
-  ## Painting a network
+  ## Painting a Network
 
   Middle click a pipe, or press **Paint a network** and left click one. That pipe and everything connected to it on its layer takes the current colour. Auto can't paint; pick a colour. Pumps, valves and filters split networks, so paint stops at them.
 
-  ## Atmos devices
+  ## Atmos Devices
 
   The **Atmos devices** box in Properties has vents, scrubbers, ports, injectors, pumps, valves, filters, mixers, thermomachines, heat exchangers, pipe sensors and the half pipe, which works as a cap.
 

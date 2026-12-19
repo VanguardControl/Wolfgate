@@ -1,4 +1,4 @@
-  # Build modes
+  # Build Modes
 
   Press 1 to 9, or click a mode on the mode bar. The Keys tab lists the mouse actions of every mode.
 
@@ -96,7 +96,7 @@
 
   Every click is one undo step. Ghosts don't get hands: use Test map to try things with a real character.
 
-  ## Other keys
+  ## Other Keys
 
   <Table Columns="2">
     <Box HorizontalAlignment="Left">**Ctrl+Z**</Box>

@@ -1,4 +1,4 @@
-# Breads and breakfasts
+# Breads and Breakfasts
 ## Breads
 A fresh loaf makes everything better, and plenty of other dishes start with one.
 <WGRecipeEmbed Kind="Kitchen" Groups="Breads"/>

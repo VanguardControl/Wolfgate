@@ -22,7 +22,7 @@
 
   Some hulls have keepers. [The Choir](WGLoreChoir) mind the stones and warn visitors off once.
 
-  ## The machines
+  ## The Machines
 
   Older things than the Remade wander the sector's wrecks: golems, gestalts and hell locusts of living crystal, which the first explorers called [color=pink]Monolithic[/color]. They guard fragments of the stone and do not negotiate.
 

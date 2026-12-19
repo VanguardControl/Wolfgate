@@ -8,7 +8,7 @@
 
   A restoration chemical rebuilds blood when injected or taken as a pill, and rebuilds none in a body whose blood it doesn't restore. Copper, sulfur, ammonia, liquid nitrogen and Amoxla don't poison the bodies they restore and still hurt everyone else. 25 units or more of Amoxla in the body harms anyone, whatever their blood. The natural condition only speeds things up while blood is low.
 
-  ## Species bloods
+  ## Species Bloods
   - **Haemoglobin**, deep red. Most species. Restored by iron. Regenerates while your stomach is full, at the cost of some hunger.
   - **Haemocyanin**, deep blue. Arachnids and Skrell. Restored by copper. Regenerates while you are fully hydrated, at the cost of some thirst.
   - **Haemolymph**, olive green. Moths and Chitinids. Restored by sodium. Regenerates while there is sugar in you.
@@ -21,7 +21,7 @@
   - **Gluten**. Gingerbread people, who run on sugar and can't change it. Nothing restores it but saline, universal globin or an IV drip.
   - **Deep-blue**. Moyo, who can't change it. A Moyo makes its own, and copper helps a living one rebuild it. Only deep-blue tops it up: a deep-blue pack, a drip of it, or a syringe of it while the Moyo lives.
 
-  ## Bloods anyone can pick
+  ## Bloods Anyone Can Pick
   - **Haemoglobin** and **Haemocyanin**, as above. Avali can't pick Haemoglobin.
   - **Chlorocruorin**, vivid green. Restored by iodine. Regenerates while there is salt in you.
   - **Haemerythrin**, pale violet. Restored by phosphorus. Regenerates quickly while you sleep.

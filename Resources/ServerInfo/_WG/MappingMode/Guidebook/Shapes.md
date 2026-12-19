@@ -1,4 +1,4 @@
-  # Shapes, fill and erase
+  # Shapes, Fill and Erase
 
   ## Shape (5)
 
@@ -19,7 +19,7 @@
 
   A circle is the ellipse that fits the dragged box. One shape covers at most 4096 tiles.
 
-  ## Which grid it lands on
+  ## Which Grid It Lands On
 
   The shape goes on the grid under the start of the drag, else the grid under its end, else a grid it touches. The preview snaps to that grid's tiles.
 

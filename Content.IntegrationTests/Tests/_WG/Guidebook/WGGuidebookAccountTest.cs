@@ -1,7 +1,10 @@
 #nullable enable
 using System.Collections.Generic;
 using System.Linq;
+using Content.Client._WG.FontAwesome;
 using Content.Client._WG.Guidebook.Account;
+using Content.Client._WG.Guidebook.UI;
+using Content.Client._WG.LoreBook;
 using Content.IntegrationTests.Pair;
 using Content.Server._WG.Guidebook.Account;
 using Content.Server.Database;
@@ -145,6 +148,36 @@ public sealed class WGGuidebookAccountTest
             Assert.That(WGGuideAccountData.IsHash(null), Is.False);
             Assert.That(WGGuideAccountData.IsHash(HashA + "0"), Is.False);
         });
+    }
+
+    /// <summary>Contents rows get a favourite star for guide entries that aren't lore, drawn in both Font Awesome styles.</summary>
+    [Test]
+    public async Task StarredRowsAreBookPages()
+    {
+        await using var pair = await PoolManager.GetServerClient();
+        var client = pair.Client;
+
+        await client.WaitAssertion(() =>
+        {
+            var account = client.System<WGGuideAccountClientSystem>();
+            var lore = client.System<WGLoreBookSystem>();
+            var entries = client.ResolveDependency<IPrototypeManager>().EnumeratePrototypes<GuideEntryPrototype>().ToList();
+            var page = entries.First(e => !lore.IsLore(e.ID));
+            var lorePage = entries.FirstOrDefault(e => lore.IsLore(e.ID));
+
+            Assert.Multiple(() =>
+            {
+                Assert.That(account.IsBookEntry(page.ID), $"{page.ID} should get a star.");
+                Assert.That(account.IsBookEntry("WGNoSuchGuideEntry"), Is.False, "An entry that isn't a prototype has no page to keep.");
+                if (lorePage != null)
+                    Assert.That(account.IsBookEntry(lorePage.ID), Is.False, "Lore opens in the Lore Book, not the guidebook.");
+
+                Assert.That(WGFontAwesome.HasStyle(WGGuideTreeStars.Icon, WGFontAwesomeStyle.Solid));
+                Assert.That(WGFontAwesome.HasStyle(WGGuideTreeStars.Icon, WGFontAwesomeStyle.Regular));
+            });
+        });
+
+        await pair.CleanReturnAsync();
     }
 
     [Test]

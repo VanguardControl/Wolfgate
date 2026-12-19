@@ -1,4 +1,4 @@
-  # Saving, library and downloads
+  # Saving, Library and Downloads
 
   Maps save into your library on the server. To use a map anywhere else, download it.
 

@@ -1,4 +1,4 @@
-  # Selecting and editing
+  # Selecting and Editing
 
   Press 3 for Select mode. M, or **Enable selection tools** in the Tools tab, also turns it on and off.
 
@@ -48,11 +48,11 @@
   - Adding or removing a z-level can't be undone.
   - A mob that was erased can't be brought back, and mobs can't be copied.
 
-  ## Size limits
+  ## Size Limits
 
   A selection or an erase covers at most 4096 tiles. One copy, paste, delete or undo step touches at most 2000 entities, contents included. A copy or paste carries at most 4096 decals. Anything over a limit is refused whole.
 
-  ## Whole grids
+  ## Whole Grids
 
   Every grid on the Grids tab has a **Delete** button, and **Delete the grid under me** picks the grid you are over. Either one takes you to the grid and shows its tiles and entities in red, then asks you to confirm. Undo brings it back. Grids over 256 by 256 tiles have to be selected and deleted in parts.
 

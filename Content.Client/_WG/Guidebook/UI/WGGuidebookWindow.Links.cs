@@ -1,4 +1,5 @@
 using System.Linq;
+using Content.Client._WG.FontAwesome;
 using Content.Client._WG.Guidebook.Glossary;
 using Content.Client._WG.Guidebook.Links;
 using Content.Client._WG.LoreBook;
@@ -28,6 +29,7 @@ public sealed partial class WGGuidebookWindow
 
     private static readonly IReadOnlyList<ProtoId<GuideEntryPrototype>> NoGuides = new List<ProtoId<GuideEntryPrototype>>();
     private static readonly Color FooterRuleColor = Color.FromHex("#3A3F4B");
+    private static readonly Color FooterBulletColor = Color.FromHex("#6B7385");
 
     private IConfigurationManager _linksCfg => _cfg;
     [Dependency] private IComponentFactory _linksFactory = default!;
@@ -272,7 +274,17 @@ public sealed partial class WGGuidebookWindow
         foreach (var id in ids)
         {
             var target = id;
-            grid.AddChild(new WGGuideFooterLink(EntryName(id), () => Navigate(target)) { HorizontalExpand = true });
+            var name = EntryName(id);
+
+            // A bullet before each link, so neighbouring names read as separate choices.
+            var cell = new BoxContainer { Orientation = BoxContainer.LayoutOrientation.Horizontal, HorizontalExpand = true };
+            var bullet = WGFontAwesome.Label("caret-right", 10);
+            bullet.FontColorOverride = FooterBulletColor;
+            bullet.VerticalAlignment = VAlignment.Center;
+            bullet.Margin = new Thickness(0, 0, 5, 0);
+            cell.AddChild(bullet);
+            cell.AddChild(new WGGuideFooterLink(name, () => Navigate(target)) { HorizontalExpand = true, ToolTip = name });
+            grid.AddChild(cell);
         }
 
         row.AddChild(grid);

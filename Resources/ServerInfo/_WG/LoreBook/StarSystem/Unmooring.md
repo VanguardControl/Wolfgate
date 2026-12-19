@@ -6,7 +6,7 @@
 
   What holds it back is [the Lattice](WGLoreLattice). What lies beyond the Lattice's reach is a matter of record only in the sense that some of it was recorded.
 
-  ## The charts
+  ## The Charts
 
   Every navigation computer in the sector carries the same warnings, and nobody remembers writing them. They are laid out in the same way as the UN fleet's own charts. The fleet finds that harder to explain than the warnings themselves. They mark the space past roughly eighteen kilometres as restricted, and they name its depths:
 
@@ -15,7 +15,7 @@
   - [color=#e04030]Feedback[/color].
   - [color=#d030a0]the C#d#[/color]. The charts have never printed the last name cleanly. Technicians have replaced the charts. The name still comes out wrong.
 
-  ## From the record
+  ## From the Record
 
   *Salvage log, MSV Harrow, partial. Recovered from a drifting hull at 27 km.*
 
@@ -27,7 +27,7 @@
 
   *The rest of the log is the same sentence, written eleven hundred times. It has not been translated.*
 
-  ## What people say
+  ## What People Say
 
   - That the longer you stay out, the more it **takes**. Crews call it Drift, the way a ship drifts, and it does not leave when you do. It fades. Slowly.
   - That nobody sees the same thing. Two crewmen side by side, one screaming at a figure in the corridor, the other seeing an empty corridor.
@@ -35,6 +35,6 @@
   - That the rock out there is richer than anything in the inner sector. That it holds [color=#d070ff]exotic matter[/color], which should not exist and is worth more than the ship that carries it.
   - That some who go deep come back humming. See [the Choir](WGLoreChoir).
 
-  ## A note in the margin
+  ## A Note in the Margin
 
   *This page has been reprinted four times. Each printing, someone has reported that it reads differently the longer they look at it. The printers have been asked to stop checking.*

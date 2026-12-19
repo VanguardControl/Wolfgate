@@ -9,13 +9,13 @@ Farming grows crops from seed. A plant needs water, light and the right weather,
 <GuideEntityEmbed Entity="WGFertilizerBasic"/>
 </Box>
 
-## Getting set up
+## Getting Set Up
 - The **Homestead Supply** vendor stocks the seeds, sprinklers, scarecrows, water collectors and every farm machine on this page, along with kitchen and fishing gear. Its machines come flatpacked: set one down where it should stand and use a wrench on it to unpack it. A wrench also fastens a machine down, or frees it to be moved. If there isn't a vendor nearby, cargo can order one as a flatpack.
 - Its seeds are for the homestead crops: blackberries, coffee, cucumbers, pears, plums, raspberries, rocknuts, strawberries, sunflowers, tangerines and turnips. Cargo also sells a crate of them, and wild seeds turn up while [foraging](WGForaging).
 - Every farm machine, and the grow lamp, can also be built from the construction menu.
 - Planting, harvesting and plant genetics work just as they always have. See [Botany](Botany) for the basics.
 
-## What a plant needs
+## What a Plant Needs
 - **Water**: keep the soil wet. A plant that runs dry stops growing.
 - **Light**: on a station or ship, the room lights are enough. On a world, plants grow by day and rest through the night, out in the open or under a greenhouse roof alike. A **grow lamp** overhead keeps them growing through the night.
 - **The right weather**: every crop has its own idea of what's comfortable. Out in the open, a crop stops growing when it's too hot or too cold. A roofed greenhouse with a grow lamp lets it grow whatever the weather is doing outside.
@@ -44,7 +44,7 @@ Every crop you pick by hand comes out **normal**, [color=#C0C0C0]silver[/color] 
 
 Finer produce sells for more, and it stays fine through everything you make from it: gold fruit makes gold wine. It also makes for stronger home-cooked meals. See [Cooking](WGCooking).
 
-## Fertilizer and compost
+## Fertilizer and Compost
 Use fertilizer on a plant holder, before or after planting. It stays in the soil until that plant is gone, so a crop that regrows keeps it harvest after harvest.
 - **Basic fertilizer**: the harvest may come out a step finer.
 - **Quality fertilizer**: the harvest may come out up to two steps finer, even iridium.
@@ -53,7 +53,7 @@ Use fertilizer on a plant holder, before or after planting. It stays in the soil
 
 You can make all of these yourself. A **composter** rots spare produce, meat and eggs down into compost, and a **biogas digester** does the same faster, on power. A **fertilizer barrel** ages compost into basic fertilizer, and basic fertilizer into quality fertilizer. A **nutrient mixer** turns compost into speed-gro, sand or clay ore into retaining soil, and bones from the hunt into quality fertilizer.
 
-## From the field to the pantry
+## From the Field to the Pantry
 <Box>
 <GuideEntityEmbed Entity="WGFarmKeg"/>
 <GuideEntityEmbed Entity="WGFarmPreservesJar"/>
@@ -84,7 +84,7 @@ Hens, cows, goats and any other animal that lays eggs, gives milk or grows wool 
 
 A happy animal lays, fills with milk or grows its wool sooner, and a miserable one holds back. Happy hens lay finer eggs, too. Examine an animal to see how it's feeling.
 
-## Selling your goods
+## Selling Your Goods
 <Box>
 <GuideEntityEmbed Entity="WGFarmOrderBoard"/>
 <GuideEntityEmbed Entity="WGFarmPackingTable"/>

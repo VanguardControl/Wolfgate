@@ -186,7 +186,28 @@ its new parent and comment it out of the old one; an entry nothing lists becomes
 `layout.yml` keeps the two things an entry can't say about itself: `hide` (entries with no row: Miscellaneous, whose
 pages went to the sections, and the station Command jobs) and `icons` for entries other modules own.
 `WGGuideLayoutSystem` applies `hide` as a tree shaper, adds the single rules under the core ruleset and finds each
-row's icon.
+row's icon: the entry's own or a layout's, then each entity its page shows, then the entities whose guidebook help
+opens it, then the nearest ancestor's. A candidate that draws as the engine's error sprite (`IsUsable` is false) is
+skipped for the next one.
+
+Every section starts collapsed; opening a page expands the path to it. The `wg.guidebook.tree_depth` setting opens
+that many levels below the top sections instead. A click on a row's arrow opens or closes it without selecting the
+row (`WGGuidebookTree` handles the arrow itself; `FancyTree` is unchanged).
+
+Each row of a page that can be a favourite (`IsBookEntry`: a guide entry that isn't lore) ends in a star
+(`WGGuidebookWindow.TreeStars.cs`, rules in `WGGuideTreeStars`). A favourite's star is filled and always shown; any
+other row shows an outline star while the cursor is on it, found once a frame from `CurrentlyHovered`. A click on the
+star changes the favourite without selecting the row, and every star follows `FavoritesChanged`.
+
+### Home page legend
+
+The home page ends with `HomeLegend`, which explains the marks pages use: glossary terms, page and lore links, item
+guide links and the callout kinds. A feature that adds a mark adds its own row from its `Init*` partial:
+
+- `AddLegendRow(string sample, Color color, string description)`: a word in the mark's colour.
+- `AddLegendRow(Control sample, string description)`: any control drawn the way pages draw the mark, such as an icon.
+
+Pass localized text. Rows show in the order added, after the built-in ones.
 
 ### Automatic title links
 
@@ -237,13 +258,13 @@ lore, 300 views per player an hour), adds them to the day's totals in memory and
 counted view is also queued as a visit row and goes in the same write as one batch; once a day that write also
 deletes visits older than `wg.guidebook.visit_log_days` (90; 0 keeps all).
 
-Report a problem, under each page, opens `WGGuideReportWindow`: the page's name, a section (the whole page or one of
-its headings), up to 1000 characters and Send. `WGGuideReportSystem` refuses lore and unknown pages, bad hashes, text
-under 5 or over 1000 characters, more than 5 tries a minute and more than `wg.guidebook.reports_per_day` (3; 0 turns
-reports off) a rolling day, then stores the report. Ratings and reports take no playtime check. When staff decide a
-report with a reply, the player's client gets it the next time the guidebook opens (asked at most every 5 minutes) and
-shows it in a strip above the page until they press Dismiss, which marks it seen. Bug reports in the Feedback module
-are separate and know nothing of the guidebook.
+Report a Problem with This Page, under each page, opens `WGGuideReportWindow`: the page's name, a section (the whole
+page or one of its headings), up to 1000 characters and Send. `WGGuideReportSystem` refuses lore and unknown pages,
+bad hashes, text under 5 or over 1000 characters, more than 5 tries a minute and more than
+`wg.guidebook.reports_per_day` (3; 0 turns reports off) a rolling day, then stores the report. Ratings and reports
+take no playtime check. When staff decide a report with a reply, the player's client gets it the next time the
+guidebook opens (asked at most every 5 minutes) and shows it in a strip above the page until they press Dismiss, which
+marks it seen. Bug reports in the Feedback module are separate and know nothing of the guidebook.
 
 Tables (one migration, `WolfgateGuidebook`):
 
@@ -349,12 +370,14 @@ A bad parameter is a 400 `{ "error": "bad_request", "message" }`.
 - [`Content.Client/_WG/Guidebook/UI/WGGuidebookWindow.History.cs`](../../../Content.Client/_WG/Guidebook/UI/WGGuidebookWindow.History.cs)
 - [`Content.Client/_WG/Guidebook/UI/WGGuidebookWindow.Home.cs`](../../../Content.Client/_WG/Guidebook/UI/WGGuidebookWindow.Home.cs)
 - [`Content.Client/_WG/Guidebook/UI/WGGuidebookWindow.Layout.cs`](../../../Content.Client/_WG/Guidebook/UI/WGGuidebookWindow.Layout.cs)
+- [`Content.Client/_WG/Guidebook/UI/WGGuidebookWindow.Legend.cs`](../../../Content.Client/_WG/Guidebook/UI/WGGuidebookWindow.Legend.cs)
 - [`Content.Client/_WG/Guidebook/UI/WGGuidebookWindow.Links.cs`](../../../Content.Client/_WG/Guidebook/UI/WGGuidebookWindow.Links.cs)
 - [`Content.Client/_WG/Guidebook/UI/WGGuidebookWindow.Outline.cs`](../../../Content.Client/_WG/Guidebook/UI/WGGuidebookWindow.Outline.cs)
 - [`Content.Client/_WG/Guidebook/UI/WGGuidebookWindow.Reports.cs`](../../../Content.Client/_WG/Guidebook/UI/WGGuidebookWindow.Reports.cs)
 - [`Content.Client/_WG/Guidebook/UI/WGGuidebookWindow.Search.cs`](../../../Content.Client/_WG/Guidebook/UI/WGGuidebookWindow.Search.cs)
 - [`Content.Client/_WG/Guidebook/UI/WGGuidebookWindow.Settings.cs`](../../../Content.Client/_WG/Guidebook/UI/WGGuidebookWindow.Settings.cs)
 - [`Content.Client/_WG/Guidebook/UI/WGGuidebookWindow.Signals.cs`](../../../Content.Client/_WG/Guidebook/UI/WGGuidebookWindow.Signals.cs)
+- [`Content.Client/_WG/Guidebook/UI/WGGuidebookWindow.TreeStars.cs`](../../../Content.Client/_WG/Guidebook/UI/WGGuidebookWindow.TreeStars.cs)
 - [`Content.Client/_WG/Guidebook/UI/WGGuidebookWindow.xaml`](../../../Content.Client/_WG/Guidebook/UI/WGGuidebookWindow.xaml)
 - [`Content.Client/_WG/Guidebook/UI/WGGuidebookWindow.xaml.cs`](../../../Content.Client/_WG/Guidebook/UI/WGGuidebookWindow.xaml.cs)
 - [`Content.Client/_WG/Guidebook/UI/WGGuideChecklist.cs`](../../../Content.Client/_WG/Guidebook/UI/WGGuideChecklist.cs)
@@ -372,6 +395,8 @@ A bad parameter is a 400 `{ "error": "bad_request", "message" }`.
 - [`Content.Client/_WG/Guidebook/UI/WGGuideSignalsFooter.cs`](../../../Content.Client/_WG/Guidebook/UI/WGGuideSignalsFooter.cs)
 - [`Content.Client/_WG/Guidebook/UI/WGGuideSignalsTicker.cs`](../../../Content.Client/_WG/Guidebook/UI/WGGuideSignalsTicker.cs)
 - [`Content.Client/_WG/Guidebook/UI/WGGuideTreeShape.cs`](../../../Content.Client/_WG/Guidebook/UI/WGGuideTreeShape.cs)
+- [`Content.Client/_WG/Guidebook/UI/WGGuideTreeStars.cs`](../../../Content.Client/_WG/Guidebook/UI/WGGuideTreeStars.cs)
+- [`Content.Client/_WG/Guidebook/UI/WGGuideTreeStarTicker.cs`](../../../Content.Client/_WG/Guidebook/UI/WGGuideTreeStarTicker.cs)
 - [`Content.Client/_WG/Guidebook/WGGuidebookPages.cs`](../../../Content.Client/_WG/Guidebook/WGGuidebookPages.cs)
 - [`Content.Client/_WG/Guidebook/WGGuidePage.cs`](../../../Content.Client/_WG/Guidebook/WGGuidePage.cs)
 - [`Content.Client/_WG/Guidebook/WGGuidePageText.cs`](../../../Content.Client/_WG/Guidebook/WGGuidePageText.cs)
@@ -394,6 +419,7 @@ A bad parameter is a 400 `{ "error": "bad_request", "message" }`.
 
 - [`Content.Tests/_WG/Guidebook/WGGuideMarkdownTest.cs`](../../../Content.Tests/_WG/Guidebook/WGGuideMarkdownTest.cs)
 - [`Content.Tests/_WG/Guidebook/WGGuideMarkdownVectors.cs`](../../../Content.Tests/_WG/Guidebook/WGGuideMarkdownVectors.cs)
+- [`Content.Tests/_WG/Guidebook/WGGuideTreeStarsTest.cs`](../../../Content.Tests/_WG/Guidebook/WGGuideTreeStarsTest.cs)
 
 ### Prototypes
 
@@ -455,6 +481,9 @@ A bad parameter is a 400 `{ "error": "bad_request", "message" }`.
   - one row per player, per day and page, per day and term, and per player and page; visit and report lookups
 - [`Content.Shared/Administration/AdminFlags.cs`](../../../Content.Shared/Administration/AdminFlags.cs): guidebook editor flag
 - [`Resources/keybinds.yml`](../../../Resources/keybinds.yml): guide for the hovered or held thing, beside F1 for admin help
+- [`Resources/Locale/en-US/_NF/guidebook/guides.ftl`](../../../Resources/Locale/en-US/_NF/guidebook/guides.ftl): server name
+- [`Resources/Locale/en-US/guidebook/guidebook.ftl`](../../../Resources/Locale/en-US/guidebook/guidebook.ftl): matches the Title Case entry name
+- [`Resources/Locale/en-US/guidebook/guides.ftl`](../../../Resources/Locale/en-US/guidebook/guides.ftl): Title Case entry name
 - [`Resources/Prototypes/_CE/Guidebook/flight.yml`](../../../Resources/Prototypes/_CE/Guidebook/flight.yml): Markdown page
 - [`Resources/Prototypes/_DV/Guidebook/species.yml`](../../../Resources/Prototypes/_DV/Guidebook/species.yml): Markdown page
 - [`Resources/Prototypes/_FarHorizons/Guidebook/engineering.yml`](../../../Resources/Prototypes/_FarHorizons/Guidebook/engineering.yml): Markdown page
@@ -526,6 +555,7 @@ A bad parameter is a 400 `{ "error": "bad_request", "message" }`.
   - Markdown page
 - [`Resources/Prototypes/Guidebook/station.yml`](../../../Resources/Prototypes/Guidebook/station.yml): Markdown page
 - `Resources/ServerInfo/**/*.md`: Guide pages converted from the old XML format to Markdown.
+- [`Resources/ServerInfo/_Mono/Guidebook/BeginnerGuide.md`](../../../Resources/ServerInfo/_Mono/Guidebook/BeginnerGuide.md): server name
 - [`Resources/ServerInfo/_NF/Guidebook/Expeditions.md`](../../../Resources/ServerInfo/_NF/Guidebook/Expeditions.md): the link named a page ID that doesn't exist
 
 <!-- WOLFGATE-GENERATED END -->

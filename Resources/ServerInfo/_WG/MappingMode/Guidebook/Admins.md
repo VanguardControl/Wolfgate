@@ -1,8 +1,8 @@
-  # For admins
+  # For Admins
 
   The mode is the cvar wg.mapping_mode.enabled. Turning it off autosaves and closes every session and sends everyone to the lobby. The limits are cvars under wg.mapping_mode.
 
-  ## Watching sessions
+  ## Watching Sessions
 
   Admins see **Observe** in the lobby. It puts you on a private admin map. From there tpto with a player's name reaches any mapper, or use wg_mappingmode_tp. **Return to lobby** in the Mapping window brings you back.
 
