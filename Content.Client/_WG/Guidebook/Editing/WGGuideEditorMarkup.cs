@@ -1,5 +1,6 @@
 using System.Text.RegularExpressions;
 using Content.Client._WG.Guidebook.Glossary;
+using Content.Client._WG.Guidebook.Links;
 
 namespace Content.Client._WG.Guidebook.Editing;
 
@@ -161,7 +162,7 @@ public static class WGGuideEditorMarkup
     {
         var spans = new List<(int Start, int End)>();
         var position = 0;
-        foreach (var (start, end) in WGGlossaryFilter.ProtectedRanges(text))
+        foreach (var (start, end) in WGGuideMarkupScan.ProtectedRanges(text))
         {
             if (start > position)
                 spans.Add((position, start));
