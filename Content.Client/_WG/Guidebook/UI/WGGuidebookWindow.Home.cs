@@ -100,10 +100,7 @@ public sealed partial class WGGuidebookWindow
     /// <summary>One tile per top-level row of the contents tree.</summary>
     private void UpdateHomeTiles()
     {
-        foreach (var child in _homeTiles.Children.ToArray())
-        {
-            child.Dispose();
-        }
+        _homeTiles.RemoveAllChildren();
 
         if (TreeBuilder.Shape is not { } shape)
             return;
@@ -149,10 +146,7 @@ public sealed partial class WGGuidebookWindow
 
     private void UpdateHomeRecent()
     {
-        foreach (var child in _homeRecent.Children.ToArray())
-        {
-            child.Dispose();
-        }
+        _homeRecent.RemoveAllChildren();
 
         foreach (var id in RecentShown(Recent, HomeRecentLimit, HomeRecentName))
         {

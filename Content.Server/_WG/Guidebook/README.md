@@ -357,6 +357,7 @@ A bad parameter is a 400 `{ "error": "bad_request", "message" }`.
 - [`Content.Client/_WG/Guidebook/UI/WGGuideTreeStarTicker.cs`](../../../Content.Client/_WG/Guidebook/UI/WGGuideTreeStarTicker.cs)
 - [`Content.Client/_WG/Guidebook/WGGuidebookPages.cs`](../../../Content.Client/_WG/Guidebook/WGGuidebookPages.cs)
 - [`Content.Client/_WG/Guidebook/WGGuidePage.cs`](../../../Content.Client/_WG/Guidebook/WGGuidePage.cs)
+- [`Content.Client/_WG/Guidebook/WGGuidePageControls.cs`](../../../Content.Client/_WG/Guidebook/WGGuidePageControls.cs)
 - [`Content.Client/_WG/Guidebook/WGGuidePageText.cs`](../../../Content.Client/_WG/Guidebook/WGGuidePageText.cs)
 
 ### Integration tests

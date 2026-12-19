@@ -173,7 +173,7 @@ public sealed partial class WGGuidebookWindow
     {
         foreach (var row in _outlineRows)
         {
-            row.Dispose();
+            row.Orphan();
         }
 
         _outlineRows.Clear();

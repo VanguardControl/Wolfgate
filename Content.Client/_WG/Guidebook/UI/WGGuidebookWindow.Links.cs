@@ -170,11 +170,7 @@ public sealed partial class WGGuidebookWindow
 
     private void ClearLinksFooter()
     {
-        foreach (var child in _linksFooter.Children.ToArray())
-        {
-            child.Dispose();
-        }
-
+        _linksFooter.RemoveAllChildren();
         _linksFooter.Visible = false;
     }
 
@@ -425,7 +421,7 @@ public sealed partial class WGGuidebookWindow
 
     private void OnLinksPagesInvalidated(ProtoId<GuideEntryPrototype>? id)
     {
-        if (Disposed)
+        if (IsShutDown)
         {
             _pages.Invalidated -= OnLinksPagesInvalidated;
             return;
@@ -445,7 +441,7 @@ public sealed partial class WGGuidebookWindow
 
     private void OnHoverPreviewsChanged(bool enabled)
     {
-        if (Disposed)
+        if (IsShutDown)
         {
             _linksCfg.UnsubValueChanged(WGGuidebookSettingsCVars.HoverPreviews, OnHoverPreviewsChanged);
             return;
@@ -456,7 +452,7 @@ public sealed partial class WGGuidebookWindow
 
     private void OnAutoLinksChanged(bool enabled)
     {
-        if (Disposed)
+        if (IsShutDown)
         {
             _linksCfg.UnsubValueChanged(WGGuidebookSettingsCVars.AutoLinks, OnAutoLinksChanged);
             return;
