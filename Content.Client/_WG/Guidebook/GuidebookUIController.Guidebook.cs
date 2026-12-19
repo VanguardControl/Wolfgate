@@ -1,5 +1,7 @@
 using System.Linq;
+using Content.Client._WG.Guidebook.Settings;
 using Content.Client._WG.Guidebook.UI;
+using Content.Client._WG.LoreBook;
 using Content.Client.Lobby;
 using Content.Shared._WG.Guidebook;
 using Content.Shared.CCVar;
@@ -47,8 +49,8 @@ public sealed partial class GuidebookUIController
         window.OnOpen += OnWindowOpen;
         WGWindowCreated?.Invoke(window);
 
-        if (state is LobbyState &&
-            _jobRequirements.FetchOverallPlaytime() < TimeSpan.FromMinutes(PlaytimeOpenGuidebook))
+        if (state is LobbyState && WGIsNewPlayer() &&
+            _configuration.GetCVar(WGGuidebookSettingsCVars.AutoOpenNewPlayers))
         {
             OpenGuidebook();
             window.RecenterWindow(new(0.5f, 0.5f));
@@ -70,6 +72,7 @@ public sealed partial class GuidebookUIController
 
         _wgWindow.OnClose -= WGWindowClosed;
         _wgWindow.OnOpen -= OnWindowOpen;
+        _wgWindow.SaveSettingsState();
         _wgWindow.Dispose();
         _wgWindow = null;
         CommandBinds.Unregister<GuidebookUIController>();
@@ -142,14 +145,31 @@ public sealed partial class GuidebookUIController
             }
         }
 
+        var wholeBook = rootEntries == null && forceRoot == null && WGIsWholeBook(guides);
         if (selected == null)
         {
-            if (_lastEntry is { } lastEntry && guides.ContainsKey(lastEntry))
+            if (wholeBook)
+            {
+                Dictionary<ProtoId<GuideEntryPrototype>, GuideEntry> listed = guides;
+                var start = WGGuideSettings.ChooseStart(
+                    _configuration.GetCVar(WGGuidebookSettingsCVars.StartPage),
+                    _lastEntry?.Id,
+                    _configuration.GetCVar(WGGuidebookSettingsCVars.LastPage),
+                    id => listed.ContainsKey(id),
+                    _configuration.GetCVar(CCVars.DefaultGuide));
+                selected = start == null ? null : new ProtoId<GuideEntryPrototype>(start);
+            }
+            else if (_lastEntry is { } lastEntry && guides.ContainsKey(lastEntry))
+            {
                 selected = lastEntry;
+            }
             else
+            {
                 selected = _configuration.GetCVar(CCVars.DefaultGuide);
+            }
         }
 
+        _wgWindow.WholeBook = wholeBook;
         _wgWindow.UpdateGuides(guides, rootEntries, forceRoot, selected);
 
         if (_wgWindow.IsOpen)
@@ -158,6 +178,46 @@ public sealed partial class GuidebookUIController
             _wgWindow.OpenCenteredRight();
 
         return true;
+    }
+
+    /// <summary>Whether the player is new enough for the guidebook to open in the lobby and show its start-here list.</summary>
+    public bool WGIsNewPlayer()
+    {
+        return _jobRequirements.FetchOverallPlaytime() < TimeSpan.FromMinutes(PlaytimeOpenGuidebook);
+    }
+
+    public override void Initialize()
+    {
+        base.Initialize();
+        _configuration.OnValueChanged(WGGuidebookSettingsCVars.TextScale, _ => _wgWindow?.ApplyTextScale());
+        _configuration.OnValueChanged(WGGuidebookSettingsCVars.TreeDepth, _ => WGRebuildTree());
+        _configuration.OnValueChanged(WGGuidebookSettingsCVars.HiddenSections, value =>
+        {
+            _wgWindow?.SetHiddenSections(value);
+            WGRebuildTree();
+        });
+        _configuration.OnValueChanged(WGGuidebookSettingsCVars.ChecklistRead, _ => _wgWindow?.RefreshChecklist());
+        _configuration.OnValueChanged(WGGuidebookSettingsCVars.ChecklistDismissed, _ => _wgWindow?.RefreshChecklist());
+    }
+
+    private void WGRebuildTree()
+    {
+        if (_wgWindow != null && _wgWindow.Entries.Count > 0)
+            _wgWindow.RebuildTree();
+    }
+
+    /// <summary>Whether a set of guides is the whole book: every guide entry that isn't lore.</summary>
+    private bool WGIsWholeBook(Dictionary<ProtoId<GuideEntryPrototype>, GuideEntry> guides)
+    {
+        var lore = EntityManager.System<WGLoreBookSystem>();
+        var count = 0;
+        foreach (var proto in _prototypeManager.EnumeratePrototypes<GuideEntryPrototype>())
+        {
+            if (!lore.IsLore(proto.ID))
+                count++;
+        }
+
+        return guides.Count >= count;
     }
 
     private void WGWindowClosed()

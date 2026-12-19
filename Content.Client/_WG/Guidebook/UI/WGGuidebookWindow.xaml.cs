@@ -146,6 +146,13 @@ public sealed partial class WGGuidebookWindow : FancyWindow, ILinkClickHandler
         if (rebuild)
             RebuildTree();
 
+        // Nothing asked for in the whole book: the start page setting chose the home page.
+        if (selected == null && WholeBook)
+        {
+            ShowHome();
+            return;
+        }
+
         if (selected is not { } wanted || !entries.ContainsKey(wanted))
         {
             selected = Tree.Items.FirstOrDefault()?.Metadata is GuideEntry first
