@@ -113,7 +113,7 @@ the character's profile. Nothing keys on a species or a mob prototype.
 
 ### Guidebook
 
-- [`Resources/ServerInfo/_WG/Synthetics/SynthsAndYou.xml`](../../../Resources/ServerInfo/_WG/Synthetics/SynthsAndYou.xml)
+- [`Resources/ServerInfo/_WG/Synthetics/SynthsAndYou.md`](../../../Resources/ServerInfo/_WG/Synthetics/SynthsAndYou.md)
 
 ## Non-modular edits
 
@@ -158,7 +158,7 @@ the character's profile. Nothing keys on a species or a mob prototype.
   - the chassis total sits beside the specific finding (dent, breach, short, overheating), so at 0.87
 - [`Resources/Prototypes/Guidebook/medical.yml`](../../../Resources/Prototypes/Guidebook/medical.yml): guide for repairing synthetics
 - [`Resources/Prototypes/Loadouts/loadout_groups.yml`](../../../Resources/Prototypes/Loadouts/loadout_groups.yml): a synthetic body's box, in place of the breather ones
-- [`Resources/ServerInfo/_HL/Guidebook/Mobs/Synth.xml`](../../../Resources/ServerInfo/_HL/Guidebook/Mobs/Synth.xml)
+- [`Resources/ServerInfo/_HL/Guidebook/Mobs/Synth.md`](../../../Resources/ServerInfo/_HL/Guidebook/Mobs/Synth.md)
   - a synthetic has no hunger or thirst
   - the self-repair and the halved healing are gone
   - a Synth runs on the IPC's fluid

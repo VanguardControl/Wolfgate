@@ -274,10 +274,10 @@ doesn't occur.
   - Frontier's goblin blood; no sulfur blood here, Shadekin Blood (DarkBlood) and Avali Blood added
   - no Mushroom tag here
   - every hitscan beam counts, since ours aren't reparented onto a laser base
-- [`Resources/ServerInfo/_NF/Guidebook/Science/Xenoarchaeology.xml`](../../../Resources/ServerInfo/_NF/Guidebook/Science/Xenoarchaeology.xml): wizden's rework page with the sector intro from the old Frontier page
-- [`Resources/ServerInfo/Guidebook/Science/AnalysisConsole.xml`](../../../Resources/ServerInfo/Guidebook/Science/AnalysisConsole.xml): wizden's xenoarch rework guidebook page
-- [`Resources/ServerInfo/Guidebook/Science/UnlockingNodes.xml`](../../../Resources/ServerInfo/Guidebook/Science/UnlockingNodes.xml): wizden's xenoarch rework guidebook page
-- [`Resources/ServerInfo/Guidebook/Science/Xenoarchaeology.xml`](../../../Resources/ServerInfo/Guidebook/Science/Xenoarchaeology.xml): wizden's xenoarch rework guidebook page
+- [`Resources/ServerInfo/_NF/Guidebook/Science/Xenoarchaeology.md`](../../../Resources/ServerInfo/_NF/Guidebook/Science/Xenoarchaeology.md): wizden's rework page with the sector intro from the old Frontier page
+- [`Resources/ServerInfo/Guidebook/Science/AnalysisConsole.md`](../../../Resources/ServerInfo/Guidebook/Science/AnalysisConsole.md): wizden's xenoarch rework guidebook page
+- [`Resources/ServerInfo/Guidebook/Science/UnlockingNodes.md`](../../../Resources/ServerInfo/Guidebook/Science/UnlockingNodes.md): wizden's xenoarch rework guidebook page
+- [`Resources/ServerInfo/Guidebook/Science/Xenoarchaeology.md`](../../../Resources/ServerInfo/Guidebook/Science/Xenoarchaeology.md): wizden's xenoarch rework guidebook page
 - [`Resources/Textures/Objects/Specific/Xenoarchaeology/xeno_artifacts.rsi/`](../../../Resources/Textures/Objects/Specific/Xenoarchaeology/xeno_artifacts.rsi/): Artifact activation state from the wizden xenoarch rework.
 
 <!-- WOLFGATE-GENERATED END -->
