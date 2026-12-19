@@ -1,11 +1,13 @@
 #nullable enable
 using System.Collections.Generic;
+using System.Linq;
 using System.Numerics;
 using System.Threading;
 using Content.IntegrationTests.Pair;
 using Content.IntegrationTests.Tests._WG.Numob;
 using Content.IntegrationTests.Tests._WG.Wolfmed;
 using Content.Server._EinsteinEngines.Language;
+using Content.Server._WG.Numob;
 using Content.Server._WG.WolfChem.Narcotics;
 using Content.Server.Body.Components;
 using Content.Server.Body.Systems;
@@ -31,6 +33,7 @@ using Content.Shared.DoAfter;
 using Content.Shared.FixedPoint;
 using Content.Shared.Gravity;
 using Content.Shared.Hands.EntitySystems;
+using Content.Shared.Movement.Components;
 using Content.Shared.NPC;
 using Content.Shared.Stunnable;
 using Content.Shared.Weapons.Melee;
@@ -243,6 +246,9 @@ public sealed class WGFeedbackBatch1218XenoCallsTest : WolfmedGameTest
         await RunSeconds(2);
         await Server.WaitAssertion(() =>
         {
+            // A laid floor starts as vacuum, and a xeno in air won't walk onto a tile without any.
+            NumobTestKit.FillAir(Pair, map);
+
             // Only the steering below moves it. Its AI stays on it, switched off, as paths read what it can do from there.
             wild = SEntMan.SpawnEntity("WGXenoDroneWild", At(map, 0));
             var htn = SEntMan.GetComponent<HTNComponent>(wild);
@@ -263,16 +269,30 @@ public sealed class WGFeedbackBatch1218XenoCallsTest : WolfmedGameTest
         var state = string.Empty;
         await NumobTestKit.StayAwake(Pair, async () =>
         {
-            smashed = await Until(() => tables.Exists(table => SEntMan.Deleted(table)
-                || SEntMan.GetComponent<DamageableComponent>(table).TotalDamage > FixedPoint2.Zero), 20f);
-            await Server.WaitPost(() =>
+            smashed = await Until(() =>
             {
+                // What it was doing up to the moment it gave up, which clears its path.
                 var steering = SEntMan.GetComponentOrNull<NPCSteeringComponent>(wild);
-                state = $"at {SEntMan.GetComponent<TransformComponent>(wild).LocalPosition}, awake {SEntMan.HasComponent<ActiveNPCComponent>(wild)}, "
-                    + $"steering {steering?.Status}, path {steering?.CurrentPath.Count}, failed paths {steering?.FailedPathCount}, smashes until {steering?.WgSmashUntil}";
-            });
+                if (steering is { Status: SteeringStatus.Moving })
+                    state = Describe(wild, steering, tables);
+
+                return tables.Exists(table => SEntMan.Deleted(table)
+                    || SEntMan.GetComponent<DamageableComponent>(table).TotalDamage > FixedPoint2.Zero);
+            }, 20f);
         });
-        Assert.That(smashed, $"It gave up at tables it could have smashed: {state}.");
+        Assert.That(smashed, $"It gave up at tables it could have smashed. Last seen {state}.");
+    }
+
+    /// <summary>Where a steered mob is and what could hold it there, for a failure message.</summary>
+    private string Describe(EntityUid mob, NPCSteeringComponent steering, List<EntityUid> tables)
+    {
+        var hazards = SEntMan.System<MobHazardSystem>();
+        var ahead = tables.Where(table => !SEntMan.Deleted(table)).Select(table =>
+            $"'{hazards.Explain(mob, SEntMan.GetComponent<TransformComponent>(table).Coordinates)}'");
+        var node = steering.CurrentPath.TryPeek(out var next) ? $"{next.Box} {next.Data.Flags}" : "none";
+        return $"at {SEntMan.GetComponent<TransformComponent>(mob).LocalPosition}, can move {SEntMan.GetComponent<InputMoverComponent>(mob).CanMove}, "
+            + $"next node {node}, failed paths {steering.FailedPathCount}, still since {steering.LastStuckTime}, smashes until {steering.WgSmashUntil}, "
+            + $"must smash {SEntMan.System<NPCSteeringSystem>().WgMustSmash(mob, steering, tables)}, hazards at the tables {string.Join(", ", ahead)}";
     }
 
     /// <summary>#2228: a row of tables costs a climber that can also smash no more than one that can't.</summary>
