@@ -1,10 +1,15 @@
 using System;
+using System.Collections.Generic;
 using System.Globalization;
+using System.Linq;
 using System.Net;
 using System.Net.Http;
 using System.Text.Json.Nodes;
+using System.Text.Json.Serialization;
 using System.Threading.Tasks;
 using System.Web;
+using Content.Server._WG.Guidebook;
+using Content.Server._WG.Guidebook.Signals;
 using Content.Server.Database;
 using Content.Shared.Symphony;
 using Robust.Server.ServerStatus;
@@ -16,13 +21,33 @@ using Robust.Shared.IoC;
 namespace Content.Server.Symphony;
 
 /// <summary>
-/// What the SSymphony panel reads about the guidebook: daily reading totals per page, page votes per version of the
-/// text, and the searches that found nothing. All read-only GETs behind the admin API token.
+/// What the SSymphony panel reads about the guidebook: daily reading totals per page, the visit log, page votes per
+/// version of the text, the searches that found nothing and the page report queue, which it also decides on. Behind
+/// the admin API token; every path is a GET except the report decision, a POST.
 /// </summary>
 public sealed class SymphonyGuidebookSystem : EntitySystem
 {
     /// <summary>GET daily page totals: ?from=YYYY-MM-DD&amp;to=YYYY-MM-DD&amp;page=EntryId (page optional).</summary>
     public const string StatsPath = "/symphony/guidebook/stats";
+
+    /// <summary>GET one player's visits, newest first: ?player=Guid&amp;before=ISO time&amp;limit=N.</summary>
+    public const string VisitsPath = "/symphony/guidebook/visits";
+
+    /// <summary>GET who opened a page: ?page=EntryId&amp;from=YYYY-MM-DD&amp;to=YYYY-MM-DD&amp;limit=N.</summary>
+    public const string VisitorsPath = "/symphony/guidebook/visitors";
+
+    /// <summary>GET page reports, newest first: ?status=open&amp;page=EntryId&amp;before=Id&amp;limit=N.</summary>
+    public const string ReportsPath = "/symphony/guidebook/reports";
+
+    /// <summary>POST a report's status and reply: {"id", "status", "reply", "staff", "staff_user_id"}.</summary>
+    public const string DecidePath = "/symphony/guidebook/reports/decide";
+
+    public const int DefaultVisitLimit = 100;
+    public const int MaxVisitLimit = 1000;
+    public const int DefaultVisitorLimit = 500;
+    public const int MaxVisitorLimit = 5000;
+    public const int DefaultReportLimit = 50;
+    public const int MaxReportLimit = 500;
 
     /// <summary>GET vote totals per page and text hash: ?page=EntryId (optional).</summary>
     public const string RatingsPath = "/symphony/guidebook/ratings";
@@ -45,6 +70,7 @@ public sealed class SymphonyGuidebookSystem : EntitySystem
     [Dependency] private ITaskManager _tasks = default!;
     [Dependency] private IConfigurationManager _cfg = default!;
     [Dependency] private IServerDbManager _db = default!;
+    [Dependency] private WGGuideReportSystem _reports = default!;
 
     public override void Initialize()
     {
@@ -56,11 +82,12 @@ public sealed class SymphonyGuidebookSystem : EntitySystem
     private async Task<bool> HandleAsync(IStatusHandlerContext context)
     {
         var path = context.Url.AbsolutePath;
-        if (path != StatsPath && path != RatingsPath && path != MissesPath)
+        if (path != StatsPath && path != RatingsPath && path != MissesPath
+            && path != VisitsPath && path != VisitorsPath && path != ReportsPath && path != DecidePath)
             return false;
         if (!await SymphonyApi.AuthorisedAsync(_cfg, context))
             return true;
-        if (context.RequestMethod != HttpMethod.Get)
+        if (context.RequestMethod != (path == DecidePath ? HttpMethod.Post : HttpMethod.Get))
         {
             await context.RespondErrorAsync(HttpStatusCode.MethodNotAllowed);
             return true;
@@ -73,8 +100,16 @@ public sealed class SymphonyGuidebookSystem : EntitySystem
                 await RespondStats(context, query["from"], query["to"], query["page"]);
             else if (path == RatingsPath)
                 await RespondRatings(context, query["page"]);
-            else
+            else if (path == MissesPath)
                 await RespondMisses(context, query["from"], query["to"], query["limit"]);
+            else if (path == VisitsPath)
+                await RespondVisits(context, query["player"], query["before"], query["limit"]);
+            else if (path == VisitorsPath)
+                await RespondVisitors(context, query["page"], query["from"], query["to"], query["limit"]);
+            else if (path == ReportsPath)
+                await RespondReports(context, query["status"], query["page"], query["before"], query["limit"]);
+            else
+                await RespondDecide(context);
         }
         catch (Exception e)
         {
@@ -108,6 +143,20 @@ public sealed class SymphonyGuidebookSystem : EntitySystem
             });
         }
 
+        var readers = await await _tasks.OnMainThread(() => _db.GetGuidebookReadersAsync(from, to, page));
+        var readerList = new JsonArray();
+        foreach (var reader in readers)
+        {
+            readerList.Add(new JsonObject { ["page"] = reader.Page, ["readers"] = reader.Readers });
+        }
+
+        var open = await await _tasks.OnMainThread(() => _db.GetGuidebookOpenReportCountsAsync(page));
+        var openReports = new JsonObject();
+        foreach (var (openPage, count) in open.OrderBy(o => o.Key, StringComparer.Ordinal))
+        {
+            openReports[openPage] = count;
+        }
+
         await context.RespondJsonAsync(new JsonObject
         {
             ["symphony_module"] = SharedSymphony.ModuleVersion,
@@ -115,7 +164,263 @@ public sealed class SymphonyGuidebookSystem : EntitySystem
             ["to"] = to.ToString(DayFormat, CultureInfo.InvariantCulture),
             ["page"] = page,
             ["days"] = days,
+            ["readers"] = readerList,
+            ["open_reports"] = openReports,
         });
+    }
+
+    private async Task RespondVisits(IStatusHandlerContext context, string? playerText, string? beforeText, string? limitText)
+    {
+        if (!Guid.TryParse(playerText, out var player))
+        {
+            await Refuse(context, "player is a user id.");
+            return;
+        }
+
+        DateTime? before = null;
+        if (!string.IsNullOrEmpty(beforeText))
+        {
+            if (!TryReadTime(beforeText, out var time))
+            {
+                await Refuse(context, "before is a time written as ISO 8601, such as 2026-12-19T10:00:00Z.");
+                return;
+            }
+
+            before = time;
+        }
+
+        if (!TryReadLimit(limitText, DefaultVisitLimit, MaxVisitLimit, out var limit))
+        {
+            await Refuse(context, $"limit is a whole number from 1 to {MaxVisitLimit}.");
+            return;
+        }
+
+        var visits = await await _tasks.OnMainThread(() => _db.GetGuidebookPlayerVisitsAsync(player, before, limit));
+        var names = await Names(new List<Guid> { player });
+        var list = new JsonArray();
+        foreach (var visit in visits)
+        {
+            list.Add(new JsonObject
+            {
+                ["page"] = visit.Page,
+                ["opened"] = IsoTime(visit.Opened),
+                ["seconds"] = visit.Seconds,
+            });
+        }
+
+        await context.RespondJsonAsync(new JsonObject
+        {
+            ["symphony_module"] = SharedSymphony.ModuleVersion,
+            ["player"] = player.ToString(),
+            ["name"] = names.GetValueOrDefault(player),
+            ["visits"] = list,
+            ["next_before"] = visits.Count == limit ? IsoTime(visits[^1].Opened) : null,
+        });
+    }
+
+    private async Task RespondVisitors(IStatusHandlerContext context, string? page, string? fromText, string? toText,
+        string? limitText)
+    {
+        page = string.IsNullOrWhiteSpace(page) ? null : page.Trim();
+        if (page == null)
+        {
+            await Refuse(context, "page is a guide entry ID.");
+            return;
+        }
+
+        if (!TryReadRange(fromText, toText, out var from, out var to, out var problem))
+        {
+            await Refuse(context, problem);
+            return;
+        }
+
+        if (!TryReadLimit(limitText, DefaultVisitorLimit, MaxVisitorLimit, out var limit))
+        {
+            await Refuse(context, $"limit is a whole number from 1 to {MaxVisitorLimit}.");
+            return;
+        }
+
+        var visitors = await await _tasks.OnMainThread(() => _db.GetGuidebookPageVisitorsAsync(page, from, to, limit));
+        var names = await Names(visitors.Select(v => v.Player).ToList());
+        var list = new JsonArray();
+        foreach (var visitor in visitors)
+        {
+            list.Add(new JsonObject
+            {
+                ["player"] = visitor.Player.ToString(),
+                ["name"] = names.GetValueOrDefault(visitor.Player),
+                ["views"] = visitor.Views,
+                ["seconds"] = visitor.Seconds,
+                ["last_opened"] = IsoTime(visitor.LastOpened),
+            });
+        }
+
+        await context.RespondJsonAsync(new JsonObject
+        {
+            ["symphony_module"] = SharedSymphony.ModuleVersion,
+            ["page"] = page,
+            ["from"] = from.ToString(DayFormat, CultureInfo.InvariantCulture),
+            ["to"] = to.ToString(DayFormat, CultureInfo.InvariantCulture),
+            ["visitors"] = list,
+        });
+    }
+
+    private async Task RespondReports(IStatusHandlerContext context, string? status, string? page, string? beforeText,
+        string? limitText)
+    {
+        status = string.IsNullOrWhiteSpace(status) ? null : status.Trim();
+        if (status != null && Array.IndexOf(WGGuideReportStatus.All, status) < 0)
+        {
+            await Refuse(context, $"status is one of {string.Join(", ", WGGuideReportStatus.All)}.");
+            return;
+        }
+
+        int? before = null;
+        if (!string.IsNullOrEmpty(beforeText))
+        {
+            if (!int.TryParse(beforeText, NumberStyles.None, CultureInfo.InvariantCulture, out var id))
+            {
+                await Refuse(context, "before is a report number.");
+                return;
+            }
+
+            before = id;
+        }
+
+        if (!TryReadLimit(limitText, DefaultReportLimit, MaxReportLimit, out var limit))
+        {
+            await Refuse(context, $"limit is a whole number from 1 to {MaxReportLimit}.");
+            return;
+        }
+
+        page = string.IsNullOrWhiteSpace(page) ? null : page.Trim();
+        var reports = await await _tasks.OnMainThread(() => _db.GetGuidebookReportsAsync(status, page, before, limit));
+        var names = await Names(reports.Select(r => r.Player).Distinct().ToList());
+        var list = new JsonArray();
+        foreach (var report in reports)
+        {
+            list.Add(new JsonObject
+            {
+                ["id"] = report.Id,
+                ["player"] = report.Player.ToString(),
+                ["name"] = names.GetValueOrDefault(report.Player),
+                ["page"] = report.Page,
+                ["heading"] = report.Heading,
+                ["hash"] = report.PageHash,
+                ["text"] = report.Text,
+                ["status"] = report.Status,
+                ["created"] = IsoTime(report.Created),
+                ["handled_by"] = report.HandledByName,
+                ["handled_by_user_id"] = report.HandledByUserId?.ToString(),
+                ["handled_at"] = report.HandledAt is { } handled ? IsoTime(handled) : null,
+                ["reply"] = report.Reply,
+                ["reply_seen"] = report.ReplySeen,
+            });
+        }
+
+        await context.RespondJsonAsync(new JsonObject
+        {
+            ["symphony_module"] = SharedSymphony.ModuleVersion,
+            ["status"] = status,
+            ["page"] = page,
+            ["reports"] = list,
+            ["next_before"] = reports.Count == limit ? (int?) reports[^1].Id : null,
+        });
+    }
+
+    private async Task RespondDecide(IStatusHandlerContext context)
+    {
+        DecideBody? body = null;
+        try
+        {
+            body = await context.RequestBodyJsonAsync<DecideBody>();
+        }
+        catch (Exception)
+        {
+            // Not JSON: refused below.
+        }
+
+        Guid? staffUserId = null;
+        if (body?.StaffUserId is { Length: > 0 } staffText)
+        {
+            if (!Guid.TryParse(staffText, out var parsed))
+            {
+                await Refuse(context, "staff_user_id is a user id.");
+                return;
+            }
+
+            staffUserId = parsed;
+        }
+
+        if (body?.Id is not { } id || body.Status is not { } status || Array.IndexOf(WGGuideReportStatus.All, status) < 0)
+        {
+            await Refuse(context,
+                $"expected {{\"id\": 1, \"status\": \"{string.Join('|', WGGuideReportStatus.All)}\", \"reply\": \"optional\", \"staff\": \"name\", \"staff_user_id\": \"optional\"}}");
+            return;
+        }
+
+        var reply = body.Reply;
+        var staff = body.Staff;
+        var found = await await _tasks.OnMainThread(() => _reports.DecideAsync(id, status, reply, staffUserId, staff));
+        if (!found)
+        {
+            await context.RespondErrorAsync(HttpStatusCode.NotFound);
+            return;
+        }
+
+        var report = await await _tasks.OnMainThread(() => _db.GetGuidebookReportAsync(id));
+        Log.Info($"{staff ?? "The panel"} set guidebook report #{id} to {status}");
+        await context.RespondJsonAsync(new JsonObject
+        {
+            ["symphony_module"] = SharedSymphony.ModuleVersion,
+            ["id"] = id,
+            ["status"] = report?.Status ?? status,
+            ["reply"] = report?.Reply,
+            ["handled_by"] = report?.HandledByName,
+            ["handled_at"] = report?.HandledAt is { } handled ? IsoTime(handled) : null,
+        });
+    }
+
+    /// <summary>The last seen names of these players, for those the database knows.</summary>
+    private async Task<Dictionary<Guid, string>> Names(List<Guid> players)
+    {
+        if (players.Count == 0)
+            return new Dictionary<Guid, string>();
+
+        return await await _tasks.OnMainThread(() => _db.GetPlayerNamesAsync(players));
+    }
+
+    private static string IsoTime(DateTime time)
+    {
+        return DateTime.SpecifyKind(time, DateTimeKind.Utc).ToString("yyyy-MM-ddTHH:mm:ssZ", CultureInfo.InvariantCulture);
+    }
+
+    private static bool TryReadTime(string text, out DateTime time)
+    {
+        if (!DateTime.TryParse(text, CultureInfo.InvariantCulture,
+                DateTimeStyles.AssumeUniversal | DateTimeStyles.AdjustToUniversal, out time))
+            return false;
+
+        time = DateTime.SpecifyKind(time, DateTimeKind.Utc);
+        return true;
+    }
+
+    private static bool TryReadLimit(string? text, int fallback, int max, out int limit)
+    {
+        limit = fallback;
+        if (string.IsNullOrEmpty(text))
+            return true;
+
+        return int.TryParse(text, NumberStyles.None, CultureInfo.InvariantCulture, out limit) && limit >= 1 && limit <= max;
+    }
+
+    private sealed class DecideBody
+    {
+        [JsonPropertyName("id")] public int? Id { get; set; }
+        [JsonPropertyName("status")] public string? Status { get; set; }
+        [JsonPropertyName("reply")] public string? Reply { get; set; }
+        [JsonPropertyName("staff")] public string? Staff { get; set; }
+        [JsonPropertyName("staff_user_id")] public string? StaffUserId { get; set; }
     }
 
     private async Task RespondRatings(IStatusHandlerContext context, string? page)

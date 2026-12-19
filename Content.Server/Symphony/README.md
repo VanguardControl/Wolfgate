@@ -38,8 +38,20 @@ The hooks for the SSymphony panel. It is the one module outside `_WG`: its files
   (keep the hash that matches the page as it reads now); `/symphony/guidebook/misses?from=...&to=...&limit=50` answers
   the most made searches that found nothing. A missing `to` is today and a missing `from` 30 days before it, both ends
   included, at most 366 days; a bad day or limit is a 400 `{ "error": "bad_request", "message" }`. A restart forgets
-  which players were counted that day, so one player can count twice towards a day's unique players. Laid out in the
-  [Guidebook module](../_WG/Guidebook/README.md).
+  which players were counted that day, so one player can count twice towards a day's unique players. `stats` also
+  answers `readers` (`[{ page, readers }]`, distinct players over the whole range, from the visit log) and
+  `open_reports` (`{ "<page>": count }` of open page reports).
+- Guidebook visit log, GET: `/symphony/guidebook/visits?player=<guid>&before=<ISO time>&limit=100` answers one
+  player's visits newest first (`page`, `opened`, `seconds`), with their last seen `name` and `next_before` to pass as
+  `before` for the next page (null on the last); `/symphony/guidebook/visitors?page=Id&from=...&to=...&limit=500`
+  answers each player who opened a page over the range (`player`, `name`, `views`, `seconds`, `last_opened`), most
+  views first. Visits are kept `wg.guidebook.visit_log_days` days (90; 0 keeps all) and only while
+  `wg.guidebook.visit_log` is on.
+- Guidebook page reports, kept apart from Feedback in `wolfgate_guidebook_report`:
+  `GET /symphony/guidebook/reports?status=open|resolved|dismissed&page=Id&before=<report id>&limit=50` lists them newest
+  first, and `POST /symphony/guidebook/reports/decide` takes `{ "id", "status", "reply", "staff", "staff_user_id" }`
+  (`reply`, `staff` and `staff_user_id` optional; 404 for an unknown id). A reply reaches the player the next time they
+  open the guidebook, until they dismiss it. Every field is laid out in the [Guidebook module](../_WG/Guidebook/README.md).
 - `/status` reports the hook version, the round clock and the test merges the build carries (`SymphonyTestMerges`,
   read from `Resources/Symphony/testmerges.json`, which `Tools/_WG/Ci/test_merge.py` writes). The hub drops a server
   whose `/status` is over 2 KiB, so a long list loses detail to fit: first authors and commits, then links and long
