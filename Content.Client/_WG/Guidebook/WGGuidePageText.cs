@@ -4,7 +4,11 @@ using System.Text.RegularExpressions;
 namespace Content.Client._WG.Guidebook;
 
 /// <summary>A heading on a guide page: 1 for <c>#</c>, 2 for <c>##</c>, 3 for <c>###</c>, and a slug unique on its page.</summary>
-public sealed record WGGuideHeading(int Level, string Text, string Slug);
+public sealed record WGGuideHeading(int Level, string Text, string Slug)
+{
+    /// <summary>False for a <c>#</c> line the page parser reads as part of the paragraph above it, so never draws as a heading.</summary>
+    public bool Drawn { get; init; } = true;
+}
 
 /// <summary>A link on a guide page: its target entry ID, the text it shows and whether it opens the lore book.</summary>
 public sealed record WGGuideLink(string Target, string Text, bool Lore);
@@ -12,11 +16,14 @@ public sealed record WGGuideLink(string Target, string Text, bool Lore);
 /// <summary>Reads guide page markup for search, outlines and links without building any controls.</summary>
 public static class WGGuidePageText
 {
-    private static readonly Regex Comment = new("<!--.*?-->", RegexOptions.Singleline);
+    // An opener after an odd run of backslashes is escaped: text the page shows, such as an example, and not a tag.
+    private const string Unescaped = @"(?<=(?<!\\)(?:\\\\)*)";
+
+    private static readonly Regex Comment = new(Unescaped + "<!--.*?-->", RegexOptions.Singleline);
     private static readonly Regex Heading = new(@"^[ \t]*(#{1,3})[ \t]*([^\r\n]+)", RegexOptions.Multiline);
-    private static readonly Regex Link = new("\\[(textlink|lorelink)\\s*=\\s*\"([^\"]*)\"[^\\]]*?\\blink\\s*=\\s*\"([^\"]+)\"[^\\]]*\\]");
-    private static readonly Regex Embed = new("<\\s*GuideEntityEmbed\\b[^>]*?\\bEntity\\s*=\\s*\"([^\"]+)\"");
-    private static readonly Regex XmlTag = new("<[^<>]*>");
+    private static readonly Regex Link = new(Unescaped + "\\[(textlink|lorelink)\\s*=\\s*\"([^\"]*)\"[^\\]]*?\\blink\\s*=\\s*\"([^\"]+)\"[^\\]]*\\]");
+    private static readonly Regex Embed = new(Unescaped + "<\\s*GuideEntityEmbed\\b[^>]*?\\bEntity\\s*=\\s*\"([^\"]+)\"");
+    private static readonly Regex XmlTag = new(Unescaped + "<[^<>]*>");
     private static readonly Regex MarkupTag = new(@"(?<!\\)\[/?[A-Za-z][^\[\]]*\]");
     private static readonly Regex LineMarks = new(@"^[ \t]*(#{1,3}|-{1,2})[ \t]*", RegexOptions.Multiline);
     private static readonly Regex Escape = new(@"\\(.)");
@@ -34,16 +41,40 @@ public static class WGGuidePageText
     {
         var headings = new List<WGGuideHeading>();
         var used = new HashSet<string>();
-        foreach (Match match in Heading.Matches(StripComments(text)))
+        var stripped = StripComments(text);
+        var drawnEnd = -1;
+        foreach (Match match in Heading.Matches(stripped))
         {
             var title = match.Groups[2].Value.Trim();
             if (title.Length == 0)
                 continue;
 
-            headings.Add(new WGGuideHeading(match.Groups[1].Value.Length, title, UniqueSlug(title, used)));
+            var drawn = StartsBlock(stripped, match.Index, drawnEnd);
+            if (drawn)
+                drawnEnd = match.Index + match.Length;
+
+            headings.Add(new WGGuideHeading(match.Groups[1].Value.Length, title, UniqueSlug(title, used)) { Drawn = drawn });
         }
 
         return headings;
+    }
+
+    /// <summary>
+    /// Whether a heading line starts a block, which the page parser needs to draw it as a heading: first in the text,
+    /// after a tag, after a blank line, or straight after a drawn heading ending at <paramref name="drawnEnd"/>.
+    /// Otherwise it is one more line of the paragraph above.
+    /// </summary>
+    private static bool StartsBlock(string text, int at, int drawnEnd)
+    {
+        var newlines = 0;
+        var i = at - 1;
+        for (; i >= 0 && char.IsWhiteSpace(text[i]); i--)
+        {
+            if (text[i] == '\n')
+                newlines++;
+        }
+
+        return i < 0 || text[i] == '>' || newlines >= 2 || i < drawnEnd;
     }
 
     /// <summary>

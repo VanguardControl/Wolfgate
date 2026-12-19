@@ -74,6 +74,28 @@ public sealed class WGGuidebookSearchTest
     }
 
     [Test]
+    public void PageTextFollowsTheParser()
+    {
+        // The first "## Tools" is a line of the paragraph above it; only the second is drawn as a heading.
+        var headings = WGGuidePageText.Headings("<Document>\n# Actual\n\nIntro text\n## Tools\n\n## Tools\n\n### After\n</Document>");
+
+        // An escaped tag is text the page shows, not a link, an item card or a tag.
+        const string examples = "Write \\[textlink=\"the glossary\" link=\"WGGlossary\"] or \\<GuideEntityEmbed Entity=\"Wrench\"/\\>, " +
+                                "then see [textlink=\"the bank\" link=\"Bank\"].";
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(headings.Select(h => h.Slug), Is.EqualTo(new[] { "actual", "tools", "tools-2", "after" }));
+            Assert.That(headings.Select(h => h.Drawn), Is.EqualTo(new[] { true, false, true, true }));
+
+            Assert.That(WGGuidePageText.Links(examples).Select(l => l.Target), Is.EqualTo(new[] { "Bank" }));
+            Assert.That(WGGuidePageText.Embeds(examples), Is.Empty);
+            Assert.That(WGGuidePageText.Plain(examples), Is.EqualTo(
+                "Write [textlink=\"the glossary\" link=\"WGGlossary\"] or <GuideEntityEmbed Entity=\"Wrench\"/>, then see the bank."));
+        });
+    }
+
+    [Test]
     public async Task SearchFindsPages()
     {
         await using var pair = await PoolManager.GetServerClient(new PoolSettings { Connected = true });
