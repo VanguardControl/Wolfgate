@@ -106,7 +106,7 @@ With the Admin Help:
   is cleared once the question went. Text too long for Mentor Help stays in the form and waits in Mentor Help's
   question box with the reason, and a question the server refuses is put back in that box
   (`AHelpUIController.MentorHelp.cs`, `MentorHelpUIController.AskFromAHelp`).
-- Staff: **Send to Mentor Help** opens a ticket from the player's last ahelp line, tells both sides (a staff notice
+- Staff: **Convert to MH** opens a ticket from the player's last ahelp line, tells both sides (a staff notice
   stored with the ahelp ticket) and resolves the ahelp ticket; only staff who may answer that ahelp can. When it can't
   (the player left, wrote nothing since the last resolve, or is locked out of Mentor Help), a staff-only line in that
   player's ahelp says why. **Mentor Help** opens the queue. Mentors get `(Mentor)` and players with an open question `?` before
