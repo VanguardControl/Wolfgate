@@ -189,31 +189,19 @@ public sealed partial class WGGuidebookWindow
         var labels = new List<Label>();
         CollectHeadingLabels(PageBody, labels);
 
-        var targets = new Control?[headings.Count];
-        var next = 0;
-        for (var i = 0; i < headings.Count; i++)
+        var drawn = new List<(int Level, string Text)>(labels.Count);
+        foreach (var label in labels)
         {
-            // An undrawn heading mustn't take the label of a later one with the same text.
-            if (!headings[i].Drawn)
-                continue;
+            var level = label.HasStyleClass(HeadingStyle1) ? 1 : label.HasStyleClass(HeadingStyle2) ? 2 : 3;
+            drawn.Add((level, WGGuidePageText.Plain(label.Text ?? string.Empty)));
+        }
 
-            var style = headings[i].Level switch
-            {
-                1 => HeadingStyle1,
-                2 => HeadingStyle2,
-                _ => HeadingStyle3,
-            };
-            var text = WGGuidePageText.Plain(headings[i].Text);
-
-            for (var j = next; j < labels.Count; j++)
-            {
-                if (!labels[j].HasStyleClass(style) || WGGuidePageText.Plain(labels[j].Text ?? string.Empty) != text)
-                    continue;
-
-                targets[i] = labels[j];
-                next = j + 1;
-                break;
-            }
+        var pairs = WGGuidePageText.PairHeadings(headings, drawn);
+        var targets = new Control?[headings.Count];
+        for (var i = 0; i < pairs.Length; i++)
+        {
+            if (pairs[i] >= 0)
+                targets[i] = labels[pairs[i]];
         }
 
         return targets;
