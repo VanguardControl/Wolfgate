@@ -1165,6 +1165,7 @@ public sealed partial class WGMentorHelpSystem : EntitySystem
             OpenedAt = ticket.OpenedAt,
             ClaimedBy = mine && ticket.Claimer != null ? Loc.GetString("wg-mhelp-sender-mentor") : ticket.ClaimerName,
             ClaimedByMe = ticket.Claimer == receiver.UserId,
+            Rating = ticket.Rating,
             Mine = mine,
             ReopenUntil = reopen ? ticket.ClosedAt + ReopenWindow : null,
         };

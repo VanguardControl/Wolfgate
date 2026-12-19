@@ -55,7 +55,7 @@ question already on screen gets no line.
 
 The window is laid out like the staff ticket panel (`AHelpTicketsControl`). In the queue, the questions are on the
 left, searchable by name or #number, with Mine, Waiting and Closed filters, grouped Waiting, Claimed by You, Claimed by
-Others, Asked by You and Closed. The conversation is in the middle as chat bubbles (`MentorChatView`, the ticket
+Others, Asked by You and Closed; a closed one says whether the asker rated it helpful. The conversation is in the middle as chat bubbles (`MentorChatView`, the ticket
 panel's bubble rows), with the reply box and the canned answers, Guidebook and Edit buttons under it. The column on
 the right has the question's number, state, asker and tags, then the actions: buttons that don't apply are disabled,
 and the Hand Over, Take Over and Visit sections show only where they can apply. The asker's tab has the same chat

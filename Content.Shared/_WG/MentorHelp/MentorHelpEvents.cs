@@ -140,6 +140,9 @@ public sealed class MentorHelpTicketView
     public string? ClaimedBy;
     public bool ClaimedByMe;
 
+    /// <summary>The asker's rating: 1 for helpful, -1 for not, null when not rated.</summary>
+    public int? Rating;
+
     /// <summary>The receiver asked it: listed so they see it is open, but they can't act on it.</summary>
     public bool Mine;
 

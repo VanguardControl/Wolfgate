@@ -204,8 +204,15 @@ public sealed class MentorHelpWindowWorkflowTest
         await pair.RunTicksSync(10);
         await server.WaitAssertion(() => Assert.That(theirs.CloseReason, Is.EqualTo(MentorCloseReason.Resolved), "The confirm didn't resolve it."));
 
+        await Step(pair, window, "Mentor: a closed question, not rated yet", () =>
+        {
+            Check(LabelsWithText(window, loc.GetString("wg-mhelp-tag-unrated")).Any(), "a closed question says it isn't rated");
+        });
+        await server.WaitPost(() => Assert.That(help.Rate(asker, false, null)));
+        await pair.RunTicksSync(10);
         await Step(pair, window, "Mentor: a closed question they held", () =>
         {
+            Check(LabelsWithText(window, loc.GetString("wg-mhelp-tag-unhelpful")).Any(), "a closed question shows its rating");
             Check(ButtonNamed(window, loc.GetString("wg-mhelp-reopen"), required: false) != null, "the claimer can reopen it");
         });
         await client.WaitPost(() => Click(ButtonNamed(window, loc.GetString("wg-mhelp-reopen"))));

@@ -90,6 +90,9 @@ wg-mhelp-sound-option = Play a Sound for New Questions
 guide-entry-wg-mentor-help = Getting Help
 
 # DRAFT: not on the strings page yet; Moon to confirm or rewrite before the PR.
+wg-mhelp-tag-helpful = Helpful
+wg-mhelp-tag-unhelpful = Not Helpful
+wg-mhelp-tag-unrated = Not Rated
 wg-mhelp-chat-new = Mentor Help #{ $id }: { $sender } asks: { $message }
 wg-mhelp-chat-message = Mentor Help #{ $id }: { $sender }: { $message }
 wg-mhelp-chat-notice = Mentor Help #{ $id }: { $message }

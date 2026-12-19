@@ -1165,7 +1165,7 @@ public sealed partial class MentorHelpWindow : DefaultWindow
 
     /// <summary>
     /// A question's tags, the wait first so it is the last to be clipped. A closed question shows no wait, since its
-    /// waiting is over.
+    /// waiting is over, but whether the asker found it helpful.
     /// </summary>
     private string QueueTags(MentorHelpTicketView ticket)
     {
@@ -1177,7 +1177,13 @@ public sealed partial class MentorHelpWindow : DefaultWindow
         }
 
         if (ticket.Status == MentorTicketStatus.Closed)
+        {
             parts.Add(Loc.GetString("wg-mhelp-tag-closed"));
+            if (ticket.Rating is { } rating)
+                parts.Add(Loc.GetString(rating > 0 ? "wg-mhelp-tag-helpful" : "wg-mhelp-tag-unhelpful"));
+            else if (ticket.Lines.Any(l => l.Role is MentorSenderRole.Mentor or MentorSenderRole.Staff))
+                parts.Add(Loc.GetString("wg-mhelp-tag-unrated"));
+        }
         else if (ticket.ClaimedByMe)
             parts.Add(Loc.GetString("wg-mhelp-tag-yours"));
         else if (ticket.ClaimedBy != null)
