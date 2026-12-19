@@ -13062,3 +13062,23 @@ Entries:
   id: 100795
   time: '2026-12-19T00:35:01.0000000+00:00'
   url: https://github.com/VanguardControl/Wolfgate/pull/1203
+- author: ImogenOC
+  changes:
+    - type: Fix
+      message: >-
+        Fixed typos and mismatched terms in Xenonid, medical, drydock and
+        species text.
+    - type: Tweak
+      message: Admin-help canned replies are shorter.
+  id: 100796
+  time: '2026-12-19T01:44:58.0000000+00:00'
+  url: https://github.com/VanguardControl/Wolfgate/pull/1217
+- author: ImogenOC
+  changes:
+    - type: Fix
+      message: Fixed typos, stray markup and two broken links across the guidebook.
+    - type: Fix
+      message: The Diona guide page no longer says Diona can't wear shoes.
+  id: 100797
+  time: '2026-12-19T02:10:34.0000000+00:00'
+  url: https://github.com/VanguardControl/Wolfgate/pull/1218

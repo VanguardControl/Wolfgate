@@ -14,7 +14,9 @@ using Content.Server.Station.Systems;
 using Content.Shared._NF.Shipyard.Prototypes;
 using Content.Shared._WG.ShipCommand;
 using Content.IntegrationTests.Pair;
+using Content.Shared.Buckle;
 using Content.Shared.Doors.Components;
+using Content.Shared.Hands.EntitySystems;
 using Content.Shared.Mobs.Systems;
 using Robust.Shared.GameObjects;
 using Robust.Shared.Map;
@@ -153,9 +155,17 @@ public sealed partial class LupercalPlaytestTest
         {
             var roster = em.GetComponent<WGShipRosterComponent>(grid);
             var medic = roster.Slots.Values.First(s => s.Role.Id == "WGCrewParamedic" && s.Occupant != null).Occupant!.Value;
+            // He is on duty, so by now he may be sitting down or holding something.
+            server.System<SharedBuckleSystem>().Unbuckle(medic, null);
+            var hands = server.System<SharedHandsSystem>();
+            foreach (var held in hands.EnumerateHeld(medic).ToArray())
+                hands.TryDrop(medic, held, checkActionBlocker: false);
+
             var patient = em.SpawnAttachedTo("MobHuman", em.GetComponent<TransformComponent>(medic).Coordinates);
             var carrying = server.System<CarryingSystem>();
-            Assert.That(carrying.TryCrewCarry(medic, patient), Is.True, "The paramedic picks the patient up.");
+            Assert.That(carrying.TryCrewCarry(medic, patient), Is.True,
+                $"The paramedic picks the patient up. On {em.ToPrettyString(em.GetComponent<TransformComponent>(medic).ParentUid)}, "
+                + $"holding {hands.EnumerateHeld(medic).Count()}, carrying {em.HasComponent<CarryingComponent>(medic)}.");
             Assert.That(em.GetComponent<BeingCarriedComponent>(patient).Carrier, Is.EqualTo(medic));
             carrying.DropCarried(medic, patient);
             em.DeleteEntity(patient);
