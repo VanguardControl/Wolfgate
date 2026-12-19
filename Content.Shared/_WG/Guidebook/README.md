@@ -175,7 +175,23 @@ its new parent and comment it out of the old one; an entry nothing lists becomes
 `layout.yml` keeps the two things an entry can't say about itself: `hide` (entries with no row: Miscellaneous, whose
 pages went to the sections, and the station Command jobs) and `icons` for entries other modules own.
 `WGGuideLayoutSystem` applies `hide` as a tree shaper, adds the single rules under the core ruleset and finds each
-row's icon.
+row's icon: the entry's own or a layout's, then each entity its page shows, then the entities whose guidebook help
+opens it, then the nearest ancestor's. A candidate that draws as the engine's error sprite (`IsUsable` is false) is
+skipped for the next one.
+
+Every section starts collapsed; opening a page expands the path to it. The `wg.guidebook.tree_depth` setting opens
+that many levels below the top sections instead. A click on a row's arrow opens or closes it without selecting the
+row (`WGGuidebookTree` handles the arrow itself; `FancyTree` is unchanged).
+
+### Home page legend
+
+The home page ends with `HomeLegend`, which explains the marks pages use: glossary terms, page and lore links, item
+guide links and the callout kinds. A feature that adds a mark adds its own row from its `Init*` partial:
+
+- `AddLegendRow(string sample, Color color, string description)`: a word in the mark's colour.
+- `AddLegendRow(Control sample, string description)`: any control drawn the way pages draw the mark, such as an icon.
+
+Pass localized text. Rows show in the order added, after the built-in ones.
 
 Search, the outline, home page, settings and the rest come from later work on this module and are described where
 they land.
@@ -216,6 +232,7 @@ they land.
 - [`Content.Client/_WG/Guidebook/UI/WGGuidebookWindow.History.cs`](../../../Content.Client/_WG/Guidebook/UI/WGGuidebookWindow.History.cs)
 - [`Content.Client/_WG/Guidebook/UI/WGGuidebookWindow.Home.cs`](../../../Content.Client/_WG/Guidebook/UI/WGGuidebookWindow.Home.cs)
 - [`Content.Client/_WG/Guidebook/UI/WGGuidebookWindow.Layout.cs`](../../../Content.Client/_WG/Guidebook/UI/WGGuidebookWindow.Layout.cs)
+- [`Content.Client/_WG/Guidebook/UI/WGGuidebookWindow.Legend.cs`](../../../Content.Client/_WG/Guidebook/UI/WGGuidebookWindow.Legend.cs)
 - [`Content.Client/_WG/Guidebook/UI/WGGuidebookWindow.Links.cs`](../../../Content.Client/_WG/Guidebook/UI/WGGuidebookWindow.Links.cs)
 - [`Content.Client/_WG/Guidebook/UI/WGGuidebookWindow.Outline.cs`](../../../Content.Client/_WG/Guidebook/UI/WGGuidebookWindow.Outline.cs)
 - [`Content.Client/_WG/Guidebook/UI/WGGuidebookWindow.Search.cs`](../../../Content.Client/_WG/Guidebook/UI/WGGuidebookWindow.Search.cs)

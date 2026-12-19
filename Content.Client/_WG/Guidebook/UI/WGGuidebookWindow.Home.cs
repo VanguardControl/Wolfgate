@@ -12,6 +12,9 @@ public sealed partial class WGGuidebookWindow
     /// <summary>How many recent pages the home page lists.</summary>
     public const int HomeRecentLimit = 8;
 
+    /// <summary>How wide a recent page's button may grow before its name is cut off.</summary>
+    private const float HomeRecentMaxWidth = 240f;
+
     private readonly WrapContainer _homeTiles = new()
     {
         LayoutAxis = Axis.Horizontal,
@@ -75,6 +78,7 @@ public sealed partial class WGGuidebookWindow
         _homeRecentPanel.AddChild(HomeHeading("wg-guide-home-recent"));
         _homeRecentPanel.AddChild(_homeRecent);
         HomeHost.AddChild(_homeRecentPanel);
+        InitLegend();
 
         foreach (var host in new[] { HomeFavorites, HomeChanged })
         {
@@ -150,17 +154,48 @@ public sealed partial class WGGuidebookWindow
             child.Dispose();
         }
 
-        foreach (var id in Recent.Take(HomeRecentLimit))
+        foreach (var id in RecentShown(Recent, HomeRecentLimit, HomeRecentName))
         {
-            if (!TryGetEntry(id, out var entry))
-                continue;
-
             var target = id;
-            var button = new Button { Text = Loc.GetString(entry.Name), ClipText = true };
+            var name = HomeRecentName(id)!;
+
+            // A clipped label measures zero wide, which left the buttons as empty boxes in the wrap container. The
+            // label keeps its width and is cut off at the button's edge instead.
+            var button = new Button { Text = name, ToolTip = name, MaxWidth = HomeRecentMaxWidth };
+            button.Label.RectClipContent = true;
             button.OnPressed += _ => Navigate(target);
             _homeRecent.AddChild(button);
         }
 
         _homeRecentPanel.Visible = _homeRecent.ChildCount > 0;
+    }
+
+    /// <summary>A recent page's shown name, or null when it can't be listed: unknown, lore, or with an empty name.</summary>
+    private string? HomeRecentName(ProtoId<GuideEntryPrototype> id)
+    {
+        if (IsLoreEntry(id) || !TryGetEntry(id, out var entry))
+            return null;
+
+        var name = Loc.GetString(entry.Name);
+        return string.IsNullOrWhiteSpace(name) ? null : name;
+    }
+
+    /// <summary>The first <paramref name="limit"/> recent pages that have a name to show, newest first.</summary>
+    public static List<ProtoId<GuideEntryPrototype>> RecentShown(
+        IEnumerable<ProtoId<GuideEntryPrototype>> recent,
+        int limit,
+        Func<ProtoId<GuideEntryPrototype>, string?> name)
+    {
+        var shown = new List<ProtoId<GuideEntryPrototype>>();
+        foreach (var id in recent)
+        {
+            if (shown.Count >= limit)
+                break;
+
+            if (!shown.Contains(id) && name(id) != null)
+                shown.Add(id);
+        }
+
+        return shown;
     }
 }
