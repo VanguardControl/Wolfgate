@@ -76,6 +76,8 @@ public sealed partial class WGGuidebookWindow
         TreeRebuilt += () => _linkIndex = null;
         _pages.Invalidated += OnLinksPagesInvalidated;
         _linksCfg.OnValueChanged(WGGuidebookSettingsCVars.HoverPreviews, OnHoverPreviewsChanged);
+        _proto.PrototypesReloaded += OnLinksPrototypesReloaded;
+        WindowDisposed += DropLinksSubscriptions;
 
         TextFilters.Add(MarkGlossaryTerms);
         TextLinkTag.WGPreview = WGGuideLinkPreview.Supply;
@@ -393,5 +395,18 @@ public sealed partial class WGGuidebookWindow
         }
 
         Redraw();
+    }
+
+    private void OnLinksPrototypesReloaded(PrototypesReloadedEventArgs args)
+    {
+        if (args.WasModified<EntityPrototype>())
+            _entityGuides = null;
+    }
+
+    private void DropLinksSubscriptions()
+    {
+        _pages.Invalidated -= OnLinksPagesInvalidated;
+        _linksCfg.UnsubValueChanged(WGGuidebookSettingsCVars.HoverPreviews, OnHoverPreviewsChanged);
+        _proto.PrototypesReloaded -= OnLinksPrototypesReloaded;
     }
 }

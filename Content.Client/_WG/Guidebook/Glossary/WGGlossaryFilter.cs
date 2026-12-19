@@ -21,6 +21,10 @@ public static class WGGlossaryFilter
 
     private static readonly Regex Spaces = new(@"\s+");
 
+    private static readonly Regex MarkedTerm = new(
+        string.Concat(@"^\[\s*", WGTermTag.TagName, "\\b[^\\]]*?\\bkey\\s*=\\s*\"([^\"]*)\""),
+        RegexOptions.IgnoreCase);
+
     // One reference, swapped whole, so clients in one test process never see half of another's cache.
     private static Compiled? _compiled;
 
@@ -43,6 +47,11 @@ public static class WGGlossaryFilter
 
             builder.Append(markup, start, end - start);
             position = end;
+
+            // A term the page marked itself counts as its first use.
+            var marked = MarkedTerm.Match(markup, start, end - start);
+            if (marked.Success)
+                used.Add(marked.Groups[1].Value);
         }
 
         if (position < markup.Length)
@@ -104,7 +113,7 @@ public static class WGGlossaryFilter
                 }
                 else
                 {
-                    var close = text.IndexOf('>', i + 1);
+                    var close = TagClose(text, i + 1, '>');
                     end = close < 0 ? text.Length : close + 1;
                 }
             }
@@ -127,9 +136,33 @@ public static class WGGlossaryFilter
         return ranges;
     }
 
+    /// <summary>
+    /// Where a tag closes: the first <paramref name="close"/> that isn't inside a quoted value on its line, such as a
+    /// link label holding a bracket. With none, the first <paramref name="close"/> of any kind, or -1.
+    /// </summary>
+    private static int TagClose(string text, int from, char close)
+    {
+        var quoted = false;
+        for (var i = from; i < text.Length; i++)
+        {
+            var c = text[i];
+            if (quoted && c == '\n')
+                break;
+
+            if (quoted && c == '\\')
+                i++;
+            else if (c == '"')
+                quoted = !quoted;
+            else if (c == close && !quoted)
+                return i;
+        }
+
+        return text.IndexOf(close, from);
+    }
+
     private static int MarkupTagEnd(string text, int start)
     {
-        var close = text.IndexOf(']', start + 1);
+        var close = TagClose(text, start + 1, ']');
         if (close < 0)
             return text.Length;
 

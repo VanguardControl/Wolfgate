@@ -219,7 +219,9 @@ public sealed class WGFeedbackBatch1218NightTest
         await using var pair = await PoolManager.GetServerClient();
         var server = pair.Server;
         var resources = server.ResolveDependency<IResourceManager>();
-        var tag = new Regex(@"(?<!\\)\[(/?)(color|bold|italic|bolditalic|head|font|mono)\b([^\]]*)\]");
+        // The parser reads backslashes in pairs, so only an odd run of them before an opener escapes it.
+        const string unescaped = @"(?<=(?<!\\)(?:\\\\)*)";
+        var tag = new Regex(unescaped + @"\[(/?)(color|bold|italic|bolditalic|head|font|mono)\b([^\]]*)\]");
 
         await server.WaitAssertion(() => Assert.Multiple(() =>
         {
@@ -228,8 +230,8 @@ public sealed class WGFeedbackBatch1218NightTest
             foreach (var page in pages)
             {
                 using var reader = new StreamReader(resources.ContentFileRead(page));
-                var text = Regex.Replace(reader.ReadToEnd(), @"(?<!\\)<!--.*?-->", string.Empty, RegexOptions.Singleline);
-                foreach (var paragraph in Regex.Split(text, @"\n\s*\n|(?<!\\)<[^>]+>|\n\s*- "))
+                var text = Regex.Replace(reader.ReadToEnd(), unescaped + "<!--.*?-->", string.Empty, RegexOptions.Singleline);
+                foreach (var paragraph in Regex.Split(text, @"\n\s*\n|" + unescaped + @"<[^>]+>|\n\s*- "))
                 {
                     var open = new Dictionary<string, int>();
                     foreach (Match match in tag.Matches(paragraph))
