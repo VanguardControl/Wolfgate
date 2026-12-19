@@ -44,7 +44,10 @@ public sealed class WGGuidebookSettingsCVars
     public static readonly CVarDef<string> LastPage =
         CVarDef.Create("wg.guidebook.last_page", string.Empty, CVar.CLIENTONLY | CVar.ARCHIVE);
 
-    /// <summary>How many levels below the top sections are open when the contents are built.</summary>
+    /// <summary>
+    /// How many levels below the top sections show when the contents are built. 0, the default, keeps every section
+    /// collapsed but the path to the open page.
+    /// </summary>
     public static readonly CVarDef<int> TreeDepth =
         CVarDef.Create("wg.guidebook.tree_depth", 0, CVar.CLIENTONLY | CVar.ARCHIVE);
 

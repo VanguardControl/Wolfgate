@@ -1,5 +1,6 @@
 using System.Diagnostics.CodeAnalysis;
 using System.Linq;
+using Content.Client._WG.FontAwesome;
 using Content.Client._WG.LoreBook;
 using Content.Client.Guidebook;
 using Content.Client.Guidebook.RichText;
@@ -22,6 +23,9 @@ namespace Content.Client._WG.Guidebook.UI;
 [GenerateTypedNameReferences]
 public sealed partial class WGGuidebookWindow : FancyWindow, ILinkClickHandler
 {
+    /// <summary>The size of the Font Awesome icons on toolbar buttons.</summary>
+    public const int ToolbarIconSize = 12;
+
     [Dependency] private DocumentParsingManager _parsing = default!;
     [Dependency] private IEntityManager _entMan = default!;
     [Dependency] private IPrototypeManager _proto = default!;
@@ -88,6 +92,9 @@ public sealed partial class WGGuidebookWindow : FancyWindow, ILinkClickHandler
         _pages = _entMan.System<WGGuidebookPages>();
         TreeBuilder = new WGGuidebookTree(Tree);
 
+        SetToolbarIcon(BackButton, "arrow-left", "wg-guidebook-back", "wg-guidebook-back-tooltip");
+        SetToolbarIcon(ForwardButton, "arrow-right", "wg-guidebook-forward", "wg-guidebook-forward-tooltip");
+        SetToolbarIcon(HomeButton, "house", "wg-guidebook-home", "wg-guidebook-home-tooltip");
         Tree.OnSelectedItemChanged += OnTreeSelection;
         BackButton.OnPressed += _ => GoBack();
         ForwardButton.OnPressed += _ => GoForward();
@@ -119,6 +126,17 @@ public sealed partial class WGGuidebookWindow : FancyWindow, ILinkClickHandler
     partial void InitAccount();
     partial void InitSignals();
     partial void InitEditing();
+
+    /// <summary>
+    /// Makes a toolbar button show a Font Awesome icon, with its name and what it does as the tooltip.
+    /// </summary>
+    public static void SetToolbarIcon(Button button, string icon, string nameKey, string hintKey)
+    {
+        WGFontAwesome.SetIcon(button.Label, icon, ToolbarIconSize);
+        button.ToolTip = Loc.GetString("wg-guidebook-toolbar-tooltip",
+            ("name", Loc.GetString(nameKey)),
+            ("hint", Loc.GetString(hintKey)));
+    }
 
     /// <summary>
     /// Takes the entries to list and the page to open, the way the stock window does. The tree is only built again when
@@ -171,13 +189,15 @@ public sealed partial class WGGuidebookWindow : FancyWindow, ILinkClickHandler
             ShowHome();
     }
 
-    /// <summary>Builds the contents tree again from the current entries, keeping the open page selected.</summary>
+    /// <summary>
+    /// Builds the contents tree again from the current entries, every section collapsed but the path to the open page,
+    /// which stays selected.
+    /// </summary>
     public void RebuildTree()
     {
         TreeBuilder.Build(_entries, _rootEntries, _forceRoot);
         _built = true;
         Tree.SetAllExpanded(false);
-        Tree.SetAllExpanded(true, 0);
         SelectRow(Current);
         TreeRebuilt?.Invoke();
     }

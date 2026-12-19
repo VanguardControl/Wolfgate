@@ -8,6 +8,6 @@ wg-guidebook-search-hint = Up and Down pick a result, Enter opens it, Escape goe
 wg-guidebook-search-in-heading = Under "{ $heading }"
 wg-guidebook-search-keyword = Also called { $keyword }
 wg-guidebook-search-item = Shows { $item }
-wg-guidebook-outline-title = On this page
+wg-guidebook-outline-title = On This Page
 wg-guidebook-outline-toggle = Outline
 wg-guidebook-outline-toggle-tooltip = Show or hide the list of sections beside the page.

@@ -16,9 +16,10 @@ public sealed class Callout : BoxContainer, IDocumentTag
 {
     private const float EdgeWidth = 4f;
 
-    private static readonly Color TipColor = Color.FromHex("#5FBF73");
-    private static readonly Color WarningColor = Color.FromHex("#E0A33A");
-    private static readonly Color NoteColor = Color.FromHex("#6FA3E0");
+    /// <summary>The edge and label colour of each kind; the home page legend shows them too.</summary>
+    public static readonly Color TipColor = Color.FromHex("#5FBF73");
+    public static readonly Color WarningColor = Color.FromHex("#E0A33A");
+    public static readonly Color NoteColor = Color.FromHex("#6FA3E0");
     private static readonly Color BackColor = Color.FromHex("#1E2128");
     private static readonly Color BorderColor = Color.FromHex("#3A3F4B");
 
