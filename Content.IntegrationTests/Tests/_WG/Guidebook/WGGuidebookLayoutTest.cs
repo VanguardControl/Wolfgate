@@ -1,6 +1,7 @@
 #nullable enable
 using System.Collections.Generic;
 using System.Linq;
+using Content.Client._WG.FontAwesome;
 using Content.Client._WG.Guidebook;
 using Content.Client._WG.Guidebook.Layout;
 using Content.Client._WG.Guidebook.UI;
@@ -10,6 +11,7 @@ using Content.Shared._WG.Guidebook;
 using Content.Shared.Guidebook;
 using Robust.Shared.Localization;
 using Robust.Shared.Prototypes;
+using Robust.Shared.Utility;
 
 namespace Content.IntegrationTests.Tests._WG.Guidebook;
 
@@ -130,6 +132,54 @@ public sealed class WGGuidebookLayoutTest
                 }
 
                 Assert.That(rows, Does.Contain("MonolithRuleCoreOneCommonSense"), "single rules have no rows.");
+            });
+        });
+
+        await pair.CleanReturnAsync();
+    }
+
+    [Test]
+    public void IconFallbackTakesFirstUsable()
+    {
+        var first = new SpriteSpecifier.Texture(new ResPath("/first.png"));
+        var second = new SpriteSpecifier.Texture(new ResPath("/second.png"));
+        var third = new SpriteSpecifier.Texture(new ResPath("/third.png"));
+        var candidates = new SpriteSpecifier[] { first, second, third };
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(WGGuideLayoutSystem.FirstUsable(candidates, _ => true), Is.SameAs(first));
+            Assert.That(WGGuideLayoutSystem.FirstUsable(candidates, c => c != first), Is.SameAs(second), "an unusable icon wasn't skipped.");
+            Assert.That(WGGuideLayoutSystem.FirstUsable(candidates, c => c == third), Is.SameAs(third));
+            Assert.That(WGGuideLayoutSystem.FirstUsable(candidates, _ => false), Is.Null);
+        });
+    }
+
+    [Test]
+    public async Task ErrorSpriteIsNotUsable()
+    {
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings { Connected = true });
+        var client = pair.Client;
+        await client.WaitIdleAsync();
+        var layouts = client.System<WGGuideLayoutSystem>();
+        var prototypes = client.ResolveDependency<IPrototypeManager>();
+
+        await client.WaitAssertion(() =>
+        {
+            // An entity with no sprite draws as the engine's error sprite.
+            var unseen = prototypes.EnumeratePrototypes<EntityPrototype>()
+                .FirstOrDefault(p => !p.Abstract && !p.Components.ContainsKey("Sprite") && !p.Components.ContainsKey("Icon"));
+
+            var section = prototypes.Index<GuideEntryPrototype>("WGGuideSectionCharacter");
+
+            Assert.Multiple(() =>
+            {
+                Assert.That(unseen, Is.Not.Null, "no entity without a sprite to test with.");
+                if (unseen != null)
+                    Assert.That(layouts.IsUsable(new SpriteSpecifier.EntityPrototype(unseen.ID)), Is.False);
+
+                Assert.That(layouts.IsUsable(WGFontAwesome.Sprite("gear")), Is.True);
+                Assert.That(layouts.Candidates(section).First(), Is.SameAs(section.Icon), "an entry's own icon isn't tried first.");
             });
         });
 
