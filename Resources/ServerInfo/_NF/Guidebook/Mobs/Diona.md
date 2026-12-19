@@ -4,7 +4,7 @@
     <GuideEntityEmbed Entity="MobDiona" Caption=""/>
   </Box>
 
-  <!-- WOLFGATE: Diona have boot slots here -->They can wear shoes and are not slowed by Kudzu.
+  They can wear shoes and are not slowed by Kudzu.
   They get hungry and thirsty slower.
   Being so sturdy, they can withstand the shock from FTL jumps without falling to the ground.
   Their "blood" is tree sap and can't be metabolised from Iron.

@@ -1,4 +1,3 @@
-<!-- WOLFGATE(Xenoarch): wizden's xenoarch rework guidebook page -->
   # Xenoarchaeology
 
   Xenoarchaeology is a branch of Science focused on researching alien **artifacts**.

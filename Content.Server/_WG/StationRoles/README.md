@@ -56,6 +56,5 @@ it, and a short account pays everyone on it the same share.
   - ship adverts were only shown on the removed crew tab
   - ships recruit through Crew Setup, so they have no slots to open
   - ship consoles offer no job slots or adverts
-- [`Resources/ServerInfo/_NF/Guidebook/Hiring.md`](../../../Resources/ServerInfo/_NF/Guidebook/Hiring.md): ship crews recruit through Crew Setup
 
 <!-- WOLFGATE-GENERATED END -->

@@ -26,7 +26,7 @@
   
   # "Magicarp"
   
-  <!-- WOLFGATE: wording -->A lesser version of spaceproof giant carp. It does not possess magical abilities.
+  A lesser version of spaceproof giant carp. It does not possess magical abilities.
   
   [color=#a4885c]Flier[/color]: creature levitates above the ground and can bypass low obstacles such as tables, machine frames, or railings without being blocked or slowed down.
   

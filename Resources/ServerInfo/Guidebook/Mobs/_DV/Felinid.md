@@ -15,7 +15,7 @@
 
   - They are smaller than Humans, making them harder to hit.
   - Can fit in duffelbags.
-  <!-- WOLFGATE: typo -->- Have the ability to throw up a hairball to get rid of some of the chemicals from their bloodstream.
+  - Have the ability to throw up a hairball to get rid of some of the chemicals from their bloodstream.
   - Able to eat mice and rats after picking them up. This has the benefit of regenerating the hairball ability and feeding them.
   - Uses their claws to do Slashing damage and Piercing damage.
   - Can walk completely silently, but only while barefooted.
@@ -24,7 +24,7 @@
   ## Drawbacks
 
   - Takes 10% more Blunt and Slash damage.
-  <!-- WOLFGATE: grammar -->- Are easily shoved, pushed and carried around by every other morphotype due to their small size.
+  - Are easily shoved, pushed and carried around by every other morphotype due to their small size.
   - They are weaker and struggle to carry and pull things due to their small size. They are unable to carry an Oni.
   - They have slightly less stamina than Humans.
 

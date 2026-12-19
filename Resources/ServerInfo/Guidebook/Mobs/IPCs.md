@@ -19,7 +19,7 @@
 
   Borg Rechargers: IPCs can use borg rechargers to recharge. Always prioritize the ones outside of the Sci area to avoid headaches.
 
-  <!-- WOLFGATE: wording -->Power Cell: IPCs have an internal power cell that is their battery. They can simply swap it out by opening the hatch and manually replacing it.
+  Power Cell: IPCs have an internal power cell that is their battery. They can simply swap it out by opening the hatch and manually replacing it.
 
   ## Integrated Radio
   <Box>

@@ -5,7 +5,7 @@ Welcome to the sector! Be an independent contractor and sell your services or as
 
 **Make sure to follow all server rules.** You can ask questions or report rule breaks to the [color=#EB2D3A]**admin team**[/color] by using the **admin help menu**. ([italic]accessible by pressing [/italic][color=yellow]**[keybind="OpenAHelp"/]**[/color])
 
-<!-- WOLFGATE: link target does not exist -->More detailed guides about *specific jobs* and *mechanics* can be found [textlink="here." link="Jobs"/]
+More detailed guides about *specific jobs* and *mechanics* can be found [textlink="here." link="Jobs"/]
 
 This guide can be reopened at any time using [color=yellow]**[keybind="OpenGuidebook"]**[/color].
 

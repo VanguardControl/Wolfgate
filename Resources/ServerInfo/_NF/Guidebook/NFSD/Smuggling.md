@@ -13,9 +13,9 @@
 
   As TSFMC marines, part of your job is to prevent smuggling, and to prosecute anyone supporting the Phaethon Dynasty.
 
-  <!-- WOLFGATE(LoreBook): smuggled money feeds the Reavers -->Smuggled goods fenced through the Underground also pay for the guns of the [Ashfall Reavers](lore:WGLoreReavers).
+  Smuggled goods fenced through the Underground also pay for the guns of the [Ashfall Reavers](lore:WGLoreReavers).
 
-  <!-- WOLFGATE(ColdWar): was "will fund the Phaethon Dynasty Vanguard's insurgency" -->Do not allow the TSF's control of Colossus to waver, doing a poor job counter-smuggling will fund the Phaethon Dynasty Vanguard.
+  Do not allow the TSF's control of Colossus to waver, doing a poor job counter-smuggling will fund the Phaethon Dynasty Vanguard.
 
   <Box>
     <GuideEntityEmbed Entity="CrateTradeContrabandSecure1" Caption="contraband crate"/>
@@ -25,15 +25,15 @@
 
   When a note is taken from a [color=#9ef5ff]dead drop[/color], a [color=#9C8245]drop pod[/color] is teleported into the sector. This [color=#9C8245]drop pod[/color] contains Phaethon Dynasty supply crates, which the Sultanate is paying civilians to distribute.
 
-  <!-- WOLFGATE: wording -->With bluespace technology, **we can get signatures when these notes are taken**, and, with some delay, get **the approximate location of a [color=#9c8245]drop pod[/color]**.
+  With bluespace technology, **we can get signatures when these notes are taken**, and, with some delay, get **the approximate location of a [color=#9c8245]drop pod[/color]**.
 
   Due to the nature of bluespace, **these notifications are not completely reliable**, but that is no excuse for laziness. Remain vigilant.
 
   ## Forensics
 
-  <!-- WOLFGATE: the UN fleet's credit; the faction rewrite never calls the TSF the Federation --> A [color=#5d8c45]contraband forensics module[/color] comes standard in a TSF marine's uplink. **Using these allows you to gather data from dead drops or drop pods and it will be translated into UN Military Credits.**
+   A [color=#5d8c45]contraband forensics module[/color] comes standard in a TSF marine's uplink. **Using these allows you to gather data from dead drops or drop pods and it will be translated into UN Military Credits.**
 
-  <!-- WOLFGATE(Currency): the currency is thalers, and the UN fleet's credit UNMC -->[color=#5d8c45]Scanning[/color] active or previously used [color=#9ef5ff]dead drops[/color], and Phaethon Dynasty [color=#9c8245]drop pods[/color] credits the TSF's bank with thalers and rewards the marine with UNMC.
+  [color=#5d8c45]Scanning[/color] active or previously used [color=#9ef5ff]dead drops[/color], and Phaethon Dynasty [color=#9c8245]drop pods[/color] credits the TSF's bank with thalers and rewards the marine with UNMC.
 
   **If you're first to a [color=#9ef5ff]dead drop[/color], you can intercept the supplies and bring them back to Halcyon for a much bigger reward, so get moving!**
 
@@ -42,5 +42,5 @@
     <GuideEntityEmbed Entity="FederationMilitaryCredit"/>
   </Box>
 
-  <!-- WOLFGATE(ColdWar): was "Those supporting the bloody massacre carried out by the Phaethon Dynasty" -->**Remember to use any DNA you find to track down and prosecute the smugglers.** Those supporting the Phaethon Dynasty must be brought to justice. 
+  **Remember to use any DNA you find to track down and prosecute the smugglers.** Those supporting the Phaethon Dynasty must be brought to justice. 
 

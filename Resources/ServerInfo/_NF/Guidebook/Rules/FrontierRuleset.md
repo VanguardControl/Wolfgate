@@ -1,4 +1,3 @@
-<!-- WOLFGATE: was Monolith Station Rules -->
   #Wolfgate Rules
 
   ##Foreword
@@ -9,9 +8,9 @@
 
   Remember, **this is just a game; nothing more**. We do expect, at the very least, that you **stay in-character, adhere to the setting, and engage in quality roleplay to the best of your abilities**. This ensures your enjoyment and enhances the experience for the other players around you.
 
-  <!-- WOLFGATE: rule colours readable on light and dark backgrounds -->[color=#d93c3c]If any of the links do not work, use the guidebook version on the escape or (Numpad 0) menus. [/color]
+  [color=#d93c3c]If any of the links do not work, use the guidebook version on the escape or (Numpad 0) menus. [/color]
 
-  <!-- WOLFGATE: rule colours readable on light and dark backgrounds -->[color=#d93c3c]These rules are expected to be read in their entirety.[/color]
+  [color=#d93c3c]These rules are expected to be read in their entirety.[/color]
 
   ##Admin Decisions
   - All admin decisions are final.
@@ -34,7 +33,7 @@
   - [Click here to read the zero tolerance rules.](FrontierRuleZeroTolerance)
 
   ## Core Rules
-  <!-- WOLFGATE: was Monolith -->These are the core rules of Wolfgate.
+  These are the core rules of Wolfgate.
   - 1. Use common sense.
   - 2. Do not break character.
   - 3. Adhere to the established setting.

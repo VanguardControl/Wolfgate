@@ -5,4 +5,4 @@ Threatening, or saying that you will ahelp or report someone, is a rulebreak und
 
 Instead of saying that you will report or ahelp someone, a better substitute would be reporting them instead of saying anything at all.
 
-<!-- WOLFGATE: rule colours readable on light and dark backgrounds -->*This rule **[color=#d93c3c]does not[/color]** discourage you from using the admin help system. It simply asks of you to not state or threaten ahelping.*
+*This rule **[color=#d93c3c]does not[/color]** discourage you from using the admin help system. It simply asks of you to not state or threaten ahelping.*

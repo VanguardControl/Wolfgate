@@ -71,23 +71,5 @@ the same level through `declaredWar` in `wgStanding` and `requiresWar` on its en
 - [`Resources/Prototypes/_Mono/Guidebook/factions.yml`](../../../Resources/Prototypes/_Mono/Guidebook/factions.yml): the Vanguard's standing orders page
 - [`Resources/Prototypes/_Mono/Guidebook/rules.yml`](../../../Resources/Prototypes/_Mono/Guidebook/rules.yml)
 - [`Resources/Prototypes/_NF/Datasets/tips.yml`](../../../Resources/Prototypes/_NF/Datasets/tips.yml): three cold war tips
-- [`Resources/ServerInfo/_Mono/Guidebook/Factions/TSFMC_SOP.md`](../../../Resources/ServerInfo/_Mono/Guidebook/Factions/TSFMC_SOP.md)
-  - Vanguard ships answer hails under the Accord; was "you may choose to hail or immediately open fire" at all times
-  - conduct toward the Vanguard under the Caelestinus Accord, and if it breaks
-- [`Resources/ServerInfo/_Mono/Guidebook/Rules/Conflict/Four_PortStriking.md`](../../../Resources/ServerInfo/_Mono/Guidebook/Rules/Conflict/Four_PortStriking.md)
-  - the announcement is the war level going HOT
-  - mobile bases are still covered by the ceasefire
-  - a rescue does not lift the ceasefire
-- [`Resources/ServerInfo/_Mono/Guidebook/Rules/Conflict/One_RandomDeathmatch.md`](../../../Resources/ServerInfo/_Mono/Guidebook/Rules/Conflict/One_RandomDeathmatch.md): faction conflict follows the war level; was "allowed at all times, due to the RP reason of active war"
-- [`Resources/ServerInfo/_Mono/Guidebook/Rules/Conflict/Three_FairPlay.md`](../../../Resources/ServerInfo/_Mono/Guidebook/Rules/Conflict/Three_FairPlay.md)
-  - the factions give each other the same time while the war level is COLD
-  - stopping a ship for contraband is a demand
-- [`Resources/ServerInfo/_Mono/Guidebook/Rules/Conflict/Two_NewLife.md`](../../../Resources/ServerInfo/_Mono/Guidebook/Rules/Conflict/Two_NewLife.md): the faction exemption only applies while the war level is HOT
-- [`Resources/ServerInfo/_Mono/Guidebook/Rules/MonolithRuleset.md`](../../../Resources/ServerInfo/_Mono/Guidebook/Rules/MonolithRuleset.md): the war declaration rule
-- [`Resources/ServerInfo/_Mono/Guidebook/Rules/Roleplay/Eight_FactionRoles.md`](../../../Resources/ServerInfo/_Mono/Guidebook/Rules/Roleplay/Eight_FactionRoles.md): talking to the other faction is not abandonment; was "As PDV, willingly working with TSF despite no circumstances that would require it"
-- [`Resources/ServerInfo/_Mono/Guidebook/Rules/Roleplay/Nine_CommandingRoles.md`](../../../Resources/ServerInfo/_Mono/Guidebook/Rules/Roleplay/Nine_CommandingRoles.md): a declaration of war needs a cause
-- [`Resources/ServerInfo/_NF/Guidebook/NFSD/Smuggling.md`](../../../Resources/ServerInfo/_NF/Guidebook/NFSD/Smuggling.md)
-  - was "will fund the Phaethon Dynasty Vanguard's insurgency"
-  - was "Those supporting the bloody massacre carried out by the Phaethon Dynasty"
 
 <!-- WOLFGATE-GENERATED END -->

@@ -51,7 +51,7 @@
   - **[color=#a4885c]Run speed:[/color]** 4 m/s
   - **[color=#a4885c]Damage (type):[/color]** 16 [color=yellow]Piercing[/color] (.35 round)
   - **[color=#a4885c]Damage resistances:[/color]** none
-  <!-- WOLFGATE: consistent weapon name -->- **[color=#a4885c]Special abilities:[/color]** Shooter (mk58)
+  - **[color=#a4885c]Special abilities:[/color]** Shooter (mk58)
   
   [bold][color=#a4885c]________________________________________________________________________[/color]
   

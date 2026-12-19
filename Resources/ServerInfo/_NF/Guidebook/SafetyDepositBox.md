@@ -19,7 +19,6 @@ The [color=#44cc00]Safety Deposit Box System[/color] allows you to securely stor
     <GuideEntityEmbed Entity="SafetyDepositBoxLarge"/>
   </Box>
   Three box sizes are available, each with different storage capacity:
-<!-- WOLFGATE(SafetyDepositBox): boxes hold three times as much; medium and large take suits and armour -->
   - **Small (4x3)** - $2,000,000
   - **Medium (6x4)** - $3,500,000
   - **Large (9x4)** - $5,000,000
@@ -67,7 +66,7 @@ If you lost a box after withdrawing it (disconnected, round ended, etc.), and it
 
 [color=#ff6600]Note:[/color] Reclaiming removes the old database record. Any items that were in the box when it was lost are gone permanently.
 
-<!-- WOLFGATE: wording -->## Tips
+## Tips
 
   - **Label your boxes** - Use a hand labeler to give your boxes nicknames for easy identification
   - **Deposit before leaving** - Always re-deposit your boxes before ending your shift
@@ -83,7 +82,6 @@ The safety deposit system preserves:
   - **Stack counts** - The exact number of items in stacks
   - **Box nicknames** - Custom labels on the boxes themselves
 
-<!-- WOLFGATE(SafetyDepositBox) START: what a box refuses is read from the box prototype, not hand-listed -->
 ## What Can Be Stored
 
 A box takes ordinary items that fit its grid and its size limit: Small boxes hold up to Normal items, while Medium and Large boxes hold up to Huge items, such as armour vests and hardsuits. Tools, weapons, clothing, ammunition, paperwork, food, drinks and most other gear are fine, and so are bags, boxes and backpacks to keep it tidy, though not bags of holding. Faction weapons are fine up to tier 3, faction armour and stock parts up to tier 2, with a limit on tier 2 parts and on medicine across the whole box; rocket and grenade launchers, other machine parts and anything built into a body or a machine are not.
@@ -97,5 +95,4 @@ A box takes ordinary items that fit its grid and its size limit: Small boxes hol
 Whatever is inside a stored item, such as a bag's contents or a gun's magazine, is held to the same rules. Anything the box refuses is handed back when you deposit it; the rest stays where it was.
 
 Anything holding reagents may carry food, drink and welding fuel freely, and medicine beyond what it came with up to a limit across the whole box, but any other reagent only as much as it came with. A beaker holding any other lab-mixed chemical is refused; a refuelled welder or a pack of cigarettes is not.
-<!-- WOLFGATE END -->
   - **Monolithic Crystals**

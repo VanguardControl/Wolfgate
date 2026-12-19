@@ -1,4 +1,3 @@
-<!-- WOLFGATE(Xenoarch): wizden's xenoarch rework guidebook page -->
   # Unlocking Nodes
   <Box>
     <GuideEntityEmbed Entity="ComplexXenoArtifact" Caption=""/>

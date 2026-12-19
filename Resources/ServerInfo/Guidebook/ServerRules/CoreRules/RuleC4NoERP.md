@@ -1,5 +1,4 @@
-﻿<!-- WOLFGATE START: ERP is allowed, rule 4 only covers shock content -->
-  # Core Rule 4 - No shock content
+﻿  # Core Rule 4 - No shock content
   Things that appear to be intended to or are likely to disturb players out of character are considered shock content and are not allowed.
 
   ## Examples
@@ -9,4 +8,3 @@
 
   Prohibited:
   - Emoting defecation or related acts.
-  <!-- WOLFGATE END -->

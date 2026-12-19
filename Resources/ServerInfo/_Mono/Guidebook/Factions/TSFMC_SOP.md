@@ -2,9 +2,9 @@
 
 The following document outlines the general procedures and behavior marines should expect to have. Failure to adhere to this document may result in warnings, docked pay, demerits, dismissal from service, or even execution, depending on how bad the transgression is or if multiple infractions occurred. Allowance will be made for honest mistakes, *willful disobedience* and intentional harm towards fellow marines will be punished.
 
-<!-- WOLFGATE: server name -->[color=red]OOC Note: This SOP is In Character only and will not be punished by admins in AHELP short of breaking the actual OOC rules on Wolfgate. You may follow or disobey this SOP of your own free will, but you may face IC punishments from your superior officers.[/color]
+[color=red]OOC Note: This SOP is In Character only and will not be punished by admins in AHELP short of breaking the actual OOC rules on Wolfgate. You may follow or disobey this SOP of your own free will, but you may face IC punishments from your superior officers.[/color]
 
-<!-- WOLFGATE(LoreBook): the fleet's new name; was "Trans-Solarian Federation" -->## United Nations Trans-Solar Federation - Colossus Sector Mission Statement
+## United Nations Trans-Solar Federation - Colossus Sector Mission Statement
 
 "We are not civilians, mercenaries for hire, or would-be murderers. We are Marines. We are soldiers. We are professionals. We live and die for our brothers-in-arms, our superiors, the government, and the loyal civilians of this sector. The TSFMC is the strongest military power in this sector, and we use that strength to destroy our enemies, but it is only as strong as every marine fighting for it. We treat our brothers-in-arms and outsiders with dignity and respect, not because we are afraid of their ire, but because it is right. Where cowards falter, we stand strong and unafraid, because we are the TSF Marine Corps."
 
@@ -18,9 +18,9 @@ The following document outlines the general procedures and behavior marines shou
 
 3.a. Likewise, do not endanger your fellow marines by rushing into pointless battles you cannot win. Retreat, regroup, coordinate, re-engage with stronger numbers. Do not force someone to save you for the 20th time.
 
-<!-- WOLFGATE: typo -->4. Remain professional on comms: we are marines, not immature highschoolers. This includes TSF comms, Broadband, and the announcement console. Banter and discussion is acceptable, treating fellow marines and unaffiliated civilians like trash is not. Especially avoid berating your fellow marines on TSF comms, sowing discord and creating a toxic atmosphere.
+4. Remain professional on comms: we are marines, not immature highschoolers. This includes TSF comms, Broadband, and the announcement console. Banter and discussion is acceptable, treating fellow marines and unaffiliated civilians like trash is not. Especially avoid berating your fellow marines on TSF comms, sowing discord and creating a toxic atmosphere.
 
-<!-- WOLFGATE(LoreBook): Reavers and the sector's threats; was "from the PDV and rogue elements" -->5. Treat the civilian population with dignity and respect: we are here to protect them from Reavers, pirates and the things that hunt in this sector, just as they are here to support the TSF as the rightful ruler of the sector.
+5. Treat the civilian population with dignity and respect: we are here to protect them from Reavers, pirates and the things that hunt in this sector, just as they are here to support the TSF as the rightful ruler of the sector.
 
 6. When out in the field, whether guarding contraband vaults, patrolling the sector, or monitoring Halcyon, aim to hail first, even if it is an IFFless ship. Allow for at least 30 seconds, unless they choose to run or open fire. If they escape, consider it a win that they were too afraid to face you.
 
@@ -38,11 +38,11 @@ The following document outlines the general procedures and behavior marines shou
 
 ### With Regards to IFFless
 
-<!-- WOLFGATE(LoreBook): Reavers, not the PDV; was "hiding from PDV and pirates than from TSF" -->1. If it looks like a civilian ship, ask them to turn their IFF on. They are more likely hiding from Reavers and pirates than from the TSF.
+1. If it looks like a civilian ship, ask them to turn their IFF on. They are more likely hiding from Reavers and pirates than from the TSF.
 
-<!-- WOLFGATE(ColdWar): Vanguard ships answer hails under the Accord; was "you may choose to hail or immediately open fire" at all times -->2. If it looks like a Vanguard ship, hail it. Vanguard ships answer. If it doesn't, treat it as a Reaver flying stolen colours. If the Accord has broken (WAR LEVEL: HOT), you may choose to hail or immediately open fire, depending on the situation you find yourself in.
+2. If it looks like a Vanguard ship, hail it. Vanguard ships answer. If it doesn't, treat it as a Reaver flying stolen colours. If the Accord has broken (WAR LEVEL: HOT), you may choose to hail or immediately open fire, depending on the situation you find yourself in.
 
-<!-- WOLFGATE(ColdWar) START: conduct toward the Vanguard under the Caelestinus Accord, and if it breaks -->### With Regards to the Vanguard
+### With Regards to the Vanguard
 
 1. The war is over. Do not fire on Vanguard ships or personnel unless they fire first or board you. Report it up the chain, and let the Colonel settle it with the Grand Vizier.
 
@@ -54,7 +54,7 @@ The following document outlines the general procedures and behavior marines shou
 
 5. Only the Colonel and the Grand Vizier together can break the Accord. If it breaks (WAR LEVEL: HOT), Vanguard ships and personnel can be engaged anywhere except near an anchor. If it is restored, stop fighting.
 
-<!-- WOLFGATE END -->### With Regards to Prisoners
+### With Regards to Prisoners
 Treat them with dignity and respect. Do not perform experiments on them, do not leave them without basic clothes, PDA, food and water. Torture should be avoided unless absolutely necessary, i.e. to reveal critically important information.
 
 

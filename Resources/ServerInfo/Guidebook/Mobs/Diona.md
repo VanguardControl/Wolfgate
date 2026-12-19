@@ -4,7 +4,7 @@
     <GuideEntityEmbed Entity="MobDiona" Caption=""/>
   </Box>
 
-  <!-- WOLFGATE: Monolith gave Diona a shoe slot, and FTL knockdown immunity is back -->They can wear shoes, are not slowed by Kudzu, and don't fall over when a ship jumps to FTL.
+  They can wear shoes, are not slowed by Kudzu, and don't fall over when a ship jumps to FTL.
   They get hungry and thirsty slower.
   Their "blood" is tree sap and can't be metabolised from Iron.
   Being plants, Weed Killer poisons them, while Robust Harvest heals them (but not without risk when overused!)

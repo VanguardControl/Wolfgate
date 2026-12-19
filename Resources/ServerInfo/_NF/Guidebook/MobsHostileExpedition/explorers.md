@@ -117,7 +117,7 @@
 
   # "Explorer captain"
 
-  <!-- WOLFGATE: typo -->Fearless and battle-hardened salvage team leaders, it takes years picking through the darkest corners of space and navigating the criminal underbelly of the galaxy before you can become a captain. Not to be underestimated.
+  Fearless and battle-hardened salvage team leaders, it takes years picking through the darkest corners of space and navigating the criminal underbelly of the galaxy before you can become a captain. Not to be underestimated.
 
   <Box>
   <GuideEntityEmbed Entity="MobExplorerBoss"/>
@@ -126,7 +126,7 @@
   - **[color=#a4885c]Run speed:[/color]** 4.5 m/s
   - **[color=#a4885c]Damage (type):[/color]** 16 [color=orange]Heat[/color], 4 [color=yellow]Piercing[/color]
   - **[color=#a4885c]Damage resistances:[/color]** [color=red]Blunt[/color] and [color=red]Slash[/color] 50%; [color=yellow]Piercing[/color] 50%; [color=orange]Heat[/color] 30%; [color=orange]Caustic[/color] 50%
-  <!-- WOLFGATE: unclosed markup tags -->- **[color=#a4885c]Special abilities:[/color]** Deflection (2.5%)
+  - **[color=#a4885c]Special abilities:[/color]** Deflection (2.5%)
 
   [bold][color=#a4885c]________________________________________________________________________[/color]
 

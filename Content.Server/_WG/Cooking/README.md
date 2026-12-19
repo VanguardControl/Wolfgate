@@ -249,9 +249,5 @@ the script back in line first.
   - taken apart, the microwave drops what was in its oven
   - a faster oven-only hearth like its parent; it alone bakes its secret recipes
 - [`Resources/Prototypes/Recipes/Reactions/drinks.yml`](../../../Resources/Prototypes/Recipes/Reactions/drinks.yml): tea powder brews only in a kettle on a hob
-- [`Resources/ServerInfo/Guidebook/Service/Chef.md`](../../../Resources/ServerInfo/Guidebook/Service/Chef.md)
-  - the food recipe link opens our recipe pages, which show how the hearth cooks each dish Upstream: [textlink="Click here to see a list of food recipes." link="FoodRecipes"]
-  - link the hands-on cooking guide
-  - dishes are put together on a prep board and cooked on a hearth Upstream: - Check the Wiki (or Food Recipes) guidebook for things you can make, and put all the listed ingredients into a microwave to cook it into a meal.
 
 <!-- WOLFGATE-GENERATED END -->

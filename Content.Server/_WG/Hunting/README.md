@@ -64,6 +64,5 @@ tables; don't edit `hunting.yml` or the marked table entries by hand.
 - [`Content.Server/Kitchen/EntitySystems/SharpSystem.cs`](../../Kitchen/EntitySystems/SharpSystem.cs)
   - collect the cuts for hunting to grade
   - let hunting grade the cuts by how clean the kill was, before the carcass goes
-- [`Resources/ServerInfo/Guidebook/Service/Chef.md`](../../../Resources/ServerInfo/Guidebook/Service/Chef.md): game from the worlds gives finer cuts from a clean kill
 
 <!-- WOLFGATE-GENERATED END -->

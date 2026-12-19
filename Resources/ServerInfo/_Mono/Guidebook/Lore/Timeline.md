@@ -1,4 +1,3 @@
-<!-- WOLFGATE(LoreBook) START: the history in order of arrival: the Phaethon, the Round Table, the UN fleet, the Collapse and the Accord; the upstream text is kept in the comment below -->
 <!--
   ## Quick History
 
@@ -54,7 +53,7 @@
 
   Through all of it, the inner worlds stayed whole. Clocks still kept their tick, and compasses still pointed to the poles. The Vanguard claims this was [the Sultan](WGLoreSultan)'s doing, holding the core worlds together as the darkness consumed the ones she could not hold. Nobody has offered a better explanation.
 
-  <!-- WOLFGATE: wording -->When the last pillar woke, the Unmooring stopped at the edge of their reach. The war stopped without a treaty.
+  When the last pillar woke, the Unmooring stopped at the edge of their reach. The war stopped without a treaty.
 
   ## The Caelestinus Accord
   Once the Lattice stood, neither side could bear the thought of the other holding it after spilling so much blood. The United Nations and the Dynasty agreed to give the anchors and the station to a third party, sworn to neither of them. The station's jurists became [the Bench](WGLoreJudges), and their [Common Writ](WGCommonWrit) became the law of the sector. The war was set aside [until reality is safe](WGLoreAccord).
@@ -70,4 +69,3 @@
   Past the anchors, someone is singing.
 
   If the Lattice falls, everyone dies, whatever flag they fly. This is where you play.
-<!-- WOLFGATE END -->
