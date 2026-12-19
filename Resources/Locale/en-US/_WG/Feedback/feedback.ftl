@@ -15,6 +15,7 @@ wg-feedback-category-map = Maps
 wg-feedback-category-visual = Sprites and visuals
 wg-feedback-category-audio = Audio
 wg-feedback-category-performance = Performance
+wg-feedback-category-guidebook = Guidebook
 wg-feedback-category-other = Other
 
 wg-feedback-severity = How bad
@@ -35,6 +36,8 @@ wg-feedback-expected-placeholder = Leave empty if it's obvious.
 
 wg-feedback-screenshot = Include a screenshot taken when you opened this form
 wg-feedback-attached-note = [color=#999999]Reports include your character, location, surroundings, game build and recent errors from your game and the server.[/color]
+wg-feedback-guide-page = [color=#999999]This report is about the guidebook page { $page }. The page and the section you were reading go with it.[/color]
+wg-feedback-guide-title = Guidebook: { $page }
 wg-feedback-submit = Send
 wg-feedback-sending = Sending...
 wg-feedback-sent = [color=#7fd17f]Sent as #{ $id }. Thank you.[/color]

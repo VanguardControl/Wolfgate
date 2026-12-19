@@ -77,7 +77,22 @@ public sealed partial class FeedbackSystem
         Section(root, "nearby", () => body is { } uid ? NearbyInfo(uid) : null);
         Section(root, "server_log", ServerLogInfo);
         Section(root, "client", () => ClientInfo(ev, screenshot));
+        if (ev.GuidePage is { } page)
+            Section(root, "guide_page", () => GuidePageInfo(page));
         return root;
+    }
+
+    /// <summary>The guidebook page the report was sent from, as the client named it, cut to size.</summary>
+    private static JsonNode GuidePageInfo(FeedbackGuidePage page)
+    {
+        var section = Clean(page.Section, 128, false);
+        return new JsonObject
+        {
+            ["entry_id"] = Clean(page.EntryId, 128, false),
+            ["title"] = Clean(page.Title, 128, false),
+            ["hash"] = Clean(page.Hash, 16, false),
+            ["section"] = section.Length == 0 ? null : section,
+        };
     }
 
     /// <summary>One part of the snapshot. A part that throws is logged and left out, and the report still goes in.</summary>
