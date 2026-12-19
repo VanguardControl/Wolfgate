@@ -36,7 +36,7 @@ public sealed class TradeContrabandTest
         {
             var chute = TradeTestWorld.MarketChute(entMan, map);
             var (fenceGrid, fence) = TradeTestWorld.Station(entMan, map, new Vector2(0f, 60f), "WG test fence", TradeTestWorld.Fence);
-            var vendor = entMan.SpawnEntity(FenceVendor, new EntityCoordinates(fenceGrid, 0.5f, 0.5f));
+            var vendor = entMan.SpawnAttachedTo(FenceVendor, new EntityCoordinates(fenceGrid, 0.5f, 0.5f));
 
             // The Underground's vendor sells it live; open chutes list it above that, the fence not at all.
             var buy = market.BuyQuote(vendor, Contraband)!.Value;
@@ -44,7 +44,7 @@ public sealed class TradeContrabandTest
             Assert.That(sell.Base, Is.GreaterThan(buy.Base), "An open chute should pay over the vendor price.");
             Assert.That(market.Quote(fence, Contraband), Is.Null, "The fence shouldn't buy contraband.");
 
-            var crate = entMan.SpawnEntity(Contraband, map.GridCoords);
+            var crate = entMan.SpawnAttachedTo(Contraband, map.GridCoords);
             Assert.That(entMan.HasComponent<ContrabandComponent>(crate), Is.True, "Security should be able to seize it.");
         });
 
@@ -66,7 +66,7 @@ public sealed class TradeContrabandTest
             if (!entMan.EntityExists(entMan.System<SectorServiceSystem>().GetServiceEntity()))
                 entMan.AddComponent<StationSectorServiceHostComponent>(map.MapUid);
             var far = TradeTestWorld.Grid(entMan, map, new Vector2(5000f, 0f), "WG test far yard");
-            var seller = entMan.SpawnEntity(null, map.GridCoords);
+            var seller = entMan.SpawnAttachedTo(null, map.GridCoords);
 
             var before = market.Quote(chute, Contraband)!.Value;
             Assert.That(before.Amount, Is.EqualTo(30000));
@@ -101,8 +101,8 @@ public sealed class TradeContrabandTest
             if (!entMan.EntityExists(entMan.System<SectorServiceSystem>().GetServiceEntity()))
                 entMan.AddComponent<StationSectorServiceHostComponent>(map.MapUid);
             var far = TradeTestWorld.Grid(entMan, map, new Vector2(5000f, 0f), "WG test far yard");
-            var seller = entMan.SpawnEntity(null, map.GridCoords);
-            var other = entMan.SpawnEntity(null, map.GridCoords);
+            var seller = entMan.SpawnAttachedTo(null, map.GridCoords);
+            var other = entMan.SpawnAttachedTo(null, map.GridCoords);
             var listed = market.Quote(chute, Contraband)!.Value.Amount;
 
             // A crate adds what the chute lists it at to its seller's heat, and nobody else's.
