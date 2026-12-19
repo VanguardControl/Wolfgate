@@ -93,6 +93,13 @@ wg-mhelp-sound-option = Play a sound for new questions
 guide-entry-wg-mentor-help = Getting help
 
 # DRAFT: not on the strings page yet; Moon to confirm or rewrite before the PR.
+wg-mhelp-chat-new = Mentor Help #{ $id }: { $sender } asks: { $message }
+wg-mhelp-chat-message = Mentor Help #{ $id }: { $sender }: { $message }
+wg-mhelp-chat-notice = Mentor Help #{ $id }: { $message }
+wg-mhelp-chat-reply = Mentor Help reply: { $message }
+wg-mhelp-chat-wrapped = [color={ $color }]{ $text }[/color] [wgmentorhelp={ $id }/]
+wg-mhelp-chat-link = [Open Question]
+wg-mhelp-chat-link-gone = Question #{ $id } isn't open to you any more.
 ui-options-function-wg-open-mentor-help = Open Mentor Help
 wg-mhelp-ahelp-reported = Mentor ticket #{ $ticket } reported by the player.
 wg-mhelp-ahelp-tag = (MENTOR #{ $ticket })

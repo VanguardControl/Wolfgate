@@ -72,6 +72,7 @@ Read and written through `ServerDbManager.Mentors.cs`.
 ### Client
 
 - [`Content.Client/_WG/Mentors/ChatUIController.Mentors.cs`](../../../Content.Client/_WG/Mentors/ChatUIController.Mentors.cs)
+- [`Content.Client/_WG/Mentors/MentorIconTag.cs`](../../../Content.Client/_WG/Mentors/MentorIconTag.cs)
 - [`Content.Client/_WG/Mentors/MentorsUIController.cs`](../../../Content.Client/_WG/Mentors/MentorsUIController.cs)
 - [`Content.Client/_WG/Mentors/WGClientMentorSystem.cs`](../../../Content.Client/_WG/Mentors/WGClientMentorSystem.cs)
 - [`Content.Client/_WG/Mentors/WGInterfaceTab.Mentors.cs`](../../../Content.Client/_WG/Mentors/WGInterfaceTab.Mentors.cs)
@@ -82,6 +83,7 @@ Read and written through `ServerDbManager.Mentors.cs`.
 
 - [`Content.IntegrationTests/Tests/_WG/Mentors/MentorChatTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Mentors/MentorChatTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Mentors/MentorDbTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Mentors/MentorDbTest.cs)
+- [`Content.IntegrationTests/Tests/_WG/Mentors/MentorIconTagTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Mentors/MentorIconTagTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Mentors/MentorMarksTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Mentors/MentorMarksTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Mentors/MentorRosterTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Mentors/MentorRosterTest.cs)
 

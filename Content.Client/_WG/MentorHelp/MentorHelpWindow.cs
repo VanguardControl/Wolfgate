@@ -143,6 +143,33 @@ public sealed class MentorHelpWindow : DefaultWindow
         _tabs.CurrentTab = 0;
     }
 
+    /// <summary>Whether the Ask tab, with this player's own question, is in front.</summary>
+    public bool ShowsAsk => _tabs.CurrentTab == 0;
+
+    /// <summary>Whether a question is selected with the queue in front.</summary>
+    public bool ShowsTicket(int ticket)
+    {
+        return _tabs.CurrentTab == 1 && _selected == ticket;
+    }
+
+    /// <summary>Brings the asker's tab to the front.</summary>
+    public void ShowAskTab()
+    {
+        _tabs.CurrentTab = 0;
+    }
+
+    /// <summary>Opens the queue on a question; false when it isn't listed any more.</summary>
+    public bool ShowTicket(int ticket)
+    {
+        if (_state.Tickets.All(t => t.Id != ticket))
+            return false;
+
+        SelectTicket(ticket);
+        _tabs.CurrentTab = 1;
+        UpdateQueue();
+        return true;
+    }
+
     /// <summary>Shows a notice from the server under the tabs.</summary>
     public void ShowNotice(string text)
     {

@@ -23,7 +23,7 @@ namespace Content.Client._WG.MentorHelp;
 /// marks the menu button when a reply or a new question arrives while the window is closed.
 /// </summary>
 [UsedImplicitly]
-public sealed class MentorHelpUIController : UIController,
+public sealed partial class MentorHelpUIController : UIController,
     IOnSystemChanged<WGClientMentorHelpSystem>,
     IOnSystemChanged<WGClientMentorSystem>
 {
@@ -240,15 +240,17 @@ public sealed class MentorHelpUIController : UIController,
     {
         PlaySound();
         OnAlert();
+        ChatOwnLine();
     }
 
     /// <summary>A new question or message in the queue: a sound if the responder wants one.</summary>
-    private void OnQueueAlert()
+    private void OnQueueAlert(MentorHelpTicketView ticket)
     {
         if (_cfg.GetCVar(MentorHelpCVars.Sound))
             PlaySound();
 
         OnAlert();
+        ChatQueueLine(ticket);
     }
 
     private void PlaySound()
