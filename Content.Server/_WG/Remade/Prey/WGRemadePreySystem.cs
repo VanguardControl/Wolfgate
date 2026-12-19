@@ -374,6 +374,10 @@ public sealed class WGRemadePreySystem : EntitySystem, IMobJob
     /// </summary>
     private bool NearerDragger(Entity<WGRemadeTakesPreyComponent> ent, EntityUid prey, float distance, bool freeOnly = false)
     {
+        // Nothing stands nearer than on top of the body, and the lookup asserts on an empty range.
+        if (distance <= 0f)
+            return false;
+
         var at = _transform.GetMapCoordinates(prey);
         _draggers.Clear();
         _lookup.GetEntitiesInRange(at, distance, _draggers);
