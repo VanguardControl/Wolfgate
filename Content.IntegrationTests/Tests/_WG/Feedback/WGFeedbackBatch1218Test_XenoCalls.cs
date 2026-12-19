@@ -40,6 +40,7 @@ using Content.Shared.Weapons.Melee;
 using Robust.Shared.GameObjects;
 using Robust.Shared.Map;
 using Robust.Shared.Maths;
+using Robust.Shared.Physics.Components;
 using Robust.Shared.Prototypes;
 
 namespace Content.IntegrationTests.Tests._WG.Feedback;
@@ -290,8 +291,9 @@ public sealed class WGFeedbackBatch1218XenoCallsTest : WolfmedGameTest
         var ahead = tables.Where(table => !SEntMan.Deleted(table)).Select(table =>
             $"'{hazards.Explain(mob, SEntMan.GetComponent<TransformComponent>(table).Coordinates)}'");
         var node = steering.CurrentPath.TryPeek(out var next) ? $"{next.Box} {next.Data.Flags}" : "none";
-        return $"at {SEntMan.GetComponent<TransformComponent>(mob).LocalPosition}, can move {SEntMan.GetComponent<InputMoverComponent>(mob).CanMove}, "
-            + $"next node {node}, failed paths {steering.FailedPathCount}, still since {steering.LastStuckTime}, smashes until {steering.WgSmashUntil}, "
+        return $"at {SEntMan.GetComponent<TransformComponent>(mob).LocalPosition}, "
+            + $"speed {SEntMan.GetComponent<PhysicsComponent>(mob).LinearVelocity.Length()}, can move {SEntMan.GetComponent<InputMoverComponent>(mob).CanMove}, "
+            + $"next node {node}, failed paths {steering.FailedPathCount}, still since {steering.LastStuckTime} of {Server.Timing.CurTime}, smashes until {steering.WgSmashUntil}, "
             + $"must smash {SEntMan.System<NPCSteeringSystem>().WgMustSmash(mob, steering, tables)}, hazards at the tables {string.Join(", ", ahead)}";
     }
 
