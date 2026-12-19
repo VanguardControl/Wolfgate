@@ -29,7 +29,7 @@ public sealed partial class WGGuidebookWindow
     private static readonly IReadOnlyList<ProtoId<GuideEntryPrototype>> NoGuides = new List<ProtoId<GuideEntryPrototype>>();
     private static readonly Color FooterRuleColor = Color.FromHex("#3A3F4B");
 
-    [Dependency] private IConfigurationManager _linksCfg = default!;
+    private IConfigurationManager _linksCfg => _cfg;
     [Dependency] private IComponentFactory _linksFactory = default!;
 
     private readonly BoxContainer _linksFooter = new()
