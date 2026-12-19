@@ -1,8 +1,8 @@
 guide-entry-wg-glossary = Glossary
-guide-entry-wg-guide-writing = Writing guide pages
+guide-entry-wg-guide-writing = Writing Guide Pages
 
-wg-guidebook-links-see-also = See also
-wg-guidebook-links-linked-from = Linked from
+wg-guidebook-links-see-also = See Also
+wg-guidebook-links-linked-from = Linked From
 wg-guidebook-links-more = and { $count } more
 wg-guidebook-links-card = Guide: { $page }
 wg-guidebook-links-card-tooltip = Open this item's guide page.
