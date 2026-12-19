@@ -405,7 +405,7 @@ public sealed class DirectorBehaviourTest
 
         await server.WaitAssertion(() =>
         {
-            Assert.That(director.Horde.Count, Is.GreaterThanOrEqualTo(3), $"the wave was too small to split. It set out as: {string.Join("; ", wave.Select(remade => entMan.Deleted(remade) ? $"{remade} deleted" : $"{entMan.ToPrettyString(remade)} {Describe(pair, remade)}"))}.");
+            Assert.That(director.Horde.Count, Is.GreaterThanOrEqualTo(3), $"the wave was too small to split. Those that set out, as they are now: {string.Join("; ", wave.Select(remade => entMan.Deleted(remade) ? $"{remade} deleted" : $"{entMan.ToPrettyString(remade)} {Describe(pair, remade)}"))}.");
             foreach (var remade in director.Horde)
             {
                 if (entMan.GetComponent<WGRemadeBehaviourComponent>(remade).ArrivalVent is { } exit)
