@@ -31,7 +31,7 @@ public sealed partial class WGGuideSettingsWindow : FancyWindow
     {
         IoCManager.InjectDependencies(this);
         Title = Loc.GetString("wg-guidebook-settings-title");
-        SetSize = new Vector2(380, 520);
+        SetSize = new Vector2(540, 640);
         MinSize = new Vector2(320, 300);
         Resizable = true;
 
