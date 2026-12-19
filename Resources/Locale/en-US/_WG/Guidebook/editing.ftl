@@ -6,7 +6,7 @@ wg-guidebook-edit-button-tooltip-left = Suggest a change to this page. You can s
 wg-guidebook-edit-button-playtime = You can suggest edits after { $minutes } more minutes of play.
 wg-guidebook-edit-button-daily = You have sent today's suggestions. Try again tomorrow.
 wg-guidebook-edit-button-loading = Still loading your playtime. Try again in a moment.
-wg-guidebook-review-button = Review edits ({ $count })
+wg-guidebook-review-button = Review Edits ({ $count })
 wg-guidebook-review-button-tooltip = Approve or reject the page edits players suggested.
 wg-guidebook-edit-footer-edited = This page was edited since the last game update.
 wg-guidebook-edit-footer-contributors = Contributors: { $names }
@@ -14,7 +14,7 @@ wg-guidebook-edit-footer-contributors-more = Contributors: { $names } and { $cou
 
 ## Editor
 
-wg-guidebook-edit-title = Suggest an edit: { $page }
+wg-guidebook-edit-title = Suggest an Edit: { $page }
 wg-guidebook-edit-preview = Preview
 wg-guidebook-edit-summary-placeholder = What did you change? One line.
 wg-guidebook-edit-send = Send
@@ -36,11 +36,11 @@ wg-guidebook-edit-tool-list = List
 wg-guidebook-edit-tool-list-tooltip = Start this line with a dash to make it a list item.
 wg-guidebook-edit-tool-link = Link
 wg-guidebook-edit-tool-link-tooltip = Link to another page: [text](PageId). The selected text becomes the link.
-wg-guidebook-edit-tool-lore = Lore link
+wg-guidebook-edit-tool-lore = Lore Link
 wg-guidebook-edit-tool-lore-tooltip = Link to a Lore Book entry: [text](lore:EntryId). The selected text becomes the link.
 wg-guidebook-edit-tool-key = Key
 wg-guidebook-edit-tool-key-tooltip = Show the player's own key for an action with a [keybind] tag. Put the action's name between the quotes.
-wg-guidebook-edit-tool-guide = Writing guide
+wg-guidebook-edit-tool-guide = Writing Guide
 wg-guidebook-edit-tool-guide-tooltip = Open the guide page on writing pages, with every construct and what it looks like.
 wg-guidebook-edit-tool-tip = Tip
 wg-guidebook-edit-tool-tip-tooltip = Put the selected lines in a tip box: a line with > [!TIP], then each line after >.
@@ -50,7 +50,7 @@ wg-guidebook-edit-tool-note = Note
 wg-guidebook-edit-tool-note-tooltip = Put the selected lines in a note box: a line with > [!NOTE], then each line after >.
 wg-guidebook-edit-tool-picture = Picture
 wg-guidebook-edit-tool-picture-tooltip = Show a picture: ![caption](/Textures/...). Fill in its path under /Textures.
-wg-guidebook-edit-tool-item = Item card
+wg-guidebook-edit-tool-item = Item Card
 wg-guidebook-edit-tool-item-tooltip = Show an item's card with a GuideEntityEmbed tag.
 wg-guidebook-edit-tool-box = Box
 wg-guidebook-edit-tool-box-tooltip = Put the selected lines in a Box tag, which lays its contents out in a row.
@@ -65,10 +65,10 @@ wg-guidebook-edit-placeholder-title = Details
 wg-guidebook-edit-placeholder-step = First step.
 wg-guidebook-edit-placeholder-caption = Caption
 wg-guidebook-edit-placeholder-key = OpenGuidebook
-wg-guidebook-edit-picker-link = Link to a page
-wg-guidebook-edit-picker-lore = Link to a Lore Book entry
+wg-guidebook-edit-picker-link = Link to a Page
+wg-guidebook-edit-picker-lore = Link to a Lore Book Entry
 wg-guidebook-edit-picker-link-placeholder = Search page titles
-wg-guidebook-edit-picker-item = Item card
+wg-guidebook-edit-picker-item = Item Card
 wg-guidebook-edit-picker-item-placeholder = Search item names or IDs
 wg-guidebook-edit-picker-none = Nothing found.
 wg-guidebook-edit-problem-parse = Part of the page doesn't parse. The preview shows where, and the Writing guide page shows the right form.
@@ -78,11 +78,11 @@ wg-guidebook-edit-suggest-accept = Accept
 
 ## License agreement (draft wording)
 
-wg-guidebook-edit-license-title = Before you send
+wg-guidebook-edit-license-title = Before You Send
 wg-guidebook-edit-license-text = Your suggested text is contributed to Wolfgate under the repository's license, AGPL-3.0. Reviewers may change it, and an approved edit may be merged into the game's files. You are asked this once.
-wg-guidebook-edit-license-agree = I agree
+wg-guidebook-edit-license-agree = I Agree
 wg-guidebook-edit-license-cancel = Cancel
-wg-guidebook-edit-sent-title = Suggestion sent
+wg-guidebook-edit-sent-title = Suggestion Sent
 wg-guidebook-edit-sent-text = Your edit to { $page } is waiting for review. You will hear in chat when a reviewer decides.
 wg-guidebook-edit-sent-ok = OK
 
@@ -116,7 +116,7 @@ wg-guidebook-edit-notice-note = { $message } Reviewer's note: { $note }
 
 ## Review
 
-wg-guidebook-review-title = Review page edits
+wg-guidebook-review-title = Review Page Edits
 wg-guidebook-review-loading = Loading...
 wg-guidebook-review-empty = Nothing waiting for review.
 wg-guidebook-review-pick = Pick a suggestion on the left.
@@ -130,9 +130,9 @@ wg-guidebook-review-age-days = { $count } d ago
 wg-guidebook-review-opening = Opening...
 wg-guidebook-review-heading = { $page } by { $author }: { $summary }
 wg-guidebook-review-stale = The page changed since this was written. It can only be rejected; suggest it again on the new page.
-wg-guidebook-review-current = Current page
-wg-guidebook-review-suggested = Suggested page
-wg-guidebook-review-diff = Changes to the page text
+wg-guidebook-review-current = Current Page
+wg-guidebook-review-suggested = Suggested Page
+wg-guidebook-review-diff = Changes to the Page Text
 wg-guidebook-review-no-diff = No lines changed.
 wg-guidebook-review-note-placeholder = Note to the writer (optional)
 wg-guidebook-review-approve = Approve
