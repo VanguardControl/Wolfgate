@@ -361,6 +361,8 @@ public sealed class DirectorBehaviourTest
 
         await server.WaitPost(() =>
         {
+            // Only the way in matters here: an early arrival that fights can die before the last one is out of the ducts.
+            server.CfgMan.SetCVar(CCVars.NPCEnabled, false);
             LayDeck(pair, map);
             crewman = SpawnCrewman(pair, At(map, 0, 0));
             scion = entMan.SpawnEntity("WGMonolithScion", At(map, 3, 0));
@@ -384,9 +386,11 @@ public sealed class DirectorBehaviourTest
         });
         await RunUntil(pair, () => director.Horde.Count >= 4, 10);
         var used = new HashSet<EntityUid>();
+        var wave = new List<EntityUid>();
         EntityUid NearestVent(EntityUid remade) => vents.MinBy(vent => (transforms.GetWorldPosition(vent) - transforms.GetWorldPosition(remade)).LengthSquared())!;
         await server.WaitPost(() =>
         {
+            wave.AddRange(director.Horde);
             // Those that walked in are standing at their vent now; the rest are in the ducts and will name the vent they come out of.
             foreach (var remade in director.Horde.Where(remade => !entMan.HasComponent<WGRemadeVentTripComponent>(remade)))
             {
@@ -400,7 +404,7 @@ public sealed class DirectorBehaviourTest
 
         await server.WaitAssertion(() =>
         {
-            Assert.That(director.Horde.Count, Is.GreaterThanOrEqualTo(4), "the wave was too small to split.");
+            Assert.That(director.Horde.Count, Is.GreaterThanOrEqualTo(4), $"the wave was too small to split. It set out as: {string.Join("; ", wave.Select(remade => entMan.Deleted(remade) ? $"{remade} deleted" : $"{entMan.ToPrettyString(remade)} {Describe(pair, remade)}"))}.");
             foreach (var remade in director.Horde)
             {
                 if (entMan.GetComponent<WGRemadeBehaviourComponent>(remade).ArrivalVent is { } exit)
