@@ -81,8 +81,11 @@ public sealed partial class WGGuidebookWindow : FancyWindow, ILinkClickHandler
     /// <summary>Raised when the window closes.</summary>
     public event Action? WindowClosed;
 
-    /// <summary>Raised once when the window is disposed, for feature partials to drop their outside subscriptions.</summary>
+    /// <summary>Raised once from <see cref="Shutdown"/>, for feature partials to drop their outside subscriptions.</summary>
     public event Action? WindowDisposed;
+
+    /// <summary>True once <see cref="Shutdown"/> has run.</summary>
+    public bool IsShutDown { get; private set; }
 
     public WGGuidebookWindow()
     {
@@ -316,13 +319,10 @@ public sealed partial class WGGuidebookWindow : FancyWindow, ILinkClickHandler
         PageShown?.Invoke(entry, page, anchor);
     }
 
-    /// <summary>Parses the page into <c>PageBody</c>, disposing the last page so its embedded entities go too.</summary>
+    /// <summary>Parses the page into <c>PageBody</c> in place of the last page, whose embedded entities are deleted.</summary>
     private void Render(GuideEntry entry, WGGuidePage page)
     {
-        foreach (var child in PageBody.Children.ToArray())
-        {
-            child.Dispose();
-        }
+        ClearPageBody();
 
         _renderedId = new ProtoId<GuideEntryPrototype>(entry.Id);
         _renderedHash = page.Hash;
@@ -439,13 +439,28 @@ public sealed partial class WGGuidebookWindow : FancyWindow, ILinkClickHandler
         WindowClosed?.Invoke();
     }
 
-    protected override void Dispose(bool disposing)
+    /// <summary>Empties <c>PageBody</c> and deletes the entities its item cards spawned.</summary>
+    private void ClearPageBody()
     {
-        base.Dispose(disposing);
-        if (!disposing)
+        WGGuidePageControls.DeleteEmbeddedEntities(PageBody, _entMan);
+        PageBody.RemoveAllChildren();
+    }
+
+    /// <summary>
+    /// Takes the window out of use for good: closes it, drops its outside subscriptions, raises
+    /// <see cref="WindowDisposed"/> and frees the open page. The controller calls it when the lobby or round ends.
+    /// </summary>
+    public void Shutdown()
+    {
+        if (IsShutDown)
             return;
+
+        IsShutDown = true;
+        if (IsOpen)
+            Close();
 
         _pages.Invalidated -= OnPagesInvalidated;
         WindowDisposed?.Invoke();
+        ClearPageBody();
     }
 }

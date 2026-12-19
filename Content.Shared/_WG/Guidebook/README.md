@@ -263,6 +263,7 @@ they land.
 - [`Content.Client/_WG/Guidebook/UI/WGGuideTreeShape.cs`](../../../Content.Client/_WG/Guidebook/UI/WGGuideTreeShape.cs)
 - [`Content.Client/_WG/Guidebook/WGGuidebookPages.cs`](../../../Content.Client/_WG/Guidebook/WGGuidebookPages.cs)
 - [`Content.Client/_WG/Guidebook/WGGuidePage.cs`](../../../Content.Client/_WG/Guidebook/WGGuidePage.cs)
+- [`Content.Client/_WG/Guidebook/WGGuidePageControls.cs`](../../../Content.Client/_WG/Guidebook/WGGuidePageControls.cs)
 - [`Content.Client/_WG/Guidebook/WGGuidePageText.cs`](../../../Content.Client/_WG/Guidebook/WGGuidePageText.cs)
 
 ### Integration tests
