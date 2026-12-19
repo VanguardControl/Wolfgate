@@ -157,7 +157,7 @@ public sealed partial class GuidebookUIController
                     _configuration.GetCVar(WGGuidebookSettingsCVars.LastPage),
                     id => listed.ContainsKey(id),
                     _configuration.GetCVar(CCVars.DefaultGuide));
-                selected = start == null ? null : new ProtoId<GuideEntryPrototype>(start);
+                selected = start == null ? (ProtoId<GuideEntryPrototype>?) null : new ProtoId<GuideEntryPrototype>(start);
             }
             else if (_lastEntry is { } lastEntry && guides.ContainsKey(lastEntry))
             {
