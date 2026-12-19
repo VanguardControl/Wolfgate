@@ -34,6 +34,7 @@ public sealed partial class WGCrewHudSystem : EntitySystem
     private WGCrewLocatorHud _locator = default!;
     private PanelContainer _request = default!;
     private TimeSpan _lastSignal;
+    private WGCrewTrackPicker? _picker;
     private Button? _acceptRequest;
     private (int, NetUserId, int?)? _shownRequest;
     private readonly HashSet<(int, NetUserId, int?)> _dismissed = new();
@@ -65,6 +66,8 @@ public sealed partial class WGCrewHudSystem : EntitySystem
         _ui.PopupRoot.AddChild(_request);
         LayoutContainer.SetAnchorPreset(_request, LayoutContainer.LayoutPreset.TopLeft);
         SubscribeNetworkEvent<WGCrewSignalEvent>(OnSignal);
+        SubscribeNetworkEvent<WGCrewTrackListEvent>(OnTrackList);
+        _locator.OnPicked += () => RaiseNetworkEvent(new WGCrewTrackListRequestEvent());
         SubscribeNetworkEvent<RoundRestartCleanupEvent>(OnRestart);
         _setup.Received += OnState;
         _net.Disconnect += OnDisconnect;
@@ -76,6 +79,7 @@ public sealed partial class WGCrewHudSystem : EntitySystem
         _net.Disconnect -= OnDisconnect;
         _locator.Orphan();
         _request.Orphan();
+        _picker?.Close();
         base.Shutdown();
     }
 
@@ -184,6 +188,16 @@ public sealed partial class WGCrewHudSystem : EntitySystem
         if (_acceptRequest == null) return;
         _acceptRequest.Disabled = !available;
         _acceptRequest.ToolTip = available ? null : Loc.GetString("wg-round-setup-request-popup-unavailable");
+    }
+
+    /// <summary>Opens the tracker picker with the people the server says may be tracked.</summary>
+    private void OnTrackList(WGCrewTrackListEvent ev)
+    {
+        _picker?.Close();
+        _picker = new WGCrewTrackPicker(ev.Options);
+        _picker.OnChosen += body => RaiseNetworkEvent(new WGCrewTrackSelectEvent(body));
+        _picker.OnClose += () => _picker = null;
+        _picker.OpenCentered();
     }
 
     private void OnRestart(RoundRestartCleanupEvent args) => Clear();
