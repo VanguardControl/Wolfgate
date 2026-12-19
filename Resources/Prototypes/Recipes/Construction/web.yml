@@ -85,7 +85,7 @@
     tags:
     - SpiderCraft
     components:
-    - Sericulture
+    - Sericulture # WOLFGATE(Traits): lets Bionic Spinneret characters craft web items
 
 - type: construction
   name: web crate
@@ -106,7 +106,7 @@
     tags:
     - SpiderCraft
     components:
-    - Sericulture
+    - Sericulture # WOLFGATE(Traits): lets Bionic Spinneret characters craft web items
 
 - type: construction
   name: web door
