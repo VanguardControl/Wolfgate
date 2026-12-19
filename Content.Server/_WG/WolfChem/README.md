@@ -412,6 +412,7 @@ client partial of `WolfmedSyntheticHudOverlaySystem`. Sticks are in `Resources/P
   - was 10, about 17 minutes at crystal's clearance
   - the resistances 10 u of desoxyephedrine gave for its first 200 seconds
 - [`Resources/Prototypes/_NF/Loadouts/contractor_loadout_groups.yml`](../../../Resources/Prototypes/_NF/Loadouts/contractor_loadout_groups.yml): a synthetic's flask
+- [`Resources/Prototypes/_NF/Reagents/Consumables/Drink/drinks.yml`](../../../Resources/Prototypes/_NF/Reagents/Consumables/Drink/drinks.yml): was 0.25, 25 times what the blood clears, so it piled up for an hour
 - [`Resources/Prototypes/_Onyx/Reagents/Medicine/medicine.yml`](../../../Resources/Prototypes/_Onyx/Reagents/Medicine/medicine.yml)
   - medical opioids build dependence slowly through the Opium profile
   - medical opioids build dependence slowly through the Heroin profile
@@ -434,6 +435,7 @@ client partial of `WolfmedSyntheticHudOverlaySystem`. Sticks are in `Resources/P
   - better capacitors heat and cool faster, as a hot plate's do
 - [`Resources/Prototypes/Guidebook/medical.yml`](../../../Resources/Prototypes/Guidebook/medical.yml): drugs, grades and neuroware
 - [`Resources/Prototypes/Hydroponics/seeds.yml`](../../../Resources/Prototypes/Hydroponics/seeds.yml): the opium poppy is a poppy mutation
+- [`Resources/Prototypes/Nyanotrasen/Reagents/Consumable/Drink/alcohol.yml`](../../../Resources/Prototypes/Nyanotrasen/Reagents/Consumable/Drink/alcohol.yml): was 0.33, scaled to the slower clearance
 - [`Resources/Prototypes/Reagents/cleaning.yml`](../../../Resources/Prototypes/Reagents/cleaning.yml)
   - held while it is in the blood instead of piling up each tick
   - held while it is being digested instead of piling up each tick

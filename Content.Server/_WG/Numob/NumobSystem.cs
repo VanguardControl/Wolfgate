@@ -933,6 +933,8 @@ public sealed partial class NumobSystem : EntitySystem
             // The first look at a new mob has no earlier position to compare with.
             || senses.StuckSince == TimeSpan.Zero
             || (position - senses.StuckPosition).Length() > senses.StuckDistance
+            // What it walked to was deleted, so there is nowhere left to be stuck on the way to.
+            || !steering.Coordinates.IsValid(EntityManager)
             // A mob standing beside what it walks to, such as its melee target, is where it wants to be.
             || (_transform.ToMapCoordinates(steering.Coordinates).Position - position).Length() <= senses.StuckNear
             // A mob breaking through an obstacle stands still while its swings land, and between them.
