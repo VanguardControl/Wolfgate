@@ -1,4 +1,3 @@
-<!-- WOLFGATE(Species): ported from HardLight -->
   # Shadekin
 
   <Box>
@@ -9,7 +8,7 @@
   - Receive [color=#ffa500]20% more heat damage[/color] and [color=#1e90ff]25% less cold damage[/color] and [color=#1e90ff]85% less cellular damage[/color].
   - Receive [color=#ffa500]150% more bloodloss damage[/color] and [color=#ffa500]30% more radiation damage[/color] and [color=#1e90ff]25% less shock damage[/color].
   - They do not breathe and thus require no air.
-  <!-- WOLFGATE: grammar -->- Flash stun time is doubled.
+  - Flash stun time is doubled.
   - Deal [color=red]5[/color] slashing damage with claws.
 
   [color=yellow]Light Exposure: Dark[/color]

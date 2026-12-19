@@ -1,4 +1,4 @@
-<!-- WOLFGATE(Weapons) START: ship gunnery specs brought in line with the current weapons --><Document>
+<Document>
   # Ballistic Weapons Specifications
   Notes:
   - For munitions that accelerate over time (such as missiles), range is a rough estimate.
@@ -567,4 +567,4 @@
     </ColorBox>
   </Table>
 
-<!-- WOLFGATE END --></Document>
+</Document>

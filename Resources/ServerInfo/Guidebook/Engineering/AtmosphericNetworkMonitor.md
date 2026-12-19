@@ -25,7 +25,7 @@
   These devices are colored on the map based on their color on the station, which can help identify seperate [pipe networks](PipeNetworks), and the devices that are connected to them.
 
   Pipe based devices are grouped together on the map's legend based on their function:
-  <!-- WOLFGATE: link target does not exist -->- A **Network Opening** is a device that connects a pipe network to the station's atmosphere. Think [Air Vents](AirVent), [Passive Vents](PassiveVent), and [Air Injectors](AirInjector).
+  - A **Network Opening** is a device that connects a pipe network to the station's atmosphere. Think [Air Vents](AirVent), [Passive Vents](PassiveVent), and [Air Injectors](AirInjector).
   - An **Air Scrubber** is just an [Air Scrubber](AirScrubber).
   - A **Flow Regulator** is a device that controls the flow of gas through a pipe network. Think [Gas Pumps](Pumps), [Gas Valves](Valves), and [Gas Mixers/Filters](MixingAndFiltering). The arrow on the device indicates the direction of gas flow. This also often determines where a pipe network is seperated or split.
   - A **Thermoregulator** is any device that does something to the temperature of the gas in a pipe network. Think [Thermomachines](Thermomachines), [Radiators](Radiators), and even Medical Cryopods.

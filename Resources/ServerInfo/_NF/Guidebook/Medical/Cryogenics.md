@@ -1,5 +1,5 @@
 # Cryogenics
-<!-- WOLFGATE: wording -->Cryogenics takes some learning, but hopefully, a quick run through of this diagram, you'll learn how to work it! Here is what each part does:
+Cryogenics takes some learning, but hopefully, a quick run through of this diagram, you'll learn how to work it! Here is what each part does:
 
 - Air in: Air comes in here through the distro or an air tank, giving those inside something to breathe, and the freezer something to chill.
 - Gas pump: Limits the network pressure, so those in the tube aren't crushed.

@@ -4,7 +4,7 @@
     <GuideEntityEmbed Entity="MobFeroxiDummy" Caption=""/>
   </Box>
 
-  <!-- WOLFGATE: typo -->The Feroxi (fer-ox-i) are a race of humanoid shark-like beings. Carnivorous in nature with a strong bite force.
+  The Feroxi (fer-ox-i) are a race of humanoid shark-like beings. Carnivorous in nature with a strong bite force.
 
   ## Diet
 
@@ -20,5 +20,5 @@
   ## Drawbacks
 
   - They take 10% more Slash damage.
-<!-- WOLFGATE(Species): Feroxi never get thirsty; removed the thirst, "Parched" suffocation and saline drawbacks -->  - Your lungs are unremovable as they're integrated with your gills.
+  - Your lungs are unremovable as they're integrated with your gills.
 

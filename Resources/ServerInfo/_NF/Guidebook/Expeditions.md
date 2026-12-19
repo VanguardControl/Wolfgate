@@ -85,7 +85,7 @@ If you *do* get set on fire, remember to **click the [color=#ee0000]fire icon[/c
   - **Night time:** complete darkness, light sources are required for navigating the planet.
 
   **[color=#a4885c]Time constraints:[/color]**
-  <!-- WOLFGATE: typo -->- **Rush:** you will have less time to complete the expedition. Set your priorities in advance, and avoid being slowed down too much with heavy gear.
+  - **Rush:** you will have less time to complete the expedition. Set your priorities in advance, and avoid being slowed down too much with heavy gear.
 
   ## Tools
   <Box>
@@ -117,11 +117,11 @@ If you *do* get set on fire, remember to **click the [color=#ee0000]fire icon[/c
   <GuideEntityEmbed Entity="RegenerativeMesh"/>
   <GuideEntityEmbed Entity="Tourniquet"/>
   </Box>
-  <!-- WOLFGATE: wording -->You will get hurt. Knowing the basics of medical care and having supplies at hand can make the difference between life and death for you or your crewmates.
+  You will get hurt. Knowing the basics of medical care and having supplies at hand can make the difference between life and death for you or your crewmates.
 
   Before going on expedition, consider buying medical supplies for the types of damage you're likely to receive ([color=red]brute[/color] and [color=#ffa500]burn[/color]), and supplies to stop [color=red]bleeding[/color], like [color=#a4885c]gauze[/color] or [color=#a4885c]epinephrine[/color]. Basic medications can be bought from vending machines. More efficient, advanced ones are harder to obtain, but most of the time they can be bought from other players providing medical services.
 
-  <!-- WOLFGATE(Guidebook): the link named a page ID that doesn't exist -->Remember, having medical supplies at hand is only half the job! Remember to [learn the basics of medical care](MedicalDoctor).
+  Remember, having medical supplies at hand is only half the job! Remember to [learn the basics of medical care](MedicalDoctor).
 
   ## Armor
   <Box>

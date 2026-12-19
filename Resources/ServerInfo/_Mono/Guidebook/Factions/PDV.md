@@ -1,4 +1,3 @@
-<!-- WOLFGATE(LoreBook) START: the Vanguard as the sector's locals, under the Sultan's peace; the upstream text is kept in the comment below -->
 <!--
 # PDV
 
@@ -159,4 +158,3 @@ The [color=tan]Phaethon Dynasty Imperial Vanguard[/color] is an isolated monarch
 
   [color=red]Weaknesses:[/color]
   - As with the weapons, no suit is best at everything. Match what is available to what the job needs.
-<!-- WOLFGATE END -->

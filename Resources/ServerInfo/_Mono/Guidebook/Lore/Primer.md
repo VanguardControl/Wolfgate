@@ -1,4 +1,3 @@
-<!-- WOLFGATE(LoreBook) START: the opening page, rewritten for the Collapse, the Lattice and the Bench; the upstream text is kept in the comment below -->
 <!--
   # Welcome to the Colossus Sector.
 
@@ -65,4 +64,3 @@
 
   ## Read on
   [A Short History](Timeline) tells how the sector got this way, and [The Sector Today](WGLorePresentDay) tells where it stands. Both are short. Read them before your first flight.
-<!-- WOLFGATE END -->

@@ -1,4 +1,3 @@
-<!-- WOLFGATE(LoreBook) START: the marines as the last fleet of a vanished United Nations; the upstream text is kept in the comment below -->
 <!--
 # TSFMC
 
@@ -158,4 +157,3 @@
   [color=red]Weaknesses:
   - Like most of their gear, some [color=cyan]TSFMC[/color] armors are vulnerable to high-strength EMP attacks, discharging their shield capacitors.
   - While durable, their armor is quite heavy, reducing wearer maneuverability in combat and becoming a nuisance outside of it.
-<!-- WOLFGATE END -->

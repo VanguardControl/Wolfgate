@@ -34,6 +34,6 @@ Foraging on planets (`WGForagingSystem`). Every minute each planet world with pl
 
 ## Non-modular edits
 
-- [`Resources/ServerInfo/Guidebook/Service/Botany.md`](../../../Resources/ServerInfo/Guidebook/Service/Botany.md): link the foraging guide
+None.
 
 <!-- WOLFGATE-GENERATED END -->

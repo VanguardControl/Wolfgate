@@ -1,4 +1,3 @@
-<!-- WOLFGATE(LoreBook) START: the Vipers as the living half of the battle group that armed the Dynasty; the earlier text is kept in the comment below -->
 <!--
  Formerly a Syndicate privateering company operating under the wing of Gorlex, domineered by military discipline with the sole mission of disrupting NT interstellar shipping routes along the fringes of NT space. After the Union of Soviet Socialist Planets declared its independence from the Confederacy, Viper Group saw an opportunity to exploit the nation's situation after the devastating corporate war and formed a branch office in USSP space as to facilitate local operations against TSF under the guise of "aiding" in the stabilization of USSP's borders against their former overlords, gaining respectable reputation amongst the USSP's early ranks and profit by selling looted ancient NT and syndicate equipment to the USSP's government and local blackmarkets.
 
@@ -24,5 +23,3 @@
 <Box Margin="0">
   <GuideEntityEmbed Entity="CompanyLogoViperGroup" Caption=" " Margin="-20"/>
 </Box>
-
-<!-- WOLFGATE END -->

@@ -26,8 +26,8 @@
   After all, we have this giant black hole in the center of the station.
   Why bother setting up solars when we can use that?
 
-  <!-- WOLFGATE: the engine is the IRE everywhere else in game -->It's ideal to set up solars alongside the [IRE](AME) for a few reasons:
-  <!-- WOLFGATE: the engine is the IRE everywhere else in game -->- Having active solar panels alongside the [IRE](AME) increases the runtime of the station's batteries significantly more than just the [IRE](AME) alone. This can buy engineers more time to setup bigger power sources.
+  It's ideal to set up solars alongside the [IRE](AME) for a few reasons:
+  - Having active solar panels alongside the [IRE](AME) increases the runtime of the station's batteries significantly more than just the [IRE](AME) alone. This can buy engineers more time to setup bigger power sources.
   - Having active solar panels can reduce load on other grid producers. For example, if the solar arrays are producing enough power to satisfy half the station's needs, that is reflected in a reduced load on other engines, which can reduce the amount of fuel they burn.
 
 

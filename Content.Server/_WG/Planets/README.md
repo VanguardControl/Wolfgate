@@ -956,7 +956,5 @@ left dirty, and built again when someone comes near or a path is asked for acros
 - [`Resources/Prototypes/Entities/Structures/Machines/lathe.yml`](../../../Resources/Prototypes/Entities/Structures/Machines/lathe.yml): landing thruster kits and parachutes.
 - [`Resources/Prototypes/Entities/Structures/Storage/Closets/big_boxes.yml`](../../../Resources/Prototypes/Entities/Structures/Storage/Closets/big_boxes.yml): no BaseStructure parent, so the box never fell between z-levels
 - [`Resources/Prototypes/Recipes/Lathes/Packs/engineering.yml`](../../../Resources/Prototypes/Recipes/Lathes/Packs/engineering.yml): weather forecast console board
-- [`Resources/ServerInfo/_Mono/Guidebook/StarSystem/Asclepiu.md`](../../../Resources/ServerInfo/_Mono/Guidebook/StarSystem/Asclepiu.md): Asclepiu is called Verda
-- [`Resources/ServerInfo/_Mono/Guidebook/StarSystem/Kyphrus.md`](../../../Resources/ServerInfo/_Mono/Guidebook/StarSystem/Kyphrus.md): Asclepiu is called Verda
 
 <!-- WOLFGATE-GENERATED END -->

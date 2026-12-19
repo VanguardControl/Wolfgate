@@ -1,4 +1,3 @@
-<!-- WOLFGATE(LoreBook) START: the Union's home on Vetrograd, without the civil war; the upstream text is kept in the comment below -->
 <!--
   # USSP Overview
 
@@ -21,4 +20,3 @@
   The Union that sent Operation Roundtable was no longer the revolutionary Union of its founding. It was more bureaucratic and more politically strained. The death of the [color=gold]Autarch[/color] did not erase the state, but it did transform it. Rule by a single revolutionary leader gave way to a more collective and procedural system, with the Commission Board among its organs. The new state was also more willing to gamble in search of leverage. Roundtable was one of those gambles: a trade expedition into a sector from which nobody had returned.
 
   The Union in Colossus has had no word from home in all the time since. It met the United Nations only here. Before that, it knew the United Nations only from history books. For its citizens, guards, and officials alike, the Union remains a living state with its own society and traditions. It is sustained by discipline, by memory, and by the belief that history has not yet finished with it.
-<!-- WOLFGATE END -->

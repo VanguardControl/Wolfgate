@@ -20,7 +20,7 @@
 
 ##Spyglass
 
- <!-- WOLFGATE: stray \n in text -->The Spyglass is an EWAR variant of the Flail, which sacrifices Armor, Speed, and can only mount "Light" mech weapons in exchange for the ability to also mount EWAR modules.
+ The Spyglass is an EWAR variant of the Flail, which sacrifices Armor, Speed, and can only mount "Light" mech weapons in exchange for the ability to also mount EWAR modules.
 
 
 ##Heavy Mech Weapons

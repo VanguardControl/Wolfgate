@@ -1,16 +1,16 @@
   # Beginner's Guide
 
-  <!-- WOLFGATE: wording -->Starting out (even with some knowledge of operations on other forks) can be intimidating, with all of our unique content.
+  Starting out (even with some knowledge of operations on other forks) can be intimidating, with all of our unique content.
   With zero hours, you only have access to a few roles: TSF Contractor, PDV Freeman, and MMC Employee.
 
-  <!-- WOLFGATE: server name -->This guide aims to help you through your first shift, get accustomed to Wolfgate gameplay, and get some more money in your account.
+  This guide aims to help you through your first shift, get accustomed to Wolfgate gameplay, and get some more money in your account.
 
-  <!-- WOLFGATE(LoreBook): point new players at the lore book -->For who your character is and why they are here, read [Welcome to Colossus](lore:BasicLore) in the lore book.
+  For who your character is and why they are here, read [Welcome to Colossus](lore:BasicLore) in the lore book.
 
   ## Making your first character
 
   Making a character is not very different from making a character on any other fork. Choose a species, pick a name, etcetera.
-  <!-- WOLFGATE(Guidebook): server name -->However, Wolfgate has some additional considerations:
+  However, Wolfgate has some additional considerations:
 
   ### Job Loadouts
   Every job has a large loadout, which can be scary when opening the menu for the first time. However, most of the options available are purely cosmetic; The most important ones to gameplay are:
@@ -25,7 +25,7 @@
 
   ### Physical Traits
 
-  <!-- WOLFGATE(Guidebook): server name -->Traits are small perks that you can add to your character. While most forks have traits that are largely cosmetic or negative (like accents and disabilities), in Wolfgate there are "Physical" traits with more gameplay impact.
+  Traits are small perks that you can add to your character. While most forks have traits that are largely cosmetic or negative (like accents and disabilities), in Wolfgate there are "Physical" traits with more gameplay impact.
   These traits range from small health buffs, to faster do-afters, to bionics. However, you can only take a limited amount of positive buffs before needing to take other negative perks.
   **Note: Bionic parts are vulnerable to EMP. Watch out for EMP weapons while rocking cool speed legs.**
 
@@ -33,9 +33,9 @@
 
   Every character has their own bank account. This is split into two pools: Your regular bank (which can be used to purchase anything) and your savings account (which is prioritized for loadout costs and other meta items, like safety deposit boxes).
   New characters start with 75k in their regular bank account.
-  <!-- WOLFGATE(Currency): the currency is thalers -->Thalers can be acquired in many ways, usually by selling items on sellpads or by asking for payment from whoever employs you.
-  <!-- WOLFGATE(Currency): the currency is thalers -->Thaler bills can then be taken to an ATM (found on most stations), inserted, and then deposited through the ATM UI.
-  <!-- WOLFGATE(Currency): the currency is thalers -->As your regular bank account fills up, more of your deposits transfer instead to your saving account. This usually softcaps your regular bank from having billions of thalers, but you don't usually need more than a million thalers to access all in-game content.
+  Thalers can be acquired in many ways, usually by selling items on sellpads or by asking for payment from whoever employs you.
+  Thaler bills can then be taken to an ATM (found on most stations), inserted, and then deposited through the ATM UI.
+  As your regular bank account fills up, more of your deposits transfer instead to your saving account. This usually softcaps your regular bank from having billions of thalers, but you don't usually need more than a million thalers to access all in-game content.
 
   ## Spawning In
 
@@ -67,10 +67,10 @@
   - While manual mining is cheaper, watch out for rock golems, crabs and other anomalies that can occasionally appear. Always mine armed.
   - Ship-based mining is a lot faster than manual mining, but requires more equipment to get started. Ask another miner for advice, or join their crew!
 
-  <!-- WOLFGATE(Currency): the currency is thalers -->Using your acquired thalers, buy better equipment, mine more, or experiment with other roles!
+  Using your acquired thalers, buy better equipment, mine more, or experiment with other roles!
 
   ## Round End
 
-  <!-- WOLFGATE(Currency): the currency is thalers -->Before entering cryosleep or otherwise disconnecting after a run, make sure to dock your ship to a station with a shipyard console and sell it. This will give back roughly 75% of the value on the ship. Also, make sure to deposit all your thalers at an ATM
+  Before entering cryosleep or otherwise disconnecting after a run, make sure to dock your ship to a station with a shipyard console and sell it. This will give back roughly 75% of the value on the ship. Also, make sure to deposit all your thalers at an ATM
   so that they aren't lost!
 

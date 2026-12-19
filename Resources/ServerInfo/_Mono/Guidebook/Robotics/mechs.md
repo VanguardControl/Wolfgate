@@ -45,7 +45,7 @@
     <GuideEntityEmbed Entity="RipleyUpgradeKit" Caption=""/>
   </Box>
 
-<!-- WOLFGATE: stray \n in text -->The Clarke has its own construction process, but it is equipped with space insulation, breathable atmosphere, and maneuvering jets for ease of use in space.
+The Clarke has its own construction process, but it is equipped with space insulation, breathable atmosphere, and maneuvering jets for ease of use in space.
 
 
   The Hamtr and Vim are made for the use of animals and critters. The Hamtr is only capable of mounting the Small Hydraulic Clamp.

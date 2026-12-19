@@ -1,6 +1,6 @@
   # Dinosaurs
   
-  <!-- WOLFGATE: wording -->Enigmatic behemoths from a bygone era. It would seem that nature took the same path on some distant planets as it did on Earth.
+  Enigmatic behemoths from a bygone era. It would seem that nature took the same path on some distant planets as it did on Earth.
   
   Can be butchered for meat and bones.
   
@@ -56,7 +56,7 @@
   
   # "Parasaurolophus"
   
-  <!-- WOLFGATE: Parasaurolophus is a herbivore -->A large dinosaur that can reach over 9 metres (30 ft) long and weigh over 5 metric tons (5.5 short tons), these can move on two legs or four. Reasonably fast for its size, but comparatively fragile and weak.
+  A large dinosaur that can reach over 9 metres (30 ft) long and weigh over 5 metric tons (5.5 short tons), these can move on two legs or four. Reasonably fast for its size, but comparatively fragile and weak.
   
   <Box>
   <GuideEntityEmbed Entity="MobDinosaurParaExpeditions"/>
@@ -101,7 +101,7 @@
   
   # "Ankylosaurus"
   
-  <!-- WOLFGATE: typo -->Typically between 6 and 8 meters long and between 4.8 and 8 tons in weight, this lumbering beast shouldn't be underestimated. Its wide, low skull and robust body can take a beating and still survive, and the large club on the end of its tail can be used as a weapon.
+  Typically between 6 and 8 meters long and between 4.8 and 8 tons in weight, this lumbering beast shouldn't be underestimated. Its wide, low skull and robust body can take a beating and still survive, and the large club on the end of its tail can be used as a weapon.
   
   <Box>
   <GuideEntityEmbed Entity="MobDinosaurAnkiExpeditions"/>

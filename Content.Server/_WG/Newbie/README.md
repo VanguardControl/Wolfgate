@@ -91,6 +91,5 @@ the icon. `Tools/_WG/Newbie/gen_newbie_icon.py` draws the plate.
 - [`Content.Shared/Shuttles/Systems/SharedShuttleSystem.IFF.cs`](../../../Content.Shared/Shuttles/Systems/SharedShuttleSystem.IFF.cs): tag a new player's ship
 - [`Resources/Prototypes/_Mono/Guidebook/rules.yml`](../../../Resources/Prototypes/_Mono/Guidebook/rules.yml)
 - [`Resources/Prototypes/_Mono/Traits/physical.yml`](../../../Resources/Prototypes/_Mono/Traits/physical.yml): it makes them a kill target, which the newbie rules forbid
-- [`Resources/ServerInfo/_Mono/Guidebook/Rules/MonolithRuleset.md`](../../../Resources/ServerInfo/_Mono/Guidebook/Rules/MonolithRuleset.md): the new player rule
 
 <!-- WOLFGATE-GENERATED END -->

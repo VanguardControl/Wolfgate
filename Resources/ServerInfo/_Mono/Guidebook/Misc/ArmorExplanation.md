@@ -14,7 +14,7 @@
 
     Calculation: [color=orange]30 * 0.6 = 18[/color]
 
-    <!-- WOLFGATE: typo -->Thus the armor wearer ultimately receives [color=red]18[/color] pierce damage (or the base damage reduced by 40%, as is stated in the armor description.)
+    Thus the armor wearer ultimately receives [color=red]18[/color] pierce damage (or the base damage reduced by 40%, as is stated in the armor description.)
 
 
   This can become more complicated, though, when a player is wearing multiple items that grant it armor protection.
@@ -25,7 +25,7 @@
 
     Calculation: [color=orange](((30 * 0.6) * 0.6) * 0.6) = 6.48, [/color]or[color=orange] 30 * 0.6 = 18... 18 * 0.6 = 10.8... 10.8 * 0.6 = 6.48[/color]
 
-    <!-- WOLFGATE: typo -->Thus the armor wearer ultimately receives [color=red]6.48[/color] pierce damage.
+    Thus the armor wearer ultimately receives [color=red]6.48[/color] pierce damage.
 
   ## Conventional Shields
 
@@ -52,7 +52,7 @@
     <GuideEntityEmbed Entity="EnergyShield"/>
   </Box>
 
-  <!-- WOLFGATE: wording -->Energy shields function very similarly to conventional shields. Their main difference comes from the fact that they usually operate using an internal battery that can recharge over time. This only means that they have health regeneration.
+  Energy shields function very similarly to conventional shields. Their main difference comes from the fact that they usually operate using an internal battery that can recharge over time. This only means that they have health regeneration.
 
   When their energy runs out (either due to EMP or damage taken), they will shut down and stop protecting the wielder until their battery is fully charged.
 

@@ -51,6 +51,6 @@ The extras (`loot.yml`, written by hand; art from `port_fishing_loot.py`) are a 
 
 ## Non-modular edits
 
-- [`Resources/ServerInfo/Guidebook/Service/Chef.md`](../../../Resources/ServerInfo/Guidebook/Service/Chef.md): link the fishing guide
+None.
 
 <!-- WOLFGATE-GENERATED END -->
