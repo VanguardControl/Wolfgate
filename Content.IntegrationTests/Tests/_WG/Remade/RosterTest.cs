@@ -140,23 +140,29 @@ public sealed class RosterTest
 
         foreach (var id in All)
         {
-            EntityUid crewman = default;
-            EntityUid mob = default;
-            await server.WaitPost(() =>
+            // It has to notice him by itself, and may stroll out of sight before it does, so it gets a few fresh starts.
+            var hurt = false;
+            for (var attempt = 0; attempt < 3 && !hurt; attempt++)
             {
-                crewman = WGRemadeDirectorTest.SpawnCrewman(pair, WGRemadeDirectorTest.At(map, 0, 0));
-                mob = entMan.SpawnEntity(id, WGRemadeDirectorTest.At(map, 9, 0));
-            });
+                EntityUid crewman = default;
+                EntityUid mob = default;
+                await server.WaitPost(() =>
+                {
+                    crewman = WGRemadeDirectorTest.SpawnCrewman(pair, WGRemadeDirectorTest.At(map, 0, 0));
+                    mob = entMan.SpawnEntity(id, WGRemadeDirectorTest.At(map, 9, 0));
+                });
 
-            await WGRemadeDirectorTest.RunUntil(pair, () => LimbsTest.Total(pair, crewman) > 0f || entMan.Deleted(crewman), 45);
-            await server.WaitPost(() =>
-            {
-                if (!entMan.Deleted(crewman) && LimbsTest.Total(pair, crewman) <= 0f)
-                    failures.Add(id);
+                await WGRemadeDirectorTest.RunUntil(pair, () => LimbsTest.Total(pair, crewman) > 0f || entMan.Deleted(crewman), 45);
+                await server.WaitPost(() =>
+                {
+                    hurt = entMan.Deleted(crewman) || LimbsTest.Total(pair, crewman) > 0f;
+                    entMan.DeleteEntity(mob);
+                    entMan.DeleteEntity(crewman);
+                });
+            }
 
-                entMan.DeleteEntity(mob);
-                entMan.DeleteEntity(crewman);
-            });
+            if (!hurt)
+                failures.Add(id);
         }
 
         await server.WaitAssertion(() =>

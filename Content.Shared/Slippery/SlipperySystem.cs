@@ -93,6 +93,11 @@ public sealed partial class SlipperySystem : EntitySystem
 
     public void TrySlip(EntityUid uid, SlipperyComponent component, EntityUid other, bool requiresContact = true)
     {
+        // WOLFGATE(LiveFixes) START: deleting a mob ends its contacts, which counted as stepping off and slipped it
+        if (TerminatingOrDeleted(other))
+            return;
+        // WOLFGATE END
+
         if (HasComp<KnockedDownComponent>(other) && !component.SlipData.SuperSlippery)
             return;
 
