@@ -11,6 +11,7 @@ using Content.Shared._WG.MentorHelp;
 using Content.Shared._WG.MentorObserve;
 using Content.Shared._WG.Mentors;
 using Content.Shared.Guidebook;
+using Robust.Client.Graphics;
 using Robust.Client.UserInterface;
 using Robust.Client.UserInterface.Controls;
 using Robust.Client.UserInterface.CustomControls;
@@ -153,13 +154,13 @@ public sealed partial class MentorHelpWindow : DefaultWindow
     private readonly WGShipAdminDropdown _cannedPick = new() { HorizontalExpand = true, MinWidth = 80, StyleClasses = { "OpenRight" } };
     private readonly Button _cannedInsert = new() { StyleClasses = { "OpenBoth" } };
     private readonly Label _cannedNone = new() { HorizontalExpand = true, ClipText = true, StyleClasses = { "LabelSubText" } };
-    private readonly Button _guideButton = new() { StyleClasses = { "OpenBoth" } };
     private readonly Button _cannedEdit = new() { ToggleMode = true, StyleClasses = { "OpenLeft" } };
     private readonly BoxContainer _cannedEditor = Column();
     private readonly LineEdit _cannedTitle = new() { HorizontalExpand = true };
     private readonly LineEdit _cannedText = new() { HorizontalExpand = true };
     private readonly LineEdit _cannedGuide = new() { HorizontalExpand = true };
     private WGGuidePickerWindow? _guidePicker;
+    private WGSettingPickerWindow? _settingPicker;
     // The answer picked in the list, and the one the editor saves to (0 for a new answer); both by id.
     private int _cannedSelected;
     private int _cannedEditing;
@@ -229,7 +230,7 @@ public sealed partial class MentorHelpWindow : DefaultWindow
         ClipPicked(_handTo);
         ClipPicked(_critterPick);
         Title = Loc.GetString("wg-mhelp-window-title");
-        MinSize = new Vector2(880, 540);
+        MinSize = new Vector2(920, 540);
         SetSize = new Vector2(980, 680);
 
         var header = Row();
@@ -258,7 +259,11 @@ public sealed partial class MentorHelpWindow : DefaultWindow
         _tabs.SetTabTitle(BoardTab, Loc.GetString("wg-mentor-board-tab"));
         _tabs.SetTabTitle(ApplicationsTab, Loc.GetString("wg-mentor-tab-applications"));
         _tabs.SetTabTitle(SettingsTab, Loc.GetString("wg-mhelp-settings-tab"));
-        OnClose += () => _guidePicker?.Close();
+        OnClose += () =>
+        {
+            _guidePicker?.Close();
+            _settingPicker?.Close();
+        };
         _tabs.OnTabChanged += tab =>
         {
             if (tab == HistoryTab)
@@ -369,9 +374,13 @@ public sealed partial class MentorHelpWindow : DefaultWindow
         main.HorizontalExpand = true;
         main.VerticalExpand = true;
 
-        var intro = new RichTextLabel();
-        intro.SetMessage(Loc.GetString("wg-mhelp-intro"));
-        _form.AddChild(intro);
+        foreach (var line in new[] { "wg-mhelp-intro", "wg-mhelp-intro-rules" })
+        {
+            // Centred by its own width, so a narrow window still wraps it.
+            var intro = new RichTextLabel { HorizontalAlignment = HAlignment.Center };
+            intro.SetMessage(Loc.GetString(line));
+            _form.AddChild(intro);
+        }
 
         // The form for a new question.
         var topicRow = Row();
@@ -393,6 +402,7 @@ public sealed partial class MentorHelpWindow : DefaultWindow
         _question.SendText = Loc.GetString("wg-mhelp-send");
         _question.OnSend += _ => Ask();
         _question.OnTextChanged += UpdateSuggestions;
+        _question.AddUnderEditor(LinkButtons(_question));
         _form.AddChild(_question);
         _form.AddChild(_suggestions);
 
@@ -429,6 +439,7 @@ public sealed partial class MentorHelpWindow : DefaultWindow
         _ownReply.SendText = Loc.GetString("wg-mhelp-reply");
         _ownReply.OnSend += _ => ReplyOwn();
         _ownReply.OnTextChanged += () => SetOwnTyping(_ownReply.Text.Length > 0);
+        _ownReply.AddUnderEditor(LinkButtons(_ownReply));
         _ownReplyRow.AddChild(_ownReply);
         _ownBox.AddChild(_ownReplyRow);
         main.AddChild(_ownBox);
@@ -615,7 +626,7 @@ public sealed partial class MentorHelpWindow : DefaultWindow
         return Dark(page);
     }
 
-    /// <summary>The responder's tools under the reply box: canned answers, a guidebook link, and the answer editor.</summary>
+    /// <summary>The responder's tools under the reply box: canned answers, guidebook and setting links, and the answer editor.</summary>
     private Control BuildTools()
     {
         var row = Row();
@@ -633,10 +644,8 @@ public sealed partial class MentorHelpWindow : DefaultWindow
         _cannedInsert.ToolTip = Loc.GetString("wg-mhelp-canned-insert-tooltip");
         _cannedInsert.OnPressed += _ => InsertCanned();
         row.AddChild(_cannedInsert);
-        _guideButton.Text = Loc.GetString("wg-mhelp-guide-button");
-        _guideButton.ToolTip = Loc.GetString("wg-mhelp-guide-link");
-        _guideButton.OnPressed += _ => OpenGuidePicker();
-        row.AddChild(_guideButton);
+        row.AddChild(LinkButton("wg-mhelp-guide-button", "wg-mhelp-guide-link", "OpenBoth", () => OpenGuidePicker(LinkInReply)));
+        row.AddChild(LinkButton("wg-mhelp-setting-button", "wg-mhelp-setting-link", "OpenBoth", () => OpenSettingPicker(LinkInReply)));
         _cannedEdit.Text = Loc.GetString("wg-mhelp-canned-edit");
         _cannedEdit.ToolTip = Loc.GetString("wg-mhelp-canned-edit-tooltip");
         _cannedEdit.OnToggled += args =>
@@ -1001,23 +1010,56 @@ public sealed partial class MentorHelpWindow : DefaultWindow
         _suggestions.AddChild(row);
     }
 
-    /// <summary>Picks a guidebook page, as on the staff ticket panel; the page's link goes into the reply.</summary>
-    private void OpenGuidePicker()
+    /// <summary>Guidebook and Setting under the asker's text box, as the responder has under the reply box.</summary>
+    private Control LinkButtons(WGComposer composer)
     {
-        if (_guidePicker is { IsOpen: true })
+        void Insert(string token)
         {
-            _guidePicker.MoveToFront();
-            return;
+            composer.Text = WithLink(composer.Text, token);
+            composer.FocusEditor();
         }
 
-        _guidePicker = new WGGuidePickerWindow();
-        _guidePicker.Picked += id =>
-        {
-            _ticketReply.Text = $"{_ticketReply.Text.TrimEnd()} {MentorGuideLinks.TokenFor(id)}".TrimStart();
-            _ticketReply.GrabKeyboardFocus();
-        };
-        _guidePicker.OnClose += () => _guidePicker = null;
+        var row = Row();
+        row.SeparationOverride = 0;
+        row.AddChild(LinkButton("wg-mhelp-guide-button", "wg-mhelp-guide-link", "OpenRight", () => OpenGuidePicker(Insert)));
+        row.AddChild(LinkButton("wg-mhelp-setting-button", "wg-mhelp-setting-link", "OpenLeft", () => OpenSettingPicker(Insert)));
+        return row;
+    }
+
+    private static Button LinkButton(string text, string tooltip, string style, Action pressed)
+    {
+        var button = Button(text, pressed, style);
+        button.ToolTip = Loc.GetString(tooltip);
+        return button;
+    }
+
+    private void LinkInReply(string token)
+    {
+        _ticketReply.Text = WithLink(_ticketReply.Text, token);
+        _ticketReply.GrabKeyboardFocus();
+    }
+
+    private static string WithLink(string text, string token)
+    {
+        return $"{text.TrimEnd()} {token}".TrimStart();
+    }
+
+    /// <summary>Picks a guidebook page with the staff ticket panel's picker; its link goes into the message being written.</summary>
+    private void OpenGuidePicker(Action<string> insert)
+    {
+        _guidePicker?.Close();
+        _guidePicker = new WGGuidePickerWindow("wg-mhelp-guide-pick-hint");
+        _guidePicker.Picked += id => insert(MentorGuideLinks.TokenFor(id));
         _guidePicker.OpenCentered();
+    }
+
+    /// <summary>Picks a setting the same way; its link opens Options on it.</summary>
+    private void OpenSettingPicker(Action<string> insert)
+    {
+        _settingPicker?.Close();
+        _settingPicker = new WGSettingPickerWindow("wg-mhelp-setting-pick-hint");
+        _settingPicker.Picked += key => insert(MentorGuideLinks.SettingTokenFor(key));
+        _settingPicker.OpenCentered();
     }
 
     /// <summary>The canned answers dropdown, searchable. Rebuilt only when the answers change.</summary>
@@ -1473,6 +1515,17 @@ public sealed partial class MentorHelpWindow : DefaultWindow
             Hint = Loc.GetString("wg-mhelp-composer-hint"),
         };
         composer.Toolbar.Visible = false;
+        // Darker than the page, so it reads as a box to type in under any interface style.
+        composer.Frame.PanelOverride = new StyleBoxFlat
+        {
+            BackgroundColor = Color.Black.WithAlpha(0.45f),
+            BorderColor = Color.White.WithAlpha(0.12f),
+            BorderThickness = new Thickness(1),
+            ContentMarginLeftOverride = 6,
+            ContentMarginRightOverride = 4,
+            ContentMarginTopOverride = 4,
+            ContentMarginBottomOverride = 4,
+        };
         composer.Editor.MinHeight = height;
         return composer;
     }

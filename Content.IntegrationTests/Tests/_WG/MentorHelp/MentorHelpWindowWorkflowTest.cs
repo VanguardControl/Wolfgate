@@ -8,6 +8,7 @@ using Content.Client._WG.MentorHelp;
 using Content.Client._WG.UserInterface.Controls;
 using Content.Client.UserInterface.Controls;
 using Content.Client.UserInterface.Systems.Chat;
+using Content.Client.UserInterface.Systems.EscapeMenu;
 using Content.IntegrationTests.Pair;
 using Content.IntegrationTests.Tests._WG.CombatConsole;
 using Content.Server._WG.MentorHelp;
@@ -23,6 +24,7 @@ using Robust.Shared.Configuration;
 using Robust.Shared.Localization;
 using Robust.Shared.Maths;
 using Robust.Shared.Player;
+using Robust.Shared.Prototypes;
 
 namespace Content.IntegrationTests.Tests._WG.MentorHelp;
 
@@ -69,7 +71,23 @@ public sealed class MentorHelpWindowWorkflowTest
         await client.WaitPost(() => window = Find<MentorHelpWindow>(ui.WindowRoot).Single());
 
         // 1. A player asks.
-        await Step(pair, window, "Player: the empty window", () => { });
+        await Step(pair, window, "Player: the empty window", () =>
+        {
+            Check(LabelsWithText(window, loc.GetString("wg-mhelp-intro-rules")).Any(), "the second sentence of the intro has its own line");
+            Check(ButtonNamed(window, loc.GetString("wg-mhelp-guide-button"), required: false) != null, "the asker can link a guidebook page");
+            Check(ButtonNamed(window, loc.GetString("wg-mhelp-setting-button"), required: false) != null, "the asker can link a setting");
+        });
+
+        // A setting's token shows as a link named after the setting, and by name in plain text.
+        await client.WaitPost(() =>
+        {
+            var setting = ui.GetUIController<OptionsUIController>().WgSettings().First();
+            var token = MentorGuideLinks.SettingTokenFor(setting.Key);
+            var prototypes = client.ResolveDependency<IPrototypeManager>();
+            var label = MentorGuideLinks.Label($"Try {token}", prototypes);
+            Check(Find<Label>(label).Any(l => l.Text?.Contains(setting.Label) == true), "a setting token shows as a link");
+            Check(MentorGuideLinks.PlainText(token, prototypes) == $"\"{setting.Label}\"", "a setting token reads as its name in chat");
+        });
         await client.WaitPost(() =>
         {
             ComposerWithPlaceholder(window, loc.GetString("wg-mhelp-question-placeholder"))!.Text = "How do I dock my ship?";

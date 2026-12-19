@@ -86,9 +86,10 @@ Helping the player find answers:
 
 - As a player types a question, up to three guidebook pages whose names match it are offered
   (`MentorGuideLinks.Suggest`).
-- Mentors link a page with the Guidebook button under a ticket, which opens the staff panel's page picker; the reply carries a `{guide:ENTRYID}` token, which every
-  window shows as a clickable link to the page (the ticket panel's `WGGuideLinkTag`, `[wgguide=ID/]`). Tokens are plain text, so they
-  survive the server's markup strip.
+- Askers and Mentors link a guidebook page or a setting with the Guidebook and Setting buttons under their text box, which
+  open the staff panel's pickers. The message carries a `{guide:ENTRYID}` or `{setting:KEY}` token, which every window
+  shows as a clickable link (the ticket panel's `WGGuideLinkTag` and `WGSettingLinkTag`). Tokens are plain text, so they
+  survive the server's markup strip; Discord and ahelp copies show them as typed.
 - Canned answers (`WGMentorHelpCannedSystem`, `wolfgate_mentor_canned`) are inserted from a searchable list under a ticket;
   Senior Mentors and staff with Adminhelp add, change and delete them there. There are at most 100, and a guidebook
   page is checked to exist.

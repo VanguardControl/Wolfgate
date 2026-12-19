@@ -17,7 +17,8 @@ cmd-mhelp-help = Usage: mhelp <question>
 wg-mhelp-button = Mentor Help
 wg-mhelp-button-tooltip = Mentor Help
 wg-mhelp-window-title = Mentor Help
-wg-mhelp-intro = Mentors are experienced players who volunteer to answer questions about how the game works. For rule problems or reports about other players, use the Admin Help instead.
+wg-mhelp-intro = Mentors are experienced players who volunteer to answer questions about how the game works.
+wg-mhelp-intro-rules = For rule problems or reports about other players, use the Admin Help instead.
 wg-mhelp-on-duty = { $count ->
     [one] 1 Mentor on duty
    *[other] { $count } Mentors on duty
@@ -90,6 +91,10 @@ wg-mhelp-sound-option = Play a Sound for New Questions
 guide-entry-wg-mentor-help = Getting Help
 
 # DRAFT: not on the strings page yet; Moon to confirm or rewrite before the PR.
+wg-mhelp-setting-button = Setting
+wg-mhelp-setting-link = Link a Setting from Options
+wg-mhelp-guide-pick-hint = Pick a page to add its link to your message.
+wg-mhelp-setting-pick-hint = Pick a setting to add its link to your message.
 wg-mhelp-tag-helpful = Helpful
 wg-mhelp-tag-unhelpful = Not Helpful
 wg-mhelp-tag-unrated = Not Rated
