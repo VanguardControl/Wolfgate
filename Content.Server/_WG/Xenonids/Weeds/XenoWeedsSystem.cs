@@ -166,8 +166,7 @@ public sealed partial class XenoWeedsSystem : SharedXenoWeedsSystem
                 }
 
                 var sourceLocal = _map.CoordinatesToTile(grid, gridComp, transform.Coordinates);
-                var diff = Vector2.Abs(neighbor - sourceLocal);
-                if (diff.X >= weeds.Range || diff.Y >= weeds.Range)
+                if (!InWeedRange(neighbor, sourceLocal, weeds.Range))
                 {
                     if (sourceWeeds != null && !sourceWeeds.HasHealed)
                     {
@@ -186,7 +185,7 @@ public sealed partial class XenoWeedsSystem : SharedXenoWeedsSystem
                     QueueDel(weedsToReplace.Value);
 
                 var coords = _map.GridTileToLocal(grid, grid, neighbor);
-                var neighborWeeds = Spawn(prototype, coords);
+                var neighborWeeds = SpawnAttachedTo(prototype, coords);
                 var neighborWeedsEnt = AssignSource(neighborWeeds, (source.Value, sourceWeeds));
 
                 _hive.SetSameHive(uid, neighborWeeds);

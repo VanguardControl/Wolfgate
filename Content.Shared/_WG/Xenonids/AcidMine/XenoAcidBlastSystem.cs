@@ -138,7 +138,7 @@ public sealed partial class XenoAcidBlastSystem : EntitySystem
     private bool CanHit(Entity<XenoAcidBlastComponent> ent, EntityUid target)
     {
         return ent.Comp.Attached is { } attached &&
-               (_xeno.CanAbilityAttackTarget(attached, target, true, true) || IsValidStructure(ent, target));
+               (_xeno.CanAreaAttackTarget(attached, target, true, true) || IsValidStructure(ent, target));
     }
 
     private bool IsValidStructure(Entity<XenoAcidBlastComponent> ent, EntityUid target)
@@ -189,6 +189,7 @@ public sealed partial class XenoAcidBlastSystem : EntitySystem
         {
             var acided = EnsureComp<UserAcidedComponent>(target);
             acided.Duration = ent.Comp.AcidDuration;
+            acided.ExpiresAt = acided.AppliedAt + acided.Duration;
             acided.Damage = ent.Comp.AcidDamage;
             acided.ArmorPiercing = ent.Comp.AcidArmorPiercing;
             Dirty(target, acided);

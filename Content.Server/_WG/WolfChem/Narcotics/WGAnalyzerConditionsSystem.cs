@@ -2,6 +2,7 @@ using Content.Server.Body.Components;
 using Content.Server.EntityEffects.Effects;
 using Content.Server.EntityEffects.Effects.StatusEffects;
 using Content.Shared._WG.WolfChem.Narcotics;
+using Content.Shared.Body.Components;
 using Content.Shared.Body.Systems;
 using Content.Shared.Chemistry.EntitySystems;
 using Content.Shared.Chemistry.Reagent;
@@ -17,7 +18,7 @@ namespace Content.Server._WG.WolfChem.Narcotics;
 /// Builds the health analyzer's conditions readout: drug levels and the reagents raising them, status effects a
 /// reagent, high, crash or withdrawal is holding, crashes, and dependence, each with what clears it.
 /// </summary>
-public sealed class WGAnalyzerConditionsSystem : EntitySystem
+public sealed partial class WGAnalyzerConditionsSystem : EntitySystem
 {
     [Dependency] private IGameTiming _timing = default!;
     [Dependency] private IPrototypeManager _proto = default!;
@@ -171,6 +172,10 @@ public sealed class WGAnalyzerConditionsSystem : EntitySystem
     /// </summary>
     private List<Found> Contents(EntityUid body)
     {
+        // Simple mobs and mechs can be scanned and have no organs to ask for.
+        if (!HasComp<BodyComponent>(body))
+            return new List<Found>();
+
         var quantities = new Dictionary<(EntityUid, string), (FixedPoint2 Quantity, float Rate, bool Stomach)>();
         foreach (var organ in _body.GetBodyOrganEntityComps<MetabolizerComponent>(body))
         {

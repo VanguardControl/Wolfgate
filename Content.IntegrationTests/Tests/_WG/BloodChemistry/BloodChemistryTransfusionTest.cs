@@ -169,6 +169,10 @@ public sealed class BloodChemistryTransfusionTest
     [Test]
     public async Task MismatchedDonorBloodTest()
     {
+        // Each tick may bring on vomiting, which throws up 2.66u before it can act. Of 20u at least 3.5u still acts, even
+        // when every tick does; 10u could run out at 2u.
+        var dose = FixedPoint2.New(20);
+
         await using var pair = await PoolManager.GetServerClient();
         var server = pair.Server;
         var entMan = server.EntMan;
@@ -185,19 +189,19 @@ public sealed class BloodChemistryTransfusionTest
         await server.WaitAssertion(() =>
         {
             var before = BloodChemistryKit.Blood(entMan, human);
-            var incoming = new Solution("CopperBlood", FixedPoint2.New(10));
+            var incoming = new Solution("CopperBlood", dose);
             chemistry.Transfuse((human, entMan.GetComponent<BloodstreamComponent>(human)), incoming);
 
             Assert.Multiple(() =>
             {
                 Assert.That(incoming.Volume, Is.EqualTo(FixedPoint2.Zero), "Mismatched blood was left over.");
                 Assert.That(BloodChemistryKit.Blood(entMan, human), Is.EqualTo(before), "Mismatched blood added volume.");
-                Assert.That(Chemicals(entMan, human).GetTotalPrototypeQuantity(Agglutinated), Is.EqualTo(FixedPoint2.New(10)),
+                Assert.That(Chemicals(entMan, human).GetTotalPrototypeQuantity(Agglutinated), Is.EqualTo(dose),
                     "Mismatched blood didn't agglutinate unit for unit.");
             });
         });
 
-        // About 7u of the 10u metabolise at 0.5u a second.
+        // About 7u metabolises, at 0.5u a second.
         await server.WaitRunTicks(pair.SecondsToTicks(15));
 
         await server.WaitAssertion(() =>
@@ -269,10 +273,10 @@ public sealed class BloodChemistryTransfusionTest
         EntityUid medic = default, patient = default, pack = default, beaker = default;
         await server.WaitPost(() =>
         {
-            medic = entMan.SpawnEntity(BloodChemistryKit.Human, map.GridCoords);
+            medic = entMan.SpawnAttachedTo(BloodChemistryKit.Human, map.GridCoords);
             patient = BloodChemistryKit.Subject(entMan, BloodChemistryKit.Human, map);
-            pack = entMan.SpawnEntity(Pack, map.GridCoords);
-            beaker = entMan.SpawnEntity("Beaker", map.GridCoords);
+            pack = entMan.SpawnAttachedTo(Pack, map.GridCoords);
+            beaker = entMan.SpawnAttachedTo("Beaker", map.GridCoords);
         });
 
         await pair.RunSeconds(1);
@@ -368,7 +372,7 @@ public sealed class BloodChemistryTransfusionTest
             foreach (var species in server.ProtoMan.EnumeratePrototypes<SpeciesPrototype>()
                          .Where(s => s.RoundStart && s.ID != MoyoSpecies).OrderBy(s => s.ID))
             {
-                var mob = entMan.SpawnEntity(species.Prototype.Id, map.GridCoords);
+                var mob = entMan.SpawnAttachedTo(species.Prototype.Id, map.GridCoords);
                 if (!entMan.TryGetComponent(mob, out BloodstreamComponent? stream) || chemistry.GetChemistry(mob, stream) == null)
                 {
                     entMan.DeleteEntity(mob);

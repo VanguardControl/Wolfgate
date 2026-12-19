@@ -263,6 +263,10 @@ public sealed partial class ShipSteeringSystem : EntitySystem
         var avoidanceRes = CalculateAvoidanceVector(ref ctx, config, brakeCtx, navVec);
         var avoidanceVec = avoidanceRes.AvoidVec;
 
+        // WOLFGATE(Shuttles): a helm's autopilot that can't get past what's in its way brakes and switches off; NPC pilots fly on
+        if (WgGivesUp(ref ctx, config, avoidanceRes))
+            return new ShuttleInput(Vector2.Zero, 0f, 1f);
+
         // use avoidance vector if available or proceed with thrust as normal
         var wasNav = navVec;
         var wishInputVec = avoidanceVec ?? navVec;
@@ -358,6 +362,8 @@ public sealed partial class ShipSteeringSystem : EntitySystem
         foreach (var proj in _avoidProjs)
             if (!_phaseQuery.TryComp(proj, out var phase) || phase.SourceGrid != ctx.ShipUid)
                 _avoidPotentialEnts.Add((proj, false));
+
+        WgForgetDocked(ref ctx); // WOLFGATE(Shuttles): a helm's autopilot doesn't dodge what is docked to its own ship
         } // WOLFGATE(Performance): end of the area searches
 
         _avoidEnts.Clear();
@@ -373,9 +379,15 @@ public sealed partial class ShipSteeringSystem : EntitySystem
 
             var otherXform = Transform(ent);
             _gridQuery.TryComp(ent, out var obsGrid);
-            var aabb = _physics.GetWorldAABB(ent, body: obstacleBody, xform: otherXform);
-            var obsPos = aabb.Center;
-            var obsRadius = (obsGrid?.LocalAABB ?? aabb).Size.Length() * 0.5f;
+            // WOLFGATE(Performance) START: a hull's kept bounds say where it is; its world bounds walked every fixture each turn
+            // Those also reached to the grid's origin, which put the middle of a hull built far from it well off the hull.
+            // var aabb = _physics.GetWorldAABB(ent, body: obstacleBody, xform: otherXform);
+            // var obsPos = aabb.Center;
+            // var obsRadius = (obsGrid?.LocalAABB ?? aabb).Size.Length() * 0.5f;
+            var aabb = obsGrid?.LocalAABB ?? _physics.GetWorldAABB(ent, body: obstacleBody, xform: otherXform);
+            var obsPos = obsGrid == null ? aabb.Center : Vector2.Transform(aabb.Center, _transform.GetWorldMatrix(otherXform));
+            var obsRadius = aabb.Size.Length() * 0.5f;
+            // WOLFGATE END
 
             var threat = 0f;
             if (isGrid)

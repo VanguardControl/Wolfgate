@@ -182,6 +182,7 @@
     - WGRemadeStatic # WOLFGATE(Remade): the plasma cutter and the monolith tap flatpack
     - WGLatticeStatic # WOLFGATE(Lattice): Drift stabiliser, anchor charm and relay anchor recipes
     - WGEnergyShieldStatic # WOLFGATE(EnergyShield): the civilian energy shield emitter
+    - WGXenonidsStatic # WOLFGATE(Xenonids): the egg stasis case
   - type: EmagLatheRecipes
     emagStaticPacks:
     - StaticAmmoRecipePack
@@ -691,6 +692,7 @@
       - Sheet
       - RawMaterial
       - Ingot
+  - type: OreSiloClient # WOLFGATE(Lathe): the uniform printer draws from a material silo
 
 - type: entity
   id: Biogenerator

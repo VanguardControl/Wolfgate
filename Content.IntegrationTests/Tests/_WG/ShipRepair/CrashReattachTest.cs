@@ -182,7 +182,7 @@ public sealed class CrashReattachTest
         {
             var console = FindShuttleConsole(em, hull);
             Assert.That(console, Is.Not.EqualTo(EntityUid.Invalid), "The rebuilt hull has no helm.");
-            pilot = em.SpawnEntity("MobHuman", em.GetComponent<TransformComponent>(console).Coordinates);
+            pilot = em.SpawnAttachedTo("MobHuman", em.GetComponent<TransformComponent>(console).Coordinates);
             em.EnsureComponent<PilotComponent>(pilot);
             server.System<ShuttleConsoleSystem>().AddPilot(console, pilot, em.GetComponent<ShuttleConsoleComponent>(console));
             var body = em.GetComponent<PhysicsComponent>(hull);
@@ -300,13 +300,14 @@ public sealed class CrashReattachTest
                                && !maps.GetAnchoredEntities(hull, grid, tile.GridIndices)
                                    .Any(uid => em.TryGetComponent<PhysicsComponent>(uid, out var body) && body.CanCollide && body.Hard));
             var spot = new EntityCoordinates(hull, maps.TileCenterToVector((hull, grid), floor.GridIndices));
-            user = em.SpawnEntity("MobHuman", spot);
-            tool = em.SpawnEntity("ShipRepairDevice", spot);
+            user = em.SpawnAttachedTo("MobHuman", spot);
+            tool = em.SpawnAttachedTo("ShipRepairDevice", spot);
             Assert.That(server.System<SharedHandsSystem>().TryPickupAnyHand(user, tool), Is.True);
             em.GetComponent<ShipRepairToolComponent>(tool).RepairTimeMultiplier = 0.02f;
         });
 
-        // Reattach every section; one lying in another's place goes after it.
+        // A skid can leave two sections blocking each other's place. Tow them back if a pass made no progress.
+        var previousCount = 0;
         for (var round = 0; round < 8; round++)
         {
             var sections = new List<EntityUid>();
@@ -314,6 +315,8 @@ public sealed class CrashReattachTest
             if (sections.Count == 0)
                 break;
 
+            var stalled = sections.Count == previousCount;
+            previousCount = sections.Count;
             foreach (var section in sections)
             {
                 await server.WaitPost(() =>
@@ -323,8 +326,7 @@ public sealed class CrashReattachTest
 
                     var grid = em.GetComponent<MapGridComponent>(section);
                     var sectionSystem = server.System<WGHullSectionSystem>();
-                    // Now and then a section is thrown past the SRD's reach mid-skid; a crew would tow it back first.
-                    if (!sectionSystem.InReattachRange(hull, (section, grid)))
+                    if (stalled || !sectionSystem.InReattachRange(hull, (section, grid)))
                     {
                         var home = Vector2.Transform((Vector2) sectionSystem.OffsetOf(section) * grid.TileSize, xforms.GetWorldMatrix(hull));
                         xforms.SetWorldPositionRotation(section, home, xforms.GetWorldRotation(hull));
@@ -406,7 +408,7 @@ public sealed class CrashReattachTest
                     foreach (var spec in chunk.Entities.Values)
                     {
                         var proto = data.EntityPalette[spec.ProtoIndex];
-                        if (!protos.TryIndex(proto, out var entProto) || !entProto.TryGetComponent<ShipRepairableComponent>(out _, factory))
+                        if (!protos.TryIndex(proto, out var entProto) || !entProto.TryComp<ShipRepairableComponent>(out _, factory))
                             continue;
 
                         if (spec.OriginalEntity is { } net && em.TryGetEntity(net, out var original) && !em.Deleted(original.Value)

@@ -7,6 +7,11 @@ row the other save removed, retries once against the rows that save left. `WGPro
 per character. Record console filters and a store's starting map are no longer saved, so a ship
 copy doesn't fail or point at something outside the ship.
 
+An admin's change to a player's bank balance that fails to save is taken back out of the player's profile, so running the
+command again doesn't apply it twice. If an edit saved meanwhile took the failed balance with it, the corrected profile is
+saved after it. Moving the ahelp relay to another webhook drops the old channel's message ids: an
+open ahelp is posted again in full to the new one.
+
 Cold damage goes through `WGColdDamage`. A cold threshold at or below 0 K (the "immune to cold" mobs) deals no cold
 damage, and a NaN or infinite multiplier deals none either; upstream's curve gave NaN for a mob cooled past a negative
 threshold, and `FixedPoint2` threw on it in the spawn-all test.
@@ -15,7 +20,7 @@ Errors from the first day of the v295 live logs (2026-11-29):
 
 - A grappling gun whose hook is deleted without an ungrapple, such as one despawning in flight, kept pointing at it, so
   every state sent for the gun failed to resolve the hook. `WGGrapplingHookCleanupSystem` ungrapples it.
-- A ship bought at a console whose station keeps no records (a market outpost) no longer syncs that station's records.
+- A ship bought at a console whose station keeps no crew records no longer syncs that station's records.
 - A drop sent at coordinates on no entity is ignored instead of converted with an error.
 - A melee hit that destroys its target no longer flashes the deleted target.
 - An admin alert whose source was deleted goes out without a follow link.
@@ -53,6 +58,13 @@ Errors from the 8-9 Dec live logs, each thrown every tick or every hit until its
   (`DamageOtherOnHitSystem`).
 - A cockpit's mining page whose gunnery console was deleted (`WGMiningBeamSystem.GunneryGrid`).
 
+Using the CPR verb again to stop CPR cancelled the do-after and was refused as a duplicate, but `CPRSystem` still
+started a new looping CPR sound that nothing stopped. It played on for everyone nearby, through reconnects (reported
+13 Dec). The sound now starts only with a do-after, and a rescuer keeps one loop at most.
+
+A mob deleted while standing on something that slips whoever steps off it was knocked down mid-deletion, which threw and
+left the deletion half done. `SlipperySystem.TrySlip` ignores it now. The spawn-all test caught it at random (18 Dec).
+
 The `PendingAcks` race and transfer socket fixes that used to sit here as a patch file are now the first commit of the
 Lupine engine fork; see `Docs/_WG/Engine/README.md`.
 
@@ -63,6 +75,7 @@ Lupine engine fork; see `Docs/_WG/Engine/README.md`.
 
 ### Server
 
+- [`Content.Server/_WG/LiveFixes/ServerPreferencesManager.BankUndo.cs`](ServerPreferencesManager.BankUndo.cs)
 - [`Content.Server/_WG/LiveFixes/WGChameleonSourceCleanupSystem.cs`](WGChameleonSourceCleanupSystem.cs)
 - [`Content.Server/_WG/LiveFixes/WGColdDamage.cs`](WGColdDamage.cs)
 - [`Content.Server/_WG/LiveFixes/WGGrapplingHookCleanupSystem.cs`](WGGrapplingHookCleanupSystem.cs)
@@ -77,13 +90,17 @@ Lupine engine fork; see `Docs/_WG/Engine/README.md`.
 
 ### Integration tests
 
+- [`Content.IntegrationTests/Tests/_WG/LiveFixes/BankSaveFailureTest.cs`](../../../Content.IntegrationTests/Tests/_WG/LiveFixes/BankSaveFailureTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/LiveFixes/CharacterSaveTest.cs`](../../../Content.IntegrationTests/Tests/_WG/LiveFixes/CharacterSaveTest.cs)
+- [`Content.IntegrationTests/Tests/_WG/LiveFixes/CprSoundLoopTest.cs`](../../../Content.IntegrationTests/Tests/_WG/LiveFixes/CprSoundLoopTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/LiveFixes/ShipCopySaveTest.cs`](../../../Content.IntegrationTests/Tests/_WG/LiveFixes/ShipCopySaveTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/LiveFixes/ToggleableClothingRepairTest.cs`](../../../Content.IntegrationTests/Tests/_WG/LiveFixes/ToggleableClothingRepairTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/LiveFixes/WGChameleonSourceCleanupTest.cs`](../../../Content.IntegrationTests/Tests/_WG/LiveFixes/WGChameleonSourceCleanupTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/LiveFixes/WGGrapplingHookCleanupTest.cs`](../../../Content.IntegrationTests/Tests/_WG/LiveFixes/WGGrapplingHookCleanupTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/LiveFixes/WGOrphanSolutionSweepTest.cs`](../../../Content.IntegrationTests/Tests/_WG/LiveFixes/WGOrphanSolutionSweepTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/LiveFixes/WGPolymorphInventoryTest.cs`](../../../Content.IntegrationTests/Tests/_WG/LiveFixes/WGPolymorphInventoryTest.cs)
+- [`Content.IntegrationTests/Tests/_WG/LiveFixes/WGSlipCleanupTest.cs`](../../../Content.IntegrationTests/Tests/_WG/LiveFixes/WGSlipCleanupTest.cs)
+- [`Content.IntegrationTests/Tests/_WG/LiveFixes/WGWarningAuditTest.cs`](../../../Content.IntegrationTests/Tests/_WG/LiveFixes/WGWarningAuditTest.cs)
 
 ### Unit tests
 
@@ -96,7 +113,9 @@ Lupine engine fork; see `Docs/_WG/Engine/README.md`.
 
 ## Non-modular edits
 
+- [`Content.Client/TurretController/TurretControllerBoundUserInterface.cs`](../../../Content.Client/TurretController/TurretControllerBoundUserInterface.cs): without this the window drops the states sent to it, and closing it never reaches the server
 - [`Content.Server/_CE/ZLevels/Chat/CEZLevelsSpeakingSystem.cs`](../../_CE/ZLevels/Chat/CEZLevelsSpeakingSystem.cs): the speaker can be deleted with its map before this fires
+- [`Content.Server/_EinsteinEngines/Medical/CPR/CPRSystem.cs`](../../_EinsteinEngines/Medical/CPR/CPRSystem.cs): the CPR loop plays only for a do-after that started
 - [`Content.Server/_Mono/Botany/PlantAnalyzer/PlantAnalyzerSystem.cs`](../../_Mono/Botany/PlantAnalyzer/PlantAnalyzerSystem.cs): growth stages can't be extracted, so say so instead of failing silently
 - [`Content.Server/_Mono/FireControl/FireControlSystem.TargetGuided.cs`](../../_Mono/FireControl/FireControlSystem.TargetGuided.cs): a deleted shooter threw every tick; was Transform(shooter)
 - [`Content.Server/_Mono/StationEvents/AutoExtendRuleComponent.cs`](../../_Mono/StationEvents/AutoExtendRuleComponent.cs): guards near a vault kept it from ever leaving after its departure warning
@@ -104,7 +123,10 @@ Lupine engine fork; see `Docs/_WG/Engine/README.md`.
   - extensions are capped
   - a watched grid can be deleted before the rule ends
   - count each extension against the cap
-- [`Content.Server/_NF/Shipyard/Systems/ShipyardSystem.Consoles.cs`](../../_NF/Shipyard/Systems/ShipyardSystem.Consoles.cs): a market outpost's console sells ships but keeps no records
+- [`Content.Server/_NF/Bank/BankSystem.cs`](../../_NF/Bank/BankSystem.cs): a save that fails isn't reported as a payment made
+- [`Content.Server/_NF/Commands/BankCommand.cs`](../../_NF/Commands/BankCommand.cs): a save that fails is told to whoever ran the command
+- [`Content.Server/_NF/Construction/Components/PartExchangerSystem.cs`](../../_NF/Construction/Components/PartExchangerSystem.cs): into the exchanger; the frame has no storage, so the parts fell on the floor
+- [`Content.Server/_NF/Shipyard/Systems/ShipyardSystem.Consoles.cs`](../../_NF/Shipyard/Systems/ShipyardSystem.Consoles.cs): a ship console can stand on a station that keeps no crew records
 - [`Content.Server/_NF/StationEvents/Components/BluespaceErrorRuleComponent.cs`](../../_NF/StationEvents/Components/BluespaceErrorRuleComponent.cs): a vault guarded from nearby never left
 - [`Content.Server/_NF/StationEvents/Events/BluespaceCargoRule.cs`](../../_NF/StationEvents/Events/BluespaceCargoRule.cs)
   - with no free tile, the grid's own coordinates were on the map and could anchor to another grid
@@ -116,6 +138,13 @@ Lupine engine fork; see `Docs/_WG/Engine/README.md`.
   - a grid destroyed in play is normal and must not stop the rest of the cleanup
 - [`Content.Server/_NF/StationEvents/EventSystems/LinkedLifecycleGridSystem.cs`](../../_NF/StationEvents/EventSystems/LinkedLifecycleGridSystem.cs): observers and other mobs that can't pull have no puller
 - [`Content.Server/Administration/Commands/PlayTimeCommands.cs`](../../Administration/Commands/PlayTimeCommands.cs): this async void command threw unobserved while the player's times were loading
+- [`Content.Server/Administration/Systems/BwoinkSystem.cs`](../../Administration/Systems/BwoinkSystem.cs)
+  - tells an answer to an earlier webhook setting from the current one's
+  - the old webhook's channel and message ids aren't the new one's
+  - kept, as the links to an ahelp's embed are built from it
+  - an id only counts for the webhook that gave it
+  - an id from a webhook that was changed meanwhile isn't kept
+- [`Content.Server/Chat/Systems/ChatSystem.Emote.cs`](../../Chat/Systems/ChatSystem.Emote.cs): several emotes may share a word, and each body gets the one it can do
 - [`Content.Server/Damage/Systems/DamageOtherOnHitSystem.cs`](../../Damage/Systems/DamageOtherOnHitSystem.cs): the hit can destroy the target, and the effects below threw on it
 - [`Content.Server/Damage/Systems/ExaminableDamageSystem.cs`](../../Damage/Systems/ExaminableDamageSystem.cs): indestructible scenery has no damage level
 - [`Content.Server/Database/ServerDbBase.cs`](../../Database/ServerDbBase.cs)
@@ -123,9 +152,15 @@ Lupine engine fork; see `Docs/_WG/Engine/README.md`.
   - the unique index allows one high priority job, so extra ones save as medium
   - the unique index allows each trait once
 - [`Content.Server/Database/UserDbDataManager.cs`](../../Database/UserDbDataManager.cs): a repeat disconnect has nothing left to clean up and shouldn't throw
+- [`Content.Server/Explosion/EntitySystems/ExplosionSystem.cs`](../../Explosion/EntitySystems/ExplosionSystem.cs): overrides the shared stub, which did nothing when shared code called it
 - [`Content.Server/Explosion/EntitySystems/ExplosionSystem.GridMap.cs`](../../Explosion/EntitySystems/ExplosionSystem.GridMap.cs): a neighbour's change in the same batch may have added this tile already
 - [`Content.Server/Inventory/ServerInventorySystem.cs`](../../Inventory/ServerInventorySystem.cs): a polymorph to or from a body with no inventory has nothing to transfer, not an error
 - [`Content.Server/NPC/HTN/PrimitiveTasks/Operators/Interactions/AltInteractOperator.cs`](../../NPC/HTN/PrimitiveTasks/Operators/Interactions/AltInteractOperator.cs): the planned target can be eaten or deleted before the NPC reaches it
+- [`Content.Server/Preferences/Managers/ServerPreferencesManager.cs`](../../Preferences/Managers/ServerPreferencesManager.cs)
+  - a failed bank change is no longer in what was read
+  - how often the cache was read from the database again
+- [`Content.Server/Procedural/DungeonSystem.Rooms.cs`](../../Procedural/DungeonSystem.Rooms.cs): a wall or grille over a tile the room leaves out has nothing to anchor to when the grid has none there
+- [`Content.Server/Shuttles/Systems/SpaceGarbageSystem.cs`](../../Shuttles/Systems/SpaceGarbageSystem.cs): an earlier handler of the same collision may have deleted either one
 - [`Content.Server/StationRecords/Components/GeneralStationRecordConsoleComponent.cs`](../../StationRecords/Components/GeneralStationRecordConsoleComponent.cs): not saved; a set filter has no serializer and failed the ship copy
 - [`Content.Server/Temperature/Systems/TemperatureSystem.cs`](../../Temperature/Systems/TemperatureSystem.cs)
   - a cold threshold at or below 0 K means no cold damage; the curve gave NaN there
@@ -138,9 +173,11 @@ Lupine engine fork; see `Docs/_WG/Engine/README.md`.
 - [`Content.Shared/DoAfter/SharedDoAfterSystem.cs`](../../../Content.Shared/DoAfter/SharedDoAfterSystem.cs): a user that can't do this just fails, which isn't an error
 - [`Content.Shared/Hands/EntitySystems/SharedHandsSystem.Interactions.cs`](../../../Content.Shared/Hands/EntitySystems/SharedHandsSystem.Interactions.cs): a client can send a drop at coordinates on no entity
 - [`Content.Shared/MouseRotator/SharedMouseRotatorSystem.cs`](../../../Content.Shared/MouseRotator/SharedMouseRotatorSystem.cs): a request sent just before the player changed bodies arrives late, which isn't an error
+- [`Content.Shared/Slippery/SlipperySystem.cs`](../../../Content.Shared/Slippery/SlipperySystem.cs): ending a collision during deletion can no longer add a knockdown to the mob
 - [`Content.Shared/Species/Systems/GibActionSystem.cs`](../../../Content.Shared/Species/Systems/GibActionSystem.cs): a later state change tried to remove the old action again
 - [`Content.Shared/Station/SharedStationSpawningSystem.cs`](../../../Content.Shared/Station/SharedStationSpawningSystem.cs): a mob deleted during spawn can't take gear
 - [`Content.Shared/Store/Components/StoreComponent.cs`](../../../Content.Shared/Store/Components/StoreComponent.cs): not saved; a ship copy can't reference the map it left, and a loaded copy has no refund map
+- [`Content.Shared/Weapons/Misc/SharedGrapplingGunSystem.cs`](../../../Content.Shared/Weapons/Misc/SharedGrapplingGunSystem.cs): the gun can be on another map when its hook lands, as on a ship that has gone to FTL, and no rope spans maps
 - [`Content.Shared/Weapons/Ranged/Systems/SharedGunSystem.Revolver.cs`](../../../Content.Shared/Weapons/Ranged/Systems/SharedGunSystem.Revolver.cs): a round deleted in its slot goes out as empty instead of failing to resolve
 - [`Resources/Maps/_Mono/POI/pdvhelios.yml`](../../../Resources/Maps/_Mono/POI/pdvhelios.yml): Removed saved configurator lists that held invalid entity references.
 - [`Resources/migration.yml`](../../../Resources/migration.yml)
