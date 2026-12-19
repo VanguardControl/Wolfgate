@@ -27,6 +27,8 @@
       quickEquip: false
       slots:
       - Belt
+      - Back
+      - suitStorage
     - type: ComponentToggler
       components:
       - type: DisarmMalus
@@ -89,12 +91,12 @@
     - type: StaticPrice
       price: 350
     - type: Battery
-      maxCharge: 180
-      startingCharge: 180
+      maxCharge: 100
+      startingCharge: 100
     - type: BatterySelfRecharger
       autoRecharge: true
-      autoRechargeRate: 7
+      autoRechargeRate: 3.5
     - type: RechargeableBlocking
-      chargedRechargeRate: 7
+      chargedRechargeRate: 3.5
 
 # WOLFGATE END
