@@ -1,4 +1,5 @@
 using System.Linq;
+using Content.Client._WG.FontAwesome;
 using Content.Client._WG.Guidebook.Account;
 using Content.Client.UserInterface.Controls.FancyTree;
 using Content.Shared._WG.Guidebook.Account;
@@ -46,7 +47,6 @@ public sealed partial class WGGuidebookWindow
 
         FavoriteButton = new Button
         {
-            Text = Loc.GetString("wg-guide-account-star"),
             ToggleMode = true,
             Disabled = true,
             Margin = new Thickness(0, 0, 4, 0),
@@ -79,6 +79,20 @@ public sealed partial class WGGuidebookWindow
         _account.EnsureScan();
         OnAccountFavoritesChanged();
         UpdateAccountChanged();
+        InitTreeStars();
+        AddAccountLegend();
+    }
+
+    /// <summary>Explains the favourite star and the New and Updated marks in the home page legend.</summary>
+    private void AddAccountLegend()
+    {
+        var star = WGFontAwesome.Label(WGGuideTreeStars.Icon, TreeStarSize, WGFontAwesomeStyle.Solid);
+        star.FontColorOverride = FavoriteStarColor;
+        star.HorizontalAlignment = HAlignment.Left;
+        AddLegendRow(star, Loc.GetString("wg-guide-legend-favorite-desc"));
+        AddLegendRow(Loc.GetString("wg-guide-account-mark-new"), AccountNewColor, Loc.GetString("wg-guide-legend-new-desc"));
+        AddLegendRow(Loc.GetString("wg-guide-account-mark-updated"), AccountUpdatedColor,
+            Loc.GetString("wg-guide-legend-updated-desc"));
     }
 
     private void OnAccountDisposed()
@@ -101,9 +115,12 @@ public sealed partial class WGGuidebookWindow
         var favorite = Current is { } current && _account.IsFavorite(current.Id);
         FavoriteButton.Disabled = Current == null || !_account.HasState;
         FavoriteButton.Pressed = favorite;
-        FavoriteButton.ToolTip = Loc.GetString(!_account.HasState
-            ? "wg-guide-account-star-waiting"
-            : favorite ? "wg-guide-account-star-remove" : "wg-guide-account-star-add");
+        SetToolbarIcon(FavoriteButton, WGGuideTreeStars.Icon, "wg-guide-account-star",
+            !_account.HasState ? "wg-guide-account-star-waiting" : WGGuideTreeStars.TooltipKey(favorite));
+
+        // The toolbar draws the solid style; a page that isn't a favourite gets the outline.
+        WGFontAwesome.SetIcon(FavoriteButton.Label, WGGuideTreeStars.Icon, ToolbarIconSize,
+            favorite ? WGFontAwesomeStyle.Solid : WGFontAwesomeStyle.Regular);
     }
 
     private void OnAccountPageShown(GuideEntry entry, WGGuidePage page, string? anchor)
@@ -179,6 +196,7 @@ public sealed partial class WGGuidebookWindow
     private void OnAccountFavoritesChanged()
     {
         UpdateAccountStar();
+        UpdateTreeStars();
 
         foreach (var child in _accountSidebarRows.Children.ToArray())
         {

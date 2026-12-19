@@ -192,6 +192,11 @@ Every section starts collapsed; opening a page expands the path to it. The `wg.g
 that many levels below the top sections instead. A click on a row's arrow opens or closes it without selecting the
 row (`WGGuidebookTree` handles the arrow itself; `FancyTree` is unchanged).
 
+Each row of a page that can be a favourite (`IsBookEntry`: a guide entry that isn't lore) ends in a star
+(`WGGuidebookWindow.TreeStars.cs`, rules in `WGGuideTreeStars`). A favourite's star is filled and always shown; any
+other row shows an outline star while the cursor is on it, found once a frame from `CurrentlyHovered`. A click on the
+star changes the favourite without selecting the row, and every star follows `FavoritesChanged`.
+
 ### Home page legend
 
 The home page ends with `HomeLegend`, which explains the marks pages use: glossary terms, page and lore links, item
@@ -226,13 +231,13 @@ lore, 300 views per player an hour), adds them to the day's totals in memory and
 counted view is also queued as a visit row and goes in the same write as one batch; once a day that write also
 deletes visits older than `wg.guidebook.visit_log_days` (90; 0 keeps all).
 
-Report a problem, under each page, opens `WGGuideReportWindow`: the page's name, a section (the whole page or one of
-its headings), up to 1000 characters and Send. `WGGuideReportSystem` refuses lore and unknown pages, bad hashes, text
-under 5 or over 1000 characters, more than 5 tries a minute and more than `wg.guidebook.reports_per_day` (3; 0 turns
-reports off) a rolling day, then stores the report. Ratings and reports take no playtime check. When staff decide a
-report with a reply, the player's client gets it the next time the guidebook opens (asked at most every 5 minutes) and
-shows it in a strip above the page until they press Dismiss, which marks it seen. Bug reports in the Feedback module
-are separate and know nothing of the guidebook.
+Report a Problem with This Page, under each page, opens `WGGuideReportWindow`: the page's name, a section (the whole
+page or one of its headings), up to 1000 characters and Send. `WGGuideReportSystem` refuses lore and unknown pages,
+bad hashes, text under 5 or over 1000 characters, more than 5 tries a minute and more than
+`wg.guidebook.reports_per_day` (3; 0 turns reports off) a rolling day, then stores the report. Ratings and reports
+take no playtime check. When staff decide a report with a reply, the player's client gets it the next time the
+guidebook opens (asked at most every 5 minutes) and shows it in a strip above the page until they press Dismiss, which
+marks it seen. Bug reports in the Feedback module are separate and know nothing of the guidebook.
 
 Tables (one migration, `WolfgateGuidebook`):
 
@@ -334,6 +339,7 @@ A bad parameter is a 400 `{ "error": "bad_request", "message" }`.
 - [`Content.Client/_WG/Guidebook/UI/WGGuidebookWindow.Search.cs`](../../../Content.Client/_WG/Guidebook/UI/WGGuidebookWindow.Search.cs)
 - [`Content.Client/_WG/Guidebook/UI/WGGuidebookWindow.Settings.cs`](../../../Content.Client/_WG/Guidebook/UI/WGGuidebookWindow.Settings.cs)
 - [`Content.Client/_WG/Guidebook/UI/WGGuidebookWindow.Signals.cs`](../../../Content.Client/_WG/Guidebook/UI/WGGuidebookWindow.Signals.cs)
+- [`Content.Client/_WG/Guidebook/UI/WGGuidebookWindow.TreeStars.cs`](../../../Content.Client/_WG/Guidebook/UI/WGGuidebookWindow.TreeStars.cs)
 - [`Content.Client/_WG/Guidebook/UI/WGGuidebookWindow.xaml`](../../../Content.Client/_WG/Guidebook/UI/WGGuidebookWindow.xaml)
 - [`Content.Client/_WG/Guidebook/UI/WGGuidebookWindow.xaml.cs`](../../../Content.Client/_WG/Guidebook/UI/WGGuidebookWindow.xaml.cs)
 - [`Content.Client/_WG/Guidebook/UI/WGGuideChecklist.cs`](../../../Content.Client/_WG/Guidebook/UI/WGGuideChecklist.cs)
@@ -347,6 +353,8 @@ A bad parameter is a 400 `{ "error": "bad_request", "message" }`.
 - [`Content.Client/_WG/Guidebook/UI/WGGuideSignalsFooter.cs`](../../../Content.Client/_WG/Guidebook/UI/WGGuideSignalsFooter.cs)
 - [`Content.Client/_WG/Guidebook/UI/WGGuideSignalsTicker.cs`](../../../Content.Client/_WG/Guidebook/UI/WGGuideSignalsTicker.cs)
 - [`Content.Client/_WG/Guidebook/UI/WGGuideTreeShape.cs`](../../../Content.Client/_WG/Guidebook/UI/WGGuideTreeShape.cs)
+- [`Content.Client/_WG/Guidebook/UI/WGGuideTreeStars.cs`](../../../Content.Client/_WG/Guidebook/UI/WGGuideTreeStars.cs)
+- [`Content.Client/_WG/Guidebook/UI/WGGuideTreeStarTicker.cs`](../../../Content.Client/_WG/Guidebook/UI/WGGuideTreeStarTicker.cs)
 - [`Content.Client/_WG/Guidebook/WGGuidebookPages.cs`](../../../Content.Client/_WG/Guidebook/WGGuidebookPages.cs)
 - [`Content.Client/_WG/Guidebook/WGGuidePage.cs`](../../../Content.Client/_WG/Guidebook/WGGuidePage.cs)
 - [`Content.Client/_WG/Guidebook/WGGuidePageText.cs`](../../../Content.Client/_WG/Guidebook/WGGuidePageText.cs)
@@ -368,6 +376,7 @@ A bad parameter is a 400 `{ "error": "bad_request", "message" }`.
 
 - [`Content.Tests/_WG/Guidebook/WGGuideMarkdownTest.cs`](../../../Content.Tests/_WG/Guidebook/WGGuideMarkdownTest.cs)
 - [`Content.Tests/_WG/Guidebook/WGGuideMarkdownVectors.cs`](../../../Content.Tests/_WG/Guidebook/WGGuideMarkdownVectors.cs)
+- [`Content.Tests/_WG/Guidebook/WGGuideTreeStarsTest.cs`](../../../Content.Tests/_WG/Guidebook/WGGuideTreeStarsTest.cs)
 
 ### Prototypes
 
