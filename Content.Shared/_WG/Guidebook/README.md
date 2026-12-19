@@ -282,6 +282,9 @@ they land.
   - opens the Wolfgate window when it is the one in use
   - closes the Wolfgate window when it is the one in use
 - [`Resources/keybinds.yml`](../../../Resources/keybinds.yml): guide for the hovered or held thing, beside F1 for admin help
+- [`Resources/Locale/en-US/_NF/guidebook/guides.ftl`](../../../Resources/Locale/en-US/_NF/guidebook/guides.ftl): server name
+- [`Resources/Locale/en-US/guidebook/guidebook.ftl`](../../../Resources/Locale/en-US/guidebook/guidebook.ftl): matches the Title Case entry name
+- [`Resources/Locale/en-US/guidebook/guides.ftl`](../../../Resources/Locale/en-US/guidebook/guides.ftl): Title Case entry name
 - [`Resources/Prototypes/_Mono/Guidebook/misc.yml`](../../../Resources/Prototypes/_Mono/Guidebook/misc.yml): these pages sit in the guidebook's Wolfgate sections
 - [`Resources/Prototypes/_NF/Guidebook/nf14.yml`](../../../Resources/Prototypes/_NF/Guidebook/nf14.yml): these pages sit in New Player and the guidebook's Wolfgate sections
 - [`Resources/Prototypes/Guidebook/newplayer.yml`](../../../Resources/Prototypes/Guidebook/newplayer.yml)
@@ -292,6 +295,7 @@ they land.
   - listed after Medical Recipes
   - the glossary and the page-writing guide are reference pages
 - [`Resources/Prototypes/Guidebook/shiftandcrew.yml`](../../../Resources/Prototypes/Guidebook/shiftandcrew.yml): after the Wolfgate sections in the contents tree
+- [`Resources/ServerInfo/_Mono/Guidebook/BeginnerGuide.xml`](../../../Resources/ServerInfo/_Mono/Guidebook/BeginnerGuide.xml): server name
 - [`Resources/ServerInfo/_NF/Guidebook/Expeditions.xml`](../../../Resources/ServerInfo/_NF/Guidebook/Expeditions.xml): the link named a page ID that doesn't exist
 
 <!-- WOLFGATE-GENERATED END -->
