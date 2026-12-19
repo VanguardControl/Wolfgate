@@ -15,7 +15,7 @@ namespace Content.Client._WG.Guidebook.Settings;
 /// The guide help key: opens the guide for the entity under the cursor, or for the item in the active hand when
 /// nothing under the cursor has one, and says so when neither does.
 /// </summary>
-public sealed class WGGuideHelpKeySystem : EntitySystem
+public sealed partial class WGGuideHelpKeySystem : EntitySystem
 {
     [Dependency] private GuidebookSystem _guidebook = default!;
     [Dependency] private SharedHandsSystem _hands = default!;
