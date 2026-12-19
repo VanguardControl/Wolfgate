@@ -1,6 +1,7 @@
 #nullable enable
 using System.Collections.Generic;
 using System.Linq;
+using Content.Client._WG.Guidebook;
 using Content.Client.Guidebook;
 using Content.Client.Guidebook.Controls;
 using Content.Client.Guidebook.Richtext;
@@ -39,7 +40,7 @@ public sealed class WGGuidebookMarkdownTest
                 var document = new Document();
                 Assert.That(parser.TryAddMarkup(document, markup), $"{entry.ID} ({entry.Text}) doesn't parse.");
                 Assert.That(Errors(document), Is.Empty, $"{entry.ID} ({entry.Text}) has a guidebook error in it.");
-                document.Dispose();
+                WGGuidePageControls.DeleteEmbeddedEntities(document, client.EntMan);
             });
 
             // Stay under the stylesheet update limit, as GuideEntryPrototypeTests does.

@@ -131,10 +131,7 @@ public sealed partial class WGGuidebookWindow
     /// <summary>Fills <c>BreadcrumbBar</c> with the path to the open page; every step but the last opens its page.</summary>
     private void UpdateBreadcrumbs()
     {
-        foreach (var child in BreadcrumbBar.Children.ToArray())
-        {
-            child.Dispose();
-        }
+        BreadcrumbBar.RemoveAllChildren();
 
         if (Current is not { } current)
         {
