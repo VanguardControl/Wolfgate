@@ -7,6 +7,7 @@ using Content.Server._WG.Numob;
 using Content.Server._WG.Remade.Holds;
 using Content.Server._WG.Remade.Prey;
 using Content.Server.NPC.HTN;
+using Content.Shared._Shitmed.Targeting;
 using Content.Shared.CCVar;
 using Content.Shared.Damage;
 using Content.Shared.FixedPoint;
@@ -34,7 +35,7 @@ public sealed class PreyTest
     /// </summary>
     private static EntityUid Downed(IEntityManager entMan, EntityCoordinates at)
     {
-        var human = entMan.SpawnEntity("MobHuman", at);
+        var human = entMan.SpawnAttachedTo("MobHuman", at);
         var damage = new DamageSpecifier { DamageDict = { ["Asphyxiation"] = FixedPoint2.New(130) } };
         entMan.System<DamageableSystem>().TryChangeDamage(human, damage, ignoreResistances: true);
         Assert.That(entMan.System<NumobSystem>().IsDowned(human), Is.True, "the test's human isn't down.");
@@ -128,6 +129,43 @@ public sealed class PreyTest
         await pair.CleanReturnAsync();
     }
 
+    /// <summary>
+    /// A Remade standing on the body it finds takes it. Nothing can stand nearer, and asking the lookup for what is
+    /// within no distance at all faults.
+    /// </summary>
+    [Test]
+    public async Task ARemadeOnTopOfTheBodyTakesIt()
+    {
+        await using var pair = await PoolManager.GetServerClient();
+        var server = pair.Server;
+        var entMan = server.EntMan;
+        var map = await pair.CreateTestMap();
+        EntityUid body = default;
+        WGRemadeTakesPreyComponent comp = default!;
+
+        await NumobTestKit.StayAwake(pair, async () =>
+        {
+            await server.WaitAssertion(() =>
+            {
+                NumobTestKit.Floor(pair, map, 30, 8);
+                var slasher = NumobTestKit.Mob(entMan, Slasher, NumobTestKit.Tile(map, 5, 2), awake: true);
+                body = Downed(entMan, NumobTestKit.Tile(map, 5, 2));
+                // Somewhere to take the body, so it weighs dragging it and looks for a nearer one to leave it to.
+                var den = NumobTestKit.Mob(entMan, Slasher, NumobTestKit.Tile(map, 26, 4), awake: true);
+                entMan.GetComponent<WGRemadeTakesPreyComponent>(den).NextCheck = TimeSpan.FromHours(1);
+                comp = entMan.GetComponent<WGRemadeTakesPreyComponent>(slasher);
+                comp.NextCheck = TimeSpan.Zero;
+            });
+
+            await pair.RunSeconds(1.5f);
+            await server.WaitAssertion(() =>
+            {
+                Assert.That(comp.Prey, Is.EqualTo(body), "standing on someone down, it took no notice of them.");
+            });
+        });
+        await pair.CleanReturnAsync();
+    }
+
     [Test]
     public async Task NoMoreThanTwoTakeOneBody()
     {
@@ -199,8 +237,8 @@ public sealed class PreyTest
                 job.Act(dragger, nameof(WGRemadePreyStage.Seek));
                 Assert.That(Tows(entMan, dragger, dragged), Is.True);
 
-                // Shot at as it makes off.
-                LimbsTest.Hit(pair, dragger, "Piercing", 60, null, bruteBody);
+                // Shot at as it makes off, in the arm: the chest shrugs off too much of it for it to let go.
+                LimbsTest.Hit(pair, dragger, "Piercing", 60, TargetBodyPart.LeftArm, bruteBody);
             });
 
             await pair.RunSeconds(1.5f);
@@ -241,12 +279,18 @@ public sealed class PreyTest
         {
             server.CfgMan.SetCVar(CCVars.NPCEnabled, true);
             NumobTestKit.Floor(pair, map, 34, 9);
+        });
+
+        // It leaves a body alone for 45 s once it finds no path, so the deck's navmesh comes first.
+        await pair.RunSeconds(1f);
+        await server.WaitPost(() =>
+        {
             // Someone to keep the deck awake, out of the way.
             LimbsTest.SpawnCrewman(pair, NumobTestKit.Tile(map, 16, 8));
-            slasher = entMan.SpawnEntity(Slasher, NumobTestKit.Tile(map, 3, 2));
+            slasher = entMan.SpawnAttachedTo(Slasher, NumobTestKit.Tile(map, 3, 2));
             body = Downed(entMan, NumobTestKit.Tile(map, 5, 2));
-            den = entMan.SpawnEntity(Slasher, NumobTestKit.Tile(map, 30, 2));
-            entMan.SpawnEntity(Slasher, NumobTestKit.Tile(map, 31, 2));
+            den = entMan.SpawnAttachedTo(Slasher, NumobTestKit.Tile(map, 30, 2));
+            entMan.SpawnAttachedTo(Slasher, NumobTestKit.Tile(map, 31, 2));
             // The others stay where they are: only the one beside the body thinks.
             foreach (var other in new[] { den })
             {
@@ -270,7 +314,7 @@ public sealed class PreyTest
         await server.WaitAssertion(() =>
         {
             var moved = transforms.GetWorldPosition(body) - start;
-            Assert.That(towed, Is.True, $"it never took hold of the body: stage {entMan.System<WGRemadePreySystem>().Stage(slasher)}, prey {comp.Prey}, den {comp.Den}, feeding {comp.Feeding}.");
+            Assert.That(towed, Is.True, $"it never took hold of the body: stage {entMan.System<WGRemadePreySystem>().Stage(slasher)}, prey {comp.Prey}, den {comp.Den}, feeding {comp.Feeding}, drags {comp.Dragged}, body dead {entMan.System<MobStateSystem>().IsDead(body)}, moved {moved}, {WGRemadeDirectorTest.Describe(pair, slasher)}.");
             Assert.That(moved.X, Is.GreaterThan(4f), $"the body wasn't dragged towards the others: moved {moved}.");
             server.PlayerMan.SetAttachedEntity(pair.Player!, null);
             server.CfgMan.SetCVar(CCVars.NPCEnabled, false);
