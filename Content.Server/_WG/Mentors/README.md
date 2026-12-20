@@ -106,7 +106,7 @@ Read and written through `ServerDbManager.Mentors.cs`.
 
 ### Guidebook
 
-- [`Resources/ServerInfo/_WG/Mentors/Guidebook/CodeOfConduct.xml`](../../../Resources/ServerInfo/_WG/Mentors/Guidebook/CodeOfConduct.xml)
+- [`Resources/ServerInfo/_WG/Mentors/Guidebook/CodeOfConduct.md`](../../../Resources/ServerInfo/_WG/Mentors/Guidebook/CodeOfConduct.md)
 
 ### Tools
 
