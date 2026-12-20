@@ -8,7 +8,7 @@ namespace Content.Client._WG.Mentors;
 /// The leaderboard for a period, as a table with the asker's own row picked out: in the mentor window for mentors,
 /// and in the staff Mentors tab, where the server adds escalations and fallbacks.
 /// </summary>
-public sealed class MentorBoardControl : BoxContainer
+public sealed partial class MentorBoardControl : BoxContainer
 {
     [Dependency] private IEntitySystemManager _systems = default!;
 

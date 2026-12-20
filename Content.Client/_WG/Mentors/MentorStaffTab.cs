@@ -18,7 +18,7 @@ namespace Content.Client._WG.Mentors;
 /// The Mentors tab in the admin menu, in the staff ticket panel's layout: the roster with grant, revoke, tier,
 /// restore and notes; pending applications; stored tickets with their transcripts; and the leaderboard.
 /// </summary>
-public sealed class MentorStaffTab : Control
+public sealed partial class MentorStaffTab : Control
 {
     [Dependency] private IClientAdminManager _adminManager = default!;
     [Dependency] private IEntitySystemManager _systems = default!;
@@ -382,7 +382,7 @@ public sealed class MentorStaffTab : Control
     /// <summary>A history entry in words: when, what (from its stored code), who, and why.</summary>
     private static string HistoryText(MentorHistoryLine line)
     {
-        var what = Loc.TryGetString($"wg-mentor-history-{line.What.Replace(' ', '-')}", out var known) ? known : line.What;
+        var what = IoCManager.Resolve<ILocalizationManager>().TryGetString($"wg-mentor-history-{line.What.Replace(' ', '-')}", out var known) ? known : line.What;
         var by = line.By.Length > 0 ? line.By : Loc.GetString("wg-mentor-history-server");
         return Loc.GetString(line.Why is { Length: > 0 } ? "wg-mentor-history-line-why" : "wg-mentor-history-line",
             ("time", MentoringWindow.Local(line.At)), ("what", what), ("by", by), ("why", line.Why ?? ""));
@@ -825,7 +825,7 @@ public sealed class MentorStaffTab : Control
     /// <summary>How a ticket closed, from its stored code; a code it doesn't know as it is.</summary>
     private static string CloseReasonText(string reason)
     {
-        return Loc.TryGetString($"wg-mentor-close-{reason.Replace('_', '-')}", out var text) ? text : reason;
+        return IoCManager.Resolve<ILocalizationManager>().TryGetString($"wg-mentor-close-{reason.Replace('_', '-')}", out var text) ? text : reason;
     }
 
     #endregion

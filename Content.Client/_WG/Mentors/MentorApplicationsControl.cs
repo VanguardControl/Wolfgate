@@ -12,7 +12,7 @@ namespace Content.Client._WG.Mentors;
 /// <see cref="MentorApplicationReviewWindow"/>, one window per application.
 /// In the staff Mentors tab and, for staff and Senior Mentors, in the mentor window (D3).
 /// </summary>
-public sealed class MentorApplicationsControl : BoxContainer
+public sealed partial class MentorApplicationsControl : BoxContainer
 {
     [Dependency] private IEntitySystemManager _systems = default!;
 
