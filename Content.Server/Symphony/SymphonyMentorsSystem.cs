@@ -26,7 +26,7 @@ namespace Content.Server.Symphony;
 /// leaderboard. It gives the one mentor Discord role to linked mentors whose row is active (D13). Behind the admin
 /// API token.
 /// </summary>
-public sealed class SymphonyMentorsSystem : EntitySystem
+public sealed partial class SymphonyMentorsSystem : EntitySystem
 {
     /// <summary>GET: the roster. POST: grant, revoke, change tier or restore.</summary>
     public const string RosterPath = "/symphony/mentors";
