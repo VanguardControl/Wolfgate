@@ -373,7 +373,7 @@ public sealed class MentorVisitEdgeTest
 
         await server.WaitPost(() =>
         {
-            var other = entities.SpawnEntity("MobHuman", entities.GetComponent<TransformComponent>(askerBody).Coordinates);
+            var other = entities.SpawnAttachedTo("MobHuman", entities.GetComponent<TransformComponent>(askerBody).Coordinates);
             Assert.That(minds.TryGetMind(asker, out var mindId, out var mind));
             minds.TransferTo(mindId, other, mind: mind);
         });

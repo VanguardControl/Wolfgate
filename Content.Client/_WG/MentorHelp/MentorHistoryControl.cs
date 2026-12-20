@@ -13,7 +13,7 @@ namespace Content.Client._WG.MentorHelp;
 /// search by number, name or words in the messages and Load More; the picked ticket's conversation in the middle; its
 /// details on the right. The server decides which tickets the reader may see and how they are named.
 /// </summary>
-public sealed class MentorHistoryControl : BoxContainer
+public sealed partial class MentorHistoryControl : BoxContainer
 {
     [Dependency] private IEntitySystemManager _systems = default!;
 

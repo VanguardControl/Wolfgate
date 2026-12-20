@@ -19,7 +19,7 @@ public sealed record MentorHelpHistoryPage(List<MentorHelpHistoryRow> Rows, bool
 /// message text, and one ticket's conversation at a time. Staff see every ticket. A Mentor sees the ones they claimed,
 /// wrote in or visited, and their own questions, named as the queue names them.
 /// </summary>
-public sealed class WGMentorHelpHistorySystem : EntitySystem
+public sealed partial class WGMentorHelpHistorySystem : EntitySystem
 {
     [Dependency] private IServerDbManager _db = default!;
     [Dependency] private WGMentorHelpSystem _help = default!;

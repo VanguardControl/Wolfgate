@@ -39,7 +39,7 @@ public sealed class MentorObserveTest
         await pair.Server.WaitPost(() =>
         {
             var minds = pair.Server.System<SharedMindSystem>();
-            body = pair.Server.EntMan.SpawnEntity(prototype, new MapCoordinates(0, 0, map));
+            body = pair.Server.EntMan.Spawn(prototype, new MapCoordinates(0, 0, map));
             var mind = minds.CreateMind(session.UserId, prefix);
             minds.TransferTo(mind.Owner, body, mind: mind.Comp);
         });

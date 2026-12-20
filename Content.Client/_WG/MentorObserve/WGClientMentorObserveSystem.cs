@@ -10,7 +10,7 @@ namespace Content.Client._WG.MentorObserve;
 /// The client side of mentors watching and critters: the asker's prompt and state, the mentor's own visit, the return
 /// key (<see cref="WGMentorObserveKeys.WGMentorReturn"/>), and the ping marker a critter shows the asker.
 /// </summary>
-public sealed class WGClientMentorObserveSystem : EntitySystem
+public sealed partial class WGClientMentorObserveSystem : EntitySystem
 {
     [Dependency] private IInputManager _input = default!;
     [Dependency] private IGameTiming _timing = default!;
@@ -99,7 +99,7 @@ public sealed class WGClientMentorObserveSystem : EntitySystem
         if (!coords.IsValid(EntityManager))
             return;
 
-        _markers.Add((Spawn(PingMarker, coords), _timing.CurTime + MentorObserveRules.PingTime));
+        _markers.Add((SpawnAttachedTo(PingMarker, coords), _timing.CurTime + MentorObserveRules.PingTime));
         _popup.PopupCoordinates(Loc.GetString("wg-mentor-critter-pinged"), coords, PopupType.Medium);
     }
 

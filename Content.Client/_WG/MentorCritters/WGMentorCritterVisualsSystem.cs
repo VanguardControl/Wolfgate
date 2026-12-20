@@ -6,7 +6,7 @@ using Robust.Shared.Prototypes;
 namespace Content.Client._WG.MentorCritters;
 
 /// <summary>Draws mentor critters amber with a soft one-pixel halo, so nobody takes one for a real animal.</summary>
-public sealed class WGMentorCritterVisualsSystem : EntitySystem
+public sealed partial class WGMentorCritterVisualsSystem : EntitySystem
 {
     [Dependency] private IPrototypeManager _prototypes = default!;
     [Dependency] private SpriteSystem _sprite = default!;

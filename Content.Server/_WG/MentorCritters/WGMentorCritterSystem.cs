@@ -31,7 +31,7 @@ namespace Content.Server._WG.MentorCritters;
 /// buttons, storage, items or consoles (D9); riding in the asker's pocket or on their head with their consent (D8),
 /// talking to the asker alone unless speaking aloud (D7), pointing things out, and coming back when lost.
 /// </summary>
-public sealed class WGMentorCritterSystem : EntitySystem
+public sealed partial class WGMentorCritterSystem : EntitySystem
 {
     [Dependency] private SharedActionsSystem _actions = default!;
     [Dependency] private SharedConsentSystem _consent = default!;
@@ -85,7 +85,7 @@ public sealed class WGMentorCritterSystem : EntitySystem
     /// <summary>Spawns a critter next to the asker, named for its animal.</summary>
     public EntityUid Spawn(WGMentorCritterPrototype proto, EntityUid asker, int ticket, bool fromGhost)
     {
-        var critter = Spawn(proto.Entity, Transform(asker).Coordinates);
+        var critter = SpawnAttachedTo(proto.Entity, Transform(asker).Coordinates);
         var comp = EnsureComp<WGMentorCritterComponent>(critter);
         comp.Asker = asker;
         comp.Ticket = ticket;

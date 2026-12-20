@@ -46,7 +46,7 @@ namespace Content.Server._WG.MentorObserve;
 /// action, the button), the ticket closing or leaving the mentor's hands, the asker withdrawing, leaving or changing
 /// bodies, the time limit, or the stepped-out body coming to harm.
 /// </summary>
-public sealed class WGMentorVisitSystem : EntitySystem
+public sealed partial class WGMentorVisitSystem : EntitySystem
 {
     [Dependency] private SharedActionsSystem _actions = default!;
     [Dependency] private IAdminLogManager _adminLog = default!;
@@ -435,7 +435,7 @@ public sealed class WGMentorVisitSystem : EntitySystem
         if (!_mind.TryGetMind(mentor, out var mindId, out var mind) || mind.VisitingEntity != null)
             return false;
 
-        var observer = Spawn(ObserverPrototype, Transform(visit.AskerBody).Coordinates);
+        var observer = SpawnAttachedTo(ObserverPrototype, Transform(visit.AskerBody).Coordinates);
         _mind.Visit(mindId, observer, mind);
         if (mind.VisitingEntity != observer)
         {

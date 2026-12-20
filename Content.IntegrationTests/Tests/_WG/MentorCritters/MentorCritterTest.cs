@@ -40,9 +40,9 @@ public sealed class MentorCritterTest
         await server.WaitAssertion(() =>
         {
             // A jumpsuit for the pockets, and a stranger beside the asker.
-            suit = entities.SpawnEntity("ClothingUniformJumpsuitColorGrey", entities.GetComponent<TransformComponent>(askerBody).Coordinates);
+            suit = entities.SpawnAttachedTo("ClothingUniformJumpsuitColorGrey", entities.GetComponent<TransformComponent>(askerBody).Coordinates);
             Assert.That(inventory.TryEquip(askerBody, suit, "jumpsuit", silent: true, force: true));
-            stranger = entities.SpawnEntity("MobHuman", entities.GetComponent<TransformComponent>(askerBody).Coordinates);
+            stranger = entities.SpawnAttachedTo("MobHuman", entities.GetComponent<TransformComponent>(askerBody).Coordinates);
 
             var request = new WGMentorVisitRequestEvent { TicketId = ticket, Kind = MentorVisitKind.Critter, Critter = "WGMentorCritterMouse" };
             Assert.That(visits.RequestVisit(mentor, request), Is.Null);
