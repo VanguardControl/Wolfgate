@@ -4,7 +4,7 @@ using Robust.Shared.Network;
 namespace Content.Client._WG.Mentors;
 
 /// <summary>This player's mentor status from the server, and how many mentors are on duty.</summary>
-public sealed class WGClientMentorSystem : EntitySystem
+public sealed partial class WGClientMentorSystem : EntitySystem
 {
     [Dependency] private IClientNetManager _net = default!;
 

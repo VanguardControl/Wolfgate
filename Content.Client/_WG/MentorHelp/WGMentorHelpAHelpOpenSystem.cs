@@ -8,7 +8,7 @@ namespace Content.Client._WG.MentorHelp;
 /// A Mentor Help question went to staff: opens the asker's ahelp window, or for staff the ticket panel on the asker's
 /// ticket. Opening a window doesn't move keyboard focus, so typing elsewhere carries on.
 /// </summary>
-public sealed class WGMentorHelpAHelpOpenSystem : EntitySystem
+public sealed partial class WGMentorHelpAHelpOpenSystem : EntitySystem
 {
     [Dependency] private IUserInterfaceManager _ui = default!;
 

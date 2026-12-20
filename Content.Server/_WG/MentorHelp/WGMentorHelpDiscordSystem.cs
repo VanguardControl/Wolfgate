@@ -9,7 +9,7 @@ namespace Content.Server._WG.MentorHelp;
 /// Copies Mentor Help ticket lines to the mentors' Discord channel through <c>wg.mentor.discord_webhook</c>. One way,
 /// no pings; the asker appears by character name only.
 /// </summary>
-public sealed class WGMentorHelpDiscordSystem : EntitySystem
+public sealed partial class WGMentorHelpDiscordSystem : EntitySystem
 {
     private const int MaxContentLength = 2000;
 

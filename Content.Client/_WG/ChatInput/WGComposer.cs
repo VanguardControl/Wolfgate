@@ -15,7 +15,7 @@ namespace Content.Client._WG.ChatInput;
 /// A multi-line message editor: emphasis buttons over the text, an optional preview under it, a letters-left counter
 /// and Send. Ctrl+Enter sends and Shift+Enter starts a new line; with <see cref="EnterSends"/>, Enter sends too.
 /// </summary>
-public sealed class WGComposer : Control
+public sealed partial class WGComposer : Control
 {
     [Dependency] private IInputManager _input = default!;
 
@@ -111,7 +111,7 @@ public sealed class WGComposer : Control
     }
 
     /// <summary>How many letters of the text count against <see cref="MaxLength"/>; null counts them all.</summary>
-    public Func<string, int>? Measure
+    public Func<string, int>? CountLetters
     {
         get => _measure;
         set

@@ -13,7 +13,7 @@ namespace Content.Server._WG.Mentors;
 /// Marks the body an on-duty mentor is controlling, not a ghost, with their tier and crown setting; takes the mark off
 /// when they go off duty, leave the body or stop being a mentor.
 /// </summary>
-public sealed class WGMentorMarkTagSystem : EntitySystem
+public sealed partial class WGMentorMarkTagSystem : EntitySystem
 {
     private static readonly TimeSpan RefreshInterval = TimeSpan.FromSeconds(2);
 

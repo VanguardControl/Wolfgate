@@ -218,7 +218,7 @@ public sealed partial class WGChatComposeWindow : DefaultWindow
         _text.TextRope = new Rope.Leaf(text ?? string.Empty);
 
         // The composer counts and previews the message the text makes on its channel, without a prefix.
-        _composer.Measure = typed =>
+        _composer.CountLetters = typed =>
         {
             EffectiveChannel(typed, out var body, out _, out _);
             return body.Length;

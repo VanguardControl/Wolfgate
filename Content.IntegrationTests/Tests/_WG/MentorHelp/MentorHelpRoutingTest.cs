@@ -86,7 +86,7 @@ public sealed class MentorHelpRoutingTest
         await server.WaitPost(() =>
         {
             var map = entities.System<SharedMapSystem>().CreateMap(out var mapId);
-            var body = entities.SpawnEntity("CrateGenericSteel", new MapCoordinates(0, 0, mapId));
+            var body = entities.Spawn("CrateGenericSteel", new MapCoordinates(0, 0, mapId));
             players.SetAttachedEntity(inRound, body);
             help.End(asker);
             server.ResolveDependency<Robust.Shared.Configuration.IConfigurationManager>().SetCVar(MentorHelpCVars.TicketCooldown, 0);
@@ -185,7 +185,7 @@ public sealed class MentorHelpRoutingTest
         await server.WaitPost(() =>
         {
             entities.System<SharedMapSystem>().CreateMap(out var mapId);
-            body = entities.SpawnEntity("CrateGenericSteel", new MapCoordinates(0, 0, mapId));
+            body = entities.Spawn("CrateGenericSteel", new MapCoordinates(0, 0, mapId));
             players.SetAttachedEntity(mentor, body);
         });
         await WaitClient(false, "The ticket stayed after the mentor entered the round.");

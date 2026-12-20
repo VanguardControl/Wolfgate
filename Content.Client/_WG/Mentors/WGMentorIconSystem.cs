@@ -11,7 +11,7 @@ namespace Content.Client._WG.Mentors;
 /// Draws the tier's crown plate over an on-duty mentor's head for a player who turned Mentor icons on, unless the
 /// mentor turned their crown off.
 /// </summary>
-public sealed class WGMentorIconSystem : EntitySystem
+public sealed partial class WGMentorIconSystem : EntitySystem
 {
     [Dependency] private IConfigurationManager _cfg = default!;
     [Dependency] private IPrototypeManager _prototypes = default!;

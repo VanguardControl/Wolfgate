@@ -6,7 +6,7 @@ namespace Content.Server._WG.Mentors.Commands;
 
 /// <summary><c>msay &lt;text&gt;</c>: mentor chat. Who may use it is checked when the message is sent.</summary>
 [AnyCommand]
-public sealed class MentorSayCommand : LocalizedCommands
+public sealed partial class MentorSayCommand : LocalizedCommands
 {
     [Dependency] private IChatManager _chat = default!;
 

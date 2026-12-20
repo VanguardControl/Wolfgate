@@ -5,7 +5,7 @@ using Robust.Client.UserInterface.Controls;
 namespace Content.Client._WG.MentorHelp;
 
 /// <summary>The line above a player's ahelp: how many mentors are on duty, and a button to ask one.</summary>
-public sealed class MentorHelpAHelpHeader : BoxContainer
+public sealed partial class MentorHelpAHelpHeader : BoxContainer
 {
     [Dependency] private IEntityManager _entities = default!;
     [Dependency] private IUserInterfaceManager _ui = default!;

@@ -10,7 +10,7 @@ namespace Content.Server._WG.MentorHelp;
 /// Keeps the stored tickets tidy: closes rows a shutdown or crash left open, and clears transcripts older than
 /// <c>wg.mentor.transcript_days</c>. Runs once at startup and again at each round's end.
 /// </summary>
-public sealed class WGMentorHelpRetentionSystem : EntitySystem
+public sealed partial class WGMentorHelpRetentionSystem : EntitySystem
 {
     [Dependency] private IConfigurationManager _cfg = default!;
     [Dependency] private IServerDbManager _db = default!;
@@ -22,7 +22,7 @@ public sealed class WGMentorHelpRetentionSystem : EntitySystem
     public override void Initialize()
     {
         base.Initialize();
-        SubscribeLocalEvent<RoundRestartCleanupEvent>(_ => SweepAsync(null));
+        SubscribeLocalEvent<RoundRestartCleanupEvent>(ev => _ = SweepAsync(null));
         _ = SweepAsync(DateTime.UtcNow);
     }
 
