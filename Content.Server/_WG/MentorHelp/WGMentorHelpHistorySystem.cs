@@ -2,9 +2,9 @@ using System.Linq;
 using System.Text.RegularExpressions;
 using System.Threading.Tasks;
 using Content.Server._WG.Mentors;
-using Content.Server.Administration;
 using Content.Server.Database;
 using Content.Shared._WG.MentorHelp;
+using Robust.Server.Player;
 using Robust.Shared.Enums;
 using Robust.Shared.Network;
 using Robust.Shared.Player;
@@ -23,7 +23,7 @@ public sealed partial class WGMentorHelpHistorySystem : EntitySystem
 {
     [Dependency] private IServerDbManager _db = default!;
     [Dependency] private WGMentorHelpSystem _help = default!;
-    [Dependency] private IPlayerLocator _locator = default!;
+    [Dependency] private IPlayerManager _players = default!;
     [Dependency] private WGMentorSystem _mentors = default!;
 
     /// <summary>What a username can look like; anything else isn't looked up as one.</summary>
@@ -130,8 +130,8 @@ public sealed partial class WGMentorHelpHistorySystem : EntitySystem
                 if (search.Length >= MentorHelpHistoryLimits.MinTextSearch)
                     query.Text = lower;
 
-                if (UsernamePattern.IsMatch(search) && await _locator.LookupIdByNameAsync(search) is { } located)
-                    query.User = located.UserId.UserId;
+                if (UsernamePattern.IsMatch(search))
+                    query.User = await FindUserAsync(search);
             }
 
             // "#" and nothing usable after it finds nothing, rather than everything.
@@ -170,6 +170,18 @@ public sealed partial class WGMentorHelpHistorySystem : EntitySystem
             .ToList();
 
         return new MentorHelpHistoryPage(rows, more);
+    }
+
+    /// <summary>
+    /// A player by username, connected or in our database. The player locator also asks the login server for names it
+    /// doesn't know, which would make every word search wait on it.
+    /// </summary>
+    private async Task<Guid?> FindUserAsync(string name)
+    {
+        if (_players.TryGetSessionByUsername(name, out var session))
+            return session.UserId.UserId;
+
+        return (await _db.GetPlayerRecordByUserName(name))?.UserId.UserId;
     }
 
     /// <summary>

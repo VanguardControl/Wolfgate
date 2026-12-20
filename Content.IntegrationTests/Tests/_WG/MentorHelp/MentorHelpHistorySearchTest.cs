@@ -47,6 +47,7 @@ public sealed class MentorHelpHistorySearchTest
         var secondWord = await Ids(pair, history, second, word);
         var firstAll = await Search(pair, history, first, "");
         var firstByName = await Ids(pair, history, first, "cass dune");
+        var staffByMentor = await Ids(pair, history, staff, first.Name);
         var staffShort = await Ids(pair, history, staff, word[..2]);
         var staffThree = await Ids(pair, history, staff, word[..3]);
 
@@ -61,6 +62,7 @@ public sealed class MentorHelpHistorySearchTest
                 "A Mentor isn't told who asked a spoiler-safe question.");
             Assert.That(firstAll.Rows.Single(r => r.Id == firsts).AskerUsername, Is.Null, "Mentors never get usernames.");
             Assert.That(firstByName, Has.No.Member(secret), "Nor can they find it by the asker's name.");
+            Assert.That(staffByMentor, Has.Member(firsts).And.No.Member(seconds), "Staff find a Mentor's tickets by username.");
             Assert.That(staffShort, Has.No.Member(firsts).And.No.Member(seconds), "Two letters aren't searched for in the messages.");
             Assert.That(staffThree, Has.Member(firsts).And.Member(seconds), "Three letters are.");
         });
