@@ -2,7 +2,7 @@
 
 ## Foreword
 
-*Wolfgate is a derivative of **Monolith**, and our ruleset is based on theirs.*
+*Wolfgate began from the code of **Monolith**, and our ruleset is based on theirs.*
 
 Servers are often a diluted mess of rules and restrictions that hinder players' creative abilities and freedom to craft their own experiences.
 
