@@ -49,7 +49,7 @@ public enum MentorHelpOpenResult : byte
 /// change is written to the database in the background. Names follow D6: the asker sees responders only as "Mentor",
 /// responders see the asker only by character name, staff see both.
 /// </summary>
-public sealed class WGMentorHelpSystem : EntitySystem
+public sealed partial class WGMentorHelpSystem : EntitySystem
 {
     [Dependency] private IAdminLogManager _adminLog = default!;
     [Dependency] private IAdminManager _admin = default!;
