@@ -38,8 +38,12 @@ public static class SharedSymphony
     /// Version 26 added mentors: wolfgate_mentor and wolfgate_mentor_application, which the panel reads, /symphony/mentors
     /// (the roster, and grant, revoke, tier and restore), /symphony/mentors/refresh, /symphony/mentors/application (approve
     /// or deny) and /symphony/mentors/leaderboard.
+    /// Version 27 added the
+    /// guidebook: /symphony/guidebook/stats, /symphony/guidebook/ratings and
+    /// /symphony/guidebook/misses, the guidebook category and guide_page in feedback reports, and the guidebook edit
+    /// endpoints.
     /// </summary>
-    public const int ModuleVersion = 26;
+    public const int ModuleVersion = 27;
 
     /// <summary>
     /// Key of the one-time Discord link URL in a whitelist refusal's structured properties.
