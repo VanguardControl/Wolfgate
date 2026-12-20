@@ -35,7 +35,7 @@ public sealed class PreyTest
     /// </summary>
     private static EntityUid Downed(IEntityManager entMan, EntityCoordinates at)
     {
-        var human = entMan.SpawnEntity("MobHuman", at);
+        var human = entMan.SpawnAttachedTo("MobHuman", at);
         var damage = new DamageSpecifier { DamageDict = { ["Asphyxiation"] = FixedPoint2.New(130) } };
         entMan.System<DamageableSystem>().TryChangeDamage(human, damage, ignoreResistances: true);
         Assert.That(entMan.System<NumobSystem>().IsDowned(human), Is.True, "the test's human isn't down.");
@@ -124,6 +124,43 @@ public sealed class PreyTest
                 Assert.That(LimbsTest.Total(pair, body), Is.GreaterThan(hurtBefore), "its bite did nothing.");
                 Assert.That(entMan.GetComponent<WGRemadeHeldComponent>(body).HelplessUntil, Is.GreaterThan(server.ResolveDependency<IGameTiming>().CurTime),
                     "the body it eats isn't marked for the swarm.");
+            });
+        });
+        await pair.CleanReturnAsync();
+    }
+
+    /// <summary>
+    /// A Remade standing on the body it finds takes it. Nothing can stand nearer, and asking the lookup for what is
+    /// within no distance at all faults.
+    /// </summary>
+    [Test]
+    public async Task ARemadeOnTopOfTheBodyTakesIt()
+    {
+        await using var pair = await PoolManager.GetServerClient();
+        var server = pair.Server;
+        var entMan = server.EntMan;
+        var map = await pair.CreateTestMap();
+        EntityUid body = default;
+        WGRemadeTakesPreyComponent comp = default!;
+
+        await NumobTestKit.StayAwake(pair, async () =>
+        {
+            await server.WaitAssertion(() =>
+            {
+                NumobTestKit.Floor(pair, map, 30, 8);
+                var slasher = NumobTestKit.Mob(entMan, Slasher, NumobTestKit.Tile(map, 5, 2), awake: true);
+                body = Downed(entMan, NumobTestKit.Tile(map, 5, 2));
+                // Somewhere to take the body, so it weighs dragging it and looks for a nearer one to leave it to.
+                var den = NumobTestKit.Mob(entMan, Slasher, NumobTestKit.Tile(map, 26, 4), awake: true);
+                entMan.GetComponent<WGRemadeTakesPreyComponent>(den).NextCheck = TimeSpan.FromHours(1);
+                comp = entMan.GetComponent<WGRemadeTakesPreyComponent>(slasher);
+                comp.NextCheck = TimeSpan.Zero;
+            });
+
+            await pair.RunSeconds(1.5f);
+            await server.WaitAssertion(() =>
+            {
+                Assert.That(comp.Prey, Is.EqualTo(body), "standing on someone down, it took no notice of them.");
             });
         });
         await pair.CleanReturnAsync();
@@ -250,10 +287,10 @@ public sealed class PreyTest
         {
             // Someone to keep the deck awake, out of the way.
             LimbsTest.SpawnCrewman(pair, NumobTestKit.Tile(map, 16, 8));
-            slasher = entMan.SpawnEntity(Slasher, NumobTestKit.Tile(map, 3, 2));
+            slasher = entMan.SpawnAttachedTo(Slasher, NumobTestKit.Tile(map, 3, 2));
             body = Downed(entMan, NumobTestKit.Tile(map, 5, 2));
-            den = entMan.SpawnEntity(Slasher, NumobTestKit.Tile(map, 30, 2));
-            entMan.SpawnEntity(Slasher, NumobTestKit.Tile(map, 31, 2));
+            den = entMan.SpawnAttachedTo(Slasher, NumobTestKit.Tile(map, 30, 2));
+            entMan.SpawnAttachedTo(Slasher, NumobTestKit.Tile(map, 31, 2));
             // The others stay where they are: only the one beside the body thinks.
             foreach (var other in new[] { den })
             {
