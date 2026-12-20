@@ -121,9 +121,10 @@ LEAD = re.compile(r"(?:(?:^|\s)(?://+|#+|<!--|/\*+|\*|;|--)|[,;>])\s*$")
 # WOLFGATE right after a comment opener (or an old "End WOLFGATE"), so a remainder that doesn't parse is broken.
 AFTER_OPENER = re.compile(r"(?:^|\s)(?://+|#+|<!--|/\*+)\s*(?:(?i:end|start)\s+)?$")
 
-# An SPDX header; only the first lines of a file count as its header.
+# An SPDX header: one in the first lines of a file, or further down if only comments and blank lines come before it.
 SPDX = re.compile(r"SPDX-License-Identifier:\s*(.+?)\s*(?:-->|\*/)?\s*$")
 SPDX_HEADER_LINES = 40
+COMMENT_LINE = re.compile(r"\s*(?://|#|/\*|\*|<!--|-->|SPDX-|$)")
 SPDX_ID = re.compile(r"[A-Za-z0-9.+-]+")
 
 REPORT_LIMIT = 20
@@ -500,13 +501,29 @@ class Modules:
         ids = {}
         for record in out.split("\n"):
             parts = record.split("\0")
-            if len(parts) < 3 or not parts[1].isdigit() or int(parts[1]) > SPDX_HEADER_LINES:
+            if len(parts) < 3 or not parts[1].isdigit():
                 continue
             match = SPDX.search(parts[2].rstrip("\r"))
             if match:
                 path = parts[0].split(":", 1)[1] if parts[0].startswith(f"{ref}:") else parts[0]
+                number = int(parts[1])
+                if number > SPDX_HEADER_LINES and not Modules.in_header(ref, path, number):
+                    continue
                 ids.setdefault(path, set()).update(SPDX_ID.findall(match[1]))
         return ids
+
+    @staticmethod
+    def in_header(ref, path, number):
+        """Whether only comments and blank lines come before line number of path in ref."""
+        text = finish(git("show", f"{ref}:{path}")).decode("utf-8-sig", "replace")
+        return all(COMMENT_LINE.match(line) for line in text.split("\n")[:number - 1])
+
+    @staticmethod
+    def renames(base):
+        """(old path, new path) for every file renamed since base."""
+        out = finish(git("diff", "--name-status", "-z", "-M", "--diff-filter=R", f"{base}...HEAD")).decode("utf-8")
+        fields = out.split("\0")
+        return list(zip(fields[1::3], fields[2::3]))
 
     def license_of(self, path, headers=()):
         """The name of the first listed license path falls under, or None; headers are SPDX id maps to consult."""
@@ -770,7 +787,12 @@ class Modules:
         changed = finish(git("diff", "--name-only", "-z", "--no-renames", "--diff-filter=d", f"{base}...HEAD"))
         merge_base = finish(git("merge-base", base, "HEAD")).decode("utf-8").strip()
         # A file is licensed if its header names the license at HEAD or at the merge base.
-        headers = (self.spdx_ids("HEAD"), self.spdx_ids(merge_base))
+        old_headers = self.spdx_ids(merge_base)
+        # A renamed file keeps the license its header named under the old path.
+        for old, new in self.renames(base):
+            if old in old_headers:
+                old_headers.setdefault(new, set()).update(old_headers[old])
+        headers = (self.spdx_ids("HEAD"), old_headers)
         entries = {}
         for path in changed.decode("utf-8").split("\0"):
             if (not path or in_wg(path) or path in PR_EXEMPT_FILES or path.startswith(PR_EXEMPT_PREFIXES)

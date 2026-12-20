@@ -36,10 +36,10 @@ Database migrations stay in `Content.Server.Database/Migrations` and are named `
 
 Any edit to a file outside `_WG` is non-modular. In a file under the Starlight License or MPL-2.0 it must be marked
 with the module it serves; the marker shows which lines are Wolfgate's. Elsewhere a marker is optional. Starlight
-files are the code in `_Starlight` and `_FarHorizons` folders; MPL-2.0 files have an `MPL-2.0` SPDX header or are
-listed in `Tools/_WG/Ci/mpl-2.0.txt`. `licenses` in `Tools/_WG/Ci/modules.yml` holds the full rule; a newly ported
-Starlight or MPL-2.0 folder is added to its `paths`, and a moved MPL-2.0 file keeps its entry under the new path. A
-marker takes one of these forms:
+files are the code in `_Starlight`, `_StarLight` and `_FarHorizons` folders; MPL-2.0 files have an `MPL-2.0` SPDX
+header or are listed in `Tools/_WG/Ci/mpl-2.0.txt`. `licenses` in `Tools/_WG/Ci/modules.yml` holds the full rule; a
+newly ported Starlight or MPL-2.0 folder is added to its `paths`, and a moved MPL-2.0 file keeps its entry under the
+new path. A marker takes one of these forms:
 
 - A single line: `// WOLFGATE(Traders): reason` at the end of the line or on the line above. The reason may be
   left out (`// WOLFGATE(Traders)`) only where the module makes it obvious, such as a `using` line; the

@@ -113,6 +113,44 @@ class PrCheck(unittest.TestCase):
         self.commit({"Content.Server/Headed/Head.cs": text})
         self.assert_fails("Content.Server/Headed/Head.cs:1 (MPL-2.0;")
 
+    def add_to_main(self, files):
+        """Commits new files to main and brings the pr branch up to it."""
+        self.git("checkout", "-q", "main")
+        self.write(files)
+        self.git("add", "-A")
+        self.git("-c", "user.name=t", "-c", "user.email=t@t", "commit", "-q", "-m", "add")
+        self.git("checkout", "-q", "pr")
+        self.git("merge", "-q", "--ff-only", "main")
+
+    def test_header_after_many_comment_lines_counts(self):
+        files = {number: (f"Content.Server/Headed/Long{number}.cs",
+                          "// Copyright\n" * (number - 1) + "// SPDX-License-Identifier: MPL-2.0\n\nclass Long\n{\n"
+                          "    int a;\n}\n") for number in (40, 41, 60)}
+        self.add_to_main(dict(files.values()))
+        for number, (path, text) in files.items():
+            with self.subTest(line=number):
+                self.commit({path: text.replace("    int a;\n", "    int a;\n" + ADDED)})
+                self.assert_fails(f"{path}:{number + 5} (MPL-2.0;")
+
+    def test_identifier_below_code_is_not_a_header(self):
+        path = "Content.Server/Ordinary/Late.cs"
+        text = "class Late\n{\n" + "    // filler\n" * 45 + "    // SPDX-License-Identifier: MPL-2.0\n    int a;\n}\n"
+        self.add_to_main({path: text})
+        self.commit({path: text.replace("    int a;\n", "    int a;\n" + ADDED)})
+        self.assert_passes()
+
+    def rename_head(self, text):
+        self.git("mv", "Content.Server/Headed/Head.cs", "Content.Server/Headed/Moved.cs")
+        self.commit({"Content.Server/Headed/Moved.cs": text})
+
+    def test_rename_keeping_the_header_needs_a_marker(self):
+        self.rename_head(BASE["Content.Server/Headed/Head.cs"])
+        self.assert_fails("Content.Server/Headed/Moved.cs:1 (MPL-2.0;")
+
+    def test_rename_removing_the_header_needs_a_marker(self):
+        self.rename_head(BASE["Content.Server/Headed/Head.cs"].replace("// SPDX-License-Identifier: MPL-2.0\n", ""))
+        self.assert_fails("Content.Server/Headed/Moved.cs:")
+
     def test_marked_edits_pass(self):
         for path in ("Content.Server/_Starlight/Star.cs", "Content.Server/Listed/Mpl.cs",
                      "Content.Server/Headed/Head.cs"):
