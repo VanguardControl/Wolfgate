@@ -21,7 +21,7 @@ namespace Content.Server._WG.Mentors;
 /// The mentor roster: loads a connecting player's row, keeps active mentors and their duty in memory, tells each
 /// client its own status and everyone the on-duty count, and makes the roster changes staff and the panel ask for.
 /// </summary>
-public sealed class WGMentorSystem : EntitySystem
+public sealed partial class WGMentorSystem : EntitySystem
 {
     [Dependency] private IAdminLogManager _adminLog = default!;
     [Dependency] private IAdminManager _admin = default!;
