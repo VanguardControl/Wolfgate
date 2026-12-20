@@ -8,7 +8,7 @@ namespace Content.Server._WG.Mentors.Commands;
 
 /// <summary>How many mentors are on duty; mentors and staff also see who.</summary>
 [AnyCommand]
-public sealed class MentorWhoCommand : LocalizedEntityCommands
+public sealed partial class MentorWhoCommand : LocalizedEntityCommands
 {
     [Dependency] private IAdminManager _admin = default!;
     [Dependency] private WGMentorSystem _mentors = default!;

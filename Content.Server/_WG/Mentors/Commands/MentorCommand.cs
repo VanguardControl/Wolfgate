@@ -14,7 +14,7 @@ namespace Content.Server._WG.Mentors.Commands;
 /// <c>restore</c> for staff with the Moderator flag.
 /// </summary>
 [AnyCommand]
-public sealed class MentorCommand : LocalizedEntityCommands
+public sealed partial class MentorCommand : LocalizedEntityCommands
 {
     [Dependency] private IAdminManager _admin = default!;
     [Dependency] private IPlayerLocator _locator = default!;

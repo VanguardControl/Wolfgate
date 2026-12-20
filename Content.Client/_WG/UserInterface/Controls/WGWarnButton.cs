@@ -12,7 +12,7 @@ namespace Content.Client._WG.UserInterface.Controls;
 /// with <see cref="Warning"/>; a second press within <see cref="ResetTime"/> raises <see cref="OnConfirmed"/>. The
 /// label never changes, so it stays short however long the warning is.
 /// </summary>
-public sealed class WGWarnButton : Button
+public sealed partial class WGWarnButton : Button
 {
     [Dependency] private IGameTiming _timing = default!;
 
@@ -54,10 +54,10 @@ public sealed class WGWarnButton : Button
         _popup.OnPopupHide += () => _popupClosedFrame = _timing.CurFrame;
         OnButtonDown += _ => _holding = true;
         OnButtonUp += _ => _holding = false;
-        OnPressed += Pressed;
+        OnPressed += PressOrConfirm;
     }
 
-    private void Pressed(ButtonEventArgs args)
+    private void PressOrConfirm(ButtonEventArgs args)
     {
         if (_armedAt is not { } armedAt)
         {

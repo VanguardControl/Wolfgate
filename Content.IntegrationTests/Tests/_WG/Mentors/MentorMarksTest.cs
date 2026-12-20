@@ -31,8 +31,8 @@ public sealed class MentorMarksTest
         await server.WaitPost(() =>
         {
             entities.System<SharedMapSystem>().CreateMap(out var mapId);
-            body = entities.SpawnEntity("MobHuman", new MapCoordinates(0, 0, mapId));
-            ghost = entities.SpawnEntity("MobObserver", new MapCoordinates(2, 0, mapId));
+            body = entities.Spawn("MobHuman", new MapCoordinates(0, 0, mapId));
+            ghost = entities.Spawn("MobObserver", new MapCoordinates(2, 0, mapId));
             players.SetAttachedEntity(session, body);
         });
         await pair.RunTicksSync(5);

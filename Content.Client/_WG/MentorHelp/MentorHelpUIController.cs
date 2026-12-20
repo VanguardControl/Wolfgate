@@ -78,7 +78,6 @@ public sealed partial class MentorHelpUIController : UIController,
         _lastNotice = null;
         _window?.Close();
         // The systems are rebuilt on reconnect; a kept window belongs to the old session.
-        _closedWindow?.Dispose();
         _closedWindow = null;
     }
 
