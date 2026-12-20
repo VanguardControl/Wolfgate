@@ -20,6 +20,11 @@ public sealed class MentorIconTag : IMarkupTagHandler
 
     public bool TryCreateControl(MarkupNode node, [NotNullWhen(true)] out Control? control)
     {
+        control = null;
+        // A self-closing tag is an opening and a closing node, and the engine asks for a control for each.
+        if (node.Closing)
+            return false;
+
         var label = WGFontAwesome.Label(Icon, 10);
         label.FontColorOverride = ChatChannelExtensions.MentorColor;
         label.ToolTip = Loc.GetString("wg-mentor-chat-icon-tooltip");
