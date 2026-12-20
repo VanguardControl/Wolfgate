@@ -13193,3 +13193,38 @@ Entries:
   id: 100803
   time: '2026-12-19T17:55:54.0000000+00:00'
   url: https://github.com/VanguardControl/Wolfgate/pull/1209
+- author: ImogenOC
+  changes:
+    - type: Tweak
+      message: >-
+        Removed a short freeze every 10 seconds caused by the contract board,
+        and one caused by robotic arms over large piles.
+    - type: Tweak
+      message: Ships breaking apart in battle slow the server down a little less.
+  id: 100804
+  time: '2026-12-19T22:02:49.0000000+00:00'
+  url: https://github.com/VanguardControl/Wolfgate/pull/1204
+- author: ImogenOC
+  changes:
+    - type: Fix
+      message: >-
+        NPC ships and helm autopilots no longer misjudge where some hulls are
+        when they steer round them.
+    - type: Fix
+      message: >-
+        Remade travelling through the vents no longer wake up and attack from
+        inside their Monolith.
+  id: 100805
+  time: '2026-12-19T22:03:48.0000000+00:00'
+  url: https://github.com/VanguardControl/Wolfgate/pull/1219
+- author: ImogenOC
+  changes:
+    - type: Tweak
+      message: >-
+        The rules foreword and a lobby tip name Wolfgate where they named
+        Monolith.
+    - type: Remove
+      message: The Monolith tab is gone from the changelog window.
+  id: 100806
+  time: '2026-12-20T00:17:14.0000000+00:00'
+  url: https://github.com/VanguardControl/Wolfgate/pull/1237
