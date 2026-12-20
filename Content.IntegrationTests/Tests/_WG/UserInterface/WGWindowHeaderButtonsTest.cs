@@ -2,7 +2,6 @@
 using System.Collections.Generic;
 using System.Linq;
 using System.Numerics;
-using Content.Client._WG.Stylesheets;
 using Content.Client._WG.UserInterface.WindowHeader;
 using Content.Client.UserInterface.Controls;
 using Robust.Client.UserInterface;
@@ -16,6 +15,12 @@ namespace Content.IntegrationTests.Tests._WG.UserInterface;
 [TestOf(typeof(WGWindowHeaderButtons))]
 public sealed class WGWindowHeaderButtonsTest
 {
+    // Fixed numbers, not the constants the code applies: the strip's 2 px top and 3 px bottom lines plus a 2 px gap.
+    private const float ButtonHeight = 15;
+    private const float MinTop = 4;
+    private const float MinBottom = 5;
+    private const float Tolerance = 0.01f;
+
     [Test]
     public async Task HeaderButtonsFitTheStrip()
     {
@@ -50,12 +55,12 @@ public sealed class WGWindowHeaderButtonsTest
                     var bottom = header.Size.Y - (top + button.Size.Y);
                     Assert.Multiple(() =>
                     {
-                        Assert.That(button.Size.Y, Is.EqualTo(WGWindowHeaderButtons.ButtonSize).Within(0.01f),
+                        Assert.That(button.Size.Y, Is.EqualTo(ButtonHeight).Within(Tolerance),
                             $"{name}: header button height");
-                        Assert.That(top, Is.GreaterThanOrEqualTo(StyleWolfgate.HeaderInsetTop + 1),
-                            $"{name}: a header button reaches the strip's top line");
-                        Assert.That(bottom, Is.GreaterThanOrEqualTo(StyleWolfgate.HeaderInsetBottom + 1),
-                            $"{name}: a header button reaches the strip's bottom line");
+                        Assert.That(top, Is.GreaterThanOrEqualTo(MinTop - Tolerance),
+                            $"{name}: a header button is too close to the strip's top line");
+                        Assert.That(bottom, Is.GreaterThanOrEqualTo(MinBottom - Tolerance),
+                            $"{name}: a header button is too close to the strip's bottom line");
                     });
                 }
             }
