@@ -29,7 +29,7 @@ namespace Content.Server._WG.Mentors;
 /// hybrid), reviews by staff and Senior Mentors, withdrawing, resigning, reactivating, linking Discord, and the
 /// Staff Testing join and leave.
 /// </summary>
-public sealed class WGMentorApplicationSystem : EntitySystem
+public sealed partial class WGMentorApplicationSystem : EntitySystem
 {
     [Dependency] private IAdminLogManager _adminLog = default!;
     [Dependency] private IAdminManager _admin = default!;

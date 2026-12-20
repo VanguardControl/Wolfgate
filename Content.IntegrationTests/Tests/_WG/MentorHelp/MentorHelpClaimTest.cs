@@ -117,7 +117,7 @@ public sealed class MentorHelpClaimTest
             Assert.That(help.Claim(mentor, ticket.Id));
 
             entities.System<SharedMapSystem>().CreateMap(out var mapId);
-            var body = entities.SpawnEntity("CrateGenericSteel", new MapCoordinates(0, 0, mapId));
+            var body = entities.Spawn("CrateGenericSteel", new MapCoordinates(0, 0, mapId));
             players.SetAttachedEntity(mentor, body);
         });
 

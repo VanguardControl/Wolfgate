@@ -12,7 +12,7 @@ namespace Content.Server._WG.Mentors;
 /// The mentor leaderboard and My stats: counted from the ticket tables by period, cached five minutes per period,
 /// for mentors (their window), staff (the Mentors tab, with escalations and fallbacks) and the panel.
 /// </summary>
-public sealed class WGMentorBoardSystem : EntitySystem
+public sealed partial class WGMentorBoardSystem : EntitySystem
 {
     [Dependency] private IServerDbManager _db = default!;
     [Dependency] private WGMentorSystem _mentors = default!;

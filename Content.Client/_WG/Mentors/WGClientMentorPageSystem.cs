@@ -9,7 +9,7 @@ namespace Content.Client._WG.Mentors;
 /// The client side of becoming a mentor, the staff Mentors tab and the leaderboard: requests to the server and its
 /// answers as C# events for the windows.
 /// </summary>
-public sealed class WGClientMentorPageSystem : EntitySystem
+public sealed partial class WGClientMentorPageSystem : EntitySystem
 {
     [Dependency] private IConfigurationManager _cfg = default!;
     [Dependency] private IUriOpener _uri = default!;

@@ -23,7 +23,7 @@ namespace Content.Server._WG.MentorHelp;
 /// The canned answers mentors insert into replies: loaded once from the database, sent to responders, and edited by
 /// Senior Mentors and staff with Adminhelp.
 /// </summary>
-public sealed class WGMentorHelpCannedSystem : EntitySystem
+public sealed partial class WGMentorHelpCannedSystem : EntitySystem
 {
     private const int MaxTitle = 64;
     private const int MaxText = 1000;

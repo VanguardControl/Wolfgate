@@ -13,7 +13,7 @@ namespace Content.Server._WG.Mentors.Commands;
 
 /// <summary><c>mentorban &lt;player&gt; &lt;mentor|help&gt; &lt;minutes or 0&gt; &lt;reason&gt;</c>: a mentor ban or a Mentor Help mute.</summary>
 [AdminCommand(AdminFlags.Ban)]
-public sealed class MentorBanCommand : LocalizedEntityCommands
+public sealed partial class MentorBanCommand : LocalizedEntityCommands
 {
     [Dependency] private IBanManager _bans = default!;
     [Dependency] private IConfigurationManager _cfg = default!;

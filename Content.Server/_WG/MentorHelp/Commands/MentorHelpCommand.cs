@@ -8,7 +8,7 @@ namespace Content.Server._WG.MentorHelp.Commands;
 
 /// <summary><c>mhelp &lt;question&gt;</c>: opens a ticket, or adds to the player's open one.</summary>
 [AnyCommand]
-public sealed class MentorHelpCommand : LocalizedEntityCommands
+public sealed partial class MentorHelpCommand : LocalizedEntityCommands
 {
     [Dependency] private IConfigurationManager _cfg = default!;
     [Dependency] private WGMentorHelpSystem _mentorHelp = default!;

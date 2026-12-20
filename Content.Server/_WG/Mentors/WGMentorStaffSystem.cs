@@ -18,7 +18,7 @@ namespace Content.Server._WG.Mentors;
 /// one row's history at a time, pending applications, stored tickets and their transcripts, and the changes made from
 /// there.
 /// </summary>
-public sealed class WGMentorStaffSystem : EntitySystem
+public sealed partial class WGMentorStaffSystem : EntitySystem
 {
     [Dependency] private IAdminManager _admin = default!;
     [Dependency] private WGMentorApplicationSystem _applications = default!;
