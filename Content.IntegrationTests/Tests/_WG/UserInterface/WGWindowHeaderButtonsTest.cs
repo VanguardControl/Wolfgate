@@ -1,4 +1,5 @@
 #nullable enable
+using System.Collections.Generic;
 using System.Linq;
 using System.Numerics;
 using Content.Client._WG.Stylesheets;
@@ -62,6 +63,8 @@ public sealed class WGWindowHeaderButtonsTest
             fancy.Close();
             plain.Close();
         });
+
+        await pair.CleanReturnAsync();
     }
 
     private static TextureButton? FindCloseButton(Control root)
