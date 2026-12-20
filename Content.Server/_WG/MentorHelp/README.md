@@ -243,7 +243,7 @@ tinted with the other buttons.
   - messages gone with their ticket, tickets searched by player, mentor and date
 - [`Content.Shared.Database/LogType.cs`](../../../Content.Shared.Database/LogType.cs): Mentor Help ticket messages and state
 - [`Resources/keybinds.yml`](../../../Resources/keybinds.yml): Mentor Help on Shift+F1, beside the ahelp
-- [`Resources/Prototypes/_NF/Guidebook/nf14.yml`](../../../Resources/Prototypes/_NF/Guidebook/nf14.yml): getting help, Mentor Help and the Mentor Code of Conduct
+- [`Resources/Prototypes/Guidebook/newplayer.yml`](../../../Resources/Prototypes/Guidebook/newplayer.yml): getting help, Mentor Help and the Mentor Code of Conduct
 - [`Resources/ServerInfo/_Mono/Guidebook/Rules/Six_Ahelp.xml`](../../../Resources/ServerInfo/_Mono/Guidebook/Rules/Six_Ahelp.xml): Rule 6 points to Mentor Help
 
 <!-- WOLFGATE-GENERATED END -->
