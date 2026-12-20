@@ -22,7 +22,8 @@ for ethanol: the `Drunk` effect's `perUnitInBlood` holds the drunk timer at the 
 overdose one). Other upstream status effects from reagents (rainbows, muting, drowsiness, forced sleep) are held with
 `refresh: true` the same way, and `perUnitInBlood` on `GenericStatusEffect` scales the held time by the units left
 where a reagent's old length must stay (mute toxin, chloral hydrate, fentanyl); the recreational ones clear slower
-so they last as long as they used to.
+so they last as long as they used to. A profile marked `quiet` changes phase without a popup and never counts as a high of its family: the stimulant auto-injector's
+`WGCombatStabiliser` gives a light Crystal dose the heavy one's resistances for 200 seconds.
 `WGDependenceSystem` builds a per-family habit with tolerance and withdrawal, which only reaching the family's first tier ends; a meter above the withdrawal mark
 fades at a quarter of the rate, and five habit traits (stimulant, opioid, Halo, cannabis, nicotine) start a character dependent with a first fix in hand, a copied program stick for a neuroware host; cannabis and nicotine withdrawal stop at cravings. The client draws one overlay per family and tints incoming chat (`WGDrugChatSystem`) and changes world sounds (`WGDrugAudioSystem`);
 `WGDrugSpeechSystem` rushes stimulant speech and trails opioid speech off, and `WGNodSystem` makes a heavy opioid high
@@ -67,9 +68,9 @@ map, so it reaches them from a world whose comms are down and no jammer at the p
 puts a warrant out on the seller (`.Warrant`, through Drydock's `WGShipbreakerWarrantSystem`): it names them on the
 bounty board, the one place they are named, and pays the players who hurt them in person once they die. Each sale adds
 `warrant_share` of what it sold past the line, up to `warrant_cap`; the warrant outlasts the heat and goes with the
-body. Smuggling crates sold at open
-chutes share this heat, price cut and tip (`Share` and `Sold`, called by TradeGoods `WGTradeContrabandSystem`), so a
-seller can't work both at full price. `WGNarcoticStockSystem` adds up the narcotics aboard each deeded ship every 30 s
+body. Smuggling crates, fenced NPC freight and Rook's jobs share this heat. For these transactions, `Sold`
+applies the fraction of heat above the threshold to the credits earned before taking the warrant share.
+`WantedByCustoms` checks both the current heat tier and the live board entry that Customs funded. `WGNarcoticStockSystem` adds up the narcotics aboard each deeded ship every 30 s
 and, from `stock_signature` of street value up, puts a radar blip on its largest lot that every radar in reach sees. At
 a contraband pallet narcotics hand in for a point per `turn_in_value` of the street value they hold together
 (`WGNarcoticGoodsSystem.TurnIn`), with no flat reward, and the pallet takes every one it counted: seizing a stockpile
@@ -325,7 +326,7 @@ client partial of `WolfmedSyntheticHudOverlaySystem`. Sticks are in `Resources/P
 
 ### Guidebook
 
-- [`Resources/ServerInfo/_WG/WolfChem/Narcotics/Narcotics.xml`](../../../Resources/ServerInfo/_WG/WolfChem/Narcotics/Narcotics.xml)
+- [`Resources/ServerInfo/_WG/WolfChem/Narcotics/Narcotics.md`](../../../Resources/ServerInfo/_WG/WolfChem/Narcotics/Narcotics.md)
 
 ### Docs
 
@@ -402,9 +403,14 @@ client partial of `WolfmedSyntheticHudOverlaySystem`. Sticks are in `Resources/P
   - held while it is in the blood instead of piling up each tick
   - held at the units left, as long as it used to pile up to
   - drunkenness follows the units in the blood
+- [`Resources/Prototypes/_Mono/Recipes/Lathes/med_assembler.yml`](../../../Resources/Prototypes/_Mono/Recipes/Lathes/med_assembler.yml): was 10, what the pen now holds
 - [`Resources/Prototypes/_Mono/Recipes/Reactions/fentanyl.yml`](../../../Resources/Prototypes/_Mono/Recipes/Reactions/fentanyl.yml): under 25u it waits instead of eating the fentanyl for no crystal
 - [`Resources/Prototypes/_NF/Body/Organs/goblin_organs.yml`](../../../Resources/Prototypes/_NF/Body/Organs/goblin_organs.yml): at full rate the stomach cleared ethanol before it could make a goblin drunk
 - [`Resources/Prototypes/_NF/Entities/Objects/Specific/Hydroponics/leaves.yml`](../../../Resources/Prototypes/_NF/Entities/Objects/Specific/Hydroponics/leaves.yml): fits a baggie
+- [`Resources/Prototypes/_NF/Entities/Objects/Specific/Medical/hypospray.yml`](../../../Resources/Prototypes/_NF/Entities/Objects/Specific/Medical/hypospray.yml)
+  - the dose is smaller, and lasts about six minutes
+  - was 10, about 17 minutes at crystal's clearance
+  - the resistances 10 u of desoxyephedrine gave for its first 200 seconds
 - [`Resources/Prototypes/_NF/Loadouts/contractor_loadout_groups.yml`](../../../Resources/Prototypes/_NF/Loadouts/contractor_loadout_groups.yml): a synthetic's flask
 - [`Resources/Prototypes/_NF/Reagents/Consumables/Drink/drinks.yml`](../../../Resources/Prototypes/_NF/Reagents/Consumables/Drink/drinks.yml): was 0.25, 25 times what the blood clears, so it piled up for an hour
 - [`Resources/Prototypes/_Onyx/Reagents/Medicine/medicine.yml`](../../../Resources/Prototypes/_Onyx/Reagents/Medicine/medicine.yml)

@@ -28,15 +28,16 @@ using Robust.Shared.Network;
 
 namespace Content.IntegrationTests.Tests._WG.Xenonids;
 
-/// <summary>Playtest fixes: hive chat for ghosts, one xeno language, no spawn mute, monkey hosts, larva offers and the join action.</summary>
+/// <summary>Playtest fixes: hive chat for ghosts, the xenos' languages, no spawn mute, monkey hosts, larva offers and the join action.</summary>
 [TestFixture]
 public sealed class XenoHiveFixesTest
 {
     private const string Basic = "TauCetiBasic";
+    private const string Xeno = "Xeno";
 
-    /// <summary>Every caste, the lesser drone included, speaks and understands the crew's language and starts unmuted.</summary>
+    /// <summary>Every caste, the lesser drone included, speaks and understands the crew's language and Xeno, starts in the crew's and is unmuted.</summary>
     [Test]
-    public async Task XenosShareOneLanguageAndAreNotMuted()
+    public async Task XenosShareLanguagesAndAreNotMuted()
     {
         await using var pair = await PoolManager.GetServerClient();
         var server = pair.Server;
@@ -49,7 +50,7 @@ public sealed class XenoHiveFixesTest
         {
             foreach (var id in ids)
             {
-                spawned.Add((id, entities.SpawnEntity(id, map.GridCoords)));
+                spawned.Add((id, entities.SpawnAttachedTo(id, map.GridCoords)));
             }
         });
         await pair.RunTicksSync(5);
@@ -69,8 +70,8 @@ public sealed class XenoHiveFixesTest
             {
                 MakeSentientCommand.MakeSentient(uid, entities, true, true);
                 var speaker = entities.GetComponent<LanguageSpeakerComponent>(uid);
-                Assert.That(speaker.SpokenLanguages.Select(l => l.Id), Is.EquivalentTo(new[] { Basic }), $"{id} speaks the crew's language only.");
-                Assert.That(speaker.UnderstoodLanguages.Select(l => l.Id), Does.Contain(Basic), $"{id} understands the crew's language.");
+                Assert.That(speaker.SpokenLanguages.Select(l => l.Id), Is.EquivalentTo(new[] { Basic, Xeno }), $"{id} speaks the crew's language and its own.");
+                Assert.That(speaker.UnderstoodLanguages.Select(l => l.Id), Is.SupersetOf(new[] { Basic, Xeno }), $"{id} understands both.");
                 Assert.That(speaker.CurrentLanguage, Is.EqualTo(Basic), $"{id} speaks in it by default.");
                 Assert.That(entities.HasComponent<MutedComponent>(uid), Is.False, $"{id} must not spawn muted.");
             }
@@ -93,8 +94,8 @@ public sealed class XenoHiveFixesTest
         EntityUid parasite = default;
         await server.WaitPost(() =>
         {
-            host = entities.SpawnEntity("MobMonkey", map.GridCoords);
-            parasite = entities.SpawnEntity("CMXenoParasite", map.GridCoords);
+            host = entities.SpawnAttachedTo("MobMonkey", map.GridCoords);
+            parasite = entities.SpawnAttachedTo("CMXenoParasite", map.GridCoords);
         });
         await pair.RunTicksSync(5);
 
@@ -142,7 +143,7 @@ public sealed class XenoHiveFixesTest
         });
 
         EntityUid ghost = default;
-        await server.WaitPost(() => ghost = entities.SpawnEntity("MobObserver", map.GridCoords));
+        await server.WaitPost(() => ghost = entities.SpawnAttachedTo("MobObserver", map.GridCoords));
         await pair.RunTicksSync(5);
 
         await server.WaitAssertion(() =>
@@ -151,7 +152,7 @@ public sealed class XenoHiveFixesTest
         });
 
         EntityUid hive = default;
-        await server.WaitPost(() => hive = entities.SpawnEntity("CMXenoHive", MapCoordinates.Nullspace));
+        await server.WaitPost(() => hive = entities.Spawn("CMXenoHive", MapCoordinates.Nullspace));
         await pair.RunTicksSync(5);
 
         await server.WaitAssertion(() =>
@@ -160,7 +161,7 @@ public sealed class XenoHiveFixesTest
         });
 
         var lateGhost = default(EntityUid);
-        await server.WaitPost(() => lateGhost = entities.SpawnEntity("MobObserver", map.GridCoords));
+        await server.WaitPost(() => lateGhost = entities.SpawnAttachedTo("MobObserver", map.GridCoords));
         await pair.RunTicksSync(5);
 
         await server.WaitAssertion(() =>
@@ -207,11 +208,11 @@ public sealed class XenoHiveFixesTest
         EntityUid xeno = default;
         await server.WaitPost(() =>
         {
-            var hive = entities.SpawnEntity("CMXenoHive", MapCoordinates.Nullspace);
-            xeno = entities.SpawnEntity("CMXenoDrone", map.GridCoords);
+            var hive = entities.Spawn("CMXenoHive", MapCoordinates.Nullspace);
+            xeno = entities.SpawnAttachedTo("CMXenoDrone", map.GridCoords);
             hives.SetHive(xeno, hive);
 
-            var ghost = entities.SpawnEntity("MobObserver", map.GridCoords);
+            var ghost = entities.SpawnAttachedTo("MobObserver", map.GridCoords);
             var mind = minds.GetOrCreateMind(session.UserId);
             minds.TransferTo(mind, ghost);
         });
@@ -247,8 +248,8 @@ public sealed class XenoHiveFixesTest
         EntityUid parasite = default;
         await server.WaitPost(() =>
         {
-            host = entities.SpawnEntity("MobHuman", map.GridCoords);
-            parasite = entities.SpawnEntity("CMXenoParasite", map.GridCoords);
+            host = entities.SpawnAttachedTo("MobHuman", map.GridCoords);
+            parasite = entities.SpawnAttachedTo("CMXenoParasite", map.GridCoords);
         });
         await pair.RunTicksSync(5);
 
@@ -305,10 +306,10 @@ public sealed class XenoHiveFixesTest
         EntityUid node = default;
         await server.WaitPost(() =>
         {
-            var hive = entities.SpawnEntity("CMXenoHive", MapCoordinates.Nullspace);
-            queen = entities.SpawnEntity("CMXenoQueen", map.GridCoords);
+            var hive = entities.Spawn("CMXenoHive", MapCoordinates.Nullspace);
+            queen = entities.SpawnAttachedTo("CMXenoQueen", map.GridCoords);
             hives.SetHive(queen, hive);
-            node = entities.SpawnEntity("XenoWeedsSource", map.GridCoords);
+            node = entities.SpawnAttachedTo("XenoWeedsSource", map.GridCoords);
             hives.SetHive(node, hive);
             minds.TransferTo(minds.GetOrCreateMind(session.UserId), queen);
         });
@@ -361,13 +362,13 @@ public sealed class XenoHiveFixesTest
         EntityUid gunnery = default;
         await server.WaitPost(() =>
         {
-            var hive = entities.SpawnEntity("CMXenoHive", MapCoordinates.Nullspace);
-            queen = entities.SpawnEntity("CMXenoQueen", map.GridCoords);
-            drone = entities.SpawnEntity("CMXenoDrone", map.GridCoords);
+            var hive = entities.Spawn("CMXenoHive", MapCoordinates.Nullspace);
+            queen = entities.SpawnAttachedTo("CMXenoQueen", map.GridCoords);
+            drone = entities.SpawnAttachedTo("CMXenoDrone", map.GridCoords);
             hives.SetHive(queen, hive);
             hives.SetHive(drone, hive);
-            shuttle = entities.SpawnEntity("ComputerShuttle", map.GridCoords);
-            gunnery = entities.SpawnEntity("ComputerGunneryConsole", map.GridCoords);
+            shuttle = entities.SpawnAttachedTo("ComputerShuttle", map.GridCoords);
+            gunnery = entities.SpawnAttachedTo("ComputerGunneryConsole", map.GridCoords);
             foreach (var console in new[] { shuttle, gunnery })
             {
                 var power = entities.GetComponent<Content.Server.Power.Components.ApcPowerReceiverComponent>(console);

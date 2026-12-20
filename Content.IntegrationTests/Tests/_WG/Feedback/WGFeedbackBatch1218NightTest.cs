@@ -1,4 +1,5 @@
 #nullable enable
+using Content.Shared._WG.Guidebook.Markdown;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
@@ -41,8 +42,8 @@ public sealed class WGFeedbackBatch1218NightTest
 
         await server.WaitAssertion(() =>
         {
-            var user = em.SpawnEntity("MobHuman", new MapCoordinates(new Vector2(200f, 200f), map.MapId));
-            var held = em.SpawnEntity(pack, new MapCoordinates(new Vector2(200f, 200f), map.MapId));
+            var user = em.Spawn("MobHuman", new MapCoordinates(new Vector2(200f, 200f), map.MapId));
+            var held = em.Spawn(pack, new MapCoordinates(new Vector2(200f, 200f), map.MapId));
             Assert.That(server.System<Content.Shared.Hands.EntitySystems.SharedHandsSystem>().TryPickupAnyHand(user, held), Is.True);
 
             em.EventBus.RaiseLocalEvent(held, new ToggleJetpackEvent { Performer = user });
@@ -219,20 +220,23 @@ public sealed class WGFeedbackBatch1218NightTest
         await using var pair = await PoolManager.GetServerClient();
         var server = pair.Server;
         var resources = server.ResolveDependency<IResourceManager>();
-        var tag = new Regex(@"(?<!\\)\[(/?)(color|bold|italic|bolditalic|head|font|mono)\b([^\]]*)\]");
+        // Backslashes are read in pairs, so only an odd run of them before an opener escapes it. The page parser takes
+        // its own escapes out of a paragraph first; rich text then reads what is left the same way.
+        const string unescaped = @"(?<=(?<!\\)(?:\\\\)*)";
+        var pageEscape = new Regex(@"\\([<>\\\-="" nt])");
+        var tag = new Regex(unescaped + @"\[(/?)(color|bold|italic|bolditalic|head|font|mono)\b([^\]]*)\]");
 
         await server.WaitAssertion(() => Assert.Multiple(() =>
         {
-            var pages = resources.ContentFindFiles("/ServerInfo").Where(path => path.Extension == "xml").ToList();
+            var pages = resources.ContentFindFiles("/ServerInfo").Where(path => path.Extension is "xml" or "md").ToList();
             Assert.That(pages, Is.Not.Empty);
             foreach (var page in pages)
             {
-                using var reader = new StreamReader(resources.ContentFileRead(page));
-                var text = Regex.Replace(reader.ReadToEnd(), "<!--.*?-->", string.Empty, RegexOptions.Singleline);
-                foreach (var paragraph in Regex.Split(text, @"\n\s*\n|<[^>]+>|\n\s*- "))
+                var text = Regex.Replace(WGGuidePageSource.Read(resources, page), unescaped + "<!--.*?-->", string.Empty, RegexOptions.Singleline);
+                foreach (var paragraph in Regex.Split(text, @"\n\s*\n|" + unescaped + @"<[^>]+>|\n\s*- "))
                 {
                     var open = new Dictionary<string, int>();
-                    foreach (Match match in tag.Matches(paragraph))
+                    foreach (Match match in tag.Matches(pageEscape.Replace(paragraph, "$1")))
                     {
                         if (match.Groups[3].Value.TrimEnd().EndsWith('/'))
                             continue;
