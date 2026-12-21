@@ -184,7 +184,10 @@ public sealed partial class RadioSystem : EntitySystem
         //     ("channel", channelText), // Frontier: $"\\[{channel.LocalizedName}\\]"<channelText
         //     ("name", name),
         //     ("message", content));
-        var wrappedMessage = WrapRadioMessage(messageSource, channel, name, content, language, false); // Einstein Engines - Language
+        // WOLFGATE(Megaphone) START: preserve transformed speech style on radio messages
+        // var wrappedMessage = WrapRadioMessage(messageSource, channel, name, content, language, false); // Einstein Engines - Language
+        var wrappedMessage = WrapRadioMessage(messageSource, channel, name, content, language, false, evt.SpeechVerb);
+        // WOLFGATE END
 
         // most radios are relayed to chat, so lets parse the chat message beforehand
         // var chat = new ChatMessage(
@@ -202,7 +205,10 @@ public sealed partial class RadioSystem : EntitySystem
         var obfuscated = _language.ObfuscateSpeech(content, language);
         // WOLFGATE(ChatFormatting): emphasis delimiters convert to BBCode after obfuscation
         obfuscated = ChatSystem.ConvertCustomEmphasisToBBCode(obfuscated);
-        var obfuscatedWrapped = WrapRadioMessage(messageSource, channel, name, obfuscated, language, true);
+        // WOLFGATE(Megaphone) START: preserve transformed speech style when the listener doesn't understand
+        // var obfuscatedWrapped = WrapRadioMessage(messageSource, channel, name, obfuscated, language, true);
+        var obfuscatedWrapped = WrapRadioMessage(messageSource, channel, name, obfuscated, language, true, evt.SpeechVerb);
+        // WOLFGATE END
         var notUdsMsg = new ChatMessage(ChatChannel.Radio, obfuscated, obfuscatedWrapped, NetEntity.Invalid, null);
         var ev = new RadioReceiveEvent(messageSource, channel, msg, notUdsMsg, language, radioSource);
         // Einstein Engines - Language end
@@ -291,10 +297,15 @@ public sealed partial class RadioSystem : EntitySystem
         string name,
         string message,
         LanguagePrototype language,
-        bool obfuscated)
+        // WOLFGATE(Megaphone): carry the transformed speech style
+        bool obfuscated,
+        ProtoId<SpeechVerbPrototype>? speechVerb = null)
     {
         // TODO: code duplication with ChatSystem.WrapMessage
-        var speech = _chat.GetSpeechVerb(source, message);
+        // WOLFGATE(Megaphone) START: use the transformed speech style when supplied
+        // var speech = _chat.GetSpeechVerb(source, message);
+        var speech = _prototype.TryIndex(speechVerb, out var style) ? style : _chat.GetSpeechVerb(source, message);
+        // WOLFGATE END
         var languageColor = channel.Color;
 
         if (language.SpeechOverride.Color is { } colorOverride)

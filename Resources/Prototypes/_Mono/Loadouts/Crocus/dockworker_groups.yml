@@ -81,6 +81,7 @@
   maxLimit: 1
   loadouts:
   - CrocusDockworkerOuterClothing
+  - WGContractorClothingOuterCompositeSoftSuit # WOLFGATE(CompositeSoftSuit): composite suit loadout option
   - CrocusDockworkerOuterClothingWinterCoat
   # WOLFGATE(MeridianClothing) START: Meridian Rift clothing, written by Tools/_WG/MeridianClothing/port.py
   - WGMeridianLoadoutClothingSuitJacketQuartermaster

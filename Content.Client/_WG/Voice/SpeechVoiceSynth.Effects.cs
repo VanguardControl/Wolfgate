@@ -83,6 +83,58 @@ public sealed partial class SpeechVoiceSynth
         }
     }
 
+    /// <summary>
+    /// A horn: a 400 Hz to 4 kHz band, hard clipping that makes it louder and harsher, and a short slap echo.
+    /// An overloaded one also bit-crushes and rings.
+    /// </summary>
+    private static void Megaphone(Span<float> buffer, bool overloaded)
+    {
+        var peak = 0f;
+        foreach (var sample in buffer)
+        {
+            peak = MathF.Max(peak, MathF.Abs(sample));
+        }
+
+        if (peak <= 0f)
+            return;
+
+        var drive = overloaded ? 9f : 5f;
+        var clip = 1f / MathF.Tanh(drive);
+        var highPass = OnePole(400f);
+        var lowPass = OnePole(4000f);
+        var low = 0f;
+        var lowA = 0f;
+        var lowB = 0f;
+        var held = 0f;
+
+        for (var i = 0; i < buffer.Length; i++)
+        {
+            var x = buffer[i] / peak;
+            low += (x - low) * highPass;
+            x -= low;
+
+            lowA += (x - lowA) * lowPass;
+            lowB += (lowA - lowB) * lowPass;
+            x = MathF.Tanh(drive * lowB) * clip;
+
+            if (overloaded)
+            {
+                if (i % 3 == 0)
+                    held = MathF.Round(x * 8f) / 8f;
+
+                x = 0.6f * held + 0.4f * x * MathF.Sin(MathF.Tau * 60f * i / SampleRate);
+            }
+
+            buffer[i] = x;
+        }
+
+        var echo = (int) (0.06f * SampleRate);
+        for (var i = buffer.Length - 1; i >= echo; i--)
+        {
+            buffer[i] += 0.25f * buffer[i - echo];
+        }
+    }
+
     /// <summary>The smoothing factor of a one-pole filter with this corner frequency.</summary>
     private static float OnePole(float frequency)
     {

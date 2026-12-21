@@ -15,10 +15,14 @@ public sealed class SpeechVoiceRadioEvent : EntityEventArgs
     /// <summary>The talker's voice, sent along because a client only has the voices of characters it can see.</summary>
     public readonly SpeechVoice Voice;
 
-    public SpeechVoiceRadioEvent(NetEntity speaker, string message, SpeechVoice voice)
+    /// <summary>How hard a megaphone distorts this line: 0 none, 1 a megaphone, 2 an overloaded one.</summary>
+    public readonly byte Megaphone;
+
+    public SpeechVoiceRadioEvent(NetEntity speaker, string message, SpeechVoice voice, byte megaphone = 0)
     {
         Speaker = speaker;
         Message = message;
         Voice = voice;
+        Megaphone = megaphone;
     }
 }

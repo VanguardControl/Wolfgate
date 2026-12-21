@@ -1,0 +1,108 @@
+- type: entity
+  id: WGPrisonerBag
+  parent: BaseDeployFoldable
+  name: prisoner transport bag
+  description: A sealed transport bag with restraints and an independent air supply.
+  components:
+  - type: WGPrisonerBag
+  - type: Item
+    size: Small
+  - type: Sprite
+    drawdepth: SmallObjects
+    sprite: _WG/PrisonerBags/prisoner_bag.rsi
+    layers:
+    - state: bag
+      map: [ "unfoldedLayer" ]
+    - state: bag_folded
+      map: [ "foldedLayer" ]
+      visible: false
+    - state: paper
+      sprite: Objects/Specific/Medical/Morgue/bodybags.rsi
+      map: [ "enum.PaperLabelVisuals.Layer" ]
+  - type: Icon
+    sprite: _WG/PrisonerBags/prisoner_bag.rsi
+    state: bag_folded
+  - type: Clickable
+  - type: InteractionOutline
+  - type: MovedByPressure
+  - type: Physics
+    bodyType: Dynamic
+  - type: Transform
+    noRot: true
+  - type: Fixtures
+    fixtures:
+      fix1:
+        shape:
+          !type:PhysShapeAabb
+          bounds: "-0.25,-0.4,0.25,0.1"
+        density: 20
+        mask:
+        - ItemMask
+  - type: EntityStorage
+    capacity: 1
+    isCollidableWhenOpen: true
+    airtight: false
+    closeSound:
+      path: /Audio/_WG/PrisonerBags/bodybag_zip.ogg
+    openSound:
+      path: /Audio/_WG/PrisonerBags/bodybag_zip.ogg
+  - type: EntityStorageLayingDownOverride
+  - type: Lock
+    locked: false
+    unlockOnClick: false
+    lockTime: 10
+    breakOnAccessBreaker: false
+    lockingSound:
+      path: /Audio/_Goobstation/Items/handling/toolbelt_pickup.ogg
+  - type: PaperLabel
+    labelSlot:
+      insertVerbText: comp-paper-label-insert
+      ejectVerbText: comp-paper-label-eject
+      whitelist:
+        components:
+        - Paper
+      blacklist:
+        tags:
+        - Book
+  - type: Appearance
+  - type: GenericVisualizer
+    visuals:
+      enum.FoldedVisuals.State:
+        foldedLayer:
+          True: { visible: true }
+          False: { visible: false }
+        unfoldedLayer:
+          True: { visible: false }
+          False: { visible: true }
+      enum.WGPrisonerBagVisuals.State:
+        unfoldedLayer:
+          Folded: { state: bag }
+          Open: { state: bag_open }
+          Closed: { state: bag }
+          Cinched: { state: bag_cinched }
+      enum.PaperLabelVisuals.HasLabel:
+        enum.PaperLabelVisuals.Layer:
+          True: { visible: true }
+          False: { visible: false }
+      enum.PaperLabelVisuals.LabelType:
+        enum.PaperLabelVisuals.Layer:
+          Paper: { state: paper }
+          Bounty: { state: bounty }
+          CaptainsPaper: { state: captains_paper }
+          Invoice: { state: invoice }
+  - type: Pullable
+  - type: ItemSlots
+  - type: ContainerContainer
+    containers:
+      entity_storage: !type:Container
+      paper_label: !type:ContainerSlot
+  - type: StaticPrice
+    price: 250
+
+- type: entity
+  id: WGPrisonerBagFolded
+  parent: WGPrisonerBag
+  suffix: folded
+  components:
+  - type: Foldable
+    folded: true

@@ -5,6 +5,7 @@
     ClothingOuterHardsuitSpatio: 5
     ClothingShoesBootsMag: 15
     ClothingOuterEVASuitContractor: 10
+    WGClothingOuterCompositeSoftSuit: 10 # WOLFGATE(CompositeSoftSuit): stock the composite suit
     RadioHandheldNF: 15
     ClothingMaskGas: 10
     JetpackMiniFilled: 10
@@ -42,6 +43,7 @@
     ClothingOuterHardsuitSpatio: 4294967295 # Infinite
     ClothingShoesBootsMag: 4294967295 # Infinite
     ClothingOuterEVASuitContractor: 4294967295 # Infinite
+    WGClothingOuterCompositeSoftSuit: 4294967295 # WOLFGATE(CompositeSoftSuit): stock the composite suit
     RadioHandheldNF: 4294967295 # Infinite
     ClothingMaskGas: 4294967295 # Infinite
     JetpackMiniFilled: 4294967295 # Infinite

@@ -23,16 +23,21 @@ public sealed class SpeechVoiceSpokeEvent : EntityEventArgs
     /// <summary>The speaker's message sound, for a listener with voices off. The client doesn't know it otherwise.</summary>
     public readonly ProtoId<SpeechSoundsPrototype>? Sounds;
 
+    /// <summary>How hard a megaphone distorts this line: 0 none, 1 a megaphone, 2 an overloaded one.</summary>
+    public readonly byte Megaphone;
+
     public SpeechVoiceSpokeEvent(NetEntity source,
         string message,
         bool whisper,
         SpeechVoice? voice,
-        ProtoId<SpeechSoundsPrototype>? sounds = null)
+        ProtoId<SpeechSoundsPrototype>? sounds = null,
+        byte megaphone = 0)
     {
         Source = source;
         Message = message;
         Whisper = whisper;
         Voice = voice;
         Sounds = sounds;
+        Megaphone = megaphone;
     }
 }

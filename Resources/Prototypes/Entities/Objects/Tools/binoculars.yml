@@ -10,6 +10,8 @@
   - type: Item
     size: Normal
   - type: Wieldable
+  # WOLFGATE(Binoculars): widen the view while wielded
+  - type: WGBinocularZoom
   - type: UseDelay
     delay: 1.0
   - type: CursorOffsetRequiresWield

@@ -348,6 +348,8 @@
   loadouts:
   - ContractorClothingOuterSuitEmergency
   - ContractorClothingOuterHardsuitEVA
+  # WOLFGATE(CompositeSoftSuit): vagrant loadout option.
+  - WGContractorClothingOuterCompositeSoftSuit
   - ContractorClothingOuterHardsuitBasic
   - ContractorClothingOuterHardsuitVoidParamed
   ## Mono start

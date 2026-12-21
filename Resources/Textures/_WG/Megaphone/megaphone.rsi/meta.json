@@ -1,0 +1,22 @@
+{
+  "version": 1,
+  "license": "CC-BY-SA-3.0",
+  "copyright": "Taken from the Meridian Rift repository (tgstation lineage) at commit 57d4b184c296b8465ab7b8775af70af8909a5940; icons/obj/devices/voice.dmi and icons/mob/inhands/items/megaphone_lefthand.dmi, megaphone_righthand.dmi; Creative Commons 3.0 BY-SA per that repository README",
+  "size": {
+    "x": 32,
+    "y": 32
+  },
+  "states": [
+    {
+      "name": "icon"
+    },
+    {
+      "name": "inhand-left",
+      "directions": 4
+    },
+    {
+      "name": "inhand-right",
+      "directions": 4
+    }
+  ]
+}

@@ -262,6 +262,7 @@
   name: loadout-group-contractor-outerclothing
   loadouts:
   - WGAsfLoadoutGreatcoat
+  - WGContractorClothingOuterCompositeSoftSuit
   - WGAsfLoadoutParade
   - WGAsfLoadoutRobe
   - WGAsfLoadoutOuterCoatLab
@@ -275,6 +276,7 @@
   name: loadout-group-contractor-outerclothing
   loadouts:
   - WGAsfLoadoutOuterCoatLab
+  - WGContractorClothingOuterCompositeSoftSuit
   - WGAsfLoadoutExplorerLabcoat
   - WGAsfLoadoutHaori
   fallbacks:
@@ -285,6 +287,7 @@
   name: loadout-group-contractor-outerclothing
   loadouts:
   - MercenaryVestSlim
+  - WGContractorClothingOuterCompositeSoftSuit
   - MercenaryVestNormal
   - MercenaryClothingOuterArmorBPVestLight
   - MercenaryClothingOuterArmorBPVestMedium

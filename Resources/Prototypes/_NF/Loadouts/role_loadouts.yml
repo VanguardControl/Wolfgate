@@ -332,6 +332,7 @@
   id: JobPublicAffairsLiaison
   groups:
   - ContractorHead
+  - WGCompositeSoftSuitOuterClothing # WOLFGATE(CompositeSoftSuit): composite suit loadout option
   - PalNeck
   - PalJumpsuit
   - PalGloves
@@ -361,6 +362,7 @@
   #  - PrisonerHead
   #  - PrisonerNeck
   - PrisonerJumpsuit
+  - WGCompositeSoftSuitOuterClothing # WOLFGATE(CompositeSoftSuit): composite suit loadout option
   #  - PrisonerGloves
   #  - PrisonerBackpack
   #  - PrisonerShoes

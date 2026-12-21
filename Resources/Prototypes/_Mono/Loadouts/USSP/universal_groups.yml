@@ -53,6 +53,7 @@
   name: loadout-group-contractor-outerclothing
   loadouts:
   - USSPClothingL10
+  - WGContractorClothingOuterCompositeSoftSuit # WOLFGATE(CompositeSoftSuit): composite suit loadout option
   - TsfmcClothingOuterArmorBPVestLight
   - TsfmcClothingOuterArmorBPVestMedium
 #  subgroups:

@@ -1,0 +1,31 @@
+# Ported from Meridian Rift (tgstation lineage) code/game/objects/items/devices/megaphone.dm; see the module README.
+- type: speechVerb
+  id: WGMegaphone
+  name: wg-megaphone-verb-name
+  speechVerbStrings:
+  - wg-megaphone-verb-1
+  - wg-megaphone-verb-2
+  bold: true
+  fontSize: 16
+  priority: 10
+
+- type: speechVerb
+  id: WGMegaphoneEmagged
+  name: wg-megaphone-emagged-verb-name
+  speechVerbStrings:
+  - wg-megaphone-emagged-verb-1
+  - wg-megaphone-emagged-verb-2
+  bold: true
+  fontSize: 24
+  priority: 10
+
+- type: entity
+  parent: BaseItem
+  id: WGMegaphone
+  components:
+  - type: Item
+    size: Small
+  - type: Sprite
+    sprite: _WG/Megaphone/megaphone.rsi
+    state: icon
+  - type: WGMegaphone

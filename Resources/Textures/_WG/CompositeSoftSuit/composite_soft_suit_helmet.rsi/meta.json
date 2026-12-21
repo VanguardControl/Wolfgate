@@ -1,0 +1,25 @@
+{
+  "version": 1,
+  "license": "CC-BY-SA-3.0",
+  "copyright": "Helmet sprites by MacaroniCritter for Wolfgate",
+  "size": {
+    "x": 32,
+    "y": 32
+  },
+  "states": [
+    {
+      "name": "equipped-HELMET-1-c1",
+      "directions": 4
+    },
+    {
+      "name": "equipped-HELMET-3-c3",
+      "directions": 4
+    },
+    {
+      "name": "icon-1-c1"
+    },
+    {
+      "name": "icon-3-c3"
+    }
+  ]
+}

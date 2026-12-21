@@ -79,6 +79,7 @@
   id: JobServiceWorker
   groups:
   - GroupTankHarness
+  - WGCompositeSoftSuitOuterClothing # WOLFGATE(CompositeSoftSuit): composite suit loadout option
   - BartenderJumpsuit
   - CommonBackpack
   - Glasses
@@ -113,6 +114,7 @@
   id: JobLibrarian
   groups:
   - GroupTankHarness
+  - WGCompositeSoftSuitOuterClothing # WOLFGATE(CompositeSoftSuit): composite suit loadout option
   - LibrarianJumpsuit
   - CommonBackpack
   - Glasses
@@ -124,6 +126,7 @@
   id: JobLawyer
   groups:
   - GroupTankHarness
+  - WGCompositeSoftSuitOuterClothing # WOLFGATE(CompositeSoftSuit): composite suit loadout option
   - LawyerNeck
   - LawyerJumpsuit
   - CommonBackpack
@@ -312,6 +315,7 @@
   id: JobTechnicalAssistant
   groups:
   - GroupTankHarness
+  - WGCompositeSoftSuitOuterClothing # WOLFGATE(CompositeSoftSuit): composite suit loadout option
   - TechnicalAssistantJumpsuit
   - StationEngineerBackpack
   - SurvivalExtended
@@ -405,6 +409,7 @@
   id: JobResearchAssistant
   groups:
   - GroupTankHarness
+  - WGCompositeSoftSuitOuterClothing # WOLFGATE(CompositeSoftSuit): composite suit loadout option
   - ResearchAssistantJumpsuit
   - ScientistBackpack
   - Glasses
@@ -528,6 +533,7 @@
   id: JobMedicalIntern
   groups:
   - GroupTankHarness
+  - WGCompositeSoftSuitOuterClothing # WOLFGATE(CompositeSoftSuit): composite suit loadout option
   - MedicalInternJumpsuit
   - MedicalBackpack
   - Glasses
@@ -586,6 +592,7 @@
   id: JobZookeeper
   groups:
   - GroupTankHarness
+  - WGCompositeSoftSuitOuterClothing # WOLFGATE(CompositeSoftSuit): composite suit loadout option
   - CommonBackpack
   - Glasses
   - Survival
@@ -596,6 +603,7 @@
   id: JobReporter
   groups:
   - GroupTankHarness
+  - WGCompositeSoftSuitOuterClothing # WOLFGATE(CompositeSoftSuit): composite suit loadout option
   - ReporterJumpsuit
   - CommonBackpack
   - Glasses
@@ -607,6 +615,7 @@
   id: JobPsychologist
   groups:
   - GroupTankHarness
+  - WGCompositeSoftSuitOuterClothing # WOLFGATE(CompositeSoftSuit): composite suit loadout option
   - PsychologistJumpsuit
   - MedicalBackpack
   - Glasses
@@ -618,6 +627,7 @@
   id: JobBoxer
   groups:
   - GroupTankHarness
+  - WGCompositeSoftSuitOuterClothing # WOLFGATE(CompositeSoftSuit): composite suit loadout option
   - BoxerJumpsuit
   - BoxerGloves
   - CommonBackpack

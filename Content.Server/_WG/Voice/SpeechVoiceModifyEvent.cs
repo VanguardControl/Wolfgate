@@ -10,4 +10,7 @@ namespace Content.Server._WG.Voice;
 public record struct SpeechVoiceModifyEvent(SpeechVoice Voice)
 {
     public bool Changed;
+
+    /// <summary>Set to 1 to distort this line like a megaphone, or 2 for an overloaded one.</summary>
+    public byte Megaphone;
 }

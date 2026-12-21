@@ -1,0 +1,31 @@
+- type: entity
+  parent: BaseItem
+  id: WGBroom
+  name: wg-broom-name
+  description: wg-broom-description
+  components:
+  - type: Sprite
+    sprite: _WG/Cleaning/broom.png
+    state: broom
+  - type: Item
+    size: Normal
+    storedRotation: 90
+  - type: MeleeWeapon
+    damage:
+      types:
+        Blunt: 8
+    soundHit:
+      path: /Audio/Items/Weapons/thudswoosh.ogg
+    angle: 0
+    animation: WeaponArcThrust
+    wideAnimationRotation: -90
+  - type: Throwable
+    throwForce: 10
+    throwSpeed: 3
+    throwRange: 7
+  - type: WGBroom
+  - type: Damageable
+    damageContainer: Inorganic
+    damageModifierSet: Wood
+  - type: Flammable
+    alwaysCatchFire: true

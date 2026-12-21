@@ -19,6 +19,7 @@
   name: loadout-group-contractor-outerclothing
   loadouts:
   - ValetClothingOuterVestValet
+  - WGContractorClothingOuterCompositeSoftSuit # WOLFGATE(CompositeSoftSuit): composite suit loadout option
   # WOLFGATE(MeridianClothing) START: Meridian Rift clothing, written by Tools/_WG/MeridianClothing/port.py
   - WGMeridianLoadoutClothingSuitApronChef
   - WGMeridianLoadoutClothingSuitApronChefColorableApron

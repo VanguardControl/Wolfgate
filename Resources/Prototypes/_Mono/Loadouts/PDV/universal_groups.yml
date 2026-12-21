@@ -203,6 +203,7 @@
   minLimit: 1
   loadouts:
   - PDVClothingOuterArmorCV32
+  - WGContractorClothingOuterCompositeSoftSuit # WOLFGATE(CompositeSoftSuit): composite suit loadout option
   - PDVClothingOuterArmorCV53
   - PDVClothingOuterArmorBPVestLight
   - PDVClothingOuterArmorBPVestMedium
@@ -243,6 +244,7 @@
   minLimit: 1
   loadouts:
   - PDVClothingOuterArmorCV67
+  - WGContractorClothingOuterCompositeSoftSuit # WOLFGATE(CompositeSoftSuit): composite suit loadout option
   # WOLFGATE(RMCClothing) START: RMC-14 military clothing, written by Tools/_WG/RMCClothing/port.py
   - WGRMCLoadoutArmorUM5
   - WGRMCLoadoutArmorB80

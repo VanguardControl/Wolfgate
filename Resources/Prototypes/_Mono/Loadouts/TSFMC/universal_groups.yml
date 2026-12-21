@@ -824,6 +824,7 @@
   minLimit: 1
   loadouts:
   - TsfmcClothingOuterHardsuitM86
+  - WGContractorClothingOuterCompositeSoftSuit # WOLFGATE(CompositeSoftSuit): composite suit loadout option
   - TsfmcClothingOuterArmorBPVestLight
   - TsfmcClothingOuterArmorBPVestMedium
   - TsfmcClothingOuterArmorWintercoat
@@ -875,6 +876,7 @@
   minLimit: 1
   loadouts:
   - TsfmcClothingOuterHardsuitColonel
+  - WGContractorClothingOuterCompositeSoftSuit # WOLFGATE(CompositeSoftSuit): composite suit loadout option
   # WOLFGATE(RMCClothing) START: RMC-14 military clothing, written by Tools/_WG/RMCClothing/port.py
   - WGRMCLoadoutArmorM3CO
   - WGRMCLoadoutArmorM3Officer

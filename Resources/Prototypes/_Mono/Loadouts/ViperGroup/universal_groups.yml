@@ -40,6 +40,7 @@
   name: loadout-group-contractor-outerclothing
   loadouts:
   - ViperClothingOuterHardsuitViperWarlord
+  - WGContractorClothingOuterCompositeSoftSuit # WOLFGATE(CompositeSoftSuit): composite suit loadout option
   - MercenaryVestSlim
   - MercenaryVestNormal
   - MercenaryClothingOuterArmorBPVestLight

@@ -24,6 +24,7 @@
   minLimit: 0
   loadouts:
   - NFDetectiveClothingOuterArmorBasic
+  - WGContractorClothingOuterCompositeSoftSuit # WOLFGATE(CompositeSoftSuit): composite suit loadout option
   - NFDetectiveClothingOuterCoatDetectiveLoadout
   - NFDetectiveClothingOuterCoatDetectiveLoadoutGrey
   - NFDetectiveClothingOuterCoatTrench

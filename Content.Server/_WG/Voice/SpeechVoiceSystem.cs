@@ -151,7 +151,7 @@ public sealed partial class SpeechVoiceSystem : EntitySystem
         var sounds = CompOrNull<SpeechComponent>(ent)?.SpeechSounds;
         foreach (var (text, filter) in _groups)
         {
-            RaiseNetworkEvent(new SpeechVoiceSpokeEvent(source, text, args.IsWhisper, voice, sounds), filter);
+            RaiseNetworkEvent(new SpeechVoiceSpokeEvent(source, text, args.IsWhisper, voice, sounds, line.Megaphone), filter);
         }
     }
 
@@ -218,7 +218,7 @@ public sealed partial class SpeechVoiceSystem : EntitySystem
 
         foreach (var (text, filter) in _inEar)
         {
-            RaiseNetworkEvent(new SpeechVoiceRadioEvent(NetEntity.Invalid, text, voice), filter);
+            RaiseNetworkEvent(new SpeechVoiceRadioEvent(NetEntity.Invalid, text, voice, line.Megaphone), filter);
         }
     }
 
@@ -263,7 +263,7 @@ public sealed partial class SpeechVoiceSystem : EntitySystem
         var source = GetNetEntity(speaker);
         foreach (var (message, filter) in _groups)
         {
-            RaiseNetworkEvent(new SpeechVoiceRadioEvent(source, message, voice), filter);
+            RaiseNetworkEvent(new SpeechVoiceRadioEvent(source, message, voice, line.Megaphone), filter);
         }
     }
 
@@ -291,7 +291,7 @@ public sealed partial class SpeechVoiceSystem : EntitySystem
     {
         if (!line.VoiceResolved)
         {
-            line.Voice = Modified(speaker, MaskedVoice(speaker));
+            line.Voice = Modified(speaker, MaskedVoice(speaker), line);
             line.VoiceResolved = true;
         }
 
@@ -299,7 +299,7 @@ public sealed partial class SpeechVoiceSystem : EntitySystem
     }
 
     /// <summary>The voice after <see cref="SpeechVoiceModifyEvent"/>, or the given one when nothing changed it.</summary>
-    private SpeechVoice? Modified(EntityUid speaker, SpeechVoice? voice)
+    private SpeechVoice? Modified(EntityUid speaker, SpeechVoice? voice, Line line)
     {
         var current = voice;
         if (current == null)
@@ -312,6 +312,7 @@ public sealed partial class SpeechVoiceSystem : EntitySystem
 
         var ev = new SpeechVoiceModifyEvent(current.Clone());
         RaiseLocalEvent(speaker, ref ev);
+        line.Megaphone = ev.Megaphone;
         return ev.Changed ? ev.Voice.Clamped() : voice;
     }
 
@@ -372,6 +373,7 @@ public sealed partial class SpeechVoiceSystem : EntitySystem
     {
         public readonly HashSet<ICommonSession> Served = new();
         public SpeechVoice? Voice;
+        public byte Megaphone;
         public bool VoiceResolved;
     }
 

@@ -49,7 +49,8 @@ public sealed partial class SpeechVoiceSynth
     /// samples it wrote. Zero when it has no letters or digits.
     /// </summary>
     /// <param name="radio">Plays it as heard through a radio, on top of any filter.</param>
-    public int Render(string text, SpeechVoice voice, bool radio, SpeechVoiceBuffers buffers)
+    /// <param name="megaphone">0 for none, 1 to blare it through a megaphone, 2 through an overloaded one.</param>
+    public int Render(string text, SpeechVoice voice, bool radio, SpeechVoiceBuffers buffers, int megaphone = 0)
     {
         var blips = Blips(text);
         if (blips.Count == 0)
@@ -141,6 +142,10 @@ public sealed partial class SpeechVoiceSynth
 
         if (voice.FilterStrength > 0f)
             ApplyEffect(buffer, voice.Filter, voice.FilterStrength, buffers);
+
+        // Before the radio, so a megaphone line still gets the radio band-pass and hiss over the top.
+        if (megaphone > 0)
+            Megaphone(buffer, megaphone > 1);
 
         if (radio)
             Radio(buffer);

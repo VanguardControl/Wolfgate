@@ -145,7 +145,7 @@ public sealed partial class SpeechVoiceSystem : EntitySystem
         }
 
         var voice = ev.Voice ?? comp.Voice.Clone();
-        Queue(ev.Message, voice, source, ev.Whisper, false);
+        Queue(ev.Message, voice, source, ev.Whisper, false, ev.Megaphone);
     }
 
     /// <summary>The speaker's chatter sound in place of the voice, picked as upstream does.</summary>
@@ -199,7 +199,7 @@ public sealed partial class SpeechVoiceSystem : EntitySystem
                 return;
         }
 
-        Queue(ev.Message, ev.Voice, speaker, false, true);
+        Queue(ev.Message, ev.Voice, speaker, false, true, ev.Megaphone);
     }
 
     /// <summary>Deletes the audio entity, which frees its OpenAL source, before freeing the buffer it plays.</summary>
@@ -216,7 +216,7 @@ public sealed partial class SpeechVoiceSystem : EntitySystem
         stream.Dispose();
     }
 
-    private void Queue(string text, SpeechVoice voice, EntityUid? source, bool whisper, bool radio)
+    private void Queue(string text, SpeechVoice voice, EntityUid? source, bool whisper, bool radio, byte megaphone = 0)
     {
         // Turned all the way down, so don't spend the render.
         if (_volume <= 0f || !CanQueue(source, radio))
@@ -229,7 +229,7 @@ public sealed partial class SpeechVoiceSystem : EntitySystem
         {
             try
             {
-                return new SpeechVoiceSynth().Render(text, voice, radio, buffers);
+                return new SpeechVoiceSynth().Render(text, voice, radio, buffers, megaphone);
             }
             catch (Exception e)
             {

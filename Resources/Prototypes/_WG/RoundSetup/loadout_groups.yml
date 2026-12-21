@@ -74,6 +74,7 @@
   minLimit: 0
   loadouts:
   - StationEngineerOuterVest
+  - WGContractorClothingOuterCompositeSoftSuit
   - StationEngineerWintercoat
   - WGMeridianLoadoutClothingSuitJacketTailcoatEngineer
   - ContractorClothingOuterSuitEmergency
@@ -91,6 +92,7 @@
   minLimit: 0
   loadouts:
   - RegularLabCoat
+  - WGContractorClothingOuterCompositeSoftSuit
   - MedicalDoctorWintercoat
   - SeniorPhysicianLabCoat
   - WGMeridianLoadoutClothingSuitApronSurgical
@@ -130,6 +132,7 @@
   minLimit: 0
   loadouts:
   - AtmosphericTechnicianWintercoat
+  - WGContractorClothingOuterCompositeSoftSuit
   - WGMeridianLoadoutClothingSuitAtmosOveralls
   - WGMeridianLoadoutClothingSuitJacketTailcoatEngineer
   - WGMeridianLoadoutClothingSuitUtilityFireAtmosTechTailcoat
@@ -148,6 +151,7 @@
   minLimit: 0
   loadouts:
   - RegularLabCoat
+  - WGContractorClothingOuterCompositeSoftSuit
   - ChemistLabCoat
   - ChemistWintercoat
   - WGMeridianLoadoutClothingSuitApronSurgical
@@ -188,6 +192,7 @@
   minLimit: 0
   loadouts:
   - ParamedicWindbreaker
+  - WGContractorClothingOuterCompositeSoftSuit
   - ParamedicWintercoat
   - WGMeridianLoadoutClothingSuitApronSurgical
   - WGMeridianLoadoutClothingSuitHoodedWintercoatMedicalCoroner
@@ -226,6 +231,7 @@
   minLimit: 0
   loadouts:
   - SalvageSpecialistWintercoat
+  - WGContractorClothingOuterCompositeSoftSuit
   - WGMeridianLoadoutClothingSuitJacketQuartermaster
   - WGMeridianLoadoutClothingSuitJacketTailcoatBitrunner
   - WGMeridianLoadoutClothingSuitJacketTailcoatCargo
@@ -246,6 +252,7 @@
   minLimit: 0
   loadouts:
   - RegularLabCoat
+  - WGContractorClothingOuterCompositeSoftSuit
   - ScienceLabCoat
   - ScienceWintercoat
   - RoboticistLabCoat
@@ -266,6 +273,7 @@
   minLimit: 0
   loadouts:
   - CargoTechnicianWintercoat
+  - WGContractorClothingOuterCompositeSoftSuit
   - WGMeridianLoadoutClothingSuitJacketQuartermaster
   - WGMeridianLoadoutClothingSuitJacketTailcoatBitrunner
   - WGMeridianLoadoutClothingSuitJacketTailcoatCargo
@@ -286,6 +294,7 @@
   minLimit: 0
   loadouts:
   - BotanistApron
+  - WGContractorClothingOuterCompositeSoftSuit
   - BotanistWintercoat
   - WGMeridianLoadoutClothingSuitJacketTailcoatBotanist
   - ContractorClothingOuterSuitEmergency
@@ -303,6 +312,7 @@
   minLimit: 0
   loadouts:
   - ChefApron
+  - WGContractorClothingOuterCompositeSoftSuit
   - ChefJacket
   - ChefWintercoat
   - WGMeridianLoadoutClothingSuitApronChef
@@ -324,6 +334,7 @@
   minLimit: 0
   loadouts:
   - BartenderVest
+  - WGContractorClothingOuterCompositeSoftSuit
   - BartenderApron
   - BartenderWintercoat
   - WGMeridianLoadoutClothingSuitHoodedWintercoatNovaBartender
@@ -342,6 +353,7 @@
   minLimit: 0
   loadouts:
   - JanitorWintercoat
+  - WGContractorClothingOuterCompositeSoftSuit
   - WGMeridianLoadoutClothingSuitHoodedWintercoatJanitor
   - WGMeridianLoadoutClothingSuitJacketTailcoatJanitor
   - ContractorClothingOuterSuitEmergency

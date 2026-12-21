@@ -38,6 +38,7 @@
   minLimit: 0
   loadouts:
   - MercenaryVestSlim
+  - WGContractorClothingOuterCompositeSoftSuit # WOLFGATE(CompositeSoftSuit): composite suit loadout option
   - MercenaryVestNormal
   - MercenaryClothingOuterArmorBPVestLight
   - MMCClothingOuterHardsuitMieyoMining
@@ -82,6 +83,7 @@
   minLimit: 1
   loadouts:
   - MercenaryVestSlim
+  - WGContractorClothingOuterCompositeSoftSuit # WOLFGATE(CompositeSoftSuit): composite suit loadout option
   - MercenaryVestNormal
   - MercenaryClothingOuterArmorBPVestLight
   - MMCClothingOuterHardsuitMieyoMining

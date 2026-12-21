@@ -32,6 +32,19 @@ public sealed class SpeechVoiceSynthTest
     }
 
     [Test]
+    public void MegaphoneRendersADifferentLineThatFitsTheBuffers([Values(1, 2)] int level, [Values] bool radio)
+    {
+        var plain = new SpeechVoiceBuffers();
+        var plainLength = new SpeechVoiceSynth().Render(Line, new SpeechVoice(), radio, plain);
+
+        var horn = new SpeechVoiceBuffers();
+        var length = new SpeechVoiceSynth().Render(Line, new SpeechVoice(), radio, horn, level);
+
+        Assert.That(length, Is.EqualTo(plainLength));
+        Assert.That(horn.Pcm.Take(length), Is.Not.EqualTo(plain.Pcm.Take(length)));
+    }
+
+    [Test]
     public void LongestLineFitsTheBuffers([Values] SpeechVoiceFilter filter)
     {
         var voice = new SpeechVoice

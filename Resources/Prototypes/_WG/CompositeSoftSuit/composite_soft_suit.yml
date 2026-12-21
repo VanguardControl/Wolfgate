@@ -1,0 +1,96 @@
+- type: entity
+  parent: [ ClothingOuterEVASuitBase, ClothingOuterBaseToggleable ]
+  id: WGClothingOuterCompositeSoftSuit
+  name: Composite Soft Suit
+  description: A lightweight composite space suit with a fold-out helmet.
+  components:
+  # Both parents bring a ContainerContainer; keep the helmet and tank storage containers.
+  - type: ContainerContainer
+    containers:
+      toggleable-clothing: !type:Container {}
+      storagebase: !type:Container
+        ents: []
+  - type: Sprite
+    sprite: _WG/CompositeSoftSuit/dripcheck_suit.rsi
+    layers:
+    - state: icon-1-c1
+      color: "#39393F"
+    - state: icon-2-c2
+      color: "#B3B3B3"
+    - state: icon-3-c3
+      color: "#9250CD"
+  - type: Clothing
+    sprite: _WG/CompositeSoftSuit/dripcheck_suit.rsi
+    clothingVisuals:
+      outerClothing:
+      - state: equipped-OUTERCLOTHING-1-c1
+        color: "#39393F"
+      - state: equipped-OUTERCLOTHING-2-c2
+        color: "#B3B3B3"
+      - state: equipped-OUTERCLOTHING-3-c3
+        color: "#9250CD"
+  - type: WGGags
+    colors:
+    - "#39393F"
+    - "#B3B3B3"
+    - "#9250CD"
+  - type: WGCompositeSoftSuit
+  - type: StaticPrice
+    vendPrice: 4000
+  - type: ClothingSpeedModifier
+    walkModifier: 1
+    sprintModifier: 1
+  - type: HeldSpeedModifier
+  - type: TemperatureProtection
+    heatingCoefficient: 0.5
+    coolingCoefficient: 0.5
+  - type: ToggleableClothing
+    clothingPrototypes:
+      head: WGClothingHeadHelmetCompositeSoftSuit
+
+- type: entity
+  parent: [ ClothingHeadSuitWithLightBase, ClothingHeadEVAHelmetBase ]
+  id: WGClothingHeadHelmetCompositeSoftSuit
+  name: Composite Soft Suit helmet
+  description: The sealed helmet of a Composite Soft Suit.
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: Sprite
+    sprite: _WG/CompositeSoftSuit/dripcheck_helmet.rsi
+    layers:
+    - state: icon-1-c1
+      color: "#39393F"
+    - state: icon-3-c3
+      color: "#9250CD"
+  - type: Clothing
+    sprite: _WG/CompositeSoftSuit/dripcheck_helmet.rsi
+    clothingVisuals:
+      head:
+      - state: equipped-HELMET-1-c1
+        color: "#39393F"
+      - state: equipped-HELMET-3-c3
+        color: "#9250CD"
+  - type: WGGags
+    colors:
+    - "#39393F"
+    - "#B3B3B3"
+    - "#9250CD"
+  - type: HandheldLight
+    addPrefix: false
+  - type: PointLight
+    radius: 6
+    energy: 3
+    color: "#ffffff"
+
+- type: loadout
+  id: WGContractorClothingOuterCompositeSoftSuit
+  price: 0
+  equipment:
+    outerClothing: WGClothingOuterCompositeSoftSuit
+
+- type: loadoutGroup
+  id: WGCompositeSoftSuitOuterClothing
+  name: loadout-group-contractor-outerclothing
+  minLimit: 0
+  loadouts:
+  - WGContractorClothingOuterCompositeSoftSuit

@@ -1,0 +1,4 @@
+- files: ["megaphone.ogg"]
+  license: "CC-BY-SA-3.0"
+  copyright: "sound/items/megaphone.ogg from the Meridian Rift repository (tgstation lineage), commit 57d4b184c296b8465ab7b8775af70af8909a5940; no individual attribution there, so the repository's CC BY-SA 3.0 asset license applies"
+  source: "https://github.com/Aphelion-Moon/Meridian-Rift"

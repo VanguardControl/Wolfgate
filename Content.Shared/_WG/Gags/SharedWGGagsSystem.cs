@@ -28,6 +28,8 @@ public abstract partial class SharedWGGagsSystem : EntitySystem
         ent.Comp.Colors = result;
         Dirty(ent);
         OnColorsChanged((ent, ent.Comp));
+        var ev = new WGGagsColorsChangedEvent();
+        RaiseLocalEvent(ent.Owner, ref ev);
     }
 
     /// <summary>The colours an item prototype starts with, or null when it isn't recolourable.</summary>
@@ -80,3 +82,7 @@ public abstract partial class SharedWGGagsSystem : EntitySystem
     {
     }
 }
+
+/// <summary>Raised after an item's recolourable palette changes.</summary>
+[ByRefEvent]
+public readonly record struct WGGagsColorsChangedEvent;
