@@ -4,8 +4,8 @@ meta:
   engineVersion: 297.0.2
   forkId: wolfgate-mapping
   forkVersion: 20261217-141747-e66421b-7e70b783
-  time: 12/21/2026 02:02:24
-  entityCount: 1003
+  time: 12/21/2026 02:19:12
+  entityCount: 1004
 maps: []
 grids:
 - 1582
@@ -84,7 +84,7 @@ entities:
   - uid: 1582
     components:
     - type: MetaData
-      name: HI Deluge
+      name: Deluge
     - type: Transform
       parent: invalid
       pos: 7,-3
@@ -1556,7 +1556,7 @@ entities:
     - type: Transform
       parent: 1582
       pos: 2.5,2.5
-  - uid: 251
+  - uid: 252
     components:
     - type: Transform
       parent: 1582
@@ -4308,7 +4308,7 @@ entities:
       pos: 3.5,6.5
     - type: Door
       state: Closing
-      secondsUntilStateChange: -59340.484
+      secondsUntilStateChange: -60344.086
 - proto: LargeAPC
   entities:
   - uid: 186
@@ -4675,19 +4675,19 @@ entities:
     - type: Transform
       parent: 1582
       pos: 0.5,8.5
-  - uid: 254
-    components:
-    - type: Transform
-      parent: 1582
-      rot: 3.141592653589793 rad
-      pos: 3.5,-11.5
   - uid: 255
     components:
     - type: Transform
       parent: 1582
       rot: 3.141592653589793 rad
+      pos: 3.5,-11.5
+  - uid: 256
+    components:
+    - type: Transform
+      parent: 1582
+      rot: 3.141592653589793 rad
       pos: 4.5,-12.5
-  - uid: 262
+  - uid: 263
     components:
     - type: Transform
       parent: 1582
@@ -4913,59 +4913,65 @@ entities:
       parent: 1582
       rot: 3.141592653589793 rad
       pos: -1.5,-11.5
-  - uid: 252
+  - uid: 251
+    components:
+    - type: Transform
+      parent: 1582
+      rot: 1.5707963267948966 rad
+      pos: -2.5,-4.5
+  - uid: 253
     components:
     - type: Transform
       parent: 1582
       rot: 3.141592653589793 rad
       pos: 2.5,6.5
-  - uid: 253
+  - uid: 254
     components:
     - type: Transform
       parent: 1582
       pos: 3.5,8.5
-  - uid: 256
-    components:
-    - type: Transform
-      parent: 1582
-      rot: 3.141592653589793 rad
-      pos: -1.5,-12.5
   - uid: 257
     components:
     - type: Transform
       parent: 1582
       rot: 3.141592653589793 rad
-      pos: -1.5,-13.5
+      pos: -1.5,-12.5
   - uid: 258
     components:
     - type: Transform
       parent: 1582
       rot: 3.141592653589793 rad
-      pos: -1.5,-14.5
+      pos: -1.5,-13.5
   - uid: 259
     components:
     - type: Transform
       parent: 1582
-      rot: -1.5707963267948966 rad
-      pos: 0.5,-15.5
+      rot: 3.141592653589793 rad
+      pos: -1.5,-14.5
   - uid: 260
     components:
     - type: Transform
       parent: 1582
       rot: -1.5707963267948966 rad
-      pos: -0.5,-15.5
+      pos: 0.5,-15.5
   - uid: 261
+    components:
+    - type: Transform
+      parent: 1582
+      rot: -1.5707963267948966 rad
+      pos: -0.5,-15.5
+  - uid: 262
     components:
     - type: Transform
       parent: 1582
       rot: 3.141592653589793 rad
       pos: -1.5,-15.5
-  - uid: 263
+  - uid: 264
     components:
     - type: Transform
       parent: 1582
-      rot: 3.141592653589793 rad
-      pos: -5.5,-4.5
+      rot: -1.5707963267948966 rad
+      pos: -5.5,-3.5
   - uid: 596
     components:
     - type: Transform
