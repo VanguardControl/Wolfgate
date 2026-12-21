@@ -366,9 +366,9 @@
         Piercing: 10
         Heat: 1
   - type: Cautery
-    speed: 1.5
+    speed: 2
   - type: Drill
-    speed: 1.5
+    speed: 2
   - type: StaticPrice # Mono
     price: 120
 
@@ -399,9 +399,9 @@
         Slash: 10
         Heat: 1
   - type: Scalpel
-    speed: 1.5
+    speed: 2
   - type: BoneSaw
-    speed: 1.5
+    speed: 2
   - type: StaticPrice # Mono
     price: 120
 
@@ -432,13 +432,13 @@
         Slash: 6.5
         Heat: 1
   - type: Hemostat
-    speed: 1.5
+    speed: 2
   - type: Retractor
-    speed: 1.5
+    speed: 2
   - type: Tweezers
-    speed: 1.5
+    speed: 2
   - type: Tending
-    speed: 1.5
+    speed: 2
   - type: StaticPrice # Mono
     price: 120
 
@@ -456,28 +456,28 @@
     startSound:
       path: /Audio/_Shitmed/Medical/Surgery/saw.ogg
   - type: Hemostat
-    speed: 0.5
+    speed: 1
   - type: Scalpel
-    speed: 0.5
+    speed: 1
   - type: Drill
-    speed: 0.5
+    speed: 1
   - type: BoneSetter
-    speed: 0.5
+    speed: 1
   - type: Retractor
-    speed: 0.5
+    speed: 1
   - type: Cautery
-    speed: 0.5
+    speed: 1
   - type: BoneGel
-    speed: 0.5
+    speed: 1
   - type: BoneSaw
-    speed: 0.5
+    speed: 1
   - type: Tweezers
-    speed: 0.5
+    speed: 1
   - type: Tending
-    speed: 0.5
+    speed: 1
   # WOLFGATE(Wolfmed) START: the multitool can do the skin graft step, so charring needs no separate graft (#1701)
   - type: WolfmedSkinGraft
-    speed: 0.5
+    speed: 1
   # WOLFGATE END
   - type: StaticPrice # Mono
     price: 200
