@@ -57,7 +57,11 @@ public sealed class XenoAcidCastesTest
             Hit("WGBarrageSpit", 9, false);
             Hit("WGPiercingSpit", 4, true);
             Hit("WGAcidDroplet", 4, true);
+            var secondary = ent.SpawnAtPosition("MechGygax", map.GridCoords.Offset(new Vector2(5, 0)));
             Hit("WGAcidBlob", 4, true);
+            var stain = ent.GetComponent<Content.Shared._WG.Liquids.WGCoatingComponent>(secondary).Visible;
+            Assert.That(stain.Impacts?.A.X, Is.LessThan(-0.1f));
+            Assert.That(stain.Impacts?.A.Z, Is.EqualTo(0.25f));
             Assert.That(ent.GetComponent<WGDespoilerComponent>(shooter).Pressure, Is.Zero);
         });
         await pair.CleanReturnAsync();
@@ -92,7 +96,7 @@ public sealed class XenoAcidCastesTest
             ent.EventBus.RaiseLocalEvent(spitter, acid);
             Assert.That(acid.Handled);
             if (coatDuringAction)
-                ent.System<SharedXenoAcidSystem>().CoatMachine(tank);
+                ent.System<SharedXenoAcidSystem>().CoatSurface(tank);
         });
 
         // After the shortened action, before the first coating tick.
@@ -181,7 +185,7 @@ public sealed class XenoAcidCastesTest
             ally = ent.SpawnAtPosition("CMXenoRunner", map.GridCoords);
             bystander = ent.SpawnAtPosition("MobHuman", map.GridCoords);
             var hives = ent.System<SharedXenoHiveSystem>();
-            var hive = ent.SpawnEntity("CMXenoHive", MapCoordinates.Nullspace);
+            var hive = ent.Spawn("CMXenoHive", MapCoordinates.Nullspace);
             hives.SetHive(shooter, hive);
             hives.SetHive(ally, hive);
             for (var i = 0; i < 7; i++)
@@ -216,9 +220,9 @@ public sealed class XenoAcidCastesTest
         var map = await pair.CreateTestMap();
         await pair.Server.WaitAssertion(() =>
         {
-            var despoiler = ent.SpawnEntity("WGXenoDespoilerWild", map.GridCoords);
+            var despoiler = ent.SpawnAttachedTo("WGXenoDespoilerWild", map.GridCoords);
             Assert.That(ent.GetComponent<XenoComponent>(despoiler).Tier, Is.EqualTo(3));
-            var uid = ent.SpawnEntity("RMCXenoSpitterDissolver", map.GridCoords);
+            var uid = ent.SpawnAttachedTo("RMCXenoSpitterDissolver", map.GridCoords);
             var plasma = ent.GetComponent<XenoPlasmaComponent>(uid);
             ent.System<XenoPlasmaSystem>().SetPlasma((uid, plasma), plasma.MaxPlasma);
             var action = ent.System<SharedRMCActionsSystem>().GetActionsWithEvent<WGStoreAcidEvent>(uid).Single();

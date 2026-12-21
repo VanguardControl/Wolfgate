@@ -2,11 +2,13 @@
 using System.Collections.Generic;
 using System.Linq;
 using Content.IntegrationTests.Pair;
+using Content.Server._WG.Liquids;
 using Content.Server._WG.SafetyDepositBox;
 using Content.Server.Database;
 using Content.Server.DeviceNetwork.Systems;
 using Content.Server.GameTicking;
 using Content.Server.Preferences.Managers;
+using Content.Shared._WG.Liquids;
 using Content.Shared._WG.SafetyDepositBox.Components;
 using Content.Shared._WG.SafetyDepositBox.Events;
 using Content.Shared.Containers.ItemSlots;
@@ -15,10 +17,12 @@ using Content.Shared.Storage;
 using Content.Shared.Storage.EntitySystems;
 using Content.Shared.Timing;
 using Robust.Shared.Containers;
+using Robust.Shared.EntitySerialization.Systems;
 using Robust.Shared.GameObjects;
 using Robust.Shared.Log;
 using Robust.Shared.Map;
 using Robust.Shared.Maths;
+using Robust.Shared.Timing;
 
 namespace Content.IntegrationTests.Tests._WG.SafetyDepositBox;
 
@@ -190,7 +194,7 @@ public sealed class SafetyDepositBoxWithdrawTest
                 LongCooldown(item);
             if (!entMan.TryGetComponent<StorageComponent>(item, out var pouch))
                 return;
-            var child = entMan.SpawnEntity(DelayedChildProto, bench.Coords);
+            var child = entMan.SpawnAttachedTo(DelayedChildProto, bench.Coords);
             LongCooldown(child);
             Assert.That(entMan.System<SharedStorageSystem>().Insert(item, child, out _, storageComp: pouch, playSound: false));
         });
@@ -210,6 +214,50 @@ public sealed class SafetyDepositBoxWithdrawTest
             Assert.That(delays.IsDelayed(contents[0]), Is.False, "The item inside the pouch is still on its saved cooldown.");
         });
 
+        await bench.Db.DeleteSafetyDepositBox(boxId);
+        await pair.CleanReturnAsync();
+    }
+
+    /// <summary>A stain must survive storage without losing the item or its enclosing pouch.</summary>
+    [Test]
+    public async Task BloodyItemsSurviveDepositLooseAndInsideAPouch()
+    {
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings { Connected = true, Dirty = true });
+        var bench = await Bench.Create(pair);
+        var em = bench.EntMan;
+        var coats = em.System<WGCoatingSystem>();
+        var boxId = await bench.DepositBox(new[] { PebbleProto, PouchProto }, item =>
+        {
+            if (em.HasComponent<StorageComponent>(item))
+            {
+                var child = em.SpawnAttachedTo(PebbleProto, bench.Coords);
+                Assert.That(em.System<SharedStorageSystem>().Insert(item, child, out _, playSound: false));
+                item = child;
+            }
+            coats.Stain(item, Color.Red, WGFinish.Blood, 0.5f, "Blood");
+            Assert.That(em.GetComponent<WGCoatingComponent>(item).Visible.Finish, Is.EqualTo(WGFinish.Blood));
+        });
+
+        await bench.Send(new SafetyDepositWithdrawMessage(boxId));
+        var loose = await bench.StoredItems(PebbleProto);
+        var pouches = await bench.StoredItems(PouchProto);
+        Assert.That(loose, Has.Count.EqualTo(1));
+        Assert.That(pouches, Has.Count.EqualTo(1));
+        await pair.Server.WaitAssertion(() =>
+        {
+            var child = em.GetComponent<StorageComponent>(pouches[0]).Container.ContainedEntities.Single();
+            foreach (var item in new[] { loose[0], child })
+            {
+                var coat = em.GetComponent<WGCoatingComponent>(item);
+                Assert.That(coat.Own.Finish, Is.EqualTo(WGFinish.Blood));
+                Assert.That(coat.Own.Coverage, Is.EqualTo(0.5f));
+                Assert.That(coat.Own.WetUntil, Is.GreaterThan(pair.Server.ResolveDependency<IGameTiming>().CurTime));
+                Assert.That(coat.Visible, Is.EqualTo(coat.Own));
+                Assert.That(coat.Reagent, Is.EqualTo("Blood"));
+                coats.Wash(item);
+                Assert.That(em.HasComponent<WGCoatingComponent>(item), Is.False);
+            }
+        });
         await bench.Db.DeleteSafetyDepositBox(boxId);
         await pair.CleanReturnAsync();
     }
@@ -259,12 +307,12 @@ public sealed class SafetyDepositBoxWithdrawTest
 
             foreach (var position in at)
             {
-                var pebble = entMan.SpawnEntity(PebbleProto, bench.Coords);
+                var pebble = entMan.SpawnAttachedTo(PebbleProto, bench.Coords);
                 Assert.That(storage.InsertAt(box, pebble, new ItemStorageLocation(Angle.Zero, position), out _, playSound: false),
                     $"A pebble didn't go in at {position}.");
             }
 
-            var big = entMan.SpawnEntity(SquareProto, bench.Coords);
+            var big = entMan.SpawnAttachedTo(SquareProto, bench.Coords);
             Assert.That(storage.InsertAt(box, big, square, out _, playSound: false), "The square didn't go in.");
         });
 
@@ -285,6 +333,54 @@ public sealed class SafetyDepositBoxWithdrawTest
                 "The square kept its saved place after it was put back.");
         });
 
+        await bench.Db.DeleteSafetyDepositBox(boxId);
+        await pair.CleanReturnAsync();
+    }
+
+    /// <summary>A failed item save must leave the entire box in the console for a safe retry.</summary>
+    [Test]
+    public async Task FailedSaveLeavesBoxAndContentsInConsole()
+    {
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings { Connected = true, Dirty = true });
+        var bench = await Bench.Create(pair);
+        var em = bench.EntMan;
+        var loader = em.System<MapLoaderSystem>();
+        var items = new List<EntityUid>();
+        var boxId = await bench.PrepareBox(new[] { PebbleProto, PouchProto }, items.Add);
+        void RefusePouch(Entity<MetaDataComponent> ent, ref bool allowed)
+        {
+            if (ent.Owner == items[1])
+                allowed = false;
+        }
+
+        var failureLevel = pair.ServerLogHandler.FailureLevel;
+        pair.ServerLogHandler.FailureLevel = LogLevel.Fatal;
+        loader.OnIsSerializable += RefusePouch;
+        try
+        {
+            await bench.Send(new SafetyDepositDepositMessage());
+        }
+        finally
+        {
+            loader.OnIsSerializable -= RefusePouch;
+            pair.ServerLogHandler.FailureLevel = failureLevel;
+        }
+
+        var saved = await bench.Db.GetSafetyDepositBox(boxId);
+        Assert.That(saved!.Items, Is.Empty);
+        Assert.That(saved.LastWithdrawn, Is.Not.Null);
+        var box = (await bench.BoxesInWorld(boxId)).Single();
+        await pair.Server.WaitAssertion(() =>
+        {
+            Assert.That(em.GetComponent<SafetyDepositConsoleComponent>(bench.Console).BoxSlot.Item, Is.EqualTo(box));
+            Assert.That(em.GetComponent<StorageComponent>(box).Container.ContainedEntities, Is.EquivalentTo(items));
+            foreach (var item in items)
+                Assert.That(em.HasComponent<SafetyDepositSlotComponent>(item), Is.False);
+        });
+
+        await bench.Send(new SafetyDepositDepositMessage());
+        Assert.That((await bench.Db.GetSafetyDepositBox(boxId))!.Items, Has.Count.EqualTo(2));
+        Assert.That(await bench.BoxesInWorld(boxId), Is.Empty);
         await bench.Db.DeleteSafetyDepositBox(boxId);
         await pair.CleanReturnAsync();
     }
@@ -364,8 +460,8 @@ public sealed class SafetyDepositBoxWithdrawTest
                 var entMan = bench.EntMan;
                 var mindSys = entMan.System<SharedMindSystem>();
 
-                bench.Console = entMan.SpawnEntity(ConsoleProto, bench.Coords);
-                bench.Body = entMan.SpawnEntity(PlayerProto, bench.Coords);
+                bench.Console = entMan.SpawnAttachedTo(ConsoleProto, bench.Coords);
+                bench.Body = entMan.SpawnAttachedTo(PlayerProto, bench.Coords);
                 mindSys.TransferTo(mindSys.CreateMind(player.UserId).Owner, bench.Body);
                 Assert.That(player.AttachedEntity, Is.EqualTo(bench.Body), "The player didn't get the body.");
 
@@ -400,13 +496,28 @@ public sealed class SafetyDepositBoxWithdrawTest
             Action<EntityUid, SharedStorageSystem>? fill = null)
         {
             protos ??= ItemProtos;
+            var boxId = await PrepareBox(protos, prepare, fill);
+            await Send(new SafetyDepositDepositMessage());
+
+            var saved = await Db.GetSafetyDepositBox(boxId);
+            Assert.That(saved, Is.Not.Null);
+            Assert.That(saved!.Items, Has.Count.EqualTo(protos.Length), "The deposit didn't save the box's items.");
+            Assert.That(saved.LastWithdrawn, Is.Null, "The deposit didn't mark the box as stored.");
+            Assert.That(await BoxesInWorld(boxId), Is.Empty, "The deposited box is still in the world.");
+            return boxId;
+        }
+
+        /// <summary>Put a filled, checked-out box in the console without sending the deposit request.</summary>
+        public async Task<Guid> PrepareBox(string[] protos, Action<EntityUid>? prepare = null,
+            Action<EntityUid, SharedStorageSystem>? fill = null)
+        {
             var record = await Db.PurchaseSafetyDepositBox(UserId, Character, "Tester", BoxProto);
             var boxId = record.BoxId;
             await Db.ClearSafetyDepositBoxItems(boxId, Round);
 
             await Pair.Server.WaitAssertion(() =>
             {
-                var box = EntMan.SpawnEntity(BoxProto, Coords);
+                var box = EntMan.SpawnAttachedTo(BoxProto, Coords);
                 var comp = EntMan.EnsureComponent<SafetyDepositBoxComponent>(box);
                 comp.BoxId = boxId;
                 comp.OwnerId = UserId;
@@ -416,7 +527,7 @@ public sealed class SafetyDepositBoxWithdrawTest
                 fill?.Invoke(box, storage);
                 foreach (var proto in fill == null ? protos : Array.Empty<string>())
                 {
-                    var item = EntMan.SpawnEntity(proto, Coords);
+                    var item = EntMan.SpawnAttachedTo(proto, Coords);
                     prepare?.Invoke(item);
                     Assert.That(storage.Insert(box, item, out _, playSound: false), Is.True,
                         $"{proto} doesn't go in {BoxProto}; pick an item that does.");
@@ -426,14 +537,6 @@ public sealed class SafetyDepositBoxWithdrawTest
                 Assert.That(EntMan.System<ItemSlotsSystem>().TryInsert(Console, console.BoxSlot, box, null), Is.True,
                     "The console didn't take the box.");
             });
-
-            await Send(new SafetyDepositDepositMessage());
-
-            var saved = await Db.GetSafetyDepositBox(boxId);
-            Assert.That(saved, Is.Not.Null);
-            Assert.That(saved!.Items, Has.Count.EqualTo(protos.Length), "The deposit didn't save the box's items.");
-            Assert.That(saved.LastWithdrawn, Is.Null, "The deposit didn't mark the box as stored.");
-            Assert.That(await BoxesInWorld(boxId), Is.Empty, "The deposited box is still in the world.");
 
             return boxId;
         }

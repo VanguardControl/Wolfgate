@@ -87,13 +87,14 @@ public sealed partial class WGBaitComponent : Component
 public sealed partial class WGFishingSpotComponent : Component;
 
 /// <summary>Fishing.</summary>
-public sealed class WGFishingSystem : EntitySystem
+public sealed partial class WGFishingSystem : EntitySystem
 {
     [Dependency] private IGameTiming _timing = default!;
     [Dependency] private IPrototypeManager _proto = default!;
     [Dependency] private IRobustRandom _random = default!;
     [Dependency] private AudioSystem _audio = default!;
     [Dependency] private BiomeSystem _biomes = default!;
+    [Dependency] private Content.Shared.Maps.TurfSystem _turf = default!;
     [Dependency] private PopupSystem _popup = default!;
     [Dependency] private SharedHandsSystem _hands = default!;
     [Dependency] private SharedMapSystem _maps = default!;
@@ -173,6 +174,21 @@ public sealed class WGFishingSystem : EntitySystem
             return false;
 
         var indices = _maps.TileIndicesFor(map.Value, grid, where);
+        if (_maps.TryGetTileRef(map.Value, grid, indices, out var tile) && !tile.Tile.IsEmpty)
+        {
+            var def = _turf.GetContentTileDefinition(tile);
+            if (def.WGLiquidDepth > 0)
+                return true;
+            if (def.WGPhaseTile != null)
+                return false;
+            var anchored = _maps.GetAnchoredEntities(map.Value, grid, indices);
+            while (anchored.MoveNext(out var ent))
+            {
+                if (HasComp<Content.Shared.Movement.Components.FloorOccluderComponent>(ent.Value))
+                    return true;
+            }
+            return false;
+        }
         return _biomes.WgIsWater((map.Value, biome), indices);
     }
 
@@ -221,14 +237,14 @@ public sealed class WGFishingSystem : EntitySystem
         var legendary = false;
         if (loot != null && loot.Junk.Count > 0 && _random.Prob(loot.JunkChance / (1f + bait)))
         {
-            caught = Spawn(Pick(loot.Junk), at);
+            caught = SpawnAttachedTo(Pick(loot.Junk), at);
             _popup.PopupEntity(Loc.GetString("wg-fish-caught-junk", ("item", caught)), user, user);
         }
         else
         {
             legendary = loot != null && extras?.Legendary != null
                 && _random.Prob(loot.LegendaryChance * (1f + 0.5f * bait) * rod.Comp.Luck);
-            caught = Spawn(legendary ? extras!.Legendary!.Value : Pick(FishFor(user, table, extras)), at);
+            caught = SpawnAttachedTo(legendary ? extras!.Legendary!.Value : Pick(FishFor(user, table, extras)), at);
             var quality = legendary ? WGCropQuality.Normal : Roll(bait + rod.Comp.QualityBonus);
             if (quality != WGCropQuality.Normal)
                 EnsureComp<WGProduceQualityComponent>(caught).Quality = quality;
@@ -241,7 +257,7 @@ public sealed class WGFishingSystem : EntitySystem
 
         if (loot?.Treasure is { } treasure && _random.Prob(loot.TreasureChance * rod.Comp.Luck))
         {
-            var chest = Spawn(treasure, at);
+            var chest = SpawnAttachedTo(treasure, at);
             _hands.PickupOrDrop(user, chest);
             _popup.PopupEntity(Loc.GetString("wg-fish-caught-treasure"), user, user, PopupType.Large);
         }

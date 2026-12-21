@@ -41,7 +41,7 @@ public sealed partial class ContractsUi : UIFragment
     public override void UpdateState(BoundUserInterfaceState state)
     {
         if (state is WGContractCartridgeUiState cast)
-            _fragment?.UpdateState(cast.State);
+            _fragment?.Expect(cast.Sequence);
     }
 }
 
@@ -63,6 +63,7 @@ public sealed partial class ContractsUiFragment : BoxContainer, IPdaProgramSize
     private readonly Dictionary<WGContractBoardWindow.Tab, WGContractTabButton> _tabs = new();
     private readonly WGContractSwitch _view;
     private readonly Label _character;
+    private readonly Label _customs;
     private readonly WGContractLetters _lattice;
     private readonly BoxContainer _careerBar;
     private readonly Label _footer;
@@ -136,6 +137,9 @@ public sealed partial class ContractsUiFragment : BoxContainer, IPdaProgramSize
         headerRow.AddChild(_lattice);
         header.AddChild(headerRow);
         AddChild(header);
+        _customs = WGContractTheme.Text(string.Empty, WGContractTheme.Amber, WGContractTheme.Mono(11), clip: true);
+        _customs.Margin = new Thickness(12, 3);
+        AddChild(_customs);
 
         // The tabs and career chips run the app's whole width, over the page too on a wide app, so the list's narrower column never
         // crowds them; a page over the list on a narrow app hides them.
@@ -257,6 +261,27 @@ public sealed partial class ContractsUiFragment : BoxContainer, IPdaProgramSize
         SetTab(WGContractBoardWindow.Tab.Offers);
     }
 
+    private int? _pending;
+
+    /// <summary>The loader carries only a sequence number. The carrier alone receives its matching data.</summary>
+    public void Expect(int sequence)
+    {
+        _pending = sequence;
+        TryReadLedger();
+    }
+
+    private void TryReadLedger()
+    {
+        if (_pending is not { } sequence)
+            return;
+
+        if (IoCManager.Resolve<IEntitySystemManager>().GetEntitySystem<WGContractInbox>().Find(sequence) is { } state)
+        {
+            _pending = null;
+            UpdateState(state);
+        }
+    }
+
     protected override void Draw(DrawingHandleScreen handle)
     {
         handle.DrawRect(new UIBox2(Vector2.Zero, PixelSize), WGContractTheme.Window);
@@ -273,6 +298,8 @@ public sealed partial class ContractsUiFragment : BoxContainer, IPdaProgramSize
         _tabs[WGContractBoardWindow.Tab.History].Title = Loc.GetString("wg-contract-tab-history");
         _tabs[WGContractBoardWindow.Tab.Standing].Title = Loc.GetString("wg-contract-tab-standing");
         _tabs[WGContractBoardWindow.Tab.Favours].Title = Loc.GetString("wg-contract-tab-favours");
+        _customs.Visible = state.Customs != null;
+        _customs.Text = _customs.ToolTip = state.Customs ?? string.Empty;
         _character.Text = state.Character ?? Loc.GetString("wg-contract-chip-no-character");
         _lattice.Text = state.Map is { Anchors: > 0 } map
             ? Loc.GetString("wg-contract-header-lattice", ("standing", map.AnchorsStanding), ("count", map.Anchors))
@@ -566,6 +593,7 @@ public sealed partial class ContractsUiFragment : BoxContainer, IPdaProgramSize
     protected override void FrameUpdate(FrameEventArgs args)
     {
         base.FrameUpdate(args);
+        TryReadLedger();
         // The page moves beside the list, or back over it, when the app is resized across the width that decides it.
         if (Width >= WideAt != _wide)
             SetOut(_detailPage.Visible);
