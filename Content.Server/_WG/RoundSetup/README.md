@@ -83,6 +83,7 @@ When a Ship crew's leader picks a vessel, its hull file starts parsing off the m
 - [`Content.Server/_WG/RoundSetup/WGRoundSetupSystem.Roles.cs`](WGRoundSetupSystem.Roles.cs)
 - [`Content.Server/_WG/RoundSetup/WGRoundSetupSystem.Saved.cs`](WGRoundSetupSystem.Saved.cs)
 - [`Content.Server/_WG/RoundSetup/WGRoundSetupSystem.ShipAccess.cs`](WGRoundSetupSystem.ShipAccess.cs)
+- [`Content.Server/_WG/RoundSetup/WGRoundSetupSystem.ShipAi.cs`](WGRoundSetupSystem.ShipAi.cs)
 - [`Content.Server/_WG/RoundSetup/WGRoundSetupSystem.Ships.cs`](WGRoundSetupSystem.Ships.cs)
 - [`Content.Server/_WG/RoundSetup/WGRoundSetupSystem.Signals.cs`](WGRoundSetupSystem.Signals.cs)
 - [`Content.Server/_WG/RoundSetup/WGRoundSetupSystem.Spawning.cs`](WGRoundSetupSystem.Spawning.cs)
@@ -99,6 +100,7 @@ When a Ship crew's leader picks a vessel, its hull file starts parsing off the m
 - [`Content.Server/_WG/RoundSetup/WGShipScenarioSystem.Payments.cs`](WGShipScenarioSystem.Payments.cs)
 - [`Content.Server/_WG/RoundSetup/WGShipScenarioSystem.Prepared.cs`](WGShipScenarioSystem.Prepared.cs)
 - [`Content.Server/_WG/RoundSetup/WGShipScenarioSystem.Refunds.cs`](WGShipScenarioSystem.Refunds.cs)
+- [`Content.Server/_WG/RoundSetup/WGShipScenarioSystem.ShipAi.cs`](WGShipScenarioSystem.ShipAi.cs)
 
 ### Shared
 
@@ -180,6 +182,7 @@ When a Ship crew's leader picks a vessel, its hull file starts parsing off the m
 - [`Content.IntegrationTests/Tests/_WG/RoundSetup/WGRoundSetupLobbyTest.Factions.cs`](../../../Content.IntegrationTests/Tests/_WG/RoundSetup/WGRoundSetupLobbyTest.Factions.cs)
 - [`Content.IntegrationTests/Tests/_WG/RoundSetup/WGRoundSetupLobbyTest.Live.cs`](../../../Content.IntegrationTests/Tests/_WG/RoundSetup/WGRoundSetupLobbyTest.Live.cs)
 - [`Content.IntegrationTests/Tests/_WG/RoundSetup/WGRoundSetupLobbyTest.Payments.cs`](../../../Content.IntegrationTests/Tests/_WG/RoundSetup/WGRoundSetupLobbyTest.Payments.cs)
+- [`Content.IntegrationTests/Tests/_WG/RoundSetup/WGRoundSetupLobbyTest.ShipAi.cs`](../../../Content.IntegrationTests/Tests/_WG/RoundSetup/WGRoundSetupLobbyTest.ShipAi.cs)
 - [`Content.IntegrationTests/Tests/_WG/RoundSetup/WGRoundSetupLobbyTest.ShipAssignment.cs`](../../../Content.IntegrationTests/Tests/_WG/RoundSetup/WGRoundSetupLobbyTest.ShipAssignment.cs)
 - [`Content.IntegrationTests/Tests/_WG/RoundSetup/WGRoundSetupLobbyTest.ShipClaim.cs`](../../../Content.IntegrationTests/Tests/_WG/RoundSetup/WGRoundSetupLobbyTest.ShipClaim.cs)
 - [`Content.IntegrationTests/Tests/_WG/RoundSetup/WGSafeSpawnTest.cs`](../../../Content.IntegrationTests/Tests/_WG/RoundSetup/WGSafeSpawnTest.cs)
@@ -219,6 +222,7 @@ When a Ship crew's leader picks a vessel, its hull file starts parsing off the m
 - [`Resources/Locale/en-US/_WG/RoundSetup/recruiting.ftl`](../../../Resources/Locale/en-US/_WG/RoundSetup/recruiting.ftl)
 - [`Resources/Locale/en-US/_WG/RoundSetup/round-setup.ftl`](../../../Resources/Locale/en-US/_WG/RoundSetup/round-setup.ftl)
 - [`Resources/Locale/en-US/_WG/RoundSetup/server.ftl`](../../../Resources/Locale/en-US/_WG/RoundSetup/server.ftl)
+- [`Resources/Locale/en-US/_WG/RoundSetup/ship-ai.ftl`](../../../Resources/Locale/en-US/_WG/RoundSetup/ship-ai.ftl)
 - [`Resources/Locale/en-US/_WG/RoundSetup/ship-assignment.ftl`](../../../Resources/Locale/en-US/_WG/RoundSetup/ship-assignment.ftl)
 - [`Resources/Locale/en-US/_WG/RoundSetup/ship.ftl`](../../../Resources/Locale/en-US/_WG/RoundSetup/ship.ftl)
 - [`Resources/Locale/en-US/_WG/RoundSetup/wizard.ftl`](../../../Resources/Locale/en-US/_WG/RoundSetup/wizard.ftl)

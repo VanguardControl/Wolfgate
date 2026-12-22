@@ -1,6 +1,7 @@
 using System.Linq;
 using Content.Server.GameTicking;
 using Content.Shared._WG.RoundSetup;
+using Content.Shared._WG.ShipAi;
 using Content.Shared.GameTicking;
 using Robust.Shared.Network;
 using Robust.Shared.Player;
@@ -70,6 +71,9 @@ public sealed partial class WGRoundSetupSystem
     {
         if (!lobby.Members.TryGetValue(session.UserId, out var member) || member.Spawned || !CanEnter(session))
             return false;
+        // Only the leader picks the ship's AI as a job of their own.
+        if (member.RoleId == null && member.Job == WGShipAiRules.Job && lobby.Host != session.UserId)
+            return false;
         if (member.RoleId is not { } roleId)
             return GetJobs(session, lobby).Any(job => job.Id == member.Job &&
                 (job.Station == member.Station || lobby.Scenario == WGRoundScenario.Normal && member.Station == null));
@@ -104,7 +108,8 @@ public sealed partial class WGRoundSetupSystem
     /// <summary>Validates personal host choices while keeping crew selections within advertised openings.</summary>
     private bool SelectRoleByJob(Lobby lobby, ICommonSession session, string? job, NetEntity? station)
     {
-        if (!lobby.Members.TryGetValue(session.UserId, out var member) || member.Spawned || !CanEnter(session) || LockedRank(lobby, session) != null)
+        if (!lobby.Members.TryGetValue(session.UserId, out var member) || member.Spawned || !CanEnter(session) || LockedRank(lobby, session) != null ||
+            job == WGShipAiRules.Job && lobby.Host != session.UserId)
             return false;
         if (lobby.Host == session.UserId || member.RoleId == null)
         {

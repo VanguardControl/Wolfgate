@@ -3,6 +3,7 @@ using Content.Client.Players.PlayTimeTracking;
 using Content.Shared.Preferences;
 using Content.Shared.Roles;
 using Content.Shared._WG.RoundSetup;
+using Content.Shared._WG.ShipAi;
 using Robust.Client.UserInterface.Controls;
 
 namespace Content.Client._WG.RoundSetup;
@@ -44,6 +45,9 @@ public sealed partial class WGRoundSetupWindow
             return;
         }
         var jobs = lobby.Host == member.UserId && lobby.Scenario != WGRoundScenario.FactionShip ? state.RoleJobs : state.Jobs;
+        // The leader can be the ship's AI, which isn't among the openings they can offer until the ship has a core.
+        if (lobby.Host == member.UserId && lobby.Scenario == WGRoundScenario.Ship && !jobs.Any(job => job.Id == WGShipAiRules.Job))
+            jobs = jobs.Append(new WGRoundSetupJob(WGShipAiRules.Job, null, string.Empty)).ToArray();
         var selected = Array.FindIndex(jobs, job => job.Id == member.Job && job.Station == member.Station);
         var picker = new WGRoundSetupOptionButton
         {
@@ -86,6 +90,8 @@ public sealed partial class WGRoundSetupWindow
             _body.AddChild(Description("faction-rank-help"));
         _body.AddChild(Heading("personal-job"));
         _body.AddChild(picker);
+        if (member.Job == WGShipAiRules.Job)
+            _body.AddChild(Description("ai-limits"));
     }
 
     private string JobChoice(WGRoundSetupJob job) => string.IsNullOrEmpty(job.StationName)

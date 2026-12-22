@@ -6,6 +6,7 @@ using Content.Server._NF.Bank;
 using Content.Server._NF.SectorServices;
 using Content.Server._NF.Shipyard.Systems;
 using Content.Server._WG.ShipAccess;
+using Content.Server._WG.ShipAi;
 using Content.Server.GameTicking;
 using Content.Server.Hands.Systems;
 using Content.Server.Preferences.Managers;
@@ -58,6 +59,7 @@ public sealed partial class WGShipScenarioSystem : EntitySystem
     [Dependency] private WGShipAccessSystem _credentials = default!;
     [Dependency] private WGSafeSpawnSystem _safeSpawn = default!;
     [Dependency] private WGShipTierSystem _shipTiers = default!;
+    [Dependency] private WGAiDeedServerSystem _aiDeeds = default!;
 
     private readonly Dictionary<int, Scenario> _scenarios = new();
 
@@ -249,8 +251,9 @@ public sealed partial class WGShipScenarioSystem : EntitySystem
         if (!HasSectorServices() || host.AttachedEntity is not { } body || !scenario.Grids.Contains(Transform(body).GridUid ?? EntityUid.Invalid) ||
             TerminatingOrDeleted(scenario.Hull) || TerminatingOrDeleted(scenario.Station))
             return false;
-        // A cyborg host takes the deed on its issued card, which is stowed in its chassis or module.
-        if (!_credentials.TryGetCard(body, out var card))
+        // A cyborg host takes the deed on its issued card, which is stowed in its chassis or module, and an AI on one kept
+        // in its core.
+        if (!_credentials.TryGetCard(body, out var card) && !_aiDeeds.TryIssue(body, out card))
         {
             card = SpawnAttachedTo("PassengerIDCard", Transform(body).Coordinates);
             _cards.TryChangeFullName(card, Name(body));
