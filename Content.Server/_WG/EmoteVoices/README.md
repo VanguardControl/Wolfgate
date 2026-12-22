@@ -18,7 +18,8 @@ cloning and polymorphs that keep the appearance keep the voices. A voice plays w
 `emoteVoice` whose emote is neither the scream nor the laugh (`extras.yml`: trill, chirp, purr and so on, all sounds
 some species already uses). It lets a character of any species use that emote, by typing it or from the emote menu, and
 gives it that sound; `SpeechComponent.AllowedEmotes` is networked so the menu can list it. The pitch goes over every
-vocal emote, the species' own included, but not over a zombie's or cluwne's. `EmoteVoiceRules.SanitizeExtras` and
+vocal emote, the species' own included, and `EmoteVoiceSystem.AtPitch` puts it on the emotes other systems voice (the
+Wolfmed body sounds, a synthetic's machine sounds, a muffled mouth). A zombie's or cluwne's sounds ignore it. `EmoteVoiceRules.SanitizeExtras` and
 `SanitizePitch` run on the server with the rest of the profile's checks: known extras only, one per emote, at most
 three, and a pitch from 75% to 125%. Both are saved by `EmoteVoiceJson` as two more keys in the voice settings' JSON
 (`profile.speech_voice`), so there is no migration, and a profile without them has no extras at the usual pitch.
@@ -141,6 +142,7 @@ the species' own when there is none. `MessageSoundTest` fails when a playable sp
 - [`Content.Server/Database/ServerDbBase.cs`](../../Database/ServerDbBase.cs)
   - the chosen voices follow the Mono data
   - kept in the voice settings' JSON
+- [`Content.Server/Speech/EntitySystems/MumbleAccentSystem.cs`](../../Speech/EntitySystems/MumbleAccentSystem.cs): a muffled emote keeps the character's pitch
 - [`Content.Shared/Preferences/HumanoidCharacterProfile.cs`](../../../Content.Shared/Preferences/HumanoidCharacterProfile.cs)
   - the chosen voices follow the Mono data
   - copies keep the chosen voices

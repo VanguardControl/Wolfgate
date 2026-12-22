@@ -96,6 +96,22 @@ public sealed partial class EmoteVoiceSystem : EntitySystem
         return CompOrNull<EmoteVoiceComponent>(uid)?.Pitch ?? EmoteVoiceRules.DefaultPitch;
     }
 
+    /// <summary>Audio params at the entity's emote pitch.</summary>
+    public AudioParams AtPitch(EntityUid uid, AudioParams audioParams)
+    {
+        return audioParams.WithPitchScale(audioParams.Pitch * GetPitch(uid));
+    }
+
+    /// <summary>
+    /// The params an emote plays with at the entity's pitch, for a sound set that isn't its own; its own set is
+    /// pitched already.
+    /// </summary>
+    public AudioParams AtPitch(EntityUid uid, EmoteSoundsPrototype sounds, string emote)
+    {
+        var sound = sounds.Sounds.GetValueOrDefault(emote) ?? sounds.FallbackSound;
+        return AtPitch(uid, sounds.GeneralParams ?? sound?.Params ?? AudioParams.Default);
+    }
+
     /// <summary>Replaces the entity's chosen voices and pitch; none at the usual pitch gives back the species' own sounds.</summary>
     public void SetVoices(EntityUid uid,
         IEnumerable<ProtoId<EmoteVoicePrototype>> voices,

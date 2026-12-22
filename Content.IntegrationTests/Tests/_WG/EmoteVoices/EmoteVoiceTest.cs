@@ -274,6 +274,12 @@ public sealed class EmoteVoiceTest
                 Assert.That(Describe(sounds.Sounds["Trill"]), Is.EqualTo(Describe(trill.Sound!)));
                 Assert.That(sounds.Sounds["Trill"].Params.Pitch, Is.EqualTo(trill.Params.Pitch * pitch).Within(0.001f));
                 Assert.That(sounds.Sounds["Cough"].Params.Pitch, Is.EqualTo(male.GeneralParams!.Value.Pitch * pitch).Within(0.001f));
+
+                // Machine and body noises come from sets of their own.
+                var machine = proto.Index<EmoteSoundsPrototype>("UnisexSilicon");
+                var beep = machine.GeneralParams ?? machine.Sounds["Beep"].Params;
+                Assert.That(entMan.System<EmoteVoiceSystem>().AtPitch(mob, machine, "Beep").Pitch,
+                    Is.EqualTo(beep.Pitch * pitch).Within(0.001f));
             });
 
             humanoid.LoadProfile(mob, plain);
