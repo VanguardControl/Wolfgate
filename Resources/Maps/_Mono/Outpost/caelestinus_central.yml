@@ -8504,7 +8504,7 @@ entities:
       parent: 1
       rot: -1.5707963267948966 rad
       pos: -6.5,-3.5
-- proto: AirlockFrontierCommandEngineeringLocked
+- proto: WGAirlockCaelEngineeringLocked
   entities:
   - uid: 74
     components:
@@ -9016,6 +9016,8 @@ entities:
     - type: Transform
       parent: 1
       pos: -13.5,2.5
+- proto: WGAirlockHeavyCaelTelecomsLocked
+  entities:
   - uid: 154
     components:
     - type: Transform
@@ -49939,6 +49941,23 @@ entities:
           Oxygen: 1.7459903
           Nitrogen: 6.568249
         immutable: False
+- proto: WGLockerCaelEngineerFilled
+  entities:
+  - uid: 11320
+    components:
+    - type: Transform
+      parent: 1
+      pos: -40.5,17.5
+  - uid: 11321
+    components:
+    - type: Transform
+      parent: 1
+      pos: -39.5,17.5
+  - uid: 11322
+    components:
+    - type: Transform
+      parent: 1
+      pos: -37.5,17.5
 - proto: LockerFreezerBase
   entities:
   - uid: 389
@@ -62951,6 +62970,23 @@ entities:
     - type: Transform
       parent: 1
       pos: 2.5,35.5
+- proto: WGSpawnPointCaelEngineer
+  entities:
+  - uid: 11323
+    components:
+    - type: Transform
+      parent: 1
+      pos: -37.5,15.5
+  - uid: 11324
+    components:
+    - type: Transform
+      parent: 1
+      pos: -36.5,15.5
+  - uid: 11325
+    components:
+    - type: Transform
+      parent: 1
+      pos: -35.5,15.5
 - proto: SpawnPointCCServiceWorker
   entities:
   - uid: 7853

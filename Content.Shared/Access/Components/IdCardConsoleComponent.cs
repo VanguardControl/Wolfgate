@@ -107,6 +107,7 @@ public sealed partial class IdCardConsoleComponent : Component
     "GrandVizier",
     "Caelestinus",
     "CaelestinusCommand",
+    "WGCaelestinusEngineering", // WOLFGATE(CaelEngineers): the plant rooms
     "USSP",
     "USSPHigh",
     "USSPCommand",

@@ -31,6 +31,7 @@
       - GrandVizier
       - Caelestinus
       - CaelestinusCommand
+      - WGCaelestinusEngineering # WOLFGATE(CaelEngineers): the plant rooms
       - USSP
       - USSPHigh
       - USSPCommand
@@ -134,6 +135,7 @@
     - GrandVizier
     - Caelestinus
     - CaelestinusCommand
+    - WGCaelestinusEngineering # WOLFGATE(CaelEngineers): the plant rooms
     - USSP
     - USSPHigh
     - USSPCommand

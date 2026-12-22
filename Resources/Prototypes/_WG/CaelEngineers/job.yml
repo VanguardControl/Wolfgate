@@ -1,0 +1,94 @@
+# Caelestinus's engineer: keeps Central running and repairs the sector's public stations, for a wage and a bonus
+# (repair_pay.yml).
+
+- type: job
+  id: WGCaelEngineer
+  name: job-name-wg-cael-engineer
+  description: job-description-wg-cael-engineer
+  playTimeTracker: JobWGCaelEngineer
+  startingGear: WGCaelEngineerGear
+  alwaysUseSpawner: true
+  icon: JobIconWGCaelEngineer
+  supervisors: job-supervisors-sr
+  weight: 100
+  displayWeight: 42
+  assignedCompany: Colonial
+  canBeAntag: false
+  accessGroups:
+  - GeneralAccess
+  access:
+  - Caelestinus
+  - WGCaelestinusEngineering
+  guides:
+  - Caelestinus
+  special:
+  - !type:AddComponentSpecial
+    components:
+    - type: RadioOnCryosleep
+      radioChannel: Service # service = caelestinus
+  - !type:GiveItemOnHolidaySpecial
+    holiday: FrontierBirthday
+    prototype: FrontierBirthdayGift
+
+- type: startingGear
+  id: WGCaelEngineerGear
+  equipment:
+    id: WGCaelEngineerPDA
+    gloves: ClothingHandsGlovesColorYellow
+    belt: ClothingBeltUtilityEngineering
+  storage:
+    back:
+    - ShipRepairDeviceRecharging
+    - trayScanner
+    - EncryptionKeyService
+    - EncryptionKeyEngineering
+    - WGShipVoucherCaelEngineer
+
+- type: playTimeTracker
+  id: JobWGCaelEngineer
+
+- type: jobIcon
+  parent: JobIcon
+  id: JobIconWGCaelEngineer
+  icon:
+    sprite: /Textures/Interface/Misc/job_icons.rsi
+    state: StationEngineer
+  jobName: job-name-wg-cael-engineer
+
+# The belt and gloves come with the job, so neither is a loadout choice.
+- type: roleLoadout
+  id: JobWGCaelEngineer
+  groups:
+  - StationEngineerHead
+  - ContractorNeck
+  - StationEngineerJumpsuit
+  - ContractorBackpack
+  - ContractorOuterClothing
+  - StationEngineerShoes
+  - ContractorFace
+  - ContractorGlasses
+  - ContractorEars
+  - ContractorEncryptionKey
+  - ContractorBoxSurvival
+  - ContractorWallet
+  - ContractorCartridge
+  - ContractorImplanter
+  - ContractorUtility
+  - ContractorFun
+  - ContractorTrinkets
+  - ContractorBureaucracy
+  - NFSpeciesSpecific
+  - ContractorFirearm
+  - ContractorMag
+
+- type: entity
+  parent: SpawnPointJobBase
+  id: WGSpawnPointCaelEngineer
+  name: Caelestinus Engineer
+  components:
+  - type: SpawnPoint
+    job_id: WGCaelEngineer
+  - type: Sprite
+    layers:
+    - state: green
+    - state: engineer

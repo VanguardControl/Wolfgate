@@ -24,6 +24,7 @@
   access:
   - Caelestinus
   - CaelestinusCommand #Mono
+  - WGCaelestinusEngineering # WOLFGATE(CaelEngineers): so the Overseer can grant it at the ID console
   guides:
   - Caelestinus
   special:

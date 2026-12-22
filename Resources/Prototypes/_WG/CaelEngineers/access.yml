@@ -1,0 +1,47 @@
+# Caelestinus's plant rooms: gravity, the station anchor and telecoms.
+
+- type: accessLevel
+  id: WGCaelestinusEngineering
+  name: id-card-access-level-wg-caelestinus-engineering
+
+- type: entity
+  parent: DoorElectronics
+  id: WGDoorElectronicsCaelEngineering
+  suffix: Caelestinus Engineering, Locked
+  components:
+  - type: AccessReader
+    access: [["WGCaelestinusEngineering"], ["CaelestinusCommand"]]
+
+- type: entity
+  parent: AirlockFrontierCommandEngineeringLocked
+  id: WGAirlockCaelEngineeringLocked
+  suffix: Caelestinus Engineering, Locked
+  components:
+  - type: ContainerFill
+    containers:
+      board: [ WGDoorElectronicsCaelEngineering ]
+
+- type: entity
+  parent: AirlockHeavyCommandFrontierCommandLocked
+  id: WGAirlockHeavyCaelTelecomsLocked
+  suffix: Caelestinus Engineering, Locked
+  components:
+  - type: ContainerFill
+    containers:
+      board: [ WGDoorElectronicsCaelEngineering ]
+
+- type: entity
+  parent: LockerEngineer
+  id: WGLockerCaelEngineerFilled
+  suffix: Caelestinus Engineering, Filled
+  components:
+  - type: AccessReader
+    access: [["WGCaelestinusEngineering"], ["CaelestinusCommand"]]
+  - type: StorageFill
+    contents:
+    - id: UndeterminedVoidsuitEngineer
+    - id: ClothingShoesBootsMag
+    - id: ClothingMaskGas
+    - id: OxygenTankFilled
+    - id: NitrogenTankFilled
+    - id: JetpackMiniFilled

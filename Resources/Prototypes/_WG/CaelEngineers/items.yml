@@ -1,0 +1,43 @@
+- type: entity
+  parent: IDCardStandard
+  id: WGCaelEngineerIDCard
+  components:
+  - type: PresetIdCard
+    job: WGCaelEngineer
+  - type: Sprite
+    layers:
+    - state: default
+    - state: idstationengineer
+
+- type: entity
+  parent: BasePDA
+  id: WGCaelEngineerPDA
+  components:
+  - type: Pda
+    id: WGCaelEngineerIDCard
+  - type: Appearance
+    appearanceDataInit:
+      enum.PdaVisuals.PdaType:
+        !type:String
+        pda-engineer
+  - type: PdaBorderColor
+    borderColor: "#949137"
+    accentVColor: "#37946e"
+  - type: Icon
+    state: pda-engineer
+
+# One free UW Sandbox from the civilian shipyard.
+- type: entity
+  parent: BaseShipVoucher
+  id: WGShipVoucherCaelEngineer
+  components:
+  - type: Sprite
+    layers:
+    - state: blue
+  - type: Item
+    heldPrefix: blue
+  - type: ShipyardVoucher
+    destroyOnEmpty: true
+    companyName: Colonial
+    vessels:
+    - Sandbox

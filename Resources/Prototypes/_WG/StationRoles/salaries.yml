@@ -20,6 +20,11 @@
   id: NFJanitor
   wage: 9000
 
+# Also earns repair pay (CaelEngineers).
+- type: wgStationSalary
+  id: WGCaelEngineer
+  wage: 12000
+
 # Caelestinus medical.
 - type: wgStationSalary
   id: DirectorOfCare

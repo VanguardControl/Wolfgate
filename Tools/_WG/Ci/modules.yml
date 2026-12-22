@@ -517,6 +517,9 @@ unmarked:
   - path: Resources/Maps/_Mono/Outpost/caelestinus_central.yml
     module: ScratchTickets
     reason: Scratches-to-Win, the scratch ticket seller, stands at the card table in the bar lounge.
+  - path: Resources/Maps/_Mono/Outpost/caelestinus_central.yml
+    module: CaelEngineers
+    reason: Three engineer spawn points and lockers in the engineering room, and engineering access on the gravity, anchor and telecoms doors.
   - path: Resources/Maps/_Mono/POI/tsfmchalcyon.yml
     module: Contracts
     reason: TSF faction contract boards with pickup pads in the arrival hall, by both west public docks and the navy dock hall.

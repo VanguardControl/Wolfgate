@@ -1,0 +1,23 @@
+# The engineers' bonus: thalers per charge a repair device spends, on the stations listed only. The ID is the job's ID.
+# A station is named by its POI or game map. Left out: the factions' own bases and warships, the Grail, the derelict
+# drillsite and Zvezda, and Anvilhold.
+- type: wgRepairPay
+  id: WGCaelEngineer
+  perCharge: 20
+  hourlyCap: 15000
+  stations:
+  - Frontier # Caelestinus Central
+  - CargoDepot
+  - CargoDepotAlt
+  - BeaconClusterA
+  - BeaconWilds
+  - ZetaNode
+  - Edison
+  - Hokkaido
+  - Bahama
+  - Tinnia
+  - Grifty
+  - CaseysCasino
+  - Omnichurch
+  - ThePit
+  - NorthPole
