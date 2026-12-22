@@ -1,5 +1,6 @@
 using Content.Server.Medical;
 using Content.Shared._Onyx.Wounds;
+using Content.Shared._WG.Genitals.Systems;
 using Content.Shared._WG.WolfChem.Narcotics;
 using Content.Shared.Body.Systems;
 using Content.Shared.Damage.Components;
@@ -20,6 +21,7 @@ namespace Content.Server._WG.WolfChem.Narcotics;
 /// </summary>
 public sealed partial class WGDependenceSystem : EntitySystem
 {
+    [Dependency] private GenitalConsentSystem _consent = default!;
     [Dependency] private IGameTiming _timing = default!;
     [Dependency] private IRobustRandom _random = default!;
     [Dependency] private MobStateSystem _mobState = default!;
@@ -77,6 +79,7 @@ public sealed partial class WGDependenceSystem : EntitySystem
         SubscribeLocalEvent<WGDependentNicotineComponent, ComponentStartup>((uid, comp, _) => ApplyTrait(uid, comp));
         SubscribeLocalEvent<WGDependentEmpathogenComponent, ComponentStartup>((uid, comp, _) => ApplyTrait(uid, comp));
         SubscribeLocalEvent<WGDependentCannabinoidComponent, ComponentStartup>((uid, comp, _) => ApplyTrait(uid, comp));
+        SubscribeLocalEvent<WGDependentAphrodisiacComponent, ComponentStartup>((uid, comp, _) => ApplyTrait(uid, comp));
     }
 
     public override void Update(float frameTime)
@@ -92,6 +95,9 @@ public sealed partial class WGDependenceSystem : EntitySystem
 
     private void ApplyTrait(EntityUid uid, WGDependentTraitComponent trait)
     {
+        if (trait.Family == WGDrugFamily.Aphrodisiac && !_consent.CanAffect(uid))
+            return;
+
         var dep = EnsureComp<WGDependenceComponent>(uid);
         dep.Meter[trait.Family] = Math.Max(dep.Meter.GetValueOrDefault(trait.Family), trait.Start);
         dep.Floor[trait.Family] = trait.Floor;
@@ -138,6 +144,15 @@ public sealed partial class WGDependenceSystem : EntitySystem
             _families.AddRange(dep.Meter.Keys);
             foreach (var family in _families)
             {
+                if (family == WGDrugFamily.Aphrodisiac && !_consent.CanAffect(uid))
+                {
+                    // Turned off, it is gone for the round; while the player is only disconnected it waits.
+                    if (!_consent.HasMaster(uid))
+                        Forget(dep, family);
+
+                    continue;
+                }
+
                 TickFamily((uid, dep), family, seconds);
             }
 
@@ -175,14 +190,18 @@ public sealed partial class WGDependenceSystem : EntitySystem
             Withdraw(ent, dep, family, stage, seconds);
 
         if (meter <= 0f && floor <= 0f && dep.Tolerance.GetValueOrDefault(family) <= 0f)
-        {
-            dep.Meter.Remove(family);
-            dep.Tolerance.Remove(family);
-            dep.SinceUse.Remove(family);
-            dep.Stage.Remove(family);
-            dep.NextCraving.Remove(family);
-            dep.Satisfied.Remove(family);
-        }
+            Forget(dep, family);
+    }
+
+    private static void Forget(WGDependenceComponent dep, WGDrugFamily family)
+    {
+        dep.Meter.Remove(family);
+        dep.Floor.Remove(family);
+        dep.Tolerance.Remove(family);
+        dep.SinceUse.Remove(family);
+        dep.Stage.Remove(family);
+        dep.NextCraving.Remove(family);
+        dep.Satisfied.Remove(family);
     }
 
     /// <summary>A dependent body that is high on its family sheds stamina damage, and is told so when it starts.</summary>
@@ -292,6 +311,10 @@ public sealed partial class WGDependenceSystem : EntitySystem
 
     private string FamilyName(WGDrugFamily family)
     {
+        // Only the dependent player reads this, and that family depends on them agreeing to it. Elsewhere it has a plain name.
+        if (family == WGDrugFamily.Aphrodisiac)
+            return Loc.GetString("wg-adult-content-drug-family");
+
         return Loc.GetString($"wg-drug-family-{family.ToString().ToLowerInvariant()}");
     }
 }
