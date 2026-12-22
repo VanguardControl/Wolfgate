@@ -39,9 +39,10 @@ namespace Content.Server._WG.Proteans;
 /// buyer's. While one marked as theirs is still about they don't get another (the OneOut partial). At round end, a
 /// harness held by a character who is alive, not cuffed and in their own body (or ghosted out of it, or asleep in cryo),
 /// as augments are kept, is saved: its buyer keeps its modules; anyone else who has worn it for a while this round takes
-/// it and the buyer loses it, unless that would gain them nothing. Repeated neglect lapses the purchase, a round its buyer
-/// ends with it fed takes one starvation off, and a freed one is lost. Buying and selling is
-/// <c>ServerPreferencesManager.SettleBondedSuit</c>.
+/// it, marked as found, and the buyer loses it, unless that would gain them nothing or they are a judge. The saved modules
+/// follow the harness meanwhile (the Modules partial). Repeated neglect lapses the purchase, a round its buyer ends with it
+/// fed takes one starvation off, and a freed one is lost. Buying and selling is
+/// <c>ServerPreferencesManager.SettleBondedSuit</c>; what staff can do to it is in the Staff partial.
 /// </summary>
 public sealed partial class WGBondedSuitSystem : EntitySystem
 {
@@ -87,10 +88,12 @@ public sealed partial class WGBondedSuitSystem : EntitySystem
         SubscribeLocalEvent<WGBondedSuitOwnerComponent, WGProteanBondedFreedEvent>(OnFreed);
         InitializeInRound();
         InitializeSwap();
+        InitializeModules();
     }
 
     private void OnRoundRestart()
     {
+        ForgetHarnesses();
         _played.Clear();
         _noRelief.Clear();
         ClearInRound();
@@ -245,8 +248,9 @@ public sealed partial class WGBondedSuitSystem : EntitySystem
     /// <summary>
     /// A harness its buyer holds safely keeps its modules and neglect, less one if it ends the round fed and was never
     /// neglected in it; one another character holds safely, and has worn for <see cref="WGBondedSuitShopPrototype.ClaimTime"/>,
-    /// becomes theirs and the buyer loses it. One nobody holds safely changes nothing, nor does one held by someone who
-    /// hasn't worn it long enough, or whom it would gain nothing, such as a Protean, who can't own it.
+    /// becomes theirs and the buyer loses it. One nobody holds safely changes nothing, so the list it left behind is what is
+    /// still in it, nor does one held by someone who hasn't worn it long enough, or whom it would gain nothing, such as a
+    /// Protean, who can't own it, or a judge, who can't keep it.
     /// </summary>
     internal Task? SaveAtRoundEnd(Entity<WGBondedSuitOwnerComponent> harness)
     {
@@ -256,11 +260,7 @@ public sealed partial class WGBondedSuitSystem : EntitySystem
             || !_proto.TryIndex(WGBondedSuitRules.Shop, out var shop))
             return null;
 
-        var modules = _bonded.GetModules(harness)
-            .Select(m => MetaData(m).EntityPrototype?.ID)
-            .OfType<string>()
-            .Select(m => new EntProtoId(m))
-            .ToList();
+        var modules = ModulesIn(harness);
         var bondedHarness = CompOrNull<WGProteanBondedHarnessComponent>(harness);
         var neglect = bondedHarness?.NeglectCollapses ?? 0;
 
@@ -276,7 +276,9 @@ public sealed partial class WGBondedSuitSystem : EntitySystem
             return Write(owner, profile => Saved(profile, modules, neglect, relief), null);
         }
 
-        if (HasComp<WGProteanComponent>(holder.Body) || WornFor(harness, holder.Body) < shop.ClaimTime)
+        if (HasComp<WGProteanComponent>(holder.Body)
+            || holder.Job is { } job && shop.ClaimBarred.Contains(job)
+            || WornFor(harness, holder.Body) < shop.ClaimTime)
             return null;
 
         return Claim(harness, owner, holder, shop, suit.Pattern ?? shop.Standard, modules, neglect);
@@ -300,7 +302,7 @@ public sealed partial class WGBondedSuitSystem : EntitySystem
         harness.Comp.Strayed = false;
         _adminLog.Add(LogType.WGProtean, LogImpact.Medium,
             $"bonded harness {name:harness} ended the round with {taker:player}, so it passes from user {owner.User} slot {owner.Slot} to them");
-        await Write(owner, profile => profile.BondedSuit.Owned ? profile.WithBondedSuit(WGBondedSuitRules.Lost()) : null, "wg-bonded-suit-stolen");
+        await Write(owner, profile => profile.BondedSuit.Owned ? profile.WithBondedSuit(WGBondedSuitRules.Lost(profile.BondedSuit)) : null, "wg-bonded-suit-stolen");
     }
 
     /// <summary>The buyer's profile with the modules and neglect the harness ended the round with, one less with relief.</summary>
@@ -316,8 +318,8 @@ public sealed partial class WGBondedSuitSystem : EntitySystem
     }
 
     /// <summary>
-    /// The holder's profile with the harness theirs: as bought with the plate it wears, or that plate added to the one
-    /// they own. Null if they can't own one or gain nothing.
+    /// The holder's profile with the harness theirs: one with the plate it wears, or that plate added to the one they own.
+    /// What they gain is marked as found, so it sells back for nothing. Null if they can't own one or gain nothing.
     /// </summary>
     private static HumanoidCharacterProfile? Claimed(HumanoidCharacterProfile profile,
         WGBondedSuitShopPrototype shop,
@@ -338,12 +340,16 @@ public sealed partial class WGBondedSuitSystem : EntitySystem
                 OwnedPlates = sold ? new List<ProtoId<ModPatternPrototype>> { pattern } : new(),
                 Modules = modules,
                 Neglect = neglect,
+                Found = true,
+                Lost = suit.Lost,
             };
+            suit.FoundPlates.AddRange(suit.OwnedPlates);
             suit.Plate = WGBondedSuitRules.StartingPlate(pattern, suit.OwnedPlates, shop);
         }
         else if (sold && !suit.OwnedPlates.Contains(pattern))
         {
             suit.OwnedPlates.Add(pattern);
+            suit.FoundPlates.Add(pattern);
         }
         else
         {
@@ -447,7 +453,7 @@ public sealed partial class WGBondedSuitSystem : EntitySystem
                 if (!profile.BondedSuit.Owned)
                     return null;
                 if (lapse)
-                    return profile.WithBondedSuit(WGBondedSuitRules.Lost());
+                    return profile.WithBondedSuit(WGBondedSuitRules.Lost(profile.BondedSuit));
                 if (profile.BondedSuit.Neglect >= collapses)
                     return null;
 
@@ -467,9 +473,10 @@ public sealed partial class WGBondedSuitSystem : EntitySystem
             return;
 
         ent.Comp.Buyer = null;
+        ent.Comp.FreedFrom = owner;
         _adminLog.Add(LogType.WGProtean, LogImpact.Medium,
             $"bonded harness {ToPrettyString(ent.Owner):harness} was freed; user {owner.User} slot {owner.Slot} loses the purchase");
-        Write(owner, profile => profile.BondedSuit.Owned ? profile.WithBondedSuit(WGBondedSuitRules.Lost()) : null, "wg-bonded-suit-freed");
+        Write(owner, profile => profile.BondedSuit.Owned ? profile.WithBondedSuit(WGBondedSuitRules.Lost(profile.BondedSuit)) : null, "wg-bonded-suit-freed");
     }
 
     /// <summary>

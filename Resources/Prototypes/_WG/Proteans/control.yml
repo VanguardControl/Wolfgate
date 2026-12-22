@@ -1,4 +1,4 @@
-# A worn Protean driving its host's body: its action, the host's offer, the two ways out, and where the host waits.
+# A worn Protean driving its host's body: its action, which gives the body back too, the host's offer and way out, and where the host waits.
 - type: entity
   id: ActionWGProteanControl
   categories: [ HideSpawnMenu ]
@@ -9,17 +9,6 @@
     checkCanInteract: false
     useDelay: 5
     event: !type:WGProteanControlActionEvent
-
-- type: entity
-  id: ActionWGProteanReleaseControl
-  categories: [ HideSpawnMenu ]
-  components:
-  - type: InstantAction
-    icon: _Mono/Interface/Action/borer_eject.png
-    itemIconStyle: NoItem
-    checkCanInteract: false
-    checkConsciousness: false
-    event: !type:WGProteanReleaseControlActionEvent
 
 - type: entity
   id: ActionWGProteanOfferControl

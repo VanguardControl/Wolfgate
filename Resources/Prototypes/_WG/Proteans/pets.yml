@@ -1,6 +1,7 @@
 # A Protean's sludge pet (WGProteanPetSystem). The sprite is Smile's baby slime, tinted grey, so Smile's head
 # displacement fits a hat on it; borrowed until the Protean sprite pass.
 
+# Splits the pet off, and calls it back while it is out.
 - type: entity
   id: ActionWGProteanPetSplit
   categories: [ HideSpawnMenu ]
@@ -11,20 +12,8 @@
       state: rainbow_baby_slime
     itemIconStyle: NoItem
     checkCanInteract: false
-    useDelay: 10
+    useDelay: 3
     event: !type:WGProteanPetSplitActionEvent
-
-- type: entity
-  id: ActionWGProteanPetRecall
-  categories: [ HideSpawnMenu ]
-  components:
-  - type: InstantAction
-    icon:
-      sprite: Mobs/Aliens/slimes.rsi
-      state: rainbow_slime_extract
-    itemIconStyle: NoItem
-    checkCanInteract: false
-    event: !type:WGProteanPetRecallActionEvent
 
 - type: entity
   id: ActionWGProteanPetFocus

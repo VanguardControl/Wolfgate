@@ -13,7 +13,6 @@ using Content.Shared.IdentityManagement;
 using Content.Shared.Popups;
 using Robust.Shared.Containers;
 using Robust.Shared.Player;
-using Robust.Shared.Timing;
 
 namespace Content.Server._WG.Proteans;
 
@@ -25,7 +24,6 @@ public sealed partial class WGProteanFoldSystem : EntitySystem
 {
     [Dependency] private AlertsSystem _alerts = default!;
     [Dependency] private DamageableSystem _damageable = default!;
-    [Dependency] private IGameTiming _timing = default!;
     [Dependency] private ISharedAdminLogManager _adminLog = default!;
     [Dependency] private SharedActionsSystem _actions = default!;
     [Dependency] private SharedContainerSystem _container = default!;
@@ -37,15 +35,9 @@ public sealed partial class WGProteanFoldSystem : EntitySystem
     [Dependency] private WGProteanSeatSystem _seats = default!;
     [Dependency] private WGProteanWorkSystem _work = default!;
 
-    /// <summary>When a folded seed's rebuild is due, which is never: it holds off a collapsed one's clocks.</summary>
-    private static readonly TimeSpan NoClock = TimeSpan.FromDays(3650);
-
     public override void Initialize()
     {
         base.Initialize();
-
-        // Its alert goes up after the collapse system has put up a collapsed seed's.
-        UpdatesAfter.Add(typeof(WGProteanCollapseSystem));
 
         SubscribeLocalEvent<WGProteanWorkComponent, WGProteanFoldActionEvent>(OnFold);
         SubscribeLocalEvent<WGProteanWorkComponent, WGProteanFoldDoAfterEvent>(OnFolded);
@@ -61,15 +53,9 @@ public sealed partial class WGProteanFoldSystem : EntitySystem
         var query = EntityQueryEnumerator<WGProteanFoldedComponent>();
         while (query.MoveNext(out var uid, out var folded))
         {
-            if (!TryComp(uid, out WGProteanDormantComponent? dormant))
-            {
-                // Stood up some other way, such as by staff.
+            // Stood up some other way, such as by staff.
+            if (!HasComp<WGProteanDormantComponent>(uid))
                 stood.Add((uid, folded));
-                continue;
-            }
-
-            _alerts.ClearAlert(uid, dormant.Alert);
-            _alerts.ShowAlert(uid, folded.Alert);
         }
 
         foreach (var ent in stood)
@@ -127,11 +113,11 @@ public sealed partial class WGProteanFoldSystem : EntitySystem
             return false;
 
         var folded = new WGProteanFoldedComponent { Damage = new DamageSpecifier(damageable.Damage) };
-        if (!EnterSeed(ent) || !TryComp(ent, out WGProteanDormantComponent? dormant))
+        if (!EnterSeed(ent))
             return false;
 
         AddComp(ent.Owner, folded);
-        dormant.ReformAt = _timing.CurTime + NoClock;
+        _alerts.ShowAlert(ent, folded.Alert);
         _actions.AddAction(ent, ref folded.UnfoldAction, ent.Comp.UnfoldAction);
         _popup.PopupEntity(Loc.GetString("wg-protean-fold-self"), ent, ent, PopupType.Medium);
         _adminLog.Add(LogType.WGProtean, LogImpact.Low, $"{ToPrettyString(ent.Owner):player} folded down into their seed by choice");
@@ -139,14 +125,14 @@ public sealed partial class WGProteanFoldSystem : EntitySystem
     }
 
     /// <summary>
-    /// The one place this calls a collapse. The mass is taken out of the seed first, so the collapse has none to spill, and
-    /// put back after. What a voluntary collapse should skip (its popups, the respawn timer) goes here.
+    /// Goes the way a collapse does. The mass is taken out of the seed first, so the collapse has none to spill, and put
+    /// back after.
     /// </summary>
     private bool EnterSeed(EntityUid protean)
     {
         var mass = _nanomass.GetMass(protean);
         _nanomass.Drain(protean);
-        var entered = _collapse.TryCollapse(protean);
+        var entered = _collapse.TryCollapse(protean, voluntary: true);
         _nanomass.SetMass(protean, mass);
         return entered;
     }

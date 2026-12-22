@@ -1,5 +1,6 @@
-# What a worn Protean does with its own mass (WGProteanAbilitiesSystem). Sprites are borrowed and tinted until the
-# Protean sprite pass.
+# What a Protean does with its own mass (WGProteanAbilitiesSystem). Sprites are borrowed and tinted until the Protean
+# sprite pass. The shots, whip, double and biter are on its bar for good: while someone wears it, the system stops asking
+# for its own hands.
 
 - type: entity
   id: ActionWGProteanShot
@@ -8,25 +9,43 @@
   - type: WorldTargetAction
     icon:
       sprite: Objects/Weapons/Guns/Projectiles/projectiles2.rsi
-      state: slug
+      state: ball
     itemIconStyle: NoItem
-    checkCanInteract: false
     checkCanAccess: false
     range: 30
     repeat: true
     event: !type:WGProteanShotActionEvent
+      shot: Steady
 
 - type: entity
-  id: ActionWGProteanShotMode
+  id: ActionWGProteanShotCaustic
   categories: [ HideSpawnMenu ]
   components:
-  - type: InstantAction
+  - type: WorldTargetAction
     icon:
-      sprite: Interface/Actions/actions_borg.rsi
-      state: select-type
+      sprite: Objects/Weapons/Guns/Projectiles/projectiles2.rsi
+      state: ball
+    iconColor: "#9fc46a"
     itemIconStyle: NoItem
-    checkCanInteract: false
-    event: !type:WGProteanShotModeActionEvent
+    checkCanAccess: false
+    range: 30
+    repeat: true
+    event: !type:WGProteanShotActionEvent
+      shot: Caustic
+
+- type: entity
+  id: ActionWGProteanShotPlate
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: WorldTargetAction
+    icon:
+      sprite: Objects/Weapons/Guns/Projectiles/projectiles2.rsi
+      state: slug
+    itemIconStyle: NoItem
+    checkCanAccess: false
+    range: 30
+    event: !type:WGProteanShotActionEvent
+      shot: Plate
 
 - type: entity
   id: ActionWGProteanWhip
@@ -37,7 +56,6 @@
       sprite: Objects/Weapons/Melee/armblade.rsi
       state: icon
     itemIconStyle: NoItem
-    checkCanInteract: false
     event: !type:WGProteanWhipActionEvent
 
 - type: entity
@@ -49,7 +67,6 @@
       sprite: Mobs/Species/Slime/parts.rsi
       state: full
     itemIconStyle: NoItem
-    checkCanInteract: false
     event: !type:WGProteanDecoyActionEvent
 
 - type: entity
@@ -61,7 +78,6 @@
       sprite: Mobs/Aliens/slimes.rsi
       state: blue_adult_slime
     itemIconStyle: NoItem
-    checkCanInteract: false
     checkCanAccess: false
     range: 8
     whitelist:
@@ -87,7 +103,7 @@
     event: !type:WGProteanFetchActionEvent
 
 - type: entity
-  id: ActionWGProteanKnit
+  id: ActionWGProteanTend
   categories: [ HideSpawnMenu ]
   components:
   - type: InstantAction
@@ -96,19 +112,7 @@
       state: medicated-suture
     itemIconStyle: NoItem
     checkCanInteract: false
-    event: !type:WGProteanKnitActionEvent
-
-- type: entity
-  id: ActionWGProteanDraw
-  categories: [ HideSpawnMenu ]
-  components:
-  - type: InstantAction
-    icon:
-      sprite: Objects/Weapons/Guns/Projectiles/projectiles2.rsi
-      state: shard
-    itemIconStyle: NoItem
-    checkCanInteract: false
-    event: !type:WGProteanDrawActionEvent
+    event: !type:WGProteanTendActionEvent
 
 - type: entity
   id: ActionWGProteanConsole
@@ -127,47 +131,6 @@
       - ActivatableUI
     event: !type:WGProteanConsoleActionEvent
 
-# The same from its own body, with nobody wearing it. Its own hands and legs, so being stunned or cuffed stops it.
-- type: entity
-  parent: ActionWGProteanShot
-  id: ActionWGProteanOwnShot
-  categories: [ HideSpawnMenu ]
-  components:
-  - type: WorldTargetAction
-    checkCanInteract: true
-
-- type: entity
-  parent: ActionWGProteanShotMode
-  id: ActionWGProteanOwnShotMode
-  categories: [ HideSpawnMenu ]
-  components:
-  - type: InstantAction
-    checkCanInteract: true
-
-- type: entity
-  parent: ActionWGProteanWhip
-  id: ActionWGProteanOwnWhip
-  categories: [ HideSpawnMenu ]
-  components:
-  - type: InstantAction
-    checkCanInteract: true
-
-- type: entity
-  parent: ActionWGProteanDecoy
-  id: ActionWGProteanOwnDecoy
-  categories: [ HideSpawnMenu ]
-  components:
-  - type: InstantAction
-    checkCanInteract: true
-
-- type: entity
-  parent: ActionWGProteanCell
-  id: ActionWGProteanOwnCell
-  categories: [ HideSpawnMenu ]
-  components:
-  - type: EntityTargetAction
-    checkCanInteract: true
-
 # Shots of the Protean's own mass: grey goo, blunt rather than piercing.
 - type: entity
   abstract: true
@@ -182,29 +145,6 @@
       color: "#b8c4d0"
   - type: TimedDespawn
     lifetime: 2
-
-- type: entity
-  parent: WGProteanShotBase
-  id: WGProteanShotHeavy
-  components:
-  - type: Sprite
-    sprite: Objects/Weapons/Guns/Projectiles/projectiles2.rsi
-    layers:
-    - state: slug
-      color: "#b8c4d0"
-  - type: Projectile
-    damage:
-      types:
-        Blunt: 22
-
-- type: entity
-  parent: WGProteanShotBase
-  id: WGProteanShotSpray
-  components:
-  - type: Projectile
-    damage:
-      types:
-        Blunt: 4
 
 - type: entity
   parent: WGProteanShotBase
@@ -230,6 +170,54 @@
         Caustic: 9
         Blunt: 2
 
+# A slug of plate. It sticks whoever it hits to the floor.
+- type: entity
+  parent: WGProteanShotBase
+  id: WGProteanShotPlate
+  components:
+  - type: Sprite
+    sprite: Objects/Weapons/Guns/Projectiles/projectiles2.rsi
+    layers:
+    - state: slug
+      color: "#b8c4d0"
+  - type: Projectile
+    damage:
+      types:
+        Blunt: 12
+  # A slowdown starts from half speed, so this comes to 40%.
+  - type: StunOnCollide
+    slowdownAmount: 4
+    walkSpeedMultiplier: 0.8
+    runSpeedMultiplier: 0.8
+
+# TSF plates throw it white-hot.
+- type: entity
+  parent: WGProteanShotPlate
+  id: WGProteanShotSuperheated
+  components:
+  - type: Sprite
+    sprite: Objects/Weapons/Guns/Projectiles/projectiles2.rsi
+    layers:
+    - state: slug
+      color: "#ff9a4a"
+      shader: unshaded
+  - type: Projectile
+    damage:
+      types:
+        Blunt: 12
+        Heat: 14
+
+# PDV plates throw it as six of these, which don't stick.
+- type: entity
+  parent: WGProteanShotBase
+  id: WGProteanShotScatter
+  components:
+  - type: Projectile
+    damage:
+      types:
+        Blunt: 4
+
+# Police plates charge it, which drains the target where others would stick.
 - type: entity
   parent: WGProteanShotBase
   id: WGProteanShotStun
@@ -243,38 +231,12 @@
   - type: Projectile
     damage:
       types:
-        Shock: 1
+        Blunt: 12
   - type: StaminaDamageOnCollide
     damage: 30
 
-# TSF plates superheat the heavy shot.
-- type: entity
-  parent: WGProteanShotBase
-  id: WGProteanShotSuperheated
-  components:
-  - type: Sprite
-    sprite: Objects/Weapons/Guns/Projectiles/projectiles2.rsi
-    layers:
-    - state: slug
-      color: "#ff9a4a"
-      shader: unshaded
-  - type: Projectile
-    damage:
-      types:
-        Heat: 18
-        Blunt: 6
-
-# Pirate plates spread the spray wider and harder, like a shotgun.
-- type: entity
-  parent: WGProteanShotBase
-  id: WGProteanShotScatter
-  components:
-  - type: Projectile
-    damage:
-      types:
-        Blunt: 6
-
-# Grown into the host's hand; it can't be put down and dissolves after half a minute.
+# Grown into the host's hand, or its own; it can't be put down and dissolves after half a minute. A hit now and then drags
+# someone in, or takes what they hold.
 - type: entity
   parent: BaseItem
   id: WGProteanAlloyWhip
@@ -293,8 +255,8 @@
     range: 2.5
     damage:
       types:
-        Slash: 12
-        Blunt: 4
+        Slash: 8
+  - type: WGProteanWhip
   - type: TimedDespawn
     lifetime: 30
 
@@ -323,7 +285,7 @@
   - type: TimedDespawn
     lifetime: 0.3
 
-# A cell of the Protean set on one creature. It leaves its host alone and dissolves after twenty seconds.
+# A biter: a knot of the Protean set on one creature. It leaves its host alone and dissolves after twenty seconds.
 - type: entity
   parent:
   - BaseSimpleMob

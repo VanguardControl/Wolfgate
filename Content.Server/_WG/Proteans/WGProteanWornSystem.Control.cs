@@ -13,6 +13,7 @@ using Content.Shared.Standing;
 using Robust.Shared.Containers;
 using Robust.Shared.Map;
 using Robust.Shared.Player;
+using Robust.Shared.Timing;
 
 namespace Content.Server._WG.Proteans;
 
@@ -35,9 +36,11 @@ public sealed partial class WGProteanWornSystem
     {
         SubscribeLocalEvent<WGProteanWornComponent, WGProteanControlActionEvent>(OnControlAction);
         SubscribeLocalEvent<WGProteanHostComponent, WGProteanOfferControlActionEvent>(OnOfferControl);
-        SubscribeLocalEvent<WGProteanControlledComponent, WGProteanReleaseControlActionEvent>(OnReleaseControl);
+        SubscribeLocalEvent<WGProteanControlledComponent, WGProteanControlActionEvent>(OnReleaseControl);
         SubscribeLocalEvent<WGProteanControlledComponent, MobStateChangedEvent>(OnControlledState);
-        SubscribeLocalEvent<WGProteanControlledComponent, DamageChangedEvent>(OnControlledDamage);
+        // Before the wound rules take the damage, which hides what sort it was.
+        SubscribeLocalEvent<WGProteanHostComponent, BeforeDamageChangedEvent>(OnHostStruck, before: new[] { typeof(Content.Shared._Onyx.Wounds.WoundDamageRoutingSystem) });
+        SubscribeLocalEvent<WGProteanHostComponent, DamageChangedEvent>(OnHostDamaged);
         SubscribeLocalEvent<WGProteanControlledComponent, MindUnvisitedMessage>(OnDriverLeft);
         SubscribeLocalEvent<WGProteanPassengerComponent, WGProteanTakeBackActionEvent>(OnTakeBack);
         SubscribeLocalEvent<WGProteanPassengerComponent, MindUnvisitedMessage>(OnPassengerLeft);
@@ -154,7 +157,7 @@ public sealed partial class WGProteanWornSystem
                 Loc.GetString("wg-protean-control-ask-body", ("name", Identity.Name(protean, EntityManager, host))),
                 Loc.GetString("wg-protean-control-ask-accept"),
                 Loc.GetString("wg-protean-control-ask-decline"),
-                accepted => Answered(protean, host, accepted, "asked")))
+                (accepted, _) => Answered(protean, host, accepted, "asked")))
             return;
 
         _adminLog.Add(LogType.WGProtean, LogImpact.Medium, $"{ToPrettyString(protean):player} asked {ToPrettyString(host):host} for control of their body");
@@ -185,7 +188,7 @@ public sealed partial class WGProteanWornSystem
                 Loc.GetString("wg-protean-control-offer-body", ("name", Identity.Name(host, EntityManager, protean))),
                 Loc.GetString("wg-protean-control-offer-accept"),
                 Loc.GetString("wg-protean-control-offer-decline"),
-                accepted => Answered(protean, host, accepted, "offered")))
+                (accepted, _) => Answered(protean, host, accepted, "offered")))
             return;
 
         _adminLog.Add(LogType.WGProtean, LogImpact.Medium, $"{ToPrettyString(host):host} offered {ToPrettyString(protean):player} control of their body");
@@ -269,7 +272,16 @@ public sealed partial class WGProteanWornSystem
 
         HideHostActions((host, controlled), wearable);
         _mind.Visit(proteanMind, host, proteanMindComp);
-        _actions.AddAction(host, ref controlled.ReleaseAction, wearable.ControlReleaseAction);
+        EntityUid? release = null;
+        if (_actions.AddAction(host, ref release, out var releaseData, wearable.ControlAction) && release is { } added)
+        {
+            // It has to work from a body that is dead or out cold.
+            releaseData.CheckConsciousness = false;
+            Dirty(added, releaseData);
+            _actions.SetToggled(added, true);
+            controlled.ReleaseAction = added;
+        }
+
         var driving = new WGProteanDrivingEvent(host);
         RaiseLocalEvent(ent, ref driving);
         _nanomass.ShowGauge(ent.Owner);
@@ -357,7 +369,7 @@ public sealed partial class WGProteanWornSystem
         _adminLog.Add(LogType.WGProtean, LogImpact.Medium, $"{ToPrettyString(protean):player} released control of {ToPrettyString(host):host} ({why})");
     }
 
-    private void OnReleaseControl(Entity<WGProteanControlledComponent> ent, ref WGProteanReleaseControlActionEvent args)
+    private void OnReleaseControl(Entity<WGProteanControlledComponent> ent, ref WGProteanControlActionEvent args)
     {
         args.Handled = true;
         EndControl(ent, "wg-protean-control-released");
@@ -386,10 +398,19 @@ public sealed partial class WGProteanWornSystem
         _speed.RefreshMovementSpeedModifiers(ent);
     }
 
-    /// <summary>A share of what the driven body takes lands on the Protean too.</summary>
-    private void OnControlledDamage(Entity<WGProteanControlledComponent> ent, ref DamageChangedEvent args)
+    /// <summary>
+    /// Notes whether what is coming is a blow, a shot or a blast. Fire, cold, thin air and bleeding pass
+    /// <see cref="BeforeDamageChangedEvent.InterruptsDoAfters"/> false, and reach the Protean by its own rules or not at all.
+    /// </summary>
+    private void OnHostStruck(Entity<WGProteanHostComponent> ent, ref BeforeDamageChangedEvent args)
     {
-        if (!args.DamageIncreased || args.DamageDelta is not { } delta
+        ent.Comp.Struck = args.InterruptsDoAfters ? _timing.CurTick : GameTick.Zero;
+    }
+
+    /// <summary>A share of every hit its host takes lands on the Protean too, whether or not it drives them.</summary>
+    private void OnHostDamaged(Entity<WGProteanHostComponent> ent, ref DamageChangedEvent args)
+    {
+        if (!args.DamageIncreased || args.DamageDelta is not { } delta || ent.Comp.Struck != _timing.CurTick
             || !TryComp(ent.Comp.Protean, out WGProteanWearableComponent? wearable))
             return;
 
@@ -403,7 +424,8 @@ public sealed partial class WGProteanWornSystem
         if (share.DamageDict.Count == 0)
             return;
 
-        _seats.Sharing = true;
+        // A driver has felt it already; one that is in its pet has not.
+        _seats.Sharing = HasComp<WGProteanControlledComponent>(ent);
         try
         {
             _damageable.TryChangeDamage(ent.Comp.Protean, share, origin: args.Origin);

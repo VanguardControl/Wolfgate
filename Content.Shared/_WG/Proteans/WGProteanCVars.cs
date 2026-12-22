@@ -8,7 +8,7 @@ public sealed class WGProteanCVars
 {
     /// <summary>Minutes before a seed nobody has fed reforms by itself; 0 turns that off, and drawing in slurry meanwhile.</summary>
     public static readonly CVarDef<float> SelfReformMinutes =
-        CVarDef.Create("wg.protean.self_reform_minutes", 15f, CVar.SERVERONLY);
+        CVarDef.Create("wg.protean.self_reform_minutes", 8f, CVar.SERVERONLY);
 
     /// <summary>Whether Protean bodies are drawn with the goo shader.</summary>
     public static readonly CVarDef<bool> GooShader =

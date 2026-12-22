@@ -30,6 +30,7 @@ public sealed partial class WGProteanLookSystem : EntitySystem
         if (profile.ProteanAccent is { } accent)
             ent.Comp.Accent = accent;
         ent.Comp.Puddle = profile.ProteanPuddle;
+        ent.Comp.Body = profile.ProteanBody;
         Dirty(ent);
     }
 

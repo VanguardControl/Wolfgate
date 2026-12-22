@@ -151,9 +151,9 @@ public sealed partial class WGNanomassSystem : EntitySystem
     }
 
     /// <summary>
-    /// One update covering <paramref name="seconds"/>: upkeep (scaled by traces, divided while pooled), digestion
-    /// from being fed, then healing when the Protean is above the heal threshold and past the delay since its last
-    /// hit. Healing never spends mass below the threshold; digestion spends none.
+    /// One update covering <paramref name="seconds"/>: upkeep (scaled by traces, divided while pooled), then healing
+    /// when the Protean is above the heal threshold and either past the delay since its last hit or just fed. Healing
+    /// never spends mass below the threshold.
     /// </summary>
     private void Tick(Entity<WGNanomassComponent> ent, float seconds, TimeSpan now)
     {
@@ -168,41 +168,20 @@ public sealed partial class WGNanomassSystem : EntitySystem
         if (_harness.GetHarness(ent) is { } harness)
             upkeep *= _harness.ContactScale(harness.Comp1);
         _battery.UseCharge(seed, upkeep, seed.Comp);
-        Digest(ent, seconds, now);
 
-        if (seed.Comp.CurrentCharge > ent.Comp.HealThreshold
-            && now >= ent.Comp.LastHit + ent.Comp.HealDelay
+        var speed = HealSpeed(ent, now);
+        if (speed > 0f
+            && seed.Comp.CurrentCharge > ent.Comp.HealThreshold
             && TryComp(ent, out DamageableComponent? damageable)
             && damageable.TotalDamage > FixedPoint2.Zero)
         {
             var room = (seed.Comp.CurrentCharge - ent.Comp.HealThreshold) / ent.Comp.HealCost;
-            var healed = Heal((ent, damageable), Math.Min(ent.Comp.HealRate * traces.Heal * seconds, room));
+            var healed = Heal((ent, damageable), Math.Min(ent.Comp.HealRate * speed * traces.Heal * seconds, room));
             _battery.UseCharge(seed, healed * ent.Comp.HealCost, seed.Comp);
         }
 
         ReclaimUnderfoot(ent, seed);
         Refresh(ent);
-    }
-
-    /// <summary>
-    /// Heals from <see cref="WGNanomassComponent.Digesting"/>, at a rate that climbs from nothing to
-    /// <see cref="WGNanomassComponent.DigestRate"/> over <see cref="WGNanomassComponent.DigestRamp"/>.
-    /// </summary>
-    private void Digest(Entity<WGNanomassComponent> ent, float seconds, TimeSpan now)
-    {
-        if (ent.Comp.Digesting <= 0f)
-            return;
-
-        if (!TryComp(ent, out DamageableComponent? damageable) || damageable.TotalDamage <= FixedPoint2.Zero)
-        {
-            ent.Comp.Digesting = 0f;
-            return;
-        }
-
-        var ramp = (float) Math.Clamp((now - ent.Comp.DigestStart) / ent.Comp.DigestRamp, 0d, 1d);
-        var amount = Math.Min(ent.Comp.Digesting, ent.Comp.DigestRate * ramp * seconds);
-        Heal((ent, damageable), amount);
-        ent.Comp.Digesting -= amount;
     }
 
     /// <summary>The Protean's seed and its battery: the organ in its body, or the seed a collapsed one is inside.</summary>
@@ -397,7 +376,7 @@ public sealed partial class WGNanomassSystem : EntitySystem
 
     /// <summary>
     /// A hit sheds <see cref="WGNanomassComponent.SlurryPerDamage"/> mass a point as slurry at the Protean's feet and
-    /// restarts the heal delay and the digestion ramp. Healing lowers damage too, which this ignores.
+    /// restarts the heal delay. Healing lowers damage too, which this ignores.
     /// </summary>
     private void OnDamageChanged(Entity<WGNanomassComponent> ent, ref DamageChangedEvent args)
     {
@@ -409,7 +388,6 @@ public sealed partial class WGNanomassSystem : EntitySystem
             return;
 
         ent.Comp.LastHit = _timing.CurTime;
-        ent.Comp.DigestStart = _timing.CurTime;
         if (GetSeed(ent) is not { } seed)
             return;
 
@@ -723,9 +701,8 @@ public sealed partial class WGNanomassSystem : EntitySystem
 
     /// <summary>
     /// Absorbs the item, or as much of a stack as fits, into the Protean at once; the do-after from
-    /// <see cref="StartAbsorb"/> ends here. With a feeder it is someone else's hand, and the Protean digests
-    /// <see cref="WGNanomassComponent.FedHeal"/> healing over the next seconds. With a <paramref name="bite"/> it takes
-    /// no more than <see cref="WGNanomassComponent.AbsorbBite"/> of a stack, and only the first bite says so.
+    /// <see cref="StartAbsorb"/> ends here. With a feeder it is someone else's hand, and the Protean heals faster for a
+    /// while (<see cref="WGNanomassComponent.FedBoost"/>). With a <paramref name="bite"/> it takes no more than <see cref="WGNanomassComponent.AbsorbBite"/> of a stack, and only the first bite says so.
     /// </summary>
     public bool TryAbsorb(Entity<WGNanomassComponent> ent, EntityUid item, EntityUid? feeder, WGProteanAbsorbDoAfterEvent? bite = null)
     {
@@ -767,11 +744,7 @@ public sealed partial class WGNanomassSystem : EntitySystem
         if (feeder is { } user)
         {
             if (dormant == null && !HasComp<FoodComponent>(item))
-            {
-                if (ent.Comp.Digesting <= 0f)
-                    ent.Comp.DigestStart = _timing.CurTime;
-                ent.Comp.Digesting = Math.Min(ent.Comp.Digesting + ent.Comp.FedHeal, ent.Comp.DigestMax);
-            }
+                NoteFed(ent);
 
             own = Loc.GetString("wg-protean-fed-self", ("user", Identity.Entity(user, EntityManager)), ("item", itemName));
             var fed = dormant != null

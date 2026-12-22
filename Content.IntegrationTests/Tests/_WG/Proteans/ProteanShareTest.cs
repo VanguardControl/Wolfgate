@@ -35,8 +35,8 @@ public sealed class ProteanShareTest
             Assert.That(nanomass.TryShare(give, taker), "the giver should share");
             Assert.That(nanomass.GetMass(giver), Is.EqualTo(40f).Within(0.01f), "a share gives 10");
             Assert.That(nanomass.GetMass(taker), Is.EqualTo(30f).Within(0.01f));
-            Assert.That(entities.GetComponent<WGNanomassComponent>(taker).Digesting, Is.EqualTo(10f).Within(0.01f),
-                "the receiver should digest healing from it");
+            Assert.That(entities.GetComponent<WGNanomassComponent>(taker).FedUntil, Is.GreaterThan(server.Timing.CurTime),
+                "the receiver should heal faster for it");
 
             // The giver keeps 15 for itself.
             nanomass.SetMass(giver, 18f);

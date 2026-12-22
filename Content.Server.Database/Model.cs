@@ -929,16 +929,20 @@ namespace Content.Server.Database
         // WOLFGATE(BloodColour): blood and flesh colour as hex, null for the species' own.
         [Column("blood_color")] public string? BloodColor { get; set; }
 
-        // WOLFGATE(Proteans) START: a Protean's accent colour as hex, null for the default, and its puddle look.
+        // WOLFGATE(Proteans) START: a Protean's accent colour as hex, null for the default, its puddle look and its body look.
         [Column("protean_accent")] public string? ProteanAccent { get; set; }
         [Column("protean_puddle")] public int ProteanPuddle { get; set; }
+        [Column("protean_body")] public int ProteanBody { get; set; }
         // WOLFGATE END
-        // WOLFGATE(Proteans) START: the bonded suit owned, its plates, the one it starts in, saved modules and neglect.
+        // WOLFGATE(Proteans) START: the bonded suit owned, its plates, the one it starts in, saved modules and neglect, what of it was found, and the last one lost.
         [Column("bonded_suit")] public bool BondedSuit { get; set; }
         [Column("bonded_plates")] public string BondedPlates { get; set; } = "";
         [Column("bonded_plate")] public string BondedPlate { get; set; } = "";
         [Column("bonded_modules")] public string BondedModules { get; set; } = "";
         [Column("bonded_neglect")] public int BondedNeglect { get; set; }
+        [Column("bonded_found")] public bool BondedFound { get; set; }
+        [Column("bonded_found_plates")] public string BondedFoundPlates { get; set; } = "";
+        [Column("bonded_lost")] public string BondedLost { get; set; } = "";
         // WOLFGATE END
         // WOLFGATE(BloodChemistry): the wgBloodChemistry prototype id, null for the species' own.
         [Column("blood_chemistry")] public string? BloodChemistry { get; set; }

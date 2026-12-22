@@ -22,6 +22,10 @@ public sealed partial class WGProteanComponent : Component
     [DataField, AutoNetworkedField]
     public WGProteanPuddle Puddle;
 
+    /// <summary>What the body looks like.</summary>
+    [DataField, AutoNetworkedField]
+    public WGProteanBody Body;
+
     /// <summary>The body glitters until then.</summary>
     [DataField, AutoNetworkedField, AutoPausedField]
     public TimeSpan ShimmerUntil;

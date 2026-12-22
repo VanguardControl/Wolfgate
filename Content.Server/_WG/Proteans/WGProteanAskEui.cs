@@ -4,14 +4,16 @@ using Content.Shared.Eui;
 
 namespace Content.Server._WG.Proteans;
 
-/// <summary>Asks a player yes or no; closing the window is a no.</summary>
-public sealed class WGProteanAskEui(string title, string body, string accept, string decline, Action<bool> answered) : BaseEui
+/// <summary>
+/// Asks a player yes or no; closing the window is a no. The answer comes with the state of the tick box, if there is one.
+/// </summary>
+public sealed class WGProteanAskEui(WGProteanAskEuiState question, Action<bool, bool> answered) : BaseEui
 {
     private bool _answered;
 
     public override EuiStateBase GetNewState()
     {
-        return new WGProteanAskEuiState(title, body, accept, decline);
+        return question;
     }
 
     public override void HandleMessage(EuiMessageBase msg)
@@ -20,22 +22,29 @@ public sealed class WGProteanAskEui(string title, string body, string accept, st
         if (msg is not WGProteanAskEuiMessage answer)
             return;
 
-        Answer(answer.Accepted);
+        Answer(answer.Accepted, answer.Option && question.Option != null);
         Close();
     }
 
     public override void Closed()
     {
         base.Closed();
-        Answer(false);
+        Answer(false, false);
     }
 
-    private void Answer(bool accepted)
+    /// <summary>Takes the question back unanswered.</summary>
+    public void Lapse()
+    {
+        _answered = true;
+        Close();
+    }
+
+    private void Answer(bool accepted, bool option)
     {
         if (_answered)
             return;
 
         _answered = true;
-        answered(accepted);
+        answered(accepted, option);
     }
 }

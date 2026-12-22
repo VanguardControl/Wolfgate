@@ -213,7 +213,13 @@ public sealed class ProteanControlTest
             TakeControl(entities, mob);
             Assert.That(session.AttachedEntity, Is.EqualTo(host), "the Protean's player should be in the host's body");
 
-            entities.EventBus.RaiseLocalEvent(host, new WGProteanReleaseControlActionEvent { Performer = host });
+            // The same button, which came along to the body it took.
+            var actions = entities.System<SharedActionsSystem>();
+            var control = actions.GetActions(host).Single(a => entities.GetComponent<MetaDataComponent>(a.Id).EntityPrototype?.ID == "ActionWGProteanControl");
+            Assert.That(control.Comp.Toggled, "it should be lit while it drives");
+            Assert.That(control.Comp.CheckConsciousness, Is.False, "and work from a dead body");
+            entities.EventBus.RaiseLocalEvent(host, new WGProteanControlActionEvent { Performer = host });
+            Assert.That(actions.GetActions(host).Any(a => a.Id == control.Id), Is.False, "the host isn't left with it");
             Assert.Multiple(() =>
             {
                 Assert.That(entities.HasComponent<WGProteanControlledComponent>(host), Is.False);
@@ -902,9 +908,9 @@ public sealed class ProteanControlTest
         await pair.CleanReturnAsync();
     }
 
-    /// <summary>A driver knits its host's wounds from inside their body, on the same cooldown its own action has.</summary>
+    /// <summary>A driver tends its host's wounds from inside their body, on the same cooldown its own action has.</summary>
     [Test]
-    public async Task DriverKnitsTest()
+    public async Task DriverTendsTest()
     {
         await using var pair = await PoolManager.GetServerClient();
         var server = pair.Server;
@@ -915,17 +921,17 @@ public sealed class ProteanControlTest
         var (mob, host, _, _) = await Spawn(pair, hurtHost: true);
 
         (EntityUid Id, BaseActionComponent Comp)[] Tending(EntityUid body) => actions.GetActions(body)
-            .Where(a => entities.GetComponent<MetaDataComponent>(a.Id).EntityPrototype?.ID is "ActionWGProteanKnit" or "ActionWGProteanDraw")
+            .Where(a => entities.GetComponent<MetaDataComponent>(a.Id).EntityPrototype?.ID is "ActionWGProteanTend")
             .ToArray();
 
         float Wounds() => entities.System<SharedBodySystem>().GetBodyChildren(host)
             .SelectMany(part => entities.System<WoundSystem>().GetWounds(part.Id))
             .Sum(wound => wound.Comp.Severity.Float());
 
-        bool Knit()
+        bool Tend()
         {
-            var knit = Tending(host).Single(a => entities.GetComponent<MetaDataComponent>(a.Id).EntityPrototype?.ID == "ActionWGProteanKnit");
-            var ev = new WGProteanKnitActionEvent { Performer = host, Action = (knit.Id, knit.Comp) };
+            var tend = Tending(host).Single();
+            var ev = new WGProteanTendActionEvent { Performer = host, Action = (tend.Id, tend.Comp) };
             entities.EventBus.RaiseLocalEvent(host, ev);
             return ev.Handled;
         }
@@ -936,23 +942,23 @@ public sealed class ProteanControlTest
             entities.System<DamageableSystem>().TryChangeDamage(host, new DamageSpecifier(slash, 20));
             Assert.That(Tending(host), Is.Empty);
             Assert.That(worn.TryStartControl((mob, entities.GetComponent<WGProteanWornComponent>(mob)), true));
-            Assert.That(Tending(host), Has.Length.EqualTo(2), "a driver can knit and draw shrapnel");
+            Assert.That(Tending(host), Has.Length.EqualTo(1), "a driver can still tend its host");
 
             var hurt = Wounds();
             Assert.That(hurt, Is.GreaterThan(0f), "the host should be wounded");
             var mass = nanomass.GetMass(mob);
-            Assert.That(Knit(), "the driver should knit");
+            Assert.That(Tend(), "the driver should tend them");
             Assert.Multiple(() =>
             {
                 Assert.That(Wounds(), Is.LessThan(hurt), "their wounds should close");
                 Assert.That(mass - nanomass.GetMass(mob), Is.EqualTo(15f).Within(0.5f), "it costs the Protean its mass");
-                Assert.That(Knit(), Is.False, "and waits for its cooldown");
+                Assert.That(Tend(), Is.False, "and waits for its cooldown");
             });
 
             worn.EndControl(host);
             Assert.That(Tending(host), Is.Empty, "the host is left with none of it");
             Assert.That(entities.GetComponent<WGProteanWornComponent>(mob).Actions
-                    .Where(a => entities.GetComponent<MetaDataComponent>(a).EntityPrototype?.ID == "ActionWGProteanKnit")
+                    .Where(a => entities.GetComponent<MetaDataComponent>(a).EntityPrototype?.ID == "ActionWGProteanTend")
                     .Any(a => actions.TryGetActionData(a, out var data) && data.Cooldown is { } wait && wait.End > server.Timing.CurTime),
                 "the Protean's own action waits too");
         });

@@ -76,29 +76,17 @@ public sealed partial class WGNanomassComponent : Component
     [DataField]
     public TimeSpan FeedDelay = TimeSpan.FromSeconds(3);
 
-    /// <summary>Damage a feeding adds to <see cref="Digesting"/>, healed over the following seconds.</summary>
+    /// <summary>Multiplies <see cref="HealRate"/> for a while after being fed, when <see cref="HealDelay"/> doesn't hold it up either.</summary>
     [DataField]
-    public float FedHeal = 20f;
+    public float FedBoost = 3f;
 
-    /// <summary>Most healing feedings can bank in <see cref="Digesting"/>.</summary>
+    /// <summary>How long one feeding speeds up healing.</summary>
     [DataField]
-    public float DigestMax = 40f;
+    public TimeSpan FedTime = TimeSpan.FromSeconds(15);
 
-    /// <summary>Damage healed per second from <see cref="Digesting"/> once the ramp is done.</summary>
-    [DataField]
-    public float DigestRate = 2f;
-
-    /// <summary>How long digestion takes to reach <see cref="DigestRate"/>. A hit starts the ramp over.</summary>
-    [DataField]
-    public TimeSpan DigestRamp = TimeSpan.FromSeconds(10);
-
-    /// <summary>Healing still owed from being fed.</summary>
-    [DataField]
-    public float Digesting;
-
-    /// <summary>When the current digestion ramp started.</summary>
+    /// <summary>When the last feeding stops speeding up healing.</summary>
     [DataField(customTypeSerializer: typeof(TimeOffsetSerializer)), AutoPausedField]
-    public TimeSpan DigestStart;
+    public TimeSpan FedUntil;
 
     /// <summary>Mass one share gives another Protean, at most.</summary>
     [DataField]
@@ -112,9 +100,6 @@ public sealed partial class WGNanomassComponent : Component
     [DataField]
     public TimeSpan ShareDelay = TimeSpan.FromSeconds(3);
 
-    /// <summary>Healing the receiver digests for each point of mass it is given.</summary>
-    [DataField]
-    public float ShareHealPerMass = 1f;
     /// <summary>Mass one food item gives: a trace, as a Protean eats for the taste.</summary>
     [DataField]
     public float FoodMass = 0.5f;
@@ -122,6 +107,14 @@ public sealed partial class WGNanomassComponent : Component
     /// <summary>Mass shed as slurry per point of damage taken.</summary>
     [DataField]
     public float SlurryPerDamage = 0.3f;
+
+    /// <summary>Most blobs the mass a heavy gun kicks loose lands in.</summary>
+    [DataField]
+    public int SplatterBlobs = 3;
+
+    /// <summary>How far those blobs land at most, in tiles.</summary>
+    [DataField]
+    public int SplatterRange = 3;
 
     /// <summary>Spawned to carry shed mass when no slurry lies on the spot already.</summary>
     [DataField]

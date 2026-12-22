@@ -3,7 +3,7 @@
 - type: entity
   id: ActionModSuitActivate
   name: Toggle MOD activation
-  description: Seal or unseal your MODsuit. All parts must be deployed first.
+  description: Seal or unseal your MODsuit. Parts still in are deployed first.
   categories: [ HideSpawnMenu ]
   components:
   - type: InstantAction

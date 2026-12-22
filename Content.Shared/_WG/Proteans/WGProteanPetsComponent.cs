@@ -38,9 +38,12 @@ public sealed partial class WGProteanPetsComponent : Component
     public float LeashRange = 30f;
 
     [DataField]
-    public List<EntProtoId> Actions = new() { "ActionWGProteanPetSplit", "ActionWGProteanPetRecall", "ActionWGProteanPetFocus" };
+    public List<EntProtoId> Actions = new() { "ActionWGProteanPetSplit", "ActionWGProteanPetFocus" };
 
-    /// <summary>The one of <see cref="Actions"/> on the bar only while no pet is out; the others are only while one is.</summary>
+    /// <summary>
+    /// The one of <see cref="Actions"/> that is always on the bar, to split a pet off and to call it back. The others are
+    /// there only while a pet is out.
+    /// </summary>
     [DataField]
     public EntProtoId SplitAction = "ActionWGProteanPetSplit";
 
@@ -119,8 +122,6 @@ public enum WGProteanPetLayers : byte
 public sealed partial class WGProteanAwayComponent : Component;
 
 public sealed partial class WGProteanPetSplitActionEvent : InstantActionEvent;
-
-public sealed partial class WGProteanPetRecallActionEvent : InstantActionEvent;
 
 public sealed partial class WGProteanPetFocusActionEvent : InstantActionEvent;
 

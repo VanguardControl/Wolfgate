@@ -4,6 +4,8 @@
   id: WGBondedSuitShop
   price: 800000
   neglectLapse: 3
+  # Judges confiscate them, so they can't keep one.
+  claimBarred: [ SecurityGuard, StationRepresentative ]
   plates:
   # Civilian plates: a contractor role can start in one.
   - pattern: WGPatternEngineer

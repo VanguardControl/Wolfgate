@@ -96,18 +96,6 @@
   - type: WGProteanWork
   - type: WGProteanAbilities
     shots:
-      Heavy:
-        projectile: WGProteanShotHeavy
-        speed: 25
-        cost: 8
-        cooldown: 3
-      Spray:
-        projectile: WGProteanShotSpray
-        count: 4
-        spread: 24
-        speed: 18
-        cost: 4
-        cooldown: 1.5
       Steady:
         projectile: WGProteanShotSteady
         speed: 22
@@ -118,31 +106,61 @@
         speed: 18
         cost: 5
         cooldown: 2
-      Stun:
-        projectile: WGProteanShotStun
-        speed: 24
-        cost: 6
-        cooldown: 2.5
+        sound: ShotCaustic
+      Plate:
+        projectile: WGProteanShotPlate
+        speed: 25
+        cost: 8
+        cooldown: 8
+        sound: ShotHeavy
+        does: wg-protean-plate-shot-stick
     plateShots:
       WGPatternVolta:
-        Heavy:
-          projectile: WGProteanShotSuperheated
-          speed: 25
-          cost: 9
-          cooldown: 3
+        projectile: WGProteanShotSuperheated
+        speed: 25
+        cost: 8
+        cooldown: 8
+        sound: ShotHeavy
+        does: wg-protean-plate-shot-hot
       WGPatternRogue:
-        Spray:
-          projectile: WGProteanShotScatter
-          count: 6
-          spread: 32
-          speed: 18
-          cost: 6
-          cooldown: 2
-    stunPlates:
-    - WGPatternSecurity
-    - WGPatternHeadOfSecurity
+        projectile: WGProteanShotScatter
+        count: 6
+        spread: 32
+        speed: 18
+        cost: 8
+        cooldown: 8
+        sound: ShotSpray
+        does: wg-protean-plate-shot-scatter
+      WGPatternSecurity:
+        projectile: WGProteanShotStun
+        speed: 24
+        cost: 8
+        cooldown: 8
+        sound: ShotCharged
+        does: wg-protean-plate-shot-charged
+      WGPatternHeadOfSecurity:
+        projectile: WGProteanShotStun
+        speed: 24
+        cost: 8
+        cooldown: 8
+        sound: ShotCharged
+        does: wg-protean-plate-shot-charged
   - type: WGProteanPets
   - type: WGProteanForms
+    cellDoors:
+    - AirlockBrigLocked
+    - AirlockBrigGlassLocked
+    - AirlockBrigGlassLockedDungeon
+    - AirlockNfsdBrigLocked
+    - AirlockNfsdBrigGlassLocked
+    - WindoorSecureBrigLocked
+    - WindoorSecureBrigLockedDungeon
+    - CMAirlockPrison
+    - DarkPackDoorPrison
+    - N14DoorCell
+    - N14DoorCellRust
+    - N14DoorCellMetal
+    - N14DoorMetalBar
     animals:
       MobMouse: WGProteanMouse
       MobLizard: WGProteanLizard
