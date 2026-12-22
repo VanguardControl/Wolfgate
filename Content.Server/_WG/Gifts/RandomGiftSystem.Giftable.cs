@@ -51,8 +51,14 @@ public sealed partial class RandomGiftSystem
             || proto.Categories.Any(category => category.ID == WgDebugCategory.Id))
             return false;
 
-        if (proto.TryComp<AccessComponent>(out var access, Factory) && access.Groups.Contains(WgAllAccess))
-            return false;
+        if (proto.TryComp<AccessComponent>(out var access, Factory))
+        {
+            foreach (var group in access.Groups)
+            {
+                if (group == WgAllAccess)
+                    return false;
+            }
+        }
 
         if (proto.TryComp<ExplosiveComponent>(out var explosive, Factory) && explosive.TotalIntensity > WgMaxExplosion)
             return false;
