@@ -61,6 +61,9 @@ public enum GenitalVisibility : byte
     Normal,
     AlwaysHidden,
     ShowThroughClothing,
+
+    /// <summary>Drawn on the body whatever is worn over it, so only what a garment's sprite leaves open shows.</summary>
+    ShowUnderClothing,
 }
 
 /// <summary>Whether removing the undergarment or only the clothing exposes anatomy.</summary>

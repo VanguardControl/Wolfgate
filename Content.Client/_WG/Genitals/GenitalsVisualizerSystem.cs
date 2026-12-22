@@ -260,7 +260,7 @@ public sealed partial class GenitalsVisualizerSystem : EntitySystem
         GenitalOrganState? state, Part part, string? behindKey, in GenitalCoverage coverage, bool aroused, Vector2 offset)
     {
         var exposure = _coverage.GetExposure(ent, slot, coverage);
-        if (!exposure.Exposed
+        if (exposure.Layer == GenitalLayerSet.Hidden
             || state is not { } organ
             || organ.Shape is not { } shapeId
             || !_proto.TryIndex(shapeId, out var shape))
@@ -283,7 +283,7 @@ public sealed partial class GenitalsVisualizerSystem : EntitySystem
         ArousalState arousal, GenitalSettingsPrototype settings, Vector2 offset)
     {
         var exposure = _coverage.GetExposure(ent, GenitalSlot.Penis, coverage);
-        if (!exposure.Exposed
+        if (exposure.Layer == GenitalLayerSet.Hidden
             || ent.Comp.Penis is not { } organ
             || organ.Shape is not { } shapeId
             || !_proto.TryIndex(shapeId, out var shape))
