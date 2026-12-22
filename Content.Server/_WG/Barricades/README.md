@@ -67,6 +67,7 @@ Entry points: `BarricadeSystem` (placement, sandbags, entrenching tool), `Shared
 
 ### Integration tests
 
+- [`Content.IntegrationTests/Tests/_WG/Barricades/BarricadeDrawDepthTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Barricades/BarricadeDrawDepthTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Barricades/BarricadeUpgradeTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Barricades/BarricadeUpgradeTest.cs)
 
 ### Prototypes

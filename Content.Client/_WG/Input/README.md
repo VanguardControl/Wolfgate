@@ -18,9 +18,15 @@ Fixes for key and mouse binds.
 ### Client
 
 - [`Content.Client/_WG/Input/MouseHandSwapUIController.cs`](MouseHandSwapUIController.cs)
+- [`Content.Client/_WG/Input/WGSharedKeys.cs`](WGSharedKeys.cs)
+
+### Integration tests
+
+- [`Content.IntegrationTests/Tests/_WG/Input/WGSharedKeysTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Input/WGSharedKeysTest.cs)
 
 ## Non-modular edits
 
+- [`Content.Client/Gameplay/GameplayStateBase.cs`](../../Gameplay/GameplayStateBase.cs): an action that did nothing must not take the key from the others bound to it
 - [`Resources/keybinds.yml`](../../../Resources/keybinds.yml)
   - it swallows the click, so anything else bound to middle mouse goes first
   - holding Shift to walk doesn't cancel the plain middle mouse binds

@@ -37,6 +37,6 @@ the size fills the log again.
 
 ## Non-modular edits
 
-None.
+- [`Content.Client/UserInterface/Systems/Chat/Widgets/ChatBox.xaml.cs`](../../../Content.Client/UserInterface/Systems/Chat/Widgets/ChatBox.xaml.cs): sizes written into speech follow the player's chat text size
 
 <!-- WOLFGATE-GENERATED END -->

@@ -157,6 +157,7 @@ NAV plot (`WGCockpitAimLines`) and the ship cam (`WGCockpitAimOverlay`, added wh
 - [`Content.Client/_WG/Cockpit/NavScreen.Cockpit.cs`](../../../Content.Client/_WG/Cockpit/NavScreen.Cockpit.cs)
 - [`Content.Client/_WG/Cockpit/NavScreen.CockpitStatus.cs`](../../../Content.Client/_WG/Cockpit/NavScreen.CockpitStatus.cs)
 - [`Content.Client/_WG/Cockpit/ResizableChatBox.Cockpit.cs`](../../../Content.Client/_WG/Cockpit/ResizableChatBox.Cockpit.cs)
+- [`Content.Client/_WG/Cockpit/ScalingViewport.Cockpit.cs`](../../../Content.Client/_WG/Cockpit/ScalingViewport.Cockpit.cs)
 - [`Content.Client/_WG/Cockpit/ShieldShuntScreen.Cockpit.cs`](../../../Content.Client/_WG/Cockpit/ShieldShuntScreen.Cockpit.cs)
 - [`Content.Client/_WG/Cockpit/ShieldShuntScreen.CockpitStatus.cs`](../../../Content.Client/_WG/Cockpit/ShieldShuntScreen.CockpitStatus.cs)
 - [`Content.Client/_WG/Cockpit/ShipScreen.Cockpit.cs`](../../../Content.Client/_WG/Cockpit/ShipScreen.Cockpit.cs)
@@ -214,6 +215,7 @@ NAV plot (`WGCockpitAimLines`) and the ship cam (`WGCockpitAimOverlay`, added wh
 - [`Content.IntegrationTests/Tests/_WG/Cockpit/WGCockpitGunneryTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Cockpit/WGCockpitGunneryTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Cockpit/WGCockpitPanInputTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Cockpit/WGCockpitPanInputTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Cockpit/WGCockpitSeatTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Cockpit/WGCockpitSeatTest.cs)
+- [`Content.IntegrationTests/Tests/_WG/Cockpit/WGCockpitSharpnessTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Cockpit/WGCockpitSharpnessTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Cockpit/WGCockpitStatusTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Cockpit/WGCockpitStatusTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Cockpit/WGCockpitTcasTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Cockpit/WGCockpitTcasTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Cockpit/WGCockpitTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Cockpit/WGCockpitTest.cs)
@@ -283,6 +285,7 @@ NAV plot (`WGCockpitAimLines`) and the ship cam (`WGCockpitAimOverlay`, added wh
   - preserve the normal chat margins while docked.
 - [`Content.Client/UserInterface/Systems/CloseWindow/CloseRecentWindowUIController.cs`](../../../Content.Client/UserInterface/Systems/CloseWindow/CloseRecentWindowUIController.cs): Escape must not close the hidden helm that supplies the cockpit.
 - [`Content.Client/UserInterface/Systems/EscapeMenu/EscapeContextUIController.cs`](../../../Content.Client/UserInterface/Systems/EscapeMenu/EscapeContextUIController.cs): Escape leaves the cockpit before it opens the game menu.
+- [`Content.Client/Viewport/ScalingViewport.cs`](../../../Content.Client/Viewport/ScalingViewport.cs): the cockpit view is narrower than its picture and rendered too coarsely
 - [`Content.Server/Shuttles/Systems/ShuttleConsoleSystem.cs`](../../Shuttles/Systems/ShuttleConsoleSystem.cs)
   - report confirmed steering in the initial helm snapshot.
   - keep autopilot lamps current while any helm page is open.
