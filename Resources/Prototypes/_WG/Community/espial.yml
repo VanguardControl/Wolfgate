@@ -24,6 +24,7 @@
   id: WGEspial
   mapName: 'HI Espial'
   mapPath: /SharedMaps/_WG/Community/espial.yml
+  isGrid: true
   minPlayers: 0
   stations:
     WGEspial:

@@ -5,7 +5,7 @@ meta:
   forkId: wolfgate-mapping
   forkVersion: 20261124-142757-5bcd597-tm740-b8438d08
   time: 12/15/2026 21:21:36
-  entityCount: 3118
+  entityCount: 3119
 maps: []
 grids:
 - 513
@@ -228,7 +228,7 @@ entities:
     - type: Fixtures
       fixtures: {}
     - type: BecomesStation
-      id: WGReach
+      id: WGEspial
     - type: OccluderTree
     - type: Shuttle
       dampingModifier: 0.25
@@ -5586,6 +5586,11 @@ entities:
     - type: Transform
       parent: 513
       pos: 44.5,20.5
+  - uid: 6921
+    components:
+    - type: Transform
+      parent: 513
+      pos: 39.5,-34.5
 - proto: CableHV
   entities:
   - uid: 4
