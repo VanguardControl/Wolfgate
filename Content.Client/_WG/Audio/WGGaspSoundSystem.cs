@@ -43,13 +43,14 @@ public sealed partial class WGGaspSoundSystem : EntitySystem
     /// <summary>Points a gasp that is about to start at the sound the player chose. False if it should stay silent.</summary>
     public bool Choose(AudioComponent audio)
     {
-        if (_sound == WGGaspSound.Realistic || !audio.FileName.StartsWith(RealisticFolder, StringComparison.Ordinal))
+        var file = audio.FileName;
+        if (_sound == WGGaspSound.Realistic || !file.StartsWith(RealisticFolder, StringComparison.Ordinal))
             return true;
 
         if (_sound == WGGaspSound.None)
             return false;
 
-        var female = audio.FileName.StartsWith(FemalePrefix, StringComparison.Ordinal);
+        var female = file.StartsWith(FemalePrefix, StringComparison.Ordinal);
 #pragma warning disable RA0002 // The engine offers no way to change what a networked sound plays.
         audio.FileName = _random.Pick(female ? ClassicFemale : ClassicMale);
 #pragma warning restore RA0002
