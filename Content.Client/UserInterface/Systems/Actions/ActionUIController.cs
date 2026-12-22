@@ -695,8 +695,13 @@ public sealed partial class ActionUIController : UIController, IOnStateChanged<G
 
         var ev = new FillActionSlotEvent();
         EntityManager.EventBus.RaiseEvent(EventSource.Local, ev);
+        // WOLFGATE(ActionLayouts) START: letting go of a slot just filled uses the action put there
         if (ev.Action != null)
+        {
             SetAction(button, ev.Action);
+            WgNotePress(button);
+        }
+        // WOLFGATE END
     }
 
     private void OnActionUnpressed(GUIBoundKeyEventArgs args, ActionButton button)
