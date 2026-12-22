@@ -11,7 +11,8 @@ body** to turn the species artwork into editable parts. Hair, facial hair and un
 
 - The **layer list** on the left is the body's parts as a tree, what is attached to what indented under it, with the
   markings under that. Dragging a part onto another attaches it there; between two it moves it. The canvas draws
-  the same attachments as lines while a part is being drawn or moved.
+  the same attachments as lines while a part is being drawn or moved. **Merge down** draws a decoration into the part it
+  is attached to, or a marking into the one before it with the same placement, and takes it off the list as one step.
 - The **canvas** has five modes: Draw, Arrange (move the art, in every facing and with what hangs from it unless
   turned off), Clothing (what each limb is dressed as,
   in all garments or one by one), Anchors (drag, turn, flip or hide hats, hair, bags, held items, mounted gear and anatomy, on the standing body or in a frame, and size all but hair and anatomy as the body stands) and Frame (where a human's square sits on a 64
