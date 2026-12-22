@@ -295,8 +295,10 @@ public sealed class WGAiConsoleTest
 
     private static bool PassesCompany(IEntityManager entMan, EntityUid user, EntityUid console)
     {
-        return entMan.TryGetComponent<CompanyComponent>(user, out var company)
-            && entMan.GetComponent<CompanyAccessReaderComponent>(console).RequiredCompanies.Any(required => required == company.CompanyName);
+        var reader = entMan.GetComponent<CompanyAccessReaderComponent>(console);
+        var member = entMan.TryGetComponent<CompanyComponent>(user, out var company)
+            && reader.RequiredCompanies.Any(required => required == company.CompanyName);
+        return member != reader.Inverted;
     }
 
     private static EntityUid SpawnAi(IEntityManager entMan, string proto, EntityCoordinates coords)

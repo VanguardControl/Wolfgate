@@ -52,7 +52,8 @@ public sealed class WGAiEyeTest
             Assert.That(entMan.GetComponent<StationAiCoreComponent>(core).RemoteEntity, Is.Null,
                 "The core still points at its deleted eye.");
         });
-        await server.WaitRunTicks(2);
+        // A new core has no power, and so gets no eye, until the next power update.
+        await PoolManager.WaitUntil(server, () => entMan.GetComponent<StationAiCoreComponent>(core).RemoteEntity != null, maxTicks: 300);
         await server.WaitAssertion(() =>
         {
             var found = entMan.GetComponent<StationAiCoreComponent>(core).RemoteEntity;
