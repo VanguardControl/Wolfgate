@@ -337,7 +337,6 @@ What a Protean is now:
     the freed Protean, whose player is ghosted, and its buyer gets the purchase back.
   - `bondedsuit <player> <action> [plates...] [slot=N]`: `show`, `give`, `take`, `restore`, `clear` (starvations) and `bring`
     (hand the harness over now), for a player online or not. What staff give is marked as found, so it can't be sold.
-  - The draft rule that goes with them is `WGRuleRoleplayProteans`, listed in the ruleset as Roleplay Rule 9.
 - In the setting: Ullman Industries sells bonded suits, and nobody asks where the Proteans come from. The Common Writ makes
   keeping a person a crime (`WGLawUnlawfulKeeping`, in the Bench module) and says no person is unlawful material. The lore
   page is `Resources/ServerInfo/_WG/LoreBook/Peoples/Proteans.md`.
@@ -586,7 +585,6 @@ explicit, with `WOLFMED_RANGE_OUT` set).
 ### Guidebook
 
 - [`Resources/ServerInfo/_WG/Proteans/Guidebook/Protean.md`](../../../Resources/ServerInfo/_WG/Proteans/Guidebook/Protean.md)
-- [`Resources/ServerInfo/_WG/Proteans/Guidebook/Rules/Roleplay/Proteans.md`](../../../Resources/ServerInfo/_WG/Proteans/Guidebook/Rules/Roleplay/Proteans.md)
 
 ## Non-modular edits
 
@@ -628,7 +626,6 @@ explicit, with `WOLFMED_RANGE_OUT` set).
 - [`Content.Shared/Preferences/HumanoidCharacterProfile.cs`](../../../Content.Shared/Preferences/HumanoidCharacterProfile.cs): plates no longer sold are dropped, and a Protean asks for none
 - [`Content.Shared/Strip/SharedStrippableSystem.cs`](../../../Content.Shared/Strip/SharedStrippableSystem.cs): a Protean's hardsuit refusal shows its own line above it
 - [`Resources/Prototypes/_Mono/Catalogs/selectable_sets.yml`](../../../Resources/Prototypes/_Mono/Catalogs/selectable_sets.yml): and a hardsuit for anyone who isn't a Protean
-- [`Resources/Prototypes/_Mono/Guidebook/rules.yml`](../../../Resources/Prototypes/_Mono/Guidebook/rules.yml)
 - [`Resources/Prototypes/_Mono/Loadouts/ColonialOutpost/security_guard.yml`](../../../Resources/Prototypes/_Mono/Loadouts/ColonialOutpost/security_guard.yml)
   - shown, so a guard can pick a hardsuit now the security modsuit is gone
   - the guard's space suit, now the security modsuit is gone

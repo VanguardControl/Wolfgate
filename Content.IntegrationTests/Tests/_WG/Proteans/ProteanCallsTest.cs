@@ -7,6 +7,7 @@ using Content.Server._WG.Proteans;
 using Content.Server.Atmos.EntitySystems;
 using Content.Server.Power.Components;
 using Content.Server.Shuttles.Components;
+using Content.Shared._WG.Modsuits.Systems;
 using Content.Shared._WG.Proteans;
 using Content.Shared.Access;
 using Content.Shared.Access.Components;
