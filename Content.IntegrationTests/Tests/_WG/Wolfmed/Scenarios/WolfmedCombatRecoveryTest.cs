@@ -337,6 +337,8 @@ public sealed class WolfmedCombatRecoveryTest : WolfmedGameTest
             pain.SetPain(torso, 40);
             pain.SetPain(s.Part(body, BodyPartType.Head), 120);
             pain.SetPain(s.Part(body, BodyPartType.Arm, BodyPartSymmetry.Right), 60);
+            // The body's own pain is at its cap by now, so the arm's doesn't have it checked again.
+            s.Consciousness.Refresh(body);
             var vitals = s.Vitals(body);
             Assert.That(vitals.PainFaintUntil, Is.Not.Null);
 
