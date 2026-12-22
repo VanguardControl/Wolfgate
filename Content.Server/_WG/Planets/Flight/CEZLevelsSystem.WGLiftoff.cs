@@ -28,7 +28,10 @@ public sealed partial class CEZLevelsSystem
                && HasGroundUnderFootprint((grid, gridComp), map);
     }
 
-    /// <summary>Shared ascent gate: <see cref="WgLiftoffHold"/>, then lift. An engine with no power gives none.</summary>
+    /// <summary>
+    /// Shared ascent gate: <see cref="WgLiftoffHold"/>, then lift. An engine with no power gives none, and one resting and
+    /// bursting on an overloaded grid counts as none, or the hull would drop out of its climb at the next rest.
+    /// </summary>
     public bool WgCanLiftoff(EntityUid grid, [NotNullWhen(false)] out string? reason)
     {
         if (WgLiftoffHold(grid) is { } hold)
@@ -37,7 +40,7 @@ public sealed partial class CEZLevelsSystem
             return false;
         }
 
-        if (!WgTryGetLiftRatio(grid, out var ratio) || ratio < WGFullLiftRatio)
+        if (!WgTryGetLiftRatio(grid, out var ratio) || (ratio = WgSteadyLiftRatio(grid, ratio)) < WGFullLiftRatio)
         {
             reason = Loc.GetString("wg-liftoff-insufficient-lift", ("percent", WgLiftPercent(ratio)));
             return false;
@@ -45,6 +48,34 @@ public sealed partial class CEZLevelsSystem
 
         reason = null;
         return true;
+    }
+
+    /// <summary>The part of a lift ratio that comes from engines not resting and bursting on an overloaded grid.</summary>
+    private float WgSteadyLiftRatio(EntityUid grid, float ratio)
+    {
+        if (!float.IsFinite(ratio))
+            return ratio;
+
+        var lift = 0f;
+        var steady = 0f;
+        foreach (var member in CollectRigidSet(grid))
+        {
+            if (_wgThrusterIndex.ThrustersOn(member) is not { } thrusters)
+                continue;
+
+            foreach (var uid in thrusters)
+            {
+                if (!TryComp<ThrusterComponent>(uid, out var thruster))
+                    continue;
+
+                var force = _wgThrusters.WgAtmosphericForce(uid, thruster);
+                lift += force;
+                if (!(TryComp<WGAtmosphereThrusterComponent>(uid, out var state) && state.PowerLimited))
+                    steady += force;
+            }
+        }
+
+        return lift > 0f ? ratio * steady / lift : ratio;
     }
 
     /// <summary>Lift ratio as a whole percentage for player text.</summary>

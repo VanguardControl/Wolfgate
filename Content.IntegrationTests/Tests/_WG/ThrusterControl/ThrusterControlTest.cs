@@ -82,6 +82,19 @@ public sealed class ThrusterControlTest
             Assert.That(engines.All(On), Is.True, "A console with no power switched engines.");
             Assert.That(control.GetEngines(console), Is.Empty);
 
+            // Messages in a flood, which only a modified client sends, stop counting.
+            em.GetComponent<ApcPowerReceiverComponent>(console).Powered = true;
+            var flips = 0;
+            for (var i = 0; i < WGThrusterControlSystem.SwitchesPerWindow * 2; i++)
+            {
+                var before = On(engines[0]);
+                Send(em, console, pilot, new WGEngineSwitchMessage(!before));
+                if (On(engines[0]) != before)
+                    flips++;
+            }
+
+            Assert.That(flips, Is.InRange(1, WGThrusterControlSystem.SwitchesPerWindow));
+
             bool On(EntityUid uid) => em.GetComponent<ThrusterComponent>(uid).Enabled;
         });
 

@@ -191,8 +191,18 @@ public sealed class LiftoffPowerTest
                 Assert.That(zLevels.WgTryGetLiftRatio(ship.Hull, out var ratio) && ratio >= CEZLevelsSystem.WGFullLiftRatio, Is.True,
                     "Precondition: the running engines can lift the ship.");
 
-                if (!fromOrbit)
-                    Assert.That(zLevels.WgCanLiftoff(ship.Hull, out var reason), Is.True, $"Liftoff was refused: {reason}");
+                if (fromOrbit)
+                    return;
+
+                Assert.That(zLevels.WgCanLiftoff(ship.Hull, out var reason), Is.True, $"Liftoff was refused: {reason}");
+
+                // In a burst an overloaded grid's engines give full lift, but they stop again before the hull is up.
+                foreach (var engine in ship.Engines)
+                {
+                    em.EnsureComponent<WGAtmosphereThrusterComponent>(engine).PowerLimited = true;
+                }
+
+                Assert.That(zLevels.WgCanLiftoff(ship.Hull, out _), Is.False, "Liftoff counted engines that are about to rest.");
             });
 
             if (fromOrbit)

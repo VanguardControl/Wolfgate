@@ -31,13 +31,24 @@ public sealed partial class WGThrusterControlSystem : EntitySystem
 
     private static readonly TimeSpan RefreshInterval = TimeSpan.FromSeconds(0.5);
 
+    /// <summary>How often an open page gets its list again without a change, for a client that lost it, as after a reconnect.</summary>
+    private static readonly TimeSpan ResendInterval = TimeSpan.FromSeconds(5);
+
+    /// <summary>The most switch messages a console takes per <see cref="SwitchWindow"/>; the rest are dropped.</summary>
+    public const int SwitchesPerWindow = 20;
+
+    public static readonly TimeSpan SwitchWindow = TimeSpan.FromSeconds(5);
+
+    /// <summary>The switch messages each console took since the start of its window.</summary>
+    private readonly Dictionary<EntityUid, (TimeSpan Start, int Taken)> _switches = new();
+
     private TimeSpan _nextRefresh;
 
     /// <summary>What each open helm was last sent, and to whom.</summary>
     private readonly Dictionary<EntityUid, Sent> _sent = new();
 
     /// <param name="Again">The viewers were new, and a client can drop what arrives as its window is created.</param>
-    private sealed record Sent(WGEngineEntry[] Engines, HashSet<EntityUid> Viewers, bool Again);
+    private sealed record Sent(WGEngineEntry[] Engines, HashSet<EntityUid> Viewers, bool Again, TimeSpan At);
 
     public override void Initialize()
     {
@@ -69,16 +80,21 @@ public sealed partial class WGThrusterControlSystem : EntitySystem
             var engines = GetEngines(uid);
             _sent.TryGetValue(uid, out var last);
             var newcomers = last == null || !last.Viewers.SetEquals(viewers);
-            if (!newcomers && !last!.Again && last.Engines.AsSpan().SequenceEqual(engines))
+            if (!newcomers && !last!.Again && _timing.CurTime < last.At + ResendInterval && last.Engines.AsSpan().SequenceEqual(engines))
                 continue;
 
-            _sent[uid] = new Sent(engines, viewers, newcomers);
+            _sent[uid] = new Sent(engines, viewers, newcomers, _timing.CurTime);
             _ui.ServerSendUiMessage(uid, ShuttleConsoleUiKey.Key, new WGEngineListMessage(engines));
         }
 
         foreach (var uid in _sent.Keys.Where(uid => !open.Contains(uid)).ToArray())
         {
             _sent.Remove(uid);
+        }
+
+        foreach (var uid in _switches.Where(taken => _timing.CurTime >= taken.Value.Start + SwitchWindow).Select(taken => taken.Key).ToArray())
+        {
+            _switches.Remove(uid);
         }
     }
 
@@ -113,7 +129,7 @@ public sealed partial class WGThrusterControlSystem : EntitySystem
 
     private void OnSwitch(Entity<ShuttleConsoleComponent> ent, ref WGEngineSwitchMessage args)
     {
-        if (!MayFly(args.Actor, ent) || FlownConsole(ent) is not { } flown)
+        if (!MayFly(args.Actor, ent) || FlownConsole(ent) is not { } flown || !TakeSwitch(ent))
             return;
 
         EntityUid? only = null;
@@ -136,6 +152,19 @@ public sealed partial class WGThrusterControlSystem : EntitySystem
         _nextRefresh = TimeSpan.Zero;
         _adminLog.Add(LogType.Action, LogImpact.Medium,
             $"{ToPrettyString(args.Actor):player} switched {switched} engine(s) of {ToPrettyString(Transform(flown).GridUid):ship} {(args.Enabled ? "on" : "off")} from {ToPrettyString(ent.Owner):console}");
+    }
+
+    /// <summary>Counts a switch message; false once the console has had its share, as switching a whole ship is costly.</summary>
+    private bool TakeSwitch(EntityUid console)
+    {
+        if (!_switches.TryGetValue(console, out var window) || _timing.CurTime >= window.Start + SwitchWindow)
+            window = (_timing.CurTime, 0);
+
+        if (window.Taken >= SwitchesPerWindow)
+            return false;
+
+        _switches[console] = (window.Start, window.Taken + 1);
+        return true;
     }
 
     /// <summary>Whether someone is flying from a console and still may.</summary>
