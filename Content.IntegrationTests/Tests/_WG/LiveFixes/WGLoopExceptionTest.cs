@@ -66,8 +66,8 @@ public sealed class WGLoopExceptionTest
 
         await server.WaitAssertion(() =>
         {
-            Assert.That(protos.Index<EntityPrototype>("RocketMk248").TryGetComponent(out ProjectileComponent? rocket, factory));
-            Assert.That(protos.Index<EntityPrototype>("MobMonolithicHellLocust").TryGetComponent(out MeleeWeaponComponent? claws, factory));
+            Assert.That(protos.Index<EntityPrototype>("RocketMk248").TryComp(out ProjectileComponent? rocket, factory));
+            Assert.That(protos.Index<EntityPrototype>("MobMonolithicHellLocust").TryComp(out MeleeWeaponComponent? claws, factory));
 
             Assert.Multiple(() =>
             {
