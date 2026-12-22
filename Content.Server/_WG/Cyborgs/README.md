@@ -109,6 +109,7 @@ borg-bound AI, the overwatch view and the chassis company.
 - [`Content.Server/_WG/Cyborgs/WGAiOverwatchSystem.cs`](WGAiOverwatchSystem.cs)
 - [`Content.Server/_WG/Cyborgs/WGAiRemoteLinkComponent.cs`](WGAiRemoteLinkComponent.cs)
 - [`Content.Server/_WG/Cyborgs/WGAiRemoteLinkSystem.cs`](WGAiRemoteLinkSystem.cs)
+- [`Content.Server/_WG/Cyborgs/WGBorgAdultDescriptionSystem.cs`](WGBorgAdultDescriptionSystem.cs)
 - [`Content.Server/_WG/Cyborgs/WGBorgDescriptionSystem.cs`](WGBorgDescriptionSystem.cs)
 - [`Content.Server/_WG/Cyborgs/WGBorgIdCardServerSystem.cs`](WGBorgIdCardServerSystem.cs)
 - [`Content.Server/_WG/Cyborgs/WGBorgPdaSystem.cs`](WGBorgPdaSystem.cs)

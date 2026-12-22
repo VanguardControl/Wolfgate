@@ -34,8 +34,8 @@ public sealed class TouchTraitTest
                 var target = entMan.SpawnAttachedTo("MobHuman", map.GridCoords);
                 entMan.AddComponents(target, trait.Components, false);
                 var touch = entMan.GetComponent<WGTouchComponent>(target);
-                Assert.That(loc.HasString(touch.UserMessage), Is.True, touch.UserMessage);
-                Assert.That(loc.HasString(touch.OthersMessage), Is.True, touch.OthersMessage);
+                Assert.That(loc.HasString(touch.UserMessage), Is.True, $"{id} has no line for the one patting");
+                Assert.That(loc.HasString(touch.OthersMessage), Is.True, $"{id} has no line for onlookers");
 
                 var pat = new InteractHandEvent(user, target);
                 entMan.EventBus.RaiseLocalEvent(target, pat);

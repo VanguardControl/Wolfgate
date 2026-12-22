@@ -53,6 +53,7 @@ module), and the Mentor examine line is a chip.
 ### Server
 
 - [`Content.Server/_WG/ExamineCard/ExamineCardSystem.cs`](ExamineCardSystem.cs)
+- [`Content.Server/_WG/ExamineCard/WGRightNowSystem.cs`](WGRightNowSystem.cs)
 
 ### Shared
 

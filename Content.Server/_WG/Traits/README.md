@@ -50,9 +50,11 @@ shoves, grabs or medical care.
 - [`Content.Shared/_WG/Traits/Effects/OverrideCompsEffect.cs`](../../../Content.Shared/_WG/Traits/Effects/OverrideCompsEffect.cs)
 - [`Content.Shared/_WG/Traits/Effects/RemCompsEffect.cs`](../../../Content.Shared/_WG/Traits/Effects/RemCompsEffect.cs)
 - [`Content.Shared/_WG/Traits/Effects/SpawnItemInHandEffect.cs`](../../../Content.Shared/_WG/Traits/Effects/SpawnItemInHandEffect.cs)
+- [`Content.Shared/_WG/Traits/InteractionPopupSystem.Touch.cs`](../../../Content.Shared/_WG/Traits/InteractionPopupSystem.Touch.cs)
 - [`Content.Shared/_WG/Traits/TraitConditionEvaluator.cs`](../../../Content.Shared/_WG/Traits/TraitConditionEvaluator.cs)
 - [`Content.Shared/_WG/Traits/TraitPrototype.WG.cs`](../../../Content.Shared/_WG/Traits/TraitPrototype.WG.cs)
 - [`Content.Shared/_WG/Traits/WGDamageBuffSystem.cs`](../../../Content.Shared/_WG/Traits/WGDamageBuffSystem.cs)
+- [`Content.Shared/_WG/Traits/WGTouchComponent.cs`](../../../Content.Shared/_WG/Traits/WGTouchComponent.cs)
 - [`Content.Shared/_WG/Traits/WGTraitLayoutPrototype.cs`](../../../Content.Shared/_WG/Traits/WGTraitLayoutPrototype.cs)
 
 ### Client
@@ -68,6 +70,7 @@ shoves, grabs or medical care.
 ### Integration tests
 
 - [`Content.IntegrationTests/Tests/_WG/Traits/ClownMimeTraitTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Traits/ClownMimeTraitTest.cs)
+- [`Content.IntegrationTests/Tests/_WG/Traits/TouchTraitTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Traits/TouchTraitTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Traits/TraitLayoutTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Traits/TraitLayoutTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Traits/TraitsTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Traits/TraitsTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Traits/TraitsUiTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Traits/TraitsUiTest.cs)
@@ -76,10 +79,12 @@ shoves, grabs or medical care.
 
 - [`Resources/Prototypes/_WG/Traits/clown_mime.yml`](../../../Resources/Prototypes/_WG/Traits/clown_mime.yml)
 - [`Resources/Prototypes/_WG/Traits/layout.yml`](../../../Resources/Prototypes/_WG/Traits/layout.yml)
+- [`Resources/Prototypes/_WG/Traits/touch.yml`](../../../Resources/Prototypes/_WG/Traits/touch.yml)
 
 ### Localization
 
 - [`Resources/Locale/en-US/_WG/Traits/clown_mime.ftl`](../../../Resources/Locale/en-US/_WG/Traits/clown_mime.ftl)
+- [`Resources/Locale/en-US/_WG/Traits/touch.ftl`](../../../Resources/Locale/en-US/_WG/Traits/touch.ftl)
 - [`Resources/Locale/en-US/_WG/Traits/traits.ftl`](../../../Resources/Locale/en-US/_WG/Traits/traits.ftl)
 
 ## Non-modular edits
@@ -101,9 +106,11 @@ shoves, grabs or medical care.
 - [`Content.Shared/_Shitmed/BodyEffects/BodyPartEffectSystem.cs`](../../../Content.Shared/_Shitmed/BodyEffects/BodyPartEffectSystem.cs)
   - a part's damage buff joins the one a trait or a drug gave
   - a part that is lost or switched off takes only its own damage modifiers
+- [`Content.Shared/Interaction/InteractionPopupSystem.cs`](../../../Content.Shared/Interaction/InteractionPopupSystem.cs): the Pettable and Touch Averse traits have their own lines
 - [`Content.Shared/Preferences/HumanoidCharacterProfile.cs`](../../../Content.Shared/Preferences/HumanoidCharacterProfile.cs): drop a trait whose known conditions the character does not meet
 - [`Content.Shared/Traits/TraitPrototype.cs`](../../../Content.Shared/Traits/TraitPrototype.cs): effect-only traits have no components list
 - [`Resources/Locale/en-US/_Mono/traits/traits.ftl`](../../../Resources/Locale/en-US/_Mono/traits/traits.ftl): renamed due to misspelling (Spinarette) - not changing the internal name to avoid the trait being deselected on existing characters
+- [`Resources/Prototypes/_EinsteinEngines/Traits/categories.yml`](../../../Resources/Prototypes/_EinsteinEngines/Traits/categories.yml): was 1; two extra languages
 - [`Resources/Prototypes/_Mono/Roles/Jobs/Crocus/infantry_pdv.yml`](../../../Resources/Prototypes/_Mono/Roles/Jobs/Crocus/infantry_pdv.yml): the Bionic Legs trait is removed.
 - [`Resources/Prototypes/_Mono/Roles/Jobs/Crocus/infantry_tsf.yml`](../../../Resources/Prototypes/_Mono/Roles/Jobs/Crocus/infantry_tsf.yml): the Bionic Legs trait is removed.
 - [`Resources/Prototypes/_Mono/Traits/physical.yml`](../../../Resources/Prototypes/_Mono/Traits/physical.yml)

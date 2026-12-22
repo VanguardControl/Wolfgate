@@ -92,6 +92,7 @@ until the character is undressed, and `BorgNsfwText` (`borgNsfw`) is the adult d
 - [`Content.Client/_WG/Genitals/UI/AnatomyWindow.xaml`](../../../Content.Client/_WG/Genitals/UI/AnatomyWindow.xaml)
 - [`Content.Client/_WG/Genitals/UI/AnatomyWindow.xaml.cs`](../../../Content.Client/_WG/Genitals/UI/AnatomyWindow.xaml.cs)
 - [`Content.Client/_WG/Genitals/UI/WolfgateGenitalEditor.Headshot.cs`](../../../Content.Client/_WG/Genitals/UI/WolfgateGenitalEditor.Headshot.cs)
+- [`Content.Client/_WG/Genitals/UI/WolfgateGenitalEditor.NsfwOptions.cs`](../../../Content.Client/_WG/Genitals/UI/WolfgateGenitalEditor.NsfwOptions.cs)
 - [`Content.Client/_WG/Genitals/UI/WolfgateGenitalEditor.xaml`](../../../Content.Client/_WG/Genitals/UI/WolfgateGenitalEditor.xaml)
 - [`Content.Client/_WG/Genitals/UI/WolfgateGenitalEditor.xaml.cs`](../../../Content.Client/_WG/Genitals/UI/WolfgateGenitalEditor.xaml.cs)
 - [`Content.Client/_WG/Genitals/UI/WolfgateGenitalShapeTile.cs`](../../../Content.Client/_WG/Genitals/UI/WolfgateGenitalShapeTile.cs)
