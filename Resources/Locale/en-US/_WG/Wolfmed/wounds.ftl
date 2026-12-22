@@ -163,7 +163,7 @@ reagent-effect-guidebook-seal-bleeds =
     { $chance ->
         [1] Slowly closes
        *[other] chance to close
-    } bleeding wounds, cut arteries and internal bleeding
+    } bleeding wounds and cut arteries
 
 # Splinting a fracture (V5).
 

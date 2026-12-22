@@ -95,7 +95,7 @@ An arterial bleed is the one bleed a dressing will not fix. Gauze slows it, buyi
 
 On an arm, hand, leg or foot, put a tourniquet on first: that stops the flow outright while it is applied, and only then will sutures close the wound underneath. In the torso or the head there is nothing to tie around, so the patient goes straight to the table: the artery repair surgery clamps the vessel and then sutures it.
 
-Cryoxadone in a chilled patient closes an arterial bleed too, in about a minute, and internal bleeding in two or three. The patient goes on losing blood until it is done.
+Cryoxadone in a chilled patient closes an arterial bleed too, in about a minute. The patient goes on losing blood until it is done.
 
 ## Severed Tendons
 

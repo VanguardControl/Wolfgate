@@ -22,6 +22,10 @@ public sealed partial class WGPodRecallPadComponent : Component
     [DataField]
     public float FinderShare = 0.15f;
 
+    /// <summary>A pod nearer to the pad than this can't be sent in. It takes in ships docked at the station.</summary>
+    [DataField]
+    public float MinDistance = 300f;
+
     /// <summary>Places a pod can stand, from the pad. A pod takes the first free one, or the first when none is.</summary>
     [DataField]
     public List<Vector2> Slots = new() { Vector2.Zero };

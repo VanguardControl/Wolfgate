@@ -240,7 +240,7 @@
           conditions:
           - !type:Temperature
             max: 213.0
-        # WOLFGATE(Wolfmed): cryogenics slowly closes every bleed, a cut artery and internal bleeding too
+        # WOLFGATE(Wolfmed): cryogenics slowly closes bleeds, a cut artery too
         - !type:WolfmedSealBleeds
           conditions:
           - !type:Temperature

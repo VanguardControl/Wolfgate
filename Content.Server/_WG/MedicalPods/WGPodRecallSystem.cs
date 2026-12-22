@@ -4,6 +4,7 @@ using Content.Server.Radio.EntitySystems;
 using Content.Server.Station.Systems;
 using Content.Server.Storage.Components;
 using Content.Shared._NF.Bank;
+using Content.Shared._NF.Shipyard.Components;
 using Content.Shared._Shitmed.Medical.Surgery;
 using Content.Shared.Popups;
 using Content.Shared.Salvage.Fulton;
@@ -92,6 +93,21 @@ public sealed partial class WGPodRecallSystem : EntitySystem
         if (FindPad() is not { } pad)
         {
             _popup.PopupEntity(Loc.GetString("wg-pod-recall-no-pad"), ent, user);
+            return false;
+        }
+
+        // Closer than this the finder rescued nobody: the medbay is a walk away.
+        if (_transform.InRange(Transform(ent).Coordinates, Transform(pad).Coordinates, pad.Comp.MinDistance))
+        {
+            _popup.PopupEntity(Loc.GetString("wg-pod-recall-too-close"), ent, user);
+            return false;
+        }
+
+        // A pod bolted down on somebody's ship is theirs. Unanchoring it by hand works as it always has.
+        var xform = Transform(ent);
+        if (xform.Anchored && HasComp<ShuttleDeedComponent>(xform.GridUid))
+        {
+            _popup.PopupEntity(Loc.GetString("wg-pod-recall-bolted"), ent, user);
             return false;
         }
 
@@ -207,12 +223,16 @@ public sealed partial class WGPodRecallSystem : EntitySystem
             return;
 
         var (finder, fee) = (ent.Comp.Finder, ent.Comp.Fee);
+
+        // The component still hears events until the tick ends, and the pod can be opened again in it.
+        ent.Comp.Fee = 0;
+        ent.Comp.Medic = null;
         if (!TerminatingOrDeleted(ent.Comp.Patient))
             EnsureComp<WGPodPatientClaimedComponent>(ent.Comp.Patient);
         RemCompDeferred<WGRecalledPodComponent>(ent);
 
         // A medic who opens a pod they sent in themselves has the bounty.
-        if (finder == medic || TerminatingOrDeleted(finder) || !_bank.TryBankDeposit(finder, fee))
+        if (fee <= 0 || finder == medic || TerminatingOrDeleted(finder) || !_bank.TryBankDeposit(finder, fee))
             return;
 
         _popup.PopupEntity(Loc.GetString("wg-pod-recall-paid", ("fee", BankSystemExtensions.ToSpesoString(fee))),

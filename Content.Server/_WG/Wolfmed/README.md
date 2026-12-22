@@ -2370,7 +2370,7 @@ Skipped ("dirty-disposed").
 - [`Resources/Prototypes/Reagents/medicine.yml`](../../../Resources/Prototypes/Reagents/medicine.yml)
   - PROTO I: Onyx's \<Onyx-PartPain> block on Bicaridine. Group is Medicine, not Onyx's
   - cryogenics mends damaged flesh organs, not the brain, at any damage short of failure
-  - cryogenics slowly closes every bleed, a cut artery and internal bleeding too
+  - cryogenics slowly closes bleeds, a cut artery too
   - CONSC: painkiller tier. Stimulant: this is what an emergency medipen already carries,
   - mends eyes hurt by trauma, not only by flashes
   - restores a damaged brain that still works, as its description says

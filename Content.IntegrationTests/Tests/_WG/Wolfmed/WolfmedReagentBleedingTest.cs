@@ -113,11 +113,11 @@ public sealed class WolfmedReagentBleedingTest : WolfmedGameTest
     }
 
     /// <summary>
-    /// Cryoxadone closes what a coagulant can't: a cut artery and an internal bleed, over many ticks. An opened abdomen
-    /// only slows, as under any drug.
+    /// Cryoxadone closes what a coagulant can't, a cut artery, over many ticks. An opened abdomen only slows, as under any
+    /// drug, and an internal bleed is left as it was.
     /// </summary>
     [Test]
-    public async Task CryoxadoneClosesArteriesAndInternalBleedsTest()
+    public async Task CryoxadoneClosesArteriesTest()
     {
         var map = await CreateTestMap();
 
@@ -141,7 +141,7 @@ public sealed class WolfmedReagentBleedingTest : WolfmedGameTest
             {
                 Assert.That(SEntMan.GetComponent<WoundBleedingComponent>(artery).CurrentRate, Is.InRange(0.1f, open - 0.5f),
                     "ten seconds slow an artery and don't stop it.");
-                Assert.That(SEntMan.GetComponent<WoundComponent>(inside).Severity, Is.EqualTo(FixedPoint2.New(7.5)));
+                Assert.That(SEntMan.GetComponent<WoundComponent>(inside).Severity, Is.EqualTo(FixedPoint2.New(10)));
             });
 
             for (var tick = 0; tick < 200; tick++)
@@ -149,7 +149,8 @@ public sealed class WolfmedReagentBleedingTest : WolfmedGameTest
             Assert.Multiple(() =>
             {
                 Assert.That(SEntMan.HasComponent<WoundBleedingComponent>(artery), Is.False, "the artery never closed.");
-                Assert.That(wounds.GetWounds(torso).Any(wound => wound.Owner == inside), Is.False, "the internal bleed never closed.");
+                Assert.That(SEntMan.GetComponent<WoundComponent>(inside).Severity, Is.EqualTo(FixedPoint2.New(10)),
+                    "an internal bleed is surgery's to close.");
             });
 
             var abdomen = wounds.CreateOrMergeWound(torso, "WGWolfmedEviscerationWound", 40)!.Value;

@@ -103,25 +103,11 @@ public sealed partial class WoundBleedingSystem
 
     /// <summary>
     /// Cryoxadone's bleed treatment: takes <paramref name="rate"/> off the body's bleed rate, worst first and arteries
-    /// included, and <paramref name="internalSeverity"/> off every open internal bleed. An opened abdomen still only slows.
+    /// included. An opened abdomen still only slows, and an internal bleed is left to surgery.
     /// </summary>
-    public void SealBleeds(EntityUid body, float rate, FixedPoint2 internalSeverity)
+    public void SealBleeds(EntityUid body, float rate)
     {
-        if (!_net.IsServer || !HasComp<WoundHostComponent>(body))
-            return;
-
         ApplyReagentBleeding(body, -MathF.Max(0f, rate), closeArteries: true);
-        if (internalSeverity <= FixedPoint2.Zero)
-            return;
-
-        foreach (var (part, _) in _body.GetBodyChildren(body))
-        {
-            foreach (var wound in _wounds.GetWounds(part).ToArray())
-            {
-                if (wound.Comp.State == WoundState.Open && HasComp<WoundInternalBleedingComponent>(wound))
-                    _wounds.ChangeSeverity(wound.AsNullable(), -internalSeverity);
-            }
-        }
     }
 
     /// <summary>Whether anything short of surgery closes this wound, as sutures do a cut artery under a tourniquet.</summary>

@@ -6,16 +6,12 @@ using Robust.Shared.Prototypes;
 
 namespace Content.Server._WG.Wolfmed.EntityEffects;
 
-/// <summary>Slowly closes a wound host's bleeds, cut arteries and internal bleeds included. A chassis's leaks are left alone.</summary>
+/// <summary>Slowly closes a wound host's bleeds, cut arteries included. Internal bleeds and a chassis's leaks are left alone.</summary>
 public sealed partial class WolfmedSealBleeds : EntityEffect
 {
     /// <summary>Taken off the body's bleed rate per metabolism tick, before reagent scaling. Tranexamic acid takes 1.5.</summary>
     [DataField]
     public float Rate = 0.1f;
-
-    /// <summary>Severity taken off each internal bleed per metabolism tick, before reagent scaling.</summary>
-    [DataField]
-    public FixedPoint2 Internal = 0.25;
 
     protected override string? ReagentEffectGuidebookText(IPrototypeManager prototype, IEntitySystemManager entSys)
         => Loc.GetString("reagent-effect-guidebook-seal-bleeds", ("chance", Probability));
@@ -28,6 +24,6 @@ public sealed partial class WolfmedSealBleeds : EntityEffect
 
         var scale = args is EntityEffectReagentArgs reagent ? reagent.Scale : FixedPoint2.New(1);
         args.EntityManager.System<WoundBleedingSystem>()
-            .SealBleeds(args.TargetEntity, Rate * scale.Float(), Internal * scale);
+            .SealBleeds(args.TargetEntity, Rate * scale.Float());
     }
 }
