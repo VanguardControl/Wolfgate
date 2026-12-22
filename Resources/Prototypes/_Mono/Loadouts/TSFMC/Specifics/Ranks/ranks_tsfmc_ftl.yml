@@ -72,6 +72,7 @@
   - type: ChatRank
     rank: tsf-e8
 
+# WOLFGATE(StationRoles) START: a second E-8 choice for fireteam leaders
 - type: loadout
   id: WGTsfmcRankE8FTLFirstSergeant
   name: TSFMC E-8 (1STSGT)
@@ -81,6 +82,7 @@
   components:
   - type: ChatRank
     rank: wg-tsf-e8-first-sergeant
+# WOLFGATE END
 
 - type: loadoutEffectGroup
   id: TsfmcFTLMSgt
