@@ -74,6 +74,12 @@ public sealed partial class HumanoidProfileEditor
         if (Profile == null || !_prototypeManager.TryIndex<SpeciesPrototype>(Profile.Species, out var species))
             return;
 
+        // A button leaves its group when the editor is closed, and the in-round editor is opened again.
+        foreach (var grouped in _wgBiotypeButtons.Values)
+        {
+            grouped.Group = _wgBiotypeGroup;
+        }
+
         var effective = WGBiotypeRules.Resolve(Profile.Biotype, species);
         foreach (var (biotype, other) in _wgBiotypeButtons)
         {

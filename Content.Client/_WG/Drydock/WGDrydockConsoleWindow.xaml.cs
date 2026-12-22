@@ -52,6 +52,9 @@ public sealed partial class WGDrydockConsoleWindow : FancyWindow
     /// <summary>Raised when the clean Drift button is pressed.</summary>
     public event Action? OnCleanDriftPressed;
 
+    /// <summary>Raised when the record fit button is pressed.</summary>
+    public event Action? OnRecordPressed;
+
     /// <summary>Raised when the cancel booking button is pressed.</summary>
     public event Action? OnCancelBookingPressed;
 
@@ -63,6 +66,13 @@ public sealed partial class WGDrydockConsoleWindow : FancyWindow
     private readonly WGDrydockReadout _parts = new("drydock-ui-count-parts", counter: true);
     private readonly WGDrydockReadout _damage = new("drydock-ui-count-damage", counter: true);
     private readonly WGDrydockReadout _quote = new("drydock-ui-quote");
+
+    /// <summary>On a console that charges materials, the credit estimate for the same repair (#1291).</summary>
+    private readonly WGDrydockReadout _anvilholdQuote = new("drydock-ui-repair-estimate");
+
+    /// <summary>Whose ship would be broken and when a player was last aboard, over the salvage readout.</summary>
+    private readonly WGDrydockReadout _owner = new("drydock-ui-owner");
+    private readonly WGDrydockReadout _lastAboard = new("drydock-ui-aboard");
     private readonly WGDrydockReadout _salvage = new("drydock-ui-salvage");
     private readonly WGDrydockReadout _cash = new("drydock-ui-chop-cash");
     private readonly WGDrydockReadout _warrant = new("drydock-ui-chop-warrant");
@@ -110,6 +120,7 @@ public sealed partial class WGDrydockConsoleWindow : FancyWindow
         RepairButton.OnPressed += _ => OnRepairPressed?.Invoke();
         BreakButton.OnPressed += _ => OnBreakPressed?.Invoke();
         CleanDriftButton.OnPressed += _ => OnCleanDriftPressed?.Invoke();
+        RecordButton.OnPressed += _ => OnRecordPressed?.Invoke();
         BreakButton.Text = Loc.GetString("drydock-ui-break-key");
         BreakButton.ConfirmationText = Loc.GetString("drydock-ui-break-confirm");
         CancelBookingButton.OnPressed += _ => OnCancelBookingPressed?.Invoke();
@@ -155,7 +166,7 @@ public sealed partial class WGDrydockConsoleWindow : FancyWindow
         _warrant.Tint = Red;
         _warrant.Lit = true;
         _warrant.Value = Loc.GetString("drydock-ui-chop-warrant-text");
-        var survey = Panel("drydock-ui-repairs", Column(_counters, _quote, _progress, _eta, RepairButton, CleanDriftButton, _salvage, _refusalHint, _cash, _warrant, _warrantHint, BreakButton), padding: 10, gap: 4);
+        var survey = Panel("drydock-ui-repairs", Column(_counters, _quote, _anvilholdQuote, _progress, _eta, RepairButton, CleanDriftButton, RecordButton, _owner, _lastAboard, _salvage, _refusalHint, _cash, _warrant, _warrantHint, BreakButton), padding: 10, gap: 4);
         var supplies = new ScrollContainer { HScrollEnabled = false, HorizontalExpand = true, SetHeight = SupplyListHeight };
         supplies.AddChild(_supplyList);
         _suppliesPanel = Panel("drydock-ui-supplies", supplies, padding: 10, gap: 4);
@@ -315,12 +326,16 @@ public sealed partial class WGDrydockConsoleWindow : FancyWindow
             _quote.SetRows(BillRows(state.RepairMaterials, state.RepairParts, state.StoredMaterials));
             _quote.Lit = billed;
             _quote.Tint = null;
+            _anvilholdQuote.Visible = !state.Working && state.AnvilholdQuote > 0;
+            _anvilholdQuote.Value = Loc.GetString("drydock-ui-credits", ("price", state.AnvilholdQuote.ToString("N0", CultureInfo.InvariantCulture)));
+            _anvilholdQuote.Lit = billed;
             RepairButton.Disabled = state.ShipName is null || state.Working || !billed || blocked;
         }
         else
         {
             // The usual price says whether there is work; the viewer is shown what they would pay for it.
             var repairPrice = ViewerQuote(state)?.RepairPrice ?? state.RepairPrice;
+            _anvilholdQuote.Visible = false;
             _quote.SetRows(null);
             _quote.Value = Loc.GetString("drydock-ui-credits", ("price", repairPrice.ToString("N0", CultureInfo.InvariantCulture)));
             _quote.Lit = state.RepairPrice > 0;
@@ -338,6 +353,16 @@ public sealed partial class WGDrydockConsoleWindow : FancyWindow
         _warrant.Visible = _warrantHint.Visible = state.BreakWarrant && !state.Working;
         if (_warrantHint.Visible)
             _warrantHint.SetMessage(Loc.GetString("drydock-ui-chop-warrant-hint"), Muted);
+
+        _owner.Visible = _lastAboard.Visible = state.ShipOwner != null && !state.Working;
+        _owner.Value = state.ShipOwner ?? string.Empty;
+        _lastAboard.Value = state.MinutesEmpty switch
+        {
+            null => Loc.GetString("drydock-ui-aboard-never"),
+            0 => Loc.GetString("drydock-ui-aboard-now"),
+            { } minutes and < 60 => Loc.GetString("drydock-ui-aboard-minutes", ("minutes", minutes)),
+            { } minutes => Loc.GetString("drydock-ui-aboard-hours", ("hours", minutes / 60), ("minutes", minutes % 60)),
+        };
 
         // A chop shop pays in thalers, so it shows its payout in place of the salvage bill unless it refuses the hull.
         _salvage.Visible = state.CanBreak && !state.Working && (!state.BreakOnly || state.BreakRefusal != null);
@@ -361,6 +386,8 @@ public sealed partial class WGDrydockConsoleWindow : FancyWindow
         var driftPrice = ViewerQuote(state)?.CleanDriftPrice ?? state.CleanDriftPrice;
         CleanDriftButton.Text = Loc.GetString("drydock-ui-clean-drift", ("price", driftPrice.ToString("N0", CultureInfo.InvariantCulture)));
         CleanDriftButton.Disabled = blocked;
+        RecordButton.Visible = state.CanRecord && !state.Working && !state.Booking;
+        RecordButton.Disabled = blocked;
         BreakButton.Visible = state.CanBreak;
         BreakButton.Disabled = state.ShipName is null || state.Working || !state.Breakable || blocked;
 
@@ -602,7 +629,14 @@ public sealed partial class WGDrydockConsoleWindow : FancyWindow
             // The cost goes below the key, which is too narrow for it, one row per material.
             if (state.PaysWithMaterials)
             {
-                row.Bill.SetRows(BillRows(entry.NextMaterials, entry.NextParts, state.StoredMaterials));
+                var bill = BillRows(entry.NextMaterials, entry.NextParts, state.StoredMaterials).ToList();
+                if (entry.AnvilholdPrice > 0)
+                {
+                    bill.Add(new WGDrydockReadoutRow(Loc.GetString("drydock-ui-refit-estimate"),
+                        Loc.GetString("drydock-ui-credits", ("price", entry.AnvilholdPrice.ToString("N0", CultureInfo.InvariantCulture))), Muted));
+                }
+
+                row.Bill.SetRows(bill);
             }
             else
             {

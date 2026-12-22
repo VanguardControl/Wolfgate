@@ -1,3 +1,4 @@
+using Content.Shared.Clothing.Components;
 using Content.Shared.Inventory;
 using Content.Shared.Preferences.Loadouts;
 using Content.Shared.Roles;
@@ -8,6 +9,9 @@ namespace Content.Shared._WG.Gags;
 /// <summary>Sets the colours of recolourable items, including the ones a loadout spawns.</summary>
 public abstract partial class SharedWGGagsSystem : EntitySystem
 {
+    /// <summary>How far from the wearer a loadout item that nothing could hold may lie, in tiles.</summary>
+    private const float DropRange = 1.5f;
+
     [Dependency] private InventorySystem _inventory = default!;
     [Dependency] private IPrototypeManager _prototype = default!;
     [Dependency] private SharedTransformSystem _transform = default!;
@@ -29,6 +33,38 @@ public abstract partial class SharedWGGagsSystem : EntitySystem
         ent.Comp.Colors = result;
         Dirty(ent);
         OnColorsChanged((ent, ent.Comp));
+        PassToParts((ent, ent.Comp), defaults);
+    }
+
+    /// <summary>
+    /// Recolours the pieces a suit attaches, as its <see cref="WGGagsPartsComponent"/> maps them: a piece's colour
+    /// follows its suit colour once that differs from the suit's default, else keeps the piece's own default.
+    /// </summary>
+    private void PassToParts(Entity<WGGagsComponent> suit, List<Color>? suitDefaults)
+    {
+        if (!TryComp<WGGagsPartsComponent>(suit, out var parts) ||
+            !TryComp<ToggleableClothingComponent>(suit, out var toggleable))
+            return;
+
+        foreach (var (part, slot) in toggleable.ClothingUids)
+        {
+            if (!parts.Parts.TryGetValue(slot, out var map) ||
+                !TryComp<WGGagsComponent>(part, out var partGags) ||
+                DefaultColors(MetaData(part).EntityPrototype) is not { } partDefaults)
+                continue;
+
+            var colors = new List<Color>(partDefaults.Count);
+            for (var i = 0; i < partDefaults.Count; i++)
+            {
+                var from = i < map.Count ? map[i] - 1 : -1;
+                var changed = from >= 0 && from < suit.Comp.Colors.Count &&
+                              (suitDefaults == null || from >= suitDefaults.Count ||
+                               suit.Comp.Colors[from].ToHexNoAlpha() != suitDefaults[from].ToHexNoAlpha());
+                colors.Add(changed ? suit.Comp.Colors[from] : partDefaults[i]);
+            }
+
+            SetColors((part, partGags), colors);
+        }
     }
 
     /// <summary>The colours an item prototype starts with, or null when it isn't recolourable.</summary>
@@ -88,14 +124,16 @@ public abstract partial class SharedWGGagsSystem : EntitySystem
             return;
         }
 
-        // Packed into storage: the newest of its kind the wearer carries, which is the one just spawned.
+        // Packed into storage: the newest of its kind, which is the one just spawned. It may lie at the wearer's feet,
+        // when neither a storage nor a hand could take it.
+        var feet = _transform.GetMapCoordinates(wearer);
         EntityUid? packed = null;
         var query = EntityQueryEnumerator<WGGagsComponent, MetaDataComponent>();
         while (query.MoveNext(out var uid, out _, out var meta))
         {
             if (meta.EntityPrototype?.ID == item.Id
                 && (packed == null || uid.Id > packed.Value.Id)
-                && _transform.ContainsEntity(wearer, uid))
+                && (_transform.ContainsEntity(wearer, uid) || _transform.GetMapCoordinates(uid).InRange(feet, DropRange)))
             {
                 packed = uid;
             }

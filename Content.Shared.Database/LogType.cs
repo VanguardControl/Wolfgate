@@ -536,8 +536,18 @@ public enum LogType
     WGPainting = 12495,
     // WOLFGATE END
 
+    // WOLFGATE(Mentors) START: mentor roster, duty and ban actions
+    /// <summary>Mentor roster, tier, duty and ban changes.</summary>
+    WGMentor = 12496,
+    // WOLFGATE END
+
+    // WOLFGATE(MentorHelp) START: Mentor Help ticket messages and state
+    /// <summary>Mentor Help ticket messages and state changes.</summary>
+    WGMentorHelp = 12497,
+    // WOLFGATE END
+
     // WOLFGATE(Proteans) START: what a Protean absorbs, and later its collapses and form changes
     /// <summary>A Protean absorbed or was fed an item, or changed state.</summary>
-    WGProtean = 12496,
+    WGProtean = 12498,
     // WOLFGATE END
 }

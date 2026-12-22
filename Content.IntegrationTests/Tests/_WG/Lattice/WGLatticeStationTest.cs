@@ -90,7 +90,7 @@ public sealed class WGLatticeStationTest
             entities.DeleteEntity(stations[1]);
             entities.DeleteEntity(entities.GetComponent<WGLatticeAnchorStationComponent>(stations[2]).Core);
 
-            relay = entities.SpawnEntity("WGLatticeRelayAnchor", map.GridCoords);
+            relay = entities.SpawnAttachedTo("WGLatticeRelayAnchor", map.GridCoords);
             entities.GetComponent<ApcPowerReceiverComponent>(relay).NeedsPower = false;
             entities.GetComponent<WGLatticeRelayComponent>(relay).SettleSeconds = 1f;
             Assert.That(entities.GetComponent<WGLatticeRelayComponent>(relay).Fuel, Is.Zero, "a new relay came fuelled.");
@@ -204,7 +204,7 @@ public sealed class WGLatticeStationTest
             // Just inside the edge on either side, off the station's deck.
             var matrix = transform.GetWorldMatrix(station);
             var personAt = System.Numerics.Vector2.Transform(centre + new System.Numerics.Vector2(radii.X * 0.9f, 0f), matrix);
-            person = entities.SpawnEntity("MobHuman", new MapCoordinates(personAt, map.MapId));
+            person = entities.Spawn("MobHuman", new MapCoordinates(personAt, map.MapId));
 
             var grid = maps.CreateGridEntity(map.MapId);
             maps.SetTile(grid.Owner, grid.Comp, Vector2i.Zero, new Tile(server.ResolveDependency<ITileDefinitionManager>()["Plating"].TileId));
@@ -259,7 +259,7 @@ public sealed class WGLatticeStationTest
             {
                 var spire = transform.GetWorldPosition(spireUid);
                 var at = spire + System.Numerics.Vector2.Normalize(core - spire) * 2.5f;
-                boarders.Add(entities.SpawnEntity("MobHuman", new MapCoordinates(at, map.MapId)));
+                boarders.Add(entities.Spawn("MobHuman", new MapCoordinates(at, map.MapId)));
             }
 
             var players = server.ResolveDependency<Robust.Server.Player.IPlayerManager>();
@@ -279,7 +279,7 @@ public sealed class WGLatticeStationTest
         await pair.CleanReturnAsync();
     }
 
-    /// <summary>A few stray hits are forgiven; past the limit the station turns its lances on the attacker.</summary>
+    /// <summary>Stray hits are forgiven; past the limit the lances answer, shield up or not.</summary>
     [Test]
     public async Task StationsAnswerAttacks()
     {
@@ -321,7 +321,7 @@ public sealed class WGLatticeStationTest
             maps.SetTile(grid.Owner, grid.Comp, Vector2i.Zero, new Tile(server.ResolveDependency<ITileDefinitionManager>()["Plating"].TileId));
             transform.SetWorldPosition(grid.Owner, transform.GetWorldPosition(station) + new System.Numerics.Vector2(400f, 0f));
             attacker = grid.Owner;
-            crewman = entities.SpawnEntity("MobHuman", new EntityCoordinates(attacker, new System.Numerics.Vector2(0.5f, 0.5f)));
+            crewman = entities.SpawnAttachedTo("MobHuman", new EntityCoordinates(attacker, new System.Numerics.Vector2(0.5f, 0.5f)));
             // A player aboard the attacking ship, so it counts as crewed whatever the NPCs do.
             var players = server.ResolveDependency<Robust.Server.Player.IPlayerManager>();
             players.SetAttachedEntity(players.Sessions.Single(), crewman, force: true);
@@ -331,27 +331,21 @@ public sealed class WGLatticeStationTest
             for (var i = 0; i < 9; i++)
                 lattice.Strike(station, attacker, 1f);
             Assert.That(comp.NextAlert, Is.LessThanOrEqualTo(timing.CurTime), "nine hits already raised the alarm.");
-            lattice.Strike(station, attacker, 1f);
-            Assert.That(comp.NextAlert, Is.GreaterThan(timing.CurTime), "ten hits didn't say the station is under fire.");
         });
 
-        // The shield holds, so the station only watches.
+        // Nine stray hits are forgiven.
         await pair.RunSeconds(3f);
         await server.WaitAssertion(() =>
         {
             Assert.That(lattice.ShieldDown(station), Is.False, "the station's shield isn't up.");
-            Assert.That(Bolts(entities), Is.Zero, "the lances fired while the shield held.");
-
-            foreach (var emitter in entities.EntityQuery<ShipShieldEmitterComponent>().ToList())
-            {
-                if (entities.GetComponent<TransformComponent>(emitter.Owner).GridUid == station)
-                    entities.DeleteEntity(emitter.Owner);
-            }
-
+            Assert.That(Bolts(entities), Is.Zero, "the lances answered nine stray hits.");
+            var comp = entities.GetComponent<WGLatticeAnchorStationComponent>(station);
+            var timing = server.ResolveDependency<Robust.Shared.Timing.IGameTiming>();
             lattice.Strike(station, attacker, 1f);
+            Assert.That(comp.NextAlert, Is.GreaterThan(timing.CurTime), "ten hits didn't say the station is under fire.");
         });
 
-        // The explosive lances can wreck the one-tile attacker within seconds, which ends the fight, so watch for it, up to 30 s on a slow runner.
+        // The tenth is answered, shield up. The lances can end the fight fast, so poll for it.
         var engaged = false;
         var fired = false;
         for (var i = 0; i < 120 && !(engaged && fired); i++)
@@ -366,8 +360,9 @@ public sealed class WGLatticeStationTest
 
         await server.WaitAssertion(() =>
         {
-            Assert.That(engaged, Is.True, "the station didn't engage once its shield fell.");
-            Assert.That(fired, Is.True, "the lances didn't fire with the shield down.");
+            Assert.That(engaged, Is.True, "the station didn't engage an attacker past the strike limit.");
+            Assert.That(fired, Is.True, "the lances didn't answer an attacker past the strike limit with the shield up.");
+            Assert.That(lattice.ShieldDown(station), Is.False, "the station's shield fell; it should have answered with it up.");
             if (entities.EntityExists(crewman))
                 entities.DeleteEntity(crewman);
         });
@@ -416,7 +411,7 @@ public sealed class WGLatticeStationTest
                             && entities.HasComponent<Content.Shared.Construction.Components.AnchorableComponent>(h.Owner));
             Assert.That(loose, Is.Zero, "a station hardpoint can still be unwrenched.");
 
-            vandal = entities.SpawnEntity("MobHuman", new MapCoordinates(transform.GetWorldPosition(station) + new System.Numerics.Vector2(60f, 0f), map.MapId));
+            vandal = entities.Spawn("MobHuman", new MapCoordinates(transform.GetWorldPosition(station) + new System.Numerics.Vector2(60f, 0f), map.MapId));
             var damage = new Content.Shared.Damage.DamageSpecifier(
                 server.ResolveDependency<Robust.Shared.Prototypes.IPrototypeManager>().Index<Content.Shared.Damage.Prototypes.DamageTypePrototype>("Blunt"), 5);
             entities.System<Content.Shared.Damage.DamageableSystem>().TryChangeDamage(part, damage, ignoreResistances: true, origin: vandal);
@@ -435,6 +430,80 @@ public sealed class WGLatticeStationTest
             entities.DeleteEntity(vandal);
         });
 
+        await pair.CleanReturnAsync();
+    }
+
+    /// <summary>A crewed Scion ship in reach is fired on unprovoked; the same ship without one is left be.</summary>
+    [Test]
+    public async Task StationsHuntShipsCarryingAScion()
+    {
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings { Connected = true, Dirty = true });
+        var server = pair.Server;
+        var map = await pair.CreateTestMap();
+        var entities = server.ResolveDependency<IEntityManager>();
+        var lattice = entities.System<WGLatticeSystem>();
+        var maps = entities.System<Robust.Shared.GameObjects.SharedMapSystem>();
+        var transform = entities.System<SharedTransformSystem>();
+
+        EntityUid station = default, ship = default, crewman = default, scion = default;
+        await server.WaitAssertion(() =>
+        {
+            server.CfgMan.SetCVar(WGLatticeEndgameCVars.AnchorFade, 0f);
+            lattice.Setup(map.MapUid);
+            station = entities.EntityQuery<WGLatticeAnchorStationComponent>().First().Owner;
+        });
+
+        await pair.RunSeconds(5f);
+        await server.WaitAssertion(() =>
+        {
+            var grid = maps.CreateGridEntity(map.MapId);
+            var plating = new Tile(server.ResolveDependency<ITileDefinitionManager>()["Plating"].TileId);
+            for (var x = 0; x < 3; x++)
+            for (var y = 0; y < 3; y++)
+                maps.SetTile(grid.Owner, grid.Comp, new Vector2i(x, y), plating);
+            transform.SetWorldPosition(grid.Owner, transform.GetWorldPosition(station) + new System.Numerics.Vector2(600f, 0f));
+            ship = grid.Owner;
+            crewman = entities.SpawnAttachedTo("MobHuman", new EntityCoordinates(ship, new System.Numerics.Vector2(0.5f, 0.5f)));
+            var players = server.ResolveDependency<Robust.Server.Player.IPlayerManager>();
+            players.SetAttachedEntity(players.Sessions.Single(), crewman, force: true);
+        });
+
+        await pair.RunSeconds(3f);
+        await server.WaitAssertion(() =>
+        {
+            Assert.That(Bolts(entities), Is.Zero, "the lances fired on a ship carrying no Scion.");
+            Assert.That(entities.GetComponent<WGLatticeAnchorStationComponent>(station).ScionTarget, Is.Null);
+            scion = entities.SpawnAttachedTo("WGMonolithScion", new EntityCoordinates(ship, new System.Numerics.Vector2(2.5f, 2.5f)));
+            entities.RemoveComponent<Content.Server._WG.Remade.Director.WGRemadeDirectorComponent>(scion);
+        });
+
+        // The lances can end the fight fast, so poll for the first volley.
+        var hunted = false;
+        var fired = false;
+        for (var i = 0; i < 40 && !(hunted && fired); i++)
+        {
+            await pair.RunSeconds(0.25f);
+            await server.WaitPost(() =>
+            {
+                hunted |= entities.GetComponent<WGLatticeAnchorStationComponent>(station).ScionTarget == ship;
+                fired |= Bolts(entities) > 0;
+            });
+        }
+
+        await server.WaitAssertion(() =>
+        {
+            Assert.That(hunted, Is.True, "the station didn't mark the Scion ship.");
+            Assert.That(fired, Is.True, "the lances didn't open on the Scion ship.");
+            var comp = entities.GetComponent<WGLatticeAnchorStationComponent>(station);
+            Assert.That(comp.Hostiles.ContainsKey(ship), Is.False, "the Scion ship was hunted as an attacker, not for its Scion.");
+            Assert.That(lattice.ShieldDown(station), Is.False, "the station's shield fell; it should have opened fire with it up.");
+            if (entities.EntityExists(crewman))
+                entities.DeleteEntity(crewman);
+            if (entities.EntityExists(scion))
+                entities.DeleteEntity(scion);
+        });
+
+        await WGStaleSpriteBounds.Guard(pair, () => pair.RunSeconds(1f));
         await pair.CleanReturnAsync();
     }
 
