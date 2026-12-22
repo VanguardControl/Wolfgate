@@ -105,7 +105,8 @@ public abstract partial class SharedGunSystem
 
         if (box.UnspawnedCount <= 0
             || storage.Whitelist?.Tags is not { } allowed
-            || !ProtoManager.TryIndex<EntityPrototype>(box.Proto, out var proto)
+            || box.Proto is not { } round
+            || !ProtoManager.TryIndex(round, out var proto)
             || !proto.TryComp<TagComponent>(out var tags, Factory))
             return false;
 
