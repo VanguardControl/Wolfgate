@@ -788,8 +788,8 @@ public sealed partial class WGDrydockSystem
     /// <summary>Banks a refund to the job's payer, if the payer still exists.</summary>
     private void Refund(WGDrydockJobComponent job, int amount)
     {
-        if (amount > 0 && job.Payer is { } payer && !TerminatingOrDeleted(payer))
-            _bank.TryBankDeposit(payer, amount, false);
+        if (amount > 0)
+            RefundPayer(job, amount);
     }
 
     /// <summary>

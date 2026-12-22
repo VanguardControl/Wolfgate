@@ -37,6 +37,10 @@ a solid entity on its row, so items beyond it are out of reach.
 The dockmaster, Hammer Ironstrike (`WGDrydockDockmaster`, a dwarf with HailResponder), mans
 `WGComputerDrydockTraffic` and answers hails. His booking window is a per-caller hail service (`WGDrydockOperator`),
 which can sit on a console instead, as on the Lupercal's dockmaster's desk, so it stays when he is gone.
+A booking and a job keep the character who pays, not only the body, since an AI core can change hands and a player can
+go on as someone else: with another player or character in the body a booking lapses, and a refund goes to the character
+who paid. A refund is lost if that character is gone or its player is offline.
+
 A booking takes the smallest free berth that fits the ship, for 5 minutes, and gives the ship a guide frame and
 approach lights (`WGDrydockGuideComponent`, drawn by `WGDrydockGuideOverlay`). Work starts once the ship has held
 still in the berth for 2 s and is paid then; a booking that lapses or is cancelled costs nothing. Walk-in consoles
@@ -332,6 +336,7 @@ keeps each ship's quote for 10 s while its damage stays the same. With no Anvilh
 - [`Content.Server/_WG/Drydock/WGDrydockSystem.Linking.cs`](WGDrydockSystem.Linking.cs)
 - [`Content.Server/_WG/Drydock/WGDrydockSystem.Materials.cs`](WGDrydockSystem.Materials.cs)
 - [`Content.Server/_WG/Drydock/WGDrydockSystem.Modules.cs`](WGDrydockSystem.Modules.cs)
+- [`Content.Server/_WG/Drydock/WGDrydockSystem.Payer.cs`](WGDrydockSystem.Payer.cs)
 - [`Content.Server/_WG/Drydock/WGDrydockSystem.Record.cs`](WGDrydockSystem.Record.cs)
 - [`Content.Server/_WG/Drydock/WGDrydockSystem.Refits.cs`](WGDrydockSystem.Refits.cs)
 - [`Content.Server/_WG/Drydock/WGDrydockSystem.Supplies.cs`](WGDrydockSystem.Supplies.cs)

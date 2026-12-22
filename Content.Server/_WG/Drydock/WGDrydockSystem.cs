@@ -1098,6 +1098,8 @@ public sealed partial class WGDrydockSystem : EntitySystem
         if (job.Berth is { } berth)
             _stasis.Pin(berth, $"drydock {console}");
         job.Payer = payer;
+        job.PayerUser = PlayerOf(payer);
+        job.PayerCharacter = CharacterOf(job.PayerUser);
         job.PaidInMaterials = paidInMaterials;
         job.Voucher = voucher;
         job.RefundScale = refundScale;

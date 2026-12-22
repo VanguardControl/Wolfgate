@@ -1,6 +1,7 @@
 using System.Numerics;
 using Robust.Shared.GameObjects;
 using Robust.Shared.Maths;
+using Robust.Shared.Network;
 using Robust.Shared.ViewVariables;
 
 namespace Content.Server._WG.Drydock;
@@ -67,6 +68,14 @@ public sealed partial class WGDrydockJobComponent : Component
     /// <summary>Player who paid for the job; refunded for skipped and unfinished items.</summary>
     [ViewVariables]
     public EntityUid? Payer;
+
+    /// <summary>Player in the payer's body as they paid, who a refund belongs to.</summary>
+    [ViewVariables]
+    public NetUserId? PayerUser;
+
+    /// <summary>The character of that player whose account paid: its slot, and its name in case the slot is reused.</summary>
+    [ViewVariables]
+    public (int Slot, string Name)? PayerCharacter;
 
     /// <summary>Items not started yet.</summary>
     public List<WGDrydockWorkItem> Pending = new();
