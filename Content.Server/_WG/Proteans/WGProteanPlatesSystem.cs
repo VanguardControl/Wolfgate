@@ -36,6 +36,7 @@ public sealed partial class WGProteanPlatesSystem : EntitySystem
     [Dependency] private SharedUserInterfaceSystem _ui = default!;
     [Dependency] private TagSystem _tags = default!;
     [Dependency] private WGNanomassSystem _nanomass = default!;
+    [Dependency] private WGProteanFormsSystem _forms = default!;
     [Dependency] private WGProteanHarnessSystem _harness = default!;
 
     /// <summary>Prefix of the persistent flag that remembers a civilian plate.</summary>
@@ -165,6 +166,10 @@ public sealed partial class WGProteanPlatesSystem : EntitySystem
     {
         _ui.CloseUi(ent.Owner, RadialSelectorUiKey.Key, args.Actor);
         if (ent.Comp.Protean != args.Actor || !TryComp(args.Actor, out WGProteanPatternsComponent? patterns))
+            return;
+
+        // The harness's menu also lists the animals a Protean can become.
+        if (_forms.TrySelectAnimal(args.Actor, args.SelectedItem))
             return;
 
         var name = args.SelectedItem;
