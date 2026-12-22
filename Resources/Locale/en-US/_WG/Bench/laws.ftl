@@ -41,6 +41,10 @@ wg-law-unlawful-loading-text = Loading neuroware into a synthetic without its co
 wg-law-unlawful-keeping = Unlawful Keeping
 wg-law-unlawful-keeping-text = Holding a person against their will outside lawful custody, whatever they are made of, or buying or selling one.
 
+wg-law-theft = Theft
+wg-law-theft-text = Taking a person's belongings, credits or cargo without their consent.
+wg-law-threats = Threats
+wg-law-threats-text = Threatening to kill or harm a person, or to wreck their vessel.
 wg-law-heave-to = Failing to Heave To
 wg-law-heave-to-text = Ignoring or fleeing a judge's hail.
 wg-law-contempt = Contempt of the Bench
