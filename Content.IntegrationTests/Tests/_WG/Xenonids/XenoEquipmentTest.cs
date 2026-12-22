@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using Content.Shared._WG.Xenonids.Equipment;
 using Content.Shared.ActionBlocker;
+using Content.Shared.Hands.EntitySystems;
 using Content.Shared.Interaction;
 using Content.Shared.Strip.Components;
 using Content.Shared.Verbs;
@@ -122,6 +123,36 @@ public sealed class XenoEquipmentTest
                 var attempt = new BoundUserInterfaceMessageAttempt(drone, target, key, new OpenBoundInterfaceMessage());
                 entities.EventBus.RaiseEvent(EventSource.Local, ref attempt);
                 return attempt.Cancelled;
+            }
+        });
+
+        await pair.CleanReturnAsync();
+    }
+
+    /// <summary>A xenonid can't put what it holds into a machine; a disposal unit takes it from a human.</summary>
+    [Test]
+    public async Task DisposalUnitTakesNothingFromXenos()
+    {
+        await using var pair = await PoolManager.GetServerClient();
+        var server = pair.Server;
+        var entities = server.EntMan;
+        var map = await pair.CreateTestMap();
+        var hands = server.System<SharedHandsSystem>();
+        var interaction = server.System<SharedInteractionSystem>();
+
+        await server.WaitAssertion(() =>
+        {
+            var unit = entities.SpawnAttachedTo("DisposalUnit", map.GridCoords);
+            Assert.That(KeepsFruit("MobHuman"), Is.False, "A disposal unit refuses a human's fruit.");
+            Assert.That(KeepsFruit("CMXenoDrone"), Is.True, "A drone put its fruit into a disposal unit.");
+
+            bool KeepsFruit(string id)
+            {
+                var user = entities.SpawnAttachedTo(id, map.GridCoords);
+                var fruit = entities.SpawnAttachedTo("XenoFruitLesser", map.GridCoords);
+                Assert.That(hands.TryPickupAnyHand(user, fruit, checkActionBlocker: false), Is.True, $"{id} can't hold a fruit.");
+                interaction.InteractUsing(user, fruit, unit, map.GridCoords);
+                return hands.IsHolding(user, fruit);
             }
         });
 

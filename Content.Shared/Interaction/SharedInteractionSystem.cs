@@ -1135,6 +1135,10 @@ namespace Content.Shared.Interaction
             if (IsDeleted(target))
                 return false;
 
+            // WOLFGATE(Xenonids): what a xenonid holds may act on a machine, but the machine doesn't take it, as a disposal unit would
+            if (!WgMayUse(user, target.Value))
+                return false;
+
             DebugTools.Assert(!IsDeleted(user) && !IsDeleted(used) && !IsDeleted(target));
             var afterInteractUsingEvent = new AfterInteractUsingEvent(user, used, target, clickLocation, canReach);
             RaiseLocalEvent(target.Value, afterInteractUsingEvent);

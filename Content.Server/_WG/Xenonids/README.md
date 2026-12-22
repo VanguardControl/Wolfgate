@@ -1890,6 +1890,7 @@ MIT code, Copyright (c) 2023-2026 RMC-14. Defender crest by SabreML based on ale
   - devoured mobs and devouring xenos override combat-mode interaction
   - xenonids can't use what people built
   - xenonids can't use what people built, but may use what they hold beside it, such as to plant an egg
+  - what a xenonid holds may act on a machine, but the machine doesn't take it, as a disposal unit would
 - [`Content.Shared/Inventory/VirtualItem/SharedVirtualItemSystem.cs`](../../../Content.Shared/Inventory/VirtualItem/SharedVirtualItemSystem.cs): the held entity may take over the click (devouring a pulled victim, nesting)
 - [`Content.Shared/Movement/Systems/SharedMobCollisionSystem.cs`](../../../Content.Shared/Movement/Systems/SharedMobCollisionSystem.cs)
   - RMC passes the pushing mob
