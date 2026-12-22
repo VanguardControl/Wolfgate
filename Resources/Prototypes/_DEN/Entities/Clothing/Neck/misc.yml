@@ -17,3 +17,4 @@
       collection: CowbellRings
       params:
         volume: -10
+        maxDistance: 7

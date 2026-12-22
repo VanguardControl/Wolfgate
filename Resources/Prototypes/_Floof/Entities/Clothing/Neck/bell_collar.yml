@@ -1,4 +1,4 @@
-# WOLFGATE(CollarsSweatshirts): ported from Floof Station (AGPL-3.0), with its own name, description and bell sounds
+# WOLFGATE(CollarsSweatshirts): ported from Floof Station (MIT), with its own name, description and bell sounds
 
 - type: entity
   parent: ClothingNeckBase
@@ -16,4 +16,5 @@
     soundCollection:
       collection: WGCollarBellRings
       params:
-        volume: -5
+        volume: -10
+        maxDistance: 7

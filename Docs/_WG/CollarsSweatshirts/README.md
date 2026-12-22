@@ -8,7 +8,7 @@ are separate items.
 
 | What | Source | Author | License |
 |---|---|---|---|
-| Jingling bell collar and its sprites | [Floof Station](https://github.com/Floof-Station/space-station-14), commit `a2d6cbb173` | Pachat-Kas; sprites by mnemotechnician | code AGPL-3.0, sprites CC-BY-SA-3.0 |
+| Jingling bell collar and its sprites | [Floof Station](https://github.com/Floof-Station/space-station-14), commit `a2d6cbb173` | Pachat-Kas; sprites by mnemotechnician | code MIT, Copyright (c) 2017-2026 Space Wizards Federation; sprites CC-BY-SA-3.0 |
 | Jingling cowbell collar and its sprites | The Den, through Floof Station, commits `769dae6dbf` and `8b24facd1f` | Memeji 'Nikko' Dankiri, Pachat-Kas; sprites from S.P.L.U.R.T-Station-13, modified by juniwoofs | code AGPL-3.0, sprites CC-BY-SA-3.0 |
 | Cowbell recordings | The Den, through Floof Station | unknown | unknown source |
 | Sweatshirts and their sprites | [Panta-Rhei](https://github.com/Euphoria-Station/Panta-Rhei), commit `a016314c96` | WinstonThrasher; sprites by Winston (DocThrasher) | code AGPL-3.0, sprites CC-BY-SA-3.0 |
@@ -40,7 +40,7 @@ Names and descriptions of the collars and sweatshirts were rewritten here.
 - [`Resources/Prototypes/_DEN/Entities/Clothing/Neck/misc.yml`](../../../Resources/Prototypes/_DEN/Entities/Clothing/Neck/misc.yml): ported from The Den through Floof Station (AGPL-3.0)
 - [`Resources/Prototypes/_DEN/SoundCollections/cowbell.yml`](../../../Resources/Prototypes/_DEN/SoundCollections/cowbell.yml): ported from The Den through Floof Station (AGPL-3.0)
 - [`Resources/Prototypes/_Euphoria/Entities/Clothing/OuterClothing/Sweatshirt.yml`](../../../Resources/Prototypes/_Euphoria/Entities/Clothing/OuterClothing/Sweatshirt.yml): ported from Euphoria Station (AGPL-3.0), with plain descriptions
-- [`Resources/Prototypes/_Floof/Entities/Clothing/Neck/bell_collar.yml`](../../../Resources/Prototypes/_Floof/Entities/Clothing/Neck/bell_collar.yml): ported from Floof Station (AGPL-3.0), with its own name, description and bell sounds
+- [`Resources/Prototypes/_Floof/Entities/Clothing/Neck/bell_collar.yml`](../../../Resources/Prototypes/_Floof/Entities/Clothing/Neck/bell_collar.yml): ported from Floof Station (MIT), with its own name, description and bell sounds
 - [`Resources/Prototypes/_NF/Loadouts/contractor_loadout_groups.yml`](../../../Resources/Prototypes/_NF/Loadouts/contractor_loadout_groups.yml): ported collars and sweatshirts
 
 <!-- WOLFGATE-GENERATED END -->

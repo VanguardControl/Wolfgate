@@ -168,6 +168,11 @@ public sealed partial class WGDependenceSystem : EntitySystem
             meter = Math.Max(floor, meter - decay);
             dep.Tolerance[family] = Math.Max(0f, dep.Tolerance.GetValueOrDefault(family) - DecayPerSecond * seconds);
         }
+        else if (family == WGDrugFamily.Alcohol && TryComp<WGDependentAlcoholComponent>(ent, out var drinker))
+        {
+            // No dose tops up a drinker's meter, so being tipsy does.
+            meter = Math.Max(meter, drinker.Start);
+        }
 
         dep.Meter[family] = meter;
         Satisfy(ent, family, high && meter > WithdrawalMeter, seconds);

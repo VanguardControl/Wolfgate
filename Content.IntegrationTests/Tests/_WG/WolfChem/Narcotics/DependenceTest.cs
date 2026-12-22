@@ -154,12 +154,16 @@ public sealed class DependenceTest
             var dep = entMan.GetComponent<WGDependenceComponent>(drinker);
             Assert.That(dep.Stage[WGDrugFamily.Alcohol], Is.EqualTo(2), "A dry drinker falls into withdrawal.");
 
+            dependence.Tick(3600f);
+            Assert.That(dep.Stage[WGDrugFamily.Alcohol], Is.EqualTo(1), "An hour dry eases it to cravings.");
+
             alcohol.HoldDrunkenness(drinker, WGAlcoholSystem.LightSeconds + 20f, false);
             alcohol.HoldDrunkenness(other, WGAlcoholSystem.LightSeconds + 20f, false);
             dependence.Tick(1f);
             Assert.Multiple(() =>
             {
                 Assert.That(dep.Stage[WGDrugFamily.Alcohol], Is.EqualTo(0), "Being tipsy ends it.");
+                Assert.That(dep.Meter[WGDrugFamily.Alcohol], Is.EqualTo(0.8f).Within(0.001f), "Drinking again brings the habit back.");
                 Assert.That(entMan.HasComponent<WGDependenceComponent>(other), Is.False, "Anyone else just gets drunk.");
             });
         });
