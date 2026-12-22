@@ -4,6 +4,7 @@ using Content.Shared._WG.Modsuits;
 using Content.Shared._WG.Modsuits.Components;
 using Content.Shared._WG.Modsuits.Modules;
 using Content.Shared._WG.Modsuits.Systems;
+using Content.Shared.Containers.ItemSlots;
 using Content.Shared.Inventory;
 using Content.Shared.Storage;
 using Content.Shared.Storage.EntitySystems;
@@ -170,6 +171,51 @@ public sealed class ModReplateTest
             var removed = new List<EntityUid>();
             Assert.That(modSuit.TryReplate(ent, AsfField, out var refusal, removed), $"replate refused: {refusal}");
             Assert.That(removed, Is.EqualTo(new List<EntityUid> { module }), "only the excluded module should leave");
+        });
+
+        await pair.CleanReturnAsync();
+    }
+
+    /// <summary>A hat stabilizer kept through a replate works on the new helmet, and still comes out cleanly.</summary>
+    [Test]
+    public async Task ReplateMovesTheHatSlotToTheNewHelmet()
+    {
+        await using var pair = await PoolManager.GetServerClient();
+        var server = pair.Server;
+        var entMan = server.EntMan;
+        var modSuit = entMan.System<ModSuitSystem>();
+        var slots = entMan.System<ItemSlotsSystem>();
+        var wires = entMan.System<SharedWiresSystem>();
+
+        await server.WaitAssertion(() =>
+        {
+            entMan.System<SharedMapSystem>().CreateMap(out var mapId);
+            var coords = new MapCoordinates(0, 0, mapId);
+
+            var suit = entMan.Spawn("ClothingModsuitStandardPowerCell", coords);
+            var comp = entMan.GetComponent<ModSuitComponent>(suit);
+            var ent = (suit, comp);
+            Assert.That(wires.TogglePanel(suit, entMan.GetComponent<WiresPanelComponent>(suit), true, null));
+
+            var module = entMan.Spawn("ModsuitModuleHatStabilizer", coords);
+            Assert.That(modSuit.TryInstallModule(ent, module, null));
+            var slotId = entMan.GetComponent<ModHatStabilizerModuleComponent>(module).SlotId;
+
+            var hat = entMan.Spawn("ClothingHeadHatBeret", coords);
+            Assert.That(slots.TryInsert(modSuit.GetPart(ent, "head")!.Value, slotId, hat, null), "the first helmet should take a hat");
+
+            Assert.That(modSuit.TryReplate(ent, Engineer, out var refusal), $"replate refused: {refusal}");
+            Assert.That(comp.ModulesContainer.Contains(module), "the stabilizer should stay in");
+            Assert.That(entMan.Deleted(hat), Is.False, "the hat should survive the replate");
+
+            var helmet = modSuit.GetPart(ent, "head")!.Value;
+            var other = entMan.Spawn("ClothingHeadHatBeret", coords);
+            Assert.That(entMan.HasComponent<ModHatHolderComponent>(helmet));
+            Assert.That(slots.TryInsert(helmet, slotId, other, null), "the new helmet should take a hat");
+
+            Assert.That(modSuit.TryRemoveModule(ent, module, null));
+            Assert.That(entMan.HasComponent<ModHatHolderComponent>(helmet), Is.False, "the slot should go with the module");
+            Assert.That(entMan.Deleted(other), Is.False);
         });
 
         await pair.CleanReturnAsync();
