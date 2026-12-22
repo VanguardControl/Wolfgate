@@ -31,4 +31,4 @@
   - Whipvines under the pines knock you down as you pass.
   - Blizzards make it colder still and hide everything a few steps away.
 
-  **Bring** internals, a cold-proof suit, a light and a way to warm up. A lit bonfire holds off a blizzard.
+  **Bring** internals, a cold-proof suit, a light and a way to warm up. A lit bonfire helps, but don't rely on it alone in a blizzard.
