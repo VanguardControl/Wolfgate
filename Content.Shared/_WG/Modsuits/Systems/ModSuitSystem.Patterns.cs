@@ -64,6 +64,12 @@ public sealed partial class ModSuitSystem
         SpawnInbuiltModules(ent);
         ShedModules(ent, removed);
 
+        var replaced = new ModPartsReplacedEvent(ent);
+        foreach (var module in ent.Comp.ModulesContainer.ContainedEntities.ToArray())
+        {
+            RaiseLocalEvent(module, ref replaced);
+        }
+
         RefreshDrain(ent);
         Dirty(ent);
         RaiseUpdated(ent);
