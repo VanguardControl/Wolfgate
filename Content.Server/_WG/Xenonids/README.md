@@ -20,6 +20,8 @@ Every player xeno is on the hive's team: `WGXenoAlignmentSystem` gives the mind 
 antagonist mind role a tick after it arrives, so it outlasts a ghost role's own roles (reports 1907, 1919). A xeno can't
 found a crew in Crew Setup (`WGRoundSetupSystem.Xenos`). Reflective resin bounces hitscan beams such as lasers at the
 same chance and spread as bullets (`RMCReflectSystem`, report 1895).
+Every xenonid ghost role shows `cm-xeno-rules`, which points to Conflict Rule 7 (`WGRuleConflictSevenXenonids`), linked from
+the Monolith ruleset.
 
 `WGXenoGooRewardSystem` banks 5u of black goo for every 10 active minutes as any xenonid, up to 150u per account
 per round. The character selected when first joining the hive receives the deposits. Death, disconnects and AFK
