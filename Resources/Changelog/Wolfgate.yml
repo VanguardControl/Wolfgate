@@ -13650,3 +13650,70 @@ Entries:
   id: 100834
   time: '2026-12-22T09:06:46.0000000+00:00'
   url: https://github.com/VanguardControl/Wolfgate/pull/1298
+- author: ImogenOC
+  changes:
+    - type: Add
+      message: The Character Studio can move the mirror line and merge layers.
+    - type: Add
+      message: Arrows step through your applied markings.
+    - type: Add
+      message: The contract board and app have a search box.
+    - type: Add
+      message: A company rank permission lets members buy hangar ships.
+    - type: Add
+      message: The ship breaking panel shows the owner and last visit.
+    - type: Add
+      message: The billiards wheel can set the shot power.
+    - type: Add
+      message: Fishing rods can be worn on your back.
+    - type: Tweak
+      message: Crafting favorites are saved between sessions.
+    - type: Tweak
+      message: Contracts say where their cargo is waiting.
+    - type: Tweak
+      message: The prep board window says how to use it.
+    - type: Fix
+      message: Navigation distances and bearings are measured from your ship.
+    - type: Fix
+      message: Judges can use Central's criminal records consoles.
+  id: 100835
+  time: '2026-12-22T09:22:29.0000000+00:00'
+  url: https://github.com/VanguardControl/Wolfgate/pull/1287
+- author: ImogenOC
+  changes:
+    - type: Tweak
+      message: >-
+        Pressure, temperature, pain and world loading no longer all land on the
+        same moment, so there are fewer small hitches.
+  id: 100836
+  time: '2026-12-22T12:02:49.0000000+00:00'
+  url: https://github.com/VanguardControl/Wolfgate/pull/1269
+- author: ImogenOC
+  changes:
+    - type: Fix
+      message: Contracts held for you are always listed first and marked on the chart.
+    - type: Fix
+      message: >-
+        The bounty on war goods defectors pays their killer and leaves the
+        board.
+    - type: Fix
+      message: >-
+        The TSF story's orders are now a "draft orders parcel", separate from
+        your own sealed envelope.
+    - type: Fix
+      message: >-
+        A job opens again when its holder's body goes into cryosleep, even after
+        the player has left it.
+    - type: Fix
+      message: Reavers and other NPC crews no longer revive the enemies they shot.
+    - type: Fix
+      message: Random battles no longer appear behind rifts.
+    - type: Fix
+      message: The EG-1 Taro found in the ancient temple comes with its power cell.
+    - type: Tweak
+      message: >-
+        Vouchers say that they don't add to standing discounts, and Rook's
+        chameleon prizes say what they are.
+  id: 100837
+  time: '2026-12-22T13:13:59.0000000+00:00'
+  url: https://github.com/VanguardControl/Wolfgate/pull/1270
