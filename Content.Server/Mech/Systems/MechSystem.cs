@@ -287,7 +287,7 @@ public sealed partial class MechSystem : SharedMechSystem
             var factionMech = EnsureComp<NpcFactionMemberComponent>(uid);
             if (faction.Factions != null)
                 factionMech.Factions = faction.Factions;
-            _wgFactions.WgFactionsReplaced((uid, factionMech)); // WOLFGATE(Performance): searches go by the new pilot's factions at once
+            _wgFactions.WgFactionsShared((uid, factionMech), (args.User, faction)); // WOLFGATE(Performance): searches go by the pilot's factions at once
         }
         // Frontier
 

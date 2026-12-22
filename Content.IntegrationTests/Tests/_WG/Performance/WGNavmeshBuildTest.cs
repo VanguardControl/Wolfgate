@@ -237,7 +237,7 @@ public sealed class WGNavmeshBuildTest
 
     /// <summary>
     /// While a grid is built over several ticks, a path that crosses it from one docked grid to another waits for it, and
-    /// a queue of paths on it doesn't hold up one on another grid.
+    /// a queue of paths on it holds up neither one on another grid nor one between two grids docked elsewhere.
     /// </summary>
     [Test]
     public async Task SlicedGridHoldsOnlyPathsThatNeedIt()
@@ -252,6 +252,8 @@ public sealed class WGNavmeshBuildTest
         GridPathfindingComponent comp = default!;
         EntityUid left = default;
         EntityUid right = default;
+        EntityUid farLeft = default;
+        EntityUid farRight = default;
 
         EntityUid Annex(float x)
         {
@@ -278,6 +280,9 @@ public sealed class WGNavmeshBuildTest
             BuildRoom(server.EntMan, maps, map.Grid, map.Tile.Tile);
             left = Annex(-5f);
             right = Annex(Width + 1f);
+            farLeft = Annex(100f);
+            farRight = Annex(105f);
+            Assert.That(pathfinding.TryCreatePortal(new EntityCoordinates(farLeft, 3.5f, 1.5f), new EntityCoordinates(farRight, 0.5f, 1.5f), out _));
         });
         await pair.RunTicksSync(60);
 
@@ -290,6 +295,7 @@ public sealed class WGNavmeshBuildTest
 
         Task<PathResultEvent> across = null;
         Task<PathResultEvent> elsewhere = null;
+        Task<PathResultEvent> joined = null;
         var queue = new List<Task<PathResultEvent>>();
         await server.WaitAssertion(() =>
         {
@@ -304,12 +310,15 @@ public sealed class WGNavmeshBuildTest
 
             across = Path(left, 0.5f, right, 3.5f);
             elsewhere = Path(left, 0.5f, left, 3.5f);
+            joined = Path(farLeft, 0.5f, farRight, 3.5f);
         });
         var chunks = comp.DirtyChunks.Count;
         await pair.RunTicksSync(3);
         Assert.That(comp.DirtyChunks, Is.Not.Empty, "The build is over too soon to tell.");
         Assert.That(elsewhere.IsCompleted, "Paths on a grid being built hold up one on another grid.");
         Assert.That((await elsewhere).Result, Is.EqualTo(PathResult.Path));
+        Assert.That(joined.IsCompleted, "A path between two docked grids waits for a grid that isn't docked to them.");
+        Assert.That((await joined).Result, Is.EqualTo(PathResult.Path));
         Assert.That(queue.Any(path => path.IsCompleted), Is.False, "A path is answered from half a mesh.");
         Assert.That(across.IsCompleted, Is.False, "A path across a grid being built doesn't wait for it.");
 

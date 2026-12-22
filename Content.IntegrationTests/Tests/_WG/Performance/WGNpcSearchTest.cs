@@ -180,21 +180,31 @@ public sealed class WGNpcSearchTest
             });
         }
 
-        // A mech takes its pilot's factions this way.
+        // A mech holds its pilot's set of factions, also after the pilot has left.
         await server.WaitAssertion(() =>
         {
             var comp = entMan.GetComponent<NpcFactionMemberComponent>(other);
+            var pilot = entMan.GetComponent<NpcFactionMemberComponent>(seeker);
 #pragma warning disable RA0002
-            comp.Factions = new HashSet<ProtoId<NpcFactionPrototype>> { "SimpleHostile" };
+            comp.Factions = pilot.Factions;
 #pragma warning restore RA0002
-            factions.WgFactionsReplaced((other, comp));
-            Assert.That(Finds("SimpleHostile"), "Replaced factions aren't seen in the tick they are set.");
+            factions.WgFactionsShared((other, comp), (seeker, pilot));
+            Assert.That(Finds("SimpleHostile"), "Shared factions aren't seen in the tick they are set.");
         });
         await pair.RunTicksSync(10);
         await server.WaitAssertion(() =>
         {
-            Assert.That(Finds("SimpleHostile"), "Replaced factions are lost at the next filing.");
+            Assert.That(Finds("SimpleHostile"), "Shared factions are lost at the next filing.");
             Assert.That(Finds("Syndicate"), Is.False, "A member is still filed under its replaced factions.");
+            factions.ClearFactions(seeker);
+            factions.AddFaction(seeker, "Syndicate");
+            Assert.That(Finds("Syndicate"), "A change to shared factions is seen on only one of the two.");
+        });
+        await pair.RunTicksSync(10);
+        await server.WaitAssertion(() =>
+        {
+            Assert.That(Finds("Syndicate"), "A change to shared factions is lost at the next filing.");
+            Assert.That(Finds("SimpleHostile"), Is.False, "A member is still filed under the shared faction it left.");
         });
 
         await pair.CleanReturnAsync();

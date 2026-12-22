@@ -31,6 +31,7 @@ public sealed partial class PathfindingSystem
     private readonly Dictionary<EntityUid, TimeSpan> _wgSliced = new();
 
     private readonly List<PathRequest> _wgDeferred = new();
+    private readonly List<EntityUid> _wgJoined = new();
 
     private int _wgGridBudget;
     private int _wgGridLeft;
@@ -141,25 +142,38 @@ public sealed partial class PathfindingSystem
             return false;
 
         var end = _transform.GetGrid(astar.End);
-        return WgStillBuilding(end) || start != end && WgMayCrossSliced(request.Start);
+        return WgStillBuilding(end) || start is { } from && end is { } to && from != to && WgMayCrossSliced(from, to);
     }
 
     /// <summary>
-    /// Whether a grid still being built on the same map could lie between two others. A path changes grids only through
-    /// portals, so a grid between two others has at least two.
+    /// Whether two grids are joined by portals, the only way a path changes grids, and a grid joined to them is still
+    /// being built.
     /// </summary>
-    private bool WgMayCrossSliced(EntityCoordinates from)
+    private bool WgMayCrossSliced(EntityUid from, EntityUid to)
     {
-        var map = _transform.GetMap(from);
-        foreach (var grid in _wgSliced.Keys)
+        var building = false;
+        _wgJoined.Clear();
+        _wgJoined.Add(from);
+        for (var i = 0; i < _wgJoined.Count; i++)
         {
-            if (WgStillBuilding(grid)
-                && Transform(grid).MapUid == map
-                && Comp<GridPathfindingComponent>(grid).PortalLookup.Count > 1)
-                return true;
+            building |= WgStillBuilding(_wgJoined[i]);
+            if (!TryComp<GridPathfindingComponent>(_wgJoined[i], out var comp))
+                continue;
+
+            foreach (var portal in comp.PortalLookup.Keys)
+            {
+                WgJoin(portal.CoordinatesA);
+                WgJoin(portal.CoordinatesB);
+            }
         }
 
-        return false;
+        return building && _wgJoined.Contains(to);
+    }
+
+    private void WgJoin(EntityCoordinates side)
+    {
+        if (_transform.GetGrid(side) is { } grid && !_wgJoined.Contains(grid))
+            _wgJoined.Add(grid);
     }
 
     private bool WgStillBuilding(EntityUid? grid)

@@ -44,6 +44,9 @@ public sealed partial class NpcFactionSystem
     /// <summary>Members started since the last filing, which every search looks at.</summary>
     private readonly List<Entity<NpcFactionMemberComponent>> _wgNew = new();
 
+    /// <summary>Members that hold the same set of factions as another, such as a mech and its pilot.</summary>
+    private readonly HashSet<Entity<NpcFactionMemberComponent>> _wgSharing = new();
+
     private readonly HashSet<Entity<NpcFactionMemberComponent>> _wgLookupScratch = new();
 
     /// <summary>Each faction's bit in a <see cref="WgFactionMask"/>, given out as factions are first met.</summary>
@@ -311,15 +314,30 @@ public sealed partial class NpcFactionSystem
     }
 
     /// <summary>
-    /// To be called by code that sets a member's factions itself, so searches go by the new ones at once.
+    /// To be called by code that gives a member the very set of factions another holds, so searches go by it at once
+    /// and see later changes to the set on both.
     /// </summary>
-    public void WgFactionsReplaced(Entity<NpcFactionMemberComponent> ent)
+    public void WgFactionsShared(Entity<NpcFactionMemberComponent> ent, Entity<NpcFactionMemberComponent> with)
     {
-        WgMemberStarted(ent);
+        _wgSharing.RemoveWhere(member => member.Comp.Deleted);
+        _wgSharing.Add(ent);
+        _wgSharing.Add(with);
+        WgReadAgain(ent);
     }
 
-    /// <summary>Lets searches see a member that started or changed factions since the last filing.</summary>
+    /// <summary>Lets searches see a member that started or changed factions, and those who share its factions.</summary>
     private void WgMemberStarted(Entity<NpcFactionMemberComponent> ent)
+    {
+        WgReadAgain(ent);
+        foreach (var member in _wgSharing)
+        {
+            if (member.Owner != ent.Owner && !member.Comp.Deleted && ReferenceEquals(member.Comp.Factions, ent.Comp.Factions))
+                WgReadAgain(member);
+        }
+    }
+
+    /// <summary>Has every search look at a member until the next filing, which reads it again.</summary>
+    private void WgReadAgain(Entity<NpcFactionMemberComponent> ent)
     {
         ent.Comp.WgRead = false;
 
