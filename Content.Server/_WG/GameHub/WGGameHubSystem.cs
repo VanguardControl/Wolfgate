@@ -115,7 +115,7 @@ public sealed partial class WGGameHubSystem : EntitySystem
         if (prized.Count >= _cfg.GetCVar(WGGameHubCVars.MaxPrizesPerRound) || !prized.Add((game, level)))
             return;
 
-        Spawn(score >= cabinet.HighPrizeScore ? cabinet.HighPrize : cabinet.LowPrize, Transform(uid).Coordinates);
+        SpawnAttachedTo(score >= cabinet.HighPrizeScore ? cabinet.HighPrize : cabinet.LowPrize, Transform(uid).Coordinates);
         _popup.PopupEntity(Loc.GetString("wg-gamehub-prize"), uid);
     }
 
@@ -153,6 +153,7 @@ public sealed partial class WGGameHubSystem : EntitySystem
         broadcast.Game = ev.Game;
         broadcast.Track = ev.Track;
         broadcast.Loop = ev.Loop;
+        broadcast.Volume = ev.Volume;
         broadcast.Player = session.UserId;
         Dirty(source.Value, broadcast);
     }

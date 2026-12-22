@@ -120,6 +120,7 @@ counts toward a Shadekin's light exposure; its drawn light stays client-side.
 - [`Resources/Prototypes/_WG/Species/Entities/Mobs/Customization/Markings/tattoos.yml`](../../../Resources/Prototypes/_WG/Species/Entities/Mobs/Customization/Markings/tattoos.yml)
 - [`Resources/Prototypes/_WG/Species/Entities/Mobs/Species/canine.yml`](../../../Resources/Prototypes/_WG/Species/Entities/Mobs/Species/canine.yml)
 - [`Resources/Prototypes/_WG/Species/Entities/Objects/Consumable/Food/meat.yml`](../../../Resources/Prototypes/_WG/Species/Entities/Objects/Consumable/Food/meat.yml)
+- [`Resources/Prototypes/_WG/Species/Entities/Objects/Devices/encoded_audio_implant.yml`](../../../Resources/Prototypes/_WG/Species/Entities/Objects/Devices/encoded_audio_implant.yml)
 - [`Resources/Prototypes/_WG/Species/Entities/Objects/Specific/Medical/hypospray.yml`](../../../Resources/Prototypes/_WG/Species/Entities/Objects/Specific/Medical/hypospray.yml)
 - [`Resources/Prototypes/_WG/Species/Guidebook/species.yml`](../../../Resources/Prototypes/_WG/Species/Guidebook/species.yml)
 - [`Resources/Prototypes/_WG/Species/Loadouts/loadout_effects.yml`](../../../Resources/Prototypes/_WG/Species/Loadouts/loadout_effects.yml)
@@ -138,6 +139,7 @@ counts toward a Shadekin's light exposure; its drawn light stays client-side.
 - [`Resources/Locale/en-US/_WG/Species/abilities/crawl-under-objects.ftl`](../../../Resources/Locale/en-US/_WG/Species/abilities/crawl-under-objects.ftl)
 - [`Resources/Locale/en-US/_WG/Species/chat/managers/chat-language.ftl`](../../../Resources/Locale/en-US/_WG/Species/chat/managers/chat-language.ftl)
 - [`Resources/Locale/en-US/_WG/Species/chat/managers/chat-manager.ftl`](../../../Resources/Locale/en-US/_WG/Species/chat/managers/chat-manager.ftl)
+- [`Resources/Locale/en-US/_WG/Species/language/implants.ftl`](../../../Resources/Locale/en-US/_WG/Species/language/implants.ftl)
 - [`Resources/Locale/en-US/_WG/Species/language/languages.ftl`](../../../Resources/Locale/en-US/_WG/Species/language/languages.ftl)
 - [`Resources/Locale/en-US/_WG/Species/markings/categories.ftl`](../../../Resources/Locale/en-US/_WG/Species/markings/categories.ftl)
 - [`Resources/Locale/en-US/_WG/Species/markings/feroxi.ftl`](../../../Resources/Locale/en-US/_WG/Species/markings/feroxi.ftl)
@@ -153,6 +155,7 @@ counts toward a Shadekin's light exposure; its drawn light stays client-side.
 - [`Resources/Locale/en-US/_WG/Species/mismatched-parts.ftl`](../../../Resources/Locale/en-US/_WG/Species/mismatched-parts.ftl)
 - [`Resources/Locale/en-US/_WG/Species/reagents/meta/medicine.ftl`](../../../Resources/Locale/en-US/_WG/Species/reagents/meta/medicine.ftl)
 - [`Resources/Locale/en-US/_WG/Species/reagents/meta/physical-desc.ftl`](../../../Resources/Locale/en-US/_WG/Species/reagents/meta/physical-desc.ftl)
+- [`Resources/Locale/en-US/_WG/Species/reptilian.ftl`](../../../Resources/Locale/en-US/_WG/Species/reptilian.ftl)
 - [`Resources/Locale/en-US/_WG/Species/shitmed-species.ftl`](../../../Resources/Locale/en-US/_WG/Species/shitmed-species.ftl)
 - [`Resources/Locale/en-US/_WG/Species/species.ftl`](../../../Resources/Locale/en-US/_WG/Species/species.ftl)
 
@@ -174,7 +177,7 @@ counts toward a Shadekin's light exposure; its drawn light stays client-side.
 
 ### Guidebook
 
-- [`Resources/ServerInfo/_WG/Species/Guidebook/Mobs/Canine.xml`](../../../Resources/ServerInfo/_WG/Species/Guidebook/Mobs/Canine.xml)
+- [`Resources/ServerInfo/_WG/Species/Guidebook/Mobs/Canine.md`](../../../Resources/ServerInfo/_WG/Species/Guidebook/Mobs/Canine.md)
 
 ## Non-modular edits
 
@@ -241,6 +244,7 @@ counts toward a Shadekin's light exposure; its drawn light stays client-side.
   - open wounds outlast the damage, and the regen mends them as Platelet Factories does
 - [`Content.Server/_Impstation/Thaven/ThavenMoodsEui.cs`](../../_Impstation/Thaven/ThavenMoodsEui.cs): ported from HardLight
 - [`Content.Server/_Impstation/Thaven/ThavenMoodSystem.cs`](../../_Impstation/Thaven/ThavenMoodSystem.cs): ported from HardLight
+- [`Content.Server/_Mono/Temperature/Systems/TemperatureStatusEffectsSystem.cs`](../../_Mono/Temperature/Systems/TemperatureStatusEffectsSystem.cs): an effect's own probability and conditions count, for an occasional popup
 - [`Content.Server/_Starlight/Actions/Stasis/StasisFrozenSystem.cs`](../../_Starlight/Actions/Stasis/StasisFrozenSystem.cs): ported from HardLight
 - [`Content.Server/_Starlight/Actions/Stasis/StasisSystem.cs`](../../_Starlight/Actions/Stasis/StasisSystem.cs)
   - ported from HardLight
@@ -493,6 +497,7 @@ counts toward a Shadekin's light exposure; its drawn light stays client-side.
   - tails are optional so players can go without one
 - [`Resources/Prototypes/_DV/Species/harpy.yml`](../../../Resources/Prototypes/_DV/Species/harpy.yml)
   - tails are optional so players can go without one
+  - was 1, which the default ear tuft used up
   - the head tuft is optional, so removing it in the editor sticks
   - was 1, more marking slots
   - was 8, more marking slots
@@ -535,6 +540,7 @@ counts toward a Shadekin's light exposure; its drawn light stays client-side.
   - underwear and genital layers; without them they were added on top of the clothes
   - the IPC inventory has the slot, without a layer it drew over everything
   - wings had no layer and drew over helmets
+- [`Resources/Prototypes/_EinsteinEngines/Recipes/Lathes/Packs/language.yml`](../../../Resources/Prototypes/_EinsteinEngines/Recipes/Lathes/Packs/language.yml): Encoded Audio for organics
 - [`Resources/Prototypes/_EinsteinEngines/Species/ipc.yml`](../../../Resources/Prototypes/_EinsteinEngines/Species/ipc.yml)
   - snout markings had no layer to draw on
   - eye markings had no layer to draw on
@@ -647,6 +653,7 @@ counts toward a Shadekin's light exposure; its drawn light stays client-side.
   - was 6, more marking slots
   - was 4, more marking slots
 - [`Resources/Prototypes/_Mono/Entities/Objects/Misc/flares.yml`](../../../Resources/Prototypes/_Mono/Entities/Objects/Misc/flares.yml): a lit flare's server light counts toward shadekin light exposure
+- [`Resources/Prototypes/_Mono/Entities/Objects/Specific/Science/TechDisks/tech_disks_language.yml`](../../../Resources/Prototypes/_Mono/Entities/Objects/Specific/Science/TechDisks/tech_disks_language.yml): Encoded Audio for organics
 - [`Resources/Prototypes/_Mono/Recipes/Lathes/Packs/med_assembler.yml`](../../../Resources/Prototypes/_Mono/Recipes/Lathes/Packs/med_assembler.yml): Avali auto-injector (amoxla and tranexamic acid)
 - [`Resources/Prototypes/_Mono/Species/asakim.yml`](../../../Resources/Prototypes/_Mono/Species/asakim.yml)
   - tails are optional so players can go without one
@@ -657,6 +664,7 @@ counts toward a Shadekin's light exposure; its drawn light stays client-side.
   - tails are optional so players can go without one
   - was 8, more marking slots
 - [`Resources/Prototypes/_NF/Body/Organs/avali.yml`](../../../Resources/Prototypes/_NF/Body/Organs/avali.yml): ported from HardLight
+- [`Resources/Prototypes/_NF/Body/Organs/goblin_organs.yml`](../../../Resources/Prototypes/_NF/Body/Organs/goblin_organs.yml): both, so raw meat still feeds one and scraps do not poison it
 - [`Resources/Prototypes/_NF/Entities/Mobs/Customization/Markings/human_hair.yml`](../../../Resources/Prototypes/_NF/Entities/Mobs/Customization/Markings/human_hair.yml): ported from HardLight
 - [`Resources/Prototypes/_NF/Loadouts/loadout_effects.yml`](../../../Resources/Prototypes/_NF/Loadouts/loadout_effects.yml): the six species the earlier port missed
 - [`Resources/Prototypes/_NF/Loadouts/species_loadout_groups.yml`](../../../Resources/Prototypes/_NF/Loadouts/species_loadout_groups.yml)
@@ -753,6 +761,7 @@ counts toward a Shadekin's light exposure; its drawn light stays client-side.
 - [`Resources/Prototypes/Entities/Mobs/Customization/Markings/Vulpkanin/vulpkanin_head.yml`](../../../Resources/Prototypes/Entities/Mobs/Customization/Markings/Vulpkanin/vulpkanin_head.yml): ported from HardLight
 - [`Resources/Prototypes/Entities/Mobs/Customization/Markings/Vulpkanin/vulpkanin_limbs.yml`](../../../Resources/Prototypes/Entities/Mobs/Customization/Markings/Vulpkanin/vulpkanin_limbs.yml): ported from HardLight
 - [`Resources/Prototypes/Entities/Mobs/Customization/Markings/Vulpkanin/vulpkanin_tail.yml`](../../../Resources/Prototypes/Entities/Mobs/Customization/Markings/Vulpkanin/vulpkanin_tail.yml): ported from HardLight
+- [`Resources/Prototypes/Entities/Mobs/Species/reptilian.yml`](../../../Resources/Prototypes/Entities/Mobs/Species/reptilian.yml): the cold holds a short drunkenness instead of adding to the timer for as long as it lasts, and a popup says they are too cold
 - [`Resources/Prototypes/Floof/Entities/Mobs/Customization/Markings/reptilian.yml`](../../../Resources/Prototypes/Floof/Entities/Mobs/Customization/Markings/reptilian.yml)
   - ported from HardLight
   - Wolfgate species in the list
@@ -775,15 +784,18 @@ counts toward a Shadekin's light exposure; its drawn light stays client-side.
   - ammonia isn't caustic to Avali (Starlight)
   - ammonia heals Avali airloss (Starlight); kept in the Poison group so nobody else metabolises it faster
 - [`Resources/Prototypes/Reagents/elements.yml`](../../../Resources/Prototypes/Reagents/elements.yml)
-  - iron poisons Avali (Starlight)
-  - iron doesn't build Avali blood either; it poisons them
+  - iron poisons a body on Avali blood, whatever its heart (Starlight)
+  - iron doesn't build Avali blood either; it poisons a body on it
 - [`Resources/Prototypes/Reagents/gases.yml`](../../../Resources/Prototypes/Reagents/gases.yml): thaven breathe every gas safely, as in HardLight; the port left these out and they suffocated in station air
 - [`Resources/Prototypes/Reagents/medicine.yml`](../../../Resources/Prototypes/Reagents/medicine.yml)
-  - dexalin doesn't heal Avali; their blood is ammonia-based (Starlight)
-  - dexalin poisons Avali (Starlight), scaled to Mono's 0.2 rate so a unit still does 3/2/2
-  - dexalin plus doesn't heal Avali; their blood is ammonia-based (Starlight)
-  - dexalin plus poisons Avali harder than dexalin (Starlight; lethal dose 15u)
-  - saline is lethal to Avali (Starlight); the heart pass doubles the blood restore for everyone else
+  - dexalin doesn't heal a body on Avali blood, which is ammonia-based, whatever its heart (Starlight)
+  - dexalin poisons a body on Avali blood (Starlight), scaled to Mono's 0.2 rate so a unit still does 3/2/2
+  - dexalin plus doesn't heal a body on Avali blood, which is ammonia-based, whatever its heart (Starlight)
+  - dexalin plus poisons a body on Avali blood harder than dexalin (Starlight; lethal dose 15u)
+  - saline is lethal to a body on Avali blood (Starlight); the heart pass doubles the blood restore for everyone else
+- [`Resources/Prototypes/Reagents/toxins.yml`](../../../Resources/Prototypes/Reagents/toxins.yml)
+  - a goblin eats any scrap
+  - a goblin's stomach is an animal's too, which feeds it above already
 - [`Resources/Prototypes/Species/arachnid.yml`](../../../Resources/Prototypes/Species/arachnid.yml)
   - tails are optional so players can go without one
   - was 1, more marking slots
@@ -824,12 +836,7 @@ counts toward a Shadekin's light exposure; its drawn light stays client-side.
   - was 4, more marking slots
   - tails are optional so players can go without one
 - [`Resources/Prototypes/Voice/speech_emotes.yml`](../../../Resources/Prototypes/Voice/speech_emotes.yml): was the default scream action icon; this is the open-mouthed face
-- [`Resources/ServerInfo/_HL/Guidebook/Mobs/Synth.xml`](../../../Resources/ServerInfo/_HL/Guidebook/Mobs/Synth.xml): ported from HardLight
-- [`Resources/ServerInfo/_Impstation/Guidebook/Mobs/Thaven.xml`](../../../Resources/ServerInfo/_Impstation/Guidebook/Mobs/Thaven.xml): ported from HardLight
-- [`Resources/ServerInfo/_StarLight/Guidebook/Mobs/Felionoid.xml`](../../../Resources/ServerInfo/_StarLight/Guidebook/Mobs/Felionoid.xml): ported from HardLight
-- [`Resources/ServerInfo/Guidebook/Mobs/_DV/Feroxi.xml`](../../../Resources/ServerInfo/Guidebook/Mobs/_DV/Feroxi.xml): Feroxi never get thirsty; removed the thirst, "Parched" suffocation and saline drawbacks
-- [`Resources/ServerInfo/Guidebook/Mobs/Shadekin.xml`](../../../Resources/ServerInfo/Guidebook/Mobs/Shadekin.xml): ported from HardLight
-- [`Resources/ServerInfo/Guidebook/Mobs/Skrell.xml`](../../../Resources/ServerInfo/Guidebook/Mobs/Skrell.xml): ported from HardLight
+- [`Resources/ServerInfo/_StarLight/Guidebook/Mobs/Felionoid.md`](../../../Resources/ServerInfo/_StarLight/Guidebook/Mobs/Felionoid.md): ported from HardLight
 - [`Resources/Textures/_Bubber/`](../../../Resources/Textures/_Bubber/): Bubberstation species and marking sprites, ported in
 - [`Resources/Textures/_CD/Mobs/`](../../../Resources/Textures/_CD/Mobs/): Cosmatic Drift mob sprites, ported in
 - [`Resources/Textures/_DV/Mobs/Customization/kitsune/`](../../../Resources/Textures/_DV/Mobs/Customization/kitsune/): Kitsune marking sprites, ported in

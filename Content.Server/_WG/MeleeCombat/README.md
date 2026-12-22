@@ -30,24 +30,27 @@ Keys are in the human context (options, "Melee combat"), in combat mode only:
   heavy damage × mode × wielding × remaining stamina, with both sides counted as heavy blows. If one side is 25% stronger, the weaker weapon drops from its
   hand at its feet. Otherwise both sides reel.
 - **Modes** convert damage (Stab turns most Slash to Piercing) and change armour penetration, reach/arc (`Slash` wider
-  arc, `Stab` longer reach and narrower arc), windup, stamina, guard drain and clash power. They also lower Wolfmed's
+  arc, `Stab` longer reach and narrower arc; a large body's reach also grows up to 20%, see CharacterSize), windup, stamina, guard drain and clash power. They also lower Wolfmed's
   thresholds for their wounds: Slash for arteries and tendons, Stab for deep bleeds, Strike for concussions and
   dislocations. Slash hits a little harder, and Sunder (`heavyOnly: true`) leaves light swings untouched while making
   heavy blows weak against flesh but strong against armour and guards, and undeflectable. A mode with `minItemSize`
   (Sunder) is left out of a weapon's auto modes when it's smaller and not wieldable.
-- A light swing costs `LightStaminaCost` plus `LightDamageStamina` per point of its damage, so heavier weapons tire
-  their swinger, and the guard they hit, more. Mashing costs extra: a light swing made within its weapon's swing
-  interval plus `LightChainGrace` of the last adds `LightChainCost` for each swing already in the chain
-  (`LightChain`), and a pause resets it. A light swing at something that isn't a body (no `MobStateComponent`: a
-  wall, rock or door) costs nothing and leaves the chain alone, so mining tools and concussive gauntlets work as
-  long as you hold them. Awake NPCs (`ActiveNPC`, no player) swing light blows for free: they can't
+- A light blow that lands, on a body or anything else, costs nothing and leaves the chain alone (`Land` sets
+  `LightLanded`). One that misses, or that an evasion, guard or parry stops, costs `LightStaminaCost` plus
+  `LightDamageStamina` per point of its damage, so heavier weapons tire their swinger, and the guard they hit, more.
+  Mashing costs extra: a paid light swing made within its weapon's swing interval plus `LightChainGrace` of the last
+  adds `LightChainCost` for each swing already in the chain (`LightChain`), and a pause resets it. Whether a blow
+  lands is only known once it's swung, so a light swing still needs the stamina for a miss, except one aimed at
+  something that isn't a body (no `MobStateComponent`: a wall, rock or door), so mining tools and concussive
+  gauntlets work as long as you hold them. Awake NPCs (`ActiveNPC`, no player) swing light blows for free: they can't
   pace their stamina, and a cost only stalled their swings until they landed facing away. A guard they hit pays its usual
   share of their light blow (`LightGuardShare`, chain surcharge aside), and a stamina-critical NPC still can't swing.
   An NPC's facing follows its steering, which backs it off after each swing, so its light blow lands only inside its
   front `NpcSwingArc` (90°): one looking elsewhere is turned to its target and swings on a later tick, once the turn
   holds. Bodies with `NoRotateOnMove` are left as they are. Unarmed bodies, and bodies holding a gun (`GunComponent`), guard at double
-  cost; a gun opens no parry window, so it can't parry or deflect. Landing a melee blow on a gunner briefly staggers
-  their shooting (`GunLightFlinchTime` / `GunHeavyFlinchTime`, halved for one-handed sidearms) and kicks their aim,
+  cost; a gun opens no parry window, so it can't parry or deflect. Landing a melee blow on a gunner kicks their aim, and
+  one that deals `GunFlinchMinDamage` (3) or more after armour briefly staggers their shooting (`GunLightFlinchTime` /
+  `GunHeavyFlinchTime`, halved for one-handed sidearms),
   and an attack-locked body cannot shoot either. While an active combat-mode melee fighter is crowding a two-handed
   long gun (`WieldableComponent`) within `GunCqcRange`, the rifle suffers extra spread (`GunCqcSpread`) and slower
   fire (`GunCqcFireDelayMultiplier`); one-handed sidearms are unaffected.
@@ -91,7 +94,8 @@ Entry points:
   each guard, parry, deflection, clash, broken guard, dodge and released heavy: predicted for the fighter who caused
   it and sent by the server to everyone else, like the swing itself. `WGMeleeEffectsSystem` (client) collects them.
 - `WGMeleeStatusIconSystem` (client): exposed, vulnerable and riposte icons over the head (`wgMeleeIcon`).
-- `WGMeleeNpcGuardSystem` (server): the NPC reaction.
+- `WGMeleeNpcGuardSystem` (server): the NPC reaction. It raises `WGNpcGuardAttemptEvent` on the NPC first, and a
+  system that cancels it answers the blow itself (Numob's `MobMeleeReact`).
 
 Every number is a `WGMeleeStat` in the `wgMeleeTuning` prototype `WGMeleeDefault`. Each one is read through
 `WGMeleeStatEvent`, which is raised on the weapon and then the body. A trait, augment, skill or piece of gear changes
@@ -220,7 +224,7 @@ scratch for SS14. No code was ported.
 
 ### Guidebook
 
-- [`Resources/ServerInfo/_WG/MeleeCombat/Guidebook/MeleeCombat.xml`](../../../Resources/ServerInfo/_WG/MeleeCombat/Guidebook/MeleeCombat.xml)
+- [`Resources/ServerInfo/_WG/MeleeCombat/Guidebook/MeleeCombat.md`](../../../Resources/ServerInfo/_WG/MeleeCombat/Guidebook/MeleeCombat.md)
 
 ## Non-modular edits
 
@@ -249,9 +253,11 @@ scratch for SS14. No code was ported.
   - a swing costs stamina and drops the guard
   - attack modes adjust reach
   - an evasion, guard or parry stops the blow before it hits
+  - only a hit that hurts holds a gunner's fire
   - blunt only winds a fighter on guard; an open one goes down
   - attack modes adjust heavy arc
   - an evasion, guard or deflection stops the blow on that body; a clash stops the whole swing
+  - as for a light hit
   - a heavy blow's stamina is paid on its windup; this also refunded it on a whiff
 - [`Content.Shared/Weapons/Reflect/ReflectSystem.cs`](../../../Content.Shared/Weapons/Reflect/ReflectSystem.cs)
   - a hand shield turns shots only raised in a guard facing them
@@ -264,7 +270,6 @@ scratch for SS14. No code was ported.
 - [`Resources/Prototypes/_Mono/Entities/Objects/Weapons/Melee/sword.yml`](../../../Resources/Prototypes/_Mono/Entities/Objects/Weapons/Melee/sword.yml)
   - the wield bonus's Shock moves to Heat, so a wielded heavy stays under the internal burn's 15
   - Shock stays under the internal burn's 15 through every melee multiplier, so a hit can't spasm-stun
-- [`Resources/Prototypes/_NF/Guidebook/nf14.yml`](../../../Resources/Prototypes/_NF/Guidebook/nf14.yml): melee combat guide
 - [`Resources/Prototypes/Entities/Mobs/Cyborgs/base_borg_chassis.yml`](../../../Resources/Prototypes/Entities/Mobs/Cyborgs/base_borg_chassis.yml): melee swings cost cell charge in place of stamina
 - [`Resources/Prototypes/Entities/Mobs/Species/base.yml`](../../../Resources/Prototypes/Entities/Mobs/Species/base.yml): species fight with guard, parry, dodge and windups
 - [`Resources/Prototypes/Entities/Objects/Weapons/Melee/stunprod.yml`](../../../Resources/Prototypes/Entities/Objects/Weapons/Melee/stunprod.yml): batons are clubs in melee; only a thrown prod still stuns
@@ -277,9 +282,5 @@ scratch for SS14. No code was ported.
   - was 15; oni no longer trade guns for a melee damage bonus
   - oni hold out longer in melee instead of hitting harder
   - a deeper stamina pool; with half breath it recovers 8 a second in a fight
-- [`Resources/ServerInfo/Guidebook/Mobs/_DV/Oni.xml`](../../../Resources/ServerInfo/Guidebook/Mobs/_DV/Oni.xml)
-  - resistances were cut from 15% to 10%
-  - oni hold out longer in melee instead of hitting harder
-  - oni catch their breath at half rate in melee
 
 <!-- WOLFGATE-GENERATED END -->

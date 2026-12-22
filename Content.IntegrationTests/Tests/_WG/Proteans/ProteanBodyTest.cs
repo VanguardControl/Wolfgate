@@ -58,7 +58,7 @@ public sealed class ProteanBodyTest
 
         await server.WaitAssertion(() =>
         {
-            var mob = entities.SpawnEntity(Protean, map.GridCoords);
+            var mob = entities.SpawnAttachedTo(Protean, map.GridCoords);
             Assert.Multiple(() =>
             {
                 Assert.That(entities.HasComponent<WoundHostComponent>(mob), Is.False, "a Protean is a wound host");
@@ -100,8 +100,8 @@ public sealed class ProteanBodyTest
 
         await server.WaitAssertion(() =>
         {
-            var mob = entities.SpawnEntity(Protean, map.GridCoords);
-            var analyzer = entities.SpawnEntity("HandheldHealthAnalyzer", map.GridCoords);
+            var mob = entities.SpawnAttachedTo(Protean, map.GridCoords);
+            var analyzer = entities.SpawnAttachedTo("HandheldHealthAnalyzer", map.GridCoords);
             entities.System<WGProteanSystem>(); // the system must exist
 
             damageable.TryChangeDamage(mob, new DamageSpecifier(proto.Index(Blunt), 10));
@@ -137,7 +137,7 @@ public sealed class ProteanBodyTest
         EntityUid mob = default;
         await server.WaitAssertion(() =>
         {
-            mob = entities.SpawnEntity(Protean, map.GridCoords);
+            mob = entities.SpawnAttachedTo(Protean, map.GridCoords);
             var pressure = entities.GetComponent<BarotraumaComponent>(mob);
             Assert.That(barotrauma.GetFeltLowPressure(mob, pressure, 1f), Is.EqualTo(Atmospherics.OneAtmosphere), "a Protean feels vacuum");
             Assert.That(barotrauma.GetFeltHighPressure(mob, pressure, 1000f), Is.EqualTo(1000f), "a Protean shrugs off high pressure");
@@ -182,7 +182,7 @@ public sealed class ProteanBodyTest
             var species = proto.Index<SpeciesPrototype>(Species);
             Assert.That(WGBiotypeRules.Resolve(WGBiotype.Organic, species), Is.EqualTo(WGBiotype.Synthetic));
 
-            var mob = entities.SpawnEntity(Protean, map.GridCoords);
+            var mob = entities.SpawnAttachedTo(Protean, map.GridCoords);
             entities.System<SharedWGBiotypeSystem>().Apply(mob, WGBiotype.Organic, species);
             entities.System<SharedWGBiotypeSystem>().Apply(mob, WGBiotype.Synthetic, species);
             Assert.That(entities.GetComponent<BodyComponent>(mob).Prototype?.Id, Is.EqualTo("WGProtean"),
@@ -226,11 +226,11 @@ public sealed class ProteanBodyTest
             Assert.That(WGAugmentRules.Due(profile, proto), Is.Zero, "a Protean is charged for a dropped augment");
 
             // An autosurgeon does nothing; on a human it starts its work.
-            var protean = entities.SpawnEntity(Protean, map.GridCoords);
-            var human = entities.SpawnEntity("MobHuman", map.GridCoords);
+            var protean = entities.SpawnAttachedTo(Protean, map.GridCoords);
+            var human = entities.SpawnAttachedTo("MobHuman", map.GridCoords);
             var toggle = entities.System<ItemToggleSystem>();
-            var refused = entities.SpawnEntity("AutosurgeonRightSpeedLeg", map.GridCoords);
-            var used = entities.SpawnEntity("AutosurgeonRightSpeedLeg", map.GridCoords);
+            var refused = entities.SpawnAttachedTo("AutosurgeonRightSpeedLeg", map.GridCoords);
+            var used = entities.SpawnAttachedTo("AutosurgeonRightSpeedLeg", map.GridCoords);
             toggle.TryActivate(refused, protean);
             toggle.TryActivate(used, human);
             Assert.That(entities.System<AutoSurgeonSystem>().WgRefusesBody(protean), Is.True);
@@ -257,9 +257,9 @@ public sealed class ProteanBodyTest
 
         await server.WaitAssertion(() =>
         {
-            var protean = entities.SpawnEntity(Protean, map.GridCoords);
-            var dresser = entities.SpawnEntity("MobHuman", map.GridCoords);
-            var suit = entities.SpawnEntity("ClothingOuterHardsuitBasic", map.GridCoords);
+            var protean = entities.SpawnAttachedTo(Protean, map.GridCoords);
+            var dresser = entities.SpawnAttachedTo("MobHuman", map.GridCoords);
+            var suit = entities.SpawnAttachedTo("ClothingOuterHardsuitBasic", map.GridCoords);
             var coords = entities.GetComponent<TransformComponent>(suit).Coordinates;
 
             Assert.That(inventory.TryEquip(protean, suit, "outerClothing", silent: true), Is.False, "a Protean put on a hardsuit");
@@ -280,7 +280,7 @@ public sealed class ProteanBodyTest
                 Assert.That(inventory.TryEquip(protean, helmet, "head", silent: true), Is.False, "a Protean put on a hardsuit helmet");
 
             // Ordinary clothing still goes on, and the dresser can still wear the hardsuit.
-            var coat = entities.SpawnEntity("ClothingOuterCoatLab", map.GridCoords);
+            var coat = entities.SpawnAttachedTo("ClothingOuterCoatLab", map.GridCoords);
             Assert.That(inventory.TryEquip(protean, coat, "outerClothing", silent: true), Is.True, "a Protean refused a lab coat");
             Assert.That(inventory.TryEquip(dresser, suit, "outerClothing", silent: true), Is.True, "the refusal reached a human");
         });

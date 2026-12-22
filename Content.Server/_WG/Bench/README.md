@@ -13,10 +13,16 @@ and set each fine inside its range, add posted ordinances or custom charges, the
 tickets, and Pardon. Laws tab: the Writ, plus ordinances judges post for the round. Only judges can act; anyone else
 holding the app only reads the laws.
 
+**Dispatch.** A Bench PDA alerts its carrier to a new criminal response. Judges and the Overseer can accept
+from Dispatch in the app or terminal. The app receives its ledger and dispatch privately. Only the refresh
+number is replicated. Eligible officers keep the last rounded Blackwire signal when a civilian crew responds.
+
 **Fines.** `WGBenchSystem.Issue` takes what the offender's bank holds into the NFSD sector account, hands the judge a
 stamped `WGBenchTicket` paper and writes a line to their sector criminal record. The rest is Bench debt for the round:
 `WGBenchSystem.Fines.cs` watches `BalanceChangedEvent` and takes `wg.bench.garnish` (half) of each later gain. Debt
 past `wg.bench.deadline_minutes` (30) or over `wg.bench.debt_cap` (50,000) sets the record Wanted until it is paid.
+`WGBenchTerminal` stands outside Central's security office; anyone who owes gets a Pay fines button there
+(`WGBenchSystem.PayDebt`), which takes from their bank, then from the thalers in their hands.
 An Outlawry charge carries no fine: Wanted at once and a `WGShipbreakerWarrant` bounty (`wg.bench.outlaw_bounty`).
 Soft limits stop a ticket being used to grief: each law or ordinance counts once per ticket, at most
 `WGBenchMath.MaxCharges` (8) charges, custom fines up to `MaxCustomFine` (100,000), and `WGBenchMath.Cap` holds a
@@ -54,6 +60,7 @@ stop ships that won't heave to.
 ### Client
 
 - [`Content.Client/_WG/Bench/BenchUi.cs`](../../../Content.Client/_WG/Bench/BenchUi.cs)
+- [`Content.Client/_WG/Bench/WGBenchInbox.cs`](../../../Content.Client/_WG/Bench/WGBenchInbox.cs)
 - [`Content.Client/_WG/Bench/WGBenchPanel.cs`](../../../Content.Client/_WG/Bench/WGBenchPanel.cs)
 - [`Content.Client/_WG/Bench/WGBenchTerminalBoundUserInterface.cs`](../../../Content.Client/_WG/Bench/WGBenchTerminalBoundUserInterface.cs)
 
@@ -78,7 +85,7 @@ stop ships that won't heave to.
 
 ### Guidebook
 
-- [`Resources/ServerInfo/_WG/Bench/Guidebook/CommonWrit.xml`](../../../Resources/ServerInfo/_WG/Bench/Guidebook/CommonWrit.xml)
+- [`Resources/ServerInfo/_WG/Bench/Guidebook/CommonWrit.md`](../../../Resources/ServerInfo/_WG/Bench/Guidebook/CommonWrit.md)
 
 ### Docs
 
@@ -86,6 +93,7 @@ stop ships that won't heave to.
 
 ## Non-modular edits
 
+- [`Resources/Maps/_Mono/Outpost/caelestinus_central.yml`](../../../Resources/Maps/_Mono/Outpost/caelestinus_central.yml): A Bench terminal in the hall outside the security office, where fines can be paid.
 - [`Resources/Prototypes/_Mono/Guidebook/factions.yml`](../../../Resources/Prototypes/_Mono/Guidebook/factions.yml): the Common Writ
 - [`Resources/Prototypes/_Mono/Shipyard/CSec/lightning.yml`](../../../Resources/Prototypes/_Mono/Shipyard/CSec/lightning.yml): Bench refit swaps a TOVEK for a SHRIKE ion disruptor
 - [`Resources/Prototypes/_NF/Entities/Objects/Devices/pda.yml`](../../../Resources/Prototypes/_NF/Entities/Objects/Devices/pda.yml)
