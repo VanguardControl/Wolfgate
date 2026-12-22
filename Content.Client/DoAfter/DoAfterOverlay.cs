@@ -152,7 +152,7 @@ public sealed class DoAfterOverlay : Overlay
                 // var yFinished = spriteBounds.Height / 2f + 0.05f;
                 var yFinished = _wgBodies.TopOf((uid, sprite)) + 0.05f;
                 // WOLFGATE END
-                if (healthBars?.BarTop((uid, sprite)) is { } barTop) // WOLFGATE(Wolfmed): the bar goes over the health bar, not under it
+                if (healthBars?.BarTop(uid, sprite) is { } barTop) // WOLFGATE(Wolfmed): the bar goes over the health bar, not under it
                     yFinished = Math.Max(yFinished, barTop + 1f / EyeManager.PixelsPerMeter);
                 var yStart = yFinished / 6f;
                 var yOffset = MathHelper.Lerp(yStart, yFinished, Easings.OutSine((float)Math.Clamp(elapsed / MaxYPosTime, 0.0, 1.0)));

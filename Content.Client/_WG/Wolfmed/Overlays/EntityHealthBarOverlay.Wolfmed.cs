@@ -30,20 +30,20 @@ public sealed partial class EntityHealthBarOverlay
     /// How far above a body its health bar reaches, or null if it shows none, so other bars can go over it. The bar of a
     /// short character stays at its species' height.
     /// </summary>
-    public float? BarTop(Entity<SpriteComponent> body)
+    public float? BarTop(EntityUid uid, SpriteComponent sprite)
     {
-        if (!_entManager.TryGetComponent<DamageableComponent>(body, out var damageable)
+        if (!_entManager.TryGetComponent<DamageableComponent>(uid, out var damageable)
             || damageable.DamageContainerID == null
             || !DamageContainers.Contains(damageable.DamageContainerID)
             || _prototype.TryIndex(StatusIcon, out var icon)
-                && !_statusIconSystem.IsVisible((body, _entManager.GetComponent<MetaDataComponent>(body)), icon))
+                && !_statusIconSystem.IsVisible((uid, _entManager.GetComponent<MetaDataComponent>(uid)), icon))
         {
             return null;
         }
 
-        var top = CharacterSizeOverhead.Bounds(_entManager, body, body.Comp,
-            _entManager.GetComponentOrNull<StatusIconComponent>(body)?.Bounds).Height / 2f;
-        if (!HasWolfmedReading(body, out var reading))
+        var top = CharacterSizeOverhead.Bounds(_entManager, uid, sprite,
+            _entManager.GetComponentOrNull<StatusIconComponent>(uid)?.Bounds).Height / 2f;
+        if (!HasWolfmedReading(uid, out var reading))
             return top;
 
         return reading.Reserve == 100 ? null : top + (WolfmedMeter.Height - MeterDrop) / EyeManager.PixelsPerMeter;
