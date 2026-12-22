@@ -763,6 +763,7 @@
         - PositronicBrain
       borg_module:
         - BorgModuleTool
+        - WGBorgModuleGripper # WOLFGATE(Cyborgs)
         - BorgModuleOperative
         - BorgModuleSyndicateWeapon
   - type: ItemSlots
@@ -811,9 +812,10 @@
         - PositronicBrain
       borg_module:
         - BorgModuleTool
+        - WGBorgModuleGripper # WOLFGATE(Cyborgs)
         # - BorgModuleFireExtinguisher # Frontier
         - BorgModuleJetpack # Frontier
-        - BorgModuleGPS
+        # - BorgModuleGPS # WOLFGATE(Cyborgs): the jetpack module carries its items
   - type: ItemSlots
     slots:
       cell_slot:

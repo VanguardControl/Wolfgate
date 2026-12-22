@@ -16,6 +16,7 @@ using Content.Shared.Interaction;
 using Content.Shared.Lock;
 using Content.Shared.Mech.Components;
 using Content.Shared.Mech.EntitySystems;
+using Content.Shared.Silicons.Borgs;
 using Content.Shared.Silicons.Borgs.Components;
 using Content.Shared.Storage;
 using Content.Shared.Verbs;
@@ -44,9 +45,17 @@ public sealed class BorgSelfServiceTest
     private const string OldCell = "PowerCellMedium";
     private const string NewCell = "PowerCellHigh";
     private const string Tool = "BorgModuleTool";
+    private const string Gripper = "WGBorgModuleGripper";
     private const string Construction = "BorgModuleConstruction";
     private const string AdvancedTool = "BorgModuleAdvancedTool";
     private const string Spare = "BorgModuleGPS";
+    private const string Jetpack = "BorgModuleJetpack";
+    private const string Extinguisher = "BorgModuleFireExtinguisher";
+    private const string FuelCan = "JerryCan";
+    private const string Tile = "FloorTileItemSteel";
+    private const string OldTile = "WGFloorTileItemSteelBorg";
+    private const string OldItems = "nf-droppable-items";
+    private const string OldPlaceholders = "nf-item-placeholders";
     private const string Gripped = "PowerCellSmallPrinted";
     private const string FirstTool = "Crowbar";
     private const string FirstMaterial = "WGSheetSteelBorg";
@@ -80,7 +89,7 @@ public sealed class BorgSelfServiceTest
         await server.WaitAssertion(() =>
         {
             borg = SpawnBorg(entMan, map);
-            Select(entMan, borg, Tool);
+            Select(entMan, borg, Gripper);
             Assert.That(hands.TryDrop(borg, Held(entMan, borg, Gripped)), "The cyborg could not empty its gripper hand.");
 
             cell = entMan.SpawnAttachedTo(NewCell, map.GridCoords);
@@ -121,7 +130,7 @@ public sealed class BorgSelfServiceTest
         await pair.CleanReturnAsync();
     }
 
-    /// <summary>A module opens on its first built-in tool, not on a gripper hand.</summary>
+    /// <summary>A module opens on its first built-in tool, not on a gripper hand, unless that holds its main item.</summary>
     [Test]
     public async Task ModuleStartsOnAToolTest()
     {
@@ -133,7 +142,8 @@ public sealed class BorgSelfServiceTest
         await server.WaitAssertion(() =>
         {
             var borg = SpawnBorg(entMan, map);
-            foreach (var (module, item) in new[] { (Tool, FirstTool), (Construction, FirstMaterial) })
+            Install(entMan, map, borg, Extinguisher);
+            foreach (var (module, item) in new[] { (Tool, FirstTool), (Construction, FirstMaterial), (Extinguisher, "FireExtinguisher") })
             {
                 Select(entMan, borg, module);
                 var active = entMan.GetComponent<HandsComponent>(borg).ActiveHandEntity;
@@ -160,14 +170,14 @@ public sealed class BorgSelfServiceTest
         {
             var borg = SpawnBorg(entMan, map);
             var borgs = entMan.System<BorgSystem>();
-            var tool = Select(entMan, borg, Tool);
-            var gripper = entMan.GetComponent<DroppableBorgModuleComponent>(tool);
-            var stowed = entMan.System<SharedContainerSystem>().GetContainer(tool, gripper.ContainerId);
+            var module = Select(entMan, borg, Gripper);
+            var gripper = entMan.GetComponent<DroppableBorgModuleComponent>(module);
+            var stowed = entMan.System<SharedContainerSystem>().GetContainer(module, gripper.ContainerId);
 
             // Destroyed while put away.
             borgs.UnselectModule(borg);
             entMan.DeleteEntity(stowed.ContainedEntities.Single(e => Proto(entMan, e) == Gripped));
-            borgs.SelectModule(borg, tool);
+            borgs.SelectModule(borg, module);
             Assert.That(GripperHands(entMan, borg), Is.EqualTo(gripper.Items.Count), "The cyborg lost a gripper hand with its item.");
             Assert.That(entMan.System<SharedHandsSystem>().EnumerateHeld(borg).Count(entMan.HasComponent<HandPlaceholderComponent>), Is.EqualTo(1));
 
@@ -175,7 +185,7 @@ public sealed class BorgSelfServiceTest
             borgs.UnselectModule(borg);
             var blank = stowed.ContainedEntities.Single(entMan.HasComponent<HandPlaceholderComponent>);
             entMan.DeleteEntity(blank);
-            borgs.SelectModule(borg, tool);
+            borgs.SelectModule(borg, module);
             Assert.That(GripperHands(entMan, borg), Is.EqualTo(gripper.Items.Count), "The module was not given its new hand.");
             Assert.That(Held(entMan, borg, Gripped).IsValid());
 
@@ -206,7 +216,7 @@ public sealed class BorgSelfServiceTest
         {
             var borg = SpawnBorg(entMan, map);
             var hands = entMan.System<SharedHandsSystem>();
-            Select(entMan, borg, Tool);
+            Select(entMan, borg, Gripper);
             hands.TryDrop(borg, Held(entMan, borg, Gripped));
 
             var item = entMan.SpawnAttachedTo(proto, map.GridCoords);
@@ -247,7 +257,7 @@ public sealed class BorgSelfServiceTest
             var hands = entMan.System<SharedHandsSystem>();
             var containers = entMan.System<SharedContainerSystem>();
             var borg = SpawnBorg(entMan, map);
-            Select(entMan, borg, Tool);
+            Select(entMan, borg, Gripper);
             Assert.That(hands.TryDrop(borg, Held(entMan, borg, Gripped)));
 
             var gun = entMan.SpawnAttachedTo(MechGun, map.GridCoords);
@@ -284,9 +294,9 @@ public sealed class BorgSelfServiceTest
         {
             var hands = entMan.System<SharedHandsSystem>();
             var borg = SpawnBorg(entMan, map);
-            Select(entMan, borg, Tool);
+            Select(entMan, borg, Gripper);
             Assert.That(hands.TryDrop(borg, Held(entMan, borg, Gripped)));
-            Assert.That(hands.TryDrop(borg, Held(entMan, borg, Material)));
+            Assert.That(hands.TryDrop(borg, Held(entMan, borg, FuelCan)));
             var card = Held(entMan, borg, Card);
 
             var mech = entMan.SpawnAttachedTo(Mech, map.GridCoords);
@@ -312,12 +322,13 @@ public sealed class BorgSelfServiceTest
         {
             var hands = entMan.System<SharedHandsSystem>();
             var borg = SpawnBorg(entMan, map);
-            Select(entMan, borg, Tool);
+            Select(entMan, borg, Gripper);
             var cell = Held(entMan, borg, Gripped);
             var placeholder = entMan.GetComponent<HandPlaceholderRemoveableComponent>(cell).Placeholder;
-            entMan.System<HandPlaceholderSystem>().WgSetWhitelist(placeholder, new EntityWhitelist { Components = new[] { "PowerCell" } });
+            entMan.System<HandPlaceholderSystem>().WgUpdate(placeholder,
+                new DroppableBorgItem { Id = Gripped, Whitelist = new EntityWhitelist { Components = new[] { "PowerCell" } } });
 
-            Select(entMan, borg, Tool);
+            Select(entMan, borg, Gripper);
             Assert.That(hands.TryDrop(borg, cell));
             var present = entMan.SpawnAttachedTo(Present, map.GridCoords);
             Grip(entMan, borg, present);
@@ -345,7 +356,7 @@ public sealed class BorgSelfServiceTest
             var borg = SpawnBorg(entMan, map);
             borgs.InstallAllModules(borg);
 
-            var module = entMan.SpawnAttachedTo(Tool, map.GridCoords);
+            var module = entMan.SpawnAttachedTo(Gripper, map.GridCoords);
             var stowed = containers.GetContainer(module, entMan.GetComponent<DroppableBorgModuleComponent>(module).ContainerId);
             var blank = stowed.ContainedEntities.Single(e => Proto(entMan, e) == Card);
             entMan.DeleteEntity(entMan.GetComponent<HandPlaceholderRemoveableComponent>(blank).Placeholder);
@@ -378,10 +389,7 @@ public sealed class BorgSelfServiceTest
         await server.WaitAssertion(() =>
         {
             var borg = SpawnBorg(entMan, map);
-            var borgs = entMan.System<BorgSystem>();
-            var advanced = entMan.SpawnAttachedTo(AdvancedTool, map.GridCoords);
-            borgs.InsertModule((borg, entMan.GetComponent<BorgChassisComponent>(borg)), advanced);
-            Select(entMan, borg, AdvancedTool);
+            Select(entMan, borg, Construction);
 
             var exchanger = Held(entMan, borg, Exchanger);
             var parts = entMan.GetComponent<StorageComponent>(exchanger).Container;
@@ -392,6 +400,181 @@ public sealed class BorgSelfServiceTest
                 .Single(v => v.Text == Loc.GetString("dump-verb-name")).Act!();
             Assert.That(parts.ContainedEntities, Is.Empty, "The part exchanger kept its parts.");
             Assert.That(entMan.EntityExists(part));
+
+            entMan.DeleteEntity(borg);
+        });
+
+        await pair.CleanReturnAsync();
+    }
+
+    /// <summary>
+    /// A tool module saved with gripper hands puts down what a player left in them, an ID card included, and the cyborg
+    /// can pick it up. The cyborg's own card stays found.
+    /// </summary>
+    [Test]
+    public async Task OldToolModuleGivesItemsBackTest()
+    {
+        await using var pair = await PoolManager.GetServerClient();
+        var map = await pair.CreateTestMap();
+        var server = pair.Server;
+        var entMan = server.EntMan;
+
+        await server.WaitAssertion(() =>
+        {
+            var containers = entMan.System<SharedContainerSystem>();
+            var hands = entMan.System<SharedHandsSystem>();
+            var cards = entMan.System<WGBorgIdCardSystem>();
+            var borg = SpawnBorg(entMan, map);
+            entMan.System<BorgSystem>().InstallAllModules(borg);
+            Assert.That(cards.TryGetCard(borg, out var own));
+
+            var module = entMan.SpawnAttachedTo(Tool, map.GridCoords);
+            var items = containers.EnsureContainer<Container>(module, OldItems);
+            var placeholders = containers.EnsureContainer<Container>(module, OldPlaceholders);
+            var card = StowOld(entMan, map, items, placeholders, Card);
+            var steel = StowOld(entMan, map, items, placeholders, Material);
+            // The third hand was empty: its placeholder is stowed in place of an item.
+            var cell = StowOld(entMan, map, items, placeholders, Gripped);
+            var empty = entMan.GetComponent<HandPlaceholderRemoveableComponent>(cell).Placeholder;
+            entMan.DeleteEntity(cell);
+            Assert.That(containers.Insert(empty, items, force: true));
+
+            entMan.System<BorgSystem>().InsertModule((borg, entMan.GetComponent<BorgChassisComponent>(borg)), module);
+            entMan.System<BorgSystem>().InstallAllModules(borg);
+
+            foreach (var item in new[] { card, steel })
+            {
+                Assert.That(entMan.EntityExists(item), "The old module destroyed what was in it.");
+                Assert.That(containers.IsEntityInContainer(item), Is.False, "The old module kept what was in it.");
+                Assert.That(entMan.HasComponent<HandPlaceholderRemoveableComponent>(item), Is.False);
+            }
+
+            Assert.That(items.ContainedEntities, Is.Empty);
+            Assert.That(placeholders.ContainedEntities, Is.Empty);
+            Assert.That(cards.TryGetCard(borg, out var still) && still == own, "The cyborg lost its own card.");
+
+            Select(entMan, borg, Gripper);
+            Assert.That(hands.TryDrop(borg, own));
+            Grip(entMan, borg, card);
+            Assert.That(hands.IsHolding(borg, card), "The cyborg could not pick the old card up.");
+
+            entMan.DeleteEntity(borg);
+        });
+
+        await pair.CleanReturnAsync();
+    }
+
+    /// <summary>
+    /// A used construction module from before it had an RPED and a tile hand gets both. Its machine part is put down and
+    /// its old tile stack is taken out.
+    /// </summary>
+    [Test]
+    public async Task OldConstructionModuleIsUpdatedTest()
+    {
+        await using var pair = await PoolManager.GetServerClient();
+        var map = await pair.CreateTestMap();
+        var server = pair.Server;
+        var entMan = server.EntMan;
+
+        await server.WaitAssertion(() =>
+        {
+            var containers = entMan.System<SharedContainerSystem>();
+            var borgs = entMan.System<BorgSystem>();
+            var borg = SpawnBorg(entMan, map);
+            var module = Select(entMan, borg, Construction);
+            borgs.UnselectModule(borg);
+
+            var provided = entMan.GetComponent<ItemBorgModuleComponent>(module).ProvidedContainer;
+            entMan.DeleteEntity(provided.ContainedEntities.Single(e => Proto(entMan, e) == Exchanger));
+            var oldTile = entMan.SpawnAttachedTo(OldTile, map.GridCoords);
+            Assert.That(containers.Insert(oldTile, provided));
+
+            var gripper = entMan.GetComponent<DroppableBorgModuleComponent>(module);
+            var items = containers.GetContainer(module, gripper.ContainerId);
+            var placeholders = containers.GetContainer(module, gripper.PlaceholderContainerId);
+            var tile = items.ContainedEntities.Single(e => Proto(entMan, e) == Tile);
+            entMan.DeleteEntity(entMan.GetComponent<HandPlaceholderRemoveableComponent>(tile).Placeholder);
+            entMan.DeleteEntity(tile);
+            var part = StowOld(entMan, map, items, placeholders, Part);
+
+            borgs.SelectModule(borg, module);
+            Assert.That(Held(entMan, borg, Exchanger).IsValid());
+            Assert.That(Held(entMan, borg, Tile).IsValid());
+            Assert.That(entMan.EntityExists(oldTile), Is.False, "The old tile stack is still in the module.");
+            Assert.That(entMan.EntityExists(part) && !containers.IsEntityInContainer(part), "The machine part was not put down.");
+            Assert.That(entMan.System<SharedHandsSystem>().EnumerateHeld(borg).Count(), Is.EqualTo(11));
+
+            entMan.DeleteEntity(borg);
+        });
+
+        await pair.CleanReturnAsync();
+    }
+
+    /// <summary>An advanced tool module saved with an RPED puts down the parts in it.</summary>
+    [Test]
+    public async Task OldExchangerIsEmptiedTest()
+    {
+        await using var pair = await PoolManager.GetServerClient();
+        var map = await pair.CreateTestMap();
+        var server = pair.Server;
+        var entMan = server.EntMan;
+
+        await server.WaitAssertion(() =>
+        {
+            var containers = entMan.System<SharedContainerSystem>();
+            var borg = SpawnBorg(entMan, map);
+            Install(entMan, map, borg, AdvancedTool);
+            var module = Select(entMan, borg, AdvancedTool);
+            entMan.System<BorgSystem>().UnselectModule(borg);
+
+            var exchanger = entMan.SpawnAttachedTo(Exchanger, map.GridCoords);
+            var part = entMan.SpawnAttachedTo(Part, map.GridCoords);
+            Assert.That(containers.Insert(part, entMan.GetComponent<StorageComponent>(exchanger).Container));
+            Assert.That(containers.Insert(exchanger, entMan.GetComponent<ItemBorgModuleComponent>(module).ProvidedContainer));
+
+            Select(entMan, borg, AdvancedTool);
+            Assert.That(entMan.EntityExists(exchanger), Is.False, "The advanced tool module kept its RPED.");
+            Assert.That(entMan.EntityExists(part) && !containers.IsEntityInContainer(part), "The parts went with the RPED.");
+
+            entMan.DeleteEntity(borg);
+        });
+
+        await pair.CleanReturnAsync();
+    }
+
+    /// <summary>Every type with a tool module starts with the gripper module, and none starts with a second GPS.</summary>
+    [Test]
+    public async Task StartingModulesTest()
+    {
+        await using var pair = await PoolManager.GetServerClient();
+        var map = await pair.CreateTestMap();
+        var server = pair.Server;
+        var entMan = server.EntMan;
+
+        await server.WaitAssertion(() =>
+        {
+            Assert.Multiple(() =>
+            {
+                foreach (var type in server.ProtoMan.EnumeratePrototypes<BorgTypePrototype>())
+                {
+                    var modules = type.DefaultModules.Select(m => m.Id).ToArray();
+                    if (modules.Contains(Tool))
+                        Assert.That(modules, Does.Contain(Gripper), $"{type.ID} starts without a gripper module.");
+
+                    if (modules.Contains(Jetpack))
+                        Assert.That(modules, Does.Not.Contain(Spare), $"{type.ID} starts with two sets of GPS items.");
+                }
+            });
+
+            var borg = SpawnBorg(entMan, map);
+            foreach (var (module, count) in new[] { (Tool, 8), (Gripper, 4), (Construction, 11) })
+            {
+                Select(entMan, borg, module);
+                Assert.That(entMan.System<SharedHandsSystem>().EnumerateHeld(borg).Count(), Is.EqualTo(count), $"{module} has the wrong number of hands.");
+            }
+
+            var chassis = entMan.GetComponent<BorgChassisComponent>(borg);
+            Assert.That(chassis.MaxModules - chassis.ModuleContainer.Count, Is.EqualTo(5), "The gripper module took a spare slot.");
 
             entMan.DeleteEntity(borg);
         });
@@ -472,6 +655,20 @@ public sealed class BorgSelfServiceTest
         borgs.UnselectModule(borg);
         borgs.SelectModule(borg, uid);
         return uid;
+    }
+
+    private static void Install(IEntityManager entMan, TestMapData map, EntityUid borg, string module)
+    {
+        entMan.System<BorgSystem>().InsertModule((borg, entMan.GetComponent<BorgChassisComponent>(borg)), entMan.SpawnAttachedTo(module, map.GridCoords));
+    }
+
+    /// <summary>Stows an item with a placeholder for its hand, as a module saved on a ship holds one.</summary>
+    private static EntityUid StowOld(IEntityManager entMan, TestMapData map, BaseContainer items, BaseContainer placeholders, string proto)
+    {
+        var item = entMan.SpawnAttachedTo(proto, map.GridCoords);
+        Assert.That(entMan.System<SharedContainerSystem>().Insert(item, items));
+        entMan.System<HandPlaceholderSystem>().SpawnPlaceholder(placeholders, item, proto, new EntityWhitelist());
+        return item;
     }
 
     /// <summary>Clicks an item with each of the cyborg's empty gripper hands.</summary>

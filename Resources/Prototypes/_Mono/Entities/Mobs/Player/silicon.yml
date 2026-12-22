@@ -313,7 +313,7 @@
       - BorgModuleConstruction
       - BorgModuleCable
       - BorgModuleRedactedRCD
-      - BorgModuleGPS
+      # - BorgModuleGPS # WOLFGATE(Cyborgs): the jetpack module carries its items
   - type: ItemSlots
     slots:
       cell_slot:

@@ -67,7 +67,7 @@ public sealed partial class WGBorgIdCardServerSystem : EntitySystem
     }
 
     /// <summary>
-    /// Issues a cyborg that spawned into a job its card in the chassis, since it has no tool module to carry one
+    /// Issues a cyborg that spawned into a job its card in the chassis, since it has no gripper module to carry one
     /// until it picks a type. The card takes the job's access, so a faction cyborg can buy its faction's ships.
     /// </summary>
     private void OnSpawnComplete(PlayerSpawnCompleteEvent args)
@@ -86,14 +86,14 @@ public sealed partial class WGBorgIdCardServerSystem : EntitySystem
         _idOwner.Stamp(card.Value, args.Mob);
     }
 
-    /// <summary>A tool module carries the card the chassis was already issued, in place of its own blank one.</summary>
+    /// <summary>A gripper module carries the card the chassis was already issued, in place of its own blank one.</summary>
     private void OnModuleInstalled(Entity<DroppableBorgModuleComponent> ent, ref BorgModuleInstalledEvent args)
     {
         if (!_container.TryGetContainer(args.ChassisEnt, WGBorgIdCardSystem.ContainerId, out var own) || own.ContainedEntities.Count == 0)
             return;
 
         // A module saved before it carried a card gets its blank one now, not when it is first selected.
-        _modules.WgRefresh(ent);
+        _modules.WgRefresh(ent, args.ChassisEnt);
         if (!_container.TryGetContainer(ent, ent.Comp.ContainerId, out var stowed))
             return;
 
@@ -112,7 +112,7 @@ public sealed partial class WGBorgIdCardServerSystem : EntitySystem
         }
     }
 
-    // Covers a tool module fitted after the player took the chassis.
+    // Covers a gripper module fitted after the player took the chassis.
     private void OnCardEquipped(Entity<WGBorgIdCardComponent> ent, ref GotEquippedHandEvent args)
     {
         if (!HasComp<BorgChassisComponent>(args.User))
