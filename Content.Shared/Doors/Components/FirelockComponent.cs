@@ -48,7 +48,7 @@ namespace Content.Shared.Doors.Components
         /// been pried open. Measured in seconds.
         /// </summary>
         [DataField]
-        public TimeSpan EmergencyCloseCooldownDuration = TimeSpan.FromSeconds(2);
+        public TimeSpan EmergencyCloseCooldownDuration = TimeSpan.FromSeconds(30); // WOLFGATE: a pried firelock stays open long enough to move cargo through, was 2 s
 
         #endregion
 
