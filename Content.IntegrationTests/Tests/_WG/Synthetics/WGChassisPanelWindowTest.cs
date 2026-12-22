@@ -440,11 +440,20 @@ public sealed class WGChassisPanelWindowTest : GameTest
             battery.HasBatteryWarning = true;
             panel.Update(battery);
             Assert.That(panel.MuteBatteryControl.Visible, Is.True);
+        });
+
+        // The battery switch is only laid out once it is shown.
+        await RunTicksSync(3);
+
+        await Client.WaitAssertion(() =>
+        {
+            var panel = window!;
             WGButtonTestInput.Click(panel.MuteBatteryControl);
             Assert.That(batteryMutes, Is.EqualTo(new[] { true }));
             panel.Update(State(bayOpen: true));
 
             // Arm the core again and let the window lapse.
+            var core = panel.Organs[1].Disconnect;
             WGButtonTestInput.Click(core);
             Assert.That(core.Text, Is.EqualTo("CONFIRM"));
         });

@@ -465,7 +465,7 @@ public sealed class ChatTabsTest : InteractionTest
             Assert.That(_tabs.Move(3, 5), Is.EqualTo(3), "a move off the end does nothing");
 
             var saved = _cfg.GetCVar(WolfgateCVars.ChatTabs);
-            Assert.That(saved, Does.EndWith("|Deadchat=Dead|OOC=LOOC,SubtleOOC,OOC"));
+            Assert.That(saved, Does.EndWith("|Deadchat=Dead|OOC=LOOC,SubtleOOC,OOC,DiscordOOC"));
 
             // Deleting the selected tab selects its neighbour.
             _tabs.Remove(3);

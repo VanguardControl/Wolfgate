@@ -38,17 +38,17 @@ internal sealed partial class PointingSystem
         return true;
     }
 
-    /// <summary>
-    /// Writes a pointing line to a viewer's emotes channel, if they have a view of the pointer. It names no source, so
-    /// no speech bubble goes over the popup.
-    /// </summary>
-    private void WgWriteToChat(EntityUid pointer, ICommonSession viewer, EntityUid viewerEntity, string line)
+    /// <summary>Whether a viewer gets a pointer's lines in chat: the pointer, a ghost, or anyone with a view of the pointer.</summary>
+    private bool WgSeesPointer(EntityUid pointer, EntityUid viewer)
     {
-        if (viewerEntity != pointer && !HasComp<GhostComponent>(viewerEntity)
-            && (TryComp<BlindableComponent>(viewerEntity, out var blindable) && blindable.IsBlind
-                || !_examine.InRangeUnOccluded(viewerEntity, pointer, PointingRange)))
-            return;
+        return viewer == pointer || HasComp<GhostComponent>(viewer)
+            || !(TryComp<BlindableComponent>(viewer, out var blindable) && blindable.IsBlind)
+            && _examine.InRangeUnOccluded(viewer, pointer, PointingRange);
+    }
 
+    /// <summary>Writes a pointing line to a viewer's emotes channel. It names no source, so no speech bubble goes over the popup.</summary>
+    private void WgWriteToChat(ICommonSession viewer, string line)
+    {
         _wgChat.ChatMessageToOne(ChatChannel.Emotes, line, $"[italic]{FormattedMessage.EscapeText(line)}[/italic]",
             EntityUid.Invalid, false, viewer.Channel);
     }

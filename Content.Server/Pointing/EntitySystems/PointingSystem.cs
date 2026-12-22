@@ -100,9 +100,12 @@ namespace Content.Server.Pointing.EntitySystems
                 // Someone pointing at YOU is slightly more important
                 var popupType = viewerEntity == pointed ? PopupType.Medium : PopupType.Small;
 
-                RaiseNetworkEvent(new PopupEntityEvent(message, popupType, netSource), viewerEntity);
-                if (wgToChat) // WOLFGATE(Pointing)
-                    WgWriteToChat(source, viewer, viewerEntity, message); // WOLFGATE(Pointing)
+                // WOLFGATE(Pointing) START: a viewer who gets the line in chat doesn't have the popup logged there as well
+                var wgSees = WgSeesPointer(source, viewerEntity);
+                RaiseNetworkEvent(new PopupEntityEvent(message, popupType, netSource) { WgInChat = wgSees }, viewerEntity);
+                if (wgToChat && wgSees)
+                    WgWriteToChat(viewer, message);
+                // WOLFGATE END
             }
 
             _replay.RecordServerMessage(new PopupEntityEvent(viewerMessage, PopupType.Small, netSource));
