@@ -76337,7 +76337,7 @@ entities:
     - type: Transform
       parent: 1
       rot: 3.141592653589793 rad
-      pos: -15.5,55.5
+      pos: -14.5,55.5
 - proto: WGContractBoard
   entities:
   - uid: 10901
@@ -76449,7 +76449,8 @@ entities:
     components:
     - type: Transform
       parent: 1
-      pos: -23.5,37.5
+      rot: 3.141592653589793 rad
+      pos: -23.5,33.5
 - proto: WGLobsterMemorialPlushie
   entities:
   - uid: 11276
