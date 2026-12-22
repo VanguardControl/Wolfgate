@@ -27,7 +27,8 @@ the character's profile. Nothing keys on a species or a mob prototype.
   overheating, and is refused when overclocking would be. It doesn't stack: `WGServoSurgeSpeedSystem` works after every
   other modifier and gives the surge's speed or the body's own boosted one, whichever is faster. For comparison,
   overclocking is 1.25 times for as long as charge and heat allow, and a Sandevistan is twice the speed and attack rate
-  for 8 seconds every 40 (the TSF's every 80). Printed at the exosuit fabricator after High End Surgery (tier 3).
+  for 8 seconds every 40 (the TSF's every 80). Printed with the other
+  cybernetics (exosuit fabricator, medical and security techfabs) after High End Surgery (tier 3).
 - **Survival box** (`survival.yml`): a synthetic body is issued `WGBoxSurvivalSynthetic` (spare cell, hydraulic
   fluid, cable, flares, crowbar, mass scanner) in every survival loadout group where an organic one gets a breather box.
 

@@ -1,6 +1,6 @@
 # The surge pump: a costly replacement for a synthetic's coolant pump that gives short bursts of speed
 # (WGServoSurgeSystem). One entity for each slot name: the IPC chassis's "pump", which a converted body also has, and
-# the Synth's "heart". Printed at the exosuit fabricator once High End Surgery is researched.
+# the Synth's "heart". Printed with the other cybernetics (SMCybernetics) once High End Surgery is researched.
 
 - type: entity
   id: WGOrganSurgePump
