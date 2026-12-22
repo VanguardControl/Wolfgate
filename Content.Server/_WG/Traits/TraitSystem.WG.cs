@@ -1,8 +1,11 @@
 using Content.Shared._WG.Traits;
 using Content.Shared._WG.Traits.Conditions;
 using Content.Shared._WG.Traits.Effects;
+using Content.Shared.GameTicking;
 using Content.Shared.Humanoid;
+using Content.Shared.Preferences;
 using Content.Shared.Traits;
+using Robust.Shared.Player;
 
 namespace Content.Server.Traits;
 
@@ -37,6 +40,14 @@ public sealed partial class TraitSystem
 
         Log.Debug($"Trait {trait.ID} skipped for {ToPrettyString(mob)}: conditions not met.");
         return false;
+    }
+
+    /// <summary>
+    /// Applies a character's traits to a body spawned from it without a job, as an admin's spawn verbs do.
+    /// </summary>
+    public void WgApplyProfileTraits(EntityUid mob, ICommonSession player, HumanoidCharacterProfile profile)
+    {
+        WgApplyProfileTraits(new PlayerSpawnCompleteEvent(mob, player, null, false, true, 0, EntityUid.Invalid, profile));
     }
 
     /// <summary>
