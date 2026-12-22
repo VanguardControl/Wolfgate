@@ -357,7 +357,7 @@
     - Multitool
     - WelderExperimental
     - RemoteSignaller
-    - GasAnalyzer
+    # - GasAnalyzer # WOLFGATE(Cyborgs): the RCD module, which every engineering cyborg has, carries one
     - GeigerCounter
     - MaintenanceJack # Frontier
     - RPED
