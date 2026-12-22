@@ -20,6 +20,7 @@ The extras (`loot.yml`, written by hand; art from `port_fishing_loot.py`) are a 
 
 ### Integration tests
 
+- [`Content.IntegrationTests/Tests/_WG/Fishing/FishFilletRecipeTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Fishing/FishFilletRecipeTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Fishing/FishingExtrasTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Fishing/FishingExtrasTest.cs)
 
 ### Prototypes

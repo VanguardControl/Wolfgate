@@ -237,7 +237,7 @@ borg-bound AI, the overwatch view and the chassis company.
   - Harpy noise emotes for syndicate, faction, and xenoborgs
 - [`Resources/Prototypes/Entities/Mobs/Player/silicon.yml`](../../../Resources/Prototypes/Entities/Mobs/Player/silicon.yml): was PowerCellMedium, half an hour of work per charge
 - [`Resources/Prototypes/Entities/Objects/Specific/Robotics/borg_modules.yml`](../../../Resources/Prototypes/Entities/Objects/Specific/Robotics/borg_modules.yml)
-  - gripper hands for cells, tanks, fuel, flatpacks and materials, and one holding an ID card
+  - gripper hands for cells, tanks, fuel, flatpacks, vehicle keys and materials, and one holding an ID card
   - stocked stacks that refill from the cell, plus reinforced glass
   - the scanners a ship job needs, without a printed advanced tool module
   - stacks that refill from the cell, and the defibrillator without a module of its own

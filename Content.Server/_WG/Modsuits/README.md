@@ -172,6 +172,7 @@ liberation station on Caelestinus Central. It gives its wearer `ModMagneticHarne
 - [`Content.IntegrationTests/Tests/_WG/Modsuits/ModsuitModulesContentTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Modsuits/ModsuitModulesContentTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Modsuits/ModsuitModuleTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Modsuits/ModsuitModuleTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Modsuits/ModSuitWindowTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Modsuits/ModSuitWindowTest.cs)
+- [`Content.IntegrationTests/Tests/_WG/Modsuits/NeckHarnessTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Modsuits/NeckHarnessTest.cs)
 
 ### Prototypes
 
@@ -188,6 +189,7 @@ liberation station on Caelestinus Central. It gives its wearer `ModMagneticHarne
 - [`Resources/Prototypes/_WG/Modsuits/lathe.yml`](../../../Resources/Prototypes/_WG/Modsuits/lathe.yml)
 - [`Resources/Prototypes/_WG/Modsuits/mod_modules.yml`](../../../Resources/Prototypes/_WG/Modsuits/mod_modules.yml)
 - [`Resources/Prototypes/_WG/Modsuits/modsuit_parts.yml`](../../../Resources/Prototypes/_WG/Modsuits/modsuit_parts.yml)
+- [`Resources/Prototypes/_WG/Modsuits/neck_harness.yml`](../../../Resources/Prototypes/_WG/Modsuits/neck_harness.yml)
 - [`Resources/Prototypes/_WG/Modsuits/research.yml`](../../../Resources/Prototypes/_WG/Modsuits/research.yml)
 - [`Resources/Prototypes/_WG/Modsuits/shaders.yml`](../../../Resources/Prototypes/_WG/Modsuits/shaders.yml)
 - [`Resources/Prototypes/_WG/Modsuits/suits.yml`](../../../Resources/Prototypes/_WG/Modsuits/suits.yml)
@@ -198,6 +200,7 @@ liberation station on Caelestinus Central. It gives its wearer `ModMagneticHarne
 ### Localization
 
 - [`Resources/Locale/en-US/_WG/Modsuits/modsuit.ftl`](../../../Resources/Locale/en-US/_WG/Modsuits/modsuit.ftl)
+- [`Resources/Locale/en-US/_WG/Modsuits/neck-harness.ftl`](../../../Resources/Locale/en-US/_WG/Modsuits/neck-harness.ftl)
 
 ### Textures
 
@@ -273,6 +276,7 @@ liberation station on Caelestinus Central. It gives its wearer `ModMagneticHarne
 - [`Resources/Prototypes/_Mono/Loadouts/MedicalDispatch/bags.yml`](../../../Resources/Prototypes/_Mono/Loadouts/MedicalDispatch/bags.yml)
   - Adjust price for loadouts
   - Add sanitater and standard modsuit to loadouts
+- [`Resources/Prototypes/_NF/Catalog/VendingMachines/Inventories/weaponryworks.yml`](../../../Resources/Prototypes/_NF/Catalog/VendingMachines/Inventories/weaponryworks.yml): the gun-catching harness for people without a modsuit
 - [`Resources/Prototypes/_NF/Loadouts/contractor_loadout_groups.yml`](../../../Resources/Prototypes/_NF/Loadouts/contractor_loadout_groups.yml): Add sanitater and standard modsuit to loadouts
 - [`Resources/Prototypes/Entities/Objects/Power/powercells.yml`](../../../Resources/Prototypes/Entities/Objects/Power/powercells.yml)
   - MODsuit cores reject medium power cages.

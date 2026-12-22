@@ -84,6 +84,7 @@ python Tools/_WG/Ci/modules.py --write
 - [`Resources/Prototypes/_WG/RMCClothing/Clothing/patterns.yml`](../../../Resources/Prototypes/_WG/RMCClothing/Clothing/patterns.yml)
 - [`Resources/Prototypes/_WG/RMCClothing/Clothing/vending.yml`](../../../Resources/Prototypes/_WG/RMCClothing/Clothing/vending.yml)
 - [`Resources/Prototypes/_WG/RMCClothing/ghillie.yml`](../../../Resources/Prototypes/_WG/RMCClothing/ghillie.yml)
+- [`Resources/Prototypes/_WG/RMCClothing/neck_armband.yml`](../../../Resources/Prototypes/_WG/RMCClothing/neck_armband.yml)
 - [`Resources/Prototypes/_WG/RMCClothing/neck_pouch.yml`](../../../Resources/Prototypes/_WG/RMCClothing/neck_pouch.yml)
 - [`Resources/Prototypes/_WG/RMCClothing/vendors.yml`](../../../Resources/Prototypes/_WG/RMCClothing/vendors.yml)
 

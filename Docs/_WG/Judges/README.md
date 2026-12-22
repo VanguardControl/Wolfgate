@@ -14,7 +14,12 @@ They can also pick up to two handheld translators in their loadout (`WGJudgeTran
 - [`Resources/Prototypes/_WG/Judges/loadouts.yml`](../../../Resources/Prototypes/_WG/Judges/loadouts.yml)
 - [`Resources/Prototypes/_WG/Judges/overseer_belt.yml`](../../../Resources/Prototypes/_WG/Judges/overseer_belt.yml)
 - [`Resources/Prototypes/_WG/Judges/tags.yml`](../../../Resources/Prototypes/_WG/Judges/tags.yml)
+- [`Resources/Prototypes/_WG/Judges/translators.yml`](../../../Resources/Prototypes/_WG/Judges/translators.yml)
 - [`Resources/Prototypes/_WG/Judges/vouchers.yml`](../../../Resources/Prototypes/_WG/Judges/vouchers.yml)
+
+### Localization
+
+- [`Resources/Locale/en-US/_WG/Judges/judges.ftl`](../../../Resources/Locale/en-US/_WG/Judges/judges.ftl)
 
 ## Non-modular edits
 
@@ -37,6 +42,7 @@ They can also pick up to two handheld translators in their loadout (`WGJudgeTran
   - gaiters are picked in SecurityGuardFace now
   - face slot is a visible choice
   - Judges pick neckwear from the HoS group
+  - up to two handheld translators
 - [`Resources/Prototypes/_NF/Loadouts/security_guard_groups.yml`](../../../Resources/Prototypes/_NF/Loadouts/security_guard_groups.yml)
   - Extra hats for judges
   - Judge mask gear
