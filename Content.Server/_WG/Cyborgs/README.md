@@ -11,7 +11,7 @@ It also covers player AI cores; see **Station AI** below.
   cyborg's cell (`chargePerUnit`, 20 J a sheet and 40 J a medical pack). It never spends the last quarter of the
   cell, so restocking can't run the cyborg flat. Plasteel and reinforced glass are issued once.
 - **Gripper hands**: the tool module, which every cyborg type starts with, has two droppable gripper hands. One takes power
-  cells, gas tanks, jerry cans, AME jars, flatpacks, ship vouchers and drydock repair vouchers; the other takes any stack, so a cyborg can fuel a generator
+  cells, gas tanks, jerry cans, AME jars, flatpacks, ship vouchers, drydock repair vouchers, vehicle keys and heavy vehicle licences; the other takes any stack, so a cyborg can fuel a generator
   or build with materials its modules don't issue. The first also takes cyborg modules, reactor parts, PDA cartridges, ship
   harpoons, mech equipment, tether installers, vehicle ammo boxes, wheels, repair kits and beacons, and anything that opens in hand (presents, drone data recorders). Coils of
   rope and power cord are stacks. What is stuck fast, such as a harpoon in a hull, has to be pried loose before a gripper takes it. It carries two-handed gear in
@@ -229,6 +229,7 @@ borg-bound AI, the overwatch view and the chassis company.
   - free the eye before the mind returns, so a failed transfer can't strand the core on a dead hologram
   - the mode switch now runs before the mind transfer
   - a drone being deleted has no place left to drop the eye
+- [`Content.Shared/_Goobstation/CCVars/CCVars.Goob.cs`](../../../Content.Shared/_Goobstation/CCVars/CCVars.Goob.cs): off, as it always played, since only a change to it is ever read
 - [`Content.Shared/_NF/Interaction/Systems/HandPlaceholderSystem.cs`](../../../Content.Shared/_NF/Interaction/Systems/HandPlaceholderSystem.cs): as for any hand, what is stuck fast stays put, such as a harpoon in a hull before it is pried out
 - [`Content.Shared/_NF/Silicons/Borgs/DroppableBorgModuleSystem.cs`](../../../Content.Shared/_NF/Silicons/Borgs/DroppableBorgModuleSystem.cs)
   - also run for a module saved before it had these items
@@ -282,7 +283,7 @@ borg-bound AI, the overwatch view and the chassis company.
   - Harpy noise emotes for syndicate, faction, and xenoborgs
 - [`Resources/Prototypes/Entities/Mobs/Player/silicon.yml`](../../../Resources/Prototypes/Entities/Mobs/Player/silicon.yml): was PowerCellMedium, half an hour of work per charge
 - [`Resources/Prototypes/Entities/Objects/Specific/Robotics/borg_modules.yml`](../../../Resources/Prototypes/Entities/Objects/Specific/Robotics/borg_modules.yml)
-  - gripper hands for cells, tanks, fuel, flatpacks and materials, and one holding an ID card
+  - gripper hands for cells, tanks, fuel, flatpacks, vehicle keys and materials, and one holding an ID card
   - the RCD module, which every engineering cyborg has, carries one
   - stocked stacks that refill from the cell, plus reinforced glass
   - the scanners a ship job needs, without a printed advanced tool module
