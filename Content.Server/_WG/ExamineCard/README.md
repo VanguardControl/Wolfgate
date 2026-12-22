@@ -22,6 +22,10 @@ The heart opens them beside the card, the headshot above the text. A character s
 shows no heart until nothing covers its chest and groin (`GenitalCoverageSystem.IsUndressed`). Being examined tells the character in chat ("X looks you over", or "glances your way" from afar), at most once
 per examiner every 20 seconds, never for ghosts; `wg.examine_card.notice` turns it off.
 
+A player can set a short RIGHT NOW line on their own character from the Right Now verb (`WGRightNowSystem`): how they look
+or feel at the moment, up to 100 characters. It sits on the body, so it is gone when the round ends, and shows to
+anyone close enough for the full card, face covered or not.
+
 The stamp compares the face with the ID: ID MATCH, MISMATCH, UNVERIFIED when the face is covered (the name field
 then reads "face covered"), or NO ID. Both strings are already visible on the card, so it reveals nothing new. Your
 own card follows the same rule, so you see the disguise everyone else sees.

@@ -23,6 +23,7 @@ public sealed partial class ExamineCardSystem : SharedExamineCardSystem
     [Dependency] private GenitalCoverageSystem _genitalCoverage = default!;
     [Dependency] private Content.Server._WG.Companies.WGCompanySystem _companies = default!;
     [Dependency] private HeadshotSystem _headshot = default!;
+    [Dependency] private WGRightNowSystem _rightNow = default!;
 
     /// <summary>The same examiner looking again within this time doesn't tell the character twice.</summary>
     private static readonly TimeSpan NoticeCooldown = TimeSpan.FromSeconds(20);
@@ -37,6 +38,7 @@ public sealed partial class ExamineCardSystem : SharedExamineCardSystem
         var card = BuildCard(target, examiner, detailed);
         if (detailed)
         {
+            card.RightNow = _rightNow.LineFor(target);
             if (MayReadNsfw(target, examiner))
             {
                 card.NsfwText = CompOrNull<NsfwDescriptionComponent>(target) is { Text.Length: > 0 } nsfw ? nsfw.Text : null;
