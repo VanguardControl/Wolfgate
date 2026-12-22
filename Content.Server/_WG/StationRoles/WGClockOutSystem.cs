@@ -5,9 +5,12 @@ using Content.Server.Stack;
 using Content.Server.Store.Systems;
 using Content.Shared.Database;
 using Content.Shared.Hands.EntitySystems;
+using Content.Shared.Mobs;
+using Content.Shared.Mobs.Components;
 using Content.Shared.Popups;
 using Content.Shared.Store.Components;
 using Content.Shared.Verbs;
+using Robust.Shared.Enums;
 using Robust.Shared.Player;
 
 namespace Content.Server._WG.StationRoles;
@@ -48,11 +51,13 @@ public sealed partial class WGClockOutSystem : EntitySystem
         });
     }
 
-    /// <summary>Whether a body is on duty in one of the jobs that share the pot, with its own player in it.</summary>
+    /// <summary>Whether a body is on duty in one of the jobs that share the pot: alive, with its own player in it and connected.</summary>
     private bool OnDuty(Entity<WGClockOutComponent> ent, EntityUid body)
     {
         return TryComp<WGStationRoleComponent>(body, out var role) && ent.Comp.Jobs.Contains(role.Job)
-               && TryComp<ActorComponent>(body, out var actor) && actor.PlayerSession.UserId == role.User;
+               && TryComp<ActorComponent>(body, out var actor) && actor.PlayerSession.UserId == role.User
+               && actor.PlayerSession.Status == SessionStatus.InGame && TryComp<MobStateComponent>(body, out var state)
+               && state.CurrentState != MobState.Dead;
     }
 
     /// <summary>A body's cut of the pot, in whole units of its currency.</summary>
@@ -64,9 +69,10 @@ public sealed partial class WGClockOutSystem : EntitySystem
 
         var total = 0L;
         var roles = EntityQueryEnumerator<WGStationRoleComponent>();
-        while (roles.MoveNext(out _, out var role))
+        while (roles.MoveNext(out var uid, out var role))
         {
-            if (ent.Comp.Jobs.Contains(role.Job))
+            // A body left behind, dead or disconnected keeps its hours but no claim, or a respawned player would have two.
+            if (OnDuty(ent, uid))
                 total += role.DutySeconds;
         }
 
