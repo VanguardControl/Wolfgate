@@ -1231,15 +1231,7 @@
   name: cap gun
   suffix: Fake
   description: Looks almost like the real thing! Ages 8 and up.
-  components:
-  - type: RevolverAmmoProvider
-    whitelist:
-      tags:
-        - CartridgeCap
-        - SpeedLoaderCap
-        - Cartridge357_magnumFMJ
-        - SpeedLoader357_magnumFMJ
-    proto: Cartridge357_magnumAP
+  # WOLFGATE: takes and holds caps only, like the plain cap gun
 
 - type: entity
   parent: BaseItem
