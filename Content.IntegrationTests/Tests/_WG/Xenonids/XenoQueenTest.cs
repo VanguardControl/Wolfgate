@@ -116,7 +116,7 @@ public sealed class XenoQueenTest
     [Test]
     public async Task QueenGivesPsychicOrder()
     {
-        await using var pair = await PoolManager.GetServerClient();
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings { Connected = true, Dirty = true });
         var server = pair.Server;
         var entities = server.ResolveDependency<IEntityManager>();
         var hives = entities.System<SharedXenoHiveSystem>();
