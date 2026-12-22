@@ -389,7 +389,7 @@ public sealed partial class ActionUIController : UIController, IOnStateChanged<G
         if (_actions.Contains(actionId))
             return;
 
-        _actions.Add(actionId);
+        WgAddToBar(actionId); // WOLFGATE(ActionLayouts): a gained action goes to its saved place
     }
 
     private void OnActionRemoved(EntityUid actionId)
@@ -560,6 +560,7 @@ public sealed partial class ActionUIController : UIController, IOnStateChanged<G
         if (_actionsSystem == null)
             return;
 
+        var wgBefore = _actions.ToArray(); // WOLFGATE(ActionLayouts): to tell whether the player changed the order
         int position;
 
         if (actionId == null)
@@ -587,6 +588,9 @@ public sealed partial class ActionUIController : UIController, IOnStateChanged<G
 
         if (updateSlots)
             _container?.SetActionData(_actionsSystem, _actions.ToArray());
+
+        if (updateSlots) // WOLFGATE(ActionLayouts): saves the order after a button is taken off or filled in
+            WgBarRearranged(wgBefore);
     }
 
     private void DragAction()
@@ -597,6 +601,7 @@ public sealed partial class ActionUIController : UIController, IOnStateChanged<G
             return;
         }
 
+        var wgBefore = _actions.ToArray(); // WOLFGATE(ActionLayouts): to tell whether the player changed the order
         EntityUid? swapAction = null;
         var currentlyHovered = UIManager.MouseGetControl(_input.MouseScreenPosition);
         if (currentlyHovered is ActionButton button)
@@ -611,6 +616,7 @@ public sealed partial class ActionUIController : UIController, IOnStateChanged<G
         if (_actionsSystem != null)
             _container?.SetActionData(_actionsSystem, _actions.ToArray());
 
+        WgBarRearranged(wgBefore); // WOLFGATE(ActionLayouts): saves the order the player dragged
         _menuDragHelper.EndDrag();
     }
 
@@ -788,6 +794,7 @@ public sealed partial class ActionUIController : UIController, IOnStateChanged<G
         _window.ClearButton.OnPressed += OnClearPressed;
         _window.SearchBar.OnTextChanged += OnSearchChanged;
         _window.FilterButton.OnItemSelected += OnFilterSelected;
+        WgWatchWindow(_window); // WOLFGATE(ActionLayouts): the reset button
 
         if (ActionsBar == null)
         {
@@ -890,6 +897,8 @@ public sealed partial class ActionUIController : UIController, IOnStateChanged<G
             if (!_actions.Contains(action))
                 _actions.Add(action);
         }
+
+        WgOrderBar(); // WOLFGATE(ActionLayouts): the player's saved order for this body
     }
 
     /// <summary>

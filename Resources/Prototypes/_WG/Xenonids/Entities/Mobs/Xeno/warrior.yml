@@ -25,6 +25,8 @@
       0: Alive
       300: Critical
       375: Dead
+  - type: WGActionLayout
+    key: CMXenoWarrior
   - type: Xeno
     role: CMXenoWarrior
     actionIds:

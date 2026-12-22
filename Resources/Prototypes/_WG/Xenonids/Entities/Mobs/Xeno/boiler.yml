@@ -45,6 +45,8 @@
       0: Alive
       360: Critical
       460: Dead
+  - type: WGActionLayout
+    key: CMXenoBoiler
   - type: Xeno
     role: CMXenoBoiler
     actionIds:

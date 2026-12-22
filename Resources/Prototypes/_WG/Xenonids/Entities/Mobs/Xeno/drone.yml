@@ -35,6 +35,8 @@
     tailDamage:
       types:
         Piercing: 30
+  - type: WGActionLayout
+    key: CMXenoDrone
   - type: Xeno
     role: CMXenoDrone
     hudOffset: -0.1,0.15

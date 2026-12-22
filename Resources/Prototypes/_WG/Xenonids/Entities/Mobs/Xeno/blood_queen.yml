@@ -59,6 +59,8 @@
     tags:
     - DoorBumpOpener
     - FootstepSound
+  - type: WGActionLayout
+    key: CMXenoQueen
   - type: Xeno
     role: CMXenoQueen
     spawnAtLeaderPoint: false

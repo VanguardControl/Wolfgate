@@ -30,6 +30,8 @@
     tags:
     - DoorBumpOpener
     # WOLFGATE: cut RMCSynthGrabbable (synths)
+  - type: WGActionLayout
+    key: RMCXenoDespoiler
   - type: Xeno
     role: RMCXenoDespoiler
     actionIds:

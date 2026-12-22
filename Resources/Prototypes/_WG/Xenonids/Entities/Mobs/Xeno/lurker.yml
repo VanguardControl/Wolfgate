@@ -27,6 +27,8 @@
       0: Alive
       240: Critical
       315: Dead
+  - type: WGActionLayout
+    key: CMXenoLurker
   - type: Xeno
     role: CMXenoLurker
     actionIds:
@@ -140,6 +142,8 @@
     - RMCGuideRoleVampire
   - type: Sprite
     sprite: _WG/Xenonids/Mobs/Xenonids/Lurker/vampire_lurker.rsi
+  - type: WGActionLayout
+    key: CMXenoLurker
   - type: Xeno
     role: CMXenoLurker
     actionIds:

@@ -38,6 +38,8 @@
       0: Alive
       400: Critical
       500: Dead
+  - type: WGActionLayout
+    key: CMXenoRavager
   - type: Xeno
     role: CMXenoRavager
     actionIds:

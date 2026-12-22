@@ -23,6 +23,8 @@
       0: Alive
       450: Critical
       550: Dead
+  - type: WGActionLayout
+    key: CMXenoPraetorian
   - type: Xeno
     role: CMXenoPraetorian
     actionIds:

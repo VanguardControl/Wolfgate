@@ -27,6 +27,8 @@
       0: Alive
       350: Critical
       425: Dead
+  - type: WGActionLayout
+    key: CMXenoDefender
   - type: Xeno
     role: CMXenoDefender
     tier: 1

@@ -9,6 +9,9 @@ namespace Content.Shared._WG.Prototypes;
 /// <remarks>Entity renames go in Resources/migration.yml instead.</remarks>
 public static class WGLegacyPrototypeIds
 {
+    /// <summary>WGActionLayoutComponent.Key values stored in wolfgate_action_layout rows.</summary>
+    public static readonly IReadOnlyDictionary<string, string> ActionLayoutKeys = new Dictionary<string, string>();
+
     /// <summary>consentToggle ids stored in consent_toggle rows.</summary>
     public static readonly IReadOnlyDictionary<string, string> ConsentToggles = new Dictionary<string, string>
     {

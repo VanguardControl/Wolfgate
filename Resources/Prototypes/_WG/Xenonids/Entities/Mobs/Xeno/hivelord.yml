@@ -99,6 +99,8 @@
     - RMCGuideRoleHivelord
   - type: Sprite
     sprite: _WG/Xenonids/Mobs/Xenonids/Hivelord/hivelord.rsi
+  - type: WGActionLayout
+    key: CMXenoHivelord
   - type: Xeno
     role: CMXenoHivelord
     actionIds:
@@ -155,6 +157,8 @@
   - type: CanBuildThickFromConstructNode
   - type: Sprite
     sprite: _WG/Xenonids/Mobs/Xenonids/Hivelord/resin_whisperer_hivelord.rsi
+  - type: WGActionLayout
+    key: CMXenoHivelord
   - type: Xeno
     role: CMXenoHivelord
     actionIds:
@@ -215,6 +219,8 @@
     - RMCGuideRoleDesigner
   - type: Sprite
     sprite: _WG/Xenonids/Mobs/Xenonids/Hivelord/designer_hivelord.rsi
+  - type: WGActionLayout
+    key: CMXenoHivelord
   - type: Xeno
     role: CMXenoHivelord
     actionIds:

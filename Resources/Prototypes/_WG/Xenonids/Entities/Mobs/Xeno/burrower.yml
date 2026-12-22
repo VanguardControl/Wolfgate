@@ -31,6 +31,8 @@
       0: Alive
       270: Critical
       345: Dead
+  - type: WGActionLayout
+    key: CMXenoBurrower
   - type: Xeno
     role: CMXenoBurrower
     actionIds:

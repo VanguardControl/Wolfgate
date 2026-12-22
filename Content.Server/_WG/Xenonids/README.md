@@ -5,6 +5,8 @@ RMC-14's xenomorphs (`7fca80389a`), ported onto the RMCCore module. Xenos are pl
 castes, build in resin and talk to their hive with the radio prefix (`;` or `:`), which only hive members and ghosts
 hear. They keep Wolfgate's `Xeno` NPC faction and night vision. The spawn menu lists them under Xenonids.
 No caste can operate ship helms or gunnery consoles. Queens no longer have the Gut action.
+The action bar's order is saved per player and caste (module `ActionLayouts`). A new caste needs a `WGActionLayout`
+component with its role as the key.
 
 Hive construction, weed growth, planted eggs and deployable traps leave four tiles clear in every direction
 around each open cavern tile on both levels. SharedXenoWeedsSystem.BlocksCavernAccess checks the placement

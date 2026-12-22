@@ -26,6 +26,8 @@
       0: Alive
       475: Critical
       575: Dead
+  - type: WGActionLayout
+    key: CMXenoCrusher
   - type: Xeno
     role: CMXenoCrusher
     actionIds:

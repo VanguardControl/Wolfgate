@@ -26,6 +26,8 @@
     tags:
     - DoorBumpOpener
     # WOLFGATE: cut RMCSynthGrabbable (synths)
+  - type: WGActionLayout
+    key: CMXenoRunner
   - type: Xeno
     role: CMXenoRunner
     tier: 1

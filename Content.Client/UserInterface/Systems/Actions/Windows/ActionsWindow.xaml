@@ -1,6 +1,7 @@
 ﻿<windows:ActionsWindow
     xmlns="https://spacestation14.io"
     xmlns:windows="clr-namespace:Content.Client.UserInterface.Systems.Actions.Windows"
+    xmlns:wg="clr-namespace:Content.Client._WG.UserInterface.Controls"
     Name="ActionsList"
     HorizontalExpand="True"
     Title="{Loc ui-actionmenu-title}"
@@ -15,6 +16,8 @@
                       PlaceHolder="{Loc ui-actionmenu-search-bar-placeholder-text}"/>
         </BoxContainer>
         <Button Name="ClearButton" Access="Public" Text="{Loc ui-actionmenu-clear-button}"/>
+        <!-- WOLFGATE(ActionLayouts): forgets the saved bar order for this body; xmlns:wg above is for it -->
+        <wg:WGWarnButton Name="WgResetLayout" Access="Public" Visible="False" Text="{Loc wg-action-layout-reset}"/>
         <Label Name="FilterLabel" Access="Public"/>
         <ScrollContainer VerticalExpand="True" HorizontalExpand="True">
             <GridContainer Name="ResultsGrid" Access="Public" MaxGridWidth="300"/>

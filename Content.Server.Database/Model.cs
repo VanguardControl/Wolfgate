@@ -109,6 +109,7 @@ namespace Content.Server.Database
         public DbSet<WolfgateGuidebookVisit> WolfgateGuidebookVisit { get; set; } = null!;
         public DbSet<WolfgateGuidebookReport> WolfgateGuidebookReport { get; set; } = null!;
         // WOLFGATE END
+        public DbSet<WolfgateActionLayout> WolfgateActionLayout { get; set; } = null!; // WOLFGATE(ActionLayouts): players' action bar orders
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
@@ -817,6 +818,12 @@ namespace Content.Server.Database
 
             modelBuilder.Entity<WolfgateGuidebookReport>()
                 .HasIndex(r => new { r.PlayerUserId, r.Created });
+            // WOLFGATE END
+
+            // WOLFGATE(ActionLayouts) START: one row per player and layout key
+            modelBuilder.Entity<WolfgateActionLayout>()
+                .HasIndex(l => new { l.PlayerUserId, l.LayoutKey })
+                .IsUnique();
             // WOLFGATE END
         }
 
@@ -3240,6 +3247,27 @@ namespace Content.Server.Database
 
         /// <summary>Whether the player has seen and dismissed the reply.</summary>
         public bool ReplySeen { get; set; }
+    }
+    // WOLFGATE END
+
+    // WOLFGATE(ActionLayouts) START: the order a player keeps their action bar in, per kind of body
+    /// <summary>One player's action bar order for one layout key, such as a xenonid caste.</summary>
+    public class WolfgateActionLayout
+    {
+        [Key]
+        public int Id { get; set; }
+
+        public Guid PlayerUserId { get; set; }
+
+        /// <summary>WGActionLayoutComponent.Key of the bodies the order is for.</summary>
+        [Required, MaxLength(64)]
+        public string LayoutKey { get; set; } = "";
+
+        /// <summary>The action prototype IDs in order, as a JSON array.</summary>
+        [Required]
+        public string Data { get; set; } = "";
+
+        public DateTime Saved { get; set; }
     }
     // WOLFGATE END
 }

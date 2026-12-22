@@ -29,6 +29,8 @@
     thresholds:
       0: Alive
       100: Dead # TODO RMC14 gib on death
+  - type: WGActionLayout
+    key: CMXenoLesserDrone
   - type: Xeno
     role: CMXenoLesserDrone
     actionIds:

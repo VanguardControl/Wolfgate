@@ -22,6 +22,8 @@
       0: Alive
       325: Critical
       400: Dead
+  - type: WGActionLayout
+    key: CMXenoCarrier
   - type: Xeno
     role: CMXenoCarrier
     tier: 2

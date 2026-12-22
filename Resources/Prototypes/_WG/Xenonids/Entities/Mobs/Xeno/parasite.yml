@@ -28,6 +28,8 @@
     thresholds:
       0: Alive
       35: Dead # TODO RMC14 gib on death
+  - type: WGActionLayout
+    key: CMXenoParasite
   - type: Xeno
     role: CMXenoParasite
     actionIds:
