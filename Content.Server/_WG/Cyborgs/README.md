@@ -56,6 +56,9 @@ It also covers player AI cores; see **Station AI** below.
 cell-paid refill, `BorgPowerTest` the drinker lookup, `BorgShipPurchaseTest` a cyborg buying a ship with its card,
 `BorgShipAccessTest` a crew door admitting it, and `BorgRadioKeysTest` the lock-gated key slots and channels, and an AI's return.
 
+- **Hat** (`hats.yml`): the cyborg jobs have a Loadout button with one optional group, `WGBorgHat`, holding the free
+  looks-only hats of the shared `ContractorHead` list. `StationSpawningSystem.EquipBorgHat` puts the pick in the
+  chassis's head slot at spawn; picking a cyborg type later keeps it. `BorgHatTest` covers it.
 - **Cyborg description**: a character has a second description, set from the button under its headshot in the
   character editor, that shows on examine while it plays a cyborg. A job cyborg spawns as its chassis, so the stock
   spawn path never gives it the character's description; `WGBorgDescriptionSystem` puts the cyborg description on
