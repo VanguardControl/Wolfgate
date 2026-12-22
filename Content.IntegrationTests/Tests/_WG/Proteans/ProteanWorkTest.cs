@@ -237,7 +237,7 @@ public sealed class ProteanWorkTest
         EntityUid host = default;
 
         string?[] Granted() => actions.GetActions(mob).Select(a => entMan.GetComponent<MetaDataComponent>(a.Id).EntityPrototype?.ID)
-            .Where(id => mob.Comp.Actions.Any(own => own.Id == id)).ToArray();
+            .Where(id => mob.Comp!.Actions.Any(own => own.Id == id)).ToArray();
 
         await server.WaitPost(() =>
         {
@@ -248,7 +248,7 @@ public sealed class ProteanWorkTest
         await pair.RunTicksSync(5);
         await server.WaitAssertion(() =>
         {
-            Assert.That(Granted(), Has.Length.EqualTo(mob.Comp.Actions.Count), "each action once, unworn");
+            Assert.That(Granted(), Has.Length.EqualTo(mob.Comp!.Actions.Count), "each action once, unworn");
             Assert.That(entMan.System<WGProteanWornSystem>().TryWear(mob, host));
             nanomass.SetMass(mob.Owner, 100f);
             Assert.That(Granted(), Has.Length.EqualTo(mob.Comp.Actions.Count), "each action once, worn");
