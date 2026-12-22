@@ -57,6 +57,11 @@ public sealed partial class ShuttleConsoleWindow
     public event Action<bool>? ShipCollisionAlertRequested;
 
     /// <summary>
+    /// The pilot set how fast the ship may turn, in degrees a second, or null for no limit.
+    /// </summary>
+    public event Action<float?>? ShipTurnLimitRequested;
+
+    /// <summary>
     /// The pilot picked a hull camera view, zoom or low-light setting.
     /// </summary>
     public event Action<ShuttleCameraView, float, bool>? ShipCameraRequested;
@@ -70,6 +75,7 @@ public sealed partial class ShuttleConsoleWindow
     private void WgInitialize()
     {
         NavContainer.WgEnableWaypoints();
+        NavContainer.WgTurnLimit.LimitChanged += limit => ShipTurnLimitRequested?.Invoke(limit);
         ShipContainer.CodeRequested += code => ShipCodeRequested?.Invoke(code);
         ShipContainer.GeneralQuartersRequested += active => ShipGeneralQuartersRequested?.Invoke(active);
         ShipContainer.DistressRequested += active => ShipDistressRequested?.Invoke(active);

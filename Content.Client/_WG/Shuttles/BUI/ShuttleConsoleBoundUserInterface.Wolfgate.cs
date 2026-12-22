@@ -25,6 +25,7 @@ public sealed partial class ShuttleConsoleBoundUserInterface
         _window.ShipPlaylistRequested += (action, id) => SendMessage(new ShipPaPlaylistRequestMessage(action, id));
         _window.ShipVolumeRequested += volume => SendMessage(new ShipPaVolumeRequestMessage(volume));
         _window.ShipCollisionAlertRequested += enabled => SendMessage(new CollisionWarningToggleMessage(enabled));
+        _window.ShipTurnLimitRequested += limit => SendMessage(new WGSetTurnLimitMessage(limit));
         // WOLFGATE(Cockpit): preserve camera requests in the same input order as cockpit entry and exit.
         _window.ShipCameraRequested += (view, zoom, lowLight) => SendPredictedMessage(new ShuttleCameraSetMessage(view, zoom, lowLight));
     }

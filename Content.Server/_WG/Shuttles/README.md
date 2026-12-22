@@ -52,6 +52,11 @@ in the client cvars `wg.radar_show_iff`, `wg.radar_show_iff_detailed` and `wg.ra
 `ShuttleNavControl.Settings.cs`. Docks always show on player radars. The
 rotation and anchor modes still start from each console's own defaults.
 
+The helm takes a turn rate limit beside its speed limit, in degrees a second. It sits on the grid
+(`WGTurnLimitComponent`), so every helm aboard shows it, and `MoverController.TurnLimit.cs` cuts the turning torque of any
+input to it: a pilot, several pilots, the facing key or the autopilot. A ship knocked past the limit slows to it with its own
+thrust when it next turns. The limit is not saved with the ship.
+
 Autopilot arrival, cancellation and manual takeover use the supplied disengagement cue credited to gandalf.
 The mono import supports positional audio and plays at -7 dB; other console and navigation cues retain their sounds.
 

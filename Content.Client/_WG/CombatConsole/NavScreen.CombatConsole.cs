@@ -78,7 +78,9 @@ public sealed partial class NavScreen
         instruments.SeparationOverride = WgPanelGap;
         var telemetry = Panel("wg-console-telemetry", instruments, padding: WgPanelPadding, gap: 2);
         MaximumShuttleSpeedBox.Margin = IffSearchBox.Margin = MaximumIFFDistanceBox.Margin = new Thickness(0);
-        var motionControls = Column(DampenerModeButtons, MaximumShuttleSpeedBox, WgOrbitButton);
+        // The two limits share one line, so the bank keeps its height.
+        ((Label) MaximumShuttleSpeedBox.GetChild(0)).Text = Loc.GetString("wg-cockpit-speed-limit");
+        var motionControls = Column(DampenerModeButtons, Row(MaximumShuttleSpeedBox, WgTurnLimit), WgOrbitButton);
         motionControls.SeparationOverride = WgPanelGap;
         var motion = Panel("wg-console-motion", motionControls, padding: WgPanelPadding, gap: 2);
         var gyro = Panel("wg-console-bearing", new WGHeadingInstrument(() =>
