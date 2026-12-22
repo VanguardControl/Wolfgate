@@ -14,6 +14,7 @@ using Content.Shared.FixedPoint;
 using Content.Shared.Gravity;
 using Content.Shared.Hands.EntitySystems;
 using Content.Shared.Humanoid.Prototypes;
+using Content.Shared.Inventory;
 using Content.Shared.MouseRotator;
 using Content.Shared.Movement.Components;
 using Content.Shared.Standing;
@@ -229,7 +230,7 @@ public sealed class WGMeleeCombatTest
     }
 
     [Test]
-    public async Task OniHoldOutInsteadOfHittingHarder()
+    public async Task OniHoldOutAndHitATenthHarder()
     {
         await using var pair = await PoolManager.GetServerClient();
         var rig = await Setup(pair, defender: "MobOni");
@@ -244,7 +245,8 @@ public sealed class WGMeleeCombatTest
                 "Fighting unarmed doesn't apply the body's numbers twice.");
             Assert.That(rig.Entities.GetComponent<StaminaComponent>(rig.Defender).CritThreshold,
                 Is.GreaterThan(rig.Entities.GetComponent<StaminaComponent>(rig.Attacker).CritThreshold), "An oni has the deeper pool.");
-            Assert.That(rig.Entities.HasComponent<BonusMeleeDamageComponent>(rig.Defender), Is.False, "An oni hits no harder.");
+            Assert.That(rig.Entities.GetComponent<BonusMeleeDamageComponent>(rig.Defender).DamageModifierSet?.Coefficients["Slash"],
+                Is.EqualTo(1.1f).Within(0.001f), "An oni hits a tenth harder.");
         });
 
         await pair.CleanReturnAsync();
@@ -1435,10 +1437,12 @@ public sealed class WGMeleeCombatTest
             var hands = rig.Entities.System<SharedHandsSystem>();
             var damageable = rig.Entities.System<DamageableSystem>();
 
-            FixedPoint2 Soaked(string shieldId)
+            FixedPoint2 Soaked(string shieldId, bool worn = false)
             {
                 var shield = rig.Entities.Spawn(shieldId, rig.Coords);
                 Assert.That(hands.TryPickup(rig.Defender, shield, checkActionBlocker: false, animate: false));
+                if (worn)
+                    Assert.That(rig.Entities.System<InventorySystem>().TryEquip(rig.Defender, shield, "back", force: true), "A shield can be worn on the back.");
                 var damage = new DamageSpecifier();
                 damage.DamageDict["Blunt"] = FixedPoint2.New(10);
                 damageable.TryChangeDamage(rig.Defender, damage, origin: rig.Attacker);
@@ -1449,6 +1453,7 @@ public sealed class WGMeleeCombatTest
 
             Assert.That(Soaked("RiotShield"), Is.EqualTo(FixedPoint2.Zero), "A lowered riot shield takes no share of a blow.");
             Assert.That(Soaked("HeavyBallisticShield"), Is.GreaterThan(FixedPoint2.Zero), "The heavy ballistic shield still blocks lowered.");
+            Assert.That(Soaked("HeavyBallisticShield", worn: true), Is.EqualTo(FixedPoint2.Zero), "A shield worn on the back takes no share of a blow.");
         });
 
         await pair.CleanReturnAsync();
