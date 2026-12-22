@@ -709,6 +709,7 @@ public partial class ShuttleNavControl : BaseShuttleControl // Mono
         DrawWgLatticePhantoms(handle, worldToView, xform.MapUid); // WOLFGATE(Lattice): radar contacts only this player sees.
         DrawWgLatticeHex(handle, worldToView, xform.MapUid); // WOLFGATE(Lattice): the hex field's beams and the anchors' wards.
         DrawWgWaypoints(handle, worldToView, xform.MapUid); // WOLFGATE(Waypoints): the crew's marked positions.
+        DrawWgQuickSignals(handle, worldToView, xform.MapUid); // WOLFGATE(QuickSignals): locating signals this player received.
 
         // Frontier Corvax: north line drawing
         DrawNorthLine(handle, worldRot);
@@ -1003,7 +1004,7 @@ public partial class ShuttleNavControl : BaseShuttleControl // Mono
                     // Distant stations that are not player controlled ships
                     var isDistantPOI = iff != null || (iff == null || (iff.Flags & IFFFlags.IsPlayerShuttle) == 0x0);
 
-                    var distance = Vector2.Distance(gridMapPos, mapPos.Position);
+                    var distance = Vector2.Distance(gridMapPos, WgOwnPosition); // WOLFGATE(RadarLabels): from the ship, was the middle of the view
 
                     // WOLFGATE(RadarLabels) START: only contacts on the scope get a tag; one pinned to the rim keeps just its blip unless hovered
                     // if (!isOutsideRadarCircle || isDistantPOI || isMouseOver)

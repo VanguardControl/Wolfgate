@@ -11,6 +11,7 @@ using Content.Shared.Storage;
 using Content.Shared.Whitelist;
 using Robust.Shared.Containers;
 using Robust.Shared.Prototypes;
+using Robust.Shared.Timing;
 
 namespace Content.Shared._WG.SafetyDepositBox;
 
@@ -18,7 +19,7 @@ namespace Content.Shared._WG.SafetyDepositBox;
 /// Keeps refused items out of a safety deposit box, restricted items and reagents unless its allow list lets them in,
 /// and what its limits count to no more than they allow across the whole box.
 /// </summary>
-public sealed class SafetyDepositAllowListSystem : EntitySystem
+public sealed partial class SafetyDepositAllowListSystem : EntitySystem
 {
     [Dependency] private EntityWhitelistSystem _whitelist = default!;
     [Dependency] private SharedSolutionContainerSystem _solutions = default!;
@@ -26,6 +27,7 @@ public sealed class SafetyDepositAllowListSystem : EntitySystem
     [Dependency] private SharedItemSystem _item = default!;
     [Dependency] private IPrototypeManager _prototype = default!;
     [Dependency] private IComponentFactory _factory = default!;
+    [Dependency] private IGameTiming _timing = default!;
 
     public override void Initialize()
     {
@@ -35,7 +37,8 @@ public sealed class SafetyDepositAllowListSystem : EntitySystem
 
     private void OnInsertAttempt(Entity<SafetyDepositAllowListComponent> ent, ref ContainerIsInsertingAttemptEvent args)
     {
-        if (args.Cancelled || args.Container.ID != StorageComponent.ContainerId)
+        // What the server put in stays in: while its state is applied, the box's contents may only be half there.
+        if (args.Cancelled || args.Container.ID != StorageComponent.ContainerId || _timing.ApplyingState)
             return;
 
         // A stack merging into one already stored skips this, so limits on stacks hold for certain only on deposit.

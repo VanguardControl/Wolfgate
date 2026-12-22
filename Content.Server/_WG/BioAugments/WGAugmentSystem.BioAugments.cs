@@ -150,10 +150,10 @@ public sealed partial class WGAugmentSystem
         _ = Save(account.Session, account.Slot, account.Profile.WithBioAugments(state, bank));
 
     /// <summary>Keep the database result separate from the subsequent display update.</summary>
-    internal Task<bool> CreditGoo(BioAccount account, int amount) =>
-        _preferences.TryCreditGoo(account.Session.UserId, account.Slot, account.Profile, amount);
+    internal Task<bool> ChangeChemicalBalance(BioAccount account, WGBankedChemical chemical, int delta) =>
+        _preferences.TryChangeChemicalBalance(account.Session.UserId, account.Slot, account.Profile, chemical, delta);
 
-    internal void RefreshGoo(BioAccount account) => _preferences.ResendPreferences(account.Session.UserId);
+    internal void RefreshChemicals(BioAccount account) => _preferences.ResendPreferences(account.Session.UserId);
 
     /// <summary>Reject mixed orders before any hardware can be sold, installed or paid for.</summary>
     internal bool TrySettleBio(NetUserId user, int slot, ref HumanoidCharacterProfile sent,
@@ -161,23 +161,25 @@ public sealed partial class WGAugmentSystem
     {
         var state = stored?.BioAugments ?? "";
         var bank = stored?.BankedGoo ?? 0;
+        var ichor = stored?.BankedIchor ?? 0;
         var pending = sent.BioOrder.Count > 0;
         if (state.Length == 0 && !pending)
         {
-            sent = sent.WithBioAugments("", bank);
+            sent = sent.WithBioAugments("", bank, ichor);
             return true;
         }
 
-        if (stored == null || sent.BioAugments != state || sent.BankedGoo != bank
+        if (stored == null || sent.BioAugments != state || !WGBankedChemical.SameBalances(sent, stored)
             || WGBioOrder.HasCyberware(sent, _proto) || stored.AugmentUnlocks.Count > 0
             || pending && (_played.GetValueOrDefault(user)?.Slot == slot || _asleep.GetValueOrDefault(user)?.Slot == slot))
             return false;
 
         var order = WGBioOrder.Quote(sent, _proto);
-        if (order == null || order.GooCost > bank || order.Credits > sent.BankBalance)
+        if (order == null || !order.CoversChemicals(stored) || order.Credits > sent.BankBalance)
             return false;
 
-        sent = sent.WithBioAugments(order.Reserve.PackDna(), bank - order.GooCost)
+        sent = sent.WithBioAugments(order.Reserve.PackDna(), bank - order.GooCost,
+                ichor - order.IchorCost)
             .WithBankBalance(sent.BankBalance - order.Credits);
         return true;
     }

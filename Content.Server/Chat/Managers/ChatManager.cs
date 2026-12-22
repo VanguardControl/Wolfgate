@@ -210,7 +210,7 @@ internal sealed partial class ChatManager : IChatManager
         var clients = _adminManager.ActiveAdmins.Where(p => _adminManager.HasAdminFlag(p, AdminFlags.Adminchat)).Select(p => p.Channel);
         // var clients = _adminManager.ActiveAdmins.Select(p => p.Channel);
         // WOLFGATE END
-        var wrappedMessage = Loc.GetString("chat-manager-send-hook-admin-wrap-message", ("senderName", sender), ("message", FormattedMessage.EscapeText(message)));
+        var wrappedMessage = Loc.GetString("chat-manager-send-hook-admin-wrap-message", ("senderName", sender), ("message", Content.Server._WG.AHelpTickets.AHelpTicketNumberLinks.Link(FormattedMessage.EscapeText(message)))); // WOLFGATE(AHelpTickets): a #12 from Discord admin chat links too
 
         ChatMessageToMany(ChatChannel.AdminChat, message, wrappedMessage, source: EntityUid.Invalid, hideChat: false, recordReplay: false, clients);
         _adminLogger.Add(LogType.Chat, LogImpact.Low, $"Hook admin from {sender}: {message}");
@@ -274,6 +274,8 @@ internal sealed partial class ChatManager : IChatManager
             return;
         }
 
+        using var wgMentions = WgBeginMentions(player, message); // WOLFGATE(StaffMentions): staff pings in OOC, admin and event chat
+
         switch (type)
         {
             case OOCChatType.OOC:
@@ -285,6 +287,11 @@ internal sealed partial class ChatManager : IChatManager
             // WOLFGATE(EventStaff) START: event staff chat
             case OOCChatType.Event:
                 SendEventChat(player, message);
+                break;
+            // WOLFGATE END
+            // WOLFGATE(Mentors) START: mentor chat
+            case OOCChatType.Mentor:
+                SendMentorChat(player, message);
                 break;
             // WOLFGATE END
         }
@@ -322,6 +329,7 @@ internal sealed partial class ChatManager : IChatManager
         {
             wrappedMessage = Loc.GetString("chat-manager-send-ooc-patron-wrap-message", ("patronColor", patronColor),("playerName", player.Name), ("message", FormattedMessage.EscapeText(message)));
         }
+        wrappedMessage = Content.Server._WG.Mentors.MentorChatTag.Apply(_entityManager.System<Content.Server._WG.Mentors.WGMentorSystem>(), player, player.Name, wrappedMessage); // WOLFGATE(Mentors): mentor tag on OOC
 
         //TODO: player.Name color, this will need to change the structure of the MsgChatMessage
         ChatMessageToAll(ChatChannel.OOC, message, wrappedMessage, EntityUid.Invalid, hideChat: false, recordReplay: true, colorOverride: colorOverride, author: player.UserId);
@@ -343,7 +351,7 @@ internal sealed partial class ChatManager : IChatManager
         // WOLFGATE END
         var wrappedMessage = Loc.GetString("chat-manager-send-admin-chat-wrap-message",
                                         ("adminChannelName", Loc.GetString("chat-manager-admin-channel-name")),
-                                        ("playerName", player.Name), ("message", FormattedMessage.EscapeText(message)));
+                                        ("playerName", player.Name), ("message", Content.Server._WG.AHelpTickets.AHelpTicketNumberLinks.Link(FormattedMessage.EscapeText(message)))); // WOLFGATE(AHelpTickets): a typed #12 opens ticket 12 for staff
 
         foreach (var client in clients)
         {
@@ -374,7 +382,7 @@ internal sealed partial class ChatManager : IChatManager
         user?.AddEntity(netSource);
 
         var msg = new ChatMessage(channel, message, wrappedMessage, netSource, user?.Key, hideChat, colorOverride, audioPath, audioVolume);
-        _netManager.ServerSendMessage(new MsgChatMessage() { Message = msg }, client);
+        _netManager.ServerSendMessage(new MsgChatMessage() { Message = WgForRecipient(msg, client) }, client); // WOLFGATE(StaffMentions): a pinged player gets their own copy
 
         if (!recordReplay)
             return;
@@ -396,6 +404,7 @@ internal sealed partial class ChatManager : IChatManager
         user?.AddEntity(netSource);
 
         var msg = new ChatMessage(channel, message, wrappedMessage, netSource, user?.Key, hideChat, colorOverride, audioPath, audioVolume);
+        clients = WgSendMentioned(msg, clients); // WOLFGATE(StaffMentions): pinged players get their own copies
         _netManager.ServerSendToMany(new MsgChatMessage() { Message = msg }, clients);
 
         if (!recordReplay)
@@ -430,7 +439,10 @@ internal sealed partial class ChatManager : IChatManager
         user?.AddEntity(netSource);
 
         var msg = new ChatMessage(channel, message, wrappedMessage, netSource, user?.Key, hideChat, colorOverride, audioPath, audioVolume);
-        _netManager.ServerSendToAll(new MsgChatMessage() { Message = msg });
+        // WOLFGATE(StaffMentions) START: pinged players get their own copies
+        // _netManager.ServerSendToAll(new MsgChatMessage() { Message = msg });
+        WgSendToAll(msg);
+        // WOLFGATE END
 
         if (!recordReplay)
             return;
@@ -472,4 +484,5 @@ public enum OOCChatType : byte
     OOC,
     Admin,
     Event, // WOLFGATE(EventStaff): event staff chat
+    Mentor, // WOLFGATE(Mentors): mentor chat
 }

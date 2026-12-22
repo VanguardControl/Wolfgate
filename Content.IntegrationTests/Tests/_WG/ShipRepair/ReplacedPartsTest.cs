@@ -4,10 +4,12 @@ using System.Numerics;
 using Content.IntegrationTests.Pair;
 using Content.Server._Mono.ShipRepair;
 using Content.Server._WG.Drydock;
+using Content.Server.Atmos.EntitySystems;
 using Content.Shared._Crescent.Hardpoints;
 using Content.Shared._Mono.ShipRepair.Components;
 using Content.Shared._WG.Drydock;
 using Content.Shared._WG.ShipRepair;
+using Content.Shared.Atmos.Components;
 using Robust.Shared.GameObjects;
 using Robust.Shared.Map;
 using Robust.Shared.Map.Components;
@@ -187,6 +189,78 @@ public sealed class ReplacedPartsTest
 
             em.DeleteEntity(machine);
             Assert.That(Rebuilds(pair, grid), Is.EqualTo(new[] { proto }), "Precondition: the ship's repair snapshot has the machine.");
+        });
+
+        await pair.CleanReturnAsync();
+    }
+
+    /// <summary>Fixed parts that ships are mapped with and that used to be left out of the repair snapshot.</summary>
+    private static readonly string[] FixedParts =
+    {
+        "WGTractorBeamEmitter", "WGTractorBeamEmitterSmall", "WGComputerTractorBeam", "MachineSalvageRadar",
+        "SinkEmpty", "Sink", "SinkWide", "WGShower", "FloorDrain", "AirSensor", "FireAlarm", "CrewMonitoringServer",
+        "ComputerIFF", "ComputerTabletopIFF", "NuclearReactorMonitor", "GasTurbineMonitor", "Stairs", "StairStageDark",
+    };
+
+    /// <summary>
+    /// Destroyed tractor beams, salvage radars, sinks and other fixed parts are rebuilt (reports 2212, 2213, 2254 and 2402).
+    /// </summary>
+    [Test]
+    public async Task FixedPartsAreRebuilt()
+    {
+        await using var pair = await PoolManager.GetServerClient();
+        var server = pair.Server;
+        var em = server.EntMan;
+        var map = await pair.CreateTestMap();
+        EntityUid grid = map.Grid;
+
+        await server.WaitAssertion(() =>
+        {
+            SetFloor(pair, grid, 6);
+            var sink = em.SpawnAttachedTo("SinkEmpty", new EntityCoordinates(grid, 5.5f, 5.5f));
+            Assert.That(em.GetComponent<TransformComponent>(sink).Anchored, Is.True, "A sink has to spawn anchored: the snapshot skips loose parts.");
+            em.DeleteEntity(sink);
+
+            var parts = FixedParts.Select((proto, i) => Spawn(pair, grid, proto, new Vector2i(i % 6, i / 6))).ToArray();
+            server.System<ShipRepairSystem>().GenerateRepairData(grid);
+            foreach (var uid in parts)
+                em.DeleteEntity(uid);
+
+            Assert.That(Rebuilds(pair, grid), Is.EquivalentTo(FixedParts));
+        });
+
+        await pair.CleanReturnAsync();
+    }
+
+    /// <summary>A rebuilt vent goes back on the pipe layer the ship was mapped with (report 2574).</summary>
+    [Test]
+    public async Task RebuiltVentKeepsItsPipeLayer()
+    {
+        await using var pair = await PoolManager.GetServerClient();
+        var server = pair.Server;
+        var em = server.EntMan;
+        var map = await pair.CreateTestMap();
+        EntityUid grid = map.Grid;
+
+        await server.WaitAssertion(() =>
+        {
+            SetFloor(pair, grid, 6);
+            var vent = Spawn(pair, grid, "GasVentPump", UnderLeft);
+            server.System<AtmosPipeLayersSystem>().SetPipeLayer((vent, em.GetComponent<AtmosPipeLayersComponent>(vent)), AtmosPipeLayer.Secondary);
+            server.System<ShipRepairSystem>().GenerateRepairData(grid);
+            em.DeleteEntity(vent);
+
+            var drydock = server.System<WGDrydockSystem>();
+            var items = drydock.BuildRepairItems(grid, new WGDrydockConsoleComponent { Berth = "T" })
+                .Where(i => i.Kind == WGDrydockWorkKind.Entity)
+                .ToArray();
+            Assert.That(items, Has.Length.EqualTo(1), "Precondition: the vent is listed for a rebuild.");
+            drydock.ApplyItem(grid, items[0]);
+
+            var spec = em.GetComponent<ShipRepairDataComponent>(grid).Chunks.Values.SelectMany(chunk => chunk.Entities.Values).Single();
+            var rebuilt = em.GetEntity(spec.OriginalEntity!.Value);
+            Assert.That(em.GetComponent<AtmosPipeLayersComponent>(rebuilt).CurrentPipeLayer, Is.EqualTo(AtmosPipeLayer.Secondary),
+                "The rebuilt vent came back on another pipe layer.");
         });
 
         await pair.CleanReturnAsync();

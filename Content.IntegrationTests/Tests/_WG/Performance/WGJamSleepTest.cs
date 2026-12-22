@@ -26,6 +26,7 @@ public sealed class WGJamSleepTest
         var map = await pair.CreateTestMap();
         var grid = map.Grid.Owner;
         var seconds = server.CfgMan.GetCVar(WGJamSleepCVars.Seconds);
+        var range = server.CfgMan.GetCVar(WGFarItemSleepCVars.Range);
         EntityUid jammed = default;
         EntityUid drifting = default;
 
@@ -34,17 +35,19 @@ public sealed class WGJamSleepTest
             await server.WaitPost(() =>
             {
                 server.CfgMan.SetCVar(WGJamSleepCVars.Seconds, 0f);
+                // No player is near the drifting item, which would stop it by itself.
+                server.CfgMan.SetCVar(WGFarItemSleepCVars.Range, 0f);
                 var maps = server.System<SharedMapSystem>();
                 for (var x = 0; x < 5; x++)
                 for (var y = 0; y < 5; y++)
                 {
                     maps.SetTile(grid, map.Grid.Comp, new Vector2i(x, y), map.Tile.Tile);
-                    em.SpawnEntity("WallSolid", new EntityCoordinates(grid, x + 0.5f, y + 0.5f));
+                    em.SpawnAttachedTo("WallSolid", new EntityCoordinates(grid, x + 0.5f, y + 0.5f));
                 }
 
-                jammed = em.SpawnEntity(Item, new EntityCoordinates(grid, 2.6f, 2.7f));
+                jammed = em.SpawnAttachedTo(Item, new EntityCoordinates(grid, 2.6f, 2.7f));
                 physics.WakeBody(jammed);
-                drifting = em.SpawnEntity(Item, new MapCoordinates(500f, 500f, map.MapId));
+                drifting = em.Spawn(Item, new MapCoordinates(500f, 500f, map.MapId));
                 physics.SetLinearDamping(drifting, em.GetComponent<PhysicsComponent>(drifting), 0f);
                 physics.SetLinearVelocity(drifting, new Vector2(3f, 0f));
             });
@@ -76,7 +79,11 @@ public sealed class WGJamSleepTest
         }
         finally
         {
-            await server.WaitPost(() => server.CfgMan.SetCVar(WGJamSleepCVars.Seconds, seconds));
+            await server.WaitPost(() =>
+            {
+                server.CfgMan.SetCVar(WGJamSleepCVars.Seconds, seconds);
+                server.CfgMan.SetCVar(WGFarItemSleepCVars.Range, range);
+            });
         }
 
         await pair.CleanReturnAsync();
@@ -102,10 +109,10 @@ public sealed class WGJamSleepTest
             for (var y = 0; y < 5; y++)
             {
                 maps.SetTile(grid, map.Grid.Comp, new Vector2i(x, y), map.Tile.Tile);
-                em.SpawnEntity("WallSolid", new EntityCoordinates(grid, x + 0.5f, y + 0.5f));
+                em.SpawnAttachedTo("WallSolid", new EntityCoordinates(grid, x + 0.5f, y + 0.5f));
             }
 
-            item = em.SpawnEntity(Item, new EntityCoordinates(grid, 2.6f, 2.7f));
+            item = em.SpawnAttachedTo(Item, new EntityCoordinates(grid, 2.6f, 2.7f));
         });
 
         // Shoved back and forth every tick, past the 10 seconds it must jitter for and the 5 between checks.

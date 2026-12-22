@@ -124,6 +124,9 @@ namespace Content.Server.Preferences.Managers
         public async Task SetProfile(NetUserId userId, int slot, ICharacterProfile profile,
             bool authoritative = true) // Mono
         {
+            // WOLFGATE(VgContracts) START: serialize character edits with a pending contract payment
+            await WaitForViperPayment(userId);
+            // WOLFGATE END
             if (!_cachedPlayerPrefs.TryGetValue(userId, out var prefsData) || !prefsData.PrefsLoaded)
             {
                 _sawmill.Error($"Tried to modify user {userId} preferences before they loaded.");
@@ -174,6 +177,7 @@ namespace Content.Server.Preferences.Managers
             }
             // WOLFGATE END
 
+            var wgUndoRename = _entityManager.System<Content.Server._WG.Contracts.WGContractSystem>().ProfileSaved(userId, slot, curPrefs.Characters, profile); // WOLFGATE(Contracts): standing and stories follow a renamed character
             var profiles = new Dictionary<int, ICharacterProfile>(curPrefs.Characters)
 
             {
@@ -193,17 +197,48 @@ namespace Content.Server.Preferences.Managers
 
             if (ShouldStorePrefs(session.Channel.AuthType))
             {
-                // WOLFGATE(BioAugments) START: serialize a concurrent save behind the pending goo credit
-                if (_gooWrites.TryGetValue((userId, slot), out var deposit))
+                // WOLFGATE(BioAugments) START: serialize a concurrent save behind the pending chemical transfer
+                if (_chemicalWrites.TryGetValue((userId, slot), out var transfer))
                 {
-                    await deposit.Task;
+                    await transfer.Task;
                     if (prefsData.Prefs?.Characters.GetValueOrDefault(slot) is not { } latest)
                         return;
 
                     profile = latest;
                 }
                 // WOLFGATE END
-                await _db.SaveCharacterSlotAsync(userId, profile, slot);
+                // WOLFGATE(Contracts) START: a failed save moves the contract record back to the name the slot keeps
+                // await _db.SaveCharacterSlotAsync(userId, profile, slot);
+                try
+                {
+                    await _db.SaveCharacterSlotAsync(userId, profile, slot);
+                }
+                catch
+                {
+                    // The cached slot goes back too, or a later save of it would store the new name away from its record.
+                    if (wgUndoRename != null && profile.Name == profiles[slot].Name
+                        && prefsData.Prefs is { } wgPrefs && wgPrefs.Characters.GetValueOrDefault(slot) == profile)
+                    {
+                        var previous = curPrefs.Characters[slot];
+                        // A chemical transfer, in or out, already committed independently of the rename: keep its balances.
+                        if (transfer != null && previous is HumanoidCharacterProfile oldSlot && profile is HumanoidCharacterProfile saved)
+                        {
+                            foreach (var chemical in Content.Shared._WG.BioAugments.WGBankedChemical.All)
+                            {
+                                if (chemical.Balance(saved) != chemical.Balance(oldSlot))
+                                    oldSlot = chemical.WithBalance(oldSlot, chemical.Balance(saved));
+                            }
+
+                            previous = oldSlot;
+                        }
+
+                        var wgSlots = new Dictionary<int, ICharacterProfile>(wgPrefs.Characters) { [slot] = previous };
+                        prefsData.Prefs = new PlayerPreferences(wgSlots, wgPrefs.SelectedCharacterIndex, wgPrefs.AdminOOCColor);
+                        wgUndoRename();
+                    }
+                    throw;
+                }
+                // WOLFGATE END
             }
 
             // WOLFGATE(Augments): the creator shows the balance, unlocks and dropped augments the save left
@@ -226,6 +261,11 @@ namespace Content.Server.Preferences.Managers
             {
                 return;
             }
+
+            // WOLFGATE(VgContracts) START: a live contract stays with its original profile slot
+            if (_entityManager.System<Content.Server._WG.VgContracts.WGVgContractSystem>().UsesSlot(userId, slot))
+                return;
+            // WOLFGATE END
 
             var curPrefs = prefsData.Prefs!;
 
@@ -254,9 +294,14 @@ namespace Content.Server.Preferences.Managers
 
             prefsData.Prefs = new PlayerPreferences(arr, nextSlot ?? curPrefs.SelectedCharacterIndex, curPrefs.AdminOOCColor);
             _entityManager.System<WGFactionLockSystem>().ForgetSlot(userId, slot); // WOLFGATE(FactionLock): the deleted character's lock goes with it
+            var wgUndoDelete = _entityManager.System<Content.Server._WG.Contracts.WGContractSystem>().CharacterDeleted(userId, slot, curPrefs.Characters); // WOLFGATE(Contracts): a deleted character's record is set aside, not inherited by a namesake
 
             if (ShouldStorePrefs(message.MsgChannel.AuthType))
             {
+                // WOLFGATE(Contracts) START: a failed deletion moves the contract record back to the character still saved
+                try
+                {
+                // WOLFGATE END
                 if (nextSlot != null)
                 {
                     await _db.DeleteSlotAndSetSelectedIndex(userId, slot, nextSlot.Value);
@@ -265,6 +310,22 @@ namespace Content.Server.Preferences.Managers
                 {
                     await _db.SaveCharacterSlotAsync(userId, null, slot);
                 }
+                // WOLFGATE(Contracts) START: a failed deletion moves the contract record back to the character still saved
+                }
+                catch
+                {
+                    // The cache goes back to what is still stored, slot and selection, or a namesake made before
+                    // reconnecting would inherit the record and the player would spawn as the next slot.
+                    if (prefsData.Prefs is { } wgPrefs && !wgPrefs.Characters.ContainsKey(slot))
+                    {
+                        var wgSlots = new Dictionary<int, ICharacterProfile>(wgPrefs.Characters) { [slot] = curPrefs.Characters[slot] };
+                        prefsData.Prefs = new PlayerPreferences(wgSlots, curPrefs.SelectedCharacterIndex, wgPrefs.AdminOOCColor);
+                    }
+
+                    wgUndoDelete?.Invoke();
+                    throw;
+                }
+                // WOLFGATE END
             }
         }
 
@@ -294,6 +355,8 @@ namespace Content.Server.Preferences.Managers
 
                 async Task LoadPrefs()
                 {
+                    await WaitForViperPayment(session.UserId); // WOLFGATE(VgContracts): load a returning crew member after their payment
+                    await WaitForChemicalWrites(session.UserId, cancel); // WOLFGATE(BioAugments): load the committed balance on reconnect
                     var prefs = await GetOrCreatePreferencesAsync(session.UserId, cancel);
                     prefsData.Prefs = prefs;
                 }
@@ -405,7 +468,15 @@ namespace Content.Server.Preferences.Managers
 
             async Task LoadPrefs()
             {
+                // WOLFGATE(BioAugments) START: wait for transfers and discard reads overtaken by a newer profile
+                await WaitForChemicalWrites(session.UserId, cancel);
+                var beforeRead = prefsData.Prefs;
+                // WOLFGATE END
                 var prefs = await _db.GetPlayerPreferencesAsync(session.UserId, cancel);
+                // WOLFGATE(BioAugments) START: preserve a balance committed during the read
+                if (!ReferenceEquals(beforeRead, prefsData.Prefs))
+                    return;
+                // WOLFGATE END
 
                 // WOLFGATE START: a player who left during the read, or hasn't loaded yet, has no play time to validate against
                 // Nothing awaits this task, so the throw only ever reached the log. FinishLoad sends prefs when they do load.
@@ -422,6 +493,7 @@ namespace Content.Server.Preferences.Managers
                     prefs = SanitizePreferences(session, prefs, _dependencies);
 
                     prefsData.Prefs = prefs;
+                    prefsData.WgReloads++; // WOLFGATE(LiveFixes): a failed bank change is no longer in what was read
                     prefsData.PrefsLoaded = true;
 
                     var msg = new MsgPreferencesAndSettings
@@ -466,6 +538,7 @@ namespace Content.Server.Preferences.Managers
 
         private sealed class PlayerPrefData
         {
+            public int WgReloads; // WOLFGATE(LiveFixes): how often the cache was read from the database again
             public bool PrefsLoaded;
             public PlayerPreferences? Prefs;
         }

@@ -4,6 +4,7 @@ using Content.Client.Options.UI;
 using Content.Shared._WG.Camera;
 using Content.Shared._WG.CCVar;
 using Content.Shared._WG.CombatFacing;
+using Content.Shared._WG.Contracts;
 using Content.Shared._WG.Newbie;
 using Content.Shared._WG.Wolfmed.CCVar;
 using Content.Shared.CCVar;
@@ -28,6 +29,8 @@ public sealed partial class WGInterfaceTab : Control
         Control.AddOptionCheckBox(WolfgateCVars.WindowPopout, WindowPopoutCheckBox);
         Control.AddOptionCheckBox(CCVars.DetailedExamine, DetailedExamineCheckBox);
         Control.AddOptionCheckBox(WGNewbieCVars.ShowTag, ShowNewbieTagCheckBox);
+        WgAddMentorOptions();
+        Control.AddOptionCheckBox(WGContractCVars.NewcomerStories, ContractNewcomerStoriesCheckBox);
 
         WgAddScreentipOptions();
         Control.AddOptionCheckBox(CCVars.OutlineEnabled, OutlineCheckBox);
@@ -43,6 +46,7 @@ public sealed partial class WGInterfaceTab : Control
         Control.AddOptionCheckBox(WolfmedCVars.DyingEffects, DyingEffectsCheckBox);
         Control.AddOptionCheckBox(WolfmedCVars.SyntheticHud, SyntheticHudCheckBox);
         Control.AddOptionPercentSlider(WolfmedCVars.SyntheticHudScale, SyntheticHudScaleSlider, 0.6f, 2.5f);
+        WgAddGuidebookOptions();
 
         Control.Initialize();
     }

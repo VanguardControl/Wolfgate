@@ -15,7 +15,10 @@ using Content.Shared._WG.ShipShields;
 using System.Collections.Generic;
 using Content.Shared._Goobstation.Autosurgeon;
 using Content.Shared._WG.Augments;
+using Content.Shared._Onyx.Body.Systems;
 using Content.Shared._Onyx.Wounds;
+using Content.Shared._Shitmed.Body.Organ;
+using Content.Shared._WG.Wolfmed.Body;
 using Content.Shared._WG.Wolfmed.Compat;
 using Content.Shared.Body.Part;
 using Content.Shared.Movement.Components;
@@ -30,6 +33,9 @@ using Content.Server._WG.Augments;
 using Content.Server.Database;
 using Content.Server.Preferences.Managers;
 using Content.Server._WG.Xenonids.Spoils;
+using Content.Server._WG.Xenonids.Wild;
+using Content.Shared._WG.RMCCore.Gibbing;
+using Content.Shared._WG.Xenonids;
 using Content.Shared.Mobs;
 using Content.Shared.Mobs.Systems;
 using Content.Shared.Body.Systems;
@@ -66,7 +72,7 @@ public sealed class BioAugmentTest
     /// <summary>Exercise the actual medipen transfer, including partially filled doses.</summary>
     private static void UseSerumPen(IEntityManager entities, EntityUid mob, FixedPoint2? dose = null)
     {
-        var pen = entities.SpawnEntity("WGStemCellSerumInjector", entities.GetComponent<TransformComponent>(mob).Coordinates);
+        var pen = entities.SpawnAttachedTo("WGStemCellSerumInjector", entities.GetComponent<TransformComponent>(mob).Coordinates);
         if (dose is { } amount)
             entities.GetComponent<HyposprayComponent>(pen).TransferAmount = amount;
         entities.EventBus.RaiseLocalEvent(pen, new UseInHandEvent(mob));
@@ -284,10 +290,14 @@ public sealed class BioAugmentTest
             Assert.That(entities.HasComponent<WGBioSecretionComponent>(caster), Is.False);
             var acid = new WGBioAcidEvent { Performer = caster, Target = point };
             entities.EventBus.RaiseLocalEvent(caster, acid);
-            Assert.That(entities.GetComponent<WGBioSecretionComponent>(victim).Damage, Is.EqualTo(4));
+            var host = entities.GetComponent<WGBioHostComponent>(caster);
+            var action = entities.GetComponent<WorldTargetActionComponent>(host.Actions["WGBloodBoil"]);
+            Assert.That(action.UseDelay, Is.EqualTo(TimeSpan.FromSeconds(25)));
+            var scald = entities.GetComponent<WGBioSecretionComponent>(victim);
+            Assert.That(scald.Damage * scald.Pulses, Is.EqualTo(48));
             var pool = entities.EntityQuery<WGBioSecretionComponent>().Single(e => e.Pool);
             Assert.That(pool.Damage * pool.Pulses, Is.EqualTo(64));
-            Assert.That(entities.GetComponent<WGBioHostComponent>(caster).Reserve.Fuel, Is.Zero);
+            Assert.That(host.Reserve.Fuel, Is.Zero);
         });
         await pair.RunTicksSync(75);
         await server.WaitAssertion(() =>
@@ -308,7 +318,16 @@ public sealed class BioAugmentTest
             entities.EventBus.RaiseLocalEvent(other, refresh);
             var scald = entities.GetComponent<WGBioSecretionComponent>(victim);
             Assert.That(scald.Pulses, Is.EqualTo(6));
+            Assert.That(scald.Damage, Is.EqualTo(10));
             Assert.That(scald.Splatter, Is.EqualTo(splatter));
+
+            var weaker = entities.SpawnAtPosition("MobHuman", map.GridCoords);
+            var fresh = entities.SpawnAtPosition("MobHuman", refresh.Target);
+            server.System<WGBioAugmentSystem>().Restore(weaker, "Bio:480:0:0:0:WGBloodBoil=1");
+            entities.EventBus.RaiseLocalEvent(weaker, new WGBioBoilEvent { Performer = weaker, Target = refresh.Target });
+            Assert.That(entities.GetComponent<WGBioSecretionComponent>(fresh).Damage, Is.EqualTo(6));
+            Assert.That(scald.Damage, Is.EqualTo(10));
+            Assert.That(scald.Source, Is.EqualTo(other));
         });
         await pair.RunTicksSync(420);
         await server.WaitAssertion(() =>
@@ -318,6 +337,54 @@ public sealed class BioAugmentTest
             Assert.That(entities.EntityQuery<WGBioSwarmComponent>().Any(), Is.False);
             Assert.That(entities.HasComponent<WGBioSecretionComponent>(victim), Is.False);
             Assert.That(entities.HasComponent<SlowedDownComponent>(victim), Is.False);
+        });
+        await pair.CleanReturnAsync();
+    }
+
+    /// <summary>Critical hosts pay upkeep but only heal on ticks after recovery.</summary>
+    [TestCase(1, 1.5f, 0f, 0f)]
+    [TestCase(2, 3f, 1.5f, 0f)]
+    [TestCase(3, 4.5f, 3f, 1.5f)]
+    public async Task MyceliumPausesInCritical(int stage, float woundHealing, float damageHealing, float organHealing)
+    {
+        await using var pair = await PoolManager.GetServerClient();
+        var server = pair.Server;
+        var entities = server.EntMan;
+        var bio = server.System<WGBioAugmentSystem>();
+        var mobs = server.System<MobStateSystem>();
+        var body = server.System<SharedBodySystem>();
+        var map = await pair.CreateTestMap();
+        await server.WaitAssertion(() =>
+        {
+            var mob = entities.SpawnAtPosition("MobHuman", map.GridCoords);
+            bio.Restore(mob, $"Bio:1200:0:0:0:WGRegenerativeMycelium={stage}");
+            var host = entities.GetComponent<WGBioHostComponent>(mob);
+            var torso = body.GetBodyChildren(mob).Single(p => p.Component.PartType == BodyPartType.Torso).Id;
+            var injury = new DamageSpecifier();
+            injury.DamageDict["Blunt"] = FixedPoint2.New(10);
+            Assert.That(server.System<WoundDamageRoutingSystem>().TryApplyPartDamage(mob, torso, injury), Is.True);
+            var wound = server.System<WoundSystem>().GetWounds(torso).Single(w => w.Comp.Prototype == "BluntWound").Comp;
+            var damage = entities.GetComponent<DamageableComponent>(torso);
+            var liver = body.GetBodyOrgans(mob).First(o => entities.HasComponent<LiverComponent>(o.Id)).Id;
+            var organ = entities.GetComponent<WolfmedOrganComponent>(liver);
+            server.System<OrganHealthSystem>().ChangeHealth((liver, organ), -3);
+            var severity = wound.Severity;
+            var blunt = damage.Damage.DamageDict["Blunt"];
+            var health = organ.Health;
+            var fuel = host.Reserve.Fuel;
+
+            mobs.ChangeMobState(mob, MobState.Critical);
+            bio.Metabolize(mob, host);
+            Assert.That(host.Reserve.Fuel, Is.LessThan(fuel));
+            Assert.That(wound.Severity, Is.EqualTo(severity));
+            Assert.That(damage.Damage.DamageDict["Blunt"], Is.EqualTo(blunt));
+            Assert.That(organ.Health, Is.EqualTo(health));
+
+            mobs.ChangeMobState(mob, MobState.Alive);
+            bio.Metabolize(mob, host);
+            Assert.That(wound.Severity, Is.EqualTo(severity - FixedPoint2.New(woundHealing)));
+            Assert.That(damage.Damage.DamageDict["Blunt"], Is.EqualTo(blunt - FixedPoint2.New(damageHealing)));
+            Assert.That(organ.Health, Is.EqualTo(health + FixedPoint2.New(organHealing)));
         });
         await pair.CleanReturnAsync();
     }
@@ -333,13 +400,15 @@ public sealed class BioAugmentTest
         var map = await pair.CreateTestMap();
         await server.WaitAssertion(() =>
         {
-            var mob = entities.SpawnEntity("MobHuman", map.GridCoords);
+            var mob = entities.SpawnAttachedTo("MobHuman", map.GridCoords);
             const string eyes = "WGNictitatingMembrane";
             var state = new WGBioReserve { Fuel = WGBioReserve.Capacity };
+            var hourly = 0;
             foreach (var implant in proto.EnumeratePrototypes<WGBioAugmentPrototype>())
             {
                 Assert.That(implant.Costs, Has.Length.EqualTo(3));
                 Assert.That(implant.Upkeep, Has.Length.EqualTo(3));
+                hourly += implant.Upkeep[0];
                 state.Stages[implant.ID] = 1;
             }
 
@@ -350,7 +419,7 @@ public sealed class BioAugmentTest
             Assert.That(bio.CaptureDna(mob), Is.EqualTo(state.PackDna()));
             Assert.That(entities.GetComponent<WGBioStatusComponent>(mob).State, Is.EqualTo(state.Pack()));
             bio.Metabolize(mob, host);
-            Assert.That(host.Reserve.Fuel, Is.EqualTo(WGBioReserve.Capacity - 70 * WGBioReserve.TickUnits));
+            Assert.That(host.Reserve.Fuel, Is.EqualTo(WGBioReserve.Capacity - hourly * WGBioReserve.TickUnits));
 
             state.Stages["WGHyperplasticMusculature"] = 3;
             state.Stages[eyes] = 2;
@@ -363,7 +432,7 @@ public sealed class BioAugmentTest
             state.Fuel = 0;
             bio.Restore(mob, state.Pack());
             Assert.That(host.Reserve.Fuel, Is.Zero);
-            var crate = entities.SpawnEntity("WGCrateBioSuppressant", map.GridCoords);
+            var crate = entities.SpawnAttachedTo("WGCrateBioSuppressant", map.GridCoords);
             var doses = entities.EntityQuery<WGBioSuppressantComponent>().ToArray();
             Assert.That(doses, Has.Length.EqualTo(5));
             var now = server.ResolveDependency<IGameTiming>().CurTime;
@@ -388,7 +457,7 @@ public sealed class BioAugmentTest
             var saved = WGBioReserve.Read(entities.GetComponent<WGBioStatusComponent>(mob).State, proto);
             Assert.That(saved.EmptyTicks, Is.EqualTo(4));
             Assert.That(saved.Strength(eyes), Is.Zero);
-            var supply = entities.SpawnEntity("WGCrateStemCellSerum", map.GridCoords);
+            var supply = entities.SpawnAttachedTo("WGCrateStemCellSerum", map.GridCoords);
             var pens = entities.EntityQuery<WGSerumMedipenComponent>().ToArray();
             Assert.That(pens, Has.Length.EqualTo(3));
             foreach (var pen in pens)
@@ -412,7 +481,7 @@ public sealed class BioAugmentTest
         var map = await pair.CreateTestMap();
         await server.WaitAssertion(() =>
         {
-            var mob = entities.SpawnEntity("MobHuman", map.GridCoords);
+            var mob = entities.SpawnAttachedTo("MobHuman", map.GridCoords);
             var speed = entities.GetComponent<MovementSpeedModifierComponent>(mob);
             var baseline = speed.CurrentSprintSpeed;
             const string genes = "WGAdrenalGlands=3,WGCoagulantGlands=2,WGPulseSense=1";
@@ -447,9 +516,9 @@ public sealed class BioAugmentTest
             Assert.That(clot.Handled, Is.True);
             Assert.That(wounds.GetPartRate(torso), Is.LessThan(rate));
 
-            entities.SpawnEntity("MobHuman", map.GridCoords.Offset(new Vector2(4, 0)));
-            entities.SpawnEntity("MobHuman", map.GridCoords.Offset(new Vector2(8, 0)));
-            var dead = entities.SpawnEntity("MobHuman", map.GridCoords.Offset(new Vector2(1, 0)));
+            entities.SpawnAttachedTo("MobHuman", map.GridCoords.Offset(new Vector2(4, 0)));
+            entities.SpawnAttachedTo("MobHuman", map.GridCoords.Offset(new Vector2(8, 0)));
+            var dead = entities.SpawnAttachedTo("MobHuman", map.GridCoords.Offset(new Vector2(1, 0)));
             server.System<MobStateSystem>().ChangeMobState(dead, MobState.Dead);
             var (count, nearest) = bio.FindPulses(mob, 6);
             Assert.That(count, Is.EqualTo(1));
@@ -463,7 +532,7 @@ public sealed class BioAugmentTest
             Assert.That(WGBioAugmentSystem.MutationRemark(host.Reserve), Is.EqualTo("wg-bio-remark-moderate"));
 
             entities.EventBus.RaiseLocalEvent(mob, new WGBioSurgeEvent { Performer = mob });
-            var pen = entities.SpawnEntity("WGBioSuppressant", map.GridCoords);
+            var pen = entities.SpawnAttachedTo("WGBioSuppressant", map.GridCoords);
             entities.EventBus.RaiseLocalEvent(pen, new UseInHandEvent(mob));
             Assert.That(status.Pulses, Is.Empty);
             Assert.That(host.SurgeVisual, Is.Null);
@@ -498,7 +567,7 @@ public sealed class BioAugmentTest
         var map = await pair.CreateTestMap();
         await server.WaitAssertion(() =>
         {
-            var mob = entities.SpawnEntity("MobHuman", map.GridCoords);
+            var mob = entities.SpawnAttachedTo("MobHuman", map.GridCoords);
             bio.Restore(mob, "Bio:1200:0:0:0:WGChitinousDermis=1");
             var host = entities.GetComponent<WGBioHostComponent>(mob);
             var state = host.Reserve;
@@ -540,7 +609,7 @@ public sealed class BioAugmentTest
             Assert.That(solution.GetTotalPrototypeQuantity(serum), Is.EqualTo(FixedPoint2.Zero));
             Assert.That(state.Fuel, Is.EqualTo(WGBioReserve.Capacity));
             Assert.That(entities.HasComponent<WGBioExposureComponent>(mob), Is.False);
-            var other = entities.SpawnEntity("MobHuman", map.GridCoords);
+            var other = entities.SpawnAttachedTo("MobHuman", map.GridCoords);
             Assert.That(blood.TryAddToChemicals(other, new Solution("WGBlackGoo", 2)), Is.True);
             Assert.That(entities.HasComponent<WGBioExposureComponent>(other), Is.True);
             Assert.That(bio.CaptureDna(other), Is.Empty);
@@ -570,7 +639,7 @@ public sealed class BioAugmentTest
         var map = await pair.CreateTestMap();
         await server.WaitAssertion(() =>
         {
-            var mob = entities.SpawnEntity("MobHuman", map.GridCoords);
+            var mob = entities.SpawnAttachedTo("MobHuman", map.GridCoords);
             bio.Restore(mob, "Bio:1200:0:30:0:WGChitinousDermis=1");
             var state = entities.GetComponent<WGBioHostComponent>(mob).Reserve;
             Assert.That(blood.TryAddToChemicals(mob, new Solution("Water", 10)), Is.True);
@@ -606,7 +675,7 @@ public sealed class BioAugmentTest
         Task? save = null;
         await server.WaitPost(() =>
         {
-            var mob = server.EntMan.SpawnEntity("MobHuman", map.GridCoords);
+            var mob = server.EntMan.SpawnAttachedTo("MobHuman", map.GridCoords);
             server.System<WGBioAugmentSystem>().Restore(mob, current);
             var played = new WGAugmentSystem.PlayedCharacter(0, EntityUid.Invalid, mob, new(), new());
             save = server.System<WGAugmentSystem>().SaveBody(user, played, mob);
@@ -645,6 +714,8 @@ public sealed class BioAugmentTest
             Assert.That(task, Is.Not.Null);
             await PoolManager.WaitUntil(server, () => task!.IsCompleted, 300);
             Assert.That(task!.IsCompletedSuccessfully, Is.True);
+            // Process each preference refresh before submitting another creator save.
+            await pair.RunTicksSync(3);
         }
 
         await Persist(() => prefs.SetProfile(user, slot, initial.WithBioAugments("", 150)));
@@ -691,7 +762,7 @@ public sealed class BioAugmentTest
         var hardware = server.System<WGAugmentSystem>();
         await server.WaitAssertion(() =>
         {
-            mob = entities.SpawnEntity("MobHuman", map.GridCoords);
+            mob = entities.SpawnAttachedTo("MobHuman", map.GridCoords);
             server.PlayerMan.SetAttachedEntity(pair.Player!, mob);
             var before = new ModifyPainGainEvent(1f);
             entities.EventBus.RaiseLocalEvent(mob, ref before);
@@ -714,9 +785,9 @@ public sealed class BioAugmentTest
         await server.WaitAssertion(() =>
         {
             var solutions = server.System<SharedSolutionContainerSystem>();
-            var atm = entities.SpawnEntity("ComputerBankATM", map.GridCoords);
+            var atm = entities.SpawnAttachedTo("ComputerBankATM", map.GridCoords);
             entities.GetComponent<ApcPowerReceiverComponent>(atm).Powered = true;
-            var beaker = entities.SpawnEntity("BluespaceBeaker", map.GridCoords);
+            var beaker = entities.SpawnAttachedTo("BluespaceBeaker", map.GridCoords);
             Assert.That(server.System<SharedHandsSystem>().TryPickupAnyHand(mob, beaker), Is.True);
             Assert.That(solutions.TryGetDrainableSolution(beaker, out var container, out var liquid), Is.True);
             solutions.TryAddReagent(container!.Value, "WGBlackGoo", FixedPoint2.New(2.5f));
@@ -729,7 +800,7 @@ public sealed class BioAugmentTest
             solutions.RemoveReagent(container.Value, "Water", 1);
             var account = hardware.FindBioAccount(mob)!;
             var stale = account with { Profile = account.Profile.WithName("Outdated") };
-            rejected = bio.DepositGoo(container.Value, 2, mob, atm, stale);
+            rejected = bio.DepositChemical(container.Value, WGBankedChemical.BlackGoo, 2, mob, atm, stale);
             Assert.That(rejected.IsCompletedSuccessfully, Is.True);
             Assert.That(Stored().BankedGoo, Is.Zero);
             Assert.That(liquid.Volume, Is.EqualTo(FixedPoint2.New(2.5f)), "A rejected write must return the entire deposit.");
@@ -779,7 +850,7 @@ public sealed class BioAugmentTest
         Assert.That(loaded.BankedGoo, Is.EqualTo(425));
         await server.WaitAssertion(() =>
         {
-            var mob = entities.SpawnEntity("MobHuman", map.GridCoords);
+            var mob = entities.SpawnAttachedTo("MobHuman", map.GridCoords);
             bio.Restore(mob, loaded.BioAugments, newRound: true);
             var fresh = entities.GetComponent<WGBioHostComponent>(mob).Reserve;
             Assert.That(fresh.Fuel, Is.EqualTo(WGBioReserve.Capacity));
@@ -797,10 +868,10 @@ public sealed class BioAugmentTest
             Assert.That(host.Reserve.Fuel, Is.EqualTo((345 - 15 - 40) * WGBioReserve.TickUnits));
             Assert.That(entities.HasComponent<ThermalVisionComponent>(mob), Is.True);
             var head = body.GetBodyChildrenOfType(mob, BodyPartType.Head).Single().Id;
-            var cyberEyes = entities.SpawnEntity("BasicCyberneticEyes", map.GridCoords);
+            var cyberEyes = entities.SpawnAttachedTo("BasicCyberneticEyes", map.GridCoords);
             Assert.That(body.InsertOrgan(head, cyberEyes, "eyes"), Is.False);
             Assert.That(body.InsertOrgan(head, eyes.Id, "eyes"), Is.True);
-            var device = entities.SpawnEntity("WGAutosurgeonPainEditor", map.GridCoords);
+            var device = entities.SpawnAttachedTo("WGAutosurgeonPainEditor", map.GridCoords);
             var surgeon = entities.GetComponent<AutoSurgeonComponent>(device);
             var surgery = server.System<AutoSurgeonSystem>();
             Assert.That(surgery.WgRefusesHost((device, surgeon), mob, mob), Is.True);
@@ -833,8 +904,8 @@ public sealed class BioAugmentTest
         var map = await pair.CreateTestMap();
         await server.WaitAssertion(() =>
         {
-            var mob = entities.SpawnEntity("MobHuman", map.GridCoords);
-            var donor = entities.SpawnEntity("MobHuman", map.GridCoords);
+            var mob = entities.SpawnAttachedTo("MobHuman", map.GridCoords);
+            var donor = entities.SpawnAttachedTo("MobHuman", map.GridCoords);
             const string dna = "Bio:DNA:WGHyperplasticMusculature=3";
             bio.Restore(mob, dna);
             EntityUid Left(EntityUid uid, BodyPartType type) =>
@@ -852,7 +923,7 @@ public sealed class BioAugmentTest
             Assert.That(detach.TryDetachPart(hand), Is.True);
             // Amputation drops the hand separately. Assemble the graft after detaching it.
             Assert.That(detach.TryDetachPart(graft), Is.True);
-            var cyberHand = entities.SpawnEntity("DexLeftHand", map.GridCoords);
+            var cyberHand = entities.SpawnAttachedTo("DexLeftHand", map.GridCoords);
             Assert.That(body.AttachPart(graft, handSlot, cyberHand), Is.True);
             Assert.That(body.GetBodyPartChildren(graft).Any(part => part.Id == cyberHand), Is.True);
             Assert.That(body.AttachPart(torso, slot, graft), Is.False);
@@ -885,11 +956,11 @@ public sealed class BioAugmentTest
             Assert.That(recipe.Reagents[serum], Is.EqualTo(FixedPoint2.New(50)));
             Assert.That(recipe.Result, Is.EqualTo(new EntProtoId("WGStemCellSerumInjector")));
 
-            var pen = entities.SpawnEntity(recipe.Result, map.GridCoords);
+            var pen = entities.SpawnAttachedTo(recipe.Result, map.GridCoords);
             var solutions = server.System<SharedSolutionContainerSystem>();
             Assert.That(solutions.TryGetSolution(pen, "pen", out _, out var contents), Is.True);
             Assert.That(contents!.GetTotalPrototypeQuantity(serum), Is.EqualTo(FixedPoint2.New(50)));
-            var mob = entities.SpawnEntity("MobHuman", map.GridCoords);
+            var mob = entities.SpawnAttachedTo("MobHuman", map.GridCoords);
             server.System<WGBioAugmentSystem>().Restore(mob, "Bio:0:2:0:0:WGChitinousDermis=1");
             var reserve = entities.GetComponent<WGBioHostComponent>(mob).Reserve;
             Assert.That(server.System<SharedHandsSystem>().TryPickupAnyHand(mob, pen), Is.True);
@@ -915,9 +986,9 @@ public sealed class BioAugmentTest
         {
             const string serum = "WGStemCellSerum";
             var solutions = server.System<SharedSolutionContainerSystem>();
-            var beaker = entities.SpawnEntity("Beaker", map.GridCoords);
+            var beaker = entities.SpawnAttachedTo("Beaker", map.GridCoords);
             Assert.That(solutions.TryGetSolution(beaker, "beaker", out var batch, out var liquid), Is.True);
-            var centrifuge = entities.SpawnEntity("MachineCentrifuge", map.GridCoords);
+            var centrifuge = entities.SpawnAttachedTo("MachineCentrifuge", map.GridCoords);
             Assert.That(solutions.TryAddReagent(batch!.Value, "Blood", 20), Is.True);
             solutions.UpdateChemicals(batch.Value, mixerComponent: entities.GetComponent<ReactionMixerComponent>(centrifuge));
             Assert.That(liquid!.GetTotalPrototypeQuantity("Iron"), Is.EqualTo(FixedPoint2.New(0.5f)));
@@ -947,18 +1018,18 @@ public sealed class BioAugmentTest
         await server.WaitAssertion(() =>
         {
             var solutions = server.System<SharedSolutionContainerSystem>();
-            var beaker = entities.SpawnEntity("WGStemCellSerumBeaker", map.GridCoords);
+            var beaker = entities.SpawnAttachedTo("WGStemCellSerumBeaker", map.GridCoords);
             Assert.That(solutions.TryGetSolution(beaker, "beaker", out var batch, out var contents), Is.True);
             liquid = contents!;
             solutions.SplitSolution(batch!.Value, 45);
-            mob = entities.SpawnEntity("MobHuman", map.GridCoords);
+            mob = entities.SpawnAttachedTo("MobHuman", map.GridCoords);
             server.System<WGBioAugmentSystem>().Restore(mob, "Bio:0:3:0:0:WGChitinousDermis=1");
             state = entities.GetComponent<WGBioHostComponent>(mob).Reserve;
             var blood = server.System<BloodstreamSystem>();
             Assert.That(blood.TryAddToChemicals(mob, new Solution("WGBlackGoo", 5)), Is.True);
             Assert.That(state.Fuel, Is.Zero);
 
-            var hypo = entities.SpawnEntity("Hypospray", map.GridCoords);
+            var hypo = entities.SpawnAttachedTo("Hypospray", map.GridCoords);
             Assert.That(solutions.TryGetSolution(hypo, "hypospray", out var tank, out var dose), Is.True);
             Assert.That(solutions.TryAddReagent(tank!.Value, "WGStemCellSerum", 5), Is.True);
             entities.EventBus.RaiseLocalEvent(hypo, new UseInHandEvent(mob));
@@ -975,8 +1046,8 @@ public sealed class BioAugmentTest
             Assert.That(state.Fuel, Is.Zero);
             Assert.That(state.EmptyTicks, Is.EqualTo(3));
             entities.EnsureComponent<WGHemophageComponent>(mob);
-            var medic = entities.SpawnEntity("MobHuman", map.GridCoords);
-            var pen = entities.SpawnEntity("WGStemCellSerumInjector", map.GridCoords);
+            var medic = entities.SpawnAttachedTo("MobHuman", map.GridCoords);
+            var pen = entities.SpawnAttachedTo("WGStemCellSerumInjector", map.GridCoords);
             var inject = new AfterInteractEvent(medic, pen, mob, map.GridCoords, true);
             entities.EventBus.RaiseLocalEvent(pen, inject);
             Assert.That(state.Fuel, Is.EqualTo(50 * WGBioReserve.Units));
@@ -997,8 +1068,8 @@ public sealed class BioAugmentTest
         {
             const string goo = "WGBlackGoo";
             const string jelly = "WGXenoRoyalJelly";
-            var jar = entities.SpawnEntity("WGXenoRoyalJellyJar", map.GridCoords);
-            var vial = entities.SpawnEntity("BaseChemistryEmptyVial", map.GridCoords);
+            var jar = entities.SpawnAttachedTo("WGXenoRoyalJellyJar", map.GridCoords);
+            var vial = entities.SpawnAttachedTo("BaseChemistryEmptyVial", map.GridCoords);
             Assert.That(solutions.TryGetDrainableSolution(jar, out var source, out var contents), Is.True);
             Assert.That(contents!.GetTotalPrototypeQuantity(jelly), Is.EqualTo(FixedPoint2.New(10)));
             Assert.That(solutions.TryGetDrainableSolution(vial, out var batch, out var liquid), Is.True);
@@ -1015,7 +1086,7 @@ public sealed class BioAugmentTest
             Assert.That(liquid.GetTotalPrototypeQuantity(goo), Is.EqualTo(FixedPoint2.New(10.5f)));
             Assert.That(liquid.GetTotalPrototypeQuantity(jelly), Is.EqualTo(FixedPoint2.Zero));
 
-            var mob = entities.SpawnEntity("MobHuman", map.GridCoords);
+            var mob = entities.SpawnAttachedTo("MobHuman", map.GridCoords);
             server.System<WGBioAugmentSystem>().Restore(mob, "Bio:1200:0:0:0:WGChitinousDermis=1");
             Assert.That(server.System<BloodstreamSystem>().TryAddToChemicals(mob, new Solution(jelly, 5)), Is.True);
             Assert.That(solutions.TryGetSolution(mob, "chemicals", out _, out var blood), Is.True);
@@ -1035,21 +1106,23 @@ public sealed class BioAugmentTest
         var containers = server.System<SharedContainerSystem>();
         var solutions = server.System<SharedSolutionContainerSystem>();
         var map = await pair.CreateTestMap();
-        var batches = new List<(EntityUid Grinder, EntityUid Specimen, EntityUid Output, int Yield)>();
+        var cavern = await pair.CreateTestMap();
+        var batches = new List<(EntityUid Grinder, EntityUid Specimen, EntityUid Output, float Yield)>();
         await server.WaitAssertion(() =>
         {
-            var mob = entities.SpawnEntity("MobHuman", map.GridCoords);
-            var xeno = entities.SpawnEntity("CMXenoWarrior", map.GridCoords);
+            var mob = entities.SpawnAttachedTo("MobHuman", map.GridCoords);
+            var xeno = entities.SpawnAttachedTo("CMXenoWarrior", map.GridCoords);
+            entities.RemoveComponent<RMCGibOnDeathComponent>(xeno);
             server.System<MobStateSystem>().ChangeMobState(xeno, MobState.Dead);
             var spoils = entities.GetComponent<WGXenoSpoilsComponent>(xeno);
             var system = server.System<WGXenoSpoilsSystem>();
             Assert.That(system.Dissect((xeno, spoils)), Is.Not.Null);
             Assert.That(system.Dissect((xeno, spoils)), Is.Null);
 
-            void Grind(EntityUid specimen, string vessel, int expected)
+            void Grind(EntityUid specimen, string vessel, float expected)
             {
-                var grinder = entities.SpawnEntity("KitchenReagentGrinder", map.GridCoords);
-                var output = entities.SpawnEntity(vessel, map.GridCoords);
+                var grinder = entities.SpawnAttachedTo("KitchenReagentGrinder", map.GridCoords);
+                var output = entities.SpawnAttachedTo(vessel, map.GridCoords);
                 var slot = containers.GetContainer(grinder, SharedReagentGrinder.BeakerSlotId);
                 Assert.That(containers.Insert(output, slot), Is.True);
                 var insert = new InteractUsingEvent(mob, specimen, grinder, map.GridCoords);
@@ -1061,14 +1134,34 @@ public sealed class BioAugmentTest
                 batches.Add((grinder, specimen, output, expected));
             }
 
-            Grind(entities.EntityQuery<WGXenoSampleComponent>().Single().Owner, "BaseChemistryEmptyVial", 15);
-            Grind(entities.SpawnEntity("WGXenoPlasmaSample", map.GridCoords), "Beaker", 40);
-            Grind(entities.SpawnEntity("WGXenoHeartSpecimenT1", map.GridCoords), "BaseChemistryEmptyVial", 15);
-            Grind(entities.SpawnEntity("WGXenoHeartSpecimenT2", map.GridCoords), "Beaker", 35);
-            Grind(entities.SpawnEntity("WGXenoHeartSpecimenT3", map.GridCoords), "LargeBeaker", 75);
-            Grind(entities.SpawnEntity("WGXenoHeartSpecimenTQ", map.GridCoords), "BluespaceBeaker", 200);
-            Grind(entities.SpawnEntity("WGXenoHeartBloodQueen", map.GridCoords), "BluespaceBeaker", 350);
-            Grind(entities.SpawnEntity("WGXenoHeartSpecimenT3", map.GridCoords), "Beaker", 0);
+            var blood = entities.EntityQuery<WGXenoSampleComponent>().Single().Owner;
+            Grind(blood, "BaseChemistryEmptyVial", 15);
+            entities.EnsureComponent<WGWildHiveRangeComponent>(cavern.MapUid);
+            var early = entities.SpawnAttachedTo("CMXenoWarrior", cavern.GridCoords);
+            entities.RemoveComponent<RMCGibOnDeathComponent>(early);
+            var states = server.System<MobStateSystem>();
+            states.ChangeMobState(early, MobState.Dead);
+            var revived = entities.SpawnAttachedTo("CMXenoWarrior", cavern.GridCoords);
+            entities.RemoveComponent<RMCGibOnDeathComponent>(revived);
+            states.ChangeMobState(revived, MobState.Dead);
+            states.ChangeMobState(revived, MobState.Alive);
+            server.CfgMan.SetCVar(WGXenoCVars.HiveMaturationSeconds, 0);
+            server.System<SharedTransformSystem>().SetCoordinates(early, map.GridCoords);
+            var heart = system.Dissect((early, entities.GetComponent<WGXenoSpoilsComponent>(early)));
+            Assert.That(heart, Is.Not.Null);
+            Grind(heart!.Value, "Beaker", 3.5f);
+            Grind(entities.EntityQuery<WGXenoSampleComponent>().Single(c => c.Owner != blood).Owner, "Beaker", 1.5f);
+            states.ChangeMobState(revived, MobState.Dead);
+            var mature = system.Dissect((revived, entities.GetComponent<WGXenoSpoilsComponent>(revived)));
+            Assert.That(mature, Is.Not.Null);
+            Grind(mature!.Value, "Beaker", 35);
+            Grind(entities.SpawnAttachedTo("WGXenoPlasmaSample", map.GridCoords), "Beaker", 40);
+            Grind(entities.SpawnAttachedTo("WGXenoHeartSpecimenT1", map.GridCoords), "BaseChemistryEmptyVial", 15);
+            Grind(entities.SpawnAttachedTo("WGXenoHeartSpecimenT2", map.GridCoords), "Beaker", 35);
+            Grind(entities.SpawnAttachedTo("WGXenoHeartSpecimenT3", map.GridCoords), "LargeBeaker", 75);
+            Grind(entities.SpawnAttachedTo("WGXenoHeartSpecimenTQ", map.GridCoords), "BluespaceBeaker", 200);
+            Grind(entities.SpawnAttachedTo("WGXenoHeartBloodQueen", map.GridCoords), "BluespaceBeaker", 350);
+            Grind(entities.SpawnAttachedTo("WGXenoHeartSpecimenT3", map.GridCoords), "Beaker", 0);
         });
         await pair.RunTicksSync(320);
         await server.WaitAssertion(() =>
@@ -1095,7 +1188,7 @@ public sealed class BioAugmentTest
         var map = await pair.CreateTestMap();
         await server.WaitAssertion(() =>
         {
-            var mob = entities.SpawnEntity("MobHuman", map.GridCoords);
+            var mob = entities.SpawnAttachedTo("MobHuman", map.GridCoords);
             bio.Restore(mob, "Bio:0:9:0:0:WGChitinousDermis=1");
             var host = entities.GetComponent<WGBioHostComponent>(mob);
             bio.Metabolize(mob, host);

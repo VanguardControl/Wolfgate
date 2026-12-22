@@ -302,6 +302,16 @@ public sealed class ExamineCardControl : PanelContainer
         };
         SetStatus(Array.Empty<ExamineCardChip>());
 
+        // How the character looks or feels at the moment, in its player's words.
+        if (!string.IsNullOrEmpty(card.RightNow))
+        {
+            left.AddChild(Rule(InkFaded.WithAlpha(0.5f), new Thickness(8, 0, 4, 5)));
+            left.AddChild(Text(Loc.GetString("wg-examine-card-right-now"), small, InkFaded, margin: new Thickness(8, 0, 4, 3)));
+            var line = new RichTextLabel { MaxWidth = ContentWidth, Margin = new Thickness(8, 0, 4, 6) };
+            line.SetMessage(FormattedMessage.FromUnformatted(card.RightNow), defaultColor: Ink);
+            left.AddChild(line);
+        }
+
         // The character's description, cut off, with a toggle for the whole of it beside the card.
         _description = new BoxContainer
         {
@@ -394,6 +404,11 @@ public sealed class ExamineCardControl : PanelContainer
             VerticalAlignment = VAlignment.Center,
             Margin = new Thickness(8, 3, 0, 3),
         });
+
+        // An on-duty mentor's crown plate beside the mark (Mentors module).
+        if (Content.Client._WG.Mentors.WGMentorSigil.For(target, entities) is { } sigil)
+            footerRow.AddChild(sigil);
+
         footerRow.AddChild(_footer);
         root.AddChild(new PanelContainer { PanelOverride = Box(band.WithAlpha(BandAlpha), null, 0), Children = { footerRow } });
     }

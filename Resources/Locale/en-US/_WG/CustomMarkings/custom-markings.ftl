@@ -8,7 +8,7 @@ wg-custom-marking-tile-edit = Right click to change it.
 wg-custom-marking-tile-new-tooltip = Draw a new marking.
 wg-custom-marking-default-name = Custom marking
 
-wg-custom-marking-library-title = Custom markings
+wg-custom-marking-library-title = Custom Markings
 wg-custom-marking-library-heading = Your marking library
 wg-custom-marking-library-hint = Draw your own markings and keep them here. A new marking is for the character that you drew it for. To use it on all your characters, select All characters. The server stores all the markings that you save. Other players can see them, and the server rules apply to them.
 wg-custom-marking-library-new = Draw new
@@ -204,3 +204,7 @@ wg-custom-marking-close-text = You have unsaved changes. If you save them, your 
 wg-custom-marking-close-save = Save
 wg-custom-marking-close-discard = Close without saving
 wg-custom-marking-close-keep = Keep editing
+
+wg-custom-marking-placement-undergarmentsocks = Socks
+wg-custom-marking-placement-undergarmentsocks-hint = Draw socks or stockings under shoes. They do not cover anatomy.
+wg-custom-marking-placement-undergarmentsocks-short = Socks

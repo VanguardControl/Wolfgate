@@ -7,6 +7,9 @@ request replaces what is left of the current run.
 Entry points: `CraftRepeatButtons` and the client `CraftRepeatSystem` send a `CraftRepeatRequestEvent`; the server
 `CraftRepeatSystem` runs the loop through upstream construction.
 
+Favorites in the construction menu are kept in the client's settings (`wg.construction.favorites`) and loaded when the
+menu is made.
+
 `ConstructionStartStepsTest` checks every recipe the menu can start: its first edge may only take materials and parts,
 since a tool step there drops the materials and reports them missing.
 
@@ -51,6 +54,8 @@ price event.
 
 ### Client
 
+- [`Content.Client/_WG/Construction/ConstructionMenuPresenter.Favorites.cs`](../../../Content.Client/_WG/Construction/ConstructionMenuPresenter.Favorites.cs)
+- [`Content.Client/_WG/Construction/ConstructionMenuPresenter.Grid.cs`](../../../Content.Client/_WG/Construction/ConstructionMenuPresenter.Grid.cs)
 - [`Content.Client/_WG/Construction/CraftRepeatButtons.cs`](../../../Content.Client/_WG/Construction/CraftRepeatButtons.cs)
 - [`Content.Client/_WG/Construction/CraftRepeatSystem.cs`](../../../Content.Client/_WG/Construction/CraftRepeatSystem.cs)
 
@@ -72,9 +77,18 @@ price event.
 
 ## Non-modular edits
 
-- [`Content.Client/Construction/UI/ConstructionMenu.xaml`](../../../Content.Client/Construction/UI/ConstructionMenu.xaml): repeat-craft row for item recipes (xmlns:wgc above)
+- [`Content.Client/Construction/UI/ConstructionMenu.xaml`](../../../Content.Client/Construction/UI/ConstructionMenu.xaml)
+  - was Horizontal, which squeezed the category list in beside the search bar
+  - repeat-craft row for item recipes (xmlns:wgc above)
 - [`Content.Client/Construction/UI/ConstructionMenu.xaml.cs`](../../../Content.Client/Construction/UI/ConstructionMenu.xaml.cs): isItem is true for structures
-- [`Content.Client/Construction/UI/ConstructionMenuPresenter.cs`](../../../Content.Client/Construction/UI/ConstructionMenuPresenter.cs): repeat-craft buttons
+- [`Content.Client/Construction/UI/ConstructionMenuPresenter.cs`](../../../Content.Client/Construction/UI/ConstructionMenuPresenter.cs)
+  - favorites are kept between sessions
+  - measured below
+  - was _spriteSystem.Frame0(recipe.Icon)
+  - centred in its cell
+  - was 1.35, which let a large icon stretch its row and column
+  - every cell is the same size
+  - repeat-craft buttons
 - [`Content.Server/Materials/MaterialReclaimerSystem.cs`](../../Materials/MaterialReclaimerSystem.cs): a screwdriver opens the panel instead of being recycled
 - [`Content.Shared/_DV/Construction/UpgradeKitSystem.cs`](../../../Content.Shared/_DV/Construction/UpgradeKitSystem.cs): deconstructing the machine gives the kit back
 - [`Content.Shared/Construction/EntitySystems/AnchorableSystem.cs`](../../../Content.Shared/Construction/EntitySystems/AnchorableSystem.cs)

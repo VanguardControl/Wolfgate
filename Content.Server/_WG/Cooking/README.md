@@ -119,6 +119,7 @@ the script back in line first.
 - [`Content.Shared/_WG/Cooking/WGMendOrgans.cs`](../../../Content.Shared/_WG/Cooking/WGMendOrgans.cs)
 - [`Content.Shared/_WG/Cooking/WGPrepBoardUi.cs`](../../../Content.Shared/_WG/Cooking/WGPrepBoardUi.cs)
 - [`Content.Shared/_WG/Cooking/WGStirUi.cs`](../../../Content.Shared/_WG/Cooking/WGStirUi.cs)
+- [`Content.Shared/_WG/Cooking/WGStowableKitComponent.cs`](../../../Content.Shared/_WG/Cooking/WGStowableKitComponent.cs)
 - [`Content.Shared/_WG/Cooking/WGUniversalLoadoutSystem.cs`](../../../Content.Shared/_WG/Cooking/WGUniversalLoadoutSystem.cs)
 
 ### Client
@@ -159,6 +160,7 @@ the script back in line first.
 - [`Content.IntegrationTests/Tests/_WG/Cooking/KitchenUiTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Cooking/KitchenUiTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Cooking/MealBuffTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Cooking/MealBuffTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Cooking/MessKitAndCraftingTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Cooking/MessKitAndCraftingTest.cs)
+- [`Content.IntegrationTests/Tests/_WG/Cooking/MessKitStowingTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Cooking/MessKitStowingTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Cooking/MinigameGuardsTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Cooking/MinigameGuardsTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Cooking/PlaytestFeedbackTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Cooking/PlaytestFeedbackTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Cooking/RecipeGuideTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Cooking/RecipeGuideTest.cs)
@@ -198,17 +200,17 @@ the script back in line first.
 
 ### Guidebook
 
-- [`Resources/ServerInfo/_WG/Cooking/Guidebook/Brewing.xml`](../../../Resources/ServerInfo/_WG/Cooking/Guidebook/Brewing.xml)
-- [`Resources/ServerInfo/_WG/Cooking/Guidebook/Cooking.xml`](../../../Resources/ServerInfo/_WG/Cooking/Guidebook/Cooking.xml)
-- [`Resources/ServerInfo/_WG/Cooking/Guidebook/Recipes.xml`](../../../Resources/ServerInfo/_WG/Cooking/Guidebook/Recipes.xml)
-- [`Resources/ServerInfo/_WG/Cooking/Guidebook/RecipesBreads.xml`](../../../Resources/ServerInfo/_WG/Cooking/Guidebook/RecipesBreads.xml)
-- [`Resources/ServerInfo/_WG/Cooking/Guidebook/RecipesBrews.xml`](../../../Resources/ServerInfo/_WG/Cooking/Guidebook/RecipesBrews.xml)
-- [`Resources/ServerInfo/_WG/Cooking/Guidebook/RecipesClassics.xml`](../../../Resources/ServerInfo/_WG/Cooking/Guidebook/RecipesClassics.xml)
-- [`Resources/ServerInfo/_WG/Cooking/Guidebook/RecipesOdds.xml`](../../../Resources/ServerInfo/_WG/Cooking/Guidebook/RecipesOdds.xml)
-- [`Resources/ServerInfo/_WG/Cooking/Guidebook/RecipesSavory.xml`](../../../Resources/ServerInfo/_WG/Cooking/Guidebook/RecipesSavory.xml)
-- [`Resources/ServerInfo/_WG/Cooking/Guidebook/RecipesSoups.xml`](../../../Resources/ServerInfo/_WG/Cooking/Guidebook/RecipesSoups.xml)
-- [`Resources/ServerInfo/_WG/Cooking/Guidebook/RecipesSoupsPasta.xml`](../../../Resources/ServerInfo/_WG/Cooking/Guidebook/RecipesSoupsPasta.xml)
-- [`Resources/ServerInfo/_WG/Cooking/Guidebook/RecipesSweets.xml`](../../../Resources/ServerInfo/_WG/Cooking/Guidebook/RecipesSweets.xml)
+- [`Resources/ServerInfo/_WG/Cooking/Guidebook/Brewing.md`](../../../Resources/ServerInfo/_WG/Cooking/Guidebook/Brewing.md)
+- [`Resources/ServerInfo/_WG/Cooking/Guidebook/Cooking.md`](../../../Resources/ServerInfo/_WG/Cooking/Guidebook/Cooking.md)
+- [`Resources/ServerInfo/_WG/Cooking/Guidebook/Recipes.md`](../../../Resources/ServerInfo/_WG/Cooking/Guidebook/Recipes.md)
+- [`Resources/ServerInfo/_WG/Cooking/Guidebook/RecipesBreads.md`](../../../Resources/ServerInfo/_WG/Cooking/Guidebook/RecipesBreads.md)
+- [`Resources/ServerInfo/_WG/Cooking/Guidebook/RecipesBrews.md`](../../../Resources/ServerInfo/_WG/Cooking/Guidebook/RecipesBrews.md)
+- [`Resources/ServerInfo/_WG/Cooking/Guidebook/RecipesClassics.md`](../../../Resources/ServerInfo/_WG/Cooking/Guidebook/RecipesClassics.md)
+- [`Resources/ServerInfo/_WG/Cooking/Guidebook/RecipesOdds.md`](../../../Resources/ServerInfo/_WG/Cooking/Guidebook/RecipesOdds.md)
+- [`Resources/ServerInfo/_WG/Cooking/Guidebook/RecipesSavory.md`](../../../Resources/ServerInfo/_WG/Cooking/Guidebook/RecipesSavory.md)
+- [`Resources/ServerInfo/_WG/Cooking/Guidebook/RecipesSoups.md`](../../../Resources/ServerInfo/_WG/Cooking/Guidebook/RecipesSoups.md)
+- [`Resources/ServerInfo/_WG/Cooking/Guidebook/RecipesSoupsPasta.md`](../../../Resources/ServerInfo/_WG/Cooking/Guidebook/RecipesSoupsPasta.md)
+- [`Resources/ServerInfo/_WG/Cooking/Guidebook/RecipesSweets.md`](../../../Resources/ServerInfo/_WG/Cooking/Guidebook/RecipesSweets.md)
 
 ### Tools
 
@@ -219,6 +221,7 @@ the script back in line first.
 ## Non-modular edits
 
 - [`Content.Server/Construction/ConstructionSystem.Initial.cs`](../../Construction/ConstructionSystem.Initial.cs): left the material container behind, blocking every later craft
+- [`Content.Shared/Storage/EntitySystems/SharedStorageSystem.cs`](../../../Content.Shared/Storage/EntitySystems/SharedStorageSystem.cs): a mess kit packs by its own size
 - [`Resources/migration.yml`](../../../Resources/migration.yml): Mono's kettle gives way to ours, the only one that brews
 - [`Resources/Prototypes/_Mono/Catalogs/VendingMachines/Inventories/barista.yml`](../../../Resources/Prototypes/_Mono/Catalogs/VendingMachines/Inventories/barista.yml)
   - our kettle, teapot and cups, and a camp stove to heat the kettle; only a kettle brews
@@ -246,9 +249,5 @@ the script back in line first.
   - taken apart, the microwave drops what was in its oven
   - a faster oven-only hearth like its parent; it alone bakes its secret recipes
 - [`Resources/Prototypes/Recipes/Reactions/drinks.yml`](../../../Resources/Prototypes/Recipes/Reactions/drinks.yml): tea powder brews only in a kettle on a hob
-- [`Resources/ServerInfo/Guidebook/Service/Chef.xml`](../../../Resources/ServerInfo/Guidebook/Service/Chef.xml)
-  - the food recipe link opens our recipe pages, which show how the hearth cooks each dish Upstream: [textlink="Click here to see a list of food recipes." link="FoodRecipes"]
-  - link the hands-on cooking guide
-  - dishes are put together on a prep board and cooked on a hearth Upstream: - Check the Wiki (or Food Recipes) guidebook for things you can make, and put all the listed ingredients into a microwave to cook it into a meal.
 
 <!-- WOLFGATE-GENERATED END -->

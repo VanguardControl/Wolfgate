@@ -1,16 +1,17 @@
 using Content.Server._WG.Rests;
 using Content.Server._WG.RoundSetup;
+using Content.Shared._WG.Planets;
 using Robust.Shared.GameObjects;
 
 namespace Content.IntegrationTests.Tests._WG.RoundSetup;
 
-/// <summary>A crash start never comes down on a world in a pocket behind a rift.</summary>
+/// <summary>Crashlanded excludes Aerumna and worlds in pockets behind rifts.</summary>
 [TestFixture]
 [TestOf(typeof(WGCrashScenarioSystem))]
 public sealed class CrashPocketTest
 {
     [Test]
-    public async Task PocketWorldsAreNeverCrashedOn()
+    public async Task CrashlandedExcludesAerumnaAndPocketWorlds()
     {
         await using var pair = await PoolManager.GetServerClient();
         var server = pair.Server;
@@ -20,8 +21,12 @@ public sealed class CrashPocketTest
         await server.WaitAssertion(() =>
         {
             var crash = entMan.System<WGCrashScenarioSystem>();
-            var world = entMan.SpawnEntity(null, map.MapCoords);
-            Assert.That(crash.CanCrashOn(world), Is.True, "a world in the open sector can't be crashed on.");
+            var world = entMan.Spawn(null, map.MapCoords);
+            var planet = entMan.EnsureComponent<WGSectorPlanetComponent>(world);
+            planet.Surface = "WGSurfaceAerumna";
+            Assert.That(crash.CanCrashOn(world), Is.False, "Aerumna is excluded even in open space.");
+            planet.Surface = "WGSurfaceMerak";
+            Assert.That(crash.CanCrashOn(world), Is.True, "Merak is eligible in open space.");
             entMan.EnsureComponent<WGPocketComponent>(map.MapUid);
             Assert.That(crash.CanCrashOn(world), Is.False, "a world in a pocket can be crashed on.");
             entMan.RemoveComponent<WGPocketComponent>(map.MapUid);

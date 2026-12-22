@@ -12,13 +12,10 @@ using Robust.Shared.Map;
 
 namespace Content.Server._WG.Contracts;
 
-/// <summary>Claim labels, crew waypoints and the interference penalty.</summary>
+/// <summary>Claim labels and crew waypoints.</summary>
 public sealed partial class WGContractSystem
 {
     [Dependency] private WGWaypointSystem _waypoints = default!;
-
-    /// <summary>Standing lost for firing on someone else's claimed target.</summary>
-    private const int InterferencePenalty = 2;
 
     /// <summary>Labels a bounty's ships or a wreck with who holds the contract, as they appear.</summary>
     private void Claim(WGContract contract)
@@ -33,7 +30,7 @@ public sealed partial class WGContractSystem
                 _meta.SetEntityName(twin, Loc.GetString("wg-contract-claimed-name", ("name", Name(twin)), ("claimant", claimant)));
         }
 
-        if (_proto.Index(contract.Prototype).Objective is not WGContractBounty
+        if (Objective(contract) is not WGContractBounty
             || contract.EncounterEntity is not { } encounter || !TryComp<WGEncounterComponent>(encounter, out var comp))
             return;
 
@@ -49,17 +46,26 @@ public sealed partial class WGContractSystem
     /// <summary>The holder's crew name, else the holder.</summary>
     private string Claimant(WGContract contract)
     {
-        return contract.User is { } user && _crews.CrewNameOf(user) is { } crew ? crew : contract.Character;
+        return contract.User is { } user && _crews.CrewNameOf(user) is { } crew ? crew : ShownName(contract.Character);
     }
 
     /// <summary>Where a live contract's target is now: a ship, a wreck or cargo waiting for pickup.</summary>
     private MapCoordinates? MarkerPosition(WGContract contract)
     {
+        // While its target is still being searched for, the waypoint is the middle of the search circle.
+        return ClueSpot(contract) ?? TrueSpot(contract);
+    }
+
+    /// <summary>Where the work really is: its target, wreck, cargo or next point.</summary>
+    private MapCoordinates? TrueSpot(WGContract contract)
+    {
         if (PlanetDevice(contract) is { } device)
             return _transform.GetMapCoordinates(device);
 
-        switch (_proto.Index(contract.Prototype).Objective)
+        switch (Objective(contract))
         {
+            case WGContractResponse:
+                return ResponseLocation(contract);
             case WGContractBounty:
             case WGContractEscort:
                 return TargetPosition(contract) is { } target && contract.Site is { } site ? new MapCoordinates(target, site.MapId) : contract.Site;
@@ -71,6 +77,9 @@ public sealed partial class WGContractSystem
                 return contract.Items.FirstOrDefault(i => !TerminatingOrDeleted(i) && OnStation(i, pickup)) is { Valid: true } waiting
                     ? _transform.GetMapCoordinates(waiting)
                     : null;
+            case WGContractSupply:
+            case WGContractMailRun:
+                return WaitingCargo(contract) is { } left ? _transform.GetMapCoordinates(left) : null;
             case WGContractSweep:
             case WGContractDeploy:
                 return NextPoint(contract);
@@ -92,11 +101,41 @@ public sealed partial class WGContractSystem
         return null;
     }
 
+    /// <summary>A live contract's cargo that lies loose on the station it was left at; null once it is all picked up.</summary>
+    private EntityUid? WaitingCargo(WGContract contract)
+    {
+        if (contract.Status != WGContractStatus.Active || (contract.Origin ?? contract.Pickup) is not { } pickup)
+            return null;
+
+        foreach (var item in contract.Items)
+        {
+            if (!TerminatingOrDeleted(item) && OnStation(item, pickup) && Transform(item) is { GridUid: { } grid, ParentUid: var parent }
+                && parent == grid)
+                return item;
+        }
+
+        return null;
+    }
+
+    /// <summary>Where a contract's waiting cargo is: which way and how far from a viewer on the same map, and its coordinates.</summary>
+    private string? CargoSpot(WGContract contract, EntityUid? viewer)
+    {
+        if (WaitingCargo(contract) is not { } cargo || (contract.Origin ?? contract.Pickup) is not { } station)
+            return null;
+
+        var at = _transform.GetMapCoordinates(cargo);
+        // As text, so the coordinates read as the helm shows them.
+        var (x, y) = (at.X.ToString("0"), at.Y.ToString("0"));
+        return viewer is { } body && BearingFrom(body, at) is { } bearing
+            ? Loc.GetString("wg-contract-cargo-spot-bearing", ("station", StationName(station)), ("bearing", bearing), ("x", x), ("y", y))
+            : Loc.GetString("wg-contract-cargo-spot", ("station", StationName(station)), ("x", x), ("y", y));
+    }
+
     /// <summary>A planetside repair, download or inspection's device while it exists.</summary>
     private EntityUid? PlanetDevice(WGContract contract)
     {
         if (contract.PlanetSite == null
-            || _proto.Index(contract.Prototype).Objective is not (WGContractRepair or WGContractDownload or WGContractInspect)
+            || Objective(contract) is not (WGContractRepair or WGContractDownload or WGContractInspect)
             || contract.Targets.FirstOrDefault() is not { Valid: true } device || TerminatingOrDeleted(device))
             return null;
 
@@ -111,9 +150,18 @@ public sealed partial class WGContractSystem
             if (contract.Status != WGContractStatus.Active || contract.User is not { } user)
                 continue;
 
+            // Private work is tracked on the signers' PDAs, never on a shared radar.
+            if (contract.Signatures != null)
+                continue;
+
             Claim(contract);
             if (MarkerPosition(contract) is not { } at)
+            {
+                // Its cargo is under way, so nothing waits at the pickup any more.
+                if (Objective(contract) is WGContractCourier or WGContractSupply or WGContractMailRun)
+                    ClearMarkers(contract);
                 continue;
+            }
 
             var name = MarkerName(contract);
             var bodies = _crews.CrewInRound(user).Select(member => member.Body).ToList();
@@ -213,37 +261,5 @@ public sealed partial class WGContractSystem
         }
 
         contract.Markers.Clear();
-    }
-
-    /// <summary>On a destroyed claimed target, everyone outside the crew and its sides who fought it loses standing.</summary>
-    private void ClaimantsInterfered(WGContract contract, EntityUid encounter)
-    {
-        if (contract.User is not { } user || !TryComp<WGEncounterComponent>(encounter, out var comp))
-            return;
-
-        var crew = _crews.CrewMembers(user).ToHashSet();
-        var contractor = _proto.Index(contract.Prototype).Contractor;
-        var friends = new HashSet<string>();
-        if (SideOf(contract.Company) is { } holderSide)
-            friends.Add(holderSide);
-        foreach (var company in _proto.Index(contractor).Companies)
-        {
-            if (SideOf(company.Id) is { } side)
-                friends.Add(side);
-        }
-
-        foreach (var (attacker, hits) in comp.Hits)
-        {
-            // The hit count encounter rewards use; a stray shot is not interference.
-            if (crew.Contains(attacker) || hits.Values.Sum() < WGEncounterRewardSystem.MinimumHits
-                || !_mind.TryGetMind(attacker, out var mind) || mind.Value.Comp.OwnedEntity is not { } body
-                || HolderOf(body) is not { } meddler
-                || SideOf(CompOrNull<CompanyComponent>(body)?.CompanyName.Id) is { } side && friends.Contains(side))
-                continue;
-
-            AddStanding(meddler, contractor, -InterferencePenalty);
-            Tell(meddler, Loc.GetString("wg-contract-interfered", ("contractor", Loc.GetString(_proto.Index(contractor).Name)),
-                ("claimant", Claimant(contract)), ("points", InterferencePenalty)));
-        }
     }
 }

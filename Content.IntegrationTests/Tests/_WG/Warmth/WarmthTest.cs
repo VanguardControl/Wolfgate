@@ -5,6 +5,8 @@ using System.Linq;
 using System.Numerics;
 using Content.IntegrationTests.Tests._WG.Wolfmed;
 using Content.IntegrationTests.Tests._WG.Wolfmed.Scenarios;
+using Content.Server._Mono.Temperature.Components;
+using Content.Server._Mono.Temperature.Systems;
 using Content.Server._WG.Warmth;
 using Content.Server._WG.Wolfmed.Life;
 using Content.Server.Atmos.EntitySystems;
@@ -99,7 +101,7 @@ public sealed class WarmthTest : WolfmedGameTest
     }
 
     private EntityUid Spawn(TestMapData map, float x, float y) =>
-        SEntMan.SpawnEntity("MobHuman", new EntityCoordinates(map.Grid.Owner, x, y));
+        SEntMan.SpawnAttachedTo("MobHuman", new EntityCoordinates(map.Grid.Owner, x, y));
 
     private WGWarmthComponent? WarmthOf(EntityUid body) => SEntMan.GetComponentOrNull<WGWarmthComponent>(body);
 
@@ -134,8 +136,8 @@ public sealed class WarmthTest : WolfmedGameTest
             coated = Spawn(map, -6.5f, 0.5f);
             byFire = Spawn(map, 8.5f, 0.5f);
             rescued = Spawn(map, 7.5f, 1.5f);
-            SEntMan.SpawnEntity("Bonfire", new EntityCoordinates(map.Grid.Owner, 8.5f, -0.5f));
-            var coat = SEntMan.SpawnEntity(Coat, SEntMan.GetComponent<TransformComponent>(coated).Coordinates);
+            SEntMan.SpawnAttachedTo("Bonfire", new EntityCoordinates(map.Grid.Owner, 8.5f, -0.5f));
+            var coat = SEntMan.SpawnAttachedTo(Coat, SEntMan.GetComponent<TransformComponent>(coated).Coordinates);
             Assert.That(SEntMan.System<InventorySystem>().TryEquip(coated, coat, "outerClothing", force: true), Is.True);
         });
 
@@ -212,7 +214,7 @@ public sealed class WarmthTest : WolfmedGameTest
         {
             naked = Spawn(map, 0.5f, 0.5f);
             coated = Spawn(map, 4.5f, 0.5f);
-            var coat = SEntMan.SpawnEntity(Coat, SEntMan.GetComponent<TransformComponent>(coated).Coordinates);
+            var coat = SEntMan.SpawnAttachedTo(Coat, SEntMan.GetComponent<TransformComponent>(coated).Coordinates);
             Assert.That(SEntMan.System<InventorySystem>().TryEquip(coated, coat, "outerClothing", force: true), Is.True);
         });
 
@@ -296,7 +298,7 @@ public sealed class WarmthTest : WolfmedGameTest
         await Server.WaitPost(() =>
         {
             SetWeatherNow(map.MapUid, null);
-            SEntMan.SpawnEntity("Bonfire", new EntityCoordinates(map.Grid.Owner, 6.5f, -1.0f));
+            SEntMan.SpawnAttachedTo("Bonfire", new EntityCoordinates(map.Grid.Owner, 6.5f, -1.0f));
             fireWet = WarmthOf(byFire)!.Wetness;
         });
 
@@ -325,6 +327,30 @@ public sealed class WarmthTest : WolfmedGameTest
         });
     }
 
+    /// <summary>A fireplace warms a chilled Avali but stops at an Avali's own temperature, well below a human's.</summary>
+    [Test]
+    public async Task FireplaceNeverCooksAnAvali()
+    {
+        var map = await Outdoors(293.15f, null);
+        await Server.WaitAssertion(() =>
+        {
+            var heaters = SEntMan.System<EntityRadiusHeaterSystem>();
+            var fire = SEntMan.SpawnAttachedTo("Fireplace", new EntityCoordinates(map.Grid.Owner, 0.5f, 0.5f));
+            var avali = SEntMan.SpawnAttachedTo("MobAvali", new EntityCoordinates(map.Grid.Owner, 1.5f, 0.5f));
+            var temperature = SEntMan.GetComponent<TemperatureComponent>(avali);
+
+            float Heat(float at)
+            {
+                temperature.CurrentTemperature = at;
+                return heaters.CalculateThermalEnergy((avali, temperature), SEntMan.GetComponent<TransformComponent>(fire),
+                    SEntMan.GetComponent<EntityRadiusHeaterComponent>(fire));
+            }
+
+            Assert.That(Heat(240f), Is.GreaterThan(0f), "The fire did not warm a chilled Avali.");
+            Assert.That(Heat(263f), Is.Zero, "The fire kept heating an Avali past its own temperature.");
+        });
+    }
+
     /// <summary>
     /// Vulpkanin and canine fur (0.6) slows only their cooling, cryo pod or not; heating and other bodies' own
     /// protection are left alone.
@@ -337,10 +363,10 @@ public sealed class WarmthTest : WolfmedGameTest
         EntityUid vulpkanin = default, canine = default, human = default;
         await Server.WaitPost(() =>
         {
-            vulpkanin = SEntMan.SpawnEntity("MobVulpkanin", new EntityCoordinates(map.Grid.Owner, 0.5f, 0.5f));
-            canine = SEntMan.SpawnEntity("WGMobCanine", new EntityCoordinates(map.Grid.Owner, 2.5f, 0.5f));
+            vulpkanin = SEntMan.SpawnAttachedTo("MobVulpkanin", new EntityCoordinates(map.Grid.Owner, 0.5f, 0.5f));
+            canine = SEntMan.SpawnAttachedTo("WGMobCanine", new EntityCoordinates(map.Grid.Owner, 2.5f, 0.5f));
             human = Spawn(map, 4.5f, 0.5f);
-            var coat = SEntMan.SpawnEntity(Coat, new EntityCoordinates(map.Grid.Owner, 4.5f, 0.5f));
+            var coat = SEntMan.SpawnAttachedTo(Coat, new EntityCoordinates(map.Grid.Owner, 4.5f, 0.5f));
             SEntMan.CopyComponent(coat, human, SEntMan.GetComponent<TemperatureProtectionComponent>(coat));
             SEntMan.DeleteEntity(coat);
         });

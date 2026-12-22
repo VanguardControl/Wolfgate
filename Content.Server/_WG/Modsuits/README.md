@@ -30,8 +30,8 @@ installed into the unit and spend the core's charge while they run.
   any; only piercing protection decides which tier a chestplate is in.
 - **Interface.** `ModSuitWindow` is the older MOD Interface Panel layout: suit and user status, a charge bar,
   the DNA-lock state, cover state, a module table with per-module icons and power/complexity columns, hardware
-  rows for each part and a toggle-all control. It uses the restored `icons.rsi` icon set and sends activate,
-  deploy, toggle, pin and eject messages.
+  rows for each part and a toggle-all control. It draws its icons from the shared Font Awesome textures and sends
+  activate, deploy, toggle, pin and eject messages.
 
 Entry points: `ModSuitComponent`, `ModModuleComponent`, `ModPartComponent`, `ModThemePrototype`,
 `ModSuitSystem` (parts, activation, power, modules, UI), the module systems under
@@ -198,13 +198,12 @@ module that grips the void like magboots grip a hull.
 
 ### Textures
 
-- [`Resources/Textures/_WG/Modsuits/icons.rsi/`](../../../Resources/Textures/_WG/Modsuits/icons.rsi/)
 - [`Resources/Textures/_WG/Modsuits/Shaders/mod_dampener_field.swsl`](../../../Resources/Textures/_WG/Modsuits/Shaders/mod_dampener_field.swsl)
 - [`Resources/Textures/_WG/Modsuits/Shaders/mod_sphere.swsl`](../../../Resources/Textures/_WG/Modsuits/Shaders/mod_sphere.swsl)
 
 ### Guidebook
 
-- [`Resources/ServerInfo/_WG/Modsuits/Guidebook/Modsuits.xml`](../../../Resources/ServerInfo/_WG/Modsuits/Guidebook/Modsuits.xml)
+- [`Resources/ServerInfo/_WG/Modsuits/Guidebook/Modsuits.md`](../../../Resources/ServerInfo/_WG/Modsuits/Guidebook/Modsuits.md)
 
 ## Non-modular edits
 
@@ -227,6 +226,9 @@ module that grips the void like magboots grip a hull.
 - [`Content.Shared/Emp/SharedEmpSystem.cs`](../../../Content.Shared/Emp/SharedEmpSystem.cs)
   - the EMP ward module shields whatever container it sits in.
   - walks the container chain looking for an EMP ward.
+- [`Content.Shared/Movement/Systems/SharedJetpackSystem.cs`](../../../Content.Shared/Movement/Systems/SharedJetpackSystem.cs)
+  - only its suit lights it, on the suit's charge
+  - a module in hand flew for free
 - [`Content.Shared/Stunnable/SharedStunSystem.cs`](../../../Content.Shared/Stunnable/SharedStunSystem.cs): rolling MOD spheres shrug off knockdowns
 - [`Content.Shared/Weapons/Ranged/Systems/SharedGunSystem.cs`](../../../Content.Shared/Weapons/Ranged/Systems/SharedGunSystem.cs): the shooting assistant module reacts to player-fired projectiles.
 - [`Resources/Audio/_Goobstation/Items/Modsuit/attributions.yml`](../../../Resources/Audio/_Goobstation/Items/Modsuit/attributions.yml): MODsuit module sounds ported from GoobStation.

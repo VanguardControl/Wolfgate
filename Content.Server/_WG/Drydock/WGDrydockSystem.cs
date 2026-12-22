@@ -1,3 +1,4 @@
+using Content.Server._WG.ColdStorage;
 using Content.Server._WG.ShipCommand;
 using Content.Shared._WG.ShipCommand;
 using System.Linq;
@@ -64,6 +65,7 @@ public sealed partial class WGDrydockSystem : EntitySystem
     [Dependency] private WGTradeMarketSystem _tradeMarket = default!;
     [Dependency] private WGShipServiceSystem _shipServices = default!;
     [Dependency] private ITileDefinitionManager _tileDefs = default!;
+    [Dependency] private WGGridStasisSystem _stasis = default!;
 
     /// <summary>Upper bound on ship tiles kept for ambient sparks.</summary>
     private const int MaxSparkTiles = 512;
@@ -87,10 +89,12 @@ public sealed partial class WGDrydockSystem : EntitySystem
         SubscribeLocalEvent<WGDrydockConsoleComponent, WGDrydockCleanDriftMessage>(OnCleanDrift);
         SubscribeLocalEvent<WGDrydockCraneComponent, MapInitEvent>(OnCraneMapInit);
         SubscribeLocalEvent<WGDrydockCraneComponent, ComponentShutdown>(OnCraneShutdown);
+        SubscribeLocalEvent<WGDrydockJobComponent, ComponentShutdown>(OnJobShutdown);
         SubscribeLocalEvent<PrototypesReloadedEventArgs>(_ =>
         {
             _estimates.Clear();
             _constructionMaterials.Clear();
+            _flatpackPrices = null;
         });
 
         InitializeBerthLights();
@@ -100,6 +104,7 @@ public sealed partial class WGDrydockSystem : EntitySystem
         InitializeUpgrades();
         InitializeTerminal();
         InitializeModules();
+        InitializeRecord();
     }
 
     /// <summary>
@@ -517,8 +522,9 @@ public sealed partial class WGDrydockSystem : EntitySystem
         // What is left of a broken or dismantled machine on the spot gives way to the rebuilt one.
         ClearMachineFrames(ship, data.EntityPalette[spec.ProtoIndex], _hull.TileOf(ship, spec.LocalPosition));
 
-        var entity = Spawn(data.EntityPalette[spec.ProtoIndex].Id, new EntityCoordinates(ship, spec.LocalPosition));
+        var entity = SpawnAttachedTo(data.EntityPalette[spec.ProtoIndex].Id, new EntityCoordinates(ship, spec.LocalPosition));
         _transform.SetLocalRotation(entity, spec.Rotation);
+        _shipRepair.WgRestorePipeLayer(entity, spec);
         // The snapshot only holds anchored entities, but some prototypes, such as the mobile drydock crane, spawn loose.
         if (!Transform(entity).Anchored)
             _transform.AnchorEntity(entity);
@@ -530,6 +536,8 @@ public sealed partial class WGDrydockSystem : EntitySystem
         {
             _refits.Apply(refit, entity, owned.Tier);
         }
+
+        _shipRepair.WgSpendCover(ship, data, chunk, item.SpecId);
     }
 
     private void ApplyHeal(WGDrydockWorkItem item)
@@ -644,7 +652,8 @@ public sealed partial class WGDrydockSystem : EntitySystem
             $"{s.MissingTiles}/{s.MissingParts}/{s.DamagedParts}/{s.RepairPrice}",
             $"{s.Working}/{s.PowerRatio}/{s.CraneCount}/{s.BlockedCranes}/{s.Deploying}/{s.Progress}/{s.RemainingSeconds}",
             $"{s.Booking}/{s.BookedBerth}/{s.BookingSeconds}/{s.Notice}/{s.PaysWithMaterials}/{s.BerthLightsOn}",
-            $"{s.CanBreak}/{s.Breakable}/{s.Breaking}/{s.BreakOnly}/{s.BreakCash}/{s.BreakWarrant}/{s.BreakRefusal}/{s.CleanDriftPrice}",
+            $"{s.CanBreak}/{s.Breakable}/{s.Breaking}/{s.BreakOnly}/{s.BreakCash}/{s.BreakWarrant}/{s.BreakRefusal}/{s.CleanDriftPrice}/{s.CanRecord}",
+            $"{s.ShipOwner}/{s.MinutesEmpty}",
             DictKey(s.BreakYield),
             $"{s.Station}/{s.BerthConsole}/{s.BerthLabel}/{s.BerthArea}/{s.Approach}/{s.Ship}/{s.Marks.Count}",
             DictKey(s.RepairMaterials),
@@ -736,12 +745,18 @@ public sealed partial class WGDrydockSystem : EntitySystem
 
             // Credit consoles also clean Drift soaked into a hull by the Coda.
             if (job == null && chop == null && pay == null)
+            {
                 state.CleanDriftPrice = _lattice.CleanDriftQuote(berthed);
+                state.CanRecord = HasComp<ShipRepairDataComponent>(berthed);
+            }
         }
 
         if (CanBreak(console, out var breaker))
         {
             state.CanBreak = true;
+            if (ship is { } owned)
+                AddOwnerState(state, owned);
+
             var refusal = job == null && ship is { } inBerth ? BreakRefusal(console, comp, inBerth) : null;
             state.BreakRefusal = refusal;
             if (job == null && ship is { } target && refusal == null)
@@ -1056,6 +1071,14 @@ public sealed partial class WGDrydockSystem : EntitySystem
         return TryGetBerth(console, comp, out var berth) && berth.Cranes.Any(c => Transform(c).GridUid == ship);
     }
 
+    /// <summary>However a job ends, even with its console destroyed, its ship may sleep again.</summary>
+    private void OnJobShutdown(Entity<WGDrydockJobComponent> ent, ref ComponentShutdown args)
+    {
+        _stasis.Unpin(ent.Comp.Ship, $"drydock {ent.Owner}");
+        if (ent.Comp.Berth is { } berth)
+            _stasis.Unpin(berth, $"drydock {ent.Owner}");
+    }
+
     /// <summary>Starts a paid job: queues its items, then deploys the cranes over the ship.</summary>
     public void StartJob(EntityUid console, WGDrydockConsoleComponent comp, EntityUid ship, EntityUid? payer, List<WGDrydockWorkItem> items, int price, bool paidInMaterials = false, string? voucher = null, float refundScale = 1f)
     {
@@ -1068,6 +1091,10 @@ public sealed partial class WGDrydockSystem : EntitySystem
         TurnOffBerthLights(console, comp);
         var job = AddComp<WGDrydockJobComponent>(console);
         job.Ship = ship;
+        _stasis.Pin(ship, $"drydock {console}");
+        job.Berth = Transform(console).GridUid;
+        if (job.Berth is { } berth)
+            _stasis.Pin(berth, $"drydock {console}");
         job.Payer = payer;
         job.PaidInMaterials = paidInMaterials;
         job.Voucher = voucher;
@@ -1227,7 +1254,7 @@ public sealed partial class WGDrydockSystem : EntitySystem
         if (!IsMachine(proto) || !TryComp<MapGridComponent>(ship, out var grid))
             return;
 
-        var anchored = _map.GetAnchoredEntitiesEnumerator(ship, grid, tile);
+        var anchored = _map.GetAnchoredEntities(ship, grid, tile);
         while (anchored.MoveNext(out var uid))
         {
             if (IsMachineFrame(uid.Value))
