@@ -290,6 +290,7 @@ public sealed partial class WGContractSystem
             var view = View(contract);
             view.Locked = Locked(holder, contract, viewer, crew);
             view.OnFoot = OnFoot(contract, viewer);
+            view.Reserved = contract.ReservedFor != null && contract.Story == null;
             view.ShortHanded = contractor.ID == _shortHanded;
             SetPay(view, contract, crew?.Item1 ?? 1);
             if (holder is { } taker)

@@ -137,6 +137,9 @@ public sealed class WGContractView
     /// <summary>Favours the viewer holds with its contractor, to spend on it.</summary>
     public int Favours;
 
+    /// <summary>Whether it is held for the viewer or their crew for a few minutes: a chain's next step or a private lead.</summary>
+    public bool Reserved;
+
     /// <summary>Whether a favour may not swap it, as for an admin's event offer.</summary>
     public bool NoSwap;
 
