@@ -14,6 +14,8 @@ one without knowing about this module. What the thing really is sits in `WGAdult
 - `Identity.Name` with a viewer, and the examine text, give the real name and description to a viewer who may read them.
 - A glass of an adult drink gets the component from `TransformableContainerSystem`, and an adult machine lists its stock's
   real names in it.
+- A photo, and the screenshot of a feedback report, show the plain things whatever the setting of the player who takes it
+  (`HoldPlainView`), since others look at them. Anything new that sends a picture of the world on has to do the same.
 
 **Names that aren't an entity's** (reagents, a trait, a drug family) go through the Fluent function
 `WGADULT("real", "plain")`. The server always reads the plain one. Only a client with the switch on reads the real one.
@@ -24,8 +26,10 @@ Adult content on, and the body is an adult. Who gave it doesn't matter.
 - A reagent with `wgAdult` does nothing as it is metabolised; it only leaves the body (`MetabolizerSystem`).
 - A drug profile with `adult: true` gives no level, crash, dependence or neuroware program (`WolfChem`), and stops within a
   second of the switch going off.
-- Adult clothing can't be put on anyone else, and drops off when its wearer turns the switch off.
-- The trait isn't listed or applied. It refunds no points, since it does nothing once the switch is off.
+- Adult clothing can't be put on anyone else, and drops off when its wearer turns the switch off. On a body its player has
+  left it stays, and viewers see it by their own setting; it drops if someone with the switch off enters that body.
+- The trait isn't listed or applied. A clone has it before its player arrives, and is asked then. It refunds no points,
+  since it does nothing once the switch is off.
 
 **The machine**, `WGVendingMachineAdult`, doesn't open without the switch. No map has one: an admin spawns it or a mapper
 places it. It must never sell a drug (`AdultContentTest`).
@@ -42,9 +46,9 @@ or description, in a popup others can read, or in a machine's advertisements.
   S.P.L.U.R.T. Its vibrator and whip sounds state no source or license, so they are not here.
 - **Floof's drinks** (`_Floof/Reagents`, `Recipes`, `Flavors`): Panta-Rhei at `ee9759ff3c`, pull request 32 (Raikyr0), first
   made for Floof by SleepyScarecrow and others. Code AGPL-3.0, sprites CC-BY-3.0 by Dakota Haven (dakodragon).
-- **The machine, the drugs' effects, the trait and four ordinary drinks** (peggnog, the holiday spirit, goldroach, methenol):
-  Wolfgate pull request 1214 by orangeAlligator, AGPL-3.0; sprites CC-BY-SA-3.0. `Pomelustine` is Floof's drug under Floof's
-  ID.
+- **The machine, the drugs' effects and four ordinary drinks** (peggnog, the holiday spirit, goldroach, methenol): Wolfgate
+  pull request 1214 by orangeAlligator, AGPL-3.0; sprites CC-BY-SA-3.0. `Pomelustine` is Floof's drug under Floof's ID.
+- **The trait and the bed's flatpack**: the same pull request, by plumlard (commits `5e0b4d36ef` and `89b6482d1e`), AGPL-3.0.
 
 Left out of all of them: Philterex and anything else that sedates, bodily fluids, and drinks that are only an ordinary mix
 without them.
