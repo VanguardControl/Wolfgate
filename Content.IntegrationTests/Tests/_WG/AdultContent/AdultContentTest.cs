@@ -2,25 +2,40 @@
 using System.Collections.Generic;
 using System.Linq;
 using Content.Client._WG.AdultContent;
+using Content.Client._WG.Photography;
 using Content.IntegrationTests.Tests._WG.Genitals;
 using Content.Server._WG.WolfChem.Narcotics;
+using Content.Server._WG.WolfChem.Neuroware;
+using Content.Server.Body.Components;
 using Content.Server.Body.Systems;
+using Content.Server.Labels;
+using Content.Server.Nutrition.EntitySystems;
 using Content.Server.Power.Components;
+using Content.Server.Traits;
 using Content.Shared._WG.AdultContent;
+using Content.Shared._WG.Photography;
 using Content.Shared._WG.WolfChem.Narcotics;
+using Content.Shared._WG.WolfChem.Neuroware;
+using Content.Shared.Body.Systems;
 using Content.Shared.Chemistry.Components;
 using Content.Shared.Chemistry.Components.SolutionManager;
 using Content.Shared.Chemistry.EntitySystems;
 using Content.Shared.Chemistry.Reagent;
 using Content.Shared.Examine;
+using Content.Shared.Hands.EntitySystems;
+using Content.Shared.Humanoid;
 using Content.Shared.IdentityManagement;
 using Content.Shared.Inventory;
+using Content.Shared.Mind;
+using Content.Shared.Nutrition;
+using Content.Shared.Traits;
 using Content.Shared.UserInterface;
 using Content.Shared.VendingMachines;
 using Robust.Client.GameObjects;
 using Robust.Shared.GameObjects;
 using Robust.Shared.Localization;
 using Robust.Shared.Map;
+using Robust.Shared.Maths;
 using Robust.Shared.Prototypes;
 using static Content.IntegrationTests.Tests._WG.Genitals.GenitalTestHelpers;
 
@@ -38,12 +53,39 @@ public sealed class AdultContentTest
     private const string Machine = "WGVendingMachineAdult";
     private const string Mask = "WGMeridianClothingMaskMuzzleBallgag";
     private const string Drink = "RandyStallion";
+    private const string Glass = "DrinkGlass";
     private const string Blood = "chemicals";
+    private const string Trait = "WGDependentAphrodisiac";
+    private const string DrugStick = "WGNeurowareStickPomelustine";
+    private const string Label = "House special";
+
+    // Part of the path of the art of the item, the mask and the drink's glass.
+    private const string ItemArt = "whip_pink";
+    private const string MaskArt = "muzzle_ballgag";
+    private const string GlassArt = "randystallion";
 
     private static readonly ProtoId<WGDrugProfilePrototype> Drug = "WGPomelustine";
 
     /// <summary>Ticks for a state change to reach the client and its next frame.</summary>
     private const int SyncTicks = 10;
+
+    /// <summary>Gives a body a mind without a player. Nobody's switch counts for a body that has none.</summary>
+    private static EntityUid AddMind(IEntityManager entMan, EntityUid body)
+    {
+        var minds = entMan.System<SharedMindSystem>();
+        var mind = minds.CreateMind(null).Owner;
+        minds.TransferTo(mind, body);
+        return mind;
+    }
+
+    private static EntityUid SpawnDrink(IEntityManager entMan, EntityCoordinates coords)
+    {
+        var glass = entMan.SpawnAttachedTo(Glass, coords);
+        var solutions = entMan.System<SharedSolutionContainerSystem>();
+        Assert.That(solutions.TryGetSolution(glass, "drink", out var solution, out _), Is.True);
+        Assert.That(solutions.TryAddSolution(solution!.Value, new Solution(Drink, 30)), Is.True);
+        return glass;
+    }
 
     /// <summary>The look isn't sent with the switch off, is sent once it is on, and isn't shown once it is off again.</summary>
     [Test]
@@ -167,6 +209,316 @@ public sealed class AdultContentTest
             {
                 var item = server.ProtoMan.Index<EntityPrototype>(id);
                 Assert.That(item.HasComp<SolutionContainerManagerComponent>(entMan.ComponentFactory), Is.False, $"{id} could hold a drug.");
+                Assert.That(item.HasComp<WGNeurowareStickComponent>(entMan.ComponentFactory), Is.False, $"{id} could hold a drug's program.");
+            }
+
+            // A window that is open already is checked again for each thing bought in it.
+            bool Buys()
+            {
+                var ev = new BoundUserInterfaceMessageAttempt(user, machine, VendingMachineUiKey.Key,
+                    new VendingMachineEjectMessage(InventoryType.Regular, Item));
+                entMan.EventBus.RaiseLocalEvent(machine, ref ev);
+                return !ev.Cancelled;
+            }
+
+            Assert.That(Buys(), Is.True, "It refused a purchase with Adult content on.");
+            RevokeConsent(entMan, user);
+            Assert.That(Buys(), Is.False, "It took a purchase with Adult content off.");
+        });
+
+        await pair.CleanReturnAsync();
+    }
+
+    /// <summary>The machine's window closes for a player who turns the switch off.</summary>
+    [Test]
+    public async Task MachineClosesWhenTurnedOff()
+    {
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings { Connected = true, Dirty = true });
+        var server = pair.Server;
+        var entMan = server.EntMan;
+        var ui = server.System<SharedUserInterfaceSystem>();
+        var player = await GenitalConsentTestHelpers.AttachToNewBody(pair);
+        await GenitalConsentTestHelpers.SetPlayerConsent(pair, MasterToggle);
+
+        EntityUid machine = default;
+        await server.WaitPost(() =>
+        {
+            machine = entMan.SpawnAttachedTo(Machine, player.Map.GridCoords);
+            entMan.GetComponent<ApcPowerReceiverComponent>(machine).NeedsPower = false;
+            entMan.GetComponent<ApcPowerReceiverComponent>(machine).Powered = true;
+            ui.OpenUi(machine, VendingMachineUiKey.Key, player.Body);
+        });
+        await pair.RunTicksSync(SyncTicks);
+        await server.WaitAssertion(() =>
+            Assert.That(ui.IsUiOpen(machine, VendingMachineUiKey.Key, player.Body), Is.True, "Precondition: the window is open."));
+
+        await GenitalConsentTestHelpers.SetPlayerConsent(pair);
+        await pair.RunTicksSync(SyncTicks);
+        await server.WaitAssertion(() =>
+            Assert.That(ui.IsUiOpen(machine, VendingMachineUiKey.Key, player.Body), Is.False, "The window stayed open."));
+
+        await pair.CleanReturnAsync();
+    }
+
+    /// <summary>A glass of an adult drink reads and tastes as a plain one with the switch off, and keeps its label either way.</summary>
+    [Test]
+    public async Task GlassAndTasteFollowTheViewer()
+    {
+        await using var pair = await PoolManager.GetServerClient();
+        var server = pair.Server;
+        var entMan = server.EntMan;
+        var map = await pair.CreateTestMap();
+
+        await server.WaitAssertion(() =>
+        {
+            var on = GenitalConsentTestHelpers.SpawnPresentAdult(entMan, map.GridCoords);
+            var off = GenitalConsentTestHelpers.SpawnPresentAdult(entMan, map.GridCoords);
+            GrantConsent(entMan, on);
+            RevokeConsent(entMan, off);
+
+            var glass = SpawnDrink(entMan, map.GridCoords);
+            var plain = Loc.GetString("transformable-container-component-glass", ("reagent", Loc.GetString("wg-adult-content-plain-drink")));
+            var real = Loc.GetString("transformable-container-component-glass", ("reagent", Loc.GetString("wg-adult-drink-randystallion")));
+            Assert.Multiple(() =>
+            {
+                Assert.That(Identity.Name(glass, entMan, on), Is.EqualTo(real));
+                Assert.That(Identity.Name(glass, entMan, off), Is.EqualTo(plain));
+                Assert.That(Identity.Name(glass, entMan), Is.EqualTo(plain));
+            });
+
+            server.System<LabelSystem>().Label(glass, Label);
+            Assert.Multiple(() =>
+            {
+                Assert.That(Identity.Name(glass, entMan, on), Does.StartWith(real).And.Contains(Label));
+                Assert.That(Identity.Name(glass, entMan, off), Does.StartWith(plain).And.Contains(Label));
+            });
+
+            var flavors = server.System<FlavorProfileSystem>();
+            var drink = new Solution(Drink, 10);
+            var taste = Loc.GetString(server.ProtoMan.Index<FlavorPrototype>("randystallion").FlavorDescription);
+            var plainTaste = Loc.GetString(server.ProtoMan.Index<FlavorPrototype>("WGPlainDrink").FlavorDescription);
+            Assert.Multiple(() =>
+            {
+                Assert.That(flavors.GetLocalizedFlavorsMessage(on, drink), Does.Contain(taste));
+                Assert.That(flavors.GetLocalizedFlavorsMessage(off, drink), Does.Contain(plainTaste).And.Not.Contains(taste));
+            });
+        });
+
+        await pair.CleanReturnAsync();
+    }
+
+    /// <summary>
+    /// An item in hand, a worn mask, an item on the floor and a glass are drawn as what they are only with the switch on, and
+    /// never in a photo.
+    /// </summary>
+    [Test]
+    public async Task SpritesFollowTheSwitchAndArePlainInPhotos()
+    {
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings { Connected = true, Dirty = true });
+        var server = pair.Server;
+        var client = pair.Client;
+        var sEntMan = server.EntMan;
+        var cEntMan = client.EntMan;
+        var player = await GenitalConsentTestHelpers.AttachToNewBody(pair);
+        await GenitalConsentTestHelpers.SetPlayerConsent(pair, MasterToggle);
+
+        EntityUid floor = default;
+        EntityUid glass = default;
+        await server.WaitAssertion(() =>
+        {
+            var coords = player.Map.GridCoords;
+            floor = sEntMan.SpawnAttachedTo(Item, coords);
+            glass = SpawnDrink(sEntMan, coords);
+            Assert.That(server.System<SharedHandsSystem>().TryPickupAnyHand(player.Body, sEntMan.SpawnAttachedTo(Item, coords)), Is.True);
+            Assert.That(server.System<InventorySystem>().TryEquip(player.Body, sEntMan.SpawnAttachedTo(Mask, coords), "mask"), Is.True);
+        });
+        await pair.RunTicksSync(SyncTicks * 2);
+
+        bool Draws(EntityUid uid, string art)
+        {
+            return cEntMan.GetComponent<SpriteComponent>(pair.ToClientUid(uid)).AllLayers
+                .Any(layer => layer.Visible && layer.ActualRsi?.Path.ToString().Contains(art) == true);
+        }
+
+        void AssertDrawn(bool real, string when)
+        {
+            Assert.Multiple(() =>
+            {
+                Assert.That(Draws(floor, ItemArt), Is.EqualTo(real), $"The item on the floor {when}.");
+                Assert.That(Draws(player.Body, ItemArt), Is.EqualTo(real), $"The item in hand {when}.");
+                Assert.That(Draws(player.Body, MaskArt), Is.EqualTo(real), $"The worn mask {when}.");
+                Assert.That(Draws(glass, GlassArt), Is.EqualTo(real), $"The glass {when}.");
+            });
+        }
+
+        await client.WaitAssertion(() =>
+        {
+            AssertDrawn(true, "with Adult content on");
+
+            var photos = client.System<PhotoCaptureSystem>();
+            var body = pair.ToClientUid(player.Body);
+            var square = new PhotoSquare(EntityUid.Invalid, client.System<SharedTransformSystem>().GetWorldPosition(body), Angle.Zero, 3);
+            var map = client.Transform(body).MapID;
+            var taken = false;
+            photos.WithPhotoView(square, map, [], [], () =>
+            {
+                taken = true;
+                AssertDrawn(false, "in a photo");
+            });
+            Assert.That(taken, Is.True);
+            AssertDrawn(true, "right after a photo");
+
+            Assert.Throws<InvalidOperationException>(() =>
+                photos.WithPhotoView(square, map, [], [], () => throw new InvalidOperationException()));
+            AssertDrawn(true, "after a photo that failed");
+        });
+
+        // The mask comes off the body then, so it is not drawn there at all.
+        await GenitalConsentTestHelpers.SetPlayerConsent(pair);
+        await pair.RunTicksSync(SyncTicks);
+        await client.WaitAssertion(() => AssertDrawn(false, "with Adult content off"));
+
+        await pair.CleanReturnAsync();
+    }
+
+    /// <summary>An adult program on a data stick runs only on a host with the switch on, and stops when it is turned off.</summary>
+    [Test]
+    public async Task NeurowareDoesNothingWithAdultContentOff()
+    {
+        await using var pair = await PoolManager.GetServerClient();
+        var server = pair.Server;
+        var entMan = server.EntMan;
+        var map = await pair.CreateTestMap();
+
+        await server.WaitAssertion(() =>
+        {
+            var neuroware = server.System<WGNeurowareSystem>();
+            var intoxication = server.System<WGIntoxicationSystem>();
+
+            EntityUid Loaded(bool agrees)
+            {
+                var host = entMan.SpawnAttachedTo("MobIPC", map.GridCoords);
+                entMan.GetComponent<HumanoidAppearanceComponent>(host).Age = 30;
+                GenitalConsentTestHelpers.SetSsd(entMan, host, false);
+                if (agrees)
+                    GrantConsent(entMan, host);
+                else
+                    RevokeConsent(entMan, host);
+
+                var stick = entMan.SpawnAttachedTo(DrugStick, map.GridCoords);
+                Assert.That(neuroware.Load((stick, entMan.GetComponent<WGNeurowareStickComponent>(stick)), host, host), Is.True);
+                return host;
+            }
+
+            int Programs(EntityUid host)
+            {
+                return entMan.TryGetComponent<WGNeurowareComponent>(host, out var running) ? running.Programs.Count : 0;
+            }
+
+            var off = Loaded(false);
+            var on = Loaded(true);
+            Assert.Multiple(() =>
+            {
+                Assert.That(Programs(off), Is.Zero, "The program started with Adult content off.");
+                Assert.That(Programs(on), Is.EqualTo(1), "The program didn't start with Adult content on.");
+            });
+
+            neuroware.Tick(1f);
+            Assert.Multiple(() =>
+            {
+                Assert.That(intoxication.GetLevel(off, Drug), Is.Zero);
+                Assert.That(intoxication.GetLevel(on, Drug), Is.GreaterThan(0f));
+            });
+
+            RevokeConsent(entMan, on);
+            neuroware.Tick(1f);
+            intoxication.Tick(1f);
+            Assert.Multiple(() =>
+            {
+                Assert.That(Programs(on), Is.Zero, "The program outlasted the switch.");
+                Assert.That(intoxication.GetLevel(on, Drug), Is.Zero, "The high outlasted the switch.");
+            });
+        });
+
+        await pair.CleanReturnAsync();
+    }
+
+    /// <summary>
+    /// The adult trait and its items go only to a player with the switch on. A clone has the trait before its player and is
+    /// asked once they arrive, and a habit stays with a body its player has left.
+    /// </summary>
+    [Test]
+    public async Task TraitAsksThePlayer()
+    {
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings { Connected = true });
+        var server = pair.Server;
+        var entMan = server.EntMan;
+        var map = await pair.CreateTestMap();
+
+        await server.WaitAssertion(() =>
+        {
+            var dependence = server.System<WGDependenceSystem>();
+            var traits = server.System<TraitSystem>();
+            var hands = server.System<SharedHandsSystem>();
+            var minds = server.System<SharedMindSystem>();
+            var profile = MakeProfile().WithTraitPreference(Trait, server.ProtoMan);
+            Assert.That(profile.TraitPreferences, Does.Contain(new ProtoId<TraitPrototype>(Trait)));
+
+            bool Depends(EntityUid mob)
+            {
+                return entMan.TryGetComponent<WGDependenceComponent>(mob, out var habit) && habit.Meter.ContainsKey(WGDrugFamily.Aphrodisiac);
+            }
+
+            List<string?> Held(EntityUid mob)
+            {
+                return hands.EnumerateHeld(mob).Select(item => entMan.GetComponent<MetaDataComponent>(item).EntityPrototype?.ID).ToList();
+            }
+
+            // At spawn.
+            var off = GenitalConsentTestHelpers.SpawnPresentAdult(entMan, map.GridCoords);
+            AddMind(entMan, off);
+            RevokeConsent(entMan, off);
+            traits.WgApplyProfileTraits(off, pair.Player!, profile);
+
+            var on = GenitalConsentTestHelpers.SpawnPresentAdult(entMan, map.GridCoords);
+            var mind = AddMind(entMan, on);
+            GrantConsent(entMan, on);
+            traits.WgApplyProfileTraits(on, pair.Player!, profile);
+
+            Assert.Multiple(() =>
+            {
+                Assert.That(entMan.HasComponent<WGDependentAphrodisiacComponent>(off), Is.False, "The trait came with Adult content off.");
+                Assert.That(Depends(off), Is.False);
+                Assert.That(Held(off), Is.Empty, "The trait's items came with Adult content off.");
+                Assert.That(Depends(on), Is.True, "The trait did nothing with Adult content on.");
+                Assert.That(Held(on), Does.Contain("WGVialPomelustine"), "The trait's first dose is missing.");
+            });
+
+            // The player leaves the body, which clears its switches.
+            minds.TransferTo(mind, null, createGhost: false);
+            dependence.Tick(1f);
+            Assert.That(Depends(on), Is.True, "The habit went when its player left the body.");
+
+            // A clone gets the component first and its player later.
+            foreach (var agrees in new[] { true, false })
+            {
+                var clone = GenitalConsentTestHelpers.SpawnPresentAdult(entMan, map.GridCoords);
+                entMan.AddComponent<WGDependentAphrodisiacComponent>(clone);
+                dependence.Tick(1f);
+                Assert.That(Depends(clone), Is.False, "Decided before the player arrived.");
+
+                AddMind(entMan, clone);
+                if (agrees)
+                    GrantConsent(entMan, clone);
+                else
+                    RevokeConsent(entMan, clone);
+
+                dependence.Tick(1f);
+                Assert.That(Depends(clone), Is.EqualTo(agrees), $"A clone whose player's switch is {agrees}.");
+
+                GrantConsent(entMan, clone);
+                dependence.Tick(1f);
+                Assert.That(Depends(clone), Is.EqualTo(agrees), "The player was asked twice.");
             }
         });
 
@@ -191,6 +543,7 @@ public sealed class AdultContentTest
             EntityUid Drugged(bool agrees)
             {
                 var mob = GenitalConsentTestHelpers.SpawnPresentAdult(entMan, map.GridCoords);
+                AddMind(entMan, mob);
                 if (agrees)
                     GrantConsent(entMan, mob);
                 else
@@ -261,6 +614,15 @@ public sealed class AdultContentTest
             EntityUid Drinker()
             {
                 var mob = GenitalConsentTestHelpers.SpawnPresentAdult(entMan, map.GridCoords);
+
+                // Without the organ that breaks alcohol down, what the drink makes stays in the blood to be counted.
+                foreach (var (organ, metabolizer, _) in server.System<SharedBodySystem>().GetBodyOrganEntityComps<MetabolizerComponent>(mob))
+                {
+                    var groups = metabolizer.MetabolismGroups?.Select(group => group.Id.Id).ToList() ?? new List<string>();
+                    if (groups.Contains("Alcohol") && !groups.Contains("Drink"))
+                        entMan.DeleteEntity(organ);
+                }
+
                 Assert.That(bloodstream.TryAddToChemicals(mob, new Solution(Drink, 20)), Is.True);
                 return mob;
             }
@@ -288,13 +650,17 @@ public sealed class AdultContentTest
                 Assert.That(InBlood(off, "Pomelustine"), Is.Zero, "The drink's drug reached someone with Adult content off.");
                 Assert.That(InBlood(off, "Ethanol"), Is.Zero, "The drink's alcohol reached someone with Adult content off.");
                 Assert.That(InBlood(on, "Pomelustine"), Is.GreaterThan(0f), "The drink did nothing with Adult content on.");
+                Assert.That(InBlood(on, "Ethanol"), Is.GreaterThan(0f), "The drink had no alcohol with Adult content on.");
             });
         });
 
         await pair.CleanReturnAsync();
     }
 
-    /// <summary>An adult mask goes only on someone with the switch on, and comes off when it is turned off.</summary>
+    /// <summary>
+    /// An adult mask goes only on someone with the switch on and comes off when it is turned off. It stays on a body its
+    /// player leaves, until someone with the switch off enters it.
+    /// </summary>
     [Test]
     public async Task MaskFollowsTheWearersSwitch()
     {
@@ -303,11 +669,13 @@ public sealed class AdultContentTest
         var entMan = server.EntMan;
         var map = await pair.CreateTestMap();
 
+        var inventory = server.System<InventorySystem>();
+        EntityUid mob = default;
         await server.WaitAssertion(() =>
         {
-            var inventory = server.System<InventorySystem>();
-            var mob = GenitalConsentTestHelpers.SpawnPresentAdult(entMan, map.GridCoords);
+            mob = GenitalConsentTestHelpers.SpawnPresentAdult(entMan, map.GridCoords);
             var mask = entMan.SpawnAttachedTo(Mask, map.GridCoords);
+            var mind = AddMind(entMan, mob);
 
             RevokeConsent(entMan, mob);
             Assert.That(inventory.CanEquip(mob, mask, "mask", out _), Is.False, "It went on someone with Adult content off.");
@@ -317,7 +685,21 @@ public sealed class AdultContentTest
 
             RevokeConsent(entMan, mob);
             Assert.That(inventory.TryGetSlotEntity(mob, "mask", out _), Is.False, "It stayed on after the switch was turned off.");
+
+            GrantConsent(entMan, mob);
+            Assert.That(inventory.TryEquip(mob, mask, "mask"), Is.True);
+            server.System<SharedMindSystem>().TransferTo(mind, null, createGhost: false);
         });
+        await pair.RunTicksSync(3);
+
+        await server.WaitAssertion(() =>
+        {
+            Assert.That(inventory.TryGetSlotEntity(mob, "mask", out _), Is.True, "It came off when the player left the body.");
+            AddMind(entMan, mob);
+        });
+        await pair.RunTicksSync(3);
+        await server.WaitAssertion(() =>
+            Assert.That(inventory.TryGetSlotEntity(mob, "mask", out _), Is.False, "It stayed on someone new with the switch off."));
 
         await pair.CleanReturnAsync();
     }
