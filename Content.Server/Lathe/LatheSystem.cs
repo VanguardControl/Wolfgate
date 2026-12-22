@@ -173,6 +173,7 @@ namespace Content.Server.Lathe
                 avgTemp /= _environments.Count;
                 var wasHot = heatComp.IsHot;
                 heatComp.IsHot = heatComp.TemperatureCap != null && avgTemp + heatComp.EnergyPerSecond / totalHeatCap > heatComp.TemperatureCap;
+                WgNoteAir(heatComp, avgTemp); // WOLFGATE(Lathe): what the examine text gives as the reason
                 if (heatComp.IsHot)
                     continue;
                 else if (wasHot && !latheComp.Paused)
@@ -186,6 +187,7 @@ namespace Content.Server.Lathe
                 {
                     _atmosphere.AddHeat(env, heatPerTile);
                 }
+                WgWakeAir((uid, xform), position); // WOLFGATE(Lathe): the heated tiles pass their heat on to the room
             }
         }
 
@@ -304,12 +306,23 @@ namespace Content.Server.Lathe
             // }
             // WOLFGATE END
 
+            var wgFromStock = 0; // WOLFGATE(TradeGoods): what the faction's stock paid of this print
             foreach (var (mat, amount) in recipe.Materials)
             {
                 var adjustedAmount = -AdjustMaterial(amount, recipe.MaterialDiscountScale, component.FinalMaterialUseMultiplier);
+                // WOLFGATE(TradeGoods) START: a faction's stock pays for its ship vouchers first
+                var fromStock = _factionStock.Draw(uid, recipe, mat, -adjustedAmount);
+                wgFromStock += fromStock;
+                adjustedAmount += fromStock;
+                // WOLFGATE END
 
                 _materialStorage.TryChangeMaterialAmount(uid, mat, adjustedAmount);
             }
+
+            // WOLFGATE(TradeGoods) START: the other lathes on the station show what is left of the stock
+            if (wgFromStock > 0)
+                _factionStock.RefreshOthers(uid);
+            // WOLFGATE END
 
             // WOLFGATE(Lathe) START: draw reagents and parts from linked silos too
             // foreach (var (reag, amount) in recipe.Reagents)
@@ -653,7 +666,7 @@ namespace Content.Server.Lathe
         private void OnHeatExamine(Entity<LatheHeatProducingComponent> ent, ref ExaminedEvent args)
         {
             if (ent.Comp.IsHot)
-                args.PushMarkup(Loc.GetString("lathe-heat-producing-too-hot"));
+                args.PushMarkup(WgHeatReason(ent.Comp)); // WOLFGATE(Lathe): was lathe-heat-producing-too-hot, also shown in a vacuum
         }
 
         // Frontier: modify item value

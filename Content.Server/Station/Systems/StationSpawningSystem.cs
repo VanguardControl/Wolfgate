@@ -241,6 +241,7 @@ public sealed partial class StationSpawningSystem : SharedStationSpawningSystem
                         bankBalance -= int.Max(0, loadoutProto.Price); // Treat negatives as zero.
                         EquipStartingGear(entity.Value, loadoutProto, raiseEvent: false);
                         ApplyWGGagsColors(entity.Value, loadoutProto, items); // WOLFGATE(Gags): the colours picked in the loadout window
+                        ApplyWGCustomText(entity.Value, loadoutProto, items); // WOLFGATE(CustomItems): the name and description written there
                         equippedItems.Add(loadoutProto.ID);
 
                         // Add support for IPC encryption keys from loadout headsets
@@ -314,6 +315,16 @@ public sealed partial class StationSpawningSystem : SharedStationSpawningSystem
             }
             /// End Frontier: overwriting EquipRoleLoadout
         }
+        // WOLFGATE(Roles) START: a job with no role loadout still gets its starting gear
+        else if (prototype?.StartingGear is not null)
+        {
+            EquipStartingGear(entity.Value, prototype.StartingGear, raiseEvent: false);
+
+            // An IPC takes the headset's keys, as above.
+            if (HasComp<EncryptionKeyHolderComponent>(entity.Value) && _prototypeManager.TryIndex(prototype.StartingGear, out var wgGear))
+                _internalEncryption.TryInsertEncryptionKey(entity.Value, wgGear);
+        }
+        // WOLFGATE END
 
         // Mono start
         if (profile != null)

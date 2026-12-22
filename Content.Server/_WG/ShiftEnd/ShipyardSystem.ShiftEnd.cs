@@ -69,7 +69,7 @@ public sealed partial class ShipyardSystem
             return true;
 
         var appraisal = _wgShipServices.ResaleValue(shuttle, WGShownAppraisal(shuttle));
-        quote = CalculateShipResaleValue((console, comp), appraisal);
+        quote = WGLessBroken(shuttle, CalculateShipResaleValue((console, comp), appraisal));
         return true;
     }
 
@@ -113,7 +113,7 @@ public sealed partial class ShipyardSystem
             return false;
         }
 
-        var host = Spawn(ShiftEndHost, Transform(console).Coordinates);
+        var host = SpawnAttachedTo(ShiftEndHost, Transform(console).Coordinates);
         try
         {
             if (!TryHostConsole(host, ShiftEndConsole, out var uiKey))

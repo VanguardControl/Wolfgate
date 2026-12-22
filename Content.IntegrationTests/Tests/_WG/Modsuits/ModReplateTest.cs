@@ -52,7 +52,7 @@ public sealed class ModReplateTest
             maps.CreateMap(out var mapId);
             var coords = new MapCoordinates(0, 0, mapId);
 
-            var suit = entMan.SpawnEntity("ClothingModsuitStandardPowerCell", coords);
+            var suit = entMan.Spawn("ClothingModsuitStandardPowerCell", coords);
             var comp = entMan.GetComponent<ModSuitComponent>(suit);
             var ent = (suit, comp);
 
@@ -61,7 +61,7 @@ public sealed class ModReplateTest
             var installed = new List<EntityUid>();
             foreach (var proto in ExtraModules)
             {
-                var module = entMan.SpawnEntity(proto, coords);
+                var module = entMan.Spawn(proto, coords);
                 if (modSuit.TryInstallModule(ent, module, null))
                     installed.Add(module);
                 else
@@ -73,10 +73,10 @@ public sealed class ModReplateTest
             Assert.That(modSuit.GetComplexity(ent), Is.GreaterThan(cap), "the test needs a suit over the Loader's cap");
 
             var storageModule = comp.ModulesContainer.ContainedEntities.Single(e => entMan.HasComponent<ModStorageModuleComponent>(e));
-            var cargo = entMan.SpawnEntity("Wrench", coords);
+            var cargo = entMan.Spawn("Wrench", coords);
             Assert.That(storage.Insert(suit, cargo, out _, playSound: false), "the suit's storage should take a wrench");
 
-            var tank = entMan.SpawnEntity("EmergencyOxygenTankFilled", coords);
+            var tank = entMan.Spawn("EmergencyOxygenTankFilled", coords);
             Assert.That(storage.Insert(modSuit.GetPart(ent, "outerClothing")!.Value, tank, out _, playSound: false),
                 "the chestplate should hold a tank");
 
@@ -159,12 +159,12 @@ public sealed class ModReplateTest
             entMan.System<SharedMapSystem>().CreateMap(out var mapId);
             var coords = new MapCoordinates(0, 0, mapId);
 
-            var suit = entMan.SpawnEntity("ClothingModsuitStandardPowerCell", coords);
+            var suit = entMan.Spawn("ClothingModsuitStandardPowerCell", coords);
             var comp = entMan.GetComponent<ModSuitComponent>(suit);
             var ent = (suit, comp);
             Assert.That(wires.TogglePanel(suit, entMan.GetComponent<WiresPanelComponent>(suit), true, null));
 
-            var module = entMan.SpawnEntity(moduleProto, coords);
+            var module = entMan.Spawn(moduleProto, coords);
             Assert.That(modSuit.TryInstallModule(ent, module, null), "the test needs the module installed first");
 
             var removed = new List<EntityUid>();
@@ -193,9 +193,9 @@ public sealed class ModReplateTest
             maps.CreateMap(out var mapId);
             var coords = new MapCoordinates(0, 0, mapId);
 
-            human = entMan.SpawnEntity("MobHuman", coords);
-            suit = entMan.SpawnEntity("ClothingModsuitStandardPowerCell", coords);
-            gloves = entMan.SpawnEntity("ClothingHandsGlovesColorYellow", coords);
+            human = entMan.Spawn("MobHuman", coords);
+            suit = entMan.Spawn("ClothingModsuitStandardPowerCell", coords);
+            gloves = entMan.Spawn("ClothingHandsGlovesColorYellow", coords);
             Assert.That(inventory.TryEquip(human, gloves, "gloves", silent: true, force: true));
             Assert.That(inventory.TryEquip(human, suit, "back", silent: true, force: true));
 
