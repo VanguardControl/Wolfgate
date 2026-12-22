@@ -1,5 +1,6 @@
 using System.Linq;
 using Content.Server._WG.Augments;
+using Content.Server.Nutrition.Components;
 using Content.Server.Power.EntitySystems;
 using Content.Shared._WG.Modsuits.Components;
 using Content.Shared._WG.Proteans;
@@ -562,9 +563,11 @@ public sealed partial class WGNanomassSystem : EntitySystem
     private float YieldPerItem(Entity<WGNanomassComponent> ent, EntityUid item, out List<EntProtoId> traces)
     {
         traces = new List<EntProtoId>();
+        // Food gives only a trace: a Protean eats for the taste, not to live on it.
+        var food = HasComp<FoodComponent>(item) ? ent.Comp.FoodMass : 0f;
         if (!TryComp(item, out PhysicalCompositionComponent? composition)
             || !_proto.TryIndex(ent.Comp.Diet, out var diet))
-            return 0f;
+            return food;
 
         var mass = 0f;
         foreach (var (material, units) in composition.MaterialComposition)
@@ -577,7 +580,7 @@ public sealed partial class WGNanomassSystem : EntitySystem
                 traces.Add(trace);
         }
 
-        return mass;
+        return mass > 0f ? mass : food;
     }
 
     /// <summary>
@@ -715,7 +718,7 @@ public sealed partial class WGNanomassSystem : EntitySystem
         string? own = null;
         if (feeder is { } user)
         {
-            if (dormant == null)
+            if (dormant == null && !HasComp<FoodComponent>(item))
             {
                 if (ent.Comp.Digesting <= 0f)
                     ent.Comp.DigestStart = _timing.CurTime;

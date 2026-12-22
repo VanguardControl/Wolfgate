@@ -103,7 +103,9 @@ public sealed class ProteanAbilitiesTest
 
             var abilities = entities.GetComponent<WGProteanAbilitiesComponent>(mob);
             entities.EventBus.RaiseLocalEvent(mob, new WGProteanShotModeActionEvent { Performer = mob });
-            Assert.That(abilities.Shot, Is.EqualTo(WGProteanShot.Heavy));
+            Assert.That(abilities.Shot, Is.EqualTo(WGProteanShot.Caustic));
+            entities.EventBus.RaiseLocalEvent(mob, new WGProteanShotModeActionEvent { Performer = mob });
+            Assert.That(abilities.Shot, Is.EqualTo(WGProteanShot.Heavy), "standard plates can't charge a stun shot");
             entities.EventBus.RaiseLocalEvent(mob, new WGProteanShotModeActionEvent { Performer = mob });
             Assert.That(abilities.Shot, Is.EqualTo(WGProteanShot.Spray));
         });
@@ -310,8 +312,9 @@ public sealed class ProteanAbilitiesTest
             Assert.That(again.Handled, Is.False, "being put on shouldn't reset the cooldown");
 
             var abilities = entities.GetComponent<WGProteanAbilitiesComponent>(mob);
-            entities.EventBus.RaiseLocalEvent(mob, new WGProteanShotModeActionEvent { Performer = mob });
-            Assert.That(abilities.Shot, Is.EqualTo(WGProteanShot.Heavy));
+            for (var i = 0; i < 4 && abilities.Shot != WGProteanShot.Heavy; i++)
+                entities.EventBus.RaiseLocalEvent(mob, new WGProteanShotModeActionEvent { Performer = mob });
+            Assert.That(abilities.Shot, Is.EqualTo(WGProteanShot.Heavy), "worn, heavy shots should come round");
 
             worn.Leave((mob, entities.GetComponent<WGProteanWornComponent>(mob)));
             Assert.That(abilities.Shot, Is.EqualTo(WGProteanShot.Steady), "a heavy shot needs a host");

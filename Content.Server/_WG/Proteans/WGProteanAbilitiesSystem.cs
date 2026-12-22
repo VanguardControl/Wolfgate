@@ -1,11 +1,15 @@
 using System.Linq;
 using System.Numerics;
 using Content.Server._WG.Wolfmed.Stasis;
+using Content.Server._WG.Lattice;
 using Content.Server._WG.Wolfmed.Wounds;
+using Content.Server.Explosion.Components;
 using Content.Server.NPC;
 using Content.Server.NPC.Systems;
 using Content.Shared._Onyx.Wounds;
 using Content.Shared._WG.Augments;
+using Content.Shared._WG.Modsuits;
+using Content.Shared._WG.Modsuits.Components;
 using Content.Shared._WG.Modsuits.Systems;
 using Content.Shared._WG.Proteans;
 using Content.Shared.Actions;
@@ -14,9 +18,11 @@ using Content.Shared.Body.Systems;
 using Content.Shared.Damage;
 using Content.Shared.Damage.Prototypes;
 using Content.Shared.Database;
+using Content.Shared.Explosion.Components;
 using Content.Shared.FixedPoint;
 using Content.Shared.Hands.EntitySystems;
 using Content.Shared.IdentityManagement;
+using Content.Shared.Interaction;
 using Content.Shared.Interaction.Components;
 using Content.Shared.Item;
 using Content.Shared.Mobs.Components;
@@ -24,6 +30,12 @@ using Content.Shared.Movement.Components;
 using Content.Shared.Movement.Systems;
 using Content.Shared.NPC.Systems;
 using Content.Shared.Popups;
+using Content.Shared.Projectiles;
+using Content.Shared.UserInterface;
+using Content.Shared.Weapons.Hitscan.Components;
+using Content.Shared.Weapons.Ranged;
+using Content.Shared.Weapons.Ranged.Components;
+using Content.Shared.Weapons.Ranged.Events;
 using Content.Shared.Weapons.Ranged.Systems;
 using Robust.Server.GameObjects;
 using Robust.Shared.Containers;
@@ -60,12 +72,19 @@ public sealed class WGProteanAbilitiesSystem : EntitySystem
     [Dependency] private SharedTransformSystem _transform = default!;
     [Dependency] private WGNanomassSystem _nanomass = default!;
     [Dependency] private WGProteanHarnessSystem _harness = default!;
+    [Dependency] private WGProteanReachSystem _reach = default!;
+    [Dependency] private SharedInteractionSystem _interaction = default!;
+    [Dependency] private SharedItemSystem _item = default!;
+    [Dependency] private SharedUserInterfaceSystem _ui = default!;
+    [Dependency] private WGProteanWornSystem _worn = default!;
     [Dependency] private WoundBleedingSystem _bleeding = default!;
     [Dependency] private WolfmedEmbeddedRemovalSystem _embedded = default!;
     [Dependency] private WolfmedStasisSystem _stasis = default!;
 
     private static readonly ProtoId<DamageGroupPrototype> Brute = "Brute";
     private static readonly ProtoId<DamageGroupPrototype> Burn = "Burn";
+    private static readonly ProtoId<DamageTypePrototype> Structural = "Structural";
+    private static readonly ProtoId<ItemSizePrototype> LargeSize = "Large";
 
     /// <summary>A fetching blob takes its item, or hands it over, this close.</summary>
     private const float FetchReach = 1.0f;
@@ -86,6 +105,10 @@ public sealed class WGProteanAbilitiesSystem : EntitySystem
         SubscribeLocalEvent<WGProteanWornComponent, WGProteanKnitActionEvent>(OnKnit);
         SubscribeLocalEvent<WGProteanWornComponent, WGProteanDrawActionEvent>(OnDraw);
         SubscribeLocalEvent<WGProteanFetchComponent, EntityTerminatingEvent>(OnFetchTerminating);
+        SubscribeLocalEvent<WGProteanWornComponent, WGProteanConsoleActionEvent>(OnConsole);
+        SubscribeLocalEvent<WGProteanAbilitiesComponent, SelfBeforeGunShotEvent>(OnGunShot);
+        SubscribeLocalEvent<WGProteanAbilitiesComponent, WGDriftResistEvent>(OnProteanDrift);
+        SubscribeLocalEvent<WGProteanHostComponent, WGDriftResistEvent>(OnHostDrift);
     }
 
     public override void Update(float frameTime)
@@ -261,11 +284,14 @@ public sealed class WGProteanAbilitiesSystem : EntitySystem
     /// <summary>Fires the chosen shot from the host, or from itself, toward the target; the shots ignore whoever that is and the harness.</summary>
     private void OnShot(Entity<WGProteanAbilitiesComponent> ent, ref WGProteanShotActionEvent args)
     {
-        if (args.Handled
-            || !Works(ent, ent.Comp.Shot)
-            || !ent.Comp.Shots.TryGetValue(ent.Comp.Shot, out var shot)
-            || !TryActFrom(ent, out var host))
+        if (args.Handled || !TryActFrom(ent, out var host))
             return;
+
+        if (CurrentShot(ent) is not { } shot)
+        {
+            _popup.PopupEntity(Loc.GetString("wg-protean-shot-no-charge"), host, ent);
+            return;
+        }
 
         var from = _transform.GetMapCoordinates(host);
         var to = _transform.ToMapCoordinates(args.Target);
@@ -291,10 +317,33 @@ public sealed class WGProteanAbilitiesSystem : EntitySystem
         Log(ent, host, $"fired a {ent.Comp.Shot} shot");
     }
 
-    /// <summary>Whether this shot can be made now: unworn, only the plain ones.</summary>
+    /// <summary>Whether this shot can be made now: unworn, only the plain ones; the stun shot only from police plates.</summary>
     private bool Works(Entity<WGProteanAbilitiesComponent> ent, WGProteanShot shot)
     {
-        return HasComp<WGProteanWornComponent>(ent) || ent.Comp.OwnShots.Contains(shot);
+        if (!HasComp<WGProteanWornComponent>(ent))
+            return ent.Comp.OwnShots.Contains(shot);
+
+        return shot != WGProteanShot.Stun || Plates(ent) is { } plates && ent.Comp.StunPlates.Contains(plates);
+    }
+
+    /// <summary>The pattern of a worn Protean's plates, from its harness.</summary>
+    private ProtoId<ModPatternPrototype>? Plates(EntityUid protean)
+    {
+        return HasComp<WGProteanWornComponent>(protean) ? _harness.GetHarness(protean)?.Comp2.Pattern : null;
+    }
+
+    /// <summary>The shot the chosen mode fires with these plates, or null for a stun shot the plates can't charge.</summary>
+    private WGProteanShotEntry? CurrentShot(Entity<WGProteanAbilitiesComponent> ent)
+    {
+        if (!Works(ent, ent.Comp.Shot))
+            return null;
+
+        if (Plates(ent) is { } plates
+            && ent.Comp.PlateShots.TryGetValue(plates, out var variants)
+            && variants.TryGetValue(ent.Comp.Shot, out var variant))
+            return variant;
+
+        return ent.Comp.Shots.GetValueOrDefault(ent.Comp.Shot);
     }
 
     /// <summary>Cycles the shots that work now.</summary>
@@ -318,6 +367,127 @@ public sealed class WGProteanAbilitiesSystem : EntitySystem
 
         Dirty(ent);
         _popup.PopupEntity(Loc.GetString("wg-protean-shot-mode", ("mode", ent.Comp.Shot.ToString())), from, ent);
+    }
+
+    /// <summary>
+    /// Opens a console the host stands at for the Protean riding them, or closes it again, as if the Protean had pressed
+    /// it: power, locks, company and access are asked of the Protean. <see cref="WGProteanReachSystem"/> keeps it open.
+    /// </summary>
+    private void OnConsole(Entity<WGProteanWornComponent> ent, ref WGProteanConsoleActionEvent args)
+    {
+        if (args.Handled)
+            return;
+
+        var host = ent.Comp.Host;
+        var console = args.Target;
+        if (!TryComp(console, out ActivatableUIComponent? ui) || ui.Key is not { } key || !_reach.AtHost(ent, console))
+        {
+            _popup.PopupEntity(Loc.GetString("wg-protean-console-refuse"), host, ent);
+            return;
+        }
+
+        var wasOpen = _ui.IsUiOpen(console, key, ent.Owner);
+        _interaction.InteractionActivate(ent, console, checkAccess: false);
+        if (_ui.IsUiOpen(console, key, ent.Owner) == wasOpen)
+        {
+            _popup.PopupEntity(Loc.GetString("wg-protean-console-denied"), host, ent);
+            return;
+        }
+
+        args.Handled = true;
+        Log(ent, host, $"{(wasOpen ? "closed" : "opened")} {ToPrettyString(console)}");
+    }
+
+    /// <summary>
+    /// A Protean can fire a light gun as anyone can. A heavy one, wielded in both hands or Large and up, kicks pieces of
+    /// it loose as slurry, more the harder the shot hits, and one too thin to spare them can't fire it.
+    /// </summary>
+    private void OnGunShot(Entity<WGProteanAbilitiesComponent> ent, ref SelfBeforeGunShotEvent args)
+    {
+        if (args.Cancelled)
+            return;
+
+        var gun = args.Gun;
+        if (!HasComp<GunRequiresWieldComponent>(gun)
+            && (!TryComp(gun, out ItemComponent? item)
+                || _item.GetSizePrototype(item.Size).Weight < _item.GetSizePrototype(LargeSize).Weight))
+            return;
+
+        var modifier = new GunDamageModifierEvent(gun.Comp.DamageModifier);
+        RaiseLocalEvent(gun, ref modifier);
+        var cost = 0f;
+        foreach (var (round, shootable) in args.Ammo)
+        {
+            cost += Recoil(ent, round, shootable, modifier.Modifier);
+        }
+
+        if (cost <= 0f)
+            return;
+
+        if (_nanomass.GetMass(ent) < cost)
+        {
+            args.Cancel();
+            _popup.PopupEntity(Loc.GetString("wg-protean-gun-too-thin"), ent, ent);
+            return;
+        }
+
+        _nanomass.SpendMass(ent.Owner, cost);
+        if (TryComp(ent, out WGNanomassComponent? nanomass))
+            _nanomass.SpillSlurry(_transform.GetMoverCoordinates(ent), nanomass.SlurryPrototype, cost);
+    }
+
+    /// <summary>The mass one round kicks loose: by its damage, every pellet counted, or a flat amount for a warhead.</summary>
+    private float Recoil(WGProteanAbilitiesComponent abilities, EntityUid? round, IShootable shootable, float modifier)
+    {
+        if (shootable is CartridgeAmmoComponent { Spent: true })
+            return 0f;
+
+        // A cartridge fires another prototype; anything else fires itself.
+        EntityPrototype? proto = null;
+        if (shootable is CartridgeAmmoComponent cartridge)
+            _proto.TryIndex(cartridge.Prototype, out proto);
+        else if (round is { } fired)
+            proto = MetaData(fired).EntityPrototype;
+
+        if (proto == null)
+            return abilities.RecoilFloor;
+
+        var damage = Harm(proto);
+        if (proto.TryComp(out ProjectileSpreadComponent? spread, Factory) && _proto.TryIndex(spread.Proto, out var pellet))
+            damage += Harm(pellet) * Math.Max(spread.Count - 1, 0);
+
+        // What a grenade or rocket does it does where it lands, so its own damage says nothing about the launch.
+        var floor = proto.HasComp<TriggerOnCollideComponent>(Factory) || proto.HasComp<ExplosiveComponent>(Factory)
+            ? abilities.WarheadRecoil
+            : abilities.RecoilFloor;
+        return Math.Max(damage * modifier * abilities.RecoilPerDamage, floor);
+    }
+
+    /// <summary>Damage one bullet, beam or bolt does to a body; the extra some do to walls is no part of its kick.</summary>
+    private float Harm(EntityPrototype proto)
+    {
+        var damage = proto.TryComp(out ProjectileComponent? projectile, Factory) ? projectile.Damage
+            : proto.TryComp(out HitscanBasicDamageComponent? hitscan, Factory) ? hitscan.Damage
+            : null;
+        return damage == null ? 0f : (damage.GetTotal() - damage.DamageDict.GetValueOrDefault(Structural.Id)).Float();
+    }
+
+    /// <summary>The Coda that made a Protean has less hold on it.</summary>
+    private void OnProteanDrift(Entity<WGProteanAbilitiesComponent> ent, ref WGDriftResistEvent args)
+    {
+        args.Multiplier *= ent.Comp.DriftFelt;
+    }
+
+    /// <summary>A host keeps some Drift off for wearing a Protean, and more for each slot it covers on bare skin.</summary>
+    private void OnHostDrift(Entity<WGProteanHostComponent> ent, ref WGDriftResistEvent args)
+    {
+        if (!TryComp(ent.Comp.Protean, out WGProteanAbilitiesComponent? abilities)
+            || !TryComp(ent.Comp.Protean, out WGProteanWornComponent? worn)
+            || !TryComp(worn.Harness, out ModSuitComponent? suit))
+            return;
+
+        var contact = _worn.Contact((worn.Harness, suit));
+        args.Multiplier *= 1f - Math.Clamp(abilities.HostDriftBase + abilities.HostDriftPerContact * contact, 0f, 1f);
     }
 
     /// <summary>Grows the whip into a free hand of the host, or its own; it can't be dropped and dissolves when it runs out.</summary>

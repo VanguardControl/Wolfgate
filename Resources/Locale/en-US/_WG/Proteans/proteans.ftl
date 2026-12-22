@@ -265,8 +265,23 @@ wg-protean-feed-start-target = { $user } starts pressing { $item } into you.
 wg-protean-shot-mode = { $mode ->
     [Heavy] Heavy shots: one hard slug.
     [Spray] Spray: a fan of small globs.
+    [Caustic] Caustic shots: globs that eat into what they hit.
+    [Stun] Charged shots: drains the strength out of a target.
    *[other] Steady shots: cheap and even.
 }
+wg-protean-shot-no-charge = These plates can't hold a charge. Change shot.
+wg-protean-console-refuse = Your host has to be standing at it.
+wg-protean-gun-too-thin = There isn't enough of you to take that kick.
+ent-ActionWGProteanConsole = Use console
+    .desc = Work a console your host is standing at, from their back.
+ent-WGProteanShotCaustic = caustic glob
+    .desc = A glob of grey goo that eats into what it hits.
+ent-WGProteanShotStun = charged glob
+    .desc = A crackling bead of goo.
+ent-WGProteanShotSuperheated = superheated slug
+    .desc = A slug of metal glowing orange.
+ent-WGProteanShotScatter = nanite pellet
+    .desc = A small hard pellet of grey metal.
 wg-protean-whip-already = Your whip is already out.
 wg-protean-whip-no-hand = Their hands are full.
 wg-protean-whip-others = A grey lash uncoils from the suit into { $host }'s hand.
@@ -280,7 +295,7 @@ wg-protean-draw-others = The suit squeezes, and something lodged in { $host } sl
 ent-ActionWGProteanShot = Shoot mass
     .desc = Fire a shot of yourself from your host's back. Costs mass.
 ent-ActionWGProteanShotMode = Change shot
-    .desc = Switch between heavy, spray and steady shots.
+    .desc = Switch between heavy, spray, steady and caustic shots. Police plates add a charged one.
 ent-ActionWGProteanWhip = Alloy whip
     .desc = Grow a whip into your host's free hand for half a minute.
 ent-ActionWGProteanDecoy = Split mass
@@ -308,6 +323,9 @@ ent-WGProteanHostileCell = hostile cell
 ent-WGProteanFetchBlob = rolling blob
     .desc = A ball of grey goo on an errand.
 
+## Use console, from the critique
+wg-protean-console-denied = It won't open for you.
+
 ## Abilities without a host, from the critique
 wg-protean-reserve = That would leave too little of you to hold their plates.
 wg-protean-own-shape = You need your own shape, out in the open, for that.
@@ -316,6 +334,8 @@ wg-protean-own-whip-others = A grey lash uncoils from { $host }'s hand.
 wg-protean-own-cell-others = A knot of grey goo drops off { $host } and goes looking for someone.
 ent-ActionWGProteanOwnShot = { ent-ActionWGProteanShot }
     .desc = Fire a shot of yourself. Costs mass.
+ent-ActionWGProteanOwnShotMode = { ent-ActionWGProteanShotMode }
+    .desc = Switch between steady and caustic shots, the two you can make on your own.
 ent-ActionWGProteanOwnWhip = { ent-ActionWGProteanWhip }
     .desc = Grow a whip into your own free hand for half a minute.
 ent-ActionWGProteanOwnDecoy = { ent-ActionWGProteanDecoy }
