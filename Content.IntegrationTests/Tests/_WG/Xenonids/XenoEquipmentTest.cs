@@ -21,7 +21,7 @@ public sealed class XenoEquipmentTest
     /// <summary>Things people built: windows, guns, loaders, switches and loose gear.</summary>
     private static readonly string[] Equipment =
     [
-        "SMESAdvanced", "APCBasic", "AirAlarm", "SignalTimerItem", "AmmoLoader", "ComputerIFF", "GasCanister", "SignalSwitch",
+        "SMESAdvanced", "APCBasic", "AirAlarm", "SignalTimerItem", "AmmoLoader", "ComputerIFF", "AirCanister", "SignalSwitch",
         "PortableGeneratorPacman", "MedicalScanner", "Autolathe", "WeaponPistolMk58", "ComputerShuttle", "ComputerGunneryConsole",
     ];
 

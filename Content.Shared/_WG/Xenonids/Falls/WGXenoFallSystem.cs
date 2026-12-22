@@ -27,7 +27,11 @@ public sealed partial class WGXenoFallSystem : EntitySystem
 
     private void OnHit(Entity<XenoComponent> ent, ref CEZLevelHitEvent args)
     {
-        if (_net.IsClient || !HasComp<KnockedDownComponent>(ent) || !_standing.IsDown(ent))
+        if (_net.IsClient || !HasComp<KnockedDownComponent>(ent))
+            return;
+
+        // A knockdown lays down only what has a LayingDownComponent. The end of the knockdown stands it up again.
+        if (!_standing.Down(ent, dropHeldItems: false))
             return;
 
         EnsureComp<WGXenoFallSlowComponent>(ent);

@@ -30,9 +30,9 @@ public sealed class XenoFallTest
             speed = entities.GetComponent<MovementSpeedModifierComponent>(xeno).CurrentSprintSpeed;
             Assert.That(speed, Is.GreaterThan(0f));
 
-            // A knockdown that no fall caused leaves its speed alone, as before.
+            // A knockdown that no fall caused leaves it on its feet at its own speed, as before.
             server.System<SharedStunSystem>().TryKnockdown(xeno, TimeSpan.FromSeconds(0.5), true);
-            Assert.That(standing.IsDown(xeno), Is.True);
+            Assert.That(standing.IsDown(xeno), Is.False);
             Assert.That(entities.GetComponent<MovementSpeedModifierComponent>(xeno).CurrentSprintSpeed, Is.EqualTo(speed).Within(0.01f));
         });
         await pair.RunSeconds(1);
