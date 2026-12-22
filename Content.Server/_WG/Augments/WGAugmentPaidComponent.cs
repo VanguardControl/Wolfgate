@@ -9,9 +9,10 @@ public readonly record struct WGAugmentOwner(NetUserId User, int Slot);
 
 /// <summary>
 /// A paid-for augment's owner, null once that character gave it up, the body it was last counted in and which of the
-/// limbs in the augment's slot it was there.
+/// limbs in the augment's slot it was there. <c>Cover</c> is what its owner's insurance pays for it, if it is insured:
+/// the hardware sells for that much less, and only its owner can keep it.
 /// </summary>
-public readonly record struct WGAugmentMark(WGAugmentOwner? Owner, EntityUid Body, byte Index = 0);
+public readonly record struct WGAugmentMark(WGAugmentOwner? Owner, EntityUid Body, byte Index = 0, int Cover = 0);
 
 /// <summary>
 /// On a part or organ whose augments were paid for in the creator. They sell back there for whoever ends a round

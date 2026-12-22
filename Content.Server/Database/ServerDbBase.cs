@@ -13,6 +13,7 @@ using Content.Server.Administration.Logs;
 using Content.Server.Administration.Managers;
 using Content.Shared._Common.Consent; // WOLFGATE(Genitals)
 using Content.Shared._Mono.Company;
+using Content.Shared._WG.AugmentInsurance; // WOLFGATE(AugmentInsurance)
 using Content.Shared._WG.Augments; // WOLFGATE(Augments)
 using Content.Shared._WG.Biotype; // WOLFGATE(Biotype)
 using Content.Shared._WG.BloodColour; // WOLFGATE(BloodColour)
@@ -375,6 +376,7 @@ namespace Content.Server.Database
                 AugmentImplants = WGAugmentRules.ImplantsFromStored(profile.Augments), // WOLFGATE(Augments)
                 AugmentUnlocks = WGAugmentRules.UnlocksFromStored(profile.AugmentUnlocks), // WOLFGATE(Augments)
                 AugmentFound = WGAugmentRules.FoundFromStored(profile.AugmentUnlocks), // WOLFGATE(Augments)
+                AugmentInsurance = WGAugmentInsuranceRules.FromStored(profile.Augments), // WOLFGATE(AugmentInsurance): read the insurance entry of the augments column
                 BloodColor = WGBloodColourRules.FromStored(profile.BloodColor), // WOLFGATE(BloodColour)
                 BloodChemistry = WGBloodChemistryRules.FromStored(profile.BloodChemistry), // WOLFGATE(BloodChemistry)
                 ChatFont = WGChatFontRules.FromStored(profile.ChatFont), // WOLFGATE(ChatFont)
@@ -438,6 +440,7 @@ namespace Content.Server.Database
             if (humanoid.BioAugments.Length > 0)
                 profile.Augments += (profile.Augments.Length > 0 ? ";" : "") + humanoid.BioAugments;
             // WOLFGATE END
+            profile.Augments = WGAugmentInsuranceRules.AddStored(profile.Augments, humanoid.AugmentInsurance); // WOLFGATE(AugmentInsurance): keep the choice in the augments column
             profile.AugmentUnlocks = WGAugmentRules.ToStored(humanoid.AugmentUnlocks, humanoid.AugmentFound); // WOLFGATE(Augments)
             profile.BloodColor = WGBloodColourRules.ToStored(humanoid.BloodColor); // WOLFGATE(BloodColour)
             profile.BloodChemistry = WGBloodChemistryRules.ToStored(humanoid.BloodChemistry); // WOLFGATE(BloodChemistry)

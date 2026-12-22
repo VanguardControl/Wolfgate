@@ -110,6 +110,7 @@ public sealed partial class WGAugmentEditor : BoxContainer
         bill.AddChild(BillRow("wg-augments-bill-after", _theme.Muted, out _after));
         _short = _theme.Wrapped(Loc.GetString("wg-augments-short"), _theme.Bad);
         bill.AddChild(_short);
+        bill.AddChild(InsuranceBlock());
         _confirm = new Button
         {
             Text = Loc.GetString("wg-augments-confirm"),
@@ -117,7 +118,11 @@ public sealed partial class WGAugmentEditor : BoxContainer
             MinHeight = 36,
             StyleClasses = { StyleWolfgate.StyleClassCreatorPrimary },
         };
-        _confirm.OnPressed += _ => OnConfirm?.Invoke();
+        _confirm.OnPressed += _ =>
+        {
+            _insureTouched = false;
+            OnConfirm?.Invoke();
+        };
         bill.AddChild(_confirm);
         _billPanel = Panel(bill);
 
@@ -443,7 +448,8 @@ public sealed partial class WGAugmentEditor : BoxContainer
                 : Loc.GetString("wg-augments-short"), _theme.Bad);
         _confirm.Disabled = pending
             ? BioLocked || quote == null || !quote.CoversChemicals(_profile) || after < 0
-            : due == 0 && given.Count == 0;
+            : due == 0 && given.Count == 0 && !_insureTouched;
+        UpdateInsurance(_profile);
     }
 
     /// <summary>An augment in the loadout; clicking it opens its part.</summary>

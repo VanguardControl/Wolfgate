@@ -1,6 +1,7 @@
 using System.Linq;
 using System.Threading.Tasks;
 using Content.Server._NF.CryoSleep;
+using Content.Server._WG.AugmentInsurance;
 using Content.Server.Chat.Managers;
 using Content.Server.Mind;
 using Content.Server.Preferences.Managers;
@@ -77,6 +78,7 @@ public sealed partial class WGAugmentSystem
         {
             _played.Clear();
             _asleep.Clear();
+            _cover.Clear();
             RaiseNetworkEvent(new WGBioDeploymentEvent(null, null));
         });
     }
@@ -98,7 +100,7 @@ public sealed partial class WGAugmentSystem
         OnSpawned(args.Mob, args.Player.UserId, args.Profile, slot);
     }
 
-    /// <summary>Notes which augments a character spawned with, and marks the paid-for ones as its own.</summary>
+    /// <summary>Notes which augments a character spawned with, marks the paid-for ones as its own and insures them.</summary>
     internal void OnSpawned(EntityUid mob, NetUserId user, HumanoidCharacterProfile profile, WGAugmentSpawnSlot? spawnSlot)
     {
         var unfitted = Unfitted(mob, profile);
@@ -118,7 +120,11 @@ public sealed partial class WGAugmentSystem
             new(profile.AugmentImplants)) { Unfitted = unfitted });
 
         if (_preferences.GetPreferencesOrNull(user)?.Characters.GetValueOrDefault(slot.Slot) is HumanoidCharacterProfile stored)
-            MarkPaid(mob, stored, new WGAugmentOwner(user, slot.Slot));
+        {
+            var owner = new WGAugmentOwner(user, slot.Slot);
+            MarkPaid(mob, stored, owner);
+            Insure(mob, owner);
+        }
     }
 
     internal void Track(NetUserId user, PlayedCharacter character)
@@ -246,7 +252,10 @@ public sealed partial class WGAugmentSystem
         var updated = Reconcile(user, played, body, profile, out var taken);
         var saves = taken.Select(t => Revoke(t.Key, t.Value)).ToList();
         if (updated != null)
-            saves.Add(Save(session, played.Slot, updated));
+        {
+            var claim = _cover.GetValueOrDefault(new WGAugmentOwner(user, played.Slot))?.Claim(profile, updated);
+            saves.Add(Save(session, played.Slot, updated, claim));
+        }
 
         return saves.Count == 0 ? null : Task.WhenAll(saves);
     }
@@ -257,10 +266,14 @@ public sealed partial class WGAugmentSystem
         // Cryo may expire while this write waits for the profile or a previous save.
         var mutations = Bio.CaptureDna(body);
         var revokes = new List<Task>();
+        var owner = new WGAugmentOwner(user, played.Slot);
+        var cover = _cover.GetValueOrDefault(owner);
         await Queued(user, async () =>
         {
+            WGAugmentClaim? claim = null;
             try
             {
+                await BankSettled(user);
                 var stored = await _db.GetPlayerPreferencesAsync(user, default);
                 if (stored?.Characters.GetValueOrDefault(played.Slot) is not HumanoidCharacterProfile profile)
                     return;
@@ -279,11 +292,16 @@ public sealed partial class WGAugmentSystem
                 if (updated == null)
                     return;
 
-                await _db.SaveCharacterSlotAsync(user, updated, played.Slot);
+                claim = cover?.Claim(profile, updated);
+                await _db.SaveCharacterSlotAsync(user, claim?.AddTo(updated) ?? updated, played.Slot);
                 Log.Info($"Offline user {user}'s {profile.Name} kept the augments in their body.");
+                if (claim != null)
+                    ReportClaim(owner, profile.Name, claim);
             }
             catch (Exception e)
             {
+                if (claim != null)
+                    cover?.Restore(claim);
                 Log.Error($"Failed to save the augments of offline user {user}'s character {played.Slot}: {e}");
             }
         });
@@ -564,9 +582,11 @@ public sealed partial class WGAugmentSystem
     {
         _played.Remove(user);
         SendBioDeployment(user);
-        ReleasePaid(null, new WGAugmentOwner(user, played.Slot));
+        var owner = new WGAugmentOwner(user, played.Slot);
+        ReleasePaid(null, owner);
+        var cover = _cover.GetValueOrDefault(owner);
         if (!_players.TryGetSessionById(user, out var session))
-            return Queued(user, () => ForfeitOffline(user, played));
+            return Queued(user, () => ForfeitOffline(user, played, cover));
 
         if (_preferences.GetPreferencesOrNull(user)?.Characters.GetValueOrDefault(played.Slot) is not HumanoidCharacterProfile profile
             || Stripped(profile, played) is not { } stripped)
@@ -574,23 +594,30 @@ public sealed partial class WGAugmentSystem
 
         _chat.DispatchServerMessage(session, Loc.GetString(message, ("name", profile.Name)));
         Log.Info($"User {user}'s {profile.Name} lost their augments ({message}).");
-        return Save(session, played.Slot, stripped);
+        return Save(session, played.Slot, stripped, cover?.Claim(profile, stripped));
     }
 
-    private async Task ForfeitOffline(NetUserId user, PlayedCharacter played)
+    private async Task ForfeitOffline(NetUserId user, PlayedCharacter played, WGAugmentCover? cover)
     {
+        WGAugmentClaim? claim = null;
         try
         {
+            await BankSettled(user);
             var stored = await _db.GetPlayerPreferencesAsync(user, default);
             if (stored?.Characters.GetValueOrDefault(played.Slot) is HumanoidCharacterProfile profile
                 && Stripped(profile, played) is { } stripped)
             {
-                await _db.SaveCharacterSlotAsync(user, stripped, played.Slot);
+                claim = cover?.Claim(profile, stripped);
+                await _db.SaveCharacterSlotAsync(user, claim?.AddTo(stripped) ?? stripped, played.Slot);
                 Log.Info($"Offline user {user}'s {profile.Name} lost their augments.");
+                if (claim != null)
+                    ReportClaim(new WGAugmentOwner(user, played.Slot), profile.Name, claim);
             }
         }
         catch (Exception e)
         {
+            if (claim != null)
+                cover?.Restore(claim);
             Log.Error($"Failed to take the augments off offline user {user}'s character {played.Slot}: {e}");
         }
     }
@@ -608,15 +635,21 @@ public sealed partial class WGAugmentSystem
             : null;
     }
 
-    private async Task Save(ICommonSession session, int slot, HumanoidCharacterProfile profile)
+    /// <summary>Saves a profile, with what its insurance pays for the augments the save takes off it.</summary>
+    private async Task Save(ICommonSession session, int slot, HumanoidCharacterProfile profile, WGAugmentClaim? claim = null)
     {
         try
         {
+            if (claim != null)
+                profile = await PayClaim(new WGAugmentOwner(session.UserId, slot), profile, claim);
             await _preferences.SetProfile(session.UserId, slot, profile);
             _preferences.ResendPreferences(session.UserId);
+            if (claim != null)
+                RefreshPaid(session, slot);
         }
         catch (Exception e)
         {
+            claim?.Cover.Restore(claim);
             Log.Error($"Failed to save the augments of {session.UserId}'s {profile.Name}: {e}");
         }
     }

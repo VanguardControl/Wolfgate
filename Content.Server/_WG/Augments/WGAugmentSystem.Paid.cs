@@ -3,6 +3,7 @@ using System.Threading.Tasks;
 using Content.Server.Cargo.Systems;
 using Content.Server.Database;
 using Content.Server.GameTicking;
+using Content.Server._WG.AugmentInsurance;
 using Content.Shared._WG.Augments;
 using Content.Shared.Body.Components;
 using Content.Shared.Body.Organ;
@@ -84,14 +85,17 @@ public sealed partial class WGAugmentSystem
         _chat.DispatchServerMessage(session, Loc.GetString(message, ("name", profile.Name), ("augments", names)));
     }
 
-    /// <summary>A marked part outside the body it was counted in is worth what its augments sell back for.</summary>
+    /// <summary>
+    /// A marked part outside the body it was counted in is worth what its augments sell back for, less what their
+    /// insurance pays.
+    /// </summary>
     private void OnPaidPrice(Entity<WGAugmentPaidComponent> ent, ref PriceCalculationEvent args)
     {
         var body = BodyOf(ent);
         foreach (var (id, mark) in ent.Comp.Augments)
         {
             if (mark.Body != body && _proto.TryIndex(id, out var augment))
-                args.Price += WGAugmentRules.Refund(augment);
+                args.Price += Math.Max(0, WGAugmentRules.Refund(augment) - mark.Cover);
         }
     }
 
@@ -176,7 +180,7 @@ public sealed partial class WGAugmentSystem
             }
 
             unmarked[id]--;
-            EnsureComp<WGAugmentPaidComponent>(holder).Augments[id] = new WGAugmentMark(owner, body, pick.Index);
+            EnsureComp<WGAugmentPaidComponent>(holder).Augments[id] = MarkOf(owner, body, id, pick.Index);
         }
     }
 
@@ -189,7 +193,8 @@ public sealed partial class WGAugmentSystem
     /// <returns>Whether the sale pays.</returns>
     public bool SellPaid(NetUserId user, int slot, ProtoId<WGAugmentPrototype> id, byte? index, int copies)
     {
-        var marks = Marks(new WGAugmentOwner(user, slot), id)
+        var owner = new WGAugmentOwner(user, slot);
+        var marks = Marks(owner, id)
             .OrderBy(m => m.Mark.Index != index)
             .ThenBy(m => BodyOf(m.Part) != m.Mark.Body)
             .ToList();
@@ -203,6 +208,8 @@ public sealed partial class WGAugmentSystem
         if (BodyOf(part) == mark.Body && !_mobState.IsDead(mark.Body))
         {
             paid.Augments.Remove(id);
+            if (mark.Cover > 0)
+                _cover.GetValueOrDefault(owner)?.Drop(id);
             return true;
         }
 
@@ -215,6 +222,7 @@ public sealed partial class WGAugmentSystem
     /// that are paid for. One whose part in its body is marked is, and becomes the character's; another character's
     /// mark is noted in <paramref name="taken"/>. Else it takes a copy the profile owns that has no mark, as one with
     /// a mark on a part elsewhere isn't there to take, or whose marked part is in another limb it was moved from.
+    /// A part insured by someone else isn't: its owner is paid for it instead.
     /// </summary>
     private List<ProtoId<WGAugmentPrototype>> ClaimPaid(EntityUid body,
         PlayedCharacter played,
@@ -239,6 +247,7 @@ public sealed partial class WGAugmentSystem
             var marks = Marks(owner, id);
             var unmarked = owned.GetValueOrDefault(id) - marks.Count;
             var claimed = new HashSet<EntityUid>();
+            var insured = false;
             foreach (var pick in copies)
             {
                 if (!carried.Contains(pick)
@@ -247,12 +256,21 @@ public sealed partial class WGAugmentSystem
                     || !paid.Augments.TryGetValue(id, out var mark))
                     continue;
 
+                if (InsuredByOther(mark, owner))
+                {
+                    insured = true;
+                    continue;
+                }
+
                 if (mark.Owner is { } victim && victim != owner)
                     taken.GetOrNew(victim).Add(new WGAugmentPick(id, mark.Index));
-                paid.Augments[id] = new WGAugmentMark(owner, body, pick.Index);
+                paid.Augments[id] = MarkOf(owner, body, id, pick.Index);
                 claimed.Add(holder);
                 backed.Add(pick);
             }
+
+            if (insured)
+                WarnSevered(owner, new HashSet<ProtoId<WGAugmentPrototype>> { id }, "wg-augment-insurance-not-kept");
 
             var moved = marks.Count(m => BodyOf(m.Part) == body && !claimed.Contains(m.Part));
             foreach (var pick in copies)
@@ -264,7 +282,7 @@ public sealed partial class WGAugmentSystem
                 {
                     unmarked--;
                     if (carried.Contains(pick) && Holder(body, pick) is { } holder)
-                        EnsureComp<WGAugmentPaidComponent>(holder).Augments[id] = new WGAugmentMark(owner, body, pick.Index);
+                        EnsureComp<WGAugmentPaidComponent>(holder).Augments[id] = MarkOf(owner, body, id, pick.Index);
                 }
                 else if (moved > 0)
                 {
@@ -327,13 +345,16 @@ public sealed partial class WGAugmentSystem
             played.SpawnedImplants.ExceptWith(picks);
         }
 
-        return Queued(victim.User, () => RevokeProfile(victim, picks, message));
+        var cover = _cover.GetValueOrDefault(victim);
+        return Queued(victim.User, () => RevokeProfile(victim, picks, message, cover));
     }
 
-    private async Task RevokeProfile(WGAugmentOwner victim, HashSet<WGAugmentPick> picks, string message)
+    private async Task RevokeProfile(WGAugmentOwner victim, HashSet<WGAugmentPick> picks, string message, WGAugmentCover? cover)
     {
+        WGAugmentClaim? claim = null;
         try
         {
+            await BankSettled(victim.User);
             if (_players.TryGetSessionById(victim.User, out var session)
                 && _preferences.TryGetCachedPreferences(victim.User, out var cached))
             {
@@ -346,6 +367,10 @@ public sealed partial class WGAugmentSystem
                 _chat.DispatchServerMessage(session, Loc.GetString(message, ("name", profile.Name), ("augments", names)));
                 Log.Info($"{profile.Name} of user {victim.User} lost augments ({message}): {string.Join(", ", picks)}.");
 
+                claim = cover?.Claim(profile, left);
+                if (claim != null)
+                    left = await PayClaim(victim, left, claim);
+
                 var selected = cached.SelectedCharacterIndex;
                 await _preferences.SetProfile(victim.User, victim.Slot, left);
 
@@ -354,6 +379,8 @@ public sealed partial class WGAugmentSystem
                     && _preferences.GetPreferencesOrNull(victim.User)?.Characters.GetValueOrDefault(selected) is { } current)
                     await _preferences.SetProfile(victim.User, selected, current);
                 _preferences.ResendPreferences(victim.User);
+                if (claim != null)
+                    RefreshPaid(session, victim.Slot);
                 return;
             }
 
@@ -361,12 +388,17 @@ public sealed partial class WGAugmentSystem
             if (stored?.Characters.GetValueOrDefault(victim.Slot) is HumanoidCharacterProfile offline
                 && Without(offline, picks) is { } rest)
             {
-                await _db.SaveCharacterSlotAsync(victim.User, rest, victim.Slot);
+                claim = cover?.Claim(offline, rest);
+                await _db.SaveCharacterSlotAsync(victim.User, claim?.AddTo(rest) ?? rest, victim.Slot);
+                if (claim != null)
+                    ReportClaim(victim, offline.Name, claim);
                 Log.Info($"{offline.Name} of offline user {victim.User} lost stolen augments: {string.Join(", ", picks)}.");
             }
         }
         catch (Exception e)
         {
+            if (claim != null)
+                cover?.Restore(claim);
             Log.Error($"Failed to take stolen augments off {victim.User}'s character {victim.Slot}: {e}");
         }
     }

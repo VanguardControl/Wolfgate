@@ -327,6 +327,7 @@ namespace Content.Shared.Preferences
             MessageSound = other.MessageSound; // WOLFGATE(EmoteVoices)
             SpeechVoice = other.SpeechVoice; // WOLFGATE(Voice)
             CombatMusic = new(other.CombatMusic); // WOLFGATE(CombatMusic)
+            AugmentInsurance = other.AugmentInsurance; // WOLFGATE(AugmentInsurance): keep whether its augments are insured
         }
 
         /// <summary>Copy constructor</summary>
@@ -380,6 +381,7 @@ namespace Content.Shared.Preferences
             MessageSound = other.MessageSound; // WOLFGATE(EmoteVoices)
             SpeechVoice = other.SpeechVoice; // WOLFGATE(Voice)
             CombatMusic = new(other.CombatMusic); // WOLFGATE(CombatMusic)
+            AugmentInsurance = other.AugmentInsurance; // WOLFGATE(AugmentInsurance): keep whether its augments are insured
         }
 
         /// <summary>

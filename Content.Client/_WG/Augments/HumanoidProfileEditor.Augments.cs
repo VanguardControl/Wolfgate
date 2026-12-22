@@ -33,6 +33,15 @@ public sealed partial class HumanoidProfileEditor
             AugmentEditor.SetProfile(Profile);
         };
 
+        AugmentEditor.OnInsuranceChanged += insured =>
+        {
+            if (Profile == null)
+                return;
+            Profile = Profile.WithAugmentInsurance(insured);
+            SetDirty();
+            AugmentEditor.SetProfile(Profile);
+        };
+
         // Confirming saves the profile, which buys and sells on the server; same checks as the Save button.
         AugmentEditor.OnConfirm += () =>
         {

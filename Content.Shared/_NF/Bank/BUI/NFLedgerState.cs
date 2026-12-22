@@ -43,6 +43,7 @@ public enum LedgerEntryType : byte
     StationDepositDonation,
     StationDepositAssetsSold,
     StationDepositOther,
+    AugmentInsuranceFees, // WOLFGATE(AugmentInsurance): what players pay to insure augments
     // Expense entries
     MailPenalty,
     // Mono Begin
@@ -57,6 +58,7 @@ public enum LedgerEntryType : byte
     StationWithdrawalSupplies,
     StationWithdrawalBounty,
     StationWithdrawalOther,
+    AugmentInsurancePayouts, // WOLFGATE(AugmentInsurance): what insurance pays for lost augments
     // Utility values
     FirstExpense = MailPenalty,
 }

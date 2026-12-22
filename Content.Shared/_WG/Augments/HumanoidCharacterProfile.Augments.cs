@@ -66,6 +66,7 @@ public sealed partial class HumanoidCharacterProfile
             BankedGoo = other.BankedGoo,
             BankedIchor = other.BankedIchor,
             BioOrder = new(),
+            AugmentInsurance = other.AugmentInsurance,
         };
     }
 
@@ -79,7 +80,8 @@ public sealed partial class HumanoidCharacterProfile
 
     private bool AugmentsEqual(HumanoidCharacterProfile other)
     {
-        return BioEqual(other)
+        return AugmentInsurance == other.AugmentInsurance
+               && BioEqual(other)
                && Augments.Count == other.Augments.Count
                && Augments.All(a => other.Augments.TryGetValue(a.Key, out var o) && o == a.Value)
                && AugmentImplants.SetEquals(other.AugmentImplants)

@@ -86,7 +86,9 @@ public sealed partial class ServerPreferencesManager
                 dropped.RemoveAt(at);
 
             var copies = paid.GetValueOrDefault(id);
-            var refund = copies > 0 && hardware.SellPaid(userId, character, id, index, copies) ? WGAugmentRules.Refund(sold) : 0;
+            var refund = copies <= 0 ? 0
+                : hardware.SellPaid(userId, character, id, index, copies) ? WGAugmentRules.Refund(sold)
+                : hardware.ClaimScrapped(userId, character, id, name);
             paid[id] = copies - 1;
             balance += refund;
             _sawmill.Info($"User {userId} sold augment {id} off {name} for {refund}.");
