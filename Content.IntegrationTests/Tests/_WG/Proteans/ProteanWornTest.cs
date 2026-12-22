@@ -1094,7 +1094,7 @@ public sealed class ProteanWornTest
                 Assert.That(at.InRange(entities.System<SharedTransformSystem>().GetMapCoordinates(host), 1.5f), "beside its host");
                 Assert.That(inventory.TryGetSlotEntity(mob, "back", out var worn) && worn == suit.Owner, "in its own harness");
                 Assert.That(suit.Comp.State, Is.EqualTo(ModSuitState.Inactive));
-                Assert.That(suit.Comp.PartEntities.Values.All(p => suit.Comp.PartsContainer.Contains(p)), "with every plate in it");
+                Assert.That(modSuit.GetDeployedParts(suit), Is.Empty, "with every plate in it");
 
                 var held = entities.GetComponent<WGProteanHarnessComponent>(suit.Owner);
                 Assert.That(held.Host, Is.Null);
