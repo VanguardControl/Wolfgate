@@ -276,7 +276,7 @@ namespace Content.Server.Kitchen.EntitySystems
                             {
                                 continue;
                             }
-                            itemID = metaData.EntityPrototype.ID;
+                            itemID = WgIngredient(item, metaData.EntityPrototype.ID); // WOLFGATE(Cooking): a fish fillet counts as carp
                         }
 
                         if (itemID != recipeSolid.Key)
@@ -628,7 +628,7 @@ namespace Content.Server.Kitchen.EntitySystems
                 {
                     var metaData = MetaData(item); //this simply begs for cooking refactor
                     if (metaData.EntityPrototype is not null)
-                        solidID = metaData.EntityPrototype.ID;
+                        solidID = WgIngredient(item, metaData.EntityPrototype.ID); // WOLFGATE(Cooking): a fish fillet counts as carp
                 }
 
                 if (solidID is null)
