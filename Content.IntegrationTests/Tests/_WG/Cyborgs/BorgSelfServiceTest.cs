@@ -128,7 +128,7 @@ public sealed partial class BorgSelfServiceTest
 
         await server.WaitAssertion(() =>
         {
-            Assert.That(entMan.GetComponent<BorgChassisComponent>(borg).ModuleContainer.Contains(module), "The module was not fitted.");
+            Assert.That(entMan.GetComponent<BorgChassisComponent>(borg).ModuleContainer.ContainedEntities, Does.Contain(module), "The module was not fitted.");
             Assert.That(install.TryStart(borg, module), Is.False, "A fitted module can't be fitted again.");
             entMan.DeleteEntity(borg);
         });
