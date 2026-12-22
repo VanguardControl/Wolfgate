@@ -4,7 +4,7 @@
     <GuideEntityEmbed Entity="MobWGProtean" Caption=""/>
   </Box>
 
-  A Protean is a swarm of machines around one solid seed. They need no clothes and no air, they do not bleed, and they cannot be augmented. They are easy to hurt. When damaged enough, they collapse into a seed and wait to be fed.
+  A Protean is living metal around one solid seed. They need no clothes and no air, they do not bleed, and they cannot be augmented. They are easy to hurt. When damaged enough, they collapse into a seed and wait to be fed.
 
   Everything a Protean does costs them nanomass, and they rebuild their mass by absorbing materials. Their plates are modsuit plating grown from the body: good for tools and storage, poor as armor. A Protean can also be worn by someone else, functioning better when their host wears less clothing.
 
@@ -89,15 +89,20 @@
 
   It still makes sounds, and now and then says a word. **Quiet it** stops that for the round, though it will still tell you when it is hungry. Its seams flicker as it goes hungry. **Reach for it** on the harness you wear lays a hand over its seed, and it may answer; a Protean can reach for one on someone's back.
 
-  Another Protean can free one. **Pull the staple** works on a collapsed one nobody is wearing. If it hasn't collapsed, **Loosen the staple** first: it takes a minute and everyone nearby can see it. It wakes as a Protean of its own, and the harness is its own.
+  Another Protean can free one that nobody is wearing. **Pull the staple** takes a minute, or six seconds if the one inside has collapsed, and everyone nearby can see it. It wakes in its seed as a Protean of its own, and the harness is its own.
+
+  Keeping one is a crime under [the Writ](WGCommonWrit), and judges take them. They can't keep what they take.
 
   ### Buying one
 
   You buy one on the **Bonded suit** tab of the character editor and bring it in from your job's back loadout. Contractor roles bring it in Standard or a civilian plate, and contractors and mercenaries can bring the Mercenary plate. TSF, USSP, PDV and ASF roles bring it only in their own plates. While you wear it with the suit off and its plates in, **Change plates** on the harness swaps to any other plate you own that your job could have brought. It can't be sold while your character is in the round.
 
+  Selling it back pays half of what you paid. Each time it has starved takes a third off that. A harness or plate you found instead of buying pays nothing.
+
   - You have one harness. While it is still out there in the round, a new character of yours brings a backpack instead.
+  - The modules in it come back with it next round. A module you take out stays out, and a harness that is destroyed loses them all.
   - Let it starve three times and you lose it. A shift it ends on you, fed and never starved, takes one off the count. An EMP, a beating or a thief running it dry doesn't count, even if the thief drops it first.
-  - Someone who has worn it for five minutes and is carrying it at the end of the shift, alive and uncuffed, keeps it. If a Protean pulls its staple, your purchase ends.
+  - Someone who has worn it for five minutes and is carrying it at the end of the shift, alive and uncuffed, keeps it, unless they are a judge. If a Protean pulls its staple, your purchase ends.
   - The Aegis plates' shield spends the Protean's mass on everything it stops, and stops nothing once it runs thin.
 
   ## Dealing with Proteans

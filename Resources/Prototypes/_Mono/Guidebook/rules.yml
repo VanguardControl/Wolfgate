@@ -24,6 +24,7 @@
     - MonolithRuleRoleplaySevenSafeZones
     - MonolithRuleRoleplayEightFactionRoles
     - MonolithRuleRoleplayNineCommandingRoles
+    - WGRuleRoleplayProteans # WOLFGATE(Proteans)
     - MonolithRuleConflictOneRandomDeathmatch
     - MonolithRuleConflictTwoNewLife
     - MonolithRuleConflictThreeFairPlay

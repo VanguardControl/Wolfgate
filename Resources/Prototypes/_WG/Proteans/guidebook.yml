@@ -2,3 +2,10 @@
   id: WGProtean
   name: species-name-protean
   text: "/ServerInfo/_WG/Proteans/Guidebook/Protean.md"
+
+# Draft: the owner hasn't settled its wording.
+- type: guideEntry
+  id: WGRuleRoleplayProteans
+  name: guide-entry-wg-rule-roleplay-proteans
+  text: "/ServerInfo/_WG/Proteans/Guidebook/Rules/Roleplay/Proteans.md"
+  ruleEntry: true
