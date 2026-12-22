@@ -145,8 +145,9 @@ cell-paid refill, `BorgPowerTest` the drinker lookup, `BorgShipPurchaseTest` a c
   AI that [owns its ship](../ShipAi/README.md) opens that ship's doors by itself. Mobs aren't
   saved in map files, so the maps hold a spawner (`WGSpawnBorgAiShip`, `WGSpawnBorgAiShipTSF`). A new AI ship needs the
   spawner near its core and the price raised by 2,100 (generic) or 6,900 (TSF): what the cyborg appraises at with every
-  module's tools out, plus about 25%. Add the ship to `WGAiShipCyborgTest`, which checks the core, the cyborg and that
-  price.
+  module's tools out, plus about 25%. Add the ship to `WGAiShipCyborgTest`, which checks its core and its cyborg, and
+  that each kind of cyborg appraises at no more than its amount. It doesn't look at the ship's price, so check by hand
+  that the amount was added.
 `WGAiCoreTest` covers reopening, the borg exception, the profile name, the borg link, a core destroyed under a
 borg-bound AI, the overwatch view and the chassis company. `WGAiEyeTest` covers the replaced eye, the relay sent
 again, a borg on another planet layer and the holograms, `WGAiConsoleTest` the consoles, whose hulls an AI may break
