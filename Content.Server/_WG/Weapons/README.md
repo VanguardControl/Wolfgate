@@ -79,6 +79,9 @@ the CHARON keeps firing without a click in the loader window per slug. `WGLoader
 The Echidna's salvaged one (`WGWeaponTurretCharonSalvaged`) has neither that nor a device link, so it is loaded by hand
 only. It is a prototype of its own because repairs rebuild a part from its prototype, not from edits made on the map.
 
+An ammo box used in hand puts its next round in the free hand, and a click on a bandolier with the box fills it, as does
+any storage that holds rounds but not the box (`SharedGunSystem.AmmoBox.cs`, `AmmoBoxHandlingTest`).
+
 Guns above 5 shots/s play the networked gunshot sound at most once per 0.2 s. The shooter still hears every shot
 predicted on their own client; this only cuts the audio entities other players receive (`GunSystem.WGGunshotAudio.cs`,
 `GunshotAudioThrottleTest`).
