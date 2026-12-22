@@ -42,6 +42,13 @@ public sealed partial class WGCustomItemSystem : EntitySystem
     private const string InnerSlot = "jumpsuit";
     private const string OuterSlot = "outerClothing";
 
+    /// <summary>Every slot whose item shows on a person: the examine card's, then the ones it leaves out. Pockets and the wallet don't.</summary>
+    public static readonly string[] VisibleSlots =
+    [
+        ..SharedExamineCardSystem.Slots,
+        "neck2", "neck3", "balaclava", "leftarmband", "rightarmband", "helmetcover", "helmetattachment",
+    ];
+
     public override void Initialize()
     {
         base.Initialize();
@@ -161,8 +168,8 @@ public sealed partial class WGCustomItemSystem : EntitySystem
     }
 
     /// <summary>
-    /// The custom items others can make out on a character: held, or worn in a slot the examine card lists with nothing
-    /// over it. None while their identity is hidden, as a name can give it away.
+    /// The custom items others can make out on a character: held, or worn in a slot that shows with nothing over
+    /// it. None while their identity is hidden, as a name can give it away.
     /// </summary>
     public List<WGCustomItemLine> InView(EntityUid wearer)
     {
@@ -170,7 +177,7 @@ public sealed partial class WGCustomItemSystem : EntitySystem
         if (!ShowsIdentity(wearer))
             return lines;
 
-        foreach (var slot in SharedExamineCardSystem.Slots)
+        foreach (var slot in VisibleSlots)
         {
             if (_inventory.TryGetSlotEntity(wearer, slot, out var worn)
                 && TryComp<WGCustomItemComponent>(worn, out var custom)
@@ -218,7 +225,7 @@ public sealed partial class WGCustomItemSystem : EntitySystem
             return true;
 
         return _inventory.TryGetContainingSlot(item, out var slot)
-               && Array.IndexOf(SharedExamineCardSystem.Slots, slot.Name) >= 0
+               && Array.IndexOf(VisibleSlots, slot.Name) >= 0
                && !IsCovered(holder, slot.Name);
     }
 

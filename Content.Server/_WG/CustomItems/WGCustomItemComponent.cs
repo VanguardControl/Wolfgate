@@ -1,3 +1,5 @@
+using Content.Shared._WG.CustomItems;
+
 namespace Content.Server._WG.CustomItems;
 
 /// <summary>

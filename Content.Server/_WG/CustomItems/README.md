@@ -5,7 +5,7 @@ card, under the colours: a "Name and description" button opens them and Clear em
 character.
 
 In the round the item carries both. Examining it within details range shows "Custom name: Old Faithful (grey jumpsuit)"
-and the description under it. The examine card of whoever wears or holds it lists it under CUSTOM ITEMS; with
+and the description under it. The examine card of whoever wears or holds it lists it under CUSTOM ITEMS, with the description labelled the same way; with
 `wg.examine_card.enabled` off, the same list goes in the plain examine text.
 
 ## What the item really is
@@ -20,7 +20,8 @@ weapon can be called a flower, but whoever reads that also reads what it is.
 
 - A name has up to 40 characters, which fits on one line of the examine card. A description has up to 256, about four
   lines, since one person can show a dozen items.
-- Text is one line. Markup, brackets, control, invisible, right-to-left override and stacked accent characters come out.
+- Text is one line. Markup, brackets, control, right-to-left override and combining characters come out,
+  and so do letters and symbols that draw nothing, such as the Hangul fillers.
 - `RoleLoadout.EnsureValid` cleans whatever a client sends, and the spawn cleans it again.
 - Stacks take no text, as they merge and split. ID cards and PDAs take none, as they say who someone is.
 - A pick that gives several items puts the text on the first that takes it: worn, then held, then packed. What a box or
@@ -31,7 +32,8 @@ weapon can be called a flower, but whoever reads that also reads what it is.
 
 ## Who sees it
 
-On someone else, only what is in view: held, or worn in a slot the examine card lists. A closed coat or suit hides the
+On someone else, only what is in view: held, or worn in any slot that shows (`WGCustomItemSystem.VisibleSlots`: the
+examine card's, plus the extra neck slots, balaclava, armbands and helmet slots). Pockets and the wallet don't. A closed coat or suit hides the
 jumpsuit's text; a vest or open coat doesn't (`GenitalCoverageSystem.GetItemRegions`). Nothing shows while the wearer's
 face is hidden, as with their description, since a name can give them away. `WGCustomItemComponent` is server only: a client
 gets the text in the examine answer and nowhere else, so it can't be read out of the entity state.

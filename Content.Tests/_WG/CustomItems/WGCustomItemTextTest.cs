@@ -27,6 +27,8 @@ public sealed class WGCustomItemTextTest
     [TestCase("[color=red]Old[/color] [bold]Faithful[/bold]", "Old Faithful")]
     [TestCase("\\[bold]Old", "boldOld")]
     [TestCase("O\u200Bl\u202Ed\u0301", "Old")]
+    [TestCase("\u3164\u115F\u1160\uFFA0\u2800\uFFFC", null)]
+    [TestCase("O\u3164ld", "Old")]
     [TestCase("Żółć, 50% & \"x\"", "Żółć, 50% & \"x\"")]
     public void CleansText(string? sent, string? kept)
     {

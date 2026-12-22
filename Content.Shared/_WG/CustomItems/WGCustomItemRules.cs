@@ -59,10 +59,13 @@ public static class WGCustomItemRules
         return clean.Length == 0 ? null : clean;
     }
 
-    /// <summary>Markup characters are out, and so are the ones that hide, reverse or pile up text.</summary>
+    /// <summary>Characters Unicode counts as letters or symbols that draw nothing: Hangul fillers, blank Braille, object placeholder.</summary>
+    private const string Blanks = "\u115F\u1160\u3164\uFFA0\u2800\uFFFC";
+
+    /// <summary>Markup characters are out, and so are the ones that draw nothing, reverse or pile up text.</summary>
     private static bool IsAllowed(char c)
     {
-        if (c is '[' or ']' or '\\')
+        if (c is '[' or ']' or '\\' || Blanks.Contains(c))
             return false;
 
         return char.GetUnicodeCategory(c) is not (UnicodeCategory.Control

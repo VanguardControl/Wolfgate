@@ -16,6 +16,7 @@ using Microsoft.EntityFrameworkCore;
 using Robust.Shared.Configuration;
 using Robust.Shared.GameObjects;
 using Robust.Shared.IoC;
+using Robust.Shared.Localization;
 using Robust.Shared.Log;
 using Robust.Shared.Network;
 using Robust.Shared.Prototypes;
@@ -174,12 +175,15 @@ public sealed class WGCustomItemTest
 
         EntityUid mob = default;
         EntityUid viewer = default;
+        EntityUid ghost = default;
         EntityUid suit = default;
         await server.WaitPost(() =>
         {
             mob = entMan.System<StationSpawningSystem>().SpawnPlayerMob(map.GridCoords, new ProtoId<JobPrototype>(Job),
                 Character(Pick("WGCustomItemTestBag"), Pick("WGCustomItemTestPen", "Lucky pen")), station: null);
             viewer = entMan.SpawnAttachedTo("MobHuman", map.GridCoords);
+            // A ghost is always in details range, so only the item's own rules can keep text from it.
+            ghost = entMan.SpawnAttachedTo("MobObserver", map.GridCoords);
         });
         // Identity names are filled in on a later tick.
         await pair.RunTicksSync(5);
@@ -198,6 +202,10 @@ public sealed class WGCustomItemTest
                 Assert.That(line.Description, Is.EqualTo(ItemText));
                 Assert.That(line.Item, Is.EqualTo(real));
                 Assert.That(line.WornLines()[0], Does.Contain(real), "the real name shows beside the custom one");
+                Assert.That(line.WornLines()[1],
+                    Is.EqualTo(Loc.GetString("wg-custom-item-examine-description", ("description", ItemText))),
+                    "the description is labelled as the player's");
+                Assert.That(Read(suit), Does.Contain(ItemName), "a worn item in view can be read off the item too");
             });
 
             var vest = entMan.SpawnAttachedTo("ClothingOuterVest", map.GridCoords);
@@ -208,13 +216,27 @@ public sealed class WGCustomItemTest
             var coat = entMan.SpawnAttachedTo("ClothingOuterCoatLab", map.GridCoords);
             Assert.That(inventory.TryEquip(mob, coat, "outerClothing", silent: true, force: true));
             Assert.That(custom.InView(mob), Is.Empty, "a closed coat covers the jumpsuit");
-            Assert.That(examine.GetExamineText(suit, viewer).ToString(), Does.Not.Contain(ItemName), "nor can it be read straight off the item");
+            Assert.That(Read(suit), Does.Not.Contain(ItemName), "nor can it be read straight off the item");
             Assert.That(inventory.TryUnequip(mob, "outerClothing", silent: true, force: true));
 
             var mask = entMan.SpawnAttachedTo("ClothingMaskGas", map.GridCoords);
             Assert.That(inventory.TryEquip(mob, mask, "mask", silent: true, force: true));
             Assert.That(custom.InView(mob), Is.Empty, "a hidden face hides text that could give it away");
+            Assert.That(Read(suit), Does.Not.Contain(ItemName), "on the item as well");
             Assert.That(inventory.TryUnequip(mob, "mask", silent: true, force: true));
+
+            var scarf = entMan.SpawnAttachedTo("ClothingNeckScarfStripedRed", map.GridCoords);
+            custom.Apply(mob, scarf, "Red Banner", null);
+            Assert.That(inventory.TryEquip(mob, scarf, "neck2", silent: true, force: true));
+            Assert.That(custom.InView(mob).Select(l => l.Name), Does.Contain("Red Banner"), "the second neck slot shows");
+            Assert.That(Read(scarf), Does.Contain("Red Banner"));
+
+            var pen = entMan.SpawnAttachedTo("Pen", map.GridCoords);
+            custom.Apply(mob, pen, "Spare pen", null);
+            Assert.That(Read(pen), Does.Contain("Spare pen"), "anyone can read it on the floor");
+            Assert.That(inventory.TryEquip(mob, pen, "pocket1", silent: true, force: true));
+            Assert.That(custom.InView(mob).Select(l => l.Name), Does.Not.Contain("Spare pen"), "a pocket hides it");
+            Assert.That(Read(pen), Does.Not.Contain("Spare pen"));
 
             Assert.That(inventory.TryUnequip(mob, "jumpsuit", silent: true, force: true));
             Assert.That(entMan.System<SharedHandsSystem>().TryPickupAnyHand(viewer, suit, checkActionBlocker: false));
@@ -228,6 +250,28 @@ public sealed class WGCustomItemTest
 
             custom.Clear(suit, viewer);
             Assert.That(examine.GetExamineText(suit, viewer).ToString(), Does.Not.Contain(ItemName), "staff can clear it");
+        });
+
+        await pair.CleanReturnAsync();
+
+        string Read(EntityUid item) => examine.GetExamineText(item, ghost).ToString();
+    }
+
+    /// <summary>Every slot a body can have shows its custom items, but for the pockets and the wallet.</summary>
+    [Test]
+    public async Task EveryShownSlotIsCoveredTest()
+    {
+        await using var pair = await PoolManager.GetServerClient();
+        var server = pair.Server;
+
+        await server.WaitAssertion(() =>
+        {
+            var shown = server.ProtoMan.EnumeratePrototypes<InventoryTemplatePrototype>()
+                .SelectMany(t => t.Slots)
+                .Select(s => s.Name)
+                .Where(n => !n.StartsWith("pocket") && n != "wallet")
+                .Distinct();
+            Assert.That(shown, Is.SubsetOf(WGCustomItemSystem.VisibleSlots));
         });
 
         await pair.CleanReturnAsync();

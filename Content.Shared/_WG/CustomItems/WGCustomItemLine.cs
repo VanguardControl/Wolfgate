@@ -25,13 +25,11 @@ public sealed class WGCustomItemLine(string item, string? name, string? descript
                 ("item", FormattedMessage.EscapeText(Item))));
         }
 
-        if (Description != null)
-            lines.Add(Loc.GetString("wg-custom-item-examine-description", ("description", FormattedMessage.EscapeText(Description))));
-
+        AddDescription(lines);
         return lines;
     }
 
-    /// <summary>Markup for the list of custom items on whoever wears it.</summary>
+    /// <summary>Markup for the list of custom items on whoever wears it, labelled like the item's own.</summary>
     public List<string> WornLines()
     {
         var item = FormattedMessage.EscapeText(Item);
@@ -42,9 +40,13 @@ public sealed class WGCustomItemLine(string item, string? name, string? descript
                 : Loc.GetString("wg-custom-item-worn-name", ("name", FormattedMessage.EscapeText(Name)), ("item", item)),
         };
 
-        if (Description != null)
-            lines.Add(FormattedMessage.EscapeText(Description));
-
+        AddDescription(lines);
         return lines;
+    }
+
+    private void AddDescription(List<string> lines)
+    {
+        if (Description != null)
+            lines.Add(Loc.GetString("wg-custom-item-examine-description", ("description", FormattedMessage.EscapeText(Description))));
     }
 }
