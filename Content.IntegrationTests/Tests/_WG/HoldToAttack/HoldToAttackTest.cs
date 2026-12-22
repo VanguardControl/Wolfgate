@@ -6,7 +6,9 @@ using Content.IntegrationTests.Tests.Interaction;
 using Content.Shared._WG.HoldToAttack;
 using Content.Shared.CombatMode;
 using Content.Shared.Weapons.Melee;
+using Content.Shared.Weapons.Ranged.Components;
 using Content.Shared.Weapons.Ranged.Events;
+using Content.Shared.Weapons.Ranged.Systems;
 using Robust.Client.Graphics;
 using Robust.Shared.GameObjects;
 using Robust.Shared.Input;
@@ -105,6 +107,10 @@ public sealed class HoldToAttackTest : InteractionTest
 
             weapon = SEntMan.SpawnAttachedTo(id, SEntMan.GetCoordinates(PlayerCoords));
             Assert.That(HandSys.TryPickupAnyHand(SPlayer, weapon), $"{id} was not picked up.");
+
+            // A rifle spawns with its bolt open and only clicks until it is closed.
+            if (SEntMan.TryGetComponent<ChamberMagazineAmmoProviderComponent>(weapon, out var chamber))
+                SEntMan.System<SharedGunSystem>().SetBoltClosed(weapon, chamber, true);
         });
 
         // A weapon just picked up is on cooldown.
