@@ -129,7 +129,7 @@ public sealed class WGSpreadTotalsTest
 
         await server.WaitAssertion(() =>
         {
-            patient = entMan.SpawnEntity(null, MapCoordinates.Nullspace);
+            patient = entMan.Spawn(null, MapCoordinates.Nullspace);
             pain = entMan.EnsureComponent<PainComponent>(patient);
             Assert.That(server.System<PainSystem>().SuppressPain((patient, pain), "WGSpreadTest", 30, TimeSpan.FromSeconds(30)));
         });
@@ -164,7 +164,7 @@ public sealed class WGSpreadTotalsTest
             hull = entMan.EnsureComponent<ThermalSignatureComponent>(map.Grid);
             for (var i = 0; i < sources.Length; i++)
             {
-                var uid = entMan.SpawnEntity(null, map.GridCoords);
+                var uid = entMan.SpawnAttachedTo(null, map.GridCoords);
                 if (i == 0)
                     engine = uid;
 
