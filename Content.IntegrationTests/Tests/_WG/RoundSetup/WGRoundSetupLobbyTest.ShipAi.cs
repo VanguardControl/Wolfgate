@@ -36,6 +36,7 @@ using Robust.Shared.ContentPack;
 using Robust.Shared.GameObjects;
 using Robust.Shared.Localization;
 using Robust.Shared.Map;
+using Robust.Shared.Network;
 using Robust.Shared.Prototypes;
 
 namespace Content.IntegrationTests.Tests._WG.RoundSetup;
@@ -189,6 +190,152 @@ public sealed partial class WGRoundSetupLobbyTest
                 Assert.That(em.HasComponent<GhostRoleComponent>(ai), Is.False, "The abandoned core was offered to ghosts again.");
             });
         });
+    }
+
+    /// <summary>
+    /// A human leader's AI opening keeps the core from ghosts, before and after the launch, until the opening is removed or
+    /// the crew ends.
+    /// </summary>
+    [Test]
+    public async Task AiOpeningKeepsTheCoreFromGhosts()
+    {
+        await WithAiRound(async pair =>
+        {
+            var server = pair.Server;
+            var em = server.EntMan;
+            var (id, opening) = await LaunchWithAiOpening(pair, WGLobbyAccess.Requests);
+
+            EntityUid brain = default;
+            await server.WaitAssertion(() =>
+            {
+                brain = WaitingBrain(pair, id);
+                server.System<WGAiCoreGhostRoleSystem>().Check();
+                Assert.That(em.HasComponent<GhostRoleComponent>(brain), Is.False, "Ghosts are offered a core the crew keeps.");
+            });
+
+            var state = await Request(pair, new(WGRoundSetupAction.UpsertRole) { LobbyId = id, Job = WGShipAiRules.Job, Capacity = 1 });
+            Assert.That(OwnLobby(state).Roles.Count(role => role.Job == WGShipAiRules.Job), Is.EqualTo(1), "A ship has one core, so one opening.");
+
+            state = await Request(pair, new(WGRoundSetupAction.RemoveRole) { LobbyId = id, RoleId = opening });
+            Assert.That(OwnLobby(state).Roles, Is.Empty);
+            await server.WaitAssertion(() => Assert.That(em.HasComponent<GhostRoleComponent>(brain), Is.True, "The core should be offered to ghosts again."));
+
+            state = await Request(pair, new(WGRoundSetupAction.UpsertRole) { LobbyId = id, Job = WGShipAiRules.Job, Capacity = 1 });
+            Assert.That(OwnLobby(state).Roles.Select(role => role.Job), Is.EqualTo(new[] { WGShipAiRules.Job }));
+            await server.WaitAssertion(() => Assert.That(em.HasComponent<GhostRoleComponent>(brain), Is.False, "A new opening should keep the core again."));
+
+            await Request(pair, new(WGRoundSetupAction.Leave) { LobbyId = id });
+            await server.WaitAssertion(() => Assert.That(em.HasComponent<GhostRoleComponent>(brain), Is.True, "A crew that ended still keeps the core."));
+        });
+    }
+
+    /// <summary>An AI opening needs a ship with a core: it isn't offered without one, and closes when the leader picks another ship.</summary>
+    [Test]
+    public async Task AiOpeningNeedsACore()
+    {
+        await WithAiRound(async pair =>
+        {
+            var state = await Request(pair, new(WGRoundSetupAction.Create) { Scenario = WGRoundScenario.Ship });
+            var id = OwnLobby(state).Id;
+            await Request(pair, new(WGRoundSetupAction.SelectJob) { LobbyId = id, Job = "Contractor" });
+            state = await Request(pair, new(WGRoundSetupAction.SelectVessel) { LobbyId = id, Vessel = "Guppy" });
+            Assert.That(state.RoleJobs.Select(job => job.Id), Does.Not.Contain(WGShipAiRules.Job));
+            state = await Request(pair, new(WGRoundSetupAction.UpsertRole) { LobbyId = id, Job = WGShipAiRules.Job, Capacity = 1 });
+            Assert.That(OwnLobby(state).Roles, Is.Empty, "A forged request opened an AI role without a core.");
+
+            state = await Request(pair, new(WGRoundSetupAction.SelectVessel) { LobbyId = id, Vessel = AiShip });
+            Assert.That(state.RoleJobs.Select(job => job.Id), Does.Contain(WGShipAiRules.Job));
+            state = await Request(pair, new(WGRoundSetupAction.UpsertRole) { LobbyId = id, Job = WGShipAiRules.Job, Capacity = 2 });
+            Assert.That(OwnLobby(state).Roles, Is.Empty, "One core can't hold two AIs.");
+            state = await Request(pair, new(WGRoundSetupAction.UpsertRole) { LobbyId = id, Job = WGShipAiRules.Job, Capacity = 1 });
+            Assert.That(OwnLobby(state).Roles, Has.Length.EqualTo(1));
+
+            state = await Request(pair, new(WGRoundSetupAction.SelectVessel) { LobbyId = id, Vessel = "Guppy" });
+            Assert.That(OwnLobby(state).Roles, Is.Empty, "The opening should close with no core left for it.");
+        });
+    }
+
+    /// <summary>
+    /// Someone who takes the opening wakes up in the kept core with the vessel laws and no deed: the ship is its leader's.
+    /// Once they leave the crew, the opening closes and nobody else gets the core.
+    /// </summary>
+    [Test]
+    public async Task CrewAiWakesInTheKeptCore()
+    {
+        await WithAiRound(async pair =>
+        {
+            var server = pair.Server;
+            var em = server.EntMan;
+            var minds = server.System<SharedMindSystem>();
+            var leader = pair.Player!.Name;
+            var (id, opening) = await LaunchWithAiOpening(pair, WGLobbyAccess.Public);
+            await Reconnect(pair, "WGCrewAi");
+            try
+            {
+                var state = await Request(pair, new(WGRoundSetupAction.Join) { LobbyId = id, RoleId = opening });
+                Assert.That(state.OwnLobby, Is.EqualTo(id), state.Message);
+                state = await Request(pair, new(WGRoundSetupAction.ConfirmJoin) { LobbyId = id });
+                Assert.That(OwnLobby(state).Members.Single(member => member.UserId == pair.Player!.UserId).Spawned, Is.True, state.Message);
+
+                EntityUid ai = default;
+                await server.WaitAssertion(() =>
+                {
+                    (ai, var core, var ship) = AiOf(pair);
+                    Assert.That(BrainsAboard(em, ship), Is.EqualTo(new[] { ai }));
+                    Assert.That(server.System<WGAiDeedSystem>().TryGetStored(core, out _), Is.False, "The leader has the deed, not the crew's AI.");
+                    Assert.That(server.System<WGShipAccessSystem>().IsOwner(ai, ship), Is.False);
+                    Assert.That(server.System<SiliconLawSystem>().GetLaws(ai).Laws, Is.Not.Empty, "The AI of someone else's ship has the vessel laws.");
+                });
+
+                await Request(pair, new(WGRoundSetupAction.Leave) { LobbyId = id });
+                await server.WaitAssertion(() =>
+                {
+                    minds.WipeMind(pair.Player!.ContentData()?.Mind);
+                    server.System<WGAiCoreGhostRoleSystem>().Check();
+                    Assert.That(em.HasComponent<GhostRoleComponent>(ai), Is.False, "A core that was played stays empty for the round.");
+                });
+            }
+            finally
+            {
+                await server.WaitPost(() => minds.WipeMind(pair.Player?.ContentData()?.Mind));
+                await pair.RunTicksSync(5);
+                await Reconnect(pair, leader);
+            }
+        });
+    }
+
+    /// <summary>Launches a contractor's crew on a ship with a core and an opening for its AI.</summary>
+    private static async Task<(int Crew, int Opening)> LaunchWithAiOpening(TestPair pair, WGLobbyAccess access)
+    {
+        var state = await Request(pair, new(WGRoundSetupAction.Create) { Scenario = WGRoundScenario.Ship });
+        var id = OwnLobby(state).Id;
+        await Request(pair, new(WGRoundSetupAction.Configure) { LobbyId = id, Access = access, AllowLateJoin = true });
+        await Request(pair, new(WGRoundSetupAction.SelectJob) { LobbyId = id, Job = "Contractor" });
+        await Request(pair, new(WGRoundSetupAction.SelectVessel) { LobbyId = id, Vessel = AiShip });
+        state = await Request(pair, new(WGRoundSetupAction.UpsertRole) { LobbyId = id, Job = WGShipAiRules.Job, Capacity = 1 });
+        Assert.That(OwnLobby(state).Roles.Select(role => role.Job), Is.EqualTo(new[] { WGShipAiRules.Job }), state.Message);
+        var opening = OwnLobby(state).Roles.Single().Id;
+        state = await Request(pair, new(WGRoundSetupAction.ConfirmJoin) { LobbyId = id });
+        Assert.That(OwnLobby(state).Started, Is.True, state.Message);
+        Assert.That(OwnLobby(state).Roles, Has.Length.EqualTo(1), "The opening should outlast the launch.");
+        return (id, opening);
+    }
+
+    private static EntityUid WaitingBrain(TestPair pair, int crew)
+    {
+        Assert.That(pair.Server.System<WGShipScenarioSystem>().TryGetFreeCore(crew, out _, out var brain), Is.True, "The ship has no free core.");
+        return brain;
+    }
+
+    /// <summary>Puts another player on the test's one client.</summary>
+    private static async Task Reconnect(TestPair pair, string name)
+    {
+        var net = pair.Client.ResolveDependency<IClientNetManager>();
+        await pair.Client.WaitPost(() => net.ClientDisconnect("Ship AI test"));
+        await pair.RunTicksSync(10);
+        pair.Client.SetConnectTarget(pair.Server);
+        await pair.Client.WaitPost(() => net.ClientConnect(null!, 0, name));
+        await pair.RunTicksSync(180);
     }
 
     /// <summary>A ship without a core can't be bought by an AI, whatever the client asks for, and choosing the AI job drops one already picked.</summary>

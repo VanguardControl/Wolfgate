@@ -13,6 +13,10 @@ role does, and a job ban on the station AI bars it too.
   core is free is checked before anyone pays, and a launch that fails later refunds everyone and deletes the hull.
 - **Leaving**: `WGShipAiBrain` has no ghost role, so a core whose player ghosted stays empty for the rest of the round.
   A player who only disconnects keeps it.
+- **A crew looking for an AI**: a leader who isn't the AI can add one Ship AI opening once their ship has a core nobody has
+  played. The core is kept from ghosts while the opening is up (`WGAiCoreReserved`) and offered to them again as soon as it
+  is removed, the crew ends or the leader changes ship; `WGRoundSetupSystem.SyncShipAi` settles all of it. An opening
+  whose core is gone is closed. The AI who takes it joins the leader's ship, so it has the Vessel laws and no deed.
 - **Laws**: an AI that owns its ship has none. The laws window says so. A law board used aboard gives it some, as it
   does any AI.
 - **Deed**: the ship's deed is on an ID card kept in the core (`WGAiDeedCard`, `WGAiDeedSystem`), which counts as the
@@ -36,6 +40,7 @@ Entry points: `WGShipAiRules` (the job and the tag), `WGAiDeedSystem` and `WGAiD
 
 ### Server
 
+- [`Content.Server/_WG/ShipAi/WGAiCoreReservedComponent.cs`](WGAiCoreReservedComponent.cs)
 - [`Content.Server/_WG/ShipAi/WGAiDeedCoreComponent.cs`](WGAiDeedCoreComponent.cs)
 - [`Content.Server/_WG/ShipAi/WGAiDeedServerSystem.cs`](WGAiDeedServerSystem.cs)
 

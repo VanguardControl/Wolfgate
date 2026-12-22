@@ -161,6 +161,8 @@ public sealed partial class WGRoundSetupWindow
         };
         _body.AddChild(Heading("roles"));
         _body.AddChild(selector);
+        if (member.Job == WGShipAiRules.Job)
+            _body.AddChild(Description("ai-limits"));
     }
 
     /// <summary>Lets hosts name openings, choose their underlying job and set reserved slot capacity.</summary>
@@ -286,7 +288,8 @@ public sealed partial class WGRoundSetupWindow
                 RoleName = name.Text,
                 Job = job.Id,
                 Station = job.Station,
-                Capacity = capacity.Value,
+                // A ship has one core.
+                Capacity = job.Id == WGShipAiRules.Job ? 1 : capacity.Value,
             });
         }, jobs.Count == 0, "no-jobs");
         var actions = FlowRow(new Label { Text = Text("role-capacity") }, capacity, save);
@@ -297,6 +300,8 @@ public sealed partial class WGRoundSetupWindow
                 RoleId = role.Id,
             }), occupied > 0, "role-occupied-help"));
         content.AddChild(actions);
+        if (role?.Job == WGShipAiRules.Job)
+            content.AddChild(Description("ai-opening-help"));
         if (occupied > 0)
             content.AddChild(Description(spawned ? "role-spawned-help" : "role-occupied-help"));
         return Panel(content);

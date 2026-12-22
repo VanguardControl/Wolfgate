@@ -209,6 +209,9 @@ public sealed partial class WGRoundSetupSystem
                 }
             }
         }
+
+        // Before any ghost can be offered a core that a crew keeps for its AI.
+        SyncShipAi();
     }
 
     /// <summary>Starts a ready group or admits an existing member to its running scenario.</summary>
@@ -278,6 +281,11 @@ public sealed partial class WGRoundSetupSystem
             if (lobby.Scenario == WGRoundScenario.FactionShip && !TryFactionStation(member.Job, out station))
             {
                 error = "wg-round-setup-faction-slot-unavailable";
+                return false;
+            }
+            if (member.Job == WGShipAiRules.Job && !_ships.TryGetFreeCore(lobby.Id, out _, out _))
+            {
+                error = "wg-round-setup-ai-no-core";
                 return false;
             }
         }
