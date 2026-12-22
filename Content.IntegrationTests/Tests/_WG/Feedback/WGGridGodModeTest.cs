@@ -27,6 +27,8 @@ public sealed class WGGridGodModeTest
                 spawned[i] = entMan.SpawnAttachedTo(loose[i], map.GridCoords);
 
             entMan.AddComponent<GridGodModeComponent>(grid);
+            // The protection starts on map init, which a grid made in code never gets by itself.
+            entMan.RunMapInit(grid, entMan.GetComponent<MetaDataComponent>(grid));
             Assert.That(entMan.HasComponent<GodmodeComponent>(wall), Is.True, "The grid protects nothing.");
             for (var i = 0; i < loose.Length; i++)
                 Assert.That(entMan.HasComponent<GodmodeComponent>(spawned[i]), Is.False, $"{loose[i]} can't be broken.");

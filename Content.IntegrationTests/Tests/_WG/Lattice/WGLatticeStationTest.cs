@@ -396,20 +396,31 @@ public sealed class WGLatticeStationTest
         await server.WaitPost(() =>
         {
             lattice.Setup(map.MapUid);
-            station = entities.EntityQuery<WGLatticeAnchorStationComponent>().First().Owner;
+            var stations = entities.EntityQueryEnumerator<WGLatticeAnchorStationComponent>();
+            stations.MoveNext(out station, out _);
         });
 
         await pair.RunSeconds(5f);
         await server.WaitAssertion(() =>
         {
-            var generator = entities.EntityQuery<WGLatticeAnchorShieldComponent>()
-                .First(shield => entities.GetComponent<TransformComponent>(shield.Owner).GridUid == station).Owner;
+            EntityUid generator = default;
+            var shields = entities.EntityQueryEnumerator<WGLatticeAnchorShieldComponent, TransformComponent>();
+            while (shields.MoveNext(out var uid, out _, out var xform))
+            {
+                if (xform.GridUid == station)
+                    generator = uid;
+            }
+
             entities.DeleteEntity(generator);
             Assert.That(lattice.ShieldDown(station), Is.True, "the station's shield outlived its generator.");
-            part = entities.EntityQuery<WGLatticeStationPartComponent>()
-                .Select(p => p.Owner)
-                .First(uid => entities.GetComponent<TransformComponent>(uid).GridUid == station
-                              && entities.GetComponent<MetaDataComponent>(uid).EntityPrototype?.ID.Contains("Wall") == true);
+            var parts = entities.EntityQueryEnumerator<WGLatticeStationPartComponent, TransformComponent, MetaDataComponent>();
+            while (parts.MoveNext(out var uid, out _, out var xform, out var meta))
+            {
+                if (xform.GridUid == station && meta.EntityPrototype?.ID.Contains("Wall") == true)
+                    part = uid;
+            }
+
+            Assert.That(part, Is.Not.EqualTo(EntityUid.Invalid), "the station has no wall to shoot.");
 
             var grid = maps.CreateGridEntity(map.MapId);
             var plating = new Tile(server.ResolveDependency<ITileDefinitionManager>()["Plating"].TileId);
