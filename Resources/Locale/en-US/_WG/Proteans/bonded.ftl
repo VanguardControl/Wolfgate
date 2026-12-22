@@ -8,5 +8,3 @@ wg-bonded-suit-modules-follow = The harness comes back with what is still in it.
 ## Uplink (draft)
 wg-uplink-pdv-cv53-desc = A PDV tacsuit with a blast liner and an auto-tourniquet. It gives up some plating for protection from fire and vacuum.
 
-## Rules page (draft)
-guide-entry-wg-rule-roleplay-proteans = Roleplay Rule 9 - Proteans (Draft)
