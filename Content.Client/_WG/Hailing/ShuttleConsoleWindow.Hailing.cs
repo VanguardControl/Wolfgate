@@ -14,6 +14,12 @@ public sealed partial class ShuttleConsoleWindow
     /// <summary>The pilot hailed a ship.</summary>
     public event Action<NetEntity>? HailRequested;
 
+    /// <summary>The pilot dismissed a broadcast, by its id.</summary>
+    public event Action<int>? BroadcastDismissed;
+
+    /// <summary>The pilot switched the ship's Block Ads.</summary>
+    public event Action<bool>? BlockAdsRequested;
+
     /// <summary>The pilot answered or declined an incoming hail.</summary>
     public event Action<bool>? HailAnswerRequested;
 
@@ -48,6 +54,8 @@ public sealed partial class ShuttleConsoleWindow
         _hailWindow = window;
         window.TargetsRequested += () => HailTargetsRequested?.Invoke();
         window.HailRequested += ship => HailRequested?.Invoke(ship);
+        window.BroadcastDismissed += id => BroadcastDismissed?.Invoke(id);
+        window.BlockAdsRequested += blocked => BlockAdsRequested?.Invoke(blocked);
         window.AnswerRequested += accept => HailAnswerRequested?.Invoke(accept);
         window.EndRequested += () => HailEndRequested?.Invoke();
         window.SayRequested += text => HailSayRequested?.Invoke(text);

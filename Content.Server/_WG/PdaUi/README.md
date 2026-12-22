@@ -16,7 +16,8 @@ icon set, so every button has the same visual weight.
 Entry points: `PdaOsWindow` (frame, title bar and chrome), `PdaOsMenu` (views and state), `PdaHeaderBar`, the shared
 controls (`PdaSection`, `PdaInfoRow`, `PdaProgramRow`, `PdaSettingsRow`, `PdaButton`, `PdaIconButton`), `PdaPalette`
 (Wolfgate Retro colours and fonts), `PdaIcons` (chrome glyphs), `PdaProgramIcons` (program icon set), `PdaAppTheme` (stock
-control classes for cartridge UIs) and `PdaNotificationsSystem` (program notification toggle).
+control classes for cartridge UIs) and `PdaNotificationsSystem` (program notification toggle). The Block Ads row on the
+settings page belongs to the AdBeacon module.
 `PdaBoundUserInterface` is the only upstream file that changed: it opens `PdaOsMenu`, applies `PdaAppTheme` to
 attached fragments and offers the notification toggle.
 

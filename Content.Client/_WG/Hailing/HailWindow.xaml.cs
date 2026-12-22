@@ -34,6 +34,12 @@ public sealed partial class HailWindow : FancyWindow
     /// <summary>The pilot hailed a ship from the list.</summary>
     public event Action<NetEntity>? HailRequested;
 
+    /// <summary>The pilot dismissed a broadcast from the list, by its id.</summary>
+    public event Action<int>? BroadcastDismissed;
+
+    /// <summary>The pilot switched the ship's Block Ads.</summary>
+    public event Action<bool>? BlockAdsRequested;
+
     /// <summary>The pilot answered or declined the incoming hail.</summary>
     public event Action<bool>? AnswerRequested;
 
@@ -77,6 +83,9 @@ public sealed partial class HailWindow : FancyWindow
         AnswerButton.OnPressed += _ => AnswerRequested?.Invoke(true);
         EndButton.OnPressed += _ => EndRequested?.Invoke();
         OfferButton.OnPressed += _ => OfferRequested?.Invoke();
+        Broadcasts.HailRequested += ship => HailRequested?.Invoke(ship);
+        Broadcasts.DismissRequested += id => BroadcastDismissed?.Invoke(id);
+        Broadcasts.BlockAdsRequested += blocked => BlockAdsRequested?.Invoke(blocked);
 
         DeclineButton.OnPressed += _ =>
         {
@@ -105,6 +114,7 @@ public sealed partial class HailWindow : FancyWindow
             return;
 
         _console = console;
+        Broadcasts.SetConsole(console);
         Refresh();
     }
 
@@ -166,6 +176,7 @@ public sealed partial class HailWindow : FancyWindow
 
         _gone.Clear();
         NoContactsLabel.Visible = targets.Count == 0;
+        Broadcasts.UpdateTargets(targets);
     }
 
     /// <summary>

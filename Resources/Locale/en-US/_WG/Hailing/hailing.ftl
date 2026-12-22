@@ -17,11 +17,13 @@ hail-key-busy = BUSY
 hail-key-lost = LOST
 hail-key-no-link = NO LINK
 hail-key-reply = REPLY
+hail-key-broadcast = BROADCAST
 
 hail-strip-incoming = INCOMING: { $ship }
 hail-strip-calling = HAILING: { $ship }
 hail-strip-open = OPEN: { $ship }
 hail-strip-reply = REPLY: { $ship }
+hail-strip-broadcast = { $sender }: { $text }
 hail-strip-hail = HAIL
 hail-strip-answer = ANSWER
 hail-strip-decline = DECLINE
