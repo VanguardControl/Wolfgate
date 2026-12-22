@@ -60,7 +60,7 @@ public sealed partial class WGConsoleOrbitTargetComponent : Component
     [DataField, AutoNetworkedField]
     public bool Airborne;
 
-    /// <summary>Why a grounded hull can't lift off for reasons other than lift and power, or null when nothing holds it.</summary>
+    /// <summary>Why a grounded hull can't lift off for reasons other than lift, or null when nothing holds it.</summary>
     [DataField, AutoNetworkedField]
     public string? Hold;
 

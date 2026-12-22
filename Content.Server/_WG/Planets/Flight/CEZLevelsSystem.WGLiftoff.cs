@@ -28,19 +28,12 @@ public sealed partial class CEZLevelsSystem
                && HasGroundUnderFootprint((grid, gridComp), map);
     }
 
-    /// <summary>Shared ascent gate: <see cref="WgLiftoffHold"/>, then power, then lift.</summary>
+    /// <summary>Shared ascent gate: <see cref="WgLiftoffHold"/>, then lift. An engine with no power gives none.</summary>
     public bool WgCanLiftoff(EntityUid grid, [NotNullWhen(false)] out string? reason)
     {
         if (WgLiftoffHold(grid) is { } hold)
         {
             reason = hold;
-            return false;
-        }
-
-        WgGetAtmospherePower(grid, out _, out var powerDeficit);
-        if (powerDeficit)
-        {
-            reason = Loc.GetString("wg-liftoff-power-deficit");
             return false;
         }
 
@@ -61,7 +54,7 @@ public sealed partial class CEZLevelsSystem
     }
 
     /// <summary>
-    /// Why the hull can't leave the ground regardless of lift and power, or null when nothing holds it.
+    /// Why the hull can't leave the ground regardless of lift, or null when nothing holds it.
     /// Raises <see cref="WGLiftoffAttemptEvent"/> on each transit-set member.
     /// </summary>
     public string? WgLiftoffHold(EntityUid grid)
