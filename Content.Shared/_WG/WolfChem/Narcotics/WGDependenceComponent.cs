@@ -95,4 +95,8 @@ public sealed partial class WGDependentCannabinoidComponent : WGDependentTraitCo
 public sealed partial class WGDependentAphrodisiacComponent : WGDependentTraitComponent
 {
     public override WGDrugFamily Family => WGDrugFamily.Aphrodisiac;
+
+    /// <summary>Whether the body's player has been asked, by their Adult content switch. It is asked once.</summary>
+    [DataField]
+    public bool Decided;
 }

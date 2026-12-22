@@ -7,6 +7,7 @@ using Content.Shared.Damage.Components;
 using Content.Shared.Damage.Systems;
 using Content.Shared.Hands.EntitySystems;
 using Content.Shared.Jittering;
+using Content.Shared.Mind;
 using Content.Shared.Mobs.Systems;
 using Content.Shared.Popups;
 using Content.Shared.StatusEffect;
@@ -29,6 +30,7 @@ public sealed partial class WGDependenceSystem : EntitySystem
     [Dependency] private SharedBodySystem _body = default!;
     [Dependency] private SharedHandsSystem _hands = default!;
     [Dependency] private SharedJitteringSystem _jitter = default!;
+    [Dependency] private SharedMindSystem _mind = default!;
     [Dependency] private SharedPopupSystem _popup = default!;
     [Dependency] private StaminaSystem _stamina = default!;
     [Dependency] private StatusEffectsSystem _status = default!;
@@ -79,7 +81,7 @@ public sealed partial class WGDependenceSystem : EntitySystem
         SubscribeLocalEvent<WGDependentNicotineComponent, ComponentStartup>((uid, comp, _) => ApplyTrait(uid, comp));
         SubscribeLocalEvent<WGDependentEmpathogenComponent, ComponentStartup>((uid, comp, _) => ApplyTrait(uid, comp));
         SubscribeLocalEvent<WGDependentCannabinoidComponent, ComponentStartup>((uid, comp, _) => ApplyTrait(uid, comp));
-        SubscribeLocalEvent<WGDependentAphrodisiacComponent, ComponentStartup>((uid, comp, _) => ApplyTrait(uid, comp));
+        SubscribeLocalEvent<WGDependentAphrodisiacComponent, ComponentStartup>((uid, comp, _) => DecideAdultTrait(uid, comp));
     }
 
     public override void Update(float frameTime)
@@ -93,11 +95,22 @@ public sealed partial class WGDependenceSystem : EntitySystem
         Tick(1f);
     }
 
-    private void ApplyTrait(EntityUid uid, WGDependentTraitComponent trait)
+    /// <summary>
+    /// Applies the adult habit if the body's player has Adult content on. A clone has the trait before it has its player,
+    /// so it waits for one.
+    /// </summary>
+    private void DecideAdultTrait(EntityUid uid, WGDependentAphrodisiacComponent trait)
     {
-        if (trait.Family == WGDrugFamily.Aphrodisiac && !_consent.CanAffect(uid))
+        if (trait.Decided || !_mind.TryGetMind(uid, out _, out _) || !_consent.IsActivelyPresent(uid))
             return;
 
+        trait.Decided = true;
+        if (_consent.CanAffect(uid))
+            ApplyTrait(uid, trait);
+    }
+
+    private void ApplyTrait(EntityUid uid, WGDependentTraitComponent trait)
+    {
         var dep = EnsureComp<WGDependenceComponent>(uid);
         dep.Meter[trait.Family] = Math.Max(dep.Meter.GetValueOrDefault(trait.Family), trait.Start);
         dep.Floor[trait.Family] = trait.Floor;
@@ -107,7 +120,8 @@ public sealed partial class WGDependenceSystem : EntitySystem
         if (gear == null)
             return;
 
-        var item = SpawnAttachedTo(gear, Transform(uid).Coordinates);
+        // Beside the pod when a clone is still in it.
+        var item = SpawnNextToOrDrop(gear, uid);
         _hands.TryPickupAnyHand(uid, item, checkActionBlocker: false);
     }
 
@@ -134,6 +148,12 @@ public sealed partial class WGDependenceSystem : EntitySystem
     /// <summary>Advances every dependent body by <paramref name="seconds"/>.</summary>
     public void Tick(float seconds)
     {
+        var undecided = EntityQueryEnumerator<WGDependentAphrodisiacComponent>();
+        while (undecided.MoveNext(out var uid, out var trait))
+        {
+            DecideAdultTrait(uid, trait);
+        }
+
         var query = EntityQueryEnumerator<WGDependenceComponent>();
         while (query.MoveNext(out var uid, out var dep))
         {
@@ -146,8 +166,8 @@ public sealed partial class WGDependenceSystem : EntitySystem
             {
                 if (family == WGDrugFamily.Aphrodisiac && !_consent.CanAffect(uid))
                 {
-                    // Turned off, it is gone for the round; while the player is only disconnected it waits.
-                    if (!_consent.HasMaster(uid))
+                    // Turned off, it is gone for the round; while the player is disconnected or out of the body it waits.
+                    if (!_consent.HasMaster(uid) && _mind.TryGetMind(uid, out _, out _))
                         Forget(dep, family);
 
                     continue;
