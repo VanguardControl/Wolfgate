@@ -120,6 +120,7 @@ A xenonid's key is its `Xeno` role. `WGActionLayoutTest.EveryCasteHasItsKey` fai
   - saves the order the player dragged
   - the action a drag from the window is for
   - the action this press is for
+  - letting go of a slot just filled uses the action put there
   - a gained action can shift the buttons under a held click
   - was button.ActionId
   - was Dragged?.ActionId
