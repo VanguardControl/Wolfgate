@@ -15,6 +15,8 @@ using Content.Shared._WG.Proteans;
 using Content.Shared.Actions;
 using Content.Shared.Administration.Logs;
 using Content.Shared.Body.Systems;
+using Content.Shared.Cuffs;
+using Content.Shared.Cuffs.Components;
 using Content.Shared.Damage;
 using Content.Shared.Damage.Prototypes;
 using Content.Shared.Database;
@@ -26,6 +28,7 @@ using Content.Shared.Interaction;
 using Content.Shared.Interaction.Components;
 using Content.Shared.Item;
 using Content.Shared.Mobs.Components;
+using Content.Shared.Mobs.Systems;
 using Content.Shared.Movement.Components;
 using Content.Shared.Movement.Systems;
 using Content.Shared.NPC.Systems;
@@ -52,12 +55,13 @@ namespace Content.Server._WG.Proteans;
 /// stands, since the Protean itself is inside the harness. With nobody wearing it, the plainest shots, the whip, the
 /// decoy and the cell act from its own body instead.
 /// </summary>
-public sealed class WGProteanAbilitiesSystem : EntitySystem
+public sealed partial class WGProteanAbilitiesSystem : EntitySystem
 {
     [Dependency] private IGameTiming _timing = default!;
     [Dependency] private IPrototypeManager _proto = default!;
     [Dependency] private ISharedAdminLogManager _adminLog = default!;
     [Dependency] private MetaDataSystem _meta = default!;
+    [Dependency] private MobStateSystem _mobState = default!;
     [Dependency] private ModSuitSystem _modSuit = default!;
     [Dependency] private MovementSpeedModifierSystem _speed = default!;
     [Dependency] private NPCSystem _npc = default!;
@@ -66,6 +70,7 @@ public sealed class WGProteanAbilitiesSystem : EntitySystem
     [Dependency] private SharedActionsSystem _actions = default!;
     [Dependency] private SharedBodySystem _body = default!;
     [Dependency] private SharedContainerSystem _container = default!;
+    [Dependency] private SharedCuffableSystem _cuffs = default!;
     [Dependency] private SharedGunSystem _gun = default!;
     [Dependency] private SharedHandsSystem _hands = default!;
     [Dependency] private SharedPopupSystem _popup = default!;
@@ -239,6 +244,27 @@ public sealed class WGProteanAbilitiesSystem : EntitySystem
         return false;
     }
 
+    /// <summary>
+    /// <see cref="TryActFrom"/> for a shot, the whip, the double and the biter, which need a body that is alive with its
+    /// hands free: killing or cuffing a host stops their rider fighting from their back.
+    /// </summary>
+    private bool TryAttackFrom(EntityUid protean, out EntityUid from)
+    {
+        if (!TryActFrom(protean, out from))
+            return false;
+
+        var own = from == protean;
+        LocId? refusal = _mobState.IsDead(from) ? "wg-protean-attack-dead"
+            : TryComp(from, out CuffableComponent? cuffable) && _cuffs.IsCuffed((from, cuffable))
+                ? own ? "wg-protean-own-attack-cuffed" : "wg-protean-attack-cuffed"
+                : null;
+        if (refusal is not { } line)
+            return true;
+
+        _popup.PopupEntity(Loc.GetString(line), from, _seats.Seat(protean));
+        return false;
+    }
+
     /// <summary>The harness is holding plates on a host, who would lose them if the Protean ran thin.</summary>
     private bool HoldsPlates(EntityUid protean)
     {
@@ -328,7 +354,7 @@ public sealed class WGProteanAbilitiesSystem : EntitySystem
     /// <summary>Fires the chosen shot from the host, or from itself, toward the target; the shots ignore whoever that is and the harness.</summary>
     private void OnShot(Entity<WGProteanAbilitiesComponent> ent, ref WGProteanShotActionEvent args)
     {
-        if (args.Handled || !TryActFrom(ent, out var host))
+        if (args.Handled || !TryAttackFrom(ent, out var host))
             return;
 
         if (CurrentShot(ent) is not { } shot)
@@ -575,7 +601,7 @@ public sealed class WGProteanAbilitiesSystem : EntitySystem
     /// <summary>Grows the whip into a free hand of the host, or its own; it can't be dropped and dissolves when it runs out.</summary>
     private void OnWhip(Entity<WGProteanAbilitiesComponent> ent, ref WGProteanWhipActionEvent args)
     {
-        if (args.Handled || !TryActFrom(ent, out var host))
+        if (args.Handled || !TryAttackFrom(ent, out var host))
             return;
 
         var own = host == ent.Owner;
@@ -615,7 +641,7 @@ public sealed class WGProteanAbilitiesSystem : EntitySystem
     private void OnDecoy(Entity<WGProteanAbilitiesComponent> ent, ref WGProteanDecoyActionEvent args)
     {
         if (args.Handled
-            || !TryActFrom(ent, out var host)
+            || !TryAttackFrom(ent, out var host)
             || !TryPay(ent, host, args.Action, ent.Comp.DecoyCost, ent.Comp.DecoyCooldown))
             return;
 
@@ -638,7 +664,7 @@ public sealed class WGProteanAbilitiesSystem : EntitySystem
     /// <summary>Sets a hostile cell on a creature; it keeps off the host and the Protean and dissolves after a while.</summary>
     private void OnCell(Entity<WGProteanAbilitiesComponent> ent, ref WGProteanCellActionEvent args)
     {
-        if (args.Handled || !TryActFrom(ent, out var host))
+        if (args.Handled || !TryAttackFrom(ent, out var host))
             return;
 
         var abilities = ent.Comp;

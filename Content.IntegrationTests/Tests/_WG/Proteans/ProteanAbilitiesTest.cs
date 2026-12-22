@@ -8,10 +8,13 @@ using Content.Shared._WG.Modsuits.Systems;
 using Content.Shared._WG.Proteans;
 using Content.Shared.Actions;
 using Content.Shared.Atmos;
+using Content.Shared.Cuffs;
 using Content.Shared.Damage.Systems;
 using Content.Shared.Hands.EntitySystems;
 using Content.Shared.Interaction.Components;
 using Content.Shared.Maps;
+using Content.Shared.Mobs;
+using Content.Shared.Mobs.Systems;
 using Content.Shared.NPC.Systems;
 using Content.Shared.Projectiles;
 using Robust.Shared.GameObjects;
@@ -382,6 +385,58 @@ public sealed class ProteanAbilitiesTest
         await pair.CleanReturnAsync();
     }
 
+    /// <summary>Killing or cuffing a host stops their rider's shots, whip, double and biter, for nothing; it can still fetch.</summary>
+    [Test]
+    public async Task HostDownStopsAttacksTest([Values] bool cuffed)
+    {
+        await using var pair = await PoolManager.GetServerClient();
+        var server = pair.Server;
+        var entities = server.EntMan;
+        var (mob, host, map) = await Spawn(pair);
+        var nanomass = entities.System<WGNanomassSystem>();
+
+        await server.WaitAssertion(() =>
+        {
+            var victim = entities.SpawnAttachedTo("MobHuman", map.GridCoords.Offset(new Vector2(4.5f, 0.5f)));
+            var wrench = entities.SpawnAttachedTo("Wrench", map.GridCoords.Offset(new Vector2(3.5f, 0.5f)));
+            if (cuffed)
+            {
+                var cuffs = entities.SpawnAttachedTo("Handcuffs", entities.GetComponent<TransformComponent>(host).Coordinates);
+                Assert.That(entities.System<SharedCuffableSystem>().TryAddNewCuffs(host, victim, cuffs), "the test needs a cuffed host");
+            }
+            else
+            {
+                entities.System<MobStateSystem>().ChangeMobState(host, MobState.Dead);
+            }
+
+            var before = nanomass.GetMass(mob);
+            Assert.Multiple(() =>
+            {
+                foreach (var ev in Attacks(entities, mob, victim, map.GridCoords.Offset(new Vector2(5.5f, 0.5f))))
+                {
+                    entities.EventBus.RaiseLocalEvent(mob, (object) ev);
+                    Assert.That(ev.Handled, Is.False, $"{ev.GetType().Name} went through");
+                }
+
+                Assert.That(nanomass.GetMass(mob), Is.EqualTo(before).Within(0.01f), "a refused attack costs nothing");
+            });
+
+            var fetch = new WGProteanFetchActionEvent { Performer = mob, Target = wrench, Action = Action(entities, mob, "ActionWGProteanFetch") };
+            entities.EventBus.RaiseLocalEvent(mob, fetch);
+            Assert.That(fetch.Handled, "fetching hurts nobody");
+        });
+
+        await pair.CleanReturnAsync();
+    }
+
+    /// <summary>Every way a Protean fights with its own mass.</summary>
+    private static IEnumerable<BaseActionEvent> Attacks(IEntityManager entities, EntityUid mob, EntityUid victim, EntityCoordinates at)
+    {
+        yield return new WGProteanShotActionEvent { Performer = mob, Target = at, Action = Action(entities, mob, "ActionWGProteanShot") };
+        yield return new WGProteanWhipActionEvent { Performer = mob, Action = Action(entities, mob, "ActionWGProteanWhip") };
+        yield return new WGProteanDecoyActionEvent { Performer = mob, Action = Action(entities, mob, "ActionWGProteanDecoy") };
+        yield return new WGProteanCellActionEvent { Performer = mob, Target = victim, Action = Action(entities, mob, "ActionWGProteanCell") };
+    }
     /// <summary>A fifth of the mass rolls off, fetches an item to the host and rejoins with its mass.</summary>
     [Test]
     public async Task FetchTest()
