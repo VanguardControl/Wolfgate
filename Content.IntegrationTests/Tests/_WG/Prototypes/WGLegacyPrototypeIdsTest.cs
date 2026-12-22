@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using Content.Shared._Common.Consent;
+using Content.Shared._NF.Shipyard.Prototypes;
 using Content.Shared._WG.Genitals.Prototypes;
 using Content.Shared._WG.Prototypes;
 using Content.Shared._WG.ShipPa;
@@ -29,6 +30,7 @@ public sealed class WGLegacyPrototypeIdsTest
             Check<LoadoutPrototype>(proto, WGLegacyPrototypeIds.Loadouts);
             Check<ShipAlertCodePrototype>(proto, WGLegacyPrototypeIds.ShipAlertCodes);
             Check<SpeciesPrototype>(proto, WGLegacyPrototypeIds.Species);
+            Check<VesselPrototype>(proto, WGLegacyPrototypeIds.Vessels);
         });
 
         await pair.CleanReturnAsync();

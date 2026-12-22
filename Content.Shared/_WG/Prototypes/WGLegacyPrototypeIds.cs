@@ -89,6 +89,12 @@ public static class WGLegacyPrototypeIds
         ["ProtoVulp"] = "Protogen",
     };
 
+    /// <summary>vessel ids stored in company licence rows and saved crew setups.</summary>
+    public static readonly IReadOnlyDictionary<string, string> Vessels = new Dictionary<string, string>
+    {
+        ["WGReach"] = "WGEspial",
+    };
+
     // Written apart so Tools/_WG/Prototypes/wg_prefix_rename.py leaves the old prefix alone.
     private const string OldPrefix = "W" + "F";
     private static readonly Regex OldPrefixed = new($"(?<![A-Za-z0-9]){OldPrefix}(?=[A-Z])", RegexOptions.Compiled);

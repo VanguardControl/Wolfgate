@@ -1,7 +1,7 @@
 # Prototypes
 
-Keeps saved data loading after a Wolfgate prototype is renamed. `WGLegacyPrototypeIds` maps old ids to current ones,
-one table per kind (consent toggles, genital shapes, HUD themes, loadouts, ship alert codes, species), and resolves
+Keeps saved data loading after a Wolfgate prototype is renamed or replaced. `WGLegacyPrototypeIds` maps old ids to current ones,
+one table per kind (consent toggles, genital shapes, HUD themes, loadouts, ship alert codes, species, vessels), and resolves
 profiles and character exports. `WGLegacyDbRows` rewrites a loaded profile or consent row, so the load that finds an
 old id also saves the new one. Renamed entity ids go in `Resources/migration.yml` instead.
 
