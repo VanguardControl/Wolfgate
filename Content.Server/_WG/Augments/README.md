@@ -32,6 +32,7 @@ A character gets an augment three ways:
   A purchase has one mark: a printed or cloned copy has none, is priced like any part and ends with the round; selling
   in the creator removes the mark from the part still in the body; and a character can't sell a part that has left
   its body. A body left behind by `ghostrespawn` keeps its marks for whoever loots it.
+  Insured hardware (module `AugmentInsurance`) sells for its payout less, and only its owner can keep it.
   An upgrade in a torso or head comes out by the Extract Augment surgery (`WGSurgeryExtractAugment`,
   `WGAugmentSystem.Extract.cs`): it is drawn out sealed in its own autosurgeon, spent, which takes the part's paid
   mark and sells like a severed part; its owner is told (`wg-augments-extracted`).
