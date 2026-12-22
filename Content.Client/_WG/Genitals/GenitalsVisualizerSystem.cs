@@ -1,3 +1,4 @@
+using System.Linq;
 using System.Numerics;
 using Content.Client._Common.Consent;
 using Content.Client._WG.BodyRig;
@@ -75,6 +76,9 @@ public sealed partial class GenitalsVisualizerSystem : EntitySystem
         "wg-gen-over-sheath-inner",
         "wg-gen-over-penis",
     };
+
+    /// <summary>The keys of every layer anatomy is drawn on.</summary>
+    public static readonly string[] LayerKeys = BehindKeys.Concat(UnderKeys).Concat(OverKeys).ToArray();
 
     private const int BehindBreasts = 0;
     private const int BehindTesticles = 1;

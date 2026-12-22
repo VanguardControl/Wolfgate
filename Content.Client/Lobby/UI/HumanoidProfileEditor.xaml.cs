@@ -1398,6 +1398,7 @@ namespace Content.Client.Lobby.UI
             SpriteView.SetEntity(PreviewDummy);
             _entManager.System<MetaDataSystem>().SetEntityName(PreviewDummy, Profile.Name);
             SetBodyRigDirection(); // WOLFGATE(BodyRig): a custom body's anchors follow the preview's facing
+            UpdateProteanPreview(); // WOLFGATE(Proteans): its dolls change with the preview
 
             // Check and set the dirty flag to enable the save/reset buttons as appropriate.
             SetDirty();
@@ -1593,6 +1594,7 @@ namespace Content.Client.Lobby.UI
                 return;
 
             _entManager.System<HumanoidAppearanceSystem>().LoadProfile(PreviewDummy, Profile);
+            UpdateProteanPreview(); // WOLFGATE(Proteans): its dolls change with the preview
 
             // Check and set the dirty flag to enable the save/reset buttons as appropriate.
             SetDirty();

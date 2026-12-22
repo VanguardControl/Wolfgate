@@ -192,6 +192,21 @@ public sealed partial class BodyRigSystem
         return _worn.ContainsKey(uid);
     }
 
+    /// <summary>The keys of the layers a humanoid's custom body is drawn on now, for what draws all of it differently.</summary>
+    public IEnumerable<string> BodyLayers(EntityUid uid)
+    {
+        if (!_worn.TryGetValue(uid, out var worn))
+            yield break;
+
+        yield return BehindKey;
+        yield return BodyKey;
+        yield return FrontKey;
+        foreach (var (_, key) in worn.Slices)
+        {
+            yield return key;
+        }
+    }
+
     /// <summary>The baked body a humanoid is drawn with now; false while it is drawn as its species.</summary>
     public bool TryGetWorn(EntityUid uid, [NotNullWhen(true)] out BodyRigVariant? variant)
     {
