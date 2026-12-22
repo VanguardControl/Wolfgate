@@ -59,6 +59,7 @@ public sealed class WGGunneryWaitAndMotionTest
             {
                 var uid = em.SpawnAttachedTo(null, map.GridCoords);
                 em.AddComponent<GunComponent>(uid).NextFire = timing.CurTime + TimeSpan.FromSeconds(wait);
+                em.AddComponent<FireControllableComponent>(uid);
                 link.Controlled.Add(uid);
                 return uid;
             }
@@ -92,6 +93,9 @@ public sealed class WGGunneryWaitAndMotionTest
             maps.CreateMap(out var mapId);
             var ship = maps.CreateGridEntity(mapId).Owner;
             var console = em.SpawnAttachedTo(null, new EntityCoordinates(ship, Vector2.Zero));
+            // The hull has no tiles, so the console moved off it onto the map as it spawned. Put it back, to stay.
+            em.GetComponent<TransformComponent>(console).GridTraversal = false;
+            pair.Client.System<SharedTransformSystem>().SetCoordinates(console, new EntityCoordinates(ship, Vector2.Zero));
             physics.SetBodyType(ship, BodyType.Dynamic);
             physics.SetLinearVelocity(ship, new Vector2(3f, 4f), wakeBody: false);
 

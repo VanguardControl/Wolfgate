@@ -76,7 +76,7 @@ public sealed partial class WGCargoDockSystem : EntitySystem
         for (var x = -1; x <= 1; x++)
         for (var y = -1; y <= 1; y++)
         {
-            var anchored = _map.GetAnchoredEntitiesEnumerator(xform.GridUid.Value, grid, tile + new Vector2i(x, y));
+            var anchored = _map.GetAnchoredEntities(xform.GridUid.Value, grid, tile + new Vector2i(x, y));
             while (anchored.MoveNext(out var other))
                 _around.Add(other.Value);
         }
