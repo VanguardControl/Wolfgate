@@ -103,6 +103,9 @@ the carrier. The client joins the two through `WGContractInbox`.
   ended the encounter) returns the deposit. Pay that cannot reach a bank is owed and paid when they next open a board
   or the app, with any story items earned while away; pay still owed when the shift ends is banked into the saved
   character (`SettleOwed`), and items still owed are admin-logged.
+- **Searching a site** (`WGContractSystem.Search.cs`): when one den, find or anomaly of several is left, or once a crew
+  has spent ten minutes at the site, the contract's page in the app gives the direction and distance from the viewer to
+  the nearest one left, like an errand's pad. The time counts only while a crewmate is at the site, checked every 2 s.
 - **Repairs in place of pay** (`WGContractSystem.Repairs.cs`): for 20 minutes after a bounty, escort or picket pays out,
   each of its crew paid at least 1,000 thalers may hand their share back from the bank for repair credit worth half as
   much again (Drydock module), bound to the ship they own or are aboard. The key is on the finished contract's page

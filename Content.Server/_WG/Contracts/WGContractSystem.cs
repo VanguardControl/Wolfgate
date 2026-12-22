@@ -728,6 +728,7 @@ public sealed partial class WGContractSystem : EntitySystem
             if (contract.Status != WGContractStatus.Active)
                 continue;
 
+            UpdateSearch(contract);
             CheckObjective(contract);
             if (contract.StageDone)
                 NextStage(contract);
