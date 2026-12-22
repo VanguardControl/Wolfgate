@@ -41,7 +41,7 @@ public sealed class WGShipAiCoreTest
         });
         await pair.RunTicksSync(5);
 
-        // What used to be its whole health, then one short of the new value.
+        // A little, then up to one short of its health.
         await server.WaitPost(() => Damage(entMan, core, 100));
         await pair.RunTicksSync(5);
         await server.WaitPost(() =>
