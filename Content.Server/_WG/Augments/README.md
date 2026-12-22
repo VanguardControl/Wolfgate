@@ -100,8 +100,9 @@ Wolfmed toxin load three times as fast (`WolfmedOrganComponent.ClearanceFactor`)
 The PD-VI OV-40 "Tapetum" eyes (`WGAugmentThermalTintEyes`, `WGThermalTintsSystem`) put White Dream's `ThermalVision`,
 Mono's `NightVision` and `WGThermalTintsComponent` on the body, and the two visions work at once. Thermal is set up like
 the PDV CV-82 helmet's: White Dream's `PulseThermalVision` action fires one pulse that fades over `pulseTime`, and a
-flash mid-pulse lasts twice as long. Night vision has no toggle of its own: the eyes' action steps it, with the
-quad-tube goggles' settings minus the tubes, through its `phosphors` and then off, each switch playing the goggles'
+flash mid-pulse lasts twice as long. Night vision has no toggle of its own: the eyes' action
+opens a wheel (`WGPhosphorWheel`, on the tool arm wheel's base) of its `phosphors` and off, with the quad-tube goggles'
+settings minus the tubes. The pick is checked on the server (`WGThermalTintsSystem.Pick`). Each switch plays the goggles'
 click under a raised scanner chirp and a quarter-second glitch (`WGThermalGlitchOverlay`) in the new phosphor, with no
 text. The thermal vision is added at runtime and its network state leaves out its pulse length and wash, so the eyes
 mirror both (`ThermalPulseTime`, `ThermalTint`) and `WGThermalTintsVisualsSystem` copies them back on the client;

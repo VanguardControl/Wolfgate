@@ -56,6 +56,10 @@
       - "#5cff6e" # green
       - "#41D7D9" # Gen 4 cyan
       - "#FFE4B3" # white
+      phosphorNames:
+      - wg-augment-phosphor-green
+      - wg-augment-phosphor-cyan
+      - wg-augment-phosphor-white
 
 # Deployed items
 
@@ -505,8 +509,8 @@
 
 - type: entity
   id: WGActionCycleThermalTint
-  name: Cycle Night Vision
-  description: Switch your eyes' night vision to the next tint, from green through cyan and white, then off.
+  name: Night Vision
+  description: Pick your eyes' night vision on a wheel. Choose green, cyan, white or off.
   categories: [ HideSpawnMenu ]
   components:
   - type: InstantAction
@@ -514,7 +518,7 @@
     checkCanInteract: false
     icon: { sprite: _White/Clothing/Eyes/Goggles/nightvision.rsi, state: icon }
     itemIconStyle: NoItem
-    event: !type:WGCycleThermalTintEvent
+    event: !type:WGOpenPhosphorWheelEvent
 
 - type: entity
   id: WGActionHaloBurst
