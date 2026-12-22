@@ -36,6 +36,10 @@ public sealed partial class WGBondedSuitOwnerComponent : Component
     [ViewVariables]
     public WGBondedSuitOwner? Buyer;
 
+    /// <summary>Whose it was when its Protean was freed, for staff to put the staple back.</summary>
+    [ViewVariables]
+    public WGBondedSuitOwner? FreedFrom;
+
     /// <summary>How long each body wore it before the one wearing it now.</summary>
     [ViewVariables]
     public Dictionary<EntityUid, TimeSpan> Worn = new();
