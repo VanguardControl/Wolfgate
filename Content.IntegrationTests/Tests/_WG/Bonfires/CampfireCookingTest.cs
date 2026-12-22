@@ -1,6 +1,8 @@
 #nullable enable
 using System.Numerics;
 using Content.Server._WG.Bonfires;
+using Content.Server._WG.Farming;
+using Content.Shared._WG.Farming;
 using Content.Shared.Damage.Systems;
 using Content.Shared.Hands.EntitySystems;
 using Content.Shared.Interaction;
@@ -36,6 +38,7 @@ public sealed class CampfireCookingTest
             fire = entMan.SpawnAttachedTo("Bonfire", new EntityCoordinates(map.Grid, new Vector2(0.5f, 0.5f)));
             user = entMan.SpawnAttachedTo("MobHuman", new EntityCoordinates(map.Grid, new Vector2(0.5f, 0.5f)));
             raw = entMan.SpawnAttachedTo("FoodMeat", new EntityCoordinates(map.Grid, new Vector2(0.5f, 0.5f)));
+            entMan.AddComponent<WGProduceQualityComponent>(raw).Quality = WGCropQuality.Gold;
             var cooking = server.System<WGCampfireCookingSystem>();
             Assert.That(cooking.CookedForm(raw)?.Id, Is.EqualTo("FoodMeatCooked"));
             Assert.That(cooking.CookedForm(entMan.SpawnAttachedTo("FoodMeatCooked", new EntityCoordinates(map.Grid, new Vector2(0.5f, 0.5f)))),
@@ -66,6 +69,8 @@ public sealed class CampfireCookingTest
             var held = server.System<SharedHandsSystem>().GetActiveItem(user);
             Assert.That(held, Is.Not.Null, "The cooked meat isn't in the cook's hand.");
             Assert.That(entMan.GetComponent<MetaDataComponent>(held!.Value).EntityPrototype?.ID, Is.EqualTo("FoodMeatCooked"));
+            Assert.That(entMan.GetComponentOrNull<WGProduceQualityComponent>(held.Value)?.Quality, Is.EqualTo(WGCropQuality.Gold),
+                "Gold meat cooked into a plain steak.");
         });
 
         await pair.CleanReturnAsync();

@@ -246,8 +246,14 @@ public sealed class WGMeleeCombatTest
                 "Fighting unarmed doesn't apply the body's numbers twice.");
             Assert.That(rig.Entities.GetComponent<StaminaComponent>(rig.Defender).CritThreshold,
                 Is.GreaterThan(rig.Entities.GetComponent<StaminaComponent>(rig.Attacker).CritThreshold), "An oni has the deeper pool.");
-            Assert.That(rig.Entities.GetComponent<BonusMeleeDamageComponent>(rig.Defender).DamageModifierSet?.Coefficients["Slash"],
-                Is.EqualTo(1.1f).Within(0.001f), "An oni hits a tenth harder.");
+
+            var melee = rig.Entities.System<SharedMeleeWeaponSystem>();
+            float Damage(EntityUid weapon) => melee.GetDamage(weapon, rig.Defender).GetTotal().Float();
+            var armed = Damage(rig.AttackerKnife);
+            var unarmed = Damage(rig.Defender);
+            rig.Entities.RemoveComponent<BonusMeleeDamageComponent>(rig.Defender);
+            Assert.That(armed, Is.EqualTo(Damage(rig.AttackerKnife) * 1.1f).Within(0.05f), "An oni hits a tenth harder with a weapon.");
+            Assert.That(unarmed, Is.EqualTo(Damage(rig.Defender) * 1.1f).Within(0.05f), "An oni hits a tenth harder with its fists.");
         });
 
         await pair.CleanReturnAsync();

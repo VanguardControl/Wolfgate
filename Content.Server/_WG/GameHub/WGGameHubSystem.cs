@@ -31,6 +31,7 @@ public sealed partial class WGGameHubSystem : EntitySystem
     [Dependency] private ITaskManager _task = default!;
     [Dependency] private PopupSystem _popup = default!;
     [Dependency] private TransformSystem _transform = default!;
+    [Dependency] private UserInterfaceSystem _ui = default!;
 
     private readonly Dictionary<NetUserId, (TimeSpan Second, int Count)> _noise = new();
     private readonly Dictionary<NetUserId, TimeSpan> _lastLevel = new();
@@ -210,11 +211,17 @@ public sealed partial class WGGameHubSystem : EntitySystem
     private bool CanPlayOn(ICommonSession session, EntityUid source)
     {
         if (session.AttachedEntity is not { } body
-            || !HasComp<WGGameCabinetComponent>(source) && !HasComp<PdaComponent>(source) && !HasComp<WGChassisComponent>(source))
+            || !HasComp<WGGameCabinetComponent>(source) && !HasComp<PdaComponent>(source) && !CanPlayOnChassis(body, source))
             return false;
 
         var bodyPosition = _transform.GetMapCoordinates(body);
         var sourcePosition = _transform.GetMapCoordinates(source);
         return bodyPosition.InRange(sourcePosition, WGGameHubProtocol.PlayRange);
+    }
+
+    /// <summary>A synthetic plays on its own chassis; anyone else needs that chassis's panel open.</summary>
+    private bool CanPlayOnChassis(EntityUid body, EntityUid source)
+    {
+        return HasComp<WGChassisComponent>(source) && (source == body || _ui.IsUiOpen(source, WGChassisPanelUiKey.Key, body));
     }
 }

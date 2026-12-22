@@ -65,6 +65,7 @@ the do-after (#1068).
   - an unset toggle takes its default
 - [`Resources/Locale/en-US/_Mono/cortical-borer/cortical-borer.ftl`](../../../Resources/Locale/en-US/_Mono/cortical-borer/cortical-borer.ftl): the ghost role's text is in _WG/CorticalBorer/cortical-borer.ftl
 - [`Resources/Prototypes/_Mono/Actions/cortical_borer.yml`](../../../Resources/Prototypes/_Mono/Actions/cortical_borer.yml): a borer driving a downed host can still let go
+- [`Resources/Prototypes/_Mono/CorticalBorer/cortical_borer_species.yml`](../../../Resources/Prototypes/_Mono/CorticalBorer/cortical_borer_species.yml): was FreeAgent; the role's rules make borers a team
 - [`Resources/Prototypes/_NF/Events/events.yml`](../../../Resources/Prototypes/_NF/Events/events.yml)
   - the only borer event, stations only
   - borers spawn on stations, never ships or the central station

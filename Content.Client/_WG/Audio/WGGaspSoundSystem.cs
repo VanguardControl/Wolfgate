@@ -40,19 +40,26 @@ public sealed partial class WGGaspSoundSystem : EntitySystem
         Subs.CVar(_cfg, GaspCVars.Sound, value => _sound = (WGGaspSound) value, true);
     }
 
-    /// <summary>Points a gasp that is about to start at the sound the player chose. False if it should stay silent.</summary>
-    public bool Choose(AudioComponent audio)
+    /// <summary>The file to play in place of this one: the player's choice for a gasp, or null for silence.</summary>
+    public string? Choose(string file)
     {
-        var file = audio.FileName;
         if (_sound == WGGaspSound.Realistic || !file.StartsWith(RealisticFolder, StringComparison.Ordinal))
-            return true;
+            return file;
 
         if (_sound == WGGaspSound.None)
+            return null;
+
+        return _random.Pick(file.StartsWith(FemalePrefix, StringComparison.Ordinal) ? ClassicFemale : ClassicMale);
+    }
+
+    /// <summary>Points a networked gasp that is about to start at the sound the player chose. False if it should stay silent.</summary>
+    public bool Choose(AudioComponent audio)
+    {
+        if (Choose(audio.FileName) is not { } file)
             return false;
 
-        var female = file.StartsWith(FemalePrefix, StringComparison.Ordinal);
 #pragma warning disable RA0002 // The engine offers no way to change what a networked sound plays.
-        audio.FileName = _random.Pick(female ? ClassicFemale : ClassicMale);
+        audio.FileName = file;
 #pragma warning restore RA0002
         return true;
     }
