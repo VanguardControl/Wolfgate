@@ -103,6 +103,8 @@ the carrier. The client joins the two through `WGContractInbox`.
   ended the encounter) returns the deposit. Pay that cannot reach a bank is owed and paid when they next open a board
   or the app, with any story items earned while away; pay still owed when the shift ends is banked into the saved
   character (`SettleOwed`), and items still owed are admin-logged.
+  An Ironman's pay is always owed: a board hands it over in cash when they open it (`WGContractSystem.Cash.cs`), with any
+  bounty share `WGEncounterBountySystem.Deposit` held for them.
 - **Standing** is stored per character (player and character name) and contractor in `wolfgate_contract_standing`,
   loaded whenever a mind is put in a body (`MindAddedMessage`): a station spawn, a crew ship, a ghost role, a clone or
   an admin's transfer alike. A player is attached to a new body before its mind is set, so `PlayerAttachedEvent`
@@ -447,6 +449,7 @@ the carrier. The client joins the two through `WGContractInbox`.
 - [`Content.Server/_WG/Contracts/WGContractSystem.Blackwire.cs`](WGContractSystem.Blackwire.cs)
 - [`Content.Server/_WG/Contracts/WGContractSystem.BlackwireSettlement.cs`](WGContractSystem.BlackwireSettlement.cs)
 - [`Content.Server/_WG/Contracts/WGContractSystem.CallIns.cs`](WGContractSystem.CallIns.cs)
+- [`Content.Server/_WG/Contracts/WGContractSystem.Cash.cs`](WGContractSystem.Cash.cs)
 - [`Content.Server/_WG/Contracts/WGContractSystem.Caverns.cs`](WGContractSystem.Caverns.cs)
 - [`Content.Server/_WG/Contracts/WGContractSystem.Contacts.cs`](WGContractSystem.Contacts.cs)
 - [`Content.Server/_WG/Contracts/WGContractSystem.Crew.cs`](WGContractSystem.Crew.cs)
@@ -522,6 +525,7 @@ the carrier. The client joins the two through `WGContractInbox`.
 
 - [`Content.IntegrationTests/Tests/_WG/Contracts/ContractAnchorClearanceTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Contracts/ContractAnchorClearanceTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Contracts/ContractCallInTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Contracts/ContractCallInTest.cs)
+- [`Content.IntegrationTests/Tests/_WG/Contracts/ContractCashTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Contracts/ContractCashTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Contracts/ContractDepthTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Contracts/ContractDepthTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Contracts/ContractEscortTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Contracts/ContractEscortTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Contracts/ContractFlatpackGoodsTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Contracts/ContractFlatpackGoodsTest.cs)
