@@ -41,15 +41,15 @@ public sealed partial class CargoSystem
     /// <summary>Spawns a beam's goods and returns what the invoice goes on: the crate if they are packed, else the first of them.</summary>
     private EntityUid WgSpawnBatch(CargoOrderData order, int count, EntityCoordinates spawn, out string name)
     {
-        var first = Spawn(order.ProductId, spawn);
+        var first = SpawnAtPosition(order.ProductId, spawn);
         name = MetaData(first).EntityName;
         if (!HasComp<ItemComponent>(first))
             return first;
 
-        EntityUid? crate = order.OrderQuantity >= WgCrateFrom ? Spawn(WgOrderCrate, spawn) : null;
+        EntityUid? crate = order.OrderQuantity >= WgCrateFrom ? SpawnAtPosition(WgOrderCrate, spawn) : null;
         for (var i = 0; i < count; i++)
         {
-            var item = i == 0 ? first : Spawn(order.ProductId, spawn);
+            var item = i == 0 ? first : SpawnAtPosition(order.ProductId, spawn);
             // Whatever the crate won't take stays beside it on the pad.
             if (crate is { } packed)
                 _wgOrderCrates.Insert(item, packed);
