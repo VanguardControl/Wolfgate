@@ -40,7 +40,6 @@ These are the roleplay rules of Wolfgate:
 - 6. [Safe Zones](MonolithRuleRoleplaySevenSafeZones)
 - 7. [Do not abandon your faction role.](MonolithRuleRoleplayEightFactionRoles)
 - 8. [Commanders have higher standards.](MonolithRuleRoleplayNineCommandingRoles)
-- 9. [Say when a Protean is listening, and don't misuse a body you drive. (Draft)](WGRuleRoleplayProteans)
 
 ## Conflict Rules
 These are the conflict rules of Wolfgate:
