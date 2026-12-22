@@ -14,6 +14,7 @@ using Content.Shared.Hands.EntitySystems;
 using Content.Shared.Interaction;
 using Content.Shared.Interaction.Events;
 using Content.Shared.Stacks;
+using Content.Shared.Tag;
 using Content.Shared.UserInterface;
 using Robust.Server.GameObjects;
 using Robust.Shared.Audio.Systems;
@@ -27,6 +28,7 @@ namespace Content.Server._WG.ScratchTickets;
 public sealed partial class WGScratchTicketSystem : EntitySystem
 {
     private static readonly ProtoId<StackPrototype> CashStack = "Credit";
+    private static readonly ProtoId<TagPrototype> Trash = "Trash";
 
     [Dependency] private IAdminLogManager _adminLog = default!;
     [Dependency] private IRobustRandom _random = default!;
@@ -39,6 +41,7 @@ public sealed partial class WGScratchTicketSystem : EntitySystem
     [Dependency] private SharedInteractionSystem _interaction = default!;
     [Dependency] private SharedAudioSystem _audio = default!;
     [Dependency] private StackSystem _stack = default!;
+    [Dependency] private TagSystem _tags = default!;
     [Dependency] private UserInterfaceSystem _ui = default!;
 
     public override void Initialize()
@@ -137,6 +140,10 @@ public sealed partial class WGScratchTicketSystem : EntitySystem
         Unstack(ent);
         UpdateLook(ent);
         UpdateUi(ent);
+
+        // A loser is litter: bins, trash bags and the material reclaimer take it.
+        if (ent.Comp.Prize <= 0)
+            _tags.AddTag(ent.Owner, Trash);
 
         if (ent.Comp.Prize <= 0 || user == null)
             return;
