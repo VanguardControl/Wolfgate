@@ -150,7 +150,7 @@ public sealed partial class WGPodRecallSystem : EntitySystem
             !_transform.InRange(Transform(ent).Coordinates, Transform(ent.Comp.Pad).Coordinates, LandingRadius) ||
             GetPatient(ent) != ent.Comp.Patient)
         {
-            RemComp<WGRecalledPodComponent>(ent);
+            RemCompDeferred<WGRecalledPodComponent>(ent);
             return;
         }
 
