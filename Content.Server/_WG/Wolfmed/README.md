@@ -119,6 +119,7 @@ Skipped ("dirty-disposed").
 - [`Content.Server/_WG/Wolfmed/Damage/WolfmedWoundOverlaySystem.cs`](Damage/WolfmedWoundOverlaySystem.cs)
 - [`Content.Server/_WG/Wolfmed/Emp/WolfmedEmpRecoveryComponent.cs`](Emp/WolfmedEmpRecoveryComponent.cs)
 - [`Content.Server/_WG/Wolfmed/Emp/WolfmedEmpSystem.cs`](Emp/WolfmedEmpSystem.cs)
+- [`Content.Server/_WG/Wolfmed/EntityEffects/WolfmedSealBleeds.cs`](EntityEffects/WolfmedSealBleeds.cs)
 - [`Content.Server/_WG/Wolfmed/Explosion/WolfmedExplosionSystem.cs`](Explosion/WolfmedExplosionSystem.cs)
 - [`Content.Server/_WG/Wolfmed/Gore/WolfmedBleedSpurtSystem.cs`](Gore/WolfmedBleedSpurtSystem.cs)
 - [`Content.Server/_WG/Wolfmed/Gore/WolfmedCleanSplatsReaction.cs`](Gore/WolfmedCleanSplatsReaction.cs)
@@ -2339,6 +2340,7 @@ Skipped ("dirty-disposed").
 - [`Resources/Prototypes/Reagents/medicine.yml`](../../../Resources/Prototypes/Reagents/medicine.yml)
   - PROTO I: Onyx's \<Onyx-PartPain> block on Bicaridine. Group is Medicine, not Onyx's
   - cryogenics mends damaged flesh organs, not the brain, at any damage short of failure
+  - cryogenics slowly closes every bleed, a cut artery and internal bleeding too
   - CONSC: painkiller tier. Stimulant: this is what an emergency medipen already carries,
   - mends eyes hurt by trauma, not only by flashes
   - restores a damaged brain that still works, as its description says
@@ -2358,6 +2360,8 @@ Skipped ("dirty-disposed").
 - [`Resources/Prototypes/SoundCollections/gun_impacts.yml`](../../../Resources/Prototypes/SoundCollections/gun_impacts.yml): playtest 4, the owner's Bob flesh impacts replace the Skyrat ones (WOLFGATE(Weapons))
 - [`Resources/Prototypes/SoundCollections/punching.yml`](../../../Resources/Prototypes/SoundCollections/punching.yml): playtest 4, the owner's Bob punches replace the Skyrat ones (WOLFGATE(Weapons))
 - [`Resources/Prototypes/Traits/disabilities.yml`](../../../Resources/Prototypes/Traits/disabilities.yml): pain the body can't feel still Downs and faints it.
+- [`Resources/ServerInfo/Guidebook/Medical/AdvancedBrute.md`](../../../Resources/ServerInfo/Guidebook/Medical/AdvancedBrute.md): the wounds each one closes
+- [`Resources/ServerInfo/Guidebook/Medical/Cryogenics.md`](../../../Resources/ServerInfo/Guidebook/Medical/Cryogenics.md): cryoxadone closes bleeds
 - [`Resources/Textures/_Onyx/`](../../../Resources/Textures/_Onyx/): Space Onyx wound-system sprites (wound and fracture states, alerts, medical items) ported with Wolfmed.
 
 <!-- WOLFGATE-GENERATED END -->

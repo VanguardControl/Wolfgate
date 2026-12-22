@@ -5336,3 +5336,14 @@ armoured columns are the ones that matter: penetration and the artery line (a ra
 through a T3 suit, a warrior's does not) do most of the work there. A Downed body a xeno or fleshbeast is pulling can't
 struggle free (`WolfmedInescapableGripComponent` on the puller makes `WolfmedGrabResistSystem` refuse the struggle):
 the struggle's chance to break a grip let a downed marine slip a xeno dragging them to the nest.
+
+## Cryoxadone closes bleeds (2026-12-22)
+
+Suggestions 133 and 2086: a cryogenics patient had to be sutured first or bled out. Cryoxadone's brute healing already
+closed ordinary wounds ("Healing chemicals close wounds"), but not a pumping artery, an internal bleed or a systemic one.
+`WolfmedSealBleeds` takes 0.1 a tick off the body's bleed rate while the patient is cold enough for the drug, worst bleed
+first, with no coagulant floor on an artery: a severity 30 artery stops in about a minute, and the brute healing then
+closes the wound. It takes 0.25 severity a tick off each internal bleed, so an organ's 25 to 45 takes two to three
+minutes. This reverses "Internal bleeding stays surgery's" above. A wound no topical closes (`healingMultiplier: 0`, the
+eviscerations) keeps its floor, a chassis is left alone, and lost blood and limbs don't come back.
+`WolfmedReagentBleedingTest.CryoxadoneClosesArteriesAndInternalBleedsTest`.
