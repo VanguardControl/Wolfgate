@@ -79,6 +79,27 @@ public sealed class WGActionLayoutRulesTest
         Assert.That(Bar(body, merged), Is.EqualTo(Bar(body, saved)), "The merged order must give the same bar.");
     }
 
+    /// <summary>Where a gained action goes. A dot is a button the order can't name; -1 means it has no saved place.</summary>
+    [TestCase(".AB", "C", "ABC", 3, TestName = "Behind the last known button, past an unknown one in front")]
+    [TestCase("ABU.", "C", "ABC", 2, TestName = "Before the unknown buttons at the end")]
+    [TestCase(".AC", "B", "ABC", 2, TestName = "Before the first button saved later")]
+    [TestCase(".BC", "A", "ABC", 1, TestName = "Before the first known button")]
+    [TestCase(".U", "A", "A", 0, TestName = "In front when the bar has no known button")]
+    [TestCase("", "A", "A", 0, TestName = "On an empty bar")]
+    [TestCase("ABCA", "D", "ABCDA", 3, TestName = "Copies count by where they stand")]
+    [TestCase("BCA", "A", "ABCA", 0, TestName = "A missing first copy goes back to the front")]
+    [TestCase("ABC", "A", "ABCA", 3, TestName = "A missing second copy goes back to the end")]
+    [TestCase("CAB", "D", "ABCD", 3, TestName = "A bar out of order still finds the end")]
+    [TestCase("AB", "U", "ABC", -1, TestName = "An unsaved action has no place")]
+    [TestCase("AB", "A", "AB", -1, TestName = "A copy more than saved has no place")]
+    public void GainedActionFindsItsPlace(string bar, string id, string saved, int expected)
+    {
+        var buttons = bar.Select(c => c == '.' ? null : c.ToString()).ToList();
+        var found = WGActionLayoutRules.TryGetInsertIndex(buttons, id, Ids(saved), out var index);
+        Assert.That(found, Is.EqualTo(expected >= 0));
+        Assert.That(index, Is.EqualTo(expected >= 0 ? expected : bar.Length));
+    }
+
     [Test]
     public void MergeStaysWithinTheLimit()
     {
@@ -101,20 +122,22 @@ public sealed class WGActionLayoutRulesTest
     {
         var rows = new List<WGStoredActionLayout>
         {
-            new("OldKey", "[\"A\"]"),
-            new("Key", "[\"B\",\"Gone\",null,\"OldAction\"]"),
-            new("Renamed", "[\"A\",\"B\"]"),
-            new("Retired", "[\"A\"]"),
-            new("Broken", "[\"A\""),
-            new("WrongShape", "{\"a\":1}"),
+            new("OldKey", "{\"order\":[\"A\"]}"),
+            new("Key", "{\"order\":[\"B\",\"Gone\",null,\"OldAction\"]}"),
+            new("Older", "{\"order\":[\"B\"]}"),
+            new("Renamed", "{\"order\":[\"A\",\"B\"],\"laterField\":{\"x\":1}}"),
+            new("Retired", "{\"order\":[\"A\"]}"),
+            new("Broken", "{\"order\":[\"A\""),
+            new("WrongShape", "[\"A\"]"),
+            new("NoOrder", "{\"a\":1}"),
             new("Null", "null"),
-            new("AllGone", "[\"Gone\"]"),
+            new("AllGone", "{\"order\":[\"Gone\"]}"),
         };
-        var keys = new HashSet<string> { "Key", "NewKey", "Broken", "WrongShape", "Null", "AllGone" };
+        var keys = new HashSet<string> { "Key", "NewKey", "Broken", "WrongShape", "NoOrder", "Null", "AllGone" };
         var actions = new HashSet<string> { "A", "B", "NewAction" };
         var read = WGActionLayoutStore.Read(rows,
-            new Dictionary<string, string> { ["OldKey"] = "Key", ["Renamed"] = "NewKey" },
-            new Dictionary<string, string> { ["OldAction"] = "NewAction" },
+            new Dictionary<string, string> { ["OldKey"] = "Key", ["Older"] = "Renamed", ["Renamed"] = "NewKey" },
+            new Dictionary<string, string> { ["OldAction"] = "MiddleAction", ["MiddleAction"] = "NewAction", ["B"] = "A" },
             keys.Contains,
             actions.Contains,
             out var unreadable);
@@ -122,10 +145,18 @@ public sealed class WGActionLayoutRulesTest
         Assert.Multiple(() =>
         {
             Assert.That(read.Keys, Is.EquivalentTo(new[] { "Key", "NewKey" }));
-            Assert.That(read["Key"], Is.EqualTo(new[] { "B", "NewAction" }), "The row under the current key wins; removed actions are dropped.");
-            Assert.That(read["NewKey"], Is.EqualTo(new[] { "A", "B" }), "A renamed key keeps its order.");
-            Assert.That(unreadable, Is.EquivalentTo(new[] { "Broken", "WrongShape", "Null" }));
+            Assert.That(read["Key"], Is.EqualTo(new[] { "B", "NewAction" }), "The row under the current key wins, renames are followed to the end, removed actions are dropped and existing ones never renamed.");
+            Assert.That(read["NewKey"], Is.EqualTo(new[] { "A", "B" }), "Of two old names the newer wins, and a field from a later version is skipped.");
+            Assert.That(unreadable, Is.EquivalentTo(new[] { "Broken", "WrongShape", "NoOrder", "Null" }));
         });
+    }
+
+    [Test]
+    public void RenamesInACircleEnd()
+    {
+        var circle = new Dictionary<string, string> { ["A"] = "B", ["B"] = "A" };
+        Assert.That(WGActionLayoutStore.Current("A", circle, _ => false).Id, Is.EqualTo("A").Or.EqualTo("B"));
+        Assert.That(WGActionLayoutStore.Current("A", circle, id => id == "B"), Is.EqualTo(("B", 1)));
     }
 
     [Test]

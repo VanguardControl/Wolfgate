@@ -1,9 +1,13 @@
 #nullable enable
 using System.Collections.Generic;
 using System.Linq;
+using System.Reflection;
 using Content.Client._WG.ActionLayouts;
 using Content.Client.Gameplay;
 using Content.Client.UserInterface.Systems.Actions;
+using Content.Client.UserInterface.Systems.Actions.Controls;
+using Content.Client.UserInterface.Systems.Actions.Widgets;
+using Content.Client.UserInterface.Systems.Actions.Windows;
 using Content.IntegrationTests.Pair;
 using Content.Server._WG.ActionLayouts;
 using Content.Server.Database;
@@ -11,13 +15,16 @@ using Content.Shared._WG.ActionLayouts;
 using Content.Shared._WG.Xenonids;
 using Content.Shared._WG.Xenonids.Evolution;
 using Content.Shared.Actions;
+using Content.Shared.CCVar;
 using Content.Shared.Mind;
 using Robust.Client.State;
 using Robust.Client.UserInterface;
 using Robust.Shared.GameObjects;
+using Robust.Shared.Input;
 using Robust.Shared.Log;
 using Robust.Shared.Network;
 using Robust.Shared.Prototypes;
+using Robust.Shared.Timing;
 
 namespace Content.IntegrationTests.Tests._WG.ActionLayouts;
 
@@ -34,6 +41,10 @@ public sealed class WGActionLayoutTest
     private const string Larva = "CMXenoLarva";
     private const string Rest = "ActionXenoRest";
     private const string TailStab = "ActionXenoTailStab";
+    private const string Watch = "ActionXenoWatch";
+
+    /// <summary>An action no bar is filled with by default.</summary>
+    private const string OffBar = "ActionVehicleLock";
 
     /// <summary>On a drone but not on a gardener.</summary>
     private const string WeakAcid = "ActionXenoAcidWeak";
@@ -66,6 +77,27 @@ public sealed class WGActionLayoutTest
             });
             Assert.That(castes, Is.GreaterThan(20));
         });
+
+        await pair.CleanReturnAsync();
+    }
+
+    /// <summary>A key left empty or too long for its column would silently never be saved.</summary>
+    [Test]
+    public async Task EveryKeyFits()
+    {
+        await using var pair = await PoolManager.GetServerClient();
+        var server = pair.Server;
+        var proto = server.ResolveDependency<IPrototypeManager>();
+        var factory = server.ResolveDependency<IComponentFactory>();
+
+        await server.WaitAssertion(() => Assert.Multiple(() =>
+        {
+            foreach (var entity in proto.EnumeratePrototypes<EntityPrototype>())
+            {
+                if (entity.TryComp<WGActionLayoutComponent>(out var layout, factory))
+                    Assert.That(layout.Key.Length, Is.InRange(1, WGActionLayoutRules.MaxKeyLength), $"The layout key of {entity.ID}.");
+            }
+        }));
 
         await pair.CleanReturnAsync();
     }
@@ -162,6 +194,7 @@ public sealed class WGActionLayoutTest
         await server.WaitPost(() => body = evolution.DevolveInto(body, Larva));
         await pair.RunTicksSync(10);
         Assert.That(await Bar(pair), Does.Contain(Rest));
+        await Flush(pair);
         await server.WaitAssertion(() =>
         {
             Assert.That(layouts.Get(user, Larva), Is.Null, "Changing body must not save an order.");
@@ -217,7 +250,6 @@ public sealed class WGActionLayoutTest
         var server = pair.Server;
         var user = pair.Player!.UserId;
         var layouts = server.System<WGActionLayoutSystem>();
-        var actions = server.System<SharedActionsSystem>();
         var db = server.ResolveDependency<IServerDbManager>();
         var body = await Play(pair, Drone);
 
@@ -231,16 +263,11 @@ public sealed class WGActionLayoutTest
         });
         await WaitFor(pair, () => layouts.Get(user, Drone)?.SequenceEqual(order) == true, "The server never got the new order.");
 
-        await server.WaitPost(() =>
-        {
-            var stab = actions.GetActions(body).Single(a => server.EntMan.GetComponent<MetaDataComponent>(a.Id).EntityPrototype?.ID == TailStab);
-            actions.RemoveAction(body, stab.Id);
-        });
-        await pair.RunTicksSync(10);
+        await Take(pair, body, TailStab);
         Assert.That(await Bar(pair), Is.EqualTo(order.Where(id => id != TailStab)), "A lost action leaves no hole.");
-        await server.WaitPost(() => Assert.That(actions.AddAction(body, TailStab), Is.Not.Null));
-        await pair.RunTicksSync(10);
+        await Give(pair, body, TailStab);
         Assert.That(await Bar(pair), Is.EqualTo(order), "A gained action goes to its saved place.");
+        await Flush(pair);
         Assert.That(layouts.Get(user, Drone), Is.EqualTo(order), "Losing and gaining an action must not save an order.");
 
         await Rearrange(pair, bar => bar.RemoveAt(order.IndexOf(TailStab)));
@@ -264,6 +291,172 @@ public sealed class WGActionLayoutTest
         await Finish(pair);
     }
 
+    /// <summary>
+    /// The player's own input saves an order, with nothing in the test recording or sending it: a right click takes a
+    /// button off, then a drag to nowhere takes another, and each is sent once the pause is over.
+    /// </summary>
+    [Test]
+    public async Task MouseInputIsSavedAfterThePause()
+    {
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings { Connected = true, Dirty = true });
+        var user = pair.Player!.UserId;
+        var layouts = pair.Server.System<WGActionLayoutSystem>();
+        await Play(pair, Drone);
+        var bar = await Bar(pair);
+
+        var button = await Button(pair, 0);
+        await Mouse(pair, button, EngineKeyFunctions.UIRightClick, BoundKeyState.Down);
+        await Mouse(pair, button, EngineKeyFunctions.UIRightClick, BoundKeyState.Up);
+        Assert.That(await Bar(pair), Is.EqualTo(bar.Skip(1)));
+        await WaitForSend(pair, () => layouts.Get(user, Drone)?.SequenceEqual(bar.Skip(1)) == true, "The right click was never saved.");
+
+        button = await Button(pair, 0);
+        await Mouse(pair, button, EngineKeyFunctions.UIClick, BoundKeyState.Down);
+        await StartDrag(pair);
+        await Mouse(pair, button, EngineKeyFunctions.UIClick, BoundKeyState.Up);
+        Assert.That(await Bar(pair), Is.EqualTo(bar.Skip(2)));
+        await WaitForSend(pair, () => layouts.Get(user, Drone)?.SequenceEqual(bar.Skip(2)) == true, "The drag was never saved.");
+
+        await Finish(pair);
+    }
+
+    /// <summary>
+    /// An action gained while the mouse is down shifts the buttons, but the click and the drag stay with the action the
+    /// mouse went down on.
+    /// </summary>
+    [Test]
+    public async Task GainedActionDoesNotStealThePress()
+    {
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings { Connected = true, Dirty = true });
+        var body = await Play(pair, Drone);
+        var order = await Rearrange(pair, bar => ToFront(pair, bar, Watch, TailStab));
+        Assert.That(order.Take(2), Is.EqualTo(new[] { Watch, TailStab }));
+
+        await Take(pair, body, Watch);
+        var button = await Button(pair, 0);
+        await Mouse(pair, button, EngineKeyFunctions.UIClick, BoundKeyState.Down);
+        await Give(pair, body, Watch);
+        Assert.That(await Bar(pair), Is.EqualTo(order));
+        await pair.Client.WaitAssertion(() => Assert.That(Id(pair, button.ActionId), Is.EqualTo(Watch), "The test needs the button to change under the mouse."));
+        await Mouse(pair, button, EngineKeyFunctions.UIClick, BoundKeyState.Up);
+        await pair.Client.WaitAssertion(() =>
+            Assert.That(Controller(pair).SelectingTargetFor is { } uid ? Id(pair, uid) : null, Is.EqualTo(TailStab), "The click must be for the action pressed."));
+
+        // The same click again stops targeting.
+        button = await Button(pair, 1);
+        await Mouse(pair, button, EngineKeyFunctions.UIClick, BoundKeyState.Down);
+        await Mouse(pair, button, EngineKeyFunctions.UIClick, BoundKeyState.Up);
+        await pair.Client.WaitAssertion(() => Assert.That(Controller(pair).SelectingTargetFor, Is.Null));
+
+        await Take(pair, body, Watch);
+        button = await Button(pair, 0);
+        await Mouse(pair, button, EngineKeyFunctions.UIClick, BoundKeyState.Down);
+        await StartDrag(pair);
+        await Give(pair, body, Watch);
+        await Mouse(pair, button, EngineKeyFunctions.UIClick, BoundKeyState.Up);
+        Assert.That(await Bar(pair), Is.EqualTo(order.Where(id => id != TailStab)), "The drag must move the action pressed.");
+        await pair.Client.WaitAssertion(() =>
+            Assert.That(Layouts(pair).Get(Drone), Does.Contain(Watch).And.Not.Contain(TailStab)));
+
+        await Finish(pair);
+    }
+
+    /// <summary>An action no bar is filled with is saved once the player puts it there, and comes back to its place.</summary>
+    [Test]
+    public async Task ActionPutOnTheBarIsSaved()
+    {
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings { Connected = true, Dirty = true });
+        var server = pair.Server;
+        var body = await Play(pair, Drone);
+        await Give(pair, body, OffBar);
+        Assert.That(await Bar(pair), Does.Not.Contain(OffBar), "The test needs an action that stays off the bar.");
+
+        var order = await Rearrange(pair, bar =>
+        {
+            var actions = pair.Client.System<SharedActionsSystem>().GetActions(pair.Client.EntMan.GetEntity(server.EntMan.GetNetEntity(body)));
+            bar.Insert(1, actions.Single(a => Id(pair, a.Id) == OffBar).Id);
+        });
+        Assert.That(order[1], Is.EqualTo(OffBar));
+
+        await Take(pair, body, OffBar);
+        await Give(pair, body, OffBar);
+        Assert.That(await Bar(pair), Is.EqualTo(order), "Gained again, it goes to its place.");
+
+        await server.WaitPost(() => server.PlayerMan.SetAttachedEntity(pair.Player, null));
+        await pair.RunTicksSync(10);
+        await server.WaitPost(() => server.PlayerMan.SetAttachedEntity(pair.Player, body));
+        await pair.RunTicksSync(10);
+        Assert.That(await Bar(pair), Is.EqualTo(order), "A bar filled again has it.");
+
+        await Finish(pair);
+    }
+
+    /// <summary>
+    /// A body without the component works as it did before: gained actions go last, nothing is saved, and a held click is
+    /// for whatever its button has at the release.
+    /// </summary>
+    [Test]
+    public async Task OtherBodiesAreUnchanged()
+    {
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings { Connected = true, Dirty = true });
+        var server = pair.Server;
+        var user = pair.Player!.UserId;
+        var db = server.ResolveDependency<IServerDbManager>();
+        var body = await Play(pair, "MobHuman");
+        await pair.Client.WaitAssertion(() => Assert.That(Layouts(pair).CurrentKey, Is.Null));
+        var rows = await Await(pair, () => db.GetActionLayoutsAsync(user.UserId));
+
+        await Give(pair, body, Watch);
+        await Give(pair, body, TailStab);
+        var order = await Rearrange(pair, bar => ToFront(pair, bar, Watch, TailStab));
+        Assert.That(order.Take(2), Is.EqualTo(new[] { Watch, TailStab }));
+
+        var button = await Button(pair, 0);
+        await Mouse(pair, button, EngineKeyFunctions.UIClick, BoundKeyState.Down);
+        await Take(pair, body, Watch);
+        await Mouse(pair, button, EngineKeyFunctions.UIClick, BoundKeyState.Up);
+        await pair.Client.WaitAssertion(() =>
+            Assert.That(Controller(pair).SelectingTargetFor is { } uid ? Id(pair, uid) : null, Is.EqualTo(TailStab)));
+
+        await Give(pair, body, Watch);
+        Assert.That(await Bar(pair), Is.EqualTo(order.Skip(1).Append(Watch)), "A gained action goes last.");
+        await Flush(pair);
+        Assert.That(await Await(pair, () => db.GetActionLayoutsAsync(user.UserId)), Is.EquivalentTo(rows), "Nothing may be saved.");
+
+        await Finish(pair);
+    }
+
+    /// <summary>The reset button shows only on a body with a key, and works only once an order is saved.</summary>
+    [Test]
+    public async Task ResetButtonFollowsTheBody()
+    {
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings { Connected = true, Dirty = true });
+        var server = pair.Server;
+        var body = await Play(pair, Drone);
+        Assert.That(await ResetButton(pair), Is.EqualTo((true, true)), "A caste without an order: shown, disabled.");
+        await Rearrange(pair, bar => bar.Reverse());
+        Assert.That(await ResetButton(pair), Is.EqualTo((true, false)), "A caste with an order: shown, enabled.");
+
+        // No body, so no bar is linked after this one.
+        await server.WaitPost(() => server.PlayerMan.SetAttachedEntity(pair.Player, null));
+        await pair.RunTicksSync(10);
+        Assert.That((await ResetButton(pair)).Visible, Is.False, "Without a body.");
+
+        await server.WaitPost(() => server.PlayerMan.SetAttachedEntity(pair.Player, body));
+        await pair.RunTicksSync(10);
+        Assert.That(await ResetButton(pair), Is.EqualTo((true, false)));
+
+        await server.WaitPost(() =>
+        {
+            var ghost = server.EntMan.SpawnAtPosition("MobObserver", server.EntMan.GetComponent<TransformComponent>(body).Coordinates);
+            server.PlayerMan.SetAttachedEntity(pair.Player, ghost);
+        });
+        await pair.RunTicksSync(10);
+        Assert.That((await ResetButton(pair)).Visible, Is.False, "On a body without a key.");
+
+        await Finish(pair);
+    }
+
     /// <summary>Rows are read again on a reconnect in the round, and bad ones mean the default order.</summary>
     [Test]
     public async Task ReconnectLoadsRowsAndSkipsBadOnes()
@@ -280,9 +473,9 @@ public sealed class WGActionLayoutTest
 
         await Await(pair, async () =>
         {
-            await db.SaveActionLayoutAsync(user.UserId, Drone, $"[\"WGNoSuchAction\",\"{TailStab}\",\"{Rest}\"]");
+            await db.SaveActionLayoutAsync(user.UserId, Drone, WGActionLayoutStore.Serialize(new[] { "WGNoSuchAction", "ActionWolfmedLastWords", TailStab, Rest }));
             await db.SaveActionLayoutAsync(user.UserId, Larva, "not json");
-            await db.SaveActionLayoutAsync(user.UserId, "WGNoSuchKey", $"[\"{Rest}\"]");
+            await db.SaveActionLayoutAsync(user.UserId, "WGNoSuchKey", WGActionLayoutStore.Serialize(new[] { Rest }));
             return true;
         });
 
@@ -303,7 +496,8 @@ public sealed class WGActionLayoutTest
         await server.WaitAssertion(() => Assert.Multiple(() =>
         {
             Assert.That(server.PlayerMan.Sessions.Single().UserId, Is.EqualTo(user));
-            Assert.That(layouts.Get(user, Drone), Is.EqualTo(new[] { TailStab, Rest }));
+            Assert.That(layouts.Get(user, Drone), Is.EqualTo(new[] { "WGActionWolfmedLastWords", TailStab, Rest }),
+                "A removed action is dropped and one renamed in migration.yml keeps its place.");
             Assert.That(layouts.Get(user, Larva), Is.Null);
         }));
         Assert.That((await Bar(pair)).Take(2), Is.EqualTo(new[] { TailStab, Rest }), "The body they left takes the saved order.");
@@ -370,7 +564,8 @@ public sealed class WGActionLayoutTest
             minds.TransferTo(minds.GetOrCreateMind(pair.Player!.UserId), body);
         });
         await pair.RunTicksSync(10);
-        await pair.Client.WaitAssertion(() => Assert.That(Layouts(pair).CurrentKey, Is.Not.Null, "The client doesn't control the body."));
+        await pair.Client.WaitAssertion(() =>
+            Assert.That(pair.Client.AttachedEntity, Is.EqualTo(pair.Client.EntMan.GetEntity(server.EntMan.GetNetEntity(body))), "The client doesn't control the body."));
         return body;
     }
 
@@ -399,6 +594,82 @@ public sealed class WGActionLayoutTest
         });
         await pair.RunTicksSync(5);
         return await Bar(pair);
+    }
+
+    /// <summary>Sends an order waiting on the client, so that one recorded by mistake reaches the server and shows.</summary>
+    private static async Task Flush(TestPair pair)
+    {
+        await pair.Client.WaitPost(() => Layouts(pair).Flush());
+        await pair.RunTicksSync(5);
+    }
+
+    private static async Task Give(TestPair pair, EntityUid body, string action)
+    {
+        await pair.Server.WaitPost(() => Assert.That(pair.Server.System<SharedActionsSystem>().AddAction(body, action), Is.Not.Null));
+        await pair.RunTicksSync(10);
+    }
+
+    private static async Task Take(TestPair pair, EntityUid body, string action)
+    {
+        await pair.Server.WaitPost(() =>
+        {
+            var actions = pair.Server.System<SharedActionsSystem>();
+            var found = actions.GetActions(body)
+                .Single(a => pair.Server.EntMan.GetComponent<MetaDataComponent>(a.Id).EntityPrototype?.ID == action);
+            actions.RemoveAction(body, found.Id);
+        });
+        await pair.RunTicksSync(10);
+    }
+
+    /// <summary>Moves these actions to the front of the bar, in this order. Client thread only.</summary>
+    private static void ToFront(TestPair pair, List<EntityUid?> bar, params string[] ids)
+    {
+        var moved = ids.Select(id => bar.Single(a => Id(pair, a) == id)).ToList();
+        bar.RemoveAll(moved.Contains);
+        bar.InsertRange(0, moved);
+    }
+
+    /// <summary>A button on the client's action bar.</summary>
+    private static async Task<ActionButton> Button(TestPair pair, int index)
+    {
+        ActionButton button = default!;
+        await pair.Client.WaitPost(() => button = pair.Client.ResolveDependency<IUserInterfaceManager>()
+            .GetActiveUIWidgetOrNull<ActionsBar>()!.ActionsContainer[index]);
+        return button;
+    }
+
+    private static async Task Mouse(TestPair pair, ActionButton button, BoundKeyFunction function, BoundKeyState state)
+    {
+        await pair.Client.DoGuiEvent(button, new GUIBoundKeyEventArgs(function, state, default, false, default, default));
+        await pair.RunTicksSync(2);
+    }
+
+    /// <summary>Turns a held click into a drag. The headless mouse can't move, so the distance it takes is set below zero.</summary>
+    private static async Task StartDrag(TestPair pair)
+    {
+        await pair.Client.WaitAssertion(() =>
+        {
+            var config = pair.Client.CfgMan;
+            var distance = config.GetCVar(CCVars.DragDropDeadZone);
+            config.SetCVar(CCVars.DragDropDeadZone, -1f);
+            Controller(pair).FrameUpdate(new FrameEventArgs(0.01f));
+            config.SetCVar(CCVars.DragDropDeadZone, distance);
+            Assert.That(Controller(pair).IsDragging);
+        });
+    }
+
+    /// <summary>Whether the reset button in the actions window is shown, and whether it is disabled.</summary>
+    private static async Task<(bool Visible, bool Disabled)> ResetButton(TestPair pair)
+    {
+        var state = (false, false);
+        await pair.Client.WaitPost(() =>
+        {
+            var window = (ActionsWindow) typeof(ActionUIController)
+                .GetField("_window", BindingFlags.Instance | BindingFlags.NonPublic)!
+                .GetValue(Controller(pair))!;
+            state = (window.WgResetLayout.Visible, window.WgResetLayout.Disabled);
+        });
+        return state;
     }
 
     /// <summary>The prototype IDs on the client's action bar.</summary>
@@ -442,6 +713,21 @@ public sealed class WGActionLayoutTest
         for (var i = 0; i < 300 && !met; i++)
         {
             await pair.RunTicksSync(1);
+            await pair.Server.WaitPost(() => met = done());
+        }
+
+        Assert.That(met, message);
+    }
+
+    /// <summary>Waits in real time, which the pause before a save is counted in.</summary>
+    private static async Task WaitForSend(TestPair pair, Func<bool> done, string message)
+    {
+        var met = false;
+        var until = DateTime.UtcNow + WGActionLayoutClientSystem.SendDelay + TimeSpan.FromSeconds(20);
+        while (!met && DateTime.UtcNow < until)
+        {
+            await Task.Delay(100);
+            await pair.RunTicksSync(5);
             await pair.Server.WaitPost(() => met = done());
         }
 

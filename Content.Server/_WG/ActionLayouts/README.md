@@ -4,14 +4,17 @@ Remembers the order each player keeps their action bar in, for each kind of body
 the buttons into the order you want and the next body of that kind has it, in this round and later ones. The first
 use is one order for each xenonid caste, shared by the caste's strains.
 
-To give another body a saved order, add one component to its prototype. Bodies with the same key share an order.
+To give another body a saved order, add one component to its prototype. A key is one name for the whole game: every body
+with it shares the order, whichever module it comes from. Child prototypes inherit the component and its key; a child
+that should have its own order sets its own. A key is at most 64 characters. A longer one is an error in the server log
+and its order is not saved, and `WGActionLayoutTest.EveryKeyFits` fails.
 
 ```yaml
 - type: WGActionLayout
   key: MyBody
 ```
 
-"Reset saved order" in the actions window forgets the order for the current body and puts the default one back. The
+"Reset action bar order" in the actions window forgets the order for the current body and puts the default one back. The
 button shows only on a body with a key.
 
 ## How the order is applied
@@ -21,10 +24,11 @@ button shows only on a body with a key.
 - Actions the saved order doesn't know come after the known ones, in the default order.
 - Saved actions the body lacks leave no gap on the bar. They stay in the saved order, behind the action they followed,
   so a strain or an ovipositor doesn't erase the places of the caste's other actions.
-- An action gained later goes to its saved place.
+- An action gained later goes before the first button saved after it, or behind the last button the order knows. The other
+  buttons don't move among themselves, and a click or drag under way stays with the action it began on.
 - A button taken off the bar loses its place. On the next body it is back, behind the known actions, so no ability can
   disappear for good.
-- Actions with `autoPopulate: false` are never on the bar by default, and are not saved.
+- An action with `autoPopulate: false` is saved once the player puts it on the bar, and is on it from then on.
 
 `WGActionLayoutRules` holds these rules as plain functions on prototype IDs.
 
@@ -42,19 +46,22 @@ prototype sets, more than 128 actions, or an ID that isn't an action. It takes 2
 
 ## Storage
 
-Table `wolfgate_action_layout`: one row per player and key, with the prototype IDs as a JSON array. All reads and
-writes are asynchronous, and one player's run in the order they were asked for.
+Table `wolfgate_action_layout`: one row per player and key. `data` is a JSON object with the prototype IDs in `order`;
+unknown fields are skipped, so a new one needs no migration. All reads and writes are asynchronous, and one player's run
+in the order they were asked for.
 
 - No row, or one that can't be read: the default order. An unreadable row is logged and stays until the player saves
   a new order for that key.
 - A failed read is logged. The player gets the default order everywhere, and nothing they change is saved until they
   reconnect, because a save could overwrite a good row.
-- A failed write is logged and not tried again. The order lasts until the player disconnects.
+- A failed write is logged. It is tried again at the player's next save for that key, and when they disconnect.
+- A server shutting down waits up to five seconds for writes still running.
 - Leaving within two seconds of a change loses that change.
 
 ## Renaming and removing
 
-- Renamed action: the entry `Resources/migration.yml` needs for any renamed entity covers saved orders too.
+- Renamed action: the entry `Resources/migration.yml` needs for any renamed entity covers saved orders too, also through
+  several renames. An ID that still exists is never renamed.
 - Removed action: skipped when the row is read, and gone from the row at the player's next save.
 - Renamed key: add the old and new names to `WGLegacyPrototypeIds.ActionLayoutKeys`. If a player has rows under both,
   the current name wins.
@@ -69,6 +76,7 @@ A xenonid's key is its `Xeno` role. `WGActionLayoutTest.EveryCasteHasItsKey` fai
 
 ### Server
 
+- [`Content.Server/_WG/ActionLayouts/MapMigrationSystem.ActionLayouts.cs`](MapMigrationSystem.ActionLayouts.cs)
 - [`Content.Server/_WG/ActionLayouts/ServerDbBase.ActionLayouts.cs`](ServerDbBase.ActionLayouts.cs)
 - [`Content.Server/_WG/ActionLayouts/ServerDbManager.ActionLayouts.cs`](ServerDbManager.ActionLayouts.cs)
 - [`Content.Server/_WG/ActionLayouts/WGActionLayoutStore.cs`](WGActionLayoutStore.cs)
@@ -100,11 +108,20 @@ A xenonid's key is its `Xeno` role. `WGActionLayoutTest.EveryCasteHasItsKey` fai
 ## Non-modular edits
 
 - [`Content.Client/UserInterface/Systems/Actions/ActionUIController.cs`](../../../Content.Client/UserInterface/Systems/Actions/ActionUIController.cs)
+  - unless the player saved a place for it
   - a gained action goes to its saved place
   - to tell whether the player changed the order
   - saves the order after a button is taken off or filled in
+  - a gained action can shift the buttons during a drag
+  - the button the dragged action is on now
   - saves the order the player dragged
+  - the action a drag from the window is for
+  - the action this press is for
+  - a gained action can shift the buttons under a held click
+  - was button.ActionId
+  - was Dragged?.ActionId
   - the reset button
+  - the next body may have no bar to link
   - the player's saved order for this body
 - [`Content.Client/UserInterface/Systems/Actions/Windows/ActionsWindow.xaml`](../../../Content.Client/UserInterface/Systems/Actions/Windows/ActionsWindow.xaml): forgets the saved bar order for this body; xmlns:wg above is for it
 - [`Content.Server.Database/Model.cs`](../../../Content.Server.Database/Model.cs)
