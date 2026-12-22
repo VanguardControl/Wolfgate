@@ -48,7 +48,8 @@ examining a severed limb, which says how fresh it still is and whether it would 
 Shitmed's surgeries with Wolfmed's steps (tend wounds, weld chassis, rewire); the autodoc pod (queued
 and AUTO-triaged procedures, a voice, a sealed atmosphere, welder repair, a blood reservoir); the synthetic HUD and health bars for
 IPCs; the crawl, call-for-help and dying actions of a downed body; CPR from any species, as chest compressions alone
-where the rescuer or the patient has no lungs (`WolfmedRevivalSystem.GetCprKind`). Admins have the `damage` command's body-part
+where the rescuer or the patient has no lungs (`WolfmedRevivalSystem.GetCprKind`); the Faint of Heart trait, which stops
+the heart after 15 seconds down with pain (`WolfmedFaintHeartSystem`). Admins have the `damage` command's body-part
 form (`DamageCommand.Wolfmed.cs`) and the debug crate.
 
 Entry points: `WolfmedDamageableSystem` (`Content.Shared/_WG/Wolfmed/Compat`, the seam every damage change
