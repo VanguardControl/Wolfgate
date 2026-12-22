@@ -77,7 +77,7 @@ public sealed class WGAiEyeTest
 
         EntityUid core = default;
         await server.WaitPost(() => (core, _) = SpawnAi(entMan, map.GridCoords));
-        await server.WaitRunTicks(5);
+        await PoolManager.WaitUntil(server, () => entMan.GetComponent<StationAiCoreComponent>(core).RemoteEntity != null, maxTicks: 300);
         await server.WaitPost(() =>
         {
             entMan.DeleteEntity(entMan.GetComponent<StationAiCoreComponent>(core).RemoteEntity);
@@ -95,7 +95,8 @@ public sealed class WGAiEyeTest
             Assert.That(entMan.GetComponent<StationAiCoreComponent>(core).RemoteEntity, Is.Null, "A core without power got a new eye.");
             power.SetPowerDisabled(core, false);
         });
-        await server.WaitRunTicks(5);
+        // The power is only back at the next power update, and those come every half second.
+        await PoolManager.WaitUntil(server, () => entMan.GetComponent<StationAiCoreComponent>(core).RemoteEntity != null, maxTicks: 300);
         await server.WaitAssertion(() => Assert.That(entMan.GetComponent<StationAiCoreComponent>(core).RemoteEntity, Is.Not.Null,
             "The core has no eye although its power is back."));
 
