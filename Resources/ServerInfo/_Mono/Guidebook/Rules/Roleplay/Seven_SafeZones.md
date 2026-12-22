@@ -21,7 +21,7 @@
 [color=#b8860b]**Actions that will lead to [color=#d93c3c]removal[/color] of your safezone protection:**[/color]
 -- Crimes on the safezone (Trespass, Vandalism of the station)
 -- Being in safezone radius while having an active [color=#d93c3c]command[/color] bounty on yourself.
--- Being in safezone radius as ghost-role antagonist (Cortical borer, Asakim, Chimera, ADM/ADC).
+-- Being in safezone radius as ghost-role antagonist (Cortical borer, Asakim, Chimera, ADM/ADC, Xenonids).
 -- Failure to comply with station head requirements (Overseer for Colossus Central, as an example).
 
 - If you cause trouble in a Safe Zone or it's radius (see above), you [color=#b8860b]forfeit protection[/color] and may be detained. [color=#b8860b]**Detained individuals must be handed over to CC Judges or the Overseer for processing, not to any faction or group.**[/color]

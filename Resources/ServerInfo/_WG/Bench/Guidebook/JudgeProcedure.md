@@ -40,6 +40,6 @@ How a judge brings someone in. The steps go in order: warn, disable, board, and 
 
 5. Report every use of lethal force to the Overseer.
 
-## When to skip the steps
+## Who gets no warning
 
 Reavers, known pirates, the ADS, the Chimera and xenonids get no warning. Neither does anyone who is already shooting.
