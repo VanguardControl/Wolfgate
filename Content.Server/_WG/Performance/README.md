@@ -118,7 +118,7 @@ Small fixes for hot spots found in live server profiles, kept as narrow hooks in
   reference, per send, on the PVS threads. A deleted reference goes out as invalid, and set entries are left out.
 - `WGStaleRefSweepSystem` clears deleted references from components that keep their generated state: step triggers,
   portal links and timeouts, vehicle riders, slime tamers and latch targets, and energy shield lockouts (which it also
-  removes once they end), once a second; action icons and holders every five seconds.
+  removes once they end), leap targets, parasite hosts and hand placeholders, once a second; action icons and holders every five seconds.
 - `WGGridDeleteWatchSystem` logs any grid that takes at least 50 ms to delete, by name and entity count.
 - The marked upstream edits skip idle-shuttle thruster work, avoid `Enum.GetValues` and nullable boxing on per-tick
   paths, stop `FlammableSystem` from crashing when igniting queues new fire events, and stop networking a thrown
