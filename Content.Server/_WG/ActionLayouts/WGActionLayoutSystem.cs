@@ -249,3 +249,8 @@ public sealed partial class WGActionLayoutSystem : EntitySystem
     /// <summary>The renames loading a map would apply.</summary>
     private Dictionary<string, string> FindRenamed()
     {
+        var ev = new BeforeEntityReadEvent();
+        RaiseLocalEvent(ev);
+        return ev.RenamedPrototypes;
+    }
+}
