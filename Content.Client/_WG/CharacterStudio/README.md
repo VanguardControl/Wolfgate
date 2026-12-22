@@ -18,6 +18,7 @@ body** to turn the species artwork into editable parts. Hair, facial hair and un
   canvas), picked with Shift+1 to Shift+5. Ctrl+click picks the part or
   marking under the cursor; the marking editor's other shortcuts are kept. The pencil, eraser and glow draw with a
   brush 1 to 8 pixels across (over the canvas, or - and =), square up to 3 and round above; fill is unchanged.
+  While mirror drawing is on, two arrows under **Facing** move the mirror line half a pixel at a time in the view shown.
 - **Anatomy** is listed among the anchors only for the organs the character has and only while the player is shown
   anatomy at all. It starts where the game puts it; **On** says the part, **View** the side of the art that shows in the
   facing, **Draw** what it is in front of, and **Automatic position** goes back.

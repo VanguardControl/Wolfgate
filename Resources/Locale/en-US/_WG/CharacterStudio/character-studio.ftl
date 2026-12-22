@@ -93,6 +93,8 @@ wg-character-studio-brush-size = { $size } px
 wg-character-studio-brush-smaller = Smaller brush (-)
 wg-character-studio-brush-larger = Larger brush (=)
 wg-character-studio-brush-tooltip = Set the pencil, eraser and glow brush width in pixels with - and =. Fill is unaffected.
+wg-character-studio-mirror-line-left = Move the mirror line half a pixel left in this view.
+wg-character-studio-mirror-line-right = Move the mirror line half a pixel right in this view.
 wg-character-studio-make-custom = Make custom body
 wg-character-studio-make-species = Use default species body
 wg-character-studio-parts = Part
