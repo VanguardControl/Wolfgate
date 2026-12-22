@@ -16,6 +16,10 @@
 
   Use **Absorb** on material in your hand or nearby to fill back up. You take it a bite at a time until you are full, you move or something hits you. Ten steel sheets fill an empty body, and you start with ten in your harness. Some materials leave a trace for ten minutes: plasteel hardens you, glass makes you limber, plasma speeds your healing but makes you catch fire easily, and uranium lowers your upkeep. You won't absorb anything alive, anything with something inside it, money, IDs, keys, suit modules or platings. You can eat food for the taste; it gives only a trace of mass.
 
+  You can eat the room too. **Take a bite** out of tables, chairs, racks, shelves, empty lockers, machine frames and dead machines, a little at a time. Walls, windows, doors, consoles and anything someone is using stay off the menu, and so does everything on a station or near a shop. On a ship that belongs to someone else, everyone aboard hears you do it.
+
+  Below 40 nanomass your hunger starts pointing things out to you. Nobody else hears it.
+
   Proteans look after each other. With an empty hand, use **Share mass** on another Protean to pour part of yourself into them; it heals them slowly, the way being fed does. Used on a collapsed Protean's seed, it helps them rebuild. You always keep enough of yourself to stay on your feet.
 
   You can fire a pistol or a small gun like anyone else. Anything heavier kicks pieces of you loose with every shot, more of them the harder the gun hits, and grenades and rockets always take a good piece. If there isn't enough of you to spare, you can't fire it at all.
@@ -31,6 +35,18 @@
   You don't die. When you take enough damage, your body falls apart into slurry and you wait inside your seed. What your harness carried falls out, except its modules.
 
   The seed can **Lurch** a tile at a time, though not out of a pocket, a hand or a locker. Left loose, it slowly draws in slurry lying close by, so roll back along your own trail. Anyone can feed your seed. At 40 nanomass it rebuilds you over 40 seconds, and for a few seconds afterwards you are soft and slow. If nobody comes, the seed gathers the slurry around it after about fifteen minutes and stands you up with whatever it found. Being carried holds that off, by ten minutes at most. You can ghost while you wait and come back.
+
+  ### Folding down
+
+  With 25 nanomass or more, **Fold down** turns you into your seed on purpose, so a friend can carry you in a pocket. Your clothes and what you carry drop, as in a collapse, but you keep your mass and your injuries. You stay awake, you can whisper, and no clock runs. **Stand up** takes five seconds and 10 nanomass. You can't stand up inside a locker or a crate, and you can't fold down in cuffs.
+
+  ### Working on a ship
+
+  These work from your own body and from your host's back alike.
+
+  - **Plug a breach** pours part of you over a missing tile in the hull, or against a side that is open to space. It takes four seconds and 15 nanomass, holds air, and can be walked on. It lasts ten minutes, warns everyone nearby through the last one, and plating goes straight over it. Use it on a patch to draw it back in for 10.
+  - **Feel it out** with a hand on a door tells you whether there is air past it and roughly how many are moving there. Anyone standing still goes unnoticed. On an item, it tells you what it is made of and how much mass that would come to.
+  - **Eat** takes metal or furniture within reach. On a host's back it is the only way to feed yourself.
 
   ### Your harness
 
@@ -110,4 +126,6 @@
   - That crate might be a Protean. A copied object's surface crawls when you look closely, and touching it breaks the disguise.
   - Cuff one and you can **Search harness**. One bound to someone comes off in ten seconds if the host is cuffed, asleep or knocked out, sealed suit or not.
   - Feeding one material heals it, slowly. Don't hand metal to the one you are fighting.
-  - Surgery and augments don't work on them. They heal themselves.
+  - Surgery and augments don't work on them. Bruise packs do, and so does feeding them metal.
+  - A grey patch over a breach is a Protean's. It holds for ten minutes at most, so lay plating over it. A blast breaks it.
+  - A seed that whispers has folded down by choice. It stands up when it likes, unless it is shut in a locker or a crate.

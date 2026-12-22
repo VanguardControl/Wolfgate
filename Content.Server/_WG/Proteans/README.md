@@ -172,6 +172,34 @@ What a Protean is now:
   slurry by what it fires: 0.04 for each point of damage, pellets and the gun's modifier counted and damage to
   structures not, at least 0.25, and at least 3 for anything with a warhead. Beams and bolts count like bullets. One too
   thin to spare it can't fire (`SelfBeforeGunShotEvent`).
+- Ship work (`WGProteanWorkSystem`, `WGProteanWorkComponent`, `work.yml`): four actions, granted once and the same worn and
+  unworn. A worn Protean works from where its host stands, whatever state the host is in, and keeps all but Fold down on
+  the body while it drives. Unworn it has to be able to interact.
+  - Plug a breach (`WGProteanPlugSystem`): 4 s and 15 mass on a hole or lattice with hull on two of its sides, or on a floor
+    with a side open to space, such as where a wall was. Not a planet's ground, nor under a sky with air. Over a hole it
+    lays the tile `WGProteanPatch`, which can be walked on; the entity of the same name on it closes the
+    sides that face space (`AirtightSystem.Proteans.cs`), worked out again each second. Plating goes straight over it
+    (`wgAlsoOnTurf`). It ends when a floor lies there and no side is open, when something else holds the open sides, when a
+    blast does 30 damage, or after 10 minutes, with a warning to everyone near every 20 s of the last one. However it goes,
+    its tile becomes what was there before. Any Protean draws one in, by the action or a verb, in 2 s for 10 mass.
+  - Feel it out (`WGProteanFeelSystem`): 2 s, free. On a door, the air in the tile past it and roughly how many of the living
+    have moved there meanwhile, in sight of that tile; someone standing still isn't felt. On an item or furniture, its
+    materials and the mass they come to.
+  - Eat (`WGProteanChewSystem`, `appetite.yml`): loose material as Absorb takes it, which a worn Protean can't otherwise
+    reach, or furniture, also by the Take a bite verb, 10 mass every 2 s. `WGProteanAppetitePrototype.Dishes` lists the
+    families it may eat and their materials: tables, racks, seats, shelves, closets and lockers, machine and computer
+    frames, and destroyed machines. It refuses what holds anything, has someone buckled to it, is locked, belongs to a
+    station or outpost, or is within 7 tiles of a trader. A bitten thing says so on examine and can't be deconstructed. On a
+    ship with an owner, unless the Protean or its host is crew, everyone aboard is told, at most every 30 s. Each thing
+    begun and finished is logged at Medium.
+  - Fold down (`WGProteanFoldSystem`, `WGProteanFoldedComponent`): 3 s, with at least 25 mass, unworn, uncuffed, with no pet
+    out and no rider. It goes through a collapse with its mass taken out first and put back after (`EnterSeed`), so
+    clothes and stored things drop and nothing spills. It speaks only in a whisper, has no rebuild clock and isn't killed or
+    down for an objective or a warrant. Standing up takes 5 s and 10 mass, brings its damage back and can't be done inside a
+    locker or crate.
+- Hunger (`WGProteanHungerSystem`): below 40 mass it tells itself something every 3 to 5 minutes about a thing within 4 tiles
+  it can see (`Cravings`), or an idle thought, and stops once thin. The first time in a round it takes in each material it
+  is told the taste (`WGNanomassSystem.Taste.cs`).
 - The Coda: a Protean feels 60% of the Drift it would (`WGDriftResistEvent`, raised by `WGLatticeSystem.Felt.cs`), and
   its host keeps 10% off, plus 5% for each slot the Protean covers on bare skin. It can't say "Coda" either.
 - Forms (`WGProteanFormsSystem`), each 5 mass, plates in and suit off first, held items and anything larger than
@@ -326,7 +354,8 @@ Entry points: `WGProteanSystem` (shared: surgery, hardsuits, examine, seed EMP, 
 `WGProteanPlatesSystem` (`TryLearn`, `TryShift`); `WGProteanBondedSystem` (`React`, `CanFree`, `StartFree`, `TryFree`,
 `TrySetPattern`, `GetModules`, `IsFed`, `StartReach`, `StartLoosen`); `WGBondedSuitSystem` (`Outfit`, `Outstanding`, `SaveAllAtRoundEnd`, `InRound`,
 `TrySwap`) and `WGBondedSuitRules` (`Settle`, `Bill`, `CreatorBill`, `RolePlates`, `Validate`); `WGProteanWornSystem` (`TryWear`, `Leave`, `Contact`, `TryStartControl`, `EndControl`); `WGProteanFormsSystem` (`TryPuddle`,
-`Gather`, `FinishSeep`, `TrySelectAnimal`); `WGProteanPetSystem` (`TrySplit`, `Recall`, `TryFocus`, `Unfocus`, `Dissolve`); `WGProteanDietPrototype` (`wgProteanDiet`) and
+`Gather`, `FinishSeep`, `TrySelectAnimal`); `WGProteanWorkSystem` (`Body`, `TryBody`), `WGProteanPlugSystem` (`StartPlug`, `Lay`, `PatchOn`,
+`Refusal`), `WGProteanFeelSystem` (`StartFeel`), `WGProteanChewSystem` (`StartEat`, `TryBite`, `DishOf`), `WGProteanFoldSystem` (`TryFold`, `TryUnfold`); `WGProteanPetSystem` (`TrySplit`, `Recall`, `TryFocus`, `Unfocus`, `Dissolve`); `WGProteanDietPrototype` (`wgProteanDiet`) and
 `WGProteanTraceComponent` for what materials give. Prototypes: `species.yml` (species, speech verb, damage set),
 `body.yml` (body, parts, seed), `mobs.yml` (mob and creator dummy), `nanomass.yml` (diet, slurry, traces, alerts),
 `collapse.yml` (lurch, Freshly reformed, the shimmer emote), `control.yml` (driving the host: actions, passenger, the private line), `harness.yml` (harness, weave), `bonded.yml` (the bonded harness and its Protean), `bonded_shop.yml` (its prices, loadouts and display stand-ins), `hardsuits.yml` (hardsuits
@@ -334,7 +363,8 @@ for those who lost a modsuit), `worn.yml` (actions, the consent toggle), `forms.
 actions), `pets.yml` (the sludge pet, its actions, the hum accent), `shaders.yml`, `loadouts.yml` (the Protean-only loadout gate), `guidebook.yml`, `wolfmed.yml` (excused from Wolfmed's wound host
 check). A Protean is never rolled as a medical bounty patient: hurt, it would collapse to its seed.
 Every tuning number is a DataField on those components or prototypes. Strings are in
-`Resources/Locale/en-US/_WG/Proteans/proteans.ftl`; lines Moon hasn't seen sit under its `## Draft` heading.
+`Resources/Locale/en-US/_WG/Proteans/proteans.ftl` and, for ship work and hunger, `work.ftl`; lines Moon hasn't seen sit
+under a heading marked draft.
 
 Absorbing, feeding, collapsing, reforming and every take, ask, offer, answer and release of control go in the admin
 log as `WGProtean`. Tests: `ProteanBodyTest` (body, damage, biotype, augments,
@@ -355,7 +385,8 @@ reaching for it, seams, loosening and freeing, consent and verbs), `ProteanBonde
 (buying and selling back, no selling in the round, the shared bill, the loadout gate, each role's plates and judges,
 spawning, one at a time, a sold ship, plate cards, changing plates, round-end saving, theft, a Protean holder, neglect, freeing, the profile and database) with
 `BondedSuitSettleTest` in `Content.Tests`, `ProteanFormsTest` (puddle, seep, animals and what they don't feel, damage
-carried, what breaks a copy), `ProteanLockTest` (no spawnable control unit but the bonded harness, every one migrates, no
+carried, what breaks a copy), `ProteanWorkTest` (a patch holding air, ending and refused, worn work, feeling a door and an
+item, eating furniture and the whole menu, folding down, hunger's thoughts), `ProteanLockTest` (no spawnable control unit but the bonded harness, every one migrates, no
 gear hands one out but the bought bonded harness) and `ProteanKilledTest` (a collapse completes a kill objective, and pays
 a shipbreaker warrant once it has stayed down).
 
@@ -369,6 +400,7 @@ explicit, with `WOLFMED_RANGE_OUT` set).
 
 ### Server
 
+- [`Content.Server/_WG/Proteans/AirtightSystem.Proteans.cs`](AirtightSystem.Proteans.cs)
 - [`Content.Server/_WG/Proteans/BarotraumaSystem.Proteans.cs`](BarotraumaSystem.Proteans.cs)
 - [`Content.Server/_WG/Proteans/HealingSystem.Proteans.cs`](HealingSystem.Proteans.cs)
 - [`Content.Server/_WG/Proteans/ServerPreferencesManager.BondedSuit.cs`](ServerPreferencesManager.BondedSuit.cs)
@@ -382,25 +414,32 @@ explicit, with `WOLFMED_RANGE_OUT` set).
 - [`Content.Server/_WG/Proteans/WGNanomassSystem.cs`](WGNanomassSystem.cs)
 - [`Content.Server/_WG/Proteans/WGNanomassSystem.Mop.cs`](WGNanomassSystem.Mop.cs)
 - [`Content.Server/_WG/Proteans/WGNanomassSystem.Share.cs`](WGNanomassSystem.Share.cs)
+- [`Content.Server/_WG/Proteans/WGNanomassSystem.Taste.cs`](WGNanomassSystem.Taste.cs)
 - [`Content.Server/_WG/Proteans/WGProteanAbilitiesSystem.cs`](WGProteanAbilitiesSystem.cs)
 - [`Content.Server/_WG/Proteans/WGProteanAskEui.cs`](WGProteanAskEui.cs)
 - [`Content.Server/_WG/Proteans/WGProteanBondedSystem.cs`](WGProteanBondedSystem.cs)
 - [`Content.Server/_WG/Proteans/WGProteanBondedSystem.Loosen.cs`](WGProteanBondedSystem.Loosen.cs)
 - [`Content.Server/_WG/Proteans/WGProteanBondedSystem.Reach.cs`](WGProteanBondedSystem.Reach.cs)
 - [`Content.Server/_WG/Proteans/WGProteanBondedSystem.Voice.cs`](WGProteanBondedSystem.Voice.cs)
+- [`Content.Server/_WG/Proteans/WGProteanChewSystem.cs`](WGProteanChewSystem.cs)
 - [`Content.Server/_WG/Proteans/WGProteanCollapseSystem.Bonded.cs`](WGProteanCollapseSystem.Bonded.cs)
 - [`Content.Server/_WG/Proteans/WGProteanCollapseSystem.cs`](WGProteanCollapseSystem.cs)
+- [`Content.Server/_WG/Proteans/WGProteanFeelSystem.cs`](WGProteanFeelSystem.cs)
+- [`Content.Server/_WG/Proteans/WGProteanFoldSystem.cs`](WGProteanFoldSystem.cs)
 - [`Content.Server/_WG/Proteans/WGProteanFormsSystem.cs`](WGProteanFormsSystem.cs)
 - [`Content.Server/_WG/Proteans/WGProteanGlowComponent.cs`](WGProteanGlowComponent.cs)
 - [`Content.Server/_WG/Proteans/WGProteanHarnessSystem.cs`](WGProteanHarnessSystem.cs)
 - [`Content.Server/_WG/Proteans/WGProteanHarnessSystem.Search.cs`](WGProteanHarnessSystem.Search.cs)
+- [`Content.Server/_WG/Proteans/WGProteanHungerSystem.cs`](WGProteanHungerSystem.cs)
 - [`Content.Server/_WG/Proteans/WGProteanLookSystem.cs`](WGProteanLookSystem.cs)
 - [`Content.Server/_WG/Proteans/WGProteanPetSystem.cs`](WGProteanPetSystem.cs)
 - [`Content.Server/_WG/Proteans/WGProteanPlatesSystem.cs`](WGProteanPlatesSystem.cs)
+- [`Content.Server/_WG/Proteans/WGProteanPlugSystem.cs`](WGProteanPlugSystem.cs)
 - [`Content.Server/_WG/Proteans/WGProteanSeatSystem.cs`](WGProteanSeatSystem.cs)
 - [`Content.Server/_WG/Proteans/WGProteanSlurryComponent.cs`](WGProteanSlurryComponent.cs)
 - [`Content.Server/_WG/Proteans/WGProteanSoundSystem.cs`](WGProteanSoundSystem.cs)
 - [`Content.Server/_WG/Proteans/WGProteanWheelSystem.cs`](WGProteanWheelSystem.cs)
+- [`Content.Server/_WG/Proteans/WGProteanWorkSystem.cs`](WGProteanWorkSystem.cs)
 - [`Content.Server/_WG/Proteans/WGProteanWornSystem.Control.cs`](WGProteanWornSystem.Control.cs)
 - [`Content.Server/_WG/Proteans/WGProteanWornSystem.cs`](WGProteanWornSystem.cs)
 - [`Content.Server/_WG/Proteans/WGProteanWornSystem.Downed.cs`](WGProteanWornSystem.Downed.cs)
@@ -421,6 +460,7 @@ explicit, with `WOLFMED_RANGE_OUT` set).
 - [`Content.Shared/_WG/Proteans/WGOwnsBondedSuitLoadoutEffect.cs`](../../../Content.Shared/_WG/Proteans/WGOwnsBondedSuitLoadoutEffect.cs)
 - [`Content.Shared/_WG/Proteans/WGProteanAbilitiesComponent.cs`](../../../Content.Shared/_WG/Proteans/WGProteanAbilitiesComponent.cs)
 - [`Content.Shared/_WG/Proteans/WGProteanAbsorbDoAfterEvent.cs`](../../../Content.Shared/_WG/Proteans/WGProteanAbsorbDoAfterEvent.cs)
+- [`Content.Shared/_WG/Proteans/WGProteanAppetitePrototype.cs`](../../../Content.Shared/_WG/Proteans/WGProteanAppetitePrototype.cs)
 - [`Content.Shared/_WG/Proteans/WGProteanBondedComponent.cs`](../../../Content.Shared/_WG/Proteans/WGProteanBondedComponent.cs)
 - [`Content.Shared/_WG/Proteans/WGProteanComponent.cs`](../../../Content.Shared/_WG/Proteans/WGProteanComponent.cs)
 - [`Content.Shared/_WG/Proteans/WGProteanControlledComponent.cs`](../../../Content.Shared/_WG/Proteans/WGProteanControlledComponent.cs)
@@ -439,6 +479,8 @@ explicit, with `WOLFMED_RANGE_OUT` set).
 - [`Content.Shared/_WG/Proteans/WGProteanSoundsPrototype.cs`](../../../Content.Shared/_WG/Proteans/WGProteanSoundsPrototype.cs)
 - [`Content.Shared/_WG/Proteans/WGProteanSystem.cs`](../../../Content.Shared/_WG/Proteans/WGProteanSystem.cs)
 - [`Content.Shared/_WG/Proteans/WGProteanTraceComponent.cs`](../../../Content.Shared/_WG/Proteans/WGProteanTraceComponent.cs)
+- [`Content.Shared/_WG/Proteans/WGProteanWorkComponent.cs`](../../../Content.Shared/_WG/Proteans/WGProteanWorkComponent.cs)
+- [`Content.Shared/_WG/Proteans/WGProteanWorkEvents.cs`](../../../Content.Shared/_WG/Proteans/WGProteanWorkEvents.cs)
 - [`Content.Shared/_WG/Proteans/WGProteanWornComponent.cs`](../../../Content.Shared/_WG/Proteans/WGProteanWornComponent.cs)
 
 ### Client
@@ -475,6 +517,7 @@ explicit, with `WOLFMED_RANGE_OUT` set).
 - [`Content.IntegrationTests/Tests/_WG/Proteans/ProteanPopupProbeSystem.cs`](../../../Content.IntegrationTests/Tests/_WG/Proteans/ProteanPopupProbeSystem.cs)
 - [`Content.IntegrationTests/Tests/_WG/Proteans/ProteanShareTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Proteans/ProteanShareTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Proteans/ProteanStackTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Proteans/ProteanStackTest.cs)
+- [`Content.IntegrationTests/Tests/_WG/Proteans/ProteanWorkTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Proteans/ProteanWorkTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Proteans/ProteanWornTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Proteans/ProteanWornTest.cs)
 
 ### Unit tests
@@ -484,6 +527,7 @@ explicit, with `WOLFMED_RANGE_OUT` set).
 ### Prototypes
 
 - [`Resources/Prototypes/_WG/Proteans/abilities.yml`](../../../Resources/Prototypes/_WG/Proteans/abilities.yml)
+- [`Resources/Prototypes/_WG/Proteans/appetite.yml`](../../../Resources/Prototypes/_WG/Proteans/appetite.yml)
 - [`Resources/Prototypes/_WG/Proteans/body.yml`](../../../Resources/Prototypes/_WG/Proteans/body.yml)
 - [`Resources/Prototypes/_WG/Proteans/bonded.yml`](../../../Resources/Prototypes/_WG/Proteans/bonded.yml)
 - [`Resources/Prototypes/_WG/Proteans/bonded_shop.yml`](../../../Resources/Prototypes/_WG/Proteans/bonded_shop.yml)
@@ -502,11 +546,13 @@ explicit, with `WOLFMED_RANGE_OUT` set).
 - [`Resources/Prototypes/_WG/Proteans/species.yml`](../../../Resources/Prototypes/_WG/Proteans/species.yml)
 - [`Resources/Prototypes/_WG/Proteans/wheels.yml`](../../../Resources/Prototypes/_WG/Proteans/wheels.yml)
 - [`Resources/Prototypes/_WG/Proteans/wolfmed.yml`](../../../Resources/Prototypes/_WG/Proteans/wolfmed.yml)
+- [`Resources/Prototypes/_WG/Proteans/work.yml`](../../../Resources/Prototypes/_WG/Proteans/work.yml)
 - [`Resources/Prototypes/_WG/Proteans/worn.yml`](../../../Resources/Prototypes/_WG/Proteans/worn.yml)
 
 ### Localization
 
 - [`Resources/Locale/en-US/_WG/Proteans/proteans.ftl`](../../../Resources/Locale/en-US/_WG/Proteans/proteans.ftl)
+- [`Resources/Locale/en-US/_WG/Proteans/work.ftl`](../../../Resources/Locale/en-US/_WG/Proteans/work.ftl)
 
 ### Textures
 
@@ -534,7 +580,9 @@ explicit, with `WOLFMED_RANGE_OUT` set).
   - read by the player, not the body they drive
 - [`Content.Server/Atmos/EntitySystems/BarotraumaSystem.cs`](../../Atmos/EntitySystems/BarotraumaSystem.cs): a worn Protean feels high pressure as its host does
 - [`Content.Server/Bed/BedSystem.cs`](../../Bed/BedSystem.cs): a Protean walking a sleeping host out of bed doesn't wake them
-- [`Content.Server/Chat/Systems/ChatSystem.cs`](../../Chat/Systems/ChatSystem.cs): a host waiting inside their body and the Protean driving it talk between themselves
+- [`Content.Server/Chat/Systems/ChatSystem.cs`](../../Chat/Systems/ChatSystem.cs)
+  - a host waiting inside their body and the Protean driving it talk between themselves
+  - a Protean folded down into its seed has no more voice than a whisper
 - [`Content.Server/Database/ServerDbBase.cs`](../../Database/ServerDbBase.cs)
 - [`Content.Server/Medical/HealingSystem.cs`](../../Medical/HealingSystem.cs): a worn Protean's medical assist speeds its host's treatment
 - [`Content.Server/Preferences/Managers/ServerPreferencesManager.cs`](../../Preferences/Managers/ServerPreferencesManager.cs): the bonded suit is bought and sold the same way, from what the augments left
@@ -588,5 +636,6 @@ explicit, with `WOLFMED_RANGE_OUT` set).
 - [`Resources/Prototypes/Entities/Mobs/Customization/Markings/undergarments.yml`](../../../Resources/Prototypes/Entities/Mobs/Customization/Markings/undergarments.yml): WGProtean added wherever SlimePerson is listed, as it has the same body art
 - [`Resources/Prototypes/Entities/Mobs/Player/humanoid.yml`](../../../Resources/Prototypes/Entities/Mobs/Player/humanoid.yml): event roles spawn in hardsuits, which Proteans don't wear
 - [`Resources/Prototypes/Guidebook/species.yml`](../../../Resources/Prototypes/Guidebook/species.yml)
+- [`Resources/Prototypes/Tiles/plating.yml`](../../../Resources/Prototypes/Tiles/plating.yml): plating goes straight over a Protean's patch on a breach
 
 <!-- WOLFGATE-GENERATED END -->
