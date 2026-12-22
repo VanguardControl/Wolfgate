@@ -14,14 +14,16 @@ public sealed partial class WGContractSystem
     /// <summary>How long a crew searches a site before it is told where to look.</summary>
     public static readonly TimeSpan SearchTime = TimeSpan.FromMinutes(10);
 
+    private sealed record SiteSearch(List<EntityUid> Left, int Count);
+
     /// <summary>What is still to be found at a contract's site, and how many there were; null for work with nothing to search for.</summary>
-    private (List<EntityUid> Left, int Count)? Search(WGContract contract)
+    private SiteSearch? Search(WGContract contract)
     {
         return Objective(contract) switch
         {
-            WGContractClear => (contract.Targets.Where(target => !Cleared(target)).ToList(), contract.Targets.Count),
-            WGContractRecovery => (contract.Items.Where(item => Unfound(contract, item)).ToList(), contract.Items.Count),
-            WGContractSurvey => (contract.Anomalies.Where(anomaly => !TerminatingOrDeleted(anomaly) && !contract.Scanned.Contains(anomaly)).ToList(),
+            WGContractClear => new SiteSearch(contract.Targets.Where(target => !Cleared(target)).ToList(), contract.Targets.Count),
+            WGContractRecovery => new SiteSearch(contract.Items.Where(item => Unfound(contract, item)).ToList(), contract.Items.Count),
+            WGContractSurvey => new SiteSearch(contract.Anomalies.Where(anomaly => !TerminatingOrDeleted(anomaly) && !contract.Scanned.Contains(anomaly)).ToList(),
                 contract.Anomalies.Count),
             _ => null,
         };
