@@ -47,12 +47,17 @@ public sealed class WGSavedReferenceTest
             purchase.OriginalPurchasePrice = 42;
             entMan.EnsureComponent<AccessReaderComponent>(item).AccessKeys.Add(new StationRecordKey(1, gone));
 #pragma warning disable RA0002
-            entMan.EnsureComponent<StoreRefundComponent>(item).StoreEntity = gone;
+            var refund = entMan.EnsureComponent<StoreRefundComponent>(item);
+            refund.StoreEntity = gone;
 #pragma warning restore RA0002
             entMan.DeleteEntity(gone);
 
             Assert.That(shipyard.TrySaveShip(grid.Owner, out var data), Is.True);
             Assert.That(shipyard.TryAddSavedShip(data!, out var loaded), Is.True);
+
+#pragma warning disable RA0002
+            refund.StoreEntity = null;
+#pragma warning restore RA0002
 
             var copy = Children(entMan, loaded!.Value).Single(entMan.HasComponent<VendingMachinePurchaseComponent>);
             Assert.Multiple(() =>
