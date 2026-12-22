@@ -732,8 +732,13 @@ public sealed partial class WGContractSystem : EntitySystem
             if (contract.StageDone)
                 NextStage(contract);
 
-            if (contract.Status == WGContractStatus.Active && now >= contract.Deadline)
-                Fail(contract, "wg-contract-reason-expired");
+            if (contract.Status != WGContractStatus.Active || now < contract.Deadline)
+                continue;
+
+            // A response runs out with the job it answers. That job fails first, which settles the response.
+            if (Objective(contract) is WGContractResponse && Opponent(contract) is { } source && now >= source.Deadline)
+                Fail(source, "wg-contract-reason-expired");
+            Fail(contract, "wg-contract-reason-expired");
         }
 
         UpdateDepartures(now);

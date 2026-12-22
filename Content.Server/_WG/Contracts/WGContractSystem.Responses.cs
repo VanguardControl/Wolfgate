@@ -3,6 +3,7 @@ using Content.Shared._WG.Contracts;
 using Content.Shared._WG.Encounters;
 using Content.Server._WG.Encounters.Components;
 using Content.Server._WG.Encounters.Systems;
+using Content.Shared.Movement.Pulling.Components;
 using Robust.Shared.Map;
 using Robust.Shared.Network;
 using Robust.Shared.Prototypes;
@@ -75,6 +76,8 @@ public sealed partial class WGContractSystem
         if (Opponent(job) is not { } other)
             return;
 
+        // Read before the private job's cleanup takes its evidence out of the world.
+        var held = job.Signatures != null && job.Status is WGContractStatus.Abandoned or WGContractStatus.Failed ? HeldEvidence(job, other) : null;
         job.Opponent = other.Opponent = null;
         // With the response over, its target runs from those ships like any other.
         if (GuardedEncounter(job.Signatures == null ? other : job) is { } guarded)
@@ -83,8 +86,50 @@ public sealed partial class WGContractSystem
             _contracts.Remove(other.Id);
         else if (job.Status == WGContractStatus.Completed)
             Fail(other, "wg-hollow-lost");
+        else if (held is { } evidence)
+            AwardContest(other, evidence);
         else if (job.Signatures != null)
             Void(other, "wg-hollow-cancel");
+    }
+
+    /// <summary>A marked item of a private job that a living responder has on them, in hand, in a bag or in tow; null for none.</summary>
+    private EntityUid? HeldEvidence(WGContract source, WGContract response)
+    {
+        if (response.Status != WGContractStatus.Active || source.Shipment == null && Objective(source) is not WGContractRecovery)
+            return null;
+
+        var bodies = CrewBodies(response);
+        foreach (var item in source.Shipment?.AsEnumerable() ?? source.Items)
+        {
+            if (TerminatingOrDeleted(item) || TryComp<WGContractItemComponent>(item, out var tag) && tag.Delivered)
+                continue;
+
+            // A crate too big to carry is pulled.
+            if (TryComp<PullableComponent>(item, out var pulled) && pulled.Puller is { } puller && bodies.Contains(puller))
+                return item;
+
+            for (var at = Transform(item).ParentUid; at.IsValid(); at = Transform(at).ParentUid)
+            {
+                if (bodies.Contains(at))
+                    return item;
+            }
+        }
+
+        return null;
+    }
+
+    /// <summary>The other side gave up or ran out of time while a responder had the evidence: the response is done, at full pay.</summary>
+    private void AwardContest(WGContract response, EntityUid evidence)
+    {
+        foreach (var body in CrewBodies(response))
+        {
+            if (HolderOf(body) is { } responder)
+                Tell(responder, Loc.GetString("wg-hollow-conceded"));
+        }
+
+        // The Bench takes it, as when it is handed in.
+        QueueDel(evidence);
+        Complete(response);
     }
 
     /// <summary>The encounter a response to a private job looks after: its target or its freighter.</summary>

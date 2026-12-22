@@ -94,7 +94,7 @@
 
   Check the public board. Civilian contracts authorize protection and recovery. Judges handle arrests, fines and enforcement of the Common Writ.
 
-  The Bench only posts protection work for ships that don't fire on Judges. To protect a ship, spend three minutes within 450 metres without firing on it. To recover evidence, bring one marked item to Central in your hand. A stolen freight crate can be brought to Central with a responder beside it. The first side to finish wins. Your crew cannot work both sides.
+  The Bench only posts protection work for ships that don't fire on Judges. To protect a ship, spend three minutes within 450 metres without firing on it. To recover evidence, bring one marked item to Central in your hand. A stolen freight crate can be brought to Central with a responder beside it. The first side to finish wins. If the other side quits or runs out of time while one of your crew has a marked item on them or a marked crate in tow, the Bench pays you in full at once. Without one, your assignment ends unpaid. Your crew cannot work both sides.
 
   ## Roleplay
 

@@ -767,9 +767,32 @@ public sealed class HollowTest
                 heat.RecordAbsentSigner(second.User, 5000);
                 Assert.That(heat.Heat(partner), Is.EqualTo(before + 5000).Within(0.001));
 
+                // Report 2551: the outlaws give up while a responder has the evidence, wherever that is.
+                var hands = em.System<SharedHandsSystem>();
+                foreach (var held in new[] { true, false })
+                {
+                    transform.SetCoordinates(lead, new EntityCoordinates(hollow, 2.5f, 2.5f));
+                    var recorders = contracts.PostOffer("WGContractHollowBlackBox")!;
+                    Assert.That(contracts.ForceAccept(lead, recorders.Id, board), Is.True);
+                    var intercept = contracts.Get(recorders.Opponent!.Value)!;
+                    Assert.That(contracts.ForceAccept(partner, intercept.Id, board), Is.True);
+                    foreach (var item in hands.EnumerateHeld(partner).ToList())
+                        hands.TryDrop(partner, item);
+                    if (held)
+                    {
+                        transform.SetCoordinates(recorders.Items[0], em.GetComponent<TransformComponent>(partner).Coordinates);
+                        hands.PickupOrDrop(partner, recorders.Items[0]);
+                        Assert.That(hands.IsHolding(partner, recorders.Items[0]), Is.True);
+                    }
+
+                    var owed = contracts.Owed(second);
+                    Assert.That(contracts.TryAbandon(first, recorders.Id), Is.True);
+                    Assert.That(intercept.Status, Is.EqualTo(held ? WGContractStatus.Completed : WGContractStatus.Void));
+                    Assert.That(contracts.Owed(second) - owed, held ? Is.GreaterThanOrEqualTo(intercept.Reward) : Is.Zero);
+                }
+
                 // A witness sees the encrypted case away from the Grail. Abandoning cannot erase the evidence.
                 transform.SetCoordinates(partner, new EntityCoordinates(hollow, 2.5f, 2.5f));
-                var hands = em.System<SharedHandsSystem>();
                 foreach (var item in hands.EnumerateHeld(partner).ToList())
                     hands.TryDrop(partner, item);
                 var theft = contracts.PostOffer("WGContractHollowDoubleBook")!;
