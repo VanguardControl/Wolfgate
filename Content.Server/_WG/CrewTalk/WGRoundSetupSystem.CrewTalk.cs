@@ -1,5 +1,6 @@
 using System.Diagnostics.CodeAnalysis;
 using Content.Shared._WG.RoundSetup;
+using Content.Shared.Bed.Sleep;
 using Content.Shared.Mobs;
 using Content.Shared.Mobs.Components;
 using Robust.Shared.Network;
@@ -33,10 +34,11 @@ public sealed partial class WGRoundSetupSystem
         _lobbies.TryGetValue(crew, out var lobby) && lobby.Access != WGLobbyAccess.Closed && (!lobby.Started || lobby.AllowLateJoin) &&
         FindLobby(guest.UserId) == null && CanTalk(guest) && CanAdmit(lobby, guest);
 
-    /// <summary>Whether a player is waiting in the lobby or playing a character who could speak: not one who is down or dead.</summary>
+    /// <summary>Whether a player is waiting in the lobby or playing a character who could speak: not one who is asleep, down or dead.</summary>
     private bool CanTalk(ICommonSession session) =>
         CanEnter(session) || CanJoinLive(session) &&
-        TryComp<MobStateComponent>(session.AttachedEntity, out var state) && state.CurrentState == MobState.Alive;
+        TryComp<MobStateComponent>(session.AttachedEntity, out var state) && state.CurrentState == MobState.Alive &&
+        !HasComp<SleepingComponent>(session.AttachedEntity);
 
     /// <summary>Whether a player leads this crew.</summary>
     public bool IsCrewHost(int crew, NetUserId user) => _lobbies.TryGetValue(crew, out var lobby) && lobby.Host == user;

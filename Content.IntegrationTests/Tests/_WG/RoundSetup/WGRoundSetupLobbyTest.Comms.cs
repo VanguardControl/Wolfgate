@@ -13,6 +13,7 @@ using Content.Server.Preferences.Managers;
 using Content.Server.Radio.EntitySystems;
 using Content.Server.Station.Components;
 using Content.Server.Voting.Managers;
+using Content.Shared.Bed.Sleep;
 using Content.Shared.CCVar;
 using Content.Shared.Preferences;
 using Content.Shared.Radio.Components;
@@ -153,6 +154,11 @@ public sealed partial class WGRoundSetupLobbyTest
                 spy.Deliveries.Clear();
                 server.System<RadioSystem>().SendRadioMessage(outsiderBody, "Forged crew transmission", "WGCrew", outsiderBody);
                 Assert.That(spy.Deliveries, Is.Empty);
+
+                Assert.That(setup.TryGetTalkHost(id, out _, out _), Is.True);
+                server.EntMan.EnsureComponent<SleepingComponent>(hostBody);
+                Assert.That(setup.TryGetTalkHost(id, out _, out _), Is.False, "A sleeping host takes no messages.");
+                server.EntMan.RemoveComponent<SleepingComponent>(hostBody);
             });
             await pair.Client.WaitAssertion(() => Assert.That(pair.Client.System<WGCrewHudSystem>().Signal!.Status, Is.EqualTo(WGCrewLeaderStatus.Self)));
             await Request(pair, new(WGRoundSetupAction.TransferHost) { LobbyId = id, Target = crew.UserId });
