@@ -456,6 +456,11 @@
         conditions:
         - !type:OrganType
           type: Animal # Applying damage to the mobs with lower metabolism capabilities
+        # WOLFGATE(Species) START: a goblin eats any scrap
+        - !type:OrganType
+          type: Goblin
+          shouldHave: false
+        # WOLFGATE END
         damage:
           types:
             Poison: 0.4
@@ -464,6 +469,11 @@
         conditions:
           - !type:OrganType
             type: Animal
+          # WOLFGATE(Species) START: a goblin eats any scrap
+          - !type:OrganType
+            type: Goblin
+            shouldHave: false
+          # WOLFGATE END
 
 - type: reagent
   id: Amatoxin
@@ -584,6 +594,11 @@
         conditions: # Frontier: Goblin
         - !type:OrganType # Frontier: Goblin
           type: Goblin # Frontier: Goblin
+        # WOLFGATE(Species) START: a goblin's stomach is an animal's too, which feeds it above already
+        - !type:OrganType
+          type: Animal
+          shouldHave: false
+        # WOLFGATE END
         reagent: Protein # Frontier: Goblin
         amount: 0.5 # Frontier: Goblin
 
@@ -607,6 +622,11 @@
           min: 1
         - !type:OrganType
           type: Animal
+        # WOLFGATE(Species) START: a goblin eats any scrap
+        - !type:OrganType
+          type: Goblin
+          shouldHave: false
+        # WOLFGATE END
         damage:
           types:
             Poison: 0.06
