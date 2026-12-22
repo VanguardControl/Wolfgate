@@ -36,7 +36,8 @@ public sealed partial class WGShipbreakerWarrantSystem : EntitySystem
     }
 
     /// <summary>Puts a warrant on a shipbreaker, or adds the reward to the one they already have.</summary>
-    public void Issue(EntityUid breaker, string ship, int reward, string description, string author, LocId? paidMessage = null)
+    public void Issue(EntityUid breaker, string ship, int reward, string description, string author, LocId? paidMessage = null,
+        string? vessel = null)
     {
         if (reward <= 0)
             return;
@@ -47,7 +48,7 @@ public sealed partial class WGShipbreakerWarrantSystem : EntitySystem
             if (warrant.Contract is { } id)
                 _board.TrySetContractReward(id, warrant.Reward);
             else
-                Post(breaker, warrant, description, author);
+                Post(breaker, warrant, description, author, vessel);
             Log.Info($"Shipbreaking warrant on {ToPrettyString(breaker)} raised to {warrant.Reward} for {ship}.");
             return;
         }
@@ -56,14 +57,15 @@ public sealed partial class WGShipbreakerWarrantSystem : EntitySystem
         warrant.Reward = reward;
         if (paidMessage is { } paid)
             warrant.PaidMessage = paid;
-        Post(breaker, warrant, description, author);
+        Post(breaker, warrant, description, author, vessel);
     }
 
     /// <summary>Posts a warrant on the board, or leaves it unposted to try again on the next break if the board is down.</summary>
-    private void Post(EntityUid breaker, WGShipbreakerWarrantComponent warrant, string description, string author)
+    private void Post(EntityUid breaker, WGShipbreakerWarrantComponent warrant, string description, string author,
+        string? vessel)
     {
         warrant.Contract = _board.TryPostSystemContract(BountyContractSystem.WarrantCollection, BountyContractCategory.Criminal,
-            Name(breaker), warrant.Reward, description, author: author)?.ContractId;
+            Name(breaker), warrant.Reward, description, vessel, author)?.ContractId;
         if (warrant.Contract == null)
             Log.Warning($"Shipbreaking warrant on {ToPrettyString(breaker)} stands unposted: the bounty board is not up.");
     }

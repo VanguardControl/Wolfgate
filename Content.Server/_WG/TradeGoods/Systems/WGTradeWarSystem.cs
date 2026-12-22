@@ -1,10 +1,9 @@
 using System.Linq;
 using Content.Server._Mono.AlertLevel;
-using Content.Server._NF.BountyContracts;
+using Content.Server._WG.Drydock;
 using Content.Server.Popups;
 using Content.Server.Stack;
 using Content.Shared._Mono.Company;
-using Content.Shared._NF.BountyContracts;
 using Content.Shared._WG.TradeGoods;
 using Content.Shared.GameTicking;
 using Robust.Shared.Prototypes;
@@ -22,7 +21,7 @@ public sealed partial class WGTradeWarSystem : EntitySystem
     [Dependency] private WarLevelSystem _war = default!;
     [Dependency] private StackSystem _stack = default!;
     [Dependency] private PopupSystem _popup = default!;
-    [Dependency] private BountyContractSystem _board = default!;
+    [Dependency] private WGShipbreakerWarrantSystem _warrants = default!;
 
     /// <summary>Sellers already warranted this round, so a run of sales posts one warrant.</summary>
     private readonly HashSet<EntityUid> _warranted = new();
@@ -94,8 +93,10 @@ public sealed partial class WGTradeWarSystem : EntitySystem
             || !_warranted.Add(args.Seller))
             return;
 
-        _board.TryPostSystemContract(BountyContractSystem.WarrantCollection, BountyContractCategory.Criminal, Name(args.Seller),
-            profile.DefectorWarrant, Loc.GetString("wg-trade-defector-warrant", ("navy", Loc.GetString(navy.Name))),
-            args.Ship is { } ship ? Name(ship) : null, Loc.GetString(own.Name));
+        // Issued on the seller, not only posted: it pays whoever brings them down, then leaves the board.
+        var vessel = args.Ship is { } ship ? Name(ship) : null;
+        _warrants.Issue(args.Seller, vessel ?? Name(args.Grid), profile.DefectorWarrant,
+            Loc.GetString("wg-trade-defector-warrant", ("navy", Loc.GetString(navy.Name))), Loc.GetString(own.Name),
+            "wg-trade-defector-warrant-paid", vessel);
     }
 }
