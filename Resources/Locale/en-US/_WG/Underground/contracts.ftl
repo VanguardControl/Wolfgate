@@ -17,6 +17,7 @@ wg-hollow-risk-low = Low heat for each signer.
 wg-hollow-risk = Moderate heat for each signer.
 wg-hollow-risk-high = High heat. Recent work may put you over the warrant threshold.
 wg-hollow-prize = { $amount } TC + { $item } (lead only)
+wg-hollow-prize-chameleon = chameleon { $item }
 wg-hollow-credits = { $amount } TC (lead only)
 wg-hollow-fence = Sell sealed crates from NPC haulers to the fence at the Filthy Grail ({ $done }/{ $count })
 wg-hollow-evidence = unmarked credits
