@@ -1,7 +1,5 @@
-using Content.Server.Damage.Systems;
+using Content.Server._WG.StationProtection;
 using Content.Shared._Mono;
-using Content.Shared._Mono.NoDeconstruct;
-using Content.Shared._Mono.NoHack;
 using Content.Shared._WG.ShipRepair;
 using Content.Shared.Doors.Components;
 using Content.Shared.VendingMachines;
@@ -14,7 +12,7 @@ namespace Content.Server._WG.ShipRepair;
 /// </summary>
 public sealed partial class WGRebuildProtectionSystem : EntitySystem
 {
-    [Dependency] private GodmodeSystem _godmode = default!;
+    [Dependency] private WGStationProtectionSystem _protection = default!;
 
     public override void Initialize()
     {
@@ -28,8 +26,8 @@ public sealed partial class WGRebuildProtectionSystem : EntitySystem
         if (Transform(part).GridUid is not { } grid)
             return;
 
-        if (TryComp<GridGodModeComponent>(grid, out var god) && god.ProtectedEntities.Add(part))
-            _godmode.EnableGodmode(part);
+        if (TryComp<GridGodModeComponent>(grid, out var god) && _protection.GiveGodmode(part))
+            god.ProtectedEntities.Add(part);
 
         if (!TryComp<GridRaiderComponent>(grid, out var raider))
             return;
@@ -39,9 +37,7 @@ public sealed partial class WGRebuildProtectionSystem : EntitySystem
         if (!door && !(raider.ProtectVendingMachines && HasComp<VendingMachineComponent>(part)))
             return;
 
-        if (door)
-            EnsureComp<NoHackComponent>(part);
-        EnsureComp<NoDeconstructComponent>(part);
+        _protection.GiveHardening(part, noHack: door, noDeconstruct: true);
         raider.ProtectedEntities.Add(part);
     }
 }

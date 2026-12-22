@@ -16,11 +16,11 @@ bookings, cranes, silo, trade stock and so prices. A ship holds one booking at a
 at the other. A dockmaster's window shows his own yard's berth and prices, and names the other yard when the ship's booking
 or running job is there. Vouchers and credit notes work at both.
 
-Neither can be damaged, as at Caelestinus (`poi.yml`): `GridGodMode` covers what stands there at round start but not mobs,
-the dockmaster included; `GridRaider` stops doors and vendors being taken apart and doors being hacked; `ProtectedGrid` keeps
+Neither can be damaged, as at Caelestinus (`poi.yml`): `GridGodMode` covers what stands there at round start but not mobs
+(traders such as the dockmaster can't be killed anyway); `GridRaider` stops doors and vendors being taken apart and doors being hacked; `ProtectedGrid` keeps
 the plating. `WGBlastproofFloors`, which Caelestinus lacks, keeps blasts from breaking floors. Cables can still be cut and
 machines unbolted, so `InitRepairSnapshot` gives the yard a blueprint for ship repair devices. A part rebuilt from it is
-protected again (ShipRepair module). A machine unbolted and carried off keeps its protection. A ship in a berth is its own
+protected again (ShipRepair module). A part is protected only while it is on its station (StationProtection module). A ship in a berth is its own
 grid and is damaged, repaired and refitted as before.
 
 Entry points: `WGDrydockSystem` (berths, quotes, payment; `.Job.cs` for jobs and cranes, `.Booking.cs` for the hail
