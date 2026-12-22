@@ -265,6 +265,10 @@ public partial class ChatBox : UIWidget
 
     private void OnFocusExit(WGChatInputEventArgs args) // WOLFGATE(ChatInput): was LineEditEventArgs
     {
+        // WOLFGATE(ChatInput): this comes a frame late, after the compose window has said it is focused
+        if (ChatInput.WgComposer?.Editor.HasKeyboardFocus() == true)
+            return;
+
         // Warn typing indicator about focus
         _controller.NotifyChatFocus(false);
     }
