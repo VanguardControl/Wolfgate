@@ -205,7 +205,7 @@ public sealed class ModReplateTest
             Assert.That(slots.TryInsert(modSuit.GetPart(ent, "head")!.Value, slotId, hat, null), "the first helmet should take a hat");
 
             Assert.That(modSuit.TryReplate(ent, Engineer, out var refusal), $"replate refused: {refusal}");
-            Assert.That(comp.ModulesContainer.Contains(module), "the stabilizer should stay in");
+            Assert.That(comp.ModulesContainer.ContainedEntities, Does.Contain(module), "the stabilizer should stay in");
             Assert.That(entMan.Deleted(hat), Is.False, "the hat should survive the replate");
 
             var helmet = modSuit.GetPart(ent, "head")!.Value;
