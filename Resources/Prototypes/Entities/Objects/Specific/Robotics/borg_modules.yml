@@ -211,6 +211,13 @@
       whitelist:
         components:
         - PowerCell
+        - BorgModule # to fit into itself or another cyborg
+        - SpawnItemsOnUse # presents, drone data recorders and other sealed loot
+        - RandomGift
+        - MechEquipment # carried to a mech; WGBorgMechGearSystem stops it being swung
+        - ShipHarpoon
+        - Cartridge # PDA cartridges
+        - ReactorPart # fuel rods and the reactor's other parts
         - GasTank
         - AmeFuelContainer
         - Flatpack
