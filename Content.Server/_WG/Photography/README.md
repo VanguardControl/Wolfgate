@@ -16,7 +16,7 @@ Entry points: `PhotoCameraSystem` (taking a photo), the client's `PhotoCaptureSy
 (labels and back text), `PhotoGallerySystem`, `PhotoFrameSystem` and `PhotographerSystem` (the Photographer trait).
 Server settings are in `PhotoCVars` (`wg.photo.*`).
 
-A photo shows adult items as someone with Adult content off sees them, whatever the photographer's setting is
+A photo shows what someone with Adult content off would see, whatever the photographer's setting is
 (`PhotoCaptureSystem.WithPhotoView`). Anything new that is drawn only for some viewers has to be plain in there too.
 
 Photos are rendered by the photographer's client, so the server can't vouch for what they show. Moderators remove one
@@ -78,6 +78,7 @@ Film comes in a camera film crate on every cargo console: three canisters for 50
 ### Integration tests
 
 - [`Content.IntegrationTests/Tests/_WG/Photography/PhotoAlbumTraitTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Photography/PhotoAlbumTraitTest.cs)
+- [`Content.IntegrationTests/Tests/_WG/Photography/PhotoAnatomyTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Photography/PhotoAnatomyTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Photography/PhotographyTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Photography/PhotographyTest.cs)
 
 ### Prototypes

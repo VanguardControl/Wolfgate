@@ -3,6 +3,7 @@ using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
 using Content.Client._WG.AdultContent;
+using Content.Client._WG.Genitals;
 using Content.Shared._WG.CCVar;
 using Content.Shared._WG.Feedback;
 using Content.Shared.CCVar;
@@ -53,6 +54,7 @@ public sealed partial class FeedbackUIController : UIController, IOnSystemChange
     [Dependency] private ILocalizationManager _loc = default!;
     [Dependency] private ILogManager _logManager = default!;
 
+    [UISystemDependency] private readonly GenitalsVisualizerSystem? _genitals = default;
     [UISystemDependency] private readonly WGAdultContentClientSystem? _adult = default;
 
     private readonly FeedbackClientLog _log = new();
@@ -74,7 +76,7 @@ public sealed partial class FeedbackUIController : UIController, IOnSystemChange
     private byte[]? _screenshot;
     // Counts captures, so a screenshot that finishes encoding after a newer one was asked for is dropped.
     private int _capture;
-    // Adult items are drawn as a player with Adult content off sees them, for the frame the screenshot is taken in.
+    // The world is drawn as a player with Adult content off sees it, for the frame the screenshot is taken in.
     private bool _plainView;
     // What the client looked like when the player asked for the window, before the window itself was in the way.
     private Dictionary<string, string> _info = new();
@@ -260,13 +262,14 @@ public sealed partial class FeedbackUIController : UIController, IOnSystemChange
         leave?.Invoke();
     }
 
-    /// <summary>Staff who read the report have settings of their own, so the screenshot shows only plain items.</summary>
+    /// <summary>Staff who read the report have settings of their own, so the screenshot shows no anatomy and only plain items.</summary>
     private void HoldPlainView()
     {
         if (_plainView)
             return;
 
         _plainView = true;
+        _genitals?.HoldPlainView();
         _adult?.HoldPlainView();
     }
 
@@ -276,6 +279,7 @@ public sealed partial class FeedbackUIController : UIController, IOnSystemChange
             return;
 
         _plainView = false;
+        _genitals?.ReleasePlainView();
         _adult?.ReleasePlainView();
     }
 

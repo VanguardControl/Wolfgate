@@ -23,7 +23,7 @@ CVars: `wg.feedback.enabled`, `wg.feedback.screenshots`, `wg.feedback.cooldown` 
 admins have none),
 `wg.feedback.daily_limit` (20), `wg.feedback.surveys`, `wg.feedback.admin_notice` (tell online admins in chat).
 
-The screenshot shows adult items as someone with Adult content off sees them. Text already in a window or the
+The screenshot is taken with the world drawn as someone with Adult content off sees it. Text already in a window or the
 chat stays as it was.
 
 ## For the panel
