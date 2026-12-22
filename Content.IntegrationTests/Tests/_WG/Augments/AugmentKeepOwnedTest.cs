@@ -109,7 +109,7 @@ public sealed class AugmentKeepOwnedTest
         // Synthetic again, they go back in for nothing.
         await client.WaitPost(() =>
         {
-            var again = (HumanoidCharacterProfile) clientPrefs.Preferences.Characters[slot];
+            var again = (HumanoidCharacterProfile) clientPrefs.Preferences!.Characters[slot];
             clientPrefs.UpdateCharacter(again.WithBiotype(WGBiotype.Synthetic).WithAugmentImplants(Bought.Select(id => new WGAugmentPick(id))), slot);
         });
         await pair.RunTicksSync(30);
@@ -122,7 +122,7 @@ public sealed class AugmentKeepOwnedTest
         // The one the player sells is sold, and only that one.
         await client.WaitPost(() =>
         {
-            var mine = (HumanoidCharacterProfile) clientPrefs.Preferences.Characters[slot];
+            var mine = (HumanoidCharacterProfile) clientPrefs.Preferences!.Characters[slot];
             var left = mine.AugmentImplants.Where(i => i.Augment != Blade);
             clientPrefs.UpdateCharacter(WGAugmentRules.Edit(mine, mine.Augments, left, client.ProtoMan, client.ResolveDependency<IComponentFactory>()), slot);
         });
