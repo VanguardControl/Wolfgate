@@ -43,7 +43,10 @@ public sealed class AutopilotStandoffTest
             // Steered directly, so the planner neither sleeps nor ends the trip for its own reasons.
             helm = FindShuttleConsole(entMan, hull);
             var target = new EntityCoordinates(wreck, new Vector2(WreckSize / 2f));
-            Assert.That(server.System<ShipSteeringSystem>().Steer(helm, target), Is.Not.Null);
+            var steerer = server.System<ShipSteeringSystem>().Steer(helm, target);
+            Assert.That(steerer, Is.Not.Null);
+            // How near AutopilotMoveCompound goes.
+            steerer!.Range = 40f;
             entMan.GetComponent<HTNComponent>(helm).Enabled = false;
         });
 
