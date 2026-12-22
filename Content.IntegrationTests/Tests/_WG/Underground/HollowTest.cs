@@ -430,7 +430,7 @@ public sealed class HollowTest
             var listing = contracts.View(premium);
             Assert.That(listing.Location, Does.Contain("NPC").And.Not.Contain("sector radar"));
             Assert.That(listing.Credits, Does.Contain("22 TC").And.Contain("lead only"));
-            Assert.That(listing.Briefing, Does.Contain("High heat").And.Contain("Other players"));
+            Assert.That(listing.Briefing, Does.Contain("High heat").And.Not.Contain("Other players"));
             Assert.That(contracts.State(lead, pda: true).Customs, Does.Contain("Heat").And.Contain("Clear in"));
             Assert.That(contracts.State(lead, "Hollow", at: board).Customs, Does.Contain("warrant none"));
             Assert.That(contracts.State(lead).Customs, Is.Null);
@@ -886,10 +886,20 @@ public sealed class HollowTest
             Assert.That(contracts.ContractorHomes(), Does.Not.ContainKey("WGContractorHollow"));
             stations.RenameStation(port, name, loud: false);
             Assert.That(contracts.ContractorHomes()["WGContractorHollow"], Is.EqualTo(port));
+            // Reports 2587 and 2595: the Bench protects only ships that leave Judges alone, and has such work in reach of new signers.
+            var guarded = server.ProtoMan.EnumeratePrototypes<WGContractPrototype>()
+                .Where(t => t.Response != null && t.Objective is WGContractBounty).ToList();
+            Assert.That(guarded.SelectMany(t => ((WGContractBounty) t.Objective).Encounters).Where(e => contracts.FiresOnJudges(e)), Is.Empty);
+            Assert.That(guarded.Any(t => t.Tier <= 2 && t.Weight > 0), Is.True);
+            foreach (var hostile in new ProtoId<WGEncounterPrototype>[] { "WGContractTargetWarlord", "WGContractTargetSmugglerConvoy" })
+                Assert.That(contracts.FiresOnJudges(hostile), Is.True, hostile.Id);
+
             var bounty = contracts.PostOffer("WGContractHollowBadDebt");
             Assert.That(bounty, Is.Not.Null, "Bad Debt needs a clear bounty site in the test sector.");
             bounty!.Deposit = 0;
+            Assert.That(contracts.View(bounty).Briefing, Does.Contain("Other players"));
             Assert.That(contracts.TryAccept(mob, bounty.Id, board), Is.Null);
+            Assert.That(contracts.Get(bounty.Opponent!.Value)!.Prototype.Id, Is.EqualTo("WGContractGrailProtect"));
             contracts.RenameCharacter(holder, "Renamed Hunter");
             holder = contracts.HolderOf(mob)!.Value;
             Assert.That(holder.Character, Is.EqualTo("Renamed Hunter"));

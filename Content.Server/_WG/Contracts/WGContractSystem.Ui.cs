@@ -428,7 +428,7 @@ public sealed partial class WGContractSystem
             });
             if (proto.Objective is WGContractBounty && proto.Tier == 5)
                 view.Briefing += " " + Loc.GetString("wg-hollow-loud");
-            if (proto.Response != null && (contract.Status == WGContractStatus.Offered || Opponent(contract) != null))
+            if (contract.Status == WGContractStatus.Offered ? ResponseTo(contract) != null : Opponent(contract) != null)
             {
                 var risk = Opponent(contract)?.Status switch
                 {

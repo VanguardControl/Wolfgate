@@ -1,14 +1,22 @@
 using System.Linq;
 using Content.Shared._WG.Contracts;
+using Content.Shared._WG.Encounters;
 using Content.Server._WG.Encounters.Components;
+using Content.Server._WG.Encounters.Systems;
 using Robust.Shared.Map;
 using Robust.Shared.Network;
+using Robust.Shared.Prototypes;
 
 namespace Content.Server._WG.Contracts;
 
 /// <summary>Bench assignments share the original objects and disappear when their source ends.</summary>
 public sealed partial class WGContractSystem
 {
+    [Dependency] private WGEncounterZoneSystem _zones = default!;
+
+    /// <summary>The company Judges and their ships fly for.</summary>
+    private const string BenchCompany = "WGJudges";
+
     private WGContract? Opponent(WGContract job) =>
         job.Opponent is { } id && Get(id) is { } other && other.Opponent == job.Id ? other : null;
 
@@ -18,10 +26,30 @@ public sealed partial class WGContractSystem
         return source.Signatures == null || source.Signatures.Any(h => crew.Contains(h.User));
     }
 
+    /// <summary>The Bench job posted against a private one, or null for none: the Bench protects no ship that fires on its Judges.</summary>
+    private ProtoId<WGContractPrototype>? ResponseTo(WGContract source)
+    {
+        return Objective(source) is WGContractBounty && source.Encounter is { } target && FiresOnJudges(target)
+            ? null
+            : _proto.Index(source.Prototype).Response;
+    }
+
+    /// <summary>Whether any ship of an encounter attacks a Judge's ship that hasn't fired on it.</summary>
+    public bool FiresOnJudges(ProtoId<WGEncounterPrototype> id)
+    {
+        return _proto.Index(id).Ships.Any(ship => ship.Hunt || ship.Extort != null || ship.Abduct != null
+            || ship.AttackRange > 0f && !ship.NpcTargetsOnly && ship.ZoneTargets switch
+            {
+                WGEncounterZoneTargets.Interrogate => false,
+                WGEncounterZoneTargets.AtWar => ship.Company is { } company && _zones.AtWar(company, BenchCompany),
+                _ => true,
+            });
+    }
+
     /// <summary>Responses have no separate spawn, deposit or board quota.</summary>
     private void PostResponse(WGContract source)
     {
-        if (_proto.Index(source.Prototype).Response is not { } id || !_proto.TryIndex(id, out var template)
+        if (ResponseTo(source) is not { } id || !_proto.TryIndex(id, out var template)
             || template.Objective is not WGContractResponse
             || !ContractorHomes().TryGetValue(template.Contractor, out var home))
             return;
@@ -48,6 +76,9 @@ public sealed partial class WGContractSystem
             return;
 
         job.Opponent = other.Opponent = null;
+        // With the response over, its target runs from those ships like any other.
+        if (GuardedEncounter(job.Signatures == null ? other : job) is { } guarded)
+            guarded.Guards.Clear();
         if (other.Status == WGContractStatus.Offered)
             _contracts.Remove(other.Id);
         else if (job.Status == WGContractStatus.Completed)
@@ -55,6 +86,10 @@ public sealed partial class WGContractSystem
         else if (job.Signatures != null)
             Void(other, "wg-hollow-cancel");
     }
+
+    /// <summary>The encounter a response to a private job looks after: its target or its freighter.</summary>
+    private WGEncounterComponent? GuardedEncounter(WGContract source) =>
+        CompOrNull<WGEncounterComponent>(source.EncounterEntity ?? source.FreightEncounter);
 
     /// <summary>Never expose the signers or the Grail. Track the hull, wreck or seized cargo.</summary>
     private MapCoordinates? ResponseLocation(WGContract job)
@@ -106,11 +141,18 @@ public sealed partial class WGContractSystem
             return;
         }
 
-        if ((source.EncounterEntity ?? source.FreightEncounter) is { } target && TryComp<WGEncounterComponent>(target, out var encounter)
-            && _crews.CrewMembers(user).Any(member => AttackedTarget(encounter, member)))
+        if (GuardedEncounter(source) is { } encounter)
         {
-            Fail(job, "wg-hollow-friendly-fire");
-            return;
+            var guards = _crews.CrewMembers(user);
+            if (guards.Any(member => AttackedTarget(encounter, member)))
+            {
+                Fail(job, "wg-hollow-friendly-fire");
+                return;
+            }
+
+            // A target that runs from strangers lets its own guards keep up.
+            encounter.Guards.Clear();
+            encounter.Guards.UnionWith(guards);
         }
 
         var bodies = CrewBodies(job);
