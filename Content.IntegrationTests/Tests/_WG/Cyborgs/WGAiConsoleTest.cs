@@ -7,7 +7,6 @@ using Content.Server.Power.Components;
 using Content.Server.Shuttles.Components;
 using Content.Server.Shuttles.Systems;
 using Content.Shared._Mono.Company;
-using Content.Shared._Mono.FireControl;
 using Content.Shared._WG.Cockpit;
 using Content.Shared._WG.Shuttles;
 using Content.Shared.Access.Components;
