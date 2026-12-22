@@ -235,7 +235,7 @@ public sealed class LoadoutCatalog
     /// <summary>A loadout's own description: a locale key, or the text itself in older loadouts.</summary>
     private static string Localized(string text)
     {
-        return Loc.TryGetString(text, out var localized) ? localized : text;
+        return IoCManager.Resolve<ILocalizationManager>().TryGetString(text, out var localized) ? localized : text;
     }
 
     /// <summary>A lock reason can come back empty or as a bare locale key; neither tells the player anything.</summary>

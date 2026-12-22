@@ -25,6 +25,6 @@ public partial class RCDSystem
     {
         return TryComp<WGPipeLayerSwitchComponent>(uid, out var device)
             ? _wgPipeLayers.WgSpawnOnLayer(prototype, coordinates, device.Layer)
-            : Spawn(prototype, coordinates);
+            : SpawnAttachedTo(prototype, coordinates);
     }
 }
