@@ -532,6 +532,7 @@ public sealed partial class WGDrydockConsoleWindow : FancyWindow
         {
             RefitContainer.RemoveAllChildren();
             _refitRows.Clear();
+            _sidePickers.Clear();
             foreach (var entry in state.Upgrades)
             {
                 var row = BuildRefitRow(entry);
@@ -543,7 +544,7 @@ public sealed partial class WGDrydockConsoleWindow : FancyWindow
 
         for (var i = 0; i < state.Upgrades.Count; i++)
         {
-            UpdateRefitRow(_refitRows[i], state.Upgrades[i], state, blocked);
+            UpdateRefitRow(_refitRows[i], Sided(state.Upgrades[i], state.Working), state, blocked);
         }
     }
 
@@ -576,9 +577,9 @@ public sealed partial class WGDrydockConsoleWindow : FancyWindow
         var bill = new WGDrydockReadout("drydock-ui-refit-cost") { Visible = false, EmptyText = Loc.GetString("drydock-console-materials-none") };
 
         var id = entry.Id;
-        button.OnPressed += _ => OnUpgradePressed?.Invoke(id);
+        button.OnPressed += _ => OnUpgradePressed?.Invoke(SideOrder(id));
 
-        var root = Column(Row(name, units), Row(pips, button), bill);
+        var root = Column(Row(name, units), BuildSidePicker(id), Row(pips, button), bill);
         root.SeparationOverride = 3;
         return new RefitRow(entry.Id, root, units, pips, button, bill);
     }

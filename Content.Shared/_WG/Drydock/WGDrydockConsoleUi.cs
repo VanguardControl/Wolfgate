@@ -252,6 +252,9 @@ public sealed class WGDrydockUpgradeEntry
 
     /// <summary>Parts the next refit takes from the parts silos in place of materials, by prototype.</summary>
     public Dictionary<string, int> NextParts = new();
+
+    /// <summary>For hull plating, what each side of the ship would come to; empty for other lines.</summary>
+    public List<WGDrydockSideEntry> Sides = new();
 }
 
 /// <summary>One ship module the console fits; its name, description and icon come from its prototype.</summary>

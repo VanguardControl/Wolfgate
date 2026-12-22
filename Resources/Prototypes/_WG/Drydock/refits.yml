@@ -109,6 +109,40 @@
       Plastic: 500
       Glass: 300
 
+# The steps below durasteel, so a hull can be raised one grade at a time. Priced near what a repair charges to rebuild the
+# new wall. A reinforced wall taken down by hand gives back the four plasteel sheets it holds, so a mobile drydock bills
+# those in full; a plastitanium wall gives back only scrap.
+- type: wgShipRefit
+  id: WGRefitReinforced
+  name: wg-drydock-upgrade-reinforced
+  mark: wg-drydock-upgrade-reinforced-mark
+  lamp: wg-drydock-upgrade-reinforced-lamp
+  effect: !type:WGHullPlatingRefit
+    plating:
+      WallSolid: WallReinforced
+      WallSolidRust: WallReinforced
+      WallSolidDiagonal: WallReinforcedDiagonal
+  tiers:
+  - price: 300
+    materials:
+      Plasteel: 400
+
+- type: wgShipRefit
+  id: WGRefitPlastitanium
+  name: wg-drydock-upgrade-plastitanium
+  mark: wg-drydock-upgrade-plastitanium-mark
+  lamp: wg-drydock-upgrade-plastitanium-lamp
+  effect: !type:WGHullPlatingRefit
+    plating:
+      WallReinforced: WallPlastitanium
+      WallReinforcedRust: WallPlastitanium
+      WallReinforcedDiagonal: WallPlastitaniumDiagonal
+  tiers:
+  - price: 900
+    materials:
+      Plasteel: 15
+      Plastitanium: 10
+
 # Durasteel plating: every plastitanium wall replaced in place by its durasteel wall, five thirds as tough. At 1,000 cr a
 # wall, about three quarters of what a hull is worth per wall, plating a whole hull costs most of what the hull did. A
 # mobile drydock bills 15 plasteel and 5 plastitanium units per wall, so plating a Luda (398 walls) takes about 60

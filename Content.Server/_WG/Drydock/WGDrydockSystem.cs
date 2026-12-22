@@ -611,7 +611,11 @@ public sealed partial class WGDrydockSystem : EntitySystem
         };
 
         foreach (var upgrade in state.Upgrades)
+        {
             quote.RefitPrices[upgrade.Id] = _shipServices.Quote(console, viewer, WGShipServiceKind.Drydock, upgrade.NextPrice);
+            foreach (var side in upgrade.Sides)
+                quote.RefitPrices[WGRefitSideOrder.Key(upgrade.Id, side.Side)] = _shipServices.Quote(console, viewer, WGShipServiceKind.Drydock, side.Price);
+        }
 
         foreach (var module in state.Modules)
             quote.ModulePrices[module.Id] = _shipServices.Quote(console, viewer, WGShipServiceKind.Drydock, module.Price);
@@ -663,6 +667,7 @@ public sealed partial class WGDrydockSystem : EntitySystem
         foreach (var u in s.Upgrades)
         {
             parts.Add($"{u.Id}:{u.Name}:{u.Units}:{u.Tier}:{u.MaxTier}:{u.NextTier}:{u.NextPrice}:{DictKey(u.NextMaterials)}:{DictKey(u.NextParts)}");
+            parts.AddRange(u.Sides.Select(side => $"{side.Side}:{side.Walls}:{side.Price}:{DictKey(side.Materials)}"));
         }
 
         parts.Add($"{s.ShipModules}:{string.Join(",", s.FittedModules.Select(m => m ?? "-"))}");
@@ -1117,7 +1122,7 @@ public sealed partial class WGDrydockSystem : EntitySystem
         QueueItems(comp, job, items, maxDuration - deploy);
         foreach (var item in items)
         {
-            if (item.Kind == WGDrydockWorkKind.Upgrade && item.Upgrade is { } refit)
+            if (item.Kind == WGDrydockWorkKind.Upgrade && item.Recorded && item.Upgrade is { } refit)
                 job.Refits[refit] = Math.Max(job.Refits.GetValueOrDefault(refit), item.Tier);
         }
         job.NextSpark = job.WorkStarts;

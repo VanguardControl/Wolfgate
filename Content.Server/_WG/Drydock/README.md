@@ -105,12 +105,20 @@ three times the power, so a fully converted ship hovers on the power it already 
 parts, so it stacks with the thruster line. A single-tier line can name its tier with `mark` (the keys' "to Mk II")
 and `lamp` (the lamp's numeral).
 
-The durasteel plating line is `WGHullPlatingRefit` (`WGHullPlatingRefitSystem`): one tier that replaces every
+Three lines are `WGHullPlatingRefit` (`WGHullPlatingRefitSystem`), each one tier that replaces walls in place: Reinforced
+walls (solid to reinforced, 300 cr a wall), Plastitanium walls (reinforced to plastitanium, 900) and Durasteel plating.
+A plating line can be bought for the whole ship or for its front, back, left or right as seen from the helm
+(`WGRefitSideOrder`, `WGDrydockSystem.Sides.cs`): the hull is cut corner to corner, so each wall is on one side, and a
+side costs what its walls cost. The order travels as a refit id, `<line>@<side>`. A ship doesn't own a plating line
+(`WGShipRefitEffect.Owned`): the line reads the walls as they stand, so sides can be bought one after another and
+repairs never plate a wall on their own.
+
+Durasteel plating replaces every
 plastitanium wall in place with its durasteel wall (ShipArmor module), at 1,000 cr per wall, or 15 plasteel and 5
 plastitanium units per wall at a mobile drydock (about 20 plastitanium sheets for a Luda). It is the only way to get durasteel. Each swap is recorded in the
 ship's repair snapshot, so the ship repair tool and drydock repairs rebuild durasteel, with no refit charge.
 
-A refit buys the next tier any unit falls short of, for every unit of the line, and is recorded once its job finishes
+Any other refit buys the next tier any unit falls short of, for every unit of the line, and is recorded once its job finishes
 with nothing skipped. A repair then brings each owned line back to tier, rebuilt machines included: units the ship paid
 for cost `refitRepairShare` (20%) of their tiers, and units past that coverage, such as machines added later, pay in
 full. Refit costs sit outside the repair cap. The ship repair tool rebuilds machines stock.

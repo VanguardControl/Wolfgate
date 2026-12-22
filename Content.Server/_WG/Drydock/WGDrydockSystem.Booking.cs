@@ -548,6 +548,10 @@ public sealed partial class WGDrydockSystem
         if (WGShipModuleFitting.TryParse(upgrade, out var slot, out var module))
             return BuildModuleWork(ship, comp, slot, module, out items);
 
+        // Hull plating can be ordered for one side of the ship: the line's work, less the walls on the others.
+        if (WGRefitSideOrder.TryParse(upgrade, out var line, out var side))
+            return BuildSideWork(ship, comp, line, side, out items);
+
         return BuildRefitWork(ship, comp, upgrade, out items);
     }
 
