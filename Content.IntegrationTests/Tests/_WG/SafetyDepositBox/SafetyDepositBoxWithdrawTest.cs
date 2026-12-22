@@ -8,6 +8,7 @@ using Content.Server.Database;
 using Content.Server.DeviceNetwork.Systems;
 using Content.Server.GameTicking;
 using Content.Server.Power.Components;
+using Content.Server.Power.EntitySystems;
 using Content.Server.Preferences.Managers;
 using Content.Shared._WG.Liquids;
 using Content.Shared._WG.SafetyDepositBox.Components;
@@ -281,7 +282,8 @@ public sealed class SafetyDepositBoxWithdrawTest
     }
 
     /// <summary>
-    /// A self-charging gun fired late in one round charges in the next: its pause was saved on the old round's clock.
+    /// A self-charging gun fired late in one round charges in the next, though its pause was saved on the old round's
+    /// clock, and firing it there pauses it as usual.
     /// </summary>
     [Test]
     public async Task WithdrawnGunsChargeThemselvesAgain()
@@ -303,6 +305,19 @@ public sealed class SafetyDepositBoxWithdrawTest
         await pair.Server.WaitAssertion(() =>
             Assert.That(entMan.GetComponent<BatteryComponent>(guns[0]).CurrentCharge, Is.GreaterThan(0f),
                 "The withdrawn item is still waiting on the old round's clock."));
+
+        // Firing it starts its own pause, made long enough here to outlast a few battery updates.
+        var charge = 0f;
+        await pair.Server.WaitPost(() =>
+        {
+            entMan.GetComponent<BatterySelfRechargerComponent>(guns[0]).AutoRechargePauseTime = 30f;
+            entMan.System<BatterySystem>().UseCharge(guns[0], 5f);
+            charge = entMan.GetComponent<BatteryComponent>(guns[0]).CurrentCharge;
+        });
+        await pair.RunTicksSync(pair.SecondsToTicks(3));
+        await pair.Server.WaitAssertion(() =>
+            Assert.That(entMan.GetComponent<BatteryComponent>(guns[0]).CurrentCharge, Is.EqualTo(charge),
+                "The withdrawn item charged during the pause after firing."));
 
         await bench.Db.DeleteSafetyDepositBox(boxId);
         await pair.CleanReturnAsync();

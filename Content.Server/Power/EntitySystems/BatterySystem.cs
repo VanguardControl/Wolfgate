@@ -224,7 +224,9 @@ namespace Content.Server.Power.EntitySystems
             if (value < 0)
                 value = batteryself.AutoRechargePauseTime;
 
-            if (Timing.CurTime + TimeSpan.FromSeconds(value) <= batteryself.NextAutoRecharge)
+            // WOLFGATE(SafetyDepositBox): a wait longer than the item's own pause is from an old round's clock, so it is replaced
+            var wait = batteryself.NextAutoRecharge - Timing.CurTime;
+            if (wait >= TimeSpan.FromSeconds(value) && wait <= TimeSpan.FromSeconds(batteryself.AutoRechargePauseTime))
                 return;
 
             SetChargeCooldown(uid, batteryself.AutoRechargePauseTime, batteryself);
