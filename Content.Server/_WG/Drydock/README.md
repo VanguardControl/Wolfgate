@@ -13,12 +13,14 @@ owns, or else the one they are aboard, and its owner holds the voucher when they
 There are two Anvilholds on one map file. The second (`WGDrydockSecond`, Anvilhold Drydock II) sits across the sector from
 the first and has its own dockmaster, Brenna Ironstrike, through the PoiTwins settings. Each yard has its own berths,
 bookings, cranes, silo, trade stock and so prices. A ship holds one booking at a time: booking at one yard drops the booking
-at the other, and a dockmaster names the yard when a ship's berth is at the other one. Vouchers and credit notes work at both.
+at the other. A dockmaster's window shows his own yard's berth and prices, and names the other yard when the ship's booking
+or running job is there. Vouchers and credit notes work at both.
 
 Neither can be damaged, as at Caelestinus (`poi.yml`): `GridGodMode` covers what stands there at round start but not mobs,
 the dockmaster included; `GridRaider` stops doors and vendors being taken apart and doors being hacked; `ProtectedGrid` keeps
 the plating. `WGBlastproofFloors`, which Caelestinus lacks, keeps blasts from breaking floors. Cables can still be cut and
-machines unbolted, so `InitRepairSnapshot` gives the yard a blueprint for ship repair devices. A ship in a berth is its own
+machines unbolted, so `InitRepairSnapshot` gives the yard a blueprint for ship repair devices. A part rebuilt from it is
+protected again (ShipRepair module). A machine unbolted and carried off keeps its protection. A ship in a berth is its own
 grid and is damaged, repaired and refitted as before.
 
 Entry points: `WGDrydockSystem` (berths, quotes, payment; `.Job.cs` for jobs and cranes, `.Booking.cs` for the hail
