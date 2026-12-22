@@ -1,7 +1,14 @@
 using System.Collections.Generic;
+using Content.IntegrationTests.Tests._WG.Performance;
+using Content.Server.Atmos.EntitySystems;
 using Content.Server.Atmos.Piping.Unary.EntitySystems;
+using Content.Server.Lathe;
 using Content.Shared.Atmos;
 using Content.Shared.Atmos.Piping.Unary.Components;
+using Content.Shared.Lathe;
+using Content.Shared.Research.Prototypes;
+using Robust.Shared.GameObjects;
+using Robust.Shared.Maths;
 
 namespace Content.IntegrationTests.Tests._WG.Feedback;
 
@@ -9,6 +16,56 @@ namespace Content.IntegrationTests.Tests._WG.Feedback;
 [TestFixture]
 public sealed class WGFeedbackBatch1222ShipsTest
 {
+    // A lathe with the hyper-convection kit's heat, on a print that outlasts the test.
+    [TestPrototypes]
+    private const string Prototypes = @"
+- type: latheRecipe
+  id: WGFeedback1222Recipe
+  result: CapacitorEconomy1
+  completetime: 600
+
+- type: latheRecipePack
+  id: WGFeedback1222Pack
+  recipes:
+  - WGFeedback1222Recipe
+
+- type: entity
+  id: WGFeedback1222Lathe
+  components:
+  - type: ApcPowerReceiver
+  - type: Lathe
+    staticPacks:
+    - WGFeedback1222Pack
+  - type: LatheHeatProducing
+    temperatureCap: 373.15
+";
+
+    /// <summary>A hyper-convection lathe warms the whole room, not only the tiles beside it (report 2598).</summary>
+    [Test]
+    public async Task HotLatheWarmsTheWholeRoom()
+    {
+        await using var pair = await PoolManager.GetServerClient();
+        var server = pair.Server;
+        var room = await WGAtmosIdleTest.BuildRoom(pair, "WGFeedback1222Lathe");
+
+        await server.WaitAssertion(() =>
+        {
+            var lathes = server.System<LatheSystem>();
+            var lathe = server.EntMan.GetComponent<LatheComponent>(room.Device);
+            Assert.That(lathes.TryAddToQueue(room.Device, server.ProtoMan.Index<LatheRecipePrototype>("WGFeedback1222Recipe"), 1, lathe), Is.True);
+            Assert.That(lathes.TryStartProducing(room.Device, lathe), Is.True, "Precondition: the lathe is printing.");
+        });
+
+        await pair.RunSeconds(60);
+        await server.WaitAssertion(() =>
+        {
+            var corner = server.System<AtmosphereSystem>().GetTileMixture(room.Grid, null, new Vector2i(1, 1))!;
+            Assert.That(corner.Temperature, Is.GreaterThan(Atmospherics.T20C + 5f), "The lathe's heat never reached the corner of the room.");
+        });
+
+        await pair.CleanReturnAsync();
+    }
+
     /// <summary>An upgraded portable scrubber fills to its own limit instead of stopping at a pipe scrubber's (report 2511).</summary>
     [Test]
     public async Task UpgradedScrubberFillsPastThePipeLimit()
