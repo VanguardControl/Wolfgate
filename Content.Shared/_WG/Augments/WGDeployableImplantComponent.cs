@@ -61,7 +61,11 @@ public sealed partial class WGArmLaserComponent : WGDeployableImplantComponent;
 [RegisterComponent]
 public sealed partial class WGGrappleHandComponent : WGDeployableImplantComponent;
 
-public sealed partial class WGToggleDeployableImplantEvent : InstantActionEvent;
+public sealed partial class WGToggleDeployableImplantEvent : InstantActionEvent
+{
+    /// <summary>Set when the implant answered by opening its wheel, which leaves the event unhandled so no delay starts.</summary>
+    public bool WheelOpened;
+}
 
 /// <summary>Raised on the part before its implant folds an item out; cancelling keeps it in.</summary>
 [ByRefEvent]

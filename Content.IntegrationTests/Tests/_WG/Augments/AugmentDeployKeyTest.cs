@@ -2,13 +2,18 @@
 using System.Collections.Generic;
 using System.Linq;
 using Content.Server._WG.Augments;
+using Content.Shared._Goobstation.Autosurgeon;
 using Content.Shared._WG.Augments;
+using Content.Shared.Body.Part;
+using Content.Shared.Body.Systems;
+using Content.Shared.Emp;
 using Content.Shared.Hands.Components;
 using Content.Shared.Hands.EntitySystems;
 using Content.Shared.Humanoid;
 using Content.Shared.Preferences;
 using Content.Shared.Vehicle.Components;
 using Robust.Shared.GameObjects;
+using Robust.Shared.Prototypes;
 
 namespace Content.IntegrationTests.Tests._WG.Augments;
 
@@ -52,9 +57,29 @@ public sealed class AugmentDeployKeyTest
             Assert.That(keys.TryDeploy(mob), Is.False, "It deployed at the wheel.");
             entities.RemoveComponent<RiderComponent>(mob);
 
+            // Locked by an EMP the implant refuses, so the key is left for the hands system.
+            var part = server.System<SharedBodySystem>()
+                .GetBodyChildrenOfType(mob, BodyPartType.Hand, symmetry: BodyPartSymmetry.Left).Single().Id;
+            server.System<SharedEmpSystem>().DoEmpEffects(part, 0f, System.TimeSpan.FromSeconds(30));
+            Assert.That(keys.TryDeploy(mob), Is.False, "A locked implant counted as deployed.");
+            Assert.That(HandAt(HandLocation.Left).HeldEntity, Is.Null);
+            entities.RemoveComponent<EmpDisabledComponent>(part);
+
             Assert.That(keys.TryDeploy(mob));
             Assert.That(HandAt(HandLocation.Left).HeldEntity is { } held
                         && entities.GetComponent<MetaDataComponent>(held).EntityPrototype?.ID == "WGAugmentGrapplingGun");
+
+            // A tool arm folds nothing out by itself; its wheel opening takes the key, and an EMP keeps it shut.
+            hands.TrySetActiveHand(mob, HandAt(HandLocation.Right).Name);
+            Assert.That(server.ProtoMan.Index<EntityPrototype>("WGAutosurgeonRightToolArm")
+                .TryComp<AutoSurgeonComponent>(out var surgeon, server.ResolveDependency<IComponentFactory>()));
+            Assert.That(server.System<AutoSurgeonSystem>().WgApplyUpgrade(mob, surgeon!));
+            Assert.That(keys.TryDeploy(mob), "Opening the wheel didn't count.");
+            Assert.That(HandAt(HandLocation.Right).HeldEntity, Is.Null);
+            var arm = server.System<SharedBodySystem>()
+                .GetBodyChildrenOfType(mob, BodyPartType.Arm, symmetry: BodyPartSymmetry.Right).Single().Id;
+            server.System<SharedEmpSystem>().DoEmpEffects(arm, 0f, System.TimeSpan.FromSeconds(30));
+            Assert.That(keys.TryDeploy(mob), Is.False, "A locked wheel counted as opened.");
         });
         await pair.CleanReturnAsync();
     }

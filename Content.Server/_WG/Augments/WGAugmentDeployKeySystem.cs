@@ -95,7 +95,10 @@ public sealed partial class WGAugmentDeployKeySystem : EntitySystem
         };
     }
 
-    /// <summary>Uses an implant's own action, under the checks a click on it gets.</summary>
+    /// <summary>
+    /// Uses an implant's own action, under the checks a click on it gets. True if that moved its item or opened its
+    /// wheel; false if the implant refused, as one locked by an EMP does.
+    /// </summary>
     private bool TryUse(EntityUid user, EntityUid? action)
     {
         if (action is not { } uid
@@ -106,7 +109,12 @@ public sealed partial class WGAugmentDeployKeySystem : EntitySystem
             || data.CheckCanInteract && !_blocker.CanInteract(user, null))
             return false;
 
+        // The action keeps one event and raises it again on every use.
+        var toggle = data.BaseEvent as WGToggleDeployableImplantEvent;
+        if (toggle != null)
+            toggle.WheelOpened = false;
+
         _actions.PerformAction(user, null, uid, data, data.BaseEvent, _timing.CurTime, false);
-        return true;
+        return data.BaseEvent is { Handled: true } || toggle is { WheelOpened: true };
     }
 }

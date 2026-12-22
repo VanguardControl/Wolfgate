@@ -90,7 +90,7 @@ A tool is spawned as it folds out and deleted as it folds in, so the welder come
 deployable's item or a mantis blade in the active hand folds it back in (`WGAugmentDropRetractSystem`, bound ahead of
 the hands system's drop, through the implant's own retract); anything else drops as usual. The use key with an empty
 active hand folds that arm's implant out (`WGAugmentDeployKeySystem`) for players who turn on "Use key deploys arm
-implants" (`wg.augment.use_key_deploys`, off by default). A mantis blade hits for
+implants" (`wg.augment.use_key_deploys`, off by default); one an EMP has locked leaves the key alone. A mantis blade hits for
 Slash 17 + Piercing 9 at 1.5 a second, and its pair strikes along at two thirds (Goob `Multihit`), so one blade is
 well under an energy sword and a pair a little over it. The
 smartlink (`WGSmartlinkSystem`) is recoil control for a gun held in its hand: the camera kick is cut to about a third,
