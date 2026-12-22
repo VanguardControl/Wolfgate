@@ -2,6 +2,7 @@
 using Content.Server._NF.CryoSleep;
 using Content.Server._NF.Shuttles.Components;
 using Content.Server.Station.Systems;
+using Robust.Shared.Containers;
 using Robust.Shared.GameObjects;
 using Robust.Shared.Map;
 
@@ -48,6 +49,8 @@ public sealed class MindlessCryoJobTest
             held.JobPrototype = Job;
             held.SpawnStation = station;
 
+            var slot = entMan.GetComponent<CryoSleepComponent>(pod).BodyContainer;
+            Assert.That(entMan.System<SharedContainerSystem>().Insert(body, slot), Is.True);
             entMan.System<CryoSleepSystem>().CryoStoreBody(body, pod);
 
             Assert.That(jobs.TryGetJobSlot(station, Job, out var open), Is.True);

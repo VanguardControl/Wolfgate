@@ -68,7 +68,9 @@ does. The job has to be on an anchored station.
   - close the custom job title window
 - [`Content.Server.Database/Model.cs`](../../../Content.Server.Database/Model.cs): custom job title
 - [`Content.Server/_Mono/LoadoutEncryptionKeySlottingSystem.cs`](../../_Mono/LoadoutEncryptionKeySlottingSystem.cs): keys land in a hand when no worn storage takes them (a modsuit on the back)
-- [`Content.Server/_NF/CryoSleep/CryoSleepSystem.cs`](../../_NF/CryoSleep/CryoSleepSystem.cs): a body its player has left gives its job back too
+- [`Content.Server/_NF/CryoSleep/CryoSleepSystem.cs`](../../_NF/CryoSleep/CryoSleepSystem.cs)
+  - a dialog answered after the pod had put the body away
+  - a body its player has left gives its job back too
 - [`Content.Server/_NF/Shipyard/Systems/ShipyardSystem.Consoles.cs`](../../_NF/Shipyard/Systems/ShipyardSystem.Consoles.cs): a company rank or custom title stays on the ID
 - [`Content.Server/Administration/Systems/AdminSystem.cs`](../../Administration/Systems/AdminSystem.cs): real job plus custom title
 - [`Content.Server/Database/ServerDbBase.cs`](../../Database/ServerDbBase.cs)
