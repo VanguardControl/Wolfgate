@@ -2,6 +2,8 @@
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using Content.Server.Projectiles;
+using Content.Shared.Inventory;
 using Content.Shared.Item;
 using Content.Shared.Projectiles;
 using Content.Shared.Research.Prototypes;
@@ -9,6 +11,7 @@ using Content.Shared.Weapons.Hitscan.Components;
 using Content.Shared.Weapons.Ranged.Components;
 using Robust.Shared.EntitySerialization.Systems;
 using Robust.Shared.GameObjects;
+using Robust.Shared.Physics.Components;
 using Robust.Shared.Prototypes;
 
 namespace Content.IntegrationTests.Tests._WG.Weapons;
@@ -107,6 +110,44 @@ public sealed class ArmorPiercingRoundsTest
             });
 
             entMan.DeleteEntity(uid);
+        });
+
+        await pair.CleanReturnAsync();
+    }
+
+    /// <summary>With no armor-piercing rounds left, the light calibers still scratch a Juggernaut, for less than any 7.62.</summary>
+    [Test]
+    public async Task LightRoundsHurtAJuggernautLessThanHeavyOnes()
+    {
+        await using var pair = await PoolManager.GetServerClient();
+        var server = pair.Server;
+        var map = await pair.CreateTestMap();
+        var entMan = server.EntMan;
+        var inventory = entMan.System<InventorySystem>();
+        var projectiles = entMan.System<ProjectileSystem>();
+
+        await server.WaitAssertion(() =>
+        {
+            // A fresh wearer for each round, so no hit adds to another's wounds.
+            float Hit(string round)
+            {
+                var wearer = entMan.SpawnAttachedTo("MobHuman", map.GridCoords);
+                var suit = entMan.SpawnAttachedTo("ClothingOuterHardsuitJuggernaut", map.GridCoords);
+                Assert.That(inventory.TryEquip(wearer, suit, "outerClothing", silent: true, force: true), Is.True);
+
+                var shot = entMan.SpawnAttachedTo(round, map.GridCoords);
+                var dealt = projectiles.ProjectileCollide(
+                    (shot, entMan.GetComponent<ProjectileComponent>(shot), entMan.GetComponent<PhysicsComponent>(shot)), wearer);
+                entMan.DeleteEntity(wearer);
+                return dealt?.GetTotal().Float() ?? 0f;
+            }
+
+            var heavy = new[] { "Bullet762x39mmFMJ", "Bullet762x51mmFMJ", "Bullet762x54mmRFMJ" }.Min(round => Hit(round));
+            Assert.Multiple(() =>
+            {
+                foreach (var round in new[] { "Bullet9x19mmFMJ", "Bullet45_ACPFMJ", "Bullet556x45mmFMJ", "Bullet68x52mmCaseless" })
+                    Assert.That(Hit(round), Is.GreaterThan(0f).And.LessThan(heavy), round);
+            });
         });
 
         await pair.CleanReturnAsync();

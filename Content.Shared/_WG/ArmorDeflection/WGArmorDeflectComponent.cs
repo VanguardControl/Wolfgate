@@ -25,6 +25,14 @@ public sealed partial class WGArmorDeflectComponent : Component
     [DataField]
     public float PenetratingArmorPenetration = 0.3f;
 
+    /// <summary>Projectiles light enough to bounce that graze through instead, for <see cref="GrazingDamage"/> of their damage.</summary>
+    [DataField]
+    public HashSet<EntProtoId> Grazing = new();
+
+    /// <summary>Share of its damage a <see cref="Grazing"/> round keeps, before the suit's armour.</summary>
+    [DataField]
+    public float GrazingDamage = 0.5f;
+
     /// <summary>Spread of the ricochet around the direction the round came from.</summary>
     [DataField]
     public Angle Spread = Angle.FromDegrees(120);
