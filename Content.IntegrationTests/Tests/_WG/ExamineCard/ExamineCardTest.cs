@@ -184,16 +184,6 @@ public sealed class ExamineCardTest
             entMan.EnsureComponent<Content.Shared.SSDIndicator.SSDIndicatorComponent>(mob).IsSSD = false;
             Assert.That(consent.TargetConsents(mob), Is.True, "the owner consents and is present");
             Assert.That(cards.NsfwTextFor(mob, viewer), Is.EqualTo("Private."), "both opted in and present: sent");
-
-            var suit = entMan.SpawnAttachedTo("ClothingUniformJumpsuitColorBlack", map.GridCoords);
-            var inventory = entMan.System<InventorySystem>();
-            Assert.That(inventory.TryEquip(mob, suit, "jumpsuit", silent: true, force: true));
-            Assert.That(cards.NsfwTextFor(mob, viewer), Is.EqualTo("Private."), "clothes don't hide it unless the player asked");
-            entMan.GetComponent<Server._WG.Genitals.NsfwDescriptionComponent>(mob).UndressedOnly = true;
-            Assert.That(cards.NsfwTextFor(mob, viewer), Is.Null, "kept until undressed");
-            Assert.That(cards.NsfwTextFor(mob, mob), Is.Null, "their own card shows what others see");
-            Assert.That(inventory.TryUnequip(mob, "jumpsuit", silent: true, force: true));
-            Assert.That(cards.NsfwTextFor(mob, viewer), Is.EqualTo("Private."), "undressed: sent");
         });
 
         await pair.CleanReturnAsync();

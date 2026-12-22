@@ -2,33 +2,22 @@ using Content.Client._WG.Humanoid;
 
 namespace Content.Client._WG.Genitals.UI;
 
-/// <summary>Under the adult description: when it shows, and the one the character has as a cyborg.</summary>
+/// <summary>Under the adult description: the one the character has as a cyborg.</summary>
 public sealed partial class WolfgateGenitalEditor
 {
     private WolfgateDescriptionWindow? _borgNsfwWindow;
 
     private void InitializeNsfwOptions()
     {
-        NsfwUndressedCheck.OnToggled += args => SetNsfwUndressedOnly(args.Pressed);
         BorgNsfwButton.OnPressed += _ => OpenBorgNsfwWindow();
     }
 
-    /// <summary>Syncs both controls with the anatomy profile.</summary>
+    /// <summary>Syncs the button with the anatomy profile.</summary>
     private void UpdateNsfwOptions()
     {
-        NsfwUndressedCheck.Pressed = _profile.NsfwUndressedOnly;
         BorgNsfwButton.Text = Loc.GetString(_profile.BorgNsfwText.Length == 0
             ? "wg-genitals-borg-nsfw-add"
             : "wg-genitals-borg-nsfw-edit");
-    }
-
-    private void SetNsfwUndressedOnly(bool undressedOnly)
-    {
-        if (undressedOnly == _profile.NsfwUndressedOnly)
-            return;
-
-        _profile = _profile.WithNsfwUndressedOnly(undressedOnly);
-        OnProfileChanged?.Invoke(_profile);
     }
 
     private void OpenBorgNsfwWindow()

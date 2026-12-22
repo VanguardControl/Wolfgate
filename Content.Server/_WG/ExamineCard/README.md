@@ -18,8 +18,8 @@ rust for critical and dark red, tagged DECEASED, for the dead.
 A character with an adult description or an adult headshot (Anatomy tab) shows a heart beside DESCRIPTION, but only
 to an examiner who may read their anatomy (`GenitalConsentSystem.CanExamine`: adult content on for both, adult
 characters, owner present) and only while their face shows (`MayReadNsfw`); the server never sends either otherwise.
-The heart opens them beside the card, the headshot above the text. A character set to "Only show while undressed"
-shows no heart until nothing covers its chest and groin (`GenitalCoverageSystem.IsUndressed`). Being examined tells the character in chat ("X looks you over", or "glances your way" from afar), at most once
+The heart opens them beside the card, the headshot above the text. What the character wears makes no difference, and
+no option should make it (see the Genitals README). Being examined tells the character in chat ("X looks you over", or "glances your way" from afar), at most once
 per examiner every 20 seconds, never for ghosts; `wg.examine_card.notice` turns it off.
 
 A player can set a short RIGHT NOW line on their own character from the Right Now verb (`WGRightNowSystem`): how they look

@@ -51,10 +51,6 @@ public sealed partial class GenitalProfile
     [DataField]
     public string NsfwHeadshotUrl { get; private set; } = string.Empty;
 
-    /// <summary>The adult description and headshot stay hidden until the character is undressed.</summary>
-    [DataField]
-    public bool NsfwUndressedOnly { get; private set; }
-
     /// <summary>What the adult description says while the character plays a cyborg. Empty for none.</summary>
     [DataField]
     public string BorgNsfwText { get; private set; } = string.Empty;
@@ -88,7 +84,6 @@ public sealed partial class GenitalProfile
             Breasts = Breasts?.Clone(),
             NsfwText = NsfwText,
             NsfwHeadshotUrl = NsfwHeadshotUrl,
-            NsfwUndressedOnly = NsfwUndressedOnly,
             BorgNsfwText = BorgNsfwText,
             LoadFailed = LoadFailed,
             LegacyMarkings = LegacyMarkings == null ? null : new List<string>(LegacyMarkings),
@@ -107,7 +102,6 @@ public sealed partial class GenitalProfile
                && LoadFailed == other.LoadFailed
                && NsfwText == other.NsfwText
                && NsfwHeadshotUrl == other.NsfwHeadshotUrl
-               && NsfwUndressedOnly == other.NsfwUndressedOnly
                && BorgNsfwText == other.BorgNsfwText
                && (Penis == null ? other.Penis == null : other.Penis != null && Penis.MemberwiseEquals(other.Penis))
                && (Testicles == null ? other.Testicles == null : other.Testicles != null && Testicles.MemberwiseEquals(other.Testicles))
@@ -181,13 +175,6 @@ public sealed partial class GenitalProfile
         return copy;
     }
 
-    public GenitalProfile WithNsfwUndressedOnly(bool undressedOnly)
-    {
-        var copy = Edit();
-        copy.NsfwUndressedOnly = undressedOnly;
-        return copy;
-    }
-
     public GenitalProfile WithBorgNsfwText(string text)
     {
         var copy = Edit();
@@ -248,7 +235,6 @@ public sealed partial class GenitalProfile
             Breasts = breasts,
             NsfwText = nsfwText,
             NsfwHeadshotUrl = nsfwHeadshotUrl,
-            NsfwUndressedOnly = NsfwUndressedOnly,
             BorgNsfwText = borgNsfwText,
             LoadFailed = LoadFailed,
             LegacyMarkings = legacy,
@@ -269,7 +255,6 @@ public sealed partial class GenitalProfile
             Breasts = Breasts,
             NsfwText = NsfwText,
             NsfwHeadshotUrl = NsfwHeadshotUrl,
-            NsfwUndressedOnly = NsfwUndressedOnly,
             BorgNsfwText = BorgNsfwText,
             LoadFailed = false,
             LegacyMarkings = LegacyMarkings,

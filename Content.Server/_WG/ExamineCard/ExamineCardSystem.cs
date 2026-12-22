@@ -20,7 +20,6 @@ public sealed partial class ExamineCardSystem : SharedExamineCardSystem
     [Dependency] private IChatManager _chat = default!;
     [Dependency] private IGameTiming _timing = default!;
     [Dependency] private GenitalConsentSystem _genitalConsent = default!;
-    [Dependency] private GenitalCoverageSystem _genitalCoverage = default!;
     [Dependency] private Content.Server._WG.Companies.WGCompanySystem _companies = default!;
     [Dependency] private HeadshotSystem _headshot = default!;
     [Dependency] private WGRightNowSystem _rightNow = default!;
@@ -41,7 +40,7 @@ public sealed partial class ExamineCardSystem : SharedExamineCardSystem
             card.RightNow = _rightNow.LineFor(target);
             if (MayReadNsfw(target, examiner))
             {
-                card.NsfwText = CompOrNull<NsfwDescriptionComponent>(target) is { Text.Length: > 0 } nsfw ? nsfw.Text : null;
+                card.NsfwText = CompOrNull<NsfwDescriptionComponent>(target)?.Text;
                 card.NsfwHeadshot = _headshot.ShowNsfw(target, session);
             }
 
@@ -54,20 +53,17 @@ public sealed partial class ExamineCardSystem : SharedExamineCardSystem
 
     /// <summary>
     /// Whether the examiner may see the target's adult description and adult headshot: the anatomy rules apply,
-    /// and like the normal description it needs the face to show. A character may also keep both until undressed, which
-    /// goes for their own card too, so they see what others see.
+    /// and like the normal description it needs the face to show.
     /// </summary>
     public bool MayReadNsfw(EntityUid target, EntityUid examiner)
     {
-        return Identity.Name(target, EntityManager) == Name(target)
-               && _genitalConsent.CanExamine(examiner, target)
-               && (CompOrNull<NsfwDescriptionComponent>(target) is not { UndressedOnly: true } || _genitalCoverage.IsUndressed(target));
+        return Identity.Name(target, EntityManager) == Name(target) && _genitalConsent.CanExamine(examiner, target);
     }
 
     /// <summary>The target's adult description if the examiner may read it, else null.</summary>
     public string? NsfwTextFor(EntityUid target, EntityUid examiner)
     {
-        if (!TryComp<NsfwDescriptionComponent>(target, out var nsfw) || nsfw.Text.Length == 0 || !MayReadNsfw(target, examiner))
+        if (!TryComp<NsfwDescriptionComponent>(target, out var nsfw) || !MayReadNsfw(target, examiner))
             return null;
 
         return nsfw.Text;

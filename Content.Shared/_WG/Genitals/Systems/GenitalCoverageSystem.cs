@@ -86,18 +86,6 @@ public sealed partial class GenitalCoverageSystem : EntitySystem
         return (GetClothingCoverage(wearer, out _, out _) & region) != 0;
     }
 
-    /// <summary>Whether no clothing covers the chest or the groin and no undergarment shows there.</summary>
-    public bool IsUndressed(EntityUid wearer)
-    {
-        if (GetClothingCoverage(wearer, out _, out _) != GenitalRegion.None)
-            return false;
-
-        var flags = CompOrNull<GenitalsComponent>(wearer)?.Undergarments ?? UndergarmentFlags.None;
-        var humanoid = CompOrNull<HumanoidAppearanceComponent>(wearer);
-        return ((flags & UndergarmentFlags.TopRemoved) != 0 || !HasVisibleUndergarment(humanoid, UndergarmentSlot.Top))
-               && ((flags & UndergarmentFlags.BottomRemoved) != 0 || !HasVisibleUndergarment(humanoid, UndergarmentSlot.Bottom));
-    }
-
     /// <summary>Regions one worn item covers. Items without coverage data cover everything.</summary>
     public GenitalRegion GetItemRegions(EntityUid item)
     {
