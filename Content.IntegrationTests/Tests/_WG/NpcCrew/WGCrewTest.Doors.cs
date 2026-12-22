@@ -171,13 +171,20 @@ public sealed partial class WGCrewTest
         var doors = Server.System<SharedDoorSystem>();
         EntityUid uid = default;
         DoorComponent door = default!;
-        await Server.WaitAssertion(() =>
+        await Server.WaitPost(() =>
         {
             uid = SEntMan.SpawnAtPosition(TestDock, new EntityCoordinates(deck, new Vector2(2.5f, 2.5f)));
             door = SEntMan.GetComponent<DoorComponent>(uid);
+        });
+        // Bolts drop only with power, and a new door has none until the power system's next tick.
+        await RunTicks(5);
+        await Server.WaitAssertion(() =>
+        {
             doors.StartOpening(uid, door);
             doors.StartClosing(uid, door);
-            doors.SetBoltsDown((uid, SEntMan.GetComponent<DoorBoltComponent>(uid)), true);
+            var bolts = SEntMan.GetComponent<DoorBoltComponent>(uid);
+            doors.SetBoltsDown((uid, bolts), true);
+            Assert.That(bolts.BoltsDown, Is.True, "The door has power to drop its bolts.");
             Assert.That(door.State, Is.EqualTo(DoorState.Closing));
             Assert.That(SEntMan.GetComponent<PhysicsComponent>(uid).CanCollide, Is.True, "It never opened, so it is solid.");
         });
