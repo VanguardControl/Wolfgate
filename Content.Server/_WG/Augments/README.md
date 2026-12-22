@@ -113,7 +113,8 @@ mirror both (`ThermalPulseTime`, `ThermalTint`) and `WGThermalTintsVisualsSystem
 without that the pulse would never show. They keep eye protection but not flash immunity.
 
 The palm grapple (`WGGrappleHandComponent`) is a deployable grappling gun. The magnetic soles (`WGMagSolesSystem`) are
-magboots in a foot: an action switches them, with the same grip and slowdown.
+magboots in a foot: an action switches them, with the same grip and slowdown. The body has one switch however many feet
+carry a sole (`WGMagSoleFoot`), and keeps it, on or off, until the last of them is gone (`WGMagSoleFootSystem`).
 
 The cybernetic security and diagnostic eyes carry their HUD in `WGHudEyesComponent`: an action (`WGHudEyesSystem`)
 takes the HUD's components off the body and puts them back. It starts on, and comes back on after an EMP.
@@ -299,6 +300,7 @@ scratch, so an unpicked augment comes off it.
 - [`Content.Server/_WG/Augments/WGHoloProjectorSystem.cs`](WGHoloProjectorSystem.cs)
 - [`Content.Server/_WG/Augments/WGHudEyesSystem.cs`](WGHudEyesSystem.cs)
 - [`Content.Server/_WG/Augments/WGIatricMonitorSystem.cs`](WGIatricMonitorSystem.cs)
+- [`Content.Server/_WG/Augments/WGMagSoleFootSystem.cs`](WGMagSoleFootSystem.cs)
 - [`Content.Server/_WG/Augments/WGNutrimentPumpSystem.cs`](WGNutrimentPumpSystem.cs)
 - [`Content.Server/_WG/Augments/WGOpticalCamoSystem.cs`](WGOpticalCamoSystem.cs)
 - [`Content.Server/_WG/Augments/WGReflexBoosterServerSystem.cs`](WGReflexBoosterServerSystem.cs)

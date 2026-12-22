@@ -882,8 +882,8 @@
   - type: AutoSurgeon
     targetBodyPart: Foot
     targetBodyPartSymmetry: Left
-    componentsToUser:
-    - type: WGMagSoles
+    componentsToPart:
+    - type: WGMagSoleFoot
 
 - type: entity
   parent: BaseAutosurgeon
@@ -894,8 +894,8 @@
   - type: AutoSurgeon
     targetBodyPart: Foot
     targetBodyPartSymmetry: Right
-    componentsToUser:
-    - type: WGMagSoles
+    componentsToPart:
+    - type: WGMagSoleFoot
 
 - type: entity
   parent: BaseAutosurgeon
