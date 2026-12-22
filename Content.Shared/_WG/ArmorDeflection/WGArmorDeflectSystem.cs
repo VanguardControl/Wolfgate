@@ -113,7 +113,7 @@ public sealed partial class WGArmorDeflectSystem : EntitySystem
     }
 
     /// <summary>
-    /// Whether a round is light enough to bounce. Armour-piercing rounds never are; soft rounds (hollow points, RIP)
+    /// Whether a round is light enough to bounce. One that pierces armour well never is; soft rounds (hollow points, RIP)
     /// carry negative armour penetration and count for that much less against the plate.
     /// </summary>
     public static bool IsLightRound(WGArmorDeflectComponent armor, ProjectileComponent projectile)

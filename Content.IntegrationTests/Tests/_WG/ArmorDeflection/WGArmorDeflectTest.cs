@@ -11,14 +11,14 @@ using Robust.Shared.Prototypes;
 
 namespace Content.IntegrationTests.Tests._WG.ArmorDeflection;
 
-/// <summary>Checks light rounds ricochet off the Juggernaut while rifles and armour-piercing rounds get through.</summary>
+/// <summary>Checks light rounds ricochet off the Juggernaut while rifles and light rounds that pierce armour get through.</summary>
 [TestFixture]
 public sealed class WGArmorDeflectTest
 {
     private const string Suit = "ClothingOuterHardsuitJuggernaut";
 
     private static readonly string[] Bounces = ["Bullet9x19mmFMJ", "Bullet9x19mmHP", "Bullet9x19mmRIP", "Bullet45_ACPFMJ"];
-    private static readonly string[] Penetrates = ["Bullet9x19mmPlasteelAP", "Bullet762x39mmFMJ", "Bullet762x51mmFMJ", "Bullet127x99mm"];
+    private static readonly string[] Penetrates = ["Bullet46x30mm", "Bullet762x39mmFMJ", "Bullet762x51mmFMJ", "Bullet127x99mm"];
 
     [Test]
     public async Task LightRoundsBounceAndHeavyOnesDoNot()

@@ -7,8 +7,8 @@ hit anyone but them, the original shooter included.
 
 A round qualifies when its Piercing is at or under the threshold (24 by default), after soft rounds (negative armour
 penetration, such as hollow points and RIP) are scaled down by it. Rounds at 0.3 armour penetration or more, and rounds
-that ignore resistances, always get through. At 24, 9mm, .45, 5.7×28 and 5.56 FMJ bounce; 7.62×39 FMJ, 7.62×51,
-.357, .50 BMG and every AP round get through. Hitscan, melee and lasers are unaffected.
+that ignore resistances, always get through. At 24, 9mm, .45 and 5.56 FMJ bounce; 4.6×30,
+5.7×28, 7.62×39 FMJ, 7.62×51, .357 and .50 BMG get through. Hitscan, melee and lasers are unaffected.
 
 A running energy shield (`EnergyShield`) goes first: while the wearer's field would stop a round, the plate leaves it
 to the field, and only turns light rounds once the field is down or switched off. What overflows a field that breaks

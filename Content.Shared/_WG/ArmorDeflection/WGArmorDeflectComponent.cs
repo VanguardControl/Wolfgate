@@ -8,7 +8,7 @@ namespace Content.Shared._WG.ArmorDeflection;
 
 /// <summary>
 /// Worn armour that light rounds ricochet off: a projectile whose damage of one type is at or under the threshold
-/// bounces away unharmed and can hit someone else. Armour-piercing rounds always get through.
+/// bounces away unharmed and can hit someone else. A round that pierces armour well always gets through.
 /// </summary>
 [RegisterComponent, NetworkedComponent]
 public sealed partial class WGArmorDeflectComponent : Component
