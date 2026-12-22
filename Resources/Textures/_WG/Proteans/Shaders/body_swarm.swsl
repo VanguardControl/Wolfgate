@@ -4,6 +4,7 @@
 
 uniform highp float hurt; // 0 whole, 1 about to collapse
 uniform highp float time; // seconds, held still for reduced motion
+uniform highp float glitter; // share of the body sparkling, for a shimmer
 
 highp float hash(highp vec2 p) {
     return fract(sin(dot(mod(p, vec2(289.0)), vec2(12.9898, 78.233))) * 43758.5453);
@@ -11,6 +12,22 @@ highp float hash(highp vec2 p) {
 
 highp float solid(highp vec2 px) {
     return step(0.5, zTexture(UV + px * TEXTURE_PIXEL_SIZE).a);
+}
+
+// The hue of coloured art, such as a marking or a custom body, as a tint. White for grey art.
+highp vec3 hue(highp vec3 c) {
+    highp float top = max(c.r, max(c.g, c.b));
+    highp float spread = top - min(c.r, min(c.g, c.b));
+    return mix(vec3(1.0), c / max(top, 0.01), smoothstep(0.06, 0.25, spread));
+}
+
+highp float sparkle(highp vec2 spot) {
+    return 0.8 * step(1.0 - glitter, hash(spot + floor(time * 8.0)));
+}
+
+// Metal lets no light through, whatever the art under it did.
+highp float opaque(highp float a) {
+    return min(1.0, a * 1.7);
 }
 
 // Six steps of one metal, dark to bright.
@@ -26,6 +43,7 @@ highp vec3 metal(highp float v) {
 highp float slump(highp float x) {
     return floor(max(0.0, sin(x * 1.7 + time * 0.6)) * 3.4 * clamp(hurt * 1.35 - 0.35, 0.0, 1.0) + 0.4);
 }
+
 void fragment() {
     highp vec2 spot = floor(vec2(UV2.x, 1.0 - UV2.y) * 32.0);
     highp vec4 base = zTexture(UV);
@@ -37,10 +55,11 @@ void fragment() {
     highp float now = hash(spot + vec2(beat * 0.37, -beat * 0.61));
     highp float around = solid(vec2(-1.0, 0.0)) + solid(vec2(1.0, 0.0)) + solid(vec2(0.0, -1.0)) + solid(vec2(0.0, 1.0));
 
+    highp vec3 tint = base.a > 0.5 ? hue(shade) : vec3(1.0); // strays have no art of their own
     highp float missing = (around < 3.5 ? 0.22 : 0.015) + hurt * 0.4;
     highp float stray = step(0.5, around) * step(0.86 - hurt * 0.25, now);
-    highp float here = base.a > 0.5 ? step(missing, now) * base.a : stray;
+    highp float here = base.a > 0.5 ? step(missing, now) * opaque(base.a) : stray;
     highp float v = base.a > 0.5 ? 0.14 + 0.42 * light + 0.32 * (grain - 0.35) : 0.5 + 0.4 * now;
 
-    COLOR = zFromSrgb(vec4(metal(v), here)) * vec4(vec3(1.7), 1.0); // the tint only ever darkens
+    COLOR = zFromSrgb(vec4(metal(v + sparkle(spot)) * tint, here)) * vec4(vec3(1.7), 1.0); // the tint only ever darkens
 }

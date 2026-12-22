@@ -119,6 +119,9 @@ rsi('actions.rsi',{k:(v,{}) for k,v in I.items()},own)
 S={}
 S['icon']=(over(seedy(16,17,5.4,7.4)),{}); base=Icon().metal(kern(16,17,5.4,7.4),.2,1); S['seed']=(over(base),{}); gl=Icon(); split(gl,16,17,7.4,(190,190,190)); S['light']=(gl.im(),{})
 rsi('seed.rsi',S,own)
+# The seed's light where it shows through a body: a soft round halo to tint, and the hot middle of it.
+def disc(fn): return Image.fromarray(np.array([[(255,255,255,int(255*min(1,max(0,fn(math.hypot(x-7.5,y-7.5)))))) for x in range(16)] for y in range(16)],np.uint8))
+rsi('light.rsi',{'glow':(disc(lambda d:max(0,1-d/3.4)*.95+max(0,1-d/7.4)*.3),{}),'core':(disc(lambda d:1.15-d/1.7),{})},own,(16,16))
 def fig(level,c=ACC):
     a=body(16,2,29); ys=np.where(a.any(1))[0]; top=ys[0]+(ys[-1]-ys[0]+1)*(1-level/10); i=Icon(); d=dist(a); i.flat(a,RAMP[0],170); i.flat(a&(d==1),RAMP[2])
     f=a.copy(); f[:int(round(top))]=False

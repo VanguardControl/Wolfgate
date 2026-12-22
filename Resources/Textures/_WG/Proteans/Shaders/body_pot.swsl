@@ -4,6 +4,7 @@
 
 uniform highp float hurt; // 0 whole, 1 about to collapse
 uniform highp float time; // seconds, held still for reduced motion
+uniform highp float glitter; // share of the body sparkling, for a shimmer
 
 highp float hash(highp vec2 p) {
     return fract(sin(dot(mod(p, vec2(289.0)), vec2(12.9898, 78.233))) * 43758.5453);
@@ -11,6 +12,22 @@ highp float hash(highp vec2 p) {
 
 highp float solid(highp vec2 px) {
     return step(0.5, zTexture(UV + px * TEXTURE_PIXEL_SIZE).a);
+}
+
+// The hue of coloured art, such as a marking or a custom body, as a tint. White for grey art.
+highp vec3 hue(highp vec3 c) {
+    highp float top = max(c.r, max(c.g, c.b));
+    highp float spread = top - min(c.r, min(c.g, c.b));
+    return mix(vec3(1.0), c / max(top, 0.01), smoothstep(0.06, 0.25, spread));
+}
+
+highp float sparkle(highp vec2 spot) {
+    return 0.8 * step(1.0 - glitter, hash(spot + floor(time * 8.0)));
+}
+
+// Metal lets no light through, whatever the art under it did.
+highp float opaque(highp float a) {
+    return min(1.0, a * 1.7);
 }
 
 // Six steps of one metal, dark to bright.
@@ -56,5 +73,5 @@ void fragment() {
     highp float inside = solid(vec2(-1.0, run)) * solid(vec2(1.0, run)) * solid(vec2(0.0, run - 1.0)) * solid(vec2(0.0, run + 1.0));
     v = mix(0.05 + 0.24 * (0.5 + 0.5 * sin(spot.x + spot.y + time * 2.0)), v, inside);
 
-    COLOR = zFromSrgb(vec4(metal(v), base.a)) * vec4(vec3(1.7), 1.0); // the tint only ever darkens
+    COLOR = zFromSrgb(vec4(metal(v + sparkle(spot)) * hue(shade), opaque(base.a))) * vec4(vec3(1.7), 1.0); // the tint only ever darkens
 }
