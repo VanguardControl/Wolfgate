@@ -15,6 +15,7 @@ wg-radar-menu-station-option = Keep {$distance} off
 wg-radar-menu-station-started = Autopilot: keeping {$distance} m off {$grid}.
 wg-radar-menu-station-docked = Undock from it before keeping station on it.
 wg-radar-menu-station-lost = Contact lost. No longer keeping station.
+wg-radar-menu-station-unmanned = Nobody aboard. No longer keeping station.
 wg-radar-menu-station-power = The helm is out of action. No longer keeping station.
 wg-radar-menu-station-cancelled = Someone took the controls. No longer keeping station.
 wg-radar-menu-dock-at = Dock at…

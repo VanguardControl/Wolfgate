@@ -20,7 +20,8 @@ use are greyed out.
 
 **Keep station…** offers 30 m to 1 km, measured hull to hull. The ship flies to that distance and follows when the
 target moves, matching its speed and holding the heading it had when asked, and dodges other hulls on the way. It ends
-when the pilot cancels it, sets another destination or takes the controls, when the helm loses power, or when the
+when the pilot cancels it, sets another destination or takes the controls, when the helm loses power, when nobody
+alive has been aboard or at the helm for 2 minutes, or when the
 target leaves the map, the 6 km range or the ship's radar (`WGAutoDockSystem.Station.cs`, checked twice a second on helms
 keeping station only).
 

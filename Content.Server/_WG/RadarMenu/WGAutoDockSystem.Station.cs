@@ -1,4 +1,5 @@
 using System.Numerics;
+using Content.Server._CE.ZLevels.Core;
 using Content.Server._Mono.NPC.HTN;
 using Content.Server.Physics.Controllers;
 using Content.Server.Power.EntitySystems;
@@ -8,10 +9,13 @@ using Content.Shared._Mono.Detection;
 using Content.Shared._Mono.Shuttles;
 using Content.Shared._NF.Shuttles.Events;
 using Content.Shared._WG.RadarMenu;
+using Content.Shared.Mobs;
+using Content.Shared.Mobs.Components;
 using Content.Shared.Shuttles.Components;
 using Robust.Shared.Map;
 using Robust.Shared.Map.Components;
 using Robust.Shared.Physics.Components;
+using Robust.Shared.Player;
 
 namespace Content.Server._WG.RadarMenu;
 
@@ -21,7 +25,9 @@ namespace Content.Server._WG.RadarMenu;
 /// </summary>
 public sealed partial class WGAutoDockSystem
 {
+    [Dependency] private CEZLevelsSystem _zLevels = default!;
     [Dependency] private DetectionSystem _detection = default!;
+    [Dependency] private SharedUserInterfaceSystem _ui = default!;
     [Dependency] private ShuttleSystem _shuttle = default!;
 
     /// <summary>The nearest and farthest a ship keeps station, hull to hull, in metres.</summary>
@@ -36,6 +42,10 @@ public sealed partial class WGAutoDockSystem
     private const float StationDrift = 1f;
 
     private static readonly TimeSpan StationCheckGap = TimeSpan.FromSeconds(0.5);
+
+    /// <summary>How long a ship keeps station with nobody aboard, and how often that is looked at.</summary>
+    public static readonly TimeSpan UnmannedTime = TimeSpan.FromMinutes(2);
+    private static readonly TimeSpan MannedCheckGap = TimeSpan.FromSeconds(10);
 
     private readonly HashSet<EntityUid> _stationDocked = new();
 
@@ -87,6 +97,7 @@ public sealed partial class WGAutoDockSystem
         station.Distance = Math.Clamp(distance, MinStation, MaxStation);
         station.Pilot = pilot;
         station.NextCheck = _timing.CurTime;
+        station.LastManned = station.NextMannedCheck = _timing.CurTime;
         station.ReleaseUntil = flying ? _timing.CurTime + ReleaseWait : null;
         if (!flying)
             SteerStation(console, station, ship);
@@ -123,6 +134,14 @@ public sealed partial class WGAutoDockSystem
         if (!Transform(console).Anchored || !this.IsPowered(console, EntityManager))
             return "wg-radar-menu-station-power";
 
+        if (Unmanned(console, station, ship))
+        {
+            // Left to rest where it is, not adrift at the target's speed.
+            if (TryComp<PhysicsComponent>(ship, out var hull) && TryComp<ShuttleComponent>(ship, out var drive))
+                _shuttle.SetInertiaDampening(ship, hull, drive, Transform(ship), InertiaDampeningMode.Anchor);
+            return "wg-radar-menu-station-unmanned";
+        }
+
         if (station.ReleaseUntil is { } until)
         {
             if (HasComp<ShipSteererComponent>(console) && _timing.CurTime < until)
@@ -148,6 +167,41 @@ public sealed partial class WGAutoDockSystem
         }
 
         return null;
+    }
+
+    /// <summary>Whether nobody alive has been aboard, on another deck, on a ship docked to it or at its helm for a while.</summary>
+    private bool Unmanned(EntityUid console, WGKeepStationComponent station, EntityUid ship)
+    {
+        var now = _timing.CurTime;
+        if (now >= station.NextMannedCheck)
+        {
+            station.NextMannedCheck = now + MannedCheckGap;
+            if (Manned(console, ship))
+                station.LastManned = now;
+        }
+
+        return now - station.LastManned >= UnmannedTime;
+    }
+
+    private bool Manned(EntityUid console, EntityUid ship)
+    {
+        if (_ui.IsUiOpen(console, ShuttleConsoleUiKey.Key))
+            return true;
+
+        _stationDocked.Clear();
+        _shuttle.GetAllDockedShuttlesIgnoringFTLLock(ship, _stationDocked);
+        _stationDocked.Add(ship);
+        if (_zLevels.TryGetGridNetwork(ship, out var decks))
+            _stationDocked.UnionWith(decks.Comp.Grids);
+
+        var players = EntityQueryEnumerator<ActorComponent, MobStateComponent, TransformComponent>();
+        while (players.MoveNext(out _, out _, out var state, out var xform))
+        {
+            if (state.CurrentState != MobState.Dead && xform.GridUid is { } grid && _stationDocked.Contains(grid))
+                return true;
+        }
+
+        return false;
     }
 
     /// <summary>Hands the helm's steering to the station: a band round the target, matched to its speed, clear of other hulls.</summary>

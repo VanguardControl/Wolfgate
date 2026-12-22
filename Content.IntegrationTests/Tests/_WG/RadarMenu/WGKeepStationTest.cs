@@ -67,6 +67,12 @@ public sealed class WGKeepStationTest
                 Assert.That(autopilot.AdvanceStation(console, station), Is.Null, "It keeps following.");
             }
 
+            // With nobody aboard it stops after a while.
+            var manned = station.LastManned;
+            station.LastManned = server.Timing.CurTime - WGAutoDockSystem.UnmannedTime;
+            Assert.That(autopilot.AdvanceStation(console, station), Is.EqualTo("wg-radar-menu-station-unmanned"));
+            station.LastManned = manned;
+
             // A target that goes off the radar can't be tailed.
             entities.System<SharedShuttleSystem>().AddIFFFlag(target.Owner, IFFFlags.Hide);
             Assert.That(autopilot.AdvanceStation(console, station), Is.EqualTo("wg-radar-menu-station-lost"));

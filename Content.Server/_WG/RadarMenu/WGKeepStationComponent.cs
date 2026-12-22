@@ -21,4 +21,11 @@ public sealed partial class WGKeepStationComponent : Component
 
     [ViewVariables]
     public TimeSpan NextCheck;
+
+    /// <summary>When someone alive was last seen aboard, or at the helm from elsewhere, and when to look again.</summary>
+    [ViewVariables]
+    public TimeSpan LastManned;
+
+    [ViewVariables]
+    public TimeSpan NextMannedCheck;
 }
