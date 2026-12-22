@@ -5,7 +5,7 @@ meta:
   forkId: wolfgate-mapping
   forkVersion: 20261124-142757-5bcd597-tm740-b8438d08
   time: 12/15/2026 21:21:36
-  entityCount: 3119
+  entityCount: 3120
 maps: []
 grids:
 - 513
@@ -1527,6 +1527,7 @@ entities:
       - 920
       - 153
       - 1476
+      - 1025
   - uid: 1445
     components:
     - type: Transform
@@ -1576,6 +1577,7 @@ entities:
       - 887
       - 892
       - 893
+      - 1301
   - uid: 1453
     components:
     - type: Transform
@@ -1652,6 +1654,7 @@ entities:
     - type: DeviceList
       devices:
       - 197
+      - 6922
 - proto: AirCanister
   entities:
   - uid: 170
@@ -2081,6 +2084,14 @@ entities:
     - type: DeviceNetwork
       deviceLists:
       - 841
+  - uid: 6922
+    components:
+    - type: Transform
+      parent: 513
+      pos: 31.5,-26.5
+    - type: DeviceNetwork
+      deviceLists:
+      - 2562
 - proto: APCBasic
   entities:
   - uid: 32
@@ -11665,6 +11676,9 @@ entities:
       parent: 513
       rot: 3.141592653589793 rad
       pos: 36.5,-28.5
+    - type: DeviceNetwork
+      deviceLists:
+      - 1442
     - type: AtmosPipeColor
       color: '#0055CCFF'
   - uid: 1054
@@ -12076,6 +12090,9 @@ entities:
     - type: Transform
       parent: 513
       pos: 47.5,19.5
+    - type: DeviceNetwork
+      deviceLists:
+      - 1449
     - type: AtmosPipeLayers
       pipeLayer: Secondary
     - type: AtmosPipeColor
@@ -13458,7 +13475,23 @@ entities:
     - type: Physics
       canCollide: False
     - type: Paper
-      content: "Artifact Gas Management System V6.72.15Please read the full documentation. Your knowledge will be queried for future performance reports.With this system, you will be able to satisfy certain conditions of artifacts with both speed and ease.Step 1: Systems CheckBefore injecting gas into the chamber, check the chamber's scrubbers. The nearby dedicated air alarm will report all details, including temperature, pressure, gas types, and filtration types. Make sure auto mode is disabled. Enter the scrubber tab. Select filtered gases. Deselect all gases. Press copy to all other scrubbers.Step 2: InjectionConnect the gas of your choice to the southern port. Set the pressure of the pump to [DATA MISSING] kPa to trigger the artifact's condition.Step 3: Drainage/RecyclingIn case of a fire or heat buildup, it is preferred to vent the gas using the blast door. The reason is P = mTK/V, but you as a scientist should know this already. Make sure to disconnect your injection canister before draining and to keep the pump online to drain any leftover gas inside the connector port's volume. To recycle your gas, check if the northern purge valve is closed. If yes, proceed with setting the air alarm's scrubbers to filter the gas you injected. Connect your canister to the recycling gas port and fill it back up. Once everything has been drained, disconnect the canister and open the purge valve to get rid of any gas remaining in the port to prevent contamination for the next gas type.Congratulations! You have now done it like a real atmosian. Just make sure to wear protective gear against high explosives. The last guy lost a 2-million-credit augment and kept crying for weeks. We cannot afford psychological care anymore."
+      content: |-
+        Artifact Gas Management System V6.72.15
+
+        Please read the full documentation. Your knowledge will be queried for future performance reports.
+
+        With this system, you will be able to satisfy certain conditions of artifacts with both speed and ease.
+
+        Step 1: Systems Check
+        Before injecting gas into the chamber, check the chamber's scrubbers. The nearby dedicated air alarm will report all details, including temperature, pressure, gas types, and filtration types. Make sure auto mode is disabled. Enter the scrubber tab. Select filtered gases. Deselect all gases. Press copy to all other scrubbers.
+
+        Step 2: Injection
+        Connect the gas of your choice to the southern port. Set the pressure of the pump to [DATA MISSING] kPa to trigger the artifact's condition.
+
+        Step 3: Drainage/Recycling
+        In case of a fire or heat buildup, it is preferred to vent the gas using the blast door. The reason is P = mTK/V, but you as a scientist should know this already. Make sure to disconnect your injection canister before draining and to keep the pump online to drain any leftover gas inside the connector port's volume. To recycle your gas, check if the northern purge valve is closed. If yes, proceed with setting the air alarm's scrubbers to filter the gas you injected. Connect your canister to the recycling gas port and fill it back up. Once everything has been drained, disconnect the canister and open the purge valve to get rid of any gas remaining in the port to prevent contamination for the next gas type.
+
+        Congratulations! You have now done it like a real atmosian. Just make sure to wear protective gear against high explosives. The last guy lost a 2-million-credit augment and kept crying for weeks. We cannot afford psychological care anymore.
 - proto: PaperBin20
   entities:
   - uid: 17

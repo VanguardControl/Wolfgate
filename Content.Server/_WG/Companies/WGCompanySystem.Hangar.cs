@@ -88,7 +88,7 @@ public sealed partial class WGCompanySystem
         if (_prototypes.HasIndex<VesselPrototype>(vessel))
             return vessel;
 
-        var renamed = WGLegacyPrototypeIds.Resolve(WGLegacyPrototypeIds.Vessels, vessel);
+        var renamed = WGLegacyPrototypeIds.Resolve(WGLegacyPrototypeIds.Vessels, WGLegacyPrototypeIds.Prefix(vessel));
         return _prototypes.HasIndex<VesselPrototype>(renamed) ? renamed : vessel;
     }
 

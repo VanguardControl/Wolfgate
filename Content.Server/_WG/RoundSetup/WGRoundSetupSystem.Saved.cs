@@ -61,7 +61,7 @@ public sealed partial class WGRoundSetupSystem
                 result = setups;
                 foreach (var setup in result)
                 {
-                    if (setup.Vessel != null && WGLegacyPrototypeIds.Vessels.TryGetValue(setup.Vessel, out var vessel))
+                    if (setup.Vessel != null && WGLegacyPrototypeIds.Vessels.TryGetValue(WGLegacyPrototypeIds.Prefix(setup.Vessel), out var vessel))
                         setup.Vessel = vessel;
                 }
 
