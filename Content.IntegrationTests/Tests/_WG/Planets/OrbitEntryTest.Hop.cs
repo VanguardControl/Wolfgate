@@ -422,7 +422,13 @@ public sealed partial class OrbitEntryTest
         var site = await BuildSite(pair);
         var centre = Vector2.Zero;
 
-        await server.WaitPost(() => centre = transform.GetWorldPosition(site.Body));
+        await server.WaitPost(() =>
+        {
+            centre = transform.GetWorldPosition(site.Body);
+            // The test map's own grid is adrift at the planet and would be captured too, up to a second after the hull:
+            // still on its hold map when the test takes both maps away.
+            entMan.DeleteEntity(pair.TestMap!.Grid.Owner);
+        });
         await MoveTo(pair, site.Hull, site.SectorMap, centre + new Vector2(150f, 0f));
 
         var hopped = false;
