@@ -8,7 +8,7 @@
   parent: BaseItem
   id: WGDrydockRepairVoucher
   name: drydock repair voucher
-  description: A card good for one full repair of the ship it was issued to at the Anvilhold Drydock. Keep it on you when the cranes start.
+  description: A card good for one full repair of the ship it was issued to at either Anvilhold drydock. Keep it on you when the cranes start.
   components:
   - type: Sprite
     sprite: _Mono/Objects/Misc/lpcnew.rsi

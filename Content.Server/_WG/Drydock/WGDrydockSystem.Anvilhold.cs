@@ -5,7 +5,7 @@ namespace Content.Server._WG.Drydock;
 
 /// <summary>
 /// What Anvilhold would charge, in credits, for the work a mobile drydock offers in materials (#1291): the same repair
-/// and refits priced with an Anvilhold berth console's own settings and the yard's live service price.
+/// and refits priced with a berth console's own settings and live service price at the nearest Anvilhold.
 /// </summary>
 public sealed partial class WGDrydockSystem
 {
@@ -13,7 +13,6 @@ public sealed partial class WGDrydockSystem
     private static readonly TimeSpan AnvilholdQuoteLife = TimeSpan.FromSeconds(10);
 
     private readonly Dictionary<EntityUid, (TimeSpan At, int Work, int Repair, Dictionary<string, int> Refits)> _anvilholdQuotes = new();
-    private EntityUid? _anvilholdConsole;
 
     /// <summary>
     /// Anvilhold's credit price for repairing the ship and for each refit's next tier; zero where there is none. A quote
@@ -27,7 +26,7 @@ public sealed partial class WGDrydockSystem
 
         var repair = 0;
         var refits = new Dictionary<string, int>();
-        if (AnvilholdConsole() is { } anvil)
+        if (AnvilholdConsole(ship) is { } anvil)
         {
             var items = BuildRepairItems(ship, anvil.Comp);
             if (items.Count > 0)
@@ -67,16 +66,17 @@ public sealed partial class WGDrydockSystem
     }
 
     /// <summary>
-    /// A berth console at Anvilhold: one that charges credits, isn't a chop shop's, and stands on the drydock station,
-    /// which is the unbreakable grid.
+    /// A berth console at the Anvilhold nearest a ship: one that charges credits, isn't a chop shop's, and stands on a
+    /// drydock station, which is an unbreakable grid. A yard on another map comes after any on the ship's own.
     /// </summary>
-    private Entity<WGDrydockConsoleComponent>? AnvilholdConsole()
+    private Entity<WGDrydockConsoleComponent>? AnvilholdConsole(EntityUid ship)
     {
-        if (_anvilholdConsole is { } known && !TerminatingOrDeleted(known) && TryComp<WGDrydockConsoleComponent>(known, out var knownComp))
-            return (known, knownComp);
+        Entity<WGDrydockConsoleComponent>? nearest = null;
+        var nearestDistance = float.PositiveInfinity;
+        var at = _transform.GetMapCoordinates(ship);
 
-        _anvilholdConsole = null;
-        var query = EntityQueryEnumerator<WGDrydockConsoleComponent, TransformComponent>();
+        // A yard in stasis is paused, and still has a price.
+        var query = AllEntityQuery<WGDrydockConsoleComponent, TransformComponent>();
         while (query.MoveNext(out var uid, out var comp, out var xform))
         {
             if (HasComp<WGDrydockMaterialPaymentComponent>(uid)
@@ -85,10 +85,15 @@ public sealed partial class WGDrydockSystem
                 || !HasComp<WGDrydockUnbreakableComponent>(grid))
                 continue;
 
-            _anvilholdConsole = uid;
-            return (uid, comp);
+            var yard = _transform.GetMapCoordinates(grid);
+            var distance = yard.MapId == at.MapId ? (yard.Position - at.Position).Length() : float.MaxValue;
+            if (distance >= nearestDistance)
+                continue;
+
+            nearest = (uid, comp);
+            nearestDistance = distance;
         }
 
-        return null;
+        return nearest;
     }
 }

@@ -23,7 +23,7 @@ full state goes to the viewers alone (`WGMarketPrivateStateEvent`, kept by the c
 naming a hidden market go only to those with market access (`WGTradeMarketSystem.Announce`), and a low sale's "best now"
 hint never names one.
 A chute offered something it doesn't buy says so instead of only buzzing.
-`stations.yml` adds the chutes and vendors Monolith's maps lack: chutes at MMC Hokkaido and Anvilhold Drydock, and
+`stations.yml` adds the chutes and vendors Monolith's maps lack: chutes at MMC Hokkaido and both Anvilholds, and
 vendors at TSFMC Halcyon, Zvezda and MMC Hokkaido that sell what their station's chute doesn't buy.
 
 The sector economy (`WGTradeEconomySystem`, `WGTradeMarketSystem.Ledger`, `economy.yml`): each station keeps a ledger, a row per

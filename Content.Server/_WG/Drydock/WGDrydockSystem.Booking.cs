@@ -109,17 +109,26 @@ public sealed partial class WGDrydockSystem
             TryComp<WGDrydockJobComponent>(jobConsole, out var job))
         {
             var minutes = (int) Math.Max(1d, Math.Ceiling((job.EstimatedEnd - _timing.CurTime).TotalMinutes));
-            args.Lines.Add(Loc.GetString("drydock-hail-working", ("berth", BerthLabel(jobConsole, jobComp)), ("minutes", minutes)));
+            args.Lines.Add(Loc.GetString("drydock-hail-working", ("berth", BerthLabelFrom(uid, jobConsole, jobComp)), ("minutes", minutes)));
             return;
         }
 
         if (TryFindBooking(ship, out var bookedConsole) && TryComp<WGDrydockConsoleComponent>(bookedConsole, out var bookedComp))
         {
-            args.Lines.Add(Loc.GetString("drydock-hail-booked", ("berth", BerthLabel(bookedConsole, bookedComp))));
+            args.Lines.Add(Loc.GetString("drydock-hail-booked", ("berth", BerthLabelFrom(uid, bookedConsole, bookedComp))));
             return;
         }
 
         args.Lines.Add(Loc.GetString("drydock-hail-offer"));
+    }
+
+    /// <summary>A berth's label as an operator says it: with the yard's name when the berth is at another yard.</summary>
+    private string BerthLabelFrom(EntityUid op, EntityUid console, WGDrydockConsoleComponent comp)
+    {
+        var label = BerthLabel(console, comp);
+        return Transform(console).GridUid is { } yard && yard != Transform(op).GridUid
+            ? Loc.GetString("drydock-berth-elsewhere", ("berth", label), ("yard", Name(yard)))
+            : label;
     }
 
     /// <summary>Finds the caller's ship: the helm's grid for a relayed window.</summary>
@@ -279,7 +288,7 @@ public sealed partial class WGDrydockSystem
             TryComp<WGDrydockBookingComponent>(bookedConsole, out var booking) &&
             TryComp<WGDrydockConsoleComponent>(bookedConsole, out var bookedComp))
         {
-            state.BookedBerth = BerthLabel(bookedConsole, bookedComp);
+            state.BookedBerth = BerthLabelFrom(op, bookedConsole, bookedComp);
             state.BookingSeconds = (float) Math.Max(0d, (booking.Expires - _timing.CurTime).TotalSeconds);
         }
 
