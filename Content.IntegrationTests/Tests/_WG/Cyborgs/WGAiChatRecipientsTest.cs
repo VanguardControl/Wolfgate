@@ -57,8 +57,8 @@ public sealed class WGAiChatRecipientsTest
     }
 
     /// <summary>
-    /// The drone's shuttle, holding the drone and the AI's hologram, is deleted while the AI controls it. The two can go in
-    /// either order.
+    /// The drone's shuttle, holding the drone and the AI's hologram, is deleted while the AI controls it. The hologram's
+    /// deletion is announced before the drone's mind goes home, or it is gone already.
     /// </summary>
     [TestCase(false)]
     [TestCase(true)]

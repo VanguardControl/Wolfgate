@@ -36,9 +36,10 @@ public abstract partial class SharedAiRemoteControlSystem : EntitySystem
         // WOLFGATE END
 
         if (remoteComp?.AiHolder == null
-            || !_stationAiSystem.TryGetCore(remoteComp.AiHolder.Value, out var stationAiCore)
             // WOLFGATE(Cyborgs): a hologram deleted along with the drone is gone already, and the AI still has to come back
+            // || !_stationAiSystem.TryGetCore(remoteComp.AiHolder.Value, out var stationAiCore)
             // || stationAiCore.Comp?.RemoteEntity == null)
+            || !_stationAiSystem.WGTryGetCore(remoteComp.AiHolder.Value, out var stationAiCore)
             || stationAiCore.Comp == null || stationAiCore.Comp.RemoteEntity == null && !TerminatingOrDeleted(entity))
             return;
 

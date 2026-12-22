@@ -9,6 +9,19 @@ public abstract partial class SharedStationAiSystem
         Dirty(core);
     }
 
+    /// <summary>The core an AI sits in, even while it has no eye; <see cref="TryGetCore"/> only finds one that has.</summary>
+    public bool WGTryGetCore(EntityUid ai, out Entity<StationAiCoreComponent?> core)
+    {
+        core = (EntityUid.Invalid, null);
+        if (!_containers.TryGetContainingContainer((ai, null, null), out var container)
+            || container.ID != StationAiCoreComponent.Container
+            || !TryComp(container.Owner, out StationAiCoreComponent? comp))
+            return false;
+
+        core = (container.Owner, comp);
+        return true;
+    }
+
     /// <summary>Makes the next eye of a core without one the roaming kind, not a hologram.</summary>
     public void WGRoamNext(Entity<StationAiCoreComponent> core)
     {
