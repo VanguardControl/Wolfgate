@@ -117,14 +117,17 @@ keeps the bolas (`CatcherAmmoTest`).
 - [`Content.Server/_WG/Weapons/Ranged/Systems/GunSystem.Prediction.cs`](Ranged/Systems/GunSystem.Prediction.cs)
 - [`Content.Server/_WG/Weapons/Ranged/Systems/GunSystem.WGGunshotAudio.cs`](Ranged/Systems/GunSystem.WGGunshotAudio.cs)
 - [`Content.Server/_WG/Weapons/Ranged/Systems/WGLoaderAutoFeedSystem.cs`](Ranged/Systems/WGLoaderAutoFeedSystem.cs)
+- [`Content.Server/_WG/Weapons/WGLooseShipGunSystem.cs`](WGLooseShipGunSystem.cs)
 
 ### Shared
 
 - [`Content.Shared/_WG/Weapons/Ranged/Components/WGLoaderAutoFeedComponent.cs`](../../../Content.Shared/_WG/Weapons/Ranged/Components/WGLoaderAutoFeedComponent.cs)
 - [`Content.Shared/_WG/Weapons/Ranged/Events/WGAmmoCounterRefreshEvent.cs`](../../../Content.Shared/_WG/Weapons/Ranged/Events/WGAmmoCounterRefreshEvent.cs)
 - [`Content.Shared/_WG/Weapons/Ranged/Events/WGPredictedShotsRefusedEvent.cs`](../../../Content.Shared/_WG/Weapons/Ranged/Events/WGPredictedShotsRefusedEvent.cs)
+- [`Content.Shared/_WG/Weapons/Ranged/Systems/SharedGunSystem.AmmoBox.cs`](../../../Content.Shared/_WG/Weapons/Ranged/Systems/SharedGunSystem.AmmoBox.cs)
 - [`Content.Shared/_WG/Weapons/Ranged/Systems/SharedGunSystem.AmmoRefresh.cs`](../../../Content.Shared/_WG/Weapons/Ranged/Systems/SharedGunSystem.AmmoRefresh.cs)
 - [`Content.Shared/_WG/Weapons/Ranged/Systems/SharedGunSystem.Prediction.cs`](../../../Content.Shared/_WG/Weapons/Ranged/Systems/SharedGunSystem.Prediction.cs)
+- [`Content.Shared/_WG/Weapons/WGShipGunFreedDoAfterEvent.cs`](../../../Content.Shared/_WG/Weapons/WGShipGunFreedDoAfterEvent.cs)
 
 ### Client
 
@@ -135,12 +138,14 @@ keeps the bolas (`CatcherAmmoTest`).
 
 ### Integration tests
 
+- [`Content.IntegrationTests/Tests/_WG/Weapons/AmmoBoxHandlingTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Weapons/AmmoBoxHandlingTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Weapons/AttachmentWieldBonusTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Weapons/AttachmentWieldBonusTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Weapons/CatcherAmmoTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Weapons/CatcherAmmoTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Weapons/EventGridHardpointTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Weapons/EventGridHardpointTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Weapons/GunshotAudioThrottleTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Weapons/GunshotAudioThrottleTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Weapons/HitscanJumpShooterTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Weapons/HitscanJumpShooterTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Weapons/HitscanPointBlankTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Weapons/HitscanPointBlankTest.cs)
+- [`Content.IntegrationTests/Tests/_WG/Weapons/LooseShipGunTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Weapons/LooseShipGunTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Weapons/NpcHitscanTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Weapons/NpcHitscanTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Weapons/ProjectileSweepTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Weapons/ProjectileSweepTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Weapons/RevolverStaleRoundTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Weapons/RevolverStaleRoundTest.cs)
@@ -160,6 +165,10 @@ keeps the bolas (`CatcherAmmoTest`).
 - [`Resources/Prototypes/_WG/Weapons/Loadouts/gun.yml`](../../../Resources/Prototypes/_WG/Weapons/Loadouts/gun.yml)
 - [`Resources/Prototypes/_WG/Weapons/ship_guns.yml`](../../../Resources/Prototypes/_WG/Weapons/ship_guns.yml)
 - [`Resources/Prototypes/_WG/Weapons/SoundCollections/impacts.yml`](../../../Resources/Prototypes/_WG/Weapons/SoundCollections/impacts.yml)
+
+### Localization
+
+- [`Resources/Locale/en-US/_WG/Weapons/loose-ship-gun.ftl`](../../../Resources/Locale/en-US/_WG/Weapons/loose-ship-gun.ftl)
 
 ### Textures
 
@@ -328,6 +337,9 @@ keeps the bolas (`CatcherAmmoTest`).
 - [`Content.Shared/Weapons/Hitscan/Systems/HitscanReflectSystem.cs`](../../../Content.Shared/Weapons/Hitscan/Systems/HitscanReflectSystem.cs): a predicted beam is drawn client-side only; reflections are rolled on the server
 - [`Content.Shared/Weapons/Ranged/Components/GunComponent.cs`](../../../Content.Shared/Weapons/Ranged/Components/GunComponent.cs): predicted recoil
 - [`Content.Shared/Weapons/Ranged/Events/RequestShootEvent.cs`](../../../Content.Shared/Weapons/Ranged/Events/RequestShootEvent.cs): predicted shot effects
+- [`Content.Shared/Weapons/Ranged/Systems/SharedGunSystem.Ballistic.cs`](../../../Content.Shared/Weapons/Ranged/Systems/SharedGunSystem.Ballistic.cs)
+  - a box fills a bandolier
+  - a box's round goes to a free hand
 - [`Content.Shared/Weapons/Ranged/Systems/SharedGunSystem.Battery.cs`](../../../Content.Shared/Weapons/Ranged/Systems/SharedGunSystem.Battery.cs)
   - restore projectile prototypes for client-predicted shots
   - replicate projectile prototypes for client-predicted shots

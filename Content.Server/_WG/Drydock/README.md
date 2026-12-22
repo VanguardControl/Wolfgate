@@ -309,6 +309,7 @@ keeps each ship's quote for 10 s while its damage stays the same. With no Anvilh
 - [`Content.Server/_WG/Drydock/WGDrydockSystem.cs`](WGDrydockSystem.cs)
 - [`Content.Server/_WG/Drydock/WGDrydockSystem.Job.cs`](WGDrydockSystem.Job.cs)
 - [`Content.Server/_WG/Drydock/WGDrydockSystem.Linking.cs`](WGDrydockSystem.Linking.cs)
+- [`Content.Server/_WG/Drydock/WGDrydockSystem.Loose.cs`](WGDrydockSystem.Loose.cs)
 - [`Content.Server/_WG/Drydock/WGDrydockSystem.Materials.cs`](WGDrydockSystem.Materials.cs)
 - [`Content.Server/_WG/Drydock/WGDrydockSystem.Modules.cs`](WGDrydockSystem.Modules.cs)
 - [`Content.Server/_WG/Drydock/WGDrydockSystem.Record.cs`](WGDrydockSystem.Record.cs)

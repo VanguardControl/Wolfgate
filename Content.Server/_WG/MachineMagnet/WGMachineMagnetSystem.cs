@@ -94,7 +94,7 @@ public sealed partial class WGMachineMagnetSystem : EntitySystem
     private bool Scan(Entity<WGMachineMagnetComponent> ent)
     {
         _near.Clear();
-        _lookup.GetEntitiesInRange(ent, ent.Comp.Range, _near, LookupFlags.Dynamic | LookupFlags.Sundries);
+        _lookup.GetEntitiesInRange(ent.Owner, ent.Comp.Range, _near, LookupFlags.Dynamic | LookupFlags.Sundries);
 
         var taken = 0;
         foreach (var item in _near)
