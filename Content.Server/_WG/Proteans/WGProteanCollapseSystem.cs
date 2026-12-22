@@ -1,4 +1,5 @@
 using System.Linq;
+using Content.Server._Corvax.Respawn;
 using Content.Server._WG.MappingMode;
 using Content.Server.Atmos.EntitySystems;
 using Content.Server.Ghost;
@@ -47,6 +48,7 @@ public sealed partial class WGProteanCollapseSystem : EntitySystem
     [Dependency] private GhostSystem _ghost = default!;
     [Dependency] private InventorySystem _inventory = default!;
     [Dependency] private PointLightSystem _lights = default!;
+    [Dependency] private RespawnSystem _respawn = default!;
     [Dependency] private SharedActionsSystem _actions = default!;
     [Dependency] private SharedBodySystem _body = default!;
     [Dependency] private SharedContainerSystem _container = default!;
@@ -72,6 +74,7 @@ public sealed partial class WGProteanCollapseSystem : EntitySystem
         base.Initialize();
 
         SubscribeLocalEvent<WGProteanComponent, MobStateChangedEvent>(OnMobStateChanged);
+        SubscribeLocalEvent<WGProteanComponent, PlayerAttachedEvent>(OnAttached);
         SubscribeLocalEvent<WGProteanDormantComponent, WGProteanLurchActionEvent>(OnLurch);
         SubscribeLocalEvent<WGProteanDormantComponent, ComponentShutdown>(OnDormantShutdown);
         SubscribeLocalEvent<WGProteanSeedComponent, InteractUsingEvent>(OnSeedInteractUsing);
@@ -84,6 +87,13 @@ public sealed partial class WGProteanCollapseSystem : EntitySystem
     {
         if (args.NewMobState is MobState.Critical or MobState.Dead)
             _collapsing.Add(ent);
+    }
+
+    /// <summary>A player who was a ghost when their body stood up is off the respawn wait once they are back in it.</summary>
+    private void OnAttached(Entity<WGProteanComponent> ent, ref PlayerAttachedEvent args)
+    {
+        if (!HasComp<WGProteanDormantComponent>(ent))
+            _respawn.WGStoodUp(ent);
     }
 
     public override void Update(float frameTime)
@@ -202,8 +212,11 @@ public sealed partial class WGProteanCollapseSystem : EntitySystem
         _alerts.ShowAlert(ent, ent.Comp.Alert, level, clock);
     }
 
-    /// <summary>Sheds the Protean's body and leaves it dormant inside its seed, where it stood.</summary>
-    public bool TryCollapse(EntityUid uid)
+    /// <summary>
+    /// Sheds the Protean's body and leaves it dormant inside its seed, where it stood. Its player then waits to respawn
+    /// as after a death, unless it went down by choice (<paramref name="voluntary"/>).
+    /// </summary>
+    public bool TryCollapse(EntityUid uid, bool voluntary = false)
     {
         if (TerminatingOrDeleted(uid)
             || HasComp<WGProteanDormantComponent>(uid)
@@ -251,6 +264,9 @@ public sealed partial class WGProteanCollapseSystem : EntitySystem
             _nanomass.SpillSlurry(coords, nanomass.SlurryPrototype, mass);
 
         EnterSeed((uid, dormant), (battery.Owner, seed));
+        if (!voluntary)
+            _respawn.WGCollapsed(uid);
+
         _popup.PopupEntity(Loc.GetString("wg-protean-collapse-self") + "\n" + WaitLine(), uid, uid, PopupType.LargeCaution);
         ShowWait((uid, dormant));
         return true;
@@ -310,6 +326,7 @@ public sealed partial class WGProteanCollapseSystem : EntitySystem
             _container.Remove(ent.Owner, container, force: true, destination: coords);
         _body.InsertOrgan(root.Entity, seedUid, WGProteanSeedComponent.OrganSlot);
 
+        _respawn.WGStoodUp(ent);
         _status.TrySetStatusEffectDuration(ent, seed.FreshEffect, seed.FreshTime);
         _look.Shimmer(ent.Owner);
         var player = PlayerEntity(ent) ?? ent.Owner;
