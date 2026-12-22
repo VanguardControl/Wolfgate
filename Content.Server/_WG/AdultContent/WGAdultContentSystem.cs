@@ -5,6 +5,8 @@ using Content.Shared._WG.AdultContent;
 using Content.Shared._WG.CCVar;
 using Content.Shared._WG.Genitals.Events;
 using Content.Shared.Inventory;
+using Content.Shared.Mind;
+using Content.Shared.Mind.Components;
 using Content.Shared.Nutrition;
 using Content.Shared.VendingMachines;
 using Robust.Server.GameObjects;
@@ -24,10 +26,14 @@ public sealed partial class WGAdultContentSystem : SharedWGAdultContentSystem
     [Dependency] private IConfigurationManager _cfg = default!;
     [Dependency] private InventorySystem _inventory = default!;
     [Dependency] private IPrototypeManager _proto = default!;
+    [Dependency] private SharedMindSystem _mind = default!;
     [Dependency] private UserInterfaceSystem _ui = default!;
 
     /// <summary>What an adult drink tastes of to someone with Adult content off.</summary>
     private static readonly ProtoId<FlavorPrototype> PlainFlavor = "WGPlainDrink";
+
+    /// <summary>Bodies a mind has just entered. Its player's switch reaches the body after the event.</summary>
+    private readonly HashSet<EntityUid> _entered = new();
 
     public override void Initialize()
     {
@@ -37,8 +43,22 @@ public sealed partial class WGAdultContentSystem : SharedWGAdultContentSystem
         SubscribeLocalEvent<WGAdultContentComponent, BoundUserInterfaceMessageAttempt>(OnUiMessageAttempt);
         SubscribeLocalEvent<AdultViewerChangedEvent>(OnViewerChanged);
         SubscribeLocalEvent<GenitalConsentChangedEvent>(OnConsentChanged);
+        SubscribeLocalEvent<InventoryComponent, MindAddedMessage>(OnMindAdded);
         SubscribeLocalEvent<FlavorProfileModificationEvent>(OnFlavors);
         Subs.CVar(_cfg, WolfgateCVars.AnatomyEnabled, _ => ResendAll());
+    }
+
+    public override void Update(float frameTime)
+    {
+        base.Update(frameTime);
+
+        foreach (var body in _entered)
+        {
+            if (!TerminatingOrDeleted(body))
+                TakeOffRefused(body);
+        }
+
+        _entered.Clear();
     }
 
     /// <summary>
@@ -110,14 +130,32 @@ public sealed partial class WGAdultContentSystem : SharedWGAdultContentSystem
         }
     }
 
-    /// <summary>Adult clothing drops off a body whose Adult content switch is no longer on.</summary>
     private void OnConsentChanged(ref GenitalConsentChangedEvent ev)
     {
-        if (Consent.HasMaster(ev.Body) || !TryComp<InventoryComponent>(ev.Body, out var inventory))
+        TakeOffRefused(ev.Body);
+    }
+
+    /// <summary>Another player may have entered the body, and one with the switch off raises no change to it.</summary>
+    private void OnMindAdded(Entity<InventoryComponent> ent, ref MindAddedMessage args)
+    {
+        _entered.Add(ent);
+    }
+
+    /// <summary>
+    /// Adult clothing drops off a body whose player has the switch off. A body without a player has no switch, so it stays
+    /// on that until someone enters it.
+    /// </summary>
+    private void TakeOffRefused(EntityUid body)
+    {
+        if (Consent.HasMaster(body)
+            || !_mind.TryGetMind(body, out _, out _)
+            || !TryComp<InventoryComponent>(body, out var inventory))
+        {
             return;
+        }
 
         var worn = new List<string>();
-        var slots = _inventory.GetSlotEnumerator((ev.Body, inventory), SlotFlags.WITHOUT_POCKET);
+        var slots = _inventory.GetSlotEnumerator((body, inventory), SlotFlags.WITHOUT_POCKET);
         while (slots.NextItem(out var item, out var slot))
         {
             if (HasComp<WGAdultContentComponent>(item))
@@ -126,7 +164,7 @@ public sealed partial class WGAdultContentSystem : SharedWGAdultContentSystem
 
         foreach (var slot in worn)
         {
-            _inventory.TryUnequip(ev.Body, slot, silent: true, force: true);
+            _inventory.TryUnequip(body, slot, silent: true, force: true);
         }
     }
 
