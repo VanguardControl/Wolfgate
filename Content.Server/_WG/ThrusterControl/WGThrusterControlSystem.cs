@@ -1,4 +1,5 @@
 using System.Linq;
+using System.Numerics;
 using Content.Server._CE.ZLevels.Core;
 using Content.Server._WG.Planets.Flight;
 using Content.Server.Administration.Logs;
@@ -11,6 +12,7 @@ using Content.Shared._WG.ThrusterControl;
 using Content.Shared.Access.Systems;
 using Content.Shared.ActionBlocker;
 using Content.Shared.Database;
+using Content.Shared.DeviceLinking;
 using Content.Shared.Shuttles.Components;
 using Robust.Shared.Timing;
 
@@ -24,6 +26,7 @@ public sealed partial class WGThrusterControlSystem : EntitySystem
     [Dependency] private CEZLevelsSystem _zLevels = default!;
     [Dependency] private IAdminLogManager _adminLog = default!;
     [Dependency] private IGameTiming _timing = default!;
+    [Dependency] private SharedTransformSystem _transform = default!;
     [Dependency] private SharedUserInterfaceSystem _ui = default!;
     [Dependency] private ShuttleConsoleLockSystem _locks = default!;
     [Dependency] private ThrusterSystem _thrusters = default!;
@@ -58,6 +61,14 @@ public sealed partial class WGThrusterControlSystem : EntitySystem
         {
             subs.Event<WGEngineSwitchMessage>(OnSwitch);
         });
+        SubscribeLocalEvent<DeviceLinkSinkComponent, ComponentStartup>(OnSinkStartup);
+    }
+
+    /// <summary>Drops the ports an engine kept in an old save, and with them any link to it.</summary>
+    private void OnSinkStartup(Entity<DeviceLinkSinkComponent> ent, ref ComponentStartup args)
+    {
+        if (HasComp<ThrusterComponent>(ent))
+            RemCompDeferred<DeviceLinkSinkComponent>(ent);
     }
 
     public override void Update(float frameTime)
@@ -101,19 +112,20 @@ public sealed partial class WGThrusterControlSystem : EntitySystem
     /// <summary>The engines a console controls, by bank and then from bow to stern. Empty when it controls no ship.</summary>
     public WGEngineEntry[] GetEngines(EntityUid console)
     {
-        if (FlownConsole(console) is not { } flown)
+        if (FlownConsole(console) is not { } flown || Transform(flown).GridUid is not { } ship)
             return Array.Empty<WGEngineEntry>();
 
         var helm = Transform(flown).LocalPosition;
         var engines = new List<WGEngineEntry>();
         foreach (var (uid, thruster) in Engines(flown))
         {
-            var offset = Transform(uid).LocalPosition - helm;
+            var (position, rotation) = PoseOnShip(uid, ship);
+            var offset = position - helm;
             var paid = thruster.Enabled && TryComp<ApcPowerReceiverComponent>(uid, out var receiver) && receiver.NeedsPower;
             engines.Add(new WGEngineEntry(GetNetEntity(uid),
                 Name(uid),
                 new Vector2i((int) MathF.Round(offset.X), (int) MathF.Round(offset.Y)),
-                Bank(uid, thruster),
+                Bank(rotation, thruster),
                 _thrusters.WgEngineState(uid, thruster),
                 paid ? MathF.Round(thruster.OriginalLoad) : 0f,
                 MathF.Round(thruster.Thrust)));
@@ -129,7 +141,7 @@ public sealed partial class WGThrusterControlSystem : EntitySystem
 
     private void OnSwitch(Entity<ShuttleConsoleComponent> ent, ref WGEngineSwitchMessage args)
     {
-        if (!MayFly(args.Actor, ent) || FlownConsole(ent) is not { } flown || !TakeSwitch(ent))
+        if (!MayFly(args.Actor, ent) || FlownConsole(ent) is not { } flown || Transform(flown).GridUid is not { } ship || !TakeSwitch(ent))
             return;
 
         EntityUid? only = null;
@@ -139,7 +151,7 @@ public sealed partial class WGThrusterControlSystem : EntitySystem
         var switched = 0;
         foreach (var (uid, thruster) in Engines(flown))
         {
-            if (only != null && uid != only || args.Bank is { } bank && Bank(uid, thruster) != bank)
+            if (only != null && uid != only || args.Bank is { } bank && Bank(PoseOnShip(uid, ship).Rotation, thruster) != bank)
                 continue;
 
             if (_thrusters.WgSetThrusterEnabled(uid, args.Enabled, thruster))
@@ -227,10 +239,23 @@ public sealed partial class WGThrusterControlSystem : EntitySystem
         }
     }
 
-    private WGEngineBank Bank(EntityUid uid, ThrusterComponent thruster)
+    /// <summary>Where an engine is and which way it points, seen from the ship; a deck joined to it has a pose of its own.</summary>
+    private (Vector2 Position, Angle Rotation) PoseOnShip(EntityUid uid, EntityUid ship)
+    {
+        var xform = Transform(uid);
+        if (xform.GridUid == ship)
+            return (xform.LocalPosition, xform.LocalRotation);
+
+        // Snapped, so that rounding in a moving ship's pose doesn't change the list each time it is read.
+        var position = Vector2.Transform(_transform.GetWorldPosition(xform), _transform.GetInvWorldMatrix(ship));
+        return (new Vector2(MathF.Round(position.X * 4f) / 4f, MathF.Round(position.Y * 4f) / 4f),
+            _transform.GetWorldRotation(xform) - _transform.GetWorldRotation(ship));
+    }
+
+    private static WGEngineBank Bank(Angle rotation, ThrusterComponent thruster)
     {
         return thruster.Type == ThrusterType.Angular
             ? WGEngineBank.Turn
-            : (WGEngineBank) ((int) Transform(uid).LocalRotation.GetCardinalDir() / 2);
+            : (WGEngineBank) ((int) rotation.GetCardinalDir() / 2);
     }
 }

@@ -50,6 +50,12 @@ public sealed partial class CEZLevelsSystem
         return true;
     }
 
+    /// <summary>Whether the lift that lasts through a climb carries the hull, as <see cref="WgCanLiftoff"/> asks.</summary>
+    public bool WgHasSteadyLift(EntityUid grid)
+    {
+        return WgTryGetLiftRatio(grid, out var ratio) && WgSteadyLiftRatio(grid, ratio) >= WGFullLiftRatio;
+    }
+
     /// <summary>The part of a lift ratio that comes from engines not resting and bursting on an overloaded grid.</summary>
     private float WgSteadyLiftRatio(EntityUid grid, float ratio)
     {

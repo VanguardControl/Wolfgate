@@ -5,7 +5,7 @@ meta:
   forkId: ""
   forkVersion: ""
   time: 09/05/2026 04:59:05
-  entityCount: 842
+  entityCount: 843
 maps: []
 grids:
 - 1
@@ -5711,6 +5711,19 @@ entities:
           - Open
         - - Off
           - Close
+  - uid: 721
+    components:
+    - type: Transform
+      rot: 3.141592653589793 rad
+      pos: -1.5,0.5
+      parent: 1
+    - type: DeviceLinkSource
+      linkedPorts:
+        659:
+        - - On
+          - On
+        - - Off
+          - Off
   - uid: 722
     components:
     - type: Transform

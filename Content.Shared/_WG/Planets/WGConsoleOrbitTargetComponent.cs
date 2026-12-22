@@ -40,6 +40,10 @@ public sealed partial class WGConsoleOrbitTargetComponent : Component
     [DataField, AutoNetworkedField]
     public float LiftRatio;
 
+    /// <summary>True when a grounded hull has full lift without engines that rest and burst on an overloaded grid.</summary>
+    [DataField, AutoNetworkedField]
+    public bool SteadyLift;
+
     /// <summary>Cargo tonnes counted against lift across the hull's rigid set. Zero away from a planet.</summary>
     [DataField, AutoNetworkedField]
     public float CargoLoad;

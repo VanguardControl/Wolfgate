@@ -132,7 +132,7 @@ public sealed class ThrusterControlTest
 
     /// <summary>
     /// A ship saved while engines had ports loads without its links to them, and taking its console apart logs no error,
-    /// whether or not the save kept an engine's link component.
+    /// whether the save kept no link component on an engine, one without ports or one with them.
     /// </summary>
     [Test]
     public async Task AnOldSavesLinksToEnginesAreDropped()
@@ -144,17 +144,25 @@ public sealed class ThrusterControlTest
         var map = await pair.CreateTestMap();
         var file = new ResPath("/thruster control links test.yml");
         var target = MapId.Nullspace;
+        EntityUid copy = default;
 
         await server.WaitAssertion(() =>
         {
             var loader = server.System<MapLoaderSystem>();
             var console = em.SpawnAttachedTo("ComputerShuttle", map.GridCoords);
             var links = em.GetComponent<DeviceLinkSourceComponent>(console).LinkedPorts;
-            foreach (var kept in new[] { false, true })
+            foreach (var ports in new[] { null, Array.Empty<string>(), new[] { "Toggle" } })
             {
                 var engine = em.SpawnAttachedTo("Thruster", map.GridCoords);
-                if (kept)
-                    em.EnsureComponent<DeviceLinkSinkComponent>(engine);
+                if (ports != null)
+                {
+                    var sink = em.EnsureComponent<DeviceLinkSinkComponent>(engine);
+#pragma warning disable RA0002 // What a save from before the ports were removed holds.
+                    foreach (var port in ports)
+                        sink.Ports.Add(port);
+#pragma warning restore RA0002
+                }
+
                 links[engine] = new() { ("device-button-1", "Toggle") };
             }
 
@@ -163,8 +171,13 @@ public sealed class ThrusterControlTest
 
             maps.CreateMap(out target);
             Assert.That(loader.TryLoadGrid(target, file, out var loaded), Is.True);
-            Assert.That(Engines(em, loaded!.Value.Owner), Has.Length.EqualTo(2));
-            var copy = FindShuttleConsole(em, loaded.Value.Owner);
+            Assert.That(Engines(em, loaded!.Value.Owner), Has.Length.EqualTo(3));
+            copy = FindShuttleConsole(em, loaded.Value.Owner);
+        });
+        await server.WaitRunTicks(2);
+
+        await server.WaitAssertion(() =>
+        {
             Assert.That(em.GetComponent<DeviceLinkSourceComponent>(copy).LinkedPorts, Is.Empty, "The console kept a link to an engine.");
 
             // The pair fails the test on any error logged here.

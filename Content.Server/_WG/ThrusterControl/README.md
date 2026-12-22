@@ -21,7 +21,7 @@ start, which switches every engine off. The setting is saved with the ship. An e
 idle draw, so on load it takes its real draw from its prototype.
 
 An engine has no device ports, so buttons, timers, gates and the console's own port buttons can't be linked to one. A
-ship saved with such a link loses it on load, with a warning in the log.
+ship saved with such a link loses it on load.
 
 A crew with no working console builds or repairs one; new engines come up switched on. If engines drain the grid so far
 that the console goes dark, unanchoring them or cutting their cable stops them.

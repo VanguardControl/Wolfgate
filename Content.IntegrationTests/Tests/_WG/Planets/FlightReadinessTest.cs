@@ -85,6 +85,7 @@ public sealed class FlightReadinessTest
             {
                 Assert.That(lifting, Is.True, "The held ascend key did not lift off a hull with full lift.");
                 Assert.That(readout.LiftRatio, Is.GreaterThanOrEqualTo(1f));
+                Assert.That(readout.SteadyLift, Is.True, "The console must show a ship that can lift off as ready.");
                 Assert.That(readout.ConvertAdvice + readout.AddAdvice, Is.Zero, "A hull with full lift was given advice.");
             }
         });

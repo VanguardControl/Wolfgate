@@ -273,7 +273,7 @@ public sealed partial class WGOrbitButton : BoxContainer
     /// <summary>Landed or lifting: the ready verdict, the liftoff button and the checklist with any hold.</summary>
     private void UpdateGrounded(WGConsoleOrbitTargetComponent target)
     {
-        var ready = !target.Busy && target.Hold == null && CanFly(target);
+        var ready = !target.Busy && target.Hold == null && target.SteadyLift;
 
         Show(_liftoffButton);
         _liftoffButton.Disabled = target.Busy || !target.LiftoffActive && !ready;

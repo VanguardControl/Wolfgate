@@ -195,6 +195,7 @@ public sealed class LiftoffPowerTest
                     return;
 
                 Assert.That(zLevels.WgCanLiftoff(ship.Hull, out var reason), Is.True, $"Liftoff was refused: {reason}");
+                Assert.That(zLevels.WgHasSteadyLift(ship.Hull), Is.True);
 
                 // In a burst an overloaded grid's engines give full lift, but they stop again before the hull is up.
                 foreach (var engine in ship.Engines)
@@ -203,6 +204,7 @@ public sealed class LiftoffPowerTest
                 }
 
                 Assert.That(zLevels.WgCanLiftoff(ship.Hull, out _), Is.False, "Liftoff counted engines that are about to rest.");
+                Assert.That(zLevels.WgHasSteadyLift(ship.Hull), Is.False, "The console would show a liftoff that is refused as ready.");
             });
 
             if (fromOrbit)
