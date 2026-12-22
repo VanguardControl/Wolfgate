@@ -24,7 +24,7 @@ public sealed class WGHeldInputReleaseTest
 
         await server.WaitPost(() =>
         {
-            var body = server.EntMan.SpawnEntity(null, map.GridCoords);
+            var body = server.EntMan.SpawnAttachedTo(null, map.GridCoords);
             pilot = server.EntMan.EnsureComponent<PilotComponent>(body);
             mover = server.EntMan.EnsureComponent<InputMoverComponent>(body);
             server.PlayerMan.SetAttachedEntity(pair.Player!, body);

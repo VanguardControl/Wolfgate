@@ -46,7 +46,6 @@ public sealed class ChatTextSizeTest
             {
                 cfg.SetCVar(ChatTextSizeCVars.Size, 0);
                 chat.Orphan();
-                chat.Dispose();
             }
 
             long?[] Scaled(int size)
@@ -99,7 +98,6 @@ public sealed class ChatTextSizeTest
                 cfg.SetCVar(ChatTextSizeCVars.Size, 0);
                 cfg.SetCVar(ChatTextSizeCVars.LineSpacing, 0);
                 chat.Orphan();
-                chat.Dispose();
             }
         });
 

@@ -24,7 +24,7 @@ public sealed class BarricadeDrawDepthTest
 
         await client.WaitAssertion(() =>
         {
-            var barricade = em.SpawnEntity("CMBarricadeMetalDoor", MapCoordinates.Nullspace);
+            var barricade = em.Spawn("CMBarricadeMetalDoor", MapCoordinates.Nullspace);
             client.System<SharedTransformSystem>().SetLocalRotation(barricade, Angle.Zero);
             var door = em.GetComponent<DoorComponent>(barricade);
             var sprite = em.GetComponent<SpriteComponent>(barricade);
