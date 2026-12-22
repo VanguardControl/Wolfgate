@@ -20,7 +20,8 @@ the clock, where to go and coordinates, history and standing, in two layers (a l
 page with Accept or Abandon). An offer taken from the PDA hands its cargo out at a board that posts it: the nearest one
 on the station the taker stands on, else the one nearest the middle of its station (Central's plaza, not a dock arm).
 Accepting names the station the cargo was left at, which way it lies and its coordinates; the app page and the waypoint
-point at it until it is picked up. The board and app list planetside work under Planetary as well as its own category.
+point at it until it is picked up. The board and app list planetside work under Planetary as well as its own category. The search box finds
+contracts by title or contractor in both.
 
 Entry points: `WGContractSystem` (offers, accepting, payouts; partials for objectives, stations, crews, standing
 persistence, markers and UI), `WGContractPrototype`, `WGContractorPrototype` and `WGContractFactionPrototype`
@@ -35,7 +36,7 @@ The board window opens on a sector chart: Kyphrus, its worlds, the Lattice bands
 each offer drawn where its work is (a circle posted with it, a route, or a world). Its rail filters offers by group,
 career (`wgContractCareer` in `careers.yml`, a line of work grouping contract categories, plus Other for odd jobs and
 story chapters), band, tier and contractor, and its No ship needed switch shows only work done on foot. The Contracts
-app has the same career chips and switch (`WGContractFilters`, shared by both for the session, as is the search box by title and contractor). Each tier button's
+app has the same career chips and switch (`WGContractFilters`, shared by both for the session). Each tier button's
 tooltip names the least standing rank that takes it, from the standing table.
 
 Depth inside a contract (`WGContractSystem.Depth.cs`, `WGContractSystem.Stages.cs`): a template may list `bonuses`

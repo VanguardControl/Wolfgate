@@ -11,8 +11,7 @@ body** to turn the species artwork into editable parts. Hair, facial hair and un
 
 - The **layer list** on the left is the body's parts as a tree, what is attached to what indented under it, with the
   markings under that. Dragging a part onto another attaches it there; between two it moves it. The canvas draws
-  the same attachments as lines while a part is being drawn or moved. **Merge down** draws a decoration into the part it
-  is attached to, or a marking into the one before it with the same placement, and takes it off the list as one step.
+  the same attachments as lines while a part is being drawn or moved.
 - The **canvas** has five modes: Draw, Arrange (move the art, in every facing and with what hangs from it unless
   turned off), Clothing (what each limb is dressed as,
   in all garments or one by one), Anchors (drag, turn, flip or hide hats, hair, bags, held items, mounted gear and anatomy, on the standing body or in a frame, and size all but hair and anatomy as the body stands) and Frame (where a human's square sits on a 64
@@ -23,6 +22,8 @@ body** to turn the species artwork into editable parts. Hair, facial hair and un
 - **Anatomy** is listed among the anchors only for the organs the character has and only while the player is shown
   anatomy at all. It starts where the game puts it; **On** says the part, **View** the side of the art that shows in the
   facing, **Draw** what it is in front of, and **Automatic position** goes back.
+- **Merge down**, under the layer list, draws a decoration into the part it is attached to, or a marking into the one
+  before it with the same placement, and takes it off the list as one step.
 - The **inspector** says what the picked layer is: a part's kind, whether it holds items or carries the body, its color
   (as drawn, the skin's, the eyes' or a custom one, so that art drawn in gray can be shared and colored), its gear mount, and under Advanced where it draws; a marking's placement, frames and **Opacity**, which fades all of it at once as one
   step. A part has the same Opacity, which also fades the frames that draw it again, so a species marking added as
@@ -109,6 +110,7 @@ or marking at a time with the pauses the server asks for, and what was drawn on 
 
 ### Unit tests
 
+- [`Content.Tests/_WG/CharacterStudio/StudioBodyMergeTest.cs`](../../../Content.Tests/_WG/CharacterStudio/StudioBodyMergeTest.cs)
 - [`Content.Tests/_WG/CharacterStudio/StudioBodyTest.cs`](../../../Content.Tests/_WG/CharacterStudio/StudioBodyTest.cs)
 - [`Content.Tests/_WG/CharacterStudio/StudioDocumentTest.cs`](../../../Content.Tests/_WG/CharacterStudio/StudioDocumentTest.cs)
 
