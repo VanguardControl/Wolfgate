@@ -303,6 +303,13 @@ public sealed partial class TraderUsedShipsSystem : EntitySystem
             return;
         }
 
+        if (listing.DesignId is { } hull
+            && EntityManager.System<Content.Server._WG.Contracts.WGContractSystem>().HullLocked(args.Actor, hull.Id) is { } reason)
+        {
+            _trader.SayAndShow(traderEnt, reason);
+            return;
+        }
+
         // The hull's YAML is parsed off the main thread first, and the purchase runs again from the top once it is.
         if (WGDeferBuy(ent, traderEnt, args, listing))
             return;
@@ -398,6 +405,8 @@ public sealed partial class TraderUsedShipsSystem : EntitySystem
         if (!_shipyard.TryAssignDeed(shuttle, idCard, buyer, _market.GetDesign(listing), listing.ShipName))
             return false;
         EntityManager.System<Content.Server._WG.Companies.WGCompanySystem>().MarkBoughtShip(shuttle, idCard);
+        // The lot sells far under list, so a chop shop goes by what was paid here.
+        EnsureComp<Content.Server._WG.Drydock.WGChopShareComponent>(shuttle).LotPrice = listing.Price;
         return true;
     }
 

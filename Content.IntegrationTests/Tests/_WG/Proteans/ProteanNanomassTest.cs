@@ -48,7 +48,7 @@ public sealed class ProteanNanomassTest
         EntityUid mob = default;
         await server.WaitPost(() =>
         {
-            mob = entities.SpawnEntity(Protean, map.GridCoords);
+            mob = entities.SpawnAttachedTo(Protean, map.GridCoords);
             // The test map has no air; vacuum damage would shed mass as slurry.
             entities.System<SharedGodmodeSystem>().EnableGodmode(mob);
             nanomass.SetMass(mob, 100f);
@@ -103,37 +103,37 @@ public sealed class ProteanNanomassTest
 
         await server.WaitAssertion(() =>
         {
-            var mob = entities.SpawnEntity(Protean, map.GridCoords);
+            var mob = entities.SpawnAttachedTo(Protean, map.GridCoords);
             var ent = (mob, entities.GetComponent<WGNanomassComponent>(mob));
             nanomass.SetMass(mob, 0f);
 
             // Ten steel sheets fill an empty body; from a stack of thirty, twenty are left.
-            var steel = entities.SpawnEntity("SheetSteel", map.GridCoords);
+            var steel = entities.SpawnAttachedTo("SheetSteel", map.GridCoords);
             stacks.SetCount(steel, 30);
             Assert.That(nanomass.TryAbsorb(ent, steel, null), Is.True);
             Assert.That(nanomass.GetMass(mob), Is.EqualTo(100f).Within(0.01f), "ten steel sheets don't fill an empty body");
             Assert.That(stacks.GetCount(steel), Is.EqualTo(20), "the wrong number of sheets was taken");
 
-            var more = entities.SpawnEntity("SheetSteel", map.GridCoords);
+            var more = entities.SpawnAttachedTo("SheetSteel", map.GridCoords);
             Assert.That(nanomass.TryAbsorb(ent, more, null), Is.False, "a full Protean absorbed more");
 
             // Each refusal leaves the item whole.
             nanomass.SetMass(mob, 0f);
-            var mouse = entities.SpawnEntity("MobMouse", map.GridCoords);
-            var card = entities.SpawnEntity("PassengerIDCard", map.GridCoords);
-            var paid = entities.SpawnEntity("SheetSteel", map.GridCoords);
+            var mouse = entities.SpawnAttachedTo("MobMouse", map.GridCoords);
+            var card = entities.SpawnAttachedTo("PassengerIDCard", map.GridCoords);
+            var paid = entities.SpawnAttachedTo("SheetSteel", map.GridCoords);
             entities.AddComponent<WGAugmentPaidComponent>(paid);
-            var box = entities.SpawnEntity("ToolboxMechanical", map.GridCoords);
-            var inside = entities.SpawnEntity("SheetSteel", map.GridCoords);
+            var box = entities.SpawnAttachedTo("ToolboxMechanical", map.GridCoords);
+            var inside = entities.SpawnAttachedTo("SheetSteel", map.GridCoords);
             Assert.That(entities.System<SharedStorageSystem>().Insert(box, inside, out _, playSound: false), Is.True,
                 "the toolbox would not take a sheet");
 
             // Modules and platings are made of steel and glass, so only the refusal keeps them whole.
-            var module = entities.SpawnEntity("ModsuitModuleFlashlight", map.GridCoords);
-            var plating = entities.SpawnEntity("ModsuitPlatingExternal", map.GridCoords);
-            var anchored = entities.SpawnEntity("SheetSteel", map.GridCoords);
+            var module = entities.SpawnAttachedTo("ModsuitModuleFlashlight", map.GridCoords);
+            var plating = entities.SpawnAttachedTo("ModsuitPlatingExternal", map.GridCoords);
+            var anchored = entities.SpawnAttachedTo("SheetSteel", map.GridCoords);
             Assert.That(entities.System<SharedTransformSystem>().AnchorEntity(anchored), Is.True, "the sheet would not anchor");
-            var fixedSheet = entities.SpawnEntity("SheetSteel", map.GridCoords);
+            var fixedSheet = entities.SpawnAttachedTo("SheetSteel", map.GridCoords);
             entities.System<SharedPhysicsSystem>().SetBodyType(fixedSheet, BodyType.Static);
 
             foreach (var refused in new[] { mouse, card, paid, box, module, plating, anchored, fixedSheet })
@@ -164,9 +164,9 @@ public sealed class ProteanNanomassTest
 
         await server.WaitAssertion(() =>
         {
-            var mob = entities.SpawnEntity(Protean, map.GridCoords);
+            var mob = entities.SpawnAttachedTo(Protean, map.GridCoords);
             var ent = (mob, entities.GetComponent<WGNanomassComponent>(mob));
-            var feeder = entities.SpawnEntity("MobHuman", map.GridCoords);
+            var feeder = entities.SpawnAttachedTo("MobHuman", map.GridCoords);
             nanomass.SetMass(mob, 100f);
 
             // Damage sheds 0.3 mass a point as slurry, and walking it back returns it.
@@ -182,14 +182,14 @@ public sealed class ProteanNanomassTest
             // Fed by someone else, the Protean banks healing to digest; none of it lands at once.
             nanomass.SetMass(mob, 50f);
             var before = entities.GetComponent<DamageableComponent>(mob).TotalDamage;
-            var sheet = entities.SpawnEntity("SheetSteel", map.GridCoords);
+            var sheet = entities.SpawnAttachedTo("SheetSteel", map.GridCoords);
             Assert.That(nanomass.TryAbsorb(ent, sheet, feeder), Is.True);
             Assert.That(entities.GetComponent<DamageableComponent>(mob).TotalDamage, Is.EqualTo(before), "feeding healed at once");
             Assert.That(ent.Item2.Digesting, Is.EqualTo(20f).Within(0.01f), "feeding banked the wrong healing");
 
             // Plasteel leaves Hardened, which eases the fragility. (The full steel stack above filled the body.)
             nanomass.SetMass(mob, 50f);
-            var plasteel = entities.SpawnEntity("SheetPlasteel", map.GridCoords);
+            var plasteel = entities.SpawnAttachedTo("SheetPlasteel", map.GridCoords);
             Assert.That(nanomass.TryAbsorb(ent, plasteel, null), Is.True);
             Assert.That(status.HasStatusEffect(mob, "WGStatusEffectProteanHardened"), Is.True, "plasteel left no trace");
             var hurt = entities.GetComponent<DamageableComponent>(mob).TotalDamage;
@@ -241,10 +241,10 @@ public sealed class ProteanNanomassTest
             var plating = server.ResolveDependency<ITileDefinitionManager>()["Plating"].TileId;
             for (var x = -1; x <= 2; x++)
                 maps.SetTile(map.Grid.Owner, map.Grid.Comp, new Vector2i(x, 0), new Tile(plating));
-            mob = entities.SpawnEntity(Protean, map.GridCoords.Offset(new Vector2(0.5f, 0.5f)));
-            var feeder = entities.SpawnEntity("MobHuman", map.GridCoords.Offset(new Vector2(1.5f, 0.5f)));
+            mob = entities.SpawnAttachedTo(Protean, map.GridCoords.Offset(new Vector2(0.5f, 0.5f)));
+            var feeder = entities.SpawnAttachedTo("MobHuman", map.GridCoords.Offset(new Vector2(1.5f, 0.5f)));
             entities.System<SharedGodmodeSystem>().EnableGodmode(feeder);
-            sheet = entities.SpawnEntity("SheetSteel1", map.GridCoords);
+            sheet = entities.SpawnAttachedTo("SheetSteel1", map.GridCoords);
             Assert.That(entities.System<SharedHandsSystem>().TryPickupAnyHand(feeder, sheet), Is.True, "the feeder couldn't hold the sheet");
 
             nanomass.SetMass(mob, 50f);
@@ -306,7 +306,7 @@ public sealed class ProteanNanomassTest
             var plating = server.ResolveDependency<ITileDefinitionManager>()["Plating"].TileId;
             for (var x = 0; x <= 3; x++)
                 server.System<SharedMapSystem>().SetTile(map.Grid.Owner, map.Grid.Comp, new Vector2i(x, 0), new Tile(plating));
-            mob = entities.SpawnEntity(Protean, map.GridCoords.Offset(new Vector2(0.5f, 0.5f)));
+            mob = entities.SpawnAttachedTo(Protean, map.GridCoords.Offset(new Vector2(0.5f, 0.5f)));
             comp = entities.GetComponent<WGNanomassComponent>(mob);
             nanomass.SetMass(mob, 100f);
             entities.System<DamageableSystem>().TryChangeDamage(mob, new DamageSpecifier(blunt, 10));
@@ -356,9 +356,9 @@ public sealed class ProteanNanomassTest
         EntityUid slurry = default;
         await server.WaitPost(() =>
         {
-            var human = entities.SpawnEntity("MobHuman", map.GridCoords);
+            var human = entities.SpawnAttachedTo("MobHuman", map.GridCoords);
             entities.System<SharedGodmodeSystem>().EnableGodmode(human);
-            var mop = entities.SpawnEntity("MopItem", map.GridCoords);
+            var mop = entities.SpawnAttachedTo("MopItem", map.GridCoords);
             Assert.That(entities.System<SharedHandsSystem>().TryPickupAnyHand(human, mop), Is.True, "the human couldn't hold the mop");
             slurry = nanomass.SpillSlurry(map.GridCoords, "WGProteanSlurry", 5f);
             entities.System<SharedInteractionSystem>().InteractUsing(human, mop, slurry, map.GridCoords, checkCanInteract: false);
@@ -390,10 +390,10 @@ public sealed class ProteanNanomassTest
         Entity<WGNanomassComponent> ent = default;
         await server.WaitPost(() =>
         {
-            mob = entities.SpawnEntity(Protean, map.GridCoords);
+            mob = entities.SpawnAttachedTo(Protean, map.GridCoords);
             ent = (mob, entities.GetComponent<WGNanomassComponent>(mob));
             nanomass.SetMass(mob, 0f);
-            steel = entities.SpawnEntity("SheetSteel", map.GridCoords);
+            steel = entities.SpawnAttachedTo("SheetSteel", map.GridCoords);
             stacks.SetCount(steel, 30);
             Assert.That(nanomass.StartAbsorb(ent, steel, null), Is.True, "absorbing didn't start");
         });
@@ -433,7 +433,7 @@ public sealed class ProteanNanomassTest
 
         await server.WaitAssertion(() =>
         {
-            var mob = server.EntMan.SpawnEntity(Protean, map.GridCoords);
+            var mob = server.EntMan.SpawnAttachedTo(Protean, map.GridCoords);
             var comp = server.EntMan.GetComponent<WGNanomassComponent>(mob);
             nanomass.SetMass(mob, 31f);
             Assert.That(comp.CannotHeal, Is.False);
@@ -461,8 +461,8 @@ public sealed class ProteanNanomassTest
 
         await server.WaitAssertion(() =>
         {
-            var mob = entities.SpawnEntity(Protean, map.GridCoords);
-            var carrier = entities.SpawnEntity("MobHuman", map.GridCoords);
+            var mob = entities.SpawnAttachedTo(Protean, map.GridCoords);
+            var carrier = entities.SpawnAttachedTo("MobHuman", map.GridCoords);
             nanomass.SetMass(mob, 100f);
 
             // CarryingSystem.Carry parents the carried to the carrier; that parenting is set up directly here, clear

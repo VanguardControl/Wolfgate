@@ -162,6 +162,12 @@ public sealed partial class ShipyardSystem : SharedShipyardSystem
 
         var name = vessel.Name;
 
+        // WOLFGATE(Underground) START: Rook requires standing even with a voucher
+        if ((voucher is null || vessel.Group == ShipyardConsoleUiKey.Syndicate)
+            && WgHullLocked(shipyardConsoleUid, player, vessel, component))
+        // WOLFGATE END
+            return; // WOLFGATE(Contracts)
+
         if (vessel.Price <= 0)
             return;
 
@@ -436,7 +442,7 @@ public sealed partial class ShipyardSystem : SharedShipyardSystem
             WGCreateBuyerRecord(shuttleStation.Value, targetId, player);
         // WOLFGATE END
         _records.Synchronize(shuttleStation!.Value);
-        // WOLFGATE(LiveFixes): a market outpost's console sells ships but keeps no records
+        // WOLFGATE(LiveFixes): a ship console can stand on a station that keeps no crew records
         // _records.Synchronize(station);
         if (HasComp<StationRecordsComponent>(station)) _records.Synchronize(station);
 
@@ -587,6 +593,7 @@ public sealed partial class ShipyardSystem : SharedShipyardSystem
             _records.Synchronize(stationUid);
         }
 
+        _wgStasis.Wake(shuttleUid); // WOLFGATE(ColdStorage): the sale prechecks look at the hull's items, which are paused in stasis
         var shuttleName = ToPrettyString(shuttleUid); // Grab the name before it gets 1984'd
 
         // Check for shipyard blacklisting components
@@ -639,6 +646,7 @@ public sealed partial class ShipyardSystem : SharedShipyardSystem
                 bill -= tax;
             }
             bill = int.Max(0, bill);
+            bill = WGLessBroken(shuttleUid, bill); // WOLFGATE(Drydock): less what a chop shop paid for parts of the ship
 
             if (HasComp<IronmanComponent>(args.Actor)) // Mono start - Ironman players cannot access their bank, so they need physical money
             {
@@ -741,7 +749,7 @@ public sealed partial class ShipyardSystem : SharedShipyardSystem
             // sellValue = _wgShipServices.ResaleValue((EntityUid)(deed?.ShuttleUid!), (int)_pricing.AppraiseGrid((EntityUid)(deed?.ShuttleUid!), LacksPreserveOnSaleComp)); // WOLFGATE(ShipCommand): a bargain resells less its discount
             sellValue = _wgShipServices.ResaleValue(deed.ShuttleUid.Value, WGShownAppraisal(deed.ShuttleUid.Value)); // WOLFGATE(ShipCommand): a bargain resells less its discount
             // WOLFGATE END
-            sellValue = CalculateShipResaleValue((uid, component), sellValue);
+            sellValue = WGLessBroken(deed.ShuttleUid.Value, CalculateShipResaleValue((uid, component), sellValue)); // WOLFGATE(Drydock): less what a chop shop paid for parts of the ship
         }
 
         var fullName = deed != null ? GetFullName(deed) : null;
@@ -853,7 +861,7 @@ public sealed partial class ShipyardSystem : SharedShipyardSystem
                 // sellValue = _wgShipServices.ResaleValue(deed.ShuttleUid.Value, (int)_pricing.AppraiseGrid(deed.ShuttleUid.Value, LacksPreserveOnSaleComp)); // WOLFGATE(ShipCommand): a bargain resells less its discount
                 sellValue = _wgShipServices.ResaleValue(deed.ShuttleUid.Value, WGShownAppraisal(deed.ShuttleUid.Value)); // WOLFGATE(ShipCommand): a bargain resells less its discount
                 // WOLFGATE END
-                sellValue = CalculateShipResaleValue((uid, component), sellValue);
+                sellValue = WGLessBroken(deed.ShuttleUid.Value, CalculateShipResaleValue((uid, component), sellValue)); // WOLFGATE(Drydock): less what a chop shop paid for parts of the ship
             }
 
             var cashBalance = 0;
@@ -1293,7 +1301,9 @@ public sealed partial class ShipyardSystem : SharedShipyardSystem
         var shipName = GetFullName(deed);
 
         // Remove the deed component from the ID card
+        var wgUnassigned = new _WG.Shipyard.ShipDeedUnassignedEvent(deed.ShuttleUid.Value, player); // WOLFGATE(RoundSetup): read before the deed goes
         RemComp<ShuttleDeedComponent>(targetId);
+        RaiseLocalEvent(ref wgUnassigned); // WOLFGATE(RoundSetup): a crew lets go of a ship its owner unassigned
 
         // Set the cooldown
         cooldown.NextUnassignTime = currentTime + cooldown.CooldownDuration;
