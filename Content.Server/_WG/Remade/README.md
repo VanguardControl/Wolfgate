@@ -5,6 +5,12 @@ on the faster it climbs towards the Crescendo. On the way it brings whispers, co
 hunts the crew. Names are Wolfgate's own: Marker is Monolith, necromorph is Remade, Unitologist is the Choir, convergence
 is the Crescendo.
 
+**Fighting from a vehicle.** Lock the doors to keep Lurkers and loose Divider limbs outside.
+Slashers tear up wheels and tracks. Two to five Remade in reach slow a vehicle by 15–60% for two
+seconds after a strike. A Brute ram stalls the engine until the driver restarts it. Pukers leave
+corrosive spit that someone outside can wipe away. `WGChassisStrikeSystem` handles their melee hits,
+`WGRamAbility` and `WGVomitAbility` the attacks that can also target occupied hulls.
+
 **What players do.** Wrench a Scion onto HV cable, stand a Tap within 4 m and set the draw. Drag a corpse onto the Tap to
 take 5 off resonance, the only way down. Only Caelestinus Central buys a Scion: it sells only from a pallet on a main
 station, for 5,000,000 plus as much again scaled by resonance (double at the Crescendo). The Lattice's hex field turns
@@ -1321,10 +1327,10 @@ The [Fennec](https://github.com/DS-13-Dev-Team/DS13-1.0/pull/2247) came directly
 
 ### Guidebook
 
-- [`Resources/ServerInfo/_WG/Remade/Guidebook/Ending.xml`](../../../Resources/ServerInfo/_WG/Remade/Guidebook/Ending.xml)
-- [`Resources/ServerInfo/_WG/Remade/Guidebook/Fighting.xml`](../../../Resources/ServerInfo/_WG/Remade/Guidebook/Fighting.xml)
-- [`Resources/ServerInfo/_WG/Remade/Guidebook/Monolith.xml`](../../../Resources/ServerInfo/_WG/Remade/Guidebook/Monolith.xml)
-- [`Resources/ServerInfo/_WG/Remade/Guidebook/Remade.xml`](../../../Resources/ServerInfo/_WG/Remade/Guidebook/Remade.xml)
+- [`Resources/ServerInfo/_WG/Remade/Guidebook/Ending.md`](../../../Resources/ServerInfo/_WG/Remade/Guidebook/Ending.md)
+- [`Resources/ServerInfo/_WG/Remade/Guidebook/Fighting.md`](../../../Resources/ServerInfo/_WG/Remade/Guidebook/Fighting.md)
+- [`Resources/ServerInfo/_WG/Remade/Guidebook/Monolith.md`](../../../Resources/ServerInfo/_WG/Remade/Guidebook/Monolith.md)
+- [`Resources/ServerInfo/_WG/Remade/Guidebook/Remade.md`](../../../Resources/ServerInfo/_WG/Remade/Guidebook/Remade.md)
 
 ### Tools
 
@@ -1346,7 +1352,6 @@ The [Fennec](https://github.com/DS-13-Dev-Team/DS13-1.0/pull/2247) came directly
 - [`Content.Server/Lathe/LatheSystem.cs`](../../Lathe/LatheSystem.cs): lets a print from Monolith-made stock mark its product unsellable
 - [`Content.Server/Materials/MaterialStorageSystem.cs`](../../Materials/MaterialStorageSystem.cs): Monolith-made material stays in the silo, or it would sell as sheets
 - [`Resources/Fonts/_DS13/`](../../../Resources/Fonts/_DS13/): DS13's Shage Marker-script font (CC-BY 3.0, BlueNexus) for the Monolith Tap's glyphs.
-- [`Resources/Prototypes/_NF/Guidebook/nf14.yml`](../../../Resources/Prototypes/_NF/Guidebook/nf14.yml): the Monolith, the Remade and how to end an outbreak
 - [`Resources/Prototypes/Entities/Structures/Machines/lathe.yml`](../../../Resources/Prototypes/Entities/Structures/Machines/lathe.yml): the plasma cutter and the monolith tap flatpack
 
 <!-- WOLFGATE-GENERATED END -->

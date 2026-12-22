@@ -1,5 +1,10 @@
 # Warmth
 
+Wading and diving increase wetness and exchange heat with the surrounding liquid.
+The local temperature readout switches to the bath temperature at half a metre.
+A pressure-protective helmet and outer suit together prevent direct immersion cooling.
+
+
 Tells players how warm they are and gives fires, heaters, coats and shelter a job. Each second `WGWarmthSystem` reads
 every awake body: the air temperature on its own tile, how its body feels (Freezing, Cold, Chilly, Comfortable, Warm,
 Hot, Overheating, from Wolfmed's core temperature against its hypothermia and heat exhaustion lines), how wet it is, and
@@ -92,7 +97,8 @@ unchanged.
 - [`Content.Server/_Mono/Temperature/Systems/EntityRadiusHeaterSystem.cs`](../../_Mono/Temperature/Systems/EntityRadiusHeaterSystem.cs)
   - the activation checks moved into IsActive, which the warmth system shares
   - shared activation check, plus braziers that burn and heaters set to cool
-- [`Content.Server/_Mono/Temperature/Systems/ExchangeHeatOnInteractionSystem.cs`](../../_Mono/Temperature/Systems/ExchangeHeatOnInteractionSystem.cs): a hug never warms either body past its own heat-damage threshold
+  - body heat is a human's 311 K; a cold-blooded species stops at its own, or the fire cooks it
+- [`Content.Server/_Mono/Temperature/Systems/ExchangeHeatOnInteractionSystem.cs`](../../_Mono/Temperature/Systems/ExchangeHeatOnInteractionSystem.cs): a hug never warms either body enough to show an overheating alert
 - [`Resources/Prototypes/_DV/Entities/Mobs/Species/vulpkanin.yml`](../../../Resources/Prototypes/_DV/Entities/Mobs/Species/vulpkanin.yml): fur at 0.1 kept vulpkanin out of cryo-med range; 0.6 still gets them through a blizzard
 - [`Resources/Prototypes/_Nuclear14/Entities/Structures/Decoration/barrels.yml`](../../../Resources/Prototypes/_Nuclear14/Entities/Structures/Decoration/barrels.yml): a burning barrel warms whoever stands by it
 - [`Resources/Prototypes/Entities/Structures/Decoration/bonfire.yml`](../../../Resources/Prototypes/Entities/Structures/Decoration/bonfire.yml): radiant warmth that holds off a blizzard, toward body temperature rather than past it

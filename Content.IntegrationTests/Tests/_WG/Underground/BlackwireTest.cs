@@ -4,6 +4,9 @@ using System.Numerics;
 using System.Threading.Tasks;
 using Content.IntegrationTests.Tests._WG.Contracts;
 using Content.Server._NF.Bank;
+using Content.Server._Mono.MonoCoins;
+using Content.Server._WG.TradeGoods.Components;
+using Content.Shared.Verbs;
 using Content.Server._WG.Bench;
 using Content.Server._WG.Contracts;
 using Content.Server._WG.Traders;
@@ -40,22 +43,42 @@ namespace Content.IntegrationTests.Tests._WG.Underground;
 [TestFixture]
 public sealed class BlackwireTest
 {
-    [TestCase(100000, 0)]
-    [TestCase(250000, 15000)]
-    [TestCase(500000, 40000)]
-    [TestCase(1000000, 90000)]
-    [TestCase(2500000, 315000)]
-    [TestCase(5000000, 690000)]
-    [TestCase(10000000, 1690000)]
-    [TestCase(20000000, 3690000)]
-    [TestCase(int.MaxValue, 429186729)]
-    public void ProgressiveBands(int balance, int exposed)
+    [TestCase(int.MinValue, 0)]
+    [TestCase(100_000, 0)]
+    [TestCase(100_004, 0)]
+    [TestCase(100_005, 1)]
+    [TestCase(250_000, 30_000)]
+    [TestCase(500_000, 80_000)]
+    [TestCase(1_000_000, 180_000)]
+    [TestCase(2_600_000, 500_000)]
+    [TestCase(7_599_999, 1_499_999)]
+    [TestCase(7_600_000, 1_500_000)]
+    [TestCase(10_000_000, 1_980_000)]
+    [TestCase(10_100_000, 2_000_000)]
+    [TestCase(int.MaxValue, 2_000_000)]
+    public void ProtectedBalanceAndCap(int balance, int exposed)
     {
         Assert.That(WGContractSystem.Skimmable(balance), Is.EqualTo(exposed));
     }
 
-    [Test]
-    public async Task CashOutAndRecovery()
+    [TestCase(50_000, 50_004, 0, 0)]
+    [TestCase(50_000, 50_005, 0, 1)]
+    [TestCase(100_000, 1_000_000, 0, 200_000)]
+    [TestCase(100_005, 10_000_000, 5, 1_999_995)]
+    [TestCase(150_000, 10_000_000, 50_000, 1_950_000)]
+    [TestCase(900_000, 100_000, 180_000, 0)]
+    [TestCase(150_000, long.MaxValue, 50_000, 1_950_000)]
+    public void ProtectOnceAcrossBothBalances(int checking, long savings, int bankPart, int savingsPart)
+    {
+        Assert.That(WGContractSystem.SplitHold(checking, savings),
+            Is.EqualTo(new WGContractSystem.WireHold(bankPart, savingsPart)));
+    }
+
+    [TestCase(1_000_000, 0, 180_000, 0)]
+    [TestCase(1, 1_000_000, 0, 180_000)]
+    [TestCase(150_000, 10_000_000, 50_000, 1_950_000)]
+    [TestCase(100_005, 10_000_000, 5, 1_999_995)]
+    public async Task CashOutAndRecovery(int checking, int savings, int bankPart, int savingsPart)
     {
         await using var pair = await PoolManager.GetServerClient(new PoolSettings { Dirty = true });
         var server = pair.Server;
@@ -69,12 +92,21 @@ public sealed class BlackwireTest
         var bench = em.System<WGBenchSystem>();
         var hands = em.System<SharedHandsSystem>();
         var bank = em.System<BankSystem>();
+        var coins = server.ResolveDependency<MonoCoinsManager>();
         var bodies = new EntityUid[sessions.Length];
         var slots = new int[sessions.Length];
         EntityUid central = default, grail = default, board = default, rook = default, thief = default;
         EntityUid token = default, pda = default, tool = default;
         WGContract job = default!;
-        static int StartingBalance(int i) => i == 2 ? 10_000_000 : 1_000_000;
+        int StartingBalance(int i) => i switch
+        {
+            1 => checking,
+            2 => 10_100_000,
+            4 => 150_000,
+            _ => 1_000_000,
+        };
+        long Savings(int i) => coins.GetMonoCoinsBalance(sessions[i].UserId) ?? 0;
+        EntityUid alternate = default, chute = default;
         int Balance(int i) => ((HumanoidCharacterProfile) prefs.GetPreferences(sessions[i].UserId).Characters[slots[i]]).BankBalance;
         int Held(int i) => bank.ViperHold(sessions[i].UserId, slots[i]);
         void Read(int i)
@@ -83,12 +115,12 @@ public sealed class BlackwireTest
             if (i == 1)
             {
                 var who = contracts.HolderOf(thief)!.Value;
-                var chips = em.System<StackSystem>().SpawnMultiple("Telecrystal", 9, at).Single();
+                var chips = em.System<StackSystem>().SpawnMultiple("Telecrystal", 6, at).Single();
                 hands.PickupOrDrop(thief, chips);
                 var request = new TraderActionEvent(rook, thief, TraderAction.Hollow, "skimmer");
                 contracts.GrantStanding(who, "WGContractorHollow", 749);
                 em.EventBus.RaiseLocalEvent(rook, ref request);
-                Assert.That(em.GetComponent<StackComponent>(chips).Count, Is.EqualTo(9));
+                Assert.That(em.GetComponent<StackComponent>(chips).Count, Is.EqualTo(6));
                 contracts.GrantStanding(who, "WGContractorHollow", 1);
                 request = new TraderActionEvent(rook, thief, TraderAction.Hollow, "skimmer");
                 em.EventBus.RaiseLocalEvent(rook, ref request);
@@ -113,7 +145,15 @@ public sealed class BlackwireTest
         void VerifyToken(int i)
         {
             Assert.That(em.Deleted(tool), Is.True, "The read should consume the skimmer.");
-            Assert.That(Held(i), Is.EqualTo(i == 2 ? 1_690_000 : 90_000), "The reserve disappeared after extraction.");
+            var (held, reserved) = i switch
+            {
+                1 => (bankPart, savingsPart),
+                2 => (2_000_000, 0),
+                4 => (50_000, 160_000),
+                _ => throw new System.ArgumentOutOfRangeException(nameof(i)),
+            };
+            Assert.That(Held(i), Is.EqualTo(held));
+            Assert.That(Savings(i), Is.EqualTo((i == 1 ? savings : 1_000_000) - reserved));
             token = hands.EnumerateHeld(thief).Single(id => em.HasComponent<WGBlackwireTokenComponent>(id));
             if (hands.IsHolding(thief, pda))
                 hands.TryDrop(thief, pda);
@@ -121,8 +161,8 @@ public sealed class BlackwireTest
             Assert.That(bank.TryBankWithdraw(bodies[i], StartingBalance(i) - Held(i) + 1), Is.False);
             Assert.That(em.System<WGNarcoticHeatSystem>().Warrant(thief), Is.Not.Null);
             job = contracts.All.Single(c => c.Prototype == "WGContractBlackwire");
-            // The recovery pays 15% of the hold, even above the ordinary tier-two ceiling.
-            Assert.That(job.Reward, Is.EqualTo(i == 2 ? 253_500 : 13_500));
+            // The recovery pays 15% of the actual hold, including at the cap.
+            Assert.That(job.Reward, Is.EqualTo((held + reserved) * 15 / 100));
             Assert.That(contracts.Title(job), Does.Contain($"#{job.Id}"));
             Assert.That(em.GetComponent<MetaDataComponent>(token).EntityName, Does.Contain($"#{job.Id}"));
             Assert.That(contracts.Locked(contracts.HolderOf(thief), job, thief), Is.Not.Null);
@@ -167,11 +207,21 @@ public sealed class BlackwireTest
 
         try
         {
+            foreach (var i in new[] { 1, 2, 4 })
+            {
+                Task saved = Task.CompletedTask;
+                await server.WaitPost(() => saved = coins.SetMonoCoinsBalanceAsync(sessions[i].UserId, i == 1 ? savings : 1_000_000));
+                await saved;
+            }
+
             await server.WaitAssertion(() =>
             {
                 em.System<AtmosphereSystem>().SetMapAtmosphere(map.MapUid, false, WolfmedIvDripTest.StationAir());
                 central = ContractFlowTest.Largest(server, ContractFlowTest.Station(server, map, Vector2.Zero, "Frontier"));
                 grail = ContractFlowTest.Largest(server, ContractFlowTest.Station(server, map, new Vector2(19000, 0), "Underground"));
+                em.EnsureComponent<WGTradeMarketMapComponent>(map.MapUid);
+                alternate = ContractFlowTest.Largest(server, ContractFlowTest.Station(server, map, new Vector2(2800, 0), "Hokkaido"));
+                chute = em.SpawnAttachedTo("CargoChuteTradeMall", new EntityCoordinates(alternate, 2.5f, 3.5f));
                 board = em.SpawnAttachedTo("WGContractBoard", new EntityCoordinates(central, 3.5f, 2.5f));
                 rook = em.SpawnAttachedTo("WGHollowFixer", new EntityCoordinates(grail, 2.5f, 3.5f));
                 for (var i = 0; i < sessions.Length; i++)
@@ -203,7 +253,7 @@ public sealed class BlackwireTest
             await PoolManager.WaitUntil(server, () => contracts.StandingLoaded(contracts.HolderOf(thief)!.Value));
             await server.WaitAssertion(() =>
             {
-                foreach (var grid in new[] { central, grail })
+                foreach (var grid in new[] { central, grail, alternate })
                 {
                     foreach (var tile in em.GetComponent<GridAtmosphereComponent>(grid).Tiles.Values)
                     {
@@ -224,18 +274,35 @@ public sealed class BlackwireTest
             await pair.RunTicksSync(rate * 18);
             await server.WaitAssertion(() =>
             {
-                Assert.That(Held(1), Is.EqualTo(90000), "Rook must wait for the two-minute delay.");
+                Assert.That(Balance(1), Is.EqualTo(StartingBalance(1)), "Rook must wait for the two-minute delay.");
+                if (savingsPart > 0)
+                    Assert.That(coins.ReserveSavings(sessions[1].UserId, 1), Is.False);
                 Assert.That(Balance(0), Is.EqualTo(1000000));
                 Assert.That(contracts.TryAccept(bodies[3], job.Id, board), Is.Null);
                 Assert.That(contracts.View(job).Coordinates, Is.Not.Null);
             });
             await pair.RunTicksSync(rate * 104);
-            await server.WaitAssertion(Redeem);
+            await server.WaitAssertion(() =>
+            {
+                if (savingsPart == 0)
+                {
+                    Redeem();
+                    return;
+                }
+
+                transform.SetCoordinates(thief, new EntityCoordinates(alternate, 2.5f, 2.5f));
+                var verb = em.System<SharedVerbSystem>().GetLocalVerbs(chute, thief, typeof(AlternativeVerb))
+                    .Single(v => v.Text.Contains("Blackwire"));
+                verb.Act!();
+            });
             await pair.RunTicksSync(rate * 17);
             await server.WaitAssertion(() =>
             {
-                Assert.That(Balance(0), Is.EqualTo(1076500));
-                Assert.That(Balance(1), Is.EqualTo(910000));
+                Assert.That(Balance(0), Is.EqualTo(1_000_000 + bankPart + savingsPart - job.Reward));
+                Assert.That(Balance(1), Is.EqualTo(checking - bankPart));
+                Assert.That(Savings(1), Is.EqualTo(savings - savingsPart));
+                Assert.That(coins.SavingsHold(sessions[1].UserId), Is.Zero);
+                transform.SetCoordinates(thief, new EntityCoordinates(grail, 2.5f, 2.5f));
                 Assert.That(Held(1), Is.Zero);
                 Assert.That(em.Deleted(token), Is.True);
                 Assert.That(job.Status, Is.EqualTo(WGContractStatus.Void));
@@ -336,12 +403,17 @@ public sealed class BlackwireTest
                 contracts.RequestReversal(atm, bodies[4]);
             });
             await pair.RunTicksSync(rate * 298);
-            await server.WaitAssertion(() => Assert.That(Held(4), Is.EqualTo(90000)));
+            await server.WaitAssertion(() =>
+            {
+                Assert.That(Held(4), Is.EqualTo(50_000));
+                Assert.That(Savings(4), Is.EqualTo(840_000));
+            });
             await pair.RunTicksSync(rate * 5);
             await server.WaitAssertion(() =>
             {
                 Assert.That(Held(4), Is.Zero);
-                Assert.That(Balance(4), Is.EqualTo(1000000));
+                Assert.That(Balance(4), Is.EqualTo(150_000));
+                Assert.That(Savings(4), Is.EqualTo(1_000_000));
                 Assert.That(em.Deleted(token), Is.True);
                 Assert.That(contracts.Get(job.Id), Is.Null);
                 Read(4);

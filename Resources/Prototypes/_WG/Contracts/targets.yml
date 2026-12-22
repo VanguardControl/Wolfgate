@@ -82,6 +82,7 @@
     zoneLines: wg-encounter-pirate-zone
     faction: PirateNF
     profile: WGCrewProfilePirate
+    traits: [ WGShipDoctrineSkirmisher ]
     deckhands: 1
     skill: Green
     distress: false
@@ -125,6 +126,40 @@
     wander: 8
     wanderRadius: 2500
     wanderPause: 15
+    objectives:
+    - kind: Hold
+
+# T2: one light raider, for complications on cheap runs.
+- type: wgEncounter
+  id: WGContractTargetLoneRaider
+  name: wg-contract-target-lone-raider
+  start: Manual
+  category: Threat
+  icon: Skull
+  cost: 0
+  weight: 0
+  duration: 4200
+  leash: 2500
+  ships:
+  - key: lead
+    navigation: WGCrewNavigationRaider
+    vessels: [ Spessbite, Victoria, Pillbox, Takeaway, Kami, WGCarabela, Peregrine, WGCommuter, Sakuratsu, WGBonita ]
+    retrofit: WGPirateRetrofitLight
+    side: raiders
+    playerTargetsOnly: true
+    zoneLines: wg-encounter-pirate-zone
+    faction: PirateNF
+    profile: WGCrewProfilePirate
+    deckhands: 1
+    skill: Green
+    distress: false
+    warnRange: 900
+    attackRange: 500
+    disengage: Deter
+    disengageRange: 1000
+    wander: 6
+    wanderRadius: 1200
+    wanderPause: 30
     objectives:
     - kind: Hold
 
@@ -245,6 +280,7 @@
     faction: PirateNF
     company: WGAshfallReavers
     profile: WGCrewProfilePirate
+    traits: [ WGShipTemperAggressive ]
     deckhands: 2
     guards: 2
     skill: Regular
@@ -291,6 +327,7 @@
     faction: PirateNF
     company: WGAshfallReavers
     profile: WGCrewProfileFugitiveArmed
+    traits: [ WGShipDoctrineWolfpack, WGShipTemperAggressive ]
     deckhands: 3
     guards: 3
     skill: Veteran
@@ -546,6 +583,7 @@
     zoneLines: wg-encounter-pirate-zone
     faction: PirateNF
     profile: WGCrewProfilePirate
+    traits: [ WGShipDoctrineEscort ]
     deckhands: 1
     skill: Regular
     distress: false
@@ -591,6 +629,7 @@
     zoneLines: wg-encounter-pirate-zone
     faction: PirateNF
     profile: WGCrewProfileFugitiveArmed
+    traits: [ WGShipDoctrineAce ]
     deckhands: 0
     skill: Veteran
     distress: false
@@ -929,6 +968,7 @@
     faction: TSFMC
     company: TSF
     profile: WGCrewProfileTsf
+    traits: [ WGShipDoctrineEscort ]
     deckhands: 0
     skill: Regular
     distress: false
@@ -1216,6 +1256,7 @@
     playerTargetsOnly: true
     company: blackhawkpmc
     profile: WGCrewProfileMercenary
+    traits: [ WGShipDoctrineAce ]
     deckhands: 1
     guards: 1
     skill: Veteran
@@ -1464,6 +1505,7 @@
     faction: PirateNF
     company: WGAshfallReavers
     profile: WGCrewProfilePirate
+    traits: [ WGShipTemperCautious ]
     deckhands: 2
     guards: 2
     skill: Regular
@@ -1501,6 +1543,7 @@
     faction: PirateNF
     company: WGAshfallReavers
     profile: WGCrewProfilePirate
+    traits: [ WGShipTemperAggressive ]
     deckhands: 1
     skill: Regular
     distress: false
@@ -1535,6 +1578,7 @@
     faction: PirateNF
     company: WGAshfallReavers
     profile: WGCrewProfilePirate
+    traits: [ WGShipTemperAggressive ]
     deckhands: 1
     skill: Regular
     distress: false
@@ -1651,6 +1695,7 @@
     zoneLines: wg-encounter-pirate-zone
     faction: PirateNF
     profile: WGCrewProfilePirate
+    traits: [ WGShipDoctrineSkirmisher ]
     deckhands: 1
     skill: Green
     distress: false
@@ -1673,6 +1718,7 @@
     zoneLines: wg-encounter-pirate-zone
     faction: PirateNF
     profile: WGCrewProfilePirate
+    traits: [ WGShipDoctrineSkirmisher ]
     deckhands: 1
     skill: Green
     distress: false
@@ -1893,6 +1939,7 @@
     faction: PirateNF
     company: WGAshfallReavers
     profile: WGCrewProfileFugitiveArmed
+    traits: [ WGShipDoctrineWolfpack, WGShipTemperCautious ]
     deckhands: 3
     guards: 3
     skill: Veteran

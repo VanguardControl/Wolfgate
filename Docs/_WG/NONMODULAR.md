@@ -5,6 +5,8 @@
 Standalone edits outside `_WG` that serve no module: files with an untagged `WOLFGATE` marker, and
 `unmarked` entries without a module in `Tools/_WG/Ci/modules.yml`. Edits that serve a module are listed in its README.
 
+Only files under the Starlight License or MPL-2.0 must mark every edit, so for other files this lists the marked edits only.
+
 - [`.config/dotnet-tools.json`](../../.config/dotnet-tools.json): dotnet-ef local tool manifest (pinned 10.0.12) for generating EF migrations.
 - [`Content.Client/_Crescent/ShipShields/ShipShieldOverlay.cs`](../../Content.Client/_Crescent/ShipShields/ShipShieldOverlay.cs): restore the licence header removed by Kill Spdx
 - [`Content.Client/_Crescent/ShipShields/ShipShieldOverlaySystem.cs`](../../Content.Client/_Crescent/ShipShields/ShipShieldOverlaySystem.cs): restore the licence header removed by Kill Spdx
@@ -120,6 +122,9 @@ Standalone edits outside `_WG` that serve no module: files with an untagged `WOL
   - random container fills count at their expected value, not this load's roll
   - drop the scratch map and unseed the pooled server
   - appraisal that counts random container fills at their expected value
+- [`Content.IntegrationTests/Tests/Gravity/WeightlessStatusTests.cs`](../../Content.IntegrationTests/Tests/Gravity/WeightlessStatusTests.cs)
+  - moon boots test
+  - moon boots change the cached weightlessness as they are toggled and taken off
 - [`Content.IntegrationTests/Tests/Hands/HandTests.cs`](../../Content.IntegrationTests/Tests/Hands/HandTests.cs)
   - unused, the actor is spawned instead of read from the session
   - spawn the actor instead of using the session's entity
@@ -210,6 +215,7 @@ Standalone edits outside `_WG` that serve no module: files with an untagged `WOL
   - a zero vector here normalises to NaN, which the impulse writes into the mob's position
 - [`Content.Server/Atmos/EntitySystems/HeatExchangerSystem.cs`](../../Content.Server/Atmos/EntitySystems/HeatExchangerSystem.cs): restore the licence header removed by Kill Spdx
 - [`Content.Server/Atmos/Piping/Trinary/EntitySystems/GasFilterSystem.cs`](../../Content.Server/Atmos/Piping/Trinary/EntitySystems/GasFilterSystem.cs): preset filters set filteredGas, which the multigas filter never reads, so they filtered nothing
+- [`Content.Server/Atmos/Piping/Unary/EntitySystems/GasVentScrubberSystem.cs`](../../Content.Server/Atmos/Piping/Unary/EntitySystems/GasVentScrubberSystem.cs): an upgraded portable scrubber holds more than a pipe scrubber's limit
 - [`Content.Server/Body/Components/ThermalRegulatorComponent.cs`](../../Content.Server/Body/Components/ThermalRegulatorComponent.cs): dropped a removed species from the credit
 - [`Content.Server/Body/Systems/RespiratorSystem.cs`](../../Content.Server/Body/Systems/RespiratorSystem.cs): entities without a respirator cannot metabolize inhaled gases; absence is valid.
 - [`Content.Server/Cargo/Systems/CargoSystem.Shuttle.cs`](../../Content.Server/Cargo/Systems/CargoSystem.Shuttle.cs)
@@ -377,6 +383,7 @@ Standalone edits outside `_WG` that serve no module: files with an untagged `WOL
 - [`Content.Shared/_Mono/BlackFlash/BlackFlashSystem.cs`](../../Content.Shared/_Mono/BlackFlash/BlackFlashSystem.cs)
   - apply configured flat damage after melee modifiers
   - don't launch the locker or crate the user is inside
+- [`Content.Shared/_Mono/Claws/SharedClawsSystem.cs`](../../Content.Shared/_Mono/Claws/SharedClawsSystem.cs): AddMarkup left no line break, so the next examine line ran into it
 - [`Content.Shared/_Mono/Detection/DetectionSystem.cs`](../../Content.Shared/_Mono/Detection/DetectionSystem.cs): a NaN or infinite heat made a grid undetectable, so radar dropped its hull
 - [`Content.Shared/_Mono/Economy/SharedCreditReceiverSystem.cs`](../../Content.Shared/_Mono/Economy/SharedCreditReceiverSystem.cs): _log was never assigned, so every log line in TryCashPayment threw a NullReferenceException
 - [`Content.Shared/_Mono/ShipGuns/ShipGunClassComponent.cs`](../../Content.Shared/_Mono/ShipGuns/ShipGunClassComponent.cs): restore the licence header removed by Kill Spdx
@@ -394,6 +401,9 @@ Standalone edits outside `_WG` that serve no module: files with an untagged `WOL
 - [`Content.Shared/_Mono/Traits/Physical/TenacityComponent.cs`](../../Content.Shared/_Mono/Traits/Physical/TenacityComponent.cs): restore the licence header removed by Kill Spdx
 - [`Content.Shared/_Mono/Traits/Physical/TrapAvoiderSystem.cs`](../../Content.Shared/_Mono/Traits/Physical/TrapAvoiderSystem.cs): restore the licence header removed by Kill Spdx
 - [`Content.Shared/_NF/CCVar/NFCCVars.cs`](../../Content.Shared/_NF/CCVar/NFCCVars.cs): the URL is a secret, so the panel and cvar listings hide it
+- [`Content.Shared/_NF/Clothing/EntitySystems/NFMoonBootsSystem.cs`](../../Content.Shared/_NF/Clothing/EntitySystems/NFMoonBootsSystem.cs)
+  - weightlessness is cached and only changes when refreshed
+  - the boots only took effect once something else refreshed it, such as changing grids
 - [`Content.Shared/_NF/Medical/SharedMedicalGuideDataSystem.cs`](../../Content.Shared/_NF/Medical/SharedMedicalGuideDataSystem.cs)
   - the assembler's recipes
   - the medical assembler is a lathe now, so a source can be a lathe recipe
@@ -406,6 +416,7 @@ Standalone edits outside `_WG` that serve no module: files with an untagged `WOL
 - [`Content.Shared/_RMC14/Weapons/Ranged/Prediction/PredictedProjectileHitEvent.cs`](../../Content.Shared/_RMC14/Weapons/Ranged/Prediction/PredictedProjectileHitEvent.cs): restore the licence header removed by Kill Spdx
 - [`Content.Shared/_RMC14/Weapons/Ranged/Prediction/PredictedProjectileServerComponent.cs`](../../Content.Shared/_RMC14/Weapons/Ranged/Prediction/PredictedProjectileServerComponent.cs): restore the licence header removed by Kill Spdx
 - [`Content.Shared/_RMC14/Weapons/Ranged/Prediction/SharedGunPredictionSystem.cs`](../../Content.Shared/_RMC14/Weapons/Ranged/Prediction/SharedGunPredictionSystem.cs): restore the licence header removed by Kill Spdx
+- [`Content.Shared/Atmos/EntitySystems/SharedGasTankSystem.cs`](../../Content.Shared/Atmos/EntitySystems/SharedGasTankSystem.cs): magboots that hold gas raise this event for their magnets too
 - [`Content.Shared/Blocking/BlockingSystem.User.cs`](../../Content.Shared/Blocking/BlockingSystem.User.cs)
   - throttles the shield refusal popup
   - only a gun the user carries is refused, not an innate ability or a mounted weapon
@@ -421,6 +432,7 @@ Standalone edits outside `_WG` that serve no module: files with an untagged `WOL
   - restore displaced clothing only while the wearer and item are live
   - only return a clothing piece to its suit while both are live
   - another suit's piece goes back to its suit, and what it covered is kept under this one
+- [`Content.Shared/Clothing/EntitySystems/ToggleClothingSystem.cs`](../../Content.Shared/Clothing/EntitySystems/ToggleClothingSystem.cs): an item that also holds gas or a light raises this event for those actions too
 - [`Content.Shared/Clothing/MagbootsSystem.cs`](../../Content.Shared/Clothing/MagbootsSystem.cs)
   - worn check for magboots
   - only worn magboots apply, so boots toggled in hand leave no alert behind
@@ -454,6 +466,7 @@ Standalone edits outside `_WG` that serve no module: files with an untagged `WOL
   - brass floors go on ordinary plating as well as brass plating
   - Monolith#4804 made this true, which draws weather inside ships and buildings
 - [`Content.Shared/NightVision/SharedNightVisionSystem.cs`](../../Content.Shared/NightVision/SharedNightVisionSystem.cs): clear the wearer's overlay when a removal takes the component away
+- [`Content.Shared/Nutrition/EntitySystems/HungerSystem.cs`](../../Content.Shared/Nutrition/EntitySystems/HungerSystem.cs): the client got only the time, so it kept an old hunger and predicted its own speed from it
 - [`Content.Shared/Pinpointer/SharedNavMapSystem.cs`](../../Content.Shared/Pinpointer/SharedNavMapSystem.cs): compare region seeds by content; the reference compare dirtied every nav map each second
 - [`Content.Shared/Polymorph/Systems/SharedChameleonProjectorSystem.cs`](../../Content.Shared/Polymorph/Systems/SharedChameleonProjectorSystem.cs)
   - unanchoring left the mob a Dynamic body
@@ -743,6 +756,7 @@ Standalone edits outside `_WG` that serve no module: files with an untagged `WOL
 - [`Resources/Prototypes/_NF/Roles/Jobs/Civilian/mercenary.yml`](../../Resources/Prototypes/_NF/Roles/Jobs/Civilian/mercenary.yml): round-setup scenarios offer Mercenary, so its loadout must be settable (Mono had it unselectable)
 - [`Resources/Prototypes/_NF/Roles/Jobs/Medical/doc.yml`](../../Resources/Prototypes/_NF/Roles/Jobs/Medical/doc.yml)
   - the Medical department has no roles since Monolith#4807, so count medic time instead
+  - 65 hours of any play let in a director who had never been a medic
   - the Director of Care boards ships to rescue people like the responders
 - [`Resources/Prototypes/_NF/Smuggling/report_message_sets.yml`](../../Resources/Prototypes/_NF/Smuggling/report_message_sets.yml)
   - PDV pack, TSF pod report 2 min later
@@ -828,183 +842,20 @@ Standalone edits outside `_WG` that serve no module: files with an untagged `WOL
   - the explosion popup shows only when it explodes
 - [`Resources/Prototypes/Shaders/displacement.yml`](../../Resources/Prototypes/Shaders/displacement.yml): wizden#38042, displacement without the stencil test, which hid displaced layers in UI sprite views
 - [`Resources/Prototypes/Tiles/floors.yml`](../../Resources/Prototypes/Tiles/floors.yml): ships have ordinary plating, where brass floors could not be laid
-- [`Resources/ServerInfo/_HL/Guidebook/Mobs/Synth.xml`](../../Resources/ServerInfo/_HL/Guidebook/Mobs/Synth.xml): wording
-- [`Resources/ServerInfo/_Mono/Guidebook/BeginnerGuide.xml`](../../Resources/ServerInfo/_Mono/Guidebook/BeginnerGuide.xml)
-  - wording
-  - server name
-- [`Resources/ServerInfo/_Mono/Guidebook/Creatures/Asakim.xml`](../../Resources/ServerInfo/_Mono/Guidebook/Creatures/Asakim.xml): typo
-- [`Resources/ServerInfo/_Mono/Guidebook/Creatures/Chimera.xml`](../../Resources/ServerInfo/_Mono/Guidebook/Creatures/Chimera.xml): typo
-- [`Resources/ServerInfo/_Mono/Guidebook/Creatures/CorticalBorer.xml`](../../Resources/ServerInfo/_Mono/Guidebook/Creatures/CorticalBorer.xml)
+- [`Resources/ServerInfo/_Mono/Guidebook/Factions/USSP_Remnants.md`](../../Resources/ServerInfo/_Mono/Guidebook/Factions/USSP_Remnants.md): typo
+- [`Resources/ServerInfo/_StarLight/Guidebook/Mobs/Felionoid.md`](../../Resources/ServerInfo/_StarLight/Guidebook/Mobs/Felionoid.md)
   - wording
   - typo
-- [`Resources/ServerInfo/_Mono/Guidebook/Creatures/Creatures.xml`](../../Resources/ServerInfo/_Mono/Guidebook/Creatures/Creatures.xml): grammar
-- [`Resources/ServerInfo/_Mono/Guidebook/Creatures/Xenoborgs.xml`](../../Resources/ServerInfo/_Mono/Guidebook/Creatures/Xenoborgs.xml): grammar
-- [`Resources/ServerInfo/_Mono/Guidebook/Economy/Economy.xml`](../../Resources/ServerInfo/_Mono/Guidebook/Economy/Economy.xml): typo
-- [`Resources/ServerInfo/_Mono/Guidebook/Factions/mmc.xml`](../../Resources/ServerInfo/_Mono/Guidebook/Factions/mmc.xml): wording
-- [`Resources/ServerInfo/_Mono/Guidebook/Factions/TSFMC_Ranks.xml`](../../Resources/ServerInfo/_Mono/Guidebook/Factions/TSFMC_Ranks.xml)
-  - wording
-  - typo
-- [`Resources/ServerInfo/_Mono/Guidebook/Factions/TSFMC_SOP.xml`](../../Resources/ServerInfo/_Mono/Guidebook/Factions/TSFMC_SOP.xml)
-  - server name
-  - typo
-- [`Resources/ServerInfo/_Mono/Guidebook/Factions/underground.xml`](../../Resources/ServerInfo/_Mono/Guidebook/Factions/underground.xml)
-  - the UN fleet's credit is UNMC; the faction rewrite never calls the TSF the Federation
-  - wording
-- [`Resources/ServerInfo/_Mono/Guidebook/Factions/USSP_Remnants.xml`](../../Resources/ServerInfo/_Mono/Guidebook/Factions/USSP_Remnants.xml): typo
-- [`Resources/ServerInfo/_Mono/Guidebook/Lore/Timeline.xml`](../../Resources/ServerInfo/_Mono/Guidebook/Lore/Timeline.xml): wording
-- [`Resources/ServerInfo/_Mono/Guidebook/Misc/ArmorExplanation.xml`](../../Resources/ServerInfo/_Mono/Guidebook/Misc/ArmorExplanation.xml)
-  - typo
-  - wording
-- [`Resources/ServerInfo/_Mono/Guidebook/Robotics/mechs.xml`](../../Resources/ServerInfo/_Mono/Guidebook/Robotics/mechs.xml): stray \n in text
-- [`Resources/ServerInfo/_Mono/Guidebook/Robotics/s1mechs.xml`](../../Resources/ServerInfo/_Mono/Guidebook/Robotics/s1mechs.xml): wording
-- [`Resources/ServerInfo/_Mono/Guidebook/Robotics/s2mechs.xml`](../../Resources/ServerInfo/_Mono/Guidebook/Robotics/s2mechs.xml): says the frames are slow under gravity
-- [`Resources/ServerInfo/_Mono/Guidebook/Robotics/s4mechs.xml`](../../Resources/ServerInfo/_Mono/Guidebook/Robotics/s4mechs.xml): stray \n in text
-- [`Resources/ServerInfo/_Mono/Guidebook/Rules/Conflict/Four_PortStriking.xml`](../../Resources/ServerInfo/_Mono/Guidebook/Rules/Conflict/Four_PortStriking.xml)
-  - fixed broken link, was MonolithRuleRoleplayEightSafeZones
-  - was color=blue, unreadable on the dark background
-  - rule colours readable on light and dark backgrounds
-  - was color=maroon, unreadable on the dark background
-- [`Resources/ServerInfo/_Mono/Guidebook/Rules/Conflict/One_RandomDeathmatch.xml`](../../Resources/ServerInfo/_Mono/Guidebook/Rules/Conflict/One_RandomDeathmatch.xml)
-  - rule colours readable on light and dark backgrounds
-  - was color=blue, unreadable on the dark background
-- [`Resources/ServerInfo/_Mono/Guidebook/Rules/Conflict/Three_FairPlay.xml`](../../Resources/ServerInfo/_Mono/Guidebook/Rules/Conflict/Three_FairPlay.xml): rule colours readable on light and dark backgrounds
-- [`Resources/ServerInfo/_Mono/Guidebook/Rules/Conflict/Two_NewLife.xml`](../../Resources/ServerInfo/_Mono/Guidebook/Rules/Conflict/Two_NewLife.xml): rule colours readable on light and dark backgrounds
-- [`Resources/ServerInfo/_Mono/Guidebook/Rules/Five_Languages.xml`](../../Resources/ServerInfo/_Mono/Guidebook/Rules/Five_Languages.xml): rule colours readable on light and dark backgrounds
-- [`Resources/ServerInfo/_Mono/Guidebook/Rules/Four_AlternativeAccounts.xml`](../../Resources/ServerInfo/_Mono/Guidebook/Rules/Four_AlternativeAccounts.xml)
-  - rule colours readable on light and dark backgrounds
-  - closing line removed, it repeated across the rule pages
-- [`Resources/ServerInfo/_Mono/Guidebook/Rules/MonolithRuleset.xml`](../../Resources/ServerInfo/_Mono/Guidebook/Rules/MonolithRuleset.xml)
-  - was "# Monolith Rules"
-  - Wolfgate branding foreword
-  - rule colours readable on light and dark backgrounds
-  - Wolfgate branding, age threshold was 16
-  - Wolfgate branding
-  - rule 5 "Erotic roleplay is prohibited." removed, later rules renumbered (#27)
-- [`Resources/ServerInfo/_Mono/Guidebook/Rules/One_CommonSense.xml`](../../Resources/ServerInfo/_Mono/Guidebook/Rules/One_CommonSense.xml): rule colours readable on light and dark backgrounds
-- [`Resources/ServerInfo/_Mono/Guidebook/Rules/Roleplay/Eight_FactionRoles.xml`](../../Resources/ServerInfo/_Mono/Guidebook/Rules/Roleplay/Eight_FactionRoles.xml)
-  - was Rule 8, shifted down one
-  - rule colours readable on light and dark backgrounds
-- [`Resources/ServerInfo/_Mono/Guidebook/Rules/Roleplay/Four_CharacterActions.xml`](../../Resources/ServerInfo/_Mono/Guidebook/Rules/Roleplay/Four_CharacterActions.xml): rule colours readable on light and dark backgrounds
-- [`Resources/ServerInfo/_Mono/Guidebook/Rules/Roleplay/Nine_CommandingRoles.xml`](../../Resources/ServerInfo/_Mono/Guidebook/Rules/Roleplay/Nine_CommandingRoles.xml)
-  - was Rule 9, renumbered
-  - rule colours readable on light and dark backgrounds
-  - amounts in thalers
-- [`Resources/ServerInfo/_Mono/Guidebook/Rules/Roleplay/One_BreakCharacter.xml`](../../Resources/ServerInfo/_Mono/Guidebook/Rules/Roleplay/One_BreakCharacter.xml): rule colours readable on light and dark backgrounds
-- [`Resources/ServerInfo/_Mono/Guidebook/Rules/Roleplay/Seven_SafeZones.xml`](../../Resources/ServerInfo/_Mono/Guidebook/Rules/Roleplay/Seven_SafeZones.xml)
-  - was Rule 7, renumbered
-  - rule colours readable on light and dark backgrounds
-- [`Resources/ServerInfo/_Mono/Guidebook/Rules/Roleplay/Six_Metagame.xml`](../../Resources/ServerInfo/_Mono/Guidebook/Rules/Roleplay/Six_Metagame.xml)
-  - was Rule 6, renumbered
-  - rule colours readable on light and dark backgrounds
-  - typo
-- [`Resources/ServerInfo/_Mono/Guidebook/Rules/Roleplay/Three_ProperGrammar.xml`](../../Resources/ServerInfo/_Mono/Guidebook/Rules/Roleplay/Three_ProperGrammar.xml): rule colours readable on light and dark backgrounds
-- [`Resources/ServerInfo/_Mono/Guidebook/Rules/Roleplay/Two_TextChat.xml`](../../Resources/ServerInfo/_Mono/Guidebook/Rules/Roleplay/Two_TextChat.xml): rule colours readable on light and dark backgrounds
-- [`Resources/ServerInfo/_Mono/Guidebook/Rules/Seven_ThreatenToReport.xml`](../../Resources/ServerInfo/_Mono/Guidebook/Rules/Seven_ThreatenToReport.xml): rule colours readable on light and dark backgrounds
-- [`Resources/ServerInfo/_Mono/Guidebook/Rules/Six_Ahelp.xml`](../../Resources/ServerInfo/_Mono/Guidebook/Rules/Six_Ahelp.xml)
-  - rule colours readable on light and dark backgrounds
-  - was Monolith
-- [`Resources/ServerInfo/_Mono/Guidebook/Rules/Three_CheatingExploits.xml`](../../Resources/ServerInfo/_Mono/Guidebook/Rules/Three_CheatingExploits.xml): rule colours readable on light and dark backgrounds
-- [`Resources/ServerInfo/_Mono/Guidebook/Rules/Two_Respect.xml`](../../Resources/ServerInfo/_Mono/Guidebook/Rules/Two_Respect.xml): rule colours readable on light and dark backgrounds
-- [`Resources/ServerInfo/_Mono/Guidebook/Rules/Zero_AgeThreshold.xml`](../../Resources/ServerInfo/_Mono/Guidebook/Rules/Zero_AgeThreshold.xml)
-  - was 16, Monolith
-  - was 16
-  - rule colours readable on light and dark backgrounds
-- [`Resources/ServerInfo/_Mono/Guidebook/Shipyard/MotleyAnne.xml`](../../Resources/ServerInfo/_Mono/Guidebook/Shipyard/MotleyAnne.xml): the engine is the IRE everywhere else in game
-- [`Resources/ServerInfo/_Mono/Guidebook/Shipyard/NFRManual.xml`](../../Resources/ServerInfo/_Mono/Guidebook/Shipyard/NFRManual.xml): unclosed markup tag
-- [`Resources/ServerInfo/_Mono/Guidebook/Shipyard/Takeaway.xml`](../../Resources/ServerInfo/_Mono/Guidebook/Shipyard/Takeaway.xml): grammar
-- [`Resources/ServerInfo/_Mono/Guidebook/Specifications/missiles.xml`](../../Resources/ServerInfo/_Mono/Guidebook/Specifications/missiles.xml): typo
-- [`Resources/ServerInfo/_NF/Guidebook/Expeditions.xml`](../../Resources/ServerInfo/_NF/Guidebook/Expeditions.xml)
-  - typo
-  - wording
-- [`Resources/ServerInfo/_NF/Guidebook/Hiring.xml`](../../Resources/ServerInfo/_NF/Guidebook/Hiring.xml)
-  - grammar
-  - wording
-- [`Resources/ServerInfo/_NF/Guidebook/Medical/Cryogenics.xml`](../../Resources/ServerInfo/_NF/Guidebook/Medical/Cryogenics.xml): wording
-- [`Resources/ServerInfo/_NF/Guidebook/Medical/MedicalBounties.xml`](../../Resources/ServerInfo/_NF/Guidebook/Medical/MedicalBounties.xml)
-  - typo
-  - wording
-- [`Resources/ServerInfo/_NF/Guidebook/Mobs/Diona.xml`](../../Resources/ServerInfo/_NF/Guidebook/Mobs/Diona.xml): Diona have boot slots here
-- [`Resources/ServerInfo/_NF/Guidebook/MobsHostileExpedition/argocytes.xml`](../../Resources/ServerInfo/_NF/Guidebook/MobsHostileExpedition/argocytes.xml): typo
-- [`Resources/ServerInfo/_NF/Guidebook/MobsHostileExpedition/blood_cultists.xml`](../../Resources/ServerInfo/_NF/Guidebook/MobsHostileExpedition/blood_cultists.xml)
-  - wording
-  - typo
-- [`Resources/ServerInfo/_NF/Guidebook/MobsHostileExpedition/carps.xml`](../../Resources/ServerInfo/_NF/Guidebook/MobsHostileExpedition/carps.xml): wording
-- [`Resources/ServerInfo/_NF/Guidebook/MobsHostileExpedition/dinosaurs.xml`](../../Resources/ServerInfo/_NF/Guidebook/MobsHostileExpedition/dinosaurs.xml)
-  - wording
-  - Parasaurolophus is a herbivore
-  - typo
-- [`Resources/ServerInfo/_NF/Guidebook/MobsHostileExpedition/explorers.xml`](../../Resources/ServerInfo/_NF/Guidebook/MobsHostileExpedition/explorers.xml)
-  - typo
-  - unclosed markup tags
-- [`Resources/ServerInfo/_NF/Guidebook/MobsHostileExpedition/punk_gangers.xml`](../../Resources/ServerInfo/_NF/Guidebook/MobsHostileExpedition/punk_gangers.xml): consistent weapon name
-- [`Resources/ServerInfo/_NF/Guidebook/MobsHostileExpedition/rogue_silicons.xml`](../../Resources/ServerInfo/_NF/Guidebook/MobsHostileExpedition/rogue_silicons.xml)
-  - wording
-  - grammar
-- [`Resources/ServerInfo/_NF/Guidebook/MobsHostileExpedition/syndicate.xml`](../../Resources/ServerInfo/_NF/Guidebook/MobsHostileExpedition/syndicate.xml): wording
-- [`Resources/ServerInfo/_NF/Guidebook/NewFrontier14.xml`](../../Resources/ServerInfo/_NF/Guidebook/NewFrontier14.xml): wording
-- [`Resources/ServerInfo/_NF/Guidebook/NFSD/Smuggling.xml`](../../Resources/ServerInfo/_NF/Guidebook/NFSD/Smuggling.xml)
-  - wording
-  - the UN fleet's credit; the faction rewrite never calls the TSF the Federation
-- [`Resources/ServerInfo/_NF/Guidebook/Rules/FrontierRuleset.xml`](../../Resources/ServerInfo/_NF/Guidebook/Rules/FrontierRuleset.xml)
-  - was Monolith Station Rules
-  - rule colours readable on light and dark backgrounds
-  - was Monolith
-- [`Resources/ServerInfo/_NF/Guidebook/Rules/Zero_Tolerance.xml`](../../Resources/ServerInfo/_NF/Guidebook/Rules/Zero_Tolerance.xml)
-  - was 16, Monolith Station
-  - erotic roleplay rule removed before this one (#27)
-- [`Resources/ServerInfo/_NF/Guidebook/SafetyDepositBox.xml`](../../Resources/ServerInfo/_NF/Guidebook/SafetyDepositBox.xml): wording
-- [`Resources/ServerInfo/_NF/Guidebook/Science/Xenoarchaeology.xml`](../../Resources/ServerInfo/_NF/Guidebook/Science/Xenoarchaeology.xml): grammar
-- [`Resources/ServerInfo/_NF/Guidebook/StartingGear.xml`](../../Resources/ServerInfo/_NF/Guidebook/StartingGear.xml): wording
-- [`Resources/ServerInfo/_StarLight/Guidebook/Mobs/Felionoid.xml`](../../Resources/ServerInfo/_StarLight/Guidebook/Mobs/Felionoid.xml)
-  - wording
-  - typo
-- [`Resources/ServerInfo/Guidebook/Engineering/AME.xml`](../../Resources/ServerInfo/Guidebook/Engineering/AME.xml): the engine is the IRE everywhere else in game
-- [`Resources/ServerInfo/Guidebook/Engineering/AtmosphericNetworkMonitor.xml`](../../Resources/ServerInfo/Guidebook/Engineering/AtmosphericNetworkMonitor.xml): link target does not exist
-- [`Resources/ServerInfo/Guidebook/Engineering/Generators.xml`](../../Resources/ServerInfo/Guidebook/Engineering/Generators.xml): the engine is the IRE everywhere else in game
-- [`Resources/ServerInfo/Guidebook/Engineering/Power.xml`](../../Resources/ServerInfo/Guidebook/Engineering/Power.xml): the engine is the IRE everywhere else in game
-- [`Resources/ServerInfo/Guidebook/Engineering/SolarPanels.xml`](../../Resources/ServerInfo/Guidebook/Engineering/SolarPanels.xml): the engine is the IRE everywhere else in game
-- [`Resources/ServerInfo/Guidebook/Mobs/_DV/Chitinid.xml`](../../Resources/ServerInfo/Guidebook/Mobs/_DV/Chitinid.xml)
-  - garbled list
-  - typo
-- [`Resources/ServerInfo/Guidebook/Mobs/_DV/Felinid.xml`](../../Resources/ServerInfo/Guidebook/Mobs/_DV/Felinid.xml)
-  - typo
-  - grammar
-- [`Resources/ServerInfo/Guidebook/Mobs/_DV/Feroxi.xml`](../../Resources/ServerInfo/Guidebook/Mobs/_DV/Feroxi.xml): typo
-- [`Resources/ServerInfo/Guidebook/Mobs/_DV/Harpy.xml`](../../Resources/ServerInfo/Guidebook/Mobs/_DV/Harpy.xml): wording
-- [`Resources/ServerInfo/Guidebook/Mobs/_Mono/MonoReptilian.xml`](../../Resources/ServerInfo/Guidebook/Mobs/_Mono/MonoReptilian.xml)
-  - typo
-  - grammar
-- [`Resources/ServerInfo/Guidebook/Mobs/Avali.xml`](../../Resources/ServerInfo/Guidebook/Mobs/Avali.xml): typo
-- [`Resources/ServerInfo/Guidebook/Mobs/Diona.xml`](../../Resources/ServerInfo/Guidebook/Mobs/Diona.xml): Monolith gave Diona a shoe slot, and FTL knockdown immunity is back
-- [`Resources/ServerInfo/Guidebook/Mobs/Human.xml`](../../Resources/ServerInfo/Guidebook/Mobs/Human.xml): humans interact faster
-- [`Resources/ServerInfo/Guidebook/Mobs/IPCs.xml`](../../Resources/ServerInfo/Guidebook/Mobs/IPCs.xml): wording
-- [`Resources/ServerInfo/Guidebook/Mobs/Protogen.xml`](../../Resources/ServerInfo/Guidebook/Mobs/Protogen.xml): grammar
-- [`Resources/ServerInfo/Guidebook/Mobs/Shadekin.xml`](../../Resources/ServerInfo/Guidebook/Mobs/Shadekin.xml): grammar
-- [`Resources/ServerInfo/Guidebook/Mobs/Skrell.xml`](../../Resources/ServerInfo/Guidebook/Mobs/Skrell.xml)
-  - typo
-  - drop status note
-- [`Resources/ServerInfo/Guidebook/Mobs/Tajaran.xml`](../../Resources/ServerInfo/Guidebook/Mobs/Tajaran.xml): Tajarans split further from felinids
-- [`Resources/ServerInfo/Guidebook/NewPlayer/CharacterCreation.xml`](../../Resources/ServerInfo/Guidebook/NewPlayer/CharacterCreation.xml): antagonists link hidden, its target does not exist
-- [`Resources/ServerInfo/Guidebook/NewPlayer/NewPlayer.xml`](../../Resources/ServerInfo/Guidebook/NewPlayer/NewPlayer.xml): link target does not exist
-- [`Resources/ServerInfo/Guidebook/ServerRules/CoreRules/RuleC0.xml`](../../Resources/ServerInfo/Guidebook/ServerRules/CoreRules/RuleC0.xml)
-  - ERP is allowed, rule 4 only covers shock content
-  - was 16
-- [`Resources/ServerInfo/Guidebook/ServerRules/CoreRules/RuleC12MinAge.xml`](../../Resources/ServerInfo/Guidebook/ServerRules/CoreRules/RuleC12MinAge.xml): was 16
-- [`Resources/ServerInfo/Guidebook/ServerRules/CoreRules/RuleC4NoERP.xml`](../../Resources/ServerInfo/Guidebook/ServerRules/CoreRules/RuleC4NoERP.xml): ERP is allowed, rule 4 only covers shock content
-- [`Resources/ServerInfo/Guidebook/ServerRules/WizDenCoreOnlyRules.xml`](../../Resources/ServerInfo/Guidebook/ServerRules/WizDenCoreOnlyRules.xml)
-  - ERP is allowed, rule 4 only covers shock content
-  - was 16
-- [`Resources/ServerInfo/Guidebook/ServerRules/WizDenLRPRules.xml`](../../Resources/ServerInfo/Guidebook/ServerRules/WizDenLRPRules.xml)
-  - ERP is allowed, rule 4 only covers shock content
-  - was 16
-- [`Resources/ServerInfo/Guidebook/ServerRules/WizDenMRPRules.xml`](../../Resources/ServerInfo/Guidebook/ServerRules/WizDenMRPRules.xml)
-  - ERP is allowed, rule 4 only covers shock content
-  - was 16
 - [`Resources/ServerInfo/Rules.txt`](../../Resources/ServerInfo/Rules.txt): Monolith renamed to Wolfgate in the intro and section headings (#19); the file is unused (server.rules_file is MonolithRuleset).
 - [`Resources/SharedMaps/_Mono/Shuttles/Civilian/autumn.yml`](../../Resources/SharedMaps/_Mono/Shuttles/Civilian/autumn.yml): Mapped directional fans on the two outer side airlocks, which vented the bridge to space.
 - [`Resources/SharedMaps/_Mono/Shuttles/Civilian/caracara.yml`](../../Resources/SharedMaps/_Mono/Shuttles/Civilian/caracara.yml)
   - PDV pack, top-left thruster was mapped disabled.
   - Its air mixer ran at the 50/50 default; set to 21% oxygen, 79% nitrogen.
+- [`Resources/SharedMaps/_Mono/Shuttles/CivilianMed/medicus.yml`](../../Resources/SharedMaps/_Mono/Shuttles/CivilianMed/medicus.yml): A painted floor marking no longer washes off with a mop.
+- [`Resources/SharedMaps/_Mono/Shuttles/CivilianMed/triage.yml`](../../Resources/SharedMaps/_Mono/Shuttles/CivilianMed/triage.yml): Mapped a wall fire extinguisher, as the ship had none.
+- [`Resources/SharedMaps/_Mono/Shuttles/CivilianMil/femur.yml`](../../Resources/SharedMaps/_Mono/Shuttles/CivilianMil/femur.yml): Painted floor markings no longer wash off with a mop.
+- [`Resources/SharedMaps/_Mono/Shuttles/CivilianMil/talon.yml`](../../Resources/SharedMaps/_Mono/Shuttles/CivilianMil/talon.yml): Mapped a wall fire extinguisher, as the ship had none.
+- [`Resources/SharedMaps/_Mono/Shuttles/CSec/hornet.yml`](../../Resources/SharedMaps/_Mono/Shuttles/CSec/hornet.yml): Mapped a small shield generator and the large APC that feeds it.
 - [`Resources/SharedMaps/_Mono/Shuttles/MMC/senkusha.yml`](../../Resources/SharedMaps/_Mono/Shuttles/MMC/senkusha.yml): fixing the shield, shuffling some machines around and adding fire extinguishers and a defib
 - [`Resources/SharedMaps/_Mono/Shuttles/PDV/bazalt.yml`](../../Resources/SharedMaps/_Mono/Shuttles/PDV/bazalt.yml): PDV pack hull, back to Monolith's plastitanium walls after the adamantite refit was reverted.
 - [`Resources/SharedMaps/_Mono/Shuttles/PDV/europa.yml`](../../Resources/SharedMaps/_Mono/Shuttles/PDV/europa.yml): PDV pack hull, back to Monolith's plastitanium walls after the adamantite refit was reverted.
@@ -1021,6 +872,8 @@ Standalone edits outside `_WG` that serve no module: files with an untagged `WOL
 - [`Resources/SharedMaps/_Mono/Shuttles/PDV/osa.yml`](../../Resources/SharedMaps/_Mono/Shuttles/PDV/osa.yml): PDV pack hull, back to Monolith's plastitanium walls after the adamantite refit was reverted.
 - [`Resources/SharedMaps/_Mono/Shuttles/PDV/scorpion.yml`](../../Resources/SharedMaps/_Mono/Shuttles/PDV/scorpion.yml): PDV pack hull, back to Monolith's plastitanium walls after the adamantite refit was reverted.
 - [`Resources/SharedMaps/_Mono/Shuttles/PDV/tethys.yml`](../../Resources/SharedMaps/_Mono/Shuttles/PDV/tethys.yml): PDV pack hull, back to Monolith's plastitanium walls after the adamantite refit was reverted.
+- [`Resources/SharedMaps/_Mono/Shuttles/USSP/strayk.yml`](../../Resources/SharedMaps/_Mono/Shuttles/USSP/strayk.yml): Mapped a wall fire extinguisher, as the ship had none.
+- [`Resources/SharedMaps/_Mono/Shuttles/USSP/tayfun.yml`](../../Resources/SharedMaps/_Mono/Shuttles/USSP/tayfun.yml): Mapped a wall fire extinguisher, as the ship had none.
 - [`Resources/SharedMaps/_Mono/Shuttles/VG/talonuran.yml`](../../Resources/SharedMaps/_Mono/Shuttles/VG/talonuran.yml): Swapped out the talonuran's EMP for an EMP burst cannon.
 - [`Resources/SharedMaps/_Mono/Shuttles/VG/wolfsnake.yml`](../../Resources/SharedMaps/_Mono/Shuttles/VG/wolfsnake.yml): The plasma windoor by the shield generator faced the corridor; turned to shut the generator in.
 - [`Resources/Textures/_FarHorizons/Structures/Power/Generation/FissionGenerator/nuclear_reactor.rsi/`](../../Resources/Textures/_FarHorizons/Structures/Power/Generation/FissionGenerator/nuclear_reactor.rsi/): Licence corrected to CC-BY-NC-SA-3.0, as the sprite is taken from Goonstation, whose assets are BY-NC-SA.
