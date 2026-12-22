@@ -563,6 +563,26 @@ public sealed partial class SafetyDepositBoxSystem : EntitySystem
         int characterIndex,
         Guid boxId)
     {
+        if (!_pendingBoxes.Add(boxId))
+            return; // already being processed
+
+        try
+        {
+            await ReissueBoxAsync(console, player, userId, characterIndex, boxId);
+        }
+        finally
+        {
+            _pendingBoxes.Remove(boxId);
+        }
+    }
+
+    private async Task ReissueBoxAsync(
+        Entity<SafetyDepositConsoleComponent>? console,
+        EntityUid player,
+        Guid userId,
+        int characterIndex,
+        Guid boxId)
+    {
         // Get box from database
         var box = await _dbManager.GetSafetyDepositBox(boxId);
 
