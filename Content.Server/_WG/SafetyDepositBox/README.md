@@ -131,6 +131,7 @@ carry no markers; check them on an upstream merge:
 
 ## Non-modular edits
 
+- [`Content.Server/Power/EntitySystems/BatterySystem.cs`](../../Power/EntitySystems/BatterySystem.cs): a stored item keeps the clock of the round it was saved in, so a wait longer than its own pause is stale
 - [`Content.Shared/Chemistry/EntitySystems/SharedSolutionContainerSystem.cs`](../../../Content.Shared/Chemistry/EntitySystems/SharedSolutionContainerSystem.cs)
   - on a client a new solution can be in its slot before its state is applied
   - was Comp\<SolutionComponent>(solutionId), which threw
