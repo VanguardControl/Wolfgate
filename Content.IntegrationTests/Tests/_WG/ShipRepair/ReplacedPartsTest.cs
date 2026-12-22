@@ -8,7 +8,6 @@ using Content.Shared._Crescent.Hardpoints;
 using Content.Shared._Mono.ShipRepair.Components;
 using Content.Shared._WG.Drydock;
 using Content.Shared._WG.ShipRepair;
-using Robust.Shared.Containers;
 using Robust.Shared.GameObjects;
 using Robust.Shared.Map;
 using Robust.Shared.Map.Components;
@@ -222,9 +221,9 @@ public sealed class ReplacedPartsTest
                 "A staff fix must leave a machine a player may have unbolted.");
 
             // Shut in a container it is out of reach, though still aboard.
-            var containers = server.System<SharedContainerSystem>();
+            var containers = server.System<Robust.Shared.Containers.SharedContainerSystem>();
             var box = em.SpawnAttachedTo(null, new EntityCoordinates(grid, 4.5f, 4.5f));
-            var held = containers.EnsureContainer<Container>(box, "wg_test");
+            var held = containers.EnsureContainer<Robust.Shared.Containers.Container>(box, "wg_test");
             Assert.That(containers.Insert(machine, held));
             Assert.That(Returns(), Is.Empty, "A machine would be pulled out of a container.");
             Assert.That(containers.Remove(machine, held));

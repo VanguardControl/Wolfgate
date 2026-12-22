@@ -66,5 +66,6 @@ loadouts has to be carried over to `LoadoutCatalog` by hand.
 - [`Content.Client/Lobby/UI/HumanoidProfileEditor.xaml.cs`](../../Lobby/UI/HumanoidProfileEditor.xaml.cs): the editor opens the Wolfgate loadout window in place of the stock one
 - [`Content.Client/Lobby/UI/Loadouts/LoadoutContainer.xaml.cs`](../../Lobby/UI/Loadouts/LoadoutContainer.xaml.cs): a description can be a locale key
 - [`Resources/Prototypes/_Mono/Loadouts/gun.yml`](../../../Resources/Prototypes/_Mono/Loadouts/gun.yml): the mercenary Iroh costs 30000 instead of 100000
+- [`Resources/Prototypes/_NF/Loadouts/Jobs/Contractor/trinkets.yml`](../../../Resources/Prototypes/_NF/Loadouts/Jobs/Contractor/trinkets.yml): shows the deck, not the box
 
 <!-- WOLFGATE-GENERATED END -->
