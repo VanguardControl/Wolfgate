@@ -31,8 +31,8 @@ public sealed partial class WGCombatConsoleSystem
     {
         var next = TryComp<GunComponent>(weapon, out var gun) ? gun.NextFire : TimeSpan.Zero;
         if (supply is { Kind: WGWeaponSupplyKind.Recharging, Count: 0 } &&
-            TryComp<RechargeBasicEntityAmmoComponent>(weapon, out var recharge) && recharge.NextCharge > next)
-            next = recharge.NextCharge.Value;
+            TryComp<RechargeBasicEntityAmmoComponent>(weapon, out var recharge) && recharge.NextCharge is { } charged && charged > next)
+            next = charged;
 
         var wait = next - _timing.CurTime;
         if (wait > LongWait || wait > TimeSpan.Zero && settings.Waits.TryGetValue(weapon, out var listed) && listed == next)
