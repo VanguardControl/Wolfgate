@@ -2,6 +2,7 @@
 using System.Linq;
 using Content.Server.Kitchen.Components;
 using Content.Server.Kitchen.EntitySystems;
+using Content.Server.Power.Components;
 using Content.Shared._NF.Kitchen.Components;
 using Content.Shared.Chemistry.EntitySystems;
 using Content.Shared.FixedPoint;
@@ -51,12 +52,13 @@ public sealed class FishFilletRecipeTest
                 Assert.That(containers.Insert(item, microwave.Storage), Is.True);
         });
 
-        // A machine that needs no power still only turns on at the next power update.
-        await pair.RunTicksSync(5);
+        // A machine that needs no power still only turns on at the next power update, and those come at intervals.
+        await PoolManager.WaitUntil(server, () => entMan.GetComponent<ApcPowerReceiverComponent>(machine).Powered, maxTicks: 300);
 
         await server.WaitAssertion(() =>
         {
             var microwave = entMan.GetComponent<MicrowaveComponent>(machine);
+            Assert.That(entMan.GetComponent<ApcPowerReceiverComponent>(machine).Powered, Is.True, "The food-o-mat never turned on.");
             Assert.That(Dishes(), Is.Zero);
             entMan.System<MicrowaveSystem>().TryStartAssembly(machine, microwave, new AssemblerStartCookMessage());
             Assert.That(entMan.HasComponent<ActiveMicrowaveComponent>(machine), Is.True, "The food-o-mat found no recipe for two fillets and salt.");
