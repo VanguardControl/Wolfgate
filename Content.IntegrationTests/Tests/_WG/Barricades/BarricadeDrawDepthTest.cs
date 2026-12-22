@@ -4,7 +4,6 @@ using Content.Shared.Doors.Components;
 using Content.Shared.Doors.Systems;
 using Robust.Client.GameObjects;
 using Robust.Shared.GameObjects;
-using Robust.Shared.Map;
 using Robust.Shared.Maths;
 using DrawDepth = Content.Shared.DrawDepth.DrawDepth;
 
@@ -18,29 +17,41 @@ public sealed class BarricadeDrawDepthTest
     [Test]
     public async Task FoldedBarricadeLiesUnderMobs()
     {
-        await using var pair = await PoolManager.GetServerClient();
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings { Connected = true, Dirty = true });
+        var server = pair.Server;
         var client = pair.Client;
-        var em = client.EntMan;
+        var map = await pair.CreateTestMap();
 
-        await client.WaitAssertion(() =>
+        EntityUid barricade = default;
+        await server.WaitPost(() =>
         {
-            var barricade = em.Spawn("CMBarricadeMetalDoor", MapCoordinates.Nullspace);
-            client.System<SharedTransformSystem>().SetLocalRotation(barricade, Angle.Zero);
-            var door = em.GetComponent<DoorComponent>(barricade);
-            var sprite = em.GetComponent<SpriteComponent>(barricade);
-            var depths = client.System<RotationDrawDepthSystem>();
-
-            Assert.That(door.State, Is.EqualTo(DoorState.Closed));
-            depths.FrameUpdate(0f);
-            Assert.That(sprite.DrawDepth, Is.GreaterThan((int) DrawDepth.Mobs));
-
-            Assert.That(client.System<SharedDoorSystem>().SetState(barricade, DoorState.Open, door));
-            depths.FrameUpdate(0f);
-            Assert.That(sprite.DrawDepth, Is.LessThan((int) DrawDepth.DeadMobs));
-
-            em.DeleteEntity(barricade);
+            var viewer = server.EntMan.SpawnAttachedTo("MobHuman", map.GridCoords);
+            server.PlayerMan.SetAttachedEntity(pair.Player, viewer);
+            barricade = server.EntMan.SpawnAttachedTo("CMBarricadeMetalDoor", map.GridCoords);
+            server.System<SharedTransformSystem>().SetLocalRotation(barricade, Angle.Zero);
         });
+        await pair.RunTicksSync(10);
+
+        Assert.That(await Depth(DoorState.Closed), Is.GreaterThan((int) DrawDepth.Mobs), "Standing, it covers mobs.");
+
+        await server.WaitAssertion(() => Assert.That(server.System<SharedDoorSystem>().SetState(barricade, DoorState.Open), Is.True));
+        await pair.RunTicksSync(10);
+
+        Assert.That(await Depth(DoorState.Open), Is.LessThan((int) DrawDepth.DeadMobs), "Folded, it lies under everybody.");
 
         await pair.CleanReturnAsync();
+
+        async Task<int> Depth(DoorState state)
+        {
+            var depth = 0;
+            await client.WaitAssertion(() =>
+            {
+                var uid = client.EntMan.GetEntity(server.EntMan.GetNetEntity(barricade));
+                Assert.That(client.EntMan.GetComponent<DoorComponent>(uid).State, Is.EqualTo(state));
+                client.System<RotationDrawDepthSystem>().FrameUpdate(0f);
+                depth = client.EntMan.GetComponent<SpriteComponent>(uid).DrawDepth;
+            });
+            return depth;
+        }
     }
 }
