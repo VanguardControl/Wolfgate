@@ -48,6 +48,7 @@ docked to. Picking a world in the shuttle map's destination list opens its callo
 
 ## Non-modular edits
 
+- [`Content.Client/Shuttles/UI/MapScreen.xaml.cs`](../../../Content.Client/Shuttles/UI/MapScreen.xaml.cs): picking a world opens its scan, with the ship's lift there
 - [`Content.Client/Shuttles/UI/ShuttleMapControl.FarHorizons.xaml.cs`](../../../Content.Client/Shuttles/UI/ShuttleMapControl.FarHorizons.xaml.cs): worlds draw as their own planet sprite, at a size that reads as a world.
 - [`Content.Client/Shuttles/UI/ShuttleMapControl.xaml.cs`](../../../Content.Client/Shuttles/UI/ShuttleMapControl.xaml.cs): hovering a world opens its scan.
 - [`Content.Client/Shuttles/UI/ShuttleNavControl.FarHorizons.xaml.cs`](../../../Content.Client/Shuttles/UI/ShuttleNavControl.FarHorizons.xaml.cs)

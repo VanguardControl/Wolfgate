@@ -43,6 +43,7 @@ console panel), the client `ShipPaMeshSystem` (plays the ship's programme from r
 - [`Content.Server/_WG/ShipPa/Commands/ShipPaCommands.cs`](Commands/ShipPaCommands.cs)
 - [`Content.Server/_WG/ShipPa/ShipAlertSystem.cs`](ShipAlertSystem.cs)
 - [`Content.Server/_WG/ShipPa/ShipAlertSystem.Distress.cs`](ShipAlertSystem.Distress.cs)
+- [`Content.Server/_WG/ShipPa/ShipAlertSystem.Horn.cs`](ShipAlertSystem.Horn.cs)
 - [`Content.Server/_WG/ShipPa/ShipPaPlaylistSystem.cs`](ShipPaPlaylistSystem.cs)
 - [`Content.Server/_WG/ShipPa/ShipPaPlaylistText.cs`](ShipPaPlaylistText.cs)
 - [`Content.Server/_WG/ShipPa/ShipPaSystem.Alarms.cs`](ShipPaSystem.Alarms.cs)
@@ -73,6 +74,7 @@ console panel), the client `ShipPaMeshSystem` (plays the ship's programme from r
 ### Integration tests
 
 - [`Content.IntegrationTests/Tests/_WG/ShipPa/ShipDistressTest.cs`](../../../Content.IntegrationTests/Tests/_WG/ShipPa/ShipDistressTest.cs)
+- [`Content.IntegrationTests/Tests/_WG/ShipPa/ShipHornTest.cs`](../../../Content.IntegrationTests/Tests/_WG/ShipPa/ShipHornTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/ShipPa/ShipPaArbitrationTest.cs`](../../../Content.IntegrationTests/Tests/_WG/ShipPa/ShipPaArbitrationTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/ShipPa/ShipPaAudienceTest.cs`](../../../Content.IntegrationTests/Tests/_WG/ShipPa/ShipPaAudienceTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/ShipPa/ShipPaFallbackTest.cs`](../../../Content.IntegrationTests/Tests/_WG/ShipPa/ShipPaFallbackTest.cs)
