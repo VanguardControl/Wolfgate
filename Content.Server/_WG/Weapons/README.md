@@ -79,6 +79,10 @@ the CHARON keeps firing without a click in the loader window per slug. `WGLoader
 The Echidna's salvaged one (`WGWeaponTurretCharonSalvaged`) has neither that nor a device link, so it is loaded by hand
 only. It is a prototype of its own because repairs rebuild a part from its prototype, not from edits made on the map.
 
+A crowbar levers a loose ship gun onto a clear tile beside the user, out of a wall it is wedged in
+(`WGLooseShipGunSystem`). It takes only a gun a wrench can unbolt and that is already unbolted, raises the same
+`UnanchorAttemptEvent` a wrench does, and never moves a gun to another grid; a gun adrift in space comes onto the user's.
+
 An ammo box used in hand puts its next round in the free hand, and a click on a bandolier with the box fills it, as does
 any storage that holds rounds but not the box (`SharedGunSystem.AmmoBox.cs`, `AmmoBoxHandlingTest`).
 

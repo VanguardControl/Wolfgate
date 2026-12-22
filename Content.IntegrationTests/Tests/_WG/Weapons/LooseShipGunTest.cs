@@ -1,0 +1,83 @@
+#nullable enable
+using System.Numerics;
+using Content.Server._WG.Weapons;
+using Content.Shared.Construction.Components;
+using Robust.Shared.GameObjects;
+using Robust.Shared.Map;
+using Robust.Shared.Maths;
+
+namespace Content.IntegrationTests.Tests._WG.Weapons;
+
+/// <summary>
+/// A crowbar moves a loose ship gun out of a wall to a clear tile beside the user, but never a bolted one, one a wrench
+/// can't unbolt, or one on another grid than the user's.
+/// </summary>
+[TestFixture]
+[TestOf(typeof(WGLooseShipGunSystem))]
+public sealed class LooseShipGunTest
+{
+    private const string Gun = "WeaponTurretSunder";
+
+    [Test]
+    public async Task CrowbarFreesALooseGun()
+    {
+        await using var pair = await PoolManager.GetServerClient();
+        var server = pair.Server;
+        var em = server.EntMan;
+        var map = await pair.CreateTestMap();
+        EntityUid grid = map.Grid;
+        var guns = server.System<WGLooseShipGunSystem>();
+        var xforms = server.System<SharedTransformSystem>();
+        var stuck = new Vector2(3.5f, 2.5f);
+        EntityUid gun = default, user = default, crowbar = default, other = default;
+
+        await server.WaitPost(() =>
+        {
+            Drydock.DrydockTest.SetFloor(pair, grid, 6);
+            Drydock.DrydockTest.SpawnAnchored(pair, grid, "WallSolid", new Vector2i(3, 2));
+            gun = Drydock.DrydockTest.SpawnAnchored(pair, grid, Gun, new Vector2i(3, 2));
+            user = em.SpawnAttachedTo("MobHuman", new EntityCoordinates(grid, 2.5f, 2.5f));
+            crowbar = em.SpawnAttachedTo("Crowbar", new EntityCoordinates(grid, 2.5f, 2.5f));
+        });
+        await pair.RunTicksSync(2);
+
+        await server.WaitAssertion(() =>
+        {
+            Assert.That(guns.TryFree(gun, user, crowbar), Is.False, "A crowbar moved a gun that is bolted down.");
+
+            xforms.Unanchor(gun);
+            xforms.SetLocalPosition(gun, stuck);
+            other = server.System<SharedMapSystem>().CreateGridEntity(map.MapId);
+            Drydock.DrydockTest.SetFloor(pair, other, 2);
+            xforms.SetCoordinates(user, new EntityCoordinates(other, 0.5f, 0.5f));
+        });
+        await pair.RunTicksSync(2);
+
+        await server.WaitAssertion(() =>
+        {
+            Assert.That(guns.TryFree(gun, user, crowbar), Is.False, "A gun was taken onto another grid.");
+
+            em.DeleteEntity(other);
+            user = em.SpawnAttachedTo("MobHuman", new EntityCoordinates(grid, 2.5f, 2.5f));
+        });
+        await pair.RunTicksSync(2);
+
+        await server.WaitAssertion(() =>
+        {
+            Assert.That(guns.TryFree(gun, user, crowbar), "The wedged gun didn't come free.");
+            var xform = em.GetComponent<TransformComponent>(gun);
+            Assert.Multiple(() =>
+            {
+                Assert.That(xform.GridUid, Is.EqualTo(grid));
+                Assert.That(xform.Anchored, Is.False);
+                Assert.That((xform.LocalPosition - stuck).Length(), Is.GreaterThan(0.9f), "The gun is still in the wall.");
+            });
+
+            // One a wrench can't unbolt stays put.
+            em.RemoveComponent<AnchorableComponent>(gun);
+            Assert.That(guns.TryFree(gun, user, crowbar), Is.False);
+        });
+
+        await pair.CleanReturnAsync();
+    }
+}
