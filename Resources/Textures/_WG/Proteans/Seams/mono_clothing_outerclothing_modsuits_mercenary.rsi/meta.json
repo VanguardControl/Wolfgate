@@ -1,0 +1,15 @@
+{
+  "version": 1,
+  "license": "CC-BY-SA-3.0",
+  "copyright": "Seam mask drawn over _Mono/Clothing/OuterClothing/Modsuits/mercenary.rsi for Wolfgate. Original: Greenwall-Exe, Vox modifications by 10KE",
+  "size": {
+    "x": 32,
+    "y": 32
+  },
+  "states": [
+    {
+      "name": "equipped-OUTERCLOTHING",
+      "directions": 4
+    }
+  ]
+}

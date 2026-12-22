@@ -1,0 +1,15 @@
+{
+  "version": 1,
+  "license": "CC-BY-SA-3.0",
+  "copyright": "Seam mask drawn over _Goobstation/Clothing/Head/Modsuits/engineer.rsi for Wolfgate. Original: From Baystation12 - https://github.com/Baystation12/Baystation12/pull/34564, Vox modifications by 10KE, vulp sprites made by YERO",
+  "size": {
+    "x": 32,
+    "y": 32
+  },
+  "states": [
+    {
+      "name": "equipped-HEAD",
+      "directions": 4
+    }
+  ]
+}

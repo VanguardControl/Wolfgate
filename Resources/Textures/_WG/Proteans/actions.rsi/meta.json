@@ -1,0 +1,101 @@
+{
+  "version": 1,
+  "license": "CC-BY-SA-3.0",
+  "copyright": "Drawn for Wolfgate by Tools/_WG/Proteans/sprites.py; body outlines from Mobs/Species/Slime/parts.rsi (tgstation)",
+  "size": {
+    "x": 32,
+    "y": 32
+  },
+  "states": [
+    {
+      "name": "puddle"
+    },
+    {
+      "name": "seep"
+    },
+    {
+      "name": "copy"
+    },
+    {
+      "name": "animal"
+    },
+    {
+      "name": "bud"
+    },
+    {
+      "name": "focus"
+    },
+    {
+      "name": "return"
+    },
+    {
+      "name": "speak"
+    },
+    {
+      "name": "steady"
+    },
+    {
+      "name": "caustic"
+    },
+    {
+      "name": "plate-shot"
+    },
+    {
+      "name": "whip"
+    },
+    {
+      "name": "double"
+    },
+    {
+      "name": "biter"
+    },
+    {
+      "name": "leave"
+    },
+    {
+      "name": "suit"
+    },
+    {
+      "name": "control"
+    },
+    {
+      "name": "offer"
+    },
+    {
+      "name": "take-back"
+    },
+    {
+      "name": "hurry"
+    },
+    {
+      "name": "tend"
+    },
+    {
+      "name": "fetch"
+    },
+    {
+      "name": "console"
+    },
+    {
+      "name": "shift"
+    },
+    {
+      "name": "lurch"
+    },
+    {
+      "name": "fold"
+    },
+    {
+      "name": "plug"
+    },
+    {
+      "name": "feel"
+    },
+    {
+      "name": "trace"
+    },
+    {
+      "name": "fresh"
+    }
+  ]
+}

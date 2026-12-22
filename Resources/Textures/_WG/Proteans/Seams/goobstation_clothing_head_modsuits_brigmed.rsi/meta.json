@@ -1,0 +1,15 @@
+{
+  "version": 1,
+  "license": "CC-BY-SA-3.0",
+  "copyright": "Seam mask drawn over _Goobstation/Clothing/Head/Modsuits/brigmed.rsi for Wolfgate. Original: RedTerror",
+  "size": {
+    "x": 32,
+    "y": 32
+  },
+  "states": [
+    {
+      "name": "equipped-HEAD",
+      "directions": 4
+    }
+  ]
+}

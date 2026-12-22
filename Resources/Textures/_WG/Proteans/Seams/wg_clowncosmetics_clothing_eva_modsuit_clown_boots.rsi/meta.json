@@ -1,0 +1,15 @@
+{
+  "version": 1,
+  "license": "CC-BY-SA-3.0",
+  "copyright": "Seam mask drawn over _WG/ClownCosmetics/Clothing/EVA/Modsuit/clown_boots.rsi for Wolfgate. Original: Made by tamioki, meow | ported from https://github.com/AdventureTimeSS14/space_station_ADT/tree/f8eddb59ad901c9165e443d9efe9b05c565ff106/Resources/Textures/ADT/Clothing/Shoes/Modsuit/clown.rsi",
+  "size": {
+    "x": 32,
+    "y": 32
+  },
+  "states": [
+    {
+      "name": "equipped-FEET",
+      "directions": 4
+    }
+  ]
+}

@@ -1,0 +1,46 @@
+// Quicksilver: bright liquid metal with reflections sliding over it.
+// Works in the sheet's own pixels, so one instance per look and state serves every Protean. The body colour is the
+// layer's own tint, applied after this. Colours here are worked out in sRGB and handed back as linear light.
+
+uniform highp float hurt; // 0 whole, 1 about to collapse
+uniform highp float time; // seconds, held still for reduced motion
+
+highp float hash(highp vec2 p) {
+    return fract(sin(dot(mod(p, vec2(289.0)), vec2(12.9898, 78.233))) * 43758.5453);
+}
+
+highp float solid(highp vec2 px) {
+    return step(0.5, zTexture(UV + px * TEXTURE_PIXEL_SIZE).a);
+}
+
+// Six steps of one metal, dark to bright.
+highp vec3 metal(highp float v) {
+    highp float k = floor(clamp(v, 0.0, 1.0) * 8.0 + 0.5) / 8.0 * 4.0;
+    highp vec3 c = mix(vec3(0.045, 0.040, 0.060), vec3(0.190, 0.180, 0.220), clamp(k, 0.0, 1.0));
+    c = mix(c, vec3(0.430, 0.415, 0.460), clamp(k - 1.0, 0.0, 1.0));
+    c = mix(c, vec3(0.760, 0.740, 0.765), clamp(k - 2.0, 0.0, 1.0));
+    return mix(c, vec3(1.000, 0.980, 0.960), clamp(k - 3.0, 0.0, 1.0));
+}
+
+// How far a column has run down, in pixels.
+highp float slump(highp float x) {
+    return floor(max(0.0, sin(x * 1.7 + time * 0.6)) * 3.4 * clamp(hurt * 1.35 - 0.35, 0.0, 1.0) + 0.4);
+}
+void fragment() {
+    highp vec2 spot = floor(vec2(UV2.x, 1.0 - UV2.y) * 32.0);
+    highp float run = slump(spot.x);
+    highp vec4 base = zTexture(UV + vec2(0.0, run) * TEXTURE_PIXEL_SIZE);
+    highp vec3 shade = zToSrgb(base).rgb;
+    highp float light = dot(shade, vec3(0.34, 0.33, 0.33));
+
+    highp float band = sin(spot.y * 0.8 + spot.x * 0.42 + light * 6.0 - time * 0.7);
+    highp float v = 0.14 + 0.46 * light + 0.26 * smoothstep(0.45, 1.0, band);
+
+    highp float left = solid(vec2(-1.0, run));
+    highp float inside = left * solid(vec2(1.0, run)) * solid(vec2(0.0, run - 1.0)) * solid(vec2(0.0, run + 1.0));
+    v = left < 0.5 ? v + 0.18 : mix(v * 0.3, v, inside);
+
+    // Badly hurt, it thins until patches of it are gone.
+    highp float hole = step(hash(floor(spot / 2.0) + floor(time * 1.2)), max(0.0, hurt - 0.67) * 0.75);
+    COLOR = zFromSrgb(vec4(metal(v), base.a * (1.0 - hole))) * vec4(vec3(1.7), 1.0); // the tint only ever darkens
+}

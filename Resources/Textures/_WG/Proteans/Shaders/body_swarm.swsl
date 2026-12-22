@@ -1,0 +1,46 @@
+// Swarm: loose grains holding a shape, with strays along the edge.
+// Works in the sheet's own pixels, so one instance per look and state serves every Protean. The body colour is the
+// layer's own tint, applied after this. Colours here are worked out in sRGB and handed back as linear light.
+
+uniform highp float hurt; // 0 whole, 1 about to collapse
+uniform highp float time; // seconds, held still for reduced motion
+
+highp float hash(highp vec2 p) {
+    return fract(sin(dot(mod(p, vec2(289.0)), vec2(12.9898, 78.233))) * 43758.5453);
+}
+
+highp float solid(highp vec2 px) {
+    return step(0.5, zTexture(UV + px * TEXTURE_PIXEL_SIZE).a);
+}
+
+// Six steps of one metal, dark to bright.
+highp vec3 metal(highp float v) {
+    highp float k = floor(clamp(v, 0.0, 1.0) * 8.0 + 0.5) / 8.0 * 4.0;
+    highp vec3 c = mix(vec3(0.045, 0.040, 0.060), vec3(0.190, 0.180, 0.220), clamp(k, 0.0, 1.0));
+    c = mix(c, vec3(0.430, 0.415, 0.460), clamp(k - 1.0, 0.0, 1.0));
+    c = mix(c, vec3(0.760, 0.740, 0.765), clamp(k - 2.0, 0.0, 1.0));
+    return mix(c, vec3(1.000, 0.980, 0.960), clamp(k - 3.0, 0.0, 1.0));
+}
+
+// How far a column has run down, in pixels.
+highp float slump(highp float x) {
+    return floor(max(0.0, sin(x * 1.7 + time * 0.6)) * 3.4 * clamp(hurt * 1.35 - 0.35, 0.0, 1.0) + 0.4);
+}
+void fragment() {
+    highp vec2 spot = floor(vec2(UV2.x, 1.0 - UV2.y) * 32.0);
+    highp vec4 base = zTexture(UV);
+    highp vec3 shade = zToSrgb(base).rgb;
+    highp float light = dot(shade, vec3(0.34, 0.33, 0.33));
+
+    highp float grain = hash(spot);
+    highp float beat = floor(time * 5.0 + grain * 9.0);
+    highp float now = hash(spot + vec2(beat * 0.37, -beat * 0.61));
+    highp float around = solid(vec2(-1.0, 0.0)) + solid(vec2(1.0, 0.0)) + solid(vec2(0.0, -1.0)) + solid(vec2(0.0, 1.0));
+
+    highp float missing = (around < 3.5 ? 0.22 : 0.015) + hurt * 0.4;
+    highp float stray = step(0.5, around) * step(0.86 - hurt * 0.25, now);
+    highp float here = base.a > 0.5 ? step(missing, now) * base.a : stray;
+    highp float v = base.a > 0.5 ? 0.14 + 0.42 * light + 0.32 * (grain - 0.35) : 0.5 + 0.4 * now;
+
+    COLOR = zFromSrgb(vec4(metal(v), here)) * vec4(vec3(1.7), 1.0); // the tint only ever darkens
+}

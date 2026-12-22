@@ -1,0 +1,86 @@
+{
+  "version": 1,
+  "license": "CC-BY-SA-3.0",
+  "copyright": "Drawn for Wolfgate by Tools/_WG/Proteans/sprites.py; body outlines from Mobs/Species/Slime/parts.rsi (tgstation)",
+  "size": {
+    "x": 32,
+    "y": 32
+  },
+  "states": [
+    {
+      "name": "mass0"
+    },
+    {
+      "name": "mass1"
+    },
+    {
+      "name": "mass2"
+    },
+    {
+      "name": "mass3"
+    },
+    {
+      "name": "mass4"
+    },
+    {
+      "name": "mass5"
+    },
+    {
+      "name": "mass6"
+    },
+    {
+      "name": "mass7"
+    },
+    {
+      "name": "mass8"
+    },
+    {
+      "name": "mass9"
+    },
+    {
+      "name": "mass10"
+    },
+    {
+      "name": "mass-low"
+    },
+    {
+      "name": "seed0"
+    },
+    {
+      "name": "seed1"
+    },
+    {
+      "name": "seed2"
+    },
+    {
+      "name": "seed3"
+    },
+    {
+      "name": "seed4"
+    },
+    {
+      "name": "seed5"
+    },
+    {
+      "name": "seed6"
+    },
+    {
+      "name": "seed7"
+    },
+    {
+      "name": "seed8"
+    },
+    {
+      "name": "seed9"
+    },
+    {
+      "name": "seed10"
+    },
+    {
+      "name": "fresh"
+    },
+    {
+      "name": "traces"
+    }
+  ]
+}
