@@ -313,6 +313,7 @@ namespace Content.Shared.Preferences
             MarkingGlow = new(other.MarkingGlow); // WOLFGATE(MarkingGlow)
             CyborgDescription = other.CyborgDescription; // WOLFGATE(Cyborgs)
             LegStance = other.LegStance; // WOLFGATE(LegStyle)
+            Density = other.Density; // WOLFGATE(CharacterSize)
             Biotype = other.Biotype; // WOLFGATE(Biotype)
             Augments = new(other.Augments); // WOLFGATE(Augments)
             AugmentImplants = new(other.AugmentImplants); // WOLFGATE(Augments)
@@ -370,6 +371,7 @@ namespace Content.Shared.Preferences
             MarkingGlow = new(other.MarkingGlow); // WOLFGATE(MarkingGlow)
             CyborgDescription = other.CyborgDescription; // WOLFGATE(Cyborgs)
             LegStance = other.LegStance; // WOLFGATE(LegStyle)
+            Density = other.Density; // WOLFGATE(CharacterSize)
             Biotype = other.Biotype; // WOLFGATE(Biotype)
             Augments = new(other.Augments); // WOLFGATE(Augments)
             AugmentImplants = new(other.AugmentImplants); // WOLFGATE(Augments)
@@ -736,6 +738,7 @@ namespace Content.Shared.Preferences
             if (!MarkingGlowEqual(other)) return false; // WOLFGATE(MarkingGlow)
             if (CyborgDescription != other.CyborgDescription) return false; // WOLFGATE(Cyborgs)
             if (LegStance != other.LegStance) return false; // WOLFGATE(LegStyle)
+            if (Density != other.Density) return false; // WOLFGATE(CharacterSize)
             if (Biotype != other.Biotype) return false; // WOLFGATE(Biotype)
             if (!AugmentsEqual(other)) return false; // WOLFGATE(Augments)
             if (ChatFont != other.ChatFont) return false; // WOLFGATE(ChatFont)
@@ -961,6 +964,7 @@ namespace Content.Shared.Preferences
             EnsureCustomMarkingsValid(configManager); // WOLFGATE(CustomMarkings)
             EnsureBodyRigValid(); // WOLFGATE(BodyRig)
             EnsureMarkingGlowValid(); // WOLFGATE(MarkingGlow)
+            Density = Content.Shared._WG.CharacterSize.WGBodyDensity.Validate(Density); // WOLFGATE(CharacterSize): keep the density within its limits
             EnsureCyborgDescriptionValid(); // WOLFGATE(Cyborgs)
             EnsureValidEmoteVoices(prototypeManager); // WOLFGATE(EmoteVoices)
             MessageSound = MessageSoundRules.Sanitize(MessageSound, prototypeManager); // WOLFGATE(EmoteVoices): an unknown message sound becomes the species' own
