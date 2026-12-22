@@ -71097,7 +71097,7 @@ entities:
   - uid: 10603
     components:
     - type: MetaData
-      name: Krampus
+      name: shoots-the-vagrant
       desc: You'd better have been good this year.
     - type: Transform
       parent: 1
@@ -71258,73 +71258,99 @@ entities:
   entities:
   - uid: 10629
     components:
+    - type: MetaData
+      name: shoots-the-vagrant
     - type: Transform
       parent: 1
       pos: 25.5,10.5
   - uid: 10630
     components:
+    - type: MetaData
+      name: shoots-the-vagrant
     - type: Transform
       parent: 1
       pos: 16.5,4.5
   - uid: 10631
     components:
+    - type: MetaData
+      name: shoots-the-vagrant
     - type: Transform
       parent: 1
       pos: -9.5,-43.5
   - uid: 10632
     components:
+    - type: MetaData
+      name: shoots-the-vagrant
     - type: Transform
       parent: 1
       rot: 1.5707963267948966 rad
       pos: 38.5,-32.5
   - uid: 10633
     components:
+    - type: MetaData
+      name: shoots-the-vagrant
     - type: Transform
       parent: 1
       pos: -1.5,-48.5
   - uid: 10634
     components:
+    - type: MetaData
+      name: shoots-the-vagrant
     - type: Transform
       parent: 1
       rot: 3.141592653589793 rad
       pos: 39.5,-13.5
   - uid: 10635
     components:
+    - type: MetaData
+      name: shoots-the-vagrant
     - type: Transform
       parent: 1
       rot: -1.5707963267948966 rad
       pos: -14.5,-48.5
   - uid: 10636
     components:
+    - type: MetaData
+      name: shoots-the-vagrant
     - type: Transform
       parent: 1
       rot: 1.5707963267948966 rad
       pos: 17.5,-48.5
   - uid: 10637
     components:
+    - type: MetaData
+      name: shoots-the-vagrant
     - type: Transform
       parent: 1
       rot: 3.141592653589793 rad
       pos: 42.5,3.5
   - uid: 10638
     components:
+    - type: MetaData
+      name: shoots-the-vagrant
     - type: Transform
       parent: 1
       rot: 3.141592653589793 rad
       pos: -38.5,7.5
   - uid: 10639
     components:
+    - type: MetaData
+      name: shoots-the-vagrant
     - type: Transform
       parent: 1
       rot: 1.5707963267948966 rad
       pos: 15.5,32.5
   - uid: 10640
     components:
+    - type: MetaData
+      name: shoots-the-vagrant
     - type: Transform
       parent: 1
       pos: -38.5,-14.5
   - uid: 10641
     components:
+    - type: MetaData
+      name: shoots-the-vagrant
     - type: Transform
       parent: 1
       pos: -32.5,1.5
