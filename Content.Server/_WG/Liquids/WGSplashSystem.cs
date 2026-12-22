@@ -453,8 +453,14 @@ public sealed partial class WGSplashSystem : EntitySystem
             var dose = FixedPoint2.FromCents((int) ((long) budget * weight / (4 * burst.Rays)));
             if (dose <= 0)
                 continue;
-            if (Blocker(grid, cell) is not { } uid || uid == burst.Direct)
+            if (Blocker(grid, cell) is not { } uid)
                 continue;
+            if (uid == burst.Direct)
+            {
+                // It took its share of the liquid when it was struck, which didn't wash it.
+                WashWall(grid, cell, liquid.Clone().SplitSolution(dose).Contents.ToArray());
+                continue;
+            }
             var side = start - ((Vector2) cell + new Vector2(0.5f));
             var hit = liquid.SplitSolution(dose);
             var wash = hit.Contents.ToArray();
