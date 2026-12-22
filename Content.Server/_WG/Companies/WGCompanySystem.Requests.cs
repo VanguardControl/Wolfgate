@@ -7,6 +7,7 @@ using Content.Server.Database;
 using Content.Shared._WG.Companies;
 using Content.Shared._WG.RoundSetup;
 using Robust.Shared.Enums;
+using Robust.Shared.Network;
 using Robust.Shared.Player;
 
 namespace Content.Server._WG.Companies;
