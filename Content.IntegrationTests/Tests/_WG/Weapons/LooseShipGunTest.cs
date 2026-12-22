@@ -47,16 +47,11 @@ public sealed class LooseShipGunTest
 
             xforms.Unanchor(gun);
             xforms.SetLocalPosition(gun, stuck);
-            // The two grids overlap here, so a loose gun could slip onto the other one.
-            em.GetComponent<TransformComponent>(gun).GridTraversal = false;
             other = server.System<SharedMapSystem>().CreateGridEntity(map.MapId);
             Drydock.DrydockTest.SetFloor(pair, other, 6);
             xforms.SetCoordinates(user, new EntityCoordinates(other, 2.5f, 2.5f));
-        });
-        await pair.RunTicksSync(2);
 
-        await server.WaitAssertion(() =>
-        {
+            // Checked before the next tick: the grids overlap, so they push apart and the gun could change grids.
             Assert.That(em.GetComponent<TransformComponent>(user).GridUid, Is.EqualTo(other));
             Assert.That(em.GetComponent<TransformComponent>(gun).GridUid, Is.EqualTo(grid), "Precondition: the gun still lies on its own grid.");
             Assert.That((xforms.GetWorldPosition(user) - xforms.GetWorldPosition(gun)).Length(), Is.LessThan(1.5f),
