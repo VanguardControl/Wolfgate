@@ -7,7 +7,7 @@
   equipment:
     outerClothing: ClothingOuterHardsuitSecurity
 
-# TSF engineers: the engineering hardsuit for the Sapper. The M86, already in the group, stands in for the Volta.
+# TSF engineers: the engineering hardsuit for the Sapper. The default is the M82c, as for the rest of the TSF.
 - type: loadout
   id: WGTsfmcEngiHardsuitEngineering
   equipment:
@@ -22,7 +22,7 @@
   subgroups:
   - TsfmcOuterClothing
   fallbacks:
-  - TsfmcClothingOuterHardsuitM86
+  - TsfmcClothingOuterHardsuitM82c
 
 # Medical Dispatch: their own ATU T-23 tacsuit for the sanitater, at the sanitater's price.
 - type: loadout
