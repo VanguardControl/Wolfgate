@@ -21,7 +21,6 @@ using Robust.Shared.Utility;
 using Content.Shared.Localizations;
 using Content.Shared.Power;
 using Content.Server.Construction; // Frontier
-using Content.Shared.DeviceLinking.Events; // Frontier
 
 namespace Content.Server.Shuttles.Systems;
 
@@ -61,25 +60,7 @@ public sealed partial class ThrusterSystem : EntitySystem
 
         SubscribeLocalEvent<ThrusterComponent, RefreshPartsEvent>(OnRefreshParts);
         SubscribeLocalEvent<ThrusterComponent, UpgradeExamineEvent>(OnUpgradeExamine);
-        SubscribeLocalEvent<ThrusterComponent, SignalReceivedEvent>(OnSignalReceived); // Frontier
     }
-
-    // Frontier: signal handler
-    private void OnSignalReceived(EntityUid uid, ThrusterComponent component, ref SignalReceivedEvent args)
-    {
-        // WOLFGATE(ThrusterControl) START: only the port buttons of the helm flying this ship switch its engines
-        if (!_wgControl.MaySignal(uid, args.Trigger))
-            return;
-
-        if (args.Port == component.OffPort)
-            WgSetThrusterEnabled(uid, false, component);
-        else if (args.Port == component.OnPort)
-            WgSetThrusterEnabled(uid, true, component);
-        else if (args.Port == component.TogglePort)
-            WgSetThrusterEnabled(uid, !component.Enabled, component);
-        // WOLFGATE END
-    }
-    // End Frontier: signal handler
 
     private void OnThrusterExamine(EntityUid uid, ThrusterComponent component, ExaminedEvent args)
     {

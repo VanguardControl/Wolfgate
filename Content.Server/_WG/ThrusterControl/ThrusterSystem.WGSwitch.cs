@@ -1,4 +1,3 @@
-using Content.Server._WG.ThrusterControl;
 using Content.Server.Power.Components;
 using Content.Server.Power.EntitySystems;
 using Content.Server.Shuttles.Components;
@@ -14,7 +13,6 @@ public sealed partial class ThrusterSystem
 
     [Dependency] private IComponentFactory _wgFactory = default!;
     [Dependency] private SharedPopupSystem _wgPopup = default!;
-    [Dependency] private WGThrusterControlSystem _wgControl = default!;
 
     /// <summary>Switches an engine on or off. False when it already was.</summary>
     public bool WgSetThrusterEnabled(EntityUid uid, bool enabled, ThrusterComponent? thruster = null)

@@ -11,7 +11,6 @@ using Content.Shared._WG.ThrusterControl;
 using Content.Shared.Access.Systems;
 using Content.Shared.ActionBlocker;
 using Content.Shared.Database;
-using Content.Shared.DeviceLinking.Events;
 using Content.Shared.Shuttles.Components;
 using Robust.Shared.Timing;
 
@@ -44,7 +43,6 @@ public sealed partial class WGThrusterControlSystem : EntitySystem
     {
         base.Initialize();
 
-        SubscribeLocalEvent<ThrusterComponent, LinkAttemptEvent>(OnLinkAttempt);
         Subs.BuiEvents<ShuttleConsoleComponent>(ShuttleConsoleUiKey.Key, subs =>
         {
             subs.Event<WGEngineSwitchMessage>(OnSwitch);
@@ -111,23 +109,6 @@ public sealed partial class WGThrusterControlSystem : EntitySystem
             .ThenBy(engine => engine.Offset.X)
             .ThenBy(engine => engine.Engine.Id)
             .ToArray();
-    }
-
-    /// <summary>Whether a device signal comes from the port buttons of a helm someone is flying this engine's ship from.</summary>
-    public bool MaySignal(EntityUid engine, EntityUid? source)
-    {
-        return source is { } console
-               && TryComp<ShuttleConsoleComponent>(console, out var helm)
-               && helm.SubscribedPilots.Count > 0
-               && FlownConsole(console) is { } flown
-               && Engines(flown).Any(candidate => candidate.Owner == engine);
-    }
-
-    /// <summary>Only a shuttle console links to an engine; any other source would be a switch that does nothing.</summary>
-    private void OnLinkAttempt(Entity<ThrusterComponent> ent, ref LinkAttemptEvent args)
-    {
-        if (args.Sink == ent.Owner && !HasComp<ShuttleConsoleComponent>(args.Source))
-            args.Cancel();
     }
 
     private void OnSwitch(Entity<ShuttleConsoleComponent> ent, ref WGEngineSwitchMessage args)

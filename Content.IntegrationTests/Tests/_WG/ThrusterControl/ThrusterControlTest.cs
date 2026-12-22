@@ -3,17 +3,18 @@ using System.Linq;
 using System.Numerics;
 using Content.IntegrationTests.Pair;
 using Content.Server._WG.ThrusterControl;
-using Content.Server.DeviceLinking.Systems;
 using Content.Server.Power.Components;
 using Content.Server.Shuttles.Components;
 using Content.Server.Shuttles.Systems;
 using Content.Shared._WG.ThrusterControl;
 using Content.Shared.Access.Components;
+using Content.Shared.DeviceLinking;
 using Content.Shared.DeviceLinking.Events;
 using Content.Shared.Shuttles.Components;
 using Robust.Shared.EntitySerialization.Systems;
 using Robust.Shared.GameObjects;
 using Robust.Shared.Map;
+using Robust.Shared.Prototypes;
 using Robust.Shared.Utility;
 using static Content.IntegrationTests.Tests._WG.Planets.PlanetFixture;
 
@@ -87,48 +88,29 @@ public sealed class ThrusterControlTest
         await pair.CleanReturnAsync();
     }
 
-    /// <summary>A wall button neither links to an engine nor switches one; the helm's port buttons do both while someone flies.</summary>
+    /// <summary>No engine has a device port, so nothing can be linked to one, and a signal sent straight to it does nothing.</summary>
     [Test]
-    public async Task OnlyTheHelmsPortsSignalAnEngine()
+    public async Task NoEngineTakesADeviceSignal()
     {
         await using var pair = await PoolManager.GetServerClient();
         var server = pair.Server;
         var em = server.EntMan;
+        var factory = server.ResolveDependency<IComponentFactory>();
         var map = await pair.CreateTestMap();
-        var ship = await BuildHull(pair, map.MapId, new Vector2(100f, 0f));
-        var other = await BuildHull(pair, map.MapId, new Vector2(200f, 0f));
 
         await server.WaitAssertion(() =>
         {
-            var links = server.System<DeviceLinkSystem>();
-            var console = Helm(em, ship);
-            var otherConsole = Helm(em, other);
-            var button = em.SpawnAttachedTo("SignalButton", new EntityCoordinates(ship, new Vector2(5.5f, 5.5f)));
-            var engine = em.SpawnAttachedTo("Thruster", new EntityCoordinates(ship, new Vector2(8.5f, 8.5f)));
-            var thruster = em.GetComponent<ThrusterComponent>(engine);
+            var linkable = server.ProtoMan.EnumeratePrototypes<EntityPrototype>()
+                .Where(proto => proto.TryComp<ThrusterComponent>(out _, factory) && proto.TryComp<DeviceLinkSinkComponent>(out _, factory))
+                .Select(proto => proto.ID);
+            Assert.That(linkable, Is.Empty, "These engines can be linked to a switch that would do nothing.");
 
-            links.SaveLinks(null, button, engine, new() { ("Pressed", "Toggle") });
-            Assert.That(links.GetLinks(button, engine), Is.Empty, "A wall button linked to an engine.");
-            links.SaveLinks(null, console, engine, new() { ("device-button-1", "Toggle") });
-            Assert.That(links.GetLinks(console, engine), Has.Count.EqualTo(1), "The helm's port button did not link to an engine.");
-
-            Signal(button);
-            Assert.That(thruster.Enabled, Is.True, "A wall button switched an engine.");
-            Signal(console);
-            Assert.That(thruster.Enabled, Is.True, "A helm nobody is flying from switched an engine.");
-
-            Pilot(pair, other, otherConsole);
-            Signal(otherConsole);
-            Assert.That(thruster.Enabled, Is.True, "Another ship's helm switched an engine.");
-
-            Pilot(pair, ship, console);
-            Signal(console);
-            Assert.That(thruster.Enabled, Is.False, "The helm's port button did nothing.");
-
-            void Signal(EntityUid source)
+            var engine = em.SpawnAttachedTo("Thruster", map.GridCoords);
+            foreach (var port in new[] { "Off", "Toggle" })
             {
-                var signal = new SignalReceivedEvent("Toggle", source);
+                var signal = new SignalReceivedEvent(port);
                 em.EventBus.RaiseLocalEvent(engine, ref signal);
+                Assert.That(em.GetComponent<ThrusterComponent>(engine).Enabled, Is.True, $"The {port} signal switched an engine.");
             }
         });
 
