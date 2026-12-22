@@ -5,7 +5,7 @@ namespace Content.Shared._WG.Modsuits;
 
 /// <summary>A suit's look and build: its theme, part set, inbuilt modules and the plating that teaches it. Players call it a plate.</summary>
 /// <remarks>Generated from the control units by <c>Tools/_WG/Modsuits/patterns.py</c>; edit the generator, not the output.</remarks>
-[Prototype("modPattern")]
+[Prototype]
 public sealed partial class ModPatternPrototype : IPrototype
 {
     [IdDataField]
