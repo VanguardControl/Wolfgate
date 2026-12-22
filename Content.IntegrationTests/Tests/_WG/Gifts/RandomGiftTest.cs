@@ -27,12 +27,16 @@ public sealed class RandomGiftTest
         "NukeTestingProjectile", "NuclearGrenade", "HolyHandGrenade", "ClothingNeckNukeCollar", "SandboxNuclearMissile",
         "WeaponOmnigun", "MeleeDebugGib", "AdminHypo", "HandTeleporterAdmeme", "UniversalIDCard", "NukeDisk",
         "WeaponLauncherAdmemeMeteorLarge",
+        // These start with an all-access card in their slot.
+        "NavyCaptainPDA", "NavyOfficerPDA", "SpecialOperationsOfficerPDA", "DiplomatPDA", "ChronoPDA",
+        // These get all access from the job their card is preset to.
+        "CentcomIDCard", "CentcomPDA", "ERTLeaderIDCard", "ERTLeaderPDA", "DeathsquadPDA", "CBURNPDA", "GmanPDA",
     };
 
     private static readonly string[] BannedInsane = { "Singularity", "NuclearBomb", "MeteorLarge", "ScuttleDeviceWyvern" };
 
     /// <summary>Things whose names only look like a marker, or whose small bang is part of the joke.</summary>
-    private static readonly string[] Kept = { "Crowbar", "PlushieLizard", "SyndieMiniBomb", "WGPurityTester" };
+    private static readonly string[] Kept = { "Crowbar", "PlushieLizard", "SyndieMiniBomb", "WGPurityTester", "ContractorPDA" };
 
     [Test]
     public async Task PresentsHoldNothingForStaffOrTesting()

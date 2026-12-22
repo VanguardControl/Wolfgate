@@ -6,7 +6,8 @@ Upstream picks from every entity in the game that mappers can spawn, which inclu
 `RandomGiftSystem.WgGiftable` leaves out:
 
 - anything marked debug, admin, admeme, test or sandbox in its ID or suffix, or in the `Debug` category;
-- ID cards and tools with all access;
+- ID cards and tools with all access, set on them or given by the job a card is preset to, and PDAs that start with
+  such a card;
 - anything whose own explosion is stronger than 500, about one and a half blocks of C-4;
 - nukes, warheads, nuke disks, singularities, tesla balls, immovable rods and meteors.
 
