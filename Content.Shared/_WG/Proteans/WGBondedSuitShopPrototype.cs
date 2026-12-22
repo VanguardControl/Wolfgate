@@ -1,4 +1,5 @@
 using Content.Shared._WG.Modsuits;
+using Content.Shared.Roles;
 using Robust.Shared.Prototypes;
 
 namespace Content.Shared._WG.Proteans;
@@ -32,6 +33,13 @@ public sealed partial class WGBondedSuitShopPrototype : IPrototype
     /// <summary>How long someone other than the buyer must have worn it in a round to keep it at the end.</summary>
     [DataField]
     public TimeSpan ClaimTime = TimeSpan.FromMinutes(5);
+
+    /// <summary>
+    /// Jobs that can't keep a harness they end the round with: judges, whose roles list no bonded loadout either. It stays
+    /// its buyer's.
+    /// </summary>
+    [DataField]
+    public List<ProtoId<JobPrototype>> ClaimBarred = new();
 
     /// <summary>The plates sold for it, in the order the creator lists them.</summary>
     [DataField]

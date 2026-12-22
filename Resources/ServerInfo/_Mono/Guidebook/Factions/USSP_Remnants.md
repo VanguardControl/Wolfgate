@@ -147,15 +147,15 @@
 
   <Box>
     <GuideEntityEmbed Entity="ClothingOuterHardsuitUsspL27"/>
-    <GuideEntityEmbed Entity="ClothingModsuitUSSPZastavnik"/>
+    <GuideEntityEmbed Entity="ClothingOuterHardsuitOfficerCombat"/>
     <GuideEntityEmbed Entity="ClothingHeadHelmetHeavyUSSP"/>
   </Box>
 
-  The 13th Naval Infantry makes use of general purpose hardsuits, with a couple of MODsuits mixed in.
+  The 13th Naval Infantry makes use of general purpose hardsuits.
 
   [color=green]Strengths:
   - The L-line of suits all have MEDhuds, allowing for a slightly more diverse eye loadout.
-  - The Varyag and Zastavnik MODsuits allow the flexible use of ground combat armors or lighter, less protected hardsuits. The Zastavnik in particular has HUD modules.
+  - Any USSP role can buy the UF-16 tacsuit. The Varyag and Zastavnik are modsuit plates, which only a [Protean](WGProtean) or a bonded harness can wear.
 
   [color=red]Weaknesses:
   - Their armors don't quite reach the durability of the Cybersuit Juggernaut Suits nor do they possess integrated shields.

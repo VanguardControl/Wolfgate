@@ -26,16 +26,15 @@ using Robust.Shared.Player;
 using Robust.Shared.Prototypes;
 using Robust.Shared.Random;
 using Robust.Shared.Timing;
-using Robust.Shared.Utility;
 
 namespace Content.Server._WG.Proteans;
 
 /// <summary>
 /// The bonded Protean: a stapled Protean in a harness (<see cref="WGProteanBondedHarnessComponent"/>) that works as a
 /// plain modsuit for whoever wears it. It eats, runs thin and collapses like any Protean, is fed only by its wearer,
-/// and never acts. A player Protean can pull the staple from a collapsed one nobody wears, which makes it a ghost role
-/// and ends the purchase (<see cref="WGProteanBondedFreedEvent"/>). Its sounds and barks are in the Voice partial,
-/// reaching for it in the Reach one and loosening the staple in the Loosen one.
+/// and never acts. A player Protean can pull the staple from one nobody wears, which makes it a ghost role and ends the
+/// purchase (<see cref="WGProteanBondedFreedEvent"/>). Its sounds and barks are in the Voice partial, reaching for it in
+/// the Reach one and the pull itself in the Staple one.
 /// </summary>
 public sealed partial class WGProteanBondedSystem : EntitySystem
 {
@@ -72,7 +71,6 @@ public sealed partial class WGProteanBondedSystem : EntitySystem
         SubscribeLocalEvent<WGProteanBondedHarnessComponent, GetVerbsEvent<Verb>>(OnVerbs);
         SubscribeLocalEvent<WGProteanBondedHarnessComponent, WGProteanBondedFreeDoAfterEvent>(OnFreeDoAfter);
         SubscribeLocalEvent<WGProteanBondedHarnessComponent, WGProteanBondedReachDoAfterEvent>(OnReachDoAfter);
-        SubscribeLocalEvent<WGProteanBondedHarnessComponent, WGProteanBondedLoosenDoAfterEvent>(OnLoosenDoAfter);
         SubscribeLocalEvent<WGProteanBondedHarnessComponent, InventoryRelayedEvent<DamageModifyEvent>>(OnWearerHurt);
         SubscribeLocalEvent<WGProteanComponent, GetVerbsEvent<InnateVerb>>(OnProteanVerbs);
         SubscribeLocalEvent<WGProteanBondedComponent, MapInitEvent>(OnBondedMapInit);
@@ -133,8 +131,8 @@ public sealed partial class WGProteanBondedSystem : EntitySystem
     /// <summary>The wearer becomes the harness's host, which lets them feed it through the harness.</summary>
     private void OnEquipped(Entity<WGProteanBondedHarnessComponent> ent, ref GotEquippedEvent args)
     {
-        if (_doAfter.IsRunning(ent.Comp.Loosening))
-            _doAfter.Cancel(ent.Comp.Loosening);
+        if (_doAfter.IsRunning(ent.Comp.Pulling))
+            _doAfter.Cancel(ent.Comp.Pulling);
 
         if (!TryComp(ent, out WGProteanHarnessComponent? harness) || harness.Protean is not { } mob || mob == args.Equipee)
             return;
@@ -196,9 +194,9 @@ public sealed partial class WGProteanBondedSystem : EntitySystem
     private void UpdateBonded(Entity<WGProteanBondedHarnessComponent> bondedHarness, Entity<ModSuitComponent> suit,
         Entity<WGProteanBondedComponent, WGNanomassComponent> mob, TimeSpan now)
     {
-        // Whoever was loosening the staple may have gone without a word.
-        if (bondedHarness.Comp.Loosening != null && !_doAfter.IsRunning(bondedHarness.Comp.Loosening))
-            StopLoosening(bondedHarness);
+        // Whoever was pulling the staple may have gone without a word.
+        if (bondedHarness.Comp.Pulling != null && !_doAfter.IsRunning(bondedHarness.Comp.Pulling))
+            StopPulling(bondedHarness);
 
         // Collapsed: the suit stays off and the plates in until it is fed back up.
         var bonded = mob.Comp1;
@@ -374,16 +372,16 @@ public sealed partial class WGProteanBondedSystem : EntitySystem
             args.PushMarkup(Loc.GetString(thin ? "wg-protean-bonded-examine-thin" : "wg-protean-bonded-examine-mass", ("percent", percent)));
         }
 
-        if (ent.Comp.Loosening != null)
+        if (ent.Comp.Pulling != null)
             args.PushMarkup(Loc.GetString("wg-protean-bonded-examine-loosening"));
 
         if (HasComp<WGProteanWearableComponent>(args.Examiner))
-            args.PushMarkup(Loc.GetString(CanFree(ent, out _) ? "wg-protean-bonded-examine-protean-free" : "wg-protean-bonded-examine-protean"));
+            args.PushMarkup(Loc.GetString(collapsed && CanFree(ent, out _) ? "wg-protean-bonded-examine-protean-free" : "wg-protean-bonded-examine-protean"));
     }
 
     /// <summary>
-    /// Reaching for the bonded Protean, its wearer's hush, and a player Protean's way to loosen the staple of one nobody
-    /// wears and pull it once it has collapsed.
+    /// Reaching for the bonded Protean, its wearer's hush, and a player Protean's way to pull the staple of one nobody
+    /// wears.
     /// </summary>
     private void OnVerbs(Entity<WGProteanBondedHarnessComponent> ent, ref GetVerbsEvent<Verb> args)
     {
@@ -392,75 +390,19 @@ public sealed partial class WGProteanBondedSystem : EntitySystem
 
         AddReachVerb(ent, ref args);
         AddHushVerb(ent, ref args);
-        if (!HasComp<WGProteanWearableComponent>(args.User) || HasComp<WGProteanDormantComponent>(args.User))
-            return;
-
-        AddLoosenVerb(ent, ref args);
-        if (!CanFree(ent, out _))
-            return;
-
-        var user = args.User;
-        args.Verbs.Add(new Verb
-        {
-            Text = Loc.GetString("wg-protean-bonded-free-verb"),
-            Icon = new SpriteSpecifier.Texture(new ResPath("/Textures/Interface/VerbIcons/eject.svg.192dpi.png")),
-            Act = () => StartFree(ent, user),
-        });
-    }
-
-    /// <summary>Whether the staple can come out: the bonded Protean has collapsed and nobody wears the harness.</summary>
-    public bool CanFree(Entity<WGProteanBondedHarnessComponent> ent, out EntityUid mob)
-    {
-        mob = default;
-        if (!TryComp(ent, out WGProteanHarnessComponent? harness)
-            || harness.Protean is not { } bonded
-            || TerminatingOrDeleted(bonded)
-            || !HasComp<WGProteanBondedComponent>(bonded)
-            || !HasComp<WGProteanDormantComponent>(bonded)
-            || CompOrNull<ModSuitComponent>(ent)?.Wearer != null)
-            return false;
-
-        mob = bonded;
-        return true;
-    }
-
-    /// <summary>Starts pulling the staple, over <see cref="WGProteanBondedHarnessComponent.FreeTime"/>.</summary>
-    public bool StartFree(Entity<WGProteanBondedHarnessComponent> ent, EntityUid user)
-    {
-        if (!CanFree(ent, out _))
-            return false;
-
-        var args = new DoAfterArgs(EntityManager, user, ent.Comp.FreeTime, new WGProteanBondedFreeDoAfterEvent(), ent, target: ent)
-        {
-            BreakOnMove = true,
-            BreakOnDamage = true,
-            NeedHand = true,
-        };
-
-        if (!_doAfter.TryStartDoAfter(args))
-            return false;
-
-        _popup.PopupEntity(Loc.GetString("wg-protean-bonded-free-start", ("user", Identity.Entity(user, EntityManager))), ent, PopupType.Medium);
-        _adminLog.Add(LogType.WGProtean, LogImpact.Medium, $"{ToPrettyString(user):player} started freeing the bonded Protean in {ToPrettyString(ent.Owner):harness}");
-        return true;
-    }
-
-    private void OnFreeDoAfter(Entity<WGProteanBondedHarnessComponent> ent, ref WGProteanBondedFreeDoAfterEvent args)
-    {
-        if (args.Cancelled || args.Handled)
-            return;
-
-        args.Handled = true;
-        TryFree(ent, args.User);
+        AddStapleVerb(ent, ref args);
     }
 
     /// <summary>
-    /// Pulls the staple: the bonded Protean becomes an ordinary collapsed Protean in its seed, with the player layer and a
-    /// ghost role, wearing the harness as its own. Raises <see cref="WGProteanBondedFreedEvent"/> on the harness.
+    /// Pulls the staple: the bonded Protean, which spills its mass and collapses first if it hasn't yet, becomes an
+    /// ordinary collapsed Protean in its seed, with the player layer and a ghost role, wearing the harness as its own. That
+    /// collapse is no neglect. Raises <see cref="WGProteanBondedFreedEvent"/> on the harness. With no
+    /// <paramref name="freer"/>, as when staff do it, nobody is seen pulling it.
     /// </summary>
-    public bool TryFree(Entity<WGProteanBondedHarnessComponent> ent, EntityUid freer)
+    public bool TryFree(Entity<WGProteanBondedHarnessComponent> ent, EntityUid? freer)
     {
         if (!CanFree(ent, out var mob)
+            || !HasComp<WGProteanDormantComponent>(mob) && !_collapse.TryCollapse(mob)
             || !TryComp(mob, out WGProteanDormantComponent? dormant)
             || !TryComp(ent, out WGProteanHarnessComponent? harness))
             return false;
@@ -471,9 +413,10 @@ public sealed partial class WGProteanBondedSystem : EntitySystem
         var roleRules = Loc.GetString(ent.Comp.GhostRoleRules);
 
         RemComp<WGProteanBondedComponent>(mob);
+        EnsureComp<WGProteanFreedComponent>(mob);
         RemComp<PressureImmunityComponent>(mob);
         RemComp<TemperatureImmunityComponent>(mob);
-        StopLoosening(ent);
+        StopPulling(ent);
         RemComp<WGProteanBondedHarnessComponent>(ent);
         harness.Host = null;
         harness.MassPerJoule = new WGProteanHarnessComponent().MassPerJoule;
@@ -503,13 +446,17 @@ public sealed partial class WGProteanBondedSystem : EntitySystem
         role.RoleDescription = roleDescription;
         role.RoleRules = roleRules;
 
-        _popup.PopupEntity(Loc.GetString("wg-protean-bonded-free-self"), freer, freer, PopupType.Medium);
-        _popup.PopupEntity(Loc.GetString("wg-protean-bonded-free-others", ("user", Identity.Entity(freer, EntityManager))),
-            freer, Filter.PvsExcept(freer), true);
+        if (freer is { } user)
+        {
+            _popup.PopupEntity(Loc.GetString("wg-protean-bonded-free-self"), user, user, PopupType.Medium);
+            _popup.PopupEntity(Loc.GetString("wg-protean-bonded-free-others", ("user", Identity.Entity(user, EntityManager))),
+                user, Filter.PvsExcept(user), true);
+        }
+
         _adminLog.Add(LogType.WGProtean, LogImpact.High,
             $"{ToPrettyString(freer):player} freed bonded Protean {ToPrettyString(mob):protean} from {ToPrettyString(ent.Owner):harness}; it is a ghost role and the harness is its own");
 
-        var ev = new WGProteanBondedFreedEvent(ent, mob, freer);
+        var ev = new WGProteanBondedFreedEvent(ent, mob, freer ?? ent.Owner);
         RaiseLocalEvent(ent, ref ev, broadcast: true);
         return true;
     }

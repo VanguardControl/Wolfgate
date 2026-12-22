@@ -12,6 +12,7 @@ using Content.Shared._WG.Proteans;
 using Content.Shared.Actions;
 using Content.Shared.Alert;
 using Content.Shared.Chat;
+using Content.Shared.Cuffs;
 using Content.Shared.Damage.Systems;
 using Content.Shared.Inventory;
 using Content.Shared.Mind;
@@ -131,7 +132,7 @@ public sealed class ProteanStackTest
         await pair.CleanReturnAsync();
     }
 
-    /// <summary>The rider's abilities and assists act from where the host stands.</summary>
+    /// <summary>The rider's abilities act from where the host stands, and it guides their tools.</summary>
     [Test]
     public async Task AbilityFromHostTest()
     {
@@ -167,11 +168,9 @@ public sealed class ProteanStackTest
             var hostAt = transform.GetMapCoordinates(host).Position;
             Assert.That((at - hostAt).Length(), Is.LessThan(0.1f), "the decoy should split off where the host stands");
 
-            var assist = new WGProteanAssistActionEvent { Assist = WGProteanAssist.Construction, Performer = rider };
-            entities.EventBus.RaiseLocalEvent(rider, assist);
             var speed = new Content.Shared._WG.ArmorSpecialization.WGToolSpeedEvent();
             entities.EventBus.RaiseLocalEvent(host, ref speed);
-            Assert.That(speed.Multiplier, Is.GreaterThan(1.3f), "the rider's assist should speed the host Protean's tools");
+            Assert.That(speed.Multiplier, Is.GreaterThan(1.1f), "a rider should guide a Protean host's tools too");
         });
 
         await pair.CleanReturnAsync();
@@ -338,6 +337,43 @@ public sealed class ProteanStackTest
 
         await pair.CleanReturnAsync();
     }
+
+    /// <summary>
+    /// A rider inside a cuffed Protean's harness is out of the strip menu's reach, so there is a verb to pull it off them; it
+    /// isn't there while they can refuse.
+    /// </summary>
+    [Test]
+    public async Task PulledOffTest()
+    {
+        await using var pair = await PoolManager.GetServerClient();
+        var server = pair.Server;
+        var entities = server.EntMan;
+        var (rider, host, map) = await Spawn(pair);
+        var text = server.ResolveDependency<Robust.Shared.Localization.ILocalizationManager>().GetString("wg-protean-pry-verb");
+        EntityUid riderHarness = default;
+
+        await server.WaitAssertion(() =>
+        {
+            riderHarness = Harness(entities, rider);
+            entities.GetComponent<WGProteanWearableComponent>(rider).TearTime = TimeSpan.FromSeconds(1);
+            Assert.That(entities.System<WGProteanWornSystem>().TryWear(rider, host));
+            var puller = entities.SpawnAttachedTo("MobHuman", map.GridCoords);
+            entities.System<SharedGodmodeSystem>().EnableGodmode(puller);
+            Verb Find() => entities.System<SharedVerbSystem>().GetLocalVerbs(host, puller, typeof(InteractionVerb)).FirstOrDefault(v => v.Text == text);
+            Assert.That(Find(), Is.Null, "a host up and free can refuse");
+
+            var cuffs = entities.SpawnAttachedTo("Handcuffs", map.GridCoords);
+            Assert.That(entities.System<SharedCuffableSystem>().TryAddNewCuffs(host, puller, cuffs));
+            var pull = Find();
+            Assert.That(pull, Is.Not.Null, "a cuffed one can't");
+            pull!.Act!.Invoke();
+        });
+        await pair.RunSeconds(2f);
+
+        await server.WaitAssertion(() => AssertFree(entities, rider, riderHarness, host));
+        await pair.CleanReturnAsync();
+    }
+
     /// <summary>A host that collapses puts its rider down first, standing in its own harness.</summary>
     [Test]
     public async Task HostCollapseTest()

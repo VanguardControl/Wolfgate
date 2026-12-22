@@ -86,6 +86,35 @@ public sealed partial class ModSuitSystem
         RaiseUpdated(ent);
     }
 
+    /// <summary>
+    /// Queues every plate still in to deploy, leaving out any the wearer has no slot for; false if that is none or the
+    /// suit is busy.
+    /// </summary>
+    public bool DeployAll(Entity<ModSuitComponent> ent)
+    {
+        if (ent.Comp.Wearer is not { } wearer
+            || ent.Comp.DeployQueue.Count > 0
+            || ent.Comp.State is not (ModSuitState.Inactive or ModSuitState.Active))
+            return false;
+
+        var queue = new List<string>();
+        foreach (var slot in ent.Comp.PartEntities.Keys)
+        {
+            if (!IsPartDeployed(ent, slot) && _inventory.HasSlot(wearer, slot))
+                queue.Add(slot);
+        }
+
+        if (queue.Count == 0)
+            return false;
+
+        ent.Comp.DeployQueue = queue;
+        ent.Comp.DeployQueueRetracting = false;
+        ent.Comp.NextDeployStep = _timing.CurTime;
+        Dirty(ent);
+        RaiseUpdated(ent);
+        return true;
+    }
+
     private void UpdateDeployQueues()
     {
         if (_net.IsClient)
@@ -103,6 +132,7 @@ public sealed partial class ModSuitSystem
                 || comp.State is not (ModSuitState.Inactive or ModSuitState.Active))
             {
                 comp.DeployQueue.Clear();
+                CancelSeal(ent);
                 Dirty(uid, comp);
                 continue;
             }
@@ -110,13 +140,16 @@ public sealed partial class ModSuitSystem
             var slot = comp.DeployQueue[0];
             comp.DeployQueue.RemoveAt(0);
 
-            var success = comp.DeployQueueRetracting
-                ? TryRetractPart(ent, slot, wearer)
-                : TryDeployPart(ent, slot, wearer);
+            // A plate moved by hand meanwhile is where it should be.
+            var success = IsPartDeployed(ent, slot) != comp.DeployQueueRetracting
+                          || (comp.DeployQueueRetracting
+                              ? TryRetractPart(ent, slot, wearer)
+                              : TryDeployPart(ent, slot, wearer));
 
             if (!success)
             {
                 comp.DeployQueue.Clear();
+                CancelSeal(ent);
                 if (!comp.DeployQueueRetracting)
                     _popup.PopupEntity(Loc.GetString("modsuit-deploy-failed"), wearer, wearer);
             }
@@ -124,6 +157,9 @@ public sealed partial class ModSuitSystem
             comp.NextDeployStep = now + comp.DeployStepTime;
             Dirty(uid, comp);
             RaiseUpdated(uid);
+
+            if (comp.DeployQueue.Count == 0 && comp.SealAfterDeploy)
+                SealDeployed(ent);
         }
     }
 

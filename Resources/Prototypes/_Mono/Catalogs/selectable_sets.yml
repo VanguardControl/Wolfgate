@@ -108,6 +108,7 @@
   - AccessBreaker
   # - ClothingModsuitRoguePowerCell
   - WGModsuitPlatingRogue # WOLFGATE(Modsuits): modsuits come only from Proteans, so the kit holds the plating
+  - ClothingOuterHardsuitAshenElite # WOLFGATE(Proteans): and a hardsuit for anyone who isn't a Protean
   - ClothingBackpackDuffelSyndicateC4tBundle
   - ScramImplanter
   - AccessConfiguratorAntag

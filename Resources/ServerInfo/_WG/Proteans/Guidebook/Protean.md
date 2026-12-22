@@ -4,7 +4,7 @@
     <GuideEntityEmbed Entity="MobWGProtean" Caption=""/>
   </Box>
 
-  A Protean is a swarm of machines around one solid seed. They need no clothes and no air, they do not bleed, and they cannot be augmented. They are easy to hurt. When damaged enough, they collapse into a seed and wait to be fed.
+  A Protean is living metal around one solid seed. They need no clothes and no air, they do not bleed, and they cannot be augmented. They are easy to hurt. When damaged enough, they collapse into a seed and wait to be fed.
 
   Everything a Protean does costs them nanomass, and they rebuild their mass by absorbing materials. Their plates are modsuit plating grown from the body: good for tools and storage, poor as armor. A Protean can also be worn by someone else, functioning better when their host wears less clothing.
 
@@ -57,19 +57,23 @@
 
   ### Being worn
 
-  With your plates in, you can **Offer yourself as a suit** to someone with nothing on their back. If they accept, you ride there and your plates close over them. Either of you can run the suit, and it still spends your mass. Each of the five slots you fill with nothing of theirs underneath takes 6% off what you cost to keep up. High pressure and heat reach you only as much as they reach your host. You and your host can talk privately the whole time: start a message with **+**.
+  With your plates in, you can **Offer yourself as a suit** to someone. If they accept, you ride on their back and your plates close over them by themselves; one more press seals them. You take the place of a bag: what was in it goes into your harness, and when you leave it goes back on them with whatever is left. Anything else on their back has to come off first, and the offer tells you so. An offer nobody answers lapses after half a minute.
 
-  You have three ways to help your host along. **Steady their hands** and **Guide their tools** stay on until you switch them off, one at a time, for a little mass a second. **Carry them faster** hurries them along for seven seconds in every minute, and they can't use, hit, shoot or throw anything while it lasts.
+  Either of you can run the suit, and it still spends your mass. Each of the five slots you fill with nothing of theirs underneath takes 6% off what you cost to keep up and keeps 7% of the Drift off them. High pressure and heat reach you only as much as they reach your host. You and your host can talk privately the whole time: start a message with **+**.
 
-  **Bind on** asks to hold on so they can't simply take you off. **Leave your host** lets go at any time. It takes the suit off them even in vacuum, and leaves you soft for a few seconds.
+  Just by being worn you steady their hands and guide their tools: they treat and carry people faster, and their tools work faster. **Carry them faster** hurries them along for seven seconds in every minute, and they can't use, hit, shoot or throw anything while it lasts.
+
+  Nearly a third of every hit your host takes lands on you, so whoever is shooting at them is shooting at you. If it is too much for you, you let go and your seed drops beside them.
+
+  When they accept, they can also let you hold on, so that they have to tear you off. **Leave your host** lets go at any time. If they are sealed in it takes a second press, since it takes the suit off them even in vacuum. It leaves you soft for a few seconds.
 
   You can also ride another Protean, inside its harness with your plates kept in, but a Protean that rides or carries one can't take a third. A Protean you ride can open your storage from its own harness.
 
   ### Driving your host
 
-  If your host goes down, falls asleep or is knocked out, **Take control** lets you walk their body and use their hands until they wake; a dead body only walks, slowly. An awake host can lend you their body, when you ask or when they offer, and take it back whenever they like. While you drive, your host waits inside. Whatever they say reaches only you, and you still answer with **+**.
+  If your host goes down, falls asleep or is knocked out, you are told and **Take control** lights up. It lets you walk their body and use their hands until they wake; a dead body only walks, slowly. An awake host can lend you their body, when you ask or when they offer, and take it back whenever they like. The same button gives it back. While you drive, your host waits inside. Whatever they say reaches only you, and you still answer with **+**.
 
-  Driving a body costs you mass, and a share of every hit it takes lands on you. You keep your own nanomass alert, you are told when your own body is hurt, and you can still tend them.
+  Driving a body costs you mass. You keep your own nanomass alert, you are told when your own body is hurt, and you can still tend them.
 
   ### Fighting from their back
 
@@ -83,11 +87,13 @@
 
   ## Wearing a Protean
 
-  - Accept an offer with nothing on your back. The Protean takes that slot and its plates deploy over you.
-  - You share its mass. Examine the harness to see how many slots it fills on bare skin; the fewer clothes you wear under it, the longer it lasts. You are warned at 25 nanomass, before the plates go.
+  - When you accept an offer, the Protean takes the place on your back and its plates deploy over you. **Toggle MOD activation** seals them; if any are still in, it deploys them first.
+  - If you have a bag on, what is in it moves into the harness, and the bag goes back on you when the Protean leaves. What doesn't fit stays in the bag at your feet. Anything you put in the harness while you wear it leaves with the Protean.
+  - You share its mass. Examine the harness to see how many slots it fills on bare skin and what that does; the fewer clothes you wear under it, the longer it lasts. You are warned at 25 nanomass, before the plates go.
+  - You treat people, carry them and use tools faster while you wear one.
   - Feed it by clicking the harness with sheets, ingots or ore. Use the **Feed** verb for anything else it can absorb. Other clicks fit modules or put things in storage.
   - Start a message with **+** to talk to it without anyone else hearing.
-  - A Protean has to ask before it binds on to you. If you change your mind, **Tear free** takes ten seconds. Turning on **Protean binding** in your consent settings takes that way out from you, and it stays until it chooses to leave.
+  - A Protean holds on to you only if you tick **Let them hold on** when it offers. Then taking it off means **Tear free**, which takes ten seconds. With **Protean binding** on in your consent settings you can't tear free of one you let hold on; turn the setting off at any time and you can.
   - If you are knocked out, it can walk you to safety. Awake, you only lend your body if you agree to, and you can take it back at any time.
 
   ## Bonded Proteans
@@ -96,15 +102,20 @@
 
   It still makes sounds, and now and then says a word. **Quiet it** stops that for the round, though it will still tell you when it is hungry. Its seams flicker as it goes hungry. **Reach for it** on the harness you wear lays a hand over its seed, and it may answer; a Protean can reach for one on someone's back.
 
-  Another Protean can free one. **Pull the staple** works on a collapsed one nobody is wearing. If it hasn't collapsed, **Loosen the staple** first: it takes a minute and everyone nearby can see it. It wakes as a Protean of its own, and the harness is its own.
+  Another Protean can free one that nobody is wearing. **Pull the staple** takes a minute, or six seconds if the one inside has collapsed, and everyone nearby can see it. It wakes in its seed as a Protean of its own, and the harness is its own.
+
+  Keeping one is a crime under [the Writ](WGCommonWrit), and judges take them. They can't keep what they take.
 
   ### Buying one
 
   You buy one on the **Bonded suit** tab of the character editor and bring it in from your job's back loadout. Contractor roles bring it in Standard or a civilian plate, and contractors and mercenaries can bring the Mercenary plate. TSF, USSP, PDV and ASF roles bring it only in their own plates. While you wear it with the suit off and its plates in, **Change plates** on the harness swaps to any other plate you own that your job could have brought. It can't be sold while your character is in the round.
 
+  Selling it back pays half of what you paid. Each time it has starved takes a third off that. A harness or plate you found instead of buying pays nothing.
+
   - You have one harness. While it is still out there in the round, a new character of yours brings a backpack instead.
+  - The modules in it come back with it next round. A module you take out stays out, and a harness that is destroyed loses them all.
   - Let it starve three times and you lose it. A shift it ends on you, fed and never starved, takes one off the count. An EMP, a beating or a thief running it dry doesn't count, even if the thief drops it first.
-  - Someone who has worn it for five minutes and is carrying it at the end of the shift, alive and uncuffed, keeps it. If a Protean pulls its staple, your purchase ends.
+  - Someone who has worn it for five minutes and is carrying it at the end of the shift, alive and uncuffed, keeps it, unless they are a judge. If a Protean pulls its staple, your purchase ends.
   - The Aegis plates' shield spends the Protean's mass on everything it stops, and stops nothing once it runs thin.
 
   ## Dealing with Proteans
@@ -116,6 +127,7 @@
   - A puddle slips under doors and through vents. Weld them to keep it out. It takes longer under a door it has no access to, and brig and cell doors stop it.
   - Killing or cuffing someone who wears a Protean stops it fighting from their back.
   - That crate might be a Protean. A copied object's surface crawls when you look closely, and touching it breaks the disguise.
-  - Cuff one and you can **Search harness**. One bound to someone comes off in ten seconds if the host is cuffed, asleep or knocked out, sealed suit or not.
+  - Cuff one and you can **Search harness**. One that someone is wearing comes off in ten seconds if they are cuffed, asleep, knocked out or down, sealed suit or not: strip it off their back, or use **Pull the Protean off** on them.
+  - Shooting someone who wears one hurts it too, and enough of that collapses it. A light behind the plates gives it away when you look at them.
   - Feeding one material makes it heal faster. Don't hand metal to the one you are fighting.
   - Surgery and augments don't work on them. They heal themselves.

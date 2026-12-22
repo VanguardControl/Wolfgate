@@ -33,7 +33,7 @@ public sealed partial class WGProteanControlledComponent : Component
     [DataField]
     public EntityUid? Passenger;
 
-    /// <summary>The Protean's way out, on the host's body while it drives.</summary>
+    /// <summary>Take control on the host's body while the Protean drives, which gives it back.</summary>
     [DataField]
     public EntityUid? ReleaseAction;
 
@@ -64,11 +64,10 @@ public sealed partial class WGProteanPassengerComponent : Component
     public EntityUid? TakeBackAction;
 }
 
-/// <summary>A worn Protean takes a downed host's body, or asks an awake one for it.</summary>
+/// <summary>
+/// A worn Protean takes a downed host's body, or asks an awake one for it. Raised on the body it drives, it gives that back.
+/// </summary>
 public sealed partial class WGProteanControlActionEvent : InstantActionEvent;
-
-/// <summary>The Protean, driving its host, gives the body back.</summary>
-public sealed partial class WGProteanReleaseControlActionEvent : InstantActionEvent;
 
 /// <summary>A host offers the Protean they wear their body.</summary>
 public sealed partial class WGProteanOfferControlActionEvent : InstantActionEvent;

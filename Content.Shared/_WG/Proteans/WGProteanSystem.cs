@@ -183,17 +183,29 @@ public sealed partial class WGProteanSystem : EntitySystem
         args.Cancel();
     }
 
-    /// <summary>Taking a bound Protean off someone else takes as long as their tearing it free would.</summary>
+    /// <summary>
+    /// Taking a bound Protean off someone else, or any off a host who can't refuse, takes as long as tearing one free.
+    /// </summary>
     private void OnHarnessStripTime(Entity<WGProteanHarnessComponent> ent, ref BeforeItemStrippedEvent args)
     {
-        if (ent.Comp.Bound && TryComp(ent.Comp.Protean, out WGProteanWearableComponent? wearable))
+        if (ent.Comp.Host is { } host && Ridden(ent) && (ent.Comp.Bound || !CanRefuse(host))
+            && TryComp(ent.Comp.Protean, out WGProteanWearableComponent? wearable))
             args.Additive += wearable.TearTime - args.Time;
     }
 
-    /// <summary>A bound Protean taken off a host who can't refuse comes off with the suit still on, or it could never be taken.</summary>
+    /// <summary>
+    /// A Protean taken off a host who can't refuse comes off with the suit still on: it could switch the suit back on
+    /// whenever someone switched it off.
+    /// </summary>
     private void OnSealedUnequip(Entity<WGProteanHarnessComponent> ent, ref ModSuitSealedUnequipEvent args)
     {
-        args.Allowed |= ent.Comp.Bound && CanPryOff(ent, args.User, args.Wearer);
+        args.Allowed |= Ridden(ent) && CanPryOff(ent, args.User, args.Wearer);
+    }
+
+    /// <summary>Whether a Protean rides its host in this harness; a bonded one is only carried in its own.</summary>
+    private bool Ridden(Entity<WGProteanHarnessComponent> ent)
+    {
+        return ent.Comp.Protean is { } protean && HasComp<WGProteanWornComponent>(protean);
     }
 
     private bool CanPryOff(Entity<WGProteanHarnessComponent> ent, EntityUid user, EntityUid wearer)
@@ -219,20 +231,17 @@ public sealed partial class WGProteanSystem : EntitySystem
     /// <summary>The movement assist holds the host's hands still: no using, striking, shooting or throwing.</summary>
     private void OnAssistInteract(Entity<WGProteanAssistComponent> ent, ref InteractionAttemptEvent args)
     {
-        if (ent.Comp.MovingUntil != null)
-            args.Cancelled = true;
+        args.Cancelled = true;
     }
 
     private void OnAssistAttack(Entity<WGProteanAssistComponent> ent, ref AttackAttemptEvent args)
     {
-        if (ent.Comp.MovingUntil != null)
-            args.Cancel();
+        args.Cancel();
     }
 
     private void OnAssistThrow(Entity<WGProteanAssistComponent> ent, ref ThrowAttemptEvent args)
     {
-        if (ent.Comp.MovingUntil != null)
-            args.Cancel();
+        args.Cancel();
     }
 
     /// <summary>A searched harness is in reach while its Protean is.</summary>

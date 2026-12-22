@@ -535,7 +535,7 @@ public sealed class ProteanCollapseTest
         await pair.CleanReturnAsync();
     }
 
-    /// <summary>The accent and puddle survive copying, validation and the database.</summary>
+    /// <summary>The accent, puddle and body look survive copying, validation and the database.</summary>
     [Test]
     public async Task ProfileTest()
     {
@@ -550,17 +550,22 @@ public sealed class ProteanCollapseTest
             picked = (HumanoidCharacterProfile) plain
                 .WithProteanAccent(Pink.WithAlpha(0.3f))
                 .WithProteanPuddle(WGProteanPuddle.Spill)
+                .WithProteanBody(WGProteanBody.Swarm)
                 .Validated(pair.Player!, IoCManager.Instance!);
 
             Assert.Multiple(() =>
             {
                 Assert.That(plain.ProteanAccent, Is.Null);
                 Assert.That(plain.ProteanPuddle, Is.EqualTo(WGProteanPuddle.Slime), "the small slime is the default");
+                Assert.That(plain.ProteanBody, Is.EqualTo(WGProteanBody.Pot), "the pot is the default");
                 Assert.That(picked.ProteanAccent, Is.EqualTo(Pink), "the accent should be kept, made opaque");
                 Assert.That(picked.Clone().ProteanAccent, Is.EqualTo(Pink));
                 Assert.That(picked.Clone().ProteanPuddle, Is.EqualTo(WGProteanPuddle.Spill));
+                Assert.That(picked.Clone().ProteanBody, Is.EqualTo(WGProteanBody.Swarm));
                 Assert.That(picked.MemberwiseEquals(picked.WithProteanAccent(null)), Is.False);
                 Assert.That(picked.MemberwiseEquals(picked.WithProteanPuddle(WGProteanPuddle.Slime)), Is.False);
+                Assert.That(picked.MemberwiseEquals(picked.WithProteanBody(WGProteanBody.Pot)), Is.False);
+                Assert.That(plain.WithProteanBody((WGProteanBody) 200).ProteanBody, Is.EqualTo(WGProteanBody.Pot));
                 Assert.That(plain.WithProteanPuddle((WGProteanPuddle) 200).ProteanPuddle, Is.EqualTo(WGProteanPuddle.Slime));
             });
         });
@@ -573,6 +578,7 @@ public sealed class ProteanCollapseTest
         {
             Assert.That(loaded.ProteanAccent, Is.EqualTo(Pink), "the accent was not saved");
             Assert.That(loaded.ProteanPuddle, Is.EqualTo(WGProteanPuddle.Spill), "the puddle was not saved");
+            Assert.That(loaded.ProteanBody, Is.EqualTo(WGProteanBody.Swarm), "the body look was not saved");
         });
 
         await pair.CleanReturnAsync();

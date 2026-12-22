@@ -689,9 +689,9 @@ public sealed class ModsuitModuleTest
         await pair.CleanReturnAsync();
     }
 
-    /// <summary>A suit can start with some parts retracted, but modules only work while their part is deployed.</summary>
+    /// <summary>One press deploys whatever is still in and then seals it all; modules only work while their part is deployed.</summary>
     [Test]
-    public async Task SuitActivatesWithOnlyDeployedParts()
+    public async Task ActivationDeploysFirst()
     {
         await using var pair = await PoolManager.GetServerClient();
         var server = pair.Server;
@@ -714,30 +714,34 @@ public sealed class ModsuitModuleTest
             var comp = entMan.GetComponent<ModSuitComponent>(suit);
             Assert.That(modSuit.TryStartActivation((suit, comp), wearer), Is.True,
                 "the suit refused to activate with every part retracted");
+            Assert.That(comp.State, Is.EqualTo(ModSuitState.Inactive), "nothing is out yet to seal");
+            Assert.That(comp.DeployQueue, Has.Count.EqualTo(4), "the plates should come out first");
+            Assert.That(modSuit.TryStartActivation((suit, comp), wearer), Is.False, "a second press has nothing to add");
         });
-        await server.WaitRunTicks(pair.SecondsToTicks(3f));
+        await server.WaitRunTicks(pair.SecondsToTicks(10f));
         await server.WaitAssertion(() =>
         {
             var comp = entMan.GetComponent<ModSuitComponent>(suit);
             Assert.That(comp.State, Is.EqualTo(ModSuitState.Active));
             foreach (var (slot, part) in comp.PartEntities)
             {
-                Assert.That(entMan.GetComponent<ModPartComponent>(part).Sealed, Is.False,
-                    $"{slot} sealed while it was retracted");
+                Assert.That(modSuit.IsPartDeployed((suit, comp), slot), Is.True, $"{slot} stayed in");
+                Assert.That(entMan.GetComponent<ModPartComponent>(part).Sealed, Is.True, $"{slot} did not seal");
             }
 
             modSuit.StartDeactivation((suit, comp));
         });
-        await server.WaitRunTicks(pair.SecondsToTicks(6f));
+        await server.WaitRunTicks(pair.SecondsToTicks(8f));
 
         await server.WaitAssertion(() =>
         {
             var comp = entMan.GetComponent<ModSuitComponent>(suit);
             Assert.That(comp.State, Is.EqualTo(ModSuitState.Inactive));
+            modSuit.RetractAll((suit, comp));
             Assert.That(modSuit.TryDeployPart((suit, comp), "head", wearer), Is.True);
             Assert.That(modSuit.TryStartActivation((suit, comp), wearer), Is.True);
         });
-        await server.WaitRunTicks(pair.SecondsToTicks(3f));
+        await server.WaitRunTicks(pair.SecondsToTicks(10f));
 
         await server.WaitAssertion(() =>
         {
@@ -745,8 +749,10 @@ public sealed class ModsuitModuleTest
             Assert.That(comp.State, Is.EqualTo(ModSuitState.Active));
             Assert.That(entMan.GetComponent<ModPartComponent>(comp.PartEntities["head"]).Sealed, Is.True,
                 "the deployed helmet did not seal");
-            Assert.That(entMan.GetComponent<ModPartComponent>(comp.PartEntities["shoes"]).Sealed, Is.False,
-                "the retracted boots sealed");
+            Assert.That(entMan.GetComponent<ModPartComponent>(comp.PartEntities["shoes"]).Sealed, Is.True,
+                "the boots that were still in did not come out and seal");
+            Assert.That(modSuit.TryRetractPart((suit, comp), "shoes", wearer), Is.True);
+            Assert.That(modSuit.TryRetractPart((suit, comp), "gloves", wearer), Is.True);
 
             EntityUid? flashlight = null;
             EntityUid? magboots = null;

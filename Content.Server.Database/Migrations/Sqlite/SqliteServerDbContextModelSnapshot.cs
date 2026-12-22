@@ -943,6 +943,20 @@ namespace Content.Server.Database.Migrations.Sqlite
                         .HasColumnType("INTEGER")
                         .HasColumnName("body_rig_underwear");
 
+                    b.Property<bool>("BondedFound")
+                        .HasColumnType("INTEGER")
+                        .HasColumnName("bonded_found");
+
+                    b.Property<string>("BondedFoundPlates")
+                        .IsRequired()
+                        .HasColumnType("TEXT")
+                        .HasColumnName("bonded_found_plates");
+
+                    b.Property<string>("BondedLost")
+                        .IsRequired()
+                        .HasColumnType("TEXT")
+                        .HasColumnName("bonded_lost");
+
                     b.Property<string>("BondedModules")
                         .IsRequired()
                         .HasColumnType("TEXT")
@@ -1097,6 +1111,10 @@ namespace Content.Server.Database.Migrations.Sqlite
                     b.Property<string>("ProteanAccent")
                         .HasColumnType("TEXT")
                         .HasColumnName("protean_accent");
+
+                    b.Property<int>("ProteanBody")
+                        .HasColumnType("INTEGER")
+                        .HasColumnName("protean_body");
 
                     b.Property<int>("ProteanPuddle")
                         .HasColumnType("INTEGER")

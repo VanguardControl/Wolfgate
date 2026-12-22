@@ -70,6 +70,10 @@ public sealed partial class ModSuitComponent : Component
     [DataField, AutoNetworkedField]
     public bool DeployQueueRetracting;
 
+    /// <summary>The suit was switched on with plates still in, and seals once <see cref="DeployQueue"/> has put them out.</summary>
+    [DataField, AutoNetworkedField]
+    public bool SealAfterDeploy;
+
     [DataField, AutoNetworkedField, AutoPausedField]
     public TimeSpan NextDeployStep;
 

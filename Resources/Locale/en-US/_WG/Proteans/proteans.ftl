@@ -1,6 +1,6 @@
 ## Species
 wg-protean-species-name = Protean
-wg-protean-species-summary = A swarm of machines around one solid seed. Fragile, hard to kill for good, and able to grow a working suit out of its own body.
+species-summary-wgprotean = Living viscous metal around a soulbound spark. Eats scrap and office chairs. Can be worn.
 wg-protean-speech-verb = hums
 wg-protean-examine-hurt-light = Their surface is pitted and slow to close.
 wg-protean-examine-hurt-medium = Parts of them are running like wax.
@@ -89,7 +89,7 @@ wg-protean-core-desc = The one solid part of a Protean. Everything else can be r
 ## Augments
 wg-protean-augments-tab = A Protean has no fixed parts to replace. Augments do not take.
 wg-protean-autosurgeon-refuse = The machine finds nothing to cut. { $target }'s body closes around the tools.
-wg-protean-surgery-refuse = There is nothing here to operate on. They're just... Goo.
+wg-protean-surgery-refuse = There is nothing here to operate on. The cut closes behind the blade.
 
 ## Harness and plates
 wg-protean-rig-name = protean harness
@@ -118,54 +118,40 @@ wg-protean-harness-search-alert = { $user } is searching your harness!
 ## Worn
 wg-protean-offer-verb = Offer yourself as a suit
 wg-protean-offer-title = A Protean offers itself
-wg-protean-offer-body = { $name } offers to be worn as your suit. They will ride on you, see what you see, and can run their own modules. They can leave whenever they choose. If you go down or fall asleep, they can move your body.
+wg-protean-offer-body =
+    { $name } offers to be worn as your suit. They ride on your back and see and hear what you do. They can run the suit, shoot from your back, and leave whenever they choose.
+
+    They can hurry your legs along for a few seconds, and your hands are held while they do. If you go down or fall asleep, they can move your body.
+
+    Whatever you put in their harness while you wear them leaves with them.
 wg-protean-offer-accept = Wear them
 wg-protean-offer-decline = No
 wg-protean-worn-others = { $protean } pours over { $host } and settles into plates.
-wg-protean-bind-name = Bind on
-wg-protean-bind-desc = Ask your host to let you hold on. While bound, they cannot take you off without tearing free.
-wg-protean-bind-body = { $name } asks to bind on. You will not be able to take them off without tearing free, which takes ten seconds.
-wg-protean-bind-accept = Let them
-wg-protean-bind-decline = No
 wg-protean-tear-verb = Tear free
 wg-protean-tear-others = { $host } starts tearing { $protean } off.
 wg-protean-leave-name = Leave your host
 wg-protean-leave-others = { $protean } lets go and pools at { $host }'s feet.
-wg-protean-release-critical = Your host has gone under. Your binding loosens, but you hold their seal.
+wg-protean-release-critical = Your binding loosens, but you hold their seal.
 wg-protean-release-gone = Your host's mind has gone. Your binding loosens, but you hold their seal.
 wg-protean-ask-pending = You are still waiting for an answer.
 wg-protean-host-feed = You feed { $item } to the Protean you are wearing.
-wg-protean-contact = Contact { $count } of 5: less upkeep, faster seal.
+wg-protean-contact = Contact { $count } of 5: { $upkeep }% less upkeep, seals { $seal }% faster, and keeps { $drift }% of the Drift off whoever wears it.
 wg-protean-consent-name = Protean binding
-wg-protean-consent-desc = Lets a Protean you are wearing bind on so that you cannot tear free. Leave it off and you can always remove them.
+wg-protean-consent-desc = Lets a Protean you agreed to let hold on keep you from tearing free. Turn it off at any time to be able to tear free.
 wg-protean-assist-move-name = Carry them faster
 wg-protean-assist-move-desc = For a few seconds your host moves much faster. You hold their hands still while you do it.
 wg-protean-assist-move-others = { $protean } drives { $host }'s legs.
-wg-protean-assist-medical-name = Steady their hands
-wg-protean-assist-medical-desc = While this is on, your host treats and carries patients faster. It costs nanomass, and turns Guide their tools off.
-wg-protean-assist-medical-others = { $protean } steadies { $host }'s hands.
-wg-protean-assist-build-name = Guide their tools
-wg-protean-assist-build-desc = While this is on, your host builds and uses tools faster. It costs nanomass, and turns Steady their hands off.
-wg-protean-assist-build-others = { $protean } guides { $host }'s tools.
 consent-WGProteanBinding = { wg-protean-consent-name }
     .desc = { wg-protean-consent-desc }
 ent-ActionWGProteanLeave = { wg-protean-leave-name }
     .desc = { wg-protean-leave-desc }
-ent-ActionWGProteanBind = { wg-protean-bind-name }
-    .desc = { wg-protean-bind-desc }
 ent-ActionWGProteanAssistMovement = { wg-protean-assist-move-name }
     .desc = { wg-protean-assist-move-desc }
-ent-ActionWGProteanAssistMedical = { wg-protean-assist-medical-name }
-    .desc = { wg-protean-assist-medical-desc }
-ent-ActionWGProteanAssistConstruction = { wg-protean-assist-build-name }
-    .desc = { wg-protean-assist-build-desc }
 
 ## Wearing a Protean, from the critique
-wg-protean-leave-desc = You let go. The suit comes off your host, sealed or not, and you are left soft and vulnerable for a few seconds.
-wg-protean-bind-body-fast = { $name } asks to bind on. Your consent settings let a Protean hold on, so you will not be able to take them off or tear free.
-wg-protean-bind-late = They said yes, but you can't bind on now.
+wg-protean-leave-desc = You let go. The suit comes off your host, and you are left soft and vulnerable for a few seconds. If they are sealed in, it takes a second press.
 wg-protean-bound-host = They are bound to you. Use Tear free on the harness to get them off.
-wg-protean-bound-host-fast = They are bound to you, and your consent settings let them hold on. You can't tear free.
+wg-protean-bound-host-fast = They are bound to you, and your consent settings let them hold on. Turn Protean binding off there and you can tear free.
 wg-protean-bound-others = They are holding on. They won't come off someone who is up and free.
 wg-protean-ask-yes = { $name } said yes.
 wg-protean-ask-no = { $name } said no.
@@ -243,7 +229,7 @@ wg-protean-shimmer-name = Shimmer
 wg-protean-shimmer-msg = shimmers.
 ent-ActionWGProteanLurch = Lurch
     .desc = Roll your seed about a tile. It is not much, but it is all you have.
-wg-protean-offer-no-room = They have something on their back already.
+wg-protean-offer-no-room = What is on their back isn't a bag. It has to come off first.
 wg-protean-suit-name = Run the suit
 wg-protean-suit-desc = Open your suit's controls while you ride on your host.
 ent-ActionWGProteanSuit = { wg-protean-suit-name }
@@ -343,9 +329,7 @@ wg-protean-rider-storage-verb = Open your rider's storage
 
 ## Driving the host
 wg-protean-control-name = Take control
-wg-protean-control-desc = Drive your host's body. Down or asleep, you take it until they wake. If they are awake, you ask them first. Doing this costs you mass, and exposes you to direct injury.
-wg-protean-control-release-name = Give their body back
-wg-protean-control-release-desc = Let go of your host's limbs and return to their back.
+wg-protean-control-desc = Drive your host's body, and give it back with a second press. Down or asleep, you take it until they wake. If they are awake, you ask them first. Doing this costs you mass.
 wg-protean-control-offer-name = Offer control
 wg-protean-control-offer-desc = Let the Protean you wear control your body. You can take it back whenever you like.
 wg-protean-control-takeback-name = Take back control
@@ -375,8 +359,6 @@ wg-protean-inside-wrap-protean = [bold]{ $name }, all around you:[/bold] { $mess
 wg-protean-inside-nobody = Nobody in there answers.
 ent-ActionWGProteanControl = { wg-protean-control-name }
     .desc = { wg-protean-control-desc }
-ent-ActionWGProteanReleaseControl = { wg-protean-control-release-name }
-    .desc = { wg-protean-control-release-desc }
 ent-ActionWGProteanOfferControl = { wg-protean-control-offer-name }
     .desc = { wg-protean-control-offer-desc }
 ent-ActionWGProteanTakeBack = { wg-protean-control-takeback-name }
@@ -395,7 +377,7 @@ wg-protean-inside-hint-worn-protean = Write + before a message to talk to your h
 
 ## Bonded Proteans
 ent-WGBondedHarness = bonded harness
-    .desc = A modsuit control unit with a Protean stapled inside it.
+    .desc = An Ullman BX-1. One size fits most backs. The label reads: feed by hand, keep from heat, do not open the housing under any circumstances.
 ent-MobWGProteanBonded = Bonded Protean
     .desc = A Protean held in a harness by a staple in its seed.
 wg-protean-bonded-serial = unit { $serial }
@@ -403,7 +385,7 @@ wg-protean-bonded-examine-staple = A clamp is fixed over the seed housing. Insid
 wg-protean-bonded-examine-mass = The Protean inside holds { $percent }% of its mass.
 wg-protean-bonded-examine-thin = The Protean inside is running thin, at { $percent }% of its mass. The plates will not hold.
 wg-protean-bonded-examine-collapsed = The Protean inside has collapsed. Its seed has gathered { $percent }% of what it needs to rebuild. Whoever wears the harness can feed it.
-wg-protean-bonded-examine-protean = You can feel it in there, awake under the damper. It does not answer you.
+wg-protean-bonded-examine-protean = You can feel it in there, awake under the damper. It says nothing until you reach for it.
 wg-protean-bonded-examine-protean-free = It has collapsed, and the damper has little left to hold. You could work the staple loose.
 wg-protean-bonded-hungry = The harness feels sluggish. The Protean inside needs feeding.
 wg-protean-bonded-plates-drop = Your plates slide off. The Protean in your harness is too thin to hold them.
@@ -416,7 +398,6 @@ wg-protean-bonded-reach-self = You lay a hand over the seed housing. Something u
 wg-protean-bonded-reach-still = You lay a hand over the seed housing. Nothing in there moves.
 wg-protean-bonded-reach-wearer = You feel the Protean in your harness stir toward someone's hand.
 wg-protean-bonded-free-verb = Pull the staple
-wg-protean-bonded-free-start = { $user } reaches into the harness for the clamp over its seed, mass blending with the seed.
 wg-protean-bonded-free-self = You work the staple out of the seed. Something in it stirs.
 wg-protean-bonded-free-others = { $user } pulls a small clamp out of the harness. The seed inside begins to glow.
 wg-protean-bonded-role-name = Freed Protean
@@ -445,17 +426,15 @@ wg-protean-bonded-hush-verb = Quiet it
 wg-protean-bonded-unhush-verb = Let it speak
 wg-protean-bonded-hushed = You turn the damper up and it goes quiet. It will still let you know when it is hungry, thin or collapsing.
 wg-protean-bonded-unhushed = You turn the damper back down. The Protean in your harness can make itself heard again.
-wg-protean-bonded-loosen-verb = Loosen the staple
-wg-protean-bonded-loosen-self = You reach into the seed housing and start working the clamp loose. It will take about a minute.
+wg-protean-bonded-loosen-self = You reach into the seed housing and start working the clamp loose. It will take about { $seconds } seconds.
 wg-protean-bonded-loosen-others = { $user } reaches into the harness and starts working the clamp over its seed loose. It shakes and drips.
-wg-protean-bonded-loosen-done = The clamp gives, and the Protean inside runs out between your hands. You can pull the staple now.
 wg-protean-bonded-examine-loosening = [color=orange]Someone is working the clamp over its seed loose.[/color]
 
 ## Buying a bonded suit
 wg-bonded-suit-tab = Bonded suit
 wg-bonded-suit-title = Bonded harness
-wg-bonded-suit-intro = A bonded harness is a modsuit that contains a stapled protean's seed. This is what maintains your modsuit. You pay for it once here, and bring it in from your job's back-slot in loadout. You must feed it material through the harness while you wear it, or it will starve. Taking it or a plate off here pays back { $percent }% of its price.
-wg-bonded-suit-protean = Proteans grow their own harness, you can't keep one of your own kind.
+wg-bonded-suit-intro = The Ullman BX-1 is a full modsuit with one moving part. Pay once here, then pick it in your job's back loadout. The unit inside keeps the suit running for as long as you feed it, so use metal on the harness while you wear it. Returns pay { $percent }%. Ullman Industries is not responsible for anything the unit says or does on its own.
+wg-bonded-suit-protean = You grow your own. You know what is in these.
 wg-bonded-suit-harness = Bonded harness
 wg-bonded-suit-harness-desc = The harness, its Standard plate and the Protean stapled into it.
 wg-bonded-suit-owned = Owned

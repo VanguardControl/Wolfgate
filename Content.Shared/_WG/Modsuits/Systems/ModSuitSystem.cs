@@ -172,7 +172,10 @@ public sealed partial class ModSuitSystem : EntitySystem
         if (!TerminatingOrDeleted(ent)
             && !TerminatingOrDeleted(args.Wearer))
         {
-            if (ent.Comp.State != ModSuitState.Inactive)
+            // Taken off a wearer still sealed in it, which they have to hear about. From the server alone, as its sounds are.
+            if (ent.Comp.State == ModSuitState.Active && _net.IsServer)
+                BreakSeal(ent);
+            else if (ent.Comp.State != ModSuitState.Inactive)
                 ForceDeactivate(ent, true);
 
             RetractAllParts(ent, args.Wearer);
@@ -210,6 +213,7 @@ public sealed partial class ModSuitSystem : EntitySystem
 
         ent.Comp.Wearer = wearer;
         ent.Comp.DeployQueue.Clear();
+        CancelSeal(ent);
         Dirty(ent);
 
         if (wearer != null)

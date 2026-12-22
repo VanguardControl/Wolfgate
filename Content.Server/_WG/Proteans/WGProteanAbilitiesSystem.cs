@@ -546,7 +546,7 @@ public sealed partial class WGProteanAbilitiesSystem : EntitySystem
             return;
 
         var contact = _worn.Contact((worn.Harness, suit));
-        args.Multiplier *= 1f - Math.Clamp(abilities.HostDriftBase + abilities.HostDriftPerContact * contact, 0f, 1f);
+        args.Multiplier *= 1f - Math.Clamp(abilities.HostDriftPerContact * contact, 0f, 1f);
     }
 
     /// <summary>Grows the whip into a free hand of the host, or its own; it can't be dropped and dissolves when it runs out.</summary>
