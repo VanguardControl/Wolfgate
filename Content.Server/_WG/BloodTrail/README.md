@@ -51,6 +51,10 @@ keep their original colours.
 - [`Content.Server/_WG/BloodTrail/PuddleSystem.Drying.cs`](PuddleSystem.Drying.cs)
 - [`Content.Server/_WG/BloodTrail/WGBloodDecalSystem.cs`](WGBloodDecalSystem.cs)
 
+### Shared
+
+- [`Content.Shared/_WG/BloodTrail/WGPawPrints.cs`](../../../Content.Shared/_WG/BloodTrail/WGPawPrints.cs)
+
 ### Integration tests
 
 - [`Content.IntegrationTests/Tests/_WG/BloodTrail/BloodTrailTest.cs`](../../../Content.IntegrationTests/Tests/_WG/BloodTrail/BloodTrailTest.cs)

@@ -41,6 +41,7 @@ Before this, pointing at a slot pointed at whatever lay in the world under the H
 
 ### Shared
 
+- [`Content.Shared/_WG/ExtraInteractions/InteractionPopupSystem.AimedPat.cs`](../../../Content.Shared/_WG/ExtraInteractions/InteractionPopupSystem.AimedPat.cs)
 - [`Content.Shared/_WG/ExtraInteractions/SharedWGShowItemSystem.cs`](../../../Content.Shared/_WG/ExtraInteractions/SharedWGShowItemSystem.cs)
 - [`Content.Shared/_WG/ExtraInteractions/WGItemOfferComponent.cs`](../../../Content.Shared/_WG/ExtraInteractions/WGItemOfferComponent.cs)
 - [`Content.Shared/_WG/ExtraInteractions/WGItemOfferSystem.cs`](../../../Content.Shared/_WG/ExtraInteractions/WGItemOfferSystem.cs)
@@ -55,6 +56,7 @@ Before this, pointing at a slot pointed at whatever lay in the world under the H
 
 ### Integration tests
 
+- [`Content.IntegrationTests/Tests/_WG/ExtraInteractions/AimedPatTest.cs`](../../../Content.IntegrationTests/Tests/_WG/ExtraInteractions/AimedPatTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/ExtraInteractions/WGItemOfferTest.cs`](../../../Content.IntegrationTests/Tests/_WG/ExtraInteractions/WGItemOfferTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/ExtraInteractions/WGShowItemTest.cs`](../../../Content.IntegrationTests/Tests/_WG/ExtraInteractions/WGShowItemTest.cs)
 
@@ -71,6 +73,7 @@ Before this, pointing at a slot pointed at whatever lay in the world under the H
 - [`Content.Client/Input/ContentContexts.cs`](../../../Content.Client/Input/ContentContexts.cs): hold out the active item
 - [`Content.Client/Options/UI/Tabs/KeyRebindTab.xaml.cs`](../../../Content.Client/Options/UI/Tabs/KeyRebindTab.xaml.cs): hold out the active item
 - [`Content.Shared/Input/ContentKeyFunctions.cs`](../../../Content.Shared/Input/ContentKeyFunctions.cs): hold out the active item
+- [`Content.Shared/Interaction/InteractionPopupSystem.cs`](../../../Content.Shared/Interaction/InteractionPopupSystem.cs): a friendly pat follows the body part picked on the damage doll
 - [`Resources/keybinds.yml`](../../../Resources/keybinds.yml): offer item key, on a key free in the stock layout
 
 <!-- WOLFGATE-GENERATED END -->

@@ -36,6 +36,7 @@ the species' own when there is none. `MessageSoundTest` fails when a playable sp
 ### Server
 
 - [`Content.Server/_WG/EmoteVoices/EmoteVoiceComponent.cs`](EmoteVoiceComponent.cs)
+- [`Content.Server/_WG/EmoteVoices/EmoteVoiceJson.cs`](EmoteVoiceJson.cs)
 - [`Content.Server/_WG/EmoteVoices/EmoteVoiceSystem.cs`](EmoteVoiceSystem.cs)
 - [`Content.Server/_WG/EmoteVoices/VocalSystem.EmoteVoices.cs`](VocalSystem.EmoteVoices.cs)
 
@@ -60,6 +61,7 @@ the species' own when there is none. `MessageSoundTest` fails when a playable sp
 
 ### Prototypes
 
+- [`Resources/Prototypes/_WG/EmoteVoices/extras.yml`](../../../Resources/Prototypes/_WG/EmoteVoices/extras.yml)
 - [`Resources/Prototypes/_WG/EmoteVoices/laughs.yml`](../../../Resources/Prototypes/_WG/EmoteVoices/laughs.yml)
 - [`Resources/Prototypes/_WG/EmoteVoices/message_sounds.yml`](../../../Resources/Prototypes/_WG/EmoteVoices/message_sounds.yml)
 - [`Resources/Prototypes/_WG/EmoteVoices/screams.yml`](../../../Resources/Prototypes/_WG/EmoteVoices/screams.yml)
@@ -136,11 +138,14 @@ the species' own when there is none. `MessageSoundTest` fails when a playable sp
 - [`Content.Server.Database/Model.cs`](../../../Content.Server.Database/Model.cs)
   - scream and laugh chosen in the creator; empty keeps the species' own.
   - the wgMessageSound prototype id, empty for the species' own.
-- [`Content.Server/Database/ServerDbBase.cs`](../../Database/ServerDbBase.cs): the chosen voices follow the Mono data
+- [`Content.Server/Database/ServerDbBase.cs`](../../Database/ServerDbBase.cs)
+  - the chosen voices follow the Mono data
+  - kept in the voice settings' JSON
 - [`Content.Shared/Preferences/HumanoidCharacterProfile.cs`](../../../Content.Shared/Preferences/HumanoidCharacterProfile.cs)
   - the chosen voices follow the Mono data
   - copies keep the chosen voices
   - an unknown message sound becomes the species' own
+- [`Content.Shared/Speech/SpeechComponent.cs`](../../../Content.Shared/Speech/SpeechComponent.cs): networked, so the emote menu lists the extra emotes a character picked
 - [`Resources/Audio/_FarHorizons/Voice/`](../../../Resources/Audio/_FarHorizons/Voice/): Robotic voice packs for the scream and laugh picker, ported from HardLight (Far Horizons).
 - [`Resources/Prototypes/_HL/Voice/speech_emote_sounds.yml`](../../../Resources/Prototypes/_HL/Voice/speech_emote_sounds.yml): Meridian weh
 - [`Resources/Prototypes/Entities/Mobs/Species/moth.yml`](../../../Resources/Prototypes/Entities/Mobs/Species/moth.yml): HardLight's moth chatter as the species' message sound

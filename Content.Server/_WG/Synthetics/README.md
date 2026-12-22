@@ -47,10 +47,12 @@ the character's profile. Nothing keys on a species or a mob prototype.
 - [`Content.Server/_WG/Synthetics/WGChassisPanelSystem.Controls.cs`](WGChassisPanelSystem.Controls.cs)
 - [`Content.Server/_WG/Synthetics/WGChassisPanelSystem.cs`](WGChassisPanelSystem.cs)
 - [`Content.Server/_WG/Synthetics/WGChassisPanelSystem.State.cs`](WGChassisPanelSystem.State.cs)
+- [`Content.Server/_WG/Synthetics/WGChassisPanelSystem.Surge.cs`](WGChassisPanelSystem.Surge.cs)
 - [`Content.Server/_WG/Synthetics/WGChassisVacuumSystem.cs`](WGChassisVacuumSystem.cs)
 - [`Content.Server/_WG/Synthetics/WGCoolantStarvationSystem.cs`](WGCoolantStarvationSystem.cs)
 - [`Content.Server/_WG/Synthetics/WGLowPowerSystem.cs`](WGLowPowerSystem.cs)
 - [`Content.Server/_WG/Synthetics/WGRadCollectorSystem.cs`](WGRadCollectorSystem.cs)
+- [`Content.Server/_WG/Synthetics/WGServoSurgeSystem.cs`](WGServoSurgeSystem.cs)
 - [`Content.Server/_WG/Synthetics/WGSyntheticLimbSystem.cs`](WGSyntheticLimbSystem.cs)
 - [`Content.Server/_WG/Synthetics/WGSynthManualSystem.cs`](WGSynthManualSystem.cs)
 
@@ -63,6 +65,8 @@ the character's profile. Nothing keys on a species or a mob prototype.
 - [`Content.Shared/_WG/Synthetics/WGChassisPanelUi.cs`](../../../Content.Shared/_WG/Synthetics/WGChassisPanelUi.cs)
 - [`Content.Shared/_WG/Synthetics/WGLowPowerComponent.cs`](../../../Content.Shared/_WG/Synthetics/WGLowPowerComponent.cs)
 - [`Content.Shared/_WG/Synthetics/WGRadCollectorComponent.cs`](../../../Content.Shared/_WG/Synthetics/WGRadCollectorComponent.cs)
+- [`Content.Shared/_WG/Synthetics/WGServoSurgeComponent.cs`](../../../Content.Shared/_WG/Synthetics/WGServoSurgeComponent.cs)
+- [`Content.Shared/_WG/Synthetics/WGServoSurgeSpeedSystem.cs`](../../../Content.Shared/_WG/Synthetics/WGServoSurgeSpeedSystem.cs)
 - [`Content.Shared/_WG/Synthetics/WGSyntheticEvents.cs`](../../../Content.Shared/_WG/Synthetics/WGSyntheticEvents.cs)
 
 ### Client
@@ -90,6 +94,7 @@ the character's profile. Nothing keys on a species or a mob prototype.
 - [`Content.IntegrationTests/Tests/_WG/Synthetics/WGLooseCouplingPopupTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Synthetics/WGLooseCouplingPopupTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Synthetics/WGRadCollectorArmorTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Synthetics/WGRadCollectorArmorTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Synthetics/WGRadCollectorTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Synthetics/WGRadCollectorTest.cs)
+- [`Content.IntegrationTests/Tests/_WG/Synthetics/WGServoSurgeTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Synthetics/WGServoSurgeTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Synthetics/WGSyntheticChimeraTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Synthetics/WGSyntheticChimeraTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Synthetics/WGSyntheticLimbTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Synthetics/WGSyntheticLimbTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Synthetics/WGSynthManualTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Synthetics/WGSynthManualTest.cs)
@@ -104,6 +109,7 @@ the character's profile. Nothing keys on a species or a mob prototype.
 - [`Resources/Prototypes/_WG/Synthetics/hud_lines.yml`](../../../Resources/Prototypes/_WG/Synthetics/hud_lines.yml)
 - [`Resources/Prototypes/_WG/Synthetics/low_power.yml`](../../../Resources/Prototypes/_WG/Synthetics/low_power.yml)
 - [`Resources/Prototypes/_WG/Synthetics/rad_collector.yml`](../../../Resources/Prototypes/_WG/Synthetics/rad_collector.yml)
+- [`Resources/Prototypes/_WG/Synthetics/servo_surge.yml`](../../../Resources/Prototypes/_WG/Synthetics/servo_surge.yml)
 - [`Resources/Prototypes/_WG/Synthetics/survival.yml`](../../../Resources/Prototypes/_WG/Synthetics/survival.yml)
 - [`Resources/Prototypes/_WG/Synthetics/wounds.yml`](../../../Resources/Prototypes/_WG/Synthetics/wounds.yml)
 
@@ -114,6 +120,7 @@ the character's profile. Nothing keys on a species or a mob prototype.
 - [`Resources/Locale/en-US/_WG/Synthetics/chassis-panel.ftl`](../../../Resources/Locale/en-US/_WG/Synthetics/chassis-panel.ftl)
 - [`Resources/Locale/en-US/_WG/Synthetics/guidebook.ftl`](../../../Resources/Locale/en-US/_WG/Synthetics/guidebook.ftl)
 - [`Resources/Locale/en-US/_WG/Synthetics/low-power.ftl`](../../../Resources/Locale/en-US/_WG/Synthetics/low-power.ftl)
+- [`Resources/Locale/en-US/_WG/Synthetics/servo-surge.ftl`](../../../Resources/Locale/en-US/_WG/Synthetics/servo-surge.ftl)
 - [`Resources/Locale/en-US/_WG/Synthetics/synthetic-limbs.ftl`](../../../Resources/Locale/en-US/_WG/Synthetics/synthetic-limbs.ftl)
 - [`Resources/Locale/en-US/_WG/Synthetics/synthetics.ftl`](../../../Resources/Locale/en-US/_WG/Synthetics/synthetics.ftl)
 
@@ -162,7 +169,9 @@ the character's profile. Nothing keys on a species or a mob prototype.
 - [`Resources/Prototypes/_Onyx/Wounds/wounds.yml`](../../../Resources/Prototypes/_Onyx/Wounds/wounds.yml)
   - a limb put back by hand. Created only by WGSyntheticLimbSystem.
   - the chassis total sits beside the specific finding (dent, breach, short, overheating), so at 0.87
+- [`Resources/Prototypes/_Shitmed/Research/civilianservices.yml`](../../../Resources/Prototypes/_Shitmed/Research/civilianservices.yml): the synthetics' speed part
 - [`Resources/Prototypes/Guidebook/medical.yml`](../../../Resources/Prototypes/Guidebook/medical.yml): guide for repairing synthetics
 - [`Resources/Prototypes/Loadouts/loadout_groups.yml`](../../../Resources/Prototypes/Loadouts/loadout_groups.yml): a synthetic body's box, in place of the breather ones
+- [`Resources/Prototypes/Recipes/Lathes/Packs/robotics.yml`](../../../Resources/Prototypes/Recipes/Lathes/Packs/robotics.yml): the synthetics' speed part
 
 <!-- WOLFGATE-GENERATED END -->
