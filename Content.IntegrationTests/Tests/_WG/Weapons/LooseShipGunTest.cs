@@ -51,7 +51,8 @@ public sealed class LooseShipGunTest
             Drydock.DrydockTest.SetFloor(pair, other, 6);
             xforms.SetCoordinates(user, new EntityCoordinates(other, 2.5f, 2.5f));
 
-            // Checked before the next tick: the grids overlap, so they push apart and the gun could change grids.
+            // All before the next tick. With one wall and nothing around it, the gun is pushed out on the far side at once,
+            // out of reach, and the overlapping grids push apart.
             Assert.That(em.GetComponent<TransformComponent>(user).GridUid, Is.EqualTo(other));
             Assert.That(em.GetComponent<TransformComponent>(gun).GridUid, Is.EqualTo(grid), "Precondition: the gun still lies on its own grid.");
             Assert.That((xforms.GetWorldPosition(user) - xforms.GetWorldPosition(gun)).Length(), Is.LessThan(1.5f),
@@ -60,11 +61,6 @@ public sealed class LooseShipGunTest
 
             em.DeleteEntity(other);
             user = em.SpawnAttachedTo("MobHuman", new EntityCoordinates(grid, 2.5f, 2.5f));
-        });
-        await pair.RunTicksSync(2);
-
-        await server.WaitAssertion(() =>
-        {
             Assert.That(guns.TryFree(gun, user, crowbar), "The wedged gun didn't come free.");
             var xform = em.GetComponent<TransformComponent>(gun);
             Assert.Multiple(() =>
