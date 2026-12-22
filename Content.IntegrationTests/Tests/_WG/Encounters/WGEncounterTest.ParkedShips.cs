@@ -16,6 +16,8 @@ namespace Content.IntegrationTests.Tests._WG.Encounters;
 /// <summary>A patrol that spares parked ships hails one lying still in its attack zone, and fires once it gets under way.</summary>
 public sealed partial class WGEncounterTest
 {
+    private static ProtoId<WGEncounterPrototype> WGEncounterUsspRemnantPatrolProto => "WGEncounterUsspRemnantPatrol";
+
     [Test]
     public async Task ParkedShipsAreHailedNotFiredOn()
     {
@@ -23,7 +25,7 @@ public sealed partial class WGEncounterTest
         await Server.WaitAssertion(() =>
         {
             var prototypes = Server.ResolveDependency<IPrototypeManager>();
-            foreach (var ship in prototypes.Index<WGEncounterPrototype>("WGEncounterUsspRemnantPatrol").Ships)
+            foreach (var ship in prototypes.Index(WGEncounterUsspRemnantPatrolProto).Ships)
             {
                 Assert.That(ship.SparesParked, Is.True, $"The Union patrol's {ship.Key} fires on parked ships.");
             }
