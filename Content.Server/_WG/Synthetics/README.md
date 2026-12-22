@@ -22,6 +22,12 @@ the character's profile. Nothing keys on a species or a mob prototype.
   synthetic would otherwise pile up on its body for ever. Full, the overflow strains it and leaks into the core at half
   rate; missing or burnt out (zero integrity, then deleted), it all corrupts the core. Pulled, it vents; a welder
   restores integrity; replacements print at the exosuit fabricator.
+- **Surge pump** (`servo_surge.yml`, `WGServoSurgeSystem`): a replacement coolant pump (or synth heart) with an action
+  that runs the chassis at 1.5 times normal speed for 6 seconds, once every 60. A burst takes 10% of a full cell and 10
+  overheating, and is refused when overclocking would be. It doesn't stack: `WGServoSurgeSpeedSystem` works after every
+  other modifier and gives the surge's speed or the body's own boosted one, whichever is faster. For comparison,
+  overclocking is 1.25 times for as long as charge and heat allow, and a Sandevistan is twice the speed and attack rate
+  for 8 seconds every 40 (the TSF's every 80). Printed at the exosuit fabricator after High End Surgery (tier 3).
 - **Survival box** (`survival.yml`): a synthetic body is issued `WGBoxSurvivalSynthetic` (spare cell, hydraulic
   fluid, cable, flares, crowbar, mass scanner) in every survival loadout group where an organic one gets a breather box.
 
