@@ -5,7 +5,7 @@ meta:
   forkId: ""
   forkVersion: ""
   time: 11/10/2026 08:01:46
-  entityCount: 3672
+  entityCount: 3675
 maps: []
 grids:
 - 1
@@ -7456,6 +7456,13 @@ entities:
     - type: Transform
       parent: 1
       pos: 4.5,-22.5
+    - type: Physics
+      canCollide: False
+  - uid: 3675
+    components:
+    - type: Transform
+      parent: 1
+      pos: -8.5,-22.65
     - type: Physics
       canCollide: False
 - proto: CableHV
@@ -17452,6 +17459,15 @@ entities:
     - type: Transform
       parent: 1
       pos: 7.5,-28.5
+- proto: MaterialCloth
+  entities:
+  - uid: 3674
+    components:
+    - type: Transform
+      parent: 1
+      pos: -8.25,-22.4
+    - type: Physics
+      canCollide: False
 - proto: MedicalBed
   entities:
   - uid: 1339
@@ -18958,6 +18974,15 @@ entities:
     - type: Transform
       parent: 1
       pos: -3.5,-31.5
+    - type: Physics
+      canCollide: False
+- proto: SheetPlastic
+  entities:
+  - uid: 3673
+    components:
+    - type: Transform
+      parent: 1
+      pos: -8.75,-22.4
     - type: Physics
       canCollide: False
 - proto: SheetSteel
