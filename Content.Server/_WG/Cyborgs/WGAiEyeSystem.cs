@@ -68,12 +68,11 @@ public sealed partial class WGAiEyeSystem : EntitySystem
         {
             // A core without power has no eye; it gets one when the power is back.
             if (TerminatingOrDeleted(uid)
-                || !this.IsPowered(uid, EntityManager)
                 || !TryComp<StationAiCoreComponent>(uid, out var core)
-                || !_stationAi.WGRestoreEye((uid, core)))
+                || this.IsPowered(uid, EntityManager) && !_stationAi.WGRestoreEye((uid, core)))
                 continue;
 
-            // The new eye took the view, so a feed that was up ends with it.
+            // A feed that was up ends with the old eye, whether or not a new one has taken the view.
             if (_stationAi.TryGetHeld(new Entity<StationAiCoreComponent?>(uid, core), out var ai))
                 RemComp<RatOverwatchWatchingComponent>(ai);
         }
