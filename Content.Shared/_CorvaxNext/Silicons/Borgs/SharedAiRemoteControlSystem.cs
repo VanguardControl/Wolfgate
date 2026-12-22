@@ -57,9 +57,10 @@ public abstract partial class SharedAiRemoteControlSystem : EntitySystem
         remoteComp.AiHolder = null;
         remoteComp.LinkedMind = null;
 
-        // WOLFGATE(Cyborgs) START: a drone being deleted has no place left to drop the eye
+        // WOLFGATE(Cyborgs) START: a drone being deleted has no place left to drop the eye, and off the core's grid the eye sees nothing
         // _xformSystem.SetCoordinates(stationAiCore.Comp.RemoteEntity.Value, Transform(entity).Coordinates);
-        if (stationAiCore.Comp.RemoteEntity is { } eye && !TerminatingOrDeleted(entity) && !TerminatingOrDeleted(eye))
+        if (stationAiCore.Comp.RemoteEntity is { } eye && !TerminatingOrDeleted(entity) && !TerminatingOrDeleted(eye)
+            && Transform(entity).GridUid == Transform(stationAiCore.Owner).GridUid)
             _xformSystem.SetCoordinates(eye, Transform(entity).Coordinates);
         // WOLFGATE END
     }
