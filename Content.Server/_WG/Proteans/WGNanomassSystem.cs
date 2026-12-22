@@ -791,6 +791,9 @@ public sealed partial class WGNanomassSystem : EntitySystem
         if (bite != null)
             bite.Bites++;
 
+        if (own != null && Taste(ent, item) is { } taste)
+            own += "\n" + taste;
+
         if (seed.Comp.CurrentCharge >= seed.Comp.MaxCharge - (bite == null ? 0.01f : FullMargin))
             own = (own == null ? "" : own + "\n") + Loc.GetString("wg-protean-mass-full");
         if (own != null)

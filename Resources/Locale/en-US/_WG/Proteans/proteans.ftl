@@ -55,7 +55,7 @@ wg-protean-feed-refuse-anchored = That is fixed in place. They can't pull it loo
 ## Collapse and reform
 wg-protean-collapse-others = { $name } loses their shape and pours down around a small, hard seed.
 wg-protean-collapse-self = You cannot hold together. You fall back into your seed and wait.
-wg-protean-core-examine-dormant = It is dormant. Feed it material and it will rebuild.
+wg-protean-core-examine-dormant = It is dormant. Feed it metal and it will rebuild.
 wg-protean-core-examine-progress = It has gathered { $percent }% of what it needs.
 wg-protean-core-examine-empty = Nothing answers from inside. It may not come back.
 wg-protean-core-feed = You feed { $item } to the seed. It takes it.

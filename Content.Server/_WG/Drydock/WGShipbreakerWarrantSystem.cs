@@ -90,8 +90,8 @@ public sealed partial class WGShipbreakerWarrantSystem : EntitySystem
         var query = EntityQueryEnumerator<WGShipbreakerWarrantComponent, WGProteanDormantComponent>();
         while (query.MoveNext(out var uid, out var warrant, out var dormant))
         {
-            // One already owed is tried again with the others.
-            if (!warrant.Owed && now >= dormant.CollapsedAt + warrant.ProteanDownTime)
+            // One already owed is tried again with the others. One that folded down by choice hasn't been brought down.
+            if (!warrant.Owed && !HasComp<WGProteanFoldedComponent>(uid) && now >= dormant.CollapsedAt + warrant.ProteanDownTime)
                 Pay((uid, warrant));
         }
     }

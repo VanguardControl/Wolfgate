@@ -93,6 +93,7 @@
   components:
   - type: WGProteanPatterns
   - type: WGProteanWearable
+  - type: WGProteanWork
   - type: WGProteanAbilities
     shots:
       Heavy:

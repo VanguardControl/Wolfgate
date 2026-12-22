@@ -134,6 +134,13 @@ public sealed partial class WGProteanSystem : EntitySystem
             : null;
         if (line is { } shown)
             args.PushMarkup(Loc.GetString(shown));
+
+        if (!args.IsInDetailsRange || args.Examiner == ent.Owner)
+            return;
+
+        args.PushMarkup(Loc.GetString("wg-protean-examine-feed"));
+        if (line != null)
+            args.PushMarkup(Loc.GetString("wg-protean-examine-treat"));
     }
 
     /// <summary>A body whose player is focused on its sludge pet.</summary>
@@ -170,7 +177,7 @@ public sealed partial class WGProteanSystem : EntitySystem
             return;
 
         if (ent.Comp.Protean == args.UnEquipTarget)
-            args.Reason = "wg-protean-rig-strip";
+            args.Reason = args.Unequipee == args.UnEquipTarget ? "wg-protean-rig-strip" : "wg-protean-rig-strip-search";
         else if (!ent.Comp.Bound || ent.Comp.Host != args.UnEquipTarget || CanPryOff(ent, args.Unequipee, args.UnEquipTarget))
             return;
         else if (args.Unequipee != args.UnEquipTarget)
@@ -267,10 +274,11 @@ public sealed partial class WGProteanSystem : EntitySystem
         args.Cancel();
     }
 
-    /// <summary>A Protean never dies, so collapsing into its seed is what counts as killed for objectives.</summary>
+    /// <summary>A Protean never dies, so collapsing into its seed is what counts as killed for objectives. Folding down isn't.</summary>
     private void OnDormantDeadIc(Entity<WGProteanDormantComponent> ent, ref GetCharactedDeadIcEvent args)
     {
-        args.Dead = true;
+        if (!HasComp<WGProteanFoldedComponent>(ent))
+            args.Dead = true;
     }
 
     /// <summary>The client refreshes its predicted speed when the server's <see cref="WGNanomassComponent.Thin"/> arrives.</summary>

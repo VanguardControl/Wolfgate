@@ -1,0 +1,115 @@
+# What a Protean does around a ship, worn or not (WGProteanWorkComponent): plug a breach, feel something out, eat, fold down.
+- type: entity
+  id: ActionWGProteanPlug
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: WorldTargetAction
+    icon:
+      sprite: _WG/Proteans/actions.rsi
+      state: plug
+    itemIconStyle: NoItem
+    checkCanInteract: false
+    checkCanAccess: false
+    range: 3
+    event: !type:WGProteanPlugActionEvent
+
+- type: entity
+  id: ActionWGProteanFeel
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: EntityTargetAction
+    icon:
+      sprite: _WG/Proteans/actions.rsi
+      state: feel
+    itemIconStyle: NoItem
+    checkCanInteract: false
+    checkCanAccess: false
+    range: 3
+    event: !type:WGProteanFeelActionEvent
+
+- type: entity
+  id: ActionWGProteanEat
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: EntityTargetAction
+    icon: Interface/VerbIcons/cutlery.svg.192dpi.png
+    itemIconStyle: NoItem
+    checkCanInteract: false
+    checkCanAccess: false
+    range: 3
+    event: !type:WGProteanEatActionEvent
+
+- type: entity
+  id: ActionWGProteanFold
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: InstantAction
+    icon:
+      sprite: _WG/Proteans/actions.rsi
+      state: fold
+    itemIconStyle: NoItem
+    checkCanInteract: false
+    event: !type:WGProteanFoldActionEvent
+
+- type: entity
+  id: ActionWGProteanUnfold
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: InstantAction
+    icon:
+      sprite: _WG/Proteans/actions.rsi
+      state: fold
+    itemIconStyle: NoItem
+    checkCanInteract: false
+    event: !type:WGProteanUnfoldActionEvent
+
+# Laid over a hole in the hull. Nothing pries it up; plating goes straight over it (wgAlsoOnTurf on Plating).
+- type: tile
+  id: WGProteanPatch
+  name: wg-protean-patch-name
+  sprite: /Textures/_WG/Resprites/Wizden/Tiles/foammetal.png
+  baseTurf: Space
+  isSubfloor: true
+  friction: 1.5
+  heatCapacity: 10000
+  mass: 200
+
+# On the patch, or against the open side of a floor. WGProteanPlugSystem sets which sides it closes: those that face space.
+- type: entity
+  id: WGProteanPatch
+  categories: [ HideSpawnMenu ]
+  placement:
+    mode: SnapgridCenter
+  components:
+  - type: Clickable
+  - type: InteractionOutline
+  - type: Transform
+    anchored: true
+  - type: Sprite
+    drawdepth: Puddles
+    layers:
+    - sprite: Fluids/puddle.rsi
+      state: splat0
+      color: "#9aa2ace0"
+  - type: Airtight
+    noAirWhenFullyAirBlocked: false
+  - type: Damageable
+    damageContainer: StructuralInorganic
+    damageModifierSet: Metallic
+  - type: Destructible
+    thresholds:
+    - trigger:
+        !type:DamageTrigger
+        damage: 30
+      behaviors:
+      - !type:DoActsBehavior
+        acts: [ "Destruction" ]
+  - type: WGProteanPatch
+
+- type: alert
+  id: WGProteanFolded
+  icons:
+  - sprite: /Textures/_WG/Xenobiology/Specific/Xenobiology/extract.rsi
+    state: core
+  name: wg-protean-folded-alert-name
+  description: wg-protean-folded-alert-desc
