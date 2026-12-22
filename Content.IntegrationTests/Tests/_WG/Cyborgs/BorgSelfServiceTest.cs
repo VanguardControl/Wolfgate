@@ -3,11 +3,14 @@ using System.IO;
 using System.Linq;
 using Content.Server._WG.Cyborgs;
 using Content.Server.Silicons.Borgs;
+using Content.Server.Stack;
 using Content.Shared._Common.Consent;
 using Content.Shared._NF.Interaction.Components;
 using Content.Shared._NF.Interaction.Systems;
 using Content.Shared._NF.Silicons.Borgs;
 using Content.Shared._WG.Cyborgs;
+using Content.Shared.Access;
+using Content.Shared.Access.Systems;
 using Content.Shared.CartridgeLoader;
 using Content.Shared.Containers.ItemSlots;
 using Content.Shared.Hands.Components;
@@ -18,7 +21,9 @@ using Content.Shared.Mech.Components;
 using Content.Shared.Mech.EntitySystems;
 using Content.Shared.Silicons.Borgs;
 using Content.Shared.Silicons.Borgs.Components;
+using Content.Shared.Stacks;
 using Content.Shared.Storage;
+using Content.Shared.Tiles;
 using Content.Shared.Verbs;
 using Content.Shared.Weapons.Melee.Events;
 using Content.Shared.Weapons.Ranged.Components;
@@ -29,6 +34,7 @@ using Robust.Shared.Containers;
 using Robust.Shared.EntitySerialization.Systems;
 using Robust.Shared.GameObjects;
 using Robust.Shared.Localization;
+using Robust.Shared.Prototypes;
 
 namespace Content.IntegrationTests.Tests._WG.Cyborgs;
 
@@ -408,11 +414,13 @@ public sealed class BorgSelfServiceTest
     }
 
     /// <summary>
-    /// A tool module saved with gripper hands puts down what a player left in them, an ID card included, and the cyborg
-    /// can pick it up. The cyborg's own card stays found.
+    /// A tool module saved with gripper hands gives back what a player left in them. A card with access replaces the
+    /// cyborg's unused one; any other card is put down, and the cyborg can pick it up.
     /// </summary>
     [Test]
-    public async Task OldToolModuleGivesItemsBackTest()
+    [TestCase(true)]
+    [TestCase(false)]
+    public async Task OldToolModuleGivesItemsBackTest(bool used)
     {
         await using var pair = await PoolManager.GetServerClient();
         var map = await pair.CreateTestMap();
@@ -432,6 +440,9 @@ public sealed class BorgSelfServiceTest
             var items = containers.EnsureContainer<Container>(module, OldItems);
             var placeholders = containers.EnsureContainer<Container>(module, OldPlaceholders);
             var card = StowOld(entMan, map, items, placeholders, Card);
+            if (used)
+                entMan.System<SharedAccessSystem>().TrySetTags(card, new ProtoId<AccessLevelPrototype>[] { "Medical" });
+
             var steel = StowOld(entMan, map, items, placeholders, Material);
             // The third hand was empty: its placeholder is stowed in place of an item.
             var cell = StowOld(entMan, map, items, placeholders, Gripped);
@@ -442,7 +453,7 @@ public sealed class BorgSelfServiceTest
             entMan.System<BorgSystem>().InsertModule((borg, entMan.GetComponent<BorgChassisComponent>(borg)), module);
             entMan.System<BorgSystem>().InstallAllModules(borg);
 
-            foreach (var item in new[] { card, steel })
+            foreach (var item in used ? new[] { steel } : new[] { card, steel })
             {
                 Assert.That(entMan.EntityExists(item), "The old module destroyed what was in it.");
                 Assert.That(containers.IsEntityInContainer(item), Is.False, "The old module kept what was in it.");
@@ -451,10 +462,14 @@ public sealed class BorgSelfServiceTest
 
             Assert.That(items.ContainedEntities, Is.Empty);
             Assert.That(placeholders.ContainedEntities, Is.Empty);
-            Assert.That(cards.TryGetCard(borg, out var still) && still == own, "The cyborg lost its own card.");
+            Assert.That(cards.TryGetCard(borg, out var now));
+            Assert.That(now, Is.EqualTo(used ? card : own), used ? "The used card did not become the cyborg's own." : "The cyborg lost its own card.");
+            Assert.That(entMan.EntityExists(own), Is.EqualTo(!used), "The unused card should go only when a used one replaces it.");
 
             Select(entMan, borg, Gripper);
-            Assert.That(hands.TryDrop(borg, own));
+            Assert.That(GripperHands(entMan, borg), Is.EqualTo(4));
+            Assert.That(hands.IsHolding(borg, now), "The cyborg's card is not in its gripper hand.");
+            Assert.That(hands.TryDrop(borg, now));
             Grip(entMan, borg, card);
             Assert.That(hands.IsHolding(borg, card), "The cyborg could not pick the old card up.");
 
@@ -466,7 +481,7 @@ public sealed class BorgSelfServiceTest
 
     /// <summary>
     /// A used construction module from before it had an RPED and a tile hand gets both. Its machine part is put down and
-    /// its old tile stack is taken out.
+    /// its old tile stack is taken out, except for the tiles a player added.
     /// </summary>
     [Test]
     public async Task OldConstructionModuleIsUpdatedTest()
@@ -487,6 +502,7 @@ public sealed class BorgSelfServiceTest
             var provided = entMan.GetComponent<ItemBorgModuleComponent>(module).ProvidedContainer;
             entMan.DeleteEntity(provided.ContainedEntities.Single(e => Proto(entMan, e) == Exchanger));
             var oldTile = entMan.SpawnAttachedTo(OldTile, map.GridCoords);
+            entMan.System<StackSystem>().SetCount(oldTile, 20);
             Assert.That(containers.Insert(oldTile, provided));
 
             var gripper = entMan.GetComponent<DroppableBorgModuleComponent>(module);
@@ -503,6 +519,16 @@ public sealed class BorgSelfServiceTest
             Assert.That(entMan.EntityExists(oldTile), Is.False, "The old tile stack is still in the module.");
             Assert.That(entMan.EntityExists(part) && !containers.IsEntityInContainer(part), "The machine part was not put down.");
             Assert.That(entMan.System<SharedHandsSystem>().EnumerateHeld(borg).Count(), Is.EqualTo(11));
+
+            var loose = 0;
+            var stacks = entMan.EntityQueryEnumerator<FloorTileComponent, StackComponent>();
+            while (stacks.MoveNext(out var uid, out _, out var stack))
+            {
+                if (entMan.GetComponent<TransformComponent>(uid).ParentUid == map.Grid.Owner)
+                    loose += stack.Count;
+            }
+
+            Assert.That(loose, Is.EqualTo(5), "The tiles added past the issued 15 were not put down.");
 
             entMan.DeleteEntity(borg);
         });

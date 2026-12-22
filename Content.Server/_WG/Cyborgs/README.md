@@ -29,7 +29,7 @@ It also covers player AI cores; see **Station AI** below.
 - **Modules from saved ships** can be older than their prototype. On select, `DroppableBorgModuleSystem.Refresh` gives a
   module its current hands, whitelists and labels, and puts down what was in a hand it lost.
   `WGBorgOldModuleSystem` does that on install for a module that lost all of them, such as a tool module from before the
-  gripper module. `BorgSystem.OldItems` swaps built-in items the same way and empties an old RPED first.
+  gripper module; a used ID card in it (a deed, access or messages) replaces the cyborg's own if that is unused. `BorgSystem.OldItems` swaps built-in items the same way, and first empties an old RPED and puts down tiles a player added to an old stack.
 - **Part exchanger**: a cyborg has no free hand to take parts out with, so `WGBorgRpedSystem` gives it a verb that empties
   the RPED onto the floor.
 - **Scanners**: the RCD module also carries a gas analyzer, geiger counter and t-ray scanner.
@@ -75,7 +75,8 @@ It also covers player AI cores; see **Station AI** below.
 
 `BorgPdaTest` covers the apps, the action and a cyborg's NanoChat, `BorgStackRefillTest` the issued kit and the
 cell-paid refill, `BorgPowerTest` the drinker lookup, `BorgShipPurchaseTest` a cyborg buying a ship with its card,
-`BorgShipAccessTest` a crew door admitting it, and `BorgRadioKeysTest` the lock-gated key slots and channels, and an AI's return. `BorgSelfServiceTest` covers fitting
+`BorgShipAccessTest` a crew door admitting it, and `BorgRadioKeysTest` the lock-gated key slots and channels, and an AI's return. `BorgCardRecordTest` covers the
+record and owner of a built cyborg's card. `BorgSelfServiceTest` covers fitting
 itself, the gripper, carried mech gear, module selection, old modules, the RPED verb, the cartridge slot and the starting modules.
 
 - **Cyborg description**: a character has a second description, set from the button under its headshot in the
@@ -169,6 +170,7 @@ borg-bound AI, the overwatch view and the chassis company.
 
 ### Integration tests
 
+- [`Content.IntegrationTests/Tests/_WG/Cyborgs/BorgCardRecordTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Cyborgs/BorgCardRecordTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Cyborgs/BorgDescriptionTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Cyborgs/BorgDescriptionTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Cyborgs/BorgLimbAimTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Cyborgs/BorgLimbAimTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Cyborgs/BorgPdaTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Cyborgs/BorgPdaTest.cs)

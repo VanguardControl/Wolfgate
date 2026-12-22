@@ -6,8 +6,11 @@ using Content.Server.StationRecords;
 using Content.Server.StationRecords.Systems;
 using Content.Shared._NF.Interaction.Components;
 using Content.Shared._NF.Interaction.Systems;
+using Content.Shared._NF.Shipyard.Components;
 using Content.Shared._NF.Silicons.Borgs;
 using Content.Shared._WG.Cyborgs;
+using Content.Shared._WG.NanoChat;
+using Content.Shared.Access.Components;
 using Content.Shared.Access.Systems;
 using Content.Shared.Hands;
 using Content.Shared.GameTicking;
@@ -32,6 +35,7 @@ public sealed partial class WGBorgIdCardServerSystem : EntitySystem
     /// <summary>The card a crew cyborg is issued.</summary>
     private static readonly EntProtoId IssuedCard = "WGBorgIdCard";
 
+    [Dependency] private BorgSystem _borg = default!;
     [Dependency] private IPrototypeManager _proto = default!;
     [Dependency] private SharedAccessSystem _access = default!;
     [Dependency] private DroppableBorgModuleSystem _modules = default!;
@@ -50,6 +54,7 @@ public sealed partial class WGBorgIdCardServerSystem : EntitySystem
 
         SubscribeLocalEvent<BorgChassisComponent, PlayerAttachedEvent>(OnPlayerAttached);
         SubscribeLocalEvent<WGBorgIdCardComponent, GotEquippedHandEvent>(OnCardEquipped);
+        SubscribeLocalEvent<DroppableBorgModuleComponent, EntGotInsertedIntoContainerMessage>(OnModuleInserted);
         // Before the company marks the spawned member's card.
         SubscribeLocalEvent<PlayerSpawnCompleteEvent>(OnSpawnComplete, before: new[] { typeof(WGCompanySystem) });
         // Before the borg system selects the module and puts its items in hand.
@@ -86,6 +91,85 @@ public sealed partial class WGBorgIdCardServerSystem : EntitySystem
         _idOwner.Stamp(card.Value, args.Mob);
     }
 
+    /// <summary>
+    /// Files the card a module brings to a cyborg that already has a player, as one built in robotics gets it. With the
+    /// module first, <see cref="OnPlayerAttached"/> does.
+    /// </summary>
+    private void OnModuleInserted(Entity<DroppableBorgModuleComponent> ent, ref EntGotInsertedIntoContainerMessage args)
+    {
+        var borg = args.Container.Owner;
+        if (!HasComp<ActorComponent>(borg) || !TryComp<BorgChassisComponent>(borg, out var chassis)
+            || args.Container.ID != chassis.ModuleContainerId
+            // A card issued at spawn is filed already, and takes the blank one's place once the module is installed.
+            || _container.TryGetContainer(borg, WGBorgIdCardSystem.ContainerId, out var own) && own.ContainedEntities.Count > 0
+            || !_container.TryGetContainer(ent, ent.Comp.ContainerId, out var stowed))
+            return;
+
+        foreach (var card in stowed.ContainedEntities)
+        {
+            if (!HasComp<WGBorgIdCardComponent>(card))
+                continue;
+
+            EnsureRecord(borg, card);
+            _idOwner.Stamp(card, borg);
+        }
+    }
+
+    /// <summary>
+    /// Gives a cyborg a used card in place of its unused one, which is deleted. The new card takes over the crew record,
+    /// so ships that let the cyborg in still do. False if the card is unused, or the cyborg's own card isn't.
+    /// </summary>
+    public bool TryTakeOver(EntityUid borg, EntityUid card)
+    {
+        if (!TryComp<BorgChassisComponent>(borg, out var chassis) || !HasComp<WGBorgIdCardComponent>(card) || !IsUsed(card)
+            || !_cards.TryGetCard(borg, out var unused) || IsUsed(unused))
+            return false;
+
+        // Put away first, so both cards are swapped in a container and not in a hand.
+        var selected = chassis.SelectedModule;
+        _borg.UnselectModule(borg, chassis);
+        var taken = _container.TryGetContainingContainer((unused, null, null), out var container);
+        if (taken)
+        {
+            if (TryComp<StationRecordKeyStorageComponent>(unused, out var storage) && storage.Key is { } key)
+            {
+                _keyStorage.AssignKey(card, key);
+                _idCard.TryChangeFullName(card, Name(borg));
+            }
+
+            ReplaceBlank(card, unused, container!);
+            _idOwner.Stamp(card, borg, overwrite: true);
+        }
+
+        if (selected is { } module)
+            _borg.SelectModule(borg, module, chassis);
+
+        return taken;
+    }
+
+    /// <summary>Whether a card holds something its player would miss: a deed, access or messages.</summary>
+    private bool IsUsed(EntityUid card)
+    {
+        return HasComp<ShuttleDeedComponent>(card)
+            || TryComp<AccessComponent>(card, out var access) && access.Tags.Count > 0
+            || TryComp<NanoChatCardComponent>(card, out var chat) && chat.Messages.Count > 0;
+    }
+
+    /// <summary>Puts a card in the hand of a stowed blank one.</summary>
+    private void ReplaceBlank(EntityUid card, EntityUid blank, BaseContainer stowed)
+    {
+        // A card kept in the chassis has no hand yet.
+        if (TryComp<HandPlaceholderRemoveableComponent>(blank, out var removeable))
+        {
+            _placeholder.SetPlaceholder(card, removeable.Placeholder);
+            _placeholder.SetEnabled(card, false);
+        }
+
+        _container.Insert(card, stowed, force: true);
+        // Deleted now: selecting the module hands out one stowed item per hand.
+        Del(blank);
+    }
+
     /// <summary>A gripper module carries the card the chassis was already issued, in place of its own blank one.</summary>
     private void OnModuleInstalled(Entity<DroppableBorgModuleComponent> ent, ref BorgModuleInstalledEvent args)
     {
@@ -100,14 +184,10 @@ public sealed partial class WGBorgIdCardServerSystem : EntitySystem
         var issued = own.ContainedEntities[0];
         foreach (var blank in stowed.ContainedEntities)
         {
-            if (!HasComp<WGBorgIdCardComponent>(blank) || !TryComp<HandPlaceholderRemoveableComponent>(blank, out var removeable))
+            if (!HasComp<WGBorgIdCardComponent>(blank) || !HasComp<HandPlaceholderRemoveableComponent>(blank))
                 continue;
 
-            _placeholder.SetPlaceholder(issued, removeable.Placeholder);
-            _placeholder.SetEnabled(issued, false);
-            _container.Insert(issued, stowed, force: true);
-            // Deleted now: selecting the module hands out one stowed item per hand.
-            Del(blank);
+            ReplaceBlank(issued, blank, stowed);
             return;
         }
     }
