@@ -720,7 +720,7 @@ public sealed partial class WGEncounterZoneSystem : EntitySystem
             var distance = (there.Position - here.Position).Length();
             // One lying still is hailed to show itself and no more, wherever the zone finds it. Under way, or once
             // fired on, it is treated as any unknown.
-            var idle = masked && ship.ZoneTargets != WGEncounterZoneTargets.Interrogate && !ship.Engaged.Contains(intruder)
+            var idle = (masked || ship.SparesParked) && ship.ZoneTargets != WGEncounterZoneTargets.Interrogate && !ship.Engaged.Contains(intruder)
                        && (!TryComp<Robust.Shared.Physics.Components.PhysicsComponent>(intruder, out var body)
                            || body.LinearVelocity.LengthSquared() < IdleSpeed * IdleSpeed);
             if (idle)
