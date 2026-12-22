@@ -16,9 +16,11 @@ A character gets an augment three ways:
   buys and pays back. The tab takes its colors and fonts from the player's Wolfgate skin (`WGAugmentTheme`) and
   folds from three columns to two where it is narrow. A `price` is taken once from the character's bank
   when it is saved with the augment (`ServerPreferencesManager.SettleAugments`), and the character owns it
-  (`AugmentUnlocks`, one entry per copy); a copy it no longer picks is sold back for `WGAugmentRules.RefundPercent` (half) of its price
-  if it was paid for here. Only the server adds unlocks. Nothing is gated by
-  faction: any character can buy the faction hearts and implants here.
+  (`AugmentUnlocks`, one entry per copy). Taking an owned copy off in the tab puts it up for sale (`AugmentSales`), and the
+  next save sells it back for `WGAugmentRules.RefundPercent` (half) of its price if it was paid for here. Only that list
+  sells: a copy that comes off because a biotype, trait, species or limb no longer takes it stays owned. The loadout lists
+  it as not fitted, with a button that sells it, and picking it again costs nothing. Only the server adds unlocks.
+  Nothing is gated by faction: any character can buy the faction hearts and implants here.
 
   The value follows the bought hardware, so it can be stolen and sold (`WGAugmentSystem.Paid.cs`). A part a
   character spawns with and paid for carries a `WGAugmentPaidComponent` mark naming that character. Cut out of that
@@ -201,7 +203,8 @@ with and lost is gone along with its unlock, refunding nothing. A player who lef
 read and written instead (`SaveBodyOffline`); revokes and offline writes to one player's profiles run one at a time (`Queued`), so
 two that read it first don't lose each other's change. A slot or the implants changed in the creator
 mid-round keep the new pick. An implant put in a part it doesn't fit (a mantis blade in a flesh arm) works for the
-round but isn't kept.
+round but isn't kept. A paid-for one of the character's own that is still in its body when its pick is gone or no longer
+fits stays owned, not fitted.
 
 A character that doesn't make it through the round in its own body loses every augment and unlock (`Forfeit`), online
 or not: a player who uses `ghostrespawn` with no body in cryo (`ForfeitAugments`), one dead at the end of the round,
