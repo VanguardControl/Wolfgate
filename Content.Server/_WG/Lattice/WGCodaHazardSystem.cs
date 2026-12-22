@@ -60,6 +60,9 @@ public sealed partial class WGCodaHazardSystem : EntitySystem
     private const float HunterRollSeconds = 60f;
     private const float RotSeconds = 20f;
 
+    /// <summary>How long a ship's power is safe after a power fault has ended.</summary>
+    public static readonly TimeSpan PowerFaultGap = TimeSpan.FromMinutes(3);
+
     /// <summary>Most doors one fault slams, opens or bolts.</summary>
     private const int DoorFaults = 5;
 
@@ -87,6 +90,7 @@ public sealed partial class WGCodaHazardSystem : EntitySystem
         public float FailureClock;
         public TimeSpan HuntersAfter;
         public TimeSpan LeviathanAfter;
+        public TimeSpan PowerFaultsAfter;
         public readonly List<EntityUid> Hunters = new();
     }
 
@@ -179,7 +183,7 @@ public sealed partial class WGCodaHazardSystem : EntitySystem
             if (ship.FailureClock >= profile.FailureInterval)
             {
                 ship.FailureClock = 0f;
-                RollFailure(grid, crew, profile, now);
+                RollFailure(grid, ship, crew, profile, now);
             }
         }
     }
@@ -353,26 +357,46 @@ public sealed partial class WGCodaHazardSystem : EntitySystem
     }
 
     /// <summary>Now and then something aboard gives out: thrusters, gyroscopes or the power.</summary>
-    private void RollFailure(EntityUid grid, List<EntityUid> crew, WGLatticeProfilePrototype profile, TimeSpan now)
+    private void RollFailure(EntityUid grid, Ship ship, List<EntityUid> crew, WGLatticeProfilePrototype profile, TimeSpan now)
     {
         if (!_random.Prob(profile.FailureChance))
             return;
 
         var until = now + TimeSpan.FromSeconds(_random.NextFloat(profile.FailureSeconds.X, profile.FailureSeconds.Y));
-        var kind = _random.Pick(FailureKinds);
-        // A surge bus holds the power: the breakers stay in and the flicker never starts.
-        if (kind is 2 or 3 && _gear.HoldsPower(grid))
-            return;
-
-        var message = Fail(grid, kind, until);
-
-        if (message == null)
+        if (Fault(grid, ship, _random.Pick(FailureKinds), until, now) is not { } message)
             return;
 
         foreach (var mob in crew)
         {
             _popup.PopupEntity(Loc.GetString(message), mob, mob, PopupType.MediumCaution);
         }
+    }
+
+    /// <summary>
+    /// Makes one kind of system give out unless something spares it. A surge bus holds the power, so the breakers stay in
+    /// and the flicker never starts; and power that failed lately doesn't fail again.
+    /// </summary>
+    private string? Fault(EntityUid grid, Ship ship, int kind, TimeSpan until, TimeSpan now)
+    {
+        var power = kind is 2 or 3;
+        if (power && (now < ship.PowerFaultsAfter || _gear.HoldsPower(grid)))
+            return null;
+
+        var message = Fail(grid, kind, until);
+        if (power && message != null)
+            ship.PowerFaultsAfter = until + PowerFaultGap;
+
+        return message;
+    }
+
+    /// <summary>
+    /// Puts one of the Coda's faults on an exposed ship, where a surge bus or a recent power fault can spare it, unlike
+    /// <see cref="FailNow"/>, whose numbers it takes. Whether anything gave out.
+    /// </summary>
+    public bool FaultNow(EntityUid grid, int kind, float seconds)
+    {
+        var now = _timing.CurTime;
+        return _ships.TryGetValue(grid, out var ship) && Fault(grid, ship, kind, now + TimeSpan.FromSeconds(seconds), now) != null;
     }
 
     /// <summary>Cuts out about half the ship's thrusters of one type.</summary>

@@ -117,6 +117,10 @@ public sealed class WGCodaHazardTest
             Assert.That(entities.HasComponent<WGCodaFlutterComponent>(apc), Is.False, "the flicker never ended.");
             Assert.That(entities.GetComponent<Content.Server.Power.Components.PowerNetworkBatteryComponent>(apc).CanDischarge, Is.True,
                 "the APC was left cut off.");
+
+            Assert.That(hazards.FaultNow(map.Grid.Owner, 3, 1f), Is.True, "the Coda couldn't touch the power.");
+            Assert.That(hazards.FaultNow(map.Grid.Owner, 2, 1f), Is.False, "the power failed twice in a row.");
+            Assert.That(hazards.FaultNow(map.Grid.Owner, 4, 1f), Is.True, "a power fault kept the doors safe too.");
         });
 
         await pair.CleanReturnAsync();
