@@ -22,7 +22,11 @@ markers (`WGEncounterCollectMarkersEvent`). It stands until CANCEL SOS, which sa
 after `DistressDuration` (20 minutes). A new call waits out `DistressCooldown` (one minute) after the last one.
 Other code calls `ShipAlertSystem.SetDistress`.
 
-Active admins skip the PA's cooldowns: announcements, starting a track, skipping one and the distress call.
+HORN on the panel sounds the ship's horn (`ShipAlertSystem.Horn.cs`), the existing air horn pitched down. It plays from the
+hull itself, so it needs no speakers, at full volume aboard and fading out over `HornRange` (200 tiles) past the hull. Only
+players inside that range are sent the sound, and each ship waits `HornCooldown` (20 seconds) between blasts.
+
+Active admins skip the PA's cooldowns: announcements, starting a track, skipping one, the distress call and the horn.
 
 Entry points: `ShipPaSystem` (speakers, broadcasts, alarms), `ShipAlertSystem` (situation codes, general quarters,
 announcements and the playlist messages from the console), `ShipPaPlaylistSystem` (the queue), `ShipAlarmPanel` (the

@@ -27,6 +27,11 @@ public sealed partial class ShuttleConsoleWindow
     public event Action<bool>? ShipDistressRequested;
 
     /// <summary>
+    /// The pilot sounded the ship's horn.
+    /// </summary>
+    public event Action? ShipHornRequested;
+
+    /// <summary>
     /// The pilot wants a line read out over the PA.
     /// </summary>
     public event Action<string>? ShipAnnounceRequested;
@@ -79,6 +84,7 @@ public sealed partial class ShuttleConsoleWindow
         ShipContainer.CodeRequested += code => ShipCodeRequested?.Invoke(code);
         ShipContainer.GeneralQuartersRequested += active => ShipGeneralQuartersRequested?.Invoke(active);
         ShipContainer.DistressRequested += active => ShipDistressRequested?.Invoke(active);
+        ShipContainer.HornRequested += () => ShipHornRequested?.Invoke();
         ShipContainer.AnnounceRequested += text => ShipAnnounceRequested?.Invoke(text);
         ShipContainer.SoundRequested += url => ShipSoundRequested?.Invoke(url);
         ShipContainer.SoundStopRequested += () => ShipSoundStopRequested?.Invoke();
