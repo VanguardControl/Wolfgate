@@ -35,6 +35,9 @@ public sealed partial class NpcFactionSystem
     /// <summary>New members held before they are all filed again.</summary>
     private const int WgMaxNew = 64;
 
+    /// <summary>Filings between two reads of the same member's body and factions, which seldom change.</summary>
+    private const int WgReadEvery = 8;
+
     private readonly Dictionary<(EntityUid Root, Vector2i Cell), WgCellData> _wgCells = new();
     private readonly Stack<WgCellData> _wgSpareCells = new();
 
@@ -50,6 +53,7 @@ public sealed partial class NpcFactionSystem
     private TimeSpan _wgIndexAge;
     private TimeSpan _wgFiledAt;
     private TimeSpan _wgRefileAt;
+    private uint _wgFilings;
 
     /// <summary>How old the filing may get before a search renews it; zero leaves every search to the engine.</summary>
     public void WgSetIndexAge(TimeSpan age)
@@ -148,7 +152,7 @@ public sealed partial class NpcFactionSystem
 
     /// <summary>
     /// Whether a member is in range where it stands now. One in a container counts only in a member's keeping.
-    /// <paramref name="reach"/> is how far its body reached from its centre when it was filed.
+    /// <paramref name="reach"/> is how far its body reached from its centre when that was last read.
     /// </summary>
     private bool WgInRange(Entity<NpcFactionMemberComponent> member, MapCoordinates at, float range,
         float reach = WgBodyReach)
@@ -202,6 +206,7 @@ public sealed partial class NpcFactionSystem
     {
         _wgFiledAt = now;
         _wgRefileAt = now + _wgIndexAge;
+        _wgFilings++;
         _wgNew.Clear();
 
         foreach (var (key, cell) in _wgCells)
@@ -237,11 +242,18 @@ public sealed partial class NpcFactionSystem
                 _wgCells[key] = cell;
             }
 
-            var mask = WgMaskOf(comp.Factions);
+            // The place is read every time. The body and factions, which cost most of a filing, only in their turn.
+            if (!comp.WgRead || ((uint) uid.Id + _wgFilings) % WgReadEvery == 0)
+            {
+                comp.WgRead = true;
+                comp.WgReach = WgReach(uid, xform);
+                comp.WgMask = WgMaskOf(comp.Factions);
+            }
+
             cell.Members.Add((uid, comp));
-            cell.Reach.Add(WgReach(uid, xform));
-            cell.Masks.Add(mask);
-            cell.Mask.Add(mask);
+            cell.Reach.Add(comp.WgReach);
+            cell.Masks.Add(comp.WgMask);
+            cell.Mask.Add(comp.WgMask);
         }
     }
 
@@ -287,39 +299,6 @@ public sealed partial class NpcFactionSystem
         return mask;
     }
 
-    /// <summary>A set of factions as bits, the last bit shared by every faction past the others.</summary>
-    private struct WgFactionMask
-    {
-        public const int Overflow = 127;
-
-        private ulong _low;
-        private ulong _high;
-
-        public void Set(int bit)
-        {
-            if (bit < 64)
-                _low |= 1UL << bit;
-            else
-                _high |= 1UL << (bit - 64);
-        }
-
-        public void Add(WgFactionMask other)
-        {
-            _low |= other._low;
-            _high |= other._high;
-        }
-
-        public readonly bool Shares(WgFactionMask other)
-        {
-            return (_low & other._low) != 0 || (_high & other._high) != 0;
-        }
-
-        public readonly bool SharesBelowOverflow(WgFactionMask other)
-        {
-            return (_low & other._low) != 0 || (_high & other._high & ~(1UL << (Overflow - 64))) != 0;
-        }
-    }
-
     /// <summary>The members filed in one square, how far each one's body reaches, and their factions.</summary>
     private sealed class WgCellData
     {
@@ -334,6 +313,8 @@ public sealed partial class NpcFactionSystem
     /// <summary>Lets searches see a member that started or changed factions since the last filing.</summary>
     private void WgMemberStarted(Entity<NpcFactionMemberComponent> ent)
     {
+        ent.Comp.WgRead = false;
+
         // Past the limit the next search files everyone again anyway.
         if (_wgIndexAge > TimeSpan.Zero && _wgNew.Count <= WgMaxNew)
             _wgNew.Add(ent);
