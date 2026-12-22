@@ -497,7 +497,7 @@ public sealed partial class NPCSteeringSystem : SharedNPCSteeringSystem
             return;
 
         // WOLFGATE(NpcNav) START: a path that ends on the tile it starts on was asked for again every tick, and the NPC never moved
-        if (WgPathEndsHere(steering, xform))
+        if (WgPathEndsHere(uid, steering, xform))
             return;
         // WOLFGATE END
 

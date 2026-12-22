@@ -521,6 +521,7 @@ public abstract partial class SharedDoorSystem : EntitySystem
         {
             door.NextStateChange = GameTiming.CurTime + door.OpenTimeTwo;
             door.State = DoorState.Open;
+            SetCollidable(uid, false, door, physics); // WOLFGATE: one sent back shut before it had opened is still solid here
             AppearanceSystem.SetData(uid, DoorVisuals.State, DoorState.Open);
             Dirty(uid, door);
             return false;

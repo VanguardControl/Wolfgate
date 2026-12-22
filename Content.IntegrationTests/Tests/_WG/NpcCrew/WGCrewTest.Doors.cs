@@ -161,6 +161,38 @@ public sealed partial class WGCrewTest
     }
 
     /// <summary>
+    /// A door sent back shut before it had opened, and bolted before it is shut, ends open. It can be walked through
+    /// then, though it was solid all along.
+    /// </summary>
+    [Test]
+    public async Task DoorBoltedWhileSentBackIsNotSolid()
+    {
+        var deck = await CreateDeck(new Vector2(6f, 0f), 5, gravity: true);
+        var doors = Server.System<SharedDoorSystem>();
+        EntityUid uid = default;
+        DoorComponent door = default!;
+        await Server.WaitAssertion(() =>
+        {
+            uid = SEntMan.SpawnAtPosition(TestDock, new EntityCoordinates(deck, new Vector2(2.5f, 2.5f)));
+            door = SEntMan.GetComponent<DoorComponent>(uid);
+            doors.StartOpening(uid, door);
+            doors.StartClosing(uid, door);
+            doors.SetBoltsDown((uid, SEntMan.GetComponent<DoorBoltComponent>(uid)), true);
+            Assert.That(door.State, Is.EqualTo(DoorState.Closing));
+            Assert.That(SEntMan.GetComponent<PhysicsComponent>(uid).CanCollide, Is.True, "It never opened, so it is solid.");
+        });
+
+        for (var i = 0; i < Ticks(3) && door.State == DoorState.Closing; i++)
+            await RunTicks(1);
+
+        await Server.WaitAssertion(() =>
+        {
+            Assert.That(door.State, Is.EqualTo(DoorState.Open), "The bolts keep it from shutting.");
+            Assert.That(SEntMan.GetComponent<PhysicsComponent>(uid).CanCollide, Is.False, "The open door is solid.");
+        });
+    }
+
+    /// <summary>
     /// A crewman flying his jetpack over a deck with no gravity is stopped by a table as a walking one is. In the air he
     /// would pass over it, and over machines and railings, and stop where no path leads out.
     /// </summary>
