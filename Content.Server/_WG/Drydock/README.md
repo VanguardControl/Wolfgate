@@ -213,6 +213,9 @@ little.
 
 ### Hull breaking
 
+Over the salvage bill the console says whose ship it is (a player, a player company, a faction by name or nobody) and
+when a player was last aboard, noted every 5 seconds while someone is (`WGDrydockSystem.Visits.cs`).
+
 A mobile console also breaks up the ship in its berth for materials (`WGDrydockSystem.Break.cs`), behind a confirm on
 its Break hull key. Anything but a station can be broken: outposts and POIs (station members with no `ShuttleDeed` whose
 station isn't a vessel's, as `ExtraShuttleInformation` marks it) and the drydock's own grid are refused, and so is a
