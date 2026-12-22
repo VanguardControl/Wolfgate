@@ -76,7 +76,11 @@ public sealed partial class WGAiSpotlightSystem : EntitySystem
     private void Remove()
     {
         if (_spot is { } spot && !TerminatingOrDeleted(spot))
+        {
+            // Off at once: it is drawn until the next tick deletes it, and a photo could be taken before that.
+            _light.SetEnabled(spot, false);
             QueueDel(spot);
+        }
 
         _spot = null;
     }
