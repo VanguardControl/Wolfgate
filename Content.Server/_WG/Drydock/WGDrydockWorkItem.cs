@@ -37,7 +37,7 @@ public sealed class WGDrydockWorkItem
     /// <summary>Key of the entity spec in its chunk.</summary>
     public int SpecId;
 
-    /// <summary>Entity to heal or refit.</summary>
+    /// <summary>Entity to heal, refit or put back.</summary>
     public EntityUid Target;
 
     /// <summary>Refit prototype id of a refit item.</summary>

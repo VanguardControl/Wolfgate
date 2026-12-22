@@ -1,5 +1,6 @@
 using System.Linq;
 using Content.Shared.Stacks;
+using Content.Shared.Tools.Components;
 using Robust.Shared.Prototypes;
 
 namespace Content.Shared._WG.Lathe;
@@ -15,11 +16,11 @@ public abstract partial class SharedFabricationSiloSystem
     }
 
     /// <summary>
-    /// Whether a parts silo accepts an item and has room for it.
+    /// Whether a parts silo's magnet or arm may store an item: a part it accepts, with room for it. Not a tool, as by hand.
     /// </summary>
     public bool CanStorePart(Entity<FabricationSiloComponent> silo, EntityUid item)
     {
-        return !IsPartsFull(silo) && IsAcceptedPart(item);
+        return !IsPartsFull(silo) && !HasComp<ToolComponent>(item) && IsAcceptedPart(item);
     }
 
     /// <summary>

@@ -7,6 +7,7 @@ using Content.Shared.Hands.Components;
 using Content.Shared.Hands.EntitySystems;
 using Content.Shared.Humanoid;
 using Content.Shared.Preferences;
+using Content.Shared.Vehicle.Components;
 using Robust.Shared.GameObjects;
 
 namespace Content.IntegrationTests.Tests._WG.Augments;
@@ -45,6 +46,11 @@ public sealed class AugmentDeployKeyTest
             Assert.That(keys.TryDeploy(mob), Is.False, "It deployed with an item in the hand.");
             Assert.That(HandAt(HandLocation.Left).HeldEntity, Is.EqualTo(wrench));
             Assert.That(hands.TryDrop(mob, wrench, checkActionBlocker: false));
+
+            // The same key sounds a horn.
+            entities.EnsureComponent<RiderComponent>(mob);
+            Assert.That(keys.TryDeploy(mob), Is.False, "It deployed at the wheel.");
+            entities.RemoveComponent<RiderComponent>(mob);
 
             Assert.That(keys.TryDeploy(mob));
             Assert.That(HandAt(HandLocation.Left).HeldEntity is { } held

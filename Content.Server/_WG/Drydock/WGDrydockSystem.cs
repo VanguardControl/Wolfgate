@@ -425,9 +425,10 @@ public sealed partial class WGDrydockSystem : EntitySystem
         }
     }
 
-    /// <summary>Adds a heal item for each anchored part of the ship that has damage.</summary>
+    /// <summary>Adds a heal item for each part of the ship that has damage: anchored, or loose and listed to be put back.</summary>
     private void AddHeals(EntityUid ship, MapGridComponent grid, WGDrydockConsoleComponent? comp, List<WGDrydockWorkItem> items)
     {
+        var returned = items.Where(i => i.Kind == WGDrydockWorkKind.Return).Select(i => i.Target).ToHashSet();
         var damaged = new HashSet<Entity<DamageableComponent>>();
         _lookup.GetLocalEntitiesIntersecting(ship, grid.LocalAABB, damaged);
         foreach (var ent in damaged)
@@ -436,7 +437,7 @@ public sealed partial class WGDrydockSystem : EntitySystem
                 continue;
 
             var xform = Transform(ent);
-            if (xform.ParentUid != ship || !xform.Anchored || HasComp<MobStateComponent>(ent))
+            if (xform.ParentUid != ship || !xform.Anchored && !returned.Contains(ent) || HasComp<MobStateComponent>(ent))
                 continue;
 
             var total = ent.Comp.TotalDamage;

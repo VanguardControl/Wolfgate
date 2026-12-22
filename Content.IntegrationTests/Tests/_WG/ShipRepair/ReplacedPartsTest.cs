@@ -168,6 +168,55 @@ public sealed class ReplacedPartsTest
         await pair.CleanReturnAsync();
     }
 
+    /// <summary>One job puts a damaged loose machine back and repairs it, and one with someone strapped to it is left.</summary>
+    [Test]
+    public async Task DamagedLooseMachineIsRepairedToo()
+    {
+        await using var pair = await PoolManager.GetServerClient();
+        var server = pair.Server;
+        var em = server.EntMan;
+        var map = await pair.CreateTestMap();
+        EntityUid grid = map.Grid;
+
+        await server.WaitAssertion(() =>
+        {
+            SetFloor(pair, grid, 6);
+            var machine = Spawn(pair, grid, "Thruster", UnderLeft);
+            server.System<ShipRepairSystem>().GenerateRepairData(grid);
+
+            var drydock = server.System<WGDrydockSystem>();
+            var xforms = server.System<SharedTransformSystem>();
+            WGDrydockWorkItem[] Work() => drydock.BuildRepairItems(grid, new WGDrydockConsoleComponent { Berth = "T" }).ToArray();
+
+            var damage = em.GetComponent<Content.Shared.Damage.DamageableComponent>(machine);
+            server.System<Content.Shared.Damage.DamageableSystem>().SetAllDamage(machine, damage, 1);
+            Assert.That(damage.TotalDamage.Float(), Is.GreaterThan(0f), "Precondition: the machine is damaged.");
+            xforms.Unanchor(machine);
+            xforms.SetLocalPosition(machine, new Vector2(4.5f, 4.5f));
+
+            var mob = em.SpawnAttachedTo("MobHuman", new EntityCoordinates(grid, 4.5f, 4.5f));
+            var buckle = server.System<Content.Shared.Buckle.SharedBuckleSystem>();
+            em.EnsureComponent<Content.Shared.Buckle.Components.StrapComponent>(machine);
+            Assert.That(buckle.TryBuckle(mob, mob, machine), "Precondition: someone is strapped to the machine.");
+            Assert.That(Work(), Is.Empty, "A machine would be moved with someone strapped to it.");
+            em.DeleteEntity(mob);
+
+            var work = Work();
+            Assert.That(work.Select(i => i.Kind), Is.EquivalentTo(new[] { WGDrydockWorkKind.Return, WGDrydockWorkKind.Heal }));
+            foreach (var item in work)
+                drydock.ApplyItem(grid, item);
+
+            Assert.Multiple(() =>
+            {
+                Assert.That(em.GetComponent<TransformComponent>(machine).Anchored);
+                Assert.That(damage.TotalDamage.Float(), Is.Zero);
+                Assert.That(Work(), Is.Empty);
+            });
+        });
+
+        await pair.CleanReturnAsync();
+    }
+
     /// <summary>A loose fixture that is no machine is left alone, full or empty: what it holds would be deleted with it.</summary>
     [Test]
     public async Task LooseFixtureIsLeftAlone()

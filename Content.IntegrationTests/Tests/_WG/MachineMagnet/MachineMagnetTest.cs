@@ -20,7 +20,7 @@ public sealed class MachineMagnetTest
     /// <summary>Ticks for at least one scan of a magnet, which runs once a second.</summary>
     private const int ScanTicks = 90;
 
-    [TestCase("WGMachinePartsSilo", "fabrication_parts", "Wirecutter", "Welder")]
+    [TestCase("WGMachinePartsSilo", "fabrication_parts", "ElectromagnetEconomy1", "Wirecutter")]
     [TestCase("AmmoLoader", "ammo_loader", "CharonSlugAmmo", "WeaponShotgunDoubleBarreled")]
     public async Task PullsLooseStock(string machineProto, string containerId, string stock, string other)
     {
@@ -80,8 +80,9 @@ public sealed class MachineMagnetTest
         await server.WaitAssertion(() =>
         {
             var silo = entities.SpawnAttachedTo("WGMachinePartsSilo", map.GridCoords);
-            var part = entities.SpawnAttachedTo("Wirecutter", map.GridCoords);
-            var other = entities.SpawnAttachedTo("Welder", map.GridCoords);
+            var part = entities.SpawnAttachedTo("ElectromagnetEconomy1", map.GridCoords);
+            // A recipe part too, but a tool, which the silo refuses by hand.
+            var other = entities.SpawnAttachedTo("Wirecutter", map.GridCoords);
             entities.EnsureComponent<AutomatedComponent>(silo);
 
             var slot = server.System<AutomationSystem>().GetSlot(silo, "WGAutomationSlotParts", true);
@@ -91,7 +92,7 @@ public sealed class MachineMagnetTest
             Assert.That(slot!.CanInsert(part), Is.False, "The silo takes parts without power.");
 
             SetPowered(server, silo, true);
-            Assert.That(slot.Insert(other), Is.False, "The silo took an item no recipe uses.");
+            Assert.That(slot.Insert(other), Is.False, "The silo took a tool.");
             Assert.That(slot.Insert(part));
             Assert.That(server.System<SharedContainerSystem>().GetContainer(silo, "fabrication_parts").Contains(part));
         });

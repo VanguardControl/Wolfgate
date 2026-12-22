@@ -1,6 +1,7 @@
 using Content.Shared._Crescent.Hardpoints;
 using Content.Shared._Mono.ShipRepair.Components;
 using Content.Shared._WG.Drydock;
+using Content.Shared.Buckle.Components;
 using Content.Shared.Construction.Components;
 using Content.Shared.Item;
 using Content.Shared.Movement.Pulling.Components;
@@ -22,7 +23,7 @@ public sealed partial class WGDrydockSystem
     private bool AddReturn(EntityUid ship, ShipRepairDataComponent data, WGDrydockConsoleComponent comp, Vector2i chunk, int specId,
         ShipRepairEntitySpecifier spec, List<WGDrydockWorkItem> items)
     {
-        if (!TryGetLooseMachine(ship, spec, out _))
+        if (!TryGetLooseMachine(ship, spec, out var machine))
             return false;
 
         if (!TryComp<MapGridComponent>(ship, out var grid) || _hull.IsSpotTaken((ship, grid), spec, data))
@@ -33,6 +34,7 @@ public sealed partial class WGDrydockSystem
             Kind = WGDrydockWorkKind.Return,
             ChunkPos = chunk,
             SpecId = specId,
+            Target = machine,
             Cost = comp.EntityLabor,
             LocalPos = spec.LocalPosition,
         });
@@ -57,7 +59,7 @@ public sealed partial class WGDrydockSystem
 
     /// <summary>
     /// The original of a snapshot entity, if it is a machine lying unbolted on the ship's own floor. Not a gun, which is
-    /// rebuilt, nor anything carried, in a container or being pulled.
+    /// rebuilt, nor anything carried, in a container, being pulled or with someone strapped to it.
     /// </summary>
     private bool TryGetLooseMachine(EntityUid ship, ShipRepairEntitySpecifier spec, out EntityUid machine)
     {
@@ -70,6 +72,7 @@ public sealed partial class WGDrydockSystem
                && (HasComp<MachineComponent>(machine) || HasComp<ApcPowerReceiverComponent>(machine))
                && !HasComp<HardpointAnchorableOnlyComponent>(machine)
                && !HasComp<ItemComponent>(machine)
-               && !(TryComp<PullableComponent>(machine, out var pullable) && pullable.BeingPulled);
+               && !(TryComp<PullableComponent>(machine, out var pullable) && pullable.BeingPulled)
+               && !(TryComp<StrapComponent>(machine, out var strap) && strap.BuckledEntities.Count > 0);
     }
 }

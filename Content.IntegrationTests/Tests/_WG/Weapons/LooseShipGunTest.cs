@@ -48,13 +48,16 @@ public sealed class LooseShipGunTest
             xforms.Unanchor(gun);
             xforms.SetLocalPosition(gun, stuck);
             other = server.System<SharedMapSystem>().CreateGridEntity(map.MapId);
-            Drydock.DrydockTest.SetFloor(pair, other, 2);
-            xforms.SetCoordinates(user, new EntityCoordinates(other, 0.5f, 0.5f));
+            Drydock.DrydockTest.SetFloor(pair, other, 6);
+            xforms.SetCoordinates(user, new EntityCoordinates(other, 2.5f, 2.5f));
         });
         await pair.RunTicksSync(2);
 
         await server.WaitAssertion(() =>
         {
+            Assert.That(em.GetComponent<TransformComponent>(user).GridUid, Is.EqualTo(other));
+            Assert.That((xforms.GetWorldPosition(user) - xforms.GetWorldPosition(gun)).Length(), Is.LessThan(1.5f),
+                "Precondition: the gun is in reach, so only the grid is in the way.");
             Assert.That(guns.TryFree(gun, user, crowbar), Is.False, "A gun was taken onto another grid.");
 
             em.DeleteEntity(other);
@@ -76,6 +79,46 @@ public sealed class LooseShipGunTest
             // One a wrench can't unbolt stays put.
             em.RemoveComponent<AnchorableComponent>(gun);
             Assert.That(guns.TryFree(gun, user, crowbar), Is.False);
+        });
+
+        await pair.CleanReturnAsync();
+    }
+
+    /// <summary>A gun wider than a tile isn't reached through a wall it overlaps, and lands clear of walls with all of it.</summary>
+    [Test]
+    public async Task WideGunNeedsReachAndRoom()
+    {
+        await using var pair = await PoolManager.GetServerClient();
+        var server = pair.Server;
+        var em = server.EntMan;
+        var map = await pair.CreateTestMap();
+        EntityUid grid = map.Grid;
+        var guns = server.System<WGLooseShipGunSystem>();
+        var xforms = server.System<SharedTransformSystem>();
+        EntityUid gun = default, near = default, behind = default, crowbar = default;
+
+        await server.WaitPost(() =>
+        {
+            Drydock.DrydockTest.SetFloor(pair, grid, 8);
+            for (var y = 0; y < 8; y++)
+                Drydock.DrydockTest.SpawnAnchored(pair, grid, "WallSolid", new Vector2i(4, y));
+
+            // Half a tile of it in the wall, its centre on the near side.
+            gun = Drydock.DrydockTest.SpawnAnchored(pair, grid, "WeaponTurretDymere", new Vector2i(3, 3));
+            xforms.Unanchor(gun);
+            xforms.SetLocalPosition(gun, new Vector2(3.8f, 3.5f));
+            near = em.SpawnAttachedTo("MobHuman", new EntityCoordinates(grid, 2.5f, 3.5f));
+            behind = em.SpawnAttachedTo("MobHuman", new EntityCoordinates(grid, 5.2f, 3.5f));
+            crowbar = em.SpawnAttachedTo("Crowbar", new EntityCoordinates(grid, 2.5f, 3.5f));
+        });
+        await pair.RunTicksSync(2);
+
+        await server.WaitAssertion(() =>
+        {
+            Assert.That(guns.TryFree(gun, behind, crowbar), Is.False, "The gun was levered from behind the wall.");
+            Assert.That(guns.TryFree(gun, near, crowbar), "The gun didn't come free from its own side.");
+            Assert.That(em.GetComponent<TransformComponent>(gun).LocalPosition.X, Is.LessThanOrEqualTo(3.3f),
+                "The gun still overlaps the wall.");
         });
 
         await pair.CleanReturnAsync();
