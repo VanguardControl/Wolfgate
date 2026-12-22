@@ -13604,3 +13604,157 @@ Entries:
   id: 100831
   time: '2026-12-21T23:15:54.0000000+00:00'
   url: https://github.com/VanguardControl/Wolfgate/pull/1260
+- author: ImogenOC
+  changes:
+    - type: Tweak
+      message: >-
+        NPCs cost the server less, and large ships no longer cause a short
+        freeze while NPCs learn their layout.
+  id: 100832
+  time: '2026-12-22T09:05:42.0000000+00:00'
+  url: https://github.com/VanguardControl/Wolfgate/pull/1262
+- author: ImogenOC
+  changes:
+    - type: Add
+      message: Characters can have allergies, picked in the trait editor.
+    - type: Add
+      message: >-
+        Emergency medical pods can be recalled to Central's medbay, and whoever
+        sends one in is paid.
+    - type: Add
+      message: Ghosts can open a full health scan of anybody.
+    - type: Add
+      message: >-
+        The crew monitor sorts by distance or condition and can mark a patient
+        on the ship's radars.
+    - type: Add
+      message: 'New traits: Neural Jack, Faint of Heart and Theobromine Tolerance.'
+    - type: Tweak
+      message: >-
+        Cryoxadone slowly closes bleeding wounds and cut arteries in a chilled
+        patient.
+  id: 100833
+  time: '2026-12-22T09:06:30.0000000+00:00'
+  url: https://github.com/VanguardControl/Wolfgate/pull/1295
+- author: ImogenOC
+  changes:
+    - type: Add
+      message: >-
+        Half of the ore and sheets sold at a faction station go into a stock
+        that pays for ship vouchers printed there. Examine the station's
+        material silo to see it.
+    - type: Tweak
+      message: >-
+        You can't break a ship you got with a voucher. A faction's civilians and
+        high command can't break its ships either.
+  id: 100834
+  time: '2026-12-22T09:06:46.0000000+00:00'
+  url: https://github.com/VanguardControl/Wolfgate/pull/1298
+- author: ImogenOC
+  changes:
+    - type: Add
+      message: The Character Studio can move the mirror line and merge layers.
+    - type: Add
+      message: Arrows step through your applied markings.
+    - type: Add
+      message: The contract board and app have a search box.
+    - type: Add
+      message: A company rank permission lets members buy hangar ships.
+    - type: Add
+      message: The ship breaking panel shows the owner and last visit.
+    - type: Add
+      message: The billiards wheel can set the shot power.
+    - type: Add
+      message: Fishing rods can be worn on your back.
+    - type: Tweak
+      message: Crafting favorites are saved between sessions.
+    - type: Tweak
+      message: Contracts say where their cargo is waiting.
+    - type: Tweak
+      message: The prep board window says how to use it.
+    - type: Fix
+      message: Navigation distances and bearings are measured from your ship.
+    - type: Fix
+      message: Judges can use Central's criminal records consoles.
+  id: 100835
+  time: '2026-12-22T09:22:29.0000000+00:00'
+  url: https://github.com/VanguardControl/Wolfgate/pull/1287
+- author: ImogenOC
+  changes:
+    - type: Tweak
+      message: >-
+        Pressure, temperature, pain and world loading no longer all land on the
+        same moment, so there are fewer small hitches.
+  id: 100836
+  time: '2026-12-22T12:02:49.0000000+00:00'
+  url: https://github.com/VanguardControl/Wolfgate/pull/1269
+- author: ImogenOC
+  changes:
+    - type: Fix
+      message: Contracts held for you are always listed first and marked on the chart.
+    - type: Fix
+      message: >-
+        The bounty on war goods defectors pays their killer and leaves the
+        board.
+    - type: Fix
+      message: >-
+        The TSF story's orders are now a "draft orders parcel", separate from
+        your own sealed envelope.
+    - type: Fix
+      message: >-
+        A job opens again when its holder's body goes into cryosleep, even after
+        the player has left it.
+    - type: Fix
+      message: Reavers and other NPC crews no longer revive the enemies they shot.
+    - type: Fix
+      message: Random battles no longer appear behind rifts.
+    - type: Fix
+      message: The EG-1 Taro found in the ancient temple comes with its power cell.
+    - type: Tweak
+      message: >-
+        Vouchers say that they don't add to standing discounts, and Rook's
+        chameleon prizes say what they are.
+  id: 100837
+  time: '2026-12-22T13:13:59.0000000+00:00'
+  url: https://github.com/VanguardControl/Wolfgate/pull/1270
+- author: ImogenOC
+  changes:
+    - type: Add
+      message: All large faction bases have safety deposit terminals.
+    - type: Add
+      message: Hokkaido has a station shield.
+    - type: Add
+      message: Halcyon's southern civilian dock can buy and sell goods.
+    - type: Add
+      message: Zeta Node has a contract board.
+    - type: Tweak
+      message: Halcyon's automatic turrets have a more honest name.
+    - type: Add
+      message: A TSF gunboat patrols the Stellar Blessing.
+    - type: Add
+      message: >-
+        Central has a new cryosleep pod, cone dispenser, service techfab and
+        lobster memorial.
+    - type: Add
+      message: >-
+        The Calypso has flares, the Hornet has a shield and the Zhuangzi has a
+        radiation suit.
+    - type: Add
+      message: Fifty more ships carry a fire extinguisher.
+    - type: Tweak
+      message: >-
+        Lantern Post has more starting materials, a reagent grinder and a tidier
+        bathroom.
+    - type: Tweak
+      message: The Lamplighter's lab has a reagent grinder.
+    - type: Tweak
+      message: The Dread's description matches the ship.
+    - type: Tweak
+      message: The Hornet and Zhuangzi cost slightly more.
+    - type: Fix
+      message: >-
+        The research servers at Sevastopol and the Anomalous Lab can't be broken
+        or removed.
+  id: 100838
+  time: '2026-12-22T13:14:18.0000000+00:00'
+  url: https://github.com/VanguardControl/Wolfgate/pull/1294
