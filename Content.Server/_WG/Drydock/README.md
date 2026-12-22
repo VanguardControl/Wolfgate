@@ -15,6 +15,11 @@ service, bookings and guides, `.Materials.cs` for material bills), `WGShipRefitS
 tiers), and the client `WGDrydockCraneVisualSystem` (crane animation and rig) and `WGDrydockConsoleWindow` (the
 console deck).
 
+A repair credit (`WGDrydockRepairCredit`, `WGDrydockSystem.Credit.cs`) is a voucher with a `Value`: thalers of repairs
+to one ship, which a finished ship combat contract gives in place of its cash (Contracts module). A repair takes what it
+costs off every credit card the payer carries for that ship and the rest from their bank, and what is left stays on the
+card. Only the cash part is ever refunded; the credit part comes back if a job aborts before repairing anything.
+
 ## Berths and cranes
 
 A berth is the set of cranes linked to a `WGComputerDrydock` with a multitool, from its sender port to their receiver

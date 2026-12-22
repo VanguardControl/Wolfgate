@@ -28,3 +28,10 @@
     - WGDrydockRepairVoucher
   - type: StaticPrice
     price: 0
+
+# Paid out by a ship combat contract in place of its cash: worth a set sum of repairs, to one ship.
+- type: entity
+  parent: WGDrydockRepairVoucher
+  id: WGDrydockRepairCredit
+  name: drydock repair credit
+  description: A card holding credit for repairs to one ship at the Anvilhold Drydock. Keep it on you when the cranes start. What a repair doesn't use stays on the card.

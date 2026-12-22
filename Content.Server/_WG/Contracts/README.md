@@ -103,6 +103,11 @@ the carrier. The client joins the two through `WGContractInbox`.
   ended the encounter) returns the deposit. Pay that cannot reach a bank is owed and paid when they next open a board
   or the app, with any story items earned while away; pay still owed when the shift ends is banked into the saved
   character (`SettleOwed`), and items still owed are admin-logged.
+- **Repairs in place of pay** (`WGContractSystem.Repairs.cs`): for 20 minutes after a bounty, escort or picket pays out,
+  each of its crew paid at least 1,000 thalers may hand their share back from the bank for repair credit worth half as
+  much again (Drydock module), bound to the ship they own or are aboard. The key is on the finished contract's page
+  under History, where a crewmate sees it too. The rate stays under 2: a repair charges at least twice what a part
+  sells for, so stripping a ship and rebuilding it on credit never beats the cash.
 - **Standing** is stored per character (player and character name) and contractor in `wolfgate_contract_standing`,
   loaded whenever a mind is put in a body (`MindAddedMessage`): a station spawn, a crew ship, a ghost role, a clone or
   an admin's transfer alike. A player is attached to a new body before its mind is set, so `PlayerAttachedEvent`
