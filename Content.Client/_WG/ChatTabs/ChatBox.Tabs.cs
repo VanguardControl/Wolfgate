@@ -137,7 +137,7 @@ public partial class ChatBox
         for (var i = history.Count - 1; i >= 0; i--)
         {
             var msg = history[i].Msg;
-            if (!filter.IsActive(msg.Channel))
+            if (!filter.IsActive(msg.Channel) || !WgShows(msg))
                 continue;
 
             // Sound cues play when a message arrives, not when a tab first shows it.
@@ -155,6 +155,13 @@ public partial class ChatBox
         }
 
         _controller.ClearUnfilteredUnreads(channels);
+    }
+
+    /// <summary>Whether the selected tab has the message's radio channel and its speaker isn't muted.</summary>
+    private bool WgShows(ChatMessage msg)
+    {
+        // Messages can come before the box first enters the tree and has its tabs.
+        return _wgTabBar == null || _wgTabs.Shows(msg);
     }
 
     /// <summary>

@@ -205,6 +205,7 @@ tables via `ServerDbBase.Companies`); it reloads at each round restart once pend
 
 ### Localization
 
+- [`Resources/Locale/en-US/_WG/Companies/command-radio.ftl`](../../../Resources/Locale/en-US/_WG/Companies/command-radio.ftl)
 - [`Resources/Locale/en-US/_WG/Companies/companies.ftl`](../../../Resources/Locale/en-US/_WG/Companies/companies.ftl)
 
 ### Docs

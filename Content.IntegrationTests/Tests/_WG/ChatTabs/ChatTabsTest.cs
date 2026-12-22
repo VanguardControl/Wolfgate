@@ -10,14 +10,19 @@ using Content.Client.UserInterface.Systems.Chat;
 using Content.Client.UserInterface.Systems.Chat.Controls;
 using Content.Client.UserInterface.Systems.Chat.Widgets;
 using Content.IntegrationTests.Tests.Interaction;
+using Content.Server.Radio.EntitySystems;
 using Content.Shared._WG.CCVar;
+using Content.Shared._WG.ChatTabs;
 using Content.Shared.Chat;
+using Content.Shared.Radio;
+using Content.Shared.Radio.Components;
 using Robust.Client.UserInterface;
 using Robust.Client.UserInterface.Controls;
 using Robust.Shared.Configuration;
 using Robust.Shared.GameObjects;
 using Robust.Shared.Input;
 using Robust.Shared.Localization;
+using Robust.Shared.Prototypes;
 
 namespace Content.IntegrationTests.Tests._WG.ChatTabs;
 
@@ -33,6 +38,9 @@ public sealed class ChatTabsTest : InteractionTest
     private const int Local = 1;
     private const int Radio = 2;
     private const int Ooc = 3;
+
+    private static readonly ProtoId<RadioChannelPrototype> Common = "Common";
+    private static readonly ProtoId<RadioChannelPrototype> Traffic = "Traffic";
 
     private IUserInterfaceManager _ui = default!;
     private IConfigurationManager _cfg = default!;
@@ -694,6 +702,63 @@ public sealed class ChatTabsTest : InteractionTest
         {
             await Client.WaitPost(() => _cfg.SetCVar(CCVars.UILayout, layout));
         }
+    }
+
+    /// <summary>
+    /// The server names the channel of a radio line, and its speaker only when that is a machine. A tab can show single
+    /// radio channels, and a muted speaker's lines leave every tab until it is unmuted.
+    /// </summary>
+    [Test]
+    public async Task RadioChannelsAndMutedSpeakersFilterTheLog()
+    {
+        await Prepare();
+        await Client.WaitPost(() => _cfg.SetCVar(WGChatTabsCVars.MutedSpeakers, string.Empty));
+
+        await Server.WaitPost(() =>
+        {
+            SEntMan.EnsureComponent<ActiveRadioComponent>(SPlayer).Channels.UnionWith(new ProtoId<RadioChannelPrototype>[] { Common, Traffic });
+            SEntMan.EnsureComponent<IntrinsicRadioReceiverComponent>(SPlayer);
+            SEntMan.EnsureComponent<TelecomExemptComponent>(SPlayer);
+
+            var watch = SEntMan.SpawnAttachedTo(null, SEntMan.GetCoordinates(PlayerCoords));
+            Server.System<MetaDataSystem>().SetEntityName(watch, "Test \"Watch\"");
+            SEntMan.EnsureComponent<TelecomExemptComponent>(watch);
+
+            var radio = Server.System<RadioSystem>();
+            radio.SendRadioMessage(watch, "storm ahead", Common, watch);
+            radio.SendRadioMessage(SPlayer, "copy that", Common, SPlayer);
+            radio.SendRadioMessage(SPlayer, "undocking", Traffic, SPlayer);
+        });
+        await RunTicks(10);
+
+        await Client.WaitAssertion(() =>
+        {
+            var lines = _chat.History.Select(h => h.Msg).Where(msg => msg.Channel == ChatChannel.Radio).ToList();
+            Assert.That(lines.Select(msg => msg.WgRadioChannel), Is.EqualTo(new[] { "Common", "Common", "Traffic" }));
+            Assert.That(lines.Select(msg => msg.WgAnnouncer), Is.EqualTo(new[] { "Test \"Watch\"", null, null }), "Only a machine can be muted.");
+            Assert.That(lines[0].WrappedMessage, Does.Contain($"[{WGMuteSpeakerTag.TagName}="));
+            Assert.That(lines[1].WrappedMessage, Does.Not.Contain(WGMuteSpeakerTag.TagName));
+
+            _tabs.Select(Radio);
+            Assert.That(_log.EntryCount, Is.EqualTo(3));
+
+            _tabs.SetRadio(Radio, new HashSet<string> { "Traffic" });
+            Assert.That(_log.EntryCount, Is.EqualTo(1), "The tab shows the picked channel only.");
+            Assert.That(_cfg.GetCVar(WolfgateCVars.ChatTabs), Does.Contain("Radio=Radio,~,~Traffic"));
+
+            _tabs.SetRadio(Radio, null);
+            _tabs.Mute("Test \"Watch\"");
+            Assert.That(_log.EntryCount, Is.EqualTo(2), "The muted speaker's line is gone.");
+            Assert.That(new WGMutedSpeakersPanel().Rows.ChildCount, Is.EqualTo(1), "The list has the speaker, to undo it.");
+
+            // Someone who takes the muted name is still heard.
+            _chat.ProcessChatMessage(new ChatMessage(ChatChannel.Radio, "me", "me", NetEntity.Invalid, null) { WgRadioChannel = "Common" }, speechBubble: false);
+            Assert.That(_log.EntryCount, Is.EqualTo(3));
+
+            _tabs.Unmute("Test \"Watch\"");
+            Assert.That(_log.EntryCount, Is.EqualTo(4), "Unmuted, the old line is back.");
+            Assert.That(_cfg.GetCVar(WGChatTabsCVars.MutedSpeakers), Is.Empty);
+        });
     }
 
     /// <summary>A chat box that isn't the floating one (lobby, separated layout) keeps its size and shows a notice.</summary>
