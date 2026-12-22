@@ -1,10 +1,10 @@
 # AiCores
 
-The AI core on a ship, and any core a player builds, can be destroyed. It has 1400 health behind armor that armor
-penetration does nothing against, a welder or nanite applicator mends it, and its AI is told in chat when it takes damage.
-A destroyed core takes its AI with it: the player ghosts, unless they are out in a cyborg, which they keep without the
-AI's radio or the way back. A ship repair does not bring the core back. Cores on stations, the mothership core, NPC ship
-brains and the Lupercal's core are not affected.
+The AI core on a ship, and any core a player builds, can be destroyed. It has 2800 health, about as much as a
+reinforced wall, behind armor that armor penetration does nothing against. A welder or nanite applicator mends it, and its AI is
+told in chat when it takes damage. A destroyed core takes its AI with it: the player ghosts, unless they are out in a
+cyborg, which they keep without the AI's radio or the way back. A ship repair does not bring the core back. Cores on
+stations, the mothership core, NPC ship brains and the Lupercal's core are not affected.
 
 `WGBaseShipAiCore` (`ship_cores.yml`) is the parent that makes a core breakable; list it first. A ship mapped with a
 core that also stands on stations uses a ship variant, such as `WGShipAiCoreTSFMC`.

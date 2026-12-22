@@ -66,19 +66,19 @@ public sealed class WGShipAiCoreTest
         await server.WaitPost(() =>
         {
             Assert.That(entMan.Deleted(core), Is.False, "A ship core broke at 100 damage.");
-            Damage(entMan, core, 1299);
+            Damage(entMan, core, 2699);
         });
         await pair.RunTicksSync(5);
         await server.WaitPost(() =>
         {
-            Assert.That(entMan.Deleted(core), Is.False, "A ship core broke below 1400 damage.");
+            Assert.That(entMan.Deleted(core), Is.False, "A ship core broke below 2800 damage.");
             Damage(entMan, core, 1);
         });
         await pair.RunTicksSync(10);
 
         await server.WaitAssertion(() =>
         {
-            Assert.That(entMan.Deleted(core), "A ship core survived 1400 damage.");
+            Assert.That(entMan.Deleted(core), "A ship core survived 2800 damage.");
             Assert.That(entMan.Deleted(brain), "The destroyed core left its brain behind.");
             Assert.That(entMan.HasComponent<GhostComponent>(session.AttachedEntity), "The AI wasn't ghosted.");
         });
@@ -123,7 +123,7 @@ public sealed class WGShipAiCoreTest
             Assert.That(entMan.GetComponent<IntrinsicRadioTransmitterComponent>(borg).Channels, Is.Not.Empty);
         });
 
-        await server.WaitPost(() => Damage(entMan, core, 1400));
+        await server.WaitPost(() => Damage(entMan, core, 2800));
         await pair.RunTicksSync(10);
 
         await server.WaitAssertion(() =>
