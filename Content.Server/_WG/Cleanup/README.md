@@ -93,6 +93,8 @@ the ramming was, wherever the ship is by then.
 - [`Content.Server/_Mono/Cleanup/BaseCleanupSystem.cs`](../../_Mono/Cleanup/BaseCleanupSystem.cs)
   - an interval cvar of zero or less turns this system's passes off
   - the time this pass stands for, whatever the cvar does meanwhile
+  - see the log line below
+  - at info and with the time, since this walk is the one part of a pass that takes a single tick
   - space cleanup deletes hundreds a pass, so it logs only their count
   - grid cleanup deletes a hull over several ticks; was QueueDel(uid)
 - [`Content.Server/_Mono/Cleanup/CleanupHelperSystem.cs`](../../_Mono/Cleanup/CleanupHelperSystem.cs)
