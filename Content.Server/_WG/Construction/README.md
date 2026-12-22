@@ -7,6 +7,9 @@ request replaces what is left of the current run.
 Entry points: `CraftRepeatButtons` and the client `CraftRepeatSystem` send a `CraftRepeatRequestEvent`; the server
 `CraftRepeatSystem` runs the loop through upstream construction.
 
+Favorites in the construction menu are kept in the client's settings (`wg.construction.favorites`) and loaded when the
+menu is made.
+
 `ConstructionStartStepsTest` checks every recipe the menu can start: its first edge may only take materials and parts,
 since a tool step there drops the materials and reports them missing.
 
