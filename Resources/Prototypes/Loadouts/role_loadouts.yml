@@ -73,8 +73,9 @@
   - WGShipCrewGlasses
   # WOLFGATE END
   - Survival
-  # WOLFGATE(RoundSetup) START: ship crews take this job, so it also gets the survival box
+  # WOLFGATE(RoundSetup) START: ship crews take this job, so it also gets the survival box and the tools
   - ContractorBoxSurvival
+  - ContractorUtility
   # WOLFGATE END
   - Trinkets
   - GroupSpeciesBreathTool
@@ -107,8 +108,9 @@
   - WGShipCrewGlasses
   # WOLFGATE END
   - Survival
-  # WOLFGATE(RoundSetup) START: ship crews take this job, so it also gets the survival box
+  # WOLFGATE(RoundSetup) START: ship crews take this job, so it also gets the survival box and the tools
   - ContractorBoxSurvival
+  - ContractorUtility
   # WOLFGATE END
   - Trinkets
   - GroupSpeciesBreathTool
@@ -168,8 +170,9 @@
   - WGShipCrewGlasses
   # WOLFGATE END
   - Survival
-  # WOLFGATE(RoundSetup) START: ship crews take this job, so it also gets the survival box
+  # WOLFGATE(RoundSetup) START: ship crews take this job, so it also gets the survival box and the tools
   - ContractorBoxSurvival
+  - ContractorUtility
   # WOLFGATE END
   - Trinkets
   - JanitorPlunger
@@ -191,8 +194,9 @@
   - WGShipCrewGlasses
   # WOLFGATE END
   - Survival
-  # WOLFGATE(RoundSetup) START: ship crews take this job, so it also gets the survival box
+  # WOLFGATE(RoundSetup) START: ship crews take this job, so it also gets the survival box and the tools
   - ContractorBoxSurvival
+  - ContractorUtility
   # WOLFGATE END
   - Trinkets
   - GroupSpeciesBreathTool
@@ -270,8 +274,9 @@
   - WGShipCrewGlasses
   # WOLFGATE END
   - Survival
-  # WOLFGATE(RoundSetup) START: ship crews take this job, so it also gets the survival box
+  # WOLFGATE(RoundSetup) START: ship crews take this job, so it also gets the survival box and the tools
   - ContractorBoxSurvival
+  - ContractorUtility
   # WOLFGATE END
   - Trinkets
   - GroupSpeciesBreathTool
@@ -291,8 +296,9 @@
   - WGShipCrewGlasses
   # WOLFGATE END
   - Survival
-  # WOLFGATE(RoundSetup) START: ship crews take this job, so it also gets the survival box
+  # WOLFGATE(RoundSetup) START: ship crews take this job, so it also gets the survival box and the tools
   - ContractorBoxSurvival
+  - ContractorUtility
   # WOLFGATE END
   - Trinkets
   - GroupSpeciesBreathTool
@@ -336,8 +342,9 @@
   - StationEngineerShoes
   - StationEngineerID
   - SurvivalExtended
-  # WOLFGATE(RoundSetup) START: ship crews take this job, so it also gets the survival box
+  # WOLFGATE(RoundSetup) START: ship crews take this job, so it also gets the survival box and the tools
   - ContractorBoxSurvival
+  - ContractorUtility
   - WGShipCrewGlasses
   # WOLFGATE END
   - Trinkets
@@ -355,8 +362,9 @@
   # WOLFGATE END
   - AtmosphericTechnicianShoes
   - SurvivalExtended
-  # WOLFGATE(RoundSetup) START: ship crews take this job, so it also gets the survival box
+  # WOLFGATE(RoundSetup) START: ship crews take this job, so it also gets the survival box and the tools
   - ContractorBoxSurvival
+  - ContractorUtility
   - WGShipCrewGlasses
   # WOLFGATE END
   - Trinkets
@@ -399,8 +407,9 @@
   - WGShipCrewGlasses
   # WOLFGATE END
   - Survival
-  # WOLFGATE(RoundSetup) START: ship crews take this job, so it also gets the survival box
+  # WOLFGATE(RoundSetup) START: ship crews take this job, so it also gets the survival box and the tools
   - ContractorBoxSurvival
+  - ContractorUtility
   # WOLFGATE END
   - Trinkets
   - GroupSpeciesBreathTool
@@ -522,8 +531,9 @@
   - WGShipCrewGlasses
   # WOLFGATE END
   - SurvivalMedical
-  # WOLFGATE(RoundSetup) START: ship crews take this job, so it also gets the survival box
+  # WOLFGATE(RoundSetup) START: ship crews take this job, so it also gets the survival box and the tools
   - ContractorBoxSurvival
+  - ContractorUtility
   # WOLFGATE END
   - Trinkets
   - GroupSpeciesBreathToolMedical
@@ -553,8 +563,9 @@
   # WOLFGATE END
   - MedicalShoes
   - SurvivalMedical
-  # WOLFGATE(RoundSetup) START: ship crews take this job, so it also gets the survival box
+  # WOLFGATE(RoundSetup) START: ship crews take this job, so it also gets the survival box and the tools
   - ContractorBoxSurvival
+  - ContractorUtility
   - WGShipCrewGlasses
   # WOLFGATE END
   - Trinkets
@@ -579,8 +590,9 @@
   - WGShipCrewGlasses
   # WOLFGATE END
   - SurvivalMedical
-  # WOLFGATE(RoundSetup) START: ship crews take this job, so it also gets the survival box
+  # WOLFGATE(RoundSetup) START: ship crews take this job, so it also gets the survival box and the tools
   - ContractorBoxSurvival
+  - ContractorUtility
   # WOLFGATE END
   - Trinkets
   - GroupSpeciesBreathToolMedical
