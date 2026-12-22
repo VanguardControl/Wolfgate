@@ -85,6 +85,7 @@ stop ships that won't heave to.
 ### Guidebook
 
 - [`Resources/ServerInfo/_WG/Bench/Guidebook/CommonWrit.md`](../../../Resources/ServerInfo/_WG/Bench/Guidebook/CommonWrit.md)
+- [`Resources/ServerInfo/_WG/Bench/Guidebook/JudgeProcedure.md`](../../../Resources/ServerInfo/_WG/Bench/Guidebook/JudgeProcedure.md)
 
 ### Docs
 
@@ -92,7 +93,9 @@ stop ships that won't heave to.
 
 ## Non-modular edits
 
-- [`Resources/Prototypes/_Mono/Guidebook/factions.yml`](../../../Resources/Prototypes/_Mono/Guidebook/factions.yml): the Common Writ
+- [`Resources/Prototypes/_Mono/Guidebook/factions.yml`](../../../Resources/Prototypes/_Mono/Guidebook/factions.yml)
+  - the Common Writ
+  - the judges' procedure page
 - [`Resources/Prototypes/_Mono/Shipyard/CSec/lightning.yml`](../../../Resources/Prototypes/_Mono/Shipyard/CSec/lightning.yml): Bench refit swaps a TOVEK for a SHRIKE ion disruptor
 - [`Resources/Prototypes/_NF/Entities/Objects/Devices/pda.yml`](../../../Resources/Prototypes/_NF/Entities/Objects/Devices/pda.yml)
   - judges carry the Bench app from the PDA itself, so a reprinted PDA keeps it
