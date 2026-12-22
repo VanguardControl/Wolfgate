@@ -38,7 +38,7 @@ public sealed class MaterialMarketTest
     private const string Plasma = "SheetPlasma1";
 
     /// <summary>A station on its own grid with a cargo market.</summary>
-    private static (EntityUid Station, EntityUid Grid) Market(IEntityManager entMan, TestMapData map)
+    internal static (EntityUid Station, EntityUid Grid) Market(IEntityManager entMan, TestMapData map)
     {
         var grid = TradeTestWorld.Grid(entMan, map, new Vector2(0f, 80f), "WG test market");
         var station = entMan.Spawn();
@@ -48,7 +48,7 @@ public sealed class MaterialMarketTest
         return (station, grid);
     }
 
-    private static EntityUid Stack(IEntityManager entMan, EntityUid grid, string proto, int count)
+    internal static EntityUid Stack(IEntityManager entMan, EntityUid grid, string proto, int count)
     {
         var stack = entMan.SpawnAttachedTo(proto, new EntityCoordinates(grid, 0.5f, 0.5f));
         entMan.System<StackSystem>().SetCount(stack, count);
@@ -56,7 +56,7 @@ public sealed class MaterialMarketTest
     }
 
     /// <summary>Full stacks of a material, since a stack holds at most 100.</summary>
-    private static HashSet<EntityUid> Stacks(IEntityManager entMan, EntityUid grid, string proto, int stacks)
+    internal static HashSet<EntityUid> Stacks(IEntityManager entMan, EntityUid grid, string proto, int stacks)
     {
         var spawned = new HashSet<EntityUid>();
         for (var i = 0; i < stacks; i++)
@@ -67,7 +67,7 @@ public sealed class MaterialMarketTest
         return spawned;
     }
 
-    private static void Sell(IEntityManager entMan, EntityUid grid, HashSet<EntityUid> sold)
+    internal static void Sell(IEntityManager entMan, EntityUid grid, HashSet<EntityUid> sold)
     {
         var ev = new EntitySoldEvent(sold, grid);
         entMan.EventBus.RaiseEvent(EventSource.Local, ref ev);
@@ -197,6 +197,30 @@ public sealed class MaterialMarketTest
                 var pays = pallet * MarketSystem.WgPayFactor(profile, sold / 2.0);
                 var charges = console * MarketSystem.WgChargeFactor(profile, sold);
                 Assert.That(pays, Is.LessThan(charges), $"A lot of {sold}x the target sold back at a profit.");
+            }
+
+            // Clearing out a shelf and selling the lot back in small stacks, at every level of what a faction kept from
+            // earlier sales. Its half of these sales leaves the shelf too, but goes on weighing on what the pallet pays.
+            const double lot = 0.05;
+            var share = profile.FactionStockShare;
+            Assert.That(share, Is.EqualTo(0.5f).Within(0.001f));
+            for (var stock = 1; stock <= 100; stock++)
+            {
+                for (var before = 0.0; before <= 3.0; before += 0.5)
+                {
+                    var spent = console * MarketSystem.WgChargeFactor(profile, stock * lot) * stock * lot;
+                    var earned = 0.0;
+                    var shelf = 0.0;
+                    var kept = before;
+                    for (var i = 0; i < stock; i++)
+                    {
+                        earned += pallet * MarketSystem.WgPayFactor(profile, shelf + kept + lot / 2.0) * lot;
+                        shelf += lot * (1.0 - share);
+                        kept += lot * share;
+                    }
+
+                    Assert.That(earned, Is.LessThan(spent), $"A shelf of {stock * lot}x the target was bought and sold back at a profit.");
+                }
             }
         });
 

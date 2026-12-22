@@ -308,6 +308,7 @@ namespace Content.Server.Lathe
             foreach (var (mat, amount) in recipe.Materials)
             {
                 var adjustedAmount = -AdjustMaterial(amount, recipe.MaterialDiscountScale, component.FinalMaterialUseMultiplier);
+                adjustedAmount += _factionStock.Draw(uid, recipe, mat, -adjustedAmount); // WOLFGATE(TradeGoods): a faction's stock pays for its ship vouchers first
 
                 _materialStorage.TryChangeMaterialAmount(uid, mat, adjustedAmount);
             }
