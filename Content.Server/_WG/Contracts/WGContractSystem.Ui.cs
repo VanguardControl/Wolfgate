@@ -699,7 +699,7 @@ public sealed partial class WGContractSystem
     private string PrizeName(EntProtoId prize)
     {
         var proto = _proto.Index(prize);
-        return proto.HasComponent<ChameleonClothingComponent>(EntityManager.ComponentFactory)
+        return proto.HasComp<ChameleonClothingComponent>(EntityManager.ComponentFactory)
             ? Loc.GetString("wg-hollow-prize-chameleon", ("item", proto.Name))
             : proto.Name;
     }
