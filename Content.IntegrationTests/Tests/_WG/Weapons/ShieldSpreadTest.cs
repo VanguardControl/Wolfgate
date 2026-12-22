@@ -84,7 +84,7 @@ public sealed class ShieldSpreadTest
         {
             foreach (var proto in prototypes.EnumeratePrototypes<EntityPrototype>())
             {
-                if (proto.Abstract || !proto.HasComponent<WGShieldSpreadComponent>(factory))
+                if (proto.Abstract || !proto.HasComp<WGShieldSpreadComponent>(factory))
                     continue;
 
                 Assert.That(proto.TryComp(out CanShootWithShieldComponent? exempt, factory) && exempt.Enabled, Is.True, proto.ID);
