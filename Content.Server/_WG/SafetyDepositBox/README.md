@@ -2,8 +2,8 @@
 
 Safety deposit boxes, ported from Wayfarer and inherited through upstream Monolith (#4424). A console sells small,
 medium and large boxes paid from the player's bank accounts, keeps a deposited box between rounds and hands it back
-on withdrawal. A lost box can be reclaimed: its record is dropped and a new empty box spawned. Items that have been
-in a box say so on examine.
+on withdrawal. A lost box can be reclaimed: its record gets a new ID and a new empty box is spawned. Items that have
+been in a box say so on examine.
 
 Entry points: `SafetyDepositBoxSystem` (purchase, deposit, withdraw, reclaim), `SafetyDepositConsoleComponent` and
 `SafetyDepositBoxComponent`, `SafetyDepositStoredSystem` (examine text), and `SafetyDepositConsoleWindow`.
@@ -21,8 +21,16 @@ carry no markers; check them on an upstream merge:
 - The locale moved from `Resources/Locale/en-US/_WG/` into `Resources/Locale/en-US/_WG/SafetyDepositBox/`, and the
   prototype, the `SafetyDepositBox` tag and the textures moved from the `_WG` roots into `SafetyDepositBox` module
   folders.
-- `SafetyDepositBoxSystem.cs`: in `WithdrawBoxAsync`, a stored item that fails to load is logged and skipped
-  (`continue`) where upstream returned, which left the box in the world with its items still in the database.
+- A stored item that fails to load keeps its database row unchanged, and the rest of the box comes out
+  (`SafetyDepositBoxSystem.Loading.cs`). The log has the item's data, box and row, and the player is told how many
+  items stayed stored. Blank rows, which nothing can come out of, are kept and logged but not counted in that message.
+  A box that is out can so still have rows; a deposit adds to them, a reclaim moves them to the new box, and the next
+  withdrawal tries them again.
+- `WithdrawBoxAsync` fills the box first and holds it in null space until `WithdrawSafetyDepositBoxItems` has deleted
+  the rows that loaded and marked the box as out, in one save. If that fails, the box is deleted and the database still
+  has everything. A box already out gives up nothing, a stored box takes no second deposit
+  (`DepositSafetyDepositBoxItems` throws and the player gets the box back), and `_pendingBoxes` allows one operation on
+  a box at a time.
 - `SafetyDepositBoxSystem.cs`: in `WithdrawBoxAsync`, a stored item the box no longer takes (blacklist, size) goes to
   `DropRefusedItem` where upstream deleted it, and the popup comes from `WithdrawPopup`, which counts those items.
 - `SafetyDepositBoxSystem.Refused.cs` is Wolfgate's own: `DropRefusedItem` puts a refused item down at the box, and
