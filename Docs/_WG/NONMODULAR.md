@@ -382,6 +382,7 @@ Only files under the Starlight License or MPL-2.0 must mark every edit, so for o
 - [`Content.Shared/_Mono/BlackFlash/BlackFlashSystem.cs`](../../Content.Shared/_Mono/BlackFlash/BlackFlashSystem.cs)
   - apply configured flat damage after melee modifiers
   - don't launch the locker or crate the user is inside
+- [`Content.Shared/_Mono/Claws/SharedClawsSystem.cs`](../../Content.Shared/_Mono/Claws/SharedClawsSystem.cs): AddMarkup left no line break, so the next examine line ran into it
 - [`Content.Shared/_Mono/Detection/DetectionSystem.cs`](../../Content.Shared/_Mono/Detection/DetectionSystem.cs): a NaN or infinite heat made a grid undetectable, so radar dropped its hull
 - [`Content.Shared/_Mono/Economy/SharedCreditReceiverSystem.cs`](../../Content.Shared/_Mono/Economy/SharedCreditReceiverSystem.cs): _log was never assigned, so every log line in TryCashPayment threw a NullReferenceException
 - [`Content.Shared/_Mono/ShipGuns/ShipGunClassComponent.cs`](../../Content.Shared/_Mono/ShipGuns/ShipGunClassComponent.cs): restore the licence header removed by Kill Spdx
@@ -460,6 +461,7 @@ Only files under the Starlight License or MPL-2.0 must mark every edit, so for o
   - brass floors go on ordinary plating as well as brass plating
   - Monolith#4804 made this true, which draws weather inside ships and buildings
 - [`Content.Shared/NightVision/SharedNightVisionSystem.cs`](../../Content.Shared/NightVision/SharedNightVisionSystem.cs): clear the wearer's overlay when a removal takes the component away
+- [`Content.Shared/Nutrition/EntitySystems/HungerSystem.cs`](../../Content.Shared/Nutrition/EntitySystems/HungerSystem.cs): the client got only the time, so it kept an old hunger and predicted its own speed from it
 - [`Content.Shared/Pinpointer/SharedNavMapSystem.cs`](../../Content.Shared/Pinpointer/SharedNavMapSystem.cs): compare region seeds by content; the reference compare dirtied every nav map each second
 - [`Content.Shared/Polymorph/Systems/SharedChameleonProjectorSystem.cs`](../../Content.Shared/Polymorph/Systems/SharedChameleonProjectorSystem.cs)
   - unanchoring left the mob a Dynamic body
@@ -750,6 +752,7 @@ Only files under the Starlight License or MPL-2.0 must mark every edit, so for o
 - [`Resources/Prototypes/_NF/Roles/Jobs/Civilian/mercenary.yml`](../../Resources/Prototypes/_NF/Roles/Jobs/Civilian/mercenary.yml): round-setup scenarios offer Mercenary, so its loadout must be settable (Mono had it unselectable)
 - [`Resources/Prototypes/_NF/Roles/Jobs/Medical/doc.yml`](../../Resources/Prototypes/_NF/Roles/Jobs/Medical/doc.yml)
   - the Medical department has no roles since Monolith#4807, so count medic time instead
+  - 65 hours of any play let in a director who had never been a medic
   - the Director of Care boards ships to rescue people like the responders
 - [`Resources/Prototypes/_NF/Smuggling/report_message_sets.yml`](../../Resources/Prototypes/_NF/Smuggling/report_message_sets.yml)
   - PDV pack, TSF pod report 2 min later

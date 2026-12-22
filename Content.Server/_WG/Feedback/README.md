@@ -189,6 +189,7 @@ refresh of everyone.
 - [`Content.IntegrationTests/Tests/_WG/Feedback/WGFeedbackBatch1218Test_XenoCalls.cs`](../../../Content.IntegrationTests/Tests/_WG/Feedback/WGFeedbackBatch1218Test_XenoCalls.cs)
 - [`Content.IntegrationTests/Tests/_WG/Feedback/WGGasTankLeakTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Feedback/WGGasTankLeakTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Feedback/WGGridGodModeTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Feedback/WGGridGodModeTest.cs)
+- [`Content.IntegrationTests/Tests/_WG/Feedback/WGHungerStateTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Feedback/WGHungerStateTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Feedback/WGTsfPayrollAccessTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Feedback/WGTsfPayrollAccessTest.cs)
 
 ### Localization
