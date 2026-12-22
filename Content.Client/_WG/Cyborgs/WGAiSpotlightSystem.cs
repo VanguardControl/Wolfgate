@@ -25,6 +25,9 @@ public sealed partial class WGAiSpotlightSystem : EntitySystem
 
     private EntityUid? _spot;
 
+    /// <summary>The light under the cursor while it is up. Photos leave it out.</summary>
+    public EntityUid? Spot => _spot;
+
     public override void Shutdown()
     {
         base.Shutdown();

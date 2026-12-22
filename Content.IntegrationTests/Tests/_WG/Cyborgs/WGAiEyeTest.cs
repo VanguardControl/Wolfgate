@@ -2,9 +2,12 @@
 using System.Numerics;
 using Content.IntegrationTests.Tests._WG.Planets;
 using Content.Server._WG.Cyborgs;
+using Content.Server.Power.Components;
+using Content.Server.Power.EntitySystems;
 using Content.Shared._WG.Cyborgs;
 using Content.Shared.Holopad;
 using Content.Shared.Movement.Components;
+using Content.Shared.Power;
 using Content.Shared.Silicons.StationAi;
 using Robust.Shared.GameObjects;
 using Robust.Shared.Map;
@@ -58,6 +61,43 @@ public sealed class WGAiEyeTest
             Assert.That(entMan.GetComponent<EyeComponent>(brain).Target, Is.EqualTo(found), "The AI doesn't look through its new eye.");
             Assert.That(entMan.GetComponent<RelayInputMoverComponent>(brain).RelayEntity, Is.EqualTo(found), "The AI doesn't move its new eye.");
         });
+
+        await pair.CleanReturnAsync();
+    }
+
+    /// <summary>A core that loses power right after its eye was deleted gets no new eye until the power is back.</summary>
+    [Test]
+    public async Task DeletedEyeWaitsForPowerTest()
+    {
+        await using var pair = await PoolManager.GetServerClient();
+        var server = pair.Server;
+        var entMan = server.EntMan;
+        var power = server.System<PowerReceiverSystem>();
+        var map = await pair.CreateTestMap();
+
+        EntityUid core = default;
+        await server.WaitPost(() => (core, _) = SpawnAi(entMan, map.GridCoords));
+        await server.WaitRunTicks(5);
+        await server.WaitPost(() =>
+        {
+            entMan.DeleteEntity(entMan.GetComponent<StationAiCoreComponent>(core).RemoteEntity);
+
+            // The power goes before the next update, whichever system updates first.
+            var receiver = entMan.GetComponent<ApcPowerReceiverComponent>(core);
+            power.SetPowerDisabled(core, true, receiver);
+            receiver.Powered = false;
+            var ev = new PowerChangedEvent(false, 0f);
+            entMan.EventBus.RaiseLocalEvent(core, ref ev);
+        });
+        await server.WaitRunTicks(5);
+        await server.WaitAssertion(() =>
+        {
+            Assert.That(entMan.GetComponent<StationAiCoreComponent>(core).RemoteEntity, Is.Null, "A core without power got a new eye.");
+            power.SetPowerDisabled(core, false);
+        });
+        await server.WaitRunTicks(5);
+        await server.WaitAssertion(() => Assert.That(entMan.GetComponent<StationAiCoreComponent>(core).RemoteEntity, Is.Not.Null,
+            "The core has no eye although its power is back."));
 
         await pair.CleanReturnAsync();
     }

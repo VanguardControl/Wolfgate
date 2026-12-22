@@ -109,7 +109,7 @@ cell-paid refill, `BorgPowerTest` the drinker lookup, `BorgShipPurchaseTest` a c
   (`SharedStationAiSystem.WGInReach`, checked on every message). The chop shop takes no AI. An AI with no company breaks hulls for its
   ship's company (`WGDrydockSystem.BreakerCompany`), so a faction can't use it on the faction's own ships.
 - **Spotlight** (`WGAiSpotlightSystem`): with the camera lights on, the AI's client lights the spot under its cursor.
-  Nobody else sees that light.
+  Nobody else sees that light, and photos leave it out.
 - **Hologram** (`WGAiHologramSystem`): an AI picks the figure holopads show for it from its Change Hologram action. The
   figures are the `WGAiHologram` entities in `ai_holograms.yml`, from art already in the game.
 

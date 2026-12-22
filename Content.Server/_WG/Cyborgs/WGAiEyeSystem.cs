@@ -1,4 +1,5 @@
 using System.Linq;
+using Content.Server.Power.EntitySystems;
 using Content.Shared._Rat.Overwatch;
 using Content.Shared._WG.Cyborgs;
 using Content.Shared.Movement.Components;
@@ -65,7 +66,9 @@ public sealed partial class WGAiEyeSystem : EntitySystem
         _lost.Clear();
         foreach (var uid in lost)
         {
+            // A core without power has no eye; it gets one when the power is back.
             if (TerminatingOrDeleted(uid)
+                || !this.IsPowered(uid, EntityManager)
                 || !TryComp<StationAiCoreComponent>(uid, out var core)
                 || !_stationAi.WGRestoreEye((uid, core)))
                 continue;
