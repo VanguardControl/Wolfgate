@@ -55,6 +55,8 @@ wg-contract-board-owed = You are owed {$pay} {$pay ->
 
 wg-contract-empty-offers = Nothing on the board matches your filters. New work goes up every few minutes.
 wg-contract-empty-accepted = You have no contracts. Any contract board will have work.
+wg-contract-empty-search = No contract or contractor by that name here. Clear the search to see the rest.
+wg-contract-search = Search contracts
 wg-contract-empty-history = Nothing finished yet this shift.
 
 wg-contract-details-none = Pick a contract to read its terms.

@@ -35,7 +35,7 @@ The board window opens on a sector chart: Kyphrus, its worlds, the Lattice bands
 each offer drawn where its work is (a circle posted with it, a route, or a world). Its rail filters offers by group,
 career (`wgContractCareer` in `careers.yml`, a line of work grouping contract categories, plus Other for odd jobs and
 story chapters), band, tier and contractor, and its No ship needed switch shows only work done on foot. The Contracts
-app has the same career chips and switch (`WGContractFilters`, shared by both for the session). Each tier button's
+app has the same career chips and switch (`WGContractFilters`, shared by both for the session, as is the search box by title and contractor). Each tier button's
 tooltip names the least standing rank that takes it, from the standing table.
 
 Depth inside a contract (`WGContractSystem.Depth.cs`, `WGContractSystem.Stages.cs`): a template may list `bonuses`

@@ -9,7 +9,7 @@
     <GuideEntityEmbed Entity="WGContractFlightRecorder"/>
   </Box>
 
-  The board opens on a chart of the sector: Kyphrus, its worlds, the Lattice bands and the stations, with each offer drawn where its work lies. The rail beside the chart filters offers by the kind of work, career, band, tier and contractor.
+  The board opens on a chart of the sector: Kyphrus, its worlds, the Lattice bands and the stations, with each offer drawn where its work lies. The rail beside the chart filters offers by the kind of work, career, band, tier and contractor. The search box finds contracts by title or contractor, here and in the PDA app.
 
   ## Signing a Contract
 
