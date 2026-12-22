@@ -25,7 +25,7 @@ the character's profile. Nothing keys on a species or a mob prototype.
 - **Surge pump** (`servo_surge.yml`, `WGServoSurgeSystem`): a replacement coolant pump (or synth heart) with an action
   that runs the chassis at 1.5 times normal speed for 6 seconds, once every 60. A burst takes 10% of a full cell and 10
   overheating, and is refused when overclocking would be. It doesn't stack: `WGServoSurgeSpeedSystem` works after every
-  other modifier and gives the surge's speed or the body's own boosted one, whichever is faster. For comparison,
+  other modifier and gives the surge's speed or the body's own boosted one, whichever is faster, with every slowdown applied to it. For comparison,
   overclocking is 1.25 times for as long as charge and heat allow, and a Sandevistan is twice the speed and attack rate
   for 8 seconds every 40 (the TSF's every 80). Printed with the other
   cybernetics (exosuit fabricator, medical and security techfabs) after High End Surgery (tier 3).
@@ -134,6 +134,9 @@ the character's profile. Nothing keys on a species or a mob prototype.
 - [`Content.Server/Speech/EntitySystems/DamagedSiliconAccentSystem.cs`](../../Speech/EntitySystems/DamagedSiliconAccentSystem.cs): the chance ramps up from DamageAtStartCorruption, not from the first point of damage.
 - [`Content.Shared/_Onyx/Wounds/BodyPartFunctionalitySystem.cs`](../../../Content.Shared/_Onyx/Wounds/BodyPartFunctionalitySystem.cs): a chassis part isolated from the panel has no servos.
 - [`Content.Shared/_Onyx/Wounds/PainSystem.cs`](../../../Content.Shared/_Onyx/Wounds/PainSystem.cs): a chassis part isolated from the panel has its damage sensors off.
+- [`Content.Shared/Movement/Systems/MovementSpeedModifierSystem.cs`](../../../Content.Shared/Movement/Systems/MovementSpeedModifierSystem.cs)
+  - a surge pump replaces the boosts and keeps the slowdowns
+  - the slowdowns alone, for a surge pump, which replaces the boosts
 - [`Content.Shared/Speech/Components/DamagedSiliconAccentComponent.cs`](../../../Content.Shared/Speech/Components/DamagedSiliconAccentComponent.cs): a dead zone, so a scratched chassis still speaks clearly.
 - [`Resources/Locale/en-US/_Mono/reagents/technological.ftl`](../../../Resources/Locale/en-US/_Mono/reagents/technological.ftl): named apart from the nanites that repair a Synth
 - [`Resources/Prototypes/_EinsteinEngines/Body/Organs/ipc.yml`](../../../Resources/Prototypes/_EinsteinEngines/Body/Organs/ipc.yml): the pump processes contaminants such as Letoferol; the chassis filter flushes all else

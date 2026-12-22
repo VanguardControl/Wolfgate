@@ -20,17 +20,20 @@ public sealed class WGServoSurgeSpeedSystem : EntitySystem
         if (ent.Comp.EndsAt == null || HasComp<WolfmedDownedComponent>(ent))
             return;
 
-        args.Walk = Surge(args.Walk, args.BaseWalk, MovementSpeedModifierComponent.DefaultBaseWalkSpeed, ent.Comp.Speed);
-        args.Sprint = Surge(args.Sprint, args.BaseSprint, MovementSpeedModifierComponent.DefaultBaseSprintSpeed, ent.Comp.Speed);
+        args.Walk = Surge(args.Walk, args.WalkSlowdown, args.BaseWalk, MovementSpeedModifierComponent.DefaultBaseWalkSpeed, ent.Comp.Speed);
+        args.Sprint = Surge(args.Sprint, args.SprintSlowdown, args.BaseSprint, MovementSpeedModifierComponent.DefaultBaseSprintSpeed, ent.Comp.Speed);
     }
 
-    /// <summary>The modifier with a surge on: the surge's speed or the body's own boosted one, whichever is faster.</summary>
-    public static float Surge(float modifier, float baseSpeed, float ordinaryBase, float surge)
+    /// <summary>
+    /// The modifier with a surge on: the surge's speed or the body's own boosted one, whichever is faster, with every
+    /// slowdown on either.
+    /// </summary>
+    public static float Surge(float modifier, float slowdown, float baseSpeed, float ordinaryBase, float surge)
     {
         if (baseSpeed <= 0f)
             return modifier;
 
-        var speed = MathF.Min(modifier, 1f) * MathF.Min(baseSpeed, ordinaryBase) * surge;
+        var speed = slowdown * MathF.Min(baseSpeed, ordinaryBase) * surge;
         return MathF.Max(modifier, speed / baseSpeed);
     }
 }

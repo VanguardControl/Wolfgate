@@ -37,8 +37,14 @@ public sealed class WGServoSurgeTest : WolfmedGameTest
             Assert.That(surge.EndsAt, Is.Not.Null);
 
             Assert.That(SEntMan.System<WGChassisPanelSystem>().SetOverclock(body, true, body), "overclock refused.");
-            Assert.That(Speed(body), Is.LessThanOrEqualTo(MathF.Max(surged, surge.Speed) + 0.01f), "overclocking stacked with the surge.");
+            Assert.That(Speed(body), Is.EqualTo(surged).Within(0.01f), "overclocking stacked with the surge.");
+
+            // The open bay slows the chassis. The overclock must not win any of that back during a surge.
+            SEntMan.System<WGChassisBaySystem>().SetBay((body, SEntMan.GetComponent<WGChassisComponent>(body)), true);
+            var slowed = Speed(body);
+            Assert.That(slowed, Is.LessThan(surged), "the open bay did not slow the surge.");
             SEntMan.System<WGChassisPanelSystem>().SetOverclock(body, false, body);
+            Assert.That(Speed(body), Is.EqualTo(slowed).Within(0.01f), "overclocking stacked with the surge of a slowed chassis.");
         });
 
         await RunSeconds(8f);
@@ -69,15 +75,17 @@ public sealed class WGServoSurgeTest : WolfmedGameTest
         });
     }
 
-    /// <summary>A surge replaces a boost, keeps a slowdown and never slows a faster body.</summary>
-    [TestCase(1f, 4.5f, 1.5f)]
-    [TestCase(1.25f, 4.5f, 1.5f)]
-    [TestCase(2f, 4.5f, 2f)]
-    [TestCase(0.5f, 4.5f, 0.75f)]
-    [TestCase(1f, 6.75f, 1f)]
-    public void SurgeModifierTest(float modifier, float baseSpeed, float expected)
+    /// <summary>The faster boost counts once, and a slowdown applies to it whichever it is.</summary>
+    [TestCase(1f, 1f, 4.5f, 1.5f)]
+    [TestCase(1.25f, 1f, 4.5f, 1.5f)]
+    [TestCase(2f, 1f, 4.5f, 2f)]
+    [TestCase(1f, 0.5f, 4.5f, 0.75f)]
+    [TestCase(1.25f, 0.7f, 4.5f, 1.05f)] // overclocked in a hardsuit
+    [TestCase(2f, 0.5f, 4.5f, 1f)] // a Sandevistan under a slowdown
+    [TestCase(1f, 1f, 6.75f, 1f)] // fast legs
+    public void SurgeModifierTest(float boost, float slowdown, float baseSpeed, float expected)
     {
-        Assert.That(WGServoSurgeSpeedSystem.Surge(modifier, baseSpeed, 4.5f, 1.5f), Is.EqualTo(expected).Within(0.001f));
+        Assert.That(WGServoSurgeSpeedSystem.Surge(boost * slowdown, slowdown, baseSpeed, 4.5f, 1.5f), Is.EqualTo(expected).Within(0.001f));
     }
 
     private float Speed(EntityUid body)
