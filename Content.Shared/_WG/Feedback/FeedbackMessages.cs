@@ -119,7 +119,10 @@ public sealed class FeedbackEntry
 [Serializable, NetSerializable]
 public sealed class FeedbackHistoryRequestEvent : EntityEventArgs;
 
-/// <summary>Takes back one of the player's own open reports. The server answers with their list as it is after.</summary>
+/// <summary>
+/// Takes back one of the player's own open reports. The server answers with a <see cref="FeedbackHistoryEvent"/>: their
+/// list as it is after, or why it has none to send.
+/// </summary>
 [Serializable, NetSerializable]
 public sealed class FeedbackWithdrawEvent : EntityEventArgs
 {
@@ -134,6 +137,12 @@ public sealed class FeedbackWithdrawEvent : EntityEventArgs
 public sealed class FeedbackHistoryEvent : EntityEventArgs
 {
     public List<FeedbackEntry> Reports = new();
+
+    /// <summary>
+    /// Fluent id of what went wrong with a withdrawal, or null. <see cref="Reports"/> is empty then, and the list the
+    /// player has stays.
+    /// </summary>
+    public string? Error;
 }
 
 /// <summary>Reports of the player's that staff have moved on since the player last looked.</summary>

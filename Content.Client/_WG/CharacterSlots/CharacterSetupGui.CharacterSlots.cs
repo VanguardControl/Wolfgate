@@ -29,7 +29,13 @@ public sealed partial class CharacterSetupGui
     /// <summary>The characters in the player's own order.</summary>
     private IEnumerable<KeyValuePair<int, ICharacterProfile>> WgOrdered(IReadOnlyDictionary<int, ICharacterProfile> characters)
     {
-        var order = WGCharacterOrder.Parse(_cfg.GetCVar(WGCharacterSlotsCVars.Order));
+        var saved = WGCharacterOrder.Parse(_cfg.GetCVar(WGCharacterSlotsCVars.Order));
+        var order = WGCharacterOrder.Complete(characters.Keys, saved);
+
+        // Every slot on show is saved, so a character made later in a freed slot is the one the order doesn't know.
+        if (order.Count != saved.Count)
+            WgStoreOrder(order);
+
         return WGCharacterOrder.Sort(characters.Keys, order)
             .Select(slot => new KeyValuePair<int, ICharacterProfile>(slot, characters[slot]));
     }
@@ -63,7 +69,11 @@ public sealed partial class CharacterSetupGui
         var rows = WgRows();
         var place = rows.Count(other => other != row && other.GlobalPosition.Y + other.Size.Y / 2f < mouseY);
         if (place != rows.IndexOf(row))
+        {
             row.SetPositionInParent(place);
+            // The engine doesn't lay the list out again when only the order of its rows changes.
+            Characters.InvalidateArrange();
+        }
     }
 
     private void WgSaveOrder(List<int> shown)

@@ -180,7 +180,10 @@ public sealed partial class FeedbackSystem : EntitySystem
         var session = args.SenderSession;
         var now = _timing.RealTime;
         if (_nextWithdraw.GetValueOrDefault(session.UserId) > now)
+        {
+            SendWithdrawError(session, "wg-feedback-withdraw-error-cooldown");
             return;
+        }
 
         _nextWithdraw[session.UserId] = now + HistoryInterval;
         try
@@ -188,14 +191,30 @@ public sealed partial class FeedbackSystem : EntitySystem
             var reason = NullIfEmpty(Clean(ev.Reason, FeedbackRules.MaxWithdrawReason, false));
             if (await _db.WithdrawFeedbackReportAsync(session.UserId, ev.Id, reason))
                 Log.Info($"{session.Name} withdrew report #{ev.Id}: {reason ?? "no reason"}");
+        }
+        catch (Exception e)
+        {
+            Log.Error($"Could not withdraw report #{ev.Id} for {session.Name}: {e}");
+            SendWithdrawError(session, "wg-feedback-withdraw-error-failed");
+            return;
+        }
 
+        try
+        {
             // Sent either way: staff may have answered the report since the player's list was made.
             await SendHistory(session);
         }
         catch (Exception e)
         {
-            Log.Error($"Could not withdraw report #{ev.Id} for {session.Name}: {e}");
+            Log.Error($"Could not read the reports of {session.Name} after a withdrawal: {e}");
+            SendWithdrawError(session, "wg-feedback-withdraw-error-refresh");
         }
+    }
+
+    private void SendWithdrawError(ICommonSession session, string error)
+    {
+        if (session.Status != SessionStatus.Disconnected)
+            RaiseNetworkEvent(new FeedbackHistoryEvent { Error = error }, session);
     }
 
     private async void OnNoticeSeen(FeedbackNoticeSeenEvent ev, EntitySessionEventArgs args)

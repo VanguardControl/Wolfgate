@@ -219,27 +219,27 @@ public sealed partial class WGCompanyTest
             });
 
             // The command channel opens for a rank with Command radio and closes when the rank loses it.
+            var synced = false;
             foreach (var permissions in new[] { WGCompanyPermissions.None, WGCompanyPermissions.CommandRadio, WGCompanyPermissions.None })
             {
                 await RequestAs(owner, new(WGCompanyAction.UpsertRank)
                 {
                     CompanyId = id.Value, RankId = recruitRank, Name = "Recruit", BaseJob = "Contractor", Permissions = permissions,
                 });
+                var command = permissions == WGCompanyPermissions.CommandRadio;
+
+                // The rank counts at once, before the radios are next handed out.
+                if (synced)
+                    await server.WaitAssertion(() => AssertCommandTraffic(workerBody, command));
                 await pair.RunTicksSync(pair.SecondsToTicks(1.5f));
+                synced = true;
                 await server.WaitAssertion(() =>
                 {
-                    var command = permissions == WGCompanyPermissions.CommandRadio;
                     var heard = em.GetComponent<ActiveRadioComponent>(workerBody).Channels;
                     Assert.That(heard.Contains(WGCompanySystem.CompanyChannel), Is.True, "Every member hears the company channel.");
                     Assert.That(heard.Contains(WGCompanySystem.CompanyCommandChannel), Is.EqualTo(command));
-
-                    var radio = server.ProtoMan.Index<RadioChannelPrototype>(WGCompanySystem.CompanyCommandChannel);
-                    var send = new RadioSendAttemptEvent(radio, workerBody, radio.Frequency);
-                    em.EventBus.RaiseEvent(EventSource.Local, ref send);
-                    Assert.That(send.Cancelled, Is.EqualTo(!command), "Only a command rank speaks on the command channel.");
-                    var receive = new RadioReceiveAttemptEvent(radio, workerBody, workerBody);
-                    em.EventBus.RaiseEvent(EventSource.Local, ref receive);
-                    Assert.That(receive.Cancelled, Is.EqualTo(!command), "Only a command rank hears the command channel.");
+                    Assert.That(em.GetComponent<WGCompanyRadioComponent>(workerBody).Command, Is.EqualTo(command), "The player's channel list follows the rank.");
+                    AssertCommandTraffic(workerBody, command);
                 });
             }
         }
@@ -263,6 +263,17 @@ public sealed partial class WGCompanyTest
         }
         await pair.RunTicksSync(2);
         await pair.CleanReturnAsync();
+
+        void AssertCommandTraffic(EntityUid body, bool command)
+        {
+            var radio = server.ProtoMan.Index<RadioChannelPrototype>(WGCompanySystem.CompanyCommandChannel);
+            var send = new RadioSendAttemptEvent(radio, body, radio.Frequency);
+            em.EventBus.RaiseEvent(EventSource.Local, ref send);
+            Assert.That(send.Cancelled, Is.EqualTo(!command), "Only a command rank speaks on the command channel.");
+            var receive = new RadioReceiveAttemptEvent(radio, body, body);
+            em.EventBus.RaiseEvent(EventSource.Local, ref receive);
+            Assert.That(receive.Cancelled, Is.EqualTo(!command), "Only a command rank hears the command channel.");
+        }
 
         int WorkerBank() => ((HumanoidCharacterProfile) preferences.GetPreferences(worker.UserId).SelectedCharacter).BankBalance;
 

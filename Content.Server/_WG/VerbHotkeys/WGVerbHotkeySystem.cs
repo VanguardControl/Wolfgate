@@ -28,10 +28,24 @@ public sealed partial class WGVerbHotkeySystem : SharedWGVerbHotkeySystem
     protected override bool TryUse(ICommonSession session)
     {
         var now = _timing.RealTime;
-        if (_next.TryGetValue(session.UserId, out var next) && now < next)
+        var next = _next.GetValueOrDefault(session.UserId);
+        if (!TryTakeTurn(now, ref next))
             return false;
 
-        _next[session.UserId] = now + Cooldown - Slack;
+        _next[session.UserId] = next;
+        return true;
+    }
+
+    /// <summary>
+    /// Whether a press at this time may run, and when the one after it is due. An early press doesn't bring the next one
+    /// forward, so presses come to no more than one each <see cref="SharedWGVerbHotkeySystem.Cooldown"/>.
+    /// </summary>
+    public static bool TryTakeTurn(TimeSpan now, ref TimeSpan next)
+    {
+        if (now < next - Slack)
+            return false;
+
+        next = (now > next ? now : next) + Cooldown;
         return true;
     }
 

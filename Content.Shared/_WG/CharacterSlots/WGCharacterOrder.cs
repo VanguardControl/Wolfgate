@@ -32,6 +32,14 @@ public static class WGCharacterOrder
         return sorted;
     }
 
+    /// <summary>The saved order with the slots it doesn't name after it, lowest first.</summary>
+    public static List<int> Complete(IEnumerable<int> slots, IReadOnlyList<int> order)
+    {
+        var complete = order.ToList();
+        complete.AddRange(slots.Where(slot => !order.Contains(slot)).OrderBy(slot => slot));
+        return complete;
+    }
+
     /// <summary>
     /// A new saved order with the slots on show as they are now. The old order's other slots, of another server with more
     /// characters, stay in it after them.

@@ -23,6 +23,7 @@ using Robust.Shared.GameObjects;
 using Robust.Shared.Input;
 using Robust.Shared.Localization;
 using Robust.Shared.Prototypes;
+using Robust.Shared.Utility;
 
 namespace Content.IntegrationTests.Tests._WG.ChatTabs;
 
@@ -784,6 +785,59 @@ public sealed class ChatTabsTest : InteractionTest
             _tabs.Unmute("Test \"Watch\"");
             Assert.That(_log.EntryCount, Is.EqualTo(4), "Unmuted, the old line is back.");
             Assert.That(_cfg.GetCVar(WGChatTabsCVars.MutedSpeakers), Is.Empty);
+        });
+    }
+
+    /// <summary>
+    /// The filter popup and the tabs keep counting radio lines the selected tab leaves out, and drop a muted speaker's.
+    /// </summary>
+    [Test]
+    public async Task UnreadRadioFollowsPickedChannelsAndMutes()
+    {
+        await Prepare();
+
+        await Client.WaitAssertion(() =>
+        {
+            const string watch = "Watch [wgmute=";
+            int? popup = null;
+            void OnCount(ChatChannel channel, int? count)
+            {
+                if (channel == ChatChannel.Radio)
+                    popup = count;
+            }
+
+            ChatMessage Hear(string? announcer)
+            {
+                var text = FormattedMessage.EscapeText(announcer ?? "Someone") + " says hello";
+                var msg = new ChatMessage(ChatChannel.Radio, text, text, NetEntity.Invalid, null) { WgRadioChannel = "Common", WgAnnouncer = announcer };
+                _chat.ProcessChatMessage(msg, speechBubble: false);
+                return msg;
+            }
+
+            _chat.UnreadMessageCountsUpdated += OnCount;
+            try
+            {
+                _tabs.Select(Radio);
+                _tabs.SetRadio(Radio, new HashSet<string> { "Traffic" });
+
+                Assert.That(Hear(watch).WrappedMessage, Does.Contain($" [{WGMuteSpeakerTag.TagName}=\""), "The same text in a name is no button.");
+                Hear(null);
+                Assert.That(popup, Is.EqualTo(2));
+
+                _tabs.Select(Local);
+                _tabs.Select(Radio);
+                Assert.That(popup, Is.EqualTo(2), "The tab still doesn't show them.");
+                Assert.That(_tabs.Unread(_tabs.Tabs[All]), Is.EqualTo(2));
+
+                _tabs.Mute(watch);
+                Assert.That(popup, Is.EqualTo(1));
+                Assert.That(_tabs.Unread(_tabs.Tabs[All]), Is.EqualTo(1), "Only the muted speaker's line stops counting.");
+            }
+            finally
+            {
+                _chat.UnreadMessageCountsUpdated -= OnCount;
+                _tabs.Unmute(watch);
+            }
         });
     }
 

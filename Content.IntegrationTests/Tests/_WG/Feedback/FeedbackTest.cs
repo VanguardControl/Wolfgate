@@ -271,6 +271,15 @@ public sealed class FeedbackTest : InteractionTest
             Assert.That(_histories[0].Reports.Single(r => r.Id == plain.ReportId).Status, Is.EqualTo(FeedbackStatus.Withdrawn));
             Assert.That(await db.WithdrawFeedbackReportAsync(Guid.NewGuid(), suggestion.ReportId, null), Is.False, "Someone else's report was withdrawn.");
 
+            // A second one in the same second is refused, and the player is told.
+            _histories.Clear();
+            await Client.WaitPost(() =>
+            {
+                system.Withdraw(stored.ReportId, string.Empty);
+                system.Withdraw(stored.ReportId, string.Empty);
+            });
+            await WaitFor(() => _histories.Any(h => h.Error == "wg-feedback-withdraw-error-cooldown"), "The server did not say why it refused the withdrawal.");
+
             // The panel writes a status itself while the player is away: they are told when they log in.
             var user = ServerSession.UserId.UserId;
             var name = ServerSession.Name;

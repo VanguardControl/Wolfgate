@@ -86,9 +86,16 @@ public sealed partial class FeedbackWindow : DefaultWindow
         StatusLabel.SetMarkup(Loc.GetString("wg-feedback-sent", ("id", result.ReportId.ToString())));
     }
 
-    /// <summary>Fills the My reports tab.</summary>
-    public void ShowHistory(List<FeedbackEntry> reports)
+    /// <summary>Fills the My reports tab, or says above the list why a withdrawal went wrong.</summary>
+    public void ShowHistory(List<FeedbackEntry> reports, string? error = null)
     {
+        if (error != null)
+        {
+            HistoryNote.Text = Loc.GetString(error);
+            HistoryNote.Visible = true;
+            return;
+        }
+
         HistoryList.RemoveAllChildren();
         HistoryNote.Text = Loc.GetString("wg-feedback-history-empty");
         HistoryNote.Visible = reports.Count == 0;

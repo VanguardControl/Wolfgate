@@ -73,6 +73,9 @@ wg-feedback-withdraw-tooltip = Take this report back, if it is fixed or you no l
 wg-feedback-withdraw-reason = Reason, if you want to give one
 wg-feedback-withdraw = Withdraw
 wg-feedback-withdraw-warning = Staff still see the report, marked withdrawn. Only they can reopen it.
+wg-feedback-withdraw-error-cooldown = Wait a second before you withdraw another report.
+wg-feedback-withdraw-error-failed = The server couldn't withdraw that report. Try again later.
+wg-feedback-withdraw-error-refresh = The server couldn't load your reports. Open My reports again to see them.
 
 wg-feedback-notice-title = Report update
 wg-feedback-notice-intro = Staff have looked at what you sent in.

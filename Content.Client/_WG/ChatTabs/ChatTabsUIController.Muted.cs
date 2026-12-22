@@ -1,3 +1,4 @@
+using System.Linq;
 using Content.Shared._WG.ChatTabs;
 using Content.Shared.Chat;
 using Robust.Shared.Utility;
@@ -40,6 +41,13 @@ public sealed partial class ChatTabsUIController
             return;
 
         _muted.Add(name);
+
+        // Their lines are hidden on every tab now, so none is unread.
+        foreach (var unseen in _unseen.Keys.Where(key => key.Announcer == name).ToList())
+        {
+            _unseen.Remove(unseen);
+        }
+
         SaveMuted();
     }
 
@@ -52,8 +60,9 @@ public sealed partial class ChatTabsUIController
     /// <summary>Puts a mute button at the end of an automated speaker's line.</summary>
     public void AddMuteLink(ChatMessage msg)
     {
-        // A line played back from a replay has the button already.
-        if (msg.WgAnnouncer is not { Length: > 0 } name || msg.WrappedMessage.Contains($"[{WGMuteSpeakerTag.TagName}="))
+        // A line played back from a replay has the button already. The space tells it from the same text in a name, where
+        // the bracket is escaped.
+        if (msg.WgAnnouncer is not { Length: > 0 } name || msg.WrappedMessage.Contains($" [{WGMuteSpeakerTag.TagName}="))
             return;
 
         msg.WrappedMessage = $"{msg.WrappedMessage} [{WGMuteSpeakerTag.TagName}=\"{FormattedMessage.EscapeStringParameter(name)}\"/]";

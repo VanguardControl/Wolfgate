@@ -155,6 +155,7 @@ public partial class ChatBox
         }
 
         _controller.ClearUnfilteredUnreads(channels);
+        _controller.WgRecountRadio();
     }
 
     /// <summary>Whether the selected tab has the message's radio channel and its speaker isn't muted.</summary>

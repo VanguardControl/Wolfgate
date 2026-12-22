@@ -25,8 +25,9 @@ public sealed partial class ChatTabsUIController : UIController
 
     private readonly List<ChatTab> _tabs = new();
 
-    // Messages per channel, and per radio channel, that arrived while the selected tab hid them, until a tab shows them.
-    private readonly Dictionary<(ChatChannel Channel, string? Radio), int> _unseen = new();
+    // Messages per channel, radio channel and automated speaker that arrived while the selected tab hid them, until a tab
+    // shows them.
+    private readonly Dictionary<(ChatChannel Channel, string? Radio, string? Announcer), int> _unseen = new();
 
     private ChatUIController _chat = default!;
 
@@ -280,7 +281,7 @@ public sealed partial class ChatTabsUIController : UIController
     public int Unread(ChatTab tab)
     {
         var unread = 0;
-        foreach (var ((channel, radio), count) in _unseen)
+        foreach (var ((channel, radio, _), count) in _unseen)
         {
             if (tab.Shows(channel, radio))
                 unread += count;
@@ -322,7 +323,8 @@ public sealed partial class ChatTabsUIController : UIController
         if (channel == 0 || onSelected && !LogHidden())
             return;
 
-        _unseen[(channel, radio)] = _unseen.GetValueOrDefault((channel, radio)) + 1;
+        var key = (channel, radio, msg.WgAnnouncer);
+        _unseen[key] = _unseen.GetValueOrDefault(key) + 1;
 
         var shown = false;
         foreach (var tab in _tabs)

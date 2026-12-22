@@ -27,6 +27,19 @@ public sealed class WGCharacterSlotsTest
     }
 
     [Test]
+    public void ReusedSlotGoesLast()
+    {
+        // The list was never sorted, then its first character is deleted and a new one takes the slot.
+        var order = WGCharacterOrder.Complete(new[] { 2, 0, 1 }, WGCharacterOrder.Parse(string.Empty));
+        Assert.That(order, Is.EqualTo(new[] { 0, 1, 2 }));
+        order.Remove(0);
+        Assert.That(WGCharacterOrder.Sort(new[] { 0, 1, 2 }, WGCharacterOrder.Complete(new[] { 1, 2 }, order)), Is.EqualTo(new[] { 1, 2, 0 }));
+
+        // Slot 9 of another server stays where it is.
+        Assert.That(WGCharacterOrder.Complete(new[] { 3, 1 }, new[] { 9, 1 }), Is.EqualTo(new[] { 9, 1, 3 }));
+    }
+
+    [Test]
     public void CopiesGetAFreeName()
     {
         Assert.That(WGCharacterCopies.FreeName("Ada Vale", new[] { "Ada Vale" }), Is.EqualTo("Ada Vale 2"));

@@ -9,6 +9,7 @@ using Content.Shared.GameTicking;
 using Content.Shared.Roles;
 using Robust.Shared.Network;
 using Robust.Shared.Player;
+using Robust.Shared.Prototypes;
 
 namespace Content.Server._WG.RoundSetup;
 
@@ -77,6 +78,12 @@ public sealed partial class WGRoundSetupSystem
 
     private readonly Dictionary<string, bool> _poiJobs = new();
     private string? _poiJobPreset;
+
+    private void OnPoiPrototypesReloaded(PrototypesReloadedEventArgs args)
+    {
+        if (args.WasModified<PointOfInterestPrototype>() || args.WasModified<GameMapPrototype>())
+            _poiJobs.Clear();
+    }
 
     private bool FindPoiWithJob(string job, string? preset)
     {

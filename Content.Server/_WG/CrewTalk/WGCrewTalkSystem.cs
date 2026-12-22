@@ -80,6 +80,7 @@ public sealed partial class WGCrewTalkSystem : EntitySystem
                 return WGCrewTalkRefusal.CantAsk;
             if (!_players.TryGetSessionById(answered, out guest) || !_crews.CanAskCrew(crew, guest))
                 return WGCrewTalkRefusal.GuestGone;
+            talk.SetHost(host.UserId);
             refusal = talk.Answer();
         }
         else
@@ -88,13 +89,12 @@ public sealed partial class WGCrewTalkSystem : EntitySystem
             if (!_crews.CanAskCrew(crew, guest))
                 return WGCrewTalkRefusal.CantAsk;
             if (!_talks.TryGetValue((crew, guest.UserId), out talk))
-            {
-                if (_talks.Count(entry => entry.Key.Guest == guest.UserId && entry.Value.Unanswered > 0 &&
-                                          _crews.TryGetTalkHost(entry.Key.Crew, out _, out _)) >= WGCrewTalk.MaximumWaiting)
-                    return WGCrewTalkRefusal.TooManyCrews;
-                _talks[(crew, guest.UserId)] = talk = new WGCrewTalk();
-            }
-            refusal = talk.Ask();
+                talk = new WGCrewTalk();
+            talk.SetHost(host.UserId);
+            refusal = talk.Ask(_talks.Count(entry => entry.Key.Guest == guest.UserId &&
+                _crews.TryGetTalkHost(entry.Key.Crew, out var asked, out _) && entry.Value.WaitsOn(asked.UserId)));
+            if (refusal == WGCrewTalkRefusal.None)
+                _talks[(crew, guest.UserId)] = talk;
         }
 
         if (refusal != WGCrewTalkRefusal.None)

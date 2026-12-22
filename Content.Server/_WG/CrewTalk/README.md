@@ -12,9 +12,11 @@ Limits, all checked by the server (`WGCrewTalkSystem.Send`, `WGCrewTalk`):
   The host has to be in the lobby or playing a living character. A host can't write to anyone first.
 - 200 characters of plain text a message, 1.5 seconds apart, three messages before the host answers, answers awaited from
   three crews at a time, 40 lines an exchange.
-- **Stop messages** ends an exchange for that crew.
+- **Stop messages** ends an exchange for that crew, whoever leads it later. Otherwise a new host starts every exchange
+  afresh: they see none of the old one, and the player asking gets their three messages back.
 
-Every message is in the admin log under Chat, with both players and the crew. Nothing is kept past the round.
+Every message is in the admin log under Chat, with both players and the crew, and stays there. The exchanges themselves are
+cleared at the end of the round.
 
 Entry points: `WGCrewTalkSystem` (server), `WGRoundSetupSystem.CrewTalk.cs` (what it asks about crews),
 `WGCrewTalkClientSystem` and `WGCrewTalkWindow` (client), `WGRoundSetupWindow.CrewTalk.cs` (the buttons in Crew Setup).

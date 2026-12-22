@@ -293,7 +293,7 @@ public sealed partial class FeedbackUIController : UIController, IOnSystemChange
 
     private void OnHistory(FeedbackHistoryEvent history)
     {
-        _window?.ShowHistory(history.Reports);
+        _window?.ShowHistory(history.Reports, history.Error);
     }
 
     /// <summary>Staff moved some reports on. The server keeps sending them until the notice has been closed.</summary>

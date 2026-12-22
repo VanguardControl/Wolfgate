@@ -44,19 +44,17 @@ public sealed partial class WGCompanySystem
     [Dependency] private WGRoundSetupSystem _roundSetup = default!;
 
     /// <summary>The shared input channel, routed to a separate group for each company.</summary>
-    public const string CompanyChannel = "WGCompany";
+    public const string CompanyChannel = WGCompanyRadioComponent.Channel;
 
     /// <summary>The same for ranks with the Command radio permission.</summary>
-    public const string CompanyCommandChannel = "WGCompanyCommand";
+    public const string CompanyCommandChannel = WGCompanyRadioComponent.CommandChannel;
 
     /// <summary>Rank titles waiting for a member who chose Join as rank to finish spawning.</summary>
     private readonly Dictionary<NetUserId, string> _rankJoins = new();
     /// <summary>Records made since the last spawn finished.</summary>
     private readonly List<(StationRecordKey Key, GeneralStationRecord Record, HumanoidCharacterProfile Profile)> _newRecords = new();
-    /// <summary>Company id by the body of each member playing their member character.</summary>
-    private readonly Dictionary<EntityUid, int> _companyBodies = new();
-    /// <summary>Those of them whose rank opens the command channel.</summary>
-    private readonly HashSet<EntityUid> _commandBodies = new();
+    /// <summary>Company id and member profile by the body of each member playing their member character.</summary>
+    private readonly Dictionary<EntityUid, (int Company, int Profile)> _companyBodies = new();
     private TimeSpan _nextRadioSync;
 
     private void InitializeIdentity()
@@ -231,34 +229,36 @@ public sealed partial class WGCompanySystem
         if (_timing.CurTime < _nextRadioSync)
             return;
         _nextRadioSync = _timing.CurTime + TimeSpan.FromSeconds(1);
-        var bodies = new Dictionary<EntityUid, int>();
-        _commandBodies.Clear();
+        var bodies = new Dictionary<EntityUid, (int Company, int Profile)>();
         foreach (var session in _players.Sessions)
         {
             if (MemberBody(session) is not { } found)
                 continue;
-            bodies[found.Body] = found.Company.Id;
-            var command = Has(found.Company, found.Member, WGCompanyPermissions.CommandRadio);
-            if (command)
-                _commandBodies.Add(found.Body);
-            InstallCompanyRadio(found.Body, command);
+            bodies[found.Body] = (found.Company.Id, found.Member.Profile);
+            InstallCompanyRadio(found.Body, Has(found.Company, found.Member, WGCompanyPermissions.CommandRadio));
         }
         foreach (var body in _companyBodies.Keys.Where(body => !bodies.ContainsKey(body)).ToArray())
             RemoveCompanyRadio(body);
         _companyBodies.Clear();
-        foreach (var (body, company) in bodies)
-            _companyBodies[body] = company;
+        foreach (var (body, member) in bodies)
+            _companyBodies[body] = member;
     }
 
-    private int? CompanyForBody(EntityUid body) =>
-        !TerminatingOrDeleted(body) && _companyBodies.TryGetValue(body, out var company) && !HasComp<GhostComponent>(body) &&
-        (!TryComp<MobStateComponent>(body, out var state) || state.CurrentState != MobState.Dead) ? company : null;
+    /// <summary>
+    /// The company this body speaks for, if its character is still a member and has the permission asked for. Both are read
+    /// as they are now, so a kick or a rank change counts before the next radio sync.
+    /// </summary>
+    private int? CompanyForBody(EntityUid body, WGCompanyPermissions permission = WGCompanyPermissions.None) =>
+        !TerminatingOrDeleted(body) && _companyBodies.TryGetValue(body, out var entry) && !HasComp<GhostComponent>(body) &&
+        (!TryComp<MobStateComponent>(body, out var state) || state.CurrentState != MobState.Dead) &&
+        _companies.TryGetValue(entry.Company, out var company) && company.Members.TryGetValue(entry.Profile, out var member) &&
+        Has(company, member, permission) ? entry.Company : null;
 
     private static bool IsCompanyChannel(string channel) => channel is CompanyChannel or CompanyCommandChannel;
 
     /// <summary>The company whose members this body reaches on a company channel, or null if it can't use the channel.</summary>
     private int? CompanyOnChannel(string channel, EntityUid body) =>
-        channel == CompanyCommandChannel && !_commandBodies.Contains(body) ? null : CompanyForBody(body);
+        CompanyForBody(body, channel == CompanyCommandChannel ? WGCompanyPermissions.CommandRadio : WGCompanyPermissions.None);
 
     private void OnRadioSend(ref RadioSendAttemptEvent args)
     {
@@ -287,6 +287,11 @@ public sealed partial class WGCompanySystem
     private void InstallCompanyRadio(EntityUid body, bool command)
     {
         var owned = EnsureComp<WGCompanyRadioComponent>(body);
+        if (owned.Command != command)
+        {
+            owned.Command = command;
+            Dirty(body, owned);
+        }
         if (!TryComp<IntrinsicRadioTransmitterComponent>(body, out var transmitter))
         {
             transmitter = AddComp<IntrinsicRadioTransmitterComponent>(body);
