@@ -49,7 +49,7 @@
 
   Ask Mara or Rook about work to unlock the Underground tab in the Market app for the rest of the shift.
 
-  - Smuggling crates cost 25,000 credits at the cargo bay. Check Market for the current drop. Customs gets the location five minutes after it moves.
+  - Smuggling crates cost 25,000 credits at the cargo bay. The vendor there takes orders of up to five and delivers them beside it or to a delivery zone, such as one in your ship's hold. Check Market for the current drop. Customs gets the location five minutes after it moves.
   - For sealed freight taken from NPC haulers, use the fence at the Grail. On a freight contract you can also sell at the chute in your briefing. Any cash the chute pays counts toward the fee. Rook pays the rest.
 
   For Short shipment, examine the hauler's crates for a manifest seal. Trade goods go into the chute by hand. For a storage crate, leave it unopened, pull it next to the chute and right-click the chute to turn it in. The crate and its contents go to Rook. The chute pays no advance for storage crates.

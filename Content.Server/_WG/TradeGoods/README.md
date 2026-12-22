@@ -118,7 +118,8 @@ or cloth only have a heavier steel shell, and fissile fuel is unchanged.
 Contraband (`WGTradeContrabandSystem`, `contrabandGoods`): the smuggling crate is sold by the Underground's fence vendor
 (`WGVendingMachineFence`) and bought well by every open chute, after the usual
 haul, at a fixed street price: sales never glut it, no event raises what chutes pay for it and buying it never makes
-the vendor dearer. A crate costs 25,000 and sells for 55,000 before heat. The heat penalty bottoms out at 38,500.
+the vendor dearer. The vendor's bulk screen takes up to `contrabandOrderLimit` (5) crates an order at that price and delivers
+them like any other cart. A crate costs 25,000 and sells for 55,000 before heat. The heat penalty bottoms out at 38,500.
 Each sale adds 250,000 heat to the seller. Customs can report the recorded carrier's class from the first crate.
 Three quick sales put a fresh seller at 750,000 heat, above the default 650,000 warrant threshold.
 The chute pays `contrabandTelecrystals` (3 TC) plus two if the seller was already hot with
