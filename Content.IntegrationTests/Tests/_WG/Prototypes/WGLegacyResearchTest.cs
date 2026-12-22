@@ -1,6 +1,9 @@
+using System.Collections.Generic;
 using Content.Shared.Research.Components;
+using Content.Shared.Research.Prototypes;
 using Content.Shared.Research.TechnologyDisk.Components;
 using Robust.Shared.GameObjects;
+using Robust.Shared.Prototypes;
 
 namespace Content.IntegrationTests.Tests._WG.Prototypes;
 
@@ -8,26 +11,6 @@ namespace Content.IntegrationTests.Tests._WG.Prototypes;
 [TestFixture]
 public sealed class WGLegacyResearchTest
 {
-    private const string Saved = "WGLegacyResearchTestDummy";
-
-    [TestPrototypes]
-    private const string Prototypes = $@"
-- type: entity
-  id: {Saved}
-  components:
-  - type: TechnologyDatabase
-    unlockedTechnologies:
-    - UniversalMaterialResearchT1
-    - UniversalMaterialResearchT2
-    - UniversalPlastitaniumCore
-    unlockedRecipes:
-    - Magazine556x45mmPlasteelAP
-    - AmmoBox556x45mmUranium
-  - type: TechnologyDisk
-    recipes:
-    - AmmoBox9x19mmPlasteelAP
-";
-
     [Test]
     public async Task RemovedIdsAreResolved()
     {
@@ -38,9 +21,16 @@ public sealed class WGLegacyResearchTest
 
         await server.WaitAssertion(() =>
         {
-            var saved = entMan.SpawnAttachedTo(Saved, map.GridCoords);
-            var database = entMan.GetComponent<TechnologyDatabaseComponent>(saved);
-            var disk = entMan.GetComponent<TechnologyDiskComponent>(saved);
+            var saved = entMan.SpawnAttachedTo(null, map.GridCoords);
+            var database = new TechnologyDatabaseComponent();
+            var disk = new TechnologyDiskComponent();
+#pragma warning disable RA0002 // What a save made before the ids were removed holds.
+            database.UnlockedTechnologies.AddRange(new[] { "UniversalMaterialResearchT1", "UniversalMaterialResearchT2", "UniversalPlastitaniumCore" });
+            database.UnlockedRecipes.AddRange(new[] { "Magazine556x45mmPlasteelAP", "AmmoBox556x45mmUranium" });
+            disk.Recipes = new List<ProtoId<LatheRecipePrototype>> { "AmmoBox9x19mmPlasteelAP" };
+#pragma warning restore RA0002
+            entMan.AddComponent(saved, database);
+            entMan.AddComponent(saved, disk);
 
             Assert.Multiple(() =>
             {
