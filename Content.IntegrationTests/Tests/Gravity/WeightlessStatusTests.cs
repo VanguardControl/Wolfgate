@@ -1,8 +1,8 @@
 using Content.Server.Gravity;
 using Content.Shared.Alert;
 using Content.Shared.Gravity;
-using Content.Shared.Inventory; // WOLFGATE
-using Content.Shared.Item.ItemToggle; // WOLFGATE
+using Content.Shared.Inventory; // WOLFGATE: moon boots test
+using Content.Shared.Item.ItemToggle; // WOLFGATE: moon boots test
 using Robust.Shared.GameObjects;
 
 namespace Content.IntegrationTests.Tests.Gravity
