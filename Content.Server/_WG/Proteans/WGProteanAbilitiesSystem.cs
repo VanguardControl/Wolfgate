@@ -6,6 +6,7 @@ using Content.Server._WG.Wolfmed.Wounds;
 using Content.Server.Explosion.Components;
 using Content.Server.NPC;
 using Content.Server.NPC.Systems;
+using Content.Shared._Onyx.Wounds;
 using Content.Shared._WG.Augments;
 using Content.Shared._WG.Modsuits;
 using Content.Shared._WG.Modsuits.Components;
