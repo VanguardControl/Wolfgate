@@ -7,12 +7,14 @@ using Content.Server._WG.SafetyDepositBox;
 using Content.Server.Database;
 using Content.Server.DeviceNetwork.Systems;
 using Content.Server.GameTicking;
+using Content.Server.Power.Components;
 using Content.Server.Preferences.Managers;
 using Content.Shared._WG.Liquids;
 using Content.Shared._WG.SafetyDepositBox.Components;
 using Content.Shared._WG.SafetyDepositBox.Events;
 using Content.Shared.Containers.ItemSlots;
 using Content.Shared.Mind;
+using Content.Shared.Power.Components;
 using Content.Shared.Storage;
 using Content.Shared.Storage.EntitySystems;
 using Content.Shared.Timing;
@@ -47,6 +49,7 @@ public sealed class SafetyDepositBoxWithdrawTest
     private const string DelayedChildProto = "WGSafetyDepositWithdrawTestDelayedChild";
     private const string PebbleProto = "WGSafetyDepositWithdrawTestPebble";
     private const string SquareProto = "WGSafetyDepositWithdrawTestSquare";
+    private const string RechargerProto = "WGSafetyDepositWithdrawTestRecharger";
 
     private static readonly string[] ItemProtos = { ChangedProto, KeptProto };
 
@@ -122,6 +125,21 @@ public sealed class SafetyDepositBoxWithdrawTest
     size: Normal
     shape:
     - 0,0,2,2
+
+- type: entity
+  id: WGSafetyDepositWithdrawTestRecharger
+  parent: BaseItem
+  components:
+  - type: Item
+    size: Tiny
+  - type: Battery
+    maxCharge: 1000
+    startingCharge: 0
+  - type: BatterySelfRecharger
+    autoRecharge: true
+    autoRechargeRate: 10
+    autoRechargePause: true
+    autoRechargePauseTime: 1
 ";
 
     [Test]
@@ -258,6 +276,34 @@ public sealed class SafetyDepositBoxWithdrawTest
                 Assert.That(em.HasComponent<WGCoatingComponent>(item), Is.False);
             }
         });
+        await bench.Db.DeleteSafetyDepositBox(boxId);
+        await pair.CleanReturnAsync();
+    }
+
+    /// <summary>
+    /// A self-charging gun fired late in one round charges in the next: its pause was saved on the old round's clock.
+    /// </summary>
+    [Test]
+    public async Task WithdrawnGunsChargeThemselvesAgain()
+    {
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings { Connected = true, Dirty = true });
+        var bench = await Bench.Create(pair);
+        var entMan = bench.EntMan;
+        var timing = pair.Server.ResolveDependency<IGameTiming>();
+
+        var boxId = await bench.DepositBox(new[] { RechargerProto }, item =>
+            entMan.GetComponent<BatterySelfRechargerComponent>(item).NextAutoRecharge = timing.CurTime + TimeSpan.FromHours(3));
+
+        await bench.Send(new SafetyDepositWithdrawMessage(boxId));
+        var guns = await bench.StoredItems(RechargerProto);
+        Assert.That(guns, Has.Count.EqualTo(1), "The self-charging item didn't come out.");
+
+        // Batteries update once a second.
+        await pair.RunTicksSync(pair.SecondsToTicks(3));
+        await pair.Server.WaitAssertion(() =>
+            Assert.That(entMan.GetComponent<BatteryComponent>(guns[0]).CurrentCharge, Is.GreaterThan(0f),
+                "The withdrawn item is still waiting on the old round's clock."));
+
         await bench.Db.DeleteSafetyDepositBox(boxId);
         await pair.CleanReturnAsync();
     }

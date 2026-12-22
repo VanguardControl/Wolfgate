@@ -111,7 +111,9 @@ namespace Content.Server.Power.EntitySystems
 
                 if (comp.AutoRechargePause)
                 {
-                    if (comp.NextAutoRecharge > Timing.CurTime)
+                    // WOLFGATE(SafetyDepositBox): a stored item keeps the clock of the round it was saved in, so a wait longer than its own pause is stale
+                    var wait = comp.NextAutoRecharge - Timing.CurTime;
+                    if (wait > TimeSpan.Zero && wait <= TimeSpan.FromSeconds(comp.AutoRechargePauseTime))
                         continue;
                 }
 
