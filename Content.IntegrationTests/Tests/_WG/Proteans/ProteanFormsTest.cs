@@ -55,7 +55,7 @@ public sealed class ProteanFormsTest
 
         await server.WaitPost(() =>
         {
-            mob = entities.SpawnEntity(Protean, map.GridCoords);
+            mob = entities.SpawnAttachedTo(Protean, map.GridCoords);
             entities.System<SharedGodmodeSystem>().EnableGodmode(mob);
         });
         await pair.RunTicksSync(5);
@@ -64,9 +64,9 @@ public sealed class ProteanFormsTest
         {
             var harness = entities.System<WGProteanHarnessSystem>().GetHarness(mob)!.Value.Owner;
             var storage = entities.System<SharedStorageSystem>();
-            rifle = entities.SpawnEntity("WeaponRifleAk", map.GridCoords);
-            pen = entities.SpawnEntity("Pen", map.GridCoords);
-            held = entities.SpawnEntity("Wrench", map.GridCoords);
+            rifle = entities.SpawnAttachedTo("WeaponRifleAk", map.GridCoords);
+            pen = entities.SpawnAttachedTo("Pen", map.GridCoords);
+            held = entities.SpawnAttachedTo("Wrench", map.GridCoords);
             Assert.That(storage.Insert(harness, rifle, out _, playSound: false), "the harness should take a rifle");
             Assert.That(storage.Insert(harness, pen, out _, playSound: false));
             Assert.That(entities.System<SharedHandsSystem>().TryPickupAnyHand(mob, held));
@@ -121,9 +121,9 @@ public sealed class ProteanFormsTest
                 maps.SetTile(grid.Owner, grid.Comp, new Vector2i(x, 0), map.Tile.Tile);
             }
 
-            var mob = entities.SpawnEntity(Protean, maps.GridTileToLocal(grid.Owner, grid.Comp, new Vector2i(0, 0)));
+            var mob = entities.SpawnAttachedTo(Protean, maps.GridTileToLocal(grid.Owner, grid.Comp, new Vector2i(0, 0)));
             entities.System<SharedGodmodeSystem>().EnableGodmode(mob);
-            var door = entities.SpawnEntity("Airlock", maps.GridTileToLocal(grid.Owner, grid.Comp, new Vector2i(1, 0)));
+            var door = entities.SpawnAttachedTo("Airlock", maps.GridTileToLocal(grid.Owner, grid.Comp, new Vector2i(1, 0)));
             var puddle = forms.TryPuddle((mob, entities.GetComponent<WGProteanFormsComponent>(mob)))!.Value;
             var form = new Entity<WGProteanFormComponent>(puddle, entities.GetComponent<WGProteanFormComponent>(puddle));
 
@@ -158,7 +158,7 @@ public sealed class ProteanFormsTest
 
         await server.WaitPost(() =>
         {
-            mob = entities.SpawnEntity(Protean, map.GridCoords);
+            mob = entities.SpawnAttachedTo(Protean, map.GridCoords);
             entities.System<SharedGodmodeSystem>().EnableGodmode(mob);
         });
         await pair.RunTicksSync(5);
@@ -166,7 +166,7 @@ public sealed class ProteanFormsTest
         await server.WaitAssertion(() =>
         {
             var comp = entities.GetComponent<WGProteanFormsComponent>(mob);
-            var target = entities.SpawnEntity("Wrench", map.GridCoords);
+            var target = entities.SpawnAttachedTo("Wrench", map.GridCoords);
             nanomass.SetMass(mob, 100f);
 
             Assert.That(forms.TryMimic((mob, comp), target), "it should copy a wrench");
@@ -204,7 +204,7 @@ public sealed class ProteanFormsTest
 
         await server.WaitPost(() =>
         {
-            mob = entities.SpawnEntity(Protean, map.GridCoords);
+            mob = entities.SpawnAttachedTo(Protean, map.GridCoords);
             var mind = minds.CreateMind(null, "Protean");
             mindId = mind.Owner;
             minds.TransferTo(mindId, mob, mind: mind.Comp);
@@ -252,7 +252,7 @@ public sealed class ProteanFormsTest
 
         await server.WaitPost(() =>
         {
-            mob = entities.SpawnEntity(Protean, map.GridCoords);
+            mob = entities.SpawnAttachedTo(Protean, map.GridCoords);
             entities.System<SharedGodmodeSystem>().EnableGodmode(mob);
         });
         await pair.RunTicksSync(5);
@@ -260,9 +260,9 @@ public sealed class ProteanFormsTest
         await server.WaitAssertion(() =>
         {
             var hands = entities.System<SharedHandsSystem>();
-            var held = entities.SpawnEntity("Wrench", map.GridCoords);
-            var target = entities.SpawnEntity("Screwdriver", map.GridCoords);
-            var locker = entities.SpawnEntity("ClosetEmergency", map.GridCoords);
+            var held = entities.SpawnAttachedTo("Wrench", map.GridCoords);
+            var target = entities.SpawnAttachedTo("Screwdriver", map.GridCoords);
+            var locker = entities.SpawnAttachedTo("ClosetEmergency", map.GridCoords);
             Assert.That(hands.TryPickupAnyHand(mob, held));
             Assert.That(entities.System<SharedEntityStorageSystem>().Insert(mob, locker), "the Protean should fit in the locker");
             nanomass.SetMass(mob, 100f);
@@ -323,7 +323,7 @@ public sealed class ProteanFormsTest
 
         await server.WaitPost(() =>
         {
-            mob = entities.SpawnEntity(Protean, map.GridCoords);
+            mob = entities.SpawnAttachedTo(Protean, map.GridCoords);
             // The test map has no air, and only the test's own damage should count.
             entities.EnsureComponent<Content.Server.Atmos.Components.PressureImmunityComponent>(mob);
         });
@@ -371,7 +371,7 @@ public sealed class ProteanFormsTest
         var entities = server.EntMan;
         EntityUid mob = default, shape = default, mouse = default;
 
-        await server.WaitPost(() => mob = entities.SpawnEntity(Protean, map.GridCoords));
+        await server.WaitPost(() => mob = entities.SpawnAttachedTo(Protean, map.GridCoords));
         await pair.RunTicksSync(5);
 
         await server.WaitAssertion(() =>
@@ -385,7 +385,7 @@ public sealed class ProteanFormsTest
             }
 
             // The test map has no air.
-            mouse = entities.SpawnEntity("MobMouse", map.GridCoords);
+            mouse = entities.SpawnAttachedTo("MobMouse", map.GridCoords);
             foreach (var uid in new[] { shape, mouse })
             {
                 Assert.That(entities.HasComponent<TemperatureComponent>(uid));
@@ -426,7 +426,7 @@ public sealed class ProteanFormsTest
 
         await server.WaitPost(() =>
         {
-            mob = entities.SpawnEntity(Protean, map.GridCoords);
+            mob = entities.SpawnAttachedTo(Protean, map.GridCoords);
             // The test map has no air, and only the test's own damage should count.
             entities.EnsureComponent<Content.Server.Atmos.Components.PressureImmunityComponent>(mob);
         });
@@ -434,7 +434,7 @@ public sealed class ProteanFormsTest
 
         await server.WaitAssertion(() =>
         {
-            var target = entities.SpawnEntity("Wrench", map.GridCoords);
+            var target = entities.SpawnAttachedTo("Wrench", map.GridCoords);
             entities.System<WGNanomassSystem>().SetMass(mob, 100f);
             Assert.That(entities.System<WGProteanFormsSystem>().TryMimic((mob, entities.GetComponent<WGProteanFormsComponent>(mob)), target));
         });
@@ -456,13 +456,13 @@ public sealed class ProteanFormsTest
                     entities.EventBus.RaiseLocalEvent(mob, ref attack);
                     break;
                 case "shoot":
-                    var gun = entities.SpawnEntity("WeaponPistolMk58", map.GridCoords);
+                    var gun = entities.SpawnAttachedTo("WeaponPistolMk58", map.GridCoords);
                     var shot = new SelfBeforeGunShotEvent(mob, (gun, entities.GetComponent<Content.Shared.Weapons.Ranged.Components.GunComponent>(gun)), new());
                     entities.EventBus.RaiseLocalEvent(mob, shot);
                     break;
                 default:
                     var hands = entities.System<HandsSystem>();
-                    var held = entities.SpawnEntity("Screwdriver", map.GridCoords);
+                    var held = entities.SpawnAttachedTo("Screwdriver", map.GridCoords);
                     Assert.That(hands.TryPickupAnyHand(mob, held, checkActionBlocker: false));
                     hands.ThrowHeldItem(mob, map.GridCoords.Offset(new System.Numerics.Vector2(2f, 0f)));
                     break;
@@ -493,9 +493,9 @@ public sealed class ProteanFormsTest
 
         await server.WaitPost(() =>
         {
-            mob = entities.SpawnEntity(Protean, map.GridCoords);
-            host = entities.SpawnEntity("MobHuman", map.GridCoords);
-            wrench = entities.SpawnEntity("Wrench", map.GridCoords);
+            mob = entities.SpawnAttachedTo(Protean, map.GridCoords);
+            host = entities.SpawnAttachedTo("MobHuman", map.GridCoords);
+            wrench = entities.SpawnAttachedTo("Wrench", map.GridCoords);
             var minds = entities.System<SharedMindSystem>();
             var session = pair.Player!;
             minds.WipeMind(session.ContentData()?.Mind);

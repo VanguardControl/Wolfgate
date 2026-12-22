@@ -61,7 +61,7 @@ public sealed class ProteanPetTest
             for (var y = -3; y <= 3; y++)
                 maps.SetTile(map.Grid.Owner, map.Grid.Comp, new Vector2i(x, y), new Tile(plating));
 
-            mob = entities.SpawnEntity(Protean, map.GridCoords.Offset(new Vector2(0.5f, 0.5f)));
+            mob = entities.SpawnAttachedTo(Protean, map.GridCoords.Offset(new Vector2(0.5f, 0.5f)));
             entities.System<SharedGodmodeSystem>().EnableGodmode(mob);
         });
         await pair.RunTicksSync(5);
@@ -383,8 +383,8 @@ public sealed class ProteanPetTest
         {
             var pet = Split(entities, mob);
             var coords = entities.GetComponent<TransformComponent>(pet).Coordinates;
-            var wrench = entities.SpawnEntity("Wrench", coords);
-            var crowbar = entities.SpawnEntity("Crowbar", coords);
+            var wrench = entities.SpawnAttachedTo("Wrench", coords);
+            var crowbar = entities.SpawnAttachedTo("Crowbar", coords);
             Assert.That(hands.EnumerateHands(pet).Count(), Is.EqualTo(1), "the pet has one hand");
             Assert.That(entities.HasComponent<ClumsyComponent>(pet), "and it is clumsy");
 
@@ -420,8 +420,8 @@ public sealed class ProteanPetTest
         {
             pet = Split(entities, mob);
             var coords = entities.GetComponent<TransformComponent>(pet).Coordinates;
-            wrench = entities.SpawnEntity("Wrench", coords);
-            hat = entities.SpawnEntity("ClothingHeadHatBeret", coords);
+            wrench = entities.SpawnAttachedTo("Wrench", coords);
+            hat = entities.SpawnAttachedTo("ClothingHeadHatBeret", coords);
             Assert.That(entities.System<SharedHandsSystem>().TryPickupAnyHand(pet, wrench));
             Assert.That(entities.System<InventorySystem>().TryEquip(pet, hat, "head", silent: true, force: true));
             if (recalled)
@@ -501,7 +501,7 @@ public sealed class ProteanPetTest
 
         await server.WaitAssertion(() =>
         {
-            human = entities.SpawnEntity("MobHuman", entities.GetComponent<TransformComponent>(mob).Coordinates);
+            human = entities.SpawnAttachedTo("MobHuman", entities.GetComponent<TransformComponent>(mob).Coordinates);
             mindId = minds.GetOrCreateMind(pair.Player!.UserId);
             minds.TransferTo(mindId, mob);
             entities.GetComponent<WGProteanComponent>(mob).Accent = Color.Crimson;
@@ -552,8 +552,8 @@ public sealed class ProteanPetTest
         {
             var pet = Split(entities, mob);
             var coords = map.GridCoords.Offset(new Vector2(0.5f, 0.5f));
-            var human = entities.SpawnEntity("MobHuman", coords);
-            var hat = entities.SpawnEntity("ClothingHeadHatBeret", coords);
+            var human = entities.SpawnAttachedTo("MobHuman", coords);
+            var hat = entities.SpawnAttachedTo("ClothingHeadHatBeret", coords);
             Assert.That(entities.System<SharedHandsSystem>().TryPickupAnyHand(human, hat), "the human should pick up the hat");
 
             var inventory = entities.System<InventorySystem>();

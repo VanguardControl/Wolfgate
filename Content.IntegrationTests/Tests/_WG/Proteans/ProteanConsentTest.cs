@@ -44,7 +44,7 @@ public sealed class ProteanConsentTest
         {
             if (played)
                 minds.WipeMind(pair.Player!.ContentData()?.Mind);
-            mob = entities.SpawnEntity(Protean, coords);
+            mob = entities.SpawnAttachedTo(Protean, coords);
             entities.GetComponent<HumanoidAppearanceComponent>(mob).Age = 30;
             entities.System<SharedGodmodeSystem>().EnableGodmode(mob);
             minds.TransferTo(minds.CreateMind(played ? pair.Player!.UserId : null, "Protean").Owner, mob);
@@ -251,8 +251,8 @@ public sealed class ProteanConsentTest
 
         await server.WaitAssertion(() =>
         {
-            host = entities.SpawnEntity("MobHuman", map.GridCoords);
-            hemophage = entities.SpawnEntity("MobHuman", map.GridCoords);
+            host = entities.SpawnAttachedTo("MobHuman", map.GridCoords);
+            hemophage = entities.SpawnAttachedTo("MobHuman", map.GridCoords);
             var godmode = entities.System<SharedGodmodeSystem>();
             godmode.EnableGodmode(host);
             godmode.EnableGodmode(hemophage);

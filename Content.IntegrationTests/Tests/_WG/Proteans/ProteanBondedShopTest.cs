@@ -113,7 +113,7 @@ public sealed class ProteanBondedShopTest
 
     private static void Fit(IEntityManager entities, EntityUid harness, string module)
     {
-        var uid = entities.SpawnEntity(module, entities.GetComponent<TransformComponent>(harness).Coordinates);
+        var uid = entities.SpawnAttachedTo(module, entities.GetComponent<TransformComponent>(harness).Coordinates);
         Assert.That(entities.System<ModSuitSystem>().TryFitModule((harness, entities.GetComponent<ModSuitComponent>(harness)), uid),
             $"{module} should fit the harness");
     }
@@ -516,7 +516,7 @@ public sealed class ProteanBondedShopTest
         void Wear(string job)
         {
             entities.DeleteEntity(harness);
-            harness = entities.SpawnEntity(Harness, map.GridCoords);
+            harness = entities.SpawnAttachedTo(Harness, map.GridCoords);
             Assert.That(inventory.TryEquip(mob, harness, "back", silent: true, force: true));
             bonded.OnSpawned(mob, owner, EntityUid.Invalid, (HumanoidCharacterProfile) prefs.GetPreferences(userId).Characters[0], job);
             marked = (harness, entities.GetComponent<WGBondedSuitOwnerComponent>(harness));
@@ -527,8 +527,8 @@ public sealed class ProteanBondedShopTest
         await Run(pair, () => prefs.SetProfile(userId, 0, Human().WithBondedSuit(Owned(Engineer, Volta, Mercenary))));
         await server.WaitPost(() =>
         {
-            mob = entities.SpawnEntity("MobHuman", map.GridCoords);
-            other = entities.SpawnEntity("MobHuman", map.GridCoords);
+            mob = entities.SpawnAttachedTo("MobHuman", map.GridCoords);
+            other = entities.SpawnAttachedTo("MobHuman", map.GridCoords);
             godmode.EnableGodmode(mob);
             godmode.EnableGodmode(other);
             Wear("Contractor");
@@ -603,8 +603,8 @@ public sealed class ProteanBondedShopTest
 
         EntityUid Wear(EntityCoordinates coords)
         {
-            var mob = entities.SpawnEntity("MobHuman", coords);
-            var harness = entities.SpawnEntity(Harness, coords);
+            var mob = entities.SpawnAttachedTo("MobHuman", coords);
+            var harness = entities.SpawnAttachedTo(Harness, coords);
             Assert.That(inventory.TryEquip(mob, harness, "back", silent: true, force: true));
             return mob;
         }
@@ -659,7 +659,7 @@ public sealed class ProteanBondedShopTest
             entities.DeleteEntity(third);
 
             // Every plate sold fits the harness, and it comes out fed.
-            var sold = entities.SpawnEntity(Harness, map.GridCoords);
+            var sold = entities.SpawnAttachedTo(Harness, map.GridCoords);
             foreach (var offer in proto.Index(WGBondedSuitRules.Shop).Plates)
             {
                 Assert.That(entities.System<WGProteanBondedSystem>().TrySetPattern(sold, offer.Pattern), $"{offer.Pattern} should go on the harness");
@@ -699,13 +699,13 @@ public sealed class ProteanBondedShopTest
 
         EntityUid Spawn(HumanoidCharacterProfile who, string job, int items = 0)
         {
-            var mob = entities.SpawnEntity("MobHuman", map.GridCoords);
-            var harness = entities.SpawnEntity(Harness, map.GridCoords);
+            var mob = entities.SpawnAttachedTo("MobHuman", map.GridCoords);
+            var harness = entities.SpawnAttachedTo(Harness, map.GridCoords);
             Assert.That(inventory.TryEquip(mob, harness, "back", silent: true, force: true));
             packed.Clear();
             for (var i = 0; i < items; i++)
             {
-                var item = entities.SpawnEntity("SheetSteel", map.GridCoords);
+                var item = entities.SpawnAttachedTo("SheetSteel", map.GridCoords);
                 Assert.That(storage.Insert(harness, item, out _, playSound: false, stackAutomatically: false), $"{i} sheets should fit the harness");
                 packed.Add(item);
             }
@@ -773,9 +773,9 @@ public sealed class ProteanBondedShopTest
 
         await server.WaitAssertion(() =>
         {
-            var harness = entities.SpawnEntity(Harness, map.GridCoords);
+            var harness = entities.SpawnAttachedTo(Harness, map.GridCoords);
             bonded.Outfit(harness, owner, Human().WithBondedSuit(Owned()), null);
-            var item = entities.SpawnEntity("SheetSteel", map.GridCoords);
+            var item = entities.SpawnAttachedTo("SheetSteel", map.GridCoords);
             Assert.That(entities.System<SharedStorageSystem>().Insert(harness, item, out _, playSound: false));
 
             bonded.ClearFromSale(map.Grid.Owner);
@@ -874,10 +874,10 @@ public sealed class ProteanBondedShopTest
         EntityUid mob = default, mind = default, harness = default;
         await server.WaitPost(() =>
         {
-            mob = entities.SpawnEntity("MobHuman", map.GridCoords);
+            mob = entities.SpawnAttachedTo("MobHuman", map.GridCoords);
             mind = minds.CreateMind(userId).Owner;
             minds.TransferTo(mind, mob);
-            harness = entities.SpawnEntity(Harness, map.GridCoords);
+            harness = entities.SpawnAttachedTo(Harness, map.GridCoords);
             Assert.That(inventory.TryEquip(mob, harness, "back", silent: true, force: true));
             bonded.OnSpawned(mob, owner, mind, Stored(), null);
             Fit(entities, harness, Flashlight);
@@ -962,10 +962,10 @@ public sealed class ProteanBondedShopTest
         EntityUid thief = default, thiefMind = default, harness = default;
         await server.WaitPost(() =>
         {
-            harness = entities.SpawnEntity(Harness, map.GridCoords);
+            harness = entities.SpawnAttachedTo(Harness, map.GridCoords);
             bonded.Outfit(harness, buyer, buyerProfile, null);
 
-            thief = entities.SpawnEntity("MobHuman", map.GridCoords);
+            thief = entities.SpawnAttachedTo("MobHuman", map.GridCoords);
             thiefMind = minds.CreateMind(userId).Owner;
             minds.TransferTo(thiefMind, thief);
             bonded.OnSpawned(thief, thiefOwner, thiefMind, Stored(), null);
@@ -1052,7 +1052,7 @@ public sealed class ProteanBondedShopTest
         WGBondedSuitSystem.BondedCharacter holder = default!;
         await server.WaitPost(() =>
         {
-            protean = entities.SpawnEntity("MobWGProtean", map.GridCoords);
+            protean = entities.SpawnAttachedTo("MobWGProtean", map.GridCoords);
             mind = minds.CreateMind(userId).Owner;
             minds.TransferTo(mind, protean);
             holder = new WGBondedSuitSystem.BondedCharacter(new WGBondedSuitOwner(userId, slot), mind, protean, null);
@@ -1061,7 +1061,7 @@ public sealed class ProteanBondedShopTest
         await pair.RunTicksSync(5);
         await server.WaitAssertion(() =>
         {
-            harness = entities.SpawnEntity(Harness, map.GridCoords);
+            harness = entities.SpawnAttachedTo(Harness, map.GridCoords);
             bonded.Outfit(harness, buyer, buyerProfile, null);
             Assert.That(entities.System<SharedHandsSystem>().TryPickupAnyHand(protean, harness, checkActionBlocker: false), "the Protean should hold it");
             Assert.That(bonded.IsSafe(holder), "the Protean holds it safely");
@@ -1112,10 +1112,10 @@ public sealed class ProteanBondedShopTest
             EntityUid mob = default, mind = default, protean = default;
             await server.WaitPost(() =>
             {
-                mob = entities.SpawnEntity("MobHuman", map.GridCoords);
+                mob = entities.SpawnAttachedTo("MobHuman", map.GridCoords);
                 mind = minds.CreateMind(userId).Owner;
                 minds.TransferTo(mind, mob);
-                var harness = entities.SpawnEntity(Harness, map.GridCoords);
+                var harness = entities.SpawnAttachedTo(Harness, map.GridCoords);
                 Assert.That(inventory.TryEquip(mob, harness, "back", silent: true, force: true));
                 bonded.OnSpawned(mob, new WGBondedSuitOwner(userId, slot), mind, Stored(slot), null);
                 protean = entities.GetComponent<WGProteanHarnessComponent>(harness).Protean!.Value;
@@ -1187,7 +1187,7 @@ public sealed class ProteanBondedShopTest
             EntityUid harness = default, protean = default;
             await server.WaitPost(() =>
             {
-                harness = entities.SpawnEntity(Harness, map.GridCoords);
+                harness = entities.SpawnAttachedTo(Harness, map.GridCoords);
                 bonded.Outfit(harness, owner, Stored(), null);
                 protean = entities.GetComponent<WGProteanHarnessComponent>(harness).Protean!.Value;
                 if (wearer is { } who)
@@ -1204,8 +1204,8 @@ public sealed class ProteanBondedShopTest
         EntityUid buyer = default, thief = default;
         await server.WaitPost(() =>
         {
-            buyer = entities.SpawnEntity("MobHuman", map.GridCoords);
-            thief = entities.SpawnEntity("MobHuman", map.GridCoords);
+            buyer = entities.SpawnAttachedTo("MobHuman", map.GridCoords);
+            thief = entities.SpawnAttachedTo("MobHuman", map.GridCoords);
             entities.System<SharedGodmodeSystem>().EnableGodmode(buyer);
             entities.System<SharedGodmodeSystem>().EnableGodmode(thief);
             bonded.Track(new WGBondedSuitSystem.BondedCharacter(owner, EntityUid.Invalid, buyer, null));
@@ -1267,8 +1267,8 @@ public sealed class ProteanBondedShopTest
         EntityUid buyer = default, thief = default;
         await server.WaitPost(() =>
         {
-            buyer = entities.SpawnEntity("MobHuman", map.GridCoords);
-            thief = entities.SpawnEntity("MobHuman", map.GridCoords);
+            buyer = entities.SpawnAttachedTo("MobHuman", map.GridCoords);
+            thief = entities.SpawnAttachedTo("MobHuman", map.GridCoords);
             godmode.EnableGodmode(buyer);
             godmode.EnableGodmode(thief);
             bonded.Track(new WGBondedSuitSystem.BondedCharacter(owner, EntityUid.Invalid, buyer, null));
@@ -1280,7 +1280,7 @@ public sealed class ProteanBondedShopTest
             EntityUid harness = default, protean = default;
             await server.WaitPost(() =>
             {
-                harness = entities.SpawnEntity(Harness, map.GridCoords);
+                harness = entities.SpawnAttachedTo(Harness, map.GridCoords);
                 bonded.Outfit(harness, owner, Stored(), null);
                 protean = entities.GetComponent<WGProteanHarnessComponent>(harness).Protean!.Value;
                 for (var i = 0; i < wearers.Length; i++)
@@ -1348,8 +1348,8 @@ public sealed class ProteanBondedShopTest
         EntityUid harness = default, protean = default;
         await server.WaitPost(() =>
         {
-            harness = entities.SpawnEntity(Harness, map.GridCoords);
-            protean = entities.SpawnEntity("MobWGProtean", map.GridCoords);
+            harness = entities.SpawnAttachedTo(Harness, map.GridCoords);
+            protean = entities.SpawnAttachedTo("MobWGProtean", map.GridCoords);
             bonded.Outfit(harness, new WGBondedSuitOwner(userId, slot), Stored(), null);
             nanomass.SetMass(entities.GetComponent<WGProteanHarnessComponent>(harness).Protean!.Value, 0f);
         });

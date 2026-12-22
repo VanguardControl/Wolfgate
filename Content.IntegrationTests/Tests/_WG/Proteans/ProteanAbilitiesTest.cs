@@ -49,8 +49,8 @@ public sealed class ProteanAbilitiesTest
             for (var y = -3; y <= 3; y++)
                 maps.SetTile(map.Grid.Owner, map.Grid.Comp, new Vector2i(x, y), new Tile(plating));
 
-            mob = entities.SpawnEntity(Protean, map.GridCoords.Offset(new Vector2(0.5f, 0.5f)));
-            host = entities.SpawnEntity("MobHuman", map.GridCoords.Offset(new Vector2(0.5f, 0.5f)));
+            mob = entities.SpawnAttachedTo(Protean, map.GridCoords.Offset(new Vector2(0.5f, 0.5f)));
+            host = entities.SpawnAttachedTo("MobHuman", map.GridCoords.Offset(new Vector2(0.5f, 0.5f)));
             var godmode = entities.System<SharedGodmodeSystem>();
             godmode.EnableGodmode(mob);
             godmode.EnableGodmode(host);
@@ -182,7 +182,7 @@ public sealed class ProteanAbilitiesTest
             Assert.That(Count<WGHoloDecoyComponent>(entities), Is.EqualTo(decoys + 1));
             Assert.That(entities.EntityQuery<WGHoloDecoyComponent>().Any(d => d.Source == host), "the decoy should copy the host");
 
-            var victim = entities.SpawnEntity("MobHuman", map.GridCoords.Offset(new Vector2(4.5f, 0.5f)));
+            var victim = entities.SpawnAttachedTo("MobHuman", map.GridCoords.Offset(new Vector2(4.5f, 0.5f)));
             var refused = new WGProteanCellActionEvent { Performer = mob, Target = host, Action = Action(entities, mob, "ActionWGProteanCell") };
             entities.EventBus.RaiseLocalEvent(mob, refused);
             Assert.That(refused.Handled, Is.False, "a cell must not be set on the host");
@@ -245,7 +245,7 @@ public sealed class ProteanAbilitiesTest
             entities.EventBus.RaiseLocalEvent(mob, refused);
             Assert.That(refused.Handled, Is.False, "a cell must not be set on its own Protean");
 
-            var victim = entities.SpawnEntity("MobHuman", map.GridCoords.Offset(new Vector2(4.5f, 0.5f)));
+            var victim = entities.SpawnAttachedTo("MobHuman", map.GridCoords.Offset(new Vector2(4.5f, 0.5f)));
             var set = new WGProteanCellActionEvent { Performer = mob, Target = victim, Action = Action(entities, mob, "ActionWGProteanOwnCell") };
             entities.EventBus.RaiseLocalEvent(mob, set);
             Assert.That(set.Handled, "the cell should go after the target");
@@ -281,7 +281,7 @@ public sealed class ProteanAbilitiesTest
 
         await server.WaitAssertion(() =>
         {
-            var wrench = entities.SpawnEntity("Wrench", map.GridCoords.Offset(new Vector2(1.5f, 0.5f)));
+            var wrench = entities.SpawnAttachedTo("Wrench", map.GridCoords.Offset(new Vector2(1.5f, 0.5f)));
             Assert.That(entities.System<WGProteanFormsSystem>().TryMimic((mob, entities.GetComponent<WGProteanFormsComponent>(mob)), wrench), "it should copy the wrench");
             var decoy = new WGProteanDecoyActionEvent { Performer = mob, Action = Action(entities, mob, "ActionWGProteanOwnDecoy") };
             entities.EventBus.RaiseLocalEvent(mob, decoy);
@@ -396,7 +396,7 @@ public sealed class ProteanAbilitiesTest
 
         await server.WaitAssertion(() =>
         {
-            item = entities.SpawnEntity("Wrench", map.GridCoords.Offset(new Vector2(4.5f, 0.5f)));
+            item = entities.SpawnAttachedTo("Wrench", map.GridCoords.Offset(new Vector2(4.5f, 0.5f)));
             before = nanomass.GetMass(mob);
             var ev = new WGProteanFetchActionEvent { Performer = mob, Target = item, Action = Action(entities, mob, "ActionWGProteanFetch") };
             entities.EventBus.RaiseLocalEvent(mob, ev);

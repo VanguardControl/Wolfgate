@@ -42,8 +42,8 @@ public sealed class ProteanStackTest
         EntityUid rider = default, host = default;
         await pair.Server.WaitPost(() =>
         {
-            rider = entities.SpawnEntity(Protean, map.GridCoords.Offset(new Vector2(1f, 0f)));
-            host = entities.SpawnEntity(Protean, map.GridCoords);
+            rider = entities.SpawnAttachedTo(Protean, map.GridCoords.Offset(new Vector2(1f, 0f)));
+            host = entities.SpawnAttachedTo(Protean, map.GridCoords);
             var godmode = entities.System<SharedGodmodeSystem>();
             godmode.EnableGodmode(rider);
             godmode.EnableGodmode(host);
@@ -262,8 +262,8 @@ public sealed class ProteanStackTest
 
         await server.WaitPost(() =>
         {
-            third = entities.SpawnEntity(Protean, map.GridCoords);
-            human = entities.SpawnEntity("MobHuman", map.GridCoords);
+            third = entities.SpawnAttachedTo(Protean, map.GridCoords);
+            human = entities.SpawnAttachedTo("MobHuman", map.GridCoords);
             entities.System<SharedGodmodeSystem>().EnableGodmode(third);
         });
         await pair.RunTicksSync(5);
@@ -315,7 +315,7 @@ public sealed class ProteanStackTest
             Assert.That(Find(host), Is.Null, "there is no rider yet");
             Assert.That(worn.TryWear(rider, host));
 
-            var human = entities.SpawnEntity("MobHuman", map.GridCoords);
+            var human = entities.SpawnAttachedTo("MobHuman", map.GridCoords);
             Assert.That(Find(human), Is.Null, "someone who can't open the host's storage can't open its rider's");
             open = Find(host);
             Assert.That(open, Is.Not.Null, "the host should be offered its rider's storage");
@@ -432,8 +432,8 @@ public sealed class ProteanStackTest
                 Assert.That(entities.Deleted(hostHarness) || entities.IsQueuedForDeletion(hostHarness), Is.False);
             });
 
-            second = entities.SpawnEntity(Protean, map.GridCoords.Offset(new Vector2(1f, 0f)));
-            third = entities.SpawnEntity(Protean, map.GridCoords.Offset(new Vector2(-1f, 0f)));
+            second = entities.SpawnAttachedTo(Protean, map.GridCoords.Offset(new Vector2(1f, 0f)));
+            third = entities.SpawnAttachedTo(Protean, map.GridCoords.Offset(new Vector2(-1f, 0f)));
         });
         await pair.RunTicksSync(5);
 
@@ -447,7 +447,7 @@ public sealed class ProteanStackTest
             // The forced-off harness of a Protean host is deleted, so its rider has to be out before that.
             rider = third;
             riderHarness = Harness(entities, rider);
-            host = entities.SpawnEntity(Protean, map.GridCoords);
+            host = entities.SpawnAttachedTo(Protean, map.GridCoords);
         });
         await pair.RunTicksSync(5);
 

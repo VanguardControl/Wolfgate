@@ -155,7 +155,7 @@ public sealed partial class WGProteanHarnessSystem : EntitySystem
         {
             GrowHarness(ent);
             if (first && ent.Comp.Stock is { } stock && GetHarness(ent) is { } grown)
-                Stow(ent, grown.Owner, Spawn(stock, Transform(ent).Coordinates));
+                Stow(ent, grown.Owner, SpawnAttachedTo(stock, Transform(ent).Coordinates));
         }
 
         if (!_inventory.TryGetSlotEntity(ent, WeaveSlot, out _) && _inventory.HasSlot(ent, WeaveSlot))
@@ -210,7 +210,7 @@ public sealed partial class WGProteanHarnessSystem : EntitySystem
 
     private EntityUid? GrowInto(EntityUid protean, string prototype, string slot)
     {
-        var grown = Spawn(prototype, Transform(protean).Coordinates);
+        var grown = SpawnAttachedTo(prototype, Transform(protean).Coordinates);
         if (_inventory.TryEquip(protean, grown, slot, silent: true, force: true))
             return grown;
 

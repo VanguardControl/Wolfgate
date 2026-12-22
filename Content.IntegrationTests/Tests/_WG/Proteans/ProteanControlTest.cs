@@ -88,8 +88,8 @@ public sealed class ProteanControlTest
             for (var y = -3; y <= 3; y++)
                 maps.SetTile(map.Grid.Owner, map.Grid.Comp, new Vector2i(x, y), new Tile(plating));
 
-            mob = entities.SpawnEntity(Protean, map.GridCoords.Offset(new Vector2(0.5f, 0.5f)));
-            host = entities.SpawnEntity("MobHuman", map.GridCoords.Offset(new Vector2(0.5f, 0.5f)));
+            mob = entities.SpawnAttachedTo(Protean, map.GridCoords.Offset(new Vector2(0.5f, 0.5f)));
+            host = entities.SpawnAttachedTo("MobHuman", map.GridCoords.Offset(new Vector2(0.5f, 0.5f)));
             var godmode = entities.System<SharedGodmodeSystem>();
             if (!hurtProtean)
                 godmode.EnableGodmode(mob);
@@ -145,7 +145,7 @@ public sealed class ProteanControlTest
             Assert.That(blocker.CanMove(host), Is.False, "a critical host can't move by itself");
 
             TakeControl(entities, mob);
-            var wrench = entities.SpawnEntity("Wrench", entities.GetComponent<TransformComponent>(host).Coordinates);
+            var wrench = entities.SpawnAttachedTo("Wrench", entities.GetComponent<TransformComponent>(host).Coordinates);
             Assert.Multiple(() =>
             {
                 Assert.That(entities.HasComponent<WGProteanControlledComponent>(host), "the Protean should be driving");
@@ -423,7 +423,7 @@ public sealed class ProteanControlTest
             entities.RemoveComponent<StunnedComponent>(host);
             entities.RemoveComponent<KnockedDownComponent>(host);
 
-            var bed = entities.SpawnEntity("Bed", entities.GetComponent<TransformComponent>(host).Coordinates);
+            var bed = entities.SpawnAttachedTo("Bed", entities.GetComponent<TransformComponent>(host).Coordinates);
             Assert.That(entities.System<SharedBuckleSystem>().TryBuckle(host, host, bed), "the host should get into bed");
             Assert.That(sleep.TrySleeping(host), "the host should fall asleep");
         });
@@ -436,7 +436,7 @@ public sealed class ProteanControlTest
             Assert.That(blocker.CanMove(host), Is.False, "a sleeper can't move");
 
             TakeControl(entities, mob);
-            var wrench = entities.SpawnEntity("Wrench", entities.GetComponent<TransformComponent>(host).Coordinates);
+            var wrench = entities.SpawnAttachedTo("Wrench", entities.GetComponent<TransformComponent>(host).Coordinates);
             var sleeping = entities.GetComponent<SleepingComponent>(host);
             Assert.Multiple(() =>
             {
@@ -674,7 +674,7 @@ public sealed class ProteanControlTest
         await server.WaitPost(() =>
         {
             minds.WipeMind(pair.Player!.ContentData()?.Mind);
-            var bystander = entities.SpawnEntity("MobHuman", entities.GetComponent<TransformComponent>(host).Coordinates);
+            var bystander = entities.SpawnAttachedTo("MobHuman", entities.GetComponent<TransformComponent>(host).Coordinates);
             var bystanderMind = minds.CreateMind(null, "Bystander").Owner;
             minds.TransferTo(bystanderMind, bystander);
 

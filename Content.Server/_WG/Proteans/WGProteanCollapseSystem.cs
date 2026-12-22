@@ -486,7 +486,7 @@ public sealed partial class WGProteanCollapseSystem : EntitySystem
         _actions.RemoveAction(occupant.Owner, occupant.Comp.LurchAction);
         occupant.Comp.LurchAction = null;
 
-        var replacement = Spawn(MetaData(ent).EntityPrototype?.ID, coords);
+        var replacement = SpawnAttachedTo(MetaData(ent).EntityPrototype?.ID, coords);
         EnterSeed(occupant, (replacement, EnsureComp<WGProteanSeedComponent>(replacement)));
         _nanomass.SetMass(occupant.Owner, mass);
         _adminLog.Add(LogType.WGProtean, LogImpact.Medium, $"{ToPrettyString(occupant.Owner):player} grew a new seed at {coords:coordinates} after theirs was deleted");

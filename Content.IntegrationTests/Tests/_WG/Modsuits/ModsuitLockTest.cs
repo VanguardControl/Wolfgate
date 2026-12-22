@@ -220,7 +220,7 @@ public sealed class ModsuitLockTest
         {
             entMan.System<SharedMapSystem>().CreateMap(out var mapId);
             var coords = new MapCoordinates(0, 0, mapId);
-            var human = entMan.SpawnEntity("MobHuman", coords);
+            var human = entMan.SpawnAttachedTo("MobHuman", coords);
             var hint = Loc.GetString("wg-protean-plating-hint");
             var entities = protoMan.EnumeratePrototypes<EntityPrototype>().Where(p => !p.Abstract).ToList();
 
@@ -236,7 +236,7 @@ public sealed class ModsuitLockTest
 
                     foreach (var item in items)
                     {
-                        var spawned = entMan.SpawnEntity(item.ID, coords);
+                        var spawned = entMan.SpawnAttachedTo(item.ID, coords);
                         Assert.That(examine.GetExamineText(spawned, human).ToString(), Does.Contain(hint),
                             $"{item.ID} should show the plating hint on examine");
                         entMan.DeleteEntity(spawned);

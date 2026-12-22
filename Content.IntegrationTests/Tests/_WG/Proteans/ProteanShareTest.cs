@@ -24,8 +24,8 @@ public sealed class ProteanShareTest
 
         await server.WaitAssertion(() =>
         {
-            var giver = entities.SpawnEntity(Protean, map.GridCoords);
-            var taker = entities.SpawnEntity(Protean, map.GridCoords.Offset(new Vector2(1f, 0f)));
+            var giver = entities.SpawnAttachedTo(Protean, map.GridCoords);
+            var taker = entities.SpawnAttachedTo(Protean, map.GridCoords.Offset(new Vector2(1f, 0f)));
             var godmode = entities.System<SharedGodmodeSystem>();
             godmode.EnableGodmode(giver);
             var give = (giver, entities.GetComponent<WGNanomassComponent>(giver));

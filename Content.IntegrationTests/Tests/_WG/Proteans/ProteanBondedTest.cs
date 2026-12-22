@@ -45,8 +45,8 @@ public sealed class ProteanBondedTest
     /// <summary>Spawns a bonded harness and a person, and puts it on their back.</summary>
     private static (EntityUid Wearer, EntityUid Harness, EntityUid Bonded) Wear(IEntityManager entities, EntityCoordinates coords)
     {
-        var wearer = entities.SpawnEntity("MobHuman", coords);
-        var harness = entities.SpawnEntity(BondedHarness, coords);
+        var wearer = entities.SpawnAttachedTo("MobHuman", coords);
+        var harness = entities.SpawnAttachedTo(BondedHarness, coords);
         Assert.That(entities.System<InventorySystem>().TryEquip(wearer, harness, "back", silent: true, force: true), "the harness should go on");
         var bonded = entities.GetComponent<WGProteanHarnessComponent>(harness).Protean;
         Assert.That(bonded, Is.Not.Null, "the harness should hold a bonded Protean");
@@ -206,7 +206,7 @@ public sealed class ProteanBondedTest
         await server.WaitPost(() =>
         {
             nanomass.SetMass(bonded, 30f);
-            var steel = entities.SpawnEntity("SheetSteel", map.GridCoords);
+            var steel = entities.SpawnAttachedTo("SheetSteel", map.GridCoords);
             Assert.That(hands.TryPickupAnyHand(wearer, steel));
             interaction.InteractUsing(wearer, steel, harness, map.GridCoords);
         });
@@ -220,8 +220,8 @@ public sealed class ProteanBondedTest
 
             Assert.That(entities.System<InventorySystem>().TryUnequip(wearer, "back", silent: true));
             nanomass.SetMass(bonded, 30f);
-            bystander = entities.SpawnEntity("MobHuman", map.GridCoords);
-            refused = entities.SpawnEntity("SheetSteel", map.GridCoords);
+            bystander = entities.SpawnAttachedTo("MobHuman", map.GridCoords);
+            refused = entities.SpawnAttachedTo("SheetSteel", map.GridCoords);
             Assert.That(hands.TryPickupAnyHand(bystander, refused));
             interaction.InteractUsing(bystander, refused, harness, map.GridCoords);
         });
@@ -270,7 +270,7 @@ public sealed class ProteanBondedTest
             Assert.That(entities.HasComponent<WGProteanDormantComponent>(bonded), "it should never reform by itself");
             var seed = nanomass.GetSeed(bonded)!.Value.Owner;
             entities.GetComponent<WGProteanSeedComponent>(seed).ReformTime = TimeSpan.FromSeconds(1);
-            var steel = entities.SpawnEntity("SheetSteel", map.GridCoords);
+            var steel = entities.SpawnAttachedTo("SheetSteel", map.GridCoords);
             Assert.That(nanomass.TryAbsorb((bonded, entities.GetComponent<WGNanomassComponent>(bonded)), steel, wearer), "the wearer should feed the seed");
         });
         await pair.RunSeconds(4f);
@@ -447,7 +447,7 @@ public sealed class ProteanBondedTest
         await server.WaitPost(() =>
         {
             (wearer, harness, bonded) = Wear(entities, map.GridCoords);
-            bystander = entities.SpawnEntity("MobHuman", map.GridCoords);
+            bystander = entities.SpawnAttachedTo("MobHuman", map.GridCoords);
         });
         await pair.RunSeconds(3f);
 
@@ -504,7 +504,7 @@ public sealed class ProteanBondedTest
         {
             (wearer, harness, bonded) = Wear(entities, map.GridCoords);
             comp = entities.GetComponent<WGProteanBondedHarnessComponent>(harness);
-            protean = entities.SpawnEntity(Protean, map.GridCoords);
+            protean = entities.SpawnAttachedTo(Protean, map.GridCoords);
             entities.System<SharedGodmodeSystem>().EnableGodmode(protean);
         });
         await pair.RunTicksSync(5);
@@ -586,7 +586,7 @@ public sealed class ProteanBondedTest
             void Shoot(int amount)
             {
                 var damage = new DamageSpecifier { DamageDict = { ["Piercing"] = amount } };
-                entities.System<DamageableSystem>().TryChangeDamage(wearer, damage, tool: entities.SpawnEntity("Bullet45_ACPFMJ", map.GridCoords));
+                entities.System<DamageableSystem>().TryChangeDamage(wearer, damage, tool: entities.SpawnAttachedTo("Bullet45_ACPFMJ", map.GridCoords));
             }
 
             Shoot(40);
@@ -621,9 +621,9 @@ public sealed class ProteanBondedTest
 
         await server.WaitPost(() =>
         {
-            harness = entities.SpawnEntity(BondedHarness, map.GridCoords);
-            human = entities.SpawnEntity("MobHuman", map.GridCoords);
-            protean = entities.SpawnEntity(Protean, map.GridCoords);
+            harness = entities.SpawnAttachedTo(BondedHarness, map.GridCoords);
+            human = entities.SpawnAttachedTo("MobHuman", map.GridCoords);
+            protean = entities.SpawnAttachedTo(Protean, map.GridCoords);
         });
         await pair.RunTicksSync(5);
 
@@ -664,9 +664,9 @@ public sealed class ProteanBondedTest
         {
             freeText = Loc.GetString("wg-protean-bonded-free-verb");
             probe.Freed.Clear();
-            harness = entities.SpawnEntity(BondedHarness, map.GridCoords);
-            human = entities.SpawnEntity("MobHuman", map.GridCoords);
-            protean = entities.SpawnEntity(Protean, map.GridCoords);
+            harness = entities.SpawnAttachedTo(BondedHarness, map.GridCoords);
+            human = entities.SpawnAttachedTo("MobHuman", map.GridCoords);
+            protean = entities.SpawnAttachedTo(Protean, map.GridCoords);
             bonded = entities.GetComponent<WGProteanHarnessComponent>(harness).Protean!.Value;
             var godmode = entities.System<SharedGodmodeSystem>();
             godmode.EnableGodmode(human);
@@ -739,8 +739,8 @@ public sealed class ProteanBondedTest
         await server.WaitPost(() =>
         {
             (wearer, harness, bonded) = Wear(entities, map.GridCoords);
-            bystander = entities.SpawnEntity("MobHuman", map.GridCoords);
-            protean = entities.SpawnEntity(Protean, map.GridCoords);
+            bystander = entities.SpawnAttachedTo("MobHuman", map.GridCoords);
+            protean = entities.SpawnAttachedTo(Protean, map.GridCoords);
             entities.System<SharedGodmodeSystem>().EnableGodmode(protean);
         });
         await pair.RunSeconds(3f);
@@ -834,7 +834,7 @@ public sealed class ProteanBondedTest
         await server.WaitPost(() =>
         {
             (wearer, harness, bonded) = Wear(entities, map.GridCoords);
-            bystander = entities.SpawnEntity("MobHuman", map.GridCoords);
+            bystander = entities.SpawnAttachedTo("MobHuman", map.GridCoords);
         });
         await pair.RunTicksSync(5);
 

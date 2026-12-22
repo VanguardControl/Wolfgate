@@ -42,10 +42,10 @@ public sealed class ProteanKilledTest
 
         await server.WaitPost(() =>
         {
-            mob = entities.SpawnEntity(Protean, map.GridCoords);
+            mob = entities.SpawnAttachedTo(Protean, map.GridCoords);
             mind = minds.CreateMind(null, "Protean");
             minds.TransferTo(mind, mob);
-            objective = entities.SpawnEntity(KillObjective, MapCoordinates.Nullspace);
+            objective = entities.Spawn(KillObjective, MapCoordinates.Nullspace);
             entities.System<TargetObjectiveSystem>().SetTarget(objective, mind);
         });
         await pair.RunTicksSync(5);
@@ -89,7 +89,7 @@ public sealed class ProteanKilledTest
         await server.WaitAssertion(() =>
         {
             hunter = DrydockTest.CreatePayer(pair, map.MapId);
-            breaker = entities.SpawnEntity(Protean, new MapCoordinates(2, 0, map.MapId));
+            breaker = entities.Spawn(Protean, new MapCoordinates(2, 0, map.MapId));
             server.System<WGShipbreakerWarrantSystem>().Issue(breaker, "Alpha", Reward, "first", "office");
             Assert.That(bank.TryGetBalance(hunter, out before), "the hunter should have an account");
 
