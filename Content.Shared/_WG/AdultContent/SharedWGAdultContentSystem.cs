@@ -44,10 +44,11 @@ public abstract partial class SharedWGAdultContentSystem : EntitySystem
             return null;
 
         var name = Loc.GetString(look.Text);
-        if (look.Glass)
-            return Loc.GetString("transformable-container-component-glass", ("reagent", name));
 
-        // Keeps a label or any other addition to the plain name.
+        // Each keeps a label or any other addition to the plain name.
+        if (look.Glass != null)
+            return Name(ent).Replace(look.Glass, Loc.GetString("transformable-container-component-glass", ("reagent", name)));
+
         return TryComp<NameModifierComponent>(ent, out var modifier) && modifier.BaseName.Length > 0
             ? Name(ent).Replace(modifier.BaseName, name)
             : name;

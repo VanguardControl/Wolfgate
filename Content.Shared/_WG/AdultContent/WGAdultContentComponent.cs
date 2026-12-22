@@ -43,9 +43,9 @@ public sealed partial class WGAdultLook
     [DataField(required: true)]
     public LocId Text;
 
-    /// <summary>The text is a drink's, and the thing is a glass of it.</summary>
+    /// <summary>Set when the text is a drink's and the thing is a glass of it: the glass's plain name, without a label.</summary>
     [DataField]
-    public bool Glass;
+    public string? Glass;
 
     /// <summary>The RSI of every layer that names none. Without it the plain sprites stay.</summary>
     [DataField]

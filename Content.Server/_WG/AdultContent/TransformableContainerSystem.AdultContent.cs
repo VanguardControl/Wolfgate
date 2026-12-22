@@ -11,13 +11,18 @@ public sealed partial class TransformableContainerSystem
     /// </summary>
     private void WgUpdateAdultLook(Entity<TransformableContainerComponent> ent)
     {
-        if (ent.Comp.CurrentReagent?.WgAdult is { } text)
+        if (ent.Comp.CurrentReagent is { WgAdult: { } text } drink)
         {
             var content = EnsureComp<WGAdultContentComponent>(ent);
-            content.Look = new WGAdultLook { Text = text, Glass = true };
+            // As OnRefreshNameModifiers names it: on the server the drink's name is the plain one.
+            content.Look = new WGAdultLook
+            {
+                Text = text,
+                Glass = Loc.GetString("transformable-container-component-glass", ("reagent", drink.LocalizedName)),
+            };
             Dirty(ent, content);
         }
-        else if (TryComp<WGAdultContentComponent>(ent, out var old) && old.Look is { Glass: true })
+        else if (TryComp<WGAdultContentComponent>(ent, out var old) && old.Look is { Glass: not null })
         {
             RemComp<WGAdultContentComponent>(ent);
         }
