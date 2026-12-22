@@ -3,7 +3,8 @@
 Wolfgate chemistry in three parts, each in its own subfolder: `Narcotics` (street drugs, intoxication and
 dependence), `Purity` (a grade any reagent can carry) and `Neuroware` (drug programs for synthetics). The design brief
 for all three is [Docs/_WG/WolfChem/DESIGN.md](../../../Docs/_WG/WolfChem/DESIGN.md). `Thermobath` lets better capacitors
-raise the thermobath's heating and cooling power (`WGThermoregulatorUpgradeSystem`).
+raise the thermobath's heating and cooling power (`WGThermoregulatorUpgradeSystem`). `Heating` lets a lit welder or
+lighter (`WGFlameHeater`) warm an open beaker, jug or glass it is used on by 10 K or 5 K, two seconds a use.
 
 ## Narcotics
 
