@@ -23,6 +23,10 @@ opening the helm again is a new request. Buckling after the window is already op
 same entry check as the button, so a helm the pilot cannot use, another active cockpit and replays are all excluded, and
 with the option off the helm opens as a window as before.
 
+The world view crops its sides instead of shrinking the picture, and is often narrower than the whole picture, most of
+all on the GUNS tab. `ScalingViewport.WgSharpWhenCropped` renders it at the scale it is drawn at rather than the scale
+that would fit its width, which looked blurry. `WGCockpitSharpnessTest` covers it.
+
 There is no header row: the Wolfgate wordmark and Exit Cockpit share one slim row at the top of the left column,
 which stays put in every arrangement, so the other columns start at the screen margin. Only a tractor capture
 warning adds a full-width row above everything, and only while it shows.
