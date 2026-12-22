@@ -22,11 +22,14 @@ second. `WGDeadShipTest` covers it.
 
 ### Server
 
+- [`Content.Server/_WG/GridSettle/WGDeadShipComponent.cs`](WGDeadShipComponent.cs)
+- [`Content.Server/_WG/GridSettle/WGDeadShipSystem.cs`](WGDeadShipSystem.cs)
 - [`Content.Server/_WG/GridSettle/WGGridSettleComponent.cs`](WGGridSettleComponent.cs)
 - [`Content.Server/_WG/GridSettle/WGGridSettleSystem.cs`](WGGridSettleSystem.cs)
 
 ### Integration tests
 
+- [`Content.IntegrationTests/Tests/_WG/GridSettle/WGDeadShipTest.cs`](../../../Content.IntegrationTests/Tests/_WG/GridSettle/WGDeadShipTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/GridSettle/WGGridSettleTest.cs`](../../../Content.IntegrationTests/Tests/_WG/GridSettle/WGGridSettleTest.cs)
 
 ## Non-modular edits

@@ -30,14 +30,19 @@ the same level through `declaredWar` in `wgStanding` and `requiresWar` on its en
 ### Server
 
 - [`Content.Server/_WG/ColdWar/ManualPortstrikeRuleSystem.ColdWar.cs`](ManualPortstrikeRuleSystem.ColdWar.cs)
+- [`Content.Server/_WG/ColdWar/ShipShieldsSystem.PeaceShield.cs`](ShipShieldsSystem.PeaceShield.cs)
 - [`Content.Server/_WG/ColdWar/WGColdWarComponent.cs`](WGColdWarComponent.cs)
 - [`Content.Server/_WG/ColdWar/WGEscalationRuleComponent.cs`](WGEscalationRuleComponent.cs)
 - [`Content.Server/_WG/ColdWar/WGEscalationRuleSystem.cs`](WGEscalationRuleSystem.cs)
+- [`Content.Server/_WG/ColdWar/WGPeaceShieldComponent.cs`](WGPeaceShieldComponent.cs)
+- [`Content.Server/_WG/ColdWar/WGPeaceShieldsCommand.cs`](WGPeaceShieldsCommand.cs)
+- [`Content.Server/_WG/ColdWar/WGPeaceShieldSystem.cs`](WGPeaceShieldSystem.cs)
 
 ### Integration tests
 
 - [`Content.IntegrationTests/Tests/_WG/ColdWar/ColdWarDeclaratorTest.cs`](../../../Content.IntegrationTests/Tests/_WG/ColdWar/ColdWarDeclaratorTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/ColdWar/EscalationTest.cs`](../../../Content.IntegrationTests/Tests/_WG/ColdWar/EscalationTest.cs)
+- [`Content.IntegrationTests/Tests/_WG/ColdWar/PeaceShieldTest.cs`](../../../Content.IntegrationTests/Tests/_WG/ColdWar/PeaceShieldTest.cs)
 
 ### Prototypes
 
@@ -75,6 +80,8 @@ the same level through `declaredWar` in `wgStanding` and `requiresWar` on its en
 - [`Resources/Prototypes/_Mono/Entities/Objects/Devices/Misc/faction_war_declarator.yml`](../../../Resources/Prototypes/_Mono/Entities/Objects/Devices/Misc/faction_war_declarator.yml): the declarator also withdraws a declaration and calls a war off
 - [`Resources/Prototypes/_Mono/Guidebook/factions.yml`](../../../Resources/Prototypes/_Mono/Guidebook/factions.yml): the Vanguard's standing orders page
 - [`Resources/Prototypes/_Mono/Guidebook/rules.yml`](../../../Resources/Prototypes/_Mono/Guidebook/rules.yml)
+- [`Resources/Prototypes/_Mono/PointsOfInterest/pdvhelios.yml`](../../../Resources/Prototypes/_Mono/PointsOfInterest/pdvhelios.yml): the shield can't be shot down while the war level is COLD
+- [`Resources/Prototypes/_Mono/PointsOfInterest/tsfmchalcyon.yml`](../../../Resources/Prototypes/_Mono/PointsOfInterest/tsfmchalcyon.yml): the shield can't be shot down while the war level is COLD
 - [`Resources/Prototypes/_NF/Datasets/tips.yml`](../../../Resources/Prototypes/_NF/Datasets/tips.yml): three cold war tips
 
 <!-- WOLFGATE-GENERATED END -->

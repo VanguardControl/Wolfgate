@@ -115,6 +115,7 @@ dark.
 - [`Content.Server/_WG/Shuttles/ShipSteeringSystem.NoPath.cs`](ShipSteeringSystem.NoPath.cs)
 - [`Content.Server/_WG/Shuttles/ShuttleConsoleAutopilotSystem.NoPath.cs`](ShuttleConsoleAutopilotSystem.NoPath.cs)
 - [`Content.Server/_WG/Shuttles/ShuttleConsoleSystem.FtlDrive.cs`](ShuttleConsoleSystem.FtlDrive.cs)
+- [`Content.Server/_WG/Shuttles/ShuttleConsoleSystem.FtlParked.cs`](ShuttleConsoleSystem.FtlParked.cs)
 - [`Content.Server/_WG/Shuttles/ShuttleSystem.FtlMass.cs`](ShuttleSystem.FtlMass.cs)
 - [`Content.Server/_WG/Shuttles/Systems/CollisionWarningSystem.cs`](Systems/CollisionWarningSystem.cs)
 - [`Content.Server/_WG/Shuttles/Systems/ShipStatusSystem.cs`](Systems/ShipStatusSystem.cs)
@@ -186,6 +187,7 @@ dark.
 - [`Content.IntegrationTests/Tests/_WG/Shuttles/ShuttleSoundPlacementTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Shuttles/ShuttleSoundPlacementTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Shuttles/WGFtlDriveTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Shuttles/WGFtlDriveTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Shuttles/WGFtlDriveWindowTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Shuttles/WGFtlDriveWindowTest.cs)
+- [`Content.IntegrationTests/Tests/_WG/Shuttles/WGFtlParkedShipTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Shuttles/WGFtlParkedShipTest.cs)
 
 ### Unit tests
 
@@ -272,6 +274,7 @@ dark.
 - [`Content.Server/Shuttles/Systems/ShuttleConsoleSystem.FTL.cs`](../../Shuttles/Systems/ShuttleConsoleSystem.FTL.cs)
   - the no-drive refusal goes only to the sender
   - a jump needs a powered drive; this is the test the helm's FTL page reports
+  - a ship docked at a station isn't in the fight the check is there for
   - docked grids that jump along count toward the mass
   - takes the jumping group's mass
 - [`Content.Server/Shuttles/Systems/ShuttleSystem.FasterThanLight.cs`](../../Shuttles/Systems/ShuttleSystem.FasterThanLight.cs)

@@ -84,7 +84,7 @@ public sealed partial class GridGodModeSystem : EntitySystem
         if (IsOrganic(entityUid) || HasComp<GhostComponent>(entityUid) || HasComp<KudzuComponent>(entityUid))
             return;
 
-        if (Prototype(entityUid) is { } proto && WgBreakable.Contains(proto.ID)) // WOLFGATE: see WgBreakable
+        if (Prototype(entityUid) is { } proto && WgBreakable.Contains(proto.ID)) // WOLFGATE: those are left out of the protection
             return;
 
         ApplyGodMode(gridUid, entityUid, component);
