@@ -29,13 +29,13 @@ public sealed class FishFilletRecipeTest
         var server = pair.Server;
         var entMan = server.EntMan;
         var map = await pair.CreateTestMap();
-        EntityUid first = default, second = default;
+        EntityUid machine = default, first = default, second = default;
 
         int Dishes() => entMan.EntityQuery<MetaDataComponent>().Count(m => m.EntityPrototype?.ID == Dish);
 
         await server.WaitAssertion(() =>
         {
-            var machine = entMan.SpawnAttachedTo(Machine, map.GridCoords);
+            machine = entMan.SpawnAttachedTo(Machine, map.GridCoords);
             entMan.System<SharedPowerReceiverSystem>().SetNeedsPower(machine, false);
             var microwave = entMan.GetComponent<MicrowaveComponent>(machine);
 
@@ -49,7 +49,14 @@ public sealed class FishFilletRecipeTest
             var containers = entMan.System<SharedContainerSystem>();
             foreach (var item in new[] { first, second, salt })
                 Assert.That(containers.Insert(item, microwave.Storage), Is.True);
+        });
 
+        // A machine that needs no power still only turns on at the next power update.
+        await pair.RunTicksSync(5);
+
+        await server.WaitAssertion(() =>
+        {
+            var microwave = entMan.GetComponent<MicrowaveComponent>(machine);
             Assert.That(Dishes(), Is.Zero);
             entMan.System<MicrowaveSystem>().TryStartAssembly(machine, microwave, new AssemblerStartCookMessage());
             Assert.That(entMan.HasComponent<ActiveMicrowaveComponent>(machine), Is.True, "The food-o-mat found no recipe for two fillets and salt.");
