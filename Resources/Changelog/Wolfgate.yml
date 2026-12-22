@@ -13785,3 +13785,96 @@ Entries:
   id: 100839
   time: '2026-12-22T13:36:40.0000000+00:00'
   url: https://github.com/VanguardControl/Wolfgate/pull/1306
+- author: ImogenOC
+  changes:
+    - type: Add
+      message: >-
+        You can give your loadout items their own name and description in the
+        loadout window.
+    - type: Add
+      message: Examining a person lists the custom items they wear or hold in view.
+    - type: Add
+      message: Custom item names are logged at spawn, and an Admin verb clears them.
+  id: 100840
+  time: '2026-12-22T13:50:58.0000000+00:00'
+  url: https://github.com/VanguardControl/Wolfgate/pull/1300
+- author: ImogenOC
+  changes:
+    - type: Remove
+      message: >-
+        Armour-piercing rounds, flechettes and plasteel crossbow bolts for
+        handheld guns are gone. Saved ones become ordinary ammunition.
+    - type: Remove
+      message: The Plasteel Core Ammunition technology is gone.
+    - type: Tweak
+      message: Guns and loot that used armour-piercing rounds now use ordinary ones.
+    - type: Tweak
+      message: >-
+        Ordinary 9x19mm, .45, 5.56x45mm and 6.8x52mm rounds no longer bounce off
+        the Juggernaut suit. They do very little damage to its wearer.
+  id: 100841
+  time: '2026-12-22T14:49:17.0000000+00:00'
+  url: https://github.com/VanguardControl/Wolfgate/pull/1290
+- author: ImogenOC
+  changes:
+    - type: Add
+      message: >-
+        Shuttle consoles have an Engines page that shows every engine and
+        switches them one at a time, by group or all at once.
+    - type: Tweak
+      message: >-
+        Thrusters and gyroscopes can no longer be switched by hand or by linked
+        buttons and switches, only from the Engines page of a shuttle console.
+    - type: Fix
+      message: >-
+        An engine without power no longer stops a ship with enough lift from
+        taking off or entering the atmosphere.
+  id: 100842
+  time: '2026-12-22T15:14:08.0000000+00:00'
+  url: https://github.com/VanguardControl/Wolfgate/pull/1277
+- author: Happyowl93
+  changes:
+    - type: Tweak
+      message: Increased medical multitool surgery speed from 0.5x to 0.9x.
+  id: 100843
+  time: '2026-12-22T16:49:38.0000000+00:00'
+  url: https://github.com/VanguardControl/Wolfgate/pull/1323
+- author: ImogenOC
+  changes:
+    - type: Add
+      message: Stilted speech and No contractions speech traits.
+    - type: Add
+      message: Plushies and small toys now show in your hand, and many can be worn.
+    - type: Add
+      message: >-
+        Jingling bell and cowbell collars and four oversized sweatshirts in the
+        contractor loadout.
+    - type: Add
+      message: A Drinker trait for characters who need a drink.
+    - type: Tweak
+      message: The fake cap gun now fires caps only and is gone from the uplink.
+    - type: Fix
+      message: Kitsune ears now sit on the same layer as other ears.
+  id: 100844
+  time: '2026-12-22T19:17:19.0000000+00:00'
+  url: https://github.com/VanguardControl/Wolfgate/pull/1313
+- author: ImogenOC
+  changes:
+    - type: Add
+      message: >-
+        Conflict Rule 7 covers xenonids. They attack on sight at the nest, warn
+        their prey elsewhere, and nobody outside the hive can side with them.
+        Safe zones don't protect them.
+    - type: Add
+      message: Judges have a Bench Procedure page in the lore book.
+    - type: Tweak
+      message: >-
+        Stealing a PDA needs a roleplay reason, and safe zones protect PDAs like
+        IDs.
+    - type: Tweak
+      message: >-
+        Conflict Rule 1 and the Monolith fragment announcements say there is no
+        truce between TSF and PDV at a fragment.
+  id: 100845
+  time: '2026-12-22T19:27:06.0000000+00:00'
+  url: https://github.com/VanguardControl/Wolfgate/pull/1303
