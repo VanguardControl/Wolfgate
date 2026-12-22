@@ -93,7 +93,8 @@ public sealed partial class EmoteVoicePicker : PanelContainer
         _pitch.OnValueChanged += _ =>
         {
             ShowPitch();
-            OnPitchChanged?.Invoke(_pitch.Value);
+            // Whole percents, so the middle of the slider is exactly the usual pitch.
+            OnPitchChanged?.Invoke(MathF.Round(_pitch.Value, 2));
         };
         ShowPitch();
         row.AddChild(_pitch);
