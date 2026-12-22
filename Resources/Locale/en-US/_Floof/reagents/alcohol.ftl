@@ -44,7 +44,7 @@ reagent-name-prairieoyster = prairie oyster
 reagent-desc-prairieoyster = A supposed hangover cure traditional among space cowboys. Best consumed with your nose plugged and your face towards the ceiling.
 
 reagent-name-prisonwine = prison wine
-reagent-desc-prisonwine = A quickly thrown together mixture of grapes and sugar in soda water. Probably wouldn't actually turn into wine, but you can put it in your loo nonetheless.
+reagent-desc-prisonwine = A quickly thrown together mixture of grapes and sugar in water. Probably wouldn't actually turn into wine, but you can put it in your loo nonetheless.
 
 reagent-name-triplecitrus = triple citrus
 reagent-desc-triplecitrus = Triple the citrus, triple the fun.

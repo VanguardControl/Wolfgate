@@ -11,10 +11,10 @@ drinks guidebook, with frozen treats on their own page.
 | Part | Source | Authors | Code | Assets |
 |---|---|---|---|---|
 | Cocktails and fill-level glass sprites | [space-station-14#33570](https://github.com/space-wizards/space-station-14/pull/33570), commit `80e674a9` | RedBookcase | MIT, Copyright (c) 2017-2025 Space Wizards Federation | CC-BY-SA-3.0, as each `meta.json` states |
-| Angostura bitters | [Delta-v#2464](https://github.com/DeltaV-Station/Delta-v/pull/2464), commit `1ebdedf5` | BlitzTheSquishy | AGPL-3.0 | CC-BY-SA-3.0 |
-| Frozen treats | [Delta-v#5943](https://github.com/DeltaV-Station/Delta-v/pull/5943), commit `7953b046` | robobozu, with Radezolid and Vanessa | AGPL-3.0 | CC-BY-SA-3.0, as each `meta.json` states |
-| Pomegranates | The Den, `TheDenTwo#92`, commit `a7d7dae0` (read from the copy at [portfiend/TheDenTwo](https://github.com/portfiend/TheDenTwo)) | portfiend; growth stages by Chaoticaa; base art from vgstation13 | MIT | CC-BY-SA-3.0 |
-| Floof bar drinks | [Floof-Station/space-station-14#115](https://github.com/Floof-Station/space-station-14/pull/115), commit `5abd4b03` | Pachat-Kas, Raikyr0, Mnemotechnician; sprites by Dakota Haven (dakodragon) and Gabriel08 | AGPL-3.0 | CC-BY-3.0, as each `meta.json` states |
+| Angostura bitters | [Delta-v#2464](https://github.com/DeltaV-Station/Delta-v/pull/2464), commit `1ebdedf5` | BlitzTheSquishy; sprite credit also to JustAnOrange | AGPL-3.0 | CC-BY-SA-3.0 |
+| Frozen treats | [Delta-v#5943](https://github.com/DeltaV-Station/Delta-v/pull/5943), commit `7953b046` | robobozu, with Radezolid and Vanessa; sprites by SalDragonsNOA | AGPL-3.0 | CC-BY-SA-3.0, as each `meta.json` states |
+| Pomegranates | The Den, `TheDenTwo#92`, commit `a7d7dae0` (read from the copy at [portfiend/TheDenTwo](https://github.com/portfiend/TheDenTwo)) | portfiend; growth stages by Chaoticaa; base art from vgstation13 | MIT, Copyright (c) 2017-2026 Space Wizards Federation | CC-BY-SA-3.0 |
+| Floof bar drinks | [Floof-Station/space-station-14#115](https://github.com/Floof-Station/space-station-14/pull/115), commit `5abd4b03` | Pachat-Kas, Raikyr0, Mnemotechnician; sprites by Dakota Haven (dakodragon) and Gabriel08 | MIT, Copyright (c) 2017-2026 Space Wizards Federation | CC-BY-3.0, as each `meta.json` states |
 
 Changes from the sources:
 
