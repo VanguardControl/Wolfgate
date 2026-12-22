@@ -261,7 +261,9 @@ liberation station on Caelestinus Central. It gives its wearer `ModMagneticHarne
   - a MOD jetpack module sits inside the suit, so use the wearer's body for position and velocity.
 - [`Content.Server/_EE/Carrying/CarryingSystem.cs`](../../_EE/Carrying/CarryingSystem.cs): the quick-carry module shortens the pickup
 - [`Content.Server/Atmos/EntitySystems/FlammableSystem.cs`](../../Atmos/EntitySystems/FlammableSystem.cs): the plasma stabilizer module filters gas ignition.
-- [`Content.Server/Clothing/Systems/ChameleonClothingSystem.cs`](../../Clothing/Systems/ChameleonClothingSystem.cs): shared base forwards chameleon changes
+- [`Content.Server/Clothing/Systems/ChameleonClothingSystem.cs`](../../Clothing/Systems/ChameleonClothingSystem.cs)
+  - shared base forwards chameleon changes
+  - its own look is always allowed, as modsuits are hidden from the spawn menu and would get no menu
 - [`Content.Server/Movement/Systems/JetpackSystem.cs`](../../Movement/Systems/JetpackSystem.cs): the ion jetpack module burns the suit core, not a gas tank
 - [`Content.Server/Radio/EntitySystems/RadioSystem.cs`](../../Radio/EntitySystems/RadioSystem.cs)
   - glove translator

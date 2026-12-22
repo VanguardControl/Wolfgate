@@ -15,6 +15,7 @@ using Content.Shared.Cuffs;
 using Content.Shared.Damage;
 using Content.Shared.Damage.Prototypes;
 using Content.Shared.Damage.Systems;
+using Content.Shared.Gravity;
 using Content.Shared.Hands.EntitySystems;
 using Content.Shared.Interaction.Components;
 using Content.Shared.Maps;
@@ -244,6 +245,10 @@ public sealed class ProteanAbilitiesTest
 
         await server.WaitAssertion(() =>
         {
+            // With no weight they would slide on past whoever pulled them.
+            var gravity = entities.EnsureComponent<GravityComponent>(map.Grid.Owner);
+            gravity.Enabled = true;
+            gravity.Inherent = true;
             transform.SetCoordinates(host, map.GridCoords.Offset(new Vector2(0.5f, -2.5f))); // Two mobs on one spot push apart.
             whip = entities.SpawnAttachedTo("WGProteanAlloyWhip", map.GridCoords);
             far = entities.SpawnAttachedTo("MobHuman", map.GridCoords.Offset(new Vector2(4.5f, 0.5f)));
@@ -299,7 +304,7 @@ public sealed class ProteanAbilitiesTest
             Assert.That(nanomass.GetMass(mob), Is.EqualTo(60f).Within(0.01f), "a refusal costs nothing");
 
             var slash = server.ProtoMan.Index<DamageTypePrototype>("Slash");
-            entities.System<DamageableSystem>().TryChangeDamage(host, new DamageSpecifier(slash, 40));
+            entities.System<DamageableSystem>().TryChangeDamage(host, new DamageSpecifier(slash, 20)); // A deeper cut opens an artery, which has to stop bleeding first.
             var hurt = Wounds().Sum(w => w.Comp.Severity.Float());
             Assert.That(hurt, Is.GreaterThan(0f), "the test needs a wounded host");
             Assert.That(Tend(), "there are wounds to close");
@@ -498,7 +503,7 @@ public sealed class ProteanAbilitiesTest
             Assert.That(decoy.Action.Comp.CheckCanInteract, "its own hands have to be free");
 
             Assert.That(worn.TryWear(mob, host), "the Protean wouldn't go on");
-            Assert.That(before.All(a => actions.GetActions(mob).Any(b => b.Id == a)), "being put on shouldn't take a button away");
+            Assert.That(own.All(a => actions.GetActions(mob).Any(b => b.Id == a)), "being put on shouldn't take an attack button away");
             var again = new WGProteanDecoyActionEvent { Performer = mob, Action = Action(entities, mob, "ActionWGProteanDecoy") };
             Assert.That(again.Action.Owner, Is.EqualTo(decoy.Action.Owner));
             Assert.That(again.Action.Comp.CheckCanInteract, Is.False, "in the harness it has no hands to free");

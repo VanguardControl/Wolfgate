@@ -9,6 +9,7 @@ using Content.Shared.Humanoid;
 using Robust.Client.GameObjects;
 using Robust.Shared.ContentPack;
 using Robust.Shared.GameObjects;
+using Robust.Shared.Map;
 using Robust.Shared.Maths;
 using Robust.Shared.Prototypes;
 using StatusEffectsSystem = Content.Shared.StatusEffectNew.StatusEffectsSystem;
@@ -30,7 +31,7 @@ public sealed class ProteanLookTest
     [Test]
     public async Task BodyTest()
     {
-        await using var pair = await PoolManager.GetServerClient();
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings { Connected = true });
         var server = pair.Server;
         var client = pair.Client;
         var entities = server.EntMan;
@@ -72,7 +73,7 @@ public sealed class ProteanLookTest
     [Test]
     public async Task MarksOnHostTest()
     {
-        await using var pair = await PoolManager.GetServerClient();
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings { Connected = true });
         var server = pair.Server;
         var client = pair.Client;
         var entities = server.EntMan;
@@ -145,7 +146,7 @@ public sealed class ProteanLookTest
     [Test]
     public async Task SeamMaskTest()
     {
-        await using var pair = await PoolManager.GetServerClient();
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings { Connected = true });
         var client = pair.Client;
 
         await client.WaitAssertion(() =>
@@ -157,7 +158,7 @@ public sealed class ProteanLookTest
                 {
                     foreach (var part in pattern.Parts.Values)
                     {
-                        var plate = client.EntMan.Spawn(part);
+                        var plate = client.EntMan.Spawn(part, MapCoordinates.Nullspace);
                         var sheet = client.EntMan.GetComponent<SpriteComponent>(plate).BaseRSI?.Path;
                         if (client.EntMan.TryGetComponent(plate, out Content.Shared.Clothing.Components.ClothingComponent clothing) && clothing.RsiPath != null)
                             sheet = SpriteSystem.TextureRoot / clothing.RsiPath;

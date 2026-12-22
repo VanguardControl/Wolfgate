@@ -1220,6 +1220,7 @@ public sealed class ProteanWornTest
 
         await server.WaitAssertion(() =>
         {
+            entities.System<SharedGodmodeSystem>().EnableGodmode(host); // There is no air here, and being hurt wakes a sleeper.
             Assert.That(entities.System<WGProteanWornSystem>().TryWear(mob, host));
             Assert.That(Lit(), Is.False);
             mobState.ChangeMobState(host, MobState.Critical);

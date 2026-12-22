@@ -197,7 +197,13 @@ public sealed partial class WGProteanSystem : EntitySystem
     {
         if (ent.Comp.Host is { } host && Ridden(ent) && (ent.Comp.Bound || !CanRefuse(host))
             && TryComp(ent.Comp.Protean, out WGProteanWearableComponent? wearable))
-            args.Additive += wearable.TearTime - args.Time;
+        {
+            // A critical or dead host strips two or three times as fast; that comes after this, so it is made up for here.
+            var target = new BeforeGettingStrippedEvent(wearable.TearTime);
+            RaiseLocalEvent(host, ref target);
+            var haste = target.Time > TimeSpan.Zero ? wearable.TearTime / target.Time : 1.0;
+            args.Additive += wearable.TearTime * haste - args.Time;
+        }
     }
 
     /// <summary>
