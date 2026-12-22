@@ -68,6 +68,10 @@ public sealed class NumobMapTest
 
             em.EnsureComponent<ShuttleComponent>(empty);
             var aboard = em.SpawnAttachedTo("MobHuman", new EntityCoordinates(empty, Vector2.Zero));
+            // With no tile under it the mob is moved to the test grid at its spot, so keep it on the empty one.
+            em.GetComponent<TransformComponent>(aboard).GridTraversal = false;
+            server.System<SharedTransformSystem>().SetCoordinates(aboard, new EntityCoordinates(empty, Vector2.Zero));
+            Assert.That(em.GetComponent<TransformComponent>(aboard).GridUid, Is.EqualTo(empty.Owner), "The mob is not aboard the empty ship.");
             Assert.That(numob.TryGetShipReach(aboard, out _, out _, out _), Is.False, "A ship with no tiles gave a search circle.");
         });
         await pair.CleanReturnAsync();
