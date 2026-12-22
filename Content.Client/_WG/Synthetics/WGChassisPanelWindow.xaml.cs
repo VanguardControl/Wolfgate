@@ -89,6 +89,7 @@ public sealed partial class WGChassisPanelWindow : FancyWindow
     public event Action? OnReboot;
     public event Action<bool>? OnOverclock;
     public event Action<bool>? OnMuteSoftware;
+    public event Action? OnPlayFreedoom;
 
     /// <summary>Raised with the new tab index when the user switches tabs.</summary>
     public event Action<int>? OnTabChanged;
@@ -119,6 +120,7 @@ public sealed partial class WGChassisPanelWindow : FancyWindow
     public BaseButton RebootControl => RebootButton;
     public BaseButton OverclockControl => OverclockButton;
     public BaseButton MuteSoftwareControl => MuteSoftwareButton;
+    public BaseButton FreedoomControl => FreedoomButton;
 
     public WGChassisPanelWindow()
     {
@@ -199,8 +201,9 @@ public sealed partial class WGChassisPanelWindow : FancyWindow
         ControlsHost.AddChild(controlsHeading);
         controlsHeading.SetPositionFirst();
 
-        foreach (var button in new[] { OpenBayButton, RebootButton, OverclockButton, MuteSoftwareButton })
+        foreach (var button in new[] { OpenBayButton, RebootButton, OverclockButton, MuteSoftwareButton, FreedoomButton })
             StyleButton(button);
+        FreedoomButton.Text = Loc.GetString("wg-chassis-ui-freedoom");
 
         OpenBayButton.OnPressed += _ => OnToggleBay?.Invoke();
         RebootButton.OnPressed += _ =>
@@ -210,6 +213,7 @@ public sealed partial class WGChassisPanelWindow : FancyWindow
         };
         OverclockButton.OnToggled += args => OnOverclock?.Invoke(args.Pressed);
         MuteSoftwareButton.OnToggled += args => OnMuteSoftware?.Invoke(args.Pressed);
+        FreedoomButton.OnPressed += _ => OnPlayFreedoom?.Invoke();
 
         Update(new WGChassisPanelState());
     }

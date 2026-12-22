@@ -2,6 +2,7 @@ using Content.Server.CartridgeLoader;
 using Content.Server.Database;
 using Content.Server.Popups;
 using Content.Shared._WG.GameHub;
+using Content.Shared._WG.Synthetics;
 using Content.Shared.CartridgeLoader;
 using Content.Shared.GameTicking;
 using Content.Shared.PDA;
@@ -204,10 +205,11 @@ public sealed partial class WGGameHubSystem : EntitySystem
         }
     }
 
-    /// <summary>The source must be a cabinet or PDA within reach of the player's body.</summary>
+    /// <summary>The source must be a cabinet, PDA or synthetic chassis within reach of the player's body.</summary>
     private bool CanPlayOn(ICommonSession session, EntityUid source)
     {
-        if (session.AttachedEntity is not { } body || !HasComp<WGGameCabinetComponent>(source) && !HasComp<PdaComponent>(source))
+        if (session.AttachedEntity is not { } body
+            || !HasComp<WGGameCabinetComponent>(source) && !HasComp<PdaComponent>(source) && !HasComp<WGChassisComponent>(source))
             return false;
 
         var bodyPosition = _transform.GetMapCoordinates(body);

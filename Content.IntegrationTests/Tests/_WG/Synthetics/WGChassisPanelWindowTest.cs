@@ -350,6 +350,7 @@ public sealed class WGChassisPanelWindowTest : GameTest
         var reboots = 0;
         var overclocks = new List<bool>();
         var mutes = new List<bool>();
+        var games = 0;
 
         await Client.WaitPost(() =>
         {
@@ -361,6 +362,7 @@ public sealed class WGChassisPanelWindowTest : GameTest
             window.OnReboot += () => reboots++;
             window.OnOverclock += overclocks.Add;
             window.OnMuteSoftware += mutes.Add;
+            window.OnPlayFreedoom += () => games++;
             window.OpenCentered();
             window.Update(State(bayOpen: true));
         });
@@ -432,6 +434,9 @@ public sealed class WGChassisPanelWindowTest : GameTest
             Assert.That(((Button) panel.MuteSoftwareControl).Text, Is.EqualTo("MUTE SOFTWARE: ON"));
             panel.Update(State(bayOpen: true));
             Assert.That(panel.MuteSoftwareControl.Pressed, Is.False);
+
+            WGButtonTestInput.Click(panel.FreedoomControl);
+            Assert.That(games, Is.EqualTo(1));
 
             // Arm the core again and let the window lapse.
             WGButtonTestInput.Click(core);

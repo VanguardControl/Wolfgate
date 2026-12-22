@@ -2,7 +2,8 @@
 
 Games that run on the player's own client, and what they share with the server: their downloads, the sound nearby
 players hear, the leaderboard and cabinet prizes. Every PDA gets the Gamehub program (`WGGameHubCartridge`), which lists
-each `wgGame` prototype to download, play and compare scores on. Games also run on arcade cabinets, such as `WGDoomArcade`.
+each `wgGame` prototype to download, play and compare scores on. Games also run on arcade cabinets, such as `WGDoomArcade`,
+and Freedoom from a synthetic's chassis panel.
 
 **Downloads.** A game's data sits under `Resources/GameData`, which clients don't ship (`Content.Packaging/ClientPackaging.cs`).
 `WGGameDownloadSystem` streams it over the transfer channel, rate-limited because most servers share it with the game
