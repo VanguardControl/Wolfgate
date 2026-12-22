@@ -20,11 +20,14 @@ public sealed partial class GenitalOrganSystem
 
         // Crafted network data can deliver no anatomy at all. Markup is stripped: the card shows it as plain text.
         var text = FormattedMessage.RemoveMarkupPermissive(profile.Genitals?.NsfwText ?? string.Empty).Trim();
-        if (text.Length == 0)
+        // An adult headshot on its own keeps the rule that hides it until the character is undressed.
+        var undressedOnly = profile.Genitals is { NsfwUndressedOnly: true };
+        if (text.Length == 0 && !(undressedOnly && profile.Genitals!.NsfwHeadshotUrl.Length > 0))
             return;
 
-        EnsureComp<NsfwDescriptionComponent>(uid).Text =
-            text.Length > GenitalProfile.MaxNsfwTextLength ? text[..GenitalProfile.MaxNsfwTextLength] : text;
+        var description = EnsureComp<NsfwDescriptionComponent>(uid);
+        description.Text = text.Length > GenitalProfile.MaxNsfwTextLength ? text[..GenitalProfile.MaxNsfwTextLength] : text;
+        description.UndressedOnly = undressedOnly;
     }
 }
 
@@ -34,4 +37,8 @@ public sealed partial class NsfwDescriptionComponent : Component
 {
     [DataField]
     public string Text = string.Empty;
+
+    /// <summary>Hide the adult description and headshot until the character is undressed.</summary>
+    [DataField]
+    public bool UndressedOnly;
 }

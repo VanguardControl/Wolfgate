@@ -77,6 +77,8 @@ public static class GenitalProfileJson
                 : null,
             Nsfw = string.IsNullOrEmpty(profile.NsfwText) ? null : profile.NsfwText,
             Headshot = string.IsNullOrEmpty(profile.NsfwHeadshotUrl) ? null : profile.NsfwHeadshotUrl,
+            Undressed = profile.NsfwUndressedOnly ? true : null,
+            BorgNsfw = string.IsNullOrEmpty(profile.BorgNsfwText) ? null : profile.BorgNsfwText,
             Legacy = profile.LegacyMarkings,
         };
 
@@ -167,6 +169,24 @@ public static class GenitalProfileJson
                 failures.Add("headshot");
         }
 
+        var undressed = false;
+        if (root.TryGetProperty("nsfwUndressed", out var undressedElement) && undressedElement.ValueKind != JsonValueKind.Null)
+        {
+            if (undressedElement.ValueKind is JsonValueKind.True or JsonValueKind.False)
+                undressed = undressedElement.GetBoolean();
+            else
+                failures.Add("nsfwUndressed");
+        }
+
+        var borgNsfw = string.Empty;
+        if (root.TryGetProperty("borgNsfw", out var borgElement) && borgElement.ValueKind != JsonValueKind.Null)
+        {
+            if (borgElement.ValueKind == JsonValueKind.String)
+                borgNsfw = borgElement.GetString() ?? string.Empty;
+            else
+                failures.Add("borgNsfw");
+        }
+
         List<string>? legacy = null;
         if (root.TryGetProperty("legacy", out var legacyElement) && legacyElement.ValueKind != JsonValueKind.Null)
         {
@@ -189,7 +209,9 @@ public static class GenitalProfileJson
             .WithWomb(womb)
             .WithBreasts(breasts)
             .WithNsfwText(nsfw)
-            .WithNsfwHeadshotUrl(headshot);
+            .WithNsfwHeadshotUrl(headshot)
+            .WithNsfwUndressedOnly(undressed)
+            .WithBorgNsfwText(borgNsfw);
 
         if (legacy != null && version != 0)
             profile = profile.AsMigrated(legacy);
@@ -296,7 +318,9 @@ public static class GenitalProfileJson
     {
         return profile.IsEmpty && profile.RevealMode == GenitalRevealMode.UndergarmentRemoval
                && string.IsNullOrEmpty(profile.NsfwText)
-               && string.IsNullOrEmpty(profile.NsfwHeadshotUrl);
+               && string.IsNullOrEmpty(profile.NsfwHeadshotUrl)
+               && !profile.NsfwUndressedOnly
+               && string.IsNullOrEmpty(profile.BorgNsfwText);
     }
 
     /// <summary>A defined enum name; null gives the fallback. Unknown names and numbers fail.</summary>
@@ -356,6 +380,8 @@ public static class GenitalProfileJson
         [JsonPropertyName("breasts")] public BreastsDto? Breasts { get; init; }
         [JsonPropertyName("nsfw")] public string? Nsfw { get; init; }
         [JsonPropertyName("headshot")] public string? Headshot { get; init; }
+        [JsonPropertyName("nsfwUndressed")] public bool? Undressed { get; init; }
+        [JsonPropertyName("borgNsfw")] public string? BorgNsfw { get; init; }
         [JsonPropertyName("legacy")] public List<string>? Legacy { get; init; }
     }
 

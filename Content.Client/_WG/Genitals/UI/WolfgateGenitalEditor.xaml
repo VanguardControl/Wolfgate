@@ -169,8 +169,10 @@
                         <TextEdit Name="NsfwTextEdit" HorizontalExpand="True" />
                     </ScrollContainer>
                 </PanelContainer>
+                <CheckBox Name="NsfwUndressedCheck" Text="{Loc 'wg-genitals-nsfw-undressed'}" ToolTip="{Loc 'wg-genitals-nsfw-undressed-tooltip'}" />
                 <BoxContainer Orientation="Horizontal">
                     <Button Name="NsfwHeadshotButton" StyleClasses="LinkButton" />
+                    <Button Name="BorgNsfwButton" StyleClasses="LinkButton" ToolTip="{Loc 'wg-genitals-borg-nsfw-tooltip'}" />
                     <Control HorizontalExpand="True" />
                     <Label Name="NsfwTextCounter" StyleClasses="CreatorFieldLabel" VAlign="Center" />
                 </BoxContainer>
