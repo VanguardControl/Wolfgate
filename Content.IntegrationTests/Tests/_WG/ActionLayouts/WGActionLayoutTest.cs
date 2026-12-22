@@ -39,6 +39,10 @@ public sealed class WGActionLayoutTest
     private const string Drone = "CMXenoDrone";
     private const string Gardener = "CMXenoDroneGardener";
     private const string Larva = "CMXenoLarva";
+
+    /// <summary>The key of every body without one of its own.</summary>
+    private const string Shared = WGActionLayoutRules.DefaultKey;
+
     private const string Rest = "ActionXenoRest";
     private const string TailStab = "ActionXenoTailStab";
     private const string Watch = "ActionXenoWatch";
@@ -94,8 +98,11 @@ public sealed class WGActionLayoutTest
         {
             foreach (var entity in proto.EnumeratePrototypes<EntityPrototype>())
             {
-                if (entity.TryComp<WGActionLayoutComponent>(out var layout, factory))
-                    Assert.That(layout.Key.Length, Is.InRange(1, WGActionLayoutRules.MaxKeyLength), $"The layout key of {entity.ID}.");
+                if (!entity.TryComp<WGActionLayoutComponent>(out var layout, factory))
+                    continue;
+
+                Assert.That(layout.Key.Length, Is.InRange(1, WGActionLayoutRules.MaxKeyLength), $"The layout key of {entity.ID}.");
+                Assert.That(layout.Key, Is.Not.EqualTo(Shared), $"{entity.ID} names the key of bodies without the component.");
             }
         }));
 
@@ -157,6 +164,7 @@ public sealed class WGActionLayoutTest
                 Assert.That(layouts.TrySave(new NetUserId(Guid.NewGuid()), Drone, new[] { Rest }), Is.False, "Nobody by that ID is here.");
                 Assert.That(layouts.Get(user, Drone), Is.Null, "A refused order must change nothing.");
                 Assert.That(layouts.TrySave(user, Drone, full), "A list at the limit is fine.");
+                Assert.That(layouts.TrySave(user, Shared, new[] { Rest }), "The shared key needs no prototype.");
             });
 
             // Each order is one longer, so the one kept tells how many were taken.
@@ -205,14 +213,14 @@ public sealed class WGActionLayoutTest
         await pair.RunTicksSync(10);
         AssertFollows(await Bar(pair), first, "a new drone");
 
-        // A ghost has no key; coming back finds the order again.
+        // A ghost uses the shared order; coming back finds the caste's again.
         await server.WaitPost(() =>
         {
             var ghost = server.EntMan.SpawnAtPosition("MobObserver", server.EntMan.GetComponent<TransformComponent>(body).Coordinates);
             server.PlayerMan.SetAttachedEntity(pair.Player, ghost);
         });
         await pair.RunTicksSync(10);
-        await pair.Client.WaitAssertion(() => Assert.That(Layouts(pair).CurrentKey, Is.Null));
+        await pair.Client.WaitAssertion(() => Assert.That(Layouts(pair).CurrentKey, Is.EqualTo(Shared)));
         await server.WaitPost(() => server.PlayerMan.SetAttachedEntity(pair.Player, body));
         await pair.RunTicksSync(10);
         AssertFollows(await Bar(pair), first, "the body after a ghost");
@@ -392,41 +400,52 @@ public sealed class WGActionLayoutTest
     }
 
     /// <summary>
-    /// A body without the component works as it did before: gained actions go last, nothing is saved, and a held click is
-    /// for whatever its button has at the release.
+    /// Bodies without a key of their own share one order: another species takes it over, a ghost changes it without losing
+    /// what only a person has, and a caste neither uses nor changes it.
     /// </summary>
     [Test]
-    public async Task OtherBodiesAreUnchanged()
+    public async Task EveryOtherBodySharesOneOrder()
     {
         await using var pair = await PoolManager.GetServerClient(new PoolSettings { Connected = true, Dirty = true });
         var server = pair.Server;
         var user = pair.Player!.UserId;
-        var db = server.ResolveDependency<IServerDbManager>();
+        var layouts = server.System<WGActionLayoutSystem>();
         var body = await Play(pair, "MobHuman");
-        await pair.Client.WaitAssertion(() => Assert.That(Layouts(pair).CurrentKey, Is.Null));
-        var rows = await Await(pair, () => db.GetActionLayoutsAsync(user.UserId));
+        await pair.Client.WaitAssertion(() => Assert.That(Layouts(pair).CurrentKey, Is.EqualTo(Shared)));
 
         await Give(pair, body, Watch);
         await Give(pair, body, TailStab);
         var order = await Rearrange(pair, bar => ToFront(pair, bar, Watch, TailStab));
         Assert.That(order.Take(2), Is.EqualTo(new[] { Watch, TailStab }));
+        await WaitFor(pair, () => layouts.Get(user, Shared)?.SequenceEqual(order) == true, "The server never got a person's order.");
 
-        var button = await Button(pair, 0);
-        await Mouse(pair, button, EngineKeyFunctions.UIClick, BoundKeyState.Down);
         await Take(pair, body, Watch);
-        await Mouse(pair, button, EngineKeyFunctions.UIClick, BoundKeyState.Up);
-        await pair.Client.WaitAssertion(() =>
-            Assert.That(Controller(pair).SelectingTargetFor is { } uid ? Id(pair, uid) : null, Is.EqualTo(TailStab)));
-
         await Give(pair, body, Watch);
-        Assert.That(await Bar(pair), Is.EqualTo(order.Skip(1).Append(Watch)), "A gained action goes last.");
-        await Flush(pair);
-        Assert.That(await Await(pair, () => db.GetActionLayoutsAsync(user.UserId)), Is.EquivalentTo(rows), "Nothing may be saved.");
+        Assert.That(await Bar(pair), Is.EqualTo(order), "A gained action goes to its saved place.");
+
+        var other = await Attach(pair, "MobReptilian", body);
+        await Give(pair, other, TailStab);
+        await Give(pair, other, Watch);
+        Assert.That((await Bar(pair)).Take(2), Is.EqualTo(new[] { Watch, TailStab }), "Another species has the same order.");
+
+        await Attach(pair, "MobObserver", body);
+        var ghost = await Rearrange(pair, bar => bar.Reverse());
+        Assert.That(ghost, Has.Count.GreaterThan(1), "The test needs a ghost with actions to reorder.");
+        await WaitFor(pair, () => layouts.Get(user, Shared)?.Where(ghost.Contains).SequenceEqual(ghost) == true, "The server never got a ghost's order.");
+        var merged = layouts.Get(user, Shared)!.ToList();
+        Assert.That(merged.Where(id => order.Contains(id) && !ghost.Contains(id)), Is.EqualTo(order.Where(id => !ghost.Contains(id))),
+            "A ghost must not lose or reorder what only a person has.");
+
+        await Attach(pair, Drone, body);
+        await pair.Client.WaitAssertion(() => Assert.That(Layouts(pair).CurrentKey, Is.EqualTo(Drone)));
+        var drone = await Rearrange(pair, bar => bar.Reverse());
+        await WaitFor(pair, () => layouts.Get(user, Drone)?.SequenceEqual(drone) == true, "The server never got the caste's order.");
+        Assert.That(layouts.Get(user, Shared), Is.EqualTo(merged), "A caste must leave the shared order alone.");
 
         await Finish(pair);
     }
 
-    /// <summary>The reset button shows only on a body with a key, and works only once an order is saved.</summary>
+    /// <summary>The reset button shows on every body with actions, and works only once that body's order is saved.</summary>
     [Test]
     public async Task ResetButtonFollowsTheBody()
     {
@@ -452,7 +471,7 @@ public sealed class WGActionLayoutTest
             server.PlayerMan.SetAttachedEntity(pair.Player, ghost);
         });
         await pair.RunTicksSync(10);
-        Assert.That((await ResetButton(pair)).Visible, Is.False, "On a body without a key.");
+        Assert.That(await ResetButton(pair), Is.EqualTo((true, true)), "A ghost, with no shared order saved: shown, disabled.");
 
         await Finish(pair);
     }
@@ -554,6 +573,7 @@ public sealed class WGActionLayoutTest
             Assert.That(Layouts(pair).Loaded, "The client never got its orders.");
             Layouts(pair).Reset(Drone);
             Layouts(pair).Reset(Larva);
+            Layouts(pair).Reset(Shared);
         });
 
         EntityUid body = default;
@@ -569,6 +589,20 @@ public sealed class WGActionLayoutTest
         return body;
     }
 
+    /// <summary>Puts the player in a new entity beside a body they had.</summary>
+    private static async Task<EntityUid> Attach(TestPair pair, string proto, EntityUid beside)
+    {
+        var server = pair.Server;
+        EntityUid entity = default;
+        await server.WaitPost(() =>
+        {
+            entity = server.EntMan.SpawnAtPosition(proto, server.EntMan.GetComponent<TransformComponent>(beside).Coordinates);
+            server.PlayerMan.SetAttachedEntity(pair.Player, entity);
+        });
+        await pair.RunTicksSync(10);
+        return entity;
+    }
+
     /// <summary>Forgets the test's orders, as the pair's database outlives it.</summary>
     private static async Task Finish(TestPair pair)
     {
@@ -576,6 +610,7 @@ public sealed class WGActionLayoutTest
         {
             Layouts(pair).Reset(Drone);
             Layouts(pair).Reset(Larva);
+            Layouts(pair).Reset(Shared);
         });
         await pair.RunTicksSync(5);
         await pair.CleanReturnAsync();

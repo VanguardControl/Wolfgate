@@ -88,10 +88,10 @@ public sealed partial class WGActionLayoutSystem : EntitySystem
         return _layouts.ContainsKey(user);
     }
 
-    /// <summary>Whether some entity prototype uses this layout key.</summary>
+    /// <summary>Whether this is the shared layout key or one that some entity prototype uses.</summary>
     public bool IsKey(string key)
     {
-        return (_keys ??= FindKeys()).Contains(key);
+        return key == WGActionLayoutRules.DefaultKey || (_keys ??= FindKeys()).Contains(key);
     }
 
     /// <summary>Whether an ID names an entity prototype that is an action.</summary>

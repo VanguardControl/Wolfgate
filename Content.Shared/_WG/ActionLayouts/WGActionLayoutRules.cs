@@ -6,8 +6,14 @@ namespace Content.Shared._WG.ActionLayouts;
 /// </summary>
 public static class WGActionLayoutRules
 {
-    /// <summary>The most actions one saved order holds.</summary>
-    public const int MaxActions = 128;
+    /// <summary>The key of every body that has no <see cref="WGActionLayoutComponent"/>. They all share one order.</summary>
+    public const string DefaultKey = "Default";
+
+    /// <summary>
+    /// The most actions one saved order holds. The shared order gathers those of every kind of body a player has
+    /// rearranged the bar on.
+    /// </summary>
+    public const int MaxActions = 256;
 
     /// <summary>The longest layout key, as wide as its database column.</summary>
     public const int MaxKeyLength = 64;

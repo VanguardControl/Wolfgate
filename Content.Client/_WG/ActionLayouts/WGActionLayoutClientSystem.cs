@@ -1,5 +1,6 @@
 using System.Linq;
 using Content.Shared._WG.ActionLayouts;
+using Content.Shared.Actions;
 using Robust.Client.Player;
 using Robust.Shared.Timing;
 
@@ -36,13 +37,19 @@ public sealed partial class WGActionLayoutClientSystem : EntitySystem
     /// <summary>Raised when the state of the current body's <see cref="WGActionLayoutComponent"/> was applied again.</summary>
     public event Action? KeyUpdated;
 
-    /// <summary>The layout key of the body the player controls, or null when it has none.</summary>
+    /// <summary>
+    /// The layout key of the body the player controls: its own, else the shared one. Null without a body that can have
+    /// actions.
+    /// </summary>
     public string? CurrentKey
     {
         get
         {
+            if (!HasComp<ActionsComponent>(_player.LocalEntity))
+                return null;
+
             var key = CompOrNull<WGActionLayoutComponent>(_player.LocalEntity)?.Key;
-            return string.IsNullOrEmpty(key) ? null : key;
+            return string.IsNullOrEmpty(key) ? WGActionLayoutRules.DefaultKey : key;
         }
     }
 

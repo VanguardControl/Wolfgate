@@ -224,7 +224,7 @@ public sealed partial class ActionUIController : IOnSystemChanged<WGActionLayout
         window.OnOpen += WgUpdateResetButton;
     }
 
-    /// <summary>Shows the reset button on a body that keeps an order, usable once there is one to forget.</summary>
+    /// <summary>Shows the reset button on a body that can have actions, usable once there is an order to forget.</summary>
     private void WgUpdateResetButton()
     {
         if (_window is not { Disposed: false } window)
