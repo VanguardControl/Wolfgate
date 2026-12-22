@@ -51,19 +51,21 @@
   parent: [ WGBaseShipAiCore, PlayerStationAiTSFMC ]
   suffix: Ghost Role, TSFMC, Ship
 
+# Armor penetration is ignored, so that slugs and guns with a high damage modifier still take minutes.
 - type: damageModifierSet
   id: WGShipAiCore
+  ignoreArmorPierceFlags: [ Positive ]
   coefficients:
     Blunt: 0.5
     Slash: 0.25
-    Piercing: 0.3
+    Piercing: 0.12
     Shock: 1
     Heat: 0.5
     Structural: 0.02
   flatReductions:
     Blunt: 10
     Slash: 20
-    Piercing: 20
+    Piercing: 10
     Shock: 10
     Heat: 20
 
