@@ -34,6 +34,7 @@ systems in `_Impstation`, are ported from [Impstation](https://github.com/impsta
 
 ### Integration tests
 
+- [`Content.IntegrationTests/Tests/_WG/Speech/WGPortedAccentTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Speech/WGPortedAccentTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Speech/WGVacuumSpeechTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Speech/WGVacuumSpeechTest.cs)
 
 ### Prototypes
@@ -49,8 +50,14 @@ systems in `_Impstation`, are ported from [Impstation](https://github.com/impsta
 ## Non-modular edits
 
 - [`Content.IntegrationTests/PoolManager.Cvars.cs`](../../../Content.IntegrationTests/PoolManager.Cvars.cs): test maps have no air; the vacuum speech test turns it on
+- [`Content.Server/_Impstation/Speech/Components/NoContractionsAccentComponent.cs`](../../_Impstation/Speech/Components/NoContractionsAccentComponent.cs): ported from Impstation (AGPL-3.0)
+- [`Content.Server/_Impstation/Speech/Components/StiltedSpeechComponent.cs`](../../_Impstation/Speech/Components/StiltedSpeechComponent.cs): ported from Impstation (AGPL-3.0)
+- [`Content.Server/_Impstation/Speech/EntitySystems/NoContractionsAccentSystem.cs`](../../_Impstation/Speech/EntitySystems/NoContractionsAccentSystem.cs): ported from Impstation (AGPL-3.0)
+- [`Content.Server/_Impstation/Speech/EntitySystems/StiltedSpeechSystem.cs`](../../_Impstation/Speech/EntitySystems/StiltedSpeechSystem.cs): ported from Impstation (AGPL-3.0)
 - [`Content.Server/Chat/Systems/ChatSystem.cs`](../../Chat/Systems/ChatSystem.cs)
   - thin air only carries a whisper
   - permissive, so a stray [ in a whisper no longer throws and drops the message
+- [`Resources/Locale/en-US/_Impstation/traits/traits.ftl`](../../../Resources/Locale/en-US/_Impstation/traits/traits.ftl): ported from Impstation (AGPL-3.0)
+- [`Resources/Prototypes/_Impstation/Traits/speech.yml`](../../../Resources/Prototypes/_Impstation/Traits/speech.yml): ported from Impstation (AGPL-3.0)
 
 <!-- WOLFGATE-GENERATED END -->
