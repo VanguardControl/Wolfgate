@@ -40,6 +40,10 @@ public enum ModGrantTarget : byte
 [RegisterComponent, NetworkedComponent]
 public sealed partial class ModStorageModuleComponent : Component
 {
+    /// <summary>The suit's own grid, while this module's larger one stands in for it.</summary>
+    [ViewVariables]
+    public List<Box2i>? Replaced;
+
     [DataField(required: true)]
     public ComponentRegistry Components = new();
 

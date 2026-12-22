@@ -19,6 +19,10 @@ public sealed partial class ModSuitComponent : Component
     [DataField]
     public Dictionary<string, EntProtoId> Parts = new();
 
+    /// <summary>The pattern last applied by <see cref="ModSuitSystem.TryReplate"/>; null for a suit still on its prototype's parts.</summary>
+    [DataField, AutoNetworkedField]
+    public ProtoId<ModPatternPrototype>? Pattern;
+
     [DataField, AutoNetworkedField]
     public Dictionary<string, EntityUid> PartEntities = new();
 
@@ -85,6 +89,17 @@ public sealed partial class ModSuitComponent : Component
     /// <summary>Whether the core currently has a battery, copied so the client can show it.</summary>
     [DataField, AutoNetworkedField]
     public bool HasBattery;
+
+    /// <summary>Charge a joule of drain costs; lower for a suit whose battery isn't measured in joules.</summary>
+    [DataField, AutoNetworkedField]
+    public float DrainScale = 1f;
+
+    /// <summary>
+    /// Set on a suit that runs on a body instead of a core: what its window calls that power. Nothing can charge it,
+    /// and it keeps storage of its own.
+    /// </summary>
+    [DataField]
+    public LocId? BodyPower;
 
     [DataField]
     public SlotFlags RequiredSlot = SlotFlags.BACK;

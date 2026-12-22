@@ -60,7 +60,7 @@
     ignoreWeightless: true
   - type: WGProteanSlurry
 
-# Traces: what a material leaves behind for ten minutes. Limber and Conductive act on forms and modules, built later.
+# Traces: what a material leaves behind for ten minutes.
 - type: entity
   parent: MobStatusEffectBase
   id: WGStatusEffectProteanTraceBase
@@ -79,6 +79,8 @@
   components:
   - type: StatusEffectAlert
     alert: WGProteanTraceLimber
+  - type: WGProteanTrace
+    shift: 0.5
 
 - type: entity
   parent: WGStatusEffectProteanTraceBase
@@ -95,6 +97,8 @@
   components:
   - type: StatusEffectAlert
     alert: WGProteanTraceConductive
+  - type: WGProteanTrace
+    modules: 0.6
 
 - type: entity
   parent: WGStatusEffectProteanTraceBase

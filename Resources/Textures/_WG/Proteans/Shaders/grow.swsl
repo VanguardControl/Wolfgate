@@ -1,0 +1,17 @@
+// A plate growing out of a Protean: pixels fill in at random, bright as they arrive.
+
+uniform highp float progress;
+
+highp float noise(highp vec2 cell) {
+    return fract(sin(dot(cell, vec2(12.9898, 78.233))) * 43758.5453);
+}
+
+void fragment() {
+    highp vec4 base = zTexture(UV);
+    highp float order = noise(floor(UV / TEXTURE_PIXEL_SIZE));
+    highp float grown = step(order, progress);
+    highp float fresh = grown - step(order, progress - 0.2);
+    base.rgb += vec3(0.5 * fresh);
+    base.a *= grown;
+    COLOR = base;
+}

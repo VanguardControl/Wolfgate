@@ -19,7 +19,7 @@ public sealed partial class ModSuitChargingSystem : EntitySystem
 
     private void OnFindInventoryBattery(Entity<ModSuitComponent> ent, ref InventoryRelayedEvent<FindInventoryBatteryEvent> args)
     {
-        if (args.Args.FoundBattery != null)
+        if (args.Args.FoundBattery != null || ent.Comp.BodyPower != null)
             return;
 
         if (_modSuit.GetBattery(ent) is { } battery)
