@@ -3,7 +3,7 @@
 Proteans are a nanite-slime species: a swarm of machines around one solid seed. This module is the body,
 its collapse, its plates, being worn and its other shapes (PRs B1 to F2 of the Protean workplan). The species
 (`WGProtean`, mob `MobWGProtean`) is open at round start, and modsuits come only from Proteans, player ones or bonded
-ones: see the Modsuits README for the lock. Guidebook page: `Resources/ServerInfo/_WG/Proteans/Guidebook/Protean.xml`.
+ones: see the Modsuits README for the lock. Guidebook page: `Resources/ServerInfo/_WG/Proteans/Guidebook/Protean.md`.
 
 What a Protean is now:
 
@@ -516,7 +516,7 @@ explicit, with `WOLFMED_RANGE_OUT` set).
 
 ### Guidebook
 
-- [`Resources/ServerInfo/_WG/Proteans/Guidebook/Protean.xml`](../../../Resources/ServerInfo/_WG/Proteans/Guidebook/Protean.xml)
+- [`Resources/ServerInfo/_WG/Proteans/Guidebook/Protean.md`](../../../Resources/ServerInfo/_WG/Proteans/Guidebook/Protean.md)
 
 ## Non-modular edits
 
