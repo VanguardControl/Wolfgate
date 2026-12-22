@@ -80,7 +80,7 @@ public sealed partial class WGContractSystem
         _ui.ServerSendUiMessage(console, ShipyardConsoleUiKey.Syndicate, state, buyer);
     }
 
-    /// <summary>A signer must wait before taking the same job again.</summary>
+    /// <summary>Everyone who was on a job must wait before signing for the same one again.</summary>
     private string? RepeatRestriction(WGContractHolder who, WGContractPrototype template)
     {
         var remaining = _repeats.GetValueOrDefault((who, template.ID)) - _timing.CurTime;

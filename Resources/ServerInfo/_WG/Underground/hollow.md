@@ -17,15 +17,17 @@
 
   Find the bar by the southern docks. Ellis Rook's office is across the hall, up the steps. Only Vagrants can sign his ledger. You can take one job at a time and track it on your PDA.
 
-  One crewmate chooses Sign as lead. Each other Vagrant opens the same ledger, selects Review above the chart or list, then chooses Join contract. Sign within three minutes, before the lead leaves the Grail or the job progresses. The ledger shows your share, the signers and the risks. Your private job uses its own slot. Everyone has to qualify and sign in person. The people who sign split the cash. The first to sign gets the deposit back on completion, along with the telecrystals and any extra gear. If they abandon the job, they lose the deposit and some standing.
+  One signature takes a job for the whole crew. Every connected Vagrant in your crew from Crew Setup goes on it, wherever they are, and nobody else has to come to the ledger. Before you sign, the ledger names who will be on the job, what each of you is paid and how much heat each of you takes. When it's done, all of them split the cash and gain standing with Rook, and all of them take the heat. Only the signer needs the standing for the job's tier. The signer gets the deposit back on completion, along with the telecrystals and any extra gear. If they abandon the job, they lose the deposit and some standing.
+
+  Your crewmates get a message when you sign. One who wants no part of it can leave the crew before helping with the job, and gets no pay, standing or heat. Once they have helped, by carrying the goods, firing on the target or selling a crate, they stay on it even if they leave. Someone who joins the crew after you sign isn't on that job. Neither is a crewmate with another employer, or one already on a job for Rook. If the job is abandoned or fails after a crime, only the signer and the crewmates who helped take the heat.
 
   The lead earns 3-4 TC at tier 1, 5-6 at tier 2, 7-10 at tier 3, 11-14 at tier 4 and 18-22 at tier 5.
 
-  You can take the same job again after 20 minutes. That wait applies to everyone who signed, even if the lead walked away. Rook waives it if he calls off the job himself.
+  You can take the same job again after 20 minutes. That wait applies to everyone who was on it, even if the signer walked away. Rook waives it if he calls off the job himself.
 
   ## Getting Better Work
 
-  You start as an Outsider with tiers 1 and 2. Associate (250 standing), Trusted (750) and Operator (1750) unlock tiers 3, 4 and 5. At 3500 the Inner Circle gets first look at offers. Ask Rook for a lead on a live freight run or request a private commission for a chance at Dead letter. Each signer earns standing with Rook. Check the Standing tab for your rank, pay bonus and recent jobs.
+  You start as an Outsider with tiers 1 and 2. Associate (250 standing), Trusted (750) and Operator (1750) unlock tiers 3, 4 and 5. At 3500 the Inner Circle gets first look at offers. Ask Rook for a lead on a live freight run or request a private commission for a chance at Dead letter. Everyone on a job earns standing with Rook. Check the Standing tab for your rank, pay bonus and recent jobs.
 
   At 250 standing, ask Rook for a private offer. He can hold a job for you for 15 minutes, once every half hour. At 750 standing he'll sell you a travelling case for 12 TC.
 
@@ -41,7 +43,7 @@
 
   Ask around for the goods on a manifest. Buying them from another crew counts. Pack the items in the parcel and bring it back to the Grail.
 
-  For A professional courtesy, find a willing recipient at the listed station. A player who hasn't signed for the job must hold the parcel there. If nobody is available for three minutes, Rook calls off the job.
+  For A professional courtesy, find a willing recipient at the listed station. A player who isn't on the job must hold the parcel there. If nobody is available for three minutes, Rook calls off the job.
 
   ## Freight
 
@@ -78,9 +80,9 @@
 
   Check the Contracts app or the ledger summary for your current heat, time to cool and warrant status. When Customs radios security, you see what they sent.
 
-  It's legal to visit the bar and read the ledger. Finishing a job for Rook raises heat for everyone who signed. A delivery draws less attention than a convoy bounty. Recent sales and jobs add up. Customs can get a tip about the deal or put a public warrant on you. The warrant can stay up after your heat has cooled.
+  It's legal to visit the bar and read the ledger. Finishing a job for Rook raises heat for everyone in the crew who was on it. A delivery draws less attention than a convoy bounty. Recent sales and jobs add up. Customs can get a tip about the deal or put a public warrant on you. The warrant can stay up after your heat has cooled.
 
-  While your heat is high and you have a Customs warrant, the drop pays 5 TC per smuggling crate instead of 3. Sign a job with Rook under those conditions and he adds 10% to your share of the final payment, plus 1 TC at tier 3, 2 TC at tier 4 or 3 TC at tier 5. Each signer qualifies separately.
+  While your heat is high and you have a Customs warrant, the drop pays 5 TC per smuggling crate instead of 3. If you're in that position when a job with Rook is signed, he adds 10% to your share of the final payment, plus 1 TC at tier 3, 2 TC at tier 4 or 3 TC at tier 5. Each crew member qualifies separately.
 
   A quiet theft can draw less heat. Witnesses, top-tier hits and attacks on a marked freighter draw more. A client who identifies you can cut your standing by 25 points per tier. Walking away after a crime leaves its heat on your record.
 

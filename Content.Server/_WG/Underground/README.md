@@ -22,21 +22,23 @@ WGContractSystem.BlackwireSettlement posts a Bench response with 15% base pay. J
 
 ## Alternate drops
 
-WGContractSystem.DeadDrops rotates recovery, supply, freight and Blackwire handoffs across open cargo ports. Each job keeps one chute. Central, hidden markets, blockaded ports and exempt grids are excluded when choosing. Signers see the alternative in their briefing. Token holders examine the token in hand and use the chute's cash-out verb. The Grail still accepts deliveries.
+WGContractSystem.DeadDrops rotates recovery, supply, freight and Blackwire handoffs across open cargo ports. Each job keeps one chute. Central, hidden markets, blockaded ports and exempt grids are excluded when choosing. Everyone on the job sees the alternative in their briefing. Token holders examine the token in hand and use the chute's cash-out verb. The Grail still accepts deliveries.
 
 ## Private contracts
 
 Rook has 22 templates. The seven circulating offers draw from 20 templates, including two distinct starter jobs where available and at most one premium bounty. The second vault order is a follow-up. Dead letter is an Inner Circle commission. At 3500 standing Rook also passes on the coordinates of an available freight run. At 250 standing Rook can reserve a spare job for 15 minutes, once per half hour.
 
-- Rook uses the shared contract standing table, including rank pay, streaks and deposit waivers. New signers can take tiers 1 and 2. Tiers 3 to 5 open at 250, 750 and 1750. Public referrals cannot buy Rook standing. Each signer waits 20 minutes to repeat a template after completion, failure or abandonment. A voided job costs no standing, deposit or cooldown.
-- WGContractSystem.Underground handles signatures, settlement and the fence. Each template sets the heat added per signer. Top-tier hits can trigger a warrant on their own. Signers have one private slot each, separate from the public crew limit. The ledger offers a crew invitation until departure, progress or three minutes after acceptance. The lead receives any prize and 3-4, 5-6, 7-10, 11-14 or 18-22 TC by tier. Chute payments count against the fee and still feed the Reaver campaign.
-- Short shipment also takes storage crates sealed when a routed NPC hauler loads them. Opening the crate or changing its contents breaks the seal. A signer pulls the crate to the fence or assigned drop and uses the chute. Rook pays through the contract with no separate advance for storage crates.
-- Each sealed NPC crate sold at the fence adds 75,000 heat immediately, including sales outside a contract. Settlement deducts only the heat already charged to that signer on that job. Base heat by tier runs from 60-90k, 100-200k, 180-280k, 300-450k and 550-600k.
-- On tiers 3 through 5, each signer who is already hot with a live Customs warrant when signing earns 10% extra on their final cash share and 1, 2 or 3 personal TC respectively. Advances and deposits earn no bonus. The warrant is based on the share earned, including the bonus.
+- Rook uses the shared contract standing table, including rank pay, streaks and deposit waivers. A new signer can take tiers 1 and 2. Tiers 3 to 5 open at 250, 750 and 1750. Only the signer needs the rank. Public referrals cannot buy Rook standing. Everyone on a job waits 20 minutes to repeat a template after completion, failure or abandonment. A voided job costs no standing, deposit or cooldown.
+- WGContractSystem.Underground handles signatures, settlement and the fence. One signature takes the job for the crew. `PrivateCrew` fixes who is on it (`WGContract.Signatures`) at signing: `PaidCrew`, as on ordinary contracts, less crewmates with another employer, those already on a job of Rook's and those disconnected. The offer names them and says that all of them take the heat, and each is told in chat. Someone who joins the crew later is not on the job.
+- `DropLeavers` takes a crewmate who leaves the crew off the job, without pay, standing or heat, unless `ObserveCrime`, the fence or a freighter's hit record has marked them in `Involved`. A finished job pays and heats everyone still on it. An abandoned or failed one pays nobody, so `ChargeUnfinished` heats only the lead and those marked. Together these keep heat off a player who took no part and had no pay from it.
+- Each template sets the heat added per crew member. Top-tier hits can trigger a warrant on their own. Each player has one private slot, separate from the public crew limit. The lead receives any prize and 3-4, 5-6, 7-10, 11-14 or 18-22 TC by tier. Chute payments count against the fee and still feed the Reaver campaign.
+- Short shipment also takes storage crates sealed when a routed NPC hauler loads them. Opening the crate or changing its contents breaks the seal. Someone on the job pulls the crate to the fence or assigned drop and uses the chute. Rook pays through the contract with no separate advance for storage crates.
+- Each sealed NPC crate sold at the fence adds 75,000 heat immediately, including sales outside a contract. Settlement deducts only the heat already charged to that player on that job. Base heat by tier runs from 60-90k, 100-200k, 180-280k, 300-450k and 550-600k.
+- On tiers 3 through 5, each crew member who is already hot with a live Customs warrant when the job is signed earns 10% extra on their final cash share and 1, 2 or 3 personal TC respectively. Advances and deposits earn no bonus. The warrant is based on the share earned, including the bonus.
 - WGContractSystem.Contacts handles trader requests and personal reservations. WGHollowStandingCondition checks restricted listings at display and purchase. The night window inherits its catalogue from `VendingMachineSyndieContraband` (UndergroundVend). Listings costing 25 TC or more cycle in three groups every half hour, with two groups available at once. On map init, only this machine's listings gain standing requirements of 250, 750, 1750 and 3500 at base prices of 15, 25, 40 and 70 TC.
 - WGContractSystem.Opportunities checks handoffs to players at staffed ports and tracks individual crates on NPC runs. Under the counter and Second-hand goods use manifest parcels so players can source goods through trade or other RP. Under the counter and Private order require the full original doses in the pens and bricks. The contract system checks them again at delivery.
 
-WGContractSystem.Evidence checks witnesses and recorded ship hits. A quiet recovery, courier run or download against a named client incurs 25% less heat. Witnesses add 125,000, as do tier-five hits. Destroying a targeted freighter with combat credit adds 400,000. Identified work costs 25 standing per tier with the affected client. An absent signer keeps account heat even when there is no body for a warrant.
+WGContractSystem.Evidence checks witnesses and recorded ship hits. The lead's own crew are never witnesses. A quiet recovery, courier run or download against a named client incurs 25% less heat. Witnesses add 125,000, as do tier-five hits. Destroying a targeted freighter with combat credit adds 400,000. Identified work costs 25 standing per tier with the affected client. A crew member who is away keeps account heat even when there is no body for a warrant.
 
 Spare keys uses WGContractRecovery. Rook needs both marked MMC communications keys from the wreck. A responder can intercept either key and return it to Central. Ordinary radio keys do not count.
 
@@ -44,7 +46,7 @@ The Contracts app and ledger summary show personal heat, time to cool and live C
 
 WGContractSystem.Responses pairs Bench work with a live Rook job. The two sides use the same encounter, evidence or manifest. Winning closes the other assignment before settlement. Public offers and PDA tracking keep the criminal crew's identity private. Neither assignment permits attacking players outside the usual rules.
 
-Admins can use `contractlist` to inspect jobs and `contractpost WGContractHollowNoQuestions` to post a delivery. Check the action log for signers and payouts. Old Underground locks are cleared at login. Legacy role IDs remain available for saved data and have no slots or starting equipment.
+Admins can use `contractlist` to inspect jobs and `contractpost WGContractHollowNoQuestions` to post a delivery. Check the action log for who was on a job and for payouts. Old Underground locks are cleared at login. Legacy role IDs remain available for saved data and have no slots or starting equipment.
 
 <!-- WOLFGATE-GENERATED START -->
 <!-- Generated by python Tools/_WG/Ci/modules.py --write. Don't edit by hand. -->
@@ -63,6 +65,7 @@ Admins can use `contractlist` to inspect jobs and `contractpost WGContractHollow
 - [`Content.IntegrationTests/Tests/_WG/Underground/BlackwireTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Underground/BlackwireTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Underground/GrailShipAccessTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Underground/GrailShipAccessTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Underground/GrailShipPurchaseTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Underground/GrailShipPurchaseTest.cs)
+- [`Content.IntegrationTests/Tests/_WG/Underground/HollowCrewTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Underground/HollowCrewTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Underground/HollowTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Underground/HollowTest.cs)
 
 ### Prototypes

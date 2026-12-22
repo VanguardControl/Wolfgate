@@ -1,5 +1,5 @@
 ent-WGContractBoardHollow = Rook's ledger
-    .desc = Vagrants sign here for work. Open the ledger to join a crewmate before departure.
+    .desc = Vagrants sign here for work. One signature takes the job for the whole crew.
 ent-WGHollowVendor = night window
     .desc = Takes telecrystals. Stock costing 25 TC or more rotates every 30 minutes. Anyone can spend the balance you leave behind.
 ent-WGHollowCase = Rook's travelling case
@@ -24,7 +24,7 @@ wg-hollow-fixer-hello = Have a seat.
 wg-hollow-fixer-bye = Shut the door behind you.
 wg-hollow-ledger = I've got a few jobs in the ledger. Pick one and sign for it.
 wg-hollow-crew = Can I bring my crew?
-wg-hollow-terms = If they want a cut, they sign here too. Whoever signs first gets the crystals.
+wg-hollow-terms = You sign, they're all in. They get a cut and they get the heat. The crystals go to whoever signed.
 wg-hollow-contact = Check the Underground tab in Market for the drop. Your standing with Rook is { $points }.
 wg-hollow-order = Buy a travelling case (12 TC, requires 750 standing).
 wg-hollow-order-reply = Let me see the crystals.

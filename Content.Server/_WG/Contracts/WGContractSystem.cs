@@ -373,12 +373,13 @@ public sealed partial class WGContractSystem : EntitySystem
         // A start that rolls another world must not leave the offer pointing there when it fails.
         var offerGround = contract.PlanetGround;
         var offerWorld = contract.PlanetWorld;
+        // Read before it is live, when it would count as a job each crewmate already has.
+        var privateCrew = PrivateJob(contract) ? PrivateCrew(holder, PaidCrew(holder)) : null;
         contract.Status = WGContractStatus.Active;
         contract.User = holder.User;
         contract.Character = holder.Character;
         contract.Company = CompOrNull<CompanyComponent>(mob)?.CompanyName.Id;
-        if (PrivateJob(contract))
-            contract.Signatures = new HashSet<WGContractHolder> { holder };
+        contract.Signatures = privateCrew?.ToHashSet();
         contract.Accepted = now;
         contract.StartBoard = board;
         contract.Deadline = now + contract.Duration;
@@ -428,11 +429,15 @@ public sealed partial class WGContractSystem : EntitySystem
             return Loc.GetString("wg-contract-error-start");
         }
 
-        if (contract.Signatures != null)
-            RecordWantedSigner(contract, holder, mob);
         StartDepth(contract);
         if (contract.Signatures != null)
         {
+            TellPrivateCrew(contract, holder);
+            foreach (var member in contract.Signatures)
+            {
+                if (MobOf(member) is { } body)
+                    RecordWantedSigner(contract, member, body);
+            }
             if (Objective(contract) is WGContractRecovery or WGContractFence or WGContractSupply)
                 contract.DeadDrop = PickDeadDrop();
             PostResponse(contract);
@@ -622,6 +627,7 @@ public sealed partial class WGContractSystem : EntitySystem
     {
         if (contract.Signatures != null && status != WGContractStatus.Void)
             ObserveCrime(contract);
+        DropLeavers(contract);
         contract.Status = status;
         CloseContest(contract);
         if (contract.Signatures != null && (status is WGContractStatus.Abandoned or WGContractStatus.Failed
@@ -710,14 +716,11 @@ public sealed partial class WGContractSystem : EntitySystem
             if (contract.Status != WGContractStatus.Active)
                 continue;
 
-            if (contract.Signatures != null && !contract.RecruitmentClosed && !RecruitmentOpen(contract))
-            {
-                contract.RecruitmentClosed = true;
-                _dirty = true;
-            }
-
             if (contract.Signatures != null)
+            {
                 ObserveCrime(contract);
+                DropLeavers(contract);
+            }
             CheckDepth(contract);
             if (contract.StageDone)
                 NextStage(contract);

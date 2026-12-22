@@ -11,11 +11,16 @@ wg-hollow-intro-brief = Could you bring my menus over to the Filthy Grail? I pai
 wg-hollow-vagrants = Only Vagrants can take this work.
 wg-hollow-in-person = Sign in person at Rook's ledger in the Filthy Grail.
 wg-hollow-busy = You already have a job with Rook.
-wg-hollow-sign = Join #{ $id } - { $title } (split pay, gain heat)
-wg-hollow-signed = You've signed on for "{ $title }". You'll get a share of the pay and take heat when the job is done.
-wg-hollow-risk-low = Low heat for each signer.
-wg-hollow-risk = Moderate heat for each signer.
-wg-hollow-risk-high = High heat. Recent work may put you over the warrant threshold.
+wg-hollow-crew-terms = { $count ->
+    [1] You'd be on this job alone.
+   *[other] Signing puts your whole crew on this job: { $names }. Everyone gets a share of the pay, the standing and the heat.
+} Anyone who joins the crew later isn't part of it.
+wg-hollow-crew-left-out = Not included: { $names }. Rook only takes Vagrants who are connected and have no other job with him.
+wg-hollow-crew-signed = { $lead } signed "{ $title }" with Rook for the whole crew. When it's done you get a share of the pay, standing with Rook and about { $heat } heat. If you want no part of it, leave the crew before you help with the job.
+wg-hollow-crew-dropped = You left the crew, so you're off "{ $title }". You get no pay, standing or heat from it.
+wg-hollow-risk-low = Low heat for everyone in your crew.
+wg-hollow-risk = Moderate heat for everyone in your crew.
+wg-hollow-risk-high = High heat for everyone in your crew. Recent work may put any of you over the warrant threshold.
 wg-hollow-prize = { $amount } TC + { $item } (lead only)
 wg-hollow-credits = { $amount } TC (lead only)
 wg-hollow-fence = Sell sealed crates from NPC haulers to the fence at the Filthy Grail ({ $done }/{ $count })
@@ -27,7 +32,7 @@ wg-hollow-fenced = { $wanted ->
    *[false] Selling stolen freight raised your heat.
 }
 wg-hollow-fence-warrant = Fenced stolen freight at { $place }.
-wg-hollow-wanted-rate = Sign while your heat is high and you have a Customs warrant to earn an extra 10% on your share of the final payment and { $tc } TC.
+wg-hollow-wanted-rate = Anyone in the crew whose heat is high and who has a Customs warrant when you sign earns an extra 10% on their share of the final payment and { $tc } TC.
 wg-hollow-wanted-signed = Rook marked you down for an extra 10% on your share and { $tc } TC when the job pays out.
 wg-hollow-heat = { $wanted ->
     [true] Customs has a warrant out for you.
@@ -79,7 +84,7 @@ wg-hollow-repeat = You can sign for this job again in { $minutes } min.
 wg-hollow-opportunity-gone = The job is no longer available.
 wg-hollow-unstaffed = nobody is left at the port to take delivery
 wg-hollow-shipment-gone = the last crate from that shipment is gone
-wg-hollow-handoff = Hand the parcel to a player at { $destination } who hasn't signed for the job.
+wg-hollow-handoff = Hand the parcel to a player at { $destination } who isn't on the job.
 wg-hollow-divert = Sell one sealed crate from { $ship } bound for { $port } at the Grail's fence.
 wg-hollow-job-counter = Under the counter
 wg-hollow-job-counter-brief = A clinic wants { $goods } off the books. Try the medics at Central and bring the order back in the manifest parcel.
@@ -95,20 +100,10 @@ wg-hollow-trusted = Trusted
 wg-hollow-operator = Operator
 wg-hollow-inner = Inner Circle
 wg-hollow-hull = { $ship } ? { $rank } ({ $points } standing)
-wg-hollow-lead = Sign as lead
-wg-hollow-lead-pay = Pay before others join
-wg-hollow-lead-help = Sign first, then have each eligible crewmate open this ledger and review your invitation. Sign-ups close after three minutes, when you leave the Grail or when work starts.
-wg-hollow-join = Join contract ({ $time })
-wg-hollow-review = Review
-wg-hollow-invite = Crew invite from { $lead } - { $title }
-wg-hollow-join-rank = You need { $points } standing with Rook. You have { $current }.
-wg-hollow-join-blocked = Cannot join { $lead }. { $reason }
-wg-hollow-join-closed = This job is no longer open to you.
-wg-hollow-estimate = Estimated share before fees and extras is { $share } thalers. Rook standing +{ $points }. Base heat { $heat } per signer.
-wg-hollow-roster = Signed by { $names }. { $open ->
-    [true] Recruitment closes on departure, first progress or after three minutes.
-   *[false] Recruitment closed.
-    }
+wg-hollow-lead = Sign for the crew
+wg-hollow-lead-help = Your signature covers your whole crew. All of you share the pay and the standing, and all of you take the heat.
+wg-hollow-estimate = Estimated share before fees and extras is { $share } thalers. Rook standing +{ $points }. Base heat { $heat } each.
+wg-hollow-roster = On this job: { $names }.
 wg-hollow-response-guard = Protect the convoy
 wg-hollow-response-guard-brief = Stay within 450 metres of the convoy for three minutes. Keep your distance from its guns.
 wg-hollow-response-protect = Keep the target alive
