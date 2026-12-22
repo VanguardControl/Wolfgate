@@ -4,11 +4,17 @@ RMC-14's xenomorphs (`7fca80389a`), ported onto the RMCCore module. Xenos are pl
 `RMCXeno*` prototypes: they belong to a hive, spend plasma on abilities, heal on weeds, rest, evolve through
 castes, build in resin and talk to their hive with the radio prefix (`;` or `:`), which only hive members and ghosts
 hear. They keep Wolfgate's `Xeno` NPC faction and night vision. The spawn menu lists them under Xenonids.
-No caste can operate ship helms or gunnery consoles. Queens no longer have the Gut action.
+Queens no longer have the Gut action.
 
-Hive construction, weed growth, planted eggs and deployable traps leave four tiles clear in every direction
-around each open cavern tile on both levels. SharedXenoWeedsSystem.BlocksCavernAccess checks the placement
-tile, including each tile of area effects. Opening a shaft leaves existing structures intact.
+No caste can use what people built. `WGXenoEquipment` on `CMXenoBase` lists what a xeno may use: the hive's own things with
+their windows (`hive`), and bodies, doors, vents, vehicle hatches (`handled`), lockers and seats (`furniture`) by hand only.
+Everything else is closed to clicks, verbs and windows, so a new machine needs no entry and a new hive structure does.
+Attacks, acid, pulling and climbing don't ask. `SharedInteractionSystem.WgMayUse` is the one check: ask it with `operate`
+before offering a body's machinery to someone, as a synthetic's chassis bay does.
+
+Hive construction, weed growth and planted eggs leave four tiles clear in every direction
+around each open cavern tile on both levels. A Sapper's deployed traps last ten seconds and can go there.
+SharedXenoWeedsSystem.BlocksCavernAccess checks the placement tile, including each tile of area effects. Opening a shaft leaves existing structures intact.
 
 Becoming a xeno: a ghost takes a burrowed larva from a hive with the Join Xeno action, and admins add larva with
 `xeno_larva <count>`. Admin-spawning any caste puts it in the default hive, which `WGXenoHiveBootstrapSystem` creates
@@ -20,6 +26,8 @@ Every player xeno is on the hive's team: `WGXenoAlignmentSystem` gives the mind 
 antagonist mind role a tick after it arrives, so it outlasts a ghost role's own roles (reports 1907, 1919). A xeno can't
 found a crew in Crew Setup (`WGRoundSetupSystem.Xenos`). Reflective resin bounces hitscan beams such as lasers at the
 same chance and spread as bullets (`RMCReflectSystem`, report 1895).
+Every xenonid ghost role shows `cm-xeno-rules`, which points to Conflict Rule 7 (`WGRuleConflictSevenXenonids`), linked from
+the Monolith ruleset.
 
 `WGXenoGooRewardSystem` banks 5u of black goo for every 10 active minutes as any xenonid, up to 150u per account
 per round. The character selected when first joining the hive receives the deposits. Death, disconnects and AFK
@@ -199,7 +207,8 @@ Adapted from RMC-14 [#10654](https://github.com/RMC-14/RMC-14/pull/10654) (Vermi
 MIT code, Copyright (c) 2023-2026 RMC-14. Blood Queen by Vermidia based on aleksh and .sigma_draconis, CC BY-SA 3.0. Wolfgate samples are original research loot.
 
 Off Aerumna: a xeno walks any grid that supports gravity even with it off, as with magboots (`WGXenoGripSystem`), but
-low pressure hurts it: after 5 seconds it takes any caste to critical in about 25 more (`WGXenoVacuumSystem`). An egg
+low pressure hurts it: after 5 seconds it takes any caste to critical in about 25 more (`WGXenoVacuumSystem`). One that
+falls between levels crawls at 30% speed until it is up again, with no stun (`WGXenoFallSystem`). An egg
 leaves the planet only in a stasis case (`EggStasis`). Printed at an autolathe and used on a dormant egg, the case keeps
 the egg asleep on a medium cell for about 20 minutes; when the cell fails the egg hatches 30 seconds later, and breaking
 the seal or the case hatches it at once. The Anomalous Lab pays for one delivered (`WGContractLabLiveEgg`).
@@ -638,6 +647,10 @@ MIT code, Copyright (c) 2023-2026 RMC-14. Defender crest by SabreML based on ale
 - [`Content.Shared/_WG/Xenonids/Energy/XenoEnergyComponent.cs`](../../../Content.Shared/_WG/Xenonids/Energy/XenoEnergyComponent.cs)
 - [`Content.Shared/_WG/Xenonids/Energy/XenoEnergyGainAttemptEvent.cs`](../../../Content.Shared/_WG/Xenonids/Energy/XenoEnergyGainAttemptEvent.cs)
 - [`Content.Shared/_WG/Xenonids/Energy/XenoEnergySystem.cs`](../../../Content.Shared/_WG/Xenonids/Energy/XenoEnergySystem.cs)
+- [`Content.Shared/_WG/Xenonids/Equipment/SharedInteractionSystem.Equipment.cs`](../../../Content.Shared/_WG/Xenonids/Equipment/SharedInteractionSystem.Equipment.cs)
+- [`Content.Shared/_WG/Xenonids/Equipment/WGEquipmentUseAttemptEvent.cs`](../../../Content.Shared/_WG/Xenonids/Equipment/WGEquipmentUseAttemptEvent.cs)
+- [`Content.Shared/_WG/Xenonids/Equipment/WGXenoEquipmentComponent.cs`](../../../Content.Shared/_WG/Xenonids/Equipment/WGXenoEquipmentComponent.cs)
+- [`Content.Shared/_WG/Xenonids/Equipment/WGXenoEquipmentSystem.cs`](../../../Content.Shared/_WG/Xenonids/Equipment/WGXenoEquipmentSystem.cs)
 - [`Content.Shared/_WG/Xenonids/Eviscerate/XenoEviscerateActionEvent.cs`](../../../Content.Shared/_WG/Xenonids/Eviscerate/XenoEviscerateActionEvent.cs)
 - [`Content.Shared/_WG/Xenonids/Eviscerate/XenoEviscerateComponent.cs`](../../../Content.Shared/_WG/Xenonids/Eviscerate/XenoEviscerateComponent.cs)
 - [`Content.Shared/_WG/Xenonids/Eviscerate/XenoEviscerateDoAfterEvent.cs`](../../../Content.Shared/_WG/Xenonids/Eviscerate/XenoEviscerateDoAfterEvent.cs)
@@ -669,6 +682,8 @@ MIT code, Copyright (c) 2023-2026 RMC-14. Defender crest by SabreML based on ale
 - [`Content.Shared/_WG/Xenonids/Eye/QueenEyeComponent.cs`](../../../Content.Shared/_WG/Xenonids/Eye/QueenEyeComponent.cs)
 - [`Content.Shared/_WG/Xenonids/Eye/QueenEyeSystem.cs`](../../../Content.Shared/_WG/Xenonids/Eye/QueenEyeSystem.cs)
 - [`Content.Shared/_WG/Xenonids/Eye/QueenEyeVisionComponent.cs`](../../../Content.Shared/_WG/Xenonids/Eye/QueenEyeVisionComponent.cs)
+- [`Content.Shared/_WG/Xenonids/Falls/WGXenoFallSlowComponent.cs`](../../../Content.Shared/_WG/Xenonids/Falls/WGXenoFallSlowComponent.cs)
+- [`Content.Shared/_WG/Xenonids/Falls/WGXenoFallSystem.cs`](../../../Content.Shared/_WG/Xenonids/Falls/WGXenoFallSystem.cs)
 - [`Content.Shared/_WG/Xenonids/FightOrFlight/XenoFightOrFlightActionEvent.cs`](../../../Content.Shared/_WG/Xenonids/FightOrFlight/XenoFightOrFlightActionEvent.cs)
 - [`Content.Shared/_WG/Xenonids/FightOrFlight/XenoFightOrFlightComponent.cs`](../../../Content.Shared/_WG/Xenonids/FightOrFlight/XenoFightOrFlightComponent.cs)
 - [`Content.Shared/_WG/Xenonids/FightOrFlight/XenoFightOrFlightSystem.cs`](../../../Content.Shared/_WG/Xenonids/FightOrFlight/XenoFightOrFlightSystem.cs)
@@ -1294,7 +1309,9 @@ MIT code, Copyright (c) 2023-2026 RMC-14. Defender crest by SabreML based on ale
 - [`Content.IntegrationTests/Tests/_WG/Xenonids/XenoDevourTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Xenonids/XenoDevourTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Xenonids/XenoDoorwayTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Xenonids/XenoDoorwayTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Xenonids/XenoEggCultivationTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Xenonids/XenoEggCultivationTest.cs)
+- [`Content.IntegrationTests/Tests/_WG/Xenonids/XenoEquipmentTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Xenonids/XenoEquipmentTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Xenonids/XenoEvolutionTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Xenonids/XenoEvolutionTest.cs)
+- [`Content.IntegrationTests/Tests/_WG/Xenonids/XenoFallTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Xenonids/XenoFallTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Xenonids/XenoFirePatTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Xenonids/XenoFirePatTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Xenonids/XenoFireTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Xenonids/XenoFireTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Xenonids/XenoFruitPlanterGoneTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Xenonids/XenoFruitPlanterGoneTest.cs)
@@ -1325,6 +1342,7 @@ MIT code, Copyright (c) 2023-2026 RMC-14. Defender crest by SabreML based on ale
 - [`Content.IntegrationTests/Tests/_WG/Xenonids/XenoRosterTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Xenonids/XenoRosterTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Xenonids/XenoSensorTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Xenonids/XenoSensorTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Xenonids/XenoSpriteHideTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Xenonids/XenoSpriteHideTest.cs)
+- [`Content.IntegrationTests/Tests/_WG/Xenonids/XenoStructureOwnerTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Xenonids/XenoStructureOwnerTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Xenonids/XenoTunnelTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Xenonids/XenoTunnelTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Xenonids/XenoWeedsPutAwayTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Xenonids/XenoWeedsPutAwayTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Xenonids/XenoWeedsTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Xenonids/XenoWeedsTest.cs)
@@ -1444,6 +1462,7 @@ MIT code, Copyright (c) 2023-2026 RMC-14. Defender crest by SabreML based on ale
 - [`Resources/Prototypes/_WG/Xenonids/Entities/Structures/Xeno/xeno_weeds.yml`](../../../Resources/Prototypes/_WG/Xenonids/Entities/Structures/Xeno/xeno_weeds.yml)
 - [`Resources/Prototypes/_WG/Xenonids/GhostRoleRaffles/xeno_settings.yml`](../../../Resources/Prototypes/_WG/Xenonids/GhostRoleRaffles/xeno_settings.yml)
 - [`Resources/Prototypes/_WG/Xenonids/Guidebook/guides.yml`](../../../Resources/Prototypes/_WG/Xenonids/Guidebook/guides.yml)
+- [`Resources/Prototypes/_WG/Xenonids/Guidebook/rules.yml`](../../../Resources/Prototypes/_WG/Xenonids/Guidebook/rules.yml)
 - [`Resources/Prototypes/_WG/Xenonids/NPC/parasite.yml`](../../../Resources/Prototypes/_WG/Xenonids/NPC/parasite.yml)
 - [`Resources/Prototypes/_WG/Xenonids/Roles/Jobs/JobIcons/xeno_job_icons.yml`](../../../Resources/Prototypes/_WG/Xenonids/Roles/Jobs/JobIcons/xeno_job_icons.yml)
 - [`Resources/Prototypes/_WG/Xenonids/Roles/Xeno/boiler.yml`](../../../Resources/Prototypes/_WG/Xenonids/Roles/Xeno/boiler.yml)
@@ -1832,6 +1851,7 @@ MIT code, Copyright (c) 2023-2026 RMC-14. Defender crest by SabreML based on ale
 
 ### Guidebook
 
+- [`Resources/ServerInfo/_WG/Xenonids/Guidebook/Rules/Conflict/Seven_Xenonids.md`](../../../Resources/ServerInfo/_WG/Xenonids/Guidebook/Rules/Conflict/Seven_Xenonids.md)
 - [`Resources/ServerInfo/_WG/Xenonids/Guides/RMCGuideDesignerHivelord.md`](../../../Resources/ServerInfo/_WG/Xenonids/Guides/RMCGuideDesignerHivelord.md)
 - [`Resources/ServerInfo/_WG/Xenonids/Guides/RMCGuideHiveStructures.md`](../../../Resources/ServerInfo/_WG/Xenonids/Guides/RMCGuideHiveStructures.md)
 - [`Resources/ServerInfo/_WG/Xenonids/Guides/RMCGuideResinHoles.md`](../../../Resources/ServerInfo/_WG/Xenonids/Guides/RMCGuideResinHoles.md)
@@ -1890,16 +1910,22 @@ MIT code, Copyright (c) 2023-2026 RMC-14. Defender crest by SabreML based on ale
 - [`Content.Server/NPC/Systems/NPCUtilitySystem.cs`](../../NPC/Systems/NPCUtilitySystem.cs)
   - AI facehuggers pick hosts they can still infect
   - wild xenos leave nested hosts alone
-- [`Content.Server/Shuttles/Systems/ThrusterSystem.cs`](../../Shuttles/Systems/ThrusterSystem.cs): a xeno has complex interaction for its hive, not for a ship's controls
 - [`Content.Server/Weapons/Melee/MeleeWeaponSystem.cs`](../../Weapons/Melee/MeleeWeaponSystem.cs): a xeno's own fail chance and the held item's malus don't stack
 - [`Content.Shared/_CE/ZLevels/Core/EntitySystems/CESharedZLevelsSystem.Update.cs`](../../../Content.Shared/_CE/ZLevels/Core/EntitySystems/CESharedZLevelsSystem.Update.cs): preserve airborne leaps until the leap system lands them
+- [`Content.Shared/_EinsteinEngines/Silicon/DeadStartupButton/SharedDeadStartupButtonSystem.cs`](../../../Content.Shared/_EinsteinEngines/Silicon/DeadStartupButton/SharedDeadStartupButtonSystem.cs): xenonids can't switch a machine back on
 - [`Content.Shared/Doors/Systems/SharedDoorSystem.Bolts.cs`](../../../Content.Shared/Doors/Systems/SharedDoorSystem.Bolts.cs): resin doors are airlocks without bolts; no error spam
+- [`Content.Shared/DragDrop/SharedDragDropSystem.cs`](../../../Content.Shared/DragDrop/SharedDragDropSystem.cs): xenonids can't put a body in what people built, but can climb onto it
 - [`Content.Shared/Eye/VisibilityFlags.cs`](../../../Content.Shared/Eye/VisibilityFlags.cs): things only xenos see
-- [`Content.Shared/Interaction/SharedInteractionSystem.cs`](../../../Content.Shared/Interaction/SharedInteractionSystem.cs): devoured mobs and devouring xenos override combat-mode interaction
+- [`Content.Shared/Interaction/SharedInteractionSystem.cs`](../../../Content.Shared/Interaction/SharedInteractionSystem.cs)
+  - devoured mobs and devouring xenos override combat-mode interaction
+  - xenonids can't use what people built
+  - xenonids can't use what people built, but may use what they hold beside it, such as to plant an egg
+  - what a xenonid holds may act on a machine, but the machine doesn't take it, as a disposal unit would
 - [`Content.Shared/Inventory/VirtualItem/SharedVirtualItemSystem.cs`](../../../Content.Shared/Inventory/VirtualItem/SharedVirtualItemSystem.cs): the held entity may take over the click (devouring a pulled victim, nesting)
 - [`Content.Shared/Movement/Systems/SharedMobCollisionSystem.cs`](../../../Content.Shared/Movement/Systems/SharedMobCollisionSystem.cs)
   - RMC passes the pushing mob
   - the mob pushing into this one
+- [`Content.Shared/Verbs/SharedVerbSystem.cs`](../../../Content.Shared/Verbs/SharedVerbSystem.cs): xenonids can't use what people built; some verbs never look at canInteract
 - [`Content.Shared/Weapons/Melee/MeleeWeaponComponent.cs`](../../../Content.Shared/Weapons/Melee/MeleeWeaponComponent.cs): xeno wide swing; the wide-swing key does a heavy attack with this weapon
 - [`Content.Shared/Weapons/Melee/SharedMeleeWeaponSystem.cs`](../../../Content.Shared/Weapons/Melee/SharedMeleeWeaponSystem.cs)
   - a hive's wide swings spare wild xenos
@@ -1916,6 +1942,7 @@ MIT code, Copyright (c) 2023-2026 RMC-14. Defender crest by SabreML based on ale
   - outpost walls can't be clawed down
 - [`Resources/Prototypes/_Mono/Entities/Structures/windows.yml`](../../../Resources/Prototypes/_Mono/Entities/Structures/windows.yml): outpost windows are not meant to fall to claws; a hundred hits
 - [`Resources/Prototypes/_Mono/Guidebook/creatures.yml`](../../../Resources/Prototypes/_Mono/Guidebook/creatures.yml): guidebook
+- [`Resources/Prototypes/_Mono/Guidebook/rules.yml`](../../../Resources/Prototypes/_Mono/Guidebook/rules.yml)
 - [`Resources/Prototypes/Entities/Clothing/Head/base_clothinghead.yml`](../../../Resources/Prototypes/Entities/Clothing/Head/base_clothinghead.yml): a sealed helmet keeps two parasites off before the next tears it away
 - [`Resources/Prototypes/Entities/Mobs/NPCs/animals.yml`](../../../Resources/Prototypes/Entities/Mobs/NPCs/animals.yml): RMC monkeys are hosts for facehuggers, can be nested and devoured
 - [`Resources/Prototypes/Entities/Mobs/NPCs/simplemob.yml`](../../../Resources/Prototypes/Entities/Mobs/NPCs/simplemob.yml): a facehugger's hug knocks a monkey out

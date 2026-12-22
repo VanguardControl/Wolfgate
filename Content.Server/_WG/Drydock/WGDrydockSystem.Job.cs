@@ -2,8 +2,10 @@ using System.Diagnostics.CodeAnalysis;
 using System.Linq;
 using System.Numerics;
 using Content.Server.Audio;
+using Content.Server._WG.BankLedger;
 using Content.Server.Power.Components;
 using Content.Server.Radio.EntitySystems;
+using Content.Shared._WG.BankLedger;
 using Content.Shared._WG.Drydock;
 using Content.Shared.Popups;
 using Content.Shared.Radio.Components;
@@ -210,6 +212,10 @@ public sealed partial class WGDrydockSystem
 
             slot.Item = null;
             changed = true;
+
+            // Lifting a hull's last tile deletes it, with items such as its cables perhaps still queued. The job ends after this.
+            if (TerminatingOrDeleted(job.Ship))
+                return true;
         }
 
         // An item out of reach for too long is skipped, along with every item no crane can reach.
@@ -784,8 +790,11 @@ public sealed partial class WGDrydockSystem
     /// <summary>Banks a refund to the job's payer, if the payer still exists.</summary>
     private void Refund(WGDrydockJobComponent job, int amount)
     {
-        if (amount > 0 && job.Payer is { } payer && !TerminatingOrDeleted(payer))
-            _bank.TryBankDeposit(payer, amount, false);
+        if (amount <= 0 || job.Payer is not { } payer || TerminatingOrDeleted(payer))
+            return;
+
+        using var ledgerReason = EntityManager.System<WGBankLedgerSystem>().Reason(WGBankLedgerKind.Refund, Loc.GetString("wg-bank-ledger-note-drydock"));
+        _bank.TryBankDeposit(payer, amount, false);
     }
 
     /// <summary>
@@ -799,6 +808,9 @@ public sealed partial class WGDrydockSystem
             EndBreak(console, comp, job, end);
         else if (end == JobEnd.Finished)
         {
+            if (job.Refits.Count == 0)
+                ReturnShares(job.Ship);
+
             Notify(console, comp, job, job.Skipped == 0
                 ? Loc.GetString("drydock-console-finished", ("ship", Name(job.Ship)))
                 : job.PaidInMaterials
