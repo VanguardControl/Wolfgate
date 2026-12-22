@@ -17,6 +17,8 @@ using Content.Shared.Silicons.Borgs.Components;
 using Content.Shared.Silicons.StationAi;
 using Robust.Shared.EntitySerialization.Systems;
 using Robust.Shared.GameObjects;
+using Robust.Shared.Map;
+using Robust.Shared.Maths;
 using Robust.Shared.Prototypes;
 
 namespace Content.IntegrationTests.Tests._WG.Cyborgs;
@@ -108,9 +110,13 @@ public sealed class WGAiShipCyborgTest
         EntityUid borg = default;
         await server.WaitPost(() =>
         {
-            var core = entMan.SpawnAttachedTo(coreProto, map.GridCoords);
+            // Side by side: in one spot they would push each other off the grid, and out of the AI's reach.
+            for (var x = 1; x < 4; x++)
+                entMan.System<SharedMapSystem>().SetTile(map.Grid.Owner, map.Grid.Comp, new Vector2i(x, 0), map.Tile.Tile);
+
+            var core = entMan.SpawnAttachedTo(coreProto, new EntityCoordinates(map.Grid, 0.5f, 0.5f));
             Assert.That(entMan.System<SharedStationAiSystem>().TryGetHeld(new Entity<StationAiCoreComponent?>(core, null), out brain), "The core spawned empty.");
-            borg = entMan.SpawnAttachedTo(cyborgProto, map.GridCoords);
+            borg = entMan.SpawnAttachedTo(cyborgProto, new EntityCoordinates(map.Grid, 2.5f, 0.5f));
         });
         await pair.RunSeconds(5);
 
