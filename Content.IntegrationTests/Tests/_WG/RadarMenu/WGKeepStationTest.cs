@@ -11,6 +11,7 @@ using Content.Shared.Shuttles.Systems;
 using Robust.Shared.GameObjects;
 using Robust.Shared.Map;
 using Robust.Shared.Map.Components;
+using Robust.Shared.Maths;
 
 namespace Content.IntegrationTests.Tests._WG.RadarMenu;
 

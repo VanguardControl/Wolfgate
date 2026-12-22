@@ -44,7 +44,7 @@ public sealed class WGEvidenceConsoleTest
             Assert.That(evidence.HandIn(console, other), Is.Zero, "Two judges were paid for one crate.");
             Assert.That(em.EntityExists(gun), Is.True);
             foreach (var id in console.Comp.Crates)
-                Assert.That(server.ProtoMan.HasIndex<EntityPrototype>(id), id);
+                Assert.That(server.ProtoMan.HasIndex<EntityPrototype>(id), id.Id);
         });
 
         await pair.CleanReturnAsync();
