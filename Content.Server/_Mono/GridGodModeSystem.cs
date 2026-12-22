@@ -20,6 +20,17 @@ public sealed partial class GridGodModeSystem : EntitySystem
     [Dependency] private GodmodeSystem _godmode = default!;
     [Dependency] private SharedMindSystem _mind = default!;
 
+    // WOLFGATE START: Central's cobwebs and wooden barricades can be cleared away
+    private static readonly HashSet<string> WgBreakable = new()
+    {
+        "Cobweb1",
+        "Cobweb2",
+        "Barricade",
+        "BarricadeBlock",
+        "BarricadeDirectional",
+    };
+    // WOLFGATE END
+
     public override void Initialize()
     {
         base.Initialize();
@@ -71,6 +82,9 @@ public sealed partial class GridGodModeSystem : EntitySystem
     {
         // Don't apply GodMode to organic entities, ghosts, npcs, or kudzu
         if (IsOrganic(entityUid) || HasComp<GhostComponent>(entityUid) || HasComp<KudzuComponent>(entityUid))
+            return;
+
+        if (Prototype(entityUid) is { } proto && WgBreakable.Contains(proto.ID)) // WOLFGATE: see WgBreakable
             return;
 
         ApplyGodMode(gridUid, entityUid, component);
