@@ -285,8 +285,12 @@ A ship bought with a voucher breaks for `voucherShare` (40%) of what its voucher
 than its usual share, whoever breaks it (`WGDrydockSystem.VoucherShips.cs`). A voucher good for several ships counts a
 share of its cost for each, the cheapest printed voucher for the ship counts, and a ship no lathe prints a voucher for
 pays nothing. The share stays under half, because a faction can move plastitanium into its stock by buying and reselling
-it at a loss of half its value. Pieces cut off a voucher ship pay nothing (`WGVoucherPieceComponent`). A mobile drydock pays
-in materials from the parts themselves and has no such rule.
+it at a loss of half its value. A mobile drydock pays in materials from the parts themselves and has no such rule.
+
+A ship that breaks up has one payout between its hull and its pieces, divided by their tiles at each split
+(`WGChopShareComponent`, `WGDrydockSystem.ChopShares.cs`). Tiles shot off a hull don't lower its pay, and a piece that is
+destroyed or joined back on gives its share back to the hull. Pieces of a voucher ship, and of a hull a chop shop has
+started on, get none of it, and the hull keeps it all.
 
 A console that charges materials also shows a credit estimate for the same repair ("Repair estimate") and for each
 refit's next tier ("Refit estimate"), as a reference (#1291). The figure is what Anvilhold would charge, but the UI doesn't
@@ -303,6 +307,7 @@ keeps each ship's quote for 10 s while its damage stays the same. With no Anvilh
 
 - [`Content.Server/_WG/Drydock/WGBluespaceEventGridComponent.cs`](WGBluespaceEventGridComponent.cs)
 - [`Content.Server/_WG/Drydock/WGBreakableEventGridsComponent.cs`](WGBreakableEventGridsComponent.cs)
+- [`Content.Server/_WG/Drydock/WGChopShareComponent.cs`](WGChopShareComponent.cs)
 - [`Content.Server/_WG/Drydock/WGDrydockBerth.cs`](WGDrydockBerth.cs)
 - [`Content.Server/_WG/Drydock/WGDrydockBookingComponent.cs`](WGDrydockBookingComponent.cs)
 - [`Content.Server/_WG/Drydock/WGDrydockChopShopComponent.cs`](WGDrydockChopShopComponent.cs)
@@ -314,6 +319,7 @@ keeps each ship's quote for 10 s while its damage stays the same. With no Anvilh
 - [`Content.Server/_WG/Drydock/WGDrydockSystem.Blockers.cs`](WGDrydockSystem.Blockers.cs)
 - [`Content.Server/_WG/Drydock/WGDrydockSystem.Booking.cs`](WGDrydockSystem.Booking.cs)
 - [`Content.Server/_WG/Drydock/WGDrydockSystem.Break.cs`](WGDrydockSystem.Break.cs)
+- [`Content.Server/_WG/Drydock/WGDrydockSystem.ChopShares.cs`](WGDrydockSystem.ChopShares.cs)
 - [`Content.Server/_WG/Drydock/WGDrydockSystem.ChopShop.cs`](WGDrydockSystem.ChopShop.cs)
 - [`Content.Server/_WG/Drydock/WGDrydockSystem.Construction.cs`](WGDrydockSystem.Construction.cs)
 - [`Content.Server/_WG/Drydock/WGDrydockSystem.cs`](WGDrydockSystem.cs)
@@ -342,7 +348,6 @@ keeps each ship's quote for 10 s while its damage stays the same. With no Anvilh
 - [`Content.Server/_WG/Drydock/WGShipRefitSystem.cs`](WGShipRefitSystem.cs)
 - [`Content.Server/_WG/Drydock/WGShipVisitedComponent.cs`](WGShipVisitedComponent.cs)
 - [`Content.Server/_WG/Drydock/WGVisitorDocksComponent.cs`](WGVisitorDocksComponent.cs)
-- [`Content.Server/_WG/Drydock/WGVoucherPieceComponent.cs`](WGVoucherPieceComponent.cs)
 
 ### Shared
 

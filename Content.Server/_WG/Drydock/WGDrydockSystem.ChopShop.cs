@@ -32,8 +32,8 @@ public sealed partial class WGDrydockSystem
     /// </summary>
     public int ChopValue(EntityUid ship)
     {
-        if (ShipDesign(ship) is { } id && _prototype.TryIndex(id, out var proto) && proto.Price > 0)
-            return _shipServices.ResaleValue(ship, proto.Price);
+        if (ListPrice(ship) is { } price)
+            return _shipServices.ResaleValue(ship, price);
 
         var appraisal = (int) Math.Min(_pricing.AppraiseGrid(ship, uid => Transform(uid).ParentUid != ship || Transform(uid).Anchored), int.MaxValue);
         return _shipServices.ResaleValue(ship, appraisal);
@@ -50,13 +50,20 @@ public sealed partial class WGDrydockSystem
             : null;
     }
 
-    /// <summary>What a chop shop pays for all of a ship: a share of its value, or of what its voucher cost to print.</summary>
+    /// <summary>What a shipyard lists a ship at, or null for a grid it lists no price for.</summary>
+    private int? ListPrice(EntityUid ship)
+    {
+        return ShipDesign(ship) is { } id && _prototype.TryIndex(id, out var proto) && proto.Price > 0 ? proto.Price : null;
+    }
+
+    /// <summary>
+    /// What a chop shop pays for all of a grid: a share of its value, or of what its voucher cost to print. A ship that broke
+    /// up, and each piece of it, gets its part of what the whole ship would have.
+    /// </summary>
     private int ChopTotal(WGDrydockChopShopComponent chop, EntityUid ship)
     {
-        if (HasComp<WGVoucherPieceComponent>(ship))
-            return 0;
-
-        var share = (int) (ChopValue(ship) * (double) chop.ValueShare);
+        var part = CompOrNull<WGChopShareComponent>(ship);
+        var share = (int) ((part?.Value ?? ChopValue(ship)) * (double) chop.ValueShare * (part?.Share ?? 1.0));
         if (CompOrNull<ShuttleDeedComponent>(ship)?.PurchasedWithVoucher != true)
             return share;
 

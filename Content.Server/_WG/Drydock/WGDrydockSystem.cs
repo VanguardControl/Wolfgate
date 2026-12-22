@@ -106,7 +106,7 @@ public sealed partial class WGDrydockSystem : EntitySystem
         InitializeTerminal();
         InitializeModules();
         InitializeRecord();
-        InitializeVoucherShips();
+        InitializeChopShares();
     }
 
     /// <summary>

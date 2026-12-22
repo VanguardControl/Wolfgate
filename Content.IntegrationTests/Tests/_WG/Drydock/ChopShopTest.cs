@@ -1,11 +1,14 @@
+using System.Collections.Generic;
 using System.Linq;
 using System.Numerics;
 using Content.IntegrationTests.Pair;
 using Content.Server._NF.Bank;
 using Content.Server._NF.Shipyard.Components;
+using Content.Server._NF.Station.Components;
 using Content.Server._WG.Administration.Systems;
 using Content.Server._WG.Drydock;
 using Content.Server._WG.Encounters.Components;
+using Content.Server.Station.Systems;
 using Content.Shared._NF.Shipyard.Components;
 using Content.Shared._NF.Shipyard.Prototypes;
 using Content.Shared.Station.Components;
@@ -17,6 +20,7 @@ using Content.Shared.Materials;
 using Content.Shared.Research.Prototypes;
 using Content.Shared.Stacks;
 using Robust.Server.Physics;
+using Robust.Shared;
 using Robust.Shared.EntitySerialization.Systems;
 using Robust.Shared.GameObjects;
 using Robust.Shared.Localization;
@@ -351,9 +355,80 @@ public sealed class ChopShopTest
             var piece = DrydockTest.CreateShip(pair, map.MapId, new Vector2(-100f, 0f));
             var split = new GridSplitEvent(new[] { piece }, ship);
             em.EventBus.RaiseLocalEvent(ship, ref split);
-            Assert.That(em.HasComponent<WGVoucherPieceComponent>(piece), Is.True);
             Assert.That(drydock.ChopPayout(chop, piece), Is.Zero, "Cutting up a voucher ship earned more.");
+            Assert.That(drydock.ChopPayout(chop, ship), Is.EqualTo((int) (materials * 0.4)).Within(1), "The hull keeps the whole payout.");
             em.DeleteEntity(piece);
+        });
+
+        await pair.CleanReturnAsync();
+    }
+
+    /// <summary>
+    /// A ship cut into pieces pays no more for all of them than it would have whole, by tiles, in any order. Tiles lost
+    /// from the hull and pieces destroyed don't lower its pay.
+    /// </summary>
+    [Test]
+    public async Task PiecesOfAShipShareOnePayout()
+    {
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings { Dirty = true });
+        var server = pair.Server;
+        var em = server.EntMan;
+        var map = await pair.CreateTestMap();
+        var drydock = server.System<WGDrydockSystem>();
+        var maps = server.System<SharedMapSystem>();
+        const int size = 12;
+
+        await server.WaitAssertion(() =>
+        {
+            server.CfgMan.SetCVar(CVars.GridSplitting, true);
+            var chop = em.GetComponent<WGDrydockChopShopComponent>(em.Spawn("WGComputerChopShop", new MapCoordinates(0, 0, map.MapId)));
+            var ship = DrydockTest.CreateShip(pair, map.MapId, new Vector2(100f, 0f));
+            var grid = em.GetComponent<MapGridComponent>(ship);
+            DrydockTest.SetFloor(pair, ship, size);
+            em.AddComponent<VesselComponent>(ship).VesselId = "Shiv";
+
+            // A bought ship is its own station, which is what made each piece read as the whole ship.
+            var station = em.Spawn();
+            em.EnsureComponent<StationDataComponent>(station);
+            em.EnsureComponent<ExtraShuttleInformationComponent>(station).Vessel = "Shiv";
+            server.System<StationSystem>().AddGridToStation(station, ship);
+
+            // Clears tiles from the hull and returns the piece that came off.
+            EntityUid Cut(IEnumerable<Vector2i> cut)
+            {
+                var before = em.GetComponent<StationDataComponent>(station).Grids.ToHashSet();
+                maps.SetTiles(ship, grid, cut.Select(index => (index, Tile.Empty)).ToList());
+                return em.GetComponent<StationDataComponent>(station).Grids.Single(uid => !before.Contains(uid));
+            }
+
+            var whole = drydock.ChopPayout(chop, ship);
+            Assert.That(whole, Is.GreaterThan(0));
+
+            // Holes that split nothing off cost nothing.
+            maps.SetTiles(ship, grid, new List<(Vector2i, Tile)> { (new Vector2i(3, 3), Tile.Empty), (new Vector2i(5, 3), Tile.Empty) });
+            Assert.That(drydock.ChopPayout(chop, ship), Is.EqualTo(whole), "Tiles lost in a fight lowered the pay.");
+
+            // Cutting row 8 leaves 94 tiles on the hull and takes 34 off: rows 9 to 11, less two corners.
+            maps.SetTiles(ship, grid, new List<(Vector2i, Tile)> { (new Vector2i(0, 11), Tile.Empty), (new Vector2i(11, 11), Tile.Empty) });
+            var big = Cut(Enumerable.Range(0, size).Select(x => new Vector2i(x, 8)));
+            var expected = whole * 34.0 / (34 + 94);
+            Assert.That(drydock.ChopPayout(chop, big), Is.EqualTo(expected).Within(2), "A piece should pay by its tiles.");
+            Assert.That(drydock.ChopPayout(chop, ship) + drydock.ChopPayout(chop, big), Is.InRange(whole - 2, whole), "The hull and its piece paid more than the ship.");
+
+            // One tile, joined to the hull by one more.
+            var floor = maps.GetTileRef(ship, grid, new Vector2i(0, 0)).Tile;
+            maps.SetTiles(ship, grid, new List<(Vector2i, Tile)> { (new Vector2i(size, 0), floor), (new Vector2i(size + 1, 0), floor) });
+            var hullBefore = drydock.ChopPayout(chop, ship);
+            var tiny = Cut(new[] { new Vector2i(size, 0) });
+            Assert.That(drydock.ChopPayout(chop, tiny), Is.LessThan(whole / 50), "A single tile paid like a ship.");
+            Assert.That(drydock.ChopPayout(chop, ship) + drydock.ChopPayout(chop, big) + drydock.ChopPayout(chop, tiny), Is.InRange(whole - 3, whole));
+
+            // A destroyed piece leaves its share to the hull; one a chop shop broke doesn't.
+            em.DeleteEntity(tiny);
+            Assert.That(drydock.ChopPayout(chop, ship), Is.EqualTo(hullBefore).Within(1));
+            em.EnsureComponent<WGHulkComponent>(big);
+            em.DeleteEntity(big);
+            Assert.That(drydock.ChopPayout(chop, ship), Is.EqualTo(hullBefore).Within(1), "The hull was paid for a piece already broken up.");
         });
 
         await pair.CleanReturnAsync();

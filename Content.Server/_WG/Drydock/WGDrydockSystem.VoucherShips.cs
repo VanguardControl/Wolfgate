@@ -1,8 +1,6 @@
 using Content.Server._NF.Shipyard.Components;
-using Content.Shared._NF.Shipyard.Components;
 using Content.Shared._NF.Shipyard.Prototypes;
 using Content.Shared.Research.Prototypes;
-using Robust.Server.Physics;
 using Robust.Shared.Prototypes;
 
 namespace Content.Server._WG.Drydock;
@@ -15,32 +13,6 @@ public sealed partial class WGDrydockSystem
 {
     /// <summary>The least any printed voucher costs in materials for one of each ship, worked out on first use.</summary>
     private Dictionary<ProtoId<VesselPrototype>, double>? _voucherCosts;
-
-    private void InitializeVoucherShips()
-    {
-        SubscribeLocalEvent<ShuttleDeedComponent, GridSplitEvent>(OnDeededSplit);
-        SubscribeLocalEvent<WGVoucherPieceComponent, GridSplitEvent>(OnPieceSplit);
-    }
-
-    private void OnDeededSplit(Entity<ShuttleDeedComponent> ent, ref GridSplitEvent args)
-    {
-        if (ent.Comp.PurchasedWithVoucher)
-            MarkVoucherPieces(ent, args.NewGrids);
-    }
-
-    private void OnPieceSplit(Entity<WGVoucherPieceComponent> ent, ref GridSplitEvent args)
-    {
-        MarkVoucherPieces(ent, args.NewGrids);
-    }
-
-    private void MarkVoucherPieces(EntityUid grid, EntityUid[] pieces)
-    {
-        foreach (var piece in pieces)
-        {
-            if (piece != grid)
-                EnsureComp<WGVoucherPieceComponent>(piece);
-        }
-    }
 
     /// <summary>
     /// What a ship's cheapest voucher costs to print, at the appraised value of its materials and parts, for each ship it can
