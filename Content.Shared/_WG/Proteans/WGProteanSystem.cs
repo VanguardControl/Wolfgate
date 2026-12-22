@@ -4,12 +4,16 @@ using Content.Shared.Clothing.Components;
 using Content.Shared.Damage;
 using Content.Shared.Emp;
 using Content.Shared.Examine;
+using Content.Shared.Humanoid.Prototypes;
+using Content.Shared.Interaction.Events;
 using Content.Shared.Inventory.Events;
 using Content.Shared.Movement.Systems;
 using Content.Shared.Popups;
 using Content.Shared.Tag;
 using Content.Shared.Verbs;
+using Robust.Shared.Prototypes;
 using Robust.Shared.Utility;
+using StatusEffectsSystem = Content.Shared.StatusEffectNew.StatusEffectsSystem;
 
 namespace Content.Shared._WG.Proteans;
 
@@ -22,7 +26,10 @@ public sealed partial class WGProteanSystem : EntitySystem
 {
     [Dependency] private MovementSpeedModifierSystem _speed = default!;
     [Dependency] private SharedPopupSystem _popup = default!;
+    [Dependency] private StatusEffectsSystem _status = default!;
     [Dependency] private TagSystem _tags = default!;
+
+    public static readonly ProtoId<SpeciesPrototype> Species = "WGProtean";
 
     public override void Initialize()
     {
@@ -33,6 +40,9 @@ public sealed partial class WGProteanSystem : EntitySystem
         SubscribeLocalEvent<WGProteanComponent, GetVerbsEvent<InteractionVerb>>(OnInteractionVerbs);
         SubscribeLocalEvent<WGProteanComponent, ExaminedEvent>(OnExamined);
         SubscribeLocalEvent<WGProteanSeedComponent, EmpAttemptEvent>(OnSeedEmpAttempt);
+        SubscribeLocalEvent<WGProteanDormantComponent, BeforeDamageChangedEvent>(OnDormantDamage);
+        SubscribeLocalEvent<WGProteanDormantComponent, InteractionAttemptEvent>(OnDormantInteract);
+        SubscribeLocalEvent<WGProteanDormantComponent, AttackAttemptEvent>(OnDormantAttack);
         SubscribeLocalEvent<WGNanomassComponent, RefreshMovementSpeedModifiersEvent>(OnRefreshSpeed);
         SubscribeLocalEvent<WGNanomassComponent, AfterAutoHandleStateEvent>(OnNanomassState);
     }
@@ -111,6 +121,27 @@ public sealed partial class WGProteanSystem : EntitySystem
     {
         if (ent.Comp.Thin)
             args.ModifySpeed(ent.Comp.ThinSpeed, ent.Comp.ThinSpeed);
+
+        foreach (var trace in _status.EnumerateStatusEffects<WGProteanTraceComponent>(ent.Owner))
+        {
+            args.ModifySpeed(trace.Comp2.Speed, trace.Comp2.Speed);
+        }
+    }
+
+    /// <summary>Nothing reaches a Protean inside its seed.</summary>
+    private void OnDormantDamage(Entity<WGProteanDormantComponent> ent, ref BeforeDamageChangedEvent args)
+    {
+        args.Cancelled = true;
+    }
+
+    private void OnDormantInteract(Entity<WGProteanDormantComponent> ent, ref InteractionAttemptEvent args)
+    {
+        args.Cancelled = true;
+    }
+
+    private void OnDormantAttack(Entity<WGProteanDormantComponent> ent, ref AttackAttemptEvent args)
+    {
+        args.Cancel();
     }
 
     /// <summary>The client refreshes its predicted speed when the server's <see cref="WGNanomassComponent.Thin"/> arrives.</summary>

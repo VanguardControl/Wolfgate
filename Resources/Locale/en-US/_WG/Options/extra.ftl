@@ -3,6 +3,7 @@ ui-options-wg-interface = Interface
 ui-options-wg-window-popout = Show the Pop-Out Button on Windows
 ui-options-wg-effects = Effects
 ui-options-wg-heat-haze = Heat Haze Over Hot Air
+ui-options-wg-protean-goo = Gooey Proteans
 ui-options-wg-heat-haze-strength = Heat Haze Strength
 ui-options-wg-shockwave = Explosion Shockwave Distortion
 ui-options-wg-shockwave-strength = Shockwave Strength
