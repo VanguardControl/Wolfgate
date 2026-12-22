@@ -1,22 +1,31 @@
 #nullable enable
+using System.IO;
 using System.Linq;
 using Content.Server._WG.Cyborgs;
 using Content.Server.Silicons.Borgs;
 using Content.Shared._Common.Consent;
 using Content.Shared._NF.Interaction.Components;
+using Content.Shared._NF.Interaction.Systems;
 using Content.Shared._NF.Silicons.Borgs;
+using Content.Shared._WG.Cyborgs;
 using Content.Shared.CartridgeLoader;
 using Content.Shared.Containers.ItemSlots;
 using Content.Shared.Hands.Components;
 using Content.Shared.Hands.EntitySystems;
 using Content.Shared.Interaction;
 using Content.Shared.Lock;
+using Content.Shared.Mech.Components;
+using Content.Shared.Mech.EntitySystems;
 using Content.Shared.Silicons.Borgs.Components;
 using Content.Shared.Storage;
 using Content.Shared.Verbs;
 using Content.Shared.Weapons.Melee.Events;
+using Content.Shared.Weapons.Ranged.Components;
+using Content.Shared.Weapons.Ranged.Events;
+using Content.Shared.Whitelist;
 using Content.Shared.Wires;
 using Robust.Shared.Containers;
+using Robust.Shared.EntitySerialization.Systems;
 using Robust.Shared.GameObjects;
 using Robust.Shared.Localization;
 
@@ -44,7 +53,12 @@ public sealed class BorgSelfServiceTest
     private const string Exchanger = "RPED";
     private const string Part = "CapacitorStockPart";
     private const string Present = "PresentRandom";
-    private const string MechGear = "WeaponMechMeleeDrill";
+    private const string MechDrill = "WeaponMechMeleeDrill";
+    private const string MechGun = "LightMechaSMG";
+    private const string Mech = "MechRipley";
+    private const string Card = "WGBorgIdCard";
+    private const string Material = "SheetSteel1";
+    private const string ConsentText = "wg consent save test";
     private const string Cartridge = "NotekeeperCartridge";
 
     /// <summary>With its panel open and five seconds to spare, a cyborg swaps its own cell and adds a module.</summary>
@@ -175,7 +189,8 @@ public sealed class BorgSelfServiceTest
     [Test]
     [TestCase(Present)]
     [TestCase("ClothingBackpackDroneLootT1")]
-    [TestCase(MechGear)]
+    [TestCase(MechDrill)]
+    [TestCase(MechGun)]
     [TestCase("WGShipHarpoon")]
     [TestCase(Cartridge)]
     [TestCase("UraniumReactorFuelRod")]
@@ -205,12 +220,145 @@ public sealed class BorgSelfServiceTest
                 Assert.That(hands.EnumerateHeld(borg).Any(entMan.HasComponent<HandPlaceholderComponent>), "Opening the present cost the cyborg a hand.");
             }
 
-            if (proto == MechGear)
+            if (proto == MechDrill)
             {
                 var swing = new AttemptMeleeEvent();
                 entMan.EventBus.RaiseLocalEvent(item, ref swing);
                 Assert.That(swing.Cancelled, "The cyborg can fight with a mech's drill.");
             }
+
+            entMan.DeleteEntity(borg);
+        });
+
+        await pair.CleanReturnAsync();
+    }
+
+    /// <summary>A cyborg can't fire the mech gun it carries. A person still can, and so can a cyborg from inside the mech.</summary>
+    [Test]
+    public async Task CarriedMechGunDoesNotFireTest()
+    {
+        await using var pair = await PoolManager.GetServerClient();
+        var map = await pair.CreateTestMap();
+        var server = pair.Server;
+        var entMan = server.EntMan;
+
+        await server.WaitAssertion(() =>
+        {
+            var hands = entMan.System<SharedHandsSystem>();
+            var containers = entMan.System<SharedContainerSystem>();
+            var borg = SpawnBorg(entMan, map);
+            Select(entMan, borg, Tool);
+            Assert.That(hands.TryDrop(borg, Held(entMan, borg, Gripped)));
+
+            var gun = entMan.SpawnAttachedTo(MechGun, map.GridCoords);
+            Grip(entMan, borg, gun);
+            Assert.That(hands.IsHolding(borg, gun), "The gripper hand should take a mech gun.");
+            Assert.That(ShotBlocked(entMan, borg, gun), "The cyborg can fire the mech gun it carries.");
+
+            var user = entMan.SpawnAttachedTo(User, map.GridCoords);
+            Assert.That(hands.TryDrop(borg, gun));
+            Assert.That(hands.TryPickupAnyHand(user, gun));
+            Assert.That(ShotBlocked(entMan, user, gun), Is.False, "A person can no longer fire a carried mech gun.");
+
+            var mech = entMan.SpawnAttachedTo(Mech, map.GridCoords);
+            Assert.That(hands.TryDrop(user, gun));
+            Assert.That(containers.Insert(gun, entMan.GetComponent<MechComponent>(mech).EquipmentContainer));
+            Assert.That(ShotBlocked(entMan, borg, gun), Is.False, "A cyborg pilot can't fire the mech's gun.");
+
+            entMan.DeleteEntity(borg);
+        });
+
+        await pair.CleanReturnAsync();
+    }
+
+    /// <summary>Getting into a mech takes two hands. A cyborg's empty gripper hands count, so it keeps its ID card.</summary>
+    [Test]
+    public async Task KeepsCardEnteringMechTest()
+    {
+        await using var pair = await PoolManager.GetServerClient();
+        var map = await pair.CreateTestMap();
+        var server = pair.Server;
+        var entMan = server.EntMan;
+
+        await server.WaitAssertion(() =>
+        {
+            var hands = entMan.System<SharedHandsSystem>();
+            var borg = SpawnBorg(entMan, map);
+            Select(entMan, borg, Tool);
+            Assert.That(hands.TryDrop(borg, Held(entMan, borg, Gripped)));
+            Assert.That(hands.TryDrop(borg, Held(entMan, borg, Material)));
+            var card = Held(entMan, borg, Card);
+
+            var mech = entMan.SpawnAttachedTo(Mech, map.GridCoords);
+            Assert.That(entMan.System<SharedMechSystem>().TryInsert(mech, borg), "The cyborg could not get into the mech.");
+            Assert.That(hands.IsHolding(borg, card), "The cyborg dropped its ID card getting into the mech.");
+
+            entMan.DeleteEntity(borg);
+        });
+
+        await pair.CleanReturnAsync();
+    }
+
+    /// <summary>A module with an outdated whitelist picks up what its prototype lists once it is selected.</summary>
+    [Test]
+    public async Task OldModuleGetsNewWhitelistTest()
+    {
+        await using var pair = await PoolManager.GetServerClient();
+        var map = await pair.CreateTestMap();
+        var server = pair.Server;
+        var entMan = server.EntMan;
+
+        await server.WaitAssertion(() =>
+        {
+            var hands = entMan.System<SharedHandsSystem>();
+            var borg = SpawnBorg(entMan, map);
+            Select(entMan, borg, Tool);
+            var cell = Held(entMan, borg, Gripped);
+            var placeholder = entMan.GetComponent<HandPlaceholderRemoveableComponent>(cell).Placeholder;
+            entMan.System<HandPlaceholderSystem>().WgSetWhitelist(placeholder, new EntityWhitelist { Components = new[] { "PowerCell" } });
+
+            Select(entMan, borg, Tool);
+            Assert.That(hands.TryDrop(borg, cell));
+            var present = entMan.SpawnAttachedTo(Present, map.GridCoords);
+            Grip(entMan, borg, present);
+            Assert.That(hands.IsHolding(borg, present), "The gripper hand kept its old whitelist.");
+
+            entMan.DeleteEntity(borg);
+        });
+
+        await pair.CleanReturnAsync();
+    }
+
+    /// <summary>A module saved before it carried an ID card takes the card its cyborg was issued.</summary>
+    [Test]
+    public async Task OldModuleTakesIssuedCardTest()
+    {
+        await using var pair = await PoolManager.GetServerClient();
+        var map = await pair.CreateTestMap();
+        var server = pair.Server;
+        var entMan = server.EntMan;
+
+        await server.WaitAssertion(() =>
+        {
+            var borgs = entMan.System<BorgSystem>();
+            var containers = entMan.System<SharedContainerSystem>();
+            var borg = SpawnBorg(entMan, map);
+            borgs.InstallAllModules(borg);
+
+            var module = entMan.SpawnAttachedTo(Tool, map.GridCoords);
+            var stowed = containers.GetContainer(module, entMan.GetComponent<DroppableBorgModuleComponent>(module).ContainerId);
+            var blank = stowed.ContainedEntities.Single(e => Proto(entMan, e) == Card);
+            entMan.DeleteEntity(entMan.GetComponent<HandPlaceholderRemoveableComponent>(blank).Placeholder);
+            entMan.DeleteEntity(blank);
+
+            var own = containers.EnsureContainer<Container>(borg, WGBorgIdCardSystem.ContainerId);
+            var issued = entMan.SpawnAttachedTo(Card, map.GridCoords);
+            Assert.That(containers.Insert(issued, own));
+
+            borgs.InsertModule((borg, entMan.GetComponent<BorgChassisComponent>(borg)), module);
+            borgs.InstallAllModules(borg);
+            Assert.That(stowed.ContainedEntities.Where(e => Proto(entMan, e) == Card), Is.EqualTo(new[] { issued }),
+                "The module carries a blank card in place of the issued one.");
 
             entMan.DeleteEntity(borg);
         });
@@ -286,8 +434,23 @@ public sealed class BorgSelfServiceTest
     public async Task ConsentIsNotSavedTest()
     {
         await using var pair = await PoolManager.GetServerClient();
-        var factory = pair.Server.ResolveDependency<IComponentFactory>();
-        Assert.That(factory.GetRegistration<ConsentComponent>().Unsaved);
+        var map = await pair.CreateTestMap();
+        var server = pair.Server;
+        var entMan = server.EntMan;
+
+        await server.WaitAssertion(() =>
+        {
+            // A plain save leaves mobs out, so the settings go on an item.
+            var item = entMan.SpawnAttachedTo(FirstTool, map.GridCoords);
+            entMan.EnsureComponent<ConsentComponent>(item).ConsentSettings = new PlayerConsentSettings(ConsentText, new());
+
+            using var writer = new StringWriter();
+            Assert.That(entMan.System<MapLoaderSystem>().TrySaveEntity(item, writer), "Consent settings stopped an entity from saving.");
+            var saved = writer.ToString();
+            Assert.That(saved, Does.Contain(FirstTool));
+            Assert.That(saved, Does.Not.Contain(ConsentText), "A player's consent settings were saved.");
+        });
+
         await pair.CleanReturnAsync();
     }
 
@@ -325,6 +488,17 @@ public sealed class BorgSelfServiceTest
     private static EntityUid Held(IEntityManager entMan, EntityUid borg, string proto)
     {
         return entMan.System<SharedHandsSystem>().EnumerateHeld(borg).Single(held => Proto(entMan, held) == proto);
+    }
+
+    /// <summary>Whether a shot is refused, asked of the gun and then its user as the gun system does.</summary>
+    private static bool ShotBlocked(IEntityManager entMan, EntityUid user, EntityUid gun)
+    {
+        var shot = new ShotAttemptedEvent { User = user, Used = (gun, entMan.GetComponent<GunComponent>(gun)) };
+        entMan.EventBus.RaiseLocalEvent(gun, ref shot);
+        if (!shot.Cancelled)
+            entMan.EventBus.RaiseLocalEvent(user, ref shot);
+
+        return shot.Cancelled;
     }
 
     private static int GripperHands(IEntityManager entMan, EntityUid borg)

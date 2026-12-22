@@ -14,15 +14,15 @@ It also covers player AI cores; see **Station AI** below.
   cells, gas tanks, jerry cans, AME jars, flatpacks, ship vouchers and drydock repair vouchers; the other takes any stack, so a cyborg can fuel a generator
   or build with materials its modules don't issue. The first also takes cyborg modules, reactor parts, PDA cartridges, ship
   harpoons, mech equipment and anything that opens in hand (presents, drone data recorders). It carries two-handed gear in
-  one hand, so `WGBorgMechGearSystem` stops a cyborg swinging mech equipment. Letting it do one more job means adding the
+  one hand, so `WGBorgMechGearSystem` stops a cyborg swinging or firing mech equipment it carries; gear fitted to a mech still works for a cyborg pilot. Letting it do one more job means adding the
   item's component to that whitelist.
 - **Fitting itself**: `WGBorgSelfInstallSystem` lets a cyborg put a module or power cell into its own chassis, by using a
   held one on itself or from the item's verb. The panel has to be open, and it takes five seconds that moving or damage
   breaks, so it is no swap to make in a fight. A cell is swapped in one go, because without a cell the cyborg loses its
   modules and with them the hand holding the new one.
-- **Module selection**: a module opens on its first built-in tool (`BorgSystem.FirstHand`) instead of a gripper hand. A
-  module with fewer stowed items than hands, from a ship saved before it had them all or after an item was destroyed, is
-  topped up when it is selected (`DroppableBorgModuleSystem.TopUp`).
+- **Module selection**: a module opens on its first built-in tool (`BorgSystem.FirstHand`) instead of a gripper hand. When
+  it is selected, a module gets back any hand it is short of and each hand's current whitelist
+  (`DroppableBorgModuleSystem.Refresh`), since one saved on a ship can be older than its prototype.
 - **Part exchanger**: a cyborg has no free hand to take parts out with, so `WGBorgRpedSystem` gives it a verb that empties
   the RPED onto the floor.
 - **Scanners**: the RCD module also carries a gas analyzer, geiger counter and t-ray scanner.
@@ -69,7 +69,7 @@ It also covers player AI cores; see **Station AI** below.
 `BorgPdaTest` covers the apps, the action and a cyborg's NanoChat, `BorgStackRefillTest` the issued kit and the
 cell-paid refill, `BorgPowerTest` the drinker lookup, `BorgShipPurchaseTest` a cyborg buying a ship with its card,
 `BorgShipAccessTest` a crew door admitting it, and `BorgRadioKeysTest` the lock-gated key slots and channels, and an AI's return. `BorgSelfServiceTest` covers fitting
-itself, the gripper, module selection, the RPED verb and the cartridge slot.
+itself, the gripper, carried mech gear, module selection, old modules, the RPED verb and the cartridge slot.
 
 - **Cyborg description**: a character has a second description, set from the button under its headshot in the
   character editor, that shows on examine while it plays a cyborg. A job cyborg spawns as its chassis, so the stock
@@ -138,7 +138,8 @@ borg-bound AI, the overwatch view and the chassis company.
 
 ### Shared
 
-- [`Content.Shared/_WG/Cyborgs/DroppableBorgModuleSystem.TopUp.cs`](../../../Content.Shared/_WG/Cyborgs/DroppableBorgModuleSystem.TopUp.cs)
+- [`Content.Shared/_WG/Cyborgs/DroppableBorgModuleSystem.Refresh.cs`](../../../Content.Shared/_WG/Cyborgs/DroppableBorgModuleSystem.Refresh.cs)
+- [`Content.Shared/_WG/Cyborgs/HandPlaceholderSystem.Whitelist.cs`](../../../Content.Shared/_WG/Cyborgs/HandPlaceholderSystem.Whitelist.cs)
 - [`Content.Shared/_WG/Cyborgs/HumanoidCharacterProfile.CyborgDescription.cs`](../../../Content.Shared/_WG/Cyborgs/HumanoidCharacterProfile.CyborgDescription.cs)
 - [`Content.Shared/_WG/Cyborgs/WGBorgCartridgeSlotSystem.cs`](../../../Content.Shared/_WG/Cyborgs/WGBorgCartridgeSlotSystem.cs)
 - [`Content.Shared/_WG/Cyborgs/WGBorgIdCardComponent.cs`](../../../Content.Shared/_WG/Cyborgs/WGBorgIdCardComponent.cs)
@@ -229,10 +230,9 @@ borg-bound AI, the overwatch view and the chassis company.
 - [`Content.Shared/_NF/Silicons/Borgs/DroppableBorgModuleSystem.cs`](../../../Content.Shared/_NF/Silicons/Borgs/DroppableBorgModuleSystem.cs)
   - also run for a module saved before it had these items
   - was the body of OnMapInit
-  - a module on a ship saved before it had these items loads without them
-  - with fewer items than hands, the loop below threw on every select
+  - a module from an older ship save can lack items or hands, and the loop below threw on it
 - [`Content.Shared/_Shitmed/Surgery/SharedSurgerySystem.cs`](../../../Content.Shared/_Shitmed/Surgery/SharedSurgerySystem.cs): a surgeon who moved or was interrupted isn't trying an invalid surgery
-- [`Content.Shared/Mech/EntitySystems/SharedMechSystem.cs`](../../../Content.Shared/Mech/EntitySystems/SharedMechSystem.cs): a cyborg's empty gripper hand can't be dropped, and logged an error each time it got in
+- [`Content.Shared/Mech/EntitySystems/SharedMechSystem.cs`](../../../Content.Shared/Mech/EntitySystems/SharedMechSystem.cs): a cyborg's empty gripper hand counts as freed, but can't be dropped and logged an error
 - [`Content.Shared/Preferences/HumanoidCharacterProfile.cs`](../../../Content.Shared/Preferences/HumanoidCharacterProfile.cs)
 - [`Content.Shared/Silicons/StationAi/SharedStationAiSystem.cs`](../../../Content.Shared/Silicons/StationAi/SharedStationAiSystem.cs): a hologram deleted with its grid or drone sends the new eye to the core instead of throwing
 - [`Content.Shared/Storage/EntitySystems/DumpableSystem.cs`](../../../Content.Shared/Storage/EntitySystems/DumpableSystem.cs): only a carried container needs a hand, so borgs can dump structures and crates
