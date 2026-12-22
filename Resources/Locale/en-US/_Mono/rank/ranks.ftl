@@ -13,6 +13,7 @@ tsf-e5 = Sgt.
 tsf-e6 = SSgt.
 tsf-e7 = GySgt.
 tsf-e8 = MSgt.
+wg-tsf-e8-first-sergeant = 1stSgt.
 
 tsf-o1 = 2LT.
 tsf-o2 = 1LT.

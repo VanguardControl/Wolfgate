@@ -72,6 +72,16 @@
   - type: ChatRank
     rank: tsf-e8
 
+- type: loadout
+  id: WGTsfmcRankE8FTLFirstSergeant
+  name: TSFMC E-8 (1STSGT)
+  effects:
+  - !type:GroupLoadoutEffect
+    proto: TsfmcFTLMSgt
+  components:
+  - type: ChatRank
+    rank: wg-tsf-e8-first-sergeant
+
 - type: loadoutEffectGroup
   id: TsfmcFTLMSgt
   effects:
