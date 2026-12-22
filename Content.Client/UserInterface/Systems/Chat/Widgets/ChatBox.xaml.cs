@@ -179,6 +179,7 @@ public partial class ChatBox : UIWidget
                 ("size", 8+sizeIncrease)
             ));
         } // WD EDIT END
+        WgScaleTextSize(formatted); // WOLFGATE(ChatTextSize): sizes written into speech follow the player's chat text size
         // WOLFGATE(ChatTabs) START: a line whose tags fail to lay out is shown as text instead of throwing out of a refill
         // Contents.AddMessage(formatted, tagsAllowed: null);
         WgAddEntry(formatted, message, color);
