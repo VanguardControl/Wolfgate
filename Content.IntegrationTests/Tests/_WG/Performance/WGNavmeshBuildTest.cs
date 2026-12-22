@@ -235,6 +235,94 @@ public sealed class WGNavmeshBuildTest
         await pair.CleanReturnAsync();
     }
 
+    /// <summary>
+    /// While a grid is built over several ticks, a path that crosses it from one docked grid to another waits for it, and
+    /// a queue of paths on it doesn't hold up one on another grid.
+    /// </summary>
+    [Test]
+    public async Task SlicedGridHoldsOnlyPathsThatNeedIt()
+    {
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings { Dirty = true });
+        var server = pair.Server;
+        var maps = server.System<SharedMapSystem>();
+        var xforms = server.System<SharedTransformSystem>();
+        var pathfinding = server.System<PathfindingSystem>();
+        var map = await pair.CreateTestMap();
+        var grid = map.Grid.Owner;
+        GridPathfindingComponent comp = default!;
+        EntityUid left = default;
+        EntityUid right = default;
+
+        EntityUid Annex(float x)
+        {
+            var annex = maps.CreateGridEntity(map.MapId);
+            for (var tileX = 0; tileX < 4; tileX++)
+            for (var tileY = 0; tileY < 4; tileY++)
+            {
+                maps.SetTile(annex, annex, new Vector2i(tileX, tileY), map.Tile.Tile);
+            }
+
+            xforms.SetLocalPosition(annex, new System.Numerics.Vector2(x, 0f));
+            return annex;
+        }
+
+        Task<PathResultEvent> Path(EntityUid from, float fromX, EntityUid to, float toX)
+        {
+            return pathfinding.GetPath(new EntityCoordinates(from, fromX, 1.5f), new EntityCoordinates(to, toX, 1.5f), 0.5f,
+                (int) CollisionGroup.MobLayer, (int) CollisionGroup.MobMask, CancellationToken.None);
+        }
+
+        await server.WaitAssertion(() =>
+        {
+            comp = server.EntMan.GetComponent<GridPathfindingComponent>(grid);
+            BuildRoom(server.EntMan, maps, map.Grid, map.Tile.Tile);
+            left = Annex(-5f);
+            right = Annex(Width + 1f);
+        });
+        await pair.RunTicksSync(60);
+
+        await server.WaitPost(() =>
+        {
+            server.CfgMan.SetCVar(WGPathfindingSliceCVars.GridChunkBudget, 1);
+            Rebuild(pathfinding, grid, comp);
+        });
+        await pair.RunTicksSync(1);
+
+        Task<PathResultEvent> across = null;
+        Task<PathResultEvent> elsewhere = null;
+        var queue = new List<Task<PathResultEvent>>();
+        await server.WaitAssertion(() =>
+        {
+            // Freeing a chunk forgets its portals, so the grids are joined after it.
+            Assert.That(pathfinding.TryCreatePortal(new EntityCoordinates(left, 3.5f, 1.5f), new EntityCoordinates(grid, 0.5f, 1.5f), out _));
+            Assert.That(pathfinding.TryCreatePortal(new EntityCoordinates(grid, Width - 0.5f, 1.5f), new EntityCoordinates(right, 0.5f, 1.5f), out _));
+            // More than one tick takes.
+            for (var i = 0; i < 300; i++)
+            {
+                queue.Add(Path(grid, 1.5f, grid, 3.5f));
+            }
+
+            across = Path(left, 0.5f, right, 3.5f);
+            elsewhere = Path(left, 0.5f, left, 3.5f);
+        });
+        var chunks = comp.DirtyChunks.Count;
+        await pair.RunTicksSync(3);
+        Assert.That(comp.DirtyChunks, Is.Not.Empty, "The build is over too soon to tell.");
+        Assert.That(elsewhere.IsCompleted, "Paths on a grid being built hold up one on another grid.");
+        Assert.That((await elsewhere).Result, Is.EqualTo(PathResult.Path));
+        Assert.That(queue.Any(path => path.IsCompleted), Is.False, "A path is answered from half a mesh.");
+        Assert.That(across.IsCompleted, Is.False, "A path across a grid being built doesn't wait for it.");
+
+        await pair.RunTicksSync(chunks + 60);
+        Assert.That(across.IsCompleted, "The path across is never answered.");
+        Assert.That((await across).Result, Is.EqualTo(PathResult.Path));
+        Assert.That(queue.All(path => path.IsCompleted), "The queue is never answered.");
+
+        await server.WaitPost(() => server.CfgMan.SetCVar(WGPathfindingSliceCVars.GridChunkBudget,
+            WGPathfindingSliceCVars.GridChunkBudget.DefaultValue));
+        await pair.CleanReturnAsync();
+    }
+
     /// <summary>An item or a bullet leaves the mesh alone; a wall rebuilds its chunk as it appears and as it goes.</summary>
     [Test]
     public async Task OnlyWhatBlocksRebuilds()

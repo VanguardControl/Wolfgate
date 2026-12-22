@@ -398,7 +398,9 @@ the navmesh 12 to 16, and fire up to 15 late in round 467.
   rebuilds the chunk it left, which upstream only did by accident when debris fell there.
 - Large navmeshes (`PathfindingSystem.WGSlice`). Grids off planets share `wg.pathfinding.grid_chunk_budget` chunks a tick
   (48; 0 builds everything at once), those nearest the players and awake NPCs aboard first. Paths asked for on a grid
-  still being built wait for it, up to 5 s. Up to 16 changed chunks on a built grid are always rebuilt at once.
+  still being built wait for it, up to 5 s, as do paths between two other grids while a docked one is being built. When
+  more paths are asked for than a tick takes, the waiting ones go behind the rest. Up to 16 changed chunks on a built
+  grid are always rebuilt at once.
 - [Fire](../Fire/README.md) tracks burning, wet and resisting entities to avoid walking every flammable entity.
   The `wg_flammable_active` gauge reports the size of that list.
 
@@ -917,6 +919,7 @@ what they are.
 - [`Content.Server/Maps/MapMigrationSystem.cs`](../../Maps/MapMigrationSystem.cs)
   - a prototype reload reads the files again
   - the files are parsed once instead of on every grid load
+- [`Content.Server/Mech/Systems/MechSystem.cs`](../../Mech/Systems/MechSystem.cs): searches go by the new pilot's factions at once
 - [`Content.Server/Medical/HealthAnalyzerSystem.cs`](../../Medical/HealthAnalyzerSystem.cs): the report goes to whoever has the window open, so it isn't made for nobody
 - [`Content.Server/Medical/SuitSensors/SuitSensorSystem.cs`](../../Medical/SuitSensors/SuitSensorSystem.cs)
   - every sensor is looked over twice a second, and those due are spread over the ticks between
@@ -942,6 +945,7 @@ what they are.
 - [`Content.Server/NPC/Pathfinding/GridPathfindingChunk.cs`](../../NPC/Pathfinding/GridPathfindingChunk.cs): a bit for each tile whose polygons the rebuild under way replaced
 - [`Content.Server/NPC/Pathfinding/PathfindingSystem.cs`](../../NPC/Pathfinding/PathfindingSystem.cs)
   - how many chunks this tick may build
+  - requests waiting for a grid leave the tick's places to the others
   - requests on a grid still being built wait for it
 - [`Content.Server/NPC/Pathfinding/PathfindingSystem.Grid.cs`](../../NPC/Pathfinding/PathfindingSystem.Grid.cs)
   - aggregate pre-reject in OnMoveEvent

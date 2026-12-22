@@ -30,6 +30,8 @@ public sealed partial class PathfindingSystem
     /// <summary>Grids with chunks put off to a later tick, and until when the paths on them wait.</summary>
     private readonly Dictionary<EntityUid, TimeSpan> _wgSliced = new();
 
+    private readonly List<PathRequest> _wgDeferred = new();
+
     private int _wgGridBudget;
     private int _wgGridLeft;
 
@@ -88,8 +90,30 @@ public sealed partial class PathfindingSystem
     }
 
     /// <summary>
-    /// Holds back the requests about to run that start or end on a grid still being built. Called on the main thread,
-    /// after <see cref="WgHoldForGround"/>.
+    /// With more requests than a tick takes, moves those waiting for a grid still being built behind the others, so they
+    /// don't use up the tick's places.
+    /// </summary>
+    private void WgDeferSliced()
+    {
+        if (_wgSliced.Count == 0 || _pathRequests.Count <= PathTickLimit)
+            return;
+
+        _wgDeferred.Clear();
+        _pathRequests.RemoveAll(request =>
+        {
+            if (!WgWaitsForSlices(request))
+                return false;
+
+            _wgDeferred.Add(request);
+            return true;
+        });
+        _pathRequests.AddRange(_wgDeferred);
+        _wgDeferred.Clear();
+    }
+
+    /// <summary>
+    /// Holds back the requests about to run that need a grid still being built. Called on the main thread, after
+    /// <see cref="WgHoldForGround"/>.
     /// </summary>
     private void WgHoldForSlices(int amount)
     {
@@ -98,17 +122,48 @@ public sealed partial class PathfindingSystem
 
         for (var i = 0; i < amount; i++)
         {
-            var request = _pathRequests[i];
-            if (request.Started || request.Task.IsCompleted)
-                continue;
-
-            if (WgStillBuilding(request.Start) || request is AStarPathRequest astar && WgStillBuilding(astar.End))
-                _wgHeld.Add(request);
+            if (WgWaitsForSlices(_pathRequests[i]))
+                _wgHeld.Add(_pathRequests[i]);
         }
     }
 
-    private bool WgStillBuilding(EntityCoordinates at)
+    /// <summary>Whether a request starts or ends on a grid still being built, or may have to cross one.</summary>
+    private bool WgWaitsForSlices(PathRequest request)
     {
-        return _transform.GetGrid(at) is { } grid && _wgSliced.TryGetValue(grid, out var until) && _timing.CurTime < until;
+        if (request.Started || request.Task.IsCompleted)
+            return false;
+
+        var start = _transform.GetGrid(request.Start);
+        if (WgStillBuilding(start))
+            return true;
+
+        if (request is not AStarPathRequest astar)
+            return false;
+
+        var end = _transform.GetGrid(astar.End);
+        return WgStillBuilding(end) || start != end && WgMayCrossSliced(request.Start);
+    }
+
+    /// <summary>
+    /// Whether a grid still being built on the same map could lie between two others. A path changes grids only through
+    /// portals, so a grid between two others has at least two.
+    /// </summary>
+    private bool WgMayCrossSliced(EntityCoordinates from)
+    {
+        var map = _transform.GetMap(from);
+        foreach (var grid in _wgSliced.Keys)
+        {
+            if (WgStillBuilding(grid)
+                && Transform(grid).MapUid == map
+                && Comp<GridPathfindingComponent>(grid).PortalLookup.Count > 1)
+                return true;
+        }
+
+        return false;
+    }
+
+    private bool WgStillBuilding(EntityUid? grid)
+    {
+        return grid is { } uid && _wgSliced.TryGetValue(uid, out var until) && _timing.CurTime < until;
     }
 }

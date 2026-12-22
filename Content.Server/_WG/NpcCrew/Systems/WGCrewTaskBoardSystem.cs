@@ -91,14 +91,24 @@ public sealed partial class WGCrewTaskBoardSystem : EntitySystem
         _timer += frameTime;
         if (_timer >= 1f)
         {
+            // Below 8 ticks a second a pass isn't over by now, so the ships left get their turn first.
+            while (_slot < Slots)
+            {
+                ShareSlot();
+            }
+
             _timer = 0f;
             _slot = 0;
             Muster();
         }
 
-        if (_slot >= Slots)
-            return;
+        if (_slot < Slots)
+            ShareSlot();
+    }
 
+    /// <summary>Shares out the work on the ships whose turn it is.</summary>
+    private void ShareSlot()
+    {
         var now = _timing.CurTime;
         foreach (var (grid, crew) in _ships)
         {

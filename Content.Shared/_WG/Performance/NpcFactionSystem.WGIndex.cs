@@ -310,6 +310,14 @@ public sealed partial class NpcFactionSystem
         public WgFactionMask Mask;
     }
 
+    /// <summary>
+    /// To be called by code that sets a member's factions itself, so searches go by the new ones at once.
+    /// </summary>
+    public void WgFactionsReplaced(Entity<NpcFactionMemberComponent> ent)
+    {
+        WgMemberStarted(ent);
+    }
+
     /// <summary>Lets searches see a member that started or changed factions since the last filing.</summary>
     private void WgMemberStarted(Entity<NpcFactionMemberComponent> ent)
     {

@@ -180,6 +180,23 @@ public sealed class WGNpcSearchTest
             });
         }
 
+        // A mech takes its pilot's factions this way.
+        await server.WaitAssertion(() =>
+        {
+            var comp = entMan.GetComponent<NpcFactionMemberComponent>(other);
+#pragma warning disable RA0002
+            comp.Factions = new HashSet<ProtoId<NpcFactionPrototype>> { "SimpleHostile" };
+#pragma warning restore RA0002
+            factions.WgFactionsReplaced((other, comp));
+            Assert.That(Finds("SimpleHostile"), "Replaced factions aren't seen in the tick they are set.");
+        });
+        await pair.RunTicksSync(10);
+        await server.WaitAssertion(() =>
+        {
+            Assert.That(Finds("SimpleHostile"), "Replaced factions are lost at the next filing.");
+            Assert.That(Finds("Syndicate"), Is.False, "A member is still filed under its replaced factions.");
+        });
+
         await pair.CleanReturnAsync();
     }
 

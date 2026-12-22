@@ -113,6 +113,7 @@ namespace Content.Server.NPC.Pathfinding
             WgBeginSlices(); // WOLFGATE(Performance): how many chunks this tick may build
             UpdateGrid(options);
             _stopwatch.Restart();
+            WgDeferSliced(); // WOLFGATE(Performance): requests waiting for a grid leave the tick's places to the others
             var amount = Math.Min(PathTickLimit, _pathRequests.Count);
             var results = ArrayPool<PathResult>.Shared.Rent(amount);
 
