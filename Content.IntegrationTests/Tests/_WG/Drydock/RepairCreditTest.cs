@@ -77,7 +77,8 @@ public sealed class RepairCreditTest
             em.DeleteEntity(card);
 
             using var reader = new StringReader(writer.ToString());
-            Assert.That(loader.TryLoadEntity(reader, "repair credit test", out var loaded), Is.True);
+            Assert.That(loader.TryLoadEntity(reader, "repair credit test", out var loaded,
+                Content.Server._WG.SafetyDepositBox.SafetyDepositBoxSystem.StoredItemOptions), Is.True);
             em.System<SharedTransformSystem>().SetCoordinates(loaded!.Value.Owner, coords);
             Assert.That(em.System<SharedHandsSystem>().TryPickupAnyHand(mob, loaded.Value.Owner, checkActionBlocker: false), Is.True);
 

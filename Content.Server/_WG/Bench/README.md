@@ -21,6 +21,8 @@ number is replicated. Eligible officers keep the last rounded Blackwire signal w
 stamped `WGBenchTicket` paper and writes a line to their sector criminal record. The rest is Bench debt for the round:
 `WGBenchSystem.Fines.cs` watches `BalanceChangedEvent` and takes `wg.bench.garnish` (half) of each later gain. Debt
 past `wg.bench.deadline_minutes` (30) or over `wg.bench.debt_cap` (50,000) sets the record Wanted until it is paid.
+`WGBenchTerminal` stands outside Central's security office; anyone who owes gets a Pay fines button there
+(`WGBenchSystem.PayDebt`), which takes from their bank, then from the thalers in their hands.
 An Outlawry charge carries no fine: Wanted at once and a `WGShipbreakerWarrant` bounty (`wg.bench.outlaw_bounty`).
 Soft limits stop a ticket being used to grief: each law or ordinance counts once per ticket, at most
 `WGBenchMath.MaxCharges` (8) charges, custom fines up to `MaxCustomFine` (100,000), and `WGBenchMath.Cap` holds a
@@ -105,7 +107,9 @@ them to a friend on the Bench. Faction gear stays with the exchange.
 
 ## Non-modular edits
 
-- [`Resources/Maps/_Mono/Outpost/caelestinus_central.yml`](../../../Resources/Maps/_Mono/Outpost/caelestinus_central.yml): Mapped the court evidence console in the judges' briefing room.
+- [`Resources/Maps/_Mono/Outpost/caelestinus_central.yml`](../../../Resources/Maps/_Mono/Outpost/caelestinus_central.yml)
+  - Mapped the court evidence console in the judges' briefing room.
+  - A Bench terminal in the hall outside the security office, where fines can be paid.
 - [`Resources/Prototypes/_Mono/Guidebook/factions.yml`](../../../Resources/Prototypes/_Mono/Guidebook/factions.yml): the Common Writ
 - [`Resources/Prototypes/_Mono/Shipyard/CSec/lightning.yml`](../../../Resources/Prototypes/_Mono/Shipyard/CSec/lightning.yml): Bench refit swaps a TOVEK for a SHRIKE ion disruptor
 - [`Resources/Prototypes/_NF/Entities/Objects/Devices/pda.yml`](../../../Resources/Prototypes/_NF/Entities/Objects/Devices/pda.yml)
