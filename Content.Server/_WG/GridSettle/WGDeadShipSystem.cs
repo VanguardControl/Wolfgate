@@ -6,6 +6,7 @@ using Content.Server._WG.Planets.Hop;
 using Content.Server.Shuttles.Components;
 using Content.Server.Shuttles.Systems;
 using Content.Shared._WG.Lattice;
+using Content.Shared._WG.TractorBeam;
 using Content.Shared.Movement.Events;
 using Content.Shared.Shuttles.Components;
 using Robust.Shared.Configuration;
@@ -136,6 +137,20 @@ public sealed partial class WGDeadShipSystem : EntitySystem
         var xform = Transform(ship);
         return TryComp<WGLatticeFieldComponent>(xform.MapUid, out var field)
                && Vector2.DistanceSquared(_transform.GetWorldPosition(xform), field.CentralCentre) > _range * _range
-               && _playerShips.IsPlayerShip(ship);
+               && _playerShips.IsPlayerShip(ship)
+               && !HeldByBeam(ship);
+    }
+
+    /// <summary>Whether a tractor beam has hold of a ship. It pulls without a joint, unlike a tether.</summary>
+    private bool HeldByBeam(EntityUid ship)
+    {
+        var beams = EntityQueryEnumerator<TractorBeamEmitterComponent>();
+        while (beams.MoveNext(out var beam))
+        {
+            if (beam.Active && beam.Target == ship)
+                return true;
+        }
+
+        return false;
     }
 }
