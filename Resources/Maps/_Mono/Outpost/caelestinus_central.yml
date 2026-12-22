@@ -50109,11 +50109,6 @@ entities:
       pos: -11.5,50.5
 - proto: MachineFrameDestroyed
   entities:
-  - uid: 6140
-    components:
-    - type: Transform
-      parent: 1
-      pos: 2.5,36.5
   - uid: 6141
     components:
     - type: Transform
@@ -61288,6 +61283,11 @@ entities:
     - type: Transform
       parent: 1
       pos: 10.5,37.5
+  - uid: 11279
+    components:
+    - type: Transform
+      parent: 1
+      pos: 2.5,36.5
 - proto: ShardGlass
   entities:
   - uid: 7674
