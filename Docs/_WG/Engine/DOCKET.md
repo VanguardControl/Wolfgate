@@ -54,8 +54,8 @@ reaches players at the next engine bump.
   entities don't count against upstream's new cap on unacked entering entities, and evictions are added to the
   per-client deletion list. Inputs go unreliably and repeat until acked, so the client changes too. The server reports
   299.2.2, a stock release.
-- **Before it lands:** an hour as a test merge on live, because it changes the code behind the 5 tps run of 2026-12-17.
-  `net.pvs_reliable_size` stays at 488.
+- **Landed:** with Lupine#30 on 2026-12-22, without a test hour. It changes the code behind the 5 tps run of 2026-12-17,
+  so watch the tick rate and the resend and ack age metrics on the first evening. `net.pvs_reliable_size` stays at 488.
 - **In content:** `InternetSoundSandboxTest` passes the sandbox checker one argument fewer, as for v299.0.2, whose
   security fixes this includes.
 
@@ -96,3 +96,19 @@ reaches players at the next engine bump.
   resource manager argument. Client and Shared code now also fails the sandbox if it defines types outside the
   `Content` namespaces, implements an engine interface marked `NotContentImplementable`, creates its own IoC container,
   or uses a `RuntimeHelpers` member that `Sandbox.yml` doesn't list.
+
+## Server: a stuck console stops the game thread
+
+- **Where:** `Robust.Shared/Log/ConsoleLogHandler.cs` and `Robust.Server/Log/FileLogHandler.cs`, which write and flush on
+  the thread that logs, the first under a lock shared by all of them.
+- **Evidence:** a live trace of 2026-12-22 (round 536, 157 players) had the game thread waiting in `Sawmill.Log` for 5.3,
+  2.6 and 1.3 s while a pool thread was stuck in a console write.
+- **Done:** Lupine#27 writes both from one background thread. #1265 cut the lines that caused most of the writes.
+
+## Server and client: a replaced fixture proxy reaches the contact search
+
+- **Where:** `SharedBroadphaseSystem.FindGridContacts`.
+- **Evidence:** `EntityTest.SpawnAndDeleteAllEntitiesInTheSameSpot` failed in 4 of 150 CI runs up to 2026-12-22 with
+  `Exception in ParallelManager: DebugAssertException`. Asserts are off in release builds, and the live server has logged
+  none since v299.
+- **Done:** Lupine#28 on the server. Upstream master has the same loop, so the fix can go there too.

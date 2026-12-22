@@ -6,6 +6,7 @@ using Content.Server._NF.Bank;
 using Content.Server._WG.Drydock;
 using Content.Server._WG.NpcCrew.Components;
 using Content.Server._WG.NpcCrew.Systems;
+using Content.Shared._Mono.CCVar;
 using Content.Shared._NF.Shipyard.Components;
 using Content.Shared._WG.Drydock;
 using Content.Shared.Damage;
@@ -81,6 +82,48 @@ public sealed class ShipbreakerWarrantTest
                 Assert.That(after - before, Is.EqualTo(2 * Reward), "The killer should be paid the whole warrant.");
                 Assert.That(em.HasComponent<WGShipbreakerWarrantComponent>(breaker), Is.False, "A paid warrant should be gone.");
             });
+        });
+
+        await pair.CleanReturnAsync();
+    }
+
+    /// <summary>A reward the killer's account can't take when the breaker dies stands, and is paid once it can.</summary>
+    [Test]
+    public async Task UnpaidWarrantIsPaidLater()
+    {
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings { Connected = true, Dirty = true });
+        var server = pair.Server;
+        var em = server.EntMan;
+        var map = await pair.CreateTestMap();
+        var bank = server.System<BankSystem>();
+
+        EntityUid hunter = default, breaker = default;
+        var before = 0;
+        await server.WaitAssertion(() =>
+        {
+            hunter = DrydockTest.CreatePayer(pair, map.MapId);
+            breaker = em.Spawn("MobHuman", new MapCoordinates(2, 0, map.MapId));
+            server.System<WGShipbreakerWarrantSystem>().Issue(breaker, "Alpha", Reward, "first", "office");
+            Assert.That(bank.TryGetBalance(hunter, out before), "The hunter should have an account.");
+
+            server.CfgMan.SetCVar(MonoCVars.DepositEnabled, false);
+            Kill(pair, breaker, hunter);
+        });
+        await pair.RunTicksSync(5);
+
+        await server.WaitAssertion(() =>
+        {
+            Assert.That(em.TryGetComponent(breaker, out WGShipbreakerWarrantComponent warrant), "An unpaid warrant should stand.");
+            Assert.That(warrant.Reward, Is.EqualTo(Reward));
+            server.CfgMan.SetCVar(MonoCVars.DepositEnabled, true);
+        });
+        await pair.RunSeconds(11);
+
+        await server.WaitAssertion(() =>
+        {
+            Assert.That(bank.TryGetBalance(hunter, out var after), "The hunter should still have an account.");
+            Assert.That(after - before, Is.EqualTo(Reward), "The reward should be paid once the account takes it.");
+            Assert.That(em.HasComponent<WGShipbreakerWarrantComponent>(breaker), Is.False, "A paid warrant should be gone.");
         });
 
         await pair.CleanReturnAsync();
@@ -214,7 +257,7 @@ public sealed class ShipbreakerWarrantTest
             var user = pair.Client.Session!.UserId;
             own = DrydockTest.CreateShip(pair, map.MapId, new Vector2(400f, 0f));
             DrydockTest.SetFloor(pair, own, 2);
-            em.AddComponent<ShuttleDeedComponent>(own);
+            var ownDeed = em.AddComponent<ShuttleDeedComponent>(own);
             var ownership = em.AddComponent<ShipOwnershipComponent>(own);
             ownership.OwnerUserId = user;
 
@@ -222,7 +265,17 @@ public sealed class ShipbreakerWarrantTest
             Assert.That(drydock.IsLawfulProperty(chop, own, breaker), Is.False, "A ship registered to the breaker's player is theirs.");
             ownership.OwnerUserId = new NetUserId(Guid.NewGuid());
             Assert.That(drydock.IsLawfulProperty(chop, own, breaker), Is.True, "A ship registered to another player is not.");
+
+#pragma warning disable RA0002
+            ownDeed.PurchasedWithVoucher = true;
+#pragma warning restore RA0002
+            Assert.That(drydock.FactionBreakRefusal(own, breaker), Is.Null, "Another player's voucher ship can be broken.");
             ownership.OwnerUserId = user;
+            Assert.That(drydock.FactionBreakRefusal(own, breaker), Is.Not.Null, "An owner can't break the ship a voucher got them.");
+#pragma warning disable RA0002
+            ownDeed.PurchasedWithVoucher = false;
+#pragma warning restore RA0002
+            Assert.That(drydock.FactionBreakRefusal(own, breaker), Is.Null, "An owner can break a ship they paid for.");
             Assert.That(bank.TryGetBalance(breaker, out before), "The breaker should have an account.");
         });
 

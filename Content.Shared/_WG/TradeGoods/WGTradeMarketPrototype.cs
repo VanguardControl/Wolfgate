@@ -1,4 +1,5 @@
 using Content.Shared._Mono.Company;
+using Content.Shared.Materials;
 using Content.Shared.Radio;
 using Robust.Shared.Prototypes;
 
@@ -149,6 +150,10 @@ public sealed partial class WGTradeMarketPrototype : IPrototype
     [DataField]
     public float ScarceLevel = 0.3f;
 
+    /// <summary>Level up to which a station that ran scarce of a good keeps taking crates of it, and keeps them off its vendors.</summary>
+    [DataField]
+    public float RefillLevel = 0.5f;
+
     /// <summary>Level a reported shortage has to recover to before it ends.</summary>
     [DataField]
     public float ShortageClearLevel = 0.45f;
@@ -172,6 +177,14 @@ public sealed partial class WGTradeMarketPrototype : IPrototype
     /// <summary>Time for a station to use up half of the materials it holds.</summary>
     [DataField]
     public TimeSpan MaterialHalfLife = TimeSpan.FromHours(3);
+
+    /// <summary>Share of the materials sold at a faction station's pallets that the faction keeps for its ship vouchers.</summary>
+    [DataField]
+    public float FactionStockShare = 0.5f;
+
+    /// <summary>What an ore counts as in a faction's stock, unit for unit, since no voucher is made of ore.</summary>
+    [DataField]
+    public Dictionary<ProtoId<MaterialPrototype>, ProtoId<MaterialPrototype>> FactionStockOres = new();
 
     /// <summary>Stock, as a multiple of the target, at which prices stop falling.</summary>
     [DataField]
@@ -231,6 +244,10 @@ public sealed partial class WGTradeMarketPrototype : IPrototype
     /// <summary>Contraband goods: open chutes buy them, and a sale heats the seller as narcotics do.</summary>
     [DataField]
     public List<EntProtoId> ContrabandGoods = new();
+
+    /// <summary>Most contraband crates one bulk order takes; 0 sells them one at a time only.</summary>
+    [DataField]
+    public int ContrabandOrderLimit = 5;
 
     /// <summary>Telecrystals a contraband sale at an open chute pays beside the cash; 0 pays none.</summary>
     [DataField]
