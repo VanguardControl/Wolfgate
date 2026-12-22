@@ -14,6 +14,15 @@ Entry points: `EmoteVoicePrototype` (`emoteVoice`: emote, name, sound with optio
 `VocalSystem` loaded, so every emote sound path uses them and zombies and cluwnes still override them. Sex changes,
 cloning and polymorphs that keep the appearance keep the voices. A voice plays with its own params, never the species'.
 
+**Extra emotes and pitch.** The card also has three extra emote rows and an emote pitch slider. An extra emote is an
+`emoteVoice` whose emote is neither the scream nor the laugh (`extras.yml`: trill, chirp, purr and so on, all sounds
+some species already uses). It lets a character of any species use that emote, by typing it or from the emote menu, and
+gives it that sound; `SpeechComponent.AllowedEmotes` is networked so the menu can list it. The pitch goes over every
+vocal emote, the species' own included, but not over a zombie's or cluwne's. `EmoteVoiceRules.SanitizeExtras` and
+`SanitizePitch` run on the server with the rest of the profile's checks: known extras only, one per emote, at most
+three, and a pitch from 75% to 125%. Both are saved by `EmoteVoiceJson` as two more keys in the voice settings' JSON
+(`profile.speech_voice`), so there is no migration, and a profile without them has no extras at the usual pitch.
+
 The same card has a Message sound row: the chatter played when the character speaks (`SpeechComponent.SpeechSounds`).
 `MessageSoundPrototype` (`wgMessageSound`: name, speechSounds) lists every set a species uses plus HardLight's (Moth,
 Wawa, Gorilla, Sheleg); Moth uses HardLight's moth chatter as its species default. The profile load sets the pick, or
