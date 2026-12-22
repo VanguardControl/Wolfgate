@@ -24,6 +24,7 @@ using Content.Shared.Inventory;
 using Content.Shared.Mobs;
 using Content.Shared.Movement.Components;
 using Content.Shared.Mobs.Systems;
+using Content.Shared.Power.EntitySystems;
 using Content.Shared.Prying.Components;
 using Content.Shared.StationRecords;
 using Robust.Shared.Configuration;
@@ -176,8 +177,8 @@ public sealed partial class WGCrewTest
             uid = SEntMan.SpawnAtPosition(TestDock, new EntityCoordinates(deck, new Vector2(2.5f, 2.5f)));
             door = SEntMan.GetComponent<DoorComponent>(uid);
         });
-        // Bolts drop only with power, and a new door has none until the power system's next tick.
-        await RunTicks(5);
+        // Bolts drop only with power, and a new door has none until the power system's next pass.
+        await WaitUntil(() => Server.System<SharedPowerReceiverSystem>().IsPowered(uid), Ticks(3), () => "The door never got power.");
         await Server.WaitAssertion(() =>
         {
             doors.StartOpening(uid, door);
