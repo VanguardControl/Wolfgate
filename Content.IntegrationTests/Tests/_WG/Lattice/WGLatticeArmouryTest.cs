@@ -204,7 +204,7 @@ public sealed class WGLatticeArmouryTest
             var comp = entMan.GetComponent<WGLatticeAnchorStationComponent>(station);
             var now = server.ResolveDependency<IGameTiming>().CurTime;
             comp.Hostiles[foe] = now + TimeSpan.FromMinutes(5);
-            comp.Strikes[foe] = (10f, now);
+            comp.Strikes[foe] = (25f, now);
         });
 
         await pair.RunSeconds(4f);
@@ -359,7 +359,7 @@ public sealed class WGLatticeArmouryTest
             var players = server.ResolveDependency<Robust.Server.Player.IPlayerManager>();
             players.SetAttachedEntity(players.Sessions.Single(), crewman, force: true);
             Assert.That(lattice.ShieldDown(station), Is.False, "the station's shield isn't up.");
-            for (var i = 0; i < 10; i++)
+            for (var i = 0; i < 25; i++)
                 lattice.Strike(station, third, 1f);
         });
 
