@@ -82,6 +82,7 @@ namespace Content.Server.Pointing.EntitySystems
             string? viewerPointedAtMessage = null)
         {
             var netSource = GetNetEntity(source);
+            var wgToChat = WgTryCountLine(source, viewerMessage); // WOLFGATE(Pointing): the line goes to chat too, with repeats held back
 
             foreach (var viewer in viewers)
             {
@@ -100,6 +101,8 @@ namespace Content.Server.Pointing.EntitySystems
                 var popupType = viewerEntity == pointed ? PopupType.Medium : PopupType.Small;
 
                 RaiseNetworkEvent(new PopupEntityEvent(message, popupType, netSource), viewerEntity);
+                if (wgToChat) // WOLFGATE(Pointing)
+                    WgWriteToChat(source, viewer, viewerEntity, message); // WOLFGATE(Pointing)
             }
 
             _replay.RecordServerMessage(new PopupEntityEvent(viewerMessage, PopupType.Small, netSource));
