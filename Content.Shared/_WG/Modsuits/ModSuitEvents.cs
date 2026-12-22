@@ -39,6 +39,10 @@ public record struct ModModuleInstalledEvent(EntityUid Suit);
 [ByRefEvent]
 public record struct ModModuleRemovedEvent(EntityUid Suit);
 
+/// <summary>Raised on each module a suit keeps when a replate has swapped its parts for new ones.</summary>
+[ByRefEvent]
+public record struct ModPartsReplacedEvent(EntityUid Suit);
+
 [ByRefEvent]
 public record struct ModSuitWearerChangedEvent(EntityUid? OldWearer, EntityUid? NewWearer);
 
