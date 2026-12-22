@@ -8,7 +8,7 @@ takes no more. A lit flame (a lighter, a torch, a welder) lights a fire that has
 burn. Examining it says whether it burns well, burns low, or is out and what it needs.
 
 Raw meat held over a lit bonfire cooks in 8 seconds (`WGCampfireCooking`). It becomes whatever the meat's own cooking
-graph makes of it with heat, so a new meat that cooks on a grill cooks here too, and it goes back in the cook's hand.
+graph makes of it with heat, so a new meat that cooks on a grill cooks here too, and it goes back in the cook's hand. Hunted game takes the Cooking module's frying recipe.
 
 A fire that is out gives no warmth (`EntityRadiusHeaterSystem.IsActive` asks), so it neither warms bodies nor melts
 snow, its light and crackle go off, it stops lighting things (`AlwaysHot`), and its sprite shows the burnt logs

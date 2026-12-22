@@ -1,9 +1,11 @@
+using Content.Server._WG.Cooking;
 using Content.Server.Construction;
 using Content.Server.Construction.Components;
 using Content.Server.DoAfter;
 using Content.Server.Hands.Systems;
 using Content.Server.Popups;
 using Content.Shared._WG.Bonfires;
+using Content.Shared._WG.Cooking;
 using Content.Shared.Construction;
 using Content.Shared.Construction.Steps;
 using Content.Shared.DoAfter;
@@ -16,7 +18,7 @@ namespace Content.Server._WG.Bonfires;
 
 /// <summary>
 /// Cooks raw meat held over a lit fire into what its own cooking graph makes of it, the same steak or cutlet a grill
-/// gives.
+/// gives. Hunted game, which has no graph, becomes what a pan makes of it.
 /// </summary>
 public sealed partial class WGCampfireCookingSystem : EntitySystem
 {
@@ -26,8 +28,10 @@ public sealed partial class WGCampfireCookingSystem : EntitySystem
     [Dependency] private PopupSystem _popup = default!;
     [Dependency] private SharedAudioSystem _audio = default!;
     [Dependency] private TagSystem _tag = default!;
+    [Dependency] private WGCookingSystem _cooking = default!;
 
     private static readonly ProtoId<TagPrototype> Meat = "Meat";
+    private static readonly ProtoId<TagPrototype> GameMeat = "WGGameMeat";
 
     public override void Initialize()
     {
@@ -77,6 +81,9 @@ public sealed partial class WGCampfireCookingSystem : EntitySystem
     /// <summary>What heat makes of a piece of raw meat, or null for anything else.</summary>
     public EntProtoId? CookedForm(EntityUid item)
     {
+        if (_tag.HasTag(item, GameMeat))
+            return _cooking.CookRecipe(item, WGCookMethod.Fry)?.Result;
+
         if (!_tag.HasTag(item, Meat) || !TryComp<ConstructionComponent>(item, out var construction)
             || _construction.GetCurrentGraph(item, construction) is not { } graph
             || _construction.GetCurrentNode(item, construction) is not { } node)

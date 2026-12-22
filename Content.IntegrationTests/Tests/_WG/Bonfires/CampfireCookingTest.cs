@@ -40,6 +40,8 @@ public sealed class CampfireCookingTest
             Assert.That(cooking.CookedForm(raw)?.Id, Is.EqualTo("FoodMeatCooked"));
             Assert.That(cooking.CookedForm(entMan.SpawnAttachedTo("FoodMeatCooked", new EntityCoordinates(map.Grid, new Vector2(0.5f, 0.5f)))),
                 Is.Null, "Cooked meat cooked again.");
+            Assert.That(cooking.CookedForm(entMan.SpawnAttachedTo("WGMeatSaiga", new EntityCoordinates(map.Grid, new Vector2(0.5f, 0.5f))))?.Id,
+                Is.EqualTo("WGFoodGameSteak"));
 
             // The test map has no air, and being hurt stops the cooking.
             server.System<SharedGodmodeSystem>().EnableGodmode(user);
