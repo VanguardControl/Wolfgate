@@ -5850,36 +5850,6 @@ entities:
       parent: 1
       rot: 3.141592653589793 rad
       pos: -17.5,-9.5
-  - uid: 124
-    components:
-    - type: Transform
-      parent: 1
-      rot: 3.141592653589793 rad
-      pos: -25.5,1.5
-  - uid: 125
-    components:
-    - type: Transform
-      parent: 1
-      rot: 1.5707963267948966 rad
-      pos: -18.5,-4.5
-  - uid: 126
-    components:
-    - type: Transform
-      parent: 1
-      rot: 1.5707963267948966 rad
-      pos: -18.5,-2.5
-  - uid: 127
-    components:
-    - type: Transform
-      parent: 1
-      rot: 1.5707963267948966 rad
-      pos: -18.5,-3.5
-  - uid: 128
-    components:
-    - type: Transform
-      parent: 1
-      rot: 3.141592653589793 rad
-      pos: -24.5,1.5
   - uid: 129
     components:
     - type: Transform
@@ -6404,6 +6374,36 @@ entities:
       parent: 1
       rot: 3.141592653589793 rad
       pos: 9.5,-36.5
+  - uid: 10760
+    components:
+    - type: Transform
+      parent: 1
+      rot: 3.141592653589793 rad
+      pos: -25.5,1.5
+  - uid: 10761
+    components:
+    - type: Transform
+      parent: 1
+      rot: 3.141592653589793 rad
+      pos: -24.5,1.5
+  - uid: 10762
+    components:
+    - type: Transform
+      parent: 1
+      rot: 1.5707963267948966 rad
+      pos: -18.5,-4.5
+  - uid: 10763
+    components:
+    - type: Transform
+      parent: 1
+      rot: 1.5707963267948966 rad
+      pos: -18.5,-2.5
+  - uid: 10764
+    components:
+    - type: Transform
+      parent: 1
+      rot: 1.5707963267948966 rad
+      pos: -18.5,-3.5
 - proto: AirlockNfsdLocked
   entities:
   - uid: 210
@@ -54945,11 +54945,6 @@ entities:
     - type: Transform
       parent: 1
       pos: -24.5,-9.5
-  - uid: 8130
-    components:
-    - type: Transform
-      parent: 1
-      pos: -24.5,-13.5
   - uid: 8131
     components:
     - type: Transform
@@ -71480,6 +71475,11 @@ entities:
     - type: Transform
       parent: 1
       pos: -10.5,-6.5
+  - uid: 10759
+    components:
+    - type: Transform
+      parent: 1
+      pos: -24.5,-13.5
 - proto: WGVendingMachineTsfOutfitter
   entities:
   - uid: 10747
