@@ -63,6 +63,7 @@
     reagentGroups:
     - Foods
     - Drinks
+    - FrozenTreats
     reagents:
     - WeldingFuel # welders printed empty and then refuelled
     reagentLimits:
