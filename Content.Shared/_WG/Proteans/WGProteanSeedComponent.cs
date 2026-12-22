@@ -29,9 +29,13 @@ public sealed partial class WGProteanSeedComponent : Component
     [DataField]
     public float DrawRate = 0.045f;
 
-    /// <summary>Most extra waiting that being carried about, or shut in something, can add to one collapse.</summary>
+    /// <summary>Damage a body rebuilt with no more than <see cref="ReformMass"/> stands up with, falling evenly to none at <see cref="WholeMass"/>.</summary>
     [DataField]
-    public TimeSpan HeldLimit = TimeSpan.FromMinutes(10);
+    public float ReformDamage = 40f;
+
+    /// <summary>Mass at which a rebuilt body stands up unhurt.</summary>
+    [DataField]
+    public float WholeMass = 100f;
 
     /// <summary>How long rebuilding takes once there is enough mass.</summary>
     [DataField]

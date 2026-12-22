@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Numerics;
 using Content.Server._WG.Proteans;
+using Content.Server.Atmos.Components;
 using Content.Server.Database;
 using Content.Server.Ghost;
 using Content.Shared._WG.Proteans;
@@ -231,7 +232,7 @@ public sealed class ProteanCollapseTest
     }
 
     /// <summary>
-    /// While a seed is shut in something its clock stops, up to a limit for the collapse, and its player sees the
+    /// While a seed is shut in something its clock stops, up to the Protean's limit, and its player sees the
     /// seed's alert instead of the one for running thin.
     /// </summary>
     [Test]
@@ -273,7 +274,7 @@ public sealed class ProteanCollapseTest
             });
 
             // The limit reached, it runs on wherever the seed is.
-            entities.GetComponent<WGProteanSeedComponent>(seed).HeldLimit = TimeSpan.Zero;
+            entities.GetComponent<WGProteanHeldComponent>(mob).Limit = TimeSpan.Zero;
         });
 
         await pair.RunSeconds(7f);
@@ -282,6 +283,127 @@ public sealed class ProteanCollapseTest
             cfg.SetCVar(WGProteanCVars.SelfReformMinutes, old);
             AssertWhole(server, mob, seed);
             Assert.That(entities.System<AlertsSystem>().IsShowingAlert(mob, "WGProteanSeed"), Is.False);
+        });
+
+        await pair.CleanReturnAsync();
+    }
+
+    /// <summary>Being held uses up one allowance whatever the seed goes through, and it comes back as the time passes out of the window.</summary>
+    [Test]
+    public async Task HeldAcrossCollapsesTest()
+    {
+        await using var pair = await PoolManager.GetServerClient();
+        var server = pair.Server;
+        var map = await pair.CreateTestMap();
+        var entities = server.EntMan;
+        var collapse = entities.System<WGProteanCollapseSystem>();
+        EntityUid mob = default, box = default;
+
+        void Hold()
+        {
+            Assert.That(collapse.TryCollapse(mob));
+            var seed = entities.System<WGNanomassSystem>().GetSeed(mob)!.Value.Owner;
+            Assert.That(entities.System<SharedStorageSystem>().Insert(box, seed, out _, playSound: false), "the toolbox would not take the seed");
+        }
+
+        TimeSpan Held() => entities.GetComponent<WGProteanDormantComponent>(mob).HeldFor;
+
+        await server.WaitAssertion(() =>
+        {
+            mob = entities.SpawnAttachedTo(Protean, map.GridCoords);
+            box = entities.SpawnAttachedTo("ToolboxMechanical", map.GridCoords);
+            entities.AddComponent<WGProteanHeldComponent>(mob).Limit = TimeSpan.FromSeconds(3);
+            Hold();
+        });
+        await pair.RunSeconds(7f);
+
+        await server.WaitAssertion(() =>
+        {
+            Assert.That(Held().TotalSeconds, Is.EqualTo(3).Within(0.1), "being held shouldn't add more than the limit");
+            Assert.That(collapse.Reform((mob, entities.GetComponent<WGProteanDormantComponent>(mob))));
+            Hold();
+        });
+        await pair.RunSeconds(3f);
+
+        await server.WaitAssertion(() =>
+        {
+            Assert.That(Held(), Is.EqualTo(TimeSpan.Zero), "a second collapse shouldn't give it back");
+            entities.GetComponent<WGProteanHeldComponent>(mob).Window = TimeSpan.FromSeconds(2);
+        });
+        await pair.RunSeconds(3f);
+        await server.WaitAssertion(() => Assert.That(Held(), Is.GreaterThan(TimeSpan.Zero), "once out of the window it counts again"));
+
+        await pair.CleanReturnAsync();
+    }
+
+    /// <summary>A body stands up as hurt as it was short of mass: 40 at 40 mass, none at 100.</summary>
+    [TestCase(10f, 40f)]
+    [TestCase(40f, 40f)]
+    [TestCase(70f, 20f)]
+    [TestCase(100f, 0f)]
+    public async Task ReformHurtTest(float mass, float hurt)
+    {
+        await using var pair = await PoolManager.GetServerClient();
+        var server = pair.Server;
+        var map = await pair.CreateTestMap();
+        var entities = server.EntMan;
+        var nanomass = entities.System<WGNanomassSystem>();
+        var collapse = entities.System<WGProteanCollapseSystem>();
+
+        await server.WaitAssertion(() =>
+        {
+            var mob = entities.SpawnAttachedTo(Protean, map.GridCoords);
+            Assert.That(collapse.TryCollapse(mob));
+            nanomass.SetMass(mob, mass);
+            Assert.That(collapse.Reform((mob, entities.GetComponent<WGProteanDormantComponent>(mob))));
+            Assert.That(entities.GetComponent<DamageableComponent>(mob).TotalDamage.Float(), Is.EqualTo(hurt).Within(0.01f));
+            Assert.That(nanomass.GetMass(mob), Is.EqualTo(mass).Within(0.01f), "standing up hurt shouldn't shed mass");
+
+            // It can still be hurt and healed by type.
+            Hurt(server, mob, 5);
+            Assert.That(entities.GetComponent<DamageableComponent>(mob).TotalDamage.Float(), Is.EqualTo(hurt + 5f).Within(0.01f));
+        });
+
+        await pair.CleanReturnAsync();
+    }
+
+    /// <summary>A seed that has started rebuilding still takes what it is fed, and stands up whole for it.</summary>
+    [Test]
+    public async Task FedWhileRebuildingTest()
+    {
+        await using var pair = await PoolManager.GetServerClient();
+        var server = pair.Server;
+        var map = await pair.CreateTestMap();
+        var entities = server.EntMan;
+        var nanomass = entities.System<WGNanomassSystem>();
+        EntityUid mob = default, seed = default;
+
+        await server.WaitAssertion(() =>
+        {
+            mob = entities.SpawnAttachedTo(Protean, map.GridCoords);
+            seed = nanomass.GetSeed(mob)!.Value;
+            entities.GetComponent<WGProteanSeedComponent>(seed).ReformTime = TimeSpan.FromSeconds(3);
+            // A new test map's pressure can hurt for a moment.
+            entities.RemoveComponent<BarotraumaComponent>(mob);
+            Assert.That(entities.System<WGProteanCollapseSystem>().TryCollapse(mob));
+            nanomass.SetMass(mob, 40f);
+        });
+        await pair.RunSeconds(1.5f);
+
+        await server.WaitAssertion(() =>
+        {
+            Assert.That(entities.GetComponent<WGProteanDormantComponent>(mob).ReformAt, Is.Not.Null, "it should be rebuilding");
+            var human = entities.SpawnAttachedTo("MobHuman", map.GridCoords);
+            var steel = entities.SpawnAttachedTo("SheetSteel", map.GridCoords);
+            Assert.That(nanomass.TryAbsorb((mob, entities.GetComponent<WGNanomassComponent>(mob)), steel, human), "it should still take material");
+            Assert.That(nanomass.GetMass(mob), Is.EqualTo(100f).Within(0.01f));
+        });
+        await pair.RunSeconds(4f);
+
+        await server.WaitAssertion(() =>
+        {
+            AssertWhole(server, mob, seed);
+            Assert.That(entities.GetComponent<DamageableComponent>(mob).TotalDamage, Is.EqualTo(FixedPoint2.Zero), "fed full, it should stand up whole");
         });
 
         await pair.CleanReturnAsync();
