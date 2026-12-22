@@ -63,7 +63,23 @@ public sealed partial class WGRoundSetupSystem
     /// </summary>
     private bool PoiOffersJob(string job)
     {
+        // Asked for every faction's jobs in every snapshot, so the answer is kept until the preset changes.
         var preset = _ticker.Preset?.ID;
+        if (_poiJobPreset != preset)
+        {
+            _poiJobs.Clear();
+            _poiJobPreset = preset;
+        }
+        if (!_poiJobs.TryGetValue(job, out var offered))
+            _poiJobs[job] = offered = FindPoiWithJob(job, preset);
+        return offered;
+    }
+
+    private readonly Dictionary<string, bool> _poiJobs = new();
+    private string? _poiJobPreset;
+
+    private bool FindPoiWithJob(string job, string? preset)
+    {
         var candidates = _prototypes.EnumeratePrototypes<PointOfInterestPrototype>()
             .Where(poi => poi.SpawnGamePreset.Length == 0 || preset != null && poi.SpawnGamePreset.Any(p => p.Id == preset))
             .ToList();
