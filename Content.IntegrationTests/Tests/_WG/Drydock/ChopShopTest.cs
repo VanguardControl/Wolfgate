@@ -2,6 +2,7 @@ using System.Linq;
 using System.Numerics;
 using Content.IntegrationTests.Pair;
 using Content.Server._NF.Bank;
+using Content.Server._NF.Shipyard.Components;
 using Content.Server._WG.Administration.Systems;
 using Content.Server._WG.Drydock;
 using Content.Server._WG.Encounters.Components;
@@ -13,7 +14,9 @@ using Content.Shared._Mono.Ships.Components;
 using Content.Shared._WG.Drydock;
 using Content.Shared.Cargo.Components;
 using Content.Shared.Materials;
+using Content.Shared.Research.Prototypes;
 using Content.Shared.Stacks;
+using Robust.Server.Physics;
 using Robust.Shared.EntitySerialization.Systems;
 using Robust.Shared.GameObjects;
 using Robust.Shared.Localization;
@@ -310,6 +313,84 @@ public sealed class ChopShopTest
             var factionless = DrydockTest.CreateShip(pair, map.MapId, new Vector2(-100f, 0f));
             em.AddComponent<CompanyComponent>(factionless).CompanyName = "None";
             Assert.That(drydock.FactionBreakRefusal(factionless, own), Is.Null, "A factionless hull is anyone's to break.");
+        });
+
+        await pair.CleanReturnAsync();
+    }
+
+    /// <summary>
+    /// A ship bought with a voucher breaks for a share of the voucher's materials, one paid for breaks for a share of its
+    /// price, and a piece cut off a voucher ship for nothing.
+    /// </summary>
+    [Test]
+    public async Task VoucherShipsPayByTheirVoucher()
+    {
+        await using var pair = await PoolManager.GetServerClient();
+        var server = pair.Server;
+        var em = server.EntMan;
+        var protoMan = server.ProtoMan;
+        var map = await pair.CreateTestMap();
+        var drydock = server.System<WGDrydockSystem>();
+
+        await server.WaitAssertion(() =>
+        {
+            var chop = em.GetComponent<WGDrydockChopShopComponent>(em.Spawn("WGComputerChopShop", new MapCoordinates(0, 0, map.MapId)));
+            var ship = DrydockTest.CreateShip(pair, map.MapId, new Vector2(100f, 0f));
+            em.AddComponent<VesselComponent>(ship).VesselId = "Shiv";
+            var deed = em.AddComponent<ShuttleDeedComponent>(ship);
+            Assert.That(drydock.ChopPayout(chop, ship), Is.EqualTo((int) (protoMan.Index<VesselPrototype>("Shiv").Price * 0.8)), "A ship someone paid for breaks for its price.");
+
+            var materials = protoMan.Index<LatheRecipePrototype>("ShipVoucherTsfT0Recipe").Materials
+                .Sum(part => protoMan.Index(part.Key).Price * part.Value);
+#pragma warning disable RA0002
+            deed.PurchasedWithVoucher = true;
+#pragma warning restore RA0002
+            Assert.That(drydock.ChopPayout(chop, ship), Is.EqualTo((int) (materials * 0.4)).Within(1), "A voucher ship breaks for its voucher.");
+            Assert.That(drydock.ChopPayout(chop, ship), Is.GreaterThan(0));
+
+            var piece = DrydockTest.CreateShip(pair, map.MapId, new Vector2(-100f, 0f));
+            var split = new GridSplitEvent(new[] { piece }, ship);
+            em.EventBus.RaiseLocalEvent(ship, ref split);
+            Assert.That(em.HasComponent<WGVoucherPieceComponent>(piece), Is.True);
+            Assert.That(drydock.ChopPayout(chop, piece), Is.Zero, "Cutting up a voucher ship earned more.");
+            em.DeleteEntity(piece);
+        });
+
+        await pair.CleanReturnAsync();
+    }
+
+    /// <summary>However many ships a printed voucher buys, breaking them all pays less than half of what it cost.</summary>
+    [Test]
+    public async Task NoVoucherPaysForItself()
+    {
+        await using var pair = await PoolManager.GetServerClient();
+        var server = pair.Server;
+        var protoMan = server.ProtoMan;
+        var factory = server.EntMan.ComponentFactory;
+        var drydock = server.System<WGDrydockSystem>();
+
+        await server.WaitAssertion(() =>
+        {
+            var share = protoMan.Index<EntityPrototype>("WGComputerChopShop").TryComp<WGDrydockChopShopComponent>(out var chop, factory) ? chop.VoucherShare : 1f;
+            var found = 0;
+            Assert.Multiple(() =>
+            {
+                foreach (var recipe in protoMan.EnumeratePrototypes<LatheRecipePrototype>())
+                {
+                    if (recipe.Entities.Count > 0 || recipe.Result is not { } result || !protoMan.TryIndex(result, out var product)
+                        || !product.TryComp<ShipyardVoucherComponent>(out var voucher, factory))
+                        continue;
+
+                    var cost = recipe.Materials.Sum(part => protoMan.Index(part.Key).Price * part.Value);
+                    foreach (var ship in voucher.Vessels)
+                    {
+                        found++;
+                        var paid = drydock.VoucherCost(ship) * share * Math.Max(voucher.RedemptionsLeft, 1u);
+                        Assert.That(paid, Is.LessThan(cost * 0.5), $"{recipe.ID} pays for itself in {ship}s.");
+                    }
+                }
+            });
+            Assert.That(found, Is.GreaterThan(50));
         });
 
         await pair.CleanReturnAsync();

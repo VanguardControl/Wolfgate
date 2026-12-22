@@ -281,6 +281,13 @@ usual prices, and each viewer is sent their own (`WGDrydockQuoteMessage`); a ter
 window are built per viewer and carry theirs in the state (`WGDrydockConsoleState.Quote`). A chop shop values a ship
 bought at a bargain less its discount, as a shipyard does.
 
+A ship bought with a voucher breaks for `voucherShare` (40%) of what its voucher's materials are worth, if that is less
+than its usual share, whoever breaks it (`WGDrydockSystem.VoucherShips.cs`). A voucher good for several ships counts a
+share of its cost for each, the cheapest printed voucher for the ship counts, and a ship no lathe prints a voucher for
+pays nothing. The share stays under half, because a faction can move plastitanium into its stock by buying and reselling
+it at a loss of half its value. Pieces cut off a voucher ship pay nothing (`WGVoucherPieceComponent`). A mobile drydock pays
+in materials from the parts themselves and has no such rule.
+
 A console that charges materials also shows a credit estimate for the same repair ("Repair estimate") and for each
 refit's next tier ("Refit estimate"), as a reference (#1291). The figure is what Anvilhold would charge, but the UI doesn't
 name it. `WGDrydockSystem.Anvilhold.cs` prices the work with an Anvilhold berth
@@ -321,6 +328,7 @@ keeps each ship's quote for 10 s while its damage stays the same. With no Anvilh
 - [`Content.Server/_WG/Drydock/WGDrydockSystem.Upgrades.cs`](WGDrydockSystem.Upgrades.cs)
 - [`Content.Server/_WG/Drydock/WGDrydockSystem.Visits.cs`](WGDrydockSystem.Visits.cs)
 - [`Content.Server/_WG/Drydock/WGDrydockSystem.Vouchers.cs`](WGDrydockSystem.Vouchers.cs)
+- [`Content.Server/_WG/Drydock/WGDrydockSystem.VoucherShips.cs`](WGDrydockSystem.VoucherShips.cs)
 - [`Content.Server/_WG/Drydock/WGDrydockUnbreakableComponent.cs`](WGDrydockUnbreakableComponent.cs)
 - [`Content.Server/_WG/Drydock/WGDrydockWorkItem.cs`](WGDrydockWorkItem.cs)
 - [`Content.Server/_WG/Drydock/WGHulkComponent.cs`](WGHulkComponent.cs)
@@ -334,6 +342,7 @@ keeps each ship's quote for 10 s while its damage stays the same. With no Anvilh
 - [`Content.Server/_WG/Drydock/WGShipRefitSystem.cs`](WGShipRefitSystem.cs)
 - [`Content.Server/_WG/Drydock/WGShipVisitedComponent.cs`](WGShipVisitedComponent.cs)
 - [`Content.Server/_WG/Drydock/WGVisitorDocksComponent.cs`](WGVisitorDocksComponent.cs)
+- [`Content.Server/_WG/Drydock/WGVoucherPieceComponent.cs`](WGVoucherPieceComponent.cs)
 
 ### Shared
 

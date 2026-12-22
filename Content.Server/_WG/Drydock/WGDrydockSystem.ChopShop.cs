@@ -32,18 +32,36 @@ public sealed partial class WGDrydockSystem
     /// </summary>
     public int ChopValue(EntityUid ship)
     {
-        ProtoId<VesselPrototype>? id = null;
-        if (TryComp<VesselComponent>(ship, out var vessel))
-            id = vessel.VesselId;
-        else if (TryComp<StationMemberComponent>(ship, out var member) &&
-                 TryComp<ExtraShuttleInformationComponent>(member.Station, out var info))
-            id = info.Vessel;
-
-        if (id != null && _prototype.TryIndex(id.Value, out var proto) && proto.Price > 0)
+        if (ShipDesign(ship) is { } id && _prototype.TryIndex(id, out var proto) && proto.Price > 0)
             return _shipServices.ResaleValue(ship, proto.Price);
 
         var appraisal = (int) Math.Min(_pricing.AppraiseGrid(ship, uid => Transform(uid).ParentUid != ship || Transform(uid).Anchored), int.MaxValue);
         return _shipServices.ResaleValue(ship, appraisal);
+    }
+
+    /// <summary>The vessel a ship was built as, from its own record or its vessel station's, or null.</summary>
+    private ProtoId<VesselPrototype>? ShipDesign(EntityUid ship)
+    {
+        if (TryComp<VesselComponent>(ship, out var vessel))
+            return vessel.VesselId;
+
+        return TryComp<StationMemberComponent>(ship, out var member) && TryComp<ExtraShuttleInformationComponent>(member.Station, out var info)
+            ? info.Vessel
+            : null;
+    }
+
+    /// <summary>What a chop shop pays for all of a ship: a share of its value, or of what its voucher cost to print.</summary>
+    private int ChopTotal(WGDrydockChopShopComponent chop, EntityUid ship)
+    {
+        if (HasComp<WGVoucherPieceComponent>(ship))
+            return 0;
+
+        var share = (int) (ChopValue(ship) * (double) chop.ValueShare);
+        if (CompOrNull<ShuttleDeedComponent>(ship)?.PurchasedWithVoucher != true)
+            return share;
+
+        var cost = ShipDesign(ship) is { } design ? VoucherCost(design) : 0.0;
+        return Math.Min(share, (int) (cost * chop.VoucherShare));
     }
 
     /// <summary>What a chop shop still pays for breaking the rest of a ship, less what earlier breaks of it printed.</summary>
@@ -52,14 +70,14 @@ public sealed partial class WGDrydockSystem
         if (TryComp<WGHulkComponent>(ship, out var hulk) && hulk.ChopTotal is { } total)
             return Math.Max(0, total - hulk.ChopPaid);
 
-        return (int) (ChopValue(ship) * (double) chop.ValueShare);
+        return ChopTotal(chop, ship);
     }
 
     /// <summary>Fixes a chop-shop break's payout when it starts, to be printed as its tiles come off.</summary>
     private void SetUpChopPay(WGDrydockChopShopComponent chop, WGDrydockJobComponent job, List<WGDrydockWorkItem> items)
     {
         var hulk = EnsureComp<WGHulkComponent>(job.Ship);
-        hulk.ChopTotal ??= (int) (ChopValue(job.Ship) * (double) chop.ValueShare);
+        hulk.ChopTotal ??= ChopTotal(chop, job.Ship);
         job.CashTotal = ChopPayout(chop, job.Ship);
         job.CashWeight = 0;
         foreach (var item in items)
