@@ -14,7 +14,10 @@ public sealed class WGTurnLimitBox : BoxContainer
     private readonly LineEdit _input;
     private float? _shown;
 
-    /// <summary>Raised when the pilot types a limit, or null for none.</summary>
+    /// <summary>
+    /// Raised with a limit the pilot typed, or null for none, once they press Enter or leave the box: half a number would
+    /// be a limit of its own while the ship turns.
+    /// </summary>
     public event Action<float?>? LimitChanged;
 
     public WGTurnLimitBox(IEntityManager entities, Func<EntityUid?> ship)
@@ -31,9 +34,19 @@ public sealed class WGTurnLimitBox : BoxContainer
             ToolTip = Loc.GetString("wg-turn-limit-tooltip"),
             IsValid = text => text.Length <= 3 && text.All(char.IsAsciiDigit),
         });
-        _input.OnTextChanged += _ => LimitChanged?.Invoke(Typed());
-        // What was typed may have been capped or refused, so the box goes back to what the ship has.
-        _input.OnFocusExit += _ => Show();
+        _input.OnTextEntered += _ => Send();
+        _input.OnFocusExit += _ =>
+        {
+            Send();
+            // What was typed may be capped or refused, so the box goes back to what the ship has.
+            Show();
+        };
+    }
+
+    private void Send()
+    {
+        if (Typed() is var typed && typed != (_shown is { } shown ? MathF.Round(shown) : null))
+            LimitChanged?.Invoke(typed);
     }
 
     protected override void FrameUpdate(FrameEventArgs args)

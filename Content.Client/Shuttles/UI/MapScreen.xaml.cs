@@ -505,6 +505,8 @@ public sealed partial class MapScreen : BoxContainer
 
     private void OnMapObjectPress(IMapObject mapObject)
     {
+        MapRadar.WgPickMapObject(mapObject); // WOLFGATE(PlanetScan): picking a world opens its scan, with the ship's lift there
+
         if (IsFTLBlocked())
             return;
 
@@ -512,7 +514,6 @@ public sealed partial class MapScreen : BoxContainer
 
         // If it's our map then scroll, otherwise just set position there.
         MapRadar.SetMap(coordinates.MapId, coordinates.Position, recentering: true);
-        MapRadar.WgPickMapObject(mapObject); // WOLFGATE(PlanetScan): picking a world opens its scan, with the ship's lift there
     }
 
     public void SetMap(MapId mapId, Vector2 position)
