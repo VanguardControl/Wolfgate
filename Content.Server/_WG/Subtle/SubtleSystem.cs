@@ -64,7 +64,7 @@ public sealed partial class SubtleSystem : EntitySystem
     {
         if (args.User != args.Target
             || !TryComp<ActorComponent>(args.User, out var actor)
-            || !_actionBlocker.CanEmote(args.User))
+            || !CanSubtle(args.User))
             return;
 
         var session = actor.PlayerSession;
@@ -149,13 +149,14 @@ public sealed partial class SubtleSystem : EntitySystem
                 return false;
         }
 
-        if (!_actionBlocker.CanEmote(source))
+        if (!CanSubtle(source))
         {
             _popup.PopupEntity(Loc.GetString("wg-subtle-cannot-emote"), source, source);
             _refusal.Refuse(player);
             return false;
         }
 
+        using var style = _chat.WgBeginStyle(source, ref message, player);
         message = _chat.SanitizeMessageReplaceWords(message.Trim());
         message = FormattedMessage.RemoveMarkupPermissive(message);
         if (string.IsNullOrWhiteSpace(message))
@@ -166,16 +167,17 @@ public sealed partial class SubtleSystem : EntitySystem
 
         // Stripping markup un-escapes it, so what's left is escaped again before emphasis converts.
         // The wrap is italic.
-        message = ChatSystem.WgSafeSpeech(message, italic: true);
+        message = _chat.WgStyledSpeech(source, message, italic: true);
 
         // Emotes use the identity name, as it doesn't involve the voice.
         var identity = Identity.Entity(source, EntityManager);
         var name = FormattedMessage.EscapeText(Name(identity));
-        // The message is escaped with emphasis tags only, so it goes into the wrap as it is.
+        // The message is escaped with emphasis and colour tags only, so it goes into the wrap as it is.
         wrapped = Loc.GetString(ags ? "wg-ags-wrap-message" : "wg-subtle-wrap-message",
             ("entityName", name),
             ("entity", identity),
             ("message", message));
+        message = ChatSystem.WgUnstyled(message);
         return true;
     }
 

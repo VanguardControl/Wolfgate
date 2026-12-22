@@ -175,6 +175,8 @@
   types:
   - AdminMessage
   - AdminCommands
+  - WGMentor
+  - WGMentorHelp
 
 - type: wgLogCategory
   id: WGLogWolfgate

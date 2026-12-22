@@ -1,5 +1,6 @@
 using System.Linq;
 using Content.Server._WG.ShipAccess;
+using Content.Server._WG.Shipyard;
 using Content.Server.StationRecords.Systems;
 using Content.Shared._WG.ShipAccess;
 using Content.Shared.StationRecords;
@@ -15,6 +16,7 @@ public sealed partial class WGRoundSetupSystem
     private void InitializeShipAccess()
     {
         SubscribeLocalEvent<WGShipAccessComponent, WGShipCrewLinkEvent>(OnLinkCrew);
+        SubscribeLocalEvent<ShipDeedUnassignedEvent>(OnDeedUnassigned);
     }
 
     /// <summary>Only a spawned member can link a ship to their crew.</summary>
@@ -30,6 +32,7 @@ public sealed partial class WGRoundSetupSystem
     private void CaptureCrewCard(Member member, ICommonSession session)
     {
         member.Body = session.AttachedEntity;
+        member.Mind = member.Body is { } joined ? _liveMinds.GetMind(joined) : null;
         if (session.AttachedEntity is { } body && _shipCredentials.TryGetWornCard(body, out var card) &&
             _shipCredentials.TryGetKey(card, out var key))
             member.AccessKey = key;
