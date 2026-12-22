@@ -26,8 +26,8 @@
   ## Using the suit
 
   - Right-click the harness and pick **MOD interface** to see its parts, modules, complexity and charge.
-  - Use **Deploy MOD parts** to grow or draw in the plates, then **Toggle MOD activation** to
-    seal the suit.
+  - **Toggle MOD activation** seals the suit, deploying any plates still in first. **Deploy MOD parts** grows or draws in
+    the plates without sealing them.
   - The suit runs on the Protean's nanomass, not a power cell. A Protean running low on mass draws its plates in.
     Feed one you are wearing by clicking the harness with sheets, ingots or ore.
   - A bonded suit works the same way, but its Protean can't act for itself and only its wearer can feed it. It

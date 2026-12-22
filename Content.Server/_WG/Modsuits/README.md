@@ -12,8 +12,10 @@ installed into the unit and spend the core's charge while they run.
   item slot, behind the wires panel.
 - **Sealing.** `ModSuitSystem` queues deployment and activation one part at a time at the theme's step
   time. A sealed part gains the components in its `ModSealedComponents` registry and shows its sealed
-  sprite through `ModSuitSealedVisuals`; unsealing reverses both. The suit must be inactive before parts
-  deploy or retract, and a suit cannot be removed while active.
+  sprite through `ModSuitSealedVisuals`; unsealing reverses both. A suit cannot be removed while active, unless
+  something allows it (`ModSuitSealedUnequipEvent`), and then its wearer gets the broken seal's alarm. Switching a suit on
+  with plates still in deploys them first and seals once they are all out (`SealAfterDeploy`), so one press does both and a suit
+  never runs with none on; a plate that can't deploy calls it off. A slot the wearer doesn't have is left out.
 - **Power.** The core is a MOD core item with its own power cell slot, so the cell can be swapped while the
   core stays bolted in. The theme and every installed module have an idle/active drain; `ModSuitSystem`
   multiplies the ported numbers by `PowerDrainScale` so they read in TG watts, and a cell takes the TG
@@ -43,7 +45,8 @@ installed into the unit and spend the core's charge while they run.
   Proteans, who grow their own plates.
 - **Body power.** A suit with `BodyPower` set runs on a body instead of a core: something answers
   `ModSuitGetBatteryEvent`, `DrainScale` converts joules to whatever that battery holds, nothing recharges it, and it
-  keeps storage of its own, which a storage module replaces while installed if it is larger. Proteans' harnesses are
+  keeps storage of its own, which a storage module replaces while installed if it is larger. Its window goes by its
+  Protean's name, prices modules in nanomass a minute and leaves out the core, AI and MODLink rows. Proteans' harnesses are
   the only ones.
 - **Armour.** No plate part stops more than a fifth of any damage type, boosters included
   (`ModArmorModuleSystem.LowestCoefficient`, held by `ModPatternArmourCapTest`). The emergency response suits are exempt.

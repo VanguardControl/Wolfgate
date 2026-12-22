@@ -2,10 +2,12 @@ using System.Linq;
 using System.Numerics;
 using Content.Client._WG.FontAwesome;
 using Content.Client._WG.Modsuits;
+using Content.Server._WG.Proteans;
 using Content.Shared._WG.Modsuits.Components;
 using Robust.Client.UserInterface.Controls;
 using Robust.Shared.ContentPack;
 using Robust.Shared.GameObjects;
+using Robust.Shared.Localization;
 using Robust.Shared.Maths;
 
 namespace Content.IntegrationTests.Tests._WG.Modsuits;
@@ -47,6 +49,56 @@ public sealed class ModSuitWindowTest
             });
             window.Measure(new Vector2(600, 600));
             window.Arrange(new UIBox2(0, 0, 600, 600));
+        });
+
+        await pair.CleanReturnAsync();
+    }
+
+    /// <summary>A living suit's window goes by its Protean's name, prices modules in mass and leaves out what only a machine has.</summary>
+    [Test]
+    public async Task LivingSuitTest()
+    {
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings { Connected = true });
+        var server = pair.Server;
+        var client = pair.Client;
+        var map = await pair.CreateTestMap();
+        EntityUid mob = default;
+        NetEntity netSuit = default, netMachine = default;
+
+        await server.WaitPost(() =>
+        {
+            mob = server.EntMan.SpawnAttachedTo("MobWGProtean", map.GridCoords);
+            netMachine = server.EntMan.GetNetEntity(server.EntMan.SpawnAttachedTo("ClothingModsuitStandardPowerCell", map.GridCoords));
+            server.EntMan.System<MetaDataSystem>().SetEntityName(mob, "Quill");
+        });
+        await pair.RunTicksSync(5);
+        await server.WaitPost(() => netSuit = server.EntMan.GetNetEntity(server.EntMan.System<WGProteanHarnessSystem>().GetHarness(mob)!.Value.Owner));
+        await pair.RunTicksSync(10);
+
+        await client.WaitAssertion(() =>
+        {
+            var loc = client.ResolveDependency<ILocalizationManager>();
+            using var living = new ModSuitWindow();
+            living.SetSuit(client.EntMan.GetEntity(netSuit));
+            using var machine = new ModSuitWindow();
+            machine.SetSuit(client.EntMan.GetEntity(netMachine));
+
+            string[] Rows(ModSuitWindow window) => window.FindControl<BoxContainer>("HardwareList").Children
+                .Where(row => row.Visible).Select(row => ((Label) row.GetChild(0)).Text).ToArray();
+            var core = loc.GetString("modsuit-ui-core-label");
+            var ai = loc.GetString("modsuit-ui-ai-assistant");
+
+            Assert.Multiple(() =>
+            {
+                Assert.That(living.Title, Does.Contain("Quill"));
+                Assert.That(living.FindControl<BoxContainer>("ModLinkRow").Visible, Is.False);
+                Assert.That(Rows(living), Does.Not.Contain(core).And.Not.Contain(ai));
+                Assert.That(machine.Title, Is.EqualTo(loc.GetString("modsuit-ui-title")));
+                Assert.That(machine.FindControl<BoxContainer>("ModLinkRow").Visible);
+                Assert.That(Rows(machine), Does.Contain(core).And.Contain(ai));
+                Assert.That(living.FindControl<ModSuitIconButton>("ActivateButton").Text, Is.EqualTo(loc.GetString("modsuit-ui-activate")));
+                Assert.That(living.FindControl<ModSuitIconButton>("ToggleAllButton").Text, Is.EqualTo(loc.GetString("wg-modsuit-ui-deploy-all")));
+            });
         });
 
         await pair.CleanReturnAsync();

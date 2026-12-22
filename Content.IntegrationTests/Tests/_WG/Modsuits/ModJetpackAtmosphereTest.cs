@@ -50,7 +50,7 @@ public sealed class ModJetpackAtmosphereTest
         });
         await pair.RunSeconds(1f);
         await server.WaitAssertion(() => Assert.That(modSuit.TryStartActivation((suit, Suit()), wearer)));
-        await pair.RunSeconds(4f);
+        await pair.RunSeconds(9f); // The other three plates come out before any of it seals.
 
         await server.WaitAssertion(() =>
         {
