@@ -92,7 +92,8 @@ public sealed class WGSynthOwnerInfoTest
                 var query = entMan.EntityQueryEnumerator<AudioComponent, TransformComponent>();
                 while (query.MoveNext(out _, out var audio, out var xform))
                 {
-                    if (xform.ParentUid != synth || !audio.FileName.EndsWith("twobeep.ogg"))
+                    var file = audio.FileName;
+                    if (xform.ParentUid != synth || !file.EndsWith("twobeep.ogg"))
                         continue;
 
                     heard++;
