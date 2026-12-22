@@ -18,6 +18,10 @@ public sealed partial class TargetingSystem : SharedTargetingSystem
 
     private void OnTargetChange(TargetChangeEvent message, EntitySessionEventArgs args)
     {
+        // WOLFGATE(LimbTargeting): the body is named by the client, so take it only if it is the sender's own
+        if (args.SenderSession.AttachedEntity != GetEntity(message.Uid))
+            return;
+
         if (!TryComp<TargetingComponent>(GetEntity(message.Uid), out var target))
             return;
 
