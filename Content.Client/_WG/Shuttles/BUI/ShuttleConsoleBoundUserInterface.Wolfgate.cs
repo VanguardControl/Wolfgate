@@ -12,6 +12,9 @@ public sealed partial class ShuttleConsoleBoundUserInterface
 
         _window.WgSetCockpitConsole(Owner); // WOLFGATE(Cockpit): bind fullscreen entry to this helm session.
         WgCockpitGunneryOpen(); // WOLFGATE(Cockpit): route the optional weapon bank through the helm.
+        // WOLFGATE(Cockpit): the crew page asks for its list and marks people with the helm's own waypoints.
+        _window.CockpitCrewWatching += () => SendMessage(new Content.Shared._WG.Cockpit.WGCockpitCrewWatchMessage());
+        _window.CockpitCrewWaypointRequested += (name, position) => SendMessage(new Content.Shared._WG.Waypoints.WGWaypointAddMessage(name, position));
         _window.ShipStatusActiveChanged += (active, overlays) =>
             SendMessage(new ShipStatusRequestMessage(active, overlays, _window.WgHullOnly));
         _window.WgRequestShipStatus(force: true); // The window opens on the navigation page, whose fuel gauge needs the summary.
@@ -39,6 +42,9 @@ public sealed partial class ShuttleConsoleBoundUserInterface
         // WOLFGATE(Cockpit): refresh the status lamp without changing the active MFD.
         if (message is Content.Shared._WG.Cockpit.WGCockpitAutopilotUpdateMessage autopilot)
             _window?.WgUpdateCockpitAutopilot(autopilot.Active);
+
+        if (message is Content.Shared._WG.Cockpit.WGCockpitCrewMessage crew)
+            _window?.WgReceiveCockpitCrew(crew);
 
         if (message is ShipStatusMessage status)
             _window?.UpdateShipStatus(status);
