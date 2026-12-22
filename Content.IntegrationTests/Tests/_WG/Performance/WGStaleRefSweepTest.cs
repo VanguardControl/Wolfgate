@@ -52,7 +52,7 @@ public sealed class WGStaleRefSweepTest
 
             Assert.That(leap.LastHit, Is.Null, "A deleted leap target is forgotten.");
             Assert.That(parasiteComp.InfectedVictim, Is.Null, "A deleted host is forgotten.");
-            Assert.That(removeable.Placeholder.IsValid(), Is.False, "A deleted hand placeholder is forgotten.");
+            Assert.That(removeable.Placeholder, Is.EqualTo(EntityUid.Invalid), "A deleted hand placeholder is forgotten.");
 
             entMan.DeleteEntity(parasite);
             entMan.DeleteEntity(holder);
