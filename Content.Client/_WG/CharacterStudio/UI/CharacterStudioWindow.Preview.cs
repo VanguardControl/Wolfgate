@@ -439,7 +439,7 @@ public sealed partial class CharacterStudioWindow
                 continue;
 
             if (DraftOf(marking) is { } key)
-                worn.Add(new CustomMarking(key, marking.Placement));
+                worn.Add(new CustomMarking(key, marking.Placement, marking.Sides));
         }
 
         humanoid.CustomMarkings = worn;

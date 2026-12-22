@@ -1,7 +1,8 @@
 # MarkingGlow
 
 Players can make a character's markings, eyes and hair glow: drawn unshaded, so they stay bright in the dark. In the
-character creator each applied marking on the Markings tab has a Glow switch (`WolfgateMarkingPicker`). The Hair card
+character creator each applied marking on the Markings tab has a Glow switch (`WolfgateMarkingPicker`), or one beside
+each colour when it has several. The Hair card
 has "Glowing hair" and "Glowing facial hair", and the Eyes card has "Glowing eyes"
 (`HumanoidProfileEditor.MarkingGlow.cs`). The Anatomy tab has a Glow box beside each drawn organ's visibility
 (`WolfgateGenitalEditor`). Markings whose prototype already sets a shader get no switch.
@@ -9,6 +10,10 @@ has "Glowing hair" and "Glowing facial hair", and the Eyes card has "Glowing eye
 The profile stores the choices as `MarkingGlow`, a sorted list of marking IDs plus the keys `@eyes`, `@hair` and
 `@facial_hair`, and `@breasts`, `@penis`, `@testicles` and `@vagina` for anatomy (`MarkingGlowRules`, `GenitalGlow`). It is saved `;`-separated in the `marking_glow` profile column. Hair glows by its key
 whatever style is picked. Validation drops IDs of markings the character no longer wears.
+
+One colour of a marking is listed as its ID, `#` and the colour's index (`MarkingGlowRules.ColorEntry`). A plain ID lights
+every colour, as in characters saved before colours had switches, and a marking with all of its colours on is saved that
+way. Validation drops colours the marking doesn't have.
 
 On profile load the list is copied to `HumanoidAppearanceComponent.MarkingGlow`, which is networked. The client's
 `HumanoidAppearanceSystem` then sets the `unshaded` shader on the layers of glowing markings and on the eye layer.
