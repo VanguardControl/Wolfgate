@@ -91,6 +91,7 @@ CC-BY-SA-3.0 per their `meta.json`. Omu's own construction hook sat in an AGPL-3
 - [`Content.Shared/_WG/Billiards/SharedBilliardsTableSystem.cs`](../../../Content.Shared/_WG/Billiards/SharedBilliardsTableSystem.cs)
 - [`Content.Shared/_WG/Billiards/TilesNotBlocked.cs`](../../../Content.Shared/_WG/Billiards/TilesNotBlocked.cs)
 - [`Content.Shared/_WG/Billiards/WGBilliardsCueRackSystem.cs`](../../../Content.Shared/_WG/Billiards/WGBilliardsCueRackSystem.cs)
+- [`Content.Shared/_WG/Billiards/WGBilliardsCVars.cs`](../../../Content.Shared/_WG/Billiards/WGBilliardsCVars.cs)
 - [`Content.Shared/_WG/Billiards/WGBilliardsKitComponent.cs`](../../../Content.Shared/_WG/Billiards/WGBilliardsKitComponent.cs)
 - [`Content.Shared/_WG/Billiards/WGBilliardsTableComponent.cs`](../../../Content.Shared/_WG/Billiards/WGBilliardsTableComponent.cs)
 - [`Content.Shared/_WG/Billiards/WGConstructionReachEvent.cs`](../../../Content.Shared/_WG/Billiards/WGConstructionReachEvent.cs)

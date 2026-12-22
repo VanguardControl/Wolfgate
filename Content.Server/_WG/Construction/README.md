@@ -54,6 +54,7 @@ price event.
 
 ### Client
 
+- [`Content.Client/_WG/Construction/ConstructionMenuPresenter.Favorites.cs`](../../../Content.Client/_WG/Construction/ConstructionMenuPresenter.Favorites.cs)
 - [`Content.Client/_WG/Construction/ConstructionMenuPresenter.Grid.cs`](../../../Content.Client/_WG/Construction/ConstructionMenuPresenter.Grid.cs)
 - [`Content.Client/_WG/Construction/CraftRepeatButtons.cs`](../../../Content.Client/_WG/Construction/CraftRepeatButtons.cs)
 - [`Content.Client/_WG/Construction/CraftRepeatSystem.cs`](../../../Content.Client/_WG/Construction/CraftRepeatSystem.cs)
@@ -81,6 +82,7 @@ price event.
   - repeat-craft row for item recipes (xmlns:wgc above)
 - [`Content.Client/Construction/UI/ConstructionMenu.xaml.cs`](../../../Content.Client/Construction/UI/ConstructionMenu.xaml.cs): isItem is true for structures
 - [`Content.Client/Construction/UI/ConstructionMenuPresenter.cs`](../../../Content.Client/Construction/UI/ConstructionMenuPresenter.cs)
+  - favorites are kept between sessions
   - measured below
   - was _spriteSystem.Frame0(recipe.Icon)
   - centred in its cell

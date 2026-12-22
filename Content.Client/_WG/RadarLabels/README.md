@@ -44,8 +44,10 @@ Entry points: `WGRadarTagLayout` (the grouping, pure geometry) and `ShuttleNavCo
 
 ### Client
 
+- [`Content.Client/_WG/RadarLabels/BaseShuttleControl.RadarOrigin.cs`](BaseShuttleControl.RadarOrigin.cs)
 - [`Content.Client/_WG/RadarLabels/ShuttleNavControl.RadarIcons.cs`](ShuttleNavControl.RadarIcons.cs)
 - [`Content.Client/_WG/RadarLabels/ShuttleNavControl.RadarLabels.cs`](ShuttleNavControl.RadarLabels.cs)
+- [`Content.Client/_WG/RadarLabels/ShuttleNavControl.RadarOrigin.cs`](ShuttleNavControl.RadarOrigin.cs)
 - [`Content.Client/_WG/RadarLabels/WGRadarTagLayout.cs`](WGRadarTagLayout.cs)
 
 ### Unit tests
@@ -60,11 +62,20 @@ Entry points: `WGRadarTagLayout` (the grouping, pure geometry) and `ShuttleNavCo
 
 - [`Content.Client/_Mono/FireControl/UI/FireControlWindow.xaml`](../../_Mono/FireControl/UI/FireControlWindow.xaml): radars always mark docks, so there is nothing to toggle
 - [`Content.Client/_Mono/FireControl/UI/FireControlWindow.xaml.cs`](../../_Mono/FireControl/UI/FireControlWindow.xaml.cs): radars always mark docks, so there is nothing to toggle
+- [`Content.Client/Shuttles/UI/BaseShuttleControl.xaml.cs`](../../Shuttles/UI/BaseShuttleControl.xaml.cs)
+  - rings round a ship out of the middle reach further
+  - round the ship, was MidPointVector
+  - on the ring, wherever it is centred
+  - from a ship out of the middle too
+  - from the ship, was MidPointVector
+  - bearings from the ship, was MidPointVector
+  - a bearing from a ship out of view may pass the viewport by
 - [`Content.Client/Shuttles/UI/NavScreen.xaml`](../../Shuttles/UI/NavScreen.xaml): radars always mark docks, so there is nothing to toggle
 - [`Content.Client/Shuttles/UI/NavScreen.xaml.cs`](../../Shuttles/UI/NavScreen.xaml.cs): radars always mark docks, so there is nothing to toggle
 - [`Content.Client/Shuttles/UI/ShuttleNavControl.FarHorizons.xaml.cs`](../../Shuttles/UI/ShuttleNavControl.FarHorizons.xaml.cs)
   - the old test called beacons on the scope's diagonals outside it
   - a beacon pinned to the rim keeps its blip, still clickable for a world, but no tag
+  - from the ship, was the middle of the view
   - lines go to the scope's shared tag layout, which stacks overlapping tags.
 - [`Content.Client/Shuttles/UI/ShuttleNavControl.xaml.cs`](../../Shuttles/UI/ShuttleNavControl.xaml.cs)
   - every contact named toggle.
@@ -72,6 +83,7 @@ Entry points: `WGRadarTagLayout` (the grouping, pure geometry) and `ShuttleNavCo
   - encounter ships draw as ships
   - every contact's tag, laid out together over the scope.
   - the old test called contacts on the scope's diagonals outside it
+  - from the ship, was the middle of the view
   - only contacts on the scope get a tag; one pinned to the rim keeps just its blip unless hovered
   - lines go to the scope's shared tag layout, which stacks overlapping tags.
   - a contact on the scope is drawn as what it is; at the rim, or unknown, it keeps the triangle

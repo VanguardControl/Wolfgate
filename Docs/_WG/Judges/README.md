@@ -13,6 +13,7 @@ command can use as well as the TSF. Records are sector-wide, so both forces read
 
 ### Prototypes
 
+- [`Resources/Prototypes/_WG/Judges/criminal_records.yml`](../../../Resources/Prototypes/_WG/Judges/criminal_records.yml)
 - [`Resources/Prototypes/_WG/Judges/loadouts.yml`](../../../Resources/Prototypes/_WG/Judges/loadouts.yml)
 - [`Resources/Prototypes/_WG/Judges/overseer_belt.yml`](../../../Resources/Prototypes/_WG/Judges/overseer_belt.yml)
 - [`Resources/Prototypes/_WG/Judges/tags.yml`](../../../Resources/Prototypes/_WG/Judges/tags.yml)
