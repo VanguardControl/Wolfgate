@@ -366,6 +366,10 @@ namespace Content.Shared.Stacks
                 return false;
 
             var change = Math.Min(available, count);
+            // WOLFGATE(ShipCommand) START: as in TryMergeStacks, what a stack carries goes with its items
+            var wgMerge = new Content.Shared._WG.ShipCommand.WGStackMergeEvent(targetEnt, change, insertStack.Count);
+            RaiseLocalEvent(insertEnt, ref wgMerge);
+            // WOLFGATE END
 
             SetCount(targetEnt, targetStack.Count + change, targetStack);
             SetCount(insertEnt, insertStack.Count - change, insertStack);

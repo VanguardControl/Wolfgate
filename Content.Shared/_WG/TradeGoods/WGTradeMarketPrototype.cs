@@ -173,6 +173,10 @@ public sealed partial class WGTradeMarketPrototype : IPrototype
     [DataField]
     public float MaterialStockTarget = 10000f;
 
+    /// <summary>Share of the materials sold at a faction station's pallets that goes into its silo rather than onto its market.</summary>
+    [DataField]
+    public float FactionSiloShare = 0.5f;
+
     /// <summary>Time for a station to use up half of the materials it holds.</summary>
     [DataField]
     public TimeSpan MaterialHalfLife = TimeSpan.FromHours(3);

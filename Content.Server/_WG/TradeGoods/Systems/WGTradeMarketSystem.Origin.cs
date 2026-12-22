@@ -1,4 +1,5 @@
 using Content.Server._Mono.VendingMachine;
+using Content.Server._WG.Remade.Gifts;
 using Content.Server._WG.Traders;
 using Content.Server.Shuttles.Events;
 using Content.Shared._NF.Shipyard.Components;
@@ -136,7 +137,7 @@ public sealed partial class WGTradeMarketSystem
 
     /// <summary>
     /// Why a chute refuses a seller's crate, or null if it takes it: its traders shun the seller, the crate was bought on
-    /// its grid, it wants a manifest seal, or the crate is contraband and this isn't the drop.
+    /// its grid, it was printed from stock that can't be sold, it wants a manifest seal, or the crate is contraband and this isn't the drop.
     /// </summary>
     public LocId? Refusal(EntityUid chute, EntityUid crate, EntityUid seller)
     {
@@ -145,6 +146,9 @@ public sealed partial class WGTradeMarketSystem
 
         if (Transform(chute).GridUid is { } grid && _vendingPurchase.WasPurchasedOnGrid(crate, grid))
             return "wg-trade-chute-local-goods";
+
+        if (HasComp<WGNoResaleComponent>(crate))
+            return "wg-trade-refuse-noresale";
 
         return CheckSeal(chute, crate) ?? _contraband.CheckDrop(chute, crate);
     }

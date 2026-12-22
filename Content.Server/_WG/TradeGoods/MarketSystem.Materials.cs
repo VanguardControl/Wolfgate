@@ -1,6 +1,7 @@
 using System.Linq;
 using Content.Server._NF.Market.Components;
 using Content.Server._NF.Market.Extensions;
+using Content.Server._WG.Remade.Gifts;
 using Content.Server._WG.TradeGoods.Components;
 using Content.Server._WG.TradeGoods.Systems;
 using Content.Server.Cargo.Components;
@@ -28,6 +29,7 @@ public readonly record struct WGMaterialQuote(string Good, EntityUid Station, st
 public sealed partial class MarketSystem
 {
     [Dependency] private IGameTiming _timing = default!;
+    [Dependency] private WGFactionStockSystem _factionStock = default!;
     [Dependency] private WGTradeMarketSystem _tradeMarket = default!;
 
     private static readonly TimeSpan WgRepriceInterval = TimeSpan.FromSeconds(5);
@@ -38,7 +40,10 @@ public sealed partial class MarketSystem
     private readonly Dictionary<EntityUid, double> _wgAdjusted = new();
 
     /// <summary>Units priced this tick per station and material: a sale walks down the curve instead of paying one rate.</summary>
-    private readonly Dictionary<(EntityUid Station, string Good), int> _wgAhead = new();
+    private readonly Dictionary<(EntityUid Station, string Good), double> _wgAhead = new();
+
+    /// <summary>The share of a sale each station's market gets to keep this tick; a faction's silo takes the rest.</summary>
+    private readonly Dictionary<EntityUid, double> _wgKept = new();
 
     /// <summary>Each station's console carts this tick, so a pallet's items don't search the consoles one by one.</summary>
     private readonly Dictionary<EntityUid, List<List<MarketData>>> _wgCarts = new();
@@ -126,6 +131,7 @@ public sealed partial class MarketSystem
             _wgTick = _timing.CurTick;
             _wgAdjusted.Clear();
             _wgAhead.Clear();
+            _wgKept.Clear();
             _wgCarts.Clear();
         }
 
@@ -134,6 +140,9 @@ public sealed partial class MarketSystem
 
         if (!_wgCarts.TryGetValue(station, out var carts))
             _wgCarts[station] = carts = WgCarts(station);
+
+        if (!_wgKept.ContainsKey(station))
+            _wgKept[station] = 1.0 - _factionStock.Share(station);
 
         var adjustment = WgAdjustment(sold, (station, market), carts, _tradeMarket.Profile(null));
         _wgAdjusted[sold] = adjustment;
@@ -144,14 +153,16 @@ public sealed partial class MarketSystem
         WGTradeMarketPrototype profile)
     {
         var adjustment = 0.0;
-        if (TryComp<StackComponent>(uid, out var stack) && WgGood(stack) is { } good)
+        if (TryComp<StackComponent>(uid, out var stack) && WgGood(stack) is { } good && !HasComp<WGNoResaleComponent>(uid))
         {
             var unit = WgUnitPrice(good);
             var key = (market.Owner, good);
             var ahead = _wgAhead.GetValueOrDefault(key);
-            _wgAhead[key] = ahead + stack.Count;
+            // Only what reaches the shelf weighs on the price, or selling in small lots would beat selling at once.
+            var shelved = stack.Count * _wgKept.GetValueOrDefault(market.Owner, 1.0);
+            _wgAhead[key] = ahead + shelved;
             // The curve is linear either side of the target, so its midpoint prices the whole stack.
-            var supply = WgPalletSupply(market, carts, good) + ahead + stack.Count / 2.0;
+            var supply = WgPalletSupply(market, carts, good) + ahead + shelved / 2.0;
             adjustment += unit * stack.Count * (WgPayFactor(profile, WgSaturation(profile, supply, unit)) - 1.0);
         }
 
@@ -202,12 +213,22 @@ public sealed partial class MarketSystem
     }
 
     /// <summary>A material's single-unit prototype, or null for a stack that doesn't trade through station stock.</summary>
-    private string? WgGood(StackComponent stack)
+    public string? WgGood(StackComponent stack)
     {
         if (!_prototypeManager.TryIndex<StackPrototype>(stack.StackTypeId, out var proto))
             return null;
 
         return _tradeMarket.Profile(null).MaterialGoods.Contains(proto.Spawn) ? proto.Spawn.Id : null;
+    }
+
+    /// <summary>Takes units of a sale that has just gone through back off a station's market, before its prices see them.</summary>
+    public void WgTakeSold(EntityUid station, string good, int units)
+    {
+        if (!TryComp<CargoMarketDataComponent>(station, out var market)
+            || market.MarketDataList.FirstOrDefault(entry => entry.Prototype == good) is not { } stock)
+            return;
+
+        market.MarketDataList.Upsert(good, -Math.Min(units, stock.Quantity), stock.Price);
     }
 
     /// <summary>What one unit of a material appraises at.</summary>
