@@ -271,9 +271,13 @@ public sealed partial class GunSystem : SharedGunSystem
             return;
         }
 
-        // WOLFGATE(HoldToAttack): with the option on, a held trigger counts as a new press once the gun is ready
+        // WOLFGATE(HoldToAttack) START: with the option on, a held trigger counts as a new press once the gun is ready, or waits on a gun that needs one
+        if (_wgHold.AwaitsPress(gunUid))
+            return;
+
         if (_wgHold.RepeatsShot(gunUid))
             EntityManager.RaisePredictiveEvent(new RequestStopShootEvent { Gun = GetNetEntity(gunUid) });
+        // WOLFGATE END
 
         // Define target coordinates relative to gun entity, so that network latency on moving grids doesn't fuck up the target location.
         // WOLFGATE(Vehicles) START: an operator on another map aims relative to the grid under the gun, which is on the map the cursor is over

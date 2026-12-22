@@ -42,6 +42,19 @@ public sealed partial class WGHoldToAttackSystem : EntitySystem
     }
 
     /// <summary>
+    /// Whether a gun that has fired and doesn't repeat waits for the trigger to be let go. Without this a held
+    /// semi-automatic still fires again, slowly: its next request, for no rounds, resets the shot counter.
+    /// </summary>
+    public bool AwaitsPress(Entity<GunComponent> gun)
+    {
+        return _enabled
+               && gun.Comp.SelectedMode == SelectiveFire.SemiAuto
+               && gun.Comp.ShotCounter != 0
+               && !gun.Comp.BurstActivated
+               && !RepeatsShot(gun);
+    }
+
+    /// <summary>
     /// Whether a weapon that has swung for this press swings again while the button stays down. For light swings only:
     /// a heavy blow winds up and is always a press of its own.
     /// </summary>

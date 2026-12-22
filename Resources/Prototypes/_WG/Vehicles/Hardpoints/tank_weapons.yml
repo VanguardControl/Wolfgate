@@ -561,6 +561,7 @@
   name: flare module
   description: A flare launcher support attachment for a tank.
   components:
+  - type: WGDeliberateAttack # WOLFGATE(HoldToAttack): a press for every shot
   - type: StaticPrice
     price: 7000
   - type: Sprite
@@ -628,6 +629,7 @@
   name: DRGN flamer
   description: A DRGN flamer hardpoint.
   components:
+  - type: WGDeliberateAttack # WOLFGATE(HoldToAttack): a press for every shot
   - type: Sprite
     state: drgn_flamer
   - type: HardpointItem
