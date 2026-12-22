@@ -112,6 +112,8 @@ public sealed partial class WGCrewTest : InteractionTest
         // A deck with gravity near the test player (NPCs sleep with no player within 32 tiles), the deckhand at its
         // centre, spawned the way the planner and the command do it: with a post, so guard duty keeps him near it.
         var deck = await CreateDeck(new Vector2(6f, 0f), 9, gravity: true);
+        // A hostile he finds no path to is forgotten, so the deck's navmesh comes first.
+        await RunTicks(Ticks(1));
         EntityUid crew = default;
         await Server.WaitPost(() =>
         {
@@ -822,7 +824,14 @@ public sealed partial class WGCrewTest : InteractionTest
         sb.Append($"branch={string.Join(",", htn.Plan?.BranchTraversalRecord ?? new List<int>())} ");
         sb.Append($"pos={SEntMan.GetComponent<TransformComponent>(crew).LocalPosition} ");
         if (SEntMan.TryGetComponent<Content.Server._WG.Numob.MobSensesComponent>(crew, out var senses))
+        {
             sb.Append($"sensed={senses.Hostile} seen={senses.HostileVisible} ");
+            // Which way he looks, and when he noticed each hostile or how near he is to it, as one behind him goes unseen.
+            sb.Append($"facing={Server.System<SharedTransformSystem>().GetWorldRotation(crew).Degrees:0} ");
+            sb.Append($"known=[{string.Join(",", senses.Known.Select(k => $"{k.Uid}:{(STiming.CurTime - k.NoticedAt).TotalSeconds:0.0}s ago"))}] ");
+            sb.Append($"noticing=[{string.Join(",", senses.Awareness.Select(a => $"{a.Key}:{a.Value:0.00}"))}] ");
+        }
+
         sb.Append($"target={(htn.Blackboard.TryGetValue<EntityUid>("Target", out var target, SEntMan) ? target.ToString() : "none")} ");
         sb.Append($"hostiles={factions.GetNearbyHostiles(crew, 10f).Count()} ");
         sb.Append($"held={(hands.TryGetActiveItem(crew, out var held) ? SEntMan.ToPrettyString(held.Value).ToString() : "nothing")} ");

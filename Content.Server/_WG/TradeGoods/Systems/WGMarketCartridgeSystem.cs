@@ -152,7 +152,8 @@ public sealed partial class WGMarketCartridgeSystem : EntitySystem
         if (TryComp<WGUndergroundLookComponent>(holder, out var look) && _timing.CurTime < look.Until)
             return true;
 
-        return CompOrNull<CompanyComponent>(holder)?.CompanyName is { } company
+        return EntityManager.System<Contracts.WGContractSystem>().KnowsHollow(holder)
+               || CompOrNull<CompanyComponent>(holder)?.CompanyName is { } company
                && _proto.Index(WGTradeMarketSystem.DefaultProfile).UndergroundCompanies.Contains(company);
     }
 
@@ -213,7 +214,7 @@ public sealed partial class WGMarketCartridgeSystem : EntitySystem
         var ev = new WGMarketPrivateStateEvent(GetNetEntity(loader), state);
         foreach (var actor in _ui.GetActors(loader, loaderComp.UiKey))
         {
-            if (TryComp<ActorComponent>(actor, out var actorComp))
+            if (actor == Transform(loader).ParentUid && TryComp<ActorComponent>(actor, out var actorComp))
                 RaiseNetworkEvent(ev, actorComp.PlayerSession);
         }
 
@@ -314,7 +315,8 @@ public sealed partial class WGMarketCartridgeSystem : EntitySystem
                     continue;
 
                 card.Prices.Add(new WGMarketPrice(_market.GoodName(good), quote.Amount, quote.Factor,
-                    Loc.GetString(quote.Reason), _cargo.GoodWeight(good), quote.Factor >= profile.Highlight, null, Shelf(grid, good, profile)));
+                    Loc.GetString(quote.Reason), _cargo.GoodWeight(good), quote.Factor >= profile.Highlight, null, Shelf(grid, good, profile),
+                    _market.RefillLeft(grid, dispenser, good)));
             }
 
             station.Prices.Sort((a, b) => b.Amount.CompareTo(a.Amount));
@@ -521,7 +523,7 @@ public sealed partial class WGMarketCartridgeSystem : EntitySystem
 
     /// <summary>
     /// One copy's state: the shared prices and alerts, and its holder's own alerts. Hidden markets and alerts naming them
-    /// go only to holders of an underground company.
+    /// go only to holders who know the market.
     /// </summary>
     private WGMarketUiState State(EntityUid loader, MarketSnapshot sector, out bool underground)
     {

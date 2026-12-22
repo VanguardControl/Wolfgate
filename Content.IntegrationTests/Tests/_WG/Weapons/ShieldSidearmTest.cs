@@ -11,8 +11,8 @@ using Robust.Shared.Prototypes;
 namespace Content.IntegrationTests.Tests._WG.Weapons;
 
 /// <summary>
-/// The shield rule exempts one-handed guns (pistols, revolvers and SMGs, ballistic or energy) and nothing bigger,
-/// whichever base a gun inherits from.
+/// The shield rule exempts one-handed guns (pistols, revolvers and SMGs, ballistic or energy, and the Dignity shotgun) and
+/// nothing bigger, whichever base a gun inherits from.
 /// </summary>
 [TestFixture]
 [TestOf(typeof(BlockingSystem))]
@@ -38,6 +38,7 @@ public sealed class ShieldSidearmTest
         "WeaponLaserGun",
         "WeaponLaserSvalinn",
         "WeaponEnergyGun",
+        "WeaponEnergyShotgunDignity",
     };
 
     private static readonly string[] Bigger =
@@ -104,11 +105,11 @@ public sealed class ShieldSidearmTest
             // The gun system's own attempt, as it raises it on the shooter.
             bool Refused(string gunProto, bool shielded)
             {
-                var user = entMan.SpawnEntity(User, map.GridCoords);
+                var user = entMan.SpawnAttachedTo(User, map.GridCoords);
                 if (shielded)
-                    Assert.That(hands.TryPickupAnyHand(user, entMan.SpawnEntity(Shield, map.GridCoords)), Is.True, "no hand took the shield.");
+                    Assert.That(hands.TryPickupAnyHand(user, entMan.SpawnAttachedTo(Shield, map.GridCoords)), Is.True, "no hand took the shield.");
 
-                var gun = entMan.SpawnEntity(gunProto, map.GridCoords);
+                var gun = entMan.SpawnAttachedTo(gunProto, map.GridCoords);
                 Assert.That(hands.TryPickupAnyHand(user, gun), Is.True, $"no hand took {gunProto}.");
                 var ev = new ShotAttemptedEvent { User = user, Used = (gun, entMan.GetComponent<GunComponent>(gun)) };
                 entMan.EventBus.RaiseLocalEvent(user, ref ev);

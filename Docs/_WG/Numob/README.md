@@ -76,7 +76,8 @@ refers to NpcCrew only in `MobEvaGearSystem` (`WGCrewEvaSystem` for helmets, `WG
 - `Resources/Prototypes/_WG/Numob/mob_families.yml` - the families. Start here.
 - `Resources/Prototypes/_WG/Numob/mob_traits.yml` - the traits. A module's own family and traits stay in its folder:
   `Traders/numob_family.yml` and `Traders/numob.yml`, `NpcCrew/numob_family.yml` and `NpcCrew/skills.yml` (crew
-  skill), `CavernEncounters/numob_family.yml`.
+  skill), `CavernEncounters/numob_family.yml`, `ShipTactics/numob.yml` (ship doctrines and tempers),
+  `ReaverCampaign/numob.yml` and `AdsIncursion/numob.yml`.
 - `Resources/Prototypes/_WG/Numob/numob.yml` - the default root task `WGNumobCompound` and the shared subtrees.
   Content developers do not edit it.
 - `Resources/Prototypes/_WG/Numob/family_roots.yml` - root tasks for families that run only some branches.
@@ -202,7 +203,8 @@ Each family in `mob_families.yml` has a short `desc`.
 | Neutrals | Animal | none | no | no |
 | AnyUndead | Undead | none | no | yes |
 | AnyConstruct | Construct | none | no | yes |
-| Remade | Animal | Predator | no | yes |
+| WGRemadeElites | Animal | Predator | no | yes |
+| Remade | Animal | WGRemadeStalker | no | yes |
 | AnyMonster | Animal | Predator | no | yes |
 | AnyPrey | Animal | Prey | no | yes |
 | AnyHumanoid | Humanoid | Soldier + SoldierMorale | no | yes |
@@ -264,8 +266,8 @@ What each Ability and Tuning trait adds:
 - **XenoPlay** - `MobPlayerActions`: uses its caste's own player actions in a fight (leap, lunge, spit, fortify and
   others), each with a range and a gap. On WildXenonids.
 - **XenoHiveWork** - `MobHiveWork`: while calm it repairs hive structures, plants weeds within `weedRange` (12) of
-  home, keeps up to `wallCap` (10) resin walls `wallMin` to `wallMax` (4 to 6) tiles out, rests on weeds when hurt
-  and gives plasma. On WildXenonids.
+  home while `wg.xeno_wild_node_limit` (0, no limit) allows, keeps up to `wallCap` (10) resin walls `wallMin` to
+  `wallMax` (4 to 6) tiles out, rests on weeds when hurt and gives plasma. On WildXenonids.
 - **ReadsWeapons** - `readsWeapons` on `MobSenses`. The mob tells an empty hand, a melee weapon and a gun apart and
   fights each differently. Humanoid and Hive include it. Without it every hostile counts as armed.
 - **Lurks** - `MobLurk`. **HuntsInPack** - `MobPack` and `MobHerd`.
@@ -296,6 +298,7 @@ What each Ability and Tuning trait adds:
 
 Notes on single families:
 
+- **Silicons** - see in the dark (`SeesInDark`), so an unlit wreck doesn't hide anyone from them.
 - **Zombies, Risen, Silicons, Constructs** - dormant through their body. Six zombies attack at once. Silicons and
   Constructs never pass their leash.
 - **Livestock** - matched by prototype (cow, goat, pig, chicken, duck, goose), not faction. Pets fall to Companions,
@@ -315,6 +318,14 @@ Notes on single families:
   traits plus `Medic`.
 - **MercenaryBosses, ExplorerBosses** - the mercenary captain and the explorer boss: their soldiers' traits plus
   `Leader`.
+- **Remade, WGRemadeElites** - in `Remade/numob_family.yml`. The common Remade take `WGRemadeStalker`, a doctrine of
+  that module: Lurks, HiveCall, a `MobPack` that rushes with one ally in place, FlanksInMelee, and the module's own
+  `WGRemadeStalks` (goes for a turned back, and a watched one runs for the others through a branch in the combat
+  slot) and `WGRemadeTakesTurns` (`MobSquad` as three melee attack slots on one victim, with the squad's retreat,
+  rout, rest, roles and shared sightings turned off). WGRemadeElites lists the big ones by prototype and keeps Predator. Both carry `WGRemadeTakesPrey`, the job
+  `RemadePrey` (`WGRemadePreySystem`), as numob itself leaves the downed alone: a common Remade drags someone who is
+  down to the others and feeds on them there, while an elite (`WGRemadeOnlyFeeds`) never drags and feeds where the
+  body lies.
 - **AnyUndead, AnyConstruct, AnyMonster, AnyPrey, AnyHumanoid, AnyAnimal** - fallbacks for a mob no other family
   matches.
 
@@ -1191,6 +1202,10 @@ Otherwise they stay as they are. `checkInterval` (2), slowed in low energy. A mo
   (30, decision `BlockHold`), fights a hostile that comes within `holdReach` (2.5) of the place and goes back when
   the hostile backs off. With `holdsExit: false` it gives the place up on arrival.
 
+A module that knows of an opening numob doesn't commits a lurking or shadowing mob with `MobLurkSystem.Spring` and
+`MobPackSystem.Spring` (decision reason `Opening`). The Remade spring one when its prey's back is turned or someone
+is pinned.
+
 **MobLeader** - raises the morale of its group. The Leader trait gives it for good. A squad with `electLeader` gives
 it to the member it elects.
 
@@ -1451,6 +1466,14 @@ What to look for, and where:
     not change.
 - A crewman whose rule is to fight only its attackers, such as the pilot or a gunner, does not check alerts and
   joins no search (`MobCrewHuntsPrecondition`). It stays on its post.
+- Crews differ by faction and by ship through traits. A crew profile's `traits` go on every crewman of it and an
+  encounter ship's `traits` on that ship's crew, collected by NpcCrew through `MobCollectTraitsEvent` before the
+  skill trait: `WGReaverCrew` (ReaverCampaign), `WGAdsAutomaton` (AdsIncursion), and the ship doctrines and tempers of
+  ShipTactics (`WGShipDoctrine*`, `WGShipTemper*` in `ShipTactics/numob.yml`). A doctrine says how the crew's ship
+  fights beside others: which plays its pack flies, when it runs in, falls back or rams, what its guns aim for and
+  which side it shows, and with `WGShipDoctrineBastion` how a gun platform stands in the line of fire for the hull
+  it defends. `WGShipTacticsSystem` reads it from the pilot and writes each choice to the pilot's decision
+  log. The flying itself stays the pilot's crew-owned job.
 - `MobEvaGear` (trait `Eva`, on Marines and the Crew family) - the mob fetches and wears the pressure gear on its
   ship or its leash home grid: suit, helmet, mask, tank, magboots, jetpack. It uses what it wears, carries or finds
   in storage there. A mob with none stays in good air. Its internals are `MobEva`'s. A crewman in a void kit is

@@ -162,7 +162,10 @@ public sealed partial class ShipyardSystem : SharedShipyardSystem
 
         var name = vessel.Name;
 
-        if (voucher is null && WgHullLocked(shipyardConsoleUid, player, vessel, component)) // WOLFGATE(Contracts): faction flagships wait for standing with the faction's board, unless a voucher already paid for one
+        // WOLFGATE(Underground) START: Rook requires standing even with a voucher
+        if ((voucher is null || vessel.Group == ShipyardConsoleUiKey.Syndicate)
+            && WgHullLocked(shipyardConsoleUid, player, vessel, component))
+        // WOLFGATE END
             return; // WOLFGATE(Contracts)
 
         if (vessel.Price <= 0)
@@ -643,6 +646,7 @@ public sealed partial class ShipyardSystem : SharedShipyardSystem
                 bill -= tax;
             }
             bill = int.Max(0, bill);
+            bill = WGLessBroken(shuttleUid, bill); // WOLFGATE(Drydock): less what a chop shop paid for parts of the ship
 
             if (HasComp<IronmanComponent>(args.Actor)) // Mono start - Ironman players cannot access their bank, so they need physical money
             {
@@ -745,7 +749,7 @@ public sealed partial class ShipyardSystem : SharedShipyardSystem
             // sellValue = _wgShipServices.ResaleValue((EntityUid)(deed?.ShuttleUid!), (int)_pricing.AppraiseGrid((EntityUid)(deed?.ShuttleUid!), LacksPreserveOnSaleComp)); // WOLFGATE(ShipCommand): a bargain resells less its discount
             sellValue = _wgShipServices.ResaleValue(deed.ShuttleUid.Value, WGShownAppraisal(deed.ShuttleUid.Value)); // WOLFGATE(ShipCommand): a bargain resells less its discount
             // WOLFGATE END
-            sellValue = CalculateShipResaleValue((uid, component), sellValue);
+            sellValue = WGLessBroken(deed.ShuttleUid.Value, CalculateShipResaleValue((uid, component), sellValue)); // WOLFGATE(Drydock): less what a chop shop paid for parts of the ship
         }
 
         var fullName = deed != null ? GetFullName(deed) : null;
@@ -857,7 +861,7 @@ public sealed partial class ShipyardSystem : SharedShipyardSystem
                 // sellValue = _wgShipServices.ResaleValue(deed.ShuttleUid.Value, (int)_pricing.AppraiseGrid(deed.ShuttleUid.Value, LacksPreserveOnSaleComp)); // WOLFGATE(ShipCommand): a bargain resells less its discount
                 sellValue = _wgShipServices.ResaleValue(deed.ShuttleUid.Value, WGShownAppraisal(deed.ShuttleUid.Value)); // WOLFGATE(ShipCommand): a bargain resells less its discount
                 // WOLFGATE END
-                sellValue = CalculateShipResaleValue((uid, component), sellValue);
+                sellValue = WGLessBroken(deed.ShuttleUid.Value, CalculateShipResaleValue((uid, component), sellValue)); // WOLFGATE(Drydock): less what a chop shop paid for parts of the ship
             }
 
             var cashBalance = 0;

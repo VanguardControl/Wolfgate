@@ -309,6 +309,7 @@ namespace Content.Shared.Preferences
             CustomMarkings = new(other.CustomMarkings); // WOLFGATE(CustomMarkings)
             BodyRig = other.BodyRig; // WOLFGATE(BodyRig)
             BodyRigUnderwear = other.BodyRigUnderwear; // WOLFGATE(BodyRig)
+            HiddenUnderwear = other.HiddenUnderwear; // WOLFGATE(Underwear): copy the initial visibility
             MarkingGlow = new(other.MarkingGlow); // WOLFGATE(MarkingGlow)
             CyborgDescription = other.CyborgDescription; // WOLFGATE(Cyborgs)
             LegStance = other.LegStance; // WOLFGATE(LegStyle)
@@ -317,6 +318,7 @@ namespace Content.Shared.Preferences
             AugmentImplants = new(other.AugmentImplants); // WOLFGATE(Augments)
             AugmentUnlocks = new(other.AugmentUnlocks); // WOLFGATE(Augments)
             AugmentFound = new(other.AugmentFound); // WOLFGATE(Augments)
+            AugmentSales = new(other.AugmentSales); // WOLFGATE(Augments)
             CopyBio(other); // WOLFGATE(BioAugments): retain the balance and pending bioaugment choices
             ChatFont = other.ChatFont; // WOLFGATE(ChatFont)
             VoiceColor = other.VoiceColor; // WOLFGATE(ChatFormatting)
@@ -361,6 +363,7 @@ namespace Content.Shared.Preferences
             CustomMarkings = new(other.CustomMarkings); // WOLFGATE(CustomMarkings)
             BodyRig = other.BodyRig; // WOLFGATE(BodyRig)
             BodyRigUnderwear = other.BodyRigUnderwear; // WOLFGATE(BodyRig)
+            HiddenUnderwear = other.HiddenUnderwear; // WOLFGATE(Underwear): copy the initial visibility
             MarkingGlow = new(other.MarkingGlow); // WOLFGATE(MarkingGlow)
             CyborgDescription = other.CyborgDescription; // WOLFGATE(Cyborgs)
             LegStance = other.LegStance; // WOLFGATE(LegStyle)
@@ -369,6 +372,7 @@ namespace Content.Shared.Preferences
             AugmentImplants = new(other.AugmentImplants); // WOLFGATE(Augments)
             AugmentUnlocks = new(other.AugmentUnlocks); // WOLFGATE(Augments)
             AugmentFound = new(other.AugmentFound); // WOLFGATE(Augments)
+            AugmentSales = new(other.AugmentSales); // WOLFGATE(Augments)
             CopyBio(other); // WOLFGATE(BioAugments): retain the balance and pending bioaugment choices
             ChatFont = other.ChatFont; // WOLFGATE(ChatFont)
             VoiceColor = other.VoiceColor; // WOLFGATE(ChatFormatting)
@@ -722,6 +726,7 @@ namespace Content.Shared.Preferences
             if (!CustomMarkingsEqual(other)) return false; // WOLFGATE(CustomMarkings)
             if (BodyRig != other.BodyRig) return false; // WOLFGATE(BodyRig)
             if (BodyRigUnderwear != other.BodyRigUnderwear) return false; // WOLFGATE(BodyRig)
+            if (HiddenUnderwear != other.HiddenUnderwear) return false; // WOLFGATE(Underwear): compare initial visibility
             if (!MarkingGlowEqual(other)) return false; // WOLFGATE(MarkingGlow)
             if (CyborgDescription != other.CyborgDescription) return false; // WOLFGATE(Cyborgs)
             if (LegStance != other.LegStance) return false; // WOLFGATE(LegStyle)
@@ -1122,6 +1127,7 @@ namespace Content.Shared.Preferences
             hashCode.Add(CustomMarkings.Count); // WOLFGATE(CustomMarkings)
             hashCode.Add(BodyRig); // WOLFGATE(BodyRig)
             hashCode.Add(BodyRigUnderwear); // WOLFGATE(BodyRig)
+            hashCode.Add(HiddenUnderwear); // WOLFGATE(Underwear): include initial visibility
             hashCode.Add(MarkingGlow.Count); // WOLFGATE(MarkingGlow)
             hashCode.Add(CyborgDescription); // WOLFGATE(Cyborgs)
             hashCode.Add((int) LegStance); // WOLFGATE(LegStyle)

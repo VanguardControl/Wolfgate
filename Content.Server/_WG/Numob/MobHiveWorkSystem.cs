@@ -1,4 +1,5 @@
 using System.Numerics;
+using Content.Server._WG.Xenonids.Weeds;
 using Content.Server.NPC.HTN;
 using Content.Shared._WG.Xenonids;
 using Content.Shared._WG.Xenonids.Construction;
@@ -11,6 +12,7 @@ using Content.Shared.Interaction;
 using Content.Shared.Mobs.Systems;
 using Content.Shared.NPC;
 using Content.Shared.Physics;
+using Robust.Shared.Configuration;
 using Robust.Shared.Map;
 using Robust.Shared.Map.Components;
 using Robust.Shared.Player;
@@ -24,8 +26,9 @@ namespace Content.Server._WG.Numob;
 /// Each task is picked in this system's update and done as a player would: walk there, use the action, wait out its
 /// do-after.
 /// </summary>
-public sealed class MobHiveWorkSystem : EntitySystem, IMobJob
+public sealed partial class MobHiveWorkSystem : EntitySystem, IMobJob
 {
+    [Dependency] private IConfigurationManager _cfg = default!;
     [Dependency] private IGameTiming _timing = default!;
     [Dependency] private IRobustRandom _random = default!;
     [Dependency] private EntityLookupSystem _lookup = default!;
@@ -38,7 +41,6 @@ public sealed class MobHiveWorkSystem : EntitySystem, IMobJob
     [Dependency] private SharedInteractionSystem _interaction = default!;
     [Dependency] private SharedMapSystem _map = default!;
     [Dependency] private SharedTransformSystem _transform = default!;
-    [Dependency] private SharedXenoConstructionSystem _construction = default!;
     [Dependency] private SharedXenoWeedsSystem _weeds = default!;
     [Dependency] private XenoPlasmaSystem _plasma = default!;
     [Dependency] private XenoRestSystem _rest = default!;
@@ -50,6 +52,8 @@ public sealed class MobHiveWorkSystem : EntitySystem, IMobJob
     private readonly HashSet<Entity<RepairableXenoStructureComponent>> _repairs = new();
     private readonly HashSet<Entity<XenoPlasmaComponent>> _xenos = new();
     private readonly HashSet<Entity<XenoNestSurfaceComponent>> _walls = new();
+    private readonly HashSet<Entity<WGXenoWeedNodeComponent>> _nodes = new();
+    private int _nodeLimit;
 
     string IMobJob.JobName => "HiveWork";
     int IMobJob.Priority => 20;
@@ -130,6 +134,7 @@ public sealed class MobHiveWorkSystem : EntitySystem, IMobJob
     public override void Initialize()
     {
         base.Initialize();
+        Subs.CVar(_cfg, WGXenoCVars.WildNodeLimit, value => _nodeLimit = value, true);
         SubscribeLocalEvent<MobHiveWorkComponent, PlayerAttachedEvent>((Entity<MobHiveWorkComponent> ent, ref PlayerAttachedEvent _) =>
             Drop(ent));
         SubscribeLocalEvent<MobHiveWorkComponent, MobTraitsRemovedEvent>((Entity<MobHiveWorkComponent> ent, ref MobTraitsRemovedEvent _) =>
@@ -210,7 +215,7 @@ public sealed class MobHiveWorkSystem : EntitySystem, IMobJob
         }
 
         if (_playerActions.HasAction(ent, comp.WeedsAction) && Spare(ent, comp.WeedsCost)
-            && FindWeedSpot(ent, home, grid) is { } weeds)
+            && HasRoomForNode(home, comp.WeedRange) && FindWeedSpot(ent, home, grid) is { } weeds)
             Assign(ent, MobHiveTask.Weeds, null, weeds);
     }
 
@@ -334,6 +339,17 @@ public sealed class MobHiveWorkSystem : EntitySystem, IMobJob
         }
 
         return best;
+    }
+
+    /// <summary>Whether the weed nodes within a range of a home are fewer than <c>wg.xeno_wild_node_limit</c>.</summary>
+    public bool HasRoomForNode(EntityCoordinates home, float range)
+    {
+        if (_nodeLimit <= 0)
+            return true;
+
+        _nodes.Clear();
+        _lookup.GetEntitiesInRange(home, range, _nodes);
+        return _nodes.Count < _nodeLimit;
     }
 
     /// <summary>Whether weeds can grow on the tile, by the weeds' own rule.</summary>

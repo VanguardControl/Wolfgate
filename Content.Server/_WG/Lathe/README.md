@@ -114,6 +114,7 @@ use, editing queued totals), `FabricationSiloMenu` and `LatheMenu.Wolfgate`.
 - [`Content.Server/Lathe/LatheSystem.cs`](../../Lathe/LatheSystem.cs)
   - a lathe saved mid-print loads with no recipe and would never start again
   - what the examine text gives as the reason
+  - the heated tiles pass their heat on to the room
   - cap the batch size
   - queued jobs wait for supplies; batch size and queue length are capped
   - skip blocked batches without dropping them
@@ -141,6 +142,7 @@ use, editing queued totals), `FabricationSiloMenu` and `LatheMenu.Wolfgate`.
 - [`Resources/Prototypes/_NF/Entities/Objects/Specific/chemical-containers.yml`](../../../Resources/Prototypes/_NF/Entities/Objects/Specific/chemical-containers.yml): key matches the tank solution the other components use
 - [`Resources/Prototypes/Entities/Structures/Machines/lathe.yml`](../../../Resources/Prototypes/Entities/Structures/Machines/lathe.yml)
   - lathes link fabrication silos
+  - the uniform printer draws from a material silo
   - the cutter draws from a material silo
 - [`Resources/Prototypes/Recipes/Lathes/Packs/cargo.yml`](../../../Resources/Prototypes/Recipes/Lathes/Packs/cargo.yml): fabrication silos
 - [`Resources/Prototypes/Research/industrial.yml`](../../../Resources/Prototypes/Research/industrial.yml): fabrication silos

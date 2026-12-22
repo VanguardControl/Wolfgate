@@ -26,6 +26,7 @@ namespace Content.Server._Crescent.ShipShields;
 // and cools anyway; a ship's own guns add it with every shot, with or without a shield.
 public sealed partial class ShipShieldsSystem
 {
+    [Dependency] private Content.Server._WG.Drones.WGDroneTargetSystem _wgDroneTargets = default!;
     [Dependency] private IComponentFactory _wgHeatFactory = default!;
 
     /// <summary>Shield damage of one shot of each projectile prototype.</summary>
@@ -116,7 +117,7 @@ public sealed partial class ShipShieldsSystem
         var count = 0;
         if (TryComp<MapGridComponent>(grid, out var map))
         {
-            var tiles = _wgShieldMap.GetAllTilesEnumerator(grid, map);
+            var tiles = _wgShieldMap.GetAllTiles(grid, map);
             while (tiles.MoveNext(out _))
                 count++;
         }
@@ -234,6 +235,10 @@ public sealed partial class ShipShieldsSystem
                 return;
             hull = AddComp<WGShipHeatComponent>(grid);
         }
+        // Cold on both sides, as nearly every parked ship is: nothing to carry either way.
+        if (emitter.Damage == 0f && hull.Heat == 0f && hull.Hard == 0f &&
+            _wgHeatSinks.TryGetValue(uid, out var cold) && cold.Grid == grid && cold.Damage == 0f)
+            return;
         var damage = float.IsFinite(emitter.Damage) ? MathF.Max(0f, emitter.Damage) : 0f;
         var ship = HasComp<WGShipShieldCostComponent>(uid);
         var share = WolfgateGeneratorShare(uid, emitter);
@@ -464,6 +469,7 @@ public sealed partial class ShipShieldsSystem
         var transform = Transform(gun);
         if (!transform.Anchored || transform.GridUid is not { } grid || TerminatingOrDeleted(grid) || !HasWolfgateShipHeatRules(grid))
             return;
+        _wgDroneTargets.RecordActivity(grid);
         var hull = EnsureComp<WGShipHeatComponent>(grid);
         if (hull.FireHeat <= 0f)
             return;
@@ -505,7 +511,7 @@ public sealed partial class ShipShieldsSystem
             return false;
         if (!_wgMissiles.TryGetValue(id, out var missile))
         {
-            missile = _prototypeManager.TryIndex<EntityPrototype>(id, out var prototype) && prototype.TryGetComponent<WGShipMissileComponent>(out _, _wgHeatFactory);
+            missile = _prototypeManager.TryIndex<EntityPrototype>(id, out var prototype) && prototype.TryComp<WGShipMissileComponent>(out _, _wgHeatFactory);
             _wgMissiles[id] = missile;
         }
         return missile;
@@ -519,13 +525,13 @@ public sealed partial class ShipShieldsSystem
         var damage = 0f;
         if (_prototypeManager.TryIndex<EntityPrototype>(id, out var prototype))
         {
-            if (prototype.TryGetComponent<ProjectileComponent>(out var projectile, _wgHeatFactory))
+            if (prototype.TryComp<ProjectileComponent>(out var projectile, _wgHeatFactory))
                 damage += (float) projectile.Damage.GetTotal();
-            if (prototype.TryGetComponent<HitscanBasicDamageComponent>(out var beam, _wgHeatFactory))
+            if (prototype.TryComp<HitscanBasicDamageComponent>(out var beam, _wgHeatFactory))
                 damage += (float) beam.Damage.GetTotal();
-            if (prototype.TryGetComponent<ExplosiveComponent>(out var explosive, _wgHeatFactory))
+            if (prototype.TryComp<ExplosiveComponent>(out var explosive, _wgHeatFactory))
                 damage += WolfgateBlastDamage(explosive);
-            if (prototype.TryGetComponent<ProjectileSpreadComponent>(out var spread, _wgHeatFactory))
+            if (prototype.TryComp<ProjectileSpreadComponent>(out var spread, _wgHeatFactory))
                 damage *= Math.Max(1, spread.Count);
         }
         damage = float.IsFinite(damage) ? MathF.Max(0f, damage) : 0f;

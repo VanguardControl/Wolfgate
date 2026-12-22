@@ -38,7 +38,7 @@ public sealed class NumobReachTest
             var start = new EntityCoordinates(ship, new Vector2(1.5f, 2.5f));
             var end = new EntityCoordinates(station, new Vector2(1.5f, 3.5f));
             var mob = NumobTestKit.Mob(em, "MobCow", start);
-            var target = em.SpawnEntity("MobCow", end);
+            var target = em.SpawnAttachedTo("MobCow", end);
 
             void Check(EntityUid owner, MobPointOperator pick)
             {
@@ -71,7 +71,7 @@ public sealed class NumobReachTest
             var advance = new MobPickAdvanceOperator();
             advance.Initialize(em.EntitySysManager);
             Check(mob, advance);
-            var raider = em.SpawnEntity("WGMobTunnelRaider", start);
+            var raider = em.SpawnAttachedTo("WGMobTunnelRaider", start);
             var intent = em.GetComponent<WGNpcIntentComponent>(raider);
             intent.Holds = true;
             intent.Phase = WGNpcIntentPhase.Taking;
@@ -107,7 +107,7 @@ public sealed class NumobReachTest
             CargoDeck.Dock(entMan, CargoDeck.AddPort(entMan, station, new Vector2(0.5f, 2.5f), 180f),
                 CargoDeck.AddPort(entMan, beyond, new Vector2(0.5f, 0.5f), 0f));
 
-            var mob = entMan.SpawnEntity("MobCow", new EntityCoordinates(ship, new Vector2(0.5f, 0.5f)));
+            var mob = entMan.SpawnAttachedTo("MobCow", new EntityCoordinates(ship, new Vector2(0.5f, 0.5f)));
             entMan.EnsureComponent<NumobComponent>(mob);
             var ai = entMan.System<NumobSystem>();
             MapCoordinates On(EntityUid grid) => transforms.ToMapCoordinates(new EntityCoordinates(grid, new Vector2(1.5f, 1.5f)));
@@ -149,11 +149,11 @@ public sealed class NumobReachTest
         {
             var deck = CargoDeck.Create(entMan, map, new Vector2(100f, 0f), 10);
             for (var y = 0; y < 10; y++)
-                entMan.SpawnEntity("WallSolid", new EntityCoordinates(deck, new Vector2(5.5f, y + 0.5f)));
+                entMan.SpawnAttachedTo("WallSolid", new EntityCoordinates(deck, new Vector2(5.5f, y + 0.5f)));
 
             mob = NumobTestKit.Mob(entMan, NumobTestKit.Merc, new EntityCoordinates(deck, new Vector2(1.5f, 1.5f)));
-            near = entMan.SpawnEntity("Magazine45_ACPPistolFMJ", new EntityCoordinates(deck, new Vector2(3.5f, 1.5f)));
-            walled = entMan.SpawnEntity("Magazine45_ACPPistolFMJ", new EntityCoordinates(deck, new Vector2(8.5f, 1.5f)));
+            near = entMan.SpawnAttachedTo("Magazine45_ACPPistolFMJ", new EntityCoordinates(deck, new Vector2(3.5f, 1.5f)));
+            walled = entMan.SpawnAttachedTo("Magazine45_ACPPistolFMJ", new EntityCoordinates(deck, new Vector2(8.5f, 1.5f)));
             // On the tick the deck was made, as a crew spawned with its ship plans.
             first = items.CanReach(mob, near, PathFlags.None, default);
         });

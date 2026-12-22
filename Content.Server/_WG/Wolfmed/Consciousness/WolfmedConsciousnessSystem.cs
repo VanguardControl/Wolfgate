@@ -87,6 +87,10 @@ public sealed partial class WolfmedConsciousnessSystem : SharedWolfmedConsciousn
     /// <summary>One input per cause, rebuilt on every evaluation.</summary>
     private readonly Dictionary<WolfmedCause, (float Down, float Out)> _inputs = new();
 
+    /// <summary>Bodies whose <see cref="WolfmedConsciousnessComponent.Watching"/> was set; Update drops the ones done with.</summary>
+    private readonly HashSet<EntityUid> _watching = new();
+    private readonly List<EntityUid> _polled = new();
+
     public override void Initialize()
     {
         base.Initialize();
@@ -173,10 +177,17 @@ public sealed partial class WolfmedConsciousnessSystem : SharedWolfmedConsciousn
 
         // Only bodies with something still moving are polled; a healthy crew costs nothing.
         var now = _timing.CurTime;
-        var query = EntityQueryEnumerator<WolfmedConsciousnessComponent>();
-        while (query.MoveNext(out var uid, out var comp))
+        _polled.Clear();
+        _polled.AddRange(_watching);
+        foreach (var uid in _polled)
         {
-            if (!comp.Watching || now < comp.NextEvaluation)
+            if (!TryComp(uid, out WolfmedConsciousnessComponent? comp) || !comp.Watching)
+            {
+                _watching.Remove(uid);
+                continue;
+            }
+
+            if (now < comp.NextEvaluation || Paused(uid))
                 continue;
 
             comp.NextEvaluation = now + (comp.State == WolfmedConsciousness.Up ? UpPollInterval : PollInterval);
@@ -429,6 +440,8 @@ public sealed partial class WolfmedConsciousnessSystem : SharedWolfmedConsciousn
         var oldBlockers = body.Comp.Blockers;
         body.Comp.WasUp |= state == WolfmedConsciousness.Up;
         body.Comp.Watching = watching;
+        if (watching)
+            _watching.Add(body);
 
         var changed = was != state || oldCause != cause || oldBlockers != blockers;
         // A reserve-only update still respects the dying view's depth tolerance.
@@ -541,10 +554,13 @@ public sealed partial class WolfmedConsciousnessSystem : SharedWolfmedConsciousn
         var line = pain.SoftPainCap.Float() * _painOut;
         var blocked = _relief.LiftsUnconscious(body.Owner) ||
                       _relief.EndsFaint(body.Owner) && summed - _relief.GetStrongRelief(body.Owner) < line;
-        var rise = summed >= comp.PainFaintBaseline + MathF.Max(1f, _faintRise);
-        // Burns can raise both pain and fluid loss without a new physical injury.
+        var enough = MathF.Max(1f, _faintRise);
+        var rise = summed >= comp.PainFaintBaseline + enough;
+        // Burns can raise both pain and fluid loss without a new physical injury, and the pain outlasts the fire.
+        var burning = TryComp(body, out FlammableComponent? fire) && fire.OnFire;
+        comp.PainFaintFireLevel = burning ? summed : MathF.Min(comp.PainFaintFireLevel, summed);
         var freshInjury = rise && (woundSeverity > comp.FaintTraumaBaseline ||
-                                   !TryComp(body, out FlammableComponent? fire) || !fire.OnFire);
+                                   !burning && summed >= comp.PainFaintFireLevel + enough);
 
         if (comp.PainFaintUntil is { } until)
         {
@@ -820,6 +836,7 @@ public sealed partial class WolfmedConsciousnessSystem : SharedWolfmedConsciousn
         comp.PainFaintArmed = true;
         comp.PainFaintBaseline = 0f;
         comp.FaintTraumaBaseline = 0f;
+        comp.PainFaintFireLevel = 0f;
         comp.PainFaintCooldownUntil = TimeSpan.Zero;
         comp.HeadBlowUntil = null; // M3
         comp.HeadBlowStart = null;
@@ -834,6 +851,7 @@ public sealed partial class WolfmedConsciousnessSystem : SharedWolfmedConsciousn
 
         _conditionAlerts.Refresh(uid);
         comp.Watching = true;
+        _watching.Add(uid);
         comp.NextEvaluation = TimeSpan.Zero;
     }
 

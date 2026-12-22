@@ -342,6 +342,12 @@ def main():
     state: rod
   - type: Item
     size: Normal
+  - type: Clothing
+    sprite: _WG/Fishing/fishing.rsi
+    equippedState: rod # worn as it lies in the hand, until it has a sprite of its own
+    quickEquip: false # using it reels in
+    slots:
+    - back
   - type: WGFishingRod
   - type: StaticPrice
     price: 150
@@ -365,7 +371,7 @@ def main():
   - type: Stack
     stackType: WGBaitWorm
     count: 1
-  - type: StaticPrice
+  - type: StackPrice
     price: 5
 
 - type: stack

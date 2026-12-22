@@ -41,7 +41,7 @@ public sealed partial class ContractsUi : UIFragment
     public override void UpdateState(BoundUserInterfaceState state)
     {
         if (state is WGContractCartridgeUiState cast)
-            _fragment?.UpdateState(cast.State);
+            _fragment?.Expect(cast.Sequence);
     }
 }
 
@@ -63,8 +63,10 @@ public sealed partial class ContractsUiFragment : BoxContainer, IPdaProgramSize
     private readonly Dictionary<WGContractBoardWindow.Tab, WGContractTabButton> _tabs = new();
     private readonly WGContractSwitch _view;
     private readonly Label _character;
+    private readonly Label _customs;
     private readonly WGContractLetters _lattice;
     private readonly BoxContainer _careerBar;
+    private readonly LineEdit _search;
     private readonly Label _footer;
     private readonly BoxContainer _listPage;
     private readonly BoxContainer _list;
@@ -136,6 +138,9 @@ public sealed partial class ContractsUiFragment : BoxContainer, IPdaProgramSize
         headerRow.AddChild(_lattice);
         header.AddChild(headerRow);
         AddChild(header);
+        _customs = WGContractTheme.Text(string.Empty, WGContractTheme.Amber, WGContractTheme.Mono(11), clip: true);
+        _customs.Margin = new Thickness(12, 3);
+        AddChild(_customs);
 
         // The tabs and career chips run the app's whole width, over the page too on a wide app, so the list's narrower column never
         // crowds them; a page over the list on a narrow app hides them.
@@ -189,6 +194,16 @@ public sealed partial class ContractsUiFragment : BoxContainer, IPdaProgramSize
 
         _careerBar = new BoxContainer { Orientation = LayoutOrientation.Horizontal, Margin = new Thickness(10, 8, 10, 8) };
         _top.AddChild(_careerBar);
+        _search = new LineEdit
+        {
+            PlaceHolder = Loc.GetString("wg-contract-search"), Text = WGContractFilters.Search, Margin = new Thickness(10, 4, 10, 6),
+        };
+        _search.OnTextChanged += args =>
+        {
+            WGContractFilters.Search = args.Text;
+            Rebuild();
+        };
+        _top.AddChild(_search);
 
         _listScroll = new ScrollContainer { VerticalExpand = true, HScrollEnabled = false };
         _list = new BoxContainer { Orientation = LayoutOrientation.Vertical, HorizontalExpand = true };
@@ -257,6 +272,27 @@ public sealed partial class ContractsUiFragment : BoxContainer, IPdaProgramSize
         SetTab(WGContractBoardWindow.Tab.Offers);
     }
 
+    private int? _pending;
+
+    /// <summary>The loader carries only a sequence number. The carrier alone receives its matching data.</summary>
+    public void Expect(int sequence)
+    {
+        _pending = sequence;
+        TryReadLedger();
+    }
+
+    private void TryReadLedger()
+    {
+        if (_pending is not { } sequence)
+            return;
+
+        if (IoCManager.Resolve<IEntitySystemManager>().GetEntitySystem<WGContractInbox>().Find(sequence) is { } state)
+        {
+            _pending = null;
+            UpdateState(state);
+        }
+    }
+
     protected override void Draw(DrawingHandleScreen handle)
     {
         handle.DrawRect(new UIBox2(Vector2.Zero, PixelSize), WGContractTheme.Window);
@@ -273,6 +309,8 @@ public sealed partial class ContractsUiFragment : BoxContainer, IPdaProgramSize
         _tabs[WGContractBoardWindow.Tab.History].Title = Loc.GetString("wg-contract-tab-history");
         _tabs[WGContractBoardWindow.Tab.Standing].Title = Loc.GetString("wg-contract-tab-standing");
         _tabs[WGContractBoardWindow.Tab.Favours].Title = Loc.GetString("wg-contract-tab-favours");
+        _customs.Visible = state.Customs != null;
+        _customs.Text = _customs.ToolTip = state.Customs ?? string.Empty;
         _character.Text = state.Character ?? Loc.GetString("wg-contract-chip-no-character");
         _lattice.Text = state.Map is { Anchors: > 0 } map
             ? Loc.GetString("wg-contract-header-lattice", ("standing", map.AnchorsStanding), ("count", map.Anchors))
@@ -343,6 +381,7 @@ public sealed partial class ContractsUiFragment : BoxContainer, IPdaProgramSize
         _listScroll.Visible = !standing && !stories && !favours && !(mappable && _mapView);
         _map.Visible = mappable && _mapView;
         _careerBar.Visible = _tab == WGContractBoardWindow.Tab.Offers;
+        _search.Visible = mappable || _tab == WGContractBoardWindow.Tab.History;
     }
 
     /// <summary>A chip for each career and one for work of none, lit while its work is shown; then the no-ship switch.</summary>
@@ -409,9 +448,10 @@ public sealed partial class ContractsUiFragment : BoxContainer, IPdaProgramSize
         return _tab switch
         {
             WGContractBoardWindow.Tab.Offers => _state.Offers
-                .Where(c => WGContractFilters.CareerShown(CareerOf(c)?.ID))
-                .Where(c => !WGContractFilters.OnFoot || c.OnFoot)
-                .OrderBy(c => c.Locked != null)
+                // Held for the viewer for a few minutes, so listed first whatever the filters.
+                .Where(c => c.Reserved || WGContractFilters.CareerShown(CareerOf(c)?.ID) && (!WGContractFilters.OnFoot || c.OnFoot))
+                .OrderByDescending(c => c.Reserved)
+                .ThenBy(c => c.Locked != null)
                 .ThenBy(c => c.Tier)
                 .ThenByDescending(c => c.Reward)
                 .ToList(),
@@ -428,10 +468,14 @@ public sealed partial class ContractsUiFragment : BoxContainer, IPdaProgramSize
         if (_state == null)
             return;
 
-        var shown = Shown();
+        // The filters may have been cleared, or the search changed on a board, since the box was typed in.
+        if (_search.Text != WGContractFilters.Search)
+            _search.Text = WGContractFilters.Search;
+
+        var shown = Shown().Where(WGContractFilters.Found).ToList();
         if (shown.Count == 0)
         {
-            _list.AddChild(WGContractTheme.Wrapped(Loc.GetString(_tab switch
+            _list.AddChild(WGContractTheme.Wrapped(Loc.GetString(WGContractFilters.Search.Length > 0 ? "wg-contract-empty-search" : _tab switch
             {
                 WGContractBoardWindow.Tab.Offers => "wg-contract-empty-offers",
                 WGContractBoardWindow.Tab.Accepted => "wg-contract-empty-accepted",
@@ -468,7 +512,7 @@ public sealed partial class ContractsUiFragment : BoxContainer, IPdaProgramSize
             return;
 
         SetTab(taken != null ? WGContractBoardWindow.Tab.Accepted : WGContractBoardWindow.Tab.Offers);
-        if (Shown().All(c => c.Id != contract.Id))
+        if (!Shown().Exists(c => c.Id == contract.Id && WGContractFilters.Found(c)))
         {
             WGContractFilters.ShowAll();
             BuildCareers();
@@ -566,6 +610,7 @@ public sealed partial class ContractsUiFragment : BoxContainer, IPdaProgramSize
     protected override void FrameUpdate(FrameEventArgs args)
     {
         base.FrameUpdate(args);
+        TryReadLedger();
         // The page moves beside the list, or back over it, when the app is resized across the width that decides it.
         if (Width >= WideAt != _wide)
             SetOut(_detailPage.Visible);

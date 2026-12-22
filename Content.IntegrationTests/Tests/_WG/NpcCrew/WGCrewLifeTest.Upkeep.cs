@@ -52,7 +52,7 @@ public sealed partial class WGCrewLifeTest
             // catch up, which is the medic's business, not this test's.
             deckhand = Crewman(entMan, scene, "WGCrewDeckhand", -1, -1);
             var bedAt = scene.Origin.Offset(new System.Numerics.Vector2(1, 1));
-            var bed = entMan.SpawnEntity("MedicalBed", bedAt);
+            var bed = entMan.SpawnAttachedTo("MedicalBed", bedAt);
             entMan.System<SharedTransformSystem>().SetCoordinates(deckhand, bedAt);
             Assert.That(entMan.System<SharedBuckleSystem>().TryBuckle(deckhand, deckhand, bed, popup: false), Is.True,
                 "Precondition: the medic left him in a bed.");
@@ -99,6 +99,54 @@ public sealed partial class WGCrewLifeTest
         await scene.Pair.CleanReturnAsync();
     }
 
+    /// <summary>A crewman given another jumpsuit from the wardrobe keeps his ID and what is in his pockets.</summary>
+    [Test]
+    public async Task NewJumpsuitKeepsIdAndPockets()
+    {
+        var scene = await Setup();
+        var entMan = scene.Pair.Server.EntMan;
+        await scene.Pair.Server.WaitAssertion(() =>
+        {
+            var inventory = entMan.System<InventorySystem>();
+            var deckhand = Crewman(entMan, scene, "WGCrewDeckhand");
+            var crew = entMan.GetComponent<WGCrewComponent>(deckhand);
+            // Crew get a card only on a grid that counts as a ship.
+            if (!inventory.TryGetSlotEntity(deckhand, "id", out _))
+            {
+                var card = entMan.SpawnAttachedTo("PassengerIDCard", scene.Origin);
+                Assert.That(inventory.TryEquip(deckhand, card, "id", silent: true, force: true), Is.True, "Precondition: he takes a card.");
+            }
+
+            var carried = new Dictionary<string, EntityUid>();
+            foreach (var slot in new[] { "id", "pocket1", "pocket2" })
+            {
+                if (inventory.TryGetSlotEntity(deckhand, slot, out var item))
+                    carried[slot] = item.Value;
+            }
+
+            Assert.That(carried, Contains.Key("id"), "Precondition: he has an ID.");
+            Assert.That(carried, Has.Count.GreaterThan(1), "Precondition: he has something in a pocket.");
+            Assert.That(inventory.TryGetSlotEntity(deckhand, "jumpsuit", out var first), Is.True, "Precondition: he wears a jumpsuit.");
+
+            // The wardrobe changes a jumpsuit by chance.
+            var now = first;
+            for (var i = 0; i < 100 && now == first; i++)
+            {
+                entMan.System<WGCrewOutfitSystem>().Dress(deckhand, crew);
+                Assert.That(inventory.TryGetSlotEntity(deckhand, "jumpsuit", out now), Is.True, "He was left without a jumpsuit.");
+            }
+
+            Assert.That(now, Is.Not.EqualTo(first), "Precondition: the wardrobe gave him another jumpsuit.");
+            Assert.Multiple(() =>
+            {
+                foreach (var (slot, item) in carried)
+                    Assert.That(inventory.TryGetSlotEntity(deckhand, slot, out var held) && held == item, Is.True, $"He dropped what was in {slot}.");
+            });
+        });
+
+        await scene.Pair.CleanReturnAsync();
+    }
+
     [Test]
     public async Task JanitorsBinSpentPens()
     {
@@ -107,10 +155,10 @@ public sealed partial class WGCrewLifeTest
         await scene.Pair.Server.WaitAssertion(() =>
         {
             var janitor = Crewman(entMan, scene, "WGCrewJanitor");
-            var bin = entMan.SpawnEntity("DisposalUnit", scene.Origin.Offset(new System.Numerics.Vector2(0, 1)));
+            var bin = entMan.SpawnAttachedTo("DisposalUnit", scene.Origin.Offset(new System.Numerics.Vector2(0, 1)));
             if (!entMan.GetComponent<TransformComponent>(bin).Anchored)
                 entMan.System<SharedTransformSystem>().AnchorEntity(bin);
-            var pen = entMan.SpawnEntity("BruteAutoInjector", scene.Origin.Offset(new System.Numerics.Vector2(1, 0)));
+            var pen = entMan.SpawnAttachedTo("BruteAutoInjector", scene.Origin.Offset(new System.Numerics.Vector2(1, 0)));
             entMan.System<TagSystem>().AddTag(pen, "Trash");
 
             Assert.That(WGCrewTree.RunBranch<MobTakeItemOperator>(entMan, janitor, "WGCrewJanitorCompound"), Is.EqualTo(HTNOperatorStatus.Finished),
@@ -135,10 +183,10 @@ public sealed partial class WGCrewLifeTest
         {
             var first = Crewman(entMan, scene, "WGCrewJanitor");
             var second = Crewman(entMan, scene, "WGCrewJanitor", 0, -1);
-            var bin = entMan.SpawnEntity("DisposalUnit", scene.Origin.Offset(new System.Numerics.Vector2(0, 1)));
+            var bin = entMan.SpawnAttachedTo("DisposalUnit", scene.Origin.Offset(new System.Numerics.Vector2(0, 1)));
             if (!entMan.GetComponent<TransformComponent>(bin).Anchored)
                 entMan.System<SharedTransformSystem>().AnchorEntity(bin);
-            var pen = entMan.SpawnEntity("BruteAutoInjector", scene.Origin.Offset(new System.Numerics.Vector2(1, 0)));
+            var pen = entMan.SpawnAttachedTo("BruteAutoInjector", scene.Origin.Offset(new System.Numerics.Vector2(1, 0)));
             entMan.System<TagSystem>().AddTag(pen, "Trash");
 
             var errands = entMan.System<MobErrandSystem>();
@@ -163,7 +211,7 @@ public sealed partial class WGCrewLifeTest
             var downtime = entMan.System<WGCrewDowntimeSystem>();
             var board = entMan.System<MobWorkBoardSystem>();
             var deckhand = Crewman(entMan, scene, "WGCrewDeckhand");
-            var chair = entMan.SpawnEntity("Chair", scene.Origin.Offset(new System.Numerics.Vector2(1, 0)));
+            var chair = entMan.SpawnAttachedTo("Chair", scene.Origin.Offset(new System.Numerics.Vector2(1, 0)));
             if (!entMan.GetComponent<TransformComponent>(chair).Anchored)
                 entMan.System<SharedTransformSystem>().AnchorEntity(chair);
             var worker = entMan.EnsureComponent<MobWorkerComponent>(deckhand);

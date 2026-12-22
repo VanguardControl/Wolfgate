@@ -171,7 +171,7 @@ patches were there is pack ice (cracked, rough and clear ice) with clear frozen 
 short runs of ice cliff; the clear ice is slightly see-through, so the layer below shows through it, and the lakes and
 the smooth clear ice are slippery as the old ice was. Pine pockets are a small
 share of the snow. Every liquid plasma pool sits in a crystal field of frozen plasma, with crystal rocks and trees and a
-few small crystal wall clusters. Its lakes are real water (`WGThrasciasLakeWater`) over the lake bed tile, so they freeze and thaw
+few small crystal wall clusters. Its lakes use `WGPolarLake` terrain and freeze and thaw
 by the air like every world's: at Thrascias's temperature they read frozen from the first tile, and warm the world and they
 thaw. Roads and sites keep out of them as out of any lake. `ThrasciasBiomeTest` samples the whole surface and `LakeClimateTest`
 drives each world's lakes through its air.
@@ -189,7 +189,8 @@ ground overhead is a ceiling (the Caverns `WgSealedAbove`). `WGAtmosphericJetpac
 Wings and other z-flight (Avali, moths) don't work in orbit either: `WGOrbitFlightSystem` refuses take-off on an orbit
 layer and stops a flyer that reaches one, since flying between orbit and the air layer below desynced the flyer.
 
-A world's standing water comes as lakes and ponds a few dozen tiles across at most, never seas (`PlanetLakeTest`).
+On the original worlds, lakes and ponds stay a few dozen tiles across at most (`PlanetLakeTest`).
+[Neris](../Liquids/README.md) has sea terrain and a streamed seabed. The planet network allows one lower layer per world.
 `BiomeSystem.WgIsWater` says whether the biome grows water on a tile from its recipe alone, before the ground exists, so
 the PlanetPois placement keeps sites, roads and camps out of it.
 
@@ -245,6 +246,13 @@ The descent warning raises `WGLiftWarningEvent` with the rigid set's hull and ca
 lift (CargoLoad, by dropping crates) adds its hint from the same set lift weighs, and `WGGridLiftLoadEvent` carries
 cargo weight into lift and gravgen support. The flight panel shows a cargo row with the rigid set's load
 (`WGConsoleOrbitTargetComponent.CargoLoad`).
+
+`WGCarcinomaInfestationSystem` faces each tendril's roots over an exposed edge of the landed grid.
+The hooks and knot of sinew sit on the wall tile. One hook tears off at 20 damage and the anchor breaks at 40.
+The layered sprite in `Resources/Prototypes/_WG/Planets/infestation.yml` uses existing CC BY-SA 3.0 art from
+[Shiptest](../../../Resources/Textures/_WG/Fauna/Objects/Shiptest/mining.rsi/meta.json) (sinew),
+[EmoGarbage404 and Aleksh](../../../Resources/Textures/Mobs/Aliens/flesh.rsi/meta.json) (clamp),
+and [Sojourn Station](../../../Resources/Textures/_WG/Fauna/Objects/Sojourn/helldiver_tooth.rsi/meta.json) (hooks).
 
 Planet navmesh is built lazily where players and awake NPCs are, and freed again where nobody has been for
 `wg.pathfinding.evict_idle_seconds` (300; 0 keeps it all) by `PathfindingSystem.WGEvict.cs`. A sweep looks at 256 chunks
@@ -405,6 +413,7 @@ left dirty, and built again when someone comes near or a path is asked for acros
 - [`Content.Shared/_WG/Planets/SharedWeatherSystem.Planets.cs`](../../../Content.Shared/_WG/Planets/SharedWeatherSystem.Planets.cs)
 - [`Content.Shared/_WG/Planets/WGBiomeKeepComponent.cs`](../../../Content.Shared/_WG/Planets/WGBiomeKeepComponent.cs)
 - [`Content.Shared/_WG/Planets/WGBiomeNoiseCacheSystem.cs`](../../../Content.Shared/_WG/Planets/WGBiomeNoiseCacheSystem.cs)
+- [`Content.Shared/_WG/Planets/WGCarcinomaTendrilVisuals.cs`](../../../Content.Shared/_WG/Planets/WGCarcinomaTendrilVisuals.cs)
 - [`Content.Shared/_WG/Planets/WGConsoleOrbitTargetComponent.cs`](../../../Content.Shared/_WG/Planets/WGConsoleOrbitTargetComponent.cs)
 - [`Content.Shared/_WG/Planets/WGDetachedTerrainComponent.cs`](../../../Content.Shared/_WG/Planets/WGDetachedTerrainComponent.cs)
 - [`Content.Shared/_WG/Planets/WGMapLabelSystem.cs`](../../../Content.Shared/_WG/Planets/WGMapLabelSystem.cs)
@@ -712,7 +721,7 @@ left dirty, and built again when someone comes near or a path is asked for acros
 
 ### Guidebook
 
-- [`Resources/ServerInfo/_WG/Planets/Guidebook/PlanetFlight.xml`](../../../Resources/ServerInfo/_WG/Planets/Guidebook/PlanetFlight.xml)
+- [`Resources/ServerInfo/_WG/Planets/Guidebook/PlanetFlight.md`](../../../Resources/ServerInfo/_WG/Planets/Guidebook/PlanetFlight.md)
 
 ### Tools
 
@@ -956,7 +965,5 @@ left dirty, and built again when someone comes near or a path is asked for acros
 - [`Resources/Prototypes/Entities/Structures/Machines/lathe.yml`](../../../Resources/Prototypes/Entities/Structures/Machines/lathe.yml): landing thruster kits and parachutes.
 - [`Resources/Prototypes/Entities/Structures/Storage/Closets/big_boxes.yml`](../../../Resources/Prototypes/Entities/Structures/Storage/Closets/big_boxes.yml): no BaseStructure parent, so the box never fell between z-levels
 - [`Resources/Prototypes/Recipes/Lathes/Packs/engineering.yml`](../../../Resources/Prototypes/Recipes/Lathes/Packs/engineering.yml): weather forecast console board
-- [`Resources/ServerInfo/_Mono/Guidebook/StarSystem/Asclepiu.xml`](../../../Resources/ServerInfo/_Mono/Guidebook/StarSystem/Asclepiu.xml): Asclepiu is called Verda
-- [`Resources/ServerInfo/_Mono/Guidebook/StarSystem/Kyphrus.xml`](../../../Resources/ServerInfo/_Mono/Guidebook/StarSystem/Kyphrus.xml): Asclepiu is called Verda
 
 <!-- WOLFGATE-GENERATED END -->

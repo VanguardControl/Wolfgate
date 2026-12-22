@@ -10,6 +10,8 @@ wg-marking-none = None
 wg-marking-up = Up
 wg-marking-down = Down
 wg-marking-remove = Remove
+wg-marking-previous = Swap for the previous marking in the grid
+wg-marking-next = Swap for the next marking in the grid
 wg-marking-layer-colour = { $layer } Colour
 # Used instead when a marking has a single layer, so it does not read "Foo colour".
 wg-marking-colour = Colour
@@ -40,9 +42,9 @@ wg-bodypart-Hair = Hair
 wg-bodypart-FacialHair = Facial Hair
 
 # Body parts added by the HardLight port.
-wg-bodypart-UndergarmentTop = Underwear (Top)
-wg-bodypart-UndergarmentBottom = Underwear (Bottom)
-wg-bodypart-UndergarmentSocks = Underwear (Socks)
+wg-bodypart-UndergarmentTop = Undershirt
+wg-bodypart-UndergarmentBottom = Bottoms
+wg-bodypart-UndergarmentSocks = Socks
 wg-bodypart-TailBehind = Tail (Behind)
 wg-bodypart-TailOversuit = Tail (Over Suit)
 

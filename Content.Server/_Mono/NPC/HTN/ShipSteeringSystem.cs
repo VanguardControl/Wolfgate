@@ -118,6 +118,9 @@ public sealed partial class ShipSteeringSystem : EntitySystem
             targetVel = targetBody.LinearVelocity;
         var relVel = linVel - targetVel;
 
+        // WOLFGATE(Shuttles): a helm sent to a point on another ship stops beside it instead of ramming it
+        ent.Comp.WGStandoff = WgStandoff(ent, (shipUid.Value, shipGrid), mapTarget, distance);
+
         // get the actual destination we will move to
         var (destMapPos, inRange) = ResolveDestination(ent.Comp, mapTarget, shipPos, shipNorthAngle, toTargetVec, distance, relVel, angVel);
 
@@ -197,9 +200,9 @@ public sealed partial class ShipSteeringSystem : EntitySystem
         var maxArrivedAngVel = comp.MaxRotateRate ?? float.PositiveInfinity;
         var targetAngleOffset = Angle.FromDegrees(comp.TargetRotation);
 
-        var highRange = comp.Range + (comp.RangeTolerance ?? 0f);
+        var highRange = comp.Range + (comp.RangeTolerance ?? 0f) + comp.WGStandoff; // WOLFGATE(Shuttles): keep off the hull aimed at
         var lowRange = (comp.Range - comp.RangeTolerance) ?? 0f;
-        var midRange = (highRange + lowRange) / 2f;
+        var midRange = (highRange + lowRange + comp.WGStandoff) / 2f; // WOLFGATE(Shuttles): keep off the hull aimed at
 
         switch (comp.Mode)
         {
@@ -379,9 +382,15 @@ public sealed partial class ShipSteeringSystem : EntitySystem
 
             var otherXform = Transform(ent);
             _gridQuery.TryComp(ent, out var obsGrid);
-            var aabb = _physics.GetWorldAABB(ent, body: obstacleBody, xform: otherXform);
-            var obsPos = aabb.Center;
-            var obsRadius = (obsGrid?.LocalAABB ?? aabb).Size.Length() * 0.5f;
+            // WOLFGATE(Performance) START: a hull's kept bounds say where it is; its world bounds walked every fixture each turn
+            // Those also reached to the grid's origin, which put the middle of a hull built far from it well off the hull.
+            // var aabb = _physics.GetWorldAABB(ent, body: obstacleBody, xform: otherXform);
+            // var obsPos = aabb.Center;
+            // var obsRadius = (obsGrid?.LocalAABB ?? aabb).Size.Length() * 0.5f;
+            var aabb = obsGrid?.LocalAABB ?? _physics.GetWorldAABB(ent, body: obstacleBody, xform: otherXform);
+            var obsPos = obsGrid == null ? aabb.Center : Vector2.Transform(aabb.Center, _transform.GetWorldMatrix(otherXform));
+            var obsRadius = aabb.Size.Length() * 0.5f;
+            // WOLFGATE END
 
             var threat = 0f;
             if (isGrid)

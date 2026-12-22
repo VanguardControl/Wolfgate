@@ -52,7 +52,7 @@ public sealed class WGContractView
     /// <summary>World coordinates of the target, for a contract in open space.</summary>
     public Vector2? Coordinates;
 
-    /// <summary>For work on foot: which way the target lies from the viewer, in words.</summary>
+    /// <summary>For work on foot and cargo not picked up yet: which way the target or the cargo lies from the viewer, in words.</summary>
     public string? Bearing;
 
     public List<WGContractObjectiveView> Objectives = new();
@@ -65,6 +65,9 @@ public sealed class WGContractView
 
     /// <summary>Whether the viewer holds it and so may abandon it.</summary>
     public bool Mine;
+
+    /// <summary>One of Rook's jobs, which one signature takes for the whole crew, heat included.</summary>
+    public bool Ledger;
 
     /// <summary>Standing it costs with other contractors, in words.</summary>
     public List<string> Harms = new();
@@ -130,6 +133,12 @@ public sealed class WGContractView
 
     /// <summary>Favours the viewer holds with its contractor, to spend on it.</summary>
     public int Favours;
+
+    /// <summary>
+    /// Whether it is held for the viewer or their crew for a few minutes: a chain's next step, a private lead, or an offer
+    /// a favour or call-in keeps for them. Listed first and past every filter.
+    /// </summary>
+    public bool Reserved;
 
     /// <summary>Whether a favour may not swap it, as for an admin's event offer.</summary>
     public bool NoSwap;
@@ -292,6 +301,9 @@ public sealed record WGContractStandingChange(int Points, string Reason);
 [Serializable, NetSerializable]
 public sealed class WGContractBoardState
 {
+    /// <summary>Private Customs report for the current reader.</summary>
+    public string? Customs;
+
     public List<WGContractView> Offers = new();
     public List<WGContractView> Active = new();
     public List<WGContractView> History = new();
@@ -346,6 +358,18 @@ public sealed class WGContractBoardStateMessage(WGContractBoardState state) : Bo
 [Serializable, NetSerializable]
 public sealed class WGContractRefreshMessage : BoundUserInterfaceMessage;
 
+/// <summary>Requests the buyer's own standing when the Grail window opens.</summary>
+[Serializable, NetSerializable]
+public sealed class WGRookHullRequest : BoundUserInterfaceMessage;
+
+/// <summary>Private progress and locked vessels for one shipyard viewer.</summary>
+[Serializable, NetSerializable]
+public sealed class WGRookHullState : BoundUserInterfaceMessage
+{
+    public readonly Dictionary<string, string> Progress = new();
+    public readonly HashSet<string> Locked = new();
+}
+
 [Serializable, NetSerializable]
 public sealed class WGContractAcceptMessage(int id) : BoundUserInterfaceMessage
 {
@@ -390,8 +414,16 @@ public sealed class WGContractFavourMessage(WGContractFavour favour, int id, str
 
 /// <summary>The Contracts PDA app's state: every board's offers the holder may take, their contracts, history and standing.</summary>
 [Serializable, NetSerializable]
-public sealed class WGContractCartridgeUiState(WGContractBoardState state) : BoundUserInterfaceState
+public sealed class WGContractCartridgeUiState(int sequence) : BoundUserInterfaceState
 {
+    public readonly int Sequence = sequence;
+}
+
+/// <summary>Private PDA content matched to a single loader refresh, in either network arrival order.</summary>
+[Serializable, NetSerializable]
+public sealed class WGContractPrivateState(int sequence, WGContractBoardState state) : EntityEventArgs
+{
+    public readonly int Sequence = sequence;
     public readonly WGContractBoardState State = state;
 }
 

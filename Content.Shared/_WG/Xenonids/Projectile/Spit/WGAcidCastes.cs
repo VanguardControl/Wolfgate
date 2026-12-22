@@ -19,7 +19,7 @@ public sealed partial class WGDrainingBiteEvent : EntityTargetActionEvent;
 [Serializable, NetSerializable]
 public sealed partial class WGBarrageDoAfter : SimpleDoAfterEvent
 {
-    [DataField] public NetCoordinates Target;
+    [DataField] public new NetCoordinates Target;
 
     public WGBarrageDoAfter(NetCoordinates target)
     {
@@ -43,7 +43,7 @@ public sealed partial class WGDespoilerComponent : Component
 {
     [DataField] public int Pressure;
     [DataField(customTypeSerializer: typeof(TimeOffsetSerializer)), AutoPausedField]
-    public TimeSpan LastGain;
+    public TimeSpan LastGain = TimeSpan.FromSeconds(-1);
     [DataField(customTypeSerializer: typeof(TimeOffsetSerializer)), AutoPausedField]
     public TimeSpan EmpoweredUntil;
 }
@@ -53,6 +53,7 @@ public sealed partial class WGAcidPayloadComponent : Component
 {
     [DataField] public bool Toxin;
     [DataField] public bool Barrage;
+    [DataField] public bool Catalyzed;
     [DataField] public bool Splash;
 }
 
