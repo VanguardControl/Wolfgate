@@ -42,7 +42,7 @@ public sealed partial class ModSuitSystem
         foreach (var part in ent.Comp.PartEntities.Values.ToArray())
         {
             EmptyPart(ent, part);
-            PredictedDel(part);
+            Del(part);
         }
         ent.Comp.PartEntities.Clear();
 
@@ -52,7 +52,7 @@ public sealed partial class ModSuitSystem
                 continue;
 
             DetachModule(ent, (module, moduleComp));
-            PredictedDel(module);
+            Del(module);
         }
 
         ent.Comp.Theme = pattern.Theme;
