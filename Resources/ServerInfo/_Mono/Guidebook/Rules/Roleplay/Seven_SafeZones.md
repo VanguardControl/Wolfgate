@@ -5,7 +5,7 @@
 
 [color=#b8860b]**Admin Summary:**[/color]
 - Safe Zones are neutral and protect everyone unless you cause trouble.
-- Do not steal ID's, ships, or supplies off of ships.
+- Do not steal PDAs, ID's, ships, or supplies off of ships.
 - Do not attack ships unless they were in combat no more than 2 minutes prior.
 - Contraband is only actionable if used or if the contraband holder is causing trouble.
 - Troublemakers are handed to CO Security Guards, not factions or groups.
@@ -14,7 +14,7 @@
 - Staff may intervene in cases of abuse or unclear situations.
 
 [color=#d93c3c]Actions within safezones that will result in administrative action:[/color]
--- Stealing ID's and/or ship vouchers
+-- Stealing PDAs, ID's and/or ship vouchers
 -- Stealing ships and/or supplies off of them
 -- Attacking ships that were not in combat within the last 2 minutes
   
