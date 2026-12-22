@@ -1,4 +1,5 @@
 using System.Diagnostics.CodeAnalysis;
+using Content.Shared._WG.Shuttles; // WOLFGATE(Cyborgs)
 using Content.Shared.Actions.Events;
 using Content.Shared.IdentityManagement;
 using Content.Shared.Interaction.Events;
@@ -186,6 +187,13 @@ public abstract partial class SharedStationAiSystem
         var user = args.User;
 
         var target = args.Target;
+
+        // WOLFGATE(Cyborgs) START: an AI flying by the ship's cameras sees other hulls' airlocks, and those aren't its to work
+        if (TryComp<ShuttleCameraComponent>(user, out var camera)
+            && camera.View != ShuttleCameraView.Helm
+            && Transform(target).GridUid != Transform(user).GridUid)
+            return;
+        // WOLFGATE END
 
         var isOpen = _uiSystem.IsUiOpen(target, AiUi.Key, user);
 
