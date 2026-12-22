@@ -16,6 +16,8 @@ Cold damage goes through `WGColdDamage`. A cold threshold at or below 0 K (the "
 damage, and a NaN or infinite multiplier deals none either; upstream's curve gave NaN for a mob cooled past a negative
 threshold, and `FixedPoint2` threw on it in the spawn-all test.
 
+Polymorphs only try to unbuckle seated riders. A polybolt hitting a malformed render in the spawn-all test used to log a missing buckle component.
+
 Errors from the first day of the v295 live logs (2026-11-29):
 
 - A grappling gun whose hook is deleted without an ungrapple, such as one despawning in flight, kept pointing at it, so
@@ -156,6 +158,7 @@ Lupine engine fork; see `Docs/_WG/Engine/README.md`.
 - [`Content.Server/Explosion/EntitySystems/ExplosionSystem.GridMap.cs`](../../Explosion/EntitySystems/ExplosionSystem.GridMap.cs): a neighbour's change in the same batch may have added this tile already
 - [`Content.Server/Inventory/ServerInventorySystem.cs`](../../Inventory/ServerInventorySystem.cs): a polymorph to or from a body with no inventory has nothing to transfer, not an error
 - [`Content.Server/NPC/HTN/PrimitiveTasks/Operators/Interactions/AltInteractOperator.cs`](../../NPC/HTN/PrimitiveTasks/Operators/Interactions/AltInteractOperator.cs): the planned target can be eaten or deleted before the NPC reaches it
+- [`Content.Server/Polymorph/Systems/PolymorphSystem.cs`](../../Polymorph/Systems/PolymorphSystem.cs): a polybolt can hit a mob without a buckle component
 - [`Content.Server/Preferences/Managers/ServerPreferencesManager.cs`](../../Preferences/Managers/ServerPreferencesManager.cs)
   - a failed bank change is no longer in what was read
   - how often the cache was read from the database again
@@ -186,5 +189,7 @@ Lupine engine fork; see `Docs/_WG/Engine/README.md`.
 - [`Resources/Prototypes/_NF/Events/nf_bluespace_grids_events.yml`](../../../Resources/Prototypes/_NF/Events/nf_bluespace_grids_events.yml): guards always nearby kept the vault from ever leaving
 - [`Resources/Prototypes/_NF/Procedural/dungeon_configs.yml`](../../../Resources/Prototypes/_NF/Procedural/dungeon_configs.yml): NFPlanetBase needs this key, and its junction step was skipped with an error
 - [`Resources/Prototypes/Entities/Mobs/Player/guardian.yml`](../../../Resources/Prototypes/Entities/Mobs/Player/guardian.yml): the holoclown has hands and tried actions it couldn't start
+- [`Resources/Prototypes/GameRules/variation.yml`](../../../Resources/Prototypes/GameRules/variation.yml): mopping near it set off an explosion nobody had planned
+- [`Resources/Prototypes/Recipes/Reactions/chemicals.yml`](../../../Resources/Prototypes/Recipes/Reactions/chemicals.yml): was 100 and 100; one tile of it took limbs off and breached the hull
 
 <!-- WOLFGATE-GENERATED END -->
