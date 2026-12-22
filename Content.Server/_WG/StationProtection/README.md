@@ -1,6 +1,6 @@
 # StationProtection
 
-A station with `GridGodMode` or `GridRaider`, such as Caelestinus and the Anvilholds, protects what stands on it at map init:
+A station with `GridGodMode` or `GridRaider`, such as Caelestinus, protects what stands on it at map init:
 no damage, and doors and vending machines that can't be hacked or taken apart. This module ties that protection to the
 station. A part has it while it is on the station's grid, unbolted or not, and loses it for good once it is on another grid,
 in space, or on a piece cut from the station. A part rebuilt from the station's blueprint gets it again (ShipRepair module).

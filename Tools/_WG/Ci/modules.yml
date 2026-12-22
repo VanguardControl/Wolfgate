@@ -2506,6 +2506,21 @@ unmarked:
   - path: Resources/SharedMaps/_Mono/Shuttles/Civilian/guppy.yml
     module: Shipyard
     reason: Saved with its air filled in; the starter ship spawned as vacuum.
+  - path: Resources/SharedMaps/_Mono/Shuttles/CSec/hornet.yml
+    module: null
+    reason: Mapped a small shield generator and the large APC that feeds it.
+  - path: Resources/SharedMaps/_Mono/Shuttles/CivilianMed/triage.yml
+    module: null
+    reason: Mapped a wall fire extinguisher, as the ship had none.
+  - path: Resources/SharedMaps/_Mono/Shuttles/CivilianMil/talon.yml
+    module: null
+    reason: Mapped a wall fire extinguisher, as the ship had none.
+  - path: Resources/SharedMaps/_Mono/Shuttles/USSP/strayk.yml
+    module: null
+    reason: Mapped a wall fire extinguisher, as the ship had none.
+  - path: Resources/SharedMaps/_Mono/Shuttles/USSP/tayfun.yml
+    module: null
+    reason: Mapped a wall fire extinguisher, as the ship had none.
   - path: Resources/SharedMaps/_Mono/Shuttles/PDV/MotleyAnne/inertia.yml
     module: null
     reason: PDV pack hull, back to Monolith's plastitanium walls after the adamantite refit was reverted.
@@ -3229,6 +3244,9 @@ unmarked:
   - path: Resources/SharedMaps/_Mono/Shuttles/CSec/lightning.yml
     module: Bench
     reason: Bench refit swapped one TOVEK hardpoint for a SHRIKE ion disruptor.
+  - path: Resources/Maps/_Mono/Outpost/caelestinus_central.yml
+    module: Bench
+    reason: A Bench terminal in the hall outside the security office, where fines can be paid.
   - path: Resources/Maps/_Mono/POI/sevastopol.yml
     module: null
     reason: The plasma miner trickles 2 mol/s, down from 400, and refills its chamber to the 6,500 kPa it starts at.

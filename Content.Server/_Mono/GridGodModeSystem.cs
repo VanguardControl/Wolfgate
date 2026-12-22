@@ -16,8 +16,8 @@ namespace Content.Server._Mono;
 public sealed partial class GridGodModeSystem : EntitySystem
 {
     [Dependency] private EntityLookupSystem _lookup = default!;
-    [Dependency] private SharedMindSystem _mind = default!;
     [Dependency] private WGStationProtectionSystem _wgProtection = default!; // WOLFGATE(StationProtection)
+    [Dependency] private SharedMindSystem _mind = default!;
 
     public override void Initialize()
     {

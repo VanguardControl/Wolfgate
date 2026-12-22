@@ -53,6 +53,8 @@ public sealed class StationProtectionTest
     {
         em.AddComponent<GridGodModeComponent>(station);
         em.AddComponent<GridRaiderComponent>(station);
+        // The protection starts on map init, which a grid made in code doesn't get by itself.
+        em.RunMapInit(station, em.GetComponent<MetaDataComponent>(station));
     }
 
     [Test]
@@ -169,6 +171,42 @@ public sealed class StationProtectionTest
             Assert.That(em.GetComponent<TransformComponent>(cut).GridUid, Is.Not.EqualTo(station), "The cut should split the station.");
             Assert.That(em.HasComponent<GodmodeComponent>(kept), "The station's own hull should stay protected.");
             Assert.That(em.HasComponent<GodmodeComponent>(cut), Is.False, "A wall on a piece cut from the station shouldn't be protected.");
+        });
+
+        await pair.CleanReturnAsync();
+    }
+
+    /// <summary>A station that loses its GridGodMode, as the Echo does when it decays, leaves nothing protected but what an admin protects.</summary>
+    [Test]
+    public async Task TakingTheStationsGodmodeFreesItsParts()
+    {
+        await using var pair = await PoolManager.GetServerClient();
+        var server = pair.Server;
+        var em = server.EntMan;
+        var godmode = server.System<SharedGodmodeSystem>();
+        var (station, _, _) = await Build(pair);
+        EntityUid wall = default, admins = default;
+
+        await server.WaitPost(() =>
+        {
+            wall = DrydockTest.SpawnAnchored(pair, station, Wall, new Vector2i(1, 1));
+            admins = DrydockTest.SpawnAnchored(pair, station, Wall, new Vector2i(5, 1));
+            godmode.EnableGodmode(admins);
+        });
+        await server.WaitRunTicks(2);
+
+        await server.WaitAssertion(() =>
+        {
+            Protect(em, station);
+            Assert.That(em.HasComponent<GodmodeComponent>(wall), "The station should protect its wall.");
+
+            em.RemoveComponent<GridGodModeComponent>(station);
+            Assert.That(em.HasComponent<GodmodeComponent>(wall), Is.False, "The wall should lose the station's godmode.");
+            Assert.That(em.HasComponent<GodmodeComponent>(admins), "The other wall should keep the godmode an admin gave it.");
+
+            server.System<DamageableSystem>().TryChangeDamage(wall,
+                new DamageSpecifier(server.ProtoMan.Index(Structural), FixedPoint2.New(20)), ignoreResistances: true);
+            Assert.That(em.GetComponent<DamageableComponent>(wall).TotalDamage, Is.GreaterThan(FixedPoint2.Zero), "The wall should take damage.");
         });
 
         await pair.CleanReturnAsync();

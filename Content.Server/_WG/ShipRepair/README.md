@@ -33,7 +33,7 @@ that would come back stocked don't. Sinks are anchored, built from 4 steel and w
 A click with the SRD into a hole in the deck hits only the map, which a moving ship has left by the time the server
 handles it. `WGRepairClickSystem` sends such a click as a spot on the ship the player stands on.
 
-On a station that can't be damaged (`GridGodMode` and `GridRaider`: Caelestinus and the Anvilholds), a part rebuilt from
+On a station that can't be damaged (`GridGodMode` and `GridRaider`, as at Caelestinus), a part rebuilt from
 the station's snapshot is protected like the original (`WGRebuildProtectionSystem`), whether an SRD, a drydock or an admin
 rebuilds it. Anything else built there is not.
 

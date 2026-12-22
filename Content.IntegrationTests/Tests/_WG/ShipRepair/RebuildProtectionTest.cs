@@ -74,6 +74,8 @@ public sealed class RebuildProtectionTest
         {
             em.AddComponent<GridGodModeComponent>(station);
             em.AddComponent<GridRaiderComponent>(station);
+            // The protection starts on map init, which a grid made in code doesn't get by itself.
+            em.RunMapInit(station, em.GetComponent<MetaDataComponent>(station));
             repair.GenerateRepairData(station);
             repair.GenerateRepairData(ship);
             foreach (var original in new[] { wall, cable, machine, door })
