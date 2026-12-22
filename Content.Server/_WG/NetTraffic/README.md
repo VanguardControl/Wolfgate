@@ -33,7 +33,8 @@ is no longer sent; the client engine stays stock.
   window is open; each already set one as it opens.
 - **Per-tick resends**: a solid-fuel generator only touches its fuel storage when a whole unit burns; solution heaters
   heat in half-second steps (`SolutionHeaterSystem.NetTraffic`); decal chunk updates gather for 3 ticks before going
-  out (`DecalSystem.NetTraffic`).
+  out, and a player's chunks are worked out on those ticks or as they change map, body or camera
+  (`DecalSystem.NetTraffic`).
 - **Broadcasts**: encounter markers, world-forming progress and faction counts go out on change, with the current
   state for players who join later; instrument notes and beam visuals only go to players near enough to have the
   entity.
