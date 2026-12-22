@@ -16,11 +16,11 @@
 
   Use **Absorb** on material in your hand or nearby to fill back up. You take it a bite at a time until you are full, you move or something hits you. Ten steel sheets fill an empty body, and you start with ten in your harness. Some materials leave a trace for ten minutes: plasteel hardens you, glass makes you limber, plasma speeds your healing but makes you catch fire easily, and uranium lowers your upkeep. You won't absorb anything alive, anything with something inside it, money, IDs, keys, suit modules or platings. You can eat food for the taste; it gives only a trace of mass.
 
-  Proteans look after each other. With an empty hand, use **Share mass** on another Protean to pour part of yourself into them; it heals them slowly, the way being fed does. Used on a collapsed Protean's seed, it helps them rebuild. You always keep enough of yourself to stay on your feet.
+  Proteans look after each other. With an empty hand, use **Share mass** on another Protean to pour part of yourself into them; it speeds up their healing, the way being fed does. Used on a collapsed Protean's seed, it helps them rebuild. You always keep enough of yourself to stay on your feet.
 
-  You can fire a pistol or a small gun like anyone else. Anything heavier kicks pieces of you loose with every shot, more of them the harder the gun hits, and grenades and rockets always take a good piece. If there isn't enough of you to spare, you can't fire it at all.
+  You can fire a pistol or a small gun like anyone else. Anything heavier kicks pieces of you loose with every shot and splatters them a few steps away, more of them the harder the gun hits, and grenades and rockets always take a good piece. If there isn't enough of you to spare, you can't fire it at all.
 
-  Someone else can **Feed** you material from their hand. It takes a few seconds, and the healing it brings comes in slowly over the next quarter of a minute. Getting hit starts that over.
+  Someone else can **Feed** you material from their hand. It takes a few seconds, and for a quarter of a minute afterwards you heal three times as fast, even under fire. The healing still costs mass.
 
   ### Getting hurt
 
@@ -30,7 +30,9 @@
 
   You don't die. When you take enough damage, your body falls apart into slurry and you wait inside your seed. What your harness carried falls out, except its modules.
 
-  The seed can **Lurch** a tile at a time, though not out of a pocket, a hand or a locker. Left loose, it slowly draws in slurry lying close by, so roll back along your own trail. Anyone can feed your seed. At 40 nanomass it rebuilds you over 40 seconds, and for a few seconds afterwards you are soft and slow. If nobody comes, the seed gathers the slurry around it after about fifteen minutes and stands you up with whatever it found. Being carried holds that off, by ten minutes at most. You can ghost while you wait and come back.
+  The seed can **Lurch** a tile at a time, though not out of a pocket, a hand or a locker. Left loose, it slowly draws in slurry lying close by, so roll back along your own trail. Anyone can feed your seed. At 40 nanomass it rebuilds you over 40 seconds, and for a few seconds afterwards you are soft and slow. You also stand up hurt, unless you were fed all the way to 100, and you can be fed while you rebuild. If nobody comes, the seed gathers the slurry around it after about eight minutes and stands you up with whatever it found. Being carried holds that off, by five minutes at most in any half hour.
+
+  You can ghost while you wait and come back. Collapsing starts the same wait to respawn as a death does, and it ends when you stand up.
 
   ### Your harness
 
@@ -40,19 +42,24 @@
 
   ### Shapes
 
-  **Puddle** lets go of your shape. As a puddle you are slow and cheap to keep up, you can **Seep through** a door that isn't welded, and you can crawl into an air vent or scrubber and come out at another. **Gather** pulls you back together. **Take a small shape** makes you a small animal, one that needs no air, warmth or food. **Copy an object** disguises you as something nearby. The copy breaks when something touches or hits you, and when you attack, shoot or throw.
+  **Puddle** lets go of your shape. As a puddle you are slow and cheap to keep up, you can **Seep through** a door that isn't welded, and you can crawl into an air vent or scrubber and come out at another. Seeping takes five seconds, or twelve under a door your ID wouldn't open. Brig and cell doors keep you in. **Take a small shape** makes you a small animal, one that needs no air, warmth or food. **Copy an object** disguises you as something nearby. The copy breaks when something touches or hits you, and when you attack, shoot or throw.
 
-  Each change costs a little mass. Whatever you hold, and anything large in your harness, stays behind. A shape is as badly hurt as you are, and you are as badly hurt as it was when you change back.
+  The button that changed you is lit while you are changed; press it again to get your body back. Each change costs a little mass. Whatever you hold stays behind, and so does all you carry but a few small things. A shape is as badly hurt as you are, and you are as badly hurt as it was when you change back.
 
   ### Your own weapons
 
-  You can fight without a host. **Shoot mass** fires steady or caustic shots of yourself, and **Change shot** switches between them. **Alloy whip**, **Split mass** and **Hostile cell** work from your own body too. Everything here is paid for in mass.
+  These are paid for in mass. The buttons are the same whether someone wears you or not. None of them work with your hands bound, or from a host who is dead or cuffed.
+
+  - **Spit** is quick and cheap. **Caustic shot** costs more and eats into what it hits.
+  - **Throw plate** needs a plate out, yours or your host's. It sticks whoever it hits to the floor for four seconds. TSF plates burn as well, pirate plates throw six pellets that don't stick, and police plates drain a target's strength in place of sticking them.
+  - **Alloy whip** grows a long-reaching whip into a free hand for half a minute. Every five seconds a hit drags someone closer, or knocks what they hold out of their hand if they are already next to you.
+  - **Shed a double** sends a hollow copy walking off, and **Loose a biter** sets a knot of you on one creature.
 
   ### Being worn
 
   With your plates in, you can **Offer yourself as a suit** to someone with nothing on their back. If they accept, you ride there and your plates close over them. Either of you can run the suit, and it still spends your mass. Each of the five slots you fill with nothing of theirs underneath takes 6% off what you cost to keep up. High pressure and heat reach you only as much as they reach your host. You and your host can talk privately the whole time: start a message with **+**.
 
-  **Help your host** opens a wheel of three assists. The medical and building ones stay on until you switch them off, one at a time, for a little mass a second. The movement one hurries them along for seven seconds in every minute, and they can't use, hit, shoot or throw anything while it lasts.
+  You have three ways to help your host along. **Steady their hands** and **Guide their tools** stay on until you switch them off, one at a time, for a little mass a second. **Carry them faster** hurries them along for seven seconds in every minute, and they can't use, hit, shoot or throw anything while it lasts.
 
   **Bind on** asks to hold on so they can't simply take you off. **Leave your host** lets go at any time. It takes the suit off them even in vacuum, and leaves you soft for a few seconds.
 
@@ -62,17 +69,17 @@
 
   If your host goes down, falls asleep or is knocked out, **Take control** lets you walk their body and use their hands until they wake; a dead body only walks, slowly. An awake host can lend you their body, when you ask or when they offer, and take it back whenever they like. While you drive, your host waits inside. Whatever they say reaches only you, and you still answer with **+**.
 
-  Driving a body costs you mass, and a share of every hit it takes lands on you. You keep your own nanomass alert, you are told when your own body is hurt, and you can still knit their wounds and draw shrapnel out of them.
+  Driving a body costs you mass, and a share of every hit it takes lands on you. You keep your own nanomass alert, you are told when your own body is hurt, and you can still tend them.
 
   ### Fighting from their back
 
-  Worn, you act for yourself too, paying in mass. **Shoot mass** can fire heavy and spray shots from there as well as your own two; the **Change shot** wheel picks which. Police plates can hold a charge for a shot that drains a target's strength, TSF plates superheat the heavy shot, and pirate plates scatter the spray. **Alloy whip** grows a long-reaching whip into their free hand for half a minute. **Split mass** sends a copy of them wandering off, and **Hostile cell** sets a knot of you on one creature. While the plates are out, none of these will take you below 20 nanomass.
+  Worn, you fight from where your host stands. The whip grows into their hand and the double looks like them. While the plates are out, none of your weapons will take you below 20 nanomass.
 
-  **Use console** works a console your host stands at. It goes by your own ID and the ship's locks, and closes if your host walks off. **Fetch** rolls a fifth of you over to an item and back with it. The **Tend your host** wheel holds **Knit wounds** and **Draw shrapnel**.
+  **Use console** works a console your host stands at. It goes by your own ID and the ship's locks, and closes if your host walks off. **Fetch** rolls a fifth of you over to an item and back with it. **Tend your host** pulls their wounds shut, and draws out and eats a round or shard lodged in them. It costs nothing if there is nothing to tend.
 
   ### Your pet
 
-  **Split off pet** drops a small lump of you that follows you about, worn or not, and costs a little mass while it is out. Once it is out, **Recall pet** takes it back, and **Focus on pet** lets you look and move through it while your body stays put. Your nanomass alert goes with you. It has one clumsy hand to pick up, carry and use things with; don't trust it with a gun. It hums until you have it **Speak plainly**. Anyone can put a hat on it, and it drops whatever it has when it goes.
+  **Bud** pinches off a small lump of you that follows you about, worn or not, and costs a little mass while it is out. Once it is out the same button is **Call it home**, and **Focus on pet** lets you look and move through it while your body stays put. Your nanomass alert goes with you. It has one clumsy hand to pick up, carry and use things with; don't trust it with a gun. It hums until you have it **Speak plainly**. Anyone can put a hat on it, and it drops whatever it has when it goes.
 
   ## Wearing a Protean
 
@@ -103,11 +110,12 @@
   ## Dealing with Proteans
 
   - A Protean that falls apart isn't dead. Look for a glowing seed where it fell; examining the seed tells you how close it is to coming back. A warrant on one pays only once it has stayed in its seed for five minutes.
-  - To keep one down, keep its seed. A seed in a pocket, a hand or a locker can't roll away or draw in slurry. Holding it puts off its return by ten minutes at most, so clean up its slurry too. A mop does it.
+  - To keep one down, keep its seed. A seed in a pocket, a hand or a locker can't roll away or draw in slurry. Holding it puts off its return by five minutes at most in any half hour, so clean up its slurry too. A mop does it.
   - Heat, shocks, piercing and slashing hurt them most, and EMPs burn their mass and knock them flat. Cold, vacuum, poison, radiation and suffocation do nothing.
   - Every hit leaves slurry behind, so a trail of grey sludge shows where one went.
-  - A puddle slips under doors and through vents. Weld them to keep it out.
+  - A puddle slips under doors and through vents. Weld them to keep it out. It takes longer under a door it has no access to, and brig and cell doors stop it.
+  - Killing or cuffing someone who wears a Protean stops it fighting from their back.
   - That crate might be a Protean. A copied object's surface crawls when you look closely, and touching it breaks the disguise.
   - Cuff one and you can **Search harness**. One bound to someone comes off in ten seconds if the host is cuffed, asleep or knocked out, sealed suit or not.
-  - Feeding one material heals it, slowly. Don't hand metal to the one you are fighting.
+  - Feeding one material makes it heal faster. Don't hand metal to the one you are fighting.
   - Surgery and augments don't work on them. They heal themselves.
