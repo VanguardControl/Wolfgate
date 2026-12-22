@@ -42,6 +42,7 @@ using Content.Shared.GameTicking;
 using Content.Shared.Mind;
 using Content.Shared.Roles;
 using Robust.Client.UserInterface;
+using Robust.Client.UserInterface.Controls;
 using Robust.Shared.GameObjects;
 using Robust.Shared.Map;
 using Robust.Shared.Network;
@@ -788,7 +789,9 @@ public sealed class HollowTest
                     var owed = contracts.Owed(second);
                     Assert.That(contracts.TryAbandon(first, recorders.Id), Is.True);
                     Assert.That(intercept.Status, Is.EqualTo(held ? WGContractStatus.Completed : WGContractStatus.Void));
-                    Assert.That(contracts.Owed(second) - owed, held ? Is.GreaterThanOrEqualTo(intercept.Reward) : Is.Zero);
+                    Assert.That(contracts.Owed(second) > owed, Is.EqualTo(held));
+                    if (held)
+                        Assert.That(contracts.Owed(second) - owed, Is.GreaterThanOrEqualTo(intercept.Reward), "The pay should be full");
                 }
 
                 // A witness sees the encrypted case away from the Grail. Abandoning cannot erase the evidence.

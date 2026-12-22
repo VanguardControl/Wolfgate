@@ -60,7 +60,7 @@ public sealed class BulkContrabandTest
 
             bank.TryGetBalance(buyer, out var before);
             var order = orders.PlaceOrder(vendor, buyer, orders.Quote(vendor, buyer, cart, zone)!.Value, priced.Total, out var error);
-            Assert.That(order, Is.Not.Null, error);
+            Assert.That(order, Is.Not.Null, error ?? string.Empty);
             Assert.That(orders.DeliverNext(order!.Value), Is.True);
             var crates = em.EntityQueryEnumerator<WGBulkPurchasedComponent, MetaDataComponent>();
             Assert.That(crates.MoveNext(out _, out var crate), Is.True);
