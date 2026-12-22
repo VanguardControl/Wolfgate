@@ -82,6 +82,9 @@ public sealed class WGDrydockConsoleState : BoundUserInterfaceState
     /// <summary>Whether this console charges materials instead of credits.</summary>
     public bool PaysWithMaterials;
 
+    /// <summary>What Anvilhold would charge in credits for the next repair, for a console that charges materials (#1291).</summary>
+    public int AnvilholdQuote;
+
     /// <summary>Bill of the next repair when paying with materials.</summary>
     public Dictionary<string, int> RepairMaterials = new();
 
@@ -100,6 +103,9 @@ public sealed class WGDrydockConsoleState : BoundUserInterfaceState
     /// <summary>What cleaning the Drift soaked into the berthed hull costs, or 0 if there is none to clean.</summary>
     public int CleanDriftPrice;
 
+    /// <summary>Whether the console can record the berthed ship's current fit as what repairs rebuild.</summary>
+    public bool CanRecord;
+
     /// <summary>Whether this console breaks hulls.</summary>
     public bool CanBreak;
 
@@ -108,6 +114,12 @@ public sealed class WGDrydockConsoleState : BoundUserInterfaceState
 
     /// <summary>Localized reason the ship in the berth can't be broken, or null.</summary>
     public string? BreakRefusal;
+
+    /// <summary>Whose the ship in the berth is, localized, on a console that breaks hulls; null for no ship.</summary>
+    public string? ShipOwner;
+
+    /// <summary>Whole minutes since a player was last aboard the ship, or null when none was seen aboard.</summary>
+    public int? MinutesEmpty;
 
     /// <summary>Whether the running job breaks the ship.</summary>
     public bool Breaking;
@@ -238,6 +250,9 @@ public sealed class WGDrydockUpgradeEntry
     /// <summary>Price of the next refit, units the ship owns at its tier restored at the repair share.</summary>
     public int NextPrice;
 
+    /// <summary>What Anvilhold would charge in credits for the next refit, on a console that charges materials (#1291).</summary>
+    public int AnvilholdPrice;
+
     /// <summary>Bill of the next refit when paying with materials.</summary>
     public Dictionary<string, int> NextMaterials = new();
 
@@ -284,6 +299,12 @@ public sealed class WGDrydockRepairMessage : WGDrydockBerthMessage;
 /// </summary>
 [Serializable, NetSerializable]
 public sealed class WGDrydockCleanDriftMessage : WGDrydockBerthMessage;
+
+/// <summary>
+/// Records the berthed ship's current fit in its repair record: the first asks the price, the next one pays it.
+/// </summary>
+[Serializable, NetSerializable]
+public sealed class WGDrydockRecordMessage : WGDrydockBerthMessage;
 
 /// <summary>
 /// Starts breaking up the berthed ship.

@@ -4,6 +4,7 @@ using System.Numerics;
 using Content.IntegrationTests.Pair;
 using Content.Server._Mono.ShipRepair;
 using Content.Server._WG.Drydock;
+using Content.Shared._Mono.Company;
 using Content.Shared._NF.Shipyard.Components;
 using Content.Shared._WG.Lathe;
 using Content.Shared.Construction.Components;
@@ -12,6 +13,7 @@ using Content.Shared.Maps;
 using Content.Shared.Materials;
 using Content.Shared.Station.Components;
 using Robust.Shared.GameObjects;
+using Robust.Shared.Localization;
 using Robust.Shared.Map;
 using Robust.Shared.Map.Components;
 using Robust.Shared.Maths;
@@ -44,7 +46,7 @@ public sealed class MobileDrydockBreakTest
         DrydockTest.SpawnAnchored(pair, ship, "WallPlastitanium", new Vector2i(3, 3));
         DrydockTest.PlaceOver(pair, ship, yard.Grid, berth.Area.Center);
 
-        var actor = pair.Server.EntMan.SpawnEntity("MobHuman", new MapCoordinates(0, 0, map));
+        var actor = pair.Server.EntMan.Spawn("MobHuman", new MapCoordinates(0, 0, map));
         return (yard.Console, yard.Crane, ship, actor);
     }
 
@@ -60,6 +62,34 @@ public sealed class MobileDrydockBreakTest
     private static int Stored(TestPair pair, EntityUid crane, string material)
     {
         return pair.Server.System<SharedMaterialStorageSystem>().GetMaterialAmount(crane, material, localOnly: true);
+    }
+
+    /// <summary>The berth names a faction ship and treats the default company as unowned.</summary>
+    [Test]
+    public async Task BerthShowsShipFaction()
+    {
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings { Dirty = true });
+        var server = pair.Server;
+        var map = await pair.CreateTestMap();
+        await server.WaitAssertion(() =>
+        {
+            var (console, _, ship, _) = SetUpBreak(pair, map.MapId);
+            var company = server.EntMan.EnsureComponent<CompanyComponent>(ship);
+
+            string Owner()
+            {
+                server.System<WGDrydockSystem>().UpdateUi(console, force: true);
+                Assert.That(server.System<SharedUserInterfaceSystem>().TryGetUiState<WGDrydockConsoleState>(console,
+                    WGDrydockConsoleUiKey.Key, out var state), Is.True);
+                return state!.ShipOwner;
+            }
+
+            Assert.That(Owner(), Is.EqualTo(Loc.GetString("drydock-ui-owner-none")));
+            company.CompanyName = "TSFCivilian";
+            Assert.That(Owner(), Is.EqualTo(server.ProtoMan.Index(company.CompanyName).Name));
+        });
+
+        await pair.CleanReturnAsync();
     }
 
     /// <summary>
@@ -80,7 +110,7 @@ public sealed class MobileDrydockBreakTest
         await server.WaitAssertion(() =>
         {
             (console, crane, ship, actor) = SetUpBreak(pair, map.MapId);
-            aboard = em.SpawnEntity("MobHuman", new EntityCoordinates(ship, 1.5f, 1.5f));
+            aboard = em.SpawnAttachedTo("MobHuman", new EntityCoordinates(ship, 1.5f, 1.5f));
             DrydockTest.SpawnAnchored(pair, ship, Gun, new Vector2i(2, 1));
             DrydockTest.SpawnAnchored(pair, ship, "Autolathe", new Vector2i(2, 2));
             DrydockTest.SpawnAnchored(pair, ship, "ReinforcedWindow", new Vector2i(1, 0));
@@ -223,7 +253,7 @@ public sealed class MobileDrydockBreakTest
         await server.WaitAssertion(() =>
         {
             var comp = em.GetComponent<WGDrydockConsoleComponent>(console);
-            var actor = em.SpawnEntity("MobHuman", new MapCoordinates(0, 0, map.MapId));
+            var actor = em.Spawn("MobHuman", new MapCoordinates(0, 0, map.MapId));
             Assert.That(drydock.TryStartBreak(console, comp, ship, actor), Is.True, "The break should start.");
         });
 
@@ -306,7 +336,7 @@ public sealed class MobileDrydockBreakTest
         await server.WaitAssertion(() =>
         {
             var comp = em.GetComponent<WGDrydockConsoleComponent>(console);
-            var actor = em.SpawnEntity("MobHuman", new MapCoordinates(0, 0, map.MapId));
+            var actor = em.Spawn("MobHuman", new MapCoordinates(0, 0, map.MapId));
             Assert.That(drydock.TryStartBreak(console, comp, ship, actor), Is.True, "The break should start.");
         });
 

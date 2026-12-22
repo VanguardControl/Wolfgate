@@ -50,6 +50,7 @@ public sealed partial class WGCodaHazardSystem : EntitySystem
     [Dependency] private TurfSystem _turf = default!;
     [Dependency] private WGLatticeSystem _lattice = default!;
     [Dependency] private WGCodaFleshSystem _flesh = default!;
+    [Dependency] private WGCodaGearSystem _gear = default!;
 
     private static readonly ProtoId<DamageTypePrototype> Structural = "Structural";
     private static readonly SoundSpecifier BoardSound = new SoundCollectionSpecifier("WGDreadMenace");
@@ -192,7 +193,7 @@ public sealed partial class WGCodaHazardSystem : EntitySystem
 
         for (var i = 0; i < count; i++)
         {
-            Spawn(_random.Pick(profile.HunterMobs), at);
+            SpawnAttachedTo(_random.Pick(profile.HunterMobs), at);
         }
 
         return count;
@@ -274,11 +275,12 @@ public sealed partial class WGCodaHazardSystem : EntitySystem
 
         for (var i = 0; i < size; i++)
         {
-            ship.Hunters.Add(Spawn(_random.Pick(profile.HunterMobs), at));
+            ship.Hunters.Add(SpawnAttachedTo(_random.Pick(profile.HunterMobs), at));
         }
 
         ship.HuntersAfter = now + TimeSpan.FromSeconds(profile.HunterCooldown);
         _audio.PlayPvs(BoardSound, at);
+        _gear.Alarm(grid);
         foreach (var mob in crew)
         {
             _popup.PopupEntity(Loc.GetString("wg-coda-hunters"), mob, mob, PopupType.LargeCaution);
@@ -306,6 +308,10 @@ public sealed partial class WGCodaHazardSystem : EntitySystem
             if (crew.Any(mob => _transform.InRange(Transform(mob).Coordinates, coords, BoardDistance)))
                 continue;
 
+            // Nothing comes aboard in a watch lamp's light.
+            if (_gear.Watched(grid.Owner, coords))
+                continue;
+
             at = coords;
             return true;
         }
@@ -326,7 +332,7 @@ public sealed partial class WGCodaHazardSystem : EntitySystem
         for (var attempt = 0; attempt < targets * 6 && hit < targets; attempt++)
         {
             var tile = _random.Pick(tiles);
-            var anchored = _maps.GetAnchoredEntitiesEnumerator(grid.Owner, grid.Comp, tile.GridIndices);
+            var anchored = _maps.GetAnchoredEntities(grid.Owner, grid.Comp, tile.GridIndices);
             while (anchored.MoveNext(out var uid))
             {
                 if (HasComp<MobStateComponent>(uid) || HasComp<WGLatticeAnchorComponent>(uid) || !HasComp<DamageableComponent>(uid))
@@ -353,7 +359,12 @@ public sealed partial class WGCodaHazardSystem : EntitySystem
             return;
 
         var until = now + TimeSpan.FromSeconds(_random.NextFloat(profile.FailureSeconds.X, profile.FailureSeconds.Y));
-        var message = Fail(grid, _random.Pick(FailureKinds), until);
+        var kind = _random.Pick(FailureKinds);
+        // A surge bus holds the power: the breakers stay in and the flicker never starts.
+        if (kind is 2 or 3 && _gear.HoldsPower(grid))
+            return;
+
+        var message = Fail(grid, kind, until);
 
         if (message == null)
             return;
