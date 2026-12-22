@@ -101,6 +101,8 @@ wg-examine-card-description = DESCRIPTION
 wg-examine-card-description-title = Description
 wg-examine-card-status-none = nothing of note
 
+wg-examine-card-custom-items = CUSTOM ITEMS
+
 wg-examine-card-notice-close = {$examiner} looks you over.
 wg-examine-card-notice-distant = {$examiner} glances your way.
 wg-examine-card-nsfw-title = Adult description
