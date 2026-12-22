@@ -28,7 +28,7 @@ public sealed class WGCrewTalkWindow : DefaultWindow
     public LineEdit Input => _input;
 
     /// <summary>The lines shown, for tests.</summary>
-    public OutputPanel Log => _log;
+    public OutputPanel Lines => _log;
 
     public WGCrewTalkWindow(WGCrewTalkClientSystem.Talk talk)
     {

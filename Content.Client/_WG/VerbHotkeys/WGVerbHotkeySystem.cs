@@ -70,7 +70,7 @@ public sealed partial class WGVerbHotkeySystem : SharedWGVerbHotkeySystem
         if (local is { ClientExclusive: true, ConfirmationPopup: false } || local != null && IsClientSide(target))
             _clientVerbs.ExecuteVerb(target, local);
         else if (!IsClientSide(target))
-            EntityManager.RaisePredictiveEvent(new WGVerbHotkeyEvent(GetNetEntity(target), name));
+            RaisePredictiveEvent(new WGVerbHotkeyEvent(GetNetEntity(target), name));
 
         return true;
     }
