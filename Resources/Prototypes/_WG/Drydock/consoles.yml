@@ -6,6 +6,7 @@
   name: drydock console
   components:
   - type: StationAiWhitelist
+    wgNeedsCamera: true
   - type: Sprite
     sprite: _NF/Structures/Machines/computers.rsi
     layers:

@@ -83,7 +83,8 @@ cell-paid refill, `BorgPowerTest` the drinker lookup, `BorgShipPurchaseTest` a c
 - **Off-grid borgs** (`WGAiRemoteLinkSystem`): an AI can still only take control of networked borgs on its core's
   grid, but every borg it controls is linked to it (`WGAiRemoteLinkComponent`). It can list and reconnect to a
   linked borg anywhere on the same map, on any layer of the same planet, and between space and a planet whose comms are
-  up (`WGPlanetCommsSystem.CanReach`); a private map, such as an FTL jump, is out of reach. An AI that comes back from
+  up (`WGPlanetCommsSystem.CanReach`); a private map, such as an FTL jump, is out of reach. That is checked as the AI
+  takes the borg, and one it is already driving stays driven. An AI that comes back from
   a borg off its core's grid gets its eye back where it left it. Another AI taking the borg moves the link; pulling the network device
   breaks it. Hooked into the Corvax-Next `AiRemoteControlSystem` by marked edits. A marked guard in its
   `ReturnMindIntoAi` leaves the AI in its borg when the core has been destroyed, where it used to throw on the
@@ -102,7 +103,10 @@ cell-paid refill, `BorgPowerTest` the drinker lookup, `BorgShipPurchaseTest` a c
   relay again as the AI returns to it, or the client stops predicting the eye and it snaps about.
 - **Consoles**: the drydock consoles and terminal, and the TSFMC and PDV station administration consoles, take an AI
   under the company, access and payment rules a person meets there. An AI has no bank account, so it can start only
-  work paid in materials or free. The mobile drydock console has an AI wire. An AI with no company breaks hulls for its
+  work paid in materials or free. On a commanded ship the terminal takes only those with standing there. The mobile
+  drydock console has an AI wire, and cutting one closes the window an AI has open. An AI works machines on its core's
+  grid only, holopads and the airlock menu aside, and those marked `wgNeedsCamera` only while its cameras cover them
+  (`SharedStationAiSystem.WGInReach`, checked on every message). The chop shop takes no AI. An AI with no company breaks hulls for its
   ship's company (`WGDrydockSystem.BreakerCompany`), so a faction can't use it on the faction's own ships.
 - **Spotlight** (`WGAiSpotlightSystem`): with the camera lights on, the AI's client lights the spot under its cursor.
   Nobody else sees that light.

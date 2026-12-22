@@ -8,12 +8,16 @@ using Content.Server.Shuttles.Components;
 using Content.Server.Shuttles.Systems;
 using Content.Shared._Mono.Company;
 using Content.Shared._WG.Cockpit;
+using Content.Shared._WG.Drydock;
+using Content.Shared._WG.Modsuits.RadialSelector;
 using Content.Shared._WG.Shuttles;
 using Content.Shared.Access.Components;
 using Content.Shared.Access.Systems;
+using Content.Shared.Holopad;
 using Content.Shared.Shuttles.BUIStates;
 using Content.Shared.Shuttles.Components;
 using Content.Shared.Silicons.StationAi;
+using Content.Shared.StationAi;
 using Content.Shared.Verbs;
 using Content.Shared.Wires;
 using Robust.Shared.GameObjects;
@@ -69,6 +73,110 @@ public sealed class WGAiConsoleTest
             var vessel = SpawnAi(entMan, "PlayerStationAiVessel", map.GridCoords);
             var admin = entMan.SpawnAttachedTo("StationAdminBankATMNfsd", map.GridCoords);
             Assert.That(PassesCompany(entMan, vessel, admin), Is.False, "A ship's own AI passes a faction's station administration.");
+        });
+
+        await pair.CleanReturnAsync();
+    }
+
+    /// <summary>
+    /// What an AI sends from an open window reaches the console only while its AI wire is whole and it stands on the AI's
+    /// own grid within its cameras; otherwise it is refused and the window closes.
+    /// </summary>
+    [Test]
+    public async Task AiWindowFollowsWireAndReachTest()
+    {
+        await using var pair = await PoolManager.GetServerClient();
+        var server = pair.Server;
+        var entMan = server.EntMan;
+        var map = await pair.CreateTestMap();
+
+        await server.WaitAssertion(() =>
+        {
+            var maps = entMan.System<SharedMapSystem>();
+            var transforms = entMan.System<SharedTransformSystem>();
+            for (var x = 0; x < 8; x++)
+                maps.SetTile(map.Grid.Owner, map.Grid.Comp, new Vector2i(x, 0), map.Tile.Tile);
+            var other = maps.CreateGridEntity(map.MapId);
+            transforms.SetCoordinates(other, new EntityCoordinates(map.MapUid, new Vector2(2f, 10f)));
+            maps.SetTile(other.Owner, other.Comp, Vector2i.Zero, map.Tile.Tile);
+
+            var stationAi = entMan.System<SharedStationAiSystem>();
+            var ui = entMan.System<SharedUserInterfaceSystem>();
+            var spy = entMan.System<WGAiConsoleTestSystem>();
+            var brain = SpawnAi(entMan, "PlayerStationAiVessel", new EntityCoordinates(map.Grid.Owner, new Vector2(0.5f, 0.5f)));
+
+            EntityUid Console(string proto, float x)
+            {
+                var console = entMan.SpawnAttachedTo(proto, new EntityCoordinates(map.Grid.Owner, new Vector2(x, 0.5f)));
+                entMan.EnsureComponent<WGAiConsoleTestComponent>(console);
+                return console;
+            }
+
+            bool Open(EntityUid console)
+            {
+                ui.OpenUi(console, WGDrydockConsoleUiKey.Key, brain);
+                return ui.IsUiOpen(console, WGDrydockConsoleUiKey.Key, brain);
+            }
+
+            bool Press(EntityUid console)
+            {
+                var before = spy.Received;
+                ui.RaiseUiMessage(console, WGDrydockConsoleUiKey.Key, new WGDrydockToggleBerthLightsMessage { Actor = brain });
+                return spy.Received > before;
+            }
+
+            // The wire.
+            var wired = Console("WGComputerMobileDrydock", 2.5f);
+            var wire = (wired, entMan.GetComponent<StationAiWhitelistComponent>(wired));
+            Assert.That(Open(wired), Is.True, "An AI can't open its drydock console.");
+            Assert.That(Press(wired), Is.True, "An AI's drydock console ignores it.");
+
+            stationAi.SetWhitelistEnabled(wire, false);
+            Assert.That(ui.IsUiOpen(wired, WGDrydockConsoleUiKey.Key, brain), Is.False, "Cutting the AI wire left the AI's window open.");
+            Assert.That(Press(wired), Is.False, "An AI worked a console with its AI wire cut.");
+            Assert.That(Open(wired), Is.False, "An AI opened a console with its AI wire cut.");
+
+            stationAi.SetWhitelistEnabled(wire, true);
+            Assert.That(Open(wired) && Press(wired), Is.True, "Mending the AI wire didn't let the AI back in.");
+
+            // Another grid, with the window already open.
+            var moved = Console("WGComputerMobileDrydock", 4.5f);
+            Assert.That(Open(moved) && Press(moved), Is.True);
+            transforms.SetCoordinates(moved, new EntityCoordinates(other.Owner, new Vector2(0.5f, 0.5f)));
+            Assert.That(Press(moved), Is.False, "An AI worked a console that left its grid.");
+            Assert.That(ui.IsUiOpen(moved, WGDrydockConsoleUiKey.Key, brain), Is.False, "The window of a console on another grid stayed open.");
+            Assert.That(Open(moved), Is.False, "An AI opened a console on another grid.");
+
+            // A chop shop never takes one.
+            Assert.That(Open(Console("WGComputerChopShop", 6.5f)), Is.False, "An AI opened the chop shop.");
+
+            // The last camera, which is the core's own.
+            Assert.That(stationAi.TryGetCore(brain, out var core), Is.True);
+            stationAi.SetVisionEnabled((core.Owner, entMan.GetComponent<StationAiVisionComponent>(core.Owner)), false);
+            Assert.That(Press(wired), Is.False, "An AI worked a drydock console none of its cameras cover.");
+            Assert.That(ui.IsUiOpen(wired, WGDrydockConsoleUiKey.Key, brain), Is.False, "The window of a console out of sight stayed open.");
+        });
+
+        await pair.CleanReturnAsync();
+    }
+
+    /// <summary>The windows an AI has on itself aren't on any machine, so no reach applies to them.</summary>
+    [Test]
+    public async Task AiKeepsItsOwnWindowsTest()
+    {
+        await using var pair = await PoolManager.GetServerClient();
+        var server = pair.Server;
+        var entMan = server.EntMan;
+        var map = await pair.CreateTestMap();
+
+        await server.WaitAssertion(() =>
+        {
+            var brain = SpawnAi(entMan, "PlayerStationAiVessel", map.GridCoords);
+            var ui = entMan.System<SharedUserInterfaceSystem>();
+            ui.OpenUi(brain, RadialSelectorUiKey.Key, brain);
+            ui.RaiseUiMessage(brain, RadialSelectorUiKey.Key, new RadialSelectorSelectedMessage("WGAiHologramCarp") { Actor = brain });
+            Assert.That(entMan.GetComponent<HolographicAvatarComponent>(brain).LayerData[0].State, Is.EqualTo("alive"),
+                "An AI can't use its own hologram menu.");
         });
 
         await pair.CleanReturnAsync();

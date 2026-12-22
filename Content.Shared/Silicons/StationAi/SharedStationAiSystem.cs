@@ -557,6 +557,11 @@ public abstract partial class SharedStationAiSystem : EntitySystem
         entity.Comp.Enabled = value;
         Dirty(entity);
 
+        // WOLFGATE(Cyborgs) START: a cut AI wire also takes away the window an AI has open
+        if (!value)
+            WGCloseAiWindows(entity);
+        // WOLFGATE END
+
         return true;
     }
 

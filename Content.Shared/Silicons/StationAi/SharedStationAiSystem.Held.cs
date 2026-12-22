@@ -141,7 +141,19 @@ public abstract partial class SharedStationAiSystem
                 ShowDeviceNotRespondingPopup(ev.Actor);
             }
             ev.Cancel();
+            return;
         }
+
+        // WOLFGATE(Cyborgs) START: an AI works only what its own ship or station carries
+        if (aiComp != null
+            && TryComp(ev.Target, out StationAiWhitelistComponent? machine)
+            && !WGInReach(ev.Actor, (ev.Target, machine), ev.UiKey))
+        {
+            ev.Cancel();
+            if (_net.IsServer)
+                _uiSystem.CloseUi(ev.Target, ev.UiKey, ev.Actor);
+        }
+        // WOLFGATE END
     }
 
     private void OnHeldInteraction(Entity<StationAiHeldComponent> ent, ref InteractionAttemptEvent args)

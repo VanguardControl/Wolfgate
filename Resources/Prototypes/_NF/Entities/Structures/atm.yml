@@ -282,6 +282,7 @@
   suffix: TSFMC
   components:
   - type: StationAiWhitelist # WOLFGATE(Cyborgs): the TSFMC AI carries the company and access this asks for
+    wgNeedsCamera: true
   - type: StationBankATM
     account: Nfsd
   - type: CompanyAccessReader
@@ -327,6 +328,7 @@
     energy: 1.5
   - type: LitOnPowered
   - type: StationAiWhitelist # WOLFGATE(Cyborgs): the PDV AI carries the company and access this asks for
+    wgNeedsCamera: true
   - type: StationBankATM
     account: BlackMarket
   - type: AccessReader
