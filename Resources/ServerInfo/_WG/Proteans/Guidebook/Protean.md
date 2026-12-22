@@ -10,11 +10,15 @@
 
   ## Playing a Protean
 
+  ### Your body
+
+  You pick what your metal looks like: **The pot**, dark and boiling with faces, **Quicksilver** or **Swarm**. Hair, ears, tails and other markings turn to metal with the rest of you, in their own colours. You have no eyes. Your seed's light does the looking, in the accent colour you pick. It rests in your chest, goes to your head when you speak and to your arm when you use a hand.
+
   ### Nanomass
 
-  The **Nanomass** alert shows how much of you there is. Holding a shape spends it slowly, and a full load lasts about half an hour. Healing, plates and modules spend more. When you are nearly empty you run thin: you slow down and your plates shut off.
+  The **Nanomass** alert is a figure that empties as you do. Everyone else can see it too: you shrink a little as you run down, and swell a little when you are full. Holding a shape spends it slowly, and a full load lasts about half an hour. Healing, plates and modules spend more. When you are nearly empty you run thin: you slow down and your plates shut off.
 
-  Use **Absorb** on material in your hand or nearby to fill back up. You take it a bite at a time until you are full, you move or something hits you. Ten steel sheets fill an empty body, and you start with ten in your harness. Some materials leave a trace for ten minutes: plasteel hardens you, glass makes you limber, plasma speeds your healing but makes you catch fire easily, and uranium lowers your upkeep. You won't absorb anything alive, anything with something inside it, money, IDs, keys, suit modules or platings. You can eat food for the taste; it gives only a trace of mass.
+  Use **Absorb** on material in your hand or nearby to fill back up. You take it a bite at a time until you are full, you move or something hits you. Ten steel sheets fill an empty body, and you start with ten in your harness. Some materials leave a trace for ten minutes, listed by the **Traces** alert: plasteel hardens you, glass makes you limber, plasma speeds your healing but makes you catch fire easily, and uranium lowers your upkeep. You won't absorb anything alive, anything with something inside it, money, IDs, keys, suit modules or platings. You can eat food for the taste; it gives only a trace of mass.
 
   Proteans look after each other. With an empty hand, use **Share mass** on another Protean to pour part of yourself into them; it heals them slowly, the way being fed does. Used on a collapsed Protean's seed, it helps them rebuild. You always keep enough of yourself to stay on your feet.
 
@@ -50,7 +54,7 @@
 
   ### Being worn
 
-  With your plates in, you can **Offer yourself as a suit** to someone with nothing on their back. If they accept, you ride there and your plates close over them. Either of you can run the suit, and it still spends your mass. Each of the five slots you fill with nothing of theirs underneath takes 6% off what you cost to keep up. High pressure and heat reach you only as much as they reach your host. You and your host can talk privately the whole time: start a message with **+**.
+  With your plates in, you can **Offer yourself as a suit** to someone with nothing on their back. If they accept, you ride there and your plates close over them. Your light shows on their back and in the seams of the plates, and your ears, horns and tail come through. Either of you can run the suit, and it still spends your mass. Each of the five slots you fill with nothing of theirs underneath takes 6% off what you cost to keep up. High pressure and heat reach you only as much as they reach your host. You and your host can talk privately the whole time: start a message with **+**.
 
   **Help your host** opens a wheel of three assists. The medical and building ones stay on until you switch them off, one at a time, for a little mass a second. The movement one hurries them along for seven seconds in every minute, and they can't use, hit, shoot or throw anything while it lasts.
 
@@ -77,7 +81,7 @@
   ## Wearing a Protean
 
   - Accept an offer with nothing on your back. The Protean takes that slot and its plates deploy over you.
-  - You share its mass. Examine the harness to see how many slots it fills on bare skin; the fewer clothes you wear under it, the longer it lasts. You are warned at 25 nanomass, before the plates go.
+  - You share its mass. The **Suit nanomass** alert shows how much is left. Examine the harness to see how many slots it fills on bare skin; the fewer clothes you wear under it, the longer it lasts. You are warned at 25 nanomass, before the plates go.
   - Feed it by clicking the harness with sheets, ingots or ore. Use the **Feed** verb for anything else it can absorb. Other clicks fit modules or put things in storage.
   - Start a message with **+** to talk to it without anyone else hearing.
   - A Protean has to ask before it binds on to you. If you change your mind, **Tear free** takes ten seconds. Turning on **Protean binding** in your consent settings takes that way out from you, and it stays until it chooses to leave.

@@ -15,6 +15,7 @@ using Content.Shared.Damage.Prototypes;
 using Content.Shared.Damage.Systems;
 using Content.Shared.Examine;
 using Content.Shared.Hands.EntitySystems;
+using Content.Shared.Humanoid;
 using Content.Shared.Interaction;
 using Content.Shared.Inventory;
 using Content.Shared.Maps;
@@ -444,7 +445,7 @@ public sealed class ProteanPetTest
         await pair.CleanReturnAsync();
     }
 
-    /// <summary>The pet wears the Protean's accent colour; it starts out humming, and its action lets it speak plainly and hum again.</summary>
+    /// <summary>The pet takes the Protean's body colour and accent; it starts out humming, and its action lets it speak plainly and hum again.</summary>
     [Test]
     public async Task AccentAndSpeechTest()
     {
@@ -457,7 +458,9 @@ public sealed class ProteanPetTest
         {
             entities.GetComponent<WGProteanComponent>(mob).Accent = Color.Crimson;
             var pet = Split(entities, mob);
-            Assert.That(entities.GetComponent<WGProteanPetComponent>(pet).Accent, Is.EqualTo(Color.Crimson));
+            var look = entities.GetComponent<WGProteanPartComponent>(pet);
+            Assert.That(look.Accent, Is.EqualTo(Color.Crimson));
+            Assert.That(look.Body, Is.EqualTo(entities.GetComponent<HumanoidAppearanceComponent>(mob).SkinColor.WithAlpha(1f)));
 
             string Say()
             {
@@ -527,7 +530,9 @@ public sealed class ProteanPetTest
             Assert.That(ShowsSsd(), "without the marker the same body shows as SSD");
 
             var sprite = client.EntMan.GetComponent<SpriteComponent>(client.EntMan.GetEntity(entities.GetNetEntity(pet)));
-            Assert.That(sprite[WGProteanPetLayers.Body].Color, Is.EqualTo(Color.Crimson), "the pet should be tinted");
+            var part = client.EntMan.GetComponent<WGProteanPartComponent>(client.EntMan.GetEntity(entities.GetNetEntity(pet)));
+            Assert.That(part.Accent, Is.EqualTo(Color.Crimson));
+            Assert.That(sprite[WGProteanPartLayers.Body].Color, Is.EqualTo(part.Body), "the pet should be in the body's colour");
         });
 
         await server.WaitAssertion(() =>

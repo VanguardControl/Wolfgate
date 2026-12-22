@@ -41,7 +41,7 @@ installed into the unit and spend the core's charge while they run.
   suit as another pattern: the old parts and inbuilt modules go, and removable modules the new theme forbids or
   can't fit leave newest first (never storage modules) into the suit's storage or next to it. Groundwork for
   Proteans, who grow their own plates.
-- **Body power.** A suit with `BodyPower` set runs on a body instead of a core: something answers
+- **Body power.** A suit with `BodyPower` set runs on a body instead of a core and shows no power alert: something answers
   `ModSuitGetBatteryEvent`, `DrainScale` converts joules to whatever that battery holds, nothing recharges it, and it
   keeps storage of its own, which a storage module replaces while installed if it is larger. Proteans' harnesses are
   the only ones.

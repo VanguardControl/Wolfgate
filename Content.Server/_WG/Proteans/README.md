@@ -8,7 +8,7 @@ ones: see the Modsuits README for the lock. Guidebook page: `Resources/ServerInf
 What a Protean is now:
 
 - Built on `BaseMobSpecies`, not the organic base, so it has no blood, breathing, hunger, thirst, wounds or pain.
-  Slime sprites, markings and voice for now. Its body has the usual part layout with one organ, the seed
+  It has the slime's body parts, markings and voice. Its body has the usual part layout with one organ, the seed
   (`WGProteanSeed`), and no part can be severed or destroyed.
 - Fragile: damage set `WGProtean` (Blunt 1.2, Slash and Piercing 1.3, Heat and Shock 1.5; Cold, Poison, Radiation,
   Cellular, Asphyxiation and Bloodloss do nothing). Space and cold do nothing to it (`PressureProtection` and
@@ -30,11 +30,35 @@ What a Protean is now:
   loose seed draws 0.045 mass a second from that slurry, and reaching 40 that way starts the rebuild. Inside anything
   its clock stops, for 10 more minutes at most. At 0 it neither draws nor counts. The player sees an alert with the mass against 40 and the clock.
   Ghosting from a seed is always returnable (`GhostAttemptHandleEvent`), unless it was forced.
-- Look: an accent colour and a puddle look, picked in the creator by Proteans only, kept on the profile
-  (`protean_accent`, `protean_puddle`) and copied to `WGProteanComponent` on spawn. `WGProteanVisualsSystem` (client)
-  draws the body layers with one of four shared goo shaders (`shaders.yml`, all `goo.swsl`): plain, dripping from
-  30 damage, gaps from 55, glitter during a shimmer. The Gooey Proteans graphics option turns them off. The Shimmer
-  emote glitters on demand.
+- Look: the body's metal (`WGProteanBody`: Pot, Quicksilver or Swarm), an accent colour and a puddle, picked in the creator by
+  Proteans only and kept on the profile (`protean_body`, `protean_accent`, `protean_puddle`). `WGProteanLookSystem` copies
+  them to `WGProteanComponent` on spawn, and to `WGProteanPartComponent` on everything split off the body: the seed, puddle,
+  pet, fetching blob and biting cell (`Paint`).
+  - Body (`WGProteanVisualsSystem`, client): one shader a look (`shaders.yml`, `body_pot.swsl` and its siblings), with one
+    shared instance for each step of damage, never one a Protean. It covers the body, every marking, anatomy and a custom
+    body. Coloured art keeps its hue. Underwear keeps its own look, and so does anything that has a shader already: what a player made
+    glow, a leg marking reshaped for digitigrade legs, and body parts a custom marking erases. `time` is a uniform, so
+    reduced motion holds a still frame. The Liquid Metal Proteans graphics option turns the shaders off. The Shimmer
+    emote makes the body sparkle (`glitter`).
+  - The species draws from `MobWGProteanSprites`, which has no eyes, and the creator hides its Eyes card.
+  - The seed's light (`WGProteanSeedLightSystem`, client) is two unshaded layers above everything on the sprite, in the accent,
+    and a small point light on an entity of the client's own. It sits in the chest, goes to the head while the Protean types and for two
+    seconds after it types or speaks, and to the arm of the active hand for `ReachTime` after a touch or a swing
+    (`ReachUntil`, set by the server). Clothes dim it by half. Worn, it is on the host's back and dimmed at their chest. It goes
+    out inside anything, in stealth and with a hidden sprite.
+  - Plates (`WGProteanPlateGrowthSystem`, client), on the Protean or its host: a mask for each sheet a plate is drawn from
+    (`Seams`, made by `Tools/_WG/Proteans/seams.py`; `ProteanLookTest` fails for a plate without one) lies over the plate in the
+    accent. The Protean's own markings on HeadTop and HeadSide come through the helmet, and those on Tail, TailBehind and TailOversuit
+    through the chestplate, in their own colours and its body treatment. They are read off the Protean's
+    `HumanoidAppearanceComponent`, which reaches everyone who sees the host, since PVS sends what is inside containers. All these
+    layers join the plate's own keys, so they leave with it. A bonded Protean shows no marks.
+  - Size (`WGProteanSizeSystem`, client): `WGNanomassComponent.Girth` networks the mass in steps of 5, and
+    `WGProteanSystem.SizeAt` turns it into a scale: 88% at 5 mass, whole from 60 to 90, 104% at 100.
+  - Creator: `WGProteanLookPicker` has the picks over four dolls: standing, puddle, seed and worn.
+  - Sprites are the module's own (`Resources/Textures/_WG/Proteans`), drawn by `Tools/_WG/Proteans/sprites.py`.
+- Alerts: a figure that empties shows the mass, on the Protean and wherever its player is. Whoever wears a Protean, bonded or
+  not, sees the same figure (`WGProteanSuitMass`), as a suit with `BodyPower` shows no power alert. One alert shows
+  the traces, and its description lists those running (`AlertControl.Proteans.cs`). A trace is listed if it has a `name`.
 - Harness (`WGProteanHarnessSystem`): a tick after it spawns, a Protean grows a modsuit control unit on its back that
   can't be taken off, with 8x5 Huge storage built in. Whatever bag was there is emptied into it and deleted. It has no
   core: the seed's battery answers `ModSuitGetBatteryEvent`, and `MassPerJoule` turns the suit's drain into mass, so a
@@ -79,7 +103,7 @@ What a Protean is now:
   ore, or anything else it can absorb with the Feed verb there; other clicks fit modules or store things. Three
   assists, ended when it leaves: movement (7 s, faster, hands held still and no attacking or throwing, 60 s cooldown kept on the Protean across wearings), and
   medical (quicker treatment and carrying; one marked line in `HealingSystem.cs`) or construction (quicker tools), one
-  at a time, on until switched off or thin, 0.05 mass a second. A host's plates show the Protean's accent in their seams.
+  at a time, on until switched off or thin, 0.05 mass a second. A host's plates show the Protean's accent in their seams and its marks over them.
 - Control (`WGProteanWornSystem.Control.cs`, `control.yml`): a worn Protean's Take control drives its host's body.
   A host who is critical, dead, asleep or knocked out (`IsDown`: `SleepingComponent`, which forced sleep brings on, or
   `RMCUnconsciousComponent`) is taken at once (admin log High); a trip, a stun or lying down doesn't count. An awake one
@@ -194,8 +218,8 @@ What a Protean is now:
   pet being destroyed, spills its mass as slurry. It has one hand (`GiveHands`) and is clumsy, as clowns are, so a player
   focused on it can pick up, carry and use things, guns at their own risk: one going off in its hand nearly destroys it.
   Its NPC only follows. It reaches nobody's harness, and wears a hat in its head slot (Smile's inventory and head
-  displacement), put on through the strip menu. What it holds and wears drops where it is however it ends. It is tinted in
-  the Protean's accent colour (`WGProteanPetVisualsSystem`). It starts out humming (`WGProteanHum` accent); Speak
+  displacement), put on through the strip menu. What it holds and wears drops where it is however it ends. It has
+  the Protean's body colour and look, with the accent in its light. It starts out humming (`WGProteanHum` accent); Speak
   plainly, an action on the pet, switches to plain speech in the Protean's languages and back. Focus moves the player into it with `MindSystem.Visit`: the mind stays owned by the body,
   which stays where it is, worn or standing, and is marked `WGProteanAwayComponent` while the player is connected: no SSD
   icon, and an examine line saying their attention is elsewhere. Nobody is in it, though, so `SSDIndicatorComponent.IsSSD`
@@ -203,8 +227,7 @@ What a Protean is now:
   un-visits. A pet that ends for any reason un-visits before `MindSystem` sees it go (which would otherwise take a
   still-visiting mind out of the body), so a destroyed pet always sends the player back; collapse and deletion of the
   body end the pet first, so the seed or ghost rules apply as usual. Ghosting from the pet un-visits too (`GameTicker.OnGhostAttempt`). Splits and focus swaps are admin
-  logged. The sprite is the tinted baby slime from `Mobs/Aliens/slimes.rsi` (CC-BY-SA-3.0, tgstation), borrowed
-  until the sprite pass.
+  logged. The sprite is the baby slime from `Mobs/Aliens/slimes.rsi` (CC-BY-SA-3.0, tgstation) in grey.
 - Bonded Proteans (`WGProteanBondedSystem`, `bonded.yml`): the luxury modsuit, bought in the creator (below). Players and
   logs read "bonded", as do the code and prototype IDs.
   `WGBondedHarness`, a child of the Protean harness, spawns `MobWGProteanBonded` into its rider slot at map init. The mob is
@@ -222,7 +245,7 @@ What a Protean is now:
   - Framing is stapled: a damper in its seed. Examine says so, with its mass or its rebuild progress, and an extra line
     for a Protean. Its accent is a flat grey-white, so a wearer's plates show grey seams. They flicker while it is
     hungry (below 25; thin itself drops the plates), or only dim with reduced motion
-    (`WGProteanPlateGrowthSystem.SeamGlow`, `glow` in `seam.swsl`; `WGProteanBondedComponent.Hungry` is networked).
+    (`WGProteanPlateGrowthSystem.SeamGlow`; `WGProteanBondedComponent.Hungry` is networked).
   - Voice (`WGProteanBondedSystem.Voice.cs`): it reacts to being worn or taken off, fed, going hungry (below 25), thin,
     collapsing, reforming, its wearer being hit for 5 or more, vacuum around its wearer, and now and then while worn.
     It answers with sounding emotes (Squish, Bubble, Pop, Sigh, Gasp; lists on `WGProteanBondedComponent`), each kind
@@ -431,6 +454,7 @@ explicit, with `WOLFMED_RANGE_OUT` set).
 - [`Content.Shared/_WG/Proteans/WGProteanEvents.cs`](../../../Content.Shared/_WG/Proteans/WGProteanEvents.cs)
 - [`Content.Shared/_WG/Proteans/WGProteanFormsComponent.cs`](../../../Content.Shared/_WG/Proteans/WGProteanFormsComponent.cs)
 - [`Content.Shared/_WG/Proteans/WGProteanHarnessComponent.cs`](../../../Content.Shared/_WG/Proteans/WGProteanHarnessComponent.cs)
+- [`Content.Shared/_WG/Proteans/WGProteanPartComponent.cs`](../../../Content.Shared/_WG/Proteans/WGProteanPartComponent.cs)
 - [`Content.Shared/_WG/Proteans/WGProteanPatternsComponent.cs`](../../../Content.Shared/_WG/Proteans/WGProteanPatternsComponent.cs)
 - [`Content.Shared/_WG/Proteans/WGProteanPetsComponent.cs`](../../../Content.Shared/_WG/Proteans/WGProteanPetsComponent.cs)
 - [`Content.Shared/_WG/Proteans/WGProteanReachSystem.cs`](../../../Content.Shared/_WG/Proteans/WGProteanReachSystem.cs)
@@ -443,6 +467,7 @@ explicit, with `WOLFMED_RANGE_OUT` set).
 
 ### Client
 
+- [`Content.Client/_WG/Proteans/AlertControl.Proteans.cs`](../../../Content.Client/_WG/Proteans/AlertControl.Proteans.cs)
 - [`Content.Client/_WG/Proteans/HumanoidProfileEditor.BondedSuit.cs`](../../../Content.Client/_WG/Proteans/HumanoidProfileEditor.BondedSuit.cs)
 - [`Content.Client/_WG/Proteans/HumanoidProfileEditor.Proteans.cs`](../../../Content.Client/_WG/Proteans/HumanoidProfileEditor.Proteans.cs)
 - [`Content.Client/_WG/Proteans/UI/WGBondedPlateText.cs`](../../../Content.Client/_WG/Proteans/UI/WGBondedPlateText.cs)
@@ -450,8 +475,10 @@ explicit, with `WOLFMED_RANGE_OUT` set).
 - [`Content.Client/_WG/Proteans/WGBondedSuitInRoundSystem.cs`](../../../Content.Client/_WG/Proteans/WGBondedSuitInRoundSystem.cs)
 - [`Content.Client/_WG/Proteans/WGProteanAskEui.cs`](../../../Content.Client/_WG/Proteans/WGProteanAskEui.cs)
 - [`Content.Client/_WG/Proteans/WGProteanLookPicker.cs`](../../../Content.Client/_WG/Proteans/WGProteanLookPicker.cs)
-- [`Content.Client/_WG/Proteans/WGProteanPetVisualsSystem.cs`](../../../Content.Client/_WG/Proteans/WGProteanPetVisualsSystem.cs)
 - [`Content.Client/_WG/Proteans/WGProteanPlateGrowthSystem.cs`](../../../Content.Client/_WG/Proteans/WGProteanPlateGrowthSystem.cs)
+- [`Content.Client/_WG/Proteans/WGProteanPlateGrowthSystem.Marks.cs`](../../../Content.Client/_WG/Proteans/WGProteanPlateGrowthSystem.Marks.cs)
+- [`Content.Client/_WG/Proteans/WGProteanSeedLightSystem.cs`](../../../Content.Client/_WG/Proteans/WGProteanSeedLightSystem.cs)
+- [`Content.Client/_WG/Proteans/WGProteanSizeSystem.cs`](../../../Content.Client/_WG/Proteans/WGProteanSizeSystem.cs)
 - [`Content.Client/_WG/Proteans/WGProteanVisualsSystem.cs`](../../../Content.Client/_WG/Proteans/WGProteanVisualsSystem.cs)
 
 ### Integration tests
@@ -470,6 +497,7 @@ explicit, with `WOLFMED_RANGE_OUT` set).
 - [`Content.IntegrationTests/Tests/_WG/Proteans/ProteanHarnessTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Proteans/ProteanHarnessTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Proteans/ProteanKilledTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Proteans/ProteanKilledTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Proteans/ProteanLockTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Proteans/ProteanLockTest.cs)
+- [`Content.IntegrationTests/Tests/_WG/Proteans/ProteanLookTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Proteans/ProteanLookTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Proteans/ProteanNanomassTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Proteans/ProteanNanomassTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Proteans/ProteanPetTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Proteans/ProteanPetTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Proteans/ProteanPopupProbeSystem.cs`](../../../Content.IntegrationTests/Tests/_WG/Proteans/ProteanPopupProbeSystem.cs)
@@ -506,6 +534,7 @@ explicit, with `WOLFMED_RANGE_OUT` set).
 
 ### Localization
 
+- [`Resources/Locale/en-US/_WG/Proteans/look.ftl`](../../../Resources/Locale/en-US/_WG/Proteans/look.ftl)
 - [`Resources/Locale/en-US/_WG/Proteans/proteans.ftl`](../../../Resources/Locale/en-US/_WG/Proteans/proteans.ftl)
 
 ### Textures
@@ -513,6 +542,7 @@ explicit, with `WOLFMED_RANGE_OUT` set).
 - [`Resources/Textures/_WG/Proteans/actions.rsi/`](../../../Resources/Textures/_WG/Proteans/actions.rsi/)
 - [`Resources/Textures/_WG/Proteans/alerts.rsi/`](../../../Resources/Textures/_WG/Proteans/alerts.rsi/)
 - [`Resources/Textures/_WG/Proteans/goo.rsi/`](../../../Resources/Textures/_WG/Proteans/goo.rsi/)
+- [`Resources/Textures/_WG/Proteans/light.rsi/`](../../../Resources/Textures/_WG/Proteans/light.rsi/)
 - [`Resources/Textures/_WG/Proteans/Seams/einsteinengines_clothing_nanotrasen_modsuits_apocryphal.rsi/`](../../../Resources/Textures/_WG/Proteans/Seams/einsteinengines_clothing_nanotrasen_modsuits_apocryphal.rsi/)
 - [`Resources/Textures/_WG/Proteans/Seams/einsteinengines_clothing_nanotrasen_modsuits_engineering-responsory.rsi/`](../../../Resources/Textures/_WG/Proteans/Seams/einsteinengines_clothing_nanotrasen_modsuits_engineering-responsory.rsi/)
 - [`Resources/Textures/_WG/Proteans/Seams/einsteinengines_clothing_nanotrasen_modsuits_inquisitory.rsi/`](../../../Resources/Textures/_WG/Proteans/Seams/einsteinengines_clothing_nanotrasen_modsuits_inquisitory.rsi/)
@@ -600,9 +630,7 @@ explicit, with `WOLFMED_RANGE_OUT` set).
 - [`Resources/Textures/_WG/Proteans/Shaders/body_pot.swsl`](../../../Resources/Textures/_WG/Proteans/Shaders/body_pot.swsl)
 - [`Resources/Textures/_WG/Proteans/Shaders/body_quicksilver.swsl`](../../../Resources/Textures/_WG/Proteans/Shaders/body_quicksilver.swsl)
 - [`Resources/Textures/_WG/Proteans/Shaders/body_swarm.swsl`](../../../Resources/Textures/_WG/Proteans/Shaders/body_swarm.swsl)
-- [`Resources/Textures/_WG/Proteans/Shaders/goo.swsl`](../../../Resources/Textures/_WG/Proteans/Shaders/goo.swsl)
 - [`Resources/Textures/_WG/Proteans/Shaders/grow.swsl`](../../../Resources/Textures/_WG/Proteans/Shaders/grow.swsl)
-- [`Resources/Textures/_WG/Proteans/Shaders/seam.swsl`](../../../Resources/Textures/_WG/Proteans/Shaders/seam.swsl)
 - [`Resources/Textures/_WG/Proteans/shots.rsi/`](../../../Resources/Textures/_WG/Proteans/shots.rsi/)
 - [`Resources/Textures/_WG/Proteans/spill.rsi/`](../../../Resources/Textures/_WG/Proteans/spill.rsi/)
 - [`Resources/Textures/_WG/Proteans/whip.rsi/`](../../../Resources/Textures/_WG/Proteans/whip.rsi/)
@@ -618,11 +646,15 @@ explicit, with `WOLFMED_RANGE_OUT` set).
 
 ## Non-modular edits
 
-- [`Content.Client/Lobby/UI/HumanoidProfileEditor.xaml`](../../../Content.Client/Lobby/UI/HumanoidProfileEditor.xaml): a Protean's accent and puddle look, filled in by HumanoidProfileEditor.Proteans.cs
+- [`Content.Client/Lobby/UI/HumanoidProfileEditor.xaml`](../../../Content.Client/Lobby/UI/HumanoidProfileEditor.xaml)
+  - a Protean's look, accent and puddle with dolls that show them, filled in by HumanoidProfileEditor.Proteans.cs
+  - named, as a Protean has no eyes to colour
 - [`Content.Client/Lobby/UI/HumanoidProfileEditor.xaml.cs`](../../../Content.Client/Lobby/UI/HumanoidProfileEditor.xaml.cs)
+  - its dolls change with the preview
   - only Proteans have these controls
   - a bought bonded suit stays too, or the import would sell it back
 - [`Content.Client/SSDIndicator/SSDIndicatorSystem.cs`](../../../Content.Client/SSDIndicator/SSDIndicatorSystem.cs): a Protean focused on its sludge pet is awake
+- [`Content.Client/UserInterface/Systems/Alerts/Controls/AlertControl.cs`](../../../Content.Client/UserInterface/Systems/Alerts/Controls/AlertControl.cs): a Protean's one traces alert lists the traces that are running
 - [`Content.IntegrationTests/Pair/TestPair.cs`](../../../Content.IntegrationTests/Pair/TestPair.cs): records a bonded Protean being freed
 - [`Content.Server.Database/Model.cs`](../../../Content.Server.Database/Model.cs)
   - a Protean's accent colour as hex, null for the default, and its puddle look.
