@@ -21,8 +21,9 @@ carries `WGCompanyShipComponent`, which the IFF label shows as `[TAG] Name`.
 Creating a company needs 25 hours played in total (`wg.companies.create_hours`) and takes a 100,000 fee from the
 founder's bank (`wg.companies.create_fee`), refunded if creation fails. The fee leaves the economy.
 
-A player has one character per company: invitations, applications and open access refuse a character whose player
-already has another in it, and the fleet licence minimum counts players, not characters.
+A player has up to 3 characters in a company (`WGCompanyPolicy.MaximumCharactersPerPlayer`), each a member with its own
+rank, wage and withdraw cap: invitations, applications and open access refuse a fourth. The fleet licence minimum counts
+players, not characters.
 
 Clicking a company in the list opens its profile: owner, worth, ranks and members with their rank icons. An owner can
 make the member list private in Settings, so only members see it; the company still lists and takes applications.
@@ -108,7 +109,7 @@ permission whatever it's called.
 licences), and each entry's headline gives both. Tags are unique in any case. A member's examine card (IDENTITY or
 PERSONAL RECORD) gets a COMPANY row from their ID with the logo, rank icon, company and rank.
 
-**Fleet licences need 3 members** before a company can buy or launch one, so a one-person company can't farm them.
+**Fleet licences need 3 players** before a company can buy or launch one, so a one-person company can't farm them.
 
 The character creator's Company tab shows the character's company, logo and rank icon, then every company on the
 server.

@@ -587,7 +587,7 @@ public sealed partial class WGCompanySystem : EntitySystem
         }
         return new WGCompanyDetail
         {
-            Id = company.Id, Name = company.Name, Tag = company.Tag, Description = company.Description, Colour = company.Colour,
+            Id = company.Id, Name = company.Name, Tag = company.Tag, Description = company.Description, Colour = company.Colour, Players = PlayerCount(company),
             OwnerProfile = company.Owner, OwnerName = company.Members.TryGetValue(company.Owner, out var owner) ? owner.Name : string.Empty,
             Balance = company.Balance, Cut = company.Cut, Recruiting = company.Recruiting, Frozen = company.Frozen,
             ArtLocked = company.ArtLocked, LogoVersion = company.Logo == null ? 0 : company.LogoVersion,
@@ -625,7 +625,7 @@ public sealed partial class WGCompanySystem : EntitySystem
                 RefreshProfileIdsLater(session.UserId);
             if (session.Status != SessionStatus.InGame || CurrentCharacter(session) is not { } character ||
                 CompanyOf(character.ProfileId) != null || IsIronman(character.Profile) || company.Invitations.Contains(character.ProfileId) ||
-                HasPlayer(company, session.UserId))
+                AtCharacterLimit(company, session.UserId))
                 continue;
             targets.Add(new WGCompanyPlayer(session.UserId, character.Profile.Name));
         }

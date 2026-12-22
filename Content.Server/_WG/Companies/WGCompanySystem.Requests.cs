@@ -82,7 +82,7 @@ public sealed partial class WGCompanySystem
             case WGCompanyAction.Apply when own == null && target != null && !IsIronman(character.Profile):
                 if (target.Applications.Count >= WGCompanyPolicy.MaximumMembers && !target.Applications.ContainsKey(character.ProfileId))
                     break;
-                if (HasPlayer(target, character.User))
+                if (AtCharacterLimit(target, character.User))
                 {
                     error = "wg-company-error-same-player";
                     break;
@@ -160,7 +160,7 @@ public sealed partial class WGCompanySystem
                 if (!_players.TryGetSessionById(user, out var invitee) || CurrentCharacter(invitee) is not { } guest ||
                     CompanyOf(guest.ProfileId) != null || IsIronman(guest.Profile))
                     return "wg-company-error-invite";
-                if (HasPlayer(company, user))
+                if (AtCharacterLimit(company, user))
                     return "wg-company-error-same-player";
                 company.Invitations.Add(guest.ProfileId);
                 _chat.DispatchServerMessage(invitee, Loc.GetString("wg-company-invited", ("company", company.Name),
@@ -424,7 +424,7 @@ public sealed partial class WGCompanySystem
             return "wg-company-error-ironman";
         if (company.Members.Count >= WGCompanyPolicy.MaximumMembers)
             return "wg-company-error-full";
-        if (HasPlayer(company, user))
+        if (AtCharacterLimit(company, user))
             return "wg-company-error-same-player";
         var member = new Member { Profile = profile, User = user, Name = name, Slot = slot, Rank = rankId ?? company.Ranks[^1].Id,
             WithdrawDay = DateTime.UtcNow.Date };
@@ -483,11 +483,15 @@ public sealed partial class WGCompanySystem
         return new WGCompanyProfileEvent(company.Id, false, members, ProfileShips(company));
     }
 
-    /// <summary>Whether one of the player's characters is already a member; a player has one character per company.</summary>
+    /// <summary>Whether one of the player's characters is a member.</summary>
     private static bool HasPlayer(Company company, Robust.Shared.Network.NetUserId user) =>
         company.Members.Values.Any(member => member.User == user);
 
-    /// <summary>Members counted by player, so alternate characters joined before the one-per-player rule count once.</summary>
+    /// <summary>Whether the player already has as many characters in the company as one player may.</summary>
+    private static bool AtCharacterLimit(Company company, Robust.Shared.Network.NetUserId user) =>
+        company.Members.Values.Count(member => member.User == user) >= WGCompanyPolicy.MaximumCharactersPerPlayer;
+
+    /// <summary>Members counted by player, so a player's several characters count once.</summary>
     private static int PlayerCount(Company company) => company.Members.Values.Select(member => member.User).Distinct().Count();
 
     /// <summary>Removes one application from memory and the database; false if there was none.</summary>
