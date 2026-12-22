@@ -933,6 +933,13 @@ namespace Content.Server.Database
         [Column("protean_accent")] public string? ProteanAccent { get; set; }
         [Column("protean_puddle")] public int ProteanPuddle { get; set; }
         // WOLFGATE END
+        // WOLFGATE(Proteans) START: the bonded suit owned, its plates, the one it starts in, saved modules and neglect.
+        [Column("bonded_suit")] public bool BondedSuit { get; set; }
+        [Column("bonded_plates")] public string BondedPlates { get; set; } = "";
+        [Column("bonded_plate")] public string BondedPlate { get; set; } = "";
+        [Column("bonded_modules")] public string BondedModules { get; set; } = "";
+        [Column("bonded_neglect")] public int BondedNeglect { get; set; }
+        // WOLFGATE END
         // WOLFGATE(BloodChemistry): the wgBloodChemistry prototype id, null for the species' own.
         [Column("blood_chemistry")] public string? BloodChemistry { get; set; }
 

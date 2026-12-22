@@ -21,6 +21,8 @@
       gloves: ClothingModsuitGauntletsUSSPVaryag
       outerClothing: ClothingModsuitChestplateUSSPVaryag
       shoes: ClothingModsuitBootsUSSPVaryag
+    inbuiltModules:
+    - ModsuitModuleBuiltinFlashProtection
   # WOLFGATE END
 
 - type: entity
@@ -77,7 +79,7 @@
   #     outerClothing: ClothingModsuitChestplateUSSPZastavnik
   #     shoes: ClothingModsuitBootsUSSPZastavnik
   - type: ModSuit
-    theme: ModThemeStandard
+    theme: ModThemeResearch # room for more modules
     parts:
       head: ClothingModsuitHelmetUSSPZastavnik
       gloves: ClothingModsuitGauntletsUSSPZastavnik
@@ -146,7 +148,7 @@
   #     outerClothing: ClothingModsuitChestplateRogue
   #     shoes: ClothingModsuitBootsRogue
   - type: ModSuit
-    theme: ModThemeStandard
+    theme: ModThemeResearch # room for more modules
     parts:
       head: ClothingModsuitHelmetRogue
       gloves: ClothingModsuitGauntletsRogue
@@ -227,6 +229,8 @@
       gloves: ClothingModsuitGauntletsVolta
       outerClothing: ClothingModsuitChestplateVolta
       shoes: ClothingModsuitBootsVolta
+    inbuiltModules:
+    - ModsuitModuleBuiltinInsulation
   # WOLFGATE END
   # WOLFGATE(Modsuits) START: the native module system sets its own sealed appearance
   # - type: SealableClothingVisuals
@@ -319,6 +323,8 @@
       gloves: ClothingModsuitGauntletsMercenary
       outerClothing: ClothingModsuitChestplateMercenary
       shoes: ClothingModsuitBootsMercenary
+    inbuiltModules:
+    - ModsuitModuleJumpJet
   # WOLFGATE END
   # WOLFGATE(Modsuits) START: the native module system sets its own sealed appearance
   # - type: SealableClothingVisuals

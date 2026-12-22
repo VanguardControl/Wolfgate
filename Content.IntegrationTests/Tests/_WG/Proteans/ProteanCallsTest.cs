@@ -66,8 +66,8 @@ public sealed class ProteanCallsTest
             for (var y = -3; y <= 3; y++)
                 maps.SetTile(map.Grid.Owner, map.Grid.Comp, new Vector2i(x, y), new Tile(plating));
 
-            mob = entities.SpawnEntity(Protean, map.GridCoords.Offset(new Vector2(0.5f, 0.5f)));
-            host = entities.SpawnEntity("MobHuman", map.GridCoords.Offset(new Vector2(0.5f, 0.5f)));
+            mob = entities.SpawnAttachedTo(Protean, map.GridCoords.Offset(new Vector2(0.5f, 0.5f)));
+            host = entities.SpawnAttachedTo("MobHuman", map.GridCoords.Offset(new Vector2(0.5f, 0.5f)));
             var godmode = entities.System<SharedGodmodeSystem>();
             godmode.EnableGodmode(mob);
             godmode.EnableGodmode(host);
@@ -167,8 +167,8 @@ public sealed class ProteanCallsTest
         {
             SelfBeforeGunShotEvent Fire(string proto, string ammo)
             {
-                var gun = entities.SpawnEntity(proto, map.GridCoords);
-                var round = entities.SpawnEntity(ammo, map.GridCoords.Offset(new Vector2(-2f, 0f)));
+                var gun = entities.SpawnAttachedTo(proto, map.GridCoords);
+                var round = entities.SpawnAttachedTo(ammo, map.GridCoords.Offset(new Vector2(-2f, 0f)));
                 IShootable shootable = entities.TryGetComponent(round, out CartridgeAmmoComponent cartridge) ? cartridge : entities.EnsureComponent<AmmoComponent>(round);
                 var ev = new SelfBeforeGunShotEvent(mob, (gun, entities.GetComponent<GunComponent>(gun)),
                     new List<(EntityUid? Entity, IShootable Shootable)> { (round, shootable) });
@@ -219,7 +219,7 @@ public sealed class ProteanCallsTest
         {
             nanomass.SetMass(mob, 50f);
             var ent = (mob, entities.GetComponent<WGNanomassComponent>(mob));
-            var apple = entities.SpawnEntity("FoodApple", map.GridCoords);
+            var apple = entities.SpawnAttachedTo("FoodApple", map.GridCoords);
             Assert.That(nanomass.TryAbsorb(ent, apple, host), "the Protean should eat the apple");
             Assert.That(nanomass.GetMass(mob), Is.EqualTo(50.5f).Within(0.01f), "food gives half a point of mass");
             Assert.That(ent.Item2.Digesting, Is.Zero, "food shouldn't bank feeding's healing");
@@ -248,7 +248,7 @@ public sealed class ProteanCallsTest
 
         await pair.Server.WaitAssertion(() =>
         {
-            console = entities.SpawnEntity("ComputerCrewMonitoring", map.GridCoords.Offset(new Vector2(1.5f, 0.5f)));
+            console = entities.SpawnAttachedTo("ComputerCrewMonitoring", map.GridCoords.Offset(new Vector2(1.5f, 0.5f)));
             key = entities.GetComponent<ActivatableUIComponent>(console).Key;
             entities.GetComponent<ApcPowerReceiverComponent>(console).NeedsPower = false;
             entities.System<AccessReaderSystem>().SetAccesses(console, entities.EnsureComponent<AccessReaderComponent>(console), new List<ProtoId<AccessLevelPrototype>> { "Captain" });
@@ -327,7 +327,7 @@ public sealed class ProteanCallsTest
 
         await pair.Server.WaitAssertion(() =>
         {
-            helm = entities.SpawnEntity("ComputerShuttle", map.GridCoords.Offset(new Vector2(1.5f, 0.5f)));
+            helm = entities.SpawnAttachedTo("ComputerShuttle", map.GridCoords.Offset(new Vector2(1.5f, 0.5f)));
             entities.GetComponent<ApcPowerReceiverComponent>(helm).NeedsPower = false;
             SetLocked(true);
             entities.EnsureComponent<ShuttleComponent>(grid).AngularThrust = 2f / entities.GetComponent<PhysicsComponent>(grid).InvI;
@@ -378,8 +378,8 @@ public sealed class ProteanCallsTest
 
         await pair.Server.WaitAssertion(() =>
         {
-            near = entities.SpawnEntity("ComputerCrewMonitoring", map.GridCoords.Offset(new Vector2(1.5f, 0.5f)));
-            far = entities.SpawnEntity("ComputerCrewMonitoring", map.GridCoords.Offset(new Vector2(5.5f, 0.5f)));
+            near = entities.SpawnAttachedTo("ComputerCrewMonitoring", map.GridCoords.Offset(new Vector2(1.5f, 0.5f)));
+            far = entities.SpawnAttachedTo("ComputerCrewMonitoring", map.GridCoords.Offset(new Vector2(5.5f, 0.5f)));
             Assert.That(UseConsole(entities, mob, near), Is.False, "a console without power shouldn't open");
             entities.GetComponent<ApcPowerReceiverComponent>(near).NeedsPower = false;
             entities.GetComponent<ApcPowerReceiverComponent>(far).NeedsPower = false;

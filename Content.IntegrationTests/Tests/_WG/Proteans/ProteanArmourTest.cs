@@ -26,7 +26,7 @@ public sealed class ProteanArmourTest
 
         await server.WaitAssertion(() =>
         {
-            var mob = entities.SpawnEntity("MobWGProtean", map.GridCoords);
+            var mob = entities.SpawnAttachedTo("MobWGProtean", map.GridCoords);
 
             // Half Blunt on the head, half on the torso.
             Wear(entities, inventory, mob, "ClothingHeadHatBeret", "head", BodyPartType.Head);
@@ -46,7 +46,7 @@ public sealed class ProteanArmourTest
     private static void Wear(IEntityManager entities, InventorySystem inventory, EntityUid mob, string proto, string slot,
         BodyPartType covers)
     {
-        var item = entities.SpawnEntity(proto, entities.GetComponent<TransformComponent>(mob).Coordinates);
+        var item = entities.SpawnAttachedTo(proto, entities.GetComponent<TransformComponent>(mob).Coordinates);
         var armor = entities.EnsureComponent<ArmorComponent>(item);
         armor.Modifiers = new DamageModifierSet { Coefficients = { ["Blunt"] = 0.5f } };
         armor.Coverage = new HashSet<BodyPartType> { covers };

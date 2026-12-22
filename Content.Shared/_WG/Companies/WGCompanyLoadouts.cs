@@ -1,3 +1,5 @@
+using System.Linq;
+using Content.Shared._WG.Proteans;
 using Content.Shared._WG.RoundSetup;
 using Content.Shared.Clothing;
 using Content.Shared.Preferences.Loadouts;
@@ -6,7 +8,10 @@ using Robust.Shared.Prototypes;
 
 namespace Content.Shared._WG.Companies;
 
-/// <summary>The loadouts a company may issue its ranks: anything a ship crew job can pick in the character loadout.</summary>
+/// <summary>
+/// The loadouts a company may issue its ranks: anything a ship crew job can pick in the character loadout, but a bonded
+/// suit, which only its buyer brings in.
+/// </summary>
 public static class WGCompanyLoadouts
 {
     /// <summary>Every loadout in a crew job's visible loadout groups, each once, with the first group it was found in.</summary>
@@ -28,7 +33,9 @@ public static class WGCompanyLoadouts
                 continue;
             foreach (var loadout in group.Loadouts)
             {
-                if (seen.Add(loadout) && prototypes.TryIndex(loadout, out var proto))
+                if (seen.Add(loadout)
+                    && prototypes.TryIndex(loadout, out var proto)
+                    && !proto.Effects.OfType<WGOwnsBondedSuitLoadoutEffect>().Any())
                     result.Add((group, proto));
             }
             groups.AddRange(group.Subgroups);

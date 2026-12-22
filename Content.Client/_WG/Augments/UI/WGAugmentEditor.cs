@@ -7,6 +7,7 @@ using Content.Client.Humanoid;
 using Content.Shared._NF.Bank;
 using Content.Shared._WG.Augments;
 using Content.Shared._WG.BodyRig;
+using Content.Shared._WG.Proteans;
 using Content.Shared.Humanoid;
 using Content.Shared.Humanoid.Prototypes;
 using Content.Shared.Preferences;
@@ -65,6 +66,8 @@ public sealed partial class WGAugmentEditor : BoxContainer
     private readonly Label _buying;
     private readonly Control _refundRow;
     private readonly Label _refund;
+    private readonly Control _suitRow;
+    private readonly Label _suit;
     private readonly Label _total;
     private readonly Label _balance;
     private readonly Label _after;
@@ -74,6 +77,7 @@ public sealed partial class WGAugmentEditor : BoxContainer
     private HumanoidCharacterProfile? _profile;
     private Dictionary<WGAugmentPlace, WGAugmentChoice> _choices = new();
     private HashSet<WGAugmentPick> _implants = new();
+    private WGCreatorBill _suitBill;
     private Dictionary<WGAugmentSlot, ProtoId<TraitPrototype>> _claimed = new();
     private EntityUid _dollEntity;
     private string? _dollSpecies;
@@ -107,6 +111,7 @@ public sealed partial class WGAugmentEditor : BoxContainer
         var bill = new BoxContainer { Orientation = LayoutOrientation.Vertical, SeparationOverride = 3 };
         bill.AddChild(BillRow("wg-augments-bill-buying", _theme.Price, out _buying));
         bill.AddChild(_refundRow = BillRow("wg-augments-bill-refund", _theme.Good, out _refund));
+        bill.AddChild(_suitRow = BillRow("wg-bonded-suit-bill-suit", _theme.Text, out _suit));
         bill.AddChild(_theme.Rule());
         bill.AddChild(BillRow("wg-augments-bill-total", _theme.Text, out _total, true));
         bill.AddChild(BillRow("wg-augments-bill-balance", _theme.Muted, out _balance));
@@ -239,6 +244,13 @@ public sealed partial class WGAugmentEditor : BoxContainer
         UpdateDoll();
         RebuildLoadout();
         RebuildPart();
+    }
+
+    /// <summary>What the Bonded suit tab adds to the bill, which the same save pays.</summary>
+    public void SetSuitBill(WGCreatorBill bill)
+    {
+        _suitBill = bill;
+        RebuildLoadout();
     }
 
     protected override void EnteredTree()
@@ -436,25 +448,30 @@ public sealed partial class WGAugmentEditor : BoxContainer
 
         var due = WGAugmentRules.Due(_profile, _proto) + (quote?.Credits ?? 0);
         var refund = given.Sum(sold => sold.Refund);
-        var net = due - refund;
+        var bill = _suitBill with { AugmentDue = due, AugmentRefund = refund };
+        var net = bill.Net;
         var after = _profile.BankBalance - net;
         _buying.Text = BankSystemExtensions.ToSpesoString(due);
         _refund.Text = Negative(refund);
         _refundRow.Visible = refund > 0;
+        _suit.Text = Signed(bill.SuitNet);
+        _suit.FontColorOverride = bill.SuitNet > 0 ? _theme.Price : _theme.Good;
+        _suitRow.Visible = bill.SuitNet != 0;
         _total.Text = Signed(net);
         _total.FontColorOverride = net > 0 ? _theme.Price : net < 0 ? _theme.Good : _theme.Text;
         _balance.Text = BankSystemExtensions.ToSpesoString(_profile.BankBalance);
         _after.Text = Signed(after);
         _after.FontColorOverride = after < 0 ? _theme.Bad : _theme.Muted;
         var pending = _profile.BioOrder.Count > 0;
-        _short.Visible = after < 0;
+        var isShort = !bill.Covered(_profile.BankBalance);
+        _short.Visible = isShort;
         if (_short.Visible)
             _short.SetMessage(pending
                 ? Loc.GetString("wg-bio-short-thalers", ("missing", -after))
                 : Loc.GetString("wg-augments-short"), _theme.Bad);
         _confirm.Disabled = pending
-            ? BioLocked || quote == null || !quote.CoversChemicals(_profile) || after < 0
-            : due == 0 && given.Count == 0;
+            ? BioLocked || quote == null || !quote.CoversChemicals(_profile) || isShort
+            : due == 0 && given.Count == 0 && bill.SuitDue == 0 && bill.SuitRefund == 0;
     }
 
     /// <summary>An augment in the loadout; clicking it opens its part.</summary>

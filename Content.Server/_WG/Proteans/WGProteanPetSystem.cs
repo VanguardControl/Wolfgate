@@ -218,7 +218,7 @@ public sealed class WGProteanPetSystem : EntitySystem
 
         _nanomass.SpendMass(ent.Owner, ent.Comp.PetMass);
         var anchor = Anchor(ent);
-        var uid = Spawn(ent.Comp.PetPrototype, _transform.GetMoverCoordinates(anchor));
+        var uid = SpawnAttachedTo(ent.Comp.PetPrototype, _transform.GetMoverCoordinates(anchor));
         var pet = EnsureComp<WGProteanPetComponent>(uid);
         pet.Protean = ent;
         pet.Mass = ent.Comp.PetMass;

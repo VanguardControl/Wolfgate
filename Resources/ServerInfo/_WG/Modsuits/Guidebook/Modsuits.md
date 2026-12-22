@@ -2,7 +2,8 @@
 
   MODsuits are sealed suits that deploy a helmet, chestplate, gauntlets and boots from a unit on the back. Nobody
   builds them any more. Every modsuit is grown by a **Protean**: its harness is the control unit and its
-  plates are the suit's parts. Anyone else can wear a Protean who offers itself.
+  plates are the suit's parts. Anyone else can wear a Protean who offers itself, or bring in a
+  **bonded suit**, a harness with a Protean stapled inside, bought in the character editor.
 
   ## Plates and platings
 
@@ -28,3 +29,6 @@
   - Use **Deploy MOD parts** to grow or draw in the plates, then **Toggle MOD activation** to
     seal the suit.
   - The suit runs on the Protean's nanomass, not a power cell. A Protean running low on mass draws its plates in.
+    Feed one you are wearing by clicking the harness with sheets, ingots or ore.
+  - A bonded suit works the same way, but its Protean can't act for itself and only its wearer can feed it. It
+    changes plates with **Change plates** on the harness, to ones you own that your job could have brought.

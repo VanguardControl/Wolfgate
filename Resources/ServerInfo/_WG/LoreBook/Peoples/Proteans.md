@@ -1,4 +1,3 @@
-<Document>
   # Proteans
 
   A Protean is a swarm: billions of machines, each too small to see, holding the shape of a person.
@@ -29,13 +28,13 @@
 
   ## Where they came from
 
-  Proteans come out of the Coda, the deepest reach of [textlink="the Unmooring" link="WGLoreUnmooring"], far [textlink="beyond the anchors" link="WGLoreLattice"]. Nobody made them. Out there the world stops agreeing with itself, and metal that drifts in it long enough starts to run together like wax. Now and then a mind surfaces in the sludge, the way a shape surfaces on the crest of a wave. Almost always the Coda tears it apart again within moments and the pieces sink back into the pool. Crews who have looked too long describe faces rising out of grey metal and going under, over and over, like a pot at the boil.
+  Proteans come out of the Coda, the deepest reach of [the Unmooring](WGLoreUnmooring), far [beyond the anchors](WGLoreLattice). Nobody made them. Out there the world stops agreeing with itself, and metal that drifts in it long enough starts to run together like wax. Now and then a mind surfaces in the sludge, the way a shape surfaces on the crest of a wave. Almost always the Coda tears it apart again within moments and the pieces sink back into the pool. Crews who have looked too long describe faces rising out of grey metal and going under, over and over, like a pot at the boil.
 
   A Protean is one that held together long enough to crawl out into stable space. Most remember little of the Coda and none of it kindly. Asked, they call it the pot, or the boil, or nothing at all. They can't say its name any more than anyone else can: the word catches on them too.
 
   ## The Coda in them
 
-  What made them still has a hold on them, only a weaker one. Drift reaches a Protean more slowly than it reaches flesh, and the [textlink="Choir's" link="WGLoreChoir"] song is quieter to them. Some of that rubs off: a Protean worn against bare skin keeps part of the Drift off its host. They are not immune. The ones who go back out too far are not always the ones who come home.
+  What made them still has a hold on them, only a weaker one. Drift reaches a Protean more slowly than it reaches flesh, and the [Choir's](WGLoreChoir) song is quieter to them. Some of that rubs off: a Protean worn against bare skin keeps part of the Drift off its host. They are not immune. The ones who go back out too far are not always the ones who come home.
 
   A Protean leaves no body when it falls, only its seed, so there is nothing for the Coda to raise. No Protean has ever been seen among the Remade.
 
@@ -45,5 +44,4 @@
 
   ## The Bench
 
-  [textlink="The Bench" link="WGLoreJudges"] holds that a Protean is a person, with a person's rights before it. It does not trust them. A Protean seldom stays with one crew or one cause for good, and the judges are wary of anyone who leaves that easily. Some judges also see the Coda in them, and the Bench was raised to keep the Coda out.
-</Document>
+  [The Bench](WGLoreJudges) holds that a Protean is a person, with a person's rights before it. It does not trust them. A Protean seldom stays with one crew or one cause for good, and the judges are wary of anyone who leaves that easily. Some judges also see the Coda in them, and the Bench was raised to keep the Coda out.

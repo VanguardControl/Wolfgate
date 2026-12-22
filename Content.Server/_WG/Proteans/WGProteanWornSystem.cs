@@ -107,11 +107,11 @@ public sealed partial class WGProteanWornSystem : EntitySystem
         SubscribeLocalEvent<WGProteanHostComponent, ExaminedEvent>(OnHostExamined);
         SubscribeLocalEvent<WGProteanHarnessComponent, ExaminedEvent>(OnHarnessExamined);
         SubscribeLocalEvent<WGProteanHarnessComponent, GetVerbsEvent<Verb>>(OnHarnessVerbs);
+        // Before storage, which would otherwise take the material into the harness instead.
+        SubscribeLocalEvent<WGProteanHarnessComponent, InteractUsingEvent>(OnHostFeeds, before: new[] { typeof(SharedStorageSystem) });
         SubscribeLocalEvent<WGProteanHarnessComponent, GetVerbsEvent<ActivationVerb>>(OnRiderStorageVerb);
         SubscribeLocalEvent<WGProteanWornComponent, AtmosExposedGetAirEvent>(OnWornAir);
         SubscribeLocalEvent<WGProteanHarnessComponent, GetVerbsEvent<InteractionVerb>>(OnFeedVerb);
-        // Before storage, which would otherwise take the material into the harness instead.
-        SubscribeLocalEvent<WGProteanHarnessComponent, InteractUsingEvent>(OnHostFeeds, before: new[] { typeof(SharedStorageSystem) });
         SubscribeLocalEvent<WGProteanHarnessComponent, ModSuitOperatorEvent>(OnOperator);
         SubscribeLocalEvent<WGProteanHostComponent, WGProteanTearDoAfterEvent>(OnTorn);
         SubscribeLocalEvent<WGProteanAssistComponent, RefreshMovementSpeedModifiersEvent>(OnAssistSpeed);

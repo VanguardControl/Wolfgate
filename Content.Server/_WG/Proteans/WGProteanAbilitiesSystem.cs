@@ -595,7 +595,7 @@ public sealed class WGProteanAbilitiesSystem : EntitySystem
         if (!TryPay(ent, host, args.Action, abilities.WhipCost, abilities.WhipCooldown))
             return;
 
-        var whip = Spawn(abilities.Whip, Transform(host).Coordinates);
+        var whip = SpawnAttachedTo(abilities.Whip, Transform(host).Coordinates);
         if (!_hands.TryPickupAnyHand(host, whip, checkActionBlocker: false, animate: false))
         {
             Del(whip);
@@ -620,7 +620,7 @@ public sealed class WGProteanAbilitiesSystem : EntitySystem
             return;
 
         args.Handled = true;
-        var decoy = Spawn(ent.Comp.Decoy, Transform(host).Coordinates);
+        var decoy = SpawnAttachedTo(ent.Comp.Decoy, Transform(host).Coordinates);
         _transform.SetWorldRotation(decoy, _transform.GetWorldRotation(host));
 
         var holo = EnsureComp<WGHoloDecoyComponent>(decoy);
@@ -653,7 +653,7 @@ public sealed class WGProteanAbilitiesSystem : EntitySystem
             return;
 
         args.Handled = true;
-        var cell = Spawn(abilities.Cell, Transform(host).Coordinates);
+        var cell = SpawnAttachedTo(abilities.Cell, Transform(host).Coordinates);
         EnsureComp<WGProteanCellComponent>(cell).Host = host;
         _faction.IgnoreEntity(cell, host);
         _faction.IgnoreEntity(cell, ent.Owner);
@@ -698,7 +698,7 @@ public sealed class WGProteanAbilitiesSystem : EntitySystem
         _nanomass.SpendMass(ent.Owner, share);
         StartCooldown((ent, abilities), args.Action, abilities.FetchCooldown);
 
-        var blob = Spawn(abilities.Fetcher, Transform(host).Coordinates);
+        var blob = SpawnAttachedTo(abilities.Fetcher, Transform(host).Coordinates);
         var fetch = EnsureComp<WGProteanFetchComponent>(blob);
         fetch.Protean = ent;
         fetch.Item = item;

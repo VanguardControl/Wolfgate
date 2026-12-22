@@ -9,6 +9,7 @@ using System.Threading.Tasks;
 using Content.Server._Mono.Company;
 using Content.Server._WG.Genitals; // WOLFGATE(Genitals)
 using Content.Server._WG.Prototypes; // WOLFGATE(Prototypes)
+using Content.Server._WG.Proteans; // WOLFGATE(Proteans)
 using Content.Server._WG.CustomItems; // WOLFGATE(CustomItems)
 using Content.Server.Administration.Logs;
 using Content.Server.Administration.Managers;
@@ -382,6 +383,7 @@ namespace Content.Server.Database
                 BloodColor = WGBloodColourRules.FromStored(profile.BloodColor), // WOLFGATE(BloodColour)
                 ProteanAccent = WGBloodColourRules.FromStored(profile.ProteanAccent), // WOLFGATE(Proteans)
                 ProteanPuddle = (WGProteanPuddle) profile.ProteanPuddle, // WOLFGATE(Proteans)
+                BondedSuit = WGBondedSuitStore.FromStored(profile), // WOLFGATE(Proteans)
                 BloodChemistry = WGBloodChemistryRules.FromStored(profile.BloodChemistry), // WOLFGATE(BloodChemistry)
                 ChatFont = WGChatFontRules.FromStored(profile.ChatFont), // WOLFGATE(ChatFont)
                 VoiceColor = profile.VoiceColor, // WOLFGATE(ChatFormatting)
@@ -448,6 +450,7 @@ namespace Content.Server.Database
             profile.BloodColor = WGBloodColourRules.ToStored(humanoid.BloodColor); // WOLFGATE(BloodColour)
             profile.ProteanAccent = WGBloodColourRules.ToStored(humanoid.ProteanAccent); // WOLFGATE(Proteans)
             profile.ProteanPuddle = (int) humanoid.ProteanPuddle; // WOLFGATE(Proteans)
+            WGBondedSuitStore.ToStored(humanoid.BondedSuit, profile); // WOLFGATE(Proteans)
             profile.BloodChemistry = WGBloodChemistryRules.ToStored(humanoid.BloodChemistry); // WOLFGATE(BloodChemistry)
             profile.ChatFont = WGChatFontRules.ToStored(humanoid.ChatFont); // WOLFGATE(ChatFont)
             profile.VoiceColor = humanoid.VoiceColor; // WOLFGATE(ChatFormatting)

@@ -125,6 +125,13 @@ def component(ents: dict[str, dict], eid: str, name: str) -> dict | None:
     return merged
 
 
+def holds_pressure(ents: dict[str, dict], part: str) -> bool:
+    """Whether a suit part protects from vacuum, by itself or once the suit seals it."""
+    sealed = component(ents, part, "ModSealedComponents") or {}
+    return (component(ents, part, "PressureProtection") is not None
+            or any(c.get("type") == "PressureProtection" for c in sealed.get("components") or []))
+
+
 def ancestors(ents: dict[str, dict], eid: str) -> set[str]:
     out: set[str] = set()
     stack = list(parents(ents.get(eid, {})))
@@ -195,6 +202,7 @@ def build() -> tuple[str, str, list[str]]:
             "theme": suit["theme"],
             "parts": suit.get("parts") or {},
             "inbuilt": inbuilt,
+            "airtight": all(holds_pressure(ents, (suit.get("parts") or {}).get(slot)) for slot in ("head", "outerClothing")),
             "plating": plating,
             "source": base,
             "civilian": suffix in CIVILIAN,
@@ -224,6 +232,8 @@ def build() -> tuple[str, str, list[str]]:
         if p["inbuilt"]:
             y.append("  inbuiltModules:")
             y += [f"  - {m}" for m in p["inbuilt"]]
+        if not p["airtight"]:
+            y.append("  airtight: false")
         if p["plating"]:
             y.append(f"  plating: {p['plating']}")
         if p["civilian"]:

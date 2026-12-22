@@ -56,13 +56,13 @@ public sealed class ProteanCollapseTest
 
         await server.WaitPost(() =>
         {
-            mob = entities.SpawnEntity(Protean, map.GridCoords);
+            mob = entities.SpawnAttachedTo(Protean, map.GridCoords);
             mind = minds.CreateMind(null, "Protean");
             minds.TransferTo(mind, mob);
             nanomass.SetMass(mob, 100f);
             seed = nanomass.GetSeed(mob)!.Value;
 
-            shoes = entities.SpawnEntity("ClothingShoesColorBlack", map.GridCoords);
+            shoes = entities.SpawnAttachedTo("ClothingShoesColorBlack", map.GridCoords);
             entities.System<InventorySystem>().TryEquip(mob, shoes, "shoes", silent: true, force: true);
             Hurt(server, mob, 100);
         });
@@ -103,7 +103,7 @@ public sealed class ProteanCollapseTest
 
         await server.WaitPost(() =>
         {
-            mob = entities.SpawnEntity(Protean, map.GridCoords);
+            mob = entities.SpawnAttachedTo(Protean, map.GridCoords);
             seed = nanomass.GetSeed(mob)!.Value;
             entities.GetComponent<WGProteanSeedComponent>(seed).ReformTime = TimeSpan.FromSeconds(1);
             Assert.That(entities.System<WGProteanCollapseSystem>().TryCollapse(mob));
@@ -146,7 +146,7 @@ public sealed class ProteanCollapseTest
         await server.WaitPost(() =>
         {
             cfg.SetCVar(WGProteanCVars.SelfReformMinutes, minutes);
-            mob = entities.SpawnEntity(Protean, map.GridCoords);
+            mob = entities.SpawnAttachedTo(Protean, map.GridCoords);
             if (player)
             {
                 Play(pair, mob);
@@ -202,7 +202,7 @@ public sealed class ProteanCollapseTest
 
         await server.WaitAssertion(() =>
         {
-            mob = entities.SpawnEntity(Protean, map.GridCoords);
+            mob = entities.SpawnAttachedTo(Protean, map.GridCoords);
             Play(pair, mob);
             seed = nanomass.GetSeed(mob)!.Value;
             entities.GetComponent<WGProteanSeedComponent>(seed).ReformTime = TimeSpan.FromSeconds(1);
@@ -249,13 +249,13 @@ public sealed class ProteanCollapseTest
         await server.WaitAssertion(() =>
         {
             cfg.SetCVar(WGProteanCVars.SelfReformMinutes, 0.02f);
-            mob = entities.SpawnEntity(Protean, map.GridCoords);
+            mob = entities.SpawnAttachedTo(Protean, map.GridCoords);
             Play(pair, mob);
             seed = entities.System<WGNanomassSystem>().GetSeed(mob)!.Value;
             entities.GetComponent<WGProteanSeedComponent>(seed).ReformTime = TimeSpan.FromSeconds(1);
             Assert.That(entities.System<WGProteanCollapseSystem>().TryCollapse(mob));
             collapsedAt = entities.GetComponent<WGProteanDormantComponent>(mob).CollapsedAt;
-            var box = entities.SpawnEntity("ToolboxMechanical", map.GridCoords);
+            var box = entities.SpawnAttachedTo("ToolboxMechanical", map.GridCoords);
             Assert.That(entities.System<SharedStorageSystem>().Insert(box, seed, out _, playSound: false), Is.True, "the toolbox would not take the seed");
         });
 
@@ -301,7 +301,7 @@ public sealed class ProteanCollapseTest
 
         await server.WaitAssertion(() =>
         {
-            mob = entities.SpawnEntity(Protean, map.GridCoords);
+            mob = entities.SpawnAttachedTo(Protean, map.GridCoords);
             Play(pair, mob);
             nanomass.SetMass(mob, 100f);
             seed = entities.GetComponent<WGProteanSeedComponent>(nanomass.GetSeed(mob)!.Value);
@@ -340,7 +340,7 @@ public sealed class ProteanCollapseTest
 
         await server.WaitAssertion(() =>
         {
-            var mob = entities.SpawnEntity(Protean, map.GridCoords);
+            var mob = entities.SpawnAttachedTo(Protean, map.GridCoords);
             entities.AddComponent<WGProteanCollapsingProbeComponent>(mob);
             probe.Raised.Clear();
 
@@ -363,7 +363,7 @@ public sealed class ProteanCollapseTest
 
         await server.WaitAssertion(() =>
         {
-            var mob = entities.SpawnEntity(Protean, map.GridCoords);
+            var mob = entities.SpawnAttachedTo(Protean, map.GridCoords);
             var seed = nanomass.GetSeed(mob)!.Value.Owner;
             Assert.That(entities.System<WGProteanCollapseSystem>().TryCollapse(mob));
 
@@ -392,7 +392,7 @@ public sealed class ProteanCollapseTest
 
         await server.WaitAssertion(() =>
         {
-            var mob = entities.SpawnEntity(Protean, map.GridCoords);
+            var mob = entities.SpawnAttachedTo(Protean, map.GridCoords);
             var seed = nanomass.GetSeed(mob)!.Value.Owner;
             Assert.That(entities.System<WGProteanCollapseSystem>().TryCollapse(mob));
             nanomass.SetMass(mob, 12f);

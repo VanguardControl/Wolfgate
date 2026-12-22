@@ -50,8 +50,8 @@ public sealed class ProteanHarnessTest
 
         await server.WaitPost(() =>
         {
-            mob = entities.SpawnEntity(Protean, map.GridCoords);
-            human = entities.SpawnEntity("MobHuman", map.GridCoords);
+            mob = entities.SpawnAttachedTo(Protean, map.GridCoords);
+            human = entities.SpawnAttachedTo("MobHuman", map.GridCoords);
         });
         await pair.RunTicksSync(5);
 
@@ -90,9 +90,9 @@ public sealed class ProteanHarnessTest
 
         await server.WaitAssertion(() =>
         {
-            mob = entities.SpawnEntity(Protean, map.GridCoords);
-            bag = entities.SpawnEntity("ClothingBackpack", map.GridCoords);
-            wrench = entities.SpawnEntity("Wrench", map.GridCoords);
+            mob = entities.SpawnAttachedTo(Protean, map.GridCoords);
+            bag = entities.SpawnAttachedTo("ClothingBackpack", map.GridCoords);
+            wrench = entities.SpawnAttachedTo("Wrench", map.GridCoords);
             Assert.That(entities.System<SharedStorageSystem>().Insert(bag, wrench, out _, playSound: false));
             Assert.That(entities.System<InventorySystem>().TryEquip(mob, bag, "back", silent: true, force: true));
         });
@@ -126,8 +126,8 @@ public sealed class ProteanHarnessTest
 
         await server.WaitAssertion(() =>
         {
-            mob = entities.SpawnEntity(Protean, map.GridCoords);
-            suit = entities.SpawnEntity("ClothingOuterHardsuitBasic", map.GridCoords);
+            mob = entities.SpawnAttachedTo(Protean, map.GridCoords);
+            suit = entities.SpawnAttachedTo("ClothingOuterHardsuitBasic", map.GridCoords);
             Assert.That(inventory.TryEquip(mob, suit, "outerClothing", silent: true, force: true), "the test needs the hardsuit forced on");
         });
         await pair.RunTicksSync(5);
@@ -165,7 +165,7 @@ public sealed class ProteanHarnessTest
         var containers = entities.System<SharedContainerSystem>();
         EntityUid mob = default, harness = default, weave = default, module = default, wrench = default;
 
-        await server.WaitPost(() => mob = entities.SpawnEntity(Protean, map.GridCoords));
+        await server.WaitPost(() => mob = entities.SpawnAttachedTo(Protean, map.GridCoords));
         await pair.RunTicksSync(5);
 
         await server.WaitAssertion(() =>
@@ -174,9 +174,9 @@ public sealed class ProteanHarnessTest
             Entity<ModSuitComponent> suit = (grown.Owner, grown.Comp2);
             harness = grown.Owner;
 
-            module = entities.SpawnEntity("ModsuitModuleGps", map.GridCoords);
+            module = entities.SpawnAttachedTo("ModsuitModuleGps", map.GridCoords);
             Assert.That(modSuit.TryInstallModule(suit, module, null), "the test needs a removable module installed");
-            wrench = entities.SpawnEntity("Wrench", map.GridCoords);
+            wrench = entities.SpawnAttachedTo("Wrench", map.GridCoords);
             Assert.That(entities.System<SharedStorageSystem>().Insert(harness, wrench, out _, playSound: false));
             Assert.That(modSuit.TryDeployPart(suit, "head", null, silent: true), "the test needs a plate out");
             Assert.That(inventory.TryGetSlotEntity(mob, "jumpsuit", out var worn));
@@ -221,15 +221,15 @@ public sealed class ProteanHarnessTest
         var nanomass = entities.System<WGNanomassSystem>();
         EntityUid mob = default, module = default, wrench = default;
 
-        await server.WaitPost(() => mob = entities.SpawnEntity(Protean, map.GridCoords));
+        await server.WaitPost(() => mob = entities.SpawnAttachedTo(Protean, map.GridCoords));
         await pair.RunTicksSync(5);
 
         await server.WaitAssertion(() =>
         {
             var harness = harnesses.GetHarness(mob)!.Value;
-            module = entities.SpawnEntity("ModsuitModuleGps", map.GridCoords);
+            module = entities.SpawnAttachedTo("ModsuitModuleGps", map.GridCoords);
             Assert.That(entities.System<ModSuitSystem>().TryInstallModule((harness.Owner, harness.Comp2), module, null), "the test needs a module installed");
-            wrench = entities.SpawnEntity("Wrench", map.GridCoords);
+            wrench = entities.SpawnAttachedTo("Wrench", map.GridCoords);
             Assert.That(entities.System<SharedStorageSystem>().Insert(harness.Owner, wrench, out _, playSound: false));
 
             var seed = nanomass.GetSeed(mob)!.Value.Owner;
@@ -282,8 +282,8 @@ public sealed class ProteanHarnessTest
             var plating = server.ResolveDependency<ITileDefinitionManager>()["Plating"].TileId;
             for (var x = -1; x <= 8; x++)
                 entities.System<SharedMapSystem>().SetTile(map.Grid.Owner, map.Grid.Comp, new Vector2i(x, 0), new Tile(plating));
-            mob = entities.SpawnEntity(Protean, map.GridCoords.Offset(new Vector2(0.5f, 0.5f)));
-            human = entities.SpawnEntity("MobHuman", map.GridCoords.Offset(new Vector2(1.5f, 0.5f)));
+            mob = entities.SpawnAttachedTo(Protean, map.GridCoords.Offset(new Vector2(0.5f, 0.5f)));
+            human = entities.SpawnAttachedTo("MobHuman", map.GridCoords.Offset(new Vector2(1.5f, 0.5f)));
             entities.System<SharedGodmodeSystem>().EnableGodmode(human);
         });
         await pair.RunTicksSync(5);
@@ -295,7 +295,7 @@ public sealed class ProteanHarnessTest
             Assert.That(Offered(), Is.False, "a free Protean can't be searched");
             Assert.That(harnesses.StartSearch(ent, human), Is.False);
 
-            cuffs = entities.SpawnEntity("Handcuffs", map.GridCoords);
+            cuffs = entities.SpawnAttachedTo("Handcuffs", map.GridCoords);
             Assert.That(cuffing.TryAddNewCuffs(mob, human, cuffs), Is.True, "the test needs a cuffed Protean");
             Assert.That(Offered(), Is.True, "a cuffed Protean's harness should offer a search");
             Assert.That(harnesses.StartSearch(ent, human), Is.True);
@@ -350,10 +350,10 @@ public sealed class ProteanHarnessTest
 
         await server.WaitAssertion(() =>
         {
-            mob = entities.SpawnEntity(Protean, map.GridCoords);
-            var bag = entities.SpawnEntity("ClothingBackpack", map.GridCoords);
-            bagged = entities.SpawnEntity("ModsuitPlatingEngineer", map.GridCoords);
-            held = entities.SpawnEntity("ModsuitPlatingSecurity", map.GridCoords);
+            mob = entities.SpawnAttachedTo(Protean, map.GridCoords);
+            var bag = entities.SpawnAttachedTo("ClothingBackpack", map.GridCoords);
+            bagged = entities.SpawnAttachedTo("ModsuitPlatingEngineer", map.GridCoords);
+            held = entities.SpawnAttachedTo("ModsuitPlatingSecurity", map.GridCoords);
             Assert.That(entities.System<SharedStorageSystem>().Insert(bag, bagged, out _, playSound: false));
             Assert.That(entities.System<InventorySystem>().TryEquip(mob, bag, "back", silent: true, force: true));
             Assert.That(entities.System<SharedHandsSystem>().TryPickupAnyHand(mob, held));
@@ -386,15 +386,15 @@ public sealed class ProteanHarnessTest
         var inventory = entities.System<InventorySystem>();
         EntityUid mob = default, jumpsuit = default, wrench = default;
 
-        await server.WaitPost(() => mob = entities.SpawnEntity(Protean, map.GridCoords));
+        await server.WaitPost(() => mob = entities.SpawnAttachedTo(Protean, map.GridCoords));
         await pair.RunTicksSync(5);
 
         await server.WaitAssertion(() =>
         {
-            wrench = entities.SpawnEntity("Wrench", map.GridCoords);
+            wrench = entities.SpawnAttachedTo("Wrench", map.GridCoords);
             Assert.That(inventory.TryEquip(mob, wrench, "pocket1", silent: true, force: true), "pockets should work without clothes");
 
-            jumpsuit = entities.SpawnEntity("ClothingUniformJumpsuitColorGrey", map.GridCoords);
+            jumpsuit = entities.SpawnAttachedTo("ClothingUniformJumpsuitColorGrey", map.GridCoords);
             Assert.That(entities.System<SharedHandsSystem>().TryPickupAnyHand(mob, jumpsuit));
             Assert.That(inventory.TryGetSlotEntity(mob, "jumpsuit", out var weave));
             entities.System<SharedInteractionSystem>().InteractUsing(mob, jumpsuit, weave!.Value, entities.GetComponent<TransformComponent>(weave.Value).Coordinates);
@@ -431,7 +431,7 @@ public sealed class ProteanHarnessTest
 
         await server.WaitPost(() =>
         {
-            mob = entities.SpawnEntity(Protean, map.GridCoords);
+            mob = entities.SpawnAttachedTo(Protean, map.GridCoords);
             entities.System<SharedGodmodeSystem>().EnableGodmode(mob);
         });
         await pair.RunTicksSync(5);
@@ -480,7 +480,7 @@ public sealed class ProteanHarnessTest
         var nanomass = entities.System<WGNanomassSystem>();
         EntityUid mob = default, plating = default;
 
-        await server.WaitPost(() => mob = entities.SpawnEntity(Protean, map.GridCoords));
+        await server.WaitPost(() => mob = entities.SpawnAttachedTo(Protean, map.GridCoords));
         await pair.RunTicksSync(5);
 
         await server.WaitAssertion(() =>
@@ -489,7 +489,7 @@ public sealed class ProteanHarnessTest
             Assert.That(patterns.Comp.Known, Is.EquivalentTo(new[] { Standard }));
             Assert.That(plates.TryShift(patterns, Engineer), Is.False, "it can't grow a plate it doesn't know");
 
-            plating = entities.SpawnEntity("ModsuitPlatingEngineer", map.GridCoords);
+            plating = entities.SpawnAttachedTo("ModsuitPlatingEngineer", map.GridCoords);
             Assert.That(plates.TryLearn(patterns, plating));
             Assert.That(patterns.Comp.Known, Does.Contain(Engineer));
 
@@ -522,7 +522,7 @@ public sealed class ProteanHarnessTest
 
         await server.WaitAssertion(() =>
         {
-            var mob = entities.SpawnEntity(Protean, map.GridCoords);
+            var mob = entities.SpawnAttachedTo(Protean, map.GridCoords);
             var flags = new[] { Engineer.Id, Security.Id, "WGPatternThatWasRemoved" }.Select(id => WGProteanPlatesSystem.FlagPrefix + id).ToList();
             var profile = HumanoidCharacterProfile.RandomWithSpecies("Human").WithPersistentData(flags, [], []);
             entities.EventBus.RaiseLocalEvent(mob, new ProfileLoadFinishedEvent { Profile = profile });

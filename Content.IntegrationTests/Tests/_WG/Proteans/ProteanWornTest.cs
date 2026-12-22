@@ -51,8 +51,8 @@ public sealed class ProteanWornTest
         EntityUid mob = default, host = default;
         await pair.Server.WaitPost(() =>
         {
-            mob = entities.SpawnEntity(Protean, map.GridCoords);
-            host = entities.SpawnEntity("MobHuman", map.GridCoords);
+            mob = entities.SpawnAttachedTo(Protean, map.GridCoords);
+            host = entities.SpawnAttachedTo("MobHuman", map.GridCoords);
             entities.System<SharedGodmodeSystem>().EnableGodmode(mob);
         });
         await pair.RunTicksSync(5);
@@ -151,7 +151,7 @@ public sealed class ProteanWornTest
 
         await server.WaitAssertion(() =>
         {
-            var stripper = entities.SpawnEntity("MobHuman", entities.GetComponent<TransformComponent>(host).Coordinates);
+            var stripper = entities.SpawnAttachedTo("MobHuman", entities.GetComponent<TransformComponent>(host).Coordinates);
             Assert.That(entities.System<WGProteanWornSystem>().TryWear(mob, host));
             harness = entities.GetComponent<WGProteanWornComponent>(mob).Harness;
 
@@ -192,7 +192,7 @@ public sealed class ProteanWornTest
         {
             Assert.That(worn.TryWear(mob, host));
             var harness = entities.GetComponent<WGProteanWornComponent>(mob).Harness;
-            var bag = entities.SpawnEntity("ClothingBackpack", entities.GetComponent<TransformComponent>(host).Coordinates);
+            var bag = entities.SpawnAttachedTo("ClothingBackpack", entities.GetComponent<TransformComponent>(host).Coordinates);
             Assert.That(inventory.TryEquip(mob, bag, "back", silent: true, force: true));
 
             worn.Leave((mob, entities.GetComponent<WGProteanWornComponent>(mob)));
@@ -253,7 +253,7 @@ public sealed class ProteanWornTest
 
         await server.WaitPost(() =>
         {
-            other = entities.SpawnEntity("MobHuman", entities.GetComponent<TransformComponent>(host).Coordinates);
+            other = entities.SpawnAttachedTo("MobHuman", entities.GetComponent<TransformComponent>(host).Coordinates);
             var session = pair.Player!;
             minds.WipeMind(session.ContentData()?.Mind);
             minds.TransferTo(minds.CreateMind(session.UserId).Owner, host);
@@ -368,7 +368,7 @@ public sealed class ProteanWornTest
         await server.WaitAssertion(() =>
         {
             var coords = entities.GetComponent<TransformComponent>(host).Coordinates;
-            stripper = entities.SpawnEntity("MobHuman", coords);
+            stripper = entities.SpawnAttachedTo("MobHuman", coords);
             Assert.That(entities.System<WGProteanWornSystem>().TryWear(mob, host));
             harness = entities.GetComponent<WGProteanWornComponent>(mob).Harness;
             entities.GetComponent<WGProteanHarnessComponent>(harness).Bound = true;
@@ -385,7 +385,7 @@ public sealed class ProteanWornTest
             entities.RemoveComponent(host, sleeping);
             Assert.That(inventory.CanUnequip(stripper, host, "back", out _), Is.False);
 
-            var cuffs = entities.SpawnEntity("Handcuffs", coords);
+            var cuffs = entities.SpawnAttachedTo("Handcuffs", coords);
             Assert.That(entities.System<SharedCuffableSystem>().TryAddNewCuffs(host, stripper, cuffs));
             Assert.That(entities.System<SharedStrippableSystem>().GetStripTimeModifiers(stripper, host, harness, TimeSpan.FromSeconds(4)).Time,
                 Is.EqualTo(entities.GetComponent<WGProteanWearableComponent>(mob).TearTime), "it takes as long as tearing free");
@@ -499,7 +499,7 @@ public sealed class ProteanWornTest
 
         EntityUid Hold(string proto)
         {
-            var item = entities.SpawnEntity(proto, entities.GetComponent<TransformComponent>(host).Coordinates);
+            var item = entities.SpawnAttachedTo(proto, entities.GetComponent<TransformComponent>(host).Coordinates);
             Assert.That(hands.TryPickupAnyHand(host, item, checkActionBlocker: false), $"the test needs {proto} in hand");
             hands.TrySetActiveHand(host, hands.EnumerateHands(host).First(h => h.HeldEntity == item).Name);
             return item;
@@ -616,7 +616,7 @@ public sealed class ProteanWornTest
 
         await server.WaitAssertion(() =>
         {
-            alone = entities.SpawnEntity(Protean, entities.GetComponent<TransformComponent>(host).Coordinates);
+            alone = entities.SpawnAttachedTo(Protean, entities.GetComponent<TransformComponent>(host).Coordinates);
             foreach (var uid in new[] { mob, alone })
             {
                 entities.GetComponent<WGNanomassComponent>(uid).Upkeep = 1f;
@@ -680,8 +680,8 @@ public sealed class ProteanWornTest
         {
             for (var i = 0; i < hosts.Length; i++)
             {
-                riders[i] = entities.SpawnEntity(Protean, map.GridCoords);
-                bodies[i] = entities.SpawnEntity(hosts[i], map.GridCoords);
+                riders[i] = entities.SpawnAttachedTo(Protean, map.GridCoords);
+                bodies[i] = entities.SpawnAttachedTo(hosts[i], map.GridCoords);
             }
         });
         await pair.RunTicksSync(5);
@@ -925,7 +925,7 @@ public sealed class ProteanWornTest
 
         await server.WaitAssertion(() =>
         {
-            wrench = entities.SpawnEntity("Wrench", entities.GetComponent<TransformComponent>(host).Coordinates);
+            wrench = entities.SpawnAttachedTo("Wrench", entities.GetComponent<TransformComponent>(host).Coordinates);
             Assert.That(entities.System<WGProteanWornSystem>().TryWear(mob, host));
             Assert.That(Assist(entities, mob, WGProteanAssist.Construction));
             Assert.That(blocker.CanAttack(host) && blocker.CanThrow(host, wrench), "only the movement assist holds the hands");

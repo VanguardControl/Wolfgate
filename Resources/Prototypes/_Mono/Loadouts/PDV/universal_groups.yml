@@ -437,6 +437,9 @@
   - WGRMCLoadoutBackpackSmock
   - WGRMCLoadoutSatchelPDV
   # WOLFGATE END
+  # WOLFGATE(Proteans) START: the bonded suit in the PDV's own plate, for a character who bought both
+  - WGLoadoutBondedHarnessRogue
+  # WOLFGATE END
   fallbacks:
   - PDVClothingBackpack
 
@@ -449,6 +452,9 @@
   - MonoSecurityGuardBackpack
   - MonoSecurityGuardSatchel
   - MonoSecurityGuardDuffel
+  # WOLFGATE(Proteans) START: the bonded suit in the PDV's own plate, for a character who bought both
+  - WGLoadoutBondedHarnessRogue
+  # WOLFGATE END
   fallbacks:
   - MonoSecurityGuardBackpack
 

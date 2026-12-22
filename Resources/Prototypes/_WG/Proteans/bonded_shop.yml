@@ -1,0 +1,218 @@
+# Buying a bonded suit (WGBondedSuitSystem, SettleBondedSuit): paid once in the creator's Bonded suit tab, like augments, and
+# brought in from a role's back loadout. Prices are the owner's: double the design doc's proposal.
+- type: wgBondedSuitShop
+  id: WGBondedSuitShop
+  price: 800000
+  neglectLapse: 3
+  plates:
+  # Civilian plates: a contractor role can start in one.
+  - pattern: WGPatternEngineer
+    price: 150000
+  - pattern: WGPatternAtmostech
+    price: 150000
+  - pattern: WGPatternParamedic
+    price: 150000
+  - pattern: WGPatternMining
+    price: 150000
+  - pattern: WGPatternLoader
+    price: 150000
+  - pattern: WGPatternClown
+    price: 150000
+  # Faction plates, brought in only by the loadouts below, which only that faction's roles list. By tier: 400,000 for a
+  # faction's line suit, 600,000 for a heavier one, 800,000 for its best.
+  - pattern: WGPatternVolta
+    price: 400000
+    faction: wg-bonded-suit-faction-tsf
+  - pattern: WGPatternVaryag
+    price: 400000
+    faction: wg-bonded-suit-faction-ussp
+  - pattern: WGPatternMercenary
+    price: 400000
+    faction: wg-bonded-suit-faction-mercenary
+  - pattern: WGPatternAsfField
+    price: 400000
+    faction: wg-bonded-suit-faction-asf
+  - pattern: WGPatternRogue
+    price: 600000
+    faction: wg-bonded-suit-faction-pdv
+  - pattern: WGPatternZastavnik
+    price: 800000
+    faction: wg-bonded-suit-faction-ussp
+  - pattern: WGPatternAsfAegis
+    price: 800000
+    faction: wg-bonded-suit-faction-asf
+
+# The bonded harness in the plate picked in the creator, or Standard, for contractor roles: factions bring in their own
+# plates only. The TSF's and PDV's civilians share the contractor back groups, so they are refused this one and have
+# their faction's plate below. Judge roles never list any of these.
+- type: loadout
+  id: WGLoadoutBondedHarness
+  price: 0
+  previewEntity: WGBondedHarnessDisplay
+  effects:
+  - !type:WGOwnsBondedSuitLoadoutEffect
+    factionRoles: [ JobTsfCivilian, JobPdvCivilian ]
+  equipment:
+    back: WGBondedHarness
+
+- type: loadout
+  id: WGLoadoutBondedHarnessVolta
+  price: 0
+  dummyEntity: WGBondedHarnessDisplayVolta
+  previewEntity: WGBondedHarnessDisplayVolta
+  effects:
+  - !type:WGOwnsBondedSuitLoadoutEffect
+    plate: WGPatternVolta
+  equipment:
+    back: WGBondedHarness
+
+- type: loadout
+  id: WGLoadoutBondedHarnessVaryag
+  price: 0
+  dummyEntity: WGBondedHarnessDisplayVaryag
+  previewEntity: WGBondedHarnessDisplayVaryag
+  effects:
+  - !type:WGOwnsBondedSuitLoadoutEffect
+    plate: WGPatternVaryag
+  equipment:
+    back: WGBondedHarness
+
+- type: loadout
+  id: WGLoadoutBondedHarnessZastavnik
+  price: 0
+  dummyEntity: WGBondedHarnessDisplayZastavnik
+  previewEntity: WGBondedHarnessDisplayZastavnik
+  effects:
+  - !type:WGOwnsBondedSuitLoadoutEffect
+    plate: WGPatternZastavnik
+  equipment:
+    back: WGBondedHarness
+
+- type: loadout
+  id: WGLoadoutBondedHarnessRogue
+  price: 0
+  dummyEntity: WGBondedHarnessDisplayRogue
+  previewEntity: WGBondedHarnessDisplayRogue
+  effects:
+  - !type:WGOwnsBondedSuitLoadoutEffect
+    plate: WGPatternRogue
+  equipment:
+    back: WGBondedHarness
+
+# In the mercenary back group, which the Underground and the factions' civilians share: hidden from those.
+- type: loadout
+  id: WGLoadoutBondedHarnessMercenary
+  price: 0
+  dummyEntity: WGBondedHarnessDisplayMercenary
+  previewEntity: WGBondedHarnessDisplayMercenary
+  hideEffects:
+  - !type:WGRoleWhitelistLoadoutEffect
+    roles: [ JobContractor, JobMercenary ]
+  effects:
+  - !type:WGOwnsBondedSuitLoadoutEffect
+    plate: WGPatternMercenary
+  equipment:
+    back: WGBondedHarness
+
+# The TSF's and PDV's plates again for their civilians, in the same shared group and hidden from everyone else.
+- type: loadout
+  id: WGLoadoutBondedHarnessVoltaCivilian
+  price: 0
+  dummyEntity: WGBondedHarnessDisplayVolta
+  previewEntity: WGBondedHarnessDisplayVolta
+  hideEffects:
+  - !type:WGRoleWhitelistLoadoutEffect
+    roles: [ JobTsfCivilian ]
+  effects:
+  - !type:WGOwnsBondedSuitLoadoutEffect
+    plate: WGPatternVolta
+  equipment:
+    back: WGBondedHarness
+
+- type: loadout
+  id: WGLoadoutBondedHarnessRogueCivilian
+  price: 0
+  dummyEntity: WGBondedHarnessDisplayRogue
+  previewEntity: WGBondedHarnessDisplayRogue
+  hideEffects:
+  - !type:WGRoleWhitelistLoadoutEffect
+    roles: [ JobPdvCivilian ]
+  effects:
+  - !type:WGOwnsBondedSuitLoadoutEffect
+    plate: WGPatternRogue
+  equipment:
+    back: WGBondedHarness
+
+- type: loadout
+  id: WGLoadoutBondedHarnessAsfField
+  price: 0
+  dummyEntity: WGBondedHarnessDisplayAsfField
+  previewEntity: WGBondedHarnessDisplayAsfField
+  effects:
+  - !type:WGOwnsBondedSuitLoadoutEffect
+    plate: WGPatternAsfField
+  equipment:
+    back: WGBondedHarness
+
+- type: loadout
+  id: WGLoadoutBondedHarnessAsfAegis
+  price: 0
+  dummyEntity: WGBondedHarnessDisplayAsfAegis
+  previewEntity: WGBondedHarnessDisplayAsfAegis
+  effects:
+  - !type:WGOwnsBondedSuitLoadoutEffect
+    plate: WGPatternAsfAegis
+  equipment:
+    back: WGBondedHarness
+
+# Sprite-only stand-ins the loadout window and the creator tab draw and name; never spawned in play.
+- type: entity
+  id: WGBondedHarnessDisplay
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: Sprite
+    sprite: _Goobstation/Clothing/Back/Modsuits/standard.rsi
+    state: control
+
+- type: entity
+  parent: WGBondedHarnessDisplay
+  id: WGBondedHarnessDisplayVolta
+  categories: [ HideSpawnMenu ]
+
+- type: entity
+  parent: WGBondedHarnessDisplay
+  id: WGBondedHarnessDisplayVaryag
+  categories: [ HideSpawnMenu ]
+
+- type: entity
+  parent: WGBondedHarnessDisplay
+  id: WGBondedHarnessDisplayZastavnik
+  categories: [ HideSpawnMenu ]
+
+- type: entity
+  parent: WGBondedHarnessDisplay
+  id: WGBondedHarnessDisplayRogue
+  categories: [ HideSpawnMenu ]
+
+- type: entity
+  parent: WGBondedHarnessDisplay
+  id: WGBondedHarnessDisplayMercenary
+  categories: [ HideSpawnMenu ]
+
+- type: entity
+  parent: WGBondedHarnessDisplay
+  id: WGBondedHarnessDisplayAsfField
+  categories: [ HideSpawnMenu ]
+
+- type: entity
+  parent: WGBondedHarnessDisplay
+  id: WGBondedHarnessDisplayAsfAegis
+  categories: [ HideSpawnMenu ]
+
+- type: entity
+  id: WGBondedPlateDisplay
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: Sprite
+    sprite: _Goobstation/Objects/Specific/Robotics/modsuit_parts.rsi
+    state: standard-plating
