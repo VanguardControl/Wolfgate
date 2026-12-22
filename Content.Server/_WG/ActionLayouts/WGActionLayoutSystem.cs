@@ -3,12 +3,11 @@ using System.Threading;
 using System.Threading.Tasks;
 using Content.Server._WG.Guidebook.Signals;
 using Content.Server.Database;
+using Content.Server.Maps;
 using Content.Shared._WG.ActionLayouts;
 using Content.Shared._WG.Prototypes;
 using Content.Shared.Actions;
-using Robust.Server.Player;
-using Robust.Shared.Enums;
-using Robust.Shared.Map.Events;
+using Robust.Shared.Asynchronous;
 using Robust.Shared.Network;
 using Robust.Shared.Player;
 using Robust.Shared.Prototypes;
@@ -17,7 +16,7 @@ using Robust.Shared.Timing;
 namespace Content.Server._WG.ActionLayouts;
 
 /// <summary>
-/// Keeps each connected player's saved action bar orders: loaded from the database while they connect, sent to their
+/// Keeps each connected player's saved action bar orders: loaded from the database when they join, sent to their
 /// client once, and written when their client sends a changed one. Bodies play no part here, so changing body can't
 /// mix up or lose an order.
 /// </summary>
@@ -25,9 +24,10 @@ public sealed partial class WGActionLayoutSystem : EntitySystem
 {
     [Dependency] private IComponentFactory _factory = default!;
     [Dependency] private IGameTiming _timing = default!;
-    [Dependency] private IPlayerManager _players = default!;
     [Dependency] private IPrototypeManager _proto = default!;
     [Dependency] private IServerDbManager _db = default!;
+    [Dependency] private ITaskManager _tasks = default!;
+    [Dependency] private MapMigrationSystem _migrations = default!;
     [Dependency] private UserDbDataManager _userDb = default!;
 
     /// <summary>The most saves taken from a player per <see cref="SaveWindow"/>; the rest are dropped.</summary>
@@ -35,8 +35,17 @@ public sealed partial class WGActionLayoutSystem : EntitySystem
 
     public static readonly TimeSpan SaveWindow = TimeSpan.FromSeconds(30);
 
+    /// <summary>How long a server shutting down waits for the writes still running.</summary>
+    private static readonly TimeSpan ShutdownWait = TimeSpan.FromSeconds(5);
+
     /// <summary>The orders of each connected player whose rows were read, by layout key.</summary>
     private readonly Dictionary<NetUserId, Dictionary<string, List<string>>> _layouts = new();
+
+    /// <summary>The keys of each connected player whose last write failed. They are written once more when the player leaves.</summary>
+    private readonly Dictionary<NetUserId, HashSet<string>> _unsaved = new();
+
+    /// <summary>The writes still running.</summary>
+    private readonly List<Task> _writes = new();
 
     private readonly WGGuideRateLimiter _limit = new(SavesPerWindow, SaveWindow);
 
@@ -44,14 +53,13 @@ public sealed partial class WGActionLayoutSystem : EntitySystem
     private HashSet<string>? _keys;
 
     /// <summary>Entity prototypes renamed in the map migration files, read when first needed.</summary>
-    private IReadOnlyDictionary<string, string>? _renamed;
+    private Dictionary<string, string>? _renamed;
 
     public override void Initialize()
     {
         base.Initialize();
         SubscribeNetworkEvent<WGActionLayoutSaveEvent>(OnSave);
         SubscribeLocalEvent<PrototypesReloadedEventArgs>(OnPrototypesReloaded);
-        _players.PlayerStatusChanged += OnStatusChanged;
         _userDb.AddOnLoadPlayer(LoadPlayer);
         _userDb.AddOnPlayerDisconnect(OnDisconnect);
     }
@@ -59,7 +67,13 @@ public sealed partial class WGActionLayoutSystem : EntitySystem
     public override void Shutdown()
     {
         base.Shutdown();
-        _players.PlayerStatusChanged -= OnStatusChanged;
+        if (_writes.Count == 0)
+            return;
+
+        var writes = Task.WhenAll(_writes);
+        _tasks.BlockWaitOnTask(Task.WhenAny(writes, Task.Delay(ShutdownWait)));
+        if (!writes.IsCompleted)
+            Log.Error($"{_writes.Count} action bar orders were still being saved at shutdown and may be lost.");
     }
 
     /// <summary>A player's saved order for a key, or null when they have none or their rows weren't read.</summary>
@@ -116,17 +130,17 @@ public sealed partial class WGActionLayoutSystem : EntitySystem
 
         if (order.Count == 0)
         {
-            if (layouts.Remove(key))
-                _ = WriteAsync(user, key, null);
+            if (layouts.Remove(key) || IsUnsaved(user, key))
+                Write(user, key, null);
 
             return true;
         }
 
-        if (layouts.TryGetValue(key, out var saved) && saved.SequenceEqual(order))
+        if (layouts.TryGetValue(key, out var saved) && saved.SequenceEqual(order) && !IsUnsaved(user, key))
             return true;
 
         layouts[key] = order;
-        _ = WriteAsync(user, key, WGActionLayoutStore.Serialize(order));
+        Write(user, key, order);
         return true;
     }
 
@@ -138,8 +152,14 @@ public sealed partial class WGActionLayoutSystem : EntitySystem
     /// <summary>Handles a save a player's client sent. False when it came too often or isn't one a client may send.</summary>
     public bool TakeSave(ICommonSession player, WGActionLayoutSaveEvent ev)
     {
-        if (!IsLoaded(player.UserId) || !_limit.TryTake(player.UserId, _timing.RealTime))
+        if (!IsLoaded(player.UserId))
             return false;
+
+        if (!_limit.TryTake(player.UserId, _timing.RealTime))
+        {
+            Log.Debug($"Dropped an action bar order for {ev.Key} from {player.Name}: over {SavesPerWindow} in {SaveWindow.TotalSeconds} seconds.");
+            return false;
+        }
 
         if (TrySave(player.UserId, ev.Key, ev.Actions))
             return true;
@@ -150,7 +170,7 @@ public sealed partial class WGActionLayoutSystem : EntitySystem
     }
 
     /// <summary>
-    /// Reads a player's rows while they connect. A failed read only leaves them without saved orders: throwing here
+    /// Reads a player's rows while they join and sends them the orders. A failed read only leaves them without saved orders: throwing here
     /// would disconnect them, and taking saves without having read the rows could overwrite good ones.
     /// </summary>
     private async Task LoadPlayer(ICommonSession player, CancellationToken cancel)
@@ -161,7 +181,7 @@ public sealed partial class WGActionLayoutSystem : EntitySystem
             var rows = await _db.GetActionLayoutsAsync(player.UserId.UserId, cancel);
             cancel.ThrowIfCancellationRequested();
             _layouts[player.UserId] = WGActionLayoutStore.Read(rows, WGLegacyPrototypeIds.ActionLayoutKeys,
-                _renamed ??= FindRenamed(), IsKey, IsAction, out unreadable);
+                _renamed ??= _migrations.WGGetRenames(), IsKey, IsAction, out unreadable);
         }
         catch (Exception e) when (e is not OperationCanceledException || !cancel.IsCancellationRequested)
         {
@@ -176,46 +196,76 @@ public sealed partial class WGActionLayoutSystem : EntitySystem
                         "they get the default order there.");
         }
 
-        Send(player);
+        // The game ticker starts this read when the player is in the game, so their client takes events by now.
+        var layouts = new Dictionary<string, List<string>>(_layouts[player.UserId]);
+        RaiseNetworkEvent(new WGActionLayoutStateEvent { Layouts = layouts }, player);
     }
 
-    /// <summary>Writes one order, or deletes it when <paramref name="data"/> is null. A failure is logged, not retried.</summary>
+    private bool IsUnsaved(NetUserId user, string key)
+    {
+        return _unsaved.TryGetValue(user, out var keys) && keys.Contains(key);
+    }
+
+    /// <summary>Starts writing one order, or deleting it when <paramref name="order"/> is null.</summary>
+    private void Write(NetUserId user, string key, List<string>? order)
+    {
+        _ = Track(WriteAsync(user, key, order == null ? null : WGActionLayoutStore.Serialize(order)));
+
+        async Task Track(Task write)
+        {
+            _writes.Add(write);
+            await write;
+            _writes.Remove(write);
+        }
+    }
+
+    /// <summary>Writes or deletes one order and notes whether that worked. Never throws.</summary>
     private async Task WriteAsync(NetUserId user, string key, string? data)
     {
         try
         {
             if (data != null)
-            {
                 await _db.SaveActionLayoutAsync(user.UserId, key, data);
-                return;
-            }
+            else
+                await _db.DeleteActionLayoutsAsync(user.UserId, NamesOf(key));
 
-            // Rows from before a rename go too, or the next load would bring one back.
-            var keys = WGLegacyPrototypeIds.ActionLayoutKeys.Where(k => k.Value == key).Select(k => k.Key).Append(key);
-            await _db.DeleteActionLayoutsAsync(user.UserId, keys.ToArray());
+            if (_unsaved.TryGetValue(user, out var keys))
+                keys.Remove(key);
         }
         catch (Exception e)
         {
             Log.Error($"Could not save the action bar order of {user} for {key}: {e}");
+            if (!_layouts.ContainsKey(user))
+                return;
+
+            if (!_unsaved.TryGetValue(user, out var keys))
+                _unsaved[user] = keys = new HashSet<string>();
+
+            keys.Add(key);
         }
     }
 
-    /// <summary>Sends a player their orders once both the rows are read and their client is in the game, whichever is last.</summary>
-    private void Send(ICommonSession player)
+    /// <summary>A key and its old names. A reset deletes the rows of all of them, or the next load would bring one back.</summary>
+    private string[] NamesOf(string key)
     {
-        if (player.Status == SessionStatus.InGame && _layouts.TryGetValue(player.UserId, out var layouts))
-            RaiseNetworkEvent(new WGActionLayoutStateEvent { Layouts = new Dictionary<string, List<string>>(layouts) }, player);
-    }
-
-    private void OnStatusChanged(object? sender, SessionStatusEventArgs args)
-    {
-        if (args.NewStatus == SessionStatus.InGame)
-            Send(args.Session);
+        var renamed = WGLegacyPrototypeIds.ActionLayoutKeys;
+        return renamed.Keys
+            .Where(old => WGActionLayoutStore.Current(old, renamed, IsKey).Id == key)
+            .Append(key)
+            .Distinct()
+            .ToArray();
     }
 
     private void OnDisconnect(ICommonSession player)
     {
-        _layouts.Remove(player.UserId);
+        if (_layouts.Remove(player.UserId, out var layouts) && _unsaved.Remove(player.UserId, out var unsaved))
+        {
+            foreach (var key in unsaved)
+            {
+                Write(player.UserId, key, layouts.GetValueOrDefault(key));
+            }
+        }
+
         // Only windows that have ended are forgotten, so reconnecting doesn't refill the allowance.
         _limit.Prune(_timing.RealTime);
     }
@@ -244,13 +294,5 @@ public sealed partial class WGActionLayoutSystem : EntitySystem
         }
 
         return keys;
-    }
-
-    /// <summary>The renames loading a map would apply.</summary>
-    private Dictionary<string, string> FindRenamed()
-    {
-        var ev = new BeforeEntityReadEvent();
-        RaiseLocalEvent(ev);
-        return ev.RenamedPrototypes;
     }
 }
