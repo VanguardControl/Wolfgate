@@ -111,6 +111,7 @@ dark.
 - [`Content.Server/_WG/Shuttles/NavMapSystem.Wolfgate.cs`](NavMapSystem.Wolfgate.cs)
 - [`Content.Server/_WG/Shuttles/RadioSystem.ShipName.cs`](RadioSystem.ShipName.cs)
 - [`Content.Server/_WG/Shuttles/ShipSteeringSystem.NoPath.cs`](ShipSteeringSystem.NoPath.cs)
+- [`Content.Server/_WG/Shuttles/ShipSteeringSystem.Standoff.cs`](ShipSteeringSystem.Standoff.cs)
 - [`Content.Server/_WG/Shuttles/ShuttleConsoleAutopilotSystem.NoPath.cs`](ShuttleConsoleAutopilotSystem.NoPath.cs)
 - [`Content.Server/_WG/Shuttles/ShuttleConsoleSystem.FtlDrive.cs`](ShuttleConsoleSystem.FtlDrive.cs)
 - [`Content.Server/_WG/Shuttles/ShuttleSystem.FtlMass.cs`](ShuttleSystem.FtlMass.cs)
@@ -167,6 +168,7 @@ dark.
 
 - [`Content.IntegrationTests/Tests/_WG/Shuttles/AutopilotDoneFlagTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Shuttles/AutopilotDoneFlagTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Shuttles/AutopilotNoPathTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Shuttles/AutopilotNoPathTest.cs)
+- [`Content.IntegrationTests/Tests/_WG/Shuttles/AutopilotStandoffTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Shuttles/AutopilotStandoffTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Shuttles/CollisionWarningTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Shuttles/CollisionWarningTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Shuttles/DockedShipIffTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Shuttles/DockedShipIffTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Shuttles/FTLDockedGroupArrivalTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Shuttles/FTLDockedGroupArrivalTest.cs)
@@ -252,6 +254,8 @@ dark.
   - the done flag is per ship, not on the shared operator
   - every ship shares this operator, so its flag let one ship's stop silence another's arrival
 - [`Content.Server/_Mono/NPC/HTN/ShipSteeringSystem.cs`](../../_Mono/NPC/HTN/ShipSteeringSystem.cs)
+  - a helm sent to a point on another ship stops beside it instead of ramming it
+  - keep off the hull aimed at
   - a helm's autopilot that can't get past what's in its way brakes and switches off; NPC pilots fly on
   - a helm's autopilot doesn't dodge what is docked to its own ship
 - [`Content.Server/Radio/EntitySystems/RadioSystem.cs`](../../Radio/EntitySystems/RadioSystem.cs): shortband calls from a player ship carry its name
