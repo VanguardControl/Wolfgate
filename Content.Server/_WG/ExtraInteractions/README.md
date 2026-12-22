@@ -13,6 +13,12 @@ Hand an item to someone without dropping it first.
 - `WGItemOfferSystem` (shared, predicted) holds the logic; `WGItemOfferIconSystem` and `WGItemOfferOverlay` on the
   client draw the copy and turn clicks on it into a `WGTakeOfferedItemEvent`.
 
+## Friendly pats
+
+Clicking someone with an empty hand follows the part picked on the damage doll: the head gives a head pat, and the
+chest of someone you are pulling gives a hug. Every other part, everything below the waist included, keeps the
+species' ordinary line. `AimedPat` in `InteractionPopupSystem.AimedPat.cs` picks the lines.
+
 ## Showing an item
 
 Point at an item you carry, in a hand, inventory or storage slot, to show it off: a thought bubble with the item
