@@ -78,11 +78,7 @@ public sealed class FeedbackEntryRow : BoxContainer
             form.Visible = true;
             reason.GrabKeyboardFocus();
         };
-        confirm.OnConfirmed += _ =>
-        {
-            confirm.Disabled = true;
-            withdraw(reason.Text.Trim());
-        };
+        confirm.OnConfirmed += _ => withdraw(reason.Text.Trim());
 
         AddChild(open);
         AddChild(form);

@@ -50,6 +50,12 @@ public sealed partial class ShipScenarioTest
                 var asf = system.GetVessels(WGCrewFaction.ASF).Select(ship => ship.Id).ToList();
                 Assert.That(asf, Is.SupersetOf(new[] { "WGAsfGleaner", "WGAsfGuardian", "WGAsfSurveyor" }));
                 Assert.That(asf.All(ship => ship.StartsWith("WGAsf")), Is.True, "Only the Federation's own hulls.");
+                Assert.That(asf, Does.Not.Contain("WGAsfLodestar"), "A ship earned by research was for sale.");
+
+                Assert.That(system.IsVesselAvailable("Akasono", WGCrewFaction.MMC, "MMCEmployee"), Is.True);
+                Assert.That(system.IsVesselAvailable("Kite", WGCrewFaction.MMC, "MMCEmployee"), Is.False, "A security ship opened for an employee.");
+                Assert.That(system.IsVesselAvailable("Kite", WGCrewFaction.MMC, "MMCSecurity"), Is.True);
+                Assert.That(system.IsVesselAvailable("Yukikaze", WGCrewFaction.MMC, "MMCSecurity"), Is.False, "A ship earned by research was for sale.");
 
                 var contractor = Groups(WGCrewFaction.Contractors, "TsfCivilian");
                 Assert.That(contractor, Does.Contain(ShipyardConsoleUiKey.Shipyard));
