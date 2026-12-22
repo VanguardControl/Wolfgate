@@ -5373,6 +5373,7 @@ WGAsfClothingModsuitAegis: WGModsuitPlatingAsfAegis
 WGAsfClothingModsuitAegisPowerCell: WGModsuitPlatingAsfAegis
 WGAsfClothingModsuitField: WGModsuitPlatingAsfField
 WGAsfClothingModsuitFieldPowerCell: WGModsuitPlatingAsfField
+# WOLFGATE END
 
 # WOLFGATE(BioAugments) START: rename the bioaugment fuel containers to stem cell serum
 WGBiomassBeaker: WGStemCellSerumBeaker

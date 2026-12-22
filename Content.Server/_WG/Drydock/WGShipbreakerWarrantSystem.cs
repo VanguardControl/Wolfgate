@@ -16,7 +16,8 @@ namespace Content.Server._WG.Drydock;
 
 /// <summary>
 /// Warrants on shipbreakers: posted on the bounty board's warrant list, raised by each further break, and paid to the
-/// players who hurt the wanted in person once they die, or stay collapsed a while if they are a Protean. Withdrawn unpaid if the wanted's body is gone first.
+/// players who hurt the wanted in person once they die, or stay collapsed a while if they are a Protean. Withdrawn
+/// unpaid if the wanted's body is gone first.
 /// </summary>
 public sealed partial class WGShipbreakerWarrantSystem : EntitySystem
 {
