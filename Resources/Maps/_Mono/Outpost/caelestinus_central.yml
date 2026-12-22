@@ -5,7 +5,7 @@ meta:
   forkId: ""
   forkVersion: ""
   time: 12/02/2026 07:22:13
-  entityCount: 11275
+  entityCount: 11277
 maps:
 - 2838
 grids:
@@ -76438,6 +76438,20 @@ entities:
     - type: Transform
       parent: 1
       pos: 8.5872555,21.629293
+- proto: WGLobsterMemorialPlaque
+  entities:
+  - uid: 11277
+    components:
+    - type: Transform
+      parent: 1
+      pos: -23.5,37.5
+- proto: WGLobsterMemorialPlushie
+  entities:
+  - uid: 11276
+    components:
+    - type: Transform
+      parent: 1
+      pos: -23.5,36.4
 - proto: WGMeridianClothingAccessoryDogtag
   entities:
   - uid: 10945
