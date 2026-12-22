@@ -80,6 +80,7 @@ public sealed partial class WGProteanFormsSystem : EntitySystem
     [Dependency] private WGNanomassSystem _nanomass = default!;
     [Dependency] private WGProteanCollapseSystem _collapse = default!;
     [Dependency] private WGProteanHarnessSystem _harness = default!;
+    [Dependency] private WGProteanLookSystem _look = default!;
     [Dependency] private WGProteanSoundSystem _sounds = default!;
 
     private static readonly EntProtoId GatherAction = "ActionWGProteanGather";
@@ -330,6 +331,8 @@ public sealed partial class WGProteanFormsSystem : EntitySystem
         form.Body = ent;
         form.Pooled = pooled;
         CarryInto(ent, (shape, form));
+        if (pooled)
+            _look.Paint(shape, ent);
         if (!pooled)
             DropAnimalNeeds(shape);
 

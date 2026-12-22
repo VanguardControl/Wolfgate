@@ -8,6 +8,13 @@ namespace Content.Shared._WG.Proteans;
 [RegisterComponent]
 public sealed partial class WGProteanTraceComponent : Component
 {
+    /// <summary>What the traces alert calls it. One without a name isn't listed there.</summary>
+    [DataField]
+    public LocId? Name;
+
+    [DataField]
+    public LocId? Description;
+
     /// <summary>Multiplies upkeep.</summary>
     [DataField]
     public float Upkeep = 1f;

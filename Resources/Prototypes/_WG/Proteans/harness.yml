@@ -66,8 +66,8 @@
   categories: [ HideSpawnMenu ]
   components:
   - type: Sprite
-    sprite: _WG/Xenobiology/Specific/Xenobiology/extract.rsi
-    state: core
+    sprite: _WG/Proteans/goo.rsi
+    state: blob
   - type: Clothing
     quickEquip: false
     slots:
@@ -87,7 +87,7 @@
   components:
   - type: InstantAction
     icon:
-      sprite: _Goobstation/Objects/Specific/Robotics/modsuit_parts.rsi
-      state: standard-plating
+      sprite: _WG/Proteans/actions.rsi
+      state: shift
     itemIconStyle: NoItem
     event: !type:WGProteanShiftPlateActionEvent

@@ -273,6 +273,14 @@ public sealed partial class WGProteanSystem : EntitySystem
         args.Dead = true;
     }
 
+    /// <summary>How large a Protean of this mass is drawn: smaller below 60, down to 88% at 5, and swollen above 90, up to 104%.</summary>
+    public static float SizeAt(float mass)
+    {
+        return mass < 60f
+            ? MathHelper.Lerp(0.88f, 1f, Math.Clamp((mass - 5f) / 55f, 0f, 1f))
+            : MathHelper.Lerp(1f, 1.04f, Math.Clamp((mass - 90f) / 10f, 0f, 1f));
+    }
+
     /// <summary>The client refreshes its predicted speed when the server's <see cref="WGNanomassComponent.Thin"/> arrives.</summary>
     private void OnNanomassState(Entity<WGNanomassComponent> ent, ref AfterAutoHandleStateEvent args)
     {

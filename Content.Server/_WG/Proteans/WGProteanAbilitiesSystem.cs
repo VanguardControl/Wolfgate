@@ -72,6 +72,7 @@ public sealed class WGProteanAbilitiesSystem : EntitySystem
     [Dependency] private SharedTransformSystem _transform = default!;
     [Dependency] private WGNanomassSystem _nanomass = default!;
     [Dependency] private WGProteanHarnessSystem _harness = default!;
+    [Dependency] private WGProteanLookSystem _look = default!;
     [Dependency] private WGProteanReachSystem _reach = default!;
     [Dependency] private SharedInteractionSystem _interaction = default!;
     [Dependency] private SharedItemSystem _item = default!;
@@ -655,6 +656,7 @@ public sealed class WGProteanAbilitiesSystem : EntitySystem
         args.Handled = true;
         var cell = SpawnAttachedTo(abilities.Cell, Transform(host).Coordinates);
         EnsureComp<WGProteanCellComponent>(cell).Host = host;
+        _look.Paint(cell, ent);
         _faction.IgnoreEntity(cell, host);
         _faction.IgnoreEntity(cell, ent.Owner);
         _faction.AggroEntity(cell, target);
@@ -703,6 +705,7 @@ public sealed class WGProteanAbilitiesSystem : EntitySystem
         fetch.Protean = ent;
         fetch.Item = item;
         fetch.Mass = share;
+        _look.Paint(blob, ent);
         _container.EnsureContainer<ContainerSlot>(blob, WGProteanFetchComponent.Container);
         _npc.SetBlackboard(blob, NPCBlackboard.FollowTarget, Transform(item).Coordinates);
         _sounds.Play(host, WGProteanSound.Fetch);

@@ -47,6 +47,7 @@ public sealed class WGProteanPetSystem : EntitySystem
     [Dependency] private SharedPopupSystem _popup = default!;
     [Dependency] private SharedTransformSystem _transform = default!;
     [Dependency] private WGNanomassSystem _nanomass = default!;
+    [Dependency] private WGProteanLookSystem _look = default!;
     [Dependency] private WGProteanSoundSystem _sounds = default!;
     [Dependency] private WGProteanWornSystem _worn = default!;
 
@@ -225,8 +226,8 @@ public sealed class WGProteanPetSystem : EntitySystem
         pet.Slurry = nanomass.SlurryPrototype;
         pet.Following = anchor;
         pet.NextUpkeep = _timing.CurTime + ent.Comp.UpkeepInterval;
-        pet.Accent = CompOrNull<WGProteanComponent>(ent)?.Accent ?? WGProteanComponent.DefaultAccent;
         Dirty(uid, pet);
+        _look.Paint(uid, ent);
         ent.Comp.Pet = uid;
         ShowActions(ent);
 

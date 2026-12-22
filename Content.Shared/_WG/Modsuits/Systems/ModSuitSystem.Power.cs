@@ -328,8 +328,8 @@ public sealed partial class ModSuitSystem
         if (_timing.ApplyingState || ent.Comp.Wearer is not { } wearer)
             return;
 
-        // A suit that runs on a body has no core, only the battery the server copies over.
-        if (ent.Comp.State == ModSuitState.Inactive || (GetCore(ent) == null && !ent.Comp.HasBattery))
+        // A suit that runs on a living body has no charge of its own to show.
+        if (ent.Comp.State == ModSuitState.Inactive || ent.Comp.BodyPower != null || (GetCore(ent) == null && !ent.Comp.HasBattery))
         {
             _alerts.ClearAlert(wearer, ent.Comp.PowerAlert);
             return;

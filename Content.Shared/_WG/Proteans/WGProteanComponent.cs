@@ -14,9 +14,21 @@ public sealed partial class WGProteanComponent : Component
     /// <summary>Accent of a Protean whose player hasn't picked one.</summary>
     public static readonly Color DefaultAccent = Color.FromHex("#5AD1FF");
 
-    /// <summary>The player's accent colour: the seed's glow, and the seams of plates on a host.</summary>
+    /// <summary>The player's accent colour: the seed's light, and the seams of its plates.</summary>
     [DataField, AutoNetworkedField]
     public Color Accent = DefaultAccent;
+
+    /// <summary>How its metal looks, on the body and on everything split off it.</summary>
+    [DataField, AutoNetworkedField]
+    public WGProteanBody Look;
+
+    /// <summary>The seed's light is in the arm of the active hand until then.</summary>
+    [DataField, AutoNetworkedField, AutoPausedField]
+    public TimeSpan ReachUntil;
+
+    /// <summary>How long the light stays in an arm after its hand is used.</summary>
+    [DataField]
+    public TimeSpan ReachTime = TimeSpan.FromSeconds(1);
 
     /// <summary>What the Protean looks like as a puddle.</summary>
     [DataField, AutoNetworkedField]

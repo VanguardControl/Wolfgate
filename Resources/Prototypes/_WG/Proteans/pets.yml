@@ -1,5 +1,5 @@
-# A Protean's sludge pet (WGProteanPetSystem). The sprite is Smile's baby slime, tinted grey, so Smile's head
-# displacement fits a hat on it; borrowed until the Protean sprite pass.
+# A Protean's sludge pet (WGProteanPetSystem). The sprite is Smile's baby slime in grey, so Smile's head displacement
+# fits a hat on it.
 
 - type: entity
   id: ActionWGProteanPetSplit
@@ -7,8 +7,8 @@
   components:
   - type: InstantAction
     icon:
-      sprite: Mobs/Aliens/slimes.rsi
-      state: rainbow_baby_slime
+      sprite: _WG/Proteans/actions.rsi
+      state: bud
     itemIconStyle: NoItem
     checkCanInteract: false
     useDelay: 10
@@ -20,8 +20,8 @@
   components:
   - type: InstantAction
     icon:
-      sprite: Mobs/Aliens/slimes.rsi
-      state: rainbow_slime_extract
+      sprite: _WG/Proteans/actions.rsi
+      state: bud
     itemIconStyle: NoItem
     checkCanInteract: false
     event: !type:WGProteanPetRecallActionEvent
@@ -32,8 +32,8 @@
   components:
   - type: InstantAction
     icon:
-      sprite: Interface/Actions/actions_borg.rsi
-      state: state-laws
+      sprite: _WG/Proteans/actions.rsi
+      state: focus
     itemIconStyle: NoItem
     checkCanInteract: false
     useDelay: 2
@@ -45,8 +45,8 @@
   components:
   - type: InstantAction
     icon:
-      sprite: Mobs/Aliens/slimes.rsi
-      state: green_adult_slime
+      sprite: _WG/Proteans/actions.rsi
+      state: return
     itemIconStyle: NoItem
     checkCanInteract: false
     event: !type:WGProteanPetReturnActionEvent
@@ -58,8 +58,8 @@
   components:
   - type: InstantAction
     icon:
-      sprite: Objects/Devices/voice.rsi
-      state: voice
+      sprite: _WG/Proteans/actions.rsi
+      state: speak
     itemIconStyle: NoItem
     checkCanInteract: false
     event: !type:WGProteanPetSpeechActionEvent
@@ -73,7 +73,7 @@
   - wg-protean-pet-hum-3
   - wg-protean-pet-hum-4
 
-# A lump of the Protean that follows it about, tinted in its accent colour. It has one clumsy hand, for a player focused
+# A lump of the Protean that follows it about, in its body colour with its accent in the light. It has one clumsy hand, for a player focused
 # on it, and wears a hat. Fragile: a gun going off in its hand nearly destroys it.
 - type: entity
   parent: [ BaseMob, StripableInventoryBase ]
@@ -82,11 +82,14 @@
   components:
   - type: Sprite
     drawdepth: SmallMobs
-    sprite: Mobs/Aliens/slimes.rsi
+    sprite: _WG/Proteans/goo.rsi
     layers:
-    - map: [ "enum.WGProteanPetLayers.Body" ]
-      state: rainbow_baby_slime
+    - map: [ "enum.WGProteanPartLayers.Body" ]
+      state: bud
+      color: "#b8c4d0"
     - map: [ "head" ]
+  - type: WGProteanPart
+    light: 15.5, 21.5
   - type: Fixtures
     fixtures:
       fix1:

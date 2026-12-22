@@ -61,15 +61,11 @@ public sealed partial class WGProteanPetsComponent : Component
 }
 
 /// <summary>On a Protean's sludge pet.</summary>
-[RegisterComponent, NetworkedComponent, AutoGenerateComponentState(true)]
+[RegisterComponent, NetworkedComponent, AutoGenerateComponentState]
 public sealed partial class WGProteanPetComponent : Component
 {
     [DataField, AutoNetworkedField]
     public EntityUid Protean;
-
-    /// <summary>The Protean's accent colour, which tints the pet.</summary>
-    [DataField, AutoNetworkedField]
-    public Color Accent = Color.White;
 
     /// <summary>The accent everything it says comes out in while it hums.</summary>
     [DataField]
@@ -103,12 +99,6 @@ public sealed partial class WGProteanPetComponent : Component
 
     [DataField]
     public EntityUid? SpeechActionEntity;
-}
-
-/// <summary>The sprite layer of a sludge pet that takes its Protean's accent.</summary>
-public enum WGProteanPetLayers : byte
-{
-    Body,
 }
 
 /// <summary>

@@ -1,16 +1,45 @@
-# Slime sprites, markings and voice to start; the goo look comes in its own PR.
+# The slime's body parts and markings under a shader of its own (WGProteanVisualsSystem), and no eyes.
 - type: species
   id: WGProtean
   name: species-name-protean
   roundStart: true
   prototype: MobWGProtean
-  sprites: MobSlimeSprites
+  sprites: MobWGProteanSprites
   defaultSkinTone: "#b8b8b8"
   markingLimits: MobSlimeMarkingLimits
   dollPrototype: MobWGProteanDummy
   skinColoration: AnyColour
   biotype: Synthetic
   biotypeLocked: true
+
+# MobSlimeSprites without the eyes.
+- type: speciesBaseSprites
+  id: MobWGProteanSprites
+  sprites:
+    Head: MobSlimeHead
+    Hair: MobHumanoidAnyMarking
+    FacialHair: MobHumanoidAnyMarking
+    Snout: MobHumanoidAnyMarking
+    HeadSide: MobHumanoidAnyMarking
+    HeadTop: MobHumanoidAnyMarking
+    Tail: MobHumanoidAnyMarking
+    TailBehind: MobHumanoidAnyMarking
+    TailOversuit: MobHumanoidAnyMarking
+    Chest: MobSlimeTorso
+    UndergarmentTop: MobHumanoidAnyMarking
+    UndergarmentBottom: MobHumanoidAnyMarking
+    UndergarmentSocks: MobHumanoidAnyMarking
+    Genital: MobHumanoidAnyMarking
+    Penis: MobHumanoidAnyMarking
+    Breasts: MobHumanoidAnyMarking
+    LArm: MobSlimeLArm
+    RArm: MobSlimeRArm
+    LHand: MobSlimeLHand
+    RHand: MobSlimeRHand
+    LLeg: MobSlimeLLeg
+    RLeg: MobSlimeRLeg
+    LFoot: MobSlimeLFoot
+    RFoot: MobSlimeRFoot
 
 - type: speechVerb
   id: WGProtean

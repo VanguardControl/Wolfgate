@@ -28,6 +28,13 @@ public sealed partial class WGNanomassComponent : Component
     [DataField, AutoNetworkedField]
     public bool Pooled;
 
+    /// <summary>Mass in steps of <see cref="GirthStep"/>, networked so everyone sees a hungry Protean shrink.</summary>
+    [DataField, AutoNetworkedField]
+    public byte Girth = 15;
+
+    /// <summary>Mass in one step of <see cref="Girth"/>.</summary>
+    public const float GirthStep = 5f;
+
     /// <summary>Mass spent per second while gathered. 0.05 empties a full body in about 33 minutes.</summary>
     [DataField]
     public float Upkeep = 0.05f;
@@ -181,6 +188,18 @@ public sealed partial class WGNanomassComponent : Component
     /// <summary>Shown in place of <see cref="MassAlert"/> while thin.</summary>
     [DataField]
     public ProtoId<AlertPrototype> ThinAlert = "WGProteanMassLow";
+
+    /// <summary>The same figure on whoever wears the Protean, whose suit shows no power of its own.</summary>
+    [DataField]
+    public ProtoId<AlertPrototype> SuitAlert = "WGProteanSuitMass";
+
+    /// <summary>Who is shown <see cref="SuitAlert"/> now.</summary>
+    [ViewVariables]
+    public EntityUid? SuitGaugeOn;
+
+    /// <summary>Shown while any trace that has a name runs; its description lists them.</summary>
+    [DataField]
+    public ProtoId<AlertPrototype> TraceAlert = "WGProteanTraces";
 
     /// <summary>When the Protean was last hurt; healing waits <see cref="HealDelay"/> after it.</summary>
     [DataField(customTypeSerializer: typeof(TimeOffsetSerializer)), AutoPausedField]

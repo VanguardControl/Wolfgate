@@ -6,6 +6,8 @@
   name: puddle
   description: A loose, gooey shape on the floor.
   components:
+  - type: WGProteanPart
+    light: 15.5, 16.5
   - type: InputMover
   - type: MobMover
   - type: Physics
@@ -55,10 +57,11 @@
   components:
   - type: Sprite
     drawdepth: SmallMobs
-    sprite: Mobs/Aliens/slimes.rsi
+    sprite: _WG/Proteans/goo.rsi
     scale: 0.75, 0.75
     layers:
-    - state: blue_adult_slime
+    - map: [ "enum.WGProteanPartLayers.Body" ]
+      state: puddle
       color: "#b8c4d0"
 
 - type: entity
@@ -68,10 +71,11 @@
   components:
   - type: Sprite
     drawdepth: SmallMobs
-    sprite: Fluids/puddle.rsi
+    sprite: _WG/Proteans/spill.rsi
     layers:
-    - state: splat0
-      color: "#9aa2acd0"
+    - map: [ "enum.WGProteanPartLayers.Body" ]
+      state: spill
+      color: "#b8c4d0"
 
 # None of these transfer damage themselves: polymorph scales it by what kills, and WGProteanFormsSystem by what collapses.
 - type: polymorph
@@ -238,8 +242,8 @@
   components:
   - type: InstantAction
     icon:
-      sprite: Fluids/puddle.rsi
-      state: splat0
+      sprite: _WG/Proteans/actions.rsi
+      state: puddle
     itemIconStyle: NoItem
     event: !type:WGProteanPuddleActionEvent
 
@@ -249,8 +253,8 @@
   components:
   - type: InstantAction
     icon:
-      sprite: _WG/Xenobiology/Specific/Xenobiology/extract.rsi
-      state: core
+      sprite: _WG/Proteans/actions.rsi
+      state: return
     itemIconStyle: NoItem
     checkCanInteract: false
     event: !type:WGProteanGatherActionEvent
@@ -261,8 +265,8 @@
   components:
   - type: EntityTargetAction
     icon:
-      sprite: Fluids/puddle.rsi
-      state: splat0
+      sprite: _WG/Proteans/actions.rsi
+      state: seep
     itemIconStyle: NoItem
     range: 1.5
     whitelist:
@@ -276,8 +280,8 @@
   components:
   - type: EntityTargetAction
     icon:
-      sprite: Objects/Devices/chameleon_projector.rsi
-      state: icon
+      sprite: _WG/Proteans/actions.rsi
+      state: copy
     itemIconStyle: NoItem
     range: 3
     event: !type:WGProteanMimicObjectActionEvent
@@ -288,7 +292,7 @@
   components:
   - type: InstantAction
     icon:
-      sprite: Mobs/Animals/mouse.rsi
-      state: icon-0
+      sprite: _WG/Proteans/actions.rsi
+      state: animal
     itemIconStyle: NoItem
     event: !type:WGProteanMimicAnimalActionEvent

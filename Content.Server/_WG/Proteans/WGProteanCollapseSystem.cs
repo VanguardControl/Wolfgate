@@ -274,6 +274,7 @@ public sealed partial class WGProteanCollapseSystem : EntitySystem
         _actions.AddAction(ent, ref ent.Comp.LurchAction, seed.Comp.LurchAction);
         Dirty(ent);
 
+        _look.Paint(seed, ent);
         if (TryComp(ent, out WGProteanComponent? protean))
             _lights.SetColor(seed, protean.Accent);
         _lights.SetEnabled(seed, true);

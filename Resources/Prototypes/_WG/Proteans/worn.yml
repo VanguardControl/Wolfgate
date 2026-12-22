@@ -10,7 +10,9 @@
   categories: [ HideSpawnMenu ]
   components:
   - type: InstantAction
-    icon: _Mono/Interface/Action/borer_eject.png
+    icon:
+      sprite: _WG/Proteans/actions.rsi
+      state: leave
     itemIconStyle: NoItem
     checkCanInteract: false
     event: !type:WGProteanLeaveActionEvent
@@ -21,8 +23,8 @@
   components:
   - type: InstantAction
     icon:
-      sprite: _WG/Xenobiology/Specific/Xenobiology/extract.rsi
-      state: core
+      sprite: _WG/Proteans/actions.rsi
+      state: take-back
     itemIconStyle: NoItem
     checkCanInteract: false
     event: !type:WGProteanBindActionEvent
@@ -33,8 +35,8 @@
   components:
   - type: InstantAction
     icon:
-      sprite: _Goobstation/Clothing/Back/Modsuits/standard.rsi
-      state: control
+      sprite: _WG/Proteans/actions.rsi
+      state: suit
     itemIconStyle: NoItem
     checkCanInteract: false
     event: !type:WGProteanSuitActionEvent
@@ -45,8 +47,8 @@
   components:
   - type: InstantAction
     icon:
-      sprite: Interface/Actions/actions_borg.rsi
-      state: no-action
+      sprite: _WG/Proteans/actions.rsi
+      state: hurry
     itemIconStyle: NoItem
     checkCanInteract: false
     event: !type:WGProteanAssistActionEvent
@@ -58,8 +60,8 @@
   components:
   - type: InstantAction
     icon:
-      sprite: Objects/Specific/Medical/medical.rsi
-      state: brutepack
+      sprite: _WG/Proteans/actions.rsi
+      state: tend
     itemIconStyle: NoItem
     useDelay: 1
     checkCanInteract: false
@@ -72,8 +74,8 @@
   components:
   - type: InstantAction
     icon:
-      sprite: Objects/Tools/wrench.rsi
-      state: icon
+      sprite: _WG/Proteans/actions.rsi
+      state: shift
     itemIconStyle: NoItem
     useDelay: 1
     checkCanInteract: false

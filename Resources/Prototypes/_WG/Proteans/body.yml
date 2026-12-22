@@ -143,8 +143,17 @@
   parent: BaseItem
   components:
   - type: Sprite
-    sprite: _WG/Xenobiology/Specific/Xenobiology/extract.rsi
-    state: core
+    sprite: _WG/Proteans/seed.rsi
+    layers:
+    - map: [ "enum.WGProteanPartLayers.Body" ]
+      state: seed
+      color: "#b8c4d0"
+    - map: [ "enum.WGProteanPartLayers.Light" ]
+      state: light
+      color: "#5ad1ff"
+      shader: unshaded
+  - type: WGProteanPart
+    treated: false
   - type: Item
     size: Tiny
   - type: Organ

@@ -39,8 +39,8 @@
   - type: Sprite
     drawdepth: Puddles
     layers:
-    - sprite: Fluids/puddle.rsi
-      state: splat0
+    - sprite: _WG/Proteans/spill.rsi
+      state: spill
       color: "#9aa2acd0"
   - type: Physics
     bodyType: Static
@@ -77,36 +77,36 @@
   parent: WGStatusEffectProteanTraceBase
   id: WGStatusEffectProteanLimber
   components:
-  - type: StatusEffectAlert
-    alert: WGProteanTraceLimber
   - type: WGProteanTrace
+    name: wg-protean-trace-glass-name
+    description: wg-protean-trace-glass-desc
     shift: 0.5
 
 - type: entity
   parent: WGStatusEffectProteanTraceBase
   id: WGStatusEffectProteanHardened
   components:
-  - type: StatusEffectAlert
-    alert: WGProteanTraceHardened
   - type: WGProteanTrace
+    name: wg-protean-trace-plasteel-name
+    description: wg-protean-trace-plasteel-desc
     damage: 0.8
 
 - type: entity
   parent: WGStatusEffectProteanTraceBase
   id: WGStatusEffectProteanConductive
   components:
-  - type: StatusEffectAlert
-    alert: WGProteanTraceConductive
   - type: WGProteanTrace
+    name: wg-protean-trace-conductive-name
+    description: wg-protean-trace-conductive-desc
     modules: 0.6
 
 - type: entity
   parent: WGStatusEffectProteanTraceBase
   id: WGStatusEffectProteanSurging
   components:
-  - type: StatusEffectAlert
-    alert: WGProteanTraceSurging
   - type: WGProteanTrace
+    name: wg-protean-trace-plasma-name
+    description: wg-protean-trace-plasma-desc
     heal: 3
     heat: 1.5
 
@@ -114,9 +114,9 @@
   parent: WGStatusEffectProteanTraceBase
   id: WGStatusEffectProteanSustaining
   components:
-  - type: StatusEffectAlert
-    alert: WGProteanTraceSustaining
   - type: WGProteanTrace
+    name: wg-protean-trace-uranium-name
+    description: wg-protean-trace-uranium-desc
     upkeep: 0.5
     glow: "#8cff8c"
     glowRadius: 1.5
@@ -124,28 +124,28 @@
 - type: alert
   id: WGProteanMass
   icons:
-  - sprite: /Textures/Interface/Alerts/battery.rsi
-    state: battery0
-  - sprite: /Textures/Interface/Alerts/battery.rsi
-    state: battery1
-  - sprite: /Textures/Interface/Alerts/battery.rsi
-    state: battery2
-  - sprite: /Textures/Interface/Alerts/battery.rsi
-    state: battery3
-  - sprite: /Textures/Interface/Alerts/battery.rsi
-    state: battery4
-  - sprite: /Textures/Interface/Alerts/battery.rsi
-    state: battery5
-  - sprite: /Textures/Interface/Alerts/battery.rsi
-    state: battery6
-  - sprite: /Textures/Interface/Alerts/battery.rsi
-    state: battery7
-  - sprite: /Textures/Interface/Alerts/battery.rsi
-    state: battery8
-  - sprite: /Textures/Interface/Alerts/battery.rsi
-    state: battery9
-  - sprite: /Textures/Interface/Alerts/battery.rsi
-    state: battery10
+  - sprite: /Textures/_WG/Proteans/alerts.rsi
+    state: mass0
+  - sprite: /Textures/_WG/Proteans/alerts.rsi
+    state: mass1
+  - sprite: /Textures/_WG/Proteans/alerts.rsi
+    state: mass2
+  - sprite: /Textures/_WG/Proteans/alerts.rsi
+    state: mass3
+  - sprite: /Textures/_WG/Proteans/alerts.rsi
+    state: mass4
+  - sprite: /Textures/_WG/Proteans/alerts.rsi
+    state: mass5
+  - sprite: /Textures/_WG/Proteans/alerts.rsi
+    state: mass6
+  - sprite: /Textures/_WG/Proteans/alerts.rsi
+    state: mass7
+  - sprite: /Textures/_WG/Proteans/alerts.rsi
+    state: mass8
+  - sprite: /Textures/_WG/Proteans/alerts.rsi
+    state: mass9
+  - sprite: /Textures/_WG/Proteans/alerts.rsi
+    state: mass10
   name: wg-protean-mass-alert-name
   description: wg-protean-mass-alert-desc
   minSeverity: 0
@@ -154,47 +154,47 @@
 - type: alert
   id: WGProteanMassLow
   icons:
-  - sprite: /Textures/Interface/Alerts/battery.rsi
-    state: battery-none
+  - sprite: /Textures/_WG/Proteans/alerts.rsi
+    state: mass-low
   name: wg-protean-mass-low-name
   description: wg-protean-mass-low-desc
 
+# The same figure for whoever wears a Protean, bonded or not, in place of the suit's power gauge.
 - type: alert
-  id: WGProteanTraceLimber
+  id: WGProteanSuitMass
   icons:
-  - sprite: /Textures/Objects/Materials/Sheets/glass.rsi
-    state: glass
-  name: wg-protean-trace-glass-name
-  description: wg-protean-trace-glass-desc
+  - sprite: /Textures/_WG/Proteans/alerts.rsi
+    state: mass0
+  - sprite: /Textures/_WG/Proteans/alerts.rsi
+    state: mass1
+  - sprite: /Textures/_WG/Proteans/alerts.rsi
+    state: mass2
+  - sprite: /Textures/_WG/Proteans/alerts.rsi
+    state: mass3
+  - sprite: /Textures/_WG/Proteans/alerts.rsi
+    state: mass4
+  - sprite: /Textures/_WG/Proteans/alerts.rsi
+    state: mass5
+  - sprite: /Textures/_WG/Proteans/alerts.rsi
+    state: mass6
+  - sprite: /Textures/_WG/Proteans/alerts.rsi
+    state: mass7
+  - sprite: /Textures/_WG/Proteans/alerts.rsi
+    state: mass8
+  - sprite: /Textures/_WG/Proteans/alerts.rsi
+    state: mass9
+  - sprite: /Textures/_WG/Proteans/alerts.rsi
+    state: mass10
+  name: wg-protean-suit-mass-alert-name
+  description: wg-protean-suit-mass-alert-desc
+  minSeverity: 0
+  maxSeverity: 10
 
+# Every trace at once; its description lists the ones that are running (AlertControl.Proteans.cs).
 - type: alert
-  id: WGProteanTraceHardened
+  id: WGProteanTraces
   icons:
-  - sprite: /Textures/Objects/Materials/Sheets/metal.rsi
-    state: plasteel
-  name: wg-protean-trace-plasteel-name
-  description: wg-protean-trace-plasteel-desc
-
-- type: alert
-  id: WGProteanTraceConductive
-  icons:
-  - sprite: /Textures/Objects/Materials/ingots.rsi
-    state: silver
-  name: wg-protean-trace-conductive-name
-  description: wg-protean-trace-conductive-desc
-
-- type: alert
-  id: WGProteanTraceSurging
-  icons:
-  - sprite: /Textures/Objects/Materials/Sheets/other.rsi
-    state: plasma
-  name: wg-protean-trace-plasma-name
-  description: wg-protean-trace-plasma-desc
-
-- type: alert
-  id: WGProteanTraceSustaining
-  icons:
-  - sprite: /Textures/Objects/Materials/Sheets/other.rsi
-    state: uranium
-  name: wg-protean-trace-uranium-name
-  description: wg-protean-trace-uranium-desc
+  - sprite: /Textures/_WG/Proteans/alerts.rsi
+    state: traces
+  name: wg-protean-traces-alert-name
+  description: wg-protean-traces-alert-desc

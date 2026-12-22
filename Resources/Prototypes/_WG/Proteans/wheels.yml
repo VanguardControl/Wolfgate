@@ -5,8 +5,8 @@
   components:
   - type: InstantAction
     icon:
-      sprite: Interface/Actions/actions_borg.rsi
-      state: select-type
+      sprite: _WG/Proteans/actions.rsi
+      state: plate-shot
     itemIconStyle: NoItem
     checkCanInteract: false
     event: !type:WGProteanWheelActionEvent
@@ -19,8 +19,8 @@
   components:
   - type: InstantAction
     icon:
-      sprite: Objects/Tools/wrench.rsi
-      state: icon
+      sprite: _WG/Proteans/actions.rsi
+      state: suit
     itemIconStyle: NoItem
     checkCanInteract: false
     event: !type:WGProteanWheelActionEvent
@@ -32,8 +32,8 @@
   components:
   - type: InstantAction
     icon:
-      sprite: Objects/Specific/Medical/medical.rsi
-      state: medicated-suture
+      sprite: _WG/Proteans/actions.rsi
+      state: tend
     itemIconStyle: NoItem
     checkCanInteract: false
     event: !type:WGProteanWheelActionEvent

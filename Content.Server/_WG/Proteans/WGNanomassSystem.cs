@@ -98,6 +98,7 @@ public sealed partial class WGNanomassSystem : EntitySystem
         SubscribeLocalEvent<PrototypesReloadedEventArgs>(OnPrototypesReloaded);
 
         SubscribeLocalEvent<WGNanomassComponent, MapInitEvent>(OnMapInit);
+        SubscribeLocalEvent<WGNanomassComponent, ComponentShutdown>(OnShutdown);
         SubscribeLocalEvent<WGNanomassComponent, DamageChangedEvent>(OnDamageChanged);
         SubscribeLocalEvent<WGNanomassComponent, DamageModifyEvent>(OnDamageModify);
         SubscribeLocalEvent<WGNanomassComponent, EmpPulseEvent>(OnEmp);
@@ -132,6 +133,13 @@ public sealed partial class WGNanomassSystem : EntitySystem
     {
         ent.Comp.NextUpdate = _timing.CurTime + ent.Comp.UpdateInterval;
         Refresh(ent);
+    }
+
+    /// <summary>Whoever wore it has no figure left to show.</summary>
+    private void OnShutdown(Entity<WGNanomassComponent> ent, ref ComponentShutdown args)
+    {
+        if (ent.Comp.SuitGaugeOn is { } on && !TerminatingOrDeleted(on))
+            _alerts.ClearAlert(on, ent.Comp.SuitAlert);
     }
 
     public override void Update(float frameTime)
@@ -319,6 +327,13 @@ public sealed partial class WGNanomassSystem : EntitySystem
         var mass = seed.Comp.CurrentCharge;
         var thin = mass < ent.Comp.ThinThreshold;
         LocId? fell = null;
+        var girth = (byte) Math.Clamp(MathF.Round(mass / WGNanomassComponent.GirthStep), 0f, byte.MaxValue);
+        if (girth != ent.Comp.Girth)
+        {
+            ent.Comp.Girth = girth;
+            Dirty(ent);
+        }
+
         if (thin != ent.Comp.Thin)
         {
             ent.Comp.Thin = thin;
@@ -354,6 +369,8 @@ public sealed partial class WGNanomassSystem : EntitySystem
         if (!Resolve(ent, ref ent.Comp, false) || GetSeed(ent) is not { } seed)
             return;
 
+        ShowSuitGauge((ent, ent.Comp), seed.Comp);
+
         // A seed shows its own alert: these would call it slow and plated.
         if (HasComp<WGProteanDormantComponent>(ent))
         {
@@ -370,6 +387,34 @@ public sealed partial class WGNanomassSystem : EntitySystem
             ShowGaugeOn(seat, ent.Comp, seed.Comp);
     }
 
+    /// <summary>
+    /// Shows the figure on whoever wears the Protean: their suit runs on it and shows no power. A Protean carrying another,
+    /// and a host it is driving, have a figure already.
+    /// </summary>
+    private void ShowSuitGauge(Entity<WGNanomassComponent> ent, BatteryComponent battery)
+    {
+        EntityUid? on = !HasComp<WGProteanDormantComponent>(ent)
+                        && _harness.GetHarness(ent) is { } harness
+                        && harness.Comp2.Wearer is { } wearer
+                        && !HasComp<WGNanomassComponent>(wearer)
+                        && !_controlled.IsDriven(wearer)
+            ? wearer
+            : null;
+
+        if (ent.Comp.SuitGaugeOn is { } old && old != on && !TerminatingOrDeleted(old))
+            _alerts.ClearAlert(old, ent.Comp.SuitAlert);
+
+        ent.Comp.SuitGaugeOn = on;
+        if (on is { } shown)
+            _alerts.ShowAlert(shown, ent.Comp.SuitAlert, Level(battery));
+    }
+
+    /// <summary>How full the figure is, from 0 to 10.</summary>
+    private static short Level(BatteryComponent battery)
+    {
+        return (short) Math.Clamp(MathF.Round(battery.CurrentCharge / Math.Max(battery.MaxCharge, 1f) * 10f), 0f, 10f);
+    }
+
     private void ShowGaugeOn(EntityUid body, WGNanomassComponent comp, BatteryComponent battery)
     {
         if (comp.Thin)
@@ -380,8 +425,7 @@ public sealed partial class WGNanomassSystem : EntitySystem
         }
 
         _alerts.ClearAlert(body, comp.ThinAlert);
-        var max = Math.Max(battery.MaxCharge, 1f);
-        _alerts.ShowAlert(body, comp.MassAlert, (short) Math.Clamp(MathF.Round(battery.CurrentCharge / max * 10f), 0f, 10f));
+        _alerts.ShowAlert(body, comp.MassAlert, Level(battery));
     }
 
     /// <summary>Takes a Protean's gauge off a body its player has left, and gives a Protean host its own back.</summary>
@@ -858,6 +902,9 @@ public sealed partial class WGNanomassSystem : EntitySystem
     private void OnTraceApplied(Entity<WGProteanTraceComponent> ent, ref StatusEffectAppliedEvent args)
     {
         _speed.RefreshMovementSpeedModifiers(args.Target);
+        if (ent.Comp.Name != null && TryComp(args.Target, out WGNanomassComponent? nanomass))
+            _alerts.ShowAlert(args.Target, nanomass.TraceAlert);
+
         if (ent.Comp.Glow is not { } color || HasComp<PointLightComponent>(args.Target))
             return;
 
@@ -871,6 +918,11 @@ public sealed partial class WGNanomassSystem : EntitySystem
     private void OnTraceRemoved(Entity<WGProteanTraceComponent> ent, ref StatusEffectRemovedEvent args)
     {
         _speed.RefreshMovementSpeedModifiers(args.Target);
+        if (ent.Comp.Name != null
+            && TryComp(args.Target, out WGNanomassComponent? nanomass)
+            && !_status.EnumerateStatusEffects<WGProteanTraceComponent>(args.Target).Any(t => t.Owner != ent.Owner && t.Comp2.Name != null))
+            _alerts.ClearAlert(args.Target, nanomass.TraceAlert);
+
         if (ent.Comp.Glow == null || !RemComp<WGProteanGlowComponent>(args.Target))
             return;
 

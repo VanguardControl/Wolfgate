@@ -4,7 +4,9 @@
   categories: [ HideSpawnMenu ]
   components:
   - type: InstantAction
-    icon: _Mono/Interface/Action/borer_control.png
+    icon:
+      sprite: _WG/Proteans/actions.rsi
+      state: control
     itemIconStyle: NoItem
     checkCanInteract: false
     useDelay: 5
@@ -15,7 +17,9 @@
   categories: [ HideSpawnMenu ]
   components:
   - type: InstantAction
-    icon: _Mono/Interface/Action/borer_eject.png
+    icon:
+      sprite: _WG/Proteans/actions.rsi
+      state: return
     itemIconStyle: NoItem
     checkCanInteract: false
     checkConsciousness: false
@@ -26,7 +30,9 @@
   categories: [ HideSpawnMenu ]
   components:
   - type: InstantAction
-    icon: _Mono/Interface/Action/borer_control.png
+    icon:
+      sprite: _WG/Proteans/actions.rsi
+      state: offer
     itemIconStyle: NoItem
     checkCanInteract: false
     useDelay: 5
@@ -37,7 +43,9 @@
   categories: [ HideSpawnMenu ]
   components:
   - type: InstantAction
-    icon: _Mono/Interface/Action/borer_eject.png
+    icon:
+      sprite: _WG/Proteans/actions.rsi
+      state: take-back
     itemIconStyle: NoItem
     checkCanInteract: false
     checkConsciousness: false

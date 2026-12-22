@@ -5,8 +5,8 @@
   components:
   - type: WorldTargetAction
     icon:
-      sprite: _WG/Xenobiology/Specific/Xenobiology/extract.rsi
-      state: core
+      sprite: _WG/Proteans/actions.rsi
+      state: lurch
     itemIconStyle: NoItem
     useDelay: 5
     checkCanAccess: false
@@ -27,8 +27,8 @@
 - type: alert
   id: WGProteanFresh
   icons:
-  - sprite: /Textures/_WG/Xenobiology/Specific/Xenobiology/extract.rsi
-    state: core
+  - sprite: /Textures/_WG/Proteans/alerts.rsi
+    state: fresh
   name: wg-protean-fresh-name
   description: wg-protean-fresh-desc
 
@@ -36,28 +36,28 @@
 - type: alert
   id: WGProteanSeed
   icons:
-  - sprite: /Textures/Interface/Alerts/battery.rsi
-    state: battery0
-  - sprite: /Textures/Interface/Alerts/battery.rsi
-    state: battery1
-  - sprite: /Textures/Interface/Alerts/battery.rsi
-    state: battery2
-  - sprite: /Textures/Interface/Alerts/battery.rsi
-    state: battery3
-  - sprite: /Textures/Interface/Alerts/battery.rsi
-    state: battery4
-  - sprite: /Textures/Interface/Alerts/battery.rsi
-    state: battery5
-  - sprite: /Textures/Interface/Alerts/battery.rsi
-    state: battery6
-  - sprite: /Textures/Interface/Alerts/battery.rsi
-    state: battery7
-  - sprite: /Textures/Interface/Alerts/battery.rsi
-    state: battery8
-  - sprite: /Textures/Interface/Alerts/battery.rsi
-    state: battery9
-  - sprite: /Textures/Interface/Alerts/battery.rsi
-    state: battery10
+  - sprite: /Textures/_WG/Proteans/alerts.rsi
+    state: seed0
+  - sprite: /Textures/_WG/Proteans/alerts.rsi
+    state: seed1
+  - sprite: /Textures/_WG/Proteans/alerts.rsi
+    state: seed2
+  - sprite: /Textures/_WG/Proteans/alerts.rsi
+    state: seed3
+  - sprite: /Textures/_WG/Proteans/alerts.rsi
+    state: seed4
+  - sprite: /Textures/_WG/Proteans/alerts.rsi
+    state: seed5
+  - sprite: /Textures/_WG/Proteans/alerts.rsi
+    state: seed6
+  - sprite: /Textures/_WG/Proteans/alerts.rsi
+    state: seed7
+  - sprite: /Textures/_WG/Proteans/alerts.rsi
+    state: seed8
+  - sprite: /Textures/_WG/Proteans/alerts.rsi
+    state: seed9
+  - sprite: /Textures/_WG/Proteans/alerts.rsi
+    state: seed10
   name: wg-protean-seed-alert-name
   description: wg-protean-seed-alert-desc
   minSeverity: 0
