@@ -161,8 +161,8 @@ public partial class ChatBox
     /// <summary>Whether the selected tab has the message's radio channel and its speaker isn't muted.</summary>
     private bool WgShows(ChatMessage msg)
     {
-        // Messages can come before the box first enters the tree and has its tabs.
-        return _wgTabBar == null || _wgTabs.Shows(msg);
+        // The client builds every screen at startup, and a chat box on one not in use must not mark messages read.
+        return IsInsideTree && (_wgTabBar == null || _wgTabs.Shows(msg));
     }
 
     /// <summary>
