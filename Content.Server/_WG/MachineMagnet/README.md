@@ -1,7 +1,7 @@
 # MachineMagnet
 
 A switchable magnet for a powered machine (`WGMachineMagnet`), working like the material silo's: right-click or alt-click
-the machine to switch it, examine the machine to see whether it is on. Once a second it offers the machine up to 15 items
+the machine to switch it, examine the machine to see whether it is on. Once a second the machine takes up to 15 items
 lying within range; held items, items in containers and items in flight are never offered. It starts off and does nothing
 without power.
 
