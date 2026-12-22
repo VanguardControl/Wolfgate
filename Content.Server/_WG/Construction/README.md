@@ -20,6 +20,9 @@ The APC recipe and the RCD refuse a tile that already has an APC or APC frame fa
 stacked on one wall face. `WGApcFaceSystem` finds them by the `WGApc` tag; the recipe asks it through the
 `WGApcFaceFree` condition and the RCD through `RCDSystem.ApcFace.cs`, both when a build starts and when it finishes.
 
+Alt-clicking a rapid piping device switches the pipe layer it builds on (`WGPipeLayerSwitch`, `RCDSystem.PipeLayer.cs`).
+The layer is set before a pipe anchors, so pipes on different layers of a tile don't block each other.
+
 Examining a flatpack names and describes what it builds (#350), from a partial of `SharedFlatpackSystem`.
 `WGFlatpackResaleSystem` sells a flatpack bought from a vending machine, a trader or a bulk cargo order (one carrying
 Mono's `VendingMachinePurchaseComponent`) for 80% of what was paid (`wg.flatpack.resale_share`; #416), so reselling

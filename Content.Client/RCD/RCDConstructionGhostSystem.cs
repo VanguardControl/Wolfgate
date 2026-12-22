@@ -58,7 +58,8 @@ public sealed partial class RCDConstructionGhostSystem : EntitySystem
         // If the placer has not changed, exit
         _rcdSystem.UpdateCachedPrototype(heldEntity.Value, rcd);
 
-        if (heldEntity == placerEntity && rcd.CachedPrototype.Prototype == placerProto)
+        var wgPrototype = _rcdSystem.WgPlacedPrototype(heldEntity.Value, rcd); // WOLFGATE(Construction): the pipe on the RPD's layer
+        if (heldEntity == placerEntity && wgPrototype == placerProto) // WOLFGATE(Construction)
             return;
 
         // Create a new placer
@@ -66,7 +67,7 @@ public sealed partial class RCDConstructionGhostSystem : EntitySystem
         {
             MobUid = heldEntity.Value,
             PlacementOption = _placementMode,
-            EntityType = rcd.CachedPrototype.Prototype,
+            EntityType = wgPrototype, // WOLFGATE(Construction)
             Range = (int) Math.Ceiling(SharedInteractionSystem.InteractionRange),
             IsTile = (rcd.CachedPrototype.Mode == RcdMode.ConstructTile),
             UseEditorContext = false,
