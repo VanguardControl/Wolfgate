@@ -36,13 +36,12 @@ public sealed class WGEvidenceConsoleTest
 
             crate = em.SpawnAttachedTo("WGTradeGoodContraband", coords);
             Assert.That(evidence.HandIn(console, judge), Is.EqualTo(7500), "15 credits at the exchange is 7,500 thalers here.");
-        });
-
-        await pair.RunTicksSync(2);
-
-        await server.WaitAssertion(() =>
-        {
             Assert.That(em.EntityExists(crate), Is.False, "The crate stayed out of evidence.");
+
+            // The same tick, from the same judge and from another.
+            var other = em.SpawnAttachedTo("MobHuman", coords);
+            Assert.That(evidence.HandIn(console, judge), Is.Zero, "A crate was paid for twice in one tick.");
+            Assert.That(evidence.HandIn(console, other), Is.Zero, "Two judges were paid for one crate.");
             Assert.That(em.EntityExists(gun), Is.True);
             foreach (var id in console.Comp.Crates)
                 Assert.That(server.ProtoMan.HasIndex<EntityPrototype>(id), id);

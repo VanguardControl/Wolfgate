@@ -31,8 +31,6 @@ public sealed partial class WGDrydockSystem
     {
         if (ent.Comp.ShipName is { } ship)
             args.PushMarkup(Loc.GetString("drydock-voucher-examine-ship", ("ship", ship)));
-        if (ent.Comp.Value is { } value)
-            args.PushMarkup(Loc.GetString("wg-drydock-credit-examine", ("value", value.ToString("N0"))));
     }
 
     /// <summary>
@@ -132,13 +130,13 @@ public sealed partial class WGDrydockSystem
         }
     }
 
-    /// <summary>Whether an unused voucher for a whole repair is bound to a ship.</summary>
+    /// <summary>Whether an unused voucher is bound to a ship.</summary>
     public bool HasVoucher(EntityUid ship)
     {
         var query = EntityQueryEnumerator<WGDrydockRepairVoucherComponent>();
         while (query.MoveNext(out var uid, out var comp))
         {
-            if (comp.Ship == ship && comp.Value == null && !TerminatingOrDeleted(uid))
+            if (comp.Ship == ship && !TerminatingOrDeleted(uid))
                 return true;
         }
 
@@ -170,18 +168,12 @@ public sealed partial class WGDrydockSystem
         return null;
     }
 
-    /// <summary>
-    /// Starts a repair paid by the actor's voucher for this ship, which is used up, or by their repair credit. Null if the
-    /// actor has neither; false if the credit falls short and they can't pay the rest.
-    /// </summary>
-    private bool? TryStartVoucherRepair(EntityUid console, WGDrydockConsoleComponent comp, EntityUid ship, EntityUid actor,
+    /// <summary>Starts a repair paid by the actor's voucher for this ship, which is used up; false if the actor has none.</summary>
+    private bool TryStartVoucherRepair(EntityUid console, WGDrydockConsoleComponent comp, EntityUid ship, EntityUid actor,
         List<WGDrydockWorkItem> items)
     {
         if (FindRepairVoucher(actor, ship) is not { } voucher)
-            return null;
-
-        if (Comp<WGDrydockRepairVoucherComponent>(voucher).Value != null)
-            return TryStartCreditRepair(console, comp, ship, actor, items);
+            return false;
 
         var returned = Comp<WGDrydockRepairVoucherComponent>(voucher).Returned?.Id ?? MetaData(voucher).EntityPrototype?.ID;
         QueueDel(voucher);
@@ -195,18 +187,11 @@ public sealed partial class WGDrydockSystem
     /// </summary>
     private void ReturnVoucher(WGDrydockJobComponent job)
     {
-        if (string.IsNullOrEmpty(job.Voucher) && job.Credit <= 0 || job.Done - job.Skipped > 0
+        if (job.Voucher is not { Length: > 0 } voucher || job.Done - job.Skipped > 0
             || job.Payer is not { } payer || TerminatingOrDeleted(payer))
             return;
 
-        if (job.Credit > 0)
-        {
-            if (!TerminatingOrDeleted(job.Ship))
-                GiveCredit(payer, job.Ship, job.Credit);
-            return;
-        }
-
-        var item = SpawnAttachedTo(job.Voucher, Transform(payer).Coordinates);
+        var item = SpawnAttachedTo(voucher, Transform(payer).Coordinates);
         if (!TerminatingOrDeleted(job.Ship))
             Bind(item, job.Ship);
         _hands.PickupOrDrop(payer, item);

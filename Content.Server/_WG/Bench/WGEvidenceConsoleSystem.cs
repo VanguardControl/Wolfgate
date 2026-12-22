@@ -59,7 +59,7 @@ public sealed partial class WGEvidenceConsoleSystem : EntitySystem
         foreach (var item in _lookup.GetEntitiesInRange(ent.Owner, ent.Comp.Range, LookupFlags.Dynamic | LookupFlags.Sundries))
         {
             var narcotic = _tags.HasTag(item, WGNarcoticGoodsSystem.Tag);
-            if (evidence.Contains(item) || Transform(item).Anchored
+            if (evidence.Contains(item) || EntityManager.IsQueuedForDeletion(item) || Transform(item).Anchored
                 || !narcotic && (MetaData(item).EntityPrototype?.ID is not { } id || !ent.Comp.Crates.Contains(id))
                 || !TryComp<ContrabandComponent>(item, out var contraband) || !contraband.TurnInValues.TryGetValue(ent.Comp.Rate, out var value)
                 || HoldsMob(item))
@@ -108,8 +108,9 @@ public sealed partial class WGEvidenceConsoleSystem : EntitySystem
 
         _adminLog.Add(LogType.Action, LogImpact.Medium,
             $"{ToPrettyString(judge):player} handed in evidence at {ToPrettyString(ent)} for {pay}: {string.Join(", ", evidence.Select(item => ToPrettyString(item).ToString()))}");
+        // Gone before anything is paid, so a second hand-in the same tick finds nothing.
         foreach (var item in evidence)
-            QueueDel(item);
+            Del(item);
 
         foreach (var stack in _stacks.SpawnMultiple(Cash, pay, Transform(judge).Coordinates))
             _hands.PickupOrDrop(judge, stack);
