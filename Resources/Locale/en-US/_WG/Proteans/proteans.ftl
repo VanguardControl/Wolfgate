@@ -510,6 +510,7 @@ wg-protean-bonded-examine-loosening = [color=orange]Someone is working the clamp
 
 ## Buying a bonded suit
 wg-bonded-suit-tab = Bonded suit
+wg-bank-ledger-note-bonded-suit = Bonded suit
 wg-bonded-suit-title = Bonded harness
 wg-bonded-suit-intro = A bonded harness is a modsuit that contains a stapled protean's seed. This is what maintains your modsuit. You pay for it once here, and bring it in from your job's back-slot in loadout. You must feed it material through the harness while you wear it, or it will starve. Taking it or a plate off here pays back { $percent }% of its price.
 wg-bonded-suit-protean = Proteans grow their own harness, you can't keep one of your own kind.
