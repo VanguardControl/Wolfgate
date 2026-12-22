@@ -23,9 +23,6 @@ full state goes to the viewers alone (`WGMarketPrivateStateEvent`, kept by the c
 naming a hidden market go only to those with market access (`WGTradeMarketSystem.Announce`), and a low sale's "best now"
 hint never names one.
 A chute offered something it doesn't buy says so instead of only buzzing.
-Half of the materials sold at a faction station's pallets (`factionSiloShare`; a station a contractor with `companies` calls
-home) go into its material silo instead of its market (`WGFactionStockSystem`). That stock can be built with but not
-ejected, and what is made from it sells for nothing (`WGMatterSystem`), or a member could sell the same sheets twice.
 `stations.yml` adds the chutes and vendors Monolith's maps lack: chutes at MMC Hokkaido and Anvilhold Drydock, and
 vendors at TSFMC Halcyon, Zvezda and MMC Hokkaido that sell what their station's chute doesn't buy.
 
@@ -197,7 +194,6 @@ bag is, at the same price (#33, #962).
 - [`Content.Server/_WG/TradeGoods/MarketSystem.Materials.cs`](MarketSystem.Materials.cs)
 - [`Content.Server/_WG/TradeGoods/Systems/WGChainRadiationExamineSystem.cs`](Systems/WGChainRadiationExamineSystem.cs)
 - [`Content.Server/_WG/TradeGoods/Systems/WGCrateMaterialStorageSystem.cs`](Systems/WGCrateMaterialStorageSystem.cs)
-- [`Content.Server/_WG/TradeGoods/Systems/WGFactionStockSystem.cs`](Systems/WGFactionStockSystem.cs)
 - [`Content.Server/_WG/TradeGoods/Systems/WGMarketCartridgeSystem.cs`](Systems/WGMarketCartridgeSystem.cs)
 - [`Content.Server/_WG/TradeGoods/Systems/WGTradeContrabandSystem.cs`](Systems/WGTradeContrabandSystem.cs)
 - [`Content.Server/_WG/TradeGoods/Systems/WGTradeContrabandSystem.Drop.cs`](Systems/WGTradeContrabandSystem.Drop.cs)

@@ -181,12 +181,6 @@ public sealed partial class WGContractSystem
             .SelectMany(c => c.Companies).Distinct().ToList();
     }
 
-    /// <summary>The material silo of a station that is home to a faction, or null for any other station.</summary>
-    public EntityUid? FactionSilo(EntityUid station)
-    {
-        return HousesFaction(station) ? SiloOf(station) : null;
-    }
-
     /// <summary>The station's material silo, if it has one.</summary>
     private EntityUid? SiloOf(EntityUid station)
     {

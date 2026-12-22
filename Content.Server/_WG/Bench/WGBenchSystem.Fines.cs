@@ -237,9 +237,15 @@ public sealed partial class WGBenchSystem
             && _bank.TryBankWithdraw(session, found.Prefs, found.Profile, amount, out _);
     }
 
-    /// <summary>Deposits untaxed into a player's bank, as <see cref="Take"/> withdraws.</summary>
+    /// <summary>Deposits untaxed into a player's bank, as <see cref="Take"/> withdraws, or hands an Ironman cash.</summary>
     private bool Give(ICommonSession session, int amount)
     {
+        if (session.AttachedEntity is { } ironman && HasComp<IronmanComponent>(ironman))
+        {
+            _hands.PickupOrDrop(ironman, _stacks.Spawn(amount, CashStack, Transform(ironman).Coordinates));
+            return true;
+        }
+
         if (session.AttachedEntity is { } body && HasComp<BankAccountComponent>(body))
             return _bank.TryBankDeposit(body, amount, tax: false);
 

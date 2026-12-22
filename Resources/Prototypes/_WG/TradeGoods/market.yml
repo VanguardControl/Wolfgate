@@ -105,8 +105,6 @@
   freightCrateStock: 25
   freightRestock: 0.5
   materialStockTarget: 10000
-  # Half of the materials sold at a faction station go into its silo, to build with but not to eject or sell on.
-  factionSiloShare: 0.5
   # Stations use up what they hold, so a glut clears and a station nobody supplies runs down.
   materialHalfLife: 10800
   materialGlut: 3

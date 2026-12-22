@@ -2,18 +2,14 @@ using Content.Server._WG.Remade.Monolith;
 using Content.Server.Cargo.Systems;
 using Content.Server.Lathe.Components;
 using Content.Server.Materials;
-using Content.Shared._WG.Drydock;
 using Content.Shared._WG.Remade;
-using Content.Shared._WG.ShipCommand;
 using Content.Shared.Construction;
-using Content.Shared.Construction.Components;
 using Content.Shared.Destructible;
 using Content.Shared.Examine;
 using Content.Shared.Lathe;
 using Content.Shared.Materials;
 using Content.Shared.Materials.OreSilo;
 using Content.Shared.Popups;
-using Content.Shared.Stacks;
 using Robust.Shared.Prototypes;
 using Robust.Shared.Timing;
 
@@ -21,16 +17,13 @@ namespace Content.Server._WG.Remade.Gifts;
 
 /// <summary>
 /// The Matter gift: slowly fills a material silo on the Scion's ship. Everything it makes is tracked as tainted: it can't be
-/// ejected as sheets while it sits in the silo, and whatever a lathe prints from it sells for nothing. The materials a
-/// faction's sale pallet passes on to its silo (<c>WGFactionStockSystem</c>) are tracked the same way: their seller was
-/// paid for them once already.
+/// ejected as sheets while it sits in the silo, and whatever a lathe prints from it sells for nothing.
 /// </summary>
 public sealed partial class WGMatterSystem : EntitySystem
 {
     [Dependency] private IGameTiming _timing = default!;
     [Dependency] private IPrototypeManager _proto = default!;
     [Dependency] private SharedMaterialStorageSystem _storage = default!;
-    [Dependency] private SharedOreSiloSystem _silos = default!;
     [Dependency] private SharedPopupSystem _popup = default!;
     [Dependency] private WGMonolithSystem _monolith = default!;
 
@@ -46,11 +39,6 @@ public sealed partial class WGMatterSystem : EntitySystem
         SubscribeLocalEvent<WGMatterEjectAttemptEvent>(OnEjectAttempt);
         SubscribeLocalEvent<LatheComponent, LatheStartPrintingEvent>(OnStartPrinting);
         SubscribeLocalEvent<WGMatterPrintComponent, WGLatheProducedEvent>(OnProduced);
-        SubscribeLocalEvent<WGMatterPrintComponent, WGLatheStoredEvent>(OnStored);
-        SubscribeLocalEvent<FlatpackCreatorComponent, WGFlatpackMadeEvent>(OnFlatpackMade);
-        SubscribeLocalEvent<WGNoResaleComponent, WGFlatpackUnpackedEvent>(OnNoResaleUnpacked);
-        SubscribeLocalEvent<WGNoResaleComponent, StackSplitEvent>(OnNoResaleSplit);
-        SubscribeLocalEvent<WGNoResaleComponent, WGStackMergeEvent>(OnNoResaleMerge);
         SubscribeLocalEvent<WGNoResaleComponent, PriceCalculationEvent>(OnNoResale);
         SubscribeLocalEvent<WGNoResaleComponent, ExaminedEvent>(OnNoResaleExamined);
     }
@@ -126,27 +114,6 @@ public sealed partial class WGMatterSystem : EntitySystem
 
             stock.Tainted[material.Id] = tainted + add;
         }
-    }
-
-    /// <summary>
-    /// Puts stock in a silo that can be built with but not ejected or sold on, with what players are told about it.
-    /// False if the silo won't take it.
-    /// </summary>
-    public bool TryAddTainted(EntityUid silo, string material, int amount, LocId noEject, LocId printExamine)
-    {
-        if (amount <= 0 || !_storage.TryChangeMaterialAmount(silo, material, amount))
-            return false;
-
-        if (!HasComp<WGMatterStockComponent>(silo))
-        {
-            var fresh = AddComp<WGMatterStockComponent>(silo);
-            fresh.NoEject = noEject;
-            fresh.PrintExamine = printExamine;
-        }
-
-        var stock = Comp<WGMatterStockComponent>(silo);
-        stock.Tainted[material] = stock.Tainted.GetValueOrDefault(material) + amount;
-        return true;
     }
 
     /// <summary>Tainted units of a material that are really in the silo.</summary>
@@ -231,7 +198,7 @@ public sealed partial class WGMatterSystem : EntitySystem
         if (args.Volume > clean)
         {
             args.Cancelled = true;
-            _popup.PopupEntity(Loc.GetString(Comp<WGMatterStockComponent>(found).NoEject), args.Storage, args.User);
+            _popup.PopupEntity(Loc.GetString("wg-matter-no-eject"), args.Storage, args.User);
             return;
         }
 
@@ -241,69 +208,24 @@ public sealed partial class WGMatterSystem : EntitySystem
 
     private void OnStartPrinting(Entity<LatheComponent> ent, ref LatheStartPrintingEvent args)
     {
-        if (ClaimPending(ent) is { } examine)
-            EnsureComp<WGMatterPrintComponent>(ent).Examine = examine;
+        var pending = 0;
+        if (TryComp<OreSiloClientComponent>(ent, out var client)
+            && client.Silo is { } silo
+            && TryComp<WGMatterStockComponent>(silo, out var stock))
+        {
+            pending = stock.Pending;
+            stock.Pending = 0;
+        }
+
+        if (pending > 0)
+            EnsureComp<WGMatterPrintComponent>(ent);
         else
             RemComp<WGMatterPrintComponent>(ent);
     }
 
-    /// <summary>
-    /// Settles what a machine has just drawn from its silo's tainted stock: what to say about the thing it makes, or null
-    /// if it drew none.
-    /// </summary>
-    private LocId? ClaimPending(EntityUid machine)
-    {
-        if (!TryComp<OreSiloClientComponent>(machine, out var client)
-            || client.Silo is not { } silo
-            || !TryComp<WGMatterStockComponent>(silo, out var stock)
-            || stock.Pending <= 0)
-            return null;
-
-        stock.Pending = 0;
-        return stock.PrintExamine;
-    }
-
     private void OnProduced(Entity<WGMatterPrintComponent> ent, ref WGLatheProducedEvent args)
     {
-        EnsureComp<WGNoResaleComponent>(args.Product).Examine = ent.Comp.Examine;
-    }
-
-    /// <summary>Sheets smelted or alloyed from tainted stock go back in the silo tainted, or smelting would clean it.</summary>
-    private void OnStored(Entity<WGMatterPrintComponent> ent, ref WGLatheStoredEvent args)
-    {
-        if (!TryComp<OreSiloClientComponent>(ent, out var client)
-            || client.Silo is not { } silo
-            || !TryComp<WGMatterStockComponent>(silo, out var stock)
-            || !_silos.CanTransmitMaterials(silo, ent))
-            return;
-
-        foreach (var (material, amount) in args.Materials)
-        {
-            stock.Tainted[material.Id] = stock.Tainted.GetValueOrDefault(material.Id) + amount;
-        }
-    }
-
-    private void OnFlatpackMade(Entity<FlatpackCreatorComponent> ent, ref WGFlatpackMadeEvent args)
-    {
-        if (ClaimPending(ent) is { } examine)
-            EnsureComp<WGNoResaleComponent>(args.Flatpack).Examine = examine;
-    }
-
-    private void OnNoResaleUnpacked(Entity<WGNoResaleComponent> ent, ref WGFlatpackUnpackedEvent args)
-    {
-        EnsureComp<WGNoResaleComponent>(args.Spawned).Examine = ent.Comp.Examine;
-    }
-
-    private void OnNoResaleSplit(Entity<WGNoResaleComponent> ent, ref StackSplitEvent args)
-    {
-        EnsureComp<WGNoResaleComponent>(args.NewId).Examine = ent.Comp.Examine;
-    }
-
-    /// <summary>A stack that takes in worthless units is worthless too, or topping up a good stack would launder them.</summary>
-    private void OnNoResaleMerge(Entity<WGNoResaleComponent> ent, ref WGStackMergeEvent args)
-    {
-        if (args.Moved > 0)
-            EnsureComp<WGNoResaleComponent>(args.Recipient).Examine = ent.Comp.Examine;
+        EnsureComp<WGNoResaleComponent>(args.Product);
     }
 
     private void OnNoResale(Entity<WGNoResaleComponent> ent, ref PriceCalculationEvent args)

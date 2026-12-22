@@ -374,8 +374,6 @@ sector, no mass penalty and short timings.
 - [`Content.Shared/_NF/Shipyard/BUI/ShipyardConsoleInterfaceState.cs`](../../../Content.Shared/_NF/Shipyard/BUI/ShipyardConsoleInterfaceState.cs): what a commanded ship's price rules make of a list price
 - [`Content.Shared/Emag/Systems/EmagSystem.cs`](../../../Content.Shared/Emag/Systems/EmagSystem.cs): a ship with staff-only wires refuses an emag from anyone below its staff.
 - [`Content.Shared/Shuttles/Systems/SharedShuttleSystem.cs`](../../../Content.Shared/Shuttles/Systems/SharedShuttleSystem.cs): an unrestricted grid jumps into no-jump zones
-- [`Content.Shared/Stacks/SharedStackSystem.cs`](../../../Content.Shared/Stacks/SharedStackSystem.cs)
-  - a bargain's discount moves with the items it covers
-  - as in TryMergeStacks, what a stack carries goes with its items
+- [`Content.Shared/Stacks/SharedStackSystem.cs`](../../../Content.Shared/Stacks/SharedStackSystem.cs): a bargain's discount moves with the items it covers
 
 <!-- WOLFGATE-GENERATED END -->

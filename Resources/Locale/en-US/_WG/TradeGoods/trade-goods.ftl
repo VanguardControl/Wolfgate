@@ -1,10 +1,6 @@
 wg-trade-chute-local-goods = This chute only takes goods shipped in from elsewhere.
 wg-trade-chute-not-bought = This chute doesn't buy that. Its manifest lists what it takes.
 wg-trade-refuse-shunned = The merchant won't buy from someone who hurt them.
-wg-trade-refuse-noresale = The chute rejects the crate. It was made from materials that can't be sold on.
-wg-trade-silo-share = {$count} units of what you sold went into the station's silo.
-wg-trade-silo-no-eject = The faction bought that. It stays in the silo for the lathes.
-wg-trade-silo-noresale = Made from materials a faction bought. No buyer will pay for it.
 wg-trade-refuse-unsealed = The fence only takes sealed freight off the haulers.
 wg-trade-refuse-drop = This chute won't take that crate. Vagrants can ask Mara at the Filthy Grail where the drop is.
 

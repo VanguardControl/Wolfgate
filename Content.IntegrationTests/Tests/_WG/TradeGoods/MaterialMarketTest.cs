@@ -5,9 +5,7 @@ using System.Linq;
 using System.Numerics;
 using Content.Server._NF.Market.Components;
 using Content.Server._NF.Market.Systems;
-using Content.Server._WG.CargoSales;
 using Content.Server._WG.Encounters;
-using Content.Server._WG.Remade.Gifts;
 using Content.Server._WG.TradeGoods.Components;
 using Content.Server._WG.TradeGoods.Systems;
 using Content.Server.Cargo.Systems;
@@ -96,65 +94,6 @@ public sealed class MaterialMarketTest
 
             Reprice(entMan, station);
             Assert.That(TradeTestWorld.Stock(entMan, station, Steel), Is.EqualTo(2000), "Repricing shouldn't touch the stock.");
-        });
-
-        await pair.CleanReturnAsync();
-    }
-
-    /// <summary>Half of what a faction station buys goes into its silo, where it can't be taken out to sell again, and off its market.</summary>
-    [Test]
-    public async Task AFactionStationKeepsHalfInItsSilo()
-    {
-        await using var pair = await PoolManager.GetServerClient(new PoolSettings { Dirty = true });
-        var server = pair.Server;
-        var map = await pair.CreateTestMap();
-        var entMan = server.EntMan;
-        var storage = entMan.System<SharedMaterialStorageSystem>();
-        var stacks = entMan.System<StackSystem>();
-        EntityUid station = default, grid = default, silo = default;
-
-        void Pallet()
-        {
-            var sold = Stacks(entMan, grid, Steel, 10);
-            Sell(entMan, grid, sold);
-            var sale = new WGPalletSaleEvent(sold, grid);
-            entMan.EventBus.RaiseEvent(EventSource.Local, ref sale);
-        }
-
-        await server.WaitAssertion(() =>
-        {
-            (station, grid) = Market(entMan, map);
-            silo = entMan.SpawnAttachedTo("MachineMaterialSilo", new EntityCoordinates(grid, 1.5f, 0.5f));
-            Pallet();
-            Assert.That(TradeTestWorld.Stock(entMan, station, Steel), Is.EqualTo(1000), "A station of no faction should keep a sale on its market.");
-            Assert.That(storage.GetMaterialAmount(silo, "Steel"), Is.Zero);
-
-            entMan.System<MetaDataSystem>().SetEntityName(station, server.ProtoMan.Index<GameMapPrototype>("Hokkaido").MapName);
-        });
-
-        // The contractors' homes are looked up again after a couple of seconds.
-        await pair.RunSeconds(3f);
-
-        await server.WaitAssertion(() =>
-        {
-            var before = TradeTestWorld.Stock(entMan, station, Steel);
-            Pallet();
-
-            Assert.That(TradeTestWorld.Stock(entMan, station, Steel), Is.EqualTo(before + 500), "Half of a sale should reach the market.");
-            Assert.That(storage.GetMaterialAmount(silo, "Steel"), Is.EqualTo(50000), "Half of a sale should reach the silo.");
-
-            var eject = new WGMatterEjectAttemptEvent(silo, silo, "Steel", 100);
-            entMan.EventBus.RaiseEvent(EventSource.Local, ref eject);
-            Assert.That(eject.Cancelled, Is.True, "Sheets the station paid for came back out to be sold again.");
-
-            // Splitting an unsellable stack or topping up a good one doesn't make it sellable.
-            var worthless = Stack(entMan, grid, Steel, 50);
-            entMan.EnsureComponent<WGNoResaleComponent>(worthless);
-            var split = stacks.Split(worthless, 20, new EntityCoordinates(grid, 0.5f, 0.5f))!.Value;
-            Assert.That(entMan.HasComponent<WGNoResaleComponent>(split), Is.True, "A split stack was laundered.");
-            var good = Stack(entMan, grid, Steel, 10);
-            Assert.That(stacks.TryAdd(split, good), Is.True);
-            Assert.That(entMan.HasComponent<WGNoResaleComponent>(good), Is.True, "A merged stack was laundered.");
         });
 
         await pair.CleanReturnAsync();

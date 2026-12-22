@@ -1,4 +1,3 @@
-using Content.Server._WG.Remade.Gifts; // WOLFGATE(Remade)
 using Content.Server.Audio;
 using Content.Server.Power.Components;
 using Content.Server.Power.EntitySystems;
@@ -104,10 +103,6 @@ public sealed partial class FlatpackSystem : SharedFlatpackSystem
 
         var flatpack = Spawn(comp.BaseFlatpackPrototype, Transform(ent).Coordinates);
         SetupFlatpack(flatpack, proto, board);
-        // WOLFGATE(Remade) START: a flatpack made from unsellable stock is unsellable
-        var madeEv = new WGFlatpackMadeEvent(flatpack);
-        RaiseLocalEvent(ent, ref madeEv);
-        // WOLFGATE END
         Del(board);
     }
 

@@ -424,14 +424,6 @@ namespace Content.Server.Lathe
                 // Mono
                 _materialStorage.TryChangeMaterialAmount(uid, comp.CurrentRecipe.MaterialResult.ToDictionary()); // copy
 
-                // WOLFGATE(Remade) START: sheets smelted from unsellable stock stay unsellable
-                if (comp.CurrentRecipe.MaterialResult.Count > 0)
-                {
-                    var storedEv = new WGLatheStoredEvent(comp.CurrentRecipe.MaterialResult);
-                    RaiseLocalEvent(uid, ref storedEv);
-                }
-                // WOLFGATE END
-
                 if (comp.CurrentRecipe.ResultReagents is { } resultReagents &&
                     comp.ReagentOutputSlotId is { } slotId)
                 {
