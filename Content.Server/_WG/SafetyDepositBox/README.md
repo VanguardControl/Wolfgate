@@ -24,7 +24,7 @@ carry no markers; check them on an upstream merge:
 - A stored item that fails to load keeps its database row unchanged, and the rest of the box comes out
   (`SafetyDepositBoxSystem.Loading.cs`). The log has the item's data, box and row, and the player is told how many
   items stayed stored. Blank rows, which nothing can come out of, are kept and logged but not counted in that message.
-  A box that is out can so still have rows; a deposit adds to them, a reclaim moves them to the new box, and the next
+  So a box that is out may still have rows; a deposit adds to them, a reclaim moves them to the new box, and the next
   withdrawal tries them again.
 - `WithdrawBoxAsync` fills the box first and holds it in null space until `WithdrawSafetyDepositBoxItems` has deleted
   the rows that loaded and marked the box as out, in one save. If that fails, the box is deleted and the database still
@@ -88,6 +88,7 @@ carry no markers; check them on an upstream merge:
 - [`Content.Server/_WG/SafetyDepositBox/SafetyDepositBoxSystem.cs`](SafetyDepositBoxSystem.cs)
 - [`Content.Server/_WG/SafetyDepositBox/SafetyDepositBoxSystem.Devices.cs`](SafetyDepositBoxSystem.Devices.cs)
 - [`Content.Server/_WG/SafetyDepositBox/SafetyDepositBoxSystem.Layout.cs`](SafetyDepositBoxSystem.Layout.cs)
+- [`Content.Server/_WG/SafetyDepositBox/SafetyDepositBoxSystem.Loading.cs`](SafetyDepositBoxSystem.Loading.cs)
 - [`Content.Server/_WG/SafetyDepositBox/SafetyDepositBoxSystem.Refused.cs`](SafetyDepositBoxSystem.Refused.cs)
 - [`Content.Server/_WG/SafetyDepositBox/SafetyDepositBoxSystem.Timers.cs`](SafetyDepositBoxSystem.Timers.cs)
 - [`Content.Server/_WG/SafetyDepositBox/SafetyDepositSlotComponent.cs`](SafetyDepositSlotComponent.cs)
@@ -139,6 +140,10 @@ carry no markers; check them on an upstream merge:
 
 ## Non-modular edits
 
+- [`Content.Server/Database/ServerDbBase.cs`](../../Database/ServerDbBase.cs)
+  - the caller deletes the box once this returns, so it throws if nothing is saved
+  - a withdrawal takes only the rows that loaded, and a reclaim keeps the rest
+- [`Content.Server/Database/ServerDbManager.cs`](../../Database/ServerDbManager.cs): a withdrawal takes only the rows that loaded, and a reclaim keeps the rest
 - [`Content.Server/Power/EntitySystems/BatterySystem.cs`](../../Power/EntitySystems/BatterySystem.cs): a stored item keeps the clock of the round it was saved in, so a wait longer than its own pause is stale
 - [`Content.Shared/Chemistry/EntitySystems/SharedSolutionContainerSystem.cs`](../../../Content.Shared/Chemistry/EntitySystems/SharedSolutionContainerSystem.cs)
   - on a client a new solution can be in its slot before its state is applied
