@@ -23,6 +23,7 @@ using Content.Shared.Weapons.Melee.Components;
 using Content.Shared.Weapons.Melee.Events;
 using Content.Shared.Wieldable;
 using Content.Shared.Wieldable.Components;
+using Robust.Shared.Containers;
 using Robust.Shared.GameObjects;
 using Robust.Shared.Map;
 using Robust.Shared.Maths;
@@ -1437,10 +1438,17 @@ public sealed class WGMeleeCombatTest
             var hands = rig.Entities.System<SharedHandsSystem>();
             var damageable = rig.Entities.System<DamageableSystem>();
 
-            FixedPoint2 Soaked(string shieldId, bool worn = false)
+            FixedPoint2 Soaked(string shieldId, bool worn = false, bool stowed = false)
             {
                 var shield = rig.Entities.Spawn(shieldId, rig.Coords);
                 Assert.That(hands.TryPickup(rig.Defender, shield, checkActionBlocker: false, animate: false));
+                if (stowed)
+                {
+                    var containers = rig.Entities.System<SharedContainerSystem>();
+                    var bag = rig.Entities.Spawn(null, rig.Coords);
+                    Assert.That(containers.Insert(shield, containers.EnsureContainer<Container>(bag, "test")));
+                }
+
                 if (worn)
                     Assert.That(rig.Entities.System<InventorySystem>().TryEquip(rig.Defender, shield, "back", force: true), "A shield can be worn on the back.");
                 var damage = new DamageSpecifier();
@@ -1454,6 +1462,7 @@ public sealed class WGMeleeCombatTest
             Assert.That(Soaked("RiotShield"), Is.EqualTo(FixedPoint2.Zero), "A lowered riot shield takes no share of a blow.");
             Assert.That(Soaked("HeavyBallisticShield"), Is.GreaterThan(FixedPoint2.Zero), "The heavy ballistic shield still blocks lowered.");
             Assert.That(Soaked("HeavyBallisticShield", worn: true), Is.EqualTo(FixedPoint2.Zero), "A shield worn on the back takes no share of a blow.");
+            Assert.That(Soaked("HeavyBallisticShield", stowed: true), Is.EqualTo(FixedPoint2.Zero), "A shield put away in a bag takes no share of a blow.");
         });
 
         await pair.CleanReturnAsync();

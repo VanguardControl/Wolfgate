@@ -237,9 +237,12 @@ scratch for SS14. No code was ported.
   - attack modes adjust reach
   - attack modes adjust heavy arc
 - [`Content.Shared/Blocking/BlockingSystem.cs`](../../../Content.Shared/Blocking/BlockingSystem.cs)
+  - stowing a shield in a bag drops nothing
   - a hand shield worn on the back covers nothing
   - a worn hand shield covered nothing
+  - a hand shield covers its holder only while it is held
   - a hand shield is raised by the melee guard, not its own action
+  - shield != uid above, as the one put away can still count as held here
   - a hand shield blocks only raised in a guard, so it shows those numbers
 - [`Content.Shared/Blocking/BlockingSystem.User.cs`](../../../Content.Shared/Blocking/BlockingSystem.User.cs)
   - a hand shield is raised by the melee guard and covers its front; lowered, it soaks nothing
