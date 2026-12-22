@@ -18,7 +18,8 @@ public sealed partial class LobbyUIController
         void Duplicate()
         {
             if (_preferencesManager.Preferences is not { } prefs
-                || prefs.Characters.Count >= _preferencesManager.Settings.MaxCharacterSlots
+                || _preferencesManager.Settings is not { } settings
+                || prefs.Characters.Count >= settings.MaxCharacterSlots
                 || prefs.Characters.GetValueOrDefault(slot) is not HumanoidCharacterProfile original)
                 return;
 

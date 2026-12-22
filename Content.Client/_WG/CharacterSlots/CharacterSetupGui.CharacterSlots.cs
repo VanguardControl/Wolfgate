@@ -37,7 +37,7 @@ public sealed partial class CharacterSetupGui
     /// <summary>Adds the grip and the copy button to a character's row.</summary>
     private void WgAddSlotControls(CharacterPickerButton row, int slot)
     {
-        var full = _preferencesManager.Preferences!.Characters.Count >= _preferencesManager.Settings.MaxCharacterSlots;
+        var full = _preferencesManager.Preferences!.Characters.Count >= _preferencesManager.Settings!.MaxCharacterSlots;
         row.WgAddSlotControls(slot, full);
         row.WgDuplicatePressed += () => WgDuplicateCharacter?.Invoke(slot);
         row.WgDragged += y => WgMoveRow(row, y);
