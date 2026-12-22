@@ -25,6 +25,11 @@
         - ShipHarpoon
         - Cartridge # PDA cartridges
         - ReactorPart # fuel rods and the reactor's other parts
+        - TetherInstaller # bolts down anchor eyes; rope and cable coils are stacks
+        - BulletBox # vehicle ammo boxes
+        - VehicleWheelItem
+        - WGVehicleRepairKit
+        - WGVehicleBeacon # delivers a bought vehicle
         - GasTank
         - AmeFuelContainer
         - Flatpack
@@ -44,6 +49,11 @@
         - ShipHarpoon
         - Cartridge
         - ReactorPart
+        - TetherInstaller
+        - BulletBox
+        - VehicleWheelItem
+        - WGVehicleRepairKit
+        - WGVehicleBeacon
         - GasTank
         - AmeFuelContainer
         - Flatpack

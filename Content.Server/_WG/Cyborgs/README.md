@@ -13,8 +13,10 @@ It also covers player AI cores; see **Station AI** below.
 - **Gripper module** (`gripper_module.yml`): every cyborg type that has a tool module also starts with this one, which
   uses no spare slot. Its four droppable hands take loose items (two hands with the same list), anything that stacks, and
   an ID card. The loose list holds power cells, tanks and fuel, flatpacks, vouchers, cyborg modules, reactor parts, PDA
-  cartridges, ship harpoons, mech equipment and anything that opens in hand (presents, drone data recorders). To let a
-  cyborg do one more job, add the item's component to both loose lists. Two-handed gear goes in one hand, so
+  cartridges, ship harpoons, mech equipment, tether installers, vehicle ammo boxes, wheels, repair kits and beacons, and
+  anything that opens in hand (presents, drone data recorders). Coils of rope and power cord are stacks. To let a
+  cyborg do one more job, add the item's component to both loose lists. What is stuck fast, such as a harpoon in a hull,
+  has to be pried loose before a gripper takes it. Two-handed gear goes in one hand, so
   `WGBorgMechGearSystem` stops a cyborg swinging or firing mech equipment it carries; gear fitted to a mech still works
   for a cyborg pilot. `wgLabel` on a hand sets what it says it takes while empty.
 - **Construction module**: 11 hands. Six building stacks, the RPED, and grippers for a construction bag, a circuit board,
@@ -77,7 +79,7 @@ It also covers player AI cores; see **Station AI** below.
 cell-paid refill, `BorgPowerTest` the drinker lookup, `BorgShipPurchaseTest` a cyborg buying a ship with its card,
 `BorgShipAccessTest` a crew door admitting it, and `BorgRadioKeysTest` the lock-gated key slots and channels, and an AI's return. `BorgCardRecordTest` covers the
 record and owner of a built cyborg's card. `BorgSelfServiceTest` covers fitting
-itself, the gripper, carried mech gear, module selection, old modules, the RPED verb, the cartridge slot and the starting modules.
+itself, the gripper, carried mech gear, harpoon guns, rope and anchor eyes, module selection, old modules, the RPED verb, the cartridge slot and the starting modules.
 
 - **Cyborg description**: a character has a second description, set from the button under its headshot in the
   character editor, that shows on examine while it plays a cyborg. A job cyborg spawns as its chassis, so the stock
@@ -178,6 +180,7 @@ borg-bound AI, the overwatch view and the chassis company.
 - [`Content.IntegrationTests/Tests/_WG/Cyborgs/BorgRadioKeysTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Cyborgs/BorgRadioKeysTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Cyborgs/BorgRepairVoucherTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Cyborgs/BorgRepairVoucherTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Cyborgs/BorgSelfServiceTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Cyborgs/BorgSelfServiceTest.cs)
+- [`Content.IntegrationTests/Tests/_WG/Cyborgs/BorgSelfServiceTest.Rigging.cs`](../../../Content.IntegrationTests/Tests/_WG/Cyborgs/BorgSelfServiceTest.Rigging.cs)
 - [`Content.IntegrationTests/Tests/_WG/Cyborgs/BorgShipAccessTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Cyborgs/BorgShipAccessTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Cyborgs/BorgShipPurchaseTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Cyborgs/BorgShipPurchaseTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Cyborgs/BorgStackRefillTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Cyborgs/BorgStackRefillTest.cs)
@@ -242,6 +245,7 @@ borg-bound AI, the overwatch view and the chassis company.
   - free the eye before the mind returns, so a failed transfer can't strand the core on a dead hologram
   - the mode switch now runs before the mind transfer
   - a drone being deleted has no place left to drop the eye
+- [`Content.Shared/_NF/Interaction/Systems/HandPlaceholderSystem.cs`](../../../Content.Shared/_NF/Interaction/Systems/HandPlaceholderSystem.cs): as for any hand, what is stuck fast stays put, such as a harpoon in a hull before it is pried out
 - [`Content.Shared/_NF/Silicons/Borgs/DroppableBorgModuleComponent.cs`](../../../Content.Shared/_NF/Silicons/Borgs/DroppableBorgModuleComponent.cs)
   - for a module that also has built-in tools
   - for a hand that takes more than its first item suggests

@@ -44,7 +44,7 @@ namespace Content.IntegrationTests.Tests._WG.Cyborgs;
 /// </summary>
 [TestFixture]
 [TestOf(typeof(WGBorgSelfInstallSystem))]
-public sealed class BorgSelfServiceTest
+public sealed partial class BorgSelfServiceTest
 {
     private const string Borg = "BorgChassisEngineer";
     private const string User = "MobHuman";
@@ -210,6 +210,11 @@ public sealed class BorgSelfServiceTest
     [TestCase("WGShipHarpoon")]
     [TestCase(Cartridge)]
     [TestCase("UraniumReactorFuelRod")]
+    [TestCase("WGTetherInstaller")]
+    [TestCase("VehicleAmmoBoxCupola")]
+    [TestCase("VehicleHumveeWheel")]
+    [TestCase("WGVehicleRepairKit")]
+    [TestCase("WGVehicleBeaconATV")]
     [TestCase(Spare)]
     public async Task GripperTakesTest(string proto)
     {
