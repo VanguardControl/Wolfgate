@@ -186,7 +186,7 @@
 # Gear
 - type: listing
   id: WGAsfGrantModsuitField
-  productEntity: WGAsfClothingModsuitFieldPowerCell
+  productEntity: WGModsuitPlatingAsfField
   cost:
     WGAsfRewardGrant: 30
   categories:
@@ -194,7 +194,7 @@
 
 - type: listing
   id: WGAsfGrantModsuitAegis
-  productEntity: WGAsfClothingModsuitAegisPowerCell
+  productEntity: WGModsuitPlatingAsfAegis
   cost:
     WGAsfRewardGrant: 60
   categories:

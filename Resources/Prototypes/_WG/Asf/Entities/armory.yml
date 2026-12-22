@@ -1,4 +1,4 @@
-# Lantern Post armoury: ASF-coloured racks filled with coilguns, and suit storage for the Pathfinder modsuits.
+# Lantern Post armoury: ASF-coloured racks filled with coilguns, and suit storage for the Field platings.
 
 - type: entity
   id: WGAsfGunRack
@@ -57,13 +57,13 @@
 - type: entity
   id: WGAsfSuitStoragePathfinder
   parent: SuitStorageBase
-  suffix: ASF, Pathfinder modsuit
+  suffix: ASF, Field plating
   components:
   - type: AccessReader
     access: [["WGAsfSecurity"]]
   - type: StorageFill
     contents:
-    - id: WGAsfClothingModsuitFieldPowerCell
+    - id: WGModsuitPlatingAsfField
     - id: ClothingMaskBreath
     - id: OxygenTankFilled
     - id: NitrogenTankFilled

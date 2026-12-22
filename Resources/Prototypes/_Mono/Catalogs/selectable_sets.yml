@@ -12,13 +12,22 @@
 
 - type: thiefBackpackSet
   id: VoidsuitSelectorRDModsuit
-  name: selectable-set-rd-modsuit-name
-  description: selectable-set-rd-modsuit-desc
+  # WOLFGATE(Modsuits) START: the selector offers the plating instead of the suit
+  # name: selectable-set-rd-modsuit-name
+  # description: selectable-set-rd-modsuit-desc
+  # sprite:
+  #   sprite: _Goobstation/Clothing/Back/Modsuits/researchdirector.rsi
+  #   state: control
+  # content:
+  # - ClothingModsuitResearchDirectorPowerCell
+  name: wg-modsuit-set-research-director-name
+  description: wg-protean-plating-hint
   sprite:
-    sprite: _Goobstation/Clothing/Back/Modsuits/researchdirector.rsi
-    state: control
+    sprite: _Goobstation/Objects/Specific/Robotics/modsuit_parts.rsi
+    state: standard-plating
   content:
-  - ClothingModsuitResearchDirectorPowerCell
+  - ModsuitPlatingRD
+  # WOLFGATE END
 
 #Captain
 
@@ -34,13 +43,22 @@
 
 - type: thiefBackpackSet
   id: VoidsuitSelectorCapModsuit
-  name: selectable-set-cap-modsuit-name
-  description: selectable-set-cap-modsuit-desc
+  # WOLFGATE(Modsuits) START: the selector offers the plating instead of the suit
+  # name: selectable-set-cap-modsuit-name
+  # description: selectable-set-cap-modsuit-desc
+  # sprite:
+  #   sprite: _Goobstation/Clothing/Back/Modsuits/captain.rsi
+  #   state: control
+  # content:
+  # - ClothingModsuitCaptainPowerCell
+  name: wg-modsuit-set-captain-name
+  description: wg-protean-plating-hint
   sprite:
-    sprite: _Goobstation/Clothing/Back/Modsuits/captain.rsi
-    state: control
+    sprite: _Goobstation/Objects/Specific/Robotics/modsuit_parts.rsi
+    state: standard-plating
   content:
-  - ClothingModsuitCaptainPowerCell
+  - ModsuitPlatingCaptain
+  # WOLFGATE END
 
 #PDV Infiltrator
 
@@ -88,7 +106,8 @@
   - RadioJammer
   - MedkitCombatFilled
   - AccessBreaker
-  - ClothingModsuitRoguePowerCell
+  # - ClothingModsuitRoguePowerCell
+  - WGModsuitPlatingRogue # WOLFGATE(Modsuits): modsuits come only from Proteans, so the kit holds the plating
   - ClothingBackpackDuffelSyndicateC4tBundle
   - ScramImplanter
   - AccessConfiguratorAntag

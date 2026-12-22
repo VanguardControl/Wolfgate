@@ -182,9 +182,12 @@
 
 - type: listing
   id: UplinkUllmanRx01
-  name: uplink-ullman-rx01-name
-  description: uplink-ullman-rx01-desc
-  productEntity: ClothingModsuitRoguePowerCell # spasaka is dead, so.
+  # WOLFGATE(Modsuits) START: sells the Rogue plating, under its own name, instead of the suit
+  # name: uplink-ullman-rx01-name
+  # description: uplink-ullman-rx01-desc
+  # productEntity: ClothingModsuitRoguePowerCell # spasaka is dead, so.
+  productEntity: WGModsuitPlatingRogue
+  # WOLFGATE END
   cost:
     Telecrystal: 50
   categories:
