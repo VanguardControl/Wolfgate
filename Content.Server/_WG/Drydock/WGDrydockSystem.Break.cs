@@ -2,6 +2,7 @@ using System.Linq;
 using System.Numerics;
 using Content.Server._NF.Shipyard.Systems;
 using Content.Server._WG.NpcCrew.Systems;
+using Content.Server._WG.ShipCommand;
 using Content.Server._NF.Station.Components;
 using Content.Server.Atmos.Components;
 using Content.Server.Cargo.Systems;
@@ -14,6 +15,7 @@ using Content.Shared._Mono.Company;
 using Content.Shared._Mono.ShipRepair.Components;
 using Content.Shared._NF.Shipyard.Components;
 using Content.Shared._WG.Drydock;
+using Content.Shared._WG.NpcCrew;
 using Content.Shared.Access.Systems;
 using Content.Shared.Construction.Components;
 using Content.Shared.Damage;
@@ -49,9 +51,6 @@ public sealed partial class WGDrydockSystem
 
     /// <summary>Container a computer keeps its board in.</summary>
     private const string ComputerBoardContainer = "board";
-
-    /// <summary>Company of a player or ship with no faction.</summary>
-    private static readonly ProtoId<CompanyPrototype> NoFaction = "None";
 
     /// <summary>Damage type salvaged hardware unpacks with.</summary>
     private static readonly ProtoId<DamageTypePrototype> SalvageDamage = "Blunt";
@@ -242,22 +241,19 @@ public sealed partial class WGDrydockSystem
 
     /// <summary>
     /// Why a breaker can't break a ship of their own faction, or null: a faction can't strip its own hulls for their
-    /// materials, so only other factions can break them.
+    /// materials, so only other factions can break them. A faction's navy, civilian arm and high command count as one. The
+    /// owner of a ship bought with a voucher can't break it either, as the voucher costs far less than the ship is worth.
     /// </summary>
     public string? FactionBreakRefusal(EntityUid ship, EntityUid breaker)
     {
-        if (ShipFaction(ship) is not { } shipFaction
-            || !TryComp<CompanyComponent>(breaker, out var faction) || faction.CompanyName != shipFaction)
-            return null;
+        if (CompOrNull<ShuttleDeedComponent>(ship)?.PurchasedWithVoucher == true
+            && TryComp<ShipOwnershipComponent>(ship, out var ownership)
+            && CompOrNull<ActorComponent>(breaker)?.PlayerSession.UserId == ownership.OwnerUserId)
+            return Loc.GetString("drydock-console-break-own-voucher");
 
-        return Loc.GetString("drydock-console-break-own-faction");
-    }
-
-    /// <summary>The faction a ship flies for, or null.</summary>
-    private string? ShipFaction(EntityUid ship)
-    {
-        var faction = CompOrNull<CompanyComponent>(ship)?.CompanyName.Id;
-        return string.IsNullOrEmpty(faction) || faction == NoFaction ? null : faction;
+        return WGCompanyFamily.Same(CompOrNull<CompanyComponent>(ship)?.CompanyName.Id, CompOrNull<CompanyComponent>(breaker)?.CompanyName.Id)
+            ? Loc.GetString("drydock-console-break-own-faction")
+            : null;
     }
 
     /// <summary>
@@ -605,7 +601,7 @@ public sealed partial class WGDrydockSystem
         var wall = IsWall(proto);
         var materials = ConstructionMaterials(proto);
         // A ship gun that can't be built, such as an ADS-only one, is scrapped for metal by its size instead.
-        if (materials.Count == 0 && proto.TryGetComponent<HardpointAnchorableOnlyComponent>(out var gun, EntityManager.ComponentFactory))
+        if (materials.Count == 0 && proto.TryComp<HardpointAnchorableOnlyComponent>(out var gun, EntityManager.ComponentFactory))
             materials = ScrappedGunMaterials(gun.CompatibleSizes);
 
         foreach (var (id, amount) in materials)
@@ -807,7 +803,7 @@ public sealed partial class WGDrydockSystem
         if (MetaData(uid).EntityPrototype is not { } proto)
             return;
 
-        var pack = Spawn(SalvagedFlatpack, drop);
+        var pack = SpawnAttachedTo(SalvagedFlatpack, drop);
         _flatpack.SetupSalvagedFlatpack(pack, proto.ID,
             Loc.GetString("drydock-salvaged-flatpack-name", ("name", proto.Name)),
             Loc.GetString("drydock-salvaged-flatpack-description", ("name", proto.Name)));
@@ -893,9 +889,16 @@ public sealed partial class WGDrydockSystem
         _audio.PlayPvs(end == JobEnd.Finished ? comp.ConfirmSound : comp.DenySound, console);
     }
 
-    /// <summary>Unpacks salvaged hardware with its share of the damage that would destroy it, for a drydock to patch.</summary>
+    /// <summary>
+    /// Unpacks salvaged hardware with its share of the damage that would destroy it, for a drydock to patch. It resells
+    /// for no more than the salvaged flatpack would have.
+    /// </summary>
     private void OnSalvagedUnpacked(Entity<WGSalvagedHardwareComponent> ent, ref WGFlatpackUnpackedEvent args)
     {
+        // A bargain on the flatpack already carries over to the hardware, at no more than this price.
+        if (!HasComp<WGBargainComponent>(ent))
+            _shipServices.MarkBargainGoods(args.Spawned, _pricing.GetUndiscountedPrice(args.Spawned), _pricing.GetPrice(ent));
+
         var destroyedAt = _destructible.DestroyedAt(args.Spawned);
         if (destroyedAt == FixedPoint2.MaxValue || !_prototype.TryIndex(SalvageDamage, out var type))
             return;

@@ -37,6 +37,9 @@ public sealed partial class WGAugmentEditor : BoxContainer
     /// <summary>Raised with the new choices and implants when the player changes one.</summary>
     public event Action<Dictionary<WGAugmentPlace, WGAugmentChoice>, HashSet<WGAugmentPick>>? OnAugmentsChanged;
 
+    /// <summary>Raised with the owned copies up for sale when the player adds or takes back one.</summary>
+    public event Action<List<ProtoId<WGAugmentPrototype>>>? OnSalesChanged;
+
     /// <summary>Raised when the player confirms the purchase, which saves the profile.</summary>
     public event Action? OnConfirm;
 
@@ -158,6 +161,7 @@ public sealed partial class WGAugmentEditor : BoxContainer
         var part = new BoxContainer { Orientation = LayoutOrientation.Vertical, SeparationOverride = 4 };
         _partTitle = Title(string.Empty);
         part.AddChild(_partTitle);
+        part.AddChild(BioFilter());
         part.AddChild(_theme.Rule());
         _part = new BoxContainer { Orientation = LayoutOrientation.Vertical, SeparationOverride = 4 };
         _partScroll = new ScrollContainer { VerticalExpand = true, HScrollEnabled = false, Children = { _part } };
@@ -173,6 +177,7 @@ public sealed partial class WGAugmentEditor : BoxContainer
     protected override void FrameUpdate(FrameEventArgs args)
     {
         base.FrameUpdate(args);
+        UpdateLiveBio();
         if (Width > 0 && Width >= WideWidth != _wide)
             Lay(!_wide);
     }
@@ -228,6 +233,8 @@ public sealed partial class WGAugmentEditor : BoxContainer
     /// <summary>Shows a profile: its doll, its loadout and the selected part's choices.</summary>
     public void SetProfile(HumanoidCharacterProfile profile)
     {
+        if (_profile == null || _profile.BioAugments != profile.BioAugments)
+            _biological = profile.BioAugments.Length > 0 || profile.BioOrder.Count > 0;
         _profile = profile;
         _choices = new Dictionary<WGAugmentPlace, WGAugmentChoice>(profile.Augments);
         _implants = new HashSet<WGAugmentPick>(profile.AugmentImplants);
@@ -321,7 +328,7 @@ public sealed partial class WGAugmentEditor : BoxContainer
         _listed.Clear();
         _limbs.Clear();
         var lacking = Places().Where(place => !Has(place)).Distinct().ToList();
-        _limbs.Visible = _body != null || lacking.Count > 0;
+        _limbs.Visible = !_biological && (_body != null || lacking.Count > 0);
         _doll.Margin = new Thickness(10, _limbs.Visible ? 44 : 10, 10, 30);
         if (!_limbs.Visible)
             return;
@@ -350,7 +357,7 @@ public sealed partial class WGAugmentEditor : BoxContainer
         if (_dollSpecies != species || !_entities.EntityExists(_dollEntity))
         {
             DeleteDoll();
-            _dollEntity = _entities.SpawnEntity(_proto.Index<SpeciesPrototype>(species).DollPrototype, MapCoordinates.Nullspace);
+            _dollEntity = _entities.Spawn(_proto.Index<SpeciesPrototype>(species).DollPrototype, MapCoordinates.Nullspace);
             _dollSpecies = species;
             _doll.SetEntity(_dollEntity);
         }
@@ -376,7 +383,8 @@ public sealed partial class WGAugmentEditor : BoxContainer
         }
 
         var region = _doll.Hovered ?? _doll.Selected;
-        _hint.Text = region is { } shown ? RegionName(shown) : Loc.GetString("wg-augments-pick");
+        _hint.Text = _biological ? Loc.GetString("wg-bio-whole-body")
+            : region is { } shown ? RegionName(shown) : Loc.GetString("wg-augments-pick");
     }
 
     private void Changed()
@@ -393,7 +401,8 @@ public sealed partial class WGAugmentEditor : BoxContainer
         if (_profile == null)
             return;
 
-        var any = false;
+        var quote = BioQuote(_profile);
+        var any = BioLoadout(_profile, quote);
         foreach (var (place, choice) in _choices.OrderBy(c => WGAugmentRegions.Order(WGAugmentRegions.Of(c.Key))).ThenBy(c => c.Key))
         {
             if (_proto.TryIndex(choice.Augment, out var augment))
@@ -412,30 +421,32 @@ public sealed partial class WGAugmentEditor : BoxContainer
             }
         }
 
+        foreach (var unfitted in WGAugmentRules.Unfitted(_profile, _proto))
+        {
+            _loadout.AddChild(UnpickedRow(unfitted,
+                Loc.GetString("wg-augments-unfitted", ("name", Named(unfitted))),
+                Loc.GetString("wg-augments-owned"),
+                _theme.Good,
+                false));
+            any = true;
+        }
+
         var given = WGAugmentRules.Sold(_profile, _proto);
         foreach (var (sold, back) in given)
         {
             // One kept from a round was never paid for, so it is scrapped for nothing.
-            _loadout.AddChild(new PanelContainer
-            {
-                PanelOverride = _theme.Row,
-                Children =
-                {
-                    LoadoutEntry(_icons.Of(sold),
-                        true,
-                        Loc.GetString(back > 0 ? "wg-augments-sold" : "wg-augments-scrapped", ("name", Named(sold))),
-                        SlotName(sold.Slot),
-                        back > 0 ? "+" + BankSystemExtensions.ToSpesoString(back) : Loc.GetString("wg-augments-no-refund"),
-                        back > 0 ? _theme.Good : _theme.Bad),
-                },
-            });
+            _loadout.AddChild(UnpickedRow(sold,
+                Loc.GetString(back > 0 ? "wg-augments-sold" : "wg-augments-scrapped", ("name", Named(sold))),
+                back > 0 ? "+" + BankSystemExtensions.ToSpesoString(back) : Loc.GetString("wg-augments-no-refund"),
+                back > 0 ? _theme.Good : _theme.Bad,
+                true));
             any = true;
         }
 
         if (!any)
             _loadout.AddChild(_theme.Label(Loc.GetString("wg-augments-loadout-empty"), _theme.Faint));
 
-        var due = WGAugmentRules.Due(_profile, _proto);
+        var due = WGAugmentRules.Due(_profile, _proto) + (quote?.Credits ?? 0);
         var refund = given.Sum(sold => sold.Refund);
         var bill = _suitBill with { AugmentDue = due, AugmentRefund = refund };
         var net = bill.Net;
@@ -451,8 +462,16 @@ public sealed partial class WGAugmentEditor : BoxContainer
         _balance.Text = BankSystemExtensions.ToSpesoString(_profile.BankBalance);
         _after.Text = Signed(after);
         _after.FontColorOverride = after < 0 ? _theme.Bad : _theme.Muted;
-        _short.Visible = !bill.Covered(_profile.BankBalance);
-        _confirm.Disabled = due == 0 && given.Count == 0 && bill.SuitDue == 0 && bill.SuitRefund == 0;
+        var pending = _profile.BioOrder.Count > 0;
+        var isShort = !bill.Covered(_profile.BankBalance);
+        _short.Visible = isShort;
+        if (_short.Visible)
+            _short.SetMessage(pending
+                ? Loc.GetString("wg-bio-short-thalers", ("missing", -after))
+                : Loc.GetString("wg-augments-short"), _theme.Bad);
+        _confirm.Disabled = pending
+            ? BioLocked || quote == null || !quote.CoversChemicals(_profile) || isShort
+            : due == 0 && given.Count == 0 && bill.SuitDue == 0 && bill.SuitRefund == 0;
     }
 
     /// <summary>An augment in the loadout; clicking it opens its part.</summary>
@@ -464,9 +483,38 @@ public sealed partial class WGAugmentEditor : BoxContainer
         row.OnPressed += _ =>
         {
             _doll.Selected = WGAugmentRegions.Of(place);
-            RebuildPart();
+            ShowBio(false);
         };
         return row;
+    }
+
+    /// <summary>An owned augment the character doesn't pick, with a button that puts it up for sale or keeps it.</summary>
+    private Control UnpickedRow(WGAugmentPrototype augment, string name, string amount, Color color, bool selling)
+    {
+        var row = new PanelContainer { PanelOverride = _theme.Row, HorizontalExpand = true };
+        row.AddChild(LoadoutEntry(_icons.Of(augment), true, name, SlotName(augment.Slot), amount, color));
+        var sale = new Button
+        {
+            Text = Loc.GetString(selling ? "wg-augments-keep" : "wg-augments-sell"),
+            ToolTip = Loc.GetString(selling ? "wg-augments-keep-tooltip" : "wg-augments-sell-tooltip"),
+            VerticalAlignment = VAlignment.Center,
+        };
+        sale.OnPressed += _ => SetSale(augment.ID, !selling);
+        return new BoxContainer { Orientation = LayoutOrientation.Horizontal, SeparationOverride = 4, Children = { row, sale } };
+    }
+
+    private void SetSale(ProtoId<WGAugmentPrototype> augment, bool selling)
+    {
+        if (_profile == null)
+            return;
+
+        var sales = _profile.AugmentSales.ToList();
+        if (selling)
+            sales.Add(augment);
+        else
+            sales.Remove(augment);
+
+        OnSalesChanged?.Invoke(sales);
     }
 
     private Control LoadoutEntry(IReadOnlyList<WGAugmentIconLayer> icon, bool gone, string name, string where, string amount, Color amountColor)
@@ -511,6 +559,9 @@ public sealed partial class WGAugmentEditor : BoxContainer
     private void RebuildPart()
     {
         _part.RemoveAllChildren();
+        _bioButton.Pressed = _biological;
+        _cyberButton.Pressed = !_biological;
+        _doll.MouseFilter = _biological ? MouseFilterMode.Ignore : MouseFilterMode.Stop;
         UpdateHint();
         UpdateLimbs();
         if (_shownRegion != _doll.Selected)
@@ -519,9 +570,23 @@ public sealed partial class WGAugmentEditor : BoxContainer
             _partScroll.SetScrollValue(Vector2.Zero);
         }
 
-        if (_profile == null || _doll.Selected is not { } region)
+        if (_profile == null)
+            return;
+        if (_biological)
         {
-            _partTitle.Text = Loc.GetString("wg-augments-cyberware");
+            _partTitle.Text = Loc.GetString("wg-bio-whole-body");
+            AddBiological(_profile);
+            return;
+        }
+
+        _partTitle.Text = Loc.GetString("wg-augments-cyberware");
+        if (_profile.BioAugments.Length > 0 || _profile.BioOrder.Count > 0)
+        {
+            _part.AddChild(_theme.Wrapped(Loc.GetString("wg-bio-remove-dna"), _theme.Bad));
+            return;
+        }
+        if (_doll.Selected is not { } region)
+        {
             _part.AddChild(_theme.Label(Loc.GetString("wg-augments-pick"), _theme.Faint));
             return;
         }

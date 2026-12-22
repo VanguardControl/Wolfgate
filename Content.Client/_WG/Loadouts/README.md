@@ -5,7 +5,8 @@ per group. A rail on the left lists every group of the role under a few categori
 weapons, tools, extras, rank) with what is picked there and a chip for anything that needs attention. The middle
 shows the open group as a grid of tiles, or matches from every group while the search box holds two or more
 characters; a tile whose item can be recoloured carries a palette. A column on the right lists what the open group
-holds, one card per pick, with colour swatches under a recolourable one; only picking changes it, and a tile's tooltip
+holds, one card per pick, with colour swatches under a recolourable one and fields for the item's own name and
+description (CustomItems module); only picking changes it, and a tile's tooltip
 gives its whole name and why it is locked. The header shows what the kit costs against the balance the server will pay from, and links to the first
 group that still needs a pick or holds something the character can't afford.
 
@@ -22,6 +23,9 @@ multi-pick group refuses another pick instead of silently dropping its oldest.
 
 Items that share a name within a group (every headset is "headset") get the part of their entity id the others lack
 put in front of the name. That is a stopgap; the real fix is distinct entity names in Fluent.
+
+A group that borrows another role's list can offer one item under two loadout ids; the second is left out unless it is
+picked or a fallback.
 
 The window's style rules are in `Content.Client/_WG/Stylesheets/StyleWolfgate.Loadouts.cs`. The stock window under
 `Content.Client/Lobby/UI/Loadouts` is left in place and unused, so an upstream change to how it lists or validates

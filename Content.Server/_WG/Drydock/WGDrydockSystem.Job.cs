@@ -64,6 +64,7 @@ public sealed partial class WGDrydockSystem
         UpdateBookings(curTime);
         UpdateBerthLights(curTime);
         UpdateBlockers(curTime);
+        UpdateVisits(curTime);
         RefreshOpenConsoles(curTime);
         RefreshOpenTerminals(curTime);
 
@@ -181,7 +182,7 @@ public sealed partial class WGDrydockSystem
         if (curTime < job.NextSpark || job.SparkTiles.Count == 0)
             return;
 
-        Spawn(comp.SparkEffect, new EntityCoordinates(job.Ship, RandomTile(job) + RandomOffset(0.4f)));
+        SpawnAttachedTo(comp.SparkEffect, new EntityCoordinates(job.Ship, RandomTile(job) + RandomOffset(0.4f)));
         job.NextSpark = Jittered(curTime, comp.AmbientSparkInterval);
     }
 
@@ -209,6 +210,10 @@ public sealed partial class WGDrydockSystem
 
             slot.Item = null;
             changed = true;
+
+            // Lifting a hull's last tile deletes it, with items such as its cables perhaps still queued. The job ends after this.
+            if (TerminatingOrDeleted(job.Ship))
+                return true;
         }
 
         // An item out of reach for too long is skipped, along with every item no crane can reach.
@@ -239,7 +244,7 @@ public sealed partial class WGDrydockSystem
 
         if (curTime >= slot.NextSpark)
         {
-            Spawn(comp.SparkEffect, new EntityCoordinates(ship, item.LocalPos + RandomOffset(0.3f)));
+            SpawnAttachedTo(comp.SparkEffect, new EntityCoordinates(ship, item.LocalPos + RandomOffset(0.3f)));
             slot.NextSpark = Jittered(curTime, comp.WorkSparkInterval);
         }
 
@@ -798,6 +803,9 @@ public sealed partial class WGDrydockSystem
             EndBreak(console, comp, job, end);
         else if (end == JobEnd.Finished)
         {
+            if (job.Refits.Count == 0)
+                ReturnShares(job.Ship);
+
             Notify(console, comp, job, job.Skipped == 0
                 ? Loc.GetString("drydock-console-finished", ("ship", Name(job.Ship)))
                 : job.PaidInMaterials

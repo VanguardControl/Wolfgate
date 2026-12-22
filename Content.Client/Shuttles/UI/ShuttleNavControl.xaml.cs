@@ -709,6 +709,7 @@ public partial class ShuttleNavControl : BaseShuttleControl // Mono
         DrawWgLatticePhantoms(handle, worldToView, xform.MapUid); // WOLFGATE(Lattice): radar contacts only this player sees.
         DrawWgLatticeHex(handle, worldToView, xform.MapUid); // WOLFGATE(Lattice): the hex field's beams and the anchors' wards.
         DrawWgWaypoints(handle, worldToView, xform.MapUid); // WOLFGATE(Waypoints): the crew's marked positions.
+        DrawWgQuickSignals(handle, worldToView, xform.MapUid); // WOLFGATE(QuickSignals): locating signals this player received.
 
         // Frontier Corvax: north line drawing
         DrawNorthLine(handle, worldRot);
@@ -1003,7 +1004,7 @@ public partial class ShuttleNavControl : BaseShuttleControl // Mono
                     // Distant stations that are not player controlled ships
                     var isDistantPOI = iff != null || (iff == null || (iff.Flags & IFFFlags.IsPlayerShuttle) == 0x0);
 
-                    var distance = Vector2.Distance(gridMapPos, mapPos.Position);
+                    var distance = Vector2.Distance(gridMapPos, WgOwnPosition); // WOLFGATE(RadarLabels): from the ship, was the middle of the view
 
                     // WOLFGATE(RadarLabels) START: only contacts on the scope get a tag; one pinned to the rim keeps just its blip unless hovered
                     // if (!isOutsideRadarCircle || isDistantPOI || isMouseOver)
@@ -1254,6 +1255,11 @@ public partial class ShuttleNavControl : BaseShuttleControl // Mono
                 WgDrawPyramidBlip(handle, position, bounds, color);
                 break;
             // WOLFGATE END
+            // WOLFGATE(Rests) START: a rift's own signature
+            case RadarBlipShape.WGRift:
+                WgDrawRiftBlip(handle, position, bounds, color);
+                break;
+            // WOLFGATE END
         }
     }
 
@@ -1387,7 +1393,7 @@ public partial class ShuttleNavControl : BaseShuttleControl // Mono
                 var labelDimensions = handle.GetDimensions(Font, state.LabelName, 0.9f);
                 // WOLFGATE(RadarLabels) START: dock names join the scope's shared tag layout.
                 // handle.DrawString(Font, (uiPosition / UIScale - labelDimensions / 2) * UIScale, state.LabelName, UIScale * 0.9f, _dockLabelColor);
-                WgBeginTag(uiPosition, (uiPosition / UIScale - labelDimensions / 2) * UIScale);
+                WgBeginTag(uiPosition, (uiPosition / UIScale - labelDimensions / 2) * UIScale, always: true); // a pilot lining up needs every berth's name
                 WgTagLine(handle, state.LabelName, UIScale * 0.9f, _dockLabelColor);
                 // WOLFGATE END
             }
