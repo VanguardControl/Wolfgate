@@ -37,7 +37,7 @@ namespace Content.Client._WG.Feedback;
 [UsedImplicitly]
 public sealed partial class FeedbackUIController : UIController, IOnSystemChanged<FeedbackSystem>
 {
-    /// <summary>Frames between the menu button and the window, so the screenshot is taken without either.</summary>
+    /// <summary>Drawn frames between the menu button and the window, so the screenshot is taken without either.</summary>
     private const int OpenDelayFrames = 2;
 
     /// <summary>How long the survey chip stays up when nobody answers it.</summary>
@@ -145,7 +145,7 @@ public sealed partial class FeedbackUIController : UIController, IOnSystemChange
     public override void FrameUpdate(FrameEventArgs args)
     {
         base.FrameUpdate(args);
-        if (_openIn > 0 && --_openIn == 0)
+        if (_openIn > 0 && WillDraw() && --_openIn == 0)
         {
             ReleasePlainView();
             OpenWindow();
@@ -154,6 +154,14 @@ public sealed partial class FeedbackUIController : UIController, IOnSystemChange
         // Only a chip offered on the way into cryo times out; one put up on leaving waits for an answer.
         if (_chip != null && _leave == null && _timing.RealTime > _chipUntil)
             RemoveChip();
+    }
+
+    /// <summary>
+    /// Whether this frame is drawn. Clyde draws nothing while minimized, and a screenshot asked for waits until it does.
+    /// </summary>
+    private bool WillDraw()
+    {
+        return _clyde.ScreenSize is { X: > 0, Y: > 0 } && _clyde.AllWindows.Any(window => !window.IsMinimized);
     }
 
     /// <summary>Whether the end of shift survey would be offered now.</summary>
