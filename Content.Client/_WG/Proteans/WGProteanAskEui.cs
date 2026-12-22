@@ -9,18 +9,22 @@ using Robust.Client.UserInterface.CustomControls;
 
 namespace Content.Client._WG.Proteans;
 
-/// <summary>A Protean asking to be worn or to bind on.</summary>
+/// <summary>A Protean asking to be worn, or it and its host asking each other for control of the body they share.</summary>
 [UsedImplicitly]
 public sealed class WGProteanAskEui : BaseEui
 {
     private readonly DefaultWindow _window;
     private readonly RichTextLabel _body;
+    private readonly CheckBox _option;
+    private readonly RichTextLabel _optionHint;
     private readonly Button _accept;
     private readonly Button _decline;
 
     public WGProteanAskEui()
     {
         _body = new RichTextLabel { MaxWidth = 380 };
+        _option = new CheckBox { Visible = false };
+        _optionHint = new RichTextLabel { MaxWidth = 380, Visible = false };
         _accept = new Button();
         _decline = new Button();
         _window = new DefaultWindow { MinSize = new Vector2(400, 0) };
@@ -31,6 +35,8 @@ public sealed class WGProteanAskEui : BaseEui
             Children =
             {
                 _body,
+                _option,
+                _optionHint,
                 new BoxContainer
                 {
                     Orientation = BoxContainer.LayoutOrientation.Horizontal,
@@ -48,7 +54,7 @@ public sealed class WGProteanAskEui : BaseEui
 
     private void Answer(bool accepted)
     {
-        SendMessage(new WGProteanAskEuiMessage(accepted));
+        SendMessage(new WGProteanAskEuiMessage(accepted, accepted && _option.Pressed));
         _window.Close();
     }
 
@@ -59,6 +65,10 @@ public sealed class WGProteanAskEui : BaseEui
 
         _window.Title = ask.Title;
         _body.SetMessage(ask.Body);
+        _option.Visible = ask.Option != null;
+        _option.Text = ask.Option;
+        _optionHint.Visible = ask.OptionHint != null;
+        _optionHint.SetMessage(ask.OptionHint ?? string.Empty);
         _accept.Text = ask.Accept;
         _decline.Text = ask.Decline;
     }

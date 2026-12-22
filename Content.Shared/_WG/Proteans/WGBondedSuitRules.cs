@@ -40,8 +40,28 @@ public static class WGBondedSuitRules
     /// <summary>Most modules saved with a suit; far more than any theme fits.</summary>
     public const int MaxModules = 32;
 
-    /// <summary>What an owned suit or plate taken off in the creator pays back.</summary>
-    public static int Refund(int price) => price * WGAugmentRules.RefundPercent / 100;
+    /// <summary>
+    /// What a paid-for price pays back when it is taken off in the creator: the augments' refund share, less an equal part
+    /// for each starvation, which leaves nothing at the count that would lapse the purchase.
+    /// </summary>
+    public static int Refund(int price, int neglect, WGBondedSuitShopPrototype shop)
+    {
+        var full = price * WGAugmentRules.RefundPercent / 100;
+        var limit = Math.Max(shop.NeglectLapse, 1);
+        return (int) ((long) full * (limit - Math.Clamp(neglect, 0, limit)) / limit);
+    }
+
+    /// <summary>What an owned plate pays back; nothing if it was found.</summary>
+    public static int PlateRefund(WGBondedSuit owned, ProtoId<ModPatternPrototype> plate, WGBondedSuitShopPrototype shop)
+    {
+        return shop.Offer(plate) is { } offer && !owned.FoundPlates.Contains(plate) ? Refund(offer.Price, owned.Neglect, shop) : 0;
+    }
+
+    /// <summary>What an owned suit pays back with every plate it has; a found harness adds nothing.</summary>
+    public static int SuitRefund(WGBondedSuit owned, WGBondedSuitShopPrototype shop)
+    {
+        return (owned.Found ? 0 : Refund(shop.Price, owned.Neglect, shop)) + owned.OwnedPlates.Sum(plate => PlateRefund(owned, plate, shop));
+    }
 
     /// <summary>Whether a species can own one: Proteans grow their own.</summary>
     public static bool CanOwn(ProtoId<SpeciesPrototype> species) => species != WGProteanSystem.Species;
@@ -57,6 +77,8 @@ public static class WGBondedSuitRules
         valid.Plates ??= new();
         valid.OwnedPlates ??= new();
         valid.Modules ??= new();
+        valid.FoundPlates ??= new();
+        valid.Lost ??= "";
 
         proto.TryIndex(Shop, out var shop);
         bool Sold(ProtoId<ModPatternPrototype> plate) => shop?.Offer(plate) != null;
@@ -67,6 +89,8 @@ public static class WGBondedSuitRules
             ? valid.Modules.Where(m => proto.HasIndex<EntityPrototype>(m)).Take(MaxModules).ToList()
             : new();
         valid.Neglect = Math.Max(valid.Neglect, 0);
+        valid.Found &= valid.Owned;
+        valid.FoundPlates = valid.FoundPlates.Where(valid.OwnedPlates.Contains).Distinct().ToList();
 
         if (!valid.Wanted || !CanOwn(species))
         {
@@ -92,8 +116,8 @@ public static class WGBondedSuitRules
     /// <summary>
     /// Settles a suit a client saved against the stored one. Plates and the suit no longer asked for are sold back
     /// first; then the suit, and each plate asked for, is bought from the balance if it covers it, else dropped. The
-    /// owned state, modules and neglect come from <paramref name="stored"/>, never the client. While the character is
-    /// <paramref name="inRound"/> nothing is sold: it keeps all it owns, and may still buy.
+    /// owned state, modules, neglect and what was found come from <paramref name="stored"/>, never the client. While the
+    /// character is <paramref name="inRound"/> nothing is sold: it keeps all it owns, and may still buy.
     /// </summary>
     public static WGBondedSuitSettlement Settle(WGBondedSuit sent,
         WGBondedSuit? stored,
@@ -109,25 +133,30 @@ public static class WGBondedSuitRules
         var plates = owned ? stored!.OwnedPlates.Where(p => shop.Offer(p) != null).Distinct().ToList() : new List<ProtoId<ModPatternPrototype>>();
         var modules = owned ? new List<EntProtoId>(stored!.Modules) : new List<EntProtoId>();
         var neglect = owned ? stored!.Neglect : 0;
+        var found = owned && stored!.Found;
+        var foundPlates = plates.Where(p => stored!.FoundPlates.Contains(p)).ToList();
         var spent = 0;
         var refunded = 0;
         var changed = false;
 
         if (owned && !sent.Wanted)
         {
-            refunded += Refund(shop.Price) + plates.Sum(p => Refund(shop.Offer(p)!.Price));
+            refunded += SuitRefund(stored!, shop);
             owned = false;
             plates.Clear();
             modules.Clear();
+            foundPlates.Clear();
             neglect = 0;
+            found = false;
             changed = true;
         }
         else if (owned)
         {
             foreach (var plate in plates.Where(p => !sent.Plates.Contains(p)).ToList())
             {
-                refunded += Refund(shop.Offer(plate)!.Price);
+                refunded += PlateRefund(stored!, plate, shop);
                 plates.Remove(plate);
+                foundPlates.Remove(plate);
                 changed = true;
             }
         }
@@ -171,6 +200,9 @@ public static class WGBondedSuitRules
             OwnedPlates = plates,
             Modules = modules,
             Neglect = neglect,
+            Found = found,
+            FoundPlates = foundPlates,
+            Lost = stored?.Lost ?? "",
         };
 
         return new WGBondedSuitSettlement(suit, balance, spent, refunded, changed || !suit.Equals(asked));
@@ -191,15 +223,13 @@ public static class WGBondedSuitRules
     /// <summary>What saving a suit as it is would cost and pay back, as the creator's bill shows it.</summary>
     public static (int Due, int Refund) Bill(WGBondedSuit suit, WGBondedSuitShopPrototype shop)
     {
-        int PlateRefund(ProtoId<ModPatternPrototype> plate) => shop.Offer(plate) is { } offer ? Refund(offer.Price) : 0;
-
         if (!suit.Wanted)
-            return (0, suit.Owned ? Refund(shop.Price) + suit.OwnedPlates.Sum(PlateRefund) : 0);
+            return (0, suit.Owned ? SuitRefund(suit, shop) : 0);
 
         var due = suit.Owned ? 0 : shop.Price;
         var owned = suit.Owned ? suit.OwnedPlates : new List<ProtoId<ModPatternPrototype>>();
         due += suit.Plates.Where(p => !owned.Contains(p)).Sum(p => shop.Offer(p)?.Price ?? 0);
-        return (due, owned.Where(p => !suit.Plates.Contains(p)).Sum(PlateRefund));
+        return (due, owned.Where(p => !suit.Plates.Contains(p)).Sum(p => PlateRefund(suit, p, shop)));
     }
 
     /// <summary>
@@ -294,10 +324,40 @@ public static class WGBondedSuitRules
         return suit.Owned && (plate == shop.Standard || suit.OwnedPlates.Contains(plate));
     }
 
-    /// <summary>The suit with nothing owned, as a lapse, a freeing or a theft leaves it.</summary>
-    public static WGBondedSuit Lost()
+    /// <summary>
+    /// Nothing owned, as a lapse, a freeing or a theft leaves a character, with a note of what it had for
+    /// <see cref="Restored"/>. Its modules aren't noted: they went with the harness.
+    /// </summary>
+    public static WGBondedSuit Lost(WGBondedSuit suit)
     {
-        return new WGBondedSuit();
+        return new WGBondedSuit
+        {
+            Lost = string.Join(";", new[] { suit.Found ? "1" : "0", suit.Plate?.Id ?? "", ToStored(suit.OwnedPlates), ToStored(suit.FoundPlates) }),
+        };
+    }
+
+    /// <summary>The suit a character last lost, owned again with its plates and no starvations; null if it lost none.</summary>
+    public static WGBondedSuit? Restored(WGBondedSuit suit)
+    {
+        var parts = suit.Lost.Split(';', StringSplitOptions.None);
+        if (parts.Length != 4)
+            return null;
+
+        return new WGBondedSuit
+        {
+            Owned = true,
+            Found = parts[0] == "1",
+            Plate = parts[1].Length == 0 ? (ProtoId<ModPatternPrototype>?) null : new ProtoId<ModPatternPrototype>(parts[1]),
+            OwnedPlates = FromStored(parts[2]).Select(p => new ProtoId<ModPatternPrototype>(p)).ToList(),
+            FoundPlates = FromStored(parts[3]).Select(p => new ProtoId<ModPatternPrototype>(p)).ToList(),
+        }.AsOwned();
+    }
+
+    /// <summary>The saved modules that are still in the harness, counting copies: a list only its removals change.</summary>
+    public static List<EntProtoId> StillIn(IEnumerable<EntProtoId> saved, IEnumerable<EntProtoId> inside)
+    {
+        var left = inside.ToList();
+        return saved.Where(left.Remove).ToList();
     }
 
     /// <summary>Ids as one stored column, comma-separated; empty for none.</summary>

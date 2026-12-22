@@ -236,6 +236,7 @@
       - Window
     disguiseProto: ChameleonDisguise
 
+# The button that changed it is lit on the shape, and pressed there it changes back.
 - type: entity
   id: ActionWGProteanPuddle
   categories: [ HideSpawnMenu ]
@@ -246,18 +247,6 @@
       state: puddle
     itemIconStyle: NoItem
     event: !type:WGProteanPuddleActionEvent
-
-- type: entity
-  id: ActionWGProteanGather
-  categories: [ HideSpawnMenu ]
-  components:
-  - type: InstantAction
-    icon:
-      sprite: _WG/Proteans/actions.rsi
-      state: return
-    itemIconStyle: NoItem
-    checkCanInteract: false
-    event: !type:WGProteanGatherActionEvent
 
 - type: entity
   id: ActionWGProteanSeep

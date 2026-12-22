@@ -52,7 +52,8 @@ namespace Content.IntegrationTests.Tests._WG.Proteans;
 /// <summary>
 /// Buying a bonded suit: a creator save pays for the harness and its plates once and sells them back for half; only an
 /// owner can pick its loadout, judges never can; spawning puts on the bought plate and saved modules, one harness out at
-/// a time; a harness held safely at round end keeps its modules, one someone else wore for five minutes becomes theirs;
+/// a time; a harness held safely at round end keeps its modules, one someone else wore for five minutes becomes theirs, to
+/// keep but not to sell; a module taken out, or lost with the harness, isn't there next time;
 /// repeated neglect and freeing end the purchase; nothing sells while the character is in the round; its wearer can change
 /// plates for others their job could have brought; every card says what its plate does; and the profile keeps it through
 /// the database.
@@ -989,6 +990,13 @@ public sealed class ProteanBondedShopTest
             Assert.That(bonded.SaveAtRoundEnd((harness, Mark())), Is.Null, "a moment on their back isn't enough");
             Assert.That(Mark().Buyer, Is.EqualTo(buyer));
 
+            // A judge can't keep what they confiscate, however long they wore it.
+            Mark().WornSince -= TimeSpan.FromMinutes(6);
+            bonded.Track(new WGBondedSuitSystem.BondedCharacter(thiefOwner, thiefMind, thief, "SecurityGuard"));
+            Assert.That(bonded.SaveAtRoundEnd((harness, Mark())), Is.Null, "a judge kept it");
+            bonded.Track(new WGBondedSuitSystem.BondedCharacter(thiefOwner, thiefMind, thief, null));
+            Mark().WornSince += TimeSpan.FromMinutes(6);
+
             // On and off again, it adds up.
             Mark().WornSince -= TimeSpan.FromMinutes(3);
             Assert.That(inventory.TryUnequip(thief, "back", silent: true, force: true));
@@ -1015,14 +1023,84 @@ public sealed class ProteanBondedShopTest
                 Assert.That(lost.Owned, Is.False, "the buyer should lose a suit someone else ended the round with");
                 Assert.That(taken.Owned, "the thief should own it");
                 Assert.That(taken.OwnedPlates, Is.EqualTo(new[] { Engineer }), "with the plate it wore");
+                Assert.That(taken.Found, "it wasn't paid for");
+                Assert.That(taken.FoundPlates, Is.EqualTo(new[] { Engineer }));
+                Assert.That(WGBondedSuitRules.Restored(lost)?.OwnedPlates, Is.EqualTo(new[] { Engineer }), "staff should be able to give the buyer theirs back");
                 Assert.That(taken.Plate, Is.EqualTo(Engineer));
                 Assert.That(taken.Modules.Select(m => m.Id), Is.EqualTo(new[] { Gps }), "and the modules in it");
                 Assert.That(entities.GetComponent<WGBondedSuitOwnerComponent>(harness).Buyer, Is.EqualTo(thiefOwner));
             });
 
             minds.WipeMind(thiefMind);
-            entities.DeleteEntity(thief);
-            entities.DeleteEntity(harness);
+        });
+
+        // Next lobby, taking it off in the creator pays the thief nothing.
+        var balance = Stored().BankBalance;
+        await server.WaitPost(() => server.System<GameTicker>().RestartRound());
+        await pair.RunTicksSync(10);
+        Assert.That(Stored().BondedSuit.Modules, Has.Count.EqualTo(1), "clearing the round destroys nothing");
+        await Run(pair, () => prefs.SetProfile(userId, slot, Stored().WithBondedSuit(new WGBondedSuit()), authoritative: false));
+        await server.WaitAssertion(() =>
+        {
+            Assert.That(Stored().BondedSuit.Owned, Is.False);
+            Assert.That(Stored().BankBalance, Is.EqualTo(balance), "a stolen suit was sold for money");
+        });
+
+        await pair.CleanReturnAsync();
+    }
+
+    /// <summary>
+    /// The saved modules follow the harness: one taken out leaves the list at once, one put in joins it only if the harness is
+    /// held safely at round end, and a harness that is destroyed takes them all, so none is both kept and brought back.
+    /// </summary>
+    [Test]
+    public async Task ModulesFollowTest()
+    {
+        var (pair, userId) = await Lobby();
+        await using var _ = pair;
+        var server = pair.Server;
+        var entities = server.EntMan;
+        var prefs = server.ResolveDependency<IServerPreferencesManager>();
+        var bonded = entities.System<WGBondedSuitSystem>();
+        var containers = entities.System<SharedContainerSystem>();
+        var map = await pair.CreateTestMap();
+        const int slot = 0;
+        var owner = new WGBondedSuitOwner(userId, slot);
+
+        HumanoidCharacterProfile Stored() => (HumanoidCharacterProfile) prefs.GetPreferences(userId).Characters[slot];
+        List<string> Saved() => Stored().BondedSuit.Modules.Select(m => m.Id).ToList();
+
+        var suit = Owned();
+        suit.Modules = new List<EntProtoId> { Flashlight, Gps };
+        await Run(pair, () => prefs.SetProfile(userId, slot, Human().WithBondedSuit(suit)));
+
+        EntityUid harness = default;
+        await server.WaitAssertion(() =>
+        {
+            harness = entities.SpawnAttachedTo(Harness, map.GridCoords);
+            bonded.Outfit(harness, owner, Stored(), null);
+            var inside = entities.GetComponent<ModSuitComponent>(harness).ModulesContainer;
+            var light = inside.ContainedEntities.First(m => entities.GetComponent<MetaDataComponent>(m).EntityPrototype!.ID == Flashlight);
+            Assert.That(containers.Remove(light, inside, force: true));
+        });
+        await PoolManager.WaitUntil(server, () => Saved().Count == 1, maxTicks: 600);
+        Assert.That(Saved(), Is.EqualTo(new[] { Gps }), "a module taken out stayed on the list");
+
+        // Put another in and left it on the floor: only what was saved and is still in it.
+        await server.WaitPost(() => Fit(entities, harness, Flashlight));
+        await Run(pair, () => bonded.SaveAllAtRoundEnd());
+        Assert.That(Saved(), Is.EqualTo(new[] { Gps }));
+
+        await server.WaitPost(() => entities.DeleteEntity(harness));
+        await PoolManager.WaitUntil(server, () => Saved().Count == 0, maxTicks: 600);
+        await server.WaitAssertion(() =>
+        {
+            Assert.That(Saved(), Is.Empty, "a destroyed harness brought its modules back");
+            Assert.That(Stored().BondedSuit.Owned, "but the suit is still theirs");
+            var next = entities.SpawnAttachedTo(Harness, map.GridCoords);
+            bonded.Outfit(next, owner, Stored(), null);
+            Assert.That(Modules(entities, next), Is.Empty);
+            entities.DeleteEntity(next);
         });
 
         await pair.CleanReturnAsync();
@@ -1391,6 +1469,9 @@ public sealed class ProteanBondedShopTest
             suit.Plate = Engineer;
             suit.Modules = new List<EntProtoId> { Flashlight };
             suit.Neglect = 2;
+            suit.Found = true;
+            suit.FoundPlates = new List<ProtoId<ModPatternPrototype>> { Volta };
+            suit.Lost = WGBondedSuitRules.Lost(Owned(Mining)).Lost;
             picked = Valid(Human().WithBondedSuit(suit));
 
             // Not a static field: the YAML linter checks static prototype ids.

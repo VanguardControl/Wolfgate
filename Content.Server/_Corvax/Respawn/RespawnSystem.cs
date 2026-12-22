@@ -130,6 +130,10 @@ public sealed partial class RespawnSystem : EntitySystem
         if (TryComp<MobStateComponent>(entity, out var state) && state.CurrentState == MobState.Dead)
             return;
 
+        // WOLFGATE(Proteans): a Protean changing shape hasn't left, and leaving its seed for good keeps the wait its collapse started
+        if (WGChangesShape(entity, e.Mind.Comp.LastMob) || WGWaitsOnCollapse(e.Mind.Comp.UserId.Value, entity))
+            return;
+
         // Frontier: extra conditions for respawn lenience
         if (HasComp<GhostRoleComponent>(entity)) // Don't penalize user for exiting ghost roles
             return; // Frontier: don't penalize user for exiting ghost roles

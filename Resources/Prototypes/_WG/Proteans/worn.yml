@@ -2,7 +2,7 @@
 - type: consentToggle
   id: WGProteanBinding
   name: A Protean I wear may bind on
-  description: Lets a Protean you are wearing bind on so that you cannot tear free. Leave it off and you can always remove them.
+  description: Lets a Protean you agreed to let hold on keep you from tearing free. Turn it off at any time to be able to tear free.
   sortKey: 2-protean-0
 
 - type: entity
@@ -16,18 +16,6 @@
     itemIconStyle: NoItem
     checkCanInteract: false
     event: !type:WGProteanLeaveActionEvent
-
-- type: entity
-  id: ActionWGProteanBind
-  categories: [ HideSpawnMenu ]
-  components:
-  - type: InstantAction
-    icon:
-      sprite: _WG/Proteans/actions.rsi
-      state: take-back
-    itemIconStyle: NoItem
-    checkCanInteract: false
-    event: !type:WGProteanBindActionEvent
 
 - type: entity
   id: ActionWGProteanSuit
@@ -52,32 +40,12 @@
     itemIconStyle: NoItem
     checkCanInteract: false
     event: !type:WGProteanAssistActionEvent
-      assist: Movement
 
-- type: entity
-  id: ActionWGProteanAssistMedical
-  categories: [ HideSpawnMenu ]
-  components:
-  - type: InstantAction
-    icon:
-      sprite: _WG/Proteans/actions.rsi
-      state: tend
-    itemIconStyle: NoItem
-    useDelay: 1
-    checkCanInteract: false
-    event: !type:WGProteanAssistActionEvent
-      assist: Medical
-
-- type: entity
-  id: ActionWGProteanAssistConstruction
-  categories: [ HideSpawnMenu ]
-  components:
-  - type: InstantAction
-    icon:
-      sprite: _WG/Proteans/actions.rsi
-      state: shift
-    itemIconStyle: NoItem
-    useDelay: 1
-    checkCanInteract: false
-    event: !type:WGProteanAssistActionEvent
-      assist: Construction
+# A host whose legs are being hurried along can't use their hands; its clock is set by WGProteanWornSystem.
+- type: alert
+  id: WGProteanHandsHeld
+  icons:
+  - sprite: /Textures/_WG/Proteans/actions.rsi
+    state: hurry
+  name: wg-protean-hands-held-name
+  description: wg-protean-hands-held-desc

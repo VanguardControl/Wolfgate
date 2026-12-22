@@ -11,7 +11,7 @@ using Robust.Shared.Utility;
 namespace Content.Server._WG.Proteans;
 
 /// <summary>
-/// One Protean giving some of its own mass to another: the receiver takes the mass and digests healing from it as if
+/// One Protean giving some of its own mass to another: the receiver takes the mass and heals faster for a while, as if
 /// fed, and a collapsed Protean's seed takes it towards rebuilding its body. The giver always keeps
 /// <see cref="WGNanomassComponent.ShareReserve"/> for itself.
 /// </summary>
@@ -151,13 +151,9 @@ public sealed partial class WGNanomassSystem
         SpendMass(giver.Owner, amount);
         SetMass((receiver, taker), GetMass(receiver) + amount);
 
-        // A standing Protean digests healing from it as if fed; a seed just puts it towards a new body.
+        // A standing Protean heals faster for it as if fed; a seed just puts it towards a new body.
         if (!HasComp<WGProteanDormantComponent>(receiver))
-        {
-            if (taker.Digesting <= 0f)
-                taker.DigestStart = _timing.CurTime;
-            taker.Digesting = Math.Min(taker.Digesting + amount * giver.Comp.ShareHealPerMass, taker.DigestMax);
-        }
+            NoteFed(taker);
 
         _popup.PopupEntity(Loc.GetString("wg-protean-share-given", ("amount", (int) MathF.Round(amount))), giver, giver);
         _popup.PopupEntity(Loc.GetString("wg-protean-share-received", ("giver", Identity.Entity(giver, EntityManager))),

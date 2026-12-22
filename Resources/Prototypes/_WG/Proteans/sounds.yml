@@ -19,6 +19,17 @@
         volume: -13
         variation: 0.06
         maxDistance: 8
+    Plug:
+      path: /Audio/_WG/Xenonids/Xeno/alien_resin_build1.ogg
+      params:
+        volume: -4
+        variation: 0.06
+    Chew:
+      path: /Audio/Effects/metal_crunch.ogg
+      params:
+        volume: -8
+        variation: 0.1
+        maxDistance: 10
     Reclaim:
       path: /Audio/_Impstation/Voice/Slime/s_bubble.ogg
       params:

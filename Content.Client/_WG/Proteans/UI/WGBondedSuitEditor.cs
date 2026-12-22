@@ -99,7 +99,9 @@ public sealed class WGBondedSuitEditor : BoxContainer
         // A sale asked for before the character spawned is off again.
         var suit = _inRound ? WGBondedSuitRules.Unsold(_profile.BondedSuit, _profile.BondedSuit) : _profile.BondedSuit;
         AddChild(_theme.Wrapped(Loc.GetString("wg-bonded-suit-intro", ("percent", WGAugmentRules.RefundPercent)), _theme.Muted));
+        AddChild(_theme.Wrapped(Loc.GetString("wg-bonded-suit-upkeep", ("limit", shop.NeglectLapse)), _theme.Muted));
         AddChild(_theme.Wrapped(Loc.GetString("wg-bonded-suit-terms", ("minutes", (int) shop.ClaimTime.TotalMinutes)), _theme.Muted));
+        AddChild(_theme.Wrapped(Loc.GetString("wg-bonded-suit-not-central"), _theme.Muted));
 
         var columns = new BoxContainer { Orientation = LayoutOrientation.Horizontal, SeparationOverride = 10, VerticalExpand = true };
         AddChild(columns);
@@ -147,6 +149,12 @@ public sealed class WGBondedSuitEditor : BoxContainer
                     ? Loc.GetString("wg-bonded-suit-modules-none")
                     : Loc.GetString("wg-bonded-suit-modules", ("count", suit.Modules.Count), ("modules", ModuleNames(suit))),
                 _theme.Muted));
+            if (suit.Modules.Count > 0)
+                choices.AddChild(_theme.Wrapped(Loc.GetString("wg-bonded-suit-modules-follow"), _theme.Muted));
+            if (suit.Found)
+                choices.AddChild(_theme.Wrapped(Loc.GetString("wg-bonded-suit-found"), _theme.Price));
+            if (suit.FoundPlates.Count > 0)
+                choices.AddChild(_theme.Wrapped(Loc.GetString("wg-bonded-suit-found-plates", ("plates", string.Join(", ", suit.FoundPlates.Select(PlateName)))), _theme.Price));
             choices.AddChild(_theme.Wrapped(Loc.GetString("wg-bonded-suit-neglect", ("count", suit.Neglect), ("limit", shop.NeglectLapse)),
                 suit.Neglect > 0 ? _theme.Bad : _theme.Muted));
         }

@@ -1,47 +1,55 @@
   # Proteans
 
-  A Protean is a swarm: billions of machines, each too small to see, holding the shape of a person.
+  Proteans are amorphous metal agglomerates that tend to hold the shape of a person. Engineers call the stuff nanites, for want of a better word.
 
-  The only solid part is the seed, and the mind lives in it. The seed does two jobs for the rest. Its refactory breaks down whatever the Protean swallows and builds more machines out of it. Its orchestrator keeps the machines moving together and holding their shape. Everything outside the seed is nanomass and can be replaced.
+  The only solid part is the seed, and the mind lives in it. The rest can be replaced.
 
   ## The body
 
-  Most Proteans gather into the shape of the people around them and keep it out of habit. They can drop it. A Protean can lie flat as a puddle and seep under a door, or sit on a shelf looking like a wrench.
+  Most Proteans keep the shape of the people around them out of habit. They can drop it. A Protean can lie flat as a puddle and seep under a door, or sit on a shelf looking like a wrench.
 
-  They see and hear with their whole surface, and they talk by making the body hum. They do not breathe. They eat metal by preference and will take glass or scrap, and what they eat is rebuilt as nanomass.
+  They do not breathe. They eat metal, and what they eat becomes more of them. They cannot take apart anything alive or grow past a fixed size. They call this the Limit.
 
-  They wear clothes only if they want to. The clothing most of them appear to have on is weave, a layer of their own surface shaped like a jumpsuit. The suit is theirs too: the harness grows its plates out of the body, copied from plating the Protean has taken apart. A Protean can also be worn by someone else, and a worn Protean does more for its host than a suit would.
+  Proteans talk by making their 'body' hum. Those who have engaged with [the Choir](WGLoreChoir) aren't particularly fond of that, and paying close attention to their tone and tune is the only way to establish a sane Protean from an insane one.
+
+  The harness on a Protean's back is part of it, plates and all. Someone else can wear the whole Protean, if it offers.
 
   ## Getting hurt
 
-  Proteans are easy to hurt. A blow knocks part of the body loose, and the part lies on the deck as grey slurry until the Protean walks over it and takes it back. Electricity does more damage than anything else. A strong pulse upsets the orchestrator, and the body goes slack for a few seconds.
+  A blow knocks part of the body loose, and it lies on the deck as grey slurry until the Protean takes it back. Fire and electricity hurt worst. A strong pulse makes the whole body go slack.
 
-  ## Collapse
-
-  A Protean that takes more damage than it can hold collapses. The body falls away and leaves the seed on the floor, dormant and faintly lit. A seed is very hard to destroy. If someone feeds it, it gathers a new body. If nobody does, it drags itself toward material and rebuilds slowly.
-
-  Proteans have names for a seed that has gone quiet. One whose owner might still answer is adrift, but still tethered. One that has been quiet too long is listless.
-
-  ## The Limit
-
-  A Protean cannot take apart anything that is alive, and cannot grow past a fixed size. Proteans call this rule the Limit.
+  One that takes more than it can hold collapses into its seed, faintly lit and very hard to destroy. Feed it and it gathers a new body. Left alone, it draws in the slurry lying close by and stands up with whatever that comes to.
 
   ## Where they came from
 
-  Proteans come out of the Coda, the deepest reach of [the Unmooring](WGLoreUnmooring), far [beyond the anchors](WGLoreLattice). Nobody made them. Out there the world stops agreeing with itself, and metal that drifts in it long enough starts to run together like wax. Now and then a mind surfaces in the sludge, the way a shape surfaces on the crest of a wave. Almost always the Coda tears it apart again within moments and the pieces sink back into the pool. Crews who have looked too long describe faces rising out of grey metal and going under, over and over, like a pot at the boil.
+  Proteans come out of the Coda, the deepest reach of [the Unmooring](WGLoreUnmooring), far [beyond the anchors](WGLoreLattice). Metal that drifts there long enough runs together like wax. Now and then a mind surfaces in it, and the Coda tears it apart again. Crews who have looked too long describe faces rising out of grey metal and going under, like a pot at the boil.
 
-  A Protean is one that held together long enough to crawl out into stable space. Most remember little of the Coda and none of it kindly. Asked, they call it the pot, or the boil, or nothing at all. They can't say its name any more than anyone else can: the word catches on them too.
+  A Protean is one that held together long enough to crawl out. Most remember little of it. Sometimes one says a thing that only a missing person would know, and can't say how it knows. The dock clerks write that down with the rest.
 
-  ## The Coda in them
+  Drift reaches a Protean slowly, and one worn against bare skin keeps part of it off its host. None has ever been seen among the Remade.
 
-  What made them still has a hold on them, only a weaker one. Drift reaches a Protean more slowly than it reaches flesh, and the [Choir's](WGLoreChoir) song is quieter to them. Some of that rubs off: a Protean worn against bare skin keeps part of the Drift off its host. They are not immune. The ones who go back out too far are not always the ones who come home.
+  ## Bonded
 
-  A Protean leaves no body when it falls, only its seed, so there is nothing for the Coda to raise. No Protean has ever been seen among the Remade.
+  Ullman Industries sells a modsuit called the BX-1. There is a Protean in it, with a staple through its seed to hold it still. It eats what its wearer feeds it, and now and then it says a word. Ullman calls it the unit. Nobody has asked Ullman, in writing, where the units come from.
 
-  ## Names
-
-  A Protean comes out of the Coda without a name. Most borrow one: from the first person who spoke to them, the first thing they copied, or the crew that took them in. Many change it when they move on, and few mind being asked what they were called before.
+  Another Protean can pull the staple. What wakes up is a person.
 
   ## The Bench
 
-  [The Bench](WGLoreJudges) holds that a Protean is a person, with a person's rights before it. It does not trust them. A Protean seldom stays with one crew or one cause for good, and the judges are wary of anyone who leaves that easily. Some judges also see the Coda in them, and the Bench was raised to keep the Coda out.
+  [The Bench](WGLoreJudges) holds that a Protean is a person. The Bench has never said that it trusts them. Two of its own judges hum.
+
+  Under [the Writ](WGCommonWrit) it is a crime to keep a person, so no BX-1 is sold at Central. The ones the judges find go into bond.
+
+  ## From the Record
+
+  *Intake interview, Caelestinus, dock four. The subject had no papers and no face.*
+
+  "What should we call you?"
+
+  "Somebody called me Wren. I think she was talking to herself."
+
+  "Where were you before this?"
+
+  "In the stewpot. Did they ever find the cat?"
+
+  *The interviewer did not know what that meant. The clerk who filed it did, and has asked to be moved to another desk.*

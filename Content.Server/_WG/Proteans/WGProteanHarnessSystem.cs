@@ -397,8 +397,8 @@ public sealed partial class WGProteanHarnessSystem : EntitySystem
             return;
         }
 
-        if (suit.Comp.State != ModSuitState.Inactive)
-            _modSuit.ForceDeactivate(suit, false);
+        // Off or not: it may still be waiting for its plates.
+        _modSuit.ForceDeactivate(suit, false);
 
         if (args.DropPlates && _modSuit.RetractAll(suit))
             _seats.Tell(ent, Loc.GetString("wg-protean-plates-drop"), PopupType.MediumCaution);
@@ -418,7 +418,7 @@ public sealed partial class WGProteanHarnessSystem : EntitySystem
 
         if (state == ModSuitState.Active)
             _modSuit.BreakSeal(suit, Loc.GetString(line));
-        else if (state != ModSuitState.Inactive)
+        else
             _modSuit.ForceDeactivate(suit, true);
 
         if (state != ModSuitState.Active && (state != ModSuitState.Inactive || dropPlates && (plated || !ent.Comp.ToldThin)))

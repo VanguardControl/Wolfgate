@@ -1,4 +1,5 @@
 using System.Linq;
+using Content.Server._Corvax.Respawn;
 using Content.Server._WG.MappingMode;
 using Content.Server.Atmos.EntitySystems;
 using Content.Server.Ghost;
@@ -10,8 +11,10 @@ using Content.Shared.Alert;
 using Content.Shared.Body.Systems;
 using Content.Shared.Chasm;
 using Content.Shared.Damage;
+using Content.Shared.Damage.Prototypes;
 using Content.Shared.Database;
 using Content.Shared.Examine;
+using Content.Shared.FixedPoint;
 using Content.Shared.Ghost;
 using Content.Shared.IdentityManagement;
 using Content.Shared.Interaction;
@@ -26,6 +29,7 @@ using Robust.Shared.Configuration;
 using Robust.Shared.Containers;
 using Robust.Shared.Map;
 using Robust.Shared.Player;
+using Robust.Shared.Prototypes;
 using Robust.Shared.Timing;
 using StatusEffectsSystem = Content.Shared.StatusEffectNew.StatusEffectsSystem;
 
@@ -47,6 +51,7 @@ public sealed partial class WGProteanCollapseSystem : EntitySystem
     [Dependency] private GhostSystem _ghost = default!;
     [Dependency] private InventorySystem _inventory = default!;
     [Dependency] private PointLightSystem _lights = default!;
+    [Dependency] private RespawnSystem _respawn = default!;
     [Dependency] private SharedActionsSystem _actions = default!;
     [Dependency] private SharedBodySystem _body = default!;
     [Dependency] private SharedContainerSystem _container = default!;
@@ -60,6 +65,7 @@ public sealed partial class WGProteanCollapseSystem : EntitySystem
     [Dependency] private WGProteanSoundSystem _sounds = default!;
 
     private static readonly TimeSpan UpdateInterval = TimeSpan.FromSeconds(1);
+    private static readonly ProtoId<DamageTypePrototype> Blunt = "Blunt";
 
     /// <summary>Proteans that crossed the threshold this tick. Moving them mid-damage would pull the body out from under it.</summary>
     private readonly HashSet<EntityUid> _collapsing = new();
@@ -72,6 +78,7 @@ public sealed partial class WGProteanCollapseSystem : EntitySystem
         base.Initialize();
 
         SubscribeLocalEvent<WGProteanComponent, MobStateChangedEvent>(OnMobStateChanged);
+        SubscribeLocalEvent<WGProteanComponent, PlayerAttachedEvent>(OnAttached);
         SubscribeLocalEvent<WGProteanDormantComponent, WGProteanLurchActionEvent>(OnLurch);
         SubscribeLocalEvent<WGProteanDormantComponent, ComponentShutdown>(OnDormantShutdown);
         SubscribeLocalEvent<WGProteanSeedComponent, InteractUsingEvent>(OnSeedInteractUsing);
@@ -84,6 +91,13 @@ public sealed partial class WGProteanCollapseSystem : EntitySystem
     {
         if (args.NewMobState is MobState.Critical or MobState.Dead)
             _collapsing.Add(ent);
+    }
+
+    /// <summary>A player who was a ghost when their body stood up is off the respawn wait once they are back in it.</summary>
+    private void OnAttached(Entity<WGProteanComponent> ent, ref PlayerAttachedEvent args)
+    {
+        if (!HasComp<WGProteanDormantComponent>(ent))
+            _respawn.WGStoodUp(ent);
     }
 
     public override void Update(float frameTime)
@@ -116,6 +130,10 @@ public sealed partial class WGProteanCollapseSystem : EntitySystem
             if (HasComp<ActorComponent>(uid))
                 dormant.LastSeen = now;
 
+            // One that folded down by choice has no clock and nothing to wait for.
+            if (HasComp<WGProteanFoldedComponent>(uid))
+                continue;
+
             if (UpdateDormant((uid, dormant), now, elapsed, PlayerCanReturn(uid)))
                 ready.Add((uid, dormant));
             else
@@ -145,7 +163,7 @@ public sealed partial class WGProteanCollapseSystem : EntitySystem
 
         var minutes = _cfg.GetCVar(WGProteanCVars.SelfReformMinutes);
         if (_container.IsEntityInContainer(ent.Comp.Seed))
-            HoldClock(ent, seed, elapsed);
+            HoldClock(ent, now, elapsed);
         else if (hasPlayer && minutes > 0f)
             _nanomass.DrawSlurry(ent, _transform.GetMapCoordinates(ent.Comp.Seed), seed.GatherRange,
                 MathF.Min(seed.DrawRate * (float) elapsed.TotalSeconds, seed.ReformMass - _nanomass.GetMass(ent)));
@@ -160,6 +178,9 @@ public sealed partial class WGProteanCollapseSystem : EntitySystem
             line = Loc.GetString("wg-protean-self-reform") + "\n" + line;
         }
 
+        if (Shortfall(seed, _nanomass.GetMass(ent)) > 0f)
+            line += "\n" + Loc.GetString("wg-protean-reform-more");
+
         ent.Comp.ReformAt = now + seed.ReformTime;
         var player = PlayerEntity(ent) ?? ent.Owner;
         _popup.PopupEntity(line, player, player);
@@ -169,16 +190,38 @@ public sealed partial class WGProteanCollapseSystem : EntitySystem
         return false;
     }
 
-    /// <summary>Puts off rebuilding by itself while the seed is inside something, up to the seed's limit for one collapse.</summary>
-    private void HoldClock(Entity<WGProteanDormantComponent> ent, WGProteanSeedComponent seed, TimeSpan elapsed)
+    /// <summary>
+    /// Puts off rebuilding by itself while the seed is inside something, up to <see cref="WGProteanHeldComponent.Limit"/>
+    /// within any <see cref="WGProteanHeldComponent.Window"/>, however many collapses that takes in.
+    /// </summary>
+    private void HoldClock(Entity<WGProteanDormantComponent> ent, TimeSpan now, TimeSpan elapsed)
     {
-        var held = seed.HeldLimit - ent.Comp.HeldFor;
+        var past = EnsureComp<WGProteanHeldComponent>(ent);
+        var since = now - past.Window;
+        past.Stretches.RemoveAll(s => s.End <= since);
+
+        var held = past.Limit;
+        foreach (var (start, end) in past.Stretches)
+        {
+            held -= end - (start > since ? start : since);
+        }
+
         if (held > elapsed)
             held = elapsed;
         if (held <= TimeSpan.Zero)
             return;
 
         ent.Comp.HeldFor += held;
+        if (past.Stretches.Count > 0 && past.Stretches[^1] is var last && last.End >= now - elapsed)
+            past.Stretches[^1] = (last.Start, last.End + held);
+        else
+            past.Stretches.Add((now - held, now));
+    }
+
+    /// <summary>How hurt a body rebuilt from this much mass stands up.</summary>
+    private static float Shortfall(WGProteanSeedComponent seed, float mass)
+    {
+        return seed.ReformDamage * Math.Clamp((seed.WholeMass - mass) / MathF.Max(seed.WholeMass - seed.ReformMass, 1f), 0f, 1f);
     }
 
     /// <summary>The player's alert: mass against what the seed needs, and a clock to gathering itself, then to standing up.</summary>
@@ -202,8 +245,11 @@ public sealed partial class WGProteanCollapseSystem : EntitySystem
         _alerts.ShowAlert(ent, ent.Comp.Alert, level, clock);
     }
 
-    /// <summary>Sheds the Protean's body and leaves it dormant inside its seed, where it stood.</summary>
-    public bool TryCollapse(EntityUid uid)
+    /// <summary>
+    /// Sheds the Protean's body and leaves it dormant inside its seed, where it stood. Its player then waits to respawn
+    /// as after a death. One that went down by choice (<paramref name="voluntary"/>) doesn't, and whoever asked does the telling.
+    /// </summary>
+    public bool TryCollapse(EntityUid uid, bool voluntary = false)
     {
         if (TerminatingOrDeleted(uid)
             || HasComp<WGProteanDormantComponent>(uid)
@@ -222,10 +268,13 @@ public sealed partial class WGProteanCollapseSystem : EntitySystem
             return false;
 
         var coords = _transform.GetMoverCoordinates(uid);
-        _popup.PopupCoordinates(Loc.GetString("wg-protean-collapse-others", ("name", Identity.Entity(uid, EntityManager))),
-            coords, Filter.PvsExcept(uid), true, PopupType.LargeCaution);
         _sounds.Play(coords, WGProteanSound.Collapse);
-        _adminLog.Add(LogType.WGProtean, LogImpact.Medium, $"{ToPrettyString(uid):player} collapsed into their seed at {coords:coordinates}");
+        if (!voluntary)
+        {
+            _popup.PopupCoordinates(Loc.GetString("wg-protean-collapse-others", ("name", Identity.Entity(uid, EntityManager))),
+                coords, Filter.PvsExcept(uid), true, PopupType.LargeCaution);
+            _adminLog.Add(LogType.WGProtean, LogImpact.Medium, $"{ToPrettyString(uid):player} collapsed into their seed at {coords:coordinates}");
+        }
 
         var mass = _nanomass.GetMass(uid);
         var now = _timing.CurTime;
@@ -251,6 +300,10 @@ public sealed partial class WGProteanCollapseSystem : EntitySystem
             _nanomass.SpillSlurry(coords, nanomass.SlurryPrototype, mass);
 
         EnterSeed((uid, dormant), (battery.Owner, seed));
+        if (voluntary)
+            return true;
+
+        _respawn.WGCollapsed(uid);
         _popup.PopupEntity(Loc.GetString("wg-protean-collapse-self") + "\n" + WaitLine(), uid, uid, PopupType.LargeCaution);
         ShowWait((uid, dormant));
         return true;
@@ -294,7 +347,9 @@ public sealed partial class WGProteanCollapseSystem : EntitySystem
         }
     }
 
-    /// <summary>Stands the Protean up where its seed is, in a body that hasn't set yet.</summary>
+    /// <summary>
+    /// Stands the Protean up where its seed is, in a body that hasn't set yet and is as hurt as it was short of mass.
+    /// </summary>
     public bool Reform(Entity<WGProteanDormantComponent> ent)
     {
         if (HasComp<WGProteanBondedComponent>(ent))
@@ -306,15 +361,26 @@ public sealed partial class WGProteanCollapseSystem : EntitySystem
             return false;
 
         var coords = _transform.GetMoverCoordinates(seedUid);
+        // One that folded down by choice is as hurt as it was, which the fold system sees to.
+        var hurt = HasComp<WGProteanFoldedComponent>(ent) ? 0f : Shortfall(seed, _nanomass.GetMass(ent));
         RemComp<WGProteanDormantComponent>(ent);
         if (_container.TryGetContainer(seedUid, WGProteanSeedComponent.BodyContainer, out var container))
             _container.Remove(ent.Owner, container, force: true, destination: coords);
         _body.InsertOrgan(root.Entity, seedUid, WGProteanSeedComponent.OrganSlot);
 
+        // Set, not dealt, so it sheds no slurry and doesn't put off healing.
+        if (hurt > 0f && TryComp(ent, out DamageableComponent? damageable))
+        {
+            var damage = new DamageSpecifier(damageable.Damage);
+            damage.DamageDict[Blunt] = FixedPoint2.New(hurt);
+            _damageable.SetDamage(ent, damageable, damage);
+        }
+
+        _respawn.WGStoodUp(ent);
         _status.TrySetStatusEffectDuration(ent, seed.FreshEffect, seed.FreshTime);
         _look.Shimmer(ent.Owner);
         var player = PlayerEntity(ent) ?? ent.Owner;
-        _popup.PopupEntity(Loc.GetString("wg-protean-reform-self"), player, player);
+        _popup.PopupEntity(Loc.GetString(hurt > 0f ? "wg-protean-reform-self-hurt" : "wg-protean-reform-self"), player, player);
         _adminLog.Add(LogType.WGProtean, LogImpact.Low, $"{ToPrettyString(ent.Owner):player} reformed at {coords:coordinates}");
         return true;
     }
@@ -375,9 +441,22 @@ public sealed partial class WGProteanCollapseSystem : EntitySystem
             return;
         }
 
-        var percent = (int) Math.Clamp(_nanomass.GetMass(occupant) / ent.Comp.ReformMass * 100f, 0f, 100f);
-        args.PushMarkup(Loc.GetString("wg-protean-core-examine-dormant"));
-        args.PushMarkup(Loc.GetString("wg-protean-core-examine-progress", ("percent", percent)));
+        var mass = _nanomass.GetMass(occupant);
+        if (HasComp<WGProteanFoldedComponent>(occupant))
+        {
+            args.PushMarkup(Loc.GetString("wg-protean-folded-examine"));
+        }
+        else if (occupant.Comp.ReformAt == null)
+        {
+            var percent = (int) Math.Clamp(mass / ent.Comp.ReformMass * 100f, 0f, 100f);
+            args.PushMarkup(Loc.GetString("wg-protean-core-examine-dormant"));
+            args.PushMarkup(Loc.GetString("wg-protean-core-examine-progress", ("percent", percent)));
+        }
+        else
+        {
+            args.PushMarkup(Loc.GetString(Shortfall(ent, mass) > 0f ? "wg-protean-seed-examine-rebuilding" : "wg-protean-seed-examine-rebuilding-whole"));
+        }
+
         if (PresenceLine(occupant) is { } line)
             args.PushMarkup(line);
     }

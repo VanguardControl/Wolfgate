@@ -7,13 +7,10 @@ using Content.Server._WG.Proteans;
 using Content.Server.Atmos.EntitySystems;
 using Content.Server.Power.Components;
 using Content.Server.Shuttles.Components;
-using Content.Shared._WG.Modsuits.Components;
-using Content.Shared._WG.Modsuits.Systems;
 using Content.Shared._WG.Proteans;
 using Content.Shared.Access;
 using Content.Shared.Access.Components;
 using Content.Shared.Access.Systems;
-using Content.Shared.Actions;
 using Content.Shared.Atmos;
 using Content.Shared.Damage.Systems;
 using Content.Shared.Interaction;
@@ -36,7 +33,7 @@ using Robust.UnitTesting.Pool;
 namespace Content.IntegrationTests.Tests._WG.Proteans;
 
 /// <summary>
-/// The owner's calls of 2026-12-10: shot modes and plates, heavy guns' recoil, food for a trace of mass, consoles from a
+/// The owner's calls of 2026-12-10: heavy guns' recoil, food for a trace of mass, consoles from a
 /// host's back, and the Coda's weaker hold on a Protean and its host.
 /// </summary>
 [TestFixture]
@@ -47,8 +44,8 @@ public sealed class ProteanCallsTest
 
     private sealed record Rig(EntityUid Mob, EntityUid Host, TestMapData Map);
 
-    /// <summary>A Protean in the given plates and a human on breathable plating, both in godmode, with full mass.</summary>
-    private static async Task<Rig> Spawn(Pair.TestPair pair, string plates = "", bool wear = true)
+    /// <summary>A Protean and a human on breathable plating, both in godmode, with full mass.</summary>
+    private static async Task<Rig> Spawn(Pair.TestPair pair, bool wear = true)
     {
         var server = pair.Server;
         var map = await pair.CreateTestMap();
@@ -76,82 +73,10 @@ public sealed class ProteanCallsTest
         await server.WaitAssertion(() =>
         {
             entities.System<WGNanomassSystem>().SetMass(mob, 100f);
-            if (plates != "")
-            {
-                var harness = entities.System<WGProteanHarnessSystem>().GetHarness(mob)!.Value.Owner;
-                Assert.That(entities.System<ModSuitSystem>().TryReplate((harness, entities.GetComponent<ModSuitComponent>(harness)), plates, out var refusal),
-                    $"the harness wouldn't take {plates}: {refusal}");
-            }
-
             if (wear)
                 Assert.That(entities.System<WGProteanWornSystem>().TryWear(mob, host), "the Protean wouldn't go on");
         });
         return new Rig(mob, host, map);
-    }
-
-    private static WGProteanShot Cycle(IEntityManager entities, EntityUid mob)
-    {
-        entities.EventBus.RaiseLocalEvent(mob, new WGProteanShotModeActionEvent { Performer = mob });
-        return entities.GetComponent<WGProteanAbilitiesComponent>(mob).Shot;
-    }
-
-    /// <summary>Standard plates cycle past caustic straight back to heavy; police plates can charge the stun shot.</summary>
-    [Test]
-    public async Task ShotModesTest()
-    {
-        await using var pair = await PoolManager.GetServerClient();
-        var entities = pair.Server.EntMan;
-        var standard = await Spawn(pair);
-        await pair.Server.WaitAssertion(() =>
-        {
-            Assert.That(Cycle(entities, standard.Mob), Is.EqualTo(WGProteanShot.Caustic), "steady should go on to caustic");
-            Assert.That(Cycle(entities, standard.Mob), Is.EqualTo(WGProteanShot.Heavy), "standard plates can't charge a stun shot");
-        });
-        await pair.CleanReturnAsync();
-
-        await using var pair2 = await PoolManager.GetServerClient();
-        entities = pair2.Server.EntMan;
-        var police = await Spawn(pair2, "WGPatternSecurity");
-        await pair2.Server.WaitAssertion(() =>
-        {
-            Assert.That(Cycle(entities, police.Mob), Is.EqualTo(WGProteanShot.Caustic));
-            Assert.That(Cycle(entities, police.Mob), Is.EqualTo(WGProteanShot.Stun), "security plates should charge the stun shot");
-        });
-        await pair2.CleanReturnAsync();
-    }
-
-    /// <summary>On its own a Protean has steady and caustic shots, and leaving a host never leaves it a charged one.</summary>
-    [Test]
-    public async Task OwnShotModesTest()
-    {
-        await using var pair = await PoolManager.GetServerClient();
-        var entities = pair.Server.EntMan;
-        var (mob, host, map) = await Spawn(pair, "WGPatternSecurity", wear: false);
-        var worn = entities.System<WGProteanWornSystem>();
-        var abilities = entities.GetComponent<WGProteanAbilitiesComponent>(mob);
-
-        await pair.Server.WaitAssertion(() =>
-        {
-            Assert.That(Cycle(entities, mob), Is.EqualTo(WGProteanShot.Caustic), "steady should go on to caustic");
-            Assert.That(Cycle(entities, mob), Is.EqualTo(WGProteanShot.Steady), "unworn, caustic goes back to steady");
-
-            Assert.That(worn.TryWear(mob, host), "the Protean wouldn't go on");
-            Cycle(entities, mob);
-            Assert.That(Cycle(entities, mob), Is.EqualTo(WGProteanShot.Stun), "worn, security plates charge the stun shot");
-            worn.Leave((mob, entities.GetComponent<WGProteanWornComponent>(mob)));
-            Assert.That(abilities.Shot, Is.EqualTo(WGProteanShot.Steady), "a charged shot needs a host");
-
-            Cycle(entities, mob);
-            var action = entities.System<SharedActionsSystem>().GetActions(mob)
-                .Single(a => entities.GetComponent<MetaDataComponent>(a.Id).EntityPrototype?.ID == "ActionWGProteanOwnShot");
-            var before = entities.System<WGNanomassSystem>().GetMass(mob);
-            var shot = new WGProteanShotActionEvent { Performer = mob, Target = map.GridCoords.Offset(new Vector2(4.5f, 0.5f)), Action = (action.Id, action.Comp) };
-            entities.EventBus.RaiseLocalEvent(mob, shot);
-            Assert.That(shot.Handled, "a caustic shot should fire unworn");
-            Assert.That(before - entities.System<WGNanomassSystem>().GetMass(mob), Is.EqualTo(5f).Within(0.01f), "a caustic shot costs 5");
-        });
-
-        await pair.CleanReturnAsync();
     }
 
     /// <summary>A pistol fires clean; a heavy gun sheds mass by what it fires; one too thin to spare it can't fire.</summary>
@@ -196,7 +121,19 @@ public sealed class ProteanCallsTest
                 Assert.That(Cost("WeaponLaserCarbine", "RedMediumLaser"), Is.EqualTo(0.88f).Within(0.02f), "a beam counts like a bullet");
                 Assert.That(Cost("WeaponRifleNtsfLtr", "Bullet556x45mmRubber"), Is.EqualTo(0.25f).Within(0.01f), "rubber still costs the least a heavy gun can");
                 Assert.That(Cost("WeaponLauncherChinaLake", "Bullet40mmGrenadeFlash"), Is.EqualTo(3f).Within(0.01f), "a grenade costs a flat 3");
-                Assert.That(entities.EntityQuery<WGProteanSlurryComponent>().Any(), "the recoil should splatter slurry");
+                var splatter = entities.AllEntities<WGProteanSlurryComponent>().ToList();
+                var transform = entities.System<SharedTransformSystem>();
+                Assert.That(splatter, Is.Not.Empty, "the recoil should splatter slurry");
+                foreach (var spill in splatter)
+                {
+                    var away = (transform.GetWorldPosition(spill.Owner) - transform.GetWorldPosition(mob)).Length();
+                    Assert.That(away, Is.InRange(0.9f, 3.5f), "it should land a few steps away, not underfoot");
+                }
+
+                var spilled = splatter.Sum(s => s.Comp.Mass);
+                nanomass.SetMass(mob, 100f);
+                Fire("WeaponRifleBurner", "Cartridge127x99mm");
+                Assert.That(entities.EntityQuery<WGProteanSlurryComponent>().Sum(c => c.Mass) - spilled, Is.EqualTo(2.6f).Within(0.02f), "all of it should land somewhere");
             });
 
             nanomass.SetMass(mob, 1f);
@@ -206,7 +143,7 @@ public sealed class ProteanCallsTest
         await pair.CleanReturnAsync();
     }
 
-    /// <summary>Food goes in for a trace of mass; fed by someone else, it banks no healing.</summary>
+    /// <summary>Food goes in for a trace of mass; fed by someone else, it speeds up no healing.</summary>
     [Test]
     public async Task FoodTest()
     {
@@ -222,7 +159,7 @@ public sealed class ProteanCallsTest
             var apple = entities.SpawnAttachedTo("FoodApple", map.GridCoords);
             Assert.That(nanomass.TryAbsorb(ent, apple, host), "the Protean should eat the apple");
             Assert.That(nanomass.GetMass(mob), Is.EqualTo(50.5f).Within(0.01f), "food gives half a point of mass");
-            Assert.That(ent.Item2.Digesting, Is.Zero, "food shouldn't bank feeding's healing");
+            Assert.That(ent.Item2.FedUntil, Is.EqualTo(TimeSpan.Zero), "food shouldn't speed up healing");
         });
 
         await pair.CleanReturnAsync();
@@ -412,6 +349,7 @@ public sealed class ProteanCallsTest
         await using var pair = await PoolManager.GetServerClient();
         var entities = pair.Server.EntMan;
         var (mob, host, _) = await Spawn(pair);
+        await pair.RunSeconds(3f); // The plates come out one by one.
 
         await pair.Server.WaitAssertion(() =>
         {
@@ -421,7 +359,14 @@ public sealed class ProteanCallsTest
 
             var worn = new WGDriftResistEvent(1f);
             entities.EventBus.RaiseLocalEvent(host, ref worn);
-            Assert.That(worn.Multiplier, Is.LessThan(0.9f).And.GreaterThan(0.5f), "the host should keep some Drift off");
+            Assert.That(worn.Multiplier, Is.EqualTo(0.65f).Within(0.01f), "each of the five slots covered on bare skin keeps 7% off the host");
+
+            var harness = entities.System<WGProteanHarnessSystem>().GetHarness(mob)!.Value;
+            entities.System<ModSuitSystem>().RetractAll((harness.Owner, harness.Comp2));
+            Assert.That(entities.System<InventorySystem>().TryUnequip(host, "jumpsuit", silent: true, force: true));
+            var bare = new WGDriftResistEvent(1f);
+            entities.EventBus.RaiseLocalEvent(host, ref bare);
+            Assert.That(bare.Multiplier, Is.EqualTo(1f).Within(0.01f), "with none covered there is nothing to keep it off");
         });
 
         await pair.CleanReturnAsync();

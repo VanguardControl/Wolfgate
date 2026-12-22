@@ -327,6 +327,10 @@ public sealed partial class ChatSystem : SharedChatSystem
 
         if (desiredType == InGameICChatType.Speak && WgSpeechMuffledByVacuum(source, language)) // WOLFGATE(Speech): thin air only carries a whisper
             desiredType = InGameICChatType.Whisper; // WOLFGATE(Speech)
+        // WOLFGATE(Proteans) START: a Protean folded down into its seed has no more voice than a whisper
+        if (desiredType == InGameICChatType.Speak && HasComp<Content.Shared._WG.Proteans.WGProteanFoldedComponent>(source))
+            desiredType = InGameICChatType.Whisper;
+        // WOLFGATE END
         // Otherwise, send whatever type.
         switch (desiredType)
         {

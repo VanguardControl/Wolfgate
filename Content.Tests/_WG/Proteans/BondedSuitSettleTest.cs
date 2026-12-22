@@ -11,7 +11,7 @@ namespace Content.Tests._WG.Proteans;
 
 /// <summary>
 /// Settling a bonded suit buys the harness and plates once from the balance, drops what it can't cover, sells back what
-/// is no longer asked for at the refund share, never takes ownership from the client, sells nothing while the character
+/// is no longer asked for at the refund share less a third for each starvation, pays nothing for what was found, never takes ownership from the client, sells nothing while the character
 /// is in the round, and the bill matches. A buyer's serial is always the same.
 /// </summary>
 [TestFixture]
@@ -128,11 +128,11 @@ public sealed class BondedSuitSettleTest
 
         var lessPlate = stored.Clone();
         lessPlate.Plates.Remove(Engineer);
-        Assert.That(WGBondedSuitRules.Bill(lessPlate, shop), Is.EqualTo((0, 75000)));
+        Assert.That(WGBondedSuitRules.Bill(lessPlate, shop), Is.EqualTo((0, 50000)), "half its price, less a third for the starvation");
         var plate = WGBondedSuitRules.Settle(lessPlate, stored, 0, shop);
         Assert.Multiple(() =>
         {
-            Assert.That(plate.Balance, Is.EqualTo(75000));
+            Assert.That(plate.Balance, Is.EqualTo(50000));
             Assert.That(plate.Suit.OwnedPlates, Is.EqualTo(new[] { Volta }));
             Assert.That(plate.Suit.Plate, Is.Null, "the starting plate went with it");
             Assert.That(plate.Suit.Modules, Has.Count.EqualTo(1));
@@ -141,15 +141,111 @@ public sealed class BondedSuitSettleTest
         var none = stored.Clone();
         none.Wanted = false;
         none.Plates.Clear();
-        Assert.That(WGBondedSuitRules.Bill(none, shop), Is.EqualTo((0, 400000 + 75000 + 200000)));
+        Assert.That(WGBondedSuitRules.Bill(none, shop), Is.EqualTo((0, 266666 + 50000 + 133333)));
         var sold = WGBondedSuitRules.Settle(none, stored, 0, shop);
         Assert.Multiple(() =>
         {
-            Assert.That(sold.Balance, Is.EqualTo(675000));
+            Assert.That(sold.Balance, Is.EqualTo(449999));
             Assert.That(sold.Suit.Owned, Is.False);
             Assert.That(sold.Suit.OwnedPlates, Is.Empty);
             Assert.That(sold.Suit.Modules, Is.Empty);
             Assert.That(sold.Suit.Neglect, Is.Zero);
+        });
+    }
+
+    /// <summary>Starved twice of three, selling and buying back to start the count over costs nearly the whole suit.</summary>
+    [Test]
+    public void StarvationsCutTheRefund()
+    {
+        var shop = Shop();
+        Assert.Multiple(() =>
+        {
+            Assert.That(WGBondedSuitRules.Refund(900000, 0, shop), Is.EqualTo(450000));
+            Assert.That(WGBondedSuitRules.Refund(900000, 1, shop), Is.EqualTo(300000));
+            Assert.That(WGBondedSuitRules.Refund(900000, 2, shop), Is.EqualTo(150000));
+            Assert.That(WGBondedSuitRules.Refund(900000, 7, shop), Is.Zero, "never below nothing");
+        });
+    }
+
+    /// <summary>A found suit sells for nothing, but a plate bought for it later still pays; the client can't claim otherwise.</summary>
+    [Test]
+    public void FoundSellsForNothing()
+    {
+        var shop = Shop();
+        var stored = new WGBondedSuit
+        {
+            Owned = true,
+            Found = true,
+            OwnedPlates = new List<ProtoId<ModPatternPrototype>> { Engineer },
+            FoundPlates = new List<ProtoId<ModPatternPrototype>> { Engineer },
+        }.AsOwned();
+
+        var asking = stored.Clone();
+        asking.Plates.Add(Volta);
+        var bought = WGBondedSuitRules.Settle(asking, stored, 400000, shop);
+        Assert.Multiple(() =>
+        {
+            Assert.That(bought.Balance, Is.Zero);
+            Assert.That(bought.Suit.Found, "buying a plate doesn't pay for the harness");
+            Assert.That(bought.Suit.FoundPlates, Is.EqualTo(new[] { Engineer }));
+        });
+
+        var none = new WGBondedSuit();
+        var billed = bought.Suit.Clone();
+        billed.Wanted = false;
+        Assert.That(WGBondedSuitRules.Bill(billed, shop), Is.EqualTo((0, 200000)), "the creator should show the same");
+        var sold = WGBondedSuitRules.Settle(none, bought.Suit, 0, shop);
+        Assert.Multiple(() =>
+        {
+            Assert.That(sold.Balance, Is.EqualTo(200000), "only the plate was paid for");
+            Assert.That(sold.Suit.Owned, Is.False);
+            Assert.That(sold.Suit.Found, Is.False, "one bought next is paid for");
+        });
+    }
+
+    /// <summary>A lost suit is remembered with its plates and what was found, and comes back without its starvations.</summary>
+    [Test]
+    public void LostIsRestored()
+    {
+        var suit = new WGBondedSuit
+        {
+            Owned = true,
+            OwnedPlates = new List<ProtoId<ModPatternPrototype>> { Engineer, Volta },
+            FoundPlates = new List<ProtoId<ModPatternPrototype>> { Volta },
+            Plate = Engineer,
+            Modules = new List<EntProtoId> { "ModsuitModuleGps" },
+            Neglect = 2,
+        }.AsOwned();
+
+        var lost = WGBondedSuitRules.Lost(suit);
+        var back = WGBondedSuitRules.Restored(lost);
+        Assert.Multiple(() =>
+        {
+            Assert.That(lost.Owned, Is.False);
+            Assert.That(back, Is.Not.Null);
+            Assert.That(back!.Owned);
+            Assert.That(back.Found, Is.False);
+            Assert.That(back.OwnedPlates, Is.EqualTo(new[] { Engineer, Volta }));
+            Assert.That(back.FoundPlates, Is.EqualTo(new[] { Volta }));
+            Assert.That(back.Plate, Is.EqualTo(Engineer));
+            Assert.That(back.Modules, Is.Empty, "they went with the harness");
+            Assert.That(back.Neglect, Is.Zero);
+            Assert.That(WGBondedSuitRules.Restored(new WGBondedSuit()), Is.Null, "nothing lost, nothing to restore");
+        });
+
+        var shop = Shop();
+        Assert.That(WGBondedSuitRules.Settle(new WGBondedSuit(), lost, 0, shop).Suit.Lost, Is.EqualTo(lost.Lost), "a save keeps the note");
+    }
+
+    [Test]
+    public void StillInCountsCopies()
+    {
+        EntProtoId gps = "ModsuitModuleGps";
+        EntProtoId light = "ModsuitModuleFlashlight";
+        Assert.Multiple(() =>
+        {
+            Assert.That(WGBondedSuitRules.StillIn(new[] { gps, gps, light }, new[] { gps }), Is.EqualTo(new[] { gps }));
+            Assert.That(WGBondedSuitRules.StillIn(new[] { gps }, new[] { gps, light }), Is.EqualTo(new[] { gps }), "it only ever shrinks");
         });
     }
 

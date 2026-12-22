@@ -997,6 +997,20 @@ namespace Content.Server.Database.Migrations.Postgres
                         .HasColumnType("boolean")
                         .HasColumnName("body_rig_underwear");
 
+                    b.Property<bool>("BondedFound")
+                        .HasColumnType("boolean")
+                        .HasColumnName("bonded_found");
+
+                    b.Property<string>("BondedFoundPlates")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("bonded_found_plates");
+
+                    b.Property<string>("BondedLost")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("bonded_lost");
+
                     b.Property<string>("BondedModules")
                         .IsRequired()
                         .HasColumnType("text")
@@ -1151,6 +1165,10 @@ namespace Content.Server.Database.Migrations.Postgres
                     b.Property<string>("ProteanAccent")
                         .HasColumnType("text")
                         .HasColumnName("protean_accent");
+
+                    b.Property<int>("ProteanBody")
+                        .HasColumnType("integer")
+                        .HasColumnName("protean_body");
 
                     b.Property<int>("ProteanPuddle")
                         .HasColumnType("integer")

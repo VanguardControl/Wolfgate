@@ -30,6 +30,6 @@
 
   ## Signs
 
-  Humming, in a key that doesn't fit the tune. A crewman who stops looking at the stars and starts looking past them. A Remade that walks past someone and does not turn.
+  Humming, in a key that doesn't fit the tune. [Proteans](WGLoreProteans) hum too, as that is how they talk, so listen to what the tune does. A crewman who stops looking at the stars and starts looking past them. A Remade that walks past someone and does not turn.
 
   *If you recognise the tune, close this book.*

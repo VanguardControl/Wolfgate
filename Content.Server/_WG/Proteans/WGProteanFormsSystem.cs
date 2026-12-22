@@ -2,6 +2,7 @@ using System.Linq;
 using System.Numerics;
 using Content.Server.Atmos.Components;
 using Content.Server.Body.Components;
+using Content.Server.DeviceLinking.Components;
 using Content.Server.Mind;
 using Content.Server.Polymorph.Components;
 using Content.Server.Polymorph.Systems;
@@ -10,17 +11,21 @@ using Content.Shared._WG.Modsuits.Components;
 using Content.Shared._WG.Modsuits.RadialSelector;
 using Content.Shared._WG.Modsuits.Systems;
 using Content.Shared._WG.Proteans;
+using Content.Shared.Access.Systems;
 using Content.Shared.Actions;
 using Content.Shared.Administration.Logs;
 using Content.Shared.Damage;
 using Content.Shared.Database;
+using Content.Shared.DeviceLinking;
 using Content.Shared.Doors.Components;
+using Content.Shared.Doors.Systems;
 using Content.Shared.DoAfter;
 using Content.Shared.Examine;
 using Content.Shared.FixedPoint;
 using Content.Shared.Hands.EntitySystems;
 using Content.Shared.Humanoid;
 using Content.Shared.IdentityManagement;
+using Content.Shared.Inventory;
 using Content.Shared.Item;
 using Content.Shared.Maps;
 using Content.Shared.Mind.Components;
@@ -58,7 +63,10 @@ public sealed partial class WGProteanFormsSystem : EntitySystem
     [Dependency] private IGameTiming _timing = default!;
     [Dependency] private IPrototypeManager _proto = default!;
     [Dependency] private ISharedAdminLogManager _adminLog = default!;
+    [Dependency] private AccessReaderSystem _access = default!;
     [Dependency] private DamageableSystem _damageable = default!;
+    [Dependency] private InventorySystem _inventory = default!;
+    [Dependency] private MetaDataSystem _meta = default!;
     [Dependency] private MindSystem _mind = default!;
     [Dependency] private MobStateSystem _mobState = default!;
     [Dependency] private MobThresholdSystem _mobThreshold = default!;
@@ -68,6 +76,7 @@ public sealed partial class WGProteanFormsSystem : EntitySystem
     [Dependency] private Robust.Shared.Containers.SharedContainerSystem _container = default!;
     [Dependency] private SharedChameleonProjectorSystem _projector = default!;
     [Dependency] private SharedDoAfterSystem _doAfter = default!;
+    [Dependency] private SharedDoorSystem _doors = default!;
     [Dependency] private SharedHandsSystem _hands = default!;
     [Dependency] private SharedItemSystem _items = default!;
     [Dependency] private SharedMapSystem _maps = default!;
@@ -83,9 +92,13 @@ public sealed partial class WGProteanFormsSystem : EntitySystem
     [Dependency] private WGProteanLookSystem _look = default!;
     [Dependency] private WGProteanSoundSystem _sounds = default!;
 
-    private static readonly EntProtoId GatherAction = "ActionWGProteanGather";
+    private static readonly EntProtoId PuddleAction = "ActionWGProteanPuddle";
+    private static readonly EntProtoId AnimalAction = "ActionWGProteanMimicAnimal";
     private static readonly EntProtoId SeepAction = "ActionWGProteanSeep";
     private static readonly TimeSpan UpkeepInterval = TimeSpan.FromSeconds(1);
+
+    /// <summary>Slots that hold something carried rather than worn.</summary>
+    private const SlotFlags CarryingSlots = SlotFlags.POCKET | SlotFlags.BELT | SlotFlags.SUITSTORAGE;
 
     /// <summary>Turns any pressure below one atmosphere into one.</summary>
     private const float NoLowPressure = 10000f;
@@ -109,7 +122,8 @@ public sealed partial class WGProteanFormsSystem : EntitySystem
         SubscribeLocalEvent<WGProteanFormsComponent, WGProteanPuddleActionEvent>(OnPuddleAction);
         SubscribeLocalEvent<WGProteanFormsComponent, WGProteanMimicObjectActionEvent>(OnMimicObject);
         SubscribeLocalEvent<WGProteanFormsComponent, WGProteanMimicAnimalActionEvent>(OnMimicAnimal);
-        SubscribeLocalEvent<WGProteanFormComponent, WGProteanGatherActionEvent>(OnGather);
+        SubscribeLocalEvent<WGProteanFormComponent, WGProteanPuddleActionEvent>(OnPuddleAgain);
+        SubscribeLocalEvent<WGProteanFormComponent, WGProteanMimicAnimalActionEvent>(OnAnimalAgain);
         SubscribeLocalEvent<WGProteanFormComponent, WGProteanSeepActionEvent>(OnSeep);
         SubscribeLocalEvent<WGProteanFormComponent, WGProteanSeepDoAfterEvent>(OnSeeped);
         // Before the mind system ghosts whoever is in the shape, so the mind can go back to the body.
@@ -258,7 +272,10 @@ public sealed partial class WGProteanFormsSystem : EntitySystem
             || config.PolymorphTheDead && _mobState.IsDead(uid, mob);
     }
 
-    /// <summary>Whatever is held, and anything larger than the carry size in the harness, stays where the Protean was.</summary>
+    /// <summary>
+    /// Whatever is held stays where the Protean was, and so does all it carries but a few small things: in the harness, in
+    /// anything else it wears that stores things, in its pockets, on its belt and slung on its suit.
+    /// </summary>
     public int LeaveBehind(Entity<WGProteanFormsComponent> ent)
     {
         var count = 0;
@@ -268,24 +285,49 @@ public sealed partial class WGProteanFormsSystem : EntitySystem
                 count++;
         }
 
-        if (_harness.GetHarness(ent) is { } harness && TryComp(harness, out StorageComponent? storage))
+        // The smallest go first, so as much as possible goes along.
+        var room = ent.Comp.CarryCells;
+        var limit = _items.GetItemSizeWeight(ent.Comp.CarrySize);
+        foreach (var (item, cells) in Carried(ent).OrderBy(c => c.Cells).ToArray())
         {
-            var limit = _items.GetItemSizeWeight(ent.Comp.CarrySize);
-            foreach (var item in storage.Container.ContainedEntities.ToArray())
+            if (cells <= room && _items.GetItemSizeWeight(Comp<ItemComponent>(item).Size) <= limit)
             {
-                if (TryComp(item, out ItemComponent? itemComp)
-                    && _items.GetItemSizeWeight(itemComp.Size) > limit
-                    && _container.Remove(item, storage.Container))
-                {
-                    _transform.DropNextTo(item, ent.Owner);
-                    count++;
-                }
+                room -= cells;
+                continue;
             }
+
+            if (!_container.TryGetContainingContainer(item, out var holder) || !_container.Remove(item, holder))
+                continue;
+
+            _transform.DropNextTo(item, ent.Owner);
+            count++;
         }
 
         if (count > 0)
             _popup.PopupEntity(Loc.GetString("wg-protean-left-behind", ("count", count)), ent, ent);
         return count;
+    }
+
+    /// <summary>What a Protean carries rather than wears, with the storage cells each thing fills.</summary>
+    private IEnumerable<(EntityUid Item, int Cells)> Carried(EntityUid protean)
+    {
+        if (!_inventory.TryGetSlots(protean, out var slots))
+            yield break;
+
+        foreach (var slot in slots)
+        {
+            if (!_inventory.TryGetSlotEntity(protean, slot.Name, out var worn))
+                continue;
+
+            var items = (slot.SlotFlags & CarryingSlots) != 0 ? new[] { worn.Value }
+                : TryComp(worn, out StorageComponent? storage) ? storage.Container.ContainedEntities
+                : (IReadOnlyList<EntityUid>) Array.Empty<EntityUid>();
+            foreach (var item in items)
+            {
+                if (TryComp(item, out ItemComponent? comp))
+                    yield return (item, _items.GetItemShape(comp).GetArea());
+            }
+        }
     }
 
     private void OnPuddleAction(Entity<WGProteanFormsComponent> ent, ref WGProteanPuddleActionEvent args)
@@ -336,16 +378,28 @@ public sealed partial class WGProteanFormsSystem : EntitySystem
         if (!pooled)
             DropAnimalNeeds(shape);
 
-        foreach (var proto in pooled ? new[] { GatherAction, SeepAction } : new[] { GatherAction })
-        {
-            EntityUid? action = null;
-            if (_actions.AddAction(shape, ref action, proto) && action is { } added)
-                form.ActionEntities.Add(added);
-        }
+        AddWayBack((shape, form), pooled ? PuddleAction : AnimalAction);
+        EntityUid? seep = null;
+        if (pooled && _actions.AddAction(shape, ref seep, SeepAction))
+            form.ActionEntities.Add(seep.Value);
 
         _sounds.Play(shape, pooled ? WGProteanSound.Puddle : WGProteanSound.Shape);
         _adminLog.Add(LogType.WGProtean, LogImpact.Medium, $"{ToPrettyString(ent.Owner):player} became {ToPrettyString(shape):shape}");
         return shape;
+    }
+
+    /// <summary>Puts the button that made the shape on it, lit, to change back with; a shape has no hands to be free.</summary>
+    private void AddWayBack(Entity<WGProteanFormComponent> shape, EntProtoId proto)
+    {
+        EntityUid? action = null;
+        if (!_actions.AddAction(shape, ref action, out var data, proto))
+            return;
+
+        data.CheckCanInteract = false;
+        Dirty(action.Value, data);
+        _actions.SetToggled(action, true);
+        _meta.SetEntityDescription(action.Value, Loc.GetString("wg-protean-cohere-desc"));
+        shape.Comp.ActionEntities.Add(action.Value);
     }
 
     /// <summary>
@@ -445,7 +499,13 @@ public sealed partial class WGProteanFormsSystem : EntitySystem
         return FixedPoint2.FromCents((int) Math.Ceiling(amount.Value * over.Double() / under.Double()));
     }
 
-    private void OnGather(Entity<WGProteanFormComponent> ent, ref WGProteanGatherActionEvent args)
+    private void OnPuddleAgain(Entity<WGProteanFormComponent> ent, ref WGProteanPuddleActionEvent args)
+    {
+        args.Handled = true;
+        Gather(ent);
+    }
+
+    private void OnAnimalAgain(Entity<WGProteanFormComponent> ent, ref WGProteanMimicAnimalActionEvent args)
     {
         args.Handled = true;
         Gather(ent);
@@ -647,8 +707,7 @@ public sealed partial class WGProteanFormsSystem : EntitySystem
             return;
         }
 
-        var time = (CompOrNull<WGProteanFormsComponent>(ent.Comp.Body)?.SeepTime ?? TimeSpan.FromSeconds(5)) * _nanomass.ShiftSpeed(ent.Comp.Body);
-        if (!_doAfter.TryStartDoAfter(new DoAfterArgs(EntityManager, ent, time, new WGProteanSeepDoAfterEvent(), ent, target: args.Target)
+        if (!_doAfter.TryStartDoAfter(new DoAfterArgs(EntityManager, ent, SeepTime(ent, args.Target), new WGProteanSeepDoAfterEvent(), ent, target: args.Target)
             {
                 BreakOnMove = true,
                 BreakOnDamage = true,
@@ -662,10 +721,50 @@ public sealed partial class WGProteanFormsSystem : EntitySystem
             _popup.PopupCoordinates(Loc.GetString("wg-protean-seep-far"), far, Filter.Pvs(far, entityMan: EntityManager).RemoveWhereAttachedEntity(e => e == ent.Owner), true);
     }
 
+    /// <summary>How long getting under a door takes: longer if the Protean, going by the ID on its body, couldn't open it.</summary>
+    public TimeSpan SeepTime(Entity<WGProteanFormComponent> ent, EntityUid door)
+    {
+        var body = ent.Comp.Body;
+        if (!TryComp(body, out WGProteanFormsComponent? forms))
+            return TimeSpan.FromSeconds(5);
+
+        return (_doors.HasAccess(door, body) ? forms.SeepTime : forms.SeepTimeLocked) * _nanomass.ShiftSpeed(body);
+    }
+
+    /// <summary>A door made to hold someone: built as a brig or cell door, opened by brig access, or run by a timer.</summary>
+    private bool HoldsPeople(EntityUid door, WGProteanFormsComponent forms)
+    {
+        if (Prototype(door)?.ID is { } id && forms.CellDoors.Contains(id))
+            return true;
+
+        if (_access.GetMainAccessReader(door, out var reader))
+        {
+            foreach (var list in reader.Value.Comp.AccessLists)
+            {
+                if (list.Contains(forms.CellAccess))
+                    return true;
+            }
+        }
+
+        if (!TryComp(door, out DeviceLinkSinkComponent? sink))
+            return false;
+
+        foreach (var source in sink.LinkedSources)
+        {
+            if (HasComp<SignalTimerComponent>(source))
+                return true;
+        }
+
+        return false;
+    }
+
     /// <summary>Why the puddle can't get under this door, or null with the tile it would come out on.</summary>
     public LocId? SeepRefusal(Entity<WGProteanFormComponent> ent, EntityUid door, out EntityCoordinates far)
     {
         far = default;
+        if (TryComp(ent.Comp.Body, out WGProteanFormsComponent? forms) && HoldsPeople(door, forms))
+            return "wg-protean-seep-cell";
+
         if (_weldable.IsWelded(door))
             return "wg-protean-seep-welded";
 

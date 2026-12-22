@@ -32,6 +32,8 @@ public enum WGProteanSound : byte
     Fetch,
     PetSplit,
     PetEnd,
+    Plug,
+    Chew,
 }
 
 /// <summary>Every sound a Protean makes, in one place so they can be balanced against each other.</summary>

@@ -23,7 +23,7 @@ namespace Content.Server._WG.Proteans;
 
 /// <summary>
 /// A Protean's sludge pet (<see cref="WGProteanPetsComponent"/>): a share of its mass split off as a small mob that
-/// follows it, worn or not, and costs upkeep while it is out. Recalled, it rolls back and rejoins, or dissolves where it
+/// follows it, worn or not, and costs upkeep while it is out. The same action splits it off and calls it back. Recalled, it rolls back and rejoins, or dissolves where it
 /// is after a delay; running thin, collapsing or being deleted dissolves it too. Its mass spills as slurry if it is
 /// destroyed or has nowhere to go, and whatever it held or wore drops where it was however it ends.
 /// <para>
@@ -39,6 +39,7 @@ public sealed class WGProteanPetSystem : EntitySystem
     [Dependency] private ISharedAdminLogManager _adminLog = default!;
     [Dependency] private InventorySystem _inventory = default!;
     [Dependency] private LanguageSystem _language = default!;
+    [Dependency] private MetaDataSystem _meta = default!;
     [Dependency] private MindSystem _mind = default!;
     [Dependency] private NPCSystem _npc = default!;
     [Dependency] private SharedActionsSystem _actions = default!;
@@ -63,7 +64,6 @@ public sealed class WGProteanPetSystem : EntitySystem
 
         SubscribeLocalEvent<WGProteanPetsComponent, MapInitEvent>(OnMapInit);
         SubscribeLocalEvent<WGProteanPetsComponent, WGProteanPetSplitActionEvent>(OnSplit);
-        SubscribeLocalEvent<WGProteanPetsComponent, WGProteanPetRecallActionEvent>(OnRecall);
         SubscribeLocalEvent<WGProteanPetsComponent, WGProteanPetFocusActionEvent>(OnFocus);
         SubscribeLocalEvent<WGProteanPetsComponent, WGProteanCollapsingEvent>(OnCollapsing);
         // Before the mind system moves a visiting mind into whatever it is visiting, so the player is not left in the pet.
@@ -88,7 +88,7 @@ public sealed class WGProteanPetSystem : EntitySystem
         ShowActions(ent);
     }
 
-    /// <summary>Keeps splitting off a pet on the bar only while none is out, and the rest only while one is.</summary>
+    /// <summary>Lights and renames the action that splits off a pet while one is out, and keeps the rest on the bar only then.</summary>
     private void ShowActions(Entity<WGProteanPetsComponent> ent)
     {
         if (TerminatingOrDeleted(ent))
@@ -100,12 +100,18 @@ public sealed class WGProteanPetSystem : EntitySystem
             if (!_actions.TryGetActionData(action, out var data))
                 continue;
 
-            var splits = Prototype(action)?.ID == ent.Comp.SplitAction.Id;
-            var shown = splits != isOut;
-            if (shown == (data.AttachedEntity == ent.Owner))
+            if (Prototype(action) is { } proto && proto.ID == ent.Comp.SplitAction.Id)
+            {
+                _actions.SetToggled(action, isOut);
+                _meta.SetEntityName(action, isOut ? Loc.GetString("wg-protean-pet-back-name") : proto.Name);
+                _meta.SetEntityDescription(action, isOut ? Loc.GetString("wg-protean-pet-back-desc") : proto.Description);
+                continue;
+            }
+
+            if (isOut == (data.AttachedEntity == ent.Owner))
                 continue;
 
-            if (shown)
+            if (isOut)
                 _actions.AddActionDirect(ent, action, action: data);
             else
                 _actions.RemoveAction(ent, action, action: data);
@@ -196,7 +202,7 @@ public sealed class WGProteanPetSystem : EntitySystem
         if (args.Handled)
             return;
 
-        args.Handled = TrySplit(ent) != null;
+        args.Handled = GetPet(ent.Owner, ent.Comp) != null ? Recall(ent) : TrySplit(ent) != null;
     }
 
     /// <summary>Splits off the pet beside the Protean, or the host it rides, carrying <see cref="WGProteanPetsComponent.PetMass"/>.</summary>
@@ -247,14 +253,6 @@ public sealed class WGProteanPetSystem : EntitySystem
         _sounds.Play(uid, WGProteanSound.PetSplit);
         _adminLog.Add(LogType.WGProtean, LogImpact.Low, $"{ToPrettyString(ent.Owner):player} split off a sludge pet {ToPrettyString(uid):pet} for {ent.Comp.PetMass:F1} mass");
         return uid;
-    }
-
-    private void OnRecall(Entity<WGProteanPetsComponent> ent, ref WGProteanPetRecallActionEvent args)
-    {
-        if (args.Handled)
-            return;
-
-        args.Handled = Recall(ent);
     }
 
     /// <summary>Calls the pet back: it rolls up and rejoins, or dissolves where it is after <see cref="WGProteanPetsComponent.RecallDelay"/>.</summary>

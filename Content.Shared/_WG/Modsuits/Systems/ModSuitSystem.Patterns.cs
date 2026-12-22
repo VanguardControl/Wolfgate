@@ -80,9 +80,16 @@ public sealed partial class ModSuitSystem
         }
     }
 
-    /// <summary>Retracts every part at once, whatever the suit is doing; true if any were out.</summary>
+    /// <summary>Retracts every part at once, whatever the suit is doing, and stops any still deploying; true if any were out.</summary>
     public bool RetractAll(Entity<ModSuitComponent> ent)
     {
+        if (ent.Comp.DeployQueue.Count > 0)
+        {
+            ent.Comp.DeployQueue.Clear();
+            Dirty(ent);
+        }
+
+        CancelSeal(ent);
         var any = false;
         foreach (var slot in ent.Comp.PartEntities.Keys.ToArray())
         {

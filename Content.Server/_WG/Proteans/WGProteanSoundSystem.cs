@@ -1,6 +1,7 @@
 using Content.Shared._WG.Proteans;
 using Robust.Shared.Audio.Systems;
 using Robust.Shared.Map;
+using Robust.Shared.Player;
 using Robust.Shared.Prototypes;
 
 namespace Content.Server._WG.Proteans;
@@ -31,5 +32,12 @@ public sealed partial class WGProteanSoundSystem : EntitySystem
             && _proto.TryIndex(Sounds, out var sounds)
             && sounds.Sounds.TryGetValue(sound, out var specifier))
             _audio.PlayPvs(specifier, at);
+    }
+
+    /// <summary>Plays the sound to these players wherever they are, for something a whole ship hears.</summary>
+    public void PlayTo(Filter players, WGProteanSound sound)
+    {
+        if (_proto.TryIndex(Sounds, out var sounds) && sounds.Sounds.TryGetValue(sound, out var specifier))
+            _audio.PlayGlobal(specifier, players, true);
     }
 }
