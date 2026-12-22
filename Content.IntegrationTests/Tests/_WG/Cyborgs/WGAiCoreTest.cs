@@ -110,6 +110,57 @@ public sealed class WGAiCoreTest
         await pair.CleanReturnAsync();
     }
 
+    /// <summary>An AI can leave its core, and a core its owner closed takes nobody new until it is opened.</summary>
+    [Test]
+    public async Task LeaveAndCloseCoreTest()
+    {
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings { Connected = true, Dirty = true });
+        var server = pair.Server;
+        var entMan = server.EntMan;
+        var map = await pair.CreateTestMap();
+        var session = pair.Player!;
+        var exits = entMan.System<WGAiCoreExitSystem>();
+
+        EntityUid core = default;
+        EntityUid brain = default;
+        await server.WaitPost(() =>
+        {
+            core = entMan.SpawnAttachedTo("PlayerStationAiVessel", map.GridCoords);
+            Assert.That(entMan.System<SharedStationAiSystem>().TryGetHeld(new Entity<StationAiCoreComponent?>(core, null), out brain));
+        });
+        await pair.RunTicksSync(5);
+
+        // Closing an empty core takes its role off the list; opening it puts the role back.
+        await server.WaitAssertion(() =>
+        {
+            AssertOpen(entMan, brain, true);
+            exits.SetClosed(core, true);
+            AssertOpen(entMan, brain, false);
+            exits.SetClosed(core, false);
+            AssertOpen(entMan, brain, true);
+        });
+
+        // A player inside stays when it closes, and nobody follows once they leave.
+        await Take(pair, brain);
+        await server.WaitAssertion(() =>
+        {
+            exits.SetClosed(core, true);
+            Assert.That(session.AttachedEntity, Is.EqualTo(brain), "Closing the core threw its AI out.");
+            Assert.That(exits.Leave(brain, session), Is.True, "The AI couldn't leave its core.");
+        });
+        await pair.RunSeconds(6);
+        await server.WaitAssertion(() =>
+        {
+            Assert.That(session.AttachedEntity, Is.Not.EqualTo(brain), "The AI is still in the core it left.");
+            Assert.That(entMan.System<SharedMindSystem>().TryGetMind(brain, out _, out _), Is.False, "The core still holds the mind of the AI that left.");
+            AssertOpen(entMan, brain, false);
+            exits.SetClosed(core, false);
+            AssertOpen(entMan, brain, true);
+        });
+
+        await pair.CleanReturnAsync();
+    }
+
     /// <summary>An AI keeps its borg when its core is destroyed, and deleting that borg afterwards doesn't throw.</summary>
     [Test]
     public async Task CoreDestroyedWhileInBorgTest()
@@ -397,6 +448,6 @@ public sealed class WGAiCoreTest
                      && entMan.HasComponent<GhostTakeoverAvailableComponent>(brain)
                      && !role.Taken
                      && entMan.System<GhostRoleSystem>().GetGhostRolesInfo(null).Any(r => r.Identifier == role.Identifier);
-        Assert.That(listed, Is.EqualTo(open), open ? "The abandoned core's ghost role wasn't reopened." : "The core was reopened while its AI was in a borg.");
+        Assert.That(listed, Is.EqualTo(open), open ? "The abandoned core's ghost role wasn't reopened." : "A core that should be shut was open to ghosts.");
     }
 }

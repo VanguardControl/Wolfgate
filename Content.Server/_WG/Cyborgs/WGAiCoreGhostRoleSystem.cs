@@ -15,8 +15,9 @@ using Robust.Shared.Timing;
 namespace Content.Server._WG.Cyborgs;
 
 /// <summary>
-/// Reopens the ghost role of an AI core whose player ghosted, and names a player who takes one after the cyborg
-/// name in their character's loadout, since the Station AI job and its loadout are hidden from the editor.
+/// Reopens the ghost role of an AI core whose player ghosted, unless its owner closed the core, and names a player who
+/// takes one after the cyborg name in their character's loadout, since the Station AI job and its loadout are hidden
+/// from the editor.
 /// </summary>
 public sealed partial class WGAiCoreGhostRoleSystem : EntitySystem
 {
@@ -82,7 +83,9 @@ public sealed partial class WGAiCoreGhostRoleSystem : EntitySystem
         while (query.MoveNext(out var uid, out _, out var xform))
         {
             // An NPC hull's core offers no role: an empty one stays shut, and one rebuilt by a repair loses its role again.
-            if (xform.GridUid is { } grid && HasComp<WGNoGhostRolesComponent>(grid))
+            // Nor does a core its ship's owner closed.
+            if (xform.GridUid is { } grid && HasComp<WGNoGhostRolesComponent>(grid)
+                || HasComp<WGAiCoreClosedComponent>(xform.ParentUid))
             {
                 if (HasComp<GhostRoleComponent>(uid) && !_mind.TryGetMind(uid, out _, out _))
                     suppressed.Add(uid);

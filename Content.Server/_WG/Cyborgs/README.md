@@ -72,6 +72,10 @@ cell-paid refill, `BorgPowerTest` the drinker lookup, `BorgShipPurchaseTest` a c
   alone. Any borg the old AI ghosted out of is released, so it can't hand that player back into the reopened core.
   A core on an NPC encounter hull (`WGNoGhostRolesComponent` on the grid) is never reopened; one rebuilt there by a
   ship repair loses its ghost role as it spawns (`WGNoGhostRolesSystem`), and the check takes off any left over.
+- **Leaving a core** (`WGAiCoreExitSystem`): every ship and faction AI has a Leave Core action, which asks first and then
+  ghosts the player with no way back.
+- **Closing a core** (`WGAiCoreExitSystem`): a ship's owner can right-click an AI core aboard and close it to ghosts
+  (`WGAiCoreClosedComponent`) or open it again. An AI already in a closed core stays until it leaves.
 - **Names**: a player who takes an AI ghost role is named after the Cyborg name in their selected character's
   loadout (character editor, Jobs tab, Cyborg's loadout button), if they set one; otherwise the core keeps its
   themed random name. The Station AI job and its loadout are hidden from the editor, so the cyborg name stands in.
@@ -90,7 +94,7 @@ cell-paid refill, `BorgPowerTest` the drinker lookup, `BorgShipPurchaseTest` a c
   the feed; marked edits in the Rat `OverwatchSystem` hand the view back to the eye instead of the brain. On the
   client, a `StationAiOverlay` partial skips the camera static while a feed is up.
 
-`WGAiCoreTest` covers reopening, the borg exception, the profile name, the borg link, a core destroyed under a
+`WGAiCoreTest` covers reopening, leaving and closing a core, the borg exception, the profile name, the borg link, a core destroyed under a
 borg-bound AI, the overwatch view and the chassis company.
 
 <!-- WOLFGATE-GENERATED START -->
