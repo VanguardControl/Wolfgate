@@ -489,6 +489,7 @@ wg-protean-bonded-examine-loosening = [color=orange]Someone is working the clamp
 
 ## Buying a bonded suit
 wg-bonded-suit-tab = Bonded suit
+wg-bank-ledger-note-bonded-suit = Bonded suit
 wg-bonded-suit-title = Bonded harness
 wg-bonded-suit-intro = The Ullman BX-1 is a full modsuit with one moving part. Pay once here, then pick it in your job's back loadout. The unit inside keeps the suit running for as long as you feed it, so use metal on the harness while you wear it. Returns pay { $percent }%. Ullman Industries is not responsible for anything the unit says or does on its own.
 wg-bonded-suit-protean = You grow your own. You know what is in these.
