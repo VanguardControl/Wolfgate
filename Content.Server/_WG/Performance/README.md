@@ -1138,6 +1138,7 @@ what they are.
   - was AutoGenerateComponentState; WGDeletedRefStateSystem sends the sets, whose entries can be deleted first
   - networked by WGDeletedRefStateSystem
 - [`Content.Shared/_Mono/VendingMachine/VendingMachinePurchaseComponent.cs`](../../../Content.Shared/_Mono/VendingMachine/VendingMachinePurchaseComponent.cs): not networked, the client never reads it and the grid can be deleted first
+- [`Content.Shared/_NF/Interaction/Components/HandPlaceholderRemoveableComponent.cs`](../../../Content.Shared/_NF/Interaction/Components/HandPlaceholderRemoveableComponent.cs): the sweep drops a deleted placeholder
 - [`Content.Shared/_NF/Shipyard/Components/ShuttleDeedComponent.cs`](../../../Content.Shared/_NF/Shipyard/Components/ShuttleDeedComponent.cs): WGDeletedRefStateSystem sends the state, since the ship can be deleted first
 - [`Content.Shared/_Onyx/Targeting/TargetingSnapshotComponent.cs`](../../../Content.Shared/_Onyx/Targeting/TargetingSnapshotComponent.cs): not networked; a thrown item outlives its thrower and sent a deleted entity every state
 - [`Content.Shared/_Onyx/Wounds/PainSystem.cs`](../../../Content.Shared/_Onyx/Wounds/PainSystem.cs)

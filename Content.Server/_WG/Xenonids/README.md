@@ -1301,6 +1301,7 @@ MIT code, Copyright (c) 2023-2026 RMC-14. Defender crest by SabreML based on ale
 - [`Content.IntegrationTests/Tests/_WG/Xenonids/XenoRosterTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Xenonids/XenoRosterTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Xenonids/XenoSensorTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Xenonids/XenoSensorTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Xenonids/XenoSpriteHideTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Xenonids/XenoSpriteHideTest.cs)
+- [`Content.IntegrationTests/Tests/_WG/Xenonids/XenoStructureOwnerTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Xenonids/XenoStructureOwnerTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Xenonids/XenoTunnelTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Xenonids/XenoTunnelTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Xenonids/XenoWeedsTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Xenonids/XenoWeedsTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Xenonids/XenoWeightlessThrowTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Xenonids/XenoWeightlessThrowTest.cs)
