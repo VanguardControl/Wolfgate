@@ -220,9 +220,7 @@ public sealed partial class WGProteanWearableComponent : Component
     {
         "ActionWGProteanLeave", "ActionWGProteanBind", "ActionWGProteanSuit", "ActionWGProteanControl",
         "ActionWGProteanAssistMovement", "ActionWGProteanAssistMedical", "ActionWGProteanAssistConstruction",
-        "ActionWGProteanShot", "ActionWGProteanShotMode", "ActionWGProteanWhip", "ActionWGProteanDecoy",
-        "ActionWGProteanCell", "ActionWGProteanFetch", "ActionWGProteanKnit", "ActionWGProteanDraw", "ActionWGProteanConsole",
-        "ActionWGProteanShotWheel", "ActionWGProteanAssistWheel", "ActionWGProteanTendWheel",
+        "ActionWGProteanTend", "ActionWGProteanFetch", "ActionWGProteanConsole",
     };
 }
 

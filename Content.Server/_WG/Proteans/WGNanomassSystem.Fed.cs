@@ -13,6 +13,13 @@ public sealed partial class WGNanomassSystem
         nanomass.FedUntil = _timing.CurTime + nanomass.FedTime;
     }
 
+    /// <summary>Takes a small thing straight in, for what its materials are worth and never less than <paramref name="least"/>.</summary>
+    public void Swallow(Entity<WGNanomassComponent> ent, EntityUid item, float least)
+    {
+        SetMass(ent.AsNullable(), GetMass(ent) + MathF.Max(YieldPerItem(ent, item, out _), least));
+        QueueDel(item);
+    }
+
     /// <summary>How fast the body heals now, as a multiple of its usual rate; 0 while it waits out its last hit.</summary>
     private static float HealSpeed(WGNanomassComponent nanomass, TimeSpan now)
     {

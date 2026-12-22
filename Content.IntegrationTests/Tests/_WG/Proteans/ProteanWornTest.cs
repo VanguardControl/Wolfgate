@@ -9,7 +9,6 @@ using Content.Server.Temperature.Components;
 using Content.Shared._Common.Consent;
 using Content.Shared._WG.Modsuits;
 using Content.Shared._WG.Modsuits.Components;
-using Content.Shared._WG.Modsuits.RadialSelector;
 using Content.Shared._WG.Modsuits.Systems;
 using Content.Shared._WG.Proteans;
 using Content.Shared.ActionBlocker;
@@ -773,82 +772,6 @@ public sealed class ProteanWornTest
             Assert.That(worn.TryWear(mob, host));
             Assert.That(Assist(entities, mob, WGProteanAssist.Movement), Is.False, "wearing again should not reset the cooldown");
             Assert.That(Assist(entities, mob, WGProteanAssist.Medical), "nor should the cooldown touch the others");
-        });
-
-        await pair.CleanReturnAsync();
-    }
-
-    /// <summary>Shots, assists and tending are off the bar and in wheels, which list them, do what is picked and light while one is on.</summary>
-    [Test]
-    public async Task WheelsTest()
-    {
-        await using var pair = await PoolManager.GetServerClient();
-        var server = pair.Server;
-        var entities = server.EntMan;
-        var actions = entities.System<SharedActionsSystem>();
-        var wheels = entities.System<WGProteanWheelSystem>();
-        var ui = entities.System<SharedUserInterfaceSystem>();
-        var (mob, host) = await Spawn(pair);
-        EntityUid harness = default;
-
-        EntityUid Find(string id) => entities.GetComponent<WGProteanWornComponent>(mob).Actions
-            .Single(a => entities.GetComponent<MetaDataComponent>(a).EntityPrototype?.ID == id);
-
-        BaseActionComponent Data(string id) => actions.TryGetActionData(Find(id), out var data) ? data : null;
-
-        string[] Open(string wheel)
-        {
-            var uid = Find(wheel);
-            var instant = entities.GetComponent<InstantActionComponent>(uid);
-            actions.PerformAction(mob, null, uid, instant, instant.Event, server.Timing.CurTime, false);
-            Assert.That(ui.IsUiOpen(harness, RadialSelectorUiKey.Key, mob), $"{wheel} should open");
-            Assert.That(ui.TryGetUiState<RadialSelectorState>(harness, RadialSelectorUiKey.Key, out var state));
-            return state!.Entries.Select(e => e.Prototype).ToArray();
-        }
-
-        await server.WaitAssertion(() =>
-        {
-            Assert.That(wheels.TrySelect(mob, "wg-protean-shot-name-heavy"), Is.False, "there are no wheels unworn");
-            Assert.That(entities.System<WGProteanWornSystem>().TryWear(mob, host));
-            harness = entities.GetComponent<WGProteanWornComponent>(mob).Harness;
-
-            string[] assists = ["ActionWGProteanAssistMovement", "ActionWGProteanAssistMedical", "ActionWGProteanAssistConstruction"];
-            string[] tending = ["ActionWGProteanKnit", "ActionWGProteanDraw"];
-            Assert.Multiple(() =>
-            {
-                foreach (var held in assists.Concat(tending).Append("ActionWGProteanShotMode"))
-                    Assert.That(Data(held)?.AttachedEntity, Is.Null, $"{held} should be off the bar");
-                foreach (var shown in new[] { "ActionWGProteanShotWheel", "ActionWGProteanAssistWheel", "ActionWGProteanTendWheel", "ActionWGProteanWhip" })
-                    Assert.That(Data(shown)?.AttachedEntity, Is.EqualTo(mob), $"{shown} should be on the bar");
-            });
-
-            Assert.That(Open("ActionWGProteanAssistWheel"), Is.EquivalentTo(assists));
-            Assert.That(Open("ActionWGProteanTendWheel"), Is.EquivalentTo(tending));
-            Assert.That(Open("ActionWGProteanShotWheel"), Does.Contain("wg-protean-shot-name-heavy").And.Not.Contain("wg-protean-shot-name-stun"));
-        });
-
-        await pair.RunTicksSync(30);
-        await server.WaitAssertion(() =>
-        {
-            Assert.That(ui.IsUiOpen(harness, RadialSelectorUiKey.Key, mob), "a wheel should stay open inside the harness");
-
-            Assert.That(wheels.TrySelect(mob, "wg-protean-shot-name-heavy"));
-            var abilities = entities.GetComponent<WGProteanAbilitiesComponent>(mob);
-            Assert.That(abilities.Shot, Is.EqualTo(WGProteanShot.Heavy));
-            Assert.That(wheels.TrySelect(mob, "wg-protean-shot-name-stun"));
-            Assert.That(abilities.Shot, Is.EqualTo(WGProteanShot.Heavy), "plates without a charge can't be set to a charged shot");
-
-            Assert.That(Data("ActionWGProteanAssistWheel").Toggled, Is.False);
-            Assert.That(wheels.TrySelect(mob, "ActionWGProteanAssistConstruction"));
-            Assert.That(entities.GetComponent<WGProteanAssistComponent>(host).Held, Is.EqualTo(WGProteanAssist.Construction));
-            Assert.That(Data("ActionWGProteanAssistWheel").Toggled, "the wheel should light with its assist");
-            Assert.That(wheels.TrySelect(mob, "ActionWGProteanAssistConstruction"));
-            Assert.That(entities.GetComponent<WGProteanAssistComponent>(host).Held, Is.EqualTo(WGProteanAssist.Construction),
-                "a second pick inside the cooldown should do nothing");
-
-            Assert.That(wheels.TrySelect(mob, "ActionWGProteanWhip"), Is.False, "only what a wheel holds can be picked");
-            entities.System<WGProteanWornSystem>().Leave((mob, entities.GetComponent<WGProteanWornComponent>(mob)));
-            Assert.That(wheels.TrySelect(mob, "ActionWGProteanAssistConstruction"), Is.False, "the wheels go with the host");
         });
 
         await pair.CleanReturnAsync();

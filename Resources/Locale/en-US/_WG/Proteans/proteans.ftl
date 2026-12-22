@@ -182,7 +182,7 @@ wg-protean-host-emp = Static tears through the Protean you are wearing. Your sui
 ## Forms
 wg-protean-pool-name = Puddle
 wg-protean-pool-desc = Let go of your shape and lie as a puddle. Slow and cheap to keep up, and able to seep under doors and into vents. Whatever you hold and anything large you carry stays behind, as you aren't cohesive enough to store it within your form.
-wg-protean-pool-others = { $name } collapses and pools together into a loose, gooey shape.
+wg-protean-pool-others = { $name } loses cohesion and spills across the floor.
 wg-protean-cohere-name = Gather
 wg-protean-cohere-desc = Pull yourself back into a body.
 wg-protean-cohere-others = The puddle climbs and takes a shape.
@@ -269,14 +269,6 @@ wg-protean-share-too-thin = There isn't enough of you to spare.
 wg-protean-share-full = They can't hold any more.
 
 ## Worn abilities
-wg-protean-shot-mode = { $mode ->
-    [Heavy] Heavy shots: one hard slug.
-    [Spray] Spray: a fan of small globs.
-    [Caustic] Caustic shots: globs that eat into what they hit.
-    [Stun] Charged shots: drains the strength out of a target.
-   *[other] Steady shots: cheap and even.
-}
-wg-protean-shot-no-charge = These plates can't hold a charge. Change shot.
 wg-protean-console-refuse = Your host has to be standing at it.
 wg-protean-gun-too-thin = There isn't enough of you to take that kick.
 ent-ActionWGProteanConsole = Use console
@@ -292,40 +284,22 @@ ent-WGProteanShotScatter = nanite pellet
 wg-protean-whip-already = Your whip is already out.
 wg-protean-whip-no-hand = Their hands are full.
 wg-protean-whip-others = A grey lash uncoils from the suit into { $host }'s hand.
-wg-protean-cell-refuse = Your cells won't go after that.
+wg-protean-cell-refuse = It won't go after that.
 wg-protean-cell-others = A knot of grey goo drops off { $host }'s suit and goes looking for someone.
 wg-protean-fetch-refuse = You can't fetch that.
 wg-protean-knit-nothing = There is nothing of theirs you can knit.
 wg-protean-knit-others = Grey threads creep over { $host }'s wounds and pull them shut.
-wg-protean-draw-nothing = Nothing is lodged in them.
-wg-protean-draw-others = The suit squeezes, and something lodged in { $host } slides out.
-ent-ActionWGProteanShot = Shoot mass
-    .desc = Fire a shot of yourself from your host's back. Costs mass.
-ent-ActionWGProteanShotMode = Change shot
-    .desc = Switch between heavy, spray, steady and caustic shots. Police plates add a charged one.
-ent-ActionWGProteanWhip = Alloy whip
-    .desc = Grow a whip into your host's free hand for half a minute.
-ent-ActionWGProteanDecoy = Split mass
-    .desc = Split off a copy of your host that wanders away.
-ent-ActionWGProteanCell = Hostile cell
-    .desc = Drop a cell of yourself and set it on a creature.
 ent-ActionWGProteanFetch = Fetch
     .desc = Send a fifth of yourself to roll over to an item and bring it back.
-ent-ActionWGProteanKnit = Knit wounds
-    .desc = Slow your host's bleeding and pull some of their wounds shut.
-ent-ActionWGProteanDraw = Draw shrapnel
-    .desc = Work a lodged round or shard out of your host.
-ent-WGProteanShotHeavy = nanite slug
+ent-WGProteanShotPlate = nanite slug
     .desc = A hard lump of grey metal, moving fast.
-ent-WGProteanShotSpray = nanite glob
-    .desc = A small blob of grey goo.
 ent-WGProteanShotSteady = nanite shot
     .desc = A round of grey goo.
 ent-WGProteanAlloyWhip = alloy whip
     .desc = A long, flexing lash of grey metal, grown out of the suit and into the hand.
 ent-WGProteanDecoy = hologram
 ent-WGProteanSplat = splat
-ent-WGProteanHostileCell = hostile cell
+ent-WGProteanHostileCell = biter
     .desc = A fist-sized knot of grey goo, very interested in someone.
 ent-WGProteanFetchBlob = rolling blob
     .desc = A ball of grey goo on an errand.
@@ -339,30 +313,6 @@ wg-protean-own-shape = You need your own shape, out in the open, for that.
 wg-protean-own-whip-no-hand = Your hands are full.
 wg-protean-own-whip-others = A grey lash uncoils from { $host }'s hand.
 wg-protean-own-cell-others = A knot of grey goo drops off { $host } and goes looking for someone.
-ent-ActionWGProteanOwnShot = { ent-ActionWGProteanShot }
-    .desc = Fire a shot of yourself. Costs mass.
-ent-ActionWGProteanOwnShotMode = { ent-ActionWGProteanShotMode }
-    .desc = Switch between steady and caustic shots, the two you can make on your own.
-ent-ActionWGProteanOwnWhip = { ent-ActionWGProteanWhip }
-    .desc = Grow a whip into your own free hand for half a minute.
-ent-ActionWGProteanOwnDecoy = { ent-ActionWGProteanDecoy }
-    .desc = Split off a copy of yourself that wanders away.
-ent-ActionWGProteanOwnCell = { ent-ActionWGProteanCell }
-    .desc = { ent-ActionWGProteanCell.desc }
-
-## Action wheels, from the critique
-ent-ActionWGProteanShotWheel = { ent-ActionWGProteanShotMode }
-    .desc = Choose what Shoot mass fires.
-ent-ActionWGProteanAssistWheel = Help your host
-    .desc = Hurry their legs, steady their hands or guide their tools.
-ent-ActionWGProteanTendWheel = Tend your host
-    .desc = Knit their wounds or draw out what is lodged in them.
-wg-protean-wheel-wait = That isn't ready yet.
-wg-protean-shot-name-heavy = Heavy shot
-wg-protean-shot-name-spray = Spray
-wg-protean-shot-name-steady = Steady shot
-wg-protean-shot-name-caustic = Caustic shot
-wg-protean-shot-name-stun = Charged shot
 
 ## Sludge pets
 wg-protean-pet-already = Your pet is already out.

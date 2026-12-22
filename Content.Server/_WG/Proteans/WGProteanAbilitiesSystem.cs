@@ -6,7 +6,6 @@ using Content.Server._WG.Wolfmed.Wounds;
 using Content.Server.Explosion.Components;
 using Content.Server.NPC;
 using Content.Server.NPC.Systems;
-using Content.Shared._Onyx.Wounds;
 using Content.Shared._WG.Augments;
 using Content.Shared._WG.Modsuits;
 using Content.Shared._WG.Modsuits.Components;
@@ -21,7 +20,6 @@ using Content.Shared.Damage;
 using Content.Shared.Damage.Prototypes;
 using Content.Shared.Database;
 using Content.Shared.Explosion.Components;
-using Content.Shared.FixedPoint;
 using Content.Shared.Hands.EntitySystems;
 using Content.Shared.IdentityManagement;
 using Content.Shared.Interaction;
@@ -49,11 +47,10 @@ using Robust.Shared.Timing;
 namespace Content.Server._WG.Proteans;
 
 /// <summary>
-/// A worn Protean acting for itself from its host's back (<see cref="WGProteanAbilitiesComponent"/>): three shots of its
-/// own mass, a whip grown into the host's hand, a decoy of the host, a hostile cell set on a target, a blob that rolls
-/// off to fetch an item, and tending the host's wounds. Everything is paid in nanomass and acts from where the host
-/// stands, since the Protean itself is inside the harness. With nobody wearing it, the plainest shots, the whip, the
-/// decoy and the cell act from its own body instead.
+/// A Protean acting with its own mass (<see cref="WGProteanAbilitiesComponent"/>): three shots, a whip grown into a hand,
+/// a double that walks off and a biter set on someone. Everything is paid in nanomass. Worn, it acts from where its host
+/// stands, since the Protean itself is inside the harness, and can also send a blob to fetch an item and tend the host;
+/// with nobody wearing it, it acts from its own body.
 /// </summary>
 public sealed partial class WGProteanAbilitiesSystem : EntitySystem
 {
@@ -88,8 +85,6 @@ public sealed partial class WGProteanAbilitiesSystem : EntitySystem
     [Dependency] private WolfmedEmbeddedRemovalSystem _embedded = default!;
     [Dependency] private WolfmedStasisSystem _stasis = default!;
 
-    private static readonly ProtoId<DamageGroupPrototype> Brute = "Brute";
-    private static readonly ProtoId<DamageGroupPrototype> Burn = "Burn";
     private static readonly ProtoId<DamageTypePrototype> Structural = "Structural";
     private static readonly ProtoId<ItemSizePrototype> LargeSize = "Large";
 
@@ -102,18 +97,17 @@ public sealed partial class WGProteanAbilitiesSystem : EntitySystem
 
         SubscribeLocalEvent<WGProteanAbilitiesComponent, MapInitEvent>(OnMapInit);
         SubscribeLocalEvent<WGProteanAbilitiesComponent, WGProteanWornEvent>(OnWorn);
+        SubscribeLocalEvent<WGProteanAbilitiesComponent, WGProteanHarnessGrownEvent>(OnHarnessGrown);
+        SubscribeLocalEvent<WGProteanHarnessComponent, ModSuitUpdatedEvent>(OnSuitUpdated);
         SubscribeLocalEvent<WGProteanWornComponent, ComponentShutdown>(OnWornShutdown);
         SubscribeLocalEvent<WGProteanAbilitiesComponent, WGProteanShotActionEvent>(OnShot);
-        SubscribeLocalEvent<WGProteanAbilitiesComponent, WGProteanShotModeActionEvent>(OnShotMode);
         SubscribeLocalEvent<WGProteanAbilitiesComponent, WGProteanWhipActionEvent>(OnWhip);
         SubscribeLocalEvent<WGProteanAbilitiesComponent, WGProteanDecoyActionEvent>(OnDecoy);
         SubscribeLocalEvent<WGProteanAbilitiesComponent, WGProteanCellActionEvent>(OnCell);
         SubscribeLocalEvent<WGProteanWornComponent, WGProteanFetchActionEvent>(OnFetch);
-        SubscribeLocalEvent<WGProteanWornComponent, WGProteanKnitActionEvent>(OnKnit);
-        SubscribeLocalEvent<WGProteanWornComponent, WGProteanDrawActionEvent>(OnDraw);
+        SubscribeLocalEvent<WGProteanWornComponent, WGProteanTendActionEvent>(OnTend);
         SubscribeLocalEvent<WGProteanAbilitiesComponent, WGProteanDrivingEvent>(OnDriving);
-        SubscribeLocalEvent<WGProteanControlledComponent, WGProteanKnitActionEvent>(OnDriverKnit);
-        SubscribeLocalEvent<WGProteanControlledComponent, WGProteanDrawActionEvent>(OnDriverDraw);
+        SubscribeLocalEvent<WGProteanControlledComponent, WGProteanTendActionEvent>(OnDriverTend);
         SubscribeLocalEvent<WGProteanFetchComponent, EntityTerminatingEvent>(OnFetchTerminating);
         SubscribeLocalEvent<WGProteanWornComponent, WGProteanConsoleActionEvent>(OnConsole);
         SubscribeLocalEvent<WGProteanAbilitiesComponent, SelfBeforeGunShotEvent>(OnGunShot);
@@ -147,50 +141,80 @@ public sealed partial class WGProteanAbilitiesSystem : EntitySystem
 
     private void OnMapInit(Entity<WGProteanAbilitiesComponent> ent, ref MapInitEvent args)
     {
-        if (!HasComp<WGProteanWornComponent>(ent))
-            GrantOwn(ent);
-    }
-
-    /// <summary>The worn actions take over from its own, cooldowns still running included.</summary>
-    private void OnWorn(Entity<WGProteanAbilitiesComponent> ent, ref WGProteanWornEvent args)
-    {
-        foreach (var action in ent.Comp.OwnActionEntities)
+        foreach (var proto in ent.Comp.Actions)
         {
-            _actions.RemoveAction(ent.Owner, action);
+            EntityUid? action = null;
+            if (_actions.AddAction(ent, ref action, proto) && action is { } added)
+                ent.Comp.ActionEntities.Add(added);
         }
 
-        ent.Comp.OwnActionEntities.Clear();
+        SetWorn(ent, HasComp<WGProteanWornComponent>(ent));
+    }
+
+    /// <summary>Its actions go by the host now, and the worn ones pick up the cooldowns they had when it last let go.</summary>
+    private void OnWorn(Entity<WGProteanAbilitiesComponent> ent, ref WGProteanWornEvent args)
+    {
+        SetWorn(ent, true);
         if (TryComp(ent, out WGProteanWornComponent? worn))
             ResumeCooldowns(ent, worn.Actions);
     }
 
-    /// <summary>On its own again, a Protean gets its own actions back, with a shot chosen that it can make alone.</summary>
     private void OnWornShutdown(Entity<WGProteanWornComponent> ent, ref ComponentShutdown args)
     {
-        if (TerminatingOrDeleted(ent) || !TryComp(ent, out WGProteanAbilitiesComponent? abilities))
-            return;
-
-        GrantOwn((ent.Owner, abilities));
-        if (abilities.OwnShots.Contains(abilities.Shot))
-            return;
-
-        abilities.Shot = abilities.OwnShots.FirstOrDefault(WGProteanShot.Steady);
-        Dirty(ent.Owner, abilities);
+        if (!TerminatingOrDeleted(ent) && TryComp(ent, out WGProteanAbilitiesComponent? abilities))
+            SetWorn((ent.Owner, abilities), false);
     }
 
-    private void GrantOwn(Entity<WGProteanAbilitiesComponent> ent)
+    /// <summary>
+    /// What its actions ask of it: on its own, a body that isn't stunned or cuffed; on a host's back its own hands and legs
+    /// don't come into it, and the host's state is asked after when it acts.
+    /// </summary>
+    private void SetWorn(Entity<WGProteanAbilitiesComponent> ent, bool worn)
     {
-        if (ent.Comp.OwnActionEntities.Count > 0)
-            return;
-
-        foreach (var proto in ent.Comp.OwnActions.Keys)
+        foreach (var action in ent.Comp.ActionEntities)
         {
-            EntityUid? action = null;
-            if (_actions.AddAction(ent, ref action, proto) && action is { } added)
-                ent.Comp.OwnActionEntities.Add(added);
+            if (!_actions.TryGetActionData(action, out var data) || data.CheckCanInteract == !worn)
+                continue;
+
+            data.CheckCanInteract = !worn;
+            Dirty(action, data);
         }
 
-        ResumeCooldowns(ent, ent.Comp.OwnActionEntities);
+        DescribePlateShot(ent, worn);
+    }
+
+    private void OnHarnessGrown(Entity<WGProteanAbilitiesComponent> ent, ref WGProteanHarnessGrownEvent args)
+    {
+        DescribePlateShot(ent, false);
+    }
+
+    /// <summary>New plates may make something else of the plate shot, for the Protean and for one riding it.</summary>
+    private void OnSuitUpdated(Entity<WGProteanHarnessComponent> ent, ref ModSuitUpdatedEvent args)
+    {
+        if (ent.Comp.Protean is not { } protean)
+            return;
+
+        if (TryComp(protean, out WGProteanAbilitiesComponent? abilities))
+            DescribePlateShot((protean, abilities), HasComp<WGProteanWornComponent>(protean));
+
+        if (TryComp(protean, out WGProteanHostComponent? carrying) && TryComp(carrying.Protean, out WGProteanAbilitiesComponent? rider))
+            DescribePlateShot((carrying.Protean, rider), true);
+    }
+
+    /// <summary>Has the plate shot's button say what the current plates make of it.</summary>
+    private void DescribePlateShot(Entity<WGProteanAbilitiesComponent> ent, bool worn)
+    {
+        if (TerminatingOrDeleted(ent) || PlateShot(ent, worn)?.Does is not { } does || does == ent.Comp.PlateShotDoes)
+            return;
+
+        foreach (var action in ent.Comp.ActionEntities)
+        {
+            if (TerminatingOrDeleted(action) || Prototype(action)?.ID != ent.Comp.PlateShotAction.Id)
+                continue;
+
+            _meta.SetEntityDescription(action, Loc.GetString("wg-protean-plate-shot-desc", ("does", Loc.GetString(does))));
+            ent.Comp.PlateShotDoes = does;
+        }
     }
 
     /// <summary>Re-applies the cooldowns still running from before the Protean was put on or let go.</summary>
@@ -199,18 +223,15 @@ public sealed partial class WGProteanAbilitiesSystem : EntitySystem
         var now = _timing.CurTime;
         foreach (var action in actions)
         {
-            if (ReadyKey(ent, action) is { } id && ent.Comp.Ready.TryGetValue(id, out var ready) && ready > now)
+            if (Prototype(action)?.ID is { } id && ent.Comp.Ready.TryGetValue(id, out var ready) && ready > now)
                 _actions.SetCooldown(action, now, ready);
         }
     }
 
-    /// <summary>What an action's cooldown is kept under; its own actions share the worn ones'.</summary>
-    private string? ReadyKey(WGProteanAbilitiesComponent abilities, EntityUid action)
+    /// <summary>Whether the action is still on the cooldown it was last given, on whichever body it was used from.</summary>
+    private bool Waiting(WGProteanAbilitiesComponent abilities, EntityUid action)
     {
-        if (MetaData(action).EntityPrototype?.ID is not { } id)
-            return null;
-
-        return abilities.OwnActions.TryGetValue(id, out var worn) ? worn.Id : id;
+        return Prototype(action)?.ID is { } id && abilities.Ready.TryGetValue(id, out var ready) && ready > _timing.CurTime;
     }
 
     /// <summary>
@@ -296,29 +317,17 @@ public sealed partial class WGProteanAbilitiesSystem : EntitySystem
         ResumeCooldowns(ent, driven.DriverActions);
     }
 
-    private void OnDriverKnit(Entity<WGProteanControlledComponent> ent, ref WGProteanKnitActionEvent args)
-    {
-        if (TryComp(ent.Comp.Protean, out WGProteanWornComponent? worn))
-            OnKnit((ent.Comp.Protean, worn), ref args);
-    }
-
-    private void OnDriverDraw(Entity<WGProteanControlledComponent> ent, ref WGProteanDrawActionEvent args)
-    {
-        if (TryComp(ent.Comp.Protean, out WGProteanWornComponent? worn))
-            OnDraw((ent.Comp.Protean, worn), ref args);
-    }
-
     /// <summary>
     /// Checks the action is off cooldown and the Protean has the mass, tells it why not, and otherwise spends the mass
-    /// and starts the cooldown. Keeping a reserve also refuses to spend what its host's plates need.
+    /// and starts the cooldown. It won't spend what its host's plates need.
     /// </summary>
-    private bool TryPay(Entity<WGProteanAbilitiesComponent> ent, EntityUid from, EntityUid action, float cost, TimeSpan cooldown, bool reserve = true)
+    private bool TryPay(Entity<WGProteanAbilitiesComponent> ent, EntityUid from, EntityUid action, float cost, TimeSpan cooldown)
     {
-        if (ReadyKey(ent, action) is { } id && ent.Comp.Ready.TryGetValue(id, out var ready) && ready > _timing.CurTime)
+        if (Waiting(ent, action))
             return false;
 
         var left = _nanomass.GetMass(ent) - cost;
-        if (left < 0f || reserve && left < ent.Comp.PlateReserve && HoldsPlates(ent))
+        if (left < 0f || left < ent.Comp.PlateReserve && HoldsPlates(ent))
         {
             _popup.PopupEntity(Loc.GetString(left < 0f ? "wg-protean-not-enough" : "wg-protean-reserve"), from, _seats.Seat(ent));
             return false;
@@ -332,9 +341,12 @@ public sealed partial class WGProteanAbilitiesSystem : EntitySystem
     private void StartCooldown(Entity<WGProteanAbilitiesComponent> ent, EntityUid action, TimeSpan cooldown)
     {
         var now = _timing.CurTime;
-        if (ReadyKey(ent, action) is { } id)
+        if (Prototype(action)?.ID is { } id)
             ent.Comp.Ready[id] = now + cooldown;
         _actions.SetCooldown(action, now, now + cooldown);
+
+        // An action that was handled drops the cooldown it was given meanwhile and starts its use delay.
+        _actions.SetUseDelay(action, cooldown);
 
         // Used from the body it drives, the Protean's own copy waits with it.
         if (TryComp(ent, out WGProteanWornComponent? worn) && !worn.Actions.Contains(action))
@@ -351,17 +363,21 @@ public sealed partial class WGProteanAbilitiesSystem : EntitySystem
         _adminLog.Add(LogType.WGProtean, LogImpact.Low, $"{ToPrettyString(protean):player} {what} from {ToPrettyString(host):host}");
     }
 
-    /// <summary>Fires the chosen shot from the host, or from itself, toward the target; the shots ignore whoever that is and the harness.</summary>
+    /// <summary>Fires a shot from the host, or from itself, toward the target; the shots ignore whoever that is and the harness.</summary>
     private void OnShot(Entity<WGProteanAbilitiesComponent> ent, ref WGProteanShotActionEvent args)
     {
         if (args.Handled || !TryAttackFrom(ent, out var host))
             return;
 
-        if (CurrentShot(ent) is not { } shot)
+        var worn = HasComp<WGProteanWornComponent>(ent);
+        if (args.Shot == WGProteanShot.Plate && !HasPlatesOut(ent, worn))
         {
-            _popup.PopupEntity(Loc.GetString("wg-protean-shot-no-charge"), host, ent);
+            _popup.PopupEntity(Loc.GetString("wg-protean-plate-shot-in"), host, ent);
             return;
         }
+
+        if ((args.Shot == WGProteanShot.Plate ? PlateShot(ent, worn) : ent.Comp.Shots.GetValueOrDefault(args.Shot)) is not { } shot)
+            return;
 
         var from = _transform.GetMapCoordinates(host);
         var to = _transform.ToMapCoordinates(args.Target);
@@ -384,97 +400,32 @@ public sealed partial class WGProteanAbilitiesSystem : EntitySystem
             _gun.ShootProjectile(bolt, aimed, velocity, harness, host, shot.Speed);
         }
 
-        _sounds.Play(host, ent.Comp.Shot switch
-        {
-            WGProteanShot.Heavy => WGProteanSound.ShotHeavy,
-            WGProteanShot.Spray => WGProteanSound.ShotSpray,
-            WGProteanShot.Caustic => WGProteanSound.ShotCaustic,
-            WGProteanShot.Stun => WGProteanSound.ShotCharged,
-            _ => WGProteanSound.ShotSteady,
-        });
-        Log(ent, host, $"fired a {ent.Comp.Shot} shot");
+        _sounds.Play(host, shot.Sound);
+        Log(ent, host, $"fired a {args.Shot} shot");
     }
 
-    /// <summary>Whether this shot can be made now: unworn, only the plain ones; the stun shot only from police plates.</summary>
-    private bool Works(Entity<WGProteanAbilitiesComponent> ent, WGProteanShot shot)
+    /// <summary>
+    /// The suit whose plates a Protean throws: the one on its host's back, which is its own or a Protean host's, or its own
+    /// with nobody wearing it.
+    /// </summary>
+    private Entity<ModSuitComponent>? PlateSuit(EntityUid protean, bool worn)
     {
-        if (!HasComp<WGProteanWornComponent>(ent))
-            return ent.Comp.OwnShots.Contains(shot);
-
-        return shot != WGProteanShot.Stun || Plates(ent) is { } plates && ent.Comp.StunPlates.Contains(plates);
+        var harness = worn && TryComp(protean, out WGProteanWornComponent? comp) ? _harness.GetHarness(comp.Host) : null;
+        harness ??= _harness.GetHarness(protean);
+        return harness is { } found ? (found.Owner, found.Comp2) : null;
     }
 
-    /// <summary>The pattern of a worn Protean's plates, from its harness.</summary>
-    private ProtoId<ModPatternPrototype>? Plates(EntityUid protean)
+    private bool HasPlatesOut(EntityUid protean, bool worn)
     {
-        return HasComp<WGProteanWornComponent>(protean) ? _harness.GetHarness(protean)?.Comp2.Pattern : null;
+        return PlateSuit(protean, worn) is { } suit && _modSuit.GetDeployedParts(suit).Any();
     }
 
-    /// <summary>The shot the chosen mode fires with these plates, or null for a stun shot the plates can't charge.</summary>
-    private WGProteanShotEntry? CurrentShot(Entity<WGProteanAbilitiesComponent> ent)
+    /// <summary>The plate shot as the current plates throw it, in or out.</summary>
+    private WGProteanShotEntry? PlateShot(Entity<WGProteanAbilitiesComponent> ent, bool worn)
     {
-        return Works(ent, ent.Comp.Shot) ? EntryFor(ent, ent.Comp.Shot) : null;
-    }
-
-    /// <summary>What a shot is with these plates.</summary>
-    private WGProteanShotEntry? EntryFor(Entity<WGProteanAbilitiesComponent> ent, WGProteanShot shot)
-    {
-        if (Plates(ent) is { } plates
-            && ent.Comp.PlateShots.TryGetValue(plates, out var variants)
-            && variants.TryGetValue(shot, out var variant))
-            return variant;
-
-        return ent.Comp.Shots.GetValueOrDefault(shot);
-    }
-
-    /// <summary>Cycles the shots that work now.</summary>
-    private void OnShotMode(Entity<WGProteanAbilitiesComponent> ent, ref WGProteanShotModeActionEvent args)
-    {
-        if (args.Handled || !TryActFrom(ent, out var from))
-            return;
-
-        args.Handled = true;
-        var shots = Enum.GetValues<WGProteanShot>();
-        var at = Array.IndexOf(shots, ent.Comp.Shot);
-        for (var i = 1; i <= shots.Length; i++)
-        {
-            var next = shots[(at + i) % shots.Length];
-            if (!Works(ent, next))
-                continue;
-
-            SetShot(ent, next, from);
-            return;
-        }
-    }
-
-    private void SetShot(Entity<WGProteanAbilitiesComponent> ent, WGProteanShot shot, EntityUid from)
-    {
-        ent.Comp.Shot = shot;
-        Dirty(ent);
-        _popup.PopupEntity(Loc.GetString("wg-protean-shot-mode", ("mode", shot.ToString())), from, ent);
-    }
-
-    /// <summary>Chooses a shot, if the Protean can make it now.</summary>
-    public bool TrySetShot(EntityUid protean, WGProteanShot shot)
-    {
-        if (!TryComp(protean, out WGProteanAbilitiesComponent? abilities) || !Works((protean, abilities), shot) || !TryActFrom(protean, out var from))
-            return false;
-
-        SetShot((protean, abilities), shot, from);
-        return true;
-    }
-
-    /// <summary>The shots that work now, with what each fires.</summary>
-    public IEnumerable<(WGProteanShot Shot, EntProtoId Projectile)> ShotsNow(EntityUid protean)
-    {
-        if (!TryComp(protean, out WGProteanAbilitiesComponent? abilities))
-            yield break;
-
-        foreach (var shot in Enum.GetValues<WGProteanShot>())
-        {
-            if (Works((protean, abilities), shot) && EntryFor((protean, abilities), shot) is { } entry)
-                yield return (shot, entry.Projectile);
-        }
+        return PlateSuit(ent, worn)?.Comp.Pattern is { } pattern && ent.Comp.PlateShots.TryGetValue(pattern, out var own)
+            ? own
+            : ent.Comp.Shots.GetValueOrDefault(WGProteanShot.Plate);
     }
 
     /// <summary>
@@ -637,7 +588,7 @@ public sealed partial class WGProteanAbilitiesSystem : EntitySystem
         Log(ent, host, "grew a whip");
     }
 
-    /// <summary>Splits off a decoy of the host, or of itself, that wanders away; it pops when struck, as a hologram does.</summary>
+    /// <summary>Sheds a hollow double of the host, or of itself, that wanders away; it pops when struck, as a hologram does.</summary>
     private void OnDecoy(Entity<WGProteanAbilitiesComponent> ent, ref WGProteanDecoyActionEvent args)
     {
         if (args.Handled
@@ -661,7 +612,7 @@ public sealed partial class WGProteanAbilitiesSystem : EntitySystem
         Log(ent, host, "split off a decoy");
     }
 
-    /// <summary>Sets a hostile cell on a creature; it keeps off the host and the Protean and dissolves after a while.</summary>
+    /// <summary>Sets a biter on a creature; it keeps off the host and the Protean and dissolves after a while.</summary>
     private void OnCell(Entity<WGProteanAbilitiesComponent> ent, ref WGProteanCellActionEvent args)
     {
         if (args.Handled || !TryAttackFrom(ent, out var host))
@@ -716,8 +667,7 @@ public sealed partial class WGProteanAbilitiesSystem : EntitySystem
             return;
         }
 
-        var now = _timing.CurTime;
-        if (MetaData(args.Action).EntityPrototype?.ID is { } id && abilities.Ready.TryGetValue(id, out var ready) && ready > now)
+        if (Waiting(abilities, args.Action))
             return;
 
         args.Handled = true;
@@ -796,72 +746,5 @@ public sealed partial class WGProteanAbilitiesSystem : EntitySystem
 
         if (ent.Comp.Mass > 0f && TryComp(ent.Comp.Protean, out WGNanomassComponent? nanomass))
             _nanomass.SpillSlurry(coords, nanomass.SlurryPrototype, ent.Comp.Mass);
-    }
-
-    /// <summary>Slows the host's bleeding on every part and closes some of their wounds.</summary>
-    private void OnKnit(Entity<WGProteanWornComponent> ent, ref WGProteanKnitActionEvent args)
-    {
-        if (args.Handled || !TryComp(ent, out WGProteanAbilitiesComponent? abilities))
-            return;
-
-        var host = ent.Comp.Host;
-        if (!HasComp<WoundHostComponent>(host))
-        {
-            _popup.PopupEntity(Loc.GetString("wg-protean-knit-nothing"), host, _seats.Seat(ent));
-            return;
-        }
-
-        if (!TryPay((ent, abilities), host, args.Action, abilities.KnitCost, abilities.KnitCooldown, reserve: false))
-            return;
-
-        args.Handled = true;
-        var amount = FixedPoint2.New(abilities.KnitAmount);
-        foreach (var (part, _) in _body.GetBodyChildren(host))
-        {
-            if (HasComp<WoundableComponent>(part))
-                _bleeding.ReducePartBleeding(part, amount);
-        }
-
-        var left = amount;
-        foreach (var group in new[] { Brute, Burn })
-        {
-            foreach (var type in _proto.Index(group).DamageTypes)
-            {
-                left = _stasis.CloseWounds(host, type, left);
-            }
-        }
-
-        _popup.PopupEntity(Loc.GetString("wg-protean-knit-others", ("host", Identity.Entity(host, EntityManager))), host);
-        _sounds.Play(host, WGProteanSound.Knit);
-        Log(ent, host, "knit wounds");
-    }
-
-    /// <summary>Works one lodged round or shard out of the host, cleanly.</summary>
-    private void OnDraw(Entity<WGProteanWornComponent> ent, ref WGProteanDrawActionEvent args)
-    {
-        if (args.Handled || !TryComp(ent, out WGProteanAbilitiesComponent? abilities))
-            return;
-
-        var host = ent.Comp.Host;
-        if (!TryComp(host, out WoundHostComponent? woundHost)
-            || _embedded.FindEmbeddedWound(host, null, true) is not { } wound)
-        {
-            _popup.PopupEntity(Loc.GetString("wg-protean-draw-nothing"), host, _seats.Seat(ent));
-            return;
-        }
-
-        if (!TryPay((ent, abilities), host, args.Action, abilities.DrawCost, abilities.DrawCooldown, reserve: false))
-            return;
-
-        args.Handled = true;
-        if (_embedded.TryRemoveOne((host, woundHost), wound, ent, true) == null)
-        {
-            Refund(ent, abilities.DrawCost);
-            return;
-        }
-
-        _popup.PopupEntity(Loc.GetString("wg-protean-draw-others", ("host", Identity.Entity(host, EntityManager))), host);
-        _sounds.Play(host, WGProteanSound.Draw);
-        Log(ent, host, "drew out a lodged round");
     }
 }

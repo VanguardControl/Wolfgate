@@ -144,7 +144,7 @@ public sealed class ProteanStackTest
         await server.WaitAssertion(() =>
         {
             Assert.That(entities.System<WGProteanWornSystem>().TryWear(rider, host));
-            var action = entities.GetComponent<WGProteanWornComponent>(rider).Actions
+            var action = entities.GetComponent<WGProteanAbilitiesComponent>(rider).ActionEntities
                 .Single(a => entities.GetComponent<MetaDataComponent>(a).EntityPrototype?.ID == "ActionWGProteanDecoy");
             Assert.That(entities.System<SharedActionsSystem>().TryGetActionData(action, out var data));
 

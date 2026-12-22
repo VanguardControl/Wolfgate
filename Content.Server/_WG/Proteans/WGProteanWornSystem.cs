@@ -65,7 +65,6 @@ public sealed partial class WGProteanWornSystem : EntitySystem
     [Dependency] private WGProteanHarnessSystem _harness = default!;
     [Dependency] private WGProteanSeatSystem _seats = default!;
     [Dependency] private WGProteanSoundSystem _sounds = default!;
-    [Dependency] private WGProteanWheelSystem _wheels = default!;
     [Dependency] private WGProteanSystem _protean = default!;
 
     private static readonly TimeSpan ContactInterval = TimeSpan.FromSeconds(1);
@@ -971,8 +970,6 @@ public sealed partial class WGProteanWornSystem : EntitySystem
             if (TryComp(action, out InstantActionComponent? instant) && instant.Event is WGProteanAssistActionEvent assist)
                 _actions.SetToggled(action, assist.Assist == held);
         }
-
-        _wheels.ShowLit(ent.Comp);
     }
 
     /// <summary>The movement assist's cooldown, kept on the Protean so it carries over to its next wearing.</summary>
