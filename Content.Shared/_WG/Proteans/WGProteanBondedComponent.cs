@@ -155,17 +155,17 @@ public sealed partial class WGProteanBondedHarnessComponent : Component
     [DataField]
     public TimeSpan NeglectTime = TimeSpan.FromSeconds(60);
 
-    /// <summary>How long a player Protean takes to loosen the staple, which collapses the Protean inside.</summary>
-    [DataField]
-    public TimeSpan LoosenTime = TimeSpan.FromSeconds(60);
-
-    /// <summary>Someone loosening the staple right now; the harness shakes meanwhile.</summary>
-    [ViewVariables]
-    public DoAfterId? Loosening;
-
     /// <summary>How long a player Protean takes to pull the staple.</summary>
     [DataField]
-    public TimeSpan FreeTime = TimeSpan.FromSeconds(6);
+    public TimeSpan FreeTime = TimeSpan.FromSeconds(60);
+
+    /// <summary><see cref="FreeTime"/> once the Protean inside has collapsed.</summary>
+    [DataField]
+    public TimeSpan CollapsedFreeTime = TimeSpan.FromSeconds(6);
+
+    /// <summary>Someone pulling the staple right now; the harness shakes meanwhile.</summary>
+    [ViewVariables]
+    public DoAfterId? Pulling;
 
     /// <summary>How long reaching for the bonded Protean takes.</summary>
     [DataField]
@@ -210,10 +210,6 @@ public enum WGProteanBondedReaction : byte
 [Serializable, NetSerializable]
 public sealed partial class WGProteanBondedFreeDoAfterEvent : SimpleDoAfterEvent;
 
-/// <summary>A player Protean finished loosening the staple of a bonded Protean.</summary>
-[Serializable, NetSerializable]
-public sealed partial class WGProteanBondedLoosenDoAfterEvent : SimpleDoAfterEvent;
-
 /// <summary>Someone finished reaching for a bonded Protean.</summary>
 [Serializable, NetSerializable]
 public sealed partial class WGProteanBondedReachDoAfterEvent : SimpleDoAfterEvent;
@@ -248,7 +244,7 @@ public sealed class WGBondedSuitInRoundEvent(List<int> slots) : EntityEventArgs
 
 /// <summary>
 /// Raised on the harness, and broadcast, once a bonded Protean is freed: the staple is out, the Protean is a ghost role
-/// and the harness is its own. The purchase behind the harness is gone.
+/// and the harness is its own. The purchase behind the harness is gone. <c>Freer</c> is the harness when staff did it.
 /// </summary>
 [ByRefEvent]
 public readonly record struct WGProteanBondedFreedEvent(EntityUid Harness, EntityUid Protean, EntityUid Freer);

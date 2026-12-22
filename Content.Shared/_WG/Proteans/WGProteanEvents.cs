@@ -21,3 +21,12 @@ public enum WGProteanPuddle : byte
     Slime,
     Spill,
 }
+
+/// <summary>What a Protean's body is made to look like, picked in the creator.</summary>
+[Serializable, NetSerializable]
+public enum WGProteanBody : byte
+{
+    Pot,
+    Quicksilver,
+    Swarm,
+}
