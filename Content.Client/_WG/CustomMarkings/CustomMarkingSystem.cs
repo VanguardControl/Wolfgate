@@ -389,6 +389,32 @@ public sealed partial class CustomMarkingSystem : EntitySystem
         return $"wg-custom-marking-glow-{index}";
     }
 
+    /// <summary>The index of the lowest layer of the underwear drawn as custom markings on a body, or null for none.</summary>
+    public int? UnderwearIndex(Entity<SpriteComponent?> sprite)
+    {
+        if (!TryComp<HumanoidAppearanceComponent>(sprite, out var humanoid))
+            return null;
+
+        int? lowest = null;
+        for (var i = 0; i < humanoid.CustomMarkings.Count && i < MaxLayers; i++)
+        {
+            if (CustomMarkingSides.CanVary(humanoid.CustomMarkings[i].Placement))
+                continue;
+
+            foreach (var key in humanoid.ClientCustomMarkingLayers)
+            {
+                // The pieces of a marking on looping parts are keyed after it.
+                var own = key == LayerKey(i) || key == GlowKey(i)
+                          || key.StartsWith($"{LayerKey(i)}-", StringComparison.Ordinal)
+                          || key.StartsWith($"{GlowKey(i)}-", StringComparison.Ordinal);
+                if (own && _sprite.LayerMapTryGet(sprite, key, out var index, false) && (lowest == null || index < lowest))
+                    lowest = index;
+            }
+        }
+
+        return lowest;
+    }
+
     /// <summary>
     /// Where a placement's layer goes: just under the first layer that draws over it, which puts it above the
     /// body part's own markings and above custom markings added before it. Null, for the top, when the sprite has

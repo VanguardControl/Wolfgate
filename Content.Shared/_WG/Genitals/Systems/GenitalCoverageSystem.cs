@@ -75,8 +75,8 @@ public sealed partial class GenitalCoverageSystem : EntitySystem
             case GenitalVisibility.ShowThroughClothing:
                 return new GenitalExposure(true, true, cloth ? GenitalLayerSet.Over : GenitalLayerSet.Under, coveredBy, under);
             case GenitalVisibility.ShowUnderClothing:
-                // Drawn under whatever covers it. Its description still needs it uncovered.
-                return new GenitalExposure(true, !cloth && !under, GenitalLayerSet.Under, coveredBy, under);
+                // Under everything worn, covered or not. Its description still needs it uncovered.
+                return new GenitalExposure(true, !cloth && !under, GenitalLayerSet.BelowClothing, coveredBy, under);
             default:
                 var exposed = !cloth && !under;
                 return new GenitalExposure(true, exposed, exposed ? GenitalLayerSet.Under : GenitalLayerSet.Hidden, coveredBy, under);

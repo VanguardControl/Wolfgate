@@ -150,8 +150,15 @@ public static class UndergarmentSlots
 public enum GenitalLayerSet : byte
 {
     Hidden,
+
+    /// <summary>Uncovered anatomy: over the hands, underwear and uniform, under shoes and outer clothing.</summary>
     Under,
+
+    /// <summary>Over outer clothing.</summary>
     Over,
+
+    /// <summary>On the body itself, under every garment.</summary>
+    BelowClothing,
 }
 
 /// <summary>Creator preview override. Client-only.</summary>

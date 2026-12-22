@@ -309,6 +309,31 @@ public sealed class GearMountsTest : InteractionTest
         });
     }
 
+    /// <summary>Gear made for a mount isn't seen while it is in a pocket.</summary>
+    [Test]
+    public async Task PocketShowsNothing()
+    {
+        var slot = WGGearMount.SlotName(_rig.Parts.Count - 1, BodyRigRules.PocketMount);
+        var rig = _rig.Clone();
+        rig.Parts[^1].Mount = BodyRigRules.PocketMount;
+        rig.Anchors.RemoveAll(a => a.Slot == BodyRigAnchorSlot.Mount);
+        var hash = ServerBodyRigSystem.Hash(rig);
+        await Client.WaitPost(() => CEntMan.System<ClientBodyRigSystem>().Remember(hash, rig));
+        await Server.WaitAssertion(() =>
+        {
+            Wear(hash);
+            SEntMan.System<ServerBodyRigSystem>().FitLimbs(SPlayer, hash, rig);
+            Assert.That(_inventory.TryEquip(SPlayer, Spawn("WGClothingMountBand"), slot), Is.True);
+        });
+        await RunTicks(10);
+        await Client.WaitAssertion(() =>
+        {
+            var sprite = CEntMan.GetComponent<SpriteComponent>(CPlayer);
+            Assert.That(CEntMan.System<InventorySystem>().TryGetSlotEntity(CPlayer, slot, out _), Is.True);
+            Assert.That(CEntMan.System<SpriteSystem>().LayerMapTryGet((CPlayer, sprite), $"{slot}-gear", out _, false), Is.False);
+        });
+    }
+
     [Test]
     public async Task LosingThePartDropsIt()
     {
