@@ -381,6 +381,7 @@ public sealed partial class CryoSleepSystem : SharedCryoSleepSystem
         else if (TryComp<MetaDataComponent>(bodyId, out var metadata))
         {
             characterName = metadata.EntityName;
+            WgReopenMindlessJob(bodyId); // WOLFGATE(Roles): a body its player has left gives its job back too
         }
 
         var storage = GetStorageMap();
