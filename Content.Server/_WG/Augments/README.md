@@ -404,6 +404,7 @@ scratch, so an unpicked augment comes off it.
 - [`Resources/Prototypes/_WG/Augments/base_sprites.yml`](../../../Resources/Prototypes/_WG/Augments/base_sprites.yml)
 - [`Resources/Prototypes/_WG/Augments/implants.yml`](../../../Resources/Prototypes/_WG/Augments/implants.yml)
 - [`Resources/Prototypes/_WG/Augments/loot.yml`](../../../Resources/Prototypes/_WG/Augments/loot.yml)
+- [`Resources/Prototypes/_WG/Augments/natural_style.yml`](../../../Resources/Prototypes/_WG/Augments/natural_style.yml)
 - [`Resources/Prototypes/_WG/Augments/parts.yml`](../../../Resources/Prototypes/_WG/Augments/parts.yml)
 - [`Resources/Prototypes/_WG/Augments/shapes.yml`](../../../Resources/Prototypes/_WG/Augments/shapes.yml)
 - [`Resources/Prototypes/_WG/Augments/styles.yml`](../../../Resources/Prototypes/_WG/Augments/styles.yml)

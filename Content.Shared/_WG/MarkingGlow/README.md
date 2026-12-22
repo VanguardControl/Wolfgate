@@ -72,7 +72,7 @@ switches, and saved choices are kept.
   - before the event, so erasing the eyes keeps their glow
   - the doll glows as the profile says
   - an unshaded marking that was reshaped keeps its shape, as one the player made glow does
-  - a marking the player made glow
+  - a marking, or a colour of it, the player made glow
 - [`Content.Client/Lobby/UI/HumanoidProfileEditor.xaml`](../../../Content.Client/Lobby/UI/HumanoidProfileEditor.xaml)
   - glow switches, each under its hair picker
   - glowing eyes switch
