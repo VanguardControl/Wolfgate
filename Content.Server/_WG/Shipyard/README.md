@@ -55,7 +55,9 @@ between players keep their own air.
 - [`Content.Server/_WG/Shipyard/UsedShipMarketComponent.cs`](UsedShipMarketComponent.cs)
 - [`Content.Server/_WG/Shipyard/UsedShipMarketSystem.cs`](UsedShipMarketSystem.cs)
 - [`Content.Server/_WG/Shipyard/UsedShipReinitSystem.cs`](UsedShipReinitSystem.cs)
+- [`Content.Server/_WG/Shipyard/UsedShipReinitSystem.PipeGas.cs`](UsedShipReinitSystem.PipeGas.cs)
 - [`Content.Server/_WG/Shipyard/WGHullRetireSystem.cs`](WGHullRetireSystem.cs)
+- [`Content.Server/_WG/Shipyard/WGSavedPipeGasComponent.cs`](WGSavedPipeGasComponent.cs)
 - [`Content.Server/_WG/Shipyard/WGShipAirComponent.cs`](WGShipAirComponent.cs)
 - [`Content.Server/_WG/Shipyard/WGShipAirSystem.cs`](WGShipAirSystem.cs)
 - [`Content.Server/_WG/Shipyard/WiresSystem.Wolfgate.cs`](WiresSystem.Wolfgate.cs)
@@ -220,7 +222,7 @@ between players keep their own air.
 - [`Resources/SharedMaps/_Mono/Shuttles/Civilian/guppy.yml`](../../../Resources/SharedMaps/_Mono/Shuttles/Civilian/guppy.yml): Saved with its air filled in; the starter ship spawned as vacuum.
 - [`Resources/SharedMaps/_Mono/Shuttles/VG/keelback.yml`](../../../Resources/SharedMaps/_Mono/Shuttles/VG/keelback.yml): VG shipyard shuttle map with crew spawns for its listed jobs.
 - [`Resources/SharedMaps/_Mono/Shuttles/VG/lancehead.yml`](../../../Resources/SharedMaps/_Mono/Shuttles/VG/lancehead.yml): VG shipyard shuttle map with restored job-specific crew spawns.
-- [`Resources/SharedMaps/_Mono/Shuttles/VG/leviathan.yml`](../../../Resources/SharedMaps/_Mono/Shuttles/VG/leviathan.yml): VG shipyard shuttle map for its shipyard listing.
+- [`Resources/SharedMaps/_Mono/Shuttles/VG/leviathan.yml`](../../../Resources/SharedMaps/_Mono/Shuttles/VG/leviathan.yml): VG shipyard shuttle map for its shipyard listing; a painted marking no longer washes off.
 - [`Resources/SharedMaps/_Mono/Shuttles/VG/venom.yml`](../../../Resources/SharedMaps/_Mono/Shuttles/VG/venom.yml): VG shipyard shuttle map with restored job-specific crew spawns.
 
 <!-- WOLFGATE-GENERATED END -->
