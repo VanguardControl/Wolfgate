@@ -19,7 +19,6 @@ public sealed partial class WGStationProtectionSystem : EntitySystem
     {
         base.Initialize();
         SubscribeLocalEvent<WGStationProtectedComponent, ComponentStartup>(OnStartup);
-        SubscribeLocalEvent<WGStationProtectedComponent, ComponentRemove>(OnRemove);
         SubscribeLocalEvent<WGStationProtectedComponent, MetaFlagRemoveAttemptEvent>(OnFlagRemoveAttempt);
         SubscribeLocalEvent<WGStationProtectedComponent, GridUidChangedEvent>(OnGridChanged);
     }
@@ -75,13 +74,8 @@ public sealed partial class WGStationProtectionSystem : EntitySystem
 
     private void OnStartup(Entity<WGStationProtectedComponent> ent, ref ComponentStartup args)
     {
-        // Without the flag the engine raises no GridUidChangedEvent.
+        // Without the flag the engine raises no GridUidChangedEvent. It stays once the part has left: other systems set it too.
         _meta.AddFlag(ent, MetaDataFlags.ExtraTransformEvents);
-    }
-
-    private void OnRemove(Entity<WGStationProtectedComponent> ent, ref ComponentRemove args)
-    {
-        _meta.RemoveFlag(ent, MetaDataFlags.ExtraTransformEvents);
     }
 
     private void OnFlagRemoveAttempt(Entity<WGStationProtectedComponent> ent, ref MetaFlagRemoveAttemptEvent args)

@@ -1,7 +1,9 @@
 using Content.Server._WG.StationProtection;
+using Content.Server.NPC.HTN;
 using Content.Shared._Mono;
 using Content.Shared._WG.ShipRepair;
 using Content.Shared.Doors.Components;
+using Content.Shared.Mobs.Components;
 using Content.Shared.VendingMachines;
 
 namespace Content.Server._WG.ShipRepair;
@@ -26,7 +28,9 @@ public sealed partial class WGRebuildProtectionSystem : EntitySystem
         if (Transform(part).GridUid is not { } grid)
             return;
 
-        if (TryComp<GridGodModeComponent>(grid, out var god) && _protection.GiveGodmode(part))
+        // GridGodMode leaves out what an NPC runs, such as a turret or a shuttle console, and so does this.
+        if (TryComp<GridGodModeComponent>(grid, out var god) && !HasComp<HTNComponent>(part) && !HasComp<MobStateComponent>(part)
+            && _protection.GiveGodmode(part))
             god.ProtectedEntities.Add(part);
 
         if (!TryComp<GridRaiderComponent>(grid, out var raider))

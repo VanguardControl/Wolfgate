@@ -28,12 +28,14 @@ public sealed class RebuildProtectionTest
     private const string Cable = "CableHV";
     private const string Machine = "Thruster";
     private const string Door = "Airlock";
+    private const string Console = "ComputerShuttle";
 
     private static readonly Vector2i WallTile = new(1, 1);
     private static readonly Vector2i CableTile = new(5, 1);
     private static readonly Vector2i MachineTile = new(1, 5);
     private static readonly Vector2i DoorTile = new(5, 5);
     private static readonly Vector2i AddedTile = new(3, 7);
+    private static readonly Vector2i ConsoleTile = new(7, 3);
 
     [Test]
     public async Task RebuiltPartsAreProtectedAgain()
@@ -47,7 +49,7 @@ public sealed class RebuildProtectionTest
         var drydock = server.System<WGDrydockSystem>();
 
         EntityUid station = default, ship = default, user = default, tool = default;
-        EntityUid wall = default, cable = default, machine = default, door = default;
+        EntityUid wall = default, cable = default, machine = default, door = default, console = default;
 
         EntityUid At(EntityUid grid, Vector2i tile, string proto)
         {
@@ -63,6 +65,7 @@ public sealed class RebuildProtectionTest
             cable = DrydockTest.SpawnAnchored(pair, station, Cable, CableTile);
             machine = DrydockTest.SpawnAnchored(pair, station, Machine, MachineTile);
             door = DrydockTest.SpawnAnchored(pair, station, Door, DoorTile);
+            console = DrydockTest.SpawnAnchored(pair, station, Console, ConsoleTile);
 
             ship = DrydockTest.CreateShip(pair, map.MapId, new Vector2(400f, 300f));
             DrydockTest.SetFloor(pair, ship, 5);
@@ -84,6 +87,8 @@ public sealed class RebuildProtectionTest
                 em.DeleteEntity(original);
             }
 
+            Assert.That(em.HasComponent<GodmodeComponent>(console), Is.False, "A console an NPC can fly isn't protected.");
+            em.DeleteEntity(console);
             em.DeleteEntity(At(ship, WallTile, Wall));
 
             var coords = new EntityCoordinates(station, new Vector2(3.5f, 3.5f));
@@ -121,6 +126,10 @@ public sealed class RebuildProtectionTest
                 Assert.That(rebuilt.IsValid(), $"{proto} wasn't rebuilt.");
                 Assert.That(em.HasComponent<GodmodeComponent>(rebuilt), $"The rebuilt {proto} can be damaged.");
             }
+
+            var newConsole = At(station, ConsoleTile, Console);
+            Assert.That(newConsole.IsValid(), "The console wasn't rebuilt.");
+            Assert.That(em.HasComponent<GodmodeComponent>(newConsole), Is.False, "The rebuilt console is protected, unlike the original.");
 
             var newDoor = At(station, DoorTile, Door);
             Assert.That(em.HasComponent<NoHackComponent>(newDoor) && em.HasComponent<NoDeconstructComponent>(newDoor),
