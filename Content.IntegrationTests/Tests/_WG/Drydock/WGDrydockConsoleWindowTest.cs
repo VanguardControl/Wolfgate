@@ -2,6 +2,7 @@
 using System.Collections.Generic;
 using System.Linq;
 using System.Numerics;
+using System.Reflection;
 using Content.Client._WG.Drydock;
 using Content.Shared._WG.Drydock;
 using Robust.Client.UserInterface;
@@ -86,14 +87,14 @@ public sealed class WGDrydockConsoleWindowTest
             new Vector2(10000, 0), new Vector2(10000, 0)));
         await client.WaitAssertion(() =>
         {
-            WGButtonTestInput.Click(front);
+            Press(front);
             Assert.That(pips.Selected, Is.EqualTo(3), "Picking a side should keep the picked tier.");
-            WGButtonTestInput.Click(buy);
+            Press(buy);
 
             // The back has walls for tier 2 alone.
-            WGButtonTestInput.Click(back);
+            Press(back);
             Assert.That(pips.Selected, Is.EqualTo(2), "A side without walls for the picked tier should start on one it has.");
-            WGButtonTestInput.Click(buy);
+            Press(buy);
         });
 
         Assert.That(orders, Is.EqualTo(new[]
@@ -103,6 +104,17 @@ public sealed class WGDrydockConsoleWindowTest
         }));
 
         await pair.CleanReturnAsync();
+    }
+
+    /// <summary>Raises a button's press. The window is never laid out here, so a click would miss it.</summary>
+    private static void Press(BaseButton button)
+    {
+        Assert.That(button.Disabled, Is.False);
+        var pressed = (Action<BaseButton.ButtonEventArgs>?) typeof(BaseButton)
+            .GetField(nameof(BaseButton.OnPressed), BindingFlags.Instance | BindingFlags.NonPublic)!
+            .GetValue(button);
+        pressed!.Invoke(new BaseButton.ButtonEventArgs(button,
+            new GUIBoundKeyEventArgs(EngineKeyFunctions.UIClick, BoundKeyState.Up, default, true, default, default)));
     }
 
     /// <summary>The stock line sold by the side: the front has walls for every tier, the back for tier 2 alone.</summary>
