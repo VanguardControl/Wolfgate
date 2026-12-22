@@ -1,0 +1,43 @@
+# Vessel prototype made in mapping mode from "Upgraded Fracture". Check every field before it goes in the game.
+# Grid: put Upgraded Fracture.yml at Resources/SharedMaps/_WG/Community/tsf_fracture.yml
+# Prototype: put this file, Upgraded Fracture.vessel.yml, at Resources/Prototypes/_WG/Community/tsf_fracture.yml
+# Guessed from the grid (321 tiles), not set by the mapper: category. Check them.
+# Set by the mapper in the export wizard: name, description, price, class, group, engine, access, requireCrew.
+
+#original by kasature90 (github)/ _starch_ (discord), reworked by jdeuce22 (github)/ Jdeuce22 (discord)
+
+- type: vessel
+  id: WGTSFFracture
+  parent: BaseVessel
+  name: 'TSF-SKR Fracture'
+  description: 'A one-man ship with heavy frontal armor and the guns of a sniper. Armed with a single 203mm BOFORS, 2 130mm CYREXAs, and 2 90mm TARYNXs, but no PD. Keep the enemy to your front, and never miss.'
+  purchasable: false #T1 voucher
+  price: 190000 # appraised at 105571
+  category: Medium # 321 tiles
+  group: Security
+  access: Tsfmc
+  shuttlePath: /SharedMaps/_WG/Community/tsf_fracture.yml
+  guidebookPage: null
+  class:
+  - Pursuit
+  - Brawler
+  engine:
+  - Plasma
+
+- type: gameMap
+  id: WGTSFFracture
+  mapName: 'TSF-SKR Fracture'
+  mapPath: /SharedMaps/_WG/Community/tsf_fracture.yml
+  minPlayers: 0
+  stations:
+    WGTSFFracture:
+      stationProto: StandardFrontierVessel
+      components:
+      - type: StationNameSetup
+        mapNameTemplate: 'Fracture TSF{1}'
+        nameGenerator:
+          !type:NanotrasenNameGenerator
+          prefixCreator: '14'
+      - type: StationJobs
+        availableJobs:
+          Contractor: [ 0, 0 ]
