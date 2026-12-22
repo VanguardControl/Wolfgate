@@ -23,7 +23,8 @@ public sealed partial class WGAiCoreLossSystem : EntitySystem
     private void OnTerminating(Entity<WGBreakableAiCoreComponent> ent, ref EntityTerminatingEvent args)
     {
         // The brain is still in the core here.
-        if (!_stationAi.TryGetHeld(new Entity<StationAiCoreComponent?>(ent.Owner, null), out var brain))
+        if (!TryComp<StationAiCoreComponent>(ent, out var core) ||
+            !_stationAi.TryGetHeld(new Entity<StationAiCoreComponent?>(ent.Owner, core), out var brain))
             return;
 
         var query = EntityQueryEnumerator<AiRemoteControllerComponent>();

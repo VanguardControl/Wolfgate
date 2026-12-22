@@ -12,7 +12,7 @@
     thresholds:
     - trigger:
         !type:DamageTrigger
-        damage: 1400
+        damage: 2800
       behaviors:
       - !type:PlaySoundBehavior
         sound:
