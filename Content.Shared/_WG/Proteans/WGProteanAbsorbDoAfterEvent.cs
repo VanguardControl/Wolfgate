@@ -27,3 +27,7 @@ public sealed partial class WGProteanAbsorbDoAfterEvent : DoAfterEvent
 /// <summary>Completes someone mopping up nanite slurry; raised on the slurry.</summary>
 [Serializable, NetSerializable]
 public sealed partial class WGProteanMopDoAfterEvent : SimpleDoAfterEvent;
+
+/// <summary>Completes a Protean giving some of its own mass to another Protean or to a collapsed one's seed; raised on the giver.</summary>
+[Serializable, NetSerializable]
+public sealed partial class WGProteanShareDoAfterEvent : SimpleDoAfterEvent;

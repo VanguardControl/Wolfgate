@@ -61,6 +61,10 @@ public partial class MobStateSystem
 
     private void CheckConcious(Entity<MobStateComponent> ent, ref ConsciousAttemptEvent args)
     {
+        // WOLFGATE(Proteans): a critical host a worn Protean drives still uses their hands
+        if (WgProteanDrivesConscious(ent))
+            return;
+
         switch (ent.Comp.CurrentState)
         {
             case MobState.Dead:
@@ -153,6 +157,10 @@ public partial class MobStateSystem
 
     private void CheckAct(EntityUid target, MobStateComponent component, CancellableEntityEventArgs args)
     {
+        // WOLFGATE(Proteans): a downed host a worn Protean drives still moves
+        if (WgProteanDrives(target, component, args))
+            return;
+
         switch (component.CurrentState)
         {
             case MobState.Dead:

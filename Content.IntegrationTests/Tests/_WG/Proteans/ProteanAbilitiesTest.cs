@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using System.Linq;
 using System.Numerics;
 using Content.Server._WG.Proteans;
@@ -67,7 +68,9 @@ public sealed class ProteanAbilitiesTest
     /// <summary>The granted action of this prototype, for raising its event by hand.</summary>
     private static Entity<BaseActionComponent> Action(IEntityManager entities, EntityUid mob, string proto)
     {
-        var action = entities.System<SharedActionsSystem>().GetActions(mob).Select(a => a.Id)
+        // What a wheel holds isn't on the bar.
+        var worn = entities.TryGetComponent(mob, out WGProteanWornComponent comp) ? comp.Actions : new List<EntityUid>();
+        var action = entities.System<SharedActionsSystem>().GetActions(mob).Select(a => a.Id).Union(worn)
             .Single(a => entities.GetComponent<MetaDataComponent>(a).EntityPrototype?.ID == proto);
         Assert.That(entities.System<SharedActionsSystem>().TryGetActionData(action, out var data), $"{proto} has no action data");
         return (action, data!);

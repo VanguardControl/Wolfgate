@@ -1,4 +1,4 @@
-﻿using Content.Shared._WG.SsdIndicator; // WOLFGATE(SsdIndicator)
+using Content.Shared._WG.SsdIndicator; // WOLFGATE(SsdIndicator)
 using Content.Shared.CCVar;
 using Content.Shared.Mind.Components;
 using Content.Shared.Mobs.Systems;
@@ -32,6 +32,7 @@ public sealed partial class SSDIndicatorSystem : EntitySystem
         if (component.IsSSD &&
             _cfg.GetCVar(CCVars.ICShowSSDIndicator) &&
             (!_mobState.IsDead(uid) || HasComp<WGDiedSsdComponent>(uid)) && // WOLFGATE(SsdIndicator): bodies that died while SSD keep the icon
+            !HasComp<Content.Shared._WG.Proteans.WGProteanAwayComponent>(uid) && // WOLFGATE(Proteans): a Protean focused on its sludge pet is awake
             !HasComp<ActiveNPCComponent>(uid) &&
             TryComp<MindContainerComponent>(uid, out var mindContainer) &&
             mindContainer.ShowExamineInfo)

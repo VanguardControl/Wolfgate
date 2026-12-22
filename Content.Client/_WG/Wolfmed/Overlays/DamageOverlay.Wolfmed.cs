@@ -1,4 +1,5 @@
 using Content.Client._WG.Wolfmed.Overlays;
+using Content.Shared._WG.Proteans;
 using Content.Shared._Onyx.Wounds;
 using Content.Shared.Damage;
 using Content.Shared.Mobs.Systems;
@@ -12,10 +13,15 @@ public sealed partial class DamageOverlay
 {
     /// <summary>
     /// True once Wolfmed draws this player's damage view itself: the grey dead screen after death, or, for
-    /// a mechanical body, the synthetic diagnostics readout, which replaces the vignette outright (HUD).
+    /// a mechanical body, the synthetic diagnostics readout, which replaces the vignette outright (HUD). A Protean
+    /// driving a downed host sees none of that host's damage, so nothing is drawn for it either.
     /// </summary>
     private bool WolfmedOwnsScreen()
     {
+        if (_playerManager.LocalEntity is { } driven &&
+            _entityManager.System<WGProteanControlledSystem>().HidesDownedView(driven))
+            return true;
+
         if (_playerManager.LocalEntity is { } local &&
             _entityManager.System<WolfmedSyntheticHudOverlaySystem>().OwnsView(local))
             return true;

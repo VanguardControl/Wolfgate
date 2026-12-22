@@ -5,6 +5,7 @@ using Content.Server.Administration.Logs;
 using Content.Server.Chat.Managers;
 using Content.Server.EUI;
 using Content.Server.Roles;
+using Content.Shared._WG.Proteans;
 using Content.Shared._WG.Wolfmed.Consciousness;
 using Content.Shared._WG.Wolfmed.Life;
 using Content.Shared.Examine;
@@ -48,6 +49,7 @@ public sealed partial class WGChoirSystem : EntitySystem
     [Dependency] private SharedMindSystem _mind = default!;
     [Dependency] private SharedRoleSystem _roles = default!;
     [Dependency] private WGDeepRisingSystem _rising = default!;
+    [Dependency] private WGProteanControlledSystem _proteans = default!;
     [Dependency] private WGRemadeConversionSystem _conversion = default!;
     [Dependency] private IChatManager _chat = default!;
     [Dependency] private IConfigurationManager _config = default!;
@@ -212,6 +214,13 @@ public sealed partial class WGChoirSystem : EntitySystem
         // Critical can still answer; the dead can't.
         if (_mobState.IsDead(ent.Owner))
             return;
+
+        // Joining is for good, so a Protean driving the body doesn't answer for its owner.
+        if (_proteans.IsDriven(ent.Owner))
+        {
+            _popup.PopupEntity(Loc.GetString("wg-protean-control-not-yours"), ent.Owner, ent.Owner, PopupType.Medium);
+            return;
+        }
 
         // Several offers can be open at once, so the cap is checked again on answering.
         if (Members() >= _config.GetCVar(WGChoirCVars.MaxMembers))

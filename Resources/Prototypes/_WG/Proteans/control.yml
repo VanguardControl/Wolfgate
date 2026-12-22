@@ -1,0 +1,68 @@
+# A worn Protean driving its host's body: its action, the host's offer, the two ways out, and where the host waits.
+- type: entity
+  id: ActionWGProteanControl
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: InstantAction
+    icon: _Mono/Interface/Action/borer_control.png
+    itemIconStyle: NoItem
+    checkCanInteract: false
+    useDelay: 5
+    event: !type:WGProteanControlActionEvent
+
+- type: entity
+  id: ActionWGProteanReleaseControl
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: InstantAction
+    icon: _Mono/Interface/Action/borer_eject.png
+    itemIconStyle: NoItem
+    checkCanInteract: false
+    checkConsciousness: false
+    event: !type:WGProteanReleaseControlActionEvent
+
+- type: entity
+  id: ActionWGProteanOfferControl
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: InstantAction
+    icon: _Mono/Interface/Action/borer_control.png
+    itemIconStyle: NoItem
+    checkCanInteract: false
+    useDelay: 5
+    event: !type:WGProteanOfferControlActionEvent
+
+- type: entity
+  id: ActionWGProteanTakeBack
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: InstantAction
+    icon: _Mono/Interface/Action/borer_eject.png
+    itemIconStyle: NoItem
+    checkCanInteract: false
+    checkConsciousness: false
+    event: !type:WGProteanTakeBackActionEvent
+
+# The private line between the host waiting inside and the Protean driving them. Only those two hear it
+# (WGProteanWornSystem.Inside.cs), however many pairs have it at once.
+- type: collectiveMind
+  id: WGProteanInside
+  name: wg-protean-inside-name
+  keycode: 'p'
+  color: "#9fd8c4"
+
+- type: entity
+  id: WGProteanPassenger
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: WGProteanPassenger
+  - type: CollectiveMind
+    defaultChannel: WGProteanInside
+    channels:
+    - WGProteanInside
+  - type: Eye
+  - type: ContentEye
+  - type: Input
+    context: "ghost"
+  - type: Actions
+  - type: Examiner

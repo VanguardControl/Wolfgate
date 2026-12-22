@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: MIT
 
 using Content.Shared._Common.Consent;
+using Content.Shared._WG.Proteans; // WOLFGATE(Proteans)
 using Content.Shared.Mind;
 using Content.Shared.Mind.Components;
 using Robust.Shared.Network;
@@ -13,6 +14,7 @@ namespace Content.Server._Common.Consent;
 public sealed class ConsentSystem : SharedConsentSystem
 {
     [Dependency] private readonly IServerConsentManager _consentManager = default!;
+    [Dependency] private WGProteanControlledSystem _proteans = default!; // WOLFGATE(Proteans)
 
     public override void Initialize()
     {
@@ -89,6 +91,11 @@ public sealed class ConsentSystem : SharedConsentSystem
             return;
         }
 
+        // WOLFGATE(Proteans) START: a driven host, a sludge pet and a passenger aren't the player's own body
+        if (_proteans.PlayersBody(uid) != uid)
+            return;
+        // WOLFGATE END
+
         Log.Debug("Consent settings updated by entity with uid: " + uid);
 
         if (!TryComp<ConsentComponent>(uid, out var consentComponent))
@@ -106,6 +113,7 @@ public sealed class ConsentSystem : SharedConsentSystem
 
     protected override bool ConsentTextUpdatedSinceLastRead(Entity<ConsentComponent> targetEnt, EntityUid readerUid)
     {
+        readerUid = _proteans.PlayersBody(readerUid); // WOLFGATE(Proteans): read by the player, not the body they drive
         if (!_mindSystem.TryGetMind(readerUid, out _, out var readerMind)
             || readerMind.UserId is not NetUserId readerUserId
             || !_mindSystem.TryGetMind(targetEnt, out _, out var entMind)
@@ -119,6 +127,7 @@ public sealed class ConsentSystem : SharedConsentSystem
 
     protected override void UpdateReadReceipt(Entity<ConsentComponent> targetEnt, EntityUid readerUid)
     {
+        readerUid = _proteans.PlayersBody(readerUid); // WOLFGATE(Proteans): read by the player, not the body they drive
         if (!_mindSystem.TryGetMind(readerUid, out _, out var readerMind)
             || readerMind.UserId is not NetUserId readerUserId
             || !_mindSystem.TryGetMind(targetEnt, out _, out var entMind)

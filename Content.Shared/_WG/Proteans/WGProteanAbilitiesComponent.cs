@@ -59,6 +59,10 @@ public sealed partial class WGProteanAbilitiesComponent : Component
     [DataField]
     public float HostDriftPerContact = 0.05f;
 
+    /// <summary>Worn actions the Protean keeps while it drives its host's body, so it can tend them without letting go.</summary>
+    [DataField]
+    public List<EntProtoId> DriverActions = new() { "ActionWGProteanKnit", "ActionWGProteanDraw" };
+
     /// <summary>Shots it can make with nobody wearing it.</summary>
     [DataField]
     public List<WGProteanShot> OwnShots = new() { WGProteanShot.Steady, WGProteanShot.Caustic };
@@ -222,9 +226,25 @@ public sealed partial class WGProteanCellComponent : Component
 [ByRefEvent]
 public readonly record struct WGProteanWornEvent(EntityUid Host);
 
+/// <summary>Raised on a Protean that has just taken hold of its host's body.</summary>
+[ByRefEvent]
+public readonly record struct WGProteanDrivingEvent(EntityUid Host);
+
 public sealed partial class WGProteanShotActionEvent : WorldTargetActionEvent;
 
 public sealed partial class WGProteanShotModeActionEvent : InstantActionEvent;
+
+/// <summary>A worn Protean opens a wheel of its other actions, which come off its bar for it.</summary>
+public sealed partial class WGProteanWheelActionEvent : InstantActionEvent
+{
+    /// <summary>The actions the wheel holds, all instant ones.</summary>
+    [DataField]
+    public List<EntProtoId> Actions = new();
+
+    /// <summary>Lists the shots it can make in place of the actions, to choose one.</summary>
+    [DataField]
+    public bool Shots;
+}
 
 public sealed partial class WGProteanWhipActionEvent : InstantActionEvent;
 
