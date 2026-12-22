@@ -1,9 +1,7 @@
 #nullable enable
 using Content.Server._NF.CryoSleep;
 using Content.Server._NF.Shuttles.Components;
-using Content.Server.Station.Components;
 using Content.Server.Station.Systems;
-using Content.Shared.Station.Components;
 using Robust.Shared.GameObjects;
 using Robust.Shared.Map;
 
@@ -15,6 +13,17 @@ namespace Content.IntegrationTests.Tests._WG.Roles;
 public sealed class MindlessCryoJobTest
 {
     private const string Job = "MMCLiason";
+    private const string Station = "WGMindlessCryoStation";
+
+    [TestPrototypes]
+    private const string Prototypes = @"
+- type: entity
+  id: WGMindlessCryoStation
+  components:
+  - type: StationData
+  - type: StationJobs
+    availableJobs: {}
+";
 
     [Test]
     public async Task AbandonedBodyReopensItsJob()
@@ -29,9 +38,7 @@ public sealed class MindlessCryoJobTest
             var jobs = entMan.System<StationJobsSystem>();
             EntityUid grid = map.Grid;
             entMan.EnsureComponent<ForceAnchorComponent>(grid);
-            var station = entMan.Spawn(null, MapCoordinates.Nullspace);
-            entMan.EnsureComponent<StationDataComponent>(station);
-            entMan.EnsureComponent<StationJobsComponent>(station);
+            var station = entMan.Spawn(Station, MapCoordinates.Nullspace);
             entMan.System<StationSystem>().AddGridToStation(station, grid);
             Assert.That(jobs.TrySetJobSlot(station, Job, 0, createSlot: true), Is.True);
 
