@@ -24,7 +24,8 @@ stacked on one wall face. `WGApcFaceSystem` finds them by the `WGApc` tag; the r
 `WGApcFaceFree` condition and the RCD through `RCDSystem.ApcFace.cs`, both when a build starts and when it finishes.
 
 Alt-clicking a rapid piping device switches the pipe layer it builds on (`WGPipeLayerSwitch`, `RCDSystem.PipeLayer.cs`).
-The layer is set before a pipe anchors, so pipes on different layers of a tile don't block each other.
+The layer is set before a pipe anchors, so pipes on different layers of a tile don't block each other. The placement ghost
+shows the layer too (`RCDConstructionGhostSystem.PipeLayer.cs`).
 
 Examining a flatpack names and describes what it builds (#350), from a partial of `SharedFlatpackSystem`.
 `WGFlatpackResaleSystem` sells a flatpack bought from a vending machine, a trader or a bulk cargo order (one carrying
@@ -65,6 +66,7 @@ price event.
 - [`Content.Client/_WG/Construction/ConstructionMenuPresenter.Grid.cs`](../../../Content.Client/_WG/Construction/ConstructionMenuPresenter.Grid.cs)
 - [`Content.Client/_WG/Construction/CraftRepeatButtons.cs`](../../../Content.Client/_WG/Construction/CraftRepeatButtons.cs)
 - [`Content.Client/_WG/Construction/CraftRepeatSystem.cs`](../../../Content.Client/_WG/Construction/CraftRepeatSystem.cs)
+- [`Content.Client/_WG/Construction/RCDConstructionGhostSystem.PipeLayer.cs`](../../../Content.Client/_WG/Construction/RCDConstructionGhostSystem.PipeLayer.cs)
 
 ### Integration tests
 
@@ -98,7 +100,9 @@ price event.
   - was 1.35, which let a large icon stretch its row and column
   - every cell is the same size
   - repeat-craft buttons
-- [`Content.Client/RCD/RCDConstructionGhostSystem.cs`](../../../Content.Client/RCD/RCDConstructionGhostSystem.cs): the pipe on the RPD's layer
+- [`Content.Client/RCD/RCDConstructionGhostSystem.cs`](../../../Content.Client/RCD/RCDConstructionGhostSystem.cs)
+  - the pipe on the RPD's layer
+  - a part without a prototype per pipe layer changes layer in place
 - [`Content.Server/Materials/MaterialReclaimerSystem.cs`](../../Materials/MaterialReclaimerSystem.cs): a screwdriver opens the panel instead of being recycled
 - [`Content.Shared/_DV/Construction/UpgradeKitSystem.cs`](../../../Content.Shared/_DV/Construction/UpgradeKitSystem.cs): deconstructing the machine gives the kit back
 - [`Content.Shared/Construction/EntitySystems/AnchorableSystem.cs`](../../../Content.Shared/Construction/EntitySystems/AnchorableSystem.cs)

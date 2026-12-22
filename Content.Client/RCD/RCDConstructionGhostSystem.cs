@@ -59,8 +59,13 @@ public sealed partial class RCDConstructionGhostSystem : EntitySystem
         _rcdSystem.UpdateCachedPrototype(heldEntity.Value, rcd);
 
         var wgPrototype = _rcdSystem.WgPlacedPrototype(heldEntity.Value, rcd); // WOLFGATE(Construction): the pipe on the RPD's layer
-        if (heldEntity == placerEntity && wgPrototype == placerProto) // WOLFGATE(Construction)
+        // WOLFGATE(Construction) START: a part without a prototype per pipe layer changes layer in place
+        if (heldEntity == placerEntity && wgPrototype == placerProto)
+        {
+            WgShowPipeLayer(heldEntity.Value);
             return;
+        }
+        // WOLFGATE END
 
         // Create a new placer
         var newObjInfo = new PlacementInformation
@@ -75,5 +80,6 @@ public sealed partial class RCDConstructionGhostSystem : EntitySystem
 
         _placementManager.Clear();
         _placementManager.BeginPlacing(newObjInfo);
+        WgShowPipeLayer(heldEntity.Value); // WOLFGATE(Construction)
     }
 }
