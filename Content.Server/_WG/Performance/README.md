@@ -43,6 +43,9 @@ Small fixes for hot spots found in live server profiles, kept as narrow hooks in
 - Radar requests share one walk of the blips every `wg.radar.rebuild_ticks` ticks (4) (`RadarBlipSystem.WGCache`),
   which sorts them into squares so a request skips the squares out of its reach. Between walks a request still
   re-checks each nearby blip and takes its position live, so stale squares can only make a blip late, never wrong.
+  Blips bolted to a grid, most of what a radar sees, are held by the client and sent again only when what the radar
+  sees of that grid changes (`RadarBlipSystem.WGBolted`, `RadarBlipsSystem.WGBolted`). Which blips a radar may see is
+  worked out for every request, so nothing is shared between players or consoles.
   Console nav states share one walk of the docks for up to half a
   second, or until something docks or undocks (`ShuttleConsoleSystem.WGDocks`). The server answers one player's blip
   requests at most `wg.radar.max_request_hz` times a second (10); lower it under load.
@@ -162,9 +165,29 @@ None is over 5 ms a second alone; together they are estimated at 40 to 50.
   walk (`MoverController.WGRest`), which runs twice a tick. It is checked each time, so input or a push counts at once.
 - Needless sends: an `InputMover` for each change of direction, which its state doesn't hold, and the gas in each lung
   (`SolutionComponent.WGUnsent`), which no client reads.
-- Map-scoped grids are walked when a grid appears, goes or changes map, and otherwise every fifth tick.
+- Map-scoped grids are walked when a grid appears, goes or changes map, and otherwise every tenth tick.
 - Spikes: ship status goes out in five turns a second, new world chunks load over up to eight ticks, nearest first
   (`WorldControllerSystem.WGLoadSpread`), and gas exposure is spread over its second.
+
+### Client messages, ship sensors and our own counts (164 players, 2026-12-22)
+
+Figures are ms a second before the change.
+
+- Radar requests, 17 from 221 a second: the server no longer sends the blips bolted to a ship again while they are the
+  same (`RadarBlipSystem.WGBolted`).
+- Collision warnings, 7.7: a hull standing still is looked for only along the ship's own path, and the few hulls that
+  move are listed once a sweep.
+- The entity census, 7.7: takes its prototype counts from `WGPrototypeFlow` instead of naming every entity it walks.
+- Decals, 5.8: players are updated on the ticks decals are sent, every third, and at once when they change map, body or
+  camera.
+- Map-scoped grids, 5.2: players are matched to systems again only when a view point changes map or the grids were
+  walked.
+- Ship shields, 4.1: player positions are taken once for all shields, and a cold generator on a cold hull is skipped.
+- Dormant planet sites, 3.8: ticks with nothing to pause, wake or sweep do nothing, and loose mobs are listed once for
+  every square of open ground.
+- Thruster sound, 3.7: ships with no engine firing are skipped.
+- Helms, 2.6: only consoles with a window open are looked at, and pilots are checked for being able to act ten times a
+  second.
 
 ### Physics and atmos tick cuts (2026-11 profile)
 
@@ -241,7 +264,7 @@ client messages, and 23 were whole-process freezes with no readings at all. Thes
   aim when its target changes, it turns 2° or the holder moves 10 cm, at most 10 times a second, and every 0.25 s
   while it holds still (the server falls back to the holder's facing after 0.5 s). The server takes at most 20 a
   second per pointer, and a line that moved under 5 cm isn't sent again.
-- The ghost orbit list is built once per `wg.ghost.orbit_share_seconds` (2) for ordinary ghosts and once for admins,
+- The ghost orbit list is built once per `wg.ghost.orbit_share_seconds` (4) for ordinary ghosts and once for admins,
   and each asker gets it without themselves (`GhostOrbitSystem.SharedTargets`). Each build walks every mob in the
   world, and every open menu asks every 5 s. Tests run it at 0.
 - A fire-control console's state is rebuilt at most 4 times a second for fire messages, which the cursor sends 10
@@ -482,6 +505,27 @@ the three slowest systems in 493 and the world controller in 424. These systems 
   the rest of a body only when its second is up. Light sensitivity works a body's speed out again only when its light
   level changed.
 
+### Stalls in the middle of a round (2026-12-22)
+
+From two days of slow-tick lines to 22 Dec and a live trace of round 536 at 157 players.
+
+- The longest stalls, up to 5.3 s and charged to `GCQueueSystem` and `SpaceCleanupSystem`, were the main thread waiting
+  to write a log line while the console held the log's lock. In the ten minutes traced, seven lines in ten were one per
+  grid that moved map or went (`system.map`) or one per piece of space junk deleted. `WGQuietLogSystem` holds
+  `system.map` to warnings, and space cleanup logs only its count unless `wg.cleanup.space_log` is on. A line that is
+  written can still wait: that needs a change in the engine's console handler.
+- A bluespace event loaded and moved all its grids on the tick it started, a median of 235 ms for the three scrap
+  hulls every 35 to 40 minutes. `BluespaceErrorRule.WGLoadGrids` reads each file on a worker, loads the hull on a map of
+  its own on one tick, moves and sets it up on the next, and only then starts the next grid. An event that ends first
+  drops the rest. It logs `Brought in 3 grids for ...: longest load ..., longest move ...`.
+- A point of interest arriving mid-shift takes its load, set-up and jump on a tick each (see the PoiArrivals README),
+  and the Coda sites are placed one a tick at round start (see the CodaSites README).
+- The performance page's heap figure came from `GC.GetTotalMemory`, which held one tick up for 173 ms. It is now what
+  the last collection noted.
+- Measured, not yet explained: pickup magnets have taken up to 211 ms of a tick. A slow tick in which they took 10 ms
+  or more now says how many looked, what they found and took, the time in each, and which was slowest. `Retired <hull>`
+  gives the steps of a copy that can't be split, and each cleanup pass says how long its walk of the world took.
+
 <!-- WOLFGATE-GENERATED START -->
 <!-- Generated by python Tools/_WG/Ci/modules.py --write. Don't edit by hand. -->
 
@@ -499,6 +543,7 @@ the three slowest systems in 493 and the world controller in 424. These systems 
 - [`Content.Server/_WG/Performance/AtmosphereSystem.WGMonstermosLimit.cs`](AtmosphereSystem.WGMonstermosLimit.cs)
 - [`Content.Server/_WG/Performance/AtmosphereSystem.WGWind.cs`](AtmosphereSystem.WGWind.cs)
 - [`Content.Server/_WG/Performance/BloodstreamSystem.WGDueQueue.cs`](BloodstreamSystem.WGDueQueue.cs)
+- [`Content.Server/_WG/Performance/BluespaceErrorRule.WGLoadGrids.cs`](BluespaceErrorRule.WGLoadGrids.cs)
 - [`Content.Server/_WG/Performance/CEZLevelsSystem.WGGroundSample.cs`](CEZLevelsSystem.WGGroundSample.cs)
 - [`Content.Server/_WG/Performance/CrewManifestSystem.WGTickCache.cs`](CrewManifestSystem.WGTickCache.cs)
 - [`Content.Server/_WG/Performance/DockingSystem.WGPlacement.cs`](DockingSystem.WGPlacement.cs)
@@ -520,6 +565,7 @@ the three slowest systems in 493 and the world controller in 424. These systems 
 - [`Content.Server/_WG/Performance/NPCUtilitySystem.WGEmptySearch.cs`](NPCUtilitySystem.WGEmptySearch.cs)
 - [`Content.Server/_WG/Performance/PathfindingSystem.WGBuild.cs`](PathfindingSystem.WGBuild.cs)
 - [`Content.Server/_WG/Performance/PowerMonitoringConsoleSystem.WGSplit.cs`](PowerMonitoringConsoleSystem.WGSplit.cs)
+- [`Content.Server/_WG/Performance/RadarBlipSystem.WGBolted.cs`](RadarBlipSystem.WGBolted.cs)
 - [`Content.Server/_WG/Performance/RadarBlipSystem.WGCache.cs`](RadarBlipSystem.WGCache.cs)
 - [`Content.Server/_WG/Performance/RadarBlipSystem.WGReport.cs`](RadarBlipSystem.WGReport.cs)
 - [`Content.Server/_WG/Performance/RadiationSystem.WGMaps.cs`](RadiationSystem.WGMaps.cs)
@@ -537,6 +583,7 @@ the three slowest systems in 493 and the world controller in 424. These systems 
 - [`Content.Server/_WG/Performance/WGAtmosFixMarkerSystem.cs`](WGAtmosFixMarkerSystem.cs)
 - [`Content.Server/_WG/Performance/WGAtmosGaugeSystem.cs`](WGAtmosGaugeSystem.cs)
 - [`Content.Server/_WG/Performance/WGBeltJamSystem.cs`](WGBeltJamSystem.cs)
+- [`Content.Server/_WG/Performance/WGBluespaceGridLoadComponent.cs`](WGBluespaceGridLoadComponent.cs)
 - [`Content.Server/_WG/Performance/WGBuildInfoSystem.cs`](WGBuildInfoSystem.cs)
 - [`Content.Server/_WG/Performance/WGCrewManifestInvalidationSystem.cs`](WGCrewManifestInvalidationSystem.cs)
 - [`Content.Server/_WG/Performance/WGDispatchClock.cs`](WGDispatchClock.cs)
@@ -554,6 +601,7 @@ the three slowest systems in 493 and the world controller in 424. These systems 
 - [`Content.Server/_WG/Performance/WGNetDispatchWatchSystem.cs`](WGNetDispatchWatchSystem.cs)
 - [`Content.Server/_WG/Performance/WGNpcSearchSystem.cs`](WGNpcSearchSystem.cs)
 - [`Content.Server/_WG/Performance/WGParkedMoverComponent.cs`](WGParkedMoverComponent.cs)
+- [`Content.Server/_WG/Performance/WGQuietLogSystem.cs`](WGQuietLogSystem.cs)
 - [`Content.Server/_WG/Performance/WGRequestCap.cs`](WGRequestCap.cs)
 - [`Content.Server/_WG/Performance/WGSerializerWarmupSystem.cs`](WGSerializerWarmupSystem.cs)
 - [`Content.Server/_WG/Performance/WorldControllerSystem.WGFreeChunks.cs`](WorldControllerSystem.WGFreeChunks.cs)
@@ -584,6 +632,7 @@ the three slowest systems in 493 and the world controller in 424. These systems 
 - [`Content.Shared/_WG/Performance/WGContainerIdCache.cs`](../../../Content.Shared/_WG/Performance/WGContainerIdCache.cs)
 - [`Content.Shared/_WG/Performance/WGDeletedRefStateSystem.cs`](../../../Content.Shared/_WG/Performance/WGDeletedRefStateSystem.cs)
 - [`Content.Shared/_WG/Performance/WGLightSound.cs`](../../../Content.Shared/_WG/Performance/WGLightSound.cs)
+- [`Content.Shared/_WG/Performance/WGMagnetCost.cs`](../../../Content.Shared/_WG/Performance/WGMagnetCost.cs)
 - [`Content.Shared/_WG/Performance/WGPassShare.cs`](../../../Content.Shared/_WG/Performance/WGPassShare.cs)
 - [`Content.Shared/_WG/Performance/WGPerformanceCVars.cs`](../../../Content.Shared/_WG/Performance/WGPerformanceCVars.cs)
 - [`Content.Shared/_WG/Performance/WGRadarCVars.cs`](../../../Content.Shared/_WG/Performance/WGRadarCVars.cs)
@@ -594,6 +643,7 @@ the three slowest systems in 493 and the world controller in 424. These systems 
 ### Client
 
 - [`Content.Client/_WG/Performance/LaserPointerSystem.WGAim.cs`](../../../Content.Client/_WG/Performance/LaserPointerSystem.WGAim.cs)
+- [`Content.Client/_WG/Performance/RadarBlipsSystem.WGBolted.cs`](../../../Content.Client/_WG/Performance/RadarBlipsSystem.WGBolted.cs)
 - [`Content.Client/_WG/Performance/RadarBlipsSystem.WGRemovalBatch.cs`](../../../Content.Client/_WG/Performance/RadarBlipsSystem.WGRemovalBatch.cs)
 - [`Content.Client/_WG/Performance/ShuttleNavControl.WGAsteroidFields.cs`](../../../Content.Client/_WG/Performance/ShuttleNavControl.WGAsteroidFields.cs)
 - [`Content.Client/_WG/Performance/WGAsteroidFieldSystem.cs`](../../../Content.Client/_WG/Performance/WGAsteroidFieldSystem.cs)
@@ -612,6 +662,7 @@ the three slowest systems in 493 and the world controller in 424. These systems 
 - [`Content.IntegrationTests/Tests/_WG/Performance/WGAtmosIdleTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Performance/WGAtmosIdleTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Performance/WGAtmosWorkCutTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Performance/WGAtmosWorkCutTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Performance/WGBeltJamTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Performance/WGBeltJamTest.cs)
+- [`Content.IntegrationTests/Tests/_WG/Performance/WGBluespaceGridSpreadTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Performance/WGBluespaceGridSpreadTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Performance/WGBodyQueueTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Performance/WGBodyQueueTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Performance/WGBottomlessRegenTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Performance/WGBottomlessRegenTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Performance/WGChunkLoadSpreadTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Performance/WGChunkLoadSpreadTest.cs)
@@ -640,6 +691,7 @@ the three slowest systems in 493 and the world controller in 424. These systems 
 - [`Content.IntegrationTests/Tests/_WG/Performance/WGObstacleBoundsTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Performance/WGObstacleBoundsTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Performance/WGPlayerRestTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Performance/WGPlayerRestTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Performance/WGPreferencesRefreshTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Performance/WGPreferencesRefreshTest.cs)
+- [`Content.IntegrationTests/Tests/_WG/Performance/WGRadarBoltedTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Performance/WGRadarBoltedTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Performance/WGRadarRebuildTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Performance/WGRadarRebuildTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Performance/WGRadarReportTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Performance/WGRadarReportTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Performance/WGRadarRequestTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Performance/WGRadarRequestTest.cs)
@@ -693,6 +745,8 @@ the three slowest systems in 493 and the world controller in 424. These systems 
   - blips arrived at 2 Hz, so a curving missile lurched between straight-line guesses.
   - lookups and colours for the missile lines, which are rebuilt on every draw frame
   - removals arrive one batch a tick
+  - bolted blips are held from earlier answers
+  - the server sends only what changed of the bolted blips held
   - the sent coord already names its grid, so only an off-grid blip needs the query
   - one dictionary lookup per missile, not a scan of every blip per missile.
 - [`Content.Client/Atmos/Consoles/AtmosMonitoringConsoleNavMapControl.cs`](../../../Content.Client/Atmos/Consoles/AtmosMonitoringConsoleNavMapControl.cs): wizden#38974, subnets carry a Color instead of a hex string
@@ -784,6 +838,7 @@ the three slowest systems in 493 and the world controller in 424. These systems 
   - new blips join the cached squares before the next sort
   - removals go only to sessions that asked recently
   - the server caps how often it answers one player; the client's throttle is not enforced
+  - only the bolted blips this player doesn't hold yet
   - send removals only to recent radar users, none during round cleanup
   - missile arcs go only with blips this radar is sent
   - radars share one walk of the blips per tick and skip the squares out of reach
@@ -805,7 +860,10 @@ the three slowest systems in 493 and the world controller in 424. These systems 
   - a purchase that waited for its hull takes the one loaded for it the tick before
 - [`Content.Server/_NF/StationEvents/Events/BluespaceErrorRule.cs`](../../_NF/StationEvents/Events/BluespaceErrorRule.cs)
   - see Ended
+  - loading and moving every grid here stalled the tick; WGLoadGrids does one step a tick
+  - the rest of the loop above as its own method, since a loaded grid gets here ticks later
   - frontier#4800 extended, appraise at spawn only for the currency injection
+  - drops the grids still to come, and the hull waiting to move
   - frontier#4800, skip the end appraisal when nothing uses the value
   - a dungeon of 20,000 to 30,000 entities stalled the server for half a second, so it goes over several ticks
 - [`Content.Server/_NF/StationEvents/EventSystems/LinkedLifecycleGridSystem.cs`](../../_NF/StationEvents/EventSystems/LinkedLifecycleGridSystem.cs)
@@ -1074,6 +1132,8 @@ the three slowest systems in 493 and the world controller in 424. These systems 
   - consoles should see a new dock at once
   - consoles should see an undock at once
   - every open console asks for this, so share one walk of the docks
+  - seconds since the pilots were last checked
+  - asking whether every pilot can still act, ten times a second is as good as every tick
 - [`Content.Server/Shuttles/Systems/ThrusterSystem.cs`](../../Shuttles/Systems/ThrusterSystem.cs)
   - the arrival hasn't been set yet
   - visits the thrusters with something in their flame, not every thruster
@@ -1191,6 +1251,9 @@ the three slowest systems in 493 and the world controller in 424. These systems 
   - done by WGDealersDue
 - [`Content.Shared/_Mono/ForceParent/ForceParentSystem.cs`](../../../Content.Shared/_Mono/ForceParent/ForceParentSystem.cs): the second call was outside the if and ran on every move
 - [`Content.Shared/_Mono/PersonalShield/SharedPersonalShieldSystem.cs`](../../../Content.Shared/_Mono/PersonalShield/SharedPersonalShieldSystem.cs): one switched off, down and whole has nothing to do, so its stats aren't asked for
+- [`Content.Shared/_Mono/Radar/RadarMessages.cs`](../../../Content.Shared/_Mono/Radar/RadarMessages.cs)
+  - blips bolted to a grid are sent only when what the radar sees of that grid changes
+  - whether the client holds no bolted blips and needs all of them
 - [`Content.Shared/_Mono/Shipyard/ShipGuestAccessComponent.cs`](../../../Content.Shared/_Mono/Shipyard/ShipGuestAccessComponent.cs)
   - was AutoGenerateComponentState; WGDeletedRefStateSystem sends the sets, whose entries can be deleted first
   - networked by WGDeletedRefStateSystem
@@ -1285,7 +1348,9 @@ the three slowest systems in 493 and the world controller in 424. These systems 
 - [`Content.Shared/Storage/EntitySystems/MagnetPickupSystem.cs`](../../../Content.Shared/Storage/EntitySystems/MagnetPickupSystem.cs)
   - a magnet over a pile it can take nothing from looked at the whole pile every second
   - finding what's due walks every magnet; NextScan keeps the rate
+  - a scan has taken up to 211 ms of a live tick, so it notes what on
   - one set reused for every magnet, and a big pile it can take none of waits 5 s
+  - timed
   - a magnet that took something from a big pile keeps its one-second scan
 - [`Content.Shared/Storage/EntitySystems/MaterialStorageMagnetPickupSystem.cs`](../../../Content.Shared/Storage/EntitySystems/MaterialStorageMagnetPickupSystem.cs): finding what's due walks every magnet; NextScan keeps the rate
 - [`Content.Shared/Stunnable/SharedStunSystem.cs`](../../../Content.Shared/Stunnable/SharedStunSystem.cs): only viewers of the body need it
