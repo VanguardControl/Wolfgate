@@ -327,6 +327,8 @@ namespace Content.Server.Preferences.Managers
                 }
                 // WOLFGATE END
             }
+
+            _entityManager.System<Content.Server._WG.Augments.WGAugmentSystem>().ForgetCover(userId, slot); // WOLFGATE(AugmentInsurance): a new character in the slot pays for its own cover
         }
 
         // Should only be called via UserDbDataManager.

@@ -21,12 +21,13 @@ The choice is on the profile (`AugmentInsurance`), stored as an `Insured:1` entr
   round or went into cryo without the part, or the part was sold or destroyed. `WGAugmentCover.Claim` compares the
   profile before and after the save, takes the lost copies out of the cover and adds the money to the same save. The
   loss and the payout share one database row, so a crash keeps both or neither. An offline player is paid the same way.
+  A payout is reported once it is saved. If the save fails or is refused, the copies stay insured.
 - **Creator.** Selling an insured augment that is still in a living body pays the usual refund and ends its cover.
-  Giving one up after it was cut out pays the insurance.
+  Giving one up after it was cut out pays the insurance. Deleting a character ends all its cover.
 - **Records.** Fees and payouts are in the admin log (`ATMUsage`) and in the Colonial Outpost's ledger. The ledger only
   lists them: no money goes into or out of the station's account, where its staff could draw it.
 
-Bioaugments aren't covered.
+Bioaugments aren't covered. Setting the payout to 0 during a shift stops new cover; cover already bought still pays.
 
 ## Why it can't be farmed
 
@@ -70,6 +71,7 @@ Nobody but its owner can keep an insured piece at the end of a round, and once i
 - [`Content.Server/Database/ServerDbBase.cs`](../../Database/ServerDbBase.cs)
   - read the insurance entry of the augments column
   - keep the choice in the augments column
+- [`Content.Server/Preferences/Managers/ServerPreferencesManager.cs`](../../Preferences/Managers/ServerPreferencesManager.cs): a new character in the slot pays for its own cover
 - [`Content.Shared/_NF/Bank/BUI/NFLedgerState.cs`](../../../Content.Shared/_NF/Bank/BUI/NFLedgerState.cs)
   - what players pay to insure augments
   - what insurance pays for lost augments

@@ -200,8 +200,14 @@ public sealed partial class WGAugmentSystem
             .ToList();
 
         // One that never reached a body has no mark. With none of those, it is a copy moved to this limb.
+        var cover = _cover.GetValueOrDefault(owner);
         if (marks.Count == 0 || marks[0].Mark.Index != index && marks.Count < copies)
+        {
+            // Cover for more copies than are left would insure the next one bought for nothing.
+            if (cover?.Copies(id) >= copies)
+                cover.Drop(id);
             return true;
+        }
 
         // A dead body's hardware is the forfeit the respawn takes; selling it first would make dying cost half.
         var (paid, part, mark) = marks[0];
@@ -209,7 +215,7 @@ public sealed partial class WGAugmentSystem
         {
             paid.Augments.Remove(id);
             if (mark.Cover > 0)
-                _cover.GetValueOrDefault(owner)?.Drop(id);
+                cover?.Drop(id);
             return true;
         }
 
@@ -238,6 +244,8 @@ public sealed partial class WGAugmentSystem
         var unlocks = new List<ProtoId<WGAugmentPrototype>>();
         var owned = WGAugmentRules.Copies(WGAugmentRules.Less(profile.AugmentUnlocks, profile.AugmentFound));
 
+        var own = WGAugmentRules.Picked(profile).ToHashSet();
+
         // Marked hardware still in the body that no pick below is for.
         var idle = owned.Keys.ToDictionary(id => id, id => Marks(owner, id).Count(m => BodyOf(m.Part) == body));
 
@@ -250,7 +258,7 @@ public sealed partial class WGAugmentSystem
             var marks = Marks(owner, id);
             var unmarked = owned.GetValueOrDefault(id) - marks.Count;
             var claimed = new HashSet<EntityUid>();
-            var insured = false;
+            var insured = new HashSet<WGAugmentPick>();
             foreach (var pick in copies)
             {
                 if (!carried.Contains(pick)
@@ -261,7 +269,7 @@ public sealed partial class WGAugmentSystem
 
                 if (InsuredByOther(mark, owner))
                 {
-                    insured = true;
+                    insured.Add(pick);
                     continue;
                 }
 
@@ -272,19 +280,20 @@ public sealed partial class WGAugmentSystem
                 backed.Add(pick);
             }
 
-            if (insured)
+            if (insured.Count > 0)
                 WarnSevered(owner, new HashSet<ProtoId<WGAugmentPrototype>> { id }, "wg-augment-insurance-not-kept");
 
             var moved = marks.Count(m => BodyOf(m.Part) == body && !claimed.Contains(m.Part));
             foreach (var pick in copies)
             {
-                if (backed.Contains(pick))
+                // Someone else's insured part is no place for a spare copy; one the character picked itself stays picked.
+                if (backed.Contains(pick) || insured.Contains(pick) && !own.Contains(pick))
                     continue;
 
                 if (unmarked > 0)
                 {
                     unmarked--;
-                    if (carried.Contains(pick) && Holder(body, pick) is { } holder)
+                    if (carried.Contains(pick) && !insured.Contains(pick) && Holder(body, pick) is { } holder)
                         EnsureComp<WGAugmentPaidComponent>(holder).Augments[id] = MarkOf(owner, body, id, pick.Index);
                 }
                 else if (moved > 0)
@@ -375,11 +384,11 @@ public sealed partial class WGAugmentSystem
                 Log.Info($"{profile.Name} of user {victim.User} lost augments ({message}): {string.Join(", ", picks)}.");
 
                 claim = cover?.Claim(profile, left);
-                if (claim != null)
-                    left = await PayClaim(victim, left, claim);
-
                 var selected = cached.SelectedCharacterIndex;
-                await _preferences.SetProfile(victim.User, victim.Slot, left);
+                if (claim != null)
+                    await SaveClaim(victim, left, claim);
+                else
+                    await _preferences.SetProfile(victim.User, victim.Slot, left);
 
                 // An authoritative save selects its slot, and the bank writes to the selected one.
                 if (selected != victim.Slot

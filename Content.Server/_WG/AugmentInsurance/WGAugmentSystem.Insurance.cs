@@ -68,7 +68,7 @@ public sealed partial class WGAugmentSystem
 
         var feeShare = _cfg.GetCVar(WGAugmentInsuranceCVars.Fee);
         var payoutShare = _cfg.GetCVar(WGAugmentInsuranceCVars.Payout);
-        var cover = _cover.GetOrNew(owner);
+        var cover = CoverOf(owner);
         var added = new List<(ProtoId<WGAugmentPrototype> Id, int Payout)>();
         var fee = 0;
         foreach (var copies in marked.GroupBy(m => m.Id))
@@ -138,16 +138,33 @@ public sealed partial class WGAugmentSystem
             await payment;
     }
 
-    /// <summary>The profile to save with a claim's payout, on the balance its slot has now.</summary>
-    private async Task<HumanoidCharacterProfile> PayClaim(WGAugmentOwner owner, HumanoidCharacterProfile profile, WGAugmentClaim claim)
+    /// <summary>
+    /// Saves a profile with a claim's payout, on the balance its slot has now, and reports the payout once it is saved.
+    /// Throws if it isn't, so the caller can insure the copies again.
+    /// </summary>
+    private async Task SaveClaim(WGAugmentOwner owner, HumanoidCharacterProfile profile, WGAugmentClaim claim)
     {
         await BankSettled(owner.User);
-        if (_preferences.GetPreferencesOrNull(owner.User)?.Characters.GetValueOrDefault(owner.Slot) is not HumanoidCharacterProfile current)
+        var before = _preferences.GetPreferencesOrNull(owner.User);
+        if (before?.Characters.GetValueOrDefault(owner.Slot) is not HumanoidCharacterProfile current)
             throw new InvalidOperationException($"User {owner.User} left before slot {owner.Slot} was paid its insurance.");
 
+        var save = _preferences.SetProfile(owner.User, owner.Slot, claim.AddTo(profile.WithBankBalance(current.BankBalance)));
+
+        // A save for a player who is still reconnecting is refused without an error, and leaves their profiles as they were.
+        var refused = ReferenceEquals(before, _preferences.GetPreferencesOrNull(owner.User));
+        await save;
+        if (refused)
+            throw new InvalidOperationException($"User {owner.User} was still loading when slot {owner.Slot} was to be paid its insurance.");
+
         ReportClaim(owner, profile.Name, claim);
-        return claim.AddTo(profile.WithBankBalance(current.BankBalance));
     }
+
+    /// <summary>What a character has insured this round.</summary>
+    internal WGAugmentCover CoverOf(WGAugmentOwner owner) => _cover.GetOrNew(owner);
+
+    /// <summary>Ends the cover of a deleted character, so one made in its slot has to pay for its own.</summary>
+    public void ForgetCover(NetUserId user, int slot) => _cover.Remove(new WGAugmentOwner(user, slot));
 
     /// <summary>Puts a payout in the ledger and the admin log, and tells the player if they are online.</summary>
     private void ReportClaim(WGAugmentOwner owner, string name, WGAugmentClaim claim)

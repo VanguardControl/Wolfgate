@@ -1,7 +1,9 @@
 #nullable enable
 using System;
+using System.Collections;
 using System.Collections.Generic;
 using System.Linq;
+using System.Reflection;
 using System.Threading.Tasks;
 using Content.Client.Lobby;
 using Content.IntegrationTests.Pair;
@@ -19,6 +21,7 @@ using Robust.Client.State;
 using Robust.Server.Player;
 using Robust.Shared.Configuration;
 using Robust.Shared.GameObjects;
+using Robust.Shared.Log;
 using Robust.Shared.Map;
 using Robust.Shared.Network;
 using Robust.Shared.Prototypes;
@@ -167,7 +170,7 @@ public sealed class AugmentInsuranceTest
         await pair.CleanReturnAsync();
     }
 
-    /// <summary>A copy given up in the creator while its hardware is out of its body pays its insurance, once.</summary>
+    /// <summary>A copy sold in the creator while its hardware is out of its body pays its insurance instead, once.</summary>
     [Test]
     public async Task ScrappedTest()
     {
@@ -176,17 +179,199 @@ public sealed class AugmentInsuranceTest
         await rig.Save(Owner, rig.Bought(insured: true));
 
         EntityUid mob = default;
-        await rig.Server.WaitAssertion(() =>
+        await rig.Server.WaitPost(() =>
         {
             mob = rig.Spawn();
-            var loose = rig.CutOut(mob).Eyes;
-            Assert.That(rig.Augments.SellPaid(rig.User, Owner, Eyes, 0, 1), Is.False);
-            Assert.That(rig.Augments.ClaimScrapped(rig.User, Owner, Eyes, "Test"), Is.EqualTo(rig.Payout));
-            Assert.That(rig.Augments.ClaimScrapped(rig.User, Owner, Eyes, "Test"), Is.Zero);
-            rig.Entities.DeleteEntity(loose);
+            rig.CutOut(mob);
         });
+        await rig.Sell();
+        await rig.Check(Owner, Balance - rig.Fee + rig.Payout, owned: false);
+
+        await rig.Run(() => rig.Augments.ForfeitAugments(rig.Session));
+        await rig.Check(Owner, Balance - rig.Fee + rig.Payout, owned: false);
 
         await rig.Delete(mob);
+        await pair.CleanReturnAsync();
+    }
+
+    /// <summary>Eyes sold after their body was put away take their cover with them, so the next pair costs a fee again.</summary>
+    [Test]
+    public async Task SoldCoverTest()
+    {
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings { InLobby = true, Dirty = true });
+        var rig = await Rig.Create(pair);
+        await rig.Save(Owner, rig.Bought(insured: true));
+
+        EntityUid mob = default;
+        await rig.Server.WaitPost(() => mob = rig.Spawn());
+        await rig.Run(() => rig.SaveOwner(mob));
+        await rig.Delete(mob);
+        await rig.Sell();
+        await rig.Check(Owner, Balance - rig.Fee + rig.Refund, owned: false);
+
+        await rig.Save(Owner, rig.Bought(insured: true));
+        await rig.Server.WaitPost(() => mob = rig.Spawn());
+        await rig.Check(Owner, Balance - rig.Fee, owned: true);
+
+        await rig.Delete(mob);
+        await pair.CleanReturnAsync();
+    }
+
+    /// <summary>A thief who owns a spare pair keeps the spare, not the insured pair in their head, whose owner is still paid.</summary>
+    [Test]
+    public async Task SpareCopyTest()
+    {
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings { InLobby = true, Dirty = true });
+        var rig = await Rig.Create(pair);
+        await rig.Save(Friend, HumanoidCharacterProfile.DefaultWithSpecies("Human").WithBankBalance(Balance).WithAugmentUnlocks(new[] { Eyes }));
+        await rig.Save(Owner, rig.Bought(insured: true));
+
+        EntityUid mob = default;
+        EntityUid friend = default;
+        EntityUid stolen = default;
+        await rig.Server.WaitPost(() =>
+        {
+            mob = rig.Spawn();
+            stolen = rig.CutOut(mob).Eyes;
+            friend = rig.Entities.SpawnAttachedTo("MobHuman", rig.Coords);
+            var (own, head) = rig.CutOut(friend);
+            rig.Entities.DeleteEntity(own);
+            rig.PutIn(stolen, head);
+        });
+        await rig.Run(() => rig.Augments.SaveBody(rig.User,
+            new WGAugmentSystem.PlayedCharacter(Friend, EntityUid.Invalid, friend, new(), new()), friend));
+        await rig.Server.WaitAssertion(() =>
+        {
+            var mark = rig.Entities.GetComponent<WGAugmentPaidComponent>(stolen).Augments[Eyes];
+            Assert.That(mark.Owner, Is.EqualTo(new WGAugmentOwner(rig.User, Owner)), "The thief's spare copy took over the mark.");
+            Assert.That(mark.Cover, Is.EqualTo(rig.Payout));
+            Assert.That(rig.Stored(Friend).Augments, Is.Empty, "The thief kept insured eyes.");
+            Assert.That(rig.Stored(Friend).AugmentUnlocks, Has.Count.EqualTo(1), "The thief lost their own spare copy.");
+        });
+
+        await rig.Run(() => rig.SaveOwner(mob));
+        await rig.Check(Owner, Balance - rig.Fee + rig.Payout, owned: false);
+
+        await rig.Delete(mob, friend);
+        await pair.CleanReturnAsync();
+    }
+
+    /// <summary>
+    /// A payout due while its owner is still reconnecting isn't saved, so nothing is reported and the cover stays. The
+    /// next save that takes the eyes pays it.
+    /// </summary>
+    [Test]
+    public async Task ReconnectingTest()
+    {
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings { InLobby = true, Dirty = true });
+        var rig = await Rig.Create(pair);
+        await rig.Save(Owner, rig.Bought(insured: true));
+        var owner = new WGAugmentOwner(rig.User, Owner);
+
+        // The refused save is logged as an error.
+        var failureLevel = pair.ServerLogHandler.FailureLevel;
+        pair.ServerLogHandler.FailureLevel = LogLevel.Fatal;
+        EntityUid mob = default;
+        await rig.Server.WaitPost(() => mob = rig.Spawn());
+        rig.SetLoaded(false);
+        await rig.Run(() =>
+        {
+            var loose = rig.CutOut(mob).Eyes;
+            var lost = rig.Augments.LoseDestroyed((loose, rig.Entities.GetComponent<WGAugmentPaidComponent>(loose)));
+            rig.Entities.DeleteEntity(loose);
+            return lost;
+        });
+        rig.SetLoaded(true);
+        pair.ServerLogHandler.FailureLevel = failureLevel;
+        await rig.Check(Owner, Balance - rig.Fee, owned: true);
+        await rig.Server.WaitAssertion(() => Assert.That(rig.Augments.CoverOf(owner).Copies(Eyes), Is.EqualTo(1), "The cover was used up by a save that never took."));
+
+        await rig.Run(() => rig.SaveOwner(mob));
+        await rig.Check(Owner, Balance - rig.Fee + rig.Payout, owned: false);
+
+        await rig.Delete(mob);
+        await pair.CleanReturnAsync();
+    }
+
+    public enum Loss
+    {
+        Forfeit,
+        Missing,
+        Sold,
+    }
+
+    /// <summary>A player who has left is paid in the profile in the database, once, whichever way the eyes went.</summary>
+    [TestCase(Loss.Forfeit)]
+    [TestCase(Loss.Missing)]
+    [TestCase(Loss.Sold)]
+    public async Task OfflineTest(Loss loss)
+    {
+        await using var pair = await PoolManager.GetServerClient();
+        var server = pair.Server;
+        var entities = server.EntMan;
+        var db = server.ResolveDependency<IServerDbManager>();
+        var augments = server.System<WGAugmentSystem>();
+        var body = server.System<SharedBodySystem>();
+        var map = await pair.CreateTestMap();
+        var user = new NetUserId(Guid.NewGuid());
+        var owner = new WGAugmentOwner(user, 0);
+        const int payout = 1234;
+
+        var picked = new Dictionary<WGAugmentPlace, WGAugmentChoice> { [WGAugmentSlot.Eyes] = new(Eyes, null) };
+        var bought = HumanoidCharacterProfile.DefaultWithSpecies("Human")
+            .WithBankBalance(Balance)
+            .WithAugments(picked)
+            .WithAugmentUnlocks(new[] { Eyes });
+        await db.InitPrefsAsync(user, bought, default);
+
+        // The fee is taken with the player online, so the cover is put there directly.
+        EntityUid mob = default;
+        WGAugmentSystem.PlayedCharacter played = default!;
+        async Task Run(Func<Task?> save)
+        {
+            Task? task = null;
+            await server.WaitPost(() => task = save());
+            if (task == null)
+                return;
+
+            await PoolManager.WaitUntil(server, () => task.IsCompleted, maxTicks: 300);
+            Assert.That(task.IsCompletedSuccessfully, $"The save failed: {task.Exception}");
+        }
+
+        await Run(() =>
+        {
+            mob = entities.SpawnAttachedTo("MobHuman", map.GridCoords);
+            var apply = new WGApplyAugmentsEvent(bought);
+            entities.EventBus.RaiseLocalEvent(mob, ref apply);
+            augments.CoverOf(owner).Add(Eyes, payout);
+            augments.MarkPaid(mob, bought, owner);
+            played = new WGAugmentSystem.PlayedCharacter(0, EntityUid.Invalid, mob, new(picked), new());
+            if (loss == Loss.Forfeit)
+                return augments.Forfeit(user, played, "wg-augments-forfeit-dead");
+
+            var eyes = body.GetBodyOrgans(mob).First(o => o.Component.SlotId == "eyes").Id;
+            body.RemoveOrgan(eyes);
+            return loss == Loss.Missing
+                ? augments.SaveBody(user, played, mob)
+                : augments.LoseDestroyed((eyes, entities.GetComponent<WGAugmentPaidComponent>(eyes)));
+        });
+
+        async Task Check()
+        {
+            var stored = (HumanoidCharacterProfile) (await db.GetPlayerPreferencesAsync(user, default))!.Characters[0];
+            Assert.Multiple(() =>
+            {
+                Assert.That(stored.BankBalance, Is.EqualTo(Balance + payout));
+                Assert.That(stored.AugmentUnlocks, Is.Empty);
+                Assert.That(stored.Augments, Is.Empty);
+            });
+        }
+
+        await Check();
+        await Run(() => augments.Forfeit(user, played, "wg-augments-forfeit-dead"));
+        await Check();
+
+        await server.WaitPost(() => entities.DeleteEntity(mob));
         await pair.CleanReturnAsync();
     }
 
@@ -311,6 +496,24 @@ public sealed class AugmentInsuranceTest
         public HumanoidCharacterProfile Stored(int slot) => (HumanoidCharacterProfile) _prefs.GetPreferences(User).Characters[slot];
 
         public Task Save(int slot, HumanoidCharacterProfile profile) => Run(() => _prefs.SetProfile(User, slot, profile));
+
+        /// <summary>Sells the owner's eyes in the creator, as their client would ask to.</summary>
+        public Task Sell()
+        {
+            return Run(() => _prefs.SetProfile(User,
+                Owner,
+                Stored(Owner).WithAugments(new Dictionary<WGAugmentPlace, WGAugmentChoice>()).WithAugmentSales(new[] { Eyes }),
+                authoritative: false));
+        }
+
+        /// <summary>Puts the player's preferences in the state they are in while they reconnect, or back.</summary>
+        public void SetLoaded(bool loaded)
+        {
+            const BindingFlags flags = BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic;
+            var cache = (IDictionary) typeof(ServerPreferencesManager).GetField("_cachedPlayerPrefs", flags)!.GetValue(_prefs)!;
+            var data = cache[User]!;
+            data.GetType().GetField("PrefsLoaded", flags)!.SetValue(data, loaded);
+        }
 
         /// <summary>Starts a save on the server and ticks until it is written.</summary>
         public async Task Run(Func<Task?> save)

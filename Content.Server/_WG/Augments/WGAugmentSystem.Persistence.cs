@@ -641,8 +641,9 @@ public sealed partial class WGAugmentSystem
         try
         {
             if (claim != null)
-                profile = await PayClaim(new WGAugmentOwner(session.UserId, slot), profile, claim);
-            await _preferences.SetProfile(session.UserId, slot, profile);
+                await SaveClaim(new WGAugmentOwner(session.UserId, slot), profile, claim);
+            else
+                await _preferences.SetProfile(session.UserId, slot, profile);
             _preferences.ResendPreferences(session.UserId);
             if (claim != null)
                 RefreshPaid(session, slot);
