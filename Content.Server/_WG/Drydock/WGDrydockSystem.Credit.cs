@@ -1,4 +1,6 @@
 using System.Linq;
+using Content.Server._WG.BankLedger;
+using Content.Shared._WG.BankLedger;
 using Content.Shared._WG.Drydock;
 using Content.Shared._WG.ShipCommand;
 using Content.Shared.Examine;
@@ -86,7 +88,11 @@ public sealed partial class WGDrydockSystem
         var price = _shipServices.Quote(console, actor, WGShipServiceKind.Drydock, basePrice, out var rule);
         var credit = Math.Min(price, credits.Sum(card => card.Comp.Value));
         var due = price - credit;
-        if (due > 0 && !TryCharge(console, comp, actor, due))
+        bool charged;
+        using (EntityManager.System<WGBankLedgerSystem>().Reason(WGBankLedgerKind.Purchase, Loc.GetString("wg-bank-ledger-note-drydock")))
+            charged = due <= 0 || TryCharge(console, comp, actor, due);
+
+        if (!charged)
             return false;
 
         var left = credit;

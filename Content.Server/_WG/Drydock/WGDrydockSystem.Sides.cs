@@ -8,10 +8,11 @@ namespace Content.Server._WG.Drydock;
 /// <summary>Hull plating bought for one side of a ship, priced by the walls on that side.</summary>
 public sealed partial class WGDrydockSystem
 {
-    /// <summary>Lists the work to plate one side of a ship, or the reason it can't be sold.</summary>
-    private string? BuildSideWork(EntityUid ship, WGDrydockConsoleComponent comp, string refitId, WGRefitSide side, out List<WGDrydockWorkItem> items)
+    /// <summary>Lists the work to plate one side of a ship up to a tier (the line's next at 0), or the reason it can't be sold.</summary>
+    private string? BuildSideWork(EntityUid ship, WGDrydockConsoleComponent comp, string refitId, WGRefitSide side, int tier,
+        out List<WGDrydockWorkItem> items)
     {
-        if (BuildRefitWork(ship, comp, refitId, out items) is { } denial)
+        if (BuildRefitWork(ship, comp, refitId, tier, out items) is { } denial)
             return denial;
 
         // Only plating is sold by the side.
@@ -24,8 +25,9 @@ public sealed partial class WGDrydockSystem
         return items.Count == 0 ? Loc.GetString("wg-drydock-side-done") : null;
     }
 
-    /// <summary>Prices each side of the ship from the whole line's work.</summary>
-    private void AddSides(WGDrydockUpgradeEntry entry, EntityUid console, EntityUid ship, WGDrydockConsoleComponent comp, List<WGDrydockWorkItem> items)
+    /// <summary>Prices each side of the ship from the whole line's work for a tier.</summary>
+    private void AddSides(WGDrydockRefitStep step, string refitId, EntityUid console, EntityUid ship, WGDrydockConsoleComponent comp,
+        List<WGDrydockWorkItem> items)
     {
         if (!TryComp<MapGridComponent>(ship, out var grid))
             return;
@@ -35,11 +37,11 @@ public sealed partial class WGDrydockSystem
         foreach (var side in Enum.GetValues<WGRefitSide>())
         {
             var walls = bySide[side].ToList();
-            entry.Sides.Add(new WGDrydockSideEntry
+            step.Sides.Add(new WGDrydockSideEntry
             {
                 Side = side,
                 Walls = walls.Count,
-                Price = walls.Count == 0 ? 0 : WorkPrice(console, ship, comp, entry.Id, walls),
+                Price = walls.Count == 0 ? 0 : WorkPrice(console, ship, comp, refitId, walls),
                 Materials = SumBills(walls),
             });
         }

@@ -50,50 +50,61 @@ public sealed partial class WGDrydockConsoleWindow
         return _sides.TryGetValue(id, out var side) ? WGRefitSideOrder.Key(id, side) : id;
     }
 
-    /// <summary>A line as its picked side reads, with that side's price and bill, and its keys brought up to date.</summary>
+    /// <summary>
+    /// A line as its picked side reads: only the tiers that side has walls for, at that side's prices and bills. Brings
+    /// the line's side keys up to date.
+    /// </summary>
     private WGDrydockUpgradeEntry Sided(WGDrydockUpgradeEntry entry, bool working)
     {
         if (!_sidePickers.TryGetValue(entry.Id, out var picker))
             return entry;
 
-        picker.Row.Visible = entry.Sides.Count > 0 && !working;
-        WGDrydockSideEntry? picked = null;
+        var sides = PickedStep(entry)?.Sides;
+        picker.Row.Visible = sides is { Count: > 0 } && !working;
+        WGRefitSide? picked = _sides.TryGetValue(entry.Id, out var own) ? own : null;
         foreach (var (choice, button) in picker.Buttons)
         {
-            var chosen = _sides.TryGetValue(entry.Id, out var side) ? choice == side : choice == null;
-            button.Pressed = chosen;
-            var offer = choice is { } own ? entry.Sides.Find(s => s.Side == own) : null;
-            button.ToolTip = Loc.GetString("wg-drydock-side-walls", ("count", choice == null ? TotalWalls(entry) : offer?.Walls ?? 0));
-            if (chosen)
-                picked = offer;
+            button.Pressed = choice == picked;
+            button.ToolTip = Loc.GetString("wg-drydock-side-walls", ("count", Walls(sides, choice)));
         }
 
-        if (picked == null)
+        // Nothing is sold by the side while a job runs, or once the line is maxed.
+        if (picked is not { } side || sides is not { Count: > 0 })
             return entry;
+
+        var steps = new List<WGDrydockRefitStep>();
+        foreach (var step in entry.Steps)
+        {
+            if (step.Sides.Find(s => s.Side == side) is { Walls: > 0 } offer)
+                steps.Add(new WGDrydockRefitStep { Tier = step.Tier, Price = offer.Price, Materials = offer.Materials });
+        }
 
         return new WGDrydockUpgradeEntry
         {
-            Id = WGRefitSideOrder.Key(entry.Id, picked.Side),
+            Id = entry.Id,
             Name = entry.Name,
             Mark = entry.Mark,
             Lamp = entry.Lamp,
             Units = entry.Units,
             Tier = entry.Tier,
             MaxTier = entry.MaxTier,
-            NextTier = picked.Walls > 0 ? entry.NextTier : 0,
-            NextPrice = picked.Price,
-            NextMaterials = picked.Materials,
+            NextTier = steps.Count > 0 ? steps[0].Tier : 0,
+            Steps = steps,
         };
     }
 
-    private static int TotalWalls(WGDrydockUpgradeEntry entry)
+    /// <summary>Walls a side would have replaced, or the whole ship for no side.</summary>
+    private static int Walls(List<WGDrydockSideEntry>? sides, WGRefitSide? choice)
     {
         var total = 0;
-        foreach (var side in entry.Sides)
-            total += side.Walls;
+        foreach (var side in sides ?? new List<WGDrydockSideEntry>())
+        {
+            if (choice == null || side.Side == choice)
+                total += side.Walls;
+        }
+
         return total;
     }
-
     private static string SideName(WGRefitSide? side)
     {
         return Loc.GetString(side switch

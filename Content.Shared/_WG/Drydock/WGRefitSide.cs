@@ -13,7 +13,7 @@ public enum WGRefitSide : byte
     Right,
 }
 
-/// <summary>What plating one side of the berthed ship comes to.</summary>
+/// <summary>What plating one side of the berthed ship to a tier comes to.</summary>
 [Serializable, NetSerializable]
 public sealed class WGDrydockSideEntry
 {

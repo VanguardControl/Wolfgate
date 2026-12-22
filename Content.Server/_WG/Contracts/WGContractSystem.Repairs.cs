@@ -1,5 +1,6 @@
 using System.Linq;
 using Content.Server._WG.Drydock;
+using Content.Shared._WG.BankLedger;
 using Content.Shared._WG.Contracts;
 using Content.Shared.Database;
 using Robust.Shared.Utility;
@@ -57,6 +58,7 @@ public sealed partial class WGContractSystem
         if (_drydock.RepairShip(mob) is not { } ship)
             return Loc.GetString("wg-contract-repairs-no-ship");
 
+        using var ledgerReason = _bankLedger.Reason(WGBankLedgerKind.Contract, Title(offer.Contract));
         if (!_bank.TryBankWithdraw(mob, offer.Pay))
             return Loc.GetString("wg-contract-repairs-spent", ("pay", offer.Pay));
 

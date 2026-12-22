@@ -286,6 +286,7 @@ public sealed partial class ShipyardSystem : SharedShipyardSystem
             _bank.TryGetBalance(player, out var bankFunds);
 
             // The bank goes first, so a refused withdrawal leaves the cash in the slot.
+            using var wgLedgerReason = _wgLedger.Reason(Content.Shared._WG.BankLedger.WGBankLedgerKind.ShipPurchase, vessel.Name); // WOLFGATE(BankLedger): the withdrawal buys the ship
             if (bankFunds < fromBank || fromBank > 0 && !_bank.TryBankWithdraw(player, fromBank))
             {
                 Del(shuttleUid);
@@ -648,6 +649,7 @@ public sealed partial class ShipyardSystem : SharedShipyardSystem
                 bill -= tax;
             }
             bill = int.Max(0, bill);
+            bill = WGLessBroken(shuttleUid, bill); // WOLFGATE(Drydock): less what a chop shop paid for parts of the ship
 
             if (HasComp<IronmanComponent>(args.Actor)) // Mono start - Ironman players cannot access their bank, so they need physical money
             {
@@ -664,6 +666,7 @@ public sealed partial class ShipyardSystem : SharedShipyardSystem
             }
             else
             {
+                using (_wgLedger.Reason(Content.Shared._WG.BankLedger.WGBankLedgerKind.ShipSale)) // WOLFGATE(BankLedger): the deposit is a ship sale
                 _bank.TryBankDeposit(player, bill);
                 PlayConfirmSound(player, uid, component);
             } // Mono end
@@ -750,7 +753,7 @@ public sealed partial class ShipyardSystem : SharedShipyardSystem
             // sellValue = _wgShipServices.ResaleValue((EntityUid)(deed?.ShuttleUid!), (int)_pricing.AppraiseGrid((EntityUid)(deed?.ShuttleUid!), LacksPreserveOnSaleComp)); // WOLFGATE(ShipCommand): a bargain resells less its discount
             sellValue = _wgShipServices.ResaleValue(deed.ShuttleUid.Value, WGShownAppraisal(deed.ShuttleUid.Value)); // WOLFGATE(ShipCommand): a bargain resells less its discount
             // WOLFGATE END
-            sellValue = CalculateShipResaleValue((uid, component), sellValue);
+            sellValue = WGLessBroken(deed.ShuttleUid.Value, CalculateShipResaleValue((uid, component), sellValue)); // WOLFGATE(Drydock): less what a chop shop paid for parts of the ship
         }
 
         var fullName = deed != null ? GetFullName(deed) : null;
@@ -862,7 +865,7 @@ public sealed partial class ShipyardSystem : SharedShipyardSystem
                 // sellValue = _wgShipServices.ResaleValue(deed.ShuttleUid.Value, (int)_pricing.AppraiseGrid(deed.ShuttleUid.Value, LacksPreserveOnSaleComp)); // WOLFGATE(ShipCommand): a bargain resells less its discount
                 sellValue = _wgShipServices.ResaleValue(deed.ShuttleUid.Value, WGShownAppraisal(deed.ShuttleUid.Value)); // WOLFGATE(ShipCommand): a bargain resells less its discount
                 // WOLFGATE END
-                sellValue = CalculateShipResaleValue((uid, component), sellValue);
+                sellValue = WGLessBroken(deed.ShuttleUid.Value, CalculateShipResaleValue((uid, component), sellValue)); // WOLFGATE(Drydock): less what a chop shop paid for parts of the ship
             }
 
             var cashBalance = 0;
