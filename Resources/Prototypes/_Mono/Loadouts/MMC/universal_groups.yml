@@ -159,6 +159,8 @@
   - MercenaryClothingHandsGlovesCombat
   - MercenaryClothingHandsGlovesTacticalCombatBlack
   - ContractorClothingHandsGlovesFingerless
+  # WOLFGATE(MeridianClothing): characters who sign keep their radio voice in any faction
+  - WGMeridianLoadoutClothingGlovesRadio
   fallbacks:
   - MercenaryClothingHandsGlovesCombat
 
