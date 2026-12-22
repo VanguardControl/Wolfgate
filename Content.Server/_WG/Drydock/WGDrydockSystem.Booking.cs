@@ -330,6 +330,10 @@ public sealed partial class WGDrydockSystem
             return;
         }
 
+        // A repair can be paid by a voucher or credit the actor carries; the start charges only the rest.
+        if (upgrade == null)
+            price = RepairDue(actor, ship, price);
+
         if (bank.Balance < price)
         {
             Tell(actor, helm, Loc.GetString("drydock-console-insufficient-funds", ("price", price.ToString("N0"))));

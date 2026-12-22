@@ -107,10 +107,10 @@ the carrier. The client joins the two through `WGContractInbox`.
   has spent ten minutes at the site, the contract's page in the app gives the direction and distance from the viewer to
   the nearest one left, like an errand's pad. The time counts only while a crewmate is at the site, checked every 2 s.
 - **Repairs in place of pay** (`WGContractSystem.Repairs.cs`): for 20 minutes after a bounty, escort or picket pays out,
-  each of its crew paid at least 1,000 thalers may hand their share back from the bank for repair credit worth half as
-  much again (Drydock module), bound to the ship they own or are aboard. The key is on the finished contract's page
-  under History, where a crewmate sees it too. The rate stays under 2: a repair charges at least twice what a part
-  sells for, so stripping a ship and rebuilding it on credit never beats the cash.
+  each of its crew paid at least 1,000 thalers may hand their share back from the bank for repair credit worth a
+  fifth more (Drydock module), bound to the ship they own or are aboard. The key is on the finished contract's page
+  under History, where a crewmate sees it too. The rate stays close to 1: a repair is capped at half the
+  ship's price, so a ship stripped bare is rebuilt for less than its parts, and a high rate would make that pay.
 - **Standing** is stored per character (player and character name) and contractor in `wolfgate_contract_standing`,
   loaded whenever a mind is put in a body (`MindAddedMessage`): a station spawn, a crew ship, a ghost role, a clone or
   an admin's transfer alike. A player is attached to a new body before its mind is set, so `PlayerAttachedEvent`

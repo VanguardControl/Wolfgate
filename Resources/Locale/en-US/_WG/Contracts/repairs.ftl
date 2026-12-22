@@ -5,4 +5,4 @@ wg-contract-repairs-no-ship = You need a ship to repair: own one, or stand aboar
 wg-contract-repairs-spent = You need the { $pay } thalers in your bank to hand them back.
 wg-contract-card-repairs = Take { $value } of repairs instead
 wg-contract-card-repairs-confirm = Hand back { $pay } thalers?
-wg-contract-card-repairs-tip = Hands your pay for this contract back for a card of repair credit worth half as much again. It only repairs your ship, or the one you are aboard, at the Anvilhold Drydock, and can't be turned back into cash.
+wg-contract-card-repairs-tip = Hands your pay for this contract back for a card of repair credit worth a fifth more. It only repairs your ship, or the one you are aboard, at the Anvilhold Drydock, and can't be turned back into cash.

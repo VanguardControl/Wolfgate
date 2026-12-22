@@ -967,8 +967,12 @@ public sealed partial class WGDrydockSystem : EntitySystem
         }
 
         // A repair voucher pays for a whole repair in place of credits.
-        if (upgrade == null && TryStartVoucherRepair(console, comp, ship, actor, items) is { } started)
-            return started;
+        if (upgrade == null && TryStartVoucherRepair(console, comp, ship, actor, items))
+            return true;
+
+        // Repair credit pays what it covers, and only once no voucher does.
+        if (upgrade == null && CreditHeld(actor, ship) > 0)
+            return TryStartCreditRepair(console, comp, ship, actor, items);
 
         // A commanded ship's price rules set what this customer pays; a free job charges nothing.
         var basePrice = WorkPrice(console, ship, comp, upgrade, items);

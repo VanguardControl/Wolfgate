@@ -15,10 +15,13 @@ service, bookings and guides, `.Materials.cs` for material bills), `WGShipRefitS
 tiers), and the client `WGDrydockCraneVisualSystem` (crane animation and rig) and `WGDrydockConsoleWindow` (the
 console deck).
 
-A repair credit (`WGDrydockRepairCredit`, `WGDrydockSystem.Credit.cs`) is a voucher with a `Value`: thalers of repairs
-to one ship, which a finished ship combat contract gives in place of its cash (Contracts module). A repair takes what it
-costs off every credit card the payer carries for that ship and the rest from their bank, and what is left stays on the
-card. Only the cash part is ever refunded; the credit part comes back if a job aborts before repairing anything.
+A repair credit card (`WGDrydockRepairCredit`, `WGRepairCreditComponent`, `WGDrydockSystem.Credit.cs`) holds thalers of
+repairs to one ship, which a finished ship combat contract gives in place of its cash (Contracts module). A whole-repair
+voucher is used before it. A repair takes what it costs off every card the payer carries for that ship and the rest from
+their bank, and what is left stays on the card. Work skipped or cut short gives back each share where it came from: the
+cash to the bank, the credit to a card. It isn't a voucher, so a card without a value and a ship is worth nothing; a copy
+saved apart from its ship has no ship. Deposit boxes refuse it. Booking a repair counts the vouchers and credit the caller
+carries.
 
 ## Berths and cranes
 
@@ -111,7 +114,7 @@ parts, so it stacks with the thruster line. A single-tier line can name its tier
 and `lamp` (the lamp's numeral).
 
 Three lines are `WGHullPlatingRefit` (`WGHullPlatingRefitSystem`), each one tier that replaces walls in place: Reinforced
-walls (solid to reinforced, 300 cr a wall), Plastitanium walls (reinforced to plastitanium, 900) and Durasteel plating.
+walls (solid to reinforced, 1,000 cr a wall, so its plasteel can't be had cheaper than from cargo), Plastitanium walls (reinforced to plastitanium, 900) and Durasteel plating.
 A plating line can be bought for the whole ship or for its front, back, left or right as seen from the helm
 (`WGRefitSideOrder`, `WGDrydockSystem.Sides.cs`): the hull is cut corner to corner, so each wall is on one side, and a
 side costs what its walls cost. The order travels as a refit id, `<line>@<side>`. A ship doesn't own a plating line

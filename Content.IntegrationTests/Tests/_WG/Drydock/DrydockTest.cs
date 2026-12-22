@@ -1899,6 +1899,59 @@ public sealed class DrydockTest
         await pair.CleanReturnAsync();
     }
 
+    /// <summary>Repair credit pays a repair, and its share of work cut short goes back on the card, never into the bank.</summary>
+    [Test]
+    public async Task RepairCreditComesBackForUndoneWork()
+    {
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings { Connected = true, Dirty = true });
+        var server = pair.Server;
+        var em = server.EntMan;
+        var map = await pair.CreateTestMap();
+        var drydock = server.System<WGDrydockSystem>();
+        const int credit = 1000000;
+
+        Shipyard yard = default;
+        EntityUid ship = default, payer = default;
+        await server.WaitAssertion(() =>
+        {
+            yard = SpawnShipyard(pair, map.MapId, powered: false);
+            PowerHostAside(pair, yard.Grid);
+            ship = CreateDamagedShip(pair, map.MapId);
+            payer = CreatePayer(pair, map.MapId);
+            var comp = em.GetComponent<WGDrydockConsoleComponent>(yard.Console);
+            Assert.That(drydock.TryGetBerth(yard.Console, comp, out var berth), "The host's crane should make a berth.");
+            PlaceOver(pair, ship, yard.Grid, berth.Area.Center);
+            drydock.GiveCredit(payer, ship, credit);
+        });
+
+        await MobileDrydockTest.WaitForCranePower(pair, yard.Crane);
+
+        var balance = 0;
+        var left = 0;
+        await server.WaitAssertion(() =>
+        {
+            var comp = em.GetComponent<WGDrydockConsoleComponent>(yard.Console);
+            balance = em.GetComponent<BankAccountComponent>(payer).Balance;
+            Assert.That(drydock.TryStartRepair(yard.Console, comp, ship, payer), Is.True, "Credit should pay for the repair.");
+            left = drydock.CreditHeld(payer, ship);
+            Assert.That(left, Is.LessThan(credit), "The repair took no credit.");
+
+            // Towed out of the berth, which cuts the job short.
+            server.System<SharedTransformSystem>().SetWorldPosition(ship, new Vector2(3000f, 0f));
+        });
+
+        await RunUntil(pair, 300, 10, () => !em.HasComponent<WGDrydockJobComponent>(yard.Console));
+
+        await server.WaitAssertion(() =>
+        {
+            Assert.That(em.HasComponent<WGDrydockJobComponent>(yard.Console), Is.False, "The job never ended.");
+            Assert.That(drydock.CreditHeld(payer, ship), Is.GreaterThan(left).And.LessThanOrEqualTo(credit), "Credit for undone work was lost.");
+            Assert.That(em.GetComponent<BankAccountComponent>(payer).Balance, Is.EqualTo(balance), "Credit came back as cash.");
+        });
+
+        await pair.CleanReturnAsync();
+    }
+
     /// <summary>A ship gets one voucher bound to it, however many of its crew helped, and no second while it holds one.</summary>
     [Test]
     public async Task ShipVouchersAreOnePerShipAndBound()

@@ -8,17 +8,17 @@ namespace Content.Server._WG.Contracts;
 
 /// <summary>
 /// Repairs in place of cash: for a while after a ship combat contract pays out, each of its crew may hand their share
-/// back for repair credit worth half as much again, good only for one ship at the drydock.
+/// back for repair credit worth a fifth more, good only for one ship at the drydock.
 /// </summary>
 public sealed partial class WGContractSystem
 {
     [Dependency] private WGDrydockSystem _drydock = default!;
 
     /// <summary>
-    /// Thalers of repairs for each thaler handed back. Under 2, since a repair charges at least twice what a stripped part
-    /// sells for: a ship stripped and rebuilt on credit never brings in more than the cash would have.
+    /// Thalers of repairs for each thaler handed back. Kept close to 1: a repair is capped at half the ship's price, so a
+    /// ship stripped bare is rebuilt for less than its parts are worth, and a higher rate would make that pay sooner.
     /// </summary>
-    public const float RepairRate = 1.5f;
+    public const float RepairRate = 1.2f;
 
     /// <summary>Shares smaller than this aren't offered as repairs.</summary>
     public const int MinRepairPay = 1000;
@@ -29,10 +29,10 @@ public sealed partial class WGContractSystem
 
     private sealed record RepairOffer(WGContract Contract, int Pay, TimeSpan Until);
 
-    private static int RepairValue(int pay) => (int) (pay * RepairRate);
+    private static int RepairValue(int pay) => (int) MathF.Round(pay * RepairRate);
 
     /// <summary>Offers a crew member of a finished ship combat contract repairs for the share they were just paid.</summary>
-    private void OfferRepairs(WGContract contract, WGContractHolder member, int pay)
+    internal void OfferRepairs(WGContract contract, WGContractHolder member, int pay)
     {
         if (pay < MinRepairPay || Objective(contract) is not (WGContractBounty or WGContractEscort or WGContractPicket))
             return;
