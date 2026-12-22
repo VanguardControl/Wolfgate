@@ -64,6 +64,13 @@ hauler's size, while dragging a person, the stamina cost of carrying one and the
 again for its species weight. The real-weight version stays commented out there for a later species balance pass;
 upstream's carry weight limit and the one-handed carry still go by real weight. Powered suits help with heavy loads.
 
+The density setting (`WGBodyDensity`, 80% to 120%) multiplies physical mass and nudges appetite, slips, falls,
+climbing, footsteps and how hard the body is to drag. Stamina, reach, shoves, grabs, toughness, bleeding, gear slowdown
+and the hit circle go by size alone, so density decides no fight. The range stays within the quarter step of mass that the
+sliders already give in the same hit circle. It is saved as an entry among the profile's markings (`wg-density:110`),
+which needs no column and which a build without it skips; the profile's `EnsureValid` clamps it on the server, and
+`CharacterSizeSystem.Fit` clamps it again.
+
 Object positioning, slip speed and personal fall damage use the capped mass difference and stop at twice
 normal mass; below normal they follow Shrink. Equipment still uses its existing speed penalties. Heat capacity follows the mass already used by TemperatureSystem. The movement setting gates
 slip and fall effects, and handling gates positioning of pulled objects.
