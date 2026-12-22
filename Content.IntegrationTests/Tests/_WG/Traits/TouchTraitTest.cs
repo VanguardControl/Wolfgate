@@ -1,6 +1,8 @@
+using Content.Shared._WG.Standing;
 using Content.Shared._WG.Traits;
 using Content.Shared.Interaction;
 using Content.Shared.Interaction.Events;
+using Content.Shared.Stunnable;
 using Content.Shared.Traits;
 using Robust.Shared.GameObjects;
 using Robust.Shared.Localization;
@@ -40,6 +42,12 @@ public sealed class TouchTraitTest
                 var pat = new InteractHandEvent(user, target);
                 entMan.EventBus.RaiseLocalEvent(target, pat);
                 Assert.That(pat.Handled, Is.True, $"a pat on {id} did nothing");
+
+                var floored = entMan.SpawnAttachedTo("MobHuman", map.GridCoords);
+                entMan.AddComponents(floored, trait.Components, false);
+                Assert.That(entMan.System<SharedStunSystem>().TryKnockdown(floored, TimeSpan.FromSeconds(30), true));
+                entMan.EventBus.RaiseLocalEvent(floored, new InteractHandEvent(user, floored));
+                Assert.That(entMan.HasComponent<WGHelpedUpComponent>(floored), Is.True, $"{id} can't be helped up by hand");
             }
         });
 

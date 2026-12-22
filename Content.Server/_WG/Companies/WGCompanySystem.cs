@@ -604,7 +604,7 @@ public sealed partial class WGCompanySystem : EntitySystem
                 ? company.Applications.Select(pair => new WGCompanyApplicant(pair.Key, pair.Value.Name, pair.Value.RankId, pair.Value.Message)).ToArray()
                 : Array.Empty<WGCompanyApplicant>(),
             YourProfile = you.Profile, YourRank = you.Rank, YourPermissions = permissions,
-            WithdrawnToday = you.WithdrawDay == DateTime.UtcNow.Date ? you.WithdrawnToday : 0,
+            WithdrawnToday = WithdrawnToday(company, you.User),
             UnpaidSeconds = you.UnpaidSeconds,
             Ledger = company.Ledger.Where(entry => seesLedger || entry.ActorProfileId == you.Profile).Take(WGCompanyPolicy.LedgerPage)
                 .Select(entry => new WGCompanyLedgerEntry(entry.Time, (WGCompanyLedgerKind) entry.Kind, entry.Amount, entry.BalanceAfter,

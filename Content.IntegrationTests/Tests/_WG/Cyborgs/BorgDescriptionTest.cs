@@ -123,6 +123,12 @@ public sealed class BorgDescriptionTest
             entMan.EventBus.RaiseLocalEvent(borg, new PlayerSpawnCompleteEvent(borg, session, null, false, true, 1, station, profile), true);
             Assert.That(entMan.TryGetComponent<WGBorgAdultDescriptionComponent>(borg, out var comp), Is.True, "the chassis has no adult description");
             Assert.That(comp!.Text, Is.EqualTo(Text));
+            Assert.That(comp.Author, Is.EqualTo(session.UserId));
+            Assert.That(adult.IsAuthorAboard((borg, comp)), Is.False, "nobody plays the cyborg");
+            var played = session.AttachedEntity;
+            server.PlayerMan.SetAttachedEntity(session, borg);
+            Assert.That(adult.IsAuthorAboard((borg, comp)), Is.True);
+            server.PlayerMan.SetAttachedEntity(session, played);
 
             var human = entMan.SpawnAttachedTo("MobHuman", map.GridCoords);
             entMan.EventBus.RaiseLocalEvent(human, new PlayerSpawnCompleteEvent(human, session, null, false, true, 2, station, profile), true);

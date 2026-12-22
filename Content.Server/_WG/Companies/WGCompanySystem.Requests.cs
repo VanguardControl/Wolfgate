@@ -600,6 +600,16 @@ public sealed partial class WGCompanySystem
         return null;
     }
 
+    /// <summary>What a player has taken out today with all their characters in a company, which their cap covers together.</summary>
+    private static int WithdrawnToday(Company company, NetUserId user)
+    {
+        var today = DateTime.UtcNow.Date;
+        var total = company.Members.Values
+            .Where(member => member.User == user && member.WithdrawDay == today)
+            .Sum(member => (long) member.WithdrawnToday);
+        return (int) Math.Min(total, int.MaxValue);
+    }
+
     private string? Withdraw(Company company, Member you, Character character, int amount, out string? success)
     {
         success = null;
@@ -618,7 +628,7 @@ public sealed partial class WGCompanySystem
             you.WithdrawnToday = 0;
         }
         var owner = you.Profile == company.Owner;
-        if (!WGCompanyPolicy.WithinWithdrawCap(owner, RankOf(company, you)?.WithdrawCap ?? 0, you.WithdrawnToday, amount))
+        if (!WGCompanyPolicy.WithinWithdrawCap(owner, RankOf(company, you)?.WithdrawCap ?? 0, WithdrawnToday(company, you.User), amount))
             return "wg-company-error-cap";
         if (!_players.TryGetSessionById(character.User, out var session) || _preferences.GetPreferencesOrNull(character.User) is not { } prefs ||
             !_bank.TryBankDeposit(session, prefs, character.Profile, amount, out _))

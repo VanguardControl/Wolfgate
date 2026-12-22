@@ -5,6 +5,7 @@ using Content.Shared.GameTicking;
 using Content.Shared.IdentityManagement;
 using Content.Shared.Silicons.Borgs.Components;
 using Content.Shared.Verbs;
+using Robust.Shared.Network;
 using Robust.Shared.Player;
 using Robust.Shared.Prototypes;
 using Robust.Shared.Utility;
@@ -36,8 +37,18 @@ public sealed partial class WGBorgAdultDescriptionSystem : EntitySystem
 
         // Markup is stripped, as it is from the adult description.
         var text = FormattedMessage.RemoveMarkupPermissive(args.Profile.Genitals.BorgNsfwText).Trim();
-        if (text.Length > 0)
-            EnsureComp<WGBorgAdultDescriptionComponent>(args.Mob).Text = text;
+        if (text.Length == 0)
+            return;
+
+        var description = EnsureComp<WGBorgAdultDescriptionComponent>(args.Mob);
+        description.Text = text;
+        description.Author = args.Player.UserId;
+    }
+
+    /// <summary>Whether the cyborg is played by whoever wrote its description. A chassis can get another player's brain.</summary>
+    public bool IsAuthorAboard(Entity<WGBorgAdultDescriptionComponent> ent)
+    {
+        return TryComp<ActorComponent>(ent, out var actor) && actor.PlayerSession.UserId == ent.Comp.Author;
     }
 
     /// <summary>
@@ -52,7 +63,7 @@ public sealed partial class WGBorgAdultDescriptionSystem : EntitySystem
 
     private void OnGetExamineVerbs(Entity<WGBorgAdultDescriptionComponent> ent, ref GetVerbsEvent<ExamineVerb> args)
     {
-        if (!MayRead(args.User, ent) || Identity.Name(ent, EntityManager) != Name(ent))
+        if (!IsAuthorAboard(ent) || !MayRead(args.User, ent) || Identity.Name(ent, EntityManager) != Name(ent))
             return;
 
         var user = args.User;
@@ -75,4 +86,8 @@ public sealed partial class WGBorgAdultDescriptionComponent : Component
 {
     [DataField]
     public string Text = string.Empty;
+
+    /// <summary>The player whose text it is. Shown only while they are the one in the chassis.</summary>
+    [ViewVariables]
+    public NetUserId Author;
 }
