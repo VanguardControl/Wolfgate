@@ -32,7 +32,6 @@ public sealed partial class WGChassisPanelWindow
         RebootButton.ToolTip = Wrap(Loc.GetString("wg-chassis-ui-tip-reboot"));
         OverclockButton.ToolTip = Wrap(Loc.GetString("wg-chassis-ui-tip-overclock-off"));
         MuteSoftwareButton.ToolTip = Wrap(Loc.GetString("wg-chassis-ui-tip-mute-software-off"));
-        FreedoomButton.ToolTip = Wrap(Loc.GetString("wg-chassis-ui-tip-freedoom"));
     }
 
     private void UpdateControlTips(WGChassisPanelState state)

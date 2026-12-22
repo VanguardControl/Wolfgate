@@ -38,7 +38,9 @@ wg-chassis-ui-overclock-off = OVERCLOCK: OFF
 wg-chassis-ui-overclock-on = OVERCLOCK: ON
 wg-chassis-ui-mute-software-off = MUTE SOFTWARE: OFF
 wg-chassis-ui-mute-software-on = MUTE SOFTWARE: ON
+
 wg-chassis-ui-freedoom = PLAY FREEDOOM
+wg-chassis-ui-tip-freedoom = Runs Freedoom on this chassis's spare cycles. People nearby hear it.
 
 wg-chassis-ui-bay-banner = CHASSIS BAY OPEN - COMPONENTS EXPOSED
 wg-chassis-ui-overclock-tag = OVERCLOCK
@@ -64,7 +66,6 @@ wg-chassis-slot-battery = POWER CELL
 wg-chassis-slot-radcollector = RAD COLLECTOR
 
 # Hover tips. Sentences, not readout caps.
-wg-chassis-ui-tip-freedoom = Runs Freedoom on your spare cycles. People nearby hear it.
 wg-chassis-ui-tip-state-ok = Running within rating.
 wg-chassis-ui-tip-state-offline = Too damaged to run. Weld the chassis, replace the servo, or isolate it to stop the sensor load.
 wg-chassis-ui-tip-state-unpowered = The cell is empty, so only one arm has power. Route power to this arm from your own menu, or seat a charged cell.

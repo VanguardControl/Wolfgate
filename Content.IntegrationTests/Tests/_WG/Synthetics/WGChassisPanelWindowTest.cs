@@ -347,10 +347,10 @@ public sealed class WGChassisPanelWindowTest : GameTest
         var detaches = new List<NetEntity>();
         var disconnects = new List<NetEntity>();
         var bay = 0;
+        var games = 0;
         var reboots = 0;
         var overclocks = new List<bool>();
         var mutes = new List<bool>();
-        var games = 0;
 
         await Client.WaitPost(() =>
         {
@@ -359,10 +359,10 @@ public sealed class WGChassisPanelWindowTest : GameTest
             window.OnDetach += detaches.Add;
             window.OnDisconnect += disconnects.Add;
             window.OnToggleBay += () => bay++;
+            window.OnPlayFreedoom += () => games++;
             window.OnReboot += () => reboots++;
             window.OnOverclock += overclocks.Add;
             window.OnMuteSoftware += mutes.Add;
-            window.OnPlayFreedoom += () => games++;
             window.OpenCentered();
             window.Update(State(bayOpen: true));
         });
@@ -419,6 +419,9 @@ public sealed class WGChassisPanelWindowTest : GameTest
             WGButtonTestInput.Click(panel.BayButton);
             Assert.That(bay, Is.EqualTo(1));
 
+            WGButtonTestInput.Click(panel.FreedoomControl);
+            Assert.That(games, Is.EqualTo(1));
+
             WGButtonTestInput.Click(panel.OverclockControl);
             Assert.That(overclocks, Is.EqualTo(new[] { true }));
             Assert.That(panel.OverclockControl.Pressed, Is.True);
@@ -434,9 +437,6 @@ public sealed class WGChassisPanelWindowTest : GameTest
             Assert.That(((Button) panel.MuteSoftwareControl).Text, Is.EqualTo("MUTE SOFTWARE: ON"));
             panel.Update(State(bayOpen: true));
             Assert.That(panel.MuteSoftwareControl.Pressed, Is.False);
-
-            WGButtonTestInput.Click(panel.FreedoomControl);
-            Assert.That(games, Is.EqualTo(1));
 
             // Arm the core again and let the window lapse.
             WGButtonTestInput.Click(core);

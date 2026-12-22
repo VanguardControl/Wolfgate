@@ -83,13 +83,13 @@ public sealed partial class WGChassisPanelWindow : FancyWindow
     /// <summary>Raised with the part and whether to isolate (true) or restore it.</summary>
     public event Action<NetEntity, bool>? OnIsolate;
 
+    public event Action? OnPlayFreedoom;
     public event Action<NetEntity>? OnDetach;
     public event Action<NetEntity>? OnDisconnect;
     public event Action? OnToggleBay;
     public event Action? OnReboot;
     public event Action<bool>? OnOverclock;
     public event Action<bool>? OnMuteSoftware;
-    public event Action? OnPlayFreedoom;
 
     /// <summary>Raised with the new tab index when the user switches tabs.</summary>
     public event Action<int>? OnTabChanged;
@@ -116,11 +116,11 @@ public sealed partial class WGChassisPanelWindow : FancyWindow
     /// <summary>The body doll beside the parts table; null where there are no entity systems to draw it (a disconnected client).</summary>
     public WolfmedBodyDoll? Doll => _doll;
 
+    public BaseButton FreedoomControl => FreedoomButton;
     public BaseButton BayButton => OpenBayButton;
     public BaseButton RebootControl => RebootButton;
     public BaseButton OverclockControl => OverclockButton;
     public BaseButton MuteSoftwareControl => MuteSoftwareButton;
-    public BaseButton FreedoomControl => FreedoomButton;
 
     public WGChassisPanelWindow()
     {
@@ -136,6 +136,10 @@ public sealed partial class WGChassisPanelWindow : FancyWindow
 
         Style(PanelTitle, 16, Amber, true);
         Style(StatusLabel, 11, Alert, true);
+        StyleButton(FreedoomButton);
+        FreedoomButton.Text = Loc.GetString("wg-chassis-ui-freedoom");
+        FreedoomButton.ToolTip = Wrap(Loc.GetString("wg-chassis-ui-tip-freedoom"));
+        FreedoomButton.OnPressed += _ => OnPlayFreedoom?.Invoke();
         foreach (var label in new[] { PowerLabel, FluidLabel, SensorLabel, CoreLabel, RadCollectorLabel, RadiationLabel })
             Style(label, 11, Amber);
         RadCollectorLabel.ToolTip = Loc.GetString("wg-chassis-ui-tip-rad-collector");
@@ -201,9 +205,8 @@ public sealed partial class WGChassisPanelWindow : FancyWindow
         ControlsHost.AddChild(controlsHeading);
         controlsHeading.SetPositionFirst();
 
-        foreach (var button in new[] { OpenBayButton, RebootButton, OverclockButton, MuteSoftwareButton, FreedoomButton })
+        foreach (var button in new[] { OpenBayButton, RebootButton, OverclockButton, MuteSoftwareButton })
             StyleButton(button);
-        FreedoomButton.Text = Loc.GetString("wg-chassis-ui-freedoom");
 
         OpenBayButton.OnPressed += _ => OnToggleBay?.Invoke();
         RebootButton.OnPressed += _ =>
@@ -213,7 +216,6 @@ public sealed partial class WGChassisPanelWindow : FancyWindow
         };
         OverclockButton.OnToggled += args => OnOverclock?.Invoke(args.Pressed);
         MuteSoftwareButton.OnToggled += args => OnMuteSoftware?.Invoke(args.Pressed);
-        FreedoomButton.OnPressed += _ => OnPlayFreedoom?.Invoke();
 
         Update(new WGChassisPanelState());
     }
