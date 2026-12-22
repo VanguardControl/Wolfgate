@@ -1,3 +1,4 @@
+# WOLFGATE(Proteans): WGProtean added wherever SlimePerson is listed, as it has the same body art
 # Tan Undershirts
 # WOLFGATE(Genitals): ported from HardLight
 # WOLFGATE(Genitals): forcedColoring dropped, same coloring block as the vanilla undergarments
@@ -11,7 +12,7 @@
       type: null
       fallbackColor: '#FFFFFF'
   # WOLFGATE(Moyo): a Moyo wears every undergarment a human can
-  speciesRestriction: [Human, Dwarf, Felinid, Arachnid, Reptilian, Diona, Moth, SlimePerson, Avali, Vulpkanin, Rodentia, Feroxi, Skrell, WGCanine, WGMoyo]
+  speciesRestriction: [Human, Dwarf, Felinid, Arachnid, Reptilian, Diona, Moth, SlimePerson, Avali, Vulpkanin, Rodentia, Feroxi, Skrell, WGCanine, WGMoyo, WGProtean]
   sprites:
   - sprite: _RMC14/Mobs/Customization/undershirt.rsi
     state: t_undershirt
@@ -25,7 +26,7 @@
       type: null
       fallbackColor: '#FFFFFF'
   # WOLFGATE(Moyo): a Moyo wears every undergarment a human can
-  speciesRestriction: [Human, Dwarf, Felinid, Arachnid, Reptilian, Diona, Moth, SlimePerson, Avali, Vulpkanin, Rodentia, Feroxi, Skrell, WGCanine, WGMoyo]
+  speciesRestriction: [Human, Dwarf, Felinid, Arachnid, Reptilian, Diona, Moth, SlimePerson, Avali, Vulpkanin, Rodentia, Feroxi, Skrell, WGCanine, WGMoyo, WGProtean]
   sprites:
   - sprite: _RMC14/Mobs/Customization/undershirt.rsi
     state: t_undershirt_sleeveless
@@ -39,7 +40,7 @@
       type: null
       fallbackColor: '#FFFFFF'
   # WOLFGATE(Moyo): a Moyo wears every undergarment a human can
-  speciesRestriction: [Human, Dwarf, Felinid, Arachnid, Reptilian, Diona, Moth, SlimePerson, Avali, Vulpkanin, Rodentia, Feroxi, Skrell, WGCanine, WGMoyo]
+  speciesRestriction: [Human, Dwarf, Felinid, Arachnid, Reptilian, Diona, Moth, SlimePerson, Avali, Vulpkanin, Rodentia, Feroxi, Skrell, WGCanine, WGMoyo, WGProtean]
   sprites:
   - sprite: _RMC14/Mobs/Customization/undershirt.rsi
     state: t_rolled_undershirt
@@ -53,7 +54,7 @@
       type: null
       fallbackColor: '#FFFFFF'
   # WOLFGATE(Moyo): a Moyo wears every undergarment a human can
-  speciesRestriction: [Human, Dwarf, Felinid, Arachnid, Reptilian, Diona, Moth, SlimePerson, Avali, Vulpkanin, Rodentia, Feroxi, Skrell, WGCanine, WGMoyo]
+  speciesRestriction: [Human, Dwarf, Felinid, Arachnid, Reptilian, Diona, Moth, SlimePerson, Avali, Vulpkanin, Rodentia, Feroxi, Skrell, WGCanine, WGMoyo, WGProtean]
   sprites:
   - sprite: _RMC14/Mobs/Customization/undershirt.rsi
     state: t_rolled_undershirt_sleeveless
@@ -67,7 +68,7 @@
       type: null
       fallbackColor: '#FFFFFF'
   # WOLFGATE(Moyo): a Moyo wears every undergarment a human can
-  speciesRestriction: [Human, Dwarf, Felinid, Arachnid, Reptilian, Diona, Moth, SlimePerson, Avali, Vulpkanin, Rodentia, Feroxi, Skrell, WGCanine, WGMoyo]
+  speciesRestriction: [Human, Dwarf, Felinid, Arachnid, Reptilian, Diona, Moth, SlimePerson, Avali, Vulpkanin, Rodentia, Feroxi, Skrell, WGCanine, WGMoyo, WGProtean]
   sprites:
   - sprite: _RMC14/Mobs/Customization/undershirt.rsi
     state: t_long_undershirt
@@ -83,7 +84,7 @@
       type: null
       fallbackColor: '#FFFFFF'
   # WOLFGATE(Moyo): a Moyo wears every undergarment a human can
-  speciesRestriction: [Human, Dwarf, Felinid, Arachnid, Reptilian, Diona, Moth, SlimePerson, Avali, Vulpkanin, Rodentia, Feroxi, Skrell, WGCanine, WGMoyo]
+  speciesRestriction: [Human, Dwarf, Felinid, Arachnid, Reptilian, Diona, Moth, SlimePerson, Avali, Vulpkanin, Rodentia, Feroxi, Skrell, WGCanine, WGMoyo, WGProtean]
   sprites:
   - sprite: _RMC14/Mobs/Customization/undershirt.rsi
     state: b_undershirt
@@ -97,7 +98,7 @@
       type: null
       fallbackColor: '#FFFFFF'
   # WOLFGATE(Moyo): a Moyo wears every undergarment a human can
-  speciesRestriction: [Human, Dwarf, Felinid, Arachnid, Reptilian, Diona, Moth, SlimePerson, Avali, Vulpkanin, Rodentia, Feroxi, Skrell, WGCanine, WGMoyo]
+  speciesRestriction: [Human, Dwarf, Felinid, Arachnid, Reptilian, Diona, Moth, SlimePerson, Avali, Vulpkanin, Rodentia, Feroxi, Skrell, WGCanine, WGMoyo, WGProtean]
   sprites:
   - sprite: _RMC14/Mobs/Customization/undershirt.rsi
     state: b_undershirt_sleeveless
@@ -111,7 +112,7 @@
       type: null
       fallbackColor: '#FFFFFF'
   # WOLFGATE(Moyo): a Moyo wears every undergarment a human can
-  speciesRestriction: [Human, Dwarf, Felinid, Arachnid, Reptilian, Diona, Moth, SlimePerson, Avali, Vulpkanin, Rodentia, Feroxi, Skrell, WGCanine, WGMoyo]
+  speciesRestriction: [Human, Dwarf, Felinid, Arachnid, Reptilian, Diona, Moth, SlimePerson, Avali, Vulpkanin, Rodentia, Feroxi, Skrell, WGCanine, WGMoyo, WGProtean]
   sprites:
   - sprite: _RMC14/Mobs/Customization/undershirt.rsi
     state: b_long_undershirt
@@ -127,7 +128,7 @@
       type: null
       fallbackColor: '#FFFFFF'
   # WOLFGATE(Moyo): a Moyo wears every undergarment a human can
-  speciesRestriction: [Human, Dwarf, Felinid, Arachnid, Reptilian, Diona, Moth, SlimePerson, Avali, Vulpkanin, Rodentia, Feroxi, Skrell, WGCanine, WGMoyo]
+  speciesRestriction: [Human, Dwarf, Felinid, Arachnid, Reptilian, Diona, Moth, SlimePerson, Avali, Vulpkanin, Rodentia, Feroxi, Skrell, WGCanine, WGMoyo, WGProtean]
   sprites:
   - sprite: _RMC14/Mobs/Customization/undershirt.rsi
     state: c_classic
@@ -141,7 +142,7 @@
       type: null
       fallbackColor: '#FFFFFF'
   # WOLFGATE(Moyo): a Moyo wears every undergarment a human can
-  speciesRestriction: [Human, Dwarf, Felinid, Arachnid, Reptilian, Diona, Moth, SlimePerson, Avali, Vulpkanin, Rodentia, Feroxi, Skrell, WGCanine, WGMoyo]
+  speciesRestriction: [Human, Dwarf, Felinid, Arachnid, Reptilian, Diona, Moth, SlimePerson, Avali, Vulpkanin, Rodentia, Feroxi, Skrell, WGCanine, WGMoyo, WGProtean]
   sprites:
   - sprite: _RMC14/Mobs/Customization/undershirt.rsi
     state: c_sports
@@ -155,7 +156,7 @@
       type: null
       fallbackColor: '#FFFFFF'
   # WOLFGATE(Moyo): a Moyo wears every undergarment a human can
-  speciesRestriction: [Human, Dwarf, Felinid, Arachnid, Reptilian, Diona, Moth, SlimePerson, Avali, Vulpkanin, Rodentia, Feroxi, Skrell, WGCanine, WGMoyo]
+  speciesRestriction: [Human, Dwarf, Felinid, Arachnid, Reptilian, Diona, Moth, SlimePerson, Avali, Vulpkanin, Rodentia, Feroxi, Skrell, WGCanine, WGMoyo, WGProtean]
   sprites:
   - sprite: _RMC14/Mobs/Customization/undershirt.rsi
     state: c_strapless
@@ -171,7 +172,7 @@
       type: null
       fallbackColor: '#FFFFFF'
   # WOLFGATE(Moyo): a Moyo wears every undergarment a human can
-  speciesRestriction: [Human, Dwarf, Felinid, Arachnid, Reptilian, Diona, Moth, SlimePerson, Avali, Vulpkanin, Rodentia, Feroxi, Skrell, WGCanine, WGMoyo]
+  speciesRestriction: [Human, Dwarf, Felinid, Arachnid, Reptilian, Diona, Moth, SlimePerson, Avali, Vulpkanin, Rodentia, Feroxi, Skrell, WGCanine, WGMoyo, WGProtean]
   sprites:
   - sprite: _RMC14/Mobs/Customization/undershirt.rsi
     state: d_classic
@@ -185,7 +186,7 @@
       type: null
       fallbackColor: '#FFFFFF'
   # WOLFGATE(Moyo): a Moyo wears every undergarment a human can
-  speciesRestriction: [Human, Dwarf, Felinid, Arachnid, Reptilian, Diona, Moth, SlimePerson, Avali, Vulpkanin, Rodentia, Feroxi, Skrell, WGCanine, WGMoyo]
+  speciesRestriction: [Human, Dwarf, Felinid, Arachnid, Reptilian, Diona, Moth, SlimePerson, Avali, Vulpkanin, Rodentia, Feroxi, Skrell, WGCanine, WGMoyo, WGProtean]
   sprites:
   - sprite: _RMC14/Mobs/Customization/undershirt.rsi
     state: d_sports
@@ -199,7 +200,7 @@
       type: null
       fallbackColor: '#FFFFFF'
   # WOLFGATE(Moyo): a Moyo wears every undergarment a human can
-  speciesRestriction: [Human, Dwarf, Felinid, Arachnid, Reptilian, Diona, Moth, SlimePerson, Avali, Vulpkanin, Rodentia, Feroxi, Skrell, WGCanine, WGMoyo]
+  speciesRestriction: [Human, Dwarf, Felinid, Arachnid, Reptilian, Diona, Moth, SlimePerson, Avali, Vulpkanin, Rodentia, Feroxi, Skrell, WGCanine, WGMoyo, WGProtean]
   sprites:
   - sprite: _RMC14/Mobs/Customization/undershirt.rsi
     state: d_strapless
@@ -215,7 +216,7 @@
       type: null
       fallbackColor: '#FFFFFF'
   # WOLFGATE(Moyo): a Moyo wears every undergarment a human can
-  speciesRestriction: [Human, Dwarf, Felinid, Arachnid, Reptilian, Diona, Moth, SlimePerson, Avali, Vulpkanin, Rodentia, Feroxi, Skrell, WGCanine, WGMoyo]
+  speciesRestriction: [Human, Dwarf, Felinid, Arachnid, Reptilian, Diona, Moth, SlimePerson, Avali, Vulpkanin, Rodentia, Feroxi, Skrell, WGCanine, WGMoyo, WGProtean]
   sprites:
   - sprite: _RMC14/Mobs/Customization/undershirt.rsi
     state: j_classic
@@ -229,7 +230,7 @@
       type: null
       fallbackColor: '#FFFFFF'
   # WOLFGATE(Moyo): a Moyo wears every undergarment a human can
-  speciesRestriction: [Human, Dwarf, Felinid, Arachnid, Reptilian, Diona, Moth, SlimePerson, Avali, Vulpkanin, Rodentia, Feroxi, Skrell, WGCanine, WGMoyo]
+  speciesRestriction: [Human, Dwarf, Felinid, Arachnid, Reptilian, Diona, Moth, SlimePerson, Avali, Vulpkanin, Rodentia, Feroxi, Skrell, WGCanine, WGMoyo, WGProtean]
   sprites:
   - sprite: _RMC14/Mobs/Customization/undershirt.rsi
     state: j_sports
@@ -243,7 +244,7 @@
       type: null
       fallbackColor: '#FFFFFF'
   # WOLFGATE(Moyo): a Moyo wears every undergarment a human can
-  speciesRestriction: [Human, Dwarf, Felinid, Arachnid, Reptilian, Diona, Moth, SlimePerson, Avali, Vulpkanin, Rodentia, Feroxi, Skrell, WGCanine, WGMoyo]
+  speciesRestriction: [Human, Dwarf, Felinid, Arachnid, Reptilian, Diona, Moth, SlimePerson, Avali, Vulpkanin, Rodentia, Feroxi, Skrell, WGCanine, WGMoyo, WGProtean]
   sprites:
   - sprite: _RMC14/Mobs/Customization/undershirt.rsi
     state: j_strapless
@@ -259,7 +260,7 @@
       type: null
       fallbackColor: '#FFFFFF'
   # WOLFGATE(Moyo): a Moyo wears every undergarment a human can
-  speciesRestriction: [Human, Dwarf, Felinid, Arachnid, Reptilian, Diona, Moth, SlimePerson, Avali, Vulpkanin, Rodentia, Feroxi, Skrell, WGCanine, WGMoyo]
+  speciesRestriction: [Human, Dwarf, Felinid, Arachnid, Reptilian, Diona, Moth, SlimePerson, Avali, Vulpkanin, Rodentia, Feroxi, Skrell, WGCanine, WGMoyo, WGProtean]
   sprites:
   - sprite: _RMC14/Mobs/Customization/undershirt.rsi
     state: s_classic
@@ -273,7 +274,7 @@
       type: null
       fallbackColor: '#FFFFFF'
   # WOLFGATE(Moyo): a Moyo wears every undergarment a human can
-  speciesRestriction: [Human, Dwarf, Felinid, Arachnid, Reptilian, Diona, Moth, SlimePerson, Avali, Vulpkanin, Rodentia, Feroxi, Skrell, WGCanine, WGMoyo]
+  speciesRestriction: [Human, Dwarf, Felinid, Arachnid, Reptilian, Diona, Moth, SlimePerson, Avali, Vulpkanin, Rodentia, Feroxi, Skrell, WGCanine, WGMoyo, WGProtean]
   sprites:
   - sprite: _RMC14/Mobs/Customization/undershirt.rsi
     state: s_sports
@@ -287,7 +288,7 @@
       type: null
       fallbackColor: '#FFFFFF'
   # WOLFGATE(Moyo): a Moyo wears every undergarment a human can
-  speciesRestriction: [Human, Dwarf, Felinid, Arachnid, Reptilian, Diona, Moth, SlimePerson, Avali, Vulpkanin, Rodentia, Feroxi, Skrell, WGCanine, WGMoyo]
+  speciesRestriction: [Human, Dwarf, Felinid, Arachnid, Reptilian, Diona, Moth, SlimePerson, Avali, Vulpkanin, Rodentia, Feroxi, Skrell, WGCanine, WGMoyo, WGProtean]
   sprites:
   - sprite: _RMC14/Mobs/Customization/undershirt.rsi
     state: s_strapless
@@ -303,7 +304,7 @@
       type: null
       fallbackColor: '#FFFFFF'
   # WOLFGATE(Moyo): a Moyo wears every undergarment a human can
-  speciesRestriction: [Human, Dwarf, Felinid, Arachnid, Reptilian, Diona, Moth, SlimePerson, Avali, Vulpkanin, Rodentia, Feroxi, Skrell, WGCanine, WGMoyo]
+  speciesRestriction: [Human, Dwarf, Felinid, Arachnid, Reptilian, Diona, Moth, SlimePerson, Avali, Vulpkanin, Rodentia, Feroxi, Skrell, WGCanine, WGMoyo, WGProtean]
   sprites:
   - sprite: _RMC14/Mobs/Customization/undershirt.rsi
     state: u_bra
@@ -317,7 +318,7 @@
       type: null
       fallbackColor: '#FFFFFF'
   # WOLFGATE(Moyo): a Moyo wears every undergarment a human can
-  speciesRestriction: [Human, Dwarf, Felinid, Arachnid, Reptilian, Diona, Moth, SlimePerson, Avali, Vulpkanin, Rodentia, Feroxi, Skrell, WGCanine, WGMoyo]
+  speciesRestriction: [Human, Dwarf, Felinid, Arachnid, Reptilian, Diona, Moth, SlimePerson, Avali, Vulpkanin, Rodentia, Feroxi, Skrell, WGCanine, WGMoyo, WGProtean]
   sprites:
   - sprite: _RMC14/Mobs/Customization/undershirt.rsi
     state: u_sports
@@ -331,7 +332,7 @@
       type: null
       fallbackColor: '#FFFFFF'
   # WOLFGATE(Moyo): a Moyo wears every undergarment a human can
-  speciesRestriction: [Human, Dwarf, Felinid, Arachnid, Reptilian, Diona, Moth, SlimePerson, Avali, Vulpkanin, Rodentia, Feroxi, Skrell, WGCanine, WGMoyo]
+  speciesRestriction: [Human, Dwarf, Felinid, Arachnid, Reptilian, Diona, Moth, SlimePerson, Avali, Vulpkanin, Rodentia, Feroxi, Skrell, WGCanine, WGMoyo, WGProtean]
   sprites:
   - sprite: _RMC14/Mobs/Customization/undershirt.rsi
     state: u_strapless
@@ -347,7 +348,7 @@
       type: null
       fallbackColor: '#FFFFFF'
   # WOLFGATE(Moyo): a Moyo wears every undergarment a human can
-  speciesRestriction: [Human, Dwarf, Felinid, Arachnid, Reptilian, Diona, Moth, SlimePerson, Avali, Vulpkanin, Rodentia, Feroxi, Skrell, WGCanine, WGMoyo]
+  speciesRestriction: [Human, Dwarf, Felinid, Arachnid, Reptilian, Diona, Moth, SlimePerson, Avali, Vulpkanin, Rodentia, Feroxi, Skrell, WGCanine, WGMoyo, WGProtean]
   sprites:
   - sprite: _RMC14/Mobs/Customization/undershirt.rsi
     state: blank

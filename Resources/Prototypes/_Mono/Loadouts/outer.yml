@@ -33,17 +33,38 @@
 - type: loadout
   id: ContractorClothingModsuitCaptainPowerCell
   price: 5000
-  equipment:
-    back: ClothingModsuitCaptainPowerCell
+# WOLFGATE(Proteans) START: modsuits come only from Proteans, so a Protean takes the plating instead
+  effects:
+  - !type:GroupLoadoutEffect
+    proto: WGEffectSpeciesProtean
+  inhand:
+  - ModsuitPlatingCaptain
+#  equipment:
+#    back: ClothingModsuitCaptainPowerCell
+# WOLFGATE END
 
 - type: loadout
   id: ContractorClothingModsuitAtmostechPowerCell
   price: 5000
-  equipment:
-    back: ClothingModsuitAtmostechPowerCell
+# WOLFGATE(Proteans) START: modsuits come only from Proteans, so a Protean takes the plating instead
+  effects:
+  - !type:GroupLoadoutEffect
+    proto: WGEffectSpeciesProtean
+  inhand:
+  - ModsuitPlatingAtmostech
+#  equipment:
+#    back: ClothingModsuitAtmostechPowerCell
+# WOLFGATE END
     
 - type: loadout
   id: ContractorClothingModsuitEngineerPowerCell
   price: 5000
-  equipment:
-    back: ClothingModsuitEngineerPowerCell
+# WOLFGATE(Proteans) START: modsuits come only from Proteans, so a Protean takes the plating instead
+  effects:
+  - !type:GroupLoadoutEffect
+    proto: WGEffectSpeciesProtean
+  inhand:
+  - ModsuitPlatingEngineer
+#  equipment:
+#    back: ClothingModsuitEngineerPowerCell
+# WOLFGATE END
