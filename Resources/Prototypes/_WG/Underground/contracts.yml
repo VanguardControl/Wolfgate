@@ -47,7 +47,7 @@
   reward: 24000, 31000
   deposit: 0
   minutes: 40
-  credits: 2
+  credits: 4
   creditEntity: Telecrystal
   heat: 60000
   objective: !type:WGContractCourier
@@ -67,7 +67,7 @@
   reward: 18000, 26000
   deposit: 0
   minutes: 40
-  credits: 2
+  credits: 4
   creditEntity: Telecrystal
   heat: 90000
   objective: !type:WGContractRecovery
@@ -92,7 +92,7 @@
   reward: 29000, 35000
   deposit: 0
   minutes: 40
-  credits: 1
+  credits: 3
   creditEntity: Telecrystal
   heat: 75000
   objective: !type:WGContractCourier
@@ -112,7 +112,7 @@
   reward: 48000, 59000
   deposit: 1000
   minutes: 45
-  credits: 2
+  credits: 5
   creditEntity: Telecrystal
   heat: 120000
   objective: !type:WGContractCourier
@@ -132,7 +132,7 @@
   reward: 44000, 56000
   deposit: 1000
   minutes: 45
-  credits: 3
+  credits: 6
   creditEntity: Telecrystal
   heat: 115000
   objective: !type:WGContractSupply
@@ -155,7 +155,7 @@
   reward: 45000, 54000
   deposit: 1000
   minutes: 45
-  credits: 3
+  credits: 6
   creditEntity: Telecrystal
   heat: 155000
   objective: !type:WGContractDownload
@@ -170,6 +170,9 @@
 
 - type: wgContract
   id: WGContractHollowBadDebt
+  # Most Bench protection work comes from this one: its smuggler runs and never fires first.
+  response: WGContractGrailProtect
+  weight: 2
   contractor: WGContractorHollow
   category: Bounty
   tier: 2
@@ -178,7 +181,7 @@
   reward: 55000, 68000
   deposit: 1000
   minutes: 45
-  credits: 3
+  credits: 6
   creditEntity: Telecrystal
   heat: 200000
   objective: !type:WGContractBounty
@@ -194,7 +197,7 @@
   reward: 90000, 112000
   deposit: 2500
   minutes: 50
-  credits: 4
+  credits: 8
   creditEntity: Telecrystal
   heat: 180000
   objective: !type:WGContractFence
@@ -226,7 +229,7 @@
   reward: 77000, 95000
   deposit: 2500
   minutes: 50
-  credits: 3
+  credits: 7
   creditEntity: Telecrystal
   heat: 190000
   objective: !type:WGContractRecovery
@@ -248,7 +251,7 @@
   reward: 89000, 110000
   deposit: 2500
   minutes: 50
-  credits: 4
+  credits: 8
   creditEntity: Telecrystal
   heat: 215000
   objective: !type:WGContractRecovery
@@ -273,7 +276,7 @@
   reward: 86000, 104000
   deposit: 2500
   minutes: 50
-  credits: 5
+  credits: 10
   creditEntity: Telecrystal
   heat: 260000
   objective: !type:WGContractDownload
@@ -289,7 +292,6 @@
 - type: wgContract
   id: WGContractHollowLooseEnds
   victim: WGContractorCaelPort
-  response: WGContractGrailGuard
   contractor: WGContractorHollow
   category: Bounty
   tier: 4
@@ -298,7 +300,7 @@
   reward: 147000, 182000
   deposit: 5000
   minutes: 60
-  credits: 6
+  credits: 12
   creditEntity: Telecrystal
   heat: 450000
   prize: ClothingBackpackChameleon
@@ -315,7 +317,7 @@
   reward: 160000, 190000
   deposit: 5000
   minutes: 60
-  credits: 6
+  credits: 12
   creditEntity: Telecrystal
   heat: 390000
   objective: !type:WGContractFence
@@ -332,7 +334,7 @@
   reward: 145000, 169000
   deposit: 5000
   minutes: 60
-  credits: 5
+  credits: 11
   creditEntity: Telecrystal
   heat: 330000
   followUp: WGContractHollowVaultKeys
@@ -358,7 +360,7 @@
   reward: 180000, 214000
   deposit: 5000
   minutes: 60
-  credits: 7
+  credits: 14
   creditEntity: Telecrystal
   heat: 300000
   weight: 0
@@ -377,7 +379,6 @@
 - type: wgContract
   id: WGContractHollowKingpin
   victim: WGContractorCaelMarshals
-  response: WGContractGrailProtect
   contractor: WGContractorHollow
   category: Bounty
   tier: 5
@@ -386,7 +387,7 @@
   reward: 265000, 310000
   deposit: 8500
   minutes: 75
-  credits: 11
+  credits: 22
   creditEntity: Telecrystal
   heat: 600000
   prize: ChameleonProjector
@@ -405,7 +406,7 @@
   reward: 258000, 292000
   deposit: 8500
   minutes: 75
-  credits: 9
+  credits: 18
   creditEntity: Telecrystal
   heat: 550000
   prize: ClothingMaskGasVoiceChameleon
@@ -422,7 +423,7 @@
   reward: 48000, 59000
   deposit: 1000
   minutes: 45
-  credits: 3
+  credits: 6
   creditEntity: Telecrystal
   heat: 110000
   objective: !type:WGContractSupply
@@ -445,7 +446,7 @@
   reward: 41000, 49000
   deposit: 1000
   minutes: 45
-  credits: 2
+  credits: 5
   creditEntity: Telecrystal
   heat: 100000
   objective: !type:WGContractSupply
@@ -467,7 +468,7 @@
   reward: 108000, 125000
   deposit: 2500
   minutes: 50
-  credits: 5
+  credits: 10
   creditEntity: Telecrystal
   heat: 280000
   objective: !type:WGContractFence
@@ -484,7 +485,7 @@
   reward: 31000, 39000
   deposit: 0
   minutes: 40
-  credits: 2
+  credits: 4
   creditEntity: Telecrystal
   heat: 80000
   objective: !type:WGContractCourier
@@ -494,18 +495,7 @@
     to: Other
     destinations: [ WGContractorCaelPort, WGContractorMMC, WGContractorSevastopol, WGContractorStellarBlessing ]
 
-- type: wgContract
-  id: WGContractGrailGuard
-  contractor: WGContractorCaelMarshals
-  weight: 0
-  category: Escort
-  tier: 2
-  title: wg-hollow-response-guard
-  briefing: wg-hollow-response-guard-brief
-  reward: 48000, 59000
-  minutes: 60
-  objective: !type:WGContractResponse
-
+# Posted only against a job whose target doesn't fire on Judges (WGContractSystem.ResponseTo).
 - type: wgContract
   id: WGContractGrailProtect
   contractor: WGContractorCaelMarshals
@@ -554,7 +544,7 @@
   reward: 245000, 275000
   deposit: 8500
   minutes: 65
-  credits: 9
+  credits: 18
   creditEntity: Telecrystal
   heat: 580000
   objective: !type:WGContractDownload

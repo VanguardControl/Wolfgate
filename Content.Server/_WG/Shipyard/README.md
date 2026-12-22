@@ -3,7 +3,8 @@
 Additions to the Frontier shipyard. Ships sold at a station with a `UsedShipMarketComponent` are copied before they
 are scrapped and relisted a few minutes later as used ships, dents included (damage is saved with the grid). A resold
 ship is loaded from YAML and never map-initialised, so `UsedShipReinitSystem` redoes the setup it missed: device
-network addresses, wires, nav map data, charged machines such as gravity generators, and each gun's hardpoint link,
+network addresses, wires, nav map data, charged machines such as gravity generators, the gas in its pipes (noted on the
+hull by `StorePipeGas` when it is sold, as a pipe network isn't saved), and each gun's hardpoint link,
 after which the ship's gunnery relinks as Shipmaster's fix does (`WGShipAdminSystem.QueueGunneryRelink`). The `ShipyardSystem` partials
 let an NPC trader stand in for a console and register a spawned ship to an owner with a deed. Also holds the medical
 responder ship voucher, the MMC Dredger (`WGDredger`), a salvage ship sold at the MMC shipyard, and the Carabela
@@ -47,7 +48,9 @@ share from its slot, or from the counter of a trader hosting it (`ShipyardHostCa
 - [`Content.Server/_WG/Shipyard/UsedShipMarketComponent.cs`](UsedShipMarketComponent.cs)
 - [`Content.Server/_WG/Shipyard/UsedShipMarketSystem.cs`](UsedShipMarketSystem.cs)
 - [`Content.Server/_WG/Shipyard/UsedShipReinitSystem.cs`](UsedShipReinitSystem.cs)
+- [`Content.Server/_WG/Shipyard/UsedShipReinitSystem.PipeGas.cs`](UsedShipReinitSystem.PipeGas.cs)
 - [`Content.Server/_WG/Shipyard/WGHullRetireSystem.cs`](WGHullRetireSystem.cs)
+- [`Content.Server/_WG/Shipyard/WGSavedPipeGasComponent.cs`](WGSavedPipeGasComponent.cs)
 - [`Content.Server/_WG/Shipyard/WiresSystem.Wolfgate.cs`](WiresSystem.Wolfgate.cs)
 
 ### Integration tests
@@ -187,6 +190,9 @@ share from its slot, or from the counter of a trader hosting it (`ShipyardHostCa
 - [`Resources/Prototypes/_Mono/Roles/Jobs/Medical/medic.yml`](../../../Resources/Prototypes/_Mono/Roles/Jobs/Medical/medic.yml): free Triage or Stubby
 - [`Resources/Prototypes/_Mono/Roles/Jobs/ViperGroup/commander.yml`](../../../Resources/Prototypes/_Mono/Roles/Jobs/ViperGroup/commander.yml): VG commanders start with a voucher for their Wolf
 - [`Resources/Prototypes/_Mono/Shipyard/Civilian/guppy.yml`](../../../Resources/Prototypes/_Mono/Shipyard/Civilian/guppy.yml): price includes its single mining laser
+- [`Resources/Prototypes/_Mono/Shipyard/Civilian/zhuangzi.yml`](../../../Resources/Prototypes/_Mono/Shipyard/Civilian/zhuangzi.yml): price includes its radiation suit locker
+- [`Resources/Prototypes/_Mono/Shipyard/CSec/hornet.yml`](../../../Resources/Prototypes/_Mono/Shipyard/CSec/hornet.yml): price includes its shield
+- [`Resources/Prototypes/_Mono/Shipyard/TSF/calypso.yml`](../../../Resources/Prototypes/_Mono/Shipyard/TSF/calypso.yml): price includes its flare launcher
 - [`Resources/Prototypes/_NF/Entities/Objects/Devices/Misc/ship_vouchers.yml`](../../../Resources/Prototypes/_NF/Entities/Objects/Devices/Misc/ship_vouchers.yml)
   - Mono vouchers only list their vessels, access alone offers nothing
   - the mail ship, not the janitor's
@@ -195,7 +201,7 @@ share from its slot, or from the counter of a trader hosting it (`ShipyardHostCa
 - [`Resources/SharedMaps/_Mono/Shuttles/Civilian/guppy.yml`](../../../Resources/SharedMaps/_Mono/Shuttles/Civilian/guppy.yml): Saved with its air filled in; the starter ship spawned as vacuum.
 - [`Resources/SharedMaps/_Mono/Shuttles/VG/keelback.yml`](../../../Resources/SharedMaps/_Mono/Shuttles/VG/keelback.yml): VG shipyard shuttle map with crew spawns for its listed jobs.
 - [`Resources/SharedMaps/_Mono/Shuttles/VG/lancehead.yml`](../../../Resources/SharedMaps/_Mono/Shuttles/VG/lancehead.yml): VG shipyard shuttle map with restored job-specific crew spawns.
-- [`Resources/SharedMaps/_Mono/Shuttles/VG/leviathan.yml`](../../../Resources/SharedMaps/_Mono/Shuttles/VG/leviathan.yml): VG shipyard shuttle map for its shipyard listing.
+- [`Resources/SharedMaps/_Mono/Shuttles/VG/leviathan.yml`](../../../Resources/SharedMaps/_Mono/Shuttles/VG/leviathan.yml): VG shipyard shuttle map for its shipyard listing; a painted marking no longer washes off.
 - [`Resources/SharedMaps/_Mono/Shuttles/VG/venom.yml`](../../../Resources/SharedMaps/_Mono/Shuttles/VG/venom.yml): VG shipyard shuttle map with restored job-specific crew spawns.
 
 <!-- WOLFGATE-GENERATED END -->

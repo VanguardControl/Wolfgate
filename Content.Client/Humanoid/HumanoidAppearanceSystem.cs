@@ -223,6 +223,7 @@ public sealed partial class HumanoidAppearanceSystem : SharedHumanoidAppearanceS
         humanoid.BodyRig = ProfileBodyRig(profile); // WOLFGATE(BodyRig): the doll has the profile's custom body
         humanoid.BodyRigUnderwear = profile.BodyRigUnderwear; // WOLFGATE(BodyRig): whether underwear shows on it
         humanoid.BodyRigPresent = ulong.MaxValue; // WOLFGATE(BodyRig)
+        profile.ApplyUnderwearDefaults(humanoid); // WOLFGATE(Underwear): preview the saved visibility
         humanoid.MarkingGlow = ProfileMarkingGlow(profile); // WOLFGATE(MarkingGlow): the doll glows as the profile says
         humanoid.PermanentlyHidden = new HashSet<HumanoidVisualLayers>();
         humanoid.HiddenLayers = new Dictionary<HumanoidVisualLayers, SlotFlags>();
@@ -403,7 +404,7 @@ public sealed partial class HumanoidAppearanceSystem : SharedHumanoidAppearanceS
                 if (layerScale < 1f)
                     EntityManager.System<SpriteSystem>().LayerSetScale((uid, sprite), layer, new Vector2(layerScale));
                 // WOLFGATE END
-                _legStyle.FitMarking((uid, humanoid, sprite), layerSlot, layerId, rsi.RsiPath); // WOLFGATE(LegStyle): reshape leg markings like clothing
+                _legStyle.FitMarking((uid, humanoid, sprite), layerSlot, layerId, rsi.RsiPath, markingPrototype.ID); // WOLFGATE(LegStyle): reshape leg markings like clothing
             }
 		    // impstation edit begin - check if there's a shader defined in the markingPrototype's shader datafield, and if there is...
 			if (markingPrototype.Shader != null)

@@ -5,8 +5,8 @@ Central's plaza; any character, Vagrants included, takes one there, pays its dep
 deadline. Faction boards on the Halcyon (TSF), Camelot (USSP and the Viper Group), Helios (PDV), the Stellar
 Blessing (TSF civilians), the ASF Lantern Post and MMC Hokkaido post work for their own members, paid in faction
 credits on top.
-Vagrants sign private work in person at the [Filthy Grail](../Underground/README.md). Only signers share pay,
-standing, heat and PDA tracking. Rook uses the shared standing table and NPC bounty encounters. Private jobs have one slot per signer.
+Vagrants and Mercenaries sign private work in person at the [Filthy Grail](../Underground/README.md). One signature covers the crew, who share pay,
+standing, heat and PDA tracking. Rook uses the shared standing table and NPC bounty encounters. Each player has one private slot.
 The Bench keeps the existing `WGContractorCaelMarshals` standing. Responses use public crew slots and share
 targets with private jobs. Only one side can collect. `WGContractSystem.Dispatch` gives Judges and the Overseer
 60 seconds to claim a response. It opens immediately when no eligible officer remains. Civilian responders
@@ -19,8 +19,9 @@ in a pocket: every offer the viewer may take (faction boards only for members), 
 the clock, where to go and coordinates, history and standing, in two layers (a list page, then the picked contract's
 page with Accept or Abandon). An offer taken from the PDA hands its cargo out at a board that posts it: the nearest one
 on the station the taker stands on, else the one nearest the middle of its station (Central's plaza, not a dock arm).
-Accepting names the station the cargo was left at, and a courier's app page and waypoint point at it there. The
-board and app list planetside work under Planetary as well as its own category.
+Accepting names the station the cargo was left at, which way it lies and its coordinates; the app page and the waypoint
+point at it until it is picked up. The board and app list planetside work under Planetary as well as its own category. The search box finds
+contracts by title or contractor in both.
 
 Entry points: `WGContractSystem` (offers, accepting, payouts; partials for objectives, stations, crews, standing
 persistence, markers and UI), `WGContractPrototype`, `WGContractorPrototype` and `WGContractFactionPrototype`
@@ -35,11 +36,12 @@ The board window opens on a sector chart: Kyphrus, its worlds, the Lattice bands
 each offer drawn where its work is (a circle posted with it, a route, or a world). Its rail filters offers by group,
 career (`wgContractCareer` in `careers.yml`, a line of work grouping contract categories, plus Other for odd jobs and
 story chapters), band, tier and contractor, and its No ship needed switch shows only work done on foot. The Contracts
-app has the same career chips and switch (`WGContractFilters`, shared by both for the session). Each tier button's
+app has the same career chips and switch (`WGContractFilters`, shared by both for the session). An offer reserved for the
+viewer is listed first and shown whatever the filters. Each tier button's
 tooltip names the least standing rank that takes it, from the standing table.
 
 Depth inside a contract (`WGContractSystem.Depth.cs`, `WGContractSystem.Stages.cs`): a template may list `bonuses`
-(graded extras paid at hand-in), `twists` (one complication rolled in secret on accepting, paying extra if it fires; after one fires, the signer's next two contracts roll none),
+(graded extras paid at hand-in), `twists` (one complication rolled in secret on accepting, paying extra if it fires; after one fires, the crew's next three contracts roll none, whoever signs them),
 a `rival` buyer who pays more for its single delivery, set down at the rival's station, at a cost in the client's
 standing, and `clues` (a search circle that narrows with each sighting instead of a waypoint; the offer shows one as
 wide as the first). A drop-off ambush waits for crew coming in, not crew already aboard a station, and comes in
@@ -47,7 +49,7 @@ clear of reality anchors; a crew member's death loses the no-deaths bonus as it 
 each paying its share as it is done (a stage with `sameArea` is worked in the circle the stage before it was, so a
 claim is held where its buoys went); everything that runs an objective reads `Objective(contract)`, the current stage's.
 
-The Filthy Grail's private ledger uses [Underground](../Underground/README.md). Only signers share its jobs. Its offers
+The Filthy Grail's private ledger uses [Underground](../Underground/README.md). The signer's crew shares its jobs. Its offers
 never appear on the PDA. The loader carries a sequence number and the server sends the matching page directly to
 the carrier. The client joins the two through `WGContractInbox`.
 
@@ -59,7 +61,7 @@ the carrier. The client joins the two through `WGContractInbox`.
   20 to 35 minutes. Nothing is posted unless the public board stands on a station.
 - **Boards**: a `WGContractBoard` shows the offers of contractors whose `board` matches its own (`Central`, `TSF`,
   `USSP`, `PDV`, `Colony`, `ASF`, `VG`, `MMC`). A contractor with `companies` only deals with members of those companies. Central has a board at the
-  plaza and one per dock arm; the Halcyon, Camelot and Helios have theirs by their docks (Helios also in the cargo bay),
+  plaza and one per dock arm, and Zeta Node a copy of it; the Halcyon, Camelot and Helios have theirs by their docks (Helios also in the cargo bay),
   as do the Stellar Blessing (`Colony`, TSF civilians) and the ASF Lantern Post (`ASF`, paid in reward grants too).
   The Viper Group's board (`VG`) is in their Camelot office hall; its work costs no standing with anyone and pays ship
   component crates on top, the parts their ship vouchers are printed from. MMC Hokkaido Operations (`MMC`, Mieyo staff)
@@ -103,6 +105,8 @@ the carrier. The client joins the two through `WGContractInbox`.
   ended the encounter) returns the deposit. Pay that cannot reach a bank is owed and paid when they next open a board
   or the app, with any story items earned while away; pay still owed when the shift ends is banked into the saved
   character (`SettleOwed`), and items still owed are admin-logged.
+  An Ironman's pay is always owed: a board hands it over in cash when they open it (`WGContractSystem.Cash.cs`), with any
+  bounty share `WGEncounterBountySystem.Deposit` held for them.
 - **Standing** is stored per character (player and character name) and contractor in `wolfgate_contract_standing`,
   loaded whenever a mind is put in a body (`MindAddedMessage`): a station spawn, a crew ship, a ghost role, a clone or
   an admin's transfer alike. A player is attached to a new body before its mind is set, so `PlayerAttachedEvent`
@@ -315,7 +319,8 @@ the carrier. The client joins the two through `WGContractInbox`.
 - **Group fights** (`Contracts/squadrons.yml`, text in `squadrons.ftl`): targets that come as a three-ship pack, a
   heavy ship with a screen of two, a blockade pair that holds its station (`platform`), wreckers, an armed freighter,
   Union deserters, a mercenary band, navy squadrons and a tier 5 warband, with a liner escort, a convoy escort through
-  a pack, a pack picket, a prize tow and a boarding. The ShipTactics module has them fight together. Staged ones
+  a pack, a pack picket, a prize tow and a boarding. The ShipTactics module has them fight together, each by its
+  crew's ship doctrine: a numob trait from its crew profile or the ship's own `traits` in `targets.yml`. Staged ones
   (`staged.yml`): a nest raid (download, then the pack), a blockade broken and relief delivered, and an MMC claim
   marked with buoys and held.
 - `WGContractRecovery` (Salvage): accepting loads a wreck from `wrecks` in open space, placed as bounties are, and puts
@@ -446,16 +451,19 @@ the carrier. The client joins the two through `WGContractInbox`.
 - [`Content.Server/_WG/Contracts/WGContractSystem.Blackwire.cs`](WGContractSystem.Blackwire.cs)
 - [`Content.Server/_WG/Contracts/WGContractSystem.BlackwireSettlement.cs`](WGContractSystem.BlackwireSettlement.cs)
 - [`Content.Server/_WG/Contracts/WGContractSystem.CallIns.cs`](WGContractSystem.CallIns.cs)
+- [`Content.Server/_WG/Contracts/WGContractSystem.Cash.cs`](WGContractSystem.Cash.cs)
 - [`Content.Server/_WG/Contracts/WGContractSystem.Caverns.cs`](WGContractSystem.Caverns.cs)
 - [`Content.Server/_WG/Contracts/WGContractSystem.Contacts.cs`](WGContractSystem.Contacts.cs)
 - [`Content.Server/_WG/Contracts/WGContractSystem.Crew.cs`](WGContractSystem.Crew.cs)
 - [`Content.Server/_WG/Contracts/WGContractSystem.cs`](WGContractSystem.cs)
+- [`Content.Server/_WG/Contracts/WGContractSystem.DeadDrops.cs`](WGContractSystem.DeadDrops.cs)
 - [`Content.Server/_WG/Contracts/WGContractSystem.Depth.cs`](WGContractSystem.Depth.cs)
 - [`Content.Server/_WG/Contracts/WGContractSystem.Dispatch.cs`](WGContractSystem.Dispatch.cs)
 - [`Content.Server/_WG/Contracts/WGContractSystem.DropPods.cs`](WGContractSystem.DropPods.cs)
 - [`Content.Server/_WG/Contracts/WGContractSystem.Errands.cs`](WGContractSystem.Errands.cs)
 - [`Content.Server/_WG/Contracts/WGContractSystem.Evidence.cs`](WGContractSystem.Evidence.cs)
 - [`Content.Server/_WG/Contracts/WGContractSystem.Favours.cs`](WGContractSystem.Favours.cs)
+- [`Content.Server/_WG/Contracts/WGContractSystem.Fence.cs`](WGContractSystem.Fence.cs)
 - [`Content.Server/_WG/Contracts/WGContractSystem.Field.cs`](WGContractSystem.Field.cs)
 - [`Content.Server/_WG/Contracts/WGContractSystem.FollowUps.cs`](WGContractSystem.FollowUps.cs)
 - [`Content.Server/_WG/Contracts/WGContractSystem.Markers.cs`](WGContractSystem.Markers.cs)
@@ -519,6 +527,7 @@ the carrier. The client joins the two through `WGContractInbox`.
 
 - [`Content.IntegrationTests/Tests/_WG/Contracts/ContractAnchorClearanceTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Contracts/ContractAnchorClearanceTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Contracts/ContractCallInTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Contracts/ContractCallInTest.cs)
+- [`Content.IntegrationTests/Tests/_WG/Contracts/ContractCashTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Contracts/ContractCashTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Contracts/ContractDepthTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Contracts/ContractDepthTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Contracts/ContractEscortTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Contracts/ContractEscortTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Contracts/ContractFlatpackGoodsTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Contracts/ContractFlatpackGoodsTest.cs)
@@ -534,6 +543,10 @@ the carrier. The client joins the two through `WGContractInbox`.
 - [`Content.IntegrationTests/Tests/_WG/Contracts/ContractSignalsTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Contracts/ContractSignalsTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Contracts/ContractStandingTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Contracts/ContractStandingTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Contracts/ContractStoryTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Contracts/ContractStoryTest.cs)
+
+### Unit tests
+
+- [`Content.Tests/_WG/Contracts/WGContractFiltersTest.cs`](../../../Content.Tests/_WG/Contracts/WGContractFiltersTest.cs)
 
 ### Prototypes
 
@@ -609,7 +622,7 @@ the carrier. The client joins the two through `WGContractInbox`.
 
 ### Guidebook
 
-- [`Resources/ServerInfo/_WG/Contracts/Guidebook/Contracts.xml`](../../../Resources/ServerInfo/_WG/Contracts/Guidebook/Contracts.xml)
+- [`Resources/ServerInfo/_WG/Contracts/Guidebook/Contracts.md`](../../../Resources/ServerInfo/_WG/Contracts/Guidebook/Contracts.md)
 
 ### Docs
 
@@ -642,7 +655,7 @@ the carrier. The client joins the two through `WGContractInbox`.
 - [`Resources/Maps/_Mono/POI/tsfmchalcyon.yml`](../../../Resources/Maps/_Mono/POI/tsfmchalcyon.yml): TSF faction contract boards with pickup pads in the arrival hall, by both west public docks and the navy dock hall.
 - [`Resources/Prototypes/_Mono/Entities/Objects/Weapons/Guns/Ammunition/Projectiles/12_gauge.yml`](../../../Resources/Prototypes/_Mono/Entities/Objects/Weapons/Guns/Ammunition/Projectiles/12_gauge.yml): ammunition contracts refuse beanbags
 - [`Resources/Prototypes/_Mono/Entities/Objects/Weapons/Guns/Ammunition/Projectiles/4_gauge.yml`](../../../Resources/Prototypes/_Mono/Entities/Objects/Weapons/Guns/Ammunition/Projectiles/4_gauge.yml): ammunition contracts refuse beanbags
-- [`Resources/Prototypes/_NF/Guidebook/nf14.yml`](../../../Resources/Prototypes/_NF/Guidebook/nf14.yml): contract board guide
+- [`Resources/Prototypes/_NF/Entities/Clothing/Wallet/base_wallet.yml`](../../../Resources/Prototypes/_NF/Entities/Clothing/Wallet/base_wallet.yml): shop chits, credit notes and loyalty cards go in wallets
 - [`Resources/Prototypes/Entities/Objects/Weapons/Guns/Projectiles/projectiles.yml`](../../../Resources/Prototypes/Entities/Objects/Weapons/Guns/Projectiles/projectiles.yml)
   - ammunition contracts refuse practice rounds
   - ammunition contracts refuse rubber rounds

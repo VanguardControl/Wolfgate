@@ -7,6 +7,7 @@ using Content.Shared.Damage;
 using Content.Shared.Damage.Prototypes;
 using Content.Shared.DoAfter;
 using Content.Shared.Item;
+using Content.Shared.Vehicle.Components;
 using Content.Shared.Mech.Components;
 using Content.Shared._WG.Xenonids.Weeds;
 using Content.Shared.Mobs.Components;
@@ -161,7 +162,7 @@ public abstract partial class SharedXenoAcidSystem : EntitySystem
 
         // Re-check if acid can be replaced at DoAfter end to prevent race conditions
         // (e.g., weak acid downgrading strong acid if both DoAfters were started before any completed)
-        if (HasComp<WGMachineAcidComponent>(target) || IsMelted(target) && !CanReplaceAcid(target, args.Strength))
+        if (HasComp<WGMachineAcidComponent>(target) && !IsAcidWall(target) || IsMelted(target) && !CanReplaceAcid(target, args.Strength))
             return;
 
         var mult = corrodible.MeltTimeMult;
@@ -181,6 +182,7 @@ public abstract partial class SharedXenoAcidSystem : EntitySystem
         {
             var vehicleDamage = args.VehicleDamage ?? GetDefaultVehicleAcidDamage(args.Strength);
             _hardpoints.DamageHardpoint(target, target, vehicleDamage);
+            CoatSurface(target, xeno.Owner);
             return;
         }
 
@@ -257,7 +259,7 @@ public abstract partial class SharedXenoAcidSystem : EntitySystem
         }
 
         // Check if acid already exists and if new acid can replace it
-        if (HasComp<WGMachineAcidComponent>(target) || IsMelted(target) && !CanReplaceAcid(target, newStrength))
+        if (HasComp<WGMachineAcidComponent>(target) && !IsAcidWall(target) || IsMelted(target) && !CanReplaceAcid(target, newStrength))
         {
             _popup.PopupClient(Loc.GetString("cm-xeno-acid-already-corroding", ("target", target)), xeno, xeno);
             return false;
@@ -302,6 +304,10 @@ public abstract partial class SharedXenoAcidSystem : EntitySystem
 
         // anchored things count as structures, so castes that can't melt structures (runners) still can't
         info = new CorrodibleInfo(DefaultTimeToApply, Transform(target).Anchored, 1, XenoAcidStrength.Weak);
+        // A pilot entering a mech gives its chassis MobState.
+        if (HasComp<MechComponent>(target))
+            return IsAcidSurface(target);
+
         if (HasComp<MobStateComponent>(target) || HasComp<XenoComponent>(target) || HasComp<XenoWeedsComponent>(target))
             return false;
 
@@ -325,12 +331,13 @@ public abstract partial class SharedXenoAcidSystem : EntitySystem
             return;
 
         // A chassis must never take the timed deletion path, even when occupied.
-        if (HasComp<MechComponent>(target) || HasComp<HardpointSlotsComponent>(target))
+        if (HasComp<MechComponent>(target) || HasComp<HardpointSlotsComponent>(target) || HasComp<VehicleComponent>(target))
         {
-            CoatMachine(target);
+            CoatSurface(target);
             return;
         }
 
+        RemComp<WGMachineAcidComponent>(target);
         EntityUid acid;
         if (HasComp<VisiblyAcidOutsideContainerComponent>(target) &&
             _container.TryGetContainingContainer(target, out var container))

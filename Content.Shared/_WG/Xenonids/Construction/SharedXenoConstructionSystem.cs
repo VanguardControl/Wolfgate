@@ -1201,15 +1201,16 @@ public sealed partial class SharedXenoConstructionSystem : EntitySystem
         {
             foreach (var nEnt in built)
             {
-                if (GetEntity(nEnt) is not { Valid: true } ||
-                    TerminatingOrDeleted(ent) ||
-                    !TryComp(ent, out XenoSecretionLimitedComponent? limited))
+                if (GetEntity(nEnt) is not { Valid: true } structure ||
+                    TerminatingOrDeleted(structure) ||
+                    !TryComp(structure, out XenoSecretionLimitedComponent? limited) ||
+                    limited.Xeno != ent.Owner)
                 {
                     continue;
                 }
 
                 limited.Xeno = null;
-                Dirty(ent, limited);
+                Dirty(structure, limited);
             }
         }
     }
@@ -1272,7 +1273,7 @@ public sealed partial class SharedXenoConstructionSystem : EntitySystem
     {
         return _turf.GetTileRef(target) is { } tile &&
                !_turf.IsSpace(tile) &&
-               _turf.GetContentTileDefinition(tile).Sturdy &&
+               _turf.GetContentTileDefinition(tile) is { Sturdy: true, WGWaterDepth: 0, WGPhaseTile: null } &&
                !_turf.IsTileBlocked(tile, Impassable) &&
                !_xenoNest.HasAdjacentNestFacing(target);
     }
@@ -1765,6 +1766,13 @@ public sealed partial class SharedXenoConstructionSystem : EntitySystem
         }
 
         var tile = _mapSystem.TileIndicesFor(gridId, grid, coords);
+        if (_mapSystem.TryGetTile(grid, tile, out var floor) &&
+            _turf.GetContentTileDefinition(floor) is { WGWaterDepth: > 0 } or { WGPhaseTile: not null })
+        {
+            popupType = "rmc-xeno-construction-blocked";
+            return false;
+        }
+
         var anchored = _mapSystem.GetAnchoredEntities(gridId, grid, tile);
         var hasWeeds = false;
         while (anchored.MoveNext(out var uid))

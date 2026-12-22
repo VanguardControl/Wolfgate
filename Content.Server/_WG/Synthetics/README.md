@@ -11,7 +11,8 @@ the character's profile. Nothing keys on a species or a mob prototype.
   blocks the reset both at startup and at completion. Isolated limbs still contribute to structural damage.
   A third overload at 65% damage or higher requires repair below 45%. *Overclock* runs the servos faster
   for charge and heat. *Mute software* leaves running neuroware out of the owner's readout, except an overdose and the
-  crash after a program. A mechanic opens someone else's panel with a multitool.
+  crash after a program. *Mute battery*, on a synth's panel, turns off the sound of the low battery warning, which only
+  the synth itself sees and hears. A mechanic opens someone else's panel with a multitool.
 - **Chassis bay** (`WGChassisBaySystem`): the torso plating opened by the owner from the panel or by anyone with the
   verb. While open, components are pulled and seated by hand - no surgery - and the chassis is slower and its
   components exposed. The owner sees it on their HUD.
@@ -88,6 +89,7 @@ the character's profile. Nothing keys on a species or a mob prototype.
 - [`Content.IntegrationTests/Tests/_WG/Synthetics/WGSyntheticLimbTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Synthetics/WGSyntheticLimbTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Synthetics/WGSynthManualTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Synthetics/WGSynthManualTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Synthetics/WGSynthNeedsTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Synthetics/WGSynthNeedsTest.cs)
+- [`Content.IntegrationTests/Tests/_WG/Synthetics/WGSynthOwnerInfoTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Synthetics/WGSynthOwnerInfoTest.cs)
 
 ### Prototypes
 
@@ -113,10 +115,13 @@ the character's profile. Nothing keys on a species or a mob prototype.
 
 ### Guidebook
 
-- [`Resources/ServerInfo/_WG/Synthetics/SynthsAndYou.xml`](../../../Resources/ServerInfo/_WG/Synthetics/SynthsAndYou.xml)
+- [`Resources/ServerInfo/_WG/Synthetics/SynthsAndYou.md`](../../../Resources/ServerInfo/_WG/Synthetics/SynthsAndYou.md)
 
 ## Non-modular edits
 
+- [`Content.Server/_HL/Silicons/Synths/Battery/SynthBatteryPowerSystem.cs`](../../_HL/Silicons/Synths/Battery/SynthBatteryPowerSystem.cs)
+  - only the synth sees the warning
+  - only the synth hears it, unless muted on the chassis panel
 - [`Content.Server/Speech/EntitySystems/DamagedSiliconAccentSystem.cs`](../../Speech/EntitySystems/DamagedSiliconAccentSystem.cs): the chance ramps up from DamageAtStartCorruption, not from the first point of damage.
 - [`Content.Shared/_Onyx/Wounds/BodyPartFunctionalitySystem.cs`](../../../Content.Shared/_Onyx/Wounds/BodyPartFunctionalitySystem.cs): a chassis part isolated from the panel has no servos.
 - [`Content.Shared/_Onyx/Wounds/PainSystem.cs`](../../../Content.Shared/_Onyx/Wounds/PainSystem.cs): a chassis part isolated from the panel has its damage sensors off.
@@ -158,13 +163,5 @@ the character's profile. Nothing keys on a species or a mob prototype.
   - the chassis total sits beside the specific finding (dent, breach, short, overheating), so at 0.87
 - [`Resources/Prototypes/Guidebook/medical.yml`](../../../Resources/Prototypes/Guidebook/medical.yml): guide for repairing synthetics
 - [`Resources/Prototypes/Loadouts/loadout_groups.yml`](../../../Resources/Prototypes/Loadouts/loadout_groups.yml): a synthetic body's box, in place of the breather ones
-- [`Resources/ServerInfo/_HL/Guidebook/Mobs/Synth.xml`](../../../Resources/ServerInfo/_HL/Guidebook/Mobs/Synth.xml)
-  - a synthetic has no hunger or thirst
-  - the self-repair and the halved healing are gone
-  - a Synth runs on the IPC's fluid
-  - only syringes are blocked
-  - carbon and fullerene packs do nothing for it
-  - shock no longer deals Cellular damage
-  - the two share a name
 
 <!-- WOLFGATE-GENERATED END -->
