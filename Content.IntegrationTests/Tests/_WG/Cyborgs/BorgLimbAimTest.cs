@@ -1,8 +1,8 @@
 #nullable enable
 using System.Collections.Generic;
 using Content.IntegrationTests.Fixtures.Attributes;
-using Content.Server._Onyx.Wounds;
 using Content.Server._WG.Wolfmed.Targeting;
+using Content.Shared._Onyx.Wounds;
 using Content.Shared._Shitmed.Targeting;
 using Content.Shared._WG.Wolfmed.Targeting;
 using Content.Shared.Body.Part;
