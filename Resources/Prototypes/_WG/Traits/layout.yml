@@ -126,6 +126,7 @@
     - Liar
     - WGCanineTraits
     - WGAvianTraits
+    - WGReptilianTraits
 
 - type: wgTraitLayout
   id: LanguageTraits
