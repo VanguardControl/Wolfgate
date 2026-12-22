@@ -378,8 +378,7 @@ public sealed class HollowTest
                 Assert.That(contracts.State(partner, pda: true).Active.Single().Id, Is.EqualTo(job.Id));
                 Assert.That(heat.Heat(partner), Is.Zero);
                 Assert.That(contracts.TryAbandon(second, job.Id), Is.False);
-                // Having carried the parcel, the partner stays on the job when the crew below is gone.
-                job.Involved.Add(second);
+                // The crew below ends without the partner choosing to leave it, so they stay on the job.
             }
             finally
             {
@@ -819,6 +818,46 @@ public sealed class HollowTest
             await PoolManager.WaitUntil(server, () => contracts.SavesComplete);
         }
 
+        // A crate still aboard its hauler was never stolen, so the Bench pays nothing for it when the outlaws quit.
+        EntityUid freighter = default;
+        await server.WaitPost(() =>
+        {
+            freighter = TradeTestWorld.Grid(em, map, new Vector2(1100, 0), "Test hauler", 2);
+            em.EnsureComponent<WGEncounterGridComponent>(freighter);
+        });
+        foreach (var aboard in new[] { true, false })
+        {
+            // A two-handed crate frees the hands on the next tick.
+            await pair.RunTicksSync(5);
+            await server.WaitAssertion(() =>
+            {
+                var hands = em.System<SharedHandsSystem>();
+                var cargo = em.SpawnAttachedTo("TradeGoodFabric", new EntityCoordinates(freighter, 0.5f, 0.5f));
+                var stamp = em.EnsureComponent<WGTradeOriginComponent>(cargo);
+                stamp.Run = em.GetComponent<MetaDataComponent>(freighter).EntityName;
+                stamp.Destination = central;
+                var raid = contracts.PostOffer("WGContractHollowLostTransit")!;
+                Assert.That(raid.FreightCarrier, Is.EqualTo(freighter));
+                Assert.That(contracts.ForceAccept(lead, raid.Id, board), Is.True);
+                var secure = contracts.Get(raid.Opponent!.Value)!;
+                Assert.That(contracts.ForceAccept(partner, secure.Id, board), Is.True);
+                foreach (var item in hands.EnumerateHeld(partner).ToList())
+                    hands.TryDrop(partner, item);
+                var spot = aboard ? new EntityCoordinates(freighter, 0.5f, 0.5f) : new EntityCoordinates(hollow, 2.5f, 2.5f);
+                transform.SetCoordinates(partner, spot);
+                transform.SetCoordinates(cargo, spot);
+                hands.PickupOrDrop(partner, cargo);
+                Assert.That(hands.IsHolding(partner, cargo), Is.True);
+
+                var owed = contracts.Owed(second);
+                Assert.That(contracts.TryAbandon(first, raid.Id), Is.True);
+                Assert.That(secure.Status, Is.EqualTo(aboard ? WGContractStatus.Void : WGContractStatus.Completed));
+                Assert.That(contracts.Owed(second) > owed, Is.EqualTo(!aboard));
+                em.DeleteEntity(cargo);
+            });
+        }
+        await PoolManager.WaitUntil(server, () => contracts.SavesComplete);
+
         // The victim penalty and Rook's loss are separate, ordered database writes.
         var db = server.ResolveDependency<Content.Server.Database.IServerDbManager>();
         foreach (var client in new[] { "WGContractorMMC", "WGContractorHollow" })
@@ -842,6 +881,8 @@ public sealed class HollowTest
                 Assert.That(contracts.Locked(second, keys, partner), Is.Not.Null, "Tier 3 needs 250 standing to sign");
                 Assert.That(contracts.ForceAccept(lead, keys.Id, board), Is.True);
                 Assert.That(keys.Signatures, Is.EquivalentTo(new[] { first, second }), "Only the signer needs the standing");
+                LeaveCrew(em, crew, second.User);
+                Assert.That(keys.Signatures, Is.EquivalentTo(new[] { first }), "A crewmate who left without helping is off the job");
             }
             finally
             {
@@ -863,7 +904,6 @@ public sealed class HollowTest
         await server.WaitAssertion(() =>
         {
             Assert.That(keys.Delivered, Is.EqualTo(1));
-            Assert.That(keys.Signatures, Is.EquivalentTo(new[] { first }), "A crewmate who left without helping is off the job");
             Assert.That(keys.Status, Is.EqualTo(WGContractStatus.Active));
             Assert.That(keys.DeadDrop, Is.Not.Null);
             transform.SetCoordinates(keys.Items[1], em.GetComponent<TransformComponent>(keys.DeadDrop!.Value.Chute).Coordinates);
@@ -957,17 +997,26 @@ public sealed class HollowTest
         return lobbies;
     }
 
-    /// <summary>Puts a player who is in the round into the seeded crew.</summary>
-    internal static void JoinCrew(IDictionary lobbies, NetUserId user, EntityUid body)
+    /// <summary>Puts a player who is in the round into the seeded crew, with the mind they joined with if it matters.</summary>
+    internal static void JoinCrew(IDictionary lobbies, NetUserId user, EntityUid body, EntityUid? mind = null)
     {
         var member = Activator.CreateInstance(typeof(WGRoundSetupSystem).GetNestedType("Member", BindingFlags.NonPublic)!)!;
         member.GetType().GetField("Spawned")!.SetValue(member, true);
         member.GetType().GetField("Body")!.SetValue(member, (EntityUid?) body);
+        member.GetType().GetField("Mind")!.SetValue(member, mind);
         Members(lobbies).Add(user, member);
     }
 
-    /// <summary>Takes a player out of the seeded crew.</summary>
-    internal static void LeaveCrew(IDictionary lobbies, NetUserId user) => Members(lobbies).Remove(user);
+    /// <summary>A player leaves the seeded crew by their own choice.</summary>
+    internal static void LeaveCrew(IEntityManager em, IDictionary lobbies, NetUserId user)
+    {
+        var left = new WGCrewLeftEvent(user, em.System<WGRoundSetupSystem>().CrewIdOf(user)!.Value);
+        KickFromCrew(lobbies, user);
+        em.EventBus.RaiseEvent(EventSource.Local, ref left);
+    }
+
+    /// <summary>Takes a player out of the seeded crew without their choosing it.</summary>
+    internal static void KickFromCrew(IDictionary lobbies, NetUserId user) => Members(lobbies).Remove(user);
 
     private static IDictionary Members(IDictionary lobbies)
     {

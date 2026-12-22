@@ -1,4 +1,5 @@
 #nullable enable
+using System;
 using System.Linq;
 using System.Numerics;
 using Content.IntegrationTests.Tests._WG.Contracts;
@@ -84,11 +85,12 @@ public sealed class HollowCrewTest
                 Assert.That(job.Signatures, Is.EquivalentTo(new[] { lead.Who, idle.Who, leaver.Who, worker.Who }));
 
                 // Joining later brings neither pay nor heat, and leaving before taking part gets out of both.
-                HollowTest.JoinCrew(lobbies, late.Who.User, late.Mob);
-                HollowTest.LeaveCrew(lobbies, leaver.Who.User);
+                var minds = em.System<SharedMindSystem>();
+                var lateMind = minds.GetMind(late.Mob)!.Value;
+                HollowTest.JoinCrew(lobbies, late.Who.User, late.Mob, lateMind);
+                HollowTest.LeaveCrew(em, lobbies, leaver.Who.User);
                 job.Involved.Add(worker.Who);
-                HollowTest.LeaveCrew(lobbies, worker.Who.User);
-                contracts.DropLeavers(job);
+                HollowTest.LeaveCrew(em, lobbies, worker.Who.User);
                 Assert.That(job.Signatures, Is.EquivalentTo(new[] { lead.Who, idle.Who, worker.Who }));
                 Assert.That(contracts.State(late.Mob, pda: true).Active, Is.Empty);
 
@@ -100,9 +102,21 @@ public sealed class HollowCrewTest
                 foreach (var spared in new[] { idle, leaver, officer, late })
                     Assert.That(heat.Heat(spared.Mob), Is.Zero, spared.Who.Character);
 
+                // The latecomer is in a new body, as after cloning or borging, and the one they joined with is gone.
+                var body = em.SpawnAttachedTo("MobHuman", new EntityCoordinates(central, 2.5f, 2.5f));
+                minds.TransferTo(lateMind, body);
+                em.DeleteEntity(late.Mob);
+                late.Mob = body;
+                Assert.That(contracts.HolderOf(late.Mob), Is.EqualTo(late.Who));
+
                 // A finished job pays and heats everyone on it, wherever they were.
                 var freight = contracts.PostOffer("WGContractHollowManifest")!;
                 Assert.That(contracts.ForceAccept(lead.Mob, freight.Id, board), Is.True);
+                Assert.That(freight.Signatures, Is.EquivalentTo(new[] { lead.Who, idle.Who, late.Who }));
+
+                // The lead can't shed anyone before the pay, by kicking them or by leaving.
+                HollowTest.KickFromCrew(lobbies, idle.Who.User);
+                HollowTest.LeaveCrew(em, lobbies, lead.Who.User);
                 Assert.That(freight.Signatures, Is.EquivalentTo(new[] { lead.Who, idle.Who, late.Who }));
                 for (var i = 0; i < freight.Count; i++)
                 {
@@ -125,6 +139,15 @@ public sealed class HollowCrewTest
                     Assert.That(contracts.Standing(other.Who, Rook), Is.Zero, other.Who.Character);
                     Assert.That(heat.Heat(other.Mob), Is.Zero, other.Who.Character);
                 }
+
+                // Someone else's signature doesn't get a crewmate round the wait to repeat a job.
+                HollowTest.JoinCrew(lobbies, lead.Who.User, lead.Mob);
+                HollowTest.JoinCrew(lobbies, idle.Who.User, idle.Mob);
+                var again = contracts.PostOffer("WGContractHollowNoQuestions")!;
+                var terms = contracts.State(late.Mob, "Hollow", at: board).Offers.Single(v => v.Id == again.Id).Briefing;
+                Assert.That(terms[terms.IndexOf("Not included:", StringComparison.Ordinal)..], Does.Contain("Captain").And.Contain("Idler"));
+                Assert.That(contracts.ForceAccept(late.Mob, again.Id, board), Is.True);
+                Assert.That(again.Signatures, Is.EquivalentTo(new[] { late.Who }));
             }
             finally
             {

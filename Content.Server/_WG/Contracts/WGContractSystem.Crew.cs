@@ -53,11 +53,11 @@ public sealed partial class WGContractSystem
             : crew.Contains(holder)));
     }
 
-    /// <summary>Who shares a finished contract's pay: the holder, and every crewmate playing in the round.</summary>
+    /// <summary>Who shares a finished contract's pay: the holder, and every crewmate playing in the round, in whatever body they have now.</summary>
     private List<WGContractHolder> PaidCrew(WGContractHolder holder)
     {
         var crew = new List<WGContractHolder> { holder };
-        foreach (var (user, body) in _crews.CrewInRound(holder.User))
+        foreach (var (user, body) in _crews.CrewCharacters(holder.User))
         {
             if (user != holder.User && HolderOf(body) is { } mate && !crew.Contains(mate))
                 crew.Add(mate);

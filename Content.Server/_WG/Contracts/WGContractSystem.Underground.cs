@@ -1,3 +1,4 @@
+using Content.Server._WG.RoundSetup;
 using Content.Server._WG.Underground;
 using Content.Server.Store.Systems;
 using System.Linq;
@@ -37,6 +38,7 @@ public sealed partial class WGContractSystem
         InitializeFence();
         SubscribeLocalEvent<WGTradeSaleEvent>(OnFreightFenced);
         SubscribeLocalEvent<WGContractHolderRenamedEvent>(OnSignerRenamed);
+        SubscribeLocalEvent<WGCrewLeftEvent>(OnCrewLeft);
     }
 
     /// <summary>Signatures and prepaid heat follow the same character as their contract record.</summary>
@@ -87,11 +89,12 @@ public sealed partial class WGContractSystem
 
     /// <summary>
     /// Whom a private job signed by this lead takes on: their crew as ordinary contracts count it, less anyone Rook doesn't
-    /// deal with, anyone already on a job of his and anyone disconnected, who couldn't be told of the heat.
+    /// deal with, anyone already on a job of his, anyone who was on this one too recently and anyone disconnected, who
+    /// couldn't be told of the heat.
     /// </summary>
-    private List<WGContractHolder> PrivateCrew(WGContractHolder lead, List<WGContractHolder> crew) =>
-        crew.Where(m => m == lead || SessionOf(m) != null && MobOf(m) is { } body && IsIndependent(body)
-            && !ActiveForCrew(m.User).Any(PrivateJob)).ToList();
+    private List<WGContractHolder> PrivateCrew(WGContractHolder lead, List<WGContractHolder> crew, WGContractPrototype template) =>
+        crew.Where(m => m == lead || RepeatRestriction(m, template) == null && SessionOf(m) != null && MobOf(m) is { } body
+            && IsIndependent(body) && !ActiveForCrew(m.User).Any(PrivateJob)).ToList();
 
     /// <summary>Tells each crewmate the lead signed for what they now share, and how to stay out of it.</summary>
     private void TellPrivateCrew(WGContract job, WGContractHolder lead)
@@ -108,21 +111,28 @@ public sealed partial class WGContractSystem
     }
 
     /// <summary>
-    /// A crewmate who has left the lead's crew is off a private job, without pay, standing or heat. One who already had a
-    /// hand in it stays on, so neither side can shed the other after the crime.
+    /// A crewmate who chooses to leave the crew a private job was signed in is off it, without pay, standing or heat. One
+    /// who already had a hand in it stays on. So does everyone else when the lead leaves or kicks them, or the lead could
+    /// shed them before the pay.
     /// </summary>
-    internal void DropLeavers(WGContract job)
+    private void OnCrewLeft(ref WGCrewLeftEvent ev)
     {
-        if (job.User is not { } lead || job.Signatures is not { } signed)
-            return;
-
-        var crew = _crews.CrewMembers(lead);
-        foreach (var member in signed.Where(m => m.User != lead && !job.Involved.Contains(m) && !crew.Contains(m.User)).ToList())
+        var (user, crew) = ev;
+        foreach (var job in _contracts.Values)
         {
-            signed.Remove(member);
-            job.WantedSigners?.Remove(member);
-            Tell(member, Loc.GetString("wg-hollow-crew-dropped", ("title", Title(job))));
-            _dirty = true;
+            if (job.Status != WGContractStatus.Active || job.SignedCrew != crew || job.User == user
+                || job.Signatures is not { } signed || signed.All(m => m.User != user))
+                continue;
+
+            // What they did since the last check still counts.
+            ObserveCrime(job);
+            foreach (var member in signed.Where(m => m.User == user && !job.Involved.Contains(m)).ToList())
+            {
+                signed.Remove(member);
+                job.WantedSigners?.Remove(member);
+                Tell(member, Loc.GetString("wg-hollow-crew-dropped", ("title", Title(job))));
+                _dirty = true;
+            }
         }
     }
 

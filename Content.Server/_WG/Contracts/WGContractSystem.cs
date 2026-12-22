@@ -374,12 +374,13 @@ public sealed partial class WGContractSystem : EntitySystem
         var offerGround = contract.PlanetGround;
         var offerWorld = contract.PlanetWorld;
         // Read before it is live, when it would count as a job each crewmate already has.
-        var privateCrew = PrivateJob(contract) ? PrivateCrew(holder, PaidCrew(holder)) : null;
+        var privateCrew = PrivateJob(contract) ? PrivateCrew(holder, PaidCrew(holder), _proto.Index(contract.Prototype)) : null;
         contract.Status = WGContractStatus.Active;
         contract.User = holder.User;
         contract.Character = holder.Character;
         contract.Company = CompOrNull<CompanyComponent>(mob)?.CompanyName.Id;
         contract.Signatures = privateCrew?.ToHashSet();
+        contract.SignedCrew = privateCrew == null ? null : _crews.CrewIdOf(holder.User);
         contract.Accepted = now;
         contract.StartBoard = board;
         contract.Deadline = now + contract.Duration;
@@ -407,6 +408,7 @@ public sealed partial class WGContractSystem : EntitySystem
             Cleanup(contract);
             contract.Status = WGContractStatus.Offered;
             contract.Signatures = null;
+            contract.SignedCrew = null;
             contract.User = null;
             contract.Character = string.Empty;
             contract.Company = null;
@@ -627,7 +629,6 @@ public sealed partial class WGContractSystem : EntitySystem
     {
         if (contract.Signatures != null && status != WGContractStatus.Void)
             ObserveCrime(contract);
-        DropLeavers(contract);
         contract.Status = status;
         CloseContest(contract);
         if (contract.Signatures != null && (status is WGContractStatus.Abandoned or WGContractStatus.Failed
@@ -717,10 +718,7 @@ public sealed partial class WGContractSystem : EntitySystem
                 continue;
 
             if (contract.Signatures != null)
-            {
                 ObserveCrime(contract);
-                DropLeavers(contract);
-            }
             CheckDepth(contract);
             if (contract.StageDone)
                 NextStage(contract);

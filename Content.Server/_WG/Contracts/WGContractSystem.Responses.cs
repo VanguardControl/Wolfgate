@@ -92,7 +92,10 @@ public sealed partial class WGContractSystem
             Void(other, "wg-hollow-cancel");
     }
 
-    /// <summary>A marked item of a private job that a living responder has on them, in hand, in a bag or in tow; null for none.</summary>
+    /// <summary>
+    /// A marked item of a private job that a living responder has on them, in hand, in a bag or in tow; null for none.
+    /// A crate still aboard its hauler was never stolen, so it doesn't count.
+    /// </summary>
     private EntityUid? HeldEvidence(WGContract source, WGContract response)
     {
         if (response.Status != WGContractStatus.Active || source.Shipment == null && Objective(source) is not WGContractRecovery)
@@ -101,7 +104,8 @@ public sealed partial class WGContractSystem
         var bodies = CrewBodies(response);
         foreach (var item in source.Shipment?.AsEnumerable() ?? source.Items)
         {
-            if (TerminatingOrDeleted(item) || TryComp<WGContractItemComponent>(item, out var tag) && tag.Delivered)
+            if (TerminatingOrDeleted(item) || TryComp<WGContractItemComponent>(item, out var tag) && tag.Delivered
+                || source.FreightCarrier is { } ship && Transform(item).GridUid == ship)
                 continue;
 
             // A crate too big to carry is pulled.

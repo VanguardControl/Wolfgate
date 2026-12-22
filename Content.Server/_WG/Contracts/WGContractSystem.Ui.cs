@@ -270,7 +270,6 @@ public sealed partial class WGContractSystem
             state.Location = StationName(stationOf);
         var crew = holder is { } h ? CrewSlots(h.User) : ((int, int, int)?) null;
         List<WGContractHolder>? wholeCrew = null;
-        List<WGContractHolder>? privateCrew = null;
 
         foreach (var contract in _contracts.Values.Where(c => c.Status == WGContractStatus.Offered).OrderBy(c => c.Id))
         {
@@ -307,7 +306,7 @@ public sealed partial class WGContractSystem
             if (holder is { } applicant && contractor.ID == Fixer)
             {
                 wholeCrew ??= PaidCrew(applicant);
-                privateCrew ??= PrivateCrew(applicant, wholeCrew);
+                var privateCrew = PrivateCrew(applicant, wholeCrew, _proto.Index(contract.Prototype));
                 SetPay(view, contract, privateCrew.Count);
                 LedgerTerms(view, contract, applicant, viewer, privateCrew, wholeCrew);
             }

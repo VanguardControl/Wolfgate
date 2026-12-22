@@ -15,7 +15,7 @@ wg-hollow-crew-terms = { $count ->
     [1] You'd be on this job alone.
    *[other] Signing puts your whole crew on this job: { $names }. Everyone gets a share of the pay, the standing and the heat.
 } Anyone who joins the crew later isn't part of it.
-wg-hollow-crew-left-out = Not included: { $names }. Rook only takes Vagrants and Mercenaries who are connected and have no other job with him.
+wg-hollow-crew-left-out = Not included: { $names }. Rook only takes Vagrants and Mercenaries who are connected, have no other job with him and haven't done this one in the last 20 minutes.
 wg-hollow-crew-signed = { $lead } signed "{ $title }" with Rook for the whole crew. When it's done you get a share of the pay, standing with Rook and about { $heat } heat. If you want no part of it, leave the crew before you help with the job.
 wg-hollow-crew-dropped = You left the crew, so you're off "{ $title }". You get no pay, standing or heat from it.
 wg-hollow-risk-low = Low heat for everyone in your crew.
@@ -109,7 +109,7 @@ wg-hollow-response-protect-brief = An NPC captain has a price on their head. Sha
 wg-hollow-response-intercept = Recover the evidence
 wg-hollow-response-intercept-brief = Bring one marked MMC key, flight recorder or data case to Central in hand before the thieves finish the handoff. If they quit or run out of time while you have one on you, you're paid in full.
 wg-hollow-response-freight = Secure the shipment
-wg-hollow-response-freight-brief = Guard the original freighter within 450 metres for three minutes or return one of its marked crates to Central. If the thieves quit or run out of time while you hold or pull a crate, you're paid in full.
+wg-hollow-response-freight-brief = Guard the original freighter within 450 metres for three minutes or return one of its marked crates to Central. If the thieves quit or run out of time while you hold or pull a crate that's off the freighter, you're paid in full.
 wg-hollow-response-progress = Guard duty { $seconds }/180 s where applicable. Return recovered cargo to { $home }.
 wg-hollow-jurisdiction = This assignment grants no police powers. Judges handle arrests and fines.
 wg-hollow-conflict = Your crew cannot work both sides of this job.

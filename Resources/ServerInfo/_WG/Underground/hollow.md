@@ -19,11 +19,11 @@
 
   One signature takes a job for the whole crew. Every connected Vagrant and Mercenary in your crew from Crew Setup goes on it, wherever they are, and nobody else has to come to the ledger. Before you sign, the ledger names who will be on the job, what each of you is paid and how much heat each of you takes. When it's done, all of them split the cash and gain standing with Rook, and all of them take the heat. Only the signer needs the standing for the job's tier. The signer gets the deposit back on completion, along with the telecrystals and any extra gear. If they abandon the job, they lose the deposit and some standing.
 
-  Your crewmates get a message when you sign. One who wants no part of it can leave the crew before helping with the job, and gets no pay, standing or heat. Once they have helped, by carrying the goods, firing on the target or selling a crate, they stay on it even if they leave. Someone who joins the crew after you sign isn't on that job. Neither is a crewmate with another employer, or one already on a job for Rook. If the job is abandoned or fails after a crime, only the signer and the crewmates who helped take the heat.
+  Your crewmates get a message when you sign. One who wants no part of it can leave the crew before helping with the job, and gets no pay, standing or heat. Once they have helped, by carrying the goods, firing on the target or selling a crate, they stay on it even if they leave. If the signer leaves the crew or kicks someone from it, everyone on the job stays on it. Someone who joins the crew after you sign isn't on that job. Neither is a crewmate with another employer, one already on a job for Rook, or one who did the same job in the last 20 minutes. If the job is abandoned or fails after a crime, only the signer and the crewmates who helped take the heat.
 
   The lead earns 3-4 TC at tier 1, 5-6 at tier 2, 7-10 at tier 3, 11-14 at tier 4 and 18-22 at tier 5.
 
-  You can take the same job again after 20 minutes. That wait applies to everyone who was on it, even if the signer walked away. Rook waives it if he calls off the job himself.
+  You can take the same job again after 20 minutes. That wait applies to everyone who was on it, even if the signer walked away or someone else signs next time. Rook waives it if he calls off the job himself.
 
   ## Getting Better Work
 
@@ -94,7 +94,7 @@
 
   Check the public board. Civilian contracts authorize protection and recovery. Judges handle arrests, fines and enforcement of the Common Writ.
 
-  The Bench only posts protection work for ships that don't fire on Judges. To protect a ship, spend three minutes within 450 metres without firing on it. To recover evidence, bring one marked item to Central in your hand. A stolen freight crate can be brought to Central with a responder beside it. The first side to finish wins. If the other side quits or runs out of time while one of your crew has a marked item on them or a marked crate in tow, the Bench pays you in full at once. Without one, your assignment ends unpaid. Your crew cannot work both sides.
+  The Bench only posts protection work for ships that don't fire on Judges. To protect a ship, spend three minutes within 450 metres without firing on it. To recover evidence, bring one marked item to Central in your hand. A stolen freight crate can be brought to Central with a responder beside it. The first side to finish wins. If the other side quits or runs out of time while one of your crew has a marked item on them or a marked crate in tow, the Bench pays you in full at once. A crate still aboard its freighter doesn't count. Without one, your assignment ends unpaid. Your crew cannot work both sides.
 
   ## Roleplay
 

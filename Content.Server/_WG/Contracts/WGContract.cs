@@ -55,6 +55,9 @@ public sealed class WGContract
     /// <summary>The crew a private job was signed for. Only they share it. Null keeps the ordinary crew rules.</summary>
     public HashSet<WGContractHolder>? Signatures;
 
+    /// <summary>The Crew Setup crew a private job was signed in; null if the lead had none.</summary>
+    public int? SignedCrew;
+
     /// <summary>Those of <see cref="Signatures"/> seen doing a private job's work. They stay on it if they leave the crew.</summary>
     public readonly HashSet<WGContractHolder> Involved = new();
 
