@@ -43,6 +43,9 @@ Small fixes for hot spots found in live server profiles, kept as narrow hooks in
 - Radar requests share one walk of the blips every `wg.radar.rebuild_ticks` ticks (4) (`RadarBlipSystem.WGCache`),
   which sorts them into squares so a request skips the squares out of its reach. Between walks a request still
   re-checks each nearby blip and takes its position live, so stale squares can only make a blip late, never wrong.
+  Blips bolted to a grid, most of what a radar sees, are held by the client and sent again only when what the radar
+  sees of that grid changes (`RadarBlipSystem.WGBolted`, `RadarBlipsSystem.WGBolted`). Which blips a radar may see is
+  worked out for every request, so nothing is shared between players or consoles.
   Console nav states share one walk of the docks for up to half a
   second, or until something docks or undocks (`ShuttleConsoleSystem.WGDocks`). The server answers one player's blip
   requests at most `wg.radar.max_request_hz` times a second (10); lower it under load.
@@ -162,9 +165,29 @@ None is over 5 ms a second alone; together they are estimated at 40 to 50.
   walk (`MoverController.WGRest`), which runs twice a tick. It is checked each time, so input or a push counts at once.
 - Needless sends: an `InputMover` for each change of direction, which its state doesn't hold, and the gas in each lung
   (`SolutionComponent.WGUnsent`), which no client reads.
-- Map-scoped grids are walked when a grid appears, goes or changes map, and otherwise every fifth tick.
+- Map-scoped grids are walked when a grid appears, goes or changes map, and otherwise every tenth tick.
 - Spikes: ship status goes out in five turns a second, new world chunks load over up to eight ticks, nearest first
   (`WorldControllerSystem.WGLoadSpread`), and gas exposure is spread over its second.
+
+### Client messages, ship sensors and our own counts (164 players, 2026-12-22)
+
+Figures are ms a second before the change.
+
+- Radar requests, 17 from 221 a second: the server no longer sends the blips bolted to a ship again while they are the
+  same (`RadarBlipSystem.WGBolted`).
+- Collision warnings, 7.7: a hull standing still is looked for only along the ship's own path, and the few hulls that
+  move are listed once a sweep.
+- The entity census, 7.7: takes its prototype counts from `WGPrototypeFlow` instead of naming every entity it walks.
+- Decals, 5.8: players are updated on the ticks decals are sent, every third, and at once when they change map, body or
+  camera.
+- Map-scoped grids, 5.2: players are matched to systems again only when a view point changes map or the grids were
+  walked.
+- Ship shields, 4.1: player positions are taken once for all shields, and a cold generator on a cold hull is skipped.
+- Dormant planet sites, 3.8: ticks with nothing to pause, wake or sweep do nothing, and loose mobs are listed once for
+  every square of open ground.
+- Thruster sound, 3.7: ships with no engine firing are skipped.
+- Helms, 2.6: only consoles with a window open are looked at, and pilots are checked for being able to act ten times a
+  second.
 
 ### Physics and atmos tick cuts (2026-11 profile)
 
@@ -241,7 +264,7 @@ client messages, and 23 were whole-process freezes with no readings at all. Thes
   aim when its target changes, it turns 2° or the holder moves 10 cm, at most 10 times a second, and every 0.25 s
   while it holds still (the server falls back to the holder's facing after 0.5 s). The server takes at most 20 a
   second per pointer, and a line that moved under 5 cm isn't sent again.
-- The ghost orbit list is built once per `wg.ghost.orbit_share_seconds` (2) for ordinary ghosts and once for admins,
+- The ghost orbit list is built once per `wg.ghost.orbit_share_seconds` (4) for ordinary ghosts and once for admins,
   and each asker gets it without themselves (`GhostOrbitSystem.SharedTargets`). Each build walks every mob in the
   world, and every open menu asks every 5 s. Tests run it at 0.
 - A fire-control console's state is rebuilt at most 4 times a second for fire messages, which the cursor sends 10
