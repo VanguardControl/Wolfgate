@@ -20,9 +20,8 @@ Every switch goes in the admin log.
 start, which switches every engine off. The setting is saved with the ship. An engine saved while off holds only its
 idle draw, so on load it takes its real draw from its prototype.
 
-An engine still has On, Off and Toggle device ports, and only a shuttle console can link to them: the port buttons at
-the helm keep working while someone flies that ship from it. Wall switches, timers and gates mapped to engines do
-nothing.
+An engine has no device ports, so buttons, timers, gates and the console's own port buttons can't be linked to one. A
+ship saved with such a link loses it on load, with a warning in the log.
 
 A crew with no working console builds or repairs one; new engines come up switched on. If engines drain the grid so far
 that the console goes dark, unanchoring them or cutting their cable stops them.
@@ -62,9 +61,16 @@ that the console goes dark, unanchoring them or cutting their cable stops them.
   - add the engines tab
   - engines tab
 - [`Content.Server/Shuttles/Systems/ThrusterSystem.cs`](../../Shuttles/Systems/ThrusterSystem.cs)
-  - only the port buttons of the helm flying this ship switch its engines
   - say where the switch is
   - engines are switched from a shuttle console, so a click only says so
   - an engine saved while off holds only its idle draw
+- [`Resources/Prototypes/_Mono/Entities/Structures/Shuttles/capital_thrusters.yml`](../../../Resources/Prototypes/_Mono/Entities/Structures/Shuttles/capital_thrusters.yml): no device ports, as only the helm's Engines page switches a thruster
+- [`Resources/Prototypes/Entities/Structures/Shuttles/thrusters.yml`](../../../Resources/Prototypes/Entities/Structures/Shuttles/thrusters.yml)
+  - no device ports, as only the helm's Engines page switches a thruster
+  - no device ports, as only the helm's Engines page switches a gyroscope
+- [`Resources/SharedMaps/_Mono/Shuttles/Civilian/pillbox.yml`](../../../Resources/SharedMaps/_Mono/Shuttles/Civilian/pillbox.yml): The bridge switch that cut the thrusters is gone; the Engines page does that.
+- [`Resources/SharedMaps/_Mono/Shuttles/Civilian/takeaway.yml`](../../../Resources/SharedMaps/_Mono/Shuttles/Civilian/takeaway.yml): The bridge switch that cut the thrusters is gone; the Engines page does that.
+- [`Resources/SharedMaps/_Mono/Shuttles/VG/lancehead.yml`](../../../Resources/SharedMaps/_Mono/Shuttles/VG/lancehead.yml): The console's port buttons no longer link to its engines.
+- [`Resources/SharedMaps/_Mono/Shuttles/VG/wolfsnake.yml`](../../../Resources/SharedMaps/_Mono/Shuttles/VG/wolfsnake.yml): The console's port buttons no longer link to its engines.
 
 <!-- WOLFGATE-GENERATED END -->
