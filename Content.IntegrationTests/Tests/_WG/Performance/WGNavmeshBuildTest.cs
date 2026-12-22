@@ -1,6 +1,8 @@
 using System.Collections.Generic;
 using System.Linq;
+using System.Threading;
 using Content.Server.NPC.Pathfinding;
+using Content.Shared.Physics;
 using Robust.Shared.GameObjects;
 using Robust.Shared.Map;
 using Robust.Shared.Map.Components;
@@ -166,6 +168,68 @@ public sealed class WGNavmeshBuildTest
         {
             Assert.That(changed, Has.Count.GreaterThan(Width * Height / 2), "The room wasn't meshed.");
             Assert.That(Snapshot(comp), Is.EqualTo(changed));
+        });
+
+        await pair.CleanReturnAsync();
+    }
+
+    /// <summary>A mesh built over several ticks is the one built at once, and a path asked for meanwhile waits for it.</summary>
+    [Test]
+    public async Task SlicedBuildMakesTheSameMesh()
+    {
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings { Dirty = true });
+        var server = pair.Server;
+        var pathfinding = server.System<PathfindingSystem>();
+        var map = await pair.CreateTestMap();
+        var grid = map.Grid.Owner;
+        GridPathfindingComponent comp = default!;
+
+        await server.WaitPost(() =>
+        {
+            comp = server.EntMan.GetComponent<GridPathfindingComponent>(grid);
+            BuildRoom(server.EntMan, server.System<SharedMapSystem>(), map.Grid, map.Tile.Tile);
+        });
+        await pair.RunTicksSync(60);
+
+        var whole = new List<string>();
+        Task<PathResultEvent> path = null;
+        await server.WaitPost(() =>
+        {
+            whole = Snapshot(comp);
+            server.CfgMan.SetCVar(WGPathfindingSliceCVars.GridChunkBudget, 1);
+            Rebuild(pathfinding, grid, comp);
+            path = pathfinding.GetPath(new EntityCoordinates(grid, 1.5f, 1.5f), new EntityCoordinates(grid, 22.5f, 1.5f), 0.5f,
+                (int) CollisionGroup.MobLayer, (int) CollisionGroup.MobMask, CancellationToken.None);
+        });
+        var left = comp.DirtyChunks.Count;
+        Assert.That(left, Is.GreaterThan(4), "The room is too small to slice.");
+
+        await pair.RunTicksSync(1);
+        Assert.That(comp.DirtyChunks, Has.Count.EqualTo(left - 1), "A tick doesn't build its budget of chunks.");
+        Assert.That(path.IsCompleted, Is.False, "A path is answered from half a mesh.");
+
+        // A change to the grid meanwhile doesn't put the rest off.
+        await server.WaitPost(() => server.EntMan.SpawnAttachedTo("Table", new EntityCoordinates(grid, 20.5f, 5.5f)));
+        await pair.RunTicksSync(left + 5);
+        Assert.That(comp.DirtyChunks, Is.Empty, "The build stopped part of the way.");
+        Assert.That(path.IsCompleted, "The path is never answered.");
+        Assert.That((await path).Result, Is.EqualTo(PathResult.Path));
+
+        var sliced = new List<string>();
+        await server.WaitPost(() =>
+        {
+            sliced = Snapshot(comp);
+            server.CfgMan.SetCVar(WGPathfindingSliceCVars.GridChunkBudget, 0);
+            Rebuild(pathfinding, grid, comp);
+        });
+        await pair.RunTicksSync(1);
+
+        await server.WaitAssertion(() =>
+        {
+            Assert.That(comp.DirtyChunks, Is.Empty, "With the budget off the mesh isn't built at once.");
+            Assert.That(whole, Has.Count.GreaterThan(Width * Height / 2), "The room wasn't meshed.");
+            Assert.That(sliced, Is.EqualTo(Snapshot(comp)));
+            server.CfgMan.SetCVar(WGPathfindingSliceCVars.GridChunkBudget, WGPathfindingSliceCVars.GridChunkBudget.DefaultValue);
         });
 
         await pair.CleanReturnAsync();
