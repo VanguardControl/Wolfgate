@@ -101,6 +101,10 @@ shows only the faction, so faction fleets read as one colour.
 Join as <rank> on their own company's crews: it takes no opening, gives the rank's base job and puts the rank title on
 their ID (live members just join). Requests made this way show as "their company rank" on the host's card.
 
+**Hiding your rank.** "Show my company rank as my title" on the Overview tab (`wg.companies.show_rank_title`, a client setting
+the server reads, so it covers all of a player's characters) keeps the job's title, or the player's own, on the ID, manifest
+and arrival line from the next spawn, in and out of crews. The company and rank stay on the ID's company line.
+
 **Owner rank.** The owner has a rank of their own (title, base job and job icon, stored on the company row; its id is
 the company id negated), set at the top of the Ranks tab. It defaults to "Owner" and Contractor and grants every
 permission whatever it's called.

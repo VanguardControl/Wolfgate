@@ -62,6 +62,8 @@ wg-company-tab-create = Create
 
 wg-company-owned-by = Owner: { $name }
 wg-company-your-rank = Your rank: { $rank }
+wg-company-show-rank-title = Show my company rank as my title
+wg-company-show-rank-title-help = Off: your ID, the crew manifest and people who examine you show the title of your job, or the one you wrote. The company line stays on your ID. This counts for all your characters, from their next spawn.
 wg-company-your-wage = Wage: { $amount } per hour played. Next payday in { $minutes } { $minutes ->
     [one] minute
    *[other] minutes
