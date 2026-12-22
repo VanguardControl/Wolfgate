@@ -1,3 +1,4 @@
+using Content.Server._WG.Shipyard;
 using Content.Shared._NF.Shipyard.Components;
 using Robust.Server.Physics;
 using Robust.Shared.Map.Components;
@@ -14,6 +15,7 @@ public sealed partial class WGDrydockSystem
     {
         SubscribeLocalEvent<GridSplitEvent>(OnShipSplit);
         SubscribeLocalEvent<WGChopShareComponent, EntityTerminatingEvent>(OnPieceLost);
+        SubscribeLocalEvent<ShipSoldEvent>(OnChoppedShipSold);
     }
 
     private void OnShipSplit(ref GridSplitEvent args)
@@ -61,6 +63,46 @@ public sealed partial class WGDrydockSystem
             return;
 
         held.Share = Math.Min(1.0, held.Share + ent.Comp.Share);
+    }
+
+    /// <summary>Books a chop shop's payment on the ship it was for, even when it was for a piece.</summary>
+    private void NoteChopPaid(EntityUid ship, int amount)
+    {
+        var hull = CompOrNull<WGChopShareComponent>(ship)?.Hull ?? ship;
+        if (!TerminatingOrDeleted(hull))
+            EnsureComp<WGChopShareComponent>(hull).Paid += amount;
+    }
+
+    /// <summary>Gives a repaired hull back the shares of its pieces, except those a drydock has worked on.</summary>
+    public void ReturnShares(EntityUid hull)
+    {
+        if (!TryComp<WGChopShareComponent>(hull, out var held) || held.Hull != null)
+            return;
+
+        var pieces = AllEntityQuery<WGChopShareComponent>();
+        while (pieces.MoveNext(out var uid, out var part))
+        {
+            if (part.Hull != hull || TerminatingOrDeleted(uid) || HasComp<WGHulkComponent>(uid))
+                continue;
+
+            held.Share = Math.Min(1.0, held.Share + part.Share);
+            part.Share = 0.0;
+        }
+    }
+
+    /// <summary>A sold ship is paid for, so its pieces have nothing left to claim.</summary>
+    private void OnChoppedShipSold(ref ShipSoldEvent args)
+    {
+        var pieces = AllEntityQuery<WGChopShareComponent>();
+        while (pieces.MoveNext(out var uid, out var part))
+        {
+            if (part.Hull != args.Shuttle)
+                continue;
+
+            part.Share = 0.0;
+            if (TryComp<WGHulkComponent>(uid, out var hulk) && hulk.ChopTotal != null)
+                hulk.ChopTotal = hulk.ChopPaid;
+        }
     }
 
     private int FilledTiles(EntityUid grid)

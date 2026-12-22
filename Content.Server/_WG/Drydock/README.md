@@ -289,8 +289,13 @@ it at a loss of half its value. A mobile drydock pays in materials from the part
 
 A ship that breaks up has one payout between its hull and its pieces, divided by their tiles at each split
 (`WGChopShareComponent`, `WGDrydockSystem.ChopShares.cs`). Tiles shot off a hull don't lower its pay, and a piece that is
-destroyed or joined back on gives its share back to the hull. Pieces of a voucher ship, and of a hull a chop shop has
-started on, get none of it, and the hull keeps it all.
+destroyed or joined back on gives its share back to the hull, as does every piece once a drydock finishes repairing the
+hull. Pieces of a voucher ship, and of a hull a chop shop has started on, get none of it, and the hull keeps it all. Two
+berths breaking one hull print out of the same payout.
+
+What chop shops paid for a ship or its pieces comes off what a shipyard pays for the rest of it (`WGLessBroken`), and a
+sold ship's pieces have nothing left to claim. A ship off a used lot breaks for its share of the lot's price at most
+(`WGChopShareComponent.LotPrice`), whatever it was bought with before.
 
 A console that charges materials also shows a credit estimate for the same repair ("Repair estimate") and for each
 refit's next tier ("Refit estimate"), as a reference (#1291). The figure is what Anvilhold would charge, but the UI doesn't
@@ -449,6 +454,7 @@ keeps each ship's quote for 10 s while its damage stays the same. With no Anvilh
   - an entity deleted while tinted has no sprite to restore
   - gives an entity back its own colour, once
 - [`Content.Server/_Crescent/Hardpoint/HardpointSystem.cs`](../../_Crescent/Hardpoint/HardpointSystem.cs): a queued grid with no fire control (a station, debris) returned instead of skipping,
+- [`Content.Server/_NF/Shipyard/Systems/ShipyardSystem.Consoles.cs`](../../_NF/Shipyard/Systems/ShipyardSystem.Consoles.cs): less what a chop shop paid for parts of the ship
 - [`Content.Server/_NF/StationEvents/Events/BluespaceErrorRule.cs`](../../_NF/StationEvents/Events/BluespaceErrorRule.cs)
   - scrap derelict events stay breakable
   - drydocks refuse to break event grids and their pieces

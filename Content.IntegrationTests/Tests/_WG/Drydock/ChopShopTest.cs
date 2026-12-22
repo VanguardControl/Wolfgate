@@ -4,6 +4,7 @@ using System.Numerics;
 using Content.IntegrationTests.Pair;
 using Content.Server._NF.Bank;
 using Content.Server._NF.Shipyard.Components;
+using Content.Server._NF.Shipyard.Systems;
 using Content.Server._NF.Station.Components;
 using Content.Server._WG.Administration.Systems;
 using Content.Server._WG.Drydock;
@@ -352,12 +353,27 @@ public sealed class ChopShopTest
             Assert.That(drydock.ChopPayout(chop, ship), Is.EqualTo((int) (materials * 0.4)).Within(1), "A voucher ship breaks for its voucher.");
             Assert.That(drydock.ChopPayout(chop, ship), Is.GreaterThan(0));
 
-            var piece = DrydockTest.CreateShip(pair, map.MapId, new Vector2(-100f, 0f));
-            var split = new GridSplitEvent(new[] { piece }, ship);
-            em.EventBus.RaiseLocalEvent(ship, ref split);
-            Assert.That(drydock.ChopPayout(chop, piece), Is.Zero, "Cutting up a voucher ship earned more.");
+            // Two equal halves, once for a ship someone paid for and once for the voucher ship.
+            EntityUid Split(EntityUid hull, Vector2 at)
+            {
+                var piece = DrydockTest.CreateShip(pair, map.MapId, at);
+                DrydockTest.SetFloor(pair, hull, HullSize);
+                DrydockTest.SetFloor(pair, piece, HullSize);
+                var split = new GridSplitEvent(new[] { piece }, hull);
+                em.EventBus.RaiseLocalEvent(hull, ref split, true);
+                return piece;
+            }
+
+            var paid = DrydockTest.CreateShip(pair, map.MapId, new Vector2(200f, 0f));
+            em.AddComponent<VesselComponent>(paid).VesselId = "Shiv";
+            var paidHalf = Split(paid, new Vector2(300f, 0f));
+            Assert.That(drydock.ChopPayout(chop, paidHalf), Is.EqualTo(protoMan.Index<VesselPrototype>("Shiv").Price * 0.4).Within(1), "Precondition: half a paid ship breaks for half its pay.");
+
+            var half = Split(ship, new Vector2(-100f, 0f));
+            Assert.That(drydock.ChopPayout(chop, half), Is.Zero, "A piece of a voucher ship paid.");
             Assert.That(drydock.ChopPayout(chop, ship), Is.EqualTo((int) (materials * 0.4)).Within(1), "The hull keeps the whole payout.");
-            em.DeleteEntity(piece);
+            em.DeleteEntity(half);
+            em.DeleteEntity(paidHalf);
         });
 
         await pair.CleanReturnAsync();
@@ -423,12 +439,96 @@ public sealed class ChopShopTest
             Assert.That(drydock.ChopPayout(chop, tiny), Is.LessThan(whole / 50), "A single tile paid like a ship.");
             Assert.That(drydock.ChopPayout(chop, ship) + drydock.ChopPayout(chop, big) + drydock.ChopPayout(chop, tiny), Is.InRange(whole - 3, whole));
 
-            // A destroyed piece leaves its share to the hull; one a chop shop broke doesn't.
+            // A destroyed piece leaves its share to the hull; one a drydock has worked on keeps it, even past a repair.
             em.DeleteEntity(tiny);
             Assert.That(drydock.ChopPayout(chop, ship), Is.EqualTo(hullBefore).Within(1));
             em.EnsureComponent<WGHulkComponent>(big);
+            drydock.ReturnShares(ship);
+            Assert.That(drydock.ChopPayout(chop, ship), Is.EqualTo(hullBefore).Within(1), "The hull was paid for a piece already being broken up.");
+
+            // A repaired hull is whole again, and what still floats beside it is worth nothing more.
+            em.RemoveComponent<WGHulkComponent>(big);
+            drydock.ReturnShares(ship);
+            Assert.That(drydock.ChopPayout(chop, ship), Is.EqualTo(whole).Within(1), "A repaired hull should pay in full.");
+            Assert.That(drydock.ChopPayout(chop, big), Is.Zero);
             em.DeleteEntity(big);
-            Assert.That(drydock.ChopPayout(chop, ship), Is.EqualTo(hullBefore).Within(1), "The hull was paid for a piece already broken up.");
+        });
+
+        await pair.CleanReturnAsync();
+    }
+
+    /// <summary>
+    /// A shipyard takes what a chop shop paid for parts of a ship off its price, and a chop shop goes by what a used lot
+    /// charged for one.
+    /// </summary>
+    [Test]
+    public async Task ShipsAreOnlyPaidForOnce()
+    {
+        await using var pair = await PoolManager.GetServerClient();
+        var server = pair.Server;
+        var em = server.EntMan;
+        var map = await pair.CreateTestMap();
+        var drydock = server.System<WGDrydockSystem>();
+        var shipyard = server.System<ShipyardSystem>();
+
+        await server.WaitAssertion(() =>
+        {
+            var chop = em.GetComponent<WGDrydockChopShopComponent>(em.Spawn("WGComputerChopShop", new MapCoordinates(0, 0, map.MapId)));
+            var console = em.Spawn("ComputerShipyard", new MapCoordinates(0, 0, map.MapId));
+            var ship = DrydockTest.CreateShip(pair, map.MapId, new Vector2(100f, 0f));
+            DrydockTest.SetFloor(pair, ship, HullSize);
+            DrydockTest.SpawnAnchored(pair, ship, "Autolathe", new Vector2i(1, 1));
+            em.AddComponent<VesselComponent>(ship).VesselId = "Shiv";
+
+            var quote = shipyard.GetShipResaleValue(console, ship);
+            Assert.That(quote, Is.GreaterThan(1), "Precondition: the hull sells for something.");
+            var account = em.EnsureComponent<WGChopShareComponent>(ship);
+            account.Paid = quote / 2;
+            Assert.That(shipyard.GetShipResaleValue(console, ship), Is.EqualTo(quote - quote / 2), "Broken parts were paid for twice.");
+            account.Paid = quote * 2;
+            Assert.That(shipyard.GetShipResaleValue(console, ship), Is.Zero);
+
+            account.LotPrice = 10000;
+            Assert.That(drydock.ChopPayout(chop, ship), Is.EqualTo(8000), "A used ship broke for more than it cost.");
+        });
+
+        await pair.CleanReturnAsync();
+    }
+
+    /// <summary>A hull two berths are breaking pays once: each prints only what the other hasn't.</summary>
+    [Test]
+    public async Task TwoBerthsShareOnePayout()
+    {
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings { Dirty = true });
+        var server = pair.Server;
+        var em = server.EntMan;
+        var map = await pair.CreateTestMap();
+        var drydock = server.System<WGDrydockSystem>();
+
+        EntityUid console = default, crane = default, ship = default, actor = default, yard = default;
+        var expected = 0;
+        await server.WaitAssertion(() =>
+        {
+            (console, crane, ship) = SetUpChopShop(pair, map.MapId);
+            yard = em.GetComponent<TransformComponent>(console).GridUid!.Value;
+            em.AddComponent<VesselComponent>(ship).VesselId = "Guppy";
+            expected = (int) (server.ProtoMan.Index<VesselPrototype>(GuppyProto).Price * 0.8);
+            actor = em.Spawn("MobHuman", new MapCoordinates(0, 0, map.MapId));
+        });
+
+        await MobileDrydockTest.WaitForCranePower(pair, crane);
+        await server.WaitAssertion(() =>
+        {
+            Assert.That(drydock.TryStartBreak(console, em.GetComponent<WGDrydockConsoleComponent>(console), ship, actor), Is.True);
+            // The other berth has printed half.
+            em.GetComponent<WGHulkComponent>(ship).ChopPaid = expected / 2;
+        });
+
+        await DrydockTest.RunUntil(pair, 400, 30, () => !em.HasComponent<WGDrydockJobComponent>(console));
+        await server.WaitAssertion(() =>
+        {
+            Assert.That(em.Deleted(ship), Is.True, "The hull should be gone.");
+            Assert.That(ThalersOn(pair, yard, out _), Is.EqualTo(expected - expected / 2), "Two berths together paid for more than one ship.");
         });
 
         await pair.CleanReturnAsync();

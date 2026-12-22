@@ -1,6 +1,6 @@
 namespace Content.Server._WG.Drydock;
 
-/// <summary>What a hull that broke up, or a piece of it, may still claim of the whole ship's chop-shop pay.</summary>
+/// <summary>A ship's chop-shop account: what a hull or a piece of it may claim of the ship's pay, and what was paid already.</summary>
 [RegisterComponent]
 public sealed partial class WGChopShareComponent : Component
 {
@@ -15,4 +15,12 @@ public sealed partial class WGChopShareComponent : Component
     /// <summary>The hull this piece came from, which gets its share back if the piece is lost; null on the hull itself.</summary>
     [ViewVariables]
     public EntityUid? Hull;
+
+    /// <summary>Thalers chop shops have paid for this hull and its pieces, which a shipyard takes off what it pays for the ship.</summary>
+    [ViewVariables]
+    public int Paid;
+
+    /// <summary>What the owner paid a used lot for the ship, which is then the most it is worth to a chop shop.</summary>
+    [ViewVariables]
+    public int? LotPrice;
 }

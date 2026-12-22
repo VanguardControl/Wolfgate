@@ -28,15 +28,14 @@ public sealed partial class WGDrydockSystem
     /// <summary>
     /// What a ship is worth to a chop shop: its shipyard price, from its own record or its vessel station's, else what
     /// the grid's fittings appraise at. Loose cargo is left out, since it drifts off when the hull goes. A ship bought at
-    /// a bargain is worth that less its discount, as at a shipyard, so breaking it can't pay more than it cost.
+    /// a bargain is worth that less its discount, as at a shipyard, and one off a used lot no more than its price there, so
+    /// breaking it can't pay more than it cost.
     /// </summary>
     public int ChopValue(EntityUid ship)
     {
-        if (ListPrice(ship) is { } price)
-            return _shipServices.ResaleValue(ship, price);
-
-        var appraisal = (int) Math.Min(_pricing.AppraiseGrid(ship, uid => Transform(uid).ParentUid != ship || Transform(uid).Anchored), int.MaxValue);
-        return _shipServices.ResaleValue(ship, appraisal);
+        var value = ListPrice(ship)
+                    ?? (int) Math.Min(_pricing.AppraiseGrid(ship, uid => Transform(uid).ParentUid != ship || Transform(uid).Anchored), int.MaxValue);
+        return Math.Min(_shipServices.ResaleValue(ship, value), CompOrNull<WGChopShareComponent>(ship)?.LotPrice ?? int.MaxValue);
     }
 
     /// <summary>The vessel a ship was built as, from its own record or its vessel station's, or null.</summary>
@@ -104,12 +103,17 @@ public sealed partial class WGDrydockSystem
             ? job.CashTotal
             : (int) (job.CashTotal * Math.Min(1.0, job.CashWeightDone / job.CashWeight));
         var amount = due - job.CashPaid;
+        // Another berth may be breaking the same hull, and both print out of its one payout.
+        var hulk = CompOrNull<WGHulkComponent>(job.Ship);
+        if (hulk?.ChopTotal is { } total)
+            amount = Math.Min(amount, total - hulk.ChopPaid);
         if (amount <= 0)
             return;
 
         job.CashPaid += amount;
-        if (TryComp<WGHulkComponent>(job.Ship, out var hulk))
+        if (hulk != null)
             hulk.ChopPaid += amount;
+        NoteChopPaid(job.Ship, amount);
 
         var drop = DropSpot(console);
 
