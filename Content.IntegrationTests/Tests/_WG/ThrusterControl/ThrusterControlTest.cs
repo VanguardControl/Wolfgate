@@ -117,6 +117,52 @@ public sealed class ThrusterControlTest
         await pair.CleanReturnAsync();
     }
 
+    /// <summary>
+    /// A ship saved while engines had ports loads without its links to them, and taking its console apart logs no error,
+    /// whether or not the save kept an engine's link component.
+    /// </summary>
+    [Test]
+    public async Task AnOldSavesLinksToEnginesAreDropped()
+    {
+        await using var pair = await PoolManager.GetServerClient();
+        var server = pair.Server;
+        var em = server.EntMan;
+        var maps = server.System<SharedMapSystem>();
+        var map = await pair.CreateTestMap();
+        var file = new ResPath("/thruster control links test.yml");
+        var target = MapId.Nullspace;
+
+        await server.WaitAssertion(() =>
+        {
+            var loader = server.System<MapLoaderSystem>();
+            var console = em.SpawnAttachedTo("ComputerShuttle", map.GridCoords);
+            var links = em.GetComponent<DeviceLinkSourceComponent>(console).LinkedPorts;
+            foreach (var kept in new[] { false, true })
+            {
+                var engine = em.SpawnAttachedTo("Thruster", map.GridCoords);
+                if (kept)
+                    em.EnsureComponent<DeviceLinkSinkComponent>(engine);
+                links[engine] = new() { ("device-button-1", "Toggle") };
+            }
+
+            Assert.That(loader.TrySaveGrid(map.Grid.Owner, file), Is.True);
+            links.Clear();
+
+            maps.CreateMap(out target);
+            Assert.That(loader.TryLoadGrid(target, file, out var loaded), Is.True);
+            Assert.That(Engines(em, loaded!.Value.Owner), Has.Length.EqualTo(2));
+            var copy = FindShuttleConsole(em, loaded.Value.Owner);
+            Assert.That(em.GetComponent<DeviceLinkSourceComponent>(copy).LinkedPorts, Is.Empty, "The console kept a link to an engine.");
+
+            // The pair fails the test on any error logged here.
+            em.DeleteEntity(copy);
+        });
+        await server.WaitRunTicks(2);
+        await server.WaitPost(() => maps.DeleteMap(target));
+
+        await pair.CleanReturnAsync();
+    }
+
     /// <summary>A ship saved with an engine off loads with it off, and the engine asks for its real draw once switched on.</summary>
     [Test]
     public async Task AnEngineSavedOffLoadsOffAndDrawsItsRating()

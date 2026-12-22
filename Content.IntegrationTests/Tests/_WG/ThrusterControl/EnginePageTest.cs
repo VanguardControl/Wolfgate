@@ -107,7 +107,9 @@ public sealed class EnginePageTest
 
     private static void Layout(Control page, Vector2 size)
     {
-        page.InvalidateMeasure();
+        // Outside a UI frame nothing passes an opened list's change up to the page, so every control is measured again.
+        foreach (var control in WGCockpitLease.Descendants(page).ToArray())
+            control.InvalidateMeasure();
         page.Measure(size);
         page.Arrange(UIBox2.FromDimensions(Vector2.Zero, size));
     }
