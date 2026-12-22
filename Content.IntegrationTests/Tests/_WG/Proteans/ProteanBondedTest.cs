@@ -32,8 +32,8 @@ namespace Content.IntegrationTests.Tests._WG.Proteans;
 
 /// <summary>
 /// The bonded Protean: a stapled Protean in a harness that works as a plain modsuit for its wearer, eats, runs thin,
-/// collapses and is fed back, reacts aloud unless it is hushed or neglected, can be loosened and freed by a player
-/// Protean, pays for the shield it carries, and can't be reached by anything else.
+/// collapses and is fed back, reacts aloud unless it is hushed or neglected, can be freed by a player Protean,
+/// pays for the shield it carries, and can't be reached by anything else.
 /// </summary>
 [TestFixture]
 [TestOf(typeof(WGProteanBondedSystem))]
@@ -483,11 +483,11 @@ public sealed class ProteanBondedTest
     }
 
     /// <summary>
-    /// A player Protean beside one nobody wears loosens its staple over a minute, with the harness shaking meanwhile: its
-    /// mass spills, it collapses without that counting as neglect, and the staple can be pulled. Putting it on stops them.
+    /// A player Protean pulls the staple of one that hasn't collapsed over a minute, with the harness shaking meanwhile: its
+    /// mass spills, it collapses without that counting as neglect, and it is free. Putting the harness on stops them.
     /// </summary>
     [Test]
-    public async Task LoosenTest()
+    public async Task FreeAwakeTest()
     {
         await using var pair = await PoolManager.GetServerClient();
         var server = pair.Server;
@@ -498,7 +498,7 @@ public sealed class ProteanBondedTest
         EntityUid wearer = default, harness = default, bonded = default, protean = default;
         WGProteanBondedHarnessComponent comp = default;
 
-        Verb Find(EntityUid user, string key) => verbs.GetLocalVerbs(harness, user, typeof(Verb)).FirstOrDefault(v => v.Text == Loc.GetString(key));
+        Verb Find(EntityUid user) => verbs.GetLocalVerbs(harness, user, typeof(Verb)).FirstOrDefault(v => v.Text == Loc.GetString("wg-protean-bonded-free-verb"));
 
         await server.WaitPost(() =>
         {
@@ -511,12 +511,13 @@ public sealed class ProteanBondedTest
 
         await server.WaitAssertion(() =>
         {
-            Assert.That(comp.LoosenTime, Is.EqualTo(TimeSpan.FromSeconds(60)));
-            comp.LoosenTime = TimeSpan.FromSeconds(4);
-            Assert.That(entities.System<WGProteanBondedSystem>().CanLoosen((harness, comp), out _), Is.False, "not while someone wears it");
+            Assert.That(comp.FreeTime, Is.EqualTo(TimeSpan.FromSeconds(60)));
+            Assert.That(comp.CollapsedFreeTime, Is.EqualTo(TimeSpan.FromSeconds(6)));
+            comp.FreeTime = TimeSpan.FromSeconds(4);
+            Assert.That(entities.System<WGProteanBondedSystem>().CanFree((harness, comp), out _), Is.False, "not while someone wears it");
             Assert.That(inventory.TryUnequip(wearer, "back", silent: true, force: true));
-            Assert.That(Find(wearer, "wg-protean-bonded-loosen-verb"), Is.Null, "only a Protean can");
-            Find(protean, "wg-protean-bonded-loosen-verb").Act!.Invoke();
+            Assert.That(Find(wearer), Is.Null, "only a Protean can");
+            Find(protean).Act!.Invoke();
             Assert.That(entities.HasComponent<JitteringComponent>(harness), "the harness should show it");
             Assert.That(inventory.TryEquip(wearer, harness, "back", silent: true, force: true));
             Assert.That(entities.HasComponent<JitteringComponent>(harness), Is.False, "someone putting it on should stop them");
@@ -527,7 +528,7 @@ public sealed class ProteanBondedTest
         {
             Assert.That(entities.HasComponent<WGProteanDormantComponent>(bonded), Is.False);
             Assert.That(inventory.TryUnequip(wearer, "back", silent: true, force: true));
-            Find(protean, "wg-protean-bonded-loosen-verb").Act!.Invoke();
+            Find(protean).Act!.Invoke();
         });
         await pair.RunSeconds(6f);
 
@@ -539,8 +540,8 @@ public sealed class ProteanBondedTest
                 Assert.That(comp.NeglectCollapses, Is.Zero, "which is nobody's neglect");
                 Assert.That(entities.HasComponent<JitteringComponent>(harness), Is.False);
                 Assert.That(entities.EntityQuery<WGProteanSlurryComponent>().Sum(s => s.Mass), Is.GreaterThan(50f), "its mass should spill");
-                Assert.That(Find(protean, "wg-protean-bonded-loosen-verb"), Is.Null);
-                Assert.That(Find(protean, "wg-protean-bonded-free-verb"), Is.Not.Null, "and the staple should come out now");
+                Assert.That(entities.HasComponent<WGProteanBondedComponent>(bonded), Is.False, "the staple should be out");
+                Assert.That(entities.HasComponent<GhostRoleComponent>(bonded), "it should be a ghost role");
             });
         });
 
@@ -643,8 +644,8 @@ public sealed class ProteanBondedTest
     }
 
     /// <summary>
-    /// A player Protean frees a collapsed one nobody wears: it becomes a ghost role in its own seed, the harness is its
-    /// own, and the freed event goes out.
+    /// A player Protean frees a collapsed one nobody wears in six seconds: it becomes a ghost role in its own seed, the
+    /// harness is its own, and the freed event goes out.
     /// </summary>
     [Test]
     public async Task FreeTest()
@@ -677,8 +678,6 @@ public sealed class ProteanBondedTest
 
         await server.WaitAssertion(() =>
         {
-            Assert.That(verbs.GetLocalVerbs(harness, protean, typeof(Verb)).Any(v => v.Text == freeText), Is.False,
-                "an awake one can't be freed");
             nanomass.SetMass(bonded, 0f);
         });
         await pair.RunSeconds(3f);

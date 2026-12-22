@@ -1,6 +1,6 @@
 ## Species
 wg-protean-species-name = Protean
-wg-protean-species-summary = A swarm of machines around one solid seed. Fragile, hard to kill for good, and able to grow a working suit out of its own body.
+species-summary-wgprotean = Living viscous metal around a soulbound spark. Eats scrap and office chairs. Can be worn.
 wg-protean-speech-verb = hums
 wg-protean-examine-hurt-light = Their surface is pitted and slow to close.
 wg-protean-examine-hurt-medium = Parts of them are running like wax.
@@ -89,7 +89,7 @@ wg-protean-core-desc = The one solid part of a Protean. Everything else can be r
 ## Augments
 wg-protean-augments-tab = A Protean has no fixed parts to replace. Augments do not take.
 wg-protean-autosurgeon-refuse = The machine finds nothing to cut. { $target }'s body closes around the tools.
-wg-protean-surgery-refuse = There is nothing here to operate on. They're just... Goo.
+wg-protean-surgery-refuse = There is nothing here to operate on. The cut closes behind the blade.
 
 ## Harness and plates
 wg-protean-rig-name = protean harness
@@ -452,7 +452,7 @@ wg-protean-inside-hint-worn-protean = Write + before a message to talk to your h
 
 ## Bonded Proteans
 ent-WGBondedHarness = bonded harness
-    .desc = A modsuit control unit with a Protean stapled inside it.
+    .desc = An Ullman BX-1. One size fits most backs. The label reads: feed by hand, keep from heat, do not open the housing under any circumstances.
 ent-MobWGProteanBonded = Bonded Protean
     .desc = A Protean held in a harness by a staple in its seed.
 wg-protean-bonded-serial = unit { $serial }
@@ -460,7 +460,7 @@ wg-protean-bonded-examine-staple = A clamp is fixed over the seed housing. Insid
 wg-protean-bonded-examine-mass = The Protean inside holds { $percent }% of its mass.
 wg-protean-bonded-examine-thin = The Protean inside is running thin, at { $percent }% of its mass. The plates will not hold.
 wg-protean-bonded-examine-collapsed = The Protean inside has collapsed. Its seed has gathered { $percent }% of what it needs to rebuild. Whoever wears the harness can feed it.
-wg-protean-bonded-examine-protean = You can feel it in there, awake under the damper. It does not answer you.
+wg-protean-bonded-examine-protean = You can feel it in there, awake under the damper. It says nothing until you reach for it.
 wg-protean-bonded-examine-protean-free = It has collapsed, and the damper has little left to hold. You could work the staple loose.
 wg-protean-bonded-hungry = The harness feels sluggish. The Protean inside needs feeding.
 wg-protean-bonded-plates-drop = Your plates slide off. The Protean in your harness is too thin to hold them.
@@ -473,7 +473,6 @@ wg-protean-bonded-reach-self = You lay a hand over the seed housing. Something u
 wg-protean-bonded-reach-still = You lay a hand over the seed housing. Nothing in there moves.
 wg-protean-bonded-reach-wearer = You feel the Protean in your harness stir toward someone's hand.
 wg-protean-bonded-free-verb = Pull the staple
-wg-protean-bonded-free-start = { $user } reaches into the harness for the clamp over its seed, mass blending with the seed.
 wg-protean-bonded-free-self = You work the staple out of the seed. Something in it stirs.
 wg-protean-bonded-free-others = { $user } pulls a small clamp out of the harness. The seed inside begins to glow.
 wg-protean-bonded-role-name = Freed Protean
@@ -502,17 +501,15 @@ wg-protean-bonded-hush-verb = Quiet it
 wg-protean-bonded-unhush-verb = Let it speak
 wg-protean-bonded-hushed = You turn the damper up and it goes quiet. It will still let you know when it is hungry, thin or collapsing.
 wg-protean-bonded-unhushed = You turn the damper back down. The Protean in your harness can make itself heard again.
-wg-protean-bonded-loosen-verb = Loosen the staple
-wg-protean-bonded-loosen-self = You reach into the seed housing and start working the clamp loose. It will take about a minute.
+wg-protean-bonded-loosen-self = You reach into the seed housing and start working the clamp loose. It will take about { $seconds } seconds.
 wg-protean-bonded-loosen-others = { $user } reaches into the harness and starts working the clamp over its seed loose. It shakes and drips.
-wg-protean-bonded-loosen-done = The clamp gives, and the Protean inside runs out between your hands. You can pull the staple now.
 wg-protean-bonded-examine-loosening = [color=orange]Someone is working the clamp over its seed loose.[/color]
 
 ## Buying a bonded suit
 wg-bonded-suit-tab = Bonded suit
 wg-bonded-suit-title = Bonded harness
-wg-bonded-suit-intro = A bonded harness is a modsuit that contains a stapled protean's seed. This is what maintains your modsuit. You pay for it once here, and bring it in from your job's back-slot in loadout. You must feed it material through the harness while you wear it, or it will starve. Taking it or a plate off here pays back { $percent }% of its price.
-wg-bonded-suit-protean = Proteans grow their own harness, you can't keep one of your own kind.
+wg-bonded-suit-intro = The Ullman BX-1 is a full modsuit with one moving part. Pay once here, then pick it in your job's back loadout. The unit inside keeps the suit running for as long as you feed it, so use metal on the harness while you wear it. Returns pay { $percent }%. Ullman Industries is not responsible for anything the unit says or does on its own.
+wg-bonded-suit-protean = You grow your own. You know what is in these.
 wg-bonded-suit-harness = Bonded harness
 wg-bonded-suit-harness-desc = The harness, its Standard plate and the Protean stapled into it.
 wg-bonded-suit-owned = Owned
