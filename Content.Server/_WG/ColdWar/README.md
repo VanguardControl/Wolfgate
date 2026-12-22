@@ -12,6 +12,11 @@ The Escalation preset (`WGEscalation`) runs the same cold war for three hours, b
 30 minutes in, with warnings at 10 minutes and 1 minute out. The level goes HOT and the declarators refuse to offer
 a ceasefire for the rest of the round. Only an admin can set it back.
 
+While the level is COLD, no fire can bring down the shields of the Halcyon and the Helios (`WGPeaceShield` on their
+grids): the generator is never worn past half its capacity. A generator that loses power still drops its field. Admins
+switch this for the round with `wgpeaceshields auto|hold|release`. The Hyperwar versions of both bases don't have it.
+`WGPeaceShieldSystem` decides, `ShipShieldsSystem.PeaceShield.cs` applies it and `PeaceShieldTest` covers it.
+
 Entry points: `ManualPortstrikeRuleSystem.WgUseDeclarator`, a partial hooked into Monolith's declarator handler, and
 `WGColdWarComponent` on the `ManualPortstrikeTsfPdv` rule for the cooldown and announcement timings, and
 `WGEscalationRuleSystem` for the timed break. Encounters reads
