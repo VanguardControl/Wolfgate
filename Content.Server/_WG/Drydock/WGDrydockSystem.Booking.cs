@@ -251,17 +251,19 @@ public sealed partial class WGDrydockSystem
     /// Builds the booking window state for a caller's ship, with its booking and any running job, priced for the one
     /// who called.
     /// </summary>
-    private WGDrydockConsoleState BuildOperatorState(EntityUid op, EntityUid? ship, EntityUid? actor)
+    public WGDrydockConsoleState BuildOperatorState(EntityUid op, EntityUid? ship, EntityUid? actor)
     {
         var eval = Evaluate(ship, GetBerths(op));
 
         // Prefer the berth working on or booked for the ship over the one a booking would take. It shows even when
-        // locked, which leaves it out of the berths to book, so the booking can still be seen and cancelled.
+        // locked, which leaves it out of the berths to book, so the booking can still be seen and cancelled. A booking at
+        // another yard doesn't show: ordering here moves it to this yard, at this yard's price.
         EntityUid console;
         WGDrydockConsoleComponent comp;
         WGDrydockJobComponent? job = null;
         if (ship is { } caller &&
-            (TryFindJob(caller, out var shown) || TryFindBooking(caller, out shown)) &&
+            (TryFindJob(caller, out var shown) ||
+             TryFindBooking(caller, out shown) && Transform(shown).GridUid == Transform(op).GridUid) &&
             TryComp<WGDrydockConsoleComponent>(shown, out var shownComp))
         {
             console = shown;
@@ -281,6 +283,8 @@ public sealed partial class WGDrydockSystem
         var state = BuildState(console, ship, comp, job);
         state.Booking = true;
         state.Notice = eval.Notice;
+        if (job != null && state.BerthLabel != null)
+            state.BerthLabel = BerthLabelFrom(op, console, comp);
         if (actor is { } viewer)
             state.Quote = QuoteFor(console, viewer, state);
 
