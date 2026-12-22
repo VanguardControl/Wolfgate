@@ -92,6 +92,10 @@ A jump's mass-scaled startup, travel and cooldown times use the mass of every gr
 (`ShuttleSystem.GetFtlGroupMass`), so a light drive pod docked to a heavy ship can't jump it on the pod's own mass.
 `FtlGroupMassTest` covers it.
 
+A powered helm within range stops a jump, since that is mostly a chase. Ships docked at a station
+(`ShuttleConsoleSystem.WgParkedAtStation`) don't count, straight on or through another docked ship.
+`WGFtlParkedShipTest` covers it.
+
 A shortband call from a player aboard a player ship whose IFF shows reads `[Ship Name] Speaker` (#521). One marked hook
 in `RadioSystem` calls `RadioSystem.ShipName.cs`, which leaves out NPCs and anyone on a station, a POI or a ship running
 dark.
