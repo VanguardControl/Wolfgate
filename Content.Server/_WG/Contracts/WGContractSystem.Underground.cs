@@ -10,6 +10,7 @@ using Content.Shared._WG.TradeGoods;
 using Content.Shared.Database;
 using Content.Shared.GameTicking;
 using Content.Shared.Interaction;
+using Content.Shared.Roles;
 using Content.Shared.Roles.Jobs;
 using Robust.Shared.Utility;
 using Robust.Shared.Prototypes;
@@ -65,14 +66,17 @@ public sealed partial class WGContractSystem
         }
     }
 
-    /// <summary>A Vagrant keeps their contacts for this round after visiting or delivering the introduction.</summary>
+    /// <summary>A Vagrant or Mercenary keeps their contacts for this round after visiting or delivering the introduction.</summary>
     public bool KnowsHollow(EntityUid mob) =>
         HolderOf(mob) is { } holder && _contacts.Contains(holder) && IsIndependent(mob);
+
+    /// <summary>Jobs with no employer: Vagrant and Mercenary. Only their holders may work with the Underground.</summary>
+    private static readonly HashSet<ProtoId<JobPrototype>> IndependentJobs = new() { SharedGameTicker.FallbackOverflowJob, "Mercenary" };
 
     /// <summary>The original job on the mind decides eligibility, even with a different ID or a custom title.</summary>
     public bool IsIndependent(EntityUid mob) =>
         _mind.TryGetMind(mob, out var mind, out _) && _jobs.MindTryGetJobId(mind, out var job)
-        && job == SharedGameTicker.FallbackOverflowJob;
+        && job is { } held && IndependentJobs.Contains(held);
 
     private bool PrivateJob(WGContract contract) => _proto.Index(contract.Prototype).Contractor == Fixer;
 

@@ -8,14 +8,14 @@ wg-hollow-last-order-desc = Mara runs the bar at the Filthy Grail in the Outer C
 wg-hollow-bar = the Filthy Grail
 wg-hollow-intro = Last Orders
 wg-hollow-intro-brief = Could you bring my menus over to the Filthy Grail? I paid the printer at Central a week ago. Once you leave with the parcel, check your PDA for coordinates.
-wg-hollow-vagrants = Only Vagrants can take this work.
+wg-hollow-vagrants = Only Vagrants and Mercenaries can take this work.
 wg-hollow-in-person = Sign in person at Rook's ledger in the Filthy Grail.
 wg-hollow-busy = You already have a job with Rook.
 wg-hollow-crew-terms = { $count ->
     [1] You'd be on this job alone.
    *[other] Signing puts your whole crew on this job: { $names }. Everyone gets a share of the pay, the standing and the heat.
 } Anyone who joins the crew later isn't part of it.
-wg-hollow-crew-left-out = Not included: { $names }. Rook only takes Vagrants who are connected and have no other job with him.
+wg-hollow-crew-left-out = Not included: { $names }. Rook only takes Vagrants and Mercenaries who are connected and have no other job with him.
 wg-hollow-crew-signed = { $lead } signed "{ $title }" with Rook for the whole crew. When it's done you get a share of the pay, standing with Rook and about { $heat } heat. If you want no part of it, leave the crew before you help with the job.
 wg-hollow-crew-dropped = You left the crew, so you're off "{ $title }". You get no pay, standing or heat from it.
 wg-hollow-risk-low = Low heat for everyone in your crew.

@@ -5,7 +5,7 @@ Central's plaza; any character, Vagrants included, takes one there, pays its dep
 deadline. Faction boards on the Halcyon (TSF), Camelot (USSP and the Viper Group), Helios (PDV), the Stellar
 Blessing (TSF civilians), the ASF Lantern Post and MMC Hokkaido post work for their own members, paid in faction
 credits on top.
-Vagrants sign private work in person at the [Filthy Grail](../Underground/README.md). One signature covers the crew, who share pay,
+Vagrants and Mercenaries sign private work in person at the [Filthy Grail](../Underground/README.md). One signature covers the crew, who share pay,
 standing, heat and PDA tracking. Rook uses the shared standing table and NPC bounty encounters. Each player has one private slot.
 The Bench keeps the existing `WGContractorCaelMarshals` standing. Responses use public crew slots and share
 targets with private jobs. Only one side can collect. `WGContractSystem.Dispatch` gives Judges and the Overseer

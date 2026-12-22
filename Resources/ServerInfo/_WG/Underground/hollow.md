@@ -6,7 +6,7 @@
 
   ## Getting There
 
-  The Grail has no radar label. As a Vagrant, ask Reeva at Central's salvage stall for directions or take Mara's delivery job, Last Orders, from the public board. Pick up the parcel at Central. Once you leave, the Contracts app will show you where to take it.
+  The Grail has no radar label. As a Vagrant or Mercenary, ask Reeva at Central's salvage stall for directions or take Mara's delivery job, Last Orders, from the public board. Pick up the parcel at Central. Once you leave, the Contracts app will show you where to take it.
 
   ## Working for Rook
 
@@ -15,9 +15,9 @@
     <GuideEntityEmbed Entity="Telecrystal"/>
   </Box>
 
-  Find the bar by the southern docks. Ellis Rook's office is across the hall, up the steps. Only Vagrants can sign his ledger. You can take one job at a time and track it on your PDA.
+  Find the bar by the southern docks. Ellis Rook's office is across the hall, up the steps. Only Vagrants and Mercenaries can sign his ledger. You can take one job at a time and track it on your PDA.
 
-  One signature takes a job for the whole crew. Every connected Vagrant in your crew from Crew Setup goes on it, wherever they are, and nobody else has to come to the ledger. Before you sign, the ledger names who will be on the job, what each of you is paid and how much heat each of you takes. When it's done, all of them split the cash and gain standing with Rook, and all of them take the heat. Only the signer needs the standing for the job's tier. The signer gets the deposit back on completion, along with the telecrystals and any extra gear. If they abandon the job, they lose the deposit and some standing.
+  One signature takes a job for the whole crew. Every connected Vagrant and Mercenary in your crew from Crew Setup goes on it, wherever they are, and nobody else has to come to the ledger. Before you sign, the ledger names who will be on the job, what each of you is paid and how much heat each of you takes. When it's done, all of them split the cash and gain standing with Rook, and all of them take the heat. Only the signer needs the standing for the job's tier. The signer gets the deposit back on completion, along with the telecrystals and any extra gear. If they abandon the job, they lose the deposit and some standing.
 
   Your crewmates get a message when you sign. One who wants no part of it can leave the crew before helping with the job, and gets no pay, standing or heat. Once they have helped, by carrying the goods, firing on the target or selling a crate, they stay on it even if they leave. Someone who joins the crew after you sign isn't on that job. Neither is a crewmate with another employer, or one already on a job for Rook. If the job is abandoned or fails after a crime, only the signer and the crewmates who helped take the heat.
 
@@ -31,7 +31,7 @@
 
   At 250 standing, ask Rook for a private offer. He can hold a job for you for 15 minutes, once every half hour. At 750 standing he'll sell you a travelling case for 12 TC.
 
-  The night window carries the usual uplink stock at standard prices. Anyone can buy items under 15 TC, including the Codespeak translator implant for 10 TC. Vagrants unlock more stock at 250 standing (15-24 TC), 750 (25-39 TC), 1750 (40-69 TC) and 3500 (70 TC and up). Stock priced at 25 TC and up rotates every 30 minutes. Anyone can spend the balance you leave behind.
+  The night window carries the usual uplink stock at standard prices. Anyone can buy items under 15 TC, including the Codespeak translator implant for 10 TC. Vagrants and Mercenaries unlock more stock at 250 standing (15-24 TC), 750 (25-39 TC), 1750 (40-69 TC) and 3500 (70 TC and up). Stock priced at 25 TC and up rotates every 30 minutes. Anyone can spend the balance you leave behind.
 
   Find the shipyard beside the civilian console. Bring your ID and pay in credits. The Excelsior requires 250 standing, the Bluefin 750, the Mudskipper 1750 and the Lurker 3500. These ships use normal crew access once purchased.
 
@@ -62,7 +62,7 @@
 
   ## Blackwire
 
-  Trusted Vagrants can buy a single-use skimmer from Rook for 5 TC. Hold it in your active hand and another crew's PDA in the other, with its issued ID inside. Activate the reader and stay still for 30 seconds.
+  Trusted Vagrants and Mercenaries can buy a single-use skimmer from Rook for 5 TC. Hold it in your active hand and another crew's PDA in the other, with its issued ID inside. Activate the reader and stay still for 30 seconds.
 
   You can also use the skimmer directly on a fully cuffed person, even without a PDA. They get an immediate warning. Stay still and within reach for 10 seconds. Damage to you or the victim getting free interrupts the scan. Once it finishes, Judges and the Overseer get the approximate location. You can move away, but keep the skimmer in your active hand for 30 more seconds to process the scan.
 

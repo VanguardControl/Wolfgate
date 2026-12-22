@@ -62,9 +62,12 @@ public sealed class HollowCrewTest
             // None of the others are at the ledger.
             var idle = Player(guests[0].UserId, "Idler", central, vagrant);
             var leaver = Player(guests[1].UserId, "Leaver", central, vagrant);
-            var worker = Player(guests[2].UserId, "Worker", central, vagrant);
+            // Report 2469: a Mercenary has no employer either.
+            var worker = Player(guests[2].UserId, "Worker", central, "Mercenary");
             var officer = Player(guests[3].UserId, "Officer", central, "SecurityGuard");
             var late = Player(guests[4].UserId, "Latecomer", central, vagrant);
+            Assert.That(contracts.IsIndependent(worker.Mob), Is.True);
+            Assert.That(contracts.IsIndependent(officer.Mob), Is.False);
 
             var lobbies = HollowTest.SeedCrew(em.System<WGRoundSetupSystem>(), (lead.Who.User, lead.Mob), (idle.Who.User, idle.Mob),
                 (leaver.Who.User, leaver.Mob), (worker.Who.User, worker.Mob), (officer.Who.User, officer.Mob));

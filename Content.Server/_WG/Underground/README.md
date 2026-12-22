@@ -1,8 +1,8 @@
 # Underground
 
-The Filthy Grail is a hidden cantina in the Outer Cloud. Vagrants can visit the bar, find work through the Fixer and spend telecrystals at the market. The station keeps its neutral Reaver flag. Visiting does not enlist a character or put a bounty on them.
+The Filthy Grail is a hidden cantina in the Outer Cloud. Vagrants and Mercenaries (`IsIndependent`) can visit the bar, find work through the Fixer and spend telecrystals at the market. The station keeps its neutral Reaver flag. Visiting does not enlist a character or put a bounty on them.
 
-Ask Reeva at Central's salvage stall for directions or take Mara Vale's delivery job, Last Orders, from the public board. Mara sells drinks and reports live shortages, inbound freight and the current drop. Ellis Rook offers work beside the ledger and sells a travelling case for 12 TC at 750 standing. The ledger, the traders and the introductory delivery give Vagrants market access for this round.
+Ask Reeva at Central's salvage stall for directions or take Mara Vale's delivery job, Last Orders, from the public board. Mara sells drinks and reports live shortages, inbound freight and the current drop. Ellis Rook offers work beside the ledger and sells a travelling case for 12 TC at 750 standing. The ledger, the traders and the introductory delivery give both jobs market access for this round.
 
 ## Last Orders and access
 
@@ -12,13 +12,13 @@ The shipyard requires Rook standing for the Excelsior (250), Bluefin (750), Muds
 
 ## Blackwire
 
-Rook sells a skimmer for 5 TC at Trusted standing. A Vagrant activates it with another crew's issued PDA in the other hand. That read takes 30 seconds. Alternatively, using the skimmer on a fully cuffed player warns them immediately. A successful 10-second scan alerts on-duty Judges and the Overseer to the approximate location. The reader can move during the next 30 seconds of processing but must keep the skimmer in the active hand.
+Rook sells a skimmer for 5 TC at Trusted standing. A Vagrant or Mercenary activates it with another crew's issued PDA in the other hand. That read takes 30 seconds. Alternatively, using the skimmer on a fully cuffed player warns them immediately. A successful 10-second scan alerts on-duty Judges and the Overseer to the approximate location. The reader can move during the next 30 seconds of processing but must keep the skimmer in the active hand.
 
 Both methods recheck the account before consuming the reader, raising Customs heat and creating a transferable token. The bank alerts the owner directly. A powered ATM's context menu starts a five-minute reversal.
 
 WGContractSystem.Blackwire reserves 20% of available checking and account-wide savings combined above a single protected 100,000, capped at 2,000,000. It draws from checking above 100,000 before using savings. Both holds are fixed at extraction. V.NET commits both debits and the recipient credit together with one fee. One successful read per victim account per shift is allowed even if the hold is later released.
 
-WGContractSystem.BlackwireSettlement posts a Bench response with 15% base pay. Judges and the responder get a position rounded to 100 metres every 45 seconds, every 30 at 250,000 and every 15 at the 2,000,000 cap. The original crews cannot claim it. Hand delivery to Central, token loss, expiry at 15 minutes or reversal releases the hold. After two minutes another Vagrant can spend 15 seconds presenting the token to Rook or the assigned chute. The shared V.NET transfer commits both balances and the 15% fee together. Server logs identify the original reader and final recipient.
+WGContractSystem.BlackwireSettlement posts a Bench response with 15% base pay. Judges and the responder get a position rounded to 100 metres every 45 seconds, every 30 at 250,000 and every 15 at the 2,000,000 cap. The original crews cannot claim it. Hand delivery to Central, token loss, expiry at 15 minutes or reversal releases the hold. After two minutes another Vagrant or Mercenary can spend 15 seconds presenting the token to Rook or the assigned chute. The shared V.NET transfer commits both balances and the 15% fee together. Server logs identify the original reader and final recipient.
 
 ## Alternate drops
 

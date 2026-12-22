@@ -1,5 +1,5 @@
 ent-WGContractBoardHollow = Rook's ledger
-    .desc = Vagrants sign here for work. One signature takes the job for the whole crew.
+    .desc = Vagrants and Mercenaries sign here for work. One signature takes the job for the whole crew.
 ent-WGHollowVendor = night window
     .desc = Takes telecrystals. Stock costing 25 TC or more rotates every 30 minutes. Anyone can spend the balance you leave behind.
 ent-WGHollowCase = Rook's travelling case
@@ -33,7 +33,7 @@ wg-hollow-order-cost = Hold a stack of at least 12 telecrystals in your active h
 frontier-lobby-underground-subtext = A dirty little bar in the Outer Cloud.
 frontier-lobby-underground-description = The Filthy Grail has no radar label. Ask for directions at Central's salvage stall.
 department-Underground = The Filthy Grail
-department-Underground-description = A backroom bar where Vagrants can pick up work.
+department-Underground-description = A backroom bar where Vagrants and Mercenaries can pick up work.
 wg-hollow-trade-prompt = Any news from the haulers?
 wg-hollow-trade-reply = Give me a second. I keep the shipping channel on back here.
 wg-hollow-inbound = Mara points to the arrivals board. "{ $ship } is taking { $goods } to { $station }."

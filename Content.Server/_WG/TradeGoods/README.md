@@ -14,9 +14,9 @@ for the holder alone: traders who won't deal with them and what the war pays the
 helm's business (CargoLoad). Every PDA gets the app: `WGMarketCartridgeSystem` appends it to each PDA's preinstalled
 programs at startup, since most PDA prototypes replace the base list. Only open copies refresh, every 5 s. Hitting a
 trade crate with the app open names the station paying most for that crate now (`BestSale`), skipping chutes that
-would refuse it; hidden markets are named only to underground companies and Vagrants with a contact. Its Prices
+would refuse it; hidden markets are named only to underground companies and to Vagrants and Mercenaries with a contact. Its Prices
 tab groups stations by faction (`marketFactions`, matched by chute). Hidden markets (`hiddenChutes`: PDV Helios and the
-Underground fence) go to a separate Underground tab, and members of `undergroundCompanies` and Vagrants introduced at the Filthy Grail
+Underground fence) go to a separate Underground tab, and members of `undergroundCompanies` and Vagrants and Mercenaries introduced at the Filthy Grail
 are sent them, along with alerts naming them, as is anyone holding a
 `WGUndergroundLookComponent` that hasn't run out (a contractor's favour grants one through `GrantUndergroundLook`). UI state reaches every client near a PDA, so for those holders the networked state is a public stand-in and the
 full state goes to the viewers alone (`WGMarketPrivateStateEvent`, kept by the client `WGMarketSystem`). The Sector Exchange speaks on the cargo channel (`Supply`), heard on a headset with the cargo key; lines
