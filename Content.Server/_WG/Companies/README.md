@@ -21,8 +21,9 @@ carries `WGCompanyShipComponent`, which the IFF label shows as `[TAG] Name`.
 Creating a company needs 25 hours played in total (`wg.companies.create_hours`) and takes a 100,000 fee from the
 founder's bank (`wg.companies.create_fee`), refunded if creation fails. The fee leaves the economy.
 
-A player has one character per company: invitations, applications and open access refuse a character whose player
-already has another in it, and the fleet licence minimum counts players, not characters.
+A player has up to 3 characters in a company (`WGCompanyPolicy.MaximumCharactersPerPlayer`), each a member with its own
+rank, wage and withdraw cap: invitations, applications and open access refuse a fourth. The fleet licence minimum counts
+players, not characters.
 
 Clicking a company in the list opens its profile: owner, worth, ranks and members with their rank icons. An owner can
 make the member list private in Settings, so only members see it; the company still lists and takes applications.
@@ -35,7 +36,7 @@ Join as <rank> in the Companies list without applying.
 Each rank (and the owner's) can have a loadout of up to twenty entries from the loadouts any ship crew job can pick in the
 character loadout. At every spawn as that character, the company pays for each entry while its account covers it (once
 per member per round, so respawning can't farm it), then the member's bank, and anything neither can pay for is skipped. The items go into the bag, or the hands if it's full.
-Custom rank icons also replace the job icon on HUDs, the examine card, the ghost orbit menu, the crew manifest, crew
+Custom rank icons are drawn beside the job icon on HUDs, and replace it on the examine card, the ghost orbit menu, the crew manifest, crew
 monitoring and criminal records: the ID carries the rank, and the station record and suit sensor status copy it.
 Job icon presets in the rank icon editor are read by the client (`WGIconPixelReader`), which draws the icon once into a
 small render target. Reading single pixels off the loaded texture copies its whole atlas for each one and ran clients
@@ -56,7 +57,7 @@ highlights a company). Members also get Overview, Members, Ranks, Ledger and Set
 (pencil, fill, colour pick, palette and the character creator's colour picker, PNG import averaged down to fit) for
 ranks with Design, and the Ranks tab the same editor at 8x8 for each rank's job icon. A member's ID carries their rank
 (`WGCompanyRankIconComponent`; the owner shows the top rank's), every spawned body gets `WGCompanyRankHudComponent`,
-and the client's `WGCompanyRankHudSystem` swaps the HUD job icon for the rank icon, drawn from an in-memory content
+and the client's `WGCompanyRankHudSystem` draws the rank icon beside the HUD job icon, from an in-memory content
 root (`WGCompanyIconResources`). Icons are raw RGBA on the rank row and pushed to every client when they change; logos are raw RGBA in the company row, sent to clients by version on request (`companyart` wipes or
 locks them). Overview links to Crew Setup to find or start company crews, and Crew Setup offers the company when
 creating a crew and on the crew's front page.
@@ -74,7 +75,7 @@ hangar ships ready to launch, and joining as their rank. It shows on the lobby m
 window and the Companies tab. A player whose selected character isn't in a company but who has one that is gets a button
 to switch to it.
 
-**Hangar.** The owner buys fleet licences (up to 3) for civilian designs any character may fly, or for the company-only
+**Hangar.** The owner, or a rank with Manage hangar (off by default), buys fleet licences (up to 3) for civilian designs any character may fly, or for the company-only
 Mercenary and Mieyo designs, at 35x the shipyard
 price and at least 2,000,000, from the account; selling one refunds nothing. A member with Launch presses Launch on the
 Hangar tab: that creates a Crew Setup ship crew for the design, flying under the company, with the design fixed and no
@@ -100,6 +101,10 @@ shows only the faction, so faction fleets read as one colour.
 Join as <rank> on their own company's crews: it takes no opening, gives the rank's base job and puts the rank title on
 their ID (live members just join). Requests made this way show as "their company rank" on the host's card.
 
+**Hiding your rank.** "Show my company rank as my title" on the Overview tab (`wg.companies.show_rank_title`, a client setting
+the server reads, so it covers all of a player's characters) keeps the job's title, or the player's own, on the ID, manifest
+and arrival line from the next spawn, in and out of crews. The company and rank stay on the ID's company line.
+
 **Owner rank.** The owner has a rank of their own (title, base job and job icon, stored on the company row; its id is
 the company id negated), set at the top of the Ranks tab. It defaults to "Owner" and Contractor and grants every
 permission whatever it's called.
@@ -108,7 +113,7 @@ permission whatever it's called.
 licences), and each entry's headline gives both. Tags are unique in any case. A member's examine card (IDENTITY or
 PERSONAL RECORD) gets a COMPANY row from their ID with the logo, rank icon, company and rank.
 
-**Fleet licences need 3 members** before a company can buy or launch one, so a one-person company can't farm them.
+**Fleet licences need 3 players** before a company can buy or launch one, so a one-person company can't farm them.
 
 The character creator's Company tab shows the character's company, logo and rank icon, then every company on the
 server.
@@ -154,6 +159,7 @@ tables via `ServerDbBase.Companies`); it reloads at each round restart once pend
 
 ### Shared
 
+- [`Content.Shared/_WG/Companies/StatusIconData.Companies.cs`](../../../Content.Shared/_WG/Companies/StatusIconData.Companies.cs)
 - [`Content.Shared/_WG/Companies/WGCompanyCVars.cs`](../../../Content.Shared/_WG/Companies/WGCompanyCVars.cs)
 - [`Content.Shared/_WG/Companies/WGCompanyIdComponent.cs`](../../../Content.Shared/_WG/Companies/WGCompanyIdComponent.cs)
 - [`Content.Shared/_WG/Companies/WGCompanyLoadouts.cs`](../../../Content.Shared/_WG/Companies/WGCompanyLoadouts.cs)
@@ -218,6 +224,7 @@ tables via `ServerDbBase.Companies`); it reloads at each round restart once pend
 - [`Content.Client/Lobby/UI/HumanoidProfileEditor.xaml.cs`](../../../Content.Client/Lobby/UI/HumanoidProfileEditor.xaml.cs)
 - [`Content.Client/Medical/CrewMonitoring/CrewMonitoringWindow.xaml.cs`](../../../Content.Client/Medical/CrewMonitoring/CrewMonitoringWindow.xaml.cs): rank icon
 - [`Content.Client/RoundEnd/RoundEndSummaryWindow.cs`](../../../Content.Client/RoundEnd/RoundEndSummaryWindow.cs): one bad tag in this text threw and lost the whole window
+- [`Content.Client/StatusIcon/StatusIconOverlay.cs`](../../../Content.Client/StatusIcon/StatusIconOverlay.cs): a company rank icon sits beside the job icon
 - [`Content.IntegrationTests/PoolManager.Cvars.cs`](../../../Content.IntegrationTests/PoolManager.Cvars.cs)
   - test players have no playtime
   - tests check balances without the creation fee
