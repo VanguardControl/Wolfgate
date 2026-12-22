@@ -336,7 +336,7 @@ public sealed partial class WGDrydockSystem
         return kind switch
         {
             WGDrydockWorkKind.Tile or WGDrydockWorkKind.Break => comp.HullWorkSound,
-            WGDrydockWorkKind.Entity => comp.PartWorkSound,
+            WGDrydockWorkKind.Entity or WGDrydockWorkKind.Return => comp.PartWorkSound,
             WGDrydockWorkKind.Heal => comp.DamageWorkSound,
             _ => comp.RefitWorkSound,
         };

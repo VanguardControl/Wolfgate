@@ -13,10 +13,12 @@ public enum WGDrydockWorkKind : byte
     Heal,
     Upgrade,
     Break,
+    Return,
 }
 
 /// <summary>
-/// One unit of drydock work: a hull tile, a missing entity, a heal, a refit tier, or a hull tile to break.
+/// One unit of drydock work: a hull tile, a missing entity, a heal, a refit tier, a hull tile to break, or a loose
+/// machine to put back.
 /// </summary>
 public sealed class WGDrydockWorkItem
 {
@@ -29,7 +31,7 @@ public sealed class WGDrydockWorkItem
     /// <summary>Stored tile type to restore.</summary>
     public int TileType;
 
-    /// <summary>Repair snapshot chunk of a rebuild's entity spec.</summary>
+    /// <summary>Repair snapshot chunk of a rebuild's or return's entity spec.</summary>
     public Vector2i ChunkPos;
 
     /// <summary>Key of the entity spec in its chunk.</summary>

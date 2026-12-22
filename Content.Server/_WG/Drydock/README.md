@@ -44,7 +44,9 @@ sell work on the ship in their berth directly, and their berth lights button sho
 `BerthLightsTime` seconds.
 
 A job restores missing hull tiles and entities and heals damage, from the ship's repair snapshot
-(`ShipRepairDataComponent`). Cranes take the nearest item and skip any they can't reach within 10 s, refunding it. At
+(`ShipRepairDataComponent`). A machine of the ship's own lying unbolted on its floor is moved back to its place with all
+it holds and bolted down, for the labor alone (`WGDrydockSystem.Loose.cs`); one being pulled, carried or in a container is
+left, and one gone since the quote isn't rebuilt by that item. Cranes take the nearest item and skip any they can't reach within 10 s, refunding it. At
 full power a repair takes at most 6 minutes (`maxDuration`) and a refit 2 (`maxRefitDuration`), crane deploy and
 travel included; longer work is sped up to fit, and lost power adds the time it costs. When a job ends, the console
 announces it at the console and to a payer elsewhere; it can also use a radio channel (`noticeChannel`), which no

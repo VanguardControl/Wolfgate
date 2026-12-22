@@ -391,13 +391,19 @@ public sealed partial class WGDrydockSystem : EntitySystem
         return false;
     }
 
-    /// <summary>Adds a rebuild item for each snapshot entity the ship is missing. Free work leaves a gun lying loose aboard alone, as a player may have unbolted it.</summary>
+    /// <summary>
+    /// Adds a rebuild item for each snapshot entity the ship is missing and a return item for each machine loose aboard it.
+    /// Free work leaves a gun or machine lying loose aboard alone, as a player may have unbolted it.
+    /// </summary>
     private void AddMissingEntities(EntityUid ship, ShipRepairDataComponent data, WGDrydockConsoleComponent? comp, List<WGDrydockWorkItem> items)
     {
         foreach (var (chunkPos, chunk) in data.Chunks)
         {
             foreach (var (specId, spec) in chunk.Entities)
             {
+                if (comp != null && AddReturn(ship, data, comp, chunkPos, specId, spec, items))
+                    continue;
+
                 if (!IsMissing(ship, spec) || IsSpotTaken(ship, data, spec))
                     continue;
 
@@ -490,6 +496,9 @@ public sealed partial class WGDrydockSystem : EntitySystem
                 break;
             case WGDrydockWorkKind.Heal:
                 ApplyHeal(item);
+                break;
+            case WGDrydockWorkKind.Return:
+                ApplyReturn(ship, item);
                 break;
             case WGDrydockWorkKind.Upgrade:
                 ApplyUpgrade(item);
@@ -811,6 +820,7 @@ public sealed partial class WGDrydockSystem : EntitySystem
                     state.MissingTiles++;
                     break;
                 case WGDrydockWorkKind.Entity:
+                case WGDrydockWorkKind.Return:
                     state.MissingParts++;
                     break;
                 case WGDrydockWorkKind.Heal:
@@ -831,7 +841,7 @@ public sealed partial class WGDrydockSystem : EntitySystem
             var kind = item.Kind switch
             {
                 WGDrydockWorkKind.Tile or WGDrydockWorkKind.Break => WGDrydockMarkKind.Tile,
-                WGDrydockWorkKind.Entity => WGDrydockMarkKind.Part,
+                WGDrydockWorkKind.Entity or WGDrydockWorkKind.Return => WGDrydockMarkKind.Part,
                 WGDrydockWorkKind.Heal => WGDrydockMarkKind.Damage,
                 _ => WGDrydockMarkKind.Refit,
             };
@@ -1164,7 +1174,7 @@ public sealed partial class WGDrydockSystem : EntitySystem
             item.WorkTime = item.Kind switch
             {
                 WGDrydockWorkKind.Tile => comp.TileWorkTime,
-                WGDrydockWorkKind.Entity => comp.EntityWorkTime,
+                WGDrydockWorkKind.Entity or WGDrydockWorkKind.Return => comp.EntityWorkTime,
                 WGDrydockWorkKind.Heal => comp.HealWorkTime,
                 WGDrydockWorkKind.Break => item.WorkTime,
                 _ => comp.UpgradeWorkTime,
