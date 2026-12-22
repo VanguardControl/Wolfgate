@@ -20,7 +20,6 @@
   # A flat grey-white where a player's accent would be.
   - type: WGProtean
     accent: "#a9aeb4"
-  - type: Consent
   - type: WGProteanBonded
     emotes:
       Worn: [ Squish ]
