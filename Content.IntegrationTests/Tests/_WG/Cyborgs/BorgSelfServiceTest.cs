@@ -5,6 +5,7 @@ using Content.Server._WG.Cyborgs;
 using Content.Server.Silicons.Borgs;
 using Content.Server.Stack;
 using Content.Shared._Common.Consent;
+using Content.Shared._Goobstation.CCVars;
 using Content.Shared._NF.Interaction.Components;
 using Content.Shared._NF.Interaction.Systems;
 using Content.Shared._NF.Silicons.Borgs;
@@ -254,7 +255,10 @@ public sealed partial class BorgSelfServiceTest
         await pair.CleanReturnAsync();
     }
 
-    /// <summary>A cyborg can't fire the mech gun it carries. A person still can, and so can a cyborg from inside the mech.</summary>
+    /// <summary>
+    /// With mech guns allowed outside mechs, a cyborg still can't fire the one it carries. A person can, and so can a cyborg
+    /// from inside the mech.
+    /// </summary>
     [Test]
     public async Task CarriedMechGunDoesNotFireTest()
     {
@@ -271,6 +275,10 @@ public sealed partial class BorgSelfServiceTest
             Select(entMan, borg, Gripper);
             Assert.That(hands.TryDrop(borg, Held(entMan, borg, Gripped)));
 
+            // The mech system only reads this setting when it changes.
+            server.CfgMan.SetCVar(GoobCVars.MechGunOutsideMech, false);
+            server.CfgMan.SetCVar(GoobCVars.MechGunOutsideMech, true);
+
             var gun = entMan.SpawnAttachedTo(MechGun, map.GridCoords);
             Grip(entMan, borg, gun);
             Assert.That(hands.IsHolding(borg, gun), "The gripper hand should take a mech gun.");
@@ -279,7 +287,7 @@ public sealed partial class BorgSelfServiceTest
             var user = entMan.SpawnAttachedTo(User, map.GridCoords);
             Assert.That(hands.TryDrop(borg, gun));
             Assert.That(hands.TryPickupAnyHand(user, gun));
-            Assert.That(ShotBlocked(entMan, user, gun), Is.False, "A person can no longer fire a carried mech gun.");
+            Assert.That(ShotBlocked(entMan, user, gun), Is.False, "A person can't fire a carried mech gun.");
 
             var mech = entMan.SpawnAttachedTo(Mech, map.GridCoords);
             Assert.That(hands.TryDrop(user, gun));
