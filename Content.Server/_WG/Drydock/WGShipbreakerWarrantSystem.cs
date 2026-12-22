@@ -9,6 +9,7 @@ using Content.Shared.Database;
 using Content.Shared.Mobs;
 using Robust.Server.Player;
 using Robust.Shared.Player;
+using Robust.Shared.Timing;
 
 namespace Content.Server._WG.Drydock;
 
@@ -24,6 +25,13 @@ public sealed partial class WGShipbreakerWarrantSystem : EntitySystem
     [Dependency] private IPlayerManager _players = default!;
     [Dependency] private IChatManager _chat = default!;
     [Dependency] private IAdminLogManager _adminLog = default!;
+    [Dependency] private IGameTiming _timing = default!;
+
+    /// <summary>How often a reward that could not be paid is tried again.</summary>
+    private static readonly TimeSpan RetryInterval = TimeSpan.FromSeconds(10);
+
+    private readonly List<Entity<WGShipbreakerWarrantComponent>> _owed = new();
+    private TimeSpan _nextRetry;
 
     public override void Initialize()
     {
@@ -33,6 +41,27 @@ public sealed partial class WGShipbreakerWarrantSystem : EntitySystem
             before: [typeof(Content.Shared._Onyx.Wounds.WoundDamageRoutingSystem)]);
         SubscribeLocalEvent<WGShipbreakerWarrantComponent, MobStateChangedEvent>(OnMobStateChanged);
         SubscribeLocalEvent<WGShipbreakerWarrantComponent, ComponentShutdown>(OnShutdown);
+    }
+
+    public override void Update(float frameTime)
+    {
+        base.Update(frameTime);
+        if (_timing.CurTime < _nextRetry)
+            return;
+
+        _nextRetry = _timing.CurTime + RetryInterval;
+        _owed.Clear();
+        var query = EntityQueryEnumerator<WGShipbreakerWarrantComponent>();
+        while (query.MoveNext(out var uid, out var warrant))
+        {
+            if (warrant.Owed)
+                _owed.Add((uid, warrant));
+        }
+
+        foreach (var ent in _owed)
+        {
+            Pay(ent);
+        }
     }
 
     /// <summary>Puts a warrant on a shipbreaker, or adds the reward to the one they already have.</summary>
@@ -82,12 +111,18 @@ public sealed partial class WGShipbreakerWarrantSystem : EntitySystem
             ent.Comp.Fighters.Add(actor.PlayerSession.UserId);
     }
 
-    /// <summary>Pays the warrant when the wanted dies, if anyone who hurt them can take it; otherwise it stands.</summary>
     private void OnMobStateChanged(Entity<WGShipbreakerWarrantComponent> ent, ref MobStateChangedEvent args)
     {
-        if (args.NewMobState != MobState.Dead)
-            return;
+        if (args.NewMobState == MobState.Dead)
+            Pay(ent);
+    }
 
+    /// <summary>
+    /// Pays the warrant of someone who died, if anyone who hurt them can take it; otherwise it stands. What an account
+    /// refuses stays on the warrant and is tried again.
+    /// </summary>
+    private void Pay(Entity<WGShipbreakerWarrantComponent> ent)
+    {
         var hunters = new List<ICommonSession>();
         foreach (var user in ent.Comp.Fighters)
         {
@@ -117,8 +152,19 @@ public sealed partial class WGShipbreakerWarrantSystem : EntitySystem
         }
 
         if (carry > 0)
-            _adminLog.Add(LogType.Action, LogImpact.Medium,
-                $"{carry} spesos of the shipbreaking warrant on {ToPrettyString(ent):entity} could not be paid to anyone");
+        {
+            if (!ent.Comp.Owed)
+            {
+                _adminLog.Add(LogType.Action, LogImpact.Medium,
+                    $"{carry} spesos of the shipbreaking warrant on {ToPrettyString(ent):entity} could not be paid yet");
+            }
+
+            ent.Comp.Owed = true;
+            ent.Comp.Reward = carry;
+            if (ent.Comp.Contract is { } id)
+                _board.TrySetContractReward(id, carry);
+            return;
+        }
 
         RemoveContract(ent.Comp);
         RemCompDeferred<WGShipbreakerWarrantComponent>(ent);

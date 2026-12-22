@@ -53,6 +53,11 @@ public sealed class MindlessCryoJobTest
             Assert.That(jobs.TryGetJobSlot(station, Job, out var open), Is.True);
             Assert.That(open, Is.EqualTo(1), "The job of a body without a mind did not reopen.");
 
+            // The dialog of a player the pod has already put away can still be answered.
+            entMan.System<CryoSleepSystem>().CryoStoreBody(body, pod);
+            Assert.That(jobs.TryGetJobSlot(station, Job, out open), Is.True);
+            Assert.That(open, Is.EqualTo(1), "A body stored twice opened two jobs.");
+
             entMan.DeleteEntity(body);
             entMan.DeleteEntity(pod);
             entMan.DeleteEntity(station);

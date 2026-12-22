@@ -12,6 +12,10 @@ public sealed partial class CryoSleepSystem
     /// </summary>
     private void WgReopenMindlessJob(EntityUid body)
     {
+        // Stored already, by a dialog answered after the pod had put it away: its job is open.
+        if (_storageMap is { } stored && Transform(body).MapUid == stored)
+            return;
+
         if (!TryComp<PlayerJobComponent>(body, out var job)
             || job.JobPrototype is not { } held
             || job.SpawnStation is not { } station

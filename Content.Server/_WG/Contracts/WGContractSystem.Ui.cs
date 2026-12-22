@@ -308,7 +308,10 @@ public sealed partial class WGContractSystem
                     view.NoSwap = contract.AdminPosted;
                 }
                 if (contract.HeldFor == taker && _timing.CurTime < contract.HeldUntil)
+                {
                     view.HeldUntil = contract.HeldUntil;
+                    view.Reserved = true;
+                }
             }
             if (holder is { } applicant && contractor.ID == Fixer)
                 LedgerTerms(view, contract, applicant, viewer);
