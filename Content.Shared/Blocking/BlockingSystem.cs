@@ -92,6 +92,15 @@ public sealed partial class BlockingSystem : SharedBlockingSystem // Mono
     // Mono end
     private void OnEquipped(EntityUid uid, BlockingComponent component, ref GotEquippedEvent args) // Mono
     {
+        // WOLFGATE(MeleeCombat) START: a hand shield worn on the back covers nothing
+        if (!component.IsClothing)
+        {
+            if (TryComp<BlockingUserComponent>(args.Equipee, out var holder) && holder.BlockingItem == uid)
+                StopBlockingHelper(uid, component, args.Equipee);
+            return;
+        }
+        // WOLFGATE END
+
         // Mono start
         if (component.IsClothing)
         {
@@ -114,6 +123,9 @@ public sealed partial class BlockingSystem : SharedBlockingSystem // Mono
 
     private void OnUnequipped(EntityUid uid, BlockingComponent component, ref GotUnequippedEvent args)
     {
+        if (!component.IsClothing) // WOLFGATE(MeleeCombat): a worn hand shield covered nothing
+            return;
+
         // Mono start
         if (component.User != null)
             RemCompDeferred<BlockingVisualsComponent>(component.User.Value);
