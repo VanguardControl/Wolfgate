@@ -350,6 +350,7 @@ public sealed class WGChassisPanelWindowTest : GameTest
         var reboots = 0;
         var overclocks = new List<bool>();
         var mutes = new List<bool>();
+        var batteryMutes = new List<bool>();
 
         await Client.WaitPost(() =>
         {
@@ -361,6 +362,7 @@ public sealed class WGChassisPanelWindowTest : GameTest
             window.OnReboot += () => reboots++;
             window.OnOverclock += overclocks.Add;
             window.OnMuteSoftware += mutes.Add;
+            window.OnMuteBattery += batteryMutes.Add;
             window.OpenCentered();
             window.Update(State(bayOpen: true));
         });
@@ -432,6 +434,15 @@ public sealed class WGChassisPanelWindowTest : GameTest
             Assert.That(((Button) panel.MuteSoftwareControl).Text, Is.EqualTo("MUTE SOFTWARE: ON"));
             panel.Update(State(bayOpen: true));
             Assert.That(panel.MuteSoftwareControl.Pressed, Is.False);
+
+            Assert.That(panel.MuteBatteryControl.Visible, Is.False, "only a chassis with a synth battery has the warning.");
+            var battery = State(bayOpen: true);
+            battery.HasBatteryWarning = true;
+            panel.Update(battery);
+            Assert.That(panel.MuteBatteryControl.Visible, Is.True);
+            WGButtonTestInput.Click(panel.MuteBatteryControl);
+            Assert.That(batteryMutes, Is.EqualTo(new[] { true }));
+            panel.Update(State(bayOpen: true));
 
             // Arm the core again and let the window lapse.
             WGButtonTestInput.Click(core);
