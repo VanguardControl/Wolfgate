@@ -114,6 +114,8 @@
     CrossbowModern: 4294967295
     ClothingBeltQuiverCrossbowFilledBolt: 4294967295
     # WOLFGATE END
+# Gear
+    WGClothingNeckMagneticHarness: 4294967295 # WOLFGATE(Modsuits): the gun-catching harness for people without a modsuit
     ThrowingKnife: 4294967295
     KukriKnife: 4294967295
     CombatKnife: 4294967295
