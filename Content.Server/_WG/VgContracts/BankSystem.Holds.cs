@@ -1,7 +1,9 @@
 using System.Linq;
 using System.Threading.Tasks;
+using Content.Server._WG.Bench;
 using Content.Server.Database;
 using Content.Shared._NF.Bank.Events;
+using Content.Shared._WG.BankLedger;
 using Robust.Shared.Network;
 
 namespace Content.Server._NF.Bank;
@@ -61,9 +63,14 @@ public sealed partial class BankSystem
                 try
                 {
                     if (payment.FromSavings)
+                    {
                         _coins.ReleaseSavings(payment.User, paid: true);
-                    else
-                        _prefsManager.ApplyViperBalance(payment);
+                        continue;
+                    }
+
+                    _prefsManager.ApplyViperBalance(payment);
+                    WgLedger(payment.User.UserId, payment.Slot, payment.Delta, payment.Balance,
+                        (WGBankLedgerKind.Payment, Loc.GetString("wg-bank-ledger-note-vnet")));
                 }
                 catch (Exception e)
                 {
@@ -75,8 +82,13 @@ public sealed partial class BankSystem
             {
                 try
                 {
-                    if (payment.FromSavings || !_playerManager.TryGetSessionById(payment.User, out var session)
-                        || !_prefsManager.TryGetCachedPreferences(payment.User, out var prefs)
+                    if (payment.FromSavings || !_playerManager.TryGetSessionById(payment.User, out var session))
+                        continue;
+
+                    if (payment.Delta > 0)
+                        RaiseLocalEvent(new WGBankGainEvent(session, payment.Delta));
+
+                    if (!_prefsManager.TryGetCachedPreferences(payment.User, out var prefs)
                         || prefs.SelectedCharacterIndex != payment.Slot)
                         continue;
 
