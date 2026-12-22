@@ -302,6 +302,7 @@ public sealed partial class BankSystem : SharedBankSystem
         // Update any active admin UI with new balance
         if (index == prefs.SelectedCharacterIndex) // WOLFGATE(InRoundCreator): listeners take it for the selected character's balance
             RaiseLocalEvent(new BalanceChangedEvent(session, newBalance.Value));
+        RaiseLocalEvent(new Content.Server._WG.Bench.WGBankGainEvent(session, amount)); // WOLFGATE(Bench): a debtor's gains count on every character
         return true;
     }
 

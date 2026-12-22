@@ -1,15 +1,20 @@
 #nullable enable
+using System.Collections.Generic;
 using System.Linq;
+using System.Reflection;
 using System.Threading.Tasks;
 using Content.Client.Lobby;
 using Content.Server._NF.Bank;
+using Content.Server._WG.Bench;
 using Content.Server._WG.StationRoles;
 using Content.Server.Afk;
 using Content.Server.Preferences.Managers;
 using Content.Shared._NF.Bank.Components;
+using Content.Shared._NF.Bank.Events;
 using Content.Shared._WG.StationRoles;
 using Content.Shared.Preferences;
 using Robust.Shared.GameObjects;
+using Robust.Shared.Network;
 using Robust.Shared.Prototypes;
 
 namespace Content.IntegrationTests.Tests._WG.InRoundCreator;
@@ -20,6 +25,20 @@ namespace Content.IntegrationTests.Tests._WG.InRoundCreator;
 public sealed class SavedCharacterSelectionTest
 {
     private static readonly ProtoId<WGStationSalaryPrototype> Deputy = "Deputy";
+
+    /// <summary>Records what the bank announces.</summary>
+    private sealed class BankAnnouncementTestSystem : EntitySystem
+    {
+        public readonly List<int> Balances = new();
+        public readonly List<int> Gains = new();
+
+        public override void Initialize()
+        {
+            base.Initialize();
+            SubscribeLocalEvent<BalanceChangedEvent>(ev => Balances.Add(ev.Amount));
+            SubscribeLocalEvent<WGBankGainEvent>(ev => Gains.Add(ev.Amount));
+        }
+    }
 
     /// <summary>Deposits, a salary and a withdrawal reach another character's account, and later payments stay with the selected one.</summary>
     [Test]
@@ -33,6 +52,7 @@ public sealed class SavedCharacterSelectionTest
         var user = session.UserId;
         var bank = server.System<BankSystem>();
         var salaries = server.System<WGStationSalarySystem>();
+        var announced = server.System<BankAnnouncementTestSystem>();
         var prefs = server.ResolveDependency<IServerPreferencesManager>();
         var clientPrefs = pair.Client.ResolveDependency<IClientPreferencesManager>();
         HumanoidCharacterProfile Character(int slot) => (HumanoidCharacterProfile) prefs.GetPreferences(user).Characters[slot];
@@ -55,6 +75,8 @@ public sealed class SavedCharacterSelectionTest
             body = entMan.SpawnAttachedTo("MobHuman", map.GridCoords);
             entMan.EnsureComponent<BankAccountComponent>(body);
             server.PlayerMan.SetAttachedEntity(session, body);
+            announced.Balances.Clear();
+            announced.Gains.Clear();
 
             Assert.That(bank.TryBankDeposit(session, prefs.GetPreferences(user), Character(other), 50, out var balance), Is.True);
             Assert.That(balance, Is.EqualTo(550));
@@ -72,6 +94,8 @@ public sealed class SavedCharacterSelectionTest
             Assert.That(Character(other).BankBalance, Is.EqualTo(525 + wage));
             AssertSelected("A salary selected the character it paid.");
             entMan.RemoveComponent<WGStationRoleComponent>(body);
+            Assert.That(announced.Balances, Is.Empty, "Another character's balance was announced as the selected one's.");
+            Assert.That(announced.Gains, Is.EqualTo(new[] { 50, wage }));
         });
 
         Task<bool> offline = default!;
@@ -88,6 +112,7 @@ public sealed class SavedCharacterSelectionTest
             Assert.That(bank.TryBankWithdraw(body, 100), Is.True);
             Assert.That(Character(selected).BankBalance, Is.EqualTo(900));
             Assert.That(Character(other).BankBalance, Is.EqualTo(535 + wage));
+            Assert.That(announced.Balances, Is.EqualTo(new[] { 900 }));
             prefs.ResendPreferences(user);
         });
 
@@ -142,6 +167,54 @@ public sealed class SavedCharacterSelectionTest
         });
         await PoolManager.WaitUntil(server, () => !prefs.GetPreferences(user).Characters.ContainsKey(made), 120);
         Assert.That(prefs.GetPreferences(user).SelectedCharacterIndex, Is.EqualTo(selected));
+        await pair.CleanReturnAsync();
+    }
+
+    /// <summary>A character made and picked while a contract payment is being saved is selected once the payment is through.</summary>
+    [Test]
+    public async Task PickWaitsForAPendingPayment()
+    {
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings { InLobby = true });
+        var server = pair.Server;
+        var user = pair.Player!.UserId;
+        var prefs = server.ResolveDependency<IServerPreferencesManager>();
+        var clientPrefs = pair.Client.ResolveDependency<IClientPreferencesManager>();
+        var saving = (Dictionary<NetUserId, Task>) typeof(BankSystem)
+            .GetField("_saving", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(server.System<BankSystem>())!;
+        var selected = prefs.GetPreferences(user).SelectedCharacterIndex;
+        var payment = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var made = -1;
+
+        await server.WaitPost(() => saving[user] = payment.Task);
+        try
+        {
+            await pair.Client.WaitPost(() =>
+            {
+                var before = clientPrefs.Preferences!.Characters.Keys.ToHashSet();
+                clientPrefs.CreateCharacter(HumanoidCharacterProfile.DefaultWithSpecies("Human").WithName("Alex Morgan"));
+                made = clientPrefs.Preferences!.Characters.Keys.Single(slot => !before.Contains(slot));
+                clientPrefs.SelectCharacter(made);
+            });
+            await pair.RunTicksSync(10);
+            Assert.That(prefs.GetPreferences(user).Characters.ContainsKey(made), Is.False, "The save didn't wait for the payment.");
+        }
+        finally
+        {
+            await server.WaitPost(() =>
+            {
+                saving.Remove(user);
+                payment.SetResult();
+            });
+        }
+
+        await PoolManager.WaitUntil(server, () => prefs.GetPreferences(user).SelectedCharacterIndex == made, 120);
+
+        await pair.Client.WaitPost(() =>
+        {
+            clientPrefs.SelectCharacter(selected);
+            clientPrefs.DeleteCharacter(made);
+        });
+        await PoolManager.WaitUntil(server, () => !prefs.GetPreferences(user).Characters.ContainsKey(made), 120);
         await pair.CleanReturnAsync();
     }
 }
