@@ -570,7 +570,7 @@ public sealed partial class CharacterStudioWindow
             reason = Loc.GetString($"wg-character-studio-reason-always-{key}");
         else if (!BodyRigRules.TakesAbilities(part.Kind))
             reason = Loc.GetString("wg-character-studio-reason-kind");
-        else if (!can && BodyRigRules.Count(body, ability) >= max)
+        else if (!can && (ability == BodyRigAbility.Holds ? BodyRigRules.CountHolders(body) : BodyRigRules.Count(body, ability)) >= max)
             reason = Loc.GetString($"wg-character-studio-reason-max-{key}", ("max", max));
 
         Allow(box, Loc.GetString($"wg-character-studio-{key}-tooltip"), reason);
@@ -587,7 +587,7 @@ public sealed partial class CharacterStudioWindow
     {
         var known = _mountTypes.IndexOf(part.Mount);
         _mount.SelectId(Math.Max(0, known));
-        _placeMount.Visible = known > 0;
+        _placeMount.Visible = known > 0 && BodyRigRules.TakesAnchor(part, BodyRigAnchorSlot.Mount);
         var max = Math.Min(BodyRigRules.MaxMountsCap, _bodies.Limits.MaxMounts);
         var full = part.Mount.Length == 0 && BodyRigRules.CountMounts(body) >= max;
         _mount.Disabled = full;

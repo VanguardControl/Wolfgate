@@ -274,6 +274,41 @@ public sealed class GearMountsTest : InteractionTest
         }
     }
 
+    /// <summary>A pocket on a part takes what a pocket does, is hidden from a search like one, and drops it with the part.</summary>
+    [Test]
+    public async Task PocketHoldsASmallItem()
+    {
+        var slot = WGGearMount.SlotName(_rig.Parts.Count - 1, BodyRigRules.PocketMount);
+        await Server.WaitAssertion(() =>
+        {
+            var rig = _rig.Clone();
+            rig.Parts[^1].Mount = BodyRigRules.PocketMount;
+            rig.Anchors.RemoveAll(a => a.Slot == BodyRigAnchorSlot.Mount);
+            Assert.That(BodyRigRules.Validate(rig.Clone(), BodyRigRules.Limits.Default), Is.Null);
+            var hash = ServerBodyRigSystem.Hash(rig);
+            Wear(hash);
+            SEntMan.System<ServerBodyRigSystem>().FitLimbs(SPlayer, hash, rig);
+
+            var pocket = Slots(true).Single(s => s.Name == slot);
+            var pen = Spawn("Pen");
+            Assert.Multiple(() =>
+            {
+                Assert.That(pocket.SlotFlags, Is.EqualTo(SlotFlags.POCKET));
+                Assert.That(pocket.StripHidden, Is.True);
+                Assert.That(_inventory.CanEquip(SPlayer, Spawn("ClothingBackpack"), slot, out _), Is.False);
+                Assert.That(_inventory.CanEquip(SPlayer, Spawn(Saddlebags), slot, out _), Is.False);
+                Assert.That(_inventory.TryEquip(SPlayer, pen, slot), Is.True, "It needs no clothes.");
+            });
+
+            var bodies = SEntMan.System<SharedBodySystem>();
+            var tail = bodies.GetBodyChildrenOfType(SPlayer, BodyPartType.Tail).Single().Id;
+            var on = bodies.GetParentPartAndSlotOrNull(tail)!.Value;
+            Assert.That(bodies.DetachPart(on.Parent, on.Slot, tail), Is.True);
+            Assert.That(_inventory.HasSlot(SPlayer, slot), Is.False);
+            Assert.That(SEntMan.GetComponent<TransformComponent>(pen).ParentUid, Is.Not.EqualTo(SPlayer));
+        });
+    }
+
     [Test]
     public async Task LosingThePartDropsIt()
     {
