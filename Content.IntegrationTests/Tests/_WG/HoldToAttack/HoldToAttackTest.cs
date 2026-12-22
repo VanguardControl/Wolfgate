@@ -187,6 +187,7 @@ public sealed class HoldToAttackTest : InteractionTest
     }
 
     /// <summary>An eye manager whose mouse is always over <see cref="Aim"/>.</summary>
+    [Robust.Shared.Analyzers.Virtual]
     public class AimedEye : DispatchProxy
     {
         public IEyeManager Inner = default!;
