@@ -43,6 +43,8 @@ public enum FeedbackStatus : byte
     // For shift surveys: staff have read it, or acted on it.
     Read,
     Resolved,
+    // The player took it back.
+    Withdrawn,
 }
 
 /// <summary>A bug report or suggestion, sent by the client when the player presses Submit.</summary>
@@ -116,6 +118,16 @@ public sealed class FeedbackEntry
 /// <summary>Asks the server for the player's own reports.</summary>
 [Serializable, NetSerializable]
 public sealed class FeedbackHistoryRequestEvent : EntityEventArgs;
+
+/// <summary>Takes back one of the player's own open reports. The server answers with their list as it is after.</summary>
+[Serializable, NetSerializable]
+public sealed class FeedbackWithdrawEvent : EntityEventArgs
+{
+    public int Id;
+
+    /// <summary>Why, or empty.</summary>
+    public string Reason = string.Empty;
+}
 
 /// <summary>The player's own reports, newest first.</summary>
 [Serializable, NetSerializable]

@@ -258,6 +258,7 @@ public sealed partial class FeedbackUIController : UIController, IOnSystemChange
         _window.OnClose += () => _window = null;
         _window.Submitted += OnSubmitted;
         _window.HistoryRequested += () => _feedback?.RequestHistory();
+        _window.WithdrawRequested += (id, reason) => _feedback?.Withdraw(id, reason);
         _window.SetScreenshotReady(_screenshot != null);
         _window.OpenCentered();
     }

@@ -45,6 +45,7 @@ public sealed partial class FeedbackSystem : EntitySystem
     private readonly HashSet<NetUserId> _sending = new();
     private readonly Dictionary<NetUserId, TimeSpan> _nextHistory = new();
     private readonly Dictionary<NetUserId, TimeSpan> _nextSeen = new();
+    private readonly Dictionary<NetUserId, TimeSpan> _nextWithdraw = new();
     // Who has sent a survey this round: one each.
     private readonly HashSet<NetUserId> _surveyed = new();
 
@@ -56,12 +57,14 @@ public sealed partial class FeedbackSystem : EntitySystem
         SubscribeNetworkEvent<FeedbackSubmitEvent>(OnSubmit);
         SubscribeNetworkEvent<FeedbackHistoryRequestEvent>(OnHistoryRequest);
         SubscribeNetworkEvent<FeedbackNoticeSeenEvent>(OnNoticeSeen);
+        SubscribeNetworkEvent<FeedbackWithdrawEvent>(OnWithdraw);
         SubscribeLocalEvent<CryosleepEnterEvent>(OnCryosleepEnter);
         SubscribeLocalEvent<RoundRestartCleanupEvent>(_ =>
         {
             _lastSent.Clear();
             _nextHistory.Clear();
             _nextSeen.Clear();
+            _nextWithdraw.Clear();
             _surveyed.Clear();
         });
     }
@@ -157,13 +160,41 @@ public sealed partial class FeedbackSystem : EntitySystem
         _nextHistory[session.UserId] = now + HistoryInterval;
         try
         {
-            var reports = await _db.GetFeedbackReportsAsync(session.UserId, false, FeedbackRules.MaxHistory);
-            if (session.Status != SessionStatus.Disconnected)
-                RaiseNetworkEvent(new FeedbackHistoryEvent { Reports = reports.Select(ToEntry).ToList() }, session);
+            await SendHistory(session);
         }
         catch (Exception e)
         {
             Log.Error($"Could not read the reports of {session.Name}: {e}");
+        }
+    }
+
+    private async Task SendHistory(ICommonSession session)
+    {
+        var reports = await _db.GetFeedbackReportsAsync(session.UserId, false, FeedbackRules.MaxHistory);
+        if (session.Status != SessionStatus.Disconnected)
+            RaiseNetworkEvent(new FeedbackHistoryEvent { Reports = reports.Select(ToEntry).ToList() }, session);
+    }
+
+    private async void OnWithdraw(FeedbackWithdrawEvent ev, EntitySessionEventArgs args)
+    {
+        var session = args.SenderSession;
+        var now = _timing.RealTime;
+        if (_nextWithdraw.GetValueOrDefault(session.UserId) > now)
+            return;
+
+        _nextWithdraw[session.UserId] = now + HistoryInterval;
+        try
+        {
+            var reason = NullIfEmpty(Clean(ev.Reason, FeedbackRules.MaxWithdrawReason, false));
+            if (await _db.WithdrawFeedbackReportAsync(session.UserId, ev.Id, reason))
+                Log.Info($"{session.Name} withdrew report #{ev.Id}: {reason ?? "no reason"}");
+
+            // Sent either way: staff may have answered the report since the player's list was made.
+            await SendHistory(session);
+        }
+        catch (Exception e)
+        {
+            Log.Error($"Could not withdraw report #{ev.Id} for {session.Name}: {e}");
         }
     }
 
