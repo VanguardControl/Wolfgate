@@ -1,19 +1,26 @@
 #nullable enable
+using System.Linq;
 using Content.Shared._Mono.Traits.Physical;
 using Content.Shared._WG.Augments;
 using Content.Shared.Humanoid.Prototypes;
 using Content.Shared.StepTrigger.Systems;
 using Robust.Shared.GameObjects;
-using Robust.Shared.Map;
 using Robust.Shared.Prototypes;
 
 namespace Content.IntegrationTests.Tests._WG.Augments;
 
-/// <summary>Species that can't buy the sole sensors avoid floor traps by nature (report 2588).</summary>
+/// <summary>Species that can't buy the sole sensors avoid floor traps by nature (report 2588), and nothing else they step on.</summary>
 [TestFixture]
-[TestOf(typeof(TrapAvoiderSystem))]
+[TestOf(typeof(WGNaturalTrapAvoiderSystem))]
 public sealed class NaturalTrapAvoiderTest
 {
+    private static readonly string[] Traps =
+        ["LandMineExplosive", "WGLandMineExplosive", "Mousetrap", "WGRemadeSnare", "XenoTrapperTrap", "TrashBananaPeel"];
+
+    /// <summary>Step triggers that aren't traps.</summary>
+    private static readonly string[] Others =
+        ["WGXenoEggWild", "XenoResinHole", "FloorWaterEntity", "FloorLiquidFrezonEntity", "LavaFountainLargeRound", "WGWeighingScale"];
+
     [Test]
     public async Task SpeciesBarredFromTheSolesDontTripMines()
     {
@@ -22,29 +29,57 @@ public sealed class NaturalTrapAvoiderTest
         var entities = server.EntMan;
         var prototypes = server.ResolveDependency<IPrototypeManager>();
 
+        var map = await pair.CreateTestMap();
+
         await server.WaitAssertion(() =>
         {
-            var mine = entities.Spawn("LandMineExplosive", MapCoordinates.Nullspace);
-            Assert.That(Trips("MobHuman"), Is.True);
+            var human = entities.SpawnAttachedTo("MobHuman", map.GridCoords);
+            foreach (var id in Traps.Concat(Others))
+                Assert.That(Cancelled(id, human), Is.False, $"Something else keeps a human from stepping on {id}.");
+            Assert.That(OpensEgg(human), Is.True, "An egg ignores a human.");
 
             foreach (var sole in new[] { "WGAugmentLeftThreatSole", "WGAugmentRightThreatSole" })
             {
                 var barred = prototypes.Index<WGAugmentPrototype>(sole).SpeciesBlacklist;
-                Assert.That(barred, Is.Not.Null.And.Not.Empty);
                 Assert.That(barred, Does.Contain(new ProtoId<SpeciesPrototype>("Tajaran")));
-                foreach (var species in barred!)
-                    Assert.That(Trips(prototypes.Index(species).Prototype), Is.False, $"{species} can't buy {sole} and sets off mines.");
+                foreach (var species in barred)
+                {
+                    var body = entities.SpawnAttachedTo(prototypes.Index(species).Prototype, map.GridCoords);
+                    foreach (var id in Traps)
+                        Assert.That(Cancelled(id, body), Is.True, $"{species} can't buy {sole} and sets off {id}.");
+                    foreach (var id in Others)
+                        Assert.That(Cancelled(id, body), Is.False, $"{id} ignores {species}.");
+                    Assert.That(OpensEgg(body), Is.True, $"An egg ignores {species}.");
+                    entities.DeleteEntity(body);
+                }
             }
 
-            entities.DeleteEntity(mine);
+            // Soles fitted anyway, from a specialist kit, do all they do for others, and losing them leaves the species' own.
+            var tajaran = entities.SpawnAttachedTo("MobTajaran", map.GridCoords);
+            Assert.That(entities.HasComponent<TrapAvoiderComponent>(tajaran), Is.False, "Losing a fitted sole would take the species' own away.");
+            entities.AddComponent<TrapAvoiderComponent>(tajaran);
+            Assert.That(OpensEgg(tajaran), Is.False, "Fitted soles no longer keep an egg shut.");
+            entities.RemoveComponent<TrapAvoiderComponent>(tajaran);
+            Assert.That(Cancelled("LandMineExplosive", tajaran), Is.True, "A Tajaran that lost its soles sets off mines.");
 
-            bool Trips(string id)
+            bool Cancelled(string id, EntityUid body)
             {
-                var body = entities.Spawn(id, MapCoordinates.Nullspace);
-                var ev = new StepTriggerAttemptEvent { Source = mine, Tripper = body };
-                entities.EventBus.RaiseLocalEvent(mine, ref ev);
-                entities.DeleteEntity(body);
-                return !ev.Cancelled;
+                return Step(id, body).Cancelled;
+            }
+
+            bool OpensEgg(EntityUid body)
+            {
+                var ev = Step("WGXenoEggWild", body);
+                return ev.Continue && !ev.Cancelled;
+            }
+
+            StepTriggerAttemptEvent Step(string id, EntityUid body)
+            {
+                var trigger = entities.SpawnAttachedTo(id, map.GridCoords);
+                var ev = new StepTriggerAttemptEvent { Source = trigger, Tripper = body };
+                entities.EventBus.RaiseLocalEvent(trigger, ref ev);
+                entities.DeleteEntity(trigger);
+                return ev;
             }
         });
 

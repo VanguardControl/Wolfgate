@@ -121,8 +121,8 @@ two bursts as charges and a spent one comes back every three minutes; the button
 the wait for the next charge when it is empty. `Tools/_WG/Augments/build_halo_sprites.py` draws the shield and orb.
 
 Three implants bring back the combat traits Monolith removed (#5023), paid for and losable: the adrenal booster
-gives Monolith's `Vigor` stamina bonus, the threat-sense sole its `TrapAvoider` (Tajarans, Felinids and Harpies have it by
-nature, so the sole isn't sold to them), and the pain editor
+gives Monolith's `Vigor` stamina bonus, the threat-sense sole its `TrapAvoider` (not sold to Tajarans, Felinids and
+Harpies, whose `WGNaturalTrapAvoider` covers only the traps `WGNaturalTrapAvoiderSystem` lists), and the pain editor
 (`WGPainEditorSystem`) scales pain gain down in place of Tenacity, whose crit threshold Wolfmed doesn't read. The
 booster doesn't stack with the trait it overlaps: it holds its stamina bonus off a body with Lethargy, as Vigor was
 exclusive with it. The booster also gives a second wind
@@ -323,6 +323,8 @@ scratch, so an unpicked augment comes off it.
 - [`Content.Shared/_WG/Augments/WGHoloProjectorComponent.cs`](../../../Content.Shared/_WG/Augments/WGHoloProjectorComponent.cs)
 - [`Content.Shared/_WG/Augments/WGHudEyesComponent.cs`](../../../Content.Shared/_WG/Augments/WGHudEyesComponent.cs)
 - [`Content.Shared/_WG/Augments/WGIatricMonitorComponent.cs`](../../../Content.Shared/_WG/Augments/WGIatricMonitorComponent.cs)
+- [`Content.Shared/_WG/Augments/WGNaturalTrapAvoiderComponent.cs`](../../../Content.Shared/_WG/Augments/WGNaturalTrapAvoiderComponent.cs)
+- [`Content.Shared/_WG/Augments/WGNaturalTrapAvoiderSystem.cs`](../../../Content.Shared/_WG/Augments/WGNaturalTrapAvoiderSystem.cs)
 - [`Content.Shared/_WG/Augments/WGNutrimentPumpComponent.cs`](../../../Content.Shared/_WG/Augments/WGNutrimentPumpComponent.cs)
 - [`Content.Shared/_WG/Augments/WGOpticalCamoComponent.cs`](../../../Content.Shared/_WG/Augments/WGOpticalCamoComponent.cs)
 - [`Content.Shared/_WG/Augments/WGPainEditorComponent.cs`](../../../Content.Shared/_WG/Augments/WGPainEditorComponent.cs)
@@ -517,6 +519,7 @@ scratch, so an unpicked augment comes off it.
   - recheck the host on the part this completion actually upgrades; another kit may have taken the first
   - OnAdd isn't networked; mirror its keys for the client's surgery checks
   - an implant's damage buff joins the one a trait or a drug gave
+- [`Content.Shared/_Mono/Traits/Physical/TrapAvoiderSystem.cs`](../../../Content.Shared/_Mono/Traits/Physical/TrapAvoiderSystem.cs): some species avoid real traps by nature, but not every step trigger
 - [`Content.Shared/Body/Systems/SharedBodySystem.Parts.cs`](../../../Content.Shared/Body/Systems/SharedBodySystem.Parts.cs): a part cut loose for an augment isn't lost
 - [`Content.Shared/Damage/Systems/StaminaSystem.cs`](../../../Content.Shared/Damage/Systems/StaminaSystem.cs)
   - who dealt it and with what, for the hand shield
