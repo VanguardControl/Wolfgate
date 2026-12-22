@@ -30,6 +30,9 @@ as a chevron pointing its heading, a station as a square with a dot, an asteroid
 Unknown contacts and those pinned to the rim keep the old triangle. Encounter markers and NPC crew tags follow the IFF
 toggle like any other contact.
 
+Distances on tags, the range rings, the bearing scale and the north line are the ship's own, also while the view is
+dragged away from it (`ShuttleNavControl.RadarOrigin.cs`).
+
 Entry points: `WGRadarTagLayout` (the grouping, pure geometry) and `ShuttleNavControl.RadarLabels.cs`, whose
 `WgBeginTag`, `WgTagLine`, `WgTagAbove` and `WgTagHeadExtra` a label source calls in place of `DrawString`.
 `WgDrawTags` draws them all at the end of the scope's `Draw`.
