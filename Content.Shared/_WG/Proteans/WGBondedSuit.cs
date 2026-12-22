@@ -44,6 +44,21 @@ public sealed partial class WGBondedSuit : IEquatable<WGBondedSuit>
     [DataField]
     public int Neglect;
 
+    /// <summary>Whether the suit came by wearing someone else's, not by paying, so it sells back for nothing.</summary>
+    [DataField]
+    public bool Found;
+
+    /// <summary>The owned plates that came the same way.</summary>
+    [DataField]
+    public List<ProtoId<ModPatternPrototype>> FoundPlates = new();
+
+    /// <summary>
+    /// The last suit the character lost to a lapse, a freeing or a theft, for staff to give back; empty for none. See
+    /// <see cref="WGBondedSuitRules.Restored"/>.
+    /// </summary>
+    [DataField]
+    public string Lost = "";
+
     public WGBondedSuit Clone()
     {
         return new WGBondedSuit
@@ -55,6 +70,9 @@ public sealed partial class WGBondedSuit : IEquatable<WGBondedSuit>
             OwnedPlates = new List<ProtoId<ModPatternPrototype>>(OwnedPlates),
             Modules = new List<EntProtoId>(Modules),
             Neglect = Neglect,
+            Found = Found,
+            FoundPlates = new List<ProtoId<ModPatternPrototype>>(FoundPlates),
+            Lost = Lost,
         };
     }
 
@@ -78,7 +96,10 @@ public sealed partial class WGBondedSuit : IEquatable<WGBondedSuit>
                && Owned == other.Owned
                && OwnedPlates.SequenceEqual(other.OwnedPlates)
                && Modules.SequenceEqual(other.Modules)
-               && Neglect == other.Neglect;
+               && Neglect == other.Neglect
+               && Found == other.Found
+               && FoundPlates.SequenceEqual(other.FoundPlates)
+               && Lost == other.Lost;
     }
 
     public override bool Equals(object? obj)
@@ -93,9 +114,13 @@ public sealed partial class WGBondedSuit : IEquatable<WGBondedSuit>
         hash.Add(Plate);
         hash.Add(Owned);
         hash.Add(Neglect);
+        hash.Add(Found);
+        hash.Add(Lost);
         foreach (var plate in Plates)
             hash.Add(plate);
         foreach (var plate in OwnedPlates)
+            hash.Add(plate);
+        foreach (var plate in FoundPlates)
             hash.Add(plate);
         foreach (var module in Modules)
             hash.Add(module);
