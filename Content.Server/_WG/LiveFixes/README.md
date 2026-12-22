@@ -230,9 +230,12 @@ Errors from the 20-22 Dec live logs:
 - [`Resources/Prototypes/_NF/Events/nf_bluespace_grids_events.yml`](../../../Resources/Prototypes/_NF/Events/nf_bluespace_grids_events.yml): guards always nearby kept the vault from ever leaving
 - [`Resources/Prototypes/_NF/Procedural/dungeon_configs.yml`](../../../Resources/Prototypes/_NF/Procedural/dungeon_configs.yml): NFPlanetBase needs this key, and its junction step was skipped with an error
 - [`Resources/Prototypes/Entities/Mobs/Player/guardian.yml`](../../../Resources/Prototypes/Entities/Mobs/Player/guardian.yml): the holoclown has hands and tried actions it couldn't start
+- [`Resources/Prototypes/GameRules/variation.yml`](../../../Resources/Prototypes/GameRules/variation.yml): mopping near it set off an explosion nobody had planned
 - [`Resources/Prototypes/Nyanotrasen/Entities/Structures/Machines/deep_fryer.yml`](../../../Resources/Prototypes/Nyanotrasen/Entities/Structures/Machines/deep_fryer.yml)
   - the component; SpaceCash is an entity
   - what marks the WebCocoon entity, which is no component
-- [`Resources/Prototypes/Recipes/Reactions/chemicals.yml`](../../../Resources/Prototypes/Recipes/Reactions/chemicals.yml): from 370 K sodium and chlorine turn back into salt, so the two never stopped
+- [`Resources/Prototypes/Recipes/Reactions/chemicals.yml`](../../../Resources/Prototypes/Recipes/Reactions/chemicals.yml)
+  - was 100 and 100; one tile of it took limbs off and breached the hull
+  - from 370 K sodium and chlorine turn back into salt, so the two never stopped
 
 <!-- WOLFGATE-GENERATED END -->
