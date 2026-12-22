@@ -4,6 +4,7 @@ using Content.Server.Power.EntitySystems;
 using Content.Shared._WG.Cyborgs;
 using Content.Shared.ActionBlocker;
 using Content.Shared.Interaction;
+using Content.Shared.Power.Components;
 using Content.Shared.Silicons.StationAi;
 using Content.Shared.UserInterface;
 using Robust.Server.GameObjects;
