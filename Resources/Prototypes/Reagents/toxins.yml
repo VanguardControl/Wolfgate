@@ -348,6 +348,14 @@
         damage:
           types:
             Asphyxiation: 5
+      # WOLFGATE(Wolfmed) START: it wears the heart itself down too
+      - !type:WGStrainHeart
+        conditions:
+        - !type:OrganType
+          type: Yowie
+          shouldHave: false
+        amount: 0.04
+      # WOLFGATE END
   plantMetabolism:
   - !type:PlantAdjustToxins
     amount: 10
