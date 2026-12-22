@@ -55,11 +55,14 @@ them to a friend on the Bench. Faction gear stays with the exchange.
 - [`Content.Server/_WG/Bench/WGBenchSystem.Fines.cs`](WGBenchSystem.Fines.cs)
 - [`Content.Server/_WG/Bench/WGBenchSystem.Ui.cs`](WGBenchSystem.Ui.cs)
 - [`Content.Server/_WG/Bench/WGBenchTicket.cs`](WGBenchTicket.cs)
+- [`Content.Server/_WG/Bench/WGEvidenceConsoleComponent.cs`](WGEvidenceConsoleComponent.cs)
+- [`Content.Server/_WG/Bench/WGEvidenceConsoleSystem.cs`](WGEvidenceConsoleSystem.cs)
 
 ### Shared
 
 - [`Content.Shared/_WG/Bench/WGBenchMath.cs`](../../../Content.Shared/_WG/Bench/WGBenchMath.cs)
 - [`Content.Shared/_WG/Bench/WGBenchUi.cs`](../../../Content.Shared/_WG/Bench/WGBenchUi.cs)
+- [`Content.Shared/_WG/Bench/WGEvidenceConsoleUiKey.cs`](../../../Content.Shared/_WG/Bench/WGEvidenceConsoleUiKey.cs)
 - [`Content.Shared/_WG/Bench/WGLawPrototype.cs`](../../../Content.Shared/_WG/Bench/WGLawPrototype.cs)
 
 ### Client
@@ -68,11 +71,13 @@ them to a friend on the Bench. Faction gear stays with the exchange.
 - [`Content.Client/_WG/Bench/WGBenchInbox.cs`](../../../Content.Client/_WG/Bench/WGBenchInbox.cs)
 - [`Content.Client/_WG/Bench/WGBenchPanel.cs`](../../../Content.Client/_WG/Bench/WGBenchPanel.cs)
 - [`Content.Client/_WG/Bench/WGBenchTerminalBoundUserInterface.cs`](../../../Content.Client/_WG/Bench/WGBenchTerminalBoundUserInterface.cs)
+- [`Content.Client/_WG/Bench/WGEvidenceConsoleBoundUserInterface.cs`](../../../Content.Client/_WG/Bench/WGEvidenceConsoleBoundUserInterface.cs)
 
 ### Integration tests
 
 - [`Content.IntegrationTests/Tests/_WG/Bench/BenchPdaTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Bench/BenchPdaTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Bench/WGBenchTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Bench/WGBenchTest.cs)
+- [`Content.IntegrationTests/Tests/_WG/Bench/WGEvidenceConsoleTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Bench/WGEvidenceConsoleTest.cs)
 
 ### Unit tests
 
@@ -81,11 +86,13 @@ them to a friend on the Bench. Faction gear stays with the exchange.
 ### Prototypes
 
 - [`Resources/Prototypes/_WG/Bench/entities.yml`](../../../Resources/Prototypes/_WG/Bench/entities.yml)
+- [`Resources/Prototypes/_WG/Bench/evidence.yml`](../../../Resources/Prototypes/_WG/Bench/evidence.yml)
 - [`Resources/Prototypes/_WG/Bench/laws.yml`](../../../Resources/Prototypes/_WG/Bench/laws.yml)
 
 ### Localization
 
 - [`Resources/Locale/en-US/_WG/Bench/bench.ftl`](../../../Resources/Locale/en-US/_WG/Bench/bench.ftl)
+- [`Resources/Locale/en-US/_WG/Bench/evidence.ftl`](../../../Resources/Locale/en-US/_WG/Bench/evidence.ftl)
 - [`Resources/Locale/en-US/_WG/Bench/laws.ftl`](../../../Resources/Locale/en-US/_WG/Bench/laws.ftl)
 
 ### Guidebook
@@ -98,6 +105,7 @@ them to a friend on the Bench. Faction gear stays with the exchange.
 
 ## Non-modular edits
 
+- [`Resources/Maps/_Mono/Outpost/caelestinus_central.yml`](../../../Resources/Maps/_Mono/Outpost/caelestinus_central.yml): Mapped the court evidence console in the judges' briefing room.
 - [`Resources/Prototypes/_Mono/Guidebook/factions.yml`](../../../Resources/Prototypes/_Mono/Guidebook/factions.yml): the Common Writ
 - [`Resources/Prototypes/_Mono/Shipyard/CSec/lightning.yml`](../../../Resources/Prototypes/_Mono/Shipyard/CSec/lightning.yml): Bench refit swaps a TOVEK for a SHRIKE ion disruptor
 - [`Resources/Prototypes/_NF/Entities/Objects/Devices/pda.yml`](../../../Resources/Prototypes/_NF/Entities/Objects/Devices/pda.yml)

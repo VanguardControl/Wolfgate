@@ -317,6 +317,7 @@ keeps each ship's quote for 10 s while its damage stays the same. With no Anvilh
 - [`Content.Server/_WG/Drydock/WGDrydockSystem.Break.cs`](WGDrydockSystem.Break.cs)
 - [`Content.Server/_WG/Drydock/WGDrydockSystem.ChopShop.cs`](WGDrydockSystem.ChopShop.cs)
 - [`Content.Server/_WG/Drydock/WGDrydockSystem.Construction.cs`](WGDrydockSystem.Construction.cs)
+- [`Content.Server/_WG/Drydock/WGDrydockSystem.Credit.cs`](WGDrydockSystem.Credit.cs)
 - [`Content.Server/_WG/Drydock/WGDrydockSystem.cs`](WGDrydockSystem.cs)
 - [`Content.Server/_WG/Drydock/WGDrydockSystem.Job.cs`](WGDrydockSystem.Job.cs)
 - [`Content.Server/_WG/Drydock/WGDrydockSystem.Linking.cs`](WGDrydockSystem.Linking.cs)
@@ -324,6 +325,7 @@ keeps each ship's quote for 10 s while its damage stays the same. With no Anvilh
 - [`Content.Server/_WG/Drydock/WGDrydockSystem.Modules.cs`](WGDrydockSystem.Modules.cs)
 - [`Content.Server/_WG/Drydock/WGDrydockSystem.Record.cs`](WGDrydockSystem.Record.cs)
 - [`Content.Server/_WG/Drydock/WGDrydockSystem.Refits.cs`](WGDrydockSystem.Refits.cs)
+- [`Content.Server/_WG/Drydock/WGDrydockSystem.Sides.cs`](WGDrydockSystem.Sides.cs)
 - [`Content.Server/_WG/Drydock/WGDrydockSystem.Supplies.cs`](WGDrydockSystem.Supplies.cs)
 - [`Content.Server/_WG/Drydock/WGDrydockSystem.Terminal.cs`](WGDrydockSystem.Terminal.cs)
 - [`Content.Server/_WG/Drydock/WGDrydockSystem.Upgrades.cs`](WGDrydockSystem.Upgrades.cs)
@@ -359,6 +361,7 @@ keeps each ship's quote for 10 s while its damage stays the same. With no Anvilh
 - [`Content.Shared/_WG/Drydock/WGHullPlatingRefit.cs`](../../../Content.Shared/_WG/Drydock/WGHullPlatingRefit.cs)
 - [`Content.Shared/_WG/Drydock/WGLandingThrusterRefit.cs`](../../../Content.Shared/_WG/Drydock/WGLandingThrusterRefit.cs)
 - [`Content.Shared/_WG/Drydock/WGPartRatingRefit.cs`](../../../Content.Shared/_WG/Drydock/WGPartRatingRefit.cs)
+- [`Content.Shared/_WG/Drydock/WGRefitSide.cs`](../../../Content.Shared/_WG/Drydock/WGRefitSide.cs)
 - [`Content.Shared/_WG/Drydock/WGShipRefitEffect.cs`](../../../Content.Shared/_WG/Drydock/WGShipRefitEffect.cs)
 - [`Content.Shared/_WG/Drydock/WGShipRefitPrototype.cs`](../../../Content.Shared/_WG/Drydock/WGShipRefitPrototype.cs)
 
@@ -367,6 +370,7 @@ keeps each ship's quote for 10 s while its damage stays the same. With no Anvilh
 - [`Content.Client/_WG/Drydock/WGDrydockBerthPlot.cs`](../../../Content.Client/_WG/Drydock/WGDrydockBerthPlot.cs)
 - [`Content.Client/_WG/Drydock/WGDrydockConsoleBoundUserInterface.cs`](../../../Content.Client/_WG/Drydock/WGDrydockConsoleBoundUserInterface.cs)
 - [`Content.Client/_WG/Drydock/WGDrydockConsoleWindow.Modules.cs`](../../../Content.Client/_WG/Drydock/WGDrydockConsoleWindow.Modules.cs)
+- [`Content.Client/_WG/Drydock/WGDrydockConsoleWindow.Sides.cs`](../../../Content.Client/_WG/Drydock/WGDrydockConsoleWindow.Sides.cs)
 - [`Content.Client/_WG/Drydock/WGDrydockConsoleWindow.xaml`](../../../Content.Client/_WG/Drydock/WGDrydockConsoleWindow.xaml)
 - [`Content.Client/_WG/Drydock/WGDrydockConsoleWindow.xaml.cs`](../../../Content.Client/_WG/Drydock/WGDrydockConsoleWindow.xaml.cs)
 - [`Content.Client/_WG/Drydock/WGDrydockCraneVisualSystem.cs`](../../../Content.Client/_WG/Drydock/WGDrydockCraneVisualSystem.cs)
@@ -392,9 +396,14 @@ keeps each ship's quote for 10 s while its damage stays the same. With no Anvilh
 - [`Content.IntegrationTests/Tests/_WG/Drydock/MobileDrydockTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Drydock/MobileDrydockTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Drydock/MobileDrydockUpgradeTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Drydock/MobileDrydockUpgradeTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Drydock/RecordFitTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Drydock/RecordFitTest.cs)
+- [`Content.IntegrationTests/Tests/_WG/Drydock/RepairCreditTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Drydock/RepairCreditTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Drydock/ShipbreakerWarrantTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Drydock/ShipbreakerWarrantTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Drydock/WGDrydockTerminalTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Drydock/WGDrydockTerminalTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Drydock/WGSalvagedFlatpackPriceTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Drydock/WGSalvagedFlatpackPriceTest.cs)
+
+### Unit tests
+
+- [`Content.Tests/_WG/Drydock/WGRefitSideTest.cs`](../../../Content.Tests/_WG/Drydock/WGRefitSideTest.cs)
 
 ### Prototypes
 
@@ -422,6 +431,8 @@ keeps each ship's quote for 10 s while its damage stays the same. With no Anvilh
 - [`Resources/Locale/en-US/_WG/Drydock/drydock-crane.ftl`](../../../Resources/Locale/en-US/_WG/Drydock/drydock-crane.ftl)
 - [`Resources/Locale/en-US/_WG/Drydock/drydock-dockmaster.ftl`](../../../Resources/Locale/en-US/_WG/Drydock/drydock-dockmaster.ftl)
 - [`Resources/Locale/en-US/_WG/Drydock/drydock-terminal.ftl`](../../../Resources/Locale/en-US/_WG/Drydock/drydock-terminal.ftl)
+- [`Resources/Locale/en-US/_WG/Drydock/hull-steps.ftl`](../../../Resources/Locale/en-US/_WG/Drydock/hull-steps.ftl)
+- [`Resources/Locale/en-US/_WG/Drydock/repair-credit.ftl`](../../../Resources/Locale/en-US/_WG/Drydock/repair-credit.ftl)
 
 ### Textures
 

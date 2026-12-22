@@ -46,7 +46,9 @@ click reaches the menu through the radar's existing click handling in `ShuttleNa
 - [`Content.Server/_WG/RadarMenu/WGAutoDockComponent.cs`](WGAutoDockComponent.cs)
 - [`Content.Server/_WG/RadarMenu/WGAutoDockSystem.cs`](WGAutoDockSystem.cs)
 - [`Content.Server/_WG/RadarMenu/WGAutoDockSystem.Orbit.cs`](WGAutoDockSystem.Orbit.cs)
+- [`Content.Server/_WG/RadarMenu/WGAutoDockSystem.Station.cs`](WGAutoDockSystem.Station.cs)
 - [`Content.Server/_WG/RadarMenu/WGAutoOrbitComponent.cs`](WGAutoOrbitComponent.cs)
+- [`Content.Server/_WG/RadarMenu/WGKeepStationComponent.cs`](WGKeepStationComponent.cs)
 
 ### Shared
 
@@ -61,6 +63,7 @@ click reaches the menu through the radar's existing click handling in `ShuttleNa
 ### Integration tests
 
 - [`Content.IntegrationTests/Tests/_WG/RadarMenu/WGAutoDockTest.cs`](../../../Content.IntegrationTests/Tests/_WG/RadarMenu/WGAutoDockTest.cs)
+- [`Content.IntegrationTests/Tests/_WG/RadarMenu/WGKeepStationTest.cs`](../../../Content.IntegrationTests/Tests/_WG/RadarMenu/WGKeepStationTest.cs)
 
 ### Localization
 

@@ -134,6 +134,7 @@ server sends it every 2 s to those pilots alone; other open helms only learn whe
 - [`Content.Server/_WG/Cockpit/FireControlSystem.Cockpit.cs`](FireControlSystem.Cockpit.cs)
 - [`Content.Server/_WG/Cockpit/ShuttleCameraSystem.Cockpit.cs`](ShuttleCameraSystem.Cockpit.cs)
 - [`Content.Server/_WG/Cockpit/ShuttleConsoleSystem.CockpitStatus.cs`](ShuttleConsoleSystem.CockpitStatus.cs)
+- [`Content.Server/_WG/Cockpit/WGCockpitCrewSystem.cs`](WGCockpitCrewSystem.cs)
 - [`Content.Server/_WG/Cockpit/WGCockpitGunnerySystem.Camera.cs`](WGCockpitGunnerySystem.Camera.cs)
 - [`Content.Server/_WG/Cockpit/WGCockpitGunnerySystem.cs`](WGCockpitGunnerySystem.cs)
 - [`Content.Server/_WG/Cockpit/WGCombatConsoleSystem.Cockpit.cs`](WGCombatConsoleSystem.Cockpit.cs)
@@ -142,6 +143,7 @@ server sends it every 2 s to those pilots alone; other open helms only learn whe
 
 - [`Content.Shared/_WG/Cockpit/SharedWGCockpitSystem.cs`](../../../Content.Shared/_WG/Cockpit/SharedWGCockpitSystem.cs)
 - [`Content.Shared/_WG/Cockpit/WGCockpitAutopilotUpdateMessage.cs`](../../../Content.Shared/_WG/Cockpit/WGCockpitAutopilotUpdateMessage.cs)
+- [`Content.Shared/_WG/Cockpit/WGCockpitCrewMessages.cs`](../../../Content.Shared/_WG/Cockpit/WGCockpitCrewMessages.cs)
 - [`Content.Shared/_WG/Cockpit/WGCockpitGunneryMessages.cs`](../../../Content.Shared/_WG/Cockpit/WGCockpitGunneryMessages.cs)
 - [`Content.Shared/_WG/Cockpit/WGCockpitKeys.cs`](../../../Content.Shared/_WG/Cockpit/WGCockpitKeys.cs)
 - [`Content.Shared/_WG/Cockpit/WGCockpitSeatComponent.cs`](../../../Content.Shared/_WG/Cockpit/WGCockpitSeatComponent.cs)
@@ -167,6 +169,7 @@ server sends it every 2 s to those pilots alone; other open helms only learn whe
 - [`Content.Client/_WG/Cockpit/ShuttleCameraBar.Cockpit.cs`](../../../Content.Client/_WG/Cockpit/ShuttleCameraBar.Cockpit.cs)
 - [`Content.Client/_WG/Cockpit/ShuttleConsoleBoundUserInterface.Cockpit.cs`](../../../Content.Client/_WG/Cockpit/ShuttleConsoleBoundUserInterface.Cockpit.cs)
 - [`Content.Client/_WG/Cockpit/ShuttleConsoleWindow.Cockpit.cs`](../../../Content.Client/_WG/Cockpit/ShuttleConsoleWindow.Cockpit.cs)
+- [`Content.Client/_WG/Cockpit/ShuttleConsoleWindow.CockpitCrew.cs`](../../../Content.Client/_WG/Cockpit/ShuttleConsoleWindow.CockpitCrew.cs)
 - [`Content.Client/_WG/Cockpit/ShuttleConsoleWindow.CockpitGunnery.cs`](../../../Content.Client/_WG/Cockpit/ShuttleConsoleWindow.CockpitGunnery.cs)
 - [`Content.Client/_WG/Cockpit/ShuttleConsoleWindow.CockpitLayout.cs`](../../../Content.Client/_WG/Cockpit/ShuttleConsoleWindow.CockpitLayout.cs)
 - [`Content.Client/_WG/Cockpit/ShuttleConsoleWindow.CockpitStatus.cs`](../../../Content.Client/_WG/Cockpit/ShuttleConsoleWindow.CockpitStatus.cs)
@@ -177,6 +180,7 @@ server sends it every 2 s to those pilots alone; other open helms only learn whe
 - [`Content.Client/_WG/Cockpit/WGCockpitAimOverlay.cs`](../../../Content.Client/_WG/Cockpit/WGCockpitAimOverlay.cs)
 - [`Content.Client/_WG/Cockpit/WGCockpitAimPreview.cs`](../../../Content.Client/_WG/Cockpit/WGCockpitAimPreview.cs)
 - [`Content.Client/_WG/Cockpit/WGCockpitCoordinates.cs`](../../../Content.Client/_WG/Cockpit/WGCockpitCoordinates.cs)
+- [`Content.Client/_WG/Cockpit/WGCockpitCrewPage.cs`](../../../Content.Client/_WG/Cockpit/WGCockpitCrewPage.cs)
 - [`Content.Client/_WG/Cockpit/WGCockpitFireInput.cs`](../../../Content.Client/_WG/Cockpit/WGCockpitFireInput.cs)
 - [`Content.Client/_WG/Cockpit/WGCockpitFuelBank.cs`](../../../Content.Client/_WG/Cockpit/WGCockpitFuelBank.cs)
 - [`Content.Client/_WG/Cockpit/WGCockpitFuelLamp.cs`](../../../Content.Client/_WG/Cockpit/WGCockpitFuelLamp.cs)
@@ -211,6 +215,7 @@ server sends it every 2 s to those pilots alone; other open helms only learn whe
 ### Integration tests
 
 - [`Content.IntegrationTests/Tests/_WG/Cockpit/WGCockpitCameraTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Cockpit/WGCockpitCameraTest.cs)
+- [`Content.IntegrationTests/Tests/_WG/Cockpit/WGCockpitCrewTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Cockpit/WGCockpitCrewTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Cockpit/WGCockpitDockingTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Cockpit/WGCockpitDockingTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Cockpit/WGCockpitFireInputTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Cockpit/WGCockpitFireInputTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Cockpit/WGCockpitFtlDriveTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Cockpit/WGCockpitFtlDriveTest.cs)
@@ -238,6 +243,7 @@ server sends it every 2 s to those pilots alone; other open helms only learn whe
 - [`Resources/Locale/en-US/_WG/Cockpit/cockpit-pan.ftl`](../../../Resources/Locale/en-US/_WG/Cockpit/cockpit-pan.ftl)
 - [`Resources/Locale/en-US/_WG/Cockpit/cockpit-status.ftl`](../../../Resources/Locale/en-US/_WG/Cockpit/cockpit-status.ftl)
 - [`Resources/Locale/en-US/_WG/Cockpit/cockpit.ftl`](../../../Resources/Locale/en-US/_WG/Cockpit/cockpit.ftl)
+- [`Resources/Locale/en-US/_WG/Cockpit/crew.ftl`](../../../Resources/Locale/en-US/_WG/Cockpit/crew.ftl)
 - [`Resources/Locale/en-US/_WG/Cockpit/dock-plot.ftl`](../../../Resources/Locale/en-US/_WG/Cockpit/dock-plot.ftl)
 - [`Resources/Locale/en-US/_WG/Cockpit/fuel.ftl`](../../../Resources/Locale/en-US/_WG/Cockpit/fuel.ftl)
 - [`Resources/Locale/en-US/_WG/Cockpit/tcas.ftl`](../../../Resources/Locale/en-US/_WG/Cockpit/tcas.ftl)

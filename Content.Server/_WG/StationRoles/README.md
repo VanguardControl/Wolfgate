@@ -26,6 +26,8 @@ is left in it stays for the others. Going to cryo reopens the job as before.
 
 ### Server
 
+- [`Content.Server/_WG/StationRoles/WGClockOutComponent.cs`](WGClockOutComponent.cs)
+- [`Content.Server/_WG/StationRoles/WGClockOutSystem.cs`](WGClockOutSystem.cs)
 - [`Content.Server/_WG/StationRoles/WGStationRoleComponent.cs`](WGStationRoleComponent.cs)
 - [`Content.Server/_WG/StationRoles/WGStationSalarySystem.cs`](WGStationSalarySystem.cs)
 
@@ -35,6 +37,7 @@ is left in it stays for the others. Going to cryo reopens the job as before.
 
 ### Integration tests
 
+- [`Content.IntegrationTests/Tests/_WG/StationRoles/WGClockOutTest.cs`](../../../Content.IntegrationTests/Tests/_WG/StationRoles/WGClockOutTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/StationRoles/WGStationSalaryTest.cs`](../../../Content.IntegrationTests/Tests/_WG/StationRoles/WGStationSalaryTest.cs)
 
 ### Prototypes
@@ -62,5 +65,6 @@ is left in it stays for the others. Going to cryo reopens the job as before.
   - ship adverts were only shown on the removed crew tab
   - ships recruit through Crew Setup, so they have no slots to open
   - ship consoles offer no job slots or adverts
+- [`Resources/Prototypes/_Mono/Entities/Structures/Machines/uplinks.yml`](../../../Resources/Prototypes/_Mono/Entities/Structures/Machines/uplinks.yml): staff can clock out early with their cut of the credits in the kiosk
 
 <!-- WOLFGATE-GENERATED END -->

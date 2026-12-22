@@ -56,7 +56,17 @@ between players keep their own air.
 - [`Content.Server/_WG/Shipyard/UsedShipMarketSystem.cs`](UsedShipMarketSystem.cs)
 - [`Content.Server/_WG/Shipyard/UsedShipReinitSystem.cs`](UsedShipReinitSystem.cs)
 - [`Content.Server/_WG/Shipyard/WGHullRetireSystem.cs`](WGHullRetireSystem.cs)
+- [`Content.Server/_WG/Shipyard/WGShipAirComponent.cs`](WGShipAirComponent.cs)
+- [`Content.Server/_WG/Shipyard/WGShipAirSystem.cs`](WGShipAirSystem.cs)
 - [`Content.Server/_WG/Shipyard/WiresSystem.Wolfgate.cs`](WiresSystem.Wolfgate.cs)
+
+### Shared
+
+- [`Content.Shared/_WG/Shipyard/WGShipAir.cs`](../../../Content.Shared/_WG/Shipyard/WGShipAir.cs)
+
+### Client
+
+- [`Content.Client/_WG/Shipyard/ShipyardConsoleMenu.Air.cs`](../../../Content.Client/_WG/Shipyard/ShipyardConsoleMenu.Air.cs)
 
 ### Integration tests
 
@@ -70,6 +80,7 @@ between players keep their own air.
 - [`Content.IntegrationTests/Tests/_WG/Shipyard/UsedShipStripTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Shipyard/UsedShipStripTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Shipyard/VesselShipyardTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Shipyard/VesselShipyardTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Shipyard/WGHullRetireTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Shipyard/WGHullRetireTest.cs)
+- [`Content.IntegrationTests/Tests/_WG/Shipyard/WGShipAirTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Shipyard/WGShipAirTest.cs)
 
 ### Prototypes
 
@@ -115,6 +126,7 @@ between players keep their own air.
 
 ### Localization
 
+- [`Resources/Locale/en-US/_WG/Shipyard/ship-air.ftl`](../../../Resources/Locale/en-US/_WG/Shipyard/ship-air.ftl)
 - [`Resources/Locale/en-US/_WG/Shipyard/used-ships.ftl`](../../../Resources/Locale/en-US/_WG/Shipyard/used-ships.ftl)
 
 ### Textures
@@ -163,18 +175,23 @@ between players keep their own air.
 
 ## Non-modular edits
 
+- [`Content.Client/_NF/Shipyard/BUI/ShipyardConsoleBoundUserInterface.cs`](../../../Content.Client/_NF/Shipyard/BUI/ShipyardConsoleBoundUserInterface.cs): how warm the buyer wants its air
+- [`Content.Client/_NF/Shipyard/UI/ShipyardConsoleMenu.xaml`](../../../Content.Client/_NF/Shipyard/UI/ShipyardConsoleMenu.xaml): how warm the air of the next ship bought is
+- [`Content.Client/_NF/Shipyard/UI/ShipyardConsoleMenu.xaml.cs`](../../../Content.Client/_NF/Shipyard/UI/ShipyardConsoleMenu.xaml.cs): the air a bought ship is delivered with
 - [`Content.Server/_Mono/Shipyard/ShipyardVoucherSystem.cs`](../../_Mono/Shipyard/ShipyardVoucherSystem.cs): every voucher runs out, so a kept card showed "infinite" with one use left
 - [`Content.Server/_NF/Shipyard/Systems/ShipyardSystem.Consoles.cs`](../../_NF/Shipyard/Systems/ShipyardSystem.Consoles.cs)
   - set below, so a refused redemption starts no cooldown
   - the cooldown starts only with a redemption that goes through
   - refuse the sale when the bank share can't be taken; an Ironman's frozen balance bought ships for free
   - a buying card with no crew record (an agent ID) gets one, so ship doors can be keyed to it
+  - cold or warm air, if the buyer picked it
   - read before the sale takes the ship apart
   - a card keyed to the sold ship's records goes back to having none
 - [`Content.Server/_NF/Shipyard/Systems/ShipyardSystem.cs`](../../_NF/Shipyard/Systems/ShipyardSystem.cs)
   - last look at the grid, with its deed, before it goes. See _WG/Shipyard.
   - the hull is parked and taken apart over many ticks; this stalled the server
 - [`Content.Server/Spreader/SpreaderGridComponent.cs`](../../Spreader/SpreaderGridComponent.cs): the queue is rebuilt on grid init and cannot be written, so a grid with a live spreader failed to save
+- [`Content.Shared/_NF/Shipyard/Events/ShipyardConsolePurchaseMessage.cs`](../../../Content.Shared/_NF/Shipyard/Events/ShipyardConsolePurchaseMessage.cs): how warm the buyer wants its air
 - [`Content.Shared/Damage/Components/DamageableComponent.cs`](../../../Content.Shared/Damage/Components/DamageableComponent.cs): written on save so a resold ship keeps its dents
 - [`Content.Shared/Damage/DamageSpecifier.cs`](../../../Content.Shared/Damage/DamageSpecifier.cs)
   - DamageDict writes the types
