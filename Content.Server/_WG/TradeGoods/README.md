@@ -124,6 +124,7 @@ readiness, queue and tooltip count it (`WgMaterialAmount`). Nothing refunds a st
 as sheets. A recipe qualifies only if its voucher has no price, is on the sale blacklist and has no material makeup
 (`IsShipVoucher`). Examining the station's material silo lists the stock. Pallets pay as if the kept half were still on the
 shelf (`WGMaterialPriceLagComponent.Kept`), so sellers are paid the same and a sale split into small lots gains nothing.
+Freight tops the shelf up to the target less what is kept, for the same reason.
 Contraband (`WGTradeContrabandSystem`, `contrabandGoods`): the smuggling crate is sold by the Underground's fence vendor
 (`WGVendingMachineFence`) and bought well by every open chute, after the usual
 haul, at a fixed street price: sales never glut it, no event raises what chutes pay for it and buying it never makes
@@ -312,7 +313,10 @@ bag is, at the same price (#33, #962).
   - every kind of depot spawns once before any repeats, as each sells goods the other doesn't
   - stations take their economy role from their POI
 - [`Content.Server/Cargo/Systems/CargoSystem.Shuttle.cs`](../../Cargo/Systems/CargoSystem.Shuttle.cs): materials pay what the station's stock makes them worth
-- [`Content.Server/Lathe/LatheSystem.cs`](../../Lathe/LatheSystem.cs): a faction's stock pays for its ship vouchers first
+- [`Content.Server/Lathe/LatheSystem.cs`](../../Lathe/LatheSystem.cs)
+  - what the faction's stock paid of this print
+  - a faction's stock pays for its ship vouchers first
+  - the other lathes on the station show what is left of the stock
 - [`Content.Server/VendingMachines/VendingMachineSystem.cs`](../../VendingMachines/VendingMachineSystem.cs)
   - one buyer takes only so many luxury crates
   - trade vendors charge the station's live price

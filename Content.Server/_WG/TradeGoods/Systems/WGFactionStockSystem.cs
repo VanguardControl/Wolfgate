@@ -88,7 +88,10 @@ public sealed partial class WGFactionStockSystem : EntitySystem
         return IsShipVoucher(recipe.ID) && StockOf(lathe) is { } stock ? stock.Comp.Materials.GetValueOrDefault(material) : 0;
     }
 
-    /// <summary>Spends stock on a print that is starting, and returns how much of the material it covered.</summary>
+    /// <summary>
+    /// Spends stock on a print that is starting, and returns how much of the material it covered. Call
+    /// <see cref="RefreshOthers"/> once the whole print is paid for.
+    /// </summary>
     public int Draw(EntityUid lathe, LatheRecipePrototype recipe, ProtoId<MaterialPrototype> material, int needed)
     {
         var drawn = Math.Min(needed, Available(lathe, recipe, material));
@@ -102,7 +105,6 @@ public sealed partial class WGFactionStockSystem : EntitySystem
             stock.Comp.Materials.Remove(material);
 
         _adminLog.Add(LogType.Action, LogImpact.Low, $"{ToPrettyString(lathe):lathe} spent {drawn} of {material.Id} from faction stock on {recipe.ID}");
-        RefreshLathes(stock);
         return drawn;
     }
 
@@ -191,13 +193,20 @@ public sealed partial class WGFactionStockSystem : EntitySystem
         return materials;
     }
 
+    /// <summary>Shows the stock a lathe has just spent in the windows of the other lathes on its station.</summary>
+    public void RefreshOthers(EntityUid lathe)
+    {
+        if (StockOf(lathe) is { } stock)
+            RefreshLathes(stock, lathe);
+    }
+
     /// <summary>Open lathe windows on a station show what its stock can pay for.</summary>
-    private void RefreshLathes(EntityUid station)
+    private void RefreshLathes(EntityUid station, EntityUid? except = null)
     {
         var lathes = AllEntityQuery<LatheComponent, TransformComponent>();
         while (lathes.MoveNext(out var uid, out var lathe, out var xform))
         {
-            if (_station.GetOwningStation(uid, xform) == station)
+            if (uid != except && _station.GetOwningStation(uid, xform) == station)
                 _lathe.UpdateUserInterfaceState(uid, lathe);
         }
     }

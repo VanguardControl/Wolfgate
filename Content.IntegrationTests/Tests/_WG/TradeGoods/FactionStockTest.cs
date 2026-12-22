@@ -35,7 +35,7 @@ public sealed class FactionStockTest
     private const string Voucher = "ShipVoucherCaelestinusT0Recipe";
 
     /// <summary>Sells goods at a grid's pallet, as a pallet console does.</summary>
-    private static void Sale(IEntityManager entMan, EntityUid grid, HashSet<EntityUid> goods)
+    internal static void Sale(IEntityManager entMan, EntityUid grid, HashSet<EntityUid> goods)
     {
         MaterialMarketTest.Sell(entMan, grid, goods);
         var sale = new WGPalletSaleEvent(goods, grid);
@@ -47,7 +47,7 @@ public sealed class FactionStockTest
     }
 
     /// <summary>A powered lathe that prints ship vouchers without research.</summary>
-    private static Entity<LatheComponent> Lathe(RobustIntegrationTest.ServerIntegrationInstance server, EntityUid grid)
+    internal static Entity<LatheComponent> Lathe(RobustIntegrationTest.ServerIntegrationInstance server, EntityUid grid)
     {
         var uid = server.EntMan.SpawnAttachedTo(VoucherLathe, new EntityCoordinates(grid, 0.5f, 0.5f));
         server.System<SharedPowerReceiverSystem>().SetNeedsPower(uid, false);
@@ -190,6 +190,40 @@ public sealed class FactionStockTest
     private static int Vouchers(IEntityManager entMan, EntityUid grid)
     {
         return entMan.AllEntities<ShipyardVoucherComponent>().Count(voucher => entMan.GetComponent<TransformComponent>(voucher).GridUid == grid);
+    }
+
+    /// <summary>A lathe on another grid, such as a docked ship's, can't spend the station's stock.</summary>
+    [Test]
+    public async Task ALatheElsewhereCantSpendTheStock()
+    {
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings { Dirty = true });
+        var server = pair.Server;
+        var map = await pair.CreateTestMap();
+        var entMan = server.EntMan;
+        var lathes = entMan.System<LatheSystem>();
+        var faction = entMan.System<WGFactionStockSystem>();
+
+        await server.WaitAssertion(() =>
+        {
+            var (station, grid) = MaterialMarketTest.Market(entMan, map);
+            var (_, shipGrid) = MaterialMarketTest.Market(entMan, map);
+            var home = Lathe(server, grid);
+            var ship = Lathe(server, shipGrid);
+            var recipe = server.ProtoMan.Index<LatheRecipePrototype>(Voucher);
+            var stock = entMan.EnsureComponent<WGFactionStockComponent>(station).Materials;
+            foreach (var (material, amount) in Cost(home, recipe))
+            {
+                stock[material] = amount;
+            }
+
+            Assert.That(faction.Stock(ship), Is.Empty);
+            Assert.That(lathes.CanProduce(ship, recipe, 1, ship.Comp), Is.False, "A lathe off the station counted its stock.");
+            Assert.That(lathes.TryAddToQueue(ship, recipe, 1, ship.Comp), Is.True);
+            Assert.That(lathes.TryStartProducing(ship, ship.Comp), Is.False, "A lathe off the station spent its stock.");
+            Assert.That(lathes.CanProduce(home, recipe, 1, home.Comp), Is.True, "Precondition: the stock covers a voucher on the station.");
+        });
+
+        await pair.CleanReturnAsync();
     }
 
     [Test]

@@ -294,7 +294,10 @@ public sealed partial class MarketSystem
         return Math.Max(WgSupply(market.Comp, carts, good), WgPricedSupply(market, carts, good)) + kept;
     }
 
-    /// <summary>Tops up some materials, by default those stations open with, by a share of the target, never past it. Returns whether it added any.</summary>
+    /// <summary>
+    /// Tops up some materials, by default those stations open with, by a share of the target, never past it. What a faction
+    /// kept out of its sales counts as held, or every stop would push down what the pallets pay. Returns whether it added any.
+    /// </summary>
     public bool WgRestock(EntityUid grid, float share, List<EntProtoId>? goods = null)
     {
         if (_station.GetOwningStation(grid) is not { } station || !TryComp<CargoMarketDataComponent>(station, out var market))
@@ -310,7 +313,8 @@ public sealed partial class MarketSystem
                 continue;
 
             var target = profile.MaterialStockTarget / unit;
-            var amount = (int) Math.Min(target * share, target - WgSupply(market, carts, good));
+            var held = WgSupply(market, carts, good) + EnsureComp<WGMaterialPriceLagComponent>(station).Kept.GetValueOrDefault(good);
+            var amount = (int) Math.Min(target * share, target - held);
             if (amount <= 0)
                 continue;
 

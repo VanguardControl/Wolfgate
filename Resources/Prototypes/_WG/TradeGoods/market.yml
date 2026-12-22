@@ -115,6 +115,8 @@
     RawUranium: Uranium
     RawGold: Gold
     RawSilver: Silver
+    CopperOre: Copper
+    LithiumOre: Lithium
   materialGlut: 3
   materialPayMax: 1.2
   materialPayMin: 0.5
