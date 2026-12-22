@@ -1,0 +1,127 @@
+#nullable enable
+using System.Collections.Generic;
+using System.Numerics;
+using Content.IntegrationTests.Pair;
+using Content.IntegrationTests.Tests._WG.CargoLoad;
+using Content.Server._WG.ShipAi;
+using Content.Server.GameTicking;
+using Content.Server.Shuttles.Components;
+using Content.Server.Shuttles.Systems;
+using Content.Server.Station.Systems;
+using Content.Shared._WG.ShipAccess;
+using Content.Shared._WG.ShipAi;
+using Content.Shared.Ghost;
+using Content.Shared.Mind;
+using Content.Shared.Power.EntitySystems;
+using Content.Shared.Station.Components;
+using Robust.Shared.GameObjects;
+using Robust.Shared.Map;
+using Robust.Shared.Maths;
+
+namespace Content.IntegrationTests.Tests._WG.RoundSetup;
+
+public sealed partial class WGRoundSetupLobbyTest
+{
+    /// <summary>
+    /// Selling up is refused away from a shipyard and with someone aboard, which leaves the ship, the card and the money as
+    /// they were. Alone at a shipyard the AI is paid once, and the ship, the core, the card and the AI are gone.
+    /// </summary>
+    [Test]
+    public async Task AiSellsItsShipFromTheHelm()
+    {
+        await WithAiCrew(async (pair, _) =>
+        {
+            var server = pair.Server;
+            var em = server.EntMan;
+            var sales = server.System<WGAiSellUpSystem>();
+            var deeds = server.System<WGAiDeedSystem>();
+            EntityUid ai = default, core = default, ship = default, helm = default, card = default, stowaway = default;
+            var before = 0;
+
+            await server.WaitAssertion(() =>
+            {
+                (ai, core, ship) = AiOf(pair);
+                helm = HelmOf(em, ship);
+                before = AiBalanceOf(pair);
+                Assert.That(deeds.TryGetStored(core, out card), Is.True);
+                Assert.That(sales.TrySell(ai, helm, out var refusal), Is.False, "A ship out in space was sold.");
+                Assert.That(refusal, Is.Not.Null.And.Not.Empty);
+            });
+
+            var console = await DockAtShipyard(pair, ship);
+            await server.WaitAssertion(() =>
+            {
+                stowaway = em.SpawnAttachedTo("MobHuman", em.GetComponent<TransformComponent>(helm).Coordinates);
+                var minds = server.System<SharedMindSystem>();
+                minds.TransferTo(minds.CreateMind(null, "Stowaway").Owner, stowaway);
+
+                Assert.That(sales.TryGetOffer(ai, helm, out var offer, out var refusal), Is.True, refusal);
+                Assert.That(offer!.Console, Is.EqualTo(console));
+                Assert.That(offer.Price, Is.GreaterThan(0));
+                Assert.That(sales.TrySell(ai, helm, out refusal), Is.False, "A ship was sold with someone aboard.");
+                Assert.That(refusal, Does.Contain(em.GetComponent<MetaDataComponent>(stowaway).EntityName), "The shipyard's own reason should come back.");
+
+                Assert.That(AiBalanceOf(pair), Is.EqualTo(before), "A refused sale paid out.");
+                Assert.That(deeds.TryGetStored(core, out var kept) && kept == card, Is.True, "The card should be back in the core.");
+                Assert.That(pair.Player!.AttachedEntity, Is.EqualTo(ai));
+                Assert.That(server.System<WGShipAccessSystem>().IsOwner(ai, ship), Is.True, "The AI should still own the ship.");
+                em.DeleteEntity(stowaway);
+            });
+
+            var after = 0;
+            await server.WaitAssertion(() =>
+            {
+                Assert.That(sales.TrySell(ai, helm, out var refusal), Is.True, refusal);
+                after = AiBalanceOf(pair);
+                Assert.That(after, Is.GreaterThan(before), "The AI wasn't paid.");
+                Assert.That(em.HasComponent<GhostComponent>(pair.Player!.AttachedEntity), Is.True, "The sale should end the AI's round.");
+                Assert.That(em.EntityExists(card), Is.False, "The deed outlived the ship it was for.");
+                Assert.That(sales.TrySell(ai, helm, out _), Is.False, "The ship was sold twice.");
+                Assert.That(AiBalanceOf(pair), Is.EqualTo(after), "The ship was paid for twice.");
+            });
+
+            // A sold hull is taken apart over many ticks.
+            await PoolManager.WaitUntil(server, () => !em.EntityExists(ship), maxTicks: 3000, tickStep: 10);
+            await server.WaitAssertion(() =>
+            {
+                Assert.That(em.EntityExists(ship) || em.EntityExists(core) || em.EntityExists(ai), Is.False, "Something of the sold ship was left behind.");
+                Assert.That(em.Count<WGAiDeedCardComponent>(), Is.Zero);
+            });
+        });
+    }
+
+    /// <summary>Builds a small station with a shipyard console in open space and docks the ship to it.</summary>
+    private static async Task<EntityUid> DockAtShipyard(TestPair pair, EntityUid ship)
+    {
+        var server = pair.Server;
+        var em = server.EntMan;
+        var power = server.System<SharedPowerReceiverSystem>();
+        EntityUid console = default;
+        await server.WaitAssertion(() =>
+        {
+            var maps = server.System<SharedMapSystem>();
+            var plating = server.ResolveDependency<ITileDefinitionManager>()["Plating"];
+            var deck = maps.CreateGridEntity(server.System<GameTicker>().DefaultMap);
+            var tiles = new List<(Vector2i, Tile)>();
+            for (var x = 0; x < 12; x++)
+            for (var y = 0; y < 12; y++)
+                tiles.Add((new Vector2i(x, y), new Tile(plating.TileId)));
+            maps.SetTiles(deck.Owner, deck.Comp, tiles);
+            server.System<SharedTransformSystem>().SetWorldPosition(deck.Owner, new Vector2(12000f, 12000f));
+
+            var station = em.Spawn(null, MapCoordinates.Nullspace);
+            em.EnsureComponent<StationDataComponent>(station);
+            server.System<StationSystem>().AddGridToStation(station, deck.Owner);
+            CargoDeck.AddPort(em, deck.Owner, new Vector2(5.5f, 11.5f), 180f);
+            console = em.SpawnAttachedTo("ComputerShipyard", new EntityCoordinates(deck.Owner, 2.5f, 2.5f));
+            power.SetNeedsPower(console, false);
+
+            Assert.That(server.System<ShuttleSystem>().TryFTLDock(ship, em.GetComponent<ShuttleComponent>(ship), deck.Owner), Is.True,
+                "The ship couldn't dock at the test station.");
+        });
+
+        // Power is worked out every half second.
+        await PoolManager.WaitUntil(server, () => power.IsPowered(console), maxTicks: 300);
+        return console;
+    }
+}

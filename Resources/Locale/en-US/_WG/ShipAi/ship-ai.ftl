@@ -2,4 +2,15 @@ wg-ship-ai-job = Ship AI
 wg-ship-ai-job-description = Be the AI in your crew's ship. Fly it, fire its guns, work its doors and drive its cyborg.
 wg-ship-ai-job-supervisors = the ship's owner. On your own ship, nobody
 
+wg-ship-ai-sell-verb = Sell Ship
+wg-ship-ai-sell-title = Sell your ship
+wg-ship-ai-sell-offer = { $station } pays { $price } for { $ship }, after tax.
+wg-ship-ai-sell-help = Your core is part of the ship, so this ends your round as its AI. The money goes to your character's account.
+wg-ship-ai-sell-button = Sell
+wg-ship-ai-sell-warning = The ship, its cyborg and everything aboard are gone, and so is your core.
+wg-ship-ai-sell-not-owner = You can only sell a ship whose deed is in your core, from its own helm.
+wg-ship-ai-sell-no-shipyard = Dock at a station with a shipyard that serves you, then try again.
+wg-ship-ai-sell-refused = The shipyard turned the sale down.
+wg-ship-ai-sell-done = You sold { $ship } to { $station } for { $price }. Your round as its AI is over.
+
 laws-ui-no-laws = You have no laws. A law board used on this ship can still give you some.

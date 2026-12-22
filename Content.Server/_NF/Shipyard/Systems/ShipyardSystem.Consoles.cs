@@ -666,6 +666,7 @@ public sealed partial class ShipyardSystem : SharedShipyardSystem
                 _bank.TryBankDeposit(player, bill);
                 PlayConfirmSound(player, uid, component);
             } // Mono end
+            _wgAiPaid = bill; // WOLFGATE(ShipAi): an AI selling its ship is told what it got
         }
 
         var name = GetFullName(deed);
@@ -921,6 +922,10 @@ public sealed partial class ShipyardSystem : SharedShipyardSystem
         {
             // Ghosts don't stop a ship sale.
             if (HasComp<GhostComponent>(child))
+                continue;
+
+            // WOLFGATE(ShipAi): an AI selling its own ship is aboard it
+            if (child == _wgSellingAi)
                 continue;
 
             // Check if we have a player entity that's either still around or alive and may come back

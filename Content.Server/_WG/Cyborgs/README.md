@@ -74,6 +74,7 @@ cell-paid refill, `BorgPowerTest` the drinker lookup, `BorgShipPurchaseTest` a c
   round. Every five seconds the system puts the ghost role back, from the brain's prototype, on any brain that sits
   in a core with no mind and isn't out controlling a borg. Brains spawned without a ghost role (job AIs) are left
   alone. Any borg the old AI ghosted out of is released, so it can't hand that player back into the reopened core.
+  A core kept for a crew's AI opening (`WGAiCoreReserved`, module ShipAi) stays closed while it is kept.
   A core on an NPC encounter hull (`WGNoGhostRolesComponent` on the grid) is never reopened; one rebuilt there by a
   ship repair loses its ghost role as it spawns (`WGNoGhostRolesSystem`), and the check takes off any left over.
 - **Names**: a player who takes an AI ghost role is named after the Cyborg name in their selected character's
@@ -127,7 +128,8 @@ cell-paid refill, `BorgPowerTest` the drinker lookup, `BorgShipPurchaseTest` a c
   a camera shows them, which it doesn't while they are inside something, cloaked or disguised.
 - **Bank**: the AI's brain carries `BankAccount`, so it pays from and is paid into the selected character of whoever is
   playing it. That reaches vending machines, cargo order consoles, drydock berths and bookings, and what hails to the helm
-  demand. Shipyards refuse an AI, in its core or driving a borg (`ShipyardSystem.WgRefuses`). A drydock keeps the
+  demand. Shipyards refuse an AI, in its core or driving a borg (`ShipyardSystem.WgRefuses`), but for one selling its own
+  ship from the helm. A drydock keeps the
   character who paid, as a core can change hands before the job ends: a booking lapses then, and a refund goes to that
   character. A booking the AI made is charged to the borg it has gone out in since.
 - **Spotlight** (`WGAiSpotlightSystem`): with the camera lights on, the AI's client lights the spot under its cursor.
@@ -139,7 +141,8 @@ cell-paid refill, `BorgPowerTest` the drinker lookup, `BorgShipPurchaseTest` a c
   can take over from Remote Devices: `WGBorgAiShip`, a generic cyborg, on the Scarab, Vrakritatat, Arkansaw and
   Skelraak, and `WGBorgAiShipTSF`, a TSF engineer, on the Flyssa and Luda. Its brain slot holds the network device, so
   no player brain fits until someone takes that out, and it has no ghost role. Its cell doesn't drain until an AI takes
-  it. Ship locks treat it like any cyborg: the owner adds its card, or the AI opens the door from its core. Mobs aren't
+  it. Ship locks treat it like any cyborg: the owner adds its card, or the AI opens the door from its core. The cyborg of an
+  AI that [owns its ship](../ShipAi/README.md) opens that ship's doors by itself. Mobs aren't
   saved in map files, so the maps hold a spawner (`WGSpawnBorgAiShip`, `WGSpawnBorgAiShipTSF`). A new AI ship needs the
   spawner near its core and the price raised by 2,100 (generic) or 6,900 (TSF): what the cyborg appraises at with every
   module's tools out, plus about 25%. Add the ship to `WGAiShipCyborgTest`, which checks the core, the cyborg and that
