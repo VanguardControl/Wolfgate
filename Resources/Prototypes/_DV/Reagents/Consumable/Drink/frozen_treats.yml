@@ -9,20 +9,7 @@
   footstepSound:
     collection: FootstepSticky # WOLFGATE(DrinkPorts): FootstepSlime isn't in this repository
 
-- type: reagent
-  parent: BaseDrink
-  id: Caramel
-  name: reagent-name-caramel
-  desc: reagent-desc-caramel
-  physicalDesc: reagent-physical-desc-syrupy
-  flavor: sweet
-  color: "#F39E33"
-  recognizable: true
-  metabolisms:
-    Drink:
-      effects:
-      - !type:SatiateThirst
-        factor: 1
+# WOLFGATE(DrinkPorts): Delta-V's caramel reagent is left out; these treats use WGCaramel
 
 - type: reagent
   parent: BaseDrink

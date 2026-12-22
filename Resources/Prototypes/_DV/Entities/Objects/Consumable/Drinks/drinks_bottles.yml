@@ -26,9 +26,9 @@
     solutions:
       drink:
         reagents:
-        - ReagentId: Caramel
+        - ReagentId: WGCaramel # WOLFGATE(DrinkPorts): our caramel
           Quantity: 50
   - type: Sprite
     sprite: _DV/Objects/Consumable/Drinks/frozen_treats/caramel-bottle.rsi
   - type: Label
-    currentLabel: reagent-name-caramel
+    currentLabel: reagent-name-wg-caramel

@@ -1,6 +1,3 @@
-reagent-name-caramel = caramel
-reagent-desc-caramel = A sweet, smooth mixture created from heated sugar.
-
 reagent-name-icecream-caramel = caramel ice cream
 reagent-desc-icecream-caramel = Sweet, salty, and creamy!
 

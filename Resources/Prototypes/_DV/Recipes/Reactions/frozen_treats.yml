@@ -1,13 +1,4 @@
-- type: reaction
-  id: Caramel
-  minTemp: 350
-  reactants:
-    Saline:
-      amount: 1
-    Sugar:
-      amount: 2
-  products:
-    Caramel: 1
+# WOLFGATE(DrinkPorts): caramel is made by the WGCaramel reaction, so Delta-V's is left out
 
 - type: reaction
   id: IceCreamAppleCaramel
@@ -24,7 +15,7 @@
   reactants:
     IceCream:
       amount: 1
-    Caramel:
+    WGCaramel: # WOLFGATE(DrinkPorts): our caramel
       amount: 1
   products:
     IceCreamCaramel: 2
@@ -34,13 +25,14 @@
   reactants:
     IceCreamChocolate:
       amount: 2
-    Caramel:
+    WGCaramel: # WOLFGATE(DrinkPorts): our caramel
       amount: 1
   products:
     IceCreamCaramelFudge: 3
 
 - type: reaction
   id: IceCreamBerryCobbler
+  priority: 1 # WOLFGATE(DrinkPorts): wins over raspberry sherbet, which its ingredients contain
   reactants:
     IceCream:
       amount: 2
