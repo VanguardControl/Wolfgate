@@ -71,6 +71,7 @@
   loadouts:
   - WGPdvJarrahMedSecHud
   - WGPdvJarrahMedicalHud
+  - WGLoadoutGlassesMedicalPrescription
   fallbacks:
   - WGPdvJarrahMedSecHud
 
