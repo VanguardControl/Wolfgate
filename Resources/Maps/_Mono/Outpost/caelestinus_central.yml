@@ -5,7 +5,7 @@ meta:
   forkId: ""
   forkVersion: ""
   time: 12/02/2026 07:22:13
-  entityCount: 11274
+  entityCount: 11275
 maps:
 - 2838
 grids:
@@ -76325,6 +76325,14 @@ entities:
       powerLoad: 5
     - type: Battery
       startingCharge: 0
+- proto: WGConeDispenser
+  entities:
+  - uid: 11275
+    components:
+    - type: Transform
+      parent: 1
+      rot: 3.141592653589793 rad
+      pos: -15.5,55.5
 - proto: WGContractBoard
   entities:
   - uid: 10901
