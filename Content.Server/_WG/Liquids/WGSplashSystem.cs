@@ -456,7 +456,10 @@ public sealed partial class WGSplashSystem : EntitySystem
             if (Blocker(grid, cell) is not { } uid || uid == burst.Direct)
                 continue;
             var side = start - ((Vector2) cell + new Vector2(0.5f));
-            Contact(user, uid, liquid.SplitSolution(dose), burst.Projected ? source : null);
+            var hit = liquid.SplitSolution(dose);
+            var wash = hit.Contents.ToArray();
+            Contact(user, uid, hit, burst.Projected ? source : null);
+            WashWall(grid, cell, wash);
             if (!TerminatingOrDeleted(uid) && side.LengthSquared() > 0.001f)
                 _coats.Face(uid, side.Normalized());
         }
