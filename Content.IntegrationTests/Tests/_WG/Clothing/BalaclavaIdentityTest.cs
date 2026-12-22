@@ -20,9 +20,9 @@ public sealed class BalaclavaIdentityTest
 
         await server.WaitAssertion(() =>
         {
-            var mob = entMan.SpawnEntity("MobHuman", map.GridCoords);
-            var balaclava = entMan.SpawnEntity("ClothingBalaclavaSkiMaskBlack", map.GridCoords);
-            var glasses = entMan.SpawnEntity("ClothingEyesGlassesSunglasses", map.GridCoords);
+            var mob = entMan.SpawnAttachedTo("MobHuman", map.GridCoords);
+            var balaclava = entMan.SpawnAttachedTo("ClothingBalaclavaSkiMaskBlack", map.GridCoords);
+            var glasses = entMan.SpawnAttachedTo("ClothingEyesGlassesSunglasses", map.GridCoords);
 
             Assert.That(inventory.TryEquip(mob, balaclava, "balaclava", silent: true, force: true));
             Assert.That(Coverage(), Is.EqualTo(IdentityBlockerCoverage.MOUTH), "The balaclava's slot is not asked.");

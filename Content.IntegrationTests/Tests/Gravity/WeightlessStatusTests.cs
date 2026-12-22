@@ -109,7 +109,7 @@ namespace Content.IntegrationTests.Tests.Gravity
             await server.WaitPost(() =>
             {
                 gravity.EnableGravity(testMap.Grid);
-                human = entMan.SpawnEntity("MobHuman", testMap.GridCoords);
+                human = entMan.SpawnAttachedTo("MobHuman", testMap.GridCoords);
             });
             await pair.RunTicksSync(60);
 
@@ -117,7 +117,7 @@ namespace Content.IntegrationTests.Tests.Gravity
             {
                 Assert.That(gravity.IsWeightless(human), Is.False, "The grid has no gravity to cancel.");
 
-                var boots = entMan.SpawnEntity("NFClothingShoesBootsMoon", testMap.GridCoords);
+                var boots = entMan.SpawnAttachedTo("NFClothingShoesBootsMoon", testMap.GridCoords);
                 Assert.That(inventory.TryEquip(human, boots, "shoes", silent: true, force: true));
                 Assert.That(gravity.IsWeightless(human), Is.False, "Boots that are off lifted their wearer.");
 
