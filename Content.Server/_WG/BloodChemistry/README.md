@@ -41,7 +41,8 @@ AfterInteract, and the plasma reserve takes a pack used on a suit on InteractUsi
 `WGRestoresBlood` condition, which passes when the reagent being metabolised is in the body's chemistry's `restoration`
 list. With `restores: false` it passes for every other body, which is how copper, sulfur, ammonia, liquid nitrogen and
 Amoxla spare the bodies they restore and still hurt the rest. Iron and copper were gated by organ type before; a Human
-who picks Haemocyanin is restored by copper, not iron. The standard amount is 0.4 a tick. Ammonoglobin (Vox, Resomi
+who picks Haemocyanin is restored by copper, not iron. Each is `worksOnTheDead`, as saline
+and universal globin are, so a corpse can be refilled before the shock. The standard amount is 0.4 a tick. Ammonoglobin (Vox, Resomi
 and Avali, whose `AvaliBlood` shares the chemistry) takes Amoxla at 3 and ammonia at 0.2.
 
 **Natural routes.** `BloodstreamSystem.Update` calls `WGBloodChemistrySystem.NaturalRegen` from its regeneration step,
