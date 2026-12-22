@@ -10,6 +10,7 @@ using Content.Client.UserInterface.Systems.Actions.Widgets;
 using Content.Client.UserInterface.Systems.Actions.Windows;
 using Content.IntegrationTests.Pair;
 using Content.Server._WG.ActionLayouts;
+using Content.Server.Administration.Managers;
 using Content.Server.Database;
 using Content.Shared._WG.ActionLayouts;
 using Content.Shared._WG.Xenonids;
@@ -476,11 +477,14 @@ public sealed class WGActionLayoutTest
         await Finish(pair);
     }
 
-    /// <summary>Rows are read again on a reconnect in the round, and bad ones mean the default order.</summary>
+    /// <summary>
+    /// Rows are read again on a reconnect in the round, and bad ones mean the default order. It needs a real round, as
+    /// joining again is recorded with the round.
+    /// </summary>
     [Test]
     public async Task ReconnectLoadsRowsAndSkipsBadOnes()
     {
-        await using var pair = await PoolManager.GetServerClient(new PoolSettings { Connected = true, Dirty = true });
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings { Connected = true, Dirty = true, DummyTicker = false });
         var server = pair.Server;
         var client = pair.Client;
         var user = pair.Player!.UserId;
@@ -565,6 +569,14 @@ public sealed class WGActionLayoutTest
         var server = pair.Server;
         var layouts = server.System<WGActionLayoutSystem>();
         var map = await pair.CreateTestMap();
+
+        // An admin gets the Shipmaster action up to half a second after boarding a ship, which would change the bar mid-test.
+        await server.WaitPost(() =>
+        {
+            var admins = server.ResolveDependency<IAdminManager>();
+            if (admins.IsAdmin(pair.Player!))
+                admins.DeAdmin(pair.Player!);
+        });
         await pair.Client.WaitPost(() => pair.Client.ResolveDependency<IStateManager>().RequestStateChange<GameplayState>());
         await WaitFor(pair, () => layouts.IsLoaded(pair.Player!.UserId), "The player's rows were never read.");
         await pair.RunTicksSync(5);
