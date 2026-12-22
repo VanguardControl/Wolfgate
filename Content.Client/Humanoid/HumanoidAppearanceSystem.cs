@@ -429,8 +429,8 @@ public sealed partial class HumanoidAppearanceSystem : SharedHumanoidAppearanceS
                     sprite.LayerSetShader(layerId, layerShader);
             }
             // WOLFGATE END
-            // WOLFGATE(MarkingGlow): a marking the player made glow
-            if (MarkingGlows(humanoid, markingPrototype))
+            // WOLFGATE(MarkingGlow): a marking, or a colour of it, the player made glow
+            if (MarkingGlows(humanoid, markingPrototype, j))
                 ApplyMarkingGlow(sprite, layerId);
             sprite.LayerSetVisible(layerId, visible);
 
