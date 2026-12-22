@@ -42,7 +42,11 @@ public sealed class AutopilotStandoffTest
 
             // Steered directly, so the planner neither sleeps nor ends the trip for its own reasons.
             helm = FindShuttleConsole(entMan, hull);
-            var target = new EntityCoordinates(wreck, new Vector2(WreckSize / 2f));
+            // A point on the map, as the console stores what its pilot clicked.
+            var transform = server.System<SharedTransformSystem>();
+            var middle = transform.ToMapCoordinates(new EntityCoordinates(wreck, new Vector2(WreckSize / 2f)));
+            var target = transform.ToCoordinates(middle);
+            Assert.That(target.EntityId, Is.Not.EqualTo(wreck));
             var steerer = server.System<ShipSteeringSystem>().Steer(helm, target);
             Assert.That(steerer, Is.Not.Null);
             // How near AutopilotMoveCompound goes.

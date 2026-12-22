@@ -119,7 +119,7 @@ public sealed partial class ShipSteeringSystem : EntitySystem
         var relVel = linVel - targetVel;
 
         // WOLFGATE(Shuttles): a helm sent to a point on another ship stops beside it instead of ramming it
-        ent.Comp.WGStandoff = WgStandoff(ent, (shipUid.Value, shipGrid), targetGrid, distance);
+        ent.Comp.WGStandoff = WgStandoff(ent, (shipUid.Value, shipGrid), mapTarget, distance);
 
         // get the actual destination we will move to
         var (destMapPos, inRange) = ResolveDestination(ent.Comp, mapTarget, shipPos, shipNorthAngle, toTargetVec, distance, relVel, angVel);
