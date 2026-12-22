@@ -339,6 +339,7 @@ keeps each ship's quote for 10 s while its damage stays the same. With no Anvilh
 - [`Content.Server/_WG/Drydock/WGHullPlatingRefitSystem.cs`](WGHullPlatingRefitSystem.cs)
 - [`Content.Server/_WG/Drydock/WGLandingThrusterRefitSystem.cs`](WGLandingThrusterRefitSystem.cs)
 - [`Content.Server/_WG/Drydock/WGPartRefitSystem.cs`](WGPartRefitSystem.cs)
+- [`Content.Server/_WG/Drydock/WGRepairCreditComponent.cs`](WGRepairCreditComponent.cs)
 - [`Content.Server/_WG/Drydock/WGSalvagedHardwareComponent.cs`](WGSalvagedHardwareComponent.cs)
 - [`Content.Server/_WG/Drydock/WGShipbreakerWarrantComponent.cs`](WGShipbreakerWarrantComponent.cs)
 - [`Content.Server/_WG/Drydock/WGShipbreakerWarrantSystem.cs`](WGShipbreakerWarrantSystem.cs)
