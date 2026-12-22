@@ -44,12 +44,17 @@ public sealed partial class WGCompanySystem
     /// <summary>The shared input channel, routed to a separate group for each company.</summary>
     public const string CompanyChannel = "WGCompany";
 
+    /// <summary>The same for ranks with the Command radio permission.</summary>
+    public const string CompanyCommandChannel = "WGCompanyCommand";
+
     /// <summary>Rank titles waiting for a member who chose Join as rank to finish spawning.</summary>
     private readonly Dictionary<NetUserId, string> _rankJoins = new();
     /// <summary>Records made since the last spawn finished.</summary>
     private readonly List<(StationRecordKey Key, GeneralStationRecord Record, HumanoidCharacterProfile Profile)> _newRecords = new();
     /// <summary>Company id by the body of each member playing their member character.</summary>
     private readonly Dictionary<EntityUid, int> _companyBodies = new();
+    /// <summary>Those of them whose rank opens the command channel.</summary>
+    private readonly HashSet<EntityUid> _commandBodies = new();
     private TimeSpan _nextRadioSync;
 
     private void InitializeIdentity()
@@ -200,7 +205,7 @@ public sealed partial class WGCompanySystem
         _minds.TryGetMind(session, out var mind, out _) && mind == spawned;
 
     /// <summary>The body a session plays as its member character in a Vagrant job, alive or critical, AFK or not.</summary>
-    private (EntityUid Body, Company Company)? MemberBody(ICommonSession session)
+    private (EntityUid Body, Company Company, Member Member)? MemberBody(ICommonSession session)
     {
         if (session.Status != SessionStatus.InGame || !_spawnedSlots.TryGetValue(session.UserId, out var slot) ||
             !PlaysSpawnedCharacter(session) || !IsPlayingVagrant(session) ||
@@ -209,22 +214,26 @@ public sealed partial class WGCompanySystem
             !_profileIds.TryGetValue(session.UserId, out var ids) || !ids.TryGetValue(slot, out var profile) ||
             CompanyOf(profile) is not { } company)
             return null;
-        return (body, company);
+        return (body, company, company.Members[profile]);
     }
 
-    /// <summary>Gives each playing member the company channel and takes it from everyone else.</summary>
+    /// <summary>Gives each playing member the company channel, and the command one if their rank opens it, and takes them from everyone else.</summary>
     private void SyncCompanyRadios()
     {
         if (_timing.CurTime < _nextRadioSync)
             return;
         _nextRadioSync = _timing.CurTime + TimeSpan.FromSeconds(1);
         var bodies = new Dictionary<EntityUid, int>();
+        _commandBodies.Clear();
         foreach (var session in _players.Sessions)
         {
             if (MemberBody(session) is not { } found)
                 continue;
             bodies[found.Body] = found.Company.Id;
-            InstallCompanyRadio(found.Body);
+            var command = Has(found.Company, found.Member, WGCompanyPermissions.CommandRadio);
+            if (command)
+                _commandBodies.Add(found.Body);
+            InstallCompanyRadio(found.Body, command);
         }
         foreach (var body in _companyBodies.Keys.Where(body => !bodies.ContainsKey(body)).ToArray())
             RemoveCompanyRadio(body);
@@ -237,27 +246,37 @@ public sealed partial class WGCompanySystem
         !TerminatingOrDeleted(body) && _companyBodies.TryGetValue(body, out var company) && !HasComp<GhostComponent>(body) &&
         (!TryComp<MobStateComponent>(body, out var state) || state.CurrentState != MobState.Dead) ? company : null;
 
+    private static bool IsCompanyChannel(string channel) => channel is CompanyChannel or CompanyCommandChannel;
+
+    /// <summary>The company whose members this body reaches on a company channel, or null if it can't use the channel.</summary>
+    private int? CompanyOnChannel(string channel, EntityUid body) =>
+        channel == CompanyCommandChannel && !_commandBodies.Contains(body) ? null : CompanyForBody(body);
+
     private void OnRadioSend(ref RadioSendAttemptEvent args)
     {
-        if (args.Channel.ID == CompanyChannel && CompanyForBody(args.RadioSource) == null)
+        if (IsCompanyChannel(args.Channel.ID) && CompanyOnChannel(args.Channel.ID, args.RadioSource) == null)
             args.Cancelled = true;
     }
 
     private void OnRadioReceive(ref RadioReceiveAttemptEvent args)
     {
         // Ghosts hear every company, so staff can moderate the channel.
-        if (args.Channel.ID == CompanyChannel && !HasComp<GhostComponent>(args.RadioReceiver) &&
-            (CompanyForBody(args.RadioSource) is not { } company || CompanyForBody(args.RadioReceiver) != company))
+        if (IsCompanyChannel(args.Channel.ID) && !HasComp<GhostComponent>(args.RadioReceiver) &&
+            (CompanyOnChannel(args.Channel.ID, args.RadioSource) is not { } company ||
+             CompanyOnChannel(args.Channel.ID, args.RadioReceiver) != company))
             args.Cancelled = true;
     }
 
-    /// <summary>Names the speaker's company channel.</summary>
-    public string CompanyRadioName(EntityUid source) =>
-        CompanyForBody(source) is { } id && _companies.TryGetValue(id, out var company)
-            ? Loc.GetString("wg-company-radio-channel", ("tag", company.Tag))
-            : Loc.GetString("wg-company-radio");
+    /// <summary>Names the speaker's company channel, or their command one.</summary>
+    public string CompanyRadioName(EntityUid source, string channel = CompanyChannel)
+    {
+        var command = channel == CompanyCommandChannel;
+        return CompanyForBody(source) is { } id && _companies.TryGetValue(id, out var company)
+            ? Loc.GetString(command ? "wg-company-command-radio-channel" : "wg-company-radio-channel", ("tag", company.Tag))
+            : Loc.GetString(command ? "wg-company-command-radio" : "wg-company-radio");
+    }
 
-    private void InstallCompanyRadio(EntityUid body)
+    private void InstallCompanyRadio(EntityUid body, bool command)
     {
         var owned = EnsureComp<WGCompanyRadioComponent>(body);
         if (!TryComp<IntrinsicRadioTransmitterComponent>(body, out var transmitter))
@@ -267,6 +286,10 @@ public sealed partial class WGCompanySystem
             owned.AddedTransmitter = true;
         }
         transmitter.Channels.Add(CompanyChannel);
+        if (command)
+            transmitter.Channels.Add(CompanyCommandChannel);
+        else
+            transmitter.Channels.Remove(CompanyCommandChannel);
         if (!HasComp<IntrinsicRadioReceiverComponent>(body))
         {
             AddComp<IntrinsicRadioReceiverComponent>(body);
@@ -278,6 +301,10 @@ public sealed partial class WGCompanySystem
             owned.AddedActive = true;
         }
         active.Channels.Add(CompanyChannel);
+        if (command)
+            active.Channels.Add(CompanyCommandChannel);
+        else
+            active.Channels.Remove(CompanyCommandChannel);
     }
 
     private void RemoveCompanyRadio(EntityUid body)
@@ -287,12 +314,14 @@ public sealed partial class WGCompanySystem
         if (TryComp<IntrinsicRadioTransmitterComponent>(body, out var transmitter))
         {
             transmitter.Channels.Remove(CompanyChannel);
+            transmitter.Channels.Remove(CompanyCommandChannel);
             if (owned.AddedTransmitter && transmitter.Channels.Count == 0)
                 RemComp<IntrinsicRadioTransmitterComponent>(body);
         }
         if (TryComp<ActiveRadioComponent>(body, out var active))
         {
             active.Channels.Remove(CompanyChannel);
+            active.Channels.Remove(CompanyCommandChannel);
             if (active.Channels.Count == 0 && !active.ReceiveAllChannels)
             {
                 if (owned.AddedActive)

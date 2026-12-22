@@ -104,6 +104,10 @@ their ID (live members just join). Requests made this way show as "their company
 the company id negated), set at the top of the Ranks tab. It defaults to "Owner" and Contractor and grants every
 permission whatever it's called.
 
+**Radio.** Every member playing a Vagrant job gets the company channel (`:4`). A rank with Command radio also gets the command
+channel (`:5`), heard only by the owner and ranks with that permission; ghosts hear both. New companies start with it on
+the Officer rank.
+
 **Companies list.** Companies are ranked by member count, then worth (the account plus the cost of their fleet
 licences), and each entry's headline gives both. Tags are unique in any case. A member's examine card (IDENTITY or
 PERSONAL RECORD) gets a COMPANY row from their ID with the logo, rank icon, company and rank.

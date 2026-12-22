@@ -16,7 +16,8 @@ public enum WGCompanyPermissions
     Launch = 1 << 6,
     Design = 1 << 7,
     EditDetails = 1 << 8,
-    All = Invite | Kick | SetRanks | EditRanks | Withdraw | FieldCrew | Launch | Design | EditDetails,
+    CommandRadio = 1 << 10,
+    All = Invite | Kick | SetRanks | EditRanks | Withdraw | FieldCrew | Launch | Design | EditDetails | CommandRadio,
 }
 
 /// <summary>Kinds of credit movement recorded in a company's ledger.</summary>
@@ -104,7 +105,7 @@ public static class WGCompanyPolicy
     public static readonly (string Title, WGCompanyPermissions Permissions, string BaseJob)[] DefaultRanks =
     {
         ("Officer", WGCompanyPermissions.Invite | WGCompanyPermissions.Kick | WGCompanyPermissions.SetRanks |
-                    WGCompanyPermissions.FieldCrew | WGCompanyPermissions.Launch, "Contractor"),
+                    WGCompanyPermissions.FieldCrew | WGCompanyPermissions.Launch | WGCompanyPermissions.CommandRadio, "Contractor"),
         ("Member", WGCompanyPermissions.FieldCrew, "Contractor"),
         ("Recruit", WGCompanyPermissions.None, "Contractor"),
     };
