@@ -29,9 +29,14 @@ public sealed partial class WGShipbreakerWarrantSystem : EntitySystem
     [Dependency] private IAdminLogManager _adminLog = default!;
     [Dependency] private IGameTiming _timing = default!;
 
-    private static readonly TimeSpan UpdateInterval = TimeSpan.FromSeconds(1);
+    /// <summary>How often a reward that could not be paid is tried again.</summary>
+    private static readonly TimeSpan RetryInterval = TimeSpan.FromSeconds(10);
 
-    private TimeSpan _nextUpdate;
+    private readonly List<Entity<WGShipbreakerWarrantComponent>> _owed = new();
+    private TimeSpan _nextRetry;
+
+    private static readonly TimeSpan ProteanCheckInterval = TimeSpan.FromSeconds(1);
+    private TimeSpan _nextProteanCheck;
 
     public override void Initialize()
     {
@@ -43,8 +48,57 @@ public sealed partial class WGShipbreakerWarrantSystem : EntitySystem
         SubscribeLocalEvent<WGShipbreakerWarrantComponent, ComponentShutdown>(OnShutdown);
     }
 
+    public override void Update(float frameTime)
+    {
+        base.Update(frameTime);
+        PayForProteans();
+        if (_timing.CurTime < _nextRetry)
+            return;
+
+        _nextRetry = _timing.CurTime + RetryInterval;
+        _owed.Clear();
+        var query = EntityQueryEnumerator<WGShipbreakerWarrantComponent>();
+        while (query.MoveNext(out var uid, out var warrant))
+        {
+            if (!warrant.Owed)
+                continue;
+
+            // Back on its feet before it was paid: it has to be brought down again.
+            if (HasComp<WGProteanComponent>(uid) && !HasComp<WGProteanDormantComponent>(uid))
+                warrant.Owed = false;
+            else
+                _owed.Add((uid, warrant));
+        }
+
+        foreach (var ent in _owed)
+        {
+            Pay(ent);
+        }
+    }
+
+    /// <summary>
+    /// A Protean never dies; staying in its seed for <see cref="WGShipbreakerWarrantComponent.ProteanDownTime"/> is its
+    /// death for the warrant. One fed back up sooner is still wanted, and whoever hurt it keeps their claim.
+    /// </summary>
+    private void PayForProteans()
+    {
+        var now = _timing.CurTime;
+        if (now < _nextProteanCheck)
+            return;
+
+        _nextProteanCheck = now + ProteanCheckInterval;
+        var query = EntityQueryEnumerator<WGShipbreakerWarrantComponent, WGProteanDormantComponent>();
+        while (query.MoveNext(out var uid, out var warrant, out var dormant))
+        {
+            // One already owed is tried again with the others.
+            if (!warrant.Owed && now >= dormant.CollapsedAt + warrant.ProteanDownTime)
+                Pay((uid, warrant));
+        }
+    }
+
     /// <summary>Puts a warrant on a shipbreaker, or adds the reward to the one they already have.</summary>
-    public void Issue(EntityUid breaker, string ship, int reward, string description, string author, LocId? paidMessage = null)
+    public void Issue(EntityUid breaker, string ship, int reward, string description, string author, LocId? paidMessage = null,
+        string? vessel = null)
     {
         if (reward <= 0)
             return;
@@ -55,7 +109,7 @@ public sealed partial class WGShipbreakerWarrantSystem : EntitySystem
             if (warrant.Contract is { } id)
                 _board.TrySetContractReward(id, warrant.Reward);
             else
-                Post(breaker, warrant, description, author);
+                Post(breaker, warrant, description, author, vessel);
             Log.Info($"Shipbreaking warrant on {ToPrettyString(breaker)} raised to {warrant.Reward} for {ship}.");
             return;
         }
@@ -64,14 +118,15 @@ public sealed partial class WGShipbreakerWarrantSystem : EntitySystem
         warrant.Reward = reward;
         if (paidMessage is { } paid)
             warrant.PaidMessage = paid;
-        Post(breaker, warrant, description, author);
+        Post(breaker, warrant, description, author, vessel);
     }
 
     /// <summary>Posts a warrant on the board, or leaves it unposted to try again on the next break if the board is down.</summary>
-    private void Post(EntityUid breaker, WGShipbreakerWarrantComponent warrant, string description, string author)
+    private void Post(EntityUid breaker, WGShipbreakerWarrantComponent warrant, string description, string author,
+        string? vessel)
     {
         warrant.Contract = _board.TryPostSystemContract(BountyContractSystem.WarrantCollection, BountyContractCategory.Criminal,
-            Name(breaker), warrant.Reward, description, author: author)?.ContractId;
+            Name(breaker), warrant.Reward, description, vessel, author)?.ContractId;
         if (warrant.Contract == null)
             Log.Warning($"Shipbreaking warrant on {ToPrettyString(breaker)} stands unposted: the bounty board is not up.");
     }
@@ -92,31 +147,14 @@ public sealed partial class WGShipbreakerWarrantSystem : EntitySystem
     {
         if (args.NewMobState == MobState.Dead)
             Pay(ent);
+        else
+            ent.Comp.Owed = false; // Revived before it was paid: they have to be brought down again.
     }
 
     /// <summary>
-    /// A Protean never dies; staying in its seed for <see cref="WGShipbreakerWarrantComponent.ProteanDownTime"/> is its
-    /// death for the warrant. One fed back up sooner is still wanted, and whoever hurt it keeps their claim.
+    /// Pays the warrant of someone who died, if anyone who hurt them can take it; otherwise it stands. What an account
+    /// refuses stays on the warrant and is tried again.
     /// </summary>
-    public override void Update(float frameTime)
-    {
-        base.Update(frameTime);
-
-        var now = _timing.CurTime;
-        if (now < _nextUpdate)
-            return;
-
-        _nextUpdate = now + UpdateInterval;
-
-        var query = EntityQueryEnumerator<WGShipbreakerWarrantComponent, WGProteanDormantComponent>();
-        while (query.MoveNext(out var uid, out var warrant, out var dormant))
-        {
-            if (now >= dormant.CollapsedAt + warrant.ProteanDownTime)
-                Pay((uid, warrant));
-        }
-    }
-
-    /// <summary>Pays the warrant when the wanted dies, if anyone who hurt them can take it; otherwise it stands.</summary>
     private void Pay(Entity<WGShipbreakerWarrantComponent> ent)
     {
         var hunters = new List<ICommonSession>();
@@ -148,8 +186,19 @@ public sealed partial class WGShipbreakerWarrantSystem : EntitySystem
         }
 
         if (carry > 0)
-            _adminLog.Add(LogType.Action, LogImpact.Medium,
-                $"{carry} spesos of the shipbreaking warrant on {ToPrettyString(ent):entity} could not be paid to anyone");
+        {
+            if (!ent.Comp.Owed)
+            {
+                _adminLog.Add(LogType.Action, LogImpact.Medium,
+                    $"{carry} spesos of the shipbreaking warrant on {ToPrettyString(ent):entity} could not be paid yet");
+            }
+
+            ent.Comp.Owed = true;
+            ent.Comp.Reward = carry;
+            if (ent.Comp.Contract is { } id)
+                _board.TrySetContractReward(id, carry);
+            return;
+        }
 
         RemoveContract(ent.Comp);
         RemCompDeferred<WGShipbreakerWarrantComponent>(ent);

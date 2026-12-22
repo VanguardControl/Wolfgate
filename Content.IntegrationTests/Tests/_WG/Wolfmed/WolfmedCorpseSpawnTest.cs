@@ -52,8 +52,8 @@ public sealed class WolfmedCorpseSpawnTest : WolfmedGameTest
         {
             // The test map is a vacuum, and pressure damage reopens a bleed that had stopped.
             new WolfmedScenario(SEntMan).SetAir(map.MapUid, true);
-            body = SEntMan.SpawnEntity(prototype, map.GridCoords);
-            var reference = SEntMan.SpawnEntity("MobHuman", map.GridCoords);
+            body = SEntMan.SpawnAttachedTo(prototype, map.GridCoords);
+            var reference = SEntMan.SpawnAttachedTo("MobHuman", map.GridCoords);
             parts = SEntMan.System<SharedBodySystem>().GetBodyChildren(reference).Count();
         });
         await RunSeconds(2);
@@ -88,7 +88,7 @@ public sealed class WolfmedCorpseSpawnTest : WolfmedGameTest
     {
         var map = await CreateTestMap();
         EntityUid mouse = default;
-        await Server.WaitAssertion(() => mouse = SEntMan.SpawnEntity("MobMouseDead", map.GridCoords));
+        await Server.WaitAssertion(() => mouse = SEntMan.SpawnAttachedTo("MobMouseDead", map.GridCoords));
         await RunSeconds(1);
         await Server.WaitAssertion(() =>
             Assert.That(SEntMan.GetComponent<MobStateComponent>(mouse).CurrentState, Is.EqualTo(MobState.Dead)));
@@ -175,7 +175,7 @@ public sealed class WolfmedCorpseSpawnTest : WolfmedGameTest
                     continue;
 
                 var fitting = 0;
-                var reference = SEntMan.SpawnEntity(species.Prototype, map.GridCoords);
+                var reference = SEntMan.SpawnAttachedTo(species.Prototype, map.GridCoords);
                 foreach (var bounty in SProtoMan.EnumeratePrototypes<MedicalBountyPrototype>())
                 {
                     if (!bounties.Fits(reference, bounty))
@@ -250,7 +250,7 @@ public sealed class WolfmedCorpseSpawnTest : WolfmedGameTest
                 if (!species.RoundStart)
                     continue;
 
-                var reference = SEntMan.SpawnEntity(species.Prototype, map.GridCoords);
+                var reference = SEntMan.SpawnAttachedTo(species.Prototype, map.GridCoords);
                 foreach (var bounty in SProtoMan.EnumeratePrototypes<MedicalBountyPrototype>())
                 {
                     if (!bounties.Fits(reference, bounty))
