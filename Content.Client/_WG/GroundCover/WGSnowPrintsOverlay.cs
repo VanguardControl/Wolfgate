@@ -7,7 +7,7 @@ using Robust.Shared.Utility;
 namespace Content.Client._WG.GroundCover;
 
 /// <summary>Draws footprints over the snow cover, under entities.</summary>
-public sealed class WGSnowPrintsOverlay : Overlay
+public sealed partial class WGSnowPrintsOverlay : Overlay
 {
     [Dependency] private IEntityManager _entMan = default!;
 
@@ -69,7 +69,7 @@ public sealed class WGSnowPrintsOverlay : Overlay
                     if (alpha <= 0f)
                         continue;
 
-                    var box = Box2.CenteredAround(print.Position, Vector2.One);
+                    var box = Box2.CenteredAround(print.Position, Vector2.One * print.Scale);
                     handle.DrawTextureRect(_textures[(int) print.Kind], new Box2Rotated(box, print.Rotation, print.Position),
                         Tint.WithAlpha(Tint.A * alpha));
                 }

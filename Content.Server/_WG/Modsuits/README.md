@@ -32,6 +32,8 @@ installed into the unit and spend the core's charge while they run.
   the DNA-lock state, cover state, a module table with per-module icons and power/complexity columns, hardware
   rows for each part and a toggle-all control. It uses the restored `icons.rsi` icon set and sends activate,
   deploy, toggle, pin and eject messages.
+  rows for each part and a toggle-all control. It draws its icons from the shared Font Awesome textures and sends
+  activate, deploy, toggle, pin and eject messages.
 - **Patterns.** A `modPattern` (players say "plate") names a theme, four parts, inbuilt modules and the
   plating tag that teaches it. `patterns.yml` and the plate names are generated from the control units by
   `Tools/_WG/Modsuits/patterns.py`; run it after adding or changing a control unit (`--check` reports stale
@@ -45,6 +47,8 @@ installed into the unit and spend the core's charge while they run.
   the only ones.
 - **Armour.** No plate part stops more than a fifth of any damage type, boosters included
   (`ModArmorModuleSystem.LowestCoefficient`, held by `ModPatternArmourCapTest`). The emergency response suits are exempt.
+  rows for each part and a toggle-all control. It draws its icons from the shared Font Awesome textures and sends
+  activate, deploy, toggle, pin and eject messages.
 
 - **Supply.** Suits come only from Proteans, so nothing prints, sells or drops a control unit, shell, suit part or
   core (`ModsuitLockTest`). What sold or dropped a suit hands out its plating instead, and platings and modules
@@ -148,6 +152,7 @@ module that grips the void like magboots grip a hull.
 - [`Content.Shared/_WG/Modsuits/Modules/ModUtilityModuleComponents.cs`](../../../Content.Shared/_WG/Modsuits/Modules/ModUtilityModuleComponents.cs)
 - [`Content.Shared/_WG/Modsuits/Modules/ModUtilityModuleSystem.cs`](../../../Content.Shared/_WG/Modsuits/Modules/ModUtilityModuleSystem.cs)
 - [`Content.Shared/_WG/Modsuits/Modules/ModWearerEffectsSystem.cs`](../../../Content.Shared/_WG/Modsuits/Modules/ModWearerEffectsSystem.cs)
+- [`Content.Shared/_WG/Modsuits/Modules/SharedJetpackSystem.Modsuits.cs`](../../../Content.Shared/_WG/Modsuits/Modules/SharedJetpackSystem.Modsuits.cs)
 - [`Content.Shared/_WG/Modsuits/RadialSelector/RadialSelectorUi.cs`](../../../Content.Shared/_WG/Modsuits/RadialSelector/RadialSelectorUi.cs)
 - [`Content.Shared/_WG/Modsuits/Support/ClothingAutoInjectComponent.cs`](../../../Content.Shared/_WG/Modsuits/Support/ClothingAutoInjectComponent.cs)
 - [`Content.Shared/_WG/Modsuits/Support/ModifyStandingUpTimeComponent.cs`](../../../Content.Shared/_WG/Modsuits/Support/ModifyStandingUpTimeComponent.cs)
@@ -188,6 +193,7 @@ module that grips the void like magboots grip a hull.
 
 ### Integration tests
 
+- [`Content.IntegrationTests/Tests/_WG/Modsuits/ModJetpackAtmosphereTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Modsuits/ModJetpackAtmosphereTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Modsuits/ModPatternArmourCapTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Modsuits/ModPatternArmourCapTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Modsuits/ModPatternTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Modsuits/ModPatternTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Modsuits/ModReplateTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Modsuits/ModReplateTest.cs)
@@ -227,7 +233,6 @@ module that grips the void like magboots grip a hull.
 
 ### Textures
 
-- [`Resources/Textures/_WG/Modsuits/icons.rsi/`](../../../Resources/Textures/_WG/Modsuits/icons.rsi/)
 - [`Resources/Textures/_WG/Modsuits/Shaders/mod_dampener_field.swsl`](../../../Resources/Textures/_WG/Modsuits/Shaders/mod_dampener_field.swsl)
 - [`Resources/Textures/_WG/Modsuits/Shaders/mod_sphere.swsl`](../../../Resources/Textures/_WG/Modsuits/Shaders/mod_sphere.swsl)
 
@@ -260,6 +265,9 @@ module that grips the void like magboots grip a hull.
 - [`Content.Shared/Emp/SharedEmpSystem.cs`](../../../Content.Shared/Emp/SharedEmpSystem.cs)
   - the EMP ward module shields whatever container it sits in.
   - walks the container chain looking for an EMP ward.
+- [`Content.Shared/Movement/Systems/SharedJetpackSystem.cs`](../../../Content.Shared/Movement/Systems/SharedJetpackSystem.cs)
+  - only its suit lights it, on the suit's charge
+  - a module in hand flew for free
 - [`Content.Shared/Stunnable/SharedStunSystem.cs`](../../../Content.Shared/Stunnable/SharedStunSystem.cs): rolling MOD spheres shrug off knockdowns
 - [`Content.Shared/Weapons/Ranged/Systems/SharedGunSystem.cs`](../../../Content.Shared/Weapons/Ranged/Systems/SharedGunSystem.cs): the shooting assistant module reacts to player-fired projectiles.
 - [`Resources/Audio/_Goobstation/Items/Modsuit/attributions.yml`](../../../Resources/Audio/_Goobstation/Items/Modsuit/attributions.yml): MODsuit module sounds ported from GoobStation.
