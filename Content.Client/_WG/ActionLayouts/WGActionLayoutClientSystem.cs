@@ -49,6 +49,7 @@ public sealed partial class WGActionLayoutClientSystem : EntitySystem
     public override void Initialize()
     {
         base.Initialize();
+        UpdatesOutsidePrediction = true; // Or nothing would be sent with prediction off.
         SubscribeNetworkEvent<WGActionLayoutStateEvent>(OnState);
         SubscribeLocalEvent<WGActionLayoutComponent, AfterAutoHandleStateEvent>(OnKeyState);
     }

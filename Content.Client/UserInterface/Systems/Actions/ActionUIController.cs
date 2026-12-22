@@ -379,7 +379,7 @@ public sealed partial class ActionUIController : UIController, IOnStateChanged<G
         }
 
         // WOLFGATE(Vehicles): Keep panel-only vehicle controls out of the action hotbar.
-        if (!action.AutoPopulate)
+        if (!action.AutoPopulate && !WgIsSaved(actionId)) // WOLFGATE(ActionLayouts): unless the player saved a place for it
             return;
 
         // if the action is toggled when we add it, start targeting
@@ -595,7 +595,10 @@ public sealed partial class ActionUIController : UIController, IOnStateChanged<G
 
     private void DragAction()
     {
-        if (_menuDragHelper.Dragged is not {ActionId: {} action} dragged)
+        // WOLFGATE(ActionLayouts) START: a gained action can shift the buttons during a drag
+        // if (_menuDragHelper.Dragged is not {ActionId: {} action} dragged)
+        if (!WgTryGetDragged(out var action, out var source))
+        // WOLFGATE END
         {
             _menuDragHelper.EndDrag();
             return;
@@ -610,8 +613,12 @@ public sealed partial class ActionUIController : UIController, IOnStateChanged<G
             SetAction(button, action, false);
         }
 
-        if (dragged.Parent is ActionButtonContainer)
-            SetAction(dragged, swapAction, false);
+        // WOLFGATE(ActionLayouts) START: the button the dragged action is on now
+        // if (dragged.Parent is ActionButtonContainer)
+        //     SetAction(dragged, swapAction, false);
+        if (source != null)
+            SetAction(source, swapAction, false);
+        // WOLFGATE END
 
         if (_actionsSystem != null)
             _container?.SetActionData(_actionsSystem, _actions.ToArray());
@@ -647,6 +654,7 @@ public sealed partial class ActionUIController : UIController, IOnStateChanged<G
         if (args.Function != EngineKeyFunctions.UIClick && args.Function != EngineKeyFunctions.Use)
             return;
 
+        WgNotePress(action); // WOLFGATE(ActionLayouts): the action a drag from the window is for
         _menuDragHelper.MouseDown(action);
         args.Handle();
     }
@@ -678,6 +686,7 @@ public sealed partial class ActionUIController : UIController, IOnStateChanged<G
             return;
 
         args.Handle();
+        WgNotePress(button); // WOLFGATE(ActionLayouts): the action this press is for
         if (button.ActionId != null)
         {
             _menuDragHelper.MouseDown(button);
@@ -705,21 +714,26 @@ public sealed partial class ActionUIController : UIController, IOnStateChanged<G
 
         _menuDragHelper.EndDrag();
 
-        if (!_actionsSystem.TryGetActionData(button.ActionId, out var baseAction))
+        // WOLFGATE(ActionLayouts) START: a gained action can shift the buttons under a held click
+        // if (!_actionsSystem.TryGetActionData(button.ActionId, out var baseAction))
+        var pressed = WgPressed(button);
+        if (!_actionsSystem.TryGetActionData(pressed, out var baseAction))
             return;
 
         if (baseAction is not BaseTargetActionComponent action)
         {
-            _actionsSystem?.TriggerAction(button.ActionId.Value, baseAction);
+            // _actionsSystem?.TriggerAction(button.ActionId.Value, baseAction);
+            _actionsSystem?.TriggerAction(pressed.Value, baseAction);
             return;
         }
+        // WOLFGATE END
 
         // for target actions, we go into "select target" mode, we don't
         // message the server until we actually pick our target.
 
         // if we're clicking the same thing we're already targeting for, then we simply cancel
         // targeting
-        ToggleTargeting(button.ActionId.Value, action);
+        ToggleTargeting(pressed.Value, action); // WOLFGATE(ActionLayouts): was button.ActionId
     }
 
     private bool OnMenuBeginDrag()
@@ -727,7 +741,7 @@ public sealed partial class ActionUIController : UIController, IOnStateChanged<G
         // TODO ACTIONS
         // The dragging icon shuld be based on the entity's icon style. I.e. if the action has a large icon texture,
         // and a small item/provider sprite, then the dragged icon should be the big texture, not the provider.
-        if (_actionsSystem != null && _actionsSystem.TryGetActionData(_menuDragHelper.Dragged?.ActionId, out var action))
+        if (_actionsSystem != null && _actionsSystem.TryGetActionData(WgPressed(_menuDragHelper.Dragged), out var action)) // WOLFGATE(ActionLayouts): was Dragged?.ActionId
         {
             if (EntityManager.TryGetComponent(action.EntityIcon, out SpriteComponent? sprite)
                 && sprite.Icon?.GetFrame(RsiDirection.South, 0) is {} frame)
@@ -881,6 +895,7 @@ public sealed partial class ActionUIController : UIController, IOnStateChanged<G
         _container?.ClearActionData();
         QueueWindowUpdate();
         StopTargeting();
+        WgUpdateResetButton(); // WOLFGATE(ActionLayouts): the next body may have no bar to link
     }
 
     private void LoadDefaultActions()

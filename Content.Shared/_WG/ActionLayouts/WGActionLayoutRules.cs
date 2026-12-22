@@ -84,6 +84,85 @@ public static class WGActionLayoutRules
         return merged;
     }
 
+    /// <summary>
+    /// Where on the bar an action the body gained goes: before the first button saved later, else behind the last button
+    /// the saved order knows. False when the order has no free place for it.
+    /// </summary>
+    /// <param name="bar">Prototypes of the buttons as they stand, null for one that has none or stands there twice.</param>
+    /// <param name="id">Prototype of the gained action.</param>
+    /// <param name="saved">The saved order.</param>
+    public static bool TryGetInsertIndex(IReadOnlyList<string?> bar, string? id, IReadOnlyList<string> saved, out int index)
+    {
+        index = bar.Count;
+        if (id == null)
+            return false;
+
+        var places = BarPlaces(bar, saved, out var taken);
+        var own = FindFree(saved, taken, id, 0);
+        if (own < 0)
+            return false;
+
+        var behind = 0;
+        for (var i = 0; i < places.Length; i++)
+        {
+            if (places[i] == Unknown)
+                continue;
+
+            if (places[i] > own)
+            {
+                index = i;
+                return true;
+            }
+
+            behind = i + 1;
+        }
+
+        index = behind;
+        return true;
+    }
+
+    /// <summary>
+    /// The saved place of each button as the bar stands. Read left to right, each takes the next place for its prototype
+    /// behind the one before it, so copies are told apart by where they stand and a missing copy leaves its place free.
+    /// </summary>
+    private static int[] BarPlaces(IReadOnlyList<string?> bar, IReadOnlyList<string> saved, out bool[] taken)
+    {
+        taken = new bool[saved.Count];
+        var places = new int[bar.Count];
+        var last = -1;
+        for (var i = 0; i < bar.Count; i++)
+        {
+            places[i] = Unknown;
+            if (bar[i] is not { } id)
+                continue;
+
+            var place = FindFree(saved, taken, id, last + 1);
+            if (place >= 0)
+                last = place;
+            else
+                place = FindFree(saved, taken, id, 0);
+
+            if (place < 0)
+                continue;
+
+            taken[place] = true;
+            places[i] = place;
+        }
+
+        return places;
+    }
+
+    private static int FindFree(IReadOnlyList<string> saved, bool[] taken, string id, int from)
+    {
+        for (var i = from; i < saved.Count; i++)
+        {
+            if (!taken[i] && saved[i] == id)
+                return i;
+        }
+
+        return -1;
+    }
+
     /// <summary>The indices each ID stands at, in order.</summary>
     private static Dictionary<string, Queue<int>> Places(IReadOnlyList<string> ids)
     {
