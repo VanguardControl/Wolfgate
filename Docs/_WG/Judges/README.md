@@ -32,6 +32,7 @@ They can also pick up to two handheld translators in their loadout (`WGJudgeTran
 - [`Resources/Prototypes/_Goobstation/Entities/Weapons/Melee/blueshield_mace.yml`](../../../Resources/Prototypes/_Goobstation/Entities/Weapons/Melee/blueshield_mace.yml)
   - Port of Blueshield Mace for Judges.
   - use the supported toggle layer key
+- [`Resources/Prototypes/_Mono/Entities/Clothing/Ears/headsets.yml`](../../../Resources/Prototypes/_Mono/Entities/Clothing/Ears/headsets.yml): the judges' channel is theirs alone
 - [`Resources/Prototypes/_Mono/Loadouts/ColonialOutpost/security_guard.yml`](../../../Resources/Prototypes/_Mono/Loadouts/ColonialOutpost/security_guard.yml)
   - added holster to security belt options
   - additional security eyewear
@@ -47,7 +48,9 @@ They can also pick up to two handheld translators in their loadout (`WGJudgeTran
   - Extra hats for judges
   - Judge mask gear
 - [`Resources/Prototypes/_NF/Recipes/Lathes/clothing-eva.yml`](../../../Resources/Prototypes/_NF/Recipes/Lathes/clothing-eva.yml): These recipes are depreciated
-- [`Resources/Prototypes/_NF/Roles/Jobs/Frontier/security_guard.yml`](../../../Resources/Prototypes/_NF/Roles/Jobs/Frontier/security_guard.yml): free Lightning or Hornet at spawn
+- [`Resources/Prototypes/_NF/Roles/Jobs/Frontier/security_guard.yml`](../../../Resources/Prototypes/_NF/Roles/Jobs/Frontier/security_guard.yml)
+  - judges protect the anchors, so a heretic can't be one
+  - free Lightning or Hornet at spawn
 - [`Resources/Prototypes/Entities/Clothing/Head/hardsuit-helmets.yml`](../../../Resources/Prototypes/Entities/Clothing/Head/hardsuit-helmets.yml)
   - Judge suit reflavoring.
   - Judge suit reflavoring. From Monolith upstream.
