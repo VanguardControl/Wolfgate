@@ -6,8 +6,8 @@ castes, build in resin and talk to their hive with the radio prefix (`;` or `:`)
 hear. They keep Wolfgate's `Xeno` NPC faction and night vision. The spawn menu lists them under Xenonids.
 No caste can operate ship helms or gunnery consoles. Queens no longer have the Gut action.
 
-Hive construction, weed growth, planted eggs and deployable traps leave four tiles clear in every direction
-around each open cavern tile on both levels. SharedXenoWeedsSystem.BlocksCavernAccess checks the placement
+Hive construction, weed growth and planted eggs leave four tiles clear in every direction
+around each open cavern tile on both levels. A Sapper's deployed traps last ten seconds and can go there. SharedXenoWeedsSystem.BlocksCavernAccess checks the placement
 tile, including each tile of area effects. Opening a shaft leaves existing structures intact.
 
 Becoming a xeno: a ghost takes a burrowed larva from a hive with the Join Xeno action, and admins add larva with
@@ -178,7 +178,8 @@ Adapted from RMC-14 [#10654](https://github.com/RMC-14/RMC-14/pull/10654) (Vermi
 MIT code, Copyright (c) 2023-2026 RMC-14. Blood Queen by Vermidia based on aleksh and .sigma_draconis, CC BY-SA 3.0. Wolfgate samples are original research loot.
 
 Off Aerumna: a xeno walks any grid that supports gravity even with it off, as with magboots (`WGXenoGripSystem`), but
-low pressure hurts it: after 5 seconds it takes any caste to critical in about 25 more (`WGXenoVacuumSystem`). An egg
+low pressure hurts it: after 5 seconds it takes any caste to critical in about 25 more (`WGXenoVacuumSystem`). One that
+falls between levels crawls at 30% speed until it is up again, with no stun (`WGXenoFallSystem`). An egg
 leaves the planet only in a stasis case (`EggStasis`). Printed at an autolathe and used on a dormant egg, the case keeps
 the egg asleep on a medium cell for about 20 minutes; when the cell fails the egg hatches 30 seconds later, and breaking
 the seal or the case hatches it at once. The Anomalous Lab pays for one delivered (`WGContractLabLiveEgg`).
@@ -645,6 +646,8 @@ MIT code, Copyright (c) 2023-2026 RMC-14. Defender crest by SabreML based on ale
 - [`Content.Shared/_WG/Xenonids/Eye/QueenEyeComponent.cs`](../../../Content.Shared/_WG/Xenonids/Eye/QueenEyeComponent.cs)
 - [`Content.Shared/_WG/Xenonids/Eye/QueenEyeSystem.cs`](../../../Content.Shared/_WG/Xenonids/Eye/QueenEyeSystem.cs)
 - [`Content.Shared/_WG/Xenonids/Eye/QueenEyeVisionComponent.cs`](../../../Content.Shared/_WG/Xenonids/Eye/QueenEyeVisionComponent.cs)
+- [`Content.Shared/_WG/Xenonids/Falls/WGXenoFallSlowComponent.cs`](../../../Content.Shared/_WG/Xenonids/Falls/WGXenoFallSlowComponent.cs)
+- [`Content.Shared/_WG/Xenonids/Falls/WGXenoFallSystem.cs`](../../../Content.Shared/_WG/Xenonids/Falls/WGXenoFallSystem.cs)
 - [`Content.Shared/_WG/Xenonids/FightOrFlight/XenoFightOrFlightActionEvent.cs`](../../../Content.Shared/_WG/Xenonids/FightOrFlight/XenoFightOrFlightActionEvent.cs)
 - [`Content.Shared/_WG/Xenonids/FightOrFlight/XenoFightOrFlightComponent.cs`](../../../Content.Shared/_WG/Xenonids/FightOrFlight/XenoFightOrFlightComponent.cs)
 - [`Content.Shared/_WG/Xenonids/FightOrFlight/XenoFightOrFlightSystem.cs`](../../../Content.Shared/_WG/Xenonids/FightOrFlight/XenoFightOrFlightSystem.cs)
@@ -1271,6 +1274,7 @@ MIT code, Copyright (c) 2023-2026 RMC-14. Defender crest by SabreML based on ale
 - [`Content.IntegrationTests/Tests/_WG/Xenonids/XenoDoorwayTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Xenonids/XenoDoorwayTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Xenonids/XenoEggCultivationTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Xenonids/XenoEggCultivationTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Xenonids/XenoEvolutionTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Xenonids/XenoEvolutionTest.cs)
+- [`Content.IntegrationTests/Tests/_WG/Xenonids/XenoFallTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Xenonids/XenoFallTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Xenonids/XenoFirePatTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Xenonids/XenoFirePatTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Xenonids/XenoFireTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Xenonids/XenoFireTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Xenonids/XenoFruitPlanterGoneTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Xenonids/XenoFruitPlanterGoneTest.cs)
