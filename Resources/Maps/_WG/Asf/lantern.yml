@@ -5,7 +5,7 @@ meta:
   forkId: ""
   forkVersion: ""
   time: 11/10/2026 08:01:46
-  entityCount: 3670
+  entityCount: 3671
 maps: []
 grids:
 - 1
@@ -18928,6 +18928,13 @@ entities:
       pos: -8.5,-9.5
     - type: Physics
       canCollide: False
+- proto: SafetyDepositConsole
+  entities:
+  - uid: 3671
+    components:
+    - type: Transform
+      parent: 1
+      pos: -6.5,-2.5
 - proto: SeedExtractor
   entities:
   - uid: 1394
