@@ -2,6 +2,7 @@ using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
+using Content.Client._WG.AdultContent;
 using Content.Shared._WG.CCVar;
 using Content.Shared._WG.Feedback;
 using Content.Shared.CCVar;
@@ -52,6 +53,8 @@ public sealed partial class FeedbackUIController : UIController, IOnSystemChange
     [Dependency] private ILocalizationManager _loc = default!;
     [Dependency] private ILogManager _logManager = default!;
 
+    [UISystemDependency] private readonly WGAdultContentClientSystem? _adult = default;
+
     private readonly FeedbackClientLog _log = new();
     private FeedbackSystem? _feedback;
     private FeedbackWindow? _window;
@@ -71,6 +74,8 @@ public sealed partial class FeedbackUIController : UIController, IOnSystemChange
     private byte[]? _screenshot;
     // Counts captures, so a screenshot that finishes encoding after a newer one was asked for is dropped.
     private int _capture;
+    // Adult items are drawn as a player with Adult content off sees them, for the frame the screenshot is taken in.
+    private bool _plainView;
     // What the client looked like when the player asked for the window, before the window itself was in the way.
     private Dictionary<string, string> _info = new();
 
@@ -103,6 +108,8 @@ public sealed partial class FeedbackUIController : UIController, IOnSystemChange
         _survey?.Close();
         // Closed first: closing the notice tells the server it was seen, and there is no server to tell.
         _feedback = null;
+        // What holds the view goes with the systems.
+        _plainView = false;
         _window?.Close();
         _notice?.Close();
     }
@@ -124,6 +131,7 @@ public sealed partial class FeedbackUIController : UIController, IOnSystemChange
         _capture++;
         if (_cfg.GetCVar(FeedbackCVars.Screenshots))
         {
+            HoldPlainView();
             var capture = _capture;
             _clyde.Screenshot(ScreenshotType.Final, image => OnScreenshot(image, capture));
         }
@@ -135,7 +143,10 @@ public sealed partial class FeedbackUIController : UIController, IOnSystemChange
     {
         base.FrameUpdate(args);
         if (_openIn > 0 && --_openIn == 0)
+        {
+            ReleasePlainView();
             OpenWindow();
+        }
 
         // Only a chip offered on the way into cryo times out; one put up on leaving waits for an answer.
         if (_chip != null && _leave == null && _timing.RealTime > _chipUntil)
@@ -247,6 +258,25 @@ public sealed partial class FeedbackUIController : UIController, IOnSystemChange
         var leave = _leave;
         _leave = null;
         leave?.Invoke();
+    }
+
+    /// <summary>Staff who read the report have settings of their own, so the screenshot shows only plain items.</summary>
+    private void HoldPlainView()
+    {
+        if (_plainView)
+            return;
+
+        _plainView = true;
+        _adult?.HoldPlainView();
+    }
+
+    private void ReleasePlainView()
+    {
+        if (!_plainView)
+            return;
+
+        _plainView = false;
+        _adult?.ReleasePlainView();
     }
 
     private void OpenWindow()

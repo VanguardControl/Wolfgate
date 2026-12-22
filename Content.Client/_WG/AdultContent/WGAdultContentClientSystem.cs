@@ -32,8 +32,14 @@ public sealed partial class WGAdultContentClientSystem : SharedWGAdultContentSys
 
     private const string LayerKey = "wg-adult-content";
 
-    /// <summary>Whether adult things are shown as they are now. False until the server has sent the consent settings.</summary>
+    /// <summary>
+    /// Whether adult things are shown as they are now. False until the server has sent the consent settings, and while a
+    /// picture for others is being taken.
+    /// </summary>
     public bool Showing { get; private set; }
+
+    /// <summary>How many pictures are being taken now that others will see.</summary>
+    private int _plainHolds;
 
     public override void Initialize()
     {
@@ -61,8 +67,32 @@ public sealed partial class WGAdultContentClientSystem : SharedWGAdultContentSys
     public override void FrameUpdate(float frameTime)
     {
         base.FrameUpdate(frameTime);
+        UpdateShowing();
+    }
 
-        var showing = _viewer.AnatomyEnabled && _viewer.ViewerHasMaster() && _viewer.ViewerIsAdult();
+    /// <summary>
+    /// Shows every adult thing as its plain one, until <see cref="ReleasePlainView"/>. For a picture that goes to other
+    /// players, who have settings of their own.
+    /// </summary>
+    public void HoldPlainView()
+    {
+        _plainHolds++;
+        UpdateShowing();
+    }
+
+    /// <summary>Shows adult things again at once, after the last <see cref="HoldPlainView"/> is released.</summary>
+    public void ReleasePlainView()
+    {
+        if (_plainHolds == 0)
+            return;
+
+        _plainHolds--;
+        UpdateShowing();
+    }
+
+    private void UpdateShowing()
+    {
+        var showing = _plainHolds == 0 && _viewer.AnatomyEnabled && _viewer.ViewerHasMaster() && _viewer.ViewerIsAdult();
         if (showing == Showing)
             return;
 
@@ -73,12 +103,13 @@ public sealed partial class WGAdultContentClientSystem : SharedWGAdultContentSys
             Refresh((uid, content));
         }
 
-        // A glass of an adult drink changes between its own art and an ordinary glass.
-        var glasses = AllEntityQuery<SolutionContainerVisualsComponent, AppearanceComponent>();
-        while (glasses.MoveNext(out var uid, out var visuals, out var appearance))
+        // A glass of an adult drink changes between its own art and an ordinary glass. Redrawn now, since the frame a picture
+        // is taken in is over before the queue is read.
+        var glasses = AllEntityQuery<SolutionContainerVisualsComponent, AppearanceComponent, SpriteComponent>();
+        while (glasses.MoveNext(out var uid, out var visuals, out var appearance, out var sprite))
         {
             if (visuals.Metamorphic)
-                _appearance.QueueUpdate(uid, appearance);
+                _appearance.OnChangeData(uid, sprite, appearance);
         }
     }
 
