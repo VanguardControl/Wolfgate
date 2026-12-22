@@ -102,7 +102,7 @@ public sealed class XenoQueenTest
         await server.WaitAssertion(() =>
         {
             var comp = entities.GetComponent<XenoPlasmaComponent>(sister);
-            Assert.That(comp.Plasma.Float(), Is.GreaterThanOrEqualTo(comp.MaxPlasma * 0.75f), "The sister got no plasma.");
+            Assert.That(plasma.HasPlasma((sister, comp), comp.MaxPlasma * 0.75f), "The sister got no plasma.");
         });
 
         await pair.CleanReturnAsync();
