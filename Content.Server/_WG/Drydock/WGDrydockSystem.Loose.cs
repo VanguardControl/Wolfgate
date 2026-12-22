@@ -41,8 +41,11 @@ public sealed partial class WGDrydockSystem
         return true;
     }
 
-    /// <summary>Moves a loose machine back to its spot and bolts it down. Never builds one: a machine gone since the quote stays gone.</summary>
-    private void ApplyReturn(EntityUid ship, WGDrydockWorkItem item)
+    /// <summary>
+    /// Moves a loose machine back to its spot and bolts it down. Never builds one: a machine gone since the quote stays
+    /// gone. False if it couldn't be put back.
+    /// </summary>
+    private bool ApplyReturn(EntityUid ship, WGDrydockWorkItem item)
     {
         if (!TryComp<ShipRepairDataComponent>(ship, out var data) ||
             !TryComp<MapGridComponent>(ship, out var grid) ||
@@ -51,10 +54,16 @@ public sealed partial class WGDrydockSystem
             !TryGetLooseMachine(ship, spec, out var machine) ||
             _map.GetTileRef(ship, grid, _hull.TileOf(ship, spec.LocalPosition)).Tile.IsEmpty ||
             _hull.IsSpotTaken((ship, grid), spec, data))
-            return;
+            return false;
 
         _transform.SetCoordinates(machine, Transform(machine), new EntityCoordinates(ship, spec.LocalPosition), spec.Rotation);
-        _transform.AnchorEntity(machine);
+        return _transform.AnchorEntity(machine);
+    }
+
+    /// <summary>Whether a machine stands bolted down on the ship's own floor.</summary>
+    private bool IsBoltedAboard(EntityUid ship, EntityUid machine)
+    {
+        return TryComp(machine, out TransformComponent? xform) && xform.ParentUid == ship && xform.Anchored;
     }
 
     /// <summary>

@@ -427,10 +427,19 @@ public sealed partial class WGDrydockSystem : EntitySystem
         }
     }
 
-    /// <summary>Adds a heal item for each part of the ship that has damage: anchored, or loose and listed to be put back.</summary>
+    /// <summary>
+    /// Adds a heal item for each part of the ship that has damage: anchored, or loose and listed to be put back, which is
+    /// healed in its place once it is there.
+    /// </summary>
     private void AddHeals(EntityUid ship, MapGridComponent grid, WGDrydockConsoleComponent? comp, List<WGDrydockWorkItem> items)
     {
-        var returned = items.Where(i => i.Kind == WGDrydockWorkKind.Return).Select(i => i.Target).ToHashSet();
+        var returned = new Dictionary<EntityUid, Vector2>();
+        foreach (var item in items)
+        {
+            if (item.Kind == WGDrydockWorkKind.Return)
+                returned[item.Target] = item.LocalPos;
+        }
+
         var damaged = new HashSet<Entity<DamageableComponent>>();
         _lookup.GetLocalEntitiesIntersecting(ship, grid.LocalAABB, damaged);
         foreach (var ent in damaged)
@@ -439,7 +448,8 @@ public sealed partial class WGDrydockSystem : EntitySystem
                 continue;
 
             var xform = Transform(ent);
-            if (xform.ParentUid != ship || !xform.Anchored && !returned.Contains(ent) || HasComp<MobStateComponent>(ent))
+            var afterReturn = returned.TryGetValue(ent, out var place);
+            if (xform.ParentUid != ship || !xform.Anchored && !afterReturn || HasComp<MobStateComponent>(ent))
                 continue;
 
             var total = ent.Comp.TotalDamage;
@@ -465,7 +475,8 @@ public sealed partial class WGDrydockSystem : EntitySystem
                 Cost = cost,
                 Prototype = proto?.ID,
                 Share = rebuild is > 0 ? Math.Min(1f, cost / (float) rebuild.Value) : 1f,
-                LocalPos = xform.LocalPosition,
+                LocalPos = afterReturn ? place : xform.LocalPosition,
+                AfterReturn = afterReturn,
             });
         }
     }
@@ -486,8 +497,11 @@ public sealed partial class WGDrydockSystem : EntitySystem
         return (int) Math.Min(price + comp.EntityLabor, int.MaxValue);
     }
 
-    /// <summary>Applies one work item to the ship. Re-checks the item first, so repeats are harmless.</summary>
-    public void ApplyItem(EntityUid ship, WGDrydockWorkItem item)
+    /// <summary>
+    /// Applies one work item to the ship. Re-checks the item first, so repeats are harmless. False if a loose machine
+    /// could no longer be put back, or healed because it wasn't; the job refunds that work.
+    /// </summary>
+    public bool ApplyItem(EntityUid ship, WGDrydockWorkItem item)
     {
         switch (item.Kind)
         {
@@ -498,15 +512,19 @@ public sealed partial class WGDrydockSystem : EntitySystem
                 ApplyEntity(ship, item);
                 break;
             case WGDrydockWorkKind.Heal:
+                if (item.AfterReturn && !IsBoltedAboard(ship, item.Target))
+                    return false;
+
                 ApplyHeal(item);
                 break;
             case WGDrydockWorkKind.Return:
-                ApplyReturn(ship, item);
-                break;
+                return ApplyReturn(ship, item);
             case WGDrydockWorkKind.Upgrade:
                 ApplyUpgrade(item);
                 break;
         }
+
+        return true;
     }
 
     private void ApplyTile(EntityUid ship, WGDrydockWorkItem item)

@@ -52,6 +52,9 @@ public sealed class WGDrydockWorkItem
     /// <summary>Whether a rebuild mounts on a hardpoint, so it is built after the other parts.</summary>
     public bool Mounted;
 
+    /// <summary>Whether a heal is on a loose machine that the job first puts back, so it is done after the returns.</summary>
+    public bool AfterReturn;
+
     /// <summary>Share of a full rebuild a rebuild or heal takes, after any repair cap.</summary>
     public float Share = 1f;
 

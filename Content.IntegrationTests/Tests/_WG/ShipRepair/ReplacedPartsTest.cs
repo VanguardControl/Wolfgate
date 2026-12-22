@@ -203,8 +203,15 @@ public sealed class ReplacedPartsTest
 
             var work = Work();
             Assert.That(work.Select(i => i.Kind), Is.EquivalentTo(new[] { WGDrydockWorkKind.Return, WGDrydockWorkKind.Heal }));
+
+            // The crane heals it in its place, so that has to wait for the return.
+            var heal = work.Single(i => i.Kind == WGDrydockWorkKind.Heal);
+            Assert.That(heal.LocalPos, Is.EqualTo(work.Single(i => i.Kind == WGDrydockWorkKind.Return).LocalPos));
+            Assert.That(drydock.ApplyItem(grid, heal), Is.False, "It was healed where it lay.");
+            Assert.That(damage.TotalDamage.Float(), Is.GreaterThan(0f));
+
             foreach (var item in work)
-                drydock.ApplyItem(grid, item);
+                Assert.That(drydock.ApplyItem(grid, item), $"{item.Kind} wasn't done.");
 
             Assert.Multiple(() =>
             {
@@ -282,7 +289,7 @@ public sealed class ReplacedPartsTest
 
             var work = Returns();
             Assert.That(work, Has.Length.EqualTo(1), "A loose machine isn't listed.");
-            drydock.ApplyItem(grid, work[0]);
+            Assert.That(drydock.ApplyItem(grid, work[0]), "The return wasn't reported as done.");
             Assert.Multiple(() =>
             {
                 Assert.That(em.Deleted(machine), Is.False);
@@ -293,7 +300,7 @@ public sealed class ReplacedPartsTest
 
             // A machine gone since the quote isn't built anew for the price of moving it.
             em.DeleteEntity(machine);
-            drydock.ApplyItem(grid, work[0]);
+            Assert.That(drydock.ApplyItem(grid, work[0]), Is.False, "The return of a machine that is gone was reported as done.");
             Assert.That(Rebuilds(pair, grid), Is.EqualTo(new[] { proto }), "Precondition: the ship's repair snapshot has the machine.");
         });
 
