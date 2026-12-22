@@ -56,6 +56,9 @@ is cycling or recharging its only round. The server sends the time of that shot,
 twice a shot and a quick one never does. The console's bottom row has the pilot's speed, turn and drift gauges
 (`WGMotionGauge`), to read only; they sample the ship's own grid on the client.
 
+A powered, mounted ship weapon the gunnery server has no processing power left for says so when examined, with what it
+needs and what is free (`WGGunLinkExamineSystem`).
+
 Entry points: `WGCombatConsoleSystem`, `FireControlWindow.CombatConsole`, the helm screen partials,
 and `WGInstrumentTheme`. Upstream XAML and control bindings are retained; small constructor hooks
 recompose their controls into module-owned layouts. Each hook re-homes a fixed list of named upstream controls
