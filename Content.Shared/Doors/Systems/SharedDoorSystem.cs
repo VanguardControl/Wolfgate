@@ -195,11 +195,13 @@ public abstract partial class SharedDoorSystem : EntitySystem
             case DoorState.Opening:
                 _activeDoors.Add((uid, door));
                 door.NextStateChange = GameTiming.CurTime + door.OpenTimeOne;
+                door.Partial = false; // WOLFGATE: a door sent back open while it shut kept the flag and stayed solid once open
                 break;
 
             case DoorState.Closing:
                 _activeDoors.Add((uid, door));
                 door.NextStateChange = GameTiming.CurTime + door.CloseTimeOne;
+                door.Partial = false; // WOLFGATE: a door sent back shut while it opened kept the flag and could be walked through once shut
                 // WOLFGATE START: a door closed again is no longer broken open, so a later demag leaves its bolts alone
                 if (TryComp<Content.Shared.Emag.Components.EmaggedComponent>(uid, out var wgEmagged)
                     && _emag.CompareFlag(wgEmagged.EmagType, EmagType.Access))
