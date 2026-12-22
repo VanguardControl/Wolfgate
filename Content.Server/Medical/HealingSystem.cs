@@ -285,6 +285,7 @@ public sealed partial class HealingSystem : EntitySystem
         var delay = isNotSelf
             ? component.Delay
             : component.Delay * GetScaledHealingPenalty(user, component);
+        delay *= WgHealingDelay(user); // WOLFGATE(Proteans): a worn Protean's medical assist speeds its host's treatment
 
         var doAfterEventArgs =
             // WOLFGATE(Wolfmed) START: HOOK 8, the do-after carries the part the heal resolved.

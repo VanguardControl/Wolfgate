@@ -68,6 +68,7 @@ public sealed partial class WGNanomassSystem : EntitySystem
     [Dependency] private StatusEffectsSystem _status = default!;
     [Dependency] private SharedTransformSystem _transform = default!;
     [Dependency] private TagSystem _tags = default!;
+    [Dependency] private WGProteanHarnessSystem _harness = default!;
 
     /// <summary>Slurry this close to a new spill takes its mass instead of a second puddle.</summary>
     private const float SlurryMergeRange = 0.5f;
@@ -159,6 +160,8 @@ public sealed partial class WGNanomassSystem : EntitySystem
         var upkeep = ent.Comp.Upkeep * traces.Upkeep * seconds;
         if (ent.Comp.Pooled)
             upkeep /= ent.Comp.PooledUpkeepDivisor;
+        if (_harness.GetHarness(ent) is { } harness)
+            upkeep *= _harness.ContactScale(harness.Comp1);
         _battery.UseCharge(seed, upkeep, seed.Comp);
         Digest(ent, seconds, now);
 
@@ -649,7 +652,7 @@ public sealed partial class WGNanomassSystem : EntitySystem
         var anchor = dormant?.Seed ?? ent.Owner;
         if (Refusal(ent, item) is { } refusal)
         {
-            _popup.PopupEntity(Loc.GetString(refusal), anchor, told);
+            _popup.PopupEntity(Loc.GetString(InWordsFor(feeder, refusal)), anchor, told);
             return false;
         }
 
@@ -661,11 +664,17 @@ public sealed partial class WGNanomassSystem : EntitySystem
         diet = index;
         if (seed.Comp.MaxCharge - seed.Comp.CurrentCharge <= 0.01f)
         {
-            _popup.PopupEntity(Loc.GetString("wg-protean-absorb-full"), anchor, told);
+            _popup.PopupEntity(Loc.GetString(InWordsFor(feeder, "wg-protean-absorb-full")), anchor, told);
             return false;
         }
 
         return true;
+    }
+
+    /// <summary>A refusal as a feeder reads it: every <c>wg-protean-absorb-</c> refusal has a <c>wg-protean-feed-</c> one.</summary>
+    private static string InWordsFor(EntityUid? feeder, LocId line)
+    {
+        return feeder == null ? line.Id : line.Id.Replace("wg-protean-absorb-", "wg-protean-feed-");
     }
 
     /// <summary>
@@ -716,6 +725,8 @@ public sealed partial class WGNanomassSystem : EntitySystem
             own = Loc.GetString("wg-protean-fed-self", ("user", Identity.Entity(user, EntityManager)), ("item", itemName));
             var fed = dormant != null
                 ? Loc.GetString("wg-protean-core-feed", ("item", itemName))
+                : _harness.GetHarness(ent)?.Comp1.Host == user
+                ? Loc.GetString("wg-protean-host-feed", ("item", itemName))
                 : Loc.GetString("wg-protean-fed-user", ("item", itemName), ("target", Identity.Entity(ent, EntityManager)));
             _popup.PopupEntity(fed, anchor, user);
         }

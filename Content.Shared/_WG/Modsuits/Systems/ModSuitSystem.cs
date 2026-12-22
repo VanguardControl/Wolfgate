@@ -19,6 +19,7 @@ using Content.Shared.Movement.Systems;
 using Content.Shared.Popups;
 using Content.Shared.Power.EntitySystems;
 using Content.Shared.PowerCell.Components;
+using Content.Shared.Storage.EntitySystems;
 using Content.Shared.Tag;
 using Content.Shared.Verbs;
 using Content.Shared.Whitelist;
@@ -81,7 +82,8 @@ public sealed partial class ModSuitSystem : EntitySystem
         SubscribeLocalEvent<ModSuitComponent, GetVerbsEvent<AlternativeVerb>>(OnGetAlternativeVerbs);
         SubscribeLocalEvent<ModSuitComponent, ModSuitToggleDoAfterEvent>(OnOtherUserToggleDoAfter);
         SubscribeLocalEvent<ModSuitComponent, AttemptChangePanelEvent>(OnAttemptChangePanel);
-        SubscribeLocalEvent<ModSuitComponent, InteractUsingEvent>(OnInteractUsing);
+        // Before storage, which would otherwise swallow a module clicked onto a suit that has both.
+        SubscribeLocalEvent<ModSuitComponent, InteractUsingEvent>(OnInteractUsing, before: new[] { typeof(SharedStorageSystem) });
         SubscribeLocalEvent<ModSuitComponent, ExaminedEvent>(OnExamined);
         SubscribeLocalEvent<ModSuitComponent, InventoryRelayedEvent<RefreshMovementSpeedModifiersEvent>>(OnSpeedRefresh);
         SubscribeLocalEvent<ModSuitComponent, InventoryRelayedEvent<DamageModifyEvent>>(OnDamageModify);
@@ -181,7 +183,12 @@ public sealed partial class ModSuitSystem : EntitySystem
 
     private void OnSuitUnequipAttempt(Entity<ModSuitComponent> ent, ref BeingUnequippedAttemptEvent args)
     {
-        if (ent.Comp.State == ModSuitState.Inactive)
+        if (args.Cancelled || ent.Comp.State == ModSuitState.Inactive)
+            return;
+
+        var ev = new ModSuitSealedUnequipEvent(args.Unequipee, args.UnEquipTarget);
+        RaiseLocalEvent(ent, ref ev);
+        if (ev.Allowed)
             return;
 
         args.Reason = "modsuit-deactivate-first";

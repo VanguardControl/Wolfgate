@@ -69,6 +69,7 @@
     biotype: Synthetic
   - type: WGProtean
   - type: WGProteanPatterns
+  - type: WGProteanWearable
   - type: WGNanomass
     absorbBlacklist:
       components:

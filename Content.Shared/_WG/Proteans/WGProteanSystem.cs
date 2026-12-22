@@ -1,6 +1,12 @@
+using Content.Shared._Common.Consent;
 using Content.Shared._Shitmed.Medical.Surgery;
 using Content.Shared._Shitmed.Medical.Surgery.Tools;
+using Content.Shared._WG.Modsuits;
+using Content.Shared._WG.RMCCore.Stun;
+using Content.Shared.Bed.Sleep;
 using Content.Shared.Clothing.Components;
+using Content.Shared.Cuffs;
+using Content.Shared.Cuffs.Components;
 using Content.Shared.Damage;
 using Content.Shared.Emp;
 using Content.Shared.Examine;
@@ -8,9 +14,12 @@ using Content.Shared.Humanoid.Prototypes;
 using Content.Shared.Interaction;
 using Content.Shared.Interaction.Events;
 using Content.Shared.Inventory.Events;
+using Content.Shared.Mobs.Systems;
 using Content.Shared.Movement.Systems;
 using Content.Shared.Popups;
+using Content.Shared.Strip.Components;
 using Content.Shared.Tag;
+using Content.Shared.Throwing;
 using Content.Shared.Verbs;
 using Robust.Shared.Prototypes;
 using Robust.Shared.Utility;
@@ -25,7 +34,10 @@ namespace Content.Shared._WG.Proteans;
 /// </summary>
 public sealed partial class WGProteanSystem : EntitySystem
 {
+    [Dependency] private MobStateSystem _mobState = default!;
     [Dependency] private MovementSpeedModifierSystem _speed = default!;
+    [Dependency] private SharedConsentSystem _consent = default!;
+    [Dependency] private SharedCuffableSystem _cuffs = default!;
     [Dependency] private SharedInteractionSystem _interaction = default!;
     [Dependency] private SharedPopupSystem _popup = default!;
     [Dependency] private StatusEffectsSystem _status = default!;
@@ -46,6 +58,11 @@ public sealed partial class WGProteanSystem : EntitySystem
         SubscribeLocalEvent<WGProteanDormantComponent, InteractionAttemptEvent>(OnDormantInteract);
         SubscribeLocalEvent<WGProteanDormantComponent, AttackAttemptEvent>(OnDormantAttack);
         SubscribeLocalEvent<WGProteanHarnessComponent, BeingUnequippedAttemptEvent>(OnHarnessUnequip);
+        SubscribeLocalEvent<WGProteanHarnessComponent, BeforeItemStrippedEvent>(OnHarnessStripTime);
+        SubscribeLocalEvent<WGProteanHarnessComponent, ModSuitSealedUnequipEvent>(OnSealedUnequip);
+        SubscribeLocalEvent<WGProteanAssistComponent, InteractionAttemptEvent>(OnAssistInteract);
+        SubscribeLocalEvent<WGProteanAssistComponent, AttackAttemptEvent>(OnAssistAttack);
+        SubscribeLocalEvent<WGProteanAssistComponent, ThrowAttemptEvent>(OnAssistThrow);
         SubscribeLocalEvent<WGProteanWeaveComponent, BeingUnequippedAttemptEvent>(OnWeaveUnequip);
         SubscribeLocalEvent<WGProteanSearcherComponent, AccessibleOverrideEvent>(OnSearcherAccessible);
         SubscribeLocalEvent<WGNanomassComponent, RefreshMovementSpeedModifiersEvent>(OnRefreshSpeed);
@@ -133,13 +150,79 @@ public sealed partial class WGProteanSystem : EntitySystem
         }
     }
 
+    /// <summary>
+    /// Nobody takes a harness off its own Protean. A bound one's host has to tear it free, and anyone else can only take
+    /// it off a host who can't refuse.
+    /// </summary>
     private void OnHarnessUnequip(Entity<WGProteanHarnessComponent> ent, ref BeingUnequippedAttemptEvent args)
     {
-        if (ent.Comp.Protean != args.UnEquipTarget)
+        if (ent.Comp.Moving)
             return;
 
-        args.Reason = "wg-protean-rig-strip";
+        if (ent.Comp.Protean == args.UnEquipTarget)
+            args.Reason = "wg-protean-rig-strip";
+        else if (!ent.Comp.Bound || ent.Comp.Host != args.UnEquipTarget || CanPryOff(ent, args.Unequipee, args.UnEquipTarget))
+            return;
+        else if (args.Unequipee != args.UnEquipTarget)
+            args.Reason = "wg-protean-bound-others";
+        else
+            args.Reason = ent.Comp.Protean is { } protean && HoldsFast(args.UnEquipTarget, protean)
+                ? "wg-protean-bound-host-fast"
+                : "wg-protean-bound-host";
+
         args.Cancel();
+    }
+
+    /// <summary>Taking a bound Protean off someone else takes as long as their tearing it free would.</summary>
+    private void OnHarnessStripTime(Entity<WGProteanHarnessComponent> ent, ref BeforeItemStrippedEvent args)
+    {
+        if (ent.Comp.Bound && TryComp(ent.Comp.Protean, out WGProteanWearableComponent? wearable))
+            args.Additive += wearable.TearTime - args.Time;
+    }
+
+    /// <summary>A bound Protean taken off a host who can't refuse comes off with the suit still on, or it could never be taken.</summary>
+    private void OnSealedUnequip(Entity<WGProteanHarnessComponent> ent, ref ModSuitSealedUnequipEvent args)
+    {
+        args.Allowed |= ent.Comp.Bound && CanPryOff(ent, args.User, args.Wearer);
+    }
+
+    private bool CanPryOff(Entity<WGProteanHarnessComponent> ent, EntityUid user, EntityUid wearer)
+    {
+        return ent.Comp.Host == wearer && user != wearer && !CanRefuse(wearer);
+    }
+
+    /// <summary>Whether someone is up and free enough to say no to a thing done to them: not cuffed, asleep, knocked out or down.</summary>
+    public bool CanRefuse(EntityUid uid)
+    {
+        return _mobState.IsAlive(uid)
+            && !HasComp<SleepingComponent>(uid)
+            && !HasComp<RMCUnconsciousComponent>(uid)
+            && !(TryComp(uid, out CuffableComponent? cuffable) && _cuffs.IsCuffed((uid, cuffable)));
+    }
+
+    /// <summary>Whether a host's consent toggle keeps them from tearing this Protean free once it is bound.</summary>
+    public bool HoldsFast(EntityUid host, EntityUid protean)
+    {
+        return TryComp(protean, out WGProteanWearableComponent? wearable) && _consent.HasConsent(host, wearable.BindingConsent);
+    }
+
+    /// <summary>The movement assist holds the host's hands still: no using, striking, shooting or throwing.</summary>
+    private void OnAssistInteract(Entity<WGProteanAssistComponent> ent, ref InteractionAttemptEvent args)
+    {
+        if (ent.Comp.MovingUntil != null)
+            args.Cancelled = true;
+    }
+
+    private void OnAssistAttack(Entity<WGProteanAssistComponent> ent, ref AttackAttemptEvent args)
+    {
+        if (ent.Comp.MovingUntil != null)
+            args.Cancel();
+    }
+
+    private void OnAssistThrow(Entity<WGProteanAssistComponent> ent, ref ThrowAttemptEvent args)
+    {
+        if (ent.Comp.MovingUntil != null)
+            args.Cancel();
     }
 
     /// <summary>A searched harness is in reach while its Protean is.</summary>

@@ -44,3 +44,9 @@
   id: WGProteanPlateGrow
   kind: source
   path: "/Textures/_WG/Proteans/Shaders/grow.swsl"
+
+# A host's plates show the Protean's accent colour in their seams; one per host.
+- type: shader
+  id: WGProteanSeam
+  kind: source
+  path: "/Textures/_WG/Proteans/Shaders/seam.swsl"

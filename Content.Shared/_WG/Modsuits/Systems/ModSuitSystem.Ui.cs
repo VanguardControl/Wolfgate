@@ -14,26 +14,37 @@ public sealed partial class ModSuitSystem
     public bool CanUseInterface(Entity<ModSuitComponent> ent, EntityUid user)
     {
         if (ent.Comp.Wearer is { } wearer)
-            return wearer == user;
+            return IsOperator(ent, user);
 
         return HasComp<HandsComponent>(user);
     }
 
+    /// <summary>The wearer, or someone the suit lets run it alongside them.</summary>
+    public bool IsOperator(Entity<ModSuitComponent> ent, EntityUid user)
+    {
+        if (ent.Comp.Wearer == user)
+            return true;
+
+        var ev = new ModSuitOperatorEvent(user);
+        RaiseLocalEvent(ent, ref ev);
+        return ev.Allowed;
+    }
+
     private void OnUiActivate(Entity<ModSuitComponent> ent, ref ModSuitActivateMessage args)
     {
-        if (ent.Comp.Wearer == args.Actor)
+        if (IsOperator(ent, args.Actor))
             TryToggleActivation(ent, args.Actor);
     }
 
     private void OnUiTogglePart(Entity<ModSuitComponent> ent, ref ModSuitTogglePartMessage args)
     {
-        if (ent.Comp.Wearer == args.Actor && ent.Comp.PartEntities.ContainsKey(args.Slot))
+        if (IsOperator(ent, args.Actor) && ent.Comp.PartEntities.ContainsKey(args.Slot))
             TogglePart(ent, args.Slot, args.Actor);
     }
 
     private void OnUiToggleAllParts(Entity<ModSuitComponent> ent, ref ModSuitToggleAllPartsMessage args)
     {
-        if (ent.Comp.Wearer == args.Actor)
+        if (IsOperator(ent, args.Actor))
             ToggleAllParts(ent, args.Actor);
     }
 
