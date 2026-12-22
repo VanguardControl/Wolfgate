@@ -336,6 +336,20 @@ public sealed partial class NpcFactionSystem
         }
     }
 
+    /// <summary>
+    /// Has the next filing read a member again after a change of factions nobody was told of, and those who share its
+    /// factions.
+    /// </summary>
+    private void WgFactionsChanged(Entity<NpcFactionMemberComponent> ent)
+    {
+        ent.Comp.WgRead = false;
+        foreach (var member in _wgSharing)
+        {
+            if (!member.Comp.Deleted && ReferenceEquals(member.Comp.Factions, ent.Comp.Factions))
+                member.Comp.WgRead = false;
+        }
+    }
+
     /// <summary>Has every search look at a member until the next filing, which reads it again.</summary>
     private void WgReadAgain(Entity<NpcFactionMemberComponent> ent)
     {

@@ -205,7 +205,12 @@ public sealed class WGNpcSearchTest
         {
             Assert.That(Finds("Syndicate"), "A change to shared factions is lost at the next filing.");
             Assert.That(Finds("SimpleHostile"), Is.False, "A member is still filed under the shared faction it left.");
+            // Told to nobody, as a brassard taken off someone who had no faction before it.
+            factions.ClearFactions(seeker, false);
         });
+        await pair.RunTicksSync(10);
+        await server.WaitAssertion(() =>
+            Assert.That(Finds("Syndicate"), Is.False, "A member is still filed under factions that were cleared quietly."));
 
         await pair.CleanReturnAsync();
     }

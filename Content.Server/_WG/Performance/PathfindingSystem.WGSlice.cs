@@ -146,8 +146,8 @@ public sealed partial class PathfindingSystem
     }
 
     /// <summary>
-    /// Whether two grids are joined by portals, the only way a path changes grids, and a grid joined to them is still
-    /// being built.
+    /// Whether two grids are joined by portals, the only way a path changes grids, and a grid joined to them that a path
+    /// can pass through is still being built. One with a single portal is a dead end.
     /// </summary>
     private bool WgMayCrossSliced(EntityUid from, EntityUid to)
     {
@@ -156,10 +156,10 @@ public sealed partial class PathfindingSystem
         _wgJoined.Add(from);
         for (var i = 0; i < _wgJoined.Count; i++)
         {
-            building |= WgStillBuilding(_wgJoined[i]);
             if (!TryComp<GridPathfindingComponent>(_wgJoined[i], out var comp))
                 continue;
 
+            building |= comp.PortalLookup.Count > 1 && WgStillBuilding(_wgJoined[i]);
             foreach (var portal in comp.PortalLookup.Keys)
             {
                 WgJoin(portal.CoordinatesA);
