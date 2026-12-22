@@ -26,7 +26,7 @@ loadout carries `WGRoleWhitelistLoadoutEffect` so it shows as locked to everyone
 The neck slot gets RMC's uniform accessories as neck items: ponchos, ties, armbands, armor paint, shoulder patches,
 the M3 neck guard, shoulder pads, bracers and leg guards, and the general's formal cloak, with the accessory state
 renamed to `equipped-NECK`. The drop, leg and armor pouches are small storage (`WGRMCNeckPouchBase`, 3x2, small
-items). Scarves, neckerchiefs, smocks and torn scarves are offered in the neck slot too, as `WGRMCNeck...` twins
+items). Armbands and shoulder patches also go in either armband slot (`WGRMCNeckArmbandBase`). Scarves, neckerchiefs, smocks and torn scarves are offered in the neck slot too, as `WGRMCNeck...` twins
 that share the mask item's sprite.
 
 Ghillie suits and the M68 and V86 thermal cloaks (back slot) keep RMC's prepare position action
