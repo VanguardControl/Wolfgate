@@ -104,9 +104,7 @@ public sealed class ProteanPetTest
             Assert.That(before - nanomass.GetMass(mob), Is.EqualTo(PetMass).Within(0.01f), "the pet takes its share of mass");
             Assert.That(entities.GetComponent<WGProteanPetComponent>(pet).Mass, Is.EqualTo(PetMass).Within(0.01f));
 
-            var again = new WGProteanPetSplitActionEvent { Performer = mob };
-            entities.EventBus.RaiseLocalEvent(mob, again);
-            Assert.That(again.Handled, Is.False, "only one pet at a time");
+            Assert.That(entities.System<WGProteanPetSystem>().TrySplit((mob, entities.GetComponent<WGProteanPetsComponent>(mob))), Is.Null, "only one pet at a time");
 
             entities.System<SharedTransformSystem>().SetCoordinates(mob, map.GridCoords.Offset(new Vector2(6.5f, 0.5f)));
         });
@@ -124,7 +122,7 @@ public sealed class ProteanPetTest
         await pair.CleanReturnAsync();
     }
 
-    /// <summary>Split off pet is on the bar only while no pet is out; recalling and focusing only while one is.</summary>
+    /// <summary>The button that splits a pet off stays put, lit and renamed while one is out; focusing is there only then.</summary>
     [Test]
     public async Task BarTest([Values] bool destroyed)
     {
@@ -132,6 +130,7 @@ public sealed class ProteanPetTest
         var server = pair.Server;
         var entities = server.EntMan;
         var pets = entities.System<WGProteanPetSystem>();
+        var loc = server.ResolveDependency<ILocalizationManager>();
         var (mob, _) = await Spawn(pair);
 
         string[] Bar() => entities.System<SharedActionsSystem>().GetActions(mob)
@@ -139,11 +138,20 @@ public sealed class ProteanPetTest
             .Where(id => id?.StartsWith("ActionWGProteanPet") == true)
             .ToArray();
 
+        (string Name, bool Lit) Button()
+        {
+            var (id, action) = entities.System<SharedActionsSystem>().GetActions(mob)
+                .Single(a => entities.GetComponent<MetaDataComponent>(a.Id).EntityPrototype?.ID == "ActionWGProteanPetSplit");
+            return (entities.GetComponent<MetaDataComponent>(id).EntityName, action.Toggled);
+        }
+
         await server.WaitAssertion(() =>
         {
             Assert.That(Bar(), Is.EquivalentTo(new[] { "ActionWGProteanPetSplit" }));
+            Assert.That(Button(), Is.EqualTo(("Bud", false)));
             var pet = Split(entities, mob);
-            Assert.That(Bar(), Is.EquivalentTo(new[] { "ActionWGProteanPetRecall", "ActionWGProteanPetFocus" }));
+            Assert.That(Bar(), Is.EquivalentTo(new[] { "ActionWGProteanPetSplit", "ActionWGProteanPetFocus" }));
+            Assert.That(Button(), Is.EqualTo((loc.GetString("wg-protean-pet-back-name"), true)), "it should say it calls the pet back");
             if (destroyed)
                 Hit(entities, server.ProtoMan, pet, 20f);
             else
@@ -151,7 +159,11 @@ public sealed class ProteanPetTest
         });
 
         await pair.RunTicksSync(5);
-        await server.WaitAssertion(() => Assert.That(Bar(), Is.EquivalentTo(new[] { "ActionWGProteanPetSplit" })));
+        await server.WaitAssertion(() =>
+        {
+            Assert.That(Bar(), Is.EquivalentTo(new[] { "ActionWGProteanPetSplit" }));
+            Assert.That(Button(), Is.EqualTo(("Bud", false)));
+        });
         await pair.CleanReturnAsync();
     }
 
@@ -224,7 +236,7 @@ public sealed class ProteanPetTest
         await pair.CleanReturnAsync();
     }
 
-    /// <summary>A recalled pet rolls back and its mass rejoins the Protean.</summary>
+    /// <summary>The same button calls the pet back: it rolls in and its mass rejoins the Protean.</summary>
     [Test]
     public async Task RecallTest()
     {
@@ -240,7 +252,7 @@ public sealed class ProteanPetTest
         {
             before = nanomass.GetMass(mob);
             pet = Split(entities, mob);
-            var recall = new WGProteanPetRecallActionEvent { Performer = mob };
+            var recall = new WGProteanPetSplitActionEvent { Performer = mob };
             entities.EventBus.RaiseLocalEvent(mob, recall);
             Assert.That(recall.Handled, "the recall should go out");
         });

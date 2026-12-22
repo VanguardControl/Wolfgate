@@ -3,6 +3,12 @@ ent-ActionWGProteanShot = Spit
     .desc = Spit a piece of yourself at someone. You will want it back.
 ent-ActionWGProteanCell = Loose a biter
     .desc = Drop a knot of yourself and tell it whose ankles to go nibble.
+ent-ActionWGProteanPetSplit = Bud
+    .desc = Pinch off a small lump of yourself to follow you about. It takes some of your mass along, and costs a little more while it's out.
+
+## The pet button while the pet is out (draft)
+wg-protean-pet-back-name = Call it home
+wg-protean-pet-back-desc = Have your bud roll back and sink into you. If it can't reach you, it lets go where it is, and its mass finds you anyway.
 
 ## The double, worded for a host or no host (draft: the owner's line, with the middle added)
 ent-ActionWGProteanDecoy = Shed a double
@@ -39,3 +45,6 @@ wg-protean-reform-more = Get more into you before then and you will stand up les
 wg-protean-reform-self-hurt = You are standing. Parts of you didn't make it, and it shows.
 wg-protean-seed-examine-rebuilding = It is drawing itself a body. Feed it more now and it will stand up less hurt.
 wg-protean-seed-examine-rebuilding-whole = It is drawing itself a body. It has all it needs.
+
+## Shapes and doors (draft)
+wg-protean-seep-cell = This door was made to keep someone in. There is no gap for you either.

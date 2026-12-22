@@ -181,9 +181,8 @@ wg-protean-host-emp = Static tears through the Protean you are wearing. Your sui
 
 ## Forms
 wg-protean-pool-name = Puddle
-wg-protean-pool-desc = Let go of your shape and lie as a puddle. Slow and cheap to keep up, and able to seep under doors and into vents. Whatever you hold and anything large you carry stays behind, as you aren't cohesive enough to store it within your form.
+wg-protean-pool-desc = Let go of your shape and lie as a puddle. Slow and cheap to keep up, and able to seep under doors and into vents. Whatever you hold, and all but a few small things you carry, stays behind, as you aren't cohesive enough to store it within your form.
 wg-protean-pool-others = { $name } loses cohesion and spills across the floor.
-wg-protean-cohere-name = Gather
 wg-protean-cohere-desc = Pull yourself back into a body.
 wg-protean-cohere-others = The puddle climbs and takes a shape.
 wg-protean-left-behind = { $count ->
@@ -206,8 +205,6 @@ wg-protean-mimic-break-others = { $thing } comes apart and stands up as { $name 
 wg-protean-mimic-break-self = You have been touched. The shape is gone.
 ent-ActionWGProteanPuddle = { wg-protean-pool-name }
     .desc = { wg-protean-pool-desc }
-ent-ActionWGProteanGather = { wg-protean-cohere-name }
-    .desc = { wg-protean-cohere-desc }
 ent-ActionWGProteanSeep = { wg-protean-seep-verb }
     .desc = { wg-protean-seep-self }
 ent-ActionWGProteanMimicObject = { wg-protean-mimic-object-name }
@@ -332,10 +329,6 @@ wg-protean-pet-speech-hum = You let the mouth go. Your pet only hums.
 wg-protean-pet-away-examine = [color=mediumaquamarine]They are awake, but their attention is somewhere else.[/color]
 ent-WGProteanSludgePet = sludge pet
     .desc = A small lump of nanite sludge that follows its Protean about.
-ent-ActionWGProteanPetSplit = Split off pet
-    .desc = Split off a small lump of yourself to follow you about. It takes some of your mass with it and costs a little more while it's out.
-ent-ActionWGProteanPetRecall = Recall pet
-    .desc = Call your pet back to rejoin you. If it can't get to you, it dissolves and its mass comes back anyway.
 ent-ActionWGProteanPetFocus = Focus on pet
     .desc = Move your focus into your pet, to see, move and carry things with it. Your body stays where it is.
 ent-ActionWGProteanPetReturn = Return to body

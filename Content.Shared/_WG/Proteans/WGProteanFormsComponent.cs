@@ -1,3 +1,4 @@
+using Content.Shared.Access;
 using Content.Shared.Actions;
 using Content.Shared.Damage;
 using Content.Shared.DoAfter;
@@ -34,13 +35,28 @@ public sealed partial class WGProteanFormsComponent : Component
     [DataField]
     public Dictionary<EntProtoId, ProtoId<PolymorphPrototype>> Animals = new();
 
-    /// <summary>Anything in storage larger than this stays behind when the shape changes.</summary>
+    /// <summary>Anything it carries larger than this stays behind when the shape changes.</summary>
     [DataField]
-    public string CarrySize = "Normal";
+    public string CarrySize = "Small";
+
+    /// <summary>How many storage cells of what it carries go with it; the rest stays behind too.</summary>
+    [DataField]
+    public int CarryCells = 8;
 
     /// <summary>How long seeping under a door takes.</summary>
     [DataField]
     public TimeSpan SeepTime = TimeSpan.FromSeconds(5);
+
+    /// <summary>How long it takes under a door the Protean has no access to.</summary>
+    [DataField]
+    public TimeSpan SeepTimeLocked = TimeSpan.FromSeconds(12);
+
+    /// <summary>Doors made to hold someone, which nothing seeps under. One a timer runs, or that <see cref="CellAccess"/> opens, counts too.</summary>
+    [DataField]
+    public HashSet<EntProtoId> CellDoors = new();
+
+    [DataField]
+    public ProtoId<AccessLevelPrototype> CellAccess = "Brig";
 
     /// <summary>How long a broken disguise leaves the Protean staggered.</summary>
     [DataField]
@@ -77,8 +93,6 @@ public sealed partial class WGProteanFormComponent : Component
 public sealed partial class WGProteanMimicComponent : Component;
 
 public sealed partial class WGProteanPuddleActionEvent : InstantActionEvent;
-
-public sealed partial class WGProteanGatherActionEvent : InstantActionEvent;
 
 public sealed partial class WGProteanMimicObjectActionEvent : EntityTargetActionEvent;
 

@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using System.Linq;
 using Content.Client.Popups;
 using Content.Server._WG.Proteans;
@@ -10,8 +11,10 @@ using Content.Shared.Actions;
 using Content.Shared.Damage;
 using Content.Shared.Damage.Prototypes;
 using Content.Shared.Damage.Systems;
+using Content.Shared.DeviceLinking;
 using Content.Shared.Doors.Components;
 using Content.Shared.Hands.EntitySystems;
+using Content.Shared.Inventory;
 using Content.Shared.Maps;
 using Content.Shared.Mind;
 using Content.Shared.Mobs.Systems;
@@ -97,6 +100,134 @@ public sealed class ProteanFormsTest
 
             var body = forms.Gather((puddle, entities.GetComponent<WGProteanFormComponent>(puddle)));
             Assert.That(body, Is.EqualTo(mob), "gathering should bring back the same body");
+        });
+
+        await pair.CleanReturnAsync();
+    }
+
+    /// <summary>The button that made a shape is on the shape, lit, and changes it back.</summary>
+    [Test]
+    public async Task SameButtonTest([Values] bool animal)
+    {
+        await using var pair = await PoolManager.GetServerClient();
+        var server = pair.Server;
+        var map = await pair.CreateTestMap();
+        var entities = server.EntMan;
+        var actions = entities.System<SharedActionsSystem>();
+        EntityUid mob = default;
+
+        await server.WaitPost(() => mob = entities.SpawnAttachedTo(Protean, map.GridCoords));
+        await pair.RunTicksSync(5);
+
+        await server.WaitAssertion(() =>
+        {
+            entities.System<WGNanomassSystem>().SetMass(mob, 100f);
+            if (animal)
+                Assert.That(entities.System<WGProteanFormsSystem>().TrySelectAnimal(mob, "MobMouse"));
+            else
+                entities.EventBus.RaiseLocalEvent(mob, new WGProteanPuddleActionEvent { Performer = mob });
+
+            var shape = entities.AllEntities<WGProteanFormComponent>().Single(f => f.Comp.Body == mob).Owner;
+            var (id, action) = actions.GetActions(shape).Single(a =>
+                entities.GetComponent<MetaDataComponent>(a.Id).EntityPrototype?.ID == (animal ? "ActionWGProteanMimicAnimal" : "ActionWGProteanPuddle"));
+            Assert.That(action.Toggled, "it should be lit");
+            actions.PerformAction(shape, null, id, action, action.BaseEvent, server.Timing.CurTime, false);
+            Assert.That(entities.GetComponent<MetaDataComponent>(mob).EntityPaused, Is.False, "pressing it again should bring the body back");
+        });
+
+        await pair.CleanReturnAsync();
+    }
+
+    /// <summary>A shape takes eight cells of small things from all a Protean carries, the smallest first; the rest and anything larger drops.</summary>
+    [Test]
+    public async Task ShapeCarriesLittleTest()
+    {
+        await using var pair = await PoolManager.GetServerClient();
+        var server = pair.Server;
+        var map = await pair.CreateTestMap();
+        var entities = server.EntMan;
+        var containers = entities.System<SharedContainerSystem>();
+        EntityUid mob = default;
+
+        await server.WaitPost(() => mob = entities.SpawnAttachedTo(Protean, map.GridCoords));
+        await pair.RunTicksSync(5);
+
+        await server.WaitAssertion(() =>
+        {
+            var harness = entities.System<WGProteanHarnessSystem>().GetHarness(mob)!.Value.Owner;
+            var storage = entities.System<SharedStorageSystem>();
+            var inventory = entities.System<InventorySystem>();
+            var pens = new List<EntityUid>();
+            for (var i = 0; i < 10; i++)
+            {
+                var pen = entities.SpawnAttachedTo("Pen", map.GridCoords);
+                Assert.That(storage.Insert(harness, pen, out _, playSound: false));
+                pens.Add(pen);
+            }
+
+            var tool = entities.SpawnAttachedTo("Multitool", map.GridCoords);
+            Assert.That(inventory.TryEquip(mob, tool, "pocket1", silent: true, force: true));
+            var belt = entities.SpawnAttachedTo("ClothingBeltUtility", map.GridCoords);
+            Assert.That(inventory.TryEquip(mob, belt, "belt", silent: true, force: true));
+
+            entities.System<WGNanomassSystem>().SetMass(mob, 100f);
+            Assert.That(entities.System<WGProteanFormsSystem>().TryPuddle((mob, entities.GetComponent<WGProteanFormsComponent>(mob))), Is.Not.Null);
+            Assert.Multiple(() =>
+            {
+                Assert.That(pens.Count(p => containers.IsEntityInContainer(p)), Is.EqualTo(8), "a pen fills one cell");
+                Assert.That(containers.IsEntityInContainer(tool), Is.False, "what is in a pocket counts too, after smaller things");
+                Assert.That(containers.IsEntityInContainer(belt), Is.False, "a belt is no small thing");
+            });
+        });
+
+        await pair.CleanReturnAsync();
+    }
+
+    /// <summary>A door the Protean has no access to takes 12 seconds, any other 5, and one made to hold people refuses it.</summary>
+    [Test]
+    public async Task SeepAccessTest()
+    {
+        await using var pair = await PoolManager.GetServerClient();
+        var server = pair.Server;
+        var map = await pair.CreateTestMap();
+        var entities = server.EntMan;
+        var forms = entities.System<WGProteanFormsSystem>();
+        var maps = entities.System<SharedMapSystem>();
+
+        await server.WaitAssertion(() =>
+        {
+            var grid = map.Grid;
+            for (var x = 0; x < 3; x++)
+                maps.SetTile(grid.Owner, grid.Comp, new Vector2i(x, 0), map.Tile.Tile);
+
+            var mob = entities.SpawnAttachedTo(Protean, maps.GridTileToLocal(grid.Owner, grid.Comp, new Vector2i(0, 0)));
+            var puddle = forms.TryPuddle((mob, entities.GetComponent<WGProteanFormsComponent>(mob)))!.Value;
+            var form = new Entity<WGProteanFormComponent>(puddle, entities.GetComponent<WGProteanFormComponent>(puddle));
+
+            EntityUid Door(string proto) => entities.SpawnAttachedTo(proto, maps.GridTileToLocal(grid.Owner, grid.Comp, new Vector2i(1, 0)));
+
+            var open = Door("Airlock");
+            Assert.That(forms.SeepTime(form, open), Is.EqualTo(TimeSpan.FromSeconds(5)));
+            entities.DeleteEntity(open);
+
+            var locked = Door("AirlockCommandLocked");
+            Assert.That(forms.SeepTime(form, locked), Is.EqualTo(TimeSpan.FromSeconds(12)));
+            Assert.That(forms.SeepRefusal(form, locked, out _), Is.Null);
+            entities.DeleteEntity(locked);
+
+            foreach (var proto in new[] { "AirlockBrigLocked", "AirlockNfsdBrigGlassLocked", "WindoorSecureBrigLocked" })
+            {
+                var brig = Door(proto);
+                Assert.That(forms.FinishSeep(form, brig), Is.False, $"{proto} should refuse");
+                entities.DeleteEntity(brig);
+            }
+
+            // A plain door a cell timer opens is a cell door.
+            var timed = Door("Airlock");
+            var timer = entities.SpawnAttachedTo("BrigTimer", map.GridCoords);
+            Assert.That(forms.SeepRefusal(form, timed, out _), Is.Null);
+            entities.System<SharedDeviceLinkSystem>().LinkDefaults(null, timer, timed);
+            Assert.That(forms.SeepRefusal(form, timed, out _), Is.Not.Null, "a cell door should refuse it");
         });
 
         await pair.CleanReturnAsync();

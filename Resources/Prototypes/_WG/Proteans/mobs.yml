@@ -146,6 +146,20 @@
         does: wg-protean-plate-shot-charged
   - type: WGProteanPets
   - type: WGProteanForms
+    cellDoors:
+    - AirlockBrigLocked
+    - AirlockBrigGlassLocked
+    - AirlockBrigGlassLockedDungeon
+    - AirlockNfsdBrigLocked
+    - AirlockNfsdBrigGlassLocked
+    - WindoorSecureBrigLocked
+    - WindoorSecureBrigLockedDungeon
+    - CMAirlockPrison
+    - DarkPackDoorPrison
+    - N14DoorCell
+    - N14DoorCellRust
+    - N14DoorCellMetal
+    - N14DoorMetalBar
     animals:
       MobMouse: WGProteanMouse
       MobLizard: WGProteanLizard
