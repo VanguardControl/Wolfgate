@@ -385,6 +385,8 @@
     "WGParasiteHunterCompound",
     "WGParasiteInfectorCompound",
     "WGParasiteLeapCompound",
+    "WGPlanCutNested",
+    "WGPlanCutRoot",
     "WGRemadeHeadCompound",
     "WGRemadeHideCompound",
     "WGRemadeHopperCompound",
