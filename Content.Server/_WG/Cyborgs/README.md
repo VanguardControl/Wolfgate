@@ -13,7 +13,8 @@ It also covers player AI cores; see **Station AI** below.
 - **Gripper hands**: the tool module, which every cyborg type starts with, has two droppable gripper hands. One takes power
   cells, gas tanks, jerry cans, AME jars, flatpacks, ship vouchers and drydock repair vouchers; the other takes any stack, so a cyborg can fuel a generator
   or build with materials its modules don't issue. The first also takes cyborg modules, reactor parts, PDA cartridges, ship
-  harpoons, mech equipment and anything that opens in hand (presents, drone data recorders). It carries two-handed gear in
+  harpoons, mech equipment, tether installers, vehicle ammo boxes, wheels, repair kits and beacons, and anything that opens in hand (presents, drone data recorders). Coils of
+  rope and power cord are stacks. What is stuck fast, such as a harpoon in a hull, has to be pried loose before a gripper takes it. It carries two-handed gear in
   one hand, so `WGBorgMechGearSystem` stops a cyborg swinging or firing mech equipment it carries; gear fitted to a mech still works for a cyborg pilot. Letting it do one more job means adding the
   item's component to that whitelist.
 - **Fitting itself**: `WGBorgSelfInstallSystem` lets a cyborg put a module or power cell into its own chassis, by using a
@@ -69,7 +70,7 @@ It also covers player AI cores; see **Station AI** below.
 `BorgPdaTest` covers the apps, the action and a cyborg's NanoChat, `BorgStackRefillTest` the issued kit and the
 cell-paid refill, `BorgPowerTest` the drinker lookup, `BorgShipPurchaseTest` a cyborg buying a ship with its card,
 `BorgShipAccessTest` a crew door admitting it, and `BorgRadioKeysTest` the lock-gated key slots and channels, and an AI's return. `BorgSelfServiceTest` covers fitting
-itself, the gripper, carried mech gear, module selection, old modules, the RPED verb and the cartridge slot.
+itself, the gripper, carried mech gear, harpoon guns, rope and anchor eyes, module selection, old modules, the RPED verb and the cartridge slot.
 
 - **Cyborg description**: a character has a second description, set from the button under its headshot in the
   character editor, that shows on examine while it plays a cyborg. A job cyborg spawns as its chassis, so the stock
@@ -167,6 +168,7 @@ borg-bound AI, the overwatch view and the chassis company.
 - [`Content.IntegrationTests/Tests/_WG/Cyborgs/BorgRadioKeysTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Cyborgs/BorgRadioKeysTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Cyborgs/BorgRepairVoucherTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Cyborgs/BorgRepairVoucherTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Cyborgs/BorgSelfServiceTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Cyborgs/BorgSelfServiceTest.cs)
+- [`Content.IntegrationTests/Tests/_WG/Cyborgs/BorgSelfServiceTest.Rigging.cs`](../../../Content.IntegrationTests/Tests/_WG/Cyborgs/BorgSelfServiceTest.Rigging.cs)
 - [`Content.IntegrationTests/Tests/_WG/Cyborgs/BorgShipAccessTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Cyborgs/BorgShipAccessTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Cyborgs/BorgShipPurchaseTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Cyborgs/BorgShipPurchaseTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Cyborgs/BorgStackRefillTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Cyborgs/BorgStackRefillTest.cs)
@@ -227,6 +229,7 @@ borg-bound AI, the overwatch view and the chassis company.
   - free the eye before the mind returns, so a failed transfer can't strand the core on a dead hologram
   - the mode switch now runs before the mind transfer
   - a drone being deleted has no place left to drop the eye
+- [`Content.Shared/_NF/Interaction/Systems/HandPlaceholderSystem.cs`](../../../Content.Shared/_NF/Interaction/Systems/HandPlaceholderSystem.cs): as for any hand, what is stuck fast stays put, such as a harpoon in a hull before it is pried out
 - [`Content.Shared/_NF/Silicons/Borgs/DroppableBorgModuleSystem.cs`](../../../Content.Shared/_NF/Silicons/Borgs/DroppableBorgModuleSystem.cs)
   - also run for a module saved before it had these items
   - was the body of OnMapInit
