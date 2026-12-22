@@ -1,9 +1,3 @@
-# Vessel prototype made in mapping mode from "TSFMC-Longma". Check every field before it goes in the game.
-# Grid: put TSFMC-Longma.yml at Resources/SharedMaps/_WG/Community/tsfmc_longma.yml
-# Prototype: put this file, TSFMC-Longma.vessel.yml, at Resources/Prototypes/_WG/Community/tsfmc_longma.yml
-# Guessed from the grid (329 tiles), not set by the mapper: category. Check them.
-# Set by the mapper in the export wizard: name, description, price, class, group, engine, access, requireCrew.
-
 # jdeuce22 (github)/ Jdeuce22 (discord)
 - type: vessel
   id: WGTSFMCLongma
@@ -28,6 +22,7 @@
   id: WGTSFMCLongma
   mapName: 'TSFMC Longma'
   mapPath: /SharedMaps/_WG/Community/tsfmc_longma.yml
+  isGrid: true
   minPlayers: 0
   stations:
     WGTSFMCLongma:

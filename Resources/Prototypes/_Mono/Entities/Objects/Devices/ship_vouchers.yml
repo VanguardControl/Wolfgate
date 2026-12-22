@@ -88,7 +88,6 @@
     # WOLFGATE END
     # WOLFGATE(Shipyard) START: New WG T0 Ships
     - Welder
-    - WGTSFMCLongma
     # WOLFGATE END
 
 - type: entity
@@ -118,6 +117,7 @@
     # WOLFGATE(Shipyard) START: New WG TSF T1 Ships
     - WGSolarInterceptor1
     - WGCauterizer
+    - WGTSFMCLongma
     # WOLFGATE END
 
 - type: entity
