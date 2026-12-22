@@ -5,7 +5,7 @@ meta:
   forkId: ""
   forkVersion: ""
   time: 12/02/2026 07:22:13
-  entityCount: 11277
+  entityCount: 11278
 maps:
 - 2838
 grids:
@@ -50095,6 +50095,11 @@ entities:
     - type: Transform
       parent: 1
       pos: 17.5,12.5
+  - uid: 11278
+    components:
+    - type: Transform
+      parent: 1
+      pos: -19.5,46.5
 - proto: MachineElectrolysisUnit
   entities:
   - uid: 4516
