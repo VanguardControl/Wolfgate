@@ -1,9 +1,10 @@
 # AiCores
 
-The AI core on a ship, and any core a player builds, can be destroyed. It has 1400 health behind metal armor, a welder or
-nanite applicator mends it, and its AI is told in chat when it takes damage. A destroyed core takes its AI with it: the
-player ghosts, unless they are out in a cyborg. Cores on stations, the mothership core, NPC ship brains and the
-Lupercal's core are not affected.
+The AI core on a ship, and any core a player builds, can be destroyed. It has 1400 health behind armor that armor
+penetration does nothing against, a welder or nanite applicator mends it, and its AI is told in chat when it takes damage.
+A destroyed core takes its AI with it: the player ghosts, unless they are out in a cyborg, which they keep without the
+AI's radio or the way back. A ship repair does not bring the core back. Cores on stations, the mothership core, NPC ship
+brains and the Lupercal's core are not affected.
 
 `WGBaseShipAiCore` (`ship_cores.yml`) is the parent that makes a core breakable; list it first. A ship mapped with a
 core that also stands on stations uses a ship variant, such as `WGShipAiCoreTSFMC`.
@@ -16,6 +17,7 @@ core that also stands on stations uses a ship variant, such as `WGShipAiCoreTSFM
 ### Server
 
 - [`Content.Server/_WG/AiCores/WGAiCoreAlarmSystem.cs`](WGAiCoreAlarmSystem.cs)
+- [`Content.Server/_WG/AiCores/WGAiCoreLossSystem.cs`](WGAiCoreLossSystem.cs)
 
 ### Shared
 
@@ -35,6 +37,7 @@ core that also stands on stations uses a ship variant, such as `WGShipAiCoreTSFM
 
 ## Non-modular edits
 
+- [`Content.Server/_CorvaxNext/Silicons/Borgs/AiRemoteControlSystem.cs`](../../_CorvaxNext/Silicons/Borgs/AiRemoteControlSystem.cs): a device left behind by a destroyed core lost its back-to-AI action
 - [`Resources/Maps/_Mono/Supercapitals/chengdu.yml`](../../../Resources/Maps/_Mono/Supercapitals/chengdu.yml): The ship's AI core is the one that can be destroyed.
 - [`Resources/Prototypes/_Mono/Entities/Mobs/Player/silicon.yml`](../../../Resources/Prototypes/_Mono/Entities/Mobs/Player/silicon.yml): ship and player-built cores can be destroyed
 - [`Resources/SharedMaps/_Mono/Shuttles/TSF/luda.yml`](../../../Resources/SharedMaps/_Mono/Shuttles/TSF/luda.yml): The ship's AI core is the one that can be destroyed.

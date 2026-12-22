@@ -41,13 +41,10 @@ public sealed partial class WGAiCoreAlarmSystem : EntitySystem
         if (TryComp<ActorComponent>(brain, out var actor))
             return actor.PlayerSession;
 
-        var query = EntityQueryEnumerator<AiRemoteControllerComponent, ActorComponent>();
-        while (query.MoveNext(out var remote, out var borgActor))
-        {
-            if (remote.AiHolder == brain)
-                return borgActor.PlayerSession;
-        }
-
-        return null;
+        // The connected cyborg is only the AI's while its controller still names this brain.
+        return CompOrNull<StationAiHeldComponent>(brain)?.CurrentConnectedEntity is { } borg
+               && CompOrNull<AiRemoteControllerComponent>(borg)?.AiHolder == brain
+            ? CompOrNull<ActorComponent>(borg)?.PlayerSession
+            : null;
     }
 }
