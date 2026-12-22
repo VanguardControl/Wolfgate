@@ -9,6 +9,7 @@ using Content.Server.Power.Components;
 using Content.Server.Shuttles.Components;
 using Content.Shared._WG.Modsuits.Components;
 using Content.Shared._WG.Modsuits.Systems;
+using Content.Shared._WG.Modsuits.Systems;
 using Content.Shared._WG.Proteans;
 using Content.Shared.Access;
 using Content.Shared.Access.Components;
