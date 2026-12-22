@@ -38,7 +38,7 @@ public sealed class ProteanStaffTest
         await pair.Server.WaitPost(() => task = work());
         await PoolManager.WaitUntil(pair.Server, () => task!.IsCompleted, maxTicks: 300);
         Assert.That(task!.IsCompletedSuccessfully, $"It failed: {task.Exception}");
-        return task.Result;
+        return await task;
     }
 
     [Test]
