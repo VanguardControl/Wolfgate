@@ -52,6 +52,10 @@ in the client cvars `wg.radar_show_iff`, `wg.radar_show_iff_detailed` and `wg.ra
 `ShuttleNavControl.Settings.cs`. Docks always show on player radars. The
 rotation and anchor modes still start from each console's own defaults.
 
+Docks at loading bays show in amber on radars and docking screens instead of the usual purple. `WGCargoDockSystem` marks an
+airlock dock when a conveyor belt lies on any of the eight tiles around it, on map load or when either is built, so a bay
+needs no mapping work. A dock whose map sets its own `radarColor` keeps it.
+
 The helm takes a turn rate limit beside its speed limit, in degrees a second. It sits on the grid
 (`WGTurnLimitComponent`), so every helm aboard shows it, and `MoverController.TurnLimit.cs` cuts the turning torque of any
 input to it: a pilot, several pilots, the facing key or the autopilot. A ship knocked past the limit slows to it with its own
