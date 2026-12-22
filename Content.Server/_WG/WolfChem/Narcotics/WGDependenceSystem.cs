@@ -31,6 +31,7 @@ public sealed partial class WGDependenceSystem : EntitySystem
     [Dependency] private StaminaSystem _stamina = default!;
     [Dependency] private StatusEffectsSystem _status = default!;
     [Dependency] private VomitSystem _vomit = default!;
+    [Dependency] private WGAlcoholSystem _alcohol = default!;
     [Dependency] private WGIntoxicationSystem _intoxication = default!;
 
     /// <summary>Meter and tolerance lost a second while clean: 0.02 a minute.</summary>
@@ -77,6 +78,7 @@ public sealed partial class WGDependenceSystem : EntitySystem
         SubscribeLocalEvent<WGDependentNicotineComponent, ComponentStartup>((uid, comp, _) => ApplyTrait(uid, comp));
         SubscribeLocalEvent<WGDependentEmpathogenComponent, ComponentStartup>((uid, comp, _) => ApplyTrait(uid, comp));
         SubscribeLocalEvent<WGDependentCannabinoidComponent, ComponentStartup>((uid, comp, _) => ApplyTrait(uid, comp));
+        SubscribeLocalEvent<WGDependentAlcoholComponent, ComponentStartup>((uid, comp, _) => ApplyTrait(uid, comp));
     }
 
     public override void Update(float frameTime)
@@ -149,7 +151,10 @@ public sealed partial class WGDependenceSystem : EntitySystem
     private void TickFamily(Entity<WGDependenceComponent> ent, WGDrugFamily family, float seconds)
     {
         var dep = ent.Comp;
-        var high = _intoxication.IsFamilyHigh(ent, family);
+        // Organic bodies drink ethanol, which doses no profile, so alcohol goes by how drunk the body is.
+        var high = family == WGDrugFamily.Alcohol
+            ? _alcohol.DrunkPhase(ent) != WGDrugPhase.None
+            : _intoxication.IsFamilyHigh(ent, family);
         var since = high ? 0f : dep.SinceUse.GetValueOrDefault(family) + seconds;
         dep.SinceUse[family] = since;
 
