@@ -18,7 +18,11 @@ JSON in the `profile.genitals` column (`GenitalProfileJson`); `LegacyGenitalMark
 markings. The profile also carries an adult description (`NsfwText`, the `nsfw` JSON property), edited at the bottom
 of the Anatomy tab; spawning copies it onto the body as `NsfwDescriptionComponent` and the examine card shows it to
 examiners `CanExamine` allows. Beside it sits the adult headshot URL (`NsfwHeadshotUrl`, the `headshot` JSON
-property), which the Headshot module fetches and shows above the text. `MarkingSet` caps top, bottom and socks markings at one per character (`UndergarmentLimitTest`).
+property), which the Headshot module fetches and shows above the text. `BorgNsfwText` (`borgNsfw`) is the adult
+description the Cyborgs module shows. `MarkingSet` caps top, bottom and socks markings at one per character (`UndergarmentLimitTest`).
+
+Don't add an option that hides the adult description or the adult headshot until the character is undressed. Who may
+read them is up to the consent toggles, never to what the character wears.
 
 Under Clothing (`GenitalVisibility.ShowUnderClothing`) keeps an organ drawn on the body's layer while it is covered, for
 clothes that leave part of the body open. Drawing it goes through the same viewer and consent gate as every other
@@ -95,6 +99,7 @@ setting, and others read about it only while nothing covers it. The JSON stores 
 - [`Content.Client/_WG/Genitals/UI/AnatomyWindow.xaml`](../../../Content.Client/_WG/Genitals/UI/AnatomyWindow.xaml)
 - [`Content.Client/_WG/Genitals/UI/AnatomyWindow.xaml.cs`](../../../Content.Client/_WG/Genitals/UI/AnatomyWindow.xaml.cs)
 - [`Content.Client/_WG/Genitals/UI/WolfgateGenitalEditor.Headshot.cs`](../../../Content.Client/_WG/Genitals/UI/WolfgateGenitalEditor.Headshot.cs)
+- [`Content.Client/_WG/Genitals/UI/WolfgateGenitalEditor.NsfwOptions.cs`](../../../Content.Client/_WG/Genitals/UI/WolfgateGenitalEditor.NsfwOptions.cs)
 - [`Content.Client/_WG/Genitals/UI/WolfgateGenitalEditor.xaml`](../../../Content.Client/_WG/Genitals/UI/WolfgateGenitalEditor.xaml)
 - [`Content.Client/_WG/Genitals/UI/WolfgateGenitalEditor.xaml.cs`](../../../Content.Client/_WG/Genitals/UI/WolfgateGenitalEditor.xaml.cs)
 - [`Content.Client/_WG/Genitals/UI/WolfgateGenitalShapeTile.cs`](../../../Content.Client/_WG/Genitals/UI/WolfgateGenitalShapeTile.cs)

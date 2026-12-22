@@ -81,6 +81,7 @@ public static class GenitalProfileJson
                 : null,
             Nsfw = string.IsNullOrEmpty(profile.NsfwText) ? null : profile.NsfwText,
             Headshot = string.IsNullOrEmpty(profile.NsfwHeadshotUrl) ? null : profile.NsfwHeadshotUrl,
+            BorgNsfw = string.IsNullOrEmpty(profile.BorgNsfwText) ? null : profile.BorgNsfwText,
             Legacy = profile.LegacyMarkings,
         };
 
@@ -171,6 +172,15 @@ public static class GenitalProfileJson
                 failures.Add("headshot");
         }
 
+        var borgNsfw = string.Empty;
+        if (root.TryGetProperty("borgNsfw", out var borgElement) && borgElement.ValueKind != JsonValueKind.Null)
+        {
+            if (borgElement.ValueKind == JsonValueKind.String)
+                borgNsfw = borgElement.GetString() ?? string.Empty;
+            else
+                failures.Add("borgNsfw");
+        }
+
         List<string>? legacy = null;
         if (root.TryGetProperty("legacy", out var legacyElement) && legacyElement.ValueKind != JsonValueKind.Null)
         {
@@ -193,7 +203,8 @@ public static class GenitalProfileJson
             .WithWomb(womb)
             .WithBreasts(breasts)
             .WithNsfwText(nsfw)
-            .WithNsfwHeadshotUrl(headshot);
+            .WithNsfwHeadshotUrl(headshot)
+            .WithBorgNsfwText(borgNsfw);
 
         if (legacy != null && version != 0)
             profile = profile.AsMigrated(legacy);
@@ -300,7 +311,8 @@ public static class GenitalProfileJson
     {
         return profile.IsEmpty && profile.RevealMode == GenitalRevealMode.UndergarmentRemoval
                && string.IsNullOrEmpty(profile.NsfwText)
-               && string.IsNullOrEmpty(profile.NsfwHeadshotUrl);
+               && string.IsNullOrEmpty(profile.NsfwHeadshotUrl)
+               && string.IsNullOrEmpty(profile.BorgNsfwText);
     }
 
     /// <summary>
@@ -386,6 +398,7 @@ public static class GenitalProfileJson
         [JsonPropertyName("breasts")] public BreastsDto? Breasts { get; init; }
         [JsonPropertyName("nsfw")] public string? Nsfw { get; init; }
         [JsonPropertyName("headshot")] public string? Headshot { get; init; }
+        [JsonPropertyName("borgNsfw")] public string? BorgNsfw { get; init; }
         [JsonPropertyName("legacy")] public List<string>? Legacy { get; init; }
     }
 
