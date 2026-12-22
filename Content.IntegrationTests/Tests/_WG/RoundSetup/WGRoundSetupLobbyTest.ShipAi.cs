@@ -3,6 +3,8 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using Content.IntegrationTests.Pair;
+using Content.IntegrationTests.Tests._WG.ShipAccess;
+using Content.Server._CorvaxNext.Silicons.Borgs;
 using Content.Server._NF.SectorServices;
 using Content.Server._WG.Cyborgs;
 using Content.Server._WG.RoundSetup;
@@ -11,17 +13,22 @@ using Content.Server.Ghost;
 using Content.Server.Ghost.Roles.Components;
 using Content.Server.Preferences.Managers;
 using Content.Server.Shuttles.Components;
+using Content.Server.Silicons.Borgs;
 using Content.Server.Silicons.Laws;
 using Content.Server.Voting.Managers;
+using Content.Shared._CorvaxNext.Silicons.Borgs.Components;
 using Content.Shared._NF.Shipyard.Prototypes;
 using Content.Shared._WG.RoundSetup;
 using Content.Shared._WG.ShipAccess;
 using Content.Shared._WG.ShipAi;
+using Content.Shared.Access.Systems;
 using Content.Shared.CCVar;
+using Content.Shared.Doors.Components;
 using Content.Shared.Mind;
 using Content.Shared.Players;
 using Content.Shared.Preferences;
 using Content.Shared.Shuttles.Components;
+using Content.Shared.Silicons.Borgs.Components;
 using Content.Shared.Silicons.Laws;
 using Content.Shared.Silicons.StationAi;
 using Content.Shared.Verbs;
@@ -96,6 +103,66 @@ public sealed partial class WGRoundSetupLobbyTest
                 PressVerb(pair, helm, ai, "shuttle-console-verb-lock");
                 Assert.That(em.GetComponent<ShipGridLockComponent>(ship).Locked, Is.True, "The AI should lock its own helm.");
             });
+        });
+    }
+
+    /// <summary>
+    /// Out in its cyborg, the AI still owns the ship: the locked doors open for it, its card works the helm lock once it is
+    /// out, and the crew's ship page finds the deed left in the core.
+    /// </summary>
+    [Test]
+    public async Task AiLeadersCyborgOpensTheShip()
+    {
+        await WithAiCrew(async (pair, _) =>
+        {
+            var server = pair.Server;
+            var em = server.EntMan;
+            var state = await Request(pair, new(WGRoundSetupAction.Refresh));
+            Assert.That(state.CrewShips.Select(ship => ship.Error), Is.EqualTo(new string?[] { null }), "The AI's deed isn't found from its core.");
+
+            EntityUid ai = default, ship = default, cyborg = default;
+            await server.WaitAssertion(() =>
+            {
+                (ai, _, ship) = AiOf(pair);
+                var cyborgs = em.EntityQueryEnumerator<AiRemoteControllerComponent, TransformComponent>();
+                while (cyborgs.MoveNext(out var uid, out _, out var xform))
+                {
+                    if (xform.GridUid == ship)
+                        cyborg = uid;
+                }
+
+                Assert.That(cyborg.Valid, Is.True, "The ship has no cyborg for its AI.");
+                server.System<AiRemoteControlSystem>().AiTakeControl(ai, cyborg);
+                Assert.That(pair.Player!.AttachedEntity, Is.EqualTo(cyborg), "The AI never reached its cyborg.");
+                var doors = em.EntityQueryEnumerator<DoorComponent, TransformComponent>();
+                var locked = 0;
+                while (doors.MoveNext(out var door, out _, out var xform))
+                {
+                    if (xform.GridUid != ship || !ShipAccessTest.ReaderLocked(em, door))
+                        continue;
+
+                    locked++;
+                    Assert.That(server.System<AccessReaderSystem>().IsAllowed(cyborg, door), Is.True, $"{em.ToPrettyString(door)} stays shut for the AI's cyborg.");
+                }
+
+                Assert.That(locked, Is.GreaterThan(0), "Precondition: the ship has locked doors.");
+
+                // A module makes its tools, the ID card among them, the first time it is picked.
+                var borgs = server.System<BorgSystem>();
+                foreach (var module in em.GetComponent<BorgChassisComponent>(cyborg).ModuleContainer.ContainedEntities.ToArray())
+                {
+                    borgs.UnselectModule(cyborg);
+                    borgs.SelectModule(cyborg, module);
+                }
+            });
+
+            // The ship reads its owner's cards every two seconds.
+            var access = server.System<WGShipAccessSystem>();
+            await PoolManager.WaitUntil(server, () => access.IsOwner(cyborg, ship), maxTicks: 300);
+            await server.WaitAssertion(() => Assert.That(access.IsOwner(cyborg, ship), Is.True, "The cyborg's card doesn't make it the owner."));
+
+            state = await Request(pair, new(WGRoundSetupAction.Refresh));
+            Assert.That(state.CrewShips.Select(ship => ship.Error), Is.EqualTo(new string?[] { null }), "The AI's deed isn't found from its cyborg.");
         });
     }
 

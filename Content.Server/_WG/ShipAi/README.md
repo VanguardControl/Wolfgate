@@ -17,7 +17,14 @@ role does, and a job ban on the station AI bars it too.
   does any AI.
 - **Deed**: the ship's deed is on an ID card kept in the core (`WGAiDeedCard`, `WGAiDeedSystem`), which counts as the
   AI's own wherever a worn card would: the ship's lock, the access tab, the crew ship page. The AI has no hand to swipe
-  it with, so the helm's lock verb works without a swipe.
+  it with, so the helm's lock verb works without a swipe. A cyborg the AI drives opens the ship's doors with that card,
+  and once it has its own ID card out, it can lock the helm and edit the ship's access as well
+  (`WGShipAccessServerSystem.OwnerKeys`, read again every two seconds).
+- **One card**: it is made once, when the AI buys the ship. Its prototype isn't saved, so a copied or saved ship comes
+  without it, and an ID reissue neither voids it nor moves its deed. An intellicard takes the AI and leaves the card: an
+  AI on an intellicard doesn't own the ship, and an AI put into the core does.
+- **Losing the core**: a core that is destroyed, melted or deleted while its ship lives leaves the card where it stood.
+  Whoever holds it owns the ship by the rules of any deed card. Nothing takes the card out of a whole core.
 
 Entry points: `WGShipAiRules` (the job and the tag), `WGAiDeedSystem` and `WGAiDeedServerSystem` (the card), and the
 `ShipAi` partials of `WGRoundSetupSystem` and `WGShipScenarioSystem`.
@@ -29,6 +36,7 @@ Entry points: `WGShipAiRules` (the job and the tag), `WGAiDeedSystem` and `WGAiD
 
 ### Server
 
+- [`Content.Server/_WG/ShipAi/WGAiDeedCoreComponent.cs`](WGAiDeedCoreComponent.cs)
 - [`Content.Server/_WG/ShipAi/WGAiDeedServerSystem.cs`](WGAiDeedServerSystem.cs)
 
 ### Shared
@@ -37,6 +45,10 @@ Entry points: `WGShipAiRules` (the job and the tag), `WGAiDeedSystem` and `WGAiD
 - [`Content.Shared/_WG/ShipAi/WGAiDeedSystem.cs`](../../../Content.Shared/_WG/ShipAi/WGAiDeedSystem.cs)
 - [`Content.Shared/_WG/ShipAi/WGShipAiBrainComponent.cs`](../../../Content.Shared/_WG/ShipAi/WGShipAiBrainComponent.cs)
 - [`Content.Shared/_WG/ShipAi/WGShipAiRules.cs`](../../../Content.Shared/_WG/ShipAi/WGShipAiRules.cs)
+
+### Integration tests
+
+- [`Content.IntegrationTests/Tests/_WG/ShipAi/WGAiDeedTest.cs`](../../../Content.IntegrationTests/Tests/_WG/ShipAi/WGAiDeedTest.cs)
 
 ### Prototypes
 
