@@ -6,7 +6,7 @@ cockpit's aim) keep their clicks. Only an anchored helm or mass scanner has the 
 scanner and handheld scanners don't.
 
 - **A spot:** autopilot to here, save a waypoint here.
-- **A contact:** autopilot alongside (it stops 30 m clear of the hull, on our side), dock at…, hail, save a waypoint
+- **A contact:** autopilot alongside (it stops 30 m clear of the hull, on our side), keep station…, dock at…, hail, save a waypoint
   on it. The heading shows the contact's name as the radar labels it, with range and bearing.
 - **A waypoint:** autopilot to it, delete it.
 - **A world:** list its signals (what a click on a world did before), autopilot into orbit, save a waypoint on it.
@@ -17,6 +17,12 @@ scanner and handheld scanners don't.
 
 Flying, docking, hailing and cancelling need a helm; waypoints need a helm or mass scanner on a grid. Keys a radar can't
 use are greyed out.
+
+**Keep station…** offers 30 m to 1 km, measured hull to hull. The ship flies to that distance and follows when the
+target moves, matching its speed and holding the heading it had when asked, and dodges other hulls on the way. It ends
+when the pilot cancels it, sets another destination or takes the controls, when the helm loses power, or when the
+target leaves the map, the 6 km range or the ship's radar (`WGAutoDockSystem.Station.cs`, checked twice a second on helms
+keeping station only).
 
 **Dock at…** asks the server which free docks on the contact the ship can dock with and reach by a clear lane
 (`WGAutoDockOptionsRequestMessage`), and lists them nearest first, with **Any free dock** on top. The ship then flies
