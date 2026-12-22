@@ -675,7 +675,7 @@ public sealed class ProteanFormsTest
                     Assert.That(server.ProtoMan.TryIndex(polymorph, out var proto), $"{polymorph} is missing");
                     Assert.That(proto!.Configuration.Forced && !proto.Configuration.TransferDamage, $"{polymorph} lost its configuration");
                     Assert.That(proto!.Configuration.Entity, Is.EqualTo(mob.Id));
-                    Assert.That(server.ProtoMan.Index(mob).TryGetComponent<Content.Shared.Humanoid.HumanoidAppearanceComponent>(out _, factory), Is.False);
+                    Assert.That(server.ProtoMan.Index(mob).TryComp<Content.Shared.Humanoid.HumanoidAppearanceComponent>(out _, factory), Is.False);
                 }
             });
         });

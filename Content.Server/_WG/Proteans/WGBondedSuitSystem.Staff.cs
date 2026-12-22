@@ -216,7 +216,7 @@ public sealed partial class WGBondedSuitSystem
         var mark = EnsureComp<WGBondedSuitOwnerComponent>(harness);
         mark.Buyer = owner;
         _bonded.SetSerial(harness, owner.Serial);
-        Write(owner, RestoredProfile, "wg-bonded-suit-staff-restored");
+        _ = Write(owner, RestoredProfile, "wg-bonded-suit-staff-restored");
     }
 
     /// <summary>One line on what a character owns, or last lost; null if there is no such character.</summary>

@@ -360,7 +360,7 @@ public sealed partial class WGProteanAbilitiesSystem : EntitySystem
         _nanomass.SetMass(protean, _nanomass.GetMass(protean) + cost);
     }
 
-    private void Log(EntityUid protean, EntityUid host, string what)
+    private void LogUse(EntityUid protean, EntityUid host, string what)
     {
         _adminLog.Add(LogType.WGProtean, LogImpact.Low, $"{ToPrettyString(protean):player} {what} from {ToPrettyString(host):host}");
     }
@@ -403,7 +403,7 @@ public sealed partial class WGProteanAbilitiesSystem : EntitySystem
         }
 
         _sounds.Play(host, shot.Sound);
-        Log(ent, host, $"fired a {args.Shot} shot");
+        LogUse(ent, host, $"fired a {args.Shot} shot");
     }
 
     /// <summary>
@@ -456,7 +456,7 @@ public sealed partial class WGProteanAbilitiesSystem : EntitySystem
         }
 
         args.Handled = true;
-        Log(ent, host, $"{(wasOpen ? "closed" : "opened")} {ToPrettyString(console)}");
+        LogUse(ent, host, $"{(wasOpen ? "closed" : "opened")} {ToPrettyString(console)}");
     }
 
     /// <summary>
@@ -587,7 +587,7 @@ public sealed partial class WGProteanAbilitiesSystem : EntitySystem
         abilities.GrownWhip = whip;
         _popup.PopupEntity(Loc.GetString(own ? "wg-protean-own-whip-others" : "wg-protean-whip-others", ("host", Identity.Entity(host, EntityManager))), host);
         _sounds.Play(host, WGProteanSound.Whip);
-        Log(ent, host, "grew a whip");
+        LogUse(ent, host, "grew a whip");
     }
 
     /// <summary>Sheds a hollow double of the host, or of itself, that wanders away; it pops when struck, as a hologram does.</summary>
@@ -611,7 +611,7 @@ public sealed partial class WGProteanAbilitiesSystem : EntitySystem
         if (TryComp<MovementSpeedModifierComponent>(host, out var move))
             _speed.ChangeBaseSpeed(decoy, move.CurrentWalkSpeed, move.CurrentSprintSpeed, move.Acceleration);
 
-        Log(ent, host, "split off a decoy");
+        LogUse(ent, host, "split off a decoy");
     }
 
     /// <summary>Sets a biter on a creature; it keeps off the host and the Protean and dissolves after a while.</summary>
@@ -686,7 +686,7 @@ public sealed partial class WGProteanAbilitiesSystem : EntitySystem
         _container.EnsureContainer<ContainerSlot>(blob, WGProteanFetchComponent.Container);
         _npc.SetBlackboard(blob, NPCBlackboard.FollowTarget, Transform(item).Coordinates);
         _sounds.Play(host, WGProteanSound.Fetch);
-        Log(ent, host, $"sent a blob after {ToPrettyString(item)}");
+        LogUse(ent, host, $"sent a blob after {ToPrettyString(item)}");
     }
 
     /// <summary>Takes the item once beside it, then heads for the host and rejoins beside them.</summary>

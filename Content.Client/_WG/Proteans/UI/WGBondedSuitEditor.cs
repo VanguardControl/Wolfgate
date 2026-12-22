@@ -17,7 +17,7 @@ namespace Content.Client._WG.Proteans.UI;
 /// its price, with what confirming costs or pays back beside them. Proteans grow their own, so they see why instead.
 /// While the character is in the round, what it owns is locked: nothing can be sold.
 /// </summary>
-public sealed class WGBondedSuitEditor : BoxContainer
+public sealed partial class WGBondedSuitEditor : BoxContainer
 {
     [Dependency] private IEntityManager _entities = default!;
     [Dependency] private IPrototypeManager _proto = default!;

@@ -163,7 +163,7 @@ public sealed class ProteanCollapseTest
             Assert.That(entities.System<WGProteanCollapseSystem>().TryCollapse(mob));
             if (cleaned)
             {
-                foreach (var spill in entities.EntityQuery<WGProteanSlurryComponent>().Select(c => c.Owner).ToList())
+                foreach (var spill in entities.AllEntityUids<WGProteanSlurryComponent>())
                     entities.DeleteEntity(spill);
             }
         });

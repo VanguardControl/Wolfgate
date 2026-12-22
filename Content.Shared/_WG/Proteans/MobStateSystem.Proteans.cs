@@ -14,7 +14,7 @@ public partial class MobStateSystem
     /// Whether a downed host's own state lets this through because the Protean they wear drives the body: while
     /// critical everything but speech and emotes, while dead only walking, turning and standing.
     /// </summary>
-    private bool WgProteanDrives(EntityUid target, MobStateComponent component, CancellableEntityEventArgs args)
+    private bool WgProteanDrives(EntityUid target, MobStateComponent component, EntityEventArgs args)
     {
         if (!HasComp<WGProteanControlledComponent>(target))
             return false;

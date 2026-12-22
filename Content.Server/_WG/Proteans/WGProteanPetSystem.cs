@@ -33,7 +33,7 @@ namespace Content.Server._WG.Proteans;
 /// normal rules for the body then put the player in the seed or a ghost.
 /// </para>
 /// </summary>
-public sealed class WGProteanPetSystem : EntitySystem
+public sealed partial class WGProteanPetSystem : EntitySystem
 {
     [Dependency] private IGameTiming _timing = default!;
     [Dependency] private ISharedAdminLogManager _adminLog = default!;

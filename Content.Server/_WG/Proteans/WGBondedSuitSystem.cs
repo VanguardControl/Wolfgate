@@ -447,7 +447,7 @@ public sealed partial class WGBondedSuitSystem : EntitySystem
                 $"bonded harness {ToPrettyString(ent.Owner):harness} starved {collapses} times; user {owner.User} slot {owner.Slot} loses the purchase");
         }
 
-        Write(owner,
+        _ = Write(owner,
             profile =>
             {
                 if (!profile.BondedSuit.Owned)
@@ -476,7 +476,7 @@ public sealed partial class WGBondedSuitSystem : EntitySystem
         ent.Comp.FreedFrom = owner;
         _adminLog.Add(LogType.WGProtean, LogImpact.Medium,
             $"bonded harness {ToPrettyString(ent.Owner):harness} was freed; user {owner.User} slot {owner.Slot} loses the purchase");
-        Write(owner, profile => profile.BondedSuit.Owned ? profile.WithBondedSuit(WGBondedSuitRules.Lost(profile.BondedSuit)) : null, "wg-bonded-suit-freed");
+        _ = Write(owner, profile => profile.BondedSuit.Owned ? profile.WithBondedSuit(WGBondedSuitRules.Lost(profile.BondedSuit)) : null, "wg-bonded-suit-freed");
     }
 
     /// <summary>

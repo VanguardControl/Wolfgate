@@ -51,7 +51,7 @@ public sealed partial class WGProteanAbilitiesSystem
 
         _popup.PopupEntity(seen, host);
         _sounds.Play(host, closed ? WGProteanSound.Knit : WGProteanSound.Draw);
-        Log(ent, host, drawn == null ? "closed wounds" : closed ? "closed wounds and drew out a lodged round" : "drew out a lodged round");
+        LogUse(ent, host, drawn == null ? "closed wounds" : closed ? "closed wounds and drew out a lodged round" : "drew out a lodged round");
     }
 
     private void OnDriverTend(Entity<WGProteanControlledComponent> ent, ref WGProteanTendActionEvent args)

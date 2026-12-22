@@ -53,7 +53,7 @@ public sealed partial class WGBondedSuitSystem
     /// <summary>Takes the modules that aren't in the harness any more off its buyer's list.</summary>
     private void KeepOnly(WGBondedSuitOwner owner, List<EntProtoId> inside)
     {
-        Write(owner,
+        _ = Write(owner,
             profile =>
             {
                 var kept = WGBondedSuitRules.StillIn(profile.BondedSuit.Modules, inside);

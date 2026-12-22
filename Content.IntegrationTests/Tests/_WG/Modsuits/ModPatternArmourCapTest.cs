@@ -34,7 +34,7 @@ public sealed class ModPatternArmourCapTest
 
                     foreach (var part in pattern.Parts.Values)
                     {
-                        if (!protoMan.Index(part).TryGetComponent<ArmorComponent>(out var armor, factory))
+                        if (!protoMan.Index(part).TryComp<ArmorComponent>(out var armor, factory))
                             continue;
 
                         foreach (var (type, coefficient) in armor.Modifiers.Coefficients)
