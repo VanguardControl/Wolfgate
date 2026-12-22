@@ -290,6 +290,7 @@ and the cockpit, `WGAiDoorTest` the doors, `WGAiSystemsTest` the menu and alarms
 - [`Content.Server/Station/Systems/StationSystem.cs`](../../Station/Systems/StationSystem.cs): a client is told which grids share a station
 - [`Content.Shared/_CorvaxNext/Silicons/Borgs/SharedAiRemoteControlSystem.cs`](../../../Content.Shared/_CorvaxNext/Silicons/Borgs/SharedAiRemoteControlSystem.cs)
   - a destroyed core leaves the AI in the borg instead of throwing on the deleted brain
+  - a hologram deleted along with the drone is gone already, and the AI still has to come back
   - free the eye before the mind returns, so a failed transfer can't strand the core on a dead hologram
   - the mode switch now runs before the mind transfer
   - a drone being deleted has no place left to drop the eye, and off the core's grid the eye sees nothing

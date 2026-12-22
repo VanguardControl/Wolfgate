@@ -37,7 +37,9 @@ public abstract partial class SharedAiRemoteControlSystem : EntitySystem
 
         if (remoteComp?.AiHolder == null
             || !_stationAiSystem.TryGetCore(remoteComp.AiHolder.Value, out var stationAiCore)
-            || stationAiCore.Comp?.RemoteEntity == null)
+            // WOLFGATE(Cyborgs): a hologram deleted along with the drone is gone already, and the AI still has to come back
+            // || stationAiCore.Comp?.RemoteEntity == null)
+            || stationAiCore.Comp == null || stationAiCore.Comp.RemoteEntity == null && !TerminatingOrDeleted(entity))
             return;
 
         if (remoteComp.LinkedMind == null)
@@ -49,7 +51,10 @@ public abstract partial class SharedAiRemoteControlSystem : EntitySystem
         stationAiHeldComp.CurrentConnectedEntity = null;
 
         // WOLFGATE(Cyborgs) START: free the eye before the mind returns, so a failed transfer can't strand the core on a dead hologram
-        _stationAiSystem.SwitchRemoteEntityMode(stationAiCore, true);
+        if (stationAiCore.Comp.RemoteEntity == null)
+            _stationAiSystem.WGRoamNext((stationAiCore.Owner, stationAiCore.Comp));
+        else
+            _stationAiSystem.SwitchRemoteEntityMode(stationAiCore, true);
         // WOLFGATE END
         _mind.TransferTo(remoteComp.LinkedMind.Value, remoteComp.AiHolder);
 

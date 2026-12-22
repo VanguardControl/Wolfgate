@@ -2,7 +2,7 @@
 
 Anvilhold Drydock, whose docks take visiting ships though it can't be piloted (`WGVisitorDocks`), is a POI station
 (`WGDrydock`, `Resources/Maps/_WG/Drydock/drydock.yml`) that repairs and refits
-ships parked in its four berths, North, East, South and West. A pilot either pulls up to a berth console or hails the
+ships parked in its five berths: North, South, Small North, Small South and the EVA dock's. A pilot either pulls up to a berth console or hails the
 dockmaster from their helm (Hailing module) and books a berth. A ship sold with a mobile drydock console also works as one, paying in
 materials instead of credits. A `WGDrydockRepairVoucher` on the payer, in hand, a worn slot or a cyborg's put-away tool module, pays for one whole
 repair at a console that takes credits; it is used up when the work starts and handed back if the job aborts
@@ -114,8 +114,13 @@ plastitanium wall in place with its durasteel wall (ShipArmor module), at 1,000 
 plastitanium units per wall at a mobile drydock (about 20 plastitanium sheets for a Luda). It is the only way to get durasteel. Each swap is recorded in the
 ship's repair snapshot, so the ship repair tool and drydock repairs rebuild durasteel, with no refit charge.
 
-A refit buys the next tier any unit falls short of, for every unit of the line, and is recorded once its job finishes
-with nothing skipped. A repair then brings each owned line back to tier, rebuilt machines included: units the ship paid
+A refit buys the next tier any unit falls short of, for every unit of the line, and is recorded once its job finishes.
+If the cranes skipped something, the ship owns the highest tier every unit reaches, never less than it owned before. Clicking a mark lamp on the console picks a higher tier instead: the cost line and the key follow
+the pick, and the job takes every unit straight to it, paying each tier's step on the way. At a
+mobile drydock, a stock part of the picked tier taken from the parts silo covers its unit's materials for every step.
+A pick is dropped when another ship takes the berth. The console state lists each
+buyable tier's price, bill and parts (`WGDrydockUpgradeEntry.Steps`), and the upgrade message and a booking carry the
+tier, 0 meaning the next. A repair then brings each owned line back to tier, rebuilt machines included: units the ship paid
 for cost `refitRepairShare` (20%) of their tiers, and units past that coverage, such as machines added later, pay in
 full. Refit costs sit outside the repair cap. The ship repair tool rebuilds machines stock.
 
@@ -217,6 +222,9 @@ lists everything the parts silos hold and the chemicals in the chemical silos; n
 repair quote, the salvage preview and each refit's cost) list one row per material, red where the cranes hold too
 little.
 
+Bolting down a mobile crane or console links it to the only unlinked partner on the same ship
+(`WGDrydockAutoLinkSystem`). With no such partner, or more than one, it waits for a multitool, which always works.
+
 ### Hull breaking
 
 Over the salvage bill the console says whose ship it is (a player, a player company, a faction by name or nobody) and
@@ -302,7 +310,7 @@ sold ship's pieces have nothing left to claim. A ship off a used lot breaks for 
 (`WGChopShareComponent.LotPrice`), whatever it was bought with before.
 
 A console that charges materials also shows a credit estimate for the same repair ("Repair estimate") and for each
-refit's next tier ("Refit estimate"), as a reference (#1291). The figure is what Anvilhold would charge, but the UI doesn't
+refit tier ("Refit estimate"), as a reference (#1291). The figure is what Anvilhold would charge, but the UI doesn't
 name it. `WGDrydockSystem.Anvilhold.cs` prices the work with an Anvilhold berth
 console's own settings (a credits console on the unbreakable drydock station) and the yard's live service price, and
 keeps each ship's quote for 10 s while its damage stays the same. With no Anvilhold in the sector the line is hidden.
@@ -317,6 +325,7 @@ keeps each ship's quote for 10 s while its damage stays the same. With no Anvilh
 - [`Content.Server/_WG/Drydock/WGBluespaceEventGridComponent.cs`](WGBluespaceEventGridComponent.cs)
 - [`Content.Server/_WG/Drydock/WGBreakableEventGridsComponent.cs`](WGBreakableEventGridsComponent.cs)
 - [`Content.Server/_WG/Drydock/WGChopShareComponent.cs`](WGChopShareComponent.cs)
+- [`Content.Server/_WG/Drydock/WGDrydockAutoLinkSystem.cs`](WGDrydockAutoLinkSystem.cs)
 - [`Content.Server/_WG/Drydock/WGDrydockBerth.cs`](WGDrydockBerth.cs)
 - [`Content.Server/_WG/Drydock/WGDrydockBookingComponent.cs`](WGDrydockBookingComponent.cs)
 - [`Content.Server/_WG/Drydock/WGDrydockChopShopComponent.cs`](WGDrydockChopShopComponent.cs)
@@ -403,6 +412,7 @@ keeps each ship's quote for 10 s while its damage stays the same. With no Anvilh
 - [`Content.IntegrationTests/Tests/_WG/Drydock/DrydockMachineFrameTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Drydock/DrydockMachineFrameTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Drydock/DrydockTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Drydock/DrydockTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Drydock/LupercalDockmasterTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Drydock/LupercalDockmasterTest.cs)
+- [`Content.IntegrationTests/Tests/_WG/Drydock/MobileDrydockAutoLinkTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Drydock/MobileDrydockAutoLinkTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Drydock/MobileDrydockBerthTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Drydock/MobileDrydockBerthTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Drydock/MobileDrydockBreakTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Drydock/MobileDrydockBreakTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Drydock/MobileDrydockClientTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Drydock/MobileDrydockClientTest.cs)
@@ -411,6 +421,7 @@ keeps each ship's quote for 10 s while its damage stays the same. With no Anvilh
 - [`Content.IntegrationTests/Tests/_WG/Drydock/MobileDrydockUpgradeTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Drydock/MobileDrydockUpgradeTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Drydock/RecordFitTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Drydock/RecordFitTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Drydock/ShipbreakerWarrantTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Drydock/ShipbreakerWarrantTest.cs)
+- [`Content.IntegrationTests/Tests/_WG/Drydock/WGDrydockConsoleWindowTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Drydock/WGDrydockConsoleWindowTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Drydock/WGDrydockTerminalTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Drydock/WGDrydockTerminalTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Drydock/WGSalvagedFlatpackPriceTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Drydock/WGSalvagedFlatpackPriceTest.cs)
 
