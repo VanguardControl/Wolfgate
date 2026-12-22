@@ -473,7 +473,7 @@ public sealed partial class CharacterStudioWindow
             });
             _placementAt[f] = places;
             var cell = Column(FieldLabel(FacingNames[f]), places);
-            cell.HorizontalExpand = true;
+            cell.SetWidth = (RightWidth - 60) / 2;
             _placementCells.AddChild(cell);
         }
 
