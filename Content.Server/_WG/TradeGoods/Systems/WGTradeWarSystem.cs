@@ -6,6 +6,8 @@ using Content.Server.Stack;
 using Content.Shared._Mono.Company;
 using Content.Shared._WG.TradeGoods;
 using Content.Shared.GameTicking;
+using Robust.Shared.Network;
+using Robust.Shared.Player;
 using Robust.Shared.Prototypes;
 
 namespace Content.Server._WG.TradeGoods.Systems;
@@ -23,8 +25,11 @@ public sealed partial class WGTradeWarSystem : EntitySystem
     [Dependency] private PopupSystem _popup = default!;
     [Dependency] private WGShipbreakerWarrantSystem _warrants = default!;
 
-    /// <summary>Sellers already warranted this round, so a run of sales posts one warrant.</summary>
-    private readonly HashSet<EntityUid> _warranted = new();
+    /// <summary>
+    /// Players already warranted this round, so a run of sales posts one warrant and a new body doesn't bring another
+    /// for a friend to collect.
+    /// </summary>
+    private readonly HashSet<NetUserId> _warranted = new();
 
     public override void Initialize()
     {
@@ -90,7 +95,8 @@ public sealed partial class WGTradeWarSystem : EntitySystem
         if (!navy.Enemies.Contains(company)
             || !profile.WarGroups.Any(group => _market.InGroup(args.Good, group))
             || profile.Navies.FirstOrDefault(own => own.Companies.Contains(company)) is not { PostsDefectorWarrants: true } own
-            || !_warranted.Add(args.Seller))
+            || HasComp<WGShipbreakerWarrantComponent>(args.Seller)
+            || TryComp<ActorComponent>(args.Seller, out var actor) && !_warranted.Add(actor.PlayerSession.UserId))
             return;
 
         // Issued on the seller, not only posted: it pays whoever brings them down, then leaves the board.

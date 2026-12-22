@@ -115,6 +115,8 @@ public sealed partial class WGShipbreakerWarrantSystem : EntitySystem
     {
         if (args.NewMobState == MobState.Dead)
             Pay(ent);
+        else
+            ent.Comp.Owed = false; // Revived before it was paid: they have to be brought down again.
     }
 
     /// <summary>
