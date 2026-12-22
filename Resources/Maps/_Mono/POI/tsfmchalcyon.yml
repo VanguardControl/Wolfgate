@@ -5,7 +5,7 @@ meta:
   forkId: wolfgate-mapping
   forkVersion: 20261124-142757-5bcd597-tm740-b8438d08
   time: 12/02/2026 10:23:47
-  entityCount: 10752
+  entityCount: 10758
 maps: []
 grids:
 - 1
@@ -24186,6 +24186,11 @@ entities:
     - type: Transform
       parent: 1
       pos: 32.5,31.5
+  - uid: 10758
+    components:
+    - type: Transform
+      parent: 1
+      pos: -19.5,-10.5
 - proto: CargoPalletSell
   entities:
   - uid: 3644
@@ -24282,6 +24287,26 @@ entities:
       parent: 1
       rot: 3.141592653589793 rad
       pos: -14.5,-8.5
+  - uid: 10753
+    components:
+    - type: Transform
+      parent: 1
+      pos: -27.5,-10.5
+  - uid: 10754
+    components:
+    - type: Transform
+      parent: 1
+      pos: -26.5,-10.5
+  - uid: 10755
+    components:
+    - type: Transform
+      parent: 1
+      pos: -22.5,-10.5
+  - uid: 10756
+    components:
+    - type: Transform
+      parent: 1
+      pos: -21.5,-10.5
 - proto: CargoTelepad
   entities:
   - uid: 3661
@@ -31281,6 +31306,13 @@ entities:
       powerLoad: 5
     - type: Battery
       startingCharge: 0
+- proto: ComputerPalletConsoleNFNormalMarket
+  entities:
+  - uid: 10757
+    components:
+    - type: Transform
+      parent: 1
+      pos: -23.5,-10.5
 - proto: ComputerPowerMonitoring
   entities:
   - uid: 4878
