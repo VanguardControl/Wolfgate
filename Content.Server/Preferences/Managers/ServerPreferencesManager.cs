@@ -184,10 +184,9 @@ namespace Content.Server.Preferences.Managers
                 [slot] = profile
             };
 
-            // WOLFGATE(InRoundCreator) START: a client saving another slot mid-round does not select it
+            // WOLFGATE(InRoundCreator) START: saving a character doesn't select it, only the player's own choice does
             // prefsData.Prefs = new PlayerPreferences(profiles, slot, curPrefs.AdminOOCColor);
-            var selected = !authoritative && SelectionLocked(userId) ? curPrefs.SelectedCharacterIndex : slot;
-            prefsData.Prefs = new PlayerPreferences(profiles, selected, curPrefs.AdminOOCColor);
+            prefsData.Prefs = new PlayerPreferences(profiles, curPrefs.SelectedCharacterIndex, curPrefs.AdminOOCColor);
             // WOLFGATE END
 
             // WOLFGATE(BodyRig) START: its custom body is at hand when it spawns

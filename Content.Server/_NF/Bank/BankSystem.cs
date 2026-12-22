@@ -260,7 +260,8 @@ public sealed partial class BankSystem : SharedBankSystem
         _prefsManager.SetProfile(session.UserId, index, newProfile);
         newBalance = balance;
         // Update any active admin UI with new balance
-        RaiseLocalEvent(new BalanceChangedEvent(session, newBalance.Value));
+        if (index == prefs.SelectedCharacterIndex) // WOLFGATE(InRoundCreator): listeners take it for the selected character's balance
+            RaiseLocalEvent(new BalanceChangedEvent(session, newBalance.Value));
         return true;
     }
 
@@ -299,7 +300,8 @@ public sealed partial class BankSystem : SharedBankSystem
         _prefsManager.SetProfile(session.UserId, index, newProfile);
         _prefsManager.ResendPreferences(session.UserId); // WOLFGATE(Feedback): the in-round creator shows the deposit; withdrawals are too frequent to push
         // Update any active admin UI with new balance
-        RaiseLocalEvent(new BalanceChangedEvent(session, newBalance.Value));
+        if (index == prefs.SelectedCharacterIndex) // WOLFGATE(InRoundCreator): listeners take it for the selected character's balance
+            RaiseLocalEvent(new BalanceChangedEvent(session, newBalance.Value));
         return true;
     }
 
