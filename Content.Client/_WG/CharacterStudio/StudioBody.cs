@@ -488,6 +488,13 @@ public static partial class StudioBody
         return part.Tint != onto.Tint || part.Tint == BodyRigTint.Custom && part.Colour != onto.Colour;
     }
 
+    /// <summary>Whether merging a part moves it behind or in front of the body or what is worn, as it takes the other's place there.</summary>
+    public static bool MergeMovesDepth(BodyRigData body, int index)
+    {
+        var part = body.Parts[index];
+        return !part.Depth.SequenceEqual(body.Parts[part.Parent].Depth);
+    }
+
     /// <summary>
     /// Draws a part into the art of the one it is attached to, standing and in every frame that changes either, and takes
     /// it away. What hung from it hangs from that one. Returns that one's index.

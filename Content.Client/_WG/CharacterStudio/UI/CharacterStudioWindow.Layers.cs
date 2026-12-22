@@ -153,6 +153,8 @@ public sealed partial class CharacterStudioWindow
                 tooltip = Loc.GetString("wg-character-studio-merge-part-tooltip", ("name", PartName(part.Parent)));
                 if (StudioBody.MergeFixesColours(body, _pick.Id))
                     tooltip = $"{tooltip}\n{Loc.GetString("wg-character-studio-merge-colours", ("name", PartName(part.Parent)))}";
+                if (StudioBody.MergeMovesDepth(body, _pick.Id))
+                    tooltip = $"{tooltip}\n{Loc.GetString("wg-character-studio-merge-depth", ("name", PartName(part.Parent)))}";
             }
         }
         else

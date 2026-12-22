@@ -98,6 +98,7 @@ wg-character-studio-merge-tooltip = Draw the selected layer onto the one under i
 wg-character-studio-merge-marking-tooltip = Draw this marking onto { $name } and take it off the list. Saved copies stay in your library.
 wg-character-studio-merge-part-tooltip = Draw this part onto { $name }, the part it's attached to. It then wears that part's clothing.
 wg-character-studio-merge-colours = The two get their color in different ways, so { $name } keeps the colors you see now and stops following your skin or eye color.
+wg-character-studio-merge-depth = This part is drawn at another depth than { $name }. It moves to that depth, so clothes or limbs may cover it or it may cover them.
 wg-character-studio-reason-merge-under = No earlier marking in the list has the same placement.
 wg-character-studio-reason-merge-frames = The two markings have different canvas sizes or animation frames.
 wg-character-studio-reason-merge-part = Only a decoration attached to another part can be merged. It can't be a limb, hold items or gear, or have its own loop.

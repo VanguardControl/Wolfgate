@@ -28,6 +28,10 @@ public sealed class StudioBodyMergeTest
         Assert.That(StudioBody.CanMerge(body, torso), Is.False, "The torso is no decoration.");
         Assert.That(StudioBody.CanMerge(body, patch), Is.True);
         Assert.That(StudioBody.MergeFixesColours(body, patch), Is.True);
+        Assert.That(StudioBody.MergeMovesDepth(body, patch), Is.False);
+        body.Parts[patch].Depth[0] = BodyRigDepth.Front;
+        Assert.That(StudioBody.MergeMovesDepth(body, patch), Is.True);
+        body.Parts[patch].Depth[0] = body.Parts[torso].Depth[0];
         Assert.That(StudioBody.Merge(body, patch, Color.Red, Color.White), Is.EqualTo(torso));
 
         Assert.That(body.Parts, Has.Count.EqualTo(2));
