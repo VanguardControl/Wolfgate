@@ -57,6 +57,10 @@ public sealed partial class WGFingerLighterComponent : WGDeployableImplantCompon
 [RegisterComponent]
 public sealed partial class WGArmLaserComponent : WGDeployableImplantComponent;
 
+/// <summary>A grappling hook in a palm.</summary>
+[RegisterComponent]
+public sealed partial class WGGrappleHandComponent : WGDeployableImplantComponent;
+
 public sealed partial class WGToggleDeployableImplantEvent : InstantActionEvent;
 
 /// <summary>Raised on the part before its implant folds an item out; cancelling keeps it in.</summary>

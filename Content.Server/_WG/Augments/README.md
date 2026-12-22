@@ -86,7 +86,9 @@ arm lists six tools, so its action opens a wheel under the mouse instead (`WGDep
 network events): picking a tool folds it out in place of the one that was out, and picking that one folds it back in.
 A tool is spawned as it folds out and deleted as it folds in, so the welder comes out full each time. Pressing drop (Q) with a
 deployable's item or a mantis blade in the active hand folds it back in (`WGAugmentDropRetractSystem`, bound ahead of
-the hands system's drop, through the implant's own retract); anything else drops as usual. A mantis blade hits for
+the hands system's drop, through the implant's own retract); anything else drops as usual. The use key with an empty
+active hand folds that arm's implant out (`WGAugmentDeployKeySystem`) for players who turn on "Use key deploys arm
+implants" (`wg.augment.use_key_deploys`, off by default). A mantis blade hits for
 Slash 17 + Piercing 9 at 1.5 a second, and its pair strikes along at two thirds (Goob `Multihit`), so one blade is
 well under an energy sword and a pair a little over it. The
 smartlink (`WGSmartlinkSystem`) is recoil control for a gun held in its hand: the camera kick is cut to about a third,
@@ -107,6 +109,9 @@ click under a raised scanner chirp and a quarter-second glitch (`WGThermalGlitch
 text. The thermal vision is added at runtime and its network state leaves out its pulse length and wash, so the eyes
 mirror both (`ThermalPulseTime`, `ThermalTint`) and `WGThermalTintsVisualsSystem` copies them back on the client;
 without that the pulse would never show. They keep eye protection but not flash immunity.
+
+The palm grapple (`WGGrappleHandComponent`) is a deployable grappling gun. The magnetic soles (`WGMagSolesSystem`) are
+magboots in a foot: an action switches them, with the same grip and slowdown.
 
 The cybernetic security and diagnostic eyes carry their HUD in `WGHudEyesComponent`: an action (`WGHudEyesSystem`)
 takes the HUD's components off the body and puts them back. It starts on, and comes back on after an EMP.

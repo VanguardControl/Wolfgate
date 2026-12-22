@@ -39,6 +39,7 @@ public sealed partial class WGDeployableImplantSystem : EntitySystem
         Subscribe<WGFingerLighterComponent>();
         Subscribe<WGArmLaserComponent>();
         Subscribe<WGHandShieldComponent>();
+        Subscribe<WGGrappleHandComponent>();
         SubscribeNetworkEvent<WGDeployableWheelPickEvent>(OnPick);
     }
 

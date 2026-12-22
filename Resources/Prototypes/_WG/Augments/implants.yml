@@ -224,6 +224,19 @@
   - type: AmmoCounter
   - type: Appearance
 
+# The Kaginawa's hook: the grappling gun, worth nothing by itself.
+- type: entity
+  categories: [ DoNotMap, HideSpawnMenu ]
+  parent: WeaponGrapplingGun
+  id: WGAugmentGrapplingGun
+  name: palm grapple
+  description: A grappling hook that fires from the palm, on a winch in the forearm.
+  components:
+  - type: StaticPrice
+    price: 0
+  - type: PhysicalComposition
+    materialComposition: {}
+
 # The Zaslon's shield. WGHandShieldSystem does the blocking; the item only fills the hand and shows it.
 - type: entity
   categories: [ DoNotMap, HideSpawnMenu ]
@@ -596,6 +609,38 @@
   categories: [ HideSpawnMenu ]
 
 - type: entity
+  id: WGActionToggleLeftGrapple
+  name: Left Palm Grapple
+  description: Swing the grappling hook out of your left palm, or put it away.
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: InstantAction
+    useDelay: 1
+    icon: { sprite: Objects/Weapons/Guns/Launchers/grappling_gun.rsi, state: base }
+    itemIconStyle: NoItem
+    event: !type:WGToggleDeployableImplantEvent
+
+- type: entity
+  parent: WGActionToggleLeftGrapple
+  id: WGActionToggleRightGrapple
+  name: Right Palm Grapple
+  description: Swing the grappling hook out of your right palm, or put it away.
+  categories: [ HideSpawnMenu ]
+
+- type: entity
+  id: WGActionToggleMagSoles
+  name: Toggle Magnetic Soles
+  description: Switch the magnets in your sole on or off. On, they hold you to the floor and slow you down, as magboots do.
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: InstantAction
+    useDelay: 0.5
+    icon: { sprite: Clothing/Shoes/Boots/magboots.rsi, state: icon }
+    iconOn: { sprite: Clothing/Shoes/Boots/magboots.rsi, state: icon-on }
+    itemIconStyle: NoItem
+    event: !type:WGToggleMagSolesEvent
+
+- type: entity
   id: WGActionOpticalCamo
   name: Optical Camouflage
   description: Fade from sight for twenty seconds. Attacking, shooting or getting hurt drops it early. Use it again to drop it yourself.
@@ -795,6 +840,62 @@
     targetBodyPartSymmetry: Right
     componentsToUser:
     - type: TrapAvoider
+
+- type: entity
+  parent: BaseAutosurgeon
+  id: WGAutosurgeonLeftGrapple
+  name: autosurgeon (left KG-3 "Kaginawa")
+  description: Winds a grappling hook and its winch into the palm of the left hand.
+  components:
+  - type: AutoSurgeon
+    targetBodyPart: Hand
+    targetBodyPartSymmetry: Left
+    componentsToPart:
+    - type: WGGrappleHand
+      items: [ WGAugmentGrapplingGun ]
+      action: WGActionToggleLeftGrapple
+      deploySound: /Audio/Items/change_drill.ogg
+      retractSound: /Audio/Items/change_drill.ogg
+
+- type: entity
+  parent: BaseAutosurgeon
+  id: WGAutosurgeonRightGrapple
+  name: autosurgeon (right KG-3 "Kaginawa")
+  description: Winds a grappling hook and its winch into the palm of the right hand.
+  components:
+  - type: AutoSurgeon
+    targetBodyPart: Hand
+    targetBodyPartSymmetry: Right
+    componentsToPart:
+    - type: WGGrappleHand
+      items: [ WGAugmentGrapplingGun ]
+      action: WGActionToggleRightGrapple
+      deploySound: /Audio/Items/change_drill.ogg
+      retractSound: /Audio/Items/change_drill.ogg
+
+- type: entity
+  parent: BaseAutosurgeon
+  id: WGAutosurgeonLeftMagSole
+  name: autosurgeon (left MS-6 "Yakor")
+  description: Sets switchable magnets into the left sole.
+  components:
+  - type: AutoSurgeon
+    targetBodyPart: Foot
+    targetBodyPartSymmetry: Left
+    componentsToUser:
+    - type: WGMagSoles
+
+- type: entity
+  parent: BaseAutosurgeon
+  id: WGAutosurgeonRightMagSole
+  name: autosurgeon (right MS-6 "Yakor")
+  description: Sets switchable magnets into the right sole.
+  components:
+  - type: AutoSurgeon
+    targetBodyPart: Foot
+    targetBodyPartSymmetry: Right
+    componentsToUser:
+    - type: WGMagSoles
 
 - type: entity
   parent: BaseAutosurgeon
