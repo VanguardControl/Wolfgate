@@ -1,5 +1,4 @@
 using Robust.Client.UserInterface.Controls;
-using Robust.Shared.Physics.Components;
 using Content.Shared._CE.ZLevels.Core.Components;
 using Content.Client._WG.Cockpit;
 using Content.Client._WG.CombatConsole;
@@ -129,18 +128,5 @@ public sealed partial class NavScreen
         AddChild(rightScroll);
     }
 
-    private WGGaugeReading WgMotionReading(int axis)
-    {
-        double? value = null;
-        if (_entManager.TryGetComponent(_shuttleEntity, out PhysicsComponent? physics) &&
-            _entManager.TryGetComponent(_shuttleEntity, out TransformComponent? transform))
-        {
-            var velocity = (-_xformSystem.GetWorldRotation(transform)).RotateVec(physics.LinearVelocity);
-            value = axis switch { -1 => velocity.Length(), 0 => velocity.X, 1 => velocity.Y,
-                _ => -MathHelper.RadiansToDegrees(physics.AngularVelocity) };
-        }
-        var limit = WGGaugeScale.Ceiling(Math.Abs(value ?? 0), axis == 2 ? 90 : 100);
-        return WGGaugeReading.Number(value, axis == -1 ? 0 : -limit, limit,
-            axis == 2 ? "wg-gauge-unit-turn" : "wg-gauge-unit-speed", 1);
-    }
+    private WGGaugeReading WgMotionReading(int axis) => WGMotionGauge.Read(_entManager, _xformSystem, _shuttleEntity, axis);
 }

@@ -51,6 +51,11 @@ installed countermeasures use a compact supply/rearm readout with AUTO and DISPE
 Supply telemetry distinguishes finite rounds, unlimited feeds, recharging weapons and energy charge,
 so an unlimited magazine is never marked empty.
 
+A weapon with more than two seconds to wait before its next shot shows the seconds left in front of its supply, whether it
+is cycling or recharging its only round. The server sends the time of that shot, so a slow weapon changes the snapshot
+twice a shot and a quick one never does. The console's bottom row has the pilot's speed, turn and drift gauges
+(`WGMotionGauge`), to read only; they sample the ship's own grid on the client.
+
 Entry points: `WGCombatConsoleSystem`, `FireControlWindow.CombatConsole`, the helm screen partials,
 and `WGInstrumentTheme`. Upstream XAML and control bindings are retained; small constructor hooks
 recompose their controls into module-owned layouts. Each hook re-homes a fixed list of named upstream controls
