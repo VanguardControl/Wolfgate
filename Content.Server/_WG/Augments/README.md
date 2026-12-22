@@ -380,6 +380,7 @@ scratch, so an unpicked augment comes off it.
 - [`Content.IntegrationTests/Tests/_WG/Augments/AugmentHoloProjectorTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Augments/AugmentHoloProjectorTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Augments/AugmentHudEyesTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Augments/AugmentHudEyesTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Augments/AugmentImplantsTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Augments/AugmentImplantsTest.cs)
+- [`Content.IntegrationTests/Tests/_WG/Augments/AugmentKeepOwnedTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Augments/AugmentKeepOwnedTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Augments/AugmentPersistenceTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Augments/AugmentPersistenceTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Augments/AugmentPreviewTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Augments/AugmentPreviewTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Augments/AugmentPurchaseTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Augments/AugmentPurchaseTest.cs)
@@ -467,6 +468,7 @@ scratch, so an unpicked augment comes off it.
 - [`Content.Client/Humanoid/HumanoidAppearanceSystem.cs`](../../../Content.Client/Humanoid/HumanoidAppearanceSystem.cs)
   - the doll shows the picked augments, client-side only
   - an augment's layer takes no markings
+- [`Content.Client/Lobby/ClientPreferencesManager.cs`](../../../Content.Client/Lobby/ClientPreferencesManager.cs): a sale goes out once; a later save before the server answers must not repeat it
 - [`Content.Client/Lobby/UI/HumanoidProfileEditor.xaml`](../../../Content.Client/Lobby/UI/HumanoidProfileEditor.xaml)
   - the wga xmlns on the root tag below is for the augment editor.
   - augments tab (xmlns:wga), after anatomy so earlier tabs keep their indices
@@ -474,6 +476,7 @@ scratch, so an unpicked augment comes off it.
   - a trait with its own limbs claims those slots
   - a trait with its own limbs takes those slots
   - augments the new species can't take are dropped
+  - a random character came without the bought augments, which sold every one of them on saving
   - bought augments stay like the bank, or the import would sell them back
   - compare with the saved slot, as kept unsaved augment picks can equal the old profile
 - [`Content.Server.Database/Model.cs`](../../../Content.Server.Database/Model.cs): augments picked per slot (slot:augment[:style] entries) and priced ones paid for.
