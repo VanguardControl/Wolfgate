@@ -412,6 +412,7 @@ public sealed class ProteanCallsTest
         await using var pair = await PoolManager.GetServerClient();
         var entities = pair.Server.EntMan;
         var (mob, host, _) = await Spawn(pair);
+        await pair.RunSeconds(3f); // The plates come out one by one.
 
         await pair.Server.WaitAssertion(() =>
         {
@@ -421,7 +422,14 @@ public sealed class ProteanCallsTest
 
             var worn = new WGDriftResistEvent(1f);
             entities.EventBus.RaiseLocalEvent(host, ref worn);
-            Assert.That(worn.Multiplier, Is.LessThan(0.9f).And.GreaterThan(0.5f), "the host should keep some Drift off");
+            Assert.That(worn.Multiplier, Is.EqualTo(0.65f).Within(0.01f), "each of the five slots covered on bare skin keeps 7% off the host");
+
+            var harness = entities.System<WGProteanHarnessSystem>().GetHarness(mob)!.Value;
+            entities.System<ModSuitSystem>().RetractAll((harness.Owner, harness.Comp2));
+            Assert.That(entities.System<InventorySystem>().TryUnequip(host, "jumpsuit", silent: true, force: true));
+            var bare = new WGDriftResistEvent(1f);
+            entities.EventBus.RaiseLocalEvent(host, ref bare);
+            Assert.That(bare.Multiplier, Is.EqualTo(1f).Within(0.01f), "with none covered there is nothing to keep it off");
         });
 
         await pair.CleanReturnAsync();

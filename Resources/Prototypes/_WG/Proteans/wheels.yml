@@ -24,7 +24,7 @@
     itemIconStyle: NoItem
     checkCanInteract: false
     event: !type:WGProteanWheelActionEvent
-      actions: [ ActionWGProteanAssistMovement, ActionWGProteanAssistMedical, ActionWGProteanAssistConstruction ]
+      actions: [ ActionWGProteanAssistMovement ]
 
 - type: entity
   id: ActionWGProteanTendWheel

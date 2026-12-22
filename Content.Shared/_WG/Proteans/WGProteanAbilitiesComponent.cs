@@ -52,12 +52,13 @@ public sealed partial class WGProteanAbilitiesComponent : Component
     [DataField]
     public float DriftFelt = 0.6f;
 
-    /// <summary>Drift a host keeps off just for wearing a Protean, and more for each slot it covers on bare skin.</summary>
+    /// <summary>Drift a host keeps off just for wearing a Protean.</summary>
     [DataField]
-    public float HostDriftBase = 0.1f;
+    public float HostDriftBase;
 
+    /// <summary>Drift a host keeps off for each slot the Protean covers on bare skin.</summary>
     [DataField]
-    public float HostDriftPerContact = 0.05f;
+    public float HostDriftPerContact = 0.07f;
 
     /// <summary>Worn actions the Protean keeps while it drives its host's body, so it can tend them without letting go.</summary>
     [DataField]

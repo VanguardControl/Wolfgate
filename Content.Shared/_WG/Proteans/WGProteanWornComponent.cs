@@ -1,11 +1,14 @@
 using Content.Shared._Common.Consent;
 using Content.Shared._Starlight.CollectiveMind;
 using Content.Shared.Actions;
+using Content.Shared.Alert;
 using Content.Shared.DoAfter;
 using Content.Shared.Eui;
+using Content.Shared.Storage;
 using Robust.Shared.GameStates;
 using Robust.Shared.Prototypes;
 using Robust.Shared.Serialization;
+using Robust.Shared.Timing;
 
 namespace Content.Shared._WG.Proteans;
 
@@ -13,7 +16,7 @@ namespace Content.Shared._WG.Proteans;
 /// On a Protean riding inside its harness on someone's back. A Protean host's back holds its own harness, so a rider's
 /// harness goes inside that one instead (<see cref="StackContainer"/>).
 /// </summary>
-[RegisterComponent, NetworkedComponent, AutoGenerateComponentState]
+[RegisterComponent, NetworkedComponent, AutoGenerateComponentState, AutoGenerateComponentPause]
 public sealed partial class WGProteanWornComponent : Component
 {
     /// <summary>Container in the harness that holds the Protean.</summary>
@@ -22,11 +25,22 @@ public sealed partial class WGProteanWornComponent : Component
     /// <summary>Container in a Protean host's own harness that holds its rider's harness, with the rider inside.</summary>
     public const string StackContainer = "wg-protean-stack";
 
+    /// <summary>Container in the harness that keeps the bag it took the place of, until the host gets it back.</summary>
+    public const string BagContainer = "wg-protean-host-bag";
+
     [DataField, AutoNetworkedField]
     public EntityUid Host;
 
     [DataField, AutoNetworkedField]
     public EntityUid Harness;
+
+    /// <summary>The bag the host had on, in <see cref="BagContainer"/>, or at their feet if not all of it fitted.</summary>
+    [DataField]
+    public EntityUid? HostBag;
+
+    /// <summary>What came out of <see cref="HostBag"/> into the harness, with where in the bag each thing was, to go back with it.</summary>
+    [DataField]
+    public Dictionary<EntityUid, ItemStorageLocation> HostBagItems = new();
 
     /// <summary>The weave grown on the host, if their jumpsuit slot was empty.</summary>
     [DataField]
@@ -47,6 +61,14 @@ public sealed partial class WGProteanWornComponent : Component
     /// <summary>The host has been told the Protean runs thin; cleared once it doesn't.</summary>
     [DataField]
     public bool ToldThin;
+
+    /// <summary>The host can't answer for their body, and the Protean has been told.</summary>
+    [DataField]
+    public bool HostDown;
+
+    /// <summary>Until when a second press of Leave lets go of a host it has sealed in.</summary>
+    [DataField, AutoPausedField]
+    public TimeSpan LeaveConfirmUntil;
 
     [DataField]
     public WGProteanLine Line = new();
@@ -82,27 +104,22 @@ public sealed partial class WGProteanHostComponent : Component
 
     [DataField]
     public WGProteanLine Line = new();
+
+    /// <summary>The tick something last struck the host, so what follows is told from burning, bleeding or thin air.</summary>
+    [ViewVariables]
+    public GameTick Struck;
 }
 
-/// <summary>On a host while any of a worn Protean's assists runs; the movement one may run beside either of the others.</summary>
+/// <summary>On a host while the Protean they wear hurries their legs along.</summary>
 [RegisterComponent, NetworkedComponent, AutoGenerateComponentState, AutoGenerateComponentPause]
 public sealed partial class WGProteanAssistComponent : Component
 {
-    /// <summary>The medical or construction assist, if one is switched on.</summary>
-    [DataField, AutoNetworkedField]
-    public WGProteanAssist? Held;
-
-    /// <summary>When the movement assist ends, while it runs.</summary>
     [DataField, AutoNetworkedField, AutoPausedField]
-    public TimeSpan? MovingUntil;
-}
+    public TimeSpan MovingUntil;
 
-[Serializable, NetSerializable]
-public enum WGProteanAssist : byte
-{
-    Movement,
-    Medical,
-    Construction,
+    /// <summary>Tells the host their hands are held, with the clock on it.</summary>
+    [DataField]
+    public ProtoId<AlertPrototype> Alert = "WGProteanHandsHeld";
 }
 
 /// <summary>Tuning for wearing a Protean; on the Protean.</summary>
@@ -113,13 +130,25 @@ public sealed partial class WGProteanWearableComponent : Component
     [DataField, AutoPausedField]
     public TimeSpan NextAssist;
 
-    /// <summary>How long tearing a bound Protean free takes, for its host or for someone taking it off them.</summary>
+    /// <summary>How long tearing a bound Protean free takes its host, or taking any off a host who can't refuse takes someone else.</summary>
     [DataField]
     public TimeSpan TearTime = TimeSpan.FromSeconds(10);
 
     /// <summary>How long after a no the same question can't be put to the same person.</summary>
     [DataField]
     public TimeSpan AskAgainDelay = TimeSpan.FromSeconds(30);
+
+    /// <summary>How long a question waits for an answer before it lapses.</summary>
+    [DataField]
+    public TimeSpan AskTime = TimeSpan.FromSeconds(30);
+
+    /// <summary>How long after the first press a second one lets go of a host it has sealed in.</summary>
+    [DataField]
+    public TimeSpan LeaveConfirmTime = TimeSpan.FromSeconds(3);
+
+    /// <summary>How near its owner a bag left on the floor has to be to go back on them.</summary>
+    [DataField]
+    public float BagRange = 2f;
 
     /// <summary>The host is warned when the Protean falls below this much mass.</summary>
     [DataField]
@@ -137,13 +166,9 @@ public sealed partial class WGProteanWearableComponent : Component
     [DataField]
     public float ContactSeal = 0.06f;
 
-    /// <summary>The movement assist's cooldown; the other two are switched on and off.</summary>
+    /// <summary>The movement assist's cooldown.</summary>
     [DataField]
     public TimeSpan AssistCooldown = TimeSpan.FromSeconds(60);
-
-    /// <summary>Mass a second while the medical or construction assist is on.</summary>
-    [DataField]
-    public float AssistUpkeep = 0.05f;
 
     [DataField]
     public TimeSpan MovementTime = TimeSpan.FromSeconds(7);
@@ -151,13 +176,13 @@ public sealed partial class WGProteanWearableComponent : Component
     [DataField]
     public float MovementSpeed = 1.4f;
 
-    /// <summary>Multiplies how long treating and carrying take.</summary>
+    /// <summary>Multiplies how long treating and carrying take the host, for as long as they wear the Protean.</summary>
     [DataField]
-    public float MedicalDelay = 0.65f;
+    public float MedicalDelay = 0.8f;
 
-    /// <summary>How much faster tools work.</summary>
+    /// <summary>How much faster the host's tools work, for as long as they wear the Protean.</summary>
     [DataField]
-    public float ConstructionSpeed = 1.35f;
+    public float ConstructionSpeed = 1.2f;
 
     /// <summary>Mass a second while driving a downed host.</summary>
     [DataField]
@@ -167,7 +192,7 @@ public sealed partial class WGProteanWearableComponent : Component
     [DataField]
     public float ControlConsentedUpkeep = 0.1f;
 
-    /// <summary>Share of the damage a driven host takes that lands on the Protean too.</summary>
+    /// <summary>Share of every hit a host takes that lands on the Protean too, driving them or not.</summary>
     [DataField]
     public float ControlDamageShare = 0.3f;
 
@@ -187,9 +212,9 @@ public sealed partial class WGProteanWearableComponent : Component
     [DataField, AutoPausedField]
     public TimeSpan NextAwayHurt;
 
-    /// <summary>Granted to the host's body while the Protean drives it.</summary>
+    /// <summary>Takes control; the host's body has it too while the Protean drives it, lit, and there it gives the body back.</summary>
     [DataField]
-    public EntProtoId ControlReleaseAction = "ActionWGProteanReleaseControl";
+    public EntProtoId ControlAction = "ActionWGProteanControl";
 
     /// <summary>Granted to the host while they wear the Protean.</summary>
     [DataField]
@@ -218,8 +243,8 @@ public sealed partial class WGProteanWearableComponent : Component
     [DataField]
     public List<EntProtoId> WornActions = new()
     {
-        "ActionWGProteanLeave", "ActionWGProteanBind", "ActionWGProteanSuit", "ActionWGProteanControl",
-        "ActionWGProteanAssistMovement", "ActionWGProteanAssistMedical", "ActionWGProteanAssistConstruction",
+        "ActionWGProteanLeave", "ActionWGProteanSuit", "ActionWGProteanControl",
+        "ActionWGProteanAssistMovement",
         "ActionWGProteanShot", "ActionWGProteanShotMode", "ActionWGProteanWhip", "ActionWGProteanDecoy",
         "ActionWGProteanCell", "ActionWGProteanFetch", "ActionWGProteanKnit", "ActionWGProteanDraw", "ActionWGProteanConsole",
         "ActionWGProteanShotWheel", "ActionWGProteanAssistWheel", "ActionWGProteanTendWheel",
@@ -228,17 +253,12 @@ public sealed partial class WGProteanWearableComponent : Component
 
 public sealed partial class WGProteanLeaveActionEvent : InstantActionEvent;
 
-public sealed partial class WGProteanBindActionEvent : InstantActionEvent;
-
 public sealed partial class WGProteanSuitActionEvent : InstantActionEvent;
 
-public sealed partial class WGProteanAssistActionEvent : InstantActionEvent
-{
-    [DataField(required: true)]
-    public WGProteanAssist Assist;
-}
+/// <summary>A worn Protean hurries its host's legs along.</summary>
+public sealed partial class WGProteanAssistActionEvent : InstantActionEvent;
 
-/// <summary>The host finished tearing a bound Protean off.</summary>
+/// <summary>The host finished tearing a bound Protean off, or someone else finished pulling one off them.</summary>
 [Serializable, NetSerializable]
 public sealed partial class WGProteanTearDoAfterEvent : SimpleDoAfterEvent;
 
@@ -246,18 +266,22 @@ public sealed partial class WGProteanTearDoAfterEvent : SimpleDoAfterEvent;
 [ByRefEvent]
 public record struct WGHealingDelayEvent(float Multiplier);
 
-/// <summary>A yes or no put to another player.</summary>
+/// <summary>A yes or no put to another player, with a tick box of its own if <paramref name="option"/> names one.</summary>
 [Serializable, NetSerializable]
-public sealed class WGProteanAskEuiState(string title, string body, string accept, string decline) : EuiStateBase
+public sealed class WGProteanAskEuiState(string title, string body, string accept, string decline, string? option = null, string? optionHint = null)
+    : EuiStateBase
 {
     public readonly string Title = title;
     public readonly string Body = body;
     public readonly string Accept = accept;
     public readonly string Decline = decline;
+    public readonly string? Option = option;
+    public readonly string? OptionHint = optionHint;
 }
 
 [Serializable, NetSerializable]
-public sealed class WGProteanAskEuiMessage(bool accepted) : EuiMessageBase
+public sealed class WGProteanAskEuiMessage(bool accepted, bool option = false) : EuiMessageBase
 {
     public readonly bool Accepted = accepted;
+    public readonly bool Option = option;
 }

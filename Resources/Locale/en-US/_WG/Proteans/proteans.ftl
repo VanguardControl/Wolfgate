@@ -118,54 +118,40 @@ wg-protean-harness-search-alert = { $user } is searching your harness!
 ## Worn
 wg-protean-offer-verb = Offer yourself as a suit
 wg-protean-offer-title = A Protean offers itself
-wg-protean-offer-body = { $name } offers to be worn as your suit. They will ride on you, see what you see, and can run their own modules. They can leave whenever they choose. If you go down or fall asleep, they can move your body.
+wg-protean-offer-body =
+    { $name } offers to be worn as your suit. They ride on your back and see and hear what you do. They can run the suit, shoot from your back, and leave whenever they choose.
+
+    They can hurry your legs along for a few seconds, and your hands are held while they do. If you go down or fall asleep, they can move your body.
+
+    Whatever you put in their harness while you wear them leaves with them.
 wg-protean-offer-accept = Wear them
 wg-protean-offer-decline = No
 wg-protean-worn-others = { $protean } pours over { $host } and settles into plates.
-wg-protean-bind-name = Bind on
-wg-protean-bind-desc = Ask your host to let you hold on. While bound, they cannot take you off without tearing free.
-wg-protean-bind-body = { $name } asks to bind on. You will not be able to take them off without tearing free, which takes ten seconds.
-wg-protean-bind-accept = Let them
-wg-protean-bind-decline = No
 wg-protean-tear-verb = Tear free
 wg-protean-tear-others = { $host } starts tearing { $protean } off.
 wg-protean-leave-name = Leave your host
 wg-protean-leave-others = { $protean } lets go and pools at { $host }'s feet.
-wg-protean-release-critical = Your host has gone under. Your binding loosens, but you hold their seal.
+wg-protean-release-critical = Your binding loosens, but you hold their seal.
 wg-protean-release-gone = Your host's mind has gone. Your binding loosens, but you hold their seal.
 wg-protean-ask-pending = You are still waiting for an answer.
 wg-protean-host-feed = You feed { $item } to the Protean you are wearing.
-wg-protean-contact = Contact { $count } of 5: less upkeep, faster seal.
+wg-protean-contact = Contact { $count } of 5: { $upkeep }% less upkeep, seals { $seal }% faster, and keeps { $drift }% of the Drift off whoever wears it.
 wg-protean-consent-name = Protean binding
-wg-protean-consent-desc = Lets a Protean you are wearing bind on so that you cannot tear free. Leave it off and you can always remove them.
+wg-protean-consent-desc = Lets a Protean you agreed to let hold on keep you from tearing free. Turn it off at any time to be able to tear free.
 wg-protean-assist-move-name = Carry them faster
 wg-protean-assist-move-desc = For a few seconds your host moves much faster. You hold their hands still while you do it.
 wg-protean-assist-move-others = { $protean } drives { $host }'s legs.
-wg-protean-assist-medical-name = Steady their hands
-wg-protean-assist-medical-desc = While this is on, your host treats and carries patients faster. It costs nanomass, and turns Guide their tools off.
-wg-protean-assist-medical-others = { $protean } steadies { $host }'s hands.
-wg-protean-assist-build-name = Guide their tools
-wg-protean-assist-build-desc = While this is on, your host builds and uses tools faster. It costs nanomass, and turns Steady their hands off.
-wg-protean-assist-build-others = { $protean } guides { $host }'s tools.
 consent-WGProteanBinding = { wg-protean-consent-name }
     .desc = { wg-protean-consent-desc }
 ent-ActionWGProteanLeave = { wg-protean-leave-name }
     .desc = { wg-protean-leave-desc }
-ent-ActionWGProteanBind = { wg-protean-bind-name }
-    .desc = { wg-protean-bind-desc }
 ent-ActionWGProteanAssistMovement = { wg-protean-assist-move-name }
     .desc = { wg-protean-assist-move-desc }
-ent-ActionWGProteanAssistMedical = { wg-protean-assist-medical-name }
-    .desc = { wg-protean-assist-medical-desc }
-ent-ActionWGProteanAssistConstruction = { wg-protean-assist-build-name }
-    .desc = { wg-protean-assist-build-desc }
 
 ## Wearing a Protean, from the critique
-wg-protean-leave-desc = You let go. The suit comes off your host, sealed or not, and you are left soft and vulnerable for a few seconds.
-wg-protean-bind-body-fast = { $name } asks to bind on. Your consent settings let a Protean hold on, so you will not be able to take them off or tear free.
-wg-protean-bind-late = They said yes, but you can't bind on now.
+wg-protean-leave-desc = You let go. The suit comes off your host, and you are left soft and vulnerable for a few seconds. If they are sealed in, it takes a second press.
 wg-protean-bound-host = They are bound to you. Use Tear free on the harness to get them off.
-wg-protean-bound-host-fast = They are bound to you, and your consent settings let them hold on. You can't tear free.
+wg-protean-bound-host-fast = They are bound to you, and your consent settings let them hold on. Turn Protean binding off there and you can tear free.
 wg-protean-bound-others = They are holding on. They won't come off someone who is up and free.
 wg-protean-ask-yes = { $name } said yes.
 wg-protean-ask-no = { $name } said no.
@@ -246,7 +232,7 @@ wg-protean-shimmer-name = Shimmer
 wg-protean-shimmer-msg = shimmers.
 ent-ActionWGProteanLurch = Lurch
     .desc = Roll your seed about a tile. It is not much, but it is all you have.
-wg-protean-offer-no-room = They have something on their back already.
+wg-protean-offer-no-room = What is on their back isn't a bag. It has to come off first.
 wg-protean-suit-name = Run the suit
 wg-protean-suit-desc = Open your suit's controls while you ride on your host.
 ent-ActionWGProteanSuit = { wg-protean-suit-name }
@@ -354,7 +340,7 @@ ent-ActionWGProteanOwnCell = { ent-ActionWGProteanCell }
 ent-ActionWGProteanShotWheel = { ent-ActionWGProteanShotMode }
     .desc = Choose what Shoot mass fires.
 ent-ActionWGProteanAssistWheel = Help your host
-    .desc = Hurry their legs, steady their hands or guide their tools.
+    .desc = Hurry their legs along.
 ent-ActionWGProteanTendWheel = Tend your host
     .desc = Knit their wounds or draw out what is lodged in them.
 wg-protean-wheel-wait = That isn't ready yet.
@@ -400,9 +386,7 @@ wg-protean-rider-storage-verb = Open your rider's storage
 
 ## Driving the host
 wg-protean-control-name = Take control
-wg-protean-control-desc = Drive your host's body. Down or asleep, you take it until they wake. If they are awake, you ask them first. Doing this costs you mass, and exposes you to direct injury.
-wg-protean-control-release-name = Give their body back
-wg-protean-control-release-desc = Let go of your host's limbs and return to their back.
+wg-protean-control-desc = Drive your host's body, and give it back with a second press. Down or asleep, you take it until they wake. If they are awake, you ask them first. Doing this costs you mass.
 wg-protean-control-offer-name = Offer control
 wg-protean-control-offer-desc = Let the Protean you wear control your body. You can take it back whenever you like.
 wg-protean-control-takeback-name = Take back control
@@ -432,8 +416,6 @@ wg-protean-inside-wrap-protean = [bold]{ $name }, all around you:[/bold] { $mess
 wg-protean-inside-nobody = Nobody in there answers.
 ent-ActionWGProteanControl = { wg-protean-control-name }
     .desc = { wg-protean-control-desc }
-ent-ActionWGProteanReleaseControl = { wg-protean-control-release-name }
-    .desc = { wg-protean-control-release-desc }
 ent-ActionWGProteanOfferControl = { wg-protean-control-offer-name }
     .desc = { wg-protean-control-offer-desc }
 ent-ActionWGProteanTakeBack = { wg-protean-control-takeback-name }

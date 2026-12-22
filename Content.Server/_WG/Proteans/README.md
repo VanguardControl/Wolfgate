@@ -54,42 +54,64 @@ What a Protean is now:
   Everyone else who lost a modsuit gets a matching hardsuit (`hardsuits.yml`): the judge's hardsuit for judges, the
   engineering hardsuit for TSF engineers, the ATU T-23 for Medical Dispatch, the UF-16 from USSP advanced suits
   research, and the spationaut and mercenary hardsuits from the ASF Field and Aegis research, grants and armoury.
-- Worn (`WGProteanWornSystem`): a Protean with its plates in offers itself to someone with an empty back, who gets a
-  yes or no window (`WGProteanAskEui`). On yes the harness moves to the host's back with the Protean riding inside it
+- Worn (`WGProteanWornSystem`): a Protean with its plates in offers itself to someone, who gets a yes or no window
+  (`WGProteanAskEui`, `WGProteanWornSystem.Offer.cs`). The verb is on anyone with a player and greyed out with the reason
+  when it would be refused. On yes the harness moves to the host's back with the Protean riding inside it
   (`WGProteanWornComponent`, `WGProteanHostComponent`), a weave fills an empty jumpsuit slot, and the plates deploy onto
-  the host. Both of them can run the suit (`ModSuitOperatorEvent`); upkeep and soaked damage still come out of the
+  the host (`ModSuitSystem.DeployAll`), unless the Protean is thin. Sealing them is one more press, by either: both of them
+  can run the suit (`ModSuitOperatorEvent`). Upkeep and soaked damage still come out of the
   Protean. Running thin or an EMP tells the host as loudly as the Protean, with the suit's broken seal line if they were
   sealed, and they are warned once at 25 mass. While worn it can't climb out as a thing in a bag can
-  (`CanEscapeInventory` comes off it and goes back). It lets go whenever it likes, before it collapses, and when its host is deleted. However the harness comes
+  (`CanEscapeInventory` comes off it and goes back). It lets go whenever it likes, with a second press within 3 s if the
+  host is sealed in, before it collapses, and when its host is deleted. However the harness comes
   off the host (the host, a stripper, a forced unequip), the Protean lets go with it and wears it again at the host's
-  feet. Deleting a worn Protean deletes its harness and leaves the host as they were.
+  feet, and a host who was sealed gets the seal's alarm. Deleting a worn Protean deletes its harness and leaves the host as
+  they were.
+- The host's bag: the harness takes the place of anything with storage on their back. The contents go into the harness's
+  storage, never merging into the Protean's stacks, and the bag into a container of its own there
+  (`WGProteanWornComponent.BagContainer`). If something doesn't fit, the bag lands at their feet with that in it. When the
+  Protean comes off, however it does, whatever is left of those contents goes back where it was in the bag and the bag back
+  on the host; one on the floor or in their hands goes back only from within 2 tiles, else the contents land at their feet.
+  What the host stored in the harness meanwhile leaves with it. Anything on their back that isn't storage (a jetpack, an oxygen
+  tank, a gun), a harness or a bag that won't come off refuses the offer, and the verb says which.
+- Hits: 30% (`ControlDamageShare`) of every blow, shot and blast that hurts a host lands on the Protean they wear, driving
+  or not. Damage that passes `interruptsDoAfters` false (fire, cold, thin air, bleeding) isn't a hit and isn't shared;
+  `BeforeDamageChangedEvent` tells which, as the wound rules drop it. If that collapses it, it lets go first and its seed
+  drops beside the host.
+- Examine: everyone sees on a host that something in their suit is awake, or while it drives them that the suit is walking.
 - Shared protection: cold and vacuum hurt no Protean, worn or not. While worn, it feels the high pressure its host feels
   (`BarotraumaSystem.Proteans.cs`) and is insulated as its host is (`TemperatureSystem.Proteans.cs`), through the host's
   suit and body, no better and no worse; its own clothes count for nothing. It is in the host's air too, in a mech or a
   cryo pod. A rider on a Protean host fares as that host does.
-- Binding asks the host again, one window at a time, and only binds the host it asked. Whoever asks anything is told
-  the answer, and a no can't be asked again for 30 s. A bound Protean doesn't come
-  off like a bag: the host tears it free over 10 s, or can't at all with the "A Protean I wear may bind on" consent
-  toggle on (the window says which). Anyone else can strip it, sealed suit or not, in the same 10 s, but only off a host who can't refuse
-  (`WGProteanSystem.CanRefuse`: cuffed, asleep, knocked out or down). An unbound one comes straight off. A host going critical or disconnecting, or the Protean's own player
-  leaving, only clears the binding: the Protean stays on and the suit stays sealed.
+- Binding is a tick box in the offer. A bound Protean doesn't come off like a bag: the host tears it free over 10 s, or
+  can't at all while the "A Protean I wear may bind on" consent toggle is on. The toggle is read live, so turning it off gives
+  Tear free back at once; the offer, the refusal and the toggle's own text say so. An unbound one comes straight off. A host
+  going critical or disconnecting, or the Protean's own player leaving, only clears the binding: the Protean stays on and the
+  suit stays sealed.
+- Pulled off by others: anyone can take a Protean off a host who can't refuse (`WGProteanSystem.CanRefuse`: cuffed, asleep,
+  knocked out or down) in the same 10 s (`TearTime`), bound or not and sealed or not, from the strip menu or with Pull the
+  Protean off on the host, which is the only way to a rider inside a Protean host's harness. A bound one doesn't come off
+  anyone else.
+- Questions: one window at a time, which lapses unanswered after 30 s (`AskTime`). Whoever asks anything is told the answer,
+  and a no can't be asked again for 30 s; silence can.
 - Contact, only while worn: each part slot the Protean fills with nothing of the host's under it, and the weave, saves
-  6% of the Protean's upkeep and of the suit's draw, and seals 6% faster; the count shows to both on examining the
-  harness, and to the Protean on examining its host. The host feeds it by clicking the harness with sheets, ingots or
-  ore, or anything else it can absorb with the Feed verb there; other clicks fit modules or store things. Three
-  assists, ended when it leaves: movement (7 s, faster, hands held still and no attacking or throwing, 60 s cooldown kept on the Protean across wearings), and
-  medical (quicker treatment and carrying; one marked line in `HealingSystem.cs`) or construction (quicker tools), one
-  at a time, on until switched off or thin, 0.05 mass a second. A host's plates show the Protean's accent in their seams.
+  6% of the Protean's upkeep and of the suit's draw, seals 6% faster and keeps 7% of the Drift off the host. What it comes to
+  shows to both on examining the harness, and to the Protean on examining its host. The host feeds it by clicking the harness
+  with sheets, ingots or ore, or anything else it can absorb with the Feed verb there; other clicks fit modules or store things.
+- Help: for as long as it is worn, its host treats and carries people in 0.8 of the time and works tools at 1.2 speed (one
+  marked line in `HealingSystem.cs`), for nothing. The movement assist is a button: 7 s, faster, hands held still and no
+  attacking or throwing, 60 s cooldown kept on the Protean across wearings. The host is told, with an alert that counts it
+  down. A host's plates show the Protean's accent in their seams.
+- A host going down (`IsDown`, below) is told to every rider, and lights its Take control for as long as it lasts.
 - Control (`WGProteanWornSystem.Control.cs`, `control.yml`): a worn Protean's Take control drives its host's body.
   A host who is critical, dead, asleep or knocked out (`IsDown`: `SleepingComponent`, which forced sleep brings on, or
   `RMCUnconsciousComponent`) is taken at once (admin log High); a trip, a stun or lying down doesn't count. An awake one
   is asked through the same yes or no window, and a host can Offer control from their own action, which asks the Protean.
   Downed, the body walks and uses its hands until the host is Alive and awake again; critical bodies can't speak or
   emote, a sleeping one can speak, and a dead one only walks, at `ControlDeadSpeed` (half). A lent body stays lent until either side ends it, even if the host goes down. It ends
-  when the Protean gives it back (an action on the body), the host takes it back (an action on their passenger), the
+  when the Protean gives it back (the same Take control, lit, which comes along to the body), the host takes it back (an action on their passenger), the
   Protean runs thin or collapses, leaves or is taken off, or either is deleted. While driving, the Protean pays
-  `ControlDownedUpkeep` (0.3 a second) or `ControlConsentedUpkeep` (0.1), and `ControlDamageShare` (30%) of every hit
-  on the body lands on it too; all on `WGProteanWearableComponent`.
+  `ControlDownedUpkeep` (0.3 a second) or `ControlConsentedUpkeep` (0.1), on `WGProteanWearableComponent`.
   - How control moves: no mind changes owner. The Protean's mind visits the host (`SharedMindSystem.Visit`), as a
     ghost visits; the host's own mind, if it is in the body, visits a `WGProteanPassenger` inside the body first, so
     the host's player watches from where they stand, hears what is said, can't move, emote or speak aloud, and has
@@ -146,11 +168,11 @@ What a Protean is now:
   whether it opens, and a helm makes it the pilot. `WGProteanReachSystem` keeps what it has open in reach while the
   host stands by it, consoles and the host's own gear alike.
   While its host's plates are out, the shots, whip, decoy and cell won't spend below `PlateReserve` (20 mass).
-- Action wheels (`WGProteanWheelSystem`, `wheels.yml`): while worn, the shot modes, the three assists and the two tending
-  actions are in three wheels, so thirteen buttons are on the bar and not sixteen. A wheel's event lists the actions it holds. They stay in
+- Action wheels (`WGProteanWheelSystem`, `wheels.yml`): while worn, the shot modes, the movement assist and the two tending
+  actions are in three wheels. A wheel's event lists the actions it holds. They stay in
   `WGProteanWornComponent.Actions` with their cooldowns and lights but come off the bar, and the harness's radial menu
   performs the one picked. The shot wheel sets the mode, listing only what the plates can fire; unworn, Change shot
-  still cycles. The assist wheel lights while an assist is on.
+  still cycles.
 - Sounds (`WGProteanSoundSystem`, `sounds.yml`): what each `WGProteanSound` plays, at volumes matched by ear-weighted
   loudness. Each is played where the thing happens, for anyone in earshot.
 - The same abilities unworn: the shots in `OwnShots` (steady, caustic), the whip, decoy and cell also act from the
@@ -159,8 +181,8 @@ What a Protean is now:
 - A Protean wearing a Protean, one level only. The host's back holds its own harness, so the rider's harness goes into
   a container in the host's (`WGProteanWornComponent.StackContainer`) with the rider inside it, as usual. Unequipped,
   that harness has no wearer, so the rider's plates stay in and there is no weave on the host and no contact. The rider
-  keeps its worn abilities and assists, acting from the host, and can run the host's suit. The host keeps the flat
-  Drift share a host gets. Each keeps its own mass and upkeep; the host feeds the rider by using material on its own
+  keeps its worn abilities and assist, acting from the host, and can run the host's suit. With no contact, it keeps no
+  Drift off them. Each keeps its own mass and upkeep; the host feeds the rider by using material on its own
   harness, which then doesn't store it, and opens the rider's storage with a verb on it. The rider's harness is two
   containers deep, so `WGProteanControlledSystem` makes it reachable for the host alone, and refuses to let it be pulled
   out by that. A worn Protean can't take a rider and a Protean carrying one can't be worn or
@@ -173,7 +195,7 @@ What a Protean is now:
   structures not, at least 0.25, and at least 3 for anything with a warhead. Beams and bolts count like bullets. One too
   thin to spare it can't fire (`SelfBeforeGunShotEvent`).
 - The Coda: a Protean feels 60% of the Drift it would (`WGDriftResistEvent`, raised by `WGLatticeSystem.Felt.cs`), and
-  its host keeps 10% off, plus 5% for each slot the Protean covers on bare skin. It can't say "Coda" either.
+  its host keeps off 7% for each slot the Protean covers on bare skin (`HostDriftPerContact`). It can't say "Coda" either.
 - Forms (`WGProteanFormsSystem`), each 5 mass, plates in and suit off first, held items and anything larger than
   Normal in the harness left behind. Puddle: a polymorph into the small slime or spill the player picked, slow, able
   to crawl vents and to seep under an adjacent door in 5 s (welded doors stop it, the door never opens). The body waits
@@ -342,7 +364,7 @@ hardsuits) and `ProteanNanomassTest` (upkeep, absorbing and refusals, feeding, s
 `ProteanCollapseTest` (collapse, the collapsing event, reform, self-reform with and without a player, ghosting and
 coming back, a held seed, drawing slurry, a lost seed, a seed down a chasm, the profile fields),
 `ProteanHarnessTest` (harness, its steel, spilling on collapse, searching a cuffed one, weave, power, plates),
-`ProteanWornTest` (wearing, leaving, climbing out, binding, stripping, asking, feeding through the harness, warnings,
+`ProteanWornTest` (offers, wearing, leaving, the host's bag, climbing out, binding, being pulled off, shared hits, collapsing on a host, feeding through the harness, warnings,
 contact, assists, the action wheels, shared protection), `ProteanAbilitiesTest` (the worn abilities, the same unworn, the plate reserve),
 `ProteanPetTest` (split, follow, recall, a destroyed pet's slurry, focus and its returns, a hat, its hand, dropping its
 things, accent and speech, the body awake meanwhile), `ProteanControlTest` (a critical host, a dead host walking slower,
@@ -405,6 +427,7 @@ explicit, with `WOLFMED_RANGE_OUT` set).
 - [`Content.Server/_WG/Proteans/WGProteanWornSystem.cs`](WGProteanWornSystem.cs)
 - [`Content.Server/_WG/Proteans/WGProteanWornSystem.Downed.cs`](WGProteanWornSystem.Downed.cs)
 - [`Content.Server/_WG/Proteans/WGProteanWornSystem.Inside.cs`](WGProteanWornSystem.Inside.cs)
+- [`Content.Server/_WG/Proteans/WGProteanWornSystem.Offer.cs`](WGProteanWornSystem.Offer.cs)
 
 ### Shared
 
@@ -507,6 +530,7 @@ explicit, with `WOLFMED_RANGE_OUT` set).
 ### Localization
 
 - [`Resources/Locale/en-US/_WG/Proteans/proteans.ftl`](../../../Resources/Locale/en-US/_WG/Proteans/proteans.ftl)
+- [`Resources/Locale/en-US/_WG/Proteans/worn.ftl`](../../../Resources/Locale/en-US/_WG/Proteans/worn.ftl)
 
 ### Textures
 
@@ -536,7 +560,7 @@ explicit, with `WOLFMED_RANGE_OUT` set).
 - [`Content.Server/Bed/BedSystem.cs`](../../Bed/BedSystem.cs): a Protean walking a sleeping host out of bed doesn't wake them
 - [`Content.Server/Chat/Systems/ChatSystem.cs`](../../Chat/Systems/ChatSystem.cs): a host waiting inside their body and the Protean driving it talk between themselves
 - [`Content.Server/Database/ServerDbBase.cs`](../../Database/ServerDbBase.cs)
-- [`Content.Server/Medical/HealingSystem.cs`](../../Medical/HealingSystem.cs): a worn Protean's medical assist speeds its host's treatment
+- [`Content.Server/Medical/HealingSystem.cs`](../../Medical/HealingSystem.cs): a worn Protean steadies its host's hands while they treat someone
 - [`Content.Server/Preferences/Managers/ServerPreferencesManager.cs`](../../Preferences/Managers/ServerPreferencesManager.cs): the bonded suit is bought and sold the same way, from what the augments left
 - [`Content.Server/Temperature/Systems/TemperatureSystem.cs`](../../Temperature/Systems/TemperatureSystem.cs): a worn Protean is as insulated as its host
 - [`Content.Shared.Database/LogType.cs`](../../../Content.Shared.Database/LogType.cs): what a Protean absorbs, and later its collapses and form changes

@@ -213,7 +213,13 @@ public sealed class ProteanControlTest
             TakeControl(entities, mob);
             Assert.That(session.AttachedEntity, Is.EqualTo(host), "the Protean's player should be in the host's body");
 
-            entities.EventBus.RaiseLocalEvent(host, new WGProteanReleaseControlActionEvent { Performer = host });
+            // The same button, which came along to the body it took.
+            var actions = entities.System<SharedActionsSystem>();
+            var control = actions.GetActions(host).Single(a => entities.GetComponent<MetaDataComponent>(a.Id).EntityPrototype?.ID == "ActionWGProteanControl");
+            Assert.That(control.Comp.Toggled, "it should be lit while it drives");
+            Assert.That(control.Comp.CheckConsciousness, Is.False, "and work from a dead body");
+            entities.EventBus.RaiseLocalEvent(host, new WGProteanControlActionEvent { Performer = host });
+            Assert.That(actions.GetActions(host).Any(a => a.Id == control.Id), Is.False, "the host isn't left with it");
             Assert.Multiple(() =>
             {
                 Assert.That(entities.HasComponent<WGProteanControlledComponent>(host), Is.False);
