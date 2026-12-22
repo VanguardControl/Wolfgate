@@ -82,6 +82,7 @@ public sealed partial class DroppableBorgModuleSystem : EntitySystem
         // WOLFGATE END
 
         var container = _container.GetContainer(ent, ent.Comp.ContainerId);
+        WgTopUp(ent, container); // WOLFGATE(Cyborgs): with fewer items than hands, the loop below threw on every select
         var items = container.ContainedEntities;
         for (int i = 0; i < ent.Comp.Items.Count; i++)
         {
