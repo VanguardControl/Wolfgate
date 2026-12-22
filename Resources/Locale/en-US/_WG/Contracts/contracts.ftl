@@ -206,7 +206,8 @@ wg-contract-error-no-site = Couldn't reserve a site. Your deposit has been refun
 
 wg-contract-message-wrap = [color=#9fd3e0][bold]Contracts:[/bold] {$message}[/color]
 wg-contract-accepted = You signed the contract "{$title}". You have {$deadline} minutes. Track it in the Contracts app on your PDA.
-wg-contract-accepted-cargo = The cargo is waiting for you at {$station}.
+wg-contract-cargo-spot = The cargo is waiting at {$station}. Its coordinates are {$x}, {$y}.
+wg-contract-cargo-spot-bearing = The cargo is waiting at {$station}, {$bearing}. Its coordinates are {$x}, {$y}.
 wg-contract-abandoned = You abandoned "{$title}". Any deposit is forfeit.
 wg-contract-completed = "{$title}" is done. {$pay} {$pay ->
         [one] thaler has
