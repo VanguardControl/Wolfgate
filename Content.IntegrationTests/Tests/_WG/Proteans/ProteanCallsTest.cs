@@ -196,7 +196,19 @@ public sealed class ProteanCallsTest
                 Assert.That(Cost("WeaponLaserCarbine", "RedMediumLaser"), Is.EqualTo(0.88f).Within(0.02f), "a beam counts like a bullet");
                 Assert.That(Cost("WeaponRifleNtsfLtr", "Bullet556x45mmRubber"), Is.EqualTo(0.25f).Within(0.01f), "rubber still costs the least a heavy gun can");
                 Assert.That(Cost("WeaponLauncherChinaLake", "Bullet40mmGrenadeFlash"), Is.EqualTo(3f).Within(0.01f), "a grenade costs a flat 3");
-                Assert.That(entities.EntityQuery<WGProteanSlurryComponent>().Any(), "the recoil should splatter slurry");
+                var splatter = entities.AllEntities<WGProteanSlurryComponent>().ToList();
+                var transform = entities.System<SharedTransformSystem>();
+                Assert.That(splatter, Is.Not.Empty, "the recoil should splatter slurry");
+                foreach (var spill in splatter)
+                {
+                    var away = (transform.GetWorldPosition(spill.Owner) - transform.GetWorldPosition(mob)).Length();
+                    Assert.That(away, Is.InRange(0.9f, 3.5f), "it should land a few steps away, not underfoot");
+                }
+
+                var spilled = splatter.Sum(s => s.Comp.Mass);
+                nanomass.SetMass(mob, 100f);
+                Fire("WeaponRifleBurner", "Cartridge127x99mm");
+                Assert.That(entities.EntityQuery<WGProteanSlurryComponent>().Sum(c => c.Mass) - spilled, Is.EqualTo(2.6f).Within(0.02f), "all of it should land somewhere");
             });
 
             nanomass.SetMass(mob, 1f);
@@ -206,7 +218,7 @@ public sealed class ProteanCallsTest
         await pair.CleanReturnAsync();
     }
 
-    /// <summary>Food goes in for a trace of mass; fed by someone else, it banks no healing.</summary>
+    /// <summary>Food goes in for a trace of mass; fed by someone else, it speeds up no healing.</summary>
     [Test]
     public async Task FoodTest()
     {
@@ -222,7 +234,7 @@ public sealed class ProteanCallsTest
             var apple = entities.SpawnAttachedTo("FoodApple", map.GridCoords);
             Assert.That(nanomass.TryAbsorb(ent, apple, host), "the Protean should eat the apple");
             Assert.That(nanomass.GetMass(mob), Is.EqualTo(50.5f).Within(0.01f), "food gives half a point of mass");
-            Assert.That(ent.Item2.Digesting, Is.Zero, "food shouldn't bank feeding's healing");
+            Assert.That(ent.Item2.FedUntil, Is.EqualTo(TimeSpan.Zero), "food shouldn't speed up healing");
         });
 
         await pair.CleanReturnAsync();

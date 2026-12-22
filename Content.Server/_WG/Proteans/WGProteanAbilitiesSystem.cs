@@ -508,7 +508,7 @@ public sealed partial class WGProteanAbilitiesSystem : EntitySystem
 
     /// <summary>
     /// A Protean can fire a light gun as anyone can. A heavy one, wielded in both hands or Large and up, kicks pieces of
-    /// it loose as slurry, more the harder the shot hits, and one too thin to spare them can't fire it.
+    /// it loose as slurry a few steps away, more the harder the shot hits, and one too thin to spare them can't fire it.
     /// </summary>
     private void OnGunShot(Entity<WGProteanAbilitiesComponent> ent, ref SelfBeforeGunShotEvent args)
     {
@@ -541,7 +541,7 @@ public sealed partial class WGProteanAbilitiesSystem : EntitySystem
 
         _nanomass.SpendMass(ent.Owner, cost);
         if (TryComp(ent, out WGNanomassComponent? nanomass))
-            _nanomass.SpillSlurry(_transform.GetMoverCoordinates(ent), nanomass.SlurryPrototype, cost);
+            _nanomass.Splatter((ent.Owner, nanomass), cost);
     }
 
     /// <summary>The mass one round kicks loose: by its damage, every pellet counted, or a flat amount for a warhead.</summary>
