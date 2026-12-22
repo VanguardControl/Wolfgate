@@ -211,6 +211,9 @@ lists everything the parts silos hold and the chemicals in the chemical silos; n
 repair quote, the salvage preview and each refit's cost) list one row per material, red where the cranes hold too
 little.
 
+Bolting down a mobile crane or console links it to the only unlinked partner on the same ship
+(`WGDrydockAutoLinkSystem`). With no such partner, or more than one, it waits for a multitool, which always works.
+
 ### Hull breaking
 
 A mobile console also breaks up the ship in its berth for materials (`WGDrydockSystem.Break.cs`), behind a confirm on
