@@ -152,6 +152,7 @@ client partial of `WolfmedSyntheticHudOverlaySystem`. Sticks are in `Resources/P
 
 ### Server
 
+- [`Content.Server/_WG/WolfChem/Heating/WGFlameHeaterSystem.cs`](Heating/WGFlameHeaterSystem.cs)
 - [`Content.Server/_WG/WolfChem/Narcotics/BotanySystem.Narcotics.cs`](Narcotics/BotanySystem.Narcotics.cs)
 - [`Content.Server/_WG/WolfChem/Narcotics/CargoSystem.Narcotics.cs`](Narcotics/CargoSystem.Narcotics.cs)
 - [`Content.Server/_WG/WolfChem/Narcotics/HealthAnalyzerSystem.Narcotics.cs`](Narcotics/HealthAnalyzerSystem.Narcotics.cs)
@@ -198,6 +199,7 @@ client partial of `WolfmedSyntheticHudOverlaySystem`. Sticks are in `Resources/P
 
 ### Shared
 
+- [`Content.Shared/_WG/WolfChem/Heating/WGFlameHeaterComponent.cs`](../../../Content.Shared/_WG/WolfChem/Heating/WGFlameHeaterComponent.cs)
 - [`Content.Shared/_WG/WolfChem/Narcotics/Delivery/WGBaggieSystem.cs`](../../../Content.Shared/_WG/WolfChem/Narcotics/Delivery/WGBaggieSystem.cs)
 - [`Content.Shared/_WG/WolfChem/Narcotics/Delivery/WGDeliveryComponents.cs`](../../../Content.Shared/_WG/WolfChem/Narcotics/Delivery/WGDeliveryComponents.cs)
 - [`Content.Shared/_WG/WolfChem/Narcotics/SharedWGIntoxicationSystem.cs`](../../../Content.Shared/_WG/WolfChem/Narcotics/SharedWGIntoxicationSystem.cs)
@@ -235,6 +237,7 @@ client partial of `WolfmedSyntheticHudOverlaySystem`. Sticks are in `Resources/P
 
 ### Integration tests
 
+- [`Content.IntegrationTests/Tests/_WG/WolfChem/Heating/FlameHeaterTest.cs`](../../../Content.IntegrationTests/Tests/_WG/WolfChem/Heating/FlameHeaterTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/WolfChem/Narcotics/AlcoholTest.cs`](../../../Content.IntegrationTests/Tests/_WG/WolfChem/Narcotics/AlcoholTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/WolfChem/Narcotics/AnalyzerConditionsTest.cs`](../../../Content.IntegrationTests/Tests/_WG/WolfChem/Narcotics/AnalyzerConditionsTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/WolfChem/Narcotics/DeliveryTest.cs`](../../../Content.IntegrationTests/Tests/_WG/WolfChem/Narcotics/DeliveryTest.cs)
@@ -296,6 +299,7 @@ client partial of `WolfmedSyntheticHudOverlaySystem`. Sticks are in `Resources/P
 
 ### Localization
 
+- [`Resources/Locale/en-US/_WG/WolfChem/Heating/heating.ftl`](../../../Resources/Locale/en-US/_WG/WolfChem/Heating/heating.ftl)
 - [`Resources/Locale/en-US/_WG/WolfChem/Narcotics/analyzer.ftl`](../../../Resources/Locale/en-US/_WG/WolfChem/Narcotics/analyzer.ftl)
 - [`Resources/Locale/en-US/_WG/WolfChem/Narcotics/cues.ftl`](../../../Resources/Locale/en-US/_WG/WolfChem/Narcotics/cues.ftl)
 - [`Resources/Locale/en-US/_WG/WolfChem/Narcotics/dealer.ftl`](../../../Resources/Locale/en-US/_WG/WolfChem/Narcotics/dealer.ftl)
@@ -335,7 +339,7 @@ client partial of `WolfmedSyntheticHudOverlaySystem`. Sticks are in `Resources/P
 
 ## Non-modular edits
 
-- [`Content.Client/Chemistry/UI/ChemMasterWindow.xaml.cs`](../../../Content.Client/Chemistry/UI/ChemMasterWindow.xaml.cs)
+- [`Content.Client/Chemistry/UI/ChemMasterWindow.xaml.cs`](../../../Content.Client/Chemistry/UI/ChemMasterWindow.xaml.cs): the chemical dispenser's amounts
 - [`Content.Client/UserInterface/Systems/Chat/ChatUIController.cs`](../../../Content.Client/UserInterface/Systems/Chat/ChatUIController.cs): chat seen through the local player's high, before tags split the message text
 - [`Content.IntegrationTests/Pair/TestPair.cs`](../../../Content.IntegrationTests/Pair/TestPair.cs): records radio sends for the narcotic heat test
 - [`Content.Server/_NF/Contraband/Systems/ContrabandTurnInSystem.cs`](../../_NF/Contraband/Systems/ContrabandTurnInSystem.cs)
@@ -384,6 +388,7 @@ client partial of `WolfmedSyntheticHudOverlaySystem`. Sticks are in `Resources/P
   - read before the reactants go
   - the product takes the reaction's grade
 - [`Content.Shared/Chemistry/SharedChemMaster.cs`](../../../Content.Shared/Chemistry/SharedChemMaster.cs)
+  - the chemical dispenser's amounts
   - grades of Reagents
   - grades of BufferReagents
 - [`Content.Shared/MedicalScanner/HealthAnalyzerScannedUserMessage.cs`](../../../Content.Shared/MedicalScanner/HealthAnalyzerScannedUserMessage.cs): drug levels, held effects and dependence
@@ -431,6 +436,8 @@ client partial of `WolfmedSyntheticHudOverlaySystem`. Sticks are in `Resources/P
 - [`Resources/Prototypes/Entities/Objects/Specific/Hydroponics/leaves.yml`](../../../Resources/Prototypes/Entities/Objects/Specific/Hydroponics/leaves.yml)
   - fits a baggie
   - fits a baggie and a bong bowl
+- [`Resources/Prototypes/Entities/Objects/Tools/lighters.yml`](../../../Resources/Prototypes/Entities/Objects/Tools/lighters.yml): heats an open beaker while lit, half as fast as a welder
+- [`Resources/Prototypes/Entities/Objects/Tools/welders.yml`](../../../Resources/Prototypes/Entities/Objects/Tools/welders.yml): heats an open beaker while lit
 - [`Resources/Prototypes/Entities/Structures/Machines/chemistry.yml`](../../../Resources/Prototypes/Entities/Structures/Machines/chemistry.yml)
   - cold enough for crystal shards and opium resin
   - better capacitors heat and cool faster, as a hot plate's do

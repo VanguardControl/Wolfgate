@@ -216,10 +216,12 @@ these names; the blood reagents keep their own.
   - one pack pours into an open container as universal globin
 - [`Resources/Prototypes/Guidebook/medical.yml`](../../../Resources/Prototypes/Guidebook/medical.yml): each blood, what restores it and how it regenerates
 - [`Resources/Prototypes/Reagents/botany.yml`](../../../Resources/Prototypes/Reagents/botany.yml)
+  - refills a corpse before the shock, as a pack does
   - restores the blood chemistries that name it; Food, which a diona's stomach takes up
   - ammonia doesn't burn the bodies it restores
   - ammonia restores Ammonoglobin at half rate, the slower alternative to Amoxla
 - [`Resources/Prototypes/Reagents/elements.yml`](../../../Resources/Prototypes/Reagents/elements.yml)
+  - refills a corpse before the shock, as a pack does
   - carbon restores the blood chemistries that name it
   - copper is harmless to the bodies it restores, not to arachnid organs
   - copper restores the blood chemistries that name it, not arachnid organs
@@ -233,9 +235,11 @@ these names; the blood reagents keep their own.
   - sulfur restores the blood chemistries that name it; in Poison so it isn't cleared faster
   - sodium restores the blood chemistries that name it
 - [`Resources/Prototypes/Reagents/gases.yml`](../../../Resources/Prototypes/Reagents/gases.yml)
+  - refills a corpse before the shock, as a pack does
   - oxygen in the bloodstream restores the blood chemistries that name it; lungs only take Gas
   - liquid nitrogen doesn't chill the bodies it restores
   - nitrogen restores the blood chemistries that name it; in Poison so it isn't cleared faster
+- [`Resources/Prototypes/Reagents/medicine.yml`](../../../Resources/Prototypes/Reagents/medicine.yml): refills a corpse before the shock, as a pack does
 - [`Resources/Prototypes/Stacks/medical_stacks.yml`](../../../Resources/Prototypes/Stacks/medical_stacks.yml): the universal globin pack, its name and its magenta icon
 
 <!-- WOLFGATE-GENERATED END -->
