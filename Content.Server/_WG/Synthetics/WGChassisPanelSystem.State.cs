@@ -3,6 +3,7 @@ using System.Linq;
 using Content.Server._HL.Silicons.Synths.Battery;
 using Content.Server.PowerCell;
 using Content.Shared._EinsteinEngines.Silicon.Components;
+using Content.Shared._HL.Silicons.Synths.Battery;
 using Content.Shared._Onyx.Wounds;
 using Content.Shared._Shitmed.Targeting;
 using Content.Shared._WG.Synthetics;

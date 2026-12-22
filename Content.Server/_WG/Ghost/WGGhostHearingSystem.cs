@@ -20,11 +20,23 @@ public sealed partial class WGGhostHearingSystem : EntitySystem
 
     private void OnAttached(Entity<GhostHearingComponent> ent, ref PlayerAttachedEvent args)
     {
-        if (!TryComp<GhostComponent>(ent, out var ghost)
-            || _netCfg.GetClientCVar(args.Player.Channel, WGGhostHearingCVars.HearAll))
+        if (!TryComp<GhostComponent>(ent, out var ghost) || HearsAll(args.Player))
             return;
 
         _actions.SetToggled(ghost.ToggleGhostHearingActionEntity, true);
         RemCompDeferred<GhostHearingComponent>(ent);
+    }
+
+    /// <summary>A client's setting. A client can send a value of the wrong type for it, which counts as the default.</summary>
+    private bool HearsAll(ICommonSession player)
+    {
+        try
+        {
+            return _netCfg.GetClientCVar(player.Channel, WGGhostHearingCVars.HearAll);
+        }
+        catch (InvalidCastException)
+        {
+            return WGGhostHearingCVars.HearAll.DefaultValue;
+        }
     }
 }
