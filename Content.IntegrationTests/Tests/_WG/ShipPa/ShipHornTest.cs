@@ -49,7 +49,8 @@ public sealed class ShipHornTest
             var query = em.AllEntityQueryEnumerator<AudioComponent>();
             while (query.MoveNext(out var audio))
             {
-                if (audio.FileName.EndsWith("airhorn.ogg"))
+                var file = audio.FileName;
+                if (file.EndsWith("airhorn.ogg"))
                     counts.Add(audio.IncludedEntities?.Count ?? -1);
             }
 
