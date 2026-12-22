@@ -115,7 +115,7 @@ public sealed class ArmorPiercingRoundsTest
         await pair.CleanReturnAsync();
     }
 
-    /// <summary>With no armor-piercing rounds left, the light calibers still scratch a Juggernaut, for less than any 7.62.</summary>
+    /// <summary>With no armor-piercing rounds left, the light calibers still scratch a Juggernaut, for well under any 7.62.</summary>
     [Test]
     public async Task LightRoundsHurtAJuggernautLessThanHeavyOnes()
     {
@@ -129,15 +129,17 @@ public sealed class ArmorPiercingRoundsTest
         await server.WaitAssertion(() =>
         {
             // A fresh wearer for each round, so no hit adds to another's wounds.
-            float Hit(string round)
+            float Hit(string round, float gunModifier = 1f)
             {
                 var wearer = entMan.SpawnAttachedTo("MobHuman", map.GridCoords);
                 var suit = entMan.SpawnAttachedTo("ClothingOuterHardsuitJuggernaut", map.GridCoords);
                 Assert.That(inventory.TryEquip(wearer, suit, "outerClothing", silent: true, force: true), Is.True);
 
                 var shot = entMan.SpawnAttachedTo(round, map.GridCoords);
+                var projectile = entMan.GetComponent<ProjectileComponent>(shot);
+                projectile.Damage *= gunModifier;
                 var dealt = projectiles.ProjectileCollide(
-                    (shot, entMan.GetComponent<ProjectileComponent>(shot), entMan.GetComponent<PhysicsComponent>(shot)), wearer);
+                    (shot, projectile, entMan.GetComponent<PhysicsComponent>(shot)), wearer);
                 entMan.DeleteEntity(wearer);
                 return dealt?.GetTotal().Float() ?? 0f;
             }
@@ -146,7 +148,11 @@ public sealed class ArmorPiercingRoundsTest
             Assert.Multiple(() =>
             {
                 foreach (var round in new[] { "Bullet9x19mmFMJ", "Bullet45_ACPFMJ", "Bullet556x45mmFMJ", "Bullet68x52mmCaseless" })
-                    Assert.That(Hit(round), Is.GreaterThan(0f).And.LessThan(heavy), round);
+                    Assert.That(Hit(round), Is.GreaterThan(0f).And.LessThan(heavy * 0.6f), round);
+
+                // Three times the damage is too heavy to bounce, so it isn't halved: six times the grazing hit.
+                Assert.That(Hit("Bullet556x45mmFMJ", 3f), Is.EqualTo(6f * Hit("Bullet556x45mmFMJ")).Within(0.2f),
+                    "A gun that adds damage lost some of it to the plate.");
             });
         });
 

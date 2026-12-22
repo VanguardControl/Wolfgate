@@ -12,7 +12,8 @@ that ignore resistances, always get through. At 24, 9mm, .45, 5.56 and 6.8×52 F
 
 A suit can name light rounds that graze through instead of bouncing (`Grazing`), at `GrazingDamage` of their damage (half
 by default) before its armour. The Juggernaut names ordinary 9×19, .45, 5.56 and 6.8×52, which do 2.6 to 2.8 to its
-wearer, against 5.7 for 7.62×39 and 8.5 for 7.62×51. It's on the suit because the 0.3 armour penetration they would
+wearer, against 5.7 for 7.62×39 and 8.5 for 7.62×51. A gun that adds damage and lifts one of them over the threshold
+(Izumo, Damocles, Osaka, Vympel, PKMS, Grizzly) gets the full hit through. It's on the suit because the 0.3 armour penetration they would
 need to stop bouncing also adds 15 to 41% against a heavy bulletproof vest. The suits that inherit from the Juggernaut
 (ERT chaplain, SA-126) share the list; the VK-1 and the wizard hardsuit still turn all four.
 

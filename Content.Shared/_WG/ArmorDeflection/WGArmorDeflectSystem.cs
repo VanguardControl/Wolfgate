@@ -71,10 +71,14 @@ public sealed partial class WGArmorDeflectSystem : EntitySystem
             args.PushMarkup(Loc.GetString("wg-armor-deflect-examine-grazing"));
     }
 
-    /// <summary>Weakens a round that grazes through the plate. The suit's armour then applies as usual.</summary>
+    /// <summary>
+    /// Weakens a round that would have bounced but grazes through; the suit's armour then applies as usual. A gun that adds
+    /// damage can make the same round too heavy to bounce, and that one keeps all of it.
+    /// </summary>
     private void OnDamageModify(Entity<WGArmorDeflectComponent> ent, ref InventoryRelayedEvent<DamageModifyEvent> args)
     {
-        if (args.Args.Tool is { } round && HasComp<ProjectileComponent>(round) && Grazes(ent.Comp, Prototype(round)?.ID))
+        if (args.Args.Tool is { } round && TryComp<ProjectileComponent>(round, out var projectile) &&
+            Grazes(ent.Comp, Prototype(round)?.ID) && IsLightRound(ent.Comp, projectile))
             args.Args.Damage *= ent.Comp.GrazingDamage;
     }
 
