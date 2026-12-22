@@ -544,6 +544,7 @@ public sealed partial class ChatUIController : UIController
         CanSendChannels |= ChatSelectChannel.OOC;
         CanSendChannels |= ChatSelectChannel.LOOC;
         FilterableChannels |= ChatChannel.OOC;
+        FilterableChannels |= ChatChannel.DiscordOOC; // WOLFGATE(ChatTabs)
         FilterableChannels |= ChatChannel.LOOC;
         FilterableChannels |= ChatChannel.SubtleOOC; // WOLFGATE(Subtle)
 
