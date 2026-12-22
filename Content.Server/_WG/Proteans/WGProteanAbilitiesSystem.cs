@@ -396,7 +396,7 @@ public sealed partial class WGProteanAbilitiesSystem : EntitySystem
         {
             var offset = shot.Count > 1 ? shot.Spread * ((float) i / (shot.Count - 1) - 0.5f) : 0f;
             var aimed = Angle.FromDegrees(offset).RotateVec(direction);
-            var bolt = Spawn(shot.Projectile, coords);
+            var bolt = SpawnAttachedTo(shot.Projectile, coords);
             _gun.ShootProjectile(bolt, aimed, velocity, harness, host, shot.Speed);
         }
 
