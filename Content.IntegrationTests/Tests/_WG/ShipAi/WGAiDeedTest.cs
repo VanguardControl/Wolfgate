@@ -13,6 +13,8 @@ using Content.Shared._Mono.ShipRepair.Components;
 using Content.Shared._WG.ShipAccess;
 using Content.Shared._WG.ShipAi;
 using Content.Shared.Access.Systems;
+using Content.Shared.Damage;
+using Content.Shared.FixedPoint;
 using Content.Shared.Hands.EntitySystems;
 using Content.Shared.Silicons.StationAi;
 using Content.Shared.StationRecords;
@@ -27,9 +29,14 @@ namespace Content.IntegrationTests.Tests._WG.ShipAi;
 [TestOf(typeof(WGAiDeedServerSystem))]
 public sealed class WGAiDeedTest
 {
-    /// <summary>A destroyed core leaves the card where it stood, and whoever picks it up owns the ship and opens its doors.</summary>
-    [Test]
-    public async Task DestroyedCoreDropsTheDeed()
+    /// <summary>
+    /// A core that is destroyed, by damage or outright, leaves the card where it stood while its brain goes with it, and
+    /// whoever picks the card up owns the ship and opens its doors.
+    /// </summary>
+    [TestCase("PlayerStationAiVessel", true)]
+    [TestCase("WGShipAiCoreTSFMC", true)]
+    [TestCase("PlayerStationAiVessel", false)]
+    public async Task DestroyedCoreDropsTheDeed(string proto, bool damaged)
     {
         await using var pair = await PoolManager.GetServerClient();
         var server = pair.Server;
@@ -39,7 +46,7 @@ public sealed class WGAiDeedTest
 
         await server.WaitAssertion(() =>
         {
-            (ship, ai, core, card) = MakeAiShip(entMan, map);
+            (ship, ai, core, card) = MakeAiShip(entMan, map, proto);
             door = entMan.SpawnAttachedTo("AirlockShuttle", map.GridCoords);
             entMan.System<WGShipAccessServerSystem>().SetLocked((ship, entMan.GetComponent<WGShipAccessComponent>(ship)), true);
             var hands = entMan.System<SharedHandsSystem>();
@@ -47,13 +54,22 @@ public sealed class WGAiDeedTest
             Assert.That(Owns(entMan, ai, ship), Is.True, "The AI should own its ship through the card in its core.");
             Assert.That(entMan.System<AccessReaderSystem>().IsAllowed(stranger, door), Is.False, "Precondition: the ship is locked.");
 
-            entMan.System<DestructibleSystem>().DestroyEntity(core);
+            if (!damaged)
+            {
+                entMan.System<DestructibleSystem>().DestroyEntity(core);
+                return;
+            }
+
+            // Far past any core's health, which its own test checks.
+            var damage = new DamageSpecifier();
+            damage.DamageDict["Blunt"] = FixedPoint2.New(10000);
+            entMan.System<DamageableSystem>().TryChangeDamage(core, damage, ignoreResistances: true);
         });
         await pair.RunTicksSync(5);
 
         await server.WaitAssertion(() =>
         {
-            Assert.That(entMan.EntityExists(core), Is.False, "Precondition: the core is gone.");
+            Assert.That(entMan.EntityExists(core) || entMan.EntityExists(ai), Is.False, "Precondition: the core is gone, and its brain with it.");
             Assert.That(entMan.EntityExists(card), Is.True, "The card went with the core.");
             Assert.That(entMan.System<SharedContainerSystem>().IsEntityInContainer(card), Is.False);
             Assert.That(entMan.GetComponent<TransformComponent>(card).GridUid, Is.EqualTo(ship), "The card should lie on the ship.");
@@ -170,10 +186,11 @@ public sealed class WGAiDeedTest
     }
 
     /// <summary>Makes the test map's grid a ship whose AI holds its deed on a card in its core.</summary>
-    private static (EntityUid Ship, EntityUid Ai, EntityUid Core, EntityUid Card) MakeAiShip(IEntityManager entMan, TestMapData map)
+    private static (EntityUid Ship, EntityUid Ai, EntityUid Core, EntityUid Card) MakeAiShip(IEntityManager entMan, TestMapData map,
+        string proto = "PlayerStationAiVessel")
     {
         var ship = map.Grid.Owner;
-        var ai = WGAiTestHelpers.SpawnAi(entMan, map.GridCoords);
+        var ai = WGAiTestHelpers.SpawnAi(entMan, map.GridCoords, proto);
         Assert.That(entMan.System<WGAiDeedServerSystem>().TryIssue(ai, out var card), Is.True, "The core got no card.");
         Assert.That(entMan.System<WGAiDeedSystem>().TryGetCore(ai, out var core), Is.True);
         // The test server may have no records service to file the AI with.

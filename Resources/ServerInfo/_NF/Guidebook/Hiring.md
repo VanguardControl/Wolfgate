@@ -22,7 +22,7 @@ With 50 hours of play you can start as the AI of your own ship. Lead a Ship crew
 - You have no laws, unless someone uses a law board on your ship.
 - The deed is on a card inside your core. If the core is destroyed the card drops, and whoever holds it owns the ship.
 - An intellicard takes you out of the core but leaves the card there. You don't own the ship until you're back in it.
-- To sell the ship, dock at a station with a shipyard, make sure nobody else is aboard and use [color=#a4885c]Sell Ship[/color] on the helm. Your core goes with the ship, so your round as its AI ends.
+- To sell the ship, dock at a station with a shipyard, make sure nobody else is aboard and use [color=#a4885c]Sell Ship[/color] on the helm. Your core goes with the ship, so your round as its AI ends. Only the player who bought the ship can sell it this way.
 - If you ghost, your core stays empty for the rest of the round.
 
 ## Being the Captain

@@ -42,7 +42,7 @@ public sealed partial class WGAiDeedServerSystem : EntitySystem
     }
 
     /// <summary>
-    /// A core destroyed, melted or deleted in any other way leaves the card where it stood. A core that goes with its ship
+    /// A core that is destroyed or deleted leaves the card where it stood. A core that goes with its ship
     /// takes the card along: there is nothing left for it to own.
     /// </summary>
     private void OnCoreTerminating(Entity<WGAiDeedCoreComponent> ent, ref EntityTerminatingEvent args)

@@ -11,11 +11,14 @@ using Content.Shared._NF.Bank;
 using Content.Shared._NF.Shipyard.Components;
 using Content.Shared._WG.ShipAi;
 using Content.Shared.Containers;
+using Content.Shared.GameTicking;
 using Content.Shared.Mind;
 using Content.Shared.Silicons.StationAi;
 using Content.Shared.Verbs;
 using Robust.Shared.Containers;
+using Robust.Shared.Network;
 using Robust.Shared.Player;
+using Robust.Shared.Timing;
 
 namespace Content.Server._WG.ShipAi;
 
@@ -23,19 +26,27 @@ namespace Content.Server._WG.ShipAi;
 public sealed record WGAiSaleOffer(EntityUid Ship, EntityUid Card, EntityUid Console, string ShipName, string StationName, int Price);
 
 /// <summary>
-/// Lets an AI that owns its ship sell it from the helm, docked at a station with a shipyard. The sale is the shipyard's
-/// own, with its price, tax and rules. The core goes with the ship, so the sale ends the AI's round.
+/// Lets the AI of the player who bought a ship sell it from the helm, docked at a station with a shipyard. The sale is the
+/// shipyard's own, with its price, tax and rules. The core goes with the ship, so the sale ends the AI's round.
 /// </summary>
 public sealed partial class WGAiSellUpSystem : EntitySystem
 {
     [Dependency] private EuiManager _eui = default!;
     [Dependency] private GhostSystem _ghost = default!;
     [Dependency] private IChatManager _chat = default!;
+    [Dependency] private IGameTiming _timing = default!;
     [Dependency] private SharedContainerSystem _container = default!;
     [Dependency] private SharedMindSystem _mind = default!;
     [Dependency] private SharedStationAiSystem _stationAi = default!;
     [Dependency] private ShipyardSystem _shipyard = default!;
     [Dependency] private WGAiDeedSystem _deeds = default!;
+
+    /// <summary>How long a player waits between two quotes, and between two attempts to sell. Each appraises the whole ship.</summary>
+    private static readonly TimeSpan AnswerInterval = TimeSpan.FromSeconds(2);
+
+    /// <summary>The last answer each player got, which their window shows until they may ask again.</summary>
+    private readonly Dictionary<NetUserId, (EntityUid Ai, TimeSpan Next, WGAiSellUpEuiState State)> _answers = new();
+    private readonly Dictionary<NetUserId, TimeSpan> _nextAttempt = new();
 
     public override void Initialize()
     {
@@ -43,6 +54,47 @@ public sealed partial class WGAiSellUpSystem : EntitySystem
         SubscribeLocalEvent<ShuttleConsoleComponent, GetVerbsEvent<AlternativeVerb>>(OnGetVerbs);
         // Before the used lot copies the ship.
         SubscribeLocalEvent<ShipSoldEvent>(OnShipSold, before: [typeof(UsedShipMarketSystem)]);
+        SubscribeLocalEvent<RoundRestartCleanupEvent>(OnRoundRestart);
+    }
+
+    private void OnRoundRestart(RoundRestartCleanupEvent args)
+    {
+        _answers.Clear();
+        _nextAttempt.Clear();
+    }
+
+    /// <summary>What a player's window shows: a new quote, or the last answer if that was a moment ago.</summary>
+    public WGAiSellUpEuiState GetAnswer(ICommonSession player, EntityUid ai, EntityUid helm)
+    {
+        if (_answers.TryGetValue(player.UserId, out var last) && last.Ai == ai && _timing.CurTime < last.Next)
+            return last.State;
+
+        TryGetOffer(ai, helm, out var offer, out var refusal);
+        return Remember(player, ai, offer, refusal);
+    }
+
+    /// <summary>A player's attempt to sell from their window. Null when it came too soon after the last and was ignored.</summary>
+    public bool? Attempt(ICommonSession player, EntityUid ai, EntityUid helm)
+    {
+        if (_nextAttempt.TryGetValue(player.UserId, out var next) && _timing.CurTime < next)
+            return null;
+
+        _nextAttempt[player.UserId] = _timing.CurTime + AnswerInterval;
+        if (TrySell(ai, helm, out var offer, out var refusal))
+        {
+            _answers.Remove(player.UserId);
+            return true;
+        }
+
+        Remember(player, ai, offer, refusal);
+        return false;
+    }
+
+    private WGAiSellUpEuiState Remember(ICommonSession player, EntityUid ai, WGAiSaleOffer? offer, string? refusal)
+    {
+        var state = new WGAiSellUpEuiState(offer?.ShipName ?? ShipName(ai), offer?.StationName ?? string.Empty, offer?.Price ?? 0, offer != null, refusal);
+        _answers[player.UserId] = (ai, _timing.CurTime + AnswerInterval, state);
+        return state;
     }
 
     private void OnGetVerbs(Entity<ShuttleConsoleComponent> ent, ref GetVerbsEvent<AlternativeVerb> args)
@@ -56,6 +108,12 @@ public sealed partial class WGAiSellUpSystem : EntitySystem
             Text = Loc.GetString("wg-ship-ai-sell-verb"),
             Act = () => _eui.OpenEui(new WGAiSellUpEui(ai, ent, this), actor.PlayerSession),
         });
+    }
+
+    /// <summary>Whether an AI is played by whoever bought the ship. Any other AI put into the core flies it, but can't cash it in.</summary>
+    private bool IsBuyer(EntityUid ai, EntityUid ship)
+    {
+        return TryComp<ActorComponent>(ai, out var actor) && CompOrNull<ShipOwnershipComponent>(ship)?.OwnerUserId == actor.PlayerSession.UserId;
     }
 
     /// <summary>The ship an AI owns, when it sits in that ship's core, bolted down, and this is the ship's helm.</summary>
@@ -88,6 +146,12 @@ public sealed partial class WGAiSellUpSystem : EntitySystem
             return false;
         }
 
+        if (!IsBuyer(ai, ship))
+        {
+            refusal = Loc.GetString("wg-ship-ai-sell-not-buyer");
+            return false;
+        }
+
         if (!_shipyard.TryGetAiSaleConsole(ai, card, ship, out var console, out var station, out var price))
         {
             refusal = Loc.GetString("wg-ship-ai-sell-no-shipyard");
@@ -99,8 +163,11 @@ public sealed partial class WGAiSellUpSystem : EntitySystem
     }
 
     /// <summary>Sells the ship, pays the AI and ends its round. A refusal leaves everything as it was.</summary>
-    public bool TrySell(EntityUid ai, EntityUid helm, out string? refusal)
+    public bool TrySell(EntityUid ai, EntityUid helm, out string? refusal) => TrySell(ai, helm, out _, out refusal);
+
+    private bool TrySell(EntityUid ai, EntityUid helm, out WGAiSaleOffer? offer, out string? refusal)
     {
+        offer = null;
         // The money goes to the player in the core, so there has to be one.
         if (!TryComp<ActorComponent>(ai, out var actor))
         {
@@ -108,7 +175,7 @@ public sealed partial class WGAiSellUpSystem : EntitySystem
             return false;
         }
 
-        if (!TryGetOffer(ai, helm, out var offer, out refusal))
+        if (!TryGetOffer(ai, helm, out offer, out refusal))
             return false;
 
         var session = actor.PlayerSession;
@@ -138,25 +205,34 @@ public sealed partial class WGAiSellUpSystem : EntitySystem
 
     /// <summary>
     /// A sold ship gets back the brain its core is made with, so the next owner's core can be played: a job AI's stays
-    /// empty for good. The AI that sold it waits at the shipyard until it has been paid.
+    /// empty for good. So does a core with no brain, such as after a shift-end sale, which moves everyone off the ship
+    /// first. The AI that sold it waits at the shipyard until it has been paid.
     /// </summary>
     private void OnShipSold(ref ShipSoldEvent args)
     {
-        var used = new List<(EntityUid Core, EntityUid Brain)>();
+        var used = new List<(EntityUid Core, EntityUid? Brain)>();
         var cores = EntityQueryEnumerator<StationAiCoreComponent, TransformComponent>();
         while (cores.MoveNext(out var core, out var comp, out var xform))
         {
-            if (xform.GridUid == args.Shuttle && _stationAi.TryGetHeld((core, comp), out var brain) && HasComp<WGShipAiBrainComponent>(brain))
+            if (xform.GridUid != args.Shuttle)
+                continue;
+
+            if (!_stationAi.TryGetHeld((core, comp), out var brain))
+                used.Add((core, null));
+            else if (HasComp<WGShipAiBrainComponent>(brain))
                 used.Add((core, brain));
         }
 
-        foreach (var (core, brain) in used)
+        foreach (var (core, held) in used)
         {
-            var seat = _container.GetContainer(core, StationAiCoreComponent.Container);
-            if (HasComp<ActorComponent>(brain))
-                _container.Remove(brain, seat, force: true, destination: Transform(args.Console).Coordinates);
-            else
-                Del(brain);
+            if (held is { } brain)
+            {
+                var seat = _container.GetContainer(core, StationAiCoreComponent.Container);
+                if (HasComp<ActorComponent>(brain))
+                    _container.Remove(brain, seat, force: true, destination: Transform(args.Console).Coordinates);
+                else
+                    Del(brain);
+            }
 
             if (Prototype(core) is { } proto && proto.TryComp<ContainerFillComponent>(out var fill, Factory) &&
                 fill.Containers.TryGetValue(StationAiCoreComponent.Container, out var stock) && stock.FirstOrDefault() is { } waiting)

@@ -17,10 +17,11 @@ public sealed class WGAiSellUpTest
 {
     /// <summary>
     /// Whoever sells it, a ship whose own AI is gone gets back the brain its core is made with, so its next owner's core
-    /// can be played.
+    /// can be played. A shift-end sale has moved the AI off the ship by then, so its core is empty.
     /// </summary>
-    [Test]
-    public async Task SoldShipsCoreCanBePlayedAgain()
+    [TestCase(true)]
+    [TestCase(false)]
+    public async Task SoldShipsCoreCanBePlayedAgain(bool seated)
     {
         await using var pair = await PoolManager.GetServerClient();
         var server = pair.Server;
@@ -32,7 +33,9 @@ public sealed class WGAiSellUpTest
             var stock = WGAiTestHelpers.SpawnAi(entMan, map.GridCoords);
             Assert.That(entMan.System<WGAiDeedSystem>().TryGetCore(stock, out var core), Is.True);
             entMan.DeleteEntity(stock);
-            Assert.That(entMan.TrySpawnInContainer("WGShipAiBrain", core, StationAiCoreComponent.Container, out var left), Is.True);
+            EntityUid? left = null;
+            if (seated)
+                Assert.That(entMan.TrySpawnInContainer("WGShipAiBrain", core, StationAiCoreComponent.Container, out left), Is.True);
 
             var sold = new ShipSoldEvent(map.Grid.Owner, core, map.Grid.Owner, 0);
             entMan.EventBus.RaiseEvent(EventSource.Local, ref sold);

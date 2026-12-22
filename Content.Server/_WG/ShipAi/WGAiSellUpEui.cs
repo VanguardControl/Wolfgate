@@ -10,7 +10,6 @@ public sealed class WGAiSellUpEui : BaseEui
     private readonly EntityUid _ai;
     private readonly EntityUid _helm;
     private readonly WGAiSellUpSystem _system;
-    private string? _refusal;
 
     public WGAiSellUpEui(EntityUid ai, EntityUid helm, WGAiSellUpSystem system)
     {
@@ -27,9 +26,7 @@ public sealed class WGAiSellUpEui : BaseEui
 
     public override EuiStateBase GetNewState()
     {
-        return _system.TryGetOffer(_ai, _helm, out var offer, out var refusal)
-            ? new WGAiSellUpEuiState(offer.ShipName, offer.StationName, offer.Price, true, _refusal)
-            : new WGAiSellUpEuiState(_system.ShipName(_ai), string.Empty, 0, false, refusal);
+        return _system.GetAnswer(Player, _ai, _helm);
     }
 
     public override void HandleMessage(EuiMessageBase msg)
@@ -40,13 +37,10 @@ public sealed class WGAiSellUpEui : BaseEui
             return;
 
         // The window belongs to the player; the ship belongs to the AI they were when they opened it.
-        if (Player.AttachedEntity != _ai || _system.TrySell(_ai, _helm, out _refusal))
-        {
-            if (!IsShutDown)
-                Close();
-            return;
-        }
-
-        StateDirty();
+        var sold = Player.AttachedEntity != _ai ? true : _system.Attempt(Player, _ai, _helm);
+        if (sold == false)
+            StateDirty();
+        else if (sold == true && !IsShutDown)
+            Close();
     }
 }

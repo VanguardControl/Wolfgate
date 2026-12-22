@@ -12,9 +12,11 @@ using Content.Shared._WG.ShipAccess;
 using Content.Shared._WG.ShipAi;
 using Content.Shared.Ghost;
 using Content.Shared.Mind;
+using Content.Shared.Players;
 using Content.Shared.Power.EntitySystems;
 using Content.Shared.Station.Components;
 using Robust.Shared.GameObjects;
+using Robust.Shared.Localization;
 using Robust.Shared.Map;
 using Robust.Shared.Maths;
 
@@ -61,6 +63,13 @@ public sealed partial class WGRoundSetupLobbyTest
                 Assert.That(sales.TrySell(ai, helm, out refusal), Is.False, "A ship was sold with someone aboard.");
                 Assert.That(refusal, Does.Contain(em.GetComponent<MetaDataComponent>(stowaway).EntityName), "The shipyard's own reason should come back.");
 
+                // The window gets one attempt every two seconds, and shows the last answer until then.
+                Assert.That(sales.Attempt(pair.Player!, ai, helm), Is.False);
+                var answer = sales.GetAnswer(pair.Player!, ai, helm);
+                Assert.That(answer.Refusal, Is.EqualTo(refusal));
+                Assert.That(sales.Attempt(pair.Player!, ai, helm), Is.Null, "A second attempt right after the first should be ignored.");
+                Assert.That(sales.GetAnswer(pair.Player!, ai, helm), Is.SameAs(answer), "The window should keep the last answer.");
+
                 Assert.That(AiBalanceOf(pair), Is.EqualTo(before), "A refused sale paid out.");
                 Assert.That(deeds.TryGetStored(core, out var kept) && kept == card, Is.True, "The card should be back in the core.");
                 Assert.That(pair.Player!.AttachedEntity, Is.EqualTo(ai));
@@ -87,6 +96,53 @@ public sealed partial class WGRoundSetupLobbyTest
                 Assert.That(em.EntityExists(ship) || em.EntityExists(core) || em.EntityExists(ai), Is.False, "Something of the sold ship was left behind.");
                 Assert.That(em.Count<WGAiDeedCardComponent>(), Is.Zero);
             });
+        });
+    }
+
+    /// <summary>Another player's AI in the core owns and runs the ship by its card, but only the buyer's AI can sell it.</summary>
+    [Test]
+    public async Task OnlyTheBuyersAiSellsTheShip()
+    {
+        await WithAiCrew(async (pair, _) =>
+        {
+            var server = pair.Server;
+            var em = server.EntMan;
+            var minds = server.System<SharedMindSystem>();
+            var sales = server.System<WGAiSellUpSystem>();
+            var buyer = pair.Player!.Name;
+            EntityUid ai = default, ship = default, helm = default;
+            await server.WaitAssertion(() =>
+            {
+                (ai, _, ship) = AiOf(pair);
+                helm = HelmOf(em, ship);
+            });
+            await DockAtShipyard(pair, ship);
+            await server.WaitAssertion(() =>
+            {
+                Assert.That(sales.TryGetOffer(ai, helm, out _, out var refusal), Is.True, refusal);
+                minds.WipeMind(pair.Player!.ContentData()?.Mind);
+            });
+            await pair.RunTicksSync(5);
+
+            await Reconnect(pair, "WGOtherAi");
+            try
+            {
+                await server.WaitAssertion(() =>
+                {
+                    minds.TransferTo(minds.CreateMind(pair.Player!.UserId).Owner, ai);
+                    Assert.That(pair.Player!.AttachedEntity, Is.EqualTo(ai), "Precondition: the other player is in the core.");
+                    Assert.That(server.System<WGShipAccessSystem>().IsOwner(ai, ship), Is.True, "Whoever sits in the core has its card.");
+                    Assert.That(sales.TrySell(ai, helm, out var refusal), Is.False, "Another player's AI sold the ship.");
+                    Assert.That(refusal, Is.EqualTo(server.ResolveDependency<ILocalizationManager>().GetString("wg-ship-ai-sell-not-buyer")));
+                    Assert.That(em.EntityExists(ship), Is.True);
+                });
+            }
+            finally
+            {
+                await server.WaitPost(() => minds.WipeMind(pair.Player?.ContentData()?.Mind));
+                await pair.RunTicksSync(5);
+                await Reconnect(pair, buyer);
+            }
         });
     }
 

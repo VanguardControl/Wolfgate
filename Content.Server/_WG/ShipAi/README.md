@@ -18,7 +18,7 @@ role does, and a job ban on the station AI bars it too.
   is removed, the crew ends or the leader changes ship; `WGRoundSetupSystem.SyncShipAi` settles all of it. An opening
   whose core is gone is closed. The AI who takes it joins the leader's ship, so it has the Vessel laws and no deed.
 - **Laws**: an AI that owns its ship has none. The laws window says so. A law board used aboard gives it some, as it
-  does any AI.
+  does any AI. The leader of a company's hangar crew can be the AI too, on the same terms.
 - **Deed**: the ship's deed is on an ID card kept in the core (`WGAiDeedCard`, `WGAiDeedSystem`), which counts as the
   AI's own wherever a worn card would: the ship's lock, the access tab, the crew ship page. The AI has no hand to swipe
   it with, so the helm's lock verb works without a swipe. A cyborg the AI drives opens the ship's doors with that card,
@@ -27,14 +27,17 @@ role does, and a job ban on the station AI bars it too.
 - **One card**: it is made once, when the AI buys the ship. Its prototype isn't saved, so a copied or saved ship comes
   without it, and an ID reissue neither voids it nor moves its deed. An intellicard takes the AI and leaves the card: an
   AI on an intellicard doesn't own the ship, and an AI put into the core does.
-- **Losing the core**: a core that is destroyed, melted or deleted while its ship lives leaves the card where it stood.
-  Whoever holds it owns the ship by the rules of any deed card. Nothing takes the card out of a whole core.
+- **Losing the core**: a core that is destroyed ([AiCores](../AiCores/README.md)) or deleted while its ship lives leaves
+  the card where it stood. Whoever holds it owns the ship by the rules of any deed card. Nothing takes the card out of a
+  whole core.
 - **Selling up** (`WGAiSellUpSystem`): from the helm's Sell Ship verb, docked at a station whose shipyard would serve a
-  person with the AI's card and company, and with nobody else aboard. The sale is the console's own, run on a hidden
-  stand-in (`WGShipAiSaleHost`) through `ShipyardSystem.TryHostedSell`, so its price, tax, refusals and radio notice are
+  person with the AI's card and company, and with nobody else aboard. Only the AI of the player who bought the ship can:
+  any other AI put into the core flies it and runs it, but can't sell it. A company's hangar ship can't be sold. The sale
+  is the console's own, run on a hidden stand-in (`WGShipAiSaleHost`) through `ShipyardSystem.TryHostedSell`, so its price, tax, refusals and radio notice are
   the same. A refusal puts the card back in the core. A sale uses the card up, pays once into the character's account and
-  ends the AI's round as cryo would. Whoever sells it, a sold ship gets the brain its core is made with back, so the
-  used lot doesn't resell a core nobody can play. The shift-end panel can't sell an AI's ship.
+  ends the AI's round as cryo would. However it is sold, a ship gets back the brain its core is made with if the core is
+  empty or its AI was a player's own, so the used lot doesn't resell a core nobody can play. A player gets one quote and one
+  attempt every two seconds; the window shows the last answer meanwhile. The shift-end panel can't sell an AI's ship.
 
 Entry points: `WGShipAiRules` (the job and the tag), `WGAiDeedSystem` and `WGAiDeedServerSystem` (the card),
 `WGAiSellUpSystem` (the sale), and the `ShipAi` partials of `WGRoundSetupSystem` and `WGShipScenarioSystem`.

@@ -407,6 +407,10 @@ public sealed partial class WGRoundSetupLobbyTest
         var resources = server.ResolveDependency<IResourceManager>();
         await server.WaitAssertion(() =>
         {
+            // Any kind of core counts, whatever it is called.
+            var cores = server.ProtoMan.EnumeratePrototypes<EntityPrototype>()
+                .Where(proto => proto.TryComp<StationAiCoreComponent>(out _, server.EntMan.ComponentFactory))
+                .Select(proto => "- proto: " + proto.ID).ToHashSet();
             var sold = server.System<WGShipScenarioSystem>().GetVessels().Select(vessel => vessel.Id).ToHashSet();
             Assert.Multiple(() =>
             {
@@ -415,7 +419,7 @@ public sealed partial class WGRoundSetupLobbyTest
                     if (vessel.Abstract || !sold.Contains(vessel.ID) && !WGShipAiRules.HasCore(vessel))
                         continue;
 
-                    Assert.That(MapHasCore(resources, vessel), Is.EqualTo(WGShipAiRules.HasCore(vessel)),
+                    Assert.That(MapHasCore(resources, vessel, cores), Is.EqualTo(WGShipAiRules.HasCore(vessel)),
                         $"{vessel.ID}: the WGAiVessel tag should be there when, and only when, its map has an AI core.");
                 }
             });
@@ -423,12 +427,12 @@ public sealed partial class WGRoundSetupLobbyTest
         await pair.CleanReturnAsync();
     }
 
-    private static bool MapHasCore(IResourceManager resources, VesselPrototype vessel)
+    private static bool MapHasCore(IResourceManager resources, VesselPrototype vessel, HashSet<string> cores)
     {
         using var reader = new StreamReader(resources.ContentFileRead(vessel.ShuttlePath));
         while (reader.ReadLine() is { } line)
         {
-            if (line.StartsWith("- proto: PlayerStationAi"))
+            if (cores.Contains(line.TrimEnd()))
                 return true;
         }
 
