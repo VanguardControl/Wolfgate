@@ -6,6 +6,7 @@
   components:
   - type: InstantAction
     checkCanInteract: false
+    checkConsciousness: false
     itemIconStyle: NoItem
     icon: /Textures/_WG/FontAwesome/Solid/sun.svg.192dpi.png
     iconColor: "#f2c14e"
@@ -19,6 +20,7 @@
   components:
   - type: InstantAction
     checkCanInteract: false
+    checkConsciousness: false
     itemIconStyle: NoItem
     useDelay: 1800
     icon: /Textures/_WG/FontAwesome/Solid/worm.svg.192dpi.png
@@ -33,6 +35,7 @@
   components:
   - type: InstantAction
     checkCanInteract: false
+    checkConsciousness: false
     itemIconStyle: NoItem
     icon: { sprite: Mobs/Species/Reptilian/parts.rsi, state: full }
     iconColor: "#b8d8a0"
@@ -47,6 +50,7 @@
   - type: InstantAction
     useDelay: 0.5
     checkCanInteract: false
+    checkConsciousness: false
     itemIconStyle: NoItem
     icon: Interface/Emotes/tailslap.png
     event: !type:WGTailTalkActionEvent
