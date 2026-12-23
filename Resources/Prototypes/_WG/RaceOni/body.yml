@@ -13,3 +13,4 @@
     modes: [ WGMeleeModeThrow, WGMeleeModeBlunt ]
   - type: WGGuardian
   - type: WGGreatBreath
+  - type: WGOniArms
