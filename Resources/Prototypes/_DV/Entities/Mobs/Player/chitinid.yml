@@ -4,6 +4,7 @@
   parent: BaseMobChitinid  
   id: MobChitinid
   components:
-  # WOLFGATE(RaceChitinid) START: taking radiation from others
+  # WOLFGATE(RaceChitinid) START: taking radiation from others and moulting
   - type: WGTakeGlow
+  - type: WGMoult
   # WOLFGATE END

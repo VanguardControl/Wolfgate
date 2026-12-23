@@ -39,8 +39,9 @@
   - UniversalHealModifier
   - Uncloneable
   - Sanitized
-  # A chassis has no marrow for a Chitinid to risk.
+  # A chassis has no marrow for a Chitinid to risk, and no shell to climb out of.
   - WGTakeGlow
+  - WGMoult
   ensure:
   - type: ItemSlots
     slots:
