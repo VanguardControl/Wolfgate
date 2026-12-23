@@ -55,7 +55,15 @@
         action: WGActionLastThoughts
         water: 100
         reach: 1.5
+      StillPoint:
+        action: WGActionStillPoint
+        waterPerMinute: 20
+        reach: 8
   - type: WGSkrellCircle
   - type: WGSkrellMucus
   - type: WGSkrellHoldMind
   - type: WGSkrellThoughtReader
+  - type: WGSkrellStillPoint
+  # Being near one is worth three calm crewmates against Drift, with nothing to hold or pay.
+  - type: WGDriftSteadier
+    worth: 3

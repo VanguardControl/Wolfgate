@@ -360,6 +360,7 @@ open a breach. A carrier's band and Drift are on its `WGDriftComponent` in VV.
 - [`Content.Server/_WG/Lattice/WGCodaRotSystem.cs`](WGCodaRotSystem.cs)
 - [`Content.Server/_WG/Lattice/WGCodaTabooSystem.cs`](WGCodaTabooSystem.cs)
 - [`Content.Server/_WG/Lattice/WGDeepRisingSystem.cs`](WGDeepRisingSystem.cs)
+- [`Content.Server/_WG/Lattice/WGDriftCalmComponents.cs`](WGDriftCalmComponents.cs)
 - [`Content.Server/_WG/Lattice/WGDriftEffectsSystem.cs`](WGDriftEffectsSystem.cs)
 - [`Content.Server/_WG/Lattice/WGDriftEffectsSystem.Lies.cs`](WGDriftEffectsSystem.Lies.cs)
 - [`Content.Server/_WG/Lattice/WGDriftLoggerSystem.cs`](WGDriftLoggerSystem.cs)

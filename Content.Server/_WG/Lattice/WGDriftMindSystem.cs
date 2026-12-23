@@ -191,7 +191,7 @@ public sealed partial class WGDriftMindSystem : EntitySystem
 
             Sync(uid, drift);
             if (profile != null && CanDrift(uid) && !HasComp<WGLatticeFieldComponent>(xform.MapUid))
-                _effects.Roll(actor.PlayerSession, uid, drift.Mind, profile);
+                _effects.Roll(actor.PlayerSession, uid, drift.Mind * _effects.CalmShare(uid), profile);
         }
     }
 

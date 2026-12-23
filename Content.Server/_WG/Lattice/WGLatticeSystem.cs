@@ -408,14 +408,17 @@ public sealed partial class WGLatticeSystem : EntitySystem
             {
                 var felt = Feel(mob, carrier, drift, aboard, profile);
 
-                // What they carry in their own head counts as much as where they are.
-                var own = Math.Max(felt, CompOrNull<WGDriftComponent>(mob)?.Mind ?? 0f);
+                // What they carry in their own head counts as much as where they are. Someone who calms them quiets both,
+                // but not what the Choir hears in them.
+                var mind = CompOrNull<WGDriftComponent>(mob)?.Mind ?? 0f;
+                var calm = _effects.CalmShare(mob);
+                var own = Math.Max(calm > 0f ? felt / calm : felt, mind);
 
                 // The Choir are at home out here: nothing they see is wrong to them.
                 if (HasComp<WGChoirMemberComponent>(mob))
                     continue;
 
-                _effects.Roll(session, mob, own, profile);
+                _effects.Roll(session, mob, Math.Max(felt, mind * calm), profile);
                 _choir.Consider(session, mob, own);
             }
         }

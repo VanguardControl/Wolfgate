@@ -89,3 +89,11 @@
   You hear up to five lines they said or heard in the last minute before they went down, and you feel what killed them. You never learn who spoke, only whether the voice was low, high or metallic. Nothing from a radio is left, nothing they were too far away to hear, and no words of a language they didn't know.
 
   The pain is yours for 10 seconds, and it leaves [color=#ffa500]15 Drift[/color] in your own head. Without the head or the brain there is nothing to hear. Only you hear it, so what you tell the others is your word.
+
+  ## The Still Point
+
+  In the Coda, being near you steadies people as three calm crewmates would. You don't have to do anything for that.
+
+  Use **The Still Point** to sit down and hold more of it off. Everyone within 8 tiles, you included, feels half the Drift, and the false voices and shapes come less often. It costs [color=#ffa500]20 water a minute[/color]. You can't fight or use tools meanwhile, and it ends when you move.
+
+  What you keep off others gathers in your own head, [color=#ffa500]3 Drift a minute[/color]. Past 50 you can't hold it until your head has cleared, and sleep clears it faster. It does nothing for the ship's own Drift, the rot in its hull, what hunts out there or the Choir's offer.

@@ -9,6 +9,7 @@ public enum WGSkrellPower : byte
     SecondSkin,
     HoldTheMind,
     LastThoughts,
+    StillPoint,
 }
 
 /// <summary>
