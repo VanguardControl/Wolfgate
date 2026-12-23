@@ -286,7 +286,8 @@ public sealed partial class WGDockingTubeSystem : EntitySystem
         _hatches.SetLocked(ent, false);
         var thin = PassagePressure(mount, ent.Comp.Sections.Count) < ThinAir;
         Say(ent, Loc.GetString(thin ? "wg-docking-tube-out-thin" : "wg-docking-tube-out"));
-        if (!IsDocked(ent.Comp))
+        // Undocked while it filled, its port may still be held open by someone.
+        if (!IsDocked(ent.Comp) && ent.Comp.FittedPort is { } port && IsShut(port))
             RemComp<WGDockingTubeActiveComponent>(ent);
     }
 

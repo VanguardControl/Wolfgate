@@ -8,8 +8,10 @@ using Content.Server.Atmos.Components;
 using Content.Server.Atmos.EntitySystems;
 using Content.Server.Power.Components;
 using Content.Server.Shuttles.Components;
+using Content.Server.Shuttles.Systems;
 using Content.Shared._WG.DockingTube;
 using Content.Shared.Atmos;
+using Content.Shared.Doors.Components;
 using Robust.Shared.GameObjects;
 using Robust.Shared.Map;
 using Robust.Shared.Map.Components;
@@ -96,6 +98,18 @@ public sealed partial class WGDockingTubeTest
         for (var i = 0; i < 60 && ship.Tube.Comp.State != WGDockingTubeState.Out; i++)
             await pair.RunSeconds(0.5f);
         Assert.That(ship.Tube.Comp.State, Is.EqualTo(WGDockingTubeState.Out));
+    }
+
+    private static async Task Join(TestPair pair, Ship ship, EntityUid other)
+    {
+        await pair.Server.WaitAssertion(() =>
+        {
+            var docking = pair.Server.System<DockingSystem>();
+            var ours = Dock(pair.Server.EntMan, ship.Tube.Comp.FittedPort!.Value);
+            var theirs = Dock(pair.Server.EntMan, other);
+            Assert.That(docking.CanDock(ours, theirs), Is.True, "The ports don't line up.");
+            docking.Dock(ours, theirs);
+        });
     }
 
     /// <summary>No passage floor or piece anywhere without a tube that owns it.</summary>
@@ -199,6 +213,47 @@ public sealed partial class WGDockingTubeTest
             AssertNoLeftovers(server);
             Assert.That(tubes.TryRetract(second), Is.True);
         });
+        await pair.CleanReturnAsync();
+    }
+
+    /// <summary>Undocked before the passage has filled, with someone standing in the port's doorway.</summary>
+    [Test]
+    public async Task PortHeldOpenWhileFillingShutsLater()
+    {
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings { Dirty = true });
+        var server = pair.Server;
+        var entMan = server.EntMan;
+        var map = await pair.CreateTestMap();
+        var ship = await MakeShip(pair, map.MapId, new Vector2(100, 100), Angle.Zero, air: false);
+        await server.WaitPost(() =>
+        {
+            // A ship with too little air for the passage keeps it filling for its full time.
+            server.System<AtmosphereSystem>().GetTileMixture(ship.Grid.Owner, null, new Vector2i(3, 0), true)!.AdjustMoles(Gas.Nitrogen, 40);
+            server.System<WGDockingTubeSystem>().TryExtend(ship.Tube);
+        });
+        for (var i = 0; i < 300 && ship.Tube.Comp.State != WGDockingTubeState.Filling; i++)
+            await pair.RunTicksSync(1);
+        Assert.That(ship.Tube.Comp.State, Is.EqualTo(WGDockingTubeState.Filling));
+        (EntityUid Grid, EntityUid Dock) deck = default;
+        EntityUid person = default;
+        await server.WaitPost(() => deck = Deck(server, ship.Grid, new Vector2(3f, -5.1f)));
+        await Join(pair, ship, deck.Dock);
+        await pair.RunTicksSync(30);
+        await server.WaitPost(() =>
+        {
+            person = entMan.SpawnAttachedTo("MobHuman", At(ship.Grid, new Vector2i(3, -4)));
+            server.System<DockingSystem>().Undock(Dock(entMan, deck.Dock));
+        });
+        for (var i = 0; i < 60 && ship.Tube.Comp.State != WGDockingTubeState.Out; i++)
+            await pair.RunSeconds(0.5f);
+        await pair.RunSeconds(1);
+        var port = ship.Tube.Comp.FittedPort!.Value;
+        await server.WaitPost(() =>
+        {
+            entMan.DeleteEntity(person);
+        });
+        await pair.RunSeconds(5);
+        await server.WaitAssertion(() => Assert.That(entMan.GetComponent<DoorComponent>(port).State, Is.EqualTo(DoorState.Closed), "The port stays open to space."));
         await pair.CleanReturnAsync();
     }
 }
