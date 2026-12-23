@@ -78,6 +78,7 @@ public sealed partial class WGSharedShellSystem : EntitySystem
         SubscribeLocalEvent<WGSharedShellComponent, EntRemovedFromContainerMessage>(OnGuestRemoved);
         SubscribeLocalEvent<WGSharedShellComponent, GetVerbsEvent<AlternativeVerb>>(OnGetVerbs);
         SubscribeLocalEvent<WGSharedShellComponent, WGPullFromShellDoAfterEvent>(OnPulled);
+        SubscribeLocalEvent<WGShellHostComponent, BeforeDamageChangedEvent>(OnBeforeDamage);
         SubscribeLocalEvent<WGShellHostComponent, DamageChangedEvent>(OnDamaged);
         SubscribeLocalEvent<WGShellHostComponent, GetBlurEvent>(OnGetHostBlur);
         SubscribeLocalEvent<WGShellGuestComponent, GetBlurEvent>(OnGetGuestBlur);
@@ -343,15 +344,29 @@ public sealed partial class WGSharedShellSystem : EntitySystem
         _popup.PopupEntity(Loc.GetString("wg-shared-shell-out-guest"), guest, guest);
     }
 
+    /// <summary>Each hit is counted by itself, apart from the limbs one blast reaches in the same tick.</summary>
+    private void OnBeforeDamage(Entity<WGShellHostComponent> ent, ref BeforeDamageChangedEvent args)
+    {
+        var blast = args.OriginFlag == DamageableSystem.DamageOriginFlag.Explosion;
+        if (blast && ent.Comp.HitIsBlast && ent.Comp.HitTick == _timing.CurTick)
+            return;
+
+        ent.Comp.HitTick = _timing.CurTick;
+        ent.Comp.HitIsBlast = blast;
+        ent.Comp.HitDamage = FixedPoint2.Zero;
+    }
+
     /// <summary>One hit past the limit breaks a shared shell. The hit itself lands whole.</summary>
     private void OnDamaged(Entity<WGShellHostComponent> ent, ref DamageChangedEvent args)
     {
         if (!args.DamageIncreased || args.DamageDelta is not { } delta || !TryComp<WGSharedShellComponent>(ent, out var shell))
             return;
 
+        // Harm that wasn't announced as a hit doesn't add to an old one.
         if (ent.Comp.HitTick != _timing.CurTick)
         {
             ent.Comp.HitTick = _timing.CurTick;
+            ent.Comp.HitIsBlast = false;
             ent.Comp.HitDamage = FixedPoint2.Zero;
         }
 
@@ -416,6 +431,15 @@ public sealed partial class WGSharedShellSystem : EntitySystem
             return;
 
         args.Handled = true;
+        if (!TryComp<WGShellHostComponent>(ent, out var host))
+            return;
+
+        if (IsAwake(host.Guest))
+        {
+            _popup.PopupEntity(Loc.GetString("wg-shared-shell-pull-awake"), ent, args.User);
+            return;
+        }
+
         LetOut(ent);
     }
 

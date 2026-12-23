@@ -14,3 +14,4 @@ wg-shared-shell-in-guest = The nanites close around both of you.
 wg-shared-shell-out-guest = You're out of the shell.
 wg-shared-shell-broken = The nanite shell shatters!
 wg-shared-shell-pull-verb = Pull someone out
+wg-shared-shell-pull-awake = They've come round. They can leave by themselves.

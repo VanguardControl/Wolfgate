@@ -66,9 +66,12 @@ public sealed partial class WGShellHostComponent : Component
     [ViewVariables]
     public EntityUid Guest;
 
-    /// <summary>The damage of this tick's hit so far: a blast arrives limb by limb.</summary>
+    /// <summary>The damage of the last hit. One hit can hurt the body in several steps, and a blast arrives limb by limb.</summary>
     [ViewVariables]
     public FixedPoint2 HitDamage;
+
+    [ViewVariables]
+    public bool HitIsBlast;
 
     [ViewVariables]
     public GameTick HitTick;

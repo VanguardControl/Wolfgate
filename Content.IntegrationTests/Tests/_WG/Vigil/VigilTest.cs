@@ -8,7 +8,9 @@ using Content.Server.Chat.Systems;
 using Content.Shared._EinsteinEngines.Language;
 using Content.Shared._WG.Numob;
 using Content.Shared._WG.RMCCore.Deafness;
+using Content.Shared._WG.RMCCore.Stun;
 using Content.Shared._WG.Vigil;
+using Content.Shared.Atmos;
 using Content.Shared.Eye.Blinding.Components;
 using Content.Shared.Stealth.Components;
 using Robust.Shared.GameObjects;
@@ -113,6 +115,13 @@ public sealed class VigilTest
             entMan.EventBus.RaiseEvent(EventSource.Local, ref quiet);
             Assert.That(entMan.HasComponent<DeafComponent>(avali), Is.False, "a suppressed shot deafened it");
 
+            var atmos = entMan.System<AtmosphereSystem>();
+            atmos.SetMapAtmosphere(map.MapUid, true, new GasMixture(Atmospherics.CellVolume));
+            var unheard = new MobGunHeardEvent(shooter, shooter, false, map.GridCoords);
+            entMan.EventBus.RaiseEvent(EventSource.Local, ref unheard);
+            Assert.That(entMan.HasComponent<DeafComponent>(avali), Is.False, "a shot in a vacuum deafened it");
+            atmos.SetMapAtmosphere(map.MapUid, false, GroundCoverTest.Air(293f));
+
             var loud = new MobGunHeardEvent(shooter, shooter, false, map.GridCoords);
             entMan.EventBus.RaiseEvent(EventSource.Local, ref loud);
             Assert.That(entMan.HasComponent<DeafComponent>(avali), Is.True, "a shot close by did not deafen it");
@@ -126,7 +135,25 @@ public sealed class VigilTest
         });
         await pair.RunSeconds(6);
 
-        await server.WaitAssertion(() => Assert.That(entMan.HasComponent<DeafComponent>(avali), Is.False, "it stayed deaf"));
+        await server.WaitAssertion(() =>
+        {
+            Assert.That(entMan.HasComponent<DeafComponent>(avali), Is.False, "it stayed deaf");
+            Assert.That(vigils.TryStart((avali, entMan.GetComponent<WGVigilComponent>(avali))), Is.True);
+        });
+        await pair.RunSeconds(2.5f);
+
+        // A knockout deafens too, for as long as it lasts.
+        await server.WaitAssertion(() =>
+        {
+            var loud = new MobGunHeardEvent(shooter, shooter, false, map.GridCoords);
+            entMan.EventBus.RaiseEvent(EventSource.Local, ref loud);
+            Assert.That(entMan.HasComponent<DeafComponent>(avali), Is.True);
+            Assert.That(entMan.System<RMCSizeStunSystem>().TryKnockOut(avali, TimeSpan.FromSeconds(10)), Is.True);
+        });
+        await pair.RunSeconds(6);
+
+        await server.WaitAssertion(() =>
+            Assert.That(entMan.HasComponent<DeafComponent>(avali), Is.True, "the end of its own deafness took the knockout's"));
         await pair.CleanReturnAsync();
     }
 }

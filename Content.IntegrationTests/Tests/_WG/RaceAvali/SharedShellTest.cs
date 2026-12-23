@@ -56,8 +56,12 @@ public sealed class SharedShellTest
                 Assert.That(entMan.GetComponent<TemperatureComponent>(guest).CurrentTemperature, Is.InRange(264f, 308f), "a human did not chill");
             });
 
-            damage.TryChangeDamage(avali, new DamageSpecifier(blunt, 10), true);
-            Assert.That(entMan.HasComponent<WGShellGuestComponent>(guest), Is.True, "a light hit broke the shell");
+            for (var i = 0; i < 3; i++)
+            {
+                damage.TryChangeDamage(avali, new DamageSpecifier(blunt, 10), true);
+            }
+
+            Assert.That(entMan.HasComponent<WGShellGuestComponent>(guest), Is.True, "light hits at once broke the shell");
         });
         await pair.RunTicksSync(2);
 

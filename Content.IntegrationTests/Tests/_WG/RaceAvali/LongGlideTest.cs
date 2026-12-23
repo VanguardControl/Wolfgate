@@ -3,14 +3,19 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Numerics;
 using Content.IntegrationTests.Pair;
+using Content.IntegrationTests.Tests._WG.GroundCover;
+using Content.Server.Atmos.EntitySystems;
 using Content.Shared._CE.ZLevels.Core.EntitySystems;
 using Content.Shared._CE.ZLevels.Flight;
+using Content.Shared._CE.ZLevels.Flight.Components;
 using Content.Shared._WG.RaceAvali.LongGlide;
 using Content.Shared.ActionBlocker;
 using Content.Shared.Body.Part;
 using Content.Shared.Body.Systems;
 using Content.Shared.Damage;
+using Content.Shared.Damage.Components;
 using Content.Shared.Damage.Prototypes;
+using Content.Shared.Damage.Systems;
 using Content.Shared.Inventory;
 using Content.Shared.Mobs;
 using Content.Shared.Mobs.Components;
@@ -186,6 +191,36 @@ public sealed class LongGlideTest
             Assert.That(entMan.System<InventorySystem>().TryEquip(avali, suit, "outerClothing", force: true), Is.True);
             entMan.System<WGGlideSystem>().SetReady(glide, true);
             Assert.That(glide.Comp.Ready, Is.False);
+        });
+
+        await pair.CleanReturnAsync();
+    }
+
+    [Test]
+    public async Task AFlightThatCannotBecomeAGlideGoesOn()
+    {
+        await using var pair = await PoolManager.GetServerClient();
+        var entMan = pair.Server.EntMan;
+        var map = await pair.CreateTestMap();
+        EntityUid avali = default;
+
+        await pair.Server.WaitAssertion(() =>
+        {
+            entMan.System<AtmosphereSystem>().SetMapAtmosphere(map.MapUid, false, GroundCoverTest.Air(293f));
+            avali = entMan.SpawnAttachedTo("MobAvali", map.GridCoords);
+            entMan.System<WGGlideSystem>().SetReady((avali, entMan.GetComponent<WGGlideComponent>(avali)), true);
+            Assert.That(entMan.System<CESharedZFlightSystem>().TryActivateFlight(avali), Is.True);
+            entMan.System<StaminaSystem>().TakeStaminaDamage(avali, 95f, visual: false);
+
+            var suit = entMan.SpawnAttachedTo("ClothingOuterHardsuitEngineering", map.GridCoords);
+            Assert.That(entMan.System<InventorySystem>().TryEquip(avali, suit, "outerClothing", force: true), Is.True);
+        });
+        await pair.RunSeconds(1);
+
+        await pair.Server.WaitAssertion(() =>
+        {
+            Assert.That(entMan.GetComponent<StaminaComponent>(avali).StaminaDamage, Is.GreaterThanOrEqualTo(94f), "precondition: not out of breath");
+            Assert.That(entMan.GetComponent<CEZFlyerComponent>(avali).Active, Is.True, "dropped out of the air with no glide to follow");
         });
 
         await pair.CleanReturnAsync();

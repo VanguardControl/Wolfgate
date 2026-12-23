@@ -53,7 +53,7 @@ speed, steered with the movement keys, hands useless. Off, which is the default,
 - They stay folded through a fall from orbit, so `WGOrbitalMobFallSystem` treats an Avali like anyone else. This side works
   that out for itself from the layer above, because the orbital mark is known to the server only.
 - Nobody glides while pulling or being pulled, and a glider can't be grabbed.
-- Hardsuits, modsuit plating, clothing that slows its wearer below 85% and a carried person are too heavy.
+- Hardsuits, modsuit plating, outer clothing that slows its wearer below 85% and a carried person are too heavy.
 - Water or something solid under the landing trips the glider.
 
 ## Ears up

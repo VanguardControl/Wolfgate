@@ -65,7 +65,7 @@
 
   - You lose a level every 6 seconds. You can steer, but you can't stop or climb, and your hands are no use.
   - A hit folds your wings, and you fall from where you are. So does using the action again.
-  - Hardsuits, heavy armor and people in your arms are too heavy. You can't glide while you pull someone or are pulled.
+  - Hardsuits, other heavy outer clothing and people in your arms are too heavy. You can't glide while you pull someone or are pulled.
   - It doesn't work in a fall from orbit.
   - Water, trees and other solid things trip you as you land.
 

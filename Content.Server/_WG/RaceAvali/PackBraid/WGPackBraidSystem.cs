@@ -256,7 +256,7 @@ public sealed partial class WGPackBraidSystem : EntitySystem
 
         void Consider(EntityUid uid)
         {
-            if (TryComp<WGOwnedFeatherComponent>(uid, out var owned) && !found.Any(other => other.Comp.Donor == owned.Donor))
+            if (!IsSpent(uid) && TryComp<WGOwnedFeatherComponent>(uid, out var owned) && !found.Any(other => other.Comp.Donor == owned.Donor))
                 found.Add((uid, owned));
         }
     }
@@ -298,6 +298,9 @@ public sealed partial class WGPackBraidSystem : EntitySystem
     /// <summary>Weaves one more feather in, once its owner has agreed. The owner's own hand is agreement enough.</summary>
     public bool TryOfferFeather(Entity<WGPackBraidComponent> ent, EntityUid user, EntityUid feather)
     {
+        if (IsSpent(ent) || IsSpent(feather))
+            return false;
+
         if (!TryComp<WGOwnedFeatherComponent>(feather, out var owned) || !IsBeside(user, owned.Donor))
         {
             _popup.PopupEntity(Loc.GetString("wg-pack-braid-no-owner"), ent, user);
@@ -329,7 +332,7 @@ public sealed partial class WGPackBraidSystem : EntitySystem
     /// <summary>The feathers come out whole, with whatever evidence is left on the braid. A friend's strand is lost.</summary>
     private void OnCut(Entity<WGPackBraidComponent> ent, ref WGCutBraidDoAfterEvent args)
     {
-        if (args.Cancelled || args.Handled)
+        if (args.Cancelled || args.Handled || IsSpent(ent))
             return;
 
         args.Handled = true;
@@ -391,12 +394,15 @@ public sealed partial class WGPackBraidSystem : EntitySystem
     private void OnBraidAccepted(Entity<WGPackBraidComponent> ent, ref WGAskAcceptedEvent args)
     {
         var person = args.Asked;
+        if (IsSpent(ent))
+            return;
+
         if (args.Alert == FeatherAlert)
         {
             if (!ent.Comp.Offered.Remove(person, out var feather))
                 return;
 
-            if (!TryComp<WGOwnedFeatherComponent>(feather, out var owned) || owned.Donor != person || !_transform.InRange(ent.Owner, person, OwnerRange)
+            if (IsSpent(feather) || !TryComp<WGOwnedFeatherComponent>(feather, out var owned) || owned.Donor != person || !_transform.InRange(ent.Owner, person, OwnerRange)
                 || !_interaction.InRangeUnobstructed(ent.Owner, feather, ent.Comp.Range))
                 _popup.PopupEntity(Loc.GetString("wg-pack-braid-gone"), person, person);
             else if (HasRoom(ent, person, person))
@@ -498,6 +504,9 @@ public sealed partial class WGPackBraidSystem : EntitySystem
         if (names.Count > 0)
             args.PushMarkup(Loc.GetString(key, ("names", ContentLocalizationManager.FormatList(names))));
     }
+
+    /// <summary>Woven in or cut apart already. It is only gone at the end of the tick, and someone else may finish with it before.</summary>
+    private bool IsSpent(EntityUid uid) => EntityManager.IsQueuedForDeletion(uid);
 
     private bool IsTie(EntityUid uid) => TryComp<StackComponent>(uid, out var stack) && Ties.Contains(stack.StackTypeId);
 }
