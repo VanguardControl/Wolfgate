@@ -8,5 +8,3 @@ wg-long-glide-fold = Your wings fold!
 wg-long-glide-trip = You come down badly and trip.
 wg-long-glide-no-climb = You can't climb out of a glide.
 wg-long-glide-too-heavy = You carry too much weight to glide.
-wg-long-glide-not-here = You can't glide here.
-wg-long-glide-not-free = You can't open your wings now.

@@ -29,9 +29,12 @@ public sealed partial class WGGlideComponent : Component
     [DataField, AutoNetworkedField]
     public Angle Heading;
 
-    /// <summary>The wings stay folded until then: a hit in the air, or folding them by choice, means falling.</summary>
+    /// <summary>
+    /// The wings stay folded for the rest of this fall: it began before they were ready or came from orbit, or a hit or
+    /// the owner folded them. Standing on something, or flying, clears it.
+    /// </summary>
     [ViewVariables, AutoNetworkedField]
-    public TimeSpan FoldedUntil;
+    public bool Spent;
 
     /// <summary>Levels lost a second. A landing starts to hurt at 3.5.</summary>
     [DataField]
@@ -44,9 +47,6 @@ public sealed partial class WGGlideComponent : Component
     /// <summary>How fast steering turns it, in degrees a second.</summary>
     [DataField]
     public float TurnSpeed = 120f;
-
-    [DataField]
-    public TimeSpan FoldTime = TimeSpan.FromSeconds(5);
 
     /// <summary>A hit of this much damage or more folds the wings.</summary>
     [DataField]

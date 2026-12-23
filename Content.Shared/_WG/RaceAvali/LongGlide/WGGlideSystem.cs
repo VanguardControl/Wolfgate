@@ -21,6 +21,8 @@ using Content.Shared.Maps;
 using Content.Shared.Mobs.Systems;
 using Content.Shared.Movement.Components;
 using Content.Shared.Movement.Events;
+using Content.Shared.Movement.Pulling.Components;
+using Content.Shared.Movement.Pulling.Events;
 using Content.Shared.Movement.Systems;
 using Content.Shared.Physics;
 using Content.Shared.Popups;
@@ -35,7 +37,6 @@ using Robust.Shared.Network;
 using Robust.Shared.Physics.Components;
 using Robust.Shared.Physics.Systems;
 using Robust.Shared.Prototypes;
-using Robust.Shared.Timing;
 
 namespace Content.Shared._WG.RaceAvali.LongGlide;
 
@@ -48,7 +49,6 @@ public sealed partial class WGGlideSystem : EntitySystem
 {
     [Dependency] private ActionBlockerSystem _blocker = default!;
     [Dependency] private CESharedZLevelsSystem _zLevels = default!;
-    [Dependency] private IGameTiming _timing = default!;
     [Dependency] private INetManager _net = default!;
     [Dependency] private InventorySystem _inventory = default!;
     [Dependency] private MobStateSystem _mobs = default!;
@@ -81,6 +81,8 @@ public sealed partial class WGGlideSystem : EntitySystem
         SubscribeLocalEvent<WGGlideComponent, ComponentShutdown>(OnShutdown);
         SubscribeLocalEvent<WGGlideComponent, WGGlideActionEvent>(OnAction);
         SubscribeLocalEvent<WGGlideComponent, DamageChangedEvent>(OnDamaged);
+        SubscribeLocalEvent<WGGlideComponent, CEZLevelFallMapEvent>(OnFallLevel);
+        SubscribeLocalEvent<WGGlideComponent, PullAttemptEvent>(OnPullAttempt);
         SubscribeLocalEvent<WGGlideComponent, CECheckGravityEvent>(OnCheckGravity);
         SubscribeLocalEvent<WGGlideComponent, CEStartFlightAttemptEvent>(OnStartFlight);
         SubscribeLocalEvent<WGGlideComponent, UpdateCanMoveEvent>(OnUpdateCanMove);
@@ -113,7 +115,7 @@ public sealed partial class WGGlideSystem : EntitySystem
         var query = EntityQueryEnumerator<WGGlideComponent, CEZPhysicsComponent, PhysicsComponent>();
         while (query.MoveNext(out var uid, out var glide, out var body, out var physics))
         {
-            if (!glide.Gliding && (!glide.Ready || body.Velocity > -FallingSpeed))
+            if (!glide.Gliding && !glide.Ready)
                 continue;
 
             // A client only runs what it predicts, which is its own body.
@@ -121,11 +123,32 @@ public sealed partial class WGGlideSystem : EntitySystem
                 continue;
 
             if (glide.Gliding)
+            {
                 Glide((uid, glide), body, physics, frameTime);
-            else if (_zLevels.DistanceToGround((uid, body)) >= FallingHeight)
+            }
+            else if (glide.Spent)
+            {
+                if (IsAloft(uid, body))
+                    continue;
+
+                glide.Spent = false;
+                Dirty(uid, glide);
+            }
+            else if (body.Velocity <= -FallingSpeed && _zLevels.DistanceToGround((uid, body)) >= FallingHeight)
+            {
                 TryOpen((uid, glide));
+            }
         }
     }
+
+    /// <summary>In the air with nothing holding it up.</summary>
+    private bool IsAloft(EntityUid uid, CEZPhysicsComponent body)
+    {
+        return !IsFlying(uid) && HasComp<CEZMapComponent>(Transform(uid).MapUid)
+               && _zLevels.DistanceToGround((uid, body)) > CESharedZLevelsSystem.AirborneHeightThreshold;
+    }
+
+    private bool IsFlying(EntityUid uid) => TryComp<CEZFlyerComponent>(uid, out var flyer) && flyer.Active;
 
     private void Glide(Entity<WGGlideComponent> ent, CEZPhysicsComponent body, PhysicsComponent physics, float frameTime)
     {
@@ -143,7 +166,7 @@ public sealed partial class WGGlideSystem : EntitySystem
             return;
         }
 
-        if (Refusal(ent) != null)
+        if (!IsFree(ent))
         {
             Fold(ent);
             return;
@@ -203,21 +226,26 @@ public sealed partial class WGGlideSystem : EntitySystem
             return;
         }
 
+        // Too late for a fall that has begun.
         ent.Comp.Ready = ready;
+        ent.Comp.Spent = TryComp<CEZPhysicsComponent>(ent, out var body) && IsAloft(ent, body);
         Dirty(ent);
         _actions.SetToggled(ent.Comp.ActionEntity, ready);
         Tell(ent, ready ? "wg-long-glide-ready" : "wg-long-glide-not-ready");
     }
 
+    /// <summary>Whether someone's wings would open now, or would if they stopped flying.</summary>
+    public bool CanOpen(Entity<WGGlideComponent> ent)
+    {
+        // A jump is a throw, and steers itself until it comes down.
+        return ent.Comp.Ready && !ent.Comp.Gliding && !ent.Comp.Spent && !HasComp<ThrownItemComponent>(ent)
+               && HasComp<CEZMapComponent>(Transform(ent).MapUid) && IsFree(ent);
+    }
+
     /// <summary>Opens the wings of someone who is falling and ready for it.</summary>
     public bool TryOpen(Entity<WGGlideComponent> ent)
     {
-        if (ent.Comp.Gliding || !ent.Comp.Ready || _timing.CurTime < ent.Comp.FoldedUntil || Refusal(ent) != null)
-            return false;
-
-        // A jump is a throw, and steers itself until it comes down.
-        if (HasComp<ThrownItemComponent>(ent) || !HasComp<CEZMapComponent>(Transform(ent).MapUid)
-            || !TryComp<PhysicsComponent>(ent, out var physics))
+        if (!CanOpen(ent) || IsFlying(ent) || !TryComp<PhysicsComponent>(ent, out var physics))
             return false;
 
         ent.Comp.Gliding = true;
@@ -238,7 +266,7 @@ public sealed partial class WGGlideSystem : EntitySystem
         if (!ent.Comp.Gliding)
             return;
 
-        ent.Comp.FoldedUntil = _timing.CurTime + ent.Comp.FoldTime;
+        ent.Comp.Spent = true;
         Close(ent);
         Tell(ent, "wg-long-glide-fold");
     }
@@ -283,24 +311,26 @@ public sealed partial class WGGlideSystem : EntitySystem
         return false;
     }
 
-    /// <summary>Why the wings can't be open now, as a message key, or null when they can.</summary>
-    private string? Refusal(EntityUid uid)
+    /// <summary>Whether someone's body is free to hold its wings open. Leaves aside other wings of its own.</summary>
+    private bool IsFree(EntityUid uid)
     {
         var xform = Transform(uid);
         if (xform.ParentUid != xform.GridUid && xform.ParentUid != xform.MapUid || HasComp<WGOrbitLayerComponent>(xform.MapUid))
-            return "wg-long-glide-not-here";
+            return false;
 
         if (!_mobs.IsAlive(uid) || !_blocker.CanConsciouslyPerformAction(uid) || _standing.IsDown(uid)
             || HasComp<StunnedComponent>(uid) || HasComp<KnockedDownComponent>(uid)
             || TryComp<CuffableComponent>(uid, out var cuffs) && !cuffs.CanStillInteract)
-            return "wg-long-glide-not-free";
+            return false;
 
-        // Other wings, a jetpack or a canopy hold it up already.
-        if (TryComp<CEZFlyerComponent>(uid, out var flyer) && flyer.Active || HasComp<JetpackUserComponent>(uid)
-            || TryComp<WGParachutedComponent>(uid, out var chute) && chute.Deployed)
-            return "wg-long-glide-not-free";
+        if (TryComp<PullableComponent>(uid, out var pulled) && pulled.BeingPulled || TryComp<PullerComponent>(uid, out var puller) && puller.Pulling != null)
+            return false;
 
-        return TooHeavy(uid) ? "wg-long-glide-too-heavy" : null;
+        // A jetpack or a canopy holds it up already.
+        if (HasComp<JetpackUserComponent>(uid) || TryComp<WGParachutedComponent>(uid, out var chute) && chute.Deployed)
+            return false;
+
+        return !TooHeavy(uid);
     }
 
     /// <summary>A hardsuit, a modsuit's plating, anything as slow to walk in as heavy armour, or a person in its arms.</summary>
@@ -317,7 +347,7 @@ public sealed partial class WGGlideSystem : EntitySystem
                && MathF.Min(drag.WalkModifier, drag.SprintModifier) < glide.LightestDrag;
     }
 
-    /// <summary>A hit in the air folds the wings, and keeps them folded for the rest of an ordinary fall.</summary>
+    /// <summary>A hit in the air folds the wings for the rest of the fall.</summary>
     private void OnDamaged(Entity<WGGlideComponent> ent, ref DamageChangedEvent args)
     {
         if (!args.DamageIncreased || args.DamageDelta is not { } delta || !ent.Comp.Gliding && !ent.Comp.Ready)
@@ -342,8 +372,25 @@ public sealed partial class WGGlideSystem : EntitySystem
         if (_zLevels.DistanceToGround(ent.Owner) <= CESharedZLevelsSystem.AirborneHeightThreshold)
             return;
 
-        ent.Comp.FoldedUntil = _timing.CurTime + ent.Comp.FoldTime;
+        ent.Comp.Spent = true;
         Dirty(ent);
+    }
+
+    /// <summary>Nobody's wings hold through a fall from orbit, so that fall costs an Avali what it costs anyone.</summary>
+    private void OnFallLevel(Entity<WGGlideComponent> ent, ref CEZLevelFallMapEvent args)
+    {
+        if (Transform(ent).MapUid is not { } map || !_zLevels.TryMapUp(map, out var above) || !HasComp<WGOrbitLayerComponent>(above))
+            return;
+
+        ent.Comp.Spent = true;
+        Dirty(ent);
+    }
+
+    /// <summary>A glider can't be dragged about, nor drag anyone.</summary>
+    private void OnPullAttempt(Entity<WGGlideComponent> ent, ref PullAttemptEvent args)
+    {
+        if (ent.Comp.Gliding)
+            args.Cancelled = true;
     }
 
     private void OnCheckGravity(Entity<WGGlideComponent> ent, ref CECheckGravityEvent args)

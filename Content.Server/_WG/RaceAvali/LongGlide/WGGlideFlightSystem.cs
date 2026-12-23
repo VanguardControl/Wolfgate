@@ -30,7 +30,8 @@ public sealed partial class WGGlideFlightSystem : EntitySystem
         var query = EntityQueryEnumerator<WGGlideComponent, CEZFlyerComponent, StaminaComponent>();
         while (query.MoveNext(out var uid, out var glide, out var flyer, out var stamina))
         {
-            if (!glide.Ready || !flyer.Active || stamina.StaminaDamage < stamina.CritThreshold - LastBreath)
+            if (!glide.Ready || !flyer.Active || stamina.StaminaDamage < stamina.CritThreshold - LastBreath
+                || !_glide.CanOpen((uid, glide)))
                 continue;
 
             _flight.DeactivateFlight((uid, flyer));
