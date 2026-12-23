@@ -3,6 +3,7 @@ using System.Numerics;
 using Content.IntegrationTests.Pair;
 using Content.Server._WG.Liquids;
 using Content.Server._WG.RaceTajaran;
+using Content.Server._WG.Wolfmed.Life;
 using Content.Server.Body.Components;
 using Content.Server.Forensics;
 using Content.Server.Parallax;
@@ -11,6 +12,7 @@ using Content.Server.Temperature.Systems;
 using Content.Shared._WG.Liquids;
 using Content.Shared._WG.Planets;
 using Content.Shared._WG.Warmth;
+using Content.Shared._WG.Wolfmed.Consciousness;
 using Content.Shared.Chemistry;
 using Content.Shared.Chemistry.Components;
 using Content.Shared.Inventory;
@@ -97,7 +99,7 @@ public sealed class DustBathTest
         {
             Assert.That(Bloody(entMan, cat), Is.True, "a broken off roll cleaned the fur");
             entMan.System<TemperatureSystem>().ForceChangeTemperature(cat, Normal + 8f);
-            Assert.That(baths.TryBathe(Bath(entMan, cat)), Is.True, "a broken off roll used the wait up");
+            Assert.That(baths.TryBathe(Bath(entMan, cat)), Is.True, $"a broken off roll used the wait up, or the cat is down: {Cause(entMan, cat)}");
         });
         await pair.RunSeconds(1);
 
@@ -234,14 +236,22 @@ public sealed class DustBathTest
             cat = entMan.SpawnAttachedTo(Bather, new EntityCoordinates(map, new Vector2(4.5f, 4.5f)));
             TajaranTestKit.Protect(entMan, cat);
         });
-        // A body takes its first core temperature from its skin, so that has to happen before a test heats the skin.
-        await pair.RunSeconds(1.5f);
+        await pair.RunTicksSync(5);
+
+        // A body takes its first core temperature from its skin, so that has to happen before a test heats the skin. Its own
+        // tick can wait, as a body with no player near it on a planet holds still.
+        await server.WaitPost(() => entMan.System<WolfmedBodyTemperatureSystem>().Tick(cat, 1f));
         return cat;
     }
 
     private static Entity<WGDustBathComponent> Bath(IEntityManager entMan, EntityUid uid)
     {
         return (uid, entMan.GetComponent<WGDustBathComponent>(uid));
+    }
+
+    private static WolfmedCause? Cause(IEntityManager entMan, EntityUid uid)
+    {
+        return entMan.TryGetComponent<WolfmedConsciousnessComponent>(uid, out var consciousness) ? consciousness.Cause : null;
     }
 
     private static EntityCoordinates At(IEntityManager entMan, EntityUid uid, Vector2 position)
