@@ -8,11 +8,14 @@ using Content.Shared._Onyx.Wounds;
 using Content.Shared._WG.RaceResomi.Fussing;
 using Content.Shared._WG.RaceResomi.ShoulderSeat;
 using Content.Shared._WG.Traits;
+using Content.Shared._WG.Wolfmed.Consciousness;
 using Content.Shared._WG.Wolfmed.Wounds;
 using Content.Shared.ActionBlocker;
 using Content.Shared.Bed.Sleep;
 using Content.Shared.Body.Systems;
+using Content.Shared.Buckle;
 using Content.Shared.Chat;
+using Content.Shared.Cuffs.Components;
 using Content.Shared.Database;
 using Content.Shared.DoAfter;
 using Content.Shared.Examine;
@@ -23,6 +26,7 @@ using Content.Shared.IdentityManagement;
 using Content.Shared.Mobs.Systems;
 using Content.Shared.Popups;
 using Content.Shared.Standing;
+using Content.Shared.Stunnable;
 using Content.Shared.Verbs;
 using Robust.Shared.Network;
 using Robust.Shared.Player;
@@ -46,6 +50,7 @@ public sealed partial class WGFussSystem : EntitySystem
     [Dependency] private MobStateSystem _mobState = default!;
     [Dependency] private PainSystem _pain = default!;
     [Dependency] private SharedBodySystem _body = default!;
+    [Dependency] private SharedBuckleSystem _buckle = default!;
     [Dependency] private SharedDoAfterSystem _doAfter = default!;
     [Dependency] private SharedPopupSystem _popup = default!;
     [Dependency] private StandingStateSystem _standing = default!;
@@ -65,6 +70,7 @@ public sealed partial class WGFussSystem : EntitySystem
     {
         base.Initialize();
         SubscribeLocalEvent<WGFusserComponent, GetVerbsEvent<InnateVerb>>(OnGetVerbs);
+        SubscribeLocalEvent<WGFusserComponent, DoAfterAttemptEvent<WGFussDoAfterEvent>>(OnFussing);
         SubscribeLocalEvent<WGFusserComponent, WGFussDoAfterEvent>(OnFussed);
         SubscribeLocalEvent<WGTidyComponent, ExaminedEvent>(OnExamined);
         SubscribeLocalEvent<RoundRestartCleanupEvent>(_ => _flock.Clear());
@@ -98,6 +104,7 @@ public sealed partial class WGFussSystem : EntitySystem
                 NeedHand = true,
                 MultiplyDelay = false,
                 DuplicateCondition = DuplicateConditions.SameEvent,
+                AttemptFrequency = AttemptFrequency.EveryTick,
             }))
             return false;
 
@@ -127,6 +134,8 @@ public sealed partial class WGFussSystem : EntitySystem
             refusal = "wg-resomi-fuss-stand";
         else if (!_mobState.IsAlive(target) || HasComp<SleepingComponent>(target))
             refusal = "wg-resomi-fuss-out";
+        else if (!CanStepAway(target))
+            refusal = "wg-resomi-fuss-helpless";
         else if (ent.Comp.Recent.TryGetValue(target, out var until) && _timing.CurTime < until)
             refusal = "wg-resomi-fuss-again";
 
@@ -135,6 +144,30 @@ public sealed partial class WGFussSystem : EntitySystem
 
         _popup.PopupEntity(Loc.GetString(refusal, ("target", name)), target, ent);
         return false;
+    }
+
+    /// <summary>
+    /// Whether someone could walk off if they wanted to. Sitting or lying down by choice is fine, as long as they are free to
+    /// get up.
+    /// </summary>
+    public bool CanStepAway(EntityUid target)
+    {
+        if (HasComp<StunnedComponent>(target) || HasComp<KnockedDownComponent>(target) || HasComp<WolfmedDownedComponent>(target))
+            return false;
+
+        if (!_buckle.IsBuckled(target))
+            return _blocker.CanMove(target);
+
+        // A seat stops them from walking until they get up, which takes free hands and a seat that lets go.
+        return (!TryComp<CuffableComponent>(target, out var cuffs) || cuffs.CanStillInteract)
+               && _blocker.CanInteract(target, null) && _buckle.CanUnbuckle(target, target, false);
+    }
+
+    /// <summary>Ends it at once when the other can't step away any more.</summary>
+    private void OnFussing(Entity<WGFusserComponent> ent, ref DoAfterAttemptEvent<WGFussDoAfterEvent> args)
+    {
+        if (args.DoAfter.Args.Target is not { } target || !CanStepAway(target))
+            args.Cancel();
     }
 
     private void OnFussed(Entity<WGFusserComponent> ent, ref WGFussDoAfterEvent args)

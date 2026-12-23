@@ -9,11 +9,13 @@ using Content.Shared._WG.Traits;
 using Content.Shared._WG.Wolfmed.Wounds;
 using Content.Shared.Body.Part;
 using Content.Shared.Body.Systems;
+using Content.Shared.Buckle;
 using Content.Shared.FixedPoint;
 using Content.Shared.Forensics.Components;
 using Content.Shared.Inventory;
 using Content.Shared.Mobs;
 using Content.Shared.Mobs.Systems;
+using Content.Shared.Stunnable;
 using Content.Shared.Traits;
 using Robust.Shared.GameObjects;
 using Robust.Shared.Maths;
@@ -117,12 +119,45 @@ public sealed class FussingTest
             server.System<MobStateSystem>().ChangeMobState(dead, MobState.Dead);
             Assert.That(fussing.TryStart(bird, dead), Is.False, "cleaned a corpse");
 
+            var fallen = ResomiTestKit.PlaceBody(entMan, map, ResomiTestKit.Human, 2, 2);
+            server.System<SharedStunSystem>().TryKnockdown(fallen, TimeSpan.FromSeconds(5), true);
+            Assert.That(fussing.TryStart(bird, fallen), Is.False, "fussed over someone who can't step away");
+
             var friend = ResomiTestKit.PlaceBody(entMan, map, ResomiTestKit.Human, 2, 2);
             fussing.Fuss(bird, friend);
             Assert.That(fussing.TryStart(bird, friend), Is.False, "no wait for the same person");
 
             var other = ResomiTestKit.PlaceBody(entMan, map, ResomiTestKit.Human, 2, 2);
             Assert.That(fussing.TryStart(bird, other), Is.True);
+        });
+
+        await pair.CleanReturnAsync();
+    }
+
+    /// <summary>Someone who sits by choice can get up, and someone stunned in the same chair can't.</summary>
+    [Test]
+    public async Task SittingIsFine()
+    {
+        await using var pair = await PoolManager.GetServerClient();
+        var server = pair.Server;
+        var entMan = server.EntMan;
+        var map = await ResomiTestKit.Deck(pair);
+        EntityUid human = default;
+
+        await server.WaitAssertion(() =>
+        {
+            human = ResomiTestKit.PlaceBody(entMan, map, ResomiTestKit.Human, 2, 2);
+            var chair = ResomiTestKit.Place(entMan, map, "Chair", 2, 2);
+            Assert.That(server.System<SharedBuckleSystem>().TryBuckle(human, human, chair), Is.True);
+        });
+        await pair.RunSeconds(1f);
+
+        await server.WaitAssertion(() =>
+        {
+            var fussing = server.System<WGFussSystem>();
+            Assert.That(fussing.CanStepAway(human), Is.True);
+            server.System<SharedStunSystem>().TryStun(human, TimeSpan.FromSeconds(5), true);
+            Assert.That(fussing.CanStepAway(human), Is.False);
         });
 
         await pair.CleanReturnAsync();

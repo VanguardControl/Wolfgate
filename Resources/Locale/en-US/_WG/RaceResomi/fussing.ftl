@@ -4,6 +4,7 @@ wg-resomi-fuss-start = You start to fuss over { $target }.
 wg-resomi-fuss-start-target = { $bird } starts to fuss over you. Step away if you don't want that.
 wg-resomi-fuss-stand = You need your own two feet on the floor for that.
 wg-resomi-fuss-out = { $target } is in no state to be fussed over.
+wg-resomi-fuss-helpless = { $target } couldn't step away if they wanted to. Leave them be.
 wg-resomi-fuss-again = You fussed over { $target } just now. Give them a minute.
 wg-resomi-fuss-done = { $splinter ->
     [true] You brush { $target } clean and pick out a splinter.
