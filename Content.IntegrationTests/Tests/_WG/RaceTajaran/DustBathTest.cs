@@ -234,7 +234,8 @@ public sealed class DustBathTest
             cat = entMan.SpawnAttachedTo(Bather, new EntityCoordinates(map, new Vector2(4.5f, 4.5f)));
             TajaranTestKit.Protect(entMan, cat);
         });
-        await pair.RunTicksSync(5);
+        // A body takes its first core temperature from its skin, so that has to happen before a test heats the skin.
+        await pair.RunSeconds(1.5f);
         return cat;
     }
 

@@ -73,6 +73,7 @@ public sealed partial class WGDustBathSystem : EntitySystem
         SubscribeLocalEvent<WGDustBathComponent, MapInitEvent>(OnMapInit);
         SubscribeLocalEvent<WGDustBathComponent, ComponentShutdown>(OnShutdown);
         SubscribeLocalEvent<WGDustBathComponent, WGDustBathActionEvent>(OnAction);
+        SubscribeLocalEvent<WGDustBathComponent, DoAfterAttemptEvent<WGDustBathDoAfterEvent>>(OnBatheAttempt);
         SubscribeLocalEvent<WGDustBathComponent, WGDustBathDoAfterEvent>(OnBathed);
         SubscribeLocalEvent<WGDustBathComponent, ExaminedEvent>(OnExamined);
     }
@@ -118,7 +119,7 @@ public sealed partial class WGDustBathSystem : EntitySystem
             BreakOnMove = true,
             BreakOnDamage = true,
             MultiplyDelay = false,
-            ExtraCheck = () => _standing.IsDown(ent),
+            AttemptFrequency = AttemptFrequency.EveryTick,
         };
         if (!_doAfter.TryStartDoAfter(args))
             return false;
@@ -127,6 +128,12 @@ public sealed partial class WGDustBathSystem : EntitySystem
         _popup.PopupEntity(Loc.GetString("wg-dust-bath-start", ("user", Identity.Entity(ent, EntityManager)),
             ("ground", Loc.GetString(ground.Name))), ent);
         return true;
+    }
+
+    private void OnBatheAttempt(Entity<WGDustBathComponent> ent, ref DoAfterAttemptEvent<WGDustBathDoAfterEvent> args)
+    {
+        if (!_standing.IsDown(ent))
+            args.Cancel();
     }
 
     private void OnBathed(Entity<WGDustBathComponent> ent, ref WGDustBathDoAfterEvent args)

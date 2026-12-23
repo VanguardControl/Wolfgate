@@ -153,7 +153,7 @@ public sealed class CaravanSignTest
                 Assert.That(Read(human, walls[1]), Does.Contain("scratched"));
                 Assert.That(Read(human, walls[1]), Does.Not.Contain(meaning), "a human reads the sign");
                 Assert.That(Read(human, walls[1]), Does.Not.Contain("Zahirra"));
-                Assert.That(typeof(WGScratchSignDoAfterEvent).GetField(nameof(WGScratchSignDoAfterEvent.Sign))!.IsNotSerialized,
+                Assert.That(typeof(WGScratchSignDoAfterEvent).GetField(nameof(WGScratchSignDoAfterEvent.Sign))!.IsDefined(typeof(NonSerializedAttribute), false),
                     "every client nearby is sent the sign with the do-after");
             });
 
