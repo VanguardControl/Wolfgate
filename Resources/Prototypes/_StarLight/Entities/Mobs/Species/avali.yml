@@ -212,6 +212,7 @@
     - type: Carriable  # Hardlight change they can be carry now
     # WOLFGATE(RaceAvali) START: what only Avali can do
     - type: WGColdDiner
+    - type: WGSharedShell
     # WOLFGATE END
 # Chirp!
 
