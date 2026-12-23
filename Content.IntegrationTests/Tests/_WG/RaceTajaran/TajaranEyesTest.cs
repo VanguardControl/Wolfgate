@@ -20,6 +20,8 @@ namespace Content.IntegrationTests.Tests._WG.RaceTajaran;
 [TestOf(typeof(SharedWGEyeShineSystem))]
 public sealed class TajaranEyesTest
 {
+    private static readonly ProtoId<TraitPrototype> Golden = "WGGoldenNightEyes";
+
     [TestPrototypes]
     private const string Prototypes = @"
 - type: entity
@@ -81,7 +83,7 @@ public sealed class TajaranEyesTest
 
         await server.WaitAssertion(() =>
         {
-            var trait = server.ProtoMan.Index<TraitPrototype>("WGGoldenNightEyes");
+            var trait = server.ProtoMan.Index(Golden);
             var cat = entMan.SpawnAttachedTo("MobTajaran", map.GridCoords);
             var human = entMan.SpawnAttachedTo("MobHuman", map.GridCoords);
             Assert.That(traits.WgTraitConditionsMet(cat, "Captain", trait), Is.True);
