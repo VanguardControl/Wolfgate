@@ -72,8 +72,8 @@ public sealed partial class WGEncounterTest
             Hit(one, prey);
         });
         await WaitUntilServer(() => tactics.FocusOf(one) == prey, 600);
-        // A second pass, so the gunners have measured the ship's own guns.
-        await RunTicks(60);
+        // The ship can't tell it is outranged until a gunner has reached the console and measured its guns.
+        await WaitUntilServer(() => GunsMeasured(one), 900, () => Describe(one));
         await Server.WaitAssertion(() =>
         {
             var now = Server.ResolveDependency<IGameTiming>().CurTime;
@@ -98,6 +98,19 @@ public sealed partial class WGEncounterTest
             SEntMan.DeleteEntity(prey);
         });
         await RunTicks(10);
+    }
+
+    /// <summary>Whether a gunner aboard has measured how far the ship's guns carry.</summary>
+    private bool GunsMeasured(EntityUid ship)
+    {
+        var gunners = SEntMan.EntityQueryEnumerator<WGGunnerDutyComponent, TransformComponent>();
+        while (gunners.MoveNext(out _, out var duty, out var xform))
+        {
+            if (xform.GridUid == ship && duty.Reach < float.MaxValue)
+                return true;
+        }
+
+        return false;
     }
 
     /// <summary>What a ship, its pilots and its gunners are doing, for a failed wait.</summary>
