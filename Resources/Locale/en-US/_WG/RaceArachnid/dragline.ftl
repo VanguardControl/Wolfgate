@@ -32,6 +32,7 @@ wg-dragline-asked-already = { CAPITALIZE(THE($target)) } has a question to answe
 wg-dragline-ask-self = You hold out the end of your line to { THE($target) } and wait for a nod.
 wg-dragline-ask-target = { CAPITALIZE(THE($spinner)) } wants to clip you to a line of silk. Click the alert to agree.
 wg-dragline-cannot = { CAPITALIZE(THE($spinner)) } can't clip you on right now.
+wg-dragline-clipping = Finish what you are clipping on first.
 wg-dragline-busy = There is a load on your line already.
 wg-dragline-wrong = Your line won't hold that.
 wg-dragline-taken = There is a line on that already.

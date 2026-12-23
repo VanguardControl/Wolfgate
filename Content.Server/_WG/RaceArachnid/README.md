@@ -13,7 +13,8 @@ Bionic Spinneret trait gets none of it.
   the web, and nothing about the door changes.
 - **Dragline** (`Dragline`): a line from a spot of hull to the spinner, who floats up to 15 tiles out on it and reels back
   in. Beside a drifting person, item or crate they can clip that on, two tiles behind them, and take it home. Someone
-  awake is asked through `PlayerAsk`. The lines are ropes of the Tether module (`WGDragline`, `loadBearing: false`), which
+  awake is asked through `PlayerAsk`, for that one clip. Anything with a mob inside, at any depth, is refused, and let go
+  if one climbs in later. The lines are ropes of the Tether module (`WGDragline`, `loadBearing: false`), which
   draws, cuts, unties and overstretches them, and puts no force on anything. `WGDraglineSystem.Pull.cs` moves whoever
   drifts on a line and never a hull, at 2 tiles a second relative to it at most. A line ends when it is cut or burned,
   past 18 tiles, and when an end is deleted, docks, changes map (a jump), goes into a container or its player leaves.
@@ -21,8 +22,8 @@ Bionic Spinneret trait gets none of it.
   the body onto its back limbs in 5 seconds. `WGOnSpareLegsComponent` says it is up. While it is there,
   `WolfmedConsciousnessSystem` doesn't count the lost legs and `SharedBodySystem` lets the body stand.
   `BodyComponent.RequiredLegs` and `LegEntities` stay as they are, so healing, body rigs and cybernetic legs need nothing
-  put back. `WGOnSpareLegsSystem` sets the speed (40% of a healthy body's run, walking or not, and half of that at the
-  least under wounds and gear), one item in hand, and no wielding or firing of a two-handed weapon. It goes when the body
+  put back. `WGOnSpareLegsSystem` sets the speed (40% of a healthy body's run, walking or not; wounds elsewhere and heavy
+  gear take it down to 30%, and the lost legs' own wounds don't count), one item in hand, and no wielding or firing of a two-handed weapon. It goes when the body
   is on the floor for any reason, or within half a second of a walking leg working again.
 
 `WGSilkSystem` holds what each of them asks first (awake, uncuffed, silk in hand, tile in reach). `WGSilkWebSystem` knows
@@ -66,6 +67,7 @@ whose a web is, counts them on the player (`NetUserId`), and clears one at the t
 - [`Content.IntegrationTests/Tests/_WG/RaceArachnid/DraglineTest.cs`](../../../Content.IntegrationTests/Tests/_WG/RaceArachnid/DraglineTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/RaceArachnid/SignalThreadsTest.cs`](../../../Content.IntegrationTests/Tests/_WG/RaceArachnid/SignalThreadsTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/RaceArachnid/SpareLegsTest.cs`](../../../Content.IntegrationTests/Tests/_WG/RaceArachnid/SpareLegsTest.cs)
+- [`Content.IntegrationTests/Tests/_WG/RaceArachnid/SpareLegsWoundsTest.cs`](../../../Content.IntegrationTests/Tests/_WG/RaceArachnid/SpareLegsWoundsTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/RaceArachnid/WordWebTest.cs`](../../../Content.IntegrationTests/Tests/_WG/RaceArachnid/WordWebTest.cs)
 
 ### Prototypes
@@ -86,6 +88,7 @@ whose a web is, counts them on the player (`NetUserId`), and clears one at the t
 
 ## Non-modular edits
 
+- [`Content.Shared/_Onyx/Wounds/FractureEffectsSystem.cs`](../../../Content.Shared/_Onyx/Wounds/FractureEffectsSystem.cs): legs that no longer carry the body don't slow it
 - [`Content.Shared/Body/Systems/SharedBodySystem.Body.cs`](../../../Content.Shared/Body/Systems/SharedBodySystem.Body.cs): an Arachnid can stand on its back limbs
 - [`Resources/Prototypes/Entities/Mobs/Player/arachnid.yml`](../../../Resources/Prototypes/Entities/Mobs/Player/arachnid.yml): webs that warn, crossing any web freely, words in a web, a lifeline and the back limbs
 

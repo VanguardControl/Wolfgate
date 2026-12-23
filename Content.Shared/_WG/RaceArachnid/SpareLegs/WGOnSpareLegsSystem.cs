@@ -1,6 +1,10 @@
 using System.Linq;
 using Content.Shared._WG.RMCCore.Slow;
 using Content.Shared._WG.Wolfmed.Consciousness;
+using Content.Shared.Body.Systems;
+using Content.Shared.Damage;
+using Content.Shared.Damage.Components;
+using Content.Shared.FixedPoint;
 using Content.Shared.Hands.EntitySystems;
 using Content.Shared.Item;
 using Content.Shared.Movement.Components;
@@ -16,6 +20,7 @@ namespace Content.Shared._WG.RaceArachnid.SpareLegs;
 public sealed partial class WGOnSpareLegsSystem : EntitySystem
 {
     [Dependency] private IGameTiming _timing = default!;
+    [Dependency] private SharedBodySystem _body = default!;
     [Dependency] private SharedHandsSystem _hands = default!;
     [Dependency] private SharedPopupSystem _popup = default!;
 
@@ -26,6 +31,7 @@ public sealed partial class WGOnSpareLegsSystem : EntitySystem
     {
         base.Initialize();
         SubscribeLocalEvent<WGOnSpareLegsComponent, WolfmedSpeedFloorEvent>(OnSpeed);
+        SubscribeLocalEvent<WGOnSpareLegsComponent, ModifySlowOnDamageSpeedEvent>(OnDamageSlowdown);
         SubscribeLocalEvent<WGOnSpareLegsComponent, PickupAttemptEvent>(OnPickup);
         SubscribeLocalEvent<WGOnSpareLegsComponent, ShotAttemptedEvent>(OnShot);
         SubscribeLocalEvent<WieldableComponent, WieldAttemptEvent>(OnWield);
@@ -38,10 +44,49 @@ public sealed partial class WGOnSpareLegsSystem : EntitySystem
             return;
 
         var rooted = TryComp<RMCRootedComponent>(ent, out var root) && root.Running;
-        var slowdown = rooted ? 0f : Math.Clamp(args.SprintSlowdown, ent.Comp.SlowestShare, 1f);
-        var speed = MovementSpeedModifierComponent.DefaultBaseSprintSpeed * ent.Comp.SpeedShare * slowdown;
+        var share = rooted ? 0f : MathF.Max(ent.Comp.SpeedShare * args.SprintSlowdown, ent.Comp.SlowestShare);
+        var speed = MovementSpeedModifierComponent.DefaultBaseSprintSpeed * share;
         args.Walk = speed / args.BaseWalk;
         args.Sprint = speed / args.BaseSprint;
+    }
+
+    /// <summary>
+    /// A body is slowed by all its damage together. Here the damage of the legs it no longer walks on is left out. Their
+    /// wounds' own slowdown is left out by FractureEffectSystem.
+    /// </summary>
+    private void OnDamageSlowdown(Entity<WGOnSpareLegsComponent> ent, ref ModifySlowOnDamageSpeedEvent args)
+    {
+        if (!TryComp<DamageableComponent>(ent, out var damage) || !TryComp<SlowOnDamageComponent>(ent, out var slow))
+            return;
+
+        var legs = new HashSet<EntityUid>();
+        foreach (var (leg, _) in _body.WgCarriers(ent.Owner))
+        {
+            foreach (var (part, _) in _body.GetBodyPartChildren(leg))
+            {
+                legs.Add(part);
+            }
+        }
+
+        var rest = damage.TotalDamage;
+        foreach (var part in legs)
+        {
+            if (TryComp<DamageableComponent>(part, out var hurt))
+                rest -= hurt.TotalDamage;
+        }
+
+        var reached = FixedPoint2.Zero;
+        var speed = 1f;
+        foreach (var (threshold, modifier) in slow.SpeedModifierThresholds)
+        {
+            if (rest < threshold || threshold <= reached)
+                continue;
+
+            reached = threshold;
+            speed = modifier;
+        }
+
+        args.Speed = MathF.Max(args.Speed, speed);
     }
 
     /// <summary>One hand holds something, and the other holds the body steady.</summary>

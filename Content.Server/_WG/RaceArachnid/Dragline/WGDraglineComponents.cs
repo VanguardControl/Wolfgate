@@ -101,12 +101,20 @@ public sealed partial class WGDraglineHolderComponent : Component
     [ViewVariables]
     public NetUserId? LoadPlayer;
 
-    /// <summary>The last one asked to be clipped on, and the one who agreed.</summary>
+    /// <summary>When the load is next searched for anyone who climbed into it.</summary>
+    [ViewVariables]
+    public TimeSpan NextSearch;
+
+    /// <summary>The last one asked to be clipped on.</summary>
     [ViewVariables]
     public EntityUid? Asked;
 
+    /// <summary>Who or what is being clipped on now, and whether they said yes to this one clip.</summary>
     [ViewVariables]
-    public EntityUid? Agreed;
+    public EntityUid? Clipping;
+
+    [ViewVariables]
+    public bool ClipAgreed;
 
     /// <summary>Where the target was, as seen from the spinner, when the clipping began.</summary>
     [ViewVariables]

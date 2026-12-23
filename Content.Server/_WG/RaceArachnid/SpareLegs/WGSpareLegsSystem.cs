@@ -1,5 +1,6 @@
 using System.Linq;
 using Content.Server._WG.Wolfmed.Consciousness;
+using Content.Shared._Onyx.Wounds;
 using Content.Shared._WG.RaceArachnid.SpareLegs;
 using Content.Shared._WG.Wolfmed.Consciousness;
 using Content.Shared.Actions;
@@ -24,6 +25,7 @@ namespace Content.Server._WG.RaceArachnid.SpareLegs;
 public sealed partial class WGSpareLegsSystem : EntitySystem
 {
     [Dependency] private AlertsSystem _alerts = default!;
+    [Dependency] private BodyPartFunctionalitySystem _functionality = default!;
     [Dependency] private IGameTiming _timing = default!;
     [Dependency] private MobStateSystem _mobState = default!;
     [Dependency] private MovementSpeedModifierSystem _movement = default!;
@@ -192,6 +194,7 @@ public sealed partial class WGSpareLegsSystem : EntitySystem
                 continue;
 
             legs.NextCheck = now + CheckEvery;
+            _functionality.Refresh(uid); // the end of an EMP on a cybernetic leg doesn't do it
             if (_consciousness.WgLegsGone(uid))
                 DropExtra(uid);
             else

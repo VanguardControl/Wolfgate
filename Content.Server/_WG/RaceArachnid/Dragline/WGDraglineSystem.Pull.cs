@@ -20,6 +20,9 @@ public sealed partial class WGDraglineSystem
     /// <summary>How long a line may go without getting any shorter before the spinner gives up reeling.</summary>
     private static readonly TimeSpan StuckAfter = TimeSpan.FromSeconds(4);
 
+    /// <summary>How often a load is searched for anyone who climbed in.</summary>
+    private static readonly TimeSpan SearchEvery = TimeSpan.FromSeconds(0.5);
+
     private readonly List<(EntityUid Holder, string Reason)> _ended = new();
 
     private void OnReel(Entity<WGDraglineHolderComponent> ent, ref WGReelDraglineEvent args)
@@ -70,7 +73,8 @@ public sealed partial class WGDraglineSystem
             return;
 
         _ended.Clear();
-        var query = EntityQueryEnumerator<WGDraglineHolderComponent, WGDraglineComponent>();
+        // Paused ones too: a body that is put away has to let go of its load.
+        var query = AllEntityQuery<WGDraglineHolderComponent, WGDraglineComponent>();
         while (query.MoveNext(out var uid, out var line, out var spinner))
         {
             if (PartReason(uid, line) is { } reason)
@@ -98,7 +102,7 @@ public sealed partial class WGDraglineSystem
     /// <summary>Why a line is no more, or null while it holds. The rope itself goes when it is cut, or stretched too far.</summary>
     private string? PartReason(EntityUid uid, WGDraglineHolderComponent line)
     {
-        if (TerminatingOrDeleted(line.Anchor) || TerminatingOrDeleted(line.Rope)
+        if (Paused(uid) || TerminatingOrDeleted(line.Anchor) || TerminatingOrDeleted(line.Rope)
             || Transform(uid).MapUid != line.Map || Transform(line.Anchor).MapUid != line.Map
             || _containers.IsEntityInContainer(uid) || HasLeft(line.Player))
             return "wg-dragline-parted";
@@ -108,9 +112,16 @@ public sealed partial class WGDraglineSystem
 
     private bool IsLoose(WGDraglineHolderComponent line, EntityUid load)
     {
-        return TerminatingOrDeleted(load) || line.Strand is not { } strand || TerminatingOrDeleted(strand)
-               || Transform(load).MapUid != line.Map || Transform(load).Anchored
-               || _containers.IsEntityInContainer(load) || HasLeft(line.LoadPlayer) || IsBurning(load);
+        if (TerminatingOrDeleted(load) || line.Strand is not { } strand || TerminatingOrDeleted(strand)
+            || Transform(load).MapUid != line.Map || Transform(load).Anchored
+            || _containers.IsEntityInContainer(load) || HasLeft(line.LoadPlayer) || IsBurning(load))
+            return true;
+
+        if (_timing.CurTime < line.NextSearch)
+            return false;
+
+        line.NextSearch = _timing.CurTime + SearchEvery;
+        return HoldsSomeone(load);
     }
 
     private bool IsBurning(EntityUid uid)

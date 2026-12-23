@@ -42,7 +42,7 @@
   Use Dragline on a spot of hull next to you to fix a silk line to it and to yourself. It takes 8 silk in your hands and 4 seconds.
 
   - You can float out up to 15 tiles. Use Reel In with an empty hand to come back. If the ship speeds away, the line snaps.
-  - Right-click a drifting person, item or crate beside you to clip it to your line. It takes 4 seconds, and someone awake has to agree. Reel In then brings you both home.
+  - Right-click a drifting person, item or crate beside you to clip it to your line. It takes 4 seconds, and someone awake has to agree each time. It won't hold a crate with a person or an animal inside. Reel In then brings you both home.
   - Anyone on the line can untie it. A cutting tool or fire parts it, and so do docking and an FTL jump.
   - You can have one line, with one load.
 
@@ -50,7 +50,7 @@
 
   If both your walking legs are lost, broken or disabled, On the Spare Legs shows among your actions. It lifts you onto your back limbs in 5 seconds.
 
-  - You creep along at 40% speed and can't run.
+  - You creep along at 40% speed, less when hurt or burdened, and can't run. The lost legs themselves don't count as hurt.
   - You can hold one item, and no two-handed weapon.
   - Anything that knocks you down puts you back on the floor. If more than your legs is keeping you down, you can't get up this way.
 

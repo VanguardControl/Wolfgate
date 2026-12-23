@@ -19,6 +19,7 @@ using Content.Shared.Maps;
 using Content.Shared.Mobs.Components;
 using Content.Shared.Mobs.Systems;
 using Content.Shared.Movement.Pulling.Components;
+using Content.Shared.Polymorph;
 using Content.Shared.Popups;
 using Content.Shared.Verbs;
 using Content.Shared.Whitelist;
@@ -90,6 +91,7 @@ public sealed partial class WGDraglineSystem : VirtualController
         SubscribeLocalEvent<WGDraglineHolderComponent, WGAskAcceptedEvent>(OnAccepted);
         SubscribeLocalEvent<WGDraglineHolderComponent, DoAfterAttemptEvent<WGClipDraglineDoAfterEvent>>(OnClipAttempt);
         SubscribeLocalEvent<WGDraglineHolderComponent, WGClipDraglineDoAfterEvent>(OnClipped);
+        SubscribeLocalEvent<WGDraglineHolderComponent, PolymorphedEvent>(OnPolymorphed);
         SubscribeLocalEvent<WGDraglineHolderComponent, ComponentShutdown>(OnHolderShutdown);
         SubscribeLocalEvent<WGDraglineEndComponent, RopeCoilTargetAttemptEvent>(OnCoil);
         SubscribeLocalEvent<DockEvent>(OnDock);
@@ -216,6 +218,12 @@ public sealed partial class WGDraglineSystem : VirtualController
             _silk.Tell(holder, message);
     }
 
+    /// <summary>The body on the line is put away, and the new shape has none.</summary>
+    private void OnPolymorphed(Entity<WGDraglineHolderComponent> ent, ref PolymorphedEvent args)
+    {
+        End(ent, "wg-dragline-parted");
+    }
+
     private void OnHolderShutdown(Entity<WGDraglineHolderComponent> ent, ref ComponentShutdown args)
     {
         Unclip(ent);
@@ -333,16 +341,32 @@ public sealed partial class WGDraglineSystem : VirtualController
     }
 
     /// <summary>
+    /// Whether there is a person or an animal anywhere inside or on something. They can't be asked, so it isn't towed. The
+    /// spinner is told no more than that the line won't hold it.
+    /// </summary>
+    private bool HoldsSomeone(EntityUid uid)
+    {
+        var children = Transform(uid).ChildEnumerator;
+        while (children.MoveNext(out var child))
+        {
+            if (HasComp<MobStateComponent>(child) || HoldsSomeone(child))
+                return true;
+        }
+
+        return false;
+    }
+
+    /// <summary>
     /// Clips a drifting body or thing to the line. Someone awake is asked first, and so is a creature that can't answer,
     /// which then never agrees.
     /// </summary>
     public bool TryClip(Entity<WGDraglineHolderComponent> ent, EntityUid target)
     {
-        if (!TryComp<WGDraglineComponent>(ent, out var spinner) || !CanClip(ent, spinner, target))
+        if (!TryComp<WGDraglineComponent>(ent, out var spinner) || IsClipping(ent) || !CanClip(ent, spinner, target))
             return false;
 
         if (!CanAnswer(target))
-            return StartClip(ent, spinner, target);
+            return StartClip(ent, spinner, target, false);
 
         var name = Identity.Entity(target, EntityManager);
         if (!_ask.TryAsk(ent, target, spinner.Alert, spinner.AskTime))
@@ -369,22 +393,37 @@ public sealed partial class WGDraglineSystem : VirtualController
             return;
 
         ent.Comp.Asked = null;
-        ent.Comp.Agreed = args.Asked;
-        if (!CanClip(ent, spinner, args.Asked) || !StartClip(ent, spinner, args.Asked))
+        if (IsClipping(ent) || !CanClip(ent, spinner, args.Asked) || !StartClip(ent, spinner, args.Asked, true))
             _popup.PopupEntity(Loc.GetString("wg-dragline-cannot", ("spinner", Identity.Entity(ent, EntityManager))), ent, args.Asked);
     }
 
-    private bool StartClip(Entity<WGDraglineHolderComponent> ent, WGDraglineComponent spinner, EntityUid target)
+    /// <summary>One at a time, so that a yes can only ever count for the one it came from.</summary>
+    private bool IsClipping(Entity<WGDraglineHolderComponent> ent)
+    {
+        if (ent.Comp.Clipping == null)
+            return false;
+
+        _silk.Tell(ent, "wg-dragline-clipping");
+        return true;
+    }
+
+    /// <summary>Starts to clip someone on. <paramref name="agreed"/> is their yes, and is good for this one time.</summary>
+    private bool StartClip(Entity<WGDraglineHolderComponent> ent, WGDraglineComponent spinner, EntityUid target, bool agreed)
     {
         // The attempt event asks how they shift against each other: both drift, so neither is ever still.
         ent.Comp.ClipOffset = Offset(ent, target);
-        return _doAfter.TryStartDoAfter(new DoAfterArgs(EntityManager, ent, spinner.ClipTime, new WGClipDraglineDoAfterEvent(), ent, target)
-        {
-            BreakOnDamage = true,
-            NeedHand = true,
-            DistanceThreshold = ClipRange,
-            AttemptFrequency = AttemptFrequency.EveryTick,
-        });
+        if (!_doAfter.TryStartDoAfter(new DoAfterArgs(EntityManager, ent, spinner.ClipTime, new WGClipDraglineDoAfterEvent(), ent, target)
+            {
+                BreakOnDamage = true,
+                NeedHand = true,
+                DistanceThreshold = ClipRange,
+                AttemptFrequency = AttemptFrequency.EveryTick,
+            }))
+            return false;
+
+        ent.Comp.Clipping = target;
+        ent.Comp.ClipAgreed = agreed;
+        return true;
     }
 
     private void OnClipAttempt(Entity<WGDraglineHolderComponent> ent, ref DoAfterAttemptEvent<WGClipDraglineDoAfterEvent> args)
@@ -396,6 +435,10 @@ public sealed partial class WGDraglineSystem : VirtualController
 
     private void OnClipped(Entity<WGDraglineHolderComponent> ent, ref WGClipDraglineDoAfterEvent args)
     {
+        // However it ended, the yes is used up.
+        var agreed = ent.Comp.ClipAgreed;
+        ent.Comp.Clipping = null;
+        ent.Comp.ClipAgreed = false;
         if (args.Handled || args.Cancelled || args.Target is not { } target)
             return;
 
@@ -404,13 +447,12 @@ public sealed partial class WGDraglineSystem : VirtualController
             return;
 
         // Came to in the meantime, and was never asked.
-        if (CanAnswer(target) && ent.Comp.Agreed != target)
+        if (CanAnswer(target) && !agreed)
         {
             _silk.Tell(ent, "wg-dragline-woke");
             return;
         }
 
-        ent.Comp.Agreed = null;
         AddEnd(target, 1);
         if (!_ropes.TryCreateRope(ent, target, spinner.RopeType, spinner.ClipLength * 2f, out var rope) || rope is not { } strand)
         {
@@ -435,7 +477,7 @@ public sealed partial class WGDraglineSystem : VirtualController
             return false;
 
         var refusal = ent.Comp.Load != null ? "wg-dragline-busy"
-            : TerminatingOrDeleted(target) || !IsLoad(spinner, target) ? "wg-dragline-wrong"
+            : TerminatingOrDeleted(target) || !IsLoad(spinner, target) || HoldsSomeone(target) ? "wg-dragline-wrong"
             : HasComp<RopeAttachPointComponent>(target) || HasComp<WGDraglineEndComponent>(target) ? "wg-dragline-taken"
             : _containers.IsEntityInContainer(target) || !IsFree(target) || PulledByOther(target, ent) ? "wg-dragline-held"
             : !Drifts(target) ? "wg-dragline-not-drifting"

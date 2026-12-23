@@ -1,5 +1,5 @@
 ent-WGActionSpareLegs = On the Spare Legs
-    .desc = Lift yourself onto your back limbs, or sit back down. Takes 5 seconds. You creep along at 40% speed with one hand free, and anything that knocks you down ends it.
+    .desc = Lift yourself onto your back limbs, or sit back down. Takes 5 seconds. You creep along at 40% speed, less when hurt or burdened, with one hand free, and anything that knocks you down ends it.
 
 wg-spare-legs-start = You brace your back limbs against the floor.
 wg-spare-legs-up = You are up on your back limbs. They won't carry you fast.
@@ -14,4 +14,4 @@ wg-spare-legs-hands = You need one hand to hold yourself steady. Put something d
 wg-spare-legs-one-hand = You need the other hand to hold yourself steady.
 
 wg-spare-legs-alert-name = On your spare legs
-wg-spare-legs-alert-desc = Your back limbs carry you at 40% speed. One hand keeps you steady, so you can hold one item and no two-handed weapon. Anything that knocks you down ends it.
+wg-spare-legs-alert-desc = Your back limbs carry you at 40% speed, less when hurt or burdened. One hand keeps you steady, so you can hold one item and no two-handed weapon. Anything that knocks you down ends it.

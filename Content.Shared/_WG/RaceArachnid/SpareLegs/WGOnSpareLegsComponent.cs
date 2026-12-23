@@ -13,9 +13,9 @@ public sealed partial class WGOnSpareLegsComponent : Component
     [DataField]
     public float SpeedShare = 0.4f;
 
-    /// <summary>The least that wounds and gear leave of that. The hurt legs would count against it otherwise.</summary>
+    /// <summary>The least that wounds elsewhere and heavy gear leave, as the same share. The lost legs' own wounds don't count.</summary>
     [DataField]
-    public float SlowestShare = 0.5f;
+    public float SlowestShare = 0.3f;
 
     /// <summary>When a refused weapon is next explained.</summary>
     [ViewVariables]
