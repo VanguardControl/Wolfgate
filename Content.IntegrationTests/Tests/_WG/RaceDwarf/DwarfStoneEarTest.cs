@@ -42,7 +42,13 @@ public sealed class DwarfStoneEarTest : WolfmedGameTest
 
             Assert.That(Ear.TryKnock(ear, wall), Is.False, "a wall was knocked on for a vein.");
             Assert.That(Ear.TryKnock(ear, rock), Is.True);
-            Assert.That(ear.Comp.NextKnock, Is.LessThanOrEqualTo(SGameTiming.CurTime), "the wait began before the knock was done.");
+            Assert.That((ear.Comp.NextKnock - SGameTiming.CurTime).TotalSeconds, Is.EqualTo(5).Within(0.1));
+
+            // One knock at a time, also with the wait out of the way.
+            var second = SEntMan.SpawnAtPosition("AsteroidRock", At(map, 1, 1));
+            Assert.That(Ear.TryKnock(ear, second), Is.False, "it knocked on two rocks at once.");
+            ear.Comp.NextKnock = TimeSpan.Zero;
+            Assert.That(Ear.TryKnock(ear, second), Is.False, "it knocked on two rocks at once.");
         });
         await RunSeconds(4);
 

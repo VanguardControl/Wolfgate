@@ -9,7 +9,6 @@ using Content.Server.Cargo.Systems;
 using Content.Shared._WG.Cooking;
 using Content.Shared._WG.Farming;
 using Content.Shared.Chemistry.Components;
-using Content.Shared.Chemistry.EntitySystems;
 using Content.Shared.Drunk;
 using Content.Shared.Interaction;
 using Content.Shared.StatusEffect;
@@ -49,7 +48,8 @@ public sealed class DwarfStoneAleTest : WolfmedGameTest
             Assert.That(meals.TraitStrength(dwarf, WGMealTrait.Numbed), Is.EqualTo(0.8f).Within(0.001f), "it isn't a tea's strength.");
             Assert.That(SEntMan.HasComponent<WGWellFedComponent>(dwarf), Is.False, "it took the meal's place too.");
             Assert.That(SEntMan.HasComponent<WGWarmCupComponent>(human), Is.False, "a human got something from stone.");
-            Assert.That(Ethanol(human), Is.GreaterThan(0f), "a human didn't get drunk.");
+            Assert.That(SEntMan.System<StatusEffectsSystem>().TryGetTime(human, SharedDrunkSystem.DrunkKey, out _), Is.True,
+                "a human didn't get drunk.");
 
             // Drunk for as long as it works.
             Assert.That(SEntMan.System<StatusEffectsSystem>().TryGetTime(dwarf, SharedDrunkSystem.DrunkKey, out var drunk), Is.True);
@@ -106,9 +106,4 @@ public sealed class DwarfStoneAleTest : WolfmedGameTest
         Assert.That(SEntMan.System<BloodstreamSystem>().TryAddToChemicals(mob, new Solution("WGStoneAleGold", 20)), Is.True);
     }
 
-    private float Ethanol(EntityUid mob)
-    {
-        Assert.That(SEntMan.System<SharedSolutionContainerSystem>().TryGetSolution(mob, "chemicals", out _, out var blood), Is.True);
-        return blood!.GetTotalPrototypeQuantity("Ethanol").Float();
-    }
 }

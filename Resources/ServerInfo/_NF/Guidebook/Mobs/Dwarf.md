@@ -16,13 +16,13 @@
 
   ## Mining by Hand
 
-  Break a vein with a pickaxe, a mining drill or a crusher in your own hands and you get a quarter more ore out of it. A ship's drill, a mining laser, an exosuit, explosives or a shot from a kinetic accelerator give you nothing extra. Neither does rock on a ship, or near an anomaly.
+  Break a vein with a pickaxe, a mining drill or a crusher in your own hands and you get a quarter more ore out of it. A ship's drill, a mining laser, an exosuit, explosives or a shot from a kinetic accelerator give you nothing extra. Neither do the boulders a mining laser cracks off an asteroid, rock on a ship or on a piece of one, or rock near an anomaly.
 
   ## Sounding the Rock
 
   Right-click natural rock and choose **Sound the rock**, with a pickaxe or nothing in your hand. Keep still for three seconds and you hear where the nearest vein beyond your sight lies, up to 14 tiles off: which way, roughly how far, and what it rings like. Gold, silver, copper and lithium ring soft. Iron, uranium and bananium ring hard. Quartz, plasma, diamond, bluespace and salt sing. Coal thuds.
 
-  It says nothing about walls, ships or people. The knock carries ten tiles, so others know you are there, and your ears need 20 seconds before the next one.
+  It says nothing about walls, ships or people. The knock carries ten tiles, so others know you are there, and your ears need 20 seconds before the next one. You can knock on one rock at a time, and breaking off early still costs five seconds.
 
   ## Stone Ale
 
@@ -38,7 +38,7 @@
 
   When you have built, printed or forged something of metal, right-click it with a lit welder in your hand and choose **Strike your mark**. It takes five seconds, and you have five minutes from when you made it. Anyone who looks closely then reads your name on it, and another dwarf can tell how old the work is.
 
-  A mark is your real name, so you can't strike one while a mask or a false ID hides it. Each thing takes one mark, for good, and it changes no price. Sheets and other stacks take none.
+  A mark is your real name, so you can't strike one while a mask or a false ID hides it, or once your body has been scrambled into somebody else's likeness. At a lathe, what you queued yourself is yours. A batch that others added to is nobody's. Each thing takes one mark, for good, and it changes no price. Sheets and other stacks take none.
 
   ## Working the Forge
 
@@ -50,6 +50,6 @@
 
   ## Heels In
 
-  Use **Heels In** and then start a job within 30 seconds. Hits and shoves can't break that one job, and you can't move until it is done. It works on the later steps of a building, on repairs, on patching a ship with a repair tool, on digging and on sounding rock. It doesn't work on people, loose items, weapons, doors or bombs, on starting a new structure, or on taking anything apart.
+  Use **Heels In** and then start a job within 30 seconds. Hits and shoves can't break that one job, take the tool out of your hand or push you away from it, and you can't move until it is done. A shove still tires you and breaks your pull on anything. It works on the later steps of a building, on repairs, on patching a ship with a repair tool, on digging and on sounding rock. It doesn't work on people, loose items, weapons, doors or bombs, on starting a new structure, or on taking anything apart.
 
-  You still take every bit of the damage. A stun, a fall, handcuffs or someone dragging you off ends it. So can you, with the same action, but then you can't start another job for 20 seconds. There are two minutes between uses.
+  You still take every bit of the damage. A stun, a fall, handcuffs, an explosion that throws you or someone dragging you off ends it. So can you, with the same action, but then you can't start another job for 20 seconds. There are two minutes between uses.

@@ -24,6 +24,10 @@ public sealed partial class WGStoneEarComponent : Component
     [DataField]
     public TimeSpan Cooldown = TimeSpan.FromSeconds(20);
 
+    /// <summary>The wait from the start of any knock, finished or not.</summary>
+    [DataField]
+    public TimeSpan StartCooldown = TimeSpan.FromSeconds(5);
+
     /// <summary>What can be in the hand to knock with, besides nothing.</summary>
     [DataField]
     public ProtoId<TagPrototype> KnockTag = "Pickaxe";

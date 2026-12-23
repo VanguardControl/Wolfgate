@@ -98,17 +98,21 @@ public sealed partial class WGStoneEarSystem : EntitySystem
             BreakOnMove = true,
             BreakOnDamage = true,
             NeedHand = true,
+            // One knock at a time, whichever rock it is on.
+            DuplicateCondition = DuplicateConditions.SameEvent,
+            CancelDuplicate = false,
         };
         if (!_doAfter.TryStartDoAfter(args))
             return false;
 
+        ent.Comp.NextKnock = _timing.CurTime + ent.Comp.StartCooldown;
         Knock(ent, rock);
         return true;
     }
 
     private void OnKnocked(Entity<WGStoneEarComponent> ent, ref WGKnockDoAfterEvent args)
     {
-        if (args.Cancelled || args.Handled || args.Target is not { } rock || _timing.CurTime < ent.Comp.NextKnock)
+        if (args.Cancelled || args.Handled || args.Target is not { } rock)
             return;
 
         args.Handled = true;
@@ -158,7 +162,7 @@ public sealed partial class WGStoneEarSystem : EntitySystem
         {
             var offset = _transform.GetWorldPosition(vein) - here.Position;
             var distance = offset.Length();
-            if (distance <= sight || distance > nearest || !_ore.TryGetVein(vein, out _, out _, out var ring))
+            if (distance <= sight || distance > nearest || !_ore.IsNaturalRock(vein) || !_ore.TryGetVein(vein, out _, out _, out var ring))
                 continue;
 
             nearest = distance;

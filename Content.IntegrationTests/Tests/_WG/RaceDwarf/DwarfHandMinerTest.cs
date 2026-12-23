@@ -6,6 +6,9 @@ using Content.Shared._NF.Shipyard.Components;
 using Content.Shared.Hands.EntitySystems;
 using Content.Shared.Weapons.Melee.Events;
 using Robust.Shared.GameObjects;
+using Robust.Shared.Map;
+using Robust.Shared.Map.Components;
+using Robust.Shared.Maths;
 using static Content.IntegrationTests.Tests._WG.RaceDwarf.DwarfTestFloor;
 
 namespace Content.IntegrationTests.Tests._WG.RaceDwarf;
@@ -61,7 +64,32 @@ public sealed class DwarfHandMinerTest : WolfmedGameTest
 
         await Server.WaitPost(() => SEntMan.EnsureComponent<ShuttleDeedComponent>(map.Grid.Owner));
         Assert.That(await Strike(dwarf, dwarfPick), Is.EqualTo(4), "rock on a ship gave more.");
-        await Server.WaitPost(() => SEntMan.RemoveComponent<ShuttleDeedComponent>(map.Grid.Owner));
+
+        // The floor breaks in two under them. The piece without the deed is still a ship's.
+        await Server.WaitPost(() =>
+        {
+            var maps = SEntMan.System<SharedMapSystem>();
+            for (var y = -2; y <= 2; y++)
+            {
+                maps.SetTile(map.Grid.Owner, map.Grid.Comp, new Vector2i(3, y), Tile.Empty);
+            }
+        });
+        await RunTicksSync(3);
+        await Server.WaitAssertion(() =>
+        {
+            var pieces = 0;
+            var grids = SEntMan.EntityQueryEnumerator<MapGridComponent, TransformComponent>();
+            while (grids.MoveNext(out var grid, out _, out var xform))
+            {
+                if (xform.MapUid != map.MapUid || SEntMan.HasComponent<ShuttleDeedComponent>(grid))
+                    continue;
+
+                pieces++;
+                Assert.That(SEntMan.HasComponent<WGShipPieceComponent>(grid), Is.True, "a piece of a ship passes for an asteroid.");
+            }
+
+            Assert.That(pieces, Is.GreaterThan(0), "Precondition: the floor didn't break.");
+        });
 
         // Breaks a fresh vein and counts what lies there afterwards.
         async Task<int> Strike(EntityUid user, EntityUid? tool)
