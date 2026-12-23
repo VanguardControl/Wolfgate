@@ -111,7 +111,7 @@ public sealed class FlutterHopTest
 
             if (otherShip)
             {
-                var ship = server.ResolveDependency<IMapManager>().CreateGridEntity(map.MapId);
+                var ship = entMan.System<SharedMapSystem>().CreateGridEntity(map.MapId);
                 var plating = server.ResolveDependency<ITileDefinitionManager>()["Plating"].TileId;
                 entMan.System<SharedMapSystem>().SetTile(ship.Owner, ship.Comp, new Vector2i(2 + gap, 2), new Tile(plating));
             }
