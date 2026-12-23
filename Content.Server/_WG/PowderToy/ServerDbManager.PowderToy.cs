@@ -39,8 +39,8 @@ public partial interface IServerDbManager
     /// <summary>The creations a player gave a +1.</summary>
     Task<List<int>> GetPowderLikesAsync(Guid userId, CancellationToken cancel = default);
 
-    /// <summary>Gives or takes back a player's +1 and returns how many the creation has.</summary>
-    Task<int> SetPowderLikeAsync(int id, Guid userId, bool liked, CancellationToken cancel = default);
+    /// <summary>Gives or takes back a player's +1. False when it already was that way.</summary>
+    Task<bool> SetPowderLikeAsync(int id, Guid userId, bool liked, CancellationToken cancel = default);
 }
 
 public sealed partial class ServerDbManager
@@ -87,7 +87,7 @@ public sealed partial class ServerDbManager
         return RunDbCommand(() => _db.GetPowderLikesAsync(userId, cancel));
     }
 
-    public Task<int> SetPowderLikeAsync(int id, Guid userId, bool liked, CancellationToken cancel = default)
+    public Task<bool> SetPowderLikeAsync(int id, Guid userId, bool liked, CancellationToken cancel = default)
     {
         DbWriteOpsMetric.Inc();
         return RunDbCommand(() => _db.SetPowderLikeAsync(id, userId, liked, cancel));
@@ -159,21 +159,19 @@ public abstract partial class ServerDbBase
             .ToListAsync(cancel);
     }
 
-    public async Task<int> SetPowderLikeAsync(int id, Guid userId, bool liked, CancellationToken cancel = default)
+    public async Task<bool> SetPowderLikeAsync(int id, Guid userId, bool liked, CancellationToken cancel = default)
     {
         await using var db = await GetDb(cancel);
         var ctx = db.DbContext;
         var given = ctx.WolfgatePowderLike.Where(l => l.CreationId == id && l.UserId == userId);
         if (!liked)
-        {
-            await given.ExecuteDeleteAsync(cancel);
-        }
-        else if (!await given.AnyAsync(cancel))
-        {
-            ctx.WolfgatePowderLike.Add(new WolfgatePowderLike { CreationId = id, UserId = userId });
-            await ctx.SaveChangesAsync(cancel);
-        }
+            return await given.ExecuteDeleteAsync(cancel) > 0;
 
-        return await ctx.WolfgatePowderLike.CountAsync(l => l.CreationId == id, cancel);
+        if (await given.AnyAsync(cancel))
+            return false;
+
+        ctx.WolfgatePowderLike.Add(new WolfgatePowderLike { CreationId = id, UserId = userId });
+        await ctx.SaveChangesAsync(cancel);
+        return true;
     }
 }

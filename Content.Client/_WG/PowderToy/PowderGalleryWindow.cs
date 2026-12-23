@@ -32,7 +32,7 @@ public sealed partial class PowderGalleryWindow : DefaultWindow
     private readonly PowderToyWindow _game;
     private readonly PowderToyStyle _style;
     private readonly LineEdit _search;
-    private readonly Dictionary<PowderGallerySort, Button> _sorts = new();
+    private readonly List<BaseButton> _sorts = new();
     private readonly WrapContainer _cards = new() { SeparationOverride = 6, CrossSeparationOverride = 6 };
     private readonly Label _message;
     private readonly Label _status;
@@ -56,6 +56,7 @@ public sealed partial class PowderGalleryWindow : DefaultWindow
     private List<PowderGalleryEntry> _entries = new();
     private PowderGallerySort _sort = PowderGallerySort.Top;
     private int _selected = -1;
+    private int? _opening;
     private int _page;
     private int _pages = 1;
     private float? _untilSearch;
@@ -75,18 +76,16 @@ public sealed partial class PowderGalleryWindow : DefaultWindow
         var icon = WGFontAwesome.Label("magnifying-glass", 10);
         icon.FontColorOverride = style.Skin.TextMuted;
         var top = Row(8, icon, _search);
-        var group = new ButtonGroup();
         foreach (var sort in Enum.GetValues<PowderGallerySort>())
         {
             var button = new Button
             {
                 Text = Loc.GetString($"wg-powder-gallery-sort-{sort.ToString().ToLowerInvariant()}"),
                 ToggleMode = true,
-                Group = group,
                 Pressed = sort == _sort,
             };
             button.OnPressed += _ => Show(sort);
-            _sorts[sort] = button;
+            _sorts.Add(button);
             top.AddChild(button);
         }
 
@@ -159,7 +158,7 @@ public sealed partial class PowderGalleryWindow : DefaultWindow
     public void Show(PowderGallerySort sort)
     {
         _sort = sort;
-        _sorts[sort].Pressed = true;
+        PowderToyWindow.PressOnly(_sorts, (int) sort);
         _page = 0;
         Request();
     }
@@ -187,9 +186,8 @@ public sealed partial class PowderGalleryWindow : DefaultWindow
             Connect();
         }
 
-        var over = _game.Screen.Session is { ParticleCount: > 0 };
-        _openOver.Visible = over;
-        _open.Visible = !over;
+        _open.Visible = _game.Screen.Empty;
+        _openOver.Visible = !_open.Visible;
 
         if (_untilSearch is not { } left)
             return;
@@ -303,11 +301,17 @@ public sealed partial class PowderGalleryWindow : DefaultWindow
     private void OpenSelected()
     {
         _status.Text = Loc.GetString("wg-powder-gallery-opening");
+        _opening = _selected;
         _gallery?.Open(_selected);
     }
 
     private void OnSave(PowderGallerySaveEvent ev)
     {
+        // Not asked for here, or no longer the newest one asked for.
+        if (ev.Id != _opening)
+            return;
+
+        _opening = null;
         if (ev.Save == null)
         {
             _status.Text = Loc.GetString("wg-powder-gallery-open-failed");

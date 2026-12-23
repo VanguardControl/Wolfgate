@@ -12,6 +12,7 @@ using Robust.Shared.Enums;
 using Robust.Shared.Network;
 using Robust.Shared.Player;
 using Robust.Shared.Timing;
+using Robust.Shared.Utility;
 
 namespace Content.Server._WG.PowderToy;
 
@@ -46,6 +47,9 @@ public sealed partial class PowderGallerySystem : EntitySystem
     private readonly Dictionary<(NetUserId User, string What), (TimeSpan Start, int Count)> _uses = new();
     private readonly HashSet<(NetUserId User, int Creation)> _liking = new();
     private readonly HashSet<NetUserId> _sharing = new();
+
+    /// <summary>When authors shared what they have since deleted, which still counts towards the day's limit.</summary>
+    private readonly Dictionary<Guid, List<DateTime>> _deleted = new();
 
     /// <summary>The list has loaded from the database.</summary>
     public bool Loaded { get; private set; }
@@ -154,7 +158,14 @@ public sealed partial class PowderGallerySystem : EntitySystem
 
         var daily = _cfg.GetCVar(PowderGalleryCVars.DailyShares);
         var since = DateTime.UtcNow - TimeSpan.FromDays(1);
-        if (daily > 0 && own.Count(c => c.CreatedAt > since) >= daily)
+        var shared = own.Count(c => c.CreatedAt > since);
+        if (_deleted.TryGetValue(user.UserId, out var deleted))
+        {
+            deleted.RemoveAll(time => time <= since);
+            shared += deleted.Count;
+        }
+
+        if (daily > 0 && shared >= daily)
             return PowderShareResult.DailyLimit;
 
         // The checks above don't see a share that is still being written.
@@ -170,7 +181,7 @@ public sealed partial class PowderGallerySystem : EntitySystem
                 Title = title,
                 Description = description,
                 Hash = hash,
-                Particles = Math.Max(0, particles),
+                Particles = Math.Clamp(particles, 0, PowderGalleryRules.MaxParticles),
                 Save = save,
                 Thumbnail = thumbnail,
                 CreatedAt = DateTime.UtcNow,
@@ -207,16 +218,20 @@ public sealed partial class PowderGallerySystem : EntitySystem
 
         try
         {
-            var count = await _db.SetPowderLikeAsync(id, user.UserId, on);
+            var changed = await _db.SetPowderLikeAsync(id, user.UserId, on);
             if (on)
                 liked.Add(id);
             else
                 liked.Remove(id);
 
-            if (_creations.TryGetValue(id, out creation))
-                _creations[id] = creation with { Likes = count };
+            if (!_creations.TryGetValue(id, out creation))
+                return null;
 
-            return new PowderGalleryLikedEvent(id, count, on);
+            // Counted here, since two answers from the database can arrive the other way round.
+            if (changed)
+                _creations[id] = creation = creation with { Likes = creation.Likes + (on ? 1 : -1) };
+
+            return new PowderGalleryLikedEvent(id, creation.Likes, on);
         }
         catch (Exception e)
         {
@@ -267,6 +282,7 @@ public sealed partial class PowderGallerySystem : EntitySystem
 
         _creations.Remove(id);
         _thumbnails.Remove(id);
+        _deleted.GetOrNew(creation.Author).Add(creation.CreatedAt);
         _adminLog.Add(LogType.WGPowderToy, LogImpact.Low,
             $"{creation.AuthorName} deleted their Powder Toy creation {id}, \"{creation.Title}\"");
         return true;
@@ -292,7 +308,11 @@ public sealed partial class PowderGallerySystem : EntitySystem
             return false;
         }
 
-        _creations[id] = _creations.GetValueOrDefault(id, creation) with { Removed = removed };
+        // Its author may have deleted it in the meantime.
+        if (!_creations.TryGetValue(id, out creation))
+            return false;
+
+        _creations[id] = creation with { Removed = removed };
         _adminLog.Add(LogType.WGPowderToy, LogImpact.Medium,
             $"{actor} {(removed ? "removed" : "restored")} Powder Toy creation {id}, \"{creation.Title}\" by {creation.AuthorName}");
         return true;
@@ -358,6 +378,10 @@ public sealed partial class PowderGallerySystem : EntitySystem
 
     private async void OnThumbnailRequest(PowderGalleryThumbnailRequestEvent ev, EntitySessionEventArgs args)
     {
+        // A modified client can send no list at all.
+        if (ev.Ids is null)
+            return;
+
         foreach (var id in ev.Ids.Take(PowderGalleryRules.PageSize).Distinct().ToList())
         {
             if (!TryGet(id, out _) || !TakeUse(args.SenderSession, "thumbnail", ThumbnailsPerMinute))
@@ -374,7 +398,8 @@ public sealed partial class PowderGallerySystem : EntitySystem
                     Log.Error($"Loading the thumbnail of Powder Toy creation {id} threw: {e}");
                 }
 
-                if (thumbnail == null)
+                // It may have been removed while it loaded.
+                if (thumbnail == null || !TryGet(id, out _))
                     continue;
 
                 if (_thumbnails.Count >= MaxCachedThumbnails)
@@ -404,8 +429,14 @@ public sealed partial class PowderGallerySystem : EntitySystem
 
     private async void OnLike(PowderGalleryLikeEvent ev, EntitySessionEventArgs args)
     {
-        if (TakeUse(args.SenderSession, "like", LikesPerMinute) && await SetLiked(args.SenderSession.UserId, ev.Id, ev.Liked) is { } liked)
-            Send(liked, args.SenderSession);
+        var session = args.SenderSession;
+        var answer = TakeUse(session, "like", LikesPerMinute) ? await SetLiked(session.UserId, ev.Id, ev.Liked) : null;
+
+        // Refused: say how it stands, or the button stays as the player left it.
+        if (answer == null && TryGet(ev.Id, out var creation))
+            answer = new PowderGalleryLikedEvent(ev.Id, creation.Likes, _liked.TryGetValue(session.UserId, out var liked) && liked.Contains(ev.Id));
+
+        Send(answer != null ? answer : new PowderGalleryRemovedEvent(ev.Id), session);
     }
 
     private async void OnRemove(PowderGalleryRemoveEvent ev, EntitySessionEventArgs args)

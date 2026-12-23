@@ -65,6 +65,9 @@ public sealed partial class PowderToyScreen : Control
     /// <summary>Whether anything was painted or opened since the game started.</summary>
     public bool Painted;
 
+    /// <summary>Whether there is nothing to lose or share. Walls aren't particles, so they only count as painted.</summary>
+    public bool Empty => !Painted && Session is not { ParticleCount: > 0 };
+
     public int Radius
     {
         get => _radius;

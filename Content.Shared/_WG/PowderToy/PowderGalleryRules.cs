@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.IO;
 using System.IO.Compression;
 using System.Text;
@@ -10,6 +11,9 @@ public static class PowderGalleryRules
     public const int MaxTitle = 40;
     public const int MaxDescription = 200;
     public const int MaxSearch = 40;
+
+    /// <summary>One for each pixel of the screen.</summary>
+    public const int MaxParticles = 612 * 384;
 
     /// <summary>Largest save. Drawings come to 2 to 120 KB; only a screen full of noise is over this.</summary>
     public const int MaxSaveBytes = 256 * 1024;
@@ -26,7 +30,9 @@ public static class PowderGalleryRules
     /// <summary>What every save starts with: a name and the format's version.</summary>
     public static readonly byte[] SaveHeader = { (byte) 'W', (byte) 'G', (byte) 'P', (byte) 'T', 1 };
 
-    /// <summary>One line of plain text, cut to a length: no control characters, and no spaces at the ends or in rows.</summary>
+    /// <summary>
+    /// One line of plain text, cut to a length: no control or invisible characters, and no spaces at the ends or in rows.
+    /// </summary>
     public static string Clean(string? text, int max)
     {
         var clean = new StringBuilder();
@@ -37,14 +43,17 @@ public static class PowderGalleryRules
                 if (clean.Length > 0 && clean[clean.Length - 1] != ' ')
                     clean.Append(' ');
             }
-            else
+            else if (char.GetUnicodeCategory(c) != UnicodeCategory.Format)
             {
                 clean.Append(c);
             }
         }
 
         var line = clean.ToString();
-        return (line.Length > max ? line.Substring(0, max) : line).Trim();
+        if (line.Length > max)
+            line = line.Substring(0, char.IsHighSurrogate(line[max - 1]) ? max - 1 : max);
+
+        return line.Trim();
     }
 
     public static bool IsSave(byte[]? save)

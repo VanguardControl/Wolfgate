@@ -6,6 +6,8 @@ namespace Content.Client._WG.PowderToy;
 /// <summary>Asks the server for the shared gallery and passes on what it answers.</summary>
 public sealed partial class PowderGallerySystem : EntitySystem
 {
+    private const int MaxPictures = 256;
+
     private readonly Dictionary<int, byte[]> _pictures = new();
     private int _request;
 
@@ -60,6 +62,9 @@ public sealed partial class PowderGallerySystem : EntitySystem
     {
         if (ev.Request != _request)
             return;
+
+        if (_pictures.Count > MaxPictures)
+            _pictures.Clear();
 
         var missing = new List<int>();
         foreach (var entry in ev.Entries)

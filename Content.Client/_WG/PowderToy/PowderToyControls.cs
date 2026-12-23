@@ -9,6 +9,7 @@ using Robust.Client.ResourceManagement;
 using Robust.Client.UserInterface;
 using Robust.Client.UserInterface.Controls;
 using Robust.Shared.Graphics;
+using Robust.Shared.Input;
 using Robust.Shared.Timing;
 using SixLabors.ImageSharp.PixelFormats;
 
@@ -134,6 +135,19 @@ public sealed class PowderToyTile : BaseButton
         _label.Margin = new Thickness(_pattern >= 0 ? SwatchSize + 14 : element || chip ? 3 : 10, 0, 3, 0);
         if (!chip)
             SetWidth = element ? ElementWidth : item.Brush.Kind == PowderToyBrushKind.Wall ? WallWidth : ToolWidth;
+    }
+
+    // Only the two mouse buttons, or walking keys would press the tile under the mouse.
+    protected override void KeyBindDown(GUIBoundKeyEventArgs args)
+    {
+        if (args.Function == EngineKeyFunctions.UIClick || args.Function == EngineKeyFunctions.UIRightClick)
+            base.KeyBindDown(args);
+    }
+
+    protected override void KeyBindUp(GUIBoundKeyEventArgs args)
+    {
+        if (args.Function == EngineKeyFunctions.UIClick || args.Function == EngineKeyFunctions.UIRightClick)
+            base.KeyBindUp(args);
     }
 
     protected override void MouseEntered()

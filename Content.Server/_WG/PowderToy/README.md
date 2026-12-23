@@ -1,8 +1,8 @@
 # PowderToy
 
 The Powder Toy, a falling-sand physics game, running on the player's own client. It is in the Gamehub, on every PDA and
-from the lobby's Games button, with nothing to download. The `powdertoy` console command opens it too. Creations are kept
-by sharing them to the gallery.
+from the lobby's Games button, with nothing to download. The `powdertoy` console command opens it too, for
+admins only. Creations are kept by sharing them to the gallery.
 
 **Playing.** Pick a section on the right, or search, then left click a tile under the picture and paint with left
 click. Right click erases until a tile is right clicked, which puts that tile on the right button; right clicking it
@@ -26,7 +26,8 @@ anything on the screen changes. Its format is this port's own, not the original'
 scene slows the game down without holding up the client. It also keeps the small pictures in the View menu up to date
 while that menu is open. `PowderToyScreen` shows the picture and takes the mouse and keyboard. `PowderToyWindow` has
 the toolbar, with its menus in `PowderToyWindow.Menus.cs` and the sections, tiles and search in
-`PowderToyWindow.Palette.cs`; `PowderGalleryWindow` and `PowderShareWindow` open from it. `PowderToyCatalog` lists everything there is to paint with. `powdertoy_bench` plays fixed
+`PowderToyWindow.Palette.cs`; `PowderGalleryWindow` and `PowderShareWindow` open from it. `PowderToyUIController` keeps to one
+window for the whole session. `PowderToyCatalog` lists everything there is to paint with. `powdertoy_bench` plays fixed
 scenes and logs how long ticks and client frames take; `powdertoy_bench quit` closes the client afterwards.
 
 **Engine.** `Content.Client/_WG/PowderToy/Engine` is a C# port of the simulation and renderer, with all 194 elements (a file
@@ -46,6 +47,8 @@ It differs from the original in these places:
 - Fire is drawn with one rounding instead of nine, so a pixel can be a few shades brighter.
 - A stickman's leg that a glitch throws over 10,000 pixels in one tick hits nothing. The original steps all the way,
   which can take minutes.
+- A wall just outside the map, odds of one in nothing and a fighter number that is no fighter's do nothing. The
+  original reads other memory or crashes. A save from another player can cause each of them.
 - C++ leaves the order in which function arguments are worked out to the compiler. The port goes left to right, so
   where two arguments are random it can pick different numbers from a given build of the original.
 
@@ -324,6 +327,7 @@ um3k, Ksawi999, Maticzpl, Mrprocom, handicraftsman, n1kolasM, NoComplaintsEver.
 - [`Content.Client/_WG/PowderToy/PowderToySession.cs`](../../../Content.Client/_WG/PowderToy/PowderToySession.cs)
 - [`Content.Client/_WG/PowderToy/PowderToySession.Saves.cs`](../../../Content.Client/_WG/PowderToy/PowderToySession.Saves.cs)
 - [`Content.Client/_WG/PowderToy/PowderToySession.Thumbnails.cs`](../../../Content.Client/_WG/PowderToy/PowderToySession.Thumbnails.cs)
+- [`Content.Client/_WG/PowderToy/PowderToyUIController.cs`](../../../Content.Client/_WG/PowderToy/PowderToyUIController.cs)
 - [`Content.Client/_WG/PowderToy/PowderToyWindow.cs`](../../../Content.Client/_WG/PowderToy/PowderToyWindow.cs)
 - [`Content.Client/_WG/PowderToy/PowderToyWindow.Menus.cs`](../../../Content.Client/_WG/PowderToy/PowderToyWindow.Menus.cs)
 - [`Content.Client/_WG/PowderToy/PowderToyWindow.Palette.cs`](../../../Content.Client/_WG/PowderToy/PowderToyWindow.Palette.cs)
@@ -355,5 +359,6 @@ um3k, Ksawi999, Maticzpl, Mrprocom, handicraftsman, n1kolasM, NoComplaintsEver.
   - the shared gallery
 - [`Content.Shared.Database/LogType.cs`](../../../Content.Shared.Database/LogType.cs): creations shared to and removed from the gallery
 - [`LEGAL.md`](../../../LEGAL.md): credit The Powder Toy's licence
+- [`Resources/clientCommandPerms.yml`](../../../Resources/clientCommandPerms.yml): players open the game from the Gamehub, so its commands are for admins
 
 <!-- WOLFGATE-GENERATED END -->

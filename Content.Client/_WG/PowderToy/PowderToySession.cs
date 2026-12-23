@@ -27,6 +27,7 @@ public sealed partial class PowderToySession : IDisposable
     private readonly PowderRenderer _renderer = new();
     private Rgba32[] _front = new Rgba32[Width * Height];
     private Rgba32[] _back = new Rgba32[Width * Height];
+    private Rgba32[] _taken = new Rgba32[Width * Height];
     private float _accumulator;
     private int _ticksDue;
     private int _controls;
@@ -156,17 +157,18 @@ public sealed partial class PowderToySession : IDisposable
         }
     }
 
-    /// <summary>The newest frame, if one finished since the last call.</summary>
+    /// <summary>The newest frame, if one finished since the last call. It stays as it is until the next call.</summary>
     public bool TryTakeFrame(out Rgba32[] pixels)
     {
         lock (_lock)
         {
-            pixels = _front;
-            if (!_frameReady)
-                return false;
+            if (_frameReady)
+                (_front, _taken) = (_taken, _front);
 
+            pixels = _taken;
+            var ready = _frameReady;
             _frameReady = false;
-            return true;
+            return ready;
         }
     }
 

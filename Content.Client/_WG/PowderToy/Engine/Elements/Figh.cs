@@ -52,7 +52,7 @@ internal static class Figh
             sim.KillPart(i);
             return true;
         }
-        Stickman figh = sim.Fighters[(byte) parts[i].Tmp];
+        Stickman figh = sim.Fighters[Slot(parts[i].Tmp)];
 
         // We will measure distance not between FIGH's and STKM's heads,
         // but between their knees' midpoints, because STKM's ID isn't available.
@@ -228,9 +228,12 @@ internal static class Figh
         }
         else
         {
-            Free(sim, (byte) sim.Parts[i].Tmp);
+            Free(sim, Slot(sim.Parts[i].Tmp));
         }
     }
+
+    /// <summary>A fighter's place in the list. Pipes and stores can hand one a number that isn't a place at all.</summary>
+    public static int Slot(int tmp) => (byte) tmp % MaxFighters;
 
     public static bool CanAlloc(PowderSimulation sim)
     {
@@ -254,7 +257,7 @@ internal static class Figh
         else return -1;
     }
 
-    public static void Free(PowderSimulation sim, byte i)
+    public static void Free(PowderSimulation sim, int i)
     {
         if (sim.Fighters[i].Spwn)
         {

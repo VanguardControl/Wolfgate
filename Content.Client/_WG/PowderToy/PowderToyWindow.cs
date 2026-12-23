@@ -77,7 +77,11 @@ public sealed partial class PowderToyWindow : DefaultWindow
         };
 
         _clear = new WGWarnButton { Warning = Loc.GetString("wg-powder-toy-clear-warning") };
-        _clear.OnConfirmed += _ => Screen.Session?.Edit(sim => sim.Clear());
+        _clear.OnConfirmed += _ =>
+        {
+            Screen.Painted = false;
+            Screen.Session?.Edit(sim => sim.Clear());
+        };
         _clearIcon = FontAwesome.WGFontAwesome.Label("trash-can", 10);
         _clearIcon.HorizontalAlignment = HAlignment.Left;
         _clearIcon.VerticalAlignment = VAlignment.Center;

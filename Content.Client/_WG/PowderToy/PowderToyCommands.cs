@@ -1,5 +1,6 @@
 using System.Linq;
 using Content.Client._WG.PowderToy.Engine;
+using Content.Client.Administration.Managers;
 using Robust.Client;
 using Robust.Client.UserInterface;
 using Robust.Client.UserInterface.Controls;
@@ -8,14 +9,36 @@ using Robust.Shared.Timing;
 
 namespace Content.Client._WG.PowderToy;
 
-/// <summary>Opens the game.</summary>
-public sealed class PowderToyCommand : LocalizedCommands
+/// <summary>
+/// Opens the game, for admins; players use the Gamehub. On a server the console checks <c>clientCommandPerms.yml</c>.
+/// </summary>
+public sealed partial class PowderToyCommand : LocalizedCommands
 {
+    [Dependency] private IClientAdminManager _admin = default!;
+    [Dependency] private IUserInterfaceManager _ui = default!;
+
     public override string Command => "powdertoy";
 
     public override void Execute(IConsoleShell shell, string argStr, string[] args)
     {
-        new PowderToyWindow().OpenCentered();
+        if (Allowed(_admin, shell))
+            _ui.GetUIController<PowderToyUIController>().Open();
+    }
+
+    /// <summary>
+    /// Refuses anyone but an admin on the main menu too, where the console runs every command. A development build allows
+    /// it there, for testing without a server.
+    /// </summary>
+    public static bool Allowed(IClientAdminManager admin, IConsoleShell shell)
+    {
+#if FULL_RELEASE
+        if (!admin.IsActive())
+        {
+            shell.WriteError(Loc.GetString("cmd-powdertoy-not-admin"));
+            return false;
+        }
+#endif
+        return true;
     }
 }
 
@@ -25,6 +48,7 @@ public sealed class PowderToyCommand : LocalizedCommands
 /// </summary>
 public sealed partial class PowderToyBenchCommand : LocalizedCommands
 {
+    [Dependency] private IClientAdminManager _admin = default!;
     [Dependency] private IGameController _controller = default!;
     [Dependency] private ILogManager _log = default!;
     [Dependency] private IUserInterfaceManager _ui = default!;
@@ -33,6 +57,9 @@ public sealed partial class PowderToyBenchCommand : LocalizedCommands
 
     public override void Execute(IConsoleShell shell, string argStr, string[] args)
     {
+        if (!PowderToyCommand.Allowed(_admin, shell))
+            return;
+
         var bench = new Bench(_log.GetSawmill("powder.toy.bench"), args.Contains("quit") ? _controller : null);
         _ui.WindowRoot.AddChild(bench);
     }

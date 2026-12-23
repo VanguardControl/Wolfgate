@@ -186,6 +186,15 @@ public sealed class PowderSimulationTest
                 save.Parts[i].Tmp = random.Next(-600, 600);
                 save.Parts[i].Tmp2 = random.Next(int.MinValue, int.MaxValue);
                 save.Parts[i].Life = random.Next(-600, 600);
+                save.Parts[i].Tmp3 = random.Next(-600, 600);
+                save.Parts[i].Tmp4 = random.Next(int.MinValue, int.MaxValue);
+                save.Parts[i].Flags = random.Next(16);
+            }
+
+            for (var c = random.Next(3); c < save.Walls.Length; c += 1 + random.Next(4))
+            {
+                save.Walls[c] = random.Next(2) == 0 ? PowderWall.Conductive : (byte) random.Next(PowderWall.Count);
+                save.WallPower[c] = (byte) random.Next(17);
             }
 
             Assert.DoesNotThrow(() =>
@@ -197,8 +206,53 @@ public sealed class PowderSimulationTest
 
             var damaged = (byte[]) good.Clone();
             damaged[random.Next(5, damaged.Length)] ^= 0x55;
-            Assert.DoesNotThrow(() => PowderSave.Read(damaged));
+            Assert.DoesNotThrow(() =>
+            {
+                if (PowderSave.Read(damaged) is not { } read)
+                    return;
+
+                var loaded = new PowderSimulation();
+                PowderSave.Load(loaded, read);
+                Run(loaded, 3);
+            });
         }
+    }
+
+    /// <summary>Powering a wall along the top edge must not look above the screen.</summary>
+    [Test]
+    public void PoweringTheTopWallIsSafe()
+    {
+        var sim = new PowderSimulation();
+        for (var x = 10; x <= 20; x++)
+        {
+            sim.Walls[x] = PowderWall.Conductive;
+        }
+
+        sim.Walls[PowderConfig.XCells + 15] = PowderWall.Conductive;
+        Assert.DoesNotThrow(() => sim.SetEmap(12, 0));
+        Assert.That(sim.WallPower[PowderConfig.XCells + 15], Is.EqualTo(16), "The wall below must be powered too.");
+    }
+
+    /// <summary>A fighter from a pipe or a store can carry a number that is no fighter's place.</summary>
+    [Test]
+    public void FighterWithABadNumberIsSafe([Values(200, 100, -1, int.MaxValue)] int number)
+    {
+        var sim = new PowderSimulation();
+        var i = sim.CreatePart(-1, 300, 200, Pt.FIGH);
+        sim.Parts[i].Tmp = number;
+        Assert.DoesNotThrow(() => Run(sim, 3));
+        Assert.That(sim.Parts[i].Type, Is.Not.EqualTo(Pt.FIGH));
+    }
+
+    /// <summary>Odds worked out from a hostile save can come to one in nothing.</summary>
+    [Test]
+    public void SpongeWithNoOddsIsSafe()
+    {
+        var sim = new PowderSimulation();
+        var sponge = sim.CreatePart(-1, 300, 200, Pt.SPNG);
+        sim.Parts[sponge].Life = -142163420;
+        sim.CreatePart(-1, 301, 200, Pt.WATR);
+        Assert.DoesNotThrow(() => Run(sim, 3));
     }
 
     private static int[] CountTypes(PowderSimulation sim)

@@ -8,6 +8,7 @@ using Content.Client._WG.PowderToy;
 using Content.Shared._WG.GameHub;
 using Robust.Client.Audio;
 using Robust.Client.Player;
+using Robust.Client.UserInterface;
 using Robust.Shared.Audio;
 using Robust.Shared.Audio.Systems;
 using Robust.Shared.ContentPack;
@@ -47,6 +48,7 @@ public sealed partial class WGGameHubSystem : EntitySystem
     [Dependency] private IPlayerManager _player = default!;
     [Dependency] private IPrototypeManager _protos = default!;
     [Dependency] private IResourceManager _resources = default!;
+    [Dependency] private IUserInterfaceManager _ui = default!;
     [Dependency] private SharedTransformSystem _transform = default!;
     [Dependency] private WGGameDataManager _data = default!;
 
@@ -57,7 +59,6 @@ public sealed partial class WGGameHubSystem : EntitySystem
     private NearbyTrack? _nearby;
     private Task<SoundFont>? _soundFont;
     private DoomArcadeWindow? _pdaWindow;
-    private PowderToyWindow? _powderToy;
     private WGGameHubWindow? _window;
     private TimeSpan _nextCheck;
 
@@ -145,14 +146,7 @@ public sealed partial class WGGameHubSystem : EntitySystem
     {
         if (game == PowderToyGame)
         {
-            // Opening it again mustn't lose what is being drawn.
-            if (_powderToy is not { IsOpen: true })
-            {
-                _powderToy = new PowderToyWindow();
-                _powderToy.OpenCentered();
-            }
-
-            _powderToy.MoveToFront();
+            _ui.GetUIController<PowderToyUIController>().Open();
             return;
         }
 

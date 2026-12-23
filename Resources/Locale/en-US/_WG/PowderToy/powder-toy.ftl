@@ -165,5 +165,6 @@ wg-powder-toy-tool-wind-desc = Pushes the air in the direction you drag it.
 
 cmd-powdertoy-desc = Opens The Powder Toy.
 cmd-powdertoy-help = Usage: powdertoy
+cmd-powdertoy-not-admin = Only admins can use this command. Open The Powder Toy from the Gamehub instead.
 cmd-powdertoy_bench-desc = Plays fixed Powder Toy scenes and logs how long ticks and client frames take.
 cmd-powdertoy_bench-help = Usage: powdertoy_bench [quit]

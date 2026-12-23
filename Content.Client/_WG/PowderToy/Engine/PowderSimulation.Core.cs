@@ -428,11 +428,18 @@ public sealed partial class PowderSimulation
 
     private bool IsWire(int x, int y)
     {
+        // The original reads outside the map here, just above or below it.
+        if ((uint) (y * XCells + x) >= CellCount)
+            return false;
+
         return Walls[y * XCells + x] == PowderWall.Detect || Walls[y * XCells + x] == PowderWall.Electric || Walls[y * XCells + x] == PowderWall.AllowLiquid || Walls[y * XCells + x] == PowderWall.Conductive || Walls[y * XCells + x] == PowderWall.AllowAllElectric || Walls[y * XCells + x] == PowderWall.ElectricHole || Walls[y * XCells + x] == PowderWall.Stasis;
     }
 
     private bool IsWireOff(int x, int y)
     {
+        if ((uint) (y * XCells + x) >= CellCount)
+            return false;
+
         return (Walls[y * XCells + x] == PowderWall.Detect || Walls[y * XCells + x] == PowderWall.Electric || Walls[y * XCells + x] == PowderWall.AllowLiquid || Walls[y * XCells + x] == PowderWall.Conductive || Walls[y * XCells + x] == PowderWall.AllowAllElectric || Walls[y * XCells + x] == PowderWall.ElectricHole || Walls[y * XCells + x] == PowderWall.Stasis) && WallPower[y * XCells + x] < 8;
     }
 

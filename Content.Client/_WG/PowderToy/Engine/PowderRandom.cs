@@ -48,13 +48,15 @@ public sealed class PowderRandom
     public int Between(int lower, int upper)
     {
         var r = (uint) Next();
-        return (int) (r % ((uint) upper - (uint) lower + 1u)) + lower;
+        var span = (uint) upper - (uint) lower + 1u;
+        return span == 0 ? lower : (int) (r % span) + lower;
     }
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public bool Chance(int numerator, uint denominator)
     {
-        if (numerator < 0)
+        // No odds at all would divide by zero. The original does; a save from another player can cause it.
+        if (numerator < 0 || denominator == 0)
             return false;
 
         return Next() % denominator < (uint) numerator;

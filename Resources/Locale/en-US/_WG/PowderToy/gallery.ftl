@@ -52,6 +52,7 @@ wg-powder-share-note = Everyone can see and open it. It shows your username, { $
 wg-powder-share-send = Share
 wg-powder-share-sending = Sharing...
 wg-powder-share-empty = There's nothing on the screen to share yet.
+wg-powder-share-stopped = The game has stopped. Press Start Again first.
 wg-powder-share-too-big = There's too much going on to share this. Let it settle, or clear some of it, and try again.
 wg-powder-share-result-notitle = Give it a name first.
 wg-powder-share-result-invalid = The server didn't accept this creation.

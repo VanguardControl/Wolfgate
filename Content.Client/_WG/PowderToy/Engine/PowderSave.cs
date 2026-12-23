@@ -275,6 +275,10 @@ public static class PowderSave
             if (i < 0)
                 continue;
 
+            // Stickmen from the oldest versions can reach outside the screen, and nothing here makes them.
+            if (part.Type is Pt.STKM or Pt.STKM2 or Pt.FIGH)
+                part.Flags &= ~FlagOldstkm;
+
             // Making a fighter gave it a place of its own.
             if (part.Type == Pt.FIGH)
                 part.Tmp = sim.Parts[i].Tmp;

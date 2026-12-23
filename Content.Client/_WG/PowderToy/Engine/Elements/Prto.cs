@@ -97,9 +97,9 @@ internal static class Prto
                             {
                                 // Free the reserved entry in fighters[] array, so portal can spawn a new FIGH
                                 sim.FighterCount--;
-                                sim.Fighters[(byte) currPart.Tmp].Spwn = false;
-                                fanPwr = sim.Fighters[(byte) currPart.Tmp].Fan;
-                                bootsPwr = sim.Fighters[(byte) currPart.Tmp].RocketBoots;
+                                sim.Fighters[Figh.Slot(currPart.Tmp)].Spwn = false;
+                                fanPwr = sim.Fighters[Figh.Slot(currPart.Tmp)].Fan;
+                                bootsPwr = sim.Fighters[Figh.Slot(currPart.Tmp)].RocketBoots;
                             }
                             var np = sim.CreatePart(-1, x + rx, y + ry, currPart.Type);
                             if (np < 0)
@@ -111,7 +111,7 @@ internal static class Prto
                                 if (currPart.Type == Pt.FIGH)
                                 {
                                     sim.FighterCount++;
-                                    sim.Fighters[(byte) currPart.Tmp].Spwn = true;
+                                    sim.Fighters[Figh.Slot(currPart.Tmp)].Spwn = true;
                                 }
                                 continue;
                             }
@@ -131,8 +131,8 @@ internal static class Prto
                                 fighTmp = parts[np].Tmp;
                                 if (0 <= fighTmp && fighTmp < MaxFighters)
                                 {
-                                    sim.Fighters[(byte) fighTmp].Fan = fanPwr;
-                                    sim.Fighters[(byte) fighTmp].RocketBoots = bootsPwr;
+                                    sim.Fighters[Figh.Slot(fighTmp)].Fan = fanPwr;
+                                    sim.Fighters[Figh.Slot(fighTmp)].RocketBoots = bootsPwr;
                                 }
                             }
                             if (currPart.Vx == 0.0f && currPart.Vy == 0.0f)

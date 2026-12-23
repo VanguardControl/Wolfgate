@@ -72,7 +72,9 @@ public sealed partial class PowderShareWindow : DefaultWindow
         _gallery = PowderGallerySystem.Find(_client, _systems);
         if (_gallery == null)
             Say("wg-powder-gallery-offline");
-        else if (_game.Screen.Session is not { ParticleCount: > 0 } session)
+        else if (_game.Screen.HasFailed)
+            Say("wg-powder-share-stopped");
+        else if (_game.Screen.Empty || _game.Screen.Session is not { } session)
             Say("wg-powder-share-empty");
         else
             session.Capture(Keep);

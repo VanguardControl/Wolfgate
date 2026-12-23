@@ -33,6 +33,7 @@ public sealed class PowderGalleryTest
             Assert.That(await Share(author, $"  Volcano \n {run} ", "Lava and water"), Is.EqualTo(PowderShareResult.Shared));
             Assert.That(await Share(author, $"Castle {run}", "A siege"), Is.EqualTo(PowderShareResult.Shared));
             Assert.That(await Share(author, "   ", ""), Is.EqualTo(PowderShareResult.NoTitle));
+            Assert.That(await Share(author, "\u200b\u202e", ""), Is.EqualTo(PowderShareResult.NoTitle), "An invisible name is no name.");
             Assert.That(await gallery.Share(author, "Author", "Bad", "", 1, new byte[64], Thumbnail), Is.EqualTo(PowderShareResult.Invalid));
             Assert.That(await gallery.Share(author, "Author", "Bad", "", 1, NewSave(), new byte[10]), Is.EqualTo(PowderShareResult.Invalid));
 
@@ -66,6 +67,12 @@ public sealed class PowderGalleryTest
             Assert.That(await gallery.Delete(author, castle.Id), Is.True);
             Assert.That(await gallery.Delete(author, volcano.Id), Is.True);
             Assert.That((await Find(fan, PowderGallerySort.Top, run)).Total, Is.Zero);
+
+            // Deleting doesn't make room for more in a day. Two were shared and deleted above.
+            server.CfgMan.SetCVar(PowderGalleryCVars.DailyShares, 3);
+            Assert.That(await Share(author, $"Third {run}", ""), Is.EqualTo(PowderShareResult.Shared));
+            Assert.That(await Share(author, $"Fourth {run}", ""), Is.EqualTo(PowderShareResult.DailyLimit));
+            server.CfgMan.SetCVar(PowderGalleryCVars.DailyShares, PowderGalleryCVars.DailyShares.DefaultValue);
         });
 
         await pair.CleanReturnAsync();

@@ -160,7 +160,7 @@ internal static class Dray
                                     if (other.Tmp >= 0 && other.Tmp < MaxFighters)
                                     {
                                         Stickman source_pst = sim.Fighters[other.Tmp];
-                                        Stickman this_pst = sim.Fighters[old_tmp];
+                                        Stickman this_pst = sim.Fighters[Figh.Slot(old_tmp)];
                                         this_pst.RocketBoots = source_pst.RocketBoots;
                                         this_pst.Fan = source_pst.Fan;
                                         this_pst.Elem = source_pst.Elem;

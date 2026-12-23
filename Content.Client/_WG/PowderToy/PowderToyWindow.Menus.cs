@@ -15,6 +15,10 @@ public sealed partial class PowderToyWindow
     private const float TickBudget = 1000 / FullSpeed;
     private const float SpeedWidth = 330;
 
+    // A view's button and the gap beside it, and the menu's own edges.
+    private const float ViewWidth = PowderToySession.ThumbnailWidth + 14;
+    private const float ViewMenuMargin = 20;
+
     // The original starts with open edges, where everything falls out of the picture.
     private const int UsualEdge = PowderConfig.EdgeSolid;
 
@@ -27,8 +31,9 @@ public sealed partial class PowderToyWindow
     private readonly Dictionary<Popup, uint> _hiddenFrames = new();
     private readonly List<float> _ticks = new();
     private readonly List<float> _draws = new();
-    private readonly List<Button> _gravityButtons = new();
-    private readonly List<Button> _edgeButtons = new();
+    private readonly List<BaseButton> _viewButtons = new();
+    private readonly List<BaseButton> _gravityButtons = new();
+    private readonly List<BaseButton> _edgeButtons = new();
     private PowderToyTimes? _times;
     private PowderView _view = PowderView.Fire;
     private float _untilSpeed;
@@ -36,6 +41,7 @@ public sealed partial class PowderToyWindow
     private int _edge = UsualEdge;
 
     private Label _viewWord = default!;
+    private GridContainer _viewGrid = default!;
     private PowderToyButton _viewButton = default!;
     private PowderToyButton _speedButton = default!;
     private Label _physicsChanged = default!;
@@ -118,6 +124,10 @@ public sealed partial class PowderToyWindow
                 return;
             }
 
+            // As many views across as fit, since a window of its own can be narrower than five.
+            if (menu == _viewMenu)
+                _viewGrid.Columns = Math.Clamp((int) ((button.Root.Width - ViewMenuMargin) / ViewWidth), 2, 5);
+
             OpenMenu(button, menu, fromRight);
         };
     }
@@ -129,6 +139,18 @@ public sealed partial class PowderToyWindow
         menu.Open(UIBox2.FromDimensions(new Vector2(left, button.GlobalPosition.Y + button.Height + 4), Vector2.One));
     }
 
+    /// <summary>
+    /// Lights one button of a set. A <see cref="ButtonGroup"/> can't do it here, since buttons leave their group when
+    /// their menu closes.
+    /// </summary>
+    public static void PressOnly(IReadOnlyList<BaseButton> buttons, int chosen)
+    {
+        for (var i = 0; i < buttons.Count; i++)
+        {
+            buttons[i].Pressed = i == chosen;
+        }
+    }
+
     private void CloseMenus()
     {
         _viewMenu.Close();
@@ -138,8 +160,7 @@ public sealed partial class PowderToyWindow
 
     private Control BuildViews()
     {
-        var grid = new GridContainer { Columns = 5, HSeparationOverride = 6, VSeparationOverride = 6 };
-        var group = new ButtonGroup();
+        _viewGrid = new GridContainer { Columns = 5, HSeparationOverride = 6, VSeparationOverride = 6 };
         foreach (var view in Enum.GetValues<PowderView>())
         {
             // White, so that the style sheet's button colours show through it.
@@ -150,7 +171,6 @@ public sealed partial class PowderToyWindow
                 StyleClasses = { ContainerButton.StyleClassButton },
                 StyleBoxOverride = box,
                 ToggleMode = true,
-                Group = group,
                 Pressed = view == _view,
                 Children =
                 {
@@ -171,16 +191,18 @@ public sealed partial class PowderToyWindow
                 SetView(view);
                 _viewMenu.Close();
             };
-            grid.AddChild(button);
+            _viewButtons.Add(button);
+            _viewGrid.AddChild(button);
         }
 
-        return grid;
+        return _viewGrid;
     }
 
     private void SetView(PowderView view)
     {
         _view = view;
         _viewButton.Caption.Text = ViewName(view);
+        PressOnly(_viewButtons, (int) view);
         if (Screen.Session is not { } session)
             return;
 
@@ -245,13 +267,12 @@ public sealed partial class PowderToyWindow
         return menu;
     }
 
-    private Control Choice(string key, string[] options, List<Button> buttons, Action<int> chosen)
+    private Control Choice(string key, string[] options, List<BaseButton> buttons, Action<int> chosen)
     {
         var name = _style.Muted(Loc.GetString($"wg-powder-toy-{key}"));
         name.MinWidth = 64;
         var row = Row(2);
         row.AddChild(name);
-        var group = new ButtonGroup();
         for (var i = 0; i < options.Length; i++)
         {
             var id = i;
@@ -259,7 +280,6 @@ public sealed partial class PowderToyWindow
             {
                 Text = Loc.GetString($"wg-powder-toy-{key}-{options[i]}"),
                 ToggleMode = true,
-                Group = group,
                 HorizontalExpand = true,
                 SizeFlagsStretchRatio = 1,
             };
@@ -278,8 +298,8 @@ public sealed partial class PowderToyWindow
     /// <summary>Sends every physics option to the game and shows how many aren't at their usual setting.</summary>
     private void ApplyPhysics()
     {
-        _gravityButtons[_gravity].Pressed = true;
-        _edgeButtons[_edge].Pressed = true;
+        PressOnly(_gravityButtons, _gravity);
+        PressOnly(_edgeButtons, _edge);
         var changed = new[] { _gravity != 0, _edge != UsualEdge, _heat.Pressed, _newtonian.Pressed, _level.Pressed }.Count(c => c);
         _physicsChanged.Visible = _resetPhysics.Visible = changed > 0;
         _physicsChanged.Text = Loc.GetString("wg-powder-toy-physics-changed", ("count", changed));
