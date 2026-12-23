@@ -55,6 +55,7 @@
   - type: WGEyeShine # the price: they shine in someone else's light, and a flash blinds them for longer
   - type: WGCaravanScratcher # scratches signs in walls and reads them
   - type: WGTeaHost # makes a guest of whoever drinks caravan tea from its hand
+  - type: WGDustBath # rolls in snow, sand or ash; it leaves how the fur keeps warmth alone
   # WOLFGATE END
   - type: MeleeWeapon
     soundHit:
