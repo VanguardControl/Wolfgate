@@ -104,6 +104,7 @@
     - WGHemophagia
     - WGHemophagiaMasquerade
     - WGTheobromineTolerance
+    - WGClearThrough
   - name: wg-trait-group-study
     traits:
     - WGStudyMedicine
