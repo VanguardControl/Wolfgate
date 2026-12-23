@@ -380,7 +380,7 @@ public sealed partial class WGSafeZoneSystem
         {
             var grid = Comp<MapGridComponent>(uid);
             var matrix = TransformSystem.GetWorldMatrix(uid);
-            var tiles = _maps.GetAllTilesEnumerator(uid, grid);
+            var tiles = _maps.GetAllTiles(uid, grid);
             while (tiles.MoveNext(out var tile))
             {
                 var at = tile.Value.GridIndices;

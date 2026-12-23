@@ -52,7 +52,7 @@ public enum WGSafeZoneOffence : byte
 /// <summary>
 /// A station's safe zone. A ship that fires in it is hailed and told to stop; if it fires again after the grace, the
 /// station's beam carries it out, or its guns are locked if it can't be moved. A ship shooting back at one that offended
-/// first is only warned. Shots are counted from the ship guns' own shot and hit events, and nothing runs per tick while no
+/// first is only warned, and a fight that two ships carried in is left alone. Shots are counted from the ship guns' own shot and hit events, and nothing runs per tick while no
 /// ship is warned or held.
 /// </summary>
 public sealed partial class WGSafeZoneSystem : VirtualController
@@ -130,6 +130,7 @@ public sealed partial class WGSafeZoneSystem : VirtualController
         base.Initialize();
 
         Subs.CVar(_config, SafeZoneCVars.Enabled, value => _enabled = value, true);
+        Subs.CVar(_config, SafeZoneCVars.FightLapse, OnFightLapse, true);
 
         SubscribeLocalEvent<WGSafeZoneComponent, ComponentStartup>(OnZoneStartup);
         SubscribeLocalEvent<WGSafeZoneComponent, ComponentShutdown>(OnZoneShutdown);
@@ -172,6 +173,7 @@ public sealed partial class WGSafeZoneSystem : VirtualController
         _holders.Clear();
         _silenced.Clear();
         _attacks.Clear();
+        _fights.Clear();
         _judgedFire.Clear();
         _judgedHits.Clear();
         _nextCheck = TimeSpan.Zero;
@@ -246,7 +248,8 @@ public sealed partial class WGSafeZoneSystem : VirtualController
 
     /// <summary>
     /// A ship's weapon hit a grid. It counts if that is a station with a safe zone, a ship inside one, or a ship a station
-    /// has in its beam. A ship hit by one that offended first remembers it, and may shoot back.
+    /// has in its beam. A ship hit by one that offended first remembers it, and may shoot back. A hit with both ships outside
+    /// is no offence, but may be the start of a fight they carry in.
     /// </summary>
     private void ShipHit(EntityUid struck, EntityUid attacker)
     {
@@ -272,7 +275,21 @@ public sealed partial class WGSafeZoneSystem : VirtualController
         }
         else
         {
-            if (FindZone(Transform(struck).MapUid, Centre(struck)) is not { } around || !IsShip(struck) || IsRaider(struck))
+            if (!IsShip(struck))
+                return;
+
+            if (FindZone(Transform(struck).MapUid, Centre(struck)) is not { } around)
+            {
+                if (IsShip(attacker) && !IsInside(attacker, 0f))
+                {
+                    Mark(_judgedHits, pair, now);
+                    NoteHitOutside(attacker, struck);
+                }
+
+                return;
+            }
+
+            if (IsRaider(struck))
                 return;
 
             zone = around;
@@ -334,11 +351,12 @@ public sealed partial class WGSafeZoneSystem : VirtualController
     }
 
     /// <summary>The safe zone a point lies in, if any.</summary>
-    private Entity<WGSafeZoneComponent>? FindZone(EntityUid? map, Vector2 at)
+    private Entity<WGSafeZoneComponent>? FindZone(EntityUid? map, Vector2 at, float margin = 0f)
     {
         foreach (var zone in _zones)
         {
-            if (Transform(zone).MapUid == map && Vector2.DistanceSquared(Centre(zone), at) <= zone.Comp.Radius * zone.Comp.Radius)
+            var radius = zone.Comp.Radius + margin;
+            if (Transform(zone).MapUid == map && Vector2.DistanceSquared(Centre(zone), at) <= radius * radius)
                 return zone;
         }
 
@@ -355,7 +373,8 @@ public sealed partial class WGSafeZoneSystem : VirtualController
 
     /// <summary>
     /// Warns a ship for its first offence, and marks it for the station to act on if it goes on once its grace is over. A
-    /// hit on a towed ship gets no grace. A ship defending itself is warned and no more.
+    /// hit on a towed ship gets no grace. A ship defending itself is warned and no more, and one in a fight it carried in
+    /// isn't even warned.
     /// </summary>
     private void Judge(Entity<WGSafeZoneComponent> zone, EntityUid ship, WGSafeZoneOffence offence, EntityUid? struck = null)
     {
@@ -363,17 +382,26 @@ public sealed partial class WGSafeZoneSystem : VirtualController
             return;
 
         var now = _timing.CurTime;
+        // Asked before anything else: an NPC ship's shots keep a fight going for the player on the other side too.
+        var fighting = offence switch
+        {
+            WGSafeZoneOffence.Fired => FightsOn(ship, null),
+            WGSafeZoneOffence.HitShip => FightsOn(ship, struck),
+            WGSafeZoneOffence.HitStation => IsStray(ship),
+            _ => false,
+        };
         if (IsRaider(ship))
         {
             zone.Comp.RaidUntil = now + zone.Comp.RaidPause;
             return;
         }
 
-        if (StandsAside(zone) || IsExempt(ship) || offence == WGSafeZoneOffence.Fired && UnderMissiles(ship))
+        if (fighting || StandsAside(zone) || IsExempt(ship) || offence == WGSafeZoneOffence.Fired && UnderMissiles(ship))
             return;
 
         var defends = Defends(zone, ship, offence, struck);
-        var towed = offence == WGSafeZoneOffence.HitTowed;
+        // The beam may take one side of a fight for what it did to someone else; the other has to stop, but gets its grace.
+        var towed = offence == WGSafeZoneOffence.HitTowed && !WereFighting(ship, struck);
         if (!_offenders.TryGetValue(ship, out var known))
         {
             _offenders[ship] = known = new Offender { TakeFrom = now + zone.Comp.Grace };
