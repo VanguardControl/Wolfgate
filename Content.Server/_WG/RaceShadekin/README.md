@@ -116,6 +116,7 @@ counts, whoever's it is.
 ## Non-modular edits
 
 - [`Content.Server/_HL/Traits/Physical/LightSensitivitySystem.cs`](../../_HL/Traits/Physical/LightSensitivitySystem.cs): was 0.8, as on MobShadekin
+- [`Content.Server/_HL/Traits/Physical/ShadekinRegenerationSystem.cs`](../../_HL/Traits/Physical/ShadekinRegenerationSystem.cs): not the dead, not in a closed container, and nothing to do for a whole body
 - [`Content.Server/_Starlight/Shadekin/ShadekinSystem.cs`](../../_Starlight/Shadekin/ShadekinSystem.cs)
   - the strongest dusk lamp in reach
   - a dusk lamp keeps a place out of the dark, but never makes it brighter
@@ -124,6 +125,7 @@ counts, whoever's it is.
   - open daylight counts too
 - [`Content.Shared/_HL/Traits/Physical/ShadekinRegenerationComponent.cs`](../../../Content.Shared/_HL/Traits/Physical/ShadekinRegenerationComponent.cs): a clone keeps the stronger healing of the trait
 - [`Content.Shared/Light/EntitySystems/SharedPoweredLightSystem.cs`](../../../Content.Shared/Light/EntitySystems/SharedPoweredLightSystem.cs): a snuffed lamp is held dark
+- [`Content.Shared/NightVision/SharedNightVisionSystem.cs`](../../../Content.Shared/NightVision/SharedNightVisionSystem.cs): the refresh still finds the component, and would keep its overlay
 - [`Resources/Locale/en-US/_HL/traits/traits.ftl`](../../../Resources/Locale/en-US/_HL/traits/traits.ftl): every Shadekin heals in the dark, so this says what the trait adds
 - [`Resources/Prototypes/_HL/Traits/shadekin.yml`](../../../Resources/Prototypes/_HL/Traits/shadekin.yml)
   - LightSensitivitySystem leaves the race to ShadekinSystem, so it paid Shadekin for nothing
