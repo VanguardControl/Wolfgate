@@ -24,6 +24,7 @@ using Robust.Shared.GameObjects;
 using Robust.Shared.Map;
 using Robust.Shared.Maths;
 using Robust.Shared.Utility;
+using HeadshotSystem = Content.Server._WG.Headshot.HeadshotSystem;
 
 namespace Content.IntegrationTests.Tests._WG.ChatPortraits;
 
