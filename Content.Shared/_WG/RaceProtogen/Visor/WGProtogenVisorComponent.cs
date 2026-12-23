@@ -23,9 +23,21 @@ public sealed partial class WGProtogenVisorComponent : Component
     [DataField]
     public Dictionary<ProtoId<MarkingPrototype>, WGVisorArt> Art = new();
 
-    /// <summary>What a visor shows while its owner is asleep or out.</summary>
+    /// <summary>The head that a visor the player made is cut to.</summary>
+    [DataField]
+    public ProtoId<WGVisorHeadPrototype> Head = "WGVisorHeadProtogen";
+
+    /// <summary>The face of a visor the player made while no mood is held. It is never sent.</summary>
+    [DataField]
+    public ProtoId<WGVisorMoodPrototype> RestMood = "WGVisorRest";
+
+    /// <summary>What a visor shows while its owner is knocked out or dead.</summary>
     [DataField]
     public ProtoId<WGVisorMoodPrototype> DarkMood = "WGVisorDark";
+
+    /// <summary>What a visor shows while its owner is asleep.</summary>
+    [DataField]
+    public ProtoId<WGVisorMoodPrototype> SleepMood = "WGVisorSleep";
 
     /// <summary>The wait between two held moods.</summary>
     [DataField]

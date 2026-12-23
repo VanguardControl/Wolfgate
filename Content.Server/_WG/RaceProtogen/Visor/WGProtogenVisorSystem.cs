@@ -149,8 +149,9 @@ public sealed partial class WGProtogenVisorSystem : EntitySystem
         var look = new WGVisorLookEvent(WGVisorEffect.None);
         RaiseLocalEvent(ent, ref look);
 
-        if (_mobState.IsIncapacitated(ent) || HasComp<SleepingComponent>(ent))
-            return (ent.Comp.DarkMood, look.Effect == WGVisorEffect.Pulse ? WGVisorEffect.Pulse : WGVisorEffect.None);
+        var down = _mobState.IsIncapacitated(ent);
+        if (down || HasComp<SleepingComponent>(ent))
+            return (down ? ent.Comp.DarkMood : ent.Comp.SleepMood, look.Effect == WGVisorEffect.Pulse ? WGVisorEffect.Pulse : WGVisorEffect.None);
 
         var mood = ent.Comp.Reaction != null && _timing.CurTime < ent.Comp.ReactionUntil ? ent.Comp.Reaction : ent.Comp.Mood;
         return (mood, look.Effect);
@@ -158,9 +159,9 @@ public sealed partial class WGProtogenVisorSystem : EntitySystem
 
     private void OnExamined(Entity<WGProtogenVisorComponent> ent, ref ExaminedEvent args)
     {
-        if (!args.IsInDetailsRange || ent.Comp.Shown is not { } shown || !_prototypes.TryIndex(shown, out var mood) || !IsVisible(ent))
+        if (!args.IsInDetailsRange || ent.Comp.Shown is not { } shown || !_prototypes.TryIndex(shown, out var mood) || mood.Examine is not { } line || !IsVisible(ent))
             return;
 
-        args.PushMarkup(Loc.GetString(mood.Examine, ("target", Identity.Entity(ent, EntityManager))));
+        args.PushMarkup(Loc.GetString(line, ("target", Identity.Entity(ent, EntityManager))));
     }
 }

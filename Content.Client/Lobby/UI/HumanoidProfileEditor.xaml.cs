@@ -1392,6 +1392,7 @@ namespace Content.Client.Lobby.UI
             PreviewDummy = EntityUid.Invalid;
 
             UpdateBodyRigStats(); // WOLFGATE(CharacterSize): apply the current layer bounds before rebuilding the preview
+            UpdateVisor(); // WOLFGATE(RaceProtogen): the Visor tab comes and goes with the species
             if (Profile == null || !_prototypeManager.HasIndex(Profile.Species))
                 return;
 
@@ -1402,6 +1403,7 @@ namespace Content.Client.Lobby.UI
             SpriteView.SetEntity(PreviewDummy);
             _entManager.System<MetaDataSystem>().SetEntityName(PreviewDummy, Profile.Name);
             SetBodyRigDirection(); // WOLFGATE(BodyRig): a custom body's anchors follow the preview's facing
+            ShowVisorMood(); // WOLFGATE(RaceProtogen): the mood being edited stays on the new doll
 
             // Check and set the dirty flag to enable the save/reset buttons as appropriate.
             SetDirty();

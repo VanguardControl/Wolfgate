@@ -46,7 +46,7 @@ public sealed class VisorTest : WolfmedGameTest
         await RunSeconds(1);
         await Server.WaitAssertion(() => SEntMan.System<ChatSystem>().TryEmoteWithoutChat(visor, "Laugh"));
         await RunSeconds(1);
-        await Server.WaitAssertion(() => Assert.That(visor.Comp!.Shown?.Id, Is.EqualTo("WGVisorHappy"), "a laugh didn't show."));
+        await Server.WaitAssertion(() => Assert.That(visor.Comp!.Shown?.Id, Is.EqualTo("WGVisorLaugh"), "a laugh didn't show."));
 
         await RunSeconds(6);
         await Server.WaitAssertion(() =>
@@ -104,7 +104,7 @@ public sealed class VisorTest : WolfmedGameTest
         await RunSeconds(1.5f);
         await Server.WaitAssertion(() =>
         {
-            Assert.That(visor.Comp!.Shown?.Id, Is.EqualTo("WGVisorDark"));
+            Assert.That(visor.Comp!.Shown?.Id, Is.EqualTo("WGVisorSleep"));
             Assert.That(SEntMan.System<WGProtogenVisorSystem>().TryHold(visor, null), Is.False, "changed its mood asleep.");
         });
     }

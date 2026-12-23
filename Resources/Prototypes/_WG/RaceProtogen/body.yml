@@ -1,6 +1,6 @@
-# What only a Protogen can do. MobProtogen inherits it.
+# The visor, which the doll of the character creator has too.
 - type: entity
-  id: WGProtogenBody
+  id: WGProtogenVisorBody
   abstract: true
   components:
   - type: WGProtogenVisor
@@ -12,6 +12,13 @@
       ProtogenAltVisor:
         state: altvisor_screen_protogen
         light: 2.6
+
+# What only a Protogen can do. MobProtogen inherits it.
+- type: entity
+  parent: WGProtogenVisorBody
+  id: WGProtogenBody
+  abstract: true
+  components:
   - type: WGNightWatch
   - type: WGPairedFriend
   # Points the way to the friend, and only while they are down.

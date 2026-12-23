@@ -14,11 +14,23 @@ public sealed partial class WGVisorMoodPrototype : IPrototype
     [DataField]
     public LocId? Name;
 
-    /// <summary>The line someone reads who looks closely.</summary>
-    [DataField(required: true)]
-    public LocId Examine;
+    /// <summary>Its name in the visor editor. A mood without one has no face there.</summary>
+    [DataField]
+    public LocId? Label;
 
-    /// <summary>The Font Awesome icon on the wheel.</summary>
+    /// <summary>The line someone reads who looks closely, or null for none.</summary>
+    [DataField]
+    public LocId? Examine;
+
+    /// <summary>The mood whose face it takes while the player gave it none, as a laugh does from happy.</summary>
+    [DataField]
+    public ProtoId<WGVisorMoodPrototype>? Like;
+
+    /// <summary>The face it has on a visor the player made, until they change it.</summary>
+    [DataField]
+    public WGVisorFace? Face;
+
+    /// <summary>Its Font Awesome icon on the wheel and in the editor.</summary>
     [DataField]
     public string Icon = "circle";
 

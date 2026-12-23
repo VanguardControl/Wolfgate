@@ -48,20 +48,31 @@ Tests: `VisorTest`, `VisorDrawTest`, `NightWatchTest`, `PairedFriendTest`, `Rams
 
 ### Shared
 
+- [`Content.Shared/_WG/RaceProtogen/Visor/HumanoidAppearanceComponent.Visor.cs`](../../../Content.Shared/_WG/RaceProtogen/Visor/HumanoidAppearanceComponent.Visor.cs)
+- [`Content.Shared/_WG/RaceProtogen/Visor/HumanoidCharacterProfile.Visor.cs`](../../../Content.Shared/_WG/RaceProtogen/Visor/HumanoidCharacterProfile.Visor.cs)
 - [`Content.Shared/_WG/RaceProtogen/Visor/WGProtogenVisorComponent.cs`](../../../Content.Shared/_WG/RaceProtogen/Visor/WGProtogenVisorComponent.cs)
+- [`Content.Shared/_WG/RaceProtogen/Visor/WGVisorCode.cs`](../../../Content.Shared/_WG/RaceProtogen/Visor/WGVisorCode.cs)
+- [`Content.Shared/_WG/RaceProtogen/Visor/WGVisorDesign.cs`](../../../Content.Shared/_WG/RaceProtogen/Visor/WGVisorDesign.cs)
 - [`Content.Shared/_WG/RaceProtogen/Visor/WGVisorMoodPrototype.cs`](../../../Content.Shared/_WG/RaceProtogen/Visor/WGVisorMoodPrototype.cs)
+- [`Content.Shared/_WG/RaceProtogen/Visor/WGVisorShapePrototypes.cs`](../../../Content.Shared/_WG/RaceProtogen/Visor/WGVisorShapePrototypes.cs)
 - [`Content.Shared/_WG/RaceProtogen/Watch/WGNightWatchActionEvent.cs`](../../../Content.Shared/_WG/RaceProtogen/Watch/WGNightWatchActionEvent.cs)
 
 ### Client
 
+- [`Content.Client/_WG/RaceProtogen/HumanoidProfileEditor.Visor.cs`](../../../Content.Client/_WG/RaceProtogen/HumanoidProfileEditor.Visor.cs)
+- [`Content.Client/_WG/RaceProtogen/UI/WGVisorEditor.cs`](../../../Content.Client/_WG/RaceProtogen/UI/WGVisorEditor.cs)
+- [`Content.Client/_WG/RaceProtogen/UI/WGVisorView.cs`](../../../Content.Client/_WG/RaceProtogen/UI/WGVisorView.cs)
 - [`Content.Client/_WG/RaceProtogen/WGProtogenVisorSystem.cs`](../../../Content.Client/_WG/RaceProtogen/WGProtogenVisorSystem.cs)
 - [`Content.Client/_WG/RaceProtogen/WGVisorMoodWheel.cs`](../../../Content.Client/_WG/RaceProtogen/WGVisorMoodWheel.cs)
+- [`Content.Client/_WG/RaceProtogen/WGVisorRaster.cs`](../../../Content.Client/_WG/RaceProtogen/WGVisorRaster.cs)
+- [`Content.Client/_WG/RaceProtogen/WGVisorSprites.cs`](../../../Content.Client/_WG/RaceProtogen/WGVisorSprites.cs)
 
 ### Integration tests
 
 - [`Content.IntegrationTests/Tests/_WG/RaceProtogen/NightWatchTest.cs`](../../../Content.IntegrationTests/Tests/_WG/RaceProtogen/NightWatchTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/RaceProtogen/PairedFriendTest.cs`](../../../Content.IntegrationTests/Tests/_WG/RaceProtogen/PairedFriendTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/RaceProtogen/RamstickTest.cs`](../../../Content.IntegrationTests/Tests/_WG/RaceProtogen/RamstickTest.cs)
+- [`Content.IntegrationTests/Tests/_WG/RaceProtogen/VisorDesignTest.cs`](../../../Content.IntegrationTests/Tests/_WG/RaceProtogen/VisorDesignTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/RaceProtogen/VisorTest.cs`](../../../Content.IntegrationTests/Tests/_WG/RaceProtogen/VisorTest.cs)
 
 ### Prototypes
@@ -70,6 +81,7 @@ Tests: `VisorTest`, `VisorDrawTest`, `NightWatchTest`, `PairedFriendTest`, `Rams
 - [`Resources/Prototypes/_WG/RaceProtogen/pair.yml`](../../../Resources/Prototypes/_WG/RaceProtogen/pair.yml)
 - [`Resources/Prototypes/_WG/RaceProtogen/ramsticks.yml`](../../../Resources/Prototypes/_WG/RaceProtogen/ramsticks.yml)
 - [`Resources/Prototypes/_WG/RaceProtogen/visor.yml`](../../../Resources/Prototypes/_WG/RaceProtogen/visor.yml)
+- [`Resources/Prototypes/_WG/RaceProtogen/visor_shapes.yml`](../../../Resources/Prototypes/_WG/RaceProtogen/visor_shapes.yml)
 - [`Resources/Prototypes/_WG/RaceProtogen/watch.yml`](../../../Resources/Prototypes/_WG/RaceProtogen/watch.yml)
 
 ### Localization
@@ -77,14 +89,31 @@ Tests: `VisorTest`, `VisorDrawTest`, `NightWatchTest`, `PairedFriendTest`, `Rams
 - [`Resources/Locale/en-US/_WG/RaceProtogen/general.ftl`](../../../Resources/Locale/en-US/_WG/RaceProtogen/general.ftl)
 - [`Resources/Locale/en-US/_WG/RaceProtogen/pair.ftl`](../../../Resources/Locale/en-US/_WG/RaceProtogen/pair.ftl)
 - [`Resources/Locale/en-US/_WG/RaceProtogen/ramstick.ftl`](../../../Resources/Locale/en-US/_WG/RaceProtogen/ramstick.ftl)
+- [`Resources/Locale/en-US/_WG/RaceProtogen/visor-editor.ftl`](../../../Resources/Locale/en-US/_WG/RaceProtogen/visor-editor.ftl)
 - [`Resources/Locale/en-US/_WG/RaceProtogen/visor.ftl`](../../../Resources/Locale/en-US/_WG/RaceProtogen/visor.ftl)
 - [`Resources/Locale/en-US/_WG/RaceProtogen/watch.ftl`](../../../Resources/Locale/en-US/_WG/RaceProtogen/watch.ftl)
 
+### Tools
+
+- [`Tools/_WG/RaceProtogen/gen_visor.py`](../../../Tools/_WG/RaceProtogen/gen_visor.py)
+
 ## Non-modular edits
 
+- [`Content.Client/Humanoid/HumanoidAppearanceSystem.cs`](../../../Content.Client/Humanoid/HumanoidAppearanceSystem.cs)
+  - the doll wears the visor the player made
+  - a visor goes and comes back with the layer it is on, before the server confirms it
+- [`Content.Client/Lobby/UI/HumanoidProfileEditor.xaml.cs`](../../../Content.Client/Lobby/UI/HumanoidProfileEditor.xaml.cs)
+  - the Visor tab comes and goes with the species
+  - the mood being edited stays on the new doll
 - [`Content.Server/Bed/BedSystem.cs`](../../Bed/BedSystem.cs): a Protogen that leaves its sensors awake gives up the sleep bonus
+- [`Content.Server/Database/ServerDbBase.cs`](../../Database/ServerDbBase.cs): a visor the player made goes there too
+- [`Content.Shared/Humanoid/SharedHumanoidAppearanceSystem.cs`](../../../Content.Shared/Humanoid/SharedHumanoidAppearanceSystem.cs)
+  - copies wear the same visor
+  - the visor the player made
+- [`Content.Shared/Preferences/HumanoidCharacterProfile.cs`](../../../Content.Shared/Preferences/HumanoidCharacterProfile.cs): a visor stays within its limits, and only a species with one keeps it
 - [`Resources/Prototypes/_Mono/Body/Organs/protogen.yml`](../../../Resources/Prototypes/_Mono/Body/Organs/protogen.yml): takes ramsticks as well as everything else
 - [`Resources/Prototypes/_Mono/Entities/Mobs/Player/protogen.yml`](../../../Resources/Prototypes/_Mono/Entities/Mobs/Player/protogen.yml): the visor and the rest of what only a Protogen can do
+- [`Resources/Prototypes/_Mono/Entities/Mobs/Species/protogen.yml`](../../../Resources/Prototypes/_Mono/Entities/Mobs/Species/protogen.yml): the creator's doll shows its visor
 - [`Resources/Prototypes/Entities/Structures/Machines/lathe.yml`](../../../Resources/Prototypes/Entities/Structures/Machines/lathe.yml): ramstick snacks
 
 <!-- WOLFGATE-GENERATED END -->
