@@ -17,6 +17,11 @@ public sealed class WGNoseWispOverlay : Overlay
     private const float Drift = 0.16f;
     private const float FadeSeconds = 1f;
 
+    // A dog's eyes can still tell these apart.
+    private static readonly Color TrailColor = Color.FromHex("#FFE27A");
+    private static readonly Color CacheColor = Color.FromHex("#9FC4FF");
+    private static readonly Color TruffleColor = Color.FromHex("#F4F0E4");
+
     private readonly IEntityManager _entMan;
     private readonly IGameTiming _timing;
     private readonly SharedTransformSystem _transform;
@@ -63,14 +68,13 @@ public sealed class WGNoseWispOverlay : Overlay
         handle.SetTransform(Matrix3x2.Identity);
     }
 
-    /// <summary>Colors a dog's eyes can still tell apart.</summary>
     private static Color ColorOf(WGWispKind kind)
     {
         return kind switch
         {
-            WGWispKind.Cache => Color.FromHex("#9FC4FF"),
-            WGWispKind.Truffle => Color.FromHex("#F4F0E4"),
-            _ => Color.FromHex("#FFE27A"),
+            WGWispKind.Cache => CacheColor,
+            WGWispKind.Truffle => TruffleColor,
+            _ => TrailColor,
         };
     }
 }

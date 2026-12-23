@@ -1,5 +1,6 @@
 #nullable enable
 using Content.Server._WG.RaceVulpkanin;
+using Content.Server.Damage.Systems;
 using Content.Shared.Chemistry.Components;
 using Content.Shared.Chemistry.EntitySystems;
 using Content.Shared.Inventory;
@@ -60,6 +61,9 @@ public sealed class VulpkaninSniffTest
             vulp = entMan.SpawnAttachedTo(Vulpkanin, map.GridCoords);
             beaker = entMan.SpawnAttachedTo(Beaker, map.GridCoords);
             Fill(entMan, beaker, ("WeldingFuel", 20));
+
+            // The test map is a vacuum, and being hurt ends a sniff.
+            server.System<GodmodeSystem>().EnableGodmode(vulp);
         });
         await pair.RunTicksSync(5);
 
