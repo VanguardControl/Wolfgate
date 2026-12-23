@@ -3,6 +3,7 @@ using System.IO;
 using System.Linq;
 using Content.IntegrationTests.Tests._WG.Wolfmed;
 using Content.Server._WG.RaceDwarf;
+using Content.Server.IdentityManagement;
 using Content.Server.Lathe;
 using Content.Server.Lathe.Components;
 using Content.Shared._Goobstation.Construction;
@@ -11,6 +12,7 @@ using Content.Shared.Hands.EntitySystems;
 using Content.Shared.Inventory;
 using Content.Shared.Item.ItemToggle;
 using Content.Shared.Lathe;
+using Content.Shared.Mind;
 using Content.Shared.Research.Prototypes;
 using Robust.Shared.EntitySerialization.Systems;
 using Robust.Shared.GameObjects;
@@ -67,6 +69,7 @@ public sealed class DwarfMakersMarkTest : WolfmedGameTest
         await Server.WaitAssertion(() =>
         {
             var name = SEntMan.GetComponent<MetaDataComponent>(dwarf).EntityName;
+            Assert.That(name, Is.Not.Empty);
             var examine = SEntMan.System<ExamineSystemShared>();
             Assert.That(SEntMan.GetComponent<WGMakersMarkComponent>(girder).Maker, Is.EqualTo(name));
             Assert.That(examine.GetExamineText(girder, other).ToString(), Does.Contain(name));
@@ -99,6 +102,59 @@ public sealed class DwarfMakersMarkTest : WolfmedGameTest
             Assert.That(Marks.CanMark(Ent(other), wrench), Is.False);
             Assert.That(SEntMan.HasComponent<WGMakersMarkComponent>(wrench), Is.False, "the print was tagged.");
         });
+    }
+
+    [Test]
+    public async Task TwoPeoplesPrintsStayApart()
+    {
+        var map = await CreateTestMap();
+        await Server.WaitAssertion(() =>
+        {
+            Lay(SEntMan, map, -3, 3);
+            var dwarf = SEntMan.SpawnAtPosition("MobDwarf", At(map, 0));
+            var human = SEntMan.SpawnAtPosition("MobHuman", At(map, 0, 1));
+            var lathe = SEntMan.SpawnAtPosition("Autolathe", At(map, 2));
+            var comp = SEntMan.GetComponent<LatheComponent>(lathe);
+            var recipe = SProtoMan.Index<LatheRecipePrototype>("Wrench");
+            var lathes = SEntMan.System<LatheSystem>();
+            foreach (var person in new[] { dwarf, dwarf, human, dwarf })
+            {
+                Assert.That(lathes.TryAddToQueue(lathe, recipe, 1, comp, person, true), Is.True);
+            }
+
+            Assert.That(comp.Queue.Select(batch => batch.ItemsRequested), Is.EqualTo(new[] { 2, 1, 1 }));
+            Assert.That(comp.Queue.Select(batch => batch.Actor),
+                Is.EqualTo(new NetEntity?[] { SEntMan.GetNetEntity(dwarf), SEntMan.GetNetEntity(human), SEntMan.GetNetEntity(dwarf) }));
+            Assert.That(comp.Queue.Select(batch => batch.Index), Is.Unique, "the menu couldn't tell them apart.");
+        });
+    }
+
+    [Test]
+    public async Task AScrambledBodyCantSign()
+    {
+        var map = await CreateTestMap();
+        EntityUid dwarf = default, wrench = default, welder = default;
+        await Server.WaitAssertion(() =>
+        {
+            Lay(SEntMan, map, -3, 3);
+            dwarf = SEntMan.SpawnAtPosition("MobDwarf", At(map, 0));
+            wrench = SEntMan.SpawnAtPosition("Wrench", At(map, 1));
+            welder = SEntMan.SpawnAtPosition("Welder", At(map, 0));
+            Assert.That(SEntMan.System<SharedHandsSystem>().TryPickupAnyHand(dwarf, welder), Is.True);
+            Assert.That(SEntMan.System<ItemToggleSystem>().TryActivate(welder), Is.True);
+            Marks.Note(Ent(dwarf), wrench);
+
+            var minds = SEntMan.System<SharedMindSystem>();
+            var mind = minds.CreateMind(null, SEntMan.GetComponent<MetaDataComponent>(dwarf).EntityName);
+            minds.TransferTo(mind, dwarf);
+            // As the DNA scrambler implant does.
+            SEntMan.System<MetaDataSystem>().SetEntityName(dwarf, "Somebody Else", raiseEvents: false);
+            SEntMan.System<IdentitySystem>().QueueIdentityUpdate(dwarf);
+        });
+        await RunSeconds(1);
+
+        await Server.WaitAssertion(() =>
+            Assert.That(Marks.TryStrike(Ent(dwarf), wrench, welder), Is.False, "a scrambled dwarf signed with another name."));
     }
 
     [Test]

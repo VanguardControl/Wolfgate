@@ -11,7 +11,9 @@ using Content.Shared.Examine;
 using Content.Shared.IdentityManagement;
 using Content.Shared.Item.ItemToggle;
 using Content.Shared.Lathe;
+using Content.Shared.Mind;
 using Content.Shared.Mobs.Components;
+using Content.Shared.NameModifier.Components;
 using Content.Shared.Popups;
 using Content.Shared.Stacks;
 using Content.Shared.Tools.Components;
@@ -35,6 +37,7 @@ public sealed partial class WGMakersMarkSystem : EntitySystem
     [Dependency] private ItemToggleSystem _toggle = default!;
     [Dependency] private SharedAudioSystem _audio = default!;
     [Dependency] private SharedDoAfterSystem _doAfter = default!;
+    [Dependency] private SharedMindSystem _mind = default!;
     [Dependency] private SharedPopupSystem _popup = default!;
     [Dependency] private WGDwarfReadySystem _ready = default!;
 
@@ -79,7 +82,8 @@ public sealed partial class WGMakersMarkSystem : EntitySystem
 
     private void OnPrinted(Entity<LatheComponent> ent, ref WGLatheProducedEvent args)
     {
-        if (!TryComp<LatheProducingComponent>(ent, out var producing)
+        if (ent.Comp.PrintingShared
+            || !TryComp<LatheProducingComponent>(ent, out var producing)
             || producing.Actor is not { } actor
             || !TryComp<WGMakerComponent>(actor, out var maker)
             || ent.Comp.CurrentRecipe is not { } recipe
@@ -138,7 +142,7 @@ public sealed partial class WGMakersMarkSystem : EntitySystem
         {
             Act = () => TryStrike(ent, target, welder),
             Text = Loc.GetString("wg-dwarf-mark-verb"),
-            Message = Loc.GetString("wg-dwarf-mark-verb-message", ("name", Name(ent))),
+            Message = Loc.GetString("wg-dwarf-mark-verb-message", ("name", RealName(ent))),
             Icon = VerbIcon,
         });
     }
@@ -157,7 +161,27 @@ public sealed partial class WGMakersMarkSystem : EntitySystem
         });
     }
 
-    /// <summary>The mark is the maker's real name, so it can't be struck while their name is hidden from those around.</summary>
+    /// <summary>
+    /// The character's real name: the one their mind was given, since a scrambled body keeps its new name for good. A body
+    /// without a mind has only its own.
+    /// </summary>
+    private string RealName(EntityUid maker)
+    {
+        return _mind.TryGetMind(maker, out _, out var mind) && !string.IsNullOrWhiteSpace(mind.CharacterName)
+            ? mind.CharacterName
+            : BodyName(maker);
+    }
+
+    /// <summary>The body's name without anything put around it for a while.</summary>
+    private string BodyName(EntityUid maker)
+    {
+        return TryComp<NameModifierComponent>(maker, out var modifier) ? modifier.BaseName : Name(maker);
+    }
+
+    /// <summary>
+    /// The mark is the maker's real name, so it can't be struck while those around would read another one, on a mask, an ID or
+    /// a scrambled body.
+    /// </summary>
     private bool CanSign(EntityUid maker, EntityUid welder)
     {
         if (!HasComp<WelderComponent>(welder) || !_toggle.IsActivated(welder))
@@ -166,7 +190,7 @@ public sealed partial class WGMakersMarkSystem : EntitySystem
             return false;
         }
 
-        if (Identity.Name(maker, EntityManager) == Name(maker))
+        if (Identity.Name(maker, EntityManager) == Name(maker) && BodyName(maker) == RealName(maker))
             return true;
 
         _ready.Tell(maker, "wg-dwarf-mark-hidden");
@@ -181,7 +205,7 @@ public sealed partial class WGMakersMarkSystem : EntitySystem
 
         args.Handled = true;
         var mark = AddComp<WGMakersMarkComponent>(target);
-        mark.Maker = Name(ent);
+        mark.Maker = RealName(ent);
         mark.MadeAt = (DateTimeOffset.UtcNow - (_timing.CurTime - at)).ToUnixTimeSeconds();
         _audio.PlayPvs(StrikeSound, target);
         _popup.PopupEntity(Loc.GetString("wg-dwarf-mark-done"), target, ent);
