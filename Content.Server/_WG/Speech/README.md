@@ -30,10 +30,12 @@ systems in `_Impstation`, are ported from [Impstation](https://github.com/impsta
 
 ### Server
 
+- [`Content.Server/_WG/Speech/ChatSystem.QuietVoice.cs`](ChatSystem.QuietVoice.cs)
 - [`Content.Server/_WG/Speech/ChatSystem.Vacuum.cs`](ChatSystem.Vacuum.cs)
 - [`Content.Server/_WG/Speech/Components/NeoFrenchAccentComponent.cs`](Components/NeoFrenchAccentComponent.cs)
 - [`Content.Server/_WG/Speech/EntitySystems/NeoFrenchAccentSystem.cs`](EntitySystems/NeoFrenchAccentSystem.cs)
 - [`Content.Server/_WG/Speech/EntitySystems/NonHumanoidGaspSystem.cs`](EntitySystems/NonHumanoidGaspSystem.cs)
+- [`Content.Server/_WG/Speech/WGQuietVoiceEvent.cs`](WGQuietVoiceEvent.cs)
 
 ### Integration tests
 
@@ -59,6 +61,7 @@ systems in `_Impstation`, are ported from [Impstation](https://github.com/impsta
 - [`Content.Server/_Impstation/Speech/EntitySystems/StiltedSpeechSystem.cs`](../../_Impstation/Speech/EntitySystems/StiltedSpeechSystem.cs): ported from Impstation (AGPL-3.0)
 - [`Content.Server/Chat/Systems/ChatSystem.cs`](../../Chat/Systems/ChatSystem.cs)
   - thin air only carries a whisper
+  - a speaker who can only whisper, such as a Vox with its throat shut
   - permissive, so a stray [ in a whisper no longer throws and drops the message
 - [`Resources/Locale/en-US/_Impstation/traits/traits.ftl`](../../../Resources/Locale/en-US/_Impstation/traits/traits.ftl): ported from Impstation (AGPL-3.0)
 - [`Resources/Prototypes/_Impstation/Traits/speech.yml`](../../../Resources/Prototypes/_Impstation/Traits/speech.yml): ported from Impstation (AGPL-3.0)
