@@ -8,7 +8,6 @@ using Content.Shared.CombatMode;
 using Content.Shared.Weapons.Melee;
 using Content.Shared.Weapons.Ranged.Components;
 using Content.Shared.Weapons.Ranged.Events;
-using Content.Shared.Weapons.Ranged.Systems;
 using Robust.Client.Graphics;
 using Robust.Shared.GameObjects;
 using Robust.Shared.Input;
@@ -27,7 +26,7 @@ namespace Content.IntegrationTests.Tests._WG.HoldToAttack;
 [TestOf(typeof(WGHoldToAttackSystem))]
 public sealed class HoldToAttackTest : InteractionTest
 {
-    private const string Rifle = "WeaponRifleNovaliteC1";
+    private const string Rifle = "WGHoldTestRifle";
     private const string Crowbar = "Crowbar";
     private const string DeliberateRifle = "WGHoldTestDeliberateRifle";
 
@@ -40,10 +39,29 @@ public sealed class HoldToAttackTest : InteractionTest
   parent: InteractionTestMob
   components:
   - type: CombatMode
+  # A swing's lunge animates the attacker's sprite.
+  - type: Sprite
+    sprite: Mobs/Species/Human/parts.rsi
+    layers:
+    - state: torso_m
+
+# No chamber: the client predicts the next round into it, which the engine warns about and a test fails on.
+- type: entity
+  id: WGHoldTestRifle
+  components:
+  - type: Item
+  - type: Gun
+    fireRate: 5
+    selectedMode: SemiAuto
+    availableModes:
+    - SemiAuto
+  - type: BallisticAmmoProvider
+    proto: Cartridge556x45mmFMJ
+    capacity: 40
 
 - type: entity
   id: WGHoldTestDeliberateRifle
-  parent: WeaponRifleNovaliteC1
+  parent: WGHoldTestRifle
   components:
   - type: WGDeliberateAttack
 ";
@@ -78,6 +96,34 @@ public sealed class HoldToAttackTest : InteractionTest
         }
     }
 
+    /// <summary>With the option on, a rifle with a chamber repeats and a gun worked by hand between shots doesn't.</summary>
+    [TestCase("WeaponRifleNovaliteC1", true)]
+    [TestCase("WeaponShotgunKammerer", false)]
+    public async Task RepeatsUnlessWorkedByHand(string id, bool repeats)
+    {
+        EntityUid weapon = default;
+        await Server.WaitPost(() => weapon = SEntMan.SpawnAttachedTo(id, SEntMan.GetCoordinates(PlayerCoords)));
+        await RunTicks(5);
+
+        await SetOption(true);
+        try
+        {
+            await Client.WaitAssertion(() =>
+            {
+                var uid = ToClient(weapon);
+                var gun = CEntMan.GetComponent<GunComponent>(uid);
+                gun.ShotCounter = 1;
+                var repeated = CEntMan.System<WGHoldToAttackSystem>().RepeatsShot((uid, gun));
+                gun.ShotCounter = 0;
+                Assert.That(repeated, Is.EqualTo(repeats));
+            });
+        }
+        finally
+        {
+            await SetOption(false);
+        }
+    }
+
     [TestCase("WeaponLauncherChinaLake")]
     [TestCase("LauncherSyringe")]
     [TestCase("LauncherCreamPie")]
@@ -107,10 +153,6 @@ public sealed class HoldToAttackTest : InteractionTest
 
             weapon = SEntMan.SpawnAttachedTo(id, SEntMan.GetCoordinates(PlayerCoords));
             Assert.That(HandSys.TryPickupAnyHand(SPlayer, weapon), $"{id} was not picked up.");
-
-            // A rifle spawns with its bolt open and only clicks until it is closed.
-            if (SEntMan.TryGetComponent<ChamberMagazineAmmoProviderComponent>(weapon, out var chamber))
-                SEntMan.System<SharedGunSystem>().SetBoltClosed(weapon, chamber, true);
         });
 
         // A weapon just picked up is on cooldown.
