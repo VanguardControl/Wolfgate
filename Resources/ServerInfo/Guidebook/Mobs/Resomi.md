@@ -25,17 +25,19 @@
 
   - They walk 15% slower and keep both hands free. You can talk, use things and pass them items.
   - You can't shoot, hit, shove, throw or drag anything from up there.
-  - If either of you is knocked down, you both fall. A shot aimed at you still hits you.
+  - If either of you is knocked down or stunned, you both fall. If they lie down by choice, you just get off.
+  - A shot aimed at you still hits you. Their own shots and swings pass you by.
   - Small and light races can't carry you, and there is no room beside a sealed helmet.
-  - They can't get into lockers, pods or mechs until you are off.
+  - They can't climb into lockers, pods or mechs until you are off. If someone puts them in, you stay outside.
 
   ## Flutter Hop
 
   Use Flutter Hop to jump two tiles the way you face, over a table, a railing, a crate or a gap of one tile.
 
   - It costs 20 stamina, and you can do it every 8 seconds.
+  - If there is nowhere left to land, you flutter back and it costs you nothing.
   - Anything else stops you, and you tumble for 2 seconds. That goes for walls, doors, windows, fences and barricades.
-  - You can't hop to another ship, in zero gravity, in a hardsuit or EVA suit, or with a two-handed weapon or a person in your hands.
+  - You can't hop to another ship, over a hole that leads to a lower level, in zero gravity, in a hardsuit or EVA suit, or with a two-handed weapon or a person in your hands.
 
   ## Canary
 
@@ -52,6 +54,7 @@
 
   - Blood, mud and soot come off their clothes, and one small splinter comes out of a shallow wound. Bullets stay in.
   - It takes no evidence away, and it leaves your DNA on them.
+  - Leave people be who are stunned, knocked down or cuffed to a seat, as they can't step away.
   - You can fuss over the same person again after a minute.
   - Whoever you fussed over is part of your flock until the round ends.
 

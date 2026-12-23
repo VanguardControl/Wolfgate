@@ -11,9 +11,10 @@ too, as for any ride. The ride itself is the one in `CharacterSize`; `WGShoulder
 - The carrier has to weigh 1.25 times as much, whatever either is set to in the creator. That leaves out Felinids, Rodentia,
   Goblins, Avali, Harpies, Felionoids and other Resomi. A sealed helmet leaves no room either.
 - The carrier walks 15% slower and keeps both hands. The rider can use and pass things, but can't shoot, hit, shove, throw or drag.
-- A shot aimed at the rider hits the rider, and any other shot hits the carrier (`WGShoulderPerchRulesSystem`).
-- If either is knocked down, both are, for two seconds.
-- One rider at a time, and no rider on a rider. For every kind of ride, the carrier can't get into a locker, a pod or a mech.
+- A shot aimed at the rider hits the rider, and any other shot hits the carrier (`WGShoulderPerchRulesSystem`). The carrier's own
+  shots, beams and swings pass the rider.
+- If either is knocked down, stunned or put out, both fall for two seconds. A carrier who lies down by choice sets the rider down.
+- One rider at a time, and no rider on a rider. The module `CharacterSize` says how rides and lockers go together.
 
 ## Flutter hop
 
@@ -21,7 +22,10 @@ An action: two tiles the way the Resomi faces, for 20 stamina, every 8 seconds.
 
 - It passes over whatever has `WGHopOver`: tables, railings and crates. Everything else stays solid to it, barricades, fences and
   machines included, and flying into it is a two second tumble.
-- `WGFlutterHopSystem` looks over the way first. With no floor of the same grid to land on it refuses, and costs nothing.
+- `WGFlutterHopSystem` looks over the way first. With no floor of the same grid to land on it refuses, and costs nothing. A hole
+  that leads to another level can't be crossed.
+- It lands on the spot it looked at, and stops there. If that is taken by then and there is no other place to stand, the Resomi
+  goes back to where it took off and gets the stamina and the wait back.
 - Not with a wieldable weapon, a person or something dragged in hand, in a hardsuit or EVA suit, in cuffs, held, lying down,
   seated or weightless.
 
@@ -36,7 +40,8 @@ Each breath is checked as it is drawn (`WGBreathDrawnEvent`, raised by `Respirat
 
 ## Fussing
 
-Eight seconds next to someone who is awake, from the right-click menu, with a minute's wait for the same person.
+Eight seconds next to someone who is awake and could step away, from the right-click menu, with a minute's wait for the same
+person. Sitting or lying down by choice is fine. Stunned, knocked down, or cuffed to a seat is not.
 
 - Blood, mud and soot come off their outer clothing and gloves (`WGCoatingSystem.BrushOff`). Acid, oil, fuel and bloody soles stay.
 - One shrapnel splinter comes out of a wound below severity 25. It hurts, and leaves no cut. Bullets stay in.
@@ -110,6 +115,9 @@ answering.
 ## Non-modular edits
 
 - [`Content.Server/Body/Systems/RespiratorSystem.cs`](../../Body/Systems/RespiratorSystem.cs): what was really drawn in, for whoever can taste it
+- [`Content.Shared/_Mono/Weapons/Hitscan/Systems/HitscanJumpSystem.cs`](../../../Content.Shared/_Mono/Weapons/Hitscan/Systems/HitscanJumpSystem.cs): a beam doesn't jump between a rider and a carrier, who are on one spot
+- [`Content.Shared/_Mono/Weapons/Hitscan/Systems/HitscanMultiRaycastSystem.cs`](../../../Content.Shared/_Mono/Weapons/Hitscan/Systems/HitscanMultiRaycastSystem.cs): a beam starts inside whoever rides on its shooter
+- [`Content.Shared/Weapons/Hitscan/Systems/HitscanBasicRaycastSystem.cs`](../../../Content.Shared/Weapons/Hitscan/Systems/HitscanBasicRaycastSystem.cs): a beam starts inside whoever rides on its shooter
 - [`Resources/Prototypes/_Moffstation/Entities/Mobs/Player/resomi.yml`](../../../Resources/Prototypes/_Moffstation/Entities/Mobs/Player/resomi.yml): a seat on a friend's shoulder, a flutter hop, lungs that warn of bad air, fussing over friends and an alarm call
 - [`Resources/Prototypes/Entities/Structures/Furniture/Tables/base_structuretables.yml`](../../../Resources/Prototypes/Entities/Structures/Furniture/Tables/base_structuretables.yml): low enough to flutter over
 - [`Resources/Prototypes/Entities/Structures/Storage/Crates/base_structurecrates.yml`](../../../Resources/Prototypes/Entities/Structures/Storage/Crates/base_structurecrates.yml): low enough to flutter over
