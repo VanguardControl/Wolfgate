@@ -445,7 +445,7 @@ public sealed class WGAiSystemsTest
         var query = entMan.AllEntityQueryEnumerator<AudioComponent>();
         while (query.MoveNext(out var audio))
         {
-            if (audio.FileName.EndsWith("twobeep.ogg"))
+            if (audio.FileName is { } file && file.EndsWith("twobeep.ogg"))
                 count++;
         }
 
