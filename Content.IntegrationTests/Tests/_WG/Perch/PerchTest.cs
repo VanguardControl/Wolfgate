@@ -1,0 +1,209 @@
+#nullable enable
+using System.Numerics;
+using Content.Client._WG.Perch;
+using Content.IntegrationTests.Tests._WG.RaceFelinid;
+using Content.Server.Storage.EntitySystems;
+using Content.Shared._WG.Perch;
+using Content.Shared._WG.Wolfmed.Wounds;
+using Content.Shared.ActionBlocker;
+using Content.Shared.CombatMode;
+using Content.Shared.Damage.Components;
+using Content.Shared.Damage.Systems;
+using Content.Shared.Hands.EntitySystems;
+using Content.Shared.Standing;
+using Robust.Client.GameObjects;
+using Robust.Shared.GameObjects;
+using Robust.Shared.Map;
+using ServerPerchSystem = Content.Server._WG.Perch.WGPerchSystem;
+
+namespace Content.IntegrationTests.Tests._WG.Perch;
+
+/// <summary>Someone on a perch stays there, can't fight, is no harder to hit, and comes down where they went up.</summary>
+[TestFixture]
+[TestOf(typeof(ServerPerchSystem))]
+public sealed class PerchTest
+{
+    private const string Cat = "MobFelinid";
+    private const string Closet = "ClosetSteelBase";
+
+    [Test]
+    public async Task SitsAndLands()
+    {
+        await using var pair = await PoolManager.GetServerClient();
+        var server = pair.Server;
+        var entMan = server.EntMan;
+        var map = await pair.CreateTestMap();
+        var grid = map.Grid.Owner;
+        var perch = entMan.System<ServerPerchSystem>();
+        var blocker = entMan.System<ActionBlockerSystem>();
+        var from = new EntityCoordinates(grid, 1.5f, 2.5f);
+
+        EntityUid cat = default, other = default, closet = default, item = default;
+        await server.WaitAssertion(() =>
+        {
+            FelinidTestKit.LayFloor(entMan, server.ResolveDependency<ITileDefinitionManager>(), map.Grid);
+            closet = FelinidTestKit.Place(entMan, grid, Closet, 2, 2);
+            cat = FelinidTestKit.PlaceBody(entMan, grid, Cat, 1, 2);
+            other = FelinidTestKit.PlaceBody(entMan, grid, Cat, 2, 1);
+            item = FelinidTestKit.Place(entMan, grid, "DrinkMug", 0, 0);
+
+            Assert.That(blocker.CanAttack(cat), Is.True);
+            Assert.That(perch.TrySit(cat, item, from), Is.False, "sat on a mug");
+            Assert.That(perch.TrySit(cat, closet, from), Is.True);
+            Assert.That(perch.TrySit(other, closet), Is.False, "two sat on one closet");
+        });
+        await pair.RunSeconds(1);
+
+        await server.WaitAssertion(() =>
+        {
+            Assert.That(entMan.HasComponent<WGPerchedComponent>(cat), Is.True, "pushed off by the closet");
+            Assert.That(blocker.CanMove(cat), Is.False);
+            Assert.That(blocker.CanAttack(cat), Is.False);
+            Assert.That(blocker.CanThrow(cat, item), Is.False);
+            Assert.That(blocker.CanInteract(cat, other), Is.True, "it can still use its hands");
+            Assert.That(entMan.HasComponent<RequireProjectileTargetComponent>(closet), Is.True, "the closet shields it from shots");
+
+            Assert.That(perch.Leave(cat), Is.True);
+            Assert.That((entMan.GetComponent<TransformComponent>(cat).LocalPosition - from.Position).Length(), Is.LessThan(0.01f),
+                "it came down somewhere else than it went up");
+            Assert.That(blocker.CanMove(cat), Is.True);
+            Assert.That(entMan.HasComponent<WGPerchTakenComponent>(closet), Is.False);
+            Assert.That(entMan.HasComponent<RequireProjectileTargetComponent>(closet), Is.False, "the closet lets shots past for good");
+
+            // Opening it tips the sitter off, and an open one is no perch.
+            Assert.That(perch.TrySit(cat, closet, from), Is.True);
+            entMan.System<EntityStorageSystem>().OpenStorage(closet);
+            Assert.That(entMan.HasComponent<WGPerchedComponent>(cat), Is.False);
+            Assert.That(perch.TrySit(cat, closet, from), Is.False);
+
+            // It blocks the view again afterwards, and one destroyed under a sitter leaves them on the floor.
+            var shelf = FelinidTestKit.Place(entMan, grid, "Bookshelf", 2, 3);
+            Assert.That(perch.TrySit(cat, shelf, from), Is.True);
+            Assert.That(entMan.GetComponent<OccluderComponent>(shelf).Enabled, Is.False);
+            perch.Leave(cat);
+            Assert.That(entMan.GetComponent<OccluderComponent>(shelf).Enabled, Is.True);
+            Assert.That(perch.TrySit(cat, shelf, from), Is.True);
+            entMan.DeleteEntity(shelf);
+            Assert.That(entMan.EntityExists(cat), Is.True);
+            Assert.That(entMan.HasComponent<WGPerchedComponent>(cat), Is.False);
+        });
+
+        await pair.CleanReturnAsync();
+    }
+
+    [Test]
+    public async Task ShakenAndKnockedOff()
+    {
+        await using var pair = await PoolManager.GetServerClient();
+        var server = pair.Server;
+        var entMan = server.EntMan;
+        var map = await pair.CreateTestMap();
+        var grid = map.Grid.Owner;
+        var perch = entMan.System<ServerPerchSystem>();
+        var standing = entMan.System<StandingStateSystem>();
+
+        EntityUid cat = default, human = default, closet = default;
+        await server.WaitAssertion(() =>
+        {
+            FelinidTestKit.LayFloor(entMan, server.ResolveDependency<ITileDefinitionManager>(), map.Grid);
+            closet = FelinidTestKit.Place(entMan, grid, Closet, 2, 2);
+            cat = FelinidTestKit.PlaceBody(entMan, grid, Cat, 1, 2);
+            human = FelinidTestKit.PlaceBody(entMan, grid, "MobHuman", 3, 2);
+            Assert.That(perch.TrySit(cat, closet), Is.True);
+            Assert.That(perch.TryShake((closet, entMan.GetComponent<WGPerchTakenComponent>(closet)), cat), Is.False, "it shook itself off");
+            Assert.That(perch.TryShake((closet, entMan.GetComponent<WGPerchTakenComponent>(closet)), human), Is.True);
+        });
+        await pair.RunSeconds(1);
+
+        await server.WaitAssertion(() => Assert.That(entMan.HasComponent<WGPerchedComponent>(cat), Is.True, "off before the shaking was done"));
+        await pair.RunSeconds(1.5f);
+
+        await server.WaitAssertion(() =>
+        {
+            Assert.That(entMan.HasComponent<WGPerchedComponent>(cat), Is.False, "shaking did nothing");
+            Assert.That(standing.IsDown(cat), Is.False, "a cat lands on its feet");
+
+            // A shove takes it off, and what it held out of its hand.
+            var hands = entMan.System<SharedHandsSystem>();
+            var mug = FelinidTestKit.Place(entMan, grid, "DrinkMug", 2, 1);
+            Assert.That(perch.TrySit(cat, closet), Is.True);
+            Assert.That(hands.TryPickupAnyHand(cat, mug), Is.True);
+            var shove = new DisarmedEvent(cat, human, 0f);
+            entMan.EventBus.RaiseLocalEvent(cat, ref shove);
+            Assert.That(entMan.HasComponent<WGPerchedComponent>(cat), Is.False, "it can't be shoved off");
+            Assert.That(hands.IsHolding(cat, mug), Is.False, "nobody can be disarmed on a perch");
+
+            // A race that is knocked off by hits, and lies there after.
+            entMan.System<SharedGodmodeSystem>().DisableGodmode(cat);
+            var percher = entMan.GetComponent<WGPercherComponent>(cat);
+            Hit(30);
+            Assert.That(perch.TrySit(cat, closet), Is.True);
+            Hit(30);
+            Assert.That(entMan.HasComponent<WGPerchedComponent>(cat), Is.True, "a hit knocked off a race that hits don't");
+            percher.HitToFall = 10;
+            percher.FallKnockdown = TimeSpan.FromSeconds(2);
+            Hit(5);
+            Assert.That(entMan.HasComponent<WGPerchedComponent>(cat), Is.True, "a scratch knocked it off");
+            Hit(10);
+            Assert.That(entMan.HasComponent<WGPerchedComponent>(cat), Is.False);
+            Assert.That(standing.IsDown(cat), Is.True);
+        });
+
+        await pair.CleanReturnAsync();
+
+        void Hit(int damage)
+        {
+            var hit = new WolfmedBodyHitEvent(damage);
+            entMan.EventBus.RaiseLocalEvent(cat, ref hit);
+        }
+    }
+
+    [Test]
+    public async Task DrawnAboveItForOneFrameAtATime()
+    {
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings { Connected = true });
+        var server = pair.Server;
+        var client = pair.Client;
+        var entMan = server.EntMan;
+        var map = await pair.CreateTestMap();
+        var perch = entMan.System<ServerPerchSystem>();
+
+        EntityUid cat = default;
+        await server.WaitAssertion(() =>
+        {
+            FelinidTestKit.LayFloor(entMan, server.ResolveDependency<ITileDefinitionManager>(), map.Grid);
+            var closet = FelinidTestKit.Place(entMan, map.Grid.Owner, Closet, 2, 2);
+            cat = FelinidTestKit.PlaceBody(entMan, map.Grid.Owner, Cat, 1, 2);
+            server.PlayerMan.SetAttachedEntity(pair.Player!, cat);
+            Assert.That(perch.TrySit(cat, closet), Is.True);
+        });
+        await pair.RunTicksSync(10);
+
+        await client.WaitAssertion(() =>
+        {
+            var uid = pair.ToClientUid(cat);
+            var sprite = client.EntMan.GetComponent<SpriteComponent>(uid);
+            var raise = client.EntMan.GetComponent<WGPerchedComponent>(uid).Raise;
+            var (offset, depth) = (sprite.Offset, sprite.DrawDepth);
+            Assert.That(raise, Is.GreaterThan(0f));
+
+            client.EntMan.System<WGPerchSystem>().FrameUpdate(0.01f);
+            Assert.That((sprite.Offset - offset - new Vector2(0f, raise)).Length(), Is.LessThan(0.001f), "not drawn above the closet");
+            Assert.That(sprite.DrawDepth, Is.EqualTo(depth));
+            client.EntMan.System<WGPerchRestoreSystem>().FrameUpdate(0.01f);
+            Assert.That((sprite.Offset - offset).Length(), Is.LessThan(0.001f), "the raise builds up from frame to frame");
+            client.EntMan.System<WGPerchSystem>().FrameUpdate(0.01f);
+        });
+
+        await server.WaitPost(() => perch.Leave(cat));
+        await pair.RunTicksSync(10);
+        await client.WaitAssertion(() =>
+        {
+            var uid = pair.ToClientUid(cat);
+            Assert.That(client.EntMan.HasComponent<WGPerchedComponent>(uid), Is.False);
+            Assert.That(client.EntMan.GetComponent<SpriteComponent>(uid).Offset.Length(), Is.LessThan(0.001f), "still drawn in the air");
+        });
+
+        await pair.CleanReturnAsync();
+    }
+}
