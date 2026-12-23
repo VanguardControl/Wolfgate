@@ -161,6 +161,9 @@
           32:
             sprite: Mobs/Species/Human/displacement.rsi
             state: jumpsuit-female
+  # WOLFGATE(RaceMoth) START: feeling for lamps
+  - type: WGLampBearings
+  # WOLFGATE END
 
 
 - type: entity
