@@ -8,6 +8,7 @@
   name: "bookshelf"
   description: A dusty old shelf.
   components:
+  - type: WGPerchSpot # WOLFGATE(Perch): a cat or a bird can sit on top
   - type: Sprite
     sprite: _Nuclear14/Structures/Furniture/bookshelf.rsi
     snapCardinals: true
