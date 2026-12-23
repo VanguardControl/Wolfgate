@@ -55,7 +55,7 @@ public sealed class ShipSmiteTest
             Assert.That(smites.TryShake(grid, out var refusal), Is.False, "A grid nothing marks as a ship was shaken.");
             Assert.That(refusal, Is.Not.Null);
 
-            entMan.EnsureComponent<VesselComponent>(grid);
+            entMan.EnsureComponent<VesselComponent>(grid).VesselId = "Guppy";
             entMan.EnsureComponent<WGTradeStationComponent>(grid);
             Assert.That(smites.TryShake(grid, out _), Is.False, "A station was shaken.");
             Assert.That(entMan.HasComponent<WGShipSmiteComponent>(grid), Is.False);
@@ -99,7 +99,7 @@ public sealed class ShipSmiteTest
         await server.WaitPost(() =>
         {
             LayDeck(pair, grid, 3);
-            entMan.EnsureComponent<VesselComponent>(grid);
+            entMan.EnsureComponent<VesselComponent>(grid).VesselId = "Guppy";
             item = entMan.SpawnAttachedTo("Crowbar", new EntityCoordinates(grid, middle));
         });
         await pair.RunSeconds(0.5f);
