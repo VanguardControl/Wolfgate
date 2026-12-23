@@ -74,6 +74,9 @@ namespace Content.Server.Atmos.Piping.Binary.EntitySystems
                         ("rate", pump.TransferRate)
             ))
                 args.PushMarkup(str);
+
+            if (!pump.Enabled) // WOLFGATE(PumpFlow): unanchoring a pump switches it off, and nothing said so
+                args.PushMarkup(Loc.GetString("wg-pump-flow-off"), -1); // WOLFGATE(PumpFlow)
         }
 
         private void OnPowerChanged(EntityUid uid, GasVolumePumpComponent component, ref PowerChangedEvent args)

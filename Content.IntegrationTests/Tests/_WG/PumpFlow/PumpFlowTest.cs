@@ -8,10 +8,13 @@ using Content.Server.Atmos.EntitySystems;
 using Content.Server.Atmos.Piping.Binary.EntitySystems;
 using Content.Shared.Atmos;
 using Content.Shared.Atmos.Components;
+using Content.Shared.Examine;
 using Content.Shared.Power.EntitySystems;
 using Robust.Shared.GameObjects;
+using Robust.Shared.Localization;
 using Robust.Shared.Map;
 using Robust.Shared.Maths;
+using Robust.Shared.Utility;
 
 namespace Content.IntegrationTests.Tests._WG.PumpFlow;
 
@@ -63,6 +66,21 @@ public sealed class PumpFlowTest
             Assert.That(flow.TryGetFlow(pump, out var rate, out var emptying), Is.True);
             Assert.That(rate, Is.GreaterThan(1f), "It says it moves nothing.");
             Assert.That(emptying, Is.True, "It took all the gas its intake pipe got and doesn't say so.");
+        });
+
+        // Taking a wrench to it, as the reporter did, switches it off.
+        await server.WaitAssertion(() =>
+        {
+            var viewer = entMan.SpawnAttachedTo("MobObserver", At(grid, new Vector2i(Divide - 1, Pipes)));
+            var examine = server.System<ExamineSystemShared>();
+            var off = FormattedMessage.RemoveMarkupPermissive(server.ResolveDependency<ILocalizationManager>().GetString("wg-pump-flow-off"));
+            Assert.That(examine.GetExamineText(pump, viewer).ToString(), Does.Not.Contain(off), "A running pump says it is off.");
+
+            var transform = server.System<SharedTransformSystem>();
+            transform.Unanchor(pump, entMan.GetComponent<TransformComponent>(pump));
+            Assert.That(transform.AnchorEntity(pump, entMan.GetComponent<TransformComponent>(pump)), Is.True);
+            Assert.That(entMan.GetComponent<GasPressurePumpComponent>(pump).Enabled, Is.False);
+            Assert.That(examine.GetExamineText(pump, viewer).ToString(), Does.Contain(off), "A pump that was anchored again doesn't say it is off.");
         });
 
         await pair.CleanReturnAsync();

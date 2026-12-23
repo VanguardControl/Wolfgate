@@ -3,7 +3,7 @@
 Examining a running pressure or volume pump from close by says how much gas it moves, in moles a second, and why it moves
 no more: the pipe after it is at the set pressure, no gas reaches its intake, or it is blocked. A pump that takes all the
 gas its intake pipe gets says so, because that pipe then reads empty on an analyzer while the pump works at full strength.
-A pump that is off or has no power says nothing new.
+A pump that is off says so, and that unanchoring is what switches it off: it stays off once it is anchored again.
 
 `WGPumpFlowSystem` keeps the figures and writes the text. `GasPressurePumpSystem` and `GasVolumePumpSystem` report each
 atmos cycle to it. `PumpFlowTest` runs the cooling loop of report 2453: passive vents, a pump, passive vents in another room.
@@ -29,6 +29,9 @@ atmos cycle to it. `PumpFlowTest` runs the cooling loop of report 2453: passive 
 ## Non-modular edits
 
 - [`Content.Server/Atmos/Piping/Binary/EntitySystems/GasPressurePumpSystem.cs`](../../Atmos/Piping/Binary/EntitySystems/GasPressurePumpSystem.cs): for the examine text
-- [`Content.Server/Atmos/Piping/Binary/EntitySystems/GasVolumePumpSystem.cs`](../../Atmos/Piping/Binary/EntitySystems/GasVolumePumpSystem.cs): for the examine text
+- [`Content.Server/Atmos/Piping/Binary/EntitySystems/GasVolumePumpSystem.cs`](../../Atmos/Piping/Binary/EntitySystems/GasVolumePumpSystem.cs)
+  - unanchoring a pump switches it off, and nothing said so
+  - for the examine text
+- [`Content.Shared/Atmos/EntitySystems/SharedGasPressurePumpSystem.cs`](../../../Content.Shared/Atmos/EntitySystems/SharedGasPressurePumpSystem.cs): unanchoring a pump switches it off, and nothing said so
 
 <!-- WOLFGATE-GENERATED END -->

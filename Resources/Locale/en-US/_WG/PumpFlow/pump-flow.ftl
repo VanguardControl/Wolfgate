@@ -1,3 +1,4 @@
+wg-pump-flow-off = [color=orange]It is switched off.[/color] Unanchoring a pump switches it off.
 wg-pump-flow-moving = It is moving about [color=lightblue]{ $rate } mol/s[/color].
 wg-pump-flow-emptying = [color=orange]It takes all the gas its intake pipe gets, so that pipe reads empty.[/color] A lower setting leaves more air where it draws from.
 wg-pump-flow-at-pressure = It moves nothing: the pipe after it is at the set pressure.
