@@ -12,13 +12,28 @@ public sealed partial class WGBothHandsSystem : EntitySystem
     public override void Initialize()
     {
         base.Initialize();
-        SubscribeLocalEvent<WGShoulderingComponent, AttackAttemptEvent>(OnAttempt);
-        SubscribeLocalEvent<WGShoulderingComponent, StartPullAttemptEvent>(OnAttempt);
-        SubscribeLocalEvent<WGHoldingDoorComponent, AttackAttemptEvent>(OnAttempt);
-        SubscribeLocalEvent<WGHoldingDoorComponent, StartPullAttemptEvent>(OnAttempt);
+        SubscribeLocalEvent<WGShoulderingComponent, AttackAttemptEvent>(OnCarrierAttack);
+        SubscribeLocalEvent<WGShoulderingComponent, StartPullAttemptEvent>(OnCarrierPull);
+        SubscribeLocalEvent<WGHoldingDoorComponent, AttackAttemptEvent>(OnHolderAttack);
+        SubscribeLocalEvent<WGHoldingDoorComponent, StartPullAttemptEvent>(OnHolderPull);
     }
 
-    private void OnAttempt(EntityUid uid, IComponent component, CancellableEntityEventArgs args)
+    private void OnCarrierAttack(Entity<WGShoulderingComponent> ent, ref AttackAttemptEvent args)
+    {
+        args.Cancel();
+    }
+
+    private void OnCarrierPull(Entity<WGShoulderingComponent> ent, ref StartPullAttemptEvent args)
+    {
+        args.Cancel();
+    }
+
+    private void OnHolderAttack(Entity<WGHoldingDoorComponent> ent, ref AttackAttemptEvent args)
+    {
+        args.Cancel();
+    }
+
+    private void OnHolderPull(Entity<WGHoldingDoorComponent> ent, ref StartPullAttemptEvent args)
     {
         args.Cancel();
     }
