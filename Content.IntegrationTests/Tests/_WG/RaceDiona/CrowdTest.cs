@@ -82,7 +82,8 @@ public sealed class CrowdTest
             Assert.That(entMan.GetComponent<HandsComponent>(diona).Count, Is.EqualTo(3));
 
             var blow = new DamageSpecifier();
-            blow.DamageDict["Slash"] = 40;
+            // A Diona takes four fifths of a cut, so five get past the bark.
+            blow.DamageDict["Slash"] = 50;
             entMan.System<DamageableSystem>().TryChangeDamage(diona, blow, origin: attacker);
             Assert.That(entMan.GetComponent<DamageableComponent>(diona).TotalDamage.Float(), Is.LessThan(6f), "the bark let it through");
         });

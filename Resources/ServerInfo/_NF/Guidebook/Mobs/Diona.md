@@ -65,3 +65,52 @@
   - It costs about a third of a full stomach and a fifth of your water. It waits while you are hungry, thirsty or in the dark.
   - Right-click yourself to pick the fruit, to let others pick it, or to shed the graft.
   - Fire and death destroy it. The fruit and its slices have no seeds and sell for nothing.
+
+  ## The Seasons
+
+  Right-click yourself to turn to spring, summer, autumn or winter. Turning takes 3 minutes, and you keep a season for at least 20.
+
+  - Spring: others can ask to tap your sap, which closes one bleeding wound.
+  - Summer: in bright light you are faster and never get hungry or thirsty, but heat hurts you more.
+  - Autumn: crops near you grow faster and you drop leaves for beds and campfires. You catch fire twice as easily.
+  - Winter: the cold does nothing to you and heat hurts you less, but you are slow. Roots don't mend you and you bear no fruit.
+
+  ## The Root Road
+
+  Use Plant a cutting on a world's open soil, away from ships and buildings. It costs sap and water and grows into a tree in 10 minutes. You can have four.
+
+  - Right-click one of your trees to travel to another on the same world. You sink for 15 seconds, then the far tree shakes for 5 before you rise.
+  - Any hit stops you, and you can't start within 30 seconds of being hurt. The road rests for 3 minutes after each trip.
+  - You take what you wear and carry. Nobody else can come along, alive or dead.
+  - Your trees show on that world's radar, and anyone can cut or burn them.
+  - Anyone can knock on a tree and speak. You hear the words and which tree it was.
+
+  ## Sending One Out
+
+  Right-click yourself to let your stomach or your lungs climb down as a nymph. Stand still for 10 seconds. You see, hear and speak through it.
+
+  - Your body stands there with its eyes shut. Any harm to it, or anyone moving it, brings you back.
+  - The nymph has 30 health and no hands. It can carry one small thing, and it chirps once a minute.
+  - It has to stay within 150 tiles.
+  - Without your stomach you can't eat or drink. Without your lungs you tire twice as fast.
+  - If it dies you are stunned for 5 seconds and need 20 minutes of bright light to grow another.
+
+  ## A Bigger Gestalt
+
+  In bright light, with food and water, you bud an extra nymph every 25 minutes, or every 15 while rooted. You can have three.
+
+  - Each makes you taller, 5% slower and half again as hungry.
+  - Right-click yourself to give each a post. A branch is a third hand. Bark takes 35 damage of blows, cuts and shots for you and then drops off.
+  - A nurse can be sent to someone who bleeds. It holds their wounds shut for 10 minutes and walks home. It doesn't close them.
+  - Fire shakes them all loose. Right-click one to take it back in.
+
+  ## A Ship That Takes Root
+
+  Right-click yourself aboard a ship to plant a heart root. If the ship isn't yours, an owner aboard has to agree.
+
+  - The wood spreads one tile every 45 seconds, up to 80, toward where you last led it.
+  - Where a covered tile is blown open it grows a floor back, and then a root wall if a wall stood there. Nothing heals within 30 seconds of a hit.
+  - In the light it turns stale breath back into air.
+  - Give it 20 units of water every 10 minutes and light on a third of its tiles. Without them it stops, and then dies back.
+  - Feed it produce or wood to mend it. Pull it up where you don't want it.
+  - It burns, and weed killer or a welder clears it. If the heart dies, all of it withers within 5 minutes, floors and walls too.

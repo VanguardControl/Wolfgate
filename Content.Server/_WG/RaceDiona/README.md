@@ -71,6 +71,23 @@ The ones outside its body count as well. Each makes it 5% slower, 8% larger and 
 - Being on fire shakes every extra loose. One lying outside is taken back in by hand.
 - When the body comes apart its extras are siblings of the other three, so one can stand in for a lost one.
 
+## The ship takes root
+
+A Diona plants one heart root in a ship that has a deed, on its own ship or once an owner aboard agrees (the PlayerAsk module).
+From there living wood spreads under the floors, a tile every 45 seconds and 80 at most, toward where the Diona last led it.
+
+- `WGHeartRootComponent.Tiles` is the whole record: every tile covered, and whether a wall stood there. One timer for each heart
+  looks at them every 5 seconds. Times are counted in seconds, so a heart asleep in cold storage or in a saved ship goes on from where it was.
+- A covered tile that is open to space gets a floor back in 40 seconds, and a root wall in 90 more if a wall stood there. The wait
+  after a hit is 30 seconds. It never lays a tile that wasn't covered, one under another grid, or one a broken-off section belongs on.
+- A wall taken down unhurt isn't grown back. A real wall takes a root wall's place, so repair tools and the drydock ignore root walls.
+- Once a minute each lit tile turns up to 0.02 moles of carbon dioxide into oxygen.
+- It drinks 20 units of water in ten minutes and needs light on a third of its tiles. Short of either it stops, and after ten minutes
+  it dies back from the edge. A piece of hull that broke off has no deed, so a heart there starves.
+- Blows, fire, weed killer and a welder clear it. Its Diona can pull it up and keep it off a tile. Wood that lost its heart
+  withers within 5 minutes, counted on the grid (`WGRootedShipComponent`), and a grown floor leaves lattice.
+- A sale takes all of it out first. Root walls, mats and hearts have no price and drop nothing, and no repair record holds them.
+
 ## Gather the nymphs
 
 A Diona whose body comes apart leaves three nymphs, and the player goes on as the head. After the ten minutes the head could
@@ -125,40 +142,74 @@ costs 66 hunger and 120 thirst, spread over the time, and stops growing rather t
 
 ### Server
 
+- [`Content.Server/_WG/RaceDiona/WGCrowdSystem.cs`](WGCrowdSystem.cs)
 - [`Content.Server/_WG/RaceDiona/WGDionaBodySystem.cs`](WGDionaBodySystem.cs)
 - [`Content.Server/_WG/RaceDiona/WGFruitComponents.cs`](WGFruitComponents.cs)
 - [`Content.Server/_WG/RaceDiona/WGFruitSystem.cs`](WGFruitSystem.cs)
 - [`Content.Server/_WG/RaceDiona/WGGestaltComponents.cs`](WGGestaltComponents.cs)
 - [`Content.Server/_WG/RaceDiona/WGGestaltSystem.cs`](WGGestaltSystem.cs)
+- [`Content.Server/_WG/RaceDiona/WGHeartRootComponents.cs`](WGHeartRootComponents.cs)
+- [`Content.Server/_WG/RaceDiona/WGHeartRootSystem.cs`](WGHeartRootSystem.cs)
+- [`Content.Server/_WG/RaceDiona/WGHeartRootSystem.Harm.cs`](WGHeartRootSystem.Harm.cs)
+- [`Content.Server/_WG/RaceDiona/WGNurseNymphSystem.cs`](WGNurseNymphSystem.cs)
 - [`Content.Server/_WG/RaceDiona/WGRootedPlanterSystem.cs`](WGRootedPlanterSystem.cs)
+- [`Content.Server/_WG/RaceDiona/WGRootRoadComponents.cs`](WGRootRoadComponents.cs)
+- [`Content.Server/_WG/RaceDiona/WGRootRoadSystem.cs`](WGRootRoadSystem.cs)
+- [`Content.Server/_WG/RaceDiona/WGSeasonGiftComponents.cs`](WGSeasonGiftComponents.cs)
+- [`Content.Server/_WG/RaceDiona/WGSeasonGiftSystem.cs`](WGSeasonGiftSystem.cs)
+- [`Content.Server/_WG/RaceDiona/WGSeasonSystem.cs`](WGSeasonSystem.cs)
+- [`Content.Server/_WG/RaceDiona/WGSentNymphComponents.cs`](WGSentNymphComponents.cs)
+- [`Content.Server/_WG/RaceDiona/WGSentNymphSystem.cs`](WGSentNymphSystem.cs)
+- [`Content.Server/_WG/RaceDiona/WGSpareNymphComponents.cs`](WGSpareNymphComponents.cs)
 - [`Content.Server/_WG/RaceDiona/WGTakeRootComponent.cs`](WGTakeRootComponent.cs)
 - [`Content.Server/_WG/RaceDiona/WGTakeRootSystem.cs`](WGTakeRootSystem.cs)
 
 ### Shared
 
+- [`Content.Shared/_WG/RaceDiona/WGCrowdComponent.cs`](../../../Content.Shared/_WG/RaceDiona/WGCrowdComponent.cs)
 - [`Content.Shared/_WG/RaceDiona/WGGestaltNymphComponent.cs`](../../../Content.Shared/_WG/RaceDiona/WGGestaltNymphComponent.cs)
 - [`Content.Shared/_WG/RaceDiona/WGPickFruitDoAfterEvent.cs`](../../../Content.Shared/_WG/RaceDiona/WGPickFruitDoAfterEvent.cs)
 - [`Content.Shared/_WG/RaceDiona/WGReformEvents.cs`](../../../Content.Shared/_WG/RaceDiona/WGReformEvents.cs)
 - [`Content.Shared/_WG/RaceDiona/WGRootedComponent.cs`](../../../Content.Shared/_WG/RaceDiona/WGRootedComponent.cs)
 - [`Content.Shared/_WG/RaceDiona/WGRootedMovementSystem.cs`](../../../Content.Shared/_WG/RaceDiona/WGRootedMovementSystem.cs)
 - [`Content.Shared/_WG/RaceDiona/WGRootEvents.cs`](../../../Content.Shared/_WG/RaceDiona/WGRootEvents.cs)
+- [`Content.Shared/_WG/RaceDiona/WGRootRoadEvents.cs`](../../../Content.Shared/_WG/RaceDiona/WGRootRoadEvents.cs)
+- [`Content.Shared/_WG/RaceDiona/WGRootWallComponent.cs`](../../../Content.Shared/_WG/RaceDiona/WGRootWallComponent.cs)
+- [`Content.Shared/_WG/RaceDiona/WGSeasonsComponent.cs`](../../../Content.Shared/_WG/RaceDiona/WGSeasonsComponent.cs)
+- [`Content.Shared/_WG/RaceDiona/WGSeasonSpeedSystem.cs`](../../../Content.Shared/_WG/RaceDiona/WGSeasonSpeedSystem.cs)
+- [`Content.Shared/_WG/RaceDiona/WGSentNymphEvents.cs`](../../../Content.Shared/_WG/RaceDiona/WGSentNymphEvents.cs)
 
 ### Integration tests
 
 - [`Content.IntegrationTests/Tests/_WG/RaceDiona/BearFruitTest.cs`](../../../Content.IntegrationTests/Tests/_WG/RaceDiona/BearFruitTest.cs)
+- [`Content.IntegrationTests/Tests/_WG/RaceDiona/CrowdTest.cs`](../../../Content.IntegrationTests/Tests/_WG/RaceDiona/CrowdTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/RaceDiona/DionaTestKit.cs`](../../../Content.IntegrationTests/Tests/_WG/RaceDiona/DionaTestKit.cs)
 - [`Content.IntegrationTests/Tests/_WG/RaceDiona/GatherNymphsTest.cs`](../../../Content.IntegrationTests/Tests/_WG/RaceDiona/GatherNymphsTest.cs)
+- [`Content.IntegrationTests/Tests/_WG/RaceDiona/HeartRootTest.cs`](../../../Content.IntegrationTests/Tests/_WG/RaceDiona/HeartRootTest.cs)
+- [`Content.IntegrationTests/Tests/_WG/RaceDiona/RootRoadTest.cs`](../../../Content.IntegrationTests/Tests/_WG/RaceDiona/RootRoadTest.cs)
+- [`Content.IntegrationTests/Tests/_WG/RaceDiona/SeasonsTest.cs`](../../../Content.IntegrationTests/Tests/_WG/RaceDiona/SeasonsTest.cs)
+- [`Content.IntegrationTests/Tests/_WG/RaceDiona/SendNymphTest.cs`](../../../Content.IntegrationTests/Tests/_WG/RaceDiona/SendNymphTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/RaceDiona/TakeRootTest.cs`](../../../Content.IntegrationTests/Tests/_WG/RaceDiona/TakeRootTest.cs)
 
 ### Prototypes
 
+- [`Resources/Prototypes/_WG/RaceDiona/crowd.yml`](../../../Resources/Prototypes/_WG/RaceDiona/crowd.yml)
+- [`Resources/Prototypes/_WG/RaceDiona/heart_root.yml`](../../../Resources/Prototypes/_WG/RaceDiona/heart_root.yml)
+- [`Resources/Prototypes/_WG/RaceDiona/root_road.yml`](../../../Resources/Prototypes/_WG/RaceDiona/root_road.yml)
 - [`Resources/Prototypes/_WG/RaceDiona/roots.yml`](../../../Resources/Prototypes/_WG/RaceDiona/roots.yml)
+- [`Resources/Prototypes/_WG/RaceDiona/seasons.yml`](../../../Resources/Prototypes/_WG/RaceDiona/seasons.yml)
+- [`Resources/Prototypes/_WG/RaceDiona/sent_nymph.yml`](../../../Resources/Prototypes/_WG/RaceDiona/sent_nymph.yml)
 
 ### Localization
 
+- [`Resources/Locale/en-US/_WG/RaceDiona/crowd.ftl`](../../../Resources/Locale/en-US/_WG/RaceDiona/crowd.ftl)
 - [`Resources/Locale/en-US/_WG/RaceDiona/fruit.ftl`](../../../Resources/Locale/en-US/_WG/RaceDiona/fruit.ftl)
+- [`Resources/Locale/en-US/_WG/RaceDiona/heart-root.ftl`](../../../Resources/Locale/en-US/_WG/RaceDiona/heart-root.ftl)
 - [`Resources/Locale/en-US/_WG/RaceDiona/nymphs.ftl`](../../../Resources/Locale/en-US/_WG/RaceDiona/nymphs.ftl)
+- [`Resources/Locale/en-US/_WG/RaceDiona/root-road.ftl`](../../../Resources/Locale/en-US/_WG/RaceDiona/root-road.ftl)
 - [`Resources/Locale/en-US/_WG/RaceDiona/roots.ftl`](../../../Resources/Locale/en-US/_WG/RaceDiona/roots.ftl)
+- [`Resources/Locale/en-US/_WG/RaceDiona/seasons.ftl`](../../../Resources/Locale/en-US/_WG/RaceDiona/seasons.ftl)
+- [`Resources/Locale/en-US/_WG/RaceDiona/sent-nymph.ftl`](../../../Resources/Locale/en-US/_WG/RaceDiona/sent-nymph.ftl)
 
 ## Non-modular edits
 

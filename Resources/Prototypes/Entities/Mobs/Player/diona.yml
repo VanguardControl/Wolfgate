@@ -36,6 +36,7 @@
     - type: WGRootRoad
     - type: WGNymphSender
     - type: WGCrowd
+    - type: WGHeartPlanter
     - type: WGFruitBearer
       crops:
       - apple
