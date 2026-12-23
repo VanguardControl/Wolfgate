@@ -70,6 +70,7 @@ public sealed partial class AnatomyUIController : UIController, IOnStateEntered<
 
         _consentManager.OnServerDataLoaded += OnConsentLoaded;
         _cfg.OnValueChanged(WolfgateCVars.AnatomyEnabled, _ => UpdateButtons());
+        _cfg.OnValueChanged(WolfgateCVars.NsfwEnabled, _ => UpdateButtons());
         _player.LocalPlayerAttached += OnLocalPlayerChanged;
         _player.LocalPlayerDetached += OnLocalPlayerChanged;
     }
@@ -148,6 +149,7 @@ public sealed partial class AnatomyUIController : UIController, IOnStateEntered<
         }
 
         _pendingArousal = null;
+        _notice?.Close();
         if (_window == null)
             return;
 
@@ -161,7 +163,7 @@ public sealed partial class AnatomyUIController : UIController, IOnStateEntered<
     /// <remarks>Reads the CVar, not the system's copy: this also runs from the CVar's own change callback.</remarks>
     private bool IsOptedIn()
     {
-        return _cfg.GetCVar(WolfgateCVars.AnatomyEnabled)
+        return WolfgateCVars.AllowsAnatomy(_cfg)
                && EntityManager.EntitySysManager.TryGetEntitySystem(out ClientGenitalConsentSystem? consent)
                && consent.ViewerHasMaster();
     }

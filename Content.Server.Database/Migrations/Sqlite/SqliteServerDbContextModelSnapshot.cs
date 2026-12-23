@@ -2576,6 +2576,10 @@ namespace Content.Server.Database.Migrations.Sqlite
                         .HasColumnType("INTEGER")
                         .HasColumnName("order");
 
+                    b.Property<int?>("ParentRankId")
+                        .HasColumnType("INTEGER")
+                        .HasColumnName("parent_rank_id");
+
                     b.Property<int>("Permissions")
                         .HasColumnType("INTEGER")
                         .HasColumnName("permissions");
@@ -2599,6 +2603,9 @@ namespace Content.Server.Database.Migrations.Sqlite
 
                     b.HasIndex("CompanyId")
                         .HasDatabaseName("IX_wolfgate_company_rank_company_id");
+
+                    b.HasIndex("ParentRankId")
+                        .HasDatabaseName("IX_wolfgate_company_rank_parent_rank_id");
 
                     b.ToTable("wolfgate_company_rank", (string)null);
                 });
@@ -4607,7 +4614,15 @@ namespace Content.Server.Database.Migrations.Sqlite
                         .IsRequired()
                         .HasConstraintName("FK_wolfgate_company_rank_wolfgate_company_company_id");
 
+                    b.HasOne("Content.Server.Database.WolfgateCompanyRank", "ParentRank")
+                        .WithMany()
+                        .HasForeignKey("ParentRankId")
+                        .OnDelete(DeleteBehavior.SetNull)
+                        .HasConstraintName("FK_wolfgate_company_rank_wolfgate_company_rank_parent_rank_id");
+
                     b.Navigation("Company");
+
+                    b.Navigation("ParentRank");
                 });
 
             modelBuilder.Entity("Content.Server.Database.WolfgateCustomMarking", b =>

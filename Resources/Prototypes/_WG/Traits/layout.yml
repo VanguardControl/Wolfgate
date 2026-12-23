@@ -49,6 +49,7 @@
     - WGDependentEmpathogen
     - WGDependentCannabinoid
     - WGDependentNicotine
+    - WGDependentAphrodisiac
     - WGDependentAlcohol
   - name: wg-trait-group-light-sensitivity
     traits:
@@ -132,6 +133,7 @@
     - Liar
     - WGCanineTraits
     - WGAvianTraits
+    - WGReptilianTraits
     - StiltedSpeech
     - NoContractions
 

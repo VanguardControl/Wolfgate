@@ -1,10 +1,12 @@
 using Content.Client._Common.Consent;
+using Content.Shared._WG.CCVar;
 using Content.Shared._WG.Genitals.Components;
 using Content.Shared._WG.Genitals.Systems;
 using Content.Shared._WG.Proteans;
 using Content.Shared.Humanoid;
 using Content.Shared.Prototypes;
 using Robust.Client.Player;
+using Robust.Shared.Configuration;
 using Robust.Shared.Prototypes;
 
 namespace Content.Client._WG.Genitals;
@@ -18,6 +20,22 @@ public sealed partial class ClientGenitalConsentSystem : GenitalConsentSystem
     [Dependency] private IPrototypeManager _proto = default!;
     [Dependency] private SharedGenitalsSystem _genitals = default!;
     [Dependency] private WGProteanControlledSystem _proteans = default!;
+
+    [Dependency] private IConfigurationManager _cfg = default!;
+
+    public override bool CanNameUrine() => WolfgateCVars.AllowsUrination(_cfg) && CanNameFluids()
+        && _consentManager.GetConsentSettings().Toggles.TryGetValue("WGUrination", out var state) && state == "on";
+
+    public override bool CanNameFluids()
+    {
+        if (!WolfgateCVars.AllowsClimax(_cfg) || !_cfg.GetCVar(WolfgateCVars.IntimacyFluids)
+            || !ViewerHasMaster() || !ViewerIsAdult())
+            return false;
+
+        var toggles = _consentManager.GetConsentSettings().Toggles;
+        return toggles.TryGetValue("WGIntimacy", out var interactions) && interactions == "on"
+            && toggles.TryGetValue("WGIntimacyFluids", out var fluids) && fluids == "on";
+    }
 
     /// <summary>The local player's saved master switch. False until the server has sent consent settings, so it fails closed.</summary>
     public bool ViewerHasMaster()
