@@ -116,6 +116,7 @@ Admins can inspect a network entity with `wgsize`. The existing `wg.body_rig.sha
 - [`Content.Shared/_WG/CharacterSize/SharedCharacterSizeSystem.Clearance.cs`](../../../Content.Shared/_WG/CharacterSize/SharedCharacterSizeSystem.Clearance.cs)
 - [`Content.Shared/_WG/CharacterSize/SharedCharacterSizeSystem.cs`](../../../Content.Shared/_WG/CharacterSize/SharedCharacterSizeSystem.cs)
 - [`Content.Shared/_WG/CharacterSize/WGBodyDensity.cs`](../../../Content.Shared/_WG/CharacterSize/WGBodyDensity.cs)
+- [`Content.Shared/_WG/CharacterSize/WGRideEvents.cs`](../../../Content.Shared/_WG/CharacterSize/WGRideEvents.cs)
 - [`Content.Shared/_WG/CharacterSize/WGShoulderRideComponent.cs`](../../../Content.Shared/_WG/CharacterSize/WGShoulderRideComponent.cs)
 
 ### Client
