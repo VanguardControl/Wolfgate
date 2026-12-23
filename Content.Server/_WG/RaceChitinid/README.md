@@ -12,6 +12,7 @@ with an empty hand. The Chitinid's own body then clears it and packs it into a s
 - What the patient loses is what the Chitinid gains, past its shell. Anything that doesn't arrive goes back (`Draw`).
 - `Room` is the space left before a cough, less the radiation already in the body. On top of that it takes 30 points in five
   minutes at most, whoever they come from, so medicine for the Chitinid doesn't turn it into a pipe.
+- Doses are fractions, so any room at all counts as room. Only a patient needs at least one point.
 - Machines and the dead are refused, and a Chitinid with a synthetic body can't do it (`WGBiotypeSynthetic`).
 - The stone sells for nothing and crumbles after ten minutes, so a Chitinid never has more than two or three about. It gives off
   0.15 a second to whoever carries it, and no longer deals radiation when someone is hit with it.
@@ -22,13 +23,16 @@ An action, 20 seconds of keeping still. It needs a minute without being hurt, fo
 climb out, and works once every 45 minutes.
 
 - It mends up to 25 points of `BluntWound` and `SlashWound`, the worst first, with the damage they stand for (`Mend`). Wounds
-  that still bleed, fractures, burns, organs and every other kind of wound are left.
+  that still bleed or are only held shut by a tourniquet, fractures, burns, organs and every other kind of wound are left.
 - For ten minutes `WGSoftShell` is on the body. It undoes the shell's share in `DamageModifyEvent` and adds 15%, and
   `InjectorSystem` lets a needle in while it is there. The damage modifier set and `BlockInjection` are never touched, so a
   trait, a clone, a polymorph or a save can't leave them wrong.
 - The empty shell (`WGEmptyChitinidShell`) is a thing with a sprite in the Chitinid's skin colour, darker and without eyes. It
   has no mob, mind, faction, inventory or humanoid component, so nothing takes it for a person. It breaks when anyone touches,
   hits or walks into it, except that the one who left it can walk off, and crumbles after 45 minutes.
+- A shot breaks the shell and flies on. Its fixture is a sensor, which rays and line of fire checks don't see. Physics reports slow
+  rounds, `WGRoundSweptEvent` fast ones and `WGShipShieldHitscanTraceEvent` beams.
+- A full heal (`RejuvenateEvent`) ends the soft time and the wait.
 - The colour is the skin's. Markings and clothes aren't on it.
 
 ## Shell knock
@@ -100,8 +104,8 @@ Chittin.
 - [`Resources/Prototypes/_DV/Entities/Mobs/Player/chitinid.yml`](../../../Resources/Prototypes/_DV/Entities/Mobs/Player/chitinid.yml): taking radiation from others, moulting and knocking out messages
 - [`Resources/Prototypes/_DV/Entities/Objects/Specific/Species/chitinid.yml`](../../../Resources/Prototypes/_DV/Entities/Objects/Specific/Species/chitinid.yml)
   - it doesn't last
-  - was 0.5, enough to down a carrier in under three minutes
+  - was 0.5; they are coughed up more often now, so each is weaker
   - stones don't pile up and aren't worth collecting
-  - nothing but medicine clears it, so a pebble shouldn't deal it
+  - a stone is no weapon
 
 <!-- WOLFGATE-GENERATED END -->

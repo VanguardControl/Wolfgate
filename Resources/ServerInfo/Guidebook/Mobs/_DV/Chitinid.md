@@ -39,7 +39,7 @@
   - It mends up to 25 points of bruises and cuts. Wounds that still bleed, stab wounds, broken bones, organs and burns stay as they are, so bandage first.
   - It takes about half a full stomach, and works once every 45 minutes.
   - For 10 minutes the new shell is soft. Blows, cuts and stabs hurt 15% more than they hurt a Human, and syringes go in.
-  - The empty shell falls to pieces when anyone touches it.
+  - The empty shell falls to pieces when anyone touches it. Shots break it and fly on, so it is no cover.
 
   ## Shell Knock
 

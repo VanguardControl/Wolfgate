@@ -42,7 +42,7 @@ public sealed partial class WGTakeGlowSystem : EntitySystem
     [Dependency] private WolfmedDamageableSystem _damageable = default!;
     [Dependency] private WolfmedShutdownSystem _shutdown = default!;
 
-    /// <summary>Less radiation than this isn't worth a hold.</summary>
+    /// <summary>A patient with less radiation than this isn't worth a hold. A Chitinid with less room than this still has some.</summary>
     private static readonly FixedPoint2 Least = 1;
 
     private static readonly SpriteSpecifier Icon =
@@ -129,8 +129,10 @@ public sealed partial class WGTakeGlowSystem : EntitySystem
             return false;
 
         ent.Comp.AgreedBy = agreedBy;
-        _popup.PopupEntity(Loc.GetString("wg-chitinid-glow-start",
-            ("user", Identity.Entity(ent, EntityManager)), ("patient", Identity.Entity(patient, EntityManager))), ent);
+        var start = Loc.GetString("wg-chitinid-glow-start",
+            ("user", Identity.Entity(ent, EntityManager)), ("patient", Identity.Entity(patient, EntityManager)));
+        _body.Tell(ent, start);
+        _body.Show(ent, start);
         return true;
     }
 
@@ -155,7 +157,7 @@ public sealed partial class WGTakeGlowSystem : EntitySystem
         if (taken <= FixedPoint2.Zero)
             return;
 
-        _body.Tell(ent, Loc.GetString(Room(ent) < Least ? "wg-chitinid-glow-done-full" : "wg-chitinid-glow-done"));
+        _body.Tell(ent, Loc.GetString(Room(ent) <= FixedPoint2.Zero ? "wg-chitinid-glow-done-full" : "wg-chitinid-glow-done"));
         _popup.PopupEntity(Loc.GetString("wg-chitinid-glow-eased"), patient, patient);
         _adminLog.Add(LogType.Action, LogImpact.Low,
             $"{ToPrettyString(ent.Owner):user} drew {taken} radiation damage out of {ToPrettyString(patient):target}");
@@ -253,10 +255,10 @@ public sealed partial class WGTakeGlowSystem : EntitySystem
         if (!_hands.TryGetEmptyHand(ent, out _))
             return "wg-chitinid-glow-hands";
 
-        if (WindowRoom(ent.Comp) < Least)
+        if (WindowRoom(ent.Comp) <= FixedPoint2.Zero)
             return "wg-chitinid-glow-wait";
 
-        if (Room(ent) < Least)
+        if (Room(ent) <= FixedPoint2.Zero)
             return "wg-chitinid-glow-full";
 
         return Load(patient) < Least ? "wg-chitinid-glow-none" : null;

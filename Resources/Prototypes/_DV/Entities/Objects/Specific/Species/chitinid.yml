@@ -10,7 +10,7 @@
       - state: chitzite
       - state: chitzite_glow
   - type: RadiationSource
-    intensity: 0.15 # WOLFGATE(RaceChitinid): was 0.5, enough to down a carrier in under three minutes
+    intensity: 0.15 # WOLFGATE(RaceChitinid): was 0.5; they are coughed up more often now, so each is weaker
   # WOLFGATE(RaceChitinid) START: stones don't pile up and aren't worth collecting
   - type: TimedDespawn
     lifetime: 600
@@ -32,7 +32,7 @@
     damage:
       types:
         Blunt: 3
-        # Radiation: 3 # WOLFGATE(RaceChitinid): nothing but medicine clears it, so a pebble shouldn't deal it
+        # Radiation: 3 # WOLFGATE(RaceChitinid): a stone is no weapon
   - type: Tag
     tags:
     - Recyclable

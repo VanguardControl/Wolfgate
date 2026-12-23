@@ -6,7 +6,6 @@ using Content.Server.Chat.Managers;
 using Content.Server.Chat.Systems;
 using Content.Shared._WG.RaceChitinid;
 using Content.Shared._WG.RMCCore.Deafness;
-using Content.Shared._WG.Stealth;
 using Content.Shared.Actions;
 using Content.Shared.Bed.Sleep;
 using Content.Shared.Chat;
@@ -51,7 +50,6 @@ public sealed partial class WGShellKnockSystem : EntitySystem
     [Dependency] private SharedPopupSystem _popup = default!;
     [Dependency] private SharedTransformSystem _transform = default!;
     [Dependency] private WGChitinidBodySystem _body = default!;
-    [Dependency] private WGCloakSystem _cloaks = default!;
     [Dependency] private WGFarCallSystem _calls = default!;
 
     /// <inheritdoc/>
@@ -116,12 +114,8 @@ public sealed partial class WGShellKnockSystem : EntitySystem
         _actions.SetCooldown(ent.Comp.ActionEntity, ent.Comp.Cooldown);
         _adminLog.Add(LogType.Chat, LogImpact.Low, $"Shell knock from {ToPrettyString(ent.Owner):user}: {words}");
 
-        // Those who can see the knocker see who it is. A cloak keeps that to itself; the noise still has a side.
-        if (!_cloaks.IsCloaked(ent))
-        {
-            _popup.PopupEntity(Loc.GetString("wg-chitinid-knock-seen", ("user", Identity.Entity(ent, EntityManager))), ent,
-                Filter.PvsExcept(ent), true);
-        }
+        // Those who can see the knocker see who it is.
+        _body.Show(ent, Loc.GetString("wg-chitinid-knock-seen", ("user", Identity.Entity(ent, EntityManager))));
 
         var players = EntityQueryEnumerator<ActorComponent>();
         while (players.MoveNext(out var uid, out var actor))

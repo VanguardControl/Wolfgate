@@ -1,24 +1,35 @@
+using System.Numerics;
+using Content.Server._WG.Weapons.Projectiles;
 using Content.Server.Destructible;
 using Content.Shared._WG.RaceChitinid;
+using Content.Shared._WG.ShipShields;
 using Content.Shared.Destructible;
 using Content.Shared.Humanoid;
 using Content.Shared.Interaction;
 using Content.Shared.Mobs.Components;
 using Content.Shared.Popups;
+using Content.Shared.Projectiles;
 using Robust.Shared.Audio;
 using Robust.Shared.Audio.Systems;
+using Robust.Shared.Map;
 using Robust.Shared.Physics.Events;
 using Robust.Shared.Prototypes;
 
 namespace Content.Server._WG.RaceChitinid.Moult;
 
-/// <summary>The shell left behind by a moult. It stands where it was left until anyone touches or walks into it.</summary>
+/// <summary>
+/// The shell left behind by a moult. It stands where it was left until anyone touches it, walks into it or shoots through
+/// it. A shot breaks it and flies on: its fixture is a sensor, so nothing can hide behind it.
+/// </summary>
 public sealed partial class WGEmptyShellSystem : EntitySystem
 {
     [Dependency] private DestructibleSystem _destructible = default!;
     [Dependency] private SharedAudioSystem _audio = default!;
     [Dependency] private SharedPopupSystem _popup = default!;
     [Dependency] private SharedTransformSystem _transform = default!;
+
+    /// <summary>How near the middle of the shell a shot has to pass. The radius of its fixture.</summary>
+    private const float Width = 0.3f;
 
     /// <summary>How much darker than the body the shell is.</summary>
     private const float Shade = 0.55f;
@@ -31,8 +42,10 @@ public sealed partial class WGEmptyShellSystem : EntitySystem
         base.Initialize();
         SubscribeLocalEvent<WGEmptyShellComponent, InteractHandEvent>(OnTouched);
         SubscribeLocalEvent<WGEmptyShellComponent, InteractUsingEvent>(OnProdded);
-        SubscribeLocalEvent<WGEmptyShellComponent, StartCollideEvent>(OnWalkedInto);
+        SubscribeLocalEvent<WGEmptyShellComponent, StartCollideEvent>(OnCrossed);
         SubscribeLocalEvent<WGEmptyShellComponent, DestructionEventArgs>(OnBroken);
+        SubscribeLocalEvent<WGRoundSweptEvent>(OnRoundSwept);
+        SubscribeLocalEvent<WGShipShieldHitscanTraceEvent>(OnBeam, after: new[] { typeof(WGShipShieldHitscanSystem) });
     }
 
     /// <summary>Leaves a body's shell where it stands, facing the way it faces.</summary>
@@ -72,10 +85,42 @@ public sealed partial class WGEmptyShellSystem : EntitySystem
         FallApart(ent);
     }
 
-    private void OnWalkedInto(Entity<WGEmptyShellComponent> ent, ref StartCollideEvent args)
+    /// <summary>Someone walks into it, or a shot slow enough for physics to see goes through it.</summary>
+    private void OnCrossed(Entity<WGEmptyShellComponent> ent, ref StartCollideEvent args)
     {
-        if (args.OtherEntity != ent.Comp.Maker && HasComp<MobStateComponent>(args.OtherEntity))
+        var shot = args.OtherFixtureId == SharedProjectileSystem.ProjectileFixture && HasComp<ProjectileComponent>(args.OtherEntity);
+        if (shot || args.OtherEntity != ent.Comp.Maker && HasComp<MobStateComponent>(args.OtherEntity))
             FallApart(ent);
+    }
+
+    private void OnRoundSwept(ref WGRoundSweptEvent args)
+    {
+        BreakAlong(args.From, args.Travel);
+    }
+
+    /// <summary>A beam, as far as it gets: this event is raised for every beam once ship shields have had their say.</summary>
+    private void OnBeam(ref WGShipShieldHitscanTraceEvent args)
+    {
+        if (!args.ProbeOnly)
+            BreakAlong(_transform.ToMapCoordinates(args.Trace.FromCoordinates), args.Trace.ShotDirection * args.Trace.DistanceTried);
+    }
+
+    /// <summary>Breaks every shell a shot crosses on its way.</summary>
+    private void BreakAlong(MapCoordinates from, Vector2 travel)
+    {
+        var length = travel.LengthSquared();
+        var shells = EntityQueryEnumerator<WGEmptyShellComponent>();
+        while (shells.MoveNext(out var uid, out _))
+        {
+            var spot = _transform.GetMapCoordinates(uid);
+            if (spot.MapId != from.MapId)
+                continue;
+
+            var offset = spot.Position - from.Position;
+            var along = length > 0f ? Math.Clamp(Vector2.Dot(offset, travel) / length, 0f, 1f) : 0f;
+            if ((offset - travel * along).LengthSquared() <= Width * Width)
+                FallApart(uid);
+        }
     }
 
     private void FallApart(EntityUid shell)

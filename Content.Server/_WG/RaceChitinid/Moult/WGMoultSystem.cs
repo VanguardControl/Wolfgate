@@ -11,9 +11,8 @@ using Content.Shared.FixedPoint;
 using Content.Shared.IdentityManagement;
 using Content.Shared.Nutrition.Components;
 using Content.Shared.Nutrition.EntitySystems;
-using Content.Shared.Popups;
+using Content.Shared.Rejuvenate;
 using Robust.Shared.Containers;
-using Robust.Shared.Player;
 using Robust.Shared.Timing;
 
 namespace Content.Server._WG.RaceChitinid.Moult;
@@ -31,7 +30,6 @@ public sealed partial class WGMoultSystem : EntitySystem
     [Dependency] private SharedBodySystem _parts = default!;
     [Dependency] private SharedContainerSystem _containers = default!;
     [Dependency] private SharedDoAfterSystem _doAfter = default!;
-    [Dependency] private SharedPopupSystem _popup = default!;
     [Dependency] private WGChitinidBodySystem _body = default!;
     [Dependency] private WGEmptyShellSystem _shells = default!;
     [Dependency] private WGSoftShellSystem _soft = default!;
@@ -45,6 +43,7 @@ public sealed partial class WGMoultSystem : EntitySystem
         SubscribeLocalEvent<WGMoultComponent, MapInitEvent>(OnMapInit);
         SubscribeLocalEvent<WGMoultComponent, ComponentShutdown>(OnShutdown);
         SubscribeLocalEvent<WGMoultComponent, DamageChangedEvent>(OnDamageChanged);
+        SubscribeLocalEvent<WGMoultComponent, RejuvenateEvent>(OnRejuvenate);
         SubscribeLocalEvent<WGMoultComponent, WGMoultActionEvent>(OnAction);
         SubscribeLocalEvent<WGMoultComponent, WGMoultDoAfterEvent>(OnOut);
     }
@@ -76,6 +75,15 @@ public sealed partial class WGMoultSystem : EntitySystem
         }
     }
 
+    /// <summary>A full heal hardens the shell and makes it ready to come off again.</summary>
+    private void OnRejuvenate(Entity<WGMoultComponent> ent, ref RejuvenateEvent args)
+    {
+        RemComp<WGSoftShellComponent>(ent);
+        ent.Comp.ReadyAt = TimeSpan.Zero;
+        ent.Comp.CalmAt = TimeSpan.Zero;
+        _actions.ClearCooldown(ent.Comp.ActionEntity);
+    }
+
     /// <summary>Left unhandled: the wait starts with the empty shell and not with an attempt that was cut short.</summary>
     private void OnAction(Entity<WGMoultComponent> ent, ref WGMoultActionEvent args)
     {
@@ -100,8 +108,7 @@ public sealed partial class WGMoultSystem : EntitySystem
             return false;
 
         _body.Tell(ent, Loc.GetString("wg-chitinid-moult-start"));
-        _popup.PopupEntity(Loc.GetString("wg-chitinid-moult-start-others", ("user", Identity.Entity(ent, EntityManager))),
-            ent, Filter.PvsExcept(ent), true);
+        _body.Show(ent, Loc.GetString("wg-chitinid-moult-start-others", ("user", Identity.Entity(ent, EntityManager))));
         return true;
     }
 
@@ -194,9 +201,11 @@ public sealed partial class WGMoultSystem : EntitySystem
         return ent.Comp.Mends - left;
     }
 
+    /// <summary>A wound that is only held shut, by a tourniquet or a clamp, bleeds again once that comes off.</summary>
     private bool IsBleeding(EntityUid wound)
     {
-        return TryComp<WoundBleedingComponent>(wound, out var bleeding) && bleeding.CurrentRate > 0f
+        return TryComp<WoundBleedingComponent>(wound, out var bleeding)
+               && (bleeding.CurrentRate > 0f || bleeding.Treatment == BleedingTreatment.Clamped)
                || HasComp<WoundInternalBleedingComponent>(wound);
     }
 }

@@ -1,9 +1,12 @@
+using Content.Shared._WG.Stealth;
 using Content.Shared.ActionBlocker;
 using Content.Shared.Bed.Sleep;
 using Content.Shared.Cuffs.Components;
+using Content.Shared.Examine;
 using Content.Shared.Mobs.Systems;
 using Content.Shared.Popups;
 using Content.Shared.Standing;
+using Robust.Shared.Player;
 
 namespace Content.Server._WG.RaceChitinid;
 
@@ -11,9 +14,11 @@ namespace Content.Server._WG.RaceChitinid;
 public sealed partial class WGChitinidBodySystem : EntitySystem
 {
     [Dependency] private ActionBlockerSystem _blocker = default!;
+    [Dependency] private ExamineSystemShared _examine = default!;
     [Dependency] private MobStateSystem _mobState = default!;
     [Dependency] private SharedPopupSystem _popup = default!;
     [Dependency] private StandingStateSystem _standing = default!;
+    [Dependency] private WGCloakSystem _cloaks = default!;
 
     /// <summary>Whether it is awake, uncuffed and on its feet, telling it why not.</summary>
     public bool CanAct(EntityUid uid)
@@ -29,6 +34,19 @@ public sealed partial class WGChitinidBodySystem : EntitySystem
     public void Tell(EntityUid uid, string text)
     {
         _popup.PopupEntity(text, uid, uid);
+    }
+
+    /// <summary>
+    /// A line over this body for others with it in sight, and for nobody while it is cloaked. It is sent to them alone:
+    /// a client behind a wall would learn who stands on the other side.
+    /// </summary>
+    public void Show(EntityUid uid, string text)
+    {
+        if (_cloaks.IsCloaked(uid))
+            return;
+
+        var onlookers = Filter.PvsExcept(uid).RemoveWhereAttachedEntity(other => !_examine.InRangeUnOccluded(other, uid));
+        _popup.PopupEntity(text, uid, onlookers, true);
     }
 
     private string? Refusal(EntityUid uid)

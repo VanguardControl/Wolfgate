@@ -94,6 +94,32 @@ public sealed class TakeTheGlowTest : ChitinidTestBase
         });
     }
 
+    /// <summary>Holding 29.3 is not full: the last fraction has to go in, or the cough at 30 never comes.</summary>
+    [Test]
+    public async Task FractionsDoNotStrandIt()
+    {
+        var map = await CreateTestMap();
+        EntityUid taker = default, patient = default;
+        await Server.WaitAssertion(() =>
+        {
+            LayDeck(map, 4);
+            taker = Place(Chitinid, map, 0);
+            patient = Place("MobHuman", map, 1);
+            Hurt(patient, "Radiation", 20);
+            SEntMan.GetComponent<ChitinidComponent>(taker).AmountAbsorbed = 29.3f;
+            Assert.That(SEntMan.System<SleepingSystem>().TrySleeping(patient), Is.True);
+            Assert.That(Glow.TryStart(Ent(taker), patient), Is.True, "it was refused with room to spare.");
+        });
+        await RunSeconds(14);
+
+        await Server.WaitAssertion(() =>
+        {
+            Assert.That(Radiation(patient), Is.EqualTo(19.3f).Within(0.02f));
+            Assert.That(SEntMan.GetComponent<ChitinidComponent>(taker).AmountAbsorbed.Float(), Is.EqualTo(30f).Within(0.001f), "it can never cough.");
+            Assert.That(Glow.TryStart(Ent(taker), patient), Is.False, "it took more while full.");
+        });
+    }
+
     [Test]
     public async Task AsksSomeoneAwake()
     {
@@ -127,7 +153,36 @@ public sealed class TakeTheGlowTest : ChitinidTestBase
     }
 
     [Test]
-    public async Task DoesNotAskSomeoneOutCold()
+    public async Task TreatsASleeperWithoutAsking()
+    {
+        var map = await CreateTestMap();
+        EntityUid taker = default, patient = default;
+        await Server.WaitAssertion(() =>
+        {
+            LayDeck(map, 4);
+            taker = Place(Chitinid, map, 0);
+            patient = Place("MobHuman", map, 1);
+            Hurt(patient, "Radiation", 30);
+        });
+        await RunSeconds(1);
+
+        await Server.WaitAssertion(() =>
+        {
+            Assert.That(SEntMan.System<SleepingSystem>().TrySleeping(patient), Is.True);
+            Assert.That(Glow.TryStart(Ent(taker), patient), Is.True);
+            Assert.That(SEntMan.HasComponent<WGAskedComponent>(patient), Is.False, "it asked a sleeper.");
+        });
+        await RunSeconds(11);
+
+        await Server.WaitAssertion(() =>
+        {
+            Assert.That(SEntMan.HasComponent<SleepingComponent>(patient), Is.True, "Precondition: they woke up.");
+            Assert.That(Radiation(patient), Is.EqualTo(15f).Within(0.01f), "the sleeper wasn't treated.");
+        });
+    }
+
+    [Test]
+    public async Task LeavesASleeperWhoWakesUp()
     {
         var map = await CreateTestMap();
         EntityUid taker = default, patient = default;

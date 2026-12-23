@@ -189,6 +189,8 @@ public sealed partial class ProjectileSystem
                 !_fixQuery.TryComp(uid, out var fixtures) || !fixtures.Fixtures.TryGetValue(ProjectileFixture, out var fixture) ||
                 WgSoonestHit(uid, body, fixture, _transformSystem.GetMapCoordinates(xform), velocity, frameVelocity, frameTime, struck) is not { } hit)
             {
+                WgRaiseSwept(xform, (velocity + frameVelocity) * frameTime);
+
                 // Nothing in the way: a held round flies on.
                 if (held)
                 {
@@ -201,6 +203,7 @@ public sealed partial class ProjectileSystem
 
             // A grid's hit lies along the ray relative to it, at the grid's place this tick.
             var point = _transformSystem.GetMapCoordinates(xform).Offset(hit.Direction * hit.Distance);
+            WgRaiseSwept(xform, hit.Direction * hit.Distance);
 
             // A shield takes its hit here, as its one-sided edge can miss the physics contact.
             var shieldHit = new WGShipShieldProjectileRayHitEvent(uid, projectile, point);
@@ -232,6 +235,12 @@ public sealed partial class ProjectileSystem
             hold.At = coordinates;
             return;
         }
+    }
+
+    private void WgRaiseSwept(TransformComponent xform, Vector2 travel)
+    {
+        var ev = new WGRoundSweptEvent(_transformSystem.GetMapCoordinates(xform), travel);
+        RaiseLocalEvent(ref ev);
     }
 
     /// <summary>The soonest thing in the round's way this tick that it would collide with.</summary>

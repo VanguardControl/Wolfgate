@@ -1,12 +1,15 @@
 #nullable enable
 using System;
+using System.Collections.Generic;
 using System.Linq;
+using System.Numerics;
 using System.Threading.Tasks;
 using Content.Server._WG.RaceChitinid.Moult;
 using Content.Server.Abilities.Chitinid;
 using Content.Server.Cargo.Systems;
 using Content.Shared._Onyx.Wounds;
 using Content.Shared._WG.RaceChitinid;
+using Content.Shared._WG.ShipShields;
 using Content.Shared.Body.Part;
 using Content.Shared.Body.Systems;
 using Content.Shared.Damage;
@@ -20,8 +23,12 @@ using Content.Shared.Mobs.Components;
 using Content.Shared.NPC.Components;
 using Content.Shared.Nutrition.Components;
 using Content.Shared.Nutrition.EntitySystems;
+using Content.Shared.Rejuvenate;
+using Content.Shared.Weapons.Hitscan.Events;
 using NUnit.Framework;
 using Robust.Shared.GameObjects;
+using Robust.Shared.Map;
+using Robust.Shared.Physics.Systems;
 using static Content.IntegrationTests.Tests._WG.Wolfmed.Scenarios.WolfmedScenario;
 
 namespace Content.IntegrationTests.Tests._WG.RaceChitinid;
@@ -183,6 +190,126 @@ public sealed class MoultTest : ChitinidTestBase
         await RunSeconds(1);
 
         await Server.WaitAssertion(() => Assert.That(SEntMan.EntityExists(shell), Is.False, "it survived a touch."));
+    }
+
+    [Test]
+    public async Task ShellBreaksWhenWalkedInto()
+    {
+        var map = await CreateTestMap();
+        EntityUid shell = default, human = default;
+        await Server.WaitPost(() =>
+        {
+            LayDeck(map, 4);
+            shell = Place("WGEmptyChitinidShell", map, 2);
+            human = Place("MobHuman", map, 0);
+        });
+        await RunSeconds(1);
+
+        await Server.WaitAssertion(() =>
+        {
+            Assert.That(SEntMan.EntityExists(shell), Is.True, "it broke with nobody near.");
+            SEntMan.System<SharedTransformSystem>().SetCoordinates(human, new EntityCoordinates(map.Grid.Owner, 2.4f, 0.5f));
+            SEntMan.System<SharedPhysicsSystem>().WakeBody(human);
+        });
+        await RunSeconds(1);
+
+        await Server.WaitAssertion(() => Assert.That(SEntMan.EntityExists(shell), Is.False, "someone stood in it."));
+    }
+
+    /// <summary>A bullet breaks the shell and flies on, both at a speed physics sees and at one it steps over.</summary>
+    [TestCase(20f)]
+    [TestCase(100f)]
+    public async Task BulletBreaksShellAndFliesOn(float speed)
+    {
+        var map = await CreateTestMap();
+        EntityUid shell = default, bullet = default;
+        await Server.WaitPost(() =>
+        {
+            LayDeck(map, 4);
+            shell = Place("WGEmptyChitinidShell", map, 3);
+        });
+        await RunSeconds(0.5f);
+
+        await Server.WaitPost(() =>
+        {
+            var physics = SEntMan.System<SharedPhysicsSystem>();
+            bullet = Place("BulletMinigun", map, 0);
+            physics.SetLinearVelocity(bullet, new Vector2(speed, 0f));
+            physics.WakeBody(bullet);
+        });
+        await RunSeconds(0.5f);
+
+        await Server.WaitAssertion(() =>
+        {
+            Assert.That(SEntMan.EntityExists(shell), Is.False, "the bullet left it standing.");
+            Assert.That(SEntMan.EntityExists(bullet), Is.True, "the shell stopped the bullet.");
+            Assert.That(SEntMan.System<SharedTransformSystem>().GetWorldPosition(bullet).X, Is.GreaterThan(5f));
+        });
+    }
+
+    [Test]
+    public async Task BeamBreaksOnlyWhatItCrosses()
+    {
+        var map = await CreateTestMap();
+        EntityUid near = default, beyond = default;
+        await Server.WaitPost(() =>
+        {
+            LayDeck(map, 4);
+            near = Place("WGEmptyChitinidShell", map, 2);
+            beyond = Place("WGEmptyChitinidShell", map, 4);
+            var ev = new WGShipShieldHitscanTraceEvent(near, new HitscanRaycastFiredEvent
+            {
+                FromCoordinates = new EntityCoordinates(map.Grid.Owner, 0.5f, 0.5f),
+                ShotDirection = new Vector2(1f, 0f),
+                HitEntities = new HashSet<EntityUid>(),
+                DistanceTried = 3f,
+            });
+            SEntMan.EventBus.RaiseEvent(EventSource.Local, ref ev);
+        });
+        await RunSeconds(0.5f);
+
+        await Server.WaitAssertion(() =>
+        {
+            Assert.That(SEntMan.EntityExists(near), Is.False, "the beam left it standing.");
+            Assert.That(SEntMan.EntityExists(beyond), Is.True, "it broke behind what stopped the beam.");
+        });
+    }
+
+    [Test]
+    public async Task FullHealEndsTheSoftTimeAndTheWait()
+    {
+        var map = await CreateTestMap();
+        await Server.WaitAssertion(() =>
+        {
+            LayDeck(map, 2);
+            var ant = Ent(Place(Chitinid, map, 0));
+            Moults.Moult(ant);
+            Assert.That(SEntMan.HasComponent<WGSoftShellComponent>(ant), Is.True, "Precondition: it isn't soft.");
+            SEntMan.EventBus.RaiseLocalEvent(ant, new RejuvenateEvent());
+            Assert.That(SEntMan.HasComponent<WGSoftShellComponent>(ant), Is.False);
+
+            SEntMan.System<HungerSystem>().SetHunger(ant, 150f);
+            Assert.That(Moults.TryStart(ant), Is.True, "it still has to wait.");
+        });
+    }
+
+    /// <summary>A cut held shut by a tourniquet has no rate, and bleeds again when the strap comes off.</summary>
+    [Test]
+    public async Task LeavesACutThatIsOnlyHeldShut()
+    {
+        var map = await CreateTestMap();
+        await Server.WaitAssertion(() =>
+        {
+            LayDeck(map, 2);
+            var ant = Place(Chitinid, map, 0);
+            var arm = SEntMan.System<SharedBodySystem>().GetBodyChildren(ant).First(part => part.Component.PartType == BodyPartType.Arm).Id;
+            var cut = Wounds.CreateOrMergeWound(arm, "SlashWound", 20)!.Value;
+            SEntMan.System<WoundBleedingSystem>().SetTreatment(cut, BleedingTreatment.Clamped);
+            Assert.That(SEntMan.GetComponent<WoundBleedingComponent>(cut).CurrentRate, Is.Zero, "Precondition: the clamp doesn't hold.");
+
+            Moults.Moult(Ent(ant));
+            Assert.That(Severity(cut), Is.EqualTo(20f).Within(0.01f), "it healed a cut under a tourniquet.");
+        });
     }
 
     [Test]

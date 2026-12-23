@@ -51,9 +51,12 @@
         shape:
           !type:PhysShapeCircle
           radius: 0.3
+        # A sensor: shots touch it and rays don't see it, so it is never cover.
         hard: false
         mask:
         - MobLayer
+        layer:
+        - BulletImpassable
   - type: WGEmptyShell
   - type: StaticPrice
     price: 0
