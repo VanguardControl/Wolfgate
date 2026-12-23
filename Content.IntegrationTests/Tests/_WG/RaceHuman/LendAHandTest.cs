@@ -3,11 +3,16 @@ using Content.Server._WG.PlayerAsk;
 using Content.Server._WG.RaceHuman.LendAHand;
 using Content.Shared._WG.RaceHuman.LendAHand;
 using Content.Shared.ActionBlocker;
+using Content.Shared.CombatMode;
+using Content.Shared.Damage;
+using Content.Shared.Damage.Prototypes;
 using Content.Shared.Damage.Systems;
 using Content.Shared.DoAfter;
+using Content.Shared.Hands.EntitySystems;
 using Content.Shared.Tools.Systems;
 using Content.Shared.Weapons.Ranged.Systems;
 using Robust.Shared.GameObjects;
+using Robust.Shared.Prototypes;
 
 namespace Content.IntegrationTests.Tests._WG.RaceHuman;
 
@@ -47,8 +52,8 @@ public sealed class LendAHandTest
         {
             helper = entMan.SpawnAttachedTo("MobHuman", map.GridCoords);
             worker = entMan.SpawnAttachedTo(race, map.GridCoords.Offset(new Vector2(1f, 0f)));
-            entMan.System<SharedGodmodeSystem>().EnableGodmode(helper);
-            entMan.System<SharedGodmodeSystem>().EnableGodmode(worker);
+            VacuumProof.Protect(entMan, helper);
+            VacuumProof.Protect(entMan, worker);
         });
         await pair.RunTicksSync(5);
 
@@ -100,8 +105,8 @@ public sealed class LendAHandTest
         {
             helper = entMan.SpawnAttachedTo("MobHuman", map.GridCoords);
             worker = entMan.SpawnAttachedTo("MobReptilian", map.GridCoords.Offset(new Vector2(1f, 0f)));
-            entMan.System<SharedGodmodeSystem>().EnableGodmode(helper);
-            entMan.System<SharedGodmodeSystem>().EnableGodmode(worker);
+            VacuumProof.Protect(entMan, helper);
+            VacuumProof.Protect(entMan, worker);
         });
         await pair.RunTicksSync(5);
 
@@ -125,5 +130,77 @@ public sealed class LendAHandTest
         });
 
         await pair.CleanReturnAsync();
+    }
+
+    [Test]
+    public async Task WorkerWalksAndHelperIsStopped()
+    {
+        await using var pair = await PoolManager.GetServerClient();
+        var server = pair.Server;
+        var entMan = server.EntMan;
+        var map = await pair.CreateTestMap();
+        var hands = entMan.System<SharedHandsSystem>();
+        var transform = entMan.System<SharedTransformSystem>();
+
+        EntityUid helper = default, worker = default, item = default;
+        await server.WaitPost(() =>
+        {
+            helper = entMan.SpawnAttachedTo("MobHuman", map.GridCoords);
+            worker = entMan.SpawnAttachedTo("MobReptilian", map.GridCoords.Offset(new Vector2(1f, 0f)));
+            item = entMan.SpawnAttachedTo("Crowbar", map.GridCoords);
+            VacuumProof.Protect(entMan, helper);
+            VacuumProof.Protect(entMan, worker);
+        });
+        await pair.RunTicksSync(5);
+
+        await Offer();
+        await server.WaitPost(() => transform.SetCoordinates(worker, map.GridCoords.Offset(new Vector2(0f, -1f))));
+        await pair.RunTicksSync(5);
+        await server.WaitAssertion(() =>
+        {
+            Assert.That(entMan.HasComponent<WGHelpedComponent>(worker), Is.True, "a step in reach ended the help");
+            transform.SetCoordinates(worker, map.GridCoords.Offset(new Vector2(0f, -5f)));
+        });
+        await pair.RunTicksSync(5);
+        await server.WaitAssertion(() =>
+        {
+            Assert.That(entMan.HasComponent<WGHelpedComponent>(worker), Is.False, "waited for someone who left");
+            transform.SetCoordinates(worker, map.GridCoords.Offset(new Vector2(1f, 0f)));
+            Assert.That(hands.TryPickup(helper, item), Is.True);
+        });
+        await pair.RunSeconds(1);
+
+        await Offer();
+        await server.WaitAssertion(() =>
+        {
+            var shove = new DisarmedEvent(helper, worker, 0f);
+            entMan.EventBus.RaiseLocalEvent(helper, ref shove);
+            Assert.That(hands.IsHolding(helper, item), Is.False, "helping kept the item from being knocked out");
+            Assert.That(entMan.HasComponent<WGHelpedComponent>(worker), Is.False, "the help outlived a disarm");
+        });
+        await pair.RunSeconds(1);
+
+        await Offer();
+        await server.WaitAssertion(() =>
+        {
+            entMan.System<SharedGodmodeSystem>().DisableGodmode(helper);
+            var hit = new DamageSpecifier(server.ProtoMan.Index<DamageTypePrototype>("Blunt"), 5);
+            entMan.System<DamageableSystem>().TryChangeDamage(helper, hit, ignoreResistances: true);
+            Assert.That(entMan.HasComponent<WGHelpedComponent>(worker), Is.False, "a hurt helper goes on");
+        });
+
+        await pair.CleanReturnAsync();
+        return;
+
+        async Task Offer()
+        {
+            await server.WaitAssertion(() =>
+            {
+                Assert.That(entMan.System<WGLendAHandSystem>().TryOffer((helper, entMan.GetComponent<WGLendAHandComponent>(helper)), worker), Is.True);
+                Assert.That(entMan.System<WGPlayerAskSystem>().TryAccept(worker, Alert), Is.True);
+                Assert.That(entMan.HasComponent<WGHelpedComponent>(worker), Is.True);
+            });
+            await pair.RunTicksSync(2);
+        }
     }
 }

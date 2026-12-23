@@ -1,17 +1,20 @@
 using System.Diagnostics.CodeAnalysis;
 using Content.Server._EinsteinEngines.Language;
+using Content.Server._WG.Headshot;
 using Content.Server._WG.PlayerAsk;
 using Content.Shared._EinsteinEngines.Language;
+using Content.Shared._EinsteinEngines.Language.Components;
+using Content.Shared._EinsteinEngines.Language.Events;
 using Content.Shared._WG.LanguageLessons;
 using Content.Shared.ActionBlocker;
 using Content.Shared.DoAfter;
+using Content.Shared.GameTicking;
 using Content.Shared.IdentityManagement;
 using Content.Shared.Interaction;
-using Content.Shared.Mind;
-using Content.Shared.Mind.Components;
 using Content.Shared.Popups;
 using Content.Shared.Traits;
 using Content.Shared.Verbs;
+using Robust.Shared.Network;
 using Robust.Shared.Player;
 using Robust.Shared.Prototypes;
 using Robust.Shared.Timing;
@@ -21,7 +24,7 @@ namespace Content.Server._WG.LanguageLessons;
 
 /// <summary>
 /// Language lessons between two players: one asks, the other agrees, and after enough spaced lessons the pupil
-/// understands the language for the rest of the round without speaking it.
+/// understands the language for the rest of the round without speaking it. What they learned belongs to the player.
 /// </summary>
 public sealed partial class WGLanguageLessonSystem : EntitySystem
 {
@@ -29,10 +32,10 @@ public sealed partial class WGLanguageLessonSystem : EntitySystem
     [Dependency] private IComponentFactory _factory = default!;
     [Dependency] private IGameTiming _timing = default!;
     [Dependency] private IPrototypeManager _prototypes = default!;
+    [Dependency] private HeadshotSystem _headshot = default!;
     [Dependency] private LanguageSystem _language = default!;
     [Dependency] private SharedDoAfterSystem _doAfter = default!;
     [Dependency] private SharedInteractionSystem _interaction = default!;
-    [Dependency] private SharedMindSystem _mind = default!;
     [Dependency] private SharedPopupSystem _popup = default!;
     [Dependency] private SharedTransformSystem _transform = default!;
     [Dependency] private WGPlayerAskSystem _ask = default!;
@@ -46,6 +49,9 @@ public sealed partial class WGLanguageLessonSystem : EntitySystem
     /// <summary>Every language a trait gives.</summary>
     private readonly HashSet<string> _sold = new();
 
+    /// <summary>What each player learns this round, whichever body they are in.</summary>
+    private readonly Dictionary<NetUserId, WGLessonRecord> _records = new();
+
     public override void Initialize()
     {
         base.Initialize();
@@ -53,7 +59,10 @@ public sealed partial class WGLanguageLessonSystem : EntitySystem
         SubscribeLocalEvent<WGLessonRequestComponent, WGAskAcceptedEvent>(OnAccepted);
         SubscribeLocalEvent<WGLessonComponent, DoAfterAttemptEvent<WGLessonDoAfterEvent>>(OnLessonAttempt);
         SubscribeLocalEvent<WGLessonComponent, WGLessonDoAfterEvent>(OnLessonEnded);
-        SubscribeLocalEvent<WGLessonRecordComponent, MindGotAddedEvent>(OnMindAdded);
+        SubscribeLocalEvent<WGTaughtLanguageComponent, DetermineEntityLanguagesEvent>(OnDetermineLanguages);
+        SubscribeLocalEvent<PlayerAttachedEvent>(OnPlayerAttached);
+        SubscribeLocalEvent<WGTaughtLanguageComponent, PlayerDetachedEvent>(OnPlayerDetached);
+        SubscribeLocalEvent<RoundRestartCleanupEvent>(_ => _records.Clear());
         SubscribeLocalEvent<PrototypesReloadedEventArgs>(OnPrototypesReloaded);
         LoadSold();
     }
@@ -76,7 +85,8 @@ public sealed partial class WGLanguageLessonSystem : EntitySystem
 
     private void OnGetVerbs(Entity<WGLanguageLearnerComponent> ent, ref GetVerbsEvent<InnateVerb> args)
     {
-        if (!args.CanInteract || !args.CanAccess || args.Target == args.User || !HasComp<ActorComponent>(args.Target))
+        if (!args.CanInteract || !args.CanAccess || args.Target == args.User || !HasComp<ActorComponent>(args.Target)
+            || !_headshot.IsFaceVisible(args.Target))
             return;
 
         var teacher = args.Target;
@@ -95,10 +105,11 @@ public sealed partial class WGLanguageLessonSystem : EntitySystem
         }
     }
 
-    /// <summary>Whether someone speaks a language well enough to teach it under these rules.</summary>
+    /// <summary>Whether someone speaks a language well enough to teach it under these rules, and doesn't hide who they are.</summary>
     public bool CanTeach(EntityUid teacher, ProtoId<LanguagePrototype> language, WGLessonRules rules)
     {
-        if (!_language.CanSpeak(teacher, language) || rules.SoldAsTrait && !_sold.Contains(language.Id))
+        if (!_language.CanSpeak(teacher, language) || rules.SoldAsTrait && !_sold.Contains(language.Id)
+            || !_headshot.IsFaceVisible(teacher))
             return false;
 
         return !rules.NativeTeacher
@@ -124,6 +135,10 @@ public sealed partial class WGLanguageLessonSystem : EntitySystem
         }
 
         var request = EnsureComp<WGLessonRequestComponent>(asker);
+        var before = asker == request.Pupil ? request.Teacher : request.Pupil;
+        if (before != asked && _ask.TryWithdraw(asker, before, request.Rules.Alert))
+            _popup.PopupEntity(Loc.GetString("wg-lesson-withdrawn", ("other", Identity.Entity(asker, EntityManager))), before, before);
+
         request.Pupil = pupil;
         request.Teacher = teacher;
         request.Language = language;
@@ -142,7 +157,6 @@ public sealed partial class WGLanguageLessonSystem : EntitySystem
     private void OnAccepted(Entity<WGLessonRequestComponent> ent, ref WGAskAcceptedEvent args)
     {
         var (pupil, teacher, language, rules) = (ent.Comp.Pupil, ent.Comp.Teacher, ent.Comp.Language, ent.Comp.Rules);
-        // An older question to someone else may still be open.
         if (args.Alert != rules.Alert || args.Asked != (ent.Owner == pupil ? teacher : pupil))
             return;
 
@@ -172,10 +186,10 @@ public sealed partial class WGLanguageLessonSystem : EntitySystem
             reason = Loc.GetString("wg-lesson-no-teacher");
         else if (_language.CanUnderstand(pupil, language))
             reason = Loc.GetString("wg-lesson-known");
-        else if (!_mind.TryGetMind(pupil, out _, out _) || HasComp<WGLessonComponent>(pupil))
+        else if (GetPlayer(pupil) == null || HasComp<WGLessonComponent>(pupil))
             reason = Loc.GetString("wg-lesson-busy");
-        else if (record?.Language is { } current && (current.Id != language.Id || record.Learned))
-            reason = Loc.GetString("wg-lesson-one-language", ("language", _prototypes.Index(current).Name));
+        else if (record != null && (record.Language.Id != language.Id || record.Learned))
+            reason = Loc.GetString("wg-lesson-one-language", ("language", _prototypes.Index(record.Language).Name));
         else if (record != null && _timing.CurTime < record.NextLesson)
             reason = Loc.GetString("wg-lesson-too-soon", ("minutes", (int) Math.Ceiling((record.NextLesson - _timing.CurTime).TotalMinutes)));
         else if (!_interaction.InRangeUnobstructed(pupil, teacher, rules.Range))
@@ -186,9 +200,15 @@ public sealed partial class WGLanguageLessonSystem : EntitySystem
         return reason == null;
     }
 
-    private WGLessonRecordComponent? GetRecord(EntityUid pupil)
+    private NetUserId? GetPlayer(EntityUid pupil)
     {
-        return _mind.TryGetMind(pupil, out var mind, out _) ? CompOrNull<WGLessonRecordComponent>(mind) : null;
+        return CompOrNull<ActorComponent>(pupil)?.PlayerSession.UserId;
+    }
+
+    /// <summary>What the player in this body has learned so far this round.</summary>
+    public WGLessonRecord? GetRecord(EntityUid pupil)
+    {
+        return GetPlayer(pupil) is { } player ? _records.GetValueOrDefault(player) : null;
     }
 
     private void TryStartLesson(EntityUid pupil, EntityUid teacher, ProtoId<LanguagePrototype> language, WGLessonRules rules)
@@ -231,7 +251,7 @@ public sealed partial class WGLanguageLessonSystem : EntitySystem
         var (teacher, language, rules) = (ent.Comp.Teacher, ent.Comp.Language, ent.Comp.Rules);
         RemComp<WGLessonComponent>(ent);
 
-        if (args.Cancelled || !_mind.TryGetMind(ent, out var mind, out _))
+        if (args.Cancelled || GetPlayer(ent) is not { } player)
         {
             _popup.PopupEntity(Loc.GetString("wg-lesson-stopped"), ent, ent);
             if (!TerminatingOrDeleted(teacher))
@@ -239,8 +259,9 @@ public sealed partial class WGLanguageLessonSystem : EntitySystem
             return;
         }
 
-        var record = EnsureComp<WGLessonRecordComponent>(mind);
-        record.Language = language;
+        if (!_records.TryGetValue(player, out var record))
+            _records[player] = record = new WGLessonRecord { Language = language };
+
         record.Lessons++;
         record.NextLesson = _timing.CurTime + rules.Spacing;
         record.Learned = record.Lessons >= rules.Lessons;
@@ -248,7 +269,7 @@ public sealed partial class WGLanguageLessonSystem : EntitySystem
         var name = _prototypes.Index(language).Name;
         if (record.Learned)
         {
-            _language.AddLanguage(ent, language, addSpoken: false, addUnderstood: true);
+            GiveLanguage(ent, language);
             _popup.PopupEntity(Loc.GetString("wg-lesson-learned", ("language", name)), ent, ent, PopupType.Medium);
         }
         else
@@ -260,11 +281,34 @@ public sealed partial class WGLanguageLessonSystem : EntitySystem
         _popup.PopupEntity(Loc.GetString("wg-lesson-done-teacher", ("done", record.Lessons), ("lessons", rules.Lessons)), teacher, teacher);
     }
 
-    /// <summary>A new body in the same round still understands what its player learned.</summary>
-    private void OnMindAdded(Entity<WGLessonRecordComponent> ent, ref MindGotAddedEvent args)
+    private void OnPlayerAttached(PlayerAttachedEvent args)
     {
-        var body = args.Container.Owner;
-        if (ent.Comp is { Learned: true, Language: { } language } && HasComp<LanguageKnowledgeComponent>(body))
-            _language.AddLanguage(body, language, addSpoken: false, addUnderstood: true);
+        if (_records.TryGetValue(args.Player.UserId, out var record) && record.Learned)
+            GiveLanguage(args.Entity, record.Language);
+    }
+
+    /// <summary>The next one in this body hasn't had the lessons.</summary>
+    private void OnPlayerDetached(Entity<WGTaughtLanguageComponent> ent, ref PlayerDetachedEvent args)
+    {
+        if (TerminatingOrDeleted(ent))
+            return;
+
+        RemComp<WGTaughtLanguageComponent>(ent);
+        _language.UpdateEntityLanguages(ent.Owner);
+    }
+
+    private void OnDetermineLanguages(Entity<WGTaughtLanguageComponent> ent, ref DetermineEntityLanguagesEvent args)
+    {
+        args.UnderstoodLanguages.Add(ent.Comp.Language);
+    }
+
+    /// <summary>Lets a body understand the language on top of what it knows by itself, while its player stays.</summary>
+    private void GiveLanguage(EntityUid body, ProtoId<LanguagePrototype> language)
+    {
+        if (!HasComp<LanguageSpeakerComponent>(body))
+            return;
+
+        EnsureComp<WGTaughtLanguageComponent>(body).Language = language;
+        _language.UpdateEntityLanguages(body);
     }
 }

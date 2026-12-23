@@ -6,21 +6,24 @@ base, and Oni, don't get it.
 ## Into the rhythm
 
 Keeping to one kind of timed job makes the next one quicker: 15% shorter at first, then 19%, 23% and 27%. Another kind
-of job, a minute without it, or a hit starts over. An alert shows how far in the player is.
+of job, a minute without it, or a hit starts over. A cancelled job gives no extra time. An alert shows how far in the player is.
 
 - The bonus sits in a Human's own hands, in place of their flat 0.9 each. With one hand it is about half. Oni have the
   same hands and keep the flat bonus.
 - `Resources/Prototypes/_WG/RaceHuman/job_kinds.yml` lists what counts as a job, by do-after event. Anything left out
-  stays at 15%: reloading, stripping, cuffing, prying, hacking and injecting. Treating people is a kind that never builds.
+  stays at 15%: reloading, stripping, cuffing, prying, hacking, injecting, cutting cables and unanchoring, and anything
+  done to a door or a gun. Treating people is a kind that never builds.
+- A hit comes as `WolfmedBodyHitEvent`: on a body with wounds, `DamageChangedEvent` never says it interrupts.
 - `WGWorkRhythmSystem` runs on both sides, so the client predicts the length.
 
 ## Lend a hand
 
 A Human with an empty hand offers to help someone in reach. If they agree, their next job takes 25% less time, or 35%
-less when the two are different races. The helper can't act until it is done, and moving or being hurt stops it; the
-rest of the job then goes on at the worker's own speed.
+less when the two are different races. The worker walks about within reach until the job begins. The helper stays put and
+can't act; moving, being hurt or being disarmed stops the help, and the rest of the job goes on at the worker's own speed.
+Both are told why.
 
-- It works for the kinds of job in the same list, but not on a door or a gun.
+- It works for the kinds of job in the same list.
 - All speed bonuses together stop at half the normal time (`SharedWGLendAHandSystem.GetHelp`). Normal time is the job's
   time with the tool in hand.
 
@@ -28,7 +31,7 @@ rest of the job then goes on at the worker's own speed.
 
 Everyone has a Greet verb with their own race's custom. A Human can use the other person's instead. The one greeted gets
 an alert to return it in kind. The same two people can do it once in 5 minutes, and someone averse to touch gets a wave.
-It is only text.
+So does anyone when either of the two hides their face, as a custom would give the race away. It is only text.
 
 - `greetings.yml` holds one custom for each playable race, looked up by the species of the body. A new playable race
   needs one; `GreetingTest` fails without it.
@@ -66,6 +69,7 @@ A Human can also ask people to teach them their language: see `LanguageLessons`.
 - [`Content.IntegrationTests/Tests/_WG/RaceHuman/GreetingTest.cs`](../../../Content.IntegrationTests/Tests/_WG/RaceHuman/GreetingTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/RaceHuman/HumanRhythmTest.cs`](../../../Content.IntegrationTests/Tests/_WG/RaceHuman/HumanRhythmTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/RaceHuman/LendAHandTest.cs`](../../../Content.IntegrationTests/Tests/_WG/RaceHuman/LendAHandTest.cs)
+- [`Content.IntegrationTests/Tests/_WG/RaceHuman/VacuumProof.cs`](../../../Content.IntegrationTests/Tests/_WG/RaceHuman/VacuumProof.cs)
 
 ### Prototypes
 

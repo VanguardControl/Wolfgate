@@ -1,7 +1,6 @@
 using Content.Shared._EinsteinEngines.Language;
 using Robust.Shared.Map;
 using Robust.Shared.Prototypes;
-using Robust.Shared.Serialization.TypeSerializers.Implementations.Custom;
 
 namespace Content.Server._WG.LanguageLessons;
 
@@ -48,22 +47,25 @@ public sealed partial class WGLessonComponent : Component
     public EntityCoordinates TeacherAt;
 }
 
-/// <summary>On a mind: the one language its player is learning this round, and how far they are. It follows them to a new body.</summary>
-[RegisterComponent, Access(typeof(WGLanguageLessonSystem)), AutoGenerateComponentPause]
-public sealed partial class WGLessonRecordComponent : Component
+/// <summary>The language the player in this body learned this round. The body doesn't know it, and it goes when they leave.</summary>
+[RegisterComponent, Access(typeof(WGLanguageLessonSystem))]
+public sealed partial class WGTaughtLanguageComponent : Component
 {
-    [DataField]
-    public ProtoId<LanguagePrototype>? Language;
+    [ViewVariables]
+    public ProtoId<LanguagePrototype> Language;
+}
+
+/// <summary>The one language a player is learning this round, and how far they are.</summary>
+public sealed class WGLessonRecord
+{
+    public ProtoId<LanguagePrototype> Language;
 
     /// <summary>Lessons finished.</summary>
-    [DataField]
     public int Lessons;
 
     /// <summary>Whether the last lesson is done and the language understood.</summary>
-    [DataField]
     public bool Learned;
 
     /// <summary>When the next lesson can begin.</summary>
-    [DataField(customTypeSerializer: typeof(TimeOffsetSerializer)), AutoPausedField]
     public TimeSpan NextLesson;
 }

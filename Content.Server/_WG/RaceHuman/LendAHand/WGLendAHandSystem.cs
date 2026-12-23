@@ -1,10 +1,12 @@
 using System.Diagnostics.CodeAnalysis;
 using Content.Server._WG.PlayerAsk;
+using Content.Server.Hands.Systems;
 using Content.Shared._WG.RaceHuman.LendAHand;
+using Content.Shared._WG.Wolfmed.Wounds;
+using Content.Shared.CombatMode;
 using Content.Shared.DoAfter;
 using Content.Shared.Humanoid;
 using Content.Shared.IdentityManagement;
-using Content.Shared.Interaction;
 using Content.Shared.Popups;
 using Content.Shared.Verbs;
 using Robust.Shared.Player;
@@ -18,7 +20,6 @@ public sealed partial class WGLendAHandSystem : SharedWGLendAHandSystem
 {
     [Dependency] private IGameTiming _timing = default!;
     [Dependency] private SharedDoAfterSystem _doAfter = default!;
-    [Dependency] private SharedInteractionSystem _interaction = default!;
     [Dependency] private SharedPopupSystem _popup = default!;
     [Dependency] private WGPlayerAskSystem _ask = default!;
 
@@ -35,6 +36,9 @@ public sealed partial class WGLendAHandSystem : SharedWGLendAHandSystem
         SubscribeLocalEvent<WGLendAHandComponent, WGAskAcceptedEvent>(OnAccepted);
         SubscribeLocalEvent<WGHelpingComponent, WGLendAHandDoAfterEvent>(OnHoldEnded);
         SubscribeLocalEvent<WGHelpingComponent, ComponentShutdown>(OnHelpingShutdown);
+        SubscribeLocalEvent<WGHelpingComponent, WolfmedBodyHitEvent>(OnHelperHit);
+        // Ahead of the item being knocked out, which the hold would stop.
+        SubscribeLocalEvent<WGHelpingComponent, DisarmedEvent>(OnHelperDisarmed, before: new[] { typeof(HandsSystem) });
     }
 
     private void OnGetVerbs(Entity<WGLendAHandComponent> ent, ref GetVerbsEvent<InnateVerb> args)
@@ -98,7 +102,7 @@ public sealed partial class WGLendAHandSystem : SharedWGLendAHandSystem
             reason = Loc.GetString("wg-lend-a-hand-busy");
         else if (HasComp<WGHelpedComponent>(worker) || HasComp<WGHelpingComponent>(worker))
             reason = Loc.GetString("wg-lend-a-hand-taken", ("worker", Identity.Entity(worker, EntityManager)));
-        else if (!_interaction.InRangeUnobstructed(helper.Owner, worker, helper.Comp.Range))
+        else if (!Interaction.InRangeUnobstructed(helper.Owner, worker, helper.Comp.Range))
             reason = Loc.GetString("wg-lend-a-hand-far", ("worker", Identity.Entity(worker, EntityManager)));
         else if (!CanHold(helper, worker))
             reason = Loc.GetString("wg-lend-a-hand-no-hand");
@@ -114,16 +118,18 @@ public sealed partial class WGLendAHandSystem : SharedWGLendAHandSystem
 
         var helping = EnsureComp<WGHelpingComponent>(helper);
         helping.Worker = worker;
+        helping.Range = helper.Comp.Range;
+        helping.At = Transform(helper).Coordinates;
+        helping.End = WGHelpEnd.Moved;
         Dirty(helper, helping);
 
-        var args = new DoAfterArgs(EntityManager, helper, helper.Comp.WaitTime, new WGLendAHandDoAfterEvent(), helper, worker)
+        var args = new DoAfterArgs(EntityManager, helper, helper.Comp.WaitTime, new WGLendAHandDoAfterEvent(), helper)
         {
             BreakOnMove = true,
             BreakOnDamage = true,
             NeedHand = true,
             BreakOnHandChange = false,
             BreakOnDropItem = false,
-            DistanceThreshold = helper.Comp.Range,
             AttemptFrequency = AttemptFrequency.EveryTick,
             RequireCanInteract = false, // helping blocks it; the attempt event checks the rest
             MultiplyDelay = false,
@@ -168,15 +174,38 @@ public sealed partial class WGLendAHandSystem : SharedWGLendAHandSystem
             _popup.PopupEntity(Loc.GetString("wg-lend-a-hand-done"), helper, helper);
     }
 
-    /// <summary>The helper moved, was hurt or could not go on, or no job began in time.</summary>
     private void OnHoldEnded(Entity<WGHelpingComponent> ent, ref WGLendAHandDoAfterEvent args)
     {
-        var worker = ent.Comp.Worker;
-        if (!TerminatingOrDeleted(worker))
-            _popup.PopupEntity(Loc.GetString("wg-lend-a-hand-stop-worker", ("helper", Identity.Entity(ent, EntityManager))), worker, worker);
+        StopHelping(ent, args.Cancelled ? ent.Comp.End : WGHelpEnd.NoJob);
+    }
 
-        _popup.PopupEntity(Loc.GetString(args.Cancelled ? "wg-lend-a-hand-stop-self" : "wg-lend-a-hand-no-job"), ent, ent);
+    private void OnHelperHit(Entity<WGHelpingComponent> ent, ref WolfmedBodyHitEvent args)
+    {
+        if (args.Damage >= 1)
+            StopHelping(ent, WGHelpEnd.Hurt);
+    }
+
+    private void OnHelperDisarmed(Entity<WGHelpingComponent> ent, ref DisarmedEvent args)
+    {
+        StopHelping(ent, WGHelpEnd.Disarmed);
+    }
+
+    /// <summary>Ends the help before the job is done and tells both why.</summary>
+    private void StopHelping(Entity<WGHelpingComponent> ent, WGHelpEnd end)
+    {
+        var worker = ent.Comp.Worker;
+        var holding = ent.Comp.Holding;
+        var reason = end.ToString().ToLowerInvariant();
+        if (!TerminatingOrDeleted(worker))
+        {
+            _popup.PopupEntity(Loc.GetString($"wg-lend-a-hand-worker-{reason}", ("helper", Identity.Entity(ent, EntityManager))), worker, worker);
+            _popup.PopupEntity(Loc.GetString($"wg-lend-a-hand-self-{reason}", ("worker", Identity.Entity(worker, EntityManager))), ent, ent);
+        }
+
+        // The component goes first, so the cancelled hold doesn't come back here.
         RemComp<WGHelpingComponent>(ent);
+        if (_doAfter.IsRunning(ent, holding))
+            _doAfter.Cancel(ent, holding);
     }
 
     /// <summary>However the helper stopped, including being deleted, the worker is on their own again.</summary>

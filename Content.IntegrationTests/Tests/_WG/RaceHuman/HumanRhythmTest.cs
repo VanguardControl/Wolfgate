@@ -63,8 +63,8 @@ public sealed class HumanRhythmTest
         {
             human = entMan.SpawnAttachedTo("MobHuman", map.GridCoords);
             oni = entMan.SpawnAttachedTo("MobOni", map.GridCoords.Offset(new System.Numerics.Vector2(2f, 0f)));
-            godmode.EnableGodmode(human);
-            godmode.EnableGodmode(oni);
+            VacuumProof.Protect(entMan, human);
+            VacuumProof.Protect(entMan, oni);
         });
 
         await Job(human, new WeldFinishedEvent(), 0.85, "the first job");
@@ -80,6 +80,23 @@ public sealed class HumanRhythmTest
 
         await server.WaitAssertion(() =>
         {
+            var rhythm = entMan.GetComponent<WGWorkRhythmComponent>(human);
+            var until = rhythm.Until;
+            Assert.That(doAfter.TryStartDoAfter(new DoAfterArgs(entMan, human, 1f, new WeldFinishedEvent(), human), out var dropped), Is.True);
+            Assert.That(rhythm.Until, Is.GreaterThan(until), "a job under way doesn't hold the rhythm open");
+            doAfter.Cancel(dropped);
+            Assert.That(rhythm.Until, Is.EqualTo(until), "a dropped job won time");
+            Assert.That(rhythm.Steps, Is.EqualTo(2));
+
+            var airlock = entMan.SpawnAttachedTo("Airlock", map.GridCoords.Offset(new System.Numerics.Vector2(0f, 3f)));
+            var door = new DoAfterArgs(entMan, human, 1f, new WeldFinishedEvent(), human, airlock);
+            Assert.That(entMan.System<WGJobKindSystem>().TryGetKind(door, out _), Is.False, "welding a door counts as a job");
+            entMan.DeleteEntity(airlock);
+        });
+
+        await server.WaitAssertion(() =>
+        {
+            // A body with wounds reports its damage as ticks, so this has to come through the hit on a part.
             godmode.DisableGodmode(human);
             var hit = new DamageSpecifier(server.ProtoMan.Index(Blunt), 5);
             entMan.System<DamageableSystem>().TryChangeDamage(human, hit, ignoreResistances: true);

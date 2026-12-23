@@ -97,7 +97,7 @@ public abstract partial class SharedDoAfterSystem : EntitySystem
         // </Goobstation>
 
         // WOLFGATE(RaceHuman) START: a finished job builds a Human's rhythm and lets a helper go
-        if (Exists(doAfter.Args.User))
+        if (!TerminatingOrDeleted(doAfter.Args.User))
         {
             var wgEnded = new WGDoAfterEndedEvent(doAfter);
             RaiseLocalEvent(doAfter.Args.User, ref wgEnded);

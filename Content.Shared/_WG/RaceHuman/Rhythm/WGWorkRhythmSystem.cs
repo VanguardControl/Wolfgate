@@ -1,10 +1,10 @@
 using System.Diagnostics.CodeAnalysis;
 using Content.Shared._Goobstation.DoAfter;
 using Content.Shared._WG.RaceHuman.Jobs;
+using Content.Shared._WG.Wolfmed.Wounds;
 using Content.Shared.Alert;
 using Content.Shared.Body.Part;
 using Content.Shared.Body.Systems;
-using Content.Shared.Damage;
 using Content.Shared.DoAfter;
 using Robust.Shared.Network;
 using Robust.Shared.Timing;
@@ -29,7 +29,7 @@ public sealed partial class WGWorkRhythmSystem : EntitySystem
         SubscribeLocalEvent<WGWorkRhythmComponent, GetDoAfterDelayMultiplierEvent>(OnGetMultiplier);
         SubscribeLocalEvent<WGWorkRhythmComponent, WGDoAfterStartedEvent>(OnStarted);
         SubscribeLocalEvent<WGWorkRhythmComponent, WGDoAfterEndedEvent>(OnEnded);
-        SubscribeLocalEvent<WGWorkRhythmComponent, DamageChangedEvent>(OnDamage);
+        SubscribeLocalEvent<WGWorkRhythmComponent, WolfmedBodyHitEvent>(OnHit);
     }
 
     /// <summary>What a job's length is multiplied by with both hands; a job of no kind is always at the first step.</summary>
@@ -59,21 +59,37 @@ public sealed partial class WGWorkRhythmSystem : EntitySystem
 
     private void OnStarted(Entity<WGWorkRhythmComponent> ent, ref WGDoAfterStartedEvent args)
     {
+        if (!TryGetRhythmKind(args.Job.Args, out var kind) || !InRhythm(ent, kind))
+            return;
+
         // The time a long job takes doesn't count as time without it.
-        if (TryGetRhythmKind(args.Job.Args, out var kind) && InRhythm(ent, kind))
-            SetRhythm(ent, kind, ent.Comp.Steps, args.Job.Args.Delay + ent.Comp.Window);
+        if (ent.Comp.Job == null)
+            ent.Comp.UntilBeforeJob = ent.Comp.Until;
+
+        ent.Comp.Job = args.Job.Index;
+        SetRhythm(ent, ent.Comp.Steps, _timing.CurTime + args.Job.Args.Delay + ent.Comp.Window);
     }
 
     private void OnEnded(Entity<WGWorkRhythmComponent> ent, ref WGDoAfterEndedEvent args)
     {
+        if (args.Job.Cancelled)
+        {
+            // Starting a job and dropping it wins no time.
+            if (ent.Comp.Job != args.Job.Index)
+                return;
+
+            ent.Comp.Job = null;
+            SetRhythm(ent, _timing.CurTime < ent.Comp.UntilBeforeJob ? ent.Comp.Steps : 0, ent.Comp.UntilBeforeJob);
+            return;
+        }
+
         if (!TryGetRhythmKind(args.Job.Args, out var kind))
             return;
 
-        var inRhythm = InRhythm(ent, kind);
-        if (!args.Job.Cancelled)
-            SetRhythm(ent, kind, inRhythm ? Math.Min(ent.Comp.Steps + 1, ent.Comp.MaxSteps) : 1, ent.Comp.Window);
-        else if (inRhythm)
-            SetRhythm(ent, kind, ent.Comp.Steps, ent.Comp.Window);
+        var steps = InRhythm(ent, kind) ? Math.Min(ent.Comp.Steps + 1, ent.Comp.MaxSteps) : 1;
+        ent.Comp.Kind = kind.ID;
+        ent.Comp.Job = null;
+        SetRhythm(ent, steps, _timing.CurTime + ent.Comp.Window);
     }
 
     private bool TryGetRhythmKind(DoAfterArgs job, [NotNullWhen(true)] out WGJobKindPrototype? kind)
@@ -82,28 +98,27 @@ public sealed partial class WGWorkRhythmSystem : EntitySystem
         return job.MultiplyDelay && job.Delay > TimeSpan.Zero && _jobs.TryGetKind(job, out kind) && kind.Rhythm;
     }
 
-    private void OnDamage(Entity<WGWorkRhythmComponent> ent, ref DamageChangedEvent args)
+    private void OnHit(Entity<WGWorkRhythmComponent> ent, ref WolfmedBodyHitEvent args)
     {
-        if (_timing.ApplyingState || ent.Comp.Steps == 0 || !args.InterruptsDoAfters || args.DamageDelta == null
-            || args.DamageDelta.GetTotal() < ent.Comp.HurtThreshold)
+        if (ent.Comp.Steps == 0 || args.Damage < ent.Comp.HurtThreshold)
             return;
 
-        ent.Comp.Steps = 0;
-        ent.Comp.Kind = null;
-        Dirty(ent);
-        if (_net.IsServer)
-            _alerts.ClearAlert(ent, ent.Comp.Alert);
+        ent.Comp.Job = null;
+        SetRhythm(ent, 0, TimeSpan.Zero);
     }
 
-    private void SetRhythm(Entity<WGWorkRhythmComponent> ent, WGJobKindPrototype kind, int steps, TimeSpan time)
+    private void SetRhythm(Entity<WGWorkRhythmComponent> ent, int steps, TimeSpan until)
     {
-        var now = _timing.CurTime;
-        ent.Comp.Kind = kind.ID;
         ent.Comp.Steps = steps;
-        ent.Comp.Until = now + time;
+        ent.Comp.Until = until;
         Dirty(ent);
 
-        if (_net.IsServer)
-            _alerts.ShowAlert(ent, ent.Comp.Alert, (short) steps, (now, ent.Comp.Until), autoRemove: true);
+        if (!_net.IsServer)
+            return;
+
+        if (steps > 0)
+            _alerts.ShowAlert(ent, ent.Comp.Alert, (short) steps, (_timing.CurTime, until), autoRemove: true);
+        else
+            _alerts.ClearAlert(ent, ent.Comp.Alert);
     }
 }

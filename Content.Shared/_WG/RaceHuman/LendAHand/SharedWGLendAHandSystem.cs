@@ -2,15 +2,14 @@ using Content.Shared._WG.ArmorSpecialization;
 using Content.Shared._WG.RaceHuman.Jobs;
 using Content.Shared.ActionBlocker;
 using Content.Shared.DoAfter;
-using Content.Shared.Doors.Components;
 using Content.Shared.Hands;
 using Content.Shared.Hands.EntitySystems;
+using Content.Shared.Interaction;
 using Content.Shared.Interaction.Events;
 using Content.Shared.Item;
 using Content.Shared.Pulling.Events;
 using Content.Shared.Throwing;
 using Content.Shared.Tools.Systems;
-using Content.Shared.Weapons.Ranged.Components;
 using Content.Shared.Weapons.Ranged.Events;
 
 namespace Content.Shared._WG.RaceHuman.LendAHand;
@@ -19,8 +18,13 @@ namespace Content.Shared._WG.RaceHuman.LendAHand;
 public abstract partial class SharedWGLendAHandSystem : EntitySystem
 {
     [Dependency] private ActionBlockerSystem _blocker = default!;
+    [Dependency] private SharedTransformSystem _transform = default!;
     [Dependency] private WGJobKindSystem _jobs = default!;
     [Dependency] protected SharedHandsSystem Hands = default!;
+    [Dependency] protected SharedInteractionSystem Interaction = default!;
+
+    /// <summary>How far the helper can shift, in tiles.</summary>
+    private const float HelperShift = 0.3f;
 
     /// <summary>Set while checking whether a helper could act if they weren't helping.</summary>
     private bool _checkingHelper;
@@ -52,11 +56,10 @@ public abstract partial class SharedWGLendAHandSystem : EntitySystem
         return Math.Max(already * multiplier, Math.Min(already, floor)) / already;
     }
 
-    /// <summary>Whether a job can be helped with: a known kind, and not a door or a gun.</summary>
+    /// <summary>Whether a job can be helped with.</summary>
     public bool CanHelpWith(DoAfterArgs job)
     {
-        return job.MultiplyDelay && _jobs.TryGetKind(job, out var kind) && kind.Help
-               && !HasComp<DoorComponent>(job.Target) && !HasComp<GunComponent>(job.Target);
+        return job.MultiplyDelay && _jobs.TryGetKind(job, out var kind) && kind.Help;
     }
 
     /// <summary>Whether the helper is awake, free and has an empty hand, leaving aside that helping keeps them busy.</summary>
@@ -129,8 +132,19 @@ public abstract partial class SharedWGLendAHandSystem : EntitySystem
 
     private void OnHoldAttempt(Entity<WGHelpingComponent> ent, ref DoAfterAttemptEvent<WGLendAHandDoAfterEvent> args)
     {
-        if (!CanHold(ent, ent.Comp.Worker))
-            args.Cancel();
+        var worker = ent.Comp.Worker;
+        if (TerminatingOrDeleted(worker) || !CanHold(ent, worker))
+            ent.Comp.End = WGHelpEnd.Unable;
+        else if (!_transform.InRange(Transform(ent).Coordinates, ent.Comp.At, HelperShift))
+            ent.Comp.End = WGHelpEnd.Moved;
+        // The worker walks about freely until the job begins, and then the job's own rules decide.
+        else if (CompOrNull<WGHelpedComponent>(worker)?.Job == null
+                 && !Interaction.InRangeUnobstructed(ent.Owner, worker, ent.Comp.Range))
+            ent.Comp.End = WGHelpEnd.Far;
+        else
+            return;
+
+        args.Cancel();
     }
 
     private void OnInteractionAttempt(Entity<WGHelpingComponent> ent, ref InteractionAttemptEvent args)

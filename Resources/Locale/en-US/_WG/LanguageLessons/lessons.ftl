@@ -8,6 +8,8 @@ wg-lesson-request-teacher = { CAPITALIZE(THE($other)) } asks you to teach { OBJE
 wg-lesson-request-pupil = { CAPITALIZE(THE($other)) } offers to teach you some { $language }. Click the alert to agree.
 wg-lesson-asked = { CAPITALIZE(THE($other)) } has a lesson to answer. Try again in a moment.
 
+wg-lesson-withdrawn = { CAPITALIZE(THE($other)) } no longer asks you for a lesson.
+
 wg-lesson-no-teacher = You can't learn that language here.
 wg-lesson-known = That language is already understood.
 wg-lesson-busy = There is no time for a lesson now.

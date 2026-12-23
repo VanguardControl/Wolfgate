@@ -50,4 +50,12 @@ public sealed partial class WGWorkRhythmComponent : Component
     /// <summary>When the rhythm runs out.</summary>
     [DataField(customTypeSerializer: typeof(TimeOffsetSerializer)), AutoNetworkedField, AutoPausedField]
     public TimeSpan Until;
+
+    /// <summary>The job under way that holds the rhythm open, if any.</summary>
+    [DataField, AutoNetworkedField]
+    public ushort? Job;
+
+    /// <summary>When the rhythm ran out before that job began. A cancelled job goes back to it.</summary>
+    [DataField(customTypeSerializer: typeof(TimeOffsetSerializer)), AutoNetworkedField, AutoPausedField]
+    public TimeSpan UntilBeforeJob;
 }

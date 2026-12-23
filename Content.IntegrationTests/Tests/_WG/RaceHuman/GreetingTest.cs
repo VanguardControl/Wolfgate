@@ -3,6 +3,7 @@ using Content.Server._WG.PlayerAsk;
 using Content.Server._WG.RaceHuman.Greetings;
 using Content.Shared._WG.RaceHuman.Greetings;
 using Content.Shared.Humanoid.Prototypes;
+using Content.Shared.Inventory;
 using Robust.Shared.GameObjects;
 using Robust.Shared.Localization;
 
@@ -66,7 +67,15 @@ public sealed class GreetingTest
             Assert.That(greetings.TryGreet(human, tajaran, "WGGreetingHuman"), Is.False, "greeted twice in a row");
             Assert.That(greetings.TryGreet(tajaran, human, "WGGreetingTajaran"), Is.False, "greeted the greeter instead of returning it");
             Assert.That(ask.TryAccept(tajaran, "WGGreetingReturn"), Is.True, "nothing to return");
-            Assert.That(ask.TryAccept(tajaran, "WGGreetingReturn"), Is.False, "returned twice");
+            Assert.That(ask.TryAccept(tajaran, "WGGreetingReturn"), Is.True, "the second greeter wiped the first one's");
+            Assert.That(ask.TryAccept(tajaran, "WGGreetingReturn"), Is.False, "returned more than was given");
+
+            var inventory = entMan.System<InventorySystem>();
+            var hidden = entMan.SpawnAttachedTo("MobHuman", map.GridCoords);
+            Assert.That(greetings.GetGreeting(hidden).ID, Is.EqualTo("WGGreetingHuman"));
+            Assert.That(inventory.TryEquip(hidden, entMan.SpawnAttachedTo("ClothingBalaclavaSkiMaskBlack", map.GridCoords), "balaclava", silent: true, force: true));
+            Assert.That(inventory.TryEquip(hidden, entMan.SpawnAttachedTo("ClothingEyesGlassesSunglasses", map.GridCoords), "eyes", silent: true, force: true));
+            Assert.That(greetings.GetGreeting(hidden).ID, Is.EqualTo("WGGreetingWave"), "a greeting gives away a hidden race");
         });
 
         await pair.CleanReturnAsync();

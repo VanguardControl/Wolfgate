@@ -1,4 +1,5 @@
 using System.Linq;
+using Content.Server._WG.Headshot;
 using Content.Server._WG.PlayerAsk;
 using Content.Shared._WG.RaceHuman.Greetings;
 using Content.Shared._WG.Traits;
@@ -22,6 +23,7 @@ namespace Content.Server._WG.RaceHuman.Greetings;
 public sealed partial class WGGreetingSystem : EntitySystem
 {
     [Dependency] private ActionBlockerSystem _blocker = default!;
+    [Dependency] private HeadshotSystem _headshot = default!;
     [Dependency] private IGameTiming _timing = default!;
     [Dependency] private IPrototypeManager _prototypes = default!;
     [Dependency] private MobStateSystem _mobState = default!;
@@ -68,10 +70,10 @@ public sealed partial class WGGreetingSystem : EntitySystem
         }
     }
 
-    /// <summary>The custom of someone's race, or a wave if it has none.</summary>
+    /// <summary>The custom of someone's race, or a wave if it has none or they hide who they are.</summary>
     public WGGreetingPrototype GetGreeting(EntityUid person)
     {
-        return TryComp<HumanoidAppearanceComponent>(person, out var humanoid) && _bySpecies.TryGetValue(humanoid.Species, out var greeting)
+        return _headshot.IsFaceVisible(person) && TryComp<HumanoidAppearanceComponent>(person, out var humanoid) && _bySpecies.TryGetValue(humanoid.Species, out var greeting)
             ? greeting
             : _prototypes.Index(Wave);
     }
@@ -83,6 +85,12 @@ public sealed partial class WGGreetingSystem : EntitySystem
             return;
 
         var target = args.Target;
+        if (IsConcealed(ent, target))
+        {
+            args.Verbs.Add(MakeVerb("wg-greeting-verb", _prototypes.Index(Wave), null));
+            return;
+        }
+
         var own = GetGreeting(ent);
         var theirs = GetGreeting(target);
         if (!HasComp<WGMannersComponent>(ent) || own.ID == theirs.ID)
@@ -117,15 +125,17 @@ public sealed partial class WGGreetingSystem : EntitySystem
             return false;
         }
 
-        // Only the race's own custom, or anyone's for someone who knows them.
-        if (greeting.Id != GetGreeting(user).ID && !HasComp<WGMannersComponent>(user))
+        // Only the race's own custom, or anyone's for someone who knows them. A custom would give away a hidden race.
+        if (IsConcealed(user, target))
+            greeting = Wave;
+        else if (greeting.Id != GetGreeting(user).ID && !HasComp<WGMannersComponent>(user))
             return false;
 
         SetCooldown(user, target);
         SetCooldown(target, user);
         greeter.Given[target] = greeting;
         ShowGreeting(user, target, greeting);
-        _ask.TryAsk(user, target, ReturnAlert, ReturnTime, replace: true);
+        _ask.TryAsk(user, target, ReturnAlert, ReturnTime, queue: true);
         return true;
     }
 
@@ -159,7 +169,7 @@ public sealed partial class WGGreetingSystem : EntitySystem
     private void ShowGreeting(EntityUid user, EntityUid target, ProtoId<WGGreetingPrototype> id)
     {
         var greeting = _prototypes.Index(id);
-        if (greeting.Touch && (IsTouchAverse(user) || IsTouchAverse(target)))
+        if (IsConcealed(user, target) || greeting.Touch && (IsTouchAverse(user) || IsTouchAverse(target)))
             greeting = _prototypes.Index(Wave);
 
         var userName = ("user", (object) Identity.Entity(user, EntityManager));
@@ -169,6 +179,12 @@ public sealed partial class WGGreetingSystem : EntitySystem
 
         var others = Filter.PvsExcept(user, entityManager: EntityManager).RemovePlayerByAttachedEntity(target);
         _popup.PopupEntity(Loc.GetString($"{greeting.Name}-others", userName, targetName), user, others, true);
+    }
+
+    /// <summary>Whether either of the two hides who they are.</summary>
+    private bool IsConcealed(EntityUid user, EntityUid target)
+    {
+        return !_headshot.IsFaceVisible(user) || !_headshot.IsFaceVisible(target);
     }
 
     private bool IsTouchAverse(EntityUid person)

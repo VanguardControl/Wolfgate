@@ -1,6 +1,7 @@
 using Content.Shared.Alert;
 using Content.Shared.DoAfter;
 using Robust.Shared.GameStates;
+using Robust.Shared.Map;
 using Robust.Shared.Prototypes;
 using Robust.Shared.Serialization;
 
@@ -22,7 +23,7 @@ public sealed partial class WGLendAHandComponent : Component
     [DataField]
     public float Floor = 0.5f;
 
-    /// <summary>How close the helper stands, in tiles.</summary>
+    /// <summary>How close the two stay until the job begins, in tiles.</summary>
     [DataField]
     public float Range = 1.5f;
 
@@ -60,12 +61,35 @@ public sealed partial class WGHelpedComponent : Component
     public float Applied = 1f;
 }
 
+/// <summary>Why a helper stopped before the job was done. The two lines about it end in its name.</summary>
+public enum WGHelpEnd : byte
+{
+    Moved,
+    Far,
+    Unable,
+    Hurt,
+    Disarmed,
+    NoJob,
+}
+
 /// <summary>This person holds things steady for someone and can do nothing else. Moving stops it.</summary>
 [RegisterComponent, NetworkedComponent, AutoGenerateComponentState]
 public sealed partial class WGHelpingComponent : Component
 {
     [ViewVariables, AutoNetworkedField]
     public EntityUid Worker;
+
+    /// <summary>How far the worker can go before their job begins, in tiles.</summary>
+    [ViewVariables, AutoNetworkedField]
+    public float Range;
+
+    /// <summary>Where the helper stands. Drifting off counts as moving too.</summary>
+    [ViewVariables, AutoNetworkedField]
+    public EntityCoordinates At;
+
+    /// <summary>Why the hold is about to break, when it isn't the helper moving.</summary>
+    [ViewVariables]
+    public WGHelpEnd End;
 
     /// <summary>The do-after that keeps the helper in place.</summary>
     [ViewVariables]

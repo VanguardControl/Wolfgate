@@ -4,9 +4,11 @@ One player teaches another to understand a language for the rest of the round. T
 
 - One of the two asks and the other agrees through an alert (`PlayerAsk`). The lesson is a do-after on the pupil: both
   stand still, within reach of each other, and stay awake.
-- After enough lessons, with a wait between them, the pupil understands the language. The count is on the pupil's mind
-  (`WGLessonRecordComponent`), so it survives a new body. The first finished lesson fixes the pupil's language for the
-  round.
+- After enough lessons, with a wait between them, the pupil understands the language. The count belongs to the player
+  (`WGLessonRecord`) and lasts the round. The body they are in understands the language while they are in it
+  (`WGTaughtLanguageComponent`); what the body knows by itself is left alone. The first finished lesson fixes the
+  player's language for the round.
+- Someone who hides who they are can't be asked: the offer would give away their race.
 - Every limit is in `WGLessonRules`: number, length and spacing of lessons, distance, whether the teacher has to be
   born to the language, and whether only languages sold as a trait can be taught.
 

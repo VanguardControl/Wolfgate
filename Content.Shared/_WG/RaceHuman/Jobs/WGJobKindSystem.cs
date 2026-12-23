@@ -1,6 +1,8 @@
 using System.Diagnostics.CodeAnalysis;
 using Content.Shared.DoAfter;
+using Content.Shared.Doors.Components;
 using Content.Shared.Tools.Systems;
+using Content.Shared.Weapons.Ranged.Components;
 using Robust.Shared.Prototypes;
 
 namespace Content.Shared._WG.RaceHuman.Jobs;
@@ -19,9 +21,13 @@ public sealed partial class WGJobKindSystem : EntitySystem
         LoadKinds();
     }
 
-    /// <summary>The kind of job the action is, looking inside a tool's wrapper.</summary>
+    /// <summary>The kind of job the action is, looking inside a tool's wrapper. Work on a door or a gun is never one.</summary>
     public bool TryGetKind(DoAfterArgs args, [NotNullWhen(true)] out WGJobKindPrototype? kind)
     {
+        kind = null;
+        if (HasComp<DoorComponent>(args.Target) || HasComp<GunComponent>(args.Target))
+            return false;
+
         var ev = args.Event is SharedToolSystem.ToolDoAfterEvent tool ? tool.WrappedEvent : args.Event;
         return _kinds.TryGetValue(ev.GetType().Name, out kind);
     }

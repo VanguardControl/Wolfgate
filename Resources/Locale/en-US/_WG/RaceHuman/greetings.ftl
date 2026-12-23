@@ -77,7 +77,7 @@ wg-greeting-oni-self = You set your fists on your knees and bow deeply to { THE(
 wg-greeting-oni-target = { CAPITALIZE(THE($user)) } sets { POSS-ADJ($user) } fists on { POSS-ADJ($user) } knees and bows deeply to you.
 wg-greeting-oni-others = { CAPITALIZE(THE($user)) } sets { POSS-ADJ($user) } fists on { POSS-ADJ($user) } knees and bows deeply to { THE($target) }.
 
-wg-greeting-protogen = lift an unseen visor
+wg-greeting-protogen = lower a palm from the face
 wg-greeting-protogen-self = You hold a flat palm before your face, then lower it to { THE($target) }.
 wg-greeting-protogen-target = { CAPITALIZE(THE($user)) } holds a flat palm before { POSS-ADJ($user) } face, then lowers it to you.
 wg-greeting-protogen-others = { CAPITALIZE(THE($user)) } holds a flat palm before { POSS-ADJ($user) } face, then lowers it to { THE($target) }.
