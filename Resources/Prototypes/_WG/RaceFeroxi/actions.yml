@@ -31,3 +31,14 @@
     itemIconStyle: NoItem
     icon: { sprite: _WG/Fishing/fishing.rsi, state: wgfishseabass }
     event: !type:WGSnapFishActionEvent
+
+- type: entity
+  id: WGActionShedTooth
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: InstantAction
+    checkCanInteract: false
+    checkConsciousness: false
+    itemIconStyle: NoItem
+    icon: { sprite: Objects/Materials/Mob/sharktooth.rsi, state: tooth }
+    event: !type:WGShedToothActionEvent

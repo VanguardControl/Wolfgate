@@ -16,3 +16,4 @@
     ranOut: wg-full-gills-ran-out
     tooLittle: wg-full-gills-too-dry
   - type: WGSnapFisher
+  - type: WGShedTooth

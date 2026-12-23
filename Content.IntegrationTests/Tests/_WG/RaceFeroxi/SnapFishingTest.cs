@@ -107,7 +107,8 @@ public sealed class SnapFishingTest
         await pair.CleanReturnAsync();
     }
 
-    private static async Task<Entity<WGSnapFisherComponent>> SpawnInLake(TestPair pair)
+    /// <summary>Puts a shark in a shallow lake on a world with fish.</summary>
+    internal static async Task<Entity<WGSnapFisherComponent>> SpawnInLake(TestPair pair)
     {
         var server = pair.Server;
         var entMan = server.EntMan;
