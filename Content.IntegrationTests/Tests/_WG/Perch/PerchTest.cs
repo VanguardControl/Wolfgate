@@ -11,6 +11,7 @@ using Content.Shared.Buckle;
 using Content.Shared.CombatMode;
 using Content.Shared.Damage.Components;
 using Content.Shared.Damage.Systems;
+using Content.Shared.Gravity;
 using Content.Shared.Hands.EntitySystems;
 using Content.Shared.Standing;
 using Content.Shared.Weapons.Ranged.Components;
@@ -233,6 +234,10 @@ public sealed class PerchTest
         await server.WaitAssertion(() =>
         {
             FelinidTestKit.LayFloor(entMan, server.ResolveDependency<ITileDefinitionManager>(), map.Grid);
+            // Without it the body bobs up and down, which moves its sprite as well.
+            var gravity = entMan.EnsureComponent<GravityComponent>(map.Grid.Owner);
+            gravity.Enabled = true;
+            entMan.Dirty(map.Grid.Owner, gravity);
             var closet = FelinidTestKit.Place(entMan, map.Grid.Owner, Closet, 2, 2);
             cat = FelinidTestKit.PlaceBody(entMan, map.Grid.Owner, Cat, 1, 2);
             server.PlayerMan.SetAttachedEntity(pair.Player!, cat);
@@ -240,20 +245,30 @@ public sealed class PerchTest
         });
         await pair.RunTicksSync(10);
 
+        var raise = 0f;
+        var depth = 0;
         await client.WaitAssertion(() =>
         {
             var uid = pair.ToClientUid(cat);
             var sprite = client.EntMan.GetComponent<SpriteComponent>(uid);
-            var raise = client.EntMan.GetComponent<WGPerchedComponent>(uid).Raise;
-            var (offset, depth) = (sprite.Offset, sprite.DrawDepth);
+            raise = client.EntMan.GetComponent<WGPerchedComponent>(uid).Raise;
+            depth = sprite.DrawDepth;
             Assert.That(raise, Is.GreaterThan(0f));
 
-            client.EntMan.System<WGPerchSystem>().FrameUpdate(0.01f);
-            Assert.That((sprite.Offset - offset - new Vector2(0f, raise)).Length(), Is.LessThan(0.001f), "not drawn above the closet");
+            // Between two frames, take the raise off and end any bob begun before the client knew of the gravity.
+            client.EntMan.System<WGPerchRestoreSystem>().FrameUpdate(0f);
+            client.EntMan.System<AnimationPlayerSystem>().Stop(uid, client.EntMan.GetComponent<FloatingVisualsComponent>(uid).AnimationKey);
+            client.EntMan.System<SpriteSystem>().SetOffset((uid, sprite), Vector2.Zero);
+        });
+
+        // The client draws a frame each tick.
+        await pair.RunTicksSync(5);
+        await client.WaitAssertion(() =>
+        {
+            var sprite = client.EntMan.GetComponent<SpriteComponent>(pair.ToClientUid(cat));
+            Assert.That((sprite.Offset - new Vector2(0f, raise)).Length(), Is.LessThan(0.001f),
+                "not drawn above the closet, or higher with each frame");
             Assert.That(sprite.DrawDepth, Is.EqualTo(depth));
-            client.EntMan.System<WGPerchRestoreSystem>().FrameUpdate(0.01f);
-            Assert.That((sprite.Offset - offset).Length(), Is.LessThan(0.001f), "the raise builds up from frame to frame");
-            client.EntMan.System<WGPerchSystem>().FrameUpdate(0.01f);
         });
 
         await server.WaitPost(() => perch.Leave(cat));
@@ -264,7 +279,6 @@ public sealed class PerchTest
             Assert.That(client.EntMan.HasComponent<WGPerchedComponent>(uid), Is.False);
             Assert.That(client.EntMan.GetComponent<SpriteComponent>(uid).Offset.Length(), Is.LessThan(0.001f), "still drawn in the air");
         });
-
         await pair.CleanReturnAsync();
     }
 }
