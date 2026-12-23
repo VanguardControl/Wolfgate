@@ -24,7 +24,16 @@ public sealed class ThavenMoodsEui : BaseEui
 
         _thavenMoodUi = new ThavenMoodUi();
         _thavenMoodUi.SaveButton.OnPressed += _ => SaveMoods();
+        _thavenMoodUi.OnClose += () => SendMessage(new CloseEuiMessage()); // WOLFGATE(RaceThaven)
     }
+
+    // WOLFGATE(RaceThaven) START: the window goes when the server ends the edit
+    public override void Closed()
+    {
+        base.Closed();
+        _thavenMoodUi.Close();
+    }
+    // WOLFGATE END
 
     private void SaveMoods()
     {

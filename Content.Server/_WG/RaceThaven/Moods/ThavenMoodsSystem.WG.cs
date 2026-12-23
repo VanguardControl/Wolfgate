@@ -1,0 +1,123 @@
+using System.Linq;
+using Content.Server.Administration.Logs;
+using Content.Shared._Impstation.Thaven;
+using Content.Shared._Impstation.Thaven.Components;
+using Content.Shared._WG.Genitals.Systems;
+using Content.Shared.Database;
+using Content.Shared.Emag.Components;
+using Robust.Shared.Player;
+
+namespace Content.Server._Impstation.Thaven;
+
+public sealed partial class ThavenMoodsSystem
+{
+    [Dependency] private GenitalConsentSystem _wgConsent = default!;
+    [Dependency] private IAdminLogManager _wgAdminLog = default!;
+
+    /// <summary>How many Moods of its own a Thaven has, chosen and rolled together.</summary>
+    public const int OwnMoods = 2;
+
+    private int _wgLastMoodId;
+
+    /// <summary>A Thaven's Moods from one source. The shared ones are not among them.</summary>
+    public List<ThavenMood> GetMoods(Entity<ThavenMoodsBoundComponent?> ent, ThavenMoodSource source)
+    {
+        return Resolve(ent, ref ent.Comp, false) ? ent.Comp.Moods.Where(mood => mood.Source == source).ToList() : new List<ThavenMood>();
+    }
+
+    /// <summary>Takes one Mood away by its <see cref="ThavenMood.Id"/>. False if the Thaven doesn't have it.</summary>
+    public bool RemoveMood(Entity<ThavenMoodsBoundComponent?> ent, int id, bool notify = true)
+    {
+        if (id == 0 || !Resolve(ent, ref ent.Comp, false) || ent.Comp.Moods.RemoveAll(mood => mood.Id == id) == 0)
+            return false;
+
+        WgMoodsChanged(ent, ent.Comp);
+        if (notify)
+            NotifyMoodChange((ent, ent.Comp));
+
+        UpdateBUIState(ent, ent.Comp);
+        return true;
+    }
+
+    /// <summary>
+    /// Rolls what is missing of the two Moods a Thaven has of its own: one that asks for something and one that holds
+    /// something back, leaving out the kind a chosen Mood already is.
+    /// </summary>
+    public void FillOwnMoods(Entity<ThavenMoodsBoundComponent?> ent)
+    {
+        if (!Resolve(ent, ref ent.Comp, false))
+            return;
+
+        foreach (var dataset in new[] { YesAndDataset, NoAndDataset })
+        {
+            var own = ent.Comp.Moods.Where(mood => mood.Source is ThavenMoodSource.Chosen or ThavenMoodSource.Rolled).ToList();
+            if (own.Count >= OwnMoods)
+                return;
+
+            var kind = _proto.Index(dataset).Values;
+            if (own.Any(mood => kind.Contains(mood.ProtoId.Id)))
+                continue;
+
+            if (TryPick(dataset, out var picked, GetActiveMoods(ent, ent.Comp), null, GetMindDepartment(ent)))
+                TryAddMood(ent, picked, ent.Comp, true, false);
+        }
+    }
+
+    /// <summary>Whether a player may be given a Mood from the adult lists: only one with Adult content on.</summary>
+    private bool WgMayRollFrom(EntityUid uid, string dataset)
+    {
+        return dataset != HornyDataset.Id && dataset != HornyWildcardDataset.Id
+               || HasComp<HornyMoodsTargetComponent>(uid) && _wgConsent.CanAffect(uid);
+    }
+
+    /// <summary>Puts a wild Mood on top of the others. False if none fits.</summary>
+    private bool WgTryAddWildMood(EntityUid uid, ThavenMoodsBoundComponent comp)
+    {
+        return TryAddRandomMood(uid, WgMayRollFrom(uid, HornyWildcardDataset) ? HornyWildcardDataset : WildcardDataset, comp, ThavenMoodSource.Wild);
+    }
+
+    /// <summary>Gives new Moods their number, and wipes the mark of an emag once no wild Mood is left.</summary>
+    private void WgMoodsChanged(EntityUid uid, ThavenMoodsBoundComponent comp)
+    {
+        foreach (var mood in comp.Moods)
+        {
+            if (mood.Id == 0)
+                mood.Id = ++_wgLastMoodId;
+        }
+
+        if (comp.Moods.All(mood => mood.Source != ThavenMoodSource.Wild))
+            RemComp<EmaggedComponent>(uid);
+    }
+
+    /// <summary>
+    /// Takes over what staff wrote in the editor. A Mood that was there before stays what it was, with its new words, and
+    /// anything else counts as written by staff.
+    /// </summary>
+    public void SaveEdited(EntityUid uid, List<ThavenMood> edited, ICommonSession staff)
+    {
+        if (!TryComp<ThavenMoodsBoundComponent>(uid, out var comp))
+            return;
+
+        var moods = new List<ThavenMood>();
+        foreach (var mood in edited)
+        {
+            var known = mood.Id == 0 ? null : comp.Moods.Find(old => old.Id == mood.Id);
+            if (known == null)
+            {
+                moods.Add(new ThavenMood { MoodName = mood.MoodName, MoodDesc = mood.MoodDesc, Source = ThavenMoodSource.Staff });
+                continue;
+            }
+
+            if (moods.Contains(known))
+                continue;
+
+            known.MoodName = mood.MoodName;
+            known.MoodDesc = mood.MoodDesc;
+            moods.Add(known);
+        }
+
+        SetMoods(uid, moods, comp);
+        var written = string.Join("; ", moods.Select(mood => mood.GetLocName() + ": " + mood.GetLocDesc()));
+        _wgAdminLog.Add(LogType.Action, LogImpact.Medium, $"{staff:player} set the Moods of {ToPrettyString(uid):target} to: {written}");
+    }
+}

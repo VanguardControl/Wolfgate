@@ -31,10 +31,12 @@ public sealed partial class MoodDisplay : Control
         RobustXamlLoader.Load(this);
         IoCManager.InjectDependencies(this);
 
+        // WOLFGATE(RaceThaven) START: text with a bad square bracket is shown as text instead of breaking the window
         if (shared)
-            MoodNameLabel.SetMarkup($"{mood.GetLocName()} {GetSharedString()}");
+            MoodNameLabel.SetMarkupPermissive($"{mood.GetLocName()} {GetSharedString()}");
         else
-            MoodNameLabel.SetMarkup(mood.GetLocName());
-        MoodDescLabel.SetMarkup(mood.GetLocDesc());
+            MoodNameLabel.SetMarkupPermissive(mood.GetLocName());
+        MoodDescLabel.SetMarkupPermissive(mood.GetLocDesc());
+        // WOLFGATE END
     }
 }
