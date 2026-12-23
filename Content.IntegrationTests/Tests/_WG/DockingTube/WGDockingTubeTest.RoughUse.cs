@@ -12,6 +12,8 @@ using Content.Server.Shuttles.Systems;
 using Content.Shared._WG.DockingTube;
 using Content.Shared.Atmos;
 using Content.Shared.Doors.Components;
+using Content.Shared.Shuttles.Components;
+using Content.Shared.Shuttles.Systems;
 using Robust.Shared.GameObjects;
 using Robust.Shared.Map;
 using Robust.Shared.Map.Components;
@@ -254,6 +256,90 @@ public sealed partial class WGDockingTubeTest
         });
         await pair.RunSeconds(5);
         await server.WaitAssertion(() => Assert.That(entMan.GetComponent<DoorComponent>(port).State, Is.EqualTo(DoorState.Closed), "The port stays open to space."));
+        await pair.CleanReturnAsync();
+    }
+
+    /// <summary>An outage holds it before its first tile, and the ship jumps: it must not go out in hyperspace.</summary>
+    [Test]
+    public async Task AnOutageThenAJumpKeepsItIn()
+    {
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings { Dirty = true });
+        var server = pair.Server;
+        var entMan = server.EntMan;
+        var map = await pair.CreateTestMap();
+        var target = await pair.CreateTestMap();
+        var ship = await MakeShip(pair, map.MapId, new Vector2(100, 100), Angle.Zero);
+        await server.WaitPost(() =>
+        {
+            server.System<WGDockingTubeSystem>().TryExtend(ship.Tube);
+            Power(entMan, ship.Tube, false);
+            var shuttles = server.System<ShuttleSystem>();
+            shuttles.TryAddFTLDestination(target.MapId, true, out _);
+            shuttles.FTLToCoordinates(ship.Grid, entMan.GetComponent<ShuttleComponent>(ship.Grid), new EntityCoordinates(target.MapUid, new Vector2(300, 300)), Angle.Zero, 1f, 12f);
+        });
+        await pair.RunSeconds(3);
+        await server.WaitPost(() => Power(entMan, ship.Tube, true));
+        await pair.RunSeconds(3);
+        await server.WaitAssertion(() =>
+        {
+            Assert.That(entMan.GetComponent<FTLComponent>(ship.Grid).State, Is.EqualTo(FTLState.Travelling), "Precondition: it is in the jump.");
+            Assert.That(ship.Tube.Comp.Sections, Is.Empty, "It goes out in hyperspace.");
+            Assert.That(ship.Tube.Comp.State, Is.EqualTo(WGDockingTubeState.Stowed));
+        });
+        await pair.RunSeconds(10);
+        await pair.CleanReturnAsync();
+    }
+
+    /// <summary>Either ship jumps with the other locked to it. Only that one goes, whoever was in the passage stays, and it can go out again while the drive cools down.</summary>
+    [TestCase(false)]
+    [TestCase(true)]
+    public async Task AJumpTearsItAndLeavesTheOtherShip(bool other)
+    {
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings { Dirty = true });
+        var server = pair.Server;
+        var entMan = server.EntMan;
+        var map = await pair.CreateTestMap();
+        var target = await pair.CreateTestMap();
+        var ship = await MakeShip(pair, map.MapId, new Vector2(100, 100), Angle.Zero);
+        await Extend(pair, ship);
+        (EntityUid Grid, EntityUid Dock) deck = default;
+        EntityUid person = default;
+        await server.WaitPost(() => deck = Deck(server, ship.Grid, new Vector2(3f, -5.1f)));
+        await Join(pair, ship, deck.Dock);
+        var jumper = other ? deck.Grid : ship.Grid.Owner;
+        var stays = other ? ship.Grid.Owner : deck.Grid;
+        await server.WaitPost(() =>
+        {
+            person = entMan.SpawnAttachedTo("MobHuman", At(ship.Grid, new Vector2i(3, -2)));
+            server.System<ShuttleConsoleSystem>().ToggleFTLLock(jumper, new List<NetEntity> { entMan.GetNetEntity(stays) }, true);
+            var shuttles = server.System<ShuttleSystem>();
+            shuttles.TryAddFTLDestination(target.MapId, true, out _);
+            shuttles.FTLToCoordinates(jumper, entMan.GetComponent<ShuttleComponent>(jumper), new EntityCoordinates(target.MapUid, new Vector2(300, 300)), Angle.Zero, 3f, 6f);
+        });
+        await pair.RunSeconds(5);
+        await server.WaitAssertion(() =>
+        {
+            Assert.That(ship.Tube.Comp.Torn, Is.True, "The jump didn't tear it.");
+            Assert.That(entMan.HasComponent<FTLComponent>(stays), Is.False, "The ship left behind is in a jump.");
+            Assert.That(entMan.GetComponent<TransformComponent>(stays).MapID, Is.EqualTo(map.MapId));
+            Assert.That(entMan.GetComponent<TransformComponent>(person).MapID, Is.EqualTo(map.MapId), "The person in it was carried along.");
+            Assert.That(entMan.GetComponent<TransformComponent>(person).GridUid, Is.Null);
+            AssertNoLeftovers(server);
+        });
+        if (other)
+        {
+            await pair.CleanReturnAsync();
+            return;
+        }
+
+        await pair.RunSeconds(12);
+        await server.WaitAssertion(() =>
+        {
+            Assert.That(entMan.HasComponent<FTLComponent>(jumper), Is.True, "Precondition: the drive is still cooling down.");
+            ship.Tube.Comp.Torn = false;
+            Assert.That(server.System<WGDockingTubeSystem>().TryExtend(ship.Tube), Is.True, "It takes the drive cooling down for a jump.");
+        });
+        await pair.RunSeconds(3);
         await pair.CleanReturnAsync();
     }
 }

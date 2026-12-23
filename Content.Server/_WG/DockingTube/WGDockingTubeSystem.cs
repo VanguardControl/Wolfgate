@@ -17,6 +17,7 @@ using Content.Shared.Interaction;
 using Content.Shared.Popups;
 using Content.Shared.Rejuvenate;
 using Content.Shared.Shuttles.Components;
+using Content.Shared.Shuttles.Systems;
 using Content.Shared.Tiles;
 using Content.Shared.Tools.Systems;
 using Content.Shared.Verbs;
@@ -169,7 +170,7 @@ public sealed partial class WGDockingTubeSystem : EntitySystem
         if (Transform(mount.Grid).MapUid is not { } map || HasComp<MapGridComponent>(map))
             return Loc.GetString("wg-docking-tube-refuse-planet");
 
-        if (HasComp<FTLComponent>(mount.Grid))
+        if (TryComp<FTLComponent>(mount.Grid, out var ftl) && ftl.State is FTLState.Starting or FTLState.Travelling or FTLState.Arriving)
             return Loc.GetString("wg-docking-tube-refuse-jump");
 
         var floor = new FloorTileAttemptEvent();
@@ -247,6 +248,15 @@ public sealed partial class WGDockingTubeSystem : EntitySystem
     {
         var comp = ent.Comp;
         var next = comp.Sections.Count + 1;
+
+        // An outage can hold it here until after its ship has jumped or landed.
+        if (comp.Sections.Count == 0 && ExtendRefusal(ent) is { } reason)
+        {
+            comp.State = WGDockingTubeState.Stowed;
+            Refuse(ent, null, reason);
+            return;
+        }
+
         if (FindBlocker(mount, mount.Tile(next)) is { } blocker)
         {
             if (comp.Sections.Count == 0)
