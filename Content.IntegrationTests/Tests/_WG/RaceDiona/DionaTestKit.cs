@@ -34,6 +34,7 @@ public static class DionaTestKit
     /// <summary>Takes away what the airless map would hurt.</summary>
     public static void Protect(IEntityManager entMan, EntityUid body)
     {
+        entMan.RemoveComponent<AtmosExposedComponent>(body);
         entMan.RemoveComponent<BarotraumaComponent>(body);
         entMan.RemoveComponent<RespiratorComponent>(body);
     }

@@ -104,7 +104,7 @@ shoves, grabs or medical care.
   - keep the card-based editor in step with the profile
   - the flat list is hidden behind the card-based editor, so don't build it
   - a saved trait the character's conditions no longer allow is dropped
-- [`Content.Server/_Mono/Cloning/GeneticCloningSystem.cs`](../../_Mono/Cloning/GeneticCloningSystem.cs): a second damage buff joins the first, as at spawn
+- [`Content.Server/_Mono/Cloning/GeneticCloningSystem.cs`](../../_Mono/Cloning/GeneticCloningSystem.cs)
 - [`Content.Server/_Mono/Traits/Physical/PlateletFactoriesSystem.cs`](../../_Mono/Traits/Physical/PlateletFactoriesSystem.cs): each group's heal goes to the damage present; split over every type it truncated to 0.
 - [`Content.Server/Administration/Systems/AdminVerbSystem.cs`](../../Administration/Systems/AdminVerbSystem.cs)
   - the transfer takes it off the old body

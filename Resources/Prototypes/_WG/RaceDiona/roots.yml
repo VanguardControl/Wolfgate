@@ -1,8 +1,6 @@
 # Take root, and pull free again (WGTakeRootSystem). Cuffs and stuns must not keep anyone in the ground.
 - type: entity
   id: WGActionTakeRoot
-  name: Take root
-  description: Push your roots into soil or an empty planter. In bright light you feed, drink and slowly mend there. Use it again to pull free, which takes 10 seconds.
   categories: [ HideSpawnMenu ]
   components:
   - type: InstantAction

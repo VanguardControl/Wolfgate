@@ -4,6 +4,8 @@ wg-diona-refuse-cuffed = Your hands are bound.
 wg-diona-refuse-down = You have to be on your feet.
 
 # Take root (WGTakeRootSystem, WGRootedMovementSystem).
+ent-WGActionTakeRoot = Take root
+    .desc = Push your roots into soil or an empty planter. In bright light you feed, drink and slowly mend there. Use it again to pull free, which takes 10 seconds.
 wg-diona-root-refuse-loose = You have to stand on the ground by yourself.
 wg-diona-root-refuse-ground = Your roots need soil, soft planet ground or a planter.
 wg-diona-root-refuse-planted = Something is planted here already.
