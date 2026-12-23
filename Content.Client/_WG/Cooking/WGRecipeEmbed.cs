@@ -192,7 +192,10 @@ public sealed partial class WGRecipeEmbed : BoxContainer, IDocumentTag
     private string Counted(WGPrepIngredient ingredient)
     {
         string name;
-        if (ingredient.Ids.Count > 0)
+        // A tag with a name of its own says more than the examples beside it.
+        if (ingredient.Tag is { } named && Loc.TryGetString("wg-cook-tag-" + named.Id.ToLowerInvariant(), out var tagName))
+            name = tagName;
+        else if (ingredient.Ids.Count > 0)
             name = ingredient.Ids.Count > 1 ? Loc.GetString("wg-cook-board-any", ("name", EntityName(ingredient.Ids[0]))) : EntityName(ingredient.Ids[0]);
         else
             name = ingredient.Tag is { } tag ? TagName(tag.Id) : Loc.GetString("wg-cook-board-something");
