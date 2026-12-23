@@ -39,3 +39,19 @@ plays in the voice the line was heard in, so a voice mask stays a voice mask.
   characters. The line stays in the language it was said in.
 - `ChatSystem.WgSayBack` sends it. It isn't speech, so no accent changes it, no microphone, recorder or other Harpy picks it
   up, and it can't loop. It counts against the chat rate limit, and a mute, a gag or thin air stops it.
+
+## Riding the wind
+
+An action for a Harpy in flight. It uses the wind `WolfWeather` already has: the wind of the ground below, from 2 up, which is any
+storm and no rain. In the air above a planet the wind is that of its surface.
+
+- Hovering costs no stamina, by putting off the drain (`CEZFlightSystem.WgHoldUp`). It is no rest either: none comes back.
+- `WGWindRiderSystem` pulls the rider along at up to 1.25 tiles a second, half of walking speed. Flying hard against it wins.
+  It is shared, so the client predicts it.
+- It ends by itself without open sky (`WGOpenSkySystem`), in a hardsuit, in clothing as slow as heavy armour, with a person in its
+  arms, or when the wind drops. The Harpy then flies on at the usual cost.
+- Any hit ends the flight. The check looks at `WolfmedBodyHitEvent`, since `DamageChangedEvent` on a player's body doesn't
+  interrupt flight.
+- Lightning falls near players on the ground's map. A rider in the air above rolls the same odds here, with the storm's own
+  damage and stun.
+- Orbit has no flight, so the wind leads neither into space nor to another world.
