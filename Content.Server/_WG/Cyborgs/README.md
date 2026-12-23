@@ -12,7 +12,8 @@ It also covers player AI cores; see **Station AI** below.
   cell, so restocking can't run the cyborg flat. Plasteel and reinforced glass are issued once.
 - **Gripper module** (`gripper_module.yml`): every cyborg type that has a tool module also starts with this one, which
   uses no spare slot. Its four droppable hands take loose items (two hands with the same list), anything that stacks, and
-  an ID card. The loose list holds power cells, tanks and fuel, flatpacks, vouchers, cyborg modules, reactor parts, PDA
+  an ID card. The loose list holds power cells, tanks and fuel, flatpacks, vouchers, vehicle keys and heavy vehicle
+  licences, cyborg modules, reactor parts, PDA
   cartridges, ship harpoons, mech equipment, tether installers, vehicle ammo boxes, wheels, repair kits and beacons, and
   anything that opens in hand (presents, drone data recorders). Coils of rope and power cord are stacks. To let a
   cyborg do one more job, add the item's component to both loose lists. What is stuck fast, such as a harpoon in a hull,
@@ -245,6 +246,7 @@ borg-bound AI, the overwatch view and the chassis company.
   - free the eye before the mind returns, so a failed transfer can't strand the core on a dead hologram
   - the mode switch now runs before the mind transfer
   - a drone being deleted has no place left to drop the eye
+- [`Content.Shared/_Goobstation/CCVars/CCVars.Goob.cs`](../../../Content.Shared/_Goobstation/CCVars/CCVars.Goob.cs): off, as it always played, since only a change to it is ever read
 - [`Content.Shared/_NF/Interaction/Systems/HandPlaceholderSystem.cs`](../../../Content.Shared/_NF/Interaction/Systems/HandPlaceholderSystem.cs): as for any hand, what is stuck fast stays put, such as a harpoon in a hull before it is pried out
 - [`Content.Shared/_NF/Silicons/Borgs/DroppableBorgModuleComponent.cs`](../../../Content.Shared/_NF/Silicons/Borgs/DroppableBorgModuleComponent.cs)
   - for a module that also has built-in tools
