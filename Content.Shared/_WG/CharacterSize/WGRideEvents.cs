@@ -7,6 +7,6 @@ namespace Content.Shared._WG.CharacterSize;
 [ByRefEvent]
 public record struct WGRideSupportEvent(EntityUid Carrier, float Height, float Mass, bool Refused = false);
 
-/// <summary>Raised on a rider whose ride ended because it or its carrier was knocked down or put out.</summary>
+/// <summary>Raised on a rider whose ride ended because it or its carrier was knocked down, stunned or put out.</summary>
 [ByRefEvent]
 public readonly record struct WGRideFellEvent(EntityUid Carrier);
