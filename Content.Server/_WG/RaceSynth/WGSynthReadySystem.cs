@@ -36,13 +36,19 @@ public sealed partial class WGSynthReadySystem : EntitySystem
         _popup.PopupEntity(Loc.GetString(text), uid, uid, type);
     }
 
+    /// <summary>Whether the body is dead, shut down or asleep.</summary>
+    public bool IsOut(EntityUid uid)
+    {
+        return _shutdown.IsShutDown(uid) || _mobState.IsIncapacitated(uid) || HasComp<SleepingComponent>(uid);
+    }
+
     /// <summary>Why the body can't act now, or null when it can.</summary>
     public LocId? Reason(EntityUid uid)
     {
         if (HasComp<AdminFrozenComponent>(uid) || HasComp<StasisFrozenComponent>(uid) || HasComp<InsideStasisComponent>(uid))
             return "wg-synth-refuse-frozen";
 
-        if (_shutdown.IsShutDown(uid) || _mobState.IsIncapacitated(uid) || HasComp<SleepingComponent>(uid))
+        if (IsOut(uid))
             return "wg-synth-refuse-out";
 
         if (HasComp<StunnedComponent>(uid))

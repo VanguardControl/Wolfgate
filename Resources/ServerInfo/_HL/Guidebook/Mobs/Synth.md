@@ -36,7 +36,7 @@
 
   ## Chassis Fittings
 
-  A Synth's chest holds three working parts no other machine person has. They are on the [color=yellow]FITTINGS[/color] tab of the chassis panel, and none of them works in another body.
+  A Synth has working parts no other machine person has: three in the chest, and a core that runs programs. They are on the [color=yellow]FITTINGS[/color] tab of the chassis panel, and none of them works in another body.
 
   <Box>
     <GuideEntityEmbed Entity="WGSynthSpareCradle"/>
@@ -67,3 +67,21 @@
   - Print from the panel for 40 charge and the usual material. You can walk and not run while it prints.
   - What you print can't be sold as it is, and your converter won't take it back.
   - A hit on your torso with the bay open [color=red]spills the store[/color]. So does pulling the converter.
+
+  ### Software
+
+  <Box>
+    <GuideEntityEmbed Entity="WGProgramStickBatch"/>
+    <GuideEntityEmbed Entity="WGProgramStickTwoHands"/>
+    <GuideEntityEmbed Entity="WGProgramStickHeatRouting"/>
+  </Box>
+
+  - Your core has [color=yellow]four blocks[/color] of memory. Load a program from the panel in 5 seconds and close what you don't need. A reboot closes everything.
+  - You start with Brownout. The rest come on data sticks: use one in your hand to read it in. Look in the robotics vendor, sheriff and mercenary lockers, and wrecks. Research on advanced tools lets the exosuit fabricator print Two hands. What you know stays with your character for later shifts.
+  - Every program that runs but Brownout adds a quarter to your draw.
+  - [color=yellow]Batch[/color] (2 blocks): do one job with a tool or a material, and you go on to the next matching thing beside you, up to 12 times. Each costs its usual time and material. You stop when you move, are hit or put the tool away.
+  - [color=yellow]Two hands[/color] (2 blocks): start a job, swap hands and start another. Both take half as long again.
+  - Batch and Two hands know building, welding, mending and bolting down. They don't do people, doors, lockers, weapons or taking things apart, and combat mode stops them.
+  - [color=yellow]Heat routing[/color] (1 block): overclock heat goes into an arm or leg you pick, which gives you about twice the time. Then [color=red]that limb's servos burn out[/color].
+  - [color=yellow]Brownout[/color] (1 block): you draw a quarter of your power while you stay still. A standard cell lasts 2 hours like that.
+  - To share a program, offer it on the panel. Synths on Trinary can ask you for it, and if you agree the copy takes a minute.

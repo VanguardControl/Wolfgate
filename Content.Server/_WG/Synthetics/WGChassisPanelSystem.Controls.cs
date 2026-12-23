@@ -473,8 +473,16 @@ public sealed partial class WGChassisPanelSystem
         var carriers = _body.WgCarriers(body);
         foreach (var (part, bodyPart) in _body.GetBodyChildren(body))
         {
-            if (bodyPart.PartType == BodyPartType.Torso || carriers.Exists(carrier => carrier.Id == part))
+            if (bodyPart.PartType == BodyPartType.Torso)
+            {
+                var heat = new WGChassisHeatEvent(part, OverclockHeat);
+                RaiseLocalEvent(body, ref heat);
+                _wounds.CreateOrMergeWound(heat.Part, OverheatingWound, OverclockHeat);
+            }
+            else if (carriers.Exists(carrier => carrier.Id == part))
+            {
                 _wounds.CreateOrMergeWound(part, OverheatingWound, OverclockHeat);
+            }
         }
 
         Overheat(body);
