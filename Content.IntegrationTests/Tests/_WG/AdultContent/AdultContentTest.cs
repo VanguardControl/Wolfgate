@@ -725,6 +725,7 @@ public sealed class AdultContentTest
                     Assert.That(profile.Adult, Is.EqualTo(profile.Family == WGDrugFamily.Aphrodisiac), profile.ID);
                 }
 
+                var localization = server.ResolveDependency<ILocalizationManager>();
                 var adult = new HashSet<string>();
                 foreach (var reagent in server.ProtoMan.EnumeratePrototypes<ReagentPrototype>())
                 {
@@ -735,7 +736,7 @@ public sealed class AdultContentTest
                         continue;
 
                     adult.Add(reagent.ID);
-                    Assert.That(Loc.TryGetString(real, out var name), Is.True, $"{reagent.ID} has no real name.");
+                    Assert.That(localization.TryGetString(real, out var name), Is.True, $"{reagent.ID} has no real name.");
                     Assert.That(reagent.LocalizedName, Is.Not.EqualTo(name), $"The server reads {reagent.ID}'s real name.");
                     Assert.That(reagent.LocalizedDescription, Is.Not.EqualTo(Loc.GetString($"{real}.desc")), $"The server reads {reagent.ID}'s real description.");
                 }
@@ -760,7 +761,7 @@ public sealed class AdultContentTest
                         continue;
 
                     Assert.That(content.Look, Is.Not.Null, proto.ID);
-                    Assert.That(Loc.TryGetString(content.Look!.Text, out var name), Is.True, $"{proto.ID} has no real name.");
+                    Assert.That(localization.TryGetString(content.Look!.Text, out var name), Is.True, $"{proto.ID} has no real name.");
                     Assert.That(proto.Name, Is.Not.EqualTo(name), $"{proto.ID}'s own name isn't plain.");
                     Assert.That(proto.Description, Is.Not.EqualTo(Loc.GetString($"{content.Look.Text}.desc")), $"{proto.ID}'s own description isn't plain.");
                 }
