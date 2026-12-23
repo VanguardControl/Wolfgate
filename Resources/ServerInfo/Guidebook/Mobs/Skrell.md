@@ -105,3 +105,11 @@
   Under **Answer a lock** you choose a part and give its lock what it waits for with your mind alone. It takes 5 seconds and [color=#ffa500]150 water[/color], and you have to wait 10 minutes before the next. It counts for that one lock. If a deep part needs others as well, someone still has to do them by hand in time.
 
   A part opened this way gives [color=#ffa500]25% less research[/color]. You are the one standing next to it, so listen first. An artifact that can't be opened where it stands stays shut for you too.
+
+  ## The Shared Dream
+
+  Use **The Shared Dream** to fall asleep and open a garden, for [color=#ffa500]60 water[/color]. Up to six people who sleep within 5 tiles of you see an alert and can click it to step in. All of you walk and talk there, make flowers open and sit under the tree. Every player who comes for the first time in a round leaves something that grows, so the garden is fuller each time you open it.
+
+  A small light hangs over everyone who dreams, so others can see it. [color=#ffa500]Your bodies lie where they are, and anyone can get at them[/color]. A hand on the shoulder, any damage, cuffs or being dragged takes that person back at once. It ends for everyone when you wake.
+
+  Nothing can be carried in or out, and nobody can be hurt there. Whoever stays for ten minutes wakes rested: stamina comes back 15% faster for 20 minutes, once an hour.

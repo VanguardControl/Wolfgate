@@ -12,6 +12,7 @@ public enum WGSkrellPower : byte
     StillPoint,
     HearRelic,
     AnswerRelic,
+    SharedDream,
 }
 
 /// <summary>
