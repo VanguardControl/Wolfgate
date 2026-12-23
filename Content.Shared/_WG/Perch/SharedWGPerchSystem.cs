@@ -12,6 +12,7 @@ using Content.Shared.Weapons.Ranged.Events;
 using Content.Shared.Wieldable.Components;
 using Robust.Shared.Map.Components;
 using Robust.Shared.Physics;
+using Robust.Shared.Physics.Components;
 using Robust.Shared.Physics.Events;
 using Robust.Shared.Physics.Systems;
 
@@ -67,7 +68,8 @@ public abstract partial class SharedWGPerchSystem : EntitySystem
     private void Refresh(EntityUid uid)
     {
         Blocker.UpdateCanMove(uid);
-        Physics.RegenerateContacts(uid);
+        if (HasComp<PhysicsComponent>(uid))
+            Physics.RegenerateContacts(uid);
     }
 
     private void OnCanMove(Entity<WGPerchedComponent> ent, ref UpdateCanMoveEvent args)
