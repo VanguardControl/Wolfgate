@@ -13,6 +13,16 @@
           Asphyxiation: -1.0
     # WOLFGATE(RaceDiona) START: what only a Diona can do
     - type: WGGestalt
+    - type: WGTakeRoot
+      soil:
+      - FloorDirt
+      - FloorGrass
+      - FloorGrassDark
+      - FloorGrassJungle
+      - FloorGrassLight
+      - FloorPlanetDirt
+      - FloorPlanetGrass
+      - WGCavernFloorCaveSoil
     # WOLFGATE END
 
 # Reformed Diona
