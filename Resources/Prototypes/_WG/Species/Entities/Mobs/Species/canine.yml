@@ -134,6 +134,42 @@
   - type: WGPack
   - type: WGDownedFriendSense
   - type: WGCollarDragger
+  - type: WGGoodCatch
+    whitelist:
+      sizes: [ Tiny, Small ]
+    blacklist:
+      components:
+      # Weapons and what goes in them
+      - Sharp
+      - Gun
+      - BallisticAmmoProvider
+      - Ammo
+      - CartridgeAmmo
+      - Projectile
+      - EmbeddableProjectile
+      - Flash
+      # Things that go off, or burn
+      - Explosive
+      - OnUseTimerTrigger
+      - LandMine
+      - ChemicalPayload
+      - SmokeOnTrigger
+      - FlashOnTrigger
+      - ExpendableLight
+      # Medicine, and vessels that would spill
+      - Healing
+      - Hypospray
+      - Injector
+      - Pill
+      - SurgeryTool
+      - WolfmedKitItem
+      - Tourniquet
+      - WolfmedTourniquet
+      - WolfmedMakeshiftTourniquet
+      - WolfmedServoKit
+      - FitsInDispenser
+      - Drink
+      - NukeDisk
   - type: InteractionPopup
     successChance: 1
     interactSuccessString: pat-success-generic

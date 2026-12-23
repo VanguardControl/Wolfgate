@@ -30,3 +30,9 @@
   Right-click someone and choose **Ask into your pack**. If they agree, they are yours for the round, up to three people. Either of you can end it again with a right-click.
 
   When one of them goes down within 20 tiles, an arrow shows you which way they lie. Right-click them and choose **Drag by the collar** to take them in your teeth and run, with your hands free and without slowing down. Your mouth has to be free, so take off your mask first. While you drag you only mumble, you can't eat or put on a mask or hat, and your hands are good for doors and nothing else. You let go when you click the mouth alert, when you fall, and when they are back on their feet.
+
+  ## Good Catch
+
+  When someone throws a small thing at you, use **Good Catch** in the half second before it reaches you and you snap it out of the air. You can also right-click a small thing and take it in your mouth. Use **Good Catch** again to drop it. Drop it beside whoever threw it within three minutes, and they see that you brought it back.
+
+  You mumble and can't eat with your mouth full, and anyone who looks at you sees what you carry. It falls out when you go down or are cuffed. You never bite down on anything sharp, lit or armed, on ammunition or on medicine. A tennis ball goes in your mouth the same way, and you can chew it.

@@ -1,0 +1,313 @@
+using Content.Server.Damage.Components;
+using Content.Shared._WG.RaceCanine.Mouth;
+using Content.Shared._WG.TennisBall;
+using Content.Shared.ActionBlocker;
+using Content.Shared.Actions;
+using Content.Shared.Cuffs.Components;
+using Content.Shared.Examine;
+using Content.Shared.IdentityManagement;
+using Content.Shared.Inventory;
+using Content.Shared.Item;
+using Content.Shared.Item.ItemToggle.Components;
+using Content.Shared.Mind.Components;
+using Content.Shared.Mobs.Components;
+using Content.Shared.Popups;
+using Content.Shared.Standing;
+using Content.Shared.Temperature;
+using Content.Shared.Throwing;
+using Content.Shared.Verbs;
+using Content.Shared.Weapons.Melee;
+using Content.Shared.Whitelist;
+using Robust.Shared.Audio.Systems;
+using Robust.Shared.Containers;
+using Robust.Shared.Timing;
+using Robust.Shared.Utility;
+
+namespace Content.Server._WG.RaceCanine.GoodCatch;
+
+/// <summary>
+/// Catching with the teeth: a key pressed just before a thrown thing arrives, a verb to pick one up, and the same key
+/// to drop it. A chew toy goes in the mask slot, where it can be seen and chewed; anything else in a slot of its own.
+/// </summary>
+public sealed partial class WGGoodCatchSystem : EntitySystem
+{
+    [Dependency] private ActionBlockerSystem _blocker = default!;
+    [Dependency] private EntityWhitelistSystem _whitelist = default!;
+    [Dependency] private IGameTiming _timing = default!;
+    [Dependency] private InventorySystem _inventory = default!;
+    [Dependency] private SharedActionsSystem _actions = default!;
+    [Dependency] private SharedAudioSystem _audio = default!;
+    [Dependency] private SharedContainerSystem _containers = default!;
+    [Dependency] private SharedPopupSystem _popup = default!;
+    [Dependency] private SharedTransformSystem _transform = default!;
+    [Dependency] private ThrownItemSystem _thrown = default!;
+    [Dependency] private WGCanineMouthSystem _mouth = default!;
+
+    private const string MaskSlot = "mask";
+
+    /// <summary>How close a Canine has to be for a throw to become a game of fetch, in tiles.</summary>
+    private const float FetchRange = 20f;
+
+    private static readonly TimeSpan FetchTime = TimeSpan.FromMinutes(3);
+
+    private static readonly SpriteSpecifier VerbIcon =
+        new SpriteSpecifier.Texture(new ResPath("/Textures/_WG/FontAwesome/Solid/paw.svg.192dpi.png"));
+
+    /// <summary>Things caught this tick, whose flight ends once the collision that brought them is over.</summary>
+    private readonly List<EntityUid> _caught = new();
+
+    /// <inheritdoc/>
+    public override void Initialize()
+    {
+        base.Initialize();
+        SubscribeLocalEvent<ThrownEvent>(OnThrown);
+        SubscribeLocalEvent<WGGoodCatchComponent, MapInitEvent>(OnMapInit);
+        SubscribeLocalEvent<WGGoodCatchComponent, ComponentShutdown>(OnShutdown);
+        SubscribeLocalEvent<WGGoodCatchComponent, WGGoodCatchActionEvent>(OnAction);
+        SubscribeLocalEvent<WGGoodCatchComponent, ThrowHitByEvent>(OnHitBy);
+        SubscribeLocalEvent<WGGoodCatchComponent, GetVerbsEvent<InnateVerb>>(OnGetVerbs);
+        SubscribeLocalEvent<WGGoodCatchComponent, WGMouthLetGoAlertEvent>(OnLetGo);
+        SubscribeLocalEvent<WGGoodCatchComponent, DownedEvent>(OnDowned);
+        SubscribeLocalEvent<WGGoodCatchComponent, CuffedStateChangeEvent>(OnCuffed);
+        SubscribeLocalEvent<WGGoodCatchComponent, EntInsertedIntoContainerMessage>(OnInserted);
+        SubscribeLocalEvent<WGGoodCatchComponent, EntRemovedFromContainerMessage>(OnRemoved);
+        SubscribeLocalEvent<WGGoodCatchComponent, ExaminedEvent>(OnExamined);
+    }
+
+    /// <inheritdoc/>
+    public override void Update(float frameTime)
+    {
+        base.Update(frameTime);
+        if (_caught.Count == 0)
+            return;
+
+        foreach (var item in _caught)
+        {
+            if (TryComp<ThrownItemComponent>(item, out var thrown))
+                _thrown.StopThrow(item, thrown);
+        }
+
+        _caught.Clear();
+    }
+
+    private void OnMapInit(Entity<WGGoodCatchComponent> ent, ref MapInitEvent args)
+    {
+        ent.Comp.Mouth = _containers.EnsureContainer<ContainerSlot>(ent, WGGoodCatchComponent.ContainerId);
+        _actions.AddAction(ent, ref ent.Comp.ActionEntity, ent.Comp.Action);
+    }
+
+    private void OnShutdown(Entity<WGGoodCatchComponent> ent, ref ComponentShutdown args)
+    {
+        if (TerminatingOrDeleted(ent))
+            return;
+
+        TryDrop(ent);
+        _actions.RemoveAction(ent.Owner, ent.Comp.ActionEntity);
+    }
+
+    /// <summary>What is between the teeth: something carried, or a chew toy.</summary>
+    public EntityUid? Held(Entity<WGGoodCatchComponent> ent)
+    {
+        if (ent.Comp.Mouth?.ContainedEntity is { } carried)
+            return carried;
+
+        return _inventory.TryGetSlotEntity(ent, MaskSlot, out var worn) && HasComp<WGChewToyComponent>(worn) ? worn : null;
+    }
+
+    #region Catching
+
+    private void OnAction(Entity<WGGoodCatchComponent> ent, ref WGGoodCatchActionEvent args)
+    {
+        if (args.Handled)
+            return;
+
+        args.Handled = Held(ent) != null ? TryDrop(ent) : TrySnap(ent);
+    }
+
+    /// <summary>Gets ready to catch the next thing that hits this Canine.</summary>
+    public bool TrySnap(Entity<WGGoodCatchComponent> ent)
+    {
+        if (!_mouth.CanBite(ent))
+            return false;
+
+        ent.Comp.SnapUntil = _timing.CurTime + ent.Comp.Window;
+        return true;
+    }
+
+    /// <summary>A thrown thing only hits the one it was thrown at, or whoever got in its way.</summary>
+    private void OnHitBy(Entity<WGGoodCatchComponent> ent, ref ThrowHitByEvent args)
+    {
+        if (_timing.CurTime > ent.Comp.SnapUntil || args.User == ent.Owner || !_mouth.CanBite(ent, popup: false))
+            return;
+
+        ent.Comp.SnapUntil = TimeSpan.Zero;
+        if (!CanHold(ent, args.Thrown))
+        {
+            _popup.PopupEntity(Loc.GetString("wg-canine-catch-refuse", ("item", args.Thrown)), ent, ent);
+            return;
+        }
+
+        if (!Take(ent, args.Thrown))
+            return;
+
+        _caught.Add(args.Thrown);
+        _audio.PlayPvs(ent.Comp.CatchSound, ent);
+        _popup.PopupEntity(Loc.GetString("wg-canine-catch-caught", ("user", Identity.Entity(ent, EntityManager)), ("item", args.Thrown)), ent);
+    }
+
+    /// <summary>Whether this mouth takes a thing: small, blunt, cold, not armed, and nobody.</summary>
+    public bool CanHold(Entity<WGGoodCatchComponent> ent, EntityUid item)
+    {
+        if (!HasComp<ItemComponent>(item) || !_whitelist.IsWhitelistPass(ent.Comp.Whitelist, item)
+            || _whitelist.IsBlacklistPass(ent.Comp.Blacklist, item))
+            return false;
+
+        if (TryComp<MeleeWeaponComponent>(item, out var melee) && melee.Damage.GetTotal() > ent.Comp.MaxDamage
+            || TryComp<DamageOtherOnHitComponent>(item, out var thrown) && thrown.Damage.GetTotal() > ent.Comp.MaxDamage
+            || TryComp<ItemToggleComponent>(item, out var toggle) && toggle.Activated)
+            return false;
+
+        var hot = new IsHotEvent();
+        RaiseLocalEvent(item, hot);
+        return !hot.IsHot && !HoldsSomeone(item);
+    }
+
+    private bool HoldsSomeone(EntityUid uid)
+    {
+        if (HasComp<MobStateComponent>(uid) || TryComp<MindContainerComponent>(uid, out var mind) && mind.HasMind)
+            return true;
+
+        var children = Transform(uid).ChildEnumerator;
+        while (children.MoveNext(out var child))
+        {
+            if (HoldsSomeone(child))
+                return true;
+        }
+
+        return false;
+    }
+
+    #endregion
+
+    #region Carrying
+
+    private void OnGetVerbs(Entity<WGGoodCatchComponent> ent, ref GetVerbsEvent<InnateVerb> args)
+    {
+        var item = args.Target;
+        if (!args.CanInteract || !args.CanAccess || Held(ent) != null || !CanHold(ent, item))
+            return;
+
+        args.Verbs.Add(new InnateVerb
+        {
+            Act = () => TryPickUp(ent, item),
+            Text = Loc.GetString("wg-canine-catch-verb"),
+            Message = Loc.GetString("wg-canine-catch-verb-message"),
+            Icon = VerbIcon,
+        });
+    }
+
+    /// <summary>Takes a thing in reach between the teeth.</summary>
+    public bool TryPickUp(Entity<WGGoodCatchComponent> ent, EntityUid item)
+    {
+        if (!_mouth.CanBite(ent) || !CanHold(ent, item))
+            return false;
+
+        if (Transform(item).Anchored || !_blocker.CanPickup(ent, item) || !Take(ent, item))
+        {
+            _popup.PopupEntity(Loc.GetString("wg-canine-catch-stuck", ("item", item)), ent, ent);
+            return false;
+        }
+
+        _popup.PopupEntity(Loc.GetString("wg-canine-catch-taken", ("user", Identity.Entity(ent, EntityManager)), ("item", item)), ent);
+        return true;
+    }
+
+    private bool Take(Entity<WGGoodCatchComponent> ent, EntityUid item)
+    {
+        if (HasComp<WGChewToyComponent>(item))
+            return _inventory.TryEquip(ent, item, MaskSlot, silent: true);
+
+        return ent.Comp.Mouth is { } mouth && _containers.Insert(item, mouth);
+    }
+
+    /// <summary>Drops what is held. Close to whoever threw it, that brings it back, and they are told so.</summary>
+    public bool TryDrop(Entity<WGGoodCatchComponent> ent)
+    {
+        if (Held(ent) is not { } item)
+            return false;
+
+        var dropped = ent.Comp.Mouth is { } mouth && mouth.ContainedEntity == item
+            ? _containers.Remove(item, mouth)
+            : _inventory.TryUnequip(ent, MaskSlot, silent: true, force: true);
+        if (!dropped)
+            return false;
+
+        if (!TryComp<WGFetchComponent>(item, out var fetch) || _timing.CurTime > fetch.Until || TerminatingOrDeleted(fetch.Thrower)
+            || fetch.Thrower == ent.Owner || !_transform.InRange(ent.Owner, fetch.Thrower, ent.Comp.ReturnRange))
+            return true;
+
+        _popup.PopupEntity(Loc.GetString("wg-canine-catch-returned", ("user", Identity.Entity(ent, EntityManager)), ("item", item)),
+            ent, fetch.Thrower, PopupType.Medium);
+        _popup.PopupEntity(Loc.GetString("wg-canine-catch-returned-self",
+            ("item", item), ("target", Identity.Entity(fetch.Thrower, EntityManager))), ent, ent);
+        RemComp<WGFetchComponent>(item);
+        return true;
+    }
+
+    private void OnLetGo(Entity<WGGoodCatchComponent> ent, ref WGMouthLetGoAlertEvent args)
+    {
+        if (!args.Handled)
+            args.Handled = TryDrop(ent);
+    }
+
+    private void OnDowned(Entity<WGGoodCatchComponent> ent, ref DownedEvent args)
+    {
+        TryDrop(ent);
+    }
+
+    private void OnCuffed(Entity<WGGoodCatchComponent> ent, ref CuffedStateChangeEvent args)
+    {
+        if (TryComp<CuffableComponent>(ent, out var cuffs) && !cuffs.CanStillInteract)
+            TryDrop(ent);
+    }
+
+    private void OnInserted(Entity<WGGoodCatchComponent> ent, ref EntInsertedIntoContainerMessage args)
+    {
+        if (args.Container.ID == WGGoodCatchComponent.ContainerId)
+            EnsureComp<WGMouthFullComponent>(ent);
+    }
+
+    private void OnRemoved(Entity<WGGoodCatchComponent> ent, ref EntRemovedFromContainerMessage args)
+    {
+        if (args.Container.ID == WGGoodCatchComponent.ContainerId && !TerminatingOrDeleted(ent))
+            RemComp<WGMouthFullComponent>(ent);
+    }
+
+    /// <summary>Nothing is carried in secret.</summary>
+    private void OnExamined(Entity<WGGoodCatchComponent> ent, ref ExaminedEvent args)
+    {
+        if (ent.Comp.Mouth?.ContainedEntity is { } item)
+            args.PushMarkup(Loc.GetString("wg-canine-catch-examine", ("user", Identity.Entity(ent, EntityManager)), ("item", item)));
+    }
+
+    #endregion
+
+    /// <summary>Remembers who threw a small thing, if a Canine who could bring it back is around.</summary>
+    private void OnThrown(ref ThrownEvent args)
+    {
+        if (args.User is not { } thrower || !HasComp<ItemComponent>(args.Thrown))
+            return;
+
+        var canines = EntityQueryEnumerator<WGGoodCatchComponent>();
+        while (canines.MoveNext(out var uid, out var comp))
+        {
+            if (uid == thrower || !_transform.InRange(uid, thrower, FetchRange) || !CanHold((uid, comp), args.Thrown))
+                continue;
+
+            var fetch = EnsureComp<WGFetchComponent>(args.Thrown);
+            fetch.Thrower = thrower;
+            fetch.Until = _timing.CurTime + FetchTime;
+            return;
+        }
+    }
+}
