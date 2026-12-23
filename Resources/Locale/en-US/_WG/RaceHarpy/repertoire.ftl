@@ -1,0 +1,41 @@
+wg-harpy-listen-verb = Learn its sound
+wg-harpy-listen-verb-message = Listen for three seconds and you can make the same sound for the rest of the round. You can hold { $slots } sounds.
+wg-harpy-listen-known = You know that one already.
+wg-harpy-listen-full = You can't hold any more sounds. Forget one first: right-click yourself.
+wg-harpy-listen-silent = It isn't making a sound.
+wg-harpy-listen-learned = You can sound like { $sound } now. ({ $count } of { $slots })
+wg-harpy-forget = You let that sound go.
+
+wg-harpy-repertoire-category = Make a sound
+wg-harpy-repertoire-category-forget = Forget a sound
+wg-harpy-mimic = { CAPITALIZE(THE($user)) } sounds just like { $sound }.
+wg-harpy-mimic-soon = Rest your voice for a few seconds.
+wg-harpy-mimic-blocked = You can't make that sound at the moment.
+wg-harpy-refuse-gagged = Something covers your mouth.
+wg-harpy-mimic-emote = Learned sound
+
+# What a learned sound sounds like
+wg-harpy-sound-airlock = an airlock
+wg-harpy-sound-windoor = a sliding glass door
+wg-harpy-sound-vending = a vending machine
+wg-harpy-sound-microwave = a finished microwave
+wg-harpy-sound-grinder = a blender
+wg-harpy-sound-fax = a printer
+wg-harpy-sound-toilet = a flushing toilet
+wg-harpy-sound-arcade = an arcade machine
+wg-harpy-sound-kettle = a boiling kettle
+wg-harpy-sound-bell = a desk bell
+wg-harpy-sound-horn = a bike horn
+wg-harpy-sound-cat = a cat
+wg-harpy-sound-dog = a dog
+wg-harpy-sound-cow = a cow
+wg-harpy-sound-goat = a goat
+wg-harpy-sound-chicken = a chicken
+wg-harpy-sound-duck = a duck
+wg-harpy-sound-goose = a goose
+wg-harpy-sound-pig = a pig
+wg-harpy-sound-frog = a frog
+wg-harpy-sound-parrot = a parrot
+wg-harpy-sound-penguin = a penguin
+wg-harpy-sound-fox = a fox
+wg-harpy-sound-mouse = a mouse

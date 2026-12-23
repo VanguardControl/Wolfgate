@@ -14,3 +14,15 @@ a shove knocks the Harpy off, and it lies there for two seconds.
 - It hops down, and takes off, where it was when it landed. If that is no floor to stand on, it is a free tile beside the perch.
 - A boulder with `WGPerchSpot` can be climbed by a Felinid too. Trees and railings are no perches: a tree is drawn over people, so
   it would hide whoever sits in it, and a railing is drawn at the edge of its tile.
+
+## The repertoire
+
+Learn its sound, a verb on what makes one, takes three seconds next to it. Make a sound and Forget a sound are verbs on the Harpy
+itself. A player holds six for the rest of the round, in whatever Harpy body, and waits five seconds between two.
+
+- The allowed list is data: `wgMimicSound` prototypes in `Resources/Prototypes/_WG/RaceHarpy/repertoire.yml`, each with the
+  entities it is learned from. What is made after such an entity counts too. Leave out anything that could pass for danger:
+  guns, bombs, alarms, announcements, xenonids.
+- `wg.harpy.blocked_sounds` takes sounds off the list while the server runs, by ID, with commas between them.
+- A sound is made as the emote `WGHarpyMimic`, so a mute, a mime's vow or a gag silences it, and it plays as every emote does.
+  Everyone within three tiles reads who made it, and the admin log keeps it.
