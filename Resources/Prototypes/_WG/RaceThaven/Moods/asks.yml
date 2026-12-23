@@ -1,0 +1,134 @@
+# Moods that ask for something. A Thaven has one of these and one that holds something back, unless it chose otherwise. Texts: Locale/en-US/_WG/RaceThaven/moods.ftl.
+- type: dataset
+  id: ThavenMoodsYesAnd
+  values:
+  - WGMoodBothHands
+  - DinnerEtiquette
+  - ExcessivelyOrganized
+  - Hospitable
+  - Bookkeeper
+  - Optimist
+  - GreenThumb
+  - PetRock
+  - PettingZoo
+  - Haunted
+  - FavorsRepaid
+  - Carpkin
+  - WGMoodNamedTools
+  - WGMoodOneQuestion
+  - WGMoodStory
+  - WGMoodHeadCount
+  - Scheduler
+  - ItemGood
+  - Duel
+  - Delicacy
+
+- type: thavenMood
+  id: WGMoodBothHands
+  moodName: wg-thaven-mood-both-hands-name
+  moodDesc: wg-thaven-mood-both-hands-desc
+  conflicts:
+  - HugBad
+
+- type: thavenMood
+  id: DinnerEtiquette
+  moodName: wg-thaven-mood-proper-meal-name
+  moodDesc: wg-thaven-mood-proper-meal-desc
+
+- type: thavenMood
+  id: ExcessivelyOrganized
+  moodName: wg-thaven-mood-everything-in-place-name
+  moodDesc: wg-thaven-mood-everything-in-place-desc
+
+- type: thavenMood
+  id: Hospitable
+  moodName: wg-thaven-mood-hospitable-name
+  moodDesc: wg-thaven-mood-hospitable-desc
+
+- type: thavenMood
+  id: Bookkeeper
+  moodName: wg-thaven-mood-bookkeeper-name
+  moodDesc: wg-thaven-mood-bookkeeper-desc
+
+- type: thavenMood
+  id: Optimist
+  moodName: wg-thaven-mood-bright-side-name
+  moodDesc: wg-thaven-mood-bright-side-desc
+
+- type: thavenMood
+  id: GreenThumb
+  moodName: wg-thaven-mood-own-plant-name
+  moodDesc: wg-thaven-mood-own-plant-desc
+
+- type: thavenMood
+  id: PetRock
+  moodName: wg-thaven-mood-small-friend-name
+  moodDesc: wg-thaven-mood-small-friend-desc
+
+- type: thavenMood
+  id: PettingZoo
+  moodName: wg-thaven-mood-kind-to-animals-name
+  moodDesc: wg-thaven-mood-kind-to-animals-desc
+
+- type: thavenMood
+  id: Haunted
+  moodName: wg-thaven-mood-haunted-name
+  moodDesc: wg-thaven-mood-haunted-desc
+
+- type: thavenMood
+  id: FavorsRepaid
+  moodName: wg-thaven-mood-even-hands-name
+  moodDesc: wg-thaven-mood-even-hands-desc
+
+- type: thavenMood
+  id: Carpkin
+  moodName: wg-thaven-mood-cousin-carp-name
+  moodDesc: wg-thaven-mood-cousin-carp-desc
+
+- type: thavenMood
+  id: WGMoodNamedTools
+  moodName: wg-thaven-mood-named-tools-name
+  moodDesc: wg-thaven-mood-named-tools-desc
+
+- type: thavenMood
+  id: WGMoodOneQuestion
+  moodName: wg-thaven-mood-one-question-name
+  moodDesc: wg-thaven-mood-one-question-desc
+
+- type: thavenMood
+  id: WGMoodStory
+  moodName: wg-thaven-mood-story-name
+  moodDesc: wg-thaven-mood-story-desc
+
+- type: thavenMood
+  id: WGMoodHeadCount
+  moodName: wg-thaven-mood-head-count-name
+  moodDesc: wg-thaven-mood-head-count-desc
+
+- type: thavenMood
+  id: Scheduler
+  moodName: wg-thaven-mood-on-time-name
+  moodDesc: wg-thaven-mood-on-time-desc
+  conflicts:
+  - Procrastinator
+
+- type: thavenMood
+  id: ItemGood
+  moodName: wg-thaven-mood-collector-name
+  moodDesc: wg-thaven-mood-collector-desc
+  moodVars:
+    item: WGThavenCollections
+
+- type: thavenMood
+  id: Duel
+  moodName: wg-thaven-mood-fair-contest-name
+  moodDesc: wg-thaven-mood-fair-contest-desc
+  moodVars:
+    contest: WGThavenContests
+
+- type: thavenMood
+  id: Delicacy
+  moodName: wg-thaven-mood-taste-of-home-name
+  moodDesc: wg-thaven-mood-taste-of-home-desc
+  moodVars:
+    food: WGThavenHomeFoods

@@ -23,6 +23,15 @@ wild Mood until it is undone. Staff open the editor with the Edit Moods verb.
 ### Integration tests
 
 - [`Content.IntegrationTests/Tests/_WG/RaceThaven/ThavenMoodsTest.cs`](../../../Content.IntegrationTests/Tests/_WG/RaceThaven/ThavenMoodsTest.cs)
+- [`Content.IntegrationTests/Tests/_WG/RaceThaven/ThavenMoodTextsTest.cs`](../../../Content.IntegrationTests/Tests/_WG/RaceThaven/ThavenMoodTextsTest.cs)
+
+### Prototypes
+
+- [`Resources/Prototypes/_WG/RaceThaven/Moods/asks.yml`](../../../Resources/Prototypes/_WG/RaceThaven/Moods/asks.yml)
+- [`Resources/Prototypes/_WG/RaceThaven/Moods/holds_back.yml`](../../../Resources/Prototypes/_WG/RaceThaven/Moods/holds_back.yml)
+- [`Resources/Prototypes/_WG/RaceThaven/Moods/shared.yml`](../../../Resources/Prototypes/_WG/RaceThaven/Moods/shared.yml)
+- [`Resources/Prototypes/_WG/RaceThaven/Moods/wild.yml`](../../../Resources/Prototypes/_WG/RaceThaven/Moods/wild.yml)
+- [`Resources/Prototypes/_WG/RaceThaven/Moods/words.yml`](../../../Resources/Prototypes/_WG/RaceThaven/Moods/words.yml)
 
 ### Localization
 

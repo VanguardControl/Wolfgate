@@ -5,41 +5,20 @@
   id: ThavenMoodsHornyEmag
   values:
   ## wildcard moods!
+  - Daredevil
+  - CaveDweller
+  - FolkHero
+  - WGMoodStarwalker
   - CompulsiveLiar
   - CompulsiveBeliever
-  - PlantPacifist
-  - PuddleDrinker
-  - SeekSin
-  - Nocrastinator
   - Pope
-  - Cannibal
-  - Outlaw
-  #- ExtremeDepartmentDisapproval
-  - LoneActor
-  - Immortal
-  - Unknown
-  - VampireTalisman
-  - OutsideTheBox
-  - TheSims
-  - Spacewalk
-  - Pariah
-  - TouysBad
-  - StayDead
-  - Tourist
-  - CryWolf
-  - CaveDweller
-  - Daredevil
-  - FolkHero
   - Blogger
-  - AnimalSacrifice
   - GoldenThread
   - FeyMood
   - Borged
   - AyeAye
-  - RankSnob
-  - AlwaysAlone
-  - CorporateConspiracy
-  - OppositeDay
+  - Immortal
+  - WGMoodWeather
 
     ## horny moods start here!!
   - BirthdaySuit
