@@ -72,14 +72,14 @@ public sealed class StackMemoryTest
             var stack = Stack(entMan, vox);
             Say(entMan, VoxTestKit.Place(entMan, map, "MobHuman", 3, 1), "Hold still");
             Assert.That(bodies.RemoveOrgan(stack), Is.True);
-            Assert.That(stack.Comp.Lines, Has.Count.EqualTo(1), "surgery wiped it");
-            Assert.That(stack.Comp.EndedAt, Is.Not.Null);
+            Assert.That(stack.Comp!.Lines, Has.Count.EqualTo(1), "surgery wiped it");
+            Assert.That(stack.Comp!.EndedAt, Is.Not.Null);
 
             var other = VoxTestKit.Place(entMan, map, VoxTestKit.Vox, 5, 1);
             Assert.That(bodies.RemoveOrgan(Stack(entMan, other)), Is.True);
             var head = bodies.GetBodyChildrenOfType(other, BodyPartType.Head).First().Id;
             Assert.That(bodies.InsertOrgan(head, stack, "brain"), Is.True);
-            Assert.That(stack.Comp.Lines, Is.Empty);
+            Assert.That(stack.Comp!.Lines, Is.Empty);
         });
         await pair.CleanReturnAsync();
     }
