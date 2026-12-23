@@ -73,3 +73,11 @@
   It takes 25% off blunt and slashing damage until it has soaked up 60, and flames on you die about twice as fast. Nobody can drag or lift you by hand while you are on your feet. Anyone can see the wet shine.
 
   It does nothing against bullets or lasers, and [color=#ffa500]electric shocks hurt 50% more[/color]. Armor, a hardsuit or any suit made for space rubs it off at once, and soap or a shower washes it off. Cuffs still go on, and someone who is down, bound or stunned can be dragged as usual.
+
+  ## Hold the Mind
+
+  Use **Hold the Mind** on someone who is down to lay a hand on their head. While you hold on, their brain runs out of air at a fifth of the usual speed, even in vacuum or with ruined lungs. Start a line with +q and the two of you can speak, even if they are out cold.
+
+  Stay within 1.5 tiles, walk, and keep one hand free. Others can treat or carry them meanwhile. It costs [color=#ffa500]60 water a minute[/color] and lasts up to 5 minutes, and then you have to rest for 5 minutes. A shove makes you let go.
+
+  It heals nothing, starts no heart and does nothing for the dead or for machines. It doesn't add to CPR: the better of the two counts. [color=#ffa500]If they die in your hold[/color], you collapse for 15 seconds and shake and stutter for 5 minutes.

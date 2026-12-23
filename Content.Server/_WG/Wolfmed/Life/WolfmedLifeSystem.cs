@@ -669,6 +669,29 @@ public sealed partial class WolfmedLifeSystem : EntitySystem
     public float DrainRate(EntityUid body, Entity<WolfmedBrainComponent> brain, out WolfmedCauseSource source)
     {
         var cpr = InCpr(body);
+        var rate = DrainRate(body, brain, cpr, out source);
+        if (rate <= 0f)
+            return rate;
+
+        var ev = new WolfmedBrainHoldEvent();
+        RaiseLocalEvent(body, ref ev);
+        if (ev.Factor >= 1f)
+            return rate;
+
+        // A hold and CPR never add up: the hold is measured against the drain as it would be with no hands on the chest,
+        // and the slower of the two counts.
+        var heldSource = source;
+        var held = (cpr ? DrainRate(body, brain, false, out heldSource) : rate) * ev.Factor;
+        if (held >= rate)
+            return rate;
+
+        source = heldSource;
+        return held;
+    }
+
+    /// <summary>The drain with or without CPR, before anything else that slows it.</summary>
+    private float DrainRate(EntityUid body, Entity<WolfmedBrainComponent> brain, bool cpr, out WolfmedCauseSource source)
+    {
         var breaths = cpr && InCprWithBreaths(body);
         var worst = 0f;
         var airway = 0f; // What chest compressions alone cannot slow.

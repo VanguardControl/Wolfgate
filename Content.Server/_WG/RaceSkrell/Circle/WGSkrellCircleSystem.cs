@@ -1,10 +1,13 @@
 using System.Linq;
 using Content.Server._WG.PlayerAsk;
+using Content.Server._WG.RaceSkrell.HoldMind;
 using Content.Server._WG.RaceSkrell.Mind;
 using Content.Shared._Starlight.CollectiveMind;
 using Content.Shared._WG.PlayerAsk;
 using Content.Shared._WG.RaceSkrell.Circle;
+using Content.Shared._WG.RaceSkrell.HoldMind;
 using Content.Shared.ActionBlocker;
+using Content.Shared.Administration;
 using Content.Shared.Alert;
 using Content.Shared.Hands.EntitySystems;
 using Content.Shared.Humanoid;
@@ -12,6 +15,7 @@ using Content.Shared.IdentityManagement;
 using Content.Shared.Interaction;
 using Content.Shared.Mobs.Systems;
 using Content.Shared.Popups;
+using Content.Shared.Speech.Muting;
 using Robust.Shared.Player;
 using Robust.Shared.Prototypes;
 using Robust.Shared.Timing;
@@ -179,7 +183,7 @@ public sealed partial class WGSkrellCircleSystem : EntitySystem
         linked.Hub = hub;
         linked.Player = CompOrNull<ActorComponent>(uid)?.PlayerSession.UserId;
         _alerts.ShowAlert(uid, linked.Alert);
-        GiveVoice(uid);
+        RefreshVoice(uid);
     }
 
     private void OnLeave(Entity<WGSkrellLinkedComponent> ent, ref WGLeaveCircleAlertEvent args)
@@ -223,7 +227,7 @@ public sealed partial class WGSkrellCircleSystem : EntitySystem
     private void OnLinkedShutdown(Entity<WGSkrellLinkedComponent> ent, ref ComponentShutdown args)
     {
         _alerts.ClearAlert(ent, ent.Comp.Alert);
-        TakeVoice(ent, leaving: true);
+        RefreshVoice(ent);
         if (!TryComp<WGSkrellCircleComponent>(ent.Comp.Hub, out var circle))
             return;
 
@@ -318,10 +322,13 @@ public sealed partial class WGSkrellCircleSystem : EntitySystem
 
     /// <summary>
     /// Whether they may put words into a circle now. Whatever stops someone from speaking stops this too, except for a
-    /// breath they hold.
+    /// breath they hold. Someone whose mind is held can answer out cold, but no mute is lifted.
     /// </summary>
     public bool CanSpeak(EntityUid uid)
     {
+        if (HasComp<WGSkrellHeldMindComponent>(uid))
+            return !HasComp<MutedComponent>(uid) && CompOrNull<AdminFrozenComponent>(uid)?.Muted != true;
+
         Thinking = uid;
         try
         {
@@ -335,14 +342,21 @@ public sealed partial class WGSkrellCircleSystem : EntitySystem
 
     /// <summary>
     /// Everyone who hears what this person says with their mind, themselves included. Only players in their own living body
-    /// and near enough to the Skrell, and nobody through a second circle.
+    /// and near enough to the Skrell, and nobody through a second circle. A Skrell and the person whose mind it holds hear
+    /// each other as well.
     /// </summary>
-    public List<ICommonSession> GetListeners(EntityUid source)
+    public HashSet<ICommonSession> GetListeners(EntityUid source)
     {
-        var listeners = new List<ICommonSession>();
+        var listeners = new HashSet<ICommonSession>();
+        if (CompOrNull<WGSkrellHoldingMindComponent>(source)?.Patient is { } patient)
+            AddPair(listeners, source, patient);
+
+        if (CompOrNull<WGSkrellHeldMindComponent>(source)?.Holder is { } holder)
+            AddPair(listeners, source, holder);
+
         if (!TryComp<WGSkrellLinkedComponent>(source, out var linked)
             || !TryComp<WGSkrellCircleComponent>(linked.Hub, out var circle)
-            || !InReach(linked.Hub, source))
+            || !InReach(linked.Hub, source) || _minds.GetCut(source) != null)
             return listeners;
 
         foreach (var uid in Everyone((linked.Hub, circle)))
@@ -354,6 +368,15 @@ public sealed partial class WGSkrellCircleSystem : EntitySystem
         }
 
         return listeners;
+    }
+
+    private void AddPair(HashSet<ICommonSession> listeners, EntityUid source, EntityUid other)
+    {
+        foreach (var uid in new[] { source, other })
+        {
+            if (TryComp<ActorComponent>(uid, out var actor))
+                listeners.Add(actor.PlayerSession);
+        }
     }
 
     /// <summary>Tells someone that no mind is near enough to hear them.</summary>
@@ -373,7 +396,27 @@ public sealed partial class WGSkrellCircleSystem : EntitySystem
                && _transform.InRange(Transform(hub).Coordinates, Transform(uid).Coordinates, numbers.Reach);
     }
 
-    /// <summary>Lets someone type in the channel, next to any collective mind they are part of.</summary>
+    /// <summary>
+    /// Gives someone the channel to type in while they are in a circle or a hold, and takes it away after both. Any other
+    /// collective mind they are part of stays as it is.
+    /// </summary>
+    public void RefreshVoice(EntityUid uid)
+    {
+        if (TerminatingOrDeleted(uid))
+            return;
+
+        if (IsOn<WGSkrellLinkedComponent>(uid) || IsOn<WGSkrellHoldingMindComponent>(uid) || IsOn<WGSkrellHeldMindComponent>(uid))
+            GiveVoice(uid);
+        else
+            TakeVoice(uid);
+    }
+
+    /// <summary>Whether someone has a component that isn't just being taken off.</summary>
+    private bool IsOn<T>(EntityUid uid) where T : IComponent
+    {
+        return TryComp<T>(uid, out var comp) && comp.LifeStage <= ComponentLifeStage.Running;
+    }
+
     private void GiveVoice(EntityUid uid)
     {
         if (HasComp<WGSkrellMindVoiceComponent>(uid))
@@ -384,11 +427,9 @@ public sealed partial class WGSkrellCircleSystem : EntitySystem
         _collective.AddCollectiveMind((uid, mind), Channel, setDefault: mind?.DefaultChannel == null);
     }
 
-    /// <summary>Takes the channel away again, unless something else still needs it.</summary>
-    private void TakeVoice(EntityUid uid, bool leaving = false)
+    private void TakeVoice(EntityUid uid)
     {
-        if (TerminatingOrDeleted(uid) || !leaving && HasComp<WGSkrellLinkedComponent>(uid)
-            || !TryComp<WGSkrellMindVoiceComponent>(uid, out var voice))
+        if (!TryComp<WGSkrellMindVoiceComponent>(uid, out var voice))
             return;
 
         if (TryComp<CollectiveMindComponent>(uid, out var mind))

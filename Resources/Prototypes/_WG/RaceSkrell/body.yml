@@ -46,5 +46,11 @@
         water: 120
         reach: 1.5
         wait: 300
+      HoldTheMind:
+        action: WGActionHoldTheMind
+        waterPerMinute: 60
+        reach: 1.5
+        wait: 300
   - type: WGSkrellCircle
   - type: WGSkrellMucus
+  - type: WGSkrellHoldMind

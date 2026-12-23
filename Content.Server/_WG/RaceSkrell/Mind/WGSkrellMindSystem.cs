@@ -152,7 +152,8 @@ public sealed partial class WGSkrellMindSystem : EntitySystem
         return false;
     }
 
-    private bool IsDown(EntityUid uid)
+    /// <summary>Whether someone is stunned, knocked over or down from their wounds, which ends most powers.</summary>
+    public bool IsDown(EntityUid uid)
     {
         return HasComp<StunnedComponent>(uid) || HasComp<KnockedDownComponent>(uid)
                || TryComp<WolfmedConsciousnessComponent>(uid, out var consciousness) && consciousness.State != WolfmedConsciousness.Up;
