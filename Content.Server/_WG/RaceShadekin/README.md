@@ -131,6 +131,7 @@ leave the eyes free, and Low stays Low here too. Nothing adds up: the hood count
 - [`Content.Server/_HL/Traits/Physical/ShadekinRegenerationSystem.cs`](../../_HL/Traits/Physical/ShadekinRegenerationSystem.cs)
   - not the dead, not in a closed container, and nothing to do for a whole body
   - each type of damage and its wounds share one amount, so nothing heals twice
+- [`Content.Server/_Starlight/NullSpace/NullSpaceSystem.cs`](../../_Starlight/NullSpace/NullSpaceSystem.cs): a body on its way out has no hands to fill
 - [`Content.Server/_Starlight/Shadekin/ShadekinSystem.cs`](../../_Starlight/Shadekin/ShadekinSystem.cs)
   - the strongest dusk lamp in reach
   - a dusk lamp keeps a place out of the dark, but never makes it brighter
