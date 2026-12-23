@@ -427,7 +427,37 @@ public sealed partial class WGGlideSystem : EntitySystem
             args.Cancel();
     }
 
-    private void OnAttempt<T>(Entity<WGGlideComponent> ent, ref T args) where T : CancellableEntityEventArgs
+    private void OnAttempt(Entity<WGGlideComponent> ent, ref UseAttemptEvent args)
+    {
+        if (ent.Comp.Gliding)
+            args.Cancel();
+    }
+
+    private void OnAttempt(Entity<WGGlideComponent> ent, ref AttackAttemptEvent args)
+    {
+        if (ent.Comp.Gliding)
+            args.Cancel();
+    }
+
+    private void OnAttempt(Entity<WGGlideComponent> ent, ref PickupAttemptEvent args)
+    {
+        if (ent.Comp.Gliding)
+            args.Cancel();
+    }
+
+    private void OnAttempt(Entity<WGGlideComponent> ent, ref DropAttemptEvent args)
+    {
+        if (ent.Comp.Gliding)
+            args.Cancel();
+    }
+
+    private void OnAttempt(Entity<WGGlideComponent> ent, ref ThrowAttemptEvent args)
+    {
+        if (ent.Comp.Gliding)
+            args.Cancel();
+    }
+
+    private void OnAttempt(Entity<WGGlideComponent> ent, ref StartPullAttemptEvent args)
     {
         if (ent.Comp.Gliding)
             args.Cancel();

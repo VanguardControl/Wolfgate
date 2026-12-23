@@ -54,8 +54,13 @@ public sealed partial class WGShellGuestBlockSystem : EntitySystem
         args.Cancel();
     }
 
-    private void OnAttempt<T>(Entity<WGShellGuestComponent> ent, ref T args) where T : CancellableEntityEventArgs
-    {
-        args.Cancel();
-    }
+    private void OnAttempt(Entity<WGShellGuestComponent> ent, ref UseAttemptEvent args) => args.Cancel();
+
+    private void OnAttempt(Entity<WGShellGuestComponent> ent, ref AttackAttemptEvent args) => args.Cancel();
+
+    private void OnAttempt(Entity<WGShellGuestComponent> ent, ref PickupAttemptEvent args) => args.Cancel();
+
+    private void OnAttempt(Entity<WGShellGuestComponent> ent, ref DropAttemptEvent args) => args.Cancel();
+
+    private void OnAttempt(Entity<WGShellGuestComponent> ent, ref ThrowAttemptEvent args) => args.Cancel();
 }
