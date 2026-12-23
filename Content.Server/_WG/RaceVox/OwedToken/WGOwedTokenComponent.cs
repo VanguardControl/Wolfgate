@@ -24,6 +24,10 @@ public sealed partial class WGOwedTokenComponent : Component
     [DataField]
     public int? MakerProfile;
 
+    /// <summary>The round it was made in, as only this round's tokens count against the maker's limit.</summary>
+    [DataField]
+    public int Round;
+
     /// <summary>Whether it has been bitten in half.</summary>
     [DataField]
     public bool Settled;

@@ -28,7 +28,7 @@ public sealed partial class WGTokenMakerComponent : Component, ITransferredByClo
     [DataField]
     public int MaxLength = 60;
 
-    /// <summary>The most unpaid tokens of one maker in the round.</summary>
+    /// <summary>The most unpaid tokens one character gives in a round. Lost and stored ones still count.</summary>
     [DataField]
     public int MaxUnpaid = 3;
 

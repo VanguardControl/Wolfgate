@@ -4,6 +4,7 @@ using Content.Server.Actions;
 using Content.Server.Administration;
 using Content.Server.Administration.Logs;
 using Content.Server.Database;
+using Content.Server.GameTicking;
 using Content.Server.Nutrition.Components;
 using Content.Server.Preferences.Managers;
 using Content.Server.Stack;
@@ -34,6 +35,7 @@ namespace Content.Server._WG.RaceVox.OwedToken;
 public sealed partial class WGOwedTokenSystem : EntitySystem
 {
     [Dependency] private ActionsSystem _actions = default!;
+    [Dependency] private GameTicker _ticker = default!;
     [Dependency] private IAdminLogManager _adminLog = default!;
     [Dependency] private IConfigurationManager _cfg = default!;
     [Dependency] private InventorySystem _inventory = default!;
@@ -50,10 +52,17 @@ public sealed partial class WGOwedTokenSystem : EntitySystem
     private static readonly SpriteSpecifier BiteIcon =
         new SpriteSpecifier.Texture(new ResPath("/Textures/_WG/FontAwesome/Solid/file-signature.svg.192dpi.png"));
 
+    /// <summary>
+    /// How many tokens each character has made this round and not bitten. The tokens aren't counted in the world, so losing
+    /// one or putting it in a deposit box doesn't free its place.
+    /// </summary>
+    private readonly Dictionary<int, int> _unpaid = new();
+
     /// <inheritdoc/>
     public override void Initialize()
     {
         base.Initialize();
+        SubscribeLocalEvent<RoundRestartCleanupEvent>(OnRoundRestart);
         SubscribeLocalEvent<PlayerSpawnCompleteEvent>(OnPlayerSpawn);
         SubscribeLocalEvent<WGTokenMakerComponent, MapInitEvent>(OnMapInit);
         SubscribeLocalEvent<WGTokenMakerComponent, ComponentShutdown>(OnShutdown);
@@ -62,6 +71,11 @@ public sealed partial class WGOwedTokenSystem : EntitySystem
         SubscribeLocalEvent<WGTokenMakerComponent, WGBiteTokenDoAfterEvent>(OnBitten);
         SubscribeLocalEvent<WGOwedTokenComponent, ExaminedEvent>(OnExamined);
         SubscribeLocalEvent<WGOwedTokenComponent, GetVerbsEvent<Verb>>(OnGetVerbs);
+    }
+
+    private void OnRoundRestart(RoundRestartCleanupEvent args)
+    {
+        _unpaid.Clear();
     }
 
     private void OnMapInit(Entity<WGTokenMakerComponent> ent, ref MapInitEvent args)
@@ -159,6 +173,10 @@ public sealed partial class WGOwedTokenSystem : EntitySystem
         comp.Favour = favour;
         comp.Day = DateTime.Today.AddYears(_cfg.GetCVar(DCCVars.YearOffset)).ToString("d MMMM yyyy", CultureInfo.InvariantCulture);
         comp.MakerProfile = ent.Comp.Profile;
+        comp.Round = _ticker.RoundId;
+        if (ent.Comp.Profile is { } profile)
+            _unpaid[profile] = Unpaid(profile) + 1;
+
         _hands.PickupOrDrop(ent, token);
         _adminLog.Add(LogType.Chat, LogImpact.Low,
             $"{ToPrettyString(ent):player} has scratched on {ToPrettyString(token):entity} the following text: {favour}");
@@ -196,18 +214,10 @@ public sealed partial class WGOwedTokenSystem : EntitySystem
         return false;
     }
 
-    /// <summary>How many tokens of a character are in this round and not settled.</summary>
+    /// <summary>How many tokens a character has made this round and not settled, wherever they are.</summary>
     public int Unpaid(int profile)
     {
-        var count = 0;
-        var query = EntityQueryEnumerator<WGOwedTokenComponent>();
-        while (query.MoveNext(out var token))
-        {
-            if (!token.Settled && token.MakerProfile == profile)
-                count++;
-        }
-
-        return count;
+        return _unpaid.GetValueOrDefault(profile);
     }
 
     /// <summary>One plain line of at most the length allowed, after what changes any writing had its say.</summary>
@@ -293,7 +303,10 @@ public sealed partial class WGOwedTokenSystem : EntitySystem
         comp.Favour = token.Favour;
         comp.Day = token.Day;
         comp.MakerProfile = token.MakerProfile;
+        comp.Round = token.Round;
         comp.Settled = true;
+        if (token.Round == _ticker.RoundId && token.MakerProfile is { } profile && Unpaid(profile) > 0)
+            _unpaid[profile]--;
 
         _adminLog.Add(LogType.Action, LogImpact.Low, $"{ToPrettyString(ent):player} settled {ToPrettyString(used):entity}: {token.Favour}");
         Del(used);

@@ -1,12 +1,12 @@
 ent-WGActionScratchToken = Scratch a Token
-    .desc = Hold steel and scratch a favour you owe into one sheet. It takes 5 seconds. You can have three unpaid tokens at a time.
+    .desc = Hold steel and scratch a favour you owe into one sheet. It takes 5 seconds. You can have three unpaid tokens in a round, and one you lost still counts.
 
 wg-owed-token-dialog-title = What do you owe?
 wg-owed-token-dialog-prompt = One favour, up to { $max } letters
 
 wg-owed-token-made = You scratch your word into the metal.
 wg-owed-token-no-metal = You need a sheet of steel in your hand.
-wg-owed-token-too-many = Three of your tokens are still unpaid. Settle one first.
+wg-owed-token-too-many = You have given three tokens this round and settled none of them. Settle one first.
 wg-owed-token-nobody = You have no name to give for a debt.
 
 # $maker, $favour and $day are what was scratched in.

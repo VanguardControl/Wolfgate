@@ -28,6 +28,8 @@ public sealed class OwedTokenTest
 {
     private const string Maker = "WGVoxTokenTestMaker";
     private const string Stranger = "WGVoxTokenTestStranger";
+    private const string Giver = "WGVoxTokenTestGiver";
+    private const string OldToken = "WGVoxTokenTestOldToken";
     private const string BoxProto = "SafetyDepositBoxSmall";
 
     // Bodies that know their character, as a player's does once they spawn.
@@ -48,6 +50,25 @@ public sealed class OwedTokenTest
   - type: WGTokenMaker
     profile: 78
     scratchTime: 1
+
+- type: entity
+  parent: MobVox
+  id: WGVoxTokenTestGiver
+  components:
+  - type: WGTokenMaker
+    profile: 79
+    scratchTime: 1
+
+- type: entity
+  parent: WGOwedToken
+  id: WGVoxTokenTestOldToken
+  components:
+  - type: WGOwedToken
+    maker: Skreek
+    favour: one meal
+    makerProfile: 79
+    round: -5
+    biteTime: 1
 ";
 
     [Test]
@@ -63,7 +84,7 @@ public sealed class OwedTokenTest
 
         await server.WaitAssertion(() =>
         {
-            var vox = VoxTestKit.Place(entMan, map, Maker, 1, 1);
+            var vox = VoxTestKit.Place(entMan, map, Giver, 1, 1);
             maker = (vox, entMan.GetComponent<WGTokenMakerComponent>(vox));
             Assert.That(tokens.TryScratch(maker, "one meal"), Is.False, "it scratched into thin air");
 
@@ -89,6 +110,25 @@ public sealed class OwedTokenTest
             Assert.That(token.Day, Is.Not.Empty);
             Assert.That(entMan.System<PricingSystem>().GetPrice(made[0].Owner), Is.Zero, "a promise has a price");
             Assert.That(tokens.TryScratch(maker, "one more"), Is.False, "it gave a fourth promise");
+
+            foreach (var lost in made)
+            {
+                entMan.DeleteEntity(lost.Owner);
+            }
+
+            Assert.That(tokens.Unpaid(79), Is.EqualTo(3));
+            Assert.That(tokens.TryScratch(maker, "one more"), Is.False, "losing the tokens freed their places");
+
+            var old = VoxTestKit.Place(entMan, map, OldToken, 1, 1);
+            Assert.That(entMan.System<SharedHandsSystem>().TryPickupAnyHand(maker.Owner, old), Is.True);
+            Assert.That(tokens.TryBite((old, entMan.GetComponent<WGOwedTokenComponent>(old)), maker), Is.True);
+        });
+        await pair.RunSeconds(1.5f);
+
+        await server.WaitAssertion(() =>
+        {
+            Assert.That(Tokens(entMan).Single().Comp.Settled, Is.True);
+            Assert.That(tokens.Unpaid(79), Is.EqualTo(3), "a debt from another round freed a place in this one");
         });
         await pair.CleanReturnAsync();
     }
@@ -152,6 +192,7 @@ public sealed class OwedTokenTest
         await server.WaitAssertion(() =>
         {
             Assert.That(Tokens(entMan), Is.Empty);
+            Assert.That(tokens.Unpaid(77), Is.EqualTo(1), "a stored token isn't owed any more");
             entMan.EventBus.RaiseLocalEvent(console, new SafetyDepositWithdrawMessage(boxId) { Actor = player });
         });
         await pair.RunTicksSync(10);
