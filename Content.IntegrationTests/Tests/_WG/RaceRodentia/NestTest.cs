@@ -62,12 +62,12 @@ public sealed class NestTest
 
             Assert.That(Tuck(human, "Paper"), Is.False, "a stranger hid something in it");
             Assert.That(Tuck(rat, "ClothingBackpack"), Is.False, "it hides a backpack");
-            for (var i = 0; i < nest.Comp.Capacity; i++)
+            for (var i = 0; i < nest.Comp!.Capacity; i++)
             {
                 Assert.That(Tuck(rat, "Paper"), Is.True);
             }
 
-            Assert.That(nest.Comp.Capacity, Is.EqualTo(6));
+            Assert.That(nest.Comp!.Capacity, Is.EqualTo(6));
             Assert.That(Tuck(rat, "Paper"), Is.False, "it hides a seventh");
 
             paper = nests.Hidden(nest).ContainedEntities[0];

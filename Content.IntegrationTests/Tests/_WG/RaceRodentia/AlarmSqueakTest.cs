@@ -25,7 +25,7 @@ public sealed class AlarmSqueakTest
         EntityUid caller = default, kin = default, human = default, far = default;
         await server.WaitPost(() =>
         {
-            EntityUid Spawn(string mob, float x, float y) => entMan.SpawnEntity(mob, new MapCoordinates(new Vector2(x, y), map.MapId));
+            EntityUid Spawn(string mob, float x, float y) => entMan.Spawn(mob, new MapCoordinates(new Vector2(x, y), map.MapId));
             caller = Spawn(RodentiaTestKit.Rodentia, 40.5f, 40.5f);
             kin = Spawn(RodentiaTestKit.Rodentia, 40.5f, 50.5f);
             human = Spawn("MobHuman", 50.5f, 40.5f);
@@ -58,7 +58,7 @@ public sealed class AlarmSqueakTest
 
         await server.WaitAssertion(() =>
         {
-            var caller = entMan.SpawnEntity(RodentiaTestKit.Rodentia, new MapCoordinates(new Vector2(40.5f, 40.5f), map.MapId));
+            var caller = entMan.Spawn(RodentiaTestKit.Rodentia, new MapCoordinates(new Vector2(40.5f, 40.5f), map.MapId));
             Assert.That(server.System<WGAlarmSqueakSystem>().TrySqueak((caller, entMan.GetComponent<WGAlarmSqueakComponent>(caller))), Is.False);
         });
 
