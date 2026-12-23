@@ -3,15 +3,20 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Numerics;
 using Content.IntegrationTests.Pair;
+using Content.IntegrationTests.Tests._WG.ShipAccess;
 using Content.Server._WG.DockingTube;
 using Content.Server.Atmos.Components;
 using Content.Server.Atmos.EntitySystems;
 using Content.Server.Power.Components;
 using Content.Server.Shuttles.Components;
 using Content.Server.Shuttles.Systems;
+using Content.Server._WG.ShipAccess;
+using Content.Shared._WG.ShipAccess;
 using Content.Shared._WG.DockingTube;
 using Content.Shared.Atmos;
 using Content.Shared.Doors.Components;
+using Content.Shared.Doors.Systems;
+using Content.Shared.Hands.EntitySystems;
 using Content.Shared.Shuttles.Components;
 using Content.Shared.Shuttles.Systems;
 using Robust.Shared.GameObjects;
@@ -340,6 +345,40 @@ public sealed partial class WGDockingTubeTest
             Assert.That(server.System<WGDockingTubeSystem>().TryExtend(ship.Tube), Is.True, "It takes the drive cooling down for a jump.");
         });
         await pair.RunSeconds(3);
+        await pair.CleanReturnAsync();
+    }
+
+    /// <summary>A locked ship's hatch opens to its owner and not to a stranger in the passage, as its airlocks do.</summary>
+    [Test]
+    public async Task ALockedShipKeepsBoardersOut()
+    {
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings { Dirty = true });
+        var server = pair.Server;
+        var entMan = server.EntMan;
+        var map = await pair.CreateTestMap();
+        var ship = await MakeShip(pair, map.MapId, new Vector2(100, 100), Angle.Zero);
+        EntityUid airlock = default;
+        await server.WaitPost(() =>
+        {
+            airlock = entMan.SpawnAttachedTo("AirlockShuttle", At(ship.Grid, new Vector2i(3, 5)));
+            var access = new Entity<WGShipAccessComponent>(ship.Grid, entMan.EnsureComponent<WGShipAccessComponent>(ship.Grid));
+            entMan.System<WGShipAccessServerSystem>().SetLocked(access, true);
+        });
+        await Extend(pair, ship);
+        await server.WaitAssertion(() =>
+        {
+            var stranger = entMan.SpawnAttachedTo("MobHuman", At(ship.Grid, new Vector2i(3, -1)));
+            var doors = server.System<SharedDoorSystem>();
+            Assert.That(doors.HasAccess(airlock, stranger), Is.False, "Precondition: the ship is locked.");
+            Assert.That(doors.CanOpen(ship.Tube, user: stranger), Is.False, "Anyone in the passage opens a locked ship's hatch.");
+
+            var (owner, card) = ShipAccessTest.SpawnPersonWithCard(entMan, entMan.System<SharedHandsSystem>(), map, "Ada Vance", 1);
+            ShipAccessTest.GiveDeed(entMan, card, ship.Grid);
+            entMan.System<WGShipAccessServerSystem>().SetLocked((ship.Grid, entMan.GetComponent<WGShipAccessComponent>(ship.Grid)), false);
+            entMan.System<WGShipAccessServerSystem>().SetLocked((ship.Grid, entMan.GetComponent<WGShipAccessComponent>(ship.Grid)), true);
+            Assert.That(doors.HasAccess(airlock, owner), Is.True, "Precondition: the owner opens the ship's airlock.");
+            Assert.That(doors.CanOpen(ship.Tube, user: owner), Is.True, "The hatch shuts out the owner too.");
+        });
         await pair.CleanReturnAsync();
     }
 }
