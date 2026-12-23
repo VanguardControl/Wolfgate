@@ -1,0 +1,12 @@
+- type: entity
+  id: WGActionBask
+  name: Bask
+  description: Lie down by a lit fire, a running heater or under a hot sun, and keep still for a minute. You then lose heat half as fast for 15 minutes, or longer in company.
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: InstantAction
+    checkCanInteract: false
+    itemIconStyle: NoItem
+    icon: /Textures/_WG/FontAwesome/Solid/sun.svg.192dpi.png
+    iconColor: "#f2c14e"
+    event: !type:WGBaskActionEvent

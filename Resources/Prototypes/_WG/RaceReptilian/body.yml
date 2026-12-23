@@ -4,3 +4,4 @@
   abstract: true
   components:
   - type: WGColdBlooded
+  - type: WGBask
