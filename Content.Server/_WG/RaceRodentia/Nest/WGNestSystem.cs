@@ -60,24 +60,24 @@ public sealed partial class WGNestSystem : EntitySystem
     public override void Initialize()
     {
         base.Initialize();
-        SubscribeLocalEvent<WGNestComponent, ComponentInit>(OnInit);
-        SubscribeLocalEvent<WGNestComponent, InteractUsingEvent>(OnInteractUsing);
-        SubscribeLocalEvent<WGNestComponent, GetVerbsEvent<Verb>>(OnGetVerbs);
-        SubscribeLocalEvent<WGNestComponent, ExaminedEvent>(OnExamined);
-        SubscribeLocalEvent<WGNestComponent, WGNestSearchDoAfterEvent>(OnSearched);
-        SubscribeLocalEvent<WGNestComponent, WGNestTearDoAfterEvent>(OnTorn);
-        SubscribeLocalEvent<WGNestComponent, DestructionEventArgs>(OnDestroyed);
+        SubscribeLocalEvent<WGRodentiaNestComponent, ComponentInit>(OnInit);
+        SubscribeLocalEvent<WGRodentiaNestComponent, InteractUsingEvent>(OnInteractUsing);
+        SubscribeLocalEvent<WGRodentiaNestComponent, GetVerbsEvent<Verb>>(OnGetVerbs);
+        SubscribeLocalEvent<WGRodentiaNestComponent, ExaminedEvent>(OnExamined);
+        SubscribeLocalEvent<WGRodentiaNestComponent, WGNestSearchDoAfterEvent>(OnSearched);
+        SubscribeLocalEvent<WGRodentiaNestComponent, WGNestTearDoAfterEvent>(OnTorn);
+        SubscribeLocalEvent<WGRodentiaNestComponent, DestructionEventArgs>(OnDestroyed);
     }
 
-    private void OnInit(Entity<WGNestComponent> ent, ref ComponentInit args)
+    private void OnInit(Entity<WGRodentiaNestComponent> ent, ref ComponentInit args)
     {
-        _containers.EnsureContainer<Container>(ent, WGNestComponent.ContainerId);
+        _containers.EnsureContainer<Container>(ent, WGRodentiaNestComponent.ContainerId);
     }
 
     /// <summary>What is hidden in a nest.</summary>
-    public Container Hidden(Entity<WGNestComponent> ent)
+    public Container Hidden(Entity<WGRodentiaNestComponent> ent)
     {
-        return _containers.EnsureContainer<Container>(ent, WGNestComponent.ContainerId);
+        return _containers.EnsureContainer<Container>(ent, WGRodentiaNestComponent.ContainerId);
     }
 
     /// <inheritdoc/>
@@ -85,7 +85,7 @@ public sealed partial class WGNestSystem : EntitySystem
     {
         base.Update(frameTime);
         var now = _timing.CurTime;
-        var query = EntityQueryEnumerator<WGNestComponent, StrapComponent>();
+        var query = EntityQueryEnumerator<WGRodentiaNestComponent, StrapComponent>();
         while (query.MoveNext(out _, out var nest, out var strap))
         {
             if (now < nest.NextComfort)
@@ -104,14 +104,14 @@ public sealed partial class WGNestSystem : EntitySystem
     /// <summary>Gives a nest to its builder. The one they had falls apart, and what was in it lies on the floor.</summary>
     public void Claim(EntityUid uid, EntityUid builder)
     {
-        if (!TryComp<WGNestComponent>(uid, out var nest))
+        if (!TryComp<WGRodentiaNestComponent>(uid, out var nest))
             return;
 
         nest.Builder = builder;
         nest.Player = PlayerOf(builder);
 
-        var old = new List<Entity<WGNestComponent>>();
-        var query = EntityQueryEnumerator<WGNestComponent>();
+        var old = new List<Entity<WGRodentiaNestComponent>>();
+        var query = EntityQueryEnumerator<WGRodentiaNestComponent>();
         while (query.MoveNext(out var other, out var otherNest))
         {
             if (other != uid && IsOwner((other, otherNest), builder))
@@ -128,7 +128,7 @@ public sealed partial class WGNestSystem : EntitySystem
     }
 
     /// <summary>Whether a nest is this body's own. It goes with the player, and not with the body.</summary>
-    public bool IsOwner(Entity<WGNestComponent> ent, EntityUid user)
+    public bool IsOwner(Entity<WGRodentiaNestComponent> ent, EntityUid user)
     {
         return ent.Comp.Player is { } player ? PlayerOf(user) == player : ent.Comp.Builder == user;
     }
@@ -143,14 +143,14 @@ public sealed partial class WGNestSystem : EntitySystem
     #region Hiding things
 
     /// <summary>Left unhandled unless it is hidden, so that a fire extinguisher or a lighter still does its work.</summary>
-    private void OnInteractUsing(Entity<WGNestComponent> ent, ref InteractUsingEvent args)
+    private void OnInteractUsing(Entity<WGRodentiaNestComponent> ent, ref InteractUsingEvent args)
     {
         if (!args.Handled && HasComp<ItemComponent>(args.Used) && IsOwner(ent, args.User))
             args.Handled = TryTuck(ent, args.User, args.Used);
     }
 
     /// <summary>Hides what its owner holds in a nest. Nobody else is told.</summary>
-    public bool TryTuck(Entity<WGNestComponent> ent, EntityUid user, EntityUid item)
+    public bool TryTuck(Entity<WGRodentiaNestComponent> ent, EntityUid user, EntityUid item)
     {
         var hidden = Hidden(ent);
         var refusal = !IsOwner(ent, user) ? "wg-rodentia-nest-not-yours"
@@ -170,7 +170,7 @@ public sealed partial class WGNestSystem : EntitySystem
         return true;
     }
 
-    private bool CanHide(Entity<WGNestComponent> ent, EntityUid item)
+    private bool CanHide(Entity<WGRodentiaNestComponent> ent, EntityUid item)
     {
         return TryComp<ItemComponent>(item, out var comp)
                && _items.GetSizePrototype(comp.Size) <= _prototypes.Index(ent.Comp.MaxItemSize)
@@ -178,7 +178,7 @@ public sealed partial class WGNestSystem : EntitySystem
     }
 
     /// <summary>Nothing on the list, and nothing on it inside the thing either.</summary>
-    private bool IsAllowed(Entity<WGNestComponent> ent, EntityUid item)
+    private bool IsAllowed(Entity<WGRodentiaNestComponent> ent, EntityUid item)
     {
         if (_whitelist.IsBlacklistPass(ent.Comp.Blacklist, item))
             return false;
@@ -194,7 +194,7 @@ public sealed partial class WGNestSystem : EntitySystem
     }
 
     /// <summary>The owner takes one thing back out, knowing where it is.</summary>
-    public bool TryTakeOut(Entity<WGNestComponent> ent, EntityUid user, EntityUid item)
+    public bool TryTakeOut(Entity<WGRodentiaNestComponent> ent, EntityUid user, EntityUid item)
     {
         if (!IsOwner(ent, user) || !Hidden(ent).Contains(item) || !_containers.Remove(item, Hidden(ent)))
             return false;
@@ -205,7 +205,7 @@ public sealed partial class WGNestSystem : EntitySystem
     }
 
     /// <summary>What is hidden is for its owner to know. That a nest can hide something, everyone may read.</summary>
-    private void OnExamined(Entity<WGNestComponent> ent, ref ExaminedEvent args)
+    private void OnExamined(Entity<WGRodentiaNestComponent> ent, ref ExaminedEvent args)
     {
         if (!args.IsInDetailsRange)
             return;
@@ -219,7 +219,7 @@ public sealed partial class WGNestSystem : EntitySystem
 
     #region Searching and pulling apart
 
-    private void OnGetVerbs(Entity<WGNestComponent> ent, ref GetVerbsEvent<Verb> args)
+    private void OnGetVerbs(Entity<WGRodentiaNestComponent> ent, ref GetVerbsEvent<Verb> args)
     {
         if (!args.CanInteract || !args.CanAccess || !args.CanComplexInteract || args.Hands == null)
             return;
@@ -254,18 +254,18 @@ public sealed partial class WGNestSystem : EntitySystem
     }
 
     /// <summary>Has someone go through a nest. It takes as long whether there is anything in it or not.</summary>
-    public bool StartSearch(Entity<WGNestComponent> ent, EntityUid user)
+    public bool StartSearch(Entity<WGRodentiaNestComponent> ent, EntityUid user)
     {
         return StartWork(ent, user, new WGNestSearchDoAfterEvent(), "wg-rodentia-nest-search-start");
     }
 
     /// <summary>Has someone pull a nest apart.</summary>
-    public bool StartTearing(Entity<WGNestComponent> ent, EntityUid user)
+    public bool StartTearing(Entity<WGRodentiaNestComponent> ent, EntityUid user)
     {
         return StartWork(ent, user, new WGNestTearDoAfterEvent(), "wg-rodentia-nest-tear-start");
     }
 
-    private bool StartWork(Entity<WGNestComponent> ent, EntityUid user, DoAfterEvent work, string message)
+    private bool StartWork(Entity<WGRodentiaNestComponent> ent, EntityUid user, DoAfterEvent work, string message)
     {
         if (!_doAfter.TryStartDoAfter(new DoAfterArgs(EntityManager, user, ent.Comp.SearchDelay, work, ent, ent)
             {
@@ -280,7 +280,7 @@ public sealed partial class WGNestSystem : EntitySystem
         return true;
     }
 
-    private void OnSearched(Entity<WGNestComponent> ent, ref WGNestSearchDoAfterEvent args)
+    private void OnSearched(Entity<WGRodentiaNestComponent> ent, ref WGNestSearchDoAfterEvent args)
     {
         if (args.Handled || args.Cancelled)
             return;
@@ -291,7 +291,7 @@ public sealed partial class WGNestSystem : EntitySystem
         _adminLog.Add(LogType.Action, LogImpact.Low, $"{ToPrettyString(args.User):actor} searched {ToPrettyString(ent.Owner):target} and found {found} items");
     }
 
-    private void OnTorn(Entity<WGNestComponent> ent, ref WGNestTearDoAfterEvent args)
+    private void OnTorn(Entity<WGRodentiaNestComponent> ent, ref WGNestTearDoAfterEvent args)
     {
         if (args.Handled || args.Cancelled)
             return;
@@ -302,20 +302,20 @@ public sealed partial class WGNestSystem : EntitySystem
     }
 
     /// <summary>Smashed or burned down.</summary>
-    private void OnDestroyed(Entity<WGNestComponent> ent, ref DestructionEventArgs args)
+    private void OnDestroyed(Entity<WGRodentiaNestComponent> ent, ref DestructionEventArgs args)
     {
         Empty(ent);
     }
 
     /// <summary>Ends a nest. Whoever lay in it is let go by the strap.</summary>
-    private void FallApart(Entity<WGNestComponent> ent)
+    private void FallApart(Entity<WGRodentiaNestComponent> ent)
     {
         Empty(ent);
         QueueDel(ent);
     }
 
     /// <summary>Everything hidden lands on the floor. Returns how much there was.</summary>
-    private int Empty(Entity<WGNestComponent> ent)
+    private int Empty(Entity<WGRodentiaNestComponent> ent)
     {
         var hidden = Hidden(ent);
         var items = hidden.ContainedEntities.ToArray();

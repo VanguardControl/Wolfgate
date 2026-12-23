@@ -8,7 +8,7 @@ namespace Content.Server._WG.RaceRodentia.Nest;
 
 /// <summary>A nest that comforts whoever lies in it, and hides a few small things of its owner's.</summary>
 [RegisterComponent, Access(typeof(WGNestSystem))]
-public sealed partial class WGNestComponent : Component
+public sealed partial class WGRodentiaNestComponent : Component
 {
     public const string ContainerId = "wg_rodentia_nest";
 

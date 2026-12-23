@@ -52,7 +52,7 @@ public sealed class NestTest
         var containers = server.System<SharedContainerSystem>();
 
         EntityUid rat = default, human = default, paper = default;
-        Entity<WGNestComponent> nest = default;
+        Entity<WGRodentiaNestComponent> nest = default;
         await server.WaitAssertion(() =>
         {
             rat = RodentiaTestKit.PlaceBody(entMan, map, RodentiaTestKit.Rodentia, 1, 1);
@@ -169,14 +169,14 @@ public sealed class NestTest
         EntityUid Hide(EntityUid nest)
         {
             var paper = RodentiaTestKit.Place(entMan, map, "Paper", 1, 1);
-            Assert.That(containers.Insert(paper, nests.Hidden((nest, entMan.GetComponent<WGNestComponent>(nest)))), Is.True);
+            Assert.That(containers.Insert(paper, nests.Hidden((nest, entMan.GetComponent<WGRodentiaNestComponent>(nest)))), Is.True);
             return paper;
         }
     }
 
-    private static Entity<WGNestComponent> NewNest(IEntityManager entMan, TestMapData map, int x, int y)
+    private static Entity<WGRodentiaNestComponent> NewNest(IEntityManager entMan, TestMapData map, int x, int y)
     {
         var nest = RodentiaTestKit.Place(entMan, map, Nest, x, y);
-        return (nest, entMan.GetComponent<WGNestComponent>(nest));
+        return (nest, entMan.GetComponent<WGRodentiaNestComponent>(nest));
     }
 }

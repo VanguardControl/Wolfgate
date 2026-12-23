@@ -67,8 +67,8 @@ a sneak. Starting to sneak with empty hands and nothing on the back makes it go 
 - [`Content.Server/_WG/RaceRodentia/Cheeks/WGCheeksSystem.cs`](Cheeks/WGCheeksSystem.cs)
 - [`Content.Server/_WG/RaceRodentia/Nest/WGClaimNest.cs`](Nest/WGClaimNest.cs)
 - [`Content.Server/_WG/RaceRodentia/Nest/WGMealSystem.Nest.cs`](Nest/WGMealSystem.Nest.cs)
-- [`Content.Server/_WG/RaceRodentia/Nest/WGNestComponent.cs`](Nest/WGNestComponent.cs)
 - [`Content.Server/_WG/RaceRodentia/Nest/WGNestSystem.cs`](Nest/WGNestSystem.cs)
+- [`Content.Server/_WG/RaceRodentia/Nest/WGRodentiaNestComponent.cs`](Nest/WGRodentiaNestComponent.cs)
 - [`Content.Server/_WG/RaceRodentia/WGRodentiaBodySystem.cs`](WGRodentiaBodySystem.cs)
 
 ### Shared
