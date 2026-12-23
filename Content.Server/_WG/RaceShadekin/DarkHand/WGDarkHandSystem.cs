@@ -49,6 +49,7 @@ public sealed partial class WGDarkHandSystem : EntitySystem
     [Dependency] private StandingStateSystem _standing = default!;
     [Dependency] private VirtualItemSystem _virtualItems = default!;
     [Dependency] private WGPlayerAskSystem _ask = default!;
+    [Dependency] private WGShadekinShadeSystem _shade = default!;
 
     private static readonly TimeSpan Interval = TimeSpan.FromSeconds(0.25);
 
@@ -180,6 +181,9 @@ public sealed partial class WGDarkHandSystem : EntitySystem
         if (HasComp<WGDarkGuestComponent>(guest) || HasComp<WGDarkLeaderComponent>(guest) || _pulling.IsPulled(guest))
             return "wg-dark-hand-taken";
 
+        if (_shade.EyesCovered(ent))
+            return "wg-dark-hand-hooded";
+
         if (!Sees(ent))
             return "wg-dark-hand-lit";
 
@@ -239,7 +243,7 @@ public sealed partial class WGDarkHandSystem : EntitySystem
     /// <summary>Whether the leader sees in the dark right now: what it doesn't see, it can't share.</summary>
     private bool Sees(EntityUid leader)
     {
-        return TryComp<ShadekinComponent>(leader, out var shadekin) && shadekin.CurrentState == ShadekinState.Dark;
+        return TryComp<ShadekinComponent>(leader, out var shadekin) && shadekin.CurrentState == ShadekinState.Dark && !_shade.EyesCovered(leader);
     }
 
     private bool Armed(EntityUid uid, WGDarkHandComponent hand)

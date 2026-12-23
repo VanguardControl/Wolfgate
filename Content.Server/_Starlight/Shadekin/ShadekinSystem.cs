@@ -274,7 +274,8 @@ public sealed partial class ShadekinSystem : EntitySystem
         // Keep the component, and the look set in YAML, and switch it with the light level instead.
         var nightVision = EnsureComp<NightVisionComponent>(uid);
         // WOLFGATE(Augments): night-vision eyes on a phosphor keep it on in the light
-        _nightVision.SetEnabled((uid, nightVision), shadekinState == ShadekinState.Dark || _wgThermalTints.InNightVision(uid));
+        // WOLFGATE(RaceShadekin): a shade hood covers the eyes
+        _nightVision.SetEnabled((uid, nightVision), (shadekinState == ShadekinState.Dark || _wgThermalTints.InNightVision(uid)) && !_wgShade.EyesCovered(uid));
     }
 
     /// <summary>

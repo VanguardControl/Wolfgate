@@ -48,3 +48,13 @@ menu. Used in hand, it takes 10u of its maker's blood, which has to be a Shadeki
 - It lights 5 tiles. Wherever it reaches it counts as 1 light exposure (`WGDuskBulbComponent`), so Low: night vision and
   healing stop. Dusk lamps never add up, with each other or with other lamps, so they can't push anyone past Low.
 - `ShadekinSystem.GetLightExposure` asks for it as it goes over the lamps in reach; there is no scan of its own.
+
+## Shade Hood
+
+A recoloured Abyss hooded cloak, sold by the ClothesMate. The cloak takes the neck slot and its hood the head slot. The
+hood takes 2 seconds to pull up (`WGShadeHoodSystem`) and comes down at once.
+
+- On a Shadekin, the light counts as one step weaker while the hood is up, so High feels like Annoying. Low stays Low: a
+  hood under a lamp isn't darkness, or the lamp would no longer stop the healing.
+- The eyes are covered, so night vision of any kind is off and the Shadekin can't lead anyone through the dark.
+- It has no armour. On any other race it is only a hood.

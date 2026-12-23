@@ -11,6 +11,7 @@ wg-dark-hand-start-guest = You take the hand of {THE($leader)}, and the dark thi
 wg-dark-hand-cannot-guest = {CAPITALIZE(THE($leader))} can't lead you now.
 wg-dark-hand-busy = Your hands are already busy leading.
 wg-dark-hand-taken = {CAPITALIZE(THE($guest))} is already being led or pulled.
+wg-dark-hand-hooded = Your hood covers your eyes.
 wg-dark-hand-lit = You can only lead someone where it is dark.
 wg-dark-hand-far = {CAPITALIZE(THE($guest))} is out of reach.
 wg-dark-hand-weapon = Put the weapons away first, both of you.

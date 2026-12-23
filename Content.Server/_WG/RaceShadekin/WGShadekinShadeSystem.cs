@@ -1,19 +1,32 @@
 using Content.Server._WG.BloodChemistry;
 using Content.Server._WG.RaceShadekin.DuskLamp;
 using Content.Shared._Starlight.Shadekin;
+using Content.Shared._WG.RaceShadekin.ShadeHood;
+using Content.Shared.Inventory;
 
 namespace Content.Server._WG.RaceShadekin;
 
 /// <summary>What the Shadekin's own light check asks for: how bright a place feels to one beyond what the lamps add up to.</summary>
 public sealed partial class WGShadekinShadeSystem : EntitySystem
 {
+    [Dependency] private InventorySystem _inventory = default!;
     [Dependency] private WGBloodChemistrySystem _blood = default!;
     [Dependency] private WGDuskLampSystem _dusk = default!;
 
-    /// <summary>The light level a Shadekin feels, from the one the lamps around it give. Open daylight is Annoying at least.</summary>
+    /// <summary>
+    /// The light level a Shadekin feels, from the one the lamps around it give. Open daylight is Annoying at least, and a
+    /// shade hood takes a step off. It never makes a lit place dark: under a lamp nothing heals.
+    /// </summary>
     public ShadekinState Felt(EntityUid uid, ShadekinState lamps)
     {
-        return lamps < ShadekinState.Annoying && _blood.Daylit(uid) ? ShadekinState.Annoying : lamps;
+        var light = lamps < ShadekinState.Annoying && _blood.Daylit(uid) ? ShadekinState.Annoying : lamps;
+        return light > ShadekinState.Low && EyesCovered(uid) ? light - 1 : light;
+    }
+
+    /// <summary>Whether a shade hood is up over the eyes, which ends every kind of night vision they have.</summary>
+    public bool EyesCovered(EntityUid uid)
+    {
+        return _inventory.TryGetSlotEntity(uid, "head", out var hood) && HasComp<WGShadeHoodComponent>(hood);
     }
 
     /// <summary>What a dusk lamp counts as wherever it reaches, instead of its light being added up, or null for any other light.</summary>
