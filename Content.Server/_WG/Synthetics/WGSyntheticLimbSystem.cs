@@ -232,6 +232,8 @@ public sealed partial class WGSyntheticLimbSystem : SharedWGSyntheticsSystem
 
         _audio.PlayPvs(ReattachSound, body);
         _popup.PopupEntity(Loc.GetString("wg-synthetic-limb-reattached", ("limb", limb)), body, user);
+        var repaired = new WGChassisRepairedEvent(user, WGChassisRepair.Refitted, limb);
+        RaiseLocalEvent(body, ref repaired);
         return true;
     }
 
