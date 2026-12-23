@@ -6,7 +6,7 @@ memory is on the Vox brain, and the nest kit is an item anyone can buy.
 ## Shutting the throat
 
 The `HeldBreath` module with its own numbers and texts: 90 seconds, used up twice as fast at a run, and one second back for each
-three of good air. `WGShutThroatSystem` adds two things.
+three of good air, where up to 2% of oxygen doesn't count. `WGShutThroatSystem` adds two things.
 
 - Meanwhile the Vox only whispers. It answers `WGQuietVoiceEvent` from the `Speech` module.
 - An attack, a shot or a hit uses up four more seconds. Several at once count as one, and running and fighting don't add up.

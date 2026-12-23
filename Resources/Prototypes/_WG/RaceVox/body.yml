@@ -9,6 +9,7 @@
     capacity: 90
     refill: Air
     refillRate: 0.3333
+    ignoredTraces: 0.02 # as much oxygen as the nest alarm calls Vox air
     runningDrain: 2
     started: wg-shut-throat-started
     letGo: wg-shut-throat-let-go

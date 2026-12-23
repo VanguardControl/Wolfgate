@@ -56,13 +56,16 @@ public sealed class ShutThroatTest
         var server = pair.Server;
         var entMan = server.EntMan;
         var held = entMan.System<WGHeldBreathSystem>();
-        var map = await VoxTestKit.AirDeck(pair);
+
+        // One tile: a grid of seven or more gets air of its own, which a change of the map's air doesn't reach.
+        var map = await pair.CreateTestMap();
         EntityUid vox = default;
         WGHeldBreathComponent breath = default!;
 
         await server.WaitAssertion(() =>
         {
-            vox = VoxTestKit.Place(entMan, map, VoxTestKit.Vox, 1, 1);
+            VoxTestKit.SetAir(entMan, map, Atmospherics.OxygenMolesStandard, Atmospherics.NitrogenMolesStandard);
+            vox = VoxTestKit.Place(entMan, map, VoxTestKit.Vox, 0, 0);
             breath = entMan.GetComponent<WGHeldBreathComponent>(vox);
             Assert.That(held.TryHold((vox, breath)), Is.True);
 
@@ -90,7 +93,23 @@ public sealed class ShutThroatTest
         });
         await pair.RunSeconds(20);
 
-        await server.WaitAssertion(() => Assert.That(breath.Store, Is.InRange(4f, 8f), "20 seconds of nitrogen should give about 7 back"));
+        await server.WaitAssertion(() =>
+        {
+            Assert.That(breath.Store, Is.InRange(4f, 8f), "20 seconds of nitrogen should give about 7 back");
+            breath.Store = 0f;
+            VoxTestKit.SetAir(entMan, map, 1f, 99f);
+        });
+        await pair.RunSeconds(8);
+
+        await server.WaitAssertion(() =>
+        {
+            Assert.That(breath.Store, Is.Positive, "a trace of oxygen, as in any nest, stops the refill");
+            breath.Store = 0f;
+            VoxTestKit.SetAir(entMan, map, 5f, 95f);
+        });
+        await pair.RunSeconds(8);
+
+        await server.WaitAssertion(() => Assert.That(breath.Store, Is.Zero, "air that poisons a Vox refilled it"));
         await pair.CleanReturnAsync();
     }
 
