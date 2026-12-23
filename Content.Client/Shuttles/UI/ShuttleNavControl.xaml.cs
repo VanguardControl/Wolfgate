@@ -1419,16 +1419,6 @@ public partial class ShuttleNavControl : BaseShuttleControl // Mono
 
         inversePos = inversePos with { Y = -inversePos.Y };
 
-        // If we have a grid, adjust to use its center instead of origin
-        if (_coordinates is { } cord &&
-            cord.EntityId != EntityUid.Invalid &&
-            EntManager.TryGetComponent<MapGridComponent>(cord.EntityId, out var grid))
-        {
-            // Apply the grid's center offset before applying the world transform
-            var centerOffset = grid.LocalAABB.Center;
-            inversePos += centerOffset;
-        }
-
         inversePos = Vector2.Transform(inversePos, Matrix3Helpers.CreateTransform(Offset, Angle.Zero));
         return inversePos;
     }
