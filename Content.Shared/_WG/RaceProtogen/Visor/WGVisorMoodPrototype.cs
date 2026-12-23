@@ -1,0 +1,43 @@
+using Content.Shared.Chat.Prototypes;
+using Robust.Shared.Prototypes;
+
+namespace Content.Shared._WG.RaceProtogen.Visor;
+
+/// <summary>One thing a Protogen's visor can say.</summary>
+[Prototype("wgVisorMood")]
+public sealed partial class WGVisorMoodPrototype : IPrototype
+{
+    [IdDataField]
+    public string ID { get; private set; } = default!;
+
+    /// <summary>Its name on the wheel. A mood without one can't be held.</summary>
+    [DataField]
+    public LocId? Name;
+
+    /// <summary>The line someone reads who looks closely.</summary>
+    [DataField(required: true)]
+    public LocId Examine;
+
+    /// <summary>The Font Awesome icon on the wheel.</summary>
+    [DataField]
+    public string Icon = "circle";
+
+    [DataField]
+    public int Order;
+
+    /// <summary>The colour of the screen, or null for the character's own.</summary>
+    [DataField]
+    public Color? Color;
+
+    /// <summary>How bright the character's own colour stays when there is no other.</summary>
+    [DataField]
+    public float Dim = 1f;
+
+    /// <summary>While it is held, the visor doesn't react to what its owner does.</summary>
+    [DataField]
+    public bool Hides;
+
+    /// <summary>The emotes that bring it up for a moment.</summary>
+    [DataField]
+    public HashSet<ProtoId<EmotePrototype>> Emotes = new();
+}

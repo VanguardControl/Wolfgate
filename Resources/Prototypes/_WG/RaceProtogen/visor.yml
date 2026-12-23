@@ -1,0 +1,82 @@
+- type: entity
+  id: WGActionVisorMood
+  name: Hold a Mood
+  description: Hold a mood on your visor, or blank it to hide what you feel. Without a blank visor, a laugh, a cry, a scream or a growl shows by itself for a few seconds.
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: InstantAction
+    useDelay: 0.5
+    checkCanInteract: false
+    checkConsciousness: false
+    itemIconStyle: NoItem
+    icon: /Textures/_WG/FontAwesome/Solid/masks-theater.svg.192dpi.png
+    iconColor: "#86d6cc"
+    event: !type:WGVisorMoodActionEvent
+
+# The moods a visor can show. One with a name is on the wheel, in this order.
+- type: wgVisorMood
+  id: WGVisorCalm
+  name: wg-protogen-visor-calm
+  examine: wg-protogen-visor-examine-calm
+  icon: spa
+  order: 0
+  color: "#7fcdb8"
+
+- type: wgVisorMood
+  id: WGVisorHappy
+  name: wg-protogen-visor-happy
+  examine: wg-protogen-visor-examine-happy
+  icon: face-laugh-beam
+  order: 1
+  color: "#e8cd7a"
+  emotes:
+  - Laugh
+
+- type: wgVisorMood
+  id: WGVisorSad
+  name: wg-protogen-visor-sad
+  examine: wg-protogen-visor-examine-sad
+  icon: face-sad-tear
+  order: 2
+  color: "#7da3dc"
+  emotes:
+  - Crying
+  - Whine
+
+- type: wgVisorMood
+  id: WGVisorWorried
+  name: wg-protogen-visor-worried
+  examine: wg-protogen-visor-examine-worried
+  icon: face-grimace
+  order: 3
+  color: "#b99ad6"
+  emotes:
+  - Scream
+  - Gasp
+
+- type: wgVisorMood
+  id: WGVisorAngry
+  name: wg-protogen-visor-angry
+  examine: wg-protogen-visor-examine-angry
+  icon: face-angry
+  order: 4
+  color: "#d98080"
+  emotes:
+  - Growl
+  - Snarl
+
+- type: wgVisorMood
+  id: WGVisorBlank
+  name: wg-protogen-visor-blank
+  examine: wg-protogen-visor-examine-blank
+  icon: eye-slash
+  order: 5
+  color: "#5b6168"
+  hides: true
+
+# Shown by itself while the owner is asleep, knocked out or dead.
+- type: wgVisorMood
+  id: WGVisorDark
+  examine: wg-protogen-visor-examine-dark
+  order: 6
+  dim: 0.4

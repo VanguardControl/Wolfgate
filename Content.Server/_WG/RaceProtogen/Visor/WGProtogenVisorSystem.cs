@@ -1,0 +1,166 @@
+using Content.Server.Chat.Systems;
+using Content.Shared._WG.RaceProtogen.Visor;
+using Content.Shared._WG.Stealth;
+using Content.Shared.Actions;
+using Content.Shared.Bed.Sleep;
+using Content.Shared.Examine;
+using Content.Shared.Humanoid;
+using Content.Shared.IdentityManagement;
+using Content.Shared.IdentityManagement.Components;
+using Content.Shared.Mobs.Systems;
+using Robust.Shared.Prototypes;
+using Robust.Shared.Timing;
+
+namespace Content.Server._WG.RaceProtogen.Visor;
+
+/// <summary>
+/// Decides what a Protogen's visor shows: the mood it holds, for a moment what it just did, and nothing at all while
+/// the visor is covered. It never changes more than twice a second.
+/// </summary>
+public sealed partial class WGProtogenVisorSystem : EntitySystem
+{
+    [Dependency] private IGameTiming _timing = default!;
+    [Dependency] private IPrototypeManager _prototypes = default!;
+    [Dependency] private MobStateSystem _mobState = default!;
+    [Dependency] private SharedActionsSystem _actions = default!;
+    [Dependency] private WGCloakSystem _cloaks = default!;
+    [Dependency] private WGProtogenReadySystem _ready = default!;
+
+    private static readonly TimeSpan Interval = TimeSpan.FromSeconds(0.5);
+
+    private TimeSpan _next;
+
+    public override void Initialize()
+    {
+        base.Initialize();
+        SubscribeLocalEvent<WGProtogenVisorComponent, MapInitEvent>(OnMapInit);
+        SubscribeLocalEvent<WGProtogenVisorComponent, ComponentShutdown>(OnShutdown);
+        SubscribeLocalEvent<WGProtogenVisorComponent, EmoteEvent>(OnEmote);
+        SubscribeLocalEvent<WGProtogenVisorComponent, ExaminedEvent>(OnExamined);
+        SubscribeNetworkEvent<WGPickVisorMoodMessage>(OnPick);
+    }
+
+    private void OnMapInit(Entity<WGProtogenVisorComponent> ent, ref MapInitEvent args)
+    {
+        _actions.AddAction(ent, ref ent.Comp.ActionEntity, ent.Comp.Action);
+    }
+
+    private void OnShutdown(Entity<WGProtogenVisorComponent> ent, ref ComponentShutdown args)
+    {
+        if (!TerminatingOrDeleted(ent))
+            _actions.RemoveAction(ent.Owner, ent.Comp.ActionEntity);
+    }
+
+    public override void Update(float frameTime)
+    {
+        base.Update(frameTime);
+        if (_timing.CurTime < _next)
+            return;
+
+        _next = _timing.CurTime + Interval;
+        var query = EntityQueryEnumerator<WGProtogenVisorComponent>();
+        while (query.MoveNext(out var uid, out var visor))
+        {
+            Refresh((uid, visor));
+        }
+    }
+
+    private void OnPick(WGPickVisorMoodMessage msg, EntitySessionEventArgs args)
+    {
+        if (args.SenderSession.AttachedEntity is { } uid && TryComp<WGProtogenVisorComponent>(uid, out var visor))
+            TryHold((uid, visor), msg.Mood);
+    }
+
+    /// <summary>Holds a mood on the visor, or lets go of it with null.</summary>
+    public bool TryHold(Entity<WGProtogenVisorComponent> ent, ProtoId<WGVisorMoodPrototype>? mood)
+    {
+        if (_ready.Refuses(ent))
+            return false;
+
+        if (mood == ent.Comp.Mood || mood is { } wanted && (!_prototypes.TryIndex(wanted, out var proto) || proto.Name == null))
+            return false;
+
+        if (_timing.CurTime < ent.Comp.NextMood)
+        {
+            _ready.Tell(ent, "wg-protogen-visor-soon");
+            return false;
+        }
+
+        ent.Comp.NextMood = _timing.CurTime + ent.Comp.Cooldown;
+        ent.Comp.Mood = mood;
+        ent.Comp.Reaction = null;
+        Refresh(ent);
+        return true;
+    }
+
+    private void OnEmote(Entity<WGProtogenVisorComponent> ent, ref EmoteEvent args)
+    {
+        if (ent.Comp.Mood is { } held && _prototypes.TryIndex(held, out var holding) && holding.Hides)
+            return;
+
+        foreach (var mood in _prototypes.EnumeratePrototypes<WGVisorMoodPrototype>())
+        {
+            if (!mood.Emotes.Contains(args.Emote.ID))
+                continue;
+
+            ent.Comp.Reaction = mood.ID;
+            ent.Comp.ReactionUntil = _timing.CurTime + ent.Comp.ReactionTime;
+            Refresh(ent);
+            return;
+        }
+    }
+
+    /// <summary>
+    /// Whether anyone can see the visor: no mask, helmet or cloak is over it. What belongs on a visor asks this first.
+    /// </summary>
+    public bool IsVisible(EntityUid uid)
+    {
+        if (_cloaks.IsCloaked(uid))
+            return false;
+
+        if (TryComp<HumanoidAppearanceComponent>(uid, out var humanoid)
+            && (humanoid.HiddenLayers.ContainsKey(HumanoidVisualLayers.Snout) || humanoid.PermanentlyHidden.Contains(HumanoidVisualLayers.Snout)))
+            return false;
+
+        var see = new SeeIdentityAttemptEvent();
+        RaiseLocalEvent(uid, see);
+        return !see.Cancelled;
+    }
+
+    /// <summary>Shows what the visor should show now. A change that comes too soon waits for the next round.</summary>
+    private void Refresh(Entity<WGProtogenVisorComponent> ent)
+    {
+        var (shown, effect) = Look(ent);
+        if (shown == ent.Comp.Shown && effect == ent.Comp.Effect || _timing.CurTime < ent.Comp.NextLook)
+            return;
+
+        ent.Comp.NextLook = _timing.CurTime + Interval;
+        ent.Comp.Shown = shown;
+        ent.Comp.Effect = effect;
+        Dirty(ent);
+    }
+
+    private (ProtoId<WGVisorMoodPrototype>? Shown, WGVisorEffect Effect) Look(Entity<WGProtogenVisorComponent> ent)
+    {
+        // Nothing about a covered visor is sent to anyone.
+        if (!IsVisible(ent))
+            return (null, WGVisorEffect.None);
+
+        var look = new WGVisorLookEvent(WGVisorEffect.None);
+        RaiseLocalEvent(ent, ref look);
+
+        if (_mobState.IsIncapacitated(ent) || HasComp<SleepingComponent>(ent))
+            return (ent.Comp.DarkMood, look.Effect == WGVisorEffect.Pulse ? WGVisorEffect.Pulse : WGVisorEffect.None);
+
+        var mood = ent.Comp.Reaction != null && _timing.CurTime < ent.Comp.ReactionUntil ? ent.Comp.Reaction : ent.Comp.Mood;
+        return (mood, look.Effect);
+    }
+
+    private void OnExamined(Entity<WGProtogenVisorComponent> ent, ref ExaminedEvent args)
+    {
+        if (!args.IsInDetailsRange || ent.Comp.Shown is not { } shown || !_prototypes.TryIndex(shown, out var mood) || !IsVisible(ent))
+            return;
+
+        args.PushMarkup(Loc.GetString(mood.Examine, ("target", Identity.Entity(ent, EntityManager))));
+    }
+}

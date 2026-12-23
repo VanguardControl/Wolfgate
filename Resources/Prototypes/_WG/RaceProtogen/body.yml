@@ -1,0 +1,14 @@
+# What only a Protogen can do. MobProtogen inherits it.
+- type: entity
+  id: WGProtogenBody
+  abstract: true
+  components:
+  - type: WGProtogenVisor
+    # The art is dark grey, so a colour has to be lit to show on it.
+    art:
+      ProtogenVisor:
+        state: visor_protogen
+        light: 2.6
+      ProtogenAltVisor:
+        state: altvisor_screen_protogen
+        light: 2.6
