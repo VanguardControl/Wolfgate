@@ -107,7 +107,7 @@ public sealed partial class WGPersonThrowSystem : EntitySystem
     {
         // Bare hands only: the mode comes with the fists, so the weapon is the thrower.
         if (args.ThrowDistance > 0f && args.Weapon == args.Attacker && CanThrow(args.Attacker, ent))
-            _waiting.Add((args.Attacker, ent, args.ThrowDistance));
+            _waiting.Add((args.Attacker, ent.Owner, args.ThrowDistance));
     }
 
     /// <summary>Whether someone's empty hands can throw this body now: it is open or in their grip, and wasn't thrown just now.</summary>

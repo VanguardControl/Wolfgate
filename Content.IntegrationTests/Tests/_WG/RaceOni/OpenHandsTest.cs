@@ -19,6 +19,15 @@ public sealed class OpenHandsTest
 {
     private sealed record Rig(IEntityManager Entities, WGMeleeCombatSystem Combat, EntityUid Oni, EntityUid Target)
     {
+        public float Hurt
+        {
+            get
+            {
+                var total = Entities.GetComponent<DamageableComponent>(Target).TotalDamage;
+                return total.Float();
+            }
+        }
+
         public float X => Entities.System<SharedTransformSystem>().GetWorldPosition(Target).X;
 
         public bool Throw()
@@ -96,7 +105,7 @@ public sealed class OpenHandsTest
         await server.WaitAssertion(() =>
         {
             Assert.That(rig.X, Is.EqualTo(start).Within(0.05f));
-            Assert.That(rig.Entities.GetComponent<DamageableComponent>(rig.Target).TotalDamage.Float(), Is.Zero);
+            Assert.That(rig.Hurt, Is.Zero);
 
             // Up and guarding stops it, even for whoever is held.
             rig.Entities.System<SharedCombatModeSystem>().SetInCombatMode(rig.Target, true);
@@ -149,7 +158,7 @@ public sealed class OpenHandsTest
         {
             Assert.That(rig.X, Is.LessThan(floor + 1f), "went into the wall or through it");
             // The blow itself was only judged here, not dealt, so all of this is the wall.
-            Assert.That(rig.Entities.GetComponent<DamageableComponent>(rig.Target).TotalDamage.Float(), Is.GreaterThan(0f), "the wall didn't hurt");
+            Assert.That(rig.Hurt, Is.GreaterThan(0f), "the wall didn't hurt");
         });
 
         await pair.CleanReturnAsync();

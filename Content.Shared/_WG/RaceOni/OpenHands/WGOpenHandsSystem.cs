@@ -49,7 +49,7 @@ public sealed partial class WGOpenHandsSystem : EntitySystem
         if (args.Weapon != ent.Owner || !HasEmptyHands(ent))
             return;
 
-        var usual = args.Damage.DamageDict.GetValueOrDefault(Blunt);
+        args.Damage.DamageDict.TryGetValue(Blunt, out var usual);
         args.Damage.DamageDict[Blunt] = usual + FixedPoint2.New(ent.Comp.Punch * _damage.UniversalMeleeDamageModifier);
     }
 }

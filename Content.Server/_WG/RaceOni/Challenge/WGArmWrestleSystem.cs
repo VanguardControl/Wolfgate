@@ -5,6 +5,7 @@ using Content.Server.Chat.Systems;
 using Content.Shared._WG.RaceOni.Challenge;
 using Content.Shared._WG.Wolfmed.Wounds;
 using Content.Shared.Actions.Events;
+using Content.Shared.Chat;
 using Content.Shared.CombatMode;
 using Content.Shared.Damage.Components;
 using Content.Shared.GameTicking;

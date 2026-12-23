@@ -7,12 +7,15 @@ using Content.Shared._WG.RaceOni.Tripod;
 using Content.Shared.ActionBlocker;
 using Content.Shared.CombatMode;
 using Content.Shared.Hands.EntitySystems;
+using Content.Shared.MouseRotator;
 using Content.Shared.Movement.Components;
 using Content.Shared.Weapons.Melee;
 using Content.Shared.Weapons.Ranged.Components;
+using Content.Shared.Weapons.Ranged.Events;
 using Content.Shared.Wieldable;
 using Content.Shared.Wieldable.Components;
 using Robust.Shared.GameObjects;
+using Robust.Shared.Maths;
 
 namespace Content.IntegrationTests.Tests._WG.RaceOni;
 
@@ -74,7 +77,8 @@ public sealed class TripodTest
             {
                 Assert.That(entMan.GetComponent<PlayerAccuracyModifierComponent>(oni).SpreadMultiplier, Is.EqualTo(1.5f));
                 Assert.That(blocker.CanMove(oni), Is.False, "walked while planted");
-                Assert.That(blocker.CanAttack(oni), Is.False, "swung while planted");
+                Assert.That(blocker.CanAttack(oni), Is.True, "can't fire while planted");
+                Assert.That(blocker.CanAttack(oni, shover, (oni, entMan.GetComponent<MeleeWeaponComponent>(oni))), Is.False, "swung while planted");
                 Assert.That(melee.TryRaiseGuard((oni, combatant)), Is.False, "guarded while planted");
             });
 
@@ -89,6 +93,52 @@ public sealed class TripodTest
                 Assert.That(system.Plant((oni, entMan.GetComponent<WGTripodComponent>(oni))), Is.False, "planted again at once");
                 Assert.That(entMan.GetComponent<WGTripodComponent>(oni).Ready - server.Timing.CurTime, Is.EqualTo(TimeSpan.FromSeconds(10)));
             });
+        });
+
+        await pair.CleanReturnAsync();
+    }
+
+    [Test]
+    public async Task TurnsSlowlyAndFiresAhead()
+    {
+        await using var pair = await PoolManager.GetServerClient();
+        var server = pair.Server;
+        var entMan = server.EntMan;
+        var map = await OniTestFloor.Lay(pair);
+        await OniTestFloor.Ground(pair, map);
+        var transform = server.System<SharedTransformSystem>();
+
+        EntityUid oni = default, gun = default;
+        Angle start = default;
+        bool Fires(int x)
+        {
+            var comp = entMan.GetComponent<GunComponent>(gun);
+            comp.ShootCoordinates = OniTestFloor.At(map, x);
+            var ev = new ShotAttemptedEvent { User = oni, Used = (gun, comp) };
+            entMan.EventBus.RaiseLocalEvent(oni, ref ev);
+            return !ev.Cancelled;
+        }
+
+        await server.WaitPost(() => oni = OniTestFloor.Body(entMan, "MobOni", OniTestFloor.At(map, 0)));
+        await pair.RunTicksSync(5);
+        await server.WaitAssertion(() =>
+        {
+            gun = Arm(entMan, oni);
+            server.System<SharedCombatModeSystem>().SetInCombatMode(oni, true);
+            OniTestFloor.Face(entMan, oni, true);
+            Assert.That(server.System<WGTripodSystem>().Plant((oni, entMan.GetComponent<WGTripodComponent>(oni))), Is.True);
+            Assert.That(Fires(2), Is.True, "can't fire ahead");
+            Assert.That(Fires(-2), Is.False, "fired behind its back");
+
+            start = transform.GetWorldRotation(oni);
+            entMan.GetComponent<MouseRotatorComponent>(oni).GoalRotation = start + Angle.FromDegrees(170);
+        });
+        await pair.RunSeconds(1f);
+
+        await server.WaitAssertion(() =>
+        {
+            var turned = Math.Abs(Angle.ShortestDistance(start, transform.GetWorldRotation(oni)).Degrees);
+            Assert.That(turned, Is.EqualTo(90).Within(10));
         });
 
         await pair.CleanReturnAsync();

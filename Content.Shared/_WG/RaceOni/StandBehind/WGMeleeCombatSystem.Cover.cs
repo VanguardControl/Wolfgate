@@ -25,7 +25,7 @@ public sealed partial class WGMeleeCombatSystem
         var cost = AlreadyPaid(guardian, attacker)
             ? 0f
             : GuardCost(attacker, weapon, guardian, defense, mode, damage, heavy, deflect: false);
-        if (HoldGuard(attacker, weapon, (guardian, combatant), defense, cost))
+        if (HoldGuard(attacker, weapon, (guardian.Owner, combatant), defense, cost))
             return true;
 
         Expose(target, null, Seconds(guardian, defense, WGMeleeStat.GuardBreakTime));

@@ -126,9 +126,11 @@ public sealed partial class WGTripodRulesSystem : EntitySystem
             args.Cancel();
     }
 
+    /// <summary>No swings and no shoves. Firing a gun asks the same question without naming a weapon.</summary>
     private void OnPlantedAttack(Entity<WGPlantedComponent> ent, ref AttackAttemptEvent args)
     {
-        args.Cancel();
+        if (args.Weapon != null)
+            args.Cancel();
     }
 
     private void OnPlantedPull(Entity<WGPlantedComponent> ent, ref StartPullAttemptEvent args)
