@@ -90,6 +90,7 @@ ships are at rest in the physics engine.
 ### Integration tests
 
 - [`Content.IntegrationTests/Tests/_WG/DockingTube/WGDockingTubeTest.cs`](../../../Content.IntegrationTests/Tests/_WG/DockingTube/WGDockingTubeTest.cs)
+- [`Content.IntegrationTests/Tests/_WG/DockingTube/WGDockingTubeTest.RoughUse.cs`](../../../Content.IntegrationTests/Tests/_WG/DockingTube/WGDockingTubeTest.RoughUse.cs)
 
 ### Prototypes
 

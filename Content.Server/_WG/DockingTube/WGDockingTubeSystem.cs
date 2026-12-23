@@ -465,9 +465,13 @@ public sealed partial class WGDockingTubeSystem : EntitySystem
             args.Cancel();
     }
 
+    /// <summary>Has it stepped after a delay, but never before its last step has run its time.</summary>
     private void Activate(Entity<WGDockingTubeComponent> ent, TimeSpan delay)
     {
-        ent.Comp.NextStep = _timing.CurTime + delay;
+        var next = _timing.CurTime + delay;
+        if (ent.Comp.NextStep < next)
+            ent.Comp.NextStep = next;
+
         EnsureComp<WGDockingTubeActiveComponent>(ent);
     }
 

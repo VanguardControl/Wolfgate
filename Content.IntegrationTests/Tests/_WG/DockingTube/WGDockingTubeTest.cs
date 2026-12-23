@@ -30,7 +30,7 @@ namespace Content.IntegrationTests.Tests._WG.DockingTube;
 /// </summary>
 [TestFixture]
 [TestOf(typeof(WGDockingTubeSystem))]
-public sealed class WGDockingTubeTest
+public sealed partial class WGDockingTubeTest
 {
     private const string Weak = "WGTestDockingTubeWeak";
     private const string Thing = "Crowbar";
