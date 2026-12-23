@@ -1,12 +1,12 @@
 using System.Diagnostics.CodeAnalysis;
 using System.Numerics;
 using Content.Shared._Crescent.ShipShields;
+using Content.Shared._WG.DockingTube;
 using Content.Shared._WG.Shuttles;
 using Content.Shared.Fluids.Components;
 using Content.Shared.Ghost;
 using Content.Shared.IdentityManagement;
 using Content.Shared.Item;
-using Content.Shared.Maps;
 using Content.Shared.Mobs.Components;
 using Content.Shared.Projectiles;
 using Robust.Shared.Map;
@@ -25,8 +25,6 @@ public sealed partial class WGDockingTubeSystem
     [Dependency] private SharedMapSystem _maps = default!;
     [Dependency] private SharedTransformSystem _transform = default!;
 
-    /// <summary>The passage's floor. Nothing else uses it, so a tile of it always belongs to a tube.</summary>
-    public static readonly ProtoId<ContentTileDefinition> Floor = "WGDockingTubeFloor";
 
     /// <summary>Room left between the passage and another hull, in tiles, so extending never pushes a ship.</summary>
     private const float HullClearance = 0.1f;
@@ -34,7 +32,7 @@ public sealed partial class WGDockingTubeSystem
     private readonly HashSet<EntityUid> _found = new();
     private List<Entity<MapGridComponent>> _near = new();
 
-    private int FloorType => _tileDefs[Floor.Id].TileId;
+    private int FloorType => _tileDefs[WGDockingTubeFloor.Id.Id].TileId;
 
     /// <summary>Where a housing stands and which way its passage goes, on its grid.</summary>
     private readonly record struct Mount(EntityUid Grid, MapGridComponent GridComp, Vector2i Base, Vector2i Outward, Angle Rotation)
@@ -117,6 +115,36 @@ public sealed partial class WGDockingTubeSystem
         }
 
         return inside;
+    }
+
+    /// <summary>Moves what drifted onto the last tile one tile in, so the port isn't fitted on top of it.</summary>
+    private void ClearEnd(Mount mount, int length)
+    {
+        if (length < 2)
+            return;
+
+        var inward = _maps.GridTileToLocal(mount.Grid, mount.GridComp, mount.Tile(length - 1));
+        foreach (var uid in Inside(mount, length, length))
+        {
+            if (!Transform(uid).Anchored && IsLoose(uid))
+                _transform.SetCoordinates(uid, inward);
+        }
+    }
+
+    /// <summary>Whether someone stands on the ship itself, not outside it or in its passage.</summary>
+    private bool IsAboard(EntityUid user, Entity<WGDockingTubeComponent> ent)
+    {
+        if (!TryGetMount(ent, out var mount) || Transform(user).GridUid != mount.Grid)
+            return false;
+
+        var tile = _maps.TileIndicesFor(mount.Grid, mount.GridComp, _transform.GetMoverCoordinates(user));
+        for (var i = 1; i <= ent.Comp.Sections.Count; i++)
+        {
+            if (mount.Tile(i) == tile)
+                return false;
+        }
+
+        return true;
     }
 
     /// <summary>Whether something unanchored counts as a person or a thing, rather than a ghost, a shot or an effect.</summary>

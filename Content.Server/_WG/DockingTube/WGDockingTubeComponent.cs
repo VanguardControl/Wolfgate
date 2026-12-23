@@ -57,15 +57,29 @@ public sealed partial class WGDockingTubeComponent : Component
 
     /// <summary>Time after docking before the load counts, while the two ships settle.</summary>
     [DataField]
-    public TimeSpan DockGrace = TimeSpan.FromSeconds(2);
+    public TimeSpan DockGrace = TimeSpan.FromSeconds(5);
 
     /// <summary>Pull between the docked ships that tears the passage, in newtons.</summary>
     [DataField]
     public float TearForce = 400f;
 
-    /// <summary>Turn of one docked ship against the other that tears the passage, in degrees.</summary>
+    /// <summary>
+    /// Turn of one docked ship against the other, from how they came to rest, that tears the passage of a small ship, in
+    /// degrees. A larger ship is given more: see <see cref="DockSpin"/>.
+    /// </summary>
     [DataField]
     public float TearAngle = 6f;
+
+    /// <summary>
+    /// Spin a ship may still have when it docks without tearing the passage, in degrees a second. The dock's spring is
+    /// weak against a large hull, so the same leftover spin swings one much further than a small shuttle.
+    /// </summary>
+    [DataField]
+    public float DockSpin = 3f;
+
+    /// <summary>Most turn any ship is allowed, in degrees.</summary>
+    [DataField]
+    public float MaxTearAngle = 45f;
 
     /// <summary>Time to weld a torn passage back in.</summary>
     [DataField]
@@ -127,6 +141,10 @@ public sealed partial class WGDockingTubeComponent : Component
     /// <summary>Hull tiles that stood beside the passage when it was finished. More of them means someone built onto it.</summary>
     [ViewVariables]
     public int HullBeside;
+
+    /// <summary>Whether the dock has been set to rest as the two ships came to lie, after <see cref="DockGrace"/>.</summary>
+    [ViewVariables]
+    public bool Settled;
 
     /// <summary>Whether the last look found it overloaded. A second one in a row tears it.</summary>
     [ViewVariables]

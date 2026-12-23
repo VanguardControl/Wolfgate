@@ -6,9 +6,10 @@ other. The passage holds air from the ship, and is torn off by a hit, a pull or 
 
 It is sold as a flatpack for 12,000 at the flatpack vendors, and its board prints at the circuit imprinter after
 Shuttlecraft. It is bolted into the hull facing space, where an airlock would go, and turned with a wrench and the rotate
-verb. Crew aboard work it from its right-click menu; its On, Off and Toggle ports take a button or a signaller.
+verb. Crew aboard work it from its right-click menu; its On, Off and Toggle ports take a button or a signaller, which only
+someone aboard (not in the passage) or a manager of the ship can link.
 
-Entry points: `WGDockingTubeSystem` (`TryExtend`, `TryRetract`, `IsOut`, `TearAll`, `StowAll`, `TearForJump`), with
+Entry points: `WGDockingTubeSystem` (`TryExtend`, `TryRetract`, `IsOut`, `TearAll`, `TearForJump`), with
 `.Passage.cs` for the tiles, `.Air.cs` for the air and `.Tearing.cs` for what ends a passage early. `WGDockingHatchSystem`
 (Shared) keeps the hatch shut while the passage isn't out.
 
@@ -26,8 +27,10 @@ to take it apart, and none is ever saved.
   two are level. Taking the passage in moves its air into the housing (`Reserve`), which is used first the next time and
   let out if the housing goes. Only a tear loses air.
 - **In:** refused while docked, while a person or thing is inside (named), or when someone has laid floor onto the
-  passage. It looks again once the hatch has shut, before it lets go of the air.
-- **Docks:** dock locks, Judges' clamps and raiders' clamps act on the port as on any other. The port opens only when
+  passage. It looks again once the hatch has shut, before it lets go of the air. If something drifts into the open end
+  after the port is off, the passage goes back out and gets its port again.
+- **Panel:** the maintenance panel stays shut while the passage is out, and the passage doesn't go out while the panel is
+  open, so the housing can't be taken apart behind someone.- **Docks:** dock locks, Judges' clamps and raiders' clamps act on the port as on any other. The port opens only when
   docked. Autopilots, NPC pilots and jumps never pick it (`DockingSystem.DockingTube.cs`).
 
 ## What tears it
@@ -36,19 +39,25 @@ to take it apart, and none is ever saved.
 |---|---|
 | Damage | 40 to a section, 60 to the port, as an inflatable wall takes it; or any of its floor gone |
 | Pull between docked ships | 400 N, in two looks half a second apart |
-| Turn between docked ships | 6 degrees, the same way |
+| Turn between docked ships | 6 degrees for a small shuttle, up to 45 for a capital ship, the same way |
 | Jump | always, as the ships leave; warned when the drive spools |
+| The housing going | always, whatever took it |
 
-A small shuttle at full thrust makes about 1,000 N (Tether module). The first 2 s after docking don't count. The first look
-that finds it overloaded warns everyone inside. A torn passage is welded back in for 10 s and 15 fuel.
+A small shuttle at full thrust makes about 1,000 N (Tether module). The first 5 s after docking don't count, and the way the
+hulls lie then is taken as the dock's rest, since ships dock up to 15 degrees askew and are pressed flush. The first look
+that finds it overloaded warns everyone inside.
+
+The turn limit follows ship size because the dock's spring is set by the ships' mass and not their inertia. At a leftover
+spin of 3 degrees a second (`dockSpin`), a 7 by 10 tile shuttle at a station swings about 6 degrees, a 25 by 35 tile ship
+about 20 and a 60 by 120 tile one about 47 (`TurnLimit`, capped by `maxTearAngle`). A torn passage is welded back in for 10 s and 15 fuel.
 
 Nothing runs while it is in, or out and not docked. Docked, it is looked at twice a second, and not at all while both
 ships are at rest in the physics engine.
 
 ## Saves, drydocks and splits
 
-- Before a ship is saved or copied (`BeforeSerializationEvent`), and before an admin takes its repair snapshot, the
-  passage is taken in at once and what was in it is moved behind the hatch.
+- Before a ship is saved or copied (`BeforeSerializationEvent`), the passage is taken in at once and what was in it is
+  moved behind the hatch. A repair snapshot leaves the passage's floor out.
 - A drydock tears it off before it breaks up the hull, so it pays nothing, and won't record a fit while it is out.
 - A planet hop is refused while it is out.
 - When a hull splits, a passage whole on one piece stays with that piece. Otherwise it tears, and loose passage floor is
@@ -72,8 +81,10 @@ ships are at rest in the physics engine.
 
 ### Shared
 
+- [`Content.Shared/_WG/DockingTube/SharedShipRepairSystem.DockingTube.cs`](../../../Content.Shared/_WG/DockingTube/SharedShipRepairSystem.DockingTube.cs)
 - [`Content.Shared/_WG/DockingTube/WGDockingHatchComponent.cs`](../../../Content.Shared/_WG/DockingTube/WGDockingHatchComponent.cs)
 - [`Content.Shared/_WG/DockingTube/WGDockingHatchSystem.cs`](../../../Content.Shared/_WG/DockingTube/WGDockingHatchSystem.cs)
+- [`Content.Shared/_WG/DockingTube/WGDockingTubeFloor.cs`](../../../Content.Shared/_WG/DockingTube/WGDockingTubeFloor.cs)
 - [`Content.Shared/_WG/DockingTube/WGDockingTubeRepairDoAfterEvent.cs`](../../../Content.Shared/_WG/DockingTube/WGDockingTubeRepairDoAfterEvent.cs)
 
 ### Integration tests
@@ -94,6 +105,7 @@ ships are at rest in the physics engine.
 
 - [`Content.Server/Shuttles/Systems/DockingSystem.Shuttle.cs`](../../Shuttles/Systems/DockingSystem.Shuttle.cs): autopilots, NPC pilots and jumps leave docking tubes alone; a pilot docks with one by hand
 - [`Content.Server/Shuttles/Systems/ShuttleSystem.FasterThanLight.cs`](../../Shuttles/Systems/ShuttleSystem.FasterThanLight.cs): a jump rips docking tubes off before the ships move, so whoever is in one stays here
+- [`Content.Shared/_Mono/ShipRepair/SharedShipRepairSystem.cs`](../../../Content.Shared/_Mono/ShipRepair/SharedShipRepairSystem.cs): an extended docking tube is no part of the hull to rebuild
 - [`Resources/Prototypes/_Mono/Catalogs/VendingMachines/Inventories/flatpackvendpremium.yml`](../../../Resources/Prototypes/_Mono/Catalogs/VendingMachines/Inventories/flatpackvendpremium.yml): the docking umbilical is an off-the-shelf fitting
 - [`Resources/Prototypes/_NF/Catalog/VendingMachines/Inventories/flatpackvend.yml`](../../../Resources/Prototypes/_NF/Catalog/VendingMachines/Inventories/flatpackvend.yml): the docking umbilical is an off-the-shelf fitting
 - [`Resources/Prototypes/Recipes/Lathes/Packs/science.yml`](../../../Resources/Prototypes/Recipes/Lathes/Packs/science.yml): the docking umbilical can be built by hand

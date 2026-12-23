@@ -5,6 +5,7 @@ using Content.Server.Shuttles.Components;
 using Content.Server.Shuttles.Events;
 using Content.Server.Shuttles.Systems;
 using Content.Shared._WG.DockingTube;
+using Content.Shared._WG.ShipAccess;
 using Content.Shared.Construction.Components;
 using Content.Shared.Database;
 using Content.Shared.DeviceLinking.Events;
@@ -19,6 +20,7 @@ using Content.Shared.Shuttles.Components;
 using Content.Shared.Tiles;
 using Content.Shared.Tools.Systems;
 using Content.Shared.Verbs;
+using Content.Shared.Wires;
 using Robust.Shared.Audio.Systems;
 using Robust.Shared.Map.Components;
 using Robust.Shared.Timing;
@@ -39,6 +41,7 @@ public sealed partial class WGDockingTubeSystem : EntitySystem
     [Dependency] private SharedPopupSystem _popup = default!;
     [Dependency] private SharedToolSystem _tools = default!;
     [Dependency] private WGDockingHatchSystem _hatches = default!;
+    [Dependency] private WGShipAccessSystem _access = default!;
 
     private const string WeldingQuality = "Welding";
 
@@ -56,6 +59,8 @@ public sealed partial class WGDockingTubeSystem : EntitySystem
         SubscribeLocalEvent<WGDockingTubeComponent, InteractUsingEvent>(OnInteractUsing);
         SubscribeLocalEvent<WGDockingTubeComponent, WGDockingTubeRepairDoAfterEvent>(OnRepaired);
         SubscribeLocalEvent<WGDockingTubeComponent, UnanchorAttemptEvent>(OnUnanchorAttempt);
+        SubscribeLocalEvent<WGDockingTubeComponent, AttemptChangePanelEvent>(OnPanelAttempt);
+        SubscribeLocalEvent<WGDockingTubeComponent, LinkAttemptEvent>(OnLinkAttempt);
         SubscribeLocalEvent<WGDockingTubeComponent, RejuvenateEvent>(OnRejuvenate);
         SubscribeLocalEvent<WGDockingTubePartComponent, DockEvent>(OnDocked);
         SubscribeLocalEvent<WGDockingTubePartComponent, UndockEvent>(OnUndocked);
@@ -153,6 +158,10 @@ public sealed partial class WGDockingTubeSystem : EntitySystem
         if (!this.IsPowered(ent, EntityManager))
             return Loc.GetString("wg-docking-tube-refuse-power");
 
+        // An open panel is the first step of taking the housing apart.
+        if (TryComp<WiresPanelComponent>(ent, out var panel) && panel.Open)
+            return Loc.GetString("wg-docking-tube-refuse-panel");
+
         if (!TryGetMount(ent, out var mount))
             return Loc.GetString("wg-docking-tube-refuse-unbolted");
 
@@ -249,6 +258,7 @@ public sealed partial class WGDockingTubeSystem : EntitySystem
             }
 
             Say(ent, Loc.GetString("wg-docking-tube-stopped-short", ("what", blocker), ("tiles", comp.Sections.Count)));
+            ClearEnd(mount, comp.Sections.Count);
             Close(ent, mount);
             return;
         }
@@ -283,9 +293,17 @@ public sealed partial class WGDockingTubeSystem : EntitySystem
     private void RetractStep(Entity<WGDockingTubeComponent> ent, Mount mount)
     {
         var comp = ent.Comp;
-        TryShut(ent);
         if (!IsShut(ent))
+        {
+            if (TryComp<DoorComponent>(ent, out var hatch) && hatch.State == DoorState.Closing)
+                return;
+
+            // Someone stepped into the hatch as it shut.
+            comp.State = WGDockingTubeState.Out;
+            _hatches.SetLocked(ent, false);
+            Refuse(ent, null, Loc.GetString("wg-docking-tube-refuse-hatch"));
             return;
+        }
 
         if (comp.FittedPort is { } port)
         {
@@ -303,11 +321,12 @@ public sealed partial class WGDockingTubeSystem : EntitySystem
             Del(port);
         }
 
-        // The open end can still catch what drifts by.
+        // The open end can still catch what drifts by. It goes back out then, so the port closes it again.
         var last = comp.Sections.Count;
         if (last > 0 && FirstInside(mount, last, last) is { } what)
         {
-            Refuse(ent, null, Loc.GetString("wg-docking-tube-refuse-inside", ("what", what)));
+            comp.State = WGDockingTubeState.Extending;
+            Refuse(ent, null, Loc.GetString("wg-docking-tube-retract-stopped", ("what", what)));
             return;
         }
 
@@ -331,6 +350,7 @@ public sealed partial class WGDockingTubeSystem : EntitySystem
             return;
 
         comp.Strained = false;
+        comp.Settled = false;
         comp.WatchFrom = _timing.CurTime + comp.DockGrace;
         if (comp.State == WGDockingTubeState.Out)
             Activate((tube, comp), comp.WatchTime);
@@ -422,6 +442,27 @@ public sealed partial class WGDockingTubeSystem : EntitySystem
 
         args.Cancel();
         _popup.PopupEntity(Loc.GetString("wg-docking-tube-refuse-unanchor"), ent, args.User);
+    }
+
+    /// <summary>The panel stays shut while the passage is out, so nobody takes the housing apart behind it.</summary>
+    private void OnPanelAttempt(Entity<WGDockingTubeComponent> ent, ref AttemptChangePanelEvent args)
+    {
+        if (args.Cancelled || args.Open || ent.Comp.State == WGDockingTubeState.Stowed)
+            return;
+
+        args.Cancelled = true;
+        if (args.User is { } user)
+            _popup.PopupEntity(Loc.GetString("wg-docking-tube-refuse-panel-out"), ent, user);
+    }
+
+    /// <summary>
+    /// Only someone aboard, or who manages the ship, links a button or signaller to it: its outer side is in reach from
+    /// space and from a ship docked to it.
+    /// </summary>
+    private void OnLinkAttempt(Entity<WGDockingTubeComponent> ent, ref LinkAttemptEvent args)
+    {
+        if (args.User is { } user && !IsAboard(user, ent) && !(Transform(ent).GridUid is { } grid && _access.CanManage(user, grid)))
+            args.Cancel();
     }
 
     private void Activate(Entity<WGDockingTubeComponent> ent, TimeSpan delay)

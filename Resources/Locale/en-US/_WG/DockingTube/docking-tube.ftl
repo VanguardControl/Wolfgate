@@ -32,6 +32,9 @@ wg-docking-tube-refuse-docked = The passage is docked. Undock it first.
 wg-docking-tube-refuse-inside = The passage can't retract: {$what} is inside.
 wg-docking-tube-refuse-built-on = The passage can't retract: someone built onto it.
 wg-docking-tube-refuse-unanchor = Retract the passage first.
+wg-docking-tube-refuse-panel = Close the maintenance panel first.
+wg-docking-tube-refuse-panel-out = The panel stays shut while the passage is out.
+wg-docking-tube-retract-stopped = The passage stops retracting and goes back out: {$what} is inside.
 wg-docking-tube-refuse-hop = Retract the docking umbilical first.
 wg-docking-tube-hatch-locked = The hatch stays shut until the passage is out.
 

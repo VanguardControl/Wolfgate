@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Numerics;
 using Content.IntegrationTests.Pair;
+using Content.Server._Mono.ShipRepair;
 using Content.Server._NF.Shipyard.Systems;
 using Content.Server._WG.DockingTube;
 using Content.Server.Atmos.Components;
@@ -11,8 +12,10 @@ using Content.Server.Cargo.Systems;
 using Content.Server.Power.Components;
 using Content.Server.Shuttles.Components;
 using Content.Server.Shuttles.Systems;
+using Content.Shared._Mono.ShipRepair.Components;
 using Content.Shared._WG.DockingTube;
 using Content.Shared.Atmos;
+using Content.Shared.Wires;
 using Robust.Shared.GameObjects;
 using Robust.Shared.Map;
 using Robust.Shared.Map.Components;
@@ -194,8 +197,130 @@ public sealed class WGDockingTubeTest
         await pair.CleanReturnAsync();
     }
 
+    /// <summary>However the housing goes, the passage goes with it, and what was inside is in space.</summary>
     [Test]
-    public async Task HoldsADockUntilAJump()
+    public async Task LosingTheHousingClearsThePassage()
+    {
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings { Dirty = true });
+        var server = pair.Server;
+        var entMan = server.EntMan;
+        var (grid, tube) = await BuildShip(pair);
+        var before = 0;
+        EntityUid thing = default;
+        await server.WaitPost(() =>
+        {
+            before = Tiles(server, grid).Count;
+            server.System<WGDockingTubeSystem>().TryExtend(tube);
+        });
+        await pair.RunSeconds(20);
+        await server.WaitPost(() =>
+        {
+            thing = entMan.SpawnAttachedTo(Thing, At(grid, new Vector2i(3, -3)));
+            entMan.DeleteEntity(tube);
+        });
+        await pair.RunSeconds(1);
+
+        await server.WaitAssertion(() =>
+        {
+            Assert.That(Tiles(server, grid), Has.Count.EqualTo(before));
+            Assert.That(entMan.EntityQuery<WGDockingTubePartComponent>(true), Is.Empty);
+            Assert.That(entMan.EntityExists(thing), Is.True);
+            Assert.That(entMan.GetComponent<TransformComponent>(thing).GridUid, Is.Null);
+        });
+
+        await pair.CleanReturnAsync();
+    }
+
+    /// <summary>The housing can't be opened up while its passage is out, nor extend while it is open.</summary>
+    [Test]
+    public async Task PanelAndPassageAreNeverOpenTogether()
+    {
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings { Dirty = true });
+        var server = pair.Server;
+        var entMan = server.EntMan;
+        var tubes = server.System<WGDockingTubeSystem>();
+        var wires = server.System<SharedWiresSystem>();
+        var (_, tube) = await BuildShip(pair);
+
+        await server.WaitAssertion(() =>
+        {
+            var panel = entMan.GetComponent<WiresPanelComponent>(tube);
+            Assert.That(wires.TogglePanel(tube, panel, true), Is.True);
+            Assert.That(tubes.TryExtend(tube), Is.False, "It extended with its panel open.");
+            Assert.That(wires.TogglePanel(tube, panel, false), Is.True);
+            Assert.That(tubes.TryExtend(tube), Is.True);
+            Assert.That(wires.TogglePanel(tube, panel, true), Is.False, "The panel opened with the passage on its way out.");
+        });
+
+        await pair.CleanReturnAsync();
+    }
+
+    /// <summary>Something that drifts into the open end sends a retracting passage back out, and it can be retracted later.</summary>
+    [Test]
+    public async Task InterruptedRetractGoesBackOut()
+    {
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings { Dirty = true });
+        var server = pair.Server;
+        var entMan = server.EntMan;
+        var tubes = server.System<WGDockingTubeSystem>();
+        var (grid, tube) = await BuildShip(pair);
+        await server.WaitPost(() => tubes.TryExtend(tube));
+        await pair.RunSeconds(20);
+        await server.WaitPost(() => tubes.TryRetract(tube));
+        for (var i = 0; i < 20 && tube.Comp.FittedPort != null; i++)
+        {
+            await pair.RunTicksSync(5);
+        }
+
+        EntityUid thing = default;
+        await server.WaitAssertion(() =>
+        {
+            Assert.That(tube.Comp.FittedPort, Is.Null, "Precondition: the port is off.");
+            Assert.That(tube.Comp.Sections, Is.Not.Empty, "Precondition: part of it is still out.");
+            thing = entMan.SpawnAttachedTo(Thing, At(grid, new Vector2i(3, -tube.Comp.Sections.Count)));
+        });
+        await pair.RunSeconds(20);
+
+        await server.WaitAssertion(() =>
+        {
+            Assert.That(tube.Comp.State, Is.EqualTo(WGDockingTubeState.Out), "It hangs half retracted.");
+            Assert.That(tube.Comp.FittedPort, Is.Not.Null);
+            Assert.That(entMan.EntityExists(thing), Is.True);
+            entMan.DeleteEntity(thing);
+            Assert.That(tubes.TryRetract(tube), Is.True);
+        });
+
+        await pair.CleanReturnAsync();
+    }
+
+    /// <summary>A repair snapshot taken while the passage is out holds none of its floor.</summary>
+    [Test]
+    public async Task RepairSnapshotLeavesThePassageOut()
+    {
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings { Dirty = true });
+        var server = pair.Server;
+        var entMan = server.EntMan;
+        var (grid, tube) = await BuildShip(pair);
+        await server.WaitPost(() => server.System<WGDockingTubeSystem>().TryExtend(tube));
+        await pair.RunSeconds(20);
+
+        await server.WaitAssertion(() =>
+        {
+            Assert.That(tube.Comp.Sections, Is.Not.Empty);
+            server.System<ShipRepairSystem>().GenerateRepairData(grid);
+            var floor = server.ResolveDependency<ITileDefinitionManager>()[WGDockingTubeFloor.Id.Id].TileId;
+            var tiles = entMan.GetComponent<ShipRepairDataComponent>(grid).Chunks.Values.SelectMany(chunk => chunk.Tiles).ToList();
+            Assert.That(tiles, Is.Not.Empty);
+            Assert.That(tiles, Has.None.EqualTo((int) floor));
+        });
+
+        await pair.CleanReturnAsync();
+    }
+
+    /// <summary>A ship docked askew is pressed flush, and that alone must not count as a load.</summary>
+    [TestCase(0f)]
+    [TestCase(8f)]
+    public async Task HoldsADockUntilAJump(float skew)
     {
         await using var pair = await PoolManager.GetServerClient(new PoolSettings { Dirty = true });
         var server = pair.Server;
@@ -209,7 +334,7 @@ public sealed class WGDockingTubeTest
         (EntityUid Grid, EntityUid Dock) other = default;
         await server.WaitAssertion(() =>
         {
-            other = Deck(server, grid, new Vector2(3f, -5.1f));
+            other = Deck(server, grid, new Vector2(3f, -5.1f), skew);
             var port = tube.Comp.FittedPort!.Value;
             var ours = new Entity<DockingComponent>(port, entMan.GetComponent<DockingComponent>(port));
             var theirs = new Entity<DockingComponent>(other.Dock, entMan.GetComponent<DockingComponent>(other.Dock));
@@ -218,7 +343,7 @@ public sealed class WGDockingTubeTest
             docking.Dock(ours, theirs);
             Assert.That(tubes.TryRetract(tube), Is.False, "It retracted while docked.");
         });
-        await pair.RunSeconds(5);
+        await pair.RunSeconds(10);
 
         await server.WaitAssertion(() =>
         {
@@ -358,7 +483,7 @@ public sealed class WGDockingTubeTest
 
     /// <summary>A bare deck with a docking airlock facing north on its first tile, at a spot in another grid's frame.</summary>
     private static (EntityUid Grid, EntityUid Dock) Deck(Robust.UnitTesting.RobustIntegrationTest.ServerIntegrationInstance server,
-        EntityUid beside, Vector2 at)
+        EntityUid beside, Vector2 at, float skew = 0f)
     {
         var entMan = server.EntMan;
         var maps = server.System<SharedMapSystem>();
@@ -369,7 +494,10 @@ public sealed class WGDockingTubeTest
             maps.SetTile(deck.Owner, deck.Comp, new Vector2i(x, 0), new Tile(1));
         }
 
-        xforms.SetWorldPosition(deck.Owner, xforms.GetWorldPosition(beside) + at);
+        // Turned about the airlock, so the ports still line up.
+        var turn = Angle.FromDegrees(skew);
+        var middle = new Vector2(0.5f, 0.5f);
+        xforms.SetWorldPositionRotation(deck.Owner, xforms.GetWorldPosition(beside) + at + middle - turn.RotateVec(middle), turn);
         var dock = entMan.SpawnAttachedTo("AirlockShuttle", At(deck.Owner, Vector2i.Zero));
         xforms.SetLocalRotation(dock, new Vector2(0f, 1f).ToWorldAngle());
         return (deck.Owner, dock);

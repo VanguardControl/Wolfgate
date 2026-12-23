@@ -2,7 +2,6 @@ using Content.Server._Crescent.Hardpoint;
 using Content.Server._Mono.FireControl;
 using Content.Server._Mono.ShipRepair;
 using Content.Server._WG.Administration.Systems;
-using Content.Server._WG.DockingTube;
 using Content.Server._WG.Drydock;
 using Content.Server._WG.NpcCrew.Systems;
 using Content.Server.Atmos.EntitySystems;
@@ -36,7 +35,6 @@ public sealed partial class WGShipAdminSystem
     [Dependency] private ShipRepairSystem _shipRepair = default!;
     [Dependency] private ShuttleConsoleSystem _shuttleConsoles = default!;
     [Dependency] private WGCrewWorkSystem _crewWork = default!;
-    [Dependency] private WGDockingTubeSystem _dockingTubes = default!;
     [Dependency] private WGDrydockSystem _drydock = default!;
 
     /// <summary>How many hull tiles, parts and heals one fix applies in a tick, so a wrecked capital ship doesn't stall the server.</summary>
@@ -172,7 +170,6 @@ public sealed partial class WGShipAdminSystem
             return false;
         }
 
-        _dockingTubes.StowAll(grid);
         _shipRepair.GenerateRepairData(grid);
         Audit(admin, LogImpact.Medium, grid, "re-took its repair snapshot");
         result = Loc.GetString("wg-ship-admin-result-snapshot", ("ship", Name(grid)));

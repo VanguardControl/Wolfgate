@@ -50,18 +50,6 @@ public sealed partial class WGDockingTubeSystem
     }
 
     /// <summary>
-    /// Takes in every passage of a grid at once, with what is in them moved into the ship, for something about to record
-    /// the hull.
-    /// </summary>
-    public void StowAll(EntityUid grid)
-    {
-        foreach (var tube in OutOn(uid => uid == grid))
-        {
-            Stow(tube);
-        }
-    }
-
-    /// <summary>
     /// Tears off every passage of the ships about to jump together, and any other ship's passage docked to one of them,
     /// while they are still where they were.
     /// </summary>
@@ -177,18 +165,29 @@ public sealed partial class WGDockingTubeSystem
         _sweep.UnionWith(args.NewGrids);
     }
 
-    /// <summary>The passage goes with its housing. What is left of it is cleared up on the next update.</summary>
+    /// <summary>However a housing goes, its passage is torn off with it. The floor is taken up on the next update.</summary>
     private void OnHousingGone(Entity<WGDockingTubeComponent> ent, ref EntityTerminatingEvent args)
     {
-        _out.Remove(ent);
         if (Transform(ent).GridUid is { } grid)
         {
             if (TerminatingOrDeleted(grid))
+            {
+                _out.Remove(ent);
                 return;
+            }
 
             ReleaseReserve(ent);
             _sweep.Add(grid);
         }
+
+        // Paused, it is on a sold or doomed hull that is being deleted piece by piece.
+        if (_out.Contains(ent) && !Paused(ent))
+        {
+            AnnounceTear(ent, "wg-docking-tube-torn-hit");
+            UndockPort(ent.Comp);
+        }
+
+        _out.Remove(ent);
 
         foreach (var part in Parts(ent.Comp))
         {
@@ -214,7 +213,13 @@ public sealed partial class WGDockingTubeSystem
             _checkAll = false;
             foreach (var uid in _out.ToArray())
             {
-                if (TryComp<WGDockingTubeComponent>(uid, out var comp) && !IsWhole((uid, comp)))
+                if (!TryComp<WGDockingTubeComponent>(uid, out var comp) || IsWhole((uid, comp)))
+                    continue;
+
+                // On a hull being deleted piece by piece, what is in the passage goes with the hull.
+                if (Paused(uid))
+                    _checkAll = true;
+                else
                     Tear((uid, comp), "wg-docking-tube-torn-hit");
             }
         }
@@ -226,7 +231,10 @@ public sealed partial class WGDockingTubeSystem
         _sweep.Clear();
         foreach (var grid in grids)
         {
-            SweepFloor(grid);
+            if (!TerminatingOrDeleted(grid) && Paused(grid))
+                _sweep.Add(grid);
+            else
+                SweepFloor(grid);
         }
     }
 
@@ -273,7 +281,17 @@ public sealed partial class WGDockingTubeSystem
             return;
         }
 
-        if (_timing.CurTime < comp.WatchFrom || !IsOverloaded(comp, docking))
+        if (_timing.CurTime < comp.WatchFrom)
+            return;
+
+        if (!comp.Settled)
+        {
+            Settle(docking);
+            comp.Settled = true;
+            return;
+        }
+
+        if (!IsOverloaded(comp, docking))
         {
             comp.Strained = false;
             return;
@@ -300,8 +318,50 @@ public sealed partial class WGDockingTubeSystem
         if (joint.GetReactionForce(StepRate()).Length() > comp.TearForce)
             return true;
 
-        var turned = new Angle(_transform.GetWorldRotation(joint.BodyBUid).Theta - _transform.GetWorldRotation(joint.BodyAUid).Theta - joint.ReferenceAngle);
-        return Math.Abs(Angle.ShortestDistance(turned, Angle.Zero).Degrees) > comp.TearAngle;
+        var turned = new Angle(Turn(joint) - joint.ReferenceAngle);
+        return Math.Abs(Angle.ShortestDistance(turned, Angle.Zero).Degrees) > TurnLimit(comp, joint, bodyA, bodyB);
+    }
+
+    private double Turn(WeldJoint joint)
+    {
+        return _transform.GetWorldRotation(joint.BodyBUid).Theta - _transform.GetWorldRotation(joint.BodyAUid).Theta;
+    }
+
+    /// <summary>
+    /// Takes how the two hulls lie now as the dock's rest. Ships dock up to 15 degrees askew and are then pressed flush,
+    /// which would leave the dock's spring loaded for as long as they stay.
+    /// </summary>
+    private void Settle(DockingComponent docking)
+    {
+        if (docking.DockJoint is WeldJoint joint)
+            joint.ReferenceAngle = (float) Turn(joint);
+    }
+
+    /// <summary>
+    /// How far one ship may turn against the other, in degrees. The dock's spring is set by the ships' mass alone, so its
+    /// swing after a leftover spin grows with their inertia about the port: about 6 degrees for a small shuttle and 45
+    /// for a capital ship, at <see cref="WGDockingTubeComponent.DockSpin"/>.
+    /// </summary>
+    private static float TurnLimit(WGDockingTubeComponent comp, WeldJoint joint, PhysicsComponent bodyA, PhysicsComponent bodyB)
+    {
+        var inverseMass = bodyA.InvMass + bodyB.InvMass;
+        if (inverseMass <= 0f || joint.Stiffness <= 0f)
+            return comp.TearAngle;
+
+        var give = Give(bodyA, joint.LocalAnchorA) + Give(bodyB, joint.LocalAnchorB);
+        if (give <= 0f)
+            return comp.TearAngle;
+
+        var swing = comp.DockSpin / MathF.Sqrt(give * joint.Stiffness);
+        return MathF.Max(comp.TearAngle, MathF.Min(swing, comp.MaxTearAngle));
+
+        // Inverse inertia about the port, with the mass that swings on it. None for a hull that can't move.
+        float Give(PhysicsComponent body, System.Numerics.Vector2 anchor)
+        {
+            return body.InvMass <= 0f || body.InvI <= 0f
+                ? 0f
+                : 1f / (1f / body.InvI + (anchor - body.LocalCenter).LengthSquared() / inverseMass);
+        }
     }
 
     /// <summary>Physics steps a second, which turns a joint's last impulse into a force.</summary>
@@ -345,15 +405,27 @@ public sealed partial class WGDockingTubeSystem
         if (!_out.Contains(ent))
             return;
 
-        var text = Loc.GetString(message);
-        TellInside(ent, text);
-        _popup.PopupEntity(text, ent, PopupType.LargeCaution);
-        _audio.PlayPvs(ent.Comp.TearSound, ent);
-        _adminLog.Add(LogType.Action, LogImpact.Medium, $"{ToPrettyString(ent):tube} was torn off ({message})");
-
+        AnnounceTear(ent, message);
         ent.Comp.Torn = true;
         Dismantle(ent);
         Activate(ent, ent.Comp.WatchTime);
+    }
+
+    /// <summary>Tells everyone in and near a passage that it has torn, and logs it. Said at a spot, as the housing may be gone too.</summary>
+    private void AnnounceTear(Entity<WGDockingTubeComponent> ent, string message)
+    {
+        var text = Loc.GetString(message);
+        var coords = Transform(ent).Coordinates;
+        TellInside(ent, text);
+        _popup.PopupCoordinates(text, coords, PopupType.LargeCaution);
+        _audio.PlayPvs(ent.Comp.TearSound, coords);
+        _adminLog.Add(LogType.Action, LogImpact.Medium, $"{ToPrettyString(ent):tube} was torn off ({message})");
+    }
+
+    private void UndockPort(WGDockingTubeComponent comp)
+    {
+        if (comp.FittedPort is { } port && TryComp<DockingComponent>(port, out var docking))
+            _docking.Undock((port, docking));
     }
 
     /// <summary>Takes the passage in at once, with its air kept and what was in it moved into the ship.</summary>
@@ -398,8 +470,7 @@ public sealed partial class WGDockingTubeSystem
     private void Dismantle(Entity<WGDockingTubeComponent> ent)
     {
         var comp = ent.Comp;
-        if (comp.FittedPort is { } port && TryComp<DockingComponent>(port, out var docking))
-            _docking.Undock((port, docking));
+        UndockPort(comp);
 
         var grids = new HashSet<EntityUid>();
         if (Transform(ent).GridUid is { } own)
