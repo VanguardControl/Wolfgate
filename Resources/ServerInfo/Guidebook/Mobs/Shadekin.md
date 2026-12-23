@@ -31,14 +31,16 @@
 
   In the [color=#1e90ff]Dark[/color] every Shadekin slowly heals: 0.18 a second each of cuts, bruises, punctures, burns, cold and shock. Open wounds close too.
 
-  - It has to be really dark. One lamp within about 5 tiles stops it, and so does a flashlight.
+  - It has to be really dark. A light tube, as in most ceilings, stops it from about 5 tiles away. Small bulbs reach less far. A flashlight stops it too.
+  - A locker, a crate, a cryo pod or any other closed container isn't the Dark. You can see in there, but you don't heal.
+  - The dead don't heal.
   - Open daylight counts as [color=yellow]Annoying[/color] at least.
   - The [bold]Extreme Dark Healing[/bold] trait doubles it and adds acid burns, poison and radiation. It costs 3 points.
   - The Light Sensitivity traits are for other races.
 
   ## Snuff a Lamp
 
-  Each minute in the Dark gives you a charge, up to three. Annoying light or brighter takes one every 30 seconds. Spend one on the [bold]Snuff a Lamp[/bold] action to drink the light of a wall lamp.
+  Each minute in the Dark gives you a charge, up to three. A closed container gives none. Annoying light or brighter takes one every 30 seconds. Spend one on the [bold]Snuff a Lamp[/bold] action to drink the light of a wall lamp.
 
   - Keep an empty hand on the lamp for 2 seconds. It crackles and flickers, and everyone near sees you do it.
   - It stays out for 45 seconds, and you can only have one lamp out at a time. Anyone can touch it to light it again.

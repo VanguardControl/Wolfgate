@@ -42,6 +42,7 @@ public abstract partial class SharedNightVisionSystem : EntitySystem
             return;
         }
 
+        ent.Comp.Enabled = false; // WOLFGATE(RaceShadekin): the refresh still finds the component, and would keep its overlay
         RefreshOverlay(ent);
         _actions.RemoveAction(ent.Owner, ent.Comp.ActionEntity);
     }

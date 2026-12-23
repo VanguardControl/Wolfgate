@@ -5,6 +5,7 @@ using System.Threading.Tasks;
 using Content.Client._WG.Traits.UI;
 using Content.Client.Lobby;
 using Content.Client.Lobby.UI;
+using Content.Client.UserInterface.Controls;
 using Content.Server.Preferences.Managers;
 using Content.Shared._WG.Traits;
 using Content.Shared.Preferences;
@@ -126,6 +127,16 @@ public sealed class ShadekinClosedTraitsTest
             Show(LobbyGui.LobbyGuiState.Default);
             Show(LobbyGui.LobbyGuiState.CharacterSetup);
             Assert.That(Notices(), Has.Length.EqualTo(1), "The player wasn't told again about an unsaved character.");
+            Notices()[0].Close();
+
+            // Another notice of the kind is up: this one waits for it instead of covering it.
+            Show(LobbyGui.LobbyGuiState.Default);
+            var other = new FancyWindow { Name = WGClosedTraitWindow.NoticeName };
+            other.OpenCentered();
+            Show(LobbyGui.LobbyGuiState.CharacterSetup);
+            Assert.That(Notices(), Is.Empty, "Two notices at a time.");
+            other.Close();
+            Assert.That(Notices(), Has.Length.EqualTo(1), "The second notice never came.");
             Notices()[0].Close();
         });
         await server.WaitAssertion(() => Assert.That(Stored(), Is.EquivalentTo(Saved), "Opening the creator changed the saved character."));

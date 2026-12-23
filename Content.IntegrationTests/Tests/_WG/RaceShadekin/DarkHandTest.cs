@@ -2,6 +2,7 @@
 using System.Linq;
 using System.Numerics;
 using System.Threading.Tasks;
+using Content.Client.Overlays;
 using Content.IntegrationTests.Tests._WG.Wolfmed;
 using Content.Server._WG.PlayerAsk;
 using Content.Server._WG.RaceShadekin.DarkHand;
@@ -14,6 +15,7 @@ using Content.Shared.Movement.Pulling.Components;
 using Content.Shared.Movement.Pulling.Systems;
 using Content.Shared.Overlays;
 using NUnit.Framework;
+using Robust.Client.Graphics;
 using Robust.Shared.GameObjects;
 using Robust.UnitTesting.Pool;
 
@@ -35,6 +37,9 @@ public sealed class DarkHandTest : WolfmedGameTest
     radius: 6
     energy: 20
 ";
+
+    /// <summary>The player is put in the guest's body, which another test shouldn't find.</summary>
+    public override PoolSettings PoolSettings => new() { Connected = true, Dirty = true };
 
     private EntityUid _kin;
     private EntityUid _guest;
@@ -102,6 +107,29 @@ public sealed class DarkHandTest : WolfmedGameTest
             AssertParted();
             var speed = SEntMan.GetComponent<MovementSpeedModifierComponent>(_kin);
             Assert.That(speed.CurrentSprintSpeed, Is.GreaterThan(speed.CurrentWalkSpeed + 0.05f), "the leader stayed at a walk");
+        });
+    }
+
+    /// <summary>What the guest's own screen draws, which the component alone doesn't tell.</summary>
+    [Test]
+    public async Task TheGuestsScreenGoesDarkAgain()
+    {
+        await Meet();
+        await Server.WaitPost(() => Server.PlayerMan.SetAttachedEntity(Pair.Player!, _guest));
+        await RunSeconds(1);
+        var overlays = Client.ResolveDependency<IOverlayManager>();
+        await Client.WaitAssertion(() => Assert.That(overlays.HasOverlay<NightVisionOverlay>(), Is.False));
+
+        await TakeHands();
+        await Client.WaitAssertion(() => Assert.That(overlays.HasOverlay<NightVisionOverlay>(), Is.True, "the guest's screen stayed dark"));
+
+        await Server.WaitAssertion(() =>
+            Assert.That(SEntMan.System<PullingSystem>().TryStopPull(_guest, SEntMan.GetComponent<PullableComponent>(_guest)), Is.True));
+        await RunSeconds(1);
+        await Client.WaitAssertion(() =>
+        {
+            Assert.That(CEntMan.HasComponent<NightVisionComponent>(Pair.ToClientUid(_guest)), Is.False);
+            Assert.That(overlays.HasOverlay<NightVisionOverlay>(), Is.False, "the guest kept the sight after the hands parted");
         });
     }
 

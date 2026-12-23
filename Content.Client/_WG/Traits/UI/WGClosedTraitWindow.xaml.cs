@@ -13,9 +13,13 @@ namespace Content.Client._WG.Traits.UI;
 [GenerateTypedNameReferences]
 public sealed partial class WGClosedTraitWindow : FancyWindow
 {
+    /// <summary>The control name of every notice about traits that came off, so that only one is up at a time.</summary>
+    public const string NoticeName = "WGTraitNotice";
+
     public WGClosedTraitWindow()
     {
         RobustXamlLoader.Load(this);
+        Name = NoticeName;
         OkButton.OnPressed += _ => Close();
     }
 

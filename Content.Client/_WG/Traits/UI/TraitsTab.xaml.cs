@@ -240,7 +240,7 @@ public sealed partial class TraitsTab : BoxContainer
         {
             foreach (var other in trait.MutuallyExclusiveTraits)
             {
-                if (other == trait.ID || !_prototype.HasIndex(other))
+                if (other == trait.ID || trait.Retired || !_prototype.TryIndex(other, out var otherTrait) || otherTrait.Retired)
                     continue;
 
                 AddConflict(trait.ID, other);

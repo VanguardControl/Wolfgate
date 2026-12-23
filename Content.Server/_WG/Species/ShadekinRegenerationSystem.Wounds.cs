@@ -1,17 +1,41 @@
 using System.Linq;
+using Content.Server._WG.RaceShadekin;
 using Content.Server._WG.Wolfmed.Medical;
 using Content.Shared._HL.Traits.Physical;
 using Content.Shared._Onyx.Wounds;
+using Content.Shared.Body.Systems;
+using Content.Shared.Damage;
 using Content.Shared.FixedPoint;
 
 namespace Content.Server._HL.Traits.Physical;
 
 public sealed partial class ShadekinRegenerationSystem
 {
+    [Dependency] private SharedBodySystem _wgBody = default!;
+    [Dependency] private WGShadekinShadeSystem _wgShade = default!;
     [Dependency] private WolfmedReagentWoundMendSystem _wgWoundMend = default!;
+    [Dependency] private WoundSystem _wgWounds = default!;
 
     /// <summary>What the regeneration may mend: only flesh, as for Platelet Factories.</summary>
     private static readonly HashSet<TreatmentCapability> WgMendCapabilities = new() { TreatmentCapability.Biological };
+
+    /// <summary>Whether the body has any damage or a wound that hasn't closed.</summary>
+    private bool WgIsHurt(EntityUid uid, DamageableComponent damageable)
+    {
+        if (damageable.TotalDamage > 0)
+            return true;
+
+        foreach (var (part, _) in _wgBody.GetBodyChildren(uid))
+        {
+            foreach (var wound in _wgWounds.GetWounds(part))
+            {
+                if (wound.Comp.State is WoundState.Open or WoundState.Stabilized)
+                    return true;
+            }
+        }
+
+        return false;
+    }
 
     /// <summary>
     /// Mends the body's wounds of the types the regeneration heals, by the same amount a tick heals. Removing damage

@@ -10,6 +10,10 @@ public sealed partial class WGShadeCloakComponent : Component
     /// <summary>The wait is over, so the next toggle puts the hood up.</summary>
     [ViewVariables]
     public bool Ready;
+
+    /// <summary>When the hood last came down. A wait that began before then was not for putting it up.</summary>
+    [ViewVariables]
+    public TimeSpan LoweredAt;
 }
 
 /// <summary>

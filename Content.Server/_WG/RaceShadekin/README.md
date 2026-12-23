@@ -9,7 +9,10 @@ state `ShadekinSystem` works out once a second (`ShadekinComponent.CurrentState`
 Every Shadekin heals 0.18 a second of each brute and burn type but acid in real darkness, wounds included. It is the
 `ShadekinRegenerationComponent` that the Dark Healing trait gave, now on the race.
 
-- Darkness ends at 0.4 light exposure, about five tiles from one light tube. Open daylight counts as Annoying.
+- Darkness ends at 0.4 light exposure, about five tiles from one light tube and less from a small bulb. Open daylight
+  counts as Annoying.
+- The dead don't heal, and neither does anyone inside a closed container (`WGShadekinShadeSystem.ShutIn`). A body with no
+  damage and no open wound is skipped.
 - Extreme Dark Healing costs 3 points and replaces the component with one of 0.36 a second that also heals acid, poison
   and radiation.
 - Dark Healing is retired, and the two stronger light sensitivity traits are closed to the race: `ShadekinSystem` does
@@ -19,7 +22,7 @@ Every Shadekin heals 0.18 a second of each brute and burn type but acid in real 
 ## Snuff a Lamp
 
 An action that puts one wall lamp out for 45 seconds. Each minute in darkness gives a charge, up to three, and annoying
-or brighter light takes one every 30 seconds.
+or brighter light takes one every 30 seconds. A closed container gives none.
 
 - The hand stays on the lamp for 2 seconds, which everyone near sees and hears: it crackles and flickers. It needs an
   empty hand and doesn't work under a cloak. One Shadekin can have one lamp out at a time.
@@ -52,7 +55,8 @@ menu. Used in hand, it takes 10u of its maker's blood, which has to be a Shadeki
 ## Shade Hood
 
 A recoloured Abyss hooded cloak, sold by the ClothesMate. The cloak takes the neck slot and its hood the head slot. The
-hood takes 2 seconds to pull up (`WGShadeHoodSystem`) and comes down at once.
+hood takes 2 seconds to pull up (`WGShadeHoodSystem`) and comes down at once. Only a wait that began with the hood down
+counts, whoever's it is.
 
 - On a Shadekin, the light counts as one step weaker while the hood is up, so High feels like Annoying. Low stays Low: a
   hood under a lamp isn't darkness, or the lamp would no longer stop the healing.

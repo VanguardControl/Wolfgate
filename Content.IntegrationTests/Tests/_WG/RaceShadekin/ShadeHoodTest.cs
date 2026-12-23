@@ -5,6 +5,7 @@ using Content.Server._WG.RaceShadekin;
 using Content.Shared._Starlight.Shadekin;
 using Content.Shared._WG.RaceShadekin.ShadeHood;
 using Content.Shared.Clothing.EntitySystems;
+using Content.Shared.DoAfter;
 using Content.Shared.Inventory;
 using Content.Shared.Overlays;
 using Content.Shared.VendingMachines;
@@ -64,6 +65,54 @@ public sealed class ShadeHoodTest : WolfmedGameTest
         });
         await RunSeconds(2);
         await Server.WaitAssertion(() => Assert.That(SEntMan.GetComponent<NightVisionComponent>(_body).Enabled, Is.True));
+    }
+
+    /// <summary>Someone else pulls the hood down. Their wait must not leave the wearer one toggle for free.</summary>
+    [Test]
+    public async Task AnothersHandsDontSaveTheWait()
+    {
+        await Dress();
+        await Server.WaitAssertion(Toggle);
+        await RunSeconds(3);
+        await Server.WaitAssertion(() =>
+        {
+            Assert.That(HoodUp, Is.True);
+            var other = SEntMan.SpawnAttachedTo("MobHuman", SEntMan.GetComponent<TransformComponent>(_body).Coordinates);
+            var pull = new DoAfterArgs(SEntMan, other, 1f, new ToggleClothingDoAfterEvent(), _cloak, _body);
+            Assert.That(SEntMan.System<SharedDoAfterSystem>().TryStartDoAfter(pull), Is.True);
+        });
+        await RunSeconds(2);
+        await Server.WaitAssertion(() =>
+        {
+            Assert.That(HoodUp, Is.False, "Precondition: the hood was pulled down.");
+            Toggle();
+            Assert.That(HoodUp, Is.False, "the hood went straight back up");
+        });
+        await RunSeconds(3);
+        await Server.WaitAssertion(() => Assert.That(HoodUp, Is.True));
+    }
+
+    /// <summary>A wait to pull the hood down that ends after the wearer lowered it doesn't put it up.</summary>
+    [Test]
+    public async Task AWaitFromBeforeItCameDownIsWasted()
+    {
+        await Dress();
+        await Server.WaitAssertion(Toggle);
+        await RunSeconds(3);
+        await Server.WaitAssertion(() =>
+        {
+            var other = SEntMan.SpawnAttachedTo("MobHuman", SEntMan.GetComponent<TransformComponent>(_body).Coordinates);
+            var pull = new DoAfterArgs(SEntMan, other, 2f, new ToggleClothingDoAfterEvent(), _cloak, _body);
+            Assert.That(SEntMan.System<SharedDoAfterSystem>().TryStartDoAfter(pull), Is.True);
+        });
+        await RunSeconds(1);
+        await Server.WaitAssertion(() =>
+        {
+            Toggle();
+            Assert.That(HoodUp, Is.False);
+        });
+        await RunSeconds(2);
+        await Server.WaitAssertion(() => Assert.That(HoodUp, Is.False, "the old wait put the hood up"));
     }
 
     [Test]

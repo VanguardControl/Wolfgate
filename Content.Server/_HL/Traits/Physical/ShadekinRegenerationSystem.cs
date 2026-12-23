@@ -36,6 +36,10 @@ public sealed partial class ShadekinRegenerationSystem : EntitySystem // WOLFGAT
 
             regen.NextUpdate = curTime + TimeSpan.FromSeconds(Math.Max(0.1f, regen.IntervalSeconds));
 
+            // WOLFGATE(RaceShadekin): not the dead, not in a closed container, and nothing to do for a whole body
+            if (_mobState.IsDead(uid) || !WgIsHurt(uid, damageable) || _wgShade.ShutIn(uid))
+                continue;
+
             // WOLFGATE(Species) START: open wounds outlast the damage, and the regen mends them as Platelet Factories does
             // if (damageable.TotalDamage <= 0)
             //     continue;

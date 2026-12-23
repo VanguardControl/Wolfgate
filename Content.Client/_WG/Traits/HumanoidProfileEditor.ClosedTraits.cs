@@ -2,6 +2,7 @@ using System.Linq;
 using Content.Client._WG.Traits.UI;
 using Content.Shared._WG.Traits;
 using Content.Shared.Traits;
+using Robust.Client.UserInterface.CustomControls;
 using Robust.Shared.Prototypes;
 
 namespace Content.Client.Lobby.UI;
@@ -17,6 +18,7 @@ public sealed partial class HumanoidProfileEditor
     private string _closedTraitName = string.Empty;
     private readonly HashSet<(int Slot, string Name)> _toldClosedTraits = new();
     private WGClosedTraitWindow? _closedTraitWindow;
+    private BaseWindow? _noticeBeforeClosedTraits;
 
     private void InitializeClosedTraits()
     {
@@ -58,8 +60,17 @@ public sealed partial class HumanoidProfileEditor
 
     private void ShowClosedTraits()
     {
-        if (_closedTraits.Count == 0 || Profile == null || !VisibleInTree)
+        if (_closedTraits.Count == 0 || Profile == null || !VisibleInTree || _noticeBeforeClosedTraits is { IsOpen: true })
             return;
+
+        // Another notice about lost traits is up: this one comes when it is closed.
+        _noticeBeforeClosedTraits = UserInterfaceManager.WindowRoot.Children.OfType<BaseWindow>()
+            .FirstOrDefault(window => window.Name == WGClosedTraitWindow.NoticeName && window != _closedTraitWindow);
+        if (_noticeBeforeClosedTraits != null)
+        {
+            _noticeBeforeClosedTraits.OnClose += AfterOtherNotice;
+            return;
+        }
 
         var closed = _closedTraits.ToList();
         _closedTraits.Clear();
@@ -68,5 +79,14 @@ public sealed partial class HumanoidProfileEditor
 
         _closedTraitWindow ??= new WGClosedTraitWindow();
         _closedTraitWindow.ShowFor(Profile, closed, _prototypeManager);
+    }
+
+    private void AfterOtherNotice()
+    {
+        if (_noticeBeforeClosedTraits is { } other)
+            other.OnClose -= AfterOtherNotice;
+
+        _noticeBeforeClosedTraits = null;
+        ShowClosedTraits();
     }
 }

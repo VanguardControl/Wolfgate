@@ -3,6 +3,7 @@ using Content.Server._WG.RaceShadekin.DuskLamp;
 using Content.Shared._Starlight.Shadekin;
 using Content.Shared._WG.RaceShadekin.ShadeHood;
 using Content.Shared.Inventory;
+using Robust.Shared.Containers;
 
 namespace Content.Server._WG.RaceShadekin;
 
@@ -10,6 +11,7 @@ namespace Content.Server._WG.RaceShadekin;
 public sealed partial class WGShadekinShadeSystem : EntitySystem
 {
     [Dependency] private InventorySystem _inventory = default!;
+    [Dependency] private SharedContainerSystem _containers = default!;
     [Dependency] private WGBloodChemistrySystem _blood = default!;
     [Dependency] private WGDuskLampSystem _dusk = default!;
 
@@ -27,6 +29,15 @@ public sealed partial class WGShadekinShadeSystem : EntitySystem
     public bool EyesCovered(EntityUid uid)
     {
         return _inventory.TryGetSlotEntity(uid, "head", out var hood) && HasComp<WGShadeHoodComponent>(hood);
+    }
+
+    /// <summary>
+    /// Whether someone is inside a locker, a cryo pod or any other closed container. It is dark in there, but it isn't the
+    /// dark: it heals nothing and gives no charges.
+    /// </summary>
+    public bool ShutIn(EntityUid uid)
+    {
+        return _containers.IsEntityOrParentInContainer(uid);
     }
 
     /// <summary>What a dusk lamp counts as wherever it reaches, instead of its light being added up, or null for any other light.</summary>

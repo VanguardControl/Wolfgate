@@ -33,6 +33,7 @@ public sealed partial class WGSnuffLampSystem : EntitySystem
     [Dependency] private SharedHandsSystem _hands = default!;
     [Dependency] private SharedPopupSystem _popup = default!;
     [Dependency] private WGCloakSystem _cloaks = default!;
+    [Dependency] private WGShadekinShadeSystem _shade = default!;
 
     private static readonly TimeSpan Interval = TimeSpan.FromSeconds(1);
 
@@ -96,11 +97,11 @@ public sealed partial class WGSnuffLampSystem : EntitySystem
             _lamps.SetState(lamp, light.On, light);
     }
 
-    /// <summary>One second in this light: darkness fills the charges, annoying light and up empties them.</summary>
+    /// <summary>One second in this light: darkness fills the charges, but not in a closed container, and annoying light and up empties them.</summary>
     private void Store(Entity<WGSnuffLampComponent> ent, ShadekinState state)
     {
         var before = Charges(ent.Comp);
-        if (state == ShadekinState.Dark)
+        if (state == ShadekinState.Dark && !_shade.ShutIn(ent))
             ent.Comp.Stored += Interval;
         else if (state >= ShadekinState.Annoying)
             ent.Comp.Stored -= Interval * (ent.Comp.ChargeTime / ent.Comp.DrainTime);
