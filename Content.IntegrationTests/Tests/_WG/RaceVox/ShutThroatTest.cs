@@ -2,11 +2,16 @@
 using System;
 using Content.Server._WG.HeldBreath;
 using Content.Server._WG.RaceVox.ShutThroat;
+using Content.Server.Body.Components;
 using Content.Server.Chat.Systems;
 using Content.Shared._EinsteinEngines.Language;
+using Content.Shared._WG.Liquids;
 using Content.Shared.Atmos;
+using Content.Shared.Damage.Systems;
 using Content.Shared.Weapons.Melee.Events;
 using Robust.Shared.GameObjects;
+using Robust.Shared.Map;
+using Robust.Shared.Maths;
 using Robust.Shared.Prototypes;
 
 namespace Content.IntegrationTests.Tests._WG.RaceVox;
@@ -86,6 +91,39 @@ public sealed class ShutThroatTest
         await pair.RunSeconds(20);
 
         await server.WaitAssertion(() => Assert.That(breath.Store, Is.InRange(4f, 8f), "20 seconds of nitrogen should give about 7 back"));
+        await pair.CleanReturnAsync();
+    }
+
+    /// <summary>Under water a shut throat is the breath a swimmer holds, and never comes on top of it.</summary>
+    [Test]
+    public async Task UnderWaterItIsTheSwimmersOwnBreath()
+    {
+        await using var pair = await PoolManager.GetServerClient();
+        var server = pair.Server;
+        var entMan = server.EntMan;
+        var held = entMan.System<WGHeldBreathSystem>();
+        var map = await pair.CreateTestMap();
+
+        await server.WaitAssertion(() =>
+        {
+            entMan.EnsureComponent<WGSwimBelowComponent>(map.Grid);
+            var bed = server.ResolveDependency<ITileDefinitionManager>()["WGChannelBed"].TileId;
+            entMan.System<SharedMapSystem>().SetTile(map.Grid.Owner, map.Grid.Comp, Vector2i.Zero, new Tile(bed));
+            var vox = VoxTestKit.Place(entMan, map, VoxTestKit.Vox, 0, 0);
+            var breath = entMan.GetComponent<WGHeldBreathComponent>(vox);
+            var respirator = entMan.GetComponent<RespiratorComponent>(vox);
+            var water = entMan.System<WGLiquidSystem>();
+            Assert.That(water.HeadUnder(vox, water.Contact(vox)), Is.True, "the test has no deep water");
+
+            // Ten seconds of a swimmer's breath.
+            entMan.System<StaminaSystem>().TakeStaminaDamage(vox, 50f);
+            Assert.That(held.TryHold((vox, breath)), Is.True);
+            Assert.That(held.TimeLeft(vox).TotalSeconds, Is.EqualTo(80).Within(0.5), "the breath already held was given back");
+
+            held.Release((vox, breath));
+            Assert.That(respirator.Saturation, Is.LessThanOrEqualTo(respirator.SuffocationThreshold), "a second breath was left to hold");
+            Assert.That(held.TryHold((vox, breath)), Is.False, "it shut again with no breath left");
+        });
         await pair.CleanReturnAsync();
     }
 
