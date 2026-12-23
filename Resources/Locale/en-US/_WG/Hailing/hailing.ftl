@@ -29,6 +29,7 @@ hail-strip-answer = ANSWER
 hail-strip-decline = DECLINE
 hail-strip-cancel = CANCEL
 hail-strip-view = VIEW
+hail-strip-read = READ
 hail-strip-end = END
 
 hail-banner-incoming = INCOMING HAIL: { $ship }

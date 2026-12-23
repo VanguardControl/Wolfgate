@@ -22,8 +22,9 @@ its title: one clipped line of status and the keys to hail, answer, decline, vie
 the chat below keeps all of its room.
 
 Adverts from ad beacons (module `AdBeacon`) arrive as broadcasts, which are not hails: they never add a
-`HailConsoleComponent`, so the console stays free to ring. For 12 seconds the key reads BROADCAST, flashing at first, and
-the strip shows the sender and text. Any hail state, and the word about why one ended, takes both over. A broadcast that
+`HailConsoleComponent`, so the console stays free to ring. For 30 seconds the key reads BROADCAST, flashing at first, and
+the strip shows the sender and text with a READ key. Any
+hail state, and the word about why one ended, takes both over. A broadcast that
 arrives during a hail or call makes no sound and goes only to the list. The hail window lists the last five under the
 ships in range, with Hail and Dismiss, below the ship's Block Ads switch. A ship, or a station's beacon, has one entry:
 its next advert replaces the last. Hail works only while the ship is on the list of ships in range and free, and an

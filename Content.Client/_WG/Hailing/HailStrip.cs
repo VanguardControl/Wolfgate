@@ -27,9 +27,10 @@ public sealed partial class HailStrip : BoxContainer
 
     private const float PulseRate = 1.5f;
 
+    private static readonly Thickness StatusMargin = new(12f, 0f, 8f, 0f);
+
     private static readonly Color RingColor = Color.FromHex("#ffb030");
     private static readonly Color CallColor = Color.FromHex("#8fd0ff");
-    private static readonly Color BroadcastColor = Color.FromHex("#d6a8ff");
 
     /// <summary>The pilot answered or declined the incoming hail.</summary>
     public event Action<bool>? AnswerRequested;
@@ -39,6 +40,9 @@ public sealed partial class HailStrip : BoxContainer
 
     /// <summary>The hail window should come up: to pick a ship to hail, or to see the open channel.</summary>
     public event Action? ViewRequested;
+
+    /// <summary>Whether the strip is showing an advert, with no hail or word about the last one over it.</summary>
+    public bool ShowsBroadcast => _state == null && _noticeTime <= 0f && _broadcast != null;
 
     private readonly Label _status;
     private readonly Button _primary;
@@ -70,6 +74,7 @@ public sealed partial class HailStrip : BoxContainer
             HorizontalExpand = true,
             VerticalAlignment = VAlignment.Center,
             Align = Label.AlignMode.Right,
+            Margin = StatusMargin,
             ClipText = true,
             MouseFilter = MouseFilterMode.Pass,
         });
@@ -179,6 +184,7 @@ public sealed partial class HailStrip : BoxContainer
         _ship = ship;
         _pulse = 0f;
         _status.Modulate = Color.White;
+        _status.Align = ShowsBroadcast ? Label.AlignMode.Left : Label.AlignMode.Right;
 
         switch (state)
         {
@@ -202,10 +208,10 @@ public sealed partial class HailStrip : BoxContainer
                 break;
 
             default:
-                if (_noticeTime <= 0f && _broadcast is { } advert)
+                if (ShowsBroadcast && _broadcast is { } advert)
                 {
-                    Status(Loc.GetString("hail-strip-broadcast", ("sender", advert.Sender), ("text", advert.Text)), BroadcastColor);
-                    Keys("hail-strip-view", null);
+                    Status(Loc.GetString("hail-strip-broadcast", ("sender", advert.Sender), ("text", advert.Text)), WGInstrumentTheme.Cream);
+                    Keys("hail-strip-read", null);
                     break;
                 }
 

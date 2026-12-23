@@ -10,7 +10,7 @@ public sealed partial class WGHelmBroadcastSystem : EntitySystem
     [Dependency] private IGameTiming _timing = default!;
 
     /// <summary>How long a new broadcast stays on the hail key and strip.</summary>
-    public static readonly TimeSpan ShowTime = TimeSpan.FromSeconds(12);
+    public static readonly TimeSpan ShowTime = TimeSpan.FromSeconds(30);
 
     /// <summary>A console's broadcasts, oldest first. None while its ship has Block Ads on.</summary>
     public IReadOnlyList<WGHelmBroadcast> GetBroadcasts(EntityUid? console)
