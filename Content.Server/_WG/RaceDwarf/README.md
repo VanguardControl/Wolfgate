@@ -6,6 +6,9 @@ What a dwarf does with stone, metal and drink. Each part is a component on `Base
   gives 25% more ore.
 - **Sound the rock** (`WGStoneEar`, `WGStoneEarSystem`): a verb on natural rock. After a 3 second knock, one line about the
   nearest vein past the dwarf's sight and within 14 tiles. The wait is 20 seconds, and the knock is heard 10 tiles away.
+- **Stone ale** (`WGStoneAle`, `stone_ale.yml`): three keg recipes, one ore and one glass bottle each, 15 minutes. A dwarf's
+  stomach gets a buff in the cup slot at a tea's strength for 3 minutes after the last sip, half a tea's time, and is drunk for
+  exactly as long. Everyone else gets ethanol and a popup.
 
 `WGDwarfOreSystem` says what natural rock is (it breaks to a pickaxe, a scanner reads it and it isn't on a ship with a deed)
 and which ore a vein holds. The `wgOreRing` prototypes in `ore_rings.yml` list the ores that count. `WGDwarfReadySystem` is

@@ -23,3 +23,13 @@
   Right-click natural rock and choose **Sound the rock**, with a pickaxe or nothing in your hand. Keep still for three seconds and you hear where the nearest vein beyond your sight lies, up to 14 tiles off: which way, roughly how far, and what it rings like. Gold, silver, copper and lithium ring soft. Iron, uranium and bananium ring hard. Quartz, plasma, diamond, bluespace and salt sing. Coal thuds.
 
   It says nothing about walls, ships or people. The knock carries ten tiles, so others know you are there, and your ears need 20 seconds before the next one.
+
+  ## Stone Ale
+
+  Put empty glass bottles in a [brewing keg](WGFarming), then a lump of ore for each. Fifteen minutes later you have a bottle of stone ale.
+
+  - **Iron stout** keeps you full for longer.
+  - **Silver ale** slowly clears poison.
+  - **Gold ale** dulls pain, so wounds slow you less.
+
+  It works as well as a cup of tea and takes a hot drink's place, so the two never add up. You are drunk for as long as it works. Anyone else who drinks it only gets drunk and spits grit.
