@@ -47,3 +47,11 @@
   - Anyone who examines you sees a small heartbeat on your visor. Your friend sees that it beats for them.
   - An EMP on either of you breaks the link for 2 minutes. You can't feel a cloaked friend.
   - You can have one paired friend, and there are 15 minutes between pairings. Either of you can end it by right-clicking yourself.
+
+  ## Ramsticks
+
+  An autolathe prints ramstick snacks from a sheet each of steel, glass and plastic. Only a Protogen can eat them.
+
+  - The rainbow one makes your visor shimmer, the happy hum adds a chime when you talk, and the crackling one makes your visor flicker. Each lasts 3 minutes.
+  - The third one within 10 minutes gives you beeping hiccups for a minute.
+  - Anyone else who bites one hurts their teeth.

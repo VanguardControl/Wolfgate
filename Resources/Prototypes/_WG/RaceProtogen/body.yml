@@ -17,3 +17,4 @@
   # Points the way to the friend, and only while they are down.
   - type: WGDownedFriendSense
     range: 40
+  - type: WGRamstickEater
