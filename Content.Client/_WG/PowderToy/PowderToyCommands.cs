@@ -34,7 +34,7 @@ public sealed partial class PowderToyCommand : LocalizedCommands
 #if FULL_RELEASE
         if (!admin.IsActive())
         {
-            shell.WriteError(Loc.GetString("cmd-powdertoy-not-admin"));
+            shell.WriteError(Robust.Shared.Localization.Loc.GetString("cmd-powdertoy-not-admin"));
             return false;
         }
 #endif
