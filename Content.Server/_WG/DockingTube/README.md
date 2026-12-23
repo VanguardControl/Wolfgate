@@ -31,7 +31,8 @@ to take it apart, and none is ever saved.
   passage. It looks again once the hatch has shut, before it lets go of the air. If something drifts into the open end
   after the port is off, the passage goes back out and gets its port again.
 - **Panel:** the maintenance panel stays shut while the passage is out, and the passage doesn't go out while the panel is
-  open, so the housing can't be taken apart behind someone.- **Docks:** dock locks, Judges' clamps and raiders' clamps act on the port as on any other. The port opens only when
+  open, so the housing can't be taken apart behind someone.
+- **Docks:** dock locks, Judges' clamps and raiders' clamps act on the port as on any other. The port opens only when
   docked. Autopilots, NPC pilots and jumps never pick it (`DockingSystem.DockingTube.cs`).
 
 ## What tears it
