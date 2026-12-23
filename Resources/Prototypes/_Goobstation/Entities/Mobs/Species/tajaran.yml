@@ -53,6 +53,7 @@
     phosphorColor: "#DCE6F0"
     lightingColor: "#FFFFFF32"
   - type: WGEyeShine # the price: they shine in someone else's light, and a flash blinds them for longer
+  - type: WGCaravanScratcher # scratches signs in walls and reads them
   # WOLFGATE END
   - type: MeleeWeapon
     soundHit:
