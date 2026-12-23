@@ -11,9 +11,11 @@
     speaks:
     - TauCetiBasic # WOLFGATE(Species): HardLight's GalacticCommon is TauCetiBasic here
     - Bubblish
+    - WGSkrellian # WOLFGATE(RaceSkrell): their own language
     understands:
     - TauCetiBasic
     - Bubblish
+    - WGSkrellian # WOLFGATE(RaceSkrell): their own language
   # HardLight end
   - type: HumanoidAppearance
     species: Skrell
@@ -82,7 +84,9 @@
         type: SurgeryBui
   - type: Speech
     speechVerb: Skrell
-    allowedEmotes: [ 'RMCSkrellPeep', 'RMCSkrellAnger', 'Trill', 'Warble' ] # WOLFGATE(Species): was RMCSkrellWarble, which shared Warble's trigger words
+    # WOLFGATE(Species): Warble was RMCSkrellWarble, which shared Warble's trigger words
+    # WOLFGATE(RaceSkrell): the last five are their head-tail gestures
+    allowedEmotes: [ 'RMCSkrellPeep', 'RMCSkrellAnger', 'Trill', 'Warble', 'WGSkrellCurl', 'WGSkrellDroop', 'WGSkrellLift', 'WGSkrellWrap', 'WGSkrellFlick' ]
   - type: Vocal
     sounds:
       Male: RMCMaleSkrell
