@@ -18,3 +18,12 @@
   - /Textures/_WG/FontAwesome/Solid/people-group.svg.192dpi.png
   name: wg-lend-a-hand-alert-name
   description: wg-lend-a-hand-alert-desc
+
+# Someone greeted you; a click answers in kind.
+- type: alert
+  id: WGGreetingReturn
+  clickEvent: !type:WGAskAlertEvent
+  icons:
+  - /Textures/_WG/FontAwesome/Solid/users.svg.192dpi.png
+  name: wg-greeting-alert-name
+  description: wg-greeting-alert-desc
