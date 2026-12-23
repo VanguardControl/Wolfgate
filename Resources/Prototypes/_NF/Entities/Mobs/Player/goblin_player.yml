@@ -38,4 +38,21 @@
       - Storage
       - Unremoveable
       - Welder
+  - type: WGHaggler
+    barred:
+    - Ammo
+    - BallisticAmmoProvider
+    - CartridgeAmmo
+    - EnergySword
+    - Explosive
+    - Flash
+    - GridVehicleMover
+    - Gun
+    - HardpointItem
+    - LandMine
+    - OnUseTimerTrigger
+    - Sharp
+    - Stunbaton
+    - Vehicle
+    - WGMilitaryVehicle
   # WOLFGATE END
