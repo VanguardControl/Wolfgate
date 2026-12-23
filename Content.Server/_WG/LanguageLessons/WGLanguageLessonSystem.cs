@@ -129,16 +129,24 @@ public sealed partial class WGLanguageLessonSystem : EntitySystem
     /// <summary>One of the two asks the other for a lesson. <paramref name="asker"/> is the pupil or the teacher.</summary>
     public bool TryRequest(EntityUid asker, EntityUid pupil, EntityUid teacher, ProtoId<LanguagePrototype> language, WGLessonRules rules)
     {
-        if (!CanStart(asker, pupil, teacher, language, rules, out var reason))
+        // A teacher who asks hears only what they can see or know of themselves. The pupil's own reasons wait for their yes.
+        var offered = asker == teacher;
+        if (OpenReason(asker, pupil, teacher, language, rules) is { } open)
         {
-            _popup.PopupEntity(reason, asker, asker);
+            _popup.PopupEntity(open, asker, asker);
+            return false;
+        }
+
+        if (!offered && PupilReason(pupil, language) is { } own)
+        {
+            _popup.PopupEntity(own, asker, asker);
             return false;
         }
 
         var asked = asker == pupil ? teacher : pupil;
         if (!_ask.TryAsk(asker, asked, rules.Alert, rules.AskTime))
         {
-            _popup.PopupEntity(Loc.GetString("wg-lesson-asked", ("other", Identity.Entity(asked, EntityManager))), asker, asker);
+            _popup.PopupEntity(Loc.GetString(offered ? "wg-lesson-tutor-refused" : "wg-lesson-asked", ("other", Identity.Entity(asked, EntityManager))), asker, asker);
             return false;
         }
 
@@ -169,47 +177,72 @@ public sealed partial class WGLanguageLessonSystem : EntitySystem
             return;
 
         RemComp<WGLessonRequestComponent>(ent);
-        if (!CanStart(ent, pupil, teacher, language, rules, out var reason))
+        if (!CanStart(pupil, teacher, language, rules, out var reason))
         {
-            _popup.PopupEntity(reason, ent, ent);
-            _popup.PopupEntity(Loc.GetString("wg-lesson-cannot"), args.Asked, args.Asked);
+            // Whoever asked, the reason goes to the pupil and the teacher hears the same thing for every one.
+            _popup.PopupEntity(reason, pupil, pupil);
+            _popup.PopupEntity(ent.Owner == teacher
+                ? Loc.GetString("wg-lesson-tutor-refused", ("other", Identity.Entity(pupil, EntityManager)))
+                : Loc.GetString("wg-lesson-cannot"), teacher, teacher);
             return;
         }
 
         TryStartLesson(pupil, teacher, language, rules);
     }
 
+    /// <summary>Whether the lesson can start now, and what to tell the pupil if not.</summary>
     private bool CanStart(
-        EntityUid asker,
         EntityUid pupil,
         EntityUid teacher,
         ProtoId<LanguagePrototype> language,
         WGLessonRules rules,
         [NotNullWhen(false)] out string? reason)
     {
-        reason = null;
-        var other = Identity.Entity(asker == pupil ? teacher : pupil, EntityManager);
-        var record = GetRecord(pupil);
-        if (!CanTeach(teacher, language, rules))
-            reason = Loc.GetString("wg-lesson-no-teacher");
-        else if (_language.CanUnderstand(pupil, language))
-            reason = Loc.GetString("wg-lesson-known");
-        else if (GetPlayer(pupil) == null || HasComp<WGLessonComponent>(pupil) || asker == teacher && !_headshot.IsFaceVisible(pupil))
-            reason = Loc.GetString("wg-lesson-busy");
-        else if (record != null && (record.Language.Id != language.Id || record.Learned))
-            reason = Loc.GetString("wg-lesson-one-language", ("language", _prototypes.Index(record.Language).Name));
-        else if (record != null && _timing.CurTime < record.NextLesson)
-            reason = Loc.GetString("wg-lesson-too-soon", ("minutes", (int) Math.Ceiling((record.NextLesson - _timing.CurTime).TotalMinutes)));
-        else if (rules.OnePupil && HasPupil(teacher))
-            reason = Loc.GetString("wg-lesson-one-pupil");
-        else if (!AreSeated(pupil, teacher, rules))
-            reason = Loc.GetString("wg-lesson-not-seated");
-        else if (!_interaction.InRangeUnobstructed(pupil, teacher, rules.Range))
-            reason = Loc.GetString("wg-lesson-far", ("other", other));
-        else if (!_blocker.CanInteract(pupil, teacher) || !_blocker.CanConsciouslyPerformAction(teacher) || !_blocker.CanSpeak(teacher))
-            reason = Loc.GetString("wg-lesson-unable");
-
+        reason = PupilReason(pupil, language) ?? OpenReason(pupil, pupil, teacher, language, rules);
         return reason == null;
+    }
+
+    /// <summary>What only the pupil may hear: what they understand and what they did this round. Null if nothing is in the way.</summary>
+    private string? PupilReason(EntityUid pupil, ProtoId<LanguagePrototype> language)
+    {
+        if (_language.CanUnderstand(pupil, language))
+            return Loc.GetString("wg-lesson-known");
+
+        if (GetPlayer(pupil) == null || HasComp<WGLessonComponent>(pupil))
+            return Loc.GetString("wg-lesson-busy");
+
+        if (GetRecord(pupil) is not { } record)
+            return null;
+
+        if (record.Language.Id != language.Id || record.Learned)
+            return Loc.GetString("wg-lesson-one-language", ("language", _prototypes.Index(record.Language).Name));
+
+        return _timing.CurTime < record.NextLesson
+            ? Loc.GetString("wg-lesson-too-soon", ("minutes", (int) Math.Ceiling((record.NextLesson - _timing.CurTime).TotalMinutes)))
+            : null;
+    }
+
+    /// <summary>What anyone there can see: the teacher, the seats, the distance. Null if nothing is in the way.</summary>
+    private string? OpenReason(EntityUid hearer, EntityUid pupil, EntityUid teacher, ProtoId<LanguagePrototype> language, WGLessonRules rules)
+    {
+        if (!CanTeach(teacher, language, rules))
+            return Loc.GetString("wg-lesson-no-teacher");
+
+        if (hearer == teacher && !_headshot.IsFaceVisible(pupil))
+            return Loc.GetString("wg-lesson-tutor-refused", ("other", Identity.Entity(pupil, EntityManager)));
+
+        if (rules.OnePupil && HasPupil(teacher))
+            return Loc.GetString("wg-lesson-one-pupil");
+
+        if (!AreSeated(pupil, teacher, rules))
+            return Loc.GetString("wg-lesson-not-seated");
+
+        if (!_interaction.InRangeUnobstructed(pupil, teacher, rules.Range))
+            return Loc.GetString("wg-lesson-far", ("other", Identity.Entity(hearer == pupil ? teacher : pupil, EntityManager)));
+
+        return _blocker.CanInteract(pupil, teacher) && _blocker.CanConsciouslyPerformAction(teacher) && _blocker.CanSpeak(teacher)
+            ? null
+            : Loc.GetString("wg-lesson-unable");
     }
 
     private bool HasPupil(EntityUid teacher)
@@ -316,13 +349,15 @@ public sealed partial class WGLanguageLessonSystem : EntitySystem
                 ("language", name), ("done", done), ("lessons", rules.Lessons), ("minutes", (int) rules.Spacing.TotalMinutes)), ent, ent);
         }
 
-        _popup.PopupEntity(Loc.GetString("wg-lesson-done-teacher", ("done", done), ("lessons", rules.Lessons)), teacher, teacher);
+        // Without the count, which would tell of lessons with someone else.
+        _popup.PopupEntity(Loc.GetString("wg-lesson-done-teacher"), teacher, teacher);
         if (!rules.GoesOn || record.Learned)
             return;
 
-        if (!CanStart(ent, ent, teacher, language, rules, out var reason))
+        if (!CanStart(ent, teacher, language, rules, out var reason))
         {
             _popup.PopupEntity(reason, ent, ent);
+            _popup.PopupEntity(Loc.GetString("wg-lesson-paused"), teacher, teacher);
             return;
         }
 

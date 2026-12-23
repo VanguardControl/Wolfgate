@@ -89,7 +89,43 @@ public sealed class TutorTest
             Assert.That(languages.CanUnderstand(pupil, Skrellian), Is.True, "nothing was learned");
             Assert.That(languages.CanSpeak(pupil, Skrellian), Is.False, "the pupil speaks it");
             Assert.That(entMan.HasComponent<WGLessonComponent>(pupil), Is.False, "the lesson goes on after the last one");
-            Assert.That(lessons.TryRequest(tutor, pupil, tutor, "Bubblish", rules), Is.False, "a second language in one round");
+            Assert.That(lessons.TryRequest(tutor, pupil, tutor, "Bubblish", rules), Is.True, "the tutor learns that the pupil had a lesson");
+            Assert.That(ask.TryAccept(pupil, Alert), Is.True);
+            Assert.That(entMan.HasComponent<WGLessonComponent>(pupil), Is.False, "a second language in one round");
+            server.PlayerMan.SetAttachedEntity(pair.Player, null);
+        });
+        await pair.CleanReturnAsync();
+    }
+
+    /// <summary>What a pupil knows already, or that nobody plays them, doesn't show before they agree.</summary>
+    [Test]
+    public async Task TheTutorHearsNothingOfThePupilsReasons()
+    {
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings { Connected = true });
+        var server = pair.Server;
+        var entMan = server.EntMan;
+        var map = await SkrellTestKit.Deck(pair);
+
+        await server.WaitAssertion(() =>
+        {
+            var lessons = entMan.System<WGLanguageLessonSystem>();
+            var ask = entMan.System<WGPlayerAskSystem>();
+            var buckle = entMan.System<SharedBuckleSystem>();
+            var pupil = SkrellTestKit.PlaceSafe(entMan, map, Pupil, 1, 1);
+            var tutor = SkrellTestKit.PlaceSafe(entMan, map, SkrellTestKit.Skrell, 2, 1);
+            var nobody = SkrellTestKit.PlaceSafe(entMan, map, Pupil, 3, 1);
+            Assert.That(buckle.TryBuckle(pupil, pupil, SkrellTestKit.Place(entMan, map, "Chair", 1, 1)), Is.True);
+            Assert.That(buckle.TryBuckle(tutor, tutor, SkrellTestKit.Place(entMan, map, "Chair", 2, 1)), Is.True);
+            Assert.That(buckle.TryBuckle(nobody, nobody, SkrellTestKit.Place(entMan, map, "Chair", 3, 1)), Is.True);
+            server.PlayerMan.SetAttachedEntity(pair.Player, pupil);
+            entMan.System<LanguageSystem>().AddLanguage(pupil, Skrellian, addSpoken: false);
+            var rules = entMan.GetComponent<WGLanguageTutorComponent>(tutor).Rules;
+
+            Assert.That(lessons.TryRequest(tutor, nobody, tutor, Skrellian, rules), Is.True, "the tutor learns that nobody plays this one");
+            Assert.That(lessons.TryRequest(tutor, pupil, tutor, Skrellian, rules), Is.True, "the tutor learns what the pupil understands");
+            Assert.That(ask.TryAccept(pupil, Alert), Is.True);
+            Assert.That(entMan.HasComponent<WGLessonComponent>(pupil), Is.False, "a lesson in a language the pupil knows");
+            Assert.That(lessons.TryRequest(pupil, pupil, tutor, Skrellian, rules), Is.False, "a pupil who asks isn't told their own reason");
             server.PlayerMan.SetAttachedEntity(pair.Player, null);
         });
         await pair.CleanReturnAsync();
