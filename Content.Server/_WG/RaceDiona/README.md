@@ -4,6 +4,22 @@ What Dionae can do that other races can't. Each part is a component on `MobDiona
 them too. `WGDionaBodySystem` holds what they share: whether the body is free to act, and whether it stands in bright light,
 which is the light that makes sap come back faster.
 
+## Four seasons
+
+A Diona turns its body to spring, summer, autumn or winter from its own right-click menu: three minutes of standing still, and
+then the season is kept for twenty. One that never turns stays as it was made.
+
+- `WGSeasonsComponent` holds the season and nothing worked out from it. Armour (`armour`, two damage modifier sets), pace and the
+  rest are looked up from the season each time, and the body's own colours are kept beside the season's. A clone copies all of it.
+- Spring: anyone can ask to tap the Diona, through `PlayerAsk`. A tap costs 20 sap and gives `WGPressedSap`, which closes the
+  worst bleeding wound on living flesh. An artery is past it. Nobody is tapped below half their sap.
+- Summer: in bright light food and water don't go down and it walks 10% faster. Heat hurts 75% more, not 50%.
+- Autumn: every five minutes a heap of leaves (`WGLeafHeap`) falls, unless one lies there already. It is basic fertilizer, or ten
+  minutes on a bonfire (`WGBonfireKindling`). Crops within 3 tiles grow a quarter faster (`WGFarmingSystem.Hasten`). It gains twice the
+  fire stacks (`WGFireStacksGainedEvent`).
+- Winter: it loses no warmth and cold damage does nothing, and heat hurts 20% more. It is 20% slower, roots don't mend it and it
+  bears no fruit.
+
 ## Gather the nymphs
 
 A Diona whose body comes apart leaves three nymphs, and the player goes on as the head. After the ten minutes the head could

@@ -23,6 +23,16 @@
       - FloorPlanetDirt
       - FloorPlanetGrass
       - WGCavernFloorCaveSoil
+    - type: WGSeasons
+      armour:
+        Summer: WGDionaSummer
+        Winter: WGDionaWinter
+      colours:
+        Spring: "#8FCF5A"
+        Summer: "#2F7A34"
+        Autumn: "#C4541E"
+        Winter: "#C9D3D6"
+    - type: WGSeasonGift
     - type: WGFruitBearer
       crops:
       - apple

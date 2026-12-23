@@ -96,6 +96,8 @@ public sealed partial class WGFruitSystem : EntitySystem
         TryComp<ThirstComponent>(ent, out var thirst);
         if (!_mobState.IsAlive(ent))
             graft.Stalled = "wg-diona-fruit-stalled-hurt";
+        else if (CompOrNull<WGSeasonsComponent>(ent)?.Season == WGSeason.Winter)
+            graft.Stalled = "wg-diona-fruit-stalled-winter";
         else if (hunger != null && _hunger.GetHunger(hunger) - food < ent.Comp.HungerFloor)
             graft.Stalled = "wg-diona-fruit-stalled-hungry";
         else if (thirst != null && thirst.CurrentThirst - water < ent.Comp.ThirstFloor)
