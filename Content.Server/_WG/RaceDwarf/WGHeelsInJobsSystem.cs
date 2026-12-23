@@ -110,6 +110,6 @@ public sealed partial class WGHeelsInJobsSystem : EntitySystem
         return graph.Nodes.TryGetValue(node, out var found)
                && found.Entity.GetId(null, null, new GraphNodeEntityArgs(EntityManager)) is { } id
             ? new EntProtoId(id)
-            : null;
+            : (EntProtoId?) null;
     }
 }
