@@ -18,3 +18,6 @@ public sealed partial class WGReachInsideDoAfterEvent : SimpleDoAfterEvent;
 /// <summary>Raised on a slime once it has drunk a puddle through its hand, or let go of it.</summary>
 [Serializable, NetSerializable]
 public sealed partial class WGSoakUpDoAfterEvent : SimpleDoAfterEvent;
+
+/// <summary>A slime opens the window where it reshapes itself.</summary>
+public sealed partial class WGReshapeActionEvent : InstantActionEvent;
