@@ -580,6 +580,9 @@ The [attributions](../../../Resources/Audio/_WG/Intimacy/attributions.yml) link 
   - leave a disappearing page before updating the tab strip
   - update creator tabs on live server changes
   - release creator tab subscriptions
+- [`Content.IntegrationTests/Tests/Chemistry/TryAllReactionsTest.cs`](../../../Content.IntegrationTests/Tests/Chemistry/TryAllReactionsTest.cs)
+  - some drinks only mix while the server has them on
+  - leave the pooled server as it was
 - [`Content.Server/Medical/HealthAnalyzerSystem.cs`](../../Medical/HealthAnalyzerSystem.cs): privately report authorized pregnancy scans
 - [`Content.Server/Nutrition/EntitySystems/DrinkSystem.cs`](../../Nutrition/EntitySystems/DrinkSystem.cs): distinguish voluntary sips from forced drinking
 - [`Content.Shared/Chemistry/Reagent/ReagentPrototype.cs`](../../../Content.Shared/Chemistry/Reagent/ReagentPrototype.cs): use a neutral chemical name outside opted-in clients
