@@ -132,6 +132,15 @@
   Due to the nature of light, it is near instantaneous, does not transmit over radio, and cannot be muffled.
   It can be selected from the language menu or start a message with ^lux.
 
+  ## Feel Your Own Core
+
+  Use **Sense** to read the air around you and your own body. It tells you about how long your water will last here, how
+  hot you are and when you will start to burn, and how much Deep-Blue you have. The times are for what you wear and do
+  right now. Running makes them shorter.
+
+  Put on a suit that holds your heat in and your body tells you at once, with the time you have left. It says so once each
+  time you put one on. **Still antennae** turns the warning off. The abyssal hardsuit never sets it off.
+
   <Box>
     <GuideEntityEmbed Entity="WGMobMoyo" Caption="Moyo"/>
   </Box>

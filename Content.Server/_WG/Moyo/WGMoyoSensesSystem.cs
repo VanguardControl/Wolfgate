@@ -39,6 +39,7 @@ public sealed partial class WGMoyoSensesSystem : EntitySystem
     [Dependency] private SharedTransformSystem _transform = default!;
     [Dependency] private SharedXenoArtifactSystem _artifact = default!;
     [Dependency] private TemperatureSystem _temperature = default!;
+    [Dependency] private WGMoyoFeelSystem _feel = default!;
 
     private static readonly TimeSpan Interval = TimeSpan.FromSeconds(1);
 
@@ -229,6 +230,9 @@ public sealed partial class WGMoyoSensesSystem : EntitySystem
 
         if (FeelArtifact(ent) is { } artifact)
             message += "\n" + artifact;
+
+        if (HasComp<WGMoyoFeelComponent>(ent))
+            message += "\n" + _feel.Describe(ent);
 
         _popup.PopupEntity(message, ent, ent, PopupType.Medium);
     }

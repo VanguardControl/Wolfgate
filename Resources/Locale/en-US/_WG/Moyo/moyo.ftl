@@ -475,11 +475,11 @@ wg-moyo-radiation-rise-from = Your antennae flutter and lean { $direction }. The
 wg-moyo-radiation-fall = Your antennae ease. The radiation here is only { $band } now.
 wg-moyo-radiation-gone = Your antennae go still. The radiation is gone.
 ent-WGActionMoyoAntennae = Still antennae
-    .desc = Quiet your antennae. The radiation alert stays; the words about it stop. Press again to let them speak.
+    .desc = Quiet your antennae. The radiation alert stays; the words about it stop, and so does the warning about a suit that cooks you. Press again to let them speak.
 wg-moyo-antennae-stilled = You still your antennae. They will show you the radiation and say nothing of it.
 wg-moyo-antennae-loosed = You let your antennae loose. They will tell you when the radiation changes.
 ent-WGActionMoyoSense = Sense
-    .desc = Hold still and let your Rhinophores read the atmosphere. Sense how hard it presses and how warm it is.
+    .desc = Hold still and let your Rhinophores read the atmosphere: how hard it presses and how warm it is. You also feel your own water, heat and Deep-Blue.
 wg-moyo-sense-void = Your Rhinophores twitch for a moment... nothing presses on them at all. This is the void.
 wg-moyo-sense-air = Your Rhinophores twitch for a moment... the air feels { $pressureBand } at { $pressure } kPa and { $temperatureBand } at { $temperature } C.
 # The bands behind the two words (WGMoyoSensesSystem.PressureBand and TemperatureBand): pressure in kPa under 1, 20,
@@ -507,6 +507,28 @@ wg-moyo-sense-artifact-stirring = Something beside you has a field of its own: {
         [1] one node open
        *[other] { $nodes } nodes open, the deepest at depth { $depth }
     }, and it is stirring. Your deep-core can feel it pull.
+
+# Feel your own body (WGMoyoFeelSystem): what Sense adds about the Moyo itself, and the warning about a suit that will
+# cook it. $time is one of the wg-moyo-feel-time strings, rounded to the half minute.
+wg-moyo-feel-water = Your water will last about { $time } here.
+wg-moyo-feel-water-long = Your water will last more than an hour here.
+wg-moyo-feel-water-suit = Your suit gives you water for as long as its tank lasts.
+wg-moyo-feel-water-parched = You are parched. Drink something.
+wg-moyo-feel-heat = You are at { $skin } C and burn at { $limit } C. You will start to burn in about { $time }.
+wg-moyo-feel-heat-steady = You are at { $skin } C and burn at { $limit } C. You will not get that hot here.
+wg-moyo-feel-heat-burning = You are at { $skin } C and burn at { $limit } C. You are burning!
+wg-moyo-feel-deep-blue = You have { $percent }% of your Deep-Blue.
+wg-moyo-feel-suit = { CAPITALIZE(THE($suit)) } holds your heat in. It will cook you in about { $time }!
+wg-moyo-feel-time-half = half a minute
+wg-moyo-feel-time = { $minutes ->
+        [one] a minute
+       *[other] { $minutes } minutes
+    }
+wg-moyo-feel-time-and-half = { $minutes ->
+        [one] a minute and a half
+       *[other] { $minutes } and a half minutes
+    }
+
 wg-moyo-core-flare = The field around your deep-core slips! Heat floods your body and energy fluctuates... you collapse.
 
 # Open Core (WGMoyoCoreChargeSystem): charging what the hand holds from the deep-core.

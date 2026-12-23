@@ -437,6 +437,21 @@ skips `BaseMobSpeciesOrganic` so it never gets a Respirator, and copies the orga
   records no user, so it is everyone close), each live Moyo within three tiles rolls 5 % plus 3 for every node
   already open plus 5 for every level of the node's depth, 60 at most, for a flare: three seconds paralysed and
   20 kJ into the body, about seven kelvin, past the burn line; the vent takes it back out for water.
+- **Feel** (`WGMoyoFeelSystem`, `WGMoyoFeelComponent`, `WGMoyoHeatForecast`). The Sense action also reads the body
+  itself, a line each:
+  - Water: the time until Parched, from what `ThirstSystem` takes in each band of thirst plus what the other systems
+    spend now: the seal (`WGSealedMembraneSystem.GetDrain`), the vent's steam, running, knitting and the open core. In a
+    suit whose water flows it names no time, since the tank decides it.
+  - Heat: the skin, the burn line and the time until one reaches the other. `WGMoyoHeatForecast` steps the regulator,
+    the air, the vent and any cooling a second at a time, as their systems run, with the shares of heat read off what the
+    body wears now. It looks 15 minutes ahead. Change one of those systems and change its step here; `MoyoFeelTest` puts
+    a Moyo in a hardsuit and waits for it to burn when told.
+  - Deep-blue, in percent.
+  Times are "about", to the half minute, and hold for what the body does at that moment: a Moyo that starts to run
+  spends more. Half a second after something is put on the body judges it, and a suit that lets out less than half its
+  heat and will burn it gets a large popup with the time. It says so once until that suit comes off, so opening the
+  helmet doesn't repeat it, and not at all while the antennae are stilled. The abyssal hardsuit lets the heat out, and a
+  cold suit with water under a hardsuit carries it off, so neither is spoken of.
 - **Open Core** (`WGMoyoCoreChargeSystem`, `WGMoyoCoreChargeComponent`, action `WGActionMoyoCharge`, a toggle). While
   on, once a second, whatever the active hand holds that has a battery (a cell, or a device with a cell slot or a
   battery of its own, guns included) gains up to 15 charge times the throttle; each unit leaves 600 J in the body
@@ -521,6 +536,10 @@ skips `BaseMobSpeciesOrganic` so it never gets a Respirator, and copies the orga
 - Sprites for the sidebar abilities are placeholders still.
 
 ## Verification
+
+`MoyoFeelTest` puts a Moyo in a basic hardsuit and checks that it burns within half a minute of the time it was told,
+that the suit is spoken of once while it is on and again once it is put on anew, that stilled antennae and the abyssal
+hardsuit keep it quiet, and that water in the void lasts as long as the body says.
 
 `MoyoFabricatorTest` checks that the biofabricator has a recipe for every organ of the Moyo body prototype but the
 deep-core, that everything it grows for a Moyo is Moyo tissue, that the grown macrochondria holds no plasma, that a
