@@ -274,7 +274,7 @@ public sealed partial class WGOathStoneSystem : EntitySystem
         [NotNullWhen(false)] out string? refusal)
     {
         refusal = null;
-        if (TerminatingOrDeleted(stone) || stone.Comp.State != WGOathState.Carved || stone.Comp.CarverPerson != _body.PersonOf(carver))
+        if (TerminatingOrDeleted(stone.Owner) || stone.Comp.State != WGOathState.Carved || stone.Comp.CarverPerson != _body.PersonOf(carver))
             refusal = "wg-thaven-oath-not-yours";
         else if (!_hands.IsHolding(carver.Owner, stone.Owner))
             refusal = "wg-thaven-oath-not-held";
@@ -380,7 +380,7 @@ public sealed partial class WGOathStoneSystem : EntitySystem
     /// <summary>Either of the two declares the oath kept or broken. It stops being a Mood, and the stone says which and when.</summary>
     public bool TrySettle(Entity<WGOathStoneComponent> ent, EntityUid user, bool kept)
     {
-        if (TerminatingOrDeleted(ent) || ent.Comp.State != WGOathState.Sworn || !IsParty(ent, user) || !_body.CanAct(user)
+        if (TerminatingOrDeleted(ent.Owner) || ent.Comp.State != WGOathState.Sworn || !IsParty(ent, user) || !_body.CanAct(user)
             || !_interaction.InRangeUnobstructed(user, ent.Owner))
             return false;
 

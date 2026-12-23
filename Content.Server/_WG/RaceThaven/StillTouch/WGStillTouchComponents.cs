@@ -36,7 +36,7 @@ public sealed partial class WGStillTouchComponent : Component
     public TimeSpan Wait = TimeSpan.FromMinutes(10);
 }
 
-/// <summary>A patient whose pain a still touch holds back.</summary>
+/// <summary>A patient whose pain a still touch holds back, or did not long ago. It goes when they can be calmed again.</summary>
 [RegisterComponent, Access(typeof(WGStillTouchSystem))]
 public sealed partial class WGStillTouchedComponent : Component
 {
@@ -48,6 +48,12 @@ public sealed partial class WGStillTouchedComponent : Component
 
     [ViewVariables]
     public TimeSpan Until;
+
+    [ViewVariables]
+    public TimeSpan Again;
+
+    [ViewVariables]
+    public bool Faded;
 
     [ViewVariables]
     public TimeSpan NextUpdate;

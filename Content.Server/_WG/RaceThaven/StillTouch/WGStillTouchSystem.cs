@@ -91,14 +91,23 @@ public sealed partial class WGStillTouchSystem : EntitySystem
                 continue;
 
             touched.NextUpdate = now + Second;
-            if (now >= touched.Until || _mobState.IsDead(uid))
+            if (now >= touched.Again)
             {
                 RemCompDeferred<WGStillTouchedComponent>(uid);
-                _popup.PopupEntity(Loc.GetString("wg-thaven-touch-faded"), uid, uid);
+            }
+            else if (touched.Faded)
+            {
                 continue;
             }
-
-            Hold((uid, touched), now);
+            else if (now >= touched.Until || _mobState.IsDead(uid))
+            {
+                touched.Faded = true;
+                _popup.PopupEntity(Loc.GetString("wg-thaven-touch-faded"), uid, uid);
+            }
+            else
+            {
+                Hold((uid, touched), now);
+            }
         }
     }
 
@@ -249,6 +258,8 @@ public sealed partial class WGStillTouchSystem : EntitySystem
         touched.Relief = ent.Comp.Relief;
         touched.Duration = ent.Comp.Duration;
         touched.Until = now + ent.Comp.Duration;
+        touched.Again = now + ent.Comp.Wait;
+        touched.Faded = false;
         touched.NextUpdate = now + Second;
         Hold((patient, touched), now);
 
