@@ -208,7 +208,7 @@ public sealed partial class WGShellKnockSystem : EntitySystem
             _transform.ToCoordinates(new MapCoordinates(ear.Position + _calls.SoundOffset(listener, way), ear.MapId)));
     }
 
-    private static string Where(Direction? way)
+    private string Where(Direction? way)
     {
         return way is { } side
             ? Loc.GetString("wg-chitinid-knock-where", ("direction", ContentLocalizationManager.FormatDirection(side).ToLowerInvariant()))
