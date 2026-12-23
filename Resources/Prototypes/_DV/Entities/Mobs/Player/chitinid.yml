@@ -3,3 +3,7 @@
   name: Urist McAnt
   parent: BaseMobChitinid  
   id: MobChitinid
+  components:
+  # WOLFGATE(RaceChitinid) START: taking radiation from others
+  - type: WGTakeGlow
+  # WOLFGATE END

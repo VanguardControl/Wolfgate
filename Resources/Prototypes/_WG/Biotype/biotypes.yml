@@ -39,6 +39,8 @@
   - UniversalHealModifier
   - Uncloneable
   - Sanitized
+  # A chassis has no marrow for a Chitinid to risk.
+  - WGTakeGlow
   ensure:
   - type: ItemSlots
     slots:
