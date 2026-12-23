@@ -54,8 +54,7 @@ What only a Protogen can do. Every piece is a component on the abstract prototyp
 An EMP does to a Protogen what it does to anyone with cybernetic arms and legs. The hands and legs switch off, so the body falls and
 drops what it holds. The pulse's own shock damage reaches the limbs a moment later, and `CheckBodyPart` switches them on again:
 the hands are back at once. Until the pulse wears off, `BodyPartFunctionalitySystem` still calls the limbs disabled, so work with them is
-slow. That reading is stored on each leg and only worked out again when a wound on the leg changes, so the body stays Downed for its
-legs after the pulse, until a bit of cable goes on one of them. The head takes pain for each piece of cyberware, up to a limit.
+slow and the body stays Downed for its legs. The head takes pain for each piece of cyberware, up to a limit.
 
 A Protogen with the synthetic biotype has the body of an IPC, so none of this, and no night watch.
 
