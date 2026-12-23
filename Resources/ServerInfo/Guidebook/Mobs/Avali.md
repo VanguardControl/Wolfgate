@@ -32,3 +32,45 @@
   ## Flight
 
   This species is capable of flight on planets and other areas with altitude. Read the Flight entry for more information.
+
+  ## Serve It Cold
+
+  A finished Avali dish can be [color=#1e90ff]chilled[/color]: a minute in a fridge, in a freezer or on snow does it. It stays chilled for 3 minutes in the warm.
+
+  - Eaten chilled, it keeps your body near 15 below for 5 minutes, even in a warm room. That is where your blood recovers, as long as you have protein in you.
+  - It takes the place of any other meal, and the next meal ends it.
+  - Anyone who isn't an Avali gets brain freeze and walks slowly for 3 seconds.
+
+  ## Room for One More
+
+  Pick someone up and use your Nanite Shell to take them in with you. Their bleeding is held for as long as the shell lasts.
+
+  - Someone awake has to accept. Use the action again to go in alone.
+  - It uses your whole shell, and it only mends you. It is cold inside for anyone who isn't an Avali.
+  - A hit of more than 20 damage breaks it for both of you.
+  - Your guest can walk out at any time. Anyone can pull out an unconscious one in 5 seconds.
+
+  ## Pack Braid
+
+  Preen a feather out yourself to give it. With feathers from two to four people within reach, use cloth or cable on one of them to weave a [bold]pack braid[/bold]. You can wear it on your neck or head.
+
+  - Each feather keeps its owner's color, and the braid names everyone in it. If they share a pack name, it carries that too.
+  - Use the braid on a friend without feathers to offer them a place.
+  - It gives no bonus, and it carries everyone's DNA. A blade cuts it apart.
+
+  ## The Long Glide
+
+  Turn on [bold]Glide[/bold] and your next fall becomes a slow slide forward. It also catches you when you tire in flight.
+
+  - You lose a level every 6 seconds. You can steer, but you can't stop or climb, and your hands are no use.
+  - A hit folds your wings, and you fall from where you are. So does using the action again.
+  - Hardsuits, heavy armor and people in your arms are too heavy.
+  - Water, trees and other solid things trip you as you land.
+
+  ## Ears Up
+
+  Shut your eyes and listen. After 2 seconds, running feet, voices and machines within 8 tiles show as ripples, even around a corner. You never learn who it is.
+
+  - You are blind and can't move while you listen. Any step ends it.
+  - Walking and whispering make no ripple. Without air there is nothing to hear.
+  - A gunshot or a blast close by deafens you for 5 seconds.
