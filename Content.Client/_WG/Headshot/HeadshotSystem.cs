@@ -31,6 +31,12 @@ public sealed partial class HeadshotSystem : EntitySystem
     /// <summary>Raised when the server answers a preview request from the profile editor.</summary>
     public event Action<HeadshotPreviewResultEvent>? PreviewReceived;
 
+    /// <summary>Raised when an image this client asked for has arrived and loaded.</summary>
+    public event Action<HeadshotImageEvent>? ImageReceived;
+
+    /// <summary>Raised when a headshot is gone, by its hash: staff removed it, or null when a round restart took them all.</summary>
+    public event Action<string?>? Forgotten;
+
     public override void Initialize()
     {
         base.Initialize();
@@ -38,7 +44,12 @@ public sealed partial class HeadshotSystem : EntitySystem
         SubscribeNetworkEvent<HeadshotShowEvent>(OnShow);
         SubscribeNetworkEvent<HeadshotImageEvent>(OnImage);
         SubscribeNetworkEvent<HeadshotPreviewResultEvent>(ev => PreviewReceived?.Invoke(ev));
-        SubscribeNetworkEvent<RoundRestartCleanupEvent>(_ => Reset());
+        SubscribeNetworkEvent<HeadshotRemovedEvent>(OnRemoved);
+        SubscribeNetworkEvent<RoundRestartCleanupEvent>(_ =>
+        {
+            Reset();
+            Forgotten?.Invoke(null);
+        });
         SubscribeLocalEvent<ExamineServerInfoShownEvent>(OnServerInfoShown);
     }
 
@@ -88,6 +99,33 @@ public sealed partial class HeadshotSystem : EntitySystem
             if (hash == ev.Hash)
                 rect.Texture = texture;
         }
+
+        ImageReceived?.Invoke(ev);
+    }
+
+    private void OnRemoved(HeadshotRemovedEvent ev)
+    {
+        foreach (var (hash, rect) in _portraits)
+        {
+            if (hash == ev.Hash)
+                rect.Texture = null;
+        }
+
+        _portraits.RemoveAll(p => p.Hash == ev.Hash);
+        _requested.Remove(ev.Hash);
+        if (_pending?.Hash == ev.Hash)
+            _pending = null;
+
+        if (_textures.Remove(ev.Hash, out var texture))
+            (texture as IDisposable)?.Dispose();
+
+        Forgotten?.Invoke(ev.Hash);
+    }
+
+    /// <summary>The full image for a hash, or null while it isn't here.</summary>
+    public Texture? GetTexture(string hash)
+    {
+        return _textures.GetValueOrDefault(hash);
     }
 
     private void OnServerInfoShown(ExamineServerInfoShownEvent ev)
@@ -123,7 +161,8 @@ public sealed partial class HeadshotSystem : EntitySystem
         return rect;
     }
 
-    private void Request(string hash)
+    /// <summary>Asks for a headshot the server has just shown this client, unless it is cached or already on its way.</summary>
+    public void Request(string hash)
     {
         var now = _timing.RealTime;
         if (_textures.ContainsKey(hash)

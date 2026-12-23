@@ -1,4 +1,5 @@
 using Content.Server._WG.ChatInput;
+using Content.Server._WG.ChatPortraits;
 using Content.Server.Administration.Logs;
 using Content.Server.Chat.Managers;
 using Content.Server.Chat.Systems;
@@ -41,6 +42,7 @@ public sealed partial class SubtleSystem : EntitySystem
     [Dependency] private SharedPopupSystem _popup = default!;
     [Dependency] private SharedTransformSystem _transform = default!;
     [Dependency] private WGChatRefusalSystem _refusal = default!;
+    [Dependency] private WGChatPortraitSystem _portraits = default!;
 
     /// <summary>How far a subtle emote carries: the eight tiles around the sender.</summary>
     public const float Range = 1.5f;
@@ -186,7 +188,9 @@ public sealed partial class SubtleSystem : EntitySystem
         var names = new List<string>();
         foreach (var recipient in recipients)
         {
-            _chatManager.ChatMessageToOne(ChatChannel.Subtle, message, wrapped, source, false, recipient.Channel, author: player?.UserId);
+            var portrait = recipient.AttachedEntity is { } viewer ? _portraits.Show(source, viewer, recipient) : null;
+            _chatManager.ChatMessageToOne(ChatChannel.Subtle, message, wrapped, source, false, recipient.Channel, author: player?.UserId,
+                wgPortrait: portrait);
 
             if (recipient.AttachedEntity is { } listener && listener != source)
                 names.Add(ToPrettyString(listener).ToString());
