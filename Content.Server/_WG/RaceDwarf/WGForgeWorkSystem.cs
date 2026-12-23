@@ -224,7 +224,7 @@ public sealed partial class WGForgeWorkSystem : EntitySystem
             forge.Piece = null;
         QueueDel(piece);
 
-        if (!_proto.TryIndex(piece.Comp.Good, out var good))
+        if (piece.Comp.Good is not { } id || !_proto.TryIndex(id, out var good))
             return;
 
         if (!made || smith == null)

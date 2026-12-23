@@ -25,7 +25,7 @@ public sealed partial class WGForgePieceComponent : Component
     public EntityUid Forge;
 
     [ViewVariables]
-    public ProtoId<WGForgeGoodPrototype> Good;
+    public ProtoId<WGForgeGoodPrototype>? Good;
 
     /// <summary>Blows due so far, and how many of them fell on time.</summary>
     [ViewVariables]
