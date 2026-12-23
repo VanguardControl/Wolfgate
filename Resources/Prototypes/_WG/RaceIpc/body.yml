@@ -5,3 +5,4 @@
   components:
   - type: WGLiveScreen
   - type: WGMachineReading
+  - type: WGPatchThrough

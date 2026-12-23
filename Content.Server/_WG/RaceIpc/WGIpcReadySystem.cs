@@ -31,6 +31,7 @@ public sealed partial class WGIpcReadySystem : EntitySystem
 
         RemComp<WGLiveScreenComponent>(args.Mob);
         RemComp<WGMachineReadingComponent>(args.Mob);
+        RemComp<WGPatchThroughComponent>(args.Mob);
     }
 
     /// <summary>Whether the body can't act now, with a popup that says why.</summary>
