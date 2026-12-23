@@ -49,6 +49,8 @@
     - WGDependentEmpathogen
     - WGDependentCannabinoid
     - WGDependentNicotine
+    - WGDependentAphrodisiac
+    - WGDependentAlcohol
   - name: wg-trait-group-light-sensitivity
     traits:
     - MildLightSensitivity
@@ -58,6 +60,7 @@
     traits:
     - Ironman
     - Heretic
+    - WGShelfBorn
 
 - type: wgTraitLayout
   id: Disabilities
@@ -102,6 +105,7 @@
     - WGHemophagia
     - WGHemophagiaMasquerade
     - WGTheobromineTolerance
+    - WGClearThrough
 
 - type: wgTraitLayout
   id: SpeechTraits
@@ -131,6 +135,9 @@
     - Liar
     - WGCanineTraits
     - WGAvianTraits
+    - WGReptilianTraits
+    - StiltedSpeech
+    - NoContractions
 
 - type: wgTraitLayout
   id: LanguageTraits

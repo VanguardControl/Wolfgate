@@ -132,9 +132,19 @@ public sealed partial class AiRemoteControlSystem : SharedAiRemoteControlSystem
                 activeRadio.Channels = [.. stationAiActiveRadio.Channels];
         }
 
-        _mind.ControlMob(ai, entity);
+        // WOLFGATE(AiCores) START: a device left behind by a destroyed core lost its back-to-AI action
+        if (aiRemoteComp.BackToAiActionEntity == null)
+            _actions.AddAction(entity, ref aiRemoteComp.BackToAiActionEntity, aiRemoteComp.BackToAiAction);
+        // WOLFGATE END
+
+        // WOLFGATE(Cyborgs) START: named first, so what hears the player arrive in the cyborg can tell that an AI drives it
+        // _mind.ControlMob(ai, entity);
+        // aiRemoteComp.AiHolder = ai;
+        // aiRemoteComp.LinkedMind = mindId;
         aiRemoteComp.AiHolder = ai;
         aiRemoteComp.LinkedMind = mindId;
+        _mind.ControlMob(ai, entity);
+        // WOLFGATE END
         _aiLink.Link(ai, entity); // WOLFGATE(Cyborgs): lets this AI reconnect once the borg leaves the grid
 
         stationAiHeldComp.CurrentConnectedEntity = entity;

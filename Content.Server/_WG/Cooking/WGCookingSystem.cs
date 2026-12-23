@@ -8,6 +8,7 @@ using Content.Server.Popups;
 using Content.Server.Power.EntitySystems;
 using Content.Shared._WG.Cooking;
 using Content.Shared._WG.Farming;
+using Content.Shared._WG.RaceSlime;
 using Content.Shared.Chemistry.Components;
 using Content.Shared.Chemistry.Components.SolutionManager;
 using Content.Shared.Chemistry.EntitySystems;
@@ -1102,7 +1103,7 @@ public sealed partial class WGCookingSystem : EntitySystem
     }
 
     /// <summary>Gives an item a quality, if better than normal.</summary>
-    private void SetQuality(EntityUid item, WGCropQuality? quality)
+    public void SetQuality(EntityUid item, WGCropQuality? quality)
     {
         if (quality is { } q && q != WGCropQuality.Normal)
             EnsureComp<WGProduceQualityComponent>(item).Quality = q;
@@ -1284,6 +1285,10 @@ public sealed partial class WGCookingSystem : EntitySystem
     public List<(EntProtoId Result, int Count)> ChopOptions(EntityUid item)
     {
         var options = new List<(EntProtoId Result, int Count)>();
+        // Pieces of jellied food wouldn't say who made it.
+        if (HasComp<WGJelliedComponent>(item))
+            return options;
+
         if (ChopRecipe(item) is { } recipe)
             options.Add((recipe.Result, recipe.Count));
         if (TryComp<SliceableFoodComponent>(item, out var slice) && slice.Slice is { } piece && options.All(o => o.Result != piece))

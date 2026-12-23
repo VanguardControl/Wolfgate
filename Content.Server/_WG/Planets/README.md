@@ -309,6 +309,7 @@ left dirty, and built again when someone comes near or a path is asked for acros
 - [`Content.Server/_WG/Planets/Flight/ThrusterSystem.WGPowerPulses.cs`](Flight/ThrusterSystem.WGPowerPulses.cs)
 - [`Content.Server/_WG/Planets/Flight/WGAirborneDampingSystem.cs`](Flight/WGAirborneDampingSystem.cs)
 - [`Content.Server/_WG/Planets/Flight/WGAtmosphereThrusterComponent.cs`](Flight/WGAtmosphereThrusterComponent.cs)
+- [`Content.Server/_WG/Planets/Flight/WGConsoleLiftSystem.cs`](Flight/WGConsoleLiftSystem.cs)
 - [`Content.Server/_WG/Planets/Flight/WGCrashApcFaultComponent.cs`](Flight/WGCrashApcFaultComponent.cs)
 - [`Content.Server/_WG/Planets/Flight/WGCrashApcFaultSystem.cs`](Flight/WGCrashApcFaultSystem.cs)
 - [`Content.Server/_WG/Planets/Flight/WGCrashFractures.cs`](Flight/WGCrashFractures.cs)
@@ -415,6 +416,7 @@ left dirty, and built again when someone comes near or a path is asked for acros
 - [`Content.Shared/_WG/Planets/WGBiomeKeepComponent.cs`](../../../Content.Shared/_WG/Planets/WGBiomeKeepComponent.cs)
 - [`Content.Shared/_WG/Planets/WGBiomeNoiseCacheSystem.cs`](../../../Content.Shared/_WG/Planets/WGBiomeNoiseCacheSystem.cs)
 - [`Content.Shared/_WG/Planets/WGCarcinomaTendrilVisuals.cs`](../../../Content.Shared/_WG/Planets/WGCarcinomaTendrilVisuals.cs)
+- [`Content.Shared/_WG/Planets/WGConsoleLiftComponent.cs`](../../../Content.Shared/_WG/Planets/WGConsoleLiftComponent.cs)
 - [`Content.Shared/_WG/Planets/WGConsoleOrbitTargetComponent.cs`](../../../Content.Shared/_WG/Planets/WGConsoleOrbitTargetComponent.cs)
 - [`Content.Shared/_WG/Planets/WGDetachedTerrainComponent.cs`](../../../Content.Shared/_WG/Planets/WGDetachedTerrainComponent.cs)
 - [`Content.Shared/_WG/Planets/WGMapLabelSystem.cs`](../../../Content.Shared/_WG/Planets/WGMapLabelSystem.cs)
@@ -545,6 +547,7 @@ left dirty, and built again when someone comes near or a path is asked for acros
 - [`Content.IntegrationTests/Tests/_WG/Planets/PlanetViewTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Planets/PlanetViewTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Planets/PlanetWeatherRoofTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Planets/PlanetWeatherRoofTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Planets/PlanetWeatherTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Planets/PlanetWeatherTest.cs)
+- [`Content.IntegrationTests/Tests/_WG/Planets/ProspectiveLiftTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Planets/ProspectiveLiftTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Planets/PullPointerTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Planets/PullPointerTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Planets/SectorBodyPinTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Planets/SectorBodyPinTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Planets/SetDownTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Planets/SetDownTest.cs)
@@ -952,6 +955,7 @@ left dirty, and built again when someone comes near or a path is asked for acros
 - [`Resources/Locale/en-US/_Mono/guidebook/planets.ftl`](../../../Resources/Locale/en-US/_Mono/guidebook/planets.ftl): Asclepiu is called Verda
 - [`Resources/Maps/_Mono/Outpost/caelestinus_central.yml`](../../../Resources/Maps/_Mono/Outpost/caelestinus_central.yml): A weather forecast computer beside the station radar console.
 - [`Resources/Prototypes/_DV/Entities/Mobs/Species/harpy.yml`](../../../Resources/Prototypes/_DV/Entities/Mobs/Species/harpy.yml): z-level flight is back on, which Monolith#4812 turned off
+- [`Resources/Prototypes/_FarHorizons/Entities/Objects/StarSystem/star_system.yml`](../../../Resources/Prototypes/_FarHorizons/Entities/Objects/StarSystem/star_system.yml): a hull that passes over it would carry it along
 - [`Resources/Prototypes/_FarHorizons/Space/planets.yml`](../../../Resources/Prototypes/_FarHorizons/Space/planets.yml): Asclepiu is called Verda
 - [`Resources/Prototypes/_FarHorizons/Space/systems.yml`](../../../Resources/Prototypes/_FarHorizons/Space/systems.yml)
   - orbit well kept out of lock-on range of Monolith's drone belt.

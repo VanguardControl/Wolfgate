@@ -546,8 +546,13 @@ public enum LogType
     WGMentorHelp = 12497,
     // WOLFGATE END
 
+    // WOLFGATE(PowderToy) START: creations shared to and removed from the gallery
+    /// <summary>Powder Toy creations shared to the gallery, deleted, removed and restored.</summary>
+    WGPowderToy = 12498,
+    // WOLFGATE END
+
     // WOLFGATE(Proteans) START: what a Protean absorbs, and later its collapses and form changes
     /// <summary>A Protean absorbed or was fed an item, or changed state.</summary>
-    WGProtean = 12498,
+    WGProtean = 12499,
     // WOLFGATE END
 }

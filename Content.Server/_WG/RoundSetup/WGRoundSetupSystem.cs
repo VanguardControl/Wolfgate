@@ -11,6 +11,7 @@ using Robust.Server.Player;
 using Robust.Shared.Enums;
 using Robust.Shared.Network;
 using Robust.Shared.Player;
+using Robust.Shared.Prototypes;
 using Robust.Shared.Timing;
 
 namespace Content.Server._WG.RoundSetup;
@@ -104,6 +105,7 @@ public sealed partial class WGRoundSetupSystem : EntitySystem
         SubscribeNetworkEvent<WGRoundSetupRequest>(OnRequest);
         SubscribeLocalEvent<RoundRestartCleanupEvent>(OnRestart);
         SubscribeLocalEvent<PlayerJoinedLobbyEvent>(OnReturnedToLobby);
+        SubscribeLocalEvent<PrototypesReloadedEventArgs>(OnPoiPrototypesReloaded);
         InitializeShipAccess();
         InitializeCrewSignals();
         InitializeSpawning();
@@ -165,6 +167,8 @@ public sealed partial class WGRoundSetupSystem : EntitySystem
     private void OnRestart(RoundRestartCleanupEvent args)
     {
         _lobbies.Clear();
+        _trackTargets.Clear();
+        _nextTrackList.Clear();
         _postingCooldowns.Clear();
         SyncCrewSignals();
         SyncCrewShips();

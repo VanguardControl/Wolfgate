@@ -286,6 +286,7 @@ public sealed partial class ShipyardSystem : SharedShipyardSystem
             _bank.TryGetBalance(player, out var bankFunds);
 
             // The bank goes first, so a refused withdrawal leaves the cash in the slot.
+            using var wgLedgerReason = _wgLedger.Reason(Content.Shared._WG.BankLedger.WGBankLedgerKind.ShipPurchase, vessel.Name); // WOLFGATE(BankLedger): the withdrawal buys the ship
             if (bankFunds < fromBank || fromBank > 0 && !_bank.TryBankWithdraw(player, fromBank))
             {
                 Del(shuttleUid);
@@ -511,6 +512,8 @@ public sealed partial class ShipyardSystem : SharedShipyardSystem
             );
         }
 
+        EntityManager.System<Content.Server._WG.Shipyard.WGShipAirSystem>().Order(shuttleUid, args.WGAir); // WOLFGATE(Shipyard): cold or warm air, if the buyer picked it
+
         var purchaseEv = new ShipyardShuttlePurchaseEvent(shuttleUid, player); // Mono: half of this shit could be an event.
         RaiseLocalEvent(purchaseEv);
         RefreshState(shipyardConsoleUid, bank.Balance, cashBalance, true, name, sellValue, targetId, (ShipyardConsoleUiKey)args.UiKey, voucherUsed); // Mono
@@ -663,6 +666,7 @@ public sealed partial class ShipyardSystem : SharedShipyardSystem
             }
             else
             {
+                using (_wgLedger.Reason(Content.Shared._WG.BankLedger.WGBankLedgerKind.ShipSale)) // WOLFGATE(BankLedger): the deposit is a ship sale
                 _bank.TryBankDeposit(player, bill);
                 PlayConfirmSound(player, uid, component);
             } // Mono end
