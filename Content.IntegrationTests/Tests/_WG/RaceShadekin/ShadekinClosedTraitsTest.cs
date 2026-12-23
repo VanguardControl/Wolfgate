@@ -70,6 +70,12 @@ public sealed class ShadekinClosedTraitsTest
 
                 var human = Character(prototypes, new ProtoId<TraitPrototype>[] { "ExtremeLightSensitivity" }, "Human");
                 Assert.That(Send(human, 2).TraitPreferences, Is.EquivalentTo(human.TraitPreferences), "closed to other races too");
+
+                // Someone who changed race with Dark Healing on: retired is for everyone.
+                var changed = Character(prototypes, new ProtoId<TraitPrototype>[] { "ShadekinRegeneration" }, "Human");
+                Assert.That(Send(changed, 2).TraitPreferences, Is.Empty, "a new human took a retired trait");
+                slots[3] = changed;
+                Assert.That(Send(changed, 3).TraitPreferences, Is.EquivalentTo(changed.TraitPreferences), "the saved human lost it");
             });
         });
         await pair.CleanReturnAsync();
@@ -154,6 +160,22 @@ public sealed class ShadekinClosedTraitsTest
             Assert.That(Notices(), Is.Empty, "The player was told about a character that was saved without them.");
             Show(LobbyGui.LobbyGuiState.Default);
         });
+        // A human who still has the retired one: it comes off too, though it was never closed to humans.
+        var human = Character(server.ProtoMan, new ProtoId<TraitPrototype>[] { "ShadekinRegeneration", "SelfAware" }, "Human");
+        await server.WaitPost(() => save = prefs.SetProfile(user, Slot, human));
+        await PoolManager.WaitUntil(server, () => save.IsCompleted, 300);
+        await save;
+        await server.WaitPost(() => prefs.ResendPreferences(user));
+        await pair.RunTicksSync(20);
+        await client.WaitAssertion(() =>
+        {
+            Show(LobbyGui.LobbyGuiState.CharacterSetup);
+            Assert.That(editor.Profile!.TraitPreferences, Is.EquivalentTo(new ProtoId<TraitPrototype>[] { "SelfAware" }));
+            Assert.That(Notices(), Has.Length.EqualTo(1), "The human wasn't told.");
+            Notices()[0].Close();
+            Show(LobbyGui.LobbyGuiState.Default);
+        });
+        await server.WaitAssertion(() => Assert.That(Stored(), Is.EquivalentTo(human.TraitPreferences), "Opening the creator changed the saved human."));
 
         await pair.CleanReturnAsync();
     }

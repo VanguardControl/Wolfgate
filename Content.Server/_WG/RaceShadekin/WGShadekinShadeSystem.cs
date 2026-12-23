@@ -1,5 +1,6 @@
 using Content.Server._WG.BloodChemistry;
 using Content.Server._WG.RaceShadekin.DuskLamp;
+using Content.Shared._Starlight.NullSpace;
 using Content.Shared._Starlight.Shadekin;
 using Content.Shared._WG.RaceShadekin.ShadeHood;
 using Content.Shared.Hands.EntitySystems;
@@ -25,7 +26,8 @@ public sealed partial class WGShadekinShadeSystem : EntitySystem
     /// </summary>
     public ShadekinState Felt(EntityUid uid, ShadekinState lamps)
     {
-        var light = lamps < ShadekinState.Annoying && _blood.Daylit(uid) ? ShadekinState.Annoying : lamps;
+        // No daylight reaches NullSpace.
+        var light = lamps < ShadekinState.Annoying && !HasComp<NullSpaceComponent>(uid) && _blood.Daylit(uid) ? ShadekinState.Annoying : lamps;
         if (light <= ShadekinState.Low)
             return light;
 

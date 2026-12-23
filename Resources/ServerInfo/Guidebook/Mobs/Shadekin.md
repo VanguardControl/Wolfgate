@@ -75,7 +75,7 @@
   A heavy hooded cloak from the ClothesMate, for crossing a bright deck. While the hood is up, light counts as two steps weaker, so Extreme feels like Annoying and High feels like Low.
 
   - The hood takes 2 seconds to pull up. It needs your neck and head free, and it has no armor.
-  - It covers your eyes, so you have no night vision. It never makes Low light count as Dark.
+  - It covers your eyes, so you have no night vision, not even with goggles. It never makes Low light count as Dark.
 
   ## Sunhats and Umbrellas
 

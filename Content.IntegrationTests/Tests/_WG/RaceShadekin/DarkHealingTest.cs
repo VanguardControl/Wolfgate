@@ -13,6 +13,7 @@ using Content.Server.Cloning;
 using Content.Server.Materials;
 using Content.Shared._HL.Traits.Physical;
 using Content.Shared._Onyx.Wounds;
+using Content.Shared._Starlight.NullSpace;
 using Content.Shared._Starlight.Shadekin;
 using Content.Shared._WG.PlanetCities;
 using Content.Shared._WG.Traits.Effects;
@@ -70,7 +71,7 @@ public sealed class DarkHealingTest : WolfmedGameTest
             lamp = SEntMan.SpawnAttachedTo("WGShadekinTestTube", map.GridCoords.Offset(new Vector2(4f, 0f)));
             torso = SEntMan.System<SharedBodySystem>().GetBodyChildren(body)
                 .Single(part => part.Component.PartType == BodyPartType.Torso).Id;
-            var hit = new DamageSpecifier { DamageDict = { ["Blunt"] = 8 } };
+            var hit = new DamageSpecifier { DamageDict = { ["Blunt"] = 4 } };
             Assert.That(SEntMan.System<WoundDamageRoutingSystem>().TryApplyPartDamage(body, torso, hit, null, ignoreResistances: true), Is.True);
             bruise = SEntMan.System<WoundSystem>().CreateOrMergeWound(torso, "BluntWound", 1)!.Value;
         });
@@ -113,6 +114,57 @@ public sealed class DarkHealingTest : WolfmedGameTest
             bruise = SEntMan.System<WoundSystem>().CreateOrMergeWound(torso, "BluntWound", 1)!.Value;
         });
         return (body, torso, bruise);
+    }
+
+    /// <summary>
+    /// The rate is for each type: one kind of damage heals no faster for being alone, and a wound no faster than what it
+    /// stands for.
+    /// </summary>
+    [TestCase(false, 0.18f, "Blunt")]
+    [TestCase(false, 0.18f, "Heat")]
+    [TestCase(false, 0.18f, "Blunt", "Heat", "Shock")]
+    [TestCase(true, 0.36f, "Blunt")]
+    public async Task EachTypeHealsAtTheRate(bool extreme, float rate, params string[] types)
+    {
+        const int seconds = 15;
+        var map = await CreateTestMap();
+        EntityUid body = default, torso = default;
+        await Server.WaitAssertion(() =>
+        {
+            body = SEntMan.SpawnAttachedTo("MobShadekin", map.GridCoords);
+            if (extreme)
+                ApplyExtreme(body);
+
+            torso = SEntMan.System<SharedBodySystem>().GetBodyChildren(body)
+                .Single(part => part.Component.PartType == BodyPartType.Torso).Id;
+            var hit = new DamageSpecifier();
+            foreach (var type in types)
+                hit.DamageDict[type] = 10;
+            Assert.That(SEntMan.System<WoundDamageRoutingSystem>().TryApplyPartDamage(body, torso, hit, null, ignoreResistances: true), Is.True);
+        });
+        await RunSeconds(2);
+
+        float[] Damage() => types.Select(type => SEntMan.GetComponent<DamageableComponent>(body).Damage.DamageDict[type].Float()).ToArray();
+        float Wounds() => SEntMan.System<WoundSystem>().GetWounds(torso).Sum(wound => wound.Comp.Severity.Float());
+
+        var before = Array.Empty<float>();
+        var open = 0f;
+        await Server.WaitAssertion(() =>
+        {
+            before = Damage();
+            open = Wounds();
+            Assert.That(open, Is.GreaterThan(rate * seconds * types.Length), "Precondition: there are wounds to close.");
+        });
+        await RunSeconds(seconds);
+        await Server.WaitAssertion(() =>
+        {
+            var healed = before.Zip(Damage(), (was, now) => was - now).ToArray();
+            // A second more or less, by where the pair's clock stood.
+            Assert.That(healed, Is.All.EqualTo(rate * seconds).Within(rate * 1.5f), "damage heals at another rate");
+            var closed = open - Wounds();
+            Assert.That(closed, Is.GreaterThan(rate * (seconds - 2) * types.Length), "the wounds stayed open");
+            Assert.That(closed, Is.LessThan(rate * (seconds + 2) * types.Length * 1.2f), "the wounds closed faster than the damage");
+        });
     }
 
     [Test]
@@ -230,7 +282,16 @@ public sealed class DarkHealingTest : WolfmedGameTest
             SetHour(false);
         });
         await RunSeconds(3);
-        await Server.WaitAssertion(() => Assert.That(State(body), Is.EqualTo(ShadekinState.Dark), "the night outdoors is lit"));
+        await Server.WaitAssertion(() =>
+        {
+            Assert.That(State(body), Is.EqualTo(ShadekinState.Dark), "the night outdoors is lit");
+
+            SetHour(true);
+            var shade = SEntMan.System<WGShadekinShadeSystem>();
+            Assert.That(shade.Felt(body, ShadekinState.Dark), Is.EqualTo(ShadekinState.Annoying));
+            SEntMan.AddComponent<NullSpaceComponent>(body);
+            Assert.That(shade.Felt(body, ShadekinState.Dark), Is.EqualTo(ShadekinState.Dark), "daylight reaches NullSpace");
+        });
         return;
 
         // Moves the world's clock to its brightest or its darkest.

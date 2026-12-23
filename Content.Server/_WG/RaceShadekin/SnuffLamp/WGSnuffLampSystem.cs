@@ -192,7 +192,9 @@ public sealed partial class WGSnuffLampSystem : EntitySystem
         ent.Comp.Lamp = lamp;
         DescribeAction(ent);
 
-        EnsureComp<WGSnuffedLampComponent>(lamp).Until = _timing.CurTime + ent.Comp.OutTime;
+        var snuffed = EnsureComp<WGSnuffedLampComponent>(lamp);
+        snuffed.Until = _timing.CurTime + ent.Comp.OutTime;
+        snuffed.By = ent;
         Refresh(lamp);
         _audio.PlayPvs(ent.Comp.Crackle, lamp);
         _popup.PopupEntity(Loc.GetString("wg-snuff-lamp-out"), lamp);
@@ -212,7 +214,7 @@ public sealed partial class WGSnuffLampSystem : EntitySystem
         if (Charges(ent.Comp) < 1)
             return "wg-snuff-lamp-no-charge";
 
-        if (HasComp<WGSnuffedLampComponent>(ent.Comp.Lamp))
+        if (TryComp<WGSnuffedLampComponent>(ent.Comp.Lamp, out var snuffed) && snuffed.By == ent.Owner)
             return "wg-snuff-lamp-one-at-a-time";
 
         if (_cloaks.IsCloaked(ent))

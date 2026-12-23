@@ -111,4 +111,5 @@ public record struct RefreshNightVisionEvent() : IInventoryRelayEvent
 {
     public SlotFlags TargetSlots => SlotFlags.WITHOUT_POCKET;
     public List<Entity<NightVisionComponent>> Entities = new();
+    public bool EyesCovered; // WOLFGATE(RaceShadekin): something over the eyes keeps every kind of it from showing
 }

@@ -13,6 +13,7 @@ Every Shadekin heals 0.18 a second of each brute and burn type but acid in real 
   counts as Annoying.
 - The dead don't heal, and neither does anyone inside a closed container (`WGShadekinShadeSystem.ShutIn`). A body with no
   damage and no open wound is skipped.
+- Each type of damage has its own amount a second, which its wounds and its damage share.
 - Extreme Dark Healing costs 3 points and replaces the component with one of 0.36 a second that also heals acid, poison
   and radiation.
 - Dark Healing is retired, and the two stronger light sensitivity traits are closed to the race: `ShadekinSystem` does
@@ -34,7 +35,7 @@ or brighter light takes one every 30 seconds. A closed container gives none.
 ## A Hand in the Dark
 
 A Shadekin standing in darkness holds out a hand to one person in reach, who has 20 seconds to take it (`PlayerAsk`).
-While the hands hold, the guest sees dimly in the dark and the Shadekin leads them at a walk.
+While the hands hold, the guest sees dimly in the dark and the Shadekin leads them at a walk, whatever boots they wear.
 
 - It is an ordinary pull with the guest's hand taken as well (`WGDarkHandSystem`). Both need a free hand. Whatever ends a
   pull ends it: letting go, a shove, or the guest walking off by themselves.
@@ -60,7 +61,7 @@ counts, whoever's it is.
 
 - On a Shadekin, the light counts as two steps weaker while the hood is up, so High feels like Low. Low stays Low: a
   hood under a lamp isn't darkness, or the lamp would no longer stop the healing.
-- The eyes are covered, so night vision of any kind is off and the Shadekin can't lead anyone through the dark.
+- The eyes are covered, so night vision of any kind is off, goggles too, and the Shadekin can't lead anyone through the dark.
 - It has no armour. On any other race it is only a hood.
 
 ## Sunhats and umbrellas

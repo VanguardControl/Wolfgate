@@ -8,11 +8,11 @@ namespace Content.Shared._WG.Traits;
 /// <summary>Traits a species was barred from after characters were saved with them.</summary>
 public static class WGClosedTraits
 {
-    /// <summary>Whether the profile has the trait only because it was saved with it before its species was barred from it.</summary>
+    /// <summary>Whether the profile has the trait only because it was saved with it before its species, or everyone, was barred from it.</summary>
     public static bool Kept(TraitPrototype trait, HumanoidCharacterProfile profile)
     {
-        return trait.SpeciesLostReason != null && profile.TraitPreferences.Contains(trait.ID) &&
-               trait.SpeciesBlacklist.Contains(profile.Species);
+        return profile.TraitPreferences.Contains(trait.ID) &&
+               (trait.Retired || trait.SpeciesLostReason != null && trait.SpeciesBlacklist.Contains(profile.Species));
     }
 
     /// <summary>

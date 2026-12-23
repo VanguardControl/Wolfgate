@@ -34,7 +34,8 @@ shoves, grabs or medical care.
 A trait can be closed to a species after characters were saved with it: add the species to `speciesBlacklist` and set
 `speciesLostReason`. The server lets those characters keep it, and no others (`WGClosedTraits`). The character creator
 takes it off when their player opens them, and a window gives the reason and how many points they are over the limit. A
-trait that nobody can take any more also gets `retired: true`, which leaves it off the list. The window waits for any
+trait that nobody can take any more also gets `retired: true`, which leaves it off the list and takes it
+off a character of any species. The window waits for any
 other open one with its control name (`WGClosedTraitWindow.NoticeName`), so two notices never cover each other.
 
 <!-- WOLFGATE-GENERATED START -->

@@ -1,5 +1,6 @@
 #nullable enable
 using System.Threading.Tasks;
+using Content.Client.Overlays;
 using Content.IntegrationTests.Tests._WG.Wolfmed;
 using Content.Server._WG.RaceShadekin;
 using Content.Shared._Starlight.Shadekin;
@@ -9,9 +10,11 @@ using Content.Shared.Clothing.EntitySystems;
 using Content.Shared.DoAfter;
 using Content.Shared.Hands.EntitySystems;
 using Content.Shared.Inventory;
+using Content.Shared.NightVision;
 using Content.Shared.Overlays;
 using Content.Shared.VendingMachines;
 using NUnit.Framework;
+using Robust.Client.Graphics;
 using Robust.Shared.GameObjects;
 using Robust.Shared.Prototypes;
 
@@ -22,6 +25,9 @@ namespace Content.IntegrationTests.Tests._WG.RaceShadekin;
 [TestOf(typeof(WGShadeHoodSystem))]
 public sealed class ShadeHoodTest : WolfmedGameTest
 {
+    /// <summary>One test puts the player in the body, which another test shouldn't find.</summary>
+    public override PoolSettings PoolSettings => new() { Connected = true, Dirty = true };
+
     private const string Cloak = "WGClothingNeckShadeHood";
     private static readonly ProtoId<VendingMachineInventoryPrototype> ClothesMate = "ClothesMateInventory";
 
@@ -115,6 +121,60 @@ public sealed class ShadeHoodTest : WolfmedGameTest
         });
         await RunSeconds(2);
         await Server.WaitAssertion(() => Assert.That(HoodUp, Is.False, "the old wait put the hood up"));
+    }
+
+    /// <summary>Handed to someone else during the wait, the cloak doesn't throw its hood up on them.</summary>
+    [Test]
+    public async Task TheWaitStaysWithItsWearer()
+    {
+        await Dress();
+        EntityUid other = default;
+        await Server.WaitAssertion(() =>
+        {
+            other = SEntMan.SpawnAttachedTo("MobShadekin", SEntMan.GetComponent<TransformComponent>(_body).Coordinates);
+            Toggle();
+        });
+        await RunSeconds(1);
+        await Server.WaitAssertion(() =>
+        {
+            var inventory = SEntMan.System<InventorySystem>();
+            Assert.That(inventory.TryUnequip(_body, "neck", force: true), Is.True);
+            Assert.That(inventory.TryEquip(other, _cloak, "neck", force: true), Is.True);
+        });
+        await RunSeconds(3);
+        await Server.WaitAssertion(() =>
+            Assert.That(SEntMan.System<WGShadekinShadeSystem>().EyesCovered(other), Is.False, "the hood went up on someone else"));
+    }
+
+    /// <summary>What a Shadekin with the goggles on sees: nothing under the hood, and the goggles again after it.</summary>
+    [Test]
+    public async Task GogglesDontWorkUnderTheHood()
+    {
+        await Dress();
+        EntityUid goggles = default;
+        await Server.WaitAssertion(() =>
+        {
+            Server.PlayerMan.SetAttachedEntity(Pair.Player!, _body);
+            goggles = SEntMan.SpawnAttachedTo("ClothingEyesNightVisionGoggles", SEntMan.GetComponent<TransformComponent>(_body).Coordinates);
+            Assert.That(SEntMan.System<InventorySystem>().TryEquip(_body, goggles, "eyes", force: true), Is.True);
+            SEntMan.System<SharedNightVisionSystem>().SetEnabled(goggles, true, _body);
+        });
+        await RunSeconds(1);
+        var overlays = Client.ResolveDependency<IOverlayManager>();
+        await Client.WaitAssertion(() => Assert.That(overlays.HasOverlay<NightVisionOverlay>(), Is.True));
+
+        await Server.WaitAssertion(Toggle);
+        await RunSeconds(4);
+        await Server.WaitAssertion(() =>
+        {
+            Assert.That(HoodUp, Is.True);
+            Assert.That(SEntMan.GetComponent<NightVisionComponent>(goggles).Enabled, Is.True, "Precondition: the goggles are still on.");
+        });
+        await Client.WaitAssertion(() => Assert.That(overlays.HasOverlay<NightVisionOverlay>(), Is.False, "the goggles see through the hood"));
+
+        await Server.WaitAssertion(Toggle);
+        await RunSeconds(1);
+        await Client.WaitAssertion(() => Assert.That(overlays.HasOverlay<NightVisionOverlay>(), Is.True, "the goggles didn't come back"));
     }
 
     [Test]

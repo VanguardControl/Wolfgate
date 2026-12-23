@@ -112,6 +112,35 @@ public sealed class SnuffLampTest : WolfmedGameTest
         });
     }
 
+    /// <summary>A lamp I put out before and someone else has out now is theirs, not my one lamp.</summary>
+    [Test]
+    public async Task AnothersLampDoesntCount()
+    {
+        var (kin, lamps) = await Room("Poweredlight", "PoweredSmallLight");
+        await Server.WaitAssertion(() => Assert.That(Snuff.TrySnuff(kin, lamps[0]), Is.True));
+        await RunSeconds(3);
+        await Server.WaitAssertion(() =>
+        {
+            Assert.That(Lit(lamps[0]), Is.False);
+            SEntMan.EventBus.RaiseLocalEvent(lamps[0], new InteractHandEvent(kin, lamps[0]));
+        });
+        await RunSeconds(1);
+        await Server.WaitAssertion(() =>
+        {
+            Assert.That(Lit(lamps[0]), Is.True, "Precondition: the lamp came back.");
+            var other = SEntMan.SpawnAttachedTo("MobShadekin", SEntMan.GetComponent<TransformComponent>(kin).Coordinates);
+            var snuff = SEntMan.GetComponent<WGSnuffLampComponent>(other);
+            snuff.Stored = snuff.ChargeTime;
+            Assert.That(Snuff.TrySnuff((other, snuff), lamps[0]), Is.True);
+        });
+        await RunSeconds(3);
+        await Server.WaitAssertion(() =>
+        {
+            Assert.That(Lit(lamps[0]), Is.False);
+            Assert.That(Snuff.TrySnuff(kin, lamps[1]), Is.True, "another's lamp counts as mine");
+        });
+    }
+
     [Test]
     public async Task RefusesOtherLightsAndCloaks()
     {

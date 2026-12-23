@@ -2258,8 +2258,8 @@ namespace Content.Client.Lobby.UI
 
                 if (trait.SpeciesBlacklist.Contains(species) || WGBiotypeGates.TraitBlocked(trait, Profile, _prototypeManager)) // WOLFGATE(Biotype): a listed biotype drops the trait like a listed species
                     toRemove.Add(traitId);
-                // WOLFGATE(Traits) START: a saved trait the character's conditions no longer allow is dropped
-                else if (!TraitConditionUi.AllMet(trait, species.Id, _prototypeManager))
+                // WOLFGATE(Traits) START: a saved trait that is retired, or that the character's conditions no longer allow, is dropped
+                else if (trait.Retired || !TraitConditionUi.AllMet(trait, species.Id, _prototypeManager))
                     toRemove.Add(traitId);
                 // WOLFGATE END
             }

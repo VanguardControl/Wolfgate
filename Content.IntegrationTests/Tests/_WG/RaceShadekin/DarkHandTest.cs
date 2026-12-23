@@ -7,6 +7,7 @@ using Content.IntegrationTests.Tests._WG.Wolfmed;
 using Content.Server._WG.PlayerAsk;
 using Content.Server._WG.RaceShadekin.DarkHand;
 using Content.Shared._WG.RaceShadekin.DarkHand;
+using Content.Shared._WG.Wolfmed.Consciousness;
 using Content.Shared.CombatMode;
 using Content.Shared.Damage;
 using Content.Shared.Hands.EntitySystems;
@@ -98,6 +99,11 @@ public sealed class DarkHandTest : WolfmedGameTest
 
             var speed = SEntMan.GetComponent<MovementSpeedModifierComponent>(_kin);
             Assert.That(speed.CurrentSprintSpeed, Is.LessThanOrEqualTo(speed.CurrentWalkSpeed + 0.05f), "the leader runs");
+
+            // What boots that only quicken a run come to.
+            var fast = new WolfmedSpeedFloorEvent(speed.BaseWalkSpeed, speed.BaseSprintSpeed, 1f, 1.5f);
+            SEntMan.EventBus.RaiseLocalEvent(_kin, ref fast);
+            Assert.That(fast.Sprint * fast.BaseSprint, Is.LessThanOrEqualTo(fast.Walk * fast.BaseWalk + 0.01f), "the leader runs in fast boots");
 
             Assert.That(SEntMan.System<PullingSystem>().TryStopPull(_guest, SEntMan.GetComponent<PullableComponent>(_guest)), Is.True);
         });

@@ -12,4 +12,8 @@ public sealed partial class WGSnuffedLampComponent : Component
     /// <summary>When the light comes back. Only the server knows it.</summary>
     [ViewVariables, AutoPausedField]
     public TimeSpan Until;
+
+    /// <summary>Who put it out, and can't put out another meanwhile. Only the server knows it.</summary>
+    [ViewVariables]
+    public EntityUid By;
 }
