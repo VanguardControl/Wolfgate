@@ -20,7 +20,6 @@
     layers:
     - state: spider_web_1
       map: [ "spiderWebLayer" ]
-  - type: Appearance
   - type: GenericVisualizer
     visuals:
       enum.SpiderWebVisuals.Variant:
