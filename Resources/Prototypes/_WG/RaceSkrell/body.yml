@@ -30,3 +30,4 @@
       goesOn: true
       onePupil: true
       alert: WGTutorLesson
+  - type: WGChronicleKeeper

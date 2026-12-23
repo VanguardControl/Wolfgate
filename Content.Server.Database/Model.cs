@@ -86,6 +86,7 @@ namespace Content.Server.Database
         public DbSet<WolfgateNanoChatNumber> WolfgateNanoChatNumber { get; set; } = null!; // WOLFGATE(NanoChat): each character's number
         public DbSet<WolfgatePainting> WolfgatePainting { get; set; } = null!; // WOLFGATE(Paintings): the art catalogue
         public DbSet<WolfgateCharacterFaction> WolfgateCharacterFaction { get; set; } = null!; // WOLFGATE(FactionLock): per-character faction lock
+        public DbSet<WolfgateChronicleEntry> WolfgateChronicleEntry { get; set; } = null!; // WOLFGATE(RaceSkrell): the pages of a Skrell's chronicle
         public DbSet<WolfgateAdminObserver> WolfgateAdminObserver { get; set; } = null!; // WOLFGATE(AdminObserver): admins' observer settings
         // WOLFGATE(Mentors) START: the mentor roster and applications to join it
         public DbSet<WolfgateMentor> WolfgateMentor { get; set; } = null!;
@@ -659,6 +660,18 @@ namespace Content.Server.Database
 
             modelBuilder.Entity<WolfgateBankLedger>()
                 .HasIndex(l => new { l.ProfileId, l.Time });
+            // WOLFGATE END
+
+            // WOLFGATE(RaceSkrell) START: a character's chronicle goes with the character, one page a round
+            modelBuilder.Entity<WolfgateChronicleEntry>()
+                .HasOne(e => e.Profile)
+                .WithMany()
+                .HasForeignKey(e => e.ProfileId)
+                .OnDelete(DeleteBehavior.Cascade);
+
+            modelBuilder.Entity<WolfgateChronicleEntry>()
+                .HasIndex(e => new { e.ProfileId, e.RoundId })
+                .IsUnique();
             // WOLFGATE END
 
             // WOLFGATE(FactionLock) START: a character's faction lock goes with the character
@@ -2614,6 +2627,29 @@ namespace Content.Server.Database
         public string Message { get; set; } = "";
 
         public DateTime CreatedAt { get; set; }
+    }
+    // WOLFGATE END
+
+    // WOLFGATE(RaceSkrell) START: the book a Skrell keeps from round to round
+    /// <summary>One page of a character's chronicle, written in one round.</summary>
+    public class WolfgateChronicleEntry
+    {
+        [Key]
+        public int Id { get; set; }
+
+        public int ProfileId { get; set; }
+        public Profile Profile { get; set; } = null!;
+
+        public int RoundId { get; set; }
+
+        public DateTime Time { get; set; }
+
+        [Required, MaxLength(400)]
+        public string Text { get; set; } = "";
+
+        /// <summary>The names people signed it with, one to a line.</summary>
+        [Required, MaxLength(700)]
+        public string Signatures { get; set; } = "";
     }
     // WOLFGATE END
 
