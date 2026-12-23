@@ -72,10 +72,12 @@ public sealed partial class WGEncounterTest
             Hit(one, prey);
         });
         await WaitUntilServer(() => tactics.FocusOf(one) == prey, 600);
-        // A second pass, so the gunners have measured the ship's own guns.
-        await RunTicks(60);
+        // The ship can't tell it is outranged before a gunner at a console has measured its guns, tried every ten seconds.
+        await WaitUntilServer(() => SEntMan.EntityQuery<WGGunnerDutyComponent, TransformComponent>()
+            .Any(gunner => gunner.Item2.GridUid == one && gunner.Item1.Reach < float.MaxValue), 1800);
         await Server.WaitAssertion(() =>
         {
+            Hit(one, prey); // The wait may have outlasted the memory of the first.
             var now = Server.ResolveDependency<IGameTiming>().CurTime;
             void Step(int seconds)
             {
