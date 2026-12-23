@@ -11,3 +11,18 @@
     itemIconStyle: NoItem
     icon: { sprite: _EinsteinEngines/Mobs/Customization/ipc_screens.rsi, state: ipc_screen_smile }
     event: !type:WGLiveScreenActionEvent
+
+- type: entity
+  id: WGActionMachineReading
+  name: Give a Reading
+  description: Stand still for 3 seconds and read one gauge out loud. You pick the gauge, but you can't change what it says. Everyone in earshot hears it, marked as a machine reading.
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: InstantAction
+    useDelay: 0.5
+    checkCanInteract: false
+    checkConsciousness: false
+    itemIconStyle: NoItem
+    icon: /Textures/_WG/FontAwesome/Solid/microchip.svg.192dpi.png
+    iconColor: "#7fd1ff"
+    event: !type:WGMachineReadingActionEvent
