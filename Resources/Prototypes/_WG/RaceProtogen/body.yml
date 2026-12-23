@@ -12,3 +12,4 @@
       ProtogenAltVisor:
         state: altvisor_screen_protogen
         light: 2.6
+  - type: WGNightWatch

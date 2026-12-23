@@ -28,3 +28,12 @@
   - You feel pain in your limbs. They leak about half as much as flesh bleeds, but a hole in them doesn't close by itself.
   - An EMP shorts your limbs out for a while. You fall, and you can't use your hands.
   - Your limbs take implants made for cybernetic limbs. They aren't worth anything when sold.
+
+  ## Night Watch
+
+  Turn on Night Watch before you go to sleep, and your sensors stay awake.
+
+  - A soft ping tells you when someone runs within 3 tiles of you, or says your name out loud. Then you can wake up at once.
+  - It never says who or where. It misses anyone who walks, sneaks or is cloaked, and there are 30 seconds between pings.
+  - A bed heals you no faster than when you are awake.
+  - Your visor pulses slowly, so others can see that you are listening. It doesn't work in cuffs or when something else put you to sleep.
