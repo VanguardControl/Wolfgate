@@ -22,9 +22,10 @@ wg-chitinid-burrow-ask-self = You ask to be let in.
 wg-chitinid-burrow-ask-digger = { CAPITALIZE(THE($user)) } wants to climb into your burrow. Click the alert to let { OBJECT($user) } in.
 wg-chitinid-burrow-in = You curl up in the burrow. It is warm in here. Move to climb out.
 wg-chitinid-burrow-leave = You start to climb out.
+wg-chitinid-burrow-no-action = You can't do that from in here.
 
 wg-chitinid-burrow-shovel = You start to dig the burrow open.
 wg-chitinid-burrow-shovel-inside = Someone is digging your burrow open!
 wg-chitinid-burrow-falls-in = The burrow falls in.
-wg-chitinid-burrow-examine-occupied = Something breathes in there.
+wg-chitinid-burrow-examine-occupied = Someone is in there.
 wg-chitinid-burrow-examine-empty = It is empty.

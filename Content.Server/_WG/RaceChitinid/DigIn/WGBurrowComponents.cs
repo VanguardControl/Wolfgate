@@ -103,6 +103,14 @@ public sealed partial class WGBurrowComponent : Component
     [DataField]
     public float Hottest = 303.15f;
 
+    /// <summary>Actions that count as an interaction and still work inside, because they stay on the body or its clothes.</summary>
+    [DataField]
+    public HashSet<EntProtoId> AllowedActions = new();
+
+    /// <summary>Actions that count as no interaction and still don't work inside, because they reach out of it.</summary>
+    [DataField]
+    public HashSet<EntProtoId> RefusedActions = new();
+
     /// <summary>Who is being let in at this moment. Nobody else gets in, however they try.</summary>
     [ViewVariables]
     public EntityUid? Entering;

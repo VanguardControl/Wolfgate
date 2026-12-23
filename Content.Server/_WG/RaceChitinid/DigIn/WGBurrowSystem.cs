@@ -13,7 +13,6 @@ using Content.Shared.GameTicking;
 using Content.Shared.Hands.EntitySystems;
 using Content.Shared.IdentityManagement;
 using Content.Shared.Interaction;
-using Content.Shared.Maps;
 using Content.Shared.Parallax.Biomes;
 using Content.Shared.Popups;
 using Content.Shared.Tools.Systems;
@@ -33,7 +32,8 @@ namespace Content.Server._WG.RaceChitinid.DigIn;
 /// Digging in: a Chitinid digs a burrow in soft planet ground, and it and one friend wait out the weather in it. The
 /// mound is always in sight, a shovel or a hard blow opens it, and it falls in once it has stood empty for long.
 /// </summary>
-/// <remarks>Digging and falling in are here, coming and going in Visitors, opening it by force in Opening.</remarks>
+/// <remarks>Digging and falling in are here, coming and going in Visitors, what works inside in
+/// Actions, opening it by force in Opening.</remarks>
 public sealed partial class WGBurrowSystem : EntitySystem
 {
     [Dependency] private ActionBlockerSystem _blocker = default!;
@@ -55,7 +55,6 @@ public sealed partial class WGBurrowSystem : EntitySystem
     [Dependency] private SharedPopupSystem _popup = default!;
     [Dependency] private SharedToolSystem _tools = default!;
     [Dependency] private SharedTransformSystem _transform = default!;
-    [Dependency] private TurfSystem _turf = default!;
     [Dependency] private WGChitinidBodySystem _body = default!;
     [Dependency] private WGPlayerAskSystem _ask = default!;
     [Dependency] private WGSoftGroundSystem _ground = default!;
@@ -81,6 +80,7 @@ public sealed partial class WGBurrowSystem : EntitySystem
         SubscribeLocalEvent<RoundRestartCleanupEvent>(_ => _owned.Clear());
         InitializeVisitors();
         InitializeOpening();
+        InitializeActions();
     }
 
     private void OnMapInit(Entity<WGBurrowDiggerComponent> ent, ref MapInitEvent args)

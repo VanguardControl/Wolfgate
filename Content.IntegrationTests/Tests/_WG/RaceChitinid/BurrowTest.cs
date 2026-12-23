@@ -10,6 +10,7 @@ using Content.Server._WG.RaceChitinid.DigIn;
 using Content.Server.Atmos.EntitySystems;
 using Content.Server.Shuttles.Events;
 using Content.Shared.ActionBlocker;
+using Content.Shared.Actions.Events;
 using Content.Shared.Atmos;
 using Content.Shared.Explosion;
 using Content.Shared.Hands.EntitySystems;
@@ -21,6 +22,7 @@ using Robust.Shared.Containers;
 using Robust.Shared.GameObjects;
 using Robust.Shared.Map;
 using Robust.Shared.Maths;
+using static Content.IntegrationTests.Tests._WG.Wolfmed.Scenarios.WolfmedScenario;
 
 namespace Content.IntegrationTests.Tests._WG.RaceChitinid;
 
@@ -174,6 +176,63 @@ public sealed class BurrowTest : ChitinidTestBase
         await Server.WaitAssertion(() => Assert.That(SEntMan.EntityExists(burrow), Is.False, "an empty burrow stands forever."));
     }
 
+    [TestCase("WGActionBioSpines", false)]
+    [TestCase("ActionModSphereMissiles", false)]
+    [TestCase("ActionModPowerKick", false)]
+    [TestCase("ActionActivateEmpImplant", false)]
+    [TestCase("ActionRepulse", false)]
+    [TestCase("ActionToggleInternals", true)]
+    [TestCase("ActionWake", true)]
+    public async Task ActionsStayInside(string prototype, bool works)
+    {
+        var map = await VulpkaninCacheTest.SetupGround(Pair, lasts: true);
+        var (ant, _) = await DigAndEnter(map);
+
+        await Server.WaitAssertion(() =>
+        {
+            var human = SEntMan.SpawnAttachedTo("MobHuman", VulpkaninCacheTest.At(map, Spot + new Vector2i(2, 0)));
+            var action = SEntMan.Spawn(prototype);
+            Assert.Multiple(() =>
+            {
+                Assert.That(Refused(action, ant), Is.EqualTo(!works), "from inside");
+                Assert.That(Refused(action, human), Is.False, "from outside");
+            });
+            SEntMan.DeleteEntity(action);
+        });
+    }
+
+    /// <summary>A crate on the mound moves nobody. A wall on it lets them out beside it, and not past a second one.</summary>
+    [Test]
+    public async Task ComesOutWhereItWentIn()
+    {
+        var map = await VulpkaninCacheTest.SetupGround(Pair, lasts: true);
+        var (ant, burrow) = await DigAndEnter(map);
+        await Server.WaitAssertion(() =>
+        {
+            SEntMan.SpawnAttachedTo("CrateGenericSteel", VulpkaninCacheTest.At(map, Spot));
+            Hurt(burrow, "Blunt", 12);
+            Assert.That(TileOf(ant), Is.EqualTo(Spot), "a crate moved them.");
+        });
+        await RunSeconds(0.5f);
+
+        var other = Spot + new Vector2i(0, -3);
+        await Server.WaitPost(() => Transforms.SetCoordinates(ant, VulpkaninCacheTest.At(map, other)));
+        await RunSeconds(0.5f);
+        burrow = await Dig(ant);
+        await ClimbIn(burrow, ant);
+        await Server.WaitAssertion(() =>
+        {
+            Assert.That(IsIn(ant, burrow), Is.True, "Precondition: the digger didn't get in.");
+            foreach (var step in new[] { Vector2i.Zero, new Vector2i(0, 1), new Vector2i(1, 0), new Vector2i(-1, 0) })
+            {
+                SEntMan.SpawnAttachedTo("WallSolid", VulpkaninCacheTest.At(map, other + step));
+            }
+
+            Hurt(burrow, "Blunt", 12);
+            Assert.That(TileOf(ant), Is.EqualTo(other + new Vector2i(0, -1)), "they went through a wall.");
+        });
+    }
+
     [Test]
     public async Task HardBlowOpensIt()
     {
@@ -188,6 +247,9 @@ public sealed class BurrowTest : ChitinidTestBase
             var blast = new BeforeExplodeEvent(new DamageSpecifier(), string.Empty, new List<EntityUid>());
             SEntMan.EventBus.RaiseLocalEvent(burrow, ref blast);
             Assert.That(blast.Contents, Does.Contain(ant), "it is a bomb shelter.");
+
+            SEntMan.System<DamageableSystem>().TryChangeDamage(burrow, Spec("Blunt", 30), ignoreResistances: true, origin: ant);
+            Assert.That(IsIn(ant, burrow), Is.True, "the digger knocked its way out at once.");
 
             Hurt(burrow, "Blunt", 12);
             Assert.That(Parent(ant), Is.EqualTo(map), "it held against a hard blow.");
@@ -282,6 +344,18 @@ public sealed class BurrowTest : ChitinidTestBase
     private bool IsIn(EntityUid body, EntityUid burrow)
     {
         return Parent(body) == burrow && SEntMan.System<SharedContainerSystem>().IsEntityInContainer(body);
+    }
+
+    private bool Refused(EntityUid action, EntityUid user)
+    {
+        var attempt = new ActionAttemptEvent(user);
+        SEntMan.EventBus.RaiseLocalEvent(action, ref attempt);
+        return attempt.Cancelled;
+    }
+
+    private Vector2i TileOf(EntityUid uid)
+    {
+        return Transforms.GetWorldPosition(uid).Floored();
     }
 
     private EntityUid Parent(EntityUid uid)

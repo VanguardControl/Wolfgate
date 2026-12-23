@@ -11,6 +11,7 @@ using Content.Shared.Physics;
 using Content.Shared.Popups;
 using Robust.Shared.Map;
 using Robust.Shared.Map.Components;
+using Robust.Shared.Physics.Components;
 
 namespace Content.Server._WG.RaceChitinid.DigIn;
 
@@ -19,6 +20,8 @@ public sealed partial class WGBurrowSystem
 {
     /// <summary>How many tiles out clear ground is looked for, as far as for a mob under a landing hull.</summary>
     private const int Reach = 48;
+
+    private static readonly Vector2i[] Steps = { new(0, 1), new(1, 0), new(0, -1), new(-1, 0) };
 
     private void InitializeOpening()
     {
@@ -65,8 +68,12 @@ public sealed partial class WGBurrowSystem
         FallIn(ent);
     }
 
+    /// <summary>A blow from outside. Those inside can't knock their way out ahead of the climb.</summary>
     private void OnBlow(Entity<WGBurrowComponent> ent, ref DamageChangedEvent args)
     {
+        if (args.Origin is { } origin && IsWithin(origin, ent))
+            return;
+
         if (args.DamageDelta is { } delta && DamageSpecifier.GetPositive(delta).GetTotal() >= ent.Comp.HardBlow)
             FallIn(ent);
     }
@@ -134,8 +141,9 @@ public sealed partial class WGBurrowSystem
     }
 
     /// <summary>
-    /// Where someone who climbs out stands: on the burrow's own tile, or if a hull or a wall has come to stand on that, on
-    /// the nearest ground that is clear.
+    /// Where someone who climbs out stands: on the burrow's own tile, whatever loose thing lies there. If a hull or something
+    /// built has come to cover that, it is the first open ground reached from it, tile by tile, without going through anything
+    /// built. The way may lead under a hull and never ends there.
     /// </summary>
     private EntityCoordinates WayOut(EntityUid burrow, List<Box2>? hulls = null)
     {
@@ -144,29 +152,49 @@ public sealed partial class WGBurrowSystem
             return xform.Coordinates;
 
         var origin = _map.TileIndicesFor(map, ground, xform.Coordinates);
-        for (var ring = 0; ring <= Reach; ring++)
+        var seen = new HashSet<Vector2i> { origin };
+        var next = new Queue<Vector2i>();
+        next.Enqueue(origin);
+        while (next.TryDequeue(out var tile))
         {
-            for (var x = -ring; x <= ring; x++)
-            for (var y = -ring; y <= ring; y++)
+            var blocked = IsBuiltOn((map, ground), tile);
+            if (!blocked)
             {
-                if (Math.Max(Math.Abs(x), Math.Abs(y)) != ring
-                    || !_map.TryGetTileRef(map, ground, origin + new Vector2i(x, y), out var tile) || tile.Tile.IsEmpty)
-                    continue;
-
-                var spot = _map.GridTileToLocal(map, ground, tile.GridIndices);
+                var spot = _map.GridTileToLocal(map, ground, tile);
                 var world = _transform.ToMapCoordinates(spot).Position;
-                if (hulls != null && IsUnder(hulls, world)
-                    || _map.TryFindGridAt(map, world, out var over, out _) && over != map
-                    || _turf.IsTileBlocked(tile, CollisionGroup.MobMask))
-                    continue;
+                if ((hulls == null || !IsUnder(hulls, world)) && (!_map.TryFindGridAt(map, world, out var over, out _) || over == map))
+                    return spot;
+            }
+            else if (tile != origin)
+            {
+                continue;
+            }
 
-                return spot;
+            foreach (var step in Steps)
+            {
+                var neighbour = tile + step;
+                if (Math.Abs(neighbour.X - origin.X) <= Reach && Math.Abs(neighbour.Y - origin.Y) <= Reach
+                    && _map.TryGetTileRef(map, ground, neighbour, out var tileRef) && !tileRef.Tile.IsEmpty && seen.Add(neighbour))
+                    next.Enqueue(neighbour);
             }
         }
 
         return xform.Coordinates;
     }
 
+    /// <summary>Whether something anchored on a ground tile would stop a body.</summary>
+    private bool IsBuiltOn(Entity<MapGridComponent> ground, Vector2i tile)
+    {
+        var anchored = _map.GetAnchoredEntities(ground.Owner, ground.Comp, tile);
+        while (anchored.MoveNext(out var uid))
+        {
+            if (TryComp<PhysicsComponent>(uid, out var body) && body.CanCollide && body.Hard
+                && (body.CollisionLayer & (int) CollisionGroup.MobMask) != 0)
+                return true;
+        }
+
+        return false;
+    }
     private static bool IsUnder(List<Box2> hulls, System.Numerics.Vector2 spot)
     {
         foreach (var hull in hulls)
