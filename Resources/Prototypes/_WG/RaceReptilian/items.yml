@@ -27,3 +27,56 @@
     size: Normal
   - type: StaticPrice
     price: 0
+
+- type: entity
+  parent: BaseItem
+  id: WGShedSkin
+  name: shed skin
+  description: A lizard's old skin, papery and whole down to the tail. Hang it on a wall, or tan it into a piece of leather on a tanning rack.
+  components:
+  - type: Sprite
+    sprite: Mobs/Species/Reptilian/parts.rsi
+    state: full
+  - type: WGSkinTint
+  - type: WGHangableSkin
+    hung: WGShedSkinHung
+  - type: Item
+    size: Normal
+  - type: StaticPrice
+    price: 10
+
+- type: entity
+  parent: BaseSign
+  id: WGShedSkinHung
+  name: hung shed skin
+  description: A lizard's old skin, pinned to the wall. An empty hand takes it down.
+  components:
+  - type: Sprite
+    drawdepth: WallMountedItems
+    sprite: Mobs/Species/Reptilian/parts.rsi
+    state: full
+    snapCardinals: true
+  - type: WGSkinTint
+  - type: WGHungSkin
+    item: WGShedSkin
+  - type: Damageable
+    damageContainer: Inorganic
+    damageModifierSet: Wood
+  - type: Destructible
+    thresholds:
+    - trigger:
+        !type:DamageTrigger
+        damage: 5
+      behaviors:
+      - !type:DoActsBehavior
+        acts: [ "Destruction" ]
+
+# One skin, one leather: an animal hide gives two.
+- type: wgProcessRecipe
+  id: WGTanShedSkin
+  machine: TanningRack
+  inputs: [ WGShedSkin ]
+  minutes: 12
+  keepQuality: false
+  outputs:
+  - id: WGLeather

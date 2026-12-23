@@ -21,3 +21,14 @@ public enum WGDroppedTailVisuals : byte
     /// <summary>Whether it still twitches.</summary>
     Twitching,
 }
+
+/// <summary>A lizard sheds its skin.</summary>
+public sealed partial class WGShedSkinActionEvent : InstantActionEvent;
+
+/// <summary>Raised on a lizard once its skin is off, or it moved before then.</summary>
+[Serializable, NetSerializable]
+public sealed partial class WGShedSkinDoAfterEvent : SimpleDoAfterEvent;
+
+/// <summary>Raised on a shed skin once someone has hung it on a wall.</summary>
+[Serializable, NetSerializable]
+public sealed partial class WGHangSkinDoAfterEvent : SimpleDoAfterEvent;

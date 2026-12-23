@@ -15,6 +15,10 @@ prototype `WGReptilianBody`, which `BaseMobReptilian` inherits.
   One use every 30 minutes. Refused in cuffs, while stunned, without a tail marking or when the tail is a naga's lower body.
   The tail stays in the marking set and only its layers are hidden (`WGTailGoneComponent`), so the character is never
   changed. `WGDroppedTail` stays on the floor in the tail's colour (`WGSkinTintComponent`) and twitches for 2 minutes.
+- **Shed skin** (`WGShedSkinSystem`): an hour after arriving or last shedding, the skin goes dull and 20 seconds of keeping still
+  takes it off whole, with what was on it (`WGCoatingSystem.WashBody`). The new skin loses heat 25% faster for 5 minutes.
+  `WGShedSkin` is a keepsake in the lizard's colour: it hangs on a wall (`WGHungSkinSystem`) or makes one leather on a
+  tanning rack. It heals nothing.
 - Every ability refuses through `WGReptilianReadySystem`: unconscious, asleep, stunned, cuffed or badly hurt.
 
 <!-- WOLFGATE-GENERATED START -->
@@ -30,7 +34,10 @@ prototype `WGReptilianBody`, which `BaseMobReptilian` inherits.
 - [`Content.Server/_WG/RaceReptilian/WGColdBloodedSystem.cs`](WGColdBloodedSystem.cs)
 - [`Content.Server/_WG/RaceReptilian/WGDropTailComponent.cs`](WGDropTailComponent.cs)
 - [`Content.Server/_WG/RaceReptilian/WGDropTailSystem.cs`](WGDropTailSystem.cs)
+- [`Content.Server/_WG/RaceReptilian/WGHungSkinSystem.cs`](WGHungSkinSystem.cs)
 - [`Content.Server/_WG/RaceReptilian/WGReptilianReadySystem.cs`](WGReptilianReadySystem.cs)
+- [`Content.Server/_WG/RaceReptilian/WGShedSkinComponent.cs`](WGShedSkinComponent.cs)
+- [`Content.Server/_WG/RaceReptilian/WGShedSkinSystem.cs`](WGShedSkinSystem.cs)
 
 ### Shared
 
@@ -47,6 +54,7 @@ prototype `WGReptilianBody`, which `BaseMobReptilian` inherits.
 
 - [`Content.IntegrationTests/Tests/_WG/RaceReptilian/ReptilianBaskTest.cs`](../../../Content.IntegrationTests/Tests/_WG/RaceReptilian/ReptilianBaskTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/RaceReptilian/ReptilianColdTest.cs`](../../../Content.IntegrationTests/Tests/_WG/RaceReptilian/ReptilianColdTest.cs)
+- [`Content.IntegrationTests/Tests/_WG/RaceReptilian/ReptilianShedTest.cs`](../../../Content.IntegrationTests/Tests/_WG/RaceReptilian/ReptilianShedTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/RaceReptilian/ReptilianTailTest.cs`](../../../Content.IntegrationTests/Tests/_WG/RaceReptilian/ReptilianTailTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/RaceReptilian/ReptilianTestFloor.cs`](../../../Content.IntegrationTests/Tests/_WG/RaceReptilian/ReptilianTestFloor.cs)
 
@@ -61,6 +69,7 @@ prototype `WGReptilianBody`, which `BaseMobReptilian` inherits.
 - [`Resources/Locale/en-US/_WG/RaceReptilian/bask.ftl`](../../../Resources/Locale/en-US/_WG/RaceReptilian/bask.ftl)
 - [`Resources/Locale/en-US/_WG/RaceReptilian/cold.ftl`](../../../Resources/Locale/en-US/_WG/RaceReptilian/cold.ftl)
 - [`Resources/Locale/en-US/_WG/RaceReptilian/general.ftl`](../../../Resources/Locale/en-US/_WG/RaceReptilian/general.ftl)
+- [`Resources/Locale/en-US/_WG/RaceReptilian/shed.ftl`](../../../Resources/Locale/en-US/_WG/RaceReptilian/shed.ftl)
 - [`Resources/Locale/en-US/_WG/RaceReptilian/tail.ftl`](../../../Resources/Locale/en-US/_WG/RaceReptilian/tail.ftl)
 
 ## Non-modular edits
