@@ -5,6 +5,7 @@ using Content.Server._NF.SectorServices;
 using Content.Server._WG.ColdWar;
 using Content.Server.Power.Components;
 using Content.Shared._Crescent.ShipShields;
+using Content.Shared._WG.ShipShields;
 using Robust.Shared.GameObjects;
 using Robust.Shared.Map;
 
@@ -48,6 +49,7 @@ public sealed class PeaceShieldTest
             }
 
             Assert.That(Survives(), Is.True, "The shield fell while the war level was COLD.");
+            Assert.That(entMan.GetComponent<WGShipShieldVisualsComponent>(emitter.Shield!.Value).Health, Is.GreaterThan(0.1f), "The held shield shows as spent.");
 
             peace.Mode = WGPeaceShieldMode.Hold;
             warLevel.SetLevel(true);

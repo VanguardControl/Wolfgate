@@ -107,6 +107,27 @@ public sealed class WGAiCoreTest
             Assert.That(remote.LinkedMind, Is.Null);
         });
 
+        // A core its owner closes leaves a working AI its borg, and lets the borg go once the AI is gone.
+        await Take(pair, brain);
+        await server.WaitPost(() =>
+        {
+            borg = entMan.SpawnAttachedTo("WGAiCoreTestBorg", map.GridCoords);
+            entMan.System<AiRemoteControlSystem>().AiTakeControl(brain, borg);
+            entMan.System<WGAiCoreExitSystem>().SetClosed(core, true);
+        });
+        await pair.RunSeconds(6);
+        await server.WaitAssertion(() =>
+            Assert.That(entMan.GetComponent<AiRemoteControllerComponent>(borg).AiHolder, Is.EqualTo(brain), "Closing the core cut the AI off from its borg."));
+        await Ghost(pair);
+        await pair.RunSeconds(6);
+        await server.WaitAssertion(() =>
+        {
+            AssertOpen(entMan, brain, false);
+            var remote = entMan.GetComponent<AiRemoteControllerComponent>(borg);
+            Assert.That(remote.AiHolder, Is.Null, "The borg still hands the ghosted player back to the closed core.");
+            Assert.That(remote.LinkedMind, Is.Null);
+        });
+
         await pair.CleanReturnAsync();
     }
 

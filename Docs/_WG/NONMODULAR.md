@@ -240,6 +240,13 @@ Only files under the Starlight License or MPL-2.0 must mark every edit, so for o
   - Active defaults to true, so every server built broadcast its list before it was ever chosen
   - one active server per server type, since a second map's broadcast overwrote every console's list
   - one active server per server type, from the asking map first
+- [`Content.Server/Doors/Systems/FirelockSystem.cs`](../../Content.Server/Doors/Systems/FirelockSystem.cs)
+  - the alarm a pried firelock still has to answer
+  - the pried firelock's cooldown
+  - answer the alarm the cooldown held off
+  - a new alarm level replaces the one that waited
+  - the alarm is raised once, so one that comes during the cooldown has to wait for its end
+  - an alarm raised while the firelock was pried open closes it once the cooldown ends
 - [`Content.Server/Emp/EmpSystem.cs`](../../Content.Server/Emp/EmpSystem.cs)
   - EMP trigger guard
   - the tick and entities of the EMP trigger guard in HandleEmpTrigger
@@ -451,7 +458,9 @@ Only files under the Starlight License or MPL-2.0 must mark every edit, so for o
   - the do-afters to update this tick, taken before any runs
   - drifting isn't moving, so it doesn't interrupt work on yourself or something you carry
   - skipped while drifting
-- [`Content.Shared/Doors/Components/FirelockComponent.cs`](../../Content.Shared/Doors/Components/FirelockComponent.cs): a pried firelock stays open long enough to move cargo through, was 2 s
+- [`Content.Shared/Doors/Components/FirelockComponent.cs`](../../Content.Shared/Doors/Components/FirelockComponent.cs)
+  - a pried firelock stays open long enough to move cargo through, was 2 s
+  - an alarm raised while the firelock was pried open closes it once the cooldown ends
 - [`Content.Shared/Doors/Systems/SharedDoorSystem.cs`](../../Content.Shared/Doors/Systems/SharedDoorSystem.cs)
   - wait for the emag to finish, or the door opens and bolts after it was demagged
   - a door already shut or welded stays as it is

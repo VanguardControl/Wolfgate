@@ -60,6 +60,14 @@ namespace Content.Shared.Doors.Components
         [DataField]
         public TimeSpan? EmergencyCloseCooldown;
 
+        // WOLFGATE START: an alarm raised while the firelock was pried open closes it once the cooldown ends
+        /// <summary>
+        /// Whether an alarm wanted this firelock closed during its cooldown.
+        /// </summary>
+        [ViewVariables]
+        public bool WgCloseAfterCooldown;
+        // WOLFGATE END
+
         /// <summary>
         /// Whether the firelock can open, or is locked due to its environment.
         /// </summary>

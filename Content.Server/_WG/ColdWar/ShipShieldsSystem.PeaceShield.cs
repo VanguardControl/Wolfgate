@@ -18,7 +18,15 @@ public sealed partial class ShipShieldsSystem
             return false;
 
         var capacity = WGShipShieldEffects.EffectiveCapacity(emitter.DamageLimit, emitter.MaxDraw, emitter.PowerModifier, emitter.DamageExp);
-        emitter.Damage = MathF.Min(emitter.Damage, capacity * WgPeaceShieldWear);
+        var wear = capacity * WgPeaceShieldWear;
+        if (emitter.Damage > wear)
+        {
+            emitter.Damage = wear;
+            // The hit may already have shown the field as spent.
+            if (emitter.Shield is { } shield && TryComp<WGShipShieldVisualsComponent>(shield, out var visuals))
+                UpdateWolfgateShieldHealth(shield, visuals, uid);
+        }
+
         return true;
     }
 }

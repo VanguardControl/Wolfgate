@@ -71,6 +71,10 @@ public sealed partial class WGCodaHazardSystem : EntitySystem
 
     private readonly Dictionary<EntityUid, Ship> _ships = new();
     private readonly List<(EntityUid Uid, TimeSpan Until, Failure Kind)> _failed = new();
+
+    /// <summary>When each ship's power may fail again. Kept apart from its exposure, which starts over whenever the crew leaves.</summary>
+    private readonly Dictionary<EntityUid, TimeSpan> _powerFaultsAfter = new();
+
     private readonly Dictionary<EntityUid, List<EntityUid>> _crew = new();
     private TimeSpan _next;
 
@@ -90,7 +94,6 @@ public sealed partial class WGCodaHazardSystem : EntitySystem
         public float FailureClock;
         public TimeSpan HuntersAfter;
         public TimeSpan LeviathanAfter;
-        public TimeSpan PowerFaultsAfter;
         public readonly List<EntityUid> Hunters = new();
     }
 
@@ -103,6 +106,7 @@ public sealed partial class WGCodaHazardSystem : EntitySystem
         {
             _ships.Clear();
             _failed.Clear();
+            _powerFaultsAfter.Clear();
         });
     }
 
@@ -125,6 +129,12 @@ public sealed partial class WGCodaHazardSystem : EntitySystem
         {
             if (!_crew.ContainsKey(grid))
                 _ships.Remove(grid);
+        }
+
+        foreach (var (grid, after) in _powerFaultsAfter)
+        {
+            if (now >= after || TerminatingOrDeleted(grid))
+                _powerFaultsAfter.Remove(grid);
         }
 
         foreach (var (grid, crew) in _crew)
@@ -183,7 +193,7 @@ public sealed partial class WGCodaHazardSystem : EntitySystem
             if (ship.FailureClock >= profile.FailureInterval)
             {
                 ship.FailureClock = 0f;
-                RollFailure(grid, ship, crew, profile, now);
+                RollFailure(grid, crew, profile, now);
             }
         }
     }
@@ -357,13 +367,13 @@ public sealed partial class WGCodaHazardSystem : EntitySystem
     }
 
     /// <summary>Now and then something aboard gives out: thrusters, gyroscopes or the power.</summary>
-    private void RollFailure(EntityUid grid, Ship ship, List<EntityUid> crew, WGLatticeProfilePrototype profile, TimeSpan now)
+    private void RollFailure(EntityUid grid, List<EntityUid> crew, WGLatticeProfilePrototype profile, TimeSpan now)
     {
         if (!_random.Prob(profile.FailureChance))
             return;
 
         var until = now + TimeSpan.FromSeconds(_random.NextFloat(profile.FailureSeconds.X, profile.FailureSeconds.Y));
-        if (Fault(grid, ship, _random.Pick(FailureKinds), until, now) is not { } message)
+        if (Fault(grid, _random.Pick(FailureKinds), until, now) is not { } message)
             return;
 
         foreach (var mob in crew)
@@ -376,15 +386,15 @@ public sealed partial class WGCodaHazardSystem : EntitySystem
     /// Makes one kind of system give out unless something spares it. A surge bus holds the power, so the breakers stay in
     /// and the flicker never starts; and power that failed lately doesn't fail again.
     /// </summary>
-    private string? Fault(EntityUid grid, Ship ship, int kind, TimeSpan until, TimeSpan now)
+    private string? Fault(EntityUid grid, int kind, TimeSpan until, TimeSpan now)
     {
         var power = kind is 2 or 3;
-        if (power && (now < ship.PowerFaultsAfter || _gear.HoldsPower(grid)))
+        if (power && (now < _powerFaultsAfter.GetValueOrDefault(grid) || _gear.HoldsPower(grid)))
             return null;
 
         var message = Fail(grid, kind, until);
         if (power && message != null)
-            ship.PowerFaultsAfter = until + PowerFaultGap;
+            _powerFaultsAfter[grid] = until + PowerFaultGap;
 
         return message;
     }
@@ -396,7 +406,7 @@ public sealed partial class WGCodaHazardSystem : EntitySystem
     public bool FaultNow(EntityUid grid, int kind, float seconds)
     {
         var now = _timing.CurTime;
-        return _ships.TryGetValue(grid, out var ship) && Fault(grid, ship, kind, now + TimeSpan.FromSeconds(seconds), now) != null;
+        return _ships.ContainsKey(grid) && Fault(grid, kind, now + TimeSpan.FromSeconds(seconds), now) != null;
     }
 
     /// <summary>Cuts out about half the ship's thrusters of one type.</summary>
