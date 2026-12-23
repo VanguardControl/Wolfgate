@@ -19,16 +19,6 @@
   - It goes dark while you sleep or are knocked out. A mask or helmet over your face hides it.
   - The color shows on the two Protogen visors. With any other face, people read your mood when they examine you.
 
-  ## Two Kinds of Care
-
-  Your arms, hands, legs and feet are machines. Your head and torso are flesh.
-
-  - A welder and cable fix the limbs. Medicine and bed rest don't, and nothing you take slows a leak in them. Damage inside needs a mechanic with cable, by surgery.
-  - Medicine fixes your head and torso as it does a Human's.
-  - You feel pain in your limbs. They leak about half as much as flesh bleeds, but a hole in them doesn't close by itself.
-  - An EMP makes you fall and drop what you hold, as it does anyone with cybernetic limbs. Your hands and legs don't work until it has worn off, which can take up to a minute.
-  - Your limbs take implants made for cybernetic limbs. They aren't worth anything when sold.
-
   ## Night Watch
 
   Turn on Night Watch before you go to sleep, and your sensors stay awake.

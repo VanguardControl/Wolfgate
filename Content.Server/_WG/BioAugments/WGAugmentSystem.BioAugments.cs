@@ -2,7 +2,6 @@ using System.Threading.Tasks;
 using Content.Shared._Shitmed.Cybernetics;
 using Content.Shared._WG.Augments;
 using Content.Shared._WG.BioAugments;
-using Content.Shared._WG.RaceProtogen.Halves;
 using Content.Shared.Body.Components;
 using Content.Shared.Body.Organ;
 using Content.Shared.Body.Part;
@@ -88,10 +87,9 @@ public sealed partial class WGAugmentSystem
         return false;
     }
 
-    /// <summary>Whether a part or an organ is cyberware or has any in it. A Protogen's own machine limb is not.</summary>
-    internal bool IsHardware(EntityUid uid)
+    private bool IsHardware(EntityUid uid)
     {
-        if (HasComp<CyberneticsComponent>(uid) && !HasComp<WGProtogenLimbComponent>(uid))
+        if (HasComp<CyberneticsComponent>(uid))
             return true;
 
         var id = Prototype(uid);

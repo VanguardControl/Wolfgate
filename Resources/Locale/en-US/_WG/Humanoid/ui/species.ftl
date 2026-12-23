@@ -32,4 +32,4 @@ species-summary-vox = Breathes nitrogen. Oxygen is poison. Lives on internals.
 species-summary-vulpkanin = Sharp nose, warm fur, dog colour vision. Burns a little easier.
 
 # Protogen chassis. Takes extra shock.
-species-summary-protogen = Flesh inside, machine limbs, and a visor that shows feelings. Shock and radiation bite.
+species-summary-protogen = The standard chassis. Armoured against blows, but shock and radiation bite.

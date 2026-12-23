@@ -1,6 +1,5 @@
 using System.Linq;
 using Content.Shared._Onyx.Wounds;
-using Content.Shared._WG.RaceProtogen.Halves;
 using Content.Shared.Body.Systems;
 using Content.Shared.EntityEffects;
 using Content.Shared.FixedPoint;
@@ -50,9 +49,7 @@ public sealed partial class MendFractures : EntityEffect
 
         foreach (var (part, _) in body.GetBodyChildren(args.TargetEntity))
         {
-            // Nothing in a bottle straightens the frame of a Protogen's machine limb.
-            if (args.EntityManager.HasComponent<WGProtogenLimbComponent>(part) ||
-                fractures.GetFracture(part) is not { } fracture ||
+            if (fractures.GetFracture(part) is not { } fracture ||
                 Wounds.Count != 0 && !Wounds.Contains(fracture.Comp1.Prototype) ||
                 fracture.Comp2.Grade < MinimumGrade ||
                 fracture.Comp2.Grade > MaximumGrade)
