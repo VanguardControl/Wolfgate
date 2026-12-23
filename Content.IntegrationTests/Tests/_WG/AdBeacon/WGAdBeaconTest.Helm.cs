@@ -4,7 +4,9 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Numerics;
 using Content.Client._WG.AdBeacon;
+using Content.Client._WG.Cockpit;
 using Content.Client._WG.Hailing;
+using Content.Client.Shuttles.UI;
 using Content.IntegrationTests.Fixtures.Attributes;
 using Content.Server._WG.AdBeacon;
 using Content.Server._WG.Hailing;
@@ -81,37 +83,70 @@ public sealed partial class WGAdBeaconTest
     }
 
     [Test]
-    public async Task AnAdvertAfterACallIsReadFromTheList()
+    public async Task AnAdvertAfterACallIsReadFromTheList([Values] bool fromCockpit)
     {
+        const float endedNotice = 7f;
         await SetupPilotedShip(Near);
-        await HailTheHelm();
-        await RunTicksSync(5);
-        HailWindow window = default!;
-        await Client.WaitAssertion(() =>
+        await Server.WaitPost(() =>
         {
-            window = new HailWindow();
-            window.SetConsole(ClientHelm());
-            window.ShowContacts();
-            Assert.That(window.FindControl<Control>("CallBox").Visible, "a ringing hail was taken off the window.");
+            // The ship's one advert has to wait until the call is over.
+            Ads.ShipChannel = null;
+            SEntMan.System<SharedUserInterfaceSystem>().OpenUi(_helm, ShuttleConsoleUiKey.Key, _body);
+        });
+        await RunTicksSync(10);
+
+        HailKey key = default!;
+        DefaultWindow cockpit = default!;
+        await Client.WaitPost(() =>
+        {
+            var console = OpenWindow<ShuttleConsoleWindow>();
+            key = Find<HailKey>(console, "HailButton");
+
+            // The strip joins the row beside the first caption it finds, as in the cockpit.
+            var body = new BoxContainer { Orientation = BoxContainer.LayoutOrientation.Vertical };
+            body.AddChild(new Label { Text = "Communications" });
+            var housing = new BoxContainer();
+            housing.AddChild(body);
+            cockpit = new DefaultWindow { MinSize = new Vector2(400f, 200f) };
+            cockpit.AddChild(housing);
+            cockpit.OpenCentered();
+            console.WgHailJoinComms(housing, new WGCockpitLease());
         });
 
+        await HailTheHelm();
+        await RunTicksSync(20);
+        await Click(key);
+        await RunTicksSync(5);
         await Server.WaitPost(() => Hailing.Answer(_helm, _body, false));
+        await RunSeconds(endedNotice);
+        await Client.WaitAssertion(() =>
+        {
+            var window = OpenWindow<HailWindow>();
+            Assert.That(window.FindControl<BoxContainer>("CallBox").Visible, "the call log was gone, so the test proves nothing.");
+            window.Close();
+        });
+
         await UseHelmChannel(showShip: true);
         await RunSeconds(OneCheck);
-        await RunTicksSync(5);
-
+        await RunTicksSync(20);
+        Button read = default!;
         await Client.WaitAssertion(() =>
         {
-            var strip = new HailStrip();
-            strip.SetConsole(ClientHelm());
-            Assert.That(strip.ShowsBroadcast);
-            Assert.That(Find<Button>(strip, "HailStripPrimary").Text, Is.EqualTo(Loc.GetString("hail-strip-read")));
-
-            Assert.That(window.FindControl<Control>("CallBox").Visible, "the call log was gone, so the test proves nothing.");
-            window.ShowContacts();
-            Assert.That(window.FindControl<Control>("ContactsBox").Visible, "the old call log hid the advert.");
-            Assert.That(window.FindControl<Control>("CallBox").Visible, Is.False);
+            read = Find<Button>(cockpit, "HailStripPrimary");
+            Assert.That(read.Text, Is.EqualTo(Loc.GetString("hail-strip-read")));
+            Assert.That(key.Text, Is.EqualTo(Loc.GetString("hail-key-broadcast")));
         });
+
+        await Click(fromCockpit ? read : key);
+        await Client.WaitAssertion(() =>
+        {
+            var window = OpenWindow<HailWindow>();
+            Assert.That(window.FindControl<BoxContainer>("ContactsBox").Visible, "the old call log hid the advert.");
+            Assert.That(window.FindControl<BoxContainer>("CallBox").Visible, Is.False);
+            cockpit.Close();
+        });
+        await Server.WaitPost(() => SEntMan.System<SharedUserInterfaceSystem>().CloseUi(_helm, ShuttleConsoleUiKey.Key, _body));
+        await RunTicksSync(5);
     }
 
     [Test]
@@ -437,6 +472,11 @@ public sealed partial class WGAdBeaconTest
     private EntityUid ClientHelm()
     {
         return CEntMan.GetEntity(SEntMan.GetNetEntity(_helm));
+    }
+
+    private T OpenWindow<T>() where T : Control
+    {
+        return Client.ResolveDependency<IUserInterfaceManager>().WindowRoot.Children.OfType<T>().Single();
     }
 
     private WGBroadcastList List()
