@@ -2,6 +2,7 @@ using System.Linq;
 using Content.Server._WG.Synthetics;
 using Content.Shared._Onyx.Wounds;
 using Content.Shared._WG.RaceSynth.Software;
+using Content.Shared._WG.Synthetics;
 using Content.Shared.Body.Part;
 using Content.Shared.Body.Systems;
 using Content.Shared.FixedPoint;
