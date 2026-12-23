@@ -47,3 +47,9 @@
   The metal on the forge heats up and cools, ten times in about 45 seconds. Use the hammer on the forge when it glows brightest. Only your first blow for each glow counts. Five good blows make the piece, and nine make fine work, which anyone can see. Fewer than five, or walking off, letting go of the hammer or going down, ruins it and half the metal.
 
   Nothing you make here is worth its metal, and the tools are no better than printed ones.
+
+  ## Heels In
+
+  Use **Heels In** and then start a job within 30 seconds. Hits and shoves can't break that one job, and you can't move until it is done. It works on the later steps of a building, on repairs, on patching a ship with a repair tool, on digging and on sounding rock. It doesn't work on people, loose items, weapons, doors or bombs, on starting a new structure, or on taking anything apart.
+
+  You still take every bit of the damage. A stun, a fall, handcuffs or someone dragging you off ends it. So can you, with the same action, but then you can't start another job for 20 seconds. There are two minutes between uses.
