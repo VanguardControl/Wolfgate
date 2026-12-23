@@ -16,3 +16,4 @@
     tooLittle: wg-shut-throat-too-little
   - type: WGShutThroat
   - type: WGHullTapper
+  - type: WGTokenMaker
