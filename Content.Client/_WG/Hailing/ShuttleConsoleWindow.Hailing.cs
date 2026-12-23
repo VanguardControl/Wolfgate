@@ -41,8 +41,8 @@ public sealed partial class ShuttleConsoleWindow
 
     private void WgHailInitialize()
     {
-        HailButton.OnPressed += _ => WgHailShow();
-        HailButton.ChannelOpened += WgHailShow;
+        HailButton.OnPressed += _ => WgHailShow(HailButton.ShowsBroadcast);
+        HailButton.ChannelOpened += () => WgHailShow(false);
         _hailStrip = WgHailCreateStrip();
     }
 
@@ -102,15 +102,18 @@ public sealed partial class ShuttleConsoleWindow
         var strip = new HailStrip();
         strip.AnswerRequested += accept => HailAnswerRequested?.Invoke(accept);
         strip.EndRequested += () => HailEndRequested?.Invoke();
-        strip.ViewRequested += WgHailShow;
+        strip.ViewRequested += () => WgHailShow(strip.ShowsBroadcast);
         strip.SetConsole(_hailConsole);
         return strip;
     }
 
-    private void WgHailShow()
+    private void WgHailShow(bool forBroadcast)
     {
         if (_hailWindow == null || _hailWindow.Disposed)
             return;
+
+        if (forBroadcast)
+            _hailWindow.ShowContacts();
 
         if (_hailWindow.IsOpen)
             _hailWindow.MoveToFront();

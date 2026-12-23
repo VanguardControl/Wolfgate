@@ -36,6 +36,9 @@ public sealed partial class HailKey : Button
     /// <summary>A hail was answered, at either end.</summary>
     public event Action? ChannelOpened;
 
+    /// <summary>Whether the key is lit for an advert, with no hail or word about the last one over it.</summary>
+    public bool ShowsBroadcast => _state == null && _noticeTime <= 0f && _broadcast != null;
+
     private EntityUid? _console;
     private HailState? _state;
     private bool _choosing;
@@ -120,7 +123,7 @@ public sealed partial class HailKey : Button
             _pulse += frameTime * PulseRate;
             Pulse(RingColor);
         }
-        else if (_state == null && _broadcast != null && _noticeTime <= 0f && _pulse < BroadcastPulses)
+        else if (ShowsBroadcast && _pulse < BroadcastPulses)
         {
             _pulse = MathF.Min(_pulse + frameTime * PulseRate, BroadcastPulses);
             Pulse(BroadcastColor);

@@ -81,6 +81,40 @@ public sealed partial class WGAdBeaconTest
     }
 
     [Test]
+    public async Task AnAdvertAfterACallIsReadFromTheList()
+    {
+        await SetupPilotedShip(Near);
+        await HailTheHelm();
+        await RunTicksSync(5);
+        HailWindow window = default!;
+        await Client.WaitAssertion(() =>
+        {
+            window = new HailWindow();
+            window.SetConsole(ClientHelm());
+            window.ShowContacts();
+            Assert.That(window.FindControl<Control>("CallBox").Visible, "a ringing hail was taken off the window.");
+        });
+
+        await Server.WaitPost(() => Hailing.Answer(_helm, _body, false));
+        await UseHelmChannel(showShip: true);
+        await RunSeconds(OneCheck);
+        await RunTicksSync(5);
+
+        await Client.WaitAssertion(() =>
+        {
+            var strip = new HailStrip();
+            strip.SetConsole(ClientHelm());
+            Assert.That(strip.ShowsBroadcast);
+            Assert.That(Find<Button>(strip, "HailStripPrimary").Text, Is.EqualTo(Loc.GetString("hail-strip-read")));
+
+            Assert.That(window.FindControl<Control>("CallBox").Visible, "the call log was gone, so the test proves nothing.");
+            window.ShowContacts();
+            Assert.That(window.FindControl<Control>("ContactsBox").Visible, "the old call log hid the advert.");
+            Assert.That(window.FindControl<Control>("CallBox").Visible, Is.False);
+        });
+    }
+
+    [Test]
     public async Task AnEmptyHelmWaitsForAPilot()
     {
         await SetupFlownHelm(showShip: true);

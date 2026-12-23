@@ -95,13 +95,22 @@ public sealed partial class HailWindow : FancyWindow
                 EndRequested?.Invoke();
         };
 
-        BackButton.OnPressed += _ =>
-        {
-            _callView = false;
-            StatusLabel.Text = string.Empty;
-            Apply(null);
-        };
+        BackButton.OnPressed += _ => ShowContacts();
 
+        Apply(null);
+    }
+
+    /// <summary>Leaves the last call's log for the ships in range and the broadcasts. Does nothing during a hail.</summary>
+    public void ShowContacts()
+    {
+        // The window doesn't follow the console while closed.
+        Refresh();
+
+        if (_state != null || _standalone)
+            return;
+
+        _callView = false;
+        StatusLabel.Text = string.Empty;
         Apply(null);
     }
 
