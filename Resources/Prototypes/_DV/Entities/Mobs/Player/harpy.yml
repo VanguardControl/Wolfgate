@@ -27,3 +27,10 @@
     factions:
     - NanoTrasen
     - Harpy # Frontier
+  # WOLFGATE(RaceHarpy) START: landing on tall things
+  - type: WGPercher
+    guns: OneHanded
+    hitToFall: 5
+    fallKnockdown: 2
+  - type: WGSkyPercher
+  # WOLFGATE END
