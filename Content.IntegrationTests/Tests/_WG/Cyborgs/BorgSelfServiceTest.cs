@@ -202,7 +202,7 @@ public sealed partial class BorgSelfServiceTest
         await pair.CleanReturnAsync();
     }
 
-    /// <summary>The first gripper hand takes sealed loot, mech gear, harpoons, cartridges, reactor parts and modules.</summary>
+    /// <summary>The gripper module's loose hands take sealed loot, mech gear, harpoons, cartridges, reactor parts, vehicle keys and modules.</summary>
     [Test]
     [TestCase(Present)]
     [TestCase("ClothingBackpackDroneLootT1")]
@@ -216,6 +216,9 @@ public sealed partial class BorgSelfServiceTest
     [TestCase("VehicleHumveeWheel")]
     [TestCase("WGVehicleRepairKit")]
     [TestCase("WGVehicleBeaconATV")]
+    [TestCase("RMCVehicleKey")]
+    [TestCase("VehicleKeySecway")]
+    [TestCase("WGHeavyVehicleLicence")]
     [TestCase(Spare)]
     public async Task GripperTakesTest(string proto)
     {
