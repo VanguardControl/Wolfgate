@@ -5,10 +5,12 @@ using Content.Server._WG.Cooking;
 using Content.Server._WG.MeridianTraits;
 using Content.Server.Speech;
 using Content.Shared.Chemistry.Reaction;
+using Content.Shared.Guidebook;
 using Content.Shared.Humanoid.Prototypes;
 using Content.Shared.Movement.Components;
 using Content.Shared.Spider;
 using Robust.Shared.GameObjects;
+using Robust.Shared.Localization;
 using Robust.Shared.Prototypes;
 
 namespace Content.IntegrationTests.Tests._WG.Species;
@@ -34,6 +36,29 @@ public sealed class SpeciesSettingsTest
             }
 
             Assert.That(missing, Is.Empty, "Splashed acid does nothing to these races.");
+        });
+        await pair.CleanReturnAsync();
+    }
+
+    [Test]
+    public async Task EveryRaceHasItsCreatorTextAndGuide()
+    {
+        await using var pair = await PoolManager.GetServerClient();
+        var client = pair.Client;
+        await client.WaitAssertion(() =>
+        {
+            var loc = client.ResolveDependency<ILocalizationManager>();
+            var missing = new List<string>();
+            foreach (var species in client.ProtoMan.EnumeratePrototypes<SpeciesPrototype>().Where(s => s.RoundStart))
+            {
+                // As WolfgateSpeciesPicker looks them up.
+                if (!loc.HasString($"species-summary-{species.ID.ToLowerInvariant()}"))
+                    missing.Add($"{species.ID} (summary)");
+                if (!client.ProtoMan.HasIndex<GuideEntryPrototype>(species.ID))
+                    missing.Add($"{species.ID} (guide)");
+            }
+
+            Assert.That(missing, Is.Empty, "The character creator shows nothing for these.");
         });
         await pair.CleanReturnAsync();
     }

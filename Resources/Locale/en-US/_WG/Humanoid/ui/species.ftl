@@ -2,12 +2,12 @@
 wg-creator-species-tab = Species
 wg-creator-species-heading = Pick a species
 
-# One line per species, key facts only. Everything here is drawn from the species' own damage
+# One line per species, key facts only, under its prototype ID in lower case. Everything here is drawn from the species' own damage
 # modifiers, organs and components, so keep it in step with those if they change.
 species-summary-human = The baseline. No resistances, no weaknesses. Quick hands.
 species-summary-arachnid = Spins websilk and crafts with it. Two extra pockets. Suffocates faster.
 species-summary-avali = Ammonia raptor. Shrugs off cold, burns fast. Gets hungry faster.
-species-summary-canine = Short in snout but sturdy and stout! Vulps with a shorter muzzle.
+species-summary-wgcanine = Short in snout but sturdy and stout! Vulps with a shorter muzzle.
 species-summary-chitinid = Chitin shell. Shrugs off radiation, hates cold. Needles will not go through.
 species-summary-diona = Plant. Tough against blows, catches fire easily. Splits into nymphs.
 species-summary-dwarf = Sees ore through rock. Healed by alcohol. Suffocates faster.
