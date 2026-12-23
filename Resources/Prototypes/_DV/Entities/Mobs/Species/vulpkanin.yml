@@ -132,6 +132,7 @@
       Female: FemaleVulpkanin
       Unsexed: MaleVulpkanin
   - type: DogVision
+  - type: WGNose # WOLFGATE(RaceVulpkanin): sniffs food, drink and bodies
   - type: InteractionPopup # Frontier
     successChance: 1
     interactSuccessString: pat-success-generic
