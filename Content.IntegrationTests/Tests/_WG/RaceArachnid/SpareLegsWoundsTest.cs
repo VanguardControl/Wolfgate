@@ -75,7 +75,8 @@ public sealed class SpareLegsWoundsTest : WolfmedGameTest
         await Server.WaitAssertion(() =>
         {
             Assert.That(Legs(body).All(leg => !SEntMan.GetComponent<BodyPartComponent>(leg).Enabled), Is.True, "Precondition: a leg still works.");
-            Assert.That(SEntMan.GetComponent<DamageableComponent>(body).TotalDamage.Float(), Is.GreaterThan(80f), "Precondition: too little damage to slow it.");
+            var total = SEntMan.GetComponent<DamageableComponent>(body).TotalDamage;
+            Assert.That(total.Float(), Is.GreaterThan(80f), "Precondition: too little damage to slow it.");
             Assert.That(TryRise(body), Is.True);
         });
         await RunSeconds(6);
