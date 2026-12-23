@@ -1,0 +1,29 @@
+# What a Reptilian leaves behind, tinted in game to the colours of the one it came off (WGSkinTint).
+- type: entity
+  parent: BaseItem
+  id: WGDroppedTail
+  name: dropped tail
+  description: A lizard's tail, let go in a hurry. It twitches for a while before it gives up.
+  components:
+  - type: Sprite
+    sprite: Mobs/Customization/reptilian_parts.rsi
+    noRot: true
+    enableOverrideDir: true
+    overrideDir: North
+    offset: 0, 0.3
+    layers:
+    - state: tail_large
+      map: [ "tail" ]
+  - type: Appearance
+  - type: GenericVisualizer
+    visuals:
+      enum.WGDroppedTailVisuals.Twitching:
+        tail:
+          True: { state: tail_large_wagging }
+          False: { state: tail_large }
+  - type: WGSkinTint
+  - type: WGTwitchingTail
+  - type: Item
+    size: Normal
+  - type: StaticPrice
+    price: 0

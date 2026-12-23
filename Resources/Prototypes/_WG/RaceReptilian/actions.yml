@@ -10,3 +10,17 @@
     icon: /Textures/_WG/FontAwesome/Solid/sun.svg.192dpi.png
     iconColor: "#f2c14e"
     event: !type:WGBaskActionEvent
+
+- type: entity
+  id: WGActionDropTail
+  name: Drop Tail
+  description: Slip out of a grab and leave your tail behind. It costs some blood, and you need a free hand to pull things until it grows back in 20 minutes.
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: InstantAction
+    checkCanInteract: false
+    itemIconStyle: NoItem
+    useDelay: 1800
+    icon: /Textures/_WG/FontAwesome/Solid/worm.svg.192dpi.png
+    iconColor: "#8fd694"
+    event: !type:WGDropTailActionEvent

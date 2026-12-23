@@ -10,6 +10,11 @@ prototype `WGReptilianBody`, which `BaseMobReptilian` inherits.
   or under a hot world's open sky by day (28 °C) halves the heat they lose for 15 minutes, plus 3 for each other lizard
   basking within 2 tiles, up to 9. It does nothing for a body over its normal temperature, so it never stretches the
   speed and healing past 49 °C. Getting soaked ends it.
+- **Drop tail** (`WGDropTailSystem`): breaks the pull a lizard is held by, also from the floor while badly hurt, where walking
+  out of it doesn't work. Costs 30 units of blood and, for 20 minutes, the hands-free pull (`PullerComponent.NeedsHands`).
+  One use every 30 minutes. Refused in cuffs, while stunned, without a tail marking or when the tail is a naga's lower body.
+  The tail stays in the marking set and only its layers are hidden (`WGTailGoneComponent`), so the character is never
+  changed. `WGDroppedTail` stays on the floor in the tail's colour (`WGSkinTintComponent`) and twitches for 2 minutes.
 - Every ability refuses through `WGReptilianReadySystem`: unconscious, asleep, stunned, cuffed or badly hurt.
 
 <!-- WOLFGATE-GENERATED START -->
@@ -23,31 +28,44 @@ prototype `WGReptilianBody`, which `BaseMobReptilian` inherits.
 - [`Content.Server/_WG/RaceReptilian/WGBaskSystem.cs`](WGBaskSystem.cs)
 - [`Content.Server/_WG/RaceReptilian/WGColdBloodedComponent.cs`](WGColdBloodedComponent.cs)
 - [`Content.Server/_WG/RaceReptilian/WGColdBloodedSystem.cs`](WGColdBloodedSystem.cs)
+- [`Content.Server/_WG/RaceReptilian/WGDropTailComponent.cs`](WGDropTailComponent.cs)
+- [`Content.Server/_WG/RaceReptilian/WGDropTailSystem.cs`](WGDropTailSystem.cs)
 - [`Content.Server/_WG/RaceReptilian/WGReptilianReadySystem.cs`](WGReptilianReadySystem.cs)
 
 ### Shared
 
+- [`Content.Shared/_WG/RaceReptilian/PullingSystem.NeedsHands.cs`](../../../Content.Shared/_WG/RaceReptilian/PullingSystem.NeedsHands.cs)
+- [`Content.Shared/_WG/RaceReptilian/SharedHumanoidAppearanceSystem.Tail.cs`](../../../Content.Shared/_WG/RaceReptilian/SharedHumanoidAppearanceSystem.Tail.cs)
 - [`Content.Shared/_WG/RaceReptilian/WGReptilianEvents.cs`](../../../Content.Shared/_WG/RaceReptilian/WGReptilianEvents.cs)
+- [`Content.Shared/_WG/RaceReptilian/WGSkinTintComponent.cs`](../../../Content.Shared/_WG/RaceReptilian/WGSkinTintComponent.cs)
+
+### Client
+
+- [`Content.Client/_WG/RaceReptilian/WGSkinTintSystem.cs`](../../../Content.Client/_WG/RaceReptilian/WGSkinTintSystem.cs)
 
 ### Integration tests
 
 - [`Content.IntegrationTests/Tests/_WG/RaceReptilian/ReptilianBaskTest.cs`](../../../Content.IntegrationTests/Tests/_WG/RaceReptilian/ReptilianBaskTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/RaceReptilian/ReptilianColdTest.cs`](../../../Content.IntegrationTests/Tests/_WG/RaceReptilian/ReptilianColdTest.cs)
+- [`Content.IntegrationTests/Tests/_WG/RaceReptilian/ReptilianTailTest.cs`](../../../Content.IntegrationTests/Tests/_WG/RaceReptilian/ReptilianTailTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/RaceReptilian/ReptilianTestFloor.cs`](../../../Content.IntegrationTests/Tests/_WG/RaceReptilian/ReptilianTestFloor.cs)
 
 ### Prototypes
 
 - [`Resources/Prototypes/_WG/RaceReptilian/actions.yml`](../../../Resources/Prototypes/_WG/RaceReptilian/actions.yml)
 - [`Resources/Prototypes/_WG/RaceReptilian/body.yml`](../../../Resources/Prototypes/_WG/RaceReptilian/body.yml)
+- [`Resources/Prototypes/_WG/RaceReptilian/items.yml`](../../../Resources/Prototypes/_WG/RaceReptilian/items.yml)
 
 ### Localization
 
 - [`Resources/Locale/en-US/_WG/RaceReptilian/bask.ftl`](../../../Resources/Locale/en-US/_WG/RaceReptilian/bask.ftl)
 - [`Resources/Locale/en-US/_WG/RaceReptilian/cold.ftl`](../../../Resources/Locale/en-US/_WG/RaceReptilian/cold.ftl)
 - [`Resources/Locale/en-US/_WG/RaceReptilian/general.ftl`](../../../Resources/Locale/en-US/_WG/RaceReptilian/general.ftl)
+- [`Resources/Locale/en-US/_WG/RaceReptilian/tail.ftl`](../../../Resources/Locale/en-US/_WG/RaceReptilian/tail.ftl)
 
 ## Non-modular edits
 
+- [`Content.Shared/Movement/Pulling/Components/PullerComponent.cs`](../../../Content.Shared/Movement/Pulling/Components/PullerComponent.cs): changes when a lizard drops its tail
 - [`Resources/Prototypes/Entities/Mobs/Species/reptilian.yml`](../../../Resources/Prototypes/Entities/Mobs/Species/reptilian.yml)
   - basking, shedding, the tail
   - was 295, where a lizard settles in room air
