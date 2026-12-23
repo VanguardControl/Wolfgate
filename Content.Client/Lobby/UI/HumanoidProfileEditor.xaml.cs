@@ -706,6 +706,7 @@ namespace Content.Client.Lobby.UI
             InitializeCustomMarkings(); // WOLFGATE(CustomMarkings)
             InitializeMarkingGlow(); // WOLFGATE(MarkingGlow)
             InitializeCompanyCard(); // WOLFGATE(Companies)
+            InitializeClosedTraits(); // WOLFGATE(Traits)
             InitializeMismatchedParts(); // WOLFGATE(Species)
             InitializeBiotype(); // WOLFGATE(Biotype)
             InitializeChatFont(); // WOLFGATE(ChatFont)
@@ -2118,6 +2119,7 @@ namespace Content.Client.Lobby.UI
             _anatomySaveConfirm?.Close(); // WOLFGATE(Genitals): the editor left the lobby, so there is nothing left to save
             StopEmoteVoicePreview(); // WOLFGATE(EmoteVoices): a closed editor stops its voice preview
             CloseVoiceColor(); // WOLFGATE(ChatFormatting): the picker goes with the editor
+            ForgetClosedTraits(); // WOLFGATE(Traits): the notice goes with the editor
         }
 
         private void SetAge(int newAge)
@@ -2251,6 +2253,8 @@ namespace Content.Client.Lobby.UI
             {
                 Profile = Profile.WithoutTraitPreference(traitId, _prototypeManager);
             }
+
+            NoteClosedTraits(toRemove); // WOLFGATE(Traits): says why a trait the saved character still had is gone
 
             if (toRemove.Count > 0)
                 SetDirty();

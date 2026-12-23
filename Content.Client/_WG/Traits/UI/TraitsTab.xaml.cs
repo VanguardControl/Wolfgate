@@ -174,6 +174,9 @@ public sealed partial class TraitsTab : BoxContainer
         var groups = new Dictionary<string, List<TraitPrototype>>();
         foreach (var trait in _prototype.EnumeratePrototypes<TraitPrototype>().OrderBy(t => Loc.GetString(t.Name)))
         {
+            if (trait.Retired)
+                continue;
+
             var categoryId = trait.Category ?? TraitCategoryPrototype.Default;
             if (trait.Category != null && !_prototype.HasIndex<TraitCategoryPrototype>(categoryId))
                 continue;

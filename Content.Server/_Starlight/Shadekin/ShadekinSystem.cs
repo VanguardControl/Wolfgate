@@ -2,6 +2,7 @@ using Content.Shared.Humanoid;
 using Content.Shared.Overlays; // WOLFGATE(Species): Wolfgate already has NightVisionComponent here
 using Content.Shared.NightVision; // WOLFGATE(Species)
 using Content.Shared._WG.Augments; // WOLFGATE(Augments)
+using Content.Server._WG.RaceShadekin; // WOLFGATE(RaceShadekin)
 using Content.Shared.Alert;
 using System.Linq;
 using Robust.Server.GameObjects;
@@ -52,6 +53,7 @@ public sealed partial class ShadekinSystem : EntitySystem
     [Dependency] private readonly EyeSystem _eye = default!;
     [Dependency] private SharedNightVisionSystem _nightVision = default!; // WOLFGATE(Species)
     [Dependency] private WGThermalTintsSystem _wgThermalTints = default!; // WOLFGATE(Augments): augment night vision outranks the light check
+    [Dependency] private WGShadekinShadeSystem _wgShade = default!; // WOLFGATE(RaceShadekin)
 
     private TimeSpan _nextUpdate = TimeSpan.Zero;
     private TimeSpan _updateCooldown = TimeSpan.FromSeconds(1f);
@@ -287,7 +289,7 @@ public sealed partial class ShadekinSystem : EntitySystem
 
     private void CheckThresholds(EntityUid uid, ShadekinComponent component, float lightExposure)
     {
-        component.CurrentState = GetLightExposureLevel(component.Thresholds, lightExposure);
+        component.CurrentState = _wgShade.Felt(uid, GetLightExposureLevel(component.Thresholds, lightExposure)); // WOLFGATE(RaceShadekin): open daylight counts too
         UpdateAlert(uid, component, (short) component.CurrentState);
         Dirty(uid, component);
     }

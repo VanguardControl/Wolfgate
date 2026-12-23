@@ -26,10 +26,22 @@
     #   mutationSlots: 8
     - type: Shadekin
       thresholds:
-        0.8: Low
+        0.4: Low # WOLFGATE(RaceShadekin): was 0.8, which one light tube stays under
         5: Annoying
         10: High
         15: Extreme
+    # WOLFGATE(RaceShadekin) START: every Shadekin heals in the dark, at the rate the Dark Healing trait had
+    - type: ShadekinRegeneration
+      healPerSecond: 0.18
+      healTypes:
+      - Blunt
+      - Slash
+      - Piercing
+      - Heat
+      - Shock
+      - Cold
+      - Asphyxiation
+    # WOLFGATE END
     - type: HumanoidAppearance
       species: Shadekin
     - type: Icon
