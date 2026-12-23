@@ -48,6 +48,7 @@ Tests: `HelmLinkTest`.
 
 ### Shared
 
+- [`Content.Shared/_WG/HelmLink/SharedInteractionSystem.HelmLink.cs`](../../../Content.Shared/_WG/HelmLink/SharedInteractionSystem.HelmLink.cs)
 - [`Content.Shared/_WG/HelmLink/SharedWGHelmLinkSystem.cs`](../../../Content.Shared/_WG/HelmLink/SharedWGHelmLinkSystem.cs)
 - [`Content.Shared/_WG/HelmLink/WGHelmLinkComponents.cs`](../../../Content.Shared/_WG/HelmLink/WGHelmLinkComponents.cs)
 
@@ -69,6 +70,7 @@ Tests: `HelmLinkTest`.
 
 ## Non-modular edits
 
+- [`Content.Shared/Interaction/SharedInteractionSystem.cs`](../../../Content.Shared/Interaction/SharedInteractionSystem.cs): a click through a ship's cameras touches nothing
 - [`Resources/Prototypes/_EinsteinEngines/Entities/Mobs/Player/ipc.yml`](../../../Resources/Prototypes/_EinsteinEngines/Entities/Mobs/Player/ipc.yml): can plug into a ship's helm, paid for out of its cell
 - [`Resources/Prototypes/_HL/Entities/Mobs/Species/synth.yml`](../../../Resources/Prototypes/_HL/Entities/Mobs/Species/synth.yml): can plug into a ship's helm; its own draw goes on, and it pays nothing more
 - [`Resources/Prototypes/_Mono/Entities/Mobs/Species/protogen.yml`](../../../Resources/Prototypes/_Mono/Entities/Mobs/Species/protogen.yml): can plug into a ship's helm, and comes back dazed

@@ -10,6 +10,7 @@ using Content.Shared._Onyx.Wounds;
 using Content.Shared._WG.RaceSynth.Software;
 using Content.Shared._WG.Synthetics;
 using Content.Shared.Body.Part;
+using Content.Shared.Body.Systems;
 using Content.Shared.DoAfter;
 using Content.Shared.Hands.EntitySystems;
 using Content.Shared.Interaction;
@@ -279,6 +280,17 @@ public sealed class SoftwareTest : SynthGameTest
             }
 
             Assert.That(ticks, Is.InRange(11, 13), "the limb took more or less than the chest would.");
+
+            // Another limb gets none now, by the button or by loading the program again.
+            programs.NextLimb((Synth, routing));
+            Assert.That(routing.Limb, Is.EqualTo(limb));
+            Software.Close(Memory, HeatRouting);
+            Run(HeatRouting);
+            routing = SEntMan.GetComponent<WGHeatRoutingComponent>(Synth);
+            routing.Limb = SEntMan.System<SharedBodySystem>().GetBodyChildrenOfType(Synth, BodyPartType.Leg).First().Id;
+            var next = new WGChassisHeatEvent(torso, WGChassisPanelSystem.OverclockHeat);
+            SEntMan.EventBus.RaiseLocalEvent(Synth, ref next);
+            Assert.That(next.Part, Is.EqualTo(torso), "a second limb took heat at once.");
         });
     }
 

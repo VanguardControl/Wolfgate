@@ -59,7 +59,8 @@ or anyone who has a Synth organ sewn in gets none of it. The parts show on the F
   - What counts as a job for either is `wgSynthJobs`, a list of do-after events, less what `WGSynthJobSystem.IsJob` refuses: people, doors, weapons,
     lockers, anything with a lock, and loose items. `WGSynthBuildJobSystem` also refuses construction steps that take a thing apart, as a wall coming down
     is breaking in.
-  - **Heat routing** answers `WGChassisHeatEvent`. **Brownout** looks once a second whether its body has moved.
+  - **Heat routing** answers `WGChassisHeatEvent`. Heat goes into one limb in one unbroken go; then no limb takes any for 3 minutes (kept on the core, so
+    loading the program again doesn't help). That is longer than the chest lasts, so the whole is never more than one limb and one chest. **Brownout** looks once a second whether its body has moved.
   - **Copies**: an offer is read out on Trinary and listed on every other Synth's panel. Whoever asks for it needs a yes from the
     one who offers (`PlayerAsk`), and the copy takes a minute (`WGProgramCopy`). It stops if either is out, unplayed, off the channel or played by someone else.
 - `WGSynthReadySystem` holds what keeps a Synth from using any of this.

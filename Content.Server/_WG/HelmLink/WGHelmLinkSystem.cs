@@ -112,6 +112,7 @@ public sealed partial class WGHelmLinkSystem : SharedWGHelmLinkSystem
     /// <summary>How far from the helm the chair can stand, in tiles.</summary>
     private const float CableLength = 1.6f;
 
+    private readonly List<Entity<WGHelmLinkComponent>> _links = new();
     private TimeSpan _nextCheck;
 
     public override void Initialize()
@@ -151,12 +152,12 @@ public sealed partial class WGHelmLinkSystem : SharedWGHelmLinkSystem
             return;
 
         _nextCheck = _timing.CurTime + Check;
-        var links = new List<Entity<WGHelmLinkComponent>>();
+        _links.Clear();
         var query = EntityQueryEnumerator<WGHelmLinkComponent>();
         while (query.MoveNext(out var uid, out var link))
-            links.Add((uid, link));
+            _links.Add((uid, link));
 
-        foreach (var ent in links)
+        foreach (var ent in _links)
         {
             if (IsOut(ent) || !HasComp<ActorComponent>(ent) || !TryComp<WGHelmPortComponent>(ent, out var port))
                 Unplug(ent, WGHelmEnd.Lost);
@@ -389,6 +390,7 @@ public sealed partial class WGHelmLinkSystem : SharedWGHelmLinkSystem
             BreakOnMove = false,
             BreakOnDamage = false,
             MultiplyDelay = false,
+            CancelDuplicate = false, // a second press changes nothing
         });
     }
 

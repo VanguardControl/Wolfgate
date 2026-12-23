@@ -42,6 +42,13 @@ public sealed partial class WGSynthCoreComponent : Component
     [ViewVariables]
     public List<ProtoId<WGSynthProgramPrototype>> Running = new();
 
+    /// <summary>The limb that heat routing last sent heat into, and when. Kept here so that loading the program again forgets nothing.</summary>
+    [ViewVariables]
+    public EntityUid HeatedLimb;
+
+    [ViewVariables]
+    public TimeSpan? HeatedAt;
+
     /// <summary>The player whose saved character this core is, with the slot and name it is saved under. Null for one that isn't saved.</summary>
     [ViewVariables]
     public NetUserId? Owner;

@@ -32,6 +32,8 @@ public sealed partial class WGBatchSystem : EntitySystem
     [Dependency] private WGSynthJobSystem _jobs = default!;
     [Dependency] private WGSynthReadySystem _ready = default!;
 
+    private readonly List<Entity<WGBatchRunComponent, WGBatchComponent>> _due = new();
+
     public override void Initialize()
     {
         base.Initialize();
@@ -45,15 +47,16 @@ public sealed partial class WGBatchSystem : EntitySystem
     {
         base.Update(frameTime);
 
-        var due = new List<Entity<WGBatchRunComponent, WGBatchComponent>>();
+        _due.Clear();
         var query = EntityQueryEnumerator<WGBatchRunComponent, WGBatchComponent>();
         while (query.MoveNext(out var uid, out var run, out var batch))
         {
             if (run.Job == null && _timing.CurTime >= run.Next)
-                due.Add((uid, run, batch));
+                _due.Add((uid, run, batch));
         }
 
-        foreach (var ent in due)
+        // A click can start or end a run, so none is made while the query is open.
+        foreach (var ent in _due)
             Next(ent);
     }
 

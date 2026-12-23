@@ -5,13 +5,16 @@ using Content.Server.Power.Components;
 using Content.Shared._WG.HelmLink;
 using Content.Shared._WG.ShipAccess;
 using Content.Shared._WG.ShipPa;
+using Content.Shared.Administration;
 using Content.Shared.Chat;
+using Content.Shared.Cuffs.Components;
 using Content.Shared.Database;
 using Content.Shared.Doors.Components;
 using Content.Shared.Electrocution;
 using Content.Shared.Light.Components;
 using Content.Shared.Popups;
 using Content.Shared.Silicons.StationAi;
+using Content.Shared.Stunnable;
 using Content.Shared.Verbs;
 using Robust.Shared.GameObjects;
 using Robust.Shared.Utility;
@@ -69,6 +72,9 @@ public sealed partial class WGHelmLinkSystem
 
     private void OnGetWorkVerbs(Entity<WGHelmLinkComponent> ent, ref GetVerbsEvent<InnateVerb> args)
     {
+        if (!CanWork(ent))
+            return;
+
         var target = args.Target;
         if (TryComp<DoorBoltComponent>(target, out var bolt) && MayTouch(ent, target) && InView(ent, target))
         {
@@ -96,7 +102,7 @@ public sealed partial class WGHelmLinkSystem
     /// <summary>Works a door's bolts, for someone whose own card opens that door. One the owner has sealed stays as it is.</summary>
     public bool TryBolt(Entity<WGHelmLinkComponent> pilot, EntityUid door, bool down)
     {
-        if (!Linked(pilot) || !MayTouch(pilot, door) || !InView(pilot, door) || !TryComp<DoorBoltComponent>(door, out var bolt))
+        if (!CanWork(pilot) || !MayTouch(pilot, door) || !InView(pilot, door) || !TryComp<DoorBoltComponent>(door, out var bolt))
             return false;
 
         if (_access.GetRule(door) == WGDoorAccessRule.Sealed || !_reader.IsAllowed(pilot, door))
@@ -118,7 +124,7 @@ public sealed partial class WGHelmLinkSystem
     /// <summary>Switches a light on or off.</summary>
     public bool TryLight(Entity<WGHelmLinkComponent> pilot, EntityUid light, bool on)
     {
-        if (!Linked(pilot) || !InView(pilot, light) || !TryComp<PoweredLightComponent>(light, out var comp) || comp.On == on)
+        if (!CanWork(pilot) || !InView(pilot, light) || !TryComp<PoweredLightComponent>(light, out var comp) || comp.On == on)
             return false;
 
         _lights.SetState(light, on, comp);
@@ -126,9 +132,15 @@ public sealed partial class WGHelmLinkSystem
         return true;
     }
 
-    private bool Linked(Entity<WGHelmLinkComponent> pilot)
+    /// <summary>
+    /// Whether someone is plugged in and free to work the ship. Verbs run without the usual interaction check, as the link cancels
+    /// that for anything it doesn't list.
+    /// </summary>
+    private bool CanWork(Entity<WGHelmLinkComponent> pilot)
     {
-        return !TerminatingOrDeleted(pilot) && pilot.Comp.LifeStage == ComponentLifeStage.Running;
+        return !TerminatingOrDeleted(pilot) && pilot.Comp.LifeStage == ComponentLifeStage.Running
+               && !IsOut(pilot) && !HasComp<StunnedComponent>(pilot) && !HasComp<AdminFrozenComponent>(pilot)
+               && !(TryComp<CuffableComponent>(pilot, out var cuffs) && cuffs.CuffedHandCount > 0);
     }
 
     /// <summary>

@@ -59,7 +59,11 @@ public sealed partial class WGSynthProgramsSystem : EntitySystem
     /// <summary>Gives a program that was just loaded a sensible start.</summary>
     public void Started(EntityUid body)
     {
-        if (TryComp(body, out WGHeatRoutingComponent? routing) && routing.Limb == null)
+        if (!TryComp(body, out WGHeatRoutingComponent? routing) || routing.Limb != null)
+            return;
+
+        routing.Limb = CoreOf(body)?.HeatedLimb;
+        if (GetLimb((body, routing)) == null)
             NextLimb((body, routing));
     }
 
@@ -71,9 +75,33 @@ public sealed partial class WGSynthProgramsSystem : EntitySystem
         return CompOrNull<BodyPartComponent>(body.Comp.Limb)?.Body == body.Owner ? body.Comp.Limb : null;
     }
 
-    /// <summary>Picks the next arm or leg round.</summary>
+    /// <summary>
+    /// Whether a limb can take heat now. One unbroken go is all there is: once it stops, or was meant for another limb, every limb rests.
+    /// </summary>
+    private bool TakesHeat(Entity<WGHeatRoutingComponent> body, WGSynthCoreComponent core, EntityUid limb)
+    {
+        if (core.HeatedAt is not { } last)
+            return true;
+
+        // A tick and a half, so that not one tick can go to the chest in between.
+        var since = _timing.CurTime - last;
+        return since >= body.Comp.Rest || limb == core.HeatedLimb && since < WGChassisPanelSystem.OverclockTick * 1.5;
+    }
+
+    private WGSynthCoreComponent? CoreOf(EntityUid body)
+    {
+        return TryComp(body, out WGSynthMemoryComponent? memory) && _software.TryGetCore((body, memory), out var core) ? core.Comp : null;
+    }
+
+    /// <summary>Picks the next arm or leg round. A limb that has heat in it can't hand over to another until all have rested.</summary>
     public void NextLimb(Entity<WGHeatRoutingComponent> body)
     {
+        if (GetLimb(body) != null && CoreOf(body)?.HeatedAt is { } last && _timing.CurTime - last < body.Comp.Rest)
+        {
+            _popup.PopupEntity(Loc.GetString("wg-software-heat-wait", ("minutes", (int) body.Comp.Rest.TotalMinutes)), body, body);
+            return;
+        }
+
         var limbs = _body.GetBodyChildren(body)
             .Where(part => part.Component.PartType is BodyPartType.Arm or BodyPartType.Leg)
             .Select(part => part.Id)
@@ -83,8 +111,12 @@ public sealed partial class WGSynthProgramsSystem : EntitySystem
 
     private void OnHeat(Entity<WGHeatRoutingComponent> ent, ref WGChassisHeatEvent args)
     {
-        if (GetLimb(ent) is not { } limb || Severity(limb, ServoWound) > FixedPoint2.Zero)
+        if (GetLimb(ent) is not { } limb || Severity(limb, ServoWound) > FixedPoint2.Zero
+            || CoreOf(ent) is not { } core || !TakesHeat(ent, core, limb))
             return;
+
+        core.HeatedLimb = limb;
+        core.HeatedAt = _timing.CurTime;
 
         // The tick that brings the limb to its limit still goes into it, and burns it out.
         args.Part = limb;

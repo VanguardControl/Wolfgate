@@ -82,7 +82,7 @@
   - [color=yellow]Batch[/color] (2 blocks): do one job with a tool or a material, and you go on to the next matching thing beside you, up to 12 times. Each costs its usual time and material. You stop when you move, are hit or put the tool away.
   - [color=yellow]Two hands[/color] (2 blocks): start a job, swap hands and start another. Both take half as long again.
   - Batch and Two hands know building, welding, mending and bolting down. They don't do people, doors, lockers, weapons or taking things apart, and combat mode stops them.
-  - [color=yellow]Heat routing[/color] (1 block): overclock heat goes into an arm or leg you pick, which gives you about twice the time. Then [color=red]that limb's servos burn out[/color].
+  - [color=yellow]Heat routing[/color] (1 block): overclock heat goes into an arm or leg you pick, which gives you about twice the time. Then [color=red]that limb's servos burn out[/color]. If the heat into it stops, no limb takes more for 3 minutes.
   - [color=yellow]Brownout[/color] (1 block): you draw a quarter of your power while you stay still. A standard cell lasts 2 hours like that.
   - To share a program, offer it on the panel. Synths on Trinary can ask you for it, and if you agree the copy takes a minute.
 

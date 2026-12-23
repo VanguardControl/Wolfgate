@@ -7,13 +7,14 @@ using Content.IntegrationTests.Tests._WG.Wolfmed;
 using Content.Server._WG.HelmLink;
 using Content.Server._WG.PlayerAsk;
 using Content.Server._WG.Synthetics;
+using Content.Server.Forensics;
 using Content.Server.Power.EntitySystems;
 using Content.Shared._EinsteinEngines.Silicon.Components;
 using Content.Shared._WG.Biotype;
 using Content.Shared._WG.HelmLink;
 using Content.Shared._WG.ShipAccess;
 using Content.Shared.Access;
-using Content.Shared.Access.Components;
+using Content.Shared.Access.Systems;
 using Content.Shared.ActionBlocker;
 using Content.Shared.Buckle;
 using Content.Shared.Damage;
@@ -22,6 +23,7 @@ using Content.Shared.Damage.Prototypes;
 using Content.Shared.Doors.Components;
 using Content.Shared.FixedPoint;
 using Content.Shared.Humanoid.Prototypes;
+using Content.Shared.Interaction;
 using Content.Shared.Movement.Components;
 using Content.Shared.Silicons.StationAi;
 using Content.Shared.StationAi;
@@ -63,6 +65,14 @@ public sealed class HelmLinkTest : WolfmedGameTest
 
     private EntityUid Beside(string prototype, float x = 1f) =>
         SEntMan.SpawnAttachedTo(prototype, Map.GridCoords.Offset(new Vector2(0.5f + x, 0.5f)));
+
+    /// <summary>A powered airlock with no access of its own, in line with the body.</summary>
+    private EntityUid Door(float y)
+    {
+        var door = SEntMan.SpawnAttachedTo("Airlock", Map.GridCoords.Offset(new Vector2(0.5f, 0.5f + y)));
+        SEntMan.System<PowerReceiverSystem>().SetNeedsPower(door, false);
+        return door;
+    }
 
     private float Charge()
     {
@@ -226,23 +236,55 @@ public sealed class HelmLinkTest : WolfmedGameTest
         await StartLinked();
         await Server.WaitAssertion(() =>
         {
-            EntityUid Door(float y)
-            {
-                var door = SEntMan.SpawnAttachedTo("Airlock", Map.GridCoords.Offset(new Vector2(0.5f, 0.5f + y)));
-                SEntMan.System<PowerReceiverSystem>().SetNeedsPower(door, false);
-                return door;
-            }
-
             var open = Door(2f);
             Assert.That(Links.TryBolt(Link, open, true), Is.True);
             Assert.That(SEntMan.GetComponent<DoorBoltComponent>(open).BoltsDown, Is.True);
 
             var closed = Door(-2f);
-            SEntMan.EnsureComponent<AccessReaderComponent>(closed).AccessLists.Add(new HashSet<ProtoId<AccessLevelPrototype>> { Captain });
+            var readers = SEntMan.System<AccessReaderSystem>();
+            Assert.That(readers.GetMainAccessReader(closed, out var reader), Is.True);
+            readers.SetAccesses(reader!.Value, reader.Value.Comp, new List<ProtoId<AccessLevelPrototype>> { Captain });
             Assert.That(Links.TryBolt(Link, closed, true), Is.False, "it worked a door its card doesn't open.");
 
             SEntMan.EnsureComponent<WGDoorAccessRuleComponent>(open).Rule = WGDoorAccessRule.Sealed;
             Assert.That(Links.TryBolt(Link, open, false), Is.False, "it opened a door the owner sealed.");
+        });
+    }
+
+    /// <summary>A click opens a door across the ship, and leaves no print on it.</summary>
+    [Test]
+    public async Task ClickOpensADoorTest()
+    {
+        await StartLinked("MobProtogen");
+        EntityUid door = default;
+        await Server.WaitPost(() =>
+        {
+            door = Door(2f);
+            SEntMan.System<SharedInteractionSystem>().UserInteraction(Pilot, SEntMan.GetComponent<TransformComponent>(door).Coordinates, door);
+        });
+        await RunSeconds(1);
+        await Server.WaitAssertion(() =>
+        {
+            Assert.That(SEntMan.GetComponent<DoorComponent>(door).State, Is.Not.EqualTo(DoorState.Closed), "the door stayed shut.");
+            if (SEntMan.TryGetComponent(door, out ForensicsComponent? traces))
+                Assert.That(traces.Fingerprints.Concat(traces.Fibers), Is.Empty, "it left prints on a door it never touched.");
+        });
+    }
+
+    /// <summary>A stunned body works nothing, and is offered nothing.</summary>
+    [Test]
+    public async Task StunnedWorksNothingTest()
+    {
+        await StartLinked();
+        await Server.WaitAssertion(() =>
+        {
+            var door = Door(2f);
+            SEntMan.System<SharedStunSystem>().TryStun(Pilot, TimeSpan.FromSeconds(5), true);
+            Assert.That(Links.TryBolt(Link, door, true), Is.False);
+            Assert.That(SEntMan.GetComponent<DoorBoltComponent>(door).BoltsDown, Is.False);
+
+            SEntMan.RemoveComponent<StunnedComponent>(Pilot);
+            Assert.That(Links.TryBolt(Link, door, true), Is.True, "Control: it can when it isn't stunned.");
         });
     }
 
@@ -262,9 +304,9 @@ public sealed class HelmLinkTest : WolfmedGameTest
         await Server.WaitAssertion(() => Assert.That(Links.TryStartPlug(Port, _helm), Is.True));
     }
 
-    /// <summary>It comes off when the ship is locked against it, when it is unbuckled, and when the helm is gone.</summary>
+    /// <summary>It comes off when the ship is locked against it or changes owner, when it is unbuckled, and when the helm is gone.</summary>
     [Test]
-    public async Task OtherWaysOutTest([Values("locked", "unbuckled", "gone", "left")] string way)
+    public async Task OtherWaysOutTest([Values("locked", "sold", "unbuckled", "gone", "left")] string way)
     {
         await StartLinked();
         await Server.WaitPost(() =>
@@ -273,6 +315,9 @@ public sealed class HelmLinkTest : WolfmedGameTest
             {
                 case "locked":
                     SEntMan.GetComponent<WGShipAccessComponent>(Ship).Locked = true;
+                    break;
+                case "sold":
+                    SEntMan.GetComponent<WGShipAccessComponent>(Ship).OwnerUsers.Clear();
                     break;
                 case "unbuckled":
                     SEntMan.System<SharedBuckleSystem>().TryUnbuckle(Pilot, _owner);
@@ -289,6 +334,7 @@ public sealed class HelmLinkTest : WolfmedGameTest
         await Server.WaitAssertion(() =>
         {
             Assert.That(Linked, Is.False);
+            Assert.That(way != "sold" || !Links.HasLeave(Pilot, Ship), Is.True, "the old owner's leave stands.");
             Assert.That(SEntMan.HasComponent<StationAiOverlayComponent>(Pilot), Is.False);
             Assert.That(SEntMan.EntityQuery<MetaDataComponent>().Any(meta => meta.EntityPrototype?.ID == "WGHelmEye"), Is.False);
         });

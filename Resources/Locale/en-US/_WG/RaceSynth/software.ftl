@@ -3,7 +3,7 @@ wg-program-batch-desc = Do one job with a tool and you do it again on the next m
 wg-program-two-hands = Two hands
 wg-program-two-hands-desc = Start a job in one hand, swap hands and start another. Both take half as long again. Building, welding and mending only, and never in combat mode.
 wg-program-heat-routing = Heat routing
-wg-program-heat-routing-desc = Overclock heat goes into an arm or leg you pick and not your chest. Once that limb is red hot its servos burn out, and the heat goes to your chest again.
+wg-program-heat-routing-desc = Overclock heat goes into an arm or leg you pick and not your chest. Once that limb is red hot its servos burn out, and the heat goes to your chest again. If the heat into it stops for any reason, no limb takes more for 3 minutes.
 wg-program-brownout = Brownout
 wg-program-brownout-desc = You draw a quarter of your power while you stay still.
 
@@ -20,6 +20,7 @@ wg-software-closed = { $program } is closed.
 wg-software-busy = You're loading another program.
 wg-software-full = There isn't enough memory left for that. Close something first.
 wg-software-batch-done = Batch stops after { $count } jobs.
+wg-software-heat-wait = A limb took heat less than { $minutes } minutes ago. You can't pick another yet.
 wg-software-heat-ruined = The servos in your { $part } burn out!
 
 wg-software-offer-radio = I have a copy of { $program } to give away. Ask for it on your chassis panel.

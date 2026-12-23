@@ -108,6 +108,13 @@ public sealed partial class WGHeatRoutingComponent : Component
     [DataField]
     public float Limit = 45f;
 
+    /// <summary>
+    /// How long after its last heat no limb takes any, unless the same one has taken it at every overclock tick since. Longer than the
+    /// chest lasts, so going round the limbs wins no time.
+    /// </summary>
+    [DataField]
+    public TimeSpan Rest = TimeSpan.FromMinutes(3);
+
     /// <summary>Severity of the burnt-out servo that leaves behind.</summary>
     [DataField]
     public float Ruin = 60f;
