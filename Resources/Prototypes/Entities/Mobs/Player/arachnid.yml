@@ -11,3 +11,7 @@
     damageRecovery:
       types:
         Asphyxiation: -0.5 # Recovery will suck without chems
+  # WOLFGATE(RaceArachnid) START: webs that warn, and crossing any web freely
+  - type: IgnoreSpiderWeb
+  - type: WGSignalThreads
+  # WOLFGATE END
