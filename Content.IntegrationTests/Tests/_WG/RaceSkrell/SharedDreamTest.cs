@@ -1,13 +1,16 @@
 #nullable enable
 using Content.IntegrationTests.Pair;
 using Content.Server._WG.RaceSkrell.Dream;
+using Content.Server.Ghost;
 using Content.Shared.Bed.Sleep;
 using Content.Shared.Damage;
 using Content.Shared.Damage.Components;
+using Content.Shared.Ghost;
 using Content.Shared.Mind;
 using Content.Shared.Players;
 using Content.Shared.SSDIndicator;
 using Robust.Shared.GameObjects;
+using Robust.Shared.Map;
 using Robust.Shared.Player;
 
 namespace Content.IntegrationTests.Tests._WG.RaceSkrell;
@@ -123,6 +126,138 @@ public sealed class SharedDreamTest
             Assert.That(entMan.Count<WGSkrellDreamSelfComponent>(), Is.Zero, "a figure is left");
         });
         await pair.CleanReturnAsync();
+    }
+
+    /// <summary>One Skrell and two guests in a dream, for what can happen to them there.</summary>
+    [Test]
+    public async Task GhostingAndTakeoversEndTheDreamAndLeaveNobodyBehind()
+    {
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings { Connected = true, Dirty = true });
+        var server = pair.Server;
+        var entMan = server.EntMan;
+        var map = await SkrellTestKit.Deck(pair);
+        var ghosts = entMan.System<GhostSystem>();
+        var minds = entMan.System<SharedMindSystem>();
+        var asker = await server.AddDummySession("asker");
+        var evicted = await server.AddDummySession("evicted");
+        var admin = await server.AddDummySession("admin");
+
+        var (_, one, two) = await Dream(pair, map, asker, evicted);
+        await server.WaitAssertion(() =>
+        {
+            // Asking to ghost only wakes them.
+            Assert.That(ghosts.OnGhostAttempt(asker.ContentData()!.Mind!.Value, true, viaCommand: true), Is.False);
+            Assert.That(asker.AttachedEntity, Is.EqualTo(one));
+            Assert.That(entMan.HasComponent<SleepingComponent>(one), Is.False);
+
+            // An admin who takes over a dreaming body gets it, and its player becomes a ghost where the body lies.
+            var desk = Player(entMan, map, admin, "MobHuman", 6);
+            minds.TransferTo(admin.ContentData()!.Mind!.Value, two, ghostCheckOverride: true);
+            Assert.That(admin.AttachedEntity, Is.EqualTo(two), "the body can't be taken over");
+            Assert.That(entMan.HasComponent<WGSkrellDreamerComponent>(two), Is.False);
+            Assert.That(entMan.HasComponent<GhostComponent>(evicted.AttachedEntity), Is.True);
+            Assert.That(entMan.GetComponent<TransformComponent>(evicted.AttachedEntity!.Value).MapUid, Is.EqualTo(map.MapUid), "the ghost is in the dream");
+            entMan.DeleteEntity(desk);
+        });
+        await pair.CleanReturnAsync();
+    }
+
+    [Test]
+    public async Task ALostConnectionAndACarriedBodyEndTheDream()
+    {
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings { Connected = true, Dirty = true });
+        var server = pair.Server;
+        var entMan = server.EntMan;
+        var map = await SkrellTestKit.Deck(pair);
+        var gone = await server.AddDummySession("gone");
+        var carried = await server.AddDummySession("carried");
+
+        var (skrell, one, two) = await Dream(pair, map, gone, carried);
+        EntityUid mind = default;
+        await server.WaitPost(() => mind = gone.ContentData()!.Mind!.Value);
+        await server.RemoveDummySession(gone);
+        await pair.RunTicksSync(3);
+        await server.WaitAssertion(() =>
+        {
+            Assert.That(entMan.HasComponent<WGSkrellDreamerComponent>(one), Is.False);
+            Assert.That(entMan.GetComponent<MindComponent>(mind).VisitingEntity, Is.Null, "they come back into a dream that is gone");
+            Assert.That(entMan.HasComponent<ActorComponent>(one), Is.False);
+            Assert.That(entMan.GetComponent<SSDIndicatorComponent>(one).IsSSD, Is.True);
+
+            // Whoever is lifted wakes, and so does the Skrell itself.
+            var carrier = SkrellTestKit.PlaceSafe(entMan, map, "MobHuman", 5, 1);
+            entMan.System<SharedTransformSystem>().SetCoordinates(two, new EntityCoordinates(carrier, default));
+            Assert.That(carried.AttachedEntity, Is.EqualTo(two), "they are carried off in their sleep");
+            entMan.System<SharedTransformSystem>().SetCoordinates(skrell, new EntityCoordinates(carrier, default));
+            Assert.That(pair.Player!.AttachedEntity, Is.EqualTo(skrell));
+            Assert.That(entMan.GetComponent<WGSkrellDreamHostComponent>(skrell).Map, Is.Null);
+        });
+        await pair.CleanReturnAsync();
+    }
+
+    [Test]
+    public async Task WhoeverIsHeldOrDruggedAsleepCantStepIn()
+    {
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings { Connected = true, Dirty = true });
+        var server = pair.Server;
+        var entMan = server.EntMan;
+        var map = await SkrellTestKit.Deck(pair);
+        var dreams = entMan.System<WGSkrellDreamSystem>();
+        var free = await server.AddDummySession("free");
+        var prisoner = await server.AddDummySession("prisoner");
+
+        EntityUid skrell = default, one = default, two = default;
+        await server.WaitAssertion(() =>
+        {
+            skrell = Player(entMan, map, pair.Player!, SkrellTestKit.Skrell, 1);
+            one = Player(entMan, map, free, "MobHuman", 2);
+            two = Player(entMan, map, prisoner, "MobHuman", 3);
+            SkrellTestKit.SetWater(entMan, skrell, 600f);
+            var sleep = entMan.System<SleepingSystem>();
+            Assert.That(sleep.TrySleeping(one), Is.True);
+            Assert.That(sleep.TrySleeping(two), Is.True);
+            SkrellTestKit.Cuff(entMan, map, two);
+            Assert.That(dreams.TryOpen((skrell, entMan.GetComponent<WGSkrellDreamHostComponent>(skrell))), Is.True);
+        });
+        await pair.RunSeconds(1.5f);
+
+        await server.WaitAssertion(() =>
+        {
+            Assert.That(entMan.HasComponent<WGSkrellDreamInvitedComponent>(two), Is.False, "a prisoner was asked");
+            var invite = entMan.GetComponent<WGSkrellDreamInvitedComponent>(one);
+            entMan.AddComponent<ForcedSleepingComponent>(one);
+            Assert.That(dreams.TryJoin((one, invite)), Is.False, "someone under a drug stepped in");
+        });
+        await pair.CleanReturnAsync();
+    }
+
+    /// <summary>Puts the pair's player to sleep as a Skrell at 1 and these two as humans beside it, all in one dream.</summary>
+    private static async Task<(EntityUid Skrell, EntityUid One, EntityUid Two)> Dream(TestPair pair, TestMapData map, ICommonSession first, ICommonSession second)
+    {
+        var server = pair.Server;
+        var entMan = server.EntMan;
+        var dreams = entMan.System<WGSkrellDreamSystem>();
+        EntityUid skrell = default, one = default, two = default;
+        await server.WaitAssertion(() =>
+        {
+            skrell = Player(entMan, map, pair.Player!, SkrellTestKit.Skrell, 1);
+            one = Player(entMan, map, first, "MobHuman", 2);
+            two = Player(entMan, map, second, "MobHuman", 3);
+            SkrellTestKit.SetWater(entMan, skrell, 600f);
+            var sleep = entMan.System<SleepingSystem>();
+            Assert.That(sleep.TrySleeping(one), Is.True);
+            Assert.That(sleep.TrySleeping(two), Is.True);
+            Assert.That(dreams.TryOpen((skrell, entMan.GetComponent<WGSkrellDreamHostComponent>(skrell))), Is.True);
+        });
+        await pair.RunSeconds(1.5f);
+        await server.WaitAssertion(() =>
+        {
+            foreach (var guest in new[] { one, two })
+            {
+                Assert.That(dreams.TryJoin((guest, entMan.GetComponent<WGSkrellDreamInvitedComponent>(guest))), Is.True);
+            }
+        });
+        return (skrell, one, two);
     }
 
     private static EntityUid Player(IEntityManager entMan, TestMapData map, ICommonSession session, string prototype, int x)

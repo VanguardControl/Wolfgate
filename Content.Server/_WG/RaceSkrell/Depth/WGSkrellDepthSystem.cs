@@ -134,8 +134,7 @@ public sealed partial class WGSkrellDepthSystem : EntitySystem
             if (HasComp<BiomeComponent>(xform.MapUid))
                 Gain(uid, WGSkrellInsight.NewWorld);
 
-            var carrier = CompOrNull<WGDriftComponent>(xform.GridUid) ?? CompOrNull<WGDriftComponent>(uid);
-            if (carrier?.Band >= CodaBand)
+            if (IsInCoda(uid, xform))
                 Gain(uid, WGSkrellInsight.Coda);
 
             depth.Patients.RemoveWhere(patient => TerminatingOrDeleted(patient) || _mobState.IsDead(patient));
@@ -145,6 +144,13 @@ public sealed partial class WGSkrellDepthSystem : EntitySystem
                 Gain(uid, WGSkrellInsight.BroughtBack);
             }
         }
+    }
+
+    /// <summary>Whether someone is out in the Coda, aboard or adrift.</summary>
+    public bool IsInCoda(EntityUid uid, TransformComponent? xform = null)
+    {
+        xform ??= Transform(uid);
+        return (CompOrNull<WGDriftComponent>(xform.GridUid) ?? CompOrNull<WGDriftComponent>(uid))?.Band >= CodaBand;
     }
 
     /// <summary>A player who has lived as a Skrell for long starts with a deepening or two.</summary>

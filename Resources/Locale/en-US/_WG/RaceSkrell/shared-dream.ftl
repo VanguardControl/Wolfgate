@@ -21,6 +21,8 @@ wg-shared-dream-enter = You stand in a garden, and the grass is warm.
 wg-shared-dream-gift = Something new grows in the garden.
 wg-shared-dream-bloom = Flowers open around {$dreamer}.
 wg-shared-dream-cannot = You can't fall asleep now.
+wg-shared-dream-coda = No dream holds out here in the Coda.
+wg-shared-dream-held = Something holds your body fast, and you can't walk away from it.
 wg-shared-dream-gone = The light is gone.
 wg-shared-dream-full = There is no room left in that dream.
 

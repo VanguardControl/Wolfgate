@@ -373,6 +373,7 @@ open a breach. A carrier's band and Drift are on its `WGDriftComponent` in VV.
 - [`Content.Server/_WG/Lattice/WGLatticeSystem.Beams.cs`](WGLatticeSystem.Beams.cs)
 - [`Content.Server/_WG/Lattice/WGLatticeSystem.cs`](WGLatticeSystem.cs)
 - [`Content.Server/_WG/Lattice/WGLatticeSystem.Defence.cs`](WGLatticeSystem.Defence.cs)
+- [`Content.Server/_WG/Lattice/WGLatticeSystem.Dreamers.cs`](WGLatticeSystem.Dreamers.cs)
 - [`Content.Server/_WG/Lattice/WGLatticeSystem.Endgame.cs`](WGLatticeSystem.Endgame.cs)
 - [`Content.Server/_WG/Lattice/WGLatticeSystem.Felt.cs`](WGLatticeSystem.Felt.cs)
 - [`Content.Server/_WG/Lattice/WGLatticeSystem.Ftl.cs`](WGLatticeSystem.Ftl.cs)

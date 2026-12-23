@@ -1,5 +1,6 @@
 using System.Numerics;
 using Content.Shared.Alert;
+using Robust.Shared.Map;
 using Robust.Shared.Network;
 using Robust.Shared.Prototypes;
 
@@ -71,6 +72,10 @@ public sealed partial class WGSkrellDreamerComponent : Component
 
     [ViewVariables]
     public TimeSpan Since;
+
+    /// <summary>Where the body lay when its player left it.</summary>
+    [ViewVariables]
+    public EntityCoordinates Lies;
 }
 
 /// <summary>On the figure someone walks a dream in.</summary>

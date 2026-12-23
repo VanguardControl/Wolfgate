@@ -53,7 +53,7 @@
         waterPerMinute: 60
         reach: 1.5
         wait: 300
-        deepens: [ Reach, Water ]
+        deepens: [ Water ]
       LastThoughts:
         action: WGActionLastThoughts
         water: 100

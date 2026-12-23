@@ -4,6 +4,7 @@ using Content.Server._WG.RaceSkrell.Depth;
 using Content.Server._WG.RaceSkrell.Mind;
 using Content.Server.Actions;
 using Content.Server.Administration.Logs;
+using Content.Server.Carrying;
 using Content.Server.Ghost;
 using Content.Server.Mind;
 using Content.Shared._WG.RaceSkrell.Dream;
@@ -18,9 +19,11 @@ using Content.Shared.Examine;
 using Content.Shared.GameTicking;
 using Content.Shared.Humanoid;
 using Content.Shared.IdentityManagement;
+using Content.Shared.Interaction;
 using Content.Shared.Inventory;
 using Content.Shared.Mobs;
 using Content.Shared.Mobs.Systems;
+using Content.Shared.Movement.Pulling.Components;
 using Content.Shared.Movement.Pulling.Events;
 using Content.Shared.Popups;
 using Content.Shared.Rejuvenate;
@@ -47,6 +50,7 @@ public sealed partial class WGSkrellDreamSystem : EntitySystem
     [Dependency] private InventorySystem _inventory = default!;
     [Dependency] private MindSystem _mind = default!;
     [Dependency] private MobStateSystem _mobState = default!;
+    [Dependency] private SharedContainerSystem _containers = default!;
     [Dependency] private SharedHumanoidAppearanceSystem _humanoid = default!;
     [Dependency] private SharedPopupSystem _popup = default!;
     [Dependency] private SharedTransformSystem _transform = default!;
@@ -63,7 +67,13 @@ public sealed partial class WGSkrellDreamSystem : EntitySystem
 
     private static readonly TimeSpan LookEvery = TimeSpan.FromSeconds(1);
 
+    /// <summary>How far a sleeping body can shift by itself, in tiles.</summary>
+    private const float Shift = 0.5f;
+
     private readonly HashSet<Entity<SleepingComponent>> _near = new();
+
+    /// <summary>Figures whose player went away since the last tick.</summary>
+    private readonly List<EntityUid> _left = new();
     private TimeSpan _nextLook;
 
     /// <inheritdoc/>
@@ -82,6 +92,8 @@ public sealed partial class WGSkrellDreamSystem : EntitySystem
         SubscribeLocalEvent<WGSkrellDreamerComponent, CuffedStateChangeEvent>(OnCuffed);
         SubscribeLocalEvent<WGSkrellDreamerComponent, PullStartedMessage>(OnPulled);
         SubscribeLocalEvent<WGSkrellDreamerComponent, StunnedEvent>(OnStunned);
+        SubscribeLocalEvent<WGSkrellDreamerComponent, InteractHandEvent>(OnTouched);
+        SubscribeLocalEvent<WGSkrellDreamerComponent, EntParentChangedMessage>(OnParentChanged);
         SubscribeLocalEvent<WGSkrellDreamerComponent, EntGotInsertedIntoContainerMessage>(OnInserted);
         SubscribeLocalEvent<WGSkrellDreamerComponent, ExaminedEvent>(OnExamined);
         SubscribeLocalEvent<WGSkrellDreamerComponent, ComponentShutdown>(OnDreamerShutdown);
@@ -115,7 +127,9 @@ public sealed partial class WGSkrellDreamSystem : EntitySystem
         string? reason = null;
         if (!_minds.CanUse(ent.Owner, WGSkrellPower.SharedDream, out var numbers, out var refused))
             reason = refused;
-        else if (ent.Comp.Map != null || HasComp<WGSkrellDreamerComponent>(ent) || !_sleep.TrySleeping(ent.Owner))
+        else if (_depth.IsInCoda(ent))
+            reason = Loc.GetString("wg-shared-dream-coda");
+        else if (ent.Comp.Map != null || HasComp<WGSkrellDreamerComponent>(ent) || IsHeld(ent) || !_sleep.TrySleeping(ent.Owner))
             reason = Loc.GetString("wg-shared-dream-cannot");
 
         if (reason != null)
@@ -146,7 +160,7 @@ public sealed partial class WGSkrellDreamSystem : EntitySystem
         foreach (var sleeper in _near)
         {
             if (sleeper.Owner == ent.Owner || !HasComp<ActorComponent>(sleeper) || !HasComp<HumanoidAppearanceComponent>(sleeper)
-                || !_mobState.IsAlive(sleeper) || HasComp<WGSkrellDreamInvitedComponent>(sleeper) || !ent.Comp.Asked.Add(sleeper))
+                || !CanDream(sleeper) || HasComp<WGSkrellDreamInvitedComponent>(sleeper) || !ent.Comp.Asked.Add(sleeper))
                 continue;
 
             AddComp<WGSkrellDreamInvitedComponent>(sleeper).Host = ent;
@@ -173,6 +187,12 @@ public sealed partial class WGSkrellDreamSystem : EntitySystem
             || _minds.GetNumbers(host, WGSkrellPower.SharedDream) is not { } numbers || !IsAsleepNear(ent, host, numbers))
         {
             _popup.PopupEntity(Loc.GetString("wg-shared-dream-gone"), ent, ent);
+            return false;
+        }
+
+        if (!CanDream(ent) || _depth.IsInCoda(ent) || _depth.IsInCoda(host))
+        {
+            _popup.PopupEntity(Loc.GetString(_depth.IsInCoda(ent) || _depth.IsInCoda(host) ? "wg-shared-dream-coda" : "wg-shared-dream-held"), ent, ent);
             return false;
         }
 
@@ -217,6 +237,7 @@ public sealed partial class WGSkrellDreamSystem : EntitySystem
         dreamer.Host = host;
         dreamer.Self = self;
         dreamer.Since = _timing.CurTime;
+        dreamer.Lies = Place(body);
         dreamer.Motes = SpawnAttachedTo(Motes, new EntityCoordinates(body, Vector2.Zero));
 
         _mind.Visit(mindId, self, mind);
@@ -247,6 +268,20 @@ public sealed partial class WGSkrellDreamSystem : EntitySystem
             if (dreamer.Host == host && uid != host)
                 yield return uid;
         }
+    }
+
+    /// <summary>Whether a sleeper is free to dream: nobody holds them, and no drug keeps them under.</summary>
+    private bool CanDream(EntityUid body)
+    {
+        return HasComp<SleepingComponent>(body) && !HasComp<ForcedSleepingComponent>(body) && _mobState.IsAlive(body) && !IsHeld(body);
+    }
+
+    /// <summary>Whether someone is cuffed, dragged, carried or shut in.</summary>
+    private bool IsHeld(EntityUid body)
+    {
+        return TryComp<CuffableComponent>(body, out var cuffs) && cuffs.CuffedHandCount > 0
+               || TryComp<PullableComponent>(body, out var pullable) && pullable.BeingPulled
+               || HasComp<BeingCarriedComponent>(body) || _containers.IsEntityInContainer(body);
     }
 
     private bool IsAsleepNear(EntityUid body, EntityUid host, WGSkrellPowerNumbers numbers)
@@ -372,6 +407,49 @@ public sealed partial class WGSkrellDreamSystem : EntitySystem
         Leave(ent, "wg-shared-dream-touched");
     }
 
+    // Picked up, laid on something or lifted off it. Whatever they lie on being moved is looked at each second.
+    private void OnParentChanged(Entity<WGSkrellDreamerComponent> ent, ref EntParentChangedMessage args)
+    {
+        if (!TerminatingOrDeleted(ent))
+            Disturb(ent, "wg-shared-dream-touched");
+    }
+
+    // A hand on the shoulder always brings the player back, even if a drug keeps the body asleep.
+    private void OnTouched(Entity<WGSkrellDreamerComponent> ent, ref InteractHandEvent args)
+    {
+        if (args.User != ent.Owner)
+            Leave(ent, "wg-shared-dream-touched");
+    }
+
+    /// <summary>Where a body lies, on its own ship or ground.</summary>
+    private EntityCoordinates Place(EntityUid body)
+    {
+        return _transform.GetMoverCoordinates(body);
+    }
+
+    /// <summary>Takes a dreamer back to their body and wakes it, for something outside that they can't sleep through.</summary>
+    public void Wake(EntityUid body, string line)
+    {
+        Disturb(body, line);
+    }
+
+    /// <summary>
+    /// Ends the dream of whoever walks it in this figure, before their mind goes anywhere else. The figure goes to where the
+    /// body lies, for whatever is about to be put in its place. False if it is no such figure.
+    /// </summary>
+    public bool EndFor(EntityUid? figure)
+    {
+        if (!TryComp<WGSkrellDreamSelfComponent>(figure, out var self))
+            return false;
+
+        var body = self.Body;
+        Leave(body, "wg-shared-dream-ended");
+        if (!TerminatingOrDeleted(figure) && !TerminatingOrDeleted(body))
+            _transform.SetCoordinates(figure.Value, Place(body));
+
+        return true;
+    }
+
     /// <summary>Takes someone out of the dream and wakes them too, unless a drug keeps them under.</summary>
     private void Disturb(EntityUid body, string line)
     {
@@ -389,10 +467,22 @@ public sealed partial class WGSkrellDreamSystem : EntitySystem
         Leave(ent.Comp.Body, "wg-shared-dream-ended");
     }
 
-    // The player lost their connection or was moved somewhere else.
+    // The player lost their connection or was moved somewhere else. Going back to the body from in here would attach them in the
+    // middle of being detached, so it waits for the next tick.
     private void OnSelfDetached(Entity<WGSkrellDreamSelfComponent> ent, ref PlayerDetachedEvent args)
     {
-        Leave(ent.Comp.Body, "wg-shared-dream-ended");
+        _left.Add(ent);
+    }
+
+    private void EndForTheLeft()
+    {
+        foreach (var figure in _left)
+        {
+            if (TryComp<WGSkrellDreamSelfComponent>(figure, out var self) && CompOrNull<WGSkrellDreamerComponent>(self.Body)?.Self == figure)
+                Leave(self.Body, "wg-shared-dream-ended");
+        }
+
+        _left.Clear();
     }
 
     private void OnWake(Entity<WGSkrellDreamSelfComponent> ent, ref WGDreamWakeActionEvent args)
@@ -404,11 +494,19 @@ public sealed partial class WGSkrellDreamSystem : EntitySystem
         Disturb(ent.Comp.Body, "wg-shared-dream-woke");
     }
 
-    // Asking to ghost wakes them. From their own body they can ask again, by the usual rules.
+    // A player who asks to ghost wakes, and can ask again from their own body by the usual rules. Anything else that turns
+    // them into a ghost, such as an admin who takes over the body, ends the dream and goes on.
     private void OnGhostAttempt(GhostAttemptHandleEvent args)
     {
-        if (args.Handled || !TryComp<WGSkrellDreamSelfComponent>(args.Mind.VisitingEntity, out var self))
+        var figure = args.Mind.VisitingEntity;
+        if (args.Handled || !TryComp<WGSkrellDreamSelfComponent>(figure, out var self))
             return;
+
+        if (!args.CanReturnGlobal)
+        {
+            EndFor(figure);
+            return;
+        }
 
         args.Handled = true;
         args.Result = false;
@@ -428,6 +526,8 @@ public sealed partial class WGSkrellDreamSystem : EntitySystem
         {
             Close(ent);
         }
+
+        _left.Clear();
     }
 
     #endregion
@@ -437,6 +537,7 @@ public sealed partial class WGSkrellDreamSystem : EntitySystem
     public override void Update(float frameTime)
     {
         base.Update(frameTime);
+        EndForTheLeft();
         var now = _timing.CurTime;
         if (now < _nextLook)
             return;
@@ -468,6 +569,18 @@ public sealed partial class WGSkrellDreamSystem : EntitySystem
             return;
         }
 
+        // The bed was wheeled off, or the ship is in the Coda, where nobody hides in a dream.
+        foreach (var body in Guests(ent).Append(ent).ToArray())
+        {
+            if (Moved(body))
+                Disturb(body, "wg-shared-dream-touched");
+            else if (_depth.IsInCoda(body))
+                Disturb(body, "wg-shared-dream-coda");
+        }
+
+        if (ent.Comp.Map == null)
+            return;
+
         foreach (var guest in Guests(ent).ToArray())
         {
             if (Gone(guest) || !IsAsleepNear(guest, ent, numbers))
@@ -479,11 +592,17 @@ public sealed partial class WGSkrellDreamSystem : EntitySystem
         var invited = EntityQueryEnumerator<WGSkrellDreamInvitedComponent>();
         while (invited.MoveNext(out var uid, out var invite))
         {
-            if (invite.Host == ent.Owner && !IsAsleepNear(uid, ent, numbers))
+            if (invite.Host == ent.Owner && (!IsAsleepNear(uid, ent, numbers) || !CanDream(uid)))
                 RemCompDeferred<WGSkrellDreamInvitedComponent>(uid);
         }
 
         Invite(ent, numbers);
+    }
+
+    /// <summary>Whether a body lies somewhere else than when its player left it. A ship that flies takes the place along.</summary>
+    private bool Moved(EntityUid body)
+    {
+        return TryComp<WGSkrellDreamerComponent>(body, out var dreamer) && !_transform.InRange(dreamer.Lies, Place(body), Shift);
     }
 
     private bool Gone(EntityUid uid)

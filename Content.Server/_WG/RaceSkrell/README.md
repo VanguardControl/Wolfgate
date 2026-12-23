@@ -174,7 +174,13 @@ on the Skrell, and grows again the next time.
   dream if it was the Skrell's. Every way out goes through it: waking, damage, a stun, cuffs, a drag, a container such as a cryopod, death,
   gibbing, being out of reach, a paused or stored body, a lost connection, ghosting and the end of the round.
 - A body that is deleted is handled ahead of the mind system, which would otherwise leave the player in the figure.
-- Ghosting inside a dream wakes the player and nothing more. From their own body the usual rules apply.
+- A player's own `/ghost` inside a dream wakes them and nothing more, and from their own body the usual rules apply. Anything else that
+  makes a ghost of them, such as an admin's takeover, ends the dream first and goes on. `AGhostCommand` calls `EndFor` for the same reason.
+- Nobody who is cuffed, dragged, carried, shut in or drugged asleep can open or join one. A body that is picked up, laid down elsewhere or
+  wheeled off takes its player back, and so does a hand on it, drugged or not.
+- The Lattice counts the sleeping body as aboard (`WGLatticeSystem.Dreamers.cs`): it feels Drift, its head clears as a sleeper's, and the
+  Choir's offer or a shockwave wakes it. In the Coda no dream opens, and an open one ends within a second, so rot and mutation find the
+  player in the body.
 - The body isn't marked as a player who left, and it carries a light and an examine line.
 
 ## Centuries Deep
@@ -329,6 +335,7 @@ Tests: `CenturiesDeepTest`, `SharedDreamTest`, `HearRelicTest`, `StillPointTest`
   - the pages of a Skrell's chronicle
   - a character's chronicle goes with the character, one page a round
   - the book a Skrell keeps from round to round
+- [`Content.Server/Administration/Commands/AGhostCommand.cs`](../../Administration/Commands/AGhostCommand.cs): out of a shared dream first, as a mind visits one thing at a time
 - [`Content.Server/Chat/Systems/ChatSystem.cs`](../../Chat/Systems/ChatSystem.cs): goes only to the few in a Skrell's circle, before "lol" becomes a laugh everyone sees
 - [`Content.Server/Forensics/Systems/ForensicsSystem.cs`](../../Forensics/Systems/ForensicsSystem.cs): and a Skrell's mucus, which everyone can see
 - [`Content.Shared/Xenoarchaeology/Artifact/SharedXenoArtifactSystem.Node.cs`](../../../Content.Shared/Xenoarchaeology/Artifact/SharedXenoArtifactSystem.Node.cs): a part a Skrell's mind helped to open teaches less

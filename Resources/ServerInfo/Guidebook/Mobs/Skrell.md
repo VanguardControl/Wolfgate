@@ -110,7 +110,7 @@
 
   Use **The Shared Dream** to fall asleep and open a garden, for [color=#ffa500]60 water[/color]. Up to six people who sleep within 5 tiles of you see an alert and can click it to step in. All of you walk and talk there, make flowers open and sit under the tree. Every player who comes for the first time in a round leaves something that grows, so the garden is fuller each time you open it.
 
-  A small light hangs over everyone who dreams, so others can see it. [color=#ffa500]Your bodies lie where they are, and anyone can get at them[/color]. A hand on the shoulder, any damage, cuffs or being dragged takes that person back at once. It ends for everyone when you wake.
+  A small light hangs over everyone who dreams, so others can see it. [color=#ffa500]Your bodies lie where they are, and anyone can get at them[/color]. A hand on the shoulder, any damage, cuffs, being dragged or being carried takes that person back at once. It ends for everyone when you wake. Nobody can step in while they are held or drugged asleep, and no dream holds in the Coda.
 
   Nothing can be carried in or out, and nobody can be hurt there. Whoever stays for ten minutes wakes rested: stamina comes back 15% faster for 20 minutes, once an hour.
 
