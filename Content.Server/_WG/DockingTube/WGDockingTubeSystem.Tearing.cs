@@ -30,6 +30,7 @@ public sealed partial class WGDockingTubeSystem
 
     private void InitializeTearing()
     {
+        SubscribeLocalEvent<WGDockingTubeComponent, ComponentStartup>(OnStartup);
         SubscribeLocalEvent<WGDockingTubeComponent, EntityTerminatingEvent>(OnHousingGone);
         SubscribeLocalEvent<WGDockingTubeComponent, AnchorStateChangedEvent>(OnHousingAnchor);
         SubscribeLocalEvent<WGDockingTubePartComponent, EntityTerminatingEvent>(OnPartGone);
@@ -38,6 +39,13 @@ public sealed partial class WGDockingTubeSystem
         SubscribeLocalEvent<BeforeSerializationEvent>(OnBeforeSave);
         SubscribeLocalEvent<WGPlanetHopAttemptEvent>(OnHopAttempt);
         SubscribeLocalEvent<FTLComponent, ComponentStartup>(OnJumpSpool);
+    }
+
+    /// <summary>A ship saved while something stood in the hatch comes back with it open.</summary>
+    private void OnStartup(Entity<WGDockingTubeComponent> ent, ref ComponentStartup args)
+    {
+        if (!IsShut(ent))
+            Activate(ent, ent.Comp.WatchTime);
     }
 
     /// <summary>Tears off every passage of a grid, for something about to take the hull apart.</summary>

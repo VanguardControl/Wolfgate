@@ -10,6 +10,7 @@ using Content.Server.Atmos.EntitySystems;
 using Content.Server.Power.Components;
 using Content.Server.Shuttles.Components;
 using Content.Server.Shuttles.Systems;
+using Content.Server._NF.Shipyard.Systems;
 using Content.Server._WG.ShipAccess;
 using Content.Shared._WG.ShipAccess;
 using Content.Shared._WG.DockingTube;
@@ -405,6 +406,58 @@ public sealed partial class WGDockingTubeTest
         var comp = ship.Tube.Comp;
         Assert.That(comp.Reserve.TotalMoles, Is.GreaterThan(0f));
         Assert.That(comp.Reserve.Pressure, Is.LessThan(comp.FillPressure * comp.Reach * 1.01f));
+        await pair.CleanReturnAsync();
+    }
+
+    /// <summary>Saved docked and with a crate in its open hatch, the copy shuts its hatch once the crate is gone.</summary>
+    [Test]
+    public async Task SavedWithACrateInTheHatchShutsLater()
+    {
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings { Dirty = true });
+        var server = pair.Server;
+        var entMan = server.EntMan;
+        var shipyard = server.System<ShipyardSystem>();
+        var map = await pair.CreateTestMap();
+        var ship = await MakeShip(pair, map.MapId, new Vector2(100, 100), Angle.Zero);
+        await Extend(pair, ship);
+        (EntityUid Grid, EntityUid Dock) deck = default;
+        await server.WaitPost(() => deck = Deck(server, ship.Grid, new Vector2(3f, -5.1f)));
+        await Join(pair, ship, deck.Dock);
+        await server.WaitAssertion(() => Assert.That(server.System<SharedDoorSystem>().TryOpen(ship.Tube), Is.True));
+        await pair.RunSeconds(3);
+        EntityUid copy = default;
+        await server.WaitAssertion(() =>
+        {
+            entMan.SpawnAttachedTo("CrateGenericSteel", At(ship.Grid, Hatch));
+            Assert.That(shipyard.TrySaveShip(ship.Grid, out var data), Is.True);
+            Assert.That(shipyard.TryAddSavedShip(data!, out var loaded), Is.True);
+            copy = loaded!.Value;
+            server.System<SharedMapSystem>().SetPaused(entMan.GetComponent<TransformComponent>(copy).MapID, false);
+        });
+        await pair.RunSeconds(4);
+        EntityUid tube = default;
+        await server.WaitAssertion(() =>
+        {
+            var crates = new List<EntityUid>();
+            var children = entMan.GetComponent<TransformComponent>(copy).ChildEnumerator;
+            while (children.MoveNext(out var child))
+            {
+                if (entMan.HasComponent<WGDockingTubeComponent>(child))
+                    tube = child;
+                else if (entMan.GetComponent<MetaDataComponent>(child).EntityPrototype?.ID == "CrateGenericSteel")
+                    crates.Add(child);
+            }
+
+            Assert.That(entMan.GetComponent<DoorComponent>(tube).State, Is.EqualTo(DoorState.Open), "Precondition: the crate holds it open.");
+            crates.ForEach(crate => entMan.DeleteEntity(crate));
+        });
+        await pair.RunSeconds(3);
+        await server.WaitAssertion(() =>
+        {
+            Assert.That(entMan.GetComponent<DoorComponent>(tube).State, Is.EqualTo(DoorState.Closed), "The copy's hatch stands open to space.");
+            AssertNoLeftovers(server);
+            entMan.DeleteEntity(copy);
+        });
         await pair.CleanReturnAsync();
     }
 }
