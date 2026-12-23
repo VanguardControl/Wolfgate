@@ -4,8 +4,10 @@ using Content.IntegrationTests.Tests._WG.Wolfmed;
 using Content.Server._WG.RaceShadekin;
 using Content.Shared._Starlight.Shadekin;
 using Content.Shared._WG.RaceShadekin.ShadeHood;
+using Content.Shared.Clothing.Components;
 using Content.Shared.Clothing.EntitySystems;
 using Content.Shared.DoAfter;
+using Content.Shared.Hands.EntitySystems;
 using Content.Shared.Inventory;
 using Content.Shared.Overlays;
 using Content.Shared.VendingMachines;
@@ -132,6 +134,67 @@ public sealed class ShadeHoodTest : WolfmedGameTest
                 Assert.That(shade.Felt(_body, ShadekinState.Annoying), Is.EqualTo(ShadekinState.Low));
                 Assert.That(shade.Felt(_body, ShadekinState.Low), Is.EqualTo(ShadekinState.Low), "a lit room heals under the hood");
                 Assert.That(shade.Felt(_body, ShadekinState.Dark), Is.EqualTo(ShadekinState.Dark));
+            });
+        });
+    }
+
+    /// <summary>A sunhat worn or an umbrella held takes one step off, together with a hood too, and leaves the eyes free.</summary>
+    [Test]
+    public async Task SunhatsAndUmbrellasShadeToo()
+    {
+        await Dress();
+        await Server.WaitAssertion(() =>
+        {
+            var shade = SEntMan.System<WGShadekinShadeSystem>();
+            var hands = SEntMan.System<SharedHandsSystem>();
+            var inventory = SEntMan.System<InventorySystem>();
+            var spot = SEntMan.GetComponent<TransformComponent>(_body).Coordinates;
+            var hat = SEntMan.SpawnAttachedTo("ClothingHeadHatStrawHat", spot);
+            var umbrella = SEntMan.SpawnAttachedTo("FlashlightUmbrella", spot);
+
+            Assert.That(shade.Felt(_body, ShadekinState.High), Is.EqualTo(ShadekinState.High), "Precondition: something shades it already.");
+            Assert.That(hands.TryPickupAnyHand(_body, hat), Is.True);
+            Assert.That(shade.Felt(_body, ShadekinState.High), Is.EqualTo(ShadekinState.High), "a hat in the hand shades it");
+            Assert.That(inventory.TryEquip(_body, hat, "head", force: true), Is.True);
+            Assert.Multiple(() =>
+            {
+                Assert.That(shade.Felt(_body, ShadekinState.High), Is.EqualTo(ShadekinState.Annoying));
+                Assert.That(shade.Felt(_body, ShadekinState.Low), Is.EqualTo(ShadekinState.Low), "a lit room heals under the hat");
+                Assert.That(shade.EyesCovered(_body), Is.False);
+            });
+
+            Assert.That(hands.TryPickupAnyHand(_body, umbrella), Is.True);
+            Assert.That(shade.Felt(_body, ShadekinState.High), Is.EqualTo(ShadekinState.Annoying), "a hat and an umbrella take two steps");
+            Assert.That(inventory.TryUnequip(_body, "head", force: true), Is.True);
+            Assert.That(shade.Felt(_body, ShadekinState.High), Is.EqualTo(ShadekinState.Annoying), "the umbrella does nothing");
+            Assert.That(hands.TryDrop(_body, umbrella, checkActionBlocker: false), Is.True);
+            Assert.That(shade.Felt(_body, ShadekinState.High), Is.EqualTo(ShadekinState.High));
+        });
+    }
+
+    /// <summary>Everything on the list exists, and every hat on it can be worn on the head.</summary>
+    [Test]
+    public async Task EveryListedHatIsAHat()
+    {
+        await Server.WaitAssertion(() =>
+        {
+            var list = new WGSunShadeComponent();
+            Assert.That(list.Hats, Is.Not.Empty);
+            Assert.Multiple(() =>
+            {
+                foreach (var hat in list.Hats)
+                {
+                    Assert.That(SProtoMan.TryIndex(hat, out var proto), Is.True, $"{hat} doesn't exist.");
+                    if (proto != null && proto.TryComp<ClothingComponent>(out var clothing, SEntMan.ComponentFactory))
+                        Assert.That(clothing.Slots.HasFlag(SlotFlags.HEAD), Is.True, $"{hat} isn't worn on the head.");
+                    else
+                        Assert.Fail($"{hat} isn't clothing.");
+                }
+
+                foreach (var item in list.Held)
+                {
+                    Assert.That(SProtoMan.HasIndex(item), Is.True, $"{item} doesn't exist.");
+                }
             });
         });
     }

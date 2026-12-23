@@ -43,6 +43,7 @@
       - Asphyxiation
     - type: WGSnuffLamp
     - type: WGDarkHand
+    - type: WGSunShade
     # WOLFGATE END
     - type: HumanoidAppearance
       species: Shadekin

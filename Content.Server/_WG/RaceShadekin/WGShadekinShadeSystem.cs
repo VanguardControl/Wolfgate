@@ -2,8 +2,10 @@ using Content.Server._WG.BloodChemistry;
 using Content.Server._WG.RaceShadekin.DuskLamp;
 using Content.Shared._Starlight.Shadekin;
 using Content.Shared._WG.RaceShadekin.ShadeHood;
+using Content.Shared.Hands.EntitySystems;
 using Content.Shared.Inventory;
 using Robust.Shared.Containers;
+using Robust.Shared.Prototypes;
 
 namespace Content.Server._WG.RaceShadekin;
 
@@ -12,23 +14,48 @@ public sealed partial class WGShadekinShadeSystem : EntitySystem
 {
     [Dependency] private InventorySystem _inventory = default!;
     [Dependency] private SharedContainerSystem _containers = default!;
+    [Dependency] private SharedHandsSystem _hands = default!;
     [Dependency] private WGBloodChemistrySystem _blood = default!;
     [Dependency] private WGDuskLampSystem _dusk = default!;
 
     /// <summary>
     /// The light level a Shadekin feels, from the one the lamps around it give. Open daylight is Annoying at least, and a
-    /// shade hood takes a step off. It never makes a lit place dark: under a lamp nothing heals.
+    /// shade hood, a sunhat or an umbrella takes a step off, however many there are. None makes a lit place dark: under a lamp
+    /// nothing heals.
     /// </summary>
     public ShadekinState Felt(EntityUid uid, ShadekinState lamps)
     {
         var light = lamps < ShadekinState.Annoying && _blood.Daylit(uid) ? ShadekinState.Annoying : lamps;
-        return light > ShadekinState.Low && EyesCovered(uid) ? light - 1 : light;
+        return light > ShadekinState.Low && (EyesCovered(uid) || Shaded(uid)) ? light - 1 : light;
     }
 
     /// <summary>Whether a shade hood is up over the eyes, which ends every kind of night vision they have.</summary>
     public bool EyesCovered(EntityUid uid)
     {
         return _inventory.TryGetSlotEntity(uid, "head", out var hood) && HasComp<WGShadeHoodComponent>(hood);
+    }
+
+    /// <summary>Whether a wide hat on the head or an umbrella in hand keeps the light off. Neither covers the eyes.</summary>
+    public bool Shaded(Entity<WGSunShadeComponent?> ent)
+    {
+        if (!Resolve(ent, ref ent.Comp, false))
+            return false;
+
+        if (_inventory.TryGetSlotEntity(ent, "head", out var hat) && Listed(hat.Value, ent.Comp.Hats))
+            return true;
+
+        foreach (var item in _hands.EnumerateHeld(ent))
+        {
+            if (Listed(item, ent.Comp.Held))
+                return true;
+        }
+
+        return false;
+    }
+
+    private bool Listed(EntityUid item, HashSet<EntProtoId> list)
+    {
+        return Prototype(item) is { } proto && list.Contains(proto.ID);
     }
 
     /// <summary>
