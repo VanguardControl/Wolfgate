@@ -5,6 +5,7 @@
   id: MobHuman
   components:
   - type: WGWorkRhythm # WOLFGATE(RaceHuman): builds up speed by keeping to one kind of job
+  - type: WGLendAHand # WOLFGATE(RaceHuman): can hold things steady for someone's next job
 
 #Syndie
 - type: entity
