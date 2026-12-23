@@ -200,6 +200,7 @@ public sealed partial class WGDockingTubeSystem
     private void FitPort(Entity<WGDockingTubeComponent> ent, Mount mount)
     {
         ent.Comp.FittedPort = SpawnPart(ent, mount, ent.Comp.Sections.Count, ent.Comp.Port);
+        _portsChanged = true;
     }
 
     private EntityUid SpawnPart(EntityUid tube, Mount mount, int index, EntProtoId proto)

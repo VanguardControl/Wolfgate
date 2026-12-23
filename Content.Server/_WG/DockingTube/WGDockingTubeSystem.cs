@@ -37,6 +37,7 @@ public sealed partial class WGDockingTubeSystem : EntitySystem
     [Dependency] private IAdminLogManager _adminLog = default!;
     [Dependency] private IGameTiming _timing = default!;
     [Dependency] private DockingSystem _docking = default!;
+    [Dependency] private ShuttleConsoleSystem _consoles = default!;
     [Dependency] private SharedAudioSystem _audio = default!;
     [Dependency] private SharedDoorSystem _doors = default!;
     [Dependency] private SharedPopupSystem _popup = default!;
@@ -50,6 +51,9 @@ public sealed partial class WGDockingTubeSystem : EntitySystem
     private readonly HashSet<EntityUid> _out = new();
 
     private readonly List<Entity<WGDockingTubeComponent>> _due = new();
+
+    /// <summary>Set when a port was fitted or has gone, which open docking screens aren't told of.</summary>
+    private bool _portsChanged;
 
     public override void Initialize()
     {
@@ -74,6 +78,7 @@ public sealed partial class WGDockingTubeSystem : EntitySystem
         _out.Clear();
         _sweep.Clear();
         _checkAll = false;
+        _portsChanged = false;
     }
 
     public override void Update(float frameTime)
@@ -95,6 +100,13 @@ public sealed partial class WGDockingTubeSystem : EntitySystem
             if (!TerminatingOrDeleted(tube))
                 Step(tube);
         }
+
+        if (!_portsChanged)
+            return;
+
+        _portsChanged = false;
+        _consoles.WGForgetDocks();
+        _consoles.RefreshShuttleConsoles();
     }
 
     /// <summary>Whether any docking tube of a grid is out, wholly or partly.</summary>

@@ -140,6 +140,7 @@ public sealed partial class WGDockingTubeSystem
     private void OnPartGone(Entity<WGDockingTubePartComponent> ent, ref EntityTerminatingEvent args)
     {
         _checkAll |= _out.Count > 0;
+        _portsChanged |= HasComp<DockingComponent>(ent);
     }
 
     private void OnHousingAnchor(Entity<WGDockingTubeComponent> ent, ref AnchorStateChangedEvent args)

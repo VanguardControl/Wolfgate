@@ -13,6 +13,7 @@ using Content.Server.Shuttles.Systems;
 using Content.Server._NF.Shipyard.Systems;
 using Content.Server._WG.ShipAccess;
 using Content.Shared._WG.ShipAccess;
+using Content.Shared.Shuttles.BUIStates;
 using Content.Shared._WG.DockingTube;
 using Content.Shared.Atmos;
 using Content.Shared.Doors.Components;
@@ -21,6 +22,7 @@ using Content.Shared.Hands.EntitySystems;
 using Content.Shared.Shuttles.Components;
 using Content.Shared.Shuttles.Systems;
 using Robust.Shared.GameObjects;
+using Robust.Shared.Localization;
 using Robust.Shared.Map;
 using Robust.Shared.Map.Components;
 using Robust.Shared.Maths;
@@ -459,5 +461,40 @@ public sealed partial class WGDockingTubeTest
             entMan.DeleteEntity(copy);
         });
         await pair.CleanReturnAsync();
+    }
+
+    /// <summary>The port shows on a docking screen that was already open when the passage went out.</summary>
+    [Test]
+    public async Task AnOpenDockingScreenShowsThePort()
+    {
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings { Dirty = true });
+        var server = pair.Server;
+        var entMan = server.EntMan;
+        var map = await pair.CreateTestMap();
+        var ship = await MakeShip(pair, map.MapId, new Vector2(100, 100), Angle.Zero);
+        EntityUid helm = default;
+        await server.WaitPost(() =>
+        {
+            helm = entMan.SpawnAttachedTo("ComputerShuttle", At(ship.Grid, new Vector2i(3, 4)));
+            var pilot = entMan.SpawnAttachedTo("MobHuman", At(ship.Grid, new Vector2i(3, 3)));
+            server.System<SharedUserInterfaceSystem>().OpenUi(helm, ShuttleConsoleUiKey.Key, pilot);
+            server.System<ShuttleConsoleSystem>().RefreshShuttleConsoles();
+        });
+        await Extend(pair, ship);
+        await pair.RunSeconds(1);
+        await server.WaitAssertion(() =>
+        {
+            Assert.That(Shown(), Is.True, "The port isn't on a docking screen that was open.");
+            Assert.That(server.System<WGDockingTubeSystem>().TryRetract(ship.Tube), Is.True);
+        });
+        await pair.RunSeconds(8);
+        await server.WaitAssertion(() => Assert.That(Shown(), Is.False, "The port is still on the screen after it came in."));
+        await pair.CleanReturnAsync();
+
+        bool Shown()
+        {
+            return server.System<SharedUserInterfaceSystem>().TryGetUiState<ShuttleBoundUserInterfaceState>(helm, ShuttleConsoleUiKey.Key, out var state)
+                   && state.DockState.Docks.Values.Any(ports => ports.Any(port => port.LabelName == Loc.GetString("wg-docking-tube-port-label")));
+        }
     }
 }
