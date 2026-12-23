@@ -36,7 +36,7 @@ Organic biotype loses it all (`WGIpcReadySystem`, which also holds the common re
 |---|---|---|---|
 | Bishop | arms | lights in the wrists | half as much charge again while lit |
 | Hephaestus | arms | crates and lockers don't slow it | hand tools take a quarter longer |
-| Ward-Takahashi | arms | an arm or hand that completes the pair goes back on without a loose coupling | twice as long to put on |
+| Ward-Takahashi | arms | an arm or hand that completes the pair goes back on without a loose coupling, the arm before its hand | twice as long to put on |
 | Zeng-Hu | arms | feels a pulse, and wounds under clothes, but nothing only the patient feels | hands come off at a quarter less damage |
 | Morpheus | legs | a fifth less charge used | the cell in the body fills at half speed (`BatterySystem.WgFillAmount`) |
 | Shellguard | legs | rushing air and crashes don't throw it | loud steps |

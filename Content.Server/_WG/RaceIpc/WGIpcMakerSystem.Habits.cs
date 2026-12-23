@@ -266,8 +266,8 @@ public sealed partial class WGIpcMakerSystem
     #endregion
 
     /// <summary>
-    /// Snap: with the whole pair on, counting the limb in hand, and no other habit in its place, a limb of this maker's
-    /// goes back on firmly and takes longer.
+    /// Snap: with the rest of the pair on and no other habit in its place, a limb of this maker's goes back on firmly and
+    /// takes longer.
     /// </summary>
     private void OnRefit(Entity<WGIpcMakerPartComponent> ent, ref WGLimbRefitEvent args)
     {

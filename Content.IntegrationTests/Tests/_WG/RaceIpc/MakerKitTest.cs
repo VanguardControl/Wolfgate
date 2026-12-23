@@ -112,11 +112,16 @@ public sealed class MakerKitTest : WolfmedGameTest
 
         await Server.WaitAssertion(() =>
         {
-            var profile = HumanoidCharacterProfile.DefaultWithSpecies("IPC").WithCharacterAppearance(HumanoidCharacterAppearance.DefaultWithSpecies("IPC"));
-            var saved = Saved();
-            Assert.That(saved, Is.Not.Empty);
-
+            // The default chassis is only filled in on the body, so the profile gets it written out, as a picked one is.
             var ipc = SpawnIpc(map);
+            var picked = SEntMan.GetComponent<HumanoidAppearanceComponent>(ipc).MarkingSet.Markings[MarkingCategories.Chassis]
+                .Select(marking => new Marking(marking))
+                .ToList();
+            var profile = HumanoidCharacterProfile.DefaultWithSpecies("IPC")
+                .WithCharacterAppearance(HumanoidCharacterAppearance.DefaultWithSpecies("IPC").WithMarkings(picked));
+            var saved = Saved();
+            Assert.That(saved, Has.Length.EqualTo(10));
+
             SEntMan.System<SharedHumanoidAppearanceSystem>().LoadProfile(ipc, profile);
             var augments = SEntMan.System<WGAugmentSystem>();
             var none = new Dictionary<WGAugmentPlace, WGAugmentChoice>();
@@ -326,8 +331,23 @@ public sealed class MakerKitTest : WolfmedGameTest
             Assert.That(Makers.TryFit(ipc, "WGIpcMakerWardTakahashi"), Is.True);
             var left = Part(ipc, BodyPartType.Arm, BodyPartSymmetry.Left);
             var right = Part(ipc, BodyPartType.Arm, BodyPartSymmetry.Right);
+            var leftHand = Part(ipc, BodyPartType.Hand, BodyPartSymmetry.Left);
             Assert.That(panel.TryDetach(ipc, left, ipc), Is.True);
-            Assert.That(Snaps(ipc, left), Is.True, "the hand on a loose arm doesn't count.");
+            Assert.That(SEntMan.GetComponent<BodyPartComponent>(leftHand).Body, Is.Null, "the hand stayed on the body without its arm.");
+            Assert.That(Snaps(ipc, left), Is.True, "an arm waits for the hand that has to follow it.");
+
+            // The arm goes on first, then its hand, both firmly.
+            var limbs = SEntMan.System<WGSyntheticLimbSystem>();
+            foreach (var limb in new[] { left, leftHand })
+            {
+                Assert.That(limbs.TryFindSocket(ipc, (limb, SEntMan.GetComponent<BodyPartComponent>(limb)), out var parent, out var slot), Is.True);
+                Assert.That(limbs.TryReattach(ipc, limb, parent, slot, ipc), Is.True);
+                Assert.That(SEntMan.HasComponent<WGLooseLimbComponent>(limb), Is.False, "it went back on loose.");
+            }
+
+            Assert.That(ipc.Comp!.Active, Is.EqualTo(WGIpcHabit.Snap));
+
+            Assert.That(panel.TryDetach(ipc, left, ipc), Is.True);
             Assert.That(panel.TryDetach(ipc, right, ipc), Is.True);
             Assert.That(Snaps(ipc, left), Is.False, "one arm is enough.");
 

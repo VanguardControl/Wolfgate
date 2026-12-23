@@ -262,29 +262,49 @@ public sealed partial class WGIpcMakerSystem : EntitySystem
 
     /// <summary>
     /// The habit a body has, or would have once <paramref name="refitted"/>, with what hangs from it, is back on and
-    /// working.
+    /// working. An arm always comes off without its hand, which can only follow it, so that hand isn't waited for.
     /// </summary>
     private WGIpcHabit FindHabit(EntityUid body, EntityUid? refitted = null)
     {
         var limbs = new List<(HumanoidVisualLayers Layer, WGIpcMakerPartComponent Kit)>();
         var back = refitted is { } loose ? _body.GetBodyPartChildren(loose).ToList() : new();
         var backIds = back.Select(child => child.Id).ToHashSet();
+        var worn = new HashSet<HumanoidVisualLayers>();
         foreach (var (part, comp) in _body.GetBodyChildren(body).Where(child => !backIds.Contains(child.Id)).Concat(back))
         {
-            if ((comp.Enabled || backIds.Contains(part)) && comp.ToHumanoidLayers() is { } layer
+            if (comp.ToHumanoidLayers() is not { } layer)
+                continue;
+
+            worn.Add(layer);
+            if ((comp.Enabled || backIds.Contains(part))
                 && TryComp<WGIpcMakerPartComponent>(part, out var kit) && IsPlain(part))
                 limbs.Add((layer, kit));
         }
+
+        var follows = refitted is { } arm && HandLayer(Comp<BodyPartComponent>(arm)) is { } hand && !worn.Contains(hand)
+            ? hand
+            : (HumanoidVisualLayers?) null;
 
         // One maker at a time, and only with its whole pair.
         foreach (var maker in limbs.OrderByDescending(limb => limb.Kit.FittedAt).Select(limb => limb.Kit.Maker).Distinct())
         {
             var prototype = _prototypes.Index(maker);
-            if (prototype.Limbs.Keys.All(layer => limbs.Any(limb => limb.Layer == layer && limb.Kit.Maker == maker)))
+            if (prototype.Limbs.Keys.All(layer => layer == follows || limbs.Any(limb => limb.Layer == layer && limb.Kit.Maker == maker)))
                 return prototype.Habit;
         }
 
         return WGIpcHabit.None;
+    }
+
+    /// <summary>The layer of the hand that goes on this part, if it is an arm.</summary>
+    private static HumanoidVisualLayers? HandLayer(BodyPartComponent part)
+    {
+        return (part.PartType, part.Symmetry) switch
+        {
+            (BodyPartType.Arm, BodyPartSymmetry.Left) => HumanoidVisualLayers.LHand,
+            (BodyPartType.Arm, BodyPartSymmetry.Right) => HumanoidVisualLayers.RHand,
+            _ => null,
+        };
     }
 
     #endregion

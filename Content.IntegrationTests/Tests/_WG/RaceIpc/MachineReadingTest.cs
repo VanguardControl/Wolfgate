@@ -10,6 +10,7 @@ using Content.Server.Chat.Systems;
 using Content.Server.Power.EntitySystems;
 using Content.Shared._WG.RaceIpc;
 using Content.Shared.Chat;
+using Content.Shared.Gravity;
 using Content.Shared.Mind;
 using Content.Shared.Players;
 using Robust.Client.UserInterface;
@@ -104,7 +105,12 @@ public sealed class MachineReadingTest : WolfmedGameTest
 
         await Server.WaitAssertion(() =>
         {
+            // Without gravity it would drift, which isn't walking and breaks nothing off.
+            var gravity = SEntMan.EnsureComponent<GravityComponent>(map.MapUid);
+            gravity.Enabled = true;
+            gravity.Inherent = true;
             ipc = SEntMan.SpawnAttachedTo("MobIPC", map.GridCoords);
+            Assert.That(SEntMan.System<SharedGravitySystem>().IsWeightless(ipc), Is.False);
             Assert.That(Start(ipc, WGReadingGauge.Charge), Is.True);
         });
         await RunSeconds(1);
