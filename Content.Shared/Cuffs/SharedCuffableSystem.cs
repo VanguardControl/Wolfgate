@@ -384,6 +384,9 @@ namespace Content.Shared.Cuffs
 
         private void OnCuffVirtualItemDeleted(EntityUid uid, HandcuffComponent component, VirtualItemDeletedEvent args)
         {
+            if (WgShortedHands(args.User) > 0) // WOLFGATE(Wolfmed): cuffs stay on hands that an EMP switched off
+                return;
+
             Uncuff(args.User, null, uid, cuff: component);
         }
 
@@ -392,8 +395,13 @@ namespace Content.Shared.Cuffs
         /// </summary>
         private void OnHandCountChanged(Entity<CuffableComponent> ent, ref HandCountChangedEvent message)
         {
+            if (_net.IsClient) // WOLFGATE(Wolfmed): the server decides; a client may hear of the hand before it hears of the EMP
+                return;
+
             var dirty = false;
-            var handCount = CompOrNull<HandsComponent>(ent.Owner)?.Count ?? 0;
+            // WOLFGATE(Wolfmed): cuffs stay on hands that an EMP switched off
+            // var handCount = CompOrNull<HandsComponent>(ent.Owner)?.Count ?? 0;
+            var handCount = WgHandsToCuff(ent.Owner, CompOrNull<HandsComponent>(ent.Owner));
 
             while (WgNeededHands(ent.Owner, ent.Comp) > handCount && ent.Comp.CuffedHandCount > 0) // WOLFGATE(BodyRig): one pair binds every hand of a custom body
             {
@@ -409,6 +417,8 @@ namespace Content.Shared.Cuffs
             {
                 UpdateCuffState(ent.Owner, ent.Comp);
             }
+
+            WgBindReturnedHands(ent); // WOLFGATE(Wolfmed): cuffs hold the hands again once an EMP is over
         }
 
         /// <summary>
@@ -474,7 +484,7 @@ namespace Content.Shared.Cuffs
             // if the amount of hands the target has is equal to or less than the amount of hands that are cuffed
             // don't apply the new set of cuffs
             // (how would you even end up with more cuffed hands than actual hands? either way accounting for it)
-            if (TryComp<HandsComponent>(target, out var hands) && hands.Count <= WgBoundHands(target, component)) // WOLFGATE(BodyRig): one pair binds every hand of a custom body
+            if (TryComp<HandsComponent>(target, out var hands) && WgHandsToCuff(target, hands) <= WgBoundHands(target, component)) // WOLFGATE(BodyRig): one pair binds every hand of a custom body
                 return false;
 
             // Success!
@@ -498,7 +508,7 @@ namespace Content.Shared.Cuffs
                 return true;
             }
 
-            if (WgBoundHands(target, cuffable) >= hands.Count) // WOLFGATE(BodyRig): one pair binds every hand of a custom body
+            if (WgBoundHands(target, cuffable) >= WgHandsToCuff(target, hands)) // WOLFGATE(BodyRig): one pair binds every hand of a custom body
             {
                 _popup.PopupClient(Loc.GetString("handcuff-component-target-has-no-free-hands-error",
                     ("targetName", Identity.Name(target, EntityManager, user))), user, user);
