@@ -246,8 +246,10 @@ public sealed class AdultContentTest
             machine = entMan.SpawnAttachedTo(Machine, player.Map.GridCoords);
             entMan.GetComponent<ApcPowerReceiverComponent>(machine).NeedsPower = false;
             entMan.GetComponent<ApcPowerReceiverComponent>(machine).Powered = true;
-            ui.OpenUi(machine, VendingMachineUiKey.Key, player.Body);
         });
+        // A client opens the window twice if it comes with its first sight of the machine.
+        await pair.RunTicksSync(SyncTicks);
+        await server.WaitPost(() => ui.OpenUi(machine, VendingMachineUiKey.Key, player.Body));
         await pair.RunTicksSync(SyncTicks);
         await server.WaitAssertion(() =>
             Assert.That(ui.IsUiOpen(machine, VendingMachineUiKey.Key, player.Body), Is.True, "Precondition: the window is open."));
@@ -351,8 +353,11 @@ public sealed class AdultContentTest
             });
         }
 
+        // The switch is read each frame, and a test client draws none.
+        var adult = client.System<WGAdultContentClientSystem>();
         await client.WaitAssertion(() =>
         {
+            adult.FrameUpdate(0f);
             AssertDrawn(true, "with Adult content on");
 
             var photos = client.System<PhotoCaptureSystem>();
@@ -376,7 +381,11 @@ public sealed class AdultContentTest
         // The mask comes off the body then, so it is not drawn there at all.
         await GenitalConsentTestHelpers.SetPlayerConsent(pair);
         await pair.RunTicksSync(SyncTicks);
-        await client.WaitAssertion(() => AssertDrawn(false, "with Adult content off"));
+        await client.WaitAssertion(() =>
+        {
+            adult.FrameUpdate(0f);
+            AssertDrawn(false, "with Adult content off");
+        });
 
         await pair.CleanReturnAsync();
     }
