@@ -625,6 +625,7 @@ explicit, with `WOLFMED_RANGE_OUT` set).
 - [`Resources/Prototypes/_WG/Proteans/collapse.yml`](../../../Resources/Prototypes/_WG/Proteans/collapse.yml)
 - [`Resources/Prototypes/_WG/Proteans/control.yml`](../../../Resources/Prototypes/_WG/Proteans/control.yml)
 - [`Resources/Prototypes/_WG/Proteans/forms.yml`](../../../Resources/Prototypes/_WG/Proteans/forms.yml)
+- [`Resources/Prototypes/_WG/Proteans/greeting.yml`](../../../Resources/Prototypes/_WG/Proteans/greeting.yml)
 - [`Resources/Prototypes/_WG/Proteans/guidebook.yml`](../../../Resources/Prototypes/_WG/Proteans/guidebook.yml)
 - [`Resources/Prototypes/_WG/Proteans/hardsuits.yml`](../../../Resources/Prototypes/_WG/Proteans/hardsuits.yml)
 - [`Resources/Prototypes/_WG/Proteans/harness.yml`](../../../Resources/Prototypes/_WG/Proteans/harness.yml)
@@ -644,6 +645,7 @@ explicit, with `WOLFMED_RANGE_OUT` set).
 
 - [`Resources/Locale/en-US/_WG/Proteans/bonded.ftl`](../../../Resources/Locale/en-US/_WG/Proteans/bonded.ftl)
 - [`Resources/Locale/en-US/_WG/Proteans/fighting.ftl`](../../../Resources/Locale/en-US/_WG/Proteans/fighting.ftl)
+- [`Resources/Locale/en-US/_WG/Proteans/greeting.ftl`](../../../Resources/Locale/en-US/_WG/Proteans/greeting.ftl)
 - [`Resources/Locale/en-US/_WG/Proteans/look.ftl`](../../../Resources/Locale/en-US/_WG/Proteans/look.ftl)
 - [`Resources/Locale/en-US/_WG/Proteans/proteans.ftl`](../../../Resources/Locale/en-US/_WG/Proteans/proteans.ftl)
 - [`Resources/Locale/en-US/_WG/Proteans/staff.ftl`](../../../Resources/Locale/en-US/_WG/Proteans/staff.ftl)
