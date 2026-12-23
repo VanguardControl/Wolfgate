@@ -220,7 +220,7 @@ public sealed class DarkHealingTest : WolfmedGameTest
             SEntMan.System<SharedMapSystem>().SetAmbientLight(map.MapId, Color.White);
             SEntMan.EnsureComponent<WGPlanetCityGridComponent>(map.Grid.Owner);
             cycle = (map.MapUid, SEntMan.EnsureComponent<LightCycleComponent>(map.MapUid));
-            cycle.Comp.OriginalColor = Color.White;
+            cycle.Comp!.OriginalColor = Color.White;
             SetHour(true);
         });
         await RunSeconds(3);
@@ -236,10 +236,10 @@ public sealed class DarkHealingTest : WolfmedGameTest
         // Moves the world's clock to its brightest or its darkest.
         void SetHour(bool day)
         {
-            var seconds = (float) cycle.Comp.Duration.TotalSeconds;
+            var seconds = (float) cycle.Comp!.Duration.TotalSeconds;
             var hours = Enumerable.Range(0, 48).Select(step => seconds * step / 48f)
-                .OrderBy(time => SharedLightCycleSystem.CalculateLightLevel(cycle.Comp, time)).ToList();
-            var clock = SEntMan.System<WGPlanetWeatherSystem>().CycleTime(map.MapUid, cycle.Comp) - cycle.Comp.Offset;
+                .OrderBy(time => SharedLightCycleSystem.CalculateLightLevel(cycle.Comp!, time)).ToList();
+            var clock = SEntMan.System<WGPlanetWeatherSystem>().CycleTime(map.MapUid, cycle.Comp!) - cycle.Comp!.Offset;
             SEntMan.System<SharedLightCycleSystem>().SetOffset(cycle, TimeSpan.FromSeconds(day ? hours[^1] : hours[0]) - clock);
         }
     }

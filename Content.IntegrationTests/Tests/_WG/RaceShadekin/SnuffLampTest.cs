@@ -54,7 +54,7 @@ public sealed class SnuffLampTest : WolfmedGameTest
         {
             foreach (var lamp in spawned)
                 Assert.That(Lit(lamp), Is.True, "the lamp never lit");
-            kin.Comp.Stored = kin.Comp.ChargeTime * 3;
+            kin.Comp!.Stored = kin.Comp!.ChargeTime * 3;
         });
         return (kin, spawned);
     }
@@ -72,7 +72,7 @@ public sealed class SnuffLampTest : WolfmedGameTest
         {
             Assert.That(Lit(lamps[0]), Is.False, "the lamp still burns");
             Assert.That(SEntMan.GetComponent<PoweredLightComponent>(lamps[0]).On, Is.True, "its switch was changed");
-            Assert.That(WGSnuffLampSystem.Charges(kin.Comp), Is.LessThan(3), "it was free");
+            Assert.That(WGSnuffLampSystem.Charges(kin.Comp!), Is.LessThan(3), "it was free");
             Assert.That(Snuff.TrySnuff(kin, lamps[1]), Is.False, "two lamps at a time");
             Assert.That(SEntMan.ComponentFactory.GetRegistration(typeof(WGSnuffedLampComponent)).Unsaved, Is.True, "a saved ship would keep it dark");
         });
@@ -122,7 +122,7 @@ public sealed class SnuffLampTest : WolfmedGameTest
             Assert.That(Snuff.TrySnuff(kin, lamps[0]), Is.False, "put out a lamp under a cloak");
             SEntMan.RemoveComponent<StealthComponent>(kin);
 
-            kin.Comp.Stored = kin.Comp.ChargeTime * 0.9;
+            kin.Comp!.Stored = kin.Comp!.ChargeTime * 0.9;
             Assert.That(Snuff.TrySnuff(kin, lamps[0]), Is.False, "put out a lamp without a charge");
         });
     }
@@ -136,19 +136,19 @@ public sealed class SnuffLampTest : WolfmedGameTest
         {
             var body = SEntMan.SpawnAttachedTo("MobShadekin", map.GridCoords);
             kin = (body, SEntMan.GetComponent<WGSnuffLampComponent>(body));
-            Assert.That(kin.Comp.ChargeTime, Is.EqualTo(TimeSpan.FromSeconds(60)));
-            Assert.That(kin.Comp.DrainTime, Is.EqualTo(TimeSpan.FromSeconds(30)));
-            kin.Comp.ChargeTime = TimeSpan.FromSeconds(4);
-            kin.Comp.DrainTime = TimeSpan.FromSeconds(2);
+            Assert.That(kin.Comp!.ChargeTime, Is.EqualTo(TimeSpan.FromSeconds(60)));
+            Assert.That(kin.Comp!.DrainTime, Is.EqualTo(TimeSpan.FromSeconds(30)));
+            kin.Comp!.ChargeTime = TimeSpan.FromSeconds(4);
+            kin.Comp!.DrainTime = TimeSpan.FromSeconds(2);
         });
         await RunSeconds(20);
         await Server.WaitAssertion(() =>
         {
-            Assert.That(WGSnuffLampSystem.Charges(kin.Comp), Is.EqualTo(3), "the dark didn't fill it to three");
+            Assert.That(WGSnuffLampSystem.Charges(kin.Comp!), Is.EqualTo(3), "the dark didn't fill it to three");
             SEntMan.SpawnAttachedTo("WGSnuffTestLight", map.GridCoords);
         });
         await RunSeconds(10);
-        await Server.WaitAssertion(() => Assert.That(WGSnuffLampSystem.Charges(kin.Comp), Is.Zero, "bright light took nothing"));
+        await Server.WaitAssertion(() => Assert.That(WGSnuffLampSystem.Charges(kin.Comp!), Is.Zero, "bright light took nothing"));
     }
 
     [Test]
