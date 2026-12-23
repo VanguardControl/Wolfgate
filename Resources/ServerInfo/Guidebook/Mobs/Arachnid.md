@@ -37,4 +37,13 @@
   - Walking through it tears it. A blade, a flame or a mop clears it.
   - You can have 6 of them. One more, and the oldest falls apart.
 
+  ## Dragline
+
+  Use Dragline on a spot of hull next to you to fix a silk line to it and to yourself. It takes 8 silk in your hands and 4 seconds.
+
+  - You can float out up to 15 tiles. Use Reel In with an empty hand to come back. If the ship speeds away, the line snaps.
+  - Right-click a drifting person, item or crate beside you to clip it to your line. It takes 4 seconds, and someone awake has to agree. Reel In then brings you both home.
+  - Anyone on the line can untie it. A cutting tool or fire parts it, and so do docking and an FTL jump.
+  - You can have one line, with one load.
+
 

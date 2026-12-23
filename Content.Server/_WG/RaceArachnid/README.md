@@ -11,6 +11,12 @@ Bionic Spinneret trait gets none of it.
   doorway, for 5 silk. Looking at it reads it out. The text goes through what paper asks (`PaperWriteAttemptEvent`,
   `WGWrittenTextEvent`) and is logged as paper is. Whoever walks through the web tears it. A door that shuts is drawn over
   the web, and nothing about the door changes.
+- **Dragline** (`Dragline`): a line from a spot of hull to the spinner, who floats up to 15 tiles out on it and reels back
+  in. Beside a drifting person, item or crate they can clip that on, two tiles behind them, and take it home. Someone
+  awake is asked through `PlayerAsk`. The lines are ropes of the Tether module (`WGDragline`, `loadBearing: false`), which
+  draws, cuts, unties and overstretches them, and puts no force on anything. `WGDraglineSystem.Pull.cs` moves whoever
+  drifts on a line and never a hull, at 2 tiles a second relative to it at most. A line ends when it is cut or burned,
+  past 18 tiles, and when an end is deleted, docks, changes map (a jump), goes into a container or its player leaves.
 
 `WGSilkSystem` holds what each of them asks first (awake, uncuffed, silk in hand, tile in reach). `WGSilkWebSystem` knows
 whose a web is, counts them on the player (`NetUserId`), and clears one at the touch of a blade, a flame or a mop. Webs are
@@ -23,6 +29,9 @@ whose a web is, counts them on the player (`NetUserId`), and clears one at the t
 
 ### Server
 
+- [`Content.Server/_WG/RaceArachnid/Dragline/WGDraglineComponents.cs`](Dragline/WGDraglineComponents.cs)
+- [`Content.Server/_WG/RaceArachnid/Dragline/WGDraglineSystem.cs`](Dragline/WGDraglineSystem.cs)
+- [`Content.Server/_WG/RaceArachnid/Dragline/WGDraglineSystem.Pull.cs`](Dragline/WGDraglineSystem.Pull.cs)
 - [`Content.Server/_WG/RaceArachnid/SignalThreads/WGSignalWebComponents.cs`](SignalThreads/WGSignalWebComponents.cs)
 - [`Content.Server/_WG/RaceArachnid/SignalThreads/WGSignalWebSystem.cs`](SignalThreads/WGSignalWebSystem.cs)
 - [`Content.Server/_WG/RaceArachnid/WGSilkSystem.cs`](WGSilkSystem.cs)
@@ -33,29 +42,33 @@ whose a web is, counts them on the player (`NetUserId`), and clears one at the t
 
 ### Shared
 
+- [`Content.Shared/_WG/RaceArachnid/Dragline/WGDraglineEvents.cs`](../../../Content.Shared/_WG/RaceArachnid/Dragline/WGDraglineEvents.cs)
 - [`Content.Shared/_WG/RaceArachnid/SignalThreads/WGSignalWebEvents.cs`](../../../Content.Shared/_WG/RaceArachnid/SignalThreads/WGSignalWebEvents.cs)
 - [`Content.Shared/_WG/RaceArachnid/WordWeb/WGWordWebEvents.cs`](../../../Content.Shared/_WG/RaceArachnid/WordWeb/WGWordWebEvents.cs)
 
 ### Integration tests
 
 - [`Content.IntegrationTests/Tests/_WG/RaceArachnid/ArachnidTestKit.cs`](../../../Content.IntegrationTests/Tests/_WG/RaceArachnid/ArachnidTestKit.cs)
+- [`Content.IntegrationTests/Tests/_WG/RaceArachnid/DraglineTest.cs`](../../../Content.IntegrationTests/Tests/_WG/RaceArachnid/DraglineTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/RaceArachnid/SignalThreadsTest.cs`](../../../Content.IntegrationTests/Tests/_WG/RaceArachnid/SignalThreadsTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/RaceArachnid/WordWebTest.cs`](../../../Content.IntegrationTests/Tests/_WG/RaceArachnid/WordWebTest.cs)
 
 ### Prototypes
 
+- [`Resources/Prototypes/_WG/RaceArachnid/dragline.yml`](../../../Resources/Prototypes/_WG/RaceArachnid/dragline.yml)
 - [`Resources/Prototypes/_WG/RaceArachnid/signal_web.yml`](../../../Resources/Prototypes/_WG/RaceArachnid/signal_web.yml)
 - [`Resources/Prototypes/_WG/RaceArachnid/silk_web.yml`](../../../Resources/Prototypes/_WG/RaceArachnid/silk_web.yml)
 - [`Resources/Prototypes/_WG/RaceArachnid/word_web.yml`](../../../Resources/Prototypes/_WG/RaceArachnid/word_web.yml)
 
 ### Localization
 
+- [`Resources/Locale/en-US/_WG/RaceArachnid/dragline.ftl`](../../../Resources/Locale/en-US/_WG/RaceArachnid/dragline.ftl)
 - [`Resources/Locale/en-US/_WG/RaceArachnid/refuse.ftl`](../../../Resources/Locale/en-US/_WG/RaceArachnid/refuse.ftl)
 - [`Resources/Locale/en-US/_WG/RaceArachnid/signal-threads.ftl`](../../../Resources/Locale/en-US/_WG/RaceArachnid/signal-threads.ftl)
 - [`Resources/Locale/en-US/_WG/RaceArachnid/word-web.ftl`](../../../Resources/Locale/en-US/_WG/RaceArachnid/word-web.ftl)
 
 ## Non-modular edits
 
-- [`Resources/Prototypes/Entities/Mobs/Player/arachnid.yml`](../../../Resources/Prototypes/Entities/Mobs/Player/arachnid.yml): webs that warn, crossing any web freely, and words in a web
+- [`Resources/Prototypes/Entities/Mobs/Player/arachnid.yml`](../../../Resources/Prototypes/Entities/Mobs/Player/arachnid.yml): webs that warn, crossing any web freely, words in a web, and a lifeline
 
 <!-- WOLFGATE-GENERATED END -->
