@@ -45,6 +45,7 @@ public sealed partial class WGSharedShellSystem : EntitySystem
     [Dependency] private SharedContainerSystem _containers = default!;
     [Dependency] private SharedDoAfterSystem _doAfter = default!;
     [Dependency] private SharedPopupSystem _popup = default!;
+    [Dependency] private SharedTransformSystem _transform = default!;
     [Dependency] private TemperatureSystem _temperature = default!;
     [Dependency] private WGPlayerAskSystem _ask = default!;
     [Dependency] private WolfmedStasisSystem _stasis = default!;
@@ -72,6 +73,7 @@ public sealed partial class WGSharedShellSystem : EntitySystem
         SubscribeLocalEvent<WGSharedShellComponent, ComponentShutdown>(OnShutdown);
         SubscribeLocalEvent<WGSharedShellComponent, EntityTerminatingEvent>(OnTerminating);
         SubscribeLocalEvent<WGSharedShellComponent, PolymorphedEvent>(OnPolymorphed);
+        SubscribeLocalEvent<WGSharedShellComponent, EntGotInsertedIntoContainerMessage>(OnPackedAway);
         SubscribeLocalEvent<WGSharedShellComponent, ContainerRelayMovementEntityEvent>(OnGuestStep);
         SubscribeLocalEvent<WGSharedShellComponent, EntRemovedFromContainerMessage>(OnGuestRemoved);
         SubscribeLocalEvent<WGSharedShellComponent, GetVerbsEvent<AlternativeVerb>>(OnGetVerbs);
@@ -132,7 +134,8 @@ public sealed partial class WGSharedShellSystem : EntitySystem
             return;
 
         var guest = carrying.Carried;
-        if (!IsAwake(guest))
+        var rested = IsRested(guest);
+        if (rested && !IsAwake(guest))
         {
             shell.Guest = guest;
             return;
@@ -154,6 +157,12 @@ public sealed partial class WGSharedShellSystem : EntitySystem
         args.Cancelled = true;
         shell.Asked = guest;
         shell.AskedUntil = _timing.CurTime + shell.AskTime;
+        if (!rested)
+        {
+            _popup.PopupEntity(Loc.GetString("wg-shared-shell-not-rested", ("guest", Identity.Entity(guest, EntityManager))), user, user);
+            return;
+        }
+
         if (!_ask.TryAsk(user, guest, shell.AskAlert, shell.AskTime))
         {
             // They have just let a question go, or think about someone else's. The next press still goes in alone.
@@ -187,7 +196,11 @@ public sealed partial class WGSharedShellSystem : EntitySystem
     {
         var guest = ent.Comp.Guest;
         ent.Comp.Guest = null;
-        if (guest is not { } uid || !TryComp<StasisComponent>(ent, out var stasis) || !stasis.IsInStasis || !IsCarrying(ent, uid))
+        if (!TryComp<StasisComponent>(ent, out var stasis) || !stasis.IsInStasis)
+            return;
+
+        EnsureComp<WGShellRestComponent>(ent).Inside = true;
+        if (guest is not { } uid || !IsCarrying(ent, uid) || !IsRested(uid))
             return;
 
         // Someone who came round as the shell was closing was never asked.
@@ -208,6 +221,7 @@ public sealed partial class WGSharedShellSystem : EntitySystem
             return false;
 
         EnsureComp<WGShellHostComponent>(ent).Guest = guest;
+        EnsureComp<WGShellRestComponent>(guest).Inside = true;
         var inside = EnsureComp<WGShellGuestComponent>(guest);
         inside.Host = ent;
         inside.StepsOutFrom = _timing.CurTime + DoublePress;
@@ -228,7 +242,23 @@ public sealed partial class WGSharedShellSystem : EntitySystem
     private void OnExited(Entity<WGSharedShellComponent> ent, ref ExitStasisActionEvent args)
     {
         ent.Comp.Guest = null;
+        StartRest(ent, ent.Comp);
         LetOut(ent);
+    }
+
+    /// <summary>Counts the wait from when someone leaves a shell.</summary>
+    private void StartRest(EntityUid uid, WGSharedShellComponent shell)
+    {
+        if (!TryComp<WGShellRestComponent>(uid, out var rest) || !rest.Inside)
+            return;
+
+        rest.Inside = false;
+        rest.Until = _timing.CurTime + shell.RestTime;
+    }
+
+    private bool IsRested(EntityUid uid)
+    {
+        return !TryComp<WGShellRestComponent>(uid, out var rest) || !rest.Inside && _timing.CurTime >= rest.Until;
     }
 
     private void OnShutdown(Entity<WGSharedShellComponent> ent, ref ComponentShutdown args)
@@ -250,6 +280,13 @@ public sealed partial class WGSharedShellSystem : EntitySystem
     {
         if (!TerminatingOrDeleted(args.NewEntity))
             LetOut(ent, Transform(args.NewEntity).Coordinates);
+    }
+
+    /// <summary>Someone has put the shell in a bag or a locker. The guest is left outside.</summary>
+    private void OnPackedAway(Entity<WGSharedShellComponent> ent, ref EntGotInsertedIntoContainerMessage args)
+    {
+        if (HasComp<WGShellHostComponent>(ent))
+            LetOut(ent, _transform.GetMoverCoordinates(args.Container.Owner));
     }
 
     private void OnGuestStep(Entity<WGSharedShellComponent> ent, ref ContainerRelayMovementEntityEvent args)
@@ -294,7 +331,11 @@ public sealed partial class WGSharedShellSystem : EntitySystem
             return;
 
         RemComp<WGShellGuestComponent>(guest);
-        if (RemComp<WolfmedBleedHeldComponent>(guest))
+        StartRest(guest, ent.Comp);
+
+        // A medical pod they went straight into holds their bleeding too, and that is the pod's to end.
+        var held = _containers.TryGetContainingContainer((guest, null, null), out var now) && HasComp<WolfmedBleedHoldContainerComponent>(now.Owner);
+        if (!held && RemComp<WolfmedBleedHeldComponent>(guest))
             _stasis.RefreshBleeding(guest);
 
         _blur.UpdateBlurMagnitude(guest);
@@ -331,10 +372,15 @@ public sealed partial class WGSharedShellSystem : EntitySystem
     private void Chill(Entity<WGSharedShellComponent?> host, EntityUid guest, float seconds)
     {
         if (!Resolve(host, ref host.Comp, false) || HasComp<WGSharedShellComponent>(guest) || _mobs.IsDead(guest)
-            || !TryComp<TemperatureComponent>(guest, out var temperature) || temperature.CurrentTemperature <= host.Comp.ChillFloor)
+            || !TryComp<TemperatureComponent>(guest, out var temperature))
             return;
 
-        var colder = MathF.Max(host.Comp.ChillFloor, temperature.CurrentTemperature - host.Comp.ChillPerSecond * seconds);
+        var hurts = temperature.ParentColdDamageThreshold ?? temperature.ColdDamageThreshold;
+        var floor = MathF.Max(host.Comp.ChillFloor, hurts + host.Comp.ChillMargin);
+        if (temperature.CurrentTemperature <= floor)
+            return;
+
+        var colder = MathF.Max(floor, temperature.CurrentTemperature - host.Comp.ChillPerSecond * seconds);
         _temperature.ForceChangeTemperature(guest, colder, temperature);
     }
 
