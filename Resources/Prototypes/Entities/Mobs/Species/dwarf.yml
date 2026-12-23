@@ -73,8 +73,9 @@
   - type: InnateMiningScannerViewer # Frontier
     pingSound: null # Frontier
     viewRange: 5 # Frontier
-  # WOLFGATE(RaceDwarf) START: more ore from its own pickaxe
+  # WOLFGATE(RaceDwarf) START: what a dwarf does with stone, metal and drink
   - type: WGHandMiner
+  - type: WGStoneEar
   # WOLFGATE END
 
 - type: entity
