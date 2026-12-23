@@ -15,12 +15,16 @@ public abstract class ChitinidTestBase : WolfmedGameTest
 {
     protected const string Chitinid = "MobChitinid";
 
-    /// <summary>Lays a row of floor from the test grid's tile to the right.</summary>
+    /// <summary>
+    /// Lays a row of floor from the test grid's tile to the right. The floor is open to the map's air: a grid of seven tiles
+    /// or more gets an atmosphere of its own, and a closed floor would start out empty.
+    /// </summary>
     protected void LayDeck(TestMapData map, int length)
     {
+        var floor = new Tile(Server.ResolveDependency<ITileDefinitionManager>()["PlatingSpace"].TileId);
         for (var x = 0; x <= length; x++)
         {
-            SEntMan.System<SharedMapSystem>().SetTile(map.Grid.Owner, map.Grid.Comp, new Vector2i(x, 0), map.Tile.Tile);
+            SEntMan.System<SharedMapSystem>().SetTile(map.Grid.Owner, map.Grid.Comp, new Vector2i(x, 0), floor);
         }
     }
 

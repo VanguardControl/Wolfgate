@@ -470,6 +470,7 @@ counts toward a Shadekin's light exposure; its drawn light stays client-side.
   - ported from HardLight
   - Wolfgate species in the list
 - [`Resources/Prototypes/_DV/Entities/Mobs/Customization/Markings/vulpkanin.yml`](../../../Resources/Prototypes/_DV/Entities/Mobs/Customization/Markings/vulpkanin.yml)
+- [`Resources/Prototypes/_DV/Entities/Mobs/Species/chitinid.yml`](../../../Resources/Prototypes/_DV/Entities/Mobs/Species/chitinid.yml): the language is written for them
 - [`Resources/Prototypes/_DV/Entities/Mobs/Species/feroxi.yml`](../../../Resources/Prototypes/_DV/Entities/Mobs/Species/feroxi.yml)
   - was 0.2; Feroxi never get thirsty, so they never dry out either
   - no drain, a Kelotane overdose included, makes a Feroxi thirsty
