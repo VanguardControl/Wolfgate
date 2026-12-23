@@ -37,6 +37,7 @@
   - type: WGRockBreaker
   - type: WGOathCarver
   - type: WGCairnKeeper
+  - type: WGStillTouch
   # WOLFGATE END
   - type: Respirator
     damage:

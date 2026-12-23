@@ -1,0 +1,19 @@
+wg-thaven-touch-verb = Still Touch
+wg-thaven-touch-verb-message = Hold them still with your bare hands to quiet their pain for a while. They have to agree. It heals nothing.
+wg-thaven-touch-combat = Neither of you can be ready to fight.
+wg-thaven-touch-hands = It takes empty hands and no gloves.
+wg-thaven-touch-far = { CAPITALIZE(THE($person)) } can't be reached from here.
+wg-thaven-touch-wait = Their nerves have been calmed not long ago. Give them time.
+wg-thaven-touch-tired = You are too worn out to share any calm.
+wg-thaven-touch-no-pain = { CAPITALIZE(THE($person)) } { CONJUGATE-HAVE($person) } no pain you can reach.
+wg-thaven-touch-asked = You have only just asked { THE($person) }.
+wg-thaven-touch-offered = You hold your hands out to { THE($person) }.
+wg-thaven-touch-offer = { CAPITALIZE(THE($thaven)) } offers to quiet your pain.
+wg-thaven-touch-missed = It can't be done now.
+wg-thaven-touch-start = { CAPITALIZE(THE($thaven)) } { CONJUGATE-BASIC($thaven, "hold", "holds") } { THE($person) } still.
+wg-thaven-touch-calm = Your pain goes quiet. The wounds are still there.
+wg-thaven-touch-done = You take on a little of what { THE($person) } { CONJUGATE-BASIC($person, "feel", "feels") }.
+wg-thaven-touch-faded = The calm wears off.
+
+wg-thaven-touch-alert-name = A still touch
+wg-thaven-touch-alert-desc = A Thaven offers to hold you still and quiet your pain for two minutes. Click to agree, then don't move.
