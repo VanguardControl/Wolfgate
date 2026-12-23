@@ -51,3 +51,9 @@
   Once the page is written, hold the book and use it on someone to ask them to sign. They see what the page says and click an alert to agree. The name in the book is the one others see them by at that moment. You can ask one person at a time, and if they don't sign you can ask again after 45 seconds. **Read aloud** says a page out loud in your own voice.
 
   Anyone who picks up the book can read it. If it is lost or burned, you have a new copy with the same pages next round. Staff can read and remove pages.
+
+  ## The Deep Well
+
+  You hold half as much water again as anyone else. After a long drink it takes about an hour and a half until the first thirst warning. Heat hurts you no more than it hurts a human once your body overheats, and you sweat and shiver as they do. You still take [color=#ffa500]10% more blunt and 5% more slashing damage[/color].
+
+  The powers below are paid for with that water. [color=#ffa500]Once the thirst alert shows, none of them works[/color] and any you are holding ends, so drink before you set out. They are also refused while you are cuffed, asleep, drugged, drunk or down.

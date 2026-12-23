@@ -31,3 +31,6 @@
       onePupil: true
       alert: WGTutorLesson
   - type: WGChronicleKeeper
+  # What the powers of the mind ask for. Each one adds its own line under powers.
+  - type: WGSkrellMind
+    reserve: 300
