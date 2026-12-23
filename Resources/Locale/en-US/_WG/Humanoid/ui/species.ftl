@@ -6,7 +6,7 @@ wg-creator-species-heading = Pick a species
 # modifiers, organs and components, so keep it in step with those if they change.
 species-summary-human = The baseline. No resistances, no weaknesses. Quick hands.
 species-summary-arachnid = Spins websilk and crafts with it. Two extra pockets. Suffocates faster.
-species-summary-avali = Ammonia raptor. Shrugs off cold, burns fast. Gets hungry twice as fast.
+species-summary-avali = Ammonia raptor. Shrugs off cold, burns fast. Gets hungry faster.
 species-summary-canine = Short in snout but sturdy and stout! Vulps with a shorter muzzle.
 species-summary-chitinid = Chitin shell. Shrugs off radiation, hates cold. Needles will not go through.
 species-summary-diona = Plant. Tough against blows, catches fire easily. Splits into nymphs.
@@ -22,7 +22,7 @@ species-summary-oni = Hits hard in melee, poor with guns. Takes less brute.
 species-summary-reptilian = Cold blooded. Handles heat, suffers in cold. Claws.
 species-summary-resomi = Tiny and fragile. Built for deep cold, overheats easily. Fits in a duffelbag.
 species-summary-rodentia = Small and squishy. Hides under tables. Sets off every mousetrap.
-species-summary-shadekin = Does not breathe. Stronger in the dark, bleeds badly. Claws.
+species-summary-shadekin = Does not breathe. Sees in the dark, slowed by bright light. Bleeds badly. Claws.
 species-summary-skrell = Handles heat and cold. Brittle under blows. Gets thirsty fast.
 species-summary-slimeperson = Squishy. Shrugs off blows, splits under blades. Hates cold. Holds items inside.
 species-summary-synth = Android. No air or food, runs on a battery. Shock hurts. No cloning.

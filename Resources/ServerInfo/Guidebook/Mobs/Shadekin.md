@@ -12,7 +12,7 @@
 
   [color=yellow]Light Exposure: Dark[/color]
   - Nightvision.
-  - Wounds heal by themselves here only with the Dark Healing or Extreme Dark Healing trait.
+  - The dark heals wounds only with the Dark Healing or Extreme Dark Healing trait.
 
   [color=yellow]Light Exposure: Low[/color]
   - No Buffs/Nerfs.

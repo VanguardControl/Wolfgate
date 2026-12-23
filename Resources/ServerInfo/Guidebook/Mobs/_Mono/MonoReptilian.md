@@ -44,12 +44,12 @@
   ## Temperature
 
   Due to being cold-blooded, they are not capable of generating enough heat to sustain themselves in the [color=#4169E1]20C[/color] environment.
-<!-- WOLFGATE(Species): what each body temperature does -->  When their body drops below [color=#4169E1]22C[/color], they slow down, get woozy and slur their speech. Below [color=#4169E1]12C[/color] they get [color=#FF0000]drowsy and start periodically falling unconscious[/color], and below [color=#4169E1]-33C[/color] the cold wounds them.
+<!-- WOLFGATE(Species): what each body temperature does -->  When their body drops below [color=#4169E1]25C[/color], they slow down. Below [color=#4169E1]22C[/color] they get woozy and slur their speech. Below [color=#4169E1]12C[/color] they get [color=#FF0000]drowsy and start periodically falling unconscious[/color], and below [color=#4169E1]-33C[/color] the cold wounds them.
 <!-- WOLFGATE(Species): where the boost starts -->  However, they receive small regeneration and speed boost if they manage to sustain body temperature higher than [color=#FFA500]49C[/color].
 
   ### Heating up
 
-<!-- WOLFGATE(Species): a campfire is too cool for the boost -->  - Welders and emergency flares can heat a Reptilian far enough for the boost. A campfire keeps off the cold, but stops at about [color=#FFA500]38C[/color].
+<!-- WOLFGATE(Species): a campfire is too cool for the boost -->  - Two lit welders or emergency flares at once can heat a Reptilian far enough for the boost. One alone can't. A campfire keeps off the cold, but stops at about [color=#FFA500]38C[/color].
   <Box>
     <GuideEntityEmbed Entity="Welder" Caption=""/>
     <GuideEntityEmbed Entity="Flare" Caption=""/>
