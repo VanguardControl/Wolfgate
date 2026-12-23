@@ -204,6 +204,7 @@ public sealed partial class HumanoidProfileEditor
             window.Editor.SetVisor(Profile.Visor, skin, on, body);
         }
     }
+
     private BoxContainer? BuildVisorTab()
     {
         if (VisorHead() is not { } head)

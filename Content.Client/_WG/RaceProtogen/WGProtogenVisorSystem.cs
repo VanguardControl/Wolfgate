@@ -295,6 +295,7 @@ public sealed partial class WGProtogenVisorSystem : EntitySystem
             AddLayer(ent, glow, top + 2);
         }
     }
+
     private void RemoveBodyLayers(Entity<SpriteComponent> ent)
     {
         foreach (var (lit, glow) in BodyLayers)
@@ -315,6 +316,7 @@ public sealed partial class WGProtogenVisorSystem : EntitySystem
         var ready = _sprites.OnHead(humanoid.Visor, mood, head, _still, IsClientSide(uid), out var made);
         return ShownNow(uid, ready, made, false);
     }
+
     /// <summary>Draws the visor the player made on the Protogen's own head.</summary>
     private void DrawOwn(Entity<WGProtogenVisorComponent, HumanoidAppearanceComponent, SpriteComponent> body, WGVisorSprite own)
     {
@@ -383,6 +385,7 @@ public sealed partial class WGProtogenVisorSystem : EntitySystem
         if (key.EndsWith(GlowLayer, StringComparison.Ordinal))
             ent.Comp.LayerSetShader(added, SpriteSystem.UnshadedId.Id);
     }
+
     private void SetRsi(SpriteComponent.Layer layer, RSI rsi)
     {
         if (layer.RSI == rsi)

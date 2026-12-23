@@ -105,6 +105,7 @@ public sealed class WGVisorSprites(IPrototypeManager prototypes, BodyRigResource
             sprite.LastShown = ++_clock;
         return true;
     }
+
     /// <summary>Forgets every sprite, for when the shapes changed.</summary>
     public void Clear()
     {
