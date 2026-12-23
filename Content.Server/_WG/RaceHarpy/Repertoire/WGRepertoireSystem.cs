@@ -145,7 +145,7 @@ public sealed partial class WGRepertoireSystem : EntitySystem
         if (!_bySource.TryGetValue(source, out var sound))
             _bySource[source] = sound = FindSound(source);
 
-        return sound is { } found && !_blocked.Contains(found.Id) ? found : null;
+        return sound is { } found && !_blocked.Contains(found.Id) ? sound : null;
     }
 
     private ProtoId<WGMimicSoundPrototype>? FindSound(string source)
