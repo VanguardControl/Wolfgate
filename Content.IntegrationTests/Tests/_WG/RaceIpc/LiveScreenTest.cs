@@ -43,7 +43,7 @@ public sealed class LiveScreenTest : WolfmedGameTest
             Assert.That(screens.TryPick(ipc, "ScreenBsod"), Is.False, "the shutdown face can be faked from the wheel.");
             Assert.That(screens.TryPick(ipc, "HumanHairAfro"), Is.False, "any marking can be put on the screen.");
             Assert.That(screens.TryPick(ipc, Other), Is.True);
-            Assert.That(SharedWGLiveScreenSystem.Shown(ipc.Comp)?.Id, Is.EqualTo(Other));
+            Assert.That(SharedWGLiveScreenSystem.Shown(ipc.Comp!)?.Id, Is.EqualTo(Other));
             Assert.That(WornScreen(ipc), Is.EqualTo(Own), "the character's own marking changed.");
             Assert.That(screens.TryPick(ipc, null), Is.False, "two changes in a row.");
         });
@@ -53,7 +53,7 @@ public sealed class LiveScreenTest : WolfmedGameTest
         await Server.WaitAssertion(() =>
         {
             Assert.That(SEntMan.System<WGLiveScreenSystem>().TryPick(ipc, null), Is.True, "the wait never ends.");
-            Assert.That(SharedWGLiveScreenSystem.Shown(ipc.Comp), Is.Null);
+            Assert.That(SharedWGLiveScreenSystem.Shown(ipc.Comp!), Is.Null);
         });
     }
 
@@ -155,7 +155,7 @@ public sealed class LiveScreenTest : WolfmedGameTest
 
     private string? Face(Entity<WGLiveScreenComponent> ipc)
     {
-        return SharedWGLiveScreenSystem.Shown(ipc.Comp)?.Id;
+        return SharedWGLiveScreenSystem.Shown(ipc.Comp!)?.Id;
     }
 
     private string WornScreen(EntityUid ipc)

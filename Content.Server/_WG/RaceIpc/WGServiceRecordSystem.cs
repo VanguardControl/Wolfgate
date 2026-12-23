@@ -65,6 +65,7 @@ public sealed partial class WGServiceRecordSystem : EntitySystem
         SubscribeLocalEvent<WGServiceRecordComponent, ExaminedEvent>(OnExamined);
         SubscribeLocalEvent<WGServiceRecordComponent, GetVerbsEvent<ExamineVerb>>(OnGetExamineVerbs);
         SubscribeLocalEvent<WGServiceRecordComponent, GetVerbsEvent<InteractionVerb>>(OnGetVerbs);
+        SubscribeLocalEvent<WGServiceRecordComponent, DoAfterAttemptEvent<WGFullServiceDoAfterEvent>>(OnServiceAttempt);
         SubscribeLocalEvent<WGServiceRecordComponent, WGFullServiceDoAfterEvent>(OnServiced);
         SubscribeLocalEvent<WGServiceRecordComponent, ComponentShutdown>(OnShutdown);
         SubscribeLocalEvent<WGServiceMechanicComponent, WGAskAcceptedEvent>(OnAccepted);
@@ -218,7 +219,6 @@ public sealed partial class WGServiceRecordSystem : EntitySystem
             NeedHand = true,
             MultiplyDelay = false,
             AttemptFrequency = AttemptFrequency.EveryTick,
-            ExtraCheck = () => CompOrNull<WGChassisComponent>(chassis)?.BayOpen == true,
         };
         if (_doAfter.TryStartDoAfter(service))
             _popup.PopupEntity(Loc.GetString("wg-ipc-service-start", ("user", Identity.Entity(ent, EntityManager))), chassis, chassis);
@@ -242,6 +242,12 @@ public sealed partial class WGServiceRecordSystem : EntitySystem
         return FindSupplies(ent, user) == null
             ? Loc.GetString("wg-ipc-service-refuse-supplies", ("cable", ent.Comp.CableCost), ("fuel", ent.Comp.FuelCost))
             : null;
+    }
+
+    private void OnServiceAttempt(Entity<WGServiceRecordComponent> ent, ref DoAfterAttemptEvent<WGFullServiceDoAfterEvent> args)
+    {
+        if (CompOrNull<WGChassisComponent>(ent)?.BayOpen != true)
+            args.Cancel();
     }
 
     private void OnServiced(Entity<WGServiceRecordComponent> ent, ref WGFullServiceDoAfterEvent args)

@@ -94,7 +94,7 @@ public sealed class PatchThroughTest : PatchThroughTestBase
             Assert.That(asks.TryAccept(second.Owner, Alert), Is.True);
             Assert.That(patches.TryOffer(second, _ipc.Owner, Shortband), Is.True);
             Assert.That(asks.TryAccept(_ipc.Owner, Alert), Is.True);
-            Assert.That(second.Comp.Line, Is.Not.Null);
+            Assert.That(second.Comp!.Line, Is.Not.Null);
             SpawnMicrophone();
 
             foreach (var speaker in new EntityUid[] { _ipc, second })
@@ -217,7 +217,7 @@ public sealed class PatchThroughPlaybackTest : PatchThroughTestBase
         {
             var minds = SEntMan.System<SharedMindSystem>();
             minds.WipeMind(ServerSession!.ContentData()?.Mind);
-            minds.TransferTo(minds.CreateMind(ServerSession.UserId).Owner, _guest);
+            minds.TransferTo(minds.CreateMind(ServerSession!.UserId).Owner, _guest);
             SpawnMicrophone();
         });
         await Pair.RunTicksSync(10);

@@ -65,9 +65,9 @@ public sealed class MakerKitTest : WolfmedGameTest
             foreach (var maker in makers)
             {
                 var ipc = SpawnIpc(map);
-                Assert.That(ipc.Comp.Active, Is.EqualTo(WGIpcHabit.None), "an IPC starts with a habit.");
+                Assert.That(ipc.Comp!.Active, Is.EqualTo(WGIpcHabit.None), "an IPC starts with a habit.");
                 Assert.That(Makers.TryFit(ipc, maker.ID), Is.True, maker.ID);
-                Assert.That(ipc.Comp.Active, Is.EqualTo(maker.Habit), maker.ID);
+                Assert.That(ipc.Comp!.Active, Is.EqualTo(maker.Habit), maker.ID);
 
                 var worn = Chassis(ipc);
                 Assert.That(maker.Limbs.Values.Select(limb => limb.Id), Is.SubsetOf(worn), $"{maker.ID} doesn't look like it.");
@@ -94,12 +94,12 @@ public sealed class MakerKitTest : WolfmedGameTest
             var ipc = SpawnIpc(map);
             Assert.That(Makers.TryFit(ipc, Hephaestus), Is.True);
             Assert.That(Makers.TryFit(ipc, Xion), Is.True);
-            Assert.That(ipc.Comp.Active, Is.EqualTo(WGIpcHabit.Grip));
+            Assert.That(ipc.Comp!.Active, Is.EqualTo(WGIpcHabit.Grip));
             Assert.That(Chassis(ipc), Does.Contain("CyberLimbsMarkingHesphiastosLArm"), "the other pair lost its look.");
 
             // Half a pair is no pair.
             Assert.That(SEntMan.System<WGChassisPanelSystem>().TryDetach(ipc, Part(ipc, BodyPartType.Foot, BodyPartSymmetry.Left), ipc), Is.True);
-            Assert.That(ipc.Comp.Active, Is.EqualTo(WGIpcHabit.None), "the habit outlived the pair.");
+            Assert.That(ipc.Comp!.Active, Is.EqualTo(WGIpcHabit.None), "the habit outlived the pair.");
             Assert.That(Makers.TryFit(ipc, "WGIpcMakerMorpheus"), Is.False, "a kit fits legs that aren't there.");
         });
     }
@@ -300,7 +300,7 @@ public sealed class MakerKitTest : WolfmedGameTest
             Assert.That(Makers.TryFit(ipc, "WGIpcMakerWardTakahashi"), Is.True);
             var hand = Part(ipc, BodyPartType.Hand, BodyPartSymmetry.Left);
             Assert.That(SEntMan.System<WGChassisPanelSystem>().TryDetach(ipc, hand, ipc), Is.True);
-            Assert.That(ipc.Comp.Active, Is.EqualTo(WGIpcHabit.None));
+            Assert.That(ipc.Comp!.Active, Is.EqualTo(WGIpcHabit.None));
 
             var refit = new WGLimbRefitEvent(ipc);
             SEntMan.EventBus.RaiseLocalEvent(hand, ref refit);
@@ -310,7 +310,7 @@ public sealed class MakerKitTest : WolfmedGameTest
             Assert.That(limbs.TryFindSocket(ipc, (hand, SEntMan.GetComponent<BodyPartComponent>(hand)), out var arm, out var slot), Is.True);
             Assert.That(limbs.TryReattach(ipc, hand, arm, slot, ipc), Is.True);
             Assert.That(SEntMan.HasComponent<WGLooseLimbComponent>(hand), Is.False, "the hand went back on loose.");
-            Assert.That(ipc.Comp.Active, Is.EqualTo(WGIpcHabit.Snap));
+            Assert.That(ipc.Comp!.Active, Is.EqualTo(WGIpcHabit.Snap));
         });
     }
 
@@ -393,7 +393,7 @@ public sealed class MakerKitTest : WolfmedGameTest
 
             // A hand that comes off ends the habit, and has its usual limits again.
             Assert.That(SEntMan.System<WGChassisPanelSystem>().TryDetach(ipc, Part(ipc, BodyPartType.Hand, BodyPartSymmetry.Left), ipc), Is.True);
-            Assert.That(ipc.Comp.Active, Is.EqualTo(WGIpcHabit.None));
+            Assert.That(ipc.Comp!.Active, Is.EqualTo(WGIpcHabit.None));
             foreach (var (type, threshold) in hand.AmputationThresholds)
             {
                 Assert.That(threshold.Float(), Is.EqualTo(usual[type]).Within(0.05f), "the loose hand stayed weak.");
@@ -413,7 +413,7 @@ public sealed class MakerKitTest : WolfmedGameTest
             ipc = SpawnIpc(map);
             Assert.That(Makers.TryFit(ipc, "WGIpcMakerBishop"), Is.True);
             SEntMan.EventBus.RaiseLocalEvent(ipc, new WGIpcLampActionEvent { Performer = ipc });
-            Assert.That(ipc.Comp.Lamp, Is.Not.Null);
+            Assert.That(ipc.Comp!.Lamp, Is.Not.Null);
             before = Charge(ipc);
         });
         await RunSeconds(5);
@@ -422,7 +422,7 @@ public sealed class MakerKitTest : WolfmedGameTest
         {
             Assert.That(Charge(ipc), Is.LessThan(before - 0.5f), "the lights are free.");
             SEntMan.EventBus.RaiseLocalEvent(ipc, new WGIpcLampActionEvent { Performer = ipc });
-            Assert.That(ipc.Comp.Lamp, Is.Null);
+            Assert.That(ipc.Comp!.Lamp, Is.Null);
         });
     }
 

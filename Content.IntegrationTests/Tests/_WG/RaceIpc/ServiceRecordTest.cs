@@ -46,13 +46,13 @@ public sealed class ServiceRecordTest : WolfmedGameTest
                 Repair(ipc, mechanic, WGChassisRepair.Installed, item);
             }
 
-            Assert.That(ipc.Comp.Entries, Has.Count.EqualTo(10));
-            Assert.That(ipc.Comp.Entries[0].Subject, Is.EqualTo("part 2"), "the wrong end of the list goes first.");
+            Assert.That(ipc.Comp!.Entries, Has.Count.EqualTo(10));
+            Assert.That(ipc.Comp!.Entries[0].Subject, Is.EqualTo("part 2"), "the wrong end of the list goes first.");
 
             Repair(ipc, ipc, WGChassisRepair.Mended, arm);
             Repair(ipc, ipc, WGChassisRepair.Mended, arm);
-            Assert.That(ipc.Comp.Entries.Count(entry => entry.Kind == WGChassisRepair.Mended), Is.EqualTo(1), "every pass of a weld is a line.");
-            Assert.That(ipc.Comp.Entries[^1].By, Is.Null, "the IPC's own work is under someone's name.");
+            Assert.That(ipc.Comp!.Entries.Count(entry => entry.Kind == WGChassisRepair.Mended), Is.EqualTo(1), "every pass of a weld is a line.");
+            Assert.That(ipc.Comp!.Entries[^1].By, Is.Null, "the IPC's own work is under someone's name.");
             Assert.That(Records.GetList(ipc).ToString(), Does.Contain("part 11").And.Contain("itself"));
         });
     }
@@ -67,7 +67,7 @@ public sealed class ServiceRecordTest : WolfmedGameTest
         await Server.WaitAssertion(() =>
         {
             ipc = SpawnIpc(map);
-            ipc.Comp.ServiceTime = TimeSpan.FromSeconds(3);
+            ipc.Comp!.ServiceTime = TimeSpan.FromSeconds(3);
             mechanic = SEntMan.SpawnAttachedTo("MobHuman", map.GridCoords.Offset(new Vector2(0.8f, 0f)));
             tool = SEntMan.SpawnAttachedTo("Multitool", map.GridCoords);
             var hands = SEntMan.System<SharedHandsSystem>();
@@ -88,7 +88,7 @@ public sealed class ServiceRecordTest : WolfmedGameTest
             Assert.That(hands.TryPickupAnyHand(mechanic, belt));
 
             Assert.That(Records.TryOffer(ipc, mechanic, tool), Is.True);
-            Assert.That(ipc.Comp.Tag, Is.Null);
+            Assert.That(ipc.Comp!.Tag, Is.Null);
             Assert.That(SEntMan.System<WGPlayerAskSystem>().TryAccept(ipc.Owner, Alert), Is.True);
         });
         var before = 0;
@@ -101,7 +101,7 @@ public sealed class ServiceRecordTest : WolfmedGameTest
             Assert.That(tag, Is.Not.Null, "the service left no tag.");
             Assert.That(tag!.By, Is.EqualTo(SEntMan.GetComponent<MetaDataComponent>(mechanic).EntityName));
             Assert.That(SEntMan.GetComponent<StackComponent>(cable).Count, Is.EqualTo(before - 5));
-            Assert.That(ipc.Comp.Entries[^1].Kind, Is.Null, "the service isn't on the list.");
+            Assert.That(ipc.Comp!.Entries[^1].Kind, Is.Null, "the service isn't on the list.");
         });
     }
 
@@ -163,7 +163,7 @@ public sealed class ServiceRecordTest : WolfmedGameTest
             Assert.That(Records.FreshTag(ipc), Is.Null, "a heavy hit left the tag.");
             Assert.That(Heat(ipc), Is.EqualTo(4f).Within(0.01f));
 
-            ipc.Comp.TagTime = TimeSpan.Zero;
+            ipc.Comp!.TagTime = TimeSpan.Zero;
             Records.PutTag(ipc, "Bob");
             Assert.That(Heat(ipc), Is.EqualTo(4f).Within(0.01f), "an old tag still counts.");
         });
@@ -179,7 +179,7 @@ public sealed class ServiceRecordTest : WolfmedGameTest
     private Entity<WGServiceRecordComponent> SpawnOpen(TestMapData map)
     {
         var ipc = SpawnIpc(map);
-        ipc.Comp.ServiceTime = TimeSpan.FromSeconds(3);
+        ipc.Comp!.ServiceTime = TimeSpan.FromSeconds(3);
         SetBay(ipc, true);
         return ipc;
     }

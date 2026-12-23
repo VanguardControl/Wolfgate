@@ -37,7 +37,7 @@ public sealed class MachineReadingTest : WolfmedGameTest
             var listener = SEntMan.SpawnAttachedTo("MobHuman", map.GridCoords.Offset(new Vector2(1f, 0f)));
             var minds = SEntMan.System<SharedMindSystem>();
             minds.WipeMind(ServerSession!.ContentData()?.Mind);
-            minds.TransferTo(minds.CreateMind(ServerSession.UserId).Owner, listener);
+            minds.TransferTo(minds.CreateMind(ServerSession!.UserId).Owner, listener);
         });
         await Pair.RunTicksSync(10);
 
