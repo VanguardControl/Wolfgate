@@ -1,0 +1,11 @@
+- type: entity
+  id: WGActionAvaliGlide
+  components:
+  - type: InstantAction
+    checkCanInteract: false
+    itemIconStyle: BigAction
+    icon:
+      sprite: _WG/Avali/feather.rsi
+      state: feather
+    iconColor: "#9FD8F0"
+    event: !type:WGGlideActionEvent
