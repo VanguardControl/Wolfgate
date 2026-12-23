@@ -3,3 +3,10 @@
   name: Urist McChicken
   parent: BaseMobResomi
   id: MobResomi
+  components:
+  # WOLFGATE(RaceResomi) START: a seat on a friend's shoulder
+  - type: WGShoulderPerch
+    blockedHeadwear:
+      components:
+      - PressureProtection
+  # WOLFGATE END

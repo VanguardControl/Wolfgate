@@ -30,6 +30,9 @@ Under the handling setting, a character at least 25% taller and 50% heavier can 
 The passenger accepts within 15 seconds. SharedBuckleSystem attaches one passenger until either
 player ends the ride or falls. Movement slows by 15%. WGBorgRescueClientSystem draws the passenger
 piggyback, or on the carrier's shoulders at a height ratio of at least 1.5.
+A rider can ask for other ratios, or refuse a carrier, through `WGRideSupportEvent`: a Resomi (module `RaceResomi`) goes by weight
+alone and sits on one shoulder. A carrier can't get into a locker, a pod or a mech with someone up there. If either is knocked
+down, `WGRideFellEvent` tells the rider.
 
 WGEnclosureSystem checks enclosed decks and planetary roof tiles for the clearance setting.
 Above 120% standing height, ordinary bed recovery and balance change with stature, and indoor lockers
