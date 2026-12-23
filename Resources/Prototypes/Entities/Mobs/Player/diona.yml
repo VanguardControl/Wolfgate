@@ -11,6 +11,9 @@
       damageRecovery:
         types:
           Asphyxiation: -1.0
+    # WOLFGATE(RaceDiona) START: what only a Diona can do
+    - type: WGGestalt
+    # WOLFGATE END
 
 # Reformed Diona
 - type: entity
