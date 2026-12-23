@@ -11,6 +11,8 @@ What a dwarf does with stone, metal and drink. Each part is a component on `Base
   exactly as long. Everyone else gets ethanol and a popup.
 - **Maker's mark** (`WGMaker`, `WGMakersMark`, `WGMakersMarkSystem`): a verb with a lit welder on the dwarf's own metalwork, for 5
   minutes after it was made. It writes the maker's name and the date into the thing.
+- **Forge work** (`WGSmith`, `WGForge`, `WGForgeWorkSystem`): a verb menu on the forge lists the `wgForgeGood` prototypes in
+  `forge.yml`. Ten blows of a hammer in time with the glow, about 45 seconds.
 
 `WGDwarfOreSystem` says what natural rock is (it breaks to a pickaxe, a scanner reads it and it isn't on a ship with a deed)
 and which ore a vein holds. The `wgOreRing` prototypes in `ore_rings.yml` list the ores that count. `WGDwarfReadySystem` is
@@ -38,6 +40,16 @@ maker's. Metal means steel, rods, plasteel, plastitanium or a precious metal in 
 
 The mark is the character's real name and is refused while those around would read another one, so striking it never unmasks
 anyone. `WGMakersMark` keeps the name and the time in Unix seconds as data fields, which ship saves and deposit boxes store.
+
+## The timing at the forge
+
+The server picks each glow, 3.4 to 5.4 seconds after the last, and judges a blow by its own clock when the hammer is used on
+the forge: on time within 0.35 seconds, and only the first blow for each glow. `WGForgePiece` sends the client the moment of
+the next glow and nothing about the score, and `WGForgeGlowSystem` draws it. A client's clock already runs ahead by its delay,
+so a blow struck at the brightest moment on screen arrives on time.
+
+Each piece takes an even number of sheets, sells for less than they do and holds less metal, which `DwarfForgeWorkTest` checks
+for every `wgForgeGood`. The tools are children of the printed ones with a lower price.
 
 <!-- WOLFGATE-GENERATED START -->
 <!-- WOLFGATE-GENERATED END -->

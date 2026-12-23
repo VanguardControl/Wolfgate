@@ -77,6 +77,7 @@
   - type: WGHandMiner
   - type: WGStoneEar
   - type: WGMaker
+  - type: WGSmith
   # WOLFGATE END
 
 - type: entity

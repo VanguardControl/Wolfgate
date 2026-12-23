@@ -39,3 +39,11 @@
   When you have built, printed or forged something of metal, right-click it with a lit welder in your hand and choose **Strike your mark**. It takes five seconds, and you have five minutes from when you made it. Anyone who looks closely then reads your name on it, and another dwarf can tell how old the work is.
 
   A mark is your real name, so you can't strike one while a mask or a false ID hides it. Each thing takes one mark, for good, and it changes no price. Sheets and other stacks take none.
+
+  ## Working the Forge
+
+  At a forge, with a hammer in one hand and the metal in the other, right-click it and open **Work the forge**. You can make steel and silver tankards, nameplates, door knockers, wrenches, screwdrivers and wirecutters, from two or four sheets each.
+
+  The metal on the forge heats up and cools, ten times in about 45 seconds. Use the hammer on the forge when it glows brightest. Only your first blow for each glow counts. Five good blows make the piece, and nine make fine work, which anyone can see. Fewer than five, or walking off, letting go of the hammer or going down, ruins it and half the metal.
+
+  Nothing you make here is worth its metal, and the tools are no better than printed ones.
