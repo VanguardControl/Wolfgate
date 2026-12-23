@@ -148,6 +148,20 @@
   Your membrane takes in 40 units at once and then 2 a second. Nothing gets through a sealed suit, and in vacuum the
   water boils away. Rain and swimming don't count: you still have to drink.
 
+  ## Glow You Can Read
+
+  Right-click yourself and open **Glow mood** to choose how your lights pulse:
+
+  - **Calm** swells and fades slowly.
+  - **Playful** runs in quick little pulses.
+  - **Scared** flickers unevenly.
+  - **Sad** sinks to a dim glow.
+  - **Danger** is two short blinks and a pause.
+
+  Everyone sees the pulse, and a close look says it in words, Lux or no Lux. It stays until you choose another, and
+  **Steady** ends it. Your lights have to be on, so in the dark it gives you away. Nothing shows under a cloak. You can't
+  change it while you are down or cuffed.
+
   <Box>
     <GuideEntityEmbed Entity="WGMobMoyo" Caption="Moyo"/>
   </Box>

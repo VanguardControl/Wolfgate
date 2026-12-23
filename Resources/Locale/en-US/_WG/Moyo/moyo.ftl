@@ -450,6 +450,30 @@ wg-moyo-light-verb-1 = flashes
 wg-moyo-light-verb-2 = pulses
 wg-moyo-light-verb-3 = glimmers
 
+# The mood of the lights (WGMoyoMoodGlowSystem): the menu, what the Moyo is told and what a close look says. A look says
+# what the pulse seems to mean, as anyone who knows Moyo would read it.
+wg-moyo-mood-menu = Glow mood
+wg-moyo-mood-steady = Steady
+wg-moyo-mood-calm = Calm
+wg-moyo-mood-playful = Playful
+wg-moyo-mood-scared = Scared
+wg-moyo-mood-sad = Sad
+wg-moyo-mood-danger = Danger
+wg-moyo-mood-steady-set = Your lights burn evenly again.
+wg-moyo-mood-calm-set = Your lights swell and fade, slow and calm.
+wg-moyo-mood-playful-set = Your lights skip along, quick and playful.
+wg-moyo-mood-scared-set = Your lights flicker as if you were scared.
+wg-moyo-mood-sad-set = Your lights sink low and sad.
+wg-moyo-mood-danger-set = Your lights blink twice, over and over: danger.
+wg-moyo-mood-dark = Your lights are off. The mood will show once you turn them on.
+wg-moyo-mood-refused = You can't shape your lights like this.
+wg-moyo-mood-wait = Your lights are still settling.
+wg-moyo-mood-calm-examine = [color=#9fd8e8]{ CAPITALIZE(POSS-ADJ($target)) } lights swell and fade slowly. It looks calm.[/color]
+wg-moyo-mood-playful-examine = [color=#9fd8e8]{ CAPITALIZE(POSS-ADJ($target)) } lights pulse in quick little runs. It looks playful.[/color]
+wg-moyo-mood-scared-examine = [color=#9fd8e8]{ CAPITALIZE(POSS-ADJ($target)) } lights flicker unevenly. It looks like fear.[/color]
+wg-moyo-mood-sad-examine = [color=#9fd8e8]{ CAPITALIZE(POSS-ADJ($target)) } lights have sunk to a dim glow. It looks sad.[/color]
+wg-moyo-mood-danger-examine = [color=#e8c39f]{ CAPITALIZE(POSS-ADJ($target)) } lights blink twice, pause, and blink twice again. It looks like a warning.[/color]
+
 # Station senses (WGMoyoSensesSystem): radiation in the Rhinophores, the Sense action, and an artifact shaking the deep-core.
 alerts-wg-moyo-radiation-name = { $severity ->
         [1] Rhinophores stirring

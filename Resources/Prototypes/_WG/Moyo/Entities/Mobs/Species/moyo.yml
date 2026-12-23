@@ -226,6 +226,9 @@
   # and speech in light shows as a short pulse of the torch's colour (WGMoyoGlowSystem). The cyan above is what a
   # body without the antennae keeps.
   - type: WGMoyoGlow
+  # The torch pulses in one of five moods the Moyo picks from its own right-click menu (WGMoyoMoodGlowSystem). Its energy
+  # goes with the PointLight above.
+  - type: WGMoyoMoodGlow
   - type: Inventory
     femaleDisplacements:
       jumpsuit:

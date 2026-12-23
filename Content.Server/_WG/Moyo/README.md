@@ -505,6 +505,14 @@ skips `BaseMobSpeciesOrganic` so it never gets a Respirator, and copies the orga
   inside a container. Bystanders see it whether or not they can read the words, so light-speech in the dark gives the
   speaker away. `ChatSystem` is not edited for it. The macrochondria's light and the night-vision tint stay cyan (Kiki:
   internals stay the same).
+- **Mood of the lights** (`WGMoyoMoodGlowComponent`, `WGMoyoMoodPattern` and `WGMoyoMoodSystem` in Shared,
+  `WGMoyoMoodGlowSystem` on the server, `WGMoyoMoodGlowVisualsSystem` on the client). A Moyo right-clicks itself and
+  picks one of five moods, or Steady, from the Glow mood menu: no button on the action bar. The server keeps and sends
+  only the choice. Each client sets the torch's energy every frame from the clock, so a pulse costs no traffic and two
+  Moyo in one mood pulse together. Pulses are at least 0.6 s apart in every pattern, and a mood can change
+  once a second. Darken Bright Flashes (`wg.dark_flash`) leaves 30 % of each pulse. The mood shows, in light and on
+  examine, only while the torch is on and the Moyo is alive. A cloaked Moyo's torch is not drawn at all, mood or none.
+  The markings' own glow doesn't pulse.
 - **Survival kit** (`Entities/Objects/Survival/survival_kit.yml`, `Loadouts/survival.yml`). A Moyo was in neither
   breather list and spawned with no survival box. `WGBoxSurvivalMoyo`, the abyssal survival kit, is the Mono box with
   the air swapped for what a Moyo runs out of: two water bottles, one Deep-Blue pack, a plasma ration
@@ -554,6 +562,10 @@ hardsuit keep it quiet, and that water in the void lasts as long as the body say
 
 `MoyoDouseTest` pours water on a Moyo and checks the half worth, the Okay line, the cooling line, the 40 units, a dirty
 pool, and that a sealed suit, vacuum and death stop it.
+
+`MoyoMoodGlowTest` samples every pattern for a minute and fails on two pulses within half a second, checks that
+Darken Bright Flashes softens them, that the mood needs lit lights and no cloak to show, that it stays, that it can't be
+changed twice in a moment or while down, and that the client puts the torch back.
 
 `MoyoFabricatorTest` checks that the biofabricator has a recipe for every organ of the Moyo body prototype but the
 deep-core, that everything it grows for a Moyo is Moyo tissue, that the grown macrochondria holds no plasma, that a
