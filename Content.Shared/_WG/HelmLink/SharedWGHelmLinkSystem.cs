@@ -7,9 +7,9 @@ using Content.Shared.Silicons.StationAi;
 using Content.Shared.Throwing;
 using Content.Shared.Weapons.Ranged.Events;
 
-namespace Content.Shared._WG.RaceSynth.HelmLink;
+namespace Content.Shared._WG.HelmLink;
 
-/// <summary>Keeps the body of a plugged-in Synth from doing anything, except what it does as the ship. Runs on both sides.</summary>
+/// <summary>Keeps a plugged-in body from doing anything, except what it does as the ship. Runs on both sides.</summary>
 public abstract partial class SharedWGHelmLinkSystem : EntitySystem
 {
     public override void Initialize()
@@ -26,10 +26,10 @@ public abstract partial class SharedWGHelmLinkSystem : EntitySystem
     }
 
     /// <summary>
-    /// Whether a plugged-in Synth may click this. The client only knows doors and what an AI could click; the server
+    /// Whether a plugged-in body may click this. The client only knows doors and what an AI could click; the server
     /// decides (its own list is shorter).
     /// </summary>
-    protected virtual bool MayTouch(EntityUid synth, EntityUid target)
+    protected virtual bool MayTouch(EntityUid pilot, EntityUid target)
     {
         return HasComp<DoorComponent>(target) || HasComp<StationAiWhitelistComponent>(target);
     }

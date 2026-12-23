@@ -2,7 +2,7 @@ using System.Numerics;
 using Content.Server.Atmos.Monitor.Components;
 using Content.Server.Chat.Systems;
 using Content.Server.Power.Components;
-using Content.Shared._WG.RaceSynth.HelmLink;
+using Content.Shared._WG.HelmLink;
 using Content.Shared._WG.ShipAccess;
 using Content.Shared._WG.ShipPa;
 using Content.Shared.Chat;
@@ -16,11 +16,11 @@ using Content.Shared.Verbs;
 using Robust.Shared.GameObjects;
 using Robust.Shared.Utility;
 
-namespace Content.Server._WG.RaceSynth.HelmLink;
+namespace Content.Server._WG.HelmLink;
 
 public sealed partial class WGHelmLinkSystem
 {
-    /// <summary>How far from what it looks at a loudspeaker can be for the Synth to speak from it, in tiles.</summary>
+    /// <summary>How far from what it looks at a loudspeaker can be to speak from it, in tiles.</summary>
     private const float SpeakerRange = 10f;
 
     private static readonly SpriteSpecifier BoltIcon =
@@ -37,7 +37,7 @@ public sealed partial class WGHelmLinkSystem
     }
 
     /// <summary>Doors, air alarms and APCs, and no other machine: no helm, gunnery, turret control or console of any kind.</summary>
-    protected override bool MayTouch(EntityUid synth, EntityUid target)
+    protected override bool MayTouch(EntityUid pilot, EntityUid target)
     {
         return (HasComp<DoorComponent>(target) || HasComp<AirAlarmComponent>(target) || HasComp<ApcComponent>(target))
                && !(TryComp<StationAiWhitelistComponent>(target, out var wire) && !wire.Enabled);
@@ -52,11 +52,11 @@ public sealed partial class WGHelmLinkSystem
     }
 
     /// <summary>Whether something is on the same ship and in sight of a camera or the helm.</summary>
-    private bool InView(EntityUid synth, EntityUid target)
+    private bool InView(EntityUid pilot, EntityUid target)
     {
         return !TerminatingOrDeleted(target)
-               && Transform(target).GridUid is { } grid && grid == Transform(synth).GridUid
-               && _interaction.InRangeUnobstructed(synth, target);
+               && Transform(target).GridUid is { } grid && grid == Transform(pilot).GridUid
+               && _interaction.InRangeUnobstructed(pilot, target);
     }
 
     /// <summary>The windows it opens are an air alarm's, which checks its card itself, and an APC's, which it can only read.</summary>
@@ -93,46 +93,46 @@ public sealed partial class WGHelmLinkSystem
         }
     }
 
-    /// <summary>Works a door's bolts, for a Synth whose own card opens that door. One the owner has sealed stays as it is.</summary>
-    public bool TryBolt(Entity<WGHelmLinkComponent> synth, EntityUid door, bool down)
+    /// <summary>Works a door's bolts, for someone whose own card opens that door. One the owner has sealed stays as it is.</summary>
+    public bool TryBolt(Entity<WGHelmLinkComponent> pilot, EntityUid door, bool down)
     {
-        if (!Linked(synth) || !MayTouch(synth, door) || !InView(synth, door) || !TryComp<DoorBoltComponent>(door, out var bolt))
+        if (!Linked(pilot) || !MayTouch(pilot, door) || !InView(pilot, door) || !TryComp<DoorBoltComponent>(door, out var bolt))
             return false;
 
-        if (_access.GetRule(door) == WGDoorAccessRule.Sealed || !_reader.IsAllowed(synth, door))
+        if (_access.GetRule(door) == WGDoorAccessRule.Sealed || !_reader.IsAllowed(pilot, door))
         {
-            Tell(synth, "wg-helm-door-denied", PopupType.MediumCaution);
+            Tell(pilot, "wg-helm-door-denied", PopupType.MediumCaution);
             return false;
         }
 
-        if (bolt.BoltWireCut || !_doors.TrySetBoltDown((door, bolt), down, synth))
+        if (bolt.BoltWireCut || !_doors.TrySetBoltDown((door, bolt), down, pilot))
         {
-            Tell(synth, "wg-helm-door-dead", PopupType.MediumCaution);
+            Tell(pilot, "wg-helm-door-dead", PopupType.MediumCaution);
             return false;
         }
 
-        _adminLog.Add(LogType.Action, LogImpact.Low, $"{ToPrettyString(synth):player} {(down ? "bolted" : "unbolted")} {ToPrettyString(door):door} from the helm");
+        _adminLog.Add(LogType.Action, LogImpact.Low, $"{ToPrettyString(pilot):player} {(down ? "bolted" : "unbolted")} {ToPrettyString(door):door} from the helm");
         return true;
     }
 
     /// <summary>Switches a light on or off.</summary>
-    public bool TryLight(Entity<WGHelmLinkComponent> synth, EntityUid light, bool on)
+    public bool TryLight(Entity<WGHelmLinkComponent> pilot, EntityUid light, bool on)
     {
-        if (!Linked(synth) || !InView(synth, light) || !TryComp<PoweredLightComponent>(light, out var comp) || comp.On == on)
+        if (!Linked(pilot) || !InView(pilot, light) || !TryComp<PoweredLightComponent>(light, out var comp) || comp.On == on)
             return false;
 
         _lights.SetState(light, on, comp);
-        _adminLog.Add(LogType.Action, LogImpact.Low, $"{ToPrettyString(synth):player} switched {ToPrettyString(light):light} {(on ? "on" : "off")} from the helm");
+        _adminLog.Add(LogType.Action, LogImpact.Low, $"{ToPrettyString(pilot):player} switched {ToPrettyString(light):light} {(on ? "on" : "off")} from the helm");
         return true;
     }
 
-    private bool Linked(Entity<WGHelmLinkComponent> synth)
+    private bool Linked(Entity<WGHelmLinkComponent> pilot)
     {
-        return !TerminatingOrDeleted(synth) && synth.Comp.LifeStage == ComponentLifeStage.Running;
+        return !TerminatingOrDeleted(pilot) && pilot.Comp.LifeStage == ComponentLifeStage.Running;
     }
 
     /// <summary>
-    /// What the Synth says aloud also comes from the loudspeaker nearest to where it looks. A whisper stays at the body, and
+    /// What they say aloud also comes from the loudspeaker nearest to where they look. A whisper stays at the body, and
     /// what goes out on the radio goes only there.
     /// </summary>
     private void OnSpoke(Entity<WGHelmLinkComponent> ent, ref EntitySpokeEvent args)

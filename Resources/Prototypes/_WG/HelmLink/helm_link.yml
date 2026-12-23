@@ -1,4 +1,4 @@
-# What a Synth plugged into a ship looks through. It goes where the cameras see, as an AI's does.
+# What someone plugged into a ship looks through. It goes where the cameras see, as an AI's does.
 - type: entity
   parent: StationAiHolo
   id: WGHelmEye
@@ -21,7 +21,7 @@
     iconColor: "#ffb000"
     event: !type:WGHelmUnplugActionEvent
 
-# A Synth asks a ship's owner for leave to plug into its helm.
+# A machine body asks a ship's owner for leave to plug into its helm.
 - type: alert
   id: WGHelmLeaveAsk
   clickEvent: !type:WGAskAlertEvent

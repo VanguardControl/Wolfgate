@@ -88,9 +88,10 @@
 
   ### Being the Ship
 
+  - Every machine body can do this: Synths, IPCs, Protogens and anyone with a synthetic body.
   - Buckle into a chair beside a ship's helm, right-click the helm and [color=yellow]plug in[/color]. It takes 8 seconds. The ship's owner has to give you leave once a shift.
   - You see what the ship's cameras see, and 7 tiles round the helm. Hang more cameras to see more.
   - Click doors your own ID card opens, and right-click them for their bolts. Click air alarms to change the air and APCs to read the power. Right-click lights to switch them.
   - What you say aloud also comes from the loudspeaker nearest to where you look. Whisper to talk beside your body.
-  - You can't fly or shoot. It works on ships with a registered owner and no AI core, for one Synth at a time.
+  - You can't fly or shoot. It works on ships with a registered owner and no AI core, for one of you at a time.
   - Your body [color=red]stays helpless in the chair[/color]. Anyone can pull the cable, which stuns you for 5 seconds. A hit on the helm, an EMP or a power cut throws you out for 10. Come Back takes 3 seconds.

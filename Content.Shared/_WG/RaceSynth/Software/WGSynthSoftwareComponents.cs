@@ -78,9 +78,6 @@ public sealed partial class WGSynthMemoryComponent : Component
     [ViewVariables]
     public ProtoId<WGSynthProgramPrototype>? Wanted;
 
-    /// <summary>When it can plug into a helm again after being thrown out of one.</summary>
-    [ViewVariables]
-    public TimeSpan NextHelm;
 }
 
 /// <summary>A copy of a program on its way to this Synth over Trinary.</summary>

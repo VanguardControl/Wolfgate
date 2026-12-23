@@ -1,7 +1,7 @@
 using Content.Server._WG.Wolfmed.Life;
 using Content.Shared._Goobstation.ChronoLegionnaire.Components;
 using Content.Shared._Starlight.Actions.Stasis;
-using Content.Shared._WG.RaceSynth.HelmLink;
+using Content.Shared._WG.HelmLink;
 using Content.Shared._WG.Synthetics;
 using Content.Shared._WG.Wolfmed.Consciousness;
 using Content.Shared.Administration;

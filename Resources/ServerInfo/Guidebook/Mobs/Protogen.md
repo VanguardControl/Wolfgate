@@ -8,5 +8,7 @@
 
   They are capable of playing digital music innately and suffer less damage from lacking air.
 
+  With leave from a ship's owner, a Protogen can buckle into a chair beside the helm, right-click the helm and [color=yellow]plug in[/color] to work the ship's doors, air and lights through its cameras. However it ends, they come back dazed: slower for 10 seconds and short of breath. The Synth page explains the rest.
+
   Their durable bodies make them take 20% less Blunt damage, 10% less Piercing/Slash damage, but their hybrid electronic nature makes them take 30% more heat, 30% more cold, 50% more shock and 55% more radiation damage.
 

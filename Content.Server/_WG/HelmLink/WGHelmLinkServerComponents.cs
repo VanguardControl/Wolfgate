@@ -1,21 +1,21 @@
 using Content.Shared._WG.ShipAccess;
 using Robust.Shared.Network;
 
-namespace Content.Server._WG.RaceSynth.HelmLink;
+namespace Content.Server._WG.HelmLink;
 
-/// <summary>A helm with a Synth's cable in it.</summary>
+/// <summary>A helm with someone's cable in it.</summary>
 [RegisterComponent]
 public sealed partial class WGLinkedHelmComponent : Component
 {
     [ViewVariables]
-    public EntityUid Synth;
+    public EntityUid Pilot;
 
     /// <summary>Whether the helm got its own sight for the link, to be taken off again.</summary>
     [ViewVariables]
     public bool AddedVision;
 }
 
-/// <summary>A Synth that has asked a ship's owner for leave to plug in.</summary>
+/// <summary>Someone who has asked a ship's owner for leave to plug in.</summary>
 [RegisterComponent]
 public sealed partial class WGHelmAskComponent : Component
 {

@@ -29,8 +29,11 @@
   IPCs do **not** use external radios because they already have one built in. They only need to get an encryption key from a radio. By clicking on an IPC with a [color=yellow]wire cutter[/color], you can remove their keys.
   You can find new keys around the station or remove one from a sector radio using a [color=yellow]screwdriver[/color].
 
-  ## Repairing
-  <Box HorizontalAlignment="Stretch">
+  ## Plugging Into a Ship
+
+  With leave from a ship's owner, you can buckle into a chair beside the helm, right-click the helm and [color=yellow]plug in[/color] to work the ship's doors, air and lights through its cameras. It takes 0.35 charge a second on top of your own draw, so a standard cell lasts 12 minutes. The Synth page explains the rest.
+
+  ## Repairing  <Box HorizontalAlignment="Stretch">
     <GuideEntityEmbed Entity="WelderIndustrialAdvanced" Caption="Welder"/>
     Welders can be used to repair [color=yellow]Brute[/color] damage.
   </Box>
