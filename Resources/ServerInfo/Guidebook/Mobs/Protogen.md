@@ -19,6 +19,13 @@
   - It goes dark while you sleep or are knocked out. A mask or helmet over your face hides it.
   - The color shows on the two Protogen visors. With any other face, people read your mood when they examine you.
 
+  You can also make your own visor. Open the Visor tab in the character creator and tick Make my own visor.
+
+  - Pick an outline, then set its width, height, tilt, curve and how far it wraps around your head.
+  - Set the color, shine, scanlines and pixel size of the screen, and if it blinks or moves.
+  - Every mood has its own face with eyes, a mouth and two extras. So do laughing, crying, screaming, growling, sleeping and shutting down. Change the ones you like, or copy one to another mood.
+  - It replaces your visor marking. A custom body doesn't show it.
+
   ## Night Watch
 
   Turn on Night Watch before you go to sleep, and your sensors stay awake.

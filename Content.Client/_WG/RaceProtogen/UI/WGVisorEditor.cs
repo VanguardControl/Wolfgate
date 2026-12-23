@@ -339,7 +339,7 @@ public sealed partial class WGVisorEditor : BoxContainer
                 value => Loc.GetString("wg-visor-degrees", ("value", value * 10))),
             OwnColor("wg-visor-part-color",
                 design => Part(design).Color,
-                design => _design is { MoodColors: true } && _mood.Color is { } color ? color : design.Face,
+                design => design.MoodColors && _mood.Color is { } mood ? mood : design.Face,
                 color => EditPart(part => part.Color = color)),
             OwnColor("wg-visor-face-screen",
                 design => design.FaceOf(_mood, _prototypes).Screen,
