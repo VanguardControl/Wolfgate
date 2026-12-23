@@ -39,3 +39,12 @@ While the hands hold, the guest sees dimly in the dark and the Shadekin leads th
   and when the light on the Shadekin goes above Low. At Low the guest sees nothing extra, as the Shadekin doesn't.
 - The sight is a `NightVisionComponent` lent to the guest, at 0.06 light where a Shadekin has 0.15. Someone who has one
   already keeps their own.
+
+## Dusk lamps
+
+A violet tube or bulb for an ordinary fixture. One sheet of glass and one of steel make an empty one in the crafting
+menu. Used in hand, it takes 10u of its maker's blood, which has to be a Shadekin's (`DarkBlood`).
+
+- It lights 5 tiles. Wherever it reaches it counts as 1 light exposure (`WGDuskBulbComponent`), so Low: night vision and
+  healing stop. Dusk lamps never add up, with each other or with other lamps, so they can't push anyone past Low.
+- `ShadekinSystem.GetLightExposure` asks for it as it goes over the lamps in reach; there is no scan of its own.

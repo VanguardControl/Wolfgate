@@ -145,6 +145,7 @@ public sealed partial class ShadekinSystem : EntitySystem
         var lightQuery = _lookup.GetEntitiesInRange<PointLightComponent>(Transform(uid).Coordinates, 10, LookupFlags.All | LookupFlags.Approximate);
 
         var wgTargetPos = _transform.GetMapCoordinates(uid); // WOLFGATE(Performance): for the range test below
+        var wgDusk = 0f; // WOLFGATE(RaceShadekin): the strongest dusk lamp in reach
         foreach (var light in lightQuery)
         {
             // WOLFGATE(Performance) START: cheap tests first, and no occlusion ray to a light whose radius can't reach
@@ -177,6 +178,14 @@ public sealed partial class ShadekinSystem : EntitySystem
             if (!_examine.InRangeUnOccluded(light, uid, light.Comp.Radius, null))
                 continue;
 
+            // WOLFGATE(RaceShadekin) START: a dusk lamp keeps a place out of the dark, but never makes it brighter
+            if (_wgShade.DuskExposure(light.Owner) is { } wgExposure)
+            {
+                wgDusk = Math.Max(wgDusk, wgExposure);
+                continue;
+            }
+            // WOLFGATE END
+
             Transform(uid).Coordinates.TryDistance(EntityManager, Transform(light).Coordinates, out var dist);
 
             var denom = dist / light.Comp.Radius;
@@ -208,7 +217,7 @@ public sealed partial class ShadekinSystem : EntitySystem
             illumination += calculatedLight; //Math.Max(illumination, calculatedLight);
         }
 
-        return illumination;
+        return Math.Max(illumination, wgDusk); // WOLFGATE(RaceShadekin): dusk lamps
     }
 
     private void SetPassiveBuff(EntityUid uid, ShadekinState shadekinState)
