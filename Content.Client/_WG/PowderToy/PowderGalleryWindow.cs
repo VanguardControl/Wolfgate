@@ -354,7 +354,9 @@ public sealed partial class PowderGalleryWindow : DefaultWindow
         }
 
         _status.Text = Loc.GetString("wg-powder-gallery-opened", ("title", read.Event.Title));
-        _game.OpenCreation(save);
+
+        // This runs while the windows are being updated, when their order can't change.
+        UserInterfaceManager.DeferAction(() => _game.OpenCreation(save));
     }
 
     private void OnLiked(PowderGalleryLikedEvent ev)
