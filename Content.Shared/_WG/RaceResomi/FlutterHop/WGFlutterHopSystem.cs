@@ -1,4 +1,6 @@
 using System.Numerics;
+using Content.Shared._CE.ZLevels.Core.Components;
+using Content.Shared._CE.ZLevels.Core.EntitySystems;
 using Content.Shared.ActionBlocker;
 using Content.Shared.Actions;
 using Content.Shared.Buckle;
@@ -39,6 +41,7 @@ namespace Content.Shared._WG.RaceResomi.FlutterHop;
 public sealed partial class WGFlutterHopSystem : EntitySystem
 {
     [Dependency] private ActionBlockerSystem _blocker = default!;
+    [Dependency] private CESharedZLevelsSystem _zLevels = default!;
     [Dependency] private EntityLookupSystem _lookup = default!;
     [Dependency] private EntityWhitelistSystem _whitelist = default!;
     [Dependency] private INetManager _net = default!;
@@ -113,7 +116,7 @@ public sealed partial class WGFlutterHopSystem : EntitySystem
         var plan = default(HopPlan);
         if (refusal == null)
         {
-            plan = Survey(ent);
+            plan = Survey(ent, _transform.GetMapCoordinates(ent), _transform.GetWorldRotation(ent).ToWorldVec());
             refusal = plan.Refusal;
         }
 
@@ -123,24 +126,33 @@ public sealed partial class WGFlutterHopSystem : EntitySystem
             return false;
         }
 
+        var before = CompOrNull<StaminaComponent>(ent)?.StaminaDamage ?? 0f;
         _stamina.TakeStaminaDamage(ent, ent.Comp.Stamina, source: ent, visual: false,
             damageLimit: CompOrNull<StaminaComponent>(ent)?.CritThreshold - 1f);
         _audio.PlayPredicted(ent.Comp.Sound, ent, ent);
 
+        // Right in front of a wall there is no flight, only the tumble.
+        if (plan.Distance < Step)
+        {
+            Tumble(ent);
+            return true;
+        }
+
         var hop = EnsureComp<WGHoppingComponent>(ent);
-        hop.Start = Transform(ent).Coordinates;
-        hop.Grid = plan.Grid;
+        hop.Start = _transform.GetMoverCoordinates(ent);
+        hop.End = plan.End;
+        hop.Paid = (CompOrNull<StaminaComponent>(ent)?.StaminaDamage ?? 0f) - before;
         hop.Distance = plan.Distance;
         hop.Clips = plan.Clips;
         Dirty(ent, hop);
 
-        if (plan.Distance >= Step)
-        {
-            Refilter(ent);
-            // A running start would carry it past the spot that was looked over.
-            _physics.SetLinearVelocity(ent, Vector2.Zero);
-            _throwing.TryThrow(ent, plan.Heading * plan.Distance, ent.Comp.Speed, pushbackRatio: 0f, recoil: false, playSound: false, doSpin: false);
-        }
+        Refilter(ent);
+        // A running start would carry it past the spot that was looked over.
+        _physics.SetLinearVelocity(ent, Vector2.Zero);
+        _throwing.TryThrow(ent, plan.Heading * plan.Distance, ent.Comp.Speed, pushbackRatio: 0f, recoil: false, playSound: false, doSpin: false);
+        // A throw rises a little where there are levels, which on top of stairs is enough to reach the next one.
+        if (HasComp<CEZPhysicsComponent>(ent))
+            _zLevels.SetZVelocity(ent.Owner, 0f);
 
         if (!HasComp<ThrownItemComponent>(ent))
             Land((ent, hop));
@@ -185,8 +197,8 @@ public sealed partial class WGFlutterHopSystem : EntitySystem
             : null;
     }
 
-    /// <summary>What lies ahead: how far to go, on which grid, and whether the end of it is a wall.</summary>
-    private record struct HopPlan(EntityUid Grid, Vector2 Heading, float Distance, bool Clips, string? Refusal);
+    /// <summary>What lies ahead: where to land and how far off that is, and whether something solid is right behind it.</summary>
+    private record struct HopPlan(EntityCoordinates End, Vector2 Heading, float Distance, bool Clips, string? Refusal);
 
     private enum Ground : byte
     {
@@ -197,17 +209,15 @@ public sealed partial class WGFlutterHopSystem : EntitySystem
 
     /// <summary>
     /// Looks along the way for the farthest spot to land on. The first solid thing ends it, and so does another grid. Low
-    /// furniture and missing floor can be crossed but not landed on.
+    /// furniture and missing floor can be crossed but not landed on. A hole that leads to another level ends it as well.
     /// </summary>
-    private HopPlan Survey(Entity<WGFlutterHopComponent> ent)
+    private HopPlan Survey(Entity<WGFlutterHopComponent> ent, MapCoordinates from, Vector2 heading)
     {
-        var xform = Transform(ent);
-        if (xform.GridUid is not { } grid || !TryComp<MapGridComponent>(grid, out var gridComp)
+        if (!_map.TryFindGridAt(from, out var grid, out var gridComp)
             || !TryComp<PhysicsComponent>(ent, out var body) || !TryComp<FixturesComponent>(ent, out var fixtures))
             return new HopPlan(default, default, 0f, false, "wg-resomi-hop-nowhere");
 
-        var from = _transform.GetMapCoordinates(ent, xform);
-        var heading = _transform.GetWorldRotation(xform).ToWorldVec();
+        var levels = _map.TryGetMap(from.MapId, out var map) && (HasComp<CEZMapComponent>(map) || HasComp<CEZTransitMapComponent>(map));
         var best = 0f;
         var free = 0;
         var clips = false;
@@ -225,7 +235,11 @@ public sealed partial class WGFlutterHopSystem : EntitySystem
                 break;
             }
 
-            if (ground == Ground.Low || !HasFloor((grid, gridComp), spot))
+            var floor = HasFloor((grid, gridComp), spot);
+            if (!floor && levels)
+                break;
+
+            if (ground == Ground.Low || !floor)
             {
                 free = 0;
                 continue;
@@ -235,7 +249,8 @@ public sealed partial class WGFlutterHopSystem : EntitySystem
                 best = step * Step;
         }
 
-        return new HopPlan(grid, heading, best, clips, clips || best >= ent.Comp.MinDistance ? null : "wg-resomi-hop-nowhere");
+        var end = _transform.ToCoordinates(grid, new MapCoordinates(from.Position + heading * best, from.MapId));
+        return new HopPlan(end, heading, best, clips, clips || best >= ent.Comp.MinDistance ? null : "wg-resomi-hop-nowhere");
     }
 
     private bool HasFloor(Entity<MapGridComponent> grid, MapCoordinates spot)
@@ -307,46 +322,92 @@ public sealed partial class WGFlutterHopSystem : EntitySystem
         Land(ent);
     }
 
-    /// <summary>Makes everything solid again, slows the body to a run, and trips it if it flew into something.</summary>
+    /// <summary>
+    /// Makes everything solid again and settles the body on the spot it was meant for, as a throw ends a little past or
+    /// short of it and a ship moves on meanwhile. If it can stay nowhere it goes back, and pays nothing.
+    /// </summary>
     private void Land(Entity<WGHoppingComponent> ent)
     {
         var hop = ent.Comp;
-        var clips = hop.Clips;
         RemComp<WGHoppingComponent>(ent);
         Refilter(ent);
 
-        if (!TryComp<WGFlutterHopComponent>(ent, out var wings) || !TryComp<PhysicsComponent>(ent, out var body))
+        // Shut into something or sat down on the way: it isn't on the floor to be moved.
+        if (!TryComp<WGFlutterHopComponent>(ent, out var wings) || _containers.IsEntityInContainer(ent) || _buckle.IsBuckled(ent)
+            || !_transform.IsValid(hop.Start) || !_transform.IsValid(hop.End))
             return;
 
-        var speed = body.LinearVelocity.Length();
-        if (clips)
-            _physics.SetLinearVelocity(ent, Vector2.Zero, body: body);
-        else if (speed > wings.LandingSpeed)
-            _physics.SetLinearVelocity(ent, body.LinearVelocity * (wings.LandingSpeed / speed), body: body);
+        var here = Transform(ent).Coordinates;
+        var onGrid = Transform(ent).GridUid == hop.End.EntityId;
+        var flown = onGrid && hop.Start.TryDistance(EntityManager, _transform, here, out var distance) ? distance : 0f;
 
+        if (_net.IsClient)
+        {
+            if (flown >= hop.Distance)
+                Settle(ent, hop.End);
+            return;
+        }
+
+        var arrived = flown >= hop.Distance || (!onGrid || flown >= hop.Distance - Shortfall) && IsWayClear((ent, wings), hop);
+        if (arrived && CanStay(ent, hop.End))
+        {
+            Settle(ent, hop.End);
+            if (hop.Clips)
+                Tumble((ent, wings));
+            return;
+        }
+
+        // Something closed or rolled into the way, and it came down in front of that.
+        if (onGrid && flown < hop.Distance && CanStay(ent, here))
+        {
+            _physics.SetLinearVelocity(ent, Vector2.Zero);
+            Tumble((ent, wings));
+            return;
+        }
+
+        Settle(ent, hop.Start);
+        _stamina.TakeStaminaDamage(ent, -hop.Paid, visual: false);
+        _actions.ClearCooldown(wings.ActionEntity);
+        _popup.PopupEntity(Loc.GetString("wg-resomi-hop-back"), ent, ent);
+    }
+
+    /// <summary>Puts a body on a spot and stops it there, on the level that spot is on.</summary>
+    private void Settle(EntityUid uid, EntityCoordinates spot)
+    {
+        var level = Transform(uid).MapUid;
+        _transform.SetCoordinates(uid, spot);
+        _physics.SetLinearVelocity(uid, Vector2.Zero);
+        if (Transform(uid).MapUid == level || !HasComp<CEZPhysicsComponent>(uid))
+            return;
+
+        _zLevels.SetZVelocity(uid, 0f);
+        _zLevels.SetZPosition(uid, 0f);
+    }
+
+    private void Tumble(Entity<WGFlutterHopComponent> ent)
+    {
         if (_net.IsClient)
             return;
 
-        // Something can close, roll or be built in the way of a body in the air.
-        if (!clips && _transform.IsValid(hop.Start)
-            && hop.Start.TryDistance(EntityManager, _transform, Transform(ent).Coordinates, out var flown) && flown < hop.Distance - Shortfall)
-            clips = true;
-
-        if (!CanStay(ent, body, hop.Grid) && _transform.IsValid(hop.Start))
-            _transform.SetCoordinates(ent, hop.Start);
-
-        if (!clips)
-            return;
-
-        _stun.TryKnockdown(ent, wings.TumbleTime, true);
+        _stun.TryKnockdown(ent, ent.Comp.TumbleTime, true);
         _popup.PopupEntity(Loc.GetString("wg-resomi-hop-clip"), ent, ent, PopupType.MediumCaution);
     }
 
-    private bool CanStay(EntityUid uid, PhysicsComponent body, EntityUid grid)
+    /// <summary>Whether the same hop could still be made from where it began.</summary>
+    private bool IsWayClear(Entity<WGFlutterHopComponent> ent, WGHoppingComponent hop)
     {
-        var spot = _transform.GetMapCoordinates(uid);
-        return TryComp<MapGridComponent>(grid, out var gridComp) && HasFloor((grid, gridComp), spot)
-               && TryComp<FixturesComponent>(uid, out var fixtures) && Look(uid, body, fixtures, spot) == Ground.Clear;
+        var from = _transform.ToMapCoordinates(hop.Start);
+        var way = _transform.ToMapCoordinates(hop.End).Position - from.Position;
+        return way.Length() >= Step && Survey(ent, from, Vector2.Normalize(way)) is { Refusal: null } plan
+               && plan.Distance >= hop.Distance - Step * 0.5f;
+    }
+
+    private bool CanStay(EntityUid uid, EntityCoordinates coordinates)
+    {
+        var spot = _transform.ToMapCoordinates(coordinates);
+        return _map.TryFindGridAt(spot, out var grid, out var gridComp) && HasFloor((grid, gridComp), spot)
+               && TryComp<PhysicsComponent>(uid, out var body) && TryComp<FixturesComponent>(uid, out var fixtures)
+               && Look(uid, body, fixtures, spot) == Ground.Clear;
     }
 
     /// <summary>Has the physics ask again what this body collides with.</summary>

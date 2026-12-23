@@ -27,10 +27,6 @@ public sealed partial class WGFlutterHopComponent : Component
     [DataField]
     public float Speed = 7f;
 
-    /// <summary>Speed left on landing.</summary>
-    [DataField]
-    public float LandingSpeed = 3f;
-
     [DataField]
     public float Stamina = 20f;
 
@@ -57,9 +53,9 @@ public sealed partial class WGHoppingComponent : Component
     [DataField, AutoNetworkedField]
     public EntityCoordinates Start;
 
-    /// <summary>The grid it hops on, which it doesn't leave.</summary>
+    /// <summary>Where it means to land, on the grid it took off from.</summary>
     [DataField, AutoNetworkedField]
-    public EntityUid Grid;
+    public EntityCoordinates End;
 
     /// <summary>How far it should get, in tiles.</summary>
     [DataField, AutoNetworkedField]
@@ -68,6 +64,10 @@ public sealed partial class WGHoppingComponent : Component
     /// <summary>It is about to fly into something.</summary>
     [DataField, AutoNetworkedField]
     public bool Clips;
+
+    /// <summary>What the hop cost, given back if there turns out to be nowhere to land. Server only.</summary>
+    [ViewVariables]
+    public float Paid;
 }
 
 /// <summary>Raised on a body that hops.</summary>

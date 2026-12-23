@@ -11,4 +11,5 @@ wg-resomi-hop-hands = Your hands are too full. Put down what takes two of them.
 wg-resomi-hop-suit = There is no spreading your wings in this suit.
 wg-resomi-hop-winded = You are too winded to hop.
 wg-resomi-hop-nowhere = There is nowhere to land.
+wg-resomi-hop-back = There was nowhere left to land. You flutter back and are none the worse for it.
 wg-resomi-hop-clip = You flap straight into something and tumble!

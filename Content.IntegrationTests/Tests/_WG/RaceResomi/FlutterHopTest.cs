@@ -1,4 +1,5 @@
 #nullable enable
+using System.Numerics;
 using Content.IntegrationTests.Pair;
 using Content.Server.Gravity;
 using Content.Shared._WG.RaceResomi.FlutterHop;
@@ -8,9 +9,12 @@ using Content.Shared.Gravity;
 using Content.Shared.Hands.EntitySystems;
 using Content.Shared.Inventory;
 using Content.Shared.Stunnable;
+using Robust.Shared.Containers;
 using Robust.Shared.GameObjects;
 using Robust.Shared.Map;
 using Robust.Shared.Maths;
+using Robust.Shared.Physics;
+using Robust.Shared.Physics.Systems;
 using Robust.Shared.Prototypes;
 
 namespace Content.IntegrationTests.Tests._WG.RaceResomi;
@@ -67,7 +71,7 @@ public sealed class FlutterHopTest
                 Assert.That(entMan.HasComponent<WGHoppingComponent>(bird), Is.False, "never came down");
                 Assert.That(entMan.HasComponent<KnockedDownComponent>(bird), Is.EqualTo(tumbles));
                 if (over)
-                    Assert.That(x, Is.GreaterThan(3f));
+                    Assert.That(x, Is.EqualTo(3.5f).Within(0.05f), "did not land where it meant to");
                 else
                     Assert.That(x, Is.LessThan(2.5f), "went through it");
             });
@@ -76,11 +80,16 @@ public sealed class FlutterHopTest
         await pair.CleanReturnAsync();
     }
 
-    /// <summary>One missing tile can be crossed. With more of them, or another ship behind it, there is nowhere to land.</summary>
-    [TestCase(1, false, true)]
-    [TestCase(3, false, false)]
-    [TestCase(1, true, false)]
-    public async Task StaysOnItsDeck(int gap, bool otherShip, bool expected)
+    /// <summary>
+    /// One missing tile can be crossed, on a ship under way too. With more of them, a table or another ship behind it, there
+    /// is nowhere to land.
+    /// </summary>
+    [TestCase(1, false, false, 0f, true)]
+    [TestCase(1, false, false, 6f, true)]
+    [TestCase(1, false, true, 0f, false)]
+    [TestCase(3, false, false, 0f, false)]
+    [TestCase(1, true, false, 0f, false)]
+    public async Task StaysOnItsDeck(int gap, bool otherShip, bool table, float speed, bool expected)
     {
         await using var pair = await PoolManager.GetServerClient();
         var server = pair.Server;
@@ -107,6 +116,16 @@ public sealed class FlutterHopTest
                 entMan.System<SharedMapSystem>().SetTile(ship.Owner, ship.Comp, new Vector2i(2 + gap, 2), new Tile(plating));
             }
 
+            if (table)
+                ResomiTestKit.Place(entMan, map, "Table", 2 + gap, 2);
+
+            if (speed > 0f)
+            {
+                var physics = server.System<SharedPhysicsSystem>();
+                physics.SetBodyType(map.Grid.Owner, BodyType.Dynamic);
+                physics.SetLinearVelocity(map.Grid.Owner, new Vector2(speed, 0f));
+            }
+
             bird = Bird(entMan, map);
         });
         await pair.RunTicksSync(5);
@@ -119,6 +138,62 @@ public sealed class FlutterHopTest
                 Assert.That(entMan.GetComponent<StaminaComponent>(bird).StaminaDamage, Is.Zero, "paid for a hop it didn't make");
         });
         await pair.RunTicksSync(30);
+
+        await server.WaitAssertion(() =>
+        {
+            var xform = entMan.GetComponent<TransformComponent>(bird);
+            Assert.Multiple(() =>
+            {
+                Assert.That(xform.GridUid, Is.EqualTo(map.Grid.Owner), "left its deck");
+                Assert.That(xform.LocalPosition.X, Is.EqualTo(expected ? 3.5f : 1.5f).Within(0.05f));
+                Assert.That(entMan.HasComponent<KnockedDownComponent>(bird), Is.False);
+            });
+        });
+
+        await pair.CleanReturnAsync();
+    }
+
+    /// <summary>A wall goes up behind the table in mid-hop, or a locker shuts around the Resomi.</summary>
+    [TestCase(false)]
+    [TestCase(true)]
+    public async Task WhatHappensOnTheWay(bool shutIn)
+    {
+        await using var pair = await PoolManager.GetServerClient();
+        var server = pair.Server;
+        var entMan = server.EntMan;
+        var map = await ResomiTestKit.Deck(pair);
+        await Gravity(pair, map);
+        EntityUid bird = default, table = default;
+        await server.WaitPost(() =>
+        {
+            table = ResomiTestKit.Place(entMan, map, "Table", 2, 2);
+            bird = Bird(entMan, map);
+        });
+        await pair.RunTicksSync(5);
+        await server.WaitAssertion(() => Assert.That(server.System<WGFlutterHopSystem>().TryHop(Wings(entMan, bird)), Is.True));
+        await pair.RunTicksSync(3);
+
+        var containers = server.System<SharedContainerSystem>();
+        await server.WaitAssertion(() =>
+        {
+            Assert.That(entMan.HasComponent<WGHoppingComponent>(bird), Is.True, "Precondition: it has landed already.");
+            if (shutIn)
+                Assert.That(containers.Insert(bird, containers.EnsureContainer<Container>(table, "resomi-test")), Is.True);
+            else
+                ResomiTestKit.Place(entMan, map, "WallSolid", 3, 2);
+        });
+        await pair.RunTicksSync(30);
+
+        await server.WaitAssertion(() =>
+        {
+            Assert.That(entMan.HasComponent<WGHoppingComponent>(bird), Is.False);
+            Assert.That(containers.IsEntityInContainer(bird), Is.EqualTo(shutIn), "pulled out of what it was shut into");
+            if (shutIn)
+                return;
+
+            Assert.That(entMan.GetComponent<TransformComponent>(bird).LocalPosition.X, Is.EqualTo(1.5f).Within(0.05f), "left on top of the table");
+            Assert.That(entMan.GetComponent<StaminaComponent>(bird).StaminaDamage, Is.Zero, "paid for a hop that didn't happen");
+        });
 
         await pair.CleanReturnAsync();
     }
