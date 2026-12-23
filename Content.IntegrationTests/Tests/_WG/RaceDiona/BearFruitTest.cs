@@ -119,7 +119,7 @@ public sealed class BearFruitTest
             Assert.That(entMan.HasComponent<WGGraftComponent>(diona), Is.False);
             Assert.That(entMan.Deleted(changed) || entMan.IsQueuedForDeletion(changed), Is.False, "ate a seed that didn't take");
 
-            foreach (var crop in diona.Comp.Crops)
+            foreach (var crop in diona.Comp!.Crops)
             {
                 Assert.That(server.ProtoMan.Index(crop).ProductPrototypes, Is.Not.Empty, crop.Id);
             }
