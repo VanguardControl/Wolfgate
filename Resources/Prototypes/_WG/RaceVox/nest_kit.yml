@@ -91,7 +91,7 @@
   parent: BaseItem
   id: WGNestAlarmPack
   name: packed nest alarm
-  description: An air alarm set for Vox air. Use it on a wall by the door. The vent and the scrubber start once it hangs.
+  description: An air alarm set for Vox air. Use it on a wall of the nest's room, inside or outside. The vent and the scrubber only run while it hangs there with power.
   components:
   - type: Sprite
     sprite: Structures/Wallmounts/air_monitors.rsi

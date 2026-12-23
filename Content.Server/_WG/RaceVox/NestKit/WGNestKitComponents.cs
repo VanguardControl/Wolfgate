@@ -42,12 +42,24 @@ public sealed partial class WGNestPiece
     public bool Anchor;
 }
 
-/// <summary>The vent or the scrubber of a nest. It stands still until the nest's alarm hangs, and whenever that is gone.</summary>
+/// <summary>
+/// The vent or the scrubber of a nest. It stands still unless a powered nest alarm it is linked to hangs on a wall of the
+/// sealed room it is in.
+/// </summary>
 [RegisterComponent, Access(typeof(WGNestKitSystem))]
 public sealed partial class WGNestMachineComponent : Component
 {
+    /// <summary>Whether an alarm watches over it.</summary>
     [DataField]
-    public bool Running;
+    public bool Watched;
+
+    /// <summary>Whether it is switched on for the time an alarm watches over it.</summary>
+    [DataField]
+    public bool Wanted = true;
+
+    /// <summary>The most tiles its room may have.</summary>
+    [DataField]
+    public int MaxRoom = 60;
 }
 
 /// <summary>A nest's air alarm in its wrapping. Used on a wall, it hangs there and starts the machines.</summary>
@@ -59,10 +71,6 @@ public sealed partial class WGNestAlarmPackComponent : Component
 
     [DataField]
     public TimeSpan HangTime = TimeSpan.FromSeconds(3);
-
-    /// <summary>How far from the machines it may hang, in tiles.</summary>
-    [DataField]
-    public float Range = 12f;
 }
 
 /// <summary>An air alarm that tells people who breathe oxygen about the air in a nest.</summary>

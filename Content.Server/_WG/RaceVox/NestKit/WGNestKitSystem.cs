@@ -4,6 +4,7 @@ using Content.Server.Atmos.Piping.Unary.Components;
 using Content.Server.Atmos.Piping.Unary.EntitySystems;
 using Content.Server.DeviceNetwork.Systems;
 using Content.Server.NodeContainer.Nodes;
+using Content.Server.Power.EntitySystems;
 using Content.Shared._WG.RaceVox;
 using Content.Shared.Atmos;
 using Content.Shared.Construction;
@@ -14,18 +15,20 @@ using Content.Shared.Examine;
 using Content.Shared.Interaction;
 using Content.Shared.NodeContainer;
 using Content.Shared.Popups;
+using Content.Shared.Power;
 using Content.Shared.Tag;
 using Content.Shared.Tools.Systems;
 using Content.Shared.Wall;
 using Robust.Shared.Containers;
 using Robust.Shared.Map.Components;
 using Robust.Shared.Prototypes;
+using Robust.Shared.Timing;
 
 namespace Content.Server._WG.RaceVox.NestKit;
 
 /// <summary>
 /// A flatpack that turns a small sealed room into one a Vox can breathe in. Its machines only run while the alarm that
-/// comes with them hangs on a wall and tells everyone else what the air is.
+/// comes with them hangs on a wall of that room, with power, and tells everyone else what the air is.
 /// </summary>
 public sealed partial class WGNestKitSystem : EntitySystem
 {
@@ -33,6 +36,8 @@ public sealed partial class WGNestKitSystem : EntitySystem
     [Dependency] private DeviceListSystem _devices = default!;
     [Dependency] private GasVentPumpSystem _vents = default!;
     [Dependency] private GasVentScrubberSystem _scrubbers = default!;
+    [Dependency] private IGameTiming _timing = default!;
+    [Dependency] private PowerReceiverSystem _power = default!;
     [Dependency] private SharedContainerSystem _container = default!;
     [Dependency] private SharedDoAfterSystem _doAfter = default!;
     [Dependency] private SharedMapSystem _map = default!;
@@ -44,6 +49,11 @@ public sealed partial class WGNestKitSystem : EntitySystem
     private static readonly ProtoId<TagPrototype> WallTag = "Wall";
     private static readonly AtmosDirection[] Ways = { AtmosDirection.North, AtmosDirection.South, AtmosDirection.East, AtmosDirection.West };
 
+    /// <summary>How often the machines are held against their alarm and their room, as walls and doors change.</summary>
+    private static readonly TimeSpan CheckInterval = TimeSpan.FromSeconds(3);
+
+    private TimeSpan _nextCheck;
+
     /// <inheritdoc/>
     public override void Initialize()
     {
@@ -51,9 +61,11 @@ public sealed partial class WGNestKitSystem : EntitySystem
         SubscribeLocalEvent<WGNestKitPackComponent, InteractUsingEvent>(OnUnpack, before: new[] { typeof(SharedFlatpackSystem) });
         SubscribeLocalEvent<WGNestKitComponent, MapInitEvent>(OnKitMapInit);
         SubscribeLocalEvent<WGNestMachineComponent, ComponentStartup>(OnMachineStartup);
+        SubscribeLocalEvent<WGNestMachineComponent, AnchorStateChangedEvent>(OnMachineAnchored);
         SubscribeLocalEvent<WGNestAlarmPackComponent, AfterInteractEvent>(OnAlarmUsed);
         SubscribeLocalEvent<WGNestAlarmPackComponent, WGHangNestAlarmDoAfterEvent>(OnAlarmHung);
         SubscribeLocalEvent<WGNestAlarmComponent, EntityTerminatingEvent>(OnAlarmGone);
+        SubscribeLocalEvent<WGNestAlarmComponent, PowerChangedEvent>(OnAlarmPower);
         SubscribeLocalEvent<WGNestAlarmComponent, ExaminedEvent>(OnAlarmExamined);
     }
 
@@ -98,6 +110,9 @@ public sealed partial class WGNestKitSystem : EntitySystem
     /// <summary>The tiles air can reach from here, or null if it gets out to space or to more tiles than allowed.</summary>
     private HashSet<Vector2i>? FindRoom(Entity<MapGridComponent> grid, Vector2i start, int most)
     {
+        if (!HasFloor(grid, start))
+            return null;
+
         var room = new HashSet<Vector2i> { start };
         var open = new Queue<Vector2i>();
         open.Enqueue(start);
@@ -110,7 +125,7 @@ public sealed partial class WGNestKitSystem : EntitySystem
                     || _atmosphere.IsTileAirBlocked(grid, next, way.GetOpposite(), grid.Comp))
                     continue;
 
-                if (!_map.TryGetTileRef(grid.Owner, grid.Comp, next, out var floor) || floor.Tile.IsEmpty || room.Count >= most)
+                if (!HasFloor(grid, next) || room.Count >= most)
                     return null;
 
                 room.Add(next);
@@ -119,6 +134,11 @@ public sealed partial class WGNestKitSystem : EntitySystem
         }
 
         return room;
+    }
+
+    private bool HasFloor(Entity<MapGridComponent> grid, Vector2i tile)
+    {
+        return _map.TryGetTileRef(grid.Owner, grid.Comp, tile, out var floor) && !floor.Tile.IsEmpty;
     }
 
     private bool HasPipe(Entity<MapGridComponent> grid, Vector2i tile)
@@ -158,17 +178,105 @@ public sealed partial class WGNestKitSystem : EntitySystem
     private void OnMachineStartup(Entity<WGNestMachineComponent> ent, ref ComponentStartup args)
     {
         if (TryComp<GasVentPumpComponent>(ent, out var vent))
-            vent.Enabled = ent.Comp.Running;
+            vent.Enabled = ent.Comp is { Watched: true, Wanted: true };
     }
 
-    private void SetRunning(Entity<WGNestMachineComponent> ent, bool running)
+    // Taken off its tile, it loses its alarm for good: put down elsewhere, it would change air nobody watches.
+    private void OnMachineAnchored(Entity<WGNestMachineComponent> ent, ref AnchorStateChangedEvent args)
     {
-        ent.Comp.Running = running;
-        if (TryComp<GasVentPumpComponent>(ent, out var vent))
-            _vents.WgSetEnabled((ent, vent), running);
+        if (args.Anchored || TerminatingOrDeleted(ent))
+            return;
 
-        if (TryComp<GasVentScrubberComponent>(ent, out var scrubber))
-            _scrubbers.WgSetEnabled((ent, scrubber), running);
+        if (TryComp<DeviceNetworkComponent>(ent, out var device))
+        {
+            foreach (var alarm in device.DeviceLists.ToArray())
+            {
+                if (HasComp<WGNestAlarmComponent>(alarm) && !TerminatingOrDeleted(alarm))
+                    _devices.UpdateDeviceList(alarm, _devices.GetAllDevices(alarm).Where(other => other != ent.Owner).ToList());
+            }
+        }
+
+        Check(ent);
+    }
+
+    /// <inheritdoc/>
+    public override void Update(float frameTime)
+    {
+        base.Update(frameTime);
+        if (_timing.CurTime < _nextCheck)
+            return;
+
+        _nextCheck = _timing.CurTime + CheckInterval;
+        var query = EntityQueryEnumerator<WGNestMachineComponent>();
+        while (query.MoveNext(out var uid, out var machine))
+        {
+            Check((uid, machine));
+        }
+    }
+
+    /// <summary>
+    /// Stops a machine no alarm watches over, whoever switched it on, and lets it go on as it was once one does.
+    /// </summary>
+    private void Check(Entity<WGNestMachineComponent> ent)
+    {
+        var watched = IsWatched(ent);
+        if (watched == ent.Comp.Watched)
+        {
+            if (!watched && IsEnabled(ent))
+                SetEnabled(ent, false);
+            return;
+        }
+
+        if (!watched)
+            ent.Comp.Wanted = IsEnabled(ent);
+
+        ent.Comp.Watched = watched;
+        SetEnabled(ent, watched && ent.Comp.Wanted);
+    }
+
+    /// <summary>Whether a nest alarm the machine is linked to has power and hangs on a wall of the sealed room the machine is in.</summary>
+    private bool IsWatched(Entity<WGNestMachineComponent> ent)
+    {
+        var xform = Transform(ent);
+        if (!xform.Anchored || xform.GridUid is not { } gridUid || !TryComp<MapGridComponent>(gridUid, out var grid)
+            || !TryComp<DeviceNetworkComponent>(ent, out var device))
+            return false;
+
+        HashSet<Vector2i>? room = null;
+        foreach (var alarm in device.DeviceLists)
+        {
+            if (TerminatingOrDeleted(alarm) || !HasComp<WGNestAlarmComponent>(alarm) || !_power.IsPowered(alarm))
+                continue;
+
+            var alarmXform = Transform(alarm);
+            if (!alarmXform.Anchored || alarmXform.GridUid != gridUid)
+                continue;
+
+            room ??= FindRoom((gridUid, grid), _map.TileIndicesFor(gridUid, grid, xform.Coordinates), ent.Comp.MaxRoom);
+            if (room == null)
+                return false;
+
+            var wall = _map.TileIndicesFor(gridUid, grid, alarmXform.Coordinates);
+            if (Ways.Any(way => room.Contains(wall.Offset(way))))
+                return true;
+        }
+
+        return false;
+    }
+
+    private bool IsEnabled(EntityUid uid)
+    {
+        return TryComp<GasVentPumpComponent>(uid, out var vent) && vent.Enabled
+               || TryComp<GasVentScrubberComponent>(uid, out var scrubber) && scrubber.Enabled;
+    }
+
+    private void SetEnabled(EntityUid uid, bool enabled)
+    {
+        if (TryComp<GasVentPumpComponent>(uid, out var vent))
+            _vents.WgSetEnabled((uid, vent), enabled);
+
+        if (TryComp<GasVentScrubberComponent>(uid, out var scrubber))
+            _scrubbers.WgSetEnabled((uid, scrubber), enabled);
     }
 
     #endregion
@@ -211,7 +319,7 @@ public sealed partial class WGNestKitSystem : EntitySystem
             refusal = "wg-nest-alarm-crooked";
         else if (IsFaceTaken((gridUid, grid), tile, facing = way.AsDirection()))
             refusal = "wg-nest-alarm-taken";
-        else if ((machines = FindMachines(ent.Comp, wall, gridUid)).Count == 0)
+        else if ((machines = FindMachines((gridUid, grid), tile, way)).Count == 0)
             refusal = "wg-nest-alarm-no-machines";
 
         if (refusal == null)
@@ -233,24 +341,36 @@ public sealed partial class WGNestKitSystem : EntitySystem
         return false;
     }
 
-    /// <summary>The nest machines near a wall: those no alarm looks after yet, or all of them if there are none.</summary>
-    private List<Entity<WGNestMachineComponent>> FindMachines(WGNestAlarmPackComponent pack, EntityUid wall, EntityUid grid)
+    /// <summary>
+    /// The nest machines of one sealed room the wall borders: the room of the one who hangs the alarm if it has any, else
+    /// the one behind the wall or beside it.
+    /// </summary>
+    private List<Entity<WGNestMachineComponent>> FindMachines(Entity<MapGridComponent> grid, Vector2i wall, Vector2i way)
     {
-        var all = new List<Entity<WGNestMachineComponent>>();
-        var free = new List<Entity<WGNestMachineComponent>>();
-        var coords = Transform(wall).Coordinates;
-        var query = EntityQueryEnumerator<WGNestMachineComponent, DeviceNetworkComponent, TransformComponent>();
-        while (query.MoveNext(out var uid, out var machine, out var device, out var xform))
+        var found = new List<Entity<WGNestMachineComponent>>();
+        var aside = new Vector2i(way.Y, way.X);
+        foreach (var side in new[] { way, -way, aside, -aside })
         {
-            if (xform.GridUid != grid || !_transform.InRange(xform.Coordinates, coords, pack.Range))
-                continue;
+            var query = EntityQueryEnumerator<WGNestMachineComponent, TransformComponent>();
+            HashSet<Vector2i>? room = null;
+            while (query.MoveNext(out var uid, out var machine, out var xform))
+            {
+                if (!xform.Anchored || xform.GridUid != grid.Owner)
+                    continue;
 
-            all.Add((uid, machine));
-            if (device.DeviceLists.Count == 0)
-                free.Add((uid, machine));
+                room ??= FindRoom(grid, wall + side, machine.MaxRoom);
+                if (room == null)
+                    break;
+
+                if (room.Contains(_map.TileIndicesFor(grid.Owner, grid.Comp, xform.Coordinates)))
+                    found.Add((uid, machine));
+            }
+
+            if (found.Count > 0)
+                break;
         }
 
-        return free.Count > 0 ? free : all;
+        return found;
     }
 
     private void OnAlarmHung(Entity<WGNestAlarmPackComponent> ent, ref WGHangNestAlarmDoAfterEvent args)
@@ -264,7 +384,8 @@ public sealed partial class WGNestKitSystem : EntitySystem
         _devices.UpdateDeviceList(alarm, machines.Select(machine => machine.Owner));
         foreach (var machine in machines)
         {
-            SetRunning(machine, true);
+            machine.Comp.Wanted = true;
+            Check(machine);
         }
 
         QueueDel(ent);
@@ -273,13 +394,23 @@ public sealed partial class WGNestKitSystem : EntitySystem
     // Before its device list is emptied.
     private void OnAlarmGone(Entity<WGNestAlarmComponent> ent, ref EntityTerminatingEvent args)
     {
-        if (!TryComp<DeviceListComponent>(ent, out var list))
+        CheckLinked(ent);
+    }
+
+    private void OnAlarmPower(Entity<WGNestAlarmComponent> ent, ref PowerChangedEvent args)
+    {
+        CheckLinked(ent);
+    }
+
+    private void CheckLinked(EntityUid alarm)
+    {
+        if (!TryComp<DeviceListComponent>(alarm, out var list))
             return;
 
-        foreach (var device in _devices.GetAllDevices(ent, list))
+        foreach (var device in _devices.GetAllDevices(alarm, list))
         {
             if (!TerminatingOrDeleted(device) && TryComp<WGNestMachineComponent>(device, out var machine))
-                SetRunning((device, machine), false);
+                Check((device, machine));
         }
     }
 

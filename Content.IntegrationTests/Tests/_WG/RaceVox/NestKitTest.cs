@@ -4,12 +4,17 @@ using System.Linq;
 using Content.IntegrationTests.Pair;
 using Content.Server._WG.Construction;
 using Content.Server._WG.RaceVox.NestKit;
+using Content.Server.Atmos.Components;
+using Content.Server.Atmos.EntitySystems;
 using Content.Server.Atmos.Piping.Unary.Components;
 using Content.Server.Cargo.Systems;
+using Content.Server.DeviceNetwork.Systems;
 using Content.Shared._Mono.VendingMachine;
+using Content.Shared.Atmos;
 using Content.Shared.DeviceNetwork.Components;
 using Content.Shared.Hands.EntitySystems;
 using Content.Shared.Interaction;
+using Content.Shared.Power.EntitySystems;
 using Robust.Shared.GameObjects;
 using Robust.Shared.Map;
 using Robust.Shared.Maths;
@@ -19,7 +24,7 @@ using Robust.Shared.Prototypes;
 
 namespace Content.IntegrationTests.Tests._WG.RaceVox;
 
-/// <summary>A nest unpacks only in a small sealed room, runs only while its alarm hangs, and never earns money.</summary>
+/// <summary>A nest unpacks only in a small sealed room, runs only while its alarm hangs on that room's wall with power, and never earns money.</summary>
 [TestFixture]
 [TestOf(typeof(WGNestKitSystem))]
 public sealed class NestKitTest
@@ -27,7 +32,7 @@ public sealed class NestKitTest
     private const string Kit = "WGNestKitFlatpack";
 
     [Test]
-    public async Task ItRunsOnlyWhileItsAlarmHangs()
+    public async Task ItRunsOnlyWhileItsAlarmHangsWithPower()
     {
         await using var pair = await PoolManager.GetServerClient();
         var server = pair.Server;
@@ -45,14 +50,10 @@ public sealed class NestKitTest
         await server.WaitAssertion(() =>
         {
             Assert.That(entMan.Deleted(pack), Is.True, "the kit didn't unpack in a sealed room");
-            var canister = Find(entMan, "NitrogenCanister").Single();
-            Assert.That(entMan.GetComponent<TransformComponent>(canister).Anchored, Is.True);
-            Assert.That(Running(entMan), Is.False, "it changes the air with no alarm to say so");
-
-            var user = VoxTestKit.Place(entMan, map, "MobHuman", 5, 1);
-            var packed = Find(entMan, "WGNestAlarmPack").Single();
-            Assert.That(entMan.System<SharedHandsSystem>().TryPickupAnyHand(user, packed), Is.True);
-            Assert.That(entMan.System<WGNestKitSystem>().TryHang((packed, entMan.GetComponent<WGNestAlarmPackComponent>(packed)), user, wall), Is.True);
+            Assert.That(entMan.GetComponent<TransformComponent>(Find(entMan, "NitrogenCanister").Single()).Anchored, Is.True);
+            Assert.That(Vent(entMan), Is.False, "the vent changes the air with no alarm to say so");
+            Assert.That(Scrubber(entMan), Is.False, "the scrubber changes the air with no alarm to say so");
+            Assert.That(TryHang(entMan, map, 5, 1, wall), Is.True);
         });
         await pair.RunSeconds(4);
 
@@ -60,9 +61,198 @@ public sealed class NestKitTest
         {
             alarm = Find(entMan, "WGNestAirAlarm").Single();
             Assert.That(entMan.GetComponent<DeviceListComponent>(alarm).Devices, Has.Count.EqualTo(2), "it isn't linked to the vent and the scrubber");
-            Assert.That(Running(entMan), Is.True);
+            Assert.That(Scrubber(entMan), Is.False, "it runs with a dead alarm");
+            SetPower(entMan, alarm, true);
+        });
+        await pair.RunSeconds(1);
+
+        await server.WaitAssertion(() =>
+        {
+            Assert.That(Vent(entMan), Is.True);
+            Assert.That(Scrubber(entMan), Is.True);
+            SetPower(entMan, alarm, false);
+        });
+        await pair.RunSeconds(1);
+
+        await server.WaitAssertion(() =>
+        {
+            Assert.That(Vent(entMan), Is.False, "the vent runs on with a dead alarm");
+            Assert.That(Scrubber(entMan), Is.False, "the scrubber runs on with a dead alarm");
+            SetPower(entMan, alarm, true);
+        });
+        await pair.RunSeconds(1);
+
+        await server.WaitAssertion(() =>
+        {
+            Assert.That(Scrubber(entMan), Is.True, "it didn't start again");
             entMan.DeleteEntity(alarm);
-            Assert.That(Running(entMan), Is.False, "the nest runs on without its alarm");
+            Assert.That(Vent(entMan), Is.False, "the vent runs on without its alarm");
+            Assert.That(Scrubber(entMan), Is.False, "the scrubber runs on without its alarm");
+        });
+        await pair.CleanReturnAsync();
+    }
+
+    /// <summary>A hole in the room stops the machines too, as the alarm can't answer for what lies beyond.</summary>
+    [Test]
+    public async Task AScrubberThatIsMovedOrInAnOpenRoomStandsStill()
+    {
+        await using var pair = await PoolManager.GetServerClient();
+        var server = pair.Server;
+        var entMan = server.EntMan;
+        var map = await VoxTestKit.AirDeck(pair);
+        EntityUid wall = default, scrubber = default;
+
+        await server.WaitAssertion(() =>
+        {
+            wall = Room(entMan, map);
+            var vent = VoxTestKit.Place(entMan, map, "WGNestVent", 1, 1);
+            scrubber = VoxTestKit.Place(entMan, map, "WGNestScrubber", 3, 1);
+            HangNow(entMan, map, 6, 1, vent, scrubber);
+        });
+        await pair.RunSeconds(4);
+
+        await server.WaitAssertion(() =>
+        {
+            Assert.That(Scrubber(entMan), Is.True);
+            var transform = entMan.System<SharedTransformSystem>();
+            transform.Unanchor(scrubber);
+            Assert.That(Scrubber(entMan), Is.False, "it runs while it is loose");
+            transform.SetCoordinates(scrubber, new EntityCoordinates(map.Grid.Owner, 5.5f, 3.5f));
+            Assert.That(transform.AnchorEntity(scrubber), Is.True);
+        });
+        await pair.RunSeconds(4);
+
+        await server.WaitAssertion(() =>
+        {
+            Assert.That(Scrubber(entMan), Is.False, "it started by itself where it was put down");
+            Assert.That(Vent(entMan), Is.True, "the other machine stopped with it");
+            entMan.DeleteEntity(wall);
+        });
+        await pair.RunSeconds(4);
+
+        await server.WaitAssertion(() => Assert.That(Vent(entMan), Is.False, "it runs in a room with a hole in it"));
+        await pair.CleanReturnAsync();
+    }
+
+    /// <summary>Three rooms in a row, with the nest in the first. Its alarm belongs on a wall of that room, on either side.</summary>
+    [Test]
+    public async Task AnAlarmTwoRoomsAwayDoesNothing()
+    {
+        await using var pair = await PoolManager.GetServerClient();
+        var server = pair.Server;
+        var entMan = server.EntMan;
+        var map = await VoxTestKit.AirDeck(pair);
+        EntityUid scrubber = default;
+
+        await server.WaitAssertion(() =>
+        {
+            var plating = map.Grid.Comp;
+            var maps = entMan.System<SharedMapSystem>();
+            Assert.That(maps.TryGetTileRef(map.Grid.Owner, plating, new Vector2i(1, 1), out var floor), Is.True);
+            for (var x = 8; x <= 12; x++)
+            {
+                for (var y = 0; y <= 4; y++)
+                {
+                    maps.SetTile(map.Grid.Owner, plating, new Vector2i(x, y), floor.Tile);
+                }
+            }
+
+            var near = Room(entMan, map);
+            EntityUid far = default;
+            for (var x = 7; x <= 12; x++)
+            {
+                for (var y = 0; y <= 4; y++)
+                {
+                    if (y is > 0 and < 4 && x is not (9 or 12))
+                        continue;
+
+                    var wall = VoxTestKit.Place(entMan, map, "WallSolid", x, y);
+                    if (x == 12 && y == 1)
+                        far = wall;
+                }
+            }
+
+            var vent = VoxTestKit.Place(entMan, map, "WGNestVent", 1, 1);
+            scrubber = VoxTestKit.Place(entMan, map, "WGNestScrubber", 3, 1);
+            Assert.That(TryHang(entMan, map, 11, 1, far), Is.False, "it hangs on a wall of another room");
+            HangNow(entMan, map, 12, 1, vent, scrubber);
+            Assert.That(TryHang(entMan, map, 7, 1, near), Is.True, "it doesn't hang on the outside of the nest's wall");
+        });
+        await pair.RunSeconds(3.5f);
+
+        // Both alarms are linked now, but only the far one has power.
+        await server.WaitAssertion(() => Assert.That(Scrubber(entMan), Is.False, "an alarm two rooms away started the nest"));
+        await pair.CleanReturnAsync();
+    }
+
+    /// <summary>The kit's own pipes and canisters, with power: oxygen out, nitrogen in.</summary>
+    [Test]
+    public async Task ItTradesOxygenForNitrogen()
+    {
+        await using var pair = await PoolManager.GetServerClient();
+        var server = pair.Server;
+        var entMan = server.EntMan;
+        var atmos = entMan.System<AtmosphereSystem>();
+        var map = await VoxTestKit.Deck(pair, 0f, 0f);
+
+        await server.WaitPost(() =>
+        {
+            Room(entMan, map);
+            entMan.EnsureComponent<GridAtmosphereComponent>(map.Grid);
+        });
+        await pair.RunTicksSync(30);
+
+        float InRoom(Gas gas)
+        {
+            var total = 0f;
+            for (var x = 1; x <= 5; x++)
+            {
+                for (var y = 1; y <= 3; y++)
+                {
+                    total += atmos.GetTileMixture(map.Grid.Owner, null, new Vector2i(x, y))?.GetMoles(gas) ?? 0f;
+                }
+            }
+
+            return total;
+        }
+
+        await server.WaitPost(() =>
+        {
+            for (var x = 1; x <= 5; x++)
+            {
+                for (var y = 1; y <= 3; y++)
+                {
+                    var air = atmos.GetTileMixture(map.Grid.Owner, null, new Vector2i(x, y), true)!;
+                    air.Temperature = Atmospherics.T20C;
+                    air.AdjustMoles(Gas.Oxygen, Atmospherics.OxygenMolesStandard);
+                    air.AdjustMoles(Gas.Nitrogen, Atmospherics.NitrogenMolesStandard);
+                }
+            }
+
+            Unpack(entMan, map);
+        });
+        await pair.RunTicksSync(5);
+
+        var oxygen = 0f;
+        var nitrogen = 0f;
+        await server.WaitAssertion(() =>
+        {
+            var vent = Find(entMan, "WGNestVent").Single();
+            var scrubber = Find(entMan, "WGNestScrubber").Single();
+            SetPower(entMan, vent, true);
+            SetPower(entMan, scrubber, true);
+            HangNow(entMan, map, 6, 1, vent, scrubber);
+            oxygen = InRoom(Gas.Oxygen);
+            nitrogen = InRoom(Gas.Nitrogen);
+            Assert.That(oxygen, Is.GreaterThan(200f), "the room has no air to begin with");
+        });
+        await pair.RunSeconds(30);
+
+        await server.WaitAssertion(() =>
+        {
+            Assert.That(Scrubber(entMan), Is.True);
+            Assert.That(InRoom(Gas.Oxygen), Is.LessThan(oxygen * 0.8f), "the scrubber took no oxygen out");
+            Assert.That(InRoom(Gas.Nitrogen), Is.GreaterThan(nitrogen), "the vent brought no nitrogen in");
         });
         await pair.CleanReturnAsync();
     }
@@ -83,7 +273,7 @@ public sealed class NestKitTest
             Entity<WGNestAlarmComponent> ent = (alarm, entMan.GetComponent<WGNestAlarmComponent>(alarm));
             Assert.That(nests.ReadAir(ent), Is.EqualTo("wg-nest-alarm-nothing"));
 
-            entMan.System<Content.Server.DeviceNetwork.Systems.DeviceListSystem>().UpdateDeviceList(alarm, new[] { vent });
+            entMan.System<DeviceListSystem>().UpdateDeviceList(alarm, new[] { vent });
             Assert.That(nests.ReadAir(ent), Is.EqualTo("wg-nest-alarm-oxygen"));
             VoxTestKit.SetAir(entMan, map, 5f, 95f);
             Assert.That(nests.ReadAir(ent), Is.EqualTo("wg-nest-alarm-nobody"));
@@ -183,12 +373,37 @@ public sealed class NestKitTest
         return pack;
     }
 
-    private static bool Running(IEntityManager entMan)
+    /// <summary>Gives someone a packed alarm and lets them use it on a wall.</summary>
+    private static bool TryHang(IEntityManager entMan, TestMapData map, int x, int y, EntityUid wall)
     {
-        var vent = entMan.GetComponent<GasVentPumpComponent>(Find(entMan, "WGNestVent").Single()).Enabled;
-        var scrubber = entMan.GetComponent<GasVentScrubberComponent>(Find(entMan, "WGNestScrubber").Single()).Enabled;
-        Assert.That(vent, Is.EqualTo(scrubber), "one of the two runs without the other");
-        return vent;
+        var user = VoxTestKit.Place(entMan, map, "MobHuman", x, y);
+        var packed = VoxTestKit.Place(entMan, map, "WGNestAlarmPack", x, y);
+        Assert.That(entMan.System<SharedHandsSystem>().TryPickupAnyHand(user, packed), Is.True);
+        return entMan.System<WGNestKitSystem>().TryHang((packed, entMan.GetComponent<WGNestAlarmPackComponent>(packed)), user, wall);
+    }
+
+    /// <summary>A powered alarm on a tile, linked by hand.</summary>
+    private static void HangNow(IEntityManager entMan, TestMapData map, int x, int y, params EntityUid[] machines)
+    {
+        var alarm = VoxTestKit.Place(entMan, map, "WGNestAirAlarm", x, y);
+        SetPower(entMan, alarm, true);
+        entMan.System<DeviceListSystem>().UpdateDeviceList(alarm, machines);
+    }
+
+    /// <summary>A machine that needs no power counts as powered; one that needs it has none here.</summary>
+    private static void SetPower(IEntityManager entMan, EntityUid uid, bool on)
+    {
+        entMan.System<SharedPowerReceiverSystem>().SetNeedsPower(uid, !on);
+    }
+
+    private static bool Vent(IEntityManager entMan)
+    {
+        return entMan.GetComponent<GasVentPumpComponent>(Find(entMan, "WGNestVent").Single()).Enabled;
+    }
+
+    private static bool Scrubber(IEntityManager entMan)
+    {
+        return entMan.GetComponent<GasVentScrubberComponent>(Find(entMan, "WGNestScrubber").Single()).Enabled;
     }
 
     private static List<EntityUid> Find(IEntityManager entMan, string prototype)

@@ -3,7 +3,7 @@ wg-nest-kit-pipes = There are pipes in the way.
 
 wg-nest-alarm-crooked = Stand straight in front of the wall.
 wg-nest-alarm-taken = Something hangs there already.
-wg-nest-alarm-no-machines = Unpack the nest first, and hang this within 12 tiles of it.
+wg-nest-alarm-no-machines = Hang this on a wall of the nest's own room, with the doors shut.
 
 wg-nest-alarm-vox-air = [color=#ffa500]There is Vox air in the nest. Anyone who breathes oxygen needs a mask and a tank.[/color]
 wg-nest-alarm-nobody = [color=#ec3a3a]There is too little oxygen in the nest for people and too much for a Vox. Everyone needs a mask.[/color]
