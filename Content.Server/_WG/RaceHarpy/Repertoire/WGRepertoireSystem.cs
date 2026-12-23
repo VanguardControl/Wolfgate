@@ -17,6 +17,7 @@ using Content.Shared.Interaction;
 using Content.Shared.Mobs.Components;
 using Content.Shared.Mobs.Systems;
 using Content.Shared.Popups;
+using Content.Shared.Speech;
 using Content.Shared.Verbs;
 using Robust.Shared.Configuration;
 using Robust.Shared.Network;
@@ -70,6 +71,8 @@ public sealed partial class WGRepertoireSystem : EntitySystem
         SubscribeLocalEvent<WGRepertoireComponent, EmoteEvent>(OnEmote,
             before: [typeof(VocalSystem)],
             after: [typeof(MutingSystem)]);
+        SubscribeLocalEvent<WGRepertoireComponent, WGChosenEmoteEvent>(OnChosenEmote);
+        SubscribeLocalEvent<WGRepertoireComponent, ScreamActionEvent>(OnScream, before: [typeof(VocalSystem)]);
         SubscribeLocalEvent<RoundRestartCleanupEvent>(OnRoundRestart);
         SubscribeLocalEvent<PrototypesReloadedEventArgs>(OnPrototypesReloaded);
         Subs.CVar(_cfg, WGHarpyCVars.BlockedSounds, OnBlockedChanged, true);
@@ -272,12 +275,37 @@ public sealed partial class WGRepertoireSystem : EntitySystem
             return false;
         }
 
-        ent.Comp.NextSound = _timing.CurTime + ent.Comp.Cooldown;
+        ent.Comp.NextSound = ent.Comp.NextEmote = _timing.CurTime + ent.Comp.Cooldown;
         var near = Filter.Empty().AddInRange(_transform.GetMapCoordinates(ent), ent.Comp.SeenRange);
         _popup.PopupEntity(Loc.GetString("wg-harpy-mimic", ("user", Identity.Entity(ent, EntityManager)), ("sound", Loc.GetString(sound.Name))),
             ent, near, true);
         _adminLog.Add(LogType.Action, LogImpact.Low, $"{ToPrettyString(ent):user} made the learned sound {id}");
         return true;
+    }
+
+    /// <summary>A learned sound and the other vocal emotes a player picks share one wait. Two of those never had one.</summary>
+    private bool MayVoice(Entity<WGRepertoireComponent> ent)
+    {
+        if (_timing.CurTime < ent.Comp.NextEmote)
+        {
+            _body.Tell(ent, "wg-harpy-mimic-soon");
+            return false;
+        }
+
+        ent.Comp.NextSound = _timing.CurTime + ent.Comp.Cooldown;
+        return true;
+    }
+
+    private void OnChosenEmote(Entity<WGRepertoireComponent> ent, ref WGChosenEmoteEvent args)
+    {
+        if (!args.Cancelled && args.Emote.Category == EmoteCategory.Vocal)
+            args.Cancelled = !MayVoice(ent);
+    }
+
+    private void OnScream(Entity<WGRepertoireComponent> ent, ref ScreamActionEvent args)
+    {
+        if (!args.Handled)
+            args.Handled = !MayVoice(ent);
     }
 
     private void OnEmote(Entity<WGRepertoireComponent> ent, ref EmoteEvent args)

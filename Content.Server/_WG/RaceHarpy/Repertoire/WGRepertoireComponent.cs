@@ -19,7 +19,10 @@ public sealed partial class WGRepertoireComponent : Component
     [DataField]
     public float Reach = 1.5f;
 
-    /// <summary>The wait between two sounds.</summary>
+    /// <summary>
+    /// The wait after a learned sound, for the next one and for its other vocal emotes, and after one of those for a learned
+    /// sound.
+    /// </summary>
     [DataField]
     public TimeSpan Cooldown = TimeSpan.FromSeconds(5);
 
@@ -27,9 +30,13 @@ public sealed partial class WGRepertoireComponent : Component
     [DataField]
     public float SeenRange = 3f;
 
-    /// <summary>When it can make a sound again.</summary>
+    /// <summary>When it can make a learned sound again.</summary>
     [ViewVariables]
     public TimeSpan NextSound;
+
+    /// <summary>When it can use its other vocal emotes again.</summary>
+    [ViewVariables]
+    public TimeSpan NextEmote;
 
     /// <summary>The sound it is about to make, until its emote has gone through.</summary>
     [ViewVariables]

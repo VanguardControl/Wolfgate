@@ -1,8 +1,10 @@
 #nullable enable
 using System.Linq;
 using Content.Server._WG.RaceHarpy.Repertoire;
+using Content.Server.Chat.Systems;
 using Content.Shared._WG.RaceHarpy;
 using Content.Shared._WG.RaceHarpy.Repertoire;
+using Content.Shared.Chat.Prototypes;
 using Content.Shared.Speech.Muting;
 using Robust.Shared.Configuration;
 using Robust.Shared.GameObjects;
@@ -20,6 +22,8 @@ public sealed class RepertoireTest
 
     private static readonly ProtoId<WGMimicSoundPrototype> Bell = "WGMimicBell";
     private static readonly ProtoId<WGMimicSoundPrototype> Vending = "WGMimicVending";
+    private static readonly ProtoId<EmotePrototype> Honk = "HarpyHonk";
+    private static readonly ProtoId<EmotePrototype> Salute = "Salute";
 
     [TestPrototypes]
     private const string Prototypes = @"
@@ -114,6 +118,8 @@ public sealed class RepertoireTest
             Assert.That(repertoire.TryMake(Harpy(), Bell), Is.True);
             Assert.That(repertoire.TryMake(Harpy(), Bell), Is.False, "there is no wait between sounds");
             Assert.That(repertoire.TryMake(Harpy(), Vending), Is.False, "it made a sound it forgot");
+            Assert.That(MayEmote(Honk), Is.False, "a learned sound costs its voice no wait");
+            Assert.That(MayEmote(Salute), Is.True, "its hands wait for its voice");
         });
         await pair.RunSeconds(1.5f);
 
@@ -124,9 +130,18 @@ public sealed class RepertoireTest
             entMan.RemoveComponent<MutedComponent>(harpy);
             Assert.That(repertoire.TryMake(Harpy(), Bell), Is.True, "a sound that was refused still cost a wait");
         });
+        await pair.RunSeconds(1.5f);
+
+        await server.WaitAssertion(() =>
+        {
+            Assert.That(MayEmote(Honk), Is.True);
+            Assert.That(MayEmote(Honk), Is.True, "its own emotes wait for each other");
+            Assert.That(repertoire.TryMake(Harpy(), Bell), Is.False, "an emote costs a learned sound no wait");
+        });
 
         await pair.CleanReturnAsync();
 
         Entity<WGRepertoireComponent> Harpy() => (harpy, entMan.GetComponent<WGRepertoireComponent>(harpy));
+        bool MayEmote(ProtoId<EmotePrototype> emote) => entMan.System<ChatSystem>().WgMayEmote(harpy, server.ProtoMan.Index(emote));
     }
 }
