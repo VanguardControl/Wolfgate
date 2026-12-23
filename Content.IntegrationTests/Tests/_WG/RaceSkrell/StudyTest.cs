@@ -48,7 +48,8 @@ public sealed class StudyTest
                     Assert.That(loc.TryGetString(note.Text, out var text), Is.True, $"{note.ID} has no text");
                     Assert.That(text?.Any(char.IsDigit), Is.False, $"{note.ID} gives a number");
                     Assert.That(note.Entities.Count + note.Wounds.Count, Is.Positive, $"{note.ID} is about nothing");
-                    Assert.That(note.Entities.Where(id => !prototypes.HasIndex(id)), Is.Empty, note.ID);
+                    // A note may name a parent that is only there to be inherited from.
+                    Assert.That(note.Entities.Where(id => !prototypes.HasMapping<EntityPrototype>(id)), Is.Empty, note.ID);
                     Assert.That(note.Wounds.Where(id => !prototypes.HasIndex(id)), Is.Empty, note.ID);
                     Assert.That(note.Lore is not { } lore || prototypes.HasIndex(lore), Is.True, $"{note.ID} opens a page that isn't there");
                 }
