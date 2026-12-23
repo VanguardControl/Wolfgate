@@ -1,5 +1,6 @@
 using Content.Server.Chat.Systems;
 using Content.Server.Nutrition.Components;
+using Content.Shared._WG.RaceVulpkanin;
 using Content.Shared.Bed.Sleep;
 using Content.Shared.Cuffs.Components;
 using Content.Shared.Inventory;
@@ -7,6 +8,7 @@ using Content.Shared.Mobs.Systems;
 using Content.Shared.Popups;
 using Content.Shared.Standing;
 using Robust.Shared.Audio.Systems;
+using Robust.Shared.Player;
 using Robust.Shared.Timing;
 
 namespace Content.Server._WG.RaceVulpkanin;
@@ -48,6 +50,21 @@ public sealed partial class WGNoseSystem : EntitySystem
     {
         ent.Comp.NumbUntil = _timing.CurTime + ent.Comp.NumbFor;
         _chat.TryEmoteWithChat(ent, ent.Comp.Sneeze.Id, forceEmote: true);
+    }
+
+    /// <summary>Shows wisps of one kind to a nose's own player, in place of the last ones. None clears them.</summary>
+    public void SendWisps(EntityUid uid, WGWispKind kind, EntityUid grid, List<WGWisp> wisps, float seconds)
+    {
+        if (!TryComp<ActorComponent>(uid, out var actor))
+            return;
+
+        RaiseNetworkEvent(new WGNoseWispsEvent
+        {
+            Kind = kind,
+            Grid = grid.IsValid() ? GetNetEntity(grid) : NetEntity.Invalid,
+            Wisps = wisps,
+            Seconds = seconds,
+        }, actor.PlayerSession);
     }
 
     private bool Allow(EntityUid uid, string? refusal, bool popup)

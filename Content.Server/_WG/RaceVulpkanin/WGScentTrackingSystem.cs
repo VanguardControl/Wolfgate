@@ -7,7 +7,6 @@ using Content.Shared.Fluids.Components;
 using Content.Shared.IdentityManagement;
 using Content.Shared.Popups;
 using Content.Shared.Verbs;
-using Robust.Shared.Player;
 using Robust.Shared.Timing;
 using Robust.Shared.Utility;
 
@@ -193,15 +192,6 @@ public sealed partial class WGScentTrackingSystem : EntitySystem
         ent.Comp.Sent = wisps;
         ent.Comp.SentGrid = grid;
         ent.Comp.SentAt = _timing.CurTime;
-        if (!TryComp<ActorComponent>(ent, out var actor))
-            return;
-
-        RaiseNetworkEvent(new WGNoseWispsEvent
-        {
-            Kind = WGWispKind.Trail,
-            Grid = grid.IsValid() ? GetNetEntity(grid) : NetEntity.Invalid,
-            Wisps = wisps,
-            Seconds = ClientSeconds,
-        }, actor.PlayerSession);
+        _nose.SendWisps(ent, WGWispKind.Trail, grid, wisps, ClientSeconds);
     }
 }

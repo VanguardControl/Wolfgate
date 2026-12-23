@@ -134,6 +134,7 @@
   - type: DogVision
   - type: WGNose # WOLFGATE(RaceVulpkanin): sniffs food, drink and bodies
   - type: WGScentTracker # WOLFGATE(RaceVulpkanin): follows the trail of a scent
+  - type: WGPawDigger # WOLFGATE(RaceVulpkanin): digs soft ground and buries a cache
   - type: InteractionPopup # Frontier
     successChance: 1
     interactSuccessString: pat-success-generic
