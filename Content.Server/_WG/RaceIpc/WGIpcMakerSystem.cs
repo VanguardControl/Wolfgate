@@ -260,12 +260,18 @@ public sealed partial class WGIpcMakerSystem : EntitySystem
             SetHabit((body, habit), FindHabit(body));
     }
 
-    private WGIpcHabit FindHabit(EntityUid body)
+    /// <summary>
+    /// The habit a body has, or would have once <paramref name="refitted"/>, with what hangs from it, is back on and
+    /// working.
+    /// </summary>
+    private WGIpcHabit FindHabit(EntityUid body, EntityUid? refitted = null)
     {
         var limbs = new List<(HumanoidVisualLayers Layer, WGIpcMakerPartComponent Kit)>();
-        foreach (var (part, comp) in _body.GetBodyChildren(body))
+        var back = refitted is { } loose ? _body.GetBodyPartChildren(loose).ToList() : new();
+        var backIds = back.Select(child => child.Id).ToHashSet();
+        foreach (var (part, comp) in _body.GetBodyChildren(body).Where(child => !backIds.Contains(child.Id)).Concat(back))
         {
-            if (comp.Enabled && comp.ToHumanoidLayers() is { } layer
+            if ((comp.Enabled || backIds.Contains(part)) && comp.ToHumanoidLayers() is { } layer
                 && TryComp<WGIpcMakerPartComponent>(part, out var kit) && IsPlain(part))
                 limbs.Add((layer, kit));
         }

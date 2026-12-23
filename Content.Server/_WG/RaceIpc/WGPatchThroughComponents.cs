@@ -77,6 +77,14 @@ public sealed partial class WGPatchedThroughComponent : Component
     public EntityUid Host;
 }
 
+/// <summary>Someone whose last line closed a short while ago, and who can't be put through again yet.</summary>
+[RegisterComponent]
+public sealed partial class WGPatchWaitComponent : Component
+{
+    [ViewVariables]
+    public TimeSpan Until;
+}
+
 /// <summary>Why a line closed.</summary>
 public enum WGPatchEnd : byte
 {

@@ -14,9 +14,11 @@ wg-ipc-patch-soon = Your line needs { $seconds } more seconds before it can open
 wg-ipc-patch-no-channel = Your radio doesn't have that channel.
 wg-ipc-patch-no-charge = Your cell doesn't have enough charge for a line.
 wg-ipc-patch-taken = { CAPITALIZE(THE($guest)) } is on another line.
+wg-ipc-patch-guest-soon = { CAPITALIZE(THE($guest)) } was on a line just now, and can take another in { $seconds } seconds.
 wg-ipc-patch-far = { CAPITALIZE(THE($guest)) } is too far away.
 
 wg-ipc-patch-open-guest = You're on the line for { $seconds } seconds. Stand still and speak up.
+wg-ipc-patch-dropped = The line drops those words. Nobody on the channel hears them.
 wg-ipc-patch-on-air = ON AIR: { $channel }
 wg-ipc-patch-examine = [color=#ff5a5a]ON AIR on { $channel }, with someone on the line.[/color]
 wg-ipc-patch-examine-guest = [color=#ff5a5a]ON AIR on { $channel }.[/color]

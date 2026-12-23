@@ -65,7 +65,7 @@ public sealed partial class WGIpcMakerSystem
                 _actions.AddAction(ent, ref ent.Comp.ActionEntity, ent.Comp.LampAction);
                 break;
             case WGIpcHabit.Touch:
-                SetHandToughness(ent, ent.Comp.TouchHandToughness);
+                WeakenHands(ent);
                 break;
             case WGIpcHabit.Thrift:
                 StartThrift(ent);
@@ -99,7 +99,7 @@ public sealed partial class WGIpcMakerSystem
                 SetLamp(ent, false);
                 break;
             case WGIpcHabit.Touch:
-                SetHandToughness(ent, 1f);
+                EndTouch(ent);
                 break;
             case WGIpcHabit.Thrift:
                 EndThrift(ent);
@@ -121,7 +121,7 @@ public sealed partial class WGIpcMakerSystem
                 break;
             case WGIpcHabit.Touch:
                 // Putting a hand back on gives it its usual limits again.
-                SetHandToughness(ent, ent.Comp.TouchHandToughness);
+                WeakenHands(ent);
                 break;
         }
     }
@@ -190,12 +190,25 @@ public sealed partial class WGIpcMakerSystem
 
     #region Touch, Thrift and Brace
 
-    private void SetHandToughness(EntityUid body, float toughness)
+    private void WeakenHands(Entity<WGIpcHabitComponent> ent)
     {
-        foreach (var (hand, _) in _body.GetBodyChildrenOfType(body, BodyPartType.Hand))
+        foreach (var (hand, _) in _body.GetBodyChildrenOfType(ent, BodyPartType.Hand))
         {
-            _sizes.SetLimbToughness(hand, toughness, body);
+            _sizes.SetLimbToughness(hand, ent.Comp.TouchHandToughness, ent);
+            ent.Comp.WeakHands.Add(hand);
         }
+    }
+
+    /// <summary>Gives every hand the habit weakened its usual limits, also one that has come off since.</summary>
+    private void EndTouch(Entity<WGIpcHabitComponent> ent)
+    {
+        foreach (var hand in ent.Comp.WeakHands)
+        {
+            if (!TerminatingOrDeleted(hand))
+                _sizes.SetLimbToughness(hand, 1f, CompOrNull<BodyPartComponent>(hand)?.Body);
+        }
+
+        ent.Comp.WeakHands.Clear();
     }
 
     private void StartThrift(Entity<WGIpcHabitComponent> ent)
@@ -252,10 +265,15 @@ public sealed partial class WGIpcMakerSystem
 
     #endregion
 
-    /// <summary>Snap: a limb of this maker's goes back on an IPC firmly, and takes longer.</summary>
+    /// <summary>
+    /// Snap: with the whole pair on, counting the limb in hand, and no other habit in its place, a limb of this maker's
+    /// goes back on firmly and takes longer.
+    /// </summary>
     private void OnRefit(Entity<WGIpcMakerPartComponent> ent, ref WGLimbRefitEvent args)
     {
-        if (!TryComp<WGIpcHabitComponent>(args.Body, out var habit) || _prototypes.Index(ent.Comp.Maker).Habit != WGIpcHabit.Snap)
+        if (!TryComp<WGIpcHabitComponent>(args.Body, out var habit)
+            || _prototypes.Index(ent.Comp.Maker).Habit != WGIpcHabit.Snap
+            || FindHabit(args.Body, ent.Owner) != WGIpcHabit.Snap)
             return;
 
         args.DelayMultiplier *= habit.SnapDelay;

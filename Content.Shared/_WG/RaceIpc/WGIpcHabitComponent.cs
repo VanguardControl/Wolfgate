@@ -57,7 +57,7 @@ public sealed partial class WGIpcHabitComponent : Component
     [DataField]
     public float ThriftDraw = 0.8f;
 
-    /// <summary>Thrift: how much longer drinking from a source takes.</summary>
+    /// <summary>Thrift: how much longer filling the cell takes while it is in the body, whatever fills it.</summary>
     [DataField]
     public float ThriftFillTime = 2f;
 
@@ -71,6 +71,10 @@ public sealed partial class WGIpcHabitComponent : Component
     /// <summary>The lights, while they are on. Server only.</summary>
     [ViewVariables]
     public EntityUid? Lamp;
+
+    /// <summary>The hands Touch has weakened, on the body or off it. Server only.</summary>
+    [ViewVariables]
+    public HashSet<EntityUid> WeakHands = new();
 
     /// <summary>What the chassis used and how fast it filled before Thrift. Server only.</summary>
     [ViewVariables]

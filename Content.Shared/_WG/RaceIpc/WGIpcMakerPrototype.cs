@@ -46,10 +46,10 @@ public enum WGIpcHabit : byte
     /// <summary>Lights in the wrists; they drain the cell.</summary>
     Lamp,
 
-    /// <summary>The arms go back on firmly; putting them on takes twice as long.</summary>
+    /// <summary>With the whole pair, an arm or a hand goes back on firmly; putting them on takes twice as long.</summary>
     Snap,
 
-    /// <summary>The chassis uses less charge; filling it from an APC or a cell takes twice as long.</summary>
+    /// <summary>The chassis uses less charge; filling the cell in it takes twice as long, whatever fills it.</summary>
     Thrift,
 
     /// <summary>Rushing air and crashes don't throw it; heavy, loud steps.</summary>

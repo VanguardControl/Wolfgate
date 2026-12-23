@@ -22,6 +22,9 @@ public sealed partial class WGLiveScreenSystem : SharedWGLiveScreenSystem
     [Dependency] private IPlayerManager _player = default!;
     [Dependency] private SpriteSystem _sprite = default!;
 
+    /// <summary>How bright a fault's face is at least, 0 to 1, whatever the colour of the screen.</summary>
+    private const float FaultBrightness = 0.45f;
+
     private WGLiveScreenWheel? _wheel;
 
     public override void Initialize()
@@ -70,10 +73,22 @@ public sealed partial class WGLiveScreenSystem : SharedWGLiveScreenSystem
 
         _sprite.LayerSetSprite((ent.Owner, sprite), key, shown);
 
+        var color = worn.MarkingColors.Count > 0 ? worn.MarkingColors[0] : Color.White;
+        _sprite.LayerSetColor((ent.Owner, sprite), key, ent.Comp.Fault == WGScreenFault.None ? color : Readable(color));
+
         // A fault also shows on a screen its owner has hidden. What covers the head still covers it.
         var covered = humanoid.HiddenLayers.ContainsKey(HumanoidVisualLayers.HeadSide)
                       || humanoid.PermanentlyHidden.Contains(HumanoidVisualLayers.HeadSide);
         _sprite.LayerSetVisible((ent.Owner, sprite), key, !covered && (worn.Visible || ent.Comp.Fault != WGScreenFault.None));
+    }
+
+    /// <summary>The screen's own colour, lightened as far as it has to be for a fault to show in it.</summary>
+    private static Color Readable(Color own)
+    {
+        var brightness = 0.2126f * own.R + 0.7152f * own.G + 0.0722f * own.B;
+        return brightness >= FaultBrightness
+            ? own.WithAlpha(1f)
+            : Color.InterpolateBetween(own, Color.White, (FaultBrightness - brightness) / (1f - brightness)).WithAlpha(1f);
     }
 
     private void OnOpenWheel(Entity<WGLiveScreenComponent> ent, ref WGLiveScreenActionEvent args)

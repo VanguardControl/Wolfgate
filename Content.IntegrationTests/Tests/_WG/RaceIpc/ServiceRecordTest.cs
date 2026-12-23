@@ -89,7 +89,7 @@ public sealed class ServiceRecordTest : WolfmedGameTest
 
             Assert.That(Records.TryOffer(ipc, mechanic, tool), Is.True);
             Assert.That(ipc.Comp.Tag, Is.Null);
-            Assert.That(SEntMan.System<WGPlayerAskSystem>().TryAccept(ipc, Alert), Is.True);
+            Assert.That(SEntMan.System<WGPlayerAskSystem>().TryAccept(ipc.Owner, Alert), Is.True);
         });
         var before = 0;
         await Server.WaitPost(() => before = SEntMan.GetComponent<StackComponent>(cable).Count);
@@ -102,6 +102,45 @@ public sealed class ServiceRecordTest : WolfmedGameTest
             Assert.That(tag!.By, Is.EqualTo(SEntMan.GetComponent<MetaDataComponent>(mechanic).EntityName));
             Assert.That(SEntMan.GetComponent<StackComponent>(cable).Count, Is.EqualTo(before - 5));
             Assert.That(ipc.Comp.Entries[^1].Kind, Is.Null, "the service isn't on the list.");
+        });
+    }
+
+    [Test]
+    public async Task ClosingTheChestEndsTheService()
+    {
+        var map = await CreateTestMap();
+        Entity<WGServiceRecordComponent> ipc = default;
+
+        await Server.WaitAssertion(() =>
+        {
+            ipc = SpawnOpen(map);
+            var (mechanic, tool) = SpawnMechanic(map);
+            Assert.That(Records.TryOffer(ipc, mechanic, tool), Is.True);
+            Assert.That(SEntMan.System<WGPlayerAskSystem>().TryAccept(ipc.Owner, Alert), Is.True);
+        });
+        await RunSeconds(1);
+        await Server.WaitPost(() => SetBay(ipc, false));
+        await RunSeconds(0.5f);
+        await Server.WaitPost(() => SetBay(ipc, true));
+        await RunSeconds(3);
+        await Server.WaitAssertion(() => Assert.That(Records.FreshTag(ipc), Is.Null, "the service went on through a closed chest."));
+    }
+
+    [Test]
+    public async Task OneOfferAtATime()
+    {
+        var map = await CreateTestMap();
+
+        await Server.WaitAssertion(() =>
+        {
+            var first = SpawnOpen(map);
+            var second = SpawnOpen(map);
+            var (mechanic, tool) = SpawnMechanic(map);
+            var asks = SEntMan.System<WGPlayerAskSystem>();
+            Assert.That(Records.TryOffer(first, mechanic, tool), Is.True);
+            Assert.That(Records.TryOffer(second, mechanic, tool), Is.True);
+            Assert.That(asks.TryAccept(first.Owner, Alert), Is.False, "the first offer still stands.");
+            Assert.That(asks.TryAccept(second.Owner, Alert), Is.True);
         });
     }
 
@@ -134,6 +173,36 @@ public sealed class ServiceRecordTest : WolfmedGameTest
     {
         var ipc = SEntMan.SpawnAttachedTo("MobIPC", map.GridCoords);
         return (ipc, SEntMan.GetComponent<WGServiceRecordComponent>(ipc));
+    }
+
+    /// <summary>An IPC with its chest open, and a short service.</summary>
+    private Entity<WGServiceRecordComponent> SpawnOpen(TestMapData map)
+    {
+        var ipc = SpawnIpc(map);
+        ipc.Comp.ServiceTime = TimeSpan.FromSeconds(3);
+        SetBay(ipc, true);
+        return ipc;
+    }
+
+    private void SetBay(EntityUid ipc, bool open)
+    {
+        SEntMan.System<WGChassisBaySystem>().SetBay((ipc, SEntMan.GetComponent<WGChassisComponent>(ipc)), open);
+    }
+
+    /// <summary>Someone with a multitool in the active hand, and cable and a welder in a belt in the other.</summary>
+    private (EntityUid Mechanic, EntityUid Tool) SpawnMechanic(TestMapData map)
+    {
+        var mechanic = SEntMan.SpawnAttachedTo("MobHuman", map.GridCoords.Offset(new Vector2(0.8f, 0f)));
+        var tool = SEntMan.SpawnAttachedTo("Multitool", map.GridCoords);
+        var belt = SEntMan.SpawnAttachedTo("ClothingBeltUtility", map.GridCoords);
+        var hands = SEntMan.System<SharedHandsSystem>();
+        var storage = SEntMan.System<Content.Shared.Storage.EntitySystems.SharedStorageSystem>();
+        Assert.That(hands.TryPickupAnyHand(mechanic, tool));
+        hands.SetActiveHand(mechanic, SEntMan.GetComponent<Content.Shared.Hands.Components.HandsComponent>(mechanic).Hands.Values.First(hand => hand.HeldEntity == tool));
+        Assert.That(storage.Insert(belt, SEntMan.SpawnAttachedTo("CableApcStack", map.GridCoords), out _, playSound: false));
+        Assert.That(storage.Insert(belt, SEntMan.SpawnAttachedTo("Welder", map.GridCoords), out _, playSound: false));
+        Assert.That(hands.TryPickupAnyHand(mechanic, belt));
+        return (mechanic, tool);
     }
 
     private EntityUid Part(EntityUid body, BodyPartType type)

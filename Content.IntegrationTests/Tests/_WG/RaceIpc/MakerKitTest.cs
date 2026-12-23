@@ -1,17 +1,23 @@
 #nullable enable
+using System.Collections.Generic;
 using System.Linq;
 using System.Numerics;
 using Content.IntegrationTests.Tests._WG.Wolfmed;
 using Content.Server._EinsteinEngines.Power.Components;
+using Content.Server._WG.Augments;
 using Content.Server._WG.RaceIpc;
 using Content.Server._WG.Synthetics;
+using Content.Server.Power.Components;
+using Content.Server.Power.EntitySystems;
 using Content.Shared._EinsteinEngines.Silicon.Components;
 using Content.Shared._Goobstation.Autosurgeon;
 using Content.Shared._Onyx.Wounds;
 using Content.Shared._WG.ArmorSpecialization;
+using Content.Shared._WG.Augments;
 using Content.Shared._WG.RaceIpc;
 using Content.Shared._WG.Synthetics;
 using Content.Shared._WG.Wolfmed.Body;
+using Content.Shared._WG.Wolfmed.Examine;
 using Content.Shared.Atmos.Components;
 using Content.Shared.Body.Part;
 using Content.Shared.Body.Systems;
@@ -21,8 +27,12 @@ using Content.Shared.FixedPoint;
 using Content.Shared.Gravity;
 using Content.Shared.Humanoid;
 using Content.Shared.Humanoid.Markings;
+using Content.Shared.Inventory;
 using Content.Shared.Movement.Components;
 using Content.Shared.Movement.Pulling.Systems;
+using Content.Shared.Power.Components;
+using Content.Shared.Preferences;
+using Robust.Shared.Containers;
 using Robust.Shared.GameObjects;
 using Robust.Shared.Maths;
 using Robust.Shared.Prototypes;
@@ -91,6 +101,39 @@ public sealed class MakerKitTest : WolfmedGameTest
             Assert.That(SEntMan.System<WGChassisPanelSystem>().TryDetach(ipc, Part(ipc, BodyPartType.Foot, BodyPartSymmetry.Left), ipc), Is.True);
             Assert.That(ipc.Comp.Active, Is.EqualTo(WGIpcHabit.None), "the habit outlived the pair.");
             Assert.That(Makers.TryFit(ipc, "WGIpcMakerMorpheus"), Is.False, "a kit fits legs that aren't there.");
+        });
+    }
+
+    /// <summary>What a character is saved with, its looks and its augments, is the same with a kit on.</summary>
+    [Test]
+    public async Task KitStaysOffTheSavedCharacter()
+    {
+        var map = await CreateTestMap();
+
+        await Server.WaitAssertion(() =>
+        {
+            var profile = HumanoidCharacterProfile.DefaultWithSpecies("IPC").WithCharacterAppearance(HumanoidCharacterAppearance.DefaultWithSpecies("IPC"));
+            var saved = Saved();
+            Assert.That(saved, Is.Not.Empty);
+
+            var ipc = SpawnIpc(map);
+            SEntMan.System<SharedHumanoidAppearanceSystem>().LoadProfile(ipc, profile);
+            var augments = SEntMan.System<WGAugmentSystem>();
+            var none = new Dictionary<WGAugmentPlace, WGAugmentChoice>();
+            var parts = augments.ReadBody(ipc, none, none);
+            var implants = augments.ReadImplants(ipc);
+
+            foreach (var maker in SProtoMan.EnumeratePrototypes<WGIpcMakerPrototype>())
+            {
+                Assert.That(Makers.TryFit(ipc, maker.ID), Is.True, maker.ID);
+                Assert.That(Saved(), Is.EqualTo(saved), $"{maker.ID} is in the saved looks.");
+                Assert.That(augments.ReadBody(ipc, none, none), Is.EquivalentTo(parts), $"{maker.ID} would be saved as an augment.");
+                Assert.That(augments.ReadImplants(ipc), Is.EquivalentTo(implants), $"{maker.ID} would be saved as an implant.");
+            }
+
+            return;
+
+            string[] Saved() => profile.Appearance.Markings.Select(marking => marking.ToString()).ToArray();
         });
     }
 
@@ -186,15 +229,63 @@ public sealed class MakerKitTest : WolfmedGameTest
             Assert.That(silicon.DrainPerSecond, Is.EqualTo(draw * 0.8f).Within(0.001f));
             Assert.That(drinker.DrinkSpeed, Is.EqualTo(fill * 2f).Within(0.001f));
 
+            var batteries = SEntMan.System<BatterySystem>();
+            Assert.That(SEntMan.System<WGChassisPanelSystem>().TryGetCell(ipc, out var cell));
+            Assert.That(batteries.WgFillAmount(cell!.Value, 100f), Is.EqualTo(50f).Within(0.01f));
+            var spare = SEntMan.SpawnAttachedTo("PowerCellMedium", map.GridCoords);
+            Assert.That(batteries.WgFillAmount(spare, 100f), Is.EqualTo(100f), "a cell outside the body fills slowly too.");
+
             Assert.That(Makers.TryFit(ipc, "WGIpcMakerShellguard"), Is.True);
             Assert.That(silicon.DrainPerSecond, Is.EqualTo(draw));
             Assert.That(drinker.DrinkSpeed, Is.EqualTo(fill));
+            Assert.That(batteries.WgFillAmount(cell.Value, 100f), Is.EqualTo(100f));
             Assert.That(pressure.Enabled, Is.False);
             Assert.That(SEntMan.HasComponent<FootstepModifierComponent>(ipc), Is.True, "nobody hears it coming.");
 
             Assert.That(Makers.TryFit(ipc, Hephaestus), Is.True);
             Assert.That(pressure.Enabled, Is.True);
             Assert.That(SEntMan.HasComponent<FootstepModifierComponent>(ipc), Is.False);
+        });
+    }
+
+    /// <summary>A recharging station fills the cell of an IPC with Morpheus legs at half its rate.</summary>
+    [Test]
+    public async Task ThriftSlowsAChargerToo()
+    {
+        var map = await CreateTestMap();
+        Entity<WGIpcHabitComponent> plain = default, thrifty = default;
+        var (plainBefore, thriftyBefore) = (0f, 0f);
+
+        await Server.WaitAssertion(() =>
+        {
+            plain = SpawnIpc(map);
+            thrifty = SpawnIpc(map);
+            Assert.That(Makers.TryFit(thrifty, "WGIpcMakerMorpheus"), Is.True);
+            foreach (var ipc in new[] { plain, thrifty })
+            {
+                Assert.That(SEntMan.System<WGChassisPanelSystem>().TryGetCell(ipc, out var cell));
+                SEntMan.System<BatterySystem>().SetCharge(cell!.Value, cell.Value.Comp.MaxCharge * 0.1f, cell.Value.Comp);
+
+                var charger = SEntMan.SpawnAttachedTo("BorgCharger", map.GridCoords);
+                SEntMan.GetComponent<ChargerComponent>(charger).ChargeRate = 100f;
+                var receiver = SEntMan.EnsureComponent<ApcPowerReceiverComponent>(charger);
+                receiver.NeedsPower = false;
+                receiver.Powered = true;
+                var containers = SEntMan.System<SharedContainerSystem>();
+                Assert.That(containers.TryGetContainer(charger, "entity_storage", out var inside), Is.True);
+                Assert.That(containers.Insert(ipc.Owner, inside!), Is.True);
+            }
+
+            plainBefore = Charge(plain);
+            thriftyBefore = Charge(thrifty);
+        });
+        await RunSeconds(2);
+
+        await Server.WaitAssertion(() =>
+        {
+            var usual = Charge(plain) - plainBefore;
+            Assert.That(usual, Is.GreaterThan(100f), "the station fills nobody, so there is nothing to test.");
+            Assert.That(Charge(thrifty) - thriftyBefore, Is.EqualTo(usual / 2f).Within(usual * 0.1f));
         });
     }
 
@@ -224,6 +315,50 @@ public sealed class MakerKitTest : WolfmedGameTest
     }
 
     [Test]
+    public async Task SnapNeedsThePairAndNoOtherHabit()
+    {
+        var map = await CreateTestMap();
+
+        await Server.WaitAssertion(() =>
+        {
+            var panel = SEntMan.System<WGChassisPanelSystem>();
+            var ipc = SpawnIpc(map);
+            Assert.That(Makers.TryFit(ipc, "WGIpcMakerWardTakahashi"), Is.True);
+            var left = Part(ipc, BodyPartType.Arm, BodyPartSymmetry.Left);
+            var right = Part(ipc, BodyPartType.Arm, BodyPartSymmetry.Right);
+            Assert.That(panel.TryDetach(ipc, left, ipc), Is.True);
+            Assert.That(Snaps(ipc, left), Is.True, "the hand on a loose arm doesn't count.");
+            Assert.That(panel.TryDetach(ipc, right, ipc), Is.True);
+            Assert.That(Snaps(ipc, left), Is.False, "one arm is enough.");
+
+            var other = SpawnIpc(map);
+            Assert.That(Makers.TryFit(other, "WGIpcMakerWardTakahashi"), Is.True);
+            var hand = Part(other, BodyPartType.Hand, BodyPartSymmetry.Left);
+
+            // Fitting a kit takes the last one's mark off, so the arms get theirs back, as if they came from another IPC.
+            Assert.That(Makers.TryFit(other, Xion), Is.True);
+            foreach (var part in new[] { hand, Part(other, BodyPartType.Hand, BodyPartSymmetry.Right), Part(other, BodyPartType.Arm, BodyPartSymmetry.Left), Part(other, BodyPartType.Arm, BodyPartSymmetry.Right) })
+            {
+                SEntMan.EnsureComponent<WGIpcMakerPartComponent>(part).Maker = "WGIpcMakerWardTakahashi";
+            }
+
+            Makers.Refresh(other);
+            Assert.That(other.Comp.Active, Is.EqualTo(WGIpcHabit.Grip));
+            Assert.That(panel.TryDetach(other, hand, other), Is.True);
+            Assert.That(Snaps(other, hand), Is.False, "two habits at a time.");
+        });
+        return;
+
+        bool Snaps(EntityUid ipc, EntityUid limb)
+        {
+            var refit = new WGLimbRefitEvent(ipc);
+            SEntMan.EventBus.RaiseLocalEvent(limb, ref refit);
+            Assert.That(refit.DelayMultiplier, Is.EqualTo(refit.Loose ? 1f : 2f), "the price and the habit come apart.");
+            return !refit.Loose;
+        }
+    }
+
+    [Test]
     public async Task TouchFindsAWoundAndCostsAGrip()
     {
         var map = await CreateTestMap();
@@ -242,11 +377,27 @@ public sealed class MakerKitTest : WolfmedGameTest
 
             var patient = SEntMan.SpawnAttachedTo("MobHuman", map.GridCoords);
             var touch = SEntMan.System<WGIpcTouchSystem>();
-            Assert.That(touch.Feel(patient).ToString(), Does.Contain("no wounds").And.Contain("strong"));
+            Assert.That(touch.Feel(ipc, patient).ToString(), Does.Contain("no wounds").And.Contain("strong"));
+
+            // Only the patient knows about an ache.
+            Assert.That(SEntMan.System<WoundSystem>().CreateOrMergeWound(Part(patient, BodyPartType.Arm, BodyPartSymmetry.Left), "BoneFractureWound", 12), Is.Not.Null);
+            var own = SEntMan.System<WolfmedVisualInspectionSystem>().GetLook(patient, patient, true)!.Parts;
+            Assert.That(own, Is.Not.Empty, "the patient feels nothing, so there is nothing to give away.");
+            Assert.That(touch.Feel(ipc, patient).ToString(), Does.Contain("no wounds"), "a stranger's hands know what only the patient feels.");
 
             var cut = new DamageSpecifier(SProtoMan.Index<DamageTypePrototype>("Slash"), FixedPoint2.New(25));
             Assert.That(SEntMan.System<WoundDamageRoutingSystem>().TryApplyPartDamage(patient, Part(patient, BodyPartType.Torso, BodyPartSymmetry.None), cut, ignoreResistances: true));
-            Assert.That(touch.Feel(patient).ToString(), Does.Not.Contain("no wounds"));
+            var suit = SEntMan.SpawnAttachedTo("ClothingUniformJumpsuitColorGrey", map.GridCoords);
+            Assert.That(SEntMan.System<InventorySystem>().TryEquip(patient, suit, "jumpsuit", true, true), Is.True);
+            Assert.That(touch.Feel(ipc, patient).ToString(), Does.Not.Contain("no wounds"), "clothes hide a wound from the hands.");
+
+            // A hand that comes off ends the habit, and has its usual limits again.
+            Assert.That(SEntMan.System<WGChassisPanelSystem>().TryDetach(ipc, Part(ipc, BodyPartType.Hand, BodyPartSymmetry.Left), ipc), Is.True);
+            Assert.That(ipc.Comp.Active, Is.EqualTo(WGIpcHabit.None));
+            foreach (var (type, threshold) in hand.AmputationThresholds)
+            {
+                Assert.That(threshold.Float(), Is.EqualTo(usual[type]).Within(0.05f), "the loose hand stayed weak.");
+            }
         });
     }
 
@@ -288,7 +439,7 @@ public sealed class MakerKitTest : WolfmedGameTest
 
         // A mob spawned without a profile has no chassis markings; a character always has all ten.
         if (Chassis(ipc).Length == 0)
-            SEntMan.System<SharedHumanoidAppearanceSystem>().LoadProfile(ipc, Content.Shared.Preferences.HumanoidCharacterProfile.DefaultWithSpecies("IPC"), humanoid);
+            SEntMan.System<SharedHumanoidAppearanceSystem>().LoadProfile(ipc, HumanoidCharacterProfile.DefaultWithSpecies("IPC"), humanoid);
         return (ipc, SEntMan.GetComponent<WGIpcHabitComponent>(ipc));
     }
 

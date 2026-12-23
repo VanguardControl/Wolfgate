@@ -78,19 +78,18 @@ public sealed partial class WGIpcTouchSystem : EntitySystem
             return;
 
         args.Handled = true;
-        _examine.SendExamineTooltip(ent, target, Feel(target), false, true);
+        _examine.SendExamineTooltip(ent, target, Feel(ent, target), false, true);
     }
 
-    /// <summary>What hands on this body find.</summary>
-    public FormattedMessage Feel(EntityUid target)
+    /// <summary>What someone else's hands on this body find: no pain, and nothing only its owner can feel.</summary>
+    public FormattedMessage Feel(EntityUid hands, EntityUid target)
     {
         var message = new FormattedMessage();
         message.AddMarkupPermissive(Loc.GetString("wg-ipc-touch-title", ("target", Identity.Entity(target, EntityManager))));
         message.PushNewline();
         message.AddMarkupPermissive(Loc.GetString(Pulse(target)));
 
-        // As the body would see itself: clothes hide nothing from a hand.
-        var parts = _inspection.GetLook(target, target, true)?.Parts;
+        var parts = _inspection.GetLook(target, hands, true, throughClothes: true)?.Parts;
         if (parts == null || parts.Count == 0)
         {
             message.PushNewline();

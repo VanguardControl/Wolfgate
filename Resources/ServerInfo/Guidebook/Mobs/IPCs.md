@@ -50,9 +50,9 @@
 
   ## Screen, Readings and Radio
 
-<!-- WOLFGATE(RaceIpc): what only an IPC can do -->  - [color=yellow]Change Screen:[/color] put another face on your screen from a wheel, once every 3 seconds. Your head needs a screen. While you reboot, run low on charge or shut down, the screen shows that by itself, and you can't turn it off. A helmet hides it.
+<!-- WOLFGATE(RaceIpc): what only an IPC can do -->  - [color=yellow]Change Screen:[/color] put another face on your screen from a wheel, once every 3 seconds. Your head needs a screen. While you reboot, run low on charge or shut down, the screen shows that by itself, and you can't turn it off. A dark screen gets lighter for it. A helmet hides it.
   - [color=yellow]Give a Reading:[/color] stand still for 3 seconds and read one gauge out loud: the air or the radiation where you stand, your charge or your worst fault. The line is marked in chat as a machine reading, and nobody can type one. You can give one every 15 seconds.
-  - [color=yellow]Offer a line:[/color] right-click someone within 2 tiles and pick one of your radio channels. If they accept, what they say aloud goes out on it for a minute, marked as coming through you, and you play the replies. Both of you have to stand still. It costs 5% of a medium cell, and the next line has to wait 2 minutes. Whispers don't go out.
+  - [color=yellow]Offer a line:[/color] right-click someone within 2 tiles and pick one of your radio channels. If they accept, what they say aloud goes out on it for a minute, marked as coming through you, and you play the replies. Both of you have to stand still. It costs 5% of a medium cell. Then both of you wait 2 minutes: you before your next line, and they before anyone's. Whispers don't go out, and neither do words that would set off a headset.
 
   ## Service
 
@@ -66,9 +66,9 @@
 
   - [color=yellow]Bishop arms:[/color] lights in the wrists. They use half as much charge again while they're on.
   - [color=yellow]Hephaestus arms:[/color] crates and lockers don't slow you when you drag them. Hand tools take a quarter longer.
-  - [color=yellow]Ward-Takahashi arms:[/color] an arm or a hand that comes off goes back on firmly. Putting it on takes twice as long.
-  - [color=yellow]Zeng-Hu arms:[/color] your hands feel a pulse, and wounds under clothes. They come off more easily.
-  - [color=yellow]Morpheus legs:[/color] you use a fifth less charge. Filling up takes twice as long.
+  - [color=yellow]Ward-Takahashi arms:[/color] an arm or a hand that comes off goes back on firmly, as long as the rest of the pair is on you. Putting it on takes twice as long.
+  - [color=yellow]Zeng-Hu arms:[/color] your hands feel a pulse, and wounds under clothes. They don't feel pain or anything else only the patient knows about. They come off more easily.
+  - [color=yellow]Morpheus legs:[/color] you use a fifth less charge. The cell in you takes twice as long to fill, from an APC, a recharging station or anything else. You can still swap it for a full one.
   - [color=yellow]Shellguard legs:[/color] rushing air and crashes don't throw you. Your steps are loud.
   - [color=yellow]Xion legs:[/color] your feet can grip a hull without magboots. You walk slowly while they do.
 

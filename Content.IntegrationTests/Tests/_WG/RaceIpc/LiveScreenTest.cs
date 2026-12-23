@@ -207,6 +207,55 @@ public sealed class LiveScreenDrawTest : WolfmedGameTest
         Assert.That(await Drawn(net), Is.EqualTo("ipc_screen_frown"), "a rebuild of the markings put the old face back.");
     }
 
+    /// <summary>A fault shows on a screen of any colour, and the owner's colour comes back after it.</summary>
+    [Test]
+    public async Task FaultShowsOnADarkScreen()
+    {
+        var map = await CreateTestMap();
+        EntityUid ipc = default;
+
+        await Server.WaitPost(() =>
+        {
+            ipc = SEntMan.SpawnAttachedTo("MobIPC", map.GridCoords);
+            SEntMan.System<SharedHumanoidAppearanceSystem>().AddMarking(ipc, "ScreenSmile", Color.Black, forced: true);
+        });
+        await Pair.RunTicksSync(10);
+
+        var net = SEntMan.GetNetEntity(ipc);
+        Assert.That(await Tint(net), Is.EqualTo(Color.Black));
+
+        await SetCharge(ipc, 0.1f);
+        Assert.That(await Drawn(net), Is.EqualTo("ipc_screen_exclaim"));
+        Assert.That((await Tint(net)).G, Is.GreaterThan(0.4f), "the warning can't be seen.");
+
+        await SetCharge(ipc, 1f);
+        Assert.That(await Tint(net), Is.EqualTo(Color.Black), "the screen kept the warning's colour.");
+    }
+
+    private async Task SetCharge(EntityUid ipc, float share)
+    {
+        await Server.WaitAssertion(() =>
+        {
+            Assert.That(SEntMan.System<WGChassisPanelSystem>().TryGetCell(ipc, out var cell));
+            SEntMan.System<BatterySystem>().SetCharge(cell!.Value.Owner, cell.Value.Comp.MaxCharge * share, cell.Value.Comp);
+        });
+        await RunSeconds(1);
+        await Pair.RunTicksSync(10);
+    }
+
+    private async Task<Color> Tint(NetEntity net)
+    {
+        var tint = Color.White;
+        await Client.WaitAssertion(() =>
+        {
+            Assert.That(CEntMan.TryGetEntity(net, out var uid), Is.True, "the client doesn't have the IPC.");
+            var sprite = CEntMan.GetComponent<SpriteComponent>(uid!.Value);
+            Assert.That(CEntMan.System<SpriteSystem>().LayerMapTryGet((uid.Value, sprite), Layer, out var index, false), Is.True);
+            tint = sprite[index].Color;
+        });
+        return tint;
+    }
+
     private async Task<string?> Drawn(NetEntity net)
     {
         string? state = null;

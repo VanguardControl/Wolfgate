@@ -185,7 +185,11 @@ public sealed partial class WGServiceRecordSystem : EntitySystem
             return false;
         }
 
+        // One offer at a time: a mechanic has one tag to give.
         var mechanic = EnsureComp<WGServiceMechanicComponent>(user);
+        if (mechanic.Chassis != ent.Owner && TryComp<WGServiceRecordComponent>(mechanic.Chassis, out var other))
+            _ask.TryWithdraw(user, mechanic.Chassis, other.Alert);
+
         mechanic.Chassis = ent;
         mechanic.Tool = tool;
         _popup.PopupEntity(Loc.GetString("wg-ipc-service-offer-user", ("target", chassisName)), ent, user);
@@ -213,6 +217,7 @@ public sealed partial class WGServiceRecordSystem : EntitySystem
             BreakOnDamage = true,
             NeedHand = true,
             MultiplyDelay = false,
+            AttemptFrequency = AttemptFrequency.EveryTick,
             ExtraCheck = () => CompOrNull<WGChassisComponent>(chassis)?.BayOpen == true,
         };
         if (_doAfter.TryStartDoAfter(service))
