@@ -58,15 +58,15 @@ A recoloured Abyss hooded cloak, sold by the ClothesMate. The cloak takes the ne
 hood takes 2 seconds to pull up (`WGShadeHoodSystem`) and comes down at once. Only a wait that began with the hood down
 counts, whoever's it is.
 
-- On a Shadekin, the light counts as one step weaker while the hood is up, so High feels like Annoying. Low stays Low: a
+- On a Shadekin, the light counts as two steps weaker while the hood is up, so High feels like Low. Low stays Low: a
   hood under a lamp isn't darkness, or the lamp would no longer stop the healing.
 - The eyes are covered, so night vision of any kind is off and the Shadekin can't lead anyone through the dark.
 - It has no armour. On any other race it is only a hood.
 
 ## Sunhats and umbrellas
 
-A wide-brimmed hat on the head, or an umbrella held in either hand, also makes the light count as one step weaker. They
-leave the eyes free, and Low stays Low here too. Hood, hat and umbrella together still take one step.
+A wide-brimmed hat on the head, or an umbrella held in either hand, makes the light count as one step weaker. They
+leave the eyes free, and Low stays Low here too. Nothing adds up: the hood counts before a hat or an umbrella.
 
 - `WGSunShadeComponent` lists them by exact prototype. Add a new sunhat or umbrella there.
 - The umbrella has a lamp in it. Switched on, it lights its holder like any flashlight.

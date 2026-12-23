@@ -17,7 +17,7 @@ public sealed partial class WGShadeCloakComponent : Component
 }
 
 /// <summary>
-/// The hood itself. On a Shadekin's head it makes the light on them count as one step weaker, never less than Low, and
+/// The hood itself. On a Shadekin's head it makes the light on them count as two steps weaker, never less than Low, and
 /// covers their eyes.
 /// </summary>
 [RegisterComponent]

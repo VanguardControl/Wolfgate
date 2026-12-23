@@ -17,7 +17,7 @@ using Robust.Shared.Prototypes;
 
 namespace Content.IntegrationTests.Tests._WG.RaceShadekin;
 
-/// <summary>A shade hood takes two seconds to pull up, weakens the light by a step and costs a Shadekin its night vision.</summary>
+/// <summary>A shade hood takes two seconds to pull up, weakens the light by two steps and costs a Shadekin its night vision.</summary>
 [TestFixture]
 [TestOf(typeof(WGShadeHoodSystem))]
 public sealed class ShadeHoodTest : WolfmedGameTest
@@ -118,7 +118,7 @@ public sealed class ShadeHoodTest : WolfmedGameTest
     }
 
     [Test]
-    public async Task TakesOneStepOffTheLight()
+    public async Task TakesTwoStepsOffTheLight()
     {
         await Dress();
         await Server.WaitAssertion(Toggle);
@@ -129,16 +129,20 @@ public sealed class ShadeHoodTest : WolfmedGameTest
             var shade = SEntMan.System<WGShadekinShadeSystem>();
             Assert.Multiple(() =>
             {
-                Assert.That(shade.Felt(_body, ShadekinState.Extreme), Is.EqualTo(ShadekinState.High));
-                Assert.That(shade.Felt(_body, ShadekinState.High), Is.EqualTo(ShadekinState.Annoying));
+                Assert.That(shade.Felt(_body, ShadekinState.Extreme), Is.EqualTo(ShadekinState.Annoying));
+                Assert.That(shade.Felt(_body, ShadekinState.High), Is.EqualTo(ShadekinState.Low));
                 Assert.That(shade.Felt(_body, ShadekinState.Annoying), Is.EqualTo(ShadekinState.Low));
                 Assert.That(shade.Felt(_body, ShadekinState.Low), Is.EqualTo(ShadekinState.Low), "a lit room heals under the hood");
                 Assert.That(shade.Felt(_body, ShadekinState.Dark), Is.EqualTo(ShadekinState.Dark));
             });
+
+            var umbrella = SEntMan.SpawnAttachedTo("FlashlightUmbrella", SEntMan.GetComponent<TransformComponent>(_body).Coordinates);
+            Assert.That(SEntMan.System<SharedHandsSystem>().TryPickupAnyHand(_body, umbrella), Is.True);
+            Assert.That(shade.Felt(_body, ShadekinState.Extreme), Is.EqualTo(ShadekinState.Annoying), "an umbrella adds to the hood");
         });
     }
 
-    /// <summary>A sunhat worn or an umbrella held takes one step off, together with a hood too, and leaves the eyes free.</summary>
+    /// <summary>A sunhat worn or an umbrella held takes one step off, both together no more, and leaves the eyes free.</summary>
     [Test]
     public async Task SunhatsAndUmbrellasShadeToo()
     {

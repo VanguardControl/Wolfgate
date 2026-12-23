@@ -72,14 +72,14 @@
     <GuideEntityEmbed Entity="WGClothingNeckShadeHood"/>
   </Box>
 
-  A heavy hooded cloak from the ClothesMate, for crossing a bright deck. While the hood is up, light counts as one step weaker, so High feels like Annoying.
+  A heavy hooded cloak from the ClothesMate, for crossing a bright deck. While the hood is up, light counts as two steps weaker, so Extreme feels like Annoying and High feels like Low.
 
   - The hood takes 2 seconds to pull up. It needs your neck and head free, and it has no armor.
   - It covers your eyes, so you have no night vision. It never makes Low light count as Dark.
 
   ## Sunhats and Umbrellas
 
-  A sunhat on your head or an umbrella in your hand also makes light count as one step weaker. Straw hats, sombreros and other hats with a wide brim all work, and they leave your eyes free.
+  A sunhat on your head or an umbrella in your hand makes light count as one step weaker, half of what the hood does. Straw hats, sombreros and other hats with a wide brim all work, and they leave your eyes free.
 
-  - Only one counts at a time, the shade hood included, and Low light never becomes Dark.
+  - They don't add up with each other or with the shade hood, and Low light never becomes Dark.
   - The umbrella has a lamp in it. Keep it switched off.

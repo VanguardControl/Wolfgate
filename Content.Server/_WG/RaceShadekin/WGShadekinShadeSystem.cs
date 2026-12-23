@@ -20,13 +20,17 @@ public sealed partial class WGShadekinShadeSystem : EntitySystem
 
     /// <summary>
     /// The light level a Shadekin feels, from the one the lamps around it give. Open daylight is Annoying at least, and a
-    /// shade hood, a sunhat or an umbrella takes a step off, however many there are. None makes a lit place dark: under a lamp
-    /// nothing heals.
+    /// shade hood takes two steps off, a sunhat or an umbrella one, and only the best of them counts. None makes a lit place
+    /// dark: under a lamp nothing heals.
     /// </summary>
     public ShadekinState Felt(EntityUid uid, ShadekinState lamps)
     {
         var light = lamps < ShadekinState.Annoying && _blood.Daylit(uid) ? ShadekinState.Annoying : lamps;
-        return light > ShadekinState.Low && (EyesCovered(uid) || Shaded(uid)) ? light - 1 : light;
+        if (light <= ShadekinState.Low)
+            return light;
+
+        var steps = EyesCovered(uid) ? 2 : Shaded(uid) ? 1 : 0;
+        return (ShadekinState) Math.Max((int) light - steps, (int) ShadekinState.Low);
     }
 
     /// <summary>Whether a shade hood is up over the eyes, which ends every kind of night vision they have.</summary>
