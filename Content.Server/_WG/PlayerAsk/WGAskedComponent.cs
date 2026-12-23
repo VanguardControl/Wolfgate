@@ -3,12 +3,12 @@ using Robust.Shared.Prototypes;
 
 namespace Content.Server._WG.PlayerAsk;
 
-/// <summary>What this player is being asked, one question per alert.</summary>
+/// <summary>What this player is being asked, oldest first for each alert.</summary>
 [RegisterComponent, Access(typeof(WGPlayerAskSystem))]
 public sealed partial class WGAskedComponent : Component
 {
     [ViewVariables]
-    public Dictionary<ProtoId<AlertPrototype>, WGPlayerAsk> Asks = new();
+    public Dictionary<ProtoId<AlertPrototype>, List<WGPlayerAsk>> Asks = new();
 }
 
 /// <summary>One question: who asks, and until when it can be answered.</summary>
