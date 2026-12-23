@@ -37,7 +37,7 @@ public sealed class DeepDigTest
             second = Digger(3, 1);
             bin = GoblinTestKit.Place(entMan, map, Bin, 2, 1);
 
-            // Spawned in the round, as a built one is.
+            // Spawned in the round, as a built one is, on a grid that was made in the round too.
             Assert.That(entMan.HasComponent<WGDeepBinComponent>(bin), Is.False);
             Assert.That(digs.TryStart(goblin, bin), Is.False, "a bin built in the round gave a dig");
 

@@ -61,8 +61,8 @@ public sealed partial class WGDeepDigSystem : EntitySystem
     }
 
     /// <summary>
-    /// Bins that start up before their grid has been map-initialized were saved with it. Everything built, unpacked or
-    /// spawned in the round starts on a grid that already is.
+    /// Notes a bin that starts before its grid is map-initialized. That is one saved with the grid, or one put on a grid
+    /// made in the round, which the engine never map-initializes.
     /// </summary>
     private void OnBinStartup(Entity<RatKingRummageableComponent> ent, ref ComponentStartup args)
     {
@@ -70,10 +70,11 @@ public sealed partial class WGDeepDigSystem : EntitySystem
             _mapped.Add(ent);
     }
 
+    /// <summary>A loaded grid is map-initialized just before its bins. A grid made in the round still isn't.</summary>
     private void OnBinMapInit(Entity<RatKingRummageableComponent> ent, ref MapInitEvent args)
     {
-        if (_mapped.Remove(ent))
-            EnsureComp<WGDeepBinComponent>(ent).Home = Transform(ent).GridUid;
+        if (_mapped.Remove(ent) && Transform(ent).GridUid is { } grid && LifeStage(grid) >= EntityLifeStage.MapInitialized)
+            EnsureComp<WGDeepBinComponent>(ent).Home = grid;
     }
 
     /// <summary>A deed is on ships and on ID cards. It can come off a ship again, and the mark stays.</summary>
@@ -134,6 +135,7 @@ public sealed partial class WGDeepDigSystem : EntitySystem
                && !HasComp<ShipOwnershipComponent>(grid)
                && !HasComp<WGShipCommandComponent>(grid);
     }
+
     /// <summary>Climbs in, if there is a reason to.</summary>
     public bool TryStart(Entity<WGDeepDiggerComponent> ent, EntityUid bin)
     {
