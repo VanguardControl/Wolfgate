@@ -62,8 +62,9 @@ public sealed partial class WGAiDeedServerSystem : EntitySystem
     public EntityUid? DrivenCyborg(EntityUid card)
     {
         return _container.TryGetContainingContainer(card, out var container) && container.ID == WGAiDeedSystem.ContainerId &&
-               _stationAi.TryGetHeld(new Entity<StationAiCoreComponent?>(container.Owner, null), out var ai)
-            ? CompOrNull<StationAiHeldComponent>(ai)?.CurrentConnectedEntity
+               _stationAi.TryGetHeld(new Entity<StationAiCoreComponent?>(container.Owner, null), out var ai) &&
+               _stationAi.WGBodyOf(ai) is var body && body != ai
+            ? body
             : null;
     }
 

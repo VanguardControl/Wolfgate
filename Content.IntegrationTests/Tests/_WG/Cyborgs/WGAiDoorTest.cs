@@ -32,8 +32,9 @@ public sealed class WGAiDoorTest
     [Test]
     public async Task OtherShipsDoorTest()
     {
-        await using var pair = await PoolManager.GetServerClient();
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings { Dirty = true });
         var server = pair.Server;
+        var player = await server.AddDummySession();
         var entMan = server.EntMan;
         var map = await pair.CreateTestMap();
         var ui = entMan.System<SharedUserInterfaceSystem>();
@@ -66,6 +67,7 @@ public sealed class WGAiDoorTest
             }
 
             console = entMan.SpawnAttachedTo("TSFOverwatchComputer", map.GridCoords);
+            server.PlayerMan.SetAttachedEntity(player, brain);
         });
         await server.WaitRunTicks(60);
 
@@ -78,6 +80,13 @@ public sealed class WGAiDoorTest
         AirlockComponent Airlock(EntityUid door) => entMan.GetComponent<AirlockComponent>(door);
         bool Forcing() => entMan.HasComponent<WGAiDoorOverrideComponent>(theirs);
         void Stand(float x) => transforms.SetCoordinates(mate, new EntityCoordinates(other, new Vector2(x, 0.5f)));
+
+        void Watch(EntityUid person)
+        {
+            var watching = entMan.EnsureComponent<RatOverwatchWatchingComponent>(brain);
+            watching.Console = console;
+            watching.Watching = person;
+        }
 
         await server.WaitAssertion(() =>
         {
@@ -95,14 +104,12 @@ public sealed class WGAiDoorTest
             Assert.That(Forcing(), Is.False);
 
             // Watching someone its console doesn't offer.
-            var watching = entMan.EnsureComponent<RatOverwatchWatchingComponent>(brain);
-            watching.Console = console;
-            watching.Watching = foreign;
+            Watch(foreign);
             Pick(theirs, new StationAiEmergencyAccessEvent { EmergencyAccess = true });
             Assert.That(Forcing(), Is.False, "An AI forced a door beside someone of another faction.");
 
             // Watching the crewmate beside it: no bolts, no shock, and emergency access only starts.
-            watching.Watching = mate;
+            Watch(mate);
             Pick(theirs, new StationAiBoltEvent { Bolted = true });
             Pick(theirs, new StationAiElectrifiedEvent { Electrified = true });
             Assert.That(Forcing(), Is.False);
@@ -154,6 +161,24 @@ public sealed class WGAiDoorTest
             Assert.That(Forcing(), Is.True);
         });
 
+        // The AI's player leaves. The feed goes with them, so it is put back to see that the player is what counts.
+        await server.WaitPost(() =>
+        {
+            server.PlayerMan.SetAttachedEntity(player, null);
+            Watch(mate);
+        });
+        await pair.RunSeconds(2);
+        await server.WaitAssertion(() =>
+        {
+            Assert.That(Forcing(), Is.False, "The override went on for an AI without a player.");
+            Assert.That(Airlock(theirs).EmergencyAccess, Is.False);
+
+            server.PlayerMan.SetAttachedEntity(player, brain);
+            Watch(mate);
+            Pick(theirs, new StationAiEmergencyAccessEvent { EmergencyAccess = true });
+            Assert.That(Forcing(), Is.True);
+        });
+
         // Left alone, it takes its ten seconds.
         await pair.RunSeconds(8);
         await server.WaitAssertion(() => Assert.That(Airlock(theirs).EmergencyAccess, Is.False, "The override finished early."));
@@ -162,6 +187,7 @@ public sealed class WGAiDoorTest
         {
             Assert.That(Airlock(theirs).EmergencyAccess, Is.True, "The override never finished.");
             Assert.That(Forcing(), Is.False);
+            server.PlayerMan.SetAttachedEntity(player, null);
         });
 
         await pair.CleanReturnAsync();

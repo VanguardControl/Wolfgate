@@ -22,6 +22,7 @@ using Content.Shared.Stealth.Components;
 using Content.Shared.Storage.EntitySystems;
 using Robust.Client.UserInterface;
 using Robust.Shared.Audio.Components;
+using Robust.Shared.Containers;
 using Robust.Shared.GameObjects;
 using Robust.Shared.Localization;
 using Robust.Shared.Map;
@@ -265,11 +266,18 @@ public sealed class WGAiSystemsTest
         var alarms = entMan.System<WGAiAlarmSystem>();
 
         EntityUid brain = default, core = default;
-        await server.WaitAssertion(() =>
+        await server.WaitPost(() =>
         {
             Floor(entMan, map, 10);
             brain = WGAiTestHelpers.SpawnAi(entMan, At(map, 0.5f));
             core = entMan.GetComponent<TransformComponent>(brain).ParentUid;
+        });
+        // A machine gets its power in the first ticks, and a core that never had any loses none.
+        await pair.RunTicksSync(10);
+
+        await server.WaitAssertion(() =>
+        {
+            Assert.That(entMan.System<PowerReceiverSystem>().IsPowered(core), Is.True, "Precondition: the core has power.");
             server.PlayerMan.SetAttachedEntity(pair.Player!, brain);
             var apc = entMan.GetComponent<ApcComponent>(entMan.SpawnAttachedTo("APCBasic", At(map, 4.5f)));
 
@@ -291,11 +299,17 @@ public sealed class WGAiSystemsTest
             entMan.System<PowerReceiverSystem>().SetPowerDisabled(core, true);
         });
         await pair.RunSeconds(5);
-        await server.WaitPost(() => entMan.System<PowerReceiverSystem>().SetPowerDisabled(core, false));
+        await server.WaitAssertion(() =>
+        {
+            Assert.That(entMan.System<SharedStationAiSystem>().TryGetCore(brain, out _), Is.False, "Precondition: the core lost its power, and its eye with it.");
+            alarms.Look();
+            entMan.System<PowerReceiverSystem>().SetPowerDisabled(core, false);
+        });
         await pair.RunSeconds(5);
 
         await server.WaitAssertion(() =>
         {
+            Assert.That(entMan.System<SharedStationAiSystem>().TryGetCore(brain, out _), Is.True, "Precondition: the core has its power back.");
             Assert.That(Alarms(entMan, brain, WGAiAlarmKind.Power), Is.Not.Empty, "The alarms were lost with the core's power.");
             Assert.That(entMan.GetComponent<WGAiAlarmsComponent>(brain).Muted, Is.True, "The mute was lost with the core's power.");
             server.PlayerMan.SetAttachedEntity(pair.Player!, null);
@@ -304,7 +318,7 @@ public sealed class WGAiSystemsTest
         await pair.CleanReturnAsync();
     }
 
-    /// <summary>Animals and the crew's cyborgs are no boarders. Someone in a locker or cloaked is one, without a place.</summary>
+    /// <summary>Animals and the crew's cyborgs are no boarders. Someone in a locker or cloaked is one once they show themselves.</summary>
     [Test]
     public async Task WhoCountsAsBoarderTest()
     {
@@ -351,8 +365,11 @@ public sealed class WGAiSystemsTest
             var stowaway = Person(entMan, At(map, 4.5f), "None");
             Assert.That(storage.Insert(stowaway, locker), Is.True);
             alarms.Look();
-            Assert.That(Boarders(), Is.EqualTo(1));
-            Assert.That(Alarms(entMan, brain, WGAiAlarmKind.Boarding)[0].At, Is.Null, "An alarm gave the place of someone in a locker.");
+            Assert.That(Boarders(), Is.Zero, "Someone in a locker raised a boarding alarm.");
+            Assert.That(entMan.System<SharedContainerSystem>().TryRemoveFromContainer(stowaway, true), Is.True);
+            alarms.Look();
+            Assert.That(Boarders(), Is.EqualTo(1), "A stowaway who came out raised no boarding alarm.");
+            Assert.That(Alarms(entMan, brain, WGAiAlarmKind.Boarding)[0].At, Is.Not.Null, "A camera shows the stowaway and the alarm has no place.");
 
             // Cloaked in view of the camera.
             var cloaked = Person(entMan, At(map, 5.5f), "None");
@@ -360,12 +377,19 @@ public sealed class WGAiSystemsTest
             entMan.System<SharedStealthSystem>().SetVisibility(cloaked, -1f, stealth);
             alarms.Look();
             var pending = comp.Waiting[WGAiAlarmKind.Boarding];
-            Assert.That(pending.Count, Is.EqualTo(1));
-            Assert.That(pending.At, Is.Null, "An alarm gave the place of someone cloaked.");
+            Assert.That(pending.Count, Is.Zero, "Someone cloaked raised a boarding alarm.");
 
             entMan.System<SharedStealthSystem>().SetEnabled(cloaked, false, stealth);
             alarms.Look();
-            Assert.That(pending.At, Is.Not.Null, "The cloak is off and the alarm still has no place.");
+            Assert.That(pending.Count, Is.EqualTo(1), "Someone who dropped their cloak raised no boarding alarm.");
+            Assert.That(pending.At, Is.Not.Null, "The cloak is off and the alarm has no place.");
+
+            // Hiding again, someone already announced isn't announced twice.
+            entMan.System<SharedStealthSystem>().SetEnabled(cloaked, true, stealth);
+            alarms.Look();
+            entMan.System<SharedStealthSystem>().SetEnabled(cloaked, false, stealth);
+            alarms.Look();
+            Assert.That(pending.Count, Is.EqualTo(1), "The same stranger raised a second alarm.");
             server.PlayerMan.SetAttachedEntity(pair.Player!, null);
         });
 
@@ -428,7 +452,7 @@ public sealed class WGAiSystemsTest
         var query = entMan.AllEntityQueryEnumerator<AudioComponent>();
         while (query.MoveNext(out var audio))
         {
-            if (audio.FileName.EndsWith("twobeep.ogg"))
+            if (audio.FileName is { } file && file.EndsWith("twobeep.ogg"))
                 count++;
         }
 

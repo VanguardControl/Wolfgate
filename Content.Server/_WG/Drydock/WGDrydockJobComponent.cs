@@ -91,13 +91,21 @@ public sealed partial class WGDrydockJobComponent : Component
     [ViewVariables]
     public int Done;
 
-    /// <summary>Items skipped because no crane could reach them.</summary>
+    /// <summary>Items skipped because no crane could reach them or they could no longer be done.</summary>
     [ViewVariables]
     public int Skipped;
 
-    /// <summary>Credits refunded for skipped items.</summary>
+    /// <summary>Credits due back for skipped items. <see cref="RefundWaiting"/> and <see cref="RefundLost"/> say what of it wasn't paid.</summary>
     [ViewVariables]
     public int SkippedRefund;
+
+    /// <summary>Refunds of this job the bank hasn't taken yet.</summary>
+    [ViewVariables]
+    public int RefundWaiting;
+
+    /// <summary>Refunds of this job that couldn't be paid.</summary>
+    [ViewVariables]
+    public int RefundLost;
 
     /// <summary>Whether the job was paid in materials, so refunds return materials instead of credits.</summary>
     [ViewVariables]
@@ -106,6 +114,18 @@ public sealed partial class WGDrydockJobComponent : Component
     /// <summary>The repair voucher that paid for the job, handed back if it aborts; null for a paid job.</summary>
     [ViewVariables]
     public string? Voucher;
+
+    /// <summary>Thalers of the price that repair credit paid.</summary>
+    [ViewVariables]
+    public int Credit;
+
+    /// <summary>The credit's share of each item's cost, as <see cref="RefundScale"/> is the cash's.</summary>
+    [ViewVariables]
+    public double CreditScale;
+
+    /// <summary>Credit for work skipped or left undone so far, put back on a card when the job ends.</summary>
+    [ViewVariables]
+    public double CreditOwed;
 
     /// <summary>Refit lines the job's refit items bring up, to the highest tier among them.</summary>
     public Dictionary<string, int> Refits = new();

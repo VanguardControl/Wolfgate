@@ -424,6 +424,10 @@ Only files under the Starlight License or MPL-2.0 must mark every edit, so for o
   - the attempt repeats every tick while the trigger is held
 - [`Content.Shared/CCVar/CCVars.Game.cs`](../../Content.Shared/CCVar/CCVars.Game.cs): off, froze round end for 45 s at 90 players
 - [`Content.Shared/Chemistry/EntitySystems/SharedSolutionContainerSystem.cs`](../../Content.Shared/Chemistry/EntitySystems/SharedSolutionContainerSystem.cs): an emptied glass drops its last drink's sprite
+- [`Content.Shared/Climbing/Systems/ClimbSystem.cs`](../../Content.Shared/Climbing/Systems/ClimbSystem.cs)
+  - self-climbing uses one tile of reach in both the panel and drag-and-drop
+  - a moving surface can leave self-climb range during the delay
+  - cap center distance because interaction reach measures the gap between fixtures
 - [`Content.Shared/Clothing/EntitySystems/HideLayerClothingSystem.cs`](../../Content.Shared/Clothing/EntitySystems/HideLayerClothingSystem.cs)
   - a modsuit seal adds and removes this on a worn helmet, which raises no equip events
   - layers follow the component while the clothing is worn
@@ -451,7 +455,10 @@ Only files under the Starlight License or MPL-2.0 must mark every edit, so for o
 - [`Content.Shared/Doors/Systems/SharedDoorSystem.cs`](../../Content.Shared/Doors/Systems/SharedDoorSystem.cs)
   - wait for the emag to finish, or the door opens and bolts after it was demagged
   - a door already shut or welded stays as it is
+  - a door sent back open while it shut kept the flag and stayed solid once open
+  - a door sent back shut while it opened kept the flag and could be walked through once shut
   - a door closed again is no longer broken open, so a later demag leaves its bolts alone
+  - one sent back shut before it had opened is still solid here
 - [`Content.Shared/Emag/Systems/EmagSystem.cs`](../../Content.Shared/Emag/Systems/EmagSystem.cs)
   - for DoorComponent below
   - a door can be emagged again, but the demag needs the mark to undo it
@@ -574,10 +581,7 @@ Only files under the Starlight License or MPL-2.0 must mark every edit, so for o
   - The cargo request console comes linked to the bay's cargo telepad.
   - An APC cable reaches the fuel vendor, which had no power.
 - [`Resources/Maps/_Mono/POI/hokkaido.yml`](../../Resources/Maps/_Mono/POI/hokkaido.yml): Loose cable coils are ordinary ones; the cyborg coils mapped there stay in the hand at zero.
-- [`Resources/Maps/_Mono/POI/pdvhelios.yml`](../../Resources/Maps/_Mono/POI/pdvhelios.yml)
-  - Helios mapping fixes for lighting, wallmounts and small layout tweaks.
-  - Mapped the disposal pipe missing from the trunk line at 21.5,14.5.
-- [`Resources/Maps/_Mono/POI/pdvhelios_hw.yml`](../../Resources/Maps/_Mono/POI/pdvhelios_hw.yml): Mapped the disposal pipe missing from the trunk line at 21.5,14.5.
+- [`Resources/Maps/_Mono/POI/pdvhelios.yml`](../../Resources/Maps/_Mono/POI/pdvhelios.yml): Helios mapping fixes for lighting, wallmounts and small layout tweaks.
 - [`Resources/Maps/_Mono/POI/sevastopol.yml`](../../Resources/Maps/_Mono/POI/sevastopol.yml): The plasma miner trickles 2 mol/s, down from 400, and refills its chamber to the 6,500 kPa it starts at.
 - [`Resources/Maps/_Mono/POI/tsfmc_industry.yml`](../../Resources/Maps/_Mono/POI/tsfmc_industry.yml): Stellar Blessing lighting, colour-coded distro, fire suit lockers and extinguishers.
 - [`Resources/Maps/Dungeon/haunted.yml`](../../Resources/Maps/Dungeon/haunted.yml): Removed every chasm.
@@ -729,6 +733,7 @@ Only files under the Starlight License or MPL-2.0 must mark every edit, so for o
   - and removes them
 - [`Resources/Prototypes/_NF/Catalog/Fills/Lockers/heads.yml`](../../Resources/Prototypes/_NF/Catalog/Fills/Lockers/heads.yml): Caelestinus Expansion I (#675) reverted
 - [`Resources/Prototypes/_NF/Catalog/VendingMachines/Inventories/engivend.yml`](../../Resources/Prototypes/_NF/Catalog/VendingMachines/Inventories/engivend.yml): radiation suits buyable from the EngiVend
+- [`Resources/Prototypes/_NF/Entities/Clothing/Eyes/hud.yml`](../../Resources/Prototypes/_NF/Entities/Clothing/Eyes/hud.yml): a security HUD for the medsec HUD recipe; the list replaces the parent's tags
 - [`Resources/Prototypes/_NF/Entities/Clothing/Wallet/base_wallet.yml`](../../Resources/Prototypes/_NF/Entities/Clothing/Wallet/base_wallet.yml): ID cards, vehicle keys and radio encryption keys go in wallets (#454)
 - [`Resources/Prototypes/_NF/Entities/Mobs/NPCs/mob_hostile_syndicate.yml`](../../Resources/Prototypes/_NF/Entities/Mobs/NPCs/mob_hostile_syndicate.yml)
   - was 1; one saboteur kept a whole squad under EMP
@@ -754,6 +759,8 @@ Only files under the Starlight License or MPL-2.0 must mark every edit, so for o
 - [`Resources/Prototypes/_NF/Loadouts/contractor_loadout_groups.yml`](../../Resources/Prototypes/_NF/Loadouts/contractor_loadout_groups.yml)
   - Adds custom armor vest and armored labcoat for vagrants
   - Adds colorable station rep cap for vagrants
+  - looks-only hats that only the captain, TSF and PDV lists had
+  - plain scarves and ties that only the TSF and PDV lists had
 - [`Resources/Prototypes/_NF/Loadouts/mercenary_loadout_groups.yml`](../../Resources/Prototypes/_NF/Loadouts/mercenary_loadout_groups.yml): Adds colorable station rep cap for vagrants
 - [`Resources/Prototypes/_NF/Loadouts/pilot_loadout_groups.yml`](../../Resources/Prototypes/_NF/Loadouts/pilot_loadout_groups.yml): Adds colorable station rep cap for vagrants
 - [`Resources/Prototypes/_NF/Recipes/Lathes/misc.yml`](../../Resources/Prototypes/_NF/Recipes/Lathes/misc.yml): Add whistle to mercfab and vend

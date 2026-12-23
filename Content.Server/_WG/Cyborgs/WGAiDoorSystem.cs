@@ -13,6 +13,7 @@ using Content.Shared.Silicons.StationAi;
 using Content.Shared.SurveillanceCamera.Components;
 using Robust.Shared.Audio;
 using Robust.Shared.Audio.Systems;
+using Robust.Shared.Player;
 using Robust.Shared.Timing;
 
 namespace Content.Server._WG.Cyborgs;
@@ -87,7 +88,7 @@ public sealed partial class WGAiDoorSystem : EntitySystem
     }
 
     /// <summary>
-    /// Whether an AI could force this door now: another ship's powered airlock, still shut to the public, with its AI
+    /// Whether an AI with a player could force this door now: another ship's powered airlock, still shut to the public, with its AI
     /// wire whole, beside the crewmate the AI is watching.
     /// </summary>
     private bool CanOverride(EntityUid ai, EntityUid door, out EntityUid watched)
@@ -96,6 +97,7 @@ public sealed partial class WGAiDoorSystem : EntitySystem
         return !TerminatingOrDeleted(ai)
             && !TerminatingOrDeleted(door)
             && _stationAi.WGCanAct(ai)
+            && HasComp<ActorComponent>(_stationAi.WGBodyOf(ai))
             && !_stationAi.WGIsOwn(ai, door)
             && TryComp<AirlockComponent>(door, out var airlock)
             && !airlock.EmergencyAccess

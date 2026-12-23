@@ -1,11 +1,16 @@
 #nullable enable
+using System.Collections.Generic;
 using System.Numerics;
+using System.Reflection;
+using System.Threading.Tasks;
 using Content.Client.Lobby;
 using Content.Server._CorvaxNext.Silicons.Borgs;
 using Content.Server._NF.Bank;
 using Content.Server._NF.Shipyard.Systems;
 using Content.Server._WG.Drydock;
 using Content.Server.Preferences.Managers;
+using Content.Shared._Mono.CCVar;
+using Content.Shared._NF.Bank.Components;
 using Content.Shared._NF.Shipyard;
 using Content.Shared._NF.Shipyard.Events;
 using Content.Shared.Mind;
@@ -76,6 +81,9 @@ public sealed class WGAiBankTest
         await server.WaitAssertion(() =>
         {
             Assert.That(session.AttachedEntity, Is.EqualTo(borg));
+            var stationAi = entMan.System<SharedStationAiSystem>();
+            Assert.That(stationAi.WGBodyOf(brain), Is.EqualTo(borg));
+            Assert.That(stationAi.WGAiIn(borg), Is.EqualTo(brain));
             var before = Account();
             Assert.That(bank.TryBankWithdraw(borg, 100), Is.True);
             Assert.That(Account(), Is.EqualTo(before - 100));
@@ -96,7 +104,7 @@ public sealed class WGAiBankTest
         await pair.CleanReturnAsync();
     }
 
-    /// <summary>A refund goes to the character that paid after its player went on as another, and that other one stays selected.</summary>
+    /// <summary>A refund goes to the character that paid while its player has another selected, and that one stays selected.</summary>
     [Test]
     public async Task RefundGoesToTheCharacterThatPaidTest()
     {
@@ -111,38 +119,93 @@ public sealed class WGAiBankTest
         var clientPrefs = pair.Client.ResolveDependency<IClientPreferencesManager>();
         HumanoidCharacterProfile Character(int slot) => (HumanoidCharacterProfile) prefs.GetPreferences(user).Characters[slot];
 
-        var paid = prefs.GetPreferences(user).SelectedCharacterIndex;
-        var next = paid + 1;
-        var original = Character(paid);
+        var played = prefs.GetPreferences(user).SelectedCharacterIndex;
+        var paid = played + 1;
         await server.WaitAssertion(() =>
         {
-            Assert.That(prefs.GetPreferences(user).Characters.ContainsKey(next), Is.False);
-            var job = new WGDrydockJobComponent { PayerUser = user, PayerCharacter = drydock.CharacterOf(user) };
+            Assert.That(prefs.GetPreferences(user).Characters.ContainsKey(paid), Is.False);
+            var balance = Character(played).BankBalance;
+            prefs.SetProfile(user, paid, Character(played).WithName("Alex Morgan").WithBankBalance(500)).Wait();
+            Assert.That(drydock.CharacterOf(user)?.Slot, Is.EqualTo(played));
+            var job = new WGDrydockJobComponent { PayerUser = user, PayerCharacter = (paid, "Alex Morgan") };
 
-            // Saving a character from the server also selects it.
-            prefs.SetProfile(user, next, original.WithName("Alex Morgan").WithBankBalance(500)).Wait();
-            Assert.That(prefs.GetPreferences(user).SelectedCharacterIndex, Is.EqualTo(next));
+            // The body being played has an account too, so a refund that went by the body would land in it.
             var body = entMan.SpawnAttachedTo("MobHuman", map.GridCoords);
+            entMan.EnsureComponent<BankAccountComponent>(body);
             server.PlayerMan.SetAttachedEntity(session, body);
 
             drydock.RefundPayer(job, 50);
-            Assert.That(Character(paid).BankBalance, Is.EqualTo(original.BankBalance + 50), "The character that paid never got the refund.");
-            Assert.That(Character(next).BankBalance, Is.EqualTo(500), "The refund went to the character played later.");
-            Assert.That(prefs.GetPreferences(user).SelectedCharacterIndex, Is.EqualTo(next), "The refund changed which character is selected.");
+            Assert.That(Character(paid).BankBalance, Is.EqualTo(550), "The character that paid never got the refund.");
+            Assert.That(Character(played).BankBalance, Is.EqualTo(balance), "The refund went to the character played later.");
+            Assert.That(prefs.GetPreferences(user).SelectedCharacterIndex, Is.EqualTo(played), "The refund changed which character is selected.");
 
             // Another character in the slot of the one that paid gets nothing.
             job.PayerCharacter = (paid, "Nobody Anymore");
             drydock.RefundPayer(job, 50);
-            Assert.That(Character(paid).BankBalance, Is.EqualTo(original.BankBalance + 50));
+            Assert.That(Character(paid).BankBalance, Is.EqualTo(550));
 
             server.PlayerMan.SetAttachedEntity(session, null);
-            prefs.SetProfile(user, paid, original).Wait();
             prefs.ResendPreferences(user);
         });
         await pair.RunTicksSync(10);
-        await pair.Client.WaitPost(() => clientPrefs.DeleteCharacter(next));
+        await pair.Client.WaitPost(() => clientPrefs.DeleteCharacter(paid));
         await pair.RunTicksSync(10);
-        await server.WaitAssertion(() => Assert.That(prefs.GetPreferences(user).Characters.ContainsKey(next), Is.False));
+        await server.WaitAssertion(() => Assert.That(prefs.GetPreferences(user).Characters.ContainsKey(paid), Is.False));
+
+        await pair.CleanReturnAsync();
+    }
+
+    /// <summary>
+    /// A refund made while the bank saves another payment of the player waits for it. With deposits off none is paid, also
+    /// to a character that isn't selected.
+    /// </summary>
+    [Test]
+    public async Task RefundWaitsForTheBankTest()
+    {
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings { Connected = true, Dirty = true });
+        var server = pair.Server;
+        var user = pair.Player!.UserId;
+        var drydock = server.EntMan.System<WGDrydockSystem>();
+        var prefs = server.ResolveDependency<IServerPreferencesManager>();
+        var saving = (Dictionary<NetUserId, Task>) typeof(BankSystem)
+            .GetField("_saving", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(server.EntMan.System<BankSystem>())!;
+        int Account() => ((HumanoidCharacterProfile) prefs.GetPreferences(user).SelectedCharacter).BankBalance;
+
+        var job = new WGDrydockJobComponent();
+        var before = 0;
+        await server.WaitAssertion(() =>
+        {
+            // Without a body the refund goes by the session, as one to a character that isn't being played.
+            server.PlayerMan.SetAttachedEntity(pair.Player!, null);
+            job.PayerUser = user;
+            job.PayerCharacter = drydock.CharacterOf(user);
+            before = Account();
+
+            server.CfgMan.SetCVar(MonoCVars.DepositEnabled, false);
+            Assert.That(drydock.RefundPayer(job, 30), Is.EqualTo(WGDrydockRefund.Lost), "A refund was paid with deposits off.");
+            server.CfgMan.SetCVar(MonoCVars.DepositEnabled, true);
+            Assert.That(job.RefundLost, Is.EqualTo(30));
+
+            saving[user] = Task.CompletedTask;
+            Assert.That(drydock.RefundPayer(job, 50), Is.EqualTo(WGDrydockRefund.Waiting));
+            Assert.That(job.RefundWaiting, Is.EqualTo(50));
+        });
+        await pair.RunSeconds(3);
+
+        await server.WaitAssertion(() =>
+        {
+            Assert.That(Account(), Is.EqualTo(before), "A refund was paid while the bank was busy.");
+            Assert.That(job.RefundWaiting, Is.EqualTo(50));
+            saving.Remove(user);
+        });
+        await pair.RunSeconds(3);
+
+        await server.WaitAssertion(() =>
+        {
+            Assert.That(Account(), Is.EqualTo(before + 50), "The refund wasn't paid once, after the bank was free.");
+            Assert.That(job.RefundWaiting, Is.Zero);
+            Assert.That(job.RefundLost, Is.EqualTo(30));
+        });
 
         await pair.CleanReturnAsync();
     }

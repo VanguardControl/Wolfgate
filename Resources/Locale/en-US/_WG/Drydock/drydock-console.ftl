@@ -25,12 +25,14 @@ drydock-console-no-parts = No parts to refit.
 drydock-console-refit-maxed = Fully refitted.
 drydock-console-refit-tier-unavailable = That mark can't be fitted.
 drydock-console-finished = Work complete on { $ship }.
-drydock-console-finished-skipped = Work complete on { $ship }. { $count } { $count ->
+drydock-console-finished-skipped = Work complete on { $ship }. Skipped { $count } { $count ->
     [one] item
    *[other] items
-} out of crane reach refunded: { $refund } cr.
+} the cranes couldn't do. Refunded: { $refund } cr.
 drydock-console-aborted = Ship left the berth. Unfinished work refunded: { $refund } cr.
 drydock-console-aborted-power = The cranes lost power. Unfinished work refunded: { $refund } cr.
+drydock-refund-waiting = Another { $amount } cr. will be refunded once the bank finishes a payment.
+drydock-refund-lost = { $amount } cr. could not be refunded.
 drydock-console-no-power = The cranes have no power.
 drydock-console-cranes-blocked = The cranes' arms are blocked.
 drydock-console-crane-busy = This crane is already working for another console.
@@ -40,10 +42,10 @@ drydock-console-started-materials = Work started: { $count } { $count ->
     [one] item
    *[other] items
 }, paid from stored materials.
-drydock-console-finished-skipped-materials = Work complete on { $ship }. { $count } { $count ->
+drydock-console-finished-skipped-materials = Work complete on { $ship }. Skipped { $count } { $count ->
     [one] item
    *[other] items
-} out of crane reach. Materials returned: { $refund }.
+} the cranes couldn't do. Materials returned: { $refund }.
 drydock-console-aborted-materials = Ship left the berth. Unfinished work's materials returned: { $refund }.
 drydock-console-aborted-power-materials = The cranes lost power. Unfinished work's materials returned: { $refund }.
 
@@ -77,6 +79,7 @@ drydock-voucher-issued-crew = [font size=16][bold]FREE REPAIR EARNED![/bold][/fo
 
 drydock-module-already-fitted = That module is already in this slot.
 drydock-module-fitted-elsewhere = That module is already fitted in slot { $slot }; a ship carries one of each.
+drydock-module-family = Slot { $slot } already holds a { wg-ship-module-family }; a ship carries one.
 drydock-module-slot-taken = Slot { $slot } already holds a module; empty it first.
 drydock-module-needs-kit = That module needs a { $kit } aboard the ship.
 drydock-module-not-owner = Only the ship's deed holder can empty its module slots.

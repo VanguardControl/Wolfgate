@@ -19,6 +19,12 @@ public sealed partial class WGShipScenarioSystem
         // A ship's AI needs a core to wake up in.
         if (job == WGShipAiRules.Job && !WGShipAiRules.HasCore(vessel))
             return false;
+        return HasVesselAccess(vessel, job);
+    }
+
+    /// <summary>Whether a job's ID opens a ship at its shipyard.</summary>
+    private bool HasVesselAccess(VesselPrototype vessel, string? job)
+    {
         if (string.IsNullOrEmpty(vessel.Access))
             return true;
         return job != null && _prototypes.TryIndex<JobPrototype>(job, out var role) &&

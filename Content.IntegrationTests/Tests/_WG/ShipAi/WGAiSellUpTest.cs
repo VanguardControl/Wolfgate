@@ -19,9 +19,10 @@ public sealed class WGAiSellUpTest
     /// Whoever sells it, a ship whose own AI is gone gets back the brain its core is made with, so its next owner's core
     /// can be played. A shift-end sale has moved the AI off the ship by then, so its core is empty.
     /// </summary>
-    [TestCase(true)]
-    [TestCase(false)]
-    public async Task SoldShipsCoreCanBePlayedAgain(bool seated)
+    [TestCase("PlayerStationAiVessel", true)]
+    [TestCase("PlayerStationAiVessel", false)]
+    [TestCase("WGShipAiCoreTSFMC", true)]
+    public async Task SoldShipsCoreCanBePlayedAgain(string proto, bool seated)
     {
         await using var pair = await PoolManager.GetServerClient();
         var server = pair.Server;
@@ -30,7 +31,7 @@ public sealed class WGAiSellUpTest
 
         await server.WaitAssertion(() =>
         {
-            var stock = WGAiTestHelpers.SpawnAi(entMan, map.GridCoords);
+            var stock = WGAiTestHelpers.SpawnAi(entMan, map.GridCoords, proto);
             Assert.That(entMan.System<WGAiDeedSystem>().TryGetCore(stock, out var core), Is.True);
             entMan.DeleteEntity(stock);
             EntityUid? left = null;

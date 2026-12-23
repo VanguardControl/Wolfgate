@@ -7,7 +7,7 @@ wg-creator-species-heading = Pick a species
 species-summary-human = The baseline. No resistances, no weaknesses.
 species-summary-arachnid = Spins websilk and crafts with it. Two extra pockets. Suffocates faster.
 species-summary-avali = Ammonia raptor. Shrugs off cold, burns fast. Meat only, and eats double.
-species-summary-canine = Short in snout but sturdy and stout! Vulps with a shorter muzzle.
+species-summary-wgcanine = Keeps a pack: howls across a ship, stands guard, drags friends home. You pick the snout.
 species-summary-chitinid = Chitin shell. Shrugs off radiation, hates cold. Needles will not go through.
 species-summary-diona = Plant. Tough against blows, catches fire easily. Splits into nymphs.
 species-summary-dwarf = Sees ore through rock. Human durability otherwise.
@@ -29,7 +29,7 @@ species-summary-synth = Android. No air or food, runs on a battery. Shock hurts.
 species-summary-tajaran = Furred and built for cold. Fragile. Silent on bare paws.
 species-summary-thaven = Bound by Moods you have to play out. Their hits drain stamina.
 species-summary-vox = Breathes nitrogen. Oxygen is poison. Lives on internals.
-species-summary-vulpkanin = Sharp nose, dog colour vision. Burns a little easier.
+species-summary-vulpkanin = Sharp nose, warm fur, dog colour vision. Burns a little easier.
 
 # Protogen chassis. Takes extra shock.
 species-summary-protogen = The standard chassis. Armoured against blows, but shock and radiation bite.

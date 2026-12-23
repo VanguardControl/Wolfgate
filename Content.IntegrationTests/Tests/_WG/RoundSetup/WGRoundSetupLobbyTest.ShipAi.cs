@@ -411,9 +411,19 @@ public sealed partial class WGRoundSetupLobbyTest
             var cores = server.ProtoMan.EnumeratePrototypes<EntityPrototype>()
                 .Where(proto => proto.TryComp<StationAiCoreComponent>(out _, server.EntMan.ComponentFactory))
                 .Select(proto => "- proto: " + proto.ID).ToHashSet();
-            var sold = server.System<WGShipScenarioSystem>().GetVessels().Select(vessel => vessel.Id).ToHashSet();
+            var ships = server.System<WGShipScenarioSystem>();
+            var sold = Enum.GetValues<WGCrewFaction>().SelectMany(faction => ships.GetVessels(faction)).Select(vessel => vessel.Id).ToHashSet();
+            var tsfCore = new HashSet<string> { "- proto: WGShipAiCoreTSFMC" };
+            Assert.That(cores, Is.SupersetOf(tsfCore), "The TSFMC's ship core isn't known as an AI core.");
             Assert.Multiple(() =>
             {
+                foreach (var id in new[] { "Luda", "Flyssa" })
+                {
+                    var vessel = server.ProtoMan.Index<VesselPrototype>(id);
+                    Assert.That(MapHasCore(resources, vessel, tsfCore), Is.True, $"{id} has no TSFMC ship core to test with.");
+                    Assert.That(WGShipAiRules.HasCore(vessel), Is.True, $"{id} isn't known as a ship with an AI core.");
+                }
+
                 foreach (var vessel in server.ProtoMan.EnumeratePrototypes<VesselPrototype>())
                 {
                     if (vessel.Abstract || !sold.Contains(vessel.ID) && !WGShipAiRules.HasCore(vessel))

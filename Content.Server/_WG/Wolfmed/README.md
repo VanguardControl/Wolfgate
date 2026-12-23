@@ -126,6 +126,7 @@ Skipped ("dirty-disposed").
 - [`Content.Server/_WG/Wolfmed/Emp/WolfmedEmpRecoveryComponent.cs`](Emp/WolfmedEmpRecoveryComponent.cs)
 - [`Content.Server/_WG/Wolfmed/Emp/WolfmedEmpSystem.cs`](Emp/WolfmedEmpSystem.cs)
 - [`Content.Server/_WG/Wolfmed/EntityEffects/WolfmedSealBleeds.cs`](EntityEffects/WolfmedSealBleeds.cs)
+- [`Content.Server/_WG/Wolfmed/Explosion/WolfmedDecapitateWearerOnTriggerSystem.cs`](Explosion/WolfmedDecapitateWearerOnTriggerSystem.cs)
 - [`Content.Server/_WG/Wolfmed/Explosion/WolfmedExplosionSystem.cs`](Explosion/WolfmedExplosionSystem.cs)
 - [`Content.Server/_WG/Wolfmed/Gore/WolfmedBleedSpurtSystem.cs`](Gore/WolfmedBleedSpurtSystem.cs)
 - [`Content.Server/_WG/Wolfmed/Gore/WolfmedCleanSplatsReaction.cs`](Gore/WolfmedCleanSplatsReaction.cs)
@@ -300,6 +301,7 @@ Skipped ("dirty-disposed").
 - [`Content.Shared/_WG/Wolfmed/Examine/WolfmedLookReport.cs`](../../../Content.Shared/_WG/Wolfmed/Examine/WolfmedLookReport.cs)
 - [`Content.Shared/_WG/Wolfmed/Examine/WolfmedLookTag.cs`](../../../Content.Shared/_WG/Wolfmed/Examine/WolfmedLookTag.cs)
 - [`Content.Shared/_WG/Wolfmed/Examine/WolfmedVisualInspectionSystem.cs`](../../../Content.Shared/_WG/Wolfmed/Examine/WolfmedVisualInspectionSystem.cs)
+- [`Content.Shared/_WG/Wolfmed/Explosion/WolfmedDecapitateWearerOnTriggerComponent.cs`](../../../Content.Shared/_WG/Wolfmed/Explosion/WolfmedDecapitateWearerOnTriggerComponent.cs)
 - [`Content.Shared/_WG/Wolfmed/Gore/WolfmedGoreComponents.cs`](../../../Content.Shared/_WG/Wolfmed/Gore/WolfmedGoreComponents.cs)
 - [`Content.Shared/_WG/Wolfmed/Gore/WolfmedGoreSpecs.cs`](../../../Content.Shared/_WG/Wolfmed/Gore/WolfmedGoreSpecs.cs)
 - [`Content.Shared/_WG/Wolfmed/Hud/WolfmedSyntheticHudComponent.cs`](../../../Content.Shared/_WG/Wolfmed/Hud/WolfmedSyntheticHudComponent.cs)
@@ -345,6 +347,7 @@ Skipped ("dirty-disposed").
 - [`Content.Shared/_WG/Wolfmed/Wounds/PlateletFactoriesComponent.Wolfmed.cs`](../../../Content.Shared/_WG/Wolfmed/Wounds/PlateletFactoriesComponent.Wolfmed.cs)
 - [`Content.Shared/_WG/Wolfmed/Wounds/WolfmedArmorEvents.cs`](../../../Content.Shared/_WG/Wolfmed/Wounds/WolfmedArmorEvents.cs)
 - [`Content.Shared/_WG/Wolfmed/Wounds/WolfmedBleedGateSystem.cs`](../../../Content.Shared/_WG/Wolfmed/Wounds/WolfmedBleedGateSystem.cs)
+- [`Content.Shared/_WG/Wolfmed/Wounds/WolfmedBodyHitEvent.cs`](../../../Content.Shared/_WG/Wolfmed/Wounds/WolfmedBodyHitEvent.cs)
 - [`Content.Shared/_WG/Wolfmed/Wounds/WolfmedBurnFluidComponents.cs`](../../../Content.Shared/_WG/Wolfmed/Wounds/WolfmedBurnFluidComponents.cs)
 - [`Content.Shared/_WG/Wolfmed/Wounds/WolfmedCauteryProfilePrototype.cs`](../../../Content.Shared/_WG/Wolfmed/Wounds/WolfmedCauteryProfilePrototype.cs)
 - [`Content.Shared/_WG/Wolfmed/Wounds/WolfmedChemicalBurnComponent.cs`](../../../Content.Shared/_WG/Wolfmed/Wounds/WolfmedChemicalBurnComponent.cs)
@@ -498,6 +501,7 @@ Skipped ("dirty-disposed").
 - [`Content.IntegrationTests/Tests/_WG/Wolfmed/WolfmedBluntWoundTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Wolfmed/WolfmedBluntWoundTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Wolfmed/WolfmedBobMeleeSoundsTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Wolfmed/WolfmedBobMeleeSoundsTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Wolfmed/WolfmedBobSoundsTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Wolfmed/WolfmedBobSoundsTest.cs)
+- [`Content.IntegrationTests/Tests/_WG/Wolfmed/WolfmedBombCollarTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Wolfmed/WolfmedBombCollarTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Wolfmed/WolfmedBorgInstrumentsTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Wolfmed/WolfmedBorgInstrumentsTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Wolfmed/WolfmedBrainTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Wolfmed/WolfmedBrainTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Wolfmed/WolfmedBugfixPassTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Wolfmed/WolfmedBugfixPassTest.cs)
@@ -1399,6 +1403,7 @@ Skipped ("dirty-disposed").
   - HOOK 9 - treatment-capability scope
   - a metabolising reagent's damage is toxin load on a wound host
   - HOOK 9 - which body-part materials this healing can treat on a wound host.
+  - the guidebook lists digested reagents only, whose damage reaches a body as toxin
   - HOOK 9, the call becomes a delegate so healing can run inside a treatment-capability scope.
   - playtest 5, what a metabolising reagent deals to a wound host is toxin load, not wounds.
   - HOOK 9 - scope only the healing case on a wound host; everything else is unchanged (D2).
@@ -1992,6 +1997,7 @@ Skipped ("dirty-disposed").
 - [`Resources/Prototypes/_Mono/Entities/Clothing/Head/Helmets/bulletproof_helmets.yml`](../../../Resources/Prototypes/_Mono/Entities/Clothing/Head/Helmets/bulletproof_helmets.yml): WP11-3, P3-D6: locational armour coverage
 - [`Resources/Prototypes/_Mono/Entities/Clothing/Head/Helmets/ussp.yml`](../../../Resources/Prototypes/_Mono/Entities/Clothing/Head/Helmets/ussp.yml): P6, P3-D6: locational armour coverage
 - [`Resources/Prototypes/_Mono/Entities/Clothing/Head/modsuit.yml`](../../../Resources/Prototypes/_Mono/Entities/Clothing/Head/modsuit.yml): P6, P3-D6: locational armour coverage
+- [`Resources/Prototypes/_Mono/Entities/Clothing/Neck/misc.yml`](../../../Resources/Prototypes/_Mono/Entities/Clothing/Neck/misc.yml): the blast decapitates the wearer
 - [`Resources/Prototypes/_Mono/Entities/Clothing/OuterClothing/Armor/bulletproof_vests.yml`](../../../Resources/Prototypes/_Mono/Entities/Clothing/OuterClothing/Armor/bulletproof_vests.yml): WP11-3, P3-D6: locational armour coverage
 - [`Resources/Prototypes/_Mono/Entities/Clothing/OuterClothing/Vests/vests.yml`](../../../Resources/Prototypes/_Mono/Entities/Clothing/OuterClothing/Vests/vests.yml): P6, P3-D6: locational armour coverage
 - [`Resources/Prototypes/_Mono/Entities/Objects/Tools/nanite_applicator.yml`](../../../Resources/Prototypes/_Mono/Entities/Objects/Tools/nanite_applicator.yml)

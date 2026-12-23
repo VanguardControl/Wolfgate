@@ -686,8 +686,12 @@ namespace Content.Client.Lobby.UI
 
             #endregion Markings
 
-            // WOLFGATE(Genitals) START: anatomy tab, found by position so a tab added or moved upstream cannot shift it
-            TabContainer.SetTabTitle(GenitalsTab.GetPositionInParent(), Loc.GetString("wg-genitals-tab"));
+            // WOLFGATE(Intimacy) START: the NSFW tab includes anatomy and character preferences
+            TabContainer.SetTabTitle(GenitalsTab.GetPositionInParent(), Loc.GetString("wg-intimacy-tab"));
+            TabContainer.OnTabChanged += OnCreatorTabChanged;
+            // WOLFGATE END
+
+            // WOLFGATE(Genitals) START: keep the profile and preview in sync with anatomy edits
             GenitalEditor.OnProfileChanged += genitals =>
             {
                 Profile = Profile?.WithGenitals(genitals);
@@ -708,6 +712,7 @@ namespace Content.Client.Lobby.UI
             InitializeCompanyCard(); // WOLFGATE(Companies)
             InitializeMismatchedParts(); // WOLFGATE(Species)
             InitializeBiotype(); // WOLFGATE(Biotype)
+            InitializeLostTraits(); // WOLFGATE(Biotype)
             InitializeChatFont(); // WOLFGATE(ChatFont)
             InitializeVoiceColor(); // WOLFGATE(ChatFormatting)
             InitializeTypingBubble(); // WOLFGATE(TypingBubble)
@@ -794,7 +799,7 @@ namespace Content.Client.Lobby.UI
             TraitsTab.SetProfile(Profile);
             // WOLFGATE END
 
-            var traits = _prototypeManager.EnumeratePrototypes<TraitPrototype>().OrderBy(t => Loc.GetString(t.Name)).ToList();
+            var traits = _prototypeManager.EnumeratePrototypes<TraitPrototype>().Where(t => Content.Client._WG.AdultContent.WGAdultLists.Listed(t, _entManager)).OrderBy(t => Loc.GetString(t.Name)).ToList(); // WOLFGATE(AdultContent): no adult trait with Adult content off
             TabContainer.SetTabTitle(3, Loc.GetString("humanoid-profile-editor-traits-tab")); // WOLFGATE(Humanoid): shifted by the species tab
 
             // WOLFGATE(Traits) START: the flat list is hidden behind the card-based editor, so don't build it
@@ -1486,6 +1491,7 @@ namespace Content.Client.Lobby.UI
             UpdateBloodChemistry(); // WOLFGATE(BloodChemistry): after the traits the species rules out are dropped
             RefreshFlavorText();
             RefreshSavedItems(); // Mono
+            RefreshCreatorTabs(); // WOLFGATE(Intimacy): reflect saved item tab changes
             ReloadPreview();
 
             if (Profile != null)
@@ -1516,8 +1522,14 @@ namespace Content.Client.Lobby.UI
 
             if (previews.Count == 0)
             {
+                // WOLFGATE(Intimacy) START: leave a disappearing page before updating the tab strip
                 if (_savedItemsTab.Parent == TabContainer)
+                {
+                    if (TabContainer.CurrentTab == _savedItemsTab.GetPositionInParent())
+                        TabContainer.CurrentTab = 0;
                     TabContainer.RemoveChild(_savedItemsTab);
+                }
+                // WOLFGATE END
 
                 return;
             }
@@ -2105,6 +2117,7 @@ namespace Content.Client.Lobby.UI
         protected override void EnteredTree()
         {
             base.EnteredTree();
+            WatchAdultFlags(); // WOLFGATE(Intimacy): update creator tabs on live server changes
             WatchBodyRig(); // WOLFGATE(CharacterSize): refresh the profile when its body arrives
             ReloadPreview();
         }
@@ -2112,10 +2125,12 @@ namespace Content.Client.Lobby.UI
         protected override void ExitedTree()
         {
             base.ExitedTree();
+            UnwatchAdultFlags(); // WOLFGATE(Intimacy): release creator tab subscriptions
             UnwatchBodyRig(); // WOLFGATE(CharacterSize): stop listening for custom bodies
             _entManager.DeleteEntity(PreviewDummy);
             PreviewDummy = EntityUid.Invalid;
             _anatomySaveConfirm?.Close(); // WOLFGATE(Genitals): the editor left the lobby, so there is nothing left to save
+            ForgetLostTraits(); // WOLFGATE(Biotype): the notice goes with the editor
             StopEmoteVoicePreview(); // WOLFGATE(EmoteVoices): a closed editor stops its voice preview
             CloseVoiceColor(); // WOLFGATE(ChatFormatting): the picker goes with the editor
         }
@@ -2254,6 +2269,8 @@ namespace Content.Client.Lobby.UI
 
             if (toRemove.Count > 0)
                 SetDirty();
+
+            NoteLostTraits(toRemove); // WOLFGATE(Biotype): says why a trait the saved character still had is gone
         }
 
         private void SetName(string newName)
