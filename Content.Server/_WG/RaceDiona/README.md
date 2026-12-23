@@ -38,6 +38,24 @@ grows into a `WGRootTree` in ten minutes, also while nobody is near, and a playe
 - Knock makes a tree listen for 30 seconds. What is said within 2.5 tiles goes to the owner's chat alone, as text, so no microphone near
   them can pass it on. A language they don't know stays unknown.
 
+## Send one out
+
+From its own right-click menu a Diona lets its stomach or its lungs climb down as a nymph, after ten seconds of standing still, one
+at a time. The player goes along as a visitor (`MindSystem.Visit`), so their mind never leaves the body.
+
+- The body stands where it was, awake, and can be hurt, cuffed, stripped, dragged and treated. Any hit of 1 damage or more, a
+  stun, a knockdown, cuffs, a pull, a seat or a container brings the player back, and so do the body's death and its end. After a
+  hit it can't look away for ten seconds.
+- They can open their own eyes at any time and leave the nymph waiting. It has no will of its own, and it can't reform. Its reach
+  is 150 tiles on the same map or on any layer of the same world.
+- The nymph speaks and understands what its Diona does. It chirps once a minute while someone looks through it. It carries one
+  small thing, which is never an ID card, a PDA, a body part or anything with someone in it.
+- Without the stomach the Diona can't eat or drink. Without the lungs all stamina damage is doubled.
+- At 30 damage it is dead. The Diona is stunned for five seconds, and that part grows back over 20 minutes of bright light. A
+  nymph that climbs back in hurt is as hurt if it is sent out within ten minutes.
+- The organ in the body stands for the nymph that is out. If the body comes apart, `TakesPlaceOf` drops the organ's nymph and puts
+  the one that is out among its siblings, so it can be gathered. A lost one leaves two.
+
 ## Gather the nymphs
 
 A Diona whose body comes apart leaves three nymphs, and the player goes on as the head. After the ten minutes the head could

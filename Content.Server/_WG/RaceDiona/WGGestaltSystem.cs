@@ -39,6 +39,7 @@ public sealed partial class WGGestaltSystem : EntitySystem
     [Dependency] private SharedPopupSystem _popup = default!;
     [Dependency] private SharedStunSystem _stun = default!;
     [Dependency] private SharedTransformSystem _transform = default!;
+    [Dependency] private WGSentNymphSystem _sent = default!;
 
     /// <summary>How many nymphs the head needs beside it.</summary>
     public const int Needed = 2;
@@ -79,6 +80,10 @@ public sealed partial class WGGestaltSystem : EntitySystem
 
     private void OnSplit(Entity<WGGestaltNymphComponent> ent, ref WGNymphSplitEvent args)
     {
+        // This one is out already, or was lost.
+        if (_sent.TakesPlaceOf(args.Body, ent))
+            return;
+
         ent.Comp.Body = args.Body;
 
         // Only the head nymph is given the mind. A body nobody was in leaves nobody to come back.
@@ -254,6 +259,8 @@ public sealed partial class WGGestaltSystem : EntitySystem
         {
             _transform.DropNextTo(item, nymph);
         }
+
+        _sent.DropCarried(nymph);
     }
 
     #endregion

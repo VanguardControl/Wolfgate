@@ -34,6 +34,7 @@
         Winter: "#C9D3D6"
     - type: WGSeasonGift
     - type: WGRootRoad
+    - type: WGNymphSender
     - type: WGFruitBearer
       crops:
       - apple
