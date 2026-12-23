@@ -45,8 +45,4 @@ public sealed partial class WGLampBearingsComponent : Component
 
     [ViewVariables]
     public TimeSpan LookingUntil;
-
-    /// <summary>Where the last stretch left the end of the blindness, so one flash is stretched once.</summary>
-    [ViewVariables]
-    public TimeSpan ExtendedUntil;
 }

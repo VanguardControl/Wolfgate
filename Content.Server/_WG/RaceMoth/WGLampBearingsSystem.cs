@@ -4,6 +4,7 @@ using Content.Server._WG.Bonfires;
 using Content.Server.Light.Components;
 using Content.Shared._CE.ZLevels.Flight.Components;
 using Content.Shared._WG.RaceMoth;
+using Content.Shared._WG.Species;
 using Content.Shared.Actions;
 using Content.Shared.DoAfter;
 using Content.Shared.Eye.Blinding.Components;
@@ -12,7 +13,6 @@ using Content.Shared.Light.Components;
 using Content.Shared.Mobs.Components;
 using Content.Shared.Movement.Pulling.Components;
 using Content.Shared.Popups;
-using Content.Shared.StatusEffect;
 using Content.Shared.Weapons.Ranged.Components;
 using Robust.Shared.Map;
 using Robust.Shared.Map.Components;
@@ -34,10 +34,7 @@ public sealed partial class WGLampBearingsSystem : EntitySystem
     [Dependency] private SharedMapSystem _map = default!;
     [Dependency] private SharedPopupSystem _popup = default!;
     [Dependency] private SharedTransformSystem _transform = default!;
-    [Dependency] private StatusEffectsSystem _status = default!;
     [Dependency] private WGMothBodySystem _body = default!;
-
-    private const string Flashed = "Flashed";
 
     public override void Initialize()
     {
@@ -46,6 +43,7 @@ public sealed partial class WGLampBearingsSystem : EntitySystem
         SubscribeLocalEvent<WGLampBearingsComponent, ComponentShutdown>(OnShutdown);
         SubscribeLocalEvent<WGLampBearingsComponent, WGLampBearingsActionEvent>(OnAction);
         SubscribeLocalEvent<WGLampBearingsComponent, WGLampBearingsDoAfterEvent>(OnSettled);
+        SubscribeLocalEvent<WGLampBearingsComponent, WGFlashDurationEvent>(OnFlashDuration);
         SubscribeLocalEvent<WGLampBearingsComponent, AfterFlashedEvent>(OnFlashed);
     }
 
@@ -190,23 +188,21 @@ public sealed partial class WGLampBearingsSystem : EntitySystem
                && !(TryComp<PullableComponent>(light, out var pull) && pull.BeingPulled);
     }
 
+    private bool IsLooking(Entity<WGLampBearingsComponent> ent)
+    {
+        return _timing.CurTime < ent.Comp.LookingUntil;
+    }
+
+    private void OnFlashDuration(Entity<WGLampBearingsComponent> ent, ref WGFlashDurationEvent args)
+    {
+        if (IsLooking(ent))
+            args.Duration *= ent.Comp.FlashMultiplier;
+    }
+
     private void OnFlashed(Entity<WGLampBearingsComponent> ent, ref AfterFlashedEvent args)
     {
         // The event also reaches the one who used the flash.
-        var now = _timing.CurTime;
-        if (args.Target != ent.Owner || ent.Comp.FlashMultiplier <= 1f || now >= ent.Comp.LookingUntil
-            || !_status.TryGetTime(ent, Flashed, out var flashed))
-            return;
-
-        // A flash that ends inside the last stretch set no new end, and has nothing left to stretch.
-        var end = flashed.Value.Item2;
-        var left = end - now;
-        if (end <= ent.Comp.ExtendedUntil || left <= TimeSpan.Zero)
-            return;
-
-        var extra = left * (ent.Comp.FlashMultiplier - 1f);
-        ent.Comp.ExtendedUntil = end + extra;
-        _status.TryAddTime(ent, Flashed, extra);
-        _popup.PopupEntity(Loc.GetString("wg-lamp-bearings-flashed"), ent, ent, PopupType.MediumCaution);
+        if (args.Target == ent.Owner && IsLooking(ent))
+            _popup.PopupEntity(Loc.GetString("wg-lamp-bearings-flashed"), ent, ent, PopupType.MediumCaution);
     }
 }

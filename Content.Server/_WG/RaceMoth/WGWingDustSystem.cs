@@ -81,6 +81,7 @@ public sealed partial class WGWingDustSystem : EntitySystem
     private void OnMapInit(Entity<WGWingDustComponent> ent, ref MapInitEvent args)
     {
         _actions.AddAction(ent, ref ent.Comp.ActionEntity, ent.Comp.Action);
+        _actions.SetUseDelay(ent.Comp.ActionEntity, ent.Comp.Wait);
     }
 
     private void OnShutdown(Entity<WGWingDustComponent> ent, ref ComponentShutdown args)
@@ -90,11 +91,9 @@ public sealed partial class WGWingDustSystem : EntitySystem
 
     private void OnAction(Entity<WGWingDustComponent> ent, ref WGWingDustActionEvent args)
     {
-        if (args.Handled)
-            return;
-
-        args.Handled = true;
-        TryShake(ent);
+        // Handled, the action starts its own use delay, so a refused try must leave it unhandled.
+        if (!args.Handled)
+            args.Handled = TryShake(ent);
     }
 
     /// <summary>Shakes the wings over everything beside the moth and the moth itself, or says why not.</summary>
@@ -110,7 +109,6 @@ public sealed partial class WGWingDustSystem : EntitySystem
         ent.Comp.NextShake = now + ent.Comp.Wait;
         ent.Comp.BareUntil = now + ent.Comp.Bare;
         Dirty(ent);
-        _actions.SetCooldown(ent.Comp.ActionEntity, ent.Comp.Wait);
 
         var color = WingColor(ent);
         var until = now + ent.Comp.Glitter;

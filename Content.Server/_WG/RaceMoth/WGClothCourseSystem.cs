@@ -47,7 +47,13 @@ public sealed partial class WGClothCourseSystem : EntitySystem
     /// <summary>The dish a garment cooks into, or null if it is no garment or may not be cooked.</summary>
     public WGClothCoursePrototype? CourseFor(EntityUid item)
     {
-        if (!IsClothes(item) || Refusal(item) != null)
+        return Refusal(item) == null ? DishOf(item) : null;
+    }
+
+    /// <summary>The dish a garment would cook into if nothing kept it off the heat.</summary>
+    public WGClothCoursePrototype? DishOf(EntityUid item)
+    {
+        if (!IsClothes(item))
             return null;
 
         _courses ??= _proto.EnumeratePrototypes<WGClothCoursePrototype>()

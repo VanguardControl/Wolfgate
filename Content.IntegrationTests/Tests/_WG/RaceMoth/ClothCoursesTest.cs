@@ -3,9 +3,13 @@ using System.Linq;
 using Content.IntegrationTests.Tests._WG.Cooking;
 using Content.Server._WG.Cooking;
 using Content.Server._WG.RaceMoth;
+using Content.Server.EntityEffects.EffectConditions;
+using Content.Server.EntityEffects.Effects;
 using Content.Server.Nutrition.Components;
 using Content.Server.Nutrition.EntitySystems;
 using Content.Shared._WG.Cooking;
+using Content.Shared.Chemistry.EntitySystems;
+using Content.Shared.Chemistry.Reagent;
 using Content.Shared.Interaction;
 using Content.Shared.Nutrition;
 using Robust.Shared.Containers;
@@ -149,6 +153,34 @@ public sealed class ClothCoursesTest
             var empty = entMan.SpawnAttachedTo(HoodedCoat, map.GridCoords);
             Assert.That(food.TryFeed(moth, moth, full, entMan.GetComponent<FoodComponent>(full)).Success, Is.False, "ate a coat with something in it");
             Assert.That(food.TryFeed(moth, moth, empty, entMan.GetComponent<FoodComponent>(empty)).Success, Is.True, "refused an empty coat");
+        });
+
+        await pair.CleanReturnAsync();
+    }
+
+    [TestCase("WGFoodCoatRoast")]
+    [TestCase("WGFoodShirtsleeveSalad")]
+    [TestCase("WGFoodWorkwearStew")]
+    public async Task WhatIsInADishFeedsMothsAlone(string id)
+    {
+        await using var pair = await PoolManager.GetServerClient();
+        var server = pair.Server;
+        var entMan = server.EntMan;
+        var map = await pair.CreateTestMap();
+
+        await server.WaitAssertion(() =>
+        {
+            var dish = entMan.SpawnAttachedTo(id, map.GridCoords);
+            Assert.That(entMan.System<SharedSolutionContainerSystem>().TryGetSolution(dish, "food", out _, out var held), Is.True);
+            Assert.That(held!.Contents, Has.Count.EqualTo(1));
+
+            var reagent = server.ProtoMan.Index<ReagentPrototype>(held.Contents[0].Reagent.Prototype);
+            var effects = reagent.Metabolisms!.SelectMany(group => group.Value.Effects).ToArray();
+            Assert.That(effects, Has.Length.EqualTo(1));
+            Assert.That(effects[0], Is.InstanceOf<SatiateHunger>());
+            Assert.That(effects[0].Conditions, Has.Length.EqualTo(1));
+            Assert.That(effects[0].Conditions![0], Is.InstanceOf<OrganType>());
+            Assert.That(((OrganType) effects[0].Conditions![0]).Type, Is.EqualTo("Moth"));
         });
 
         await pair.CleanReturnAsync();

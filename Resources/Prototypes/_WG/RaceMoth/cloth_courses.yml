@@ -1,5 +1,20 @@
 # Dishes a hearth makes of clothes (WGClothCourseSystem). They have no price and no bounty tag, so cheap clothes can't be
-# cooked into money. Fibre feeds a moth and does nothing for anyone else.
+# cooked into money. Cooked cloth feeds a moth and nobody else. Plain fiber would feed a vox a little.
+- type: reagent
+  id: WGCookedCloth
+  name: reagent-name-wg-cooked-cloth
+  desc: reagent-desc-wg-cooked-cloth
+  physicalDesc: reagent-physical-desc-fibrous
+  flavor: fiber
+  color: "#A39684"
+  metabolisms:
+    Food:
+      effects:
+      - !type:SatiateHunger
+        conditions:
+        - !type:OrganType
+          type: Moth
+
 - type: entity
   parent: FoodBase
   id: WGBaseClothDish
@@ -16,7 +31,7 @@
       food:
         maxVol: 20
         reagents:
-        - ReagentId: Fiber
+        - ReagentId: WGCookedCloth
           Quantity: 20
   - type: StaticPrice
     price: 0

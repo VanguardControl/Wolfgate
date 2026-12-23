@@ -25,8 +25,8 @@ most once a minute for each moth.
   by component.
 - Lamps on another grid never count, so nobody finds a ship by its lamps, in space or landed.
 - The event holds tiles within 12 tiles and one of 36 directions for anything farther. It doesn't say what a light is.
-- `FlashDurationMultiplierEvent` isn't raised by the flash system, so the longer blindness is added after the flash, as the
-  Moyo's is.
+- A flash blinds for longer through `WGFlashDurationEvent` (module `Species`), which the flash system raises before each
+  one. The slowdown keeps its length.
 
 ## Dust
 
@@ -59,11 +59,11 @@ already.
 cooks no clothes. A garment is anything worn that carries the `ClothMade` tag and can be eaten.
 
 `Refusal` keeps armor, pressure suits, steal targets and any garment that holds an item off the heat. It is asked when the
-garment goes in, however it goes in, and again each second it cooks, so nothing in a pocket ever burns. A coat's own hood
-doesn't count. It looks at everything worn that an oven takes, tagged as cloth or not. `FoodSystem` asks `PocketsFull` as
+garment goes in, however it goes in, and again each second it cooks, so nothing in a pocket ever burns, and the hearth window
+shows it as paused. A coat's own hood doesn't count. It looks at everything worn that an oven takes, tagged as cloth or not. `FoodSystem` asks `PocketsFull` as
 well, before a bite and after it, so nobody swallows what is in a garment.
 
-The dishes are an ordinary meal: strength 1, 10 minutes, the one meal slot. They hold only fiber, which feeds moths, and
+The dishes are an ordinary meal: strength 1, 10 minutes, the one meal slot. They hold only `WGCookedCloth`, which feeds moths alone, and
 `WGMealTakenEvent` keeps the buff and the comfort from anyone without `WGClothEater`. They have no price, no bounty tag
 and no recyclable material, and leave no bowl behind.
 
@@ -110,6 +110,7 @@ recolored, and the wing sound is `moth_wings.ogg` by tothrec2 (CC0-1.0). All wer
 ### Integration tests
 
 - [`Content.IntegrationTests/Tests/_WG/RaceMoth/ClothCoursesTest.cs`](../../../Content.IntegrationTests/Tests/_WG/RaceMoth/ClothCoursesTest.cs)
+- [`Content.IntegrationTests/Tests/_WG/RaceMoth/ClothPausesTest.cs`](../../../Content.IntegrationTests/Tests/_WG/RaceMoth/ClothPausesTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/RaceMoth/LampBearingsTest.cs`](../../../Content.IntegrationTests/Tests/_WG/RaceMoth/LampBearingsTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/RaceMoth/MothTestKit.cs`](../../../Content.IntegrationTests/Tests/_WG/RaceMoth/MothTestKit.cs)
 - [`Content.IntegrationTests/Tests/_WG/RaceMoth/OwnLampTest.cs`](../../../Content.IntegrationTests/Tests/_WG/RaceMoth/OwnLampTest.cs)

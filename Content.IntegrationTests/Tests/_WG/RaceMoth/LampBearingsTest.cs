@@ -16,6 +16,7 @@ using Content.Shared.StatusEffect;
 using Robust.Shared.GameObjects;
 using Robust.Shared.Map;
 using Robust.Shared.Maths;
+using Robust.Shared.Timing;
 
 namespace Content.IntegrationTests.Tests._WG.RaceMoth;
 
@@ -108,7 +109,7 @@ public sealed class LampBearingsTest
         {
             entMan.System<SharedFlashSystem>().Flash(moth, null, null, TimeSpan.FromSeconds(4), 0.8f, displayPopup: false);
             Assert.That(entMan.System<StatusEffectsSystem>().TryGetTime(moth, "Flashed", out var time), "The flash didn't land.");
-            return (time!.Value.Item2 - time.Value.Item1).TotalSeconds;
+            return (time!.Value.Item2 - server.ResolveDependency<IGameTiming>().CurTime).TotalSeconds;
         }
 
         // Broken off by a step, it starts no wait and shows nothing.
@@ -135,8 +136,13 @@ public sealed class LampBearingsTest
             Assert.That(moth.Comp.LookingUntil, Is.GreaterThan(TimeSpan.Zero), "it kept still and felt nothing");
             Assert.That(bearings.TrySettle(moth), Is.False, "it felt for light twice in a minute");
             Assert.That(Flash(), Is.EqualTo(8d).Within(0.1d), "A flash should blind twice as long.");
-            Assert.That(Flash(), Is.EqualTo(8d).Within(0.1d), "One flash was stretched twice.");
+            Assert.That(Flash(), Is.EqualTo(8d).Within(0.1d), "Two flashes at once added up.");
         });
+
+        // A second flash while the first still blinds is a flash of its own.
+        await pair.RunSeconds(4);
+        await server.WaitAssertion(() =>
+            Assert.That(Flash(), Is.EqualTo(8d).Within(0.1d), "A flash inside another didn't blind twice as long."));
 
         await pair.CleanReturnAsync();
     }

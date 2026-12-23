@@ -5,8 +5,7 @@
   description: Dust settles on you, on everyone and everything within 1.5 tiles, and on the floor. It glitters in the light for 10 minutes, even over a cloak. Water or soap washes it off. You can't fly for the next minute, and it takes 5 minutes to grow back.
   categories: [ HideSpawnMenu ]
   components:
-  - type: InstantAction
-    useDelay: 1
+  - type: InstantAction # WGWingDustSystem sets the use delay from the component's wait
     itemIconStyle: NoItem
     icon: /Textures/_WG/FontAwesome/Solid/wand-magic-sparkles.svg.192dpi.png
     iconColor: "#F2E3C2"
