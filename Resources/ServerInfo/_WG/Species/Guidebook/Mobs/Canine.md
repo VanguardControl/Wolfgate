@@ -24,3 +24,9 @@
   Use **Long Howl** and stand still for two seconds. Everyone within about 80 tiles hears it and learns which way you are, enemies too. Walls muffle it, and it doesn't cross open space. You need a free mouth and air around you, and two minutes pass before you can do it again.
 
   Other Canines also get your name, or what your covered face shows of it. When you hear one howl, click the howl alert within 20 seconds to answer. The one who called learns which way you are, and so does anyone near enough to hear you.
+
+  ## Your Pack
+
+  Right-click someone and choose **Ask into your pack**. If they agree, they are yours for the round, up to three people. Either of you can end it again with a right-click.
+
+  When one of them goes down within 20 tiles, an arrow shows you which way they lie. Right-click them and choose **Drag by the collar** to take them in your teeth and run, with your hands free and without slowing down. Your mouth has to be free, so take off your mask first. While you drag you only mumble, you can't eat or put on a mask or hat, and your hands are good for doors and nothing else. You let go when you click the mouth alert, when you fall, and when they are back on their feet.

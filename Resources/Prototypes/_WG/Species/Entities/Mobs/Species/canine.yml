@@ -131,6 +131,9 @@
   - type: DogVision
   - type: WGFarCaller
     call: WGFarHowl
+  - type: WGPack
+  - type: WGDownedFriendSense
+  - type: WGCollarDragger
   - type: InteractionPopup
     successChance: 1
     interactSuccessString: pat-success-generic
