@@ -146,7 +146,7 @@ public sealed partial class CharacterStudioWindow
         {
             if (!StudioBody.CanMerge(body, _pick.Id))
             {
-                reason = Loc.GetString("wg-character-studio-reason-merge-part");
+                reason = Loc.GetString(part.Visor ? "wg-visor-studio-reason-merge" : "wg-character-studio-reason-merge-part"); // WOLFGATE(RaceProtogen): a visor stays a part
             }
             else
             {

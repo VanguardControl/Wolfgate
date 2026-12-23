@@ -15,9 +15,7 @@ public sealed partial class CharacterStudioWindow
     private CheckBox _visor = default!;
     private Button _editVisor = default!;
 
-    /// <summary>The visor the character has since it was changed beside the studio, and the mood it shows.</summary>
-    private string? _visorCode;
-
+    /// <summary>The mood the dolls show, or null for none.</summary>
     private ProtoId<WGVisorMoodPrototype>? _visorMood;
 
     /// <summary>Raised when the dolls have caught up with the body, for what shows its visor elsewhere.</summary>
@@ -50,10 +48,16 @@ public sealed partial class CharacterStudioWindow
                              && UserInterfaceManager.GetUIController<CharacterStudioUIController>().EditVisor != null;
     }
 
-    /// <summary>Shows the dolls with another visor, in a mood.</summary>
-    public void ShowVisor(string code, ProtoId<WGVisorMoodPrototype>? mood)
+    /// <summary>
+    /// Shows the dolls with the visor the character has now, in a mood. A studio that the creator left keeps the one its own
+    /// character had.
+    /// </summary>
+    public void ShowVisor(ProtoId<WGVisorMoodPrototype>? mood)
     {
-        _visorCode = code;
+        if (_released)
+            return;
+
+        ReadCharacter();
         _visorMood = mood;
         foreach (var doll in _dolls.Concat(_outfitDolls).Append(_body))
         {
@@ -66,9 +70,7 @@ public sealed partial class CharacterStudioWindow
         if (uid is not { } doll || !_entMan.TryGetComponent<HumanoidAppearanceComponent>(doll, out var humanoid))
             return;
 
-        if (_visorCode != null)
-            humanoid.Visor = _visorCode;
-
+        humanoid.Visor = _character?.Visor ?? string.Empty;
         _entMan.System<WGProtogenVisorSystem>().Preview(doll, _visorMood);
     }
 }

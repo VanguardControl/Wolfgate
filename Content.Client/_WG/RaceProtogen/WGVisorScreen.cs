@@ -40,6 +40,9 @@ public sealed class WGVisorScreen
     /// <summary>The width and height of a facing of an own head's: 16 pixels of the body, from 8 left of its edge and its top.</summary>
     public const int HeadSize = 32;
 
+    /// <summary>Pixels of the sprite for one of the body there.</summary>
+    public const int HeadDetail = 2;
+
     /// <summary>The front of a visor as large as the faces are drawn for, in half pixels from the middle.</summary>
     private const float HalfWidth = 7, HalfHeight = 6;
 
@@ -302,6 +305,23 @@ public sealed class WGVisorCut
 
     /// <summary>Pixels of the sprite for one of the body.</summary>
     public int Detail => Screen.Size / Span;
+
+    /// <summary>About how much memory it takes.</summary>
+    public long Bytes
+    {
+        get
+        {
+            long bytes = Art.Length;
+            foreach (var side in Screen.Sides)
+            {
+                bytes += side.Inside.Length + side.Points.Count * PointBytes;
+            }
+
+            return bytes;
+        }
+    }
+
+    private const int PointBytes = 24;
 
     /// <summary>How far the frame moves the part, per facing.</summary>
     public readonly Vector2i[] Moves;

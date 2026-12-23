@@ -14,6 +14,7 @@ wg-visor-part = Visor
 wg-visor-studio = Visor
 wg-visor-studio-tooltip = This part's art becomes the outline of your visor's screen. Your faces show inside it and nowhere else. A body has one visor.
 wg-visor-studio-reason-kind = Only a decoration can be the visor.
+wg-visor-studio-reason-merge = This part is the visor. Untick Visor to merge it.
 wg-visor-studio-edit = Edit faces and screen
 wg-visor-studio-edit-tooltip = Opens the visor editor beside the studio. The dolls show what you change.
 wg-visor-studio-chip = Visor

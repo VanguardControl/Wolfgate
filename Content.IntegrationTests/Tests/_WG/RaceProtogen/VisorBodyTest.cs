@@ -9,6 +9,9 @@ using Content.IntegrationTests.Tests._WG.Wolfmed;
 using Content.Server.Database;
 using Content.Shared._WG.BodyRig;
 using Content.Shared._WG.RaceProtogen.Visor;
+using Content.Shared._WG.Wolfmed.Compat;
+using Content.Shared.Body.Part;
+using Content.Shared.Body.Systems;
 using Content.Shared.Humanoid;
 using Content.Shared.Inventory;
 using Content.Shared.Preferences;
@@ -16,6 +19,7 @@ using Robust.Client.GameObjects;
 using Robust.Client.Graphics;
 using Robust.Client.UserInterface;
 using Robust.Shared.GameObjects;
+using Robust.Shared.Graphics.RSI;
 using Robust.Shared.Maths;
 using Robust.Shared.Prototypes;
 using ClientBodyRigSystem = Content.Client._WG.BodyRig.BodyRigSystem;
@@ -241,6 +245,72 @@ public sealed class VisorBodyTest : WolfmedGameTest
         });
     }
 
+    /// <summary>
+    /// A visor drawn behind the body from one side and in front of it from another is there from each side at once, and turning
+    /// adds no layer, which would mix up those that a copy of the body goes by.
+    /// </summary>
+    [Test]
+    public async Task ItStaysWhileTheBodyTurns()
+    {
+        await Client.WaitAssertion(() =>
+        {
+            var bodies = CEntMan.System<ClientBodyRigSystem>();
+            var rig = Template(string.Empty);
+            rig.Parts[WGVisorParts.Find(rig)].Depth = new[] { BodyRigDepth.Body, BodyRigDepth.Body, BodyRigDepth.Front, BodyRigDepth.Behind };
+            var code = WGVisorCode.Write(new WGVisorDesign(), Client.ResolveDependency<IPrototypeManager>());
+            var doll = Doll("Protogen", code);
+            var humanoid = CEntMan.GetComponent<HumanoidAppearanceComponent>(doll);
+            var key = bodies.RegisterLocal(rig);
+            humanoid.BodyRig = key;
+            // Put on while nothing of the visor shows.
+            humanoid.HiddenLayers[HumanoidVisualLayers.Snout] = SlotFlags.HEAD;
+            bodies.Refresh(doll);
+            Assert.That(LookOf(doll).OnBody, Is.False);
+            humanoid.HiddenLayers.Clear();
+            CEntMan.System<WGProtogenVisorSystem>().Preview(doll, null);
+
+            var count = CEntMan.GetComponent<SpriteComponent>(doll).AllLayers.Count();
+            foreach (var (direction, depth) in new[] { (RsiDirection.East, BodyRigDepth.Front), (RsiDirection.West, BodyRigDepth.Behind), (RsiDirection.South, BodyRigDepth.Body) })
+            {
+                bodies.Turn(doll, direction);
+                Assert.That(ShownDepths(doll), Is.EqualTo(new[] { depth }), $"facing {direction}");
+            }
+
+            Assert.That(CEntMan.GetComponent<SpriteComponent>(doll).AllLayers.Count(), Is.EqualTo(count));
+            CEntMan.DeleteEntity(doll);
+            bodies.ForgetLocal(key);
+        });
+    }
+
+    /// <summary>A head that comes off a body of the species' own keeps the visor its player made, dark.</summary>
+    [Test]
+    public async Task ASeveredHeadKeepsTheVisor()
+    {
+        var map = await CreateTestMap();
+        EntityUid head = default;
+        await Server.WaitAssertion(() =>
+        {
+            var protogen = SEntMan.SpawnAttachedTo("MobProtogen", map.GridCoords);
+            var profile = HumanoidCharacterProfile.DefaultWithSpecies("Protogen").WithVisor(WGVisorCode.Write(new WGVisorDesign(), SProtoMan));
+            SEntMan.System<SharedHumanoidAppearanceSystem>().LoadProfile(protogen, profile);
+            head = SEntMan.System<SharedBodySystem>().GetBodyChildrenOfType(protogen, BodyPartType.Head).First().Id;
+            Assert.That(SEntMan.System<WolfmedBodySystem>().TryDetachPart(head), Is.True);
+            Assert.That(SEntMan.GetComponent<WGSeveredVisorComponent>(head).Visor, Is.EqualTo(profile.Visor));
+        });
+        await RunSeconds(1);
+
+        var net = SEntMan.GetNetEntity(head);
+        await Client.WaitAssertion(() =>
+        {
+            Assert.That(CEntMan.TryGetEntity(net, out var uid), Is.True, "the client doesn't have the head.");
+            var sprites = CEntMan.System<SpriteSystem>();
+            var sprite = CEntMan.GetComponent<SpriteComponent>(uid!.Value);
+            Assert.That(LookOf(uid.Value).OnHead, Is.True, "the head shows no visor of its player's.");
+            if (sprites.TryGetLayer((uid.Value, sprite), "ProtogenVisor-visor_protogen", out var marking, false))
+                Assert.That(marking.Visible, Is.False, "the old visor marking is under it.");
+        });
+    }
+
     [Test]
     public async Task ABodyHasOneVisorAndItIsADecoration()
     {
@@ -274,6 +344,7 @@ public sealed class VisorBodyTest : WolfmedGameTest
             Assert.That(BodyRigCodec.Decode(hostile, BodyRigPixels.Read), Is.Null);
 
             // The studio keeps to it.
+            Assert.That(StudioBody.CanMerge(rig, part), Is.False, "merging would take the visor off without a word.");
             var copied = rig.Clone();
             StudioBody.Duplicate(copied, part, text => text);
             Assert.That(copied.Parts.Count(other => other.Visor), Is.EqualTo(1));
@@ -340,6 +411,15 @@ public sealed class VisorBodyTest : WolfmedGameTest
             look = LookOf(uid!.Value);
         });
         return look;
+    }
+
+    private List<BodyRigDepth> ShownDepths(EntityUid uid)
+    {
+        var sprites = CEntMan.System<SpriteSystem>();
+        var sprite = CEntMan.GetComponent<SpriteComponent>(uid);
+        return Enum.GetValues<BodyRigDepth>()
+            .Where(depth => sprites.TryGetLayer((uid, sprite), WGProtogenVisorSystem.BodyLayers[(int) depth].Glow, out var layer, false) && layer.Visible)
+            .ToList();
     }
 
     /// <summary>Whether a face shows on a custom body or on the Protogen's own head, and its sprite.</summary>

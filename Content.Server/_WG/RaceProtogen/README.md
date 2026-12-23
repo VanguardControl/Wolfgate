@@ -38,9 +38,11 @@ free text and no drawing by hand.
 - **Saved** in the profile's stored markings, as an entry without an `@`, which builds without this module skip. The density of
   `CharacterSize` is stored the same way, so neither needed a migration. An empty line means the visor marking. `EnsureValid`
   empties it for a species without a visor.
+- **On a severed head** it is `WGSeveredVisorComponent`, dark. A head put on another body doesn't take the visor along.
 - **On the body** it is `HumanoidAppearanceComponent.Visor`, which clones and copies take along.
 - **Drawn** by `WGVisorRaster` on a grid of half pixels over the head, cut to the head's own pixels (`wgVisorHead`). `WGVisorSprites`
-  makes a lit and a glowing sprite from it once for each mood and keeps the last 128. Blinking and the idle animation are frames of
+  makes a lit and a glowing sprite from it once for each mood, one for each time the screen is drawn, and keeps the last 128 or 48 MB. A
+  body that waits for its sprite goes on showing the last one. Blinking and the idle animation are frames of
   the sprite. With reduced motion on there is one frame. The two layers go right above the snout layer, and the visor marking and the
   eyes are hidden under them.
 - **Faces**: a mood (`wgVisorMood`) with a `label` has one. It is the player's, or that of the mood it is `like`, or the one in
@@ -94,6 +96,7 @@ Tests: `VisorTest`, `VisorDrawTest`, `VisorDesignTest`, `VisorBodyTest`, `NightW
 - [`Content.Shared/_WG/RaceProtogen/Visor/HumanoidAppearanceComponent.Visor.cs`](../../../Content.Shared/_WG/RaceProtogen/Visor/HumanoidAppearanceComponent.Visor.cs)
 - [`Content.Shared/_WG/RaceProtogen/Visor/HumanoidCharacterProfile.Visor.cs`](../../../Content.Shared/_WG/RaceProtogen/Visor/HumanoidCharacterProfile.Visor.cs)
 - [`Content.Shared/_WG/RaceProtogen/Visor/WGProtogenVisorComponent.cs`](../../../Content.Shared/_WG/RaceProtogen/Visor/WGProtogenVisorComponent.cs)
+- [`Content.Shared/_WG/RaceProtogen/Visor/WGSeveredVisorComponent.cs`](../../../Content.Shared/_WG/RaceProtogen/Visor/WGSeveredVisorComponent.cs)
 - [`Content.Shared/_WG/RaceProtogen/Visor/WGVisorCode.cs`](../../../Content.Shared/_WG/RaceProtogen/Visor/WGVisorCode.cs)
 - [`Content.Shared/_WG/RaceProtogen/Visor/WGVisorDesign.cs`](../../../Content.Shared/_WG/RaceProtogen/Visor/WGVisorDesign.cs)
 - [`Content.Shared/_WG/RaceProtogen/Visor/WGVisorMoodPrototype.cs`](../../../Content.Shared/_WG/RaceProtogen/Visor/WGVisorMoodPrototype.cs)
@@ -110,6 +113,7 @@ Tests: `VisorTest`, `VisorDrawTest`, `VisorDesignTest`, `VisorBodyTest`, `NightW
 - [`Content.Client/_WG/RaceProtogen/UI/WGVisorView.cs`](../../../Content.Client/_WG/RaceProtogen/UI/WGVisorView.cs)
 - [`Content.Client/_WG/RaceProtogen/UI/WGVisorWindow.cs`](../../../Content.Client/_WG/RaceProtogen/UI/WGVisorWindow.cs)
 - [`Content.Client/_WG/RaceProtogen/WGProtogenVisorSystem.cs`](../../../Content.Client/_WG/RaceProtogen/WGProtogenVisorSystem.cs)
+- [`Content.Client/_WG/RaceProtogen/WGProtogenVisorSystem.Severed.cs`](../../../Content.Client/_WG/RaceProtogen/WGProtogenVisorSystem.Severed.cs)
 - [`Content.Client/_WG/RaceProtogen/WGVisorMoodWheel.cs`](../../../Content.Client/_WG/RaceProtogen/WGVisorMoodWheel.cs)
 - [`Content.Client/_WG/RaceProtogen/WGVisorRaster.cs`](../../../Content.Client/_WG/RaceProtogen/WGVisorRaster.cs)
 - [`Content.Client/_WG/RaceProtogen/WGVisorScreen.cs`](../../../Content.Client/_WG/RaceProtogen/WGVisorScreen.cs)
@@ -154,6 +158,7 @@ Tests: `VisorTest`, `VisorDrawTest`, `VisorDesignTest`, `VisorBodyTest`, `NightW
 - [`Content.Client/Lobby/UI/HumanoidProfileEditor.xaml.cs`](../../../Content.Client/Lobby/UI/HumanoidProfileEditor.xaml.cs)
   - the Visor tab comes and goes with the species
   - the mood being edited stays on the new doll
+  - a visor that was switched off is that character's too
 - [`Content.Server/Bed/BedSystem.cs`](../../Bed/BedSystem.cs): a Protogen that leaves its sensors awake gives up the sleep bonus
 - [`Content.Server/Database/ServerDbBase.cs`](../../Database/ServerDbBase.cs): a visor the player made goes there too
 - [`Content.Shared/Humanoid/SharedHumanoidAppearanceSystem.cs`](../../../Content.Shared/Humanoid/SharedHumanoidAppearanceSystem.cs)

@@ -54,8 +54,7 @@ public sealed partial class WGProtogenVisorSystem : EntitySystem
         ("front-" + LitLayer, "front-" + GlowLayer),
     };
 
-    // A sprite of the visor is as large as a body's, drawn at half the size over the top half of it.
-    private static readonly Vector2 OwnScale = new(0.5f, 0.5f);
+    // A sprite on the head covers the top half of a body's.
     private static readonly Vector2 OwnOffset = new(0f, 0.25f);
 
     private static readonly Color Glow = Color.FromHex("#86d6cc");
@@ -68,17 +67,25 @@ public sealed partial class WGProtogenVisorSystem : EntitySystem
     private bool _still;
     private WGVisorMoodWheel? _wheel;
 
+    /// <summary>The bodies whose sprite is made in a later frame, as another was in this one.</summary>
+    private readonly HashSet<EntityUid> _waiting = new();
+
+    /// <summary>What each body showed last, on its own head or on a custom body, which it goes on to show while it waits.</summary>
+    private readonly Dictionary<EntityUid, (WGVisorSprite Sprite, bool OnBody)> _last = new();
+
     public override void Initialize()
     {
         base.Initialize();
         _sprites = new WGVisorSprites(_prototypes, BodyRigResources.For(_resources), _clicks, Log);
         SubscribeLocalEvent<WGProtogenVisorComponent, AfterAutoHandleStateEvent>(OnState);
+        SubscribeLocalEvent<WGProtogenVisorComponent, ComponentShutdown>(OnShutdown);
         SubscribeLocalEvent<WGProtogenVisorComponent, HumanoidMarkingsAppliedEvent>(OnMarkingsApplied);
         SubscribeLocalEvent<WGProtogenVisorComponent, WGLayerRedrawnEvent>(OnLayerRedrawn);
         SubscribeLocalEvent<WGProtogenVisorComponent, BodyRigVisorMovedEvent>(OnVisorMoved);
         SubscribeLocalEvent<WGProtogenVisorComponent, WGVisorMoodActionEvent>(OnOpenWheel);
         SubscribeLocalEvent<LocalPlayerDetachedEvent>(_ => _wheel?.Close());
         SubscribeLocalEvent<PrototypesReloadedEventArgs>(OnReloaded);
+        InitializeSevered();
         Subs.CVar(_cfg, CCVars.ReducedMotion, SetStill, true);
     }
 
@@ -92,12 +99,52 @@ public sealed partial class WGProtogenVisorSystem : EntitySystem
     public override void FrameUpdate(float frameTime)
     {
         base.FrameUpdate(frameTime);
+        _sprites.NextFrame();
+        DrawWaiting();
+        DrawSevered();
         var query = EntityQueryEnumerator<WGProtogenVisorComponent>();
         while (query.MoveNext(out var uid, out var visor))
         {
             if (visor.Effect != WGVisorEffect.None)
                 Draw((uid, visor));
         }
+    }
+
+    /// <summary>Draws what waited for its sprite. All but one of those that need another wait on.</summary>
+    private void DrawWaiting()
+    {
+        if (_waiting.Count == 0)
+            return;
+
+        var waiting = new List<EntityUid>(_waiting);
+        _waiting.Clear();
+        foreach (var uid in waiting)
+        {
+            if (TryComp<WGProtogenVisorComponent>(uid, out var visor))
+                Draw((uid, visor));
+        }
+    }
+
+    private void OnShutdown(Entity<WGProtogenVisorComponent> ent, ref ComponentShutdown args)
+    {
+        _waiting.Remove(ent);
+        _last.Remove(ent);
+    }
+
+    /// <summary>The sprite to show: the one that is ready, or the last one while the body waits for its own.</summary>
+    private WGVisorSprite? ShownNow(EntityUid uid, bool ready, WGVisorSprite? sprite, bool onBody)
+    {
+        if (!ready)
+        {
+            _waiting.Add(uid);
+            return _last.TryGetValue(uid, out var last) && last.OnBody == onBody ? last.Sprite : null;
+        }
+
+        if (sprite == null)
+            _last.Remove(uid);
+        else
+            _last[uid] = (sprite, onBody);
+        return sprite;
     }
 
     /// <summary>Shows a mood on a body only this client has, such as the doll of the character creator.</summary>
@@ -154,9 +201,9 @@ public sealed partial class WGProtogenVisorSystem : EntitySystem
 
     private void OnVisorMoved(Entity<WGProtogenVisorComponent> ent, ref BodyRigVisorMovedEvent args)
     {
-        // Only layers that are there already are moved. A body put on just now gets them after its markings.
+        // It has all its layers since its markings were last put on, as others go through them while they turn a body.
         if (TryComp<SpriteComponent>(ent, out var sprite) && TryComp<HumanoidAppearanceComponent>(ent, out var humanoid))
-            DrawOnBody((ent.Owner, ent.Comp, humanoid, sprite), false);
+            DrawOnBody((ent.Owner, ent.Comp, humanoid, sprite));
     }
 
     private void Draw(Entity<WGProtogenVisorComponent> ent, bool rebuilt = false)
@@ -172,11 +219,12 @@ public sealed partial class WGProtogenVisorSystem : EntitySystem
         if (_bodies.IsWorn(ent))
         {
             SetOwnVisible(body, false);
-            DrawOnBody(body, true);
+            AddBodyLayers((ent.Owner, sprite), humanoid.Visor.Length > 0);
+            DrawOnBody(body);
             return;
         }
 
-        if (OwnSprite(ent, humanoid) is { } own)
+        if (OwnSprite(ent.Owner, ent.Comp, humanoid) is { } own)
         {
             DrawOwn(body, own);
             return;
@@ -190,48 +238,63 @@ public sealed partial class WGProtogenVisorSystem : EntitySystem
     /// Draws the face over the part of a custom body that is its visor, cut to what shows of it. A body without one shows
     /// no visor.
     /// </summary>
-    /// <param name="add">Whether layers it doesn't have yet are added.</param>
-    private void DrawOnBody(Entity<WGProtogenVisorComponent, HumanoidAppearanceComponent, SpriteComponent> body, bool add)
+    private void DrawOnBody(Entity<WGProtogenVisorComponent, HumanoidAppearanceComponent, SpriteComponent> body)
     {
         var (uid, visor, humanoid, sprite) = body;
         if (!_bodies.TryGetVisor(uid, humanoid.Visor.Length > 0, out var place))
             return;
 
-        var own = place.Cut != null
+        WGVisorSprite? own = null;
+        if (place.Cut != null
             && !WGVisorParts.IsUnderHeadgear(place.Variant.Rig, place.Part, humanoid)
-            && _prototypes.TryIndex(visor.Shown ?? visor.RestMood, out var mood)
-                ? _sprites.OnBody(humanoid.Visor, mood, place.Cut, _still, visor.Effect != WGVisorEffect.None)
-                : null;
+            && _prototypes.TryIndex(visor.Shown ?? visor.RestMood, out var mood))
+        {
+            var ready = _sprites.OnBody(humanoid.Visor, mood, place.Cut, _still, visor.Effect != WGVisorEffect.None, IsClientSide(uid), out var made);
+            own = ShownNow(uid, ready, made, true);
+        }
 
         var tint = Animate(visor.Effect, Color.White, OwnLight, true);
         foreach (var depth in Enum.GetValues<BodyRigDepth>())
         {
             var shown = own != null && depth == place.Depth;
             var (lit, glow) = BodyLayers[(int) depth];
-            if (shown && add && !_sprite.LayerMapTryGet((uid, sprite), lit, out _, false)
-                && _bodies.TryGetTop((uid, sprite), depth, out var top))
-            {
-                AddLayer((uid, sprite), lit, own!.Lit, top + 1);
-                AddLayer((uid, sprite), glow, own!.Glow, top + 2);
-            }
-
             foreach (var (key, rsi) in new[] { (lit, own?.Lit), (glow, own?.Glow) })
             {
                 if (!_sprite.TryGetLayer((uid, sprite), key, out var layer, false))
                     continue;
 
-                _sprite.LayerSetVisible(layer, shown);
-                if (!shown || rsi == null)
-                    continue;
+                if (shown && rsi != null)
+                {
+                    SetRsi(layer, rsi);
+                    _sprite.LayerSetScale(layer, Vector2.One / own!.Detail);
+                    _sprite.LayerSetOffset(layer, place.Offset);
+                    _sprite.LayerSetColor(layer, tint);
+                }
 
-                SetRsi(layer, rsi);
-                _sprite.LayerSetScale(layer, Vector2.One / place.Cut!.Detail);
-                _sprite.LayerSetOffset(layer, place.Offset);
-                _sprite.LayerSetColor(layer, tint);
+                _sprite.LayerSetVisible(layer, shown);
             }
         }
     }
 
+    /// <summary>
+    /// Adds the layers of a visor for every depth its part is drawn at from some side, shown or not, so that none has to be
+    /// added while the body turns or moves.
+    /// </summary>
+    private void AddBodyLayers(Entity<SpriteComponent> ent, bool own)
+    {
+        if (!_bodies.TryGetVisor(ent, own, out var place))
+            return;
+
+        foreach (var depth in place.Variant.Rig.Parts[place.Part].Depth)
+        {
+            var (lit, glow) = BodyLayers[(int) depth];
+            if (_sprite.LayerMapTryGet(ent.AsNullable(), lit, out _, false) || !_bodies.TryGetTop(ent.AsNullable(), depth, out var top))
+                continue;
+
+            AddLayer(ent, lit, top + 1);
+            AddLayer(ent, glow, top + 2);
+        }
+    }
     private void RemoveBodyLayers(Entity<SpriteComponent> ent)
     {
         foreach (var (lit, glow) in BodyLayers)
@@ -242,15 +305,16 @@ public sealed partial class WGProtogenVisorSystem : EntitySystem
     }
 
     /// <summary>The sprite of the visor the player made, in the mood it shows. Null when they made none.</summary>
-    private WGVisorSprite? OwnSprite(WGProtogenVisorComponent visor, HumanoidAppearanceComponent humanoid)
+    private WGVisorSprite? OwnSprite(EntityUid uid, WGProtogenVisorComponent visor, HumanoidAppearanceComponent humanoid)
     {
-        return humanoid.Visor.Length > 0
-            && _prototypes.TryIndex(visor.Shown ?? visor.RestMood, out var mood)
-            && _prototypes.TryIndex(visor.Head, out var head)
-                ? _sprites.OnHead(humanoid.Visor, mood, head, _still)
-                : null;
-    }
+        if (humanoid.Visor.Length == 0
+            || !_prototypes.TryIndex(visor.Shown ?? visor.RestMood, out var mood)
+            || !_prototypes.TryIndex(visor.Head, out var head))
+            return null;
 
+        var ready = _sprites.OnHead(humanoid.Visor, mood, head, _still, IsClientSide(uid), out var made);
+        return ShownNow(uid, ready, made, false);
+    }
     /// <summary>Draws the visor the player made on the Protogen's own head.</summary>
     private void DrawOwn(Entity<WGProtogenVisorComponent, HumanoidAppearanceComponent, SpriteComponent> body, WGVisorSprite own)
     {
@@ -300,26 +364,25 @@ public sealed partial class WGProtogenVisorSystem : EntitySystem
 
     private void SetOwnLayer(Entity<SpriteComponent> ent, string key, RSI rsi, int index)
     {
-        if (_sprite.TryGetLayer(ent.AsNullable(), key, out var layer, false))
+        if (!_sprite.TryGetLayer(ent.AsNullable(), key, out _, false))
         {
-            SetRsi(layer, rsi);
-            return;
+            AddLayer(ent, key, index);
+            _sprite.LayerSetScale(ent.AsNullable(), key, Vector2.One / WGVisorScreen.HeadDetail);
+            _sprite.LayerSetOffset(ent.AsNullable(), key, OwnOffset);
         }
 
-        var added = AddLayer(ent, key, rsi, index);
-        _sprite.LayerSetScale(ent.AsNullable(), added, OwnScale);
-        _sprite.LayerSetOffset(ent.AsNullable(), added, OwnOffset);
+        if (_sprite.TryGetLayer(ent.AsNullable(), key, out var layer, false))
+            SetRsi(layer, rsi);
     }
 
-    private int AddLayer(Entity<SpriteComponent> ent, string key, RSI rsi, int index)
+    /// <summary>Adds a layer that shows nothing yet.</summary>
+    private void AddLayer(Entity<SpriteComponent> ent, string key, int index)
     {
-        var added = _sprite.AddRsiLayer(ent.AsNullable(), WGVisorSprites.State, rsi, Math.Min(index, ent.Comp.AllLayers.Count()));
+        var added = _sprite.AddLayer(ent.AsNullable(), new PrototypeLayerData { Visible = false }, Math.Min(index, ent.Comp.AllLayers.Count()));
         _sprite.LayerMapSet(ent.AsNullable(), key, added);
         if (key.EndsWith(GlowLayer, StringComparison.Ordinal))
             ent.Comp.LayerSetShader(added, SpriteSystem.UnshadedId.Id);
-        return added;
     }
-
     private void SetRsi(SpriteComponent.Layer layer, RSI rsi)
     {
         if (layer.RSI == rsi)

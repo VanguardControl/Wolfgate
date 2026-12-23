@@ -138,6 +138,12 @@ public sealed partial class WGVisorEditor : BoxContainer
         Sync();
     }
 
+    /// <summary>Forgets the visor that was switched off, for another character.</summary>
+    public void Forget()
+    {
+        _kept = null;
+    }
+
     /// <summary>The mood the character should be shown in.</summary>
     public ProtoId<WGVisorMoodPrototype> Mood => _mood.ID;
 

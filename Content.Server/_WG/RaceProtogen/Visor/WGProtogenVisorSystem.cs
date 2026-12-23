@@ -5,6 +5,7 @@ using Content.Shared._WG.RaceProtogen.Visor;
 using Content.Shared._WG.Stealth;
 using Content.Shared.Actions;
 using Content.Shared.Bed.Sleep;
+using Content.Shared.Body.Part;
 using Content.Shared.Examine;
 using Content.Shared.Humanoid;
 using Content.Shared.IdentityManagement;
@@ -42,6 +43,7 @@ public sealed partial class WGProtogenVisorSystem : EntitySystem
         SubscribeLocalEvent<WGProtogenVisorComponent, ComponentShutdown>(OnShutdown);
         SubscribeLocalEvent<WGProtogenVisorComponent, EmoteEvent>(OnEmote);
         SubscribeLocalEvent<WGProtogenVisorComponent, ExaminedEvent>(OnExamined);
+        SubscribeLocalEvent<WGProtogenVisorComponent, BodyPartRemovedEvent>(OnPartRemoved);
         SubscribeNetworkEvent<WGPickVisorMoodMessage>(OnPick);
     }
 
@@ -54,6 +56,28 @@ public sealed partial class WGProtogenVisorSystem : EntitySystem
     {
         if (!TerminatingOrDeleted(ent))
             _actions.RemoveAction(ent.Owner, ent.Comp.ActionEntity);
+    }
+
+    /// <summary>A head that comes off keeps the visor its player made. On a custom body it is the body's art that shows.</summary>
+    private void OnPartRemoved(Entity<WGProtogenVisorComponent> ent, ref BodyPartRemovedEvent args)
+    {
+        var part = args.Part;
+        if (part.Comp.PartType != BodyPartType.Head || TerminatingOrDeleted(part) || TerminatingOrDeleted(ent)
+            || !TryComp<HumanoidAppearanceComponent>(ent, out var humanoid))
+            return;
+
+        if (humanoid.Visor.Length == 0 || humanoid.BodyRig != null)
+        {
+            RemComp<WGSeveredVisorComponent>(part);
+            return;
+        }
+
+        var severed = EnsureComp<WGSeveredVisorComponent>(part);
+        severed.Visor = humanoid.Visor;
+        severed.Head = ent.Comp.Head;
+        severed.Mood = ent.Comp.DarkMood;
+        severed.Markings = new(ent.Comp.Art.Keys);
+        Dirty(part, severed);
     }
 
     public override void Update(float frameTime)

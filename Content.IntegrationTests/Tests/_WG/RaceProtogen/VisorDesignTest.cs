@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Reflection;
 using Content.Client._Mono.Company;
+using Content.Client._WG.CharacterStudio.UI;
 using Content.Client._WG.RaceProtogen;
 using Content.Client._WG.RaceProtogen.UI;
 using Content.Client.Humanoid;
@@ -10,6 +11,7 @@ using Content.Client.Lobby;
 using Content.Client.Lobby.UI;
 using Content.Client.Players.PlayTimeTracking;
 using Content.IntegrationTests.Tests._WG.Wolfmed;
+using Content.Server._Mono.Persistence;
 using Content.Server.Database;
 using Content.Shared._WG.BodyRig;
 using Content.Shared._WG.RaceProtogen.Visor;
@@ -271,19 +273,7 @@ public sealed class VisorDesignTest : WolfmedGameTest
     {
         await Client.WaitAssertion(() =>
         {
-            var editor = new HumanoidProfileEditor(
-                Client.ResolveDependency<IClientPreferencesManager>(),
-                Client.ResolveDependency<IConfigurationManager>(),
-                Client.ResolveDependency<IEntityManager>(),
-                Client.ResolveDependency<IFileDialogManager>(),
-                Client.ResolveDependency<ILogManager>(),
-                Client.ResolveDependency<IPlayerManager>(),
-                Client.ResolveDependency<IPrototypeManager>(),
-                Client.ResolveDependency<IResourceCache>(),
-                Client.ResolveDependency<JobRequirementsManager>(),
-                Client.ResolveDependency<MarkingManager>(),
-                Client.ResolveDependency<CompanyManager>());
-
+            var editor = NewEditor();
             editor.SetProfile(HumanoidCharacterProfile.DefaultWithSpecies("Human"), null);
             Assert.That(Within(editor).OfType<WGVisorEditor>(), Is.Empty, "a Human has a Visor tab.");
 
@@ -311,6 +301,109 @@ public sealed class VisorDesignTest : WolfmedGameTest
         });
     }
 
+    /// <summary>The tab comes before the one with saved items, so that either can go while a later page is open.</summary>
+    [Test]
+    public async Task TheTabComesAndGoesBesideSavedItems([Values] bool onVisor)
+    {
+        var map = await CreateTestMap();
+        var data = string.Empty;
+        await Server.WaitAssertion(() =>
+        {
+            var item = SEntMan.SpawnAttachedTo("Crowbar", map.GridCoords);
+            Assert.That(SEntMan.System<PersistentProfileSystem>().TrySerializeEntity(item, out data), Is.True);
+        });
+
+        await Client.WaitAssertion(() =>
+        {
+            var editor = NewEditor();
+            var protogen = HumanoidCharacterProfile.DefaultWithSpecies("Protogen");
+            var saver = protogen.WithPersistentData(protogen.Flags, protogen.Components, new[] { new PersistentProfileItem(data, false) });
+            var tabs = editor.FindControl<TabContainer>("TabContainer");
+            editor.SetProfile(protogen, null);
+            var plain = tabs.ChildCount;
+            editor.SetProfile(saver, null);
+            Assert.That(tabs.ChildCount, Is.EqualTo(plain + 1), "the saved items have no tab.");
+            Assert.That(tabs.GetChild(plain - 1).Name, Is.EqualTo("VisorTab"));
+
+            tabs.CurrentTab = onVisor ? plain - 1 : plain;
+            editor.SetProfile(HumanoidCharacterProfile.DefaultWithSpecies("Human"), null);
+            Assert.That(tabs.ChildCount, Is.EqualTo(plain - 1));
+            Assert.That(tabs.CurrentTab, Is.LessThan(tabs.ChildCount));
+
+            // The other way around: the saved items are there first.
+            var human = HumanoidCharacterProfile.DefaultWithSpecies("Human");
+            editor.SetProfile(human.WithPersistentData(human.Flags, human.Components, saver.Items), null);
+            tabs.CurrentTab = tabs.ChildCount - 1;
+            editor.SetProfile(saver, null);
+            Assert.That(tabs.GetChild(plain - 1).Name, Is.EqualTo("VisorTab"));
+            Assert.That(tabs.GetChild(tabs.CurrentTab).Visible, Is.True, "the page that is open isn't shown.");
+            editor.SetProfile(human, null);
+        });
+    }
+
+    /// <summary>The tab and the window beside the studio show the same visor, and one that was switched off stays with its character.</summary>
+    [Test]
+    public async Task TheTabAndTheWindowKeepInStep()
+    {
+        CharacterStudioWindow studio = default!;
+        HumanoidProfileEditor editor = default!;
+        WGVisorEditor tab = default!, beside = default!;
+        var code = string.Empty;
+        await Client.WaitAssertion(() =>
+        {
+            var ui = Client.ResolveDependency<IUserInterfaceManager>();
+            code = WGVisorCode.Write(Design(), Client.ResolveDependency<IPrototypeManager>());
+            editor = NewEditor();
+            editor.SetProfile(HumanoidCharacterProfile.DefaultWithSpecies("Protogen").WithVisor(code), null);
+            tab = Within(editor).OfType<WGVisorEditor>().Single();
+            var controller = ui.GetUIController<CharacterStudioUIController>();
+            studio = controller.OpenBody(() => editor.Profile, _ => { }, null)!;
+            controller.EditVisor!(studio);
+            beside = ui.WindowRoot.Children.OfType<WGVisorWindow>().Single().Editor;
+            Assert.That(OwnBox(beside).Pressed, Is.True);
+
+            Toggle(OwnBox(beside), false);
+            Assert.That(editor.Profile!.Visor, Is.Empty);
+            Assert.That(OwnBox(tab).Pressed, Is.False, "the tab didn't follow the window.");
+            Toggle(OwnBox(tab), true);
+            Assert.That(OwnBox(beside).Pressed, Is.True, "the window didn't follow the tab.");
+            Toggle(OwnBox(beside), false);
+        });
+        await Pair.RunTicksSync(30);
+
+        await Client.WaitAssertion(() =>
+        {
+            Assert.That(StudioDoll(studio).Visor, Is.Empty, "the studio's dolls kept the old visor.");
+
+            // Left by the creator, the studio keeps what its own character had.
+            studio.Release();
+            Toggle(OwnBox(tab), true);
+            studio.ShowVisor(null);
+            Assert.That(editor.Profile!.Visor, Is.Not.Empty);
+            Assert.That(StudioDoll(studio).Visor, Is.Empty, "the next character's visor went to the studio.");
+            Assert.That(Client.ResolveDependency<IUserInterfaceManager>().WindowRoot.Children.OfType<WGVisorWindow>(), Is.Empty);
+            studio.Close();
+
+            editor.SetProfile(HumanoidCharacterProfile.DefaultWithSpecies("Protogen").WithVisor(code), null);
+            Toggle(OwnBox(tab), false);
+            editor.SetProfile(HumanoidCharacterProfile.DefaultWithSpecies("Protogen"), null);
+            Toggle(OwnBox(tab), true);
+            Assert.That(editor.Profile!.Visor, Is.EqualTo(WGVisorCode.Write(new WGVisorDesign(), Client.ResolveDependency<IPrototypeManager>())),
+                "the last character's visor came along.");
+        });
+    }
+
+    private static CheckBox OwnBox(WGVisorEditor editor)
+    {
+        return Within(editor).OfType<CheckBox>().Single(box => box.Name == "OwnVisor");
+    }
+
+    private HumanoidAppearanceComponent StudioDoll(CharacterStudioWindow studio)
+    {
+        var doll = (EntityUid?) typeof(CharacterStudioWindow).GetField("_body", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(studio);
+        return CEntMan.GetComponent<HumanoidAppearanceComponent>(doll!.Value);
+    }
+
     /// <summary>The doll of the creator draws the visor and the mood that is being edited.</summary>
     [Test]
     public async Task TheDollShowsIt()
@@ -333,6 +426,22 @@ public sealed class VisorDesignTest : WolfmedGameTest
             Assert.That((plain.Marking, plain.Own), Is.EqualTo((true, false)), "the marking didn't come back.");
             CEntMan.DeleteEntity(doll);
         });
+    }
+
+    private HumanoidProfileEditor NewEditor()
+    {
+        return new HumanoidProfileEditor(
+                Client.ResolveDependency<IClientPreferencesManager>(),
+                Client.ResolveDependency<IConfigurationManager>(),
+                Client.ResolveDependency<IEntityManager>(),
+                Client.ResolveDependency<IFileDialogManager>(),
+                Client.ResolveDependency<ILogManager>(),
+                Client.ResolveDependency<IPlayerManager>(),
+                Client.ResolveDependency<IPrototypeManager>(),
+                Client.ResolveDependency<IResourceCache>(),
+                Client.ResolveDependency<JobRequirementsManager>(),
+                Client.ResolveDependency<MarkingManager>(),
+                Client.ResolveDependency<CompanyManager>());
     }
 
     private static WGVisorDesign Design()

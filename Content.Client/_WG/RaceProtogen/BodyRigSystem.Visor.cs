@@ -41,6 +41,12 @@ public sealed partial class BodyRigSystem
         {
             cut = WGVisorCut.Of(variant.Rig, BodyRigRules.Showing(variant.Rig, variant.Present), frame, overEyes);
             variant.Visors[(frame, overEyes)] = cut;
+            // Counted with the rest of the body, which goes once there is too much of all of them.
+            if (cut != null && !variant.Evicted)
+            {
+                variant.Bytes += cut.Bytes;
+                _variantBytes += cut.Bytes;
+            }
         }
 
         var offset = Vector2.Zero;

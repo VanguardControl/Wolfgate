@@ -480,7 +480,8 @@ public static partial class StudioBody
     /// <summary>Whether a part is only a drawing on another, so that it can become part of that one's art.</summary>
     public static bool CanMerge(BodyRigData body, int index)
     {
-        return body.Parts[index] is { Kind: BodyRigKind.None, Mount.Length: 0, Abilities: BodyRigAbility.None, Parent: >= 0 }
+        // WOLFGATE(RaceProtogen): merging a visor would take it off the body without a word
+        return body.Parts[index] is { Kind: BodyRigKind.None, Mount.Length: 0, Abilities: BodyRigAbility.None, Parent: >= 0, Visor: false }
                && !body.Animations.Exists(animation => animation.Part == index);
     }
 
