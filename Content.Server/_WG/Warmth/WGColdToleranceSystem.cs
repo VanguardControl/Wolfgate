@@ -22,7 +22,7 @@ public sealed class WGColdToleranceSystem : EntitySystem
         if (args.TemperatureDelta >= 0f || HasComp<InsideCryoPodComponent>(ent) || IsOverNormal(ent))
             return;
 
-        args.TemperatureDelta *= ent.Comp.CoolingCoefficient;
+        args.SlowCooling(ent.Comp.CoolingCoefficient);
     }
 
     private bool IsOverNormal(EntityUid body)
