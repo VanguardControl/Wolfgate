@@ -1,3 +1,4 @@
+using Content.Server._WG.Numob.HTN;
 using Content.Server.NPC;
 using Content.Server.NPC.HTN.Preconditions;
 using Content.Shared._WG.RaceFelionoid.Leap;
@@ -9,6 +10,7 @@ namespace Content.Server._WG.RaceFelionoid.Leap;
 /// Whether something is near enough to startle a shy animal. A cat that crouches and creeps has to come much closer than
 /// anyone else, or there would be no stalking it.
 /// </summary>
+[NumobRequires]
 public sealed partial class WGStartledPrecondition : HTNPrecondition
 {
     [Dependency] private IEntityManager _entManager = default!;
