@@ -17,8 +17,6 @@
 
   They come in every size and coat, and their names are short, handed down or taken from the work they do. If you would rather play yours as a Vulpkanin with a short muzzle, that is just as welcome, and Vulpkanin names are fine.
 
-  What a Vulpkanin's nose does for a Vulpkanin, a Canine's voice and company do for them.
-
   ## The Long Howl
 
   Use **Long Howl** and stand still for two seconds. Everyone within about 80 tiles hears it and learns which way you are, enemies too. Walls muffle it, and it doesn't cross open space. You need a free mouth and air around you, and two minutes pass before you can do it again.
