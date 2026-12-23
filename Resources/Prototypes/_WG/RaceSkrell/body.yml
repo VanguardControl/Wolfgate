@@ -41,4 +41,10 @@
         waterPerMinute: 3
         reach: 100
         people: 3
+      SecondSkin:
+        action: WGActionSecondSkin
+        water: 120
+        reach: 1.5
+        wait: 300
   - type: WGSkrellCircle
+  - type: WGSkrellMucus

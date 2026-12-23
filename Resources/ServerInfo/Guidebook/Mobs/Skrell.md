@@ -65,3 +65,11 @@
   It works without air or radio, and nobody else can listen in. Everyone has to be on the same ship or ground as you and within 100 tiles of you. Each person costs [color=#ffa500]30 water, and then 3 a minute[/color].
 
   Anyone can leave with a click on their alert. Use the action on one of them to let them go, or on yourself to end it. Someone who is cuffed, asleep or drugged drops out, and if that is you, it is over for all. When one of you is knocked out, [color=#ffa500]everyone in the circle is 30% slower for 4 seconds[/color]. Someone who can't speak at all can't speak this way either.
+
+  ## Second Skin
+
+  Use **Second Skin** on yourself or on someone you can touch to spread a thick, clear mucus. It takes 2 seconds on yourself. Someone else has to agree first, and then it takes 4. A coat costs [color=#ffa500]120 water[/color] and lasts 3 minutes, and you can make one every 5 minutes.
+
+  It takes 25% off blunt and slashing damage until it has soaked up 60, and flames on you die about twice as fast. Nobody can drag or lift you by hand while you are on your feet. Anyone can see the wet shine.
+
+  It does nothing against bullets or lasers, and [color=#ffa500]electric shocks hurt 50% more[/color]. Armor, a hardsuit or any suit made for space rubs it off at once, and soap or a shower washes it off. Cuffs still go on, and someone who is down, bound or stunned can be dragged as usual.
