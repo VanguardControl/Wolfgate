@@ -26,6 +26,7 @@ using Robust.Shared.Localization;
 using Robust.Shared.Map;
 using Robust.Shared.Map.Components;
 using Robust.Shared.Maths;
+using Robust.Shared.Physics.Systems;
 using Robust.UnitTesting;
 
 namespace Content.IntegrationTests.Tests._WG.DockingTube;
@@ -91,6 +92,39 @@ public sealed partial class WGDockingTubeTest
 
         await pair.RunSeconds(2);
         return new Ship(grid, (tube, entMan.GetComponent<WGDockingTubeComponent>(tube)), outward);
+    }
+
+    /// <summary>A second full hull with an ordinary docking airlock lined up with a passage's end.</summary>
+    private static (EntityUid Grid, EntityUid Dock) Hull(RobustIntegrationTest.ServerIntegrationInstance server, EntityUid beside, int size = 7, float skew = 0f)
+    {
+        var entMan = server.EntMan;
+        var maps = server.System<SharedMapSystem>();
+        var xforms = server.System<SharedTransformSystem>();
+        var hull = maps.CreateGridEntity(entMan.GetComponent<TransformComponent>(beside).MapID);
+        var tiles = new List<(Vector2i, Tile)>();
+        for (var x = 0; x < size; x++)
+        {
+            for (var y = 0; y < size; y++)
+                tiles.Add((new Vector2i(x, y), new Tile(1)));
+        }
+
+        maps.SetTiles(hull.Owner, hull.Comp, tiles);
+        var mid = new Vector2i(size / 2, size - 1);
+        var turn = Angle.FromDegrees(skew);
+        // The passage of a ship made by MakeShip ends at (3, -4), so this airlock stands on (3, -5.1).
+        xforms.SetWorldPositionRotation(hull.Owner, xforms.GetWorldPosition(beside) + new Vector2(3.5f, -4.6f) - turn.RotateVec((Vector2) mid + new Vector2(0.5f, 0.5f)), turn);
+        var dock = entMan.SpawnAttachedTo("AirlockShuttle", At(hull.Owner, mid), rotation: Direction.North.ToAngle());
+        return (hull.Owner, dock);
+    }
+
+    /// <summary>Turns a hull's dampers off, so it keeps the speed and spin it is given.</summary>
+    private static void Drift(RobustIntegrationTest.ServerIntegrationInstance server, EntityUid grid, Vector2 speed, float degrees = 0f)
+    {
+        server.EntMan.GetComponent<ShuttleComponent>(grid).DampingModifier = 0f;
+        var physics = server.System<SharedPhysicsSystem>();
+        physics.WakeBody(grid);
+        physics.SetLinearVelocity(grid, speed);
+        physics.SetAngularVelocity(grid, MathHelper.DegreesToRadians(degrees));
     }
 
     private static void Power(IEntityManager entMan, EntityUid uid, bool on)
@@ -496,5 +530,27 @@ public sealed partial class WGDockingTubeTest
             return server.System<SharedUserInterfaceSystem>().TryGetUiState<ShuttleBoundUserInterfaceState>(helm, ShuttleConsoleUiKey.Key, out var state)
                    && state.DockState.Docks.Values.Any(ports => ports.Any(port => port.LabelName == Loc.GetString("wg-docking-tube-port-label")));
         }
+    }
+
+    /// <summary>Large hulls docked askew take a minute to press flush, and drifting along must not tear them apart meanwhile.</summary>
+    [Test]
+    public async Task LargeHullsDockedAskewDriftWithoutTearing()
+    {
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings { Dirty = true });
+        var server = pair.Server;
+        var map = await pair.CreateTestMap();
+        var ship = await MakeShip(pair, map.MapId, new Vector2(100, 100), Angle.Zero, edge: 24, air: false);
+        await Extend(pair, ship);
+        (EntityUid Grid, EntityUid Dock) other = default;
+        await server.WaitPost(() => other = Hull(server, ship.Grid, 25, 12f));
+        await Join(pair, ship, other.Dock);
+        await server.WaitPost(() =>
+        {
+            Drift(server, ship.Grid, new Vector2(5, 0));
+            Drift(server, other.Grid, new Vector2(5, 0));
+        });
+        await pair.RunSeconds(45);
+        Assert.That(ship.Tube.Comp.Torn, Is.False, "It tore with nobody at the helm.");
+        await pair.CleanReturnAsync();
     }
 }

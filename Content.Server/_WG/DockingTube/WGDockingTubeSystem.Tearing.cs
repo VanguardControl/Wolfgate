@@ -303,6 +303,7 @@ public sealed partial class WGDockingTubeSystem
         if (!IsOverloaded(comp, docking))
         {
             comp.Strained = false;
+            Ease(comp, docking);
             return;
         }
 
@@ -344,6 +345,17 @@ public sealed partial class WGDockingTubeSystem
     {
         if (docking.DockJoint is WeldJoint joint)
             joint.ReferenceAngle = (float) Turn(joint);
+    }
+
+    /// <summary>Moves the dock's rest a little towards how the two hulls lie now.</summary>
+    private void Ease(WGDockingTubeComponent comp, DockingComponent docking)
+    {
+        if (docking.DockJoint is not WeldJoint joint)
+            return;
+
+        var most = MathHelper.DegreesToRadians(comp.EaseAngle);
+        var off = (float) Angle.ShortestDistance(new Angle(joint.ReferenceAngle), new Angle(Turn(joint))).Theta;
+        joint.ReferenceAngle += Math.Clamp(off, -most, most);
     }
 
     /// <summary>

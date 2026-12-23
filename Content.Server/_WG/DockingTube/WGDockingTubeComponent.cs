@@ -77,6 +77,13 @@ public sealed partial class WGDockingTubeComponent : Component
     [DataField]
     public float DockSpin = 3f;
 
+    /// <summary>
+    /// How far the dock's rest follows the two hulls from one look to the next, in degrees. Large ships docked askew take
+    /// a minute to press flush, and would load the dock until it tore if its rest stayed where they first lay.
+    /// </summary>
+    [DataField]
+    public float EaseAngle = 0.25f;
+
     /// <summary>Most turn any ship is allowed, in degrees.</summary>
     [DataField]
     public float MaxTearAngle = 45f;

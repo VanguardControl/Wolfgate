@@ -45,8 +45,9 @@ to take it apart, and none is ever saved.
 | The housing going | always, whatever took it |
 
 A small shuttle at full thrust makes about 1,000 N (Tether module). The first 5 s after docking don't count, and the way the
-hulls lie then is taken as the dock's rest, since ships dock up to 15 degrees askew and are pressed flush. The first look
-that finds it overloaded warns everyone inside.
+hulls lie then is taken as the dock's rest, since ships dock up to 15 degrees askew and are pressed flush. The rest then
+follows them by up to half a degree a second (`easeAngle`), as large hulls take a minute to press flush. The first look that
+finds it overloaded warns everyone inside.
 
 The turn limit follows ship size because the dock's spring is set by the ships' mass and not their inertia. At a leftover
 spin of 3 degrees a second (`dockSpin`), a 7 by 10 tile shuttle at a station swings about 6 degrees, a 25 by 35 tile ship
