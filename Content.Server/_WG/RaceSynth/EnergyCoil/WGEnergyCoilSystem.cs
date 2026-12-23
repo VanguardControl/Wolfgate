@@ -1,6 +1,7 @@
 using System.Linq;
 using Content.Server._HL.Silicons.Synths.Battery;
 using Content.Server._WG.Synthetics;
+using Content.Server.Body.Components;
 using Content.Server.Power.Components;
 using Content.Server.Power.EntitySystems;
 using Content.Server.PowerCell;
@@ -66,6 +67,7 @@ public sealed partial class WGEnergyCoilSystem : EntitySystem
         SubscribeLocalEvent<WGCoilBodyComponent, GetVerbsEvent<InnateVerb>>(OnGetVerbs);
         SubscribeLocalEvent<WGCoilBodyComponent, WGCoilFillDoAfterEvent>(OnFilled);
         SubscribeLocalEvent<WGCoilBodyComponent, EmpPulseEvent>(OnEmp);
+        SubscribeLocalEvent<WGCoilBodyComponent, BeforeGibbedEvent>(OnGibbed);
         SubscribeLocalEvent<WGCoilBodyComponent, WGChassisPanelBuildEvent>(OnBuildPanel);
 
         SubscribeLocalEvent<WGCoilHotComponent, DamageModifyEvent>(OnDamage);
@@ -170,6 +172,14 @@ public sealed partial class WGEnergyCoilSystem : EntitySystem
             Dump(ent, coil);
         else
             SetCharge(ent, coil, coil.Comp.Charge - args.EnergyConsumption);
+    }
+
+    /// <summary>A body about to come apart has nothing left to dump the charge into.</summary>
+    private void OnGibbed(Entity<WGCoilBodyComponent> ent, ref BeforeGibbedEvent args)
+    {
+        StopFeeding(ent);
+        if (TryGetCoil(ent, out var coil))
+            SetCharge(ent, coil, 0f);
     }
 
     private void OnDamage(Entity<WGCoilHotComponent> ent, ref DamageModifyEvent args)
