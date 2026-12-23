@@ -3,6 +3,7 @@ using Content.Shared._CE.ZLevels.Flight.Components;
 using Content.Shared._WG.Perch;
 using Content.Shared.Toggleable;
 using Robust.Shared.GameStates;
+using Robust.Shared.Map;
 
 namespace Content.Shared._WG.RaceHarpy.Perch;
 
@@ -13,6 +14,18 @@ public sealed partial class WGSkyPercherComponent : Component
     /// <summary>How close the perch has to be, in tiles.</summary>
     [DataField]
     public float Reach = 1.2f;
+
+    /// <summary>The last floor it flew over that could hold it. The server keeps it.</summary>
+    [ViewVariables]
+    public EntityCoordinates? LastFloor;
+
+    /// <summary>The tile it flew over last, so that each is looked at once.</summary>
+    [ViewVariables]
+    public TileRef? LastTile;
+
+    /// <summary>Where it comes down from the perch it is on.</summary>
+    [ViewVariables]
+    public EntityCoordinates? WayBack;
 }
 
 /// <summary>Raised on a perched Harpy that used its flight action.</summary>

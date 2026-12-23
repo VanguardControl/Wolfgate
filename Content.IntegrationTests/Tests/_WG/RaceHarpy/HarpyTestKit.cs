@@ -1,21 +1,41 @@
+using System.Collections.Generic;
+using Content.IntegrationTests.Pair;
 using Content.Server.Atmos.Components;
 using Content.Server.Body.Components;
+using Content.Server.Parallax;
 using Content.Shared.Damage.Systems;
+using Content.Shared.Parallax.Biomes;
 using Robust.Shared.GameObjects;
 using Robust.Shared.Map;
 using Robust.Shared.Map.Components;
 using Robust.Shared.Maths;
+using static Content.IntegrationTests.Tests._WG.Planets.PlanetFixture;
 
 namespace Content.IntegrationTests.Tests._WG.RaceHarpy;
 
 /// <summary>What the Harpy tests share: a floor, and bodies that stay awake on the airless map.</summary>
 public static class HarpyTestKit
 {
-    /// <summary>A tile under the open sky.</summary>
+    /// <summary>A tile that takes weather, off a planet too.</summary>
     public const string OpenTile = "FloorPlanetGrass";
 
     /// <summary>A tile indoors.</summary>
     public const string IndoorTile = "FloorSteel";
+
+    /// <summary>
+    /// Builds a planet with a bare floor 32 tiles square around its middle, where nothing grows. Returns its levels, ground
+    /// first; the fixture's <c>Teardown</c> takes them down.
+    /// </summary>
+    public static async Task<List<EntityUid>> BuildPlanet(TestPair pair)
+    {
+        await EnableFeature(pair);
+        var layers = await BuildStandalone(pair);
+        var entMan = pair.Server.EntMan;
+        await pair.Server.WaitPost(() =>
+            entMan.System<BiomeSystem>().SetEnabled((layers[0], entMan.GetComponent<BiomeComponent>(layers[0])), false));
+        await LayTiles(pair, layers[0], new Vector2i(-16, -16), new Vector2i(16, 16));
+        return layers;
+    }
 
     /// <summary>Lays a square floor, with its first tile where the test map's grid has its own.</summary>
     public static void LayFloor(IEntityManager entMan, ITileDefinitionManager tiles, Entity<MapGridComponent> grid, string tile, int size = 5)
@@ -41,6 +61,10 @@ public static class HarpyTestKit
     public static EntityUid PlaceBody(IEntityManager entMan, EntityUid grid, string prototype, int x, int y, bool godmode = true)
     {
         var body = Place(entMan, grid, prototype, x, y);
+        var meta = entMan.GetComponent<MetaDataComponent>(body);
+        if (meta.EntityLifeStage < EntityLifeStage.MapInitialized)
+            entMan.RunMapInit(body, meta);
+
         entMan.RemoveComponent<BarotraumaComponent>(body);
         entMan.RemoveComponent<RespiratorComponent>(body);
         if (godmode)

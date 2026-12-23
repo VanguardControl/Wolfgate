@@ -9,7 +9,7 @@ using Robust.Shared.Map.Components;
 
 namespace Content.Server._WG.RaceHarpy;
 
-/// <summary>Whether something has open sky over it, or in a building an open level.</summary>
+/// <summary>Whether something has a planet's open sky over it, or elsewhere an open level.</summary>
 public sealed partial class WGOpenSkySystem : EntitySystem
 {
     [Dependency] private CEZLevelsSystem _zLevels = default!;
@@ -29,8 +29,9 @@ public sealed partial class WGOpenSkySystem : EntitySystem
         if (levels && _zLevels.HasTileAbove(uid))
             return false;
 
+        // Off a planet only an open level overhead counts. A floor of grass or sand in a ship is still indoors.
         var planet = HasComp<WGPlanetLayerComponent>(map);
-        if (planet && level is { Depth: < 0 })
+        if (planet ? level is { Depth: < 0 } : !levels || !_zLevels.TryMapUp((map, level), out _))
             return false;
 
         // In open air, with no ground or vessel around it.
@@ -39,11 +40,8 @@ public sealed partial class WGOpenSkySystem : EntitySystem
 
         TryComp<RoofComponent>(gridUid, out var roof);
         var tile = _maps.GetTileRef(gridUid, grid, xform.Coordinates);
-        if (_weather.IsExposed((gridUid, grid, roof), tile))
-            return true;
-
-        // Off a planet a floor is no weather tile, but there may be an open level over it.
-        return !planet && levels && _zLevels.TryMapUp((map, level), out _)
-               && (roof == null || !_roofs.IsRooved((gridUid, grid, roof), tile.GridIndices));
+        return planet
+            ? _weather.IsExposed((gridUid, grid, roof), tile)
+            : roof == null || !_roofs.IsRooved((gridUid, grid, roof), tile.GridIndices);
     }
 }
