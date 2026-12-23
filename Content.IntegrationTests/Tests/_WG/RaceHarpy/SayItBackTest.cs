@@ -4,6 +4,7 @@ using System.Linq;
 using Content.Client.UserInterface.Systems.Chat;
 using Content.Server._WG.RaceHarpy.SayItBack;
 using Content.Server.Chat.Systems;
+using Content.Server.Speech.Components;
 using Content.Shared._EinsteinEngines.Language;
 using Content.Shared._WG.CCVar;
 using Content.Shared.Chat;
@@ -80,11 +81,26 @@ public sealed class SayItBackTest
         Assert.That(heard, Has.Count.EqualTo(1), "nobody heard it under the Harpy's name");
         Assert.That(heard[0].Message, Does.Contain("The vault is empty"));
         Assert.That(heard[0].WrappedMessage, Does.Not.Contain(Speaker), "it gave away who said it");
-        Assert.That(heard[0].WrappedMessage, Does.Contain("repeats"), "it passes for the Harpy's own words");
+        Assert.That(Header(heard[0]), Does.Contain("repeats"), "it passes for the Harpy's own words");
+
+        // In a voice that copies the first speaker the name is theirs, but the line still says that it is repeated.
+        before = chat.History.Count;
+        await server.WaitAssertion(() =>
+        {
+            entMan.AddComponent(other, new VoiceOverrideComponent { NameOverride = Speaker });
+            Assert.That(system.TrySayBack(Harpy(other)), Is.True);
+        });
+        await pair.RunTicksSync(10);
+
+        var masked = chat.History.Skip(before).Select(line => line.Msg).Single(msg => msg.Channel == ChatChannel.Local);
+        Assert.That(Header(masked), Does.Contain(Speaker).And.Contain("repeats"), "a copied voice puts words in someone's mouth");
 
         await pair.CleanReturnAsync();
 
         Entity<WGSayItBackComponent> Harpy(EntityUid uid) => (uid, entMan.GetComponent<WGSayItBackComponent>(uid));
+
+        // What a speech bubble shows over the words, and chat before them.
+        static string Header(ChatMessage message) => SharedChatSystem.GetStringInsideTag(message, "BubbleHeader");
     }
 
     [Test]
