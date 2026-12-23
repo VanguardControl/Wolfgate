@@ -248,7 +248,6 @@ public sealed partial class WGHelmLinkSystem : SharedWGHelmLinkSystem
     /// <summary>Everything but the owner's leave, with a popup for what is missing.</summary>
     private bool CanPlug(Entity<WGHelmPortComponent> pilot, EntityUid helm)
     {
-
         if (PlugRefusal(pilot, helm) is not { } refusal)
             return true;
 
