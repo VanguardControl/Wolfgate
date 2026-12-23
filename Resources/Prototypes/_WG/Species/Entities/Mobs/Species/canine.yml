@@ -129,6 +129,8 @@
       Female: FemaleVulpkanin
       Unsexed: MaleVulpkanin
   - type: DogVision
+  - type: WGFarCaller
+    call: WGFarHowl
   - type: InteractionPopup
     successChance: 1
     interactSuccessString: pat-success-generic
