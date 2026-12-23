@@ -35,6 +35,8 @@ public sealed partial class JoinQueueManager
     [Dependency] private IChatManager _chat = default!;
 
     private readonly JoinQueueLine _line = new();
+    /// <summary>Players disconnected to make room, who wait like anyone else if they come back.</summary>
+    private readonly HashSet<NetUserId> _gaveUpSlot = new();
     private ISawmill _sawmill = default!;
     private TimeSpan _nextPrune;
     private TimeSpan _nextRefresh;
@@ -61,6 +63,9 @@ public sealed partial class JoinQueueManager
     private bool Enabled => _cfg.GetCVar(JoinQueueCVars.Enabled);
     private int Cap => _cfg.GetCVar(CCVars.SoftMaxPlayers);
     private TimeSpan Hold => TimeSpan.FromSeconds(Math.Max(0f, _cfg.GetCVar(JoinQueueCVars.HoldSeconds)));
+
+    /// <summary>How many players would have to leave for everyone waiting to get in.</summary>
+    public int SlotsNeeded => Enabled && _line.Present > 0 ? Math.Max(0, _line.Present - Cap + ActiveCount()) : 0;
 
     public void Initialize()
     {
@@ -96,7 +101,7 @@ public sealed partial class JoinQueueManager
 
         if (!_line.Contains(user))
         {
-            if (WasInGame(user))
+            if (SkipsQueue(user))
                 return false;
 
             // This session is already counted, so at the cap there is still a slot for it.
@@ -128,8 +133,17 @@ public sealed partial class JoinQueueManager
             Changed();
     }
 
+    /// <summary>Takes away a player's right to come back past the queue, until they are next let in.</summary>
+    public void GiveUpSlot(NetUserId user)
+    {
+        _gaveUpSlot.Add(user);
+    }
+
     private void OnStatusChanged(object? sender, SessionStatusEventArgs args)
     {
+        if (args.NewStatus == SessionStatus.InGame)
+            _gaveUpSlot.Remove(args.Session.UserId);
+
         if (args.NewStatus != SessionStatus.Disconnected)
             return;
 
@@ -210,9 +224,12 @@ public sealed partial class JoinQueueManager
         return count;
     }
 
-    /// <summary>Whether the player already reached the lobby or the game this round, as the cap check reads it.</summary>
-    private static bool WasInGame(NetUserId user)
+    /// <summary>
+    /// Whether the player already reached the lobby or the game this round, as the cap check reads it, and wasn't
+    /// disconnected to make room since.
+    /// </summary>
+    public bool SkipsQueue(NetUserId user)
     {
-        return EntitySystem.TryGet<GameTicker>(out var ticker) && ticker.PlayerGameStatuses.ContainsKey(user);
+        return !_gaveUpSlot.Contains(user) && EntitySystem.TryGet<GameTicker>(out var ticker) && ticker.PlayerGameStatuses.ContainsKey(user);
     }
 }
