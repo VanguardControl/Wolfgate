@@ -62,7 +62,7 @@ public sealed partial class WGSpareBaySystem : EntitySystem
         SubscribeLocalEvent<WGSpareCradleComponent, ExaminedEvent>(OnCradleExamined);
         SubscribeLocalEvent<WGSpareToolComponent, PriceCalculationEvent>(OnToolPrice, after: new[] { typeof(BatterySystem) });
 
-        SubscribeLocalEvent<WGSpareBayComponent, InteractUsingEvent>(OnBodyInteractUsing);
+        SubscribeLocalEvent<WGSpareBayComponent, InteractUsingEvent>(OnBodyInteractUsing, before: new[] { typeof(ItemSlotsSystem) });
         SubscribeLocalEvent<WGSpareBayComponent, GetVerbsEvent<AlternativeVerb>>(OnGetVerbs);
         SubscribeLocalEvent<WGSpareBayComponent, WGSpareSeatDoAfterEvent>(OnSeatDoAfter);
         SubscribeLocalEvent<WGSpareBayComponent, WGSparePullDoAfterEvent>(OnPullDoAfter);
