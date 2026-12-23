@@ -1,5 +1,6 @@
 using System.Linq;
 using System.Numerics;
+using Content.Server._WG.RaceSkrell.Depth;
 using Content.Server._WG.RaceSkrell.Mind;
 using Content.Server.Actions;
 using Content.Server.Administration.Logs;
@@ -51,6 +52,7 @@ public sealed partial class WGSkrellDreamSystem : EntitySystem
     [Dependency] private SharedTransformSystem _transform = default!;
     [Dependency] private SleepingSystem _sleep = default!;
     [Dependency] private StaminaSystem _stamina = default!;
+    [Dependency] private WGSkrellDepthSystem _depth = default!;
     [Dependency] private WGSkrellMindSystem _minds = default!;
 
     private const string Self = "WGSkrellDreamSelf";
@@ -189,6 +191,10 @@ public sealed partial class WGSkrellDreamSystem : EntitySystem
             LeaveGift((host, dream), ground);
             Tell((host, dream), "wg-shared-dream-gift");
         }
+
+        _depth.Gain(host, WGSkrellInsight.DreamGuest);
+        if (Guests(host).Count() >= 3)
+            _depth.Gain(host, WGSkrellInsight.FullDream);
 
         return true;
     }

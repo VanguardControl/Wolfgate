@@ -5,6 +5,7 @@ wg-relic-verb-part = Part {$part}
 wg-relic-listen-start = You put your hand on it and listen.
 wg-relic-answer-start = You reach into it with your mind.
 wg-relic-start-others = {CAPITALIZE(THE($skrell))} lays a hand on {THE($relic)} and goes still.
+wg-relic-listen-others = {CAPITALIZE(THE($relic))} stirs, and is still again.
 wg-relic-answer-done = Something in it turns, as if a hand had turned it.
 
 wg-relic-changed = That part isn't within reach any more.

@@ -1,4 +1,5 @@
 using System.Linq;
+using Content.Server._WG.RaceSkrell.Depth;
 using Content.Server._WG.RaceSkrell.Mind;
 using Content.Shared._WG.RaceSkrell.Relic;
 using Content.Shared.DoAfter;
@@ -7,6 +8,7 @@ using Content.Shared.Popups;
 using Content.Shared.Verbs;
 using Content.Shared.Xenoarchaeology.Artifact;
 using Content.Shared.Xenoarchaeology.Artifact.Components;
+using Robust.Shared.Map;
 using Robust.Shared.Player;
 using Robust.Shared.Prototypes;
 using Robust.Shared.Timing;
@@ -26,10 +28,14 @@ public sealed partial class WGSkrellRelicSystem : EntitySystem
     [Dependency] private SharedDoAfterSystem _doAfter = default!;
     [Dependency] private SharedPopupSystem _popup = default!;
     [Dependency] private SharedXenoArtifactSystem _artifacts = default!;
+    [Dependency] private WGSkrellDepthSystem _depth = default!;
     [Dependency] private WGSkrellMindSystem _minds = default!;
 
     private static readonly VerbCategory ListenCategory = new("wg-relic-verb-listen", "/Textures/_WG/FontAwesome/Solid/ear-listen.svg.192dpi.png");
     private static readonly VerbCategory AnswerCategory = new("wg-relic-verb-answer", "/Textures/_WG/FontAwesome/Solid/lock-open.svg.192dpi.png");
+
+    private const string ListenLight = "WGSkrellRelicLight";
+    private const string AnswerLight = "WGSkrellRelicAnswerLight";
 
     /// <inheritdoc/>
     public override void Initialize()
@@ -91,6 +97,8 @@ public sealed partial class WGSkrellRelicSystem : EntitySystem
         });
         if (started)
         {
+            // The relic lights up under the hand, so that everyone near knows something is going on and can step back.
+            ent.Comp.Light = SpawnAttachedTo(answer ? AnswerLight : ListenLight, new EntityCoordinates(artifact, default));
             _popup.PopupEntity(Loc.GetString(answer ? "wg-relic-answer-start" : "wg-relic-listen-start"), ent, ent);
             _popup.PopupEntity(Loc.GetString("wg-relic-start-others", ("skrell", Identity.Entity(ent, EntityManager)), ("relic", artifact)),
                 ent, Filter.PvsExcept(ent), true);
@@ -129,6 +137,10 @@ public sealed partial class WGSkrellRelicSystem : EntitySystem
 
     private void OnDone(Entity<WGSkrellRelicEarComponent> ent, ref WGSkrellRelicDoAfterEvent args)
     {
+        if (ent.Comp.Light is { } light && !TerminatingOrDeleted(light))
+            QueueDel(light);
+
+        ent.Comp.Light = null;
         if (args.Handled || args.Cancelled || args.Target is not { } artifact || !TryGetEntity(args.Node, out var found)
             || found is not { } node)
             return;
@@ -146,13 +158,23 @@ public sealed partial class WGSkrellRelicSystem : EntitySystem
         if (args.Answer)
             Answer(ent, (artifact, Comp<XenoArtifactComponent>(artifact)), (node, Comp<XenoArtifactNodeComponent>(node)));
         else
-            _popup.PopupEntity(Loc.GetString(GetFeeling(node)), ent, ent, PopupType.Large);
+            Feel(ent, artifact, node);
+    }
+
+    // The others see it stir, and have to ask what the Skrell felt.
+    private void Feel(EntityUid uid, EntityUid artifact, EntityUid node)
+    {
+        _popup.PopupEntity(Loc.GetString(GetFeeling(node)), uid, uid, PopupType.Large);
+        _popup.PopupEntity(Loc.GetString("wg-relic-listen-others", ("relic", artifact)), artifact, Filter.PvsExcept(uid), true);
+        _depth.Gain(uid, WGSkrellInsight.RelicHeard);
     }
 
     private void Answer(EntityUid uid, Entity<XenoArtifactComponent> artifact, Entity<XenoArtifactNodeComponent> node)
     {
         _artifacts.TriggerXenoArtifact(artifact, node);
-        EnsureComp<WGSkrellAnsweredRelicComponent>(artifact).Locks.Add(_artifacts.GetIndex(artifact, node));
+        var answered = EnsureComp<WGSkrellAnsweredRelicComponent>(artifact);
+        answered.Locks.Add(_artifacts.GetIndex(artifact, node));
+        answered.By.Add(uid);
         _popup.PopupEntity(Loc.GetString("wg-relic-answer-done"), uid, uid);
     }
 
@@ -183,6 +205,10 @@ public sealed partial class WGSkrellRelicSystem : EntitySystem
                 EnsureComp<WGSkrellOpenedNodeComponent>(opened);
                 _artifacts.UpdateNodeResearchValue((opened, node));
                 Dirty(opened, node);
+                foreach (var skrell in ent.Comp.By)
+                {
+                    _depth.Gain(skrell, WGSkrellInsight.RelicOpened);
+                }
             }
         }
 

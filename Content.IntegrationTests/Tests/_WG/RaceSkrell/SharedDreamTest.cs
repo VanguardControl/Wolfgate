@@ -1,5 +1,5 @@
 #nullable enable
-using System.Linq;
+using Content.IntegrationTests.Pair;
 using Content.Server._WG.RaceSkrell.Dream;
 using Content.Shared.Bed.Sleep;
 using Content.Shared.Damage;
@@ -120,7 +120,7 @@ public sealed class SharedDreamTest
         await pair.RunTicksSync(10);
         await server.WaitAssertion(() =>
         {
-            Assert.That(entMan.EntityQuery<WGSkrellDreamSelfComponent>(true).Any(), Is.False, "a figure is left");
+            Assert.That(entMan.Count<WGSkrellDreamSelfComponent>(), Is.Zero, "a figure is left");
         });
         await pair.CleanReturnAsync();
     }

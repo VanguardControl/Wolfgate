@@ -113,3 +113,11 @@
   A small light hangs over everyone who dreams, so others can see it. [color=#ffa500]Your bodies lie where they are, and anyone can get at them[/color]. A hand on the shoulder, any damage, cuffs or being dragged takes that person back at once. It ends for everyone when you wake.
 
   Nothing can be carried in or out, and nobody can be hurt there. Whoever stays for ten minutes wakes rested: stamina comes back 15% faster for 20 minutes, once an hour.
+
+  ## Centuries Deep
+
+  The first time in a round that you live through something worth remembering, you gain an **insight**. A light shows around you when it happens, so others see it too. Join minds with someone, bring a dying person back to their feet, set foot on a planet, see the Coda, hear a relic, dream with a guest: there are 14 kinds in all.
+
+  Every third insight lets you deepen a power. Use **Centuries Deep** to see your insights and choose. A power can reach a quarter further, cost a quarter less water or take in one more person, depending on which it is. Second Skin only gets a shorter wait. You can deepen each power [color=#ffa500]twice at most[/color].
+
+  All of it is gone when the round ends. After 10 hours played as a Skrell you start each round with one deepening, and after 40 hours with two.

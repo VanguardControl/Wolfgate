@@ -21,6 +21,10 @@ public sealed partial class WGSkrellHoldingStillComponent : Component
     /// <summary>Where it sits. Moving away from there ends it.</summary>
     [ViewVariables]
     public EntityCoordinates At;
+
+    /// <summary>The ring everyone sees on the floor. Known to the server only.</summary>
+    [ViewVariables]
+    public EntityUid? Ring;
 }
 
 /// <summary>Keeps the hands of a Skrell who holds the Still Point idle, on both sides so the client predicts it.</summary>

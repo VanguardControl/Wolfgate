@@ -1,4 +1,5 @@
 using Content.Server._WG.Lattice;
+using Content.Server._WG.RaceSkrell.Depth;
 using Content.Server._WG.RaceSkrell.Mind;
 using Content.Shared._WG.Lattice;
 using Content.Shared._WG.RaceSkrell.StillPoint;
@@ -6,6 +7,7 @@ using Content.Shared.Alert;
 using Content.Shared.IdentityManagement;
 using Content.Shared.Mobs.Components;
 using Content.Shared.Popups;
+using Robust.Shared.Map;
 using Robust.Shared.Player;
 using Robust.Shared.Timing;
 
@@ -23,12 +25,16 @@ public sealed partial class WGSkrellStillPointSystem : EntitySystem
     [Dependency] private SharedPopupSystem _popup = default!;
     [Dependency] private SharedTransformSystem _transform = default!;
     [Dependency] private WGDriftMindSystem _drift = default!;
+    [Dependency] private WGSkrellDepthSystem _depth = default!;
     [Dependency] private WGSkrellMindSystem _minds = default!;
 
     private static readonly TimeSpan LookEvery = TimeSpan.FromSeconds(1);
 
     /// <summary>How long the calm outlasts the last look, so that it has no gaps.</summary>
     private static readonly TimeSpan Slack = TimeSpan.FromSeconds(1.5);
+
+    /// <summary>Lies on the floor round the Skrell while it holds, so that everyone sees where the calm comes from.</summary>
+    private const string Ring = "WGSkrellStillRing";
 
     /// <summary>How far the Skrell can shift and still sit, in tiles.</summary>
     private const float Shift = 0.3f;
@@ -73,7 +79,9 @@ public sealed partial class WGSkrellStillPointSystem : EntitySystem
             return false;
         }
 
-        EnsureComp<WGSkrellHoldingStillComponent>(ent).At = Transform(ent).Coordinates;
+        var still = EnsureComp<WGSkrellHoldingStillComponent>(ent);
+        still.At = Transform(ent).Coordinates;
+        still.Ring = SpawnAttachedTo(Ring, new EntityCoordinates(ent, default));
         _alerts.ShowAlert(ent, ent.Comp.Alert);
         _popup.PopupEntity(Loc.GetString("wg-still-point-start"), ent, ent);
         _popup.PopupEntity(Loc.GetString("wg-still-point-start-others", ("skrell", Identity.Entity(ent, EntityManager))), ent,
@@ -99,6 +107,9 @@ public sealed partial class WGSkrellStillPointSystem : EntitySystem
 
     private void OnShutdown(Entity<WGSkrellHoldingStillComponent> ent, ref ComponentShutdown args)
     {
+        if (!TerminatingOrDeleted(ent.Comp.Ring))
+            QueueDel(ent.Comp.Ring);
+
         if (!TerminatingOrDeleted(ent) && TryComp<WGSkrellStillPointComponent>(ent, out var gift))
             _alerts.ClearAlert(ent, gift.Alert);
     }
@@ -130,7 +141,10 @@ public sealed partial class WGSkrellStillPointSystem : EntitySystem
             else if (!_minds.PayToHold(ent.Owner, WGSkrellPower.StillPoint, LookEvery))
                 End(ent, "wg-still-point-dry");
             else if (Calm((ent, gift), now))
+            {
                 _drift.Add(ent, gift.OwnDrift * (float) LookEvery.TotalMinutes, WGDriftFlavour.Unmooring, gift.OwnDriftMax);
+                _depth.Gain(ent, WGSkrellInsight.StillPoint);
+            }
         }
     }
 
