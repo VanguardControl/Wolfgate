@@ -316,8 +316,8 @@ public sealed class WolfmedSpeciesSpawnTest : WolfmedGameTest
     }
 
     /// <summary>
-    /// PLAN5 §6.2 T-P5-9 (U4(a) shipped). The <c>WoundHost</c> exclusion is lifted: protogen is a plain
-    /// organic host. The organ half pins P5-D19/U12′ as a KNOWN gap rather than letting it rot — protogen
+    /// PLAN5 §6.2 T-P5-9 (U4(a) shipped). The <c>WoundHost</c> exclusion is lifted: protogen is an
+    /// organic host with machine limbs. The organ half pins P5-D19/U12′ as a KNOWN gap rather than letting it rot — protogen
     /// organs are <c>BaseProtogenOrgan</c>-derived and carry no <c>OrganDamage</c>, so there is no organ
     /// damage, no organ destruction, no internal bleeding and none of the seven organ surgeries.
     /// </summary>
@@ -346,10 +346,14 @@ public sealed class WolfmedSpeciesSpawnTest : WolfmedGameTest
 
                     var parts = graph.GetBodyChildren(host).ToList();
                     Assert.That(parts, Is.Not.Empty);
+                    // RaceProtogen: the limbs are machines that feel pain, the head and the torso flesh.
                     foreach (var (part, component) in parts)
+                    {
+                        var flesh = component.PartType is BodyPartType.Head or BodyPartType.Torso;
                         Assert.That(entities.GetComponent<WoundableComponent>(part).Profile,
-                            Is.EqualTo(new ProtoId<BodyPartProfilePrototype>("OrganicBodyPartProfile")),
-                            $"protogen is organic, not cybernetic (U4(a)); {component.PartType} must prove it.");
+                            Is.EqualTo(new ProtoId<BodyPartProfilePrototype>(flesh ? "OrganicBodyPartProfile" : "WGProtogenLimbProfile")),
+                            $"a protogen {component.PartType} is made of the wrong stuff.");
+                    }
 
                     // P5-D19 / U12′, flipped by M4 for the brain, heart and lungs and by the species organ fix for
                     // the eyes, liver, kidneys and stomach (marked parent edits in _Mono/Body/Organs/protogen.yml).

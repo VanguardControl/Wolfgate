@@ -2,6 +2,7 @@ using System.Threading.Tasks;
 using Content.Shared._Shitmed.Cybernetics;
 using Content.Shared._WG.Augments;
 using Content.Shared._WG.BioAugments;
+using Content.Shared._WG.RaceProtogen.Halves;
 using Content.Shared.Body.Components;
 using Content.Shared.Body.Organ;
 using Content.Shared.Body.Part;
@@ -89,7 +90,7 @@ public sealed partial class WGAugmentSystem
 
     private bool IsHardware(EntityUid uid)
     {
-        if (HasComp<CyberneticsComponent>(uid))
+        if (HasComp<CyberneticsComponent>(uid) && !HasComp<WGProtogenLimbComponent>(uid))
             return true;
 
         var id = Prototype(uid);

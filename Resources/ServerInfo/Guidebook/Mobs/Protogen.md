@@ -18,3 +18,13 @@
   - A blank visor hides what you feel, but people can read that it is blank.
   - It goes dark while you sleep or are knocked out. A mask or helmet over your face hides it.
   - The color shows on the two Protogen visors. With any other face, people read your mood when they examine you.
+
+  ## Two Kinds of Care
+
+  Your arms, hands, legs and feet are machines. Your head and torso are flesh.
+
+  - A welder and cable fix the limbs. Medicine and bed rest don't. Damage inside needs a mechanic with cable, by surgery.
+  - Medicine fixes your head and torso as it does a Human's.
+  - You feel pain in your limbs. They leak about half as much as flesh bleeds, but a hole in them doesn't close by itself.
+  - An EMP shorts your limbs out for a while. You fall, and you can't use your hands.
+  - Your limbs take implants made for cybernetic limbs. They aren't worth anything when sold.

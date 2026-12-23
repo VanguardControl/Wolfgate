@@ -1,0 +1,153 @@
+# A Protogen's arms, hands, legs and feet are machine limbs that still feel pain. These abstracts go first in the parent
+# list of each limb in _Mono/Body/Parts/protogen.yml. The head and the torso stay flesh.
+
+# CyberneticBodyPartProfile (_Onyx/Wounds/wounds.yml) with the pain left on: a welder and cable repair it, medicine and
+# rest don't, and it leaks at half the rate of flesh. Keep the wounds the same as there, or the treatment tests fail.
+- type: bodyPartProfile
+  id: WGProtogenLimbProfile
+  treatmentCapabilities: [ Mechanical, Electrical ]
+  canFeelPain: true
+  passiveRecoveryMultiplier: 0
+  bedRecoveryMultiplier: 0
+  bleedingMultiplier: 0.5
+  scarrable: false
+  acceptedDamageTypes:
+  - Blunt
+  - Slash
+  - Piercing
+  - Heat
+  - Cold
+  - Shock
+  - Caustic
+  supportedWounds:
+  - CyberneticMechanicalDamageWound
+  - ElectricalWound
+  - CyberneticFrameFractureWound
+  - SurgicalIncisionWound
+  - DismembermentWound
+  - AmputationConsequenceWound
+  - WGWolfmedDentWound
+  - WGWolfmedBreachWound
+  - WGWolfmedShortCircuitWound
+  - WGWolfmedServoDamageWound
+  - WGWolfmedOverheatingWound
+
+# Breaks as easily as bone does, by the numbers of WGWolfmedFractureProfile. The stock machine frame takes twice as much.
+- type: fractureProfile
+  id: WGProtogenFrameProfile
+  damageType: Blunt
+  wound: CyberneticFrameFractureWound
+  severityMultiplier: 1
+  resetTreatmentOnDamage: true
+  worsenMinimumDamage: 5
+  minimumHitDamage: 3
+  accumulationMultiplier: 0.8
+  reductionMinimumGrade: Simple
+  removeWoundWhenMended: true
+  alert: BrokenBones
+  alertMinimumGrade: Simple
+  alertHiddenTreatments: [ Mended ]
+  treatmentEffectScales:
+    None: 1
+    Reduced: 0.25
+    Mended: 0
+  grades:
+    Hairline:
+      threshold: 12
+      creationChance: 0.25
+      movementModifier: 0.625
+      manipulationModifier: 1.1
+    Simple:
+      threshold: 20
+      creationChance: 0.5
+      movementModifier: 0.5
+      manipulationModifier: 1.25
+    Displaced:
+      threshold: 32
+      creationChance: 0.8
+      movementModifier: 0
+      manipulationModifier: 1.5
+    Comminuted:
+      threshold: 45
+      creationChance: 1
+      movementModifier: 0
+      manipulationModifier: 2.0
+
+- type: entity
+  id: WGProtogenLimbBase
+  abstract: true
+  components:
+  # Woundable makes the wounds container at spawn, so it is declared, as on every other machine limb.
+  - type: ContainerContainer
+    containers:
+      bodypart: !type:Container
+        ents: []
+      wounds: !type:Container
+        ents: []
+  - type: Woundable
+    profile: WGProtogenLimbProfile
+  - type: WolfmedBodyPart
+    fractureProfile: WGProtogenFrameProfile
+  - type: Damageable
+    damageContainer: WGInorganicWolfmed
+  # An EMP shorts it out. It is no pirate bounty.
+  - type: Cybernetics
+  - type: WGProtogenLimb
+  - type: StaticPrice
+    price: 0
+  - type: FlavorProfile
+    flavors:
+    - metallic
+  - type: SolutionContainerManager
+    solutions:
+      limb:
+        maxVol: 10
+        reagents:
+        - ReagentId: Iron
+          Quantity: 1
+      food:
+        maxVol: 5
+        reagents:
+        - ReagentId: Iron
+          Quantity: 1
+
+# The breaking points of a flesh limb (MajorLimb and MinorLimb in Body/Parts/base.yml), without the ash.
+- type: entity
+  id: WGProtogenMajorLimb
+  parent: WGProtogenLimbBase
+  abstract: true
+  components:
+  - type: Destructible
+    thresholds:
+    - trigger:
+        !type:DamageTypeTrigger
+        damageType: Blunt
+        damage: 400
+      behaviors:
+      - !type:GibPartBehavior { }
+    - trigger:
+        !type:DamageTypeTrigger
+        damageType: Slash
+        damage: 210
+      behaviors:
+      - !type:GibPartBehavior { }
+
+- type: entity
+  id: WGProtogenMinorLimb
+  parent: WGProtogenLimbBase
+  abstract: true
+  components:
+  - type: Destructible
+    thresholds:
+    - trigger:
+        !type:DamageTypeTrigger
+        damageType: Blunt
+        damage: 270
+      behaviors:
+      - !type:GibPartBehavior { }
+    - trigger:
+        !type:DamageTypeTrigger
+        damageType: Slash
+        damage: 180
+      behaviors:
+      - !type:GibPartBehavior { }

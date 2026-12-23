@@ -54,7 +54,7 @@
 - type: entity
   id: LeftArmProtogen
   name: "left protogen arm"
-  parent: [PartProtogen, BaseLeftArm]
+  parent: [WGProtogenMajorLimb, PartProtogen, BaseLeftArm] # WOLFGATE(RaceProtogen): a machine limb that feels pain
   components:
   - type: Sprite
     sprite: _Mono/Mobs/Species/Protogen/parts.rsi
@@ -63,7 +63,7 @@
 - type: entity
   id: RightArmProtogen
   name: "right protogen arm"
-  parent: [PartProtogen, BaseRightArm]
+  parent: [WGProtogenMajorLimb, PartProtogen, BaseRightArm] # WOLFGATE(RaceProtogen): a machine limb that feels pain
   components:
   - type: Sprite
     sprite: _Mono/Mobs/Species/Protogen/parts.rsi
@@ -72,7 +72,7 @@
 - type: entity
   id: LeftHandProtogen
   name: "left protogen hand"
-  parent: [PartProtogen, BaseLeftHand]
+  parent: [WGProtogenMinorLimb, PartProtogen, BaseLeftHand] # WOLFGATE(RaceProtogen): a machine limb that feels pain
   components:
   - type: Sprite
     sprite: _Mono/Mobs/Species/Protogen/parts.rsi
@@ -81,7 +81,7 @@
 - type: entity
   id: RightHandProtogen
   name: "right protogen hand"
-  parent: [PartProtogen, BaseRightHand]
+  parent: [WGProtogenMinorLimb, PartProtogen, BaseRightHand] # WOLFGATE(RaceProtogen): a machine limb that feels pain
   components:
   - type: Sprite
     sprite: _Mono/Mobs/Species/Protogen/parts.rsi
@@ -90,7 +90,7 @@
 - type: entity
   id: LeftLegProtogen
   name: "left Protogen leg"
-  parent: [PartProtogen, BaseLeftLeg]
+  parent: [WGProtogenMajorLimb, PartProtogen, BaseLeftLeg] # WOLFGATE(RaceProtogen): a machine limb that feels pain
   components:
   - type: Sprite
     sprite: _Mono/Mobs/Species/Protogen/parts.rsi
@@ -99,7 +99,7 @@
 - type: entity
   id: RightLegProtogen
   name: "right protogen leg"
-  parent: [PartProtogen, BaseRightLeg]
+  parent: [WGProtogenMajorLimb, PartProtogen, BaseRightLeg] # WOLFGATE(RaceProtogen): a machine limb that feels pain
   components:
   - type: Sprite
     sprite: _Mono/Mobs/Species/Protogen/parts.rsi
@@ -108,7 +108,7 @@
 - type: entity
   id: LeftFootProtogen
   name: "left protogen foot"
-  parent: [PartProtogen, BaseLeftFoot]
+  parent: [WGProtogenMinorLimb, PartProtogen, BaseLeftFoot] # WOLFGATE(RaceProtogen): a machine limb that feels pain
   components:
   - type: Sprite
     sprite: _Mono/Mobs/Species/Protogen/parts.rsi
@@ -117,7 +117,7 @@
 - type: entity
   id: RightFootProtogen
   name: "right protogen foot"
-  parent: [PartProtogen, BaseRightFoot]
+  parent: [WGProtogenMinorLimb, PartProtogen, BaseRightFoot] # WOLFGATE(RaceProtogen): a machine limb that feels pain
   components:
   - type: Sprite
     sprite: _Mono/Mobs/Species/Protogen/parts.rsi

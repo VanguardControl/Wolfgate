@@ -108,6 +108,8 @@ public sealed partial class PainSystem : EntitySystem
             floor += wound.Comp.Severity * behavior.PainPerSeverity;
         }
 
+        floor = WgProtogenLimbFloor(part.Owner, floor); // WOLFGATE(RaceProtogen): a Protogen's machine limb hurts no less than flesh
+
         if (TryComp(part.Owner, out BodyPartComponent? bodyPart) && bodyPart.Body is { } body)
         {
             // WOLFGATE(Wolfmed): `new ModifyPainGainEvent()` binds to the record struct's implicit parameterless

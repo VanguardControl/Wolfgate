@@ -169,7 +169,9 @@ public sealed partial class AmputationSystem : EntitySystem
             return false;
 
         // WOLFGATE(Wolfmed) START: a limb off a chassis leaves a socket to snap it back into, not a bleeding stump
-        if (!_wgTraits.IsMechanical(parent))
+        // WOLFGATE(RaceProtogen): a hand torn off a Protogen's arm bleeds, as it did in flesh
+        // if (!_wgTraits.IsMechanical(parent))
+        if (!_wgTraits.IsMechanical(parent) || HasComp<Content.Shared._WG.RaceProtogen.Halves.WGProtogenLimbComponent>(parent))
         {
         if (TryComp(body, out WoundHostComponent? host))
             _wounds.CreateOrMergeWound(parent, host.DismembermentWound,
