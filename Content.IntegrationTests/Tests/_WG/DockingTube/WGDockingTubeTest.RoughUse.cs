@@ -90,6 +90,14 @@ public sealed partial class WGDockingTubeTest
 
     private static Entity<DockingComponent> Dock(IEntityManager entMan, EntityUid uid) => (uid, entMan.GetComponent<DockingComponent>(uid));
 
+    private static async Task Extend(TestPair pair, Ship ship)
+    {
+        await pair.Server.WaitAssertion(() => Assert.That(pair.Server.System<WGDockingTubeSystem>().TryExtend(ship.Tube), Is.True, "It won't extend."));
+        for (var i = 0; i < 60 && ship.Tube.Comp.State != WGDockingTubeState.Out; i++)
+            await pair.RunSeconds(0.5f);
+        Assert.That(ship.Tube.Comp.State, Is.EqualTo(WGDockingTubeState.Out));
+    }
+
     /// <summary>No passage floor or piece anywhere without a tube that owns it.</summary>
     private static void AssertNoLeftovers(RobustIntegrationTest.ServerIntegrationInstance server)
     {
@@ -157,6 +165,40 @@ public sealed partial class WGDockingTubeTest
 
         await server.WaitAssertion(() => AssertNoLeftovers(server));
         Assert.That(steps, Is.LessThanOrEqualTo(seconds + 2), "The passage moves faster than a tile a second.");
+        await pair.CleanReturnAsync();
+    }
+
+    /// <summary>A second passage beside the first is no hull that someone built onto it.</summary>
+    [Test]
+    public async Task TwoSideBySideComeInOnTheirOwn()
+    {
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings { Dirty = true });
+        var server = pair.Server;
+        var entMan = server.EntMan;
+        var tubes = server.System<WGDockingTubeSystem>();
+        var map = await pair.CreateTestMap();
+        var ship = await MakeShip(pair, map.MapId, new Vector2(100, 100), Angle.Zero);
+        Entity<WGDockingTubeComponent> second = default;
+        await server.WaitPost(() =>
+        {
+            foreach (var wall in server.System<SharedMapSystem>().GetAnchoredEntities(ship.Grid.Owner, ship.Grid.Comp, new Vector2i(4, 0)).ToList())
+                entMan.DeleteEntity(wall);
+            var uid = entMan.SpawnAttachedTo("WGDockingTube", At(ship.Grid, new Vector2i(4, 0)));
+            second = (uid, entMan.GetComponent<WGDockingTubeComponent>(uid));
+            Power(entMan, uid, true);
+        });
+        await Extend(pair, ship);
+        await Extend(pair, ship with { Tube = second });
+        await server.WaitAssertion(() => Assert.That(tubes.TryRetract(ship.Tube), Is.True, "The first can't come in while the second is out beside it."));
+        await pair.RunSeconds(8);
+        await server.WaitAssertion(() =>
+        {
+            Assert.That(ship.Tube.Comp.State, Is.EqualTo(WGDockingTubeState.Stowed));
+            Assert.That(second.Comp.Sections, Has.Count.EqualTo(4));
+            Assert.That(second.Comp.Torn, Is.False);
+            AssertNoLeftovers(server);
+            Assert.That(tubes.TryRetract(second), Is.True);
+        });
         await pair.CleanReturnAsync();
     }
 }

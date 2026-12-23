@@ -169,20 +169,25 @@ public sealed partial class WGDockingTubeSystem
         return _maps.TryGetTile(grid, tile, out var there) && !there.IsEmpty;
     }
 
-    /// <summary>Hull tiles along the sides and past the end of the passage.</summary>
+    /// <summary>Hull tiles along the sides and past the end of the passage. Another tube's passage is none.</summary>
     private int CountHullBeside(Mount mount, int length)
     {
         var side = new Vector2i(-mount.Outward.Y, mount.Outward.X);
-        var count = HasFloor(mount.GridComp, mount.Tile(length + 1)) ? 1 : 0;
+        var count = HasHull(mount.Tile(length + 1)) ? 1 : 0;
         for (var i = 1; i <= length; i++)
         {
-            if (HasFloor(mount.GridComp, mount.Tile(i) + side))
+            if (HasHull(mount.Tile(i) + side))
                 count++;
-            if (HasFloor(mount.GridComp, mount.Tile(i) - side))
+            if (HasHull(mount.Tile(i) - side))
                 count++;
         }
 
         return count;
+
+        bool HasHull(Vector2i tile)
+        {
+            return _maps.TryGetTile(mount.GridComp, tile, out var there) && !there.IsEmpty && there.TypeId != FloorType;
+        }
     }
 
     private void AddSection(Entity<WGDockingTubeComponent> ent, Mount mount, int index)
