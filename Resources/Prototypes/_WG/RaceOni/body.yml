@@ -5,3 +5,4 @@
   components:
   - type: WGShoulderLifter
   - type: WGOneArmCarrier
+  - type: WGDoorHolder
