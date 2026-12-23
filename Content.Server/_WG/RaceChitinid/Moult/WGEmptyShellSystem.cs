@@ -1,5 +1,4 @@
 using System.Numerics;
-using Content.Server._WG.Weapons.Projectiles;
 using Content.Server.Destructible;
 using Content.Shared._WG.RaceChitinid;
 using Content.Shared._WG.ShipShields;
@@ -18,8 +17,8 @@ using Robust.Shared.Prototypes;
 namespace Content.Server._WG.RaceChitinid.Moult;
 
 /// <summary>
-/// The shell left behind by a moult. It stands where it was left until anyone touches it, walks into it or shoots through
-/// it. A shot breaks it and flies on: its fixture is a sensor, so nothing can hide behind it.
+/// The shell left behind by a moult. It stands where it was left until anyone touches it or walks into it.
+/// Beams and slow rounds break it too, and every shot flies on: its fixture is a sensor, so nothing can hide behind it.
 /// </summary>
 public sealed partial class WGEmptyShellSystem : EntitySystem
 {
@@ -28,7 +27,7 @@ public sealed partial class WGEmptyShellSystem : EntitySystem
     [Dependency] private SharedPopupSystem _popup = default!;
     [Dependency] private SharedTransformSystem _transform = default!;
 
-    /// <summary>How near the middle of the shell a shot has to pass. The radius of its fixture.</summary>
+    /// <summary>How near the middle of the shell a beam has to pass. The radius of its fixture.</summary>
     private const float Width = 0.3f;
 
     /// <summary>How much darker than the body the shell is.</summary>
@@ -44,7 +43,6 @@ public sealed partial class WGEmptyShellSystem : EntitySystem
         SubscribeLocalEvent<WGEmptyShellComponent, InteractUsingEvent>(OnProdded);
         SubscribeLocalEvent<WGEmptyShellComponent, StartCollideEvent>(OnCrossed);
         SubscribeLocalEvent<WGEmptyShellComponent, DestructionEventArgs>(OnBroken);
-        SubscribeLocalEvent<WGRoundSweptEvent>(OnRoundSwept);
         SubscribeLocalEvent<WGShipShieldHitscanTraceEvent>(OnBeam, after: new[] { typeof(WGShipShieldHitscanSystem) });
     }
 
@@ -93,11 +91,6 @@ public sealed partial class WGEmptyShellSystem : EntitySystem
             FallApart(ent);
     }
 
-    private void OnRoundSwept(ref WGRoundSweptEvent args)
-    {
-        BreakAlong(args.From, args.Travel);
-    }
-
     /// <summary>A beam, as far as it gets: this event is raised for every beam once ship shields have had their say.</summary>
     private void OnBeam(ref WGShipShieldHitscanTraceEvent args)
     {
@@ -105,7 +98,7 @@ public sealed partial class WGEmptyShellSystem : EntitySystem
             BreakAlong(_transform.ToMapCoordinates(args.Trace.FromCoordinates), args.Trace.ShotDirection * args.Trace.DistanceTried);
     }
 
-    /// <summary>Breaks every shell a shot crosses on its way.</summary>
+    /// <summary>Breaks every shell a beam crosses on its way.</summary>
     private void BreakAlong(MapCoordinates from, Vector2 travel)
     {
         var length = travel.LengthSquared();

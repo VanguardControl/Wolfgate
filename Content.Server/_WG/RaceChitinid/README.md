@@ -30,8 +30,8 @@ climb out, and works once every 45 minutes.
 - The empty shell (`WGEmptyChitinidShell`) is a thing with a sprite in the Chitinid's skin colour, darker and without eyes. It
   has no mob, mind, faction, inventory or humanoid component, so nothing takes it for a person. It breaks when anyone touches,
   hits or walks into it, except that the one who left it can walk off, and crumbles after 45 minutes.
-- A shot breaks the shell and flies on. Its fixture is a sensor, which rays and line of fire checks don't see. Physics reports slow
-  rounds, `WGRoundSweptEvent` fast ones and `WGShipShieldHitscanTraceEvent` beams.
+- Shots fly on through the shell. Its fixture is a sensor, which rays and line of fire checks don't see. Physics reports slow rounds
+  and `WGShipShieldHitscanTraceEvent` beams, and those break it. A fast round can pass without breaking it.
 - A full heal (`RejuvenateEvent`) ends the soft time and the wait.
 - The colour is the skin's. Markings and clothes aren't on it.
 

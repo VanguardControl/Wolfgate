@@ -133,7 +133,6 @@ Bows and crossbows are sold at the PMC liberation station on Caelestinus Central
 - [`Content.Server/_WG/Weapons/Projectiles/ProjectileSystem.Sweep.cs`](Projectiles/ProjectileSystem.Sweep.cs)
 - [`Content.Server/_WG/Weapons/Projectiles/WGProximityShrapnelComponent.cs`](Projectiles/WGProximityShrapnelComponent.cs)
 - [`Content.Server/_WG/Weapons/Projectiles/WGProximityShrapnelSystem.cs`](Projectiles/WGProximityShrapnelSystem.cs)
-- [`Content.Server/_WG/Weapons/Projectiles/WGRoundSweptEvent.cs`](Projectiles/WGRoundSweptEvent.cs)
 - [`Content.Server/_WG/Weapons/Projectiles/WGSweepHoldComponent.cs`](Projectiles/WGSweepHoldComponent.cs)
 - [`Content.Server/_WG/Weapons/Ranged/Components/WGGunshotAudioThrottleComponent.cs`](Ranged/Components/WGGunshotAudioThrottleComponent.cs)
 - [`Content.Server/_WG/Weapons/Ranged/Systems/GunSystem.Prediction.cs`](Ranged/Systems/GunSystem.Prediction.cs)
