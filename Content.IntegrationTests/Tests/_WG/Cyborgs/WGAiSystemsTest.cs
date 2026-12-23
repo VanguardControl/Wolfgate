@@ -266,11 +266,18 @@ public sealed class WGAiSystemsTest
         var alarms = entMan.System<WGAiAlarmSystem>();
 
         EntityUid brain = default, core = default;
-        await server.WaitAssertion(() =>
+        await server.WaitPost(() =>
         {
             Floor(entMan, map, 10);
             brain = WGAiTestHelpers.SpawnAi(entMan, At(map, 0.5f));
             core = entMan.GetComponent<TransformComponent>(brain).ParentUid;
+        });
+        // A machine gets its power in the first ticks, and a core that never had any loses none.
+        await pair.RunTicksSync(10);
+
+        await server.WaitAssertion(() =>
+        {
+            Assert.That(entMan.System<PowerReceiverSystem>().IsPowered(core), Is.True, "Precondition: the core has power.");
             server.PlayerMan.SetAttachedEntity(pair.Player!, brain);
             var apc = entMan.GetComponent<ApcComponent>(entMan.SpawnAttachedTo("APCBasic", At(map, 4.5f)));
 

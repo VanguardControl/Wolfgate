@@ -231,10 +231,13 @@ public sealed partial class WGShiftEndSystem : EntitySystem
     /// <summary>Opens the panel for a player in a body that can bank and gives that body the action to reopen it.</summary>
     public void Offer(ICommonSession session)
     {
-        if (session.Status != SessionStatus.InGame
-            || session.AttachedEntity is not { } body
-            || !CanBank(body))
+        if (session.Status != SessionStatus.InGame || session.AttachedEntity is not { } body)
+            return;
+
+        if (!CanBank(body))
         {
+            // An AI can go out in a cyborg whose own player had the action.
+            Revoke(body);
             return;
         }
 

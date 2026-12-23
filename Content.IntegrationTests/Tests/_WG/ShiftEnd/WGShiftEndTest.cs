@@ -195,6 +195,16 @@ public sealed class WGShiftEndTest
             Assert.That(session.AttachedEntity, Is.EqualTo(borg));
             Assert.That(entMan.HasComponent<WGShiftEndActionsComponent>(borg), "A cyborg with its own player got no panel.");
             Assert.That(shiftEnd.BuildState(session).Bank, Is.Not.Null);
+
+            // The AI goes out in the same cyborg after its player has left it.
+            minds.TransferTo(mind, brain);
+            remotes.AiTakeControl(brain, borg);
+        });
+        await pair.RunTicksSync(5);
+
+        await server.WaitAssertion(() =>
+        {
+            AssertNoPanel(borg);
             Assert.That(shiftEnd.Cancel(null), Is.Null);
         });
         await pair.RunTicksSync(10);
