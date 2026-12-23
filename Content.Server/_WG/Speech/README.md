@@ -16,6 +16,9 @@ speaker's position (a locker or cryo pod counts its own), not their suit, so a h
 as sign, is never muffled. `wg.speech.vacuum_whisper` switches the rule; the test pool turns it off, since test maps
 have no air. Whispers strip markup permissively, so a stray `[` no longer throws and drops the message.
 
+Someone who can only whisper for a reason of their own answers `WGQuietVoiceEvent`, as a Vox with its throat shut does
+(`ChatSystem.QuietVoice.cs`). Their speech goes out as a whisper, and quoted words in an emote carry no further than one.
+
 The `StiltedSpeech` (every word capitalised) and `NoContractions` (contractions spelled out) speech traits, with their
 systems in `_Impstation`, are ported from [Impstation](https://github.com/impstation/imp-station-14) at commit
 `7341ee8b2bca17248b28b133dcbf4e6ef6dcba4c`, AGPL-3.0, by widgetbeck, TGRCdev, jtfg-dev, sev7ves, pocl.v (Pinkbat5) and DinnerCalzone.
