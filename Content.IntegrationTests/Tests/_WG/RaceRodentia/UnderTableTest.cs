@@ -72,7 +72,11 @@ public sealed class UnderTableTest
         // From the middle of tile 1, the far side of tile 3 is 2.5 away, and its near side 1.5.
         await server.WaitAssertion(() =>
         {
-            Assert.That(moved, through ? Is.GreaterThan(2.7f) : Is.LessThan(1.7f));
+            if (through)
+                Assert.That(moved, Is.GreaterThan(2.7f), "it is still solid");
+            else
+                Assert.That(moved, Is.LessThan(1.7f), "it went through");
+
             Assert.That(Sneak(server.EntMan, rat, false), Is.True, "could not stand up in the open");
             Assert.That(entMan.GetComponent<WGUnderTableComponent>(rat).Flat, Is.False);
         });
