@@ -187,7 +187,7 @@ public sealed class VisorDesignTest : WolfmedGameTest
             var head = prototypes.Index(Head);
             foreach (var mood in WGVisorCode.Moods(prototypes))
             {
-                var picture = WGVisorRaster.Draw(new WGVisorDesign(), mood, head, prototypes, false);
+                var picture = Draw(new WGVisorDesign(), mood, head, prototypes, false);
                 Assert.That(picture.Glow[0].Any(value => value > 0), $"{mood.ID} has no face.");
                 Assert.That(picture.Lit, Has.Count.EqualTo(picture.Delays.Count));
                 foreach (var part in mood.Face?.Parts ?? new List<WGVisorPart>())
@@ -202,7 +202,7 @@ public sealed class VisorDesignTest : WolfmedGameTest
                 foreach (var (width, height, tilt) in new[] { (60, 50, 0), (100, 100, 0), (130, 130, -10), (130, 130, 10) })
                 {
                     var design = new WGVisorDesign { Outline = outline.ID, Width = width, Height = height, Tilt = tilt, Side = 3, Drop = -4 };
-                    var picture = WGVisorRaster.Draw(design, rest, head, prototypes, true);
+                    var picture = Draw(design, rest, head, prototypes, true);
                     Assert.That(picture.Delays, Has.Count.EqualTo(1), "it moves with reduced motion on.");
                     foreach (var facing in new[] { 0, 2, 3 })
                     {
@@ -375,21 +375,27 @@ public sealed class VisorDesignTest : WolfmedGameTest
             : (marking!.Visible, false, null);
     }
 
+    private static WGVisorPicture Draw(WGVisorDesign design, WGVisorMoodPrototype mood, WGVisorHeadPrototype head, IPrototypeManager prototypes, bool still)
+    {
+        var outline = prototypes.Index<WGVisorOutlinePrototype>(design.Outline);
+        return WGVisorRaster.Draw(design, mood, WGVisorScreen.OnHead(design, head, outline), prototypes, still);
+    }
+
     private static int CountPixels(WGVisorPicture picture, int facing, WGVisorHeadPrototype head, out int outside)
     {
         var count = 0;
         outside = 0;
-        for (var y = 0; y < WGVisorRaster.Size; y++)
+        for (var y = 0; y < WGVisorScreen.HeadSize; y++)
         {
-            for (var x = 0; x < WGVisorRaster.Size; x++)
+            for (var x = 0; x < WGVisorScreen.HeadSize; x++)
             {
-                var index = BodyRigRules.PixelIndex(WGVisorRaster.Size, facing, x, y) + 3;
+                var index = BodyRigRules.PixelIndex(WGVisorScreen.HeadSize, facing, x, y) + 3;
                 if (picture.Lit[0][index] == 0 && picture.Glow[0][index] == 0)
                     continue;
 
                 count++;
                 var rows = facing == 0 ? head.Front : head.Side;
-                var px = facing == 3 ? WGVisorRaster.Size - 1 - x : x;
+                var px = facing == 3 ? WGVisorScreen.HeadSize - 1 - x : x;
                 if (!Enumerable.Range(-1, 3).Any(by => IsHead(rows, px + by, y) || IsHead(rows, px, y + by)))
                     outside++;
             }

@@ -1,4 +1,3 @@
-using System.Linq;
 using System.Numerics;
 using Content.Client._WG.RaceProtogen;
 using Content.Shared._WG.BodyRig;

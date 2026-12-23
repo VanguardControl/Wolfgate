@@ -200,7 +200,7 @@ public sealed partial class WGProtogenVisorSystem : EntitySystem
         var own = place.Cut != null
             && !WGVisorParts.IsUnderHeadgear(place.Variant.Rig, place.Part, humanoid)
             && _prototypes.TryIndex(visor.Shown ?? visor.RestMood, out var mood)
-                ? _sprites.OnBody(humanoid.Visor, mood, place.Cut, _still)
+                ? _sprites.OnBody(humanoid.Visor, mood, place.Cut, _still, visor.Effect != WGVisorEffect.None)
                 : null;
 
         var tint = Animate(visor.Effect, Color.White, OwnLight, true);
@@ -250,6 +250,8 @@ public sealed partial class WGProtogenVisorSystem : EntitySystem
                 ? _sprites.OnHead(humanoid.Visor, mood, head, _still)
                 : null;
     }
+
+    /// <summary>Draws the visor the player made on the Protogen's own head.</summary>
     private void DrawOwn(Entity<WGProtogenVisorComponent, HumanoidAppearanceComponent, SpriteComponent> body, WGVisorSprite own)
     {
         var (uid, visor, humanoid, sprite) = body;
@@ -326,6 +328,7 @@ public sealed partial class WGProtogenVisorSystem : EntitySystem
         _sprite.LayerSetRsi(layer, rsi, WGVisorSprites.State);
         _sprite.LayerSetAnimationTime(layer, 0f);
     }
+
     private void SetOwnVisible(Entity<WGProtogenVisorComponent, HumanoidAppearanceComponent, SpriteComponent> body, bool visible)
     {
         foreach (var key in new[] { LitLayer, GlowLayer })

@@ -49,13 +49,14 @@ public sealed class WGVisorSprites(IPrototypeManager prototypes, BodyRigResource
     /// The sprite of a visor in a mood on a custom body. Without a visor of the player's making it is the art of the part in
     /// the color of the mood, and null when that is as it was drawn.
     /// </summary>
-    public WGVisorSprite? OnBody(string code, WGVisorMoodPrototype mood, WGVisorCut cut, bool still)
+    /// <param name="moves">Whether something plays over it, which needs a sprite even of art as it was drawn.</param>
+    public WGVisorSprite? OnBody(string code, WGVisorMoodPrototype mood, WGVisorCut cut, bool still, bool moves)
     {
         return code.Length > 0
             ? Get(new Key(code, mood.ID, cut.Screen.Key, still), () => WGVisorCode.Read(code, prototypes) is { } design
                 ? WGVisorRaster.Draw(design, mood, cut.Screen, prototypes, still)
                 : null)
-            : Get(new Key(string.Empty, mood.ID, cut.ArtKey, true), () => WGVisorRaster.DrawArt(cut, mood));
+            : Get(new Key(string.Empty, mood.ID, cut.ArtKey, !moves), () => WGVisorRaster.DrawArt(cut, mood, moves));
     }
 
     private WGVisorSprite? Get(Key key, Func<WGVisorPicture?> draw)

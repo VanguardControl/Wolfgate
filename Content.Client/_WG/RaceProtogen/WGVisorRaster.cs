@@ -67,9 +67,10 @@ public sealed class WGVisorRaster
     /// The visor of a custom body whose player made no face for it: its art in the color of the mood, as a visor marking has
     /// it. Null when the mood changes nothing.
     /// </summary>
-    public static WGVisorPicture? DrawArt(WGVisorCut cut, WGVisorMoodPrototype mood)
+    /// <param name="always">Whether it is drawn all the same.</param>
+    public static WGVisorPicture? DrawArt(WGVisorCut cut, WGVisorMoodPrototype mood, bool always = false)
     {
-        if (mood.Color == null && mood.Dim >= 1f)
+        if (!always && mood.Color == null && mood.Dim >= 1f)
             return null;
 
         var brightest = 1f;
