@@ -210,6 +210,9 @@
       startFlightDoAfter: 2
     # WOLFGATE END
     - type: Carriable  # Hardlight change they can be carry now
+    # WOLFGATE(RaceAvali) START: what only Avali can do
+    - type: WGColdDiner
+    # WOLFGATE END
 # Chirp!
 
 - type: entity
