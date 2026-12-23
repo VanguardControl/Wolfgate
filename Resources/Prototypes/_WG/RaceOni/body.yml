@@ -1,4 +1,4 @@
-# What an Oni's strength is good for, on top of MobOniBase.
+# What an Oni's body is good for, on top of MobOniBase.
 - type: entity
   id: WGOniBody
   abstract: true
@@ -6,3 +6,5 @@
   - type: WGShoulderLifter
   - type: WGOneArmCarrier
   - type: WGDoorHolder
+  - type: WGTripod
+  - type: WGHeavyGunner
