@@ -10,6 +10,7 @@ using Content.Shared.Chat.Prototypes;
 using Content.Shared.Damage.Components;
 using Content.Shared.Mobs.Systems;
 using Content.Shared.Popups;
+using Content.Shared.Rejuvenate;
 using Content.Shared.Speech;
 
 namespace Content.Server._WG.RaceSkrell.LongBreath;
@@ -40,6 +41,13 @@ public sealed partial class WGLongBreathSystem : EntitySystem
         SubscribeLocalEvent<WGLongBreathComponent, EmoteEvent>(OnEmote, before: new[] { typeof(VocalSystem) });
         SubscribeLocalEvent<WGLongBreathComponent, WGBreathHeldEvent>(OnHeld);
         SubscribeLocalEvent<WGLongBreathComponent, WGBreathReleasedEvent>(OnReleased);
+        SubscribeLocalEvent<WGLongBreathComponent, RejuvenateEvent>(OnRejuvenate);
+    }
+
+    private void OnRejuvenate(Entity<WGLongBreathComponent> ent, ref RejuvenateEvent args)
+    {
+        if (TryComp<WGHeldBreathComponent>(ent, out var breath) && !breath.Holding)
+            breath.Store = breath.Capacity;
     }
 
     // Sign language needs no breath.
