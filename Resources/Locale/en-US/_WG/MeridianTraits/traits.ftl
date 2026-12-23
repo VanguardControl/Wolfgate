@@ -21,3 +21,6 @@ trait-wg-canine-traits-desc = You act like a dog and bark now and then when you 
 
 trait-wg-avian-traits-name = Avian Traits
 trait-wg-avian-traits-desc = You act like a bird and squawk now and then when you talk.
+wg-squawk-1 = Bawk!
+wg-squawk-2 = Squawk!
+wg-squawk-3 = Brawk!

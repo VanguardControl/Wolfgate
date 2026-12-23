@@ -100,8 +100,7 @@
   - Accentless
   - WGCanineTraits
   components:
-  - type: ResomiAccent
-    bawkChance: 0.05
+  - type: WGSquawkAccent
 
 - type: autoEmote
   id: WGPseudobulbarLaugh

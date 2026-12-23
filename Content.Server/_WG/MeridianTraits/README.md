@@ -5,7 +5,8 @@ set only covers quirks that run on components Wolfgate already has: Deaf, Pseudo
 Rad Fiend, Hardened Soles and the Canine and Avian speech traits.
 
 Entry points: the trait prototypes in `Resources/Prototypes/_WG/MeridianTraits/traits.yml`, and
-`WGPermanentDeafSystem`, which puts `DeafComponent` back after a knockout or a deaf status removes it.
+`WGPermanentDeafSystem`, which puts `DeafComponent` back after a knockout or a deaf status removes it. Avian Traits runs
+on `WGSquawkAccentSystem`, which ends about one line in twenty with a squawk.
 
 Fragility and Rad Fiend each add a `DamageProtectionBuff`, as Dermal Armor and Hardened Lymphocytes do. A mob holds
 one such component, so `WGDamageBuffSystem` (Traits) merges a second buff's modifiers into it under their own keys. The
