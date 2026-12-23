@@ -72,7 +72,9 @@ public sealed partial class WGCaravanSignVisualsSystem : EntitySystem
 
     private void SetShown(Entity<SpriteComponent> ent)
     {
-        var open = _appearance.TryGetData<DoorState>(ent, DoorVisuals.State, out var state)
+        // A plain wall has no appearance.
+        var open = TryComp<AppearanceComponent>(ent, out var appearance)
+                   && _appearance.TryGetData<DoorState>(ent, DoorVisuals.State, out var state, appearance)
                    && state is DoorState.Open or DoorState.Opening or DoorState.Closing;
         foreach (var (key, _) in Strokes)
         {
