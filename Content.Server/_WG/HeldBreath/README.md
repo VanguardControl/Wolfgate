@@ -41,6 +41,10 @@ Test: `HeldBreathTest`.
 
 - [`Content.Shared/_WG/HeldBreath/WGHeldBreathEvents.cs`](../../../Content.Shared/_WG/HeldBreath/WGHeldBreathEvents.cs)
 
+### Integration tests
+
+- [`Content.IntegrationTests/Tests/_WG/HeldBreath/HeldBreathTest.cs`](../../../Content.IntegrationTests/Tests/_WG/HeldBreath/HeldBreathTest.cs)
+
 ### Prototypes
 
 - [`Resources/Prototypes/_WG/HeldBreath/held_breath.yml`](../../../Resources/Prototypes/_WG/HeldBreath/held_breath.yml)
