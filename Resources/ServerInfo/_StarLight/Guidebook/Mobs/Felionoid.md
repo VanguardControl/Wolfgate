@@ -37,3 +37,10 @@
 
   <!-- WOLFGATE(RaceFelionoid): the big voice -->## A Big Cat's Voice
   <!-- WOLFGATE(RaceFelionoid): the chuff -->In chat you rumble, growl, chuff and purr. **Chuff** is also an emote, the soft puff tigers greet each other with. The mew, the meow and the trill are still in the emote menu.
+
+  <!-- WOLFGATE(RaceFelionoid): the pride eats -->## The Pride Eats
+  <!-- WOLFGATE(RaceFelionoid): clawing open a kill -->Right-click an animal that died in the last 5 minutes and choose **Claw open**. You need no knife, but it takes twice as long as with one. You get the same cuts, and as good ones.
+
+  <!-- WOLFGATE(RaceFelionoid): sharing a kill -->Offer a cut to someone, and the first to take one is your guest for the meal. When you and at least one other person have each finished a piece of the same kill, raw or cooked, everyone who did gains the comfort of a shared meal. It has to be within 10 minutes and with you close by. Each of you gets it once for each kill. Soups and stews don't count.
+
+  <!-- WOLFGATE(RaceFelionoid): clawing open a person -->You can also claw open a person who died in the last 5 minutes, and take two strips of flesh. Anyone can tell what those are, cooked or not. The body keeps its clothes, its organs and everything else, and can be revived or cloned as before. It is left with claw wounds that a medic can close. It works once for each body, and admins can see who did it.

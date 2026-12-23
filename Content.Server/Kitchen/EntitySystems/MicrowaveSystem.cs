@@ -75,6 +75,7 @@ namespace Content.Server.Kitchen.EntitySystems
         [Dependency] private IPrototypeManager _prototype = default!;
         [Dependency] private IAdminLogManager _adminLogger = default!;
         [Dependency] private SharedSuicideSystem _suicide = default!;
+        [Dependency] private Content.Server._WG.RaceFelionoid.Pride.WGPrideMealSystem _wgPride = default!; // WOLFGATE(RaceFelionoid): a dish remembers the kill in it
 
         private static readonly EntProtoId MalfunctionSpark = "Spark";
 
@@ -755,11 +756,12 @@ namespace Content.Server.Kitchen.EntitySystems
                     var coords = Transform(uid).Coordinates;
                     for (var i = 0; i < active.PortionedRecipe.Item2; i++)
                     {
+                        var wgKill = _wgPride.MarkAmong(microwave.Storage.ContainedEntities); // WOLFGATE(RaceFelionoid): a dish remembers the kill in it
                         SubtractContents(microwave, active.PortionedRecipe.Item1);
                         // Frontier: ResultCount - support multiple results per recipe
                         for (var r = 0; r < active.PortionedRecipe.Item1.ResultCount; r++)
                         {
-                            Spawn(active.PortionedRecipe.Item1.Result, coords);
+                            _wgPride.Mark(Spawn(active.PortionedRecipe.Item1.Result, coords), wgKill); // WOLFGATE(RaceFelionoid): a dish remembers the kill in it
                         }
                         // End Frontier
                     }

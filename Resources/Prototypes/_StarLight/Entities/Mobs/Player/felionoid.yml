@@ -9,4 +9,7 @@
   - type: WGStalker
     leapSound:
       collection: FelionoidGrowls
+  - type: WGPrideHost
+    clawSound:
+      collection: WGWolfmedWoundFlesh
   # WOLFGATE END

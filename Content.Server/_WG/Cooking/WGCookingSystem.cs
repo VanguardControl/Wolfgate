@@ -1,6 +1,7 @@
 using System.Linq;
 using Content.Server._WG.Bonfires;
 using Content.Server._WG.Farming;
+using Content.Server._WG.RaceFelionoid.Pride;
 using Content.Server.Construction;
 using Content.Server.Construction.Components;
 using Content.Server.Nutrition.Components;
@@ -48,6 +49,7 @@ public sealed partial class WGCookingSystem : EntitySystem
     [Dependency] private ConstructionSystem _construction = default!;
     [Dependency] private EntityLookupSystem _lookup = default!;
     [Dependency] private WGBonfireFuelSystem _fire = default!;
+    [Dependency] private WGPrideMealSystem _pride = default!;
     [Dependency] private SharedContainerSystem _containers = default!;
     [Dependency] private SharedHandsSystem _hands = default!;
     [Dependency] private SharedInteractionSystem _interaction = default!;
@@ -996,6 +998,7 @@ public sealed partial class WGCookingSystem : EntitySystem
                     EnsureComp<WGBakedForComponent>(extra).Cook = cook;
                 EnsureComp<WGHeatingComponent>(extra).Done = true;
                 SetQuality(extra, rawQuality);
+                _pride.Carry(dish, extra);
                 Tended(extra, care);
             }
 
@@ -1033,6 +1036,7 @@ public sealed partial class WGCookingSystem : EntitySystem
                 var extra = container != null ? SpawnCooked(heated.Result, container) : SpawnAttachedTo(heated.Result, Transform(made).Coordinates);
                 EnsureComp<WGHeatingComponent>(extra).Done = HeatResult(hearth, extra, method) == null;
                 SetQuality(extra, quality);
+                _pride.Carry(made, extra);
                 Tended(extra, care);
             }
 
@@ -1094,8 +1098,10 @@ public sealed partial class WGCookingSystem : EntitySystem
     {
         var quality = keepQuality ? CompOrNull<WGProduceQualityComponent>(item)?.Quality : null;
         var cook = CompOrNull<WGBakedForComponent>(item)?.Cook;
+        var kill = CompOrNull<WGPrideCutComponent>(item);
         var made = ReplaceEntity(item, result);
         SetQuality(made, quality);
+        _pride.Mark(made, kill);
         if (cook is { } by)
             EnsureComp<WGBakedForComponent>(made).Cook = by;
         return made;
@@ -1318,6 +1324,7 @@ public sealed partial class WGCookingSystem : EntitySystem
         var count = score >= 0.5f ? pieces : Math.Max(1, pieces - 1);
         var name = Name(item);
         var quality = CompOrNull<WGProduceQualityComponent>(item)?.Quality;
+        var kill = CompOrNull<WGPrideCutComponent>(item);
         var bonus = option == 0 ? ChopRecipe(item) : null;
         // The pieces share what is left in the item, as slicing does: a half-eaten or poisoned item gives the same.
         Solution? left = null;
@@ -1336,6 +1343,7 @@ public sealed partial class WGCookingSystem : EntitySystem
         {
             var piece = SpawnInContainerOrDrop(result, board, WGPrepBoardComponent.Contents);
             SetQuality(piece, quality);
+            _pride.Mark(piece, kill);
             if (left != null)
                 FillPiece(piece, left.SplitSolution(share));
         }
@@ -1590,11 +1598,13 @@ public sealed partial class WGCookingSystem : EntitySystem
                 continue;
 
             var quality = Average(used);
+            var kill = _pride.MarkAmong(used);
             var care = used.Count == 0 ? 0f : used.Max(CareOf);
             foreach (var item in used)
                 Del(item);
             var dish = SpawnInContainerOrDrop(recipe.Result, board, WGPrepBoardComponent.Contents);
             SetQuality(dish, quality);
+            _pride.Mark(dish, kill);
             // The care that went into an ingredient (kneaded dough, rolled pastry) goes on into the dish.
             AddCare(dish, care);
             return dish;
@@ -1610,6 +1620,7 @@ public sealed partial class WGCookingSystem : EntitySystem
             return null;
 
         var dishQuality = Average(solids);
+        var dishKill = _pride.MarkAmong(solids);
         var dishCare = solids.Count == 0 ? 0f : solids.Max(CareOf);
         Consume(board, items, kitchen, solids);
         if ((kitchen.RecipeType & (int) MicrowaveRecipeType.Assembler) != 0)
@@ -1619,6 +1630,7 @@ public sealed partial class WGCookingSystem : EntitySystem
             {
                 var made = SpawnInContainerOrDrop(kitchen.Result, board, WGPrepBoardComponent.Contents);
                 SetQuality(made, dishQuality);
+                _pride.Mark(made, dishKill);
                 // Ready as it is: the care that went into its ingredients shows now.
                 Tended(made, dishCare);
                 first ??= made;
@@ -1629,6 +1641,7 @@ public sealed partial class WGCookingSystem : EntitySystem
 
         var unbaked = SpawnRawDish(kitchen, board, WGPrepBoardComponent.Contents, dishQuality);
         AddCare(unbaked, dishCare);
+        _pride.Mark(unbaked, dishKill);
         return unbaked;
     }
 
