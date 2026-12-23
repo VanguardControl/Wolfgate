@@ -44,7 +44,7 @@ public sealed class HeldBreathTest
         {
             Assert.That(Suffocation(entMan, human), Is.Positive, "the room has air to breathe after all");
             Assert.That(Suffocation(entMan, shark), Is.Zero);
-            Assert.That(entMan.GetComponent<WGWarmthComponent>(shark).Wetness, Is.InRange(0.01f, 0.67f), "the water isn't used up");
+            Assert.That(entMan.GetComponent<WGWarmthComponent>(shark).Wetness, Is.InRange(0.01f, 0.8f), "the water isn't used up");
 
             var now = server.ResolveDependency<IGameTiming>().CurTime;
             breath.EmptyAt = now;

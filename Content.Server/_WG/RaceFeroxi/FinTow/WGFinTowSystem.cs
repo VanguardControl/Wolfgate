@@ -110,14 +110,20 @@ public sealed partial class WGFinTowSystem : EntitySystem
         if (_timing.CurTime < tower.Comp.CrossingUntil)
             return;
 
-        if (!TryComp<PullableComponent>(passenger, out var pulled) || pulled.Puller != tower.Owner || _mobState.IsDead(passenger)
-            || IsCuffed(passenger) || _body.Refusal(tower) != null)
+        if (!TryComp<PullableComponent>(passenger, out var pulled) || pulled.Puller != tower.Owner || _mobState.IsDead(passenger))
         {
             End(tower, "wg-fin-tow-lost");
             return;
         }
 
-        if (!_body.InDeepWater(tower) || !_body.InDeepWater(passenger))
+        var helpless = IsHelplessBelow(passenger);
+        if (!helpless && (IsCuffed(passenger) || _body.Refusal(tower) != null))
+        {
+            End(tower, "wg-fin-tow-lost");
+            return;
+        }
+
+        if (!helpless && (!_body.InDeepWater(tower) || !_body.InDeepWater(passenger)))
         {
             End(tower, "wg-fin-tow-shore");
             return;
@@ -149,7 +155,7 @@ public sealed partial class WGFinTowSystem : EntitySystem
             {
                 Text = Loc.GetString("wg-fin-tow-verb-end"),
                 Icon = VerbIcon,
-                Act = () => End(ent, "wg-fin-tow-let-go"),
+                Act = () => LetGo(ent),
             });
             return;
         }
@@ -249,7 +255,16 @@ public sealed partial class WGFinTowSystem : EntitySystem
             return;
 
         args.Handled = true;
-        End(ent, "wg-fin-tow-let-go");
+        LetGo(ent);
+    }
+
+    /// <summary>Lets go of the passenger, unless that leaves them helpless below the surface.</summary>
+    private void LetGo(Entity<WGFinTowComponent> ent)
+    {
+        if (ent.Comp.Passenger is { } passenger && IsHelplessBelow(passenger))
+            _body.Tell(ent, "wg-fin-tow-helpless", PopupType.MediumCaution);
+        else
+            End(ent, "wg-fin-tow-let-go");
     }
 
     private void OnPassengerLetGo(Entity<WGFinPassengerComponent> ent, ref WGLetGoFinAlertEvent args)
@@ -263,12 +278,14 @@ public sealed partial class WGFinTowSystem : EntitySystem
 
     private void OnTowerHit(Entity<WGFinTowComponent> ent, ref WolfmedBodyHitEvent args)
     {
-        End(ent, "wg-fin-tow-hit");
+        if (ent.Comp.Passenger is { } passenger && !IsHelplessBelow(passenger))
+            End(ent, "wg-fin-tow-hit");
     }
 
     private void OnPassengerHit(Entity<WGFinPassengerComponent> ent, ref WolfmedBodyHitEvent args)
     {
-        EndFor(ent, "wg-fin-tow-hit");
+        if (!IsHelplessBelow(ent))
+            EndFor(ent, "wg-fin-tow-hit");
     }
 
     /// <summary>Someone else in the body hasn't agreed to be towed.</summary>
@@ -301,7 +318,7 @@ public sealed partial class WGFinTowSystem : EntitySystem
         if (args.Cancelled || ent.Comp.Passenger is not { } passenger)
             return;
 
-        if (!args.Ascending && (!TryComp<WGFinPassengerComponent>(passenger, out var hold) || hold.Away || !_mobState.IsAlive(passenger) || !HasAir(passenger)))
+        if (!args.Ascending && (!TryComp<WGFinPassengerComponent>(passenger, out var hold) || hold.Away || _body.Refusal(passenger) != null || !HasAir(passenger)))
         {
             args.Cancelled = true;
             _popup.PopupEntity(Loc.GetString("wg-fin-tow-no-air", ("passenger", Identity.Entity(passenger, EntityManager))), passenger, ent, PopupType.MediumCaution);
@@ -358,11 +375,29 @@ public sealed partial class WGFinTowSystem : EntitySystem
             return true;
 
         if (TryComp<InternalsComponent>(uid, out var internals) && _internals.AreInternalsWorking(internals))
-            return TryComp<GasTankComponent>(internals.GasTankEntity, out var tank) && !tank.IsLowPressure;
+            return TryComp<GasTankComponent>(internals.GasTankEntity, out var tank) && !tank.IsLowPressure && CanBreatheFrom(uid, tank);
 
         var water = new GasMixture(Atmospherics.BreathVolume) { Temperature = Atmospherics.T20C };
         water.SetMoles(Gas.WaterVapor, 0.021f);
         return _respirator.CanMetabolizeGas((uid, null), water);
+    }
+
+    /// <summary>Whether one breath from the tank, as its valve is set, is good for this body's lungs. It takes nothing out of the tank.</summary>
+    private bool CanBreatheFrom(EntityUid uid, GasTankComponent tank)
+    {
+        var moles = tank.OutputPressure * Atmospherics.BreathVolume / (Atmospherics.R * tank.Air.Temperature);
+        var breath = new GasMixture(tank.Air).Remove(moles);
+        breath.Volume = Atmospherics.BreathVolume;
+        return _respirator.CanMetabolizeGas((uid, null), breath);
+    }
+
+    /// <summary>
+    /// Whether someone in the open water below can't act, and so can't get up by themselves. The tow holds until they are at
+    /// the surface.
+    /// </summary>
+    private bool IsHelplessBelow(EntityUid uid)
+    {
+        return !TerminatingOrDeleted(uid) && !_mobState.IsDead(uid) && _water.OpenSea(Transform(uid)) && _body.Refusal(uid) != null;
     }
 
     private bool IsCuffed(EntityUid uid)

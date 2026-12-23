@@ -11,7 +11,8 @@ of three ages. It reaches 20 tiles and 30 seconds back, on the shark's own level
 
 - `WGSeaSpillSystem` raises `WGSeaBloodEvent` for blood in deep water. `WGBloodTasteSystem` keeps its own list, because the
   sea's sharks forget after 10 seconds.
-- Blood within 1.2 tiles of a cloaked body leaves no trace, and a shark never tastes blood that got in right beside it.
+- Blood within 1.2 tiles of a cloaked body leaves no trace, and a shark never tastes blood that got in right beside it. When it
+  tastes, blood is also left out if anyone who was beside it then is cloaked now, or a cloaked body is beside it now.
 - The server sends one line of text to that player and nothing else.
 
 ## Full gills
@@ -44,10 +45,12 @@ The necklace borrows the talisman's art from `MeridianClothing`. A sprite of its
 A swimmer who accepts through `PlayerAsk` is towed. The tow is an ordinary pull with `WGSwimTowComponent` (`Liquids`) on both ends.
 
 - The passenger is held up like someone in a flotation vest, so they don't tire, sink or drown at the surface.
-- `WGSwimCrossAttemptEvent` lets the shark surface at any time, and dive only with a passenger who is awake, whose player is
-  there and who has air: gills, a tank that isn't low, or at least 30 seconds of held breath.
+- `WGSwimCrossAttemptEvent` lets the shark surface at any time, and dive only with a passenger who can act, whose player is
+  there and who has air: gills, a tank whose gas their lungs can use, or at least 30 seconds of held breath.
 - It ends when either lets go or is hit, when either leaves deep water or is cuffed, and when another player takes over the
   passenger's body. Someone who passes out stays held up.
+- A passenger who can't act below the surface can't get up alone. The tow then holds through hits and cuffs, and the shark
+  can't let go of them by the alert or the verb until they are up. Someone else can still pull them away.
 
 Tests: `BloodTasteTest`, `SnapFishingTest`, `ShedToothTest`, `FinTowTest`, and `HeldBreathTest` for the gills.
 

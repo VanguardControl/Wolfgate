@@ -42,7 +42,7 @@ public sealed partial class WGBloodTasteSystem : EntitySystem
     private readonly HashSet<Entity<MobStateComponent>> _near = new();
     private int _tasters;
 
-    /// <summary>The last blood on one tile, and the sharks that were right there when it got in.</summary>
+    /// <summary>The last blood on one tile, and the bodies that were right there when it got in.</summary>
     private readonly record struct Trace(Vector2 Position, TimeSpan At, EntityUid[] Beside);
 
     /// <summary>What a shark tastes: where the blood is from it, how far in tiles, and how old.</summary>
@@ -84,9 +84,7 @@ public sealed partial class WGBloodTasteSystem : EntitySystem
             return;
 
         // Blood beside a hidden body may be its own, so it leaves no trace.
-        _near.Clear();
-        _lookup.GetEntitiesInRange(new EntityCoordinates(args.Grid, args.Position), Beside, _near, LookupFlags.Uncontained);
-        if (_near.Any(mob => _cloaks.IsCloaked(mob)))
+        if (IsHiddenBeside(args.Grid, args.Position))
             return;
 
         var key = (args.Grid, args.Position.Floored());
@@ -97,8 +95,21 @@ public sealed partial class WGBloodTasteSystem : EntitySystem
                 return;
         }
 
-        var sharks = _near.Where(mob => HasComp<WGBloodTasterComponent>(mob)).Select(mob => mob.Owner).ToArray();
-        _traces[key] = new Trace(args.Position, _timing.CurTime, sharks);
+        _traces[key] = new Trace(args.Position, _timing.CurTime, _near.Select(mob => mob.Owner).ToArray());
+    }
+
+    /// <summary>Whether a hidden body is right beside a place now. Leaves every body there in <see cref="_near"/>.</summary>
+    private bool IsHiddenBeside(EntityUid grid, Vector2 position)
+    {
+        _near.Clear();
+        _lookup.GetEntitiesInRange(new EntityCoordinates(grid, position), Beside, _near, LookupFlags.Uncontained);
+        return _near.Any(mob => _cloaks.IsCloaked(mob));
+    }
+
+    /// <summary>Whether someone who may have bled there has hidden since, wherever they are, or anyone hides there now.</summary>
+    private bool IsHidden(EntityUid grid, Trace trace)
+    {
+        return trace.Beside.Any(mob => !TerminatingOrDeleted(mob) && _cloaks.IsCloaked(mob)) || IsHiddenBeside(grid, trace.Position);
     }
 
     private void Forget()
@@ -160,7 +171,7 @@ public sealed partial class WGBloodTasteSystem : EntitySystem
             var offset = trace.Position - xform.LocalPosition;
             var distance = offset.Length();
             var age = _timing.CurTime - trace.At;
-            if (distance <= ent.Comp.Range && (found is not { } best || age < best.Age))
+            if (distance <= ent.Comp.Range && (found is not { } best || age < best.Age) && !IsHidden(key.Grid, trace))
                 found = new Taste(offset, distance, age);
         }
 

@@ -7,12 +7,17 @@ using Content.Server._WG.Liquids;
 using Content.Server._WG.PlayerAsk;
 using Content.Server._WG.Planets;
 using Content.Server._WG.RaceFeroxi.FinTow;
+using Content.Server.Body.Systems;
 using Content.Server.Parallax;
 using Content.Shared._WG.Liquids;
 using Content.Shared._WG.Planets;
+using Content.Shared._WG.RaceFeroxi;
+using Content.Shared.Bed.Sleep;
 using Content.Shared.Damage;
 using Content.Shared.Damage.Components;
 using Content.Shared.Damage.Prototypes;
+using Content.Shared.Damage.Systems;
+using Content.Shared.Inventory;
 using Content.Shared.Movement.Components;
 using Content.Shared.Movement.Events;
 using Content.Shared.Movement.Pulling.Components;
@@ -60,7 +65,8 @@ public sealed class FinTowTest
 
             // Someone who can't stay up by themselves any more.
             var stamina = entMan.GetComponent<StaminaComponent>(human);
-            stamina.StaminaDamage = stamina.CritThreshold - 0.05f;
+            entMan.System<StaminaSystem>().TakeStaminaDamage(human, stamina.CritThreshold - 0.05f - stamina.StaminaDamage, stamina, visual: false);
+            Assert.That(WGSwimming.Reserve(stamina), Is.Zero, "they still have the strength to swim");
             Assert.That(water.HeadUnder(human, water.Contact(human)), Is.False, "the head goes under in a tow");
 
             var down = new WGSwimCrossAttemptEvent(false);
@@ -83,6 +89,40 @@ public sealed class FinTowTest
             var step = new MoveInputEvent((human, mover), MoveButtons.None);
             entMan.EventBus.RaiseLocalEvent(human, ref step);
             AssertApart(entMan, shark, human);
+        });
+
+        await pair.CleanReturnAsync();
+    }
+
+    [Test]
+    public async Task OnlySomeoneAwakeWithAirForTheirOwnLungsGoesDown()
+    {
+        await using var pair = await PoolManager.GetServerClient();
+        var server = pair.Server;
+        var entMan = server.EntMan;
+        var tows = entMan.System<WGFinTowSystem>();
+        var (shark, human) = await Swim(pair);
+
+        await server.WaitAssertion(() =>
+        {
+            var here = entMan.GetComponent<TransformComponent>(human).Coordinates;
+            var other = entMan.SpawnAttachedTo("MobHuman", here);
+            Assert.That(tows.HasAir(human), Is.False);
+            Wear(entMan, human, "DoubleEmergencyOxygenTankFilled");
+            Wear(entMan, other, "DoubleEmergencyNitrogenTankFilled");
+            Assert.That(tows.HasAir(human), Is.True, "a human can't breathe from an oxygen tank");
+            Assert.That(tows.HasAir(other), Is.False, "a tank of nitrogen counts as air for a human");
+
+            Assert.That(tows.TryOffer(shark, human), Is.True);
+            Assert.That(entMan.System<WGPlayerAskSystem>().TryAccept(human, OfferAlert), Is.True);
+            var down = new WGSwimCrossAttemptEvent(false);
+            entMan.EventBus.RaiseLocalEvent(shark, ref down);
+            Assert.That(down.Cancelled, Is.False, "refused someone awake with air");
+
+            Assert.That(entMan.System<SleepingSystem>().TrySleeping(human), Is.True);
+            down = new WGSwimCrossAttemptEvent(false);
+            entMan.EventBus.RaiseLocalEvent(shark, ref down);
+            Assert.That(down.Cancelled, Is.True, "taken down asleep");
         });
 
         await pair.CleanReturnAsync();
@@ -163,8 +203,11 @@ public sealed class FinTowTest
             {
                 Assert.That(entMan.System<WGFinTowSystem>().TryOffer(shark, friend), Is.True);
                 Assert.That(entMan.System<WGPlayerAskSystem>().TryAccept(friend, OfferAlert), Is.True);
-                Assert.That(ocean.TryCross(shark, false), Is.True, "the dive was refused");
             });
+
+            // The pull's joint is only made in the next physics step.
+            await PlanetFixture.RunWorldSeconds(pair, 0.2f);
+            await server.WaitAssertion(() => Assert.That(ocean.TryCross(shark, false), Is.True, "the dive was refused"));
             await PlanetFixture.RunWorldSeconds(pair, 1.5f);
 
             await server.WaitAssertion(() =>
@@ -172,7 +215,19 @@ public sealed class FinTowTest
                 Assert.That(entMan.GetComponent<TransformComponent>(shark).MapUid, Is.EqualTo(bed));
                 Assert.That(entMan.GetComponent<TransformComponent>(friend).MapUid, Is.EqualTo(bed), "the passenger was left behind");
                 Assert.That(shark.Comp!.Passenger, Is.EqualTo(friend), "the dive ended the tow");
-                Assert.That(ocean.TryCross(shark, true), Is.True);
+                Assert.That(entMan.GetComponent<PullerComponent>(shark).Pulling, Is.EqualTo(friend), "the pull wasn't taken up again");
+
+                // Nobody is left on the bottom who can't get up by themselves.
+                Assert.That(entMan.System<SleepingSystem>().TrySleeping(friend), Is.True);
+                entMan.EventBus.RaiseLocalEvent(shark, new WGLetGoFinAlertEvent());
+                Assert.That(shark.Comp!.Passenger, Is.EqualTo(friend), "a sleeper was let go of below");
+            });
+            await PlanetFixture.RunWorldSeconds(pair, 1.5f);
+
+            await server.WaitAssertion(() =>
+            {
+                Assert.That(shark.Comp!.Passenger, Is.EqualTo(friend), "falling asleep below ended the tow");
+                Assert.That(ocean.TryCross(shark, true), Is.True, "a sleeper can't be brought up");
             });
             await PlanetFixture.RunWorldSeconds(pair, 1.5f);
 
@@ -189,6 +244,16 @@ public sealed class FinTowTest
         }
 
         await pair.CleanReturnAsync();
+    }
+
+    /// <summary>Puts on a mask and a tank, and turns the internals on.</summary>
+    private static void Wear(IEntityManager entMan, EntityUid uid, string tank)
+    {
+        var here = entMan.GetComponent<TransformComponent>(uid).Coordinates;
+        var inventory = entMan.System<InventorySystem>();
+        Assert.That(inventory.TryEquip(uid, entMan.SpawnAttachedTo("ClothingMaskBreath", here), "mask", silent: true, force: true), Is.True);
+        Assert.That(inventory.TryEquip(uid, entMan.SpawnAttachedTo(tank, here), "belt", silent: true, force: true), Is.True);
+        Assert.That(entMan.System<InternalsSystem>().ToggleInternals(uid, uid, force: true), Is.True);
     }
 
     private static void AssertApart(IEntityManager entMan, Entity<WGFinTowComponent> shark, EntityUid human)

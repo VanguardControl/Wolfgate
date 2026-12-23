@@ -81,6 +81,18 @@ public sealed class BloodTasteTest
 
             sea.Bleed(map.Grid, entMan.GetComponent<TransformComponent>(plain).LocalPosition, Color.Red, 2f);
             Assert.That(tastes.Find(shark)?.Offset.X, Is.EqualTo(-8f).Within(0.5f));
+
+            entMan.EnsureComponent<StealthComponent>(plain);
+            Assert.That(tastes.Find(shark), Is.Null, "it found someone who bled first and hid after");
+
+            // Someone who wasn't there when the blood got in, but hides beside it now.
+            var alone = entMan.GetComponent<TransformComponent>(uid).LocalPosition + new Vector2(0f, 3f);
+            sea.Bleed(map.Grid, alone, Color.Red, 2f);
+            Assert.That(tastes.Find(shark), Is.Not.Null);
+            var late = FeroxiTestSea.SpawnAt(pair, map, "MobHuman", 0, 3);
+            Assert.That(tastes.Find(shark), Is.Not.Null, "someone in plain sight hid the blood");
+            entMan.EnsureComponent<StealthComponent>(late);
+            Assert.That(tastes.Find(shark), Is.Null, "it points at someone who hides beside the blood");
         });
 
         await pair.CleanReturnAsync();

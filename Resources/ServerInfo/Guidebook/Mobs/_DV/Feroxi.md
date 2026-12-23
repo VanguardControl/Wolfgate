@@ -25,7 +25,7 @@
 
   ## Blood in the Water
 
-  In deep sea you can use **Taste the Water**. If anyone bled into it in the last 30 seconds, you learn which way the freshest blood is, and roughly how far and how old. It reaches 20 tiles, on your own level only. It never says whose blood it is, and it leaves out your own and anyone under a cloak.
+  In deep sea you can use **Taste the Water**. If anyone bled into it in the last 30 seconds, you learn which way the freshest blood is, and roughly how far and how old. It reaches 20 tiles, on your own level only. It never says whose blood it is, and it leaves out your own and that of anyone who is under a cloak when you taste.
 
   You can do it every 10 seconds. A mask or a sealed helmet covers your mouth.
 
@@ -53,4 +53,6 @@
 
   Right-click someone who swims in deep water next to you and choose **Offer your fin**. If they accept, you tow them. They stay afloat without tiring, even if they are exhausted or pass out. You swim 25% slower and spend twice the stamina.
 
-  Dive or surface as usual, and they come along. They need their own air below, such as a working tank, and you can't take them down without it. Either of you can let go by clicking the alert, and they can also just move. A hit on either of you breaks the hold, and so does shallow water.
+  Dive or surface as usual, and they come along. To go down they have to be awake and have air they can breathe, such as a tank with the right gas. Either of you can let go by clicking the alert, and they can also just move. A hit on either of you breaks the hold, and so does shallow water.
+
+  If they fall asleep or are stunned below, the hold lasts until you have brought them up.
