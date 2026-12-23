@@ -4,7 +4,7 @@ using Content.Shared.Atmos;
 namespace Content.Server._WG.DockingTube;
 
 // The passage's air. It comes from the ship, by way of the housing's own tile, and goes into the housing when the
-// passage is taken in, to be used again the next time. Nothing here makes or loses any.
+// passage is taken in, to be used again the next time. Nothing here makes any, and only what is over one atmosphere is lost.
 public sealed partial class WGDockingTubeSystem
 {
     [Dependency] private AtmosphereSystem _atmos = default!;
@@ -40,7 +40,7 @@ public sealed partial class WGDockingTubeSystem
         return AveragePressure() >= room.Pressure * FullShare;
     }
 
-    /// <summary>Takes all the air in the passage into the housing.</summary>
+    /// <summary>Takes the air in the passage into the housing, up to one full passage of it. The rest is lost to space.</summary>
     private void TakeAirBack(WGDockingTubeComponent comp, Mount mount)
     {
         if (!TryGetTanks(mount, comp.Sections.Count))
@@ -50,6 +50,10 @@ public sealed partial class WGDockingTubeSystem
         {
             _atmos.Merge(comp.Reserve, tank.RemoveRatio(1f));
         }
+
+        var room = comp.FillPressure * comp.Reach * Atmospherics.CellVolume / (Atmospherics.R * MathF.Max(comp.Reserve.Temperature, Atmospherics.TCMB));
+        if (comp.Reserve.TotalMoles > room)
+            comp.Reserve.RemoveRatio(1f - room / comp.Reserve.TotalMoles);
     }
 
     /// <summary>Lets the air kept in a housing out where it stands, when the housing goes.</summary>

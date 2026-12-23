@@ -25,7 +25,8 @@ to take it apart, and none is ever saved.
   in a jump or from a protected grid.
 - **Air:** once the port is on, air is moved in from the hatch's own tile for up to 10 s, never past the point where the
   two are level. Taking the passage in moves its air into the housing (`Reserve`), which is used first the next time and
-  let out if the housing goes. Only a tear loses air.
+  let out if the housing goes. It keeps one passage at one atmosphere at most and lets the rest out into space, so it
+  is no gas tank. Otherwise only a tear loses air.
 - **In:** refused while docked, while a person or thing is inside (named), or when someone has laid floor onto the
   passage. It looks again once the hatch has shut, before it lets go of the air. If something drifts into the open end
   after the port is off, the passage goes back out and gets its port again.

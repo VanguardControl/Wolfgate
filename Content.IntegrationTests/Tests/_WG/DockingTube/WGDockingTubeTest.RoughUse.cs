@@ -381,4 +381,30 @@ public sealed partial class WGDockingTubeTest
         });
         await pair.CleanReturnAsync();
     }
+
+    /// <summary>A passage filled past one atmosphere and taken in again and again doesn't make a gas tank of the housing.</summary>
+    [Test]
+    public async Task TheHousingIsNoGasTank()
+    {
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings { Dirty = true });
+        var server = pair.Server;
+        var map = await pair.CreateTestMap();
+        var ship = await MakeShip(pair, map.MapId, new Vector2(100, 100), Angle.Zero);
+        for (var cycle = 0; cycle < 2; cycle++)
+        {
+            await Extend(pair, ship);
+            await server.WaitAssertion(() =>
+            {
+                for (var i = 1; i <= 4; i++)
+                    server.System<AtmosphereSystem>().GetTileMixture(ship.Grid.Owner, null, new Vector2i(3, -i), true)!.AdjustMoles(Gas.Plasma, 1000);
+                Assert.That(server.System<WGDockingTubeSystem>().TryRetract(ship.Tube), Is.True);
+            });
+            await pair.RunSeconds(8);
+        }
+
+        var comp = ship.Tube.Comp;
+        Assert.That(comp.Reserve.TotalMoles, Is.GreaterThan(0f));
+        Assert.That(comp.Reserve.Pressure, Is.LessThan(comp.FillPressure * comp.Reach * 1.01f));
+        await pair.CleanReturnAsync();
+    }
 }
