@@ -1,4 +1,5 @@
 wg-powder-toy-title = The Powder Toy
+wg-powder-toy-description = Pour, burn, freeze and blow up almost 200 elements, then share what you make.
 
 wg-powder-toy-pause = Pause
 wg-powder-toy-pause-tip = Or press the space bar.

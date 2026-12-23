@@ -1,7 +1,8 @@
 # PowderToy
 
-The Powder Toy, a falling-sand physics game, running on the player's own client. The `powdertoy` console command opens
-it. There is no cabinet or Gamehub entry yet. Creations are kept by sharing them to the gallery.
+The Powder Toy, a falling-sand physics game, running on the player's own client. It is in the Gamehub, on every PDA and
+from the lobby's Games button, with nothing to download. The `powdertoy` console command opens it too. Creations are kept
+by sharing them to the gallery.
 
 **Playing.** Pick a section on the right, or search, then left click a tile under the picture and paint with left
 click. Right click erases until a tile is right clicked, which puts that tile on the right button; right clicking it
@@ -334,6 +335,10 @@ um3k, Ksawi999, Maticzpl, Mrprocom, handicraftsman, n1kolasM, NoComplaintsEver.
 ### Unit tests
 
 - [`Content.Tests/_WG/PowderToy/PowderSimulationTest.cs`](../../../Content.Tests/_WG/PowderToy/PowderSimulationTest.cs)
+
+### Prototypes
+
+- [`Resources/Prototypes/_WG/PowderToy/game.yml`](../../../Resources/Prototypes/_WG/PowderToy/game.yml)
 
 ### Localization
 
