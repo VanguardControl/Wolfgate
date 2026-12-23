@@ -3,13 +3,16 @@ using System.Numerics;
 using Content.Client._WG.RaceTajaran;
 using Content.Server.Traits;
 using Content.Shared._WG.RaceTajaran;
+using Content.Shared.Clothing.EntitySystems;
 using Content.Shared.Flash;
 using Content.Shared.Inventory;
 using Content.Shared.NightVision;
 using Content.Shared.Overlays;
 using Content.Shared.StatusEffect;
 using Content.Shared.Traits;
+using Robust.Client.ComponentTrees;
 using Robust.Shared.GameObjects;
+using Robust.Shared.Map;
 using Robust.Shared.Maths;
 using Robust.Shared.Prototypes;
 
@@ -72,6 +75,12 @@ public sealed class TajaranEyesTest
         await pair.CleanReturnAsync();
     }
 
+    /// <summary>What a gray pixel looks like through a night vision's phosphor.</summary>
+    private static float Brightness(Color phosphor)
+    {
+        return phosphor.R * 0.2126f + phosphor.G * 0.7152f + phosphor.B * 0.0722f;
+    }
+
     [Test]
     public async Task GoldenEyesRecolorAndNothingElse()
     {
@@ -91,9 +100,12 @@ public sealed class TajaranEyesTest
 
             var vision = entMan.GetComponent<NightVisionComponent>(cat);
             var (picture, lighting, amplification) = (vision.PhosphorColor, vision.LightingColor, vision.Amplification);
+            var goggles = Brightness(Color.FromHex("#00FF00"));
+            Assert.That(Brightness(picture), Is.EqualTo(goggles).Within(0.01f), "silver isn't as bright as the goggles' green");
             entMan.AddComponents(cat, trait.Components, false);
             Assert.Multiple(() =>
             {
+                Assert.That(Brightness(vision.PhosphorColor), Is.EqualTo(goggles).Within(0.01f), "gold isn't as bright as the goggles' green");
                 Assert.That(vision.PhosphorColor, Is.Not.EqualTo(picture));
                 Assert.That(vision.LightingColor, Is.EqualTo(lighting));
                 Assert.That(vision.Amplification, Is.EqualTo(amplification));
@@ -117,18 +129,22 @@ public sealed class TajaranEyesTest
         var transform = entMan.System<SharedTransformSystem>();
         var shine = client.System<WGEyeShineSystem>();
 
-        EntityUid cat = default, lamp = default, glasses = default;
+        var middle = map.GridCoords.Offset(new Vector2(0.5f, 0.5f));
+        EntityUid cat = default, lamp = default, glasses = default, wall = default, mask = default;
         await server.WaitPost(() =>
         {
-            cat = entMan.SpawnAttachedTo("MobTajaran", map.GridCoords);
+            TajaranTestKit.LayFloor(entMan, server.ResolveDependency<ITileDefinitionManager>(), map.Grid, 10);
+            cat = entMan.SpawnAttachedTo("MobTajaran", middle);
+            TajaranTestKit.Protect(entMan, cat);
             transform.SetWorldRotation(cat, Angle.FromWorldVec(Vector2.UnitX));
-            server.PlayerMan.SetAttachedEntity(pair.Player!, entMan.SpawnAttachedTo("MobHuman", map.GridCoords.Offset(new Vector2(3f, 0f))));
+            server.PlayerMan.SetAttachedEntity(pair.Player!, entMan.SpawnAttachedTo("MobHuman", middle.Offset(new Vector2(3f, 1f))));
         });
 
         bool Shines(Vector2 from)
         {
             var uid = pair.ToClientUid(cat);
             var here = client.System<SharedTransformSystem>().GetMapCoordinates(uid);
+            client.System<LightTreeSystem>().UpdateTreePositions(); // a test client draws no frames, which is when this runs
             return shine.ShinesFor((uid, client.EntMan.GetComponent<WGEyeShineComponent>(uid)), here.Offset(from));
         }
 
@@ -142,7 +158,7 @@ public sealed class TajaranEyesTest
         await server.WaitPost(() => vision.SetEnabled(cat, true));
         await Expect(false, "shines in the dark");
 
-        await server.WaitPost(() => lamp = entMan.SpawnAttachedTo("WGTajaranEyesTestLamp", map.GridCoords.Offset(new Vector2(1f, 0f))));
+        await server.WaitPost(() => lamp = entMan.SpawnAttachedTo("WGTajaranEyesTestLamp", middle.Offset(new Vector2(1f, 0f))));
         await Expect(true, "doesn't shine in a lamp's light");
         await client.WaitAssertion(() =>
         {
@@ -153,15 +169,29 @@ public sealed class TajaranEyesTest
             });
         });
 
+        // Out of sight behind a wall, where thermal vision would still draw the body.
+        await server.WaitPost(() => wall = entMan.SpawnAttachedTo("WallSolid", middle.Offset(new Vector2(3f, 0f))));
+        await Expect(false, "shines through a wall");
+        await server.WaitPost(() => entMan.DeleteEntity(wall));
+
         // The cat's own light doesn't count.
         await server.WaitPost(() => transform.SetParent(lamp, cat));
         await Expect(false, "shines in its own light");
-        await server.WaitPost(() => transform.SetCoordinates(lamp, map.GridCoords.Offset(new Vector2(1f, 0f))));
+        await server.WaitPost(() => transform.SetCoordinates(lamp, middle.Offset(new Vector2(1f, 0f))));
         await Expect(true, "stopped shining");
 
         await server.WaitPost(() =>
         {
-            glasses = entMan.SpawnAttachedTo("ClothingEyesGlassesSunglasses", map.GridCoords);
+            mask = entMan.SpawnAttachedTo("ClothingMaskGas", middle);
+            Assert.That(inventory.TryEquip(cat, mask, "mask", silent: true, force: true));
+        });
+        await Expect(false, "shines through a mask");
+        await server.WaitPost(() => entMan.System<MaskSystem>().SetToggled(mask, true));
+        await Expect(true, "a mask pulled down hides the eyes");
+
+        await server.WaitPost(() =>
+        {
+            glasses = entMan.SpawnAttachedTo("ClothingEyesGlassesSunglasses", middle);
             Assert.That(inventory.TryEquip(cat, glasses, "eyes", silent: true, force: true));
         });
         await Expect(false, "shines through dark glasses");

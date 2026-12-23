@@ -188,6 +188,24 @@ public sealed class DustBathTest
             Assert.That(coating.RubOffFresh(bloody), Is.False);
             Assert.That(film.Own.Coverage, Is.EqualTo(0.5f).Within(0.01f), "dried blood came off");
 
+            // Blood and oil in one stain: the blood goes and the oil shows.
+            var mixed = entMan.SpawnAttachedTo("MobHuman", map.GridCoords);
+            coating.Stain(mixed, Color.Black, WGFinish.Oil, 0.2f, "Oil");
+            coating.Stain(mixed, Color.Red, WGFinish.Blood, 0.6f, "Blood");
+            Assert.That(coating.RubOffFresh(mixed), Is.True);
+            var left = entMan.GetComponent<WGCoatingComponent>(mixed);
+            Assert.That(left.Own.Finish, Is.EqualTo(WGFinish.Oil), "the oil went with the blood");
+            Assert.That(left.Own.Coverage, Is.EqualTo(0.2f).Within(0.01f));
+            Assert.That(left.Reagent, Is.EqualTo("Oil"));
+
+            // A coat over the fur keeps its blood.
+            var dressed = entMan.SpawnAttachedTo("MobHuman", map.GridCoords);
+            var coat = entMan.SpawnAttachedTo("ClothingOuterCoatLab", map.GridCoords);
+            Assert.That(entMan.System<InventorySystem>().TryEquip(dressed, coat, "outerClothing", silent: true, force: true), Is.True);
+            coating.Stain(dressed, Color.Red, WGFinish.Blood, 0.5f);
+            Assert.That(coating.RubOffFresh(dressed), Is.False);
+            Assert.That(Bloody(entMan, coat), Is.True, "the bath cleaned a coat");
+
             // Acid over fresh blood: the film shows, burns on, and keeps the blood under it.
             var burning = entMan.SpawnAttachedTo("MobHuman", map.GridCoords);
             coating.Stain(burning, Color.Red, WGFinish.Blood, 0.5f);

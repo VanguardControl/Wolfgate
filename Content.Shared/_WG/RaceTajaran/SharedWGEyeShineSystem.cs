@@ -1,5 +1,6 @@
 using Content.Shared._WG.Stealth;
 using Content.Shared.Bed.Sleep;
+using Content.Shared.Clothing.Components;
 using Content.Shared.Eye.Blinding.Components;
 using Content.Shared.Flash.Components;
 using Content.Shared.IdentityManagement.Components;
@@ -29,12 +30,15 @@ public abstract partial class SharedWGEyeShineSystem : EntitySystem
                && !EyesCovered(uid);
     }
 
-    /// <summary>Whether dark glasses, a visor or anything that hides the eyes is worn over them.</summary>
+    /// <summary>Whether dark glasses, a visor or anything that hides the eyes is worn over them. A mask pulled down isn't.</summary>
     public bool EyesCovered(EntityUid uid)
     {
         var worn = _inventory.GetSlotEnumerator(uid, Eyewear);
         while (worn.NextItem(out var item))
         {
+            if (TryComp<MaskComponent>(item, out var mask) && mask.IsToggled)
+                continue;
+
             if (TryComp<FlashImmunityComponent>(item, out var immunity) && immunity.Enabled
                 || HasComp<EyeProtectionComponent>(item)
                 || TryComp<IdentityBlockerComponent>(item, out var blocker) && blocker.Enabled

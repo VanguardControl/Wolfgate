@@ -50,7 +50,7 @@
     viewCircleRadius: 100000
     viewCircleCount: 1
     action: ActionToggleNightVision
-    phosphorColor: "#DCE6F0"
+    phosphorColor: "#AFB7BF" # as bright as the old #00FF00
     lightingColor: "#FFFFFF32"
   - type: WGEyeShine # the price: they shine in someone else's light, and a flash blinds them for longer
   - type: WGCaravanScratcher # scratches signs in walls and reads them

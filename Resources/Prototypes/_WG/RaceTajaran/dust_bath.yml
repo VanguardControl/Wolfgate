@@ -2,7 +2,7 @@
 - type: entity
   id: WGActionDustBath
   name: Roll in the dust
-  description: Drop and roll in snow, sand or ash. It dries your fur and rubs fresh blood off. Snow also cools you down if you are running hot. It takes 8 seconds, and you can do it every 5 minutes.
+  description: Drop and roll in snow, sand or ash. It dries your fur and rubs fresh blood off it, but not off your clothes. Snow also cools you down if you are running hot. It takes 8 seconds, and you can do it every 5 minutes.
   categories: [ HideSpawnMenu ]
   components:
   - type: InstantAction

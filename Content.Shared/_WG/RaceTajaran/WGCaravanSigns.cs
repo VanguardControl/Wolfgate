@@ -17,36 +17,33 @@ public sealed partial class WGCaravanSignPrototype : IPrototype
     [DataField(required: true)]
     public LocId Name;
 
-    /// <summary>The scratches: a state of <see cref="WGScratchedSurfaceComponent.Sprite"/>.</summary>
-    [DataField(required: true)]
-    public string State = string.Empty;
-
     /// <summary>Its place on the menu.</summary>
     [DataField]
     public int Order;
 }
 
-/// <summary>A wall, rock or door with a sign scratched in it. The sign goes with the surface and is never saved.</summary>
-[RegisterComponent, NetworkedComponent, UnsavedComponent, AutoGenerateComponentState(true)]
+/// <summary>
+/// A wall, rock or door with a sign scratched in it. The sign goes with the surface and is never saved. Clients only learn
+/// that there are scratches: every field is the server's, and what a sign says goes out in the examine text of a reader.
+/// </summary>
+[RegisterComponent, NetworkedComponent, UnsavedComponent]
 public sealed partial class WGScratchedSurfaceComponent : Component
 {
-    public const string Sprite = "Effects/crayondecals.rsi";
-
-    [ViewVariables, AutoNetworkedField]
+    [ViewVariables]
     public ProtoId<WGCaravanSignPrototype> Sign;
 
-    /// <summary>Server: the maker's clan name, or null if they left the sign unsigned.</summary>
+    /// <summary>The maker's clan name, or null if they left the sign unsigned.</summary>
     [ViewVariables]
     public string? Clan;
 
-    /// <summary>Server: the player who made it, for admins only.</summary>
+    /// <summary>The player who made it, for admins only.</summary>
     [ViewVariables]
     public NetUserId? Maker;
 
     [ViewVariables]
     public TimeSpan MadeAt;
 
-    /// <summary>Server: the maker's list of signs, oldest first, that this one is on.</summary>
+    /// <summary>The maker's list of signs, oldest first, that this one is on.</summary>
     public List<EntityUid>? MakersSigns;
 }
 
@@ -54,7 +51,8 @@ public sealed partial class WGScratchedSurfaceComponent : Component
 [Serializable, NetSerializable]
 public sealed partial class WGScratchSignDoAfterEvent : SimpleDoAfterEvent
 {
-    [DataField]
+    /// <summary>Which sign. Everyone nearby is sent the do-after, so this stays on the server.</summary>
+    [NonSerialized]
     public ProtoId<WGCaravanSignPrototype> Sign;
 
     private WGScratchSignDoAfterEvent()

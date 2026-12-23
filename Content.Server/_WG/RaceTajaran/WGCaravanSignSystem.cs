@@ -1,5 +1,6 @@
 using System.Linq;
 using Content.Server._EinsteinEngines.Language;
+using Content.Server._WG.Headshot;
 using Content.Server.Administration.Logs;
 using Content.Server.Forensics;
 using Content.Shared._NF.Shipyard.Components;
@@ -27,15 +28,15 @@ namespace Content.Server._WG.RaceTajaran;
 
 /// <summary>
 /// Signs scratched in walls, rocks and doors. Everyone sees the scratches and anyone can take them off; those who
-/// scratch signs themselves, or speak a Tajaran language, read what they say.
+/// scratch signs themselves, or know a Tajaran language, read what they say.
 /// </summary>
 public sealed partial class WGCaravanSignSystem : EntitySystem
 {
+    [Dependency] private HeadshotSystem _faces = default!;
     [Dependency] private IAdminLogManager _adminLog = default!;
     [Dependency] private IGameTiming _timing = default!;
     [Dependency] private IPlayerManager _player = default!;
     [Dependency] private IPrototypeManager _proto = default!;
-    [Dependency] private LanguageSystem _language = default!;
     [Dependency] private SharedAudioSystem _audio = default!;
     [Dependency] private SharedDoAfterSystem _doAfter = default!;
     [Dependency] private SharedPopupSystem _popup = default!;
@@ -49,8 +50,9 @@ public sealed partial class WGCaravanSignSystem : EntitySystem
     /// </summary>
     private static readonly string[] Languages = { "SiikMaas", "SiikTajr", "SiikQara", "NalRasan", "YaSsa", "Delvahii" };
 
-    /// <summary>The most signs one ship carries, whoever made them, and the most any other place does.</summary>
+    /// <summary>The most signs one ship carries, the most of those by one maker, and the most any other place carries.</summary>
     public const int MaxPerShip = 6;
+    public const int MaxPerMakerOnShip = 2;
     public const int MaxPerPlace = 40;
 
     private const string Welding = "Welding";
@@ -85,14 +87,13 @@ public sealed partial class WGCaravanSignSystem : EntitySystem
         var user = new Entity<WGCaravanScratcherComponent>(args.User, claws);
         var surface = args.Target;
         var category = new VerbCategory("wg-caravan-sign-category", null);
-        var refusal = Refusal(surface);
+        var refusal = Refusal(user, surface);
         foreach (var sign in _proto.EnumeratePrototypes<WGCaravanSignPrototype>().OrderBy(sign => sign.Order))
         {
             args.Verbs.Add(new Verb
             {
                 Category = category,
                 Text = Loc.GetString(sign.Name),
-                Icon = new SpriteSpecifier.Rsi(new ResPath(WGScratchedSurfaceComponent.Sprite), sign.State),
                 Priority = -sign.Order,
                 Disabled = refusal != null,
                 Message = refusal == null ? null : Loc.GetString(refusal),
@@ -102,6 +103,19 @@ public sealed partial class WGCaravanSignSystem : EntitySystem
 
         if (ClanOf(user) is not { } clan)
             return;
+
+        if (IsConcealed(user))
+        {
+            args.Verbs.Add(new Verb
+            {
+                Category = category,
+                Text = Loc.GetString("wg-caravan-sign-concealed"),
+                Message = Loc.GetString("wg-caravan-sign-concealed-why"),
+                Priority = -100,
+                Disabled = true,
+            });
+            return;
+        }
 
         args.Verbs.Add(new Verb
         {
@@ -126,7 +140,7 @@ public sealed partial class WGCaravanSignSystem : EntitySystem
         if (!IsSurface(surface))
             return false;
 
-        if (Refusal(surface) is { } refusal)
+        if (Refusal(ent, surface) is { } refusal)
         {
             _popup.PopupEntity(Loc.GetString(refusal), ent, ent);
             return false;
@@ -158,7 +172,7 @@ public sealed partial class WGCaravanSignSystem : EntitySystem
         if (!IsSurface(surface))
             return;
 
-        if (Refusal(surface) is { } refusal)
+        if (Refusal(ent, surface) is { } refusal)
         {
             _popup.PopupEntity(Loc.GetString(refusal), ent, ent);
             return;
@@ -176,12 +190,11 @@ public sealed partial class WGCaravanSignSystem : EntitySystem
 
         var comp = AddComp<WGScratchedSurfaceComponent>(surface);
         comp.Sign = args.Sign;
-        comp.Clan = ent.Comp.SignsName ? ClanOf(ent) : null;
+        comp.Clan = ent.Comp.SignsName && !IsConcealed(ent) ? ClanOf(ent) : null;
         comp.Maker = maker;
         comp.MadeAt = _timing.CurTime;
         comp.MakersSigns = signs;
         signs.Add(surface);
-        Dirty(surface, comp);
 
         _adminLog.Add(LogType.CrayonDraw, LogImpact.Low,
             $"{ToPrettyString(ent.Owner):user} scratched the caravan sign {args.Sign.Id} in {ToPrettyString(surface):target} at {Transform(surface).Coordinates}, signed: {comp.Clan ?? "no"}");
@@ -205,26 +218,45 @@ public sealed partial class WGCaravanSignSystem : EntitySystem
                    || TryComp<DoorComponent>(uid, out var door) && door.State is DoorState.Closed or DoorState.Welded);
     }
 
-    /// <summary>Why no sign can go on a surface, or null if one can.</summary>
-    private string? Refusal(EntityUid surface)
+    /// <summary>
+    /// Why a scratcher can put no sign on a surface, or null if they can. The sign that would fade to make room for it
+    /// doesn't count.
+    /// </summary>
+    private string? Refusal(Entity<WGCaravanScratcherComponent> ent, EntityUid surface)
     {
         if (HasComp<WGScratchedSurfaceComponent>(surface))
             return "wg-caravan-sign-taken";
 
+        var signs = SignsOf(ent, out _);
+        EntityUid? fading = signs.Count >= ent.Comp.MaxSigns ? signs[0] : null;
         var grid = Transform(surface).GridUid;
         var ship = HasComp<ShuttleDeedComponent>(grid);
         var count = 0;
+        var own = 0;
         var query = EntityQueryEnumerator<WGScratchedSurfaceComponent, TransformComponent>();
-        while (query.MoveNext(out _, out var xform))
+        while (query.MoveNext(out var uid, out var scratches, out var xform))
         {
-            if (xform.GridUid == grid)
-                count++;
+            if (uid == fading || xform.GridUid != grid)
+                continue;
+
+            count++;
+            if (scratches.MakersSigns == signs)
+                own++;
         }
+
+        if (ship && own >= MaxPerMakerOnShip)
+            return "wg-caravan-sign-own-ship";
 
         if (count < (ship ? MaxPerShip : MaxPerPlace))
             return null;
 
         return ship ? "wg-caravan-sign-full-ship" : "wg-caravan-sign-full";
+    }
+
+    /// <summary>Whether the scratcher hides who they are, by the same rule that turns a name into "Unknown".</summary>
+    private bool IsConcealed(EntityUid uid)
+    {
+        return !_faces.IsFaceVisible(uid);
     }
 
     /// <summary>The last word of a name that has more than one, which a Tajaran calls their clan.</summary>
@@ -255,11 +287,15 @@ public sealed partial class WGCaravanSignSystem : EntitySystem
         }
     }
 
-    /// <summary>Whether someone reads the signs: they scratch their own, or they speak a Tajaran language.</summary>
+    /// <summary>
+    /// Whether someone reads the signs: they scratch their own, or they have learned to speak a Tajaran language. One that
+    /// a translator or an implant lends them doesn't count.
+    /// </summary>
     public bool CanRead(EntityUid uid)
     {
         return HasComp<WGCaravanScratcherComponent>(uid)
-               || Languages.Any(language => _language.CanSpeak(uid, language));
+               || TryComp<LanguageKnowledgeComponent>(uid, out var known)
+               && Languages.Any(language => known.SpokenLanguages.Contains(language));
     }
 
     #endregion
@@ -272,13 +308,25 @@ public sealed partial class WGCaravanSignSystem : EntitySystem
     }
 
     /// <summary>
-    /// A click with soap, a mop or a rag. A welder needs the right-click entry, so scratches on a door or a hull never
-    /// stand in the way of welding it.
+    /// A click with soap, a mop or a rag, once there is nothing else for it to clean: blood is wiped before this is raised,
+    /// and prints come after. A welder needs the right-click entry, so scratches on a door or a hull never stand in the way
+    /// of welding it.
     /// </summary>
     private void OnInteractUsing(Entity<WGScratchedSurfaceComponent> ent, ref InteractUsingEvent args)
     {
-        if (!args.Handled && Wipes(EntityManager, args.Used))
-            args.Handled = TryRemove(ent, args.User, args.Used);
+        if (args.Handled || !Wipes(EntityManager, args.Used)
+            || HasComp<CleansForensicsComponent>(args.Used) && HasEvidence(ent))
+            return;
+
+        args.Handled = TryRemove(ent, args.User, args.Used);
+    }
+
+    /// <summary>Whether soap has prints, fibers or DNA to take off, as ForensicsSystem counts them.</summary>
+    private bool HasEvidence(EntityUid uid)
+    {
+        return TryComp<ForensicsComponent>(uid, out var forensics)
+               && (forensics.Fingerprints.Count + forensics.Fibers.Count > 0
+                   || forensics.DNAs.Count > 0 && forensics.CanDnaBeCleaned);
     }
 
     private void OnGetRemoveVerb(Entity<WGScratchedSurfaceComponent> ent, ref GetVerbsEvent<InteractionVerb> args)

@@ -4,8 +4,8 @@ What a Tajaran does as a cat of the caravans. Each part is a component on `BaseM
 
 - **Own eyes** (`WGEyeShine`, `WGEyeShineSystem`): the night vision on the mob is one clear picture in silver. The free
   quirk `WGGoldenNightEyes` recolors it through `WGEyeShineTint`. While it is on, the eyes shine in a light the body
-  doesn't carry itself, for anyone within 8 tiles in front, and a flash blinds for 1.5 times as long. The client works the
-  shine out five times a second for bodies with the component, and draws it as an unshaded layer over the eyes.
+  doesn't carry itself, for anyone in plain sight within 8 tiles in front, and a flash blinds for 1.5 times as long. The
+  client works the shine out five times a second and draws it as an unshaded layer over the eyes.
 - **Caravan signs** (`WGCaravanScratcher`, `WGCaravanSignSystem`): right-click a wall, rock or shut door. The signs are
   `wgCaravanSign` prototypes and there is no free text.
 - **Guest tea** (`WGTeaHost`, `WGGuestTeaSystem`): caravan tea is brewed with the Cooking module. A cup taken through
@@ -15,9 +15,13 @@ What a Tajaran does as a cat of the caravans. Each part is a component on `BaseM
 
 ## Eyes
 
-`lightingColor` and the amplification are those of the third and fourth generation goggles, so the dark is lit no
-better. What changed is the edge: the goggles draw four round lenses, and this draws one that is wider than the screen, as
+`lightingColor` and the amplification are those of the third and fourth generation goggles, and both colors have the
+relative luminance of the third generation's `#00FF00`, so the dark is lit no better. What changed is the edge: the goggles draw four round lenses, and this draws one that is wider than the screen, as
 the Tapetum implant does. Goggles have no price of their own; this has two.
+
+The lights near the viewer come from the client's light tree, once a pass and only when some body could shine. Thermal
+vision and the xeno sight draw a body through walls with all its layers, so the shine also needs a clear line to the
+viewer. The glow thermal vision puts on its own viewer exists only on that client and sets no eyes off.
 
 `FlashDurationMultiplierEvent` isn't raised by the flash system, so the longer blindness is added after the flash, as the
 Moyo's is. The slowdown keeps its length.
@@ -25,13 +29,23 @@ Moyo's is. The slowdown keeps its length.
 ## Signs
 
 A sign is `WGScratchedSurfaceComponent` on the wall itself, not an entity. It goes when the wall does, moves with a ship,
-and is never saved. Each player has five whatever body they are in, a surface holds one, a ship with a deed holds
-`MaxPerShip` and any other place `MaxPerPlace`. Making and removing one is logged as `CrayonDraw` at low impact, with the
+and is never saved. Each player has five whatever body they are in, and a surface holds one. A ship with a deed holds
+`MaxPerShip`, of which one maker has `MaxPerMakerOnShip`, and any other place holds `MaxPerPlace`. The sign that would
+fade to make room isn't counted. Making and removing one is logged as `CrayonDraw` at low impact, with the
 player, the sign, the surface and where it is. An admin can also read `Maker` on the surface with View Variables, and
 removing the component removes the sign.
 
-Readers are those with the scratcher component and those who speak one of the languages listed in the system. An ID that
-doesn't exist here is harmless in that list, so a renamed language only has to be added.
+Every sign looks the same. Clients are told only that a surface has scratches, and the do-after leaves out which sign it
+is for, so the meaning reaches a client only in the examine text of someone who can read it.
+
+Readers are those with the scratcher component and those whose own `LanguageKnowledgeComponent` has one of the languages
+listed in the system. What a translator or an implant lends isn't in it. An ID that doesn't exist here is harmless in the
+list, so a renamed language only has to be added.
+
+A sign takes no clan name while the maker's face is covered, by the rule that shows them as "Unknown".
+
+Soap and rags leave a sign alone while the surface has prints, fibers or DNA, and blood is wiped before any of this, so a
+first click cleans what it did before.
 
 A welder takes a sign off from the right-click menu only. A click with one would otherwise start on the scratches when
 someone wants to weld a door or a hull.
@@ -44,14 +58,15 @@ follow a player to another character, and it isn't shown while the guest's face 
 
 ## Bath
 
-It takes off water and fresh blood on the outermost layer (`WGCoatingSystem.RubOffFresh`), and nothing else. Acid, fuel,
-dried blood, bloody soles, `ForensicsComponent` and scents are left alone. A bath isn't a wash, so it must not raise the
+It takes water and fresh blood off the body itself (`WGCoatingSystem.RubOffFresh`), and nothing else. What the body wears
+keeps its stains. `WGCoatingComponent.Mixed` keeps count of what else is in a blood stain, and that is what is left. Acid,
+fuel, dried blood, bloody soles, `ForensicsComponent` and scents are left alone. A bath isn't a wash, so it must not raise the
 Vulpkanin nose's `WGScentWashedEvent`: a bather's trail goes on, and a tracker can still follow it from where they rolled.
 
 It says nothing about how warm the fur is. It sets `Wetness` to zero, as a fire does in time, and snow only takes heat from
 a body over its normal temperature. Both hold whatever insulation or cold damage a Tajaran has.
 
-The signs are crayon decal sprites and the bath's mark is the crayon splatter, all recolored. The herbs are the dried tea
+A sign is three strokes of the crayon slash and the bath's mark is the crayon splatter, all recolored. The herbs are the dried tea
 leaves, recolored.
 
 <!-- WOLFGATE-GENERATED START -->

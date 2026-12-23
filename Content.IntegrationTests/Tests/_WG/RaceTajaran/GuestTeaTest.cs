@@ -22,8 +22,9 @@ public sealed class GuestTeaTest
     private const string Tea = "WGTeaCaravan";
     private const string HostName = "Rrakir Zahirra";
 
-    [Test]
-    public async Task OneBundleMakesFourCups()
+    [TestCase("Milk", "TableSalt")]
+    [TestCase("TableSalt", "Milk")]
+    public async Task OneBundleMakesFourCups(string first, string second)
     {
         await using var pair = await PoolManager.GetServerClient();
         var server = pair.Server;
@@ -33,15 +34,17 @@ public sealed class GuestTeaTest
 
         await server.WaitAssertion(() =>
         {
-            // The kettle after the herbs have steeped, then the milk, then the salt.
+            // The kettle after the herbs have steeped, then milk and salt in either order.
             var kettle = entMan.SpawnAttachedTo("WGCookKettle", map.GridCoords);
             Assert.That(solutions.TryGetSolution(kettle, "pot", out var soln, out var pot), Is.True);
             solutions.TryAddReagent(soln!.Value, "Water", FixedPoint2.New(60));
             solutions.TryAddReagent(soln.Value, "WGTeaCaravanStrong", FixedPoint2.New(30));
-            solutions.TryAddReagent(soln.Value, "Milk", FixedPoint2.New(28));
+            solutions.TryAddReagent(soln.Value, first, Amount(first));
             Assert.That(pot!.GetTotalPrototypeQuantity(Tea), Is.EqualTo(FixedPoint2.Zero));
-            solutions.TryAddReagent(soln.Value, "TableSalt", FixedPoint2.New(2));
+            solutions.TryAddReagent(soln.Value, second, Amount(second));
             Assert.That(pot.GetTotalPrototypeQuantity(Tea).Float(), Is.EqualTo(120f).Within(0.5f));
+
+            FixedPoint2 Amount(string reagent) => FixedPoint2.New(reagent == "Milk" ? 28 : 2);
         });
 
         await pair.CleanReturnAsync();

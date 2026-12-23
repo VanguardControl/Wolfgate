@@ -53,6 +53,21 @@
 
 - type: reagent
   parent: BaseDrink
+  id: WGTeaCaravanSalted
+  name: reagent-name-wg-tea-caravan-salted
+  desc: reagent-desc-wg-tea-caravan-salted
+  physicalDesc: reagent-physical-desc-wg-soup
+  flavor: salty
+  color: "#5A3B22"
+  metabolisms:
+    Drink:
+      effects:
+      - !type:SatiateThirst
+        factor: 2
+  pricePerUnit: 2
+
+- type: reagent
+  parent: BaseDrink
   id: WGTeaCaravan
   name: reagent-name-wg-tea-caravan
   desc: reagent-desc-wg-tea-caravan
@@ -72,20 +87,31 @@
         comfort: 0.3
   pricePerUnit: 2
 
-# A 30 unit brew with the 60 units of water left in the kettle, 28 of milk and 2 of salt fills it to the brim. Ahead of
-# the butter that milk makes with more salt than a pinch.
+# The salt goes into the brew first of all, ahead of the saline it would make with the water and the butter it would make
+# with the milk, so milk and salt can go in either way round. A 30 unit brew with the 60 units of water left in the kettle,
+# 28 of milk and 2 of salt fills it to the brim.
+- type: reaction
+  id: WGTeaCaravanSalted
+  impact: Low
+  priority: 20
+  reactants:
+    WGTeaCaravanStrong:
+      amount: 15
+    TableSalt:
+      amount: 1
+  products:
+    WGTeaCaravanSalted: 16
+
 - type: reaction
   id: WGTeaCaravan
   impact: Low
   priority: 10
   reactants:
-    WGTeaCaravanStrong:
-      amount: 15
+    WGTeaCaravanSalted:
+      amount: 16
     Water:
       amount: 30
     Milk:
       amount: 14
-    TableSalt:
-      amount: 1
   products:
     WGTeaCaravan: 60

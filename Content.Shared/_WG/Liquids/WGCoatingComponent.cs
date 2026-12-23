@@ -46,6 +46,12 @@ public sealed partial class WGCoatingComponent : Component
     /// <summary>Dominant reagent, retained on the server for close examination.</summary>
     [DataField] public string? Reagent;
 
+    /// <summary>Server-only: what else is in <see cref="Own"/> besides blood, for whatever takes only the blood off.</summary>
+    [DataField] public WGStain Mixed;
+
+    /// <summary>Dominant reagent of <see cref="Mixed"/>.</summary>
+    [DataField] public string? MixedReagent;
+
     /// <summary>Unspent ignition heat from a real dose, independent of blended visual coverage.</summary>
     public float IgnitionHeat;
 

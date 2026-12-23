@@ -1,6 +1,8 @@
 # Guest tea (WGGuestTeaSystem).
 reagent-name-wg-tea-caravan-strong = strong herb brew
 reagent-desc-wg-tea-caravan-strong = Smoky herbs steeped until the water is almost black. Milk, water and a pinch of salt make caravan tea of it.
+reagent-name-wg-tea-caravan-salted = salted herb brew
+reagent-desc-wg-tea-caravan-salted = Strong herb brew with a pinch of salt in it. It wants water and milk now.
 reagent-name-wg-tea-caravan = caravan tea
 reagent-desc-wg-tea-caravan = A salted, milky tea of smoked herbs. No Tajaran lets a guest go without it.
 
