@@ -45,6 +45,7 @@
     - ForceFixRotations
   - type: RequireProjectileTarget # Goobstation - Crawling
     ignoreThrow: true
+  - type: WGCrawlTable # WOLFGATE(RaceRodentia): a Rodentia that carries nothing fits under it
   # Mono
   - type: ShipRepairable
     repairTime: 1
@@ -56,6 +57,9 @@
   name: counter
   abstract: true
   components:
+  # WOLFGATE(RaceRodentia): a counter goes down to the floor
+  - type: WGCrawlTable
+    open: false
   - type: Fixtures
     fixtures:
       fix1:
