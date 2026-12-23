@@ -32,7 +32,6 @@ namespace Content.Server._WG.RaceArachnid.SignalThreads;
 /// </summary>
 public sealed partial class WGSignalWebSystem : EntitySystem
 {
-    [Dependency] private EntityLookupSystem _lookup = default!;
     [Dependency] private IGameTiming _timing = default!;
     [Dependency] private MobStateSystem _mobState = default!;
     [Dependency] private NpcFactionSystem _factions = default!;
@@ -162,14 +161,7 @@ public sealed partial class WGSignalWebSystem : EntitySystem
         if (_turf.IsTileBlocked(turf, CollisionGroup.Impassable))
             return "wg-signal-web-no-floor";
 
-        // A cloaked body isn't given away by a refusal.
-        foreach (var other in _lookup.GetEntitiesInRange<MobStateComponent>(_silk.CenterOf(grid, tile), FeetRange, LookupFlags.Dynamic | LookupFlags.Sundries))
-        {
-            if (other.Owner != uid && !_cloaks.IsCloaked(other))
-                return "wg-signal-web-someone";
-        }
-
-        return null;
+        return _silk.SomeoneAt(grid, tile, FeetRange, uid) != null ? "wg-signal-web-someone" : null;
     }
 
     #endregion

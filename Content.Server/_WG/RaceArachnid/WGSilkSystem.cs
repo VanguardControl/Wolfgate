@@ -1,9 +1,11 @@
 using System.Linq;
 using Content.Server.Stack;
+using Content.Shared._WG.Stealth;
 using Content.Shared.Bed.Sleep;
 using Content.Shared.Cuffs.Components;
 using Content.Shared.Hands.EntitySystems;
 using Content.Shared.Interaction;
+using Content.Shared.Mobs.Components;
 using Content.Shared.Mobs.Systems;
 using Content.Shared.Popups;
 using Content.Shared.Stacks;
@@ -17,13 +19,16 @@ namespace Content.Server._WG.RaceArachnid;
 /// <summary>What everything an Arachnid does with silk asks first: a free body, silk in hand, and a tile in reach.</summary>
 public sealed partial class WGSilkSystem : EntitySystem
 {
+    [Dependency] private EntityLookupSystem _lookup = default!;
     [Dependency] private MobStateSystem _mobState = default!;
     [Dependency] private SharedHandsSystem _hands = default!;
     [Dependency] private SharedInteractionSystem _interaction = default!;
     [Dependency] private SharedMapSystem _maps = default!;
     [Dependency] private SharedPopupSystem _popup = default!;
+    [Dependency] private SharedTransformSystem _transform = default!;
     [Dependency] private StackSystem _stacks = default!;
     [Dependency] private StandingStateSystem _standing = default!;
+    [Dependency] private WGCloakSystem _cloaks = default!;
 
     private static readonly ProtoId<StackPrototype> Silk = "WebSilk";
 
@@ -99,6 +104,22 @@ public sealed partial class WGSilkSystem : EntitySystem
         }
 
         return _interaction.InRangeUnobstructed(uid, CenterOf(grid, tile), Reach, predicate: entity => onTile.Contains(entity));
+    }
+
+    /// <summary>
+    /// Whoever's own middle is this close to the middle of a tile, or null. A lookup alone goes by how far their body
+    /// reaches, which takes in someone on the next tile. A cloaked body isn't given away.
+    /// </summary>
+    public EntityUid? SomeoneAt(Entity<MapGridComponent> grid, Vector2i tile, float range, EntityUid? except = null)
+    {
+        var center = CenterOf(grid, tile);
+        foreach (var other in _lookup.GetEntitiesInRange<MobStateComponent>(center, range, LookupFlags.Dynamic | LookupFlags.Sundries))
+        {
+            if (other.Owner != except && _transform.InRange(Transform(other).Coordinates, center, range) && !_cloaks.IsCloaked(other))
+                return other.Owner;
+        }
+
+        return null;
     }
 
     /// <summary>The middle of a tile.</summary>

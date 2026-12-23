@@ -2,7 +2,6 @@ using Content.Server.Administration;
 using Content.Server.Administration.Logs;
 using Content.Shared._WG.Lattice;
 using Content.Shared._WG.RaceArachnid.WordWeb;
-using Content.Shared._WG.Stealth;
 using Content.Shared.Actions;
 using Content.Shared.Database;
 using Content.Shared.DoAfter;
@@ -40,14 +39,13 @@ public sealed partial class WGWordWebSystem : EntitySystem
     [Dependency] private SharedPopupSystem _popup = default!;
     [Dependency] private TagSystem _tags = default!;
     [Dependency] private TurfSystem _turf = default!;
-    [Dependency] private WGCloakSystem _cloaks = default!;
     [Dependency] private WGSilkSystem _silk = default!;
     [Dependency] private WGSilkWebSystem _webs = default!;
 
     private static readonly ProtoId<TagPrototype> WallTag = "Wall";
 
     /// <summary>How close to the middle of a doorway someone would tear the web as it is hung.</summary>
-    private const float DoorwayRange = 0.7f;
+    private const float DoorwayRange = 0.75f;
 
     /// <inheritdoc/>
     public override void Initialize()
@@ -189,7 +187,6 @@ public sealed partial class WGWordWebSystem : EntitySystem
             return "wg-arachnid-refuse-web";
 
         var wall = false;
-        var mounted = false;
         var open = false;
         foreach (var anchored in _maps.GetAnchoredEntities(grid, tile))
         {
@@ -202,11 +199,10 @@ public sealed partial class WGWordWebSystem : EntitySystem
             }
 
             wall |= _tags.HasTag(anchored, WallTag);
-            mounted |= HasComp<WallMountComponent>(anchored);
         }
 
         // Signs, screens and alarms have to stay readable and in reach.
-        if (mounted)
+        if (HasWallMount(grid, tile))
             return "wg-word-web-mounted";
 
         if (wall)
@@ -215,14 +211,25 @@ public sealed partial class WGWordWebSystem : EntitySystem
         if (!open && _turf.IsTileBlocked(turf, CollisionGroup.Impassable | CollisionGroup.MidImpassable) || !IsDoorway(grid, tile))
             return "wg-word-web-no-place";
 
-        // A cloaked body isn't given away by a refusal; it tears the web instead, as anyone in the way would.
-        foreach (var other in _lookup.GetEntitiesInRange<MobStateComponent>(_silk.CenterOf(grid, tile), DoorwayRange, LookupFlags.Dynamic | LookupFlags.Sundries))
+        // A cloaked body in the way tears the web instead, as anyone would.
+        return _silk.SomeoneAt(grid, tile, DoorwayRange) is not { } other ? null
+            : other == uid ? "wg-word-web-step-out"
+            : "wg-word-web-someone";
+    }
+
+    /// <summary>Whether anything hangs on a tile. Posters and signs aren't anchored, and don't collide.</summary>
+    private bool HasWallMount(Entity<MapGridComponent> grid, Vector2i tile)
+    {
+        var near = new HashSet<Entity<WallMountComponent>>();
+        _lookup.GetLocalEntitiesIntersecting(grid.Owner, tile, near, flags: LookupFlags.Uncontained);
+        foreach (var mount in near)
         {
-            if (!_cloaks.IsCloaked(other))
-                return other.Owner == uid ? "wg-word-web-step-out" : "wg-word-web-someone";
+            // One on the next tile can reach over the edge.
+            if (_maps.TileIndicesFor(grid, Transform(mount).Coordinates) == tile)
+                return true;
         }
 
-        return null;
+        return false;
     }
 
     /// <summary>Whether a tile lies between two walls or windows, side to side or up and down.</summary>
