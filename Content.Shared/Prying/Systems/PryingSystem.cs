@@ -210,6 +210,14 @@ public sealed partial class PryingSystem : EntitySystem
 
         if (TryComp(args.Used, out UseDelayComponent? delay)) // Goobstation
             _delay.TryResetDelay((args.Used.Value, delay));
+
+        // WOLFGATE(RaceGoblin) START: a tool rigged out of rubbish wears with each door
+        if (args.Used is { } wgUsed)
+        {
+            var wgEv = new Content.Shared._WG.RaceGoblin.Kitbash.WGToolUsedEvent(args.User);
+            RaiseLocalEvent(wgUsed, ref wgEv);
+        }
+        // WOLFGATE END
     }
 }
 
