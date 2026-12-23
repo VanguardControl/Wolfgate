@@ -37,7 +37,7 @@ public sealed class OpenHandsTest
     }
 
     /// <summary>An Oni, and east of them someone to throw.</summary>
-    private static async Task<(Rig Rig, float Floor)> Setup(TestPair pair, int x, int? wall = null)
+    private static async Task<(Rig Rig, float Floor)> Setup(TestPair pair, int x, int? wall = null, string solid = "WallSolid")
     {
         var server = pair.Server;
         var entMan = server.EntMan;
@@ -51,7 +51,8 @@ public sealed class OpenHandsTest
             {
                 for (var y = -1; y <= 1; y++)
                 {
-                    entMan.SpawnAttachedTo("WallSolid", OniTestFloor.At(map, at, y));
+                    entMan.SpawnAttachedTo(solid, OniTestFloor.At(map, at, y));
+                    entMan.SpawnAttachedTo("WallSolid", OniTestFloor.At(map, at + 1, y)); // a second hit, farther away
                 }
             }
 
@@ -74,7 +75,7 @@ public sealed class OpenHandsTest
         {
             var melee = rig.Entities.System<SharedMeleeWeaponSystem>();
             float Punch(EntityUid uid) => melee.GetDamage(uid, uid).GetTotal().Float();
-            Assert.That(Punch(rig.Oni), Is.EqualTo(16.5f).Within(0.05f));
+            Assert.That(Punch(rig.Oni), Is.EqualTo(15f).Within(0.05f));
             Assert.That(rig.Combat.Stat(rig.Oni, rig.Oni, WGMeleeStat.UnarmedGuardMultiplier), Is.EqualTo(1f));
             Assert.That(rig.Combat.Stat(rig.Target, rig.Target, WGMeleeStat.UnarmedGuardMultiplier), Is.EqualTo(2f), "changed it for a Human");
 
@@ -83,6 +84,51 @@ public sealed class OpenHandsTest
             Assert.That(Punch(rig.Oni), Is.EqualTo(5.5f).Within(0.05f), "one full hand still counted as empty");
             Assert.That(rig.Combat.Stat(rig.Oni, rig.Oni, WGMeleeStat.UnarmedGuardMultiplier), Is.EqualTo(2f));
         });
+
+        await pair.CleanReturnAsync();
+    }
+
+    [Test]
+    public async Task AFullHandLeavesAnOrdinaryHeavyBlow()
+    {
+        await using var pair = await PoolManager.GetServerClient();
+        var (rig, _) = await Setup(pair, -1);
+        var start = 0f;
+
+        await pair.Server.WaitAssertion(() =>
+        {
+            start = rig.X;
+            Assert.That(rig.Combat.CurrentMode(rig.Oni, rig.Oni).ID, Is.EqualTo("WGMeleeModeThrow"));
+            var tool = rig.Entities.SpawnAttachedTo("Crowbar", rig.Entities.GetComponent<TransformComponent>(rig.Oni).Coordinates);
+            Assert.That(rig.Entities.System<SharedHandsSystem>().TryPickupAnyHand(rig.Oni, tool, checkActionBlocker: false, animate: false), Is.True);
+            Assert.That(rig.Combat.CurrentMode(rig.Oni, rig.Oni).ID, Is.EqualTo("WGMeleeModeBlunt"));
+            Assert.That(rig.Throw(), Is.False, "the blow did nothing to someone upright");
+        });
+        await pair.RunSeconds(0.5f);
+
+        await pair.Server.WaitAssertion(() => Assert.That(rig.X, Is.EqualTo(start).Within(0.05f), "threw them with a full hand"));
+
+        await pair.CleanReturnAsync();
+    }
+
+    [Test]
+    public async Task ADodgeSlipsAThrow()
+    {
+        await using var pair = await PoolManager.GetServerClient();
+        var server = pair.Server;
+        var (rig, _) = await Setup(pair, -1);
+        var start = 0f;
+
+        await server.WaitAssertion(() =>
+        {
+            start = rig.X;
+            rig.Combat.Expose(rig.Target, null, TimeSpan.FromSeconds(3));
+            rig.Entities.GetComponent<WGMeleeCombatantComponent>(rig.Target).EvadeUntil = server.Timing.CurTime + TimeSpan.FromSeconds(1);
+            Assert.That(rig.Throw(), Is.True, "the throw caught someone mid-dodge");
+        });
+        await pair.RunSeconds(0.5f);
+
+        await server.WaitAssertion(() => Assert.That(rig.X, Is.EqualTo(start).Within(0.05f)));
 
         await pair.CleanReturnAsync();
     }
@@ -140,12 +186,13 @@ public sealed class OpenHandsTest
         await pair.CleanReturnAsync();
     }
 
-    [Test]
-    public async Task AWallStopsAndHurts()
+    [TestCase("WallSolid")]
+    [TestCase("Airlock")]
+    public async Task SomethingSolidStopsAndHurts(string solid)
     {
         await using var pair = await PoolManager.GetServerClient();
         var server = pair.Server;
-        var (rig, floor) = await Setup(pair, -1, wall: 1);
+        var (rig, floor) = await Setup(pair, -1, wall: 1, solid: solid);
 
         await server.WaitAssertion(() =>
         {
@@ -156,9 +203,9 @@ public sealed class OpenHandsTest
 
         await server.WaitAssertion(() =>
         {
-            Assert.That(rig.X, Is.LessThan(floor + 1f), "went into the wall or through it");
-            // The blow itself was only judged here, not dealt, so all of this is the wall.
-            Assert.That(rig.Hurt, Is.GreaterThan(0f), "the wall didn't hurt");
+            Assert.That(rig.X, Is.LessThan(floor + 1f), "went into it or through it");
+            // The blow itself was only judged here, not dealt, so all of this is what stopped them.
+            Assert.That(rig.Hurt, Is.GreaterThan(0f), "it didn't hurt");
         });
 
         await pair.CleanReturnAsync();

@@ -184,7 +184,8 @@ public sealed partial class WGPersonThrowSystem : EntitySystem
         foreach (var offset in new[] { Vector2.Zero, side, -side })
         {
             var ray = new CollisionRay(from.Position + offset, way, (int) CollisionGroup.MobMask);
-            foreach (var hit in _physics.IntersectRay(from.MapId, ray, distance + WallGap, target))
+            // Asked for one hit, the engine gives the first it comes across, not the nearest. So all of them are looked at.
+            foreach (var hit in _physics.IntersectRay(from.MapId, ray, distance + WallGap, target, returnOnFirstHit: false))
             {
                 var free = MathF.Max(0f, hit.Distance - WallGap);
                 if (free >= room)

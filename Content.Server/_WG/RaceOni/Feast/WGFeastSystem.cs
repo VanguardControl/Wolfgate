@@ -14,8 +14,8 @@ using Robust.Shared.Timing;
 
 namespace Content.Server._WG.RaceOni.Feast;
 
-/// <summary>A feast going on at a table.</summary>
-[RegisterComponent]
+/// <summary>A feast going on at a table. It isn't saved with the table.</summary>
+[RegisterComponent, UnsavedComponent]
 public sealed partial class WGFeastComponent : Component
 {
     [ViewVariables]

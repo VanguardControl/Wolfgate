@@ -381,7 +381,10 @@ public sealed partial class WGMeleeCombatSystem
             return NoMode;
 
         var index = TryComp<WGMeleeModesComponent>(weapon, out var own) ? own.Index : 0;
-        return _proto.TryIndex(modes[Math.Clamp(index, 0, modes.Count - 1)], out var mode) ? mode : NoMode;
+        if (!_proto.TryIndex(modes[Math.Clamp(index, 0, modes.Count - 1)], out var mode))
+            return NoMode;
+
+        return mode.ThrowDistance > 0f && !_openHands.HasEmptyHands(user) ? OrdinaryMode(modes) : mode;
     }
 
     /// <summary>Names a weapon's current attack mode and its others on examine.</summary>

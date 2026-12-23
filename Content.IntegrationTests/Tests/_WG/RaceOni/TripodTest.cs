@@ -4,6 +4,7 @@ using Content.Server._WG.RaceOni.Tripod;
 using Content.Shared._DV.Weapons.Ranged.Components;
 using Content.Shared._WG.MeleeCombat;
 using Content.Shared._WG.RaceOni.Tripod;
+using Content.Shared._WG.RMCCore.Tackle;
 using Content.Shared.ActionBlocker;
 using Content.Shared.CombatMode;
 using Content.Shared.Hands.EntitySystems;
@@ -35,8 +36,9 @@ public sealed class TripodTest
         return gun;
     }
 
-    [Test]
-    public async Task PlantingSteadiesAndRoots()
+    [TestCase(false)]
+    [TestCase(true)]
+    public async Task PlantingSteadiesAndRoots(bool tackle)
     {
         await using var pair = await PoolManager.GetServerClient();
         var server = pair.Server;
@@ -53,6 +55,11 @@ public sealed class TripodTest
         {
             oni = OniTestFloor.Body(entMan, "MobOni", OniTestFloor.At(map, 0));
             shover = OniTestFloor.Body(entMan, "MobHuman", OniTestFloor.At(map, 1));
+            if (!tackle)
+                return;
+
+            entMan.EnsureComponent<TackleComponent>(shover);
+            entMan.EnsureComponent<TackleableComponent>(oni);
         });
         await pair.RunTicksSync(5);
 

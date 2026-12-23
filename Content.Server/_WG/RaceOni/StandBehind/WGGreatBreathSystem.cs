@@ -1,6 +1,7 @@
 using Content.Server.Actions;
 using Content.Shared._WG.MeleeCombat;
 using Content.Shared._WG.RaceOni.StandBehind;
+using Content.Shared._WG.RMCCore.Tackle;
 using Content.Shared._WG.Wolfmed.Wounds;
 using Content.Shared.Actions.Events;
 using Content.Shared.Damage.Components;
@@ -40,6 +41,7 @@ public sealed partial class WGGreatBreathSystem : EntitySystem
         SubscribeLocalEvent<WGGreatBreathComponent, WolfmedBodyHitEvent>(OnHit);
         SubscribeLocalEvent<WGGreatBreathComponent, WGMeleeLandedEvent>(OnBlow);
         SubscribeLocalEvent<WGGreatBreathComponent, DisarmAttemptEvent>(OnShoved);
+        SubscribeLocalEvent<WGGreatBreathComponent, CMDisarmEvent>(OnTackled);
         SubscribeLocalEvent<WGGreatBreathComponent, RejuvenateEvent>(OnRejuvenate);
     }
 
@@ -134,6 +136,12 @@ public sealed partial class WGGreatBreathSystem : EntitySystem
     }
 
     private void OnBlow(Entity<WGGreatBreathComponent> ent, ref WGMeleeLandedEvent args)
+    {
+        CutShort(ent);
+    }
+
+    /// <summary>A xeno's tackle takes the place of a shove and never gets as far as one.</summary>
+    private void OnTackled(Entity<WGGreatBreathComponent> ent, ref CMDisarmEvent args)
     {
         CutShort(ent);
     }

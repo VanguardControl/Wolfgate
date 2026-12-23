@@ -14,6 +14,14 @@ public sealed partial class WGGuardianComponent : Component
     [DataField]
     public float RearArc = 150f;
 
+    /// <summary>How long someone who traded blows with them isn't covered.</summary>
+    [DataField]
+    public TimeSpan Grudge = TimeSpan.FromMinutes(1);
+
+    /// <summary>Those who hit them or were hit by them lately, and until when that counts.</summary>
+    [ViewVariables]
+    public Dictionary<EntityUid, TimeSpan> Foes = new();
+
     /// <summary>The swing the guard last paid for on the covered one's behalf, so one sweep never costs it twice.</summary>
     [ViewVariables]
     public GameTick PaidTick;

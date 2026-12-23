@@ -62,7 +62,7 @@ guard, dodge, swing or pull, and their gun spread factor is 1.5 where it was 4. 
   being drunk both go through it, so nothing multiplies the spread a second time.
 - They turn at 90 degrees a second (`WGTripodRulesSystem.Update`) and only fire within 30 degrees of where they face. Anything
   else that would turn them at once is refused.
-- A shove counts when it is tried (`DisarmAttemptEvent`). So does a heavy blow that lands. Either ends it, and the next try has
+- A shove counts when it is tried (`DisarmAttemptEvent`), and so does a xeno's tackle (`CMDisarmEvent`). So does a heavy blow that lands. Either ends it, and the next try has
   to wait 10 seconds. Losing the gun, falling, being pulled or pushed off the spot, floating or logging out end it too.
 - The client draws an anchor over them. Examining them says it as well.
 - An offer to one friend with a long gun of their own goes through `PlayerAsk`. While it rests there (`WGRestedGunComponent`)
@@ -72,12 +72,12 @@ guard, dodge, swing or pull, and their gun spread factor is 1.5 where it was 4. 
 
 ## Open hands
 
-With both hands empty a punch does 15 where it did 5, and a bare guard costs the same as one with a weapon. A grip on
+With both hands empty a punch does 15 where it did 5.5, the Oni's own tenth included, and a bare guard costs the same as one with a weapon. A grip on
 somebody counts as empty. Gloves that are a weapon don't.
 
 - The heavy blow is `WGMeleeModeThrow`: half damage, 20 stamina, and nothing at all against someone who stands, isn't exposed
   and isn't in the thrower's grip (`WGMeleeCombatSystem.NoGrip`). A dodge or a raised guard stops it like any blow. The mode key
-  switches to the ordinary Strike.
+  switches to the ordinary Strike, and with anything in either hand the heavy blow is a Strike anyway.
 - `WGPersonThrowSystem` settles where the target lands before they leave the ground: at most 3 tiles, short of the first solid
   thing on three lines a body wide, and short of the last floor before space, a chasm or lava. Whoever slides past that spot
   is put back on it. Something solid in the way deals 10 Blunt.
@@ -90,6 +90,7 @@ somebody counts as empty. Gloves that are a weapon don't.
 `WGGuardianComponent` lets a raised guard cover the nearest person behind it, up to 1.25 tiles from middle to middle. A blow
 that person's own guard doesn't meet is stopped by the Oni's, if the Oni faces the attacker.
 
+- People only, no animals, and nobody who traded a blow, a shot or a shove with the Oni in the last minute (`WGGrudgeSystem`).
 - It pays what `MeleeCombat` charges for a blow on the Oni (`GuardCost` and `HoldGuard`). One sweep that reaches both costs once.
 - No parry comes of it. When the guard breaks, both are exposed and the blow lands.
 - It stops melee only. Shots and thrown things are up to a shield.
@@ -133,7 +134,8 @@ is the same for both.
 
 - It takes 20 seconds and 30 stamina each. Combat mode, a hit, a shove or a step away calls it off, and nobody wins.
 - Closing the window gives up. The winner gets a line in chat and 5 comfort.
-- An Oni who beats somebody can't call the same player out for 10 minutes. That is only said when the loser's face is bare.
+- Two players who finished a game can't have another for 10 minutes, whoever won. That is only said when the other's face is
+  bare. Letting go before it starts calls it off and wins nobody anything.
 
 ## Feast
 
@@ -167,6 +169,7 @@ tiles of the table, with nothing in the way, lasts half as long again and gives 
 - [`Content.Server/_WG/RaceOni/ShoulderLoad/WGShoulderLoadSystem.cs`](ShoulderLoad/WGShoulderLoadSystem.cs)
 - [`Content.Server/_WG/RaceOni/ShoulderLoad/WGShoulderLoadSystem.Drops.cs`](ShoulderLoad/WGShoulderLoadSystem.Drops.cs)
 - [`Content.Server/_WG/RaceOni/StandBehind/WGGreatBreathSystem.cs`](StandBehind/WGGreatBreathSystem.cs)
+- [`Content.Server/_WG/RaceOni/StandBehind/WGGrudgeSystem.cs`](StandBehind/WGGrudgeSystem.cs)
 - [`Content.Server/_WG/RaceOni/Tripod/WGTripodSystem.cs`](Tripod/WGTripodSystem.cs)
 - [`Content.Server/_WG/RaceOni/Weapons/WGOniClubWorkSystem.cs`](Weapons/WGOniClubWorkSystem.cs)
 - [`Content.Server/_WG/RaceOni/Weapons/WGWarBowSystem.cs`](Weapons/WGWarBowSystem.cs)
@@ -187,6 +190,7 @@ tiles of the table, with nothing in the way, lasts half as long again and gives 
 - [`Content.Shared/_WG/RaceOni/HoldDoor/WGHoldingDoorComponent.cs`](../../../Content.Shared/_WG/RaceOni/HoldDoor/WGHoldingDoorComponent.cs)
 - [`Content.Shared/_WG/RaceOni/HoldDoor/WGRaiseDoorDoAfterEvent.cs`](../../../Content.Shared/_WG/RaceOni/HoldDoor/WGRaiseDoorDoAfterEvent.cs)
 - [`Content.Shared/_WG/RaceOni/OneArm/WGOneArmCarrierComponent.cs`](../../../Content.Shared/_WG/RaceOni/OneArm/WGOneArmCarrierComponent.cs)
+- [`Content.Shared/_WG/RaceOni/OpenHands/WGMeleeCombatSystem.OpenHands.cs`](../../../Content.Shared/_WG/RaceOni/OpenHands/WGMeleeCombatSystem.OpenHands.cs)
 - [`Content.Shared/_WG/RaceOni/OpenHands/WGOpenHandsComponent.cs`](../../../Content.Shared/_WG/RaceOni/OpenHands/WGOpenHandsComponent.cs)
 - [`Content.Shared/_WG/RaceOni/OpenHands/WGOpenHandsSystem.cs`](../../../Content.Shared/_WG/RaceOni/OpenHands/WGOpenHandsSystem.cs)
 - [`Content.Shared/_WG/RaceOni/SharedGourd/WGGourdSakeEffect.cs`](../../../Content.Shared/_WG/RaceOni/SharedGourd/WGGourdSakeEffect.cs)

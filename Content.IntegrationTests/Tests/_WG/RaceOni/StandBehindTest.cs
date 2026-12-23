@@ -1,7 +1,9 @@
 #nullable enable
+using System.Numerics;
 using Content.Server._WG.RaceOni.StandBehind;
 using Content.Shared._WG.MeleeCombat;
 using Content.Shared._WG.RaceOni.StandBehind;
+using Content.Shared._WG.RMCCore.Tackle;
 using Content.Shared.CombatMode;
 using Content.Shared.Damage.Components;
 using Content.Shared.Damage.Systems;
@@ -102,6 +104,52 @@ public sealed class StandBehindTest
             var guardian = (oni, entMan.GetComponent<WGGuardianComponent>(oni));
             Assert.That(combat.Covers(guardian, attacker, near), Is.True);
             Assert.That(combat.Covers(guardian, attacker, far), Is.False);
+
+            // An animal in between takes nobody's place.
+            var mouse = entMan.SpawnAttachedTo("MobMouse", OniTestFloor.At(map, 0).Offset(new Vector2(0.4f, 0f)));
+            Assert.That(combat.Covers(guardian, attacker, mouse), Is.False, "covered a mouse");
+            Assert.That(combat.Covers(guardian, attacker, near), Is.True);
+
+            // Whoever just hit the Oni isn't covered.
+            combat.TryDefend(near, oni, near, entMan.GetComponent<MeleeWeaponComponent>(near), false);
+            Assert.That(entMan.GetComponent<WGMeleeCombatantComponent>(oni).Guarding, Is.True);
+            Assert.That(combat.Covers(guardian, attacker, near), Is.False, "covered an enemy");
+        });
+
+        await pair.CleanReturnAsync();
+    }
+
+    [TestCase(false)]
+    [TestCase(true)]
+    public async Task AShoveEndsAGreatBreath(bool tackle)
+    {
+        await using var pair = await PoolManager.GetServerClient();
+        var server = pair.Server;
+        var entMan = server.EntMan;
+        var map = await OniTestFloor.Lay(pair);
+
+        EntityUid oni = default, shover = default;
+        await server.WaitPost(() =>
+        {
+            oni = OniTestFloor.Body(entMan, "MobOni", OniTestFloor.At(map, 0));
+            shover = OniTestFloor.Body(entMan, "MobHuman", OniTestFloor.At(map, 1));
+            if (!tackle)
+                return;
+
+            entMan.EnsureComponent<TackleComponent>(shover);
+            entMan.EnsureComponent<TackleableComponent>(oni);
+        });
+        await pair.RunTicksSync(5);
+
+        await server.WaitAssertion(() =>
+        {
+            var breath = entMan.GetComponent<WGGreatBreathComponent>(oni);
+            server.System<StaminaSystem>().TakeStaminaDamage(oni, 60f, visual: false);
+            Assert.That(server.System<WGGreatBreathSystem>().TryBreathe((oni, breath)), Is.True);
+            Assert.That(breath.Breath, Is.Not.Null);
+            server.System<SharedCombatModeSystem>().SetInCombatMode(shover, true);
+            server.System<SharedMeleeWeaponSystem>().AttemptDisarmAttack(shover, shover, entMan.GetComponent<MeleeWeaponComponent>(shover), oni);
+            Assert.That(breath.Breath, Is.Null, "breathed on through it");
         });
 
         await pair.CleanReturnAsync();

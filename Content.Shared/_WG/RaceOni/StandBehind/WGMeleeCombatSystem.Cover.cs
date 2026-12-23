@@ -1,6 +1,6 @@
 using System.Numerics;
 using Content.Shared._WG.RaceOni.StandBehind;
-using Content.Shared.Mobs.Components;
+using Content.Shared.Humanoid;
 using Content.Shared.Popups;
 
 namespace Content.Shared._WG.MeleeCombat;
@@ -9,7 +9,7 @@ namespace Content.Shared._WG.MeleeCombat;
 public sealed partial class WGMeleeCombatSystem
 {
     private readonly HashSet<Entity<WGGuardianComponent>> _guardians = new();
-    private readonly HashSet<Entity<MobStateComponent>> _behind = new();
+    private readonly HashSet<Entity<HumanoidAppearanceComponent>> _behind = new();
 
     /// <summary>
     /// Has the guard of someone standing in front of <paramref name="target"/> stop a blow, from that guard's stamina.
@@ -87,7 +87,37 @@ public sealed partial class WGMeleeCombatSystem
         return Sheltered(guardian, attacker) == target;
     }
 
-    /// <summary>The nearest body close behind a guard, other than the attacker.</summary>
+    /// <summary>Has two people who traded a blow or a shot not cover each other for a while. Safe to call for any two.</summary>
+    public void RememberBlow(EntityUid attacker, EntityUid target)
+    {
+        if (attacker == target)
+            return;
+
+        if (TryComp<WGGuardianComponent>(attacker, out var guardian))
+            AddFoe(guardian, target);
+
+        if (TryComp(target, out guardian))
+            AddFoe(guardian, attacker);
+    }
+
+    private void AddFoe(WGGuardianComponent guardian, EntityUid foe)
+    {
+        var now = _timing.CurTime;
+        foreach (var (uid, until) in guardian.Foes)
+        {
+            if (now >= until)
+                guardian.Foes.Remove(uid);
+        }
+
+        guardian.Foes[foe] = now + guardian.Grudge;
+    }
+
+    private bool IsFoe(WGGuardianComponent guardian, EntityUid uid)
+    {
+        return guardian.Foes.TryGetValue(uid, out var until) && _timing.CurTime < until;
+    }
+
+    /// <summary>The nearest person close behind a guard, other than the attacker and anyone they traded blows with. No animals.</summary>
     private EntityUid? Sheltered(Entity<WGGuardianComponent> guardian, EntityUid attacker)
     {
         var (position, rotation) = _transform.GetWorldPositionRotation(guardian);
@@ -99,7 +129,7 @@ public sealed partial class WGMeleeCombatSystem
         var best = guardian.Comp.Range;
         foreach (var other in _behind)
         {
-            if (other.Owner == guardian.Owner || other.Owner == attacker || _mobState.IsDead(other))
+            if (other.Owner == guardian.Owner || other.Owner == attacker || _mobState.IsDead(other) || IsFoe(guardian.Comp, other))
                 continue;
 
             var offset = _transform.GetWorldPosition(other) - position;

@@ -10,7 +10,8 @@ namespace Content.Server._WG.RaceOni.Weapons;
 [RegisterComponent]
 public sealed partial class WGWarArrowComponent : Component
 {
-    [ViewVariables]
+    /// <summary>Saved with the arrow, which would otherwise come back without its damage.</summary>
+    [DataField]
     public DamageSpecifier Usual = new();
 }
 

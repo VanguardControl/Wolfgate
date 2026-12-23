@@ -4,6 +4,7 @@ using Content.Server.Carrying;
 using Content.Shared._WG.CombatFacing;
 using Content.Shared._WG.MeleeCombat;
 using Content.Shared._WG.RaceOni.Tripod;
+using Content.Shared._WG.RMCCore.Tackle;
 using Content.Shared.Actions.Events;
 using Content.Shared.Buckle.Components;
 using Content.Shared.CombatMode;
@@ -64,6 +65,7 @@ public sealed partial class WGTripodSystem : EntitySystem
         SubscribeLocalEvent<WGTripodComponent, WGAskAcceptedEvent>(OnAccepted);
         SubscribeLocalEvent<WGTripodComponent, RejuvenateEvent>(OnRejuvenate);
         SubscribeLocalEvent<WGPlantedComponent, DisarmAttemptEvent>(OnShoved);
+        SubscribeLocalEvent<WGPlantedComponent, CMDisarmEvent>(OnTackled);
         SubscribeLocalEvent<WGPlantedComponent, WGMeleeLandedEvent>(OnBlow);
         SubscribeLocalEvent<WGPlantedComponent, PlayerDetachedEvent>(OnDetached);
         SubscribeLocalEvent<WGPlantedComponent, ExaminedEvent>(OnExamined);
@@ -245,6 +247,12 @@ public sealed partial class WGTripodSystem : EntitySystem
 
     /// <summary>A shove counts when it is tried: a mount can't be braced against it.</summary>
     private void OnShoved(Entity<WGPlantedComponent> ent, ref DisarmAttemptEvent args)
+    {
+        KnockOut(ent);
+    }
+
+    /// <summary>A xeno's tackle takes the place of a shove and never gets as far as one.</summary>
+    private void OnTackled(Entity<WGPlantedComponent> ent, ref CMDisarmEvent args)
     {
         KnockOut(ent);
     }

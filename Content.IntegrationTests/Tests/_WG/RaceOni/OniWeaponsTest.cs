@@ -1,5 +1,6 @@
 #nullable enable
 using System.Collections.Generic;
+using Content.Server._WG.RaceOni.Weapons;
 using Content.Server.Construction;
 using Content.Shared._WG.RaceOni.Weapons;
 using Content.Shared.Damage;
@@ -12,6 +13,8 @@ using Content.Shared.Wieldable;
 using Content.Shared.Wieldable.Components;
 using Robust.Shared.Containers;
 using Robust.Shared.GameObjects;
+using Robust.Shared.Serialization.Manager;
+using Robust.Shared.Serialization.Markdown.Mapping;
 
 namespace Content.IntegrationTests.Tests._WG.RaceOni;
 
@@ -109,6 +112,10 @@ public sealed class OniWeaponsTest
             usual = Damage();
             entMan.EventBus.RaiseLocalEvent(bow, new AmmoShotEvent { FiredProjectiles = new List<EntityUid> { arrow } });
             Assert.That(Damage(), Is.EqualTo(usual * 1.6f).Within(0.1f));
+
+            // Saved in between, it still knows what it was.
+            var saved = server.ResolveDependency<ISerializationManager>().WriteValueAs<MappingDataNode>(typeof(WGWarArrowComponent), entMan.GetComponent<WGWarArrowComponent>(arrow), alwaysWrite: true);
+            Assert.That(saved.Has("usual"), Is.True, "a saved arrow would come back with no damage");
 
             Assert.That(hands.TryPickupAnyHand(human, arrow, checkActionBlocker: false, animate: false), Is.True);
             Assert.That(Damage(), Is.EqualTo(usual).Within(0.01f), "the arrow kept the bow's strength");

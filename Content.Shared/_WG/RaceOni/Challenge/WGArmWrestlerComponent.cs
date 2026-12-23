@@ -25,7 +25,7 @@ public sealed partial class WGArmWrestlerComponent : Component
     [DataField]
     public float Range = 1.5f;
 
-    /// <summary>How long someone who lost to them can't be called out by them again.</summary>
+    /// <summary>How long two who finished a game wait before they can have another, whoever won.</summary>
     [DataField]
     public TimeSpan Mercy = TimeSpan.FromMinutes(10);
 

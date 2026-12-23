@@ -91,6 +91,12 @@ public sealed partial class WGArmWrestlingSystem : EntitySystem
     private void OnYield(WGArmWrestleYieldEvent msg, EntitySessionEventArgs args)
     {
         if (args.SenderSession.AttachedEntity is { } uid && TryComp<WGArmWrestlingComponent>(uid, out var comp))
-            comp.Yielded = true;
+            LetGo((uid, comp));
+    }
+
+    /// <summary>One side gives up.</summary>
+    public void LetGo(Entity<WGArmWrestlingComponent> ent)
+    {
+        ent.Comp.Yielded = true;
     }
 }

@@ -51,9 +51,9 @@
 
   - Your heavy attack throws someone who is exposed, or whom you are pulling, up to 3 tiles. They land on their back for 1.5 seconds. Something solid in the way hurts them more.
   - It costs 20 stamina. It does nothing to someone on their feet who isn't exposed, and a dodge or a raised guard stops it.
-  - The same person can't be thrown again for 6 seconds. Press the attack mode key for an ordinary heavy punch.
+  - The same person can't be thrown again for 6 seconds. Press the attack mode key for an ordinary heavy punch. You also get one while you hold anything.
 
-  [bold]Stand behind me.[/bold] While you hold guard, the nearest person within a tile behind you is covered from blows in front of you. You pay stamina for every blow. If your guard breaks, you are both open. It doesn't stop bullets.
+  [bold]Stand behind me.[/bold] While you hold guard, the nearest person within a tile behind you is covered from blows in front of you. You pay stamina for every blow. If your guard breaks, you are both open. It doesn't stop bullets, and it doesn't cover animals or anyone you traded blows with in the last minute.
 
   [bold]Great Breath.[/bold] Stand still for 2 seconds with your guard down and win back 40 stamina, once every 45 seconds. Everyone near hears it, and any hit ends it.
 
@@ -78,6 +78,6 @@
   - Really drunk on it, you feel less pain, as much as from an analgesic pill. A pill on top adds nothing. Your aim gets twice as bad and every swing costs more. When it wears off, you catch no breath in a fight for 3 minutes.
   - Hold it and right-click someone to pour them a cup. Stay close and peaceful for a minute. For 30 minutes after that, each of you feels it when the other goes down.
 
-  [bold]Call them out.[/bold] Right-click someone beside you to challenge them to arm wrestle. Hold the mouse button to keep your grip in the green band. It tires you both, and the winner gets a little comfort.
+  [bold]Call them out.[/bold] Right-click someone beside you to challenge them to arm wrestle. Hold the mouse button to keep your grip in the green band. It tires you both, and the winner gets a little comfort. Then the two of you wait 10 minutes for the next one.
 
   [bold]Call a Feast.[/bold] Call it beside a table, once every 30 minutes. For 3 minutes, home-cooked dishes finished within 4 tiles last half as long again, for up to 6 guests. You have to finish two dishes yourself, and then you are 10% slower for 5 minutes.

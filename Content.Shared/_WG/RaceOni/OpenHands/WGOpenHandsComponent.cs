@@ -4,9 +4,11 @@ namespace Content.Shared._WG.RaceOni.OpenHands;
 [RegisterComponent]
 public sealed partial class WGOpenHandsComponent : Component
 {
-    /// <summary>Blunt damage two empty hands add to a punch.</summary>
+    /// <summary>
+    /// Blunt damage two empty hands add to a punch. With the 5 it has and the tenth an Oni hits harder, that makes 15.
+    /// </summary>
     [DataField]
-    public float Punch = 10f;
+    public float Punch = 8.64f;
 
     /// <summary>What a bare guard costs next to a guard with a weapon.</summary>
     [DataField]

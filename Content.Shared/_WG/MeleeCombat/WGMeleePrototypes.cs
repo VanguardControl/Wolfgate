@@ -242,7 +242,8 @@ public sealed partial class WGMeleeModePrototype : IPrototype
 
     /// <summary>
     /// Tiles a heavy blow in this mode throws its target, or 0 for none. Such a blow does nothing at all to someone on
-    /// their feet who is neither exposed nor pulled by the attacker.
+    /// their feet who is neither exposed nor pulled by the attacker. It takes two empty hands; otherwise the weapon's first
+    /// mode that doesn't throw is used.
     /// </summary>
     [DataField]
     public float ThrowDistance;

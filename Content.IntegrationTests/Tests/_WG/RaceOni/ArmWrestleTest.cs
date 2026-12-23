@@ -86,6 +86,53 @@ public sealed class ArmWrestleTest
     }
 
     [Test]
+    public async Task LettingGoBeforeItStartsWinsNothing()
+    {
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings { Dirty = true });
+        var server = pair.Server;
+        var entMan = server.EntMan;
+        var map = await OniTestFloor.Lay(pair);
+        var system = server.System<WGArmWrestleSystem>();
+
+        EntityUid oni = default, human = default;
+        Entity<WGArmWrestlerComponent> Host() => (oni, entMan.GetComponent<WGArmWrestlerComponent>(oni));
+        async Task LetGo()
+        {
+            await server.WaitPost(() => server.System<WGArmWrestlingSystem>().LetGo((oni, entMan.GetComponent<WGArmWrestlingComponent>(oni))));
+            await pair.RunTicksSync(2);
+        }
+
+        await server.WaitPost(() =>
+        {
+            oni = OniTestFloor.Body(entMan, "MobOni", OniTestFloor.At(map, 0));
+            human = OniTestFloor.Body(entMan, "MobHuman", OniTestFloor.At(map, 1));
+        });
+        await CanineTestPlayers.Play(pair, oni, human);
+        await pair.RunTicksSync(5);
+
+        await server.WaitAssertion(() => Assert.That(system.TryStart(Host(), human), Is.True));
+        await LetGo();
+        await server.WaitAssertion(() =>
+        {
+            Assert.That(entMan.HasComponent<WGArmWrestlingComponent>(human), Is.False);
+            Assert.That(entMan.HasComponent<WGComfortComponent>(human), Is.False, "comfort for nothing");
+            Assert.That(system.TryStart(Host(), human), Is.True, "it counted as a game");
+        });
+
+        // Once it is on, letting go loses it, and the wait is the same when the Oni is the one who lost.
+        await pair.RunSeconds(3f);
+        await LetGo();
+        await server.WaitAssertion(() =>
+        {
+            Assert.That(entMan.HasComponent<WGComfortComponent>(human), Is.True);
+            Assert.That(system.TryChallenge(Host(), human), Is.False);
+            Assert.That(system.TryStart(Host(), human), Is.False);
+        });
+
+        await pair.CleanReturnAsync();
+    }
+
+    [Test]
     public async Task AShoveCallsItOff()
     {
         await using var pair = await PoolManager.GetServerClient();

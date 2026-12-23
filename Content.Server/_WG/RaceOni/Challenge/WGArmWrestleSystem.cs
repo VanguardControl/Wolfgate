@@ -3,6 +3,7 @@ using Content.Server._WG.Cooking;
 using Content.Server._WG.PlayerAsk;
 using Content.Server.Chat.Systems;
 using Content.Shared._WG.RaceOni.Challenge;
+using Content.Shared._WG.RMCCore.Tackle;
 using Content.Shared._WG.Wolfmed.Wounds;
 using Content.Shared.Actions.Events;
 using Content.Shared.Chat;
@@ -52,8 +53,8 @@ public sealed partial class WGArmWrestleSystem : EntitySystem
 
     private readonly List<Match> _matches = new();
 
-    /// <summary>Until when a player can't be called out again by the one who beat them.</summary>
-    private readonly Dictionary<(NetUserId Winner, NetUserId Loser), TimeSpan> _beaten = new();
+    /// <summary>Until when two players who finished a game can't start another, whoever of them won.</summary>
+    private readonly Dictionary<(NetUserId First, NetUserId Second), TimeSpan> _settled = new();
 
     private sealed record Match(EntityUid Host, EntityUid Guest, float Stamina, float Range, TimeSpan Mercy, float Comfort, TimeSpan Start, TimeSpan End);
 
@@ -65,6 +66,7 @@ public sealed partial class WGArmWrestleSystem : EntitySystem
         SubscribeLocalEvent<WGArmWrestlerComponent, WGAskAcceptedEvent>(OnAccepted);
         SubscribeLocalEvent<WGArmWrestlerComponent, RejuvenateEvent>(OnRejuvenate);
         SubscribeLocalEvent<WGArmWrestlingComponent, DisarmAttemptEvent>(OnShoved);
+        SubscribeLocalEvent<WGArmWrestlingComponent, CMDisarmEvent>(OnTackled);
         SubscribeLocalEvent<WGArmWrestlingComponent, WolfmedBodyHitEvent>(OnHit);
         SubscribeLocalEvent<RoundRestartCleanupEvent>(OnRoundRestart);
     }
@@ -84,6 +86,13 @@ public sealed partial class WGArmWrestleSystem : EntitySystem
 
             if (host.Yielded || guest.Yielded)
             {
+                // Letting go before it starts is a no, and nobody wins anything by it.
+                if (_timing.CurTime < match.Start)
+                {
+                    CallOff(match);
+                    continue;
+                }
+
                 Finish(match, host.Yielded == guest.Yielded ? 0f : host.Yielded ? -1f : 1f);
                 continue;
             }
@@ -106,7 +115,7 @@ public sealed partial class WGArmWrestleSystem : EntitySystem
     private void OnRoundRestart(RoundRestartCleanupEvent args)
     {
         _matches.Clear();
-        _beaten.Clear();
+        _settled.Clear();
     }
 
     private void OnGetVerbs(Entity<WGArmWrestlerComponent> ent, ref GetVerbsEvent<InnateVerb> args)
@@ -125,8 +134,8 @@ public sealed partial class WGArmWrestleSystem : EntitySystem
     }
 
     /// <summary>
-    /// Calls someone out, for all around to see. Whatever keeps them from hearing it is not told, nor that someone with a
-    /// covered face lost to them a while ago.
+    /// Calls someone out, for all around to see. Whatever keeps them from hearing it is not told, nor that they
+    /// wrestled someone with a covered face a while ago.
     /// </summary>
     public bool TryChallenge(Entity<WGArmWrestlerComponent> ent, EntityUid target)
     {
@@ -168,7 +177,7 @@ public sealed partial class WGArmWrestleSystem : EntitySystem
     /// <summary>Has two people beside each other start a game.</summary>
     public bool TryStart(Entity<WGArmWrestlerComponent> ent, EntityUid guest)
     {
-        if (HasComp<WGArmWrestlingComponent>(ent) || HasComp<WGArmWrestlingComponent>(guest) || !CanWrestle(ent, guest, ent.Comp.Range)
+        if (HasComp<WGArmWrestlingComponent>(ent) || HasComp<WGArmWrestlingComponent>(guest) || IsSpared(ent, guest) || !CanWrestle(ent, guest, ent.Comp.Range)
             || !IsFit(ent, ent.Comp.Stamina) || !IsFit(guest, ent.Comp.Stamina))
             return false;
 
@@ -195,10 +204,19 @@ public sealed partial class WGArmWrestleSystem : EntitySystem
                && !_combat.IsInCombatMode(host) && !_combat.IsInCombatMode(guest) && _interaction.InRangeUnobstructed(host, guest, range);
     }
 
-    private bool IsSpared(EntityUid winner, EntityUid loser)
+    /// <summary>Whether the players in these two bodies finished a game against each other a while ago.</summary>
+    private bool IsSpared(EntityUid one, EntityUid other)
     {
-        return UserOf(winner) is { } first && UserOf(loser) is { } second
-               && _beaten.TryGetValue((first, second), out var until) && _timing.CurTime < until;
+        return PairOf(one, other) is { } pair && _settled.TryGetValue(pair, out var until) && _timing.CurTime < until;
+    }
+
+    /// <summary>The players in two bodies, in the same order whichever way round they are asked for.</summary>
+    private (NetUserId First, NetUserId Second)? PairOf(EntityUid one, EntityUid other)
+    {
+        if (UserOf(one) is not { } first || UserOf(other) is not { } second)
+            return null;
+
+        return first.UserId.CompareTo(second.UserId) <= 0 ? (first, second) : (second, first);
     }
 
     private NetUserId? UserOf(EntityUid uid)
@@ -216,8 +234,8 @@ public sealed partial class WGArmWrestleSystem : EntitySystem
         }
 
         var (winner, loser) = lead > 0f ? (match.Host, match.Guest) : (match.Guest, match.Host);
-        if (winner == match.Host && UserOf(winner) is { } first && UserOf(loser) is { } second)
-            _beaten[(first, second)] = _timing.CurTime + match.Mercy;
+        if (PairOf(winner, loser) is { } pair)
+            _settled[pair] = _timing.CurTime + match.Mercy;
 
         _meals.AddComfort(winner, match.Comfort);
         var text = Loc.GetString("wg-oni-challenge-won", ("target", Identity.Entity(loser, EntityManager)));
@@ -243,6 +261,12 @@ public sealed partial class WGArmWrestleSystem : EntitySystem
         RemComp<WGArmWrestlingComponent>(match.Guest);
     }
 
+    /// <summary>A xeno's tackle takes the place of a shove and never gets as far as one.</summary>
+    private void OnTackled(Entity<WGArmWrestlingComponent> ent, ref CMDisarmEvent args)
+    {
+        CallOff(ent);
+    }
+
     private void OnShoved(Entity<WGArmWrestlingComponent> ent, ref DisarmAttemptEvent args)
     {
         CallOff(ent);
@@ -264,9 +288,9 @@ public sealed partial class WGArmWrestleSystem : EntitySystem
         if (UserOf(ent) is not { } user)
             return;
 
-        foreach (var pair in _beaten.Keys.Where(pair => pair.Winner == user).ToArray())
+        foreach (var pair in _settled.Keys.Where(pair => pair.First == user || pair.Second == user).ToArray())
         {
-            _beaten.Remove(pair);
+            _settled.Remove(pair);
         }
     }
 }

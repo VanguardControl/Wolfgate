@@ -126,6 +126,7 @@ public sealed partial class WGMeleeCombatSystem
     {
         var damage = BodyDamage(weapon, attacker, melee);
         var mode = CurrentMode(attacker, weapon);
+        RememberBlow(attacker, target);
 
         if (!TryComp<WGMeleeCombatantComponent>(target, out var defender))
         {
