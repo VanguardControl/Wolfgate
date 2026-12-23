@@ -26,10 +26,10 @@ public static class SlimeTestKit
         }
     }
 
-    /// <summary>Spawns a body near the middle of the floor that doesn't run out of air or burst.</summary>
+    /// <summary>Spawns a body in the middle of the floor that doesn't run out of air or burst.</summary>
     public static EntityUid PlaceBody(IEntityManager entMan, TestMapData map, string prototype, float x = 0f)
     {
-        var body = entMan.SpawnAttachedTo(prototype, map.GridCoords.Offset(new Vector2(x, 0f)));
+        var body = entMan.SpawnAttachedTo(prototype, map.GridCoords.Offset(new Vector2(0.5f + x, 0.5f)));
         entMan.RemoveComponent<BarotraumaComponent>(body);
         entMan.RemoveComponent<RespiratorComponent>(body);
         return body;

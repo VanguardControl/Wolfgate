@@ -4,3 +4,7 @@
   abstract: true
   components:
   - type: WGFirmBody
+  - type: WGSoakUp
+    sting:
+      types:
+        Heat: 1
