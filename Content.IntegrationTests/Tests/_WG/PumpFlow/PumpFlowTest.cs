@@ -99,6 +99,8 @@ public sealed class PumpFlowTest
         {
             var flow = server.System<WGPumpFlowSystem>();
             var pump = server.EntMan.SpawnAttachedTo("GasVolumePump", map.GridCoords);
+            var volume = server.EntMan.GetComponent<GasVolumePumpComponent>(pump);
+            volume.Enabled = true;
             flow.Moved(pump, 5f, 50f, 0.5f);
             Assert.That(flow.TryGetFlow(pump, out var rate, out _), Is.True);
             Assert.That(rate, Is.EqualTo(10f).Within(0.01f));
@@ -112,7 +114,7 @@ public sealed class PumpFlowTest
             Assert.That(rate, Is.Zero, "An idle pump still says it moves gas.");
 
             flow.Moved(pump, 5f, 50f, 0.5f);
-            server.EntMan.GetComponent<GasVolumePumpComponent>(pump).Enabled = false;
+            volume.Enabled = false;
             Assert.That(flow.TryGetFlow(pump, out _, out _), Is.False, "A volume pump that was switched off says what it moves.");
         });
         await pair.CleanReturnAsync();
