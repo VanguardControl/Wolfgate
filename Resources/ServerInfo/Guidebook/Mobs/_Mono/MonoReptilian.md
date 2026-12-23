@@ -44,7 +44,7 @@
   ## Temperature
 
   Due to being cold-blooded, they are not capable of generating enough heat to sustain themselves in the [color=#4169E1]20C[/color] environment.
-<!-- WOLFGATE(Species): what each body temperature does -->  When their body drops below [color=#4169E1]25C[/color], they slow down. Below [color=#4169E1]22C[/color] they get woozy and slur their speech. Below [color=#4169E1]12C[/color] they get [color=#FF0000]drowsy and start periodically falling unconscious[/color], and below [color=#4169E1]-33C[/color] the cold wounds them.
+<!-- WOLFGATE(Species): what each body temperature does -->  When their body drops below [color=#4169E1]25C[/color], they slow down. Colder still, they get woozy and their speech suffers. Below [color=#4169E1]12C[/color] they get [color=#FF0000]drowsy and start periodically falling unconscious[/color], and below [color=#4169E1]-33C[/color] the cold wounds them.
 <!-- WOLFGATE(Species): where the boost starts -->  However, they receive small regeneration and speed boost if they manage to sustain body temperature higher than [color=#FFA500]49C[/color].
 
   ### Heating up
