@@ -81,7 +81,7 @@ public sealed class DrinkTintTest : WolfmedGameTest
         });
         await RunSeconds(1);
 
-        await Client.WaitAssertion(() => Assert.That(DrawnChest().B, Is.Not.EqualTo(skin.B).Within(0.01f), "the body is drawn as before."));
+        await Client.WaitAssertion(() => Assert.That(DrawnChest().R, Is.LessThan(skin.R - 0.02f), "the body is drawn as before."));
         await Server.WaitAssertion(() =>
         {
             Assert.That(SEntMan.GetComponent<HumanoidAppearanceComponent>(_slime).SkinColor, Is.EqualTo(skin), "the character changed.");
