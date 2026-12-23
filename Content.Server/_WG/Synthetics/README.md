@@ -42,6 +42,7 @@ the character's profile. Nothing keys on a species or a mob prototype.
 - [`Content.Server/_WG/Synthetics/WGChassisPanelSystem.Controls.cs`](WGChassisPanelSystem.Controls.cs)
 - [`Content.Server/_WG/Synthetics/WGChassisPanelSystem.cs`](WGChassisPanelSystem.cs)
 - [`Content.Server/_WG/Synthetics/WGChassisPanelSystem.State.cs`](WGChassisPanelSystem.State.cs)
+- [`Content.Server/_WG/Synthetics/WGChassisServiceEvents.cs`](WGChassisServiceEvents.cs)
 - [`Content.Server/_WG/Synthetics/WGChassisVacuumSystem.cs`](WGChassisVacuumSystem.cs)
 - [`Content.Server/_WG/Synthetics/WGCoolantStarvationSystem.cs`](WGCoolantStarvationSystem.cs)
 - [`Content.Server/_WG/Synthetics/WGLowPowerSystem.cs`](WGLowPowerSystem.cs)
