@@ -1,6 +1,7 @@
 using System.Linq;
 using System.Numerics;
 using Content.Server._NF.Shipyard.Systems;
+using Content.Server._WG.DockingTube;
 using Content.Server._WG.NpcCrew.Systems;
 using Content.Server._WG.ShipCommand;
 using Content.Server._NF.Station.Components;
@@ -46,6 +47,7 @@ public sealed partial class WGDrydockSystem
     [Dependency] private SharedContainerSystem _container = default!;
     [Dependency] private SharedIdCardSystem _idCards = default!;
     [Dependency] private ShipyardSystem _shipyard = default!;
+    [Dependency] private WGDockingTubeSystem _dockingTubes = default!;
 
     /// <summary>Flatpack that hardware stripped off a hull comes out in.</summary>
     private static readonly EntProtoId SalvagedFlatpack = "WGSalvagedFlatpack";
@@ -137,6 +139,9 @@ public sealed partial class WGDrydockSystem
 
         if (cranes.Count == 0)
             return Deny(console, comp, actor, Loc.GetString("drydock-console-cranes-blocked"));
+
+        // A docking tube's passage is worth nothing, so it goes before the tiles are counted.
+        _dockingTubes.TearAll(ship);
 
         var items = BuildBreakItems(ship, comp);
         if (items.Count == 0)

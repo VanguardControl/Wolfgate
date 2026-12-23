@@ -1,0 +1,288 @@
+# The housing: a hatch in the hull that runs the passage out. It faces the way its sprite's outer side does, like a
+# docking airlock.
+- type: entity
+  parent: BaseStructure
+  id: WGDockingTube
+  name: docking umbilical
+  description: A hatch with a folded passage behind it. Bolt it into the hull facing space, and it runs out up to four tiles with a docking port at the end. The passage is thin and tears easily.
+  components:
+  - type: InteractionOutline
+  - type: Anchorable
+    delay: 2
+  - type: Rotatable
+  - type: Sprite
+    sprite: Structures/Doors/Airlocks/Standard/shuttle-base.rsi
+    snapCardinals: false
+    layers:
+    - state: closed
+      map: [ "enum.DoorVisualLayers.Base" ]
+      color: "#ffc58a"
+    - state: panel_open
+      sprite: Structures/Doors/Airlocks/Effects/airlock-effects.rsi
+      map: [ "enum.WiresVisualLayers.MaintenancePanel" ]
+      visible: false
+  - type: IconSmooth
+    key: walls
+    additionalKeys:
+    - woods
+    mode: NoSprite
+  - type: AnimationPlayer
+  - type: Appearance
+  - type: WiresVisuals
+  - type: Fixtures
+    fixtures:
+      fix1:
+        shape:
+          !type:PhysShapeAabb
+          bounds: "-0.49,-0.49,0.49,0.49"
+        density: 100
+        mask:
+        - FullTileMask
+        layer:
+        - AirlockLayer
+  - type: Occluder
+  # A hand-worked hatch: it opens without power, so nobody is shut in the passage by an outage.
+  - type: Door
+    bumpOpen: false
+    canPry: false
+    crushDamage:
+      types:
+        Blunt: 15
+    openSound:
+      path: /Audio/Effects/docking.ogg
+    closeSound:
+      path: /Audio/Effects/docking.ogg
+    denySound:
+      path: /Audio/Machines/airlock_deny.ogg
+  - type: WGDockingHatch
+  - type: ShipAccessReader
+  - type: Airtight
+    fixVacuum: false
+    noAirWhenFullyAirBlocked: false
+    airBlockedDirection:
+    - South
+  - type: RadiationBlocker
+    resistance: 3
+  - type: BlockWeather
+  - type: WGDockingTube
+  - type: ApcPowerReceiver
+    powerLoad: 1500
+  - type: ExtensionCableReceiver
+  - type: DeviceNetwork
+    deviceNetId: Wireless
+    receiveFrequencyId: BasicDevice
+  - type: WirelessNetworkConnection
+    range: 200
+  - type: DeviceLinkSink
+    ports:
+    - On
+    - Off
+    - Toggle
+  - type: WiresPanel
+  - type: Machine
+    board: WGDockingTubeMachineCircuitboard
+  - type: ContainerContainer
+    containers:
+      machine_board: !type:Container
+      machine_parts: !type:Container
+  - type: Construction
+    graph: Machine
+    node: machine
+    containers:
+    - machine_parts
+    - machine_board
+  - type: Damageable
+    damageContainer: StructuralInorganic
+    damageModifierSet: StrongMetallic
+  - type: Destructible
+    thresholds:
+    - trigger:
+        !type:DamageTrigger
+        damage: 500
+      behaviors:
+      - !type:DoActsBehavior
+        acts: [ "Destruction" ]
+      - !type:PlaySoundBehavior
+        sound:
+          collection: MetalSlam
+  - type: ShipRepairable
+    repairTime: 15
+    repairCost: 100
+  - type: Tag
+    tags:
+    - Structure
+    - ForceNoFixRotations
+
+- type: entity
+  parent: BaseMachineCircuitboard
+  id: WGDockingTubeMachineCircuitboard
+  name: docking umbilical machine board
+  description: A machine printed circuit board for a docking umbilical.
+  components:
+  - type: Sprite
+    state: engineering
+  - type: MachineBoard
+    prototype: WGDockingTube
+    requirements:
+      Manipulator: 2
+    stackRequirements:
+      Steel: 15
+      Plastic: 10
+      Cable: 5
+
+- type: entity
+  parent: BaseNFFlatpack
+  id: WGFlatpackDockingTube
+  name: docking umbilical flatpack
+  description: A flatpack used for constructing a docking umbilical.
+  components:
+  - type: Flatpack
+    entity: WGDockingTube
+  - type: Sprite
+    layers:
+    - state: command_airlock_directional
+  - type: StaticPrice
+    price: 6500
+    vendPrice: 12000
+
+# A tile of the passage: two thin walls along its sides. It is worth nothing, leaves nothing and can't be taken apart.
+- type: entity
+  id: WGDockingTubeSection
+  name: umbilical passage
+  description: A thin folding wall with space on the other side. It would not take much to tear it.
+  categories: [ HideSpawnMenu ]
+  save: false
+  placement:
+    mode: SnapgridCenter
+  components:
+  - type: Transform
+    anchored: true
+  - type: Clickable
+  - type: InteractionOutline
+  - type: Sprite
+    sprite: Structures/Windows/directional.rsi
+    drawdepth: Mobs
+    layers:
+    - state: tinted_window
+      color: "#ffb066"
+      rotation: 90
+    - state: tinted_window
+      color: "#ffb066"
+      rotation: -90
+  - type: Physics
+    bodyType: Static
+  - type: Fixtures
+    fixtures:
+      left:
+        shape:
+          !type:PhysShapeAabb
+          bounds: "-0.5,-0.5,-0.4,0.5"
+        density: 15
+        mask:
+        - FullTileMask
+        layer:
+        - GlassLayer
+      right:
+        shape:
+          !type:PhysShapeAabb
+          bounds: "0.4,-0.5,0.5,0.5"
+        density: 15
+        mask:
+        - FullTileMask
+        layer:
+        - GlassLayer
+  - type: Airtight
+    fixVacuum: false
+    noAirWhenFullyAirBlocked: false
+    airBlockedDirection:
+    - East
+    - West
+  - type: Damageable
+    damageContainer: StructuralInorganic
+    damageModifierSet: Inflatable
+  - type: Destructible
+    thresholds:
+    - trigger:
+        !type:DamageTrigger
+        damage: 40
+      behaviors:
+      - !type:DoActsBehavior
+        acts: [ "Destruction" ]
+  - type: Tag
+    tags:
+    - ForceNoFixRotations
+  - type: WGDockingTubePart
+
+# The docking port at the passage's end. It opens only when docked: there is no handle, and nothing to pry.
+- type: entity
+  id: WGDockingTubePort
+  name: umbilical docking port
+  description: The docking port at the end of a docking umbilical.
+  categories: [ HideSpawnMenu ]
+  save: false
+  placement:
+    mode: SnapgridCenter
+  components:
+  - type: Transform
+    anchored: true
+  - type: Clickable
+  - type: InteractionOutline
+  - type: Sprite
+    sprite: Structures/Doors/Airlocks/Glass/shuttle-base.rsi
+    snapCardinals: false
+    layers:
+    - state: closed
+      map: [ "enum.DoorVisualLayers.Base" ]
+      color: "#ffc58a"
+  - type: AnimationPlayer
+  - type: Appearance
+  - type: Physics
+    bodyType: Static
+  - type: Fixtures
+    fixtures:
+      fix1:
+        shape:
+          !type:PhysShapeAabb
+          bounds: "-0.39,-0.49,0.39,0.49"
+        density: 15
+        mask:
+        - FullTileMask
+        layer:
+        - GlassAirlockLayer
+  - type: Door
+    bumpOpen: false
+    clickOpen: false
+    canPry: false
+    occludes: false
+    crushDamage:
+      types:
+        Blunt: 15
+    openSound:
+      path: /Audio/Effects/docking.ogg
+    closeSound:
+      path: /Audio/Effects/docking.ogg
+  - type: DoorBolt
+  - type: Docking
+    name: wg-docking-tube-port-label
+    radarColor: "#c06a1e"
+    highlightedRadarColor: "#ffb066"
+  - type: Airtight
+    fixVacuum: false
+    noAirWhenFullyAirBlocked: false
+    airBlockedDirection:
+    - South
+  - type: Damageable
+    damageContainer: StructuralInorganic
+    damageModifierSet: Inflatable
+  - type: Destructible
+    thresholds:
+    - trigger:
+        !type:DamageTrigger
+        damage: 60
+      behaviors:
+      - !type:DoActsBehavior
+        acts: [ "Destruction" ]
+  - type: Tag
+    tags:
+    - ForceNoFixRotations
+  - type: WGDockingTubePart

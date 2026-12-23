@@ -134,6 +134,7 @@
   - GyroscopeMachineCircuitboard
   - MiniGravityGeneratorCircuitboard
   - WGMobileDrydockCraneMachineCircuitboard # WOLFGATE(Drydock): extra cranes for ships sold with a mobile drydock
+  - WGDockingTubeMachineCircuitboard # WOLFGATE(DockingTube): the docking umbilical can be built by hand
 
 - type: latheRecipePack
   id: AiCoreBoard
