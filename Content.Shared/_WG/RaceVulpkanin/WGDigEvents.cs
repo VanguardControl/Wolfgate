@@ -25,3 +25,7 @@ public sealed partial class WGCacheCoverDoAfterEvent : SimpleDoAfterEvent;
 /// <summary>Raised on a buried cache when someone has dug it up.</summary>
 [Serializable, NetSerializable]
 public sealed partial class WGCacheOpenDoAfterEvent : SimpleDoAfterEvent;
+
+/// <summary>Raised on a truffle nose when it has dug up what it smelled.</summary>
+[Serializable, NetSerializable]
+public sealed partial class WGTruffleDigDoAfterEvent : SimpleDoAfterEvent;

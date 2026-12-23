@@ -18,6 +18,7 @@ public enum WGWispKind : byte
 {
     Trail,
     Cache,
+    Truffle,
 }
 
 /// <summary>One wisp of smell on the ground: where on its grid, and how strong from 0 to 1.</summary>

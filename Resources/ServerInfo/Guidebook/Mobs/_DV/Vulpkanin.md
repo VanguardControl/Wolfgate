@@ -41,3 +41,9 @@
   Stand on soft, natural ground on a planet and use **Dig**. After twelve seconds you have a hole that takes up to six small items. Use **Dig** beside it again to cover it, which takes six. Only loose soil shows. You can have one hole or cache at a time, never on a ship, a station or an expedition.
 
   Stand still within eight tiles and you smell your own cache. **Sniff the ground** finds anyone's within five, and so can any other Vulpkanin. Anyone who looks closely sees the loose soil and can open it with a shovel. What is in it ends up on the ground. Nothing buried is kept after the round.
+
+  ## Digging Up Truffles
+
+  On a planet, now and then something under the ground smells good. Stand still for a moment and pale wisps show which way it lies. Walk there, and use **Dig** when they are right by you. Five seconds later you have a truffle, a wild root, a worm or an old bone. There is one find every five minutes at most. To stop being told, right-click yourself and choose **Ignore smells underground**.
+
+  A truffle boiled in a pot with a wild root, sliced potato or sliced turnip makes [truffle stew](WGCooking).

@@ -69,6 +69,7 @@ public sealed class WGNoseWispOverlay : Overlay
         return kind switch
         {
             WGWispKind.Cache => Color.FromHex("#9FC4FF"),
+            WGWispKind.Truffle => Color.FromHex("#F4F0E4"),
             _ => Color.FromHex("#FFE27A"),
         };
     }

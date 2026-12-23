@@ -23,9 +23,9 @@ public sealed partial class WGGroundNoseSystem : EntitySystem
 
     private static readonly TimeSpan Interval = TimeSpan.FromSeconds(1);
 
-    /// <summary>How long a digger has to stand still before its nose finds anything by itself, and how often it does.</summary>
+    /// <summary>How long a digger has to stand still before its nose finds anything by itself, and how often it does if it stays.</summary>
     private static readonly TimeSpan StillFor = TimeSpan.FromSeconds(2);
-    private static readonly TimeSpan CueInterval = TimeSpan.FromSeconds(6);
+    private static readonly TimeSpan CueInterval = TimeSpan.FromSeconds(15);
 
     /// <summary>Seconds a cue stays on the screen.</summary>
     public const float CueSeconds = 5f;
@@ -60,6 +60,7 @@ public sealed partial class WGGroundNoseSystem : EntitySystem
             {
                 digger.LastPosition = xform.LocalPosition;
                 digger.StillSince = now;
+                digger.NextCue = now;
                 continue;
             }
 
