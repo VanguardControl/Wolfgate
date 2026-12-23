@@ -170,6 +170,9 @@
       - WolfmedServoKit
       - FitsInDispenser
       - Drink
+      # What is in these is nobody's business, and a refusal would give it away
+      - Storage
+      - SecretStash
       - NukeDisk
   - type: WGVigil
     range: 7

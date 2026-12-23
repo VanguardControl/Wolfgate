@@ -35,7 +35,7 @@
 
   When someone throws a small thing at you, use **Good Catch** in the half second before it reaches you and you snap it out of the air. You can also right-click a small thing and take it in your mouth. Use **Good Catch** again to drop it. Drop it beside whoever threw it within three minutes, and they see that you brought it back.
 
-  You mumble and can't eat with your mouth full, and anyone who looks at you sees what you carry. It falls out when you go down or are cuffed. You never bite down on anything sharp, lit or armed, on ammunition or on medicine. A tennis ball goes in your mouth the same way, and you can chew it.
+  You mumble and can't eat with your mouth full, and anyone who looks at you sees what you carry. It falls out when you go down or are cuffed. You never bite down on anything sharp, lit or armed, on ammunition, on medicine or on a bag or box. A tennis ball goes in your mouth the same way, and you can chew it.
 
   ## On Guard
 
