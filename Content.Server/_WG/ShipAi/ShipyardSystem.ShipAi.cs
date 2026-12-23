@@ -20,7 +20,6 @@ public sealed partial class ShipyardSystem
     /// <summary>The invisible stand-in that runs the sale at the station.</summary>
     private static readonly EntProtoId AiSaleHost = "WGShipAiSaleHost";
 
-    [Dependency] private SharedContainerSystem _wgAiContainers = default!;
     [Dependency] private WGAiSellUpSystem _wgAiSales = default!;
 
     /// <summary>The AI whose sale is running: shipyards serve it, and it doesn't count as someone aboard.</summary>
@@ -135,14 +134,14 @@ public sealed partial class ShipyardSystem
         paid = 0;
         refusal = null;
         if (_wgSellingAi != null || MetaData(console).EntityPrototype?.ID is not { } proto ||
-            !_wgAiContainers.TryGetContainingContainer(card, out var core))
+            !_wgShiftEndContainers.TryGetContainingContainer(card, out var core))
             return false;
 
         var host = SpawnAttachedTo(hostProto, Transform(console).Coordinates);
         var sold = false;
         try
         {
-            if (!TryHostConsole(host, proto, out var uiKey) || !_wgAiContainers.Remove(card, core, force: true) || !TryInsertHostedId(host, card))
+            if (!TryHostConsole(host, proto, out var uiKey) || !_wgShiftEndContainers.Remove(card, core, force: true) || !TryInsertHostedId(host, card))
                 return false;
 
             _wgSellingAi = ai;
@@ -158,7 +157,7 @@ public sealed partial class ShipyardSystem
             ClearHostedConsole(host);
             if (sold || !HasDeed(card))
                 Del(card);
-            else if (!core.Contains(card) && !_wgAiContainers.Insert(card, core, force: true))
+            else if (!core.Contains(card) && !_wgShiftEndContainers.Insert(card, core, force: true))
                 Log.Error($"{ToPrettyString(card)} didn't go back into {ToPrettyString(core.Owner)} after a refused sale.");
             QueueDel(host);
         }
