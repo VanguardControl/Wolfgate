@@ -30,6 +30,17 @@ or anyone who has a Synth organ sewn in gets none of it. The three parts show on
     isn't filled by hand, or the console would stay on after.
   - Above half full the body has `WGCoilHot`: a light and a hum on an attached entity, twice the shock damage, and a dump on an EMP or a
     pulled coil (4 seconds stunned, two limbs shorted).
+- **Converter** (`Workshop`, `workshop.yml`): the Synth's stomach. It keeps 70% of the steel, glass and plastic in what it is fed, up to
+  30 sheets, learns up to 12 patterns by holding a thing for 10 seconds, and prints them for the recipe's materials, twice the
+  recipe's time and 40 charge.
+  - What can be learned is `WGConverter.recipes`, an allow list of lathe recipes. `IsSimple` also refuses a listed recipe that takes
+    anything but the three materials. To add one, list it, and check that taking the result apart gives no more than it cost.
+  - Items with any other material in them are refused rather than ruined, and so are full containers, ID cards, PDAs, organs and
+    objectives.
+  - A printed item carries `WGSynthPrinted`: no price, no cargo sale, and no material, food or reagents to get back out of it.
+    Printed stacks never merge with others (`SharedStackSystem.WgKeptApart`), and what is split off one is marked too.
+  - The store tips out as sheets when the Synth is gibbed, when the converter is pulled, and on a torso hit with the bay open.
+    Patterns stay in the converter for the round and aren't saved.
 - `WGSynthReadySystem` holds what keeps a Synth from using any of this.
 
 **Adding a part**: give `WGSynthPanelState` a field in a partial file, fill it from `WGChassisPanelBuildEvent` on your own body
