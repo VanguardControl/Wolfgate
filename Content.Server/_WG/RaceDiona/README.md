@@ -56,6 +56,21 @@ at a time. The player goes along as a visitor (`MindSystem.Visit`), so their min
 - The organ in the body stands for the nymph that is out. If the body comes apart, `TakesPlaceOf` drops the organ's nymph and puts
   the one that is out among its siblings, so it can be gathered. A lost one leaves two.
 
+## The gestalt grows
+
+In bright light, neither hungry nor thirsty, a Diona buds an extra nymph every 25 minutes, or every 15 while rooted, up to three.
+The ones outside its body count as well. Each makes it 5% slower, 8% larger and half again as hungry.
+
+- `WGCrowdComponent.Extras` is the count in the body. An extra outside is a `WGSpareNymph`, and going in or out turns one into the
+  other. They belong to the mind, so a gathered Diona can take its old ones in.
+- Size is always worked out from `OwnHeight` and `OwnWidth`. A clone copies those, starts with no extras and goes back to them.
+- Posts are given from its own right-click menu, in five seconds. One branch is a third hand (`WGBranchHand`: one pair of cuffs binds
+  it with the rest). Bark takes 35 damage of blows, cuts and shots that someone deals, and drops off stunned.
+- A nurse is sent to someone who bleeds (`WGNurseNymphSystem`). It sits in a container on them, clamps every wound that bleeds for
+  ten minutes, puts back how each was dressed, walks home and climbs in. A nurse gives nothing to the dead.
+- Being on fire shakes every extra loose. One lying outside is taken back in by hand.
+- When the body comes apart its extras are siblings of the other three, so one can stand in for a lost one.
+
 ## Gather the nymphs
 
 A Diona whose body comes apart leaves three nymphs, and the player goes on as the head. After the ten minutes the head could

@@ -1,0 +1,521 @@
+using System.Linq;
+using System.Numerics;
+using Content.Server._WG.BodyRig;
+using Content.Server._WG.CharacterSize;
+using Content.Server.Body.Components;
+using Content.Server.NPC;
+using Content.Server.NPC.HTN;
+using Content.Server.NPC.Systems;
+using Content.Shared._WG.RaceDiona;
+using Content.Shared.Atmos;
+using Content.Shared.Atmos.Components;
+using Content.Shared.Damage;
+using Content.Shared.DoAfter;
+using Content.Shared.Examine;
+using Content.Shared.FixedPoint;
+using Content.Shared.Hands.Components;
+using Content.Shared.Hands.EntitySystems;
+using Content.Shared.Humanoid;
+using Content.Shared.IdentityManagement;
+using Content.Shared.Mind;
+using Content.Shared.Mind.Components;
+using Content.Shared.Mobs.Systems;
+using Content.Shared.Movement.Systems;
+using Content.Shared.Nutrition.Components;
+using Content.Shared.Nutrition.EntitySystems;
+using Content.Shared.Popups;
+using Content.Shared.Species.Components;
+using Content.Shared.Sprite;
+using Content.Shared.Stunnable;
+using Content.Shared.Verbs;
+using Robust.Shared.Containers;
+using Robust.Shared.Map;
+using Robust.Shared.Player;
+using Robust.Shared.Timing;
+
+namespace Content.Server._WG.RaceDiona;
+
+/// <summary>
+/// The gestalt grows: with light, food and water a Diona buds extra nymphs, stands larger, slower and hungrier for each, and
+/// gives them posts. A nymph is either counted in the body or an animal outside it, never both.
+/// </summary>
+public sealed partial class WGCrowdSystem : EntitySystem
+{
+    [Dependency] private BodyRigSystem _bodyRig = default!;
+    [Dependency] private CharacterSizeSystem _size = default!;
+    [Dependency] private HungerSystem _hunger = default!;
+    [Dependency] private IGameTiming _timing = default!;
+    [Dependency] private MobStateSystem _mobState = default!;
+    [Dependency] private MovementSpeedModifierSystem _speed = default!;
+    [Dependency] private NPCSystem _npc = default!;
+    [Dependency] private SharedAppearanceSystem _appearance = default!;
+    [Dependency] private SharedContainerSystem _containers = default!;
+    [Dependency] private SharedDoAfterSystem _doAfter = default!;
+    [Dependency] private SharedHandsSystem _hands = default!;
+    [Dependency] private SharedMindSystem _mind = default!;
+    [Dependency] private SharedPopupSystem _popup = default!;
+    [Dependency] private SharedStunSystem _stun = default!;
+    [Dependency] private SharedTransformSystem _transform = default!;
+    [Dependency] private WGDionaBodySystem _body = default!;
+
+    private const string BranchHand = "wg-branch-hand";
+
+    /// <summary>What bark stands in the way of: blows, cuts and shots.</summary>
+    private static readonly string[] Blows = ["Blunt", "Slash", "Piercing"];
+
+    private static readonly WGNymphPost[] Posts = [WGNymphPost.Branch, WGNymphPost.Bark, WGNymphPost.Nurse];
+
+    /// <summary>How near a nymph has to be to climb in, in tiles.</summary>
+    private const float ClimbRange = 1.6f;
+
+    private static readonly TimeSpan CheckEvery = TimeSpan.FromSeconds(1);
+    private TimeSpan _nextCheck;
+
+    /// <summary>Bodies whose bark broke, and how much of it. Bodies aren't resized in the middle of a hit.</summary>
+    private readonly Dictionary<EntityUid, int> _broken = new();
+
+    /// <inheritdoc/>
+    public override void Initialize()
+    {
+        base.Initialize();
+        SubscribeLocalEvent<WGCrowdComponent, ComponentStartup>(OnStartup);
+        SubscribeLocalEvent<WGCrowdComponent, GetVerbsEvent<Verb>>(OnGetVerbs);
+        SubscribeLocalEvent<WGCrowdComponent, WGPostNymphDoAfterEvent>(OnPosted);
+        SubscribeLocalEvent<WGCrowdComponent, DamageModifyEvent>(OnDamageModify);
+        SubscribeLocalEvent<WGCrowdComponent, ExtinguishedEvent>(OnExtinguished);
+        SubscribeLocalEvent<WGCrowdComponent, BeforeGibbedEvent>(OnBeforeGibbed);
+        SubscribeLocalEvent<WGCrowdComponent, ExaminedEvent>(OnExamined);
+        SubscribeLocalEvent<WGSpareNymphComponent, GetVerbsEvent<Verb>>(OnSpareVerbs);
+    }
+
+    /// <summary>A clone was given the size of a crowd that it isn't.</summary>
+    private void OnStartup(Entity<WGCrowdComponent> ent, ref ComponentStartup args)
+    {
+        if (ent.Comp.OwnHeight != null && ent.Comp.Extras.Count == 0)
+            Refresh(ent);
+    }
+
+    /// <inheritdoc/>
+    public override void Update(float frameTime)
+    {
+        base.Update(frameTime);
+        DropBark();
+        var now = _timing.CurTime;
+        if (now < _nextCheck)
+            return;
+
+        _nextCheck = now + CheckEvery;
+        var crowds = EntityQueryEnumerator<WGCrowdComponent>();
+        while (crowds.MoveNext(out var uid, out var crowd))
+        {
+            // Most ways of catching fire raise no event.
+            if (crowd.Extras.Count > 0 && TryComp<FlammableComponent>(uid, out var fire) && fire.OnFire)
+                ShakeLoose((uid, crowd));
+
+            if (now < crowd.NextLook)
+                continue;
+
+            crowd.NextLook = now + crowd.Interval;
+            Live((uid, crowd));
+        }
+
+        var spares = EntityQueryEnumerator<WGSpareNymphComponent>();
+        while (spares.MoveNext(out var uid, out var spare))
+        {
+            if (spare.GoingHome && HomeOf(spare) is { } home && CanTakeIn(home, uid))
+                TakeIn(home, uid);
+        }
+    }
+
+    #region Growing
+
+    /// <summary>An interval of a crowd's life: what the extra ones eat, and what the next one grows.</summary>
+    private void Live(Entity<WGCrowdComponent> ent)
+    {
+        if (!_mobState.IsAlive(ent))
+            return;
+
+        var seconds = (float) ent.Comp.Interval.TotalSeconds;
+        TryComp<HungerComponent>(ent, out var hunger);
+        if (hunger != null && ent.Comp.Extras.Count > 0)
+            _hunger.ModifyHunger(ent, -hunger.ActualDecayRate * seconds * ent.Comp.Appetite * ent.Comp.Extras.Count, hunger);
+
+        if (hunger != null && _hunger.GetHunger(hunger) < ent.Comp.HungerFloor
+            || TryComp<ThirstComponent>(ent, out var thirst) && thirst.CurrentThirst < ent.Comp.ThirstFloor
+            || !HasRoom(ent) || !_body.InBrightLight(ent))
+            return;
+
+        var time = HasComp<WGRootedComponent>(ent) ? ent.Comp.RootedBudTime : ent.Comp.BudTime;
+        ent.Comp.Bud += (float) (ent.Comp.Interval / time);
+        // A sum of many small steps may fall a hair short.
+        if (ent.Comp.Bud < 0.9999f)
+            return;
+
+        ent.Comp.Bud = 0f;
+        ent.Comp.Extras.Add(new WGCrowdNymph());
+        Refresh(ent);
+        _popup.PopupEntity(Loc.GetString("wg-diona-crowd-budded"), ent, ent, PopupType.Medium);
+    }
+
+    /// <summary>Whether another nymph may belong to it. The ones outside count as well, or it could bud without end.</summary>
+    private bool HasRoom(Entity<WGCrowdComponent> ent)
+    {
+        return ent.Comp.Extras.Count + SparesOf(ent).Count < ent.Comp.MaxExtras;
+    }
+
+    /// <summary>The mind a body's nymphs belong to, or the body itself while nobody is in it.</summary>
+    private EntityUid OwnerKey(EntityUid diona)
+    {
+        return _mind.TryGetMind(diona, out var mindId, out _) ? mindId : diona;
+    }
+
+    /// <summary>The living nymphs of a body that are outside it.</summary>
+    private List<EntityUid> SparesOf(EntityUid diona)
+    {
+        var key = OwnerKey(diona);
+        var spares = new List<EntityUid>();
+        var query = AllEntityQuery<WGSpareNymphComponent>();
+        while (query.MoveNext(out var uid, out var spare))
+        {
+            if (spare.Belongs == key && !TerminatingOrDeleted(uid) && !_mobState.IsDead(uid))
+                spares.Add(uid);
+        }
+
+        return spares;
+    }
+
+    /// <summary>The Diona a nymph can go back to now, if it lives.</summary>
+    private Entity<WGCrowdComponent>? HomeOf(WGSpareNymphComponent spare)
+    {
+        var body = CompOrNull<MindComponent>(spare.Belongs)?.OwnedEntity ?? spare.Belongs;
+        return TryComp<WGCrowdComponent>(body, out var crowd) ? (body, crowd) : null;
+    }
+
+    /// <summary>Sets the body's size, pace and hands to the nymphs that are in it.</summary>
+    private void Refresh(Entity<WGCrowdComponent> ent)
+    {
+        ent.Comp.Count = ent.Comp.Extras.Count;
+        Dirty(ent);
+        _speed.RefreshMovementSpeedModifiers(ent);
+        FitSize(ent);
+
+        var branch = ent.Comp.Extras.Any(extra => extra.Post == WGNymphPost.Branch);
+        if (branch == HasComp<WGBranchHandComponent>(ent))
+            return;
+
+        if (branch)
+        {
+            // First, so that cuffs already on bind the new hand too.
+            EnsureComp<WGBranchHandComponent>(ent);
+            _hands.AddHand(ent, BranchHand, HandLocation.Middle);
+        }
+        else
+        {
+            _hands.RemoveHand(ent, BranchHand);
+            RemComp<WGBranchHandComponent>(ent);
+        }
+    }
+
+    /// <summary>Always from the body's own size, so it comes back exactly.</summary>
+    private void FitSize(Entity<WGCrowdComponent> ent)
+    {
+        if (!TryComp<HumanoidAppearanceComponent>(ent, out var humanoid))
+            return;
+
+        if (ent.Comp.Extras.Count > 0)
+        {
+            ent.Comp.OwnHeight ??= humanoid.Height;
+            ent.Comp.OwnWidth ??= humanoid.Width;
+        }
+
+        if (ent.Comp.OwnHeight is not { } height || ent.Comp.OwnWidth is not { } width)
+            return;
+
+        var share = 1f + ent.Comp.Growth * ent.Comp.Extras.Count;
+        humanoid.Height = height * share;
+        humanoid.Width = width * share;
+        Dirty(ent, humanoid);
+        EnsureComp<ScaleVisualsComponent>(ent);
+        _appearance.SetData(ent, ScaleVisuals.Scale, new Vector2(humanoid.Width, humanoid.Height), EnsureComp<AppearanceComponent>(ent));
+        _size.Fit(ent, _bodyRig.BodyOf(ent));
+
+        if (ent.Comp.Extras.Count > 0)
+            return;
+
+        ent.Comp.OwnHeight = null;
+        ent.Comp.OwnWidth = null;
+    }
+
+    #endregion
+
+    #region Posts
+
+    private void OnGetVerbs(Entity<WGCrowdComponent> ent, ref GetVerbsEvent<Verb> args)
+    {
+        if (args.User != ent.Owner || !args.CanInteract || ent.Comp.Extras.Count == 0)
+            return;
+
+        var category = new VerbCategory("wg-diona-crowd-verbs", null);
+        for (var i = 0; i < ent.Comp.Extras.Count; i++)
+        {
+            var index = i;
+            var now = ent.Comp.Extras[i].Post;
+            foreach (var post in Posts)
+            {
+                if (post == now || post == WGNymphPost.Branch && HasComp<WGBranchHandComponent>(ent))
+                    continue;
+
+                args.Verbs.Add(new Verb
+                {
+                    Text = Loc.GetString("wg-diona-crowd-verb-post", ("number", i + 1), ("from", PostName(now)), ("to", PostName(post))),
+                    Message = Loc.GetString($"wg-diona-crowd-message-{post.ToString().ToLowerInvariant()}"),
+                    Category = category,
+                    Act = () => TryPost(ent, index, post),
+                });
+            }
+        }
+    }
+
+    private string PostName(WGNymphPost post)
+    {
+        return Loc.GetString($"wg-diona-crowd-post-{post.ToString().ToLowerInvariant()}");
+    }
+
+    /// <summary>Starts moving a nymph to another post.</summary>
+    public bool TryPost(Entity<WGCrowdComponent> ent, int index, WGNymphPost post)
+    {
+        return _body.CanAct(ent) && index >= 0 && index < ent.Comp.Extras.Count && _doAfter.TryStartDoAfter(
+            new DoAfterArgs(EntityManager, ent, ent.Comp.PostTime, new WGPostNymphDoAfterEvent(index, post), ent)
+            {
+                BreakOnMove = true,
+                BreakOnDamage = true,
+                MultiplyDelay = false,
+            });
+    }
+
+    private void OnPosted(Entity<WGCrowdComponent> ent, ref WGPostNymphDoAfterEvent args)
+    {
+        if (args.Handled || args.Cancelled)
+            return;
+
+        args.Handled = true;
+        SetPost(ent, args.Index, args.Post);
+    }
+
+    /// <summary>Gives a nymph a post at once. A body has one branch, and bark that has been hit stays as worn as it is.</summary>
+    public void SetPost(Entity<WGCrowdComponent> ent, int index, WGNymphPost post)
+    {
+        if (index < 0 || index >= ent.Comp.Extras.Count || post == WGNymphPost.Branch && HasComp<WGBranchHandComponent>(ent))
+            return;
+
+        ent.Comp.Extras[index].Post = post;
+        Refresh(ent);
+        _popup.PopupEntity(Loc.GetString("wg-diona-crowd-posted", ("number", index + 1), ("post", PostName(post))), ent, ent);
+    }
+
+    /// <summary>Bark takes the blows, cuts and shots someone deals, and drops off when it has had enough.</summary>
+    private void OnDamageModify(Entity<WGCrowdComponent> ent, ref DamageModifyEvent args)
+    {
+        if (args.Origin == null || ent.Comp.Count == 0 || ent.Comp.Extras.All(extra => extra.Post != WGNymphPost.Bark))
+            return;
+
+        // The event may hold the caller's own specifier.
+        var damage = new DamageSpecifier(args.Damage);
+        var fallen = 0;
+        foreach (var type in Blows)
+        {
+            if (!damage.DamageDict.TryGetValue(type, out var amount) || amount <= FixedPoint2.Zero)
+                continue;
+
+            foreach (var bark in ent.Comp.Extras)
+            {
+                if (bark.Post != WGNymphPost.Bark || bark.Soaked >= ent.Comp.BarkSoak)
+                    continue;
+
+                var taken = FixedPoint2.Min(amount, FixedPoint2.New(ent.Comp.BarkSoak - bark.Soaked));
+                amount -= taken;
+                bark.Soaked += taken.Float();
+                // A hundredth is as fine as damage gets.
+                if (bark.Soaked >= ent.Comp.BarkSoak - 0.01f)
+                {
+                    bark.Soaked = ent.Comp.BarkSoak;
+                    fallen++;
+                }
+
+                if (amount <= FixedPoint2.Zero)
+                    break;
+            }
+
+            damage.DamageDict[type] = amount;
+        }
+
+        args.Damage = damage;
+        if (fallen == 0)
+            return;
+
+        _broken[ent] = _broken.GetValueOrDefault(ent) + fallen;
+    }
+
+    /// <summary>Lets the bark that broke since the last tick drop off, stunned.</summary>
+    private void DropBark()
+    {
+        if (_broken.Count == 0)
+            return;
+
+        foreach (var (uid, broken) in _broken.ToArray())
+        {
+            // A body that came apart in the same hit has let everything go already.
+            if (TerminatingOrDeleted(uid) || !TryComp<WGCrowdComponent>(uid, out var crowd))
+                continue;
+
+            var fallen = Math.Min(broken, crowd.Extras.RemoveAll(extra => extra.Post == WGNymphPost.Bark && extra.Soaked >= crowd.BarkSoak));
+            if (fallen == 0)
+                continue;
+
+            Refresh((uid, crowd));
+            for (var i = 0; i < fallen; i++)
+            {
+                _stun.TryParalyze(LetGo(uid, false), crowd.BarkStun, true);
+            }
+
+            _popup.PopupEntity(Loc.GetString("wg-diona-crowd-bark-off", ("user", Identity.Entity(uid, EntityManager))), uid, PopupType.MediumCaution);
+        }
+
+        _broken.Clear();
+    }
+
+    /// <summary>Whether it has a nurse to send, and takes it out of the body if so.</summary>
+    public bool TryTakeNurse(Entity<WGCrowdComponent> ent, out EntityUid nymph)
+    {
+        nymph = default;
+        var index = ent.Comp.Extras.FindIndex(extra => extra.Post == WGNymphPost.Nurse);
+        if (index < 0)
+            return false;
+
+        ent.Comp.Extras.RemoveAt(index);
+        Refresh(ent);
+        nymph = LetGo(ent, false);
+        return true;
+    }
+
+    private void OnExamined(Entity<WGCrowdComponent> ent, ref ExaminedEvent args)
+    {
+        if (ent.Comp.Count == 0 && args.Examiner != ent.Owner || args.Examiner != ent.Owner && Identity.Name(ent, EntityManager) != Name(ent))
+            return;
+
+        if (ent.Comp.Count > 0)
+            args.PushMarkup(Loc.GetString("wg-diona-crowd-examine", ("count", ent.Comp.Count)));
+        if (args.Examiner == ent.Owner && ent.Comp.Bud > 0f)
+            args.PushMarkup(Loc.GetString("wg-diona-crowd-examine-bud", ("percent", (int) (ent.Comp.Bud * 100f))));
+    }
+
+    #endregion
+
+    #region Out and in
+
+    /// <summary>Makes the animal a nymph is outside the body. The caller has taken it out of the count.</summary>
+    private EntityUid LetGo(EntityUid diona, bool home)
+    {
+        var nymph = SpawnAtPosition(Comp<WGCrowdComponent>(diona).Nymph, Transform(diona).Coordinates);
+        Comp<WGSpareNymphComponent>(nymph).Belongs = OwnerKey(diona);
+        // Part of someone: it can't grow a body for itself, and it goes nowhere it isn't sent.
+        RemComp<ReformComponent>(nymph);
+        if (home)
+            SendHome(nymph);
+        else
+            RemComp<HTNComponent>(nymph);
+
+        return nymph;
+    }
+
+    /// <summary>Has a nymph walk back to its Diona, and climb in when it gets there.</summary>
+    public void SendHome(EntityUid nymph)
+    {
+        if (!TryComp<WGSpareNymphComponent>(nymph, out var spare) || HomeOf(spare) is not { } home)
+            return;
+
+        spare.GoingHome = true;
+        var htn = EnsureComp<HTNComponent>(nymph);
+        htn.RootTask = new HTNCompoundTask { Task = "FollowCompound" };
+        _npc.SetBlackboard(nymph, NPCBlackboard.FollowTarget, new EntityCoordinates(home, Vector2.Zero), htn);
+        _npc.WakeNPC(nymph, htn);
+    }
+
+    private void ShakeLoose(Entity<WGCrowdComponent> ent)
+    {
+        var count = ent.Comp.Extras.Count;
+        ent.Comp.Extras.Clear();
+        Refresh(ent);
+        for (var i = 0; i < count; i++)
+        {
+            LetGo(ent, false);
+        }
+
+        _popup.PopupEntity(Loc.GetString("wg-diona-crowd-shaken"), ent, ent, PopupType.LargeCaution);
+    }
+
+    /// <summary>A fire that went out again before the next look at it.</summary>
+    private void OnExtinguished(Entity<WGCrowdComponent> ent, ref ExtinguishedEvent args)
+    {
+        if (ent.Comp.Extras.Count > 0)
+            ShakeLoose(ent);
+    }
+
+    /// <summary>When the body comes apart its extra nymphs are siblings of the other three, wherever they are.</summary>
+    private void OnBeforeGibbed(Entity<WGCrowdComponent> ent, ref BeforeGibbedEvent args)
+    {
+        var count = ent.Comp.Extras.Count;
+        ent.Comp.Extras.Clear();
+        for (var i = 0; i < count; i++)
+        {
+            LetGo(ent, false);
+        }
+
+        foreach (var spare in SparesOf(ent))
+        {
+            if (TryComp<WGGestaltNymphComponent>(spare, out var gestalt))
+                gestalt.Body = ent;
+        }
+    }
+
+    private void OnSpareVerbs(Entity<WGSpareNymphComponent> ent, ref GetVerbsEvent<Verb> args)
+    {
+        if (!args.CanInteract || !args.CanAccess || !TryComp<WGCrowdComponent>(args.User, out var crowd) || ent.Comp.Belongs != OwnerKey(args.User))
+            return;
+
+        var user = args.User;
+        args.Verbs.Add(new Verb
+        {
+            Text = Loc.GetString("wg-diona-crowd-verb-take"),
+            Disabled = !CanTakeIn((user, crowd), ent),
+            Act = () => TakeIn((user, crowd), ent),
+        });
+    }
+
+    private bool CanTakeIn(Entity<WGCrowdComponent> ent, EntityUid nymph)
+    {
+        return _mobState.IsAlive(ent) && _mobState.IsAlive(nymph) && ent.Comp.Extras.Count < ent.Comp.MaxExtras
+               && !_containers.IsEntityInContainer(nymph) && !_containers.IsEntityInContainer(ent)
+               && !(TryComp<FlammableComponent>(ent, out var fire) && fire.OnFire)
+               && !HasComp<ActorComponent>(nymph) && !HasComp<VisitingMindComponent>(nymph)
+               && !(TryComp<MindContainerComponent>(nymph, out var mind) && mind.HasMind)
+               && _transform.InRange(Transform(ent).Coordinates, Transform(nymph).Coordinates, ClimbRange);
+    }
+
+    /// <summary>Takes a nymph back into the body, without a post, and as worn as it is hurt.</summary>
+    public bool TakeIn(Entity<WGCrowdComponent> ent, EntityUid nymph)
+    {
+        if (!TryComp<WGSpareNymphComponent>(nymph, out var spare) || spare.Belongs != OwnerKey(ent) || !CanTakeIn(ent, nymph))
+            return false;
+
+        // It has 30 health of its own: one near death makes poor bark.
+        var hurt = CompOrNull<DamageableComponent>(nymph)?.TotalDamage.Float() ?? 0f;
+        ent.Comp.Extras.Add(new WGCrowdNymph { Soaked = Math.Min(hurt, ent.Comp.BarkSoak - 1f) });
+        Del(nymph);
+        Refresh(ent);
+        _popup.PopupEntity(Loc.GetString("wg-diona-crowd-taken", ("user", Identity.Entity(ent, EntityManager))), ent);
+        return true;
+    }
+
+    #endregion
+}
