@@ -97,3 +97,11 @@
   Use **The Still Point** to sit down and hold more of it off. Everyone within 8 tiles, you included, feels half the Drift, and the false voices and shapes come less often. It costs [color=#ffa500]20 water a minute[/color]. You can't fight or use tools meanwhile, and it ends when you move.
 
   What you keep off others gathers in your own head, [color=#ffa500]3 Drift a minute[/color]. Past 50 you can't hold it until your head has cleared, and sleep clears it faster. It does nothing for the ship's own Drift, the rot in its hull, what hunts out there or the Choir's offer.
+
+  ## Hear the Relic
+
+  Right-click an alien artifact you can touch. Under **Listen to a sealed part** you choose one of the parts that could open next. After 20 seconds you feel its nature: kind, cruel, burning, generous, restless or strange. You never learn what exactly it does. It costs [color=#ffa500]40 water[/color].
+
+  Under **Answer a lock** you choose a part and give its lock what it waits for with your mind alone. It takes 5 seconds and [color=#ffa500]150 water[/color], and you have to wait 10 minutes before the next. It counts for that one lock. If a deep part needs others as well, someone still has to do them by hand in time.
+
+  A part opened this way gives [color=#ffa500]25% less research[/color]. You are the one standing next to it, so listen first. An artifact that can't be opened where it stands stays shut for you too.

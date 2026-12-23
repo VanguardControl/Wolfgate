@@ -59,11 +59,18 @@
         action: WGActionStillPoint
         waterPerMinute: 20
         reach: 8
+      # Both of these are in the right-click menu of an artifact.
+      HearRelic:
+        water: 40
+      AnswerRelic:
+        water: 150
+        wait: 600
   - type: WGSkrellCircle
   - type: WGSkrellMucus
   - type: WGSkrellHoldMind
   - type: WGSkrellThoughtReader
   - type: WGSkrellStillPoint
+  - type: WGSkrellRelicEar
   # Being near one is worth three calm crewmates against Drift, with nothing to hold or pay.
   - type: WGDriftSteadier
     worth: 3

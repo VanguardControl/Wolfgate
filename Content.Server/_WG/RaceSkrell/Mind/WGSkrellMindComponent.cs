@@ -10,6 +10,8 @@ public enum WGSkrellPower : byte
     HoldTheMind,
     LastThoughts,
     StillPoint,
+    HearRelic,
+    AnswerRelic,
 }
 
 /// <summary>
