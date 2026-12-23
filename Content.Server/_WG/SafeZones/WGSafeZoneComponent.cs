@@ -2,7 +2,7 @@ namespace Content.Server._WG.SafeZones;
 
 /// <summary>
 /// On a station's grid: ships that fire inside its safe zone, or hit it or a ship in the zone from outside, are warned
-/// and then carried out by its beam. Give it to a station through its game map's <c>gridComponents</c> or its point of
+/// and then carried out by its beam, or have their guns locked if they can't be moved. Give it to a station through its game map's <c>gridComponents</c> or its point of
 /// interest's <c>addComponents</c>.
 /// </summary>
 [RegisterComponent]
@@ -12,7 +12,7 @@ public sealed partial class WGSafeZoneComponent : Component
     [DataField]
     public float Radius = 256f;
 
-    /// <summary>How far from the middle of the station the beam can take a ship, in metres. Further out it is only warned.</summary>
+    /// <summary>How far from the middle of the station the beam can take a ship, in metres. Further out it only has its guns locked.</summary>
     [DataField]
     public float Reach = 1000f;
 
@@ -24,13 +24,17 @@ public sealed partial class WGSafeZoneComponent : Component
     [DataField]
     public TimeSpan Memory = TimeSpan.FromSeconds(120);
 
-    /// <summary>How long a ship that was let go is safe from being taken again.</summary>
+    /// <summary>How long a ship that was carried out is safe from being taken again. One let go sooner only gets the grace.</summary>
     [DataField]
     public TimeSpan Rest = TimeSpan.FromSeconds(60);
 
-    /// <summary>The least time between two hails to a ship that keeps firing and can't be taken.</summary>
+    /// <summary>How long the guns of a ship the beam can't take are locked: one docked, anchored or too far off.</summary>
     [DataField]
-    public TimeSpan HailInterval = TimeSpan.FromSeconds(30);
+    public TimeSpan GunLock = TimeSpan.FromSeconds(60);
+
+    /// <summary>How long after a hit from a ship that offended first a ship may shoot back.</summary>
+    [DataField]
+    public TimeSpan Defence = TimeSpan.FromSeconds(10);
 
     /// <summary>The longest the beam holds a ship, out of the zone or not.</summary>
     [DataField]

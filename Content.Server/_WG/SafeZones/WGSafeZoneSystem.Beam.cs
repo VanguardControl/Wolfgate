@@ -6,7 +6,6 @@ using Content.Server._WG.Planets.Hop;
 using Content.Server._WG.ShipModules;
 using Content.Server.Shuttles.Components;
 using Content.Server.Shuttles.Systems;
-using Content.Shared._WG.ShipModules;
 using Content.Shared._WG.TractorBeam;
 using Content.Shared.Database;
 using Content.Shared.Shuttles.Components;
@@ -52,8 +51,12 @@ public sealed partial class WGSafeZoneSystem
     private static readonly SoundSpecifier EngageSound = new SoundPathSpecifier("/Audio/_WG/TractorBeam/tractorbeam_engage.ogg");
     private static readonly SoundSpecifier LetGoSound = new SoundPathSpecifier("/Audio/_WG/TractorBeam/tractorbeam_disengage.ogg");
 
-    /// <summary>Every ship a beam has, for the physics step.</summary>
+    /// <summary>Every ship a beam was put on, for the physics step.</summary>
     private readonly Dictionary<EntityUid, Hold> _held = new();
+
+    /// <summary>Every grid in a beam, with the ship it was put on: that ship itself, or the one the grid is docked to.</summary>
+    private readonly Dictionary<EntityUid, EntityUid> _holders = new();
+    private readonly List<EntityUid> _left = new();
 
     private readonly HashSet<EntityUid> _group = new();
     private readonly List<Vector2> _outline = new();
@@ -84,17 +87,59 @@ public sealed partial class WGSafeZoneSystem
         public EntityUid? Visual;
     }
 
-    /// <summary>Adds every held ship and the station that has it, for the capture warning at the helms.</summary>
+    /// <summary>Adds every ship in a beam and the station that has it, for the capture warning at the helms.</summary>
     public void CollectHeld(Dictionary<EntityUid, HashSet<EntityUid>> into)
     {
-        foreach (var ship in _held.Keys)
+        foreach (var ship in _holders.Keys)
         {
-            if (TerminatingOrDeleted(ship) || !_offenders.TryGetValue(ship, out var offender) || TerminatingOrDeleted(offender.Zone))
+            if (TerminatingOrDeleted(ship) || HolderOf(ship) is not { } station || TerminatingOrDeleted(station.Owner))
                 continue;
 
-            if (!into.TryGetValue(ship, out var holders))
-                into[ship] = holders = new HashSet<EntityUid>();
-            holders.Add(offender.Zone);
+            if (!into.TryGetValue(ship, out var stations))
+                into[ship] = stations = new HashSet<EntityUid>();
+            stations.Add(station.Owner);
+        }
+    }
+
+    /// <summary>Whether any grid of a docked group is in the beam put on another ship.</summary>
+    private bool TakenByAnother(EntityUid ship, HashSet<EntityUid> group)
+    {
+        foreach (var grid in group)
+        {
+            if (_holders.TryGetValue(grid, out var taken) && taken != ship)
+                return true;
+        }
+
+        return false;
+    }
+
+    /// <summary>
+    /// Sets what a hold carries. A grid that joins loses its guns and stays awake; one that left, or all of them for null,
+    /// gets its guns back.
+    /// </summary>
+    private void SetGroup(EntityUid ship, Hold hold, HashSet<EntityUid>? group)
+    {
+        _left.Clear();
+        _left.AddRange(hold.Group);
+        hold.Group.Clear();
+        if (group != null)
+            hold.Group.AddRange(group);
+
+        foreach (var grid in hold.Group)
+        {
+            if (_left.Remove(grid))
+                continue;
+
+            _holders[grid] = ship;
+            _stasis.Pin(grid, StasisPin);
+            RefreshGuns(grid);
+        }
+
+        foreach (var grid in _left)
+        {
+            _holders.Remove(grid);
+            _stasis.Unpin(grid, StasisPin);
+            RefreshGuns(grid);
         }
     }
 
@@ -127,7 +172,10 @@ public sealed partial class WGSafeZoneSystem
                && TryComp<PhysicsComponent>(grid, out var body) && body.BodyType == BodyType.Dynamic;
     }
 
-    /// <summary>The beam takes a ship: its guns fall silent, its free ports lock and its helm is told who has it.</summary>
+    /// <summary>
+    /// The beam takes a ship and all that is docked to it: their guns fall silent, the ship's free ports lock and they are
+    /// told who has them.
+    /// </summary>
     private void Take(Entity<WGSafeZoneComponent> zone, EntityUid ship, Offender offender, TimeSpan now)
     {
         var body = Comp<PhysicsComponent>(ship);
@@ -141,7 +189,11 @@ public sealed partial class WGSafeZoneSystem
             Spin = body.AngularVelocity,
             Speed = zone.Comp.CarrySpeed,
         };
-        hold.Group.AddRange(_group);
+        offender.LockedUntil = null;
+        offender.Hold = hold;
+        _held[ship] = hold;
+        SetGroup(ship, hold, _group);
+        SetLabel(ship, true);
         hold.Course = FindCourse(zone, ship, hold);
         hold.Visual = ShowBeam(zone, ship, body);
         foreach (var dock in _docking.GetDocks(ship))
@@ -150,17 +202,18 @@ public sealed partial class WGSafeZoneSystem
                 hold.Ports.Add(dock);
         }
 
-        offender.Hold = hold;
-        _held[ship] = hold;
-        _tuning.SetExtra(ship, TuningKey, new WGShipTuning { GunsSilent = true });
-        _stasis.Pin(ship, StasisPin);
-        SetLabel(ship, true);
+        var popup = Loc.GetString("wg-safe-zone-taken-popup", ("station", Name(zone)));
+        foreach (var grid in hold.Group)
+        {
+            _audio.PlayGlobal(EngageSound, Filter.Empty().AddInGrid(grid), true);
+            var name = ("ship", (object) _pa.GetShipName(grid));
+            Hail(zone, grid, grid == ship
+                ? Loc.GetString("wg-safe-zone-taken", name, ("deed", Deed(zone, offender.Offence)))
+                : Loc.GetString("wg-safe-zone-taken-docked", name, ("other", _pa.GetShipName(ship))), popup);
+        }
 
-        _audio.PlayGlobal(EngageSound, Filter.Empty().AddInGrid(ship), true);
-        Hail(zone, ship, Loc.GetString("wg-safe-zone-taken", ("ship", _pa.GetShipName(ship))),
-            Loc.GetString("wg-safe-zone-taken-popup", ("station", Name(zone))));
         _adminLog.Add(LogType.Action, LogImpact.High,
-            $"{ToPrettyString(zone):station} took {ToPrettyString(ship):ship} in its beam for firing on in its safe zone, with {hold.Group.Count - 1} grids docked to it. At its guns: {Gunners(ship)}");
+            $"{ToPrettyString(zone):station} took {ToPrettyString(ship):ship} in its beam ({offender.Offence}), with {hold.Group.Count - 1} grids docked to it. At its guns: {Gunners(ship)}");
     }
 
     /// <summary>Checks on a held ship once a second: lets go of one that is out, and finds the others' way.</summary>
@@ -170,15 +223,14 @@ public sealed partial class WGSafeZoneSystem
             return;
 
         hold.NextSteer = now + SteerInterval;
-        // A jump, a dock with something fixed or a raid ends it where it is.
-        if (StandsAside(zone) || !CanCarry(zone, ship, _group))
+        // A jump, a raid, or docking with something fixed or in another beam ends it where it is.
+        if (StandsAside(zone) || !CanCarry(zone, ship, _group) || TakenByAnother(ship, _group))
         {
             LetGo(zone, ship, offender, now, false);
             return;
         }
 
-        hold.Group.Clear();
-        hold.Group.AddRange(_group);
+        SetGroup(ship, hold, _group);
         var outside = Vector2.Distance(Centre(zone), Centre(ship)) >= hold.Release;
         if (outside || now >= hold.Until)
         {
@@ -195,13 +247,15 @@ public sealed partial class WGSafeZoneSystem
         hold.Course = FindCourse(zone, ship, hold);
     }
 
-    /// <summary>The beam lets go of a ship and leaves it alone for a while.</summary>
+    /// <summary>
+    /// The beam lets go of a ship. One it carried all the way out is left alone for a while; one that got loose sooner has
+    /// no more than the grace.
+    /// </summary>
     private void LetGo(Entity<WGSafeZoneComponent> zone, EntityUid ship, Offender offender, TimeSpan now, bool outside)
     {
         Drop(ship, offender);
         offender.Last = now;
-        offender.TakeFrom = now + zone.Comp.Rest;
-        offender.NextHail = now + zone.Comp.HailInterval;
+        offender.TakeFrom = now + (outside ? zone.Comp.Rest : zone.Comp.Grace);
         SetLabel(ship, false);
         _audio.PlayGlobal(LetGoSound, Filter.Empty().AddInGrid(ship), true);
         Hail(zone, ship, Loc.GetString(outside ? "wg-safe-zone-released" : "wg-safe-zone-released-early", ("ship", _pa.GetShipName(ship))),
@@ -218,7 +272,7 @@ public sealed partial class WGSafeZoneSystem
 
         offender.Hold = null;
         _held.Remove(ship);
-        _stasis.Unpin(ship, StasisPin);
+        SetGroup(ship, hold, null);
         if (hold.Visual is { } visual)
         {
             _pvs.RemoveGlobalOverride(visual);
@@ -231,8 +285,6 @@ public sealed partial class WGSafeZoneSystem
             if (!TerminatingOrDeleted(port))
                 _dockLocks.SetLocked(port, false);
         }
-
-        _tuning.SetExtra(ship, TuningKey, null);
     }
 
     public override void UpdateBeforeSolve(bool prediction, float frameTime)

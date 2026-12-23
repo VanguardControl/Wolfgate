@@ -3,13 +3,17 @@ using System;
 using System.Collections.Generic;
 using System.Numerics;
 using Content.IntegrationTests.Pair;
+using Content.IntegrationTests.Tests._WG.CargoLoad;
 using Content.IntegrationTests.Tests._WG.Drydock;
 using Content.Server._Mono.Drone.Components;
 using Content.Server._NF.Shuttles.Components;
 using Content.Server._WG.NpcCrew;
 using Content.Server._WG.SafeZones;
+using Content.Server.Shuttles.Components;
+using Content.Server.Shuttles.Systems;
 using Content.Shared.Maps;
 using Content.Shared._Mono;
+using Content.Shared._NF.Shipyard.Components;
 using Content.Shared._WG.SafeZones;
 using Content.Shared.Weapons.Ranged;
 using Content.Shared.Weapons.Ranged.Systems;
@@ -65,6 +69,8 @@ public sealed class WGSafeZoneTest
                 Reach = 200f,
                 Grace = TimeSpan.FromSeconds(2),
                 Rest = TimeSpan.FromSeconds(20),
+                GunLock = TimeSpan.FromSeconds(2.5),
+                Defence = TimeSpan.FromSeconds(4),
             });
             ship = DrydockTest.CreateShip(pair, map.MapId, new Vector2(distance, -2.5f));
             DrydockTest.SetFloor(pair, ship, 5);
@@ -218,6 +224,155 @@ public sealed class WGSafeZoneTest
         await pair.CleanReturnAsync();
     }
 
+    /// <summary>Another armed ship, whose hits count as a player ship's.</summary>
+    private static (EntityUid Ship, EntityUid Gun) AddShip(TestPair pair, MapId map, Vector2 at)
+    {
+        var ship = DrydockTest.CreateShip(pair, map, at);
+        DrydockTest.SetFloor(pair, ship, 5);
+        pair.Server.EntMan.AddComponent<ShipOwnershipComponent>(ship);
+        return (ship, DrydockTest.SpawnAnchored(pair, ship, "WGTestSafeZoneGun", new Vector2i(2, 2)));
+    }
+
+    private static async Task Hit(TestPair pair, EntityUid struck, EntityUid attacker)
+    {
+        await pair.Server.WaitPost(() =>
+        {
+            var hit = new WGCrewHullHitEvent(struck, attacker, 40f);
+            pair.Server.EntMan.EventBus.RaiseLocalEvent(struck, ref hit, true);
+        });
+    }
+
+    [Test]
+    public async Task AShipThatOnlyShootsBackIsNotTowed()
+    {
+        await using var pair = await PoolManager.GetServerClient();
+        var server = pair.Server;
+        var zones = server.System<WGSafeZoneSystem>();
+        var (_, aggressor, aggressorGun, map) = await Build(pair);
+        EntityUid victim = default, victimGun = default;
+        await server.WaitPost(() =>
+        {
+            server.EntMan.AddComponent<ShipOwnershipComponent>(aggressor);
+            (victim, victimGun) = AddShip(pair, map, new Vector2(-30f, -2.5f));
+        });
+
+        await Fire(pair, aggressorGun);
+        await Hit(pair, victim, aggressor);
+        await Fire(pair, victimGun);
+        await Hit(pair, aggressor, victim);
+        await pair.RunSeconds(2.5f);
+        await Hit(pair, victim, aggressor);
+        await Fire(pair, victimGun);
+        await Hit(pair, aggressor, victim);
+        await pair.RunSeconds(0.2f);
+        await server.WaitAssertion(() =>
+        {
+            Assert.That(zones.IsHeld(aggressor), "Being shot back at is no excuse for the one who started it.");
+            Assert.That(zones.IsWarned(victim), "The other is warned.");
+            Assert.That(zones.IsHeld(victim), Is.False, "And no more than that.");
+        });
+
+        // Nothing has hit it for longer than its defence lasts.
+        await pair.RunSeconds(4.5f);
+        await Fire(pair, victimGun);
+        await pair.RunSeconds(0.2f);
+        await server.WaitAssertion(() => Assert.That(zones.IsHeld(victim), "Going on after its attacker stopped is an offence."));
+        await pair.CleanReturnAsync();
+    }
+
+    [Test]
+    public async Task AHitOnATowedShipGetsNoGrace()
+    {
+        await using var pair = await PoolManager.GetServerClient();
+        var server = pair.Server;
+        var zones = server.System<WGSafeZoneSystem>();
+        var (_, ship, gun, map) = await Build(pair);
+        EntityUid hunter = default;
+        await server.WaitPost(() => (hunter, _) = AddShip(pair, map, new Vector2(120f, -2.5f)));
+
+        await FireTwice(pair, gun);
+        await Hit(pair, ship, hunter);
+        await pair.RunSeconds(0.2f);
+        await server.WaitAssertion(() =>
+        {
+            Assert.That(zones.IsHeld(ship));
+            Assert.That(zones.IsHeld(hunter), "The first hit on a towed ship has the shooter taken.");
+        });
+        await pair.CleanReturnAsync();
+    }
+
+    [Test]
+    public async Task DockedCraftLoseTheirGunsUntilTheyLeave()
+    {
+        await using var pair = await PoolManager.GetServerClient();
+        var server = pair.Server;
+        var em = server.EntMan;
+        var zones = server.System<WGSafeZoneSystem>();
+        var (_, ship, gun, map) = await Build(pair);
+        EntityUid craft = default, craftGun = default, port = default;
+        await server.WaitPost(() =>
+        {
+            // Side by side, a port in each facing the other.
+            (craft, craftGun) = AddShip(pair, map, new Vector2(25f, 2.6f));
+            port = CargoDeck.AddPort(em, craft, new Vector2(2.5f, 0.5f), 0f);
+            CargoDeck.Dock(em, CargoDeck.AddPort(em, ship, new Vector2(2.5f, 4.5f), 180f), port);
+        });
+
+        await FireTwice(pair, gun);
+        await server.WaitAssertion(() =>
+        {
+            Assert.That(zones.IsHeld(ship));
+            Assert.That(zones.IsHeld(craft), "What is docked to it goes along.");
+            Assert.That(zones.GunsLocked(craft));
+        });
+
+        await Fire(pair, craftGun);
+        await pair.RunSeconds(0.2f);
+        await server.WaitAssertion(() =>
+        {
+            Assert.That(zones.IsWarned(craft), Is.False, "A craft that is held already isn't judged.");
+            server.System<DockingSystem>().Undock((port, em.GetComponent<DockingComponent>(port)));
+        });
+        await pair.RunSeconds(1.6f);
+        await server.WaitAssertion(() =>
+        {
+            Assert.That(zones.IsHeld(craft), Is.False, "It left the beam when it undocked.");
+            Assert.That(zones.GunsLocked(craft), Is.False);
+            Assert.That(zones.IsHeld(ship), "The other is still held.");
+        });
+        await pair.CleanReturnAsync();
+    }
+
+    [Test]
+    public async Task ATowCutShortGivesNoRest()
+    {
+        await using var pair = await PoolManager.GetServerClient();
+        var server = pair.Server;
+        var em = server.EntMan;
+        var zones = server.System<WGSafeZoneSystem>();
+        var (station, ship, gun, _) = await Build(pair);
+
+        await FireTwice(pair, gun);
+        await server.WaitAssertion(() =>
+        {
+            Assert.That(zones.IsHeld(ship));
+            em.GetComponent<WGSafeZoneComponent>(station).RaidUntil = TimeSpan.MaxValue;
+        });
+        await pair.RunSeconds(1.6f);
+        await server.WaitAssertion(() =>
+        {
+            Assert.That(zones.IsHeld(ship), Is.False, "A raid has the beam let go.");
+            Assert.That(zones.GunsLocked(ship), Is.False);
+            em.GetComponent<WGSafeZoneComponent>(station).RaidUntil = TimeSpan.Zero;
+        });
+
+        await pair.RunSeconds(2.5f);
+        await Fire(pair, gun);
+        await pair.RunSeconds(0.2f);
+        await server.WaitAssertion(() => Assert.That(zones.IsHeld(ship), "It has its grace and no more."));
+        await pair.CleanReturnAsync();
+    }
+
     [Test]
     public async Task ToolsAndProtectedShipsAreLeftAlone()
     {
@@ -249,7 +404,13 @@ public sealed class WGSafeZoneTest
             Assert.That(zones.IsWarned(staff), Is.False, "Staff protect this one.");
             Assert.That(zones.IsWarned(anchored), "One that can't be moved is warned.");
             Assert.That(zones.IsHeld(anchored), Is.False, "And left where it is.");
+            Assert.That(zones.GunsLocked(anchored), "With its guns locked.");
         });
+        await pair.RunSeconds(3f);
+        await server.WaitAssertion(() => Assert.That(zones.GunsLocked(anchored), Is.False, "Only for a while."));
+        await Fire(pair, anchoredGun);
+        await pair.RunSeconds(0.2f);
+        await server.WaitAssertion(() => Assert.That(zones.GunsLocked(anchored), "And again if it goes on."));
         await pair.CleanReturnAsync();
     }
 

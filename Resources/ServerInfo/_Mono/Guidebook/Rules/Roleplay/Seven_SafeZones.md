@@ -34,4 +34,4 @@
 
 - Entering a Safe Zone does not end ongoing fights or consequences, you **may continue fights** if it moves into a safezone, while attempting to **minimize** damage to the safezone.
 
-<!-- WOLFGATE(SafeZones): what the station does about gunfire -->**Caelestinus Central tows out ships that fire.** A ship that fires its guns within 256m of it, or hits the station or a ship in the zone from outside, is told over its speakers to stop. If it is still firing after ten seconds, whoever started the fight, the station locks its guns and tows it out of the zone.
+<!-- WOLFGATE(SafeZones): what the station does about gunfire -->**Caelestinus Central tows out ships that fire.** A ship that fires its guns within 256m of it, or hits the station or a ship in the zone from outside, is told over its speakers to stop. If it is still firing after ten seconds, the station locks its guns and tows it out of the zone. A ship that only shoots back at whoever is shooting it isn't towed.

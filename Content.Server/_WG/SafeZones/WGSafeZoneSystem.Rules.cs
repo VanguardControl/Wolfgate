@@ -40,10 +40,10 @@ public sealed partial class WGSafeZoneSystem
     /// <summary>How near an enemy missile has to be for a ship's fire to be taken for point defence, in metres.</summary>
     private const float MissileRange = 300f;
 
-    /// <summary>Mounts fired from the gunnery console that are no weapons: mining lasers and flares.</summary>
+    /// <summary>What fires like a ship gun and is no ship weapon: mining lasers, flares and traps.</summary>
     private bool IsTool(EntityUid gun)
     {
-        return HasComp<WGMiningBeamEmitterComponent>(gun) || HasComp<WGFlareLauncherComponent>(gun);
+        return HasComp<WGMiningBeamEmitterComponent>(gun) || HasComp<WGFlareLauncherComponent>(gun) || HasComp<WGSafeZoneToolComponent>(gun);
     }
 
     /// <summary>Whether a grid is a ship, rather than a rock, a wreck or a station.</summary>
@@ -86,12 +86,18 @@ public sealed partial class WGSafeZoneSystem
                || TryComp<ProtectedGridComponent>(ship, out var guarded) && guarded.PreventExplosions;
     }
 
-    /// <summary>Whether a ship is a judge's or the station command's: a hull sold only to them that still flies their flag.</summary>
+    /// <summary>
+    /// Whether a ship is a judge's or the station command's: a hull sold only to them that flies no other flag. One bought
+    /// on a card without a company, or spawned by staff, flies none at all.
+    /// </summary>
     private bool IsLawShip(EntityUid ship)
     {
-        return TryComp<CompanyComponent>(ship, out var company) && LawCompanies.Contains(company.CompanyName.Id)
-               && TryComp<VesselComponent>(ship, out var vessel) && _prototypes.TryIndex(vessel.VesselId, out var design)
-               && LawAccess.Contains(design.Access);
+        if (!TryComp<VesselComponent>(ship, out var vessel) || !_prototypes.TryIndex(vessel.VesselId, out var design)
+            || !LawAccess.Contains(design.Access))
+            return false;
+
+        var flag = CompOrNull<CompanyComponent>(ship)?.CompanyName.Id;
+        return string.IsNullOrEmpty(flag) || flag == "None" || LawCompanies.Contains(flag);
     }
 
     /// <summary>

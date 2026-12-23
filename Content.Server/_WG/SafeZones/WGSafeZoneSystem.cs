@@ -8,17 +8,20 @@ using Content.Server._WG.Tether;
 using Content.Server._WG.TractorBeam;
 using Content.Server.Administration.Logs;
 using Content.Server.Chat.Systems;
+using Content.Server.DeviceLinking.Components;
 using Content.Server.Physics.Controllers;
 using Content.Server.Power.EntitySystems;
 using Content.Server.Shuttles.Components;
 using Content.Shared._Mono.FireControl;
 using Content.Shared._WG.SafeZones;
+using Content.Shared._WG.ShipModules;
 using Content.Shared.Database;
 using Content.Shared.GameTicking;
 using Content.Shared.Popups;
 using Content.Shared.Weapons.Hitscan.Components;
 using Content.Shared.Weapons.Hitscan.Events;
 using Content.Shared.Weapons.Hitscan.Systems;
+using Content.Shared.Weapons.Ranged.Systems;
 using Robust.Server.GameObjects;
 using Robust.Shared.Audio;
 using Robust.Shared.Audio.Systems;
@@ -41,12 +44,16 @@ public enum WGSafeZoneOffence : byte
 
     /// <summary>Hit a ship inside the zone.</summary>
     HitShip,
+
+    /// <summary>Hit a ship a station has in its beam, wherever that is.</summary>
+    HitTowed,
 }
 
 /// <summary>
 /// A station's safe zone. A ship that fires in it is hailed and told to stop; if it fires again after the grace, the
-/// station's beam carries it out. Shots are counted from the ship guns' own shot and hit events, and nothing runs per
-/// tick while no ship is warned or held.
+/// station's beam carries it out, or its guns are locked if it can't be moved. A ship shooting back at one that offended
+/// first is only warned. Shots are counted from the ship guns' own shot and hit events, and nothing runs per tick while no
+/// ship is warned or held.
 /// </summary>
 public sealed partial class WGSafeZoneSystem : VirtualController
 {
@@ -63,9 +70,12 @@ public sealed partial class WGSafeZoneSystem : VirtualController
     /// <summary>The least damage of a hit that counts: a mining laser's pulse does less.</summary>
     private const float MinimumHit = 5f;
 
-    /// <summary>A ship is judged at most this often for firing, and as often for hitting something.</summary>
+    /// <summary>A ship is judged at most this often for firing, and as often for hitting any one grid.</summary>
     private static readonly TimeSpan JudgeInterval = TimeSpan.FromSeconds(1);
     private static readonly TimeSpan CheckInterval = TimeSpan.FromSeconds(0.5);
+
+    /// <summary>When a remembered attack is thrown away; a zone counts it for less than this.</summary>
+    private static readonly TimeSpan AttackMemory = TimeSpan.FromSeconds(60);
 
     private static readonly SoundSpecifier HailSound = new SoundPathSpecifier("/Audio/_WG/Hailing/hail_ring.ogg");
     private static readonly Color HailColor = Color.FromHex("#ffbf40");
@@ -73,7 +83,13 @@ public sealed partial class WGSafeZoneSystem : VirtualController
     private readonly List<Entity<WGSafeZoneComponent>> _zones = new();
     private readonly Dictionary<EntityUid, Offender> _offenders = new();
     private readonly Dictionary<EntityUid, TimeSpan> _judgedFire = new();
-    private readonly Dictionary<EntityUid, TimeSpan> _judgedHits = new();
+    private readonly Dictionary<(EntityUid Attacker, EntityUid Struck), TimeSpan> _judgedHits = new();
+
+    /// <summary>When a ship was last hit by one that offended first: what lets it shoot back at that ship.</summary>
+    private readonly Dictionary<(EntityUid Struck, EntityUid Attacker), TimeSpan> _attacks = new();
+
+    /// <summary>Every grid whose guns a station has locked.</summary>
+    private readonly HashSet<EntityUid> _silenced = new();
     private readonly List<EntityUid> _checking = new();
     private TimeSpan _nextCheck;
     private bool _enabled;
@@ -87,15 +103,20 @@ public sealed partial class WGSafeZoneSystem : VirtualController
         /// <summary>When it last fired or hit something it shouldn't have.</summary>
         public TimeSpan Last;
 
-        /// <summary>From when on its fire is answered with the beam: the end of its grace, or of its rest once let go.</summary>
+        /// <summary>From when on its fire is answered: the end of its grace, of its rest once carried out, or of its gun lock.</summary>
         public TimeSpan TakeFrom;
 
-        /// <summary>When it may next be hailed for firing on.</summary>
-        public TimeSpan NextHail;
+        /// <summary>When it first did anything but shoot back at an attacker. Null for a ship that only defends itself.</summary>
+        public TimeSpan? Blamed;
 
-        /// <summary>It fired past its grace; the beam takes it at the next check.</summary>
+        /// <summary>It fired past its grace; the station acts at the next check.</summary>
         public bool Due;
 
+        /// <summary>What it did last, for the hail when the station acts.</summary>
+        public WGSafeZoneOffence Offence;
+
+        /// <summary>When its guns unlock, if they were locked because the beam couldn't take it.</summary>
+        public TimeSpan? LockedUntil;
         public Hold? Hold;
     }
 
@@ -115,14 +136,24 @@ public sealed partial class WGSafeZoneSystem : VirtualController
         SubscribeLocalEvent<WGCrewHullHitEvent>(OnHullHit);
         SubscribeLocalEvent<WGShipShieldAttackedEvent>(OnShieldHit);
         SubscribeLocalEvent<HitscanAmmoComponent, HitscanRaycastFiredEvent>(OnBeamHit, after: [typeof(HitscanReflectSystem)]);
+        SubscribeLocalEvent<GunSignalControlComponent, GunShotEvent>(OnSignalGunShot);
         SubscribeLocalEvent<RoundRestartCleanupEvent>(OnRestart);
     }
 
     /// <summary>Whether a station has warned a ship and still remembers it.</summary>
     public bool IsWarned(EntityUid ship) => _offenders.ContainsKey(ship);
 
-    /// <summary>Whether a station's beam has a ship.</summary>
-    public bool IsHeld(EntityUid ship) => _offenders.TryGetValue(ship, out var offender) && offender.Hold != null;
+    /// <summary>Whether a station's beam has a ship, for its own fire or docked to one it took.</summary>
+    public bool IsHeld(EntityUid ship) => _holders.ContainsKey(ship);
+
+    /// <summary>Whether a station has locked a ship's guns.</summary>
+    public bool GunsLocked(EntityUid ship) => _silenced.Contains(ship);
+
+    /// <summary>Whether a signal-fired gun is on a ship whose guns are locked. A trap still works.</summary>
+    public bool SignalGunLocked(EntityUid gun)
+    {
+        return _silenced.Count > 0 && Transform(gun).GridUid is { } grid && _silenced.Contains(grid) && !HasComp<WGSafeZoneToolComponent>(gun);
+    }
 
     private void OnZoneStartup(Entity<WGSafeZoneComponent> zone, ref ComponentStartup args)
     {
@@ -138,6 +169,9 @@ public sealed partial class WGSafeZoneSystem : VirtualController
     {
         _offenders.Clear();
         _held.Clear();
+        _holders.Clear();
+        _silenced.Clear();
+        _attacks.Clear();
         _judgedFire.Clear();
         _judgedHits.Clear();
         _nextCheck = TimeSpan.Zero;
@@ -164,6 +198,23 @@ public sealed partial class WGSafeZoneSystem : VirtualController
         Judge(zone, grid, WGSafeZoneOffence.Fired);
     }
 
+    /// <summary>The old signal-fired ship guns have no fire control, so ship heat doesn't report their shots.</summary>
+    private void OnSignalGunShot(Entity<GunSignalControlComponent> gun, ref GunShotEvent args)
+    {
+        if (_zones.Count == 0 || HasComp<FireControllableComponent>(gun))
+            return;
+
+        var xform = Transform(gun);
+        if (xform.Anchored && xform.GridUid is { } grid)
+            GunFired(gun, grid);
+    }
+
+    /// <summary>Whether something is a ship's weapon.</summary>
+    private bool IsShipGun(EntityUid gun)
+    {
+        return (HasComp<FireControllableComponent>(gun) || HasComp<GunSignalControlComponent>(gun)) && !IsTool(gun);
+    }
+
     private void OnHullHit(ref WGCrewHullHitEvent args)
     {
         if (args.Damage >= MinimumHit)
@@ -172,7 +223,7 @@ public sealed partial class WGSafeZoneSystem : VirtualController
 
     private void OnShieldHit(ref WGShipShieldAttackedEvent args)
     {
-        if (_zones.Count > 0 && args.Damage >= MinimumHit && args.Weapon is { } weapon && HasComp<FireControllableComponent>(weapon))
+        if (_zones.Count > 0 && args.Damage >= MinimumHit && args.Weapon is { } weapon && IsShipGun(weapon))
             ShipHit(args.Grid, args.AttackerGrid);
     }
 
@@ -180,7 +231,7 @@ public sealed partial class WGSafeZoneSystem : VirtualController
     private void OnBeamHit(Entity<HitscanAmmoComponent> beam, ref HitscanRaycastFiredEvent args)
     {
         if (_zones.Count == 0 || args.Canceled || args.HitEntities is not { Count: > 0 } hits
-            || !HasComp<FireControllableComponent>(args.Gun) || IsTool(args.Gun) || Transform(args.Gun).GridUid is not { } attacker)
+            || !IsShipGun(args.Gun) || Transform(args.Gun).GridUid is not { } attacker)
             return;
 
         foreach (var hit in hits)
@@ -193,17 +244,31 @@ public sealed partial class WGSafeZoneSystem : VirtualController
         }
     }
 
-    /// <summary>A ship's weapon hit a grid. It counts if that is a station with a safe zone or a ship inside one.</summary>
+    /// <summary>
+    /// A ship's weapon hit a grid. It counts if that is a station with a safe zone, a ship inside one, or a ship a station
+    /// has in its beam. A ship hit by one that offended first remembers it, and may shoot back.
+    /// </summary>
     private void ShipHit(EntityUid struck, EntityUid attacker)
     {
-        if (_zones.Count == 0 || !_enabled || struck == attacker || _timing.CurTime < _judgedHits.GetValueOrDefault(attacker))
+        if (_zones.Count == 0 || !_enabled || struck == attacker)
+            return;
+
+        var now = _timing.CurTime;
+        var pair = (attacker, struck);
+        if (now < _judgedHits.GetValueOrDefault(pair))
             return;
 
         Entity<WGSafeZoneComponent> zone;
-        var offence = WGSafeZoneOffence.HitStation;
+        WGSafeZoneOffence offence;
         if (TryComp<WGSafeZoneComponent>(struck, out var station))
         {
             zone = (struck, station);
+            offence = WGSafeZoneOffence.HitStation;
+        }
+        else if (HolderOf(struck) is { } holder)
+        {
+            zone = holder;
+            offence = WGSafeZoneOffence.HitTowed;
         }
         else
         {
@@ -218,16 +283,54 @@ public sealed partial class WGSafeZoneSystem : VirtualController
         if (!HasComp<MapGridComponent>(attacker) || HasComp<WGSafeZoneComponent>(attacker))
             return;
 
-        Mark(_judgedHits, attacker, _timing.CurTime);
-        Judge(zone, attacker, offence);
+        Mark(_judgedHits, pair, now);
+        Judge(zone, attacker, offence, struck);
+        if (offence != WGSafeZoneOffence.HitStation && OffendedFirst(attacker, struck))
+            _attacks[(struck, attacker)] = now;
     }
 
-    private static void Mark(Dictionary<EntityUid, TimeSpan> judged, EntityUid ship, TimeSpan now)
+    /// <summary>The station whose beam has a ship, if any.</summary>
+    private Entity<WGSafeZoneComponent>? HolderOf(EntityUid ship)
+    {
+        return _holders.TryGetValue(ship, out var taken) && _offenders.TryGetValue(taken, out var offender)
+               && TryComp<WGSafeZoneComponent>(offender.Zone, out var zone)
+            ? new Entity<WGSafeZoneComponent>(offender.Zone, zone)
+            : null;
+    }
+
+    /// <summary>
+    /// Whether an attacker is to blame for something from before its victim is. A ship that has only shot back is to blame
+    /// for nothing, so being shot back at never gives an aggressor a defence.
+    /// </summary>
+    private bool OffendedFirst(EntityUid attacker, EntityUid victim)
+    {
+        return _offenders.GetValueOrDefault(attacker)?.Blamed is { } since
+               && (_offenders.GetValueOrDefault(victim)?.Blamed is not { } own || since < own);
+    }
+
+    /// <summary>
+    /// Whether an offence is a ship's defence against one that hit it within the last few seconds. What it hits has to be
+    /// that attacker, or the station behind it: a hit on any other ship is its own doing.
+    /// </summary>
+    private bool Defends(Entity<WGSafeZoneComponent> zone, EntityUid ship, WGSafeZoneOffence offence, EntityUid? struck)
+    {
+        var now = _timing.CurTime;
+        foreach (var ((victim, attacker), at) in _attacks)
+        {
+            if (victim == ship && now - at < zone.Comp.Defence
+                && (offence is WGSafeZoneOffence.Fired or WGSafeZoneOffence.HitStation || struck == attacker))
+                return true;
+        }
+
+        return false;
+    }
+
+    private static void Mark<T>(Dictionary<T, TimeSpan> judged, T key, TimeSpan now) where T : notnull
     {
         if (judged.Count > 128)
             judged.Clear();
 
-        judged[ship] = now + JudgeInterval;
+        judged[key] = now + JudgeInterval;
     }
 
     /// <summary>The safe zone a point lies in, if any.</summary>
@@ -250,11 +353,13 @@ public sealed partial class WGSafeZoneSystem : VirtualController
             : TransformSystem.GetWorldPosition(grid);
     }
 
-    /// <summary>Warns a ship for its first offence, and marks it for the beam if it goes on once its grace is over.</summary>
-    private void Judge(Entity<WGSafeZoneComponent> zone, EntityUid ship, WGSafeZoneOffence offence)
+    /// <summary>
+    /// Warns a ship for its first offence, and marks it for the station to act on if it goes on once its grace is over. A
+    /// hit on a towed ship gets no grace. A ship defending itself is warned and no more.
+    /// </summary>
+    private void Judge(Entity<WGSafeZoneComponent> zone, EntityUid ship, WGSafeZoneOffence offence, EntityUid? struck = null)
     {
-        var known = _offenders.GetValueOrDefault(ship);
-        if (known?.Hold != null)
+        if (_holders.ContainsKey(ship))
             return;
 
         var now = _timing.CurTime;
@@ -267,35 +372,30 @@ public sealed partial class WGSafeZoneSystem : VirtualController
         if (StandsAside(zone) || IsExempt(ship) || offence == WGSafeZoneOffence.Fired && UnderMissiles(ship))
             return;
 
-        if (known == null || known.Zone != zone.Owner)
+        var defends = Defends(zone, ship, offence, struck);
+        var towed = offence == WGSafeZoneOffence.HitTowed;
+        if (!_offenders.TryGetValue(ship, out var known))
         {
-            _offenders[ship] = new Offender
-            {
-                Zone = zone,
-                Last = now,
-                TakeFrom = now + zone.Comp.Grace,
-                NextHail = now + zone.Comp.HailInterval,
-            };
+            _offenders[ship] = known = new Offender { TakeFrom = now + zone.Comp.Grace };
             SetLabel(ship, false);
-            Warn(zone, ship, offence);
-            return;
+            if (defends || !towed)
+                Warn(zone, ship, offence, defends);
         }
 
+        known.Zone = zone;
         known.Last = now;
-        if (now < known.TakeFrom)
+        if (defends)
             return;
 
-        if (CanCarry(zone, ship, _group))
-        {
-            // Taken at the next check, not in the middle of a shot or a collision.
-            known.Due = true;
-            _nextCheck = TimeSpan.Zero;
-        }
-        else if (now >= known.NextHail)
-        {
-            known.NextHail = now + zone.Comp.HailInterval;
-            Warn(zone, ship, offence);
-        }
+        known.Blamed ??= now;
+        known.Offence = offence;
+        // Shots still in flight when its guns were locked are no reason to lock them again.
+        if (known.LockedUntil != null || now < known.TakeFrom && !towed)
+            return;
+
+        // Acted on at the next check, not in the middle of a shot or a collision.
+        known.Due = true;
+        _nextCheck = TimeSpan.Zero;
     }
 
     public override void Update(float frameTime)
@@ -313,9 +413,19 @@ public sealed partial class WGSafeZoneSystem : VirtualController
         {
             Check(ship, _offenders[ship], now);
         }
+
+        // An attacker is an offender, so with none left there is nobody to shoot back at.
+        if (_offenders.Count == 0)
+            _attacks.Clear();
+
+        foreach (var (attack, at) in _attacks)
+        {
+            if (now - at > AttackMemory)
+                _attacks.Remove(attack);
+        }
     }
 
-    /// <summary>Takes a ship that is due, steers one that is held and forgets one that has behaved for long enough.</summary>
+    /// <summary>Acts on a ship that is due, steers one that is held and forgets one that has behaved for long enough.</summary>
     private void Check(EntityUid ship, Offender offender, TimeSpan now)
     {
         if (TerminatingOrDeleted(ship) || TerminatingOrDeleted(offender.Zone) || !_enabled
@@ -327,27 +437,65 @@ public sealed partial class WGSafeZoneSystem : VirtualController
         }
 
         Entity<WGSafeZoneComponent> zone = (offender.Zone, comp);
-        if (offender.Hold != null)
+        if (offender.LockedUntil is { } until && (now >= until || StandsAside(zone)))
         {
-            Steer(zone, ship, offender, now);
+            offender.LockedUntil = null;
+            RefreshGuns(ship);
+            if (!GunsLocked(ship))
+                Flag(ship, Loc.GetString("wg-safe-zone-unlocked-popup"));
+        }
+
+        if (_holders.ContainsKey(ship))
+        {
+            // One docked to a ship that was taken goes with it, whatever it did itself.
+            offender.Due = false;
+            if (offender.Hold != null)
+                Steer(zone, ship, offender, now);
             return;
         }
 
         if (offender.Due)
         {
             offender.Due = false;
-            if (!StandsAside(zone) && CanCarry(zone, ship, _group))
+            if (StandsAside(zone))
+                return;
+
+            if (!CanCarry(zone, ship, _group))
+                LockGuns(zone, ship, offender, now);
+            else if (!TakenByAnother(ship, _group))
                 Take(zone, ship, offender, now);
             return;
         }
 
-        if (now >= offender.TakeFrom && now >= offender.Last + comp.Memory)
+        if (offender.LockedUntil == null && now >= offender.TakeFrom && now >= offender.Last + comp.Memory)
             Forget(ship);
+    }
+
+    /// <summary>Locks the guns of a ship the beam can't take, and leaves it where it is.</summary>
+    private void LockGuns(Entity<WGSafeZoneComponent> zone, EntityUid ship, Offender offender, TimeSpan now)
+    {
+        offender.TakeFrom = now + zone.Comp.GunLock;
+        offender.LockedUntil = offender.TakeFrom;
+        RefreshGuns(ship);
+        Hail(zone, ship, Loc.GetString("wg-safe-zone-locked", ("ship", _pa.GetShipName(ship)), ("deed", Deed(zone, offender.Offence)),
+                ("seconds", (int) zone.Comp.GunLock.TotalSeconds)),
+            Loc.GetString("wg-safe-zone-locked-popup", ("station", Name(zone))));
+        _adminLog.Add(LogType.Action, LogImpact.Medium,
+            $"{ToPrettyString(zone):station} locked the guns of {ToPrettyString(ship):ship}, which it can't tow ({offender.Offence}). At its guns: {Gunners(ship)}");
+    }
+
+    /// <summary>Locks or frees a grid's guns, by whether it is in a beam or serving a gun lock.</summary>
+    private void RefreshGuns(EntityUid grid)
+    {
+        var locked = _holders.ContainsKey(grid) || _offenders.GetValueOrDefault(grid)?.LockedUntil != null;
+        if (locked ? _silenced.Add(grid) : _silenced.Remove(grid))
+            _tuning.SetExtra(grid, TuningKey, locked ? new WGShipTuning { GunsSilent = true } : null);
     }
 
     private void Forget(EntityUid ship)
     {
         _offenders.Remove(ship);
+        RefreshGuns(ship);
         if (!TerminatingOrDeleted(ship))
             RemComp<WGSafeZoneWarnedComponent>(ship);
     }
@@ -362,24 +510,33 @@ public sealed partial class WGSafeZoneSystem : VirtualController
         Dirty(ship, label);
     }
 
-    /// <summary>Hails a ship over what it did, with what comes next if the beam can take it.</summary>
-    private void Warn(Entity<WGSafeZoneComponent> zone, EntityUid ship, WGSafeZoneOffence offence)
+    /// <summary>What a ship did, as the station says it.</summary>
+    private string Deed(EntityUid station, WGSafeZoneOffence offence)
     {
-        var station = Name(zone);
-        var deed = Loc.GetString(offence switch
+        return Loc.GetString(offence switch
         {
             WGSafeZoneOffence.HitStation => "wg-safe-zone-deed-station",
             WGSafeZoneOffence.HitShip => "wg-safe-zone-deed-ship",
+            WGSafeZoneOffence.HitTowed => "wg-safe-zone-deed-towed",
             _ => "wg-safe-zone-deed-fired",
-        }, ("station", station));
-        var next = CanCarry(zone, ship, _group)
-            ? Loc.GetString("wg-safe-zone-next-beam", ("seconds", (int) zone.Comp.Grace.TotalSeconds))
-            : Loc.GetString("wg-safe-zone-next-stop");
+        }, ("station", Name(station)));
+    }
 
-        Hail(zone, ship, Loc.GetString("wg-safe-zone-warning", ("ship", _pa.GetShipName(ship)), ("deed", deed), ("next", next)),
-            Loc.GetString("wg-safe-zone-warning-popup", ("station", station)));
+    /// <summary>Hails a ship over what it did, with what comes next.</summary>
+    private void Warn(Entity<WGSafeZoneComponent> zone, EntityUid ship, WGSafeZoneOffence offence, bool defends)
+    {
+        var seconds = (int) zone.Comp.Grace.TotalSeconds;
+        var next = defends
+            ? Loc.GetString("wg-safe-zone-next-defend")
+            : CanCarry(zone, ship, _group)
+                ? Loc.GetString("wg-safe-zone-next-beam", ("seconds", seconds))
+                : Loc.GetString("wg-safe-zone-next-lock", ("seconds", seconds), ("lock", (int) zone.Comp.GunLock.TotalSeconds));
+
+        Hail(zone, ship, Loc.GetString("wg-safe-zone-warning", ("ship", _pa.GetShipName(ship)), ("deed", Deed(zone, offence)), ("next", next)),
+            Loc.GetString("wg-safe-zone-warning-popup", ("station", Name(zone))));
+        var manner = defends ? "shooting back" : "unprovoked";
         _adminLog.Add(LogType.Action, LogImpact.Medium,
-            $"{ToPrettyString(zone):station} warned {ToPrettyString(ship):ship} in its safe zone ({offence}). At its guns: {Gunners(ship)}");
+            $"{ToPrettyString(zone):station} warned {ToPrettyString(ship):ship} in its safe zone ({offence}, {manner}). At its guns: {Gunners(ship)}");
     }
 
     /// <summary>Speaks to a ship over its PA, or straight to everyone aboard if it has no speaker, and flags it at its helms and gunnery consoles.</summary>
@@ -392,6 +549,12 @@ public sealed partial class WGSafeZoneSystem : VirtualController
             _chat.DispatchFilteredAnnouncement(aboard, message, ship, Name(station), playSound: false, colorOverride: HailColor);
         }
 
+        Flag(ship, popup);
+    }
+
+    /// <summary>Shows a popup at each powered helm and gunnery console of a ship.</summary>
+    private void Flag(EntityUid ship, string popup)
+    {
         var helms = EntityQueryEnumerator<ShuttleConsoleComponent, TransformComponent>();
         while (helms.MoveNext(out var uid, out _, out var xform))
         {
