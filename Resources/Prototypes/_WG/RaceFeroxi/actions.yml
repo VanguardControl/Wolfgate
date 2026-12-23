@@ -20,3 +20,14 @@
     icon: /Textures/_WG/FontAwesome/Solid/filter.svg.192dpi.png
     iconColor: "#6fc3e8"
     event: !type:WGHoldBreathActionEvent
+
+- type: entity
+  id: WGActionSnapFish
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: InstantAction
+    checkCanInteract: false
+    checkConsciousness: false
+    itemIconStyle: NoItem
+    icon: { sprite: _WG/Fishing/fishing.rsi, state: wgfishseabass }
+    event: !type:WGSnapFishActionEvent
