@@ -41,10 +41,22 @@ public sealed class DeepDigTest
             Assert.That(entMan.HasComponent<WGDeepBinComponent>(bin), Is.False);
             Assert.That(digs.TryStart(goblin, bin), Is.False, "a bin built in the round gave a dig");
 
-            entMan.EnsureComponent<WGDeepBinComponent>(bin);
-            entMan.EnsureComponent<ShuttleDeedComponent>(map.Grid.Owner);
-            Assert.That(digs.TryStart(goblin, bin), Is.False, "a bin on a bought ship gave a dig");
-            entMan.RemoveComponent<ShuttleDeedComponent>(map.Grid.Owner);
+            // One that came with a ship: not while it is somebody's, not after the deed is gone, and not when it was carried off.
+            var maps = server.System<SharedMapSystem>();
+            var ship = maps.CreateGridEntity(map.MapId);
+            maps.SetTile(ship.Owner, ship.Comp, Vector2i.Zero, new Tile(server.ResolveDependency<ITileDefinitionManager>()["Plating"].TileId));
+            var shipBin = entMan.SpawnAttachedTo(Bin, new EntityCoordinates(ship.Owner, 0.5f, 0.5f));
+            entMan.EnsureComponent<WGDeepBinComponent>(shipBin).Home = ship.Owner;
+            entMan.EnsureComponent<ShuttleDeedComponent>(ship.Owner);
+            Assert.That(digs.TryStart(goblin, shipBin), Is.False, "a bin on a bought ship gave a dig");
+            entMan.RemoveComponent<ShuttleDeedComponent>(ship.Owner);
+            Assert.That(entMan.HasComponent<WGOnceOwnedShipComponent>(ship.Owner), Is.True, "a ship that lost its deed is as good as new");
+            Assert.That(digs.TryStart(goblin, shipBin), Is.False, "a bin on a ship that lost its deed gave a dig");
+
+            entMan.EnsureComponent<WGDeepBinComponent>(bin).Home = ship.Owner;
+            Assert.That(digs.TryStart(goblin, bin), Is.False, "a bin from another grid gave a dig");
+            entMan.GetComponent<WGDeepBinComponent>(bin).Home = map.Grid.Owner;
+            entMan.DeleteEntity(ship.Owner);
 
             // Shortened, since the test map has no air. The promise is 15 seconds.
             var digger = entMan.GetComponent<WGDeepDiggerComponent>(goblin);
@@ -67,7 +79,7 @@ public sealed class DeepDigTest
             Assert.That(digs.TryStart(second, bin), Is.False, "one bin gave two digs");
 
             var other = GoblinTestKit.Place(entMan, map, Bin, 2, 2);
-            entMan.EnsureComponent<WGDeepBinComponent>(other);
+            entMan.EnsureComponent<WGDeepBinComponent>(other).Home = map.Grid.Owner;
             Assert.That(digs.TryStart(goblin, other), Is.False, "there is no wait between digs");
             Assert.That(digs.TryStart(second, other), Is.True, "the wait holds for others too");
         });
@@ -92,14 +104,15 @@ public sealed class DeepDigTest
         {
             var maps = server.System<SharedMapSystem>();
             maps.CreateMap(out var mapId, runMapInit: false);
-            var grid = server.ResolveDependency<IMapManager>().CreateGridEntity(mapId);
+            var grid = maps.CreateGridEntity(mapId);
             maps.SetTile(grid.Owner, grid.Comp, Vector2i.Zero, new Tile(server.ResolveDependency<ITileDefinitionManager>()["Plating"].TileId));
             var here = new EntityCoordinates(grid.Owner, 0.5f, 0.5f);
 
             var mapped = entMan.SpawnAttachedTo(Bin, here);
             Assert.That(entMan.HasComponent<WGDeepBinComponent>(mapped), Is.False, "a map that is being made got the mark");
             maps.InitializeMap(mapId);
-            Assert.That(entMan.HasComponent<WGDeepBinComponent>(mapped), Is.True, "a bin that came with its map isn't one to dig in");
+            Assert.That(entMan.TryGetComponent<WGDeepBinComponent>(mapped, out var deep), Is.True, "a bin that came with its map isn't one to dig in");
+            Assert.That(deep!.Home, Is.EqualTo(grid.Owner));
             Assert.That(entMan.HasComponent<WGDeepBinComponent>(entMan.SpawnAttachedTo(Bin, here)), Is.False, "a new bin is one to dig in");
             maps.DeleteMap(mapId);
         });

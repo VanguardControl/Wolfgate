@@ -39,4 +39,12 @@ public sealed partial class WGDeepBinComponent : Component
     /// <summary>Someone has been to the bottom of it.</summary>
     [ViewVariables]
     public bool Dug;
+
+    /// <summary>The grid it came with. It pays only while it stands there.</summary>
+    [ViewVariables]
+    public EntityUid? Home;
 }
+
+/// <summary>A ship that somebody owns or once owned. Its bins never pay, or a bought ship would be a supply of them.</summary>
+[RegisterComponent, UnsavedComponent]
+public sealed partial class WGOnceOwnedShipComponent : Component;

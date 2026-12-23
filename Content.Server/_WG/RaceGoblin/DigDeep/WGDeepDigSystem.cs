@@ -13,6 +13,7 @@ using Content.Shared.RatKing;
 using Content.Shared.Verbs;
 using Robust.Shared.Audio;
 using Robust.Shared.Audio.Systems;
+using Robust.Shared.Map.Components;
 using Robust.Shared.Player;
 using Robust.Shared.Prototypes;
 using Robust.Shared.Timing;
@@ -53,6 +54,7 @@ public sealed partial class WGDeepDigSystem : EntitySystem
         base.Initialize();
         SubscribeLocalEvent<RatKingRummageableComponent, ComponentStartup>(OnBinStartup);
         SubscribeLocalEvent<RatKingRummageableComponent, MapInitEvent>(OnBinMapInit);
+        SubscribeLocalEvent<ShuttleDeedComponent, ComponentStartup>(OnDeed);
         SubscribeLocalEvent<WGDeepDiggerComponent, GetVerbsEvent<InnateVerb>>(OnGetVerbs);
         SubscribeLocalEvent<WGDeepDiggerComponent, WGDeepDigDoAfterEvent>(OnDug);
         SubscribeLocalEvent<RoundRestartCleanupEvent>(OnRoundRestart);
@@ -71,7 +73,14 @@ public sealed partial class WGDeepDigSystem : EntitySystem
     private void OnBinMapInit(Entity<RatKingRummageableComponent> ent, ref MapInitEvent args)
     {
         if (_mapped.Remove(ent))
-            EnsureComp<WGDeepBinComponent>(ent);
+            EnsureComp<WGDeepBinComponent>(ent).Home = Transform(ent).GridUid;
+    }
+
+    /// <summary>A deed is on ships and on ID cards. It can come off a ship again, and the mark stays.</summary>
+    private void OnDeed(Entity<ShuttleDeedComponent> ent, ref ComponentStartup args)
+    {
+        if (HasComp<MapGridComponent>(ent))
+            EnsureComp<WGOnceOwnedShipComponent>(ent);
     }
 
     private void OnRoundRestart(RoundRestartCleanupEvent args)
@@ -102,7 +111,7 @@ public sealed partial class WGDeepDigSystem : EntitySystem
             return Loc.GetString(body);
 
         if (!TryComp<RatKingRummageableComponent>(bin, out var rummage) || rummage.Looted
-            || !TryComp<WGDeepBinComponent>(bin, out var deep) || !Transform(bin).Anchored || OnPlayerShip(bin))
+            || !TryComp<WGDeepBinComponent>(bin, out var deep) || !AtHome((bin, deep)))
             return Loc.GetString("wg-goblin-dig-nothing");
 
         if (deep.Dug)
@@ -114,15 +123,17 @@ public sealed partial class WGDeepDigSystem : EntitySystem
         return null;
     }
 
-    /// <summary>A bought ship would be a supply of fresh bins.</summary>
-    private bool OnPlayerShip(EntityUid bin)
+    /// <summary>Whether a bin stands where it came with its map, on a grid that no player ever owned.</summary>
+    private bool AtHome(Entity<WGDeepBinComponent> bin)
     {
-        return Transform(bin).GridUid is not { } grid
-               || HasComp<ShuttleDeedComponent>(grid)
-               || HasComp<ShipOwnershipComponent>(grid)
-               || HasComp<WGShipCommandComponent>(grid);
+        var xform = Transform(bin);
+        return xform.Anchored
+               && xform.GridUid is { } grid
+               && grid == bin.Comp.Home
+               && !HasComp<WGOnceOwnedShipComponent>(grid)
+               && !HasComp<ShipOwnershipComponent>(grid)
+               && !HasComp<WGShipCommandComponent>(grid);
     }
-
     /// <summary>Climbs in, if there is a reason to.</summary>
     public bool TryStart(Entity<WGDeepDiggerComponent> ent, EntityUid bin)
     {
