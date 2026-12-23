@@ -153,10 +153,17 @@ public abstract partial class SharedWGLendAHandSystem : EntitySystem
             args.Cancelled = true;
     }
 
-    private void OnAttempt<T>(Entity<WGHelpingComponent> ent, ref T args) where T : CancellableEntityEventArgs
-    {
-        args.Cancel();
-    }
+    private void OnAttempt(Entity<WGHelpingComponent> ent, ref UseAttemptEvent args) => args.Cancel();
+
+    private void OnAttempt(Entity<WGHelpingComponent> ent, ref AttackAttemptEvent args) => args.Cancel();
+
+    private void OnAttempt(Entity<WGHelpingComponent> ent, ref PickupAttemptEvent args) => args.Cancel();
+
+    private void OnAttempt(Entity<WGHelpingComponent> ent, ref DropAttemptEvent args) => args.Cancel();
+
+    private void OnAttempt(Entity<WGHelpingComponent> ent, ref ThrowAttemptEvent args) => args.Cancel();
+
+    private void OnAttempt(Entity<WGHelpingComponent> ent, ref StartPullAttemptEvent args) => args.Cancel();
 
     private void OnShotAttempt(Entity<WGHelpingComponent> ent, ref ShotAttemptedEvent args)
     {
