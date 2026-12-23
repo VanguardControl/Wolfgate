@@ -1,4 +1,6 @@
 using Content.Shared.Damage.Components;
+using Content.Shared.Mobs.Components;
+using Content.Shared.Movement.Pulling.Components;
 using Content.Shared.Movement.Systems;
 using Content.Shared.Popups;
 using Content.Shared.Weapons.Melee;
@@ -127,6 +129,9 @@ public sealed partial class WGMeleeCombatSystem
 
         if (!TryComp<WGMeleeCombatantComponent>(target, out var defender))
         {
+            if (NoGrip(attacker, target, mode, heavy))
+                return true;
+
             Land(attacker, target, weapon, null, mode, damage, heavy);
             return false;
         }
@@ -169,6 +174,9 @@ public sealed partial class WGMeleeCombatSystem
 
         if (!defender.Guarding || IsExposed(target) || !Faces(target, attacker, arc))
         {
+            if (NoGrip(attacker, target, mode, heavy))
+                return true;
+
             Land(attacker, target, weapon, defender, mode, damage, heavy);
             return false;
         }
@@ -246,6 +254,20 @@ public sealed partial class WGMeleeCombatSystem
         _popup.PopupPredicted(Loc.GetString("wg-melee-guard-broken-self"),
             Loc.GetString("wg-melee-guard-broken", ("target", defender.Owner)), defender, attacker, PopupType.MediumCaution);
         return false;
+    }
+
+    /// <summary>
+    /// Whether a throwing blow finds nothing to hold: its target stands, isn't exposed and isn't in the attacker's grip.
+    /// Such a blow does nothing.
+    /// </summary>
+    private bool NoGrip(EntityUid attacker, EntityUid target, WGMeleeModePrototype mode, bool heavy)
+    {
+        if (!heavy || mode.ThrowDistance <= 0f || IsExposed(target) || _standing.IsDown(target) || !HasComp<MobStateComponent>(target)
+            || TryComp<PullerComponent>(attacker, out var puller) && puller.Pulling == target)
+            return false;
+
+        _popup.PopupPredicted(Loc.GetString("wg-melee-no-grip", ("target", target)), target, attacker, PopupType.Small);
+        return true;
     }
 
     /// <summary>

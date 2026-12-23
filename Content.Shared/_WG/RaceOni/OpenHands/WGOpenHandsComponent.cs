@@ -1,0 +1,34 @@
+namespace Content.Shared._WG.RaceOni.OpenHands;
+
+/// <summary>Someone whose bare hands guard as well as a weapon does, and whose heavy blow can throw people.</summary>
+[RegisterComponent]
+public sealed partial class WGOpenHandsComponent : Component
+{
+    /// <summary>Blunt damage two empty hands add to a punch.</summary>
+    [DataField]
+    public float Punch = 10f;
+
+    /// <summary>What a bare guard costs next to a guard with a weapon.</summary>
+    [DataField]
+    public float GuardCost = 1f;
+
+    /// <summary>How long a thrown person lies on their back.</summary>
+    [DataField]
+    public TimeSpan DownTime = TimeSpan.FromSeconds(1.5);
+
+    /// <summary>How long a thrown person can't be thrown again, by anyone.</summary>
+    [DataField]
+    public TimeSpan Mercy = TimeSpan.FromSeconds(6);
+
+    /// <summary>Blunt damage from being thrown into a wall.</summary>
+    [DataField]
+    public float WallDamage = 10f;
+
+    /// <summary>How fast a thrown person flies, in tiles a second.</summary>
+    [DataField]
+    public float Speed = 9f;
+
+    /// <summary>The heaviest body that can be thrown, in times the thrower's own mass.</summary>
+    [DataField]
+    public float MaxMass = 1.5f;
+}

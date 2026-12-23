@@ -1,0 +1,17 @@
+# An Oni's heavy blow with empty hands. Light punches are the usual strikes.
+- type: wgMeleeMode
+  id: WGMeleeModeThrow
+  name: wg-melee-mode-throw
+  description: wg-melee-mode-throw-desc
+  color: "#e8a15c"
+  mark: Strike
+  heavyOnly: true
+  damageMultiplier: 0.5
+  staminaMultiplier: 2
+  throwDistance: 3
+  staggerStamina: 0.2
+  clashMultiplier: 1.1
+  woundRules:
+    WGWolfmedRuleConcussion: 0.8
+    WGWolfmedRuleDislocation: 0.8
+    WGWolfmedRuleCrushInjury: 0.9

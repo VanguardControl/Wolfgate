@@ -8,3 +8,6 @@
   - type: WGDoorHolder
   - type: WGTripod
   - type: WGHeavyGunner
+  - type: WGOpenHands
+  - type: WGMeleeModes
+    modes: [ WGMeleeModeThrow, WGMeleeModeBlunt ]
