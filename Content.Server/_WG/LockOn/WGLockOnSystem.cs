@@ -214,7 +214,7 @@ public sealed partial class WGLockOnSystem : EntitySystem
                 continue;
             lockOn.NextCheck = _timing.CurTime + CheckInterval;
             if (!valid ||
-                Vector2.Distance(ShipCenter(ship), TargetCenter(target, targetXform!)) > lockOn.MaxRange * 1.25f)
+                (target != null && Vector2.Distance(ShipCenter(ship), TargetCenter(target.Value, targetXform!)) > lockOn.MaxRange * 1.25f))
             {
                 lockOn.Target = null;
                 lockOn.LockedBy = null;
