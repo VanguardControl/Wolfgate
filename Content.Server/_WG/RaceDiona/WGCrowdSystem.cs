@@ -71,8 +71,8 @@ public sealed partial class WGCrowdSystem : EntitySystem
     private static readonly TimeSpan CheckEvery = TimeSpan.FromSeconds(1);
     private TimeSpan _nextCheck;
 
-    /// <summary>Bodies whose bark broke, and how much of it. Bodies aren't resized in the middle of a hit.</summary>
-    private readonly Dictionary<EntityUid, int> _broken = new();
+    /// <summary>Bodies whose bark broke. Bodies aren't resized in the middle of a hit.</summary>
+    private readonly HashSet<EntityUid> _broken = new();
 
     /// <inheritdoc/>
     public override void Initialize()
@@ -281,10 +281,32 @@ public sealed partial class WGCrowdSystem : EntitySystem
         return Loc.GetString($"wg-diona-crowd-post-{post.ToString().ToLowerInvariant()}");
     }
 
+    /// <summary>Whether a nymph can be bark. One that broke can't until it has healed.</summary>
+    private bool CanBeBark(WGCrowdComponent crowd, WGCrowdNymph nymph)
+    {
+        if (nymph.Soaked > 0f && _timing.CurTime >= nymph.HealsAt)
+            nymph.Soaked = 0f;
+
+        return nymph.Soaked < crowd.BarkSoak;
+    }
+
+    private bool CanPost(Entity<WGCrowdComponent> ent, int index, WGNymphPost post)
+    {
+        if (index < 0 || index >= ent.Comp.Extras.Count || post == WGNymphPost.Branch && HasComp<WGBranchHandComponent>(ent))
+            return false;
+
+        if (post != WGNymphPost.Bark || CanBeBark(ent, ent.Comp.Extras[index]))
+            return true;
+
+        var minutes = (int) Math.Ceiling((ent.Comp.Extras[index].HealsAt - _timing.CurTime).TotalMinutes);
+        _popup.PopupEntity(Loc.GetString("wg-diona-crowd-refuse-broken", ("minutes", minutes)), ent, ent);
+        return false;
+    }
+
     /// <summary>Starts moving a nymph to another post.</summary>
     public bool TryPost(Entity<WGCrowdComponent> ent, int index, WGNymphPost post)
     {
-        return _body.CanAct(ent) && index >= 0 && index < ent.Comp.Extras.Count && _doAfter.TryStartDoAfter(
+        return _body.CanAct(ent) && CanPost(ent, index, post) && _doAfter.TryStartDoAfter(
             new DoAfterArgs(EntityManager, ent, ent.Comp.PostTime, new WGPostNymphDoAfterEvent(index, post), ent)
             {
                 BreakOnMove = true,
@@ -305,7 +327,7 @@ public sealed partial class WGCrowdSystem : EntitySystem
     /// <summary>Gives a nymph a post at once. A body has one branch, and bark that has been hit stays as worn as it is.</summary>
     public void SetPost(Entity<WGCrowdComponent> ent, int index, WGNymphPost post)
     {
-        if (index < 0 || index >= ent.Comp.Extras.Count || post == WGNymphPost.Branch && HasComp<WGBranchHandComponent>(ent))
+        if (!CanPost(ent, index, post))
             return;
 
         ent.Comp.Extras[index].Post = post;
@@ -321,7 +343,7 @@ public sealed partial class WGCrowdSystem : EntitySystem
 
         // The event may hold the caller's own specifier.
         var damage = new DamageSpecifier(args.Damage);
-        var fallen = 0;
+        var fallen = false;
         foreach (var type in Blows)
         {
             if (!damage.DamageDict.TryGetValue(type, out var amount) || amount <= FixedPoint2.Zero)
@@ -329,17 +351,18 @@ public sealed partial class WGCrowdSystem : EntitySystem
 
             foreach (var bark in ent.Comp.Extras)
             {
-                if (bark.Post != WGNymphPost.Bark || bark.Soaked >= ent.Comp.BarkSoak)
+                if (bark.Post != WGNymphPost.Bark || !CanBeBark(ent, bark))
                     continue;
 
                 var taken = FixedPoint2.Min(amount, FixedPoint2.New(ent.Comp.BarkSoak - bark.Soaked));
                 amount -= taken;
                 bark.Soaked += taken.Float();
+                bark.HealsAt = _timing.CurTime + ent.Comp.BarkHealTime;
                 // A hundredth is as fine as damage gets.
                 if (bark.Soaked >= ent.Comp.BarkSoak - 0.01f)
                 {
                     bark.Soaked = ent.Comp.BarkSoak;
-                    fallen++;
+                    fallen = true;
                 }
 
                 if (amount <= FixedPoint2.Zero)
@@ -350,10 +373,8 @@ public sealed partial class WGCrowdSystem : EntitySystem
         }
 
         args.Damage = damage;
-        if (fallen == 0)
-            return;
-
-        _broken[ent] = _broken.GetValueOrDefault(ent) + fallen;
+        if (fallen)
+            _broken.Add(ent);
     }
 
     /// <summary>Lets the bark that broke since the last tick drop off, stunned.</summary>
@@ -362,20 +383,24 @@ public sealed partial class WGCrowdSystem : EntitySystem
         if (_broken.Count == 0)
             return;
 
-        foreach (var (uid, broken) in _broken.ToArray())
+        foreach (var uid in _broken.ToArray())
         {
             // A body that came apart in the same hit has let everything go already.
             if (TerminatingOrDeleted(uid) || !TryComp<WGCrowdComponent>(uid, out var crowd))
                 continue;
 
-            var fallen = Math.Min(broken, crowd.Extras.RemoveAll(extra => extra.Post == WGNymphPost.Bark && extra.Soaked >= crowd.BarkSoak));
-            if (fallen == 0)
+            var fallen = crowd.Extras.Where(extra => extra.Post == WGNymphPost.Bark && extra.Soaked >= crowd.BarkSoak).ToList();
+            if (fallen.Count == 0)
                 continue;
 
+            crowd.Extras.RemoveAll(fallen.Contains);
             Refresh((uid, crowd));
-            for (var i = 0; i < fallen; i++)
+            foreach (var bark in fallen)
             {
-                _stun.TryParalyze(LetGo(uid, false), crowd.BarkStun, true);
+                // Apart, so that one an animal can't be given doesn't stop the other.
+                var nymph = LetGo(uid, bark);
+                _stun.TryKnockdown(nymph, crowd.BarkStun, true);
+                _stun.TryStun(nymph, crowd.BarkStun, true);
             }
 
             _popup.PopupEntity(Loc.GetString("wg-diona-crowd-bark-off", ("user", Identity.Entity(uid, EntityManager))), uid, PopupType.MediumCaution);
@@ -392,9 +417,10 @@ public sealed partial class WGCrowdSystem : EntitySystem
         if (index < 0)
             return false;
 
+        var nurse = ent.Comp.Extras[index];
         ent.Comp.Extras.RemoveAt(index);
         Refresh(ent);
-        nymph = LetGo(ent, false);
+        nymph = LetGo(ent, nurse);
         return true;
     }
 
@@ -414,17 +440,15 @@ public sealed partial class WGCrowdSystem : EntitySystem
     #region Out and in
 
     /// <summary>Makes the animal a nymph is outside the body. The caller has taken it out of the count.</summary>
-    private EntityUid LetGo(EntityUid diona, bool home)
+    private EntityUid LetGo(EntityUid diona, WGCrowdNymph was)
     {
         var nymph = SpawnAtPosition(Comp<WGCrowdComponent>(diona).Nymph, Transform(diona).Coordinates);
-        Comp<WGSpareNymphComponent>(nymph).Belongs = OwnerKey(diona);
+        var spare = Comp<WGSpareNymphComponent>(nymph);
+        spare.Belongs = OwnerKey(diona);
+        spare.Was = was;
         // Part of someone: it can't grow a body for itself, and it goes nowhere it isn't sent.
         RemComp<ReformComponent>(nymph);
-        if (home)
-            SendHome(nymph);
-        else
-            RemComp<HTNComponent>(nymph);
-
+        RemComp<HTNComponent>(nymph);
         return nymph;
     }
 
@@ -443,12 +467,12 @@ public sealed partial class WGCrowdSystem : EntitySystem
 
     private void ShakeLoose(Entity<WGCrowdComponent> ent)
     {
-        var count = ent.Comp.Extras.Count;
+        var loose = ent.Comp.Extras.ToList();
         ent.Comp.Extras.Clear();
         Refresh(ent);
-        for (var i = 0; i < count; i++)
+        foreach (var extra in loose)
         {
-            LetGo(ent, false);
+            LetGo(ent, extra);
         }
 
         _popup.PopupEntity(Loc.GetString("wg-diona-crowd-shaken"), ent, ent, PopupType.LargeCaution);
@@ -464,11 +488,11 @@ public sealed partial class WGCrowdSystem : EntitySystem
     /// <summary>When the body comes apart its extra nymphs are siblings of the other three, wherever they are.</summary>
     private void OnBeforeGibbed(Entity<WGCrowdComponent> ent, ref BeforeGibbedEvent args)
     {
-        var count = ent.Comp.Extras.Count;
+        var loose = ent.Comp.Extras.ToList();
         ent.Comp.Extras.Clear();
-        for (var i = 0; i < count; i++)
+        foreach (var extra in loose)
         {
-            LetGo(ent, false);
+            LetGo(ent, extra);
         }
 
         foreach (var spare in SparesOf(ent))
@@ -495,7 +519,7 @@ public sealed partial class WGCrowdSystem : EntitySystem
     private bool CanTakeIn(Entity<WGCrowdComponent> ent, EntityUid nymph)
     {
         return _mobState.IsAlive(ent) && _mobState.IsAlive(nymph) && ent.Comp.Extras.Count < ent.Comp.MaxExtras
-               && !_containers.IsEntityInContainer(nymph) && !_containers.IsEntityInContainer(ent)
+               && !HasComp<StunnedComponent>(nymph) && !_containers.IsEntityInContainer(nymph) && !_containers.IsEntityInContainer(ent)
                && !(TryComp<FlammableComponent>(ent, out var fire) && fire.OnFire)
                && !HasComp<ActorComponent>(nymph) && !HasComp<VisitingMindComponent>(nymph)
                && !(TryComp<MindContainerComponent>(nymph, out var mind) && mind.HasMind)
@@ -508,9 +532,17 @@ public sealed partial class WGCrowdSystem : EntitySystem
         if (!TryComp<WGSpareNymphComponent>(nymph, out var spare) || spare.Belongs != OwnerKey(ent) || !CanTakeIn(ent, nymph))
             return false;
 
-        // It has 30 health of its own: one near death makes poor bark.
-        var hurt = CompOrNull<DamageableComponent>(nymph)?.TotalDamage.Float() ?? 0f;
-        ent.Comp.Extras.Add(new WGCrowdNymph { Soaked = Math.Min(hurt, ent.Comp.BarkSoak - 1f) });
+        // It has 30 health of its own: one near death makes poor bark, and one that broke is still broken.
+        var back = new WGCrowdNymph { Soaked = spare.Was.Soaked, HealsAt = spare.Was.HealsAt };
+        CanBeBark(ent, back);
+        var hurt = Math.Min(CompOrNull<DamageableComponent>(nymph)?.TotalDamage.Float() ?? 0f, ent.Comp.BarkSoak - 1f);
+        if (hurt > back.Soaked)
+        {
+            back.Soaked = hurt;
+            back.HealsAt = _timing.CurTime + ent.Comp.BarkHealTime;
+        }
+
+        ent.Comp.Extras.Add(back);
         Del(nymph);
         Refresh(ent);
         _popup.PopupEntity(Loc.GetString("wg-diona-crowd-taken", ("user", Identity.Entity(ent, EntityManager))), ent);

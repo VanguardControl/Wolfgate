@@ -4,6 +4,7 @@ using Content.Server.Body.Components;
 using Content.Server.Humanoid;
 using Content.Server.Temperature.Components;
 using Content.Shared._WG.RaceDiona;
+using Content.Shared._WG.Wolfmed.Body;
 using Content.Shared.Damage;
 using Content.Shared.DoAfter;
 using Content.Shared.Examine;
@@ -53,6 +54,7 @@ public sealed partial class WGSeasonSystem : EntitySystem
         SubscribeLocalEvent<WGSeasonsComponent, RejuvenateEvent>(OnRejuvenate);
         SubscribeLocalEvent<WGSeasonsComponent, ModifyChangedTemperatureEvent>(OnTemperature);
         SubscribeLocalEvent<WGSeasonsComponent, WGFireStacksGainedEvent>(OnFireStacks);
+        SubscribeLocalEvent<WGSeasonsComponent, WGNaturalMendAttemptEvent>(OnNaturalMend);
     }
 
     /// <summary>A clone starts with the season of the body it was made from, and everything that comes of it.</summary>
@@ -294,6 +296,13 @@ public sealed partial class WGSeasonSystem : EntitySystem
             return;
 
         args.TemperatureDelta = 0f;
+    }
+
+    /// <summary>A winter body only gets better by medicine and treatment.</summary>
+    private void OnNaturalMend(Entity<WGSeasonsComponent> ent, ref WGNaturalMendAttemptEvent args)
+    {
+        if (ent.Comp.Season == WGSeason.Winter)
+            args.Cancelled = true;
     }
 
     /// <summary>Dry autumn leaves catch twice as well.</summary>

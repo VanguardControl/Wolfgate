@@ -79,7 +79,7 @@ public sealed partial class WGRoadTreeComponent : Component
 
     /// <summary>How long a knocked tree listens, how near, and how long before it can be knocked on again.</summary>
     [DataField]
-    public TimeSpan ListenTime = TimeSpan.FromSeconds(30);
+    public TimeSpan ListenTime = TimeSpan.FromSeconds(15);
 
     [DataField]
     public float ListenRange = 2.5f;
@@ -103,6 +103,10 @@ public sealed partial class WGRoadTreeComponent : Component
 
     [ViewVariables]
     public TimeSpan ListensUntil;
+
+    /// <summary>Who knocked last, the only one it listens to.</summary>
+    [ViewVariables]
+    public EntityUid Knocker;
 }
 
 /// <summary>A Diona on its way. Its player watches the far tree, which wakes the ground there before it comes up.</summary>

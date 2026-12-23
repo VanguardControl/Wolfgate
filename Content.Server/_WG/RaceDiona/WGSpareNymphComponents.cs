@@ -1,4 +1,5 @@
 using Content.Shared._Onyx.Wounds;
+using Content.Shared._WG.RaceDiona;
 
 namespace Content.Server._WG.RaceDiona;
 
@@ -9,6 +10,10 @@ public sealed partial class WGSpareNymphComponent : Component
     /// <summary>The mind it belongs to, or the body if nobody was in it.</summary>
     [ViewVariables]
     public EntityUid Belongs;
+
+    /// <summary>How worn it was when it left the body.</summary>
+    [ViewVariables]
+    public WGCrowdNymph Was = new();
 
     /// <summary>Whether it is on its way back, and climbs in by itself when it gets there.</summary>
     [ViewVariables]

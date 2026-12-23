@@ -17,8 +17,8 @@ then the season is kept for twenty. One that never turns stays as it was made.
 - Autumn: every five minutes a heap of leaves (`WGLeafHeap`) falls, unless one lies there already. It is basic fertilizer, or ten
   minutes on a bonfire (`WGBonfireKindling`). Crops within 3 tiles grow a quarter faster (`WGFarmingSystem.Hasten`). It gains twice the
   fire stacks (`WGFireStacksGainedEvent`).
-- Winter: it loses no warmth and cold damage does nothing, and heat hurts 20% more. It is 20% slower, roots don't mend it and it
-  bears no fruit.
+- Winter: it loses no warmth and cold damage does nothing, and heat hurts 20% more. It is 20% slower and bears no fruit. Roots, beds,
+  rest, sap coming back and a lost nymph growing back do nothing for it (`WGNaturalMendAttemptEvent`). Clotting still slows a bleed.
 
 ## The root road
 
@@ -35,8 +35,8 @@ grows into a `WGRootTree` in ten minutes, also while nobody is near, and a playe
   whatever they drag is let go.
 - The road rests for 3 minutes, kept by player.
 - Grown trees show on their world's radars and signal list. Anyone can cut or burn one.
-- Knock makes a tree listen for 30 seconds. What is said within 2.5 tiles goes to the owner's chat alone, as text, so no microphone near
-  them can pass it on. A language they don't know stays unknown.
+- Knock makes a tree listen for 15 seconds, to the one who knocked and nobody else, within 2.5 tiles. The words go to the owner's chat
+  alone, as text, so no microphone near them can pass them on. A language they don't know stays unknown.
 
 ## Send one out
 
@@ -44,7 +44,7 @@ From its own right-click menu a Diona lets its stomach or its lungs climb down a
 at a time. The player goes along as a visitor (`MindSystem.Visit`), so their mind never leaves the body.
 
 - The body stands where it was, awake, and can be hurt, cuffed, stripped, dragged and treated. Any hit of 1 damage or more, a
-  stun, a knockdown, cuffs, a pull, a seat or a container brings the player back, and so do the body's death and its end. After a
+  stun, a knockdown, cuffs, a pull, a seat, a container or being carried brings the player back, and so do the body's death and its end. After a
   hit it can't look away for ten seconds.
 - They can open their own eyes at any time and leave the nymph waiting. It has no will of its own, and it can't reform. Its reach
   is 150 tiles on the same map or on any layer of the same world.
@@ -65,7 +65,8 @@ The ones outside its body count as well. Each makes it 5% slower, 8% larger and 
   other. They belong to the mind, so a gathered Diona can take its old ones in.
 - Size is always worked out from `OwnHeight` and `OwnWidth`. A clone copies those, starts with no extras and goes back to them.
 - Posts are given from its own right-click menu, in five seconds. One branch is a third hand (`WGBranchHand`: one pair of cuffs binds
-  it with the rest). Bark takes 35 damage of blows, cuts and shots that someone deals, and drops off stunned.
+  it with the rest). Bark takes 35 damage of blows, cuts and shots that someone deals, and drops off stunned. It
+  stays that worn, in the body or out of it, until ten minutes after its last hit, and broken bark is no bark before then.
 - A nurse is sent to someone who bleeds (`WGNurseNymphSystem`). It sits in a container on them, clamps every wound that bleeds for
   ten minutes, puts back how each was dressed, walks home and climbs in. A nurse gives nothing to the dead.
 - Being on fire shakes every extra loose. One lying outside is taken back in by hand.
@@ -214,6 +215,9 @@ costs 66 hunger and 120 thirst, spread over the time, and stops growing rather t
 ## Non-modular edits
 
 - [`Content.Server/_Mono/Cloning/GeneticCloningSystem.cs`](../../_Mono/Cloning/GeneticCloningSystem.cs): a Diona that gathered its nymphs has a body, wherever its player is now
+- [`Content.Server/Administration/Commands/AGhostCommand.cs`](../../Administration/Commands/AGhostCommand.cs): a mind out in something else, such as a nymph, leaves it first, or the visit is refused
+- [`Content.Server/Bed/BedSystem.cs`](../../Bed/BedSystem.cs): a Diona in winter doesn't mend in a bed
+- [`Content.Server/Body/Systems/BloodstreamSystem.cs`](../../Body/Systems/BloodstreamSystem.cs): a Diona's sap doesn't come back by itself in winter
 - [`Content.Server/Cargo/Systems/CargoSystem.Bounty.cs`](../../Cargo/Systems/CargoSystem.Bounty.cs): fruit a Diona bore is worth nothing
 - [`Content.Server/Species/Systems/NymphSystem.cs`](../../Species/Systems/NymphSystem.cs): the nymph remembers which body it came from
 - [`Content.Shared/Species/Systems/ReformSystem.cs`](../../../Content.Shared/Species/Systems/ReformSystem.cs)

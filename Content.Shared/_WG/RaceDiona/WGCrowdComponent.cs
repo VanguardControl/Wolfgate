@@ -17,11 +17,12 @@ public enum WGNymphPost : byte
     Nurse,
 }
 
-/// <summary>An extra nymph in a body, and how much its bark has taken.</summary>
+/// <summary>An extra nymph, in the body or out of it. What its bark has taken goes with it, and heals once it is left alone for long enough.</summary>
 public sealed class WGCrowdNymph
 {
     public WGNymphPost Post;
     public float Soaked;
+    public TimeSpan HealsAt;
 }
 
 /// <summary>
@@ -81,6 +82,10 @@ public sealed partial class WGCrowdComponent : Component, ITransferredByCloning
     /// <summary>What a nymph takes as bark before it drops off.</summary>
     [DataField]
     public float BarkSoak = 35f;
+
+    /// <summary>How long after the last hit it took a nymph is whole again. One that broke is no bark until then.</summary>
+    [DataField]
+    public TimeSpan BarkHealTime = TimeSpan.FromMinutes(10);
 
     [DataField]
     public TimeSpan BarkStun = TimeSpan.FromSeconds(10);

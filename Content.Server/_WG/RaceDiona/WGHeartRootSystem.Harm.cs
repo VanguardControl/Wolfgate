@@ -393,7 +393,7 @@ public sealed partial class WGHeartRootSystem
     /// <summary>
     /// Takes all living wood off a tile. A floor of it leaves bare lattice, open to space, so that no ship falls in two for it.
     /// </summary>
-    private void Strip(Entity<MapGridComponent> ship, Vector2i tile)
+    private void Strip(Entity<MapGridComponent> ship, Vector2i tile, bool now = false)
     {
         var wood = new List<EntityUid>();
         var anchored = _map.GetAnchoredEntities(ship, ship.Comp, tile);
@@ -407,7 +407,10 @@ public sealed partial class WGHeartRootSystem
 
         foreach (var uid in wood)
         {
-            QueueDel(uid);
+            if (now)
+                Del(uid);
+            else
+                QueueDel(uid);
         }
 
         if (((ContentTileDefinition) _tiles[_map.GetTileRef(ship, tile).Tile.TypeId]).ID != "WGFloorRoot")
@@ -451,30 +454,32 @@ public sealed partial class WGHeartRootSystem
         }
     }
 
-    /// <summary>A sold ship keeps none of it, for the lot or for its next owner.</summary>
+    /// <summary>
+    /// A sold ship keeps none of it, for the lot or for its next owner. It all goes at once: the copy for the lot can start on
+    /// this same tick, before anything queued is deleted.
+    /// </summary>
     private void OnSold(ref ShipSoldEvent args)
     {
         if (!TryComp<WGRootedShipComponent>(args.Shuttle, out var rooted) || !TryComp<MapGridComponent>(args.Shuttle, out var grid))
             return;
 
         var tiles = rooted.Withering.Keys.ToHashSet();
-        foreach (var uid in rooted.Hearts)
+        foreach (var uid in rooted.Hearts.ToArray())
         {
             if (!TryComp<WGHeartRootComponent>(uid, out var heart) || Transform(uid).GridUid != args.Shuttle)
                 continue;
 
             tiles.UnionWith(heart.Tiles.Keys);
             heart.Tiles.Clear();
-            QueueDel(uid);
+            Del(uid);
         }
 
         foreach (var tile in tiles)
         {
-            Strip((args.Shuttle, grid), tile);
+            Strip((args.Shuttle, grid), tile, true);
         }
 
-        rooted.Hearts.Clear();
-        rooted.Withering.Clear();
+        RemComp<WGRootedShipComponent>(args.Shuttle);
     }
 
     /// <summary>A repair record holds the ship's own walls, and this is none of them.</summary>

@@ -9,10 +9,12 @@ using Content.Server.Chat.Systems;
 using Content.Server.Mind;
 using Content.Server.NPC.HTN;
 using Content.Shared._WG.RaceDiona;
+using Content.Shared._WG.Wolfmed.Body;
 using Content.Shared.Access.Components;
 using Content.Shared.Actions;
 using Content.Shared.Body.Organ;
 using Content.Shared.Body.Part;
+using Content.Shared.Body.Systems;
 using Content.Shared.Buckle.Components;
 using Content.Shared.Cuffs;
 using Content.Shared.Cuffs.Components;
@@ -59,6 +61,7 @@ public sealed partial class WGSentNymphSystem : EntitySystem
     [Dependency] private MindSystem _mind = default!;
     [Dependency] private MobStateSystem _mobState = default!;
     [Dependency] private SharedActionsSystem _actions = default!;
+    [Dependency] private SharedBodySystem _bodies = default!;
     [Dependency] private SharedContainerSystem _containers = default!;
     [Dependency] private SharedCuffableSystem _cuffs = default!;
     [Dependency] private SharedDoAfterSystem _doAfter = default!;
@@ -103,6 +106,7 @@ public sealed partial class WGSentNymphSystem : EntitySystem
         SubscribeLocalEvent<WGNymphAwayComponent, StunnedEvent>(OnAwayStunned);
         SubscribeLocalEvent<WGNymphAwayComponent, KnockedDownEvent>(OnAwayKnockedDown);
         SubscribeLocalEvent<WGNymphAwayComponent, EntGotInsertedIntoContainerMessage>(OnAwayInserted);
+        SubscribeLocalEvent<WGNymphAwayComponent, EntParentChangedMessage>(OnAwayMoved);
         SubscribeLocalEvent<WGNymphAwayComponent, BeforeGibbedEvent>(OnAwayGibbed);
         SubscribeLocalEvent<WGNymphAwayComponent, ExaminedEvent>(OnAwayExamined);
         // Ahead of the mind system, which would leave the player in whichever of the two is still there for good.
@@ -162,6 +166,11 @@ public sealed partial class WGSentNymphSystem : EntitySystem
             if (!_mobState.IsAlive(uid) || !_body.InBrightLight(uid))
                 continue;
 
+            var mend = new WGNaturalMendAttemptEvent();
+            RaiseLocalEvent(uid, ref mend);
+            if (mend.Cancelled)
+                continue;
+
             // One at a time.
             var part = sender.Regrowing.Keys.Min();
             sender.Regrowing[part] += sender.RegrowInterval;
@@ -208,7 +217,7 @@ public sealed partial class WGSentNymphSystem : EntitySystem
         var category = new VerbCategory("wg-diona-nymph-verbs", null);
         foreach (var part in Parts)
         {
-            if (!Has(ent.Comp, part))
+            if (!Has(ent.Comp, part) || !HasOrgan(ent, part))
                 continue;
 
             args.Verbs.Add(new Verb
@@ -240,9 +249,20 @@ public sealed partial class WGSentNymphSystem : EntitySystem
         return true;
     }
 
+    private bool IsPlayed(EntityUid nymph)
+    {
+        return HasComp<ActorComponent>(nymph) || HasComp<VisitingMindComponent>(nymph) || TryComp<MindContainerComponent>(nymph, out var mind) && mind.HasMind;
+    }
+
+    /// <summary>Whether the organ a nymph would come from is in the body. One cut out is a nymph already.</summary>
+    private bool HasOrgan(EntityUid body, WGNymphPart part)
+    {
+        return _bodies.GetBodyOrgans(body).Any(organ => TryComp<NymphComponent>(organ.Id, out var nymph) && PartOf(nymph.EntityPrototype.Id) == part);
+    }
+
     private bool CanSend(Entity<WGNymphSenderComponent> ent, WGNymphPart part)
     {
-        if (ent.Comp.Out == null && Has(ent.Comp, part) && IsLeftAlone(ent))
+        if (ent.Comp.Out == null && Has(ent.Comp, part) && HasOrgan(ent, part) && IsLeftAlone(ent))
             return true;
 
         _popup.PopupEntity(Loc.GetString("wg-diona-nymph-refuse-send"), ent, ent);
@@ -252,7 +272,10 @@ public sealed partial class WGSentNymphSystem : EntitySystem
     /// <summary>Whether a body stands on its own feet, held by nobody and inside nothing.</summary>
     private bool IsLeftAlone(EntityUid uid)
     {
-        return !_containers.IsEntityInContainer(uid) && !(TryComp<PullableComponent>(uid, out var pullable) && pullable.BeingPulled)
+        var xform = Transform(uid);
+        // Someone carried over a shoulder is parented to whoever carries them.
+        return (xform.ParentUid == xform.GridUid || xform.ParentUid == xform.MapUid)
+               && !_containers.IsEntityInContainer(uid) && !(TryComp<PullableComponent>(uid, out var pullable) && pullable.BeingPulled)
                && !(TryComp<BuckleComponent>(uid, out var buckle) && buckle.Buckled);
     }
 
@@ -306,7 +329,7 @@ public sealed partial class WGSentNymphSystem : EntitySystem
             return false;
 
         ComeBack(ent, null);
-        if (HasComp<ActorComponent>(nymph) || HasComp<VisitingMindComponent>(nymph) || TryComp<MindContainerComponent>(nymph, out var mind) && mind.HasMind)
+        if (IsPlayed(nymph))
         {
             _popup.PopupEntity(Loc.GetString("wg-diona-nymph-refuse-played"), ent, ent);
             return false;
@@ -328,7 +351,7 @@ public sealed partial class WGSentNymphSystem : EntitySystem
     /// </summary>
     public bool TakesPlaceOf(EntityUid body, EntityUid nymph)
     {
-        if (!TryComp<WGNymphSenderComponent>(body, out var sender) || PartOf(nymph) is not { } part || Has(sender, part))
+        if (!TryComp<WGNymphSenderComponent>(body, out var sender) || PartOf(MetaData(nymph).EntityPrototype?.ID) is not { } part || Has(sender, part))
             return false;
 
         if (sender.Out is { } sent && sender.OutPart == part && TryComp<WGGestaltNymphComponent>(sent, out var gestalt))
@@ -341,9 +364,9 @@ public sealed partial class WGSentNymphSystem : EntitySystem
         return true;
     }
 
-    private WGNymphPart? PartOf(EntityUid nymph)
+    private static WGNymphPart? PartOf(string? nymph)
     {
-        return MetaData(nymph).EntityPrototype?.ID switch
+        return nymph switch
         {
             "OrganDionaNymphStomach" => WGNymphPart.Stomach,
             "OrganDionaNymphLungs" => WGNymphPart.Lungs,
@@ -448,7 +471,7 @@ public sealed partial class WGSentNymphSystem : EntitySystem
         if (!IsLeftAlone(ent))
             return "wg-diona-nymph-refuse-held";
 
-        if (HasComp<ActorComponent>(nymph) || HasComp<VisitingMindComponent>(nymph) || TryComp<MindContainerComponent>(nymph, out var mind) && mind.HasMind)
+        if (IsPlayed(nymph))
             return "wg-diona-nymph-refuse-played";
 
         return InReach(ent, nymph) ? null : "wg-diona-nymph-refuse-far";
@@ -476,6 +499,10 @@ public sealed partial class WGSentNymphSystem : EntitySystem
         // A mind that has gone elsewhere, as a ghost or by an admin's hand, is left there.
         if (TryComp<MindComponent>(mindId, out var mind) && mind.VisitingEntity == nymph)
             _mind.UnVisit(mindId, mind);
+
+        // Leaving only marks this for removal, and until it is gone the nymph counts as visited and can't be again.
+        if (!TerminatingOrDeleted(nymph) && TryComp<VisitingMindComponent>(nymph, out var visit) && visit.MindId == null)
+            RemComp(nymph, visit);
 
         if (reason != null && !TerminatingOrDeleted(body))
             _popup.PopupEntity(Loc.GetString(reason), body, body, PopupType.MediumCaution);
@@ -546,6 +573,13 @@ public sealed partial class WGSentNymphSystem : EntitySystem
     private void OnAwayInserted(Entity<WGNymphAwayComponent> ent, ref EntGotInsertedIntoContainerMessage args)
     {
         ComeBack(ent, "wg-diona-nymph-back-touched");
+    }
+
+    /// <summary>Picked up and carried, or off its ship: nothing else tells of being lifted.</summary>
+    private void OnAwayMoved(Entity<WGNymphAwayComponent> ent, ref EntParentChangedMessage args)
+    {
+        if (!TerminatingOrDeleted(ent))
+            ComeBack(ent, "wg-diona-nymph-back-touched");
     }
 
     private void OnAwayGibbed(Entity<WGNymphAwayComponent> ent, ref BeforeGibbedEvent args)

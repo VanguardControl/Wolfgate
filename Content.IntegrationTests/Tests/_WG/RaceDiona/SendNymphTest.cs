@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using Content.IntegrationTests.Pair;
 using Content.Server._WG.RaceDiona;
+using Content.Server.Body.Components;
 using Content.Server.Body.Systems;
 using Content.Server.Mind;
 using Content.Shared._WG.RaceDiona;
@@ -55,10 +56,10 @@ public sealed class SendNymphTest
             Assert.That(sent.TrySend(diona, WGNymphPart.Lungs), Is.False, "sent out a second");
 
             var pen = entMan.SpawnAttachedTo("Pen", entMan.GetComponent<TransformComponent>(nymph).Coordinates);
-            var carrier = (nymph, entMan.GetComponent<WGSentNymphComponent>(nymph));
-            Assert.That(sent.TryCarry(carrier, pen), Is.True);
+            var holder = (nymph, entMan.GetComponent<WGSentNymphComponent>(nymph));
+            Assert.That(sent.TryCarry(holder, pen), Is.True);
             var locker = entMan.SpawnAttachedTo("LockerSteel", entMan.GetComponent<TransformComponent>(nymph).Coordinates);
-            Assert.That(sent.TryCarry(carrier, locker), Is.False);
+            Assert.That(sent.TryCarry(holder, locker), Is.False);
             entMan.DeleteEntity(locker);
 
             entMan.EventBus.RaiseLocalEvent(nymph, new WGOpenEyesActionEvent());
@@ -68,6 +69,16 @@ public sealed class SendNymphTest
 
             Hurt(entMan, diona, 5);
             Assert.That(Visiting(entMan, mind), Is.Null, "a hit left it away");
+
+            // What carrying does: the body hangs on whoever lifted it.
+            Assert.That(sent.TryLook(diona), Is.True);
+            var transform = entMan.System<SharedTransformSystem>();
+            var place = entMan.GetComponent<TransformComponent>(diona).Coordinates;
+            var carrier = entMan.SpawnAttachedTo("MobHuman", place);
+            transform.SetParent(diona, carrier);
+            Assert.That(Visiting(entMan, mind), Is.Null, "carried off while its player was away");
+            Assert.That(sent.TryLook(diona), Is.False, "looked away on someone's shoulder");
+            transform.SetCoordinates(diona, place);
 
             Assert.That(sent.TryLook(diona), Is.True);
             Assert.That(sent.TryTakeBack(diona), Is.True);
@@ -137,6 +148,33 @@ public sealed class SendNymphTest
             Assert.That(family.Any(uid => uid == head), Is.True, "the player isn't in the head");
             Assert.That(Visiting(entMan, mind), Is.Null);
             entMan.DeleteEntity(mind);
+        });
+        await pair.CleanReturnAsync();
+    }
+
+    /// <summary>A stomach that was cut out is a nymph already, and doesn't climb down as another.</summary>
+    [Test]
+    public async Task NoOrganNoNymph()
+    {
+        await using var pair = await PoolManager.GetServerClient();
+        var server = pair.Server;
+        var entMan = server.EntMan;
+        var map = await pair.CreateTestMap();
+
+        await server.WaitAssertion(() =>
+        {
+            DionaTestKit.LayFloor(entMan, server.ResolveDependency<ITileDefinitionManager>(), map.Grid, "Plating");
+            var body = entMan.SpawnAttachedTo("WGTestDionaSender", DionaTestKit.At(map.Grid, 2, 2));
+            DionaTestKit.Protect(entMan, body);
+            var diona = (body, entMan.GetComponent<WGNymphSenderComponent>(body));
+            var bodies = entMan.System<BodySystem>();
+            var stomachs = bodies.GetBodyOrgans(body).Where(organ => entMan.HasComponent<StomachComponent>(organ.Id)).ToList();
+            Assert.That(stomachs, Has.Count.EqualTo(1));
+            Assert.That(bodies.RemoveOrgan(stomachs[0].Id), Is.True);
+
+            var sent = entMan.System<WGSentNymphSystem>();
+            Assert.That(sent.TrySend(diona, WGNymphPart.Stomach), Is.False, "made a second stomach");
+            Assert.That(sent.TrySend(diona, WGNymphPart.Lungs), Is.True);
         });
         await pair.CleanReturnAsync();
     }

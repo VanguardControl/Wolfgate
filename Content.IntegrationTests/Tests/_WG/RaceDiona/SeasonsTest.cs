@@ -11,6 +11,7 @@ using Content.Server.Body.Components;
 using Content.Server.Body.Systems;
 using Content.Shared._Onyx.Wounds;
 using Content.Shared._WG.RaceDiona;
+using Content.Shared._WG.Wolfmed.Body;
 using Content.Shared.Body.Part;
 using Content.Shared.Body.Systems;
 using Content.Shared.Damage;
@@ -150,8 +151,10 @@ public sealed class SeasonsTest
             var cooling = new ModifyChangedTemperatureEvent(-100f);
             entMan.EventBus.RaiseLocalEvent(diona, cooling);
             Assert.That(cooling.TemperatureDelta, Is.EqualTo(0f));
+            Assert.That(Mends(), Is.False, "mended by itself in winter");
 
             seasons.SetSeason(diona, WGSeason.Autumn);
+            Assert.That(Mends(), Is.True);
             var fire = new WGFireStacksGainedEvent(1f);
             entMan.EventBus.RaiseLocalEvent(diona, ref fire);
             Assert.That(fire.Stacks, Is.EqualTo(2f));
@@ -172,6 +175,14 @@ public sealed class SeasonsTest
             Assert.That(entMan.GetComponent<WGBonfireKindlingComponent>(heaps[0]).Seconds, Is.EqualTo(600f));
         });
         await pair.CleanReturnAsync();
+        return;
+
+        bool Mends()
+        {
+            var mend = new WGNaturalMendAttemptEvent();
+            entMan.EventBus.RaiseLocalEvent(diona, ref mend);
+            return !mend.Cancelled;
+        }
     }
 
     [Test]

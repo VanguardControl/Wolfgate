@@ -583,6 +583,7 @@ public sealed partial class WGRootRoadSystem : EntitySystem
             return;
         }
 
+        ent.Comp.Knocker = user;
         ent.Comp.ListensUntil = _timing.CurTime + ent.Comp.ListenTime;
         EnsureComp<ActiveListenerComponent>(ent).Range = ent.Comp.ListenRange;
         _audio.PlayPvs(ent.Comp.KnockSound, ent);
@@ -592,12 +593,12 @@ public sealed partial class WGRootRoadSystem : EntitySystem
     }
 
     /// <summary>
-    /// Passes what is said by a knocked tree to its owner alone, as text and not as speech, so nothing near the owner can
+    /// Passes what the one who knocked says by the tree, and nobody else, to its owner alone, as text and not as speech, so nothing near the owner can
     /// repeat it.
     /// </summary>
     private void OnListen(Entity<WGRoadTreeComponent> ent, ref ListenEvent args)
     {
-        if (_timing.CurTime >= ent.Comp.ListensUntil || OwnerOf(ent) is not { } owner || owner == args.Source
+        if (_timing.CurTime >= ent.Comp.ListensUntil || args.Source != ent.Comp.Knocker || OwnerOf(ent) is not { } owner || owner == args.Source
             || !TryComp<ActorComponent>(owner, out var actor))
             return;
 

@@ -7,7 +7,7 @@ wg-diona-season-verb-winter = Winter
 wg-diona-season-message-spring = Others can tap your sap, if you let them. Pressed on a wound, it stops it bleeding.
 wg-diona-season-message-summer = In bright light you need no food or water and walk a tenth faster. Heat hurts you more.
 wg-diona-season-message-autumn = You drop a heap of leaves every 5 minutes, for crops or a campfire, and crops near you grow faster. You catch fire twice as strongly.
-wg-diona-season-message-winter = Cold does nothing to you and heat hurts you less. You are a fifth slower, your roots don't mend you, and you bear no fruit.
+wg-diona-season-message-winter = Cold does nothing to you and heat hurts you less. You are a fifth slower and bear no fruit. Nothing mends by itself, not even your sap: only medicine and treatment help.
 
 wg-diona-season-wait = You turned not long ago. You have to keep this season for { $minutes } more min.
 wg-diona-season-start-spring = Your sap begins to rise. Stand still for 3 minutes.

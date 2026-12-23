@@ -68,9 +68,9 @@ public sealed class HeartRootTest
         await server.WaitAssertion(() =>
         {
             Assert.That(heart.Comp!.Tiles, Has.Count.EqualTo(6), "didn't spread, or didn't stop");
-            Assert.That(heart.Comp!.Tiles.ContainsKey(Walled), Is.True);
+            Assert.That(heart.Comp!.Tiles, Does.ContainKey(Walled));
             Assert.That(heart.Comp!.Tiles[Walled].Wall, Is.True, "didn't see the wall");
-            Assert.That(heart.Comp!.Tiles.ContainsKey(Bare), Is.False);
+            Assert.That(heart.Comp!.Tiles, Does.Not.ContainKey(Bare));
 
             var blow = new DamageSpecifier();
             blow.DamageDict["Structural"] = 5000;
@@ -94,11 +94,8 @@ public sealed class HeartRootTest
 
             var sold = new ShipSoldEvent(ship, EntityUid.Invalid, EntityUid.Invalid, 0);
             entMan.EventBus.RaiseEvent(EventSource.Local, ref sold);
-        });
-        await pair.RunTicksSync(5);
 
-        await server.WaitAssertion(() =>
-        {
+            // On the same tick: the copy for the used ship lot may start on it.
             Assert.That(entMan.Deleted(heart), Is.True);
             Assert.That(entMan.EntityQuery<WGRootMatComponent>(true), Is.Empty);
             Assert.That(entMan.EntityQuery<WGRootWallComponent>(true), Is.Empty);

@@ -73,7 +73,7 @@
   - Spring: others can ask to tap your sap, which closes one bleeding wound.
   - Summer: in bright light you are faster and never get hungry or thirsty, but heat hurts you more.
   - Autumn: crops near you grow faster and you drop leaves for beds and campfires. You catch fire twice as easily.
-  - Winter: the cold does nothing to you and heat hurts you less, but you are slow. Roots don't mend you and you bear no fruit.
+  - Winter: the cold does nothing to you and heat hurts you less, but you are slow and bear no fruit. You don't mend by yourself, and neither beds, roots nor light bring anything back. Only medicine and treatment help.
 
   ## The Root Road
 
@@ -83,7 +83,7 @@
   - Any hit stops you, and you can't start within 30 seconds of being hurt. The road rests for 3 minutes after each trip.
   - You take what you wear and carry. Nobody else can come along, alive or dead.
   - Your trees show on that world's radar, and anyone can cut or burn them.
-  - Anyone can knock on a tree and speak. You hear the words and which tree it was.
+  - Anyone can knock on a tree and speak. For 15 seconds you hear what they say and which tree it was.
 
   ## Sending One Out
 
@@ -100,7 +100,7 @@
   In bright light, with food and water, you bud an extra nymph every 25 minutes, or every 15 while rooted. You can have three.
 
   - Each makes you taller, 5% slower and half again as hungry.
-  - Right-click yourself to give each a post. A branch is a third hand. Bark takes 35 damage of blows, cuts and shots for you and then drops off.
+  - Right-click yourself to give each a post. A branch is a third hand. Bark takes 35 damage of blows, cuts and shots for you, then drops off and needs 10 minutes to heal before it can be bark again.
   - A nurse can be sent to someone who bleeds. It holds their wounds shut for 10 minutes and walks home. It doesn't close them.
   - Fire shakes them all loose. Right-click one to take it back in.
 

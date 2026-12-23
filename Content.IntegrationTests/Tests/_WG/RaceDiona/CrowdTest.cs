@@ -33,6 +33,7 @@ public sealed class CrowdTest
     budTime: 1
     interval: 1
     nurseDelay: 0.5
+    barkStun: 1
     nurseTime: 3
 
 - type: entity
@@ -94,7 +95,16 @@ public sealed class CrowdTest
             Assert.That(diona.Comp!.Extras, Has.Count.EqualTo(2));
             var fallen = Spares(entMan);
             Assert.That(fallen, Has.Count.EqualTo(1));
+            Assert.That(crowds.TakeIn(diona, fallen[0]), Is.False, "taken in while stunned");
+        });
+        await pair.RunSeconds(1.5f);
+
+        await server.WaitAssertion(() =>
+        {
+            var fallen = Spares(entMan);
             Assert.That(crowds.TakeIn(diona, fallen[0]), Is.True);
+            crowds.SetPost(diona, diona.Comp!.Extras.Count - 1, WGNymphPost.Bark);
+            Assert.That(diona.Comp!.Extras.Any(extra => extra.Post == WGNymphPost.Bark), Is.False, "broken bark was bark again at once");
             Assert.That(entMan.Deleted(fallen[0]), Is.True, "in two places");
             Assert.That(diona.Comp!.Extras, Has.Count.EqualTo(3));
 
