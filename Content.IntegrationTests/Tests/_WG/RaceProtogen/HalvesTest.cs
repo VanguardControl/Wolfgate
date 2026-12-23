@@ -148,7 +148,7 @@ public sealed class HalvesTest : WolfmedGameTest
             }
 
             Assert.That(SEntMan.GetComponent<WolfmedConsciousnessComponent>(protogen).Cause, Is.Not.EqualTo(WolfmedCause.Legs),
-                "its legs don't carry it.")
+                "its legs don't carry it.");
         });
     }
 
