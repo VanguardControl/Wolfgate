@@ -7,3 +7,4 @@
   - type: WGMachineReading
   - type: WGPatchThrough
   - type: WGServiceRecord
+  - type: WGIpcHabit

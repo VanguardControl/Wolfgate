@@ -33,6 +33,7 @@ public sealed partial class WGIpcReadySystem : EntitySystem
         RemComp<WGMachineReadingComponent>(args.Mob);
         RemComp<WGPatchThroughComponent>(args.Mob);
         RemComp<WGServiceRecordComponent>(args.Mob);
+        RemComp<WGIpcHabitComponent>(args.Mob);
     }
 
     /// <summary>Whether the body can't act now, with a popup that says why.</summary>

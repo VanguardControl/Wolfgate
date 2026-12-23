@@ -25,3 +25,14 @@ public readonly record struct WGChassisRepairedEvent(EntityUid User, WGChassisRe
 /// <summary>Raised on a chassis before a tick of overclocking heats it, to change by how much.</summary>
 [ByRefEvent]
 public record struct WGOverclockHeatEvent(FixedPoint2 Heat);
+
+/// <summary>
+/// Raised on a loose limb as someone puts it back on a chassis by hand: how much longer it takes, and whether its coupling
+/// is left loose.
+/// </summary>
+[ByRefEvent]
+public record struct WGLimbRefitEvent(EntityUid Body)
+{
+    public float DelayMultiplier = 1f;
+    public bool Loose = true;
+}
