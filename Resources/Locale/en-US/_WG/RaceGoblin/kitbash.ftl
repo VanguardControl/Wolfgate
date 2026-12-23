@@ -4,7 +4,7 @@ wg-goblin-scrap-not-empty = There is still something in {THE($item)}. Empty it f
 
 # Rigged tools
 wg-rigged-verb-category = Rig a tool
-wg-rigged-verb-message = Takes {$count} pieces of rubbish within reach and 6 seconds. It breaks after a few uses.
+wg-rigged-verb-message = Takes {$count} pieces of rubbish within reach and 6 seconds. It breaks after a few uses, or in 10 minutes.
 wg-rigged-too-little = You need more rubbish within reach.
 wg-rigged-start = You bend and fold the rubbish into shape.
 wg-rigged-done = {CAPITALIZE(THE($tool))} will do for now.
@@ -13,6 +13,11 @@ wg-rigged-examine = {$uses ->
     [one] It has [color=orange]one more use[/color] in it.
    *[other] It has [color=yellow]{$uses} uses[/color] left in it.
 }
+wg-rigged-examine-age = {$minutes ->
+    [one] It won't hold together for another minute.
+   *[other] It won't hold together for more than {$minutes} minutes.
+}
+wg-rigged-examine-pieces = It is made of {$pieces}.
 wg-rigged-noresale = It is made of rubbish. Nobody will pay for it.
 
 # Lashed tools
@@ -29,6 +34,7 @@ wg-lashed-turned = You turn {THE($half)} outward.
 wg-lashed-in-use = Finish what you are doing with it first.
 wg-lashed-examine = It is {INDEFINITE($half)} {$half} and {INDEFINITE($other)} {$other}, back to back.
 wg-lashed-examine-bound = It is {INDEFINITE($half)} {$half} and {INDEFINITE($other)} {$other}, tied together with {INDEFINITE($binding)} {$binding}.
+wg-lashed-examine-pieces = {CAPITALIZE(THE($tool))} is made of {$pieces}.
 wg-lashed-examine-turn = {CAPITALIZE(THE($half))} points outward. Use it in your hand to turn it round.
 
 # The name: the front of one tool and the back of the other

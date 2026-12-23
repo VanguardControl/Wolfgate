@@ -142,6 +142,18 @@ public sealed partial class WGLashedToolSystem : EntitySystem
         args.PushMarkup(Binding(ent) is { } binding
             ? Loc.GetString("wg-lashed-examine-bound", ("half", half), ("other", other), ("binding", binding))
             : Loc.GetString("wg-lashed-examine", ("half", half), ("other", other)));
+        PushPieces(half, args);
+        PushPieces(other, args);
         args.PushMarkup(Loc.GetString("wg-lashed-examine-turn", ("half", half)));
+    }
+
+    /// <summary>Names the rubbish in a rigged tool that is tied to another, where nobody can look at it alone.</summary>
+    private void PushPieces(EntityUid tool, ExaminedEvent args)
+    {
+        if (_containers.TryGetContainer(tool, WGLashedToolComponent.RiggedScraps, out var scraps) && scraps.ContainedEntities.Count > 0)
+        {
+            args.PushMarkup(Loc.GetString("wg-lashed-examine-pieces", ("tool", tool),
+                ("pieces", string.Join(", ", scraps.ContainedEntities.Select(piece => Name(piece))))));
+        }
     }
 }

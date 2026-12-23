@@ -2,6 +2,8 @@
 using Content.IntegrationTests.Pair;
 using Content.Server.Atmos.Components;
 using Content.Server.Body.Components;
+using Content.Shared._WG.Vehicles.Core;
+using Content.Shared.DoAfter;
 using Content.Shared.Hands.EntitySystems;
 using Robust.Shared.GameObjects;
 using Robust.Shared.Map;
@@ -35,7 +37,7 @@ public static class GoblinTestKit
     }
 
     /// <summary>Spawns something in the middle of a tile of the deck.</summary>
-    public static EntityUid Place(IEntityManager entMan, TestMapData map, string prototype, int x, int y)
+    public static EntityUid Place(IEntityManager entMan, TestMapData map, string? prototype, int x, int y)
     {
         return entMan.SpawnAttachedTo(prototype, new EntityCoordinates(map.Grid.Owner, x + 0.5f, y + 0.5f));
     }
@@ -47,6 +49,13 @@ public static class GoblinTestKit
         entMan.RemoveComponent<BarotraumaComponent>(body);
         entMan.RemoveComponent<RespiratorComponent>(body);
         return body;
+    }
+
+    /// <summary>Has a body finish a timed job with a tool at once. What the job was for doesn't matter.</summary>
+    public static void Work(IEntityManager entMan, EntityUid body, EntityUid tool)
+    {
+        Assert.That(entMan.System<SharedDoAfterSystem>().TryStartDoAfter(
+            new DoAfterArgs(entMan, body, TimeSpan.Zero, new VehicleLockBreakDoAfterEvent(), body, null, tool)), Is.True, "Precondition: the job is done.");
     }
 
     /// <summary>Puts a new item in a body's hands.</summary>

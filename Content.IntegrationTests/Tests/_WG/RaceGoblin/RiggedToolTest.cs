@@ -4,14 +4,18 @@ using Content.Server._WG.RaceGoblin;
 using Content.Server._WG.RaceGoblin.Kitbash;
 using Content.Server.Cargo.Systems;
 using Content.Shared._WG.RaceGoblin.Kitbash;
+using Content.Shared._WG.Vehicles.Core;
 using Content.Shared.Chemistry.EntitySystems;
 using Content.Shared.Cuffs;
+using Content.Shared.DoAfter;
 using Content.Shared.Hands.EntitySystems;
+using Content.Shared.Interaction;
 using Content.Shared.Tools.Components;
 using Content.Shared.Tools.Systems;
 using Robust.Shared.Containers;
 using Robust.Shared.GameObjects;
 using Robust.Shared.Prototypes;
+using Robust.Shared.Timing;
 
 namespace Content.IntegrationTests.Tests._WG.RaceGoblin;
 
@@ -57,14 +61,17 @@ public sealed class RiggedToolTest
             Assert.That(containers.GetContainer(tool, WGRiggedToolComponent.Scraps).ContainedEntities, Has.Count.EqualTo(3));
             Assert.That(containers.GetContainer(tool, WGRiggedToolComponent.Scraps).Contains(scrap), Is.True);
 
+            var made = entMan.GetComponent<WGRiggedToolComponent>(tool);
+            Assert.That((made.FallsApartAt - server.ResolveDependency<IGameTiming>().CurTime).TotalMinutes, Is.EqualTo(10).Within(0.2));
+
             // Five uses, and it is gone, with two of the three pieces left.
             for (var i = 0; i < 4; i++)
             {
-                Use(tool);
+                GoblinTestKit.Work(entMan, goblin, tool);
                 Assert.That(entMan.IsQueuedForDeletion(tool), Is.False, $"it broke after {i + 1} uses");
             }
 
-            Use(tool);
+            GoblinTestKit.Work(entMan, goblin, tool);
             Assert.That(entMan.IsQueuedForDeletion(tool), Is.True, "it lasts more than five uses");
         });
         await pair.RunTicksSync(2);
@@ -87,12 +94,6 @@ public sealed class RiggedToolTest
 
         await pair.CleanReturnAsync();
 
-        void Use(EntityUid used)
-        {
-            var ev = new WGToolUsedEvent(goblin);
-            entMan.EventBus.RaiseLocalEvent(used, ref ev);
-        }
-
         EntityUid Rigged(int pieces)
         {
             var made = GoblinTestKit.Place(entMan, map, "WGRiggedWrench", 1, 1);
@@ -104,6 +105,44 @@ public sealed class RiggedToolTest
 
             return made;
         }
+    }
+
+    [Test]
+    public async Task WearsOnAVehicleLockAndWithTime()
+    {
+        await using var pair = await PoolManager.GetServerClient();
+        var server = pair.Server;
+        var entMan = server.EntMan;
+        var map = await GoblinTestKit.Deck(pair);
+        var timing = server.ResolveDependency<IGameTiming>();
+
+        EntityUid body = default, vehicle = default, cutter = default, old = default;
+        await server.WaitAssertion(() =>
+        {
+            body = GoblinTestKit.PlaceBody(entMan, map, GoblinTestKit.Goblin, 1, 1);
+            vehicle = GoblinTestKit.Place(entMan, map, null, 1, 1);
+            entMan.EnsureComponent<VehicleEnterComponent>(vehicle);
+            cutter = GoblinTestKit.Give(entMan, map, body, "WGRiggedWirecutter");
+            entMan.EventBus.RaiseLocalEvent(vehicle, new InteractUsingEvent(body, cutter, vehicle, entMan.GetComponent<TransformComponent>(vehicle).Coordinates));
+
+            // A real one takes 60 seconds.
+            var job = entMan.GetComponent<DoAfterComponent>(body).DoAfters.Values.Single(found => found.Args.Used == cutter).Args;
+            Assert.That(job.Delay.TotalSeconds, Is.GreaterThan(100), "it breaks a lock as fast as a real one");
+            job.Delay = TimeSpan.FromSeconds(1);
+
+            old = GoblinTestKit.Place(entMan, map, "WGRiggedWrench", 3, 3);
+            entMan.GetComponent<WGRiggedToolComponent>(old).FallsApartAt = timing.CurTime + TimeSpan.FromSeconds(1);
+        });
+        await pair.RunSeconds(3);
+
+        await server.WaitAssertion(() =>
+        {
+            Assert.That(entMan.GetComponent<VehicleLockComponent>(vehicle).Broken, Is.True, "Precondition: the lock broke.");
+            Assert.That(entMan.GetComponent<WGRiggedToolComponent>(cutter).Uses, Is.EqualTo(4), "a lock isn't one use");
+            Assert.That(entMan.Deleted(old), Is.True, "an unused tool lasts for ever");
+        });
+
+        await pair.CleanReturnAsync();
     }
 
     [Test]
@@ -122,7 +161,10 @@ public sealed class RiggedToolTest
 
             var packet = GoblinTestKit.Place(entMan, map, GoblinTestKit.Rubbish, 1, 1);
             Assert.That(scraps.Refusal(packet), Is.Null, "a plain packet isn't rubbish");
-            Assert.That(scraps.Refusal(GoblinTestKit.Place(entMan, map, "Screwdriver", 3, 1)), Is.Not.Null);
+            foreach (var kept in new[] { "Screwdriver", "BrokenBottle", "ShardGlass", "CrayonRed", "Cigarette" })
+            {
+                Assert.That(scraps.Refusal(GoblinTestKit.Place(entMan, map, kept, 3, 3)), Is.Not.Null, kept);
+            }
 
             var dosed = GoblinTestKit.Place(entMan, map, GoblinTestKit.Rubbish, 1, 1);
             Assert.That(solutions.TryGetSolution(dosed, "food", out var food), Is.True);

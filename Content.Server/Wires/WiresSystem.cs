@@ -429,11 +429,6 @@ public sealed partial class WiresSystem : SharedWiresSystem
 
         UpdateWires(args.Args.Target.Value, args.Args.User, args.Args.Used.Value, args.Id, args.Action, component);
 
-        // WOLFGATE(RaceGoblin) START: a tool rigged out of rubbish wears with each wire
-        var wgUsed = new Content.Shared._WG.RaceGoblin.Kitbash.WGToolUsedEvent(args.Args.User);
-        RaiseLocalEvent(args.Args.Used.Value, ref wgUsed);
-        // WOLFGATE END
-
         args.Handled = true;
     }
 
@@ -674,8 +669,7 @@ public sealed partial class WiresSystem : SharedWiresSystem
 
         if (_toolTime > 0f)
         {
-            // WOLFGATE(RaceGoblin): a slow tool is slow on wires too
-            var args = new DoAfterArgs(EntityManager, user, _toolTime / Math.Clamp(tool.SpeedModifier, 0.45f, 1f), new WireDoAfterEvent(action, id), target, target: target, used: toolEntity)
+            var args = new DoAfterArgs(EntityManager, user, _toolTime, new WireDoAfterEvent(action, id), target, target: target, used: toolEntity)
             {
                 NeedHand = true,
                 BreakOnDamage = true,

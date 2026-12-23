@@ -2,11 +2,11 @@ using System.Linq;
 using Content.Shared._WG.RaceGoblin.Kitbash;
 using Content.Shared.Database;
 using Content.Shared.Item;
+using Content.Shared.Materials;
 using Content.Shared.Popups;
 using Content.Shared.Prying.Components;
 using Content.Shared.Storage;
 using Content.Shared.Tools;
-using Content.Shared.Tools.Systems;
 using Content.Shared.Verbs;
 using Robust.Shared.Containers;
 using Robust.Shared.Maths;
@@ -23,10 +23,9 @@ public sealed partial class WGKitbashSystem
     private void InitializeLashing()
     {
         SubscribeLocalEvent<WGKitbasherComponent, WGLashToolsDoAfterEvent>(OnLashed);
-        SubscribeLocalEvent<WGLashedToolComponent, SharedToolSystem.ToolDoAfterEvent>(OnLashedToolDone);
-        SubscribeLocalEvent<WGLashedToolComponent, WGToolUsedEvent>(OnLashedToolUsed);
         SubscribeLocalEvent<WGLashedToolComponent, GetVerbsEvent<Verb>>(OnLashedVerbs);
         SubscribeLocalEvent<WGLashedToolComponent, WGTakeApartDoAfterEvent>(OnLashedApart);
+        SubscribeLocalEvent<WGLashedToolComponent, GotReclaimedEvent>(OnLashedReclaimed);
     }
 
     private void AddLashVerb(Entity<WGKitbasherComponent> ent, EntityUid held, GetVerbsEvent<InnateVerb> args)
@@ -131,30 +130,7 @@ public sealed partial class WGKitbashSystem
             $"{ToPrettyString(ent.Owner):actor} lashed {ToPrettyString(held):tool} to {ToPrettyString(other):tool}");
     }
 
-    #region Wear and taking apart
-
-    private void OnLashedToolDone(Entity<WGLashedToolComponent> ent, ref SharedToolSystem.ToolDoAfterEvent args)
-    {
-        if (!args.Cancelled)
-            WearPointing(ent, args.User);
-    }
-
-    private void OnLashedToolUsed(Entity<WGLashedToolComponent> ent, ref WGToolUsedEvent args)
-    {
-        WearPointing(ent, args.User);
-    }
-
-    /// <summary>A rigged tool wears inside a lashed one as it does alone, and when it falls to bits so does the lashing.</summary>
-    private void WearPointing(Entity<WGLashedToolComponent> ent, EntityUid user)
-    {
-        if (_lashed.Pointing(ent) is not { } half || !TryComp<WGRiggedToolComponent>(half, out var rigged) || !Wear((half, rigged)))
-            return;
-
-        LetGo(ent, user);
-        GiveBackAll(ent, null);
-        QueueDel(ent);
-        FallToBits((half, rigged), user);
-    }
+    #region Taking apart
 
     private void OnLashedVerbs(Entity<WGLashedToolComponent> ent, ref GetVerbsEvent<Verb> args)
     {
@@ -168,9 +144,13 @@ public sealed partial class WGKitbashSystem
 
         args.Handled = true;
         _adminLog.Add(LogType.Action, LogImpact.Low, $"{ToPrettyString(args.User):actor} took {ToPrettyString(ent.Owner):tool} apart");
-        LetGo(ent, args.User);
-        GiveBackAll(ent, args.User);
-        QueueDel(ent);
+        ComeApart(ent, args.User, args.User);
+    }
+
+    /// <summary>A recycler gets the lashing. The tools come out beside it, and pay once each if they go in after it.</summary>
+    private void OnLashedReclaimed(Entity<WGLashedToolComponent> ent, ref GotReclaimedEvent args)
+    {
+        GiveBackAll(ent, null);
     }
 
     /// <summary>Turns out both tools and what tied them, as they went in.</summary>

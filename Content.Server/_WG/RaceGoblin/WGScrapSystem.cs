@@ -1,5 +1,6 @@
 using System.Linq;
 using Content.Server.Crayon;
+using Content.Server.Kitchen.Components;
 using Content.Server.Light.Components;
 using Content.Server.Nutrition.Components;
 using Content.Server.Shuttles.Components;
@@ -19,6 +20,7 @@ using Content.Shared.Paper;
 using Content.Shared.Stacks;
 using Content.Shared.Storage;
 using Content.Shared.Tag;
+using Content.Shared.Weapons.Melee;
 using Robust.Shared.Containers;
 using Robust.Shared.Prototypes;
 
@@ -44,16 +46,28 @@ public sealed partial class WGScrapSystem : EntitySystem
     /// <summary>How far a goblin reaches for rubbish on the floor.</summary>
     public const float Reach = 1.5f;
 
+    /// <summary>The damage of a human's bare hand.</summary>
+    private const int BareHand = 5;
+
     /// <summary>
     /// Whether something is rubbish at all, whatever is in it. The Trash tag is on everything a rubbish bag takes, from
     /// crayons and full cartons to cut-off arms, so it needs to be litter or scraps besides, and good for nothing else.
+    /// Broken glass is no rubbish either: a tool full of it would carry blades past a search.
     /// </summary>
     public bool IsRubbish(EntityUid uid)
     {
         return HasComp<ItemComponent>(uid)
                && HasTrashTag(uid)
                && (HasComp<SpaceGarbageComponent>(uid) || TryComp<FoodComponent>(uid, out var food) && food.RequiresSpecialDigestion)
-               && !HasUse(uid);
+               && !HasUse(uid)
+               && !IsWeapon(uid);
+    }
+
+    /// <summary>Whether something is sharp, or hits harder than a bare hand.</summary>
+    private bool IsWeapon(EntityUid uid)
+    {
+        return HasComp<SharpComponent>(uid)
+               || TryComp<MeleeWeaponComponent>(uid, out var melee) && melee.Damage is { } damage && damage.GetTotal() > BareHand;
     }
 
     /// <summary>Whether a rubbish bag takes it, which says little.</summary>

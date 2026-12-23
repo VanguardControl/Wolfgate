@@ -2,15 +2,20 @@
 
 What goblins can do that other races can't. Each part but the stew is a component on `MobGoblin`, needs
 free hands and says why when it refuses. `WGScrapSystem` decides what counts as rubbish: litter or scraps with the Trash tag, empty, with nothing
-written on it and no other use. The tag alone is also on crayons, cigarettes, full cartons and cut-off arms.
+written on it and no other use, and nothing sharp or that hits harder than a bare hand. The tag alone is also on crayons,
+cigarettes, full cartons and cut-off arms.
 
 ## Kitbashed tools
 
 **Rigged tools** (`WGKitbasher`, `WGRiggedTool`). Right-click rubbish, *Rig a tool*, and pick a wirecutter, screwdriver,
 wrench or crowbar. It takes three pieces of rubbish in the hands or within 1.5 tiles, and six seconds.
 
-- They work at 55% speed and last five uses. A finished tool do-after, a pried door and a cut or mended wire are one use
-  each (`WGToolUsedEvent` for the last two).
+- They work at 55% speed and last five uses. Every finished do-after with the tool as its `Used` item is a use
+  (`WGKitbashSystem.Wear`, on the do-after events of `RaceHuman`), and takes longer by the tool's speed. `MindsSpeed` lists
+  the do-afters that go by the speed of the tool themselves: add one there if it does.
+- They fall to bits ten minutes after they were made, used or not. Work without a do-after, such as cutting a rope, is
+  held to that alone. The time stops while the tool is stored.
+- A close look names the pieces, the uses and the minutes left, inside a lashed tool as well.
 - The rubbish stays inside. Anyone can take the tool apart in three seconds. Once it has been used, one piece is ruined, so
   rigging it again costs fresh rubbish.
 - They have no melee damage, no tags, no materials and no price.
@@ -29,7 +34,9 @@ seconds and one piece of rubbish for a binding.
   two did apart.
 - The name joins the front of one tool to the back of the other (`wg-lashed-front-*`, `wg-lashed-back-*`). The client
   draws it from the pictures of both tools and the binding (`WGLashedToolVisualsSystem`).
-- When a rigged half breaks, the lashing falls apart and the other tool drops.
+- Only the end in use wears. When a rigged half breaks, the lashing falls apart and the other tool drops. It can't be
+  turned in the middle of a job.
+- A safety deposit box or a ship save keeps it whole. A recycler gets only the lashing, and the tools come out beside it.
 
 **Quirks** (`wgToolQuirk`, `tool_quirks.yml`). Every kitbashed tool gets one at random: a sound, a line of text or a few
 sparks. They change nothing about the tool. A new one needs only an entry in the file.
@@ -42,7 +49,8 @@ shopkeeper offers two fifths of that. A push brings seven tenths and then all of
 - The first push fails 3% of the time for each percent asked for, the second 5%. An annoyed shopkeeper adds 10% to every
   price for that player for 15 minutes.
 - A deal takes at most 1,000 off one purchase within 15 minutes. It covers goods from the shop window. Refuelling, repairs,
-  ships and vending machines keep their price, and so does any basket with a weapon or a vehicle in it.
+  ships and vending machines keep their price, and so does any basket with a weapon or a vehicle in it, or packed inside
+  something in it, however that is filled (`Inside`).
 - There is one try with each shopkeeper every 20 minutes. It counts from the moment the goblin names a number, and walking
   off doesn't bring it back. The shopkeeper keeps the record by player (`WGHaggleShop`), whatever body they come back in.
 - Prices go through `WGServiceTermsEvent`, after the contracts have answered it. A deal takes the place of a smaller contract
@@ -66,8 +74,9 @@ Five pieces of rubbish in a pot of boiling water, for 60 seconds (`bin_stew.yml`
 digger is blind meanwhile, and the rustling carries 8 tiles.
 
 - Each bin gives one find a round, from `WGGoblinDeepDig`. Everything in that table is worth less than 200.
-- Only bins that came with their map count (`WGDeepBin`). One that was built or unpacked in the round has nothing in it, and
-  neither has one on a ship somebody owns.
+- Only a bin that came with its map counts (`WGDeepBin`), and only while it is anchored on the grid it came with. One that was
+  built or unpacked in the round has nothing in it. A ship that ever had a deed is marked (`WGOnceOwnedShip`), and its bins
+  never pay.
 - Each player waits five minutes between digs that reached the bottom.
 
 <!-- WOLFGATE-GENERATED START -->
@@ -86,6 +95,7 @@ digger is blind meanwhile, and the rustling carries 8 tiles.
 - [`Content.Server/_WG/RaceGoblin/Kitbash/WGKitbashSystem.cs`](Kitbash/WGKitbashSystem.cs)
 - [`Content.Server/_WG/RaceGoblin/Kitbash/WGKitbashSystem.Lashing.cs`](Kitbash/WGKitbashSystem.Lashing.cs)
 - [`Content.Server/_WG/RaceGoblin/Kitbash/WGKitbashSystem.Rigging.cs`](Kitbash/WGKitbashSystem.Rigging.cs)
+- [`Content.Server/_WG/RaceGoblin/Kitbash/WGKitbashSystem.Wear.cs`](Kitbash/WGKitbashSystem.Wear.cs)
 - [`Content.Server/_WG/RaceGoblin/Kitbash/WGToolQuirkSystem.cs`](Kitbash/WGToolQuirkSystem.cs)
 - [`Content.Server/_WG/RaceGoblin/WGGoblinBodySystem.cs`](WGGoblinBodySystem.cs)
 - [`Content.Server/_WG/RaceGoblin/WGScrapSystem.cs`](WGScrapSystem.cs)
@@ -100,7 +110,6 @@ digger is blind meanwhile, and the rustling carries 8 tiles.
 - [`Content.Shared/_WG/RaceGoblin/Kitbash/WGLashedToolComponent.cs`](../../../Content.Shared/_WG/RaceGoblin/Kitbash/WGLashedToolComponent.cs)
 - [`Content.Shared/_WG/RaceGoblin/Kitbash/WGLashedToolSystem.cs`](../../../Content.Shared/_WG/RaceGoblin/Kitbash/WGLashedToolSystem.cs)
 - [`Content.Shared/_WG/RaceGoblin/Kitbash/WGToolQuirkPrototype.cs`](../../../Content.Shared/_WG/RaceGoblin/Kitbash/WGToolQuirkPrototype.cs)
-- [`Content.Shared/_WG/RaceGoblin/Kitbash/WGToolUsedEvent.cs`](../../../Content.Shared/_WG/RaceGoblin/Kitbash/WGToolUsedEvent.cs)
 
 ### Client
 
@@ -132,10 +141,6 @@ digger is blind meanwhile, and the rustling carries 8 tiles.
 
 ## Non-modular edits
 
-- [`Content.Server/Wires/WiresSystem.cs`](../../Wires/WiresSystem.cs)
-  - a tool rigged out of rubbish wears with each wire
-  - a slow tool is slow on wires too
-- [`Content.Shared/Prying/Systems/PryingSystem.cs`](../../../Content.Shared/Prying/Systems/PryingSystem.cs): a tool rigged out of rubbish wears with each door
 - [`Resources/Prototypes/_NF/Entities/Mobs/Player/goblin_player.yml`](../../../Resources/Prototypes/_NF/Entities/Mobs/Player/goblin_player.yml): what only a goblin does with rubbish and shopkeepers
 
 <!-- WOLFGATE-GENERATED END -->

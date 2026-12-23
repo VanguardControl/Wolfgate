@@ -18,6 +18,9 @@ public sealed partial class WGLashedToolComponent : Component
     /// <summary>What holds the two together.</summary>
     public const string BindingContainer = "wg-lashed-binding";
 
+    /// <summary>What a rigged tool is made of, inside that tool.</summary>
+    public const string RiggedScraps = "wg-rigged-scraps";
+
     /// <summary>The second tool points outward, and not the first.</summary>
     [DataField, AutoNetworkedField]
     public bool Turned;

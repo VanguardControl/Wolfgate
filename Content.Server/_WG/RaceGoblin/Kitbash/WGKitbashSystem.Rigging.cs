@@ -2,8 +2,6 @@ using System.Linq;
 using Content.Shared._WG.RaceGoblin.Kitbash;
 using Content.Shared.Database;
 using Content.Shared.Examine;
-using Content.Shared.Popups;
-using Content.Shared.Tools.Systems;
 using Content.Shared.Verbs;
 using Robust.Shared.Containers;
 using Robust.Shared.Prototypes;
@@ -18,8 +16,6 @@ public sealed partial class WGKitbashSystem
     private void InitializeRigging()
     {
         SubscribeLocalEvent<WGKitbasherComponent, WGRigToolDoAfterEvent>(OnRigged);
-        SubscribeLocalEvent<WGRiggedToolComponent, SharedToolSystem.ToolDoAfterEvent>(OnRiggedToolDone);
-        SubscribeLocalEvent<WGRiggedToolComponent, WGToolUsedEvent>(OnRiggedToolUsed);
         SubscribeLocalEvent<WGRiggedToolComponent, GetVerbsEvent<Verb>>(OnRiggedVerbs);
         SubscribeLocalEvent<WGRiggedToolComponent, WGTakeApartDoAfterEvent>(OnRiggedApart);
         SubscribeLocalEvent<WGRiggedToolComponent, ExaminedEvent>(OnRiggedExamined);
@@ -83,65 +79,14 @@ public sealed partial class WGKitbashSystem
             return;
         }
 
+        if (TryComp<WGRiggedToolComponent>(made, out var rigged))
+            rigged.FallsApartAt = _timing.CurTime + rigged.Life;
+
         _quirks.Give(made);
         _hands.PickupOrDrop(ent, made);
         _popup.PopupEntity(Loc.GetString("wg-rigged-done", ("tool", made)), ent, ent);
         _adminLog.Add(LogType.Action, LogImpact.Low, $"{ToPrettyString(ent.Owner):actor} rigged {ToPrettyString(made):tool} out of rubbish");
     }
-
-    #region Wear
-
-    private void OnRiggedToolDone(Entity<WGRiggedToolComponent> ent, ref SharedToolSystem.ToolDoAfterEvent args)
-    {
-        if (!args.Cancelled && Wear(ent))
-            FallToBits(ent, args.User);
-    }
-
-    private void OnRiggedToolUsed(Entity<WGRiggedToolComponent> ent, ref WGToolUsedEvent args)
-    {
-        if (Wear(ent))
-            FallToBits(ent, args.User);
-    }
-
-    /// <summary>Takes one use off a rigged tool. True when that was the last.</summary>
-    private bool Wear(Entity<WGRiggedToolComponent> ent)
-    {
-        if (ent.Comp.Uses <= 0)
-            return false;
-
-        ent.Comp.Uses--;
-        return ent.Comp.Uses == 0;
-    }
-
-    private void FallToBits(Entity<WGRiggedToolComponent> ent, EntityUid? user)
-    {
-        _popup.PopupEntity(Loc.GetString("wg-rigged-broke", ("tool", ent.Owner)), user ?? ent.Owner, PopupType.Medium);
-        _audio.PlayPvs(ent.Comp.BreakSound, _transform.GetMoverCoordinates(ent));
-        LetGo(ent, user);
-        GiveBackScraps(ent, null);
-        QueueDel(ent);
-    }
-
-    /// <summary>
-    /// Turns out the rubbish a rigged tool was made of. Once it has been used, one piece is ruined, so taking a worn tool
-    /// apart and rigging it again always costs fresh rubbish.
-    /// </summary>
-    private void GiveBackScraps(Entity<WGRiggedToolComponent> ent, EntityUid? user)
-    {
-        if (!_containers.TryGetContainer(ent, WGRiggedToolComponent.Scraps, out var container))
-            return;
-
-        var pieces = container.ContainedEntities.ToList();
-        if (ent.Comp.Uses < ent.Comp.MaxUses && pieces.Count > 0)
-            pieces.RemoveAt(pieces.Count - 1);
-
-        foreach (var piece in pieces)
-        {
-            TurnOut(ent, piece, container, user);
-        }
-    }
-
-    #endregion
 
     private void OnRiggedVerbs(Entity<WGRiggedToolComponent> ent, ref GetVerbsEvent<Verb> args)
     {
@@ -162,7 +107,14 @@ public sealed partial class WGKitbashSystem
 
     private void OnRiggedExamined(Entity<WGRiggedToolComponent> ent, ref ExaminedEvent args)
     {
-        if (args.IsInDetailsRange)
-            args.PushMarkup(Loc.GetString("wg-rigged-examine", ("uses", ent.Comp.Uses)));
+        if (!args.IsInDetailsRange)
+            return;
+
+        args.PushMarkup(Loc.GetString("wg-rigged-examine", ("uses", ent.Comp.Uses)));
+        if (ent.Comp.FallsApartAt > _timing.CurTime)
+            args.PushMarkup(Loc.GetString("wg-rigged-examine-age", ("minutes", (int) Math.Ceiling((ent.Comp.FallsApartAt - _timing.CurTime).TotalMinutes))));
+
+        if (_containers.TryGetContainer(ent, WGRiggedToolComponent.Scraps, out var container) && container.ContainedEntities.Count > 0)
+            args.PushMarkup(Loc.GetString("wg-rigged-examine-pieces", ("pieces", string.Join(", ", container.ContainedEntities.Select(piece => Name(piece))))));
     }
 }

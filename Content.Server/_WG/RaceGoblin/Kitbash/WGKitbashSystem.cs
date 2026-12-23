@@ -11,6 +11,7 @@ using Content.Shared.Whitelist;
 using Robust.Shared.Audio.Systems;
 using Robust.Shared.Containers;
 using Robust.Shared.Prototypes;
+using Robust.Shared.Timing;
 using Robust.Shared.Utility;
 
 namespace Content.Server._WG.RaceGoblin.Kitbash;
@@ -23,6 +24,7 @@ public sealed partial class WGKitbashSystem : EntitySystem
 {
     [Dependency] private EntityWhitelistSystem _whitelist = default!;
     [Dependency] private IAdminLogManager _adminLog = default!;
+    [Dependency] private IGameTiming _timing = default!;
     [Dependency] private IPrototypeManager _prototypes = default!;
     [Dependency] private MetaDataSystem _meta = default!;
     [Dependency] private SharedAudioSystem _audio = default!;
@@ -51,6 +53,7 @@ public sealed partial class WGKitbashSystem : EntitySystem
         SubscribeLocalEvent<WGKitbasherComponent, GetVerbsEvent<InnateVerb>>(OnGetVerbs);
         InitializeRigging();
         InitializeLashing();
+        InitializeWear();
     }
 
     private void OnGetVerbs(Entity<WGKitbasherComponent> ent, ref GetVerbsEvent<InnateVerb> args)

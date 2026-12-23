@@ -1,4 +1,5 @@
 #nullable enable
+using System.IO;
 using System.Linq;
 using System.Numerics;
 using Content.IntegrationTests.Tests._WG.Drydock;
@@ -7,14 +8,17 @@ using Content.Server._WG.RaceGoblin.Kitbash;
 using Content.Server.Cargo.Systems;
 using Content.Shared._WG.RaceGoblin.Kitbash;
 using Content.Shared.Hands.EntitySystems;
+using Content.Shared.Materials;
 using Content.Shared.Prying.Components;
 using Content.Shared.Tag;
 using Content.Shared.Tools.Components;
 using Content.Shared.Tools.Systems;
 using Robust.Client.GameObjects;
 using Robust.Shared.Containers;
+using Robust.Shared.EntitySerialization.Systems;
 using Robust.Shared.GameObjects;
 using Robust.Shared.Map;
+using Robust.Shared.Timing;
 
 namespace Content.IntegrationTests.Tests._WG.RaceGoblin;
 
@@ -104,23 +108,22 @@ public sealed class LashedToolTest
         await server.WaitAssertion(() =>
         {
             var body = GoblinTestKit.PlaceBody(entMan, map, GoblinTestKit.Goblin, 1, 1);
-            (tool, rigged, wrench) = Tie(server.EntMan, map.GridCoords, "WGRiggedScrewdriver", "Wrench");
+            (tool, rigged, wrench) = Tie(entMan, new EntityCoordinates(map.Grid.Owner, 1.5f, 1.5f), "WGRiggedScrewdriver", "Wrench");
             var wear = entMan.GetComponent<WGRiggedToolComponent>(rigged);
 
-            var used = new WGToolUsedEvent(body);
-            entMan.EventBus.RaiseLocalEvent(tool, ref used);
+            GoblinTestKit.Work(entMan, body, tool);
             Assert.That(wear.Uses, Is.EqualTo(4), "lashing saves a rigged tool from wear");
 
             // The other end can work as long as it likes.
             var lashed = (tool, entMan.GetComponent<WGLashedToolComponent>(tool));
             server.System<WGLashedToolSystem>().Turn(lashed);
-            entMan.EventBus.RaiseLocalEvent(tool, ref used);
+            GoblinTestKit.Work(entMan, body, tool);
             Assert.That(wear.Uses, Is.EqualTo(4));
 
             server.System<WGLashedToolSystem>().Turn(lashed);
             for (var i = 0; i < 4; i++)
             {
-                entMan.EventBus.RaiseLocalEvent(tool, ref used);
+                GoblinTestKit.Work(entMan, body, tool);
             }
         });
         await pair.RunTicksSync(2);
@@ -174,6 +177,47 @@ public sealed class LashedToolTest
             lashed.Turn(tool);
             Assert.That(tools.HasQuality(copy, "Prying"), Is.True);
             Assert.That(entMan.GetComponent<WGRiggedToolComponent>(lashed.Pointing(tool)!.Value).Uses, Is.EqualTo(2), "the save mended a worn tool");
+        });
+
+        await pair.CleanReturnAsync();
+    }
+
+    [Test]
+    public async Task StoredAndRecycledWhole()
+    {
+        await using var pair = await PoolManager.GetServerClient();
+        var server = pair.Server;
+        var entMan = server.EntMan;
+        var map = await GoblinTestKit.Deck(pair);
+        var loader = server.System<MapLoaderSystem>();
+        var lashed = server.System<WGLashedToolSystem>();
+        var here = new EntityCoordinates(map.Grid.Owner, 1.5f, 1.5f);
+
+        await server.WaitAssertion(() =>
+        {
+            // The way a safety deposit box keeps an item.
+            var (tool, rigged, _) = Tie(entMan, here, "WGRiggedCrowbar", "Wrench");
+            var wear = entMan.GetComponent<WGRiggedToolComponent>(rigged);
+            wear.Uses = 3;
+            wear.FallsApartAt = server.ResolveDependency<IGameTiming>().CurTime + TimeSpan.FromMinutes(4);
+            using var writer = new StringWriter();
+            Assert.That(loader.TrySaveEntity(tool, writer), Is.True);
+            using var reader = new StringReader(writer.ToString());
+            Assert.That(loader.TryLoadEntity(reader, "test", out var loaded), Is.True);
+
+            Entity<WGLashedToolComponent> copy = (loaded!.Value.Owner, entMan.GetComponent<WGLashedToolComponent>(loaded.Value.Owner));
+            Assert.That(server.System<SharedToolSystem>().HasQuality(copy, "Prying"), Is.True);
+            Assert.That(lashed.Pointing(copy, true), Is.Not.Null, "a tool was lost in the box");
+            var kept = entMan.GetComponent<WGRiggedToolComponent>(lashed.Pointing(copy)!.Value);
+            Assert.That(kept.Uses, Is.EqualTo(3));
+            Assert.That((kept.FallsApartAt - server.ResolveDependency<IGameTiming>().CurTime).TotalMinutes, Is.EqualTo(4).Within(0.2));
+            entMan.DeleteEntity(copy);
+
+            var (chewed, first, second) = Tie(entMan, here, "Crowbar", "Wrench");
+            var reclaimed = new GotReclaimedEvent(here);
+            entMan.EventBus.RaiseLocalEvent(chewed, ref reclaimed);
+            entMan.DeleteEntity(chewed);
+            Assert.That(entMan.Deleted(first) || entMan.Deleted(second), Is.False, "a recycler ate a tool with the lashing");
         });
 
         await pair.CleanReturnAsync();

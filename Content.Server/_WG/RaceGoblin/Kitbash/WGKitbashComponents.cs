@@ -4,6 +4,7 @@ using Content.Shared.Tools;
 using Content.Shared.Whitelist;
 using Robust.Shared.Audio;
 using Robust.Shared.Prototypes;
+using Robust.Shared.Serialization.TypeSerializers.Implementations.Custom;
 
 namespace Content.Server._WG.RaceGoblin.Kitbash;
 
@@ -44,12 +45,12 @@ public sealed partial class WGKitbasherComponent : Component
     public SoundSpecifier Sound = new SoundCollectionSpecifier("storageRustle");
 }
 
-/// <summary>A tool made of rubbish. It holds the pieces it was made of, and falls to bits after a few uses.</summary>
-[RegisterComponent]
+/// <summary>A tool made of rubbish. It holds the pieces it was made of, and falls to bits after a few uses or some minutes.</summary>
+[RegisterComponent, AutoGenerateComponentPause]
 public sealed partial class WGRiggedToolComponent : Component
 {
     /// <summary>The container with the rubbish it was made of.</summary>
-    public const string Scraps = "wg-rigged-scraps";
+    public const string Scraps = WGLashedToolComponent.RiggedScraps;
 
     [DataField]
     public int MaxUses = 5;
@@ -57,6 +58,14 @@ public sealed partial class WGRiggedToolComponent : Component
     /// <summary>Uses left in it.</summary>
     [DataField]
     public int Uses = 5;
+
+    /// <summary>How long it holds together, whatever it is used for.</summary>
+    [DataField]
+    public TimeSpan Life = TimeSpan.FromMinutes(10);
+
+    /// <summary>When it falls to bits by itself.</summary>
+    [DataField(customTypeSerializer: typeof(TimeOffsetSerializer)), AutoPausedField]
+    public TimeSpan FallsApartAt;
 
     [DataField]
     public SoundSpecifier BreakSound = new SoundCollectionSpecifier("MetalThud");
