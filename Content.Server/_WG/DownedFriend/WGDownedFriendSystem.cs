@@ -1,5 +1,6 @@
 using System.Numerics;
 using Content.Shared._WG.DownedFriend;
+using Content.Shared._WG.Stealth;
 using Content.Shared.Alert;
 using Content.Shared.Bed.Sleep;
 using Robust.Shared.Timing;
@@ -12,6 +13,7 @@ public sealed partial class WGDownedFriendSystem : SharedWGDownedFriendSystem
     [Dependency] private AlertsSystem _alerts = default!;
     [Dependency] private IGameTiming _timing = default!;
     [Dependency] private SharedTransformSystem _transform = default!;
+    [Dependency] private WGCloakSystem _cloaks = default!;
 
     private static readonly TimeSpan Interval = TimeSpan.FromSeconds(1);
 
@@ -56,7 +58,7 @@ public sealed partial class WGDownedFriendSystem : SharedWGDownedFriendSystem
         {
             foreach (var friend in ent.Comp.Friends)
             {
-                if (!IsDowned(friend))
+                if (!IsDowned(friend) || _cloaks.IsCloaked(friend))
                     continue;
 
                 var there = _transform.GetMapCoordinates(friend);

@@ -1,4 +1,5 @@
 #nullable enable
+using System.Linq;
 using System.Numerics;
 using Content.Server._WG.DownedFriend;
 using Content.Server._WG.PlayerAsk;
@@ -125,7 +126,7 @@ public sealed class CollarDragTest
             var fourth = entMan.SpawnAttachedTo("MobHuman", map.GridCoords);
             Assert.That(pack.TryAsk((dog, comp), fourth), Is.False, "a fourth was asked in");
 
-            pack.Remove((dog, comp), comp.Members[0]);
+            pack.Remove((dog, comp), comp.Members.Keys.First());
             Assert.That(pack.TryAsk((dog, comp), fourth), Is.True, "nobody fits in after one left");
         });
 

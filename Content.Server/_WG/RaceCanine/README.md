@@ -19,14 +19,15 @@ get the name and can answer. The `FarCall` module does the work, and `far_howl.y
 A verb on a door or a person within two tiles (`WGStandGuardSystem`). It is a vigil from the `Vigil` module: ten seconds
 to settle, then running steps within seven tiles give a cue with a side, never a name or a distance.
 
-- The pack and the one guarded are left out. `Vigil` has no list of friends, so the guard takes their steps out again.
+- The pack and the one guarded are left out. `Vigil` has no list of friends, so the guard takes their steps
+  out again, and those of anyone cloaked (`WGCloakSystem`).
 - It ends with a step, a hit, a strike or anything done with the hands.
 - The Bark emote meanwhile warns the pack within 20 tiles.
 
 ## The pack
 
-Up to three people, each of whom agrees through `PlayerAsk` (`WGPackSystem`). It lasts the round, and both sides can end
-it with a verb. The `DownedFriend` module shows an arrow toward a packmate who is down within 20 tiles.
+Up to three people, each of whom agrees through `PlayerAsk` (`WGPackSystem`). It lasts until the round ends or a
+body is gone, and both sides can end it with a verb on themselves. No verb on another person tells who is in a pack. The `DownedFriend` module shows an arrow toward a packmate who is down within 20 tiles.
 
 A packmate who is Downed, unconscious or dead can be dragged by the collar (`WGCollarDragSystem`): an ordinary pull that
 takes no hand and doesn't slow the dragger. `WGCollarDragLimitsSystem` stops fighting, throwing and every use of the
@@ -39,7 +40,7 @@ takes one from the ground or a hand, and the action or the alert drops it. Whoev
 when it is dropped beside them.
 
 - What is allowed is the whitelist and blacklist on the mob, plus a check for damage, heat, a switched on toggle and
-  anything alive.
+  anything alive. What is inside a thing is checked the same way.
 - A chew toy such as the tennis ball goes in the mask slot, where it shows. Anything else sits in a slot of its own, and
   examining the Canine names it.
 

@@ -1,7 +1,8 @@
 # DownedFriend
 
 A sense of where a friend lies hurt. While someone on the list is Downed, unconscious or dead within range, an alert
-shows with an arrow turned toward the nearest of them. It gives a way, never a distance, a name or a spot.
+shows with an arrow turned toward the nearest of them. It gives a way, never a distance, a name or a spot,
+and it never points at anyone under a cloak.
 
 - Put `WGDownedFriendSense` on the mob. Its `alert` can be the race's own; the icon has to be an arrow drawn pointing
   down.

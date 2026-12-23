@@ -27,9 +27,9 @@
 
   ## Your Pack
 
-  Right-click someone and choose **Ask into your pack**. If they agree, they are yours for the round, up to three people. Either of you can end it again with a right-click.
+  Right-click someone and choose **Ask into your pack**. If they agree, they are yours until the round ends or one of you gets a new body. You can have three at a time. Either of you can end it by right-clicking yourself.
 
-  When one of them goes down within 20 tiles, an arrow shows you which way they lie. Right-click them and choose **Drag by the collar** to take them in your teeth and run, with your hands free and without slowing down. Your mouth has to be free, so take off your mask first. While you drag you only mumble, you can't eat or put on a mask or hat, and your hands are good for doors and nothing else. You let go when you click the mouth alert, when you fall, and when they are back on their feet.
+  When one of them goes down within 20 tiles, an arrow shows you which way they lie. Right-click them and choose **Drag by the collar** to take them in your teeth and run, with your hands free and without slowing down. Your mouth has to be free, so take off your mask first. While you drag you only mumble, you can't eat or put on a mask or hat, and your hands are good for doors and nothing else. A shove makes you let go. You also let go when you click the mouth alert, when you fall, and when they are back on their feet.
 
   ## Good Catch
 

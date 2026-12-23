@@ -5,6 +5,7 @@ using Content.Server.Chat.Systems;
 using Content.Server.Nutrition.EntitySystems;
 using Content.Shared._WG.FarCall;
 using Content.Shared._WG.RMCCore.Deafness;
+using Content.Shared._WG.Stealth;
 using Content.Shared.ActionBlocker;
 using Content.Shared.Actions;
 using Content.Shared.Bed.Sleep;
@@ -18,7 +19,6 @@ using Content.Shared.Mobs.Systems;
 using Content.Shared.Popups;
 using Content.Shared.Speech.Components;
 using Content.Shared.Standing;
-using Content.Shared.Stealth.Components;
 using Robust.Shared.Audio;
 using Robust.Shared.Audio.Systems;
 using Robust.Shared.Map;
@@ -46,6 +46,7 @@ public sealed partial class WGFarCallSystem : EntitySystem
     [Dependency] private SharedDoAfterSystem _doAfter = default!;
     [Dependency] private SharedPopupSystem _popup = default!;
     [Dependency] private StandingStateSystem _standing = default!;
+    [Dependency] private WGCloakSystem _cloaks = default!;
     [Dependency] private WGPlayerAskSystem _ask = default!;
 
     /// <summary>How far from a listener the sound is placed, on the side it comes from.</summary>
@@ -146,9 +147,8 @@ public sealed partial class WGFarCallSystem : EntitySystem
         var kin = EntityQueryEnumerator<WGFarCallerComponent>();
         while (kin.MoveNext(out var uid, out _))
         {
-            // The newest call is the one that can be answered.
             if (uid != ent.Owner && IsKin(uid, ent) && CanHear(uid) && Reach(ent, uid, call) != null)
-                _ask.TryAsk(ent, uid, alert, call.AnswerTime, replace: true);
+                _ask.TryAsk(ent, uid, alert, call.AnswerTime, queue: true);
         }
     }
 
@@ -209,12 +209,10 @@ public sealed partial class WGFarCallSystem : EntitySystem
                && !_mobState.IsIncapacitated(uid);
     }
 
-    /// <summary>The name a body goes by, which a covered face hides, or nobody's for one that is out of sight.</summary>
+    /// <summary>The name a body goes by, which a covered face hides, or nobody's for one under a cloak.</summary>
     private string NameOf(EntityUid uid)
     {
-        return TryComp<StealthComponent>(uid, out var stealth) && stealth.Enabled
-            ? Loc.GetString("wg-far-call-someone")
-            : Identity.Name(uid, EntityManager);
+        return _cloaks.IsCloaked(uid) ? Loc.GetString("wg-far-call-someone") : Identity.Name(uid, EntityManager);
     }
 
     private void Tell(EntityUid uid, string message)

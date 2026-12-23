@@ -155,11 +155,17 @@ public sealed partial class WGGoodCatchSystem : EntitySystem
         _popup.PopupEntity(Loc.GetString("wg-canine-catch-caught", ("user", Identity.Entity(ent, EntityManager)), ("item", args.Thrown)), ent);
     }
 
-    /// <summary>Whether this mouth takes a thing: small, blunt, cold, not armed, and nobody.</summary>
+    /// <summary>Whether this mouth takes a thing: small, with nothing harmful about it or inside it.</summary>
     public bool CanHold(Entity<WGGoodCatchComponent> ent, EntityUid item)
     {
-        if (!HasComp<ItemComponent>(item) || !_whitelist.IsWhitelistPass(ent.Comp.Whitelist, item)
-            || _whitelist.IsBlacklistPass(ent.Comp.Blacklist, item))
+        return HasComp<ItemComponent>(item) && _whitelist.IsWhitelistPass(ent.Comp.Whitelist, item) && IsHarmless(ent, item);
+    }
+
+    /// <summary>Blunt, cold, not armed, no medicine and nobody. What is inside a thing counts too.</summary>
+    private bool IsHarmless(Entity<WGGoodCatchComponent> ent, EntityUid item)
+    {
+        // Anything that could hold a mind is left out, played or not, so that nobody learns which it is.
+        if (_whitelist.IsBlacklistPass(ent.Comp.Blacklist, item) || HasComp<MobStateComponent>(item) || HasComp<MindContainerComponent>(item))
             return false;
 
         if (TryComp<MeleeWeaponComponent>(item, out var melee) && melee.Damage.GetTotal() > ent.Comp.MaxDamage
@@ -169,22 +175,17 @@ public sealed partial class WGGoodCatchSystem : EntitySystem
 
         var hot = new IsHotEvent();
         RaiseLocalEvent(item, hot);
-        return !hot.IsHot && !HoldsSomeone(item);
-    }
+        if (hot.IsHot)
+            return false;
 
-    private bool HoldsSomeone(EntityUid uid)
-    {
-        if (HasComp<MobStateComponent>(uid) || TryComp<MindContainerComponent>(uid, out var mind) && mind.HasMind)
-            return true;
-
-        var children = Transform(uid).ChildEnumerator;
+        var children = Transform(item).ChildEnumerator;
         while (children.MoveNext(out var child))
         {
-            if (HoldsSomeone(child))
-                return true;
+            if (!IsHarmless(ent, child))
+                return false;
         }
 
-        return false;
+        return true;
     }
 
     #endregion

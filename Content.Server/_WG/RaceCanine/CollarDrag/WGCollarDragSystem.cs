@@ -67,8 +67,8 @@ public sealed partial class WGCollarDragSystem : EntitySystem
     private void OnGetVerbs(Entity<WGCollarDraggerComponent> ent, ref GetVerbsEvent<InnateVerb> args)
     {
         var target = args.Target;
-        if (!args.CanInteract || !args.CanAccess || target == args.User || !_pack.IsMember(ent.Owner, target) || !_downed.IsDowned(target)
-            || HasComp<WGCollarDragComponent>(ent))
+        // Offered on anyone who is down: only for the pack, it would tell who is behind a mask.
+        if (!args.CanInteract || !args.CanAccess || target == args.User || !_downed.IsDowned(target) || HasComp<WGCollarDragComponent>(ent))
             return;
 
         args.Verbs.Add(new InnateVerb
@@ -83,8 +83,14 @@ public sealed partial class WGCollarDragSystem : EntitySystem
     /// <summary>Takes a downed packmate by the collar.</summary>
     public bool TryDrag(EntityUid uid, EntityUid friend)
     {
-        if (!TryComp<PullerComponent>(uid, out var puller) || !_pack.IsMember(uid, friend) || !_downed.IsDowned(friend) || !_mouth.CanBite(uid))
+        if (!TryComp<PullerComponent>(uid, out var puller) || !_downed.IsDowned(friend) || !_mouth.CanBite(uid))
             return false;
+
+        if (!_pack.IsMember(uid, friend))
+        {
+            _popup.PopupEntity(Loc.GetString("wg-canine-drag-stranger"), uid, uid);
+            return false;
+        }
 
         // A pull by hand has to end first, or its hand stays taken.
         if (puller.Pulling is { } current && TryComp<PullableComponent>(current, out var pulled) && !_pulling.TryStopPull(current, pulled, uid))

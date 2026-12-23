@@ -7,6 +7,7 @@ using Content.Shared.Damage.Systems;
 using Content.Shared.Inventory;
 using Content.Shared.Standing;
 using Content.Shared.Throwing;
+using Robust.Shared.Containers;
 using Robust.Shared.GameObjects;
 using Robust.Shared.Map;
 
@@ -91,6 +92,13 @@ public sealed class GoodCatchTest
                     Assert.That(system.CanHold(mouth, Spawn(refused)), Is.False, $"a mouth takes {refused}");
                 }
             });
+
+            // What is inside a thing counts too.
+            var wrapped = Spawn("Paper");
+            var containers = server.System<SharedContainerSystem>();
+            Assert.That(system.CanHold(mouth, wrapped), Is.True);
+            Assert.That(containers.Insert(Spawn("CombatKnife"), containers.EnsureContainer<Container>(wrapped, "canine-test")), Is.True);
+            Assert.That(system.CanHold(mouth, wrapped), Is.False, "a mouth takes a hidden knife");
 
             var paper = Spawn("Paper");
             Assert.That(system.TryPickUp(mouth, paper), Is.True);

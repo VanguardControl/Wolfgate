@@ -5,6 +5,7 @@ using Content.Server.Chat.Managers;
 using Content.Server.Chat.Systems;
 using Content.Shared._WG.Numob;
 using Content.Shared._WG.RMCCore.Deafness;
+using Content.Shared._WG.Stealth;
 using Content.Shared._WG.Vigil;
 using Content.Shared.Chat;
 using Content.Shared.Doors.Components;
@@ -37,6 +38,7 @@ public sealed partial class WGStandGuardSystem : EntitySystem
     [Dependency] private SharedPopupSystem _popup = default!;
     [Dependency] private SharedTransformSystem _transform = default!;
     [Dependency] private WGCanineMouthSystem _mouth = default!;
+    [Dependency] private WGCloakSystem _cloaks = default!;
     [Dependency] private WGFarCallSystem _calls = default!;
     [Dependency] private WGPackSystem _pack = default!;
     [Dependency] private WGVigilSystem _vigil = default!;
@@ -116,13 +118,17 @@ public sealed partial class WGStandGuardSystem : EntitySystem
             Forget(ent);
     }
 
-    /// <summary>Friends come and go unremarked. The vigil has noted the step already, so it is taken out again.</summary>
+    /// <summary>
+    /// Friends come and go unremarked, and so does anyone under a cloak the vigil doesn't know. It has noted the step
+    /// already, so it is taken out again.
+    /// </summary>
     private void OnFootstep(ref MobFootstepEvent args)
     {
         foreach (var guard in _guards)
         {
             if (TryComp<WGVigilActiveComponent>(guard, out var active) && active.Contacts.ContainsKey(args.Uid)
-                && (args.Uid == Comp<WGStandGuardComponent>(guard).Guarded || _pack.Friends(guard).Contains(args.Uid)))
+                && (args.Uid == Comp<WGStandGuardComponent>(guard).Guarded || _cloaks.IsCloaked(args.Uid)
+                    || _pack.Friends(guard).Contains(args.Uid)))
                 active.Contacts.Remove(args.Uid);
         }
     }
