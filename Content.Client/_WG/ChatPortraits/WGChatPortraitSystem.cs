@@ -2,7 +2,6 @@ using System.IO;
 using Content.Client._WG.Headshot;
 using Content.Client.UserInterface.Systems.Chat;
 using Content.Shared._WG.ChatPortraits;
-using Content.Shared._WG.Headshot;
 using Robust.Client.Graphics;
 using Robust.Client.UserInterface;
 using Robust.Shared.Configuration;
@@ -51,7 +50,14 @@ public sealed partial class WGChatPortraitSystem : EntitySystem
     /// <summary>The picture to draw for a hash, or null while it isn't here.</summary>
     public Texture? Get(string hash)
     {
-        return _thumbnails.TryGetValue(hash, out var thumbnail) ? thumbnail : _headshots.GetTexture(hash);
+        return _thumbnails.GetValueOrDefault(hash);
+    }
+
+    /// <summary>Gets the picture for a line that has just come in: from the image if it is already here, else from the server.</summary>
+    public void Prepare(string hash)
+    {
+        _headshots.Request(hash);
+        MakeThumbnail(hash);
     }
 
     private void OnEnabledChanged(bool enabled)
@@ -63,10 +69,16 @@ public sealed partial class WGChatPortraitSystem : EntitySystem
         ClearThumbnails();
     }
 
-    private void OnImage(HeadshotImageEvent ev)
+    private void OnImage(string hash)
     {
-        if (_cfg.GetCVar(WGChatPortraitCVars.Enabled) && !_thumbnails.ContainsKey(ev.Hash) && Shrink(ev.Png) is { } thumbnail)
-            _thumbnails[ev.Hash] = thumbnail;
+        if (_cfg.GetCVar(WGChatPortraitCVars.Enabled))
+            MakeThumbnail(hash);
+    }
+
+    private void MakeThumbnail(string hash)
+    {
+        if (!_thumbnails.ContainsKey(hash) && _headshots.GetImage(hash) is { } png && Shrink(png) is { } thumbnail)
+            _thumbnails[hash] = thumbnail;
     }
 
     private void OnForgotten(string? hash)

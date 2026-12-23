@@ -20,6 +20,9 @@ public sealed partial class HeadshotSystem : EntitySystem
 
     private readonly Dictionary<string, Texture> _textures = new();
 
+    /// <summary>The PNG each texture was loaded from, for a smaller copy of it.</summary>
+    private readonly Dictionary<string, byte[]> _images = new();
+
     /// <summary>Portraits this system created, filled in when their image arrives and cleared on reset.</summary>
     private readonly List<(string Hash, HeadshotPortrait Rect)> _portraits = new();
 
@@ -31,8 +34,8 @@ public sealed partial class HeadshotSystem : EntitySystem
     /// <summary>Raised when the server answers a preview request from the profile editor.</summary>
     public event Action<HeadshotPreviewResultEvent>? PreviewReceived;
 
-    /// <summary>Raised when an image this client asked for has arrived and loaded.</summary>
-    public event Action<HeadshotImageEvent>? ImageReceived;
+    /// <summary>Raised with its hash when an image has arrived and loaded.</summary>
+    public event Action<string>? ImageReceived;
 
     /// <summary>Raised when a headshot is gone, by its hash: staff removed it, or null when a round restart took them all.</summary>
     public event Action<string?>? Forgotten;
@@ -93,6 +96,7 @@ public sealed partial class HeadshotSystem : EntitySystem
             return;
 
         _textures[ev.Hash] = texture;
+        _images[ev.Hash] = ev.Png;
         _portraits.RemoveAll(p => p.Rect.Disposed);
         foreach (var (hash, rect) in _portraits)
         {
@@ -100,7 +104,7 @@ public sealed partial class HeadshotSystem : EntitySystem
                 rect.Texture = texture;
         }
 
-        ImageReceived?.Invoke(ev);
+        ImageReceived?.Invoke(ev.Hash);
     }
 
     private void OnRemoved(HeadshotRemovedEvent ev)
@@ -113,6 +117,7 @@ public sealed partial class HeadshotSystem : EntitySystem
 
         _portraits.RemoveAll(p => p.Hash == ev.Hash);
         _requested.Remove(ev.Hash);
+        _images.Remove(ev.Hash);
         if (_pending?.Hash == ev.Hash)
             _pending = null;
 
@@ -122,10 +127,10 @@ public sealed partial class HeadshotSystem : EntitySystem
         Forgotten?.Invoke(ev.Hash);
     }
 
-    /// <summary>The full image for a hash, or null while it isn't here.</summary>
-    public Texture? GetTexture(string hash)
+    /// <summary>The PNG for a hash, or null while it isn't here.</summary>
+    public byte[]? GetImage(string hash)
     {
-        return _textures.GetValueOrDefault(hash);
+        return _images.GetValueOrDefault(hash);
     }
 
     private void OnServerInfoShown(ExamineServerInfoShownEvent ev)
@@ -187,6 +192,7 @@ public sealed partial class HeadshotSystem : EntitySystem
 
         _portraits.Clear();
         _textures.Clear();
+        _images.Clear();
         _requested.Clear();
         _pending = null;
     }

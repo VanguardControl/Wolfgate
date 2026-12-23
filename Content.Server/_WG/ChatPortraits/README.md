@@ -12,8 +12,8 @@ option is a replicated cvar, so a player who has it off gets no hash and downloa
 - Examining the speaker at that moment would show the listener the same headshot: within 3 tiles, in view, face
   uncovered (`HeadshotSystem.ShowInChat`). Ghosts can examine from anywhere, so they see headshots from anywhere.
 - The speaker goes by the name they spawned with. A DNA scrambler or an admin rename ends it.
-- The voice is their own. A voice mask, a voice override or a line sent under another name has no headshot, and neither
-  has a whisper from "someone".
+- The voice is their own. While a voice mask or override is on, no line has a headshot, emotes and Subtle included.
+  Neither does a line sent under another name, or a whisper from "someone".
 - The speaker isn't wearing a chameleon projector's disguise, or inside a vehicle whose hull the listener is looking at.
 
 A hash is only sent where the face is visible, so it tells a modified client nothing an examine wouldn't. The adult
@@ -23,7 +23,8 @@ headshot is never used.
 
 `ChatBox.AddLine` adds the `[wgportrait]` tag itself while it builds the line. The tag is never in the message text, and
 speech is escaped, so a typed one stays text. The image comes through the `Headshot` module's request and cache, once per
-image. `WGChatPortraitSystem` keeps a 64 pixel copy to draw.
+image. `WGChatPortraitSystem` draws from a 64 pixel copy, made when the image
+arrives or when a line needs one that is already here.
 
 - The square is one line of text tall. The engine doesn't count an inline control in a line's height, so a taller one
   would overlap the next message.
@@ -80,7 +81,7 @@ image. `WGChatPortraitSystem` keeps a 64 pixel copy to draw.
   - whether the line may carry the speaker's headshot
   - the headshot, when the voice is their own
   - no headshot on a whisper from someone unknown
-  - the headshot, unless the emote is under another name
+  - the headshot, unless the emote is under another name or voice
   - wgPortraits, the line is under the speaker's own name and voice
   - wgPortrait
 - [`Content.Shared/Chat/MsgChatMessage.cs`](../../../Content.Shared/Chat/MsgChatMessage.cs): the speaker's headshot, for a listener who could see it by examining them

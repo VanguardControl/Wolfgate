@@ -186,9 +186,10 @@ public sealed partial class SubtleSystem : EntitySystem
     private void Deliver(EntityUid source, string message, string wrapped, List<ICommonSession> recipients, ICommonSession? player, string kind)
     {
         var names = new List<string>();
+        var ownVoice = _chat.WgOwnVoice(source);
         foreach (var recipient in recipients)
         {
-            var portrait = recipient.AttachedEntity is { } viewer ? _portraits.Show(source, viewer, recipient) : null;
+            var portrait = ownVoice && recipient.AttachedEntity is { } viewer ? _portraits.Show(source, viewer, recipient) : null;
             _chatManager.ChatMessageToOne(ChatChannel.Subtle, message, wrapped, source, false, recipient.Channel, author: player?.UserId,
                 wgPortrait: portrait);
 

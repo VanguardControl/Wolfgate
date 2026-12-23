@@ -1,4 +1,4 @@
-using Content.Client._WG.Headshot;
+using Content.Client._WG.ChatPortraits;
 using Content.Shared._WG.ChatPortraits;
 using Content.Shared.Chat;
 
@@ -17,13 +17,13 @@ public sealed partial class ChatUIController
         if (msg.HideChat
             || !_net.IsConnected
             || !_config.GetCVar(WGChatPortraitCVars.Enabled)
-            || !_ent.EntitySysManager.TryGetEntitySystem<HeadshotSystem>(out var headshots))
+            || !_ent.EntitySysManager.TryGetEntitySystem<WGChatPortraitSystem>(out var portraits))
         {
             msg.WgPortrait = null;
             return;
         }
 
-        headshots.Request(hash);
+        portraits.Prepare(hash);
     }
 
     /// <summary>Takes one headshot, or every one for null, off the lines in the history, and draws the chat again if any had it.</summary>

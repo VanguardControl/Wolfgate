@@ -1,4 +1,5 @@
 using Content.Server._WG.ChatPortraits;
+using Content.Server._WG.Headshot;
 using Content.Shared.Chat;
 using Robust.Shared.Player;
 
@@ -13,6 +14,20 @@ public sealed partial class ChatSystem
     private bool WgOwnVoice(EntityUid source, TransformSpeakerNameEvent heard)
     {
         return !heard.WgDisguised && heard.VoiceName.Contains(Name(source), StringComparison.Ordinal);
+    }
+
+    /// <summary>
+    /// The same for a line that shows the speaker's identity and no voice, such as an emote, so a voice changer keeps the
+    /// headshot off everything its wearer does. False for a speaker with no headshot, who needs no answer.
+    /// </summary>
+    public bool WgOwnVoice(EntityUid source)
+    {
+        if (!HasComp<HeadshotComponent>(source))
+            return false;
+
+        var heard = new TransformSpeakerNameEvent(source, Name(source));
+        RaiseLocalEvent(source, heard);
+        return WgOwnVoice(source, heard);
     }
 
     /// <summary>

@@ -70,8 +70,8 @@ public sealed partial class ChatSystem
         }
 
         var plain = FormattedMessage.RemoveMarkupPermissive(Wrap(WgHeard.Clear));
-        // An emote under another name, a disguise or a caller's own, gets no headshot.
-        var ownName = name == FormattedMessage.EscapeText(Name(source));
+        // An emote under another name or voice, a disguise or a caller's own, gets no headshot.
+        var ownName = name == FormattedMessage.EscapeText(Name(source)) && WgOwnVoice(source);
         foreach (var (session, data) in GetRecipients(source, VoiceRange))
         {
             var entRange = MessageRangeCheck(session, data, range);

@@ -159,11 +159,11 @@ public sealed partial class HeadshotSystem : EntitySystem
         if (!TryComp<HeadshotComponent>(speaker, out var headshot)
             || headshot.Hash is not { } hash
             || !_cfg.GetCVar(HeadshotCVars.Enabled)
+            || !_examine.IsInDetailsRange(listener, speaker)
             || Name(speaker) != headshot.SpawnName
             || Identity.Name(speaker, EntityManager, listener) != headshot.SpawnName
             || HasComp<ChameleonDisguisedComponent>(speaker)
             || !IsFaceVisible(speaker)
-            || !_examine.IsInDetailsRange(listener, speaker)
             || !_examine.CanExamine(listener, speaker))
             return null;
 
