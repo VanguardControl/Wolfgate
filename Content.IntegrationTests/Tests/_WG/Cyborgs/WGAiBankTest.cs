@@ -6,6 +6,7 @@ using Content.Server._NF.Bank;
 using Content.Server._NF.Shipyard.Systems;
 using Content.Server._WG.Drydock;
 using Content.Server.Preferences.Managers;
+using Content.Shared._NF.Bank.Components;
 using Content.Shared._NF.Shipyard;
 using Content.Shared._NF.Shipyard.Events;
 using Content.Shared.Mind;
@@ -96,7 +97,7 @@ public sealed class WGAiBankTest
         await pair.CleanReturnAsync();
     }
 
-    /// <summary>A refund goes to the character that paid after its player went on as another, and that other one stays selected.</summary>
+    /// <summary>A refund goes to the character that paid while its player has another selected, and that one stays selected.</summary>
     [Test]
     public async Task RefundGoesToTheCharacterThatPaidTest()
     {
@@ -111,38 +112,38 @@ public sealed class WGAiBankTest
         var clientPrefs = pair.Client.ResolveDependency<IClientPreferencesManager>();
         HumanoidCharacterProfile Character(int slot) => (HumanoidCharacterProfile) prefs.GetPreferences(user).Characters[slot];
 
-        var paid = prefs.GetPreferences(user).SelectedCharacterIndex;
-        var next = paid + 1;
-        var original = Character(paid);
+        var played = prefs.GetPreferences(user).SelectedCharacterIndex;
+        var paid = played + 1;
         await server.WaitAssertion(() =>
         {
-            Assert.That(prefs.GetPreferences(user).Characters.ContainsKey(next), Is.False);
-            var job = new WGDrydockJobComponent { PayerUser = user, PayerCharacter = drydock.CharacterOf(user) };
+            Assert.That(prefs.GetPreferences(user).Characters.ContainsKey(paid), Is.False);
+            var balance = Character(played).BankBalance;
+            prefs.SetProfile(user, paid, Character(played).WithName("Alex Morgan").WithBankBalance(500)).Wait();
+            Assert.That(drydock.CharacterOf(user)?.Slot, Is.EqualTo(played));
+            var job = new WGDrydockJobComponent { PayerUser = user, PayerCharacter = (paid, "Alex Morgan") };
 
-            // Saving a character from the server also selects it.
-            prefs.SetProfile(user, next, original.WithName("Alex Morgan").WithBankBalance(500)).Wait();
-            Assert.That(prefs.GetPreferences(user).SelectedCharacterIndex, Is.EqualTo(next));
+            // The body being played has an account too, so a refund that went by the body would land in it.
             var body = entMan.SpawnAttachedTo("MobHuman", map.GridCoords);
+            entMan.EnsureComponent<BankAccountComponent>(body);
             server.PlayerMan.SetAttachedEntity(session, body);
 
             drydock.RefundPayer(job, 50);
-            Assert.That(Character(paid).BankBalance, Is.EqualTo(original.BankBalance + 50), "The character that paid never got the refund.");
-            Assert.That(Character(next).BankBalance, Is.EqualTo(500), "The refund went to the character played later.");
-            Assert.That(prefs.GetPreferences(user).SelectedCharacterIndex, Is.EqualTo(next), "The refund changed which character is selected.");
+            Assert.That(Character(paid).BankBalance, Is.EqualTo(550), "The character that paid never got the refund.");
+            Assert.That(Character(played).BankBalance, Is.EqualTo(balance), "The refund went to the character played later.");
+            Assert.That(prefs.GetPreferences(user).SelectedCharacterIndex, Is.EqualTo(played), "The refund changed which character is selected.");
 
             // Another character in the slot of the one that paid gets nothing.
             job.PayerCharacter = (paid, "Nobody Anymore");
             drydock.RefundPayer(job, 50);
-            Assert.That(Character(paid).BankBalance, Is.EqualTo(original.BankBalance + 50));
+            Assert.That(Character(paid).BankBalance, Is.EqualTo(550));
 
             server.PlayerMan.SetAttachedEntity(session, null);
-            prefs.SetProfile(user, paid, original).Wait();
             prefs.ResendPreferences(user);
         });
         await pair.RunTicksSync(10);
-        await pair.Client.WaitPost(() => clientPrefs.DeleteCharacter(next));
+        await pair.Client.WaitPost(() => clientPrefs.DeleteCharacter(paid));
         await pair.RunTicksSync(10);
-        await server.WaitAssertion(() => Assert.That(prefs.GetPreferences(user).Characters.ContainsKey(next), Is.False));
+        await server.WaitAssertion(() => Assert.That(prefs.GetPreferences(user).Characters.ContainsKey(paid), Is.False));
 
         await pair.CleanReturnAsync();
     }

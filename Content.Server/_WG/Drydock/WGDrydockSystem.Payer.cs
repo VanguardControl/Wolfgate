@@ -60,15 +60,6 @@ public sealed partial class WGDrydockSystem
             return;
         }
 
-        var played = prefs.SelectedCharacterIndex;
-        if (!_bank.TryBankDeposit(session, prefs, profile, amount, out _) || played == paid.Slot)
-            return;
-
-        // The deposit selects the slot it goes into, and every other payment goes by the selected one: put that back.
-        if (_prefs.GetPreferencesOrNull(user)?.Characters.GetValueOrDefault(played) is not { } current)
-            return;
-
-        _ = _prefs.SetProfile(user, played, current);
-        _prefs.ResendPreferences(user);
+        _bank.TryBankDeposit(session, prefs, profile, amount, out _);
     }
 }
