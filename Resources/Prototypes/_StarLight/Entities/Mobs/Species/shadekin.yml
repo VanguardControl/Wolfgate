@@ -30,7 +30,7 @@
         5: Annoying
         10: High
         15: Extreme
-    # WOLFGATE(RaceShadekin) START: every Shadekin heals in the dark, at the rate the Dark Healing trait had
+    # WOLFGATE(RaceShadekin) START: what every Shadekin does with the dark; the healing is the rate the Dark Healing trait had
     - type: ShadekinRegeneration
       healPerSecond: 0.18
       healTypes:
@@ -41,6 +41,7 @@
       - Shock
       - Cold
       - Asphyxiation
+    - type: WGSnuffLamp
     # WOLFGATE END
     - type: HumanoidAppearance
       species: Shadekin
