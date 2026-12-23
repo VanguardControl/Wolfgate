@@ -37,7 +37,7 @@ public sealed class HoldDoorTest
         {
             oni = OniTestFloor.Body(entMan, "MobOni", OniTestFloor.At(map, -1));
             other = OniTestFloor.Body(entMan, "MobHuman", OniTestFloor.At(map, -2));
-            door = entMan.SpawnEntity(id, OniTestFloor.At(map, 0));
+            door = entMan.SpawnAttachedTo(id, OniTestFloor.At(map, 0));
             doors.StartClosing(door);
         });
         await pair.RunSeconds(2);
@@ -99,9 +99,9 @@ public sealed class HoldDoorTest
         await server.WaitPost(() =>
         {
             oni = OniTestFloor.Body(entMan, "MobOni", OniTestFloor.At(map, 0));
-            airlock = entMan.SpawnEntity("Airlock", OniTestFloor.At(map, 0, 1));
-            shutter = entMan.SpawnEntity("Firelock", OniTestFloor.At(map, -1));
-            blast = entMan.SpawnEntity("BlastDoor", OniTestFloor.At(map, 1));
+            airlock = entMan.SpawnAttachedTo("Airlock", OniTestFloor.At(map, 0, 1));
+            shutter = entMan.SpawnAttachedTo("Firelock", OniTestFloor.At(map, -1));
+            blast = entMan.SpawnAttachedTo("BlastDoor", OniTestFloor.At(map, 1));
         });
         await pair.RunTicksSync(5);
 
@@ -151,8 +151,8 @@ public sealed class HoldDoorTest
         await server.WaitPost(() =>
         {
             oni = OniTestFloor.Body(entMan, "MobOni", OniTestFloor.At(map, -1));
-            shutter = entMan.SpawnEntity("Firelock", OniTestFloor.At(map, 0));
-            other = entMan.SpawnEntity(id, OniTestFloor.At(map, 0));
+            shutter = entMan.SpawnAttachedTo("Firelock", OniTestFloor.At(map, 0));
+            other = entMan.SpawnAttachedTo(id, OniTestFloor.At(map, 0));
             if (bolted)
                 server.System<SharedPowerReceiverSystem>().SetNeedsPower(other, false);
         });
@@ -194,9 +194,9 @@ public sealed class HoldDoorTest
         await server.WaitPost(() =>
         {
             oni = OniTestFloor.Body(entMan, "MobOni", OniTestFloor.At(map, -1, 1));
-            shutter = entMan.SpawnEntity("Firelock", OniTestFloor.At(map, 0));
-            entMan.SpawnEntity("WallSolid", OniTestFloor.At(map, 0, 1));
-            entMan.SpawnEntity("WallSolid", OniTestFloor.At(map, 0, -1));
+            shutter = entMan.SpawnAttachedTo("Firelock", OniTestFloor.At(map, 0));
+            entMan.SpawnAttachedTo("WallSolid", OniTestFloor.At(map, 0, 1));
+            entMan.SpawnAttachedTo("WallSolid", OniTestFloor.At(map, 0, -1));
         });
         await pair.RunTicksSync(5);
 
@@ -209,7 +209,7 @@ public sealed class HoldDoorTest
             Assert.That(system.TryHold(Holder(entMan, oni), shutter), Is.True);
 
             // Something shuts in the doorway before the step.
-            entMan.SpawnEntity("ShuttersNormal", OniTestFloor.At(map, 0));
+            entMan.SpawnAttachedTo("ShuttersNormal", OniTestFloor.At(map, 0));
         });
         await pair.RunSeconds(1);
 
@@ -238,8 +238,8 @@ public sealed class HoldDoorTest
             first = OniTestFloor.Body(entMan, "MobOni", OniTestFloor.At(map, -1));
             second = OniTestFloor.Body(entMan, "MobOni", OniTestFloor.At(map, 1));
             third = OniTestFloor.Body(entMan, "MobOni", OniTestFloor.At(map, 3));
-            door = entMan.SpawnEntity("Firelock", OniTestFloor.At(map, 0));
-            lost = entMan.SpawnEntity("Firelock", OniTestFloor.At(map, 2));
+            door = entMan.SpawnAttachedTo("Firelock", OniTestFloor.At(map, 0));
+            lost = entMan.SpawnAttachedTo("Firelock", OniTestFloor.At(map, 2));
             doors.StartClosing(door);
             doors.StartClosing(lost);
         });
@@ -288,7 +288,7 @@ public sealed class HoldDoorTest
         await server.WaitPost(() =>
         {
             oni = OniTestFloor.Body(entMan, "MobOni", OniTestFloor.At(map, -1));
-            door = entMan.SpawnEntity("Firelock", OniTestFloor.At(map, 0));
+            door = entMan.SpawnAttachedTo("Firelock", OniTestFloor.At(map, 0));
         });
         await pair.RunTicksSync(5);
         await server.WaitAssertion(() =>

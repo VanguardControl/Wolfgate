@@ -47,7 +47,7 @@ public static class OniTestFloor
     /// <summary>Spawns a body that needs no breath and feels no pressure.</summary>
     public static EntityUid Body(IEntityManager entMan, string id, EntityCoordinates at)
     {
-        var body = entMan.SpawnEntity(id, at);
+        var body = entMan.SpawnAttachedTo(id, at);
         entMan.RemoveComponent<BarotraumaComponent>(body);
         entMan.RemoveComponent<RespiratorComponent>(body);
         return body;

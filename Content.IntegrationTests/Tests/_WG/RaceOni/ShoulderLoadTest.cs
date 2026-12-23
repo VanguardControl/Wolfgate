@@ -49,8 +49,8 @@ public sealed class ShoulderLoadTest
         await server.WaitPost(() =>
         {
             oni = OniTestFloor.Body(entMan, "MobOni", OniTestFloor.At(map, 0));
-            crate = entMan.SpawnEntity(Crate, OniTestFloor.At(map, 1));
-            tool = entMan.SpawnEntity("Crowbar", OniTestFloor.At(map, 1));
+            crate = entMan.SpawnAttachedTo(Crate, OniTestFloor.At(map, 1));
+            tool = entMan.SpawnAttachedTo("Crowbar", OniTestFloor.At(map, 1));
         });
         await pair.RunTicksSync(5);
 
@@ -112,7 +112,7 @@ public sealed class ShoulderLoadTest
         await server.WaitPost(() =>
         {
             oni = OniTestFloor.Body(entMan, "MobOni", OniTestFloor.At(map, 0));
-            crate = entMan.SpawnEntity(Crate, OniTestFloor.At(map, 1));
+            crate = entMan.SpawnAttachedTo(Crate, OniTestFloor.At(map, 1));
             other = OniTestFloor.Body(entMan, "MobHuman", OniTestFloor.At(map, -1));
         });
         await pair.RunTicksSync(5);
@@ -170,7 +170,7 @@ public sealed class ShoulderLoadTest
         await server.WaitPost(() =>
         {
             oni = OniTestFloor.Body(entMan, "MobOni", OniTestFloor.At(map, 0));
-            crate = entMan.SpawnEntity(Crate, OniTestFloor.At(map, 1));
+            crate = entMan.SpawnAttachedTo(Crate, OniTestFloor.At(map, 1));
         });
         await pair.RunTicksSync(5);
 
@@ -188,7 +188,7 @@ public sealed class ShoulderLoadTest
                     entMan.EnsureComponent<WGContractItemComponent>(crate);
                     break;
                 case "contract inside":
-                    var parcel = entMan.SpawnEntity("Crowbar", OniTestFloor.At(map, 1));
+                    var parcel = entMan.SpawnAttachedTo("Crowbar", OniTestFloor.At(map, 1));
                     entMan.EnsureComponent<WGContractItemComponent>(parcel);
                     Assert.That(storage.Insert(parcel, crate), Is.True);
                     break;
@@ -196,13 +196,13 @@ public sealed class ShoulderLoadTest
                     entMan.EnsureComponent<WGBulkPurchasedComponent>(crate);
                     break;
                 case "someone inside":
-                    Assert.That(storage.Insert(entMan.SpawnEntity("MobMouse", OniTestFloor.At(map, 1)), crate), Is.True);
+                    Assert.That(storage.Insert(entMan.SpawnAttachedTo("MobMouse", OniTestFloor.At(map, 1)), crate), Is.True);
                     break;
                 case "tired":
                     entMan.GetComponent<StaminaComponent>(oni).StaminaDamage = 120f;
                     break;
                 case "hand full":
-                    Assert.That(server.System<SharedHandsSystem>().TryPickupAnyHand(oni, entMan.SpawnEntity("Crowbar", OniTestFloor.At(map, 0))), Is.True);
+                    Assert.That(server.System<SharedHandsSystem>().TryPickupAnyHand(oni, entMan.SpawnAttachedTo("Crowbar", OniTestFloor.At(map, 0))), Is.True);
                     break;
             }
 
@@ -236,8 +236,8 @@ public sealed class ShoulderLoadTest
         {
             oni = OniTestFloor.Body(entMan, "MobOni", OniTestFloor.At(map, 0));
             other = OniTestFloor.Body(entMan, "MobHuman", OniTestFloor.At(map, 2));
-            crate = entMan.SpawnEntity(Crate, OniTestFloor.At(map, 1));
-            tool = entMan.SpawnEntity("Crowbar", OniTestFloor.At(map, 1));
+            crate = entMan.SpawnAttachedTo(Crate, OniTestFloor.At(map, 1));
+            tool = entMan.SpawnAttachedTo("Crowbar", OniTestFloor.At(map, 1));
         });
         await pair.RunTicksSync(5);
 
