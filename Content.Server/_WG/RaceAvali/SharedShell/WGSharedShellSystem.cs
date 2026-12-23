@@ -141,7 +141,10 @@ public sealed partial class WGSharedShellSystem : EntitySystem
         if (asked == guest && _timing.CurTime < shell.AskedUntil)
         {
             if (_timing.CurTime >= shell.AskedUntil - shell.AskTime + DoublePress)
+            {
+                _ask.TryWithdraw(user, guest, shell.AskAlert);
                 return;
+            }
 
             shell.Asked = guest;
             args.Cancelled = true;
@@ -149,9 +152,15 @@ public sealed partial class WGSharedShellSystem : EntitySystem
         }
 
         args.Cancelled = true;
-        _ask.TryAsk(user, guest, shell.AskAlert, shell.AskTime, replace: true);
         shell.Asked = guest;
         shell.AskedUntil = _timing.CurTime + shell.AskTime;
+        if (!_ask.TryAsk(user, guest, shell.AskAlert, shell.AskTime))
+        {
+            // They have just let a question go, or think about someone else's. The next press still goes in alone.
+            _popup.PopupEntity(Loc.GetString("wg-shared-shell-no-answer", ("guest", Identity.Entity(guest, EntityManager))), user, user);
+            return;
+        }
+
         _popup.PopupEntity(Loc.GetString("wg-shared-shell-ask-self", ("guest", Identity.Entity(guest, EntityManager))), user, user);
         _popup.PopupEntity(Loc.GetString("wg-shared-shell-ask-guest", ("avali", Identity.Entity(user, EntityManager))), user, guest, PopupType.Medium);
     }
