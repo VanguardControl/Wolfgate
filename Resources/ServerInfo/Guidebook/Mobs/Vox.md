@@ -33,6 +33,8 @@
 
   Running or fighting uses it up twice as fast. You get 1 second back for every 3 you breathe nitrogen. Run out, and you gasp in whatever is around you. [color=#ffa500]It doesn't help against vacuum, heat or anything on your skin.[/color]
 
+  Under water it holds your breath for the same 90 seconds, in place of the breath every swimmer holds. Shut your throat before you dive: what you have already held comes off. If you open it down there without a tank, you start to drown.
+
   ## Tapping a Hull
 
   Use **Tap the Hull** on a wall or a shut door, standing straight in front of it with a free hand. Keep still for 3 seconds and you learn what is right behind it: solid, open space, or a room with air, thin air or none. You also feel if it is freezing or burning hot.
@@ -47,12 +49,12 @@
 
   ## A Nest
 
-  The flatpack vendors sell a **nitrogen nest kit**. Lay it in a sealed room of up to 60 tiles with power and unpack it with a wrench. It sets out a vent, a scrubber and two canisters on two tiles by two. Then use the packed alarm on a wall by the door, and the machines start.
+  The flatpack vendors sell a **nitrogen nest kit**. Lay it in a sealed room of up to 60 tiles with power and unpack it with a wrench. It sets out a vent, a scrubber and two canisters on two tiles by two. Then shut the doors and use the packed alarm on a wall of that room, inside or outside. The machines start once it has power.
 
-  [color=#ffa500]Everyone else needs a mask in there, and the alarm says so.[/color] It is amber when the air is good for you and red when it isn't. If the alarm is gone, the machines stop.
+  [color=#ffa500]Everyone else needs a mask in there, and the alarm says so.[/color] It is amber when the air is good for you and red when it isn't. The machines stop when the alarm is gone or has no power, and while a door is open. If you unwrench one, link it to the alarm again with a multitool.
 
   ## Tokens of Debt
 
   Hold steel and use **Scratch a Token** to scratch a favour you owe into one sheet, in up to 60 letters. The token shows your name, the favour and the day. Give it to whoever you owe. Nothing forces you to pay.
 
-  When the favour is done, take the token back, hold it, uncover your mouth and choose **Bite in half** from the right-click menu. You can have three unpaid tokens at a time. A token keeps in a safety deposit box, and the same character can still settle it in a later round.
+  When the favour is done, take the token back, hold it, uncover your mouth and choose **Bite in half** from the right-click menu. You can give three tokens a round until you settle one, and lost or stored ones count too. A token keeps in a safety deposit box, and the same character can still settle it in a later round.

@@ -10,6 +10,8 @@ three of good air. `WGShutThroatSystem` adds two things.
 
 - Meanwhile the Vox only whispers. It answers `WGQuietVoiceEvent` from the `Speech` module.
 - An attack, a shot or a hit uses up four more seconds. Several at once count as one, and running and fighting don't add up.
+- It holds the breath under water for the same 90 seconds, in place of the breath a swimmer holds with stamina. What that breath
+  has cost comes off when the throat shuts, and opening it under water leaves no breath to hold.
 
 ## Tapping the hull
 
@@ -40,8 +42,11 @@ three of good air. `WGShutThroatSystem` adds two things.
 `WGNestKitFlatpack`, 15,000 thalers at FlatpackVend Premium. `WGNestKitSystem` unpacks it with a wrench in a sealed room of at most 60
 tiles, onto two tiles by two without pipes: nitrogen canister and vent, scrubber and an empty canister.
 
-- The vent and the scrubber (`WGNestMachine`) stand still until the packed alarm hangs on a wall within 12 tiles, which also links
-  them, and stop when the alarm is gone.
+- The packed alarm hangs on a wall that borders the nest's room, on either side of it, while the room is sealed. It links itself
+  to the machines of that one room.
+- The vent and the scrubber (`WGNestMachine`) only run while such an alarm has power and their room is sealed. That is checked every
+  three seconds, and whatever else switches them on is undone. An open door pauses them.
+- Unwrenched, a machine loses its alarm for good. Put back in the room, it needs a multitool to link it again.
 - The alarm is never green. Amber is Vox air, red is not. Its examine text says who needs a mask.
 - All parts together sell for a small share of the price, and the flatpack itself resells like any other.
 
@@ -53,7 +58,10 @@ tiles, onto two tiles by two without pipes: nitrogen canister and vent, scrubber
 - Everything on a token is a data field and nothing points at an entity, so it can go in a safety deposit box. The maker is known by
   their character's profile number from the database, which players never see. A body without one, such as one an admin spawned,
   can't make tokens.
-- Three unpaid tokens a character at a time, counted among the tokens in the round. Ones in deposit boxes don't count.
+- Three unpaid tokens a character in a round. The count goes up when one is made and down only when one of that round is
+  bitten, so a lost or stored token keeps its place. It is cleared at round restart.
+- No copy of a settled token can come back: a deposit box and the used ship lot move an item, and delete the original out of
+  everyone's reach. Nothing else saves items between rounds unless they ask for it.
 - Only the maker's character can bite it in half, holding it, with a bare mouth. It has no price, stack or material.
 
 Tests: `ShutThroatTest`, `TapHullTest`, `StackMemoryTest`, `NestKitTest`, `OwedTokenTest`.
