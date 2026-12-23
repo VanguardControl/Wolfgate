@@ -58,6 +58,7 @@ namespace Content.Shared.Cuffs
             base.Initialize();
 
             SubscribeLocalEvent<CuffableComponent, HandCountChangedEvent>(OnHandCountChanged);
+            SubscribeLocalEvent<CuffableComponent, Content.Shared.Body.Part.BodyPartRemovedEvent>(WgOnPartRemoved); // WOLFGATE(Wolfmed): cuffs come off when a hand that an EMP switched off is lost
             SubscribeLocalEvent<UncuffAttemptEvent>(OnUncuffAttempt);
 
             SubscribeLocalEvent<CuffableComponent, EntRemovedFromContainerMessage>(OnCuffsRemovedFromContainer);

@@ -1767,6 +1767,7 @@ Skipped ("dirty-disposed").
   - the alert is the one unguarded path
   - a dead, critical or unconscious body can't reach for its own valve
 - [`Content.Shared/Cuffs/SharedCuffableSystem.cs`](../../../Content.Shared/Cuffs/SharedCuffableSystem.cs)
+  - cuffs come off when a hand that an EMP switched off is lost
   - cuffs stay on hands that an EMP switched off
   - the server decides; a client may hear of the hand before it hears of the EMP
   - cuffs hold the hands again once an EMP is over

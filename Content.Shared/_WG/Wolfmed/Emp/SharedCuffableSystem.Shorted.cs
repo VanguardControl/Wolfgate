@@ -2,6 +2,7 @@ using Content.Shared._Shitmed.Cybernetics;
 using Content.Shared.Body.Part;
 using Content.Shared.Body.Systems;
 using Content.Shared.Cuffs.Components;
+using Content.Shared.Hands;
 using Content.Shared.Hands.Components;
 using Content.Shared.Interaction.Components;
 using Content.Shared.Inventory.VirtualItem;
@@ -23,18 +24,38 @@ public abstract partial class SharedCuffableSystem
     private int WgShortedHands(EntityUid uid)
     {
         var count = 0;
-        foreach (var (hand, _) in _wgBody.GetBodyChildrenOfType(uid, BodyPartType.Hand))
+        foreach (var (hand, part) in _wgBody.GetBodyChildrenOfType(uid, BodyPartType.Hand))
         {
-            if (WgShorted(hand) || _wgBody.GetParentPartOrNull(hand) is { } arm && WgShorted(arm))
+            if (WgShorted(hand) && !_wgBody.WgHandWorks((hand, part)))
                 count++;
         }
 
         return count;
     }
 
-    private bool WgShorted(EntityUid part)
+    /// <summary>Whether an EMP has switched off a hand or any of the arms it hangs from.</summary>
+    private bool WgShorted(EntityUid hand)
     {
-        return TryComp<CyberneticsComponent>(part, out var cybernetics) && cybernetics.Disabled;
+        for (EntityUid? part = hand; part is { } on; part = _wgBody.GetParentPartOrNull(on))
+        {
+            if (TryComp<CyberneticsComponent>(on, out var cybernetics) && cybernetics.Disabled
+                && TryComp<BodyPartComponent>(on, out var comp) && comp.PartType is BodyPartType.Hand or BodyPartType.Arm)
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /// <summary>A hand that was off when it was cut off changes no hand count, so the cuffs are checked here too.</summary>
+    private void WgOnPartRemoved(Entity<CuffableComponent> ent, ref BodyPartRemovedEvent args)
+    {
+        if (ent.Comp.CuffedHandCount == 0 || TerminatingOrDeleted(ent))
+            return;
+
+        var ev = new HandCountChangedEvent(ent);
+        OnHandCountChanged(ent, ref ev);
     }
 
     /// <summary>Binds hands that came back while their owner was cuffed.</summary>
@@ -43,20 +64,24 @@ public abstract partial class SharedCuffableSystem
         if (ent.Comp.CuffedHandCount == 0 || !TryComp<HandsComponent>(ent, out var hands))
             return;
 
-        var bound = 0;
-        foreach (var hand in _hands.EnumerateHands(ent, hands))
+        // Each pair binds its own two hands, so taking one pair off frees only those.
+        var most = WgBindsAll(ent) ? hands.Count : 2;
+        foreach (var cuffs in ent.Comp.Container.ContainedEntities)
         {
-            if (TryComp<VirtualItemComponent>(hand.HeldEntity, out var item) && ent.Comp.Container.Contains(item.BlockingEntity))
-                bound++;
-        }
+            var bound = 0;
+            foreach (var hand in _hands.EnumerateHands(ent, hands))
+            {
+                if (TryComp<VirtualItemComponent>(hand.HeldEntity, out var held) && held.BlockingEntity == cuffs)
+                    bound++;
+            }
 
-        var cuffs = ent.Comp.Container.ContainedEntities[^1];
-        for (var most = Math.Min(hands.Count, WgBoundHands(ent, ent.Comp)); bound < most; bound++)
-        {
-            if (!_virtualItem.TrySpawnVirtualItemInHand(cuffs, ent, out var item))
-                return;
+            for (; bound < most; bound++)
+            {
+                if (!_virtualItem.TrySpawnVirtualItemInHand(cuffs, ent, out var item))
+                    return;
 
-            EnsureComp<UnremoveableComponent>(item.Value);
+                EnsureComp<UnremoveableComponent>(item.Value);
+            }
         }
     }
 }

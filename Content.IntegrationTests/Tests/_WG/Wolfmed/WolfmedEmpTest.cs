@@ -275,6 +275,37 @@ public sealed class WolfmedEmpTest : WolfmedGameTest
         }));
     }
 
+    /// <summary>Cuffs come off when an arm is lost, also one that a pulse has switched off.</summary>
+    [Test]
+    public async Task CuffsComeOffALostShortedArmTest()
+    {
+        var map = await CreateTestMap();
+        EntityUid cyborg = default;
+        await Server.WaitPost(() => cyborg = CyberArms(map));
+        await RunSeconds(1);
+
+        await Server.WaitAssertion(() =>
+        {
+            var guard = SEntMan.SpawnAttachedTo("MobHuman", map.GridCoords);
+            var handcuffs = SEntMan.SpawnAttachedTo("Handcuffs", map.GridCoords);
+            Assert.That(SEntMan.System<SharedCuffableSystem>().TryAddNewCuffs(cyborg, guard, handcuffs), Is.True);
+            SEntMan.System<SharedEmpSystem>().EmpPulse(map.GridCoords, 1f, 100f, System.TimeSpan.FromSeconds(10));
+        });
+        await RunSeconds(1);
+
+        await Server.WaitAssertion(() =>
+        {
+            var cuffable = SEntMan.GetComponent<CuffableComponent>(cyborg);
+            Assert.That(SEntMan.GetComponent<HandsComponent>(cyborg).Count, Is.Zero, "Precondition: the hands still work.");
+            Assert.That(cuffable.CuffedHandCount, Is.EqualTo(2), "Precondition: the cuffs fell off.");
+
+            var arm = SEntMan.System<SharedBodySystem>()
+                .GetBodyChildrenOfType(cyborg, BodyPartType.Arm, symmetry: BodyPartSymmetry.Left).Single().Id;
+            Assert.That(SEntMan.System<WolfmedBodySystem>().TryDetachPart(arm), Is.True);
+            Assert.That(cuffable.CuffedHandCount, Is.Zero, "the cuffs hold on to an arm that is gone.");
+        });
+    }
+
     /// <summary>A Human with two cybernetic arms that can stand the airless test map.</summary>
     private EntityUid CyberArms(TestMapData map)
     {
