@@ -6,7 +6,7 @@ using Content.Server.Chat.Systems;
 using Content.Shared._WG.Explosion;
 using Content.Shared._WG.Numob;
 using Content.Shared._WG.RMCCore.Deafness;
-using Content.Shared._WG.RMCCore.Stealth;
+using Content.Shared._WG.Stealth;
 using Content.Shared._WG.Vigil;
 using Content.Shared.ActionBlocker;
 using Content.Shared.Actions;
@@ -23,7 +23,7 @@ using Content.Shared.Mobs.Systems;
 using Content.Shared.Movement.Events;
 using Content.Shared.Popups;
 using Content.Shared.Standing;
-using Content.Shared.Stealth.Components;
+using Content.Shared.StatusEffect;
 using Content.Shared.Stunnable;
 using Robust.Shared.Map;
 using Robust.Shared.Player;
@@ -50,6 +50,7 @@ public sealed partial class WGVigilSystem : EntitySystem
     [Dependency] private SharedPopupSystem _popup = default!;
     [Dependency] private SharedTransformSystem _transform = default!;
     [Dependency] private StandingStateSystem _standing = default!;
+    [Dependency] private WGCloakSystem _cloaks = default!;
     [Dependency] private WGVigilEyesSystem _eyes = default!;
 
     /// <summary>How far a push can shift someone before it counts as a step.</summary>
@@ -102,18 +103,6 @@ public sealed partial class WGVigilSystem : EntitySystem
     public override void Update(float frameTime)
     {
         base.Update(frameTime);
-
-        var deafened = EntityQueryEnumerator<WGVigilDeafenedComponent>();
-        while (deafened.MoveNext(out var uid, out var comp))
-        {
-            if (_timing.CurTime < comp.Until)
-                continue;
-
-            RemCompDeferred<WGVigilDeafenedComponent>(uid);
-            RemComp<DeafComponent>(uid);
-            _deafness.DoEarLossPopups(uid, true);
-        }
-
         if (_keeping.Count == 0)
             return;
 
@@ -263,7 +252,8 @@ public sealed partial class WGVigilSystem : EntitySystem
 
     private void OnSpoke(EntitySpokeEvent args)
     {
-        if (!args.IsWhisper)
+        // Signs and light make no sound.
+        if (!args.IsWhisper && args.Language.SpeechOverride.RequireSpeech)
             Hear(args.Source, WGVigilSounds.Voices);
     }
 
@@ -372,22 +362,36 @@ public sealed partial class WGVigilSystem : EntitySystem
 
         foreach (var uid in _hearing)
         {
-            Stop(uid, false);
-            if (!TryComp<WGVigilComponent>(uid, out var vigil) || HasComp<DeafComponent>(uid))
-                continue;
-
-            EnsureComp<DeafComponent>(uid);
-            EnsureComp<WGVigilDeafenedComponent>(uid).Until = _timing.CurTime + vigil.DeafenedFor;
-            _deafness.DoEarLossPopups(uid, false);
+            Stop(uid);
+            if (TryComp<WGVigilComponent>(uid, out var vigil))
+                Deafen(uid, vigil.DeafenedFor);
         }
+    }
+
+    /// <summary>
+    /// The game's own deafness, which ear protection prevents and which leaves any other deafness alone. Most bodies
+    /// don't take that effect, so it is allowed for this one call and nothing else can deafen them because of it.
+    /// </summary>
+    private void Deafen(EntityUid uid, TimeSpan time)
+    {
+        if (!TryComp<StatusEffectsComponent>(uid, out var status))
+            return;
+
+        var lend = !status.AllowedEffects.Contains(_deafness.DeafKey);
+        if (lend)
+            status.AllowedEffects.Add(_deafness.DeafKey);
+
+        _deafness.TryDeafen(uid, time, true, status);
+
+        if (lend)
+            status.AllowedEffects.Remove(_deafness.DeafKey);
     }
 
     /// <summary>Ghosts, admins out of sight, the phased and the cloaked never show, whatever noise they make.</summary>
     private bool IsHidden(EntityUid uid)
     {
         return HasComp<GhostComponent>(uid)
-               || TryComp<StealthComponent>(uid, out var stealth) && stealth.Enabled
-               || HasComp<EntityActiveInvisibleComponent>(uid)
+               || _cloaks.IsCloaked(uid)
                || (MetaData(uid).VisibilityMask & ~(int) (VisibilityFlags.Normal | VisibilityFlags.Subfloor)) != 0;
     }
 
