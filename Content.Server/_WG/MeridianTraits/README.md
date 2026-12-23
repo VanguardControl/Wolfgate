@@ -121,6 +121,8 @@ to. Peanut butter in the blood cake is sugar here.
 - [`Content.Server/_WG/MeridianTraits/WGMailGoodiesEvent.cs`](WGMailGoodiesEvent.cs)
 - [`Content.Server/_WG/MeridianTraits/WGPermanentDeafComponent.cs`](WGPermanentDeafComponent.cs)
 - [`Content.Server/_WG/MeridianTraits/WGPermanentDeafSystem.cs`](WGPermanentDeafSystem.cs)
+- [`Content.Server/_WG/MeridianTraits/WGSquawkAccentComponent.cs`](WGSquawkAccentComponent.cs)
+- [`Content.Server/_WG/MeridianTraits/WGSquawkAccentSystem.cs`](WGSquawkAccentSystem.cs)
 
 ### Shared
 
