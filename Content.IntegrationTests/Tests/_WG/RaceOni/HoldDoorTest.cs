@@ -114,7 +114,7 @@ public sealed class HoldDoorTest
             Assert.That(system.CanHold(Holder(entMan, oni), shutter, out _), Is.False, "held a welded shutter");
             power.SetNeedsPower(airlock, false);
         });
-        await pair.RunTicksSync(5);
+        await pair.RunSeconds(1);
 
         await server.WaitAssertion(() =>
         {
@@ -122,7 +122,7 @@ public sealed class HoldDoorTest
             Assert.That(doors.TrySetBoltDown((airlock, entMan.GetComponent<DoorBoltComponent>(airlock)), true), Is.True);
             power.SetNeedsPower(airlock, true);
         });
-        await pair.RunTicksSync(5);
+        await pair.RunSeconds(1);
 
         await server.WaitAssertion(() =>
         {
@@ -156,7 +156,7 @@ public sealed class HoldDoorTest
             if (bolted)
                 server.System<SharedPowerReceiverSystem>().SetNeedsPower(other, false);
         });
-        await pair.RunTicksSync(5);
+        await pair.RunSeconds(1);
 
         await server.WaitAssertion(() =>
         {
