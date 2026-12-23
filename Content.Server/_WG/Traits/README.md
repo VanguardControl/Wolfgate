@@ -57,13 +57,16 @@ trait that nobody can take any more also gets `retired: true`, which leaves it o
 - [`Content.Shared/_WG/Traits/Effects/SpawnItemInHandEffect.cs`](../../../Content.Shared/_WG/Traits/Effects/SpawnItemInHandEffect.cs)
 - [`Content.Shared/_WG/Traits/InteractionPopupSystem.Touch.cs`](../../../Content.Shared/_WG/Traits/InteractionPopupSystem.Touch.cs)
 - [`Content.Shared/_WG/Traits/TraitConditionEvaluator.cs`](../../../Content.Shared/_WG/Traits/TraitConditionEvaluator.cs)
+- [`Content.Shared/_WG/Traits/TraitPrototype.Closed.cs`](../../../Content.Shared/_WG/Traits/TraitPrototype.Closed.cs)
 - [`Content.Shared/_WG/Traits/TraitPrototype.WG.cs`](../../../Content.Shared/_WG/Traits/TraitPrototype.WG.cs)
+- [`Content.Shared/_WG/Traits/WGClosedTraits.cs`](../../../Content.Shared/_WG/Traits/WGClosedTraits.cs)
 - [`Content.Shared/_WG/Traits/WGDamageBuffSystem.cs`](../../../Content.Shared/_WG/Traits/WGDamageBuffSystem.cs)
 - [`Content.Shared/_WG/Traits/WGTouchComponent.cs`](../../../Content.Shared/_WG/Traits/WGTouchComponent.cs)
 - [`Content.Shared/_WG/Traits/WGTraitLayoutPrototype.cs`](../../../Content.Shared/_WG/Traits/WGTraitLayoutPrototype.cs)
 
 ### Client
 
+- [`Content.Client/_WG/Traits/HumanoidProfileEditor.ClosedTraits.cs`](../../../Content.Client/_WG/Traits/HumanoidProfileEditor.ClosedTraits.cs)
 - [`Content.Client/_WG/Traits/TraitConditionUi.cs`](../../../Content.Client/_WG/Traits/TraitConditionUi.cs)
 - [`Content.Client/_WG/Traits/UI/TraitCategory.xaml`](../../../Content.Client/_WG/Traits/UI/TraitCategory.xaml)
 - [`Content.Client/_WG/Traits/UI/TraitCategory.xaml.cs`](../../../Content.Client/_WG/Traits/UI/TraitCategory.xaml.cs)
@@ -71,6 +74,8 @@ trait that nobody can take any more also gets `retired: true`, which leaves it o
 - [`Content.Client/_WG/Traits/UI/TraitEntry.xaml.cs`](../../../Content.Client/_WG/Traits/UI/TraitEntry.xaml.cs)
 - [`Content.Client/_WG/Traits/UI/TraitsTab.xaml`](../../../Content.Client/_WG/Traits/UI/TraitsTab.xaml)
 - [`Content.Client/_WG/Traits/UI/TraitsTab.xaml.cs`](../../../Content.Client/_WG/Traits/UI/TraitsTab.xaml.cs)
+- [`Content.Client/_WG/Traits/UI/WGClosedTraitWindow.xaml`](../../../Content.Client/_WG/Traits/UI/WGClosedTraitWindow.xaml)
+- [`Content.Client/_WG/Traits/UI/WGClosedTraitWindow.xaml.cs`](../../../Content.Client/_WG/Traits/UI/WGClosedTraitWindow.xaml.cs)
 
 ### Integration tests
 
@@ -88,6 +93,7 @@ trait that nobody can take any more also gets `retired: true`, which leaves it o
 
 ### Localization
 
+- [`Resources/Locale/en-US/_WG/Traits/closed.ftl`](../../../Resources/Locale/en-US/_WG/Traits/closed.ftl)
 - [`Resources/Locale/en-US/_WG/Traits/clown_mime.ftl`](../../../Resources/Locale/en-US/_WG/Traits/clown_mime.ftl)
 - [`Resources/Locale/en-US/_WG/Traits/touch.ftl`](../../../Resources/Locale/en-US/_WG/Traits/touch.ftl)
 - [`Resources/Locale/en-US/_WG/Traits/traits.ftl`](../../../Resources/Locale/en-US/_WG/Traits/traits.ftl)
@@ -101,10 +107,13 @@ trait that nobody can take any more also gets `retired: true`, which leaves it o
   - the card-based editor owns trait selection
   - keep the card-based editor in step with the profile
   - the flat list is hidden behind the card-based editor, so don't build it
+  - the notice goes with the editor
   - a saved trait the character's conditions no longer allow is dropped
+  - says why a trait the saved character still had is gone
 - [`Content.Server/_Mono/Cloning/GeneticCloningSystem.cs`](../../_Mono/Cloning/GeneticCloningSystem.cs): a second damage buff joins the first, as at spawn
 - [`Content.Server/_Mono/Traits/Physical/PlateletFactoriesSystem.cs`](../../_Mono/Traits/Physical/PlateletFactoriesSystem.cs): each group's heal goes to the damage present; split over every type it truncated to 0.
 - [`Content.Server/Administration/Systems/AdminVerbSystem.cs`](../../Administration/Systems/AdminVerbSystem.cs): only a job spawn applied them
+- [`Content.Server/Preferences/Managers/ServerPreferencesManager.cs`](../../Preferences/Managers/ServerPreferencesManager.cs): a client can keep a trait its species was barred from later, not add it
 - [`Content.Server/Traits/TraitSystem.cs`](../../Traits/TraitSystem.cs)
   - split here so a body an admin spawns gets its traits too
   - a condition-gated trait is only applied when its conditions hold for this spawn
