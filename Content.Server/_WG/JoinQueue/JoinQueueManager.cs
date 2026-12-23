@@ -33,6 +33,7 @@ public sealed partial class JoinQueueManager
     [Dependency] private IGameTiming _timing = default!;
     [Dependency] private ILogManager _log = default!;
     [Dependency] private IChatManager _chat = default!;
+    [Dependency] private IEntitySystemManager _systems = default!;
 
     private readonly JoinQueueLine _line = new();
     /// <summary>Players disconnected to make room, who wait like anyone else if they come back.</summary>
@@ -105,7 +106,7 @@ public sealed partial class JoinQueueManager
                 return false;
 
             // Someone who gave up their slot may still be on record as ready.
-            if (EntitySystem.TryGet<GameTicker>(out var ticker))
+            if (_systems.TryGetEntitySystem<GameTicker>(out var ticker))
                 ticker.WgForgetLobbyPlayer(user);
 
             // This session is already counted, so at the cap there is still a slot for it.
@@ -234,6 +235,6 @@ public sealed partial class JoinQueueManager
     /// </summary>
     public bool SkipsQueue(NetUserId user)
     {
-        return !_gaveUpSlot.Contains(user) && EntitySystem.TryGet<GameTicker>(out var ticker) && ticker.PlayerGameStatuses.ContainsKey(user);
+        return !_gaveUpSlot.Contains(user) && _systems.TryGetEntitySystem<GameTicker>(out var ticker) && ticker.PlayerGameStatuses.ContainsKey(user);
     }
 }
