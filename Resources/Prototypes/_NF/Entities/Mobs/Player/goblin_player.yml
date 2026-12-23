@@ -6,3 +6,6 @@
   components:
   - type: Speech
     speechVerb: Goblin
+  # WOLFGATE(RaceGoblin) START: what only a goblin does with rubbish and shopkeepers
+  - type: WGDeepDigger
+  # WOLFGATE END
