@@ -17,6 +17,19 @@ or anyone who has a Synth organ sewn in gets none of it. The three parts show on
     any container, cuffs, a stun or a fall, a shove, an EMP, a flat cell, losing the last hand, the player leaving. A tool that is lost
     takes its hand with it. Tools are `Unremoveable` while out.
   - The tools a module holds are the ones a cyborg would find in it (`BorgSystem.WgStowedItems`). They add nothing to its price.
+- **Energy coil** (`EnergyCoil`, `energy_coil.yml`): a tank for 20,000 charge. It is no `Battery`, so chargers, drinkers, prices and
+  magazines don't see it, and it is empty whenever it is out of a body.
+  - In: 5,000 a pull from an APC, taken from that APC.
+  - Out, to a battery: in an item, a cyborg, a machine person or their suit, 1 for 1. A weapon gets half of what the coil spends, one a
+    minute. Nothing on a power grid can be filled. What a cell got from a coil is taken off its price (`WGCoilCharged`).
+  - Out, to a machine: a hand on an unpowered machine sets `ApcPowerReceiver.WgHandPowered`, which only makes it count as
+    powered. No power is supplied to the grid behind it. The coil pays the machine's own draw a second ahead, and
+    `PowerNetSystem.WgSetHandPowered` stops the machine in the same tick the hand leaves. The flag isn't saved. Machines over
+    1,000 a second, chargers, machines that fill a battery, thrusters, turrets and ship weapons are refused. A console has a small
+    buffer that asks the grid for next to nothing once it is full, so it is billed at its prototype's `powerLoad`, and the buffer
+    isn't filled by hand, or the console would stay on after.
+  - Above half full the body has `WGCoilHot`: a light and a hum on an attached entity, twice the shock damage, and a dump on an EMP or a
+    pulled coil (4 seconds stunned, two limbs shorted).
 - `WGSynthReadySystem` holds what keeps a Synth from using any of this.
 
 **Adding a part**: give `WGSynthPanelState` a field in a partial file, fill it from `WGChassisPanelBuildEvent` on your own body

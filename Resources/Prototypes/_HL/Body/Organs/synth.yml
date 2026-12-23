@@ -216,7 +216,10 @@
   parent: [BaseSynthOrgan, WGWolfmedOrganKidneys]
   name: energy coil
   suffix: Synth
-  description: "A Synth energy coil. It doesn't seem to do anything interesting yet."
+  # WOLFGATE(RaceSynth) START: the coil is a second tank for charge
+  # description: "A Synth energy coil. It doesn't seem to do anything interesting yet."
+  description: "A Synth's second tank. Filled at an APC, it runs dead machines and charges cells by touch. Empty while it is out of a Synth."
+  # WOLFGATE END
   components:
   # WOLFGATE(Wolfmed): a destroyed synth organ leaves mechanical damage; a chassis part takes no internal bleeding, so the organic wound left nothing
   - type: WolfmedOrgan
@@ -226,6 +229,7 @@
     scale: 1.1, 1.1
   - type: Organ
     slotId: kidneys
+  - type: WGEnergyCoil # WOLFGATE(RaceSynth)
   - type: Metabolizer
     maxReagents: 5
     metabolizerTypes: [ Synth ]

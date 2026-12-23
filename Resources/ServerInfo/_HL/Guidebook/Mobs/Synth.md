@@ -51,3 +51,11 @@
   - Only work modules fit. Sheets, cable, bandages and bags stay in the module: a Synth carries those by hand.
   - Tools draw 1 charge a second while out, so a standard cell lasts under 9 minutes.
   - They fold in when you are cuffed, stunned, shoved, down or put inside something, and when the bay opens. An EMP [color=red]locks them in for 30 seconds[/color].
+
+  ### Energy Coil
+
+  - The coil holds [color=yellow]20,000[/color] charge. Right-click an APC to draw 5,000 in 4 seconds. It comes out of that ship's power.
+  - Right-click a machine with no power and keep a free hand on it: it runs on your coil until you let go, move or are hurt. A console takes about 200 a second and an airlock 20. Anything over 1,000, every thruster and every ship weapon refuses.
+  - Right-click a tool, a suit, a cell, a cyborg or another machine person to charge it. The panel moves charge to your own cell.
+  - Weapons take half of what you spend, one a minute.
+  - Above half full the coil hums and glows. Shock then hurts [color=red]twice as much[/color], and an EMP or a pulled coil dumps the charge into you: 4 seconds stunned and two limbs shorted.
