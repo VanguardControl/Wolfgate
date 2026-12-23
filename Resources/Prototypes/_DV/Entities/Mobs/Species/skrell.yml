@@ -1,7 +1,7 @@
 # WOLFGATE(Species): psionic components (InnatePsionicPowers, PsionicBonusChance) dropped - Wolfgate has no psionics system.
 - type: entity
   save: false
-  parent: BaseMobSpeciesOrganic
+  parent: [ BaseMobSpeciesOrganic, WGSkrellBody ] # WOLFGATE(RaceSkrell): what only a Skrell can do
   id: RMCMobSkrell
   name: Urist R McFrog
   suffix: RMC14
@@ -68,7 +68,7 @@
   - type: Respirator
     damage:
       types:
-        Asphyxiation: 2.0
+        Asphyxiation: 1.0 # WOLFGATE(RaceSkrell): was 2.0; an amphibian suffocates no faster than a human
     damageRecovery:
       types:
         Asphyxiation: -1.0
