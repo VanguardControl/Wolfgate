@@ -49,7 +49,8 @@ public sealed class ClothPausesTest : InteractionTest
         await RunSeconds(3);
         Assert.That(Coat().Cook, Is.EqualTo(paused.Cook).Within(0.001f), "A paused coat cooked on.");
 
-        await Server.WaitPost(() => containers.Remove(egg, pocket));
+        // Taken out of the pocket, it would land in the oven beside the coat.
+        await Server.WaitPost(() => SEntMan.DeleteEntity(egg));
         await RunSeconds(2);
         Assert.That(Coat().Stage, Is.EqualTo(WGHeatStage.Cooking));
         Assert.That(Coat().Cook, Is.GreaterThan(paused.Cook));

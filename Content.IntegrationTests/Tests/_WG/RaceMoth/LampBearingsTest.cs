@@ -119,6 +119,8 @@ public sealed class LampBearingsTest
             var gravity = entMan.EnsureComponent<GravityComponent>(entMan.GetComponent<TransformComponent>(moth).MapUid!.Value);
             gravity.Enabled = true;
             gravity.Inherent = true;
+            entMan.System<SharedGravitySystem>().RefreshWeightless(moth.Owner);
+            Assert.That(entMan.System<SharedGravitySystem>().IsWeightless(moth.Owner), Is.False, "Precondition: the moth floats.");
 
             entMan.SpawnAttachedTo("Bonfire", floor.Offset(new Vector2(3f, 0f)));
             Assert.That(bearings.TrySettle(moth), Is.True);
