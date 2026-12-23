@@ -16,3 +16,17 @@
     ranOut: wg-long-breath-ran-out
     tooLittle: wg-long-breath-too-little
   - type: WGLongBreath
+  - type: WGLanguageTutor
+    rules:
+      # Ten minutes in all. Getting up loses the minute that was running and no more.
+      lessons: 10
+      length: 60
+      spacing: 0
+      range: 2
+      nativeTeacher: false
+      soldAsTrait: true
+      alsoTaught: [ WGSkrellian, Bubblish ]
+      seated: true
+      goesOn: true
+      onePupil: true
+      alert: WGTutorLesson
