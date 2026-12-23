@@ -7,6 +7,7 @@ using Content.Server.Light.Components;
 using Content.Server.Light.EntitySystems;
 using Content.Shared._WG.RaceMoth;
 using Content.Shared.Flash;
+using Content.Shared.Gravity;
 using Content.Shared.Hands.EntitySystems;
 using Content.Shared.Light.Components;
 using Content.Shared.Movement.Pulling.Components;
@@ -113,6 +114,11 @@ public sealed class LampBearingsTest
         // Broken off by a step, it starts no wait and shows nothing.
         await server.WaitAssertion(() =>
         {
+            // Without gravity the moth would drift, which isn't a step and breaks nothing off.
+            var gravity = entMan.EnsureComponent<GravityComponent>(entMan.GetComponent<TransformComponent>(moth).MapUid!.Value);
+            gravity.Enabled = true;
+            gravity.Inherent = true;
+
             entMan.SpawnAttachedTo("Bonfire", floor.Offset(new Vector2(3f, 0f)));
             Assert.That(bearings.TrySettle(moth), Is.True);
             entMan.System<SharedTransformSystem>().SetCoordinates(moth, floor.Offset(new Vector2(1f, 1f)));
