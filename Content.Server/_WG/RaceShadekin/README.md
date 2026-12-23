@@ -93,6 +93,7 @@ leave the eyes free, and Low stays Low here too. Nothing adds up: the hood count
 - [`Content.Shared/_WG/RaceShadekin/DarkHand/WGDarkLeaderComponent.cs`](../../../Content.Shared/_WG/RaceShadekin/DarkHand/WGDarkLeaderComponent.cs)
 - [`Content.Shared/_WG/RaceShadekin/DarkHand/WGDarkLeaderSystem.cs`](../../../Content.Shared/_WG/RaceShadekin/DarkHand/WGDarkLeaderSystem.cs)
 - [`Content.Shared/_WG/RaceShadekin/DuskLamp/WGDuskBlankDoAfterEvent.cs`](../../../Content.Shared/_WG/RaceShadekin/DuskLamp/WGDuskBlankDoAfterEvent.cs)
+- [`Content.Shared/_WG/RaceShadekin/ShadeHood/SharedNightVisionSystem.Refresh.cs`](../../../Content.Shared/_WG/RaceShadekin/ShadeHood/SharedNightVisionSystem.Refresh.cs)
 - [`Content.Shared/_WG/RaceShadekin/ShadeHood/WGShadeHoodComponents.cs`](../../../Content.Shared/_WG/RaceShadekin/ShadeHood/WGShadeHoodComponents.cs)
 - [`Content.Shared/_WG/RaceShadekin/ShadeHood/WGShadeHoodSystem.cs`](../../../Content.Shared/_WG/RaceShadekin/ShadeHood/WGShadeHoodSystem.cs)
 - [`Content.Shared/_WG/RaceShadekin/SnuffLamp/WGSnuffedLampComponent.cs`](../../../Content.Shared/_WG/RaceShadekin/SnuffLamp/WGSnuffedLampComponent.cs)
@@ -125,8 +126,11 @@ leave the eyes free, and Low stays Low here too. Nothing adds up: the hood count
 
 ## Non-modular edits
 
+- [`Content.Client/NightVision/NightVisionSystem.cs`](../../../Content.Client/NightVision/NightVisionSystem.cs): not under a shade hood
 - [`Content.Server/_HL/Traits/Physical/LightSensitivitySystem.cs`](../../_HL/Traits/Physical/LightSensitivitySystem.cs): was 0.8, as on MobShadekin
-- [`Content.Server/_HL/Traits/Physical/ShadekinRegenerationSystem.cs`](../../_HL/Traits/Physical/ShadekinRegenerationSystem.cs): not the dead, not in a closed container, and nothing to do for a whole body
+- [`Content.Server/_HL/Traits/Physical/ShadekinRegenerationSystem.cs`](../../_HL/Traits/Physical/ShadekinRegenerationSystem.cs)
+  - not the dead, not in a closed container, and nothing to do for a whole body
+  - each type of damage and its wounds share one amount, so nothing heals twice
 - [`Content.Server/_Starlight/Shadekin/ShadekinSystem.cs`](../../_Starlight/Shadekin/ShadekinSystem.cs)
   - the strongest dusk lamp in reach
   - a dusk lamp keeps a place out of the dark, but never makes it brighter
@@ -135,7 +139,9 @@ leave the eyes free, and Low stays Low here too. Nothing adds up: the hood count
   - open daylight counts too
 - [`Content.Shared/_HL/Traits/Physical/ShadekinRegenerationComponent.cs`](../../../Content.Shared/_HL/Traits/Physical/ShadekinRegenerationComponent.cs): a clone keeps the stronger healing of the trait
 - [`Content.Shared/Light/EntitySystems/SharedPoweredLightSystem.cs`](../../../Content.Shared/Light/EntitySystems/SharedPoweredLightSystem.cs): a snuffed lamp is held dark
-- [`Content.Shared/NightVision/SharedNightVisionSystem.cs`](../../../Content.Shared/NightVision/SharedNightVisionSystem.cs): the refresh still finds the component, and would keep its overlay
+- [`Content.Shared/NightVision/SharedNightVisionSystem.cs`](../../../Content.Shared/NightVision/SharedNightVisionSystem.cs)
+  - the refresh still finds the component, and would keep its overlay
+  - something over the eyes keeps every kind of it from showing
 - [`Resources/Locale/en-US/_HL/traits/traits.ftl`](../../../Resources/Locale/en-US/_HL/traits/traits.ftl): every Shadekin heals in the dark, so this says what the trait adds
 - [`Resources/Prototypes/_HL/Traits/shadekin.yml`](../../../Resources/Prototypes/_HL/Traits/shadekin.yml)
   - LightSensitivitySystem leaves the race to ShadekinSystem, so it paid Shadekin for nothing
