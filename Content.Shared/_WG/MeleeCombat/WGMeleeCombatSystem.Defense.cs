@@ -129,7 +129,7 @@ public sealed partial class WGMeleeCombatSystem
 
         if (!TryComp<WGMeleeCombatantComponent>(target, out var defender))
         {
-            if (NoGrip(attacker, target, mode, heavy))
+            if (NoGrip(attacker, target, mode, heavy) || TryCover(attacker, target, weapon, mode, damage, heavy))
                 return true;
 
             Land(attacker, target, weapon, null, mode, damage, heavy);
@@ -174,7 +174,7 @@ public sealed partial class WGMeleeCombatSystem
 
         if (!defender.Guarding || IsExposed(target) || !Faces(target, attacker, arc))
         {
-            if (NoGrip(attacker, target, mode, heavy))
+            if (NoGrip(attacker, target, mode, heavy) || TryCover(attacker, target, weapon, mode, damage, heavy))
                 return true;
 
             Land(attacker, target, weapon, defender, mode, damage, heavy);
@@ -196,6 +196,10 @@ public sealed partial class WGMeleeCombatSystem
         }
 
         var cost = GuardCost(attacker, weapon, target, defense, mode, damage, heavy, deflect);
+
+        // The same swing already took its price for someone this guard covers (RaceOni).
+        if (!deflect && AlreadyPaid(target, attacker))
+            cost = 0f;
 
         // A timed deflection always holds; its cost only winds the defender.
         if (deflect)
@@ -243,6 +247,7 @@ public sealed partial class WGMeleeCombatSystem
         if (cost <= 0f || !TryComp<StaminaComponent>(defender, out var stamina) ||
             _stamina.TryTakeStamina(defender, cost, stamina, attacker, weapon))
         {
+            MarkPaid(defender, attacker);
             _audio.PlayPredicted(GuardSound, defender, attacker);
             Effect(WGMeleeEffect.Guarded, defender, attacker, weapon, attacker);
             return true;

@@ -11,3 +11,5 @@
   - type: WGOpenHands
   - type: WGMeleeModes
     modes: [ WGMeleeModeThrow, WGMeleeModeBlunt ]
+  - type: WGGuardian
+  - type: WGGreatBreath

@@ -1,0 +1,13 @@
+- type: entity
+  id: WGActionGreatBreath
+  name: Great Breath
+  description: Lower your guard, stand still for 2 seconds and win back 40 stamina. Everyone near hears it. Any hit ends it, and you have to wait 45 seconds either way.
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: InstantAction
+    checkCanInteract: false
+    checkConsciousness: false
+    itemIconStyle: NoItem
+    icon: /Textures/_WG/FontAwesome/Solid/hourglass-half.svg.192dpi.png
+    iconColor: "#8fc7ff"
+    event: !type:WGGreatBreathActionEvent
