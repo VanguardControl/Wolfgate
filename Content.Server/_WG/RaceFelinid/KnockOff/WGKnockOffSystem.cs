@@ -1,15 +1,16 @@
 using System.Linq;
 using System.Numerics;
+using Content.Server._WG.Perch;
 using Content.Server.Administration.Logs;
 using Content.Server.Chat.Systems;
 using Content.Server.Damage.Components;
 using Content.Server.Fluids.EntitySystems;
 using Content.Server.Power.Components;
 using Content.Server.Storage.Components;
+using Content.Shared.ActionBlocker;
 using Content.Shared.Buckle.Components;
 using Content.Shared.Chat;
 using Content.Shared.Chemistry.EntitySystems;
-using Content.Shared.Chemistry.Reagent;
 using Content.Shared.Damage;
 using Content.Shared.Database;
 using Content.Shared.Fluids.Components;
@@ -62,11 +63,11 @@ public sealed partial class WGKnockOffComponent : Component
 /// </summary>
 public sealed partial class WGKnockOffSystem : EntitySystem
 {
+    [Dependency] private ActionBlockerSystem _blocker = default!;
     [Dependency] private ChatSystem _chat = default!;
     [Dependency] private DamageableSystem _damage = default!;
     [Dependency] private IAdminLogManager _adminLog = default!;
     [Dependency] private IGameTiming _timing = default!;
-    [Dependency] private IPrototypeManager _prototypes = default!;
     [Dependency] private OpenableSystem _openable = default!;
     [Dependency] private PuddleSystem _puddles = default!;
     [Dependency] private SharedAudioSystem _audio = default!;
@@ -80,12 +81,13 @@ public sealed partial class WGKnockOffSystem : EntitySystem
     [Dependency] private SharedTransformSystem _transform = default!;
     [Dependency] private TurfSystem _turf = default!;
     [Dependency] private WGFelinidBodySystem _body = default!;
-
-    /// <summary>What a drink may hold and still spill. Anything else could hurt someone, and stays in it.</summary>
-    private static readonly string[] HarmlessGroups = ["Drinks", "Foods"];
+    [Dependency] private WGPerchSystem _perch = default!;
 
     /// <summary>The furthest an item gets from where it lay to the middle of the next tile.</summary>
     private const float ReachOver = 1.7f;
+
+    /// <summary>What an item can't be pushed through: walls, windows and railings.</summary>
+    private const CollisionGroup Barriers = CollisionGroup.Impassable | CollisionGroup.InteractImpassable | CollisionGroup.MidImpassable;
 
     private static readonly EntProtoId PawSwipe = "WeaponArcClaw";
     private static readonly SoundSpecifier LandSound =
@@ -113,6 +115,8 @@ public sealed partial class WGKnockOffSystem : EntitySystem
         {
             Text = Loc.GetString("wg-felinid-knock-verb"),
             Icon = Icon,
+            // Done with the push, before what was touched can break.
+            DoContactInteraction = false,
             Act = () => TryKnockOff(ent, item),
         });
     }
@@ -126,7 +130,8 @@ public sealed partial class WGKnockOffSystem : EntitySystem
         EntityCoordinates? landing = null;
         var refusal = _timing.CurTime < ent.Comp.NextAt ? "wg-felinid-knock-wait"
             : !_interaction.InRangeUnobstructed(ent.Owner, item, ent.Comp.Reach) ? "wg-felinid-refuse-far"
-            : (landing = FindLanding(ent, item)) == null ? "wg-felinid-knock-nowhere"
+            : (landing = FindLanding(ent, item, table)) == null ? "wg-felinid-knock-nowhere"
+            : !_blocker.CanPickup(ent, item) ? "wg-felinid-knock-stuck"
             : null;
         if (refusal != null || landing is not { } where)
         {
@@ -136,6 +141,7 @@ public sealed partial class WGKnockOffSystem : EntitySystem
 
         ent.Comp.NextAt = _timing.CurTime + ent.Comp.Cooldown;
         Swipe(ent, item);
+        _interaction.DoContactInteraction(ent, item, null, false);
         _adminLog.Add(LogType.Action, LogImpact.Low, $"{ToPrettyString(ent):user} knocked {ToPrettyString(item):item} off {ToPrettyString(table):table}");
         _chat.TrySendInGameICMessage(ent, Loc.GetString("wg-felinid-knock", ("item", item), ("table", table)),
             InGameICChatType.Emote, ChatTransmitRange.Normal, ignoreActionBlocker: true);
@@ -174,8 +180,11 @@ public sealed partial class WGKnockOffSystem : EntitySystem
         return null;
     }
 
-    /// <summary>A free tile beside the table, away from the paw if there is one.</summary>
-    private EntityCoordinates? FindLanding(EntityUid user, EntityUid item)
+    /// <summary>
+    /// A free tile beside the table, away from the paw if there is one. Railings stop an item as walls do, and it isn't
+    /// pushed onto lava, down a chasm or over an edge.
+    /// </summary>
+    private EntityCoordinates? FindLanding(EntityUid user, EntityUid item, EntityUid table)
     {
         var xform = Transform(item);
         if (xform.GridUid is not { } gridUid || !TryComp<MapGridComponent>(gridUid, out var grid))
@@ -186,11 +195,11 @@ public sealed partial class WGKnockOffSystem : EntitySystem
         foreach (var way in Around.OrderByDescending(way => Vector2.Dot(way, push)))
         {
             var beside = tile + way;
-            if (!_maps.TryGetTileRef(gridUid, grid, beside, out var floor) || floor.Tile.IsEmpty || _turf.IsTileBlocked(floor, CollisionGroup.MobMask))
+            if (!_maps.TryGetTileRef(gridUid, grid, beside, out var floor) || !_perch.IsSafeFloor(floor) || _turf.IsTileBlocked(floor, CollisionGroup.MobMask))
                 continue;
 
             var where = _maps.GridTileToLocal(gridUid, grid, beside);
-            if (_interaction.InRangeUnobstructed(item, where, ReachOver))
+            if (_interaction.InRangeUnobstructed(item, where, ReachOver, Barriers, uid => uid == table))
                 return where;
         }
 
@@ -205,33 +214,19 @@ public sealed partial class WGKnockOffSystem : EntitySystem
     }
 
     /// <summary>
-    /// A drink spills and its glass breaks, as from any fall, but without splashing anyone. Only food and drink spills: a
-    /// cup of anything else, and everything that isn't a drink, lands whole.
+    /// An open drink or beaker spills all it holds, whatever that is, as its Spill verb would: onto the floor, without
+    /// splashing anyone. The glass breaks if it is the kind that does. A closed one lands whole.
     /// </summary>
     private void Spill(EntityUid item, EntityCoordinates where)
     {
-        if (!HasComp<DrinkComponent>(item) || !IsHarmless(item))
+        if (!HasComp<DrinkComponent>(item) || _openable.IsClosed(item) || !TryComp<SpillableComponent>(item, out var spillable)
+            || !_solutions.TryGetSolution(item, spillable.SolutionName, out var soln, out var solution))
             return;
 
-        if (TryComp<SpillableComponent>(item, out var spillable) && !_openable.IsClosed(item)
-            && _solutions.TryGetSolution(item, spillable.SolutionName, out var soln, out var solution) && solution.Volume > 0)
+        if (solution.Volume > 0)
             _puddles.TrySpillAt(where, _solutions.SplitSolution(soln.Value, solution.Volume), out _);
 
         if (TryComp<DamageOnLandComponent>(item, out var land))
             _damage.TryChangeDamage(item, land.Damage, land.IgnoreResistances);
-    }
-
-    private bool IsHarmless(EntityUid item)
-    {
-        foreach (var (_, soln) in _solutions.EnumerateSolutions(item))
-        {
-            foreach (var (reagent, _) in soln.Comp.Solution.Contents)
-            {
-                if (!_prototypes.TryIndex<ReagentPrototype>(reagent.Prototype, out var prototype) || !HarmlessGroups.Contains(prototype.Group))
-                    return false;
-            }
-        }
-
-        return true;
     }
 }

@@ -40,10 +40,17 @@ public sealed partial class WGMouserComponent : Component
     [DataField]
     public float Reach = 1.2f;
 
-    /// <summary>The last catch. There is no other while it lives.</summary>
+    /// <summary>How long after a catch the same player can't make another, at any hole and in any body.</summary>
+    [DataField]
+    public TimeSpan Rest = TimeSpan.FromMinutes(10);
+
+    /// <summary>The last catch of a body no player is in. A player's is kept by the player.</summary>
     [ViewVariables]
-    public EntityUid? Catch;
+    public WGLastCatch? Last;
 }
+
+/// <summary>Someone's last catch, and when they can make the next.</summary>
+public readonly record struct WGLastCatch(EntityUid Prey, TimeSpan NextAt);
 
 /// <summary>Waiting by a hole right now.</summary>
 [RegisterComponent, UnsavedComponent, Access(typeof(WGMouseholeSystem))]
@@ -65,7 +72,7 @@ public sealed partial class WGMousingComponent : Component
     public TimeSpan? GoneAt;
 }
 
-/// <summary>An animal a Felinid caught. It sells for nothing and no player can become it.</summary>
+/// <summary>An animal a Felinid caught: whole it is food and company, and it is good for nothing else.</summary>
 [RegisterComponent, Access(typeof(WGMouseholeSystem))]
 public sealed partial class WGFelinidCatchComponent : Component
 {

@@ -11,7 +11,7 @@ public sealed partial class WGPerchSpotComponent : Component
 {
     /// <summary>How far above its middle whoever sits there is drawn, in tiles. Zero for a low kind of something tall.</summary>
     [DataField]
-    public float Raise = 0.5f;
+    public float Raise = 0.25f;
 }
 
 /// <summary>A body that can perch, and what perching is like for its race. How it gets up there is the race's own.</summary>
@@ -76,7 +76,4 @@ public sealed partial class WGPerchTakenComponent : Component
     [ViewVariables]
     public bool LetsShotsPast;
 
-    /// <summary>It blocks no view for as long as it is taken, and did before.</summary>
-    [ViewVariables]
-    public bool OpenedView;
 }

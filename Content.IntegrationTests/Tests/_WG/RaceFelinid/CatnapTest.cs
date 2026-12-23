@@ -1,6 +1,7 @@
 #nullable enable
 using Content.Server._WG.Cooking;
 using Content.Server._WG.PlayerAsk;
+using Content.Server._WG.RaceFelinid;
 using Content.Server._WG.RaceFelinid.Nap;
 using Content.Server.Nyanotrasen.Item.PseudoItem;
 using Content.Shared._WG.Perch;
@@ -8,6 +9,7 @@ using Content.Shared.Bed.Sleep;
 using Content.Shared.Buckle;
 using Content.Shared.Interaction;
 using Content.Shared.Nyanotrasen.Item.PseudoItem;
+using Content.Shared.Stunnable;
 using Robust.Shared.GameObjects;
 using Robust.Shared.Map;
 
@@ -41,6 +43,10 @@ public sealed class CatnapTest
             napper = (cat, entMan.GetComponent<WGCatnapComponent>(cat));
 
             Assert.That(naps.TryNap(napper), Is.False, "napped on the bare floor");
+            var floored = FelinidTestKit.PlaceBody(entMan, grid, "MobFelinid", 0, 0);
+            Assert.That(entMan.System<WGFelinidBodySystem>().CanAct(floored, lying: true), Is.True);
+            entMan.EnsureComponent<KnockedDownComponent>(floored);
+            Assert.That(entMan.System<WGFelinidBodySystem>().CanAct(floored, lying: true), Is.False, "slept a knockdown off");
             Assert.That(naps.TryAskLap(napper, human), Is.False, "asked someone who stands");
             Assert.That(buckle.TryBuckle(human, human, chair), Is.True);
             Assert.That(naps.TryAskLap(napper, human), Is.True);

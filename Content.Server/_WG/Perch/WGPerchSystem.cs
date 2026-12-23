@@ -1,7 +1,9 @@
 using System.Numerics;
+using Content.Server._WG.Numob;
 using Content.Server.Administration.Logs;
 using Content.Server.Hands.Systems;
 using Content.Server.Storage.Components;
+using Content.Shared._CE.ZLevels.Core.Components;
 using Content.Shared._WG.Perch;
 using Content.Shared._WG.Wolfmed.Wounds;
 using Content.Shared.Alert;
@@ -29,6 +31,8 @@ using Robust.Shared.Containers;
 using Robust.Shared.Map;
 using Robust.Shared.Map.Components;
 using Robust.Shared.Map.Events;
+using Robust.Shared.Physics.Collision.Shapes;
+using Robust.Shared.Physics.Systems;
 using Robust.Shared.Prototypes;
 using Robust.Shared.Utility;
 
@@ -39,12 +43,12 @@ public sealed partial class WGPerchSystem : SharedWGPerchSystem
 {
     [Dependency] private AlertsSystem _alerts = default!;
     [Dependency] private IAdminLogManager _adminLog = default!;
-    [Dependency] private OccluderSystem _occluder = default!;
+    [Dependency] private FixtureSystem _fixtures = default!;
+    [Dependency] private MobHazardSystem _hazards = default!;
     [Dependency] private SharedAudioSystem _audio = default!;
     [Dependency] private SharedContainerSystem _containers = default!;
     [Dependency] private SharedDoAfterSystem _doAfter = default!;
     [Dependency] private SharedInteractionSystem _interaction = default!;
-    [Dependency] private SharedMapSystem _maps = default!;
     [Dependency] private SharedPopupSystem _popup = default!;
     [Dependency] private SharedStunSystem _stun = default!;
     [Dependency] private SharedTransformSystem _transform = default!;
@@ -55,6 +59,9 @@ public sealed partial class WGPerchSystem : SharedWGPerchSystem
 
     /// <summary>How far a sitter and its perch can come apart before it is off, in tiles.</summary>
     private const float Slack = 0.4f;
+
+    /// <summary>How far past the middle of a drawn sitter an aimed shot still hits, in tiles.</summary>
+    private const float AimMargin = 0.25f;
 
     /// <summary>The furthest from its perch a sitter lands, in tiles. A tile away diagonally is the most it needs.</summary>
     private const float LandingReach = 1.8f;
@@ -82,7 +89,6 @@ public sealed partial class WGPerchSystem : SharedWGPerchSystem
         SubscribeLocalEvent<WGPerchedComponent, DisarmedEvent>(OnShoved, before: [typeof(HandsSystem)]);
         SubscribeLocalEvent<WGPerchedComponent, WolfmedBodyHitEvent>(OnHit);
         SubscribeLocalEvent<WGPerchedComponent, PullStartedMessage>(OnPulled);
-        SubscribeLocalEvent<WGPerchedComponent, BuckledEvent>(OnBuckled);
 
         SubscribeLocalEvent<WGPerchTakenComponent, GetVerbsEvent<AlternativeVerb>>(OnGetVerbs);
         SubscribeLocalEvent<WGPerchTakenComponent, WGPerchShakeDoAfterEvent>(OnShaken);
@@ -108,10 +114,13 @@ public sealed partial class WGPerchSystem : SharedWGPerchSystem
 
     #region Sitting down
 
-    /// <summary>Whether something is tall furniture to sit on. What hangs on a wall isn't, whatever it is made after.</summary>
+    /// <summary>
+    /// Whether something is tall furniture to sit on. What hangs on a wall isn't, whatever it is made after, and neither is
+    /// anything that blocks the view: a sitter would see past it.
+    /// </summary>
     public bool IsFurniture(EntityUid uid)
     {
-        return CompOrNull<WGPerchSpotComponent>(uid)?.Raise > 0f && !HasComp<WallMountComponent>(uid);
+        return CompOrNull<WGPerchSpotComponent>(uid)?.Raise > 0f && !HasComp<WallMountComponent>(uid) && !HasComp<OccluderComponent>(uid);
     }
 
     /// <summary>
@@ -160,17 +169,15 @@ public sealed partial class WGPerchSystem : SharedWGPerchSystem
         var taken = EnsureComp<WGPerchTakenComponent>(spot);
         taken.Sitter = sitter;
         if (furniture)
-            ClearView((spot, taken));
+            OpenToShots(sitter, (spot, taken), height);
         Dirty(spot, taken);
 
         _alerts.ShowAlert(sitter, Alert);
         return true;
     }
 
-    /// <summary>
-    /// The sitter is above the furniture, so it neither shields them from shots nor hides them, nor hides the room from them.
-    /// </summary>
-    private void ClearView(Entity<WGPerchTakenComponent> spot)
+    /// <summary>The sitter is above the furniture, so it doesn't shield them, and a shot at where they are drawn hits.</summary>
+    private void OpenToShots(EntityUid sitter, Entity<WGPerchTakenComponent> spot, float raise)
     {
         if (!HasComp<RequireProjectileTargetComponent>(spot))
         {
@@ -178,11 +185,8 @@ public sealed partial class WGPerchSystem : SharedWGPerchSystem
             spot.Comp.LetsShotsPast = true;
         }
 
-        if (TryComp<OccluderComponent>(spot, out var occluder) && occluder.Enabled)
-        {
-            _occluder.SetEnabled(spot, false, occluder);
-            spot.Comp.OpenedView = true;
-        }
+        _fixtures.TryCreateFixture(sitter, new PhysShapeCircle(raise + AimMargin), AimFixture, density: 0f,
+            collisionLayer: (int) CollisionGroup.BulletImpassable);
     }
 
     /// <summary>Whether a body is on the floor by itself: not carried, seated or inside something.</summary>
@@ -227,7 +231,10 @@ public sealed partial class WGPerchSystem : SharedWGPerchSystem
     protected override void Leaving(Entity<WGPerchedComponent> ent)
     {
         if (!TerminatingOrDeleted(ent))
+        {
             _alerts.ClearAlert(ent, Alert);
+            _fixtures.DestroyFixture(ent, AimFixture);
+        }
 
         if (!TerminatingOrDeleted(ent.Comp.Spot) && TryComp<WGPerchTakenComponent>(ent.Comp.Spot, out var taken)
             && taken.Sitter == ent.Owner)
@@ -236,13 +243,8 @@ public sealed partial class WGPerchSystem : SharedWGPerchSystem
 
     private void OnTakenShutdown(Entity<WGPerchTakenComponent> ent, ref ComponentShutdown args)
     {
-        if (!TerminatingOrDeleted(ent))
-        {
-            if (ent.Comp.LetsShotsPast)
-                RemComp<RequireProjectileTargetComponent>(ent);
-            if (ent.Comp.OpenedView)
-                _occluder.SetEnabled(ent, true);
-        }
+        if (ent.Comp.LetsShotsPast && !TerminatingOrDeleted(ent))
+            RemComp<RequireProjectileTargetComponent>(ent);
 
         // Destroyed under them. When they left by themselves, they are off already.
         if (!TerminatingOrDeleted(ent.Comp.Sitter) && TryComp<WGPerchedComponent>(ent.Comp.Sitter, out var perched)
@@ -263,15 +265,34 @@ public sealed partial class WGPerchSystem : SharedWGPerchSystem
         if (_transform.GetGrid(middle) is not { } gridUid || !TryComp<MapGridComponent>(gridUid, out var grid))
             return null;
 
-        var tile = _maps.TileIndicesFor(gridUid, grid, middle);
+        var tile = Maps.TileIndicesFor(gridUid, grid, middle);
         foreach (var way in Around)
         {
-            var beside = _maps.GridTileToLocal(gridUid, grid, tile + way);
-            if (CanLand(sitter, spot, beside))
+            var beside = Maps.GridTileToLocal(gridUid, grid, tile + way);
+            if (CanLand(sitter, spot, beside) && Maps.TryGetTileRef(gridUid, grid, tile + way, out var floor) && IsSafeFloor(floor))
                 return beside;
         }
 
         return null;
+    }
+
+    /// <summary>
+    /// Whether a tile holds what comes down on it: no lava, chasm, mine or deep water, and no edge or stairs down to the
+    /// level below.
+    /// </summary>
+    public bool IsSafeFloor(TileRef tile)
+    {
+        if (tile.Tile.IsEmpty || _turf.GetContentTileDefinition(tile).WGLiquidDepth > 0f || !TryComp<MapGridComponent>(tile.GridUid, out var grid))
+            return false;
+
+        var anchored = Maps.GetAnchoredEntities(tile.GridUid, grid, tile.GridIndices);
+        while (anchored.MoveNext(out var uid))
+        {
+            if (_hazards.IsHazardEntity(uid.Value) || HasComp<CEZLevelHighGroundComponent>(uid))
+                return false;
+        }
+
+        return true;
     }
 
     private bool CanLand(EntityUid sitter, EntityUid spot, EntityCoordinates where)
@@ -329,10 +350,6 @@ public sealed partial class WGPerchSystem : SharedWGPerchSystem
             Leave(ent, WGPerchEnd.Tipped);
     }
 
-    private void OnBuckled(Entity<WGPerchedComponent> ent, ref BuckledEvent args)
-    {
-        Leave(ent, WGPerchEnd.Gone);
-    }
 
     private void OnOpened(Entity<WGPerchTakenComponent> ent, ref StorageAfterOpenEvent args)
     {

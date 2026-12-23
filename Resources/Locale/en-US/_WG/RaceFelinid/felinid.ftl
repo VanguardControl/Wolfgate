@@ -2,6 +2,7 @@
 wg-felinid-refuse-out = You can't do that right now.
 wg-felinid-refuse-cuffed = Your hands are bound.
 wg-felinid-refuse-down = You have to be on your feet.
+wg-felinid-refuse-knocked = You were just knocked down. Catch your breath first.
 wg-felinid-refuse-far = You have to be closer.
 
 # Climbing onto furniture
@@ -12,11 +13,12 @@ wg-felinid-perch-up = { CAPITALIZE(THE($user)) } climbs onto { THE($spot) } and 
 
 # Waiting at a mousehole
 wg-felinid-mouse-verb = Wait for a mouse
-wg-felinid-mouse-verb-message = Sit still for 20 to 60 seconds, then grab within two seconds of the squeak. A hole is empty for 15 minutes after a catch.
+wg-felinid-mouse-verb-message = Sit still for 20 to 60 seconds, then grab within two seconds of the squeak. After a catch the hole is empty for 15 minutes, and you wait 10 for your next.
 wg-felinid-mouse-verb-grab = Grab!
 wg-felinid-mouse-start = { CAPITALIZE(THE($user)) } crouches by { THE($hole) } and goes very still.
 wg-felinid-mouse-hands = You need an empty hand to grab with.
 wg-felinid-mouse-one = Your last catch is still alive. One at a time.
+wg-felinid-mouse-rest = You caught something in the last ten minutes. The rest are still too wary of you.
 wg-felinid-mouse-empty = Nothing stirs in there. Try again later, or somewhere else.
 wg-felinid-mouse-stirs = Your ears twitch. Something moves! Grab it!
 wg-felinid-mouse-early = Too early. Whatever was in there has fled.
@@ -29,6 +31,8 @@ wg-felinid-mouse-grab-alert-name = Grab it!
 wg-felinid-mouse-grab-alert-desc = Something stirs in there. Click to grab it.
 wg-felinid-present-verb = Leave at their feet
 wg-felinid-present = proudly drops { INDEFINITE($prey) } { $prey } at { THE($target) }'s feet.
+wg-felinid-present-someone = proudly drops { INDEFINITE($prey) } { $prey } at someone's feet.
+wg-felinid-present-refuse = You can't leave it there.
 
 # Catnaps
 ent-WGActionCatnap = Catnap
@@ -53,5 +57,6 @@ wg-felinid-lap-cat-alert-desc = After a minute, this makes you both comfortable.
 # Knocking things off tables
 wg-felinid-knock-verb = Knock it off
 wg-felinid-knock-wait = Not so fast. Let them pick that one up first.
+wg-felinid-knock-stuck = It won't budge.
 wg-felinid-knock-nowhere = There is nowhere for it to fall.
 wg-felinid-knock = holds eye contact and slowly pushes { THE($item) } off { THE($table) }.

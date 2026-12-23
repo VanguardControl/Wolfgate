@@ -4,7 +4,13 @@ using Content.Server._WG.RaceFelinid.Mousehole;
 using Content.Server.Abilities.Felinid;
 using Content.Server.Cargo.Systems;
 using Content.Server.Ghost.Roles.Components;
+using Content.Shared.Cargo.Prototypes;
 using Content.Shared.Hands.EntitySystems;
+using Content.Shared.Kitchen.Components;
+using Content.Shared.Mobs;
+using Content.Shared.Mobs.Systems;
+using Content.Shared.Nutrition.Components;
+using Content.Shared.Whitelist;
 using Robust.Shared.GameObjects;
 using Robust.Shared.Map;
 
@@ -68,12 +74,18 @@ public sealed class MouseholeTest
         await server.WaitAssertion(() =>
         {
             Assert.That(mousing.TryGrab(mouser), Is.True);
-            var prey = mouser.Comp.Catch!.Value;
+            var prey = mouser.Comp.Last!.Value.Prey;
             Assert.That(hands.IsHolding(cat, prey), Is.True);
             Assert.That(entMan.HasComponent<GhostRoleComponent>(prey), Is.False);
             Assert.That(entMan.HasComponent<GhostTakeoverAvailableComponent>(prey), Is.False);
             Assert.That(entMan.HasComponent<FelinidFoodComponent>(prey), Is.True, "it can't be eaten");
+            Assert.That(entMan.HasComponent<ButcherableComponent>(prey), Is.False, "it can be cut up for meat");
+            Assert.That(entMan.HasComponent<ExtractableComponent>(prey), Is.False, "it can be ground up");
             Assert.That(entMan.System<PricingSystem>().GetPrice(prey), Is.Zero);
+            var anything = new CargoBountyItemEntry { Whitelist = new EntityWhitelist { Components = ["MobState"] } };
+            Assert.That(entMan.System<CargoSystem>().IsValidBountyEntry(prey, anything), Is.False, "it counts for a bounty");
+            Assert.That(entMan.System<CargoSystem>().IsValidBountyEntry(human, anything), Is.True);
+            entMan.System<MobStateSystem>().ChangeMobState(prey, MobState.Critical);
             Assert.That(mousing.TryWait(mouser, vent), Is.False, "a second catch while the first lives");
 
             var caught = (prey, entMan.GetComponent<WGFelinidCatchComponent>(prey));
@@ -83,8 +95,13 @@ public sealed class MouseholeTest
             Assert.That(mousing.TryGive(caught, human), Is.False, "the same mouse was a present twice");
 
             entMan.DeleteEntity(prey);
-            Assert.That(mousing.TryWait(mouser, bin), Is.False, "the hole filled up at once");
-            Assert.That(mousing.TryWait(mouser, vent), Is.True);
+            Assert.That(mousing.TryWait(mouser, vent), Is.False, "a second catch within ten minutes");
+
+            // Another Felinid finds the hole empty, but not the next one.
+            var friend = FelinidTestKit.PlaceBody(entMan, grid, "MobFelinid", 1, 2);
+            var other = (friend, entMan.GetComponent<WGMouserComponent>(friend));
+            Assert.That(mousing.TryWait(other, bin), Is.False, "the hole filled up at once");
+            Assert.That(mousing.TryWait(other, vent), Is.True);
         });
 
         await pair.CleanReturnAsync();

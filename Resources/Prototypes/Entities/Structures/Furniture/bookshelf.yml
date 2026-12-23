@@ -6,7 +6,6 @@
   components:
   # WOLFGATE(SprayPainting): bookshelves accept furniture paint.
   - type: SprayPaintable
-  - type: WGPerchSpot # WOLFGATE(Perch): a cat or a bird can sit on top
   - type: Sprite
     sprite: Structures/Furniture/bookshelf.rsi
     snapCardinals: true

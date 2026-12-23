@@ -1,12 +1,17 @@
 using Content.Shared.ActionBlocker;
+using Content.Shared.Buckle.Components;
 using Content.Shared.Interaction.Events;
 using Content.Shared.Item;
 using Content.Shared.Movement.Events;
 using Content.Shared.Movement.Systems;
+using Content.Shared.Physics;
 using Content.Shared.Projectiles;
 using Content.Shared.Throwing;
+using Content.Shared.Weapons.Ranged.Components;
 using Content.Shared.Weapons.Ranged.Events;
 using Content.Shared.Wieldable.Components;
+using Robust.Shared.Map.Components;
+using Robust.Shared.Physics;
 using Robust.Shared.Physics.Events;
 using Robust.Shared.Physics.Systems;
 
@@ -16,7 +21,14 @@ namespace Content.Shared._WG.Perch;
 public abstract partial class SharedWGPerchSystem : EntitySystem
 {
     [Dependency] protected ActionBlockerSystem Blocker = default!;
+    [Dependency] protected SharedMapSystem Maps = default!;
     [Dependency] protected SharedPhysicsSystem Physics = default!;
+
+    /// <summary>
+    /// The fixture around a sitter that catches shots aimed at them. They are drawn higher than they stand, so such a shot
+    /// may pass their body by. Any other shot goes through it.
+    /// </summary>
+    public const string AimFixture = "wg-perch-aim";
 
     /// <inheritdoc/>
     public override void Initialize()
@@ -28,6 +40,7 @@ public abstract partial class SharedWGPerchSystem : EntitySystem
         SubscribeLocalEvent<WGPerchedComponent, AttackAttemptEvent>(OnAttack);
         SubscribeLocalEvent<WGPerchedComponent, ThrowAttemptEvent>(OnThrow);
         SubscribeLocalEvent<WGPerchedComponent, ShotAttemptedEvent>(OnShoot);
+        SubscribeLocalEvent<WGPerchedComponent, BuckleAttemptEvent>(OnBuckle);
         SubscribeLocalEvent<WGPerchedComponent, PreventCollideEvent>(OnCollide);
         SubscribeLocalEvent<WGPerchedComponent, AttemptMobCollideEvent>(OnMobCollide);
         SubscribeLocalEvent<WGPerchedComponent, AttemptMobTargetCollideEvent>(OnMobTargetCollide);
@@ -79,11 +92,41 @@ public abstract partial class SharedWGPerchSystem : EntitySystem
             args.Cancel();
     }
 
-    /// <summary>Nothing solid pushes a sitter off, least of all the perch. Shots and thrown things still hit.</summary>
+    /// <summary>They have to get down before they sit anywhere else.</summary>
+    private void OnBuckle(Entity<WGPerchedComponent> ent, ref BuckleAttemptEvent args)
+    {
+        args.Cancelled = true;
+    }
+
+    /// <summary>
+    /// The perch and what stands on its tile don't push a sitter off. Walls, windows and everything beside it are as solid
+    /// as ever, and shots and thrown things still hit.
+    /// </summary>
     private void OnCollide(Entity<WGPerchedComponent> ent, ref PreventCollideEvent args)
     {
-        if (args.OurFixture.Hard && args.OtherFixture.Hard && !HasComp<ProjectileComponent>(args.OtherEntity))
+        var shot = HasComp<ProjectileComponent>(args.OtherEntity);
+        if (TryComp<FixturesComponent>(ent, out var fixtures) && fixtures.Fixtures.TryGetValue(AimFixture, out var aim)
+            && ReferenceEquals(aim, args.OurFixture))
+        {
+            if (!shot || CompOrNull<TargetedProjectileComponent>(args.OtherEntity)?.Target != ent.Owner)
+                args.Cancelled = true;
+            return;
+        }
+
+        if (shot || !args.OurFixture.Hard || !args.OtherFixture.Hard)
+            return;
+
+        if (args.OtherEntity == ent.Comp.Spot || (args.OtherFixture.CollisionLayer & (int) CollisionGroup.Impassable) == 0
+            && OnSameTile(ent, args.OtherEntity))
             args.Cancelled = true;
+    }
+
+    private bool OnSameTile(EntityUid sitter, EntityUid other)
+    {
+        var xform = Transform(sitter);
+        var otherXform = Transform(other);
+        return xform.GridUid is { } gridUid && otherXform.GridUid == gridUid && TryComp<MapGridComponent>(gridUid, out var grid)
+               && Maps.TileIndicesFor(gridUid, grid, xform.Coordinates) == Maps.TileIndicesFor(gridUid, grid, otherXform.Coordinates);
     }
 
     private void OnMobCollide(Entity<WGPerchedComponent> ent, ref AttemptMobCollideEvent args)

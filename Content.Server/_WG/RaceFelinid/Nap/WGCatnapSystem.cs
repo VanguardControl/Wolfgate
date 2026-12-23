@@ -20,6 +20,7 @@ using Content.Shared.Nyanotrasen.Item.PseudoItem;
 using Content.Shared.Popups;
 using Content.Shared.Vehicle.Components;
 using Content.Shared.Verbs;
+using Robust.Shared.Player;
 using Robust.Shared.Prototypes;
 using Robust.Shared.Timing;
 using Robust.Shared.Utility;
@@ -151,7 +152,7 @@ public sealed partial class WGCatnapSystem : EntitySystem
                 _meals.AddNapComfort(uid);
                 _meals.AddNapComfort(lap);
             }
-            else if (IsCozy(uid))
+            else if (HasComp<ActorComponent>(uid) && IsCozy(uid)) // as by a hearth, only for someone who is there
                 _meals.AddNapComfort(uid);
         }
     }

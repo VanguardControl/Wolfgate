@@ -1,6 +1,6 @@
 # Perch
 
-Sitting up on something tall, such as a locker, a bookshelf or a vending machine. The sitter is drawn above it, can talk,
+Sitting up on something tall, such as a locker, a closet or a vending machine. The sitter is drawn above it, can talk,
 eat, look around and sleep, and gets down with a movement key, the alert or a verb. This module holds the sitting itself.
 Each race brings its own way up.
 
@@ -13,20 +13,24 @@ To give a race a perch:
 - `Leave` takes it off again, for example to fly away. `WGPerchEndedEvent` on the sitter tells how it ended.
 
 To make something a perch, put `WGPerchSpot` on its prototype. `raise` is how high the sitter is drawn; 0 rules out a low
-version of something tall, and nothing that hangs on a wall counts. The spot has to be drawn below people, as all
+version of something tall. Nothing that hangs on a wall counts, and nothing with an `Occluder`, such as a bookshelf: people
+could see past it from up there. Keep `raise` near a quarter tile. The body stays where it is, so a laser fired at a sitter
+drawn much higher passes over it. The spot has to be drawn below people, as all
 furniture is: the sitter's draw depth is never changed. A lap or anything else without the component works too, if `TrySit`
 is given a `raise`.
 
 What happens up there:
 
 - One sitter to a perch. It stands still at the middle of it, on the same grid, and is not attached to it.
-- It can't walk, strike, shove or throw. Solid things don't push it.
+- It can't walk, strike, shove, throw or be buckled into anything. What stands on the tile of the perch doesn't push it.
+  Walls, windows and everything beside it are as solid as ever.
 - It is as easy to hit as on the floor. Shots not aimed at the furniture go past it, thrown items pass it, and a wide swing
-  that meets it reaches the sitter as well. A taken bookshelf doesn't block the view.
-- Anyone can shake the furniture for two seconds to tip the sitter off. So do opening it, a shove, being pulled, a stun, a
+  that meets it reaches the sitter as well. A bullet aimed at the sitter hits within a wider circle (`AimFixture`), which
+  covers where they are drawn; every other shot goes through that circle.
+- Anyone can shake the furniture for two seconds to tip the sitter off. So do opening it, a shove that lands, being pulled, a stun, a
   knockdown, and going down or dying. If either of the two is moved, the perch is over.
 - A sitter lands where it came up from. A perch is no way past a barricade: only if that place is blocked does it land on
-  another free tile beside it.
+  another free tile beside it, never on lava, a chasm, deep water or an edge (`IsSafeFloor`).
 - What a taken perch lets past is put back when the sitter leaves, and before the ship is saved.
 
 `WGPerchSystem` and `WGPerchRestoreSystem` on the client add the raise to the sprite's offset after animations and take it
@@ -67,8 +71,6 @@ off before the next frame, as `PixelShift` does.
 ## Non-modular edits
 
 - [`Content.Shared/Weapons/Melee/SharedMeleeWeaponSystem.cs`](../../../Content.Shared/Weapons/Melee/SharedMeleeWeaponSystem.cs): a swing that meets furniture also reaches whoever sits on top of it
-- [`Resources/Prototypes/_Nuclear14/Entities/Structures/Furniture/shelf.yml`](../../../Resources/Prototypes/_Nuclear14/Entities/Structures/Furniture/shelf.yml): a cat or a bird can sit on top
-- [`Resources/Prototypes/Entities/Structures/Furniture/bookshelf.yml`](../../../Resources/Prototypes/Entities/Structures/Furniture/bookshelf.yml): a cat or a bird can sit on top
 - [`Resources/Prototypes/Entities/Structures/Machines/vending_machines.yml`](../../../Resources/Prototypes/Entities/Structures/Machines/vending_machines.yml)
   - a cat or a bird can sit on top
   - a small box on a table, too low to sit on

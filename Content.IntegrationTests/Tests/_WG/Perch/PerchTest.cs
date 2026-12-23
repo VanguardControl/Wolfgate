@@ -1,4 +1,5 @@
 #nullable enable
+using System.Linq;
 using System.Numerics;
 using Content.Client._WG.Perch;
 using Content.IntegrationTests.Tests._WG.RaceFelinid;
@@ -6,14 +7,20 @@ using Content.Server.Storage.EntitySystems;
 using Content.Shared._WG.Perch;
 using Content.Shared._WG.Wolfmed.Wounds;
 using Content.Shared.ActionBlocker;
+using Content.Shared.Buckle;
 using Content.Shared.CombatMode;
 using Content.Shared.Damage.Components;
 using Content.Shared.Damage.Systems;
 using Content.Shared.Hands.EntitySystems;
 using Content.Shared.Standing;
+using Content.Shared.Weapons.Ranged.Components;
 using Robust.Client.GameObjects;
 using Robust.Shared.GameObjects;
 using Robust.Shared.Map;
+using Robust.Shared.Physics;
+using Robust.Shared.Physics.Components;
+using Robust.Shared.Physics.Dynamics;
+using Robust.Shared.Physics.Events;
 using ServerPerchSystem = Content.Server._WG.Perch.WGPerchSystem;
 
 namespace Content.IntegrationTests.Tests._WG.Perch;
@@ -76,16 +83,70 @@ public sealed class PerchTest
             Assert.That(entMan.HasComponent<WGPerchedComponent>(cat), Is.False);
             Assert.That(perch.TrySit(cat, closet, from), Is.False);
 
-            // It blocks the view again afterwards, and one destroyed under a sitter leaves them on the floor.
+            // What blocks the view is no perch, nobody is buckled straight off one, and one destroyed under a sitter
+            // leaves them on the floor.
             var shelf = FelinidTestKit.Place(entMan, grid, "Bookshelf", 2, 3);
-            Assert.That(perch.TrySit(cat, shelf, from), Is.True);
-            Assert.That(entMan.GetComponent<OccluderComponent>(shelf).Enabled, Is.False);
-            perch.Leave(cat);
-            Assert.That(entMan.GetComponent<OccluderComponent>(shelf).Enabled, Is.True);
-            Assert.That(perch.TrySit(cat, shelf, from), Is.True);
+            Assert.That(perch.TrySit(cat, shelf, from), Is.False, "sat on something it can see past only from up there");
             entMan.DeleteEntity(shelf);
+            var locker = FelinidTestKit.Place(entMan, grid, Closet, 2, 3);
+            var chair = FelinidTestKit.Place(entMan, grid, "Chair", 1, 3);
+            Assert.That(perch.TrySit(cat, locker, from), Is.True);
+            Assert.That(entMan.System<SharedBuckleSystem>().TryBuckle(cat, cat, chair), Is.False);
+            Assert.That(entMan.HasComponent<WGPerchedComponent>(cat), Is.True);
+            entMan.DeleteEntity(locker);
             Assert.That(entMan.EntityExists(cat), Is.True);
             Assert.That(entMan.HasComponent<WGPerchedComponent>(cat), Is.False);
+        });
+
+        await pair.CleanReturnAsync();
+    }
+
+    [Test]
+    public async Task WallsStayAndAimedShotsHit()
+    {
+        await using var pair = await PoolManager.GetServerClient();
+        var server = pair.Server;
+        var entMan = server.EntMan;
+        var map = await pair.CreateTestMap();
+        var grid = map.Grid.Owner;
+        var perch = entMan.System<ServerPerchSystem>();
+
+        await server.WaitAssertion(() =>
+        {
+            FelinidTestKit.LayFloor(entMan, server.ResolveDependency<ITileDefinitionManager>(), map.Grid);
+            var closet = FelinidTestKit.Place(entMan, grid, Closet, 2, 2);
+            var window = FelinidTestKit.Place(entMan, grid, "WindowDirectional", 2, 2);
+            var wall = FelinidTestKit.Place(entMan, grid, "WallSolid", 3, 2);
+            var cat = FelinidTestKit.PlaceBody(entMan, grid, Cat, 1, 2);
+            var shot = FelinidTestKit.Place(entMan, grid, "BulletDebug", 0, 0);
+            Assert.That(perch.TrySit(cat, closet), Is.True);
+
+            var body = entMan.GetComponent<PhysicsComponent>(cat);
+            var fixtures = entMan.GetComponent<FixturesComponent>(cat).Fixtures;
+            var aim = fixtures[SharedWGPerchSystem.AimFixture];
+            var own = fixtures["fix1"];
+
+            Assert.That(Passes(closet, own), Is.True, "the closet pushes its sitter off");
+            Assert.That(Passes(window, own), Is.False, "a sitter goes through a window");
+            Assert.That(Passes(wall, own), Is.False, "a sitter goes through a wall");
+            Assert.That(Passes(wall, aim), Is.True, "a wall runs into what is there for shots");
+            Assert.That(Passes(shot, own), Is.False, "shots pass a sitter by");
+            Assert.That(Passes(shot, aim), Is.True, "a shot aimed elsewhere hits the wider target");
+
+            var target = entMan.EnsureComponent<TargetedProjectileComponent>(shot);
+            typeof(TargetedProjectileComponent).GetField(nameof(TargetedProjectileComponent.Target))!.SetValue(target, cat);
+            Assert.That(Passes(shot, aim), Is.False, "a shot aimed at where they are drawn misses");
+
+            perch.Leave(cat);
+            Assert.That(fixtures.ContainsKey(SharedWGPerchSystem.AimFixture), Is.False);
+
+            bool Passes(EntityUid other, Fixture ours)
+            {
+                var ev = new PreventCollideEvent(cat, other, body, entMan.GetComponent<PhysicsComponent>(other), ours,
+                    entMan.GetComponent<FixturesComponent>(other).Fixtures.Values.First());
+                entMan.EventBus.RaiseLocalEvent(cat, ref ev);
+                return ev.Cancelled;
+            }
         });
 
         await pair.CleanReturnAsync();

@@ -1,5 +1,6 @@
 #nullable enable
 using Content.Server._WG.RaceFelinid.KnockOff;
+using Content.Server.Forensics;
 using Content.Shared.Chemistry.EntitySystems;
 using Content.Shared.Damage;
 using Content.Shared.FixedPoint;
@@ -10,7 +11,7 @@ using Robust.Shared.Maths;
 
 namespace Content.IntegrationTests.Tests._WG.RaceFelinid;
 
-/// <summary>Small things land on the next tile and hurt nobody. Drinks spill, and anything worse stays in its glass.</summary>
+/// <summary>Small things land on the next tile and hurt nobody. An open glass spills whatever it holds and breaks.</summary>
 [TestFixture]
 [TestOf(typeof(WGKnockOffSystem))]
 public sealed class KnockOffTest
@@ -27,7 +28,7 @@ public sealed class KnockOffTest
         var solutions = entMan.System<SharedSolutionContainerSystem>();
         var maps = entMan.System<SharedMapSystem>();
 
-        EntityUid cat = default, human = default, water = default, acid = default;
+        EntityUid cat = default, human = default, water = default, acid = default, bottle = default;
         Entity<WGKnockOffComponent> knocker = default;
         await server.WaitAssertion(() =>
         {
@@ -44,6 +45,7 @@ public sealed class KnockOffTest
             Assert.That(knocking.TryKnockOff(knocker, floor), Is.False, "knocked something off the floor");
             Assert.That(knocking.TryKnockOff(knocker, toolbox), Is.False, "knocked off something large");
             Assert.That(knocking.TryKnockOff(knocker, mouse), Is.False, "knocked off a living thing");
+            entMan.DeleteEntity(mouse);
 
             water = Glass("Water");
             acid = Glass("SulfuricAcid");
@@ -58,19 +60,43 @@ public sealed class KnockOffTest
         await server.WaitAssertion(() =>
         {
             Assert.That(!entMan.EntityExists(water) || entMan.IsQueuedForDeletion(water), Is.True, "the glass didn't break");
+            var harm = entMan.GetComponent<DamageableComponent>(human).TotalDamage;
             Assert.That(knocking.TryKnockOff(knocker, acid), Is.True);
+            Assert.That(entMan.GetComponent<DamageableComponent>(human).TotalDamage, Is.EqualTo(harm), "acid splashed someone");
+
+            // A closed bottle keeps what is in it.
+            Again();
+            bottle = FelinidTestKit.Place(entMan, grid, "DrinkBeerBottleFull", 2, 2);
+            Assert.That(knocking.TryKnockOff(knocker, bottle), Is.True);
         });
         await pair.RunTicksSync(5);
 
         await server.WaitAssertion(() =>
         {
-            Assert.That(entMan.EntityExists(acid), Is.True, "acid broke out of its glass");
-            Assert.That(solutions.TryGetSolution(acid, "drink", out _, out var solution), Is.True);
-            Assert.That(solution!.Volume, Is.EqualTo(FixedPoint2.New(10)));
-            Assert.That(TileOf(acid), Is.EqualTo(new Vector2i(3, 2)));
+            Assert.That(!entMan.EntityExists(acid) || entMan.IsQueuedForDeletion(acid), Is.True,
+                "what is in a glass decides whether it breaks, and so tells what is in it");
+            Assert.That(entMan.EntityExists(bottle) && !entMan.IsQueuedForDeletion(bottle), Is.True, "a closed bottle broke");
+            Assert.That(TileOf(bottle), Is.EqualTo(new Vector2i(3, 2)));
+
+            // A railing across the way sends it to the next side, and lava on that side to the one after.
+            var railing = FelinidTestKit.Place(entMan, grid, "Railing", 3, 2);
+            entMan.System<SharedTransformSystem>().SetLocalRotation(railing, Angle.FromDegrees(-90));
+            Again();
+            var mug = FelinidTestKit.Place(entMan, grid, "DrinkMug", 2, 2);
+            Assert.That(knocking.TryKnockOff(knocker, mug), Is.True);
+            Assert.That(TileOf(mug), Is.EqualTo(new Vector2i(2, 1)), "it went through a railing");
+            Assert.That(entMan.GetComponent<ForensicsComponent>(mug).Fingerprints, Is.Not.Empty, "the paw left no prints");
+
+            FelinidTestKit.Place(entMan, grid, "FloorLavaEntity", 2, 1);
+            Again();
+            var other = FelinidTestKit.Place(entMan, grid, "DrinkMug", 2, 2);
+            Assert.That(knocking.TryKnockOff(knocker, other), Is.True);
+            Assert.That(TileOf(other), Is.EqualTo(new Vector2i(2, 3)), "it went into lava");
         });
 
         await pair.CleanReturnAsync();
+
+        void Again() => knocker.Comp.NextAt = TimeSpan.Zero;
 
         EntityUid Glass(string reagent)
         {

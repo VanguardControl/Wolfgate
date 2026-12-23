@@ -1,4 +1,4 @@
-using System.Linq;
+using Content.Server._WG.Headshot;
 using Content.Server.Abilities.Felinid;
 using Content.Server.Cargo.Components;
 using Content.Server.Cargo.Systems;
@@ -6,18 +6,24 @@ using Content.Server.Chat.Systems;
 using Content.Server.Ghost.Roles.Components;
 using Content.Server.StationEvents.Components;
 using Content.Shared._WG.RaceFelinid;
+using Content.Shared._WG.Stealth;
 using Content.Shared.Alert;
 using Content.Shared.Chat;
 using Content.Shared.Damage;
+using Content.Shared.GameTicking;
 using Content.Shared.Hands.EntitySystems;
 using Content.Shared.Humanoid;
 using Content.Shared.IdentityManagement;
 using Content.Shared.Interaction;
+using Content.Shared.Kitchen.Components;
 using Content.Shared.Mobs.Systems;
+using Content.Shared.Nutrition.Components;
 using Content.Shared.Popups;
 using Content.Shared.Verbs;
 using Robust.Shared.Audio;
 using Robust.Shared.Audio.Systems;
+using Robust.Shared.Network;
+using Robust.Shared.Player;
 using Robust.Shared.Prototypes;
 using Robust.Shared.Random;
 using Robust.Shared.Timing;
@@ -33,6 +39,7 @@ public sealed partial class WGMouseholeSystem : EntitySystem
 {
     [Dependency] private AlertsSystem _alerts = default!;
     [Dependency] private ChatSystem _chat = default!;
+    [Dependency] private HeadshotSystem _headshot = default!;
     [Dependency] private IGameTiming _timing = default!;
     [Dependency] private IRobustRandom _random = default!;
     [Dependency] private MobStateSystem _mobState = default!;
@@ -41,6 +48,7 @@ public sealed partial class WGMouseholeSystem : EntitySystem
     [Dependency] private SharedInteractionSystem _interaction = default!;
     [Dependency] private SharedPopupSystem _popup = default!;
     [Dependency] private SharedTransformSystem _transform = default!;
+    [Dependency] private WGCloakSystem _cloaks = default!;
     [Dependency] private WGFelinidBodySystem _body = default!;
 
     /// <summary>How far a waiting Felinid can shift and still sit still, in tiles.</summary>
@@ -56,10 +64,14 @@ public sealed partial class WGMouseholeSystem : EntitySystem
     private static readonly SpriteSpecifier PawIcon =
         new SpriteSpecifier.Texture(new ResPath("/Textures/_WG/FontAwesome/Solid/paw.svg.192dpi.png"));
 
+    /// <summary>Each player's last catch this round.</summary>
+    private readonly Dictionary<NetUserId, WGLastCatch> _last = new();
+
     /// <inheritdoc/>
     public override void Initialize()
     {
         base.Initialize();
+        SubscribeLocalEvent<RoundRestartCleanupEvent>(_ => _last.Clear());
         SubscribeLocalEvent<WGMouserComponent, GetVerbsEvent<InnateVerb>>(OnGetVerbs);
         SubscribeLocalEvent<WGMouseholeComponent, InteractHandEvent>(OnInteractHand);
         SubscribeLocalEvent<WGMousingComponent, WGMouseGrabAlertEvent>(OnAlert);
@@ -118,10 +130,25 @@ public sealed partial class WGMouseholeSystem : EntitySystem
         if (!_hands.TryGetEmptyHand(ent, out _))
             return "wg-felinid-mouse-hands";
 
-        if (ent.Comp.Catch is { } caught && !TerminatingOrDeleted(caught) && _mobState.IsAlive(caught))
-            return "wg-felinid-mouse-one";
+        if (LastCatch(ent) is { } last)
+        {
+            if (!TerminatingOrDeleted(last.Prey) && !_mobState.IsDead(last.Prey))
+                return "wg-felinid-mouse-one";
+
+            if (_timing.CurTime < last.NextAt)
+                return "wg-felinid-mouse-rest";
+        }
 
         return _timing.CurTime < hole.Comp.EmptyUntil ? "wg-felinid-mouse-empty" : null;
+    }
+
+    /// <summary>What the player in a body caught last, or the body itself if there is no player.</summary>
+    private WGLastCatch? LastCatch(Entity<WGMouserComponent> ent)
+    {
+        if (!TryComp<ActorComponent>(ent, out var actor))
+            return ent.Comp.Last;
+
+        return _last.TryGetValue(actor.PlayerSession.UserId, out var last) ? last : null;
     }
 
     /// <inheritdoc/>
@@ -237,9 +264,17 @@ public sealed partial class WGMouseholeSystem : EntitySystem
     {
         var prey = Spawn(_random.Pick(ent.Comp.Prey), Transform(ent).Coordinates);
         EnsureComp<WGFelinidCatchComponent>(prey).Catcher = ent;
-        ent.Comp.Catch = prey;
+        var last = new WGLastCatch(prey, _timing.CurTime + ent.Comp.Rest);
+        if (TryComp<ActorComponent>(ent, out var actor))
+            _last[actor.PlayerSession.UserId] = last;
+        else
+            ent.Comp.Last = last;
 
-        // An animal and nothing more: no player gets to be it, by asking or by a station event.
+        // Whole, it is food. There is no meat, no juice and no money in it.
+        RemComp<ButcherableComponent>(prey);
+        RemComp<ExtractableComponent>(prey);
+        RemComp<PirateBountyItemComponent>(prey);
+        // No player is offered to be it, as a ghost role or by a station event.
         RemComp<GhostTakeoverAvailableComponent>(prey);
         RemComp<GhostRoleComponent>(prey);
         RemComp<SentienceTargetComponent>(prey);
@@ -283,9 +318,13 @@ public sealed partial class WGMouseholeSystem : EntitySystem
         if (prey.Comp.Given || TerminatingOrDeleted(giver) || !_body.CanAct(giver) || !_hands.IsHolding(giver, prey.Owner))
             return false;
 
-        if (!_interaction.InRangeUnobstructed(giver, target))
+        // Chat would tell everyone near where someone cloaked stands.
+        var refusal = _cloaks.IsCloaked(target) ? "wg-felinid-present-refuse"
+            : !_interaction.InRangeUnobstructed(giver, target) ? "wg-felinid-refuse-far"
+            : null;
+        if (refusal != null)
         {
-            _popup.PopupEntity(Loc.GetString("wg-felinid-refuse-far"), giver, giver);
+            _popup.PopupEntity(Loc.GetString(refusal), giver, giver);
             return false;
         }
 
@@ -294,7 +333,9 @@ public sealed partial class WGMouseholeSystem : EntitySystem
 
         prey.Comp.Given = true;
         _chat.TrySendInGameICMessage(giver,
-            Loc.GetString("wg-felinid-present", ("prey", prey.Owner), ("target", Identity.Entity(target, EntityManager))),
+            _headshot.IsFaceVisible(target)
+                ? Loc.GetString("wg-felinid-present", ("prey", prey.Owner), ("target", Identity.Entity(target, EntityManager)))
+                : Loc.GetString("wg-felinid-present-someone", ("prey", prey.Owner)),
             InGameICChatType.Emote, ChatTransmitRange.Normal, ignoreActionBlocker: true);
         return true;
     }
