@@ -24,3 +24,6 @@ trait-wg-avian-traits-desc = You act like a bird and squawk now and then when yo
 wg-squawk-1 = Bawk!
 wg-squawk-2 = Squawk!
 wg-squawk-3 = Brawk!
+
+trait-wg-reptilian-traits-name = Reptilian Traits
+trait-wg-reptilian-traits-desc = You hissss your s's like a reptilian.
