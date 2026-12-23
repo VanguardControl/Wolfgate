@@ -155,7 +155,7 @@ public sealed class SharedShellTest
         await pair.Server.WaitAssertion(() =>
         {
             var containers = entMan.System<SharedContainerSystem>();
-            var box = entMan.SpawnEntity(null, entMan.GetComponent<TransformComponent>(avali).Coordinates);
+            var box = entMan.SpawnAttachedTo(null, entMan.GetComponent<TransformComponent>(avali).Coordinates);
             var inside = containers.EnsureContainer<Container>(box, "test");
             Assert.That(entMan.HasComponent<WGShellGuestComponent>(guest), Is.True);
             Assert.That(containers.Insert(avali, inside), Is.True);
