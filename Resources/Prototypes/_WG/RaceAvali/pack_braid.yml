@@ -7,6 +7,15 @@
   name: wg-pack-braid-alert-name
   description: wg-pack-braid-alert-desc
 
+# Someone wants to weave your feather into a braid.
+- type: alert
+  id: WGPackBraidFeather
+  clickEvent: !type:WGAskAlertEvent
+  icons:
+  - /Textures/_WG/FontAwesome/Solid/users.svg.192dpi.png
+  name: wg-pack-braid-feather-alert-name
+  description: wg-pack-braid-feather-alert-desc
+
 # Built from the feather art, one feather for each strand. WGPackBraidSystem colors and shows them.
 - type: entity
   parent: BaseItem

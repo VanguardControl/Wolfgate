@@ -1,14 +1,19 @@
 #nullable enable
 using System.Collections.Generic;
+using System.Linq;
 using System.Numerics;
 using Content.IntegrationTests.Pair;
 using Content.Shared._CE.ZLevels.Core.EntitySystems;
 using Content.Shared._CE.ZLevels.Flight;
 using Content.Shared._WG.RaceAvali.LongGlide;
 using Content.Shared.ActionBlocker;
+using Content.Shared.Body.Part;
+using Content.Shared.Body.Systems;
 using Content.Shared.Damage;
 using Content.Shared.Damage.Prototypes;
 using Content.Shared.Inventory;
+using Content.Shared.Mobs;
+using Content.Shared.Mobs.Components;
 using Content.Shared.Stunnable;
 using Robust.Shared.GameObjects;
 using Robust.Shared.Map;
@@ -114,6 +119,59 @@ public sealed class LongGlideTest
     }
 
     [Test]
+    public async Task ReadyingInMidFallIsTooLate()
+    {
+        await using var pair = await PoolManager.GetServerClient();
+        var entMan = pair.Server.EntMan;
+        var (layers, avali) = await Drop(pair, ready: false);
+
+        await pair.RunTicksSync(5);
+        await pair.Server.WaitPost(() =>
+            entMan.System<WGGlideSystem>().SetReady((avali, entMan.GetComponent<WGGlideComponent>(avali)), true));
+        await pair.RunSeconds(2);
+        await pair.Server.WaitAssertion(() =>
+        {
+            Assert.That(entMan.GetComponent<WGGlideComponent>(avali).Gliding, Is.False);
+            Assert.That(Blunt(entMan, avali), Is.GreaterThan(0f), "a glide begun in mid fall took the landing away");
+            Assert.That(entMan.GetComponent<WGGlideComponent>(avali).Spent, Is.False, "the next fall can't be a glide");
+        });
+
+        await Teardown(pair, layers);
+        await pair.CleanReturnAsync();
+    }
+
+    [Test]
+    public async Task WingsDoNotOpenInAFallFromOrbit()
+    {
+        await using var pair = await PoolManager.GetServerClient();
+        var entMan = pair.Server.EntMan;
+        var (layers, avali) = await Drop(pair, ready: true, fromOrbit: true);
+
+        var glided = false;
+        var landed = false;
+        for (var i = 0; i < 150 && !landed; i++)
+        {
+            await pair.RunTicksSync(2);
+            await pair.Server.WaitPost(() =>
+            {
+                glided |= entMan.GetComponent<WGGlideComponent>(avali).Gliding;
+                landed = entMan.GetComponent<TransformComponent>(avali).MapUid == layers[0]
+                         && entMan.GetComponent<MobStateComponent>(avali).CurrentState != MobState.Alive;
+            });
+        }
+
+        await pair.Server.WaitAssertion(() =>
+        {
+            Assert.That(glided, Is.False, "it glided down from orbit");
+            Assert.That(landed, Is.True, "the fall from orbit did not knock it out");
+            Assert.That(entMan.System<SharedBodySystem>().GetBodyChildrenOfType(avali, BodyPartType.Leg).Count(), Is.EqualTo(1), "the fall from orbit cost it no leg");
+        });
+
+        await Teardown(pair, layers);
+        await pair.CleanReturnAsync();
+    }
+
+    [Test]
     public async Task AHardsuitIsTooHeavy()
     {
         await using var pair = await PoolManager.GetServerClient();
@@ -133,8 +191,8 @@ public sealed class LongGlideTest
         await pair.CleanReturnAsync();
     }
 
-    /// <summary>Lets an Avali go in the air one level over a planet's ground.</summary>
-    private static async Task<(List<EntityUid> Layers, EntityUid Avali)> Drop(TestPair pair, bool ready)
+    /// <summary>Lets an Avali go in the air one level over a planet's ground, or in its orbit.</summary>
+    private static async Task<(List<EntityUid> Layers, EntityUid Avali)> Drop(TestPair pair, bool ready, bool fromOrbit = false)
     {
         await EnableFeature(pair);
         var layers = await BuildStandalone(pair);
@@ -143,7 +201,7 @@ public sealed class LongGlideTest
         EntityUid avali = default;
         await pair.Server.WaitPost(() =>
         {
-            avali = entMan.SpawnAttachedTo("MobAvali", new EntityCoordinates(layers[1], new Vector2(0.5f)));
+            avali = entMan.SpawnAttachedTo("MobAvali", new EntityCoordinates(layers[0], new Vector2(0.5f)));
             var meta = entMan.GetComponent<MetaDataComponent>(avali);
             if (meta.EntityLifeStage < EntityLifeStage.MapInitialized)
                 entMan.RunMapInit(avali, meta);
@@ -151,6 +209,14 @@ public sealed class LongGlideTest
             if (ready)
                 entMan.System<WGGlideSystem>().SetReady((avali, entMan.GetComponent<WGGlideComponent>(avali)), true);
         });
+        await pair.RunTicksSync(5);
+
+        // Ready on the ground, then over the edge.
+        await pair.Server.WaitPost(() => entMan.System<SharedTransformSystem>().SetCoordinates(avali,
+            new EntityCoordinates(fromOrbit ? layers[^1] : layers[1], new Vector2(fromOrbit ? 3.5f : 0.5f))));
+        if (fromOrbit)
+            await pair.Server.WaitPost(() => entMan.System<CESharedZLevelsSystem>().SetZVelocity(avali, -2f));
+
         return (layers, avali);
     }
 

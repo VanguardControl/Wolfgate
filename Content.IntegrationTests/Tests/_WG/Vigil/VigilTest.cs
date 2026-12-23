@@ -4,6 +4,8 @@ using Content.IntegrationTests.Tests._WG.GroundCover;
 using Content.Server._WG.Numob;
 using Content.Server._WG.Vigil;
 using Content.Server.Atmos.EntitySystems;
+using Content.Server.Chat.Systems;
+using Content.Shared._EinsteinEngines.Language;
 using Content.Shared._WG.Numob;
 using Content.Shared._WG.RMCCore.Deafness;
 using Content.Shared._WG.Vigil;
@@ -55,7 +57,15 @@ public sealed class VigilTest
                 entMan.EventBus.RaiseEvent(EventSource.Local, ref step);
             }
 
-            Assert.That(active!.Contacts.Keys, Is.EquivalentTo(new[] { near }), "it heard the wrong ones");
+            Assert.That(active!.Contacts.Keys, Is.EquivalentTo(new[] { near }), "it heard the wrong runners");
+
+            // Signed speech makes no sound. Spoken words do.
+            active.Contacts.Remove(near);
+            Speak(near, "Sign");
+            Assert.That(active.Contacts, Is.Empty, "it heard signs");
+            Speak(near, "TauCetiBasic");
+
+            Assert.That(active.Contacts.Keys, Is.EquivalentTo(new[] { near }), "it heard the wrong ones");
             Assert.That((active.Contacts[near].Offset - new Vector2(3f, 0f)).Length(), Is.LessThanOrEqualTo(1.01f), "the place is too far off");
 
             entMan.System<SharedTransformSystem>().SetCoordinates(avali, map.GridCoords.Offset(new Vector2(0.4f, 0f)));
@@ -69,6 +79,13 @@ public sealed class VigilTest
         });
 
         await pair.CleanReturnAsync();
+        return;
+
+        void Speak(EntityUid speaker, string language)
+        {
+            var ev = new EntitySpokeEvent(speaker, "test", null, false, server.ProtoMan.Index<LanguagePrototype>(language));
+            entMan.EventBus.RaiseLocalEvent(speaker, ev, true);
+        }
     }
 
     [Test]

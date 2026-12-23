@@ -6,9 +6,9 @@ using Content.Server.Kitchen.Components;
 using Content.Server.Stack;
 using Content.Shared._WG.Avali.Feathers;
 using Content.Shared._WG.RaceAvali.PackBraid;
+using Content.Shared.Alert;
 using Content.Shared.DoAfter;
 using Content.Shared.Examine;
-using Content.Shared.Forensics.Components;
 using Content.Shared.Hands.EntitySystems;
 using Content.Shared.Humanoid;
 using Content.Shared.IdentityManagement;
@@ -16,40 +16,53 @@ using Content.Shared.Interaction;
 using Content.Shared.Localizations;
 using Content.Shared.Popups;
 using Content.Shared.Stacks;
-using Robust.Shared.Player;
 using Robust.Shared.Prototypes;
+using Robust.Shared.Timing;
 using Robust.Shared.Utility;
 
 namespace Content.Server._WG.RaceAvali.PackBraid;
 
 /// <summary>
-/// Weaves given feathers into a braid. Only a feather its owner preened out themselves counts as given: one torn out in
-/// a fight, or taken from someone, never puts a name to anybody.
+/// Weaves preened feathers into a braid. Everyone whose feather goes in is there and says yes first, and only their names
+/// end up on it.
 /// </summary>
 public sealed partial class WGPackBraidSystem : EntitySystem
 {
     [Dependency] private EntityLookupSystem _lookup = default!;
     [Dependency] private ForensicsSystem _forensics = default!;
+    [Dependency] private IGameTiming _timing = default!;
     [Dependency] private MetaDataSystem _meta = default!;
     [Dependency] private SharedAppearanceSystem _appearance = default!;
     [Dependency] private SharedDoAfterSystem _doAfter = default!;
     [Dependency] private SharedHandsSystem _hands = default!;
     [Dependency] private SharedInteractionSystem _interaction = default!;
     [Dependency] private SharedPopupSystem _popup = default!;
+    [Dependency] private SharedTransformSystem _transform = default!;
     [Dependency] private StackSystem _stack = default!;
     [Dependency] private WGPlayerAskSystem _ask = default!;
 
     private static readonly EntProtoId Braid = "WGPackBraid";
     private static readonly EntProtoId Feather = "AvaliFeather";
+    private static readonly ProtoId<AlertPrototype> FeatherAlert = "WGPackBraidFeather";
 
     /// <summary>The stacks that can tie a braid, one piece each time.</summary>
     private static readonly HashSet<string> Ties = new() { "Cloth", "Durathread", "Cotton", "Cable", "CableMV", "CableHV" };
 
     private static readonly TimeSpan WeaveTime = TimeSpan.FromSeconds(10);
-    private const int MinFeathers = 2;
-    private const float Reach = 1f;
+    private static readonly TimeSpan AskTime = TimeSpan.FromSeconds(20);
 
-    private readonly HashSet<Entity<WGGivenFeatherComponent>> _near = new();
+    /// <summary>How long past its end a weaving is given to finish by itself.</summary>
+    private static readonly TimeSpan Slack = TimeSpan.FromSeconds(2);
+
+    private const int MinFeathers = 2;
+    private const int MaxFeathers = 4;
+
+    /// <summary>How far from the weaver a feather can lie, and its owner stand, in tiles.</summary>
+    private const float Reach = 1.5f;
+    private const float OwnerRange = 3f;
+
+    private readonly HashSet<Entity<WGOwnedFeatherComponent>> _near = new();
+    private readonly List<Entity<WGBraidPlanComponent>> _due = new();
 
     public override void Initialize()
     {
@@ -57,24 +70,43 @@ public sealed partial class WGPackBraidSystem : EntitySystem
         SubscribeLocalEvent<PreenableComponent, WGFeatherPreenedEvent>(OnPreened);
         SubscribeLocalEvent<FeatherComponent, InteractUsingEvent>(OnFeatherUsed);
         SubscribeLocalEvent<FeatherComponent, WGWeaveBraidDoAfterEvent>(OnWoven);
+        SubscribeLocalEvent<WGBraidPlanComponent, WGAskAcceptedEvent>(OnOwnerAgreed);
         SubscribeLocalEvent<WGPackBraidComponent, ComponentStartup>(OnStartup);
         SubscribeLocalEvent<WGPackBraidComponent, InteractUsingEvent>(OnBraidUsed);
-        SubscribeLocalEvent<WGPackBraidComponent, WGAddFeatherDoAfterEvent>(OnFeatherAdded);
         SubscribeLocalEvent<WGPackBraidComponent, WGCutBraidDoAfterEvent>(OnCut);
         SubscribeLocalEvent<WGPackBraidComponent, AfterInteractEvent>(OnAfterInteract);
-        SubscribeLocalEvent<WGPackBraidComponent, WGAskAcceptedEvent>(OnPlaceAccepted);
+        SubscribeLocalEvent<WGPackBraidComponent, WGAskAcceptedEvent>(OnBraidAccepted);
         SubscribeLocalEvent<WGPackBraidComponent, ExaminedEvent>(OnExamined);
+    }
+
+    public override void Update(float frameTime)
+    {
+        base.Update(frameTime);
+
+        _due.Clear();
+        var query = EntityQueryEnumerator<WGBraidPlanComponent>();
+        while (query.MoveNext(out var uid, out var plan))
+        {
+            if (_timing.CurTime >= plan.Until)
+                _due.Add((uid, plan));
+        }
+
+        foreach (var plan in _due)
+        {
+            // A weaving ends this itself, unless the feather it was working on is gone.
+            if (plan.Comp.Weaving)
+                RemComp<WGBraidPlanComponent>(plan);
+            else
+                StartWeaving(plan);
+        }
     }
 
     private void OnPreened(Entity<PreenableComponent> ent, ref WGFeatherPreenedEvent args)
     {
-        if (args.Preener != ent.Owner)
-            return;
-
-        var given = EnsureComp<WGGivenFeatherComponent>(args.Feather);
-        given.Name = Identity.Name(ent, EntityManager);
-        given.Dna = CompOrNull<DnaComponent>(ent)?.DNA ?? string.Empty;
+        EnsureComp<WGOwnedFeatherComponent>(args.Feather).Donor = ent;
     }
+
+    #region Weaving
 
     private void OnFeatherUsed(Entity<FeatherComponent> ent, ref InteractUsingEvent args)
     {
@@ -82,33 +114,106 @@ public sealed partial class WGPackBraidSystem : EntitySystem
             return;
 
         args.Handled = true;
-        TryStartWeaving(ent, args.User, args.Used);
+        TryPlan(ent, args.User, args.Used);
     }
 
-    /// <summary>Starts weaving a braid from the given feathers around one, and those in hand, with a length of cloth or cable.</summary>
-    public bool TryStartWeaving(EntityUid feather, EntityUid user, EntityUid tie)
+    /// <summary>
+    /// Asks everyone whose feather lies by this one, or in the weaver's hands, whether it may be woven. Those who aren't
+    /// close by are left out. The weaving starts by itself once all have agreed, or time is up and enough have.
+    /// </summary>
+    public bool TryPlan(EntityUid feather, EntityUid user, EntityUid tie)
     {
-        if (Gather(feather, user).Count < MinFeathers)
+        if (HasComp<WGBraidPlanComponent>(user))
         {
-            _popup.PopupEntity(Loc.GetString("wg-pack-braid-too-few"), feather, user);
+            _popup.PopupEntity(Loc.GetString("wg-pack-braid-still-asking"), user, user);
             return false;
         }
 
-        return _doAfter.TryStartDoAfter(new DoAfterArgs(EntityManager, user, WeaveTime, new WGWeaveBraidDoAfterEvent(), feather, target: feather, used: tie)
+        var owners = Gather(feather, user).Select(found => found.Comp.Donor).Where(owner => IsBeside(user, owner)).Take(MaxFeathers).ToList();
+        if (owners.Count < MinFeathers)
         {
-            BreakOnMove = true,
-            BreakOnDamage = true,
-            NeedHand = true,
-        });
+            _popup.PopupEntity(Loc.GetString("wg-pack-braid-too-few"), user, user);
+            return false;
+        }
+
+        var plan = AddComp<WGBraidPlanComponent>(user);
+        plan.Feather = feather;
+        plan.Tie = tie;
+        plan.Until = _timing.CurTime + AskTime;
+        foreach (var owner in owners)
+        {
+            if (owner == user)
+            {
+                plan.Agreed[owner] = Identity.Name(owner, EntityManager);
+                continue;
+            }
+
+            if (!_ask.TryAsk(user, owner, FeatherAlert, AskTime))
+                continue;
+
+            plan.Waiting.Add(owner);
+            _popup.PopupEntity(Loc.GetString("wg-pack-braid-ask-owner", ("user", Identity.Entity(user, EntityManager))), user, owner, PopupType.Medium);
+        }
+
+        // They have all let a question of this weaver's go just now, or have another's to answer.
+        if (plan.Waiting.Count == 0)
+        {
+            StartWeaving((user, plan));
+            return false;
+        }
+
+        _popup.PopupEntity(Loc.GetString("wg-pack-braid-ask-owners"), user, user);
+        return true;
+    }
+
+    private void OnOwnerAgreed(Entity<WGBraidPlanComponent> ent, ref WGAskAcceptedEvent args)
+    {
+        if (args.Alert != FeatherAlert || ent.Comp.Weaving || !ent.Comp.Waiting.Remove(args.Asked))
+            return;
+
+        if (IsBeside(ent, args.Asked))
+            ent.Comp.Agreed[args.Asked] = Identity.Name(args.Asked, EntityManager);
+
+        if (ent.Comp.Waiting.Count == 0)
+            StartWeaving(ent);
+    }
+
+    private void StartWeaving(Entity<WGBraidPlanComponent> ent)
+    {
+        foreach (var owner in ent.Comp.Waiting)
+        {
+            _ask.TryWithdraw(ent, owner, FeatherAlert);
+        }
+
+        ent.Comp.Waiting.Clear();
+        ent.Comp.Weaving = true;
+        ent.Comp.Until = _timing.CurTime + WeaveTime + Slack;
+        if (ent.Comp.Agreed.Count < MinFeathers)
+            _popup.PopupEntity(Loc.GetString("wg-pack-braid-too-few-agreed"), ent, ent);
+        else if (!TerminatingOrDeleted(ent.Comp.Feather) && !TerminatingOrDeleted(ent.Comp.Tie)
+                 && _doAfter.TryStartDoAfter(new DoAfterArgs(EntityManager, ent, WeaveTime, new WGWeaveBraidDoAfterEvent(), ent.Comp.Feather,
+                     target: ent.Comp.Feather, used: ent.Comp.Tie)
+                 {
+                     BreakOnMove = true,
+                     BreakOnDamage = true,
+                     NeedHand = true,
+                 }))
+            return;
+
+        RemCompDeferred<WGBraidPlanComponent>(ent);
     }
 
     private void OnWoven(Entity<FeatherComponent> ent, ref WGWeaveBraidDoAfterEvent args)
     {
+        if (!TryComp<WGBraidPlanComponent>(args.User, out var plan))
+            return;
+
+        RemCompDeferred<WGBraidPlanComponent>(args.User);
         if (args.Cancelled || args.Handled || args.Used is not { } tie || !IsTie(tie))
             return;
 
         args.Handled = true;
-        var feathers = Gather(ent, args.User);
+        var feathers = Gather(ent, args.User).Where(found => plan.Agreed.ContainsKey(found.Comp.Donor)).ToList();
         if (feathers.Count < MinFeathers)
         {
             _popup.PopupEntity(Loc.GetString("wg-pack-braid-too-few"), args.User, args.User);
@@ -120,19 +225,19 @@ public sealed partial class WGPackBraidSystem : EntitySystem
 
         var uid = SpawnAtPosition(Braid, Transform(args.User).Coordinates);
         Entity<WGPackBraidComponent> braid = (uid, Comp<WGPackBraidComponent>(uid));
-        foreach (var feather in feathers.Take(braid.Comp.MaxStrands))
+        foreach (var feather in feathers)
         {
-            WeaveIn(braid, feather);
+            WeaveIn(braid, feather, plan.Agreed[feather.Comp.Donor]);
         }
 
         _hands.TryPickupAnyHand(args.User, uid);
         _popup.PopupEntity(Loc.GetString("wg-pack-braid-woven", ("braid", uid)), args.User, args.User);
     }
 
-    /// <summary>One given feather from each owner: the one worked on first, then those in hand, then those in reach.</summary>
-    private List<Entity<WGGivenFeatherComponent>> Gather(EntityUid feather, EntityUid user)
+    /// <summary>One feather from each owner: the one worked on first, then those in hand, then those in plain reach.</summary>
+    private List<Entity<WGOwnedFeatherComponent>> Gather(EntityUid feather, EntityUid user)
     {
-        var found = new List<Entity<WGGivenFeatherComponent>>();
+        var found = new List<Entity<WGOwnedFeatherComponent>>();
         Consider(feather);
         foreach (var held in _hands.EnumerateHeld(user))
         {
@@ -143,17 +248,25 @@ public sealed partial class WGPackBraidSystem : EntitySystem
         _lookup.GetEntitiesInRange(Transform(user).Coordinates, Reach, _near, LookupFlags.Uncontained);
         foreach (var near in _near)
         {
-            Consider(near);
+            if (_interaction.InRangeUnobstructed(user, near.Owner, Reach))
+                Consider(near);
         }
 
         return found;
 
         void Consider(EntityUid uid)
         {
-            if (TryComp<WGGivenFeatherComponent>(uid, out var given) && !found.Any(other => SamePerson(other.Comp.Name, other.Comp.Dna, given.Name, given.Dna)))
-                found.Add((uid, given));
+            if (TryComp<WGOwnedFeatherComponent>(uid, out var owned) && !found.Any(other => other.Comp.Donor == owned.Donor))
+                found.Add((uid, owned));
         }
     }
+
+    private bool IsBeside(EntityUid user, EntityUid owner)
+    {
+        return owner == user || !TerminatingOrDeleted(owner) && _transform.InRange(user, owner, OwnerRange);
+    }
+
+    #endregion
 
     private void OnStartup(Entity<WGPackBraidComponent> ent, ref ComponentStartup args)
     {
@@ -168,39 +281,52 @@ public sealed partial class WGPackBraidSystem : EntitySystem
         if (HasComp<FeatherComponent>(args.Used))
         {
             args.Handled = true;
-            if (!TryComp<WGGivenFeatherComponent>(args.Used, out var given))
-                _popup.PopupEntity(Loc.GetString("wg-pack-braid-not-given"), ent, args.User);
-            else if (HasRoom(ent, given.Name, given.Dna, args.User))
-                StartWork(ent, args.User, args.Used, new WGAddFeatherDoAfterEvent());
+            TryOfferFeather(ent, args.User, args.Used);
         }
         else if (HasComp<SharpComponent>(args.Used))
         {
             args.Handled = true;
-            StartWork(ent, args.User, args.Used, new WGCutBraidDoAfterEvent());
+            _doAfter.TryStartDoAfter(new DoAfterArgs(EntityManager, args.User, ent.Comp.CutTime, new WGCutBraidDoAfterEvent(), ent, target: ent, used: args.Used)
+            {
+                BreakOnMove = true,
+                BreakOnDamage = true,
+                NeedHand = true,
+            });
         }
     }
 
-    private void StartWork(Entity<WGPackBraidComponent> ent, EntityUid user, EntityUid used, DoAfterEvent ev)
+    /// <summary>Weaves one more feather in, once its owner has agreed. The owner's own hand is agreement enough.</summary>
+    public bool TryOfferFeather(Entity<WGPackBraidComponent> ent, EntityUid user, EntityUid feather)
     {
-        _doAfter.TryStartDoAfter(new DoAfterArgs(EntityManager, user, ent.Comp.WorkTime, ev, ent, target: ent, used: used)
+        if (!TryComp<WGOwnedFeatherComponent>(feather, out var owned) || !IsBeside(user, owned.Donor))
         {
-            BreakOnMove = true,
-            BreakOnDamage = true,
-            NeedHand = true,
-        });
+            _popup.PopupEntity(Loc.GetString("wg-pack-braid-no-owner"), ent, user);
+            return false;
+        }
+
+        var owner = owned.Donor;
+        if (!HasRoom(ent, owner, user))
+            return false;
+
+        if (owner == user)
+        {
+            WeaveIn(ent, (feather, owned), Identity.Name(owner, EntityManager));
+            return true;
+        }
+
+        if (!_ask.TryAsk(ent, owner, FeatherAlert, ent.Comp.AskTime))
+        {
+            _popup.PopupEntity(Loc.GetString("wg-pack-braid-still-asking"), ent, user);
+            return false;
+        }
+
+        ent.Comp.Offered[owner] = feather;
+        _popup.PopupEntity(Loc.GetString("wg-pack-braid-ask-owners"), user, user);
+        _popup.PopupEntity(Loc.GetString("wg-pack-braid-ask-owner", ("user", Identity.Entity(user, EntityManager))), user, owner, PopupType.Medium);
+        return true;
     }
 
-    private void OnFeatherAdded(Entity<WGPackBraidComponent> ent, ref WGAddFeatherDoAfterEvent args)
-    {
-        if (args.Cancelled || args.Handled || !TryComp<WGGivenFeatherComponent>(args.Used, out var given)
-            || !HasRoom(ent, given.Name, given.Dna, args.User))
-            return;
-
-        args.Handled = true;
-        WeaveIn(ent, (args.Used.Value, given));
-    }
-
-    /// <summary>The feathers come out whole, and anyone's to weave again. A friend's strand is lost.</summary>
+    /// <summary>The feathers come out whole, with whatever evidence is left on the braid. A friend's strand is lost.</summary>
     private void OnCut(Entity<WGPackBraidComponent> ent, ref WGCutBraidDoAfterEvent args)
     {
         if (args.Cancelled || args.Handled)
@@ -215,15 +341,11 @@ public sealed partial class WGPackBraidSystem : EntitySystem
             var feather = SpawnAtPosition(Feather, Transform(args.User).Coordinates);
             EnsureComp<FeatherComponent>(feather).Color = strand.Color;
             _appearance.SetData(feather, FeatherVisuals.FeatherColor, strand.Color);
-            var given = EnsureComp<WGGivenFeatherComponent>(feather);
-            given.Name = strand.Name;
-            given.Dna = strand.Dna;
-            if (strand.Dna.Length == 0)
-                continue;
+            if (strand.Owner is { } owner)
+                EnsureComp<WGOwnedFeatherComponent>(feather).Donor = owner;
 
-            var forensics = EnsureComp<ForensicsComponent>(feather);
-            forensics.DNAs.Add(strand.Dna);
-            forensics.CanDnaBeCleaned = false;
+            if (TryComp<ForensicsComponent>(ent, out var evidence))
+                _forensics.CopyForensicsFrom(evidence, feather);
         }
 
         _popup.PopupEntity(Loc.GetString("wg-pack-braid-cut"), args.User, args.User);
@@ -233,15 +355,17 @@ public sealed partial class WGPackBraidSystem : EntitySystem
     /// <summary>Holding the braid out to someone offers them a place in it.</summary>
     private void OnAfterInteract(Entity<WGPackBraidComponent> ent, ref AfterInteractEvent args)
     {
-        if (args.Handled || !args.CanReach || args.Target is not { } friend || friend == args.User
-            || !HasComp<HumanoidAppearanceComponent>(friend) || !HasComp<ActorComponent>(friend))
+        if (args.Handled || !args.CanReach || args.Target is not { } friend || friend == args.User || !HasComp<HumanoidAppearanceComponent>(friend))
             return;
 
         args.Handled = true;
         TryOfferPlace(ent, args.User, friend);
     }
 
-    /// <summary>Offers someone without feathers a place in the braid. They have to accept.</summary>
+    /// <summary>
+    /// Offers someone without feathers a place in the braid. They have to accept. A body nobody plays gets the same offer
+    /// and never answers it, so the offer doesn't tell the two apart.
+    /// </summary>
     public bool TryOfferPlace(Entity<WGPackBraidComponent> ent, EntityUid user, EntityUid friend)
     {
         if (HasComp<PreenableComponent>(friend))
@@ -250,7 +374,7 @@ public sealed partial class WGPackBraidSystem : EntitySystem
             return false;
         }
 
-        if (!HasRoom(ent, Identity.Name(friend, EntityManager), DnaOf(friend), user))
+        if (!HasRoom(ent, friend, user))
             return false;
 
         if (!_ask.TryAsk(ent, friend, ent.Comp.PlaceAlert, ent.Comp.AskTime))
@@ -264,37 +388,50 @@ public sealed partial class WGPackBraidSystem : EntitySystem
         return true;
     }
 
-    private void OnPlaceAccepted(Entity<WGPackBraidComponent> ent, ref WGAskAcceptedEvent args)
+    private void OnBraidAccepted(Entity<WGPackBraidComponent> ent, ref WGAskAcceptedEvent args)
     {
-        var friend = args.Asked;
-        if (args.Alert != ent.Comp.PlaceAlert)
-            return;
-
-        if (!_interaction.InRangeUnobstructed(friend, ent.Owner, ent.Comp.Range))
+        var person = args.Asked;
+        if (args.Alert == FeatherAlert)
         {
-            _popup.PopupEntity(Loc.GetString("wg-pack-braid-gone"), friend, friend);
+            if (!ent.Comp.Offered.Remove(person, out var feather))
+                return;
+
+            if (!TryComp<WGOwnedFeatherComponent>(feather, out var owned) || owned.Donor != person || !_transform.InRange(ent.Owner, person, OwnerRange)
+                || !_interaction.InRangeUnobstructed(ent.Owner, feather, ent.Comp.Range))
+                _popup.PopupEntity(Loc.GetString("wg-pack-braid-gone"), person, person);
+            else if (HasRoom(ent, person, person))
+                WeaveIn(ent, (feather, owned), Identity.Name(person, EntityManager));
+
             return;
         }
 
-        var name = Identity.Name(friend, EntityManager);
-        if (!HasRoom(ent, name, DnaOf(friend), friend))
+        if (args.Alert != ent.Comp.PlaceAlert)
             return;
 
-        var look = CompOrNull<HumanoidAppearanceComponent>(friend);
+        if (!_interaction.InRangeUnobstructed(person, ent.Owner, ent.Comp.Range))
+        {
+            _popup.PopupEntity(Loc.GetString("wg-pack-braid-gone"), person, person);
+            return;
+        }
+
+        if (!HasRoom(ent, person, person))
+            return;
+
+        var look = CompOrNull<HumanoidAppearanceComponent>(person);
         ent.Comp.Strands.Add(new WGBraidStrand
         {
-            Name = name,
-            Dna = DnaOf(friend),
+            Name = Identity.Name(person, EntityManager),
             Color = look?.CachedHairColor ?? look?.SkinColor ?? Color.White,
             Feather = false,
+            Owner = person,
         });
-        _forensics.TransferDna(ent, friend, false);
+        _forensics.TransferDna(ent, person);
         Refresh(ent);
-        _popup.PopupEntity(Loc.GetString("wg-pack-braid-placed", ("friend", Identity.Entity(friend, EntityManager))), friend);
+        _popup.PopupEntity(Loc.GetString("wg-pack-braid-placed", ("friend", Identity.Entity(person, EntityManager))), person);
     }
 
     /// <summary>Whether someone can still be woven in: the braid isn't full, and they aren't in it yet.</summary>
-    private bool HasRoom(Entity<WGPackBraidComponent> ent, string name, string dna, EntityUid user)
+    private bool HasRoom(Entity<WGPackBraidComponent> ent, EntityUid person, EntityUid user)
     {
         if (ent.Comp.Strands.Count >= ent.Comp.MaxStrands)
         {
@@ -302,27 +439,26 @@ public sealed partial class WGPackBraidSystem : EntitySystem
             return false;
         }
 
-        if (!ent.Comp.Strands.Any(strand => SamePerson(strand.Name, strand.Dna, name, dna)))
+        // A braid from storage has lost track of the bodies, so it goes by name.
+        var name = Identity.Name(person, EntityManager);
+        if (!ent.Comp.Strands.Any(strand => strand.Owner is { } owner ? owner == person : strand.Name == name))
             return true;
 
         _popup.PopupEntity(Loc.GetString("wg-pack-braid-already-in"), ent, user);
         return false;
     }
 
-    private void WeaveIn(Entity<WGPackBraidComponent> braid, Entity<WGGivenFeatherComponent> feather)
+    private void WeaveIn(Entity<WGPackBraidComponent> braid, Entity<WGOwnedFeatherComponent> feather, string name)
     {
         braid.Comp.Strands.Add(new WGBraidStrand
         {
-            Name = feather.Comp.Name,
-            Dna = feather.Comp.Dna,
+            Name = name,
             Color = CompOrNull<FeatherComponent>(feather)?.Color ?? Color.White,
+            Owner = feather.Comp.Donor,
         });
 
         if (TryComp<ForensicsComponent>(feather, out var evidence))
-        {
             _forensics.CopyForensicsFrom(evidence, braid);
-            EnsureComp<ForensicsComponent>(braid).CanDnaBeCleaned = false;
-        }
 
         Refresh(braid);
         QueueDel(feather);
@@ -364,12 +500,4 @@ public sealed partial class WGPackBraidSystem : EntitySystem
     }
 
     private bool IsTie(EntityUid uid) => TryComp<StackComponent>(uid, out var stack) && Ties.Contains(stack.StackTypeId);
-
-    private string DnaOf(EntityUid uid) => CompOrNull<DnaComponent>(uid)?.DNA ?? string.Empty;
-
-    /// <summary>By DNA where both have it, else by name.</summary>
-    private static bool SamePerson(string name, string dna, string otherName, string otherDna)
-    {
-        return dna.Length > 0 && otherDna.Length > 0 ? dna == otherDna : name == otherName;
-    }
 }

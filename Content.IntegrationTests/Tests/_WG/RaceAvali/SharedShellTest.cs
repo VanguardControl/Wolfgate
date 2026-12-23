@@ -15,6 +15,7 @@ using Content.Shared.Damage;
 using Content.Shared.Damage.Prototypes;
 using Content.Shared.DoAfter;
 using Content.Shared.Movement.Events;
+using Robust.Shared.Containers;
 using Robust.Shared.GameObjects;
 using Robust.Shared.Prototypes;
 
@@ -96,6 +97,23 @@ public sealed class SharedShellTest
             Assert.That(entMan.GetComponent<StasisComponent>(avali).IsInStasis, Is.True, "the guest leaving opened the shell");
         });
 
+        // Someone just out of a shell can't go straight into another, asleep or not.
+        EntityUid other = default;
+        await pair.Server.WaitAssertion(() =>
+        {
+            other = entMan.SpawnAttachedTo("MobAvali", entMan.GetComponent<TransformComponent>(guest).Coordinates);
+            var pickup = new DoAfterArgs(entMan, other, 0.1f, new CarryDoAfterEvent(), guest, target: guest);
+            Assert.That(entMan.System<SharedDoAfterSystem>().TryStartDoAfter(pickup), Is.True);
+        });
+        await pair.RunSeconds(1);
+
+        await pair.Server.WaitAssertion(() =>
+        {
+            Assert.That(entMan.HasComponent<BeingCarriedComponent>(guest), Is.True, "the second Avali carries nobody");
+            Assert.That(entMan.System<SleepingSystem>().TrySleeping(guest), Is.True);
+            Assert.That(Press(entMan, other), Is.False, "taken from one shell into the next");
+        });
+
         await pair.CleanReturnAsync();
     }
 
@@ -115,6 +133,33 @@ public sealed class SharedShellTest
         {
             Assert.That(entMan.GetComponent<StasisComponent>(avali).IsInStasis, Is.True);
             Assert.That(entMan.HasComponent<WGShellGuestComponent>(guest), Is.False, "taken in without a yes");
+        });
+
+        await pair.CleanReturnAsync();
+    }
+
+    [Test]
+    public async Task APackedAwayShellLeavesItsGuestOutside()
+    {
+        await using var pair = await PoolManager.GetServerClient();
+        var entMan = pair.Server.EntMan;
+        var (grid, avali, guest) = await CarrySomeone(pair);
+
+        await pair.Server.WaitAssertion(() =>
+        {
+            Assert.That(entMan.System<SleepingSystem>().TrySleeping(guest), Is.True);
+            Assert.That(Press(entMan, avali), Is.True);
+        });
+        await pair.RunSeconds(3);
+
+        await pair.Server.WaitAssertion(() =>
+        {
+            var containers = entMan.System<SharedContainerSystem>();
+            var box = entMan.SpawnEntity(null, entMan.GetComponent<TransformComponent>(avali).Coordinates);
+            var inside = containers.EnsureContainer<Container>(box, "test");
+            Assert.That(entMan.HasComponent<WGShellGuestComponent>(guest), Is.True);
+            Assert.That(containers.Insert(avali, inside), Is.True);
+            AssertFree(entMan, guest, grid);
         });
 
         await pair.CleanReturnAsync();

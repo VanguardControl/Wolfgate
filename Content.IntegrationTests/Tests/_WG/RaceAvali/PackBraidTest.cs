@@ -1,4 +1,5 @@
 #nullable enable
+using System.Numerics;
 using Content.IntegrationTests.Tests._WG.GroundCover;
 using Content.Server._WG.Avali.Feathers;
 using Content.Server._WG.PlayerAsk;
@@ -12,7 +13,7 @@ using Robust.Shared.GameObjects;
 
 namespace Content.IntegrationTests.Tests._WG.RaceAvali;
 
-/// <summary>A braid takes feathers their owners gave, from two people or more, and names everyone in it.</summary>
+/// <summary>A braid takes the feathers of two people or more who are there and agree, and names everyone in it.</summary>
 [TestFixture]
 [TestOf(typeof(WGPackBraidSystem))]
 public sealed class PackBraidTest
@@ -37,7 +38,9 @@ public sealed class PackBraidTest
         var server = pair.Server;
         var entMan = server.EntMan;
         var map = await pair.CreateTestMap();
+        var ask = entMan.System<WGPlayerAskSystem>();
         var braids = entMan.System<WGPackBraidSystem>();
+        var transform = entMan.System<SharedTransformSystem>();
 
         EntityUid ko = default, nomi = default, human = default, feather = default, cloth = default;
         await server.WaitAssertion(() =>
@@ -56,15 +59,14 @@ public sealed class PackBraidTest
 
         await server.WaitAssertion(() =>
         {
-            feather = Preen(ko, ko);
-            Preen(ko, ko);
-            Assert.That(braids.TryStartWeaving(feather, ko, cloth), Is.False, "one person made a pack");
+            feather = Preen(ko);
+            Preen(ko);
+            Assert.That(braids.TryPlan(feather, ko, cloth), Is.False, "one person made a pack");
 
-            var taken = Preen(nomi, ko);
-            Assert.That(entMan.HasComponent<WGGivenFeatherComponent>(taken), Is.False, "a feather someone else took counts as given");
-            Assert.That(braids.TryStartWeaving(feather, ko, cloth), Is.False);
-
-            Preen(nomi, nomi);
+            Preen(nomi);
+            transform.SetCoordinates(nomi, map.GridCoords.Offset(new Vector2(5f, 0f)));
+            Assert.That(braids.TryPlan(feather, ko, cloth), Is.False, "wove the feather of someone who isn't there");
+            transform.SetCoordinates(nomi, map.GridCoords);
         });
         await pair.RunTicksSync(5);
 
@@ -72,7 +74,10 @@ public sealed class PackBraidTest
         await server.WaitAssertion(() =>
         {
             pieces = entMan.GetComponent<StackComponent>(cloth).Count;
-            Assert.That(braids.TryStartWeaving(feather, ko, cloth), Is.True);
+            Assert.That(braids.TryPlan(feather, ko, cloth), Is.True);
+            Assert.That(entMan.GetComponent<WGBraidPlanComponent>(ko).Weaving, Is.False, "started before the owner agreed");
+            Assert.That(ask.TryAccept(nomi, "WGPackBraidFeather"), Is.True);
+            Assert.That(entMan.GetComponent<WGBraidPlanComponent>(ko).Weaving, Is.True, "a yes did not start the weaving");
         });
         await pair.RunSeconds(11);
 
@@ -92,7 +97,7 @@ public sealed class PackBraidTest
             Assert.That(braids.TryOfferPlace(braid, ko, nomi), Is.False, "offered to someone with feathers");
             Assert.That(braids.TryOfferPlace(braid, ko, human), Is.True);
             Assert.That(braid.Comp.Strands, Has.Count.EqualTo(2), "woven in without a yes");
-            Assert.That(entMan.System<WGPlayerAskSystem>().TryAccept(human, "WGPackBraidPlace"), Is.True);
+            Assert.That(ask.TryAccept(human, "WGPackBraidPlace"), Is.True);
             Assert.That(braid.Comp.Strands, Has.Count.EqualTo(3));
             Assert.That(braids.TryOfferPlace(braid, ko, human), Is.False, "woven in twice");
 
@@ -106,13 +111,49 @@ public sealed class PackBraidTest
         await pair.CleanReturnAsync();
         return;
 
-        EntityUid Preen(EntityUid owner, EntityUid preener)
+        EntityUid Preen(EntityUid owner)
         {
             var spawned = entMan.SpawnAttachedTo("AvaliFeather", map.GridCoords);
             entMan.System<ForensicsSystem>().TransferDna(spawned, owner, false);
-            var ev = new WGFeatherPreenedEvent(spawned, preener);
+            var ev = new WGFeatherPreenedEvent(spawned, owner);
             entMan.EventBus.RaiseLocalEvent(owner, ref ev);
             return spawned;
         }
+    }
+
+    [Test]
+    public async Task WithoutAYesNothingIsWoven()
+    {
+        await using var pair = await PoolManager.GetServerClient();
+        var server = pair.Server;
+        var entMan = server.EntMan;
+        var map = await pair.CreateTestMap();
+
+        EntityUid weaver = default;
+        await server.WaitAssertion(() =>
+        {
+            entMan.System<AtmosphereSystem>().SetMapAtmosphere(map.MapUid, false, GroundCoverTest.Air(293f));
+            weaver = entMan.SpawnAttachedTo("MobHuman", map.GridCoords);
+            var cloth = entMan.SpawnAttachedTo("MaterialCloth", map.GridCoords);
+            EntityUid feather = default;
+            for (var i = 0; i < 2; i++)
+            {
+                var owner = entMan.SpawnAttachedTo("MobAvali", map.GridCoords);
+                feather = entMan.SpawnAttachedTo("AvaliFeather", map.GridCoords);
+                var ev = new WGFeatherPreenedEvent(feather, owner);
+                entMan.EventBus.RaiseLocalEvent(owner, ref ev);
+            }
+
+            Assert.That(entMan.System<WGPackBraidSystem>().TryPlan(feather, weaver, cloth), Is.True);
+        });
+        await pair.RunSeconds(21);
+
+        await server.WaitAssertion(() =>
+        {
+            Assert.That(entMan.HasComponent<WGBraidPlanComponent>(weaver), Is.False, "still waiting after the time to answer");
+            Assert.That(entMan.EntityQueryEnumerator<WGPackBraidComponent>().MoveNext(out _, out _), Is.False);
+        });
+
+        await pair.CleanReturnAsync();
     }
 }

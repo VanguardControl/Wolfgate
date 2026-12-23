@@ -17,21 +17,28 @@ the line its blood needs to recover. The blood still needs protein. Anyone else 
 ## Room for one more (`SharedShell`)
 
 An Avali that closes its shell while carrying someone takes them in. Someone awake is asked first, with 10 seconds to
-accept; using the action again goes in alone. The guest's bleeding is held, they chill to 265 K unless they are Avali,
-and nothing mends them.
+accept; using the action again goes in alone. The guest's bleeding is held, they chill unless they are Avali, and nothing
+mends them. The cold stops at 265 K, or 5 K above where it would hurt that guest if that is higher.
 
 - The time limit, the wait and the mending stay with `StasisSystem` and `WolfmedStasisSystem`. This only listens to their
   events: any end of the stasis lets the guest out.
 - The guest leaves by walking or by clicking the alert. An unconscious one can be pulled out by anyone in 5 seconds.
-- A hit of more than 20 damage breaks a shared shell. If the Avali is deleted or turned into something else, the guest is
-  put on the floor first.
+- A hit of more than 20 damage breaks a shared shell. If the Avali is deleted, turned into something else or put in a
+  container, the guest is put on the floor.
+- Nobody who has left a shell, their own or another's, can be taken into one for 10 minutes (`WGShellRestComponent`).
+  Otherwise two Avali could hold one body's bleeding for good by taking turns.
 
 ## Pack braid (`PackBraid`)
 
-Cloth or cable used on a feather weaves the given feathers in reach into a braid: two to four people, one feather each.
-A feather is given if its owner preened it out themselves (`WGGivenFeatherComponent`), so one torn out in a fight never
-names anybody. Clicking someone without feathers with the braid offers them a strand. It can be worn on the neck or
-head, burns, and comes apart under a blade. The pack's name is read from the members' names (`WGPackNames`).
+Cloth or cable used on a preened feather weaves the feathers in reach into a braid: two to four people, one feather each.
+Everyone but the weaver is asked first, through `PlayerAsk`, and has to stand within 3 tiles. It starts when all have
+agreed, or after 20 seconds with those who have (`WGBraidPlanComponent`). Clicking someone without feathers with the braid
+offers them a strand. It can be worn on the neck or head, burns, and comes apart under a blade. The pack's name is read
+from the members' names (`WGPackNames`).
+
+- A feather knows its owner's body (`WGOwnedFeatherComponent`) but holds no name, and forgets it when saved. Weaving a
+  feather that was dropped or stolen gets nobody's name without their yes. One torn out in a fight can't be woven.
+- The braid carries the DNA of everyone in it, which can be cleaned off.
 
 The sprite is the feather art, stacked and tinted. A sprite of its own is wanted.
 
@@ -42,7 +49,10 @@ speed, steered with the movement keys, hands useless. Off, which is the default,
 
 - `WGGlideSystem` works on the z-level physics directly and only for `WGGlideComponent`. The flight shared with other
   races isn't changed. `WGGlideFlightSystem` turns a flight into a glide just before the stamina runs out.
-- A hit in the air, or using the action, folds the wings for 5 seconds.
+- The wings have to be ready before the fall begins. A hit in the air, or using the action, folds them for the rest of it.
+- They stay folded through a fall from orbit, so `WGOrbitalMobFallSystem` treats an Avali like anyone else. This side works
+  that out for itself from the layer above, because the orbital mark is known to the server only.
+- Nobody glides while pulling or being pulled, and a glider can't be grabbed.
 - Hardsuits, modsuit plating, clothing that slows its wearer below 85% and a carried person are too heavy.
 - Water or something solid under the landing trips the glider.
 
