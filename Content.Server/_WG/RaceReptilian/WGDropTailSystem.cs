@@ -129,7 +129,7 @@ public sealed partial class WGDropTailSystem : EntitySystem
         Dirty(ent.Owner, slippery);
 
         var colour = tail.MarkingColors.Count > 0 ? tail.MarkingColors[0] : humanoid.SkinColor;
-        var dropped = Spawn(ent.Comp.Dropped, Transform(ent).Coordinates);
+        var dropped = SpawnAtPosition(ent.Comp.Dropped, Transform(ent).Coordinates);
         var tint = EnsureComp<WGSkinTintComponent>(dropped);
         tint.Color = colour;
         Dirty(dropped, tint);

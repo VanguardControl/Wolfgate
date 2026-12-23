@@ -50,7 +50,7 @@ public sealed partial class WGHungSkinSystem : EntitySystem
             return;
 
         args.Handled = true;
-        Swap(ent, Spawn(ent.Comp.Hung, Transform(wall).Coordinates));
+        Swap(ent, SpawnAtPosition(ent.Comp.Hung, Transform(wall).Coordinates));
     }
 
     private void OnTakeDown(Entity<WGHungSkinComponent> ent, ref InteractHandEvent args)
@@ -59,7 +59,7 @@ public sealed partial class WGHungSkinSystem : EntitySystem
             return;
 
         args.Handled = true;
-        var item = Spawn(ent.Comp.Item, Transform(args.User).Coordinates);
+        var item = SpawnAtPosition(ent.Comp.Item, Transform(args.User).Coordinates);
         Swap(ent, item);
         _hands.PickupOrDrop(args.User, item);
     }

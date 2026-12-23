@@ -101,7 +101,7 @@ public sealed partial class WGShedSkinSystem : EntitySystem
         StartWait(ent);
         _coating.WashBody(ent);
 
-        var skin = Spawn(ent.Comp.Skin, Transform(ent).Coordinates);
+        var skin = SpawnAtPosition(ent.Comp.Skin, Transform(ent).Coordinates);
         if (TryComp<HumanoidAppearanceComponent>(ent, out var humanoid))
         {
             var tint = EnsureComp<WGSkinTintComponent>(skin);
