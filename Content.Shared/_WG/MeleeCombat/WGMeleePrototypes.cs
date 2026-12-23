@@ -240,6 +240,13 @@ public sealed partial class WGMeleeModePrototype : IPrototype
     [DataField]
     public float StaggerStamina;
 
+    /// <summary>
+    /// Tiles a heavy blow in this mode throws its target, or 0 for none. Such a blow does nothing at all to someone on
+    /// their feet who is neither exposed nor pulled by the attacker.
+    /// </summary>
+    [DataField]
+    public float ThrowDistance;
+
     [DataField]
     public float ClashMultiplier = 1f;
 

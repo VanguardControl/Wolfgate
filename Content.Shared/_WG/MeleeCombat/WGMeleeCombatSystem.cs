@@ -231,6 +231,17 @@ public sealed partial class WGMeleeCombatSystem : EntitySystem
         LowerGuard(uid);
     }
 
+    /// <summary>Ends a body's exposure early: it can guard again and blows no longer hit it harder.</summary>
+    public void EndExposure(EntityUid uid)
+    {
+        if (!TryComp<WGMeleeStatusComponent>(uid, out var status) || _timing.CurTime >= status.ExposedUntil)
+            return;
+
+        status.ExposedUntil = _timing.CurTime;
+        status.SlowUntil = _timing.CurTime;
+        Dirty(uid, status);
+    }
+
     public void LockAttacks(EntityUid uid, TimeSpan duration)
     {
         var status = Status(uid);

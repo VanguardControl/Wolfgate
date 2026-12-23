@@ -17,6 +17,13 @@ public record struct WGMeleeStatEvent(WGMeleeStat Stat, EntityUid User, EntityUi
 [ByRefEvent]
 public record struct WGNpcGuardAttemptEvent(EntityUid Attacker, bool Heavy, bool Cancelled = false);
 
+/// <summary>
+/// Raised on a body as a blow gets past every defence, before its damage. <see cref="ThrowDistance"/> is above 0 for a
+/// heavy blow in a mode that throws.
+/// </summary>
+[ByRefEvent]
+public readonly record struct WGMeleeLandedEvent(EntityUid Attacker, EntityUid Weapon, bool Heavy, float ThrowDistance);
+
 /// <summary>Sent by a client to start winding up a heavy blow with a weapon.</summary>
 [Serializable, NetSerializable]
 public sealed class WGHeavyWindupStartEvent(NetEntity weapon) : EntityEventArgs

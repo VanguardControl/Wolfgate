@@ -173,10 +173,9 @@ public sealed partial class WGMeleeCombatSystem
             return false;
         }
 
-        var vulnerable = IsVulnerable(target);
         var riposte = TryComp<WGMeleeCombatantComponent>(attacker, out var striker) && Riposting(striker);
         var deflect = false;
-        if (!vulnerable && !riposte && now < defender.ParryWindowEnd)
+        if (!IsVulnerable(target) && !riposte && now < defender.ParryWindowEnd)
         {
             if (!heavy)
             {
@@ -188,21 +187,7 @@ public sealed partial class WGMeleeCombatSystem
             deflect = mode.Deflectable;
         }
 
-        // A fighter's light blow costs the guard a share of what it cost to swing, before any chain surcharge, so holding
-        // guard outlasts mashing and a parry wins outright. Heavy blows, and blows from bodies that pay nothing to swing,
-        // cost by damage.
-        var cost = heavy || !HasComp<WGMeleeCombatantComponent>(attacker)
-            ? damage * Stat(target, defense, WGMeleeStat.GuardStaminaRatio)
-            : LightCost(attacker, weapon) * Stat(target, defense, WGMeleeStat.LightGuardShare);
-        cost *= mode.GuardDrainMultiplier;
-        if (defense == target || HasComp<GunComponent>(defense))
-            cost *= Stat(target, defense, WGMeleeStat.UnarmedGuardMultiplier);
-        if (vulnerable)
-            cost *= 2f;
-        if (deflect)
-            cost *= Stat(target, defense, WGMeleeStat.DeflectGuardCost);
-        else if (heavy)
-            cost *= Stat(target, defense, WGMeleeStat.HeavyGuardDrain);
+        var cost = GuardCost(attacker, weapon, target, defense, mode, damage, heavy, deflect);
 
         // A timed deflection always holds; its cost only winds the defender.
         if (deflect)
@@ -212,21 +197,54 @@ public sealed partial class WGMeleeCombatSystem
             return true;
         }
 
-        if (!TryComp<StaminaComponent>(target, out var stamina) ||
-            _stamina.TryTakeStamina(target, cost, stamina, attacker, weapon))
+        if (HoldGuard(attacker, weapon, (target, defender), defense, cost))
+            return true;
+
+        // The guard gave way: the blow lands and leaves the body open.
+        Land(attacker, target, weapon, defender, mode, damage, heavy);
+        return false;
+    }
+
+    /// <summary>
+    /// What stopping a blow costs a guard. A fighter's light blow costs it a share of what it cost to swing, before any
+    /// chain surcharge, so holding guard outlasts mashing and a parry wins outright. Heavy blows, and blows from bodies
+    /// that pay nothing to swing, cost by damage.
+    /// </summary>
+    private float GuardCost(EntityUid attacker, EntityUid weapon, EntityUid defender, EntityUid defense,
+        WGMeleeModePrototype mode, float damage, bool heavy, bool deflect)
+    {
+        var cost = heavy || !HasComp<WGMeleeCombatantComponent>(attacker)
+            ? damage * Stat(defender, defense, WGMeleeStat.GuardStaminaRatio)
+            : LightCost(attacker, weapon) * Stat(defender, defense, WGMeleeStat.LightGuardShare);
+        cost *= mode.GuardDrainMultiplier;
+        if (defense == defender || HasComp<GunComponent>(defense))
+            cost *= Stat(defender, defense, WGMeleeStat.UnarmedGuardMultiplier);
+        if (IsVulnerable(defender))
+            cost *= 2f;
+        if (deflect)
+            cost *= Stat(defender, defense, WGMeleeStat.DeflectGuardCost);
+        else if (heavy)
+            cost *= Stat(defender, defense, WGMeleeStat.HeavyGuardDrain);
+
+        return cost;
+    }
+
+    /// <summary>Has a held guard pay for a blow. Returns false when it can't: the guard breaks and its holder is left open.</summary>
+    private bool HoldGuard(EntityUid attacker, EntityUid weapon, Entity<WGMeleeCombatantComponent> defender, EntityUid defense, float cost)
+    {
+        if (cost <= 0f || !TryComp<StaminaComponent>(defender, out var stamina) ||
+            _stamina.TryTakeStamina(defender, cost, stamina, attacker, weapon))
         {
-            _audio.PlayPredicted(GuardSound, target, attacker);
-            Effect(WGMeleeEffect.Guarded, target, attacker, weapon, attacker);
+            _audio.PlayPredicted(GuardSound, defender, attacker);
+            Effect(WGMeleeEffect.Guarded, defender, attacker, weapon, attacker);
             return true;
         }
 
-        // The guard gives way: the blow lands and leaves the body open.
-        Effect(WGMeleeEffect.GuardBroken, target, attacker, weapon, attacker, Facing(target));
-        SetGuarding((target, defender), false);
-        Expose(target, defense, Seconds(target, defense, WGMeleeStat.GuardBreakTime));
+        Effect(WGMeleeEffect.GuardBroken, defender, attacker, weapon, attacker, Facing(defender));
+        SetGuarding(defender, false);
+        Expose(defender, defense, Seconds(defender, defense, WGMeleeStat.GuardBreakTime));
         _popup.PopupPredicted(Loc.GetString("wg-melee-guard-broken-self"),
-            Loc.GetString("wg-melee-guard-broken", ("target", target)), target, attacker, PopupType.MediumCaution);
-        Land(attacker, target, weapon, defender, mode, damage, heavy);
+            Loc.GetString("wg-melee-guard-broken", ("target", defender.Owner)), defender, attacker, PopupType.MediumCaution);
         return false;
     }
 
@@ -298,6 +316,9 @@ public sealed partial class WGMeleeCombatSystem
     {
         if (!heavy && TryComp<WGMeleeCombatantComponent>(attacker, out var striker))
             striker.LightLanded = true;
+
+        var landed = new WGMeleeLandedEvent(attacker, weapon, heavy, heavy ? mode.ThrowDistance : 0f);
+        RaiseLocalEvent(target, ref landed);
 
         // Past the commit point the heavy keeps coming: the blow still hurts, but only an early read stops it.
         if (defender is { WindupWeapon: { } windup } && !Committed(target, defender, windup))
