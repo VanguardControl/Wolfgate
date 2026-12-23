@@ -14,6 +14,7 @@ wg-safe-zone-warning = Traffic control to {$ship}. {$deed} {$next}
 wg-safe-zone-taken = Traffic control to {$ship}. {$deed} Our beam has you and your guns are locked. We let go once you are clear.
 wg-safe-zone-taken-docked = Traffic control to {$ship}. We are towing {$other} out for its fire, and you are docked to it. Your guns are locked. Undock and we let you go.
 wg-safe-zone-locked = Traffic control to {$ship}. {$deed} Your guns are locked for {$seconds} seconds.
+wg-safe-zone-fight-over = Traffic control to {$ship}. We have locked the guns of {$other}. Stop firing at it within {$seconds} seconds.
 wg-safe-zone-released = {$ship}, you are clear and your guns are free. Fire on the safe zone again and we tow you out again.
 wg-safe-zone-released-early = {$ship}, we have let you go. Your guns are free. Hold your fire in the safe zone.
 

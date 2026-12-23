@@ -34,22 +34,26 @@ The safe zone rule lets a fight that moves into the zone go on, so the station l
 
 - Two ships are fighting once each has hit the other with both outside the zone, no more than 30 s apart
   (`wg.safe_zone.fight_lapse`). Inside they may go on shooting each other, with no warning.
-- It ends for both when either hasn't shot for 30 s. A hit on the other counts as shooting, and so does any ship gun fired
-  in the zone. It also ends when a ship that was in the zone goes more than 50 m out of it again, jumps or is lost.
-- It covers those two ships and nobody else. A hit on any other ship is an offence as usual. Shots that stray onto the
-  station pass six times a fight.
+- It ends for both when either hasn't shot for 30 s. A hit on the other counts as shooting, and so does a ship gun fired in
+  the zone. Fire at an incoming missile doesn't count, nor does fire in self defence against someone else.
+- It also ends when either jumps, when one that was in the zone goes more than 50 m out of it again, and when either is
+  lost. A fight has to be flown in: a jump into the zone leaves it behind.
+- It covers those two ships, each with what was docked to it when the fight began and still is. A craft that docks on later
+  isn't in it. A hit on any other ship is an offence as usual. Shots that stray onto the station pass six times a fight.
 - A ship hit outside that never hit back may still answer inside, for 30 s after that hit. Its answer doesn't make it a
   fight, so the ship that shot at it gets nothing from it.
-- If the beam takes one of the two for what it did to someone else, the other has the usual 10 s to stop.
+- If the station tows one of the two or locks its guns, for what it did to someone else, the fight is over. The other is
+  told so and has 10 s to stop.
 
 ## Shooting back
 
 A ship hit by one that offended first may shoot back. For 10 s after each such hit it is warned but not towed, and its guns
 aren't locked. This covers its fire, its hits on that attacker and stray hits on the station. A hit on any other ship is an
-offence of its own.
+offence of its own. Ships docked together count as one here, but not ships that only share a station.
 
 - Who offended first goes by the first time each did anything but shoot back. A ship that only shoots back is to blame for
   nothing, so an aggressor hit by it earns no defence.
+- An NPC ship is never judged. It counts as the attacker if its victim had done nothing yet, so answering it is self defence.
 - A ship that chases its attacker loses the defence 10 s after the last hit it took. Its next shot in the zone has it towed.
 - A ship that answers a miss before anything has hit it is warned like anyone else, and is covered once a hit lands if the
   other fired in the zone first.
@@ -80,10 +84,11 @@ drone attacks in the zone.
   for shooting back.
 - **Buying a fight with one shot from outside.** A fight takes hits both ways, both outside. An answer given inside never
   counts, whether it comes from the right to answer or from self defence.
-- **Following a ship that wants out.** It only has to hold its fire. 30 s after its last shot its hunter has no fight left,
-  and the next hit is an offence. Shooting back after that is self defence and doesn't open the fight again.
+- **Following a ship that wants out.** It has to stop shooting at its hunter, and can still shoot down missiles. Its hunter
+  may go on for 30 s after its last shot; the next hit is an offence. Shooting back after that is self defence and doesn't
+  open the fight again.
 - **Staging a fight.** Two friends who shoot each other up outside may go on doing that inside, and nothing more: a hit on
-  anyone else is an offence, and shelling the station is one after six strays.
+  anyone else is an offence, and shelling the station is one after six strays. A friend who docks on later gets no part in it.
 - **Joining in.** A third ship has no fight with either of them. Its first shot is an offence, and either may shoot back.
 - **Shooting a ship under tow.** It can't shoot back, so the first hit on it, wherever it is by then, has the shooter towed
   or its guns locked.
@@ -105,8 +110,8 @@ the admin log under `Action`. The numbers above are fields of `WGSafeZone` and c
 `ShipShieldsSystem` calls `WGSafeZoneSystem.GunFired` for each ship gun shot, which compares the gun's distance to each
 zone and stops there for a ship outside. The old signal-fired guns report their shots themselves. Hits come from events
 that exist already. One between two ships outside is noted at most once a second for each pair, and forgotten after 30 s. A
-ship in a zone is judged at most once a second for firing and once for hits on any one grid. While no ship is warned or held
-nothing runs per tick.
+ship in a zone is judged at most once a second for firing and once for hits on any one grid. Fights are looked over once a
+second. With no fight, attack, warned ship or held ship to look after, nothing runs per tick.
 
 <!-- WOLFGATE-GENERATED START -->
 <!-- Generated by python Tools/_WG/Ci/modules.py --write. Don't edit by hand. -->

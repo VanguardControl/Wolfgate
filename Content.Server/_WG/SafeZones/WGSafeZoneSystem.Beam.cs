@@ -193,6 +193,11 @@ public sealed partial class WGSafeZoneSystem
         offender.Hold = hold;
         _held[ship] = hold;
         SetGroup(ship, hold, _group);
+        foreach (var grid in hold.Group)
+        {
+            StopFights(zone, grid);
+        }
+
         SetLabel(ship, true);
         hold.Course = FindCourse(zone, ship, hold);
         hold.Visual = ShowBeam(zone, ship, body);

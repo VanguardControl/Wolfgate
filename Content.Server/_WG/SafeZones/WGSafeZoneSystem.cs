@@ -12,6 +12,7 @@ using Content.Server.DeviceLinking.Components;
 using Content.Server.Physics.Controllers;
 using Content.Server.Power.EntitySystems;
 using Content.Server.Shuttles.Components;
+using Content.Server.Shuttles.Events;
 using Content.Shared._Mono.FireControl;
 using Content.Shared._WG.SafeZones;
 using Content.Shared._WG.ShipModules;
@@ -90,6 +91,8 @@ public sealed partial class WGSafeZoneSystem : VirtualController
 
     /// <summary>Every grid whose guns a station has locked.</summary>
     private readonly HashSet<EntityUid> _silenced = new();
+    private readonly HashSet<EntityUid> _ownSide = new();
+    private readonly HashSet<EntityUid> _struckSide = new();
     private readonly List<EntityUid> _checking = new();
     private TimeSpan _nextCheck;
     private bool _enabled;
@@ -138,6 +141,7 @@ public sealed partial class WGSafeZoneSystem : VirtualController
         SubscribeLocalEvent<WGShipShieldAttackedEvent>(OnShieldHit);
         SubscribeLocalEvent<HitscanAmmoComponent, HitscanRaycastFiredEvent>(OnBeamHit, after: [typeof(HitscanReflectSystem)]);
         SubscribeLocalEvent<GunSignalControlComponent, GunShotEvent>(OnSignalGunShot);
+        SubscribeLocalEvent<FTLStartedEvent>(OnFtlStarted);
         SubscribeLocalEvent<RoundRestartCleanupEvent>(OnRestart);
     }
 
@@ -174,9 +178,11 @@ public sealed partial class WGSafeZoneSystem : VirtualController
         _silenced.Clear();
         _attacks.Clear();
         _fights.Clear();
+        _stopping.Clear();
         _judgedFire.Clear();
         _judgedHits.Clear();
         _nextCheck = TimeSpan.Zero;
+        _nextWatch = TimeSpan.Zero;
     }
 
     /// <summary>
@@ -280,12 +286,14 @@ public sealed partial class WGSafeZoneSystem : VirtualController
 
             if (FindZone(Transform(struck).MapUid, Centre(struck)) is not { } around)
             {
-                if (IsShip(attacker) && !IsInside(attacker, 0f))
-                {
-                    Mark(_judgedHits, pair, now);
-                    NoteHitOutside(attacker, struck);
-                }
+                if (!IsShip(attacker))
+                    return;
 
+                Mark(_judgedHits, pair, now);
+                if (!IsInside(attacker, 0f))
+                    NoteHitOutside(attacker, struck);
+                else if (OffendedFirst(attacker, struck))
+                    _attacks[(struck, attacker)] = now;
                 return;
             }
 
@@ -317,25 +325,39 @@ public sealed partial class WGSafeZoneSystem : VirtualController
 
     /// <summary>
     /// Whether an attacker is to blame for something from before its victim is. A ship that has only shot back is to blame
-    /// for nothing, so being shot back at never gives an aggressor a defence.
+    /// for nothing, so being shot back at never gives an aggressor a defence. Going on with a fight is no attack. An NPC ship
+    /// is never judged, so it attacked first if its victim had nothing to its name by then.
     /// </summary>
     private bool OffendedFirst(EntityUid attacker, EntityUid victim)
     {
-        return _offenders.GetValueOrDefault(attacker)?.Blamed is { } since
-               && (_offenders.GetValueOrDefault(victim)?.Blamed is not { } own || since < own);
+        if (FightsOn(attacker, victim, false))
+            return false;
+
+        var own = _offenders.GetValueOrDefault(victim)?.Blamed;
+        if (IsNpcShip(attacker))
+            return own == null || _attacks.ContainsKey((victim, attacker));
+
+        return _offenders.GetValueOrDefault(attacker)?.Blamed is { } since && (own is not { } blamed || since < blamed);
     }
 
     /// <summary>
     /// Whether an offence is a ship's defence against one that hit it within the last few seconds. What it hits has to be
-    /// that attacker, or the station behind it: a hit on any other ship is its own doing.
+    /// that attacker, or the station behind it: a hit on any other ship is its own doing. Ships docked together count as one.
     /// </summary>
     private bool Defends(Entity<WGSafeZoneComponent> zone, EntityUid ship, WGSafeZoneOffence offence, EntityUid? struck)
     {
+        if (_attacks.Count == 0)
+            return false;
+
         var now = _timing.CurTime;
+        var anyone = offence is WGSafeZoneOffence.Fired or WGSafeZoneOffence.HitStation;
+        ListAlongside(ship, _ownSide);
+        if (!anyone && struck is { } hit)
+            ListAlongside(hit, _struckSide);
+
         foreach (var ((victim, attacker), at) in _attacks)
         {
-            if (victim == ship && now - at < zone.Comp.Defence
-                && (offence is WGSafeZoneOffence.Fired or WGSafeZoneOffence.HitStation || struck == attacker))
+            if (now - at < zone.Comp.Defence && _ownSide.Contains(victim) && (anyone || _struckSide.Contains(attacker)))
                 return true;
         }
 
@@ -382,12 +404,16 @@ public sealed partial class WGSafeZoneSystem : VirtualController
             return;
 
         var now = _timing.CurTime;
-        // Asked before anything else: an NPC ship's shots keep a fight going for the player on the other side too.
+        // Fire at a missile, or at someone who attacked it, says nothing about its fights: a ship that wants out of one has to
+        // be able to defend itself without keeping it going.
+        var intercepts = offence == WGSafeZoneOffence.Fired && UnderMissiles(ship);
+        var defends = Defends(zone, ship, offence, struck);
+        // Asked before who it is: an NPC ship's shots keep a fight going for the player on the other side too.
         var fighting = offence switch
         {
-            WGSafeZoneOffence.Fired => FightsOn(ship, null),
-            WGSafeZoneOffence.HitShip => FightsOn(ship, struck),
-            WGSafeZoneOffence.HitStation => IsStray(ship),
+            WGSafeZoneOffence.Fired => FightsOn(ship, null, !intercepts && !defends),
+            WGSafeZoneOffence.HitShip => FightsOn(ship, struck, true),
+            WGSafeZoneOffence.HitStation => !defends && IsStray(ship),
             _ => false,
         };
         if (IsRaider(ship))
@@ -396,12 +422,11 @@ public sealed partial class WGSafeZoneSystem : VirtualController
             return;
         }
 
-        if (fighting || StandsAside(zone) || IsExempt(ship) || offence == WGSafeZoneOffence.Fired && UnderMissiles(ship))
+        if (intercepts || fighting || StandsAside(zone) || IsExempt(ship)
+            || offence != WGSafeZoneOffence.HitStation && IsStopping(ship, struck))
             return;
 
-        var defends = Defends(zone, ship, offence, struck);
-        // The beam may take one side of a fight for what it did to someone else; the other has to stop, but gets its grace.
-        var towed = offence == WGSafeZoneOffence.HitTowed && !WereFighting(ship, struck);
+        var towed = offence == WGSafeZoneOffence.HitTowed;
         if (!_offenders.TryGetValue(ship, out var known))
         {
             _offenders[ship] = known = new Offender { TakeFrom = now + zone.Comp.Grace };
@@ -431,20 +456,17 @@ public sealed partial class WGSafeZoneSystem : VirtualController
         base.Update(frameTime);
 
         var now = _timing.CurTime;
-        if (_offenders.Count == 0 || now < _nextCheck)
+        if (now < _nextCheck || _offenders.Count == 0 && _attacks.Count == 0 && _fights.Count == 0 && _stopping.Count == 0)
             return;
 
         _nextCheck = now + CheckInterval;
+        WatchFights(now);
         _checking.Clear();
         _checking.AddRange(_offenders.Keys);
         foreach (var ship in _checking)
         {
             Check(ship, _offenders[ship], now);
         }
-
-        // An attacker is an offender, so with none left there is nobody to shoot back at.
-        if (_offenders.Count == 0)
-            _attacks.Clear();
 
         foreach (var (attack, at) in _attacks)
         {
@@ -505,6 +527,7 @@ public sealed partial class WGSafeZoneSystem : VirtualController
         offender.TakeFrom = now + zone.Comp.GunLock;
         offender.LockedUntil = offender.TakeFrom;
         RefreshGuns(ship);
+        StopFights(zone, ship);
         Hail(zone, ship, Loc.GetString("wg-safe-zone-locked", ("ship", _pa.GetShipName(ship)), ("deed", Deed(zone, offender.Offence)),
                 ("seconds", (int) zone.Comp.GunLock.TotalSeconds)),
             Loc.GetString("wg-safe-zone-locked-popup", ("station", Name(zone))));

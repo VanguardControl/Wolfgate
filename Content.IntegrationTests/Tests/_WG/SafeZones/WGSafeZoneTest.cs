@@ -7,9 +7,11 @@ using Content.IntegrationTests.Tests._WG.CargoLoad;
 using Content.IntegrationTests.Tests._WG.Drydock;
 using Content.Server._Mono.Drone.Components;
 using Content.Server._NF.Shuttles.Components;
+using Content.Server._WG.Encounters.Components;
 using Content.Server._WG.NpcCrew;
 using Content.Server._WG.SafeZones;
 using Content.Server.Shuttles.Components;
+using Content.Server.Shuttles.Events;
 using Content.Server.Shuttles.Systems;
 using Content.Shared.Maps;
 using Content.Shared._Mono;
@@ -49,6 +51,15 @@ public sealed class WGSafeZoneTest
   parent: WGTestSafeZoneGun
   components:
   - type: WGMiningBeamEmitter
+
+- type: entity
+  id: WGTestSafeZoneMissile
+  components:
+  - type: Projectile
+    damage:
+      types:
+        Structural: 1
+  - type: WGShipMissile
 ";
 
     /// <summary>A station with a small, quick safe zone, and a ship with a gun a way off to its side.</summary>
@@ -343,31 +354,42 @@ public sealed class WGSafeZoneTest
         await pair.CleanReturnAsync();
     }
 
-    /// <summary>Two armed ships outside the zone, with a short lapse for their fights.</summary>
-    private static async Task<(EntityUid One, EntityUid OneGun, EntityUid Two, EntityUid TwoGun, MapId Map)> BuildRivals(TestPair pair)
+    /// <summary>A station and two armed ships outside its zone, whose fights lapse in six seconds.</summary>
+    private sealed record Rivals(EntityUid Station, EntityUid One, EntityUid OneGun, EntityUid Two, EntityUid TwoGun, MapId Map);
+
+    private static async Task<Rivals> BuildRivals(TestPair pair)
     {
-        var (_, _, _, map) = await Build(pair, 150f);
-        (EntityUid Ship, EntityUid Gun) one = default, two = default;
+        var (station, _, _, map) = await Build(pair, 150f);
+        Rivals? rivals = null;
         await pair.Server.WaitPost(() =>
         {
-            pair.Server.ResolveDependency<IConfigurationManager>().SetCVar(SafeZoneCVars.FightLapse, 4f);
-            one = AddShip(pair, map, new Vector2(100f, -2.5f));
-            two = AddShip(pair, map, new Vector2(-105f, -2.5f));
+            pair.Server.ResolveDependency<IConfigurationManager>().SetCVar(SafeZoneCVars.FightLapse, 6f);
+            var (one, oneGun) = AddShip(pair, map, new Vector2(100f, -2.5f));
+            var (two, twoGun) = AddShip(pair, map, new Vector2(-105f, -2.5f));
+            rivals = new Rivals(station, one, oneGun, two, twoGun, map);
         });
-        return (one.Ship, one.Gun, two.Ship, two.Gun, map);
+        return rivals!;
+    }
+
+    private static async Task Move(TestPair pair, EntityUid grid, Vector2 to)
+    {
+        await pair.Server.WaitPost(() => pair.Server.System<SharedTransformSystem>().SetWorldPosition(grid, to));
+    }
+
+    /// <summary>Each hits the other where they are.</summary>
+    private static async Task Exchange(TestPair pair, Rivals rivals)
+    {
+        await Hit(pair, rivals.Two, rivals.One);
+        await Hit(pair, rivals.One, rivals.Two);
     }
 
     /// <summary>Puts both rivals inside the zone, clear of the station and each other.</summary>
-    private static async Task BringIn(TestPair pair, EntityUid one, EntityUid two)
+    private static async Task BringIn(TestPair pair, Rivals rivals)
     {
         // A hit on the same ship counts once a second.
         await pair.RunSeconds(1.1f);
-        await pair.Server.WaitPost(() =>
-        {
-            var xforms = pair.Server.System<SharedTransformSystem>();
-            xforms.SetWorldPosition(one, new Vector2(25f, -2.5f));
-            xforms.SetWorldPosition(two, new Vector2(-30f, -2.5f));
-        });
+        await Move(pair, rivals.One, new Vector2(25f, -2.5f));
+        await Move(pair, rivals.Two, new Vector2(-30f, -2.5f));
     }
 
     private static async Task EndRivals(TestPair pair)
@@ -378,50 +400,77 @@ public sealed class WGSafeZoneTest
     }
 
     [Test]
-    public async Task AFightCarriedInGoesOnUntilOneStops()
+    public async Task AFightCarriedInGoesOnUntilBothPause()
     {
         await using var pair = await PoolManager.GetServerClient();
         var server = pair.Server;
         var zones = server.System<WGSafeZoneSystem>();
-        var (one, oneGun, two, twoGun, _) = await BuildRivals(pair);
+        var rivals = await BuildRivals(pair);
 
-        await Hit(pair, two, one);
-        await Hit(pair, one, two);
-        await BringIn(pair, one, two);
-        for (var i = 0; i < 3; i++)
+        await Exchange(pair, rivals);
+        await BringIn(pair, rivals);
+        for (var i = 0; i < 5; i++)
         {
-            await Fire(pair, oneGun);
-            await Hit(pair, two, one);
-            await Fire(pair, twoGun);
-            await Hit(pair, one, two);
+            await Fire(pair, rivals.OneGun);
+            await Fire(pair, rivals.TwoGun);
+            await Exchange(pair, rivals);
             await pair.RunSeconds(1.5f);
         }
 
         await server.WaitAssertion(() =>
         {
-            Assert.That(zones.IsWarned(one), Is.False, "They were at it before they came in.");
-            Assert.That(zones.IsWarned(two), Is.False, "Both of them.");
+            Assert.That(zones.IsWarned(rivals.One), Is.False, "They were at it before they came in.");
+            Assert.That(zones.IsWarned(rivals.Two), Is.False, "Both of them.");
         });
 
-        await pair.RunSeconds(3f);
-        await Hit(pair, two, one);
-        await Fire(pair, twoGun);
-        await server.WaitAssertion(() =>
-        {
-            Assert.That(zones.IsWarned(one), "After a lull the fight is over, and this is a new one.");
-            Assert.That(zones.IsHeld(two), Is.False);
-        });
+        await pair.RunSeconds(5f);
+        await Hit(pair, rivals.Two, rivals.One);
+        await Fire(pair, rivals.TwoGun);
+        await server.WaitAssertion(() => Assert.That(zones.IsWarned(rivals.One), "After a lull the fight is over, and this is a new one."));
 
         // The other shoots back at it for as long as it is hit, which doesn't bring the old fight back.
-        await Hit(pair, one, two);
+        await Hit(pair, rivals.One, rivals.Two);
         await pair.RunSeconds(2.5f);
-        await Hit(pair, two, one);
-        await Fire(pair, twoGun);
+        await Hit(pair, rivals.Two, rivals.One);
+        await Fire(pair, rivals.TwoGun);
         await pair.RunSeconds(0.2f);
         await server.WaitAssertion(() =>
         {
-            Assert.That(zones.IsHeld(one), "The one who started again is taken.");
-            Assert.That(zones.IsHeld(two), Is.False, "The one who shot back is not.");
+            Assert.That(zones.IsHeld(rivals.One), "The one who started again is taken.");
+            Assert.That(zones.IsHeld(rivals.Two), Is.False, "The one who shot back is not.");
+        });
+        await EndRivals(pair);
+    }
+
+    /// <summary>One side stops, or only shoots at missiles, and the other goes on at it.</summary>
+    [TestCase(false)]
+    [TestCase(true)]
+    public async Task AFightEndsForAHunterWhenItsPreyStops(bool missiles)
+    {
+        await using var pair = await PoolManager.GetServerClient();
+        var server = pair.Server;
+        var zones = server.System<WGSafeZoneSystem>();
+        var rivals = await BuildRivals(pair);
+
+        await Exchange(pair, rivals);
+        await BringIn(pair, rivals);
+        if (missiles)
+            await server.WaitPost(() => server.EntMan.Spawn("WGTestSafeZoneMissile", new MapCoordinates(25f, 20f, rivals.Map)));
+
+        for (var i = 0; i < 6; i++)
+        {
+            await Hit(pair, rivals.One, rivals.Two);
+            if (missiles)
+                await Fire(pair, rivals.OneGun);
+            await pair.RunSeconds(1.1f);
+            if (i == 2)
+                await server.WaitAssertion(() => Assert.That(zones.IsWarned(rivals.Two), Is.False, "It may go on for a few seconds."));
+        }
+
+        await server.WaitAssertion(() =>
+        {
+            Assert.That(zones.IsWarned(rivals.Two), "Its prey hasn't shot back for too long.");
+            Assert.That(zones.IsHeld(rivals.One), Is.False);
         });
         await EndRivals(pair);
     }
@@ -432,32 +481,75 @@ public sealed class WGSafeZoneTest
         await using var pair = await PoolManager.GetServerClient();
         var server = pair.Server;
         var zones = server.System<WGSafeZoneSystem>();
-        var (one, _, two, _, map) = await BuildRivals(pair);
+        var rivals = await BuildRivals(pair);
         EntityUid bystander = default, third = default;
         await server.WaitPost(() =>
         {
-            (bystander, _) = AddShip(pair, map, new Vector2(-2.5f, 25f));
-            (third, _) = AddShip(pair, map, new Vector2(-2.5f, -30f));
+            (bystander, _) = AddShip(pair, rivals.Map, new Vector2(-2.5f, 25f));
+            (third, _) = AddShip(pair, rivals.Map, new Vector2(-2.5f, -30f));
         });
 
-        await Hit(pair, two, one);
-        await Hit(pair, one, two);
-        await BringIn(pair, one, two);
-        await Hit(pair, two, one);
-        await Hit(pair, one, two);
-        await Hit(pair, bystander, one);
-        await Hit(pair, two, third);
+        await Exchange(pair, rivals);
+        await BringIn(pair, rivals);
+        await Exchange(pair, rivals);
+        await Hit(pair, bystander, rivals.One);
+        await Hit(pair, rivals.Two, third);
         await server.WaitAssertion(() =>
         {
-            Assert.That(zones.IsWarned(one), "It has no fight with this one.");
+            Assert.That(zones.IsWarned(rivals.One), "It has no fight with this one.");
             Assert.That(zones.IsWarned(third), "Nor has a ship that joins in.");
-            Assert.That(zones.IsWarned(two), Is.False);
+            Assert.That(zones.IsWarned(rivals.Two), Is.False);
         });
 
         await pair.RunSeconds(2.5f);
-        await Hit(pair, bystander, one);
+        await Hit(pair, bystander, rivals.One);
         await pair.RunSeconds(0.2f);
-        await server.WaitAssertion(() => Assert.That(zones.IsHeld(one), "Going on at a newcomer brings the beam, fight or no fight."));
+        await Hit(pair, rivals.One, rivals.Two);
+        await pair.RunSeconds(0.2f);
+        await server.WaitAssertion(() =>
+        {
+            Assert.That(zones.IsHeld(rivals.One), "Going on at a newcomer brings the beam, fight or no fight.");
+            Assert.That(zones.IsHeld(rivals.Two), Is.False, "The other gets time to stop.");
+        });
+
+        await pair.RunSeconds(2.2f);
+        await Hit(pair, rivals.One, rivals.Two);
+        await pair.RunSeconds(0.2f);
+        await server.WaitAssertion(() => Assert.That(zones.IsHeld(rivals.Two), "But no more than that."));
+        await EndRivals(pair);
+    }
+
+    [Test]
+    public async Task AGunLockEndsAFight()
+    {
+        await using var pair = await PoolManager.GetServerClient();
+        var server = pair.Server;
+        var zones = server.System<WGSafeZoneSystem>();
+        var rivals = await BuildRivals(pair);
+        EntityUid bystander = default;
+        await server.WaitPost(() =>
+        {
+            (bystander, _) = AddShip(pair, rivals.Map, new Vector2(-2.5f, 25f));
+            server.EntMan.AddComponent<ForceAnchorComponent>(rivals.One);
+        });
+
+        await Exchange(pair, rivals);
+        await BringIn(pair, rivals);
+        await Exchange(pair, rivals);
+        await Hit(pair, bystander, rivals.One);
+        await pair.RunSeconds(2.5f);
+        await Hit(pair, bystander, rivals.One);
+        await pair.RunSeconds(0.2f);
+        await Hit(pair, rivals.One, rivals.Two);
+        await server.WaitAssertion(() =>
+        {
+            Assert.That(zones.GunsLocked(rivals.One));
+            Assert.That(zones.IsWarned(rivals.Two), Is.False, "It has a moment to stop.");
+        });
+
+        await pair.RunSeconds(2.2f);
+        await Hit(pair, rivals.One, rivals.Two);
+        await server.WaitAssertion(() => Assert.That(zones.IsWarned(rivals.Two), "Then a disarmed ship is off limits."));
         await EndRivals(pair);
     }
 
@@ -467,11 +559,12 @@ public sealed class WGSafeZoneTest
         await using var pair = await PoolManager.GetServerClient();
         var server = pair.Server;
         var zones = server.System<WGSafeZoneSystem>();
-        var (sniper, _, victim, victimGun, _) = await BuildRivals(pair);
+        var rivals = await BuildRivals(pair);
+        var (sniper, victim) = (rivals.One, rivals.Two);
 
         await Hit(pair, victim, sniper);
-        await BringIn(pair, sniper, victim);
-        await Fire(pair, victimGun);
+        await BringIn(pair, rivals);
+        await Fire(pair, rivals.TwoGun);
         await Hit(pair, sniper, victim);
         await server.WaitAssertion(() => Assert.That(zones.IsWarned(victim), Is.False, "A ship hit outside may answer inside."));
 
@@ -490,27 +583,169 @@ public sealed class WGSafeZoneTest
     }
 
     [Test]
+    public async Task AShotOutOfTheZoneStartsNoFight()
+    {
+        await using var pair = await PoolManager.GetServerClient();
+        var server = pair.Server;
+        var zones = server.System<WGSafeZoneSystem>();
+        var rivals = await BuildRivals(pair);
+
+        await Move(pair, rivals.One, new Vector2(25f, -2.5f));
+        await Hit(pair, rivals.Two, rivals.One);
+        await BringIn(pair, rivals);
+        await Fire(pair, rivals.TwoGun);
+        await server.WaitAssertion(() => Assert.That(zones.IsWarned(rivals.Two), "Only a hit with both outside may be answered inside."));
+        await EndRivals(pair);
+    }
+
+    [Test]
     public async Task AFightEndsWhenOneLeaves()
     {
         await using var pair = await PoolManager.GetServerClient();
         var server = pair.Server;
         var zones = server.System<WGSafeZoneSystem>();
-        var (one, _, two, _, _) = await BuildRivals(pair);
+        var rivals = await BuildRivals(pair);
 
-        await Hit(pair, two, one);
-        await Hit(pair, one, two);
-        await BringIn(pair, one, two);
-        await Hit(pair, two, one);
-        await Hit(pair, one, two);
-        await pair.RunSeconds(1.1f);
-        await server.WaitPost(() => server.System<SharedTransformSystem>().SetWorldPosition(one, new Vector2(140f, -2.5f)));
-        await Hit(pair, two, one);
+        await Exchange(pair, rivals);
+        await BringIn(pair, rivals);
+        await Exchange(pair, rivals);
+
+        // Nobody fires while one goes out and comes back.
+        await pair.RunSeconds(1.6f);
+        await Move(pair, rivals.One, new Vector2(120f, -2.5f));
+        await pair.RunSeconds(1.6f);
+        await Move(pair, rivals.One, new Vector2(25f, -2.5f));
+        await Fire(pair, rivals.OneGun);
+        await Fire(pair, rivals.TwoGun);
         await server.WaitAssertion(() =>
         {
-            Assert.That(zones.IsWarned(one), "It left, and is now shooting in from outside.");
-            Assert.That(zones.IsWarned(two), Is.False);
+            Assert.That(zones.IsWarned(rivals.One), "It left, and its fight stayed behind.");
+            Assert.That(zones.IsWarned(rivals.Two), "For both of them.");
         });
         await EndRivals(pair);
+    }
+
+    [Test]
+    public async Task AJumpEndsAFight()
+    {
+        await using var pair = await PoolManager.GetServerClient();
+        var server = pair.Server;
+        var em = server.EntMan;
+        var zones = server.System<WGSafeZoneSystem>();
+        var rivals = await BuildRivals(pair);
+
+        await Exchange(pair, rivals);
+        await server.WaitPost(() =>
+        {
+            var map = em.GetComponent<TransformComponent>(rivals.One).MapUid!.Value;
+            var jump = new FTLStartedEvent(rivals.One, new EntityCoordinates(map, Vector2.Zero), map, Matrix3x2.Identity, Angle.Zero);
+            em.EventBus.RaiseEvent(EventSource.Local, ref jump);
+        });
+        await BringIn(pair, rivals);
+        await Fire(pair, rivals.OneGun);
+        await Fire(pair, rivals.TwoGun);
+        await server.WaitAssertion(() =>
+        {
+            Assert.That(zones.IsWarned(rivals.One), "It jumped in, and brought no fight.");
+            Assert.That(zones.IsWarned(rivals.Two));
+        });
+        await EndRivals(pair);
+    }
+
+    [Test]
+    public async Task OnlySixShotsMayStrayOntoTheStation()
+    {
+        await using var pair = await PoolManager.GetServerClient();
+        var server = pair.Server;
+        var zones = server.System<WGSafeZoneSystem>();
+        var rivals = await BuildRivals(pair);
+
+        await Exchange(pair, rivals);
+        await BringIn(pair, rivals);
+        for (var i = 0; i < 6; i++)
+        {
+            await Exchange(pair, rivals);
+            await Hit(pair, rivals.Station, rivals.One);
+            await pair.RunSeconds(1.1f);
+        }
+
+        await server.WaitAssertion(() => Assert.That(zones.IsWarned(rivals.One), Is.False, "Six may stray."));
+        await Hit(pair, rivals.Station, rivals.One);
+        await server.WaitAssertion(() =>
+        {
+            Assert.That(zones.IsWarned(rivals.One), "Seven is shelling the station.");
+            Assert.That(zones.IsWarned(rivals.Two), Is.False);
+        });
+        await EndRivals(pair);
+    }
+
+    [Test]
+    public async Task AFightCoversWhatWasDockedWhenItBegan()
+    {
+        await using var pair = await PoolManager.GetServerClient();
+        var server = pair.Server;
+        var em = server.EntMan;
+        var zones = server.System<WGSafeZoneSystem>();
+        var rivals = await BuildRivals(pair);
+        EntityUid craft = default, craftGun = default, late = default, lateGun = default;
+        await Move(pair, rivals.Two, new Vector2(130f, -2.5f));
+        await server.WaitPost(() => (craft, craftGun) = AddDocked(rivals.One, 100f));
+        await Exchange(pair, rivals);
+        await server.WaitPost(() => (late, lateGun) = AddDocked(rivals.Two, 130f));
+
+        // Docked ships don't move well by hand, so the station comes to them.
+        await pair.RunSeconds(1.1f);
+        await Move(pair, rivals.Station, new Vector2(110.5f, 25f));
+        await Fire(pair, craftGun);
+        await Hit(pair, craft, rivals.Two);
+        await server.WaitAssertion(() =>
+        {
+            Assert.That(zones.IsWarned(craft), Is.False, "It came into the fight with the ship it is docked to.");
+            Assert.That(zones.IsWarned(rivals.Two), Is.False, "So it may be hit as well.");
+        });
+
+        await Fire(pair, lateGun);
+        await server.WaitAssertion(() => Assert.That(zones.IsWarned(late), "Docking on later doesn't join it."));
+        await EndRivals(pair);
+
+        (EntityUid, EntityUid) AddDocked(EntityUid host, float x)
+        {
+            var added = AddShip(pair, rivals.Map, new Vector2(x, 2.6f));
+            CargoDeck.Dock(em, CargoDeck.AddPort(em, host, new Vector2(2.5f, 4.5f), 180f),
+                CargoDeck.AddPort(em, added.Ship, new Vector2(2.5f, 0.5f), 0f));
+            return added;
+        }
+    }
+
+    [Test]
+    public async Task AnsweringAnNpcShipIsSelfDefence()
+    {
+        await using var pair = await PoolManager.GetServerClient();
+        var server = pair.Server;
+        var zones = server.System<WGSafeZoneSystem>();
+        var (_, ship, gun, map) = await Build(pair);
+        EntityUid npc = default;
+        await server.WaitPost(() =>
+        {
+            server.EntMan.AddComponent<ShipOwnershipComponent>(ship);
+            npc = DrydockTest.CreateShip(pair, map, new Vector2(-30f, -2.5f));
+            DrydockTest.SetFloor(pair, npc, 5);
+            server.EntMan.AddComponent<WGEncounterGridComponent>(npc);
+        });
+
+        await Hit(pair, ship, npc);
+        await Fire(pair, gun);
+        await pair.RunSeconds(2.5f);
+        await Hit(pair, ship, npc);
+        await Fire(pair, gun);
+        await pair.RunSeconds(0.2f);
+        await server.WaitAssertion(() =>
+        {
+            Assert.That(zones.IsWarned(npc), Is.False, "An NPC ship isn't judged.");
+            Assert.That(zones.IsWarned(ship), "The other is told to stop when it stops.");
+            Assert.That(zones.IsHeld(ship), Is.False, "And isn't towed for defending itself.");
+        });
+        await pair.CleanReturnAsync();
     }
 
     [Test]
