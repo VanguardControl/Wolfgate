@@ -65,6 +65,28 @@ public sealed partial class ThavenMoodsSystem
     }
 
     /// <summary>
+    /// Lets one rolled Mood go for another of the same kind, drawn from those that fit the rest. False if it isn't a rolled one
+    /// or nothing else fits.
+    /// </summary>
+    public bool TrySwapRolled(Entity<ThavenMoodsBoundComponent?> ent, int id)
+    {
+        if (!Resolve(ent, ref ent.Comp, false)
+            || ent.Comp.Moods.Find(mood => mood.Id == id && mood.Source == ThavenMoodSource.Rolled) is not { } old)
+            return false;
+
+        var rest = GetActiveMoods(ent, ent.Comp).Where(mood => mood != old).ToList();
+        var ruledOut = GetConflicts(rest);
+        ruledOut.Add(old.ProtoId.Id);
+        var dataset = _proto.Index(NoAndDataset).Values.Contains(old.ProtoId.Id) ? NoAndDataset : YesAndDataset;
+        if (!TryPick(dataset, out var picked, rest, ruledOut, GetMindDepartment(ent)))
+            return false;
+
+        RemoveMood(ent, id, false);
+        AddMood(ent, RollMood(picked), ent.Comp);
+        return true;
+    }
+
+    /// <summary>
     /// Gives a body a Mood its character chose. The traits have ruled out a third and a contradicting one by now, and an old
     /// save that slips through is stopped here.
     /// </summary>

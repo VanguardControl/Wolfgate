@@ -36,6 +36,7 @@
   # WOLFGATE(RaceThaven) START: what only Thaven can do
   - type: WGRockBreaker
   - type: WGOathCarver
+  - type: WGCairnKeeper
   # WOLFGATE END
   - type: Respirator
     damage:
