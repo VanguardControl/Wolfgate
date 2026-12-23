@@ -92,5 +92,6 @@ Tests: `ReptilianColdTest`, `ReptilianBaskTest`, `ReptilianTailTest`, `Reptilian
 - [`Resources/Prototypes/Entities/Mobs/Species/reptilian.yml`](../../../Resources/Prototypes/Entities/Mobs/Species/reptilian.yml)
   - basking, shedding, the tail
   - was 295, where a lizard settles in room air
+- [`Resources/ServerInfo/Guidebook/Mobs/_Mono/MonoReptilian.md`](../../../Resources/ServerInfo/Guidebook/Mobs/_Mono/MonoReptilian.md): what the body can do
 
 <!-- WOLFGATE-GENERATED END -->
