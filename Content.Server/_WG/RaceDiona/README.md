@@ -20,6 +20,24 @@ then the season is kept for twenty. One that never turns stays as it was made.
 - Winter: it loses no warmth and cold damage does nothing, and heat hurts 20% more. It is 20% slower, roots don't mend it and it
   bears no fruit.
 
+## The root road
+
+On a world, a Diona sets cuttings of itself in open soil: ten seconds, 30 sap and 80 thirst (20 units of water) each. A cutting
+grows into a `WGRootTree` in ten minutes, also while nobody is near, and a player has four of both together.
+
+- `IsOpenGround` is the one rule for planting and for coming up: the world's own soft ground, dry, unroofed, under no hull, with
+  nothing solid or harmful on the tile. A cutting also keeps 8 tiles from any ship and from every site that came with the world.
+- From the right-click menu of one tree its owner picks another on the same world. They sink for 15 seconds, then the far tree
+  shakes and creaks for 5, and then they stand beside it. Any hit stops it, and it can't start within 30 seconds of one.
+- During the shaking the player is a viewer at the far tree, which wakes the ground there (`WGDormancySystem.Viewers`) before
+  they arrive.
+- What they wear and carry comes along. Someone riding on them, or a creature or body anywhere in what they carry, refuses it, and
+  whatever they drag is let go.
+- The road rests for 3 minutes, kept by player.
+- Grown trees show on their world's radars and signal list. Anyone can cut or burn one.
+- Knock makes a tree listen for 30 seconds. What is said within 2.5 tiles goes to the owner's chat alone, as text, so no microphone near
+  them can pass it on. A language they don't know stays unknown.
+
 ## Gather the nymphs
 
 A Diona whose body comes apart leaves three nymphs, and the player goes on as the head. After the ten minutes the head could

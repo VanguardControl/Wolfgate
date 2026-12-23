@@ -33,6 +33,7 @@
         Autumn: "#C4541E"
         Winter: "#C9D3D6"
     - type: WGSeasonGift
+    - type: WGRootRoad
     - type: WGFruitBearer
       crops:
       - apple
