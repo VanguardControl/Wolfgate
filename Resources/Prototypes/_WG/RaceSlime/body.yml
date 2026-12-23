@@ -11,3 +11,5 @@
   - type: WGDrinkTint
     clear: [ Water, Holywater, Ice ]
   - type: WGReshape
+  - type: WGJellyMaker
+    sets: [ Fruit, Bread ]
