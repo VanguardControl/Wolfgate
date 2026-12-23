@@ -23,6 +23,27 @@
       - FloorPlanetDirt
       - FloorPlanetGrass
       - WGCavernFloorCaveSoil
+    - type: WGFruitBearer
+      crops:
+      - apple
+      - berries
+      - cabbage
+      - carrots
+      - cherry
+      - corn
+      - cucumber
+      - eggplant
+      - grape
+      - lemon
+      - lime
+      - onion
+      - orange
+      - pea
+      - pear
+      - potato
+      - pumpkin
+      - tomato
+      - watermelon
     # WOLFGATE END
 
 # Reformed Diona
