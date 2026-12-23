@@ -143,7 +143,7 @@ namespace Content.Server.Preferences.Managers
 
             // WOLFGATE(Biotype) START: a client can keep a trait its biotype was barred from later, not add it
             if (!authoritative && profile is HumanoidCharacterProfile wgSent)
-                profile = Content.Shared._WG.Biotype.WGBiotypeGates.WithoutNewKeptTraits(wgSent, curPrefs.Characters.Values, _protos);
+                profile = Content.Shared._WG.Biotype.WGBiotypeGates.WithoutNewKeptTraits(wgSent, slot, curPrefs.Characters, _protos);
             // WOLFGATE END
 
             profile.EnsureValid(session, _dependencies);

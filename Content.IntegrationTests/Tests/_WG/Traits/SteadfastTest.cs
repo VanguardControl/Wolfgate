@@ -1,9 +1,12 @@
 #nullable enable
+using System.Collections.Generic;
 using System.Linq;
 using Content.Server._Mono.Cloning;
+using Content.Server._WG.Cooking;
 using Content.Server._WG.Warmth;
 using Content.Server.Materials;
 using Content.Server.Traits;
+using Content.Shared._WG.Cooking;
 using Content.Shared._WG.Traits;
 using Content.Shared.Cloning;
 using Content.Shared.Damage;
@@ -68,6 +71,44 @@ public sealed class SteadfastTest
                         $"{species} at {levels[i]} damage: {before[i]:F2} of its speed without Steadfast, {after[i]:F2} with it.");
                 }
             });
+            entMan.DeleteEntity(mob);
+        });
+
+        await pair.CleanReturnAsync();
+    }
+
+    /// <summary>A Numbed drink eases the slowdown Steadfast leaves, as it does anyone else's.</summary>
+    [Test]
+    public async Task NumbedCupAddsToSteadfast()
+    {
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings { Connected = true });
+        var server = pair.Server;
+        var entMan = server.EntMan;
+        var map = await pair.CreateTestMap();
+
+        await server.WaitAssertion(() =>
+        {
+            var mob = entMan.SpawnAttachedTo("MobHuman", map.GridCoords);
+            var profile = HumanoidCharacterProfile.DefaultWithSpecies("Human").WithTraitPreference("Steadfast", server.ProtoMan);
+            entMan.System<TraitSystem>().WgApplyProfileTraits(mob, pair.Player!, profile);
+            var spec = new DamageSpecifier();
+            spec.DamageDict["Blunt"] = FixedPoint2.New(75);
+            entMan.System<DamageableSystem>().SetDamage(mob, entMan.GetComponent<DamageableComponent>(mob), spec);
+
+            float Slowed()
+            {
+                var ev = new ModifySlowOnDamageSpeedEvent(0.7f);
+                entMan.EventBus.RaiseLocalEvent(mob, ref ev);
+                return ev.Speed;
+            }
+
+            Assert.That(Slowed(), Is.EqualTo(0.83f).Within(0.001f));
+
+            var tea = new WGMealBuffEvent(mob, new List<WGMealTrait> { WGMealTrait.Numbed }, 1f, 6f, Cup: true);
+            entMan.EventBus.RaiseEvent(EventSource.Local, ref tea);
+            var ease = Math.Min(0.3f, 0.2f * entMan.System<WGMealSystem>().ComfortFactor(mob));
+            Assert.That(ease, Is.GreaterThan(0.01f), "The drink does nothing.");
+            Assert.That(Slowed(), Is.EqualTo(1f - 0.17f * (1f - ease)).Within(0.001f));
             entMan.DeleteEntity(mob);
         });
 

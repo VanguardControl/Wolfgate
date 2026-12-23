@@ -1,6 +1,10 @@
 #nullable enable
 using System.Collections.Generic;
+using System.Linq;
+using Content.Shared._Onyx.Wounds;
 using Content.Shared.Atmos.Components;
+using Content.Shared.Body.Systems;
+using Content.Shared.Damage;
 using Content.Shared.Damage.Components;
 using Content.Shared.FixedPoint;
 using Content.Shared.Mobs;
@@ -53,6 +57,46 @@ public sealed class RaceBalanceTest
                 Assert.That(passive.DamageCap, Is.EqualTo(FixedPoint2.New(cap)));
                 Assert.That(passive.AllowedStates, Is.EquivalentTo(new[] { MobState.Alive }));
             });
+        });
+        await pair.CleanReturnAsync();
+    }
+
+    /// <summary>A minute of passive healing, shared out over four hurt limbs, still takes off all the guide says.</summary>
+    [TestCase("MobSlimePerson")]
+    [TestCase("MobVox")]
+    public async Task PassiveHealingIsWholeOverManyParts(string mob)
+    {
+        await using var pair = await PoolManager.GetServerClient();
+        var server = pair.Server;
+        var entMan = server.EntMan;
+        var map = await pair.CreateTestMap();
+        await server.WaitAssertion(() =>
+        {
+            var body = entMan.SpawnAttachedTo(mob, map.GridCoords);
+            var types = new[] { "Blunt", "Slash", "Piercing", "Heat" };
+            var hurt = new DamageSpecifier();
+            foreach (var type in types)
+                hurt.DamageDict[type] = FixedPoint2.New(6);
+
+            var routing = entMan.System<WoundDamageRoutingSystem>();
+            foreach (var (part, _) in entMan.System<SharedBodySystem>().GetBodyChildren(body).Take(4).ToList())
+                Assert.That(routing.TryApplyPartDamage(body, part, new DamageSpecifier(hurt), null, ignoreResistances: true), Is.True);
+
+            var damageable = entMan.GetComponent<DamageableComponent>(body);
+            var before = types.ToDictionary(type => type, type => damageable.Damage.DamageDict[type]);
+            var passive = entMan.GetComponent<PassiveDamageComponent>(body).Damage;
+            for (var second = 0; second < 60; second++)
+            {
+                entMan.System<DamageableSystem>().TryChangeDamage(body, passive, true, false, damageable,
+                    originFlag: DamageableSystem.DamageOriginFlag.PassiveRecovery);
+            }
+
+            Assert.Multiple(() =>
+            {
+                foreach (var type in types)
+                    Assert.That(before[type] - damageable.Damage.DamageDict[type], Is.EqualTo(passive.DamageDict[type] * -60), type);
+            });
+            entMan.DeleteEntity(body);
         });
         await pair.CleanReturnAsync();
     }

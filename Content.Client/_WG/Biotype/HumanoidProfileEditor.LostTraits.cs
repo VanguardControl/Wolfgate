@@ -7,13 +7,15 @@ using Robust.Shared.Prototypes;
 namespace Content.Client.Lobby.UI;
 
 /// <summary>
-/// Tells the player, once for a character, that a trait it was saved with is closed to its biotype by now and has come
-/// off, and what that does to their trait points.
+/// Tells the player, once each time they open the creator, that a trait the saved character has is closed to its biotype
+/// by now and has come off, and what that does to their trait points. Saving the character ends it.
 /// </summary>
 public sealed partial class HumanoidProfileEditor
 {
     private readonly List<ProtoId<TraitPrototype>> _lostTraits = new();
     private int? _lostTraitSlot;
+    private string _lostTraitName = string.Empty;
+    private readonly HashSet<(int Slot, string Name)> _toldLostTraits = new();
     private WGLostTraitWindow? _lostTraitWindow;
 
     private void InitializeLostTraits()
@@ -24,8 +26,15 @@ public sealed partial class HumanoidProfileEditor
             if (VisibleInTree)
                 ShowLostTraits();
             else
-                _lostTraitWindow?.Close();
+                ForgetLostTraits();
         };
+    }
+
+    /// <summary>The creator closed or went away with the lobby, the round or the connection: the next opening tells again.</summary>
+    private void ForgetLostTraits()
+    {
+        _toldLostTraits.Clear();
+        _lostTraitWindow?.Close();
     }
 
     /// <summary>Remembers which of the traits just taken off the saved character still had.</summary>
@@ -43,6 +52,7 @@ public sealed partial class HumanoidProfileEditor
         _lostTraits.Clear();
         _lostTraits.AddRange(lost);
         _lostTraitSlot = CharacterSlot;
+        _lostTraitName = saved.Name;
         ShowLostTraits();
     }
 
@@ -53,7 +63,7 @@ public sealed partial class HumanoidProfileEditor
 
         var lost = _lostTraits.ToList();
         _lostTraits.Clear();
-        if (_lostTraitSlot is not { } slot || slot != CharacterSlot || !_controller.TellLostTraits(slot))
+        if (_lostTraitSlot is not { } slot || slot != CharacterSlot || !_toldLostTraits.Add((slot, _lostTraitName)))
             return;
 
         _lostTraitWindow ??= new WGLostTraitWindow();

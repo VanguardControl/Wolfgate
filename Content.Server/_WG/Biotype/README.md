@@ -47,9 +47,10 @@ markings) stays keyed on the species.
 A trait that gets a `biotypeBlacklist` after characters were saved with it also sets `biotypeLostReason`, as Uncloneable
 does. Validation leaves such a trait on the characters that have it, points included, so they load, save and spawn as
 before. `HumanoidProfileEditor.LostTraits.cs` takes it off when the player opens the character in the creator and shows
-the reason once, with how far over the trait limit the character is. Nothing is saved until the player saves; a save that is
-still over the limit drops the most expensive traits. The server refuses the trait on a character sent by a client unless
-one of the player's saved characters already keeps it (`WGBiotypeGates.WithoutNewKeptTraits`).
+the reason, with how far over the trait limit the character is. Nothing is saved until the player saves, so an unsaved
+character says it again the next time it is opened; a save that is still over the limit drops the most expensive traits.
+The server refuses the trait on a character sent by a client unless the character saved in that slot keeps it, or the slot
+is empty and the character is a copy of a saved one that does (`WGBiotypeGates.WithoutNewKeptTraits`).
 
 Surgery steps don't make a Synthetic patient scream (#821); pain still applies.
 
@@ -84,7 +85,6 @@ Surgery steps don't make a Synthetic patient scream (#821); pain still applies.
 
 - [`Content.Client/_WG/Biotype/HumanoidProfileEditor.Biotype.cs`](../../../Content.Client/_WG/Biotype/HumanoidProfileEditor.Biotype.cs)
 - [`Content.Client/_WG/Biotype/HumanoidProfileEditor.LostTraits.cs`](../../../Content.Client/_WG/Biotype/HumanoidProfileEditor.LostTraits.cs)
-- [`Content.Client/_WG/Biotype/LobbyUIController.LostTraits.cs`](../../../Content.Client/_WG/Biotype/LobbyUIController.LostTraits.cs)
 - [`Content.Client/_WG/Biotype/UI/WGLostTraitWindow.xaml`](../../../Content.Client/_WG/Biotype/UI/WGLostTraitWindow.xaml)
 - [`Content.Client/_WG/Biotype/UI/WGLostTraitWindow.xaml.cs`](../../../Content.Client/_WG/Biotype/UI/WGLostTraitWindow.xaml.cs)
 - [`Content.Client/_WG/Biotype/WGBiotypeSystem.cs`](../../../Content.Client/_WG/Biotype/WGBiotypeSystem.cs)

@@ -7,6 +7,7 @@ using Content.Client.Lobby;
 using Content.Client.Lobby.UI;
 using Content.Server._NF.Traits.Assorted;
 using Content.Server._WG.Warmth;
+using Content.Server.Database;
 using Content.Server.GameTicking;
 using Content.Server.Preferences.Managers;
 using Content.Shared._EinsteinEngines.Silicon.Components;
@@ -64,12 +65,18 @@ public sealed class LostTraitTest
     }
 
     [Test]
-    public async Task SavedCharacterKeepsItAndNewOneCantTakeIt()
+    public async Task OnlyTheSavedCharacterKeepsIt()
     {
         await using var pair = await PoolManager.GetServerClient(new PoolSettings { Connected = true, Dirty = true });
         var server = pair.Server;
         var prefs = server.ResolveDependency<IServerPreferencesManager>();
+        var db = server.ResolveDependency<IServerDbManager>();
+        var clientPrefs = pair.Client.ResolveDependency<IClientPreferencesManager>();
         var user = pair.Player!.UserId;
+
+        // The pooled player may have characters of other tests.
+        var free = Enumerable.Range(1, 29).Except(prefs.GetPreferences(user).Characters.Keys).Take(4).ToArray();
+        Assert.That(free, Has.Length.EqualTo(4));
 
         IReadOnlySet<ProtoId<TraitPrototype>> Stored(int slot = Slot) =>
             ((HumanoidCharacterProfile) prefs.GetPreferences(user).Characters[slot]).TraitPreferences;
@@ -96,15 +103,40 @@ public sealed class LostTraitTest
 
         // A saved one keeps everything: read back, and after a save that has nothing to do with traits.
         await Run(() => prefs.SetProfile(user, Slot, Character(server.ProtoMan, Saved)));
+        var row = (HumanoidCharacterProfile) (await db.GetPlayerPreferencesAsync(user, CancellationToken.None))!.Characters[Slot];
+        Assert.That(row.TraitPreferences, Is.EquivalentTo(Saved), "The database doesn't have the character.");
+        var cached = prefs.GetPreferences(user);
         await Run(() => prefs.RefreshPreferencesAsync(pair.Player!, CancellationToken.None));
+        Assert.That(prefs.GetPreferences(user), Is.Not.SameAs(cached), "The character wasn't read back.");
         Assert.That(Stored(), Is.EquivalentTo(Saved), "Loading the character took traits off.");
         await Run(() => prefs.SetProfile(user, Slot, Character(server.ProtoMan, Saved).WithName("Unit Seven"), authoritative: false));
         Assert.That(Stored(), Is.EquivalentTo(Saved), "A save from outside the creator took traits off without a word.");
 
-        // A copy of the character is a whole one.
-        await Run(() => prefs.SetProfile(user, Slot + 1, Character(server.ProtoMan, Saved), authoritative: false));
-        Assert.That(Stored(Slot + 1), Is.EquivalentTo(Saved));
+        // It lets the client give the trait to no other character: not one in another slot, though it matches...
+        await Run(() => prefs.SetProfile(user, free[0], Character(server.ProtoMan, new ProtoId<TraitPrototype>[] { "SelfAware" })));
+        await Run(() => prefs.SetProfile(user, free[0], Character(server.ProtoMan, Saved), authoritative: false));
+        Assert.That(Stored(free[0]), Does.Not.Contain(Uncloneable), "Another saved character took it.");
 
+        // ... and not a new one with other traits or of another race.
+        await Run(() => prefs.SetProfile(user, free[1],
+            Character(server.ProtoMan, new ProtoId<TraitPrototype>[] { Uncloneable, "SelfAware" }), authoritative: false));
+        Assert.That(Stored(free[1]), Is.EquivalentTo(new ProtoId<TraitPrototype>[] { "SelfAware" }), "A new character took it.");
+        await Run(() => prefs.SetProfile(user, free[2],
+            Character(server.ProtoMan, Saved, "Human").WithBiotype(WGBiotype.Synthetic), authoritative: false));
+        Assert.That(Stored(free[2]), Does.Not.Contain(Uncloneable), "A new character of another race took it.");
+
+        // A copy of the keeper is a whole one, and the keeper still saves.
+        await Run(() => prefs.SetProfile(user, free[3], Character(server.ProtoMan, Saved).WithName("Unit Eight"), authoritative: false));
+        Assert.That(Stored(free[3]), Is.EquivalentTo(Saved));
+        await Run(() => prefs.SetProfile(user, Slot, Character(server.ProtoMan, Saved).WithName("Unit Nine"), authoritative: false));
+        Assert.That(Stored(), Is.EquivalentTo(Saved));
+
+        await pair.Client.WaitPost(() =>
+        {
+            foreach (var slot in free)
+                clientPrefs.DeleteCharacter(slot);
+        });
+        await pair.RunTicksSync(30);
         await pair.CleanReturnAsync();
     }
 
@@ -123,6 +155,12 @@ public sealed class LostTraitTest
         await PoolManager.WaitUntil(client, () => states.CurrentState is LobbyState, 600);
         var user = pair.Player!.UserId;
 
+        void Show(LobbyGui.LobbyGuiState state) => ((LobbyState) states.CurrentState).Lobby!.SwitchState(state);
+
+        // An earlier test on this client may have left the creator open.
+        await client.WaitPost(() => Show(LobbyGui.LobbyGuiState.Default));
+        await pair.RunTicksSync(5);
+
         IReadOnlySet<ProtoId<TraitPrototype>> Stored() =>
             ((HumanoidCharacterProfile) prefs.GetPreferences(user).Characters[Slot]).TraitPreferences;
 
@@ -140,9 +178,8 @@ public sealed class LostTraitTest
         {
             Assert.That(Notices(), Is.Empty, "The notice came up before the creator was opened.");
 
-            var lobby = ((LobbyState) states.CurrentState).Lobby!;
-            lobby.SwitchState(LobbyGui.LobbyGuiState.CharacterSetup);
-            editor = Descendants(lobby).OfType<HumanoidProfileEditor>().Single();
+            Show(LobbyGui.LobbyGuiState.CharacterSetup);
+            editor = Descendants(((LobbyState) states.CurrentState).Lobby!).OfType<HumanoidProfileEditor>().Single();
             Assert.That(editor.Profile!.TraitPreferences, Is.EquivalentTo(Saved.Where(id => id != Uncloneable)));
             Assert.That(WGBiotypeGates.PointsOver(editor.Profile!, client.ProtoMan.Index(Physical), client.ProtoMan), Is.EqualTo(2));
             Assert.That(editor.IsDirty, Is.True);
@@ -157,6 +194,12 @@ public sealed class LostTraitTest
             editor.ResetToDefault();
             Assert.That(editor.Profile!.TraitPreferences, Does.Not.Contain(Uncloneable));
             Assert.That(Notices(), Is.Empty, "The player was told twice.");
+
+            // Closed without saving, the character still has it, so the next opening says so again.
+            Show(LobbyGui.LobbyGuiState.Default);
+            Show(LobbyGui.LobbyGuiState.CharacterSetup);
+            Assert.That(Notices(), Has.Length.EqualTo(1), "The player wasn't told again about an unsaved character.");
+            Notices()[0].Close();
         });
         await server.WaitAssertion(() => Assert.That(Stored(), Is.EquivalentTo(Saved), "Opening the creator changed the saved character."));
 
@@ -166,6 +209,13 @@ public sealed class LostTraitTest
         await pair.RunTicksSync(30);
         await server.WaitAssertion(() => Assert.That(Stored(),
             Is.EquivalentTo(new ProtoId<TraitPrototype>[] { "Steadfast", "SelfAware", "TemperatureTolerance" })));
+        await client.WaitAssertion(() =>
+        {
+            Show(LobbyGui.LobbyGuiState.Default);
+            Show(LobbyGui.LobbyGuiState.CharacterSetup);
+            Assert.That(Notices(), Is.Empty, "The player was told about a character that was saved without it.");
+            Show(LobbyGui.LobbyGuiState.Default);
+        });
 
         await pair.CleanReturnAsync();
     }

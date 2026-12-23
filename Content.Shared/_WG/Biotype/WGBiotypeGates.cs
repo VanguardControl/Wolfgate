@@ -44,21 +44,31 @@ public static class WGBiotypeGates
     }
 
     /// <summary>
-    /// Takes the barred traits off a profile a client sent, unless one of its saved characters already keeps the same
-    /// one: a client may go on with it, or copy the character, but not add it anew.
+    /// Takes the barred traits off a profile a client sent for a slot, unless the character saved there keeps them. In an
+    /// empty slot only a copy of a saved character that keeps them may have them.
     /// </summary>
-    public static HumanoidCharacterProfile WithoutNewKeptTraits(HumanoidCharacterProfile profile,
-        IEnumerable<ICharacterProfile> saved, IPrototypeManager protoManager)
+    public static HumanoidCharacterProfile WithoutNewKeptTraits(HumanoidCharacterProfile sent, int slot,
+        IReadOnlyDictionary<int, ICharacterProfile> saved, IPrototypeManager protoManager)
     {
-        var characters = saved.OfType<HumanoidCharacterProfile>().ToList();
-        foreach (var id in profile.TraitPreferences)
+        var result = sent;
+        foreach (var id in sent.TraitPreferences)
         {
-            if (protoManager.TryIndex(id, out var trait) && TraitKept(trait, profile, protoManager) &&
-                !characters.Any(character => TraitKept(trait, character, protoManager)))
-                profile = profile.WithoutTraitPreference(id, protoManager);
+            if (protoManager.TryIndex(id, out var trait) && TraitKept(trait, sent, protoManager) && !MayKeep(trait))
+                result = result.WithoutTraitPreference(id, protoManager);
         }
 
-        return profile;
+        return result;
+
+        bool MayKeep(TraitPrototype trait)
+        {
+            if (saved.TryGetValue(slot, out var current))
+                return current is HumanoidCharacterProfile own && TraitKept(trait, own, protoManager);
+
+            return saved.Values.OfType<HumanoidCharacterProfile>().Any(other => TraitKept(trait, other, protoManager) &&
+                other.Species == sent.Species &&
+                Effective(other, protoManager) == Effective(sent, protoManager) &&
+                other.TraitPreferences.SetEquals(sent.TraitPreferences));
+        }
     }
 
     /// <summary>How many points the profile's traits are over a category's limit, or 0.</summary>
