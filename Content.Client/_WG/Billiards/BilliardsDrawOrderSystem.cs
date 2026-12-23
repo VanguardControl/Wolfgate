@@ -12,7 +12,7 @@ namespace Content.Client._WG.Billiards;
 
 /// <summary>
 /// Draws people behind or beside a billiards table under it, as its art reaches past its footprint. They keep their
-/// own draw depth outside the drawing of a frame, so nothing else that reads or saves it sees the change.
+/// own draw depth and order outside the drawing of a frame, so nothing else that reads or saves them sees the change.
 /// </summary>
 public sealed partial class BilliardsDrawOrderSystem : EntitySystem
 {
@@ -30,12 +30,15 @@ public sealed partial class BilliardsDrawOrderSystem : EntitySystem
     /// </summary>
     private const float OnTable = 0.2f;
 
+    /// <summary>How far below a table's nearest point someone beside it may stand and not be in front of it, in tiles.</summary>
+    private const float Beside = 0.05f;
+
     /// <summary>The furthest a table's centre can be off screen with its edge still in view.</summary>
     private const float ViewMargin = 3f;
 
-    private readonly List<Box2> _tables = new();
+    private readonly List<Table> _tables = new();
     private readonly List<Entity<SpriteComponent, TransformComponent>> _nearby = new();
-    private readonly List<(Entity<SpriteComponent?> Sprite, int Depth)> _lowered = new();
+    private readonly List<(SpriteComponent Sprite, EntityUid Uid, int Depth, uint Order)> _lowered = new();
 
     public override void Initialize()
     {
@@ -68,17 +71,11 @@ public sealed partial class BilliardsDrawOrderSystem : EntitySystem
                 continue;
 
             var (position, rotation) = _transform.GetWorldPositionRotation(xform);
-            if (!seen.Contains(position)
-                || !TryGetFootprint(fixtures,
-                    new Transform(eyeRotation.RotateVec(position), rotation + eyeRotation),
-                    out var footprint))
-            {
+            if (!seen.Contains(position) || !TryGetFootprint(fixtures, out var footprint))
                 continue;
-            }
 
-            _tables.Add(footprint);
-            var around = Box2.CenteredAround((-eyeRotation).RotateVec(footprint.Center),
-                new Vector2(MathF.Max(footprint.Width, footprint.Height) + Reach * 2f));
+            _tables.Add(new Table(position, rotation, footprint));
+            var around = new Box2Rotated(footprint.Enlarged(Reach).Translated(position), rotation, position);
             _spriteTree.QueryAabb(_nearby, mapId, around);
         }
 
@@ -86,46 +83,55 @@ public sealed partial class BilliardsDrawOrderSystem : EntitySystem
         {
             // Someone near two tables is listed twice, but is off this depth the second time.
             if (sprite.DrawDepth != (int) DrawDepth.Mobs
-                || !IsBehind(eyeRotation.RotateVec(_transform.GetWorldPosition(xform)), _tables))
+                || !IsBehind(_transform.GetWorldPosition(xform), eyeRotation))
             {
                 continue;
             }
 
-            _lowered.Add(((uid, sprite), sprite.DrawDepth));
+            _lowered.Add((sprite, uid, sprite.DrawDepth, sprite.RenderOrder));
             _sprite.SetDrawDepth((uid, sprite), (int) DrawDepth.Objects);
+            // A highlight raises this, which would put them back over the table.
+            sprite.RenderOrder = 0;
         }
     }
 
-    /// <summary>Gives everyone <see cref="Lower"/> moved their own depth back.</summary>
+    /// <summary>Gives everyone <see cref="Lower"/> moved their own depth and order back.</summary>
     public void Restore()
     {
-        foreach (var (sprite, depth) in _lowered)
+        foreach (var (sprite, uid, depth, order) in _lowered)
         {
-            _sprite.SetDrawDepth(sprite, depth);
+            _sprite.SetDrawDepth((uid, sprite), depth);
+            sprite.RenderOrder = order;
         }
 
         _lowered.Clear();
     }
 
     /// <summary>
-    /// Whether someone is close behind or beside one of the tables, rather than in front of them or on one. Positions
-    /// are turned with the eye, so up is up on screen.
+    /// Whether someone is close behind or beside one of the tables, rather than in front of them or on one. They are in
+    /// front of a table when its nearest point is above them on screen.
     /// </summary>
-    private static bool IsBehind(Vector2 person, List<Box2> tables)
+    private bool IsBehind(Vector2 person, Angle eyeRotation)
     {
         var behind = false;
-        foreach (var table in tables)
+        foreach (var table in _tables)
         {
-            if (table.Enlarged(OnTable).Contains(person))
+            var local = (-table.Rotation).RotateVec(person - table.Position);
+            if (table.Footprint.Enlarged(OnTable).Contains(local))
                 return false;
 
-            behind |= person.Y >= table.Bottom && table.Enlarged(Reach).Contains(person);
+            if (behind || !table.Footprint.Enlarged(Reach).Contains(local))
+                continue;
+
+            var toTable = table.Footprint.ClosestPoint(local) - local;
+            behind = (table.Rotation + eyeRotation).RotateVec(toTable).Y <= Beside;
         }
 
         return behind;
     }
 
-    private static bool TryGetFootprint(FixturesComponent fixtures, Transform transform, out Box2 footprint)
+    /// <summary>The bounds of a table's solid fixtures, as it stands unturned.</summary>
+    private static bool TryGetFootprint(FixturesComponent fixtures, out Box2 footprint)
     {
         footprint = default;
         var found = false;
@@ -136,7 +142,7 @@ public sealed partial class BilliardsDrawOrderSystem : EntitySystem
 
             for (var child = 0; child < fixture.Shape.ChildCount; child++)
             {
-                var bounds = fixture.Shape.ComputeAABB(transform, child);
+                var bounds = fixture.Shape.ComputeAABB(new Transform(Vector2.Zero, Angle.Zero), child);
                 footprint = found ? footprint.Union(bounds) : bounds;
                 found = true;
             }
@@ -144,6 +150,9 @@ public sealed partial class BilliardsDrawOrderSystem : EntitySystem
 
         return found;
     }
+
+    /// <summary>A table in view: where it stands in the world, and its footprint around that point before it is turned.</summary>
+    private readonly record struct Table(Vector2 Position, Angle Rotation, Box2 Footprint);
 }
 
 /// <summary>Draws nothing: runs <see cref="BilliardsDrawOrderSystem"/> just before sprites are sorted and once they are drawn.</summary>

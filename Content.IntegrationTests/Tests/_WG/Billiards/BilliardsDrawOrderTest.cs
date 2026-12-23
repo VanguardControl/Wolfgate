@@ -53,18 +53,29 @@ public sealed class BilliardsDrawOrderTest
                 }
             }
 
+            // As a highlight leaves it.
+            var highlighted = entMan.GetComponent<SpriteComponent>(north);
+            highlighted.RenderOrder = 5;
+
             var view = Box2.CenteredAround(Vector2.Zero, new Vector2(20f, 20f));
             Assert.Multiple(() =>
             {
                 order.Lower(map.MapId, view, Angle.Zero);
                 Check("Upright view", north, west, east);
+                Assert.That(highlighted.RenderOrder, Is.Zero, "A highlight puts someone back over the table.");
 
                 order.Restore();
                 Check("After drawing");
+                Assert.That(highlighted.RenderOrder, Is.EqualTo(5));
 
                 // With the view upside down, the south side is the far one.
                 order.Lower(map.MapId, view, Angle.FromDegrees(180));
                 Check("View upside down", south, west, east);
+                order.Restore();
+
+                // Turned an eighth, the table's north and east sides face away.
+                order.Lower(map.MapId, view, Angle.FromDegrees(45));
+                Check("View at an angle", north, east);
                 order.Restore();
             });
 
