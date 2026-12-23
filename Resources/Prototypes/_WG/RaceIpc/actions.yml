@@ -9,7 +9,8 @@
     checkCanInteract: false
     checkConsciousness: false
     itemIconStyle: NoItem
-    icon: { sprite: _EinsteinEngines/Mobs/Customization/ipc_screens.rsi, state: ipc_screen_smile }
+    icon: /Textures/_WG/FontAwesome/Solid/terminal.svg.192dpi.png
+    iconColor: "#8fd694"
     event: !type:WGLiveScreenActionEvent
 
 - type: entity
