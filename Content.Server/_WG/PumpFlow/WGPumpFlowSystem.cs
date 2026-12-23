@@ -1,4 +1,5 @@
-using Content.Shared.Atmos;
+using Content.Server.Atmos.Piping.Binary.Components;
+using Content.Shared.Atmos.Components;
 using Content.Shared.Examine;
 using Robust.Shared.Timing;
 
@@ -58,9 +59,15 @@ public sealed partial class WGPumpFlowSystem : EntitySystem
             return;
 
         var flow = EnsureComp<WGPumpFlowComponent>(pump);
-        // One that was just switched on starts from this cycle, not from what it did before.
-        var weight = Running(flow) ? 1f - MathF.Exp(-dt / Smoothing) : 1f;
-        flow.Rate += (moved / dt - flow.Rate) * weight;
+        var running = Running(flow);
+        // A grid with nobody near runs its cycles further apart than the time they stand for.
+        var elapsed = running ? (float) (_timing.CurTime - flow.LastRun!.Value).TotalSeconds : dt;
+        if (elapsed <= 0f)
+            elapsed = dt;
+
+        // One that was just switched on, or has now idled twice in a row, goes by this cycle and not by what it did before.
+        var weight = running && (idle == WGPumpIdle.None || flow.Idle == WGPumpIdle.None) ? 1f - MathF.Exp(-elapsed / Smoothing) : 1f;
+        flow.Rate += (moved / elapsed - flow.Rate) * weight;
         flow.Emptied += ((emptied ? 1f : 0f) - flow.Emptied) * weight;
         flow.Idle = idle;
         flow.LastRun = _timing.CurTime;
@@ -76,12 +83,19 @@ public sealed partial class WGPumpFlowSystem : EntitySystem
     {
         rate = 0f;
         emptying = false;
-        if (!TryComp<WGPumpFlowComponent>(pump, out var flow) || !Running(flow))
+        if (!TryComp<WGPumpFlowComponent>(pump, out var flow) || !Running(flow) || SwitchedOff(pump))
             return false;
 
         rate = flow.Rate;
         emptying = flow.Rate >= Trickle && flow.Emptied > 0.5f;
         return true;
+    }
+
+    /// <summary>Whether the pump was switched off, which it only reports at its next cycle.</summary>
+    private bool SwitchedOff(EntityUid pump)
+    {
+        return TryComp<GasPressurePumpComponent>(pump, out var pressure) && !pressure.Enabled
+            || TryComp<GasVolumePumpComponent>(pump, out var volume) && !volume.Enabled;
     }
 
     private void OnExamined(Entity<WGPumpFlowComponent> ent, ref ExaminedEvent args)

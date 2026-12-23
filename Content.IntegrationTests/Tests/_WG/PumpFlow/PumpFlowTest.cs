@@ -5,6 +5,7 @@ using Content.IntegrationTests.Pair;
 using Content.Server._WG.PumpFlow;
 using Content.Server.Atmos.Components;
 using Content.Server.Atmos.EntitySystems;
+using Content.Server.Atmos.Piping.Binary.Components;
 using Content.Server.Atmos.Piping.Binary.EntitySystems;
 using Content.Shared.Atmos;
 using Content.Shared.Atmos.Components;
@@ -81,8 +82,39 @@ public sealed class PumpFlowTest
             Assert.That(transform.AnchorEntity(pump, entMan.GetComponent<TransformComponent>(pump)), Is.True);
             Assert.That(entMan.GetComponent<GasPressurePumpComponent>(pump).Enabled, Is.False);
             Assert.That(examine.GetExamineText(pump, viewer).ToString(), Does.Contain(off), "A pump that was anchored again doesn't say it is off.");
+            Assert.That(flow.TryGetFlow(pump, out _, out _), Is.False, "It says it is off and also what it moves.");
         });
 
+        await pair.CleanReturnAsync();
+    }
+
+    /// <summary>The reason a pump idles shows at its second idle cycle, and a volume pump that is off says nothing it moved.</summary>
+    [Test]
+    public async Task IdleReasonAndSwitchOffShowAtOnce()
+    {
+        await using var pair = await PoolManager.GetServerClient();
+        var server = pair.Server;
+        var map = await pair.CreateTestMap();
+        await server.WaitAssertion(() =>
+        {
+            var flow = server.System<WGPumpFlowSystem>();
+            var pump = server.EntMan.SpawnAttachedTo("GasVolumePump", map.GridCoords);
+            flow.Moved(pump, 5f, 50f, 0.5f);
+            Assert.That(flow.TryGetFlow(pump, out var rate, out _), Is.True);
+            Assert.That(rate, Is.EqualTo(10f).Within(0.01f));
+
+            // A pump near its target skips a cycle now and then.
+            flow.Idled(pump, WGPumpIdle.AtPressure, 0.5f);
+            flow.TryGetFlow(pump, out rate, out _);
+            Assert.That(rate, Is.GreaterThan(1f), "One idle cycle already counts as standing still.");
+            flow.Idled(pump, WGPumpIdle.AtPressure, 0.5f);
+            flow.TryGetFlow(pump, out rate, out _);
+            Assert.That(rate, Is.Zero, "An idle pump still says it moves gas.");
+
+            flow.Moved(pump, 5f, 50f, 0.5f);
+            server.EntMan.GetComponent<GasVolumePumpComponent>(pump).Enabled = false;
+            Assert.That(flow.TryGetFlow(pump, out _, out _), Is.False, "A volume pump that was switched off says what it moves.");
+        });
         await pair.CleanReturnAsync();
     }
 
