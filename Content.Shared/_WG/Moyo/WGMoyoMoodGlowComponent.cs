@@ -5,7 +5,7 @@ namespace Content.Shared._WG.Moyo;
 
 /// <summary>
 /// The mood a Moyo gives its lights: how the antenna torch pulses while it is lit. Only the choice is sent; each client
-/// works the pulse out from the clock (WGMoyoMoodPattern).
+/// works the pulse out for itself (WGMoyoMoodLight).
 /// </summary>
 [RegisterComponent, NetworkedComponent, AutoGenerateComponentState]
 public sealed partial class WGMoyoMoodGlowComponent : Component
@@ -17,7 +17,7 @@ public sealed partial class WGMoyoMoodGlowComponent : Component
     [DataField]
     public float Energy = 1f;
 
-    /// <summary>The least time between two changes of mood, so nobody can flicker by hand.</summary>
+    /// <summary>The least time between two changes of mood.</summary>
     [DataField]
     public TimeSpan Cooldown = TimeSpan.FromSeconds(1);
 
@@ -25,9 +25,9 @@ public sealed partial class WGMoyoMoodGlowComponent : Component
     [ViewVariables]
     public TimeSpan NextChange;
 
-    /// <summary>Client: the torch isn't at its own energy, so it has to be put back.</summary>
+    /// <summary>Client: where the torch is between its moods.</summary>
     [ViewVariables]
-    public bool Drawn;
+    public readonly WGMoyoMoodLight Light = new();
 }
 
 /// <summary>What a Moyo's lights say.</summary>

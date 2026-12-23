@@ -39,13 +39,6 @@ public sealed partial class WGMoyoDouseComponent : Component
     [DataField]
     public float UnitsPerSecond = 2f;
 
-    /// <summary>
-    /// Standing in water, a dose this small or smaller is a sample of that water, which nobody poured and which never
-    /// runs out (WGSeaSpillSystem.Expose).
-    /// </summary>
-    [DataField]
-    public float LargestSample = 2f;
-
     /// <summary>Time between two popups about the water.</summary>
     [DataField]
     public TimeSpan PopupDelay = TimeSpan.FromSeconds(5);

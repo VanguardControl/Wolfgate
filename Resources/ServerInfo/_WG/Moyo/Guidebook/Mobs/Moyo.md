@@ -146,7 +146,7 @@
   Anyone can help you with a bucket, a spray bottle or a shower. Water on your bare membrane cools you and soaks in. It is
   worth half of what drinking it would be, it fills you to Okay and no further, and it cools you to just above normal.
   Your membrane takes in 40 units at once and then 2 a second. Nothing gets through a sealed suit, and in vacuum the
-  water boils away. Rain and swimming don't count: you still have to drink.
+  water boils away. Rain, swimming, smoke and foam don't count: you still have to drink.
 
   ## Glow You Can Read
 
@@ -159,7 +159,7 @@
   - **Danger** is two short blinks and a pause.
 
   Everyone sees the pulse, and a close look says it in words, Lux or no Lux. It stays until you choose another, and
-  **Steady** ends it. Your lights have to be on, so in the dark it gives you away. Nothing shows under a cloak. You can't
+  **Steady** ends it. The light takes a moment to go over from one mood to the next. Your lights have to be on, so in the dark it gives you away. Nothing shows under a cloak. You can't
   change it while you are down or cuffed.
 
   ## Shelf-Born: Start in the Shallows
@@ -171,7 +171,7 @@
 
   You give up the deep for it:
 
-  - Vacuum hurts and freezes you. Wear a suit, as others do.
+  - Cold hurts and slows you as much as a Human, and so does vacuum. Wear a suit in space.
   - You can't charge batteries by hand.
   - Lost arms, legs, hands and feet don't grow back. Ask a medic for a new one.
   - The abyssal hardsuit and the cold suit give you no water.

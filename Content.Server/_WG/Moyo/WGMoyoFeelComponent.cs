@@ -26,4 +26,8 @@ public sealed partial class WGMoyoFeelComponent : Component
     /// <summary>How many times it has spoken up about a suit. Tests read it.</summary>
     [ViewVariables]
     public int Warnings;
+
+    /// <summary>What it said the last time. Tests read it.</summary>
+    [ViewVariables]
+    public string? LastWarning;
 }

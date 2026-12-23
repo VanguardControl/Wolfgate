@@ -105,8 +105,11 @@ public sealed partial class WGMoyoFeelSystem : EntitySystem
             return;
 
         ent.Comp.Warnings++;
-        _popup.PopupEntity(Loc.GetString("wg-moyo-feel-suit", ("suit", suit), ("time", GetTime(seconds))),
-            ent, ent, PopupType.LargeCaution);
+        var message = seconds <= 0f
+            ? Loc.GetString("wg-moyo-feel-suit-burning", ("suit", suit))
+            : Loc.GetString("wg-moyo-feel-suit", ("suit", suit), ("time", GetTime(seconds)));
+        ent.Comp.LastWarning = message;
+        _popup.PopupEntity(message, ent, ent, PopupType.LargeCaution);
     }
 
     /// <summary>The worn piece to blame for held heat: the suit if it holds any in, or else the piece that holds in the most.</summary>

@@ -2,6 +2,7 @@
 using Content.IntegrationTests.Tests._WG.Wolfmed;
 using Content.Server._WG.Moyo;
 using Content.Server.Temperature.Components;
+using Content.Server.Temperature.Systems;
 using Content.Shared.Inventory;
 using Content.Shared.Nutrition.Components;
 using Content.Shared.Nutrition.EntitySystems;
@@ -86,12 +87,50 @@ public sealed class MoyoFeelTest : WolfmedGameTest
     [Test]
     public async Task StilledAntennaeSayNothingOfTheSuitTest()
     {
-        var (moyo, _, _) = await Dress(Hardsuit, HardsuitHelmet, stilled: true);
+        var (moyo, suit, helmet) = await Dress(Hardsuit, HardsuitHelmet, stilled: true);
+        var inventory = Server.System<InventorySystem>();
         var senses = Server.System<WGMoyoSensesSystem>();
         await Pair.RunSeconds(1);
-        await Server.WaitPost(() => senses.SetReporting((moyo, SEntMan.GetComponent<WGMoyoSensesComponent>(moyo)), true));
+        await Server.WaitAssertion(() =>
+        {
+            Assert.That(Warnings(moyo), Is.Zero, "Stilled antennae spoke of the suit.");
+
+            // Loosed again, the body judges the same suit once more as the helmet goes back on.
+            senses.SetReporting((moyo, SEntMan.GetComponent<WGMoyoSensesComponent>(moyo)), true);
+            Assert.That(inventory.TryUnequip(moyo, "head", force: true), "The helmet would not come off.");
+            Assert.That(inventory.TryEquip(moyo, helmet, "head", force: true), "The helmet would not go back on.");
+        });
+
         await Pair.RunSeconds(1);
-        await Server.WaitAssertion(() => Assert.That(Warnings(moyo), Is.Zero, "Stilled antennae spoke of the suit."));
+        await Server.WaitAssertion(() =>
+        {
+            var feel = SEntMan.GetComponent<WGMoyoFeelComponent>(moyo);
+            Assert.That(feel.JudgeAt, Is.Null, "The body has not judged the helmet.");
+            Assert.That(feel.Warnings, Is.Zero, "The body brought up a suit it had kept quiet about.");
+            Assert.That(inventory.TryUnequip(moyo, "outerClothing", force: true), "The suit would not come off.");
+            Assert.That(inventory.TryEquip(moyo, suit, "outerClothing", force: true), "The suit would not go back on.");
+        });
+
+        await Pair.RunSeconds(1);
+        await Server.WaitAssertion(() => Assert.That(Warnings(moyo), Is.EqualTo(1), "Loosed antennae did not speak of the suit put on anew."));
+    }
+
+    /// <summary>A suit put on by a Moyo that is burning already is said to be cooking it now, with no time.</summary>
+    [Test]
+    public async Task SuitOnABurningMoyoHasNoTimeTest()
+    {
+        var (moyo, suit, _) = await Dress(Hardsuit, HardsuitHelmet);
+        var loc = Server.ResolveDependency<ILocalizationManager>();
+        await Server.WaitPost(() =>
+        {
+            var limit = SEntMan.GetComponent<TemperatureComponent>(moyo).HeatDamageThreshold;
+            Server.System<TemperatureSystem>().ForceChangeTemperature(moyo, limit + 20f);
+        });
+
+        await Pair.RunSeconds(1);
+        await Server.WaitAssertion(() =>
+            Assert.That(SEntMan.GetComponent<WGMoyoFeelComponent>(moyo).LastWarning,
+                Is.EqualTo(loc.GetString("wg-moyo-feel-suit-burning", ("suit", suit)))));
     }
 
     [Test]

@@ -1,35 +1,39 @@
+using Content.Server._WG.Liquids;
 using Content.Server._WG.Wolfmed.Life;
 using Content.Server.Atmos.Components;
 using Content.Server.Atmos.EntitySystems;
 using Content.Server.Body.Components;
 using Content.Server.Temperature.Components;
 using Content.Server.Temperature.Systems;
+using Content.Shared._WG.ArmorSpecialization;
 using Content.Shared._WG.Liquids;
 using Content.Shared.Atmos;
-using Content.Shared.Chemistry;
 using Content.Shared.Inventory;
 using Content.Shared.Mobs.Systems;
 using Content.Shared.Nutrition.Components;
 using Content.Shared.Nutrition.EntitySystems;
 using Content.Shared.Popups;
+using Robust.Shared.Prototypes;
 using Robust.Shared.Timing;
 
 namespace Content.Server._WG.Moyo;
 
 /// <summary>
 /// Just add water: a splash, a spray or a shower on a Moyo's membrane waters and cools it. The water is gone from
-/// whatever it came out of. Rain and clean seas and pools touch nobody, so neither waters a Moyo.
+/// whatever it came out of. Rain, seas, pools, smoke and foam don't water a Moyo.
 /// </summary>
 public sealed partial class WGMoyoDouseSystem : EntitySystem
 {
     [Dependency] private AtmosphereSystem _atmosphere = default!;
     [Dependency] private IGameTiming _timing = default!;
+    [Dependency] private IPrototypeManager _proto = default!;
     [Dependency] private InventorySystem _inventory = default!;
     [Dependency] private MobStateSystem _mobState = default!;
     [Dependency] private SharedPopupSystem _popup = default!;
     [Dependency] private TemperatureSystem _temperature = default!;
     [Dependency] private ThirstSystem _thirst = default!;
-    [Dependency] private WGLiquidSystem _liquid = default!;
+    [Dependency] private WGCivilianSpecializationSystem _specs = default!;
+    [Dependency] private WGSeaSpillSystem _sea = default!;
     [Dependency] private WolfmedBodyTemperatureSystem _bodyTemperature = default!;
 
     /// <summary>Under this many moles the body stands in vacuum, and water boils off before it soaks in.</summary>
@@ -38,19 +42,27 @@ public sealed partial class WGMoyoDouseSystem : EntitySystem
     public override void Initialize()
     {
         base.Initialize();
-        SubscribeLocalEvent<WGMoyoDouseComponent, ReactionEntityEvent>(OnReaction);
+        SubscribeLocalEvent<WGSurfaceTouchEvent>(OnTouch);
     }
 
-    private void OnReaction(Entity<WGMoyoDouseComponent> ent, ref ReactionEntityEvent args)
+    /// <summary>
+    /// A dose of liquid lands on somebody. Smoke and foam raise no such event, and a sample of the water a body stands in
+    /// is not a dose: neither is used up by touching.
+    /// </summary>
+    private void OnTouch(ref WGSurfaceTouchEvent args)
     {
-        if (args.Method == ReactionMethod.Touch && args.Reagent.ID == ent.Comp.Reagent.Id)
-            Douse(ent, args.ReagentQuantity.Quantity.Float(), args.Source?.Temperature ?? Atmospherics.T20C);
+        if (_sea.Sampling || !TryComp(args.Target, out WGMoyoDouseComponent? douse) ||
+            _specs.BlocksTouch(args.Target, _proto.Index(douse.Reagent)))
+            return;
+
+        var units = args.Mixture.GetTotalPrototypeQuantity(douse.Reagent.Id).Float();
+        Douse((args.Target, douse), units, args.Mixture.Temperature);
     }
 
     /// <summary>Pours this many units of water at this temperature over the body. Returns whether any did it good.</summary>
     public bool Douse(Entity<WGMoyoDouseComponent> ent, float units, float kelvin = Atmospherics.T20C)
     {
-        if (units <= 0f || _mobState.IsDead(ent) || units <= ent.Comp.LargestSample && InWater(ent))
+        if (units <= 0f || _mobState.IsDead(ent))
             return false;
 
         if (_atmosphere.GetContainingMixture(ent.Owner) is not { } air || air.TotalMoles < VacuumMoles)
@@ -136,11 +148,6 @@ public sealed partial class WGMoyoDouseSystem : EntitySystem
             share = MathF.Min(share, (core - line) / (core - target));
         _bodyTemperature.CoolCore(ent, -MathF.Log(1f - share), 1f);
         return true;
-    }
-
-    private bool InWater(EntityUid uid)
-    {
-        return _liquid.Contact(uid).Depth > 0f || _liquid.OpenSea(Transform(uid));
     }
 
     /// <summary>A suit and a helmet that both hold pressure leave no membrane bare.</summary>

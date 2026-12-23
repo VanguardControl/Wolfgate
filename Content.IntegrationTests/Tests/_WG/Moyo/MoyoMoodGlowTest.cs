@@ -59,6 +59,89 @@ public sealed class MoyoMoodGlowTest : WolfmedGameTest
         });
     }
 
+    /// <summary>
+    /// Switching as fast as the server allows, or faster, between every two moods: no two pulses, bright or dark, come
+    /// within half a second of each other.
+    /// </summary>
+    [Test]
+    public void SwitchingNeverPulsesFasterTest([Values(0.1, 0.4, 1.0, 1.3, 1.7, 2.6)] double every, [Values] bool soft)
+    {
+        const double step = 0.01;
+        var all = Enum.GetValues<WGMoyoMood>();
+        foreach (var first in all)
+        {
+            foreach (var second in all)
+            {
+                foreach (var third in all)
+                {
+                    var order = new[] { first, second, third };
+                    var light = new WGMoyoMoodLight();
+                    var levels = new List<float>();
+                    for (var i = 0; i < 2000; i++)
+                    {
+                        var time = i * step;
+                        levels.Add(light.Step(order[(int) (time / every) % order.Length], time, soft));
+                    }
+
+                    AssertSlow(levels, step, $"{first}, {second}, {third} every {every} s");
+                }
+            }
+        }
+    }
+
+    /// <summary>A pulse cut short by a switch does not make the light jump.</summary>
+    [Test]
+    public void SwitchingFadesTest()
+    {
+        var light = new WGMoyoMoodLight();
+        var last = light.Step(WGMoyoMood.Calm, 0, false);
+        for (var time = 0.01; time < 6.0; time += 0.01)
+        {
+            var level = light.Step(time < 2.5 ? WGMoyoMood.Calm : WGMoyoMood.Sad, time, false);
+            Assert.That(Math.Abs(level - last), Is.LessThan(0.02f), $"The light jumped at {time} s.");
+            last = level;
+        }
+
+        Assert.That(last, Is.LessThan(0.45f), "The light never went over to the new mood.");
+    }
+
+    /// <summary>Fails if two peaks or two troughs that differ by a twentieth of full light are half a second apart or less.</summary>
+    private static void AssertSlow(List<float> levels, double step, string what)
+    {
+        const float swing = 0.05f;
+        const float same = 0.0001f;
+        var peaks = new List<int>();
+        var troughs = new List<int>();
+        var rising = 0;
+        int high = 0, low = 0;
+        for (var i = 1; i < levels.Count; i++)
+        {
+            if (rising >= 0 && levels[i] > levels[high] + same)
+                high = i;
+            if (rising <= 0 && levels[i] < levels[low] - same)
+                low = i;
+
+            if (rising >= 0 && levels[i] < levels[high] - swing)
+            {
+                peaks.Add(high);
+                rising = -1;
+                low = i;
+            }
+            else if (rising <= 0 && levels[i] > levels[low] + swing)
+            {
+                troughs.Add(low);
+                rising = 1;
+                high = i;
+            }
+        }
+
+        foreach (var turns in new[] { peaks, troughs })
+        {
+            for (var i = 1; i < turns.Count; i++)
+                Assert.That((turns[i] - turns[i - 1]) * step, Is.GreaterThan(0.5), $"{what}: two pulses at {turns[i - 1] * step} and {turns[i] * step} s.");
+        }
+    }
+
     [Test]
     public void SoftenedPulsesAreFaintTest([ValueSource(nameof(Moods))] WGMoyoMood mood)
     {
@@ -137,47 +220,106 @@ public sealed class MoyoMoodGlowTest : WolfmedGameTest
         });
     }
 
-    /// <summary>The client pulses a lit torch, puts it back when the mood goes, and shows nothing under a cloak.</summary>
+    /// <summary>
+    /// A mood set on the server reaches the client, whose drawing finds that Moyo: it dims for a sad one, goes dark
+    /// under a cloak, swings less with Darken Bright Flashes, and burns evenly again once the mood is gone.
+    /// </summary>
     [Test]
-    public async Task ClientDrawsTheMoodTest()
+    public async Task ClientDrawsTheServersMoodTest()
     {
-        var config = Client.ResolveDependency<IConfigurationManager>();
-        await Client.WaitAssertion(() =>
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings { Connected = true, Dirty = true });
+        var server = pair.Server;
+        var client = pair.Client;
+        var entMan = server.EntMan;
+        var map = await CreateTestMap(pair);
+        var glow = server.System<WGMoyoMoodGlowSystem>();
+        var visuals = client.System<WGMoyoMoodGlowVisualsSystem>();
+        var config = client.ResolveDependency<IConfigurationManager>();
+
+        EntityUid moyo = default;
+        await server.WaitPost(() =>
         {
-            var visuals = Client.System<WGMoyoMoodGlowVisualsSystem>();
-            var uid = CEntMan.Spawn(null, MapCoordinates.Nullspace);
-            var light = CEntMan.AddComponent<PointLightComponent>(uid);
-            var mood = CEntMan.AddComponent<WGMoyoMoodGlowComponent>(uid);
-            mood.Mood = WGMoyoMood.Danger;
+            moyo = entMan.SpawnAttachedTo("WGMobMoyo", map.GridCoords);
+            server.PlayerMan.SetAttachedEntity(pair.Player!, moyo);
+            server.System<UnpoweredFlashlightSystem>().SetLight(moyo, true, quiet: true);
+        });
+        await pair.RunSeconds(1.5f);
+        await SetMood(WGMoyoMood.Sad);
+
+        EntityUid seen = default;
+        await client.WaitAssertion(() =>
+        {
+            seen = pair.ToClientUid(moyo);
+            Assert.That(client.EntMan.GetComponent<WGMoyoMoodGlowComponent>(seen).Mood, Is.EqualTo(WGMoyoMood.Sad), "The mood did not reach the client.");
+            Assert.That(client.EntMan.GetComponent<PointLightComponent>(seen).Enabled, "The torch is not lit on the client.");
+        });
+
+        // A second and a half of fading, whatever the torch was at.
+        await Frame();
+        await pair.RunSeconds(1.5f);
+        await Frame();
+        await client.WaitAssertion(() => Assert.That(Energy(), Is.InRange(0.2f, 0.5f), "The client did not dim the sad Moyo's torch."));
+
+        await server.WaitPost(() => entMan.AddComponent<StealthComponent>(moyo));
+        await pair.RunTicksSync(10);
+        await Frame();
+        await client.WaitAssertion(() => Assert.That(Energy(), Is.Zero, "The torch shows through a cloak."));
+        await server.WaitPost(() => entMan.RemoveComponent<StealthComponent>(moyo));
+        await SetMood(WGMoyoMood.Steady);
+
+        await Frame();
+        await pair.RunSeconds(1.5f);
+        await Frame();
+        await client.WaitAssertion(() => Assert.That(Energy(), Is.EqualTo(1f).Within(0.001f), "The torch did not go back to burning evenly."));
+
+        await SetMood(WGMoyoMood.Danger);
+        await client.WaitAssertion(() =>
+        {
+            var comp = client.EntMan.GetComponent<WGMoyoMoodGlowComponent>(seen);
+            var light = client.EntMan.GetComponent<PointLightComponent>(seen);
+            var now = client.Timing.CurTime.TotalSeconds;
+
+            float Swing()
+            {
+                // The first two seconds take in the fade.
+                now += 2.0;
+                visuals.Draw((seen, comp), light, now - 2.0);
+                var levels = new List<float>();
+                for (var i = 0; i < 1000; i++)
+                {
+                    now += 0.01;
+                    visuals.Draw((seen, comp), light, now);
+                    levels.Add(light.Energy);
+                }
+
+                return levels.Max() - levels.Min();
+            }
+
             try
             {
-                visuals.Draw((uid, mood), light, 0.3);
-                var bright = light.Energy;
-                visuals.Draw((uid, mood), light, 2.0);
-                var dark = light.Energy;
-                Assert.That(bright, Is.EqualTo(mood.Energy).Within(0.01f), "The blink is not at full light.");
-                Assert.That(dark, Is.LessThan(bright * 0.5f), "The torch does not go down between blinks.");
-
+                var full = Swing();
+                Assert.That(full, Is.GreaterThan(0.5f), "The client did not blink for danger.");
                 config.SetCVar(DarkFlashCVars.Enabled, true);
-                visuals.Draw((uid, mood), light, 0.3);
-                Assert.That(light.Energy, Is.LessThan((bright + dark) / 2f), "Darken Bright Flashes did not soften the blink.");
-
-                var stealth = CEntMan.AddComponent<StealthComponent>(uid);
-                Assert.That(stealth.Enabled, "The cloak is not on.");
-                visuals.Draw((uid, mood), light, 0.3);
-                Assert.That(light.Energy, Is.Zero, "The torch shows through a cloak.");
-                CEntMan.RemoveComponent<StealthComponent>(uid);
-
-                mood.Mood = WGMoyoMood.Steady;
-                visuals.Draw((uid, mood), light, 0.3);
-                Assert.That(light.Energy, Is.EqualTo(mood.Energy).Within(0.001f), "The torch did not go back to burning evenly.");
+                Assert.That(Swing(), Is.LessThan(full * 0.5f), "Darken Bright Flashes did not soften the blinks.");
             }
             finally
             {
                 config.SetCVar(DarkFlashCVars.Enabled, false);
-                CEntMan.DeleteEntity(uid);
             }
         });
+
+        await pair.CleanReturnAsync();
+
+        async Task SetMood(WGMoyoMood mood)
+        {
+            await server.WaitAssertion(() => Assert.That(
+                glow.TrySetMood((moyo, entMan.GetComponent<WGMoyoMoodGlowComponent>(moyo)), mood), $"The Moyo could not pick {mood}."));
+            await pair.RunTicksSync(10);
+        }
+
+        Task Frame() => client.WaitPost(() => visuals.FrameUpdate(0f));
+
+        float Energy() => client.EntMan.GetComponent<PointLightComponent>(seen).Energy;
     }
 
     private string Look(EntityUid moyo, EntityUid onlooker)

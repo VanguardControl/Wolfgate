@@ -25,4 +25,21 @@ public sealed partial class WGMoyoShelfBornComponent : Component, ITransferredBy
     {
         DamageDict = { ["Blunt"] = FixedPoint2.New(0.5f), ["Heat"] = FixedPoint2.New(0.1f) },
     };
+
+    /// <summary>The skin temperature in kelvin where the cold starts to harm it: a human's, not the abyss's 200.</summary>
+    [DataField]
+    public float ColdDamageThreshold = 260f;
+
+    /// <summary>What the cold does past that line, before its own scaling: as much as to a human.</summary>
+    [DataField]
+    public DamageSpecifier ColdDamage = new() { DamageDict = { ["Cold"] = FixedPoint2.New(0.1f) } };
+
+    /// <summary>Skin temperatures in kelvin under which the cold slows it, and to what share of its speed: a human's.</summary>
+    [DataField]
+    public Dictionary<float, float> ColdSlowdown = new()
+    {
+        [293f] = 0.8f,
+        [280f] = 0.6f,
+        [260f] = 0.4f,
+    };
 }

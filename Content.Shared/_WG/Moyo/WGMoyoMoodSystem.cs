@@ -13,7 +13,13 @@ public sealed partial class WGMoyoMoodSystem : EntitySystem
     /// <summary>Its lights have to be on, and the Moyo living and in plain sight.</summary>
     public bool IsShowing(Entity<WGMoyoMoodGlowComponent> ent)
     {
-        return ent.Comp.Mood != WGMoyoMood.Steady && IsLit(ent) && !_mobState.IsDead(ent) && !_cloak.IsCloaked(ent);
+        return GetMood(ent) != WGMoyoMood.Steady && IsLit(ent) && !_cloak.IsCloaked(ent);
+    }
+
+    /// <summary>The mood its lights are in: the dead have none.</summary>
+    public WGMoyoMood GetMood(Entity<WGMoyoMoodGlowComponent> ent)
+    {
+        return _mobState.IsDead(ent) ? WGMoyoMood.Steady : ent.Comp.Mood;
     }
 
     /// <summary>Whether the antenna torch is on.</summary>

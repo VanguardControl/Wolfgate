@@ -4,6 +4,7 @@ using Content.Server._WG.Liquids;
 using Content.Server._WG.Moyo;
 using Content.Server._WG.Wolfmed.Life;
 using Content.Server.Body.Components;
+using Content.Server.Fluids.EntitySystems;
 using Content.Server.Temperature.Components;
 using Content.Server.Temperature.Systems;
 using Content.Shared._WG.Liquids;
@@ -147,7 +148,30 @@ public sealed class MoyoDouseTest : WolfmedGameTest
         });
     }
 
-    /// <summary>The small samples dirty water touches a wader with give nothing, and a bucket over the wader still does.</summary>
+    /// <summary>Smoke and foam are not used up by who they touch, so water in them does nothing.</summary>
+    [Test]
+    public async Task WaterSmokeIsNoDrinkTest()
+    {
+        var moyo = await SpawnMoyo();
+        await Server.WaitAssertion(() =>
+        {
+            var smokes = Server.System<SmokeSystem>();
+            var smoke = SEntMan.SpawnAtPosition("Smoke", SEntMan.GetComponent<TransformComponent>(moyo).Coordinates);
+            smokes.StartSmoke(smoke, new Solution("Water", FixedPoint2.New(50)), 10f, 0);
+            SetThirst(moyo, 200f);
+            for (var i = 0; i < 10; i++)
+                smokes.SmokeReact(moyo, smoke);
+
+            Assert.Multiple(() =>
+            {
+                Assert.That(SEntMan.GetComponent<ThirstComponent>(moyo).CurrentThirst, Is.EqualTo(200f).Within(0.01f), "Water smoke watered the Moyo.");
+                Assert.That(SEntMan.GetComponent<WGMoyoDouseComponent>(moyo).Soaked, Is.Zero, "Water smoke soaked in.");
+            });
+            SEntMan.DeleteEntity(smoke);
+        });
+    }
+
+    /// <summary>A dirty pool touches a wader over and over and gives nothing. The smallest puff of a spray bottle still does.</summary>
     [Test]
     public async Task StandingInWaterIsNoDrinkTest()
     {
@@ -164,17 +188,24 @@ public sealed class MoyoDouseTest : WolfmedGameTest
             var cell = map.Tile.GridIndices;
             maps.SetTile(map.Grid, cell, new Tile(((ContentTileDefinition) tiles["WGBasinShallow"]).TileId));
             var tile = maps.GetTileRef(map.Grid, map.Grid.Comp, cell);
-            Assert.That(Server.System<WGBasinSystem>().TryPour(tile, new Solution("Water", FixedPoint2.New(1000))), "The basin took no water.");
+            var dirty = new Solution("Water", FixedPoint2.New(900));
+            dirty.AddReagent("Blood", FixedPoint2.New(100));
+            Assert.That(Server.System<WGBasinSystem>().TryPour(tile, dirty), "The basin took no water.");
             moyo = SEntMan.SpawnAttachedTo("WGMobMoyo", maps.GridTileToLocal(map.Grid, map.Grid.Comp, cell));
             Assert.That(liquid.Contact(moyo).Depth, Is.GreaterThan(0f), "The Moyo is not standing in water.");
 
-            var sample = SEntMan.GetComponent<WGMoyoDouseComponent>(moyo).LargestSample;
+            var sea = Server.System<WGSeaSpillSystem>();
+            var sample = sea.Sample(moyo, liquid.Contact(moyo));
+            Assert.That(sample.Clean, Is.False, "The pool is not dirty, so it touches nobody.");
+            Assert.That(sample.Mix?.GetTotalPrototypeQuantity("Water") > FixedPoint2.Zero, "The pool holds no water.");
             SetThirst(moyo, 200f);
-            Pour(moyo, sample);
+            sea.Expose(moyo, liquid.Contact(moyo));
+            Assert.That(sea.Sampling, Is.False, "The sample did not end.");
             Assert.That(SEntMan.GetComponent<ThirstComponent>(moyo).CurrentThirst, Is.EqualTo(200f).Within(0.01f), "A sample of the pool watered the Moyo.");
 
-            Pour(moyo, 10);
-            Assert.That(SEntMan.GetComponent<ThirstComponent>(moyo).CurrentThirst, Is.GreaterThan(200f), "A bucket did nothing for a wading Moyo.");
+            // The weakest bottle sprays a unit, and mist lands half of it.
+            Pour(moyo, 0.5f);
+            Assert.That(SEntMan.GetComponent<ThirstComponent>(moyo).CurrentThirst, Is.EqualTo(202f).Within(0.01f), "A puff of spray did nothing for a wading Moyo.");
         });
     }
 

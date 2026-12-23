@@ -6,7 +6,7 @@ metabolizer-type-wg-moyo = Moyo
 
 # The Shelf-Born trait (Traits/shelf_born.yml, WGMoyoShelfBornSystem).
 trait-wg-shelf-born-name = Shelf-Born
-trait-wg-shelf-born-desc = You come from the warm shallows, and you are an easier Moyo to learn. Ordinary hardsuits are safe and running costs no extra water. Vacuum hurts and freezes you like anyone without a suit, you can't charge batteries, the abyssal and cold suits give you no water, and lost limbs don't grow back.
+trait-wg-shelf-born-desc = You come from the warm shallows, and you are an easier Moyo to learn. Ordinary hardsuits are safe and running costs no extra water. Vacuum and cold hurt you as much as a Human, you can't charge batteries, the abyssal and cold suits give you no water, and lost limbs don't grow back.
 
 reagent-name-wg-deep-blue = Deep-Blue
 reagent-desc-wg-deep-blue = The viscous Deep-Blue carrier fluid of a Moyo. As an energy carrier it replaces blood functions by delivering energy directly and indiscriminately, making it toxic to other species.
@@ -547,6 +547,7 @@ wg-moyo-feel-heat-steady = You are at { $skin } C and burn at { $limit } C. You 
 wg-moyo-feel-heat-burning = You are at { $skin } C and burn at { $limit } C. You are burning!
 wg-moyo-feel-deep-blue = You have { $percent }% of your Deep-Blue.
 wg-moyo-feel-suit = { CAPITALIZE(THE($suit)) } holds your heat in. It will cook you in about { $time }!
+wg-moyo-feel-suit-burning = { CAPITALIZE(THE($suit)) } holds your heat in. It is cooking you now!
 wg-moyo-feel-time-half = half a minute
 wg-moyo-feel-time = { $minutes ->
         [one] a minute

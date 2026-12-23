@@ -224,7 +224,7 @@ public sealed partial class WGMoyoSensesSystem : EntitySystem
             message = Loc.GetString("wg-moyo-sense-air",
                 ("pressureBand", Loc.GetString($"wg-moyo-sense-pressure-{PressureBand(air.Pressure)}")),
                 ("pressure", MathF.Round(air.Pressure)),
-                ("temperatureBand", Loc.GetString($"wg-moyo-sense-temperature-{TemperatureBand(celsius)}")),
+                ("temperatureBand", Loc.GetString($"wg-moyo-sense-temperature-{TemperatureBand(celsius, GetColdLine(ent))}")),
                 ("temperature", MathF.Round(celsius)));
         }
 
@@ -250,18 +250,22 @@ public sealed partial class WGMoyoSensesSystem : EntitySystem
 
     /// <summary>
     /// The word for an air temperature in Celsius, with the Moyo's own lines at the ends: "searing" from 42, where the
-    /// body starts to burn, and "biting" under -73, where it starts to freeze.
+    /// body starts to burn, and "biting" under its cold line, where it starts to freeze: -73, or a Shelf-Born's own.
     /// </summary>
-    public static string TemperatureBand(float celsius) => celsius switch
+    public static string TemperatureBand(float celsius, float coldLine = -73f) => celsius switch
     {
         >= 42f => "searing",
         >= 30f => "hot",
         >= 23f => "warm",
         >= 13f => "neutral",
         >= 0f => "cool",
-        >= -73f => "cold",
-        _ => "biting",
+        _ => celsius >= coldLine ? "cold" : "biting",
     };
+
+    private float GetColdLine(EntityUid uid)
+    {
+        return TryComp(uid, out TemperatureComponent? temperature) ? temperature.ColdDamageThreshold - Atmospherics.T0C : -73f;
+    }
 
     /// <summary>What the body feels of the nearest artifact in range: how much of it is open, and whether it is stirring.</summary>
     private string? FeelArtifact(Entity<WGMoyoSensesComponent> ent)

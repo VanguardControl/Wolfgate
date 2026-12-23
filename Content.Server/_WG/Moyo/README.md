@@ -455,20 +455,22 @@ skips `BaseMobSpeciesOrganic` so it never gets a Respirator, and copies the orga
   - Deep-blue, in percent.
   Times are "about", to the half minute, and hold for what the body does at that moment: a Moyo that starts to run
   spends more. Half a second after something is put on the body judges it, and a suit that lets out less than half its
-  heat and will burn it gets a large popup with the time. It says so once until that suit comes off, so opening the
+  heat and will burn it gets a large popup with the time, or one that says it is cooking now if the skin is past the
+  burn line already. It says so once until that suit comes off, so opening the
   helmet doesn't repeat it, and not at all while the antennae are stilled. The abyssal hardsuit lets the heat out, and a
   cold suit with water under a hardsuit carries it off, so neither is spoken of.
-- **Just add water** (`WGMoyoDouseSystem`, `WGMoyoDouseComponent`). Water that touches the body (`ReactionEntityEvent`,
-  `Touch`) gives 4 thirst a unit, half of a drink's 8, up to the Okay line, and takes 1 kJ of skin heat a unit, down to
+- **Just add water** (`WGMoyoDouseSystem`, `WGMoyoDouseComponent`). Water that lands on the body (`WGSurfaceTouchEvent`)
+  gives 4 thirst a unit, half of a drink's 8, up to the Okay line, and takes 1 kJ of skin heat a unit, down to
   1 K over normal, with an overheated core pulled after it. A full splash is 20 units: 80 thirst and about 7 K. Water
   hotter than that line cools nothing. A suit and helmet that both hold pressure keep it out, vacuum boils it off, and a
   dead body gains nothing.
   Where the water comes from: a splash, a swung bucket and a spray bottle or extinguisher take their dose out of the
   container. A shower takes it out of its tank but touches with twice what it sprayed, and a vapour touches everyone it
   passes, so the membrane takes in 40 units at once and 2 a second after that (`mostUnits`, `unitsPerSecond`). Rain and
-  clean pools and seas never raise a touch. Dirty ones do, 2 units at most every 2 s and never used up
-  (`WGSeaSpillSystem.Expose`), so a dose that small does nothing to a body standing in water (`largestSample`). A
-  bucket poured over a wading Moyo still works. Puddles only touch who slips, and a Moyo doesn't.
+  clean pools and seas never raise a touch. Dirty ones do, every 2 s and never used up, so the system passes over a
+  touch raised while `WGSeaSpillSystem.Sampling` is set. A dose of any size poured on a wading Moyo counts: the weakest
+  bottle sprays one unit. Smoke and foam aren't used up by who they touch either. They react without a
+  `WGSurfaceTouchEvent`, which is what this system listens to. Puddles only touch who slips, and a Moyo doesn't.
 - **Open Core** (`WGMoyoCoreChargeSystem`, `WGMoyoCoreChargeComponent`, action `WGActionMoyoCharge`, a toggle). While
   on, once a second, whatever the active hand holds that has a battery (a cell, or a device with a cell slot or a
   battery of its own, guns included) gains up to 15 charge times the throttle; each unit leaves 600 J in the body
@@ -511,18 +513,21 @@ skips `BaseMobSpeciesOrganic` so it never gets a Respirator, and copies the orga
   inside a container. Bystanders see it whether or not they can read the words, so light-speech in the dark gives the
   speaker away. `ChatSystem` is not edited for it. The macrochondria's light and the night-vision tint stay cyan (Kiki:
   internals stay the same).
-- **Mood of the lights** (`WGMoyoMoodGlowComponent`, `WGMoyoMoodPattern` and `WGMoyoMoodSystem` in Shared,
+- **Mood of the lights** (`WGMoyoMoodGlowComponent`, `WGMoyoMoodPattern`, `WGMoyoMoodLight` and `WGMoyoMoodSystem` in Shared,
   `WGMoyoMoodGlowSystem` on the server, `WGMoyoMoodGlowVisualsSystem` on the client). A Moyo right-clicks itself and
   picks one of five moods, or Steady, from the Glow mood menu: no button on the action bar. The server keeps and sends
-  only the choice. Each client sets the torch's energy every frame from the clock, so a pulse costs no traffic and two
-  Moyo in one mood pulse together. Pulses are at least 0.6 s apart in every pattern, and a mood can change
-  once a second. Darken Bright Flashes (`wg.dark_flash`) leaves 30 % of each pulse. The mood shows, in light and on
+  only the choice. Each client sets the torch's energy every frame (`WGMoyoMoodLight`), so a pulse costs no traffic.
+  Pulses are at least 0.6 s apart in every pattern. A mood can change once a second, and however often it does the
+  client waits for a fast pulse to finish and then fades to the new mood for a second before its pulses start, so a
+  switch can't bring two pulses closer together either. Darken Bright Flashes (`wg.dark_flash`) leaves 30 % of each pulse. The mood shows, in light and on
   examine, only while the torch is on and the Moyo is alive. A cloaked Moyo's torch is not drawn at all, mood or none.
   The markings' own glow doesn't pulse.
 - **Shelf-Born** (`Traits/shelf_born.yml`, `WGMoyoShelfBornComponent`, `WGMoyoShelfBornSystem`). A free trait for Moyo
   only, for people trying the race. The trait adds one component, and its startup changes the body:
   - Lost: `WGSealedMembrane` and `PressureImmunity`, so vacuum hurts as it hurts a human (0.5 Blunt and 0.1 Heat before
-    scaling, where the mob's own `Barotrauma` has 0.15 Blunt) and the skin freezes; `WGMoyoCoreCharge` with its action;
+    scaling, where the mob's own `Barotrauma` has 0.15 Blunt) and the skin freezes; the abyss's
+    cold resistance, for a human's damage line (260 K), damage (0.1 Cold) and slowdown, which Wolfmed's hypothermia
+    lines, the warmth warnings and the Sense bands follow; `WGMoyoCoreCharge` with its action;
     and every slot `WGMoyoRegrowth` grows. That component stays with no slots, since it also gives a hollow head its
     eyes and markings and seals a stump. Without the membrane the abyssal and cold suits' water feed does nothing.
   - Gained: no `WGMoyoExertion`, so running is free, and 2000 J/s of metabolic heat in place of 3000. In a
@@ -576,17 +581,19 @@ skips `BaseMobSpeciesOrganic` so it never gets a Respirator, and copies the orga
 
 `MoyoFeelTest` puts a Moyo in a basic hardsuit and checks that it burns within half a minute of the time it was told,
 that the suit is spoken of once while it is on and again once it is put on anew, that stilled antennae and the abyssal
-hardsuit keep it quiet, and that water in the void lasts as long as the body says.
+hardsuit keep it quiet, that a Moyo burning already is told so, and that water in the void lasts as long as the body says.
 
-`MoyoDouseTest` pours water on a Moyo and checks the half worth, the Okay line, the cooling line, the 40 units, a dirty
-pool, and that a sealed suit, vacuum and death stop it.
+`MoyoDouseTest` pours water on a Moyo and checks the half worth, the Okay line, the cooling line, the 40 units, and that
+a sealed suit, vacuum and death stop it. Water smoke and a dirty pool give nothing, and the smallest puff of spray in
+that pool does.
 
-`MoyoMoodGlowTest` samples every pattern for a minute and fails on two pulses within half a second, checks that
-Darken Bright Flashes softens them, that the mood needs lit lights and no cloak to show, that it stays, that it can't be
-changed twice in a moment or while down, and that the client puts the torch back.
+`MoyoMoodGlowTest` samples every pattern for a minute and fails on two pulses within half a second, and does the
+same for every three moods switched as fast as allowed and faster. It checks that Darken Bright Flashes softens them, that the mood needs lit lights and no cloak to show, that it stays, that it can't be
+changed twice in a moment or while down, and that a mood set on
+the server dims, blinks and hides that Moyo's torch on a client.
 
 `MoyoShelfBornTest` applies the trait as a spawn does, to a Moyo and to a human, who doesn't get it; checks that the
-parts are gone and that a clone lacks them too; and keeps a Shelf-Born Moyo in a basic hardsuit for two minutes in air and
+parts are gone, that cold and pressure do to it what they do to a human, and that a clone is the same; and keeps a Shelf-Born Moyo in a basic hardsuit for two minutes in air and
 one in vacuum, unharmed, and bare in vacuum, where it is hurt and freezes.
 
 `MoyoFabricatorTest` checks that the biofabricator has a recipe for every organ of the Moyo body prototype but the
@@ -722,10 +729,12 @@ heat all gets out and a cool one's does not; and that both AstroVends sell it, p
 
 ### Shared
 
+- [`Content.Shared/_WG/Moyo/SharedTemperatureSystem.Moyo.cs`](../../../Content.Shared/_WG/Moyo/SharedTemperatureSystem.Moyo.cs)
 - [`Content.Shared/_WG/Moyo/WGMoyoCoolingFieldComponent.cs`](../../../Content.Shared/_WG/Moyo/WGMoyoCoolingFieldComponent.cs)
 - [`Content.Shared/_WG/Moyo/WGMoyoEvents.cs`](../../../Content.Shared/_WG/Moyo/WGMoyoEvents.cs)
 - [`Content.Shared/_WG/Moyo/WGMoyoMacrochondriaComponent.cs`](../../../Content.Shared/_WG/Moyo/WGMoyoMacrochondriaComponent.cs)
 - [`Content.Shared/_WG/Moyo/WGMoyoMoodGlowComponent.cs`](../../../Content.Shared/_WG/Moyo/WGMoyoMoodGlowComponent.cs)
+- [`Content.Shared/_WG/Moyo/WGMoyoMoodLight.cs`](../../../Content.Shared/_WG/Moyo/WGMoyoMoodLight.cs)
 - [`Content.Shared/_WG/Moyo/WGMoyoMoodPattern.cs`](../../../Content.Shared/_WG/Moyo/WGMoyoMoodPattern.cs)
 - [`Content.Shared/_WG/Moyo/WGMoyoMoodSystem.cs`](../../../Content.Shared/_WG/Moyo/WGMoyoMoodSystem.cs)
 - [`Content.Shared/_WG/Moyo/WGMoyoOrganVisuals.cs`](../../../Content.Shared/_WG/Moyo/WGMoyoOrganVisuals.cs)

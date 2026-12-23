@@ -8,7 +8,7 @@ using Robust.Shared.Timing;
 namespace Content.Client._WG.Moyo;
 
 /// <summary>
-/// Pulses a Moyo's antenna torch in the mood it was given, by the clock alone, and puts the torch out on a cloaked one.
+/// Pulses a Moyo's antenna torch in the mood it was given, with nothing sent for it but the mood, and puts the torch out on a cloaked one.
 /// Darken Bright Flashes (<see cref="DarkFlashCVars.Enabled"/>) leaves a faint swell of each pulse.
 /// </summary>
 public sealed partial class WGMoyoMoodGlowVisualsSystem : EntitySystem
@@ -38,21 +38,19 @@ public sealed partial class WGMoyoMoodGlowVisualsSystem : EntitySystem
         }
     }
 
-    /// <summary>Sets one torch for this moment. A torch with nothing to show goes back to its own energy once.</summary>
+    /// <summary>Sets one torch for this moment. Its mood goes on under a cloak, unseen.</summary>
     public void Draw(Entity<WGMoyoMoodGlowComponent> ent, PointLightComponent light, double seconds)
     {
         if (!light.Enabled)
+        {
+            ent.Comp.Light.Reset();
             return;
+        }
 
-        var share = 1f;
+        var share = ent.Comp.Light.Step(_mood.GetMood(ent), seconds, _soft);
         if (_cloak.IsCloaked(ent))
             share = 0f;
-        else if (_mood.IsShowing(ent))
-            share = WGMoyoMoodPattern.GetLevel(ent.Comp.Mood, seconds, _soft);
-        else if (!ent.Comp.Drawn)
-            return;
 
-        ent.Comp.Drawn = share != 1f;
         _lights.SetEnergy(ent, ent.Comp.Energy * share, light);
     }
 }

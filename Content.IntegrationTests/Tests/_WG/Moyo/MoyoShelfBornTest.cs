@@ -4,6 +4,7 @@ using System.Linq;
 using Content.IntegrationTests.Tests._WG.Wolfmed;
 using Content.Server._Mono.Cloning;
 using Content.Server._WG.Moyo;
+using Content.Server._WG.Wolfmed.Life;
 using Content.Server.Atmos.Components;
 using Content.Server.Body.Components;
 using Content.Server.Materials;
@@ -20,7 +21,10 @@ using Content.Shared.FixedPoint;
 using Content.Shared.Inventory;
 using Content.Shared.Mind;
 using Content.Shared.Preferences;
+using Content.Shared.Temperature.Components;
 using Robust.Shared.GameObjects;
+using Robust.Shared.IoC;
+using Robust.Shared.Prototypes;
 
 namespace Content.IntegrationTests.Tests._WG.Moyo;
 
@@ -185,7 +189,28 @@ public sealed class MoyoShelfBornTest : WolfmedGameTest
             Assert.That(entMan.HasComponent<WGMoyoCoreChargeComponent>(moyo), Is.False, "The core still charges.");
             Assert.That(entMan.GetComponent<WGMoyoRegrowthComponent>(moyo).Slots, Is.Empty, "Limbs still grow back.");
         });
+        AssertHumanCold(entMan, moyo);
         Assert.That(ChargeActions(entMan, moyo), Is.Empty, "Open Deep-Core is still on the bar.");
+    }
+
+    /// <summary>Cold and pressure do to it what they do to a human, and Wolfmed's cold lines follow.</summary>
+    private static void AssertHumanCold(IEntityManager entMan, EntityUid moyo)
+    {
+        var protos = IoCManager.Resolve<IPrototypeManager>();
+        var human = protos.Index<EntityPrototype>("MobHuman");
+        Assert.That(human.TryComp<TemperatureComponent>(out var humanTemperature, entMan.ComponentFactory));
+        Assert.That(human.TryComp<TemperatureSpeedComponent>(out var humanSpeed, entMan.ComponentFactory));
+        Assert.That(human.TryComp<BarotraumaComponent>(out var humanPressure, entMan.ComponentFactory));
+        var temperature = entMan.GetComponent<TemperatureComponent>(moyo);
+        var lines = entMan.System<WolfmedBodyTemperatureSystem>().GetLines(moyo);
+        Assert.Multiple(() =>
+        {
+            Assert.That(temperature.ColdDamageThreshold, Is.EqualTo(humanTemperature!.ColdDamageThreshold), "The cold starts to hurt it at another line than a human's.");
+            Assert.That(temperature.ColdDamage.DamageDict, Is.EquivalentTo(humanTemperature.ColdDamage.DamageDict), "The cold hurts it more or less than a human.");
+            Assert.That(entMan.GetComponent<TemperatureSpeedComponent>(moyo).Thresholds, Is.EquivalentTo(humanSpeed!.Thresholds), "The cold slows it unlike a human.");
+            Assert.That(entMan.GetComponent<BarotraumaComponent>(moyo).Damage.DamageDict, Is.EquivalentTo(humanPressure!.Damage.DamageDict), "Pressure hurts it more or less than a human.");
+            Assert.That(lines?.ColdDown, Is.GreaterThan(temperature.ColdDamageThreshold), "The hypothermia lines did not follow.");
+        });
     }
 
     /// <summary>The body's Open Deep-Core actions that are not on their way out.</summary>
