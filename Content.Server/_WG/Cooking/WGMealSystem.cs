@@ -313,9 +313,9 @@ public sealed partial class WGMealSystem : EntitySystem
                         var cold = temp.CurrentTemperature < target - 2f;
                         var hot = temp.CurrentTemperature > target + 2f;
                         if (trait == WGMealTrait.Warming && cold)
-                            _temperature.ForceChangeTemperature(uid, temp.CurrentTemperature + 0.6f * s, temp);
+                            _temperature.ForceChangeTemperature(uid, MathF.Min(target, temp.CurrentTemperature + 0.6f * s), temp);
                         else if (trait == WGMealTrait.Cooling && hot)
-                            _temperature.ForceChangeTemperature(uid, temp.CurrentTemperature - 0.6f * s, temp);
+                            _temperature.ForceChangeTemperature(uid, MathF.Max(target, temp.CurrentTemperature - 0.6f * s), temp);
                     }
                     break;
                 default:

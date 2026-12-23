@@ -49,7 +49,7 @@
 
   ### Heating up
 
-<!-- WOLFGATE(Species): a campfire is too cool for the boost -->  - Two lit welders or emergency flares at once can heat a Reptilian far enough for the boost. One alone can't. A campfire keeps off the cold, but stops at about [color=#FFA500]38C[/color].
+<!-- WOLFGATE(Species): a campfire is too cool for the boost -->  - A lit welder or emergency flare in hand warms a Reptilian. In room air, even two at once aren't enough for the boost. A campfire keeps off the cold, but stops at about [color=#FFA500]38C[/color].
   <Box>
     <GuideEntityEmbed Entity="Welder" Caption=""/>
     <GuideEntityEmbed Entity="Flare" Caption=""/>

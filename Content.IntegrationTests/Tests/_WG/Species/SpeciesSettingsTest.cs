@@ -4,6 +4,7 @@ using Content.Server._EinsteinEngines.Language;
 using Content.Server._WG.Cooking;
 using Content.Server._WG.MeridianTraits;
 using Content.Server.Speech;
+using Content.Shared.Chemistry;
 using Content.Shared.Chemistry.Reaction;
 using Content.Shared.Guidebook;
 using Content.Shared.Humanoid.Prototypes;
@@ -31,7 +32,10 @@ public sealed class SpeciesSettingsTest
             foreach (var species in server.ProtoMan.EnumeratePrototypes<SpeciesPrototype>().Where(s => s.RoundStart))
             {
                 var mob = server.ProtoMan.Index<EntityPrototype>(species.Prototype);
-                if (!mob.TryComp<ReactiveComponent>(out var reactive, factory) || reactive.ReactiveGroups?.ContainsKey("Acidic") != true)
+                if (!mob.TryComp<ReactiveComponent>(out var reactive, factory)
+                    || reactive.ReactiveGroups is not { } groups
+                    || !groups.TryGetValue("Acidic", out var methods)
+                    || !methods.Contains(ReactionMethod.Touch))
                     missing.Add(species.ID);
             }
 
