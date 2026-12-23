@@ -122,7 +122,7 @@ public sealed class PumpFlowTest
             Assert.That(flow.TryGetFlow(pump, out _, out _), Is.True);
             var transform = server.System<SharedTransformSystem>();
             transform.Unanchor(pump);
-            transform.AnchorEntity(pump);
+            Assert.That(transform.AnchorEntity(pump), Is.True);
             Assert.That(volume.Enabled, Is.False, "Unanchoring a volume pump left it on.");
             Assert.That(flow.TryGetFlow(pump, out _, out _), Is.False, "A volume pump that was anchored again says what it moved before.");
         });
