@@ -8,6 +8,7 @@ using Content.IntegrationTests.Tests._WG.CargoLoad;
 using Content.Server._NF.SectorServices;
 using Content.Server._NF.Shipyard.Systems;
 using Content.Server._WG.Companies;
+using Content.Server._WG.Cyborgs;
 using Content.Server._WG.ShiftEnd;
 using Content.Server._WG.ShipAi;
 using Content.Server.EUI;
@@ -15,6 +16,7 @@ using Content.Server.GameTicking;
 using Content.Server.Shuttles.Components;
 using Content.Server.Shuttles.Systems;
 using Content.Server.Station.Systems;
+using Content.Shared._CorvaxNext.Silicons.Borgs;
 using Content.Shared._CorvaxNext.Silicons.Borgs.Components;
 using Content.Shared._Mono.CCVar;
 using Content.Shared._NF.Bank.Components;
@@ -22,11 +24,13 @@ using Content.Shared._NF.Shipyard;
 using Content.Shared._NF.Shipyard.Components;
 using Content.Shared._WG.ShipAccess;
 using Content.Shared._WG.ShipAi;
+using Content.Shared.Containers.ItemSlots;
 using Content.Shared.Ghost;
 using Content.Shared.Hands.EntitySystems;
 using Content.Shared.Mind;
 using Content.Shared.Players;
 using Content.Shared.Power.EntitySystems;
+using Content.Shared.Radio.Components;
 using Content.Shared.Station.Components;
 using Robust.Client.UserInterface;
 using Robust.Client.UserInterface.Controls;
@@ -244,38 +248,95 @@ public sealed partial class WGRoundSetupLobbyTest
     }
 
     /// <summary>
-    /// An AI out in its cyborg when someone else with a deed sells its ship at the end of the shift comes back to its core
-    /// and becomes a ghost at the station, as one sitting in the core does.
+    /// An AI out in its cyborg when someone else with a deed sells its ship stays in it as a plain cyborg, with its own radio
+    /// and no way back. A shift-end sale moves the cyborg off the ship first; a console sells only once it has left.
     /// </summary>
-    [Test]
-    public async Task AiInItsCyborgIsGhostedWhenItsShipIsSold()
+    [TestCase(true)]
+    [TestCase(false)]
+    public async Task AiInItsCyborgOutlivesTheSaleOfItsShip(bool shiftEnd)
     {
         await WithAiCrew(async (pair, crew) =>
         {
             var server = pair.Server;
             var em = server.EntMan;
             var shipyard = server.System<ShipyardSystem>();
-            var (deck, _) = await BuildShipyard(pair);
+            var minds = server.System<SharedMindSystem>();
+            EntityUid ai = default, core = default, ship = default, cyborg = default, mind = default;
+            EntityUid? station = null;
+            HashSet<string> transmit = new(), receive = new();
+            await server.WaitAssertion(() => { (ai, core, ship) = AiOf(pair); });
+
+            EntityUid deck, console;
+            if (shiftEnd)
+                (deck, console) = await BuildShipyard(pair);
+            else
+            {
+                console = await DockAtShipyard(pair, ship);
+                deck = em.GetComponent<TransformComponent>(console).GridUid!.Value;
+            }
+
+            HashSet<string> Transmits() => em.GetComponent<IntrinsicRadioTransmitterComponent>(cyborg).Channels.Select(channel => channel.Id).ToHashSet();
+            HashSet<string> Receives() => em.GetComponent<ActiveRadioComponent>(cyborg).Channels.Select(channel => channel.Id).ToHashSet();
+
+            void AssertPlainCyborg()
+            {
+                Assert.That(pair.Player!.AttachedEntity, Is.EqualTo(cyborg), "The player isn't in the cyborg any more.");
+                Assert.That(minds.TryGetMind(cyborg, out var held, out _) && held == mind, Is.True, "The player's mind left the cyborg.");
+                Assert.That(em.EntityExists(ai), Is.False, "The brain nobody can play again is still there.");
+
+                var remote = em.GetComponent<AiRemoteControllerComponent>(cyborg);
+                Assert.That(remote.AiHolder, Is.Null, "The cyborg is still held by the sold AI.");
+                Assert.That(remote.LinkedMind, Is.Null);
+                Assert.That(remote.BackToAiActionEntity, Is.Null, "The cyborg kept its way back to the core.");
+                Assert.That(em.HasComponent<WGAiRemoteLinkComponent>(cyborg), Is.False, "The cyborg is still linked to the sold AI.");
+                Assert.That(Transmits(), Is.EquivalentTo(transmit), "The cyborg doesn't talk on its own channels.");
+                Assert.That(Receives(), Is.EquivalentTo(receive), "The cyborg doesn't hear its own channels.");
+                Assert.That(em.GetComponent<TransformComponent>(cyborg).GridUid, Is.EqualTo(station), "The cyborg isn't on the station.");
+            }
 
             await server.WaitAssertion(() =>
             {
-                MakeMainStation(em, deck);
-                var (ai, _, ship) = AiOf(pair);
-                var station = em.GetComponent<TransformComponent>(shipyard.FindShiftEndConsole()!.Value).GridUid;
-                var cyborg = SendToCyborg(pair, ai, ship);
+                cyborg = CyborgOf(em, ship);
+                transmit = Transmits();
+                receive = Receives();
+                Assert.That(transmit, Is.Not.Empty, "Precondition: the cyborg has a radio of its own.");
+                SendToCyborg(pair, ai, ship);
+                Assert.That(minds.TryGetMind(cyborg, out mind, out _), Is.True);
 
                 var holder = em.SpawnAttachedTo("MobHuman", new EntityCoordinates(deck, 4.5f, 4.5f));
                 em.EnsureComponent<BankAccountComponent>(holder);
                 var copy = em.SpawnAttachedTo("PassengerIDCard", new EntityCoordinates(deck, 4.5f, 4.5f));
                 Assert.That(shipyard.GrantDeed(ship, copy, "Holder"), Is.True);
-                Assert.That(server.System<SharedHandsSystem>().TryPickupAnyHand(holder, copy, checkActionBlocker: false), Is.True);
 
-                Assert.That(shipyard.TryShiftEndSell(holder, out var refusal), Is.True, refusal);
-                var ghost = pair.Player!.AttachedEntity!.Value;
-                Assert.That(em.HasComponent<GhostComponent>(ghost), Is.True, "The AI should be a ghost.");
-                Assert.That(em.GetComponent<TransformComponent>(ghost).GridUid, Is.EqualTo(station), "The ghost should be at the station.");
-                Assert.That(em.GetComponent<AiRemoteControllerComponent>(cyborg).AiHolder, Is.Null, "The cyborg is still held by the sold AI.");
-                Assert.That(em.GetComponent<TransformComponent>(cyborg).GridUid, Is.EqualTo(ship), "The empty cyborg goes with the ship.");
+                string? refusal;
+                if (shiftEnd)
+                {
+                    MakeMainStation(em, deck);
+                    station = em.GetComponent<TransformComponent>(shipyard.FindShiftEndConsole()!.Value).GridUid;
+                    Assert.That(server.System<SharedHandsSystem>().TryPickupAnyHand(holder, copy, checkActionBlocker: false), Is.True);
+                    Assert.That(shipyard.TryShiftEndSell(holder, out refusal), Is.True, refusal);
+                }
+                else
+                {
+                    station = deck;
+                    Assert.That(server.System<ItemSlotsSystem>().TryInsert(console, ShipyardConsoleComponent.TargetIdCardSlotId, copy, null), Is.True);
+                    Assert.That(shipyard.TryHostedSell(console, holder, ShipyardConsoleUiKey.Shipyard, copy, out _), Is.False,
+                        "A console sold the ship with the AI's cyborg aboard.");
+                    server.System<SharedTransformSystem>().SetCoordinates(cyborg, new EntityCoordinates(deck, 8.5f, 8.5f));
+                    Assert.That(shipyard.TryHostedSell(console, holder, ShipyardConsoleUiKey.Shipyard, copy, out refusal), Is.True, refusal);
+                }
+
+                AssertPlainCyborg();
+            });
+
+            // The core goes with the hull, which is taken apart over many ticks.
+            await PoolManager.WaitUntil(server, () => !em.EntityExists(ship), maxTicks: 3000, tickStep: 10);
+            await server.WaitAssertion(() =>
+            {
+                Assert.That(em.EntityExists(ship) || em.EntityExists(core), Is.False, "Precondition: the core is gone.");
+                AssertPlainCyborg();
+                em.EventBus.RaiseLocalEvent(cyborg, new ReturnMindIntoAiEvent());
+                AssertPlainCyborg();
             });
         });
     }

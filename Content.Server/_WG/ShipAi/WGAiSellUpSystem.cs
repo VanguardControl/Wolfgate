@@ -50,7 +50,6 @@ public sealed partial class WGAiSellUpSystem : EntitySystem
     [Dependency] private SharedMindSystem _mind = default!;
     [Dependency] private SharedStationAiSystem _stationAi = default!;
     [Dependency] private ShipyardSystem _shipyard = default!;
-    [Dependency] private WGAiCoreGhostRoleSystem _coreRoles = default!;
     [Dependency] private WGAiCoreLossSystem _coreLoss = default!;
     [Dependency] private WGAiDeedSystem _deeds = default!;
     [Dependency] private AiRemoteControlSystem _remotes = default!;
@@ -186,7 +185,10 @@ public sealed partial class WGAiSellUpSystem : EntitySystem
             return false;
 
         if (body != ai)
-            ReturnToCore(body);
+        {
+            _remotes.ReturnMindIntoAi(body);
+            _radioKeys.RestoreAfterAi(body);
+        }
 
         if (!TryComp<ActorComponent>(ai, out var actor))
         {
@@ -212,33 +214,6 @@ public sealed partial class WGAiSellUpSystem : EntitySystem
     {
         refusal = _cfg.GetCVar(MonoCVars.DepositEnabled) ? null : Loc.GetString("wg-ship-ai-sell-no-deposits");
         return refusal == null;
-    }
-
-    /// <summary>Brings an AI's player back from a cyborg into the core and gives the cyborg its own radio channels again.</summary>
-    private void ReturnToCore(EntityUid cyborg)
-    {
-        _remotes.ReturnMindIntoAi(cyborg);
-        _radioKeys.RestoreAfterAi(cyborg);
-    }
-
-    /// <summary>
-    /// Brings the AIs of a ship that is being sold back from the cyborgs they are out in, wherever those are, and returns
-    /// them. A core whose AI is only out isn't an abandoned one.
-    /// </summary>
-    public List<EntityUid> RecallAis(EntityUid ship)
-    {
-        var away = new List<EntityUid>();
-        var cores = EntityQueryEnumerator<StationAiCoreComponent, TransformComponent>();
-        while (cores.MoveNext(out var core, out var comp, out var xform))
-        {
-            if (xform.GridUid == ship && _stationAi.TryGetHeld((core, comp), out var ai) && _stationAi.WGBodyOf(ai) != ai && _coreRoles.IsInBorg(ai))
-                away.Add(ai);
-        }
-
-        foreach (var ai in away)
-            ReturnToCore(_stationAi.WGBodyOf(ai));
-
-        return away;
     }
 
     /// <summary>Ghosts the player of an AI whose ship is sold under it, at the station. Its brain stays with the core.</summary>
@@ -357,13 +332,10 @@ public sealed partial class WGAiSellUpSystem : EntitySystem
     /// A sold ship gets back the brain its core is made with, so the next owner's core can be played: a job AI's stays
     /// empty for good. So does a core with no brain, such as after a shift-end sale, which moves everyone off the ship
     /// first. The AI that sold it waits at the shipyard until it has been paid. One that is out in a cyborg when someone else
-    /// sells the ship becomes a ghost there first.
+    /// sells the ship stays in it as a plain cyborg, as it does when its core is destroyed.
     /// </summary>
     private void OnShipSold(ref ShipSoldEvent args)
     {
-        foreach (var ai in RecallAis(args.Shuttle))
-            GhostAi(ai, args.Console, Transform(args.Console).Coordinates);
-
         var used = new List<(EntityUid Core, EntityUid? Brain)>();
         var cores = EntityQueryEnumerator<StationAiCoreComponent, TransformComponent>();
         while (cores.MoveNext(out var core, out var comp, out var xform))
@@ -373,8 +345,13 @@ public sealed partial class WGAiSellUpSystem : EntitySystem
 
             if (!_stationAi.TryGetHeld((core, comp), out var brain))
                 used.Add((core, null));
-            else if (HasComp<WGShipAiBrainComponent>(brain) || brain == _shipyard.SellingAi)
-                used.Add((core, brain));
+            else
+            {
+                // At once: its core stands in the sold hull for some ticks yet, and an AI that went back in would go with it.
+                _coreLoss.LetGo(brain);
+                if (HasComp<WGShipAiBrainComponent>(brain) || brain == _shipyard.SellingAi)
+                    used.Add((core, brain));
+            }
         }
 
         foreach (var (core, held) in used)
@@ -385,10 +362,7 @@ public sealed partial class WGAiSellUpSystem : EntitySystem
                 if (HasComp<ActorComponent>(brain))
                     _container.Remove(brain, seat, force: true, destination: Transform(args.Console).Coordinates);
                 else
-                {
-                    _coreLoss.LetGo(brain);
                     Del(brain);
-                }
             }
 
             if (Prototype(core) is { } proto && proto.TryComp<ContainerFillComponent>(out var fill, Factory) &&

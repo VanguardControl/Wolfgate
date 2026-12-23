@@ -30,7 +30,7 @@ public sealed partial class WGAiCoreLossSystem : EntitySystem
         LetGo(brain);
     }
 
-    /// <summary>Lets go of the cyborg an AI is out in, before the AI's brain is deleted.</summary>
+    /// <summary>Lets go of the cyborg an AI is out in, before the AI's core or brain goes. Its player stays in the cyborg.</summary>
     public void LetGo(EntityUid brain)
     {
         var query = EntityQueryEnumerator<AiRemoteControllerComponent>();
@@ -41,6 +41,7 @@ public sealed partial class WGAiCoreLossSystem : EntitySystem
 
             remote.AiHolder = null;
             remote.LinkedMind = null;
+            RemComp<WGAiRemoteLinkComponent>(borg);
             _radioKeys.RestoreAfterAi(borg);
 
             // A device with no key holder of its own gets back the channels it had.

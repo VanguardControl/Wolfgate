@@ -3,6 +3,7 @@ using Content.IntegrationTests.Tests._WG.Cyborgs;
 using Content.Server._WG.ShipAi;
 using Content.Server._WG.Shipyard;
 using Content.Server.Ghost.Roles.Components;
+using Content.Shared._CorvaxNext.Silicons.Borgs.Components;
 using Content.Shared._WG.ShipAi;
 using Content.Shared.Silicons.StationAi;
 using Robust.Shared.Containers;
@@ -45,6 +46,35 @@ public sealed class WGAiSellUpTest
             var seat = entMan.System<SharedContainerSystem>().GetContainer(core, StationAiCoreComponent.Container);
             Assert.That(seat.ContainedEntities.Count, Is.EqualTo(1));
             Assert.That(entMan.HasComponent<GhostRoleComponent>(seat.ContainedEntities[0]), Is.True, "The next owner's core can't be played.");
+        });
+        await pair.CleanReturnAsync();
+    }
+
+    /// <summary>
+    /// A ship AI that ghosts can take, unlike a player's own, keeps its brain in the sold core. It lets go of its cyborg at
+    /// the sale all the same, so nobody goes back into a hull that is about to be deleted.
+    /// </summary>
+    [Test]
+    public async Task SaleLetsGoOfAnyAisCyborg()
+    {
+        await using var pair = await PoolManager.GetServerClient();
+        var server = pair.Server;
+        var entMan = server.EntMan;
+        var map = await pair.CreateTestMap();
+
+        await server.WaitAssertion(() =>
+        {
+            var ai = WGAiTestHelpers.SpawnAi(entMan, map.GridCoords);
+            Assert.That(entMan.System<WGAiDeedSystem>().TryGetCore(ai, out var core), Is.True);
+            var cyborg = entMan.SpawnAttachedTo("BorgChassisEngineer", map.GridCoords);
+            var remote = entMan.EnsureComponent<AiRemoteControllerComponent>(cyborg);
+            remote.AiHolder = ai;
+
+            var sold = new ShipSoldEvent(map.Grid.Owner, core, map.Grid.Owner, 0);
+            entMan.EventBus.RaiseEvent(EventSource.Local, ref sold);
+
+            Assert.That(entMan.EntityExists(ai), Is.True);
+            Assert.That(remote.AiHolder, Is.Null, "The AI could still go back into the sold ship's core.");
         });
         await pair.CleanReturnAsync();
     }

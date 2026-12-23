@@ -45,9 +45,10 @@ role does, and a job ban on the station AI bars it too.
 - **At the end of the shift** the same AI also gets the shift-end panel, with the ship's sale and nothing else on it
   (`TryShiftEndSell`). It sells from anywhere by the rules of any owner's sale there: everyone else aboard is moved to the
   main station first. An AI out in its cyborg returns to its core to be paid.
-- **When someone else sells the ship**, its AI becomes a ghost at the station (`GhostAi`). One that is out in a cyborg is
-  brought back to the core first (`RecallAis`), wherever the cyborg is. A console refuses a ship with an AI awake in its
-  core, as it does any ship with someone aboard. A sold hull waits some ticks to be taken apart, and nothing sells it
+- **When someone else sells the ship** from the panel, an AI in its core becomes a ghost at the station (`GhostAi`). A
+  console refuses such a ship, as it does any ship with someone aboard. An AI that is out in a cyborg stays in it as a
+  plain cyborg after either sale, as it does when its core is destroyed (`WGAiCoreLossSystem.LetGo`), and the panel moves
+  the cyborg to the station if it was aboard. A sold hull waits some ticks to be taken apart, and nothing sells it
   again meanwhile (`WGHullRetireSystem.IsRetiring`).
 
 Entry points: `WGShipAiRules` (the job and the tag), `WGAiDeedSystem` and `WGAiDeedServerSystem` (the card),

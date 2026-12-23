@@ -473,11 +473,11 @@ public sealed partial class WGRoundSetupLobbyTest
         return brains.ToArray();
     }
 
-    /// <summary>Sends the player's AI out in its ship's cyborg.</summary>
-    private static EntityUid SendToCyborg(TestPair pair, EntityUid ai, EntityUid ship)
+    /// <summary>The cyborg a ship has for its AI.</summary>
+    private static EntityUid CyborgOf(IEntityManager em, EntityUid ship)
     {
         var cyborg = EntityUid.Invalid;
-        var cyborgs = pair.Server.EntMan.EntityQueryEnumerator<AiRemoteControllerComponent, TransformComponent>();
+        var cyborgs = em.EntityQueryEnumerator<AiRemoteControllerComponent, TransformComponent>();
         while (cyborgs.MoveNext(out var uid, out _, out var xform))
         {
             if (xform.GridUid == ship)
@@ -485,6 +485,13 @@ public sealed partial class WGRoundSetupLobbyTest
         }
 
         Assert.That(cyborg.Valid, Is.True, "The ship has no cyborg for its AI.");
+        return cyborg;
+    }
+
+    /// <summary>Sends the player's AI out in its ship's cyborg.</summary>
+    private static EntityUid SendToCyborg(TestPair pair, EntityUid ai, EntityUid ship)
+    {
+        var cyborg = CyborgOf(pair.Server.EntMan, ship);
         pair.Server.System<AiRemoteControlSystem>().AiTakeControl(ai, cyborg);
         Assert.That(pair.Player!.AttachedEntity, Is.EqualTo(cyborg), "The AI never reached its cyborg.");
         return cyborg;

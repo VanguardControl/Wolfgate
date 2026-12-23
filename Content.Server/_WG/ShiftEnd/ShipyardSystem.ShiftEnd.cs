@@ -221,13 +221,12 @@ public sealed partial class ShipyardSystem
 
     /// <summary>
     /// Moves everyone aboard a ship, alive or dead, to the station, out of any locker or seat they are in. An AI has no body
-    /// to put down there, so its player becomes a ghost at the station, brought back first if it is out in a cyborg.
+    /// to put down there, so its player becomes a ghost at the station. One that is out in a cyborg is moved in it like anyone.
     /// </summary>
     /// <param name="stays">The AI selling its own ship, whose round the sale ends once it has been paid.</param>
     private void EvacuateForSale(EntityUid shuttle, EntityUid console, EntityUid? stays = null)
     {
         var to = ArrivalPoint(console);
-        _wgAiSales.RecallAis(shuttle);
         var aboard = new List<EntityUid>();
         FindAboard(shuttle, aboard);
 
