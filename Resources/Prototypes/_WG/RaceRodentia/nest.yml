@@ -61,6 +61,9 @@
   - type: Transform
     anchored: true
     noRot: true
+  - type: ContainerContainer
+    containers:
+      wg_rodentia_nest: !type:Container
   - type: Strap
     position: Down
     rotation: -90
