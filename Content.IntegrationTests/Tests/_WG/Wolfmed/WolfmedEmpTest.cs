@@ -18,6 +18,8 @@ using Content.Shared.Damage;
 using Content.Shared.Damage.Prototypes;
 using Content.Shared.Emp;
 using Content.Shared.FixedPoint;
+using Content.Shared.Hands.Components;
+using Content.Shared.Hands.EntitySystems;
 using Content.Shared.Humanoid;
 using Content.Shared.Preferences;
 using Robust.Shared.GameObjects;
@@ -192,6 +194,53 @@ public sealed class WolfmedEmpTest : WolfmedGameTest
 
             Assert.That(SEntMan.GetComponent<WolfmedConsciousnessComponent>(cyborg).Cause, Is.Not.EqualTo(WolfmedCause.Legs));
         }));
+    }
+
+    /// <summary>Cybernetic hands let go in a pulse, stay off through its shock damage, and work again when it ends.</summary>
+    [Test]
+    public async Task HandsStayOffUntilAnEmpEndsTest()
+    {
+        var map = await CreateTestMap();
+        EntityUid cyborg = default, held = default;
+        await Server.WaitPost(() =>
+        {
+            cyborg = SEntMan.SpawnAttachedTo("MobHuman", map.GridCoords);
+            // The test map has no air.
+            SEntMan.RemoveComponent<BarotraumaComponent>(cyborg);
+            SEntMan.RemoveComponent<RespiratorComponent>(cyborg);
+            var arms = new Dictionary<WGAugmentPlace, WGAugmentChoice>
+            {
+                [WGAugmentSlot.LeftArm] = new("WGAugmentCyberLeftArm", null),
+                [WGAugmentSlot.RightArm] = new("WGAugmentCyberRightArm", null),
+            };
+            SEntMan.System<SharedHumanoidAppearanceSystem>()
+                .LoadProfile(cyborg, HumanoidCharacterProfile.DefaultWithSpecies("Human").WithAugments(arms));
+        });
+        await RunSeconds(1);
+
+        var hands = SEntMan.System<SharedHandsSystem>();
+        await Server.WaitAssertion(() =>
+        {
+            Assert.That(SEntMan.GetComponent<HandsComponent>(cyborg).Count, Is.EqualTo(2), "Precondition: two hands.");
+            held = SEntMan.SpawnAttachedTo("Crowbar", map.GridCoords);
+            Assert.That(hands.TryPickupAnyHand(cyborg, held), Is.True);
+            SEntMan.System<SharedEmpSystem>().EmpPulse(map.GridCoords, 1f, 100f, System.TimeSpan.FromSeconds(3));
+        });
+
+        // The shock damage lands on the limbs a tick after the pulse.
+        await RunSeconds(1);
+        await Server.WaitAssertion(() =>
+        {
+            Assert.That(hands.IsHolding(cyborg, held), Is.False, "it kept hold of its things.");
+            Assert.That(SEntMan.GetComponent<HandsComponent>(cyborg).Count, Is.Zero, "the hands came back during the pulse.");
+        });
+
+        await RunSeconds(4);
+        await Server.WaitAssertion(() =>
+        {
+            Assert.That(SEntMan.GetComponent<HandsComponent>(cyborg).Count, Is.EqualTo(2), "the hands never came back.");
+            Assert.That(hands.TryPickupAnyHand(cyborg, held), Is.True);
+        });
     }
 
     private EntityUid[] Legs(EntityUid body) =>
