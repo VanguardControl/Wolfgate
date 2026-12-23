@@ -4,9 +4,18 @@
   parent: BaseMobResomi
   id: MobResomi
   components:
-  # WOLFGATE(RaceResomi) START: a seat on a friend's shoulder
+  # WOLFGATE(RaceResomi) START: a seat on a friend's shoulder and a flutter hop
   - type: WGShoulderPerch
     blockedHeadwear:
       components:
       - PressureProtection
+  - type: WGFlutterHop
+    sound:
+      collection: WGBirdTakeoff
+    bulky:
+      components:
+      - WGSuitTankStorage
+      tags:
+      - Hardsuit
+      - SuitEVA
   # WOLFGATE END
