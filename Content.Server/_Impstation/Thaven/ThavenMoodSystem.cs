@@ -22,6 +22,7 @@ using Content.Shared.Emag.Systems;
 using Content.Shared.GameTicking;
 using Content.Shared._Impstation.Thaven;
 using Content.Shared._Impstation.Thaven.Components;
+using Content.Shared._WG.RaceThaven.Moods; // WOLFGATE(RaceThaven)
 using Content.Shared.Random;
 using Content.Shared.Random.Helpers;
 using Robust.Server.GameObjects;
@@ -81,6 +82,7 @@ public sealed partial class ThavenMoodsSystem : SharedThavenMoodSystem
         SubscribeLocalEvent<ThavenMoodsBoundComponent, BoundUIOpenedEvent>(OnBoundUIOpened);
         SubscribeLocalEvent<RoundRestartCleanupEvent>((_) => NewSharedMoods());
         SubscribeLocalEvent<PlayerSpawnCompleteEvent>(OnSpawnComplete, after: new[] { typeof(TraitSystem) }); // funky
+        SubscribeLocalEvent<ThavenMoodsBoundComponent, WGMoodChosenEvent>(OnMoodChosen); // WOLFGATE(RaceThaven)
     }
 
     private void NewSharedMoods()

@@ -1,0 +1,444 @@
+# A Thaven's code: up to two Moods picked with the character. They are traits, so nothing new is saved, and the server drops
+# a third or a contradicting one with the traits' own rules. A Mood whose text has a random word in it is only rolled.
+- type: traitCategory
+  id: WGThavenCode
+  name: wg-trait-category-thaven-code
+  maxTraitPoints: 2
+
+- type: wgTraitLayout
+  id: WGThavenCode
+  priority: -1
+  species: Thaven
+  groups:
+  - name: wg-trait-group-thaven-asks
+    traits:
+    - WGThavenCodeBothHands
+    - WGThavenCodeDinnerEtiquette
+    - WGThavenCodeExcessivelyOrganized
+    - WGThavenCodeHospitable
+    - WGThavenCodeBookkeeper
+    - WGThavenCodeOptimist
+    - WGThavenCodeGreenThumb
+    - WGThavenCodePetRock
+    - WGThavenCodePettingZoo
+    - WGThavenCodeHaunted
+    - WGThavenCodeFavorsRepaid
+    - WGThavenCodeCarpkin
+    - WGThavenCodeNamedTools
+    - WGThavenCodeOneQuestion
+    - WGThavenCodeStory
+    - WGThavenCodeHeadCount
+    - WGThavenCodeScheduler
+  - name: wg-trait-group-thaven-holds-back
+    traits:
+    - WGThavenCodeLyingBad
+    - WGThavenCodeHugBad
+    - WGThavenCodeProcrastinator
+    - WGThavenCodeHatHair
+    - WGThavenCodeBarefoot
+    - WGThavenCodeAvoidPuddles
+    - WGThavenCodeNoDragging
+    - WGThavenCodeDisapproveOfDrugs
+    - WGThavenCodePrivateNames
+    - WGThavenCodeAfraidDark
+    - WGThavenCodeWasteNothing
+    - WGThavenCodeFairPrice
+    - WGThavenCodeAskAtTheDoor
+
+- type: trait
+  id: WGThavenCodeBothHands
+  name: wg-thaven-mood-both-hands-name
+  description: wg-thaven-mood-both-hands-desc
+  category: WGThavenCode
+  cost: 1
+  mutuallyExclusiveTraits:
+  - WGThavenCodeHugBad
+  conditions:
+  - !type:IsSpeciesCondition
+    species: Thaven
+  effects:
+  - !type:WGChosenMoodEffect
+    mood: WGMoodBothHands
+
+- type: trait
+  id: WGThavenCodeDinnerEtiquette
+  name: wg-thaven-mood-proper-meal-name
+  description: wg-thaven-mood-proper-meal-desc
+  category: WGThavenCode
+  cost: 1
+  conditions:
+  - !type:IsSpeciesCondition
+    species: Thaven
+  effects:
+  - !type:WGChosenMoodEffect
+    mood: DinnerEtiquette
+
+- type: trait
+  id: WGThavenCodeExcessivelyOrganized
+  name: wg-thaven-mood-everything-in-place-name
+  description: wg-thaven-mood-everything-in-place-desc
+  category: WGThavenCode
+  cost: 1
+  conditions:
+  - !type:IsSpeciesCondition
+    species: Thaven
+  effects:
+  - !type:WGChosenMoodEffect
+    mood: ExcessivelyOrganized
+
+- type: trait
+  id: WGThavenCodeHospitable
+  name: wg-thaven-mood-hospitable-name
+  description: wg-thaven-mood-hospitable-desc
+  category: WGThavenCode
+  cost: 1
+  conditions:
+  - !type:IsSpeciesCondition
+    species: Thaven
+  effects:
+  - !type:WGChosenMoodEffect
+    mood: Hospitable
+
+- type: trait
+  id: WGThavenCodeBookkeeper
+  name: wg-thaven-mood-bookkeeper-name
+  description: wg-thaven-mood-bookkeeper-desc
+  category: WGThavenCode
+  cost: 1
+  conditions:
+  - !type:IsSpeciesCondition
+    species: Thaven
+  effects:
+  - !type:WGChosenMoodEffect
+    mood: Bookkeeper
+
+- type: trait
+  id: WGThavenCodeOptimist
+  name: wg-thaven-mood-bright-side-name
+  description: wg-thaven-mood-bright-side-desc
+  category: WGThavenCode
+  cost: 1
+  conditions:
+  - !type:IsSpeciesCondition
+    species: Thaven
+  effects:
+  - !type:WGChosenMoodEffect
+    mood: Optimist
+
+- type: trait
+  id: WGThavenCodeGreenThumb
+  name: wg-thaven-mood-own-plant-name
+  description: wg-thaven-mood-own-plant-desc
+  category: WGThavenCode
+  cost: 1
+  conditions:
+  - !type:IsSpeciesCondition
+    species: Thaven
+  effects:
+  - !type:WGChosenMoodEffect
+    mood: GreenThumb
+
+- type: trait
+  id: WGThavenCodePetRock
+  name: wg-thaven-mood-small-friend-name
+  description: wg-thaven-mood-small-friend-desc
+  category: WGThavenCode
+  cost: 1
+  conditions:
+  - !type:IsSpeciesCondition
+    species: Thaven
+  effects:
+  - !type:WGChosenMoodEffect
+    mood: PetRock
+
+- type: trait
+  id: WGThavenCodePettingZoo
+  name: wg-thaven-mood-kind-to-animals-name
+  description: wg-thaven-mood-kind-to-animals-desc
+  category: WGThavenCode
+  cost: 1
+  conditions:
+  - !type:IsSpeciesCondition
+    species: Thaven
+  effects:
+  - !type:WGChosenMoodEffect
+    mood: PettingZoo
+
+- type: trait
+  id: WGThavenCodeHaunted
+  name: wg-thaven-mood-haunted-name
+  description: wg-thaven-mood-haunted-desc
+  category: WGThavenCode
+  cost: 1
+  conditions:
+  - !type:IsSpeciesCondition
+    species: Thaven
+  effects:
+  - !type:WGChosenMoodEffect
+    mood: Haunted
+
+- type: trait
+  id: WGThavenCodeFavorsRepaid
+  name: wg-thaven-mood-even-hands-name
+  description: wg-thaven-mood-even-hands-desc
+  category: WGThavenCode
+  cost: 1
+  conditions:
+  - !type:IsSpeciesCondition
+    species: Thaven
+  effects:
+  - !type:WGChosenMoodEffect
+    mood: FavorsRepaid
+
+- type: trait
+  id: WGThavenCodeCarpkin
+  name: wg-thaven-mood-cousin-carp-name
+  description: wg-thaven-mood-cousin-carp-desc
+  category: WGThavenCode
+  cost: 1
+  conditions:
+  - !type:IsSpeciesCondition
+    species: Thaven
+  effects:
+  - !type:WGChosenMoodEffect
+    mood: Carpkin
+
+- type: trait
+  id: WGThavenCodeNamedTools
+  name: wg-thaven-mood-named-tools-name
+  description: wg-thaven-mood-named-tools-desc
+  category: WGThavenCode
+  cost: 1
+  conditions:
+  - !type:IsSpeciesCondition
+    species: Thaven
+  effects:
+  - !type:WGChosenMoodEffect
+    mood: WGMoodNamedTools
+
+- type: trait
+  id: WGThavenCodeOneQuestion
+  name: wg-thaven-mood-one-question-name
+  description: wg-thaven-mood-one-question-desc
+  category: WGThavenCode
+  cost: 1
+  conditions:
+  - !type:IsSpeciesCondition
+    species: Thaven
+  effects:
+  - !type:WGChosenMoodEffect
+    mood: WGMoodOneQuestion
+
+- type: trait
+  id: WGThavenCodeStory
+  name: wg-thaven-mood-story-name
+  description: wg-thaven-mood-story-desc
+  category: WGThavenCode
+  cost: 1
+  conditions:
+  - !type:IsSpeciesCondition
+    species: Thaven
+  effects:
+  - !type:WGChosenMoodEffect
+    mood: WGMoodStory
+
+- type: trait
+  id: WGThavenCodeHeadCount
+  name: wg-thaven-mood-head-count-name
+  description: wg-thaven-mood-head-count-desc
+  category: WGThavenCode
+  cost: 1
+  conditions:
+  - !type:IsSpeciesCondition
+    species: Thaven
+  effects:
+  - !type:WGChosenMoodEffect
+    mood: WGMoodHeadCount
+
+- type: trait
+  id: WGThavenCodeScheduler
+  name: wg-thaven-mood-on-time-name
+  description: wg-thaven-mood-on-time-desc
+  category: WGThavenCode
+  cost: 1
+  mutuallyExclusiveTraits:
+  - WGThavenCodeProcrastinator
+  conditions:
+  - !type:IsSpeciesCondition
+    species: Thaven
+  effects:
+  - !type:WGChosenMoodEffect
+    mood: Scheduler
+
+- type: trait
+  id: WGThavenCodeLyingBad
+  name: wg-thaven-mood-no-lies-name
+  description: wg-thaven-mood-no-lies-desc
+  category: WGThavenCode
+  cost: 1
+  conditions:
+  - !type:IsSpeciesCondition
+    species: Thaven
+  effects:
+  - !type:WGChosenMoodEffect
+    mood: LyingBad
+
+- type: trait
+  id: WGThavenCodeHugBad
+  name: wg-thaven-mood-hands-off-name
+  description: wg-thaven-mood-hands-off-desc
+  category: WGThavenCode
+  cost: 1
+  mutuallyExclusiveTraits:
+  - WGThavenCodeBothHands
+  conditions:
+  - !type:IsSpeciesCondition
+    species: Thaven
+  effects:
+  - !type:WGChosenMoodEffect
+    mood: HugBad
+
+- type: trait
+  id: WGThavenCodeProcrastinator
+  name: wg-thaven-mood-no-hurry-name
+  description: wg-thaven-mood-no-hurry-desc
+  category: WGThavenCode
+  cost: 1
+  mutuallyExclusiveTraits:
+  - WGThavenCodeScheduler
+  conditions:
+  - !type:IsSpeciesCondition
+    species: Thaven
+  effects:
+  - !type:WGChosenMoodEffect
+    mood: Procrastinator
+
+- type: trait
+  id: WGThavenCodeHatHair
+  name: wg-thaven-mood-bare-head-name
+  description: wg-thaven-mood-bare-head-desc
+  category: WGThavenCode
+  cost: 1
+  conditions:
+  - !type:IsSpeciesCondition
+    species: Thaven
+  effects:
+  - !type:WGChosenMoodEffect
+    mood: HatHair
+
+- type: trait
+  id: WGThavenCodeBarefoot
+  name: wg-thaven-mood-barefoot-name
+  description: wg-thaven-mood-barefoot-desc
+  category: WGThavenCode
+  cost: 1
+  conditions:
+  - !type:IsSpeciesCondition
+    species: Thaven
+  effects:
+  - !type:WGChosenMoodEffect
+    mood: Barefoot
+
+- type: trait
+  id: WGThavenCodeAvoidPuddles
+  name: wg-thaven-mood-dry-feet-name
+  description: wg-thaven-mood-dry-feet-desc
+  category: WGThavenCode
+  cost: 1
+  conditions:
+  - !type:IsSpeciesCondition
+    species: Thaven
+  effects:
+  - !type:WGChosenMoodEffect
+    mood: AvoidPuddles
+
+- type: trait
+  id: WGThavenCodeNoDragging
+  name: wg-thaven-mood-carry-the-dead-name
+  description: wg-thaven-mood-carry-the-dead-desc
+  category: WGThavenCode
+  cost: 1
+  conditions:
+  - !type:IsSpeciesCondition
+    species: Thaven
+  effects:
+  - !type:WGChosenMoodEffect
+    mood: NoDragging
+
+- type: trait
+  id: WGThavenCodeDisapproveOfDrugs
+  name: wg-thaven-mood-clear-head-name
+  description: wg-thaven-mood-clear-head-desc
+  category: WGThavenCode
+  cost: 1
+  conditions:
+  - !type:IsSpeciesCondition
+    species: Thaven
+  effects:
+  - !type:WGChosenMoodEffect
+    mood: DisapproveOfDrugs
+
+- type: trait
+  id: WGThavenCodePrivateNames
+  name: wg-thaven-mood-private-names-name
+  description: wg-thaven-mood-private-names-desc
+  category: WGThavenCode
+  cost: 1
+  conditions:
+  - !type:IsSpeciesCondition
+    species: Thaven
+  effects:
+  - !type:WGChosenMoodEffect
+    mood: WGMoodPrivateNames
+
+- type: trait
+  id: WGThavenCodeAfraidDark
+  name: wg-thaven-mood-afraid-of-the-dark-name
+  description: wg-thaven-mood-afraid-of-the-dark-desc
+  category: WGThavenCode
+  cost: 1
+  conditions:
+  - !type:IsSpeciesCondition
+    species: Thaven
+  effects:
+  - !type:WGChosenMoodEffect
+    mood: AfraidDark
+
+- type: trait
+  id: WGThavenCodeWasteNothing
+  name: wg-thaven-mood-waste-nothing-name
+  description: wg-thaven-mood-waste-nothing-desc
+  category: WGThavenCode
+  cost: 1
+  conditions:
+  - !type:IsSpeciesCondition
+    species: Thaven
+  effects:
+  - !type:WGChosenMoodEffect
+    mood: WGMoodWasteNothing
+
+- type: trait
+  id: WGThavenCodeFairPrice
+  name: wg-thaven-mood-fair-price-name
+  description: wg-thaven-mood-fair-price-desc
+  category: WGThavenCode
+  cost: 1
+  conditions:
+  - !type:IsSpeciesCondition
+    species: Thaven
+  effects:
+  - !type:WGChosenMoodEffect
+    mood: WGMoodFairPrice
+
+- type: trait
+  id: WGThavenCodeAskAtTheDoor
+  name: wg-thaven-mood-ask-at-the-door-name
+  description: wg-thaven-mood-ask-at-the-door-desc
+  category: WGThavenCode
+  cost: 1
+  conditions:
+  - !type:IsSpeciesCondition
+    species: Thaven
+  effects:
+  - !type:WGChosenMoodEffect
+    mood: WGMoodAskAtTheDoor

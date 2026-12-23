@@ -3,6 +3,7 @@ using Content.Server.Administration.Logs;
 using Content.Shared._Impstation.Thaven;
 using Content.Shared._Impstation.Thaven.Components;
 using Content.Shared._WG.Genitals.Systems;
+using Content.Shared._WG.RaceThaven.Moods;
 using Content.Shared.Database;
 using Content.Shared.Emag.Components;
 using Robust.Shared.Player;
@@ -33,7 +34,7 @@ public sealed partial class ThavenMoodsSystem
 
         WgMoodsChanged(ent, ent.Comp);
         if (notify)
-            NotifyMoodChange((ent, ent.Comp));
+            NotifyMoodChange((ent.Owner, ent.Comp));
 
         UpdateBUIState(ent, ent.Comp);
         return true;
@@ -61,6 +62,19 @@ public sealed partial class ThavenMoodsSystem
             if (TryPick(dataset, out var picked, GetActiveMoods(ent, ent.Comp), null, GetMindDepartment(ent)))
                 TryAddMood(ent, picked, ent.Comp, true, false);
         }
+    }
+
+    /// <summary>
+    /// Gives a body a Mood its character chose. The traits have ruled out a third and a contradicting one by now, and an old
+    /// save that slips through is stopped here.
+    /// </summary>
+    private void OnMoodChosen(Entity<ThavenMoodsBoundComponent> ent, ref WGMoodChosenEvent args)
+    {
+        if (!_proto.TryIndex(args.Mood, out var mood) || GetMoods(ent.AsNullable(), ThavenMoodSource.Chosen).Count >= OwnMoods
+            || GetConflicts(ent.Comp.Moods).Contains(mood.ID) || GetMoodProtoSet(ent.Comp.Moods).Overlaps(mood.Conflicts))
+            return;
+
+        AddMood(ent, RollMood(mood, ThavenMoodSource.Chosen), ent.Comp, false);
     }
 
     /// <summary>Whether a player may be given a Mood from the adult lists: only one with Adult content on.</summary>
