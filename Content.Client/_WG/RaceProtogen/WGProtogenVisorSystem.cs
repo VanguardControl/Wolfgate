@@ -212,7 +212,7 @@ public sealed partial class WGProtogenVisorSystem : EntitySystem
                 && _bodies.TryGetTop((uid, sprite), depth, out var top))
             {
                 AddLayer((uid, sprite), lit, own!.Lit, top + 1);
-                AddLayer((uid, sprite), glow, own.Glow, top + 2);
+                AddLayer((uid, sprite), glow, own!.Glow, top + 2);
             }
 
             foreach (var (key, rsi) in new[] { (lit, own?.Lit), (glow, own?.Glow) })
