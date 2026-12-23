@@ -7,6 +7,10 @@ Bionic Spinneret trait gets none of it.
   Arachnids. Its weaver, standing still for 5 seconds on the same ship or ground and within 25 tiles, reads that
   something touched it and where it is. It never says who or what. A cloaked body, the weaver's own steps and creatures
   that follow the weaver give no message.
+- **Words in the web** (`WordWeb`): the Weave Words action hangs a web with up to 60 characters across a bare wall or a
+  doorway, for 5 silk. Looking at it reads it out. The text goes through what paper asks (`PaperWriteAttemptEvent`,
+  `WGWrittenTextEvent`) and is logged as paper is. Whoever walks through the web tears it. A door that shuts is drawn over
+  the web, and nothing about the door changes.
 
 `WGSilkSystem` holds what each of them asks first (awake, uncuffed, silk in hand, tile in reach). `WGSilkWebSystem` knows
 whose a web is, counts them on the player (`NetUserId`), and clears one at the touch of a blade, a flame or a mop. Webs are
@@ -24,28 +28,34 @@ whose a web is, counts them on the player (`NetUserId`), and clears one at the t
 - [`Content.Server/_WG/RaceArachnid/WGSilkSystem.cs`](WGSilkSystem.cs)
 - [`Content.Server/_WG/RaceArachnid/WGSilkWebComponent.cs`](WGSilkWebComponent.cs)
 - [`Content.Server/_WG/RaceArachnid/WGSilkWebSystem.cs`](WGSilkWebSystem.cs)
+- [`Content.Server/_WG/RaceArachnid/WordWeb/WGWordWebComponents.cs`](WordWeb/WGWordWebComponents.cs)
+- [`Content.Server/_WG/RaceArachnid/WordWeb/WGWordWebSystem.cs`](WordWeb/WGWordWebSystem.cs)
 
 ### Shared
 
 - [`Content.Shared/_WG/RaceArachnid/SignalThreads/WGSignalWebEvents.cs`](../../../Content.Shared/_WG/RaceArachnid/SignalThreads/WGSignalWebEvents.cs)
+- [`Content.Shared/_WG/RaceArachnid/WordWeb/WGWordWebEvents.cs`](../../../Content.Shared/_WG/RaceArachnid/WordWeb/WGWordWebEvents.cs)
 
 ### Integration tests
 
 - [`Content.IntegrationTests/Tests/_WG/RaceArachnid/ArachnidTestKit.cs`](../../../Content.IntegrationTests/Tests/_WG/RaceArachnid/ArachnidTestKit.cs)
 - [`Content.IntegrationTests/Tests/_WG/RaceArachnid/SignalThreadsTest.cs`](../../../Content.IntegrationTests/Tests/_WG/RaceArachnid/SignalThreadsTest.cs)
+- [`Content.IntegrationTests/Tests/_WG/RaceArachnid/WordWebTest.cs`](../../../Content.IntegrationTests/Tests/_WG/RaceArachnid/WordWebTest.cs)
 
 ### Prototypes
 
 - [`Resources/Prototypes/_WG/RaceArachnid/signal_web.yml`](../../../Resources/Prototypes/_WG/RaceArachnid/signal_web.yml)
 - [`Resources/Prototypes/_WG/RaceArachnid/silk_web.yml`](../../../Resources/Prototypes/_WG/RaceArachnid/silk_web.yml)
+- [`Resources/Prototypes/_WG/RaceArachnid/word_web.yml`](../../../Resources/Prototypes/_WG/RaceArachnid/word_web.yml)
 
 ### Localization
 
 - [`Resources/Locale/en-US/_WG/RaceArachnid/refuse.ftl`](../../../Resources/Locale/en-US/_WG/RaceArachnid/refuse.ftl)
 - [`Resources/Locale/en-US/_WG/RaceArachnid/signal-threads.ftl`](../../../Resources/Locale/en-US/_WG/RaceArachnid/signal-threads.ftl)
+- [`Resources/Locale/en-US/_WG/RaceArachnid/word-web.ftl`](../../../Resources/Locale/en-US/_WG/RaceArachnid/word-web.ftl)
 
 ## Non-modular edits
 
-- [`Resources/Prototypes/Entities/Mobs/Player/arachnid.yml`](../../../Resources/Prototypes/Entities/Mobs/Player/arachnid.yml): webs that warn, and crossing any web freely
+- [`Resources/Prototypes/Entities/Mobs/Player/arachnid.yml`](../../../Resources/Prototypes/Entities/Mobs/Player/arachnid.yml): webs that warn, crossing any web freely, and words in a web
 
 <!-- WOLFGATE-GENERATED END -->

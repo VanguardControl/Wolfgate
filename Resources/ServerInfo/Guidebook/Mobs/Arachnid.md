@@ -29,4 +29,12 @@
   - It has to be on the same ship or ground as you, within 25 tiles. Each web tells you once in 10 seconds at most.
   - You can have 5 webs. One more, and the oldest falls apart. Anyone can see them, and a blade, a flame or a mop clears them.
 
+  ## Words in the Web
+
+  Use Weave Words on a wall or an open doorway next to you to hang a web with a few words in it. It takes 5 silk in your hands and 10 seconds.
+
+  - It holds 60 characters, and anyone who looks at it can read them. Admins can too, as with paper.
+  - Walking through it tears it. A blade, a flame or a mop clears it.
+  - You can have 6 of them. One more, and the oldest falls apart.
+
 
