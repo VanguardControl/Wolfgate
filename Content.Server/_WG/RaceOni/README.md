@@ -15,6 +15,9 @@ front of them, and a click on free floor within 1.5 tiles puts it there.
 - The crate sits in a container of its own on the carrier (`WGShoulderingComponent.ContainerId`). It is one entity
   throughout, with everything in it. `SetDown` is the only way out, and `End` tidies up after any removal.
 - It can't be opened by its carrier. Anything else that opens it puts it on the floor first.
+- In the container it has no collision, so shots and blasts miss it and hit the carrier in full. The client makes it
+  unclickable (`WGShoulderedVisualsSystem`), or a blow aimed at the carrier would land on the crate and do nothing.
+- The carrier can't attack, shove or start a pull (`WGBothHandsSystem`). The same goes for someone holding a door.
 - Refused with a reason: open, anchored, wider than a tile, in the `Bulk` weight class, dragged by someone else, freight
   of a contract or a bulk order (also a contract's goods inside), or anything `PullingSystem.CanPull` refuses.
 - Someone inside, alive or not and however deep, is only noticed when the lift ends. The verb must not find people in hiding.
@@ -42,6 +45,9 @@ open while they stand in the gap. It takes both hands and 3 stamina a second, ab
   its floor, gets power or is bolted.
 - Only doors bare hands can pry when dead (`PryUnpowered`), and only if `BeforePryEvent` lets a crowbar through. That
   includes a fire shutter that has power or holds back pressure. Welds, bolts, powered airlocks and blast doors are refused.
+- A doorway with anything else solid fixed in it is refused, at the start and on every tick. Many shutters share a tile
+  with an airlock, and reaching for a wall mount ignores what else is on its tile.
+- The holder is only moved into the gap when the straight way there is clear for a body (`CanWalkTo`).
 - Two can hold one door. It comes down when the last lets go.
 - A door that was down, or tried to shut meanwhile, comes down afterwards, once nobody is in the gap
   (`WGDoorComingDownComponent`).
@@ -56,7 +62,6 @@ open while they stand in the gap. It takes both hands and 3 stamina a second, ab
 
 - [`Content.Server/_WG/RaceOni/HoldDoor/WGDoorComingDownComponent.cs`](HoldDoor/WGDoorComingDownComponent.cs)
 - [`Content.Server/_WG/RaceOni/HoldDoor/WGHoldDoorSystem.cs`](HoldDoor/WGHoldDoorSystem.cs)
-- [`Content.Server/_WG/RaceOni/HoldDoor/WGHoldingDoorComponent.cs`](HoldDoor/WGHoldingDoorComponent.cs)
 - [`Content.Server/_WG/RaceOni/OneArm/CarryingSystem.OneArm.cs`](OneArm/CarryingSystem.OneArm.cs)
 - [`Content.Server/_WG/RaceOni/OneArm/WGOneArmCarrySystem.cs`](OneArm/WGOneArmCarrySystem.cs)
 - [`Content.Server/_WG/RaceOni/OneArm/WGOnOneArmComponent.cs`](OneArm/WGOnOneArmComponent.cs)
@@ -69,6 +74,7 @@ open while they stand in the gap. It takes both hands and 3 stamina a second, ab
 - [`Content.Shared/_WG/RaceOni/HoldDoor/WGDoorHolderComponent.cs`](../../../Content.Shared/_WG/RaceOni/HoldDoor/WGDoorHolderComponent.cs)
 - [`Content.Shared/_WG/RaceOni/HoldDoor/WGHeldDoorComponent.cs`](../../../Content.Shared/_WG/RaceOni/HoldDoor/WGHeldDoorComponent.cs)
 - [`Content.Shared/_WG/RaceOni/HoldDoor/WGHeldDoorSystem.cs`](../../../Content.Shared/_WG/RaceOni/HoldDoor/WGHeldDoorSystem.cs)
+- [`Content.Shared/_WG/RaceOni/HoldDoor/WGHoldingDoorComponent.cs`](../../../Content.Shared/_WG/RaceOni/HoldDoor/WGHoldingDoorComponent.cs)
 - [`Content.Shared/_WG/RaceOni/HoldDoor/WGRaiseDoorDoAfterEvent.cs`](../../../Content.Shared/_WG/RaceOni/HoldDoor/WGRaiseDoorDoAfterEvent.cs)
 - [`Content.Shared/_WG/RaceOni/OneArm/WGOneArmCarrierComponent.cs`](../../../Content.Shared/_WG/RaceOni/OneArm/WGOneArmCarrierComponent.cs)
 - [`Content.Shared/_WG/RaceOni/ShoulderLoad/WGShoulderedComponent.cs`](../../../Content.Shared/_WG/RaceOni/ShoulderLoad/WGShoulderedComponent.cs)
@@ -76,6 +82,7 @@ open while they stand in the gap. It takes both hands and 3 stamina a second, ab
 - [`Content.Shared/_WG/RaceOni/ShoulderLoad/WGShoulderLiftDoAfterEvent.cs`](../../../Content.Shared/_WG/RaceOni/ShoulderLoad/WGShoulderLiftDoAfterEvent.cs)
 - [`Content.Shared/_WG/RaceOni/ShoulderLoad/WGShoulderLifterComponent.cs`](../../../Content.Shared/_WG/RaceOni/ShoulderLoad/WGShoulderLifterComponent.cs)
 - [`Content.Shared/_WG/RaceOni/ShoulderLoad/WGShoulderRulesSystem.cs`](../../../Content.Shared/_WG/RaceOni/ShoulderLoad/WGShoulderRulesSystem.cs)
+- [`Content.Shared/_WG/RaceOni/WGBothHandsSystem.cs`](../../../Content.Shared/_WG/RaceOni/WGBothHandsSystem.cs)
 
 ### Client
 

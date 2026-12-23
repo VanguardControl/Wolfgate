@@ -1,7 +1,9 @@
-namespace Content.Server._WG.RaceOni.HoldDoor;
+using Robust.Shared.GameStates;
 
-/// <summary>Someone holding a door up.</summary>
-[RegisterComponent]
+namespace Content.Shared._WG.RaceOni.HoldDoor;
+
+/// <summary>Someone holding a door up. The client only knows that they are.</summary>
+[RegisterComponent, NetworkedComponent]
 public sealed partial class WGHoldingDoorComponent : Component
 {
     /// <summary>The door on their shoulders.</summary>

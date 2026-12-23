@@ -1,5 +1,7 @@
 #nullable enable
 using System.Linq;
+using System.Numerics;
+using Content.Client.Clickable;
 using Content.Server._WG.BulkCargo;
 using Content.Server._WG.Contracts;
 using Content.Server._WG.RaceOni.ShoulderLoad;
@@ -7,16 +9,21 @@ using Content.Server.Storage.Components;
 using Content.Server.Storage.EntitySystems;
 using Content.Shared._WG.RaceOni.ShoulderLoad;
 using Content.Shared._WG.Wolfmed.Wounds;
+using Content.Shared.ActionBlocker;
 using Content.Shared.CombatMode;
 using Content.Shared.Damage.Components;
 using Content.Shared.Hands.Components;
 using Content.Shared.Hands.EntitySystems;
 using Content.Shared.Movement.Components;
+using Content.Shared.Movement.Pulling.Systems;
+using Content.Shared.Physics;
 using Content.Shared.Standing;
 using Robust.Shared.Containers;
 using Robust.Shared.GameObjects;
 using Robust.Shared.Map;
+using Robust.Shared.Physics;
 using Robust.Shared.Physics.Components;
+using Robust.Shared.Physics.Systems;
 
 namespace Content.IntegrationTests.Tests._WG.RaceOni;
 
@@ -85,6 +92,58 @@ public sealed class ShoulderLoadTest
             Assert.That(entMan.GetComponent<HandsComponent>(oni).CountFreeHands(), Is.EqualTo(2));
             Assert.That(storage.TryOpenStorage(oni, crate), Is.True);
         });
+
+        await pair.CleanReturnAsync();
+    }
+
+    [Test]
+    public async Task NoFightingAndNoShield()
+    {
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings { Connected = true });
+        var server = pair.Server;
+        var client = pair.Client;
+        var entMan = server.EntMan;
+        var map = await OniTestFloor.Lay(pair);
+        var system = server.System<WGShoulderLoadSystem>();
+        var blocker = server.System<ActionBlockerSystem>();
+        var pulling = server.System<PullingSystem>();
+
+        EntityUid oni = default, crate = default, other = default;
+        await server.WaitPost(() =>
+        {
+            oni = OniTestFloor.Body(entMan, "MobOni", OniTestFloor.At(map, 0));
+            crate = entMan.SpawnEntity(Crate, OniTestFloor.At(map, 1));
+            other = OniTestFloor.Body(entMan, "MobHuman", OniTestFloor.At(map, -1));
+        });
+        await pair.RunTicksSync(5);
+
+        await server.WaitAssertion(() =>
+        {
+            Assert.That(blocker.CanAttack(oni, other), Is.True);
+            Assert.That(pulling.CanPull(oni, other), Is.True);
+            Assert.That(system.TryLift(Lifter(entMan, oni), crate), Is.True);
+            Assert.That(blocker.CanAttack(oni, other), Is.False, "fought with a crate on the shoulder");
+            Assert.That(blocker.CanAttack(oni, other, disarm: true), Is.False, "shoved with a crate on the shoulder");
+            Assert.That(pulling.CanPull(oni, other), Is.False, "grabbed with a crate on the shoulder");
+        });
+        await pair.RunTicksSync(5);
+
+        // A shot at the pair meets the carrier, and a click on the crate is no click on it.
+        await server.WaitAssertion(() =>
+        {
+            var from = server.System<SharedTransformSystem>().ToMapCoordinates(OniTestFloor.At(map, 3));
+            var ray = new CollisionRay(from.Position, new Vector2(-1f, 0f), (int) CollisionGroup.BulletImpassable);
+            var hits = server.System<SharedPhysicsSystem>().IntersectRay(map.MapId, ray, 4f, returnOnFirstHit: false).Select(hit => hit.HitEntity).ToList();
+            Assert.That(hits, Does.Contain(oni));
+            Assert.That(hits, Does.Not.Contain(crate));
+        });
+        await client.WaitAssertion(() => Assert.That(client.EntMan.HasComponent<ClickableComponent>(pair.ToClientUid(crate)), Is.False));
+
+        await server.WaitAssertion(() =>
+            Assert.That(system.SetDown((oni, entMan.GetComponent<WGShoulderingComponent>(oni))), Is.True));
+        await pair.RunTicksSync(5);
+        await server.WaitAssertion(() => Assert.That(blocker.CanAttack(oni, other), Is.True));
+        await client.WaitAssertion(() => Assert.That(client.EntMan.HasComponent<ClickableComponent>(pair.ToClientUid(crate)), Is.True));
 
         await pair.CleanReturnAsync();
     }

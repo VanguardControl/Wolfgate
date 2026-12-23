@@ -1,5 +1,6 @@
 using System.Diagnostics.CodeAnalysis;
 using System.Linq;
+using System.Numerics;
 using Content.Server.Administration.Logs;
 using Content.Server.Hands.Systems;
 using Content.Shared._WG.BlastDoors;
@@ -15,10 +16,12 @@ using Content.Shared.IdentityManagement;
 using Content.Shared.Interaction;
 using Content.Shared.Inventory.VirtualItem;
 using Content.Shared.Movement.Pulling.Components;
+using Content.Shared.Physics;
 using Content.Shared.Popups;
 using Content.Shared.Prying.Components;
 using Content.Shared.Standing;
 using Content.Shared.Verbs;
+using Robust.Shared.Map.Components;
 using Robust.Shared.Physics.Components;
 using Robust.Shared.Player;
 using Robust.Shared.Timing;
@@ -38,6 +41,7 @@ public sealed partial class WGHoldDoorSystem : EntitySystem
     [Dependency] private SharedDoAfterSystem _doAfter = default!;
     [Dependency] private SharedDoorSystem _doors = default!;
     [Dependency] private SharedInteractionSystem _interaction = default!;
+    [Dependency] private SharedMapSystem _map = default!;
     [Dependency] private SharedPopupSystem _popup = default!;
     [Dependency] private SharedTransformSystem _transform = default!;
     [Dependency] private SharedVirtualItemSystem _virtual = default!;
@@ -45,6 +49,12 @@ public sealed partial class WGHoldDoorSystem : EntitySystem
 
     /// <summary>How far from the middle of the doorway still counts as in the gap, in tiles.</summary>
     private const float GapRadius = 0.75f;
+
+    /// <summary>How far the holder can stand from the middle of the doorway before stepping into it, in tiles.</summary>
+    private const float StepRange = 1.5f;
+
+    /// <summary>Half the width that has to be clear for that step, in tiles. Keeps it from cutting a corner between two walls.</summary>
+    private const float StepWidth = 0.25f;
 
     private static readonly TimeSpan Second = TimeSpan.FromSeconds(1);
 
@@ -229,11 +239,20 @@ public sealed partial class WGHoldDoorSystem : EntitySystem
             return false;
         }
 
+        if (!CanWalkTo(ent, door))
+        {
+            reason = Loc.GetString("wg-oni-door-refuse-reach");
+            return false;
+        }
+
         reason = null;
         return true;
     }
 
-    /// <summary>What about a door stops it being held: a weld, a bolt, power, or anything else that stops a crowbar.</summary>
+    /// <summary>
+    /// What about a door stops it being held: a weld, a bolt, power, anything else that stops a crowbar, or something
+    /// solid in the same doorway.
+    /// </summary>
     private string? Refusal(EntityUid door, EntityUid user)
     {
         if (TerminatingOrDeleted(door) || !IsHoldable(door) || !Transform(door).Anchored)
@@ -251,7 +270,55 @@ public sealed partial class WGHoldDoorSystem : EntitySystem
 
         var pry = new BeforePryEvent(user, false, false, true);
         RaiseLocalEvent(door, ref pry);
-        return pry.Cancelled || state == DoorState.Emagging ? "wg-oni-door-refuse-stuck" : null;
+        if (pry.Cancelled || state == DoorState.Emagging)
+            return "wg-oni-door-refuse-stuck";
+
+        return IsDoorwayBlocked(door) ? "wg-oni-door-refuse-blocked" : null;
+    }
+
+    /// <summary>
+    /// Whether anything else a body would bump into is fixed in the doorway, such as a shut airlock under a fire shutter.
+    /// Reaching for a shutter ignores what shares its tile, so this has to look for itself.
+    /// </summary>
+    private bool IsDoorwayBlocked(EntityUid door)
+    {
+        var frame = Transform(door);
+        if (frame.GridUid is not { } grid || !TryComp<MapGridComponent>(grid, out var tiles))
+            return true;
+
+        foreach (var other in _map.GetAnchoredEntities((grid, tiles), frame.Coordinates))
+        {
+            if (other != door && TryComp<PhysicsComponent>(other, out var body) && body.CanCollide && body.Hard
+                && (body.CollisionLayer & (int) CollisionGroup.MobMask) != 0)
+                return true;
+        }
+
+        return false;
+    }
+
+    /// <summary>
+    /// Whether the way from where someone stands to the middle of the doorway is clear for a body, leaving out the door
+    /// itself.
+    /// </summary>
+    private bool CanWalkTo(EntityUid user, EntityUid door)
+    {
+        var from = _transform.GetMapCoordinates(user);
+        var gap = _transform.GetMapCoordinates(door);
+        var way = gap.Position - from.Position;
+        if (from.MapId != gap.MapId || way.Length() > StepRange)
+            return false;
+
+        if (way.Length() < 0.01f)
+            return true;
+
+        var side = Vector2.Normalize(new Vector2(-way.Y, way.X)) * StepWidth;
+        return IsClear(Vector2.Zero) && IsClear(side) && IsClear(-side);
+
+        bool IsClear(Vector2 offset)
+        {
+            return _interaction.InRangeUnobstructed(from.Offset(offset), gap.Offset(offset), StepRange + 0.1f,
+                CollisionGroup.MobMask, uid => uid == user || uid == door);
+        }
     }
 
     #endregion
@@ -294,11 +361,12 @@ public sealed partial class WGHoldDoorSystem : EntitySystem
         var xform = Transform(ent);
         if (!ent.Comp.InGap)
         {
-            if (!TryComp<PhysicsComponent>(door, out var body) || body.CanCollide)
-                return _timing.CurTime < ent.Comp.GiveUp && _interaction.InRangeUnobstructed(ent.Owner, door);
-
-            if (!_interaction.InRangeUnobstructed(ent.Owner, door))
+            // Checked again on the tick of the step, as they may have moved while the door went up.
+            if (!CanWalkTo(ent, door))
                 return false;
+
+            if (!TryComp<PhysicsComponent>(door, out var body) || body.CanCollide)
+                return _timing.CurTime < ent.Comp.GiveUp;
 
             ent.Comp.InGap = true;
             _transform.SetCoordinates(ent, frame.Coordinates);

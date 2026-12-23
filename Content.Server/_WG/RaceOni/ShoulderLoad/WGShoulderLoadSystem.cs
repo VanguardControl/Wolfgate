@@ -106,10 +106,11 @@ public sealed partial class WGShoulderLoadSystem : EntitySystem
     private void OnGetVerbs(Entity<WGShoulderLifterComponent> ent, ref GetVerbsEvent<InnateVerb> args)
     {
         var crate = args.Target;
-        if (!args.CanInteract || !args.CanAccess || !IsCrate(crate))
+        if (!args.CanInteract || !args.CanAccess)
             return;
 
-        if (TryComp<WGShoulderingComponent>(ent, out var carrying) && carrying.Load == crate)
+        // Clicks go through a carried crate to whoever is under it, so the carrier can set it down from themselves too.
+        if (TryComp<WGShoulderingComponent>(ent, out var carrying) && (carrying.Load == crate || crate == ent.Owner))
         {
             args.Verbs.Add(new InnateVerb
             {
@@ -119,6 +120,9 @@ public sealed partial class WGShoulderLoadSystem : EntitySystem
             });
             return;
         }
+
+        if (!IsCrate(crate))
+            return;
 
         args.Verbs.Add(new InnateVerb
         {

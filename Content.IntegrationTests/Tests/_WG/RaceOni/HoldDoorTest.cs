@@ -1,13 +1,16 @@
 #nullable enable
 using Content.Server._WG.RaceOni.HoldDoor;
 using Content.Shared._WG.RaceOni.HoldDoor;
+using Content.Shared.ActionBlocker;
 using Content.Shared.CombatMode;
 using Content.Shared.Damage.Components;
 using Content.Shared.Doors.Components;
 using Content.Shared.Doors.Systems;
 using Content.Shared.Hands.Components;
+using Content.Shared.Movement.Pulling.Systems;
 using Content.Shared.Power.EntitySystems;
 using Robust.Shared.GameObjects;
+using Robust.Shared.Localization;
 using Robust.Shared.Physics.Components;
 
 namespace Content.IntegrationTests.Tests._WG.RaceOni;
@@ -58,6 +61,8 @@ public sealed class HoldDoorTest
                 Assert.That(entMan.GetComponent<TransformComponent>(oni).LocalPosition,
                     Is.EqualTo(entMan.GetComponent<TransformComponent>(door).LocalPosition), "not in the gap");
                 Assert.That(doors.TryClose(door), Is.False);
+                Assert.That(server.System<ActionBlockerSystem>().CanAttack(oni, other), Is.False, "fought while holding a door");
+                Assert.That(server.System<PullingSystem>().CanPull(oni, other), Is.False, "grabbed someone while holding a door");
             });
 
             var shove = new DisarmedEvent(oni, other, 0f);
@@ -93,8 +98,8 @@ public sealed class HoldDoorTest
         EntityUid oni = default, airlock = default, shutter = default, blast = default;
         await server.WaitPost(() =>
         {
-            oni = OniTestFloor.Body(entMan, "MobOni", OniTestFloor.At(map, 0, -1));
-            airlock = entMan.SpawnEntity("Airlock", OniTestFloor.At(map, 0));
+            oni = OniTestFloor.Body(entMan, "MobOni", OniTestFloor.At(map, 0));
+            airlock = entMan.SpawnEntity("Airlock", OniTestFloor.At(map, 0, 1));
             shutter = entMan.SpawnEntity("Firelock", OniTestFloor.At(map, -1));
             blast = entMan.SpawnEntity("BlastDoor", OniTestFloor.At(map, 1));
         });
@@ -123,6 +128,95 @@ public sealed class HoldDoorTest
         {
             Assert.That(entMan.GetComponent<AirlockComponent>(airlock).Powered, Is.False, "the test airlock kept its power");
             Assert.That(system.CanHold(Holder(entMan, oni), airlock, out _), Is.False, "held a bolted airlock");
+        });
+
+        await pair.CleanReturnAsync();
+    }
+
+    [TestCase("Airlock", false)]
+    [TestCase("Airlock", true)]
+    [TestCase("WindoorSecure", false)]
+    [TestCase("Railing", false)]
+    [TestCase("ShuttersNormal", false)]
+    [TestCase("BlastDoor", false)]
+    public async Task NothingElseMayFillTheDoorway(string id, bool bolted)
+    {
+        await using var pair = await PoolManager.GetServerClient();
+        var server = pair.Server;
+        var entMan = server.EntMan;
+        var map = await OniTestFloor.Lay(pair);
+        var system = server.System<WGHoldDoorSystem>();
+
+        EntityUid oni = default, shutter = default, other = default;
+        await server.WaitPost(() =>
+        {
+            oni = OniTestFloor.Body(entMan, "MobOni", OniTestFloor.At(map, -1));
+            shutter = entMan.SpawnEntity("Firelock", OniTestFloor.At(map, 0));
+            other = entMan.SpawnEntity(id, OniTestFloor.At(map, 0));
+            if (bolted)
+                server.System<SharedPowerReceiverSystem>().SetNeedsPower(other, false);
+        });
+        await pair.RunTicksSync(5);
+
+        await server.WaitAssertion(() =>
+        {
+            if (bolted)
+                Assert.That(server.System<SharedDoorSystem>().TrySetBoltDown((other, entMan.GetComponent<DoorBoltComponent>(other)), true), Is.True);
+
+            Assert.That(State(entMan, shutter), Is.EqualTo(DoorState.Open));
+            Assert.That(system.CanHold(Holder(entMan, oni), shutter, out var reason), Is.False);
+            Assert.That(reason, Is.EqualTo(Loc.GetString("wg-oni-door-refuse-blocked")));
+            Assert.That(system.TryStart(Holder(entMan, oni), shutter), Is.False);
+            Assert.That(system.TryHold(Holder(entMan, oni), shutter), Is.False);
+        });
+        await pair.RunSeconds(3);
+
+        await server.WaitAssertion(() =>
+        {
+            Assert.That(entMan.HasComponent<WGHoldingDoorComponent>(oni), Is.False);
+            Assert.That(entMan.GetComponent<TransformComponent>(oni).LocalPosition, Is.EqualTo(OniTestFloor.At(map, -1).Position), "moved the holder");
+        });
+
+        await pair.CleanReturnAsync();
+    }
+
+    [Test]
+    public async Task StepsOnlyWhereItCouldWalk()
+    {
+        await using var pair = await PoolManager.GetServerClient();
+        var server = pair.Server;
+        var entMan = server.EntMan;
+        var map = await OniTestFloor.Lay(pair);
+        var system = server.System<WGHoldDoorSystem>();
+        var transform = server.System<SharedTransformSystem>();
+
+        EntityUid oni = default, shutter = default;
+        await server.WaitPost(() =>
+        {
+            oni = OniTestFloor.Body(entMan, "MobOni", OniTestFloor.At(map, -1, 1));
+            shutter = entMan.SpawnEntity("Firelock", OniTestFloor.At(map, 0));
+            entMan.SpawnEntity("WallSolid", OniTestFloor.At(map, 0, 1));
+            entMan.SpawnEntity("WallSolid", OniTestFloor.At(map, 0, -1));
+        });
+        await pair.RunTicksSync(5);
+
+        await server.WaitAssertion(() =>
+        {
+            Assert.That(system.CanHold(Holder(entMan, oni), shutter, out var reason), Is.False, "cut the corner of a wall");
+            Assert.That(reason, Is.EqualTo(Loc.GetString("wg-oni-door-refuse-reach")));
+
+            transform.SetCoordinates(oni, OniTestFloor.At(map, -1));
+            Assert.That(system.TryHold(Holder(entMan, oni), shutter), Is.True);
+
+            // Something shuts in the doorway before the step.
+            entMan.SpawnEntity("ShuttersNormal", OniTestFloor.At(map, 0));
+        });
+        await pair.RunSeconds(1);
+
+        await server.WaitAssertion(() =>
+        {
+            Assert.That(entMan.HasComponent<WGHoldingDoorComponent>(oni), Is.False, "held a doorway that filled up");
+            Assert.That(entMan.GetComponent<TransformComponent>(oni).LocalPosition, Is.EqualTo(OniTestFloor.At(map, -1).Position), "moved into a shut door");
         });
 
         await pair.CleanReturnAsync();

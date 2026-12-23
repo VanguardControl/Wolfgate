@@ -24,7 +24,8 @@
 
   ## Feats of Strength
 
-  All three are on the right-click menu. You have to be on your feet, with your hands free.
+  All three are on the right-click menu. You have to be on your feet, with your hands free. With a crate on your shoulder or
+  a door on your back you can't punch, shove or grab anyone.
 
   [bold]Shoulder a crate.[/bold] Heave a closed crate or locker onto your shoulder and walk over railings and rubble with it.
 
@@ -39,6 +40,7 @@
   [bold]Hold a door.[/bold] Get under a fire shutter or an airlock without power and hold it up while the others run through.
 
   - It takes 2 seconds and both hands, and you last about 40 seconds. Then your arms need 20 seconds of rest.
-  - Step out of the gap to let go, and it comes down. A shove ends it too.
+  - Step out of the gap to let go. A shove ends it too. A door you raised comes down again.
+  - You have to stand right in front of it. If an airlock is shut in the same doorway, get that open first.
   - Powered airlocks, bolts, welds and blast doors are too much for you.
   - The air goes out past you.
