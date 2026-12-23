@@ -6,12 +6,17 @@ their feet or wings, and what they can't do at the moment tells them why.
 ## A perch in the open
 
 The right-click verb Land on top works on what the `Perch` module calls furniture (lockers, closets, vending machines) and on
-boulders, for a Harpy that is flying within reach. `WGOpenSkySystem` wants nothing over the spot: no roof, no floor of the
-level above, no vessel and no cavern. The sitting is the `Perch` module's, with one-handed guns allowed. A hit of 5 damage or
-a shove knocks the Harpy off, and it lies there for two seconds.
+boulders, for a Harpy that is flying within reach. `WGOpenSkySystem` wants a planet's sky over the spot, with no roof, no floor
+of the level above, no vessel and no cavern. Off a planet only an open level overhead will do, whatever the floor is made of.
+
+The sitting is the `Perch` module's, with one-handed guns allowed. A hit of 5 damage or a shove knocks the Harpy off, and it
+lies there for two seconds.
 
 - Toggle flight on a perch takes off at once. `WGSkyPercherSystem` is shared, so the client predicts no wind-up.
-- It hops down, and takes off, where it was when it landed. If that is no floor to stand on, it is a free tile beside the perch.
+- It hops down, and takes off, where it was when it landed. Over water, lava or stairs that is the last safe floor it flew over,
+  if it is near the perch with nothing between. With no such floor the landing is refused.
+- If the way back is blocked by then, it lands on a free tile on the same side, never past a wall, a window, a door, a railing or
+  the perch itself (`WGSkyPerchSystem.OnPerchEnded`, which corrects where the `Perch` module put it).
 - A boulder with `WGPerchSpot` can be climbed by a Felinid too. Trees and railings are no perches: a tree is drawn over people, so
   it would hide whoever sits in it, and a railing is drawn at the edge of its tile.
 
@@ -20,6 +25,9 @@ a shove knocks the Harpy off, and it lies there for two seconds.
 Learn its sound, a verb on what makes one, takes three seconds next to it. Make a sound and Forget a sound are verbs on the Harpy
 itself. A player holds six for the rest of the round, in whatever Harpy body, and waits five seconds between two.
 
+- The wait is shared with the vocal emotes the player picks or types, both ways: a learned sound holds those back for five
+  seconds, and one of those holds back the next learned sound. Two ordinary emotes in a row have no wait, as before.
+  `ChatSystem.WgMayEmote` asks the body first. A cough or a cry of pain isn't asked about.
 - The allowed list is data: `wgMimicSound` prototypes in `Resources/Prototypes/_WG/RaceHarpy/repertoire.yml`, each with the
   entities it is learned from. What is made after such an entity counts too. Leave out anything that could pass for danger:
   guns, bombs, alarms, announcements, xenonids.
@@ -32,8 +40,9 @@ itself. A player holds six for the rest of the round, in whatever Harpy body, an
 The action repeats the last line someone said within seven tiles in the last two minutes, once, with 30 seconds between lines. It
 plays in the voice the line was heard in, so a voice mask stays a voice mask.
 
-- The chat line has the Harpy's name, and "repeats what someone said" in place of the verb. It never says who that was: the
-  Harpy may have heard a disguised voice. Only the admin log has the first speaker.
+- The chat line has the name the Harpy speaks with, so a voice mask changes it, and "repeats what someone said" in place of the
+  verb. The header of the speech bubble says "repeats" too, so a mask that copies the first speaker can't put words in their
+  mouth. It never says who spoke first: the Harpy may have heard a disguised voice. The admin log has both real names.
 - What isn't kept: whispers, which is also how radios are used and how they speak, anything a device says, a language the Harpy
   doesn't understand or one that isn't spoken, a line said behind a wall, a window or a closed door, and a line of more than 80
   characters. The line stays in the language it was said in.
@@ -48,6 +57,7 @@ storm and no rain. In the air above a planet the wind is that of its surface.
 - Hovering costs no stamina, by putting off the drain (`CEZFlightSystem.WgHoldUp`). It is no rest either: none comes back.
 - `WGWindRiderSystem` pulls the rider along at up to 1.25 tiles a second, half of walking speed. Flying hard against it wins.
   It is shared, so the client predicts it.
+- It ends at once when the Harpy can't act, is asleep, cuffed, seated, carried, pulled or inside something, or has no player.
 - It ends by itself without open sky (`WGOpenSkySystem`), in a hardsuit, in clothing as slow as heavy armour, with a person in its
   arms, or when the wind drops. The Harpy then flies on at the usual cost.
 - Any hit ends the flight. The check looks at `WolfmedBodyHitEvent`, since `DamageChangedEvent` on a player's body doesn't
@@ -67,7 +77,7 @@ pain.
 - After ten seconds the listener gets an alert. A click on it is what sends them to sleep, and any hit wakes them, also after the
   song. A drug that forces sleep still does.
 - It ends when the song stops, when either is hit or moves half a tile, when the listener gets up or dies, and when the Harpy picks
-  something up or starts a do-after. IPCs and Protogens, who share the singing action, don't have it.
+  something up or starts a do-after. It also ends when either player leaves or changes body, and when either body is deleted. IPCs and Protogens, who share the singing action, don't have it.
 
 <!-- WOLFGATE-GENERATED START -->
 <!-- Generated by python Tools/_WG/Ci/modules.py --write. Don't edit by hand. -->
@@ -79,6 +89,7 @@ pain.
 - [`Content.Server/_WG/RaceHarpy/Lullaby/WGLullabyComponents.cs`](Lullaby/WGLullabyComponents.cs)
 - [`Content.Server/_WG/RaceHarpy/Lullaby/WGLullabySystem.cs`](Lullaby/WGLullabySystem.cs)
 - [`Content.Server/_WG/RaceHarpy/Perch/WGSkyPerchSystem.cs`](Perch/WGSkyPerchSystem.cs)
+- [`Content.Server/_WG/RaceHarpy/Repertoire/ChatSystem.ChosenEmote.cs`](Repertoire/ChatSystem.ChosenEmote.cs)
 - [`Content.Server/_WG/RaceHarpy/Repertoire/WGRepertoireComponent.cs`](Repertoire/WGRepertoireComponent.cs)
 - [`Content.Server/_WG/RaceHarpy/Repertoire/WGRepertoireSystem.cs`](Repertoire/WGRepertoireSystem.cs)
 - [`Content.Server/_WG/RaceHarpy/SayItBack/ChatSystem.SayItBack.cs`](SayItBack/ChatSystem.SayItBack.cs)
@@ -127,6 +138,8 @@ pain.
 
 ## Non-modular edits
 
+- [`Content.Server/Chat/Systems/ChatSystem.Emote.cs`](../../Chat/Systems/ChatSystem.Emote.cs): a voice that just made a learned sound rests first
+- [`Content.Server/Speech/EmotesMenuSystem.cs`](../../Speech/EmotesMenuSystem.cs): a voice that just made a learned sound rests first
 - [`Resources/Prototypes/_DV/Entities/Mobs/Player/harpy.yml`](../../../Resources/Prototypes/_DV/Entities/Mobs/Player/harpy.yml): perches, learned sounds, repeated lines, the wind and lullabies
 - [`Resources/Prototypes/_Mono/Entities/Objects/Specific/Planet/flora.yml`](../../../Resources/Prototypes/_Mono/Entities/Objects/Specific/Planet/flora.yml): a boulder a bird can land on
 - [`Resources/Prototypes/Entities/Objects/Decoration/flora.yml`](../../../Resources/Prototypes/Entities/Objects/Decoration/flora.yml): a boulder a bird can land on
