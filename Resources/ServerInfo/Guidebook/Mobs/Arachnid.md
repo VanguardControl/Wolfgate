@@ -46,4 +46,12 @@
   - Anyone on the line can untie it. A cutting tool or fire parts it, and so do docking and an FTL jump.
   - You can have one line, with one load.
 
+  ## On the Spare Legs
+
+  If both your walking legs are lost, broken or disabled, On the Spare Legs shows among your actions. It lifts you onto your back limbs in 5 seconds.
+
+  - You creep along at 40% speed and can't run.
+  - You can hold one item, and no two-handed weapon.
+  - Anything that knocks you down puts you back on the floor. If more than your legs is keeping you down, you can't get up this way.
+
 

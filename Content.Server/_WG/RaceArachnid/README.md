@@ -17,6 +17,13 @@ Bionic Spinneret trait gets none of it.
   draws, cuts, unties and overstretches them, and puts no force on anything. `WGDraglineSystem.Pull.cs` moves whoever
   drifts on a line and never a hull, at 2 tiles a second relative to it at most. A line ends when it is cut or burned,
   past 18 tiles, and when an end is deleted, docks, changes map (a jump), goes into a container or its player leaves.
+- **On the spare legs** (`SpareLegs`): with both walking legs lost, switched off or disabled, an action shows that lifts
+  the body onto its back limbs in 5 seconds. `WGOnSpareLegsComponent` says it is up. While it is there,
+  `WolfmedConsciousnessSystem` doesn't count the lost legs and `SharedBodySystem` lets the body stand.
+  `BodyComponent.RequiredLegs` and `LegEntities` stay as they are, so healing, body rigs and cybernetic legs need nothing
+  put back. `WGOnSpareLegsSystem` sets the speed (40% of a healthy body's run, walking or not, and half of that at the
+  least under wounds and gear), one item in hand, and no wielding or firing of a two-handed weapon. It goes when the body
+  is on the floor for any reason, or within half a second of a walking leg working again.
 
 `WGSilkSystem` holds what each of them asks first (awake, uncuffed, silk in hand, tile in reach). `WGSilkWebSystem` knows
 whose a web is, counts them on the player (`NetUserId`), and clears one at the touch of a blade, a flame or a mop. Webs are
@@ -34,6 +41,9 @@ whose a web is, counts them on the player (`NetUserId`), and clears one at the t
 - [`Content.Server/_WG/RaceArachnid/Dragline/WGDraglineSystem.Pull.cs`](Dragline/WGDraglineSystem.Pull.cs)
 - [`Content.Server/_WG/RaceArachnid/SignalThreads/WGSignalWebComponents.cs`](SignalThreads/WGSignalWebComponents.cs)
 - [`Content.Server/_WG/RaceArachnid/SignalThreads/WGSignalWebSystem.cs`](SignalThreads/WGSignalWebSystem.cs)
+- [`Content.Server/_WG/RaceArachnid/SpareLegs/WGSpareLegsComponent.cs`](SpareLegs/WGSpareLegsComponent.cs)
+- [`Content.Server/_WG/RaceArachnid/SpareLegs/WGSpareLegsSystem.cs`](SpareLegs/WGSpareLegsSystem.cs)
+- [`Content.Server/_WG/RaceArachnid/SpareLegs/WolfmedConsciousnessSystem.SpareLegs.cs`](SpareLegs/WolfmedConsciousnessSystem.SpareLegs.cs)
 - [`Content.Server/_WG/RaceArachnid/WGSilkSystem.cs`](WGSilkSystem.cs)
 - [`Content.Server/_WG/RaceArachnid/WGSilkWebComponent.cs`](WGSilkWebComponent.cs)
 - [`Content.Server/_WG/RaceArachnid/WGSilkWebSystem.cs`](WGSilkWebSystem.cs)
@@ -44,6 +54,10 @@ whose a web is, counts them on the player (`NetUserId`), and clears one at the t
 
 - [`Content.Shared/_WG/RaceArachnid/Dragline/WGDraglineEvents.cs`](../../../Content.Shared/_WG/RaceArachnid/Dragline/WGDraglineEvents.cs)
 - [`Content.Shared/_WG/RaceArachnid/SignalThreads/WGSignalWebEvents.cs`](../../../Content.Shared/_WG/RaceArachnid/SignalThreads/WGSignalWebEvents.cs)
+- [`Content.Shared/_WG/RaceArachnid/SpareLegs/SharedBodySystem.SpareLegs.cs`](../../../Content.Shared/_WG/RaceArachnid/SpareLegs/SharedBodySystem.SpareLegs.cs)
+- [`Content.Shared/_WG/RaceArachnid/SpareLegs/WGOnSpareLegsComponent.cs`](../../../Content.Shared/_WG/RaceArachnid/SpareLegs/WGOnSpareLegsComponent.cs)
+- [`Content.Shared/_WG/RaceArachnid/SpareLegs/WGOnSpareLegsSystem.cs`](../../../Content.Shared/_WG/RaceArachnid/SpareLegs/WGOnSpareLegsSystem.cs)
+- [`Content.Shared/_WG/RaceArachnid/SpareLegs/WGSpareLegsEvents.cs`](../../../Content.Shared/_WG/RaceArachnid/SpareLegs/WGSpareLegsEvents.cs)
 - [`Content.Shared/_WG/RaceArachnid/WordWeb/WGWordWebEvents.cs`](../../../Content.Shared/_WG/RaceArachnid/WordWeb/WGWordWebEvents.cs)
 
 ### Integration tests
@@ -51,6 +65,7 @@ whose a web is, counts them on the player (`NetUserId`), and clears one at the t
 - [`Content.IntegrationTests/Tests/_WG/RaceArachnid/ArachnidTestKit.cs`](../../../Content.IntegrationTests/Tests/_WG/RaceArachnid/ArachnidTestKit.cs)
 - [`Content.IntegrationTests/Tests/_WG/RaceArachnid/DraglineTest.cs`](../../../Content.IntegrationTests/Tests/_WG/RaceArachnid/DraglineTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/RaceArachnid/SignalThreadsTest.cs`](../../../Content.IntegrationTests/Tests/_WG/RaceArachnid/SignalThreadsTest.cs)
+- [`Content.IntegrationTests/Tests/_WG/RaceArachnid/SpareLegsTest.cs`](../../../Content.IntegrationTests/Tests/_WG/RaceArachnid/SpareLegsTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/RaceArachnid/WordWebTest.cs`](../../../Content.IntegrationTests/Tests/_WG/RaceArachnid/WordWebTest.cs)
 
 ### Prototypes
@@ -58,6 +73,7 @@ whose a web is, counts them on the player (`NetUserId`), and clears one at the t
 - [`Resources/Prototypes/_WG/RaceArachnid/dragline.yml`](../../../Resources/Prototypes/_WG/RaceArachnid/dragline.yml)
 - [`Resources/Prototypes/_WG/RaceArachnid/signal_web.yml`](../../../Resources/Prototypes/_WG/RaceArachnid/signal_web.yml)
 - [`Resources/Prototypes/_WG/RaceArachnid/silk_web.yml`](../../../Resources/Prototypes/_WG/RaceArachnid/silk_web.yml)
+- [`Resources/Prototypes/_WG/RaceArachnid/spare_legs.yml`](../../../Resources/Prototypes/_WG/RaceArachnid/spare_legs.yml)
 - [`Resources/Prototypes/_WG/RaceArachnid/word_web.yml`](../../../Resources/Prototypes/_WG/RaceArachnid/word_web.yml)
 
 ### Localization
@@ -65,10 +81,12 @@ whose a web is, counts them on the player (`NetUserId`), and clears one at the t
 - [`Resources/Locale/en-US/_WG/RaceArachnid/dragline.ftl`](../../../Resources/Locale/en-US/_WG/RaceArachnid/dragline.ftl)
 - [`Resources/Locale/en-US/_WG/RaceArachnid/refuse.ftl`](../../../Resources/Locale/en-US/_WG/RaceArachnid/refuse.ftl)
 - [`Resources/Locale/en-US/_WG/RaceArachnid/signal-threads.ftl`](../../../Resources/Locale/en-US/_WG/RaceArachnid/signal-threads.ftl)
+- [`Resources/Locale/en-US/_WG/RaceArachnid/spare-legs.ftl`](../../../Resources/Locale/en-US/_WG/RaceArachnid/spare-legs.ftl)
 - [`Resources/Locale/en-US/_WG/RaceArachnid/word-web.ftl`](../../../Resources/Locale/en-US/_WG/RaceArachnid/word-web.ftl)
 
 ## Non-modular edits
 
-- [`Resources/Prototypes/Entities/Mobs/Player/arachnid.yml`](../../../Resources/Prototypes/Entities/Mobs/Player/arachnid.yml): webs that warn, crossing any web freely, words in a web, and a lifeline
+- [`Content.Shared/Body/Systems/SharedBodySystem.Body.cs`](../../../Content.Shared/Body/Systems/SharedBodySystem.Body.cs): an Arachnid can stand on its back limbs
+- [`Resources/Prototypes/Entities/Mobs/Player/arachnid.yml`](../../../Resources/Prototypes/Entities/Mobs/Player/arachnid.yml): webs that warn, crossing any web freely, words in a web, a lifeline and the back limbs
 
 <!-- WOLFGATE-GENERATED END -->
