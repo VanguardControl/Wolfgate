@@ -34,7 +34,7 @@
 
   - While they are full you mumble and can't eat or drink, and anyone who looks closely sees them bulge.
   - Weapons, ammunition, medicine, tools, radios, bags, ID cards, cash and living things don't go in.
-  - A hard blow, a shove, cuffs, going down or being put into anything makes you spit everything out.
+  - A hard blow, a shove that succeeds, cuffs, going down or being put into anything makes you spit everything out.
   - Search the cheeks in the strip window takes someone 3 seconds and finds everything.
 
   ## A Nest
@@ -55,10 +55,10 @@
 
   ## Under the Table
 
-  Turn on sneak mode with empty hands and nothing on your back, and you can run right under tables and out the other side.
+  Anyone can lie down and crawl under a table. Turn on sneak mode with empty hands and nothing on your back, and you go under without lying down, almost twice as fast.
 
-  - You can't use, pick up or hit anything until you stand up, and there is no room for that under a table.
+  - You can't use, pick up or hit anything until you stand up, and there is no room for that under a table. Lying down first doesn't help.
   - It works on tables only. Counters, doors, windows and railings still stop you, and so does a space suit.
-  - Shots still hit you, your tail sticks out, and anyone next to you can drag you out.
-  - With a bag or full hands you have to climb onto the table before you sneak.
+  - Shots and swings still hit you, your tail sticks out, and anyone next to you can drag you out.
+  - With a bag or full hands you have to lie down and crawl, or climb onto the table before you sneak.
 

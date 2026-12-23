@@ -12,7 +12,9 @@ using Content.Shared.Item;
 using Content.Shared.Movement.Pulling.Components;
 using Content.Shared.Movement.Pulling.Events;
 using Content.Shared.Popups;
+using Content.Shared.Standing;
 using Content.Shared.Throwing;
+using Content.Shared.Weapons.Ranged.Events;
 using Content.Shared.Whitelist;
 using Robust.Shared.Containers;
 using Robust.Shared.Network;
@@ -26,8 +28,8 @@ namespace Content.Shared._WG.RaceRodentia.UnderTable;
 
 /// <summary>
 /// Going flat: whoever starts to sneak with empty hands and nothing on their back passes under tables, and nothing
-/// else. They can't use, take, throw or hit anything until they stand up, which there is no room for under a table.
-/// Predicted; what others do to end it is decided by the server.
+/// else. They can't use, take, throw or hit anything until they stand up, which there is no room for under a table, not
+/// even after lying down there. Predicted; what others do to end it is decided by the server.
 /// </summary>
 public sealed partial class WGUnderTableSystem : EntitySystem
 {
@@ -41,6 +43,7 @@ public sealed partial class WGUnderTableSystem : EntitySystem
     [Dependency] private SharedCrawlUnderObjectsSystem _crawl = default!;
     [Dependency] private SharedHandsSystem _hands = default!;
     [Dependency] private SharedPopupSystem _popup = default!;
+    [Dependency] private StandingStateSystem _standing = default!;
     [Dependency] private WGCloakSystem _cloaks = default!;
 
     /// <summary>Added to a body's own radius when looking for a table over it, as standing up makes it a little wider.</summary>
@@ -49,7 +52,8 @@ public sealed partial class WGUnderTableSystem : EntitySystem
     /// <summary>How far from the middle of a table a body under it is noticed.</summary>
     private const float TailRange = 0.5f;
 
-    private readonly HashSet<Entity<WGCrawlTableComponent>> _tables = new();
+    private readonly HashSet<Entity<WGCrawlTableComponent>> _found = new();
+    private readonly HashSet<EntityUid> _tables = new();
     private readonly HashSet<Entity<WGUnderTableComponent>> _bodies = new();
 
     /// <inheritdoc/>
@@ -58,6 +62,7 @@ public sealed partial class WGUnderTableSystem : EntitySystem
         base.Initialize();
         SubscribeLocalEvent<WGUnderTableComponent, WGSneakAttemptEvent>(OnSneakAttempt);
         SubscribeLocalEvent<WGUnderTableComponent, WGSneakChangedEvent>(OnSneakChanged);
+        SubscribeLocalEvent<WGUnderTableComponent, StandAttemptEvent>(OnStandAttempt);
         SubscribeLocalEvent<WGUnderTableComponent, WGStandUpAlertEvent>(OnAlert);
         SubscribeLocalEvent<WGUnderTableComponent, AfterAutoHandleStateEvent>(OnState);
         SubscribeLocalEvent<WGUnderTableComponent, PreventCollideEvent>(OnCollide);
@@ -67,6 +72,7 @@ public sealed partial class WGUnderTableSystem : EntitySystem
         SubscribeLocalEvent<WGUnderTableComponent, PickupAttemptEvent>(OnPickup);
         SubscribeLocalEvent<WGUnderTableComponent, ThrowAttemptEvent>(OnThrow);
         SubscribeLocalEvent<WGUnderTableComponent, AttackAttemptEvent>(OnAttack);
+        SubscribeLocalEvent<WGUnderTableComponent, ShotAttemptedEvent>(OnShoot);
 
         SubscribeLocalEvent<WGUnderTableComponent, DidEquipHandEvent>(OnEquipHand);
         SubscribeLocalEvent<WGUnderTableComponent, DidEquipEvent>(OnEquip);
@@ -75,7 +81,7 @@ public sealed partial class WGUnderTableSystem : EntitySystem
         SubscribeLocalEvent<WGCrawlTableComponent, ExaminedEvent>(OnTableExamined);
     }
 
-    /// <summary>Makes tables solid again to whoever stood up under one, once they are out.</summary>
+    /// <summary>Makes each table solid again to whoever was got up under it, once they are out from under that one.</summary>
     public override void Update(float frameTime)
     {
         base.Update(frameTime);
@@ -85,10 +91,13 @@ public sealed partial class WGUnderTableSystem : EntitySystem
         var query = EntityQueryEnumerator<WGUnderTableComponent>();
         while (query.MoveNext(out var uid, out var comp))
         {
-            if (!comp.Leaving || IsUnderTable(uid))
+            if (comp.Leaving.Count == 0)
                 continue;
 
-            comp.Leaving = false;
+            FindTables(uid);
+            if (comp.Leaving.RemoveWhere(table => !_tables.Contains(table)) == 0)
+                continue;
+
             Dirty(uid, comp);
             Refilter(uid);
         }
@@ -103,6 +112,17 @@ public sealed partial class WGUnderTableSystem : EntitySystem
 
         args.Cancelled = true;
         _popup.PopupClient(Loc.GetString("wg-rodentia-flat-no-room"), ent, ent);
+    }
+
+    /// <summary>There is no more room for a body that lies there, whatever put it down. The server alone stands bodies up.</summary>
+    private void OnStandAttempt(Entity<WGUnderTableComponent> ent, ref StandAttemptEvent args)
+    {
+        if (args.Cancelled || !IsUnderTable(ent))
+            return;
+
+        args.Cancel();
+        if (_net.IsServer)
+            _popup.PopupEntity(Loc.GetString("wg-rodentia-flat-no-room"), ent, ent);
     }
 
     private void OnSneakChanged(Entity<WGUnderTableComponent> ent, ref WGSneakChangedEvent args)
@@ -127,7 +147,7 @@ public sealed partial class WGUnderTableSystem : EntitySystem
         }
 
         ent.Comp.Flat = true;
-        ent.Comp.Leaving = false;
+        ent.Comp.Leaving.Clear();
         Dirty(ent);
         _alerts.ShowAlert(ent, ent.Comp.Alert);
         Refilter(ent);
@@ -158,7 +178,10 @@ public sealed partial class WGUnderTableSystem : EntitySystem
             return;
 
         ent.Comp.Flat = false;
-        ent.Comp.Leaving = IsUnderTable(ent);
+        ent.Comp.Leaving.Clear();
+        if (IsUnderTable(ent))
+            ent.Comp.Leaving.UnionWith(_tables);
+
         Dirty(ent);
         _alerts.ClearAlert(ent, ent.Comp.Alert);
         Refilter(ent);
@@ -208,19 +231,38 @@ public sealed partial class WGUnderTableSystem : EntitySystem
         Refilter(ent);
     }
 
-    /// <summary>Only a table lets a flat body by. A climb keeps feeling the table it is on, through a fixture that isn't hard.</summary>
+    /// <summary>
+    /// Any open table lets a flat body by, and otherwise only those it is still coming out from under. A climb keeps
+    /// feeling the table it is on, through a fixture that isn't hard.
+    /// </summary>
     private void OnCollide(Entity<WGUnderTableComponent> ent, ref PreventCollideEvent args)
     {
-        if (!args.Cancelled && (ent.Comp.Flat || ent.Comp.Leaving) && args.OurFixture.Hard
-            && TryComp<WGCrawlTableComponent>(args.OtherEntity, out var table) && table.Open)
+        if (!args.Cancelled && args.OurFixture.Hard
+            && (ent.Comp.Flat && IsOpenTable(args.OtherEntity) || ent.Comp.Leaving.Contains(args.OtherEntity)))
             args.Cancelled = true;
     }
 
-    /// <summary>Whether a table that can be crawled under is over any part of a body.</summary>
+    private bool IsOpenTable(EntityUid uid)
+    {
+        return TryComp<WGCrawlTableComponent>(uid, out var table) && table.Open;
+    }
+
+    /// <summary>
+    /// Whether a table that can be crawled under is over any part of a body. One that climbed is on top of it.
+    /// </summary>
     public bool IsUnderTable(EntityUid uid)
     {
+        FindTables(uid);
+        return _tables.Count > 0 && !(TryComp<ClimbingComponent>(uid, out var climbing) && climbing.IsClimbing);
+    }
+
+    /// <summary>Puts the open tables that overlap a body in <see cref="_tables"/>.</summary>
+    private void FindTables(EntityUid uid)
+    {
+        _found.Clear();
+        _tables.Clear();
         if (!TryComp<FixturesComponent>(uid, out var fixtures) || _containers.IsEntityInContainer(uid))
-            return false;
+            return;
 
         var radius = 0f;
         foreach (var fixture in fixtures.Fixtures.Values)
@@ -229,15 +271,12 @@ public sealed partial class WGUnderTableSystem : EntitySystem
                 radius = MathF.Max(radius, circle.Radius);
         }
 
-        _tables.Clear();
-        _lookup.GetEntitiesInRange(Transform(uid).Coordinates, radius + Slack, _tables, LookupFlags.Uncontained);
-        foreach (var table in _tables)
+        _lookup.GetEntitiesInRange(Transform(uid).Coordinates, radius + Slack, _found, LookupFlags.Uncontained);
+        foreach (var table in _found)
         {
             if (table.Comp.Open)
-                return true;
+                _tables.Add(table);
         }
-
-        return false;
     }
 
     /// <summary>Has the physics ask again what this body collides with.</summary>
@@ -272,36 +311,84 @@ public sealed partial class WGUnderTableSystem : EntitySystem
 
     #endregion
 
+    #region Within reach of others
+
+    /// <summary>
+    /// The draw depth a click counts for. The table's picture covers a flat body, so without this nobody could click,
+    /// examine or aim at it. What lies on the table still comes first, and someone cloaked isn't given away.
+    /// </summary>
+    public int ClickDepth(EntityUid uid, int depth)
+    {
+        return TryComp<WGUnderTableComponent>(uid, out var comp) && comp.Flat && !_cloaks.IsCloaked(uid)
+            ? Math.Max(depth, (int) DrawDepth.DrawDepth.SmallObjects)
+            : depth;
+    }
+
+    /// <summary>
+    /// The body that a wide swing reaches under the tables it meets first, if any. The hits of the ray are in order of
+    /// distance, and without this it would end at the table's edge.
+    /// </summary>
+    public EntityUid? HitUnderTable(List<RayCastResults> hits)
+    {
+        foreach (var hit in hits)
+        {
+            if (TryComp<WGUnderTableComponent>(hit.HitEntity, out var comp) && (comp.Flat || comp.Leaving.Count > 0))
+                return hit.HitEntity;
+
+            if (!IsOpenTable(hit.HitEntity))
+                return null;
+        }
+
+        return null;
+    }
+
+    #endregion
+
     #region Hands off
+
+    /// <summary>
+    /// Whether the hands are no use: flat, or up on their feet with a table still over them. A body lying there follows
+    /// the rules for lying down.
+    /// </summary>
+    private bool IsHandsOff(Entity<WGUnderTableComponent> ent)
+    {
+        return ent.Comp.Flat || ent.Comp.Leaving.Count > 0 && !_standing.IsDown(ent);
+    }
 
     /// <summary>Actions without a target, such as standing up again, still work.</summary>
     private void OnInteract(Entity<WGUnderTableComponent> ent, ref InteractionAttemptEvent args)
     {
-        if (ent.Comp.Flat && args.Target != null && args.Target != ent.Owner)
+        if (IsHandsOff(ent) && args.Target != null && args.Target != ent.Owner)
             args.Cancelled = true;
     }
 
     private void OnUse(Entity<WGUnderTableComponent> ent, ref UseAttemptEvent args)
     {
-        if (ent.Comp.Flat)
+        if (IsHandsOff(ent))
             args.Cancel();
     }
 
     private void OnPickup(Entity<WGUnderTableComponent> ent, ref PickupAttemptEvent args)
     {
-        if (ent.Comp.Flat)
+        if (IsHandsOff(ent))
             args.Cancel();
     }
 
     private void OnThrow(Entity<WGUnderTableComponent> ent, ref ThrowAttemptEvent args)
     {
-        if (ent.Comp.Flat)
+        if (IsHandsOff(ent))
             args.Cancel();
     }
 
     private void OnAttack(Entity<WGUnderTableComponent> ent, ref AttackAttemptEvent args)
     {
-        if (ent.Comp.Flat)
+        if (IsHandsOff(ent))
+            args.Cancel();
+    }
+
+    private void OnShoot(Entity<WGUnderTableComponent> ent, ref ShotAttemptedEvent args)
+    {
+        if (IsHandsOff(ent))
             args.Cancel();
     }
 

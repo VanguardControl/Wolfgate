@@ -7,6 +7,8 @@ using Content.Shared.Climbing.Components;
 using Content.Shared.Hands.EntitySystems;
 using Content.Shared.Inventory;
 using Content.Shared.Movement.Pulling.Systems;
+using Content.Shared.Standing;
+using Content.Shared.Weapons.Melee;
 using Robust.Shared.GameObjects;
 using Robust.Shared.Map;
 using Robust.Shared.Maths;
@@ -123,7 +125,7 @@ public sealed class UnderTableTest
             Assert.Multiple(() =>
             {
                 Assert.That(flat.Flat, Is.False);
-                Assert.That(flat.Leaving, Is.True, "stuck in the table");
+                Assert.That(flat.Leaving, Has.Count.EqualTo(1), "stuck in the table");
                 Assert.That(entMan.GetComponent<CrawlUnderObjectsComponent>(rat).Enabled, Is.False);
                 Assert.That(entMan.GetComponent<ClimbingComponent>(rat).CanClimb, Is.True);
             });
@@ -133,7 +135,128 @@ public sealed class UnderTableTest
         await pair.RunTicksSync(3);
 
         await server.WaitAssertion(() =>
-            Assert.That(entMan.GetComponent<WGUnderTableComponent>(rat).Leaving, Is.False, "tables stay open to it"));
+            Assert.That(entMan.GetComponent<WGUnderTableComponent>(rat).Leaving, Is.Empty, "tables stay open to it"));
+
+        await pair.CleanReturnAsync();
+    }
+
+    [Test]
+    public async Task NoStandingUpAfterLyingDown()
+    {
+        await using var pair = await PoolManager.GetServerClient();
+        var server = pair.Server;
+        var entMan = server.EntMan;
+        var map = await RodentiaTestKit.Deck(pair);
+        var transform = server.System<SharedTransformSystem>();
+        var standing = server.System<StandingStateSystem>();
+
+        await server.WaitAssertion(() =>
+        {
+            var rat = RodentiaTestKit.PlaceBody(entMan, map, RodentiaTestKit.Rodentia, 1, 2);
+            RodentiaTestKit.Place(entMan, map, "Table", 3, 2);
+            Assert.That(Sneak(entMan, rat, true), Is.True);
+            transform.SetCoordinates(rat, new EntityCoordinates(map.Grid.Owner, 3.5f, 2.5f));
+
+            Assert.That(standing.Down(rat), Is.True);
+            Assert.That(entMan.GetComponent<WGUnderTableComponent>(rat).Flat, Is.False);
+            Assert.That(standing.Stand(rat), Is.False, "stood up under a table after lying down");
+            Assert.That(standing.IsDown(rat), Is.True);
+
+            transform.SetCoordinates(rat, new EntityCoordinates(map.Grid.Owner, 1.5f, 2.5f));
+            Assert.That(standing.Stand(rat), Is.True, "could not stand up in the open");
+        });
+
+        await pair.CleanReturnAsync();
+    }
+
+    [Test]
+    public async Task OnlyTheTableOverItLetsItOut()
+    {
+        await using var pair = await PoolManager.GetServerClient();
+        var server = pair.Server;
+        var entMan = server.EntMan;
+        var map = await RodentiaTestKit.Deck(pair);
+        var transform = server.System<SharedTransformSystem>();
+        var blocker = server.System<ActionBlockerSystem>();
+
+        EntityUid rat = default, human = default;
+        await server.WaitAssertion(() =>
+        {
+            var first = RodentiaTestKit.Place(entMan, map, "Table", 3, 2);
+            RodentiaTestKit.Place(entMan, map, "Table", 4, 2);
+            RodentiaTestKit.Place(entMan, map, "Table", 5, 2);
+            rat = RodentiaTestKit.PlaceBody(entMan, map, RodentiaTestKit.Rodentia, 1, 2);
+            human = RodentiaTestKit.PlaceBody(entMan, map, "MobHuman", 3, 0);
+            Assert.That(Sneak(entMan, rat, true), Is.True);
+            transform.SetCoordinates(rat, new EntityCoordinates(map.Grid.Owner, 3.5f, 2.5f));
+
+            // Handed something, which gets it up.
+            var paper = RodentiaTestKit.Place(entMan, map, "Paper", 3, 2);
+            Assert.That(server.System<SharedHandsSystem>().TryPickupAnyHand(rat, paper, checkActionBlocker: false), Is.True);
+            var under = entMan.GetComponent<WGUnderTableComponent>(rat);
+            Assert.Multiple(() =>
+            {
+                Assert.That(under.Flat, Is.False);
+                Assert.That(under.Leaving, Is.EquivalentTo(new[] { first }));
+                Assert.That(blocker.CanAttack(rat, human), Is.False, "fights from under the table");
+                Assert.That(blocker.CanInteract(rat, human), Is.False, "uses its hands under the table");
+            });
+        });
+
+        Assert.That(await Push(3f), Is.LessThan(0.6f), "walked on under the next table");
+        Assert.That(await Push(-3f), Is.LessThan(-1f), "could not get out from under the first");
+        await pair.RunTicksSync(2);
+
+        await server.WaitAssertion(() =>
+        {
+            Assert.That(entMan.GetComponent<WGUnderTableComponent>(rat).Leaving, Is.Empty);
+            Assert.That(blocker.CanAttack(rat, human), Is.True, "still can't fight out in the open");
+        });
+
+        await pair.CleanReturnAsync();
+
+        // Pushes the Rodentia along the row for up to three seconds, and says where it is from the middle of the first table.
+        async Task<float> Push(float speed)
+        {
+            var x = 0f;
+            for (var tick = 0; tick < 90 && MathF.Abs(x) < 1.5f; tick++)
+            {
+                await server.WaitPost(() => server.System<SharedPhysicsSystem>().SetLinearVelocity(rat, new Vector2(speed, 0f)));
+                await pair.RunTicksSync(1);
+                await server.WaitPost(() => x = entMan.GetComponent<TransformComponent>(rat).LocalPosition.X - 3.5f);
+            }
+
+            await server.WaitPost(() => server.System<SharedPhysicsSystem>().SetLinearVelocity(rat, Vector2.Zero));
+            return x;
+        }
+    }
+
+    [Test]
+    public async Task OthersCanReachIt()
+    {
+        await using var pair = await PoolManager.GetServerClient();
+        var server = pair.Server;
+        var entMan = server.EntMan;
+        var map = await RodentiaTestKit.Deck(pair);
+        var transform = server.System<SharedTransformSystem>();
+
+        await server.WaitAssertion(() =>
+        {
+            RodentiaTestKit.Place(entMan, map, "Table", 3, 2);
+            var human = RodentiaTestKit.PlaceBody(entMan, map, "MobHuman", 2, 2);
+            var rat = RodentiaTestKit.PlaceBody(entMan, map, RodentiaTestKit.Rodentia, 1, 4);
+            Assert.That(Sneak(entMan, rat, true), Is.True);
+            transform.SetCoordinates(rat, new EntityCoordinates(map.Grid.Owner, 3.5f, 2.5f));
+
+            var hit = server.System<SharedMeleeWeaponSystem>().ArcRayCast(transform.GetWorldPosition(human), new Vector2(1f, 0f).ToWorldAngle(),
+                Angle.FromDegrees(60), 1.5f, map.MapId, human);
+            Assert.That(hit, Does.Contain(rat), "a wide swing stops at the table");
+
+            // The table is drawn at depth 0 and covers it.
+            var system = server.System<WGUnderTableSystem>();
+            Assert.That(system.ClickDepth(rat, -3), Is.GreaterThan(0), "a click only finds the table");
+            Assert.That(system.ClickDepth(human, -3), Is.EqualTo(-3));
+        });
 
         await pair.CleanReturnAsync();
     }

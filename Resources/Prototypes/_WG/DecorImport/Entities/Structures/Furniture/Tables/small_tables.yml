@@ -33,6 +33,8 @@
   id: CMReinforcedAlmayerBlendNorth
   suffix: north
   components:
+  - type: WGCrawlTable
+    open: false
   - type: Sprite
     sprite: _WG/DecorImport/Structures/Furniture/Tables/small_tables.rsi
     state: reqNtable
@@ -175,6 +177,8 @@
   parent: TableBase
   id: GoonTableEndtableHoney
   components:
+  - type: WGCrawlTable
+    open: false
   - type: Sprite
     sprite: _WG/DecorImport/Structures/Furniture/Tables/small_tables_goonstation.rsi
     state: endtablehoney

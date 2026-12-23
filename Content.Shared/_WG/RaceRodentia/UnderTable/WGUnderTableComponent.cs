@@ -16,9 +16,12 @@ public sealed partial class WGUnderTableComponent : Component
     [DataField, AutoNetworkedField]
     public bool Flat;
 
-    /// <summary>Up again while still under a table, so that table lets go only once the body is out from under it.</summary>
+    /// <summary>
+    /// The tables a body was under when it stopped being flat. Each lets it by until it is clear of that one, and no
+    /// other table does.
+    /// </summary>
     [DataField, AutoNetworkedField]
-    public bool Leaving;
+    public HashSet<EntityUid> Leaving = new();
 
     /// <summary>Outer clothing too bulky to go flat in.</summary>
     [DataField]
