@@ -13,3 +13,7 @@
         state: altvisor_screen_protogen
         light: 2.6
   - type: WGNightWatch
+  - type: WGPairedFriend
+  # Points the way to the friend, and only while they are down.
+  - type: WGDownedFriendSense
+    range: 40

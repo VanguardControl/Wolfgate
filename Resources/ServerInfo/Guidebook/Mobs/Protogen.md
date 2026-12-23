@@ -37,3 +37,13 @@
   - It never says who or where. It misses anyone who walks, sneaks or is cloaked, and there are 30 seconds between pings.
   - A bed heals you no faster than when you are awake.
   - Your visor pulses slowly, so others can see that you are listening. It doesn't work in cuffs or when something else put you to sleep.
+
+  ## Paired Friend
+
+  Right-click someone and choose Ask to pair. If they agree, you feel how they are while you are on the same ship or ground and within 40 tiles.
+
+  - A heart shows if they are well, hurt or down. When they go down, an arrow shows which way they are.
+  - When that happens your visor glitches, and you are slow for 3 seconds.
+  - Anyone who examines you sees a small heartbeat on your visor. Your friend sees that it beats for them.
+  - An EMP on either of you breaks the link for 2 minutes. You can't feel a cloaked friend.
+  - You can have one paired friend, and there are 15 minutes between pairings. Either of you can end it by right-clicking yourself.
