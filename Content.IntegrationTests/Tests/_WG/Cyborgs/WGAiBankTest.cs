@@ -1,11 +1,15 @@
 #nullable enable
+using System.Collections.Generic;
 using System.Numerics;
+using System.Reflection;
+using System.Threading.Tasks;
 using Content.Client.Lobby;
 using Content.Server._CorvaxNext.Silicons.Borgs;
 using Content.Server._NF.Bank;
 using Content.Server._NF.Shipyard.Systems;
 using Content.Server._WG.Drydock;
 using Content.Server.Preferences.Managers;
+using Content.Shared._Mono.CCVar;
 using Content.Shared._NF.Bank.Components;
 using Content.Shared._NF.Shipyard;
 using Content.Shared._NF.Shipyard.Events;
@@ -77,6 +81,9 @@ public sealed class WGAiBankTest
         await server.WaitAssertion(() =>
         {
             Assert.That(session.AttachedEntity, Is.EqualTo(borg));
+            var stationAi = entMan.System<SharedStationAiSystem>();
+            Assert.That(stationAi.WGBodyOf(brain), Is.EqualTo(borg));
+            Assert.That(stationAi.WGAiIn(borg), Is.EqualTo(brain));
             var before = Account();
             Assert.That(bank.TryBankWithdraw(borg, 100), Is.True);
             Assert.That(Account(), Is.EqualTo(before - 100));
@@ -144,6 +151,61 @@ public sealed class WGAiBankTest
         await pair.Client.WaitPost(() => clientPrefs.DeleteCharacter(paid));
         await pair.RunTicksSync(10);
         await server.WaitAssertion(() => Assert.That(prefs.GetPreferences(user).Characters.ContainsKey(paid), Is.False));
+
+        await pair.CleanReturnAsync();
+    }
+
+    /// <summary>
+    /// A refund made while the bank saves another payment of the player waits for it. With deposits off none is paid, also
+    /// to a character that isn't selected.
+    /// </summary>
+    [Test]
+    public async Task RefundWaitsForTheBankTest()
+    {
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings { Connected = true, Dirty = true });
+        var server = pair.Server;
+        var user = pair.Player!.UserId;
+        var drydock = server.EntMan.System<WGDrydockSystem>();
+        var prefs = server.ResolveDependency<IServerPreferencesManager>();
+        var saving = (Dictionary<NetUserId, Task>) typeof(BankSystem)
+            .GetField("_saving", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(server.EntMan.System<BankSystem>())!;
+        int Account() => ((HumanoidCharacterProfile) prefs.GetPreferences(user).SelectedCharacter).BankBalance;
+
+        var job = new WGDrydockJobComponent();
+        var before = 0;
+        await server.WaitAssertion(() =>
+        {
+            // Without a body the refund goes by the session, as one to a character that isn't being played.
+            server.PlayerMan.SetAttachedEntity(pair.Player!, null);
+            job.PayerUser = user;
+            job.PayerCharacter = drydock.CharacterOf(user);
+            before = Account();
+
+            server.CfgMan.SetCVar(MonoCVars.DepositEnabled, false);
+            Assert.That(drydock.RefundPayer(job, 30), Is.EqualTo(WGDrydockRefund.Lost), "A refund was paid with deposits off.");
+            server.CfgMan.SetCVar(MonoCVars.DepositEnabled, true);
+            Assert.That(job.RefundLost, Is.EqualTo(30));
+
+            saving[user] = Task.CompletedTask;
+            Assert.That(drydock.RefundPayer(job, 50), Is.EqualTo(WGDrydockRefund.Waiting));
+            Assert.That(job.RefundWaiting, Is.EqualTo(50));
+        });
+        await pair.RunSeconds(3);
+
+        await server.WaitAssertion(() =>
+        {
+            Assert.That(Account(), Is.EqualTo(before), "A refund was paid while the bank was busy.");
+            Assert.That(job.RefundWaiting, Is.EqualTo(50));
+            saving.Remove(user);
+        });
+        await pair.RunSeconds(3);
+
+        await server.WaitAssertion(() =>
+        {
+            Assert.That(Account(), Is.EqualTo(before + 50), "The refund wasn't paid once, after the bank was free.");
+            Assert.That(job.RefundWaiting, Is.Zero);
+            Assert.That(job.RefundLost, Is.EqualTo(30));
+        });
 
         await pair.CleanReturnAsync();
     }

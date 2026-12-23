@@ -126,7 +126,7 @@ itself, the gripper, carried mech gear, harpoon guns, rope and anchor eyes, modu
   once. A docked ship is a station of its own, so its doors aren't the station AI's. On any other ship an AI gets
   emergency access alone, on an airlock within three tiles of the crewmate it watches by body camera, after ten seconds
   in which the door beeps. The crewmate has to be alive and someone the AI's overwatch console offers. That, the
-  distance, the AI wire and the power are checked every second and at the end.
+  distance, the AI wire, the power and the AI still having a player are checked every second and at the end.
   The rule sits where every door menu message arrives (`SharedStationAiSystem.OnRadialMessage`), and the client's menu
   only follows it. Each change goes to the admin log.
 - **Ship systems** (`WGAiSystemsMenuSystem`): one action lists the consoles on the core's grid the AI could click now,
@@ -138,13 +138,14 @@ itself, the gripper, carried mech gear, harpoon guns, rope and anchor eyes, modu
   cyborg who isn't the ship's owner, on its access list, in its linked crew or company, trusted by its command, of its
   faction or the AI's, or its NPC crew. Animals don't count, nor the AI's own cyborg, cyborgs that were aboard before
   the AI or before their player, or a crew member who comes back in a new body under the same name. A station takes
-  visitors, so there only someone of a company at war with it counts. Boarders are never named, and get a place only once
-  a camera shows them, which it doesn't while they are inside something, cloaked or disguised.
+  visitors, so there only someone of a company at war with it counts. Someone inside something, cloaked or disguised
+  raises nothing until they show themselves. Boarders are never named, and get a place only once a camera shows them.
 - **Bank**: the AI's brain carries `BankAccount`, so it pays from and is paid into the selected character of whoever is
   playing it. That reaches vending machines, cargo order consoles, drydock berths and bookings, and what hails to the helm
   demand. Shipyards refuse an AI, in its core or driving a borg (`ShipyardSystem.WgRefuses`). A drydock keeps the
   character who paid, as a core can change hands before the job ends: a booking lapses then, and a refund goes to that
-  character. A booking the AI made is charged to the borg it has gone out in since.
+  character. A booking is the AI's, whether it made it from its core or a borg, and is charged to whichever of them its
+  player is in when the ship arrives. The shift-end panel is closed to an AI (`WGShiftEndSystem.CanBank`).
 - **Spotlight** (`WGAiSpotlightSystem`): with the camera lights on, the AI's client lights the spot under its cursor.
   Nobody else sees that light, and photos leave it out.
 - **Hologram** (`WGAiHologramSystem`): an AI picks the figure holopads show for it from its Change Hologram action. The
@@ -194,6 +195,7 @@ and the cockpit, `WGAiDoorTest` the doors, `WGAiSystemsTest` the menu and alarms
 - [`Content.Shared/_WG/Cyborgs/DroppableBorgModuleSystem.Refresh.cs`](../../../Content.Shared/_WG/Cyborgs/DroppableBorgModuleSystem.Refresh.cs)
 - [`Content.Shared/_WG/Cyborgs/HandPlaceholderSystem.Whitelist.cs`](../../../Content.Shared/_WG/Cyborgs/HandPlaceholderSystem.Whitelist.cs)
 - [`Content.Shared/_WG/Cyborgs/HumanoidCharacterProfile.CyborgDescription.cs`](../../../Content.Shared/_WG/Cyborgs/HumanoidCharacterProfile.CyborgDescription.cs)
+- [`Content.Shared/_WG/Cyborgs/SharedStationAiSystem.WGBody.cs`](../../../Content.Shared/_WG/Cyborgs/SharedStationAiSystem.WGBody.cs)
 - [`Content.Shared/_WG/Cyborgs/SharedStationAiSystem.WGDoors.cs`](../../../Content.Shared/_WG/Cyborgs/SharedStationAiSystem.WGDoors.cs)
 - [`Content.Shared/_WG/Cyborgs/SharedStationAiSystem.WGEye.cs`](../../../Content.Shared/_WG/Cyborgs/SharedStationAiSystem.WGEye.cs)
 - [`Content.Shared/_WG/Cyborgs/SharedStationAiSystem.WGReach.cs`](../../../Content.Shared/_WG/Cyborgs/SharedStationAiSystem.WGReach.cs)

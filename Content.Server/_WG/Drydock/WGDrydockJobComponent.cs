@@ -95,9 +95,17 @@ public sealed partial class WGDrydockJobComponent : Component
     [ViewVariables]
     public int Skipped;
 
-    /// <summary>Credits refunded for skipped items.</summary>
+    /// <summary>Credits due back for skipped items. <see cref="RefundWaiting"/> and <see cref="RefundLost"/> say what of it wasn't paid.</summary>
     [ViewVariables]
     public int SkippedRefund;
+
+    /// <summary>Refunds of this job the bank hasn't taken yet.</summary>
+    [ViewVariables]
+    public int RefundWaiting;
+
+    /// <summary>Refunds of this job that couldn't be paid.</summary>
+    [ViewVariables]
+    public int RefundLost;
 
     /// <summary>Whether the job was paid in materials, so refunds return materials instead of credits.</summary>
     [ViewVariables]

@@ -47,7 +47,9 @@ The dockmaster, Hammer Ironstrike (`WGDrydockDockmaster`, a dwarf with HailRespo
 which can sit on a console instead, as on the Lupercal's dockmaster's desk, so it stays when he is gone.
 A booking and a job keep the character who pays, not only the body, since an AI core can change hands and a player can
 go on as someone else: with another player or character in the body a booking lapses, and a refund goes to the character
-who paid. A refund is lost if that character is gone or its player is offline.
+who paid. A refund is lost if that character is gone, its player is offline or deposits are off. While the bank is saving
+a V.NET payment of that player it takes no deposit, so the refund waits and is tried again every second. The job's
+closing message counts only what is paid, and names what waits or is lost.
 
 A booking takes the smallest free berth that fits the ship, for 5 minutes, and gives the ship a guide frame and
 approach lights (`WGDrydockGuideComponent`, drawn by `WGDrydockGuideOverlay`). Work starts once the ship has held

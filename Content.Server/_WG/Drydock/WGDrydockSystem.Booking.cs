@@ -348,7 +348,8 @@ public sealed partial class WGDrydockSystem
 
         var booking = EnsureComp<WGDrydockBookingComponent>(slot.Console);
         booking.Ship = ship;
-        booking.Payer = actor;
+        // An AI may be back in its core, or out in another cyborg, when the ship arrives.
+        booking.Payer = _stationAi.WGAiIn(actor) ?? actor;
         booking.PayerUser = PlayerOf(actor);
         booking.PayerCharacter = CharacterOf(booking.PayerUser);
         booking.Operator = op;
@@ -492,7 +493,7 @@ public sealed partial class WGDrydockSystem
 
             // Whoever took over the payer's body since, such as the next player in an AI core, doesn't pay for it, nor does
             // another character of the same player.
-            if (PlayerOf(booking.Payer) is { } now && (now != booking.PayerUser || CharacterOf(now) != booking.PayerCharacter))
+            if (PlayerOf(PayingBody(booking)) is { } now && (now != booking.PayerUser || CharacterOf(now) != booking.PayerCharacter))
             {
                 RemoveBooking(console, booking);
                 continue;
