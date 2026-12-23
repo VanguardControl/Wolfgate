@@ -108,10 +108,10 @@
   priority: 10
   reactants:
     WGTeaCaravanSalted:
-      amount: 16
+      amount: 8
     Water:
-      amount: 30
+      amount: 15
     Milk:
-      amount: 14
+      amount: 7
   products:
-    WGTeaCaravan: 60
+    WGTeaCaravan: 30
