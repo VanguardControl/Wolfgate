@@ -46,6 +46,7 @@
   - A living Moyo grows back a lost arm, leg, hand or foot by itself, one part at a time.
   - An arm or a leg takes 6 minutes. A hand or a foot takes 3.
   - Nothing grows unless its Deep-Blue is at 95 percent or more.
+  - A Shelf-Born Moyo grows nothing back. Fit it with a bio-synthetic or cybernetic limb, or its own. Vacuum harms it too.
   - The head never grows back. The biofabricator grows a hollow Moyo head, and the deep-core and eyes go into it by surgery.
 
   ## Transplants

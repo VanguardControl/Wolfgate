@@ -162,6 +162,23 @@
   **Steady** ends it. Your lights have to be on, so in the dark it gives you away. Nothing shows under a cloak. You can't
   change it while you are down or cuffed.
 
+  ## Shelf-Born: Start in the Shallows
+
+  New to Moyo? Take the free **Shelf-Born** trait, under Physical. You come from the warm shallows:
+
+  - An ordinary hardsuit is safe to wear.
+  - Running costs no extra water.
+
+  You give up the deep for it:
+
+  - Vacuum hurts and freezes you. Wear a suit, as others do.
+  - You can't charge batteries by hand.
+  - Lost arms, legs, hands and feet don't grow back. Ask a medic for a new one.
+  - The abyssal hardsuit and the cold suit give you no water.
+
+  The rest is the same. You don't breathe, you are soft, blood packs do nothing for you, and you burn at 42 C. Once you
+  know the race, drop the trait and play the whole of it.
+
   <Box>
     <GuideEntityEmbed Entity="WGMobMoyo" Caption="Moyo"/>
   </Box>

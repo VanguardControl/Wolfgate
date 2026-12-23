@@ -513,6 +513,18 @@ skips `BaseMobSpeciesOrganic` so it never gets a Respirator, and copies the orga
   once a second. Darken Bright Flashes (`wg.dark_flash`) leaves 30 % of each pulse. The mood shows, in light and on
   examine, only while the torch is on and the Moyo is alive. A cloaked Moyo's torch is not drawn at all, mood or none.
   The markings' own glow doesn't pulse.
+- **Shelf-Born** (`Traits/shelf_born.yml`, `WGMoyoShelfBornComponent`, `WGMoyoShelfBornSystem`). A free trait for Moyo
+  only, for people trying the race. The trait adds one component, and its startup changes the body:
+  - Lost: `WGSealedMembrane` and `PressureImmunity`, so vacuum hurts as it hurts a human (0.5 Blunt and 0.1 Heat before
+    scaling, where the mob's own `Barotrauma` has 0.15 Blunt) and the skin freezes; `WGMoyoCoreCharge` with its action;
+    and every slot `WGMoyoRegrowth` grows. That component stays with no slots, since it also gives a hollow head its
+    eyes and markings and seals a stump. Without the membrane the abyssal and cold suits' water feed does nothing.
+  - Gained: no `WGMoyoExertion`, so running is free, and 2000 J/s of metabolic heat in place of 3000. In a
+    sealed suit the regulator is all that sheds heat, 2900 J/s at most. That leaves a full Moyo 100 J/s that cooks it,
+    and a Shelf-Born one nothing. Examining a hardsuit no longer says it will cook the wearer.
+  The rest of the race stays, its weakness to blades, bullets and lasers included. The component goes over to a clone,
+  whose fresh body loses the same parts. It isn't offered to a synthetic body, and no other trait works on the parts it
+  takes: Platelet Factories stays closed to every Moyo, as the membrane still knits.
 - **Survival kit** (`Entities/Objects/Survival/survival_kit.yml`, `Loadouts/survival.yml`). A Moyo was in neither
   breather list and spawned with no survival box. `WGBoxSurvivalMoyo`, the abyssal survival kit, is the Mono box with
   the air swapped for what a Moyo runs out of: two water bottles, one Deep-Blue pack, a plasma ration
@@ -566,6 +578,10 @@ pool, and that a sealed suit, vacuum and death stop it.
 `MoyoMoodGlowTest` samples every pattern for a minute and fails on two pulses within half a second, checks that
 Darken Bright Flashes softens them, that the mood needs lit lights and no cloak to show, that it stays, that it can't be
 changed twice in a moment or while down, and that the client puts the torch back.
+
+`MoyoShelfBornTest` applies the trait as a spawn does, to a Moyo and to a human, who doesn't get it; checks that the
+parts are gone and that a clone lacks them too; and keeps a Shelf-Born Moyo in a basic hardsuit for two minutes in air and
+one in vacuum, unharmed, and bare in vacuum, where it is hurt and freezes.
 
 `MoyoFabricatorTest` checks that the biofabricator has a recipe for every organ of the Moyo body prototype but the
 deep-core, that everything it grows for a Moyo is Moyo tissue, that the grown macrochondria holds no plasma, that a
