@@ -93,8 +93,15 @@ public sealed partial class WGDrinkTintVisualsSystem : EntitySystem
         var wash = Color.InterpolateBetween(Color.White, tint, shift);
         foreach (var key in new[] { BodyRigSystem.BehindKey, BodyRigSystem.BodyKey, BodyRigSystem.FrontKey })
         {
-            if (_sprite.LayerMapTryGet(sprite, key, out var index, false))
-                _sprite.LayerSetColor(sprite, index, wash);
+            if (!_sprite.LayerMapTryGet(sprite, key, out var index, false))
+                continue;
+
+            _sprite.LayerSetColor(sprite, index, wash);
+            // Parts that move by themselves are drawn in layers of their own over it.
+            for (var i = 1; _sprite.LayerMapTryGet(sprite, BodyRigSystem.SliceKey(key, i), out var slice, false); i++)
+            {
+                _sprite.LayerSetColor(sprite, slice, wash);
+            }
         }
     }
 

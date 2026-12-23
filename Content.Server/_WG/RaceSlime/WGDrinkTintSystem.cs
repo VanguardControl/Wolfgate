@@ -70,7 +70,8 @@ public sealed partial class WGDrinkTintSystem : EntitySystem
 
     private void OnExamined(Entity<WGDrinkTintComponent> ent, ref ExaminedEvent args)
     {
-        if (!args.IsInDetailsRange || ent.Comp.Tint == null || !_prototypes.TryIndex(ent.Comp.Drink, out var drink))
+        if (!args.IsInDetailsRange || ent.Comp.Tint == null || !_ready.ShowsBody(ent, args.Examiner) ||
+            !_prototypes.TryIndex(ent.Comp.Drink, out var drink))
             return;
 
         // Someone in disguise isn't told apart by their last drink.

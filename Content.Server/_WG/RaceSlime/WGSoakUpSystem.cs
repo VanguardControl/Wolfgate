@@ -92,7 +92,7 @@ public sealed partial class WGSoakUpSystem : EntitySystem
         stomach = default;
         room = FixedPoint2.Zero;
 
-        if (_ready.Refuses(ent) || !TryComp<PuddleComponent>(puddle, out var spill) ||
+        if (_ready.RefusesInSight(ent) || !TryComp<PuddleComponent>(puddle, out var spill) ||
             !_solutions.TryGetSolution(puddle, spill.SolutionName, out liquid, out var contents) || contents.Volume <= 0)
             return false;
 
@@ -160,7 +160,7 @@ public sealed partial class WGSoakUpSystem : EntitySystem
         }
 
         _ready.Tell(ent, "wg-slime-soak-sting");
-        _damageable.TryChangeDamage(ent, ent.Comp.Sting);
+        _damageable.TryChangeDamage(ent, ent.Comp.Sting, ignoreResistances: true, interruptsDoAfters: false);
     }
 
     /// <summary>What a scanner would have found in the puddle is found on the slime instead, until it is cleaned off.</summary>

@@ -1,8 +1,10 @@
 #nullable enable
 using Content.IntegrationTests.Tests._WG.Wolfmed;
+using Content.Server._WG.Cooking;
 using Content.Server._WG.RaceSlime;
 using Content.Shared._WG.RaceSlime;
 using Content.Shared.Examine;
+using Content.Shared.Kitchen.Components;
 using Content.Shared.Nutrition.Components;
 using Content.Shared.Nutrition.EntitySystems;
 using Content.Shared.Storage;
@@ -77,6 +79,9 @@ public sealed class JellyTest : WolfmedGameTest
                 Assert.That(SEntMan.GetComponent<MetaDataComponent>(_apple).EntityName, Does.Contain("jellied"));
                 Assert.That(SEntMan.System<ExamineSystemShared>().GetExamineText(_apple, _slime).ToString(), Does.Contain(Maker));
                 Assert.That(Jelly.CanSet(Body, _apple), Is.False, "it sets twice.");
+                Assert.That(SEntMan.HasComponent<FoodSequenceElementComponent>(_apple), Is.False, "it goes in a burger without its name.");
+                Assert.That(SEntMan.HasComponent<ExtractableComponent>(_apple), Is.False, "it can be ground.");
+                Assert.That(SEntMan.System<WGCookingSystem>().ChopOptions(_apple), Is.Empty, "it can be cut up.");
             });
         });
     }

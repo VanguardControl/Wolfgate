@@ -1,5 +1,6 @@
 using System.Linq;
 using Content.Shared._WG.RaceSlime;
+using Content.Shared.Access.Components;
 using Content.Shared.Actions;
 using Content.Shared.Administration.Logs;
 using Content.Shared.Bed.Sleep;
@@ -7,14 +8,19 @@ using Content.Shared.Cuffs.Components;
 using Content.Shared.Database;
 using Content.Shared.DoAfter;
 using Content.Shared.Examine;
+using Content.Shared.Humanoid;
 using Content.Shared.IdentityManagement;
 using Content.Shared.Localizations;
 using Content.Shared.Mobs;
 using Content.Shared.Movement.Systems;
+using Content.Shared.PDA;
 using Content.Shared.Popups;
+using Content.Shared.Standing;
 using Content.Shared.Storage;
 using Content.Shared.Storage.EntitySystems;
+using Content.Shared.Stunnable;
 using Robust.Server.GameObjects;
+using Robust.Shared.Timing;
 using Robust.Shared.Utility;
 
 namespace Content.Server._WG.RaceSlime;
@@ -25,6 +31,7 @@ namespace Content.Server._WG.RaceSlime;
 /// </summary>
 public sealed partial class WGClenchSystem : EntitySystem
 {
+    [Dependency] private IGameTiming _timing = default!;
     [Dependency] private ISharedAdminLogManager _adminLog = default!;
     [Dependency] private MovementSpeedModifierSystem _speed = default!;
     [Dependency] private SharedActionsSystem _actions = default!;
@@ -33,6 +40,10 @@ public sealed partial class WGClenchSystem : EntitySystem
     [Dependency] private SharedStorageSystem _storage = default!;
     [Dependency] private UserInterfaceSystem _ui = default!;
     [Dependency] private WGSlimeReadySystem _ready = default!;
+
+    private static readonly TimeSpan TickInterval = TimeSpan.FromSeconds(0.5);
+
+    private TimeSpan _nextTick;
 
     public override void Initialize()
     {
@@ -43,6 +54,8 @@ public sealed partial class WGClenchSystem : EntitySystem
         SubscribeLocalEvent<WGFirmBodyComponent, MobStateChangedEvent>(OnMobState);
         SubscribeLocalEvent<WGFirmBodyComponent, SleepStateChangedEvent>(OnSleepState);
         SubscribeLocalEvent<WGFirmBodyComponent, CuffedStateChangeEvent>(OnCuffState);
+        SubscribeLocalEvent<WGFirmBodyComponent, StunnedEvent>(OnStunned);
+        SubscribeLocalEvent<WGFirmBodyComponent, DownedEvent>(OnDowned);
         SubscribeLocalEvent<WGFirmBodyComponent, WGReachBlockedEvent>(OnReachBlocked);
         SubscribeLocalEvent<WGFirmBodyComponent, WGReachInsideDoAfterEvent>(OnReachedInside);
         SubscribeLocalEvent<WGFirmBodyComponent, BoundUIClosedEvent>(OnWindowClosed);
@@ -96,7 +109,7 @@ public sealed partial class WGClenchSystem : EntitySystem
         _speed.RefreshMovementSpeedModifiers(ent);
     }
 
-    /// <summary>Lets go when the body no longer can hold itself firm.</summary>
+    /// <summary>Lets go for good when the body can't hold itself firm.</summary>
     private void CheckGrip(Entity<WGFirmBodyComponent> ent)
     {
         if (ent.Comp.Firm && !TerminatingOrDeleted(ent) && !_ready.CanAct(ent))
@@ -108,6 +121,25 @@ public sealed partial class WGClenchSystem : EntitySystem
     private void OnSleepState(Entity<WGFirmBodyComponent> ent, ref SleepStateChangedEvent args) => CheckGrip(ent);
 
     private void OnCuffState(Entity<WGFirmBodyComponent> ent, ref CuffedStateChangeEvent args) => CheckGrip(ent);
+
+    private void OnStunned(Entity<WGFirmBodyComponent> ent, ref StunnedEvent args) => CheckGrip(ent);
+
+    private void OnDowned(Entity<WGFirmBodyComponent> ent, ref DownedEvent args) => CheckGrip(ent);
+
+    /// <summary>Catches the ways to lose the grip that raise no event on the body, such as stasis.</summary>
+    public override void Update(float frameTime)
+    {
+        base.Update(frameTime);
+        if (_timing.CurTime < _nextTick)
+            return;
+
+        _nextTick = _timing.CurTime + TickInterval;
+        var query = EntityQueryEnumerator<WGFirmBodyComponent>();
+        while (query.MoveNext(out var uid, out var body))
+        {
+            CheckGrip((uid, body));
+        }
+    }
 
     private void OnReachBlocked(Entity<WGFirmBodyComponent> ent, ref WGReachBlockedEvent args)
     {
@@ -158,19 +190,37 @@ public sealed partial class WGClenchSystem : EntitySystem
 
     private void OnExamined(Entity<WGFirmBodyComponent> ent, ref ExaminedEvent args)
     {
-        if (!args.IsInDetailsRange)
+        if (!args.IsInDetailsRange || !_ready.ShowsBody(ent, args.Examiner))
             return;
 
         var target = ("target", (object) Identity.Entity(ent, EntityManager));
         if (TryComp<StorageComponent>(ent, out var storage) && storage.Container.ContainedEntities.Count > 0)
         {
             var items = storage.Container.ContainedEntities
-                .Select(item => FormattedMessage.EscapeText(Identity.Name(item, EntityManager)))
+                .Select(item => FormattedMessage.EscapeText(Describe(item)))
                 .ToList();
             args.PushMarkup(Loc.GetString("wg-slime-belly-examine", target, ("items", ContentLocalizationManager.FormatList(items))));
         }
 
         if (ent.Comp.Firm)
             args.PushMarkup(Loc.GetString("wg-slime-firm-examine", target));
+    }
+
+    /// <summary>
+    /// What a thing in the body is, by its kind alone. The name on an ID card, a label or a severed limb would tell on its
+    /// owner.
+    /// </summary>
+    private string Describe(EntityUid item)
+    {
+        if (HasComp<IdCardComponent>(item))
+            return Loc.GetString("wg-slime-belly-id");
+
+        if (HasComp<PdaComponent>(item))
+            return Loc.GetString("wg-slime-belly-pda");
+
+        if (HasComp<HumanoidAppearanceComponent>(item))
+            return Loc.GetString("wg-slime-belly-someone");
+
+        return Prototype(item)?.Name is { Length: > 0 } name ? name : Loc.GetString("wg-slime-belly-something");
     }
 }

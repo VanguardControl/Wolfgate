@@ -1,6 +1,7 @@
 #nullable enable
 using System.Linq;
 using Content.IntegrationTests.Tests._WG.Wolfmed;
+using Content.Server._WG.Cloning;
 using Content.Server._WG.RaceSlime;
 using Content.Shared._WG.RaceSlime;
 using Content.Shared.Humanoid;
@@ -100,6 +101,32 @@ public sealed class ReshapeTest : WolfmedGameTest
         });
         await RunSeconds(16);
         await Server.WaitAssertion(() => Assert.That(Look.Height, Is.EqualTo(own).Within(0.001f), "it can't go back."));
+    }
+
+    /// <summary>A clone made from a scan or from the body itself counts the limit from the same height.</summary>
+    [Test]
+    public async Task ACloneCountsFromTheSameHeight()
+    {
+        await Arrive();
+        var own = 0f;
+        await Server.WaitAssertion(() =>
+        {
+            own = Look.Height;
+            Assert.That(Reshape.TryStartHeight(Body, 10), Is.True);
+        });
+        await RunSeconds(16);
+        await Server.WaitAssertion(() =>
+        {
+            var humanoids = SEntMan.System<SharedHumanoidAppearanceSystem>();
+            var templates = SEntMan.System<WGCloneTemplateSystem>();
+            var copied = SlimeTestKit.PlaceBody(SEntMan, _map, "MobSlimePerson", 0.8f);
+            humanoids.CloneAppearance(_slime, copied);
+            Assert.That(SEntMan.GetComponent<WGReshapeComponent>(copied).OwnHeight, Is.EqualTo(own).Within(0.001f), "the copy grows on.");
+
+            var scanned = SlimeTestKit.PlaceBody(SEntMan, _map, "MobSlimePerson", -0.8f);
+            templates.ApplyBody(scanned, templates.Capture(_slime));
+            Assert.That(SEntMan.GetComponent<WGReshapeComponent>(scanned).OwnHeight, Is.EqualTo(own).Within(0.001f), "the scan forgets it.");
+        });
     }
 
     [Test]

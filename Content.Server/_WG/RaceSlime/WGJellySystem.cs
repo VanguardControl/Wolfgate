@@ -11,6 +11,7 @@ using Content.Shared.Chemistry.EntitySystems;
 using Content.Shared.Database;
 using Content.Shared.Examine;
 using Content.Shared.FixedPoint;
+using Content.Shared.Kitchen.Components;
 using Content.Shared.Mobs.Components;
 using Content.Shared.Mobs.Systems;
 using Content.Shared.NameModifier.EntitySystems;
@@ -89,7 +90,9 @@ public sealed partial class WGJellySystem : EntitySystem
         if (!TryComp<FoodComponent>(item, out var food) || food.RequiresSpecialDigestion ||
             HasComp<WGJelliedComponent>(item) || HasComp<SliceableFoodComponent>(item) || HasComp<StackComponent>(item) ||
             HasComp<MobStateComponent>(item) || HasComp<OrganComponent>(item) || HasComp<BodyPartComponent>(item) ||
-            HasComp<RottingComponent>(item))
+            HasComp<RottingComponent>(item) ||
+            // A sandwich or burger that has been started holds more than it is.
+            TryComp<FoodSequenceStartPointComponent>(item, out var start) && start.FoodLayers.Count > 0)
             return false;
 
         return _tags.HasAnyTag(item, ent.Comp.Sets) || _tags.HasTag(item, ent.Comp.Meat) && _tags.HasTag(item, ent.Comp.Cooked);
@@ -170,10 +173,22 @@ public sealed partial class WGJellySystem : EntitySystem
         jelly.Maker = Name(maker);
         Dirty(item, jelly);
         _names.RefreshNameModifiers(item);
+        KeepWhole(item);
 
-        _audio.PlayPvs(comp.Sound, maker);
+        _audio.PlayEntity(comp.Sound, maker, maker);
         _ready.Tell(maker, "wg-slime-jelly-done");
         _adminLog.Add(LogType.Action, LogImpact.Low, $"{ToPrettyString(maker):actor} set {ToPrettyString(item):item} in their jelly");
+    }
+
+    /// <summary>
+    /// Keeps the slime and its maker's name together: jellied food is no part of a burger, taco or sandwich, and can't be
+    /// ground or juiced. The prep board won't cut it either (WGCookingSystem.ChopOptions).
+    /// </summary>
+    private void KeepWhole(EntityUid item)
+    {
+        RemComp<FoodSequenceElementComponent>(item);
+        RemComp<FoodSequenceStartPointComponent>(item);
+        RemComp<ExtractableComponent>(item);
     }
 
     private void OnRefreshName(Entity<WGJelliedComponent> ent, ref RefreshNameModifiersEvent args)

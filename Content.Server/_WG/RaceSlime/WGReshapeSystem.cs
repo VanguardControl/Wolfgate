@@ -56,6 +56,7 @@ public sealed partial class WGReshapeSystem : EntitySystem
         SubscribeLocalEvent<WGReshapeComponent, MapInitEvent>(OnMapInit);
         SubscribeLocalEvent<WGReshapeComponent, ComponentShutdown>(OnShutdown);
         SubscribeLocalEvent<WGReshapeComponent, ProfileLoadFinishedEvent>(OnProfileLoaded);
+        SubscribeLocalEvent<WGReshapeComponent, SizeCopiedEvent>(OnSizeCopied);
         SubscribeLocalEvent<WGReshapeComponent, WGReshapeActionEvent>(OnAction);
         SubscribeLocalEvent<WGReshapeComponent, BoundUserInterfaceMessageAttempt>(OnWindowMessage);
         SubscribeLocalEvent<WGReshapeComponent, WGReshapeDoAfterEvent>(OnReshaped);
@@ -81,6 +82,12 @@ public sealed partial class WGReshapeSystem : EntitySystem
     private void OnProfileLoaded(Entity<WGReshapeComponent> ent, ref ProfileLoadFinishedEvent args)
     {
         ent.Comp.OwnHeight = null;
+    }
+
+    /// <summary>A copy of a reshaped body keeps the height the limit counts from.</summary>
+    private void OnSizeCopied(Entity<WGReshapeComponent> ent, ref SizeCopiedEvent args)
+    {
+        ent.Comp.OwnHeight = CompOrNull<WGReshapeComponent>(args.Source)?.OwnHeight;
     }
 
     private void OnAction(Entity<WGReshapeComponent> ent, ref WGReshapeActionEvent args)
@@ -140,7 +147,7 @@ public sealed partial class WGReshapeSystem : EntitySystem
     /// <summary>What every change needs, at its start and at its end: a body in plain sight with something to give.</summary>
     private bool CanPay(Entity<WGReshapeComponent> ent)
     {
-        if (_ready.Refuses(ent))
+        if (_ready.RefusesInSight(ent))
             return false;
 
         if (_containers.IsEntityInContainer(ent))

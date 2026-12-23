@@ -3,6 +3,8 @@ using Content.IntegrationTests.Tests._WG.Wolfmed;
 using Content.Server._WG.RaceSlime;
 using Content.Shared._WG.RaceSlime;
 using Content.Shared.Bed.Sleep;
+using Content.Shared.Stealth.Components;
+using Content.Shared.Stunnable;
 using Content.Shared.Examine;
 using Content.Shared.Storage;
 using Content.Shared.Storage.EntitySystems;
@@ -83,6 +85,49 @@ public sealed class ClenchTest : WolfmedGameTest
             Reach(_other);
             Assert.That(SEntMan.System<WGClenchSystem>().TrySetFirm(Body, true), Is.True);
             Assert.That(IsOpen(_other), Is.True, "firming up threw a search out.");
+        });
+    }
+
+    [Test]
+    public async Task AStunLetsGoForGood()
+    {
+        await Meet();
+        await Server.WaitAssertion(() =>
+        {
+            Assert.That(SEntMan.System<WGClenchSystem>().TrySetFirm(Body, true), Is.True);
+            Assert.That(SEntMan.System<SharedStunSystem>().TryStun(_slime, TimeSpan.FromSeconds(1), true), Is.True, "Precondition: no stun.");
+            Assert.That(Body.Comp.Firm, Is.False, "a stunned body holds firm.");
+        });
+        await RunSeconds(3);
+        await Server.WaitAssertion(() =>
+        {
+            Assert.That(SEntMan.HasComponent<StunnedComponent>(_slime), Is.False, "Precondition: the stun never ends.");
+            Assert.That(Body.Comp.Firm, Is.False, "it firmed up by itself.");
+        });
+    }
+
+    [Test]
+    public async Task ACardIsOnlyACard()
+    {
+        await Meet();
+        await Server.WaitAssertion(() =>
+        {
+            var card = SEntMan.SpawnAttachedTo("PassengerIDCard", SEntMan.GetComponent<TransformComponent>(_other).Coordinates);
+            SEntMan.System<MetaDataSystem>().SetEntityName(card, "Zed Zedson's ID card");
+            Assert.That(SEntMan.System<SharedStorageSystem>().Insert(_slime, card, out _, playSound: false), Is.True);
+            Assert.That(Look(), Does.Contain("ID card"));
+            Assert.That(Look(), Does.Not.Contain("Zed"), "the card names its owner.");
+        });
+    }
+
+    [Test]
+    public async Task ACloakedBodyShowsNothing()
+    {
+        await Meet();
+        await Server.WaitAssertion(() =>
+        {
+            SEntMan.EnsureComponent<StealthComponent>(_slime);
+            Assert.That(Look(), Does.Not.Contain("wrench"), "a cloaked slime can be told by what floats in it.");
         });
     }
 

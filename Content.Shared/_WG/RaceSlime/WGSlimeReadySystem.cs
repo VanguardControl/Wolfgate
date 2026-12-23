@@ -1,5 +1,6 @@
 using Content.Shared._Goobstation.ChronoLegionnaire.Components;
 using Content.Shared._Starlight.Actions.Stasis;
+using Content.Shared._WG.Stealth;
 using Content.Shared._WG.Wolfmed.Consciousness;
 using Content.Shared.Administration;
 using Content.Shared.Bed.Sleep;
@@ -15,6 +16,7 @@ public sealed partial class WGSlimeReadySystem : EntitySystem
 {
     [Dependency] private MobStateSystem _mobState = default!;
     [Dependency] private SharedPopupSystem _popup = default!;
+    [Dependency] private WGCloakSystem _cloaks = default!;
 
     /// <summary>Whether the body can't act now, with a popup that says why. Server only.</summary>
     public bool Refuses(EntityUid uid)
@@ -25,6 +27,24 @@ public sealed partial class WGSlimeReadySystem : EntitySystem
         Tell(uid, reason);
         return true;
     }
+
+    /// <summary>
+    /// As <see cref="Refuses"/>, for what everyone near is told about: a cloaked body would give itself away. Server only.
+    /// </summary>
+    public bool RefusesInSight(EntityUid uid)
+    {
+        if (Refuses(uid))
+            return true;
+
+        if (!_cloaks.IsCloaked(uid))
+            return false;
+
+        Tell(uid, "wg-slime-refuse-cloaked");
+        return true;
+    }
+
+    /// <summary>Whether a look at the body may tell what only its own flesh shows. A cloaked one shows nothing.</summary>
+    public bool ShowsBody(EntityUid uid, EntityUid examiner) => uid == examiner || !_cloaks.IsCloaked(uid);
 
     /// <summary>Whether the body could use an ability now, without telling anyone.</summary>
     public bool CanAct(EntityUid uid) => Reason(uid) == null;
