@@ -8,3 +8,5 @@
     sting:
       types:
         Heat: 1
+  - type: WGDrinkTint
+    clear: [ Water, Holywater, Ice ]
