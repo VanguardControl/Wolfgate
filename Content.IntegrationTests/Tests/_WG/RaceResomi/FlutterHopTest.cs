@@ -100,9 +100,9 @@ public sealed class FlutterHopTest
 
         await server.WaitPost(() =>
         {
-            for (var x = 2; x < (otherShip ? 8 : 2 + gap); x++)
+            // From the far end inward, and with the first row left in place, as a deck cut in two becomes two grids.
+            for (var x = (otherShip ? 8 : 2 + gap) - 1; x >= 2; x--)
             {
-                // The first row stays, as a deck cut in two becomes two grids.
                 for (var y = otherShip ? 0 : 1; y < 5; y++)
                 {
                     ResomiTestKit.SetTile(entMan, map, x, y, 0);
