@@ -81,3 +81,11 @@
   Stay within 1.5 tiles, walk, and keep one hand free. Others can treat or carry them meanwhile. It costs [color=#ffa500]60 water a minute[/color] and lasts up to 5 minutes, and then you have to rest for 5 minutes. A shove makes you let go.
 
   It heals nothing, starts no heart and does nothing for the dead or for machines. It doesn't add to CPR: the better of the two counts. [color=#ffa500]If they die in your hold[/color], you collapse for 15 seconds and shake and stutter for 5 minutes.
+
+  ## Last Thoughts
+
+  Use **Last Thoughts** on someone who died less than 15 minutes ago to hear what is left in their head. You kneel by them for 15 seconds with a bare hand on their head, so take your gloves off. It costs [color=#ffa500]100 water[/color], and each death can be heard once.
+
+  You hear up to five lines they said or heard in their final minute, and you feel what killed them. You never learn who spoke, only whether the voice was low, high or metallic. Nothing from a radio is left, nothing they were too far away to hear, and no words of a language they didn't know.
+
+  The pain is yours for 10 seconds, and it leaves [color=#ffa500]15 Drift[/color] in your own head. Without the head or the brain there is nothing to hear. Only you hear it, so what you tell the others is your word.
