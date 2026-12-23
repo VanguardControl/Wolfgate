@@ -2,6 +2,7 @@ using System.Numerics;
 using Content.Server._CE.ZLevels.Core;
 using Content.Server._CE.ZLevels.Flight;
 using Content.Server._WG.WolfWeather;
+using Content.Server.Carrying;
 using Content.Server.Electrocution;
 using Content.Shared._CE.ZLevels.Flight;
 using Content.Shared._CE.ZLevels.Flight.Components;
@@ -11,11 +12,15 @@ using Content.Shared._WG.RaceHarpy.Wind;
 using Content.Shared._WG.WolfWeather;
 using Content.Shared._WG.Wolfmed.Wounds;
 using Content.Shared.Actions;
+using Content.Shared.Buckle.Components;
 using Content.Shared.Carrying;
 using Content.Shared.Clothing;
 using Content.Shared.Inventory;
+using Content.Shared.Movement.Pulling.Components;
 using Content.Shared.Tag;
 using Robust.Shared.Audio.Systems;
+using Robust.Shared.Containers;
+using Robust.Shared.Player;
 using Robust.Shared.Prototypes;
 using Robust.Shared.Random;
 using Robust.Shared.Timing;
@@ -37,6 +42,7 @@ public sealed partial class WGWindRideSystem : EntitySystem
     [Dependency] private IRobustRandom _random = default!;
     [Dependency] private SharedActionsSystem _actions = default!;
     [Dependency] private SharedAudioSystem _audio = default!;
+    [Dependency] private SharedContainerSystem _containers = default!;
     [Dependency] private TagSystem _tags = default!;
     [Dependency] private WGHarpyBodySystem _body = default!;
     [Dependency] private WGOpenSkySystem _sky = default!;
@@ -152,17 +158,28 @@ public sealed partial class WGWindRideSystem : EntitySystem
     public override void Update(float frameTime)
     {
         base.Update(frameTime);
-        if (_timing.CurTime < _next)
-            return;
+        var due = _timing.CurTime >= _next;
+        if (due)
+            _next = _timing.CurTime + Interval;
 
-        _next = _timing.CurTime + Interval;
         var query = EntityQueryEnumerator<WGWindRiderComponent>();
         while (query.MoveNext(out var uid, out var rider))
         {
             if (!rider.Riding)
                 continue;
 
+            // At once, so the wind never moves someone who can't steer or whom something else holds.
             Entity<WGWindRiderComponent> ent = (uid, rider);
+            if (!IsFree(uid))
+            {
+                Stop(ent);
+                _body.Tell(ent, "wg-harpy-wind-held");
+                continue;
+            }
+
+            if (!due)
+                continue;
+
             if (Refusal(ent, out var surface, out var wind) is { } refusal)
             {
                 Stop(ent);
@@ -185,6 +202,9 @@ public sealed partial class WGWindRideSystem : EntitySystem
         if (!TryComp<CEZFlyerComponent>(ent, out var flyer) || !flyer.Active)
             return "wg-harpy-wind-grounded";
 
+        if (!IsFree(ent))
+            return "wg-harpy-wind-held";
+
         if (IsTooHeavy(ent))
             return "wg-harpy-wind-heavy";
 
@@ -195,6 +215,17 @@ public sealed partial class WGWindRideSystem : EntitySystem
             return "wg-harpy-wind-calm";
 
         return null;
+    }
+
+    /// <summary>Whether there is a player to steer it who can act, and nothing holds it: no seat, no arms, no leash, no box.</summary>
+    private bool IsFree(EntityUid uid)
+    {
+        var xform = Transform(uid);
+        return HasComp<ActorComponent>(uid) && _body.CanAct(uid, popup: false)
+               && (xform.ParentUid == xform.GridUid || xform.ParentUid == xform.MapUid)
+               && !_containers.IsEntityInContainer(uid) && !HasComp<BeingCarriedComponent>(uid)
+               && !(TryComp<BuckleComponent>(uid, out var buckle) && buckle.Buckled)
+               && !(TryComp<PullableComponent>(uid, out var pullable) && pullable.BeingPulled);
     }
 
     /// <summary>The wind where someone is: that of the ground below, since the air over a planet has no weather of its own.</summary>
