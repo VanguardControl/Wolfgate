@@ -2,9 +2,13 @@ namespace Content.Shared.Silicons.StationAi;
 
 public abstract partial class SharedStationAiSystem
 {
-    /// <summary>Drops a core's reference to an eye that is being deleted.</summary>
+    /// <summary>Drops the references a core and its AI hold to an eye that is being deleted.</summary>
     public void WGForgetEye(Entity<StationAiCoreComponent> core)
     {
+        // A player who comes back to the AI starts watching its target, and a deleted one can't be watched.
+        if (GetInsertedAI(core) is { } ai && TryComp<EyeComponent>(ai, out var view) && view.Target == core.Comp.RemoteEntity)
+            _eye.SetTarget(ai, null, view);
+
         core.Comp.RemoteEntity = null;
         Dirty(core);
     }
