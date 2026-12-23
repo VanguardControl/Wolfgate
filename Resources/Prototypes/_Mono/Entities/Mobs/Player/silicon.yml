@@ -132,6 +132,7 @@
   - type: ShowElectrocutionHUD
   - type: ActionGrant
     actions:
+    - WGActionAiHologram # WOLFGATE(Cyborgs): the AI picks its hologram
     - ActionJumpToCore
     - ActionSurvCameraLights
     - ActionAIViewLaws
@@ -145,6 +146,8 @@
         type: SiliconLawBoundUserInterface
       enum.RemoteDeviceUiKey.Key: # Corvax-Next-AiRemoteControl
         type: RemoteDevicesBoundUserInterface
+      enum.RadialSelectorUiKey.Key: # WOLFGATE(Cyborgs): the hologram menu
+        type: RadialSelectorMenuBUI
   - type: IntrinsicUI
     uis:
       enum.RadarConsoleUiKey.Key:
@@ -1012,6 +1015,8 @@
         type: RemoteDevicesBoundUserInterface
       enum.SurveillanceCameraMonitorUiKey.Key:
         type: SurveillanceCameraMonitorBoundUserInterface
+      enum.RadialSelectorUiKey.Key:
+        type: RadialSelectorMenuBUI
   - type: IntrinsicUI
     uis:
       enum.RadarConsoleUiKey.Key:
