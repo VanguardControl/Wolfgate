@@ -10,6 +10,19 @@ using Robust.Shared.Timing;
 
 namespace Content.Client._WG.RaceProtogen.UI;
 
+/// <summary>What gives a visor its outline.</summary>
+public enum WGVisorBase : byte
+{
+    /// <summary>The Protogen's own head, with the outline the editor makes.</summary>
+    Head,
+
+    /// <summary>A part of a custom body, drawn in the character studio.</summary>
+    Part,
+
+    /// <summary>Nothing: a custom body without a visor.</summary>
+    None,
+}
+
 /// <summary>
 /// The Visor tab of the character creator: the shape of a visor, its screen, and a face for every mood. It works on a
 /// <see cref="WGVisorDesign"/> and hands out the line that <see cref="WGVisorCode"/> writes for it.
@@ -24,6 +37,9 @@ public sealed partial class WGVisorEditor : BoxContainer
     /// <summary>The character should be drawn again, in a mood. A drag on a slider asks for it a few times a second.</summary>
     public event Action<ProtoId<WGVisorMoodPrototype>>? OnPreview;
 
+    /// <summary>The player wants to draw the visor of their custom body. Without a handler there is no button for it.</summary>
+    public event Action? OnOpenStudio;
+
     private const float PreviewTime = 0.12f;
     private static readonly Color Changed = Color.FromHex("#7fe0ff");
 
@@ -33,6 +49,9 @@ public sealed partial class WGVisorEditor : BoxContainer
     private readonly WGWarnButton _reset;
     private readonly RichTextLabel _note;
     private readonly Control _scroll;
+    private readonly Control _shapeCard;
+    private readonly Control _drawnCard;
+    private readonly Button _openStudio;
     private readonly Label _faceTitle;
     private readonly Label _faceState;
     private readonly OptionButton _copyFrom;
@@ -53,6 +72,8 @@ public sealed partial class WGVisorEditor : BoxContainer
 
     private string _code = string.Empty;
     private Color _skin = Color.White;
+    private WGVisorBase _base;
+    private WGVisorBody? _body;
     private WGVisorMoodPrototype _mood;
     private int _part;
 
@@ -84,7 +105,13 @@ public sealed partial class WGVisorEditor : BoxContainer
         _faceState = new Label { StyleClasses = { StyleWolfgate.StyleClassCreatorFieldLabel }, VAlign = Label.VAlignMode.Center, HorizontalExpand = true, ClipText = true };
         _copyFrom = new OptionButton { MinWidth = 140 };
         _pairRow = BuildSides();
-        var body = Column(BuildFace(), BuildShape(), BuildScreen());
+        _shapeCard = BuildShape();
+        _openStudio = new Button { Text = Loc.GetString("wg-visor-open-studio"), ToolTip = Loc.GetString("wg-visor-open-studio-tooltip") };
+        _openStudio.OnPressed += _ => OnOpenStudio?.Invoke();
+        _drawnCard = Card(
+            Row(Heading("wg-visor-shape"), _openStudio),
+            new RichTextLabel { Text = Loc.GetString("wg-visor-drawn"), HorizontalExpand = true });
+        var body = Column(BuildFace(), _shapeCard, _drawnCard, BuildScreen());
         body.SeparationOverride = 8;
         _scroll = new ScrollContainer { VerticalExpand = true, HScrollEnabled = false, Children = { body } };
         AddChild(_scroll);
@@ -92,11 +119,14 @@ public sealed partial class WGVisorEditor : BoxContainer
     }
 
     /// <summary>Shows a character's visor.</summary>
-    /// <param name="customBody">Whether they wear a custom body, which draws its own head.</param>
-    public void SetVisor(string code, Color skin, bool customBody)
+    /// <param name="on">What gives it its outline.</param>
+    /// <param name="body">The custom body it is on, if that is here.</param>
+    public void SetVisor(string code, Color skin, WGVisorBase on, WGVisorBody? body)
     {
         _skin = skin;
-        _note.Text = Loc.GetString(customBody ? "wg-visor-note-body" : "wg-visor-note");
+        _base = on;
+        _body = body;
+        _note.Text = Loc.GetString(on == WGVisorBase.None ? "wg-visor-note-body" : "wg-visor-note");
         // What comes back after a change here is what this already shows.
         if (code != _code)
         {
@@ -193,7 +223,10 @@ public sealed partial class WGVisorEditor : BoxContainer
         _own.Pressed = _design != null;
         _reset.Disabled = _design == null;
         _scroll.Visible = _design != null;
-        _view.Show(_design, _mood, _skin);
+        _shapeCard.Visible = _base == WGVisorBase.Head;
+        _drawnCard.Visible = !_shapeCard.Visible;
+        _openStudio.Visible = OnOpenStudio != null;
+        _view.Show(_design, _mood, _skin, _body);
         foreach (var (mood, button, icon) in _moodButtons)
         {
             button.Pressed = mood == _mood;

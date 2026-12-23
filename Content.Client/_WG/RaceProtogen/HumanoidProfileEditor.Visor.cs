@@ -1,5 +1,8 @@
+using Content.Client._WG.BodyRig;
+using Content.Client._WG.CharacterStudio.UI;
 using Content.Client._WG.RaceProtogen;
 using Content.Client._WG.RaceProtogen.UI;
+using Content.Shared._WG.BodyRig;
 using Content.Shared._WG.RaceProtogen.Visor;
 using Content.Shared.Humanoid.Prototypes;
 using Robust.Client.UserInterface.Controls;
@@ -12,6 +15,10 @@ public sealed partial class HumanoidProfileEditor
 {
     private BoxContainer? _visorTab;
     private WGVisorEditor? _visorEditor;
+    private WGVisorWindow? _visorWindow;
+
+    /// <summary>The custom body shown last, as it is worked out from what it was made of.</summary>
+    private (string Hash, Color Skin, Color Eyes, WGVisorBody? Body)? _visorBody;
 
     /// <summary>Adds or takes away the tab for the character's species, and shows their visor in it.</summary>
     private void UpdateVisor()
@@ -38,20 +45,115 @@ public sealed partial class HumanoidProfileEditor
             RefreshCreatorTabs();
         }
 
-        if (fits)
-            _visorEditor?.SetVisor(Profile!.Visor, Profile.Appearance.SkinColor, Profile.BodyRig != null);
+        UserInterfaceManager.GetUIController<CharacterStudioUIController>().EditVisor = fits ? OpenVisorWindow : null;
+        if (!fits || Profile == null)
+        {
+            _visorWindow?.Close();
+            return;
+        }
+
+        var (on, body) = VisorBase();
+        _visorEditor?.SetVisor(Profile.Visor, Profile.Appearance.SkinColor, on, body);
+    }
+
+    /// <summary>What gives the character's visor its outline, and the custom body that has it once that is here.</summary>
+    private (WGVisorBase On, WGVisorBody? Body) VisorBase()
+    {
+        if (Profile?.BodyRig is not { } hash || !_cfgManager.GetCVar(BodyRigCVars.Enabled))
+            return (WGVisorBase.Head, null);
+
+        var skin = Profile.Appearance.SkinColor;
+        var eyes = Profile.Appearance.EyeColor;
+        if (_visorBody == null || _visorBody.Value.Hash != hash || _visorBody.Value.Skin != skin || _visorBody.Value.Eyes != eyes)
+        {
+            if (!_entManager.System<BodyRigSystem>().TryGetBody(hash, out var rig))
+                return (WGVisorBase.None, null);
+
+            _visorBody = (hash, skin, eyes, WGVisorBody.Of(rig, skin, eyes));
+        }
+
+        return (_visorBody.Value.Body == null ? WGVisorBase.None : WGVisorBase.Part, _visorBody.Value.Body);
+    }
+
+    private WGVisorHeadPrototype? VisorHead()
+    {
+        return Profile != null
+            && _prototypeManager.TryIndex(Profile.Species, out SpeciesPrototype? species)
+            && _prototypeManager.TryIndex(species.Prototype, out var body)
+            && body.TryComp<WGProtogenVisorComponent>(out var visor, _entManager.ComponentFactory)
+            && _prototypeManager.TryIndex(visor.Head, out var head)
+                ? head
+                : null;
+    }
+
+    /// <summary>
+    /// Opens the visor editor beside the studio, on the body that is open there. What is changed goes to the character and
+    /// shows on the studio's dolls.
+    /// </summary>
+    private void OpenVisorWindow(CharacterStudioWindow studio)
+    {
+        if (_visorWindow is { IsOpen: true })
+        {
+            _visorWindow.MoveToFront();
+            return;
+        }
+
+        if (VisorHead() is not { } head)
+            return;
+
+        var window = new WGVisorWindow(head);
+        window.Editor.OnChanged += visor =>
+        {
+            // The creator can go on to another character while the studio asks about its edits.
+            if (studio.Released)
+                window.Close();
+            else
+                SetVisor(visor);
+        };
+        window.Editor.OnPreview += mood =>
+        {
+            if (studio.Released)
+                return;
+
+            ReloadProfilePreview();
+            UpdateVisor();
+            studio.ShowVisor(Profile?.Visor ?? string.Empty, mood);
+        };
+        studio.OnBodyShown = ShowBody;
+        studio.OnClose += window.Close;
+        window.OnClose += () =>
+        {
+            studio.OnBodyShown = null;
+            studio.OnClose -= window.Close;
+            if (studio.IsOpen)
+                studio.ShowVisor(Profile?.Visor ?? string.Empty, null);
+            if (_visorWindow == window)
+                _visorWindow = null;
+        };
+        _visorWindow = window;
+        ShowBody();
+        window.OpenCentered();
+
+        void ShowBody()
+        {
+            if (Profile == null || studio.Released)
+                return;
+
+            var skin = Profile.Appearance.SkinColor;
+            var body = WGVisorBody.Of(studio.ShownBody, skin, Profile.Appearance.EyeColor);
+            var on = studio.ShownBody == null ? WGVisorBase.Head : body == null ? WGVisorBase.None : WGVisorBase.Part;
+            window.Editor.SetVisor(Profile.Visor, skin, on, body);
+        }
     }
 
     private BoxContainer? BuildVisorTab()
     {
-        if (!_prototypeManager.TryIndex(Profile!.Species, out SpeciesPrototype? species)
-            || !_prototypeManager.TryIndex(species.Prototype, out var body)
-            || !body.TryComp<WGProtogenVisorComponent>(out var visor, _entManager.ComponentFactory)
-            || !_prototypeManager.TryIndex(visor.Head, out var head))
+        if (VisorHead() is not { } head)
             return null;
 
         _visorEditor = new WGVisorEditor(head) { Name = "VisorEditor" };
         _visorEditor.OnChanged += SetVisor;
+        _visorEditor.OnOpenStudio += OpenBodyRig;
         _visorEditor.OnPreview += _ =>
         {
             ShowVisorMood();

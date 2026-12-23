@@ -3,7 +3,22 @@ wg-visor-tab = Visor
 wg-visor-own = Make my own visor
 wg-visor-own-tooltip = It takes the place of your visor marking. Untick it to go back to the marking.
 wg-visor-note = Pick a mood below to see its face and change it. The preview of your character shows the same mood. Masks, helmets and cloaks hide the visor.
-wg-visor-note-body = You wear a custom body, which draws its own head. Your visor is saved, but shows only without the custom body.
+wg-visor-note-body = Your custom body has no visor. In Character Studio, pick the part that is its screen and tick Visor. What you change here is saved until then.
+wg-visor-drawn = Drawn in Character Studio. The art of the visor part, seen from each side, is the outline of the screen.
+wg-visor-open-studio = Open Character Studio
+wg-visor-open-studio-tooltip = Draw, move or resize the part of your custom body that is the visor.
+wg-visor-window = Visor
+
+# The visor of a custom body, in Character Studio.
+wg-visor-part = Visor
+wg-visor-studio = Visor
+wg-visor-studio-tooltip = This part's art becomes the outline of your visor's screen. Your faces show inside it and nowhere else. A body has one visor.
+wg-visor-studio-reason-kind = Only a decoration can be the visor.
+wg-visor-studio-edit = Edit faces and screen
+wg-visor-studio-edit-tooltip = Opens the visor editor beside the studio. The dolls show what you change.
+wg-visor-studio-chip = Visor
+wg-body-rig-error-visors = The body has more than one visor.
+wg-body-rig-error-visor-kind = Only a decoration can be the visor.
 wg-visor-reset = Start over
 wg-visor-reset-warning = This clears the shape, the screen and every face you made.
 wg-visor-percent = { $value }%

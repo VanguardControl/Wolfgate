@@ -11,53 +11,141 @@ using Robust.Shared.Timing;
 
 namespace Content.Client._WG.RaceProtogen.UI;
 
-/// <summary>The visor on the head, large, from the front and both sides. It blinks and moves as it will in play.</summary>
+/// <summary>A custom body with a visor, for showing the visor on it.</summary>
+public sealed class WGVisorBody
+{
+    /// <summary>The visor with a face its player made, which lies over parts in the color of the eyes.</summary>
+    public readonly WGVisorCut Own;
+
+    /// <summary>The visor as its part is drawn.</summary>
+    public readonly WGVisorCut Plain;
+
+    public readonly int Canvas;
+
+    /// <summary>All of the body, as it stands, as one sheet.</summary>
+    public readonly byte[] Sheet;
+
+    private WGVisorBody(WGVisorCut own, WGVisorCut plain, int canvas, byte[] sheet)
+    {
+        Own = own;
+        Plain = plain;
+        Canvas = canvas;
+        Sheet = sheet;
+    }
+
+    /// <summary>A body in its wearer's colors, or null for one that shows no visor.</summary>
+    public static WGVisorBody? Of(BodyRigData? rig, Color skin, Color eyes)
+    {
+        if (rig == null || WGVisorParts.Find(rig) < 0)
+            return null;
+
+        var tinted = BodyRigRules.Tint(rig, skin, eyes);
+        var showing = BodyRigRules.Showing(tinted, BodyRigRules.AllPresent(tinted));
+        if (WGVisorCut.Of(tinted, showing, null, true) is not { } own || WGVisorCut.Of(tinted, showing, null, false) is not { } plain)
+            return null;
+
+        var sheet = new byte[BodyRigRules.SheetBytes(tinted.Canvas)];
+        for (var f = 0; f < BodyRigRules.Facings; f++)
+        {
+            foreach (var depth in Enum.GetValues<BodyRigDepth>())
+            {
+                BodyRigBaker.Composite(tinted, BodyRigBaker.Ordered(tinted, showing, f, depth), f, sheet);
+            }
+        }
+
+        return new WGVisorBody(own, plain, tinted.Canvas, sheet);
+    }
+}
+
+/// <summary>
+/// The visor on the head or on a custom body, large, from the front and both sides. It blinks and moves as it will in play.
+/// </summary>
 public sealed partial class WGVisorView : Control
 {
     [Dependency] private IConfigurationManager _cfg = default!;
     [Dependency] private IGameTiming _timing = default!;
     [Dependency] private IPrototypeManager _prototypes = default!;
 
-    // Facings in the order they are drawn: east, south, west, so the front is in the middle. The rows under the head are left out.
-    private static readonly int[] Facings = { 2, 0, 3 };
-    private const int Rows = 24;
+    // Facings in the order they are drawn, so the front is in the middle.
+    private static readonly int[] Facings = { WGVisorScreen.East, WGVisorScreen.South, WGVisorScreen.West };
+
+    /// <summary>The height of an own head shown, in half pixels of the body. What is under it is left out.</summary>
+    private const int HeadRows = 24;
+
+    /// <summary>How much of a custom body is shown around its visor, in pixels of the body.</summary>
+    private const int Around = 5;
+
     private const int Gap = 2;
 
     private readonly WGVisorHeadPrototype _head;
     private WGVisorPicture? _picture;
+    private WGVisorBody? _body;
     private Color _skin = Color.White;
 
     public WGVisorView(WGVisorHeadPrototype head)
     {
         IoCManager.InjectDependencies(this);
         _head = head;
-        MinSize = new Vector2((WGVisorRaster.Size + Gap) * Facings.Length, Rows) * 4;
+        MinSize = new Vector2((WGVisorScreen.HeadSize + Gap) * Facings.Length, HeadRows) * 5;
     }
 
-    /// <summary>Shows a visor in a mood, or the bare head without one.</summary>
-    public void Show(WGVisorDesign? design, WGVisorMoodPrototype mood, Color skin)
+    /// <summary>Shows a visor in a mood, or what is under it without one.</summary>
+    /// <param name="body">The custom body it is on, or null for the Protogen's own head.</param>
+    public void Show(WGVisorDesign? design, WGVisorMoodPrototype mood, Color skin, WGVisorBody? body)
     {
         _skin = skin;
-        _picture = design == null ? null : WGVisorRaster.Draw(design, mood, _head, _prototypes, _cfg.GetCVar(CCVars.ReducedMotion));
+        _body = body;
+        var still = _cfg.GetCVar(CCVars.ReducedMotion);
+        if (body != null)
+        {
+            _picture = design == null
+                ? WGVisorRaster.DrawArt(body.Plain, mood)
+                : WGVisorRaster.Draw(design, mood, body.Own.Screen, _prototypes, still);
+            return;
+        }
+
+        _picture = design != null && _prototypes.TryIndex<WGVisorOutlinePrototype>(design.Outline, out var outline)
+            ? WGVisorRaster.Draw(design, mood, WGVisorScreen.OnHead(design, _head, outline), _prototypes, still)
+            : null;
     }
 
     protected override void Draw(DrawingHandleScreen handle)
     {
         base.Draw(handle);
 
-        var across = (WGVisorRaster.Size + Gap) * Facings.Length - Gap;
-        var pixel = Math.Max(1, Math.Min(PixelWidth / across, PixelHeight / Rows));
-        var corner = new Vector2((PixelWidth - across * pixel) / 2, (PixelHeight - Rows * pixel) / 2);
+        // All in half pixels of the body, the finest a visor is drawn in.
+        var width = _body == null ? WGVisorScreen.HeadSize : (_body.Own.Span + Around * 2) * 2;
+        var height = _body == null ? HeadRows : width;
+        var across = (width + Gap) * Facings.Length - Gap;
+        // A custom body can be larger than there is room for.
+        var pixel = MathF.Min((float) PixelWidth / across, (float) PixelHeight / height);
+        if (pixel >= 1f)
+            pixel = MathF.Floor(pixel);
+
+        var corner = new Vector2((PixelWidth - across * pixel) / 2, (PixelHeight - height * pixel) / 2).Rounded();
         var frame = _picture == null ? 0 : Frame(_picture);
         for (var i = 0; i < Facings.Length; i++)
         {
-            var origin = corner + new Vector2(i * (WGVisorRaster.Size + Gap) * pixel, 0);
-            DrawHead(handle, origin, pixel, Facings[i]);
+            var origin = corner + new Vector2(i * (width + Gap) * pixel, 0);
+            var facing = Facings[i];
+            if (_body is { } body)
+            {
+                var from = body.Own.Corner - new Vector2i(Around, Around);
+                DrawSheet(handle, origin, pixel, body.Sheet, body.Canvas, facing, 2, from, width / 2);
+                origin += new Vector2(Around * 2, Around * 2) * pixel;
+            }
+            else
+            {
+                DrawHead(handle, origin, pixel, facing);
+            }
+
             if (_picture == null)
                 continue;
 
-            DrawSheet(handle, origin, pixel, Facings[i], _picture.Lit[frame]);
-            DrawSheet(handle, origin, pixel, Facings[i], _picture.Glow[frame]);
+            // One made of a part's own art has the same square as the other.
+            var step = _body == null ? 1 : 2 / _body.Own.Detail;
+            DrawSheet(handle, origin, pixel, _picture.Lit[frame], _picture.Size, facing, step, Vector2i.Zero, _picture.Size);
+            DrawSheet(handle, origin, pixel, _picture.Glow[frame], _picture.Size, facing, step, Vector2i.Zero, _picture.Size);
         }
     }
 
@@ -80,14 +168,14 @@ public sealed partial class WGVisorView : Control
         return 0;
     }
 
-    private void DrawHead(DrawingHandleScreen handle, Vector2 origin, int pixel, int facing)
+    private void DrawHead(DrawingHandleScreen handle, Vector2 origin, float pixel, int facing)
     {
-        var rows = facing == 0 ? _head.Front : _head.Side;
-        for (var y = 0; y < rows.Count && y * 2 < Rows; y++)
+        var rows = facing == WGVisorScreen.South ? _head.Front : _head.Side;
+        for (var y = 0; y < rows.Count && y * 2 < HeadRows; y++)
         {
             for (var x = 0; x < rows[y].Length; x++)
             {
-                if (rows[y][facing == 3 ? rows[y].Length - 1 - x : x] != '#')
+                if (rows[y][facing == WGVisorScreen.West ? rows[y].Length - 1 - x : x] != '#')
                     continue;
 
                 // Darker towards the bottom, so it reads as round.
@@ -97,25 +185,43 @@ public sealed partial class WGVisorView : Control
         }
     }
 
-    private static void DrawSheet(DrawingHandleScreen handle, Vector2 origin, int pixel, int facing, byte[] sheet)
+    /// <summary>Draws a square of one facing of a sheet, a rectangle for each of its pixels.</summary>
+    /// <param name="step">How large one of its pixels is, in half pixels of the body.</param>
+    private static void DrawSheet(
+        DrawingHandleScreen handle,
+        Vector2 origin,
+        float pixel,
+        byte[] sheet,
+        int canvas,
+        int facing,
+        int step,
+        Vector2i from,
+        int size)
     {
-        for (var y = 0; y < Rows; y++)
+        for (var y = 0; y < size; y++)
         {
-            for (var x = 0; x < WGVisorRaster.Size; x++)
+            for (var x = 0; x < size; x++)
             {
-                var index = BodyRigRules.PixelIndex(WGVisorRaster.Size, facing, x, y);
+                var atX = x + from.X;
+                var atY = y + from.Y;
+                if (atX < 0 || atY < 0 || atX >= canvas || atY >= canvas)
+                    continue;
+
+                var index = BodyRigRules.PixelIndex(canvas, facing, atX, atY);
                 if (sheet[index + 3] > 0)
-                    handle.DrawRect(Box(origin, pixel, x, y, 1), new Color(sheet[index], sheet[index + 1], sheet[index + 2]));
+                {
+                    handle.DrawRect(Box(origin, pixel, x * step, y * step, step),
+                        new Color(sheet[index], sheet[index + 1], sheet[index + 2], sheet[index + 3]));
+                }
             }
         }
     }
 
-    private static UIBox2 Box(Vector2 origin, int pixel, int x, int y, int size)
+    private static UIBox2 Box(Vector2 origin, float pixel, int x, int y, int size)
     {
         return UIBox2.FromDimensions(origin + new Vector2(x, y) * pixel, new Vector2(size * pixel, size * pixel));
     }
 }
-
 /// <summary>A button that shows a glyph or an outline as pixels.</summary>
 public sealed class WGVisorShapeButton : Control
 {
@@ -144,7 +250,7 @@ public sealed class WGVisorShapeButton : Control
             var row = new char[width];
             for (var x = 0; x < width; x++)
             {
-                row[x] = WGVisorRaster.InOutline(outline, (x + 0.5f) * 2 / width - 1f, (y + 0.5f) * 2 / height - 1f, 0) ? '#' : '.';
+                row[x] = WGVisorScreen.InOutline(outline, (x + 0.5f) * 2 / width - 1f, (y + 0.5f) * 2 / height - 1f, 0) ? '#' : '.';
             }
 
             rows.Add(new string(row));

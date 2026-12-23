@@ -1,4 +1,6 @@
+using Content.Server._WG.BodyRig;
 using Content.Server.Chat.Systems;
+using Content.Shared._WG.BodyRig;
 using Content.Shared._WG.RaceProtogen.Visor;
 using Content.Shared._WG.Stealth;
 using Content.Shared.Actions;
@@ -7,6 +9,7 @@ using Content.Shared.Examine;
 using Content.Shared.Humanoid;
 using Content.Shared.IdentityManagement;
 using Content.Shared.IdentityManagement.Components;
+using Content.Shared.Inventory;
 using Content.Shared.Mobs.Systems;
 using Robust.Shared.Prototypes;
 using Robust.Shared.Timing;
@@ -21,6 +24,8 @@ public sealed partial class WGProtogenVisorSystem : EntitySystem
 {
     [Dependency] private IGameTiming _timing = default!;
     [Dependency] private IPrototypeManager _prototypes = default!;
+    [Dependency] private BodyRigSystem _bodies = default!;
+    [Dependency] private InventorySystem _inventory = default!;
     [Dependency] private MobStateSystem _mobState = default!;
     [Dependency] private SharedActionsSystem _actions = default!;
     [Dependency] private WGCloakSystem _cloaks = default!;
@@ -118,13 +123,45 @@ public sealed partial class WGProtogenVisorSystem : EntitySystem
         if (_cloaks.IsCloaked(uid))
             return false;
 
+        if (_bodies.BodyOf(uid) is { } rig && WGVisorParts.Find(rig) is >= 0 and var part)
+            return IsVisible(uid, rig, part);
+
         if (TryComp<HumanoidAppearanceComponent>(uid, out var humanoid)
             && (humanoid.HiddenLayers.ContainsKey(HumanoidVisualLayers.Snout) || humanoid.PermanentlyHidden.Contains(HumanoidVisualLayers.Snout)))
             return false;
 
+        return !HidesFace(uid);
+    }
+
+    /// <summary>Whether anyone can see the visor of a custom body: by where on it that is, and gone with its part.</summary>
+    private bool IsVisible(EntityUid uid, BodyRigData rig, int part)
+    {
+        if (!TryComp<HumanoidAppearanceComponent>(uid, out var humanoid)
+            || !BodyRigRules.Showing(rig, humanoid.BodyRigPresent)[part]
+            || WGVisorParts.IsUnderHeadgear(rig, part, humanoid))
+            return false;
+
+        if (WGVisorParts.IsOnFace(rig, part))
+        {
+            // What hides a face but is drawn nowhere on this body leaves the visor in sight.
+            var unseen = rig.GetAnchor(BodyRigAnchorSlot.Mask)?.Hidden == true || rig.GetAnchor(BodyRigAnchorSlot.Head)?.Hidden == true;
+            return unseen || !HidesFace(uid);
+        }
+
+        foreach (var slot in BodyRigRules.WarpedSlots)
+        {
+            if (_inventory.TryGetSlotEntity(uid, slot, out _) && WGVisorParts.IsUnderGarment(rig, part, slot))
+                return false;
+        }
+
+        return true;
+    }
+
+    private bool HidesFace(EntityUid uid)
+    {
         var see = new SeeIdentityAttemptEvent();
         RaiseLocalEvent(uid, see);
-        return !see.Cancelled;
+        return see.Cancelled;
     }
 
     /// <summary>Shows what the visor should show now. A change that comes too soon waits for the next round.</summary>

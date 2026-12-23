@@ -2,6 +2,7 @@ using System.Linq;
 using System.Numerics;
 using Content.Client._WG.BodyRig;
 using Content.Client.Clickable;
+using Content.Shared._WG.BodyRig;
 using Content.Shared._WG.Genitals.Events;
 using Content.Shared._WG.RaceProtogen.Visor;
 using Content.Shared.CCVar;
@@ -30,6 +31,7 @@ public readonly record struct WGLayerRedrawnEvent(HumanoidVisualLayers Layer);
 /// </summary>
 public sealed partial class WGProtogenVisorSystem : EntitySystem
 {
+    [Dependency] private BodyRigSystem _bodies = default!;
     [Dependency] private IClickMapManager _clicks = default!;
     [Dependency] private IClyde _display = default!;
     [Dependency] private IConfigurationManager _cfg = default!;
@@ -43,6 +45,14 @@ public sealed partial class WGProtogenVisorSystem : EntitySystem
     /// <summary>The layers of a visor the player made.</summary>
     public const string LitLayer = "wg-visor-lit";
     public const string GlowLayer = "wg-visor-glow";
+
+    /// <summary>The layers of a visor on a custom body, for each depth its part can be drawn at.</summary>
+    public static readonly (string Lit, string Glow)[] BodyLayers =
+    {
+        ("behind-" + LitLayer, "behind-" + GlowLayer),
+        ("body-" + LitLayer, "body-" + GlowLayer),
+        ("front-" + LitLayer, "front-" + GlowLayer),
+    };
 
     // A sprite of the visor is as large as a body's, drawn at half the size over the top half of it.
     private static readonly Vector2 OwnScale = new(0.5f, 0.5f);
@@ -65,6 +75,7 @@ public sealed partial class WGProtogenVisorSystem : EntitySystem
         SubscribeLocalEvent<WGProtogenVisorComponent, AfterAutoHandleStateEvent>(OnState);
         SubscribeLocalEvent<WGProtogenVisorComponent, HumanoidMarkingsAppliedEvent>(OnMarkingsApplied);
         SubscribeLocalEvent<WGProtogenVisorComponent, WGLayerRedrawnEvent>(OnLayerRedrawn);
+        SubscribeLocalEvent<WGProtogenVisorComponent, BodyRigVisorMovedEvent>(OnVisorMoved);
         SubscribeLocalEvent<WGProtogenVisorComponent, WGVisorMoodActionEvent>(OnOpenWheel);
         SubscribeLocalEvent<LocalPlayerDetachedEvent>(_ => _wheel?.Close());
         SubscribeLocalEvent<PrototypesReloadedEventArgs>(OnReloaded);
@@ -132,7 +143,7 @@ public sealed partial class WGProtogenVisorSystem : EntitySystem
     /// <summary>Every rebuild of the markings puts the character's own colours back.</summary>
     private void OnMarkingsApplied(Entity<WGProtogenVisorComponent> ent, ref HumanoidMarkingsAppliedEvent args)
     {
-        Draw(ent);
+        Draw(ent, true);
     }
 
     private void OnLayerRedrawn(Entity<WGProtogenVisorComponent> ent, ref WGLayerRedrawnEvent args)
@@ -141,21 +152,93 @@ public sealed partial class WGProtogenVisorSystem : EntitySystem
             Draw(ent);
     }
 
-    private void Draw(Entity<WGProtogenVisorComponent> ent)
+    private void OnVisorMoved(Entity<WGProtogenVisorComponent> ent, ref BodyRigVisorMovedEvent args)
+    {
+        // Only layers that are there already are moved. A body put on just now gets them after its markings.
+        if (TryComp<SpriteComponent>(ent, out var sprite) && TryComp<HumanoidAppearanceComponent>(ent, out var humanoid))
+            DrawOnBody((ent.Owner, ent.Comp, humanoid, sprite), false);
+    }
+
+    private void Draw(Entity<WGProtogenVisorComponent> ent, bool rebuilt = false)
     {
         if (!TryComp<SpriteComponent>(ent, out var sprite) || !TryComp<HumanoidAppearanceComponent>(ent, out var humanoid))
             return;
 
         Entity<WGProtogenVisorComponent, HumanoidAppearanceComponent, SpriteComponent> body = (ent.Owner, ent.Comp, humanoid, sprite);
-        if (humanoid.BodyRig == null && OwnSprite(ent, humanoid) is { } own)
+        // The layers of a custom body are made anew, so what lies on them is too.
+        if (rebuilt)
+            RemoveBodyLayers((ent.Owner, sprite));
+
+        if (_bodies.IsWorn(ent))
+        {
+            SetOwnVisible(body, false);
+            DrawOnBody(body, true);
+            return;
+        }
+
+        if (OwnSprite(ent, humanoid) is { } own)
         {
             DrawOwn(body, own);
             return;
         }
 
         SetOwnVisible(body, false);
-        if (humanoid.BodyRig == null)
-            ColourMarkings(body);
+        ColourMarkings(body);
+    }
+
+    /// <summary>
+    /// Draws the face over the part of a custom body that is its visor, cut to what shows of it. A body without one shows
+    /// no visor.
+    /// </summary>
+    /// <param name="add">Whether layers it doesn't have yet are added.</param>
+    private void DrawOnBody(Entity<WGProtogenVisorComponent, HumanoidAppearanceComponent, SpriteComponent> body, bool add)
+    {
+        var (uid, visor, humanoid, sprite) = body;
+        if (!_bodies.TryGetVisor(uid, humanoid.Visor.Length > 0, out var place))
+            return;
+
+        var own = place.Cut != null
+            && !WGVisorParts.IsUnderHeadgear(place.Variant.Rig, place.Part, humanoid)
+            && _prototypes.TryIndex(visor.Shown ?? visor.RestMood, out var mood)
+                ? _sprites.OnBody(humanoid.Visor, mood, place.Cut, _still)
+                : null;
+
+        var tint = Animate(visor.Effect, Color.White, OwnLight, true);
+        foreach (var depth in Enum.GetValues<BodyRigDepth>())
+        {
+            var shown = own != null && depth == place.Depth;
+            var (lit, glow) = BodyLayers[(int) depth];
+            if (shown && add && !_sprite.LayerMapTryGet((uid, sprite), lit, out _, false)
+                && _bodies.TryGetTop((uid, sprite), depth, out var top))
+            {
+                AddLayer((uid, sprite), lit, own!.Lit, top + 1);
+                AddLayer((uid, sprite), glow, own.Glow, top + 2);
+            }
+
+            foreach (var (key, rsi) in new[] { (lit, own?.Lit), (glow, own?.Glow) })
+            {
+                if (!_sprite.TryGetLayer((uid, sprite), key, out var layer, false))
+                    continue;
+
+                _sprite.LayerSetVisible(layer, shown);
+                if (!shown || rsi == null)
+                    continue;
+
+                SetRsi(layer, rsi);
+                _sprite.LayerSetScale(layer, Vector2.One / place.Cut!.Detail);
+                _sprite.LayerSetOffset(layer, place.Offset);
+                _sprite.LayerSetColor(layer, tint);
+            }
+        }
+    }
+
+    private void RemoveBodyLayers(Entity<SpriteComponent> ent)
+    {
+        foreach (var (lit, glow) in BodyLayers)
+        {
+            _sprite.RemoveLayer(ent.AsNullable(), lit, false);
+            _sprite.RemoveLayer(ent.AsNullable(), glow, false);
+        }
     }
 
     /// <summary>The sprite of the visor the player made, in the mood it shows. Null when they made none.</summary>
@@ -164,10 +247,9 @@ public sealed partial class WGProtogenVisorSystem : EntitySystem
         return humanoid.Visor.Length > 0
             && _prototypes.TryIndex(visor.Shown ?? visor.RestMood, out var mood)
             && _prototypes.TryIndex(visor.Head, out var head)
-                ? _sprites.Get(humanoid.Visor, mood, head, _still)
+                ? _sprites.OnHead(humanoid.Visor, mood, head, _still)
                 : null;
     }
-
     private void DrawOwn(Entity<WGProtogenVisorComponent, HumanoidAppearanceComponent, SpriteComponent> body, WGVisorSprite own)
     {
         var (uid, visor, humanoid, sprite) = body;
@@ -216,24 +298,34 @@ public sealed partial class WGProtogenVisorSystem : EntitySystem
 
     private void SetOwnLayer(Entity<SpriteComponent> ent, string key, RSI rsi, int index)
     {
-        if (!_sprite.TryGetLayer(ent.AsNullable(), key, out var layer, false))
+        if (_sprite.TryGetLayer(ent.AsNullable(), key, out var layer, false))
         {
-            var added = _sprite.AddRsiLayer(ent.AsNullable(), WGVisorSprites.State, rsi, Math.Min(index, ent.Comp.AllLayers.Count()));
-            _sprite.LayerMapSet(ent.AsNullable(), key, added);
-            _sprite.LayerSetScale(ent.AsNullable(), added, OwnScale);
-            _sprite.LayerSetOffset(ent.AsNullable(), added, OwnOffset);
-            if (key == GlowLayer)
-                ent.Comp.LayerSetShader(added, SpriteSystem.UnshadedId.Id);
+            SetRsi(layer, rsi);
             return;
         }
 
+        var added = AddLayer(ent, key, rsi, index);
+        _sprite.LayerSetScale(ent.AsNullable(), added, OwnScale);
+        _sprite.LayerSetOffset(ent.AsNullable(), added, OwnOffset);
+    }
+
+    private int AddLayer(Entity<SpriteComponent> ent, string key, RSI rsi, int index)
+    {
+        var added = _sprite.AddRsiLayer(ent.AsNullable(), WGVisorSprites.State, rsi, Math.Min(index, ent.Comp.AllLayers.Count()));
+        _sprite.LayerMapSet(ent.AsNullable(), key, added);
+        if (key.EndsWith(GlowLayer, StringComparison.Ordinal))
+            ent.Comp.LayerSetShader(added, SpriteSystem.UnshadedId.Id);
+        return added;
+    }
+
+    private void SetRsi(SpriteComponent.Layer layer, RSI rsi)
+    {
         if (layer.RSI == rsi)
             return;
 
         _sprite.LayerSetRsi(layer, rsi, WGVisorSprites.State);
         _sprite.LayerSetAnimationTime(layer, 0f);
     }
-
     private void SetOwnVisible(Entity<WGProtogenVisorComponent, HumanoidAppearanceComponent, SpriteComponent> body, bool visible)
     {
         foreach (var key in new[] { LitLayer, GlowLayer })

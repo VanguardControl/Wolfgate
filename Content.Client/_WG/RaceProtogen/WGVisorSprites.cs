@@ -33,18 +33,39 @@ public sealed class WGVisorSprites(IPrototypeManager prototypes, BodyRigResource
     private readonly Dictionary<Key, WGVisorSprite?> _sprites = new();
     private long _clock;
 
-    private readonly record struct Key(string Code, string Mood, string Head, bool Still);
+    /// <summary>What a sprite is of: a visor's line or none, its mood, and the head or the outline it is on.</summary>
+    private readonly record struct Key(string Code, string Mood, string Screen, bool Still);
 
-    /// <summary>The sprite of a visor in a mood. Null for a line that isn't a visor.</summary>
-    public WGVisorSprite? Get(string code, WGVisorMoodPrototype mood, WGVisorHeadPrototype head, bool still)
+    /// <summary>The sprite of a visor in a mood on a Protogen's own head. Null for a line that isn't a visor.</summary>
+    public WGVisorSprite? OnHead(string code, WGVisorMoodPrototype mood, WGVisorHeadPrototype head, bool still)
     {
-        var key = new Key(code, mood.ID, head.ID, still);
+        return Get(new Key(code, mood.ID, head.ID, still), () =>
+            WGVisorCode.Read(code, prototypes) is { } design && prototypes.TryIndex<WGVisorOutlinePrototype>(design.Outline, out var outline)
+                ? WGVisorRaster.Draw(design, mood, WGVisorScreen.OnHead(design, head, outline), prototypes, still)
+                : null);
+    }
+
+    /// <summary>
+    /// The sprite of a visor in a mood on a custom body. Without a visor of the player's making it is the art of the part in
+    /// the color of the mood, and null when that is as it was drawn.
+    /// </summary>
+    public WGVisorSprite? OnBody(string code, WGVisorMoodPrototype mood, WGVisorCut cut, bool still)
+    {
+        return code.Length > 0
+            ? Get(new Key(code, mood.ID, cut.Screen.Key, still), () => WGVisorCode.Read(code, prototypes) is { } design
+                ? WGVisorRaster.Draw(design, mood, cut.Screen, prototypes, still)
+                : null)
+            : Get(new Key(string.Empty, mood.ID, cut.ArtKey, true), () => WGVisorRaster.DrawArt(cut, mood));
+    }
+
+    private WGVisorSprite? Get(Key key, Func<WGVisorPicture?> draw)
+    {
         if (!_sprites.TryGetValue(key, out var sprite))
         {
             if (_sprites.Count >= MaxKept)
                 Forget(MaxKept / 4);
 
-            sprite = Make(code, mood, head, still);
+            sprite = draw() is { } picture ? Load(picture) : null;
             _sprites[key] = sprite;
         }
 
@@ -59,22 +80,18 @@ public sealed class WGVisorSprites(IPrototypeManager prototypes, BodyRigResource
         Forget(_sprites.Count);
     }
 
-    private WGVisorSprite? Make(string code, WGVisorMoodPrototype mood, WGVisorHeadPrototype head, bool still)
+    private WGVisorSprite? Load(WGVisorPicture picture)
     {
-        if (WGVisorCode.Read(code, prototypes) is not { } design)
-            return null;
-
-        var picture = WGVisorRaster.Draw(design, mood, head, prototypes, still);
-        return Load(picture.Lit, picture.Delays) is { } lit && Load(picture.Glow, picture.Delays) is { } glow
+        return Load(picture.Size, picture.Lit, picture.Delays) is { } lit && Load(picture.Size, picture.Glow, picture.Delays) is { } glow
             ? new WGVisorSprite(lit, glow)
             : null;
     }
 
-    private RSI? Load(List<byte[]> frames, List<float> delays)
+    private RSI? Load(int size, List<byte[]> frames, List<float> delays)
     {
         try
         {
-            resources.Store(FileName, State, WGVisorRaster.Size, frames, delays);
+            resources.Store(FileName, State, size, frames, delays);
             var resource = new RSIResource();
             resource.Load(IoCManager.Instance!, BodyRigResources.PathFor(FileName));
             return resource.RSI;
