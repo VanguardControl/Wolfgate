@@ -1,17 +1,5 @@
 # Alcohol-free mixed drinks.
 
-- type: reagent
-  id: WGTripleCitrus
-  name: reagent-name-wg-triple-citrus
-  parent: BaseJuice
-  desc: reagent-desc-wg-triple-citrus
-  physicalDesc: reagent-physical-desc-citric
-  flavor: WGTripleCitrus
-  color: "#F5E11A"
-  metamorphicSprite:
-    sprite: Objects/Consumable/Drinks/lemonglass.rsi
-    state: icon
-
 # Muli juice is the mint: the game has no mint plant or syrup.
 - type: reagent
   id: WGRootMintBrew
@@ -26,28 +14,9 @@
     state: icon
 
 - type: flavor
-  id: WGTripleCitrus
-  flavorType: Complex
-  description: wg-flavor-complex-triple-citrus
-
-- type: flavor
   id: WGRootMintBrew
   flavorType: Complex
   description: wg-flavor-complex-root-mint-brew
-
-- type: reaction
-  id: WGTripleCitrus
-  requiredMixerCategories:
-  - Shake
-  reactants:
-    JuiceLemon:
-      amount: 1
-    JuiceLime:
-      amount: 1
-    JuiceOrange:
-      amount: 1
-  products:
-    WGTripleCitrus: 3
 
 - type: reaction
   id: WGRootMintBrew
