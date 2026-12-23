@@ -13,6 +13,7 @@ using Content.Shared._Shitmed.Cybernetics;
 using Content.Shared._WG.Augments;
 using Content.Shared._WG.BioAugments;
 using Content.Shared._WG.Wolfmed.Body;
+using Content.Shared._WG.Wolfmed.Consciousness;
 using Content.Shared._WG.Wolfmed.Wounds;
 using Content.Shared.Body.Part;
 using Content.Shared.Body.Systems;
@@ -136,7 +137,19 @@ public sealed class HalvesTest : WolfmedGameTest
         });
 
         await RunSeconds(5);
-        await Server.WaitAssertion(() => Assert.That(Fares(protogen), Is.EqualTo(Fares(cyborg)), "after the pulse."));
+        await Server.WaitAssertion(() =>
+        {
+            Assert.That(Fares(protogen), Is.EqualTo(Fares(cyborg)), "after the pulse.");
+            foreach (var leg in SEntMan.System<SharedBodySystem>().GetBodyChildrenOfType(protogen, BodyPartType.Leg))
+            {
+                Assert.That(leg.Component.Enabled, Is.True, "a leg is still switched off.");
+                Assert.That(SEntMan.GetComponent<BodyPartFunctionalityComponent>(leg.Id).State,
+                    Is.Not.EqualTo(BodyPartFunctionalityState.Disabled), "a leg still counts as lost.");
+            }
+
+            Assert.That(SEntMan.GetComponent<WolfmedConsciousnessComponent>(protogen).Cause, Is.Not.EqualTo(WolfmedCause.Legs),
+                "its legs don't carry it.")
+        });
     }
 
     /// <summary>How many of its parts are cyberware.</summary>

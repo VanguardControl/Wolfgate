@@ -1,8 +1,10 @@
 #nullable enable
+using System.Collections.Generic;
 using System.Linq;
 using Content.IntegrationTests.Tests._WG.Wolfmed;
 using Content.Server._WG.RaceProtogen.Visor;
 using Content.Server.Chat.Systems;
+using Content.Server.Humanoid;
 using Content.Shared._WG.RaceProtogen.Visor;
 using Content.Shared.Bed.Sleep;
 using Content.Shared.Humanoid;
@@ -126,10 +128,11 @@ public sealed class VisorTest : WolfmedGameTest
         });
     }
 
+    /// <summary>A Protogen comes with the default visor; this one is painted red.</summary>
     private Entity<WGProtogenVisorComponent> SpawnProtogen(TestMapData map)
     {
         var uid = SEntMan.SpawnAttachedTo("MobProtogen", map.GridCoords);
-        SEntMan.System<SharedHumanoidAppearanceSystem>().AddMarking(uid, "ProtogenVisor", Color.Red, forced: true);
+        SEntMan.System<HumanoidAppearanceSystem>().SetMarkingColor(uid, MarkingCategories.Snout, 0, new List<Color> { Color.Red });
         return (uid, SEntMan.GetComponent<WGProtogenVisorComponent>(uid));
     }
 }
@@ -150,7 +153,7 @@ public sealed class VisorDrawTest : WolfmedGameTest
         await Server.WaitPost(() =>
         {
             protogen = SEntMan.SpawnAttachedTo("MobProtogen", map.GridCoords);
-            SEntMan.System<SharedHumanoidAppearanceSystem>().AddMarking(protogen, "ProtogenVisor", Color.Red, forced: true);
+            SEntMan.System<HumanoidAppearanceSystem>().SetMarkingColor(protogen, MarkingCategories.Snout, 0, new List<Color> { Color.Red });
         });
         await Pair.RunTicksSync(10);
 

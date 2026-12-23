@@ -14,12 +14,12 @@ public sealed partial class WGProtogenLimbComponent : Component
 {
     /// <summary>
     /// The pain that stays for each point of damage in the limb. Set from the wounds of a flesh limb and what a hard hit
-    /// adds to them: a dislocation from 18 blunt, a cut tendon from 16 slash, a lodged round.
+    /// adds to them: a dislocation from 18 blunt or a fall of 10, a cut tendon from 16 slash, a lodged round.
     /// </summary>
     [DataField]
     public Dictionary<ProtoId<DamageTypePrototype>, float> FleshPain = new()
     {
-        ["Blunt"] = 1.45f,
+        ["Blunt"] = 1.6f,
         ["Slash"] = 1.2f,
         ["Piercing"] = 1.1f,
         ["Heat"] = 1.2f,
