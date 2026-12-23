@@ -192,6 +192,9 @@
   # burning and how much deep-blue it has. A suit that will cook the body is spoken of once each time it goes on, unless
   # the antennae are stilled.
   - type: WGMoyoFeel
+  # Just add water (WGMoyoDouseSystem): a splash, spray or shower on the bare membrane waters the body at half a drink's
+  # worth, up to Okay, and cools it to a kelvin over normal. Not through a sealed suit, and not in vacuum.
+  - type: WGMoyoDouse
   # The deep-core as a generator (WGMoyoCoreChargeSystem): the Open Core action charges whatever the active hand
   # holds that has a battery, up to 15 charge a second, 600 J of heat and 0.05 thirst a unit. The core opens only as
   # far as the body is cool, shut at 1.5 K over normal, so station air allows a trickle and cold surroundings far more.

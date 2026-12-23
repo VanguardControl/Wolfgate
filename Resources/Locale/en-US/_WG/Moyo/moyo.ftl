@@ -540,6 +540,12 @@ wg-moyo-charge-nothing = You are holding nothing that takes a charge.
 wg-moyo-charge-full = It is full. You bank your deep-core.
 wg-moyo-charge-parched = You are too dehydrated to risk opening your deep-core.
 
+# Water poured on a Moyo (WGMoyoDouseSystem). Only the Moyo reads these.
+wg-moyo-douse-cooled = The water soaks into your membrane and takes the heat with it.
+wg-moyo-douse-watered = The water soaks into your membrane. It is half as good as a drink.
+wg-moyo-douse-sealed = The water runs off your suit. None of it reaches you.
+wg-moyo-douse-vacuum = The water boils away before it can soak in.
+
 # Tasting (WGMoyoTasteSystem): the verb, and what the Rhinophores report.
 wg-moyo-taste-verb = Taste
 wg-moyo-taste-empty = There is nothing in it to taste.

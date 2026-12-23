@@ -452,6 +452,17 @@ skips `BaseMobSpeciesOrganic` so it never gets a Respirator, and copies the orga
   heat and will burn it gets a large popup with the time. It says so once until that suit comes off, so opening the
   helmet doesn't repeat it, and not at all while the antennae are stilled. The abyssal hardsuit lets the heat out, and a
   cold suit with water under a hardsuit carries it off, so neither is spoken of.
+- **Just add water** (`WGMoyoDouseSystem`, `WGMoyoDouseComponent`). Water that touches the body (`ReactionEntityEvent`,
+  `Touch`) gives 4 thirst a unit, half of a drink's 8, up to the Okay line, and takes 1 kJ of skin heat a unit, down to
+  1 K over normal, with an overheated core pulled after it. A full splash is 20 units: 80 thirst and about 7 K. Water
+  hotter than that line cools nothing. A suit and helmet that both hold pressure keep it out, vacuum boils it off, and a
+  dead body gains nothing.
+  Where the water comes from: a splash, a swung bucket and a spray bottle or extinguisher take their dose out of the
+  container. A shower takes it out of its tank but touches with twice what it sprayed, and a vapour touches everyone it
+  passes, so the membrane takes in 40 units at once and 2 a second after that (`mostUnits`, `unitsPerSecond`). Rain and
+  clean pools and seas never raise a touch. Dirty ones do, 2 units at most every 2 s and never used up
+  (`WGSeaSpillSystem.Expose`), so a dose that small does nothing to a body standing in water (`largestSample`). A
+  bucket poured over a wading Moyo still works. Puddles only touch who slips, and a Moyo doesn't.
 - **Open Core** (`WGMoyoCoreChargeSystem`, `WGMoyoCoreChargeComponent`, action `WGActionMoyoCharge`, a toggle). While
   on, once a second, whatever the active hand holds that has a battery (a cell, or a device with a cell slot or a
   battery of its own, guns included) gains up to 15 charge times the throttle; each unit leaves 600 J in the body
@@ -540,6 +551,9 @@ skips `BaseMobSpeciesOrganic` so it never gets a Respirator, and copies the orga
 `MoyoFeelTest` puts a Moyo in a basic hardsuit and checks that it burns within half a minute of the time it was told,
 that the suit is spoken of once while it is on and again once it is put on anew, that stilled antennae and the abyssal
 hardsuit keep it quiet, and that water in the void lasts as long as the body says.
+
+`MoyoDouseTest` pours water on a Moyo and checks the half worth, the Okay line, the cooling line, the 40 units, a dirty
+pool, and that a sealed suit, vacuum and death stop it.
 
 `MoyoFabricatorTest` checks that the biofabricator has a recipe for every organ of the Moyo body prototype but the
 deep-core, that everything it grows for a Moyo is Moyo tissue, that the grown macrochondria holds no plasma, that a

@@ -141,6 +141,13 @@
   Put on a suit that holds your heat in and your body tells you at once, with the time you have left. It says so once each
   time you put one on. **Still antennae** turns the warning off. The abyssal hardsuit never sets it off.
 
+  ## Just Add Water
+
+  Anyone can help you with a bucket, a spray bottle or a shower. Water on your bare membrane cools you and soaks in. It is
+  worth half of what drinking it would be, it fills you to Okay and no further, and it cools you to just above normal.
+  Your membrane takes in 40 units at once and then 2 a second. Nothing gets through a sealed suit, and in vacuum the
+  water boils away. Rain and swimming don't count: you still have to drink.
+
   <Box>
     <GuideEntityEmbed Entity="WGMobMoyo" Caption="Moyo"/>
   </Box>
