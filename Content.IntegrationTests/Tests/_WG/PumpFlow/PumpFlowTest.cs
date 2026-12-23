@@ -116,6 +116,15 @@ public sealed class PumpFlowTest
             flow.Moved(pump, 5f, 50f, 0.5f);
             volume.Enabled = false;
             Assert.That(flow.TryGetFlow(pump, out _, out _), Is.False, "A volume pump that was switched off says what it moves.");
+
+            volume.Enabled = true;
+            flow.Moved(pump, 5f, 50f, 0.5f);
+            Assert.That(flow.TryGetFlow(pump, out _, out _), Is.True);
+            var transform = server.System<SharedTransformSystem>();
+            transform.Unanchor(pump);
+            transform.AnchorEntity(pump);
+            Assert.That(volume.Enabled, Is.False, "Unanchoring a volume pump left it on.");
+            Assert.That(flow.TryGetFlow(pump, out _, out _), Is.False, "A volume pump that was anchored again says what it moved before.");
         });
         await pair.CleanReturnAsync();
     }
