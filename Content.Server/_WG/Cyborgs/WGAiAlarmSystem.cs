@@ -168,10 +168,9 @@ public sealed partial class WGAiAlarmSystem : EntitySystem
     {
         _awake.Clear();
         var query = EntityQueryEnumerator<StationAiHeldComponent, TransformComponent>();
-        while (query.MoveNext(out var ai, out var held, out var xform))
+        while (query.MoveNext(out var ai, out _, out var xform))
         {
-            var body = held.CurrentConnectedEntity is { } borg && HasComp<ActorComponent>(borg) ? borg : ai;
-            if (TryComp<ActorComponent>(body, out var actor)
+            if (TryComp<ActorComponent>(_stationAi.WGBodyOf(ai), out var actor)
                 && xform.GridUid is { } ship
                 && _stationAi.TryGetCore(ai, out var core)
                 && Transform(core.Owner).Anchored)
@@ -307,7 +306,8 @@ public sealed partial class WGAiAlarmSystem : EntitySystem
 
     /// <summary>
     /// A boarding is a stranger (<see cref="IsStranger"/>) who comes aboard and isn't known from before
-    /// (<see cref="IsKnown"/>). Their place is given only once a camera shows them, and who they are never is.
+    /// (<see cref="IsKnown"/>). One who is hidden (<see cref="IsHidden"/>) raises nothing until they show themselves. Their
+    /// place is given only once a camera shows them, and who they are never is.
     /// </summary>
     private void LookForBoarders(WGAiAlarmsComponent comp, EntityUid ai, EntityUid ship)
     {
@@ -339,6 +339,9 @@ public sealed partial class WGAiAlarmSystem : EntitySystem
             }
 
             var known = comp.Strangers.TryGetValue(person, out var stranger);
+            if (!known && comp.Primed && IsHidden(person))
+                continue;
+
             stranger ??= comp.Strangers[person] = new WGAiAlarmsComponent.Stranger { Shown = !comp.Primed };
             stranger.LastAboard = now;
             if (!comp.Primed)
@@ -432,20 +435,20 @@ public sealed partial class WGAiAlarmSystem : EntitySystem
             && !HasComp<ExtraShuttleInformationComponent>(member.Station);
     }
 
-    /// <summary>Whether a camera shows someone: it covers their tile, and they are neither inside something nor hidden.</summary>
+    /// <summary>Whether a camera shows someone: it covers their tile, and they aren't hidden.</summary>
     private bool Sees(EntityUid ship, EntityUid person)
     {
-        return !_containers.IsEntityInContainer(person)
-            && !IsHidden(person)
+        return !IsHidden(person)
             && TryComp<BroadphaseComponent>(ship, out var broadphase)
             && TryComp<MapGridComponent>(ship, out var grid)
             && _vision.IsAccessible((ship, broadphase, grid), _map.LocalToTile(ship, grid, Transform(person).Coordinates));
     }
 
-    /// <summary>Whether someone is cloaked, out of phase or disguised as an object.</summary>
+    /// <summary>Whether someone is inside something, cloaked, out of phase or disguised as an object.</summary>
     private bool IsHidden(EntityUid person)
     {
-        return TryComp<StealthComponent>(person, out var stealth) && stealth.Enabled
+        return _containers.IsEntityInContainer(person)
+            || TryComp<StealthComponent>(person, out var stealth) && stealth.Enabled
                 && _stealth.GetVisibility(person, stealth) < stealth.ExamineThreshold
             || TryComp<VisibilityComponent>(person, out var visibility) && (visibility.Layer & (int) VisibilityFlags.Normal) == 0
             || HasComp<EntityActiveInvisibleComponent>(person)
