@@ -19,8 +19,8 @@ public sealed class FountainOfLifeTest
 {
     private const string Vitae = "WGVitae";
 
-    /// <summary>Damage the vacuum may deal one body and not the other in the same window.</summary>
-    private static readonly FixedPoint2 AmbientSlack = FixedPoint2.New(3);
+    /// <summary>Damage the vacuum may deal one body and not the other in the same window: a pressure hit is 2 blunt, and they can be two hits apart.</summary>
+    private static readonly FixedPoint2 AmbientSlack = FixedPoint2.New(5);
 
     [Test]
     public async Task ADoseHealsEverythingButKeepsTheCuffsOn()
