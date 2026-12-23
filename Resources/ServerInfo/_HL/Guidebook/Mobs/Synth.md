@@ -34,3 +34,20 @@
   - Nanites function as the most effective means of treatment for Synth injuries, despite a [color=red]dangerous OD at >10.5 units[/color], and can be [color=yellow]created via chemistry[/color] using an [color=yellow]electrolysis[/color] machine. [color=red]Warning! Nanites are incredibly lethal to organic species and should be handled with extreme caution![/color]
   - Nanite fuel is a different reagent. It powers [color=yellow]nanite applicators[/color], repairs nothing when swallowed and [color=red]poisons whoever drinks it[/color], Synths included.
 
+  ## Chassis Fittings
+
+  A Synth's chest holds three working parts no other machine person has. They are on the [color=yellow]FITTINGS[/color] tab of the chassis panel, and none of them works in another body.
+
+  <Box>
+    <GuideEntityEmbed Entity="WGSynthSpareCradle"/>
+    <GuideEntityEmbed Entity="OrganSynthKidneys"/>
+    <GuideEntityEmbed Entity="OrganSynthStomach"/>
+  </Box>
+
+  ### Spare Bay
+
+  - The SPARE slot holds a red brick. Open the bay, pull the brick and seat a [color=yellow]spare bay cradle[/color] from the exosuit fabricator, then use one cyborg module on yourself.
+  - [color=yellow]Fold Tools[/color] brings the module's tools out on extra hands and leaves your own two free. The drop key folds them in.
+  - Only work modules fit. Sheets, cable, bandages and bags stay in the module: a Synth carries those by hand.
+  - Tools draw 1 charge a second while out, so a standard cell lasts under 9 minutes.
+  - They fold in when you are cuffed, stunned, shoved, down or put inside something, and when the bay opens. An EMP [color=red]locks them in for 30 seconds[/color].
