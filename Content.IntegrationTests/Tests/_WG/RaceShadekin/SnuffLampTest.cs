@@ -4,7 +4,6 @@ using System.Threading.Tasks;
 using Content.IntegrationTests.Tests._WG.Wolfmed;
 using Content.Server._WG.RaceShadekin.SnuffLamp;
 using Content.Server.Light.EntitySystems;
-using Content.Server.Light.EntitySystems;
 using Content.Server.Power.Components;
 using Content.Shared._WG.RaceShadekin.SnuffLamp;
 using Content.Shared.Interaction;
