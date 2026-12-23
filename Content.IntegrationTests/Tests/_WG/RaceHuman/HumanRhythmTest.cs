@@ -20,6 +20,18 @@ namespace Content.IntegrationTests.Tests._WG.RaceHuman;
 [TestOf(typeof(WGWorkRhythmSystem))]
 public sealed class HumanRhythmTest
 {
+    private const string Quick = "WGTestRhythmHuman";
+
+    [TestPrototypes]
+    private const string Prototypes = @"
+- type: entity
+  id: WGTestRhythmHuman
+  parent: MobHuman
+  components:
+  - type: WGWorkRhythm
+    window: 5
+";
+
     private static readonly ProtoId<DamageTypePrototype> Blunt = "Blunt";
 
     [Test]
@@ -59,9 +71,14 @@ public sealed class HumanRhythmTest
         var godmode = entMan.System<SharedGodmodeSystem>();
 
         EntityUid human = default, oni = default;
-        await server.WaitPost(() =>
+        await server.WaitAssertion(() =>
         {
-            human = entMan.SpawnAttachedTo("MobHuman", map.GridCoords);
+            var real = entMan.SpawnAttachedTo("MobHuman", map.GridCoords);
+            Assert.That(entMan.GetComponent<WGWorkRhythmComponent>(real).Window, Is.EqualTo(TimeSpan.FromSeconds(60)));
+            entMan.DeleteEntity(real);
+
+            // The break is cut short, since the test map has no air or warmth and a minute there downs a body.
+            human = entMan.SpawnAttachedTo(Quick, map.GridCoords);
             oni = entMan.SpawnAttachedTo("MobOni", map.GridCoords.Offset(new System.Numerics.Vector2(2f, 0f)));
             VacuumProof.Protect(entMan, human);
             VacuumProof.Protect(entMan, oni);
@@ -105,8 +122,8 @@ public sealed class HumanRhythmTest
         });
         await Job(human, new WeldFinishedEvent(), 0.85, "the first job after a hit");
 
-        await pair.RunSeconds(62);
-        await Job(human, new WeldFinishedEvent(), 0.85, "a job after a minute's break");
+        await pair.RunSeconds(6);
+        await Job(human, new WeldFinishedEvent(), 0.85, "a job after a long break");
 
         await Job(oni, new WeldFinishedEvent(), 0.81, "an oni's first job");
         await Job(oni, new WeldFinishedEvent(), 0.81, "an oni's second job");
