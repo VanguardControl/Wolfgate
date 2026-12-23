@@ -10,6 +10,7 @@ wg-felionoid-leap-go = { CAPITALIZE(THE($cat)) } leaps at { THE($prey) }!
 wg-felionoid-leap-go-prey = { CAPITALIZE(THE($cat)) } leaps at you!
 wg-felionoid-leap-pin = You pin { THE($prey) } to the ground!
 wg-felionoid-leap-pin-prey = { CAPITALIZE(THE($cat)) } pins you to the ground!
+wg-felionoid-leap-lost = You are knocked off and lose your grip!
 wg-felionoid-leap-miss = You miss and land on your face!
 
 wg-felionoid-leap-stop = You stand up again.

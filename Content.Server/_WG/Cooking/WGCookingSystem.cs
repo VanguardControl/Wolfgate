@@ -917,8 +917,11 @@ public sealed partial class WGCookingSystem : EntitySystem
         return true;
     }
 
-    /// <summary>Uses up a kitchen recipe's ingredients: the picked solids whole, and its reagents, from picked vessels first.</summary>
-    private void Consume(EntityUid board, IReadOnlyList<EntityUid> items, FoodRecipePrototype recipe, HashSet<EntityUid> solids)
+    /// <summary>
+    /// Uses up a kitchen recipe's ingredients: the picked solids whole, and its reagents, from picked vessels first. Returns the
+    /// kill that anything it used was cut from, if any.
+    /// </summary>
+    private WGPrideCutComponent? Consume(EntityUid board, IReadOnlyList<EntityUid> items, FoodRecipePrototype recipe, HashSet<EntityUid> solids)
     {
         var drained = new HashSet<EntityUid>();
         foreach (var (reagent, amount) in recipe.IngredientsReagents)
@@ -941,6 +944,8 @@ public sealed partial class WGCookingSystem : EntitySystem
             }
         }
 
+        var kill = _pride.MarkAmong(solids.Concat(drained));
+
         // Food drained dry for a reagent is used up: an egg gives its egg and leaves its shell.
         foreach (var item in drained)
         {
@@ -954,6 +959,7 @@ public sealed partial class WGCookingSystem : EntitySystem
 
         foreach (var item in solids)
             Del(item);
+        return kill;
     }
 
     /// <summary>Heats one item: it turns into its recipe's result when done, then smokes, then burns.</summary>
@@ -1620,9 +1626,8 @@ public sealed partial class WGCookingSystem : EntitySystem
             return null;
 
         var dishQuality = Average(solids);
-        var dishKill = _pride.MarkAmong(solids);
         var dishCare = solids.Count == 0 ? 0f : solids.Max(CareOf);
-        Consume(board, items, kitchen, solids);
+        var dishKill = Consume(board, items, kitchen, solids);
         if ((kitchen.RecipeType & (int) MicrowaveRecipeType.Assembler) != 0)
         {
             EntityUid? first = null;

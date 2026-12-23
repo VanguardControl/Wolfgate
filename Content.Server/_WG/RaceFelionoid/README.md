@@ -15,8 +15,10 @@ the cat. The second, two seconds later or more, leaps to where they stand.
   in the air.
 - On landing the prey has to be within 0.75 tiles of where it stood. If not, or if the cat was stopped, it is knocked down for a
   second.
-- A pin is an ordinary stun and knockdown of two seconds, so whatever resists those resists it. It ends early when the cat is
-  knocked down, stunned or more than 1.4 tiles away. `WGPinnedComponent` stays for 30 more seconds, and nobody can pin them until then.
+- Traps, shards and spills on the floor don't touch a cat in the air, as with jump boots. Mobs don't push it off its line.
+- A pin is an ordinary stun and knockdown of two seconds, so whatever resists those resists it. It ends early when anyone but the
+  prey shoves the cat, won or lost, when a hit does 5 damage or more to it, and when it is knocked down, stunned or more than 1.4
+  tiles away. Each side has its own end time, so the cat gets its hands back even if the prey is deleted. `WGPinnedComponent` stays for 30 more seconds, and nobody can pin them until then.
 - A cat that holds a person has its hands full: no hitting, using or picking up. It can claw an animal it holds.
 - Game animals that can't be stunned, such as wolves, are held by `WGLeapRulesSystem` instead.
 - Not prey: whoever is cloaked, out of sight, down, seated, carried or on another grid, pets (`WGPreySystem`), Xenonids, cyborgs, and
@@ -41,7 +43,8 @@ A verb on every dead body that can be butchered, for whoever has `WGPrideHost`.
   nothing.
 - Clawing a person is in the admin log as an action, with high impact once it is done. The Felionoid's DNA stays on the body.
 - `WGPrideMealSystem` marks the cuts with the kill they came from. The mark follows them through slicing, food sequences, the grill,
-  the campfire, the hearth, the prep board and the kitchen machines. Soups and stews are a liquid and lose it.
+  the campfire, the hearth, the prep board and the kitchen machines. Only what a recipe
+  uses up counts. Soups and stews are a liquid and lose it.
 - The first person who takes a cut from the host's hand (`WGItemOfferSystem`) is named the guest.
 - Once two people have finished a piece of the same kill within 10 minutes, each within 5 tiles and sight of the host,
   `WGMealSystem.ShareKill` gives everyone who did the comfort of a shared meal, under its limit and its 2 minute wait. Each person gets

@@ -3,15 +3,20 @@ using Content.IntegrationTests.Pair;
 using Content.Server._WG.RaceFelionoid;
 using Content.Server._WG.RaceFelionoid.Leap;
 using Content.Shared._WG.RaceFelionoid.Leap;
+using Content.Shared._WG.RMCCore.StatusEffect;
 using Content.Shared.ActionBlocker;
+using Content.Shared._Shitmed.Targeting;
 using Content.Shared.Actions;
+using Content.Shared.CombatMode;
 using Content.Shared.Damage;
 using Content.Shared.Damage.Components;
+using Content.Shared.Damage.Prototypes;
 using Content.Shared.FixedPoint;
 using Content.Shared.Hands.EntitySystems;
 using Content.Shared.Inventory;
 using Content.Shared.Standing;
 using Content.Shared.Stunnable;
+using Content.Shared.Weapons.Melee;
 using Robust.Shared.GameObjects;
 using Robust.Shared.Map;
 using Robust.Shared.Maths;
@@ -143,7 +148,7 @@ public sealed class StalkLeapTest
         await pair.CleanReturnAsync();
     }
 
-    /// <summary>A shove or a step away from the prey lets it go at once.</summary>
+    /// <summary>A knockdown of the cat lets the prey go at once.</summary>
     [Test]
     public async Task LetsGoWhenTheCatIsKnockedOff()
     {
@@ -166,6 +171,128 @@ public sealed class StalkLeapTest
         {
             Assert.That(entMan.GetComponent<WGPinnedComponent>(prey).Held, Is.False);
             Assert.That(entMan.HasComponent<StunnedComponent>(prey), Is.False);
+        });
+
+        await pair.CleanReturnAsync();
+    }
+
+    /// <summary>
+    /// A real shove from someone else ends the pin, won or lost, and so does a real hit of 5 damage. A scratch doesn't.
+    /// </summary>
+    [TestCase("shove", true)]
+    [TestCase("hit", true)]
+    [TestCase("scratch", false)]
+    public async Task LetsGoWhenOthersStepIn(string how, bool freed)
+    {
+        await using var pair = await PoolManager.GetServerClient();
+        var server = pair.Server;
+        var entMan = server.EntMan;
+        var map = await FelionoidTestKit.Deck(pair);
+        var (cat, prey) = await Pair(pair, map, FelionoidTestKit.Human, 5);
+        EntityUid friend = default;
+        await server.WaitPost(() =>
+        {
+            friend = FelionoidTestKit.PlaceBody(entMan, map, FelionoidTestKit.Human, 5, 1);
+            server.System<SharedCombatModeSystem>().SetInCombatMode(friend, true);
+        });
+        await Leap(pair, cat, prey);
+        await pair.RunTicksSync(15);
+
+        await server.WaitAssertion(() =>
+        {
+            Assert.That(entMan.GetComponent<WGPinnedComponent>(prey).Held, Is.True);
+            if (how == "shove")
+            {
+                var fists = entMan.GetComponent<MeleeWeaponComponent>(friend);
+                Assert.That(server.System<SharedMeleeWeaponSystem>().AttemptDisarmAttack(friend, friend, fists, cat), Is.True);
+            }
+            else
+            {
+                var hit = new DamageSpecifier(server.ProtoMan.Index<DamageTypePrototype>("Blunt"), how == "hit" ? 6 : 2);
+                server.System<DamageableSystem>().TryChangeDamage(cat, hit, ignoreResistances: true, origin: friend,
+                    targetPart: TargetBodyPart.Torso);
+            }
+
+            Assert.Multiple(() =>
+            {
+                Assert.That(entMan.GetComponent<WGPinnedComponent>(prey).Held, Is.EqualTo(!freed));
+                Assert.That(entMan.HasComponent<WGPinningComponent>(cat), Is.EqualTo(!freed));
+                Assert.That(entMan.HasComponent<StunnedComponent>(prey), Is.EqualTo(!freed));
+            });
+        });
+
+        await pair.CleanReturnAsync();
+    }
+
+    /// <summary>The cat gets its hands back when its prey is deleted or put away on a paused map in the middle of a pin.</summary>
+    [TestCase(true)]
+    [TestCase(false)]
+    public async Task HandsAreFreeWhenThePreyIsGone(bool deleted)
+    {
+        await using var pair = await PoolManager.GetServerClient();
+        var server = pair.Server;
+        var entMan = server.EntMan;
+        var map = await FelionoidTestKit.Deck(pair);
+        var (cat, prey) = await Pair(pair, map, FelionoidTestKit.Human, 5);
+        await Leap(pair, cat, prey);
+        await pair.RunTicksSync(15);
+
+        EntityUid storage = default;
+        await server.WaitAssertion(() =>
+        {
+            Assert.That(server.System<ActionBlockerSystem>().CanAttack(cat), Is.False, "Precondition: the cat holds nobody.");
+            if (deleted)
+            {
+                entMan.DeleteEntity(prey);
+                return;
+            }
+
+            storage = server.System<SharedMapSystem>().CreateMap(out var id);
+            server.System<SharedMapSystem>().SetPaused(id, true);
+            entMan.System<SharedTransformSystem>().SetCoordinates(prey, new EntityCoordinates(storage, 0f, 0f));
+        });
+        await pair.RunTicksSync(5);
+
+        await server.WaitAssertion(() =>
+        {
+            Assert.Multiple(() =>
+            {
+                Assert.That(entMan.HasComponent<WGPinningComponent>(cat), Is.False);
+                Assert.That(server.System<ActionBlockerSystem>().CanAttack(cat), Is.True);
+                Assert.That(server.System<WGLeapSystem>().WhyNot(Cat(entMan, cat)), Is.Null, "can never leap again");
+            });
+
+            if (!deleted)
+                entMan.DeleteEntity(storage);
+        });
+
+        await pair.CleanReturnAsync();
+    }
+
+    /// <summary>Someone who shakes off stuns sooner is free sooner, and so are the cat's hands.</summary>
+    [Test]
+    public async Task StunResistanceShortensThePin()
+    {
+        await using var pair = await PoolManager.GetServerClient();
+        var server = pair.Server;
+        var entMan = server.EntMan;
+        var map = await FelionoidTestKit.Deck(pair);
+        var (cat, prey) = await Pair(pair, map, FelionoidTestKit.Human, 5);
+        // A stun lasts two thirds as long: 1.33 seconds of the 2.
+        await server.WaitPost(() => entMan.AddComponent<RMCStunResistanceComponent>(prey));
+        await Leap(pair, cat, prey);
+        await pair.RunSeconds(0.8f);
+        await server.WaitAssertion(() => Assert.That(entMan.GetComponent<WGPinnedComponent>(prey).Held, Is.True));
+        await pair.RunSeconds(1.1f);
+
+        await server.WaitAssertion(() =>
+        {
+            Assert.Multiple(() =>
+            {
+                Assert.That(entMan.GetComponent<WGPinnedComponent>(prey).Held, Is.False);
+                Assert.That(entMan.HasComponent<StunnedComponent>(prey), Is.False);
+                Assert.That(entMan.HasComponent<WGPinningComponent>(cat), Is.False);
+            });
         });
 
         await pair.CleanReturnAsync();

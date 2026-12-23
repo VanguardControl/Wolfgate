@@ -123,9 +123,9 @@ public sealed partial class SharpSystem : EntitySystem
     }
 
     /// <summary>
-    /// Takes a carcass apart into its cuts and returns them. Without a knife the user is the knife.
+    /// Takes a carcass apart into its cuts and returns them. For bare claws the user is the knife too.
     /// </summary>
-    public List<EntityUid> Butcher(EntityUid knife, EntityUid target, EntityUid user, ButcherableComponent butcher)
+    public List<EntityUid> Butcher(EntityUid knife, EntityUid target, EntityUid user, ButcherableComponent butcher, bool bareClaws = false)
     {
         // WOLFGATE END
         var spawnEntities = EntitySpawnCollection.GetSpawns(butcher.SpawnedEntities, _robustRandom);
@@ -151,7 +151,7 @@ public sealed partial class SharpSystem : EntitySystem
         if (hasBody)
             popupType = PopupType.LargeCaution;
 
-        _popupSystem.PopupEntity(Loc.GetString(knife == user ? "wg-felionoid-claw-done" : "butcherable-knife-butchered-success", ("target", target), ("knife", knife)), // WOLFGATE(RaceFelionoid): claws are no knife
+        _popupSystem.PopupEntity(Loc.GetString(bareClaws ? "wg-felionoid-claw-done" : "butcherable-knife-butchered-success", ("target", target), ("knife", knife)), // WOLFGATE(RaceFelionoid): claws are no knife
             popupEnt, user, popupType);
 
         if (hasBody)

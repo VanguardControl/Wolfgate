@@ -17,6 +17,12 @@ public sealed partial class WGLeapRulesSystem : EntitySystem
         base.Initialize();
         SubscribeLocalEvent<WGStalkingComponent, RefreshMovementSpeedModifiersEvent>(OnSpeed);
 
+        // Where mobs push each other about, a push must not carry a leap off its line or a cat off its prey.
+        SubscribeLocalEvent<WGLeapingComponent, AttemptMobCollideEvent>(OnLeapingPushed);
+        SubscribeLocalEvent<WGLeapingComponent, AttemptMobTargetCollideEvent>(OnLeapingPushes);
+        SubscribeLocalEvent<WGPinningComponent, AttemptMobCollideEvent>(OnPinningPushed);
+        SubscribeLocalEvent<WGPinningComponent, AttemptMobTargetCollideEvent>(OnPinningPushes);
+
         SubscribeLocalEvent<WGPinnedComponent, UpdateCanMoveEvent>(OnPinnedMove);
         SubscribeLocalEvent<WGPinnedComponent, AttackAttemptEvent>(OnPinnedAttack);
         SubscribeLocalEvent<WGPinnedComponent, AfterAutoHandleStateEvent>(OnPinnedState);
@@ -32,6 +38,26 @@ public sealed partial class WGLeapRulesSystem : EntitySystem
     {
         if (ent.Comp.LifeStage <= ComponentLifeStage.Running)
             args.ModifySpeed(ent.Comp.Speed, ent.Comp.Speed);
+    }
+
+    private void OnLeapingPushed(Entity<WGLeapingComponent> ent, ref AttemptMobCollideEvent args)
+    {
+        args.Cancelled = true;
+    }
+
+    private void OnLeapingPushes(Entity<WGLeapingComponent> ent, ref AttemptMobTargetCollideEvent args)
+    {
+        args.Cancelled = true;
+    }
+
+    private void OnPinningPushed(Entity<WGPinningComponent> ent, ref AttemptMobCollideEvent args)
+    {
+        args.Cancelled = true;
+    }
+
+    private void OnPinningPushes(Entity<WGPinningComponent> ent, ref AttemptMobTargetCollideEvent args)
+    {
+        args.Cancelled = true;
     }
 
     private void OnPinnedMove(Entity<WGPinnedComponent> ent, ref UpdateCanMoveEvent args)

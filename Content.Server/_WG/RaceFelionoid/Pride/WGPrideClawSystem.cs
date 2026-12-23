@@ -145,7 +145,7 @@ public sealed partial class WGPrideClawSystem : EntitySystem
             return null;
 
         // The hunting system grades the cuts by how clean the kill was, as it does for a knife.
-        var cuts = _sharp.Butcher(ent, target, ent, butcher);
+        var cuts = _sharp.Butcher(ent, target, ent, butcher, bareClaws: true);
         return _meal.StartFeast(ent, cuts.Where(cut => HasComp<FoodComponent>(cut)));
     }
 

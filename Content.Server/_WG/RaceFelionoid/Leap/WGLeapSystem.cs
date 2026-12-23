@@ -9,8 +9,10 @@ using Content.Shared._WG.Modsuits.Components;
 using Content.Shared._WG.RaceFelionoid.Leap;
 using Content.Shared._WG.Stealth;
 using Content.Shared._WG.Wolfmed.Consciousness;
+using Content.Shared._WG.Wolfmed.Wounds;
 using Content.Shared.ActionBlocker;
 using Content.Shared.Actions;
+using Content.Shared.Actions.Events;
 using Content.Shared.Buckle;
 using Content.Shared.Clothing;
 using Content.Shared.CombatMode.Pacification;
@@ -121,9 +123,14 @@ public sealed partial class WGLeapSystem : EntitySystem
     /// <summary>How far apart the two can be while one holds the other down, in tiles.</summary>
     private const float HoldRange = 1.4f;
 
+    /// <summary>The least damage of a single hit that knocks a cat off whoever it holds.</summary>
+    private const int LoseGripDamage = 5;
+
     private readonly HashSet<Entity<FixturesComponent>> _near = new();
     private readonly HashSet<Entity<ActorComponent>> _watchers = new();
     private readonly List<Entity<WGStalkingComponent>> _stalkers = new();
+    private readonly List<Entity<WGLeapingComponent>> _leapers = new();
+    private readonly List<Entity<WGPinningComponent>> _pinners = new();
     private readonly List<Entity<WGPinnedComponent>> _pinned = new();
 
     /// <inheritdoc/>
@@ -137,6 +144,8 @@ public sealed partial class WGLeapSystem : EntitySystem
         SubscribeLocalEvent<WGStalkingComponent, DamageChangedEvent>(OnHurt);
         SubscribeLocalEvent<WGStalkingComponent, ExaminedEvent>(OnExamined);
         SubscribeLocalEvent<WGLeapingComponent, StopThrowEvent>(OnLanded);
+        SubscribeLocalEvent<WGPinningComponent, DisarmAttemptEvent>(OnShoved);
+        SubscribeLocalEvent<WGPinningComponent, WolfmedBodyHitEvent>(OnHit);
     }
 
     private void OnMapInit(Entity<WGStalkerComponent> ent, ref MapInitEvent args)
@@ -259,6 +268,34 @@ public sealed partial class WGLeapSystem : EntitySystem
             Watch(ent, now);
         }
 
+        // A flight that something else cut short, or that a pause ran through.
+        _leapers.Clear();
+        var leapers = EntityQueryEnumerator<WGLeapingComponent>();
+        while (leapers.MoveNext(out var uid, out var leap))
+        {
+            if (now >= leap.LandBy || !HasComp<ThrownItemComponent>(uid))
+                _leapers.Add((uid, leap));
+        }
+
+        foreach (var ent in _leapers)
+        {
+            Land(ent);
+        }
+
+        // Each side ends by itself, as the other may be deleted, or paused on another map, by then.
+        _pinners.Clear();
+        var pinners = EntityQueryEnumerator<WGPinningComponent>();
+        while (pinners.MoveNext(out var uid, out var pinning))
+        {
+            if (now >= pinning.EndsAt || !CanHold((uid, pinning)))
+                _pinners.Add((uid, pinning));
+        }
+
+        foreach (var ent in _pinners)
+        {
+            LetGo(ent);
+        }
+
         _pinned.Clear();
         var held = EntityQueryEnumerator<WGPinnedComponent>();
         while (held.MoveNext(out var uid, out var pinned))
@@ -271,7 +308,7 @@ public sealed partial class WGLeapSystem : EntitySystem
         {
             if (now >= ent.Comp.SafeUntil)
                 RemComp<WGPinnedComponent>(ent);
-            else if (now >= ent.Comp.HeldUntil || !CanHold(ent.Comp.By, ent))
+            else if (now >= ent.Comp.HeldUntil || !IsHeldBy(ent, ent.Comp.By))
                 Release(ent);
         }
     }
@@ -494,6 +531,7 @@ public sealed partial class WGLeapSystem : EntitySystem
         leap.Prey = prey;
         leap.Spot = Transform(prey).Coordinates;
         leap.End = _transform.ToCoordinates(grid, new MapCoordinates(from.Position + heading * length, from.MapId));
+        leap.LandBy = _timing.CurTime + TimeSpan.FromSeconds(length / ent.Comp.LeapSpeed + 1f);
 
         // A running start would carry it past the spot that was looked over.
         _physics.SetLinearVelocity(ent, Vector2.Zero);
@@ -649,6 +687,7 @@ public sealed partial class WGLeapSystem : EntitySystem
 
         var pinning = EnsureComp<WGPinningComponent>(ent);
         pinning.Prey = prey;
+        pinning.EndsAt = pinned.HeldUntil;
         pinning.HandsFull = HasComp<HumanoidAppearanceComponent>(prey);
         Dirty(ent, pinning);
 
@@ -659,12 +698,48 @@ public sealed partial class WGLeapSystem : EntitySystem
         return true;
     }
 
-    /// <summary>Whether a cat still has hold of someone: a shove, a stun or a step away and it hasn't.</summary>
-    private bool CanHold(EntityUid cat, EntityUid prey)
+    /// <summary>
+    /// Whether a cat still has hold of its prey. A stun, a fall or a step away and it hasn't, nor if the prey is gone.
+    /// </summary>
+    private bool CanHold(Entity<WGPinningComponent> ent)
     {
-        return !TerminatingOrDeleted(cat) && HasComp<WGPinningComponent>(cat) && _mobState.IsAlive(cat)
-               && !HasComp<StunnedComponent>(cat) && !IsDown(cat)
-               && _transform.InRange(Transform(cat).Coordinates, Transform(prey).Coordinates, HoldRange);
+        var prey = ent.Comp.Prey;
+        return !TerminatingOrDeleted(prey) && !Paused(prey) && TryComp<WGPinnedComponent>(prey, out var pinned) && pinned.Held
+               && pinned.By == ent.Owner && _mobState.IsAlive(ent) && !HasComp<StunnedComponent>(ent) && !IsDown(ent)
+               && _transform.InRange(Transform(ent).Coordinates, Transform(prey).Coordinates, HoldRange);
+    }
+
+    private bool IsHeldBy(EntityUid prey, EntityUid cat)
+    {
+        return !TerminatingOrDeleted(cat) && !Paused(cat) && TryComp<WGPinningComponent>(cat, out var pinning) && pinning.Prey == prey;
+    }
+
+    /// <summary>Any shove that reaches the cat gets it off, whether or not it wins. The one it holds can't do that.</summary>
+    private void OnShoved(Entity<WGPinningComponent> ent, ref DisarmAttemptEvent args)
+    {
+        if (args.DisarmerUid != ent.Comp.Prey && args.DisarmerUid != ent.Owner)
+            KnockOff(ent);
+    }
+
+    private void OnHit(Entity<WGPinningComponent> ent, ref WolfmedBodyHitEvent args)
+    {
+        if (args.Damage >= LoseGripDamage)
+            KnockOff(ent);
+    }
+
+    private void KnockOff(Entity<WGPinningComponent> ent)
+    {
+        LetGo(ent);
+        _popup.PopupEntity(Loc.GetString("wg-felionoid-leap-lost"), ent, ent, PopupType.MediumCaution);
+    }
+
+    /// <summary>Ends a hold from the cat's side. It gets its hands back even if there is no prey any more.</summary>
+    private void LetGo(Entity<WGPinningComponent> ent)
+    {
+        var prey = ent.Comp.Prey;
+        RemComp<WGPinningComponent>(ent);
+        if (!TerminatingOrDeleted(prey) && TryComp<WGPinnedComponent>(prey, out var pinned) && pinned.Held && pinned.By == ent.Owner)
+            Release((prey, pinned));
     }
 
     /// <summary>Lets go. A stun or a knockdown from anything else stays.</summary>

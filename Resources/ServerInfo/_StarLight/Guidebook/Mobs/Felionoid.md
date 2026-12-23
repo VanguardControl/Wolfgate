@@ -29,9 +29,9 @@
   <!-- WOLFGATE(RaceFelionoid): stalk and leap -->## Stalk and Leap
   <!-- WOLFGATE(RaceFelionoid): how to leap -->Use **Stalk and Leap** on an animal or a person up to 10 tiles away. You crouch low and creep at half speed. After 2 seconds you can use it on them again to leap up to 4 tiles. If they still stand where they stood, you pin them to the ground for 2 seconds.
 
-  <!-- WOLFGATE(RaceFelionoid): what a leap needs -->You need bare feet, empty hands, gravity, and clothes that are not too heavy. A leap costs 40 stamina, and the next one takes 30 seconds. It flies straight, stops at anything solid, tables and railings included, and does no damage.
+  <!-- WOLFGATE(RaceFelionoid): what a leap needs -->You need bare feet, empty hands, gravity, and clothes that are not too heavy. A leap costs 40 stamina, and the next one takes 30 seconds. It flies straight, stops at anything solid, tables and railings included, and does no damage. You fly over traps, shards and spills on the floor, as with jump boots.
 
-  <!-- WOLFGATE(RaceFelionoid): how others get away -->Everyone near you reads that you are crouching and whom you are looking at. Only someone who has their back to you in the dark does not. If your prey steps aside, you land on your face and lie there for a second. Anyone you pin can still talk, and nobody can pin them again for 30 seconds. While you hold a person, your own hands are full. A shove gets you off them.
+  <!-- WOLFGATE(RaceFelionoid): how others get away -->Everyone near you reads that you are crouching and whom you are looking at. Only someone who has their back to you in the dark does not. If your prey steps aside, you land on your face and lie there for a second. Anyone you pin can still talk, and nobody can pin them again for 30 seconds. While you hold a person, your own hands are full. Anyone else gets you off them with a shove, even one that does not push you over, or with a hit of 5 damage or more.
 
   <!-- WOLFGATE(RaceFelionoid): what can't be leapt at -->Shy animals let a crouching Felionoid come much closer. A clean kill gives better meat, and a leap does not spoil it. Pets, Xenonids and the biggest beasts can't be leapt at.
 

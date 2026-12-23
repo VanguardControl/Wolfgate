@@ -4,16 +4,25 @@ using System.Linq;
 using Content.Server._WG.Cooking;
 using Content.Server._WG.RaceFelionoid.Pride;
 using Content.Server._WG.Wolfmed.Life;
+using Content.Server.Kitchen.Components;
+using Content.Server.Kitchen.EntitySystems;
 using Content.Server.Nutrition.EntitySystems;
+using Content.Server.Power.Components;
+using Content.Shared._NF.Kitchen.Components;
 using Content.Shared._Onyx.Wounds;
 using Content.Shared._WG.ExtraInteractions;
 using Content.Shared.Body.Part;
 using Content.Shared.Body.Systems;
+using Content.Shared.Chemistry.EntitySystems;
+using Content.Shared.FixedPoint;
 using Content.Shared.Hands.EntitySystems;
 using Content.Shared.Inventory;
+using Content.Shared.Kitchen.Components;
 using Content.Shared.Mobs;
 using Content.Shared.Mobs.Systems;
 using Content.Shared.Nutrition;
+using Content.Shared.Power.EntitySystems;
+using Robust.Shared.Containers;
 using Robust.Shared.GameObjects;
 
 namespace Content.IntegrationTests.Tests._WG.RaceFelionoid;
@@ -216,6 +225,58 @@ public sealed class PrideKillTest
 
             meals.Mark(chicken, meals.MarkAmong(new[] { chicken }));
             Assert.That(entMan.HasComponent<WGPrideCutComponent>(chicken), Is.False);
+        });
+
+        await pair.CleanReturnAsync();
+    }
+
+    /// <summary>A kitchen machine marks a dish by what went into it, not by what was left beside it.</summary>
+    [Test]
+    public async Task MachineIgnoresWhatItLeaves()
+    {
+        await using var pair = await PoolManager.GetServerClient();
+        var server = pair.Server;
+        var entMan = server.EntMan;
+        var map = await FelionoidTestKit.Deck(pair);
+        EntityUid machine = default, strip = default;
+
+        await server.WaitAssertion(() =>
+        {
+            var cat = FelionoidTestKit.PlaceBody(entMan, map, FelionoidTestKit.Felionoid, 2, 2);
+            machine = FelionoidTestKit.Place(entMan, map, "KitchenAssembler", 4, 2);
+            server.System<SharedPowerReceiverSystem>().SetNeedsPower(machine, false);
+
+            var fillet = FelionoidTestKit.Place(entMan, map, "WGFoodFishFillet", 4, 2);
+            server.System<WGPrideMealSystem>().StartFeast(Host(entMan, cat), new[] { fillet });
+            strip = FelionoidTestKit.Place(entMan, map, "WGMeatPerson", 4, 2);
+            var salt = FelionoidTestKit.Place(entMan, map, "Beaker", 4, 2);
+            var solutions = server.System<SharedSolutionContainerSystem>();
+            Assert.That(solutions.TryGetRefillableSolution(salt, out var soln, out _), Is.True);
+            Assert.That(solutions.TryAddReagent(soln!.Value, "TableSalt", FixedPoint2.New(1)), Is.True);
+
+            var storage = entMan.GetComponent<MicrowaveComponent>(machine).Storage;
+            foreach (var item in new[] { strip, fillet, FelionoidTestKit.Place(entMan, map, "WGFoodFishFillet", 4, 2), salt })
+            {
+                Assert.That(server.System<SharedContainerSystem>().Insert(item, storage), Is.True);
+            }
+        });
+
+        // A machine that needs no power still only turns on at the next power update.
+        await PoolManager.WaitUntil(server, () => entMan.GetComponent<ApcPowerReceiverComponent>(machine).Powered, maxTicks: 300);
+        await server.WaitAssertion(() =>
+        {
+            server.System<MicrowaveSystem>().TryStartAssembly(machine, entMan.GetComponent<MicrowaveComponent>(machine), new AssemblerStartCookMessage());
+            Assert.That(entMan.HasComponent<ActiveMicrowaveComponent>(machine), Is.True);
+        });
+        await pair.RunSeconds(25);
+
+        await server.WaitAssertion(() =>
+        {
+            Assert.That(entMan.Deleted(strip), Is.False);
+            var dish = Cuts(entMan).Single(cut => entMan.GetComponent<MetaDataComponent>(cut).EntityPrototype?.ID == "FoodMealSashimi");
+            Assert.That(dish.Comp.Feast, Is.Not.Null, "forgot the kill that went into it");
+            Assert.That(dish.Comp.Person, Is.False, "named after the flesh that was left in the machine");
+            Assert.That(Name(entMan, dish), Does.Not.Contain("person"));
         });
 
         await pair.CleanReturnAsync();

@@ -105,8 +105,8 @@ public sealed partial class WGStalkingComponent : Component
     public HashSet<EntityUid> Warned = new();
 }
 
-/// <summary>On a cat in the middle of a leap. Server only.</summary>
-[RegisterComponent]
+/// <summary>On a cat in the middle of a leap. What it leaps at is the server's.</summary>
+[RegisterComponent, NetworkedComponent]
 public sealed partial class WGLeapingComponent : Component
 {
     [ViewVariables]
@@ -119,6 +119,10 @@ public sealed partial class WGLeapingComponent : Component
     /// <summary>Where the cat comes down, just short of that.</summary>
     [ViewVariables]
     public EntityCoordinates End;
+
+    /// <summary>When it is down at the latest, however the flight ended.</summary>
+    [ViewVariables]
+    public TimeSpan LandBy;
 }
 
 /// <summary>On a cat that holds someone down.</summary>
@@ -131,6 +135,10 @@ public sealed partial class WGPinningComponent : Component
 
     [ViewVariables]
     public EntityUid Prey;
+
+    /// <summary>When it lets go, whatever has become of the prey.</summary>
+    [ViewVariables]
+    public TimeSpan EndsAt;
 }
 
 /// <summary>On someone who is held down, and for a while after, when they can't be pinned again.</summary>

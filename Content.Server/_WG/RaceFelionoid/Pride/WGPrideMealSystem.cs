@@ -97,11 +97,17 @@ public sealed partial class WGPrideMealSystem : EntitySystem
         WGPrideCutComponent? found = null;
         foreach (var item in ingredients)
         {
-            if (TryComp<WGPrideCutComponent>(item, out var cut) && (found == null || cut.Person && !found.Person))
-                found = cut;
+            AddMark(ref found, item);
         }
 
         return found;
+    }
+
+    /// <summary>The same, one ingredient at a time, before it is used up.</summary>
+    public void AddMark(ref WGPrideCutComponent? found, EntityUid ingredient)
+    {
+        if (TryComp<WGPrideCutComponent>(ingredient, out var cut) && (found == null || cut.Person && !found.Person))
+            found = cut;
     }
 
     private void OnSliced(Entity<WGPrideCutComponent> ent, ref FoodSlicedEvent args)
