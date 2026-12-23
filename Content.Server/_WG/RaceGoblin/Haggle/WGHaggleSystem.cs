@@ -2,13 +2,18 @@ using System.Linq;
 using Content.Server._WG.Contracts;
 using Content.Server._WG.ShipCommand;
 using Content.Server._WG.Traders;
+using Content.Server._EstacaoPirata.OpenTriggeredStorageFill;
 using Content.Server.Administration.Logs;
+using Content.Server.Storage.Components;
 using Content.Shared._WG.ShipCommand;
 using Content.Shared._WG.Traders;
 using Content.Shared.ActionBlocker;
 using Content.Shared.Construction.Components;
+using Content.Shared.Containers;
 using Content.Shared.Database;
+using Content.Shared.EntityTable;
 using Content.Shared.Popups;
+using Content.Shared.Storage;
 using Content.Shared.Storage.Components;
 using Content.Shared.Verbs;
 using Robust.Shared.Prototypes;
@@ -26,6 +31,7 @@ namespace Content.Server._WG.RaceGoblin.Haggle;
 public sealed partial class WGHaggleSystem : EntitySystem
 {
     [Dependency] private ActionBlockerSystem _blocker = default!;
+    [Dependency] private EntityTableSystem _tables = default!;
     [Dependency] private IAdminLogManager _adminLog = default!;
     [Dependency] private IComponentFactory _factory = default!;
     [Dependency] private IGameTiming _timing = default!;
@@ -54,6 +60,12 @@ public sealed partial class WGHaggleSystem : EntitySystem
     private static readonly SpriteSpecifier HaggleIcon =
         new SpriteSpecifier.Texture(new ResPath("/Textures/_WG/FontAwesome/Solid/scale-balanced.svg.192dpi.png"));
 
+    /// <summary>How deep goods are looked into. Anything packed deeper than this gets no deal.</summary>
+    private const int MostNested = 4;
+
+    /// <summary>What was found out about goods, by prototype.</summary>
+    private readonly Dictionary<string, bool> _barred = new();
+
     /// <summary>Whether the last terms that were asked for came from a deal.</summary>
     private bool _dealApplied;
 
@@ -69,6 +81,7 @@ public sealed partial class WGHaggleSystem : EntitySystem
         // The contracts' terms come first, so that a deal can take their place. A deal is looked up before they spend a chit.
         SubscribeLocalEvent<WGServiceTermsEvent>(OnTerms, after: [typeof(WGContractSystem)]);
         SubscribeLocalEvent<WGServiceChargedEvent>(OnCharged, before: [typeof(WGContractSystem)]);
+        SubscribeLocalEvent<PrototypesReloadedEventArgs>(_ => _barred.Clear());
     }
 
     #region Talking
@@ -302,17 +315,69 @@ public sealed partial class WGHaggleSystem : EntitySystem
             record.Percent = 0;
     }
 
-    /// <summary>Whether goods are a weapon or a vehicle, or a box or flatpack with one inside.</summary>
-    private bool IsBarred(string id, HashSet<string> barred, int depth = 0)
+    /// <summary>Whether goods are a weapon or a vehicle, or hold one, however they are filled.</summary>
+    private bool IsBarred(string id, HashSet<string> barred)
     {
-        if (depth > 3 || !_prototypes.TryIndex<EntityPrototype>(id, out var prototype) || prototype.Components.Keys.Any(barred.Contains))
+        // The shop window asks for every line each second.
+        if (!_barred.TryGetValue(id, out var known))
+            _barred[id] = known = Holds(id, barred, 0);
+
+        return known;
+    }
+
+    private bool Holds(string id, HashSet<string> barred, int depth)
+    {
+        if (depth > MostNested || !_prototypes.TryIndex<EntityPrototype>(id, out var prototype))
             return true;
 
-        if (prototype.TryComp<FlatpackComponent>(out var flatpack, _factory) && flatpack.Entity is { } packed && IsBarred(packed, barred, depth + 1))
-            return true;
+        return prototype.Components.Keys.Any(barred.Contains) || Inside(prototype).Any(inside => Holds(inside, barred, depth + 1));
+    }
 
-        return prototype.TryComp<StorageFillComponent>(out var fill, _factory)
-               && fill.Contents.Any(entry => entry.PrototypeId is { } inside && IsBarred(inside, barred, depth + 1));
+    /// <summary>Everything that goods may come with or turn into.</summary>
+    private IEnumerable<string> Inside(EntityPrototype prototype)
+    {
+        var found = new List<string>();
+        if (prototype.TryComp<FlatpackComponent>(out var flatpack, _factory) && flatpack.Entity is { } packed)
+            found.Add(packed);
+
+        if (prototype.TryComp<StorageFillComponent>(out var storage, _factory))
+            AddEntries(found, storage.Contents);
+
+        if (prototype.TryComp<OpenTriggeredStorageFillComponent>(out var opened, _factory))
+            AddEntries(found, opened.Contents);
+
+        if (prototype.TryComp<SpawnItemsOnUseComponent>(out var bundle, _factory))
+            AddEntries(found, bundle.Items);
+
+        if (prototype.TryComp<ContainerFillComponent>(out var filled, _factory))
+        {
+            foreach (var ids in filled.Containers.Values)
+            {
+                found.AddRange(ids);
+            }
+        }
+
+        if (prototype.TryComp<EntityTableContainerFillComponent>(out var tables, _factory))
+        {
+            foreach (var table in tables.Containers.Values)
+            {
+                foreach (var (spawn, _) in _tables.ListSpawns(table))
+                {
+                    found.Add(spawn);
+                }
+            }
+        }
+
+        return found.Distinct();
+    }
+
+    private static void AddEntries(List<string> found, List<EntitySpawnEntry> entries)
+    {
+        foreach (var entry in entries)
+        {
+            if (entry.PrototypeId is { } id)
+                found.Add(id);
+        }
     }
 
     #endregion

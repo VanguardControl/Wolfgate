@@ -44,7 +44,6 @@
     - BallisticAmmoProvider
     - CartridgeAmmo
     - EnergySword
-    - Explosive
     - Flash
     - GridVehicleMover
     - Gun

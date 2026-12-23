@@ -1,14 +1,20 @@
 #nullable enable
 using System.Collections.Generic;
 using System.Linq;
+using System.Numerics;
+using Content.IntegrationTests.Tests._WG.Contracts;
+using Content.Server._WG.Contracts;
 using Content.Server._WG.RaceGoblin;
 using Content.Server._WG.RaceGoblin.Haggle;
 using Content.Server._WG.ShipCommand;
 using Content.Server._WG.Traders;
 using Content.Shared._WG.ShipCommand;
 using Content.Shared._WG.Traders;
+using Content.Shared.Hands.EntitySystems;
+using Content.Shared.Mind;
 using Content.Shared.Stacks;
 using Robust.Shared.GameObjects;
+using Robust.Shared.Map;
 using Robust.Shared.Prototypes;
 using Robust.Shared.Timing;
 
@@ -22,6 +28,33 @@ public sealed class HaggleTest
     private const string Trader = "WGTraderTools";
     private const string Goods = "Wrench";
     private const string Weapon = "WeaponPistolMk58";
+    private const string Contractor = "WGContractorSevastopol";
+
+    [TestPrototypes]
+    private const string Prototypes = $@"
+- type: entity
+  id: WGTestHaggleFilled
+  components:
+  - type: ContainerContainer
+    containers:
+      stuff: !type:Container
+  - type: ContainerFill
+    containers:
+      stuff: [ {Weapon} ]
+
+- type: entity
+  id: WGTestHaggleTable
+  components:
+  - type: ContainerContainer
+    containers:
+      stuff: !type:Container
+  - type: EntityTableContainerFill
+    containers:
+      stuff: !type:GroupSelector
+        children:
+        - id: {Goods}
+        - id: {Weapon}
+";
 
     [Test]
     public async Task HagglesForOnePurchase()
@@ -71,6 +104,11 @@ public sealed class HaggleTest
             Assert.That(services.Quote(trader, goblin, WGShipServiceKind.Vending, 1000, out _, new[] { Goods }), Is.EqualTo(1000));
             Assert.That(services.Quote(trader, goblin, WGShipServiceKind.Counter, 1000, out _, new[] { Goods, Weapon }), Is.EqualTo(1000),
                 "a weapon got cheaper");
+            foreach (var packed in new[] { "BoxFlashbang", "WGTestHaggleFilled", "WGTestHaggleTable" })
+            {
+                Assert.That(services.Quote(trader, goblin, WGShipServiceKind.Counter, 1000, out _, new[] { packed }), Is.EqualTo(1000),
+                    $"weapons inside {packed} got cheaper");
+            }
         });
         await server.WaitRunTicks(2);
 
@@ -87,7 +125,9 @@ public sealed class HaggleTest
             var before = Wrenches();
             Assert.That(shops.TryCheckout(shop, counter, goblin, basket), Is.True);
             Assert.That(Record().Percent, Is.Zero, "the deal outlived a purchase");
-            Assert.That(Wrenches().Except(before).All(good => entMan.HasComponent<WGBargainComponent>(good)), Is.True, "the goods resell at full price");
+            var bought = Wrenches().Except(before).ToList();
+            Assert.That(bought, Has.Count.EqualTo(20), "the goods weren't found");
+            Assert.That(bought.All(good => entMan.HasComponent<WGBargainComponent>(good)), Is.True, "the goods resell at full price");
             Assert.That(Price(goblin, 1000), Is.EqualTo(1000));
 
             // An annoyed shopkeeper.
@@ -137,6 +177,69 @@ public sealed class HaggleTest
 
             return found;
         }
+    }
+
+    /// <summary>A deal is in place of a contract discount and never on top of it, and a chit is spent before a deal.</summary>
+    [Test]
+    public async Task ReplacesAContractDiscount()
+    {
+        // Dirty: the test builds a station the next test should not inherit.
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings { Connected = true, Dirty = true });
+        var server = pair.Server;
+        var entMan = server.EntMan;
+        var map = await pair.CreateTestMap();
+        var contracts = server.System<WGContractSystem>();
+        var services = server.System<WGShipServiceSystem>();
+
+        await server.WaitAssertion(() =>
+        {
+            var station = ContractFlowTest.Station(server, map, Vector2.Zero, "Sevastopol");
+            var grid = ContractFlowTest.Largest(server, station);
+            var counter = entMan.SpawnAttachedTo("WGContractBoard", new EntityCoordinates(grid, 4.5f, 4.5f));
+            var goblin = entMan.SpawnAttachedTo(GoblinTestKit.Goblin, new EntityCoordinates(grid, 2.5f, 2.5f));
+            var minds = server.System<SharedMindSystem>();
+            minds.TransferTo(minds.CreateMind(pair.Player!.UserId, "Test Haggler").Owner, goblin);
+
+            // No random sale day or short-handed station here to move the prices tested.
+            contracts.SetSaleDay("WGContractorAnomalousLab");
+            contracts.SetShortHanded("WGContractorAnomalousLab");
+            contracts.GrantStanding(contracts.HolderOf(goblin)!.Value, Contractor, 800);
+
+            int Price() => services.Quote(counter, goblin, WGShipServiceKind.Counter, 1000, out _, new[] { Goods });
+            void Buy(int paid) => services.Record(counter, goblin, WGShipServiceKind.Counter, "test", 1000, paid, null, new[] { Goods });
+
+            var contract = Price();
+            Assert.That(contract, Is.InRange(901, 989), "Precondition: the contract gives between one and ten percent off.");
+
+            var record = new WGHaggleRecord
+            {
+                Percent = 10,
+                DealUntil = server.ResolveDependency<IGameTiming>().CurTime + TimeSpan.FromMinutes(5),
+            };
+            entMan.EnsureComponent<WGHaggleShopComponent>(counter).Records[server.System<WGGoblinBodySystem>().PlayerKey(goblin)] = record;
+            Assert.That(Price(), Is.EqualTo(900), "the deal was added to the contract discount");
+
+            record.Percent = 1;
+            Assert.That(Price(), Is.EqualTo(contract), "a worse deal replaced the contract discount");
+            Buy(contract);
+            Assert.That(record.Percent, Is.EqualTo(1), "a deal that wasn't used is gone");
+
+            // The chit goes first, and the deal is still there after it.
+            record.Percent = 10;
+            var chit = entMan.SpawnAttachedTo("WGContractChitSevastopol", entMan.GetComponent<TransformComponent>(goblin).Coordinates);
+            Assert.That(server.System<SharedHandsSystem>().TryPickupAnyHand(goblin, chit), Is.True);
+            var withChit = Price();
+            Assert.That(withChit, Is.LessThan(900), "Precondition: the chit is worth more than the deal.");
+            Buy(withChit);
+            Assert.That(entMan.IsQueuedForDeletion(chit), Is.True, "the chit wasn't spent");
+            Assert.That(record.Percent, Is.EqualTo(10), "the deal went with the chit");
+
+            Assert.That(Price(), Is.EqualTo(900));
+            Buy(900);
+            Assert.That(record.Percent, Is.Zero, "the deal outlived a purchase");
+        });
+
+        await pair.CleanReturnAsync();
     }
 
     [Test]
