@@ -9,7 +9,7 @@ namespace Content.Client._WG.ChatPortraits;
 /// <summary>
 /// A headshot in a chat line, in a square as tall as the log's text. The square is there before the picture is, so the
 /// line doesn't move when it arrives. It looks the picture up as it draws, so one that is gone is never drawn. Hovering it
-/// opens the full picture.
+/// opens the full picture beside it.
 /// </summary>
 public sealed class WGChatPortrait : Control
 {
@@ -24,7 +24,7 @@ public sealed class WGChatPortrait : Control
         _portraits = portraits;
         _hash = hash;
         _tint = tint;
-        _zoom = new HeadshotZoom(this);
+        _zoom = new HeadshotZoom(this, beside: true);
         // Hovered, but clicks and the wheel still reach the log.
         MouseFilter = MouseFilterMode.Pass;
         Margin = new Thickness(0, 0, 4, 0);

@@ -30,8 +30,8 @@ arrives or when a line needs one that is already here.
 
 - The square is one line of text tall. The engine doesn't count an inline control in a line's height, so a taller one
   would overlap the next message.
-- Hovering the square opens the full picture (`HeadshotZoom`, shared with the examine portrait). Clicks and the mouse
-  wheel still go to the chat.
+- Hovering the square opens the full picture (`HeadshotZoom`, shared with the examine portrait) to its left, or under or
+  above it where there is no room, so the line stays readable. Clicks and the mouse wheel still go to the chat.
 - The square is in the line from the start and fills in when the image arrives, so nothing moves.
 - Repeated lines only merge into "x2" when their headshots match.
 - When staff use Remove headshot, the server tells every client that was shown the image, and it leaves their chat.

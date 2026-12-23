@@ -299,6 +299,16 @@ public sealed class WGChatPortraitTest
                 zoom.Update(1f, true, Texture.White);
                 zoom.Update(1f, true, null);
                 Assert.That(zoom.IsOpen, Is.False, "A picture that was removed stayed open.");
+
+                // It never covers the line it opens from, wherever the chat is.
+                var size = new Vector2(262f);
+                var screen = new Vector2(1280f, 720f);
+                foreach (var corner in new[] { new Vector2(800f, 60f), new Vector2(10f, 60f), new Vector2(10f, 650f) })
+                {
+                    var small = UIBox2.FromDimensions(corner, new Vector2(22f));
+                    var at = HeadshotZoom.Beside(small, size, screen);
+                    Assert.That(at.X + size.X <= small.Left || at.Y >= small.Bottom || at.Y + size.Y <= small.Top, Is.True, $"It covers the line at {corner}.");
+                }
             }
             finally
             {
