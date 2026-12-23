@@ -6,6 +6,7 @@ using System.Threading.Tasks;
 using Content.IntegrationTests.Tests._WG.Wolfmed;
 using Content.Server._WG.Liquids;
 using Content.Server._WG.RaceReptilian;
+using Content.Shared._Mono.ShipRepair.Components;
 using Content.Shared._WG.Farming;
 using Content.Shared._WG.Liquids;
 using Content.Shared._WG.RaceReptilian;
@@ -14,6 +15,7 @@ using Content.Shared.Humanoid;
 using Content.Shared.Interaction;
 using Content.Shared.Temperature;
 using Robust.Shared.GameObjects;
+using Robust.Shared.Maths;
 
 namespace Content.IntegrationTests.Tests._WG.RaceReptilian;
 
@@ -85,6 +87,9 @@ public sealed class ReptilianShedTest : WolfmedGameTest
             human = SEntMan.SpawnAttachedTo("MobHuman", map.GridCoords);
             var hung = SEntMan.SpawnAttachedTo("WGShedSkinHung", map.GridCoords);
             SEntMan.GetComponent<WGSkinTintComponent>(hung).Color = colour;
+            Assert.That(SEntMan.HasComponent<ShipRepairableComponent>(hung), Is.False, "a ship repair would make a second skin.");
+            // Two hands reach for it at once.
+            SEntMan.EventBus.RaiseLocalEvent(hung, new InteractHandEvent(human, hung), true);
             SEntMan.EventBus.RaiseLocalEvent(hung, new InteractHandEvent(human, hung), true);
         });
         await RunSeconds(1);
@@ -92,7 +97,7 @@ public sealed class ReptilianShedTest : WolfmedGameTest
         await Server.WaitAssertion(() =>
         {
             Assert.That(SEntMan.EntityQuery<WGHungSkinComponent>(), Is.Empty, "the skin stayed on the wall.");
-            Assert.That(SEntMan.EntityQuery<WGHangableSkinComponent>().Count(), Is.EqualTo(1), "no skin was handed back.");
+            Assert.That(SEntMan.EntityQuery<WGHangableSkinComponent>().Count(), Is.EqualTo(1), "it didn't come down as one skin.");
             Assert.That(SEntMan.EntityQuery<WGSkinTintComponent>().Single().Color, Is.EqualTo(colour));
         });
     }

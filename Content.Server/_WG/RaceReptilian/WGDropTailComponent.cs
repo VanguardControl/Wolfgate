@@ -23,6 +23,10 @@ public sealed partial class WGDropTailComponent : Component
     [DataField]
     public FixedPoint2 BloodCost = 30;
 
+    /// <summary>How long whoever held the body can't take hold of it again.</summary>
+    [DataField]
+    public TimeSpan SlipTime = TimeSpan.FromSeconds(4);
+
     /// <summary>What is left on the floor, tinted to the tail's colour.</summary>
     [DataField]
     public EntProtoId Dropped = "WGDroppedTail";

@@ -7,7 +7,9 @@ using Content.IntegrationTests.Tests._WG.Wolfmed;
 using Content.Server._WG.RaceReptilian;
 using Content.Server._WG.Wolfmed.Consciousness;
 using Content.Server.Body.Systems;
+using Content.Server.Carrying;
 using Content.Shared._WG.RaceReptilian;
+using Content.Shared.Administration;
 using Content.Shared.Cuffs;
 using Content.Shared.Cuffs.Components;
 using Content.Shared.Humanoid;
@@ -16,6 +18,7 @@ using Content.Shared.Movement.Pulling.Components;
 using Content.Shared.Movement.Pulling.Systems;
 using Content.Shared.Stunnable;
 using Robust.Shared.GameObjects;
+using Robust.Shared.Maths;
 using Robust.UnitTesting.Pool;
 
 namespace Content.IntegrationTests.Tests._WG.RaceReptilian;
@@ -36,7 +39,7 @@ public sealed class ReptilianTailTest : WolfmedGameTest
     public async Task DroppedTailBreaksTheGrabAndGrowsBack()
     {
         var map = await CreateTestMap();
-        EntityUid lizard = default;
+        EntityUid lizard = default, holder = default;
 
         await Server.WaitAssertion(() =>
         {
@@ -47,7 +50,7 @@ public sealed class ReptilianTailTest : WolfmedGameTest
 
             // On the floor and awake, where walking out of the pull doesn't work.
             SEntMan.System<WolfmedConsciousnessSystem>().SetExternalPressure(lizard, "wolfmed-test", 0.71f);
-            Grab(map, lizard);
+            holder = Grab(map, lizard);
 
             var blood = SEntMan.System<BloodstreamSystem>();
             var before = blood.GetBloodLevelPercentage(lizard);
@@ -66,6 +69,10 @@ public sealed class ReptilianTailTest : WolfmedGameTest
                 Assert.That(Tails.TryDrop(Ent(lizard)), Is.False, "it dropped a second tail.");
             });
 
+            var pulling = SEntMan.System<PullingSystem>();
+            Assert.That(pulling.TryStartPull(holder, lizard), Is.False, "the same holder took hold again at once.");
+            Assert.That(SEntMan.System<CarryingSystem>().CanCarry(holder, lizard), Is.False, "the same holder picked it up at once.");
+
             var tints = SEntMan.EntityQuery<WGSkinTintComponent>().ToList();
             Assert.That(tints, Has.Count.EqualTo(1), "no tail was left on the floor.");
             Assert.That(tints[0].Color, Is.EqualTo(TailColour), "the tail on the floor isn't the lizard's colour.");
@@ -79,7 +86,27 @@ public sealed class ReptilianTailTest : WolfmedGameTest
             Assert.That(SEntMan.GetComponent<HumanoidAppearanceComponent>(lizard).PermanentlyHidden,
                 Does.Not.Contain(HumanoidVisualLayers.Tail), "the tail grew back unseen.");
             Assert.That(SEntMan.GetComponent<PullerComponent>(lizard).NeedsHands, Is.False, "the tail doesn't pull any more.");
+            Assert.That(SEntMan.System<PullingSystem>().TryStartPull(holder, lizard), Is.True, "the holder was kept off for good.");
         }));
+    }
+
+    [Test]
+    public async Task CarriedLizardSlipsFree()
+    {
+        var map = await CreateTestMap();
+
+        await Server.WaitAssertion(() =>
+        {
+            ReptilianTestFloor.Lay(SEntMan, map, 2);
+            var lizard = Lizard(map, Tail);
+            var carrier = SEntMan.SpawnAttachedTo("MobHuman", map.GridCoords.Offset(new Vector2(1f, 0f)));
+            var carrying = SEntMan.System<CarryingSystem>();
+            Assert.That(carrying.TryCrewCarry(carrier, lizard), Is.True, "Precondition: the carry did not start.");
+
+            Assert.That(Tails.TryDrop(Ent(lizard)), Is.True, "a carried lizard couldn't drop its tail.");
+            Assert.That(SEntMan.HasComponent<BeingCarriedComponent>(lizard), Is.False, "it is still being carried.");
+            Assert.That(carrying.CanCarry(carrier, lizard), Is.False, "the carrier picked it up again at once.");
+        });
     }
 
     [Test]
@@ -108,6 +135,11 @@ public sealed class ReptilianTailTest : WolfmedGameTest
             Grab(map, stunned);
             SEntMan.EnsureComponent<StunnedComponent>(stunned);
             Assert.That(Tails.TryDrop(Ent(stunned)), Is.False, "a stunned lizard dropped its tail.");
+
+            var frozen = Lizard(map, Tail);
+            Grab(map, frozen);
+            SEntMan.EnsureComponent<AdminFrozenComponent>(frozen);
+            Assert.That(Tails.TryDrop(Ent(frozen)), Is.False, "a frozen lizard dropped its tail.");
         });
     }
 

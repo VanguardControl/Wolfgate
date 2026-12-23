@@ -58,6 +58,7 @@ unchanged.
 
 ### Shared
 
+- [`Content.Shared/_WG/Warmth/ModifyChangedTemperatureEvent.SlowCooling.cs`](../../../Content.Shared/_WG/Warmth/ModifyChangedTemperatureEvent.SlowCooling.cs)
 - [`Content.Shared/_WG/Warmth/SharedWGWarmthSystem.cs`](../../../Content.Shared/_WG/Warmth/SharedWGWarmthSystem.cs)
 - [`Content.Shared/_WG/Warmth/WGWarmthComponent.cs`](../../../Content.Shared/_WG/Warmth/WGWarmthComponent.cs)
 - [`Content.Shared/_WG/Warmth/WGWarmthCVars.cs`](../../../Content.Shared/_WG/Warmth/WGWarmthCVars.cs)
@@ -99,6 +100,7 @@ unchanged.
   - shared activation check, plus braziers that burn and heaters set to cool
   - body heat is a human's 311 K; a cold-blooded species stops at its own, or the fire cooks it
 - [`Content.Server/_Mono/Temperature/Systems/ExchangeHeatOnInteractionSystem.cs`](../../_Mono/Temperature/Systems/ExchangeHeatOnInteractionSystem.cs): a hug never warms either body enough to show an overheating alert
+- [`Content.Shared/Temperature/TemperatureEvents.cs`](../../../Content.Shared/Temperature/TemperatureEvents.cs): partial, for SlowCooling
 - [`Resources/Prototypes/_DV/Entities/Mobs/Species/vulpkanin.yml`](../../../Resources/Prototypes/_DV/Entities/Mobs/Species/vulpkanin.yml): fur at 0.1 kept vulpkanin out of cryo-med range; 0.6 still gets them through a blizzard
 - [`Resources/Prototypes/_Nuclear14/Entities/Structures/Decoration/barrels.yml`](../../../Resources/Prototypes/_Nuclear14/Entities/Structures/Decoration/barrels.yml): a burning barrel warms whoever stands by it
 - [`Resources/Prototypes/Entities/Structures/Decoration/bonfire.yml`](../../../Resources/Prototypes/Entities/Structures/Decoration/bonfire.yml): radiant warmth that holds off a blizzard, toward body temperature rather than past it

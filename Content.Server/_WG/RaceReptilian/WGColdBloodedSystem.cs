@@ -11,6 +11,7 @@ namespace Content.Server._WG.RaceReptilian;
 public sealed partial class WGColdBloodedSystem : EntitySystem
 {
     [Dependency] private MobStateSystem _mobState = default!;
+    [Dependency] private WGReptilianLookSystem _look = default!;
 
     /// <summary>The first vowel of a word that has at least two more letters after it.</summary>
     private static readonly Regex LongVowel =
@@ -45,7 +46,7 @@ public sealed partial class WGColdBloodedSystem : EntitySystem
 
     private void OnExamined(Entity<WGColdBloodedComponent> ent, ref ExaminedEvent args)
     {
-        if (args.IsInDetailsRange && ShowsCold(ent))
+        if (args.IsInDetailsRange && ShowsCold(ent) && _look.ShowsEyes(ent))
             args.PushMarkup(Loc.GetString("wg-reptilian-cold-examine", ("target", Identity.Entity(ent, EntityManager))));
     }
 }

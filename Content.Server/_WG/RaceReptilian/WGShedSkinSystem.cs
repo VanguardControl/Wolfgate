@@ -6,7 +6,6 @@ using Content.Shared.Examine;
 using Content.Shared.Hands.EntitySystems;
 using Content.Shared.Humanoid;
 using Content.Shared.IdentityManagement;
-using Content.Shared.Popups;
 using Content.Shared.Temperature;
 using Robust.Shared.Timing;
 
@@ -22,8 +21,8 @@ public sealed partial class WGShedSkinSystem : EntitySystem
     [Dependency] private IGameTiming _timing = default!;
     [Dependency] private SharedDoAfterSystem _doAfter = default!;
     [Dependency] private SharedHandsSystem _hands = default!;
-    [Dependency] private SharedPopupSystem _popup = default!;
     [Dependency] private WGCoatingSystem _coating = default!;
+    [Dependency] private WGReptilianLookSystem _look = default!;
     [Dependency] private WGReptilianReadySystem _ready = default!;
 
     private static readonly TimeSpan TickInterval = TimeSpan.FromSeconds(5);
@@ -89,7 +88,7 @@ public sealed partial class WGShedSkinSystem : EntitySystem
         if (!_doAfter.TryStartDoAfter(args))
             return false;
 
-        _popup.PopupEntity(Loc.GetString("wg-reptilian-shed-start", ("user", Identity.Entity(ent, EntityManager))), ent);
+        _ready.Tell(ent, "wg-reptilian-shed-start");
         return true;
     }
 
@@ -112,12 +111,12 @@ public sealed partial class WGShedSkinSystem : EntitySystem
 
         _hands.PickupOrDrop(ent, skin);
         EnsureComp<WGFreshSkinComponent>(ent).EndsAt = _timing.CurTime + ent.Comp.FreshTime;
-        _popup.PopupEntity(Loc.GetString("wg-reptilian-shed-done", ("user", Identity.Entity(ent, EntityManager))), ent);
+        _ready.Tell(ent, "wg-reptilian-shed-done");
     }
 
     private void OnExamined(Entity<WGShedSkinComponent> ent, ref ExaminedEvent args)
     {
-        if (!args.IsInDetailsRange)
+        if (!args.IsInDetailsRange || !_look.ShowsFace(ent))
             return;
 
         var target = ("target", (object) Identity.Entity(ent, EntityManager));

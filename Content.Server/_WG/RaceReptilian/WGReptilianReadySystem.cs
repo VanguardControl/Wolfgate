@@ -1,4 +1,7 @@
+using Content.Shared._Goobstation.ChronoLegionnaire.Components;
+using Content.Shared._Starlight.Actions.Stasis;
 using Content.Shared._WG.Wolfmed.Consciousness;
+using Content.Shared.Administration;
 using Content.Shared.Bed.Sleep;
 using Content.Shared.Cuffs.Components;
 using Content.Shared.Mobs.Systems;
@@ -26,6 +29,9 @@ public sealed partial class WGReptilianReadySystem : EntitySystem
         return true;
     }
 
+    /// <summary>Whether the body could use an ability now, without telling anyone.</summary>
+    public bool CanAct(EntityUid uid) => Reason(uid, false) == null;
+
     /// <summary>A refusal or a notice only the lizard itself sees.</summary>
     public void Tell(EntityUid uid, LocId text)
     {
@@ -34,6 +40,9 @@ public sealed partial class WGReptilianReadySystem : EntitySystem
 
     private LocId? Reason(EntityUid uid, bool whileDowned)
     {
+        if (HasComp<AdminFrozenComponent>(uid) || HasComp<StasisFrozenComponent>(uid) || HasComp<InsideStasisComponent>(uid))
+            return "wg-reptilian-refuse-frozen";
+
         if (_mobState.IsIncapacitated(uid) || HasComp<SleepingComponent>(uid))
             return "wg-reptilian-refuse-out";
 

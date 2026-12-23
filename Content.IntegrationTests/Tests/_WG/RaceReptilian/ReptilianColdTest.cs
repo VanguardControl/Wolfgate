@@ -7,6 +7,7 @@ using Content.Server._WG.RaceReptilian;
 using Content.Server.Speech;
 using Content.Server.Temperature.Components;
 using Content.Shared.Examine;
+using Content.Shared.Inventory;
 using Robust.Shared.GameObjects;
 using Robust.Shared.Prototypes;
 
@@ -46,6 +47,11 @@ public sealed class ReptilianColdTest : WolfmedGameTest
                 Assert.That(Say(lizard, line), Does.Contain("waaarm... "), "a cold lizard spoke at full speed.");
                 Assert.That(Look(lizard), Does.Contain(ColdSign), "nobody could see that the lizard was cold.");
             });
+
+            var mask = SEntMan.SpawnAttachedTo("ClothingMaskGas", map.GridCoords);
+            Assert.That(SEntMan.System<InventorySystem>().TryEquip(lizard, mask, "mask", silent: true, force: true), Is.True);
+            Assert.That(SEntMan.System<WGReptilianLookSystem>().ShowsFace(lizard), Is.False, "Precondition: the mask hides nothing.");
+            Assert.That(Look(lizard), Does.Not.Contain(ColdSign), "the cold gave away a lizard in a mask.");
         });
     }
 

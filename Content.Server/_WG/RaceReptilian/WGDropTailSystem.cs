@@ -1,6 +1,9 @@
 using Content.Server.Actions;
+using Content.Server.Administration.Logs;
 using Content.Server.Body.Systems;
+using Content.Server.Carrying;
 using Content.Shared._WG.RaceReptilian;
+using Content.Shared.Database;
 using Content.Shared.Examine;
 using Content.Shared.Humanoid;
 using Content.Shared.IdentityManagement;
@@ -9,24 +12,28 @@ using Content.Shared.Movement.Pulling.Systems;
 using Content.Shared.Popups;
 using Content.Shared.Rejuvenate;
 using Robust.Shared.Audio.Systems;
+using Robust.Shared.Player;
 using Robust.Shared.Timing;
 
 namespace Content.Server._WG.RaceReptilian;
 
 /// <summary>
-/// Dropping the tail breaks one pull. It costs blood and the hands-free pull until the tail grows back, and never works
+/// Dropping the tail breaks one pull or carry. It costs blood and the hands-free pull until the tail grows back, and never works
 /// in cuffs, so it can't free anyone from them.
 /// </summary>
 public sealed partial class WGDropTailSystem : EntitySystem
 {
     [Dependency] private ActionsSystem _actions = default!;
     [Dependency] private BloodstreamSystem _blood = default!;
+    [Dependency] private CarryingSystem _carrying = default!;
+    [Dependency] private IAdminLogManager _adminLog = default!;
     [Dependency] private IGameTiming _timing = default!;
     [Dependency] private PullingSystem _pulling = default!;
     [Dependency] private SharedAppearanceSystem _appearance = default!;
     [Dependency] private SharedAudioSystem _audio = default!;
     [Dependency] private SharedHumanoidAppearanceSystem _humanoid = default!;
     [Dependency] private SharedPopupSystem _popup = default!;
+    [Dependency] private WGReptilianLookSystem _look = default!;
     [Dependency] private WGReptilianReadySystem _ready = default!;
 
     private static readonly TimeSpan TickInterval = TimeSpan.FromSeconds(1);
@@ -78,7 +85,7 @@ public sealed partial class WGDropTailSystem : EntitySystem
                _humanoid.TryGetTail(humanoid, out _, out _);
     }
 
-    /// <summary>Lets the tail go and slips out of whoever is pulling the body, or says why not.</summary>
+    /// <summary>Lets the tail go and slips out of whoever is pulling or carrying the body, or says why not.</summary>
     public bool TryDrop(Entity<WGDropTailComponent> ent)
     {
         // Someone on their feet can walk out of a pull. The tail is for a body on the floor that can't.
@@ -104,18 +111,22 @@ public sealed partial class WGDropTailSystem : EntitySystem
             return false;
         }
 
-        if (!TryComp<PullableComponent>(ent, out var pullable) || pullable.Puller is not { } puller)
+        if (Holder(ent) is not { } holder)
         {
             _ready.Tell(ent, "wg-reptilian-tail-not-held");
             return false;
         }
 
-        // No user: a body on the floor fails the interaction check a self-release makes.
-        if (!_pulling.TryStopPull(ent, pullable))
+        if (!Release(ent, holder))
         {
             _ready.Tell(ent, "wg-reptilian-tail-stuck");
             return false;
         }
+
+        var slippery = EnsureComp<WGSlipperyComponent>(ent);
+        slippery.Holder = holder;
+        slippery.Until = _timing.CurTime + ent.Comp.SlipTime;
+        Dirty(ent.Owner, slippery);
 
         var colour = tail.MarkingColors.Count > 0 ? tail.MarkingColors[0] : humanoid.SkinColor;
         var dropped = Spawn(ent.Comp.Dropped, Transform(ent).Coordinates);
@@ -126,10 +137,35 @@ public sealed partial class WGDropTailSystem : EntitySystem
         Lose((ent.Owner, humanoid), ent.Comp.RegrowTime);
         _blood.TryModifyBloodLevel(ent, -ent.Comp.BloodCost);
         _audio.PlayPvs(ent.Comp.Sound, ent);
-        _popup.PopupEntity(Loc.GetString("wg-reptilian-tail-dropped",
-                ("user", Identity.Entity(ent, EntityManager)), ("puller", Identity.Entity(puller, EntityManager))),
-            ent, PopupType.MediumCaution);
+
+        var user = Identity.Entity(ent, EntityManager);
+        _popup.PopupEntity(Loc.GetString("wg-reptilian-tail-dropped", ("user", user), ("holder", Identity.Entity(holder, EntityManager))),
+            ent, Filter.PvsExcept(ent).RemovePlayerByAttachedEntity(holder), true, PopupType.MediumCaution);
+        _popup.PopupEntity(Loc.GetString("wg-reptilian-tail-dropped-self"), ent, ent, PopupType.MediumCaution);
+        _popup.PopupEntity(Loc.GetString("wg-reptilian-tail-dropped-holder", ("user", user)), ent, holder, PopupType.LargeCaution);
+        _adminLog.Add(LogType.Action, LogImpact.Low,
+            $"{ToPrettyString(ent):user} dropped their tail to slip out of the hold of {ToPrettyString(holder):target}");
         return true;
+    }
+
+    /// <summary>Whoever carries or pulls the body now.</summary>
+    private EntityUid? Holder(EntityUid uid)
+    {
+        return TryComp<BeingCarriedComponent>(uid, out var carried)
+            ? carried.Carrier
+            : CompOrNull<PullableComponent>(uid)?.Puller;
+    }
+
+    private bool Release(EntityUid uid, EntityUid holder)
+    {
+        if (HasComp<BeingCarriedComponent>(uid))
+        {
+            _carrying.DropCarried(holder, uid);
+            return true;
+        }
+
+        // No user: a body on the floor fails the interaction check a self-release makes.
+        return TryComp<PullableComponent>(uid, out var pullable) && _pulling.TryStopPull(uid, pullable);
     }
 
     private void Lose(Entity<HumanoidAppearanceComponent> ent, TimeSpan regrow)
@@ -165,7 +201,7 @@ public sealed partial class WGDropTailSystem : EntitySystem
 
     private void OnExamined(Entity<WGTailGoneComponent> ent, ref ExaminedEvent args)
     {
-        if (args.IsInDetailsRange)
+        if (args.IsInDetailsRange && _look.ShowsTailBase(ent))
             args.PushMarkup(Loc.GetString("wg-reptilian-tail-examine", ("target", Identity.Entity(ent, EntityManager))));
     }
 
@@ -196,6 +232,13 @@ public sealed partial class WGDropTailSystem : EntitySystem
 
             _ready.Tell(uid, "wg-reptilian-tail-back");
             RemCompDeferred(uid, gone);
+        }
+
+        var slipped = EntityQueryEnumerator<WGSlipperyComponent>();
+        while (slipped.MoveNext(out var uid, out var slippery))
+        {
+            if (_timing.CurTime >= slippery.Until)
+                RemCompDeferred(uid, slippery);
         }
 
         var tails = EntityQueryEnumerator<WGTwitchingTailComponent>();

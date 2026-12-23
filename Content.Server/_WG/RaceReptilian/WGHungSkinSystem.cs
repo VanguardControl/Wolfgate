@@ -45,7 +45,8 @@ public sealed partial class WGHungSkinSystem : EntitySystem
 
     private void OnHung(Entity<WGHangableSkinComponent> ent, ref WGHangSkinDoAfterEvent args)
     {
-        if (args.Cancelled || args.Handled || args.Args.Target is not { } wall || TerminatingOrDeleted(wall))
+        if (args.Cancelled || args.Handled || args.Args.Target is not { } wall || TerminatingOrDeleted(wall) ||
+            TerminatingOrDeleted(ent) || EntityManager.IsQueuedForDeletion(ent))
             return;
 
         args.Handled = true;
@@ -54,7 +55,7 @@ public sealed partial class WGHungSkinSystem : EntitySystem
 
     private void OnTakeDown(Entity<WGHungSkinComponent> ent, ref InteractHandEvent args)
     {
-        if (args.Handled || TerminatingOrDeleted(ent))
+        if (args.Handled || TerminatingOrDeleted(ent) || EntityManager.IsQueuedForDeletion(ent))
             return;
 
         args.Handled = true;

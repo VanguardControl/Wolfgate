@@ -9,6 +9,7 @@ using Content.Shared.Gravity;
 using Content.Shared.Humanoid;
 using Content.Shared.Humanoid.Markings;
 using Robust.Shared.GameObjects;
+using Robust.Shared.Maths;
 using Robust.UnitTesting.Pool;
 
 namespace Content.IntegrationTests.Tests._WG.RaceReptilian;

@@ -1,3 +1,5 @@
+using Content.Server._Mono.Temperature.Components;
+using Content.Server._Mono.Temperature.Systems;
 using Content.Server._WG.Planets;
 using Content.Server._WG.Warmth;
 using Content.Server.Actions;
@@ -8,7 +10,9 @@ using Content.Shared._WG.Warmth;
 using Content.Shared.DoAfter;
 using Content.Shared.Examine;
 using Content.Shared.IdentityManagement;
+using Content.Shared.Interaction;
 using Content.Shared.Medical.Cryogenics;
+using Content.Shared.Mobs.Components;
 using Content.Shared.Popups;
 using Content.Shared.Standing;
 using Content.Shared.Temperature;
@@ -24,17 +28,21 @@ public sealed partial class WGBaskSystem : EntitySystem
 {
     [Dependency] private ActionsSystem _actions = default!;
     [Dependency] private EntityLookupSystem _lookup = default!;
+    [Dependency] private EntityRadiusHeaterSystem _heaters = default!;
     [Dependency] private IGameTiming _timing = default!;
     [Dependency] private SharedDoAfterSystem _doAfter = default!;
+    [Dependency] private SharedInteractionSystem _interaction = default!;
     [Dependency] private SharedPopupSystem _popup = default!;
     [Dependency] private StandingStateSystem _standing = default!;
     [Dependency] private WGPlanetClimateSystem _climate = default!;
+    [Dependency] private WGReptilianLookSystem _look = default!;
     [Dependency] private WGReptilianReadySystem _ready = default!;
     [Dependency] private WGWarmthSystem _warmth = default!;
 
     private static readonly TimeSpan TickInterval = TimeSpan.FromSeconds(1);
 
     private readonly HashSet<Entity<WGBaskingComponent>> _beside = new();
+    private readonly HashSet<Entity<EntityRadiusHeaterComponent>> _fires = new();
     private TimeSpan _nextTick;
 
     public override void Initialize()
@@ -109,13 +117,43 @@ public sealed partial class WGBaskSystem : EntitySystem
     public bool HasHeat(Entity<WGBaskComponent> ent)
     {
         var xform = Transform(ent);
-        if (_warmth.NearFire(xform))
+        if (NearStandingFire(ent, xform))
             return true;
 
         return xform.MapUid is { } map &&
                _climate.GetOutsideTemperature(map) >= ent.Comp.HotAir &&
                !_climate.IsNight(map) &&
                _warmth.IsOpen(ent, xform, out _, out _);
+    }
+
+    /// <summary>
+    /// Whether a lit fire or a running heater on the ground reaches the body with no wall between. One that someone
+    /// holds or wears, or that is in a container, doesn't count.
+    /// </summary>
+    private bool NearStandingFire(EntityUid uid, TransformComponent xform)
+    {
+        // The cheap answer first: nothing warm here at all.
+        if (!_warmth.NearFire(xform))
+            return false;
+
+        _fires.Clear();
+        _lookup.GetEntitiesInRange(xform.Coordinates, EntityRadiusHeaterSystem.MaxRadius, _fires, LookupFlags.Uncontained);
+        foreach (var fire in _fires)
+        {
+            var fireXform = Transform(fire.Owner);
+            if (fireXform.ParentUid != fireXform.GridUid && fireXform.ParentUid != fireXform.MapUid ||
+                HasComp<MobStateComponent>(fire.Owner) ||
+                !_heaters.IsActive(fire.Owner, fire.Comp))
+                continue;
+
+            // A range of zero only asks whether something stands between.
+            if (xform.Coordinates.TryDistance(EntityManager, fireXform.Coordinates, out var distance) &&
+                distance < fire.Comp.Radius &&
+                _interaction.InRangeUnobstructed(uid, fire.Owner, range: 0f))
+                return true;
+        }
+
+        return false;
     }
 
     private bool IsSoaked(EntityUid uid)
@@ -129,7 +167,14 @@ public sealed partial class WGBaskSystem : EntitySystem
             return;
 
         args.Handled = true;
-        var company = basking.Company.Count;
+        // Someone who only lay down at the end, or got up at once, was no company.
+        var company = 0;
+        foreach (var seconds in basking.Company.Values)
+        {
+            if (seconds >= ent.Comp.BaskTime.TotalSeconds / 2)
+                company++;
+        }
+
         RemComp<WGBaskingComponent>(ent);
         if (args.Cancelled)
         {
@@ -156,7 +201,7 @@ public sealed partial class WGBaskSystem : EntitySystem
         if (args.TemperatureDelta >= 0f || HasComp<InsideCryoPodComponent>(ent) || IsOverNormal(ent))
             return;
 
-        args.TemperatureDelta *= ent.Comp.CoolingCoefficient;
+        args.SlowCooling(ent.Comp.CoolingCoefficient);
     }
 
     private bool IsOverNormal(EntityUid uid)
@@ -168,7 +213,7 @@ public sealed partial class WGBaskSystem : EntitySystem
 
     private void OnExamined(Entity<WGBaskedComponent> ent, ref ExaminedEvent args)
     {
-        if (args.IsInDetailsRange)
+        if (args.IsInDetailsRange && _look.ShowsFace(ent))
             args.PushMarkup(Loc.GetString("wg-reptilian-bask-examine", ("target", Identity.Entity(ent, EntityManager))));
     }
 
@@ -183,14 +228,14 @@ public sealed partial class WGBaskSystem : EntitySystem
         TickBasked();
     }
 
-    /// <summary>Stops a lizard whose heat went out, who got up or who got wet, and counts who lies beside it.</summary>
+    /// <summary>Stops a lizard whose heat went out, who got up, got wet or can't act, and counts who lies beside it.</summary>
     private void TickBasking()
     {
         var query = EntityQueryEnumerator<WGBaskingComponent, WGBaskComponent, TransformComponent>();
         var stopped = new List<DoAfterId?>();
         while (query.MoveNext(out var uid, out var basking, out var bask, out var xform))
         {
-            if (!_standing.IsDown(uid) || IsSoaked(uid) || !HasHeat((uid, bask)))
+            if (!_ready.CanAct(uid) || !_standing.IsDown(uid) || IsSoaked(uid) || !HasHeat((uid, bask)))
             {
                 stopped.Add(basking.DoAfter);
                 continue;
@@ -201,7 +246,7 @@ public sealed partial class WGBaskSystem : EntitySystem
             foreach (var other in _beside)
             {
                 if (other.Owner != uid)
-                    basking.Company.Add(other);
+                    basking.Company[other.Owner] = basking.Company.GetValueOrDefault(other.Owner) + 1;
             }
         }
 

@@ -22,7 +22,10 @@ public sealed partial class WGBaskComponent : Component
     [DataField]
     public TimeSpan WarmTime = TimeSpan.FromMinutes(15);
 
-    /// <summary>What each other lizard basking beside this one adds, up to <see cref="MaxCompanyTime"/> in all.</summary>
+    /// <summary>
+    /// What each other lizard adds that basks beside this one for at least half of its bask, up to
+    /// <see cref="MaxCompanyTime"/> in all.
+    /// </summary>
     [DataField]
     public TimeSpan CompanyTime = TimeSpan.FromMinutes(3);
 
@@ -45,9 +48,9 @@ public sealed partial class WGBaskingComponent : Component
     [ViewVariables]
     public DoAfterId? DoAfter;
 
-    /// <summary>The other lizards who have basked beside it so far.</summary>
+    /// <summary>The other lizards who basked beside it, and for how many seconds of this bask.</summary>
     [ViewVariables]
-    public HashSet<EntityUid> Company = new();
+    public Dictionary<EntityUid, int> Company = new();
 }
 
 /// <summary>A body warmed through by basking: it loses heat more slowly until the time is up or it gets soaked.</summary>

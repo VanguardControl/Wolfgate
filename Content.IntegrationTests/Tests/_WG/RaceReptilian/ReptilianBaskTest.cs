@@ -3,9 +3,11 @@ using System;
 using System.Numerics;
 using System.Threading.Tasks;
 using Content.IntegrationTests.Tests._WG.Wolfmed;
+using Content.Server._Mono.Temperature.Components;
 using Content.Server._WG.RaceReptilian;
 using Content.Server.Temperature.Components;
 using Content.Shared._WG.Warmth;
+using Content.Shared.Hands.EntitySystems;
 using Content.Shared.Standing;
 using Content.Shared.Temperature;
 using Robust.Shared.GameObjects;
@@ -66,7 +68,7 @@ public sealed class ReptilianBaskTest : WolfmedGameTest
             LieDown(lizard);
             Assert.That(Bask.TryBask(Ent(lizard)), Is.True);
         });
-        await RunSeconds(5);
+        await RunSeconds(6);
 
         await Server.WaitAssertion(() =>
         {
@@ -107,7 +109,7 @@ public sealed class ReptilianBaskTest : WolfmedGameTest
                 Assert.That(Bask.TryBask(Ent(lizard)), Is.True);
             }
         });
-        await RunSeconds(5);
+        await RunSeconds(6);
 
         await Server.WaitAssertion(() =>
         {
@@ -119,10 +121,81 @@ public sealed class ReptilianBaskTest : WolfmedGameTest
         });
     }
 
+    [Test]
+    public async Task PassingCompanyAddsNothing()
+    {
+        var map = await CreateTestMap();
+        EntityUid first = default;
+
+        await Server.WaitAssertion(() =>
+        {
+            ReptilianTestFloor.Lay(SEntMan, map, 3);
+            Fire(map.GridCoords);
+            first = Lizard(map.GridCoords);
+            var second = Lizard(map.GridCoords.Offset(new Vector2(0f, -1f)));
+            LieDown(first);
+            LieDown(second);
+            Assert.That(Bask.TryBask(Ent(first)), Is.True);
+            Assert.That(Bask.TryBask(Ent(second)), Is.True);
+            Assert.That(Bask.TryBask(Ent(second)), Is.False, "asking again didn't stop the bask.");
+        });
+        await RunSeconds(6);
+
+        await Server.WaitAssertion(() =>
+        {
+            Assert.That(SEntMan.TryGetComponent(first, out WGBaskedComponent? basked), Is.True);
+            Assert.That((basked!.EndsAt - SGameTiming.CurTime).TotalMinutes, Is.LessThan(15.0), "a lizard that got up at once counted as company.");
+        });
+    }
+
+    [Test]
+    public async Task OnlyAFireOnTheGroundInSightCounts()
+    {
+        var map = await CreateTestMap();
+
+        await Server.WaitAssertion(() =>
+        {
+            ReptilianTestFloor.Lay(SEntMan, map, 3);
+            var lizard = Lizard(map.GridCoords);
+            LieDown(lizard);
+            var hands = SEntMan.System<SharedHandsSystem>();
+            var torch = SEntMan.SpawnAttachedTo("Crowbar", map.GridCoords);
+            SEntMan.EnsureComponent<EntityRadiusHeaterComponent>(torch);
+
+            Assert.That(hands.TryPickupAnyHand(lizard, torch, checkActionBlocker: false), Is.True, "Precondition: nothing in hand.");
+            Assert.That(Bask.HasHeat(Ent(lizard)), Is.False, "a flame in the lizard's own hand counted.");
+            Assert.That(hands.TryDrop(lizard, torch, checkActionBlocker: false), Is.True);
+            Assert.That(Bask.HasHeat(Ent(lizard)), Is.True, "a flame on the ground didn't count.");
+            SEntMan.DeleteEntity(torch);
+
+            Fire(map.GridCoords);
+            Assert.That(Bask.HasHeat(Ent(lizard)), Is.True);
+            SEntMan.SpawnAttachedTo("WallSolid", map.GridCoords.Offset(new Vector2(1f, 0f)));
+            SEntMan.SpawnAttachedTo("WallSolid", map.GridCoords.Offset(new Vector2(1f, -1f)));
+            Assert.That(Bask.HasHeat(Ent(lizard)), Is.False, "a fire behind a wall counted.");
+        });
+    }
+
+    [Test]
+    public void OnlyTheStrongestSlowingCounts()
+    {
+        foreach (var (first, second) in new[] { (0.6f, 0.5f), (0.5f, 0.6f) })
+        {
+            var ev = new ModifyChangedTemperatureEvent(-100f);
+            ev.SlowCooling(first);
+            ev.SlowCooling(second);
+            Assert.That(ev.TemperatureDelta, Is.EqualTo(-50f).Within(0.01f));
+        }
+
+        var warming = new ModifyChangedTemperatureEvent(100f);
+        warming.SlowCooling(0.5f);
+        Assert.That(warming.TemperatureDelta, Is.EqualTo(100f));
+    }
+
     private EntityUid Lizard(EntityCoordinates at)
     {
         var lizard = SEntMan.SpawnAttachedTo("MobReptilian", at);
-        SEntMan.GetComponent<WGBaskComponent>(lizard).BaskTime = TimeSpan.FromSeconds(3);
+        SEntMan.GetComponent<WGBaskComponent>(lizard).BaskTime = TimeSpan.FromSeconds(4);
         return lizard;
     }
 

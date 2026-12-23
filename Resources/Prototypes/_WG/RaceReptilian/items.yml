@@ -45,12 +45,26 @@
   - type: StaticPrice
     price: 10
 
+# Not a BaseSign: its ShipRepairable would let a ship repair make a second skin.
 - type: entity
-  parent: BaseSign
   id: WGShedSkinHung
   name: hung shed skin
   description: A lizard's old skin, pinned to the wall. An empty hand takes it down.
+  placement:
+    mode: SnapgridCenter
   components:
+  - type: WallMount
+    arc: 360
+  - type: Clickable
+  - type: InteractionOutline
+  - type: Physics
+    bodyType: Static
+    canCollide: false
+  - type: Fixtures
+    fixtures:
+      fix1:
+        shape:
+          !type:PhysShapeAabb {}
   - type: Sprite
     drawdepth: WallMountedItems
     sprite: Mobs/Species/Reptilian/parts.rsi

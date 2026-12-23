@@ -6,12 +6,15 @@ prototype `WGReptilianBody`, which `BaseMobReptilian` inherits.
 - **Cold, not drunk** (`WGColdBloodedSystem`): room air (a body of about 22 °C) only slows a lizard. At 17 °C the woozy
   stage in `reptilian.yml` starts, their speech drags (`Drag`) and anyone who examines them sees slow blinks. Drowsiness
   still starts at 12 °C.
-- **Bask** (`WGBaskSystem`): lying down for a minute within reach of a lit fire or running heater (`WGWarmthSystem.NearFire`)
-  or under a hot world's open sky by day (28 °C) halves the heat they lose for 15 minutes, plus 3 for each other lizard
-  basking within 2 tiles, up to 9. It does nothing for a body over its normal temperature, so it never stretches the
+- **Bask** (`WGBaskSystem`): lying down for a minute within reach of a lit fire or running heater
+  that stands on the ground with no wall between, or under a hot world's open sky by day (28 °C), halves the heat they
+  lose for 15 minutes, plus 3 for each other lizard that basks within 2 tiles for at least half of it, up to 9. A fire
+  someone holds or wears doesn't count. With another slowing of the body's own, such as a trait, only the stronger counts
+  (`ModifyChangedTemperatureEvent.SlowCooling`). It does nothing for a body over its normal temperature, so it never stretches the
   speed and healing past 49 °C. Getting soaked ends it.
-- **Drop tail** (`WGDropTailSystem`): breaks the pull a lizard is held by, also from the floor while badly hurt, where walking
-  out of it doesn't work. Costs 30 units of blood and, for 20 minutes, the hands-free pull (`PullerComponent.NeedsHands`).
+- **Drop tail** (`WGDropTailSystem`): breaks the pull or carry a lizard is held by, also from the floor while badly hurt, where
+  walking out of it doesn't work. The one who held them can't pull or carry them again for 4 seconds
+  (`WGSlipperyComponent`). Costs 30 units of blood and, for 20 minutes, the hands-free pull (`PullerComponent.NeedsHands`).
   One use every 30 minutes. Refused in cuffs, while stunned, without a tail marking or when the tail is a naga's lower body.
   The tail stays in the marking set and only its layers are hidden (`WGTailGoneComponent`), so the character is never
   changed. `WGDroppedTail` stays on the floor in the tail's colour (`WGSkinTintComponent`) and twitches for 2 minutes.
@@ -22,7 +25,10 @@ prototype `WGReptilianBody`, which `BaseMobReptilian` inherits.
 - **Tail talk** (`WGTailTalkSystem`): the action opens a wheel of five patterns on the client (`WGTailTalkWheel`) and the
   server thumps it: the normal Thump emote for everyone near, and the meaning for bodies within 12 tiles that understand
   Draconic and stand on the same grid, walls or not. Needs a tail and a floor; one every 5 seconds.
-- Every ability refuses through `WGReptilianReadySystem`: unconscious, asleep, stunned, cuffed or badly hurt.
+- Every ability refuses through `WGReptilianReadySystem` while the lizard is unconscious, asleep, stunned, cuffed, in stasis
+  or frozen by an admin. All but Drop tail also refuse while they are badly hurt and on the floor.
+- The examine lines show only while the lizard's identity isn't concealed (`WGReptilianLookSystem`): the cold needs bare
+  eyes, and the stump no sealed suit or tail cover.
 
 The dropped tail and the shed skin use existing art: `tail_large` from `reptilian_parts.rsi` and `full` from the
 Reptilian `parts.rsi`. Sprites of their own can replace them in `items.yml`.
@@ -36,6 +42,7 @@ Tests: `ReptilianColdTest`, `ReptilianBaskTest`, `ReptilianTailTest`, `Reptilian
 
 ### Server
 
+- [`Content.Server/_WG/RaceReptilian/CarryingSystem.Slippery.cs`](CarryingSystem.Slippery.cs)
 - [`Content.Server/_WG/RaceReptilian/WGBaskComponent.cs`](WGBaskComponent.cs)
 - [`Content.Server/_WG/RaceReptilian/WGBaskSystem.cs`](WGBaskSystem.cs)
 - [`Content.Server/_WG/RaceReptilian/WGColdBloodedComponent.cs`](WGColdBloodedComponent.cs)
@@ -43,6 +50,7 @@ Tests: `ReptilianColdTest`, `ReptilianBaskTest`, `ReptilianTailTest`, `Reptilian
 - [`Content.Server/_WG/RaceReptilian/WGDropTailComponent.cs`](WGDropTailComponent.cs)
 - [`Content.Server/_WG/RaceReptilian/WGDropTailSystem.cs`](WGDropTailSystem.cs)
 - [`Content.Server/_WG/RaceReptilian/WGHungSkinSystem.cs`](WGHungSkinSystem.cs)
+- [`Content.Server/_WG/RaceReptilian/WGReptilianLookSystem.cs`](WGReptilianLookSystem.cs)
 - [`Content.Server/_WG/RaceReptilian/WGReptilianReadySystem.cs`](WGReptilianReadySystem.cs)
 - [`Content.Server/_WG/RaceReptilian/WGShedSkinComponent.cs`](WGShedSkinComponent.cs)
 - [`Content.Server/_WG/RaceReptilian/WGShedSkinSystem.cs`](WGShedSkinSystem.cs)
@@ -54,6 +62,8 @@ Tests: `ReptilianColdTest`, `ReptilianBaskTest`, `ReptilianTailTest`, `Reptilian
 - [`Content.Shared/_WG/RaceReptilian/SharedHumanoidAppearanceSystem.Tail.cs`](../../../Content.Shared/_WG/RaceReptilian/SharedHumanoidAppearanceSystem.Tail.cs)
 - [`Content.Shared/_WG/RaceReptilian/WGReptilianEvents.cs`](../../../Content.Shared/_WG/RaceReptilian/WGReptilianEvents.cs)
 - [`Content.Shared/_WG/RaceReptilian/WGSkinTintComponent.cs`](../../../Content.Shared/_WG/RaceReptilian/WGSkinTintComponent.cs)
+- [`Content.Shared/_WG/RaceReptilian/WGSlipperyComponent.cs`](../../../Content.Shared/_WG/RaceReptilian/WGSlipperyComponent.cs)
+- [`Content.Shared/_WG/RaceReptilian/WGSlipperySystem.cs`](../../../Content.Shared/_WG/RaceReptilian/WGSlipperySystem.cs)
 - [`Content.Shared/_WG/RaceReptilian/WGTailTalkComponent.cs`](../../../Content.Shared/_WG/RaceReptilian/WGTailTalkComponent.cs)
 
 ### Client
@@ -88,6 +98,7 @@ Tests: `ReptilianColdTest`, `ReptilianBaskTest`, `ReptilianTailTest`, `Reptilian
 
 ## Non-modular edits
 
+- [`Content.Server/_EE/Carrying/CarryingSystem.cs`](../../_EE/Carrying/CarryingSystem.cs): a lizard that just dropped its tail to get out of these hands
 - [`Content.Shared/Movement/Pulling/Components/PullerComponent.cs`](../../../Content.Shared/Movement/Pulling/Components/PullerComponent.cs): changes when a lizard drops its tail
 - [`Resources/Prototypes/Entities/Mobs/Species/reptilian.yml`](../../../Resources/Prototypes/Entities/Mobs/Species/reptilian.yml)
   - basking, shedding, the tail
