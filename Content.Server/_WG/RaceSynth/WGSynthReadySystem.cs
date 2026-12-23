@@ -1,6 +1,7 @@
 using Content.Server._WG.Wolfmed.Life;
 using Content.Shared._Goobstation.ChronoLegionnaire.Components;
 using Content.Shared._Starlight.Actions.Stasis;
+using Content.Shared._WG.RaceSynth.HelmLink;
 using Content.Shared._WG.Synthetics;
 using Content.Shared._WG.Wolfmed.Consciousness;
 using Content.Shared.Administration;
@@ -62,6 +63,9 @@ public sealed partial class WGSynthReadySystem : EntitySystem
 
         if (HasComp<WGLowPowerComponent>(uid))
             return "wg-synth-refuse-low-power";
+
+        if (HasComp<WGHelmLinkComponent>(uid))
+            return "wg-synth-refuse-helm";
 
         if (HasComp<MechPilotComponent>(uid))
             return "wg-synth-refuse-mech";
