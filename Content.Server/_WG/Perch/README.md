@@ -56,10 +56,6 @@ off before the next frame, as `PixelShift` does.
 - [`Content.Client/_WG/Perch/WGPerchRestoreSystem.cs`](../../../Content.Client/_WG/Perch/WGPerchRestoreSystem.cs)
 - [`Content.Client/_WG/Perch/WGPerchSystem.cs`](../../../Content.Client/_WG/Perch/WGPerchSystem.cs)
 
-### Integration tests
-
-- [`Content.IntegrationTests/Tests/_WG/Perch/PerchTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Perch/PerchTest.cs)
-
 ### Prototypes
 
 - [`Resources/Prototypes/_WG/Perch/alerts.yml`](../../../Resources/Prototypes/_WG/Perch/alerts.yml)
