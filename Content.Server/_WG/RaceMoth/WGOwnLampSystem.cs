@@ -8,6 +8,7 @@ using Content.Shared.IdentityManagement;
 using Content.Shared.Inventory;
 using Content.Shared.Item;
 using Content.Shared.Light.Components;
+using Content.Shared.Mind;
 using Content.Shared.Mobs.Components;
 using Content.Shared.Mobs.Systems;
 using Content.Shared.Popups;
@@ -15,6 +16,7 @@ using Content.Shared.Verbs;
 using Content.Shared.Weapons.Ranged.Components;
 using Robust.Server.Player;
 using Robust.Shared.Containers;
+using Robust.Shared.Enums;
 using Robust.Shared.Network;
 using Robust.Shared.Player;
 using Robust.Shared.Timing;
@@ -35,6 +37,7 @@ public sealed partial class WGOwnLampSystem : EntitySystem
     [Dependency] private IPlayerManager _player = default!;
     [Dependency] private MobStateSystem _mobState = default!;
     [Dependency] private SharedContainerSystem _container = default!;
+    [Dependency] private SharedMindSystem _minds = default!;
     [Dependency] private SharedPointLightSystem _lights = default!;
     [Dependency] private SharedPopupSystem _popup = default!;
     [Dependency] private SharedTransformSystem _transform = default!;
@@ -69,6 +72,7 @@ public sealed partial class WGOwnLampSystem : EntitySystem
     {
         base.Initialize();
         SubscribeLocalEvent<HandheldLightComponent, GetVerbsEvent<Verb>>(OnGetVerbs);
+        SubscribeLocalEvent<WGOwnLampComponent, GetVerbsEvent<Verb>>(OnGetClearVerb);
         SubscribeLocalEvent<WGOwnLampComponent, ExaminedEvent>(OnExamined);
         SubscribeLocalEvent<WGOwnLampComponent, ComponentShutdown>(OnShutdown);
         SubscribeLocalEvent<RoundRestartCleanupEvent>(_ => _keepers.Clear());
@@ -85,7 +89,7 @@ public sealed partial class WGOwnLampSystem : EntitySystem
 
         var user = new Entity<WGLampKeeperComponent>(args.User, keeper);
         var lamp = ent.Owner;
-        var refusal = Refusal(session.UserId, lamp);
+        var refusal = Refusal(user, session.UserId, lamp);
         for (var i = 0; i < Colors.Length; i++)
         {
             var color = Colors[i];
@@ -118,7 +122,7 @@ public sealed partial class WGOwnLampSystem : EntitySystem
         if (!IsLamp(lamp) || !_player.TryGetSessionByEntity(user, out var session))
             return false;
 
-        if (Refusal(session.UserId, lamp) is { } refusal)
+        if (Refusal(user, session.UserId, lamp) is { } refusal)
         {
             _popup.PopupEntity(refusal, lamp, user);
             return false;
@@ -158,9 +162,69 @@ public sealed partial class WGOwnLampSystem : EntitySystem
         return TryComp<WGOwnLampComponent>(lamp, out var own) && own.Keeper == player;
     }
 
-    /// <summary>Why a player can't have a lamp, in words, or null if they can or it is theirs already.</summary>
-    private string? Refusal(NetUserId player, EntityUid lamp)
+    /// <summary>Offered on every lamp that is someone's, so it tells nobody how that someone is doing.</summary>
+    private void OnGetClearVerb(Entity<WGOwnLampComponent> ent, ref GetVerbsEvent<Verb> args)
     {
+        if (!args.CanAccess || !args.CanInteract || args.Hands == null
+            || _player.TryGetSessionByEntity(args.User, out var session) && session.UserId == ent.Comp.Keeper)
+            return;
+
+        var user = args.User;
+        var lamp = ent.Owner;
+        args.Verbs.Add(new Verb
+        {
+            Text = Loc.GetString("wg-own-lamp-clear"),
+            Priority = -100,
+            Act = () => TryClear(user, lamp),
+        });
+    }
+
+    /// <summary>Takes a keeper's name off a lamp once they are dead or have left.</summary>
+    public bool TryClear(EntityUid user, EntityUid lamp)
+    {
+        if (!TryComp<WGOwnLampComponent>(lamp, out var own))
+            return false;
+
+        if (!IsGone(own.Keeper))
+        {
+            _popup.PopupEntity(Loc.GetString("wg-own-lamp-kept"), lamp, user);
+            return false;
+        }
+
+        RemComp<WGOwnLampComponent>(lamp);
+        _popup.PopupEntity(Loc.GetString("wg-own-lamp-gone", ("lamp", lamp)), lamp, user);
+        return true;
+    }
+
+    private bool IsGone(NetUserId keeper)
+    {
+        return !_player.TryGetSessionById(keeper, out var session) || session.Status >= SessionStatus.Disconnected
+               || !_minds.TryGetMind(keeper, out _, out var mind) || _minds.IsCharacterDeadIc(mind);
+    }
+
+    /// <summary>Whether someone other than the user holds, wears or carries the lamp in a bag.</summary>
+    private bool IsOnSomeoneElse(EntityUid lamp, EntityUid user)
+    {
+        var inside = lamp;
+        while (_container.TryGetContainingContainer(inside, out var container))
+        {
+            inside = container.Owner;
+            if (inside == user)
+                return false;
+
+            if (HasComp<MobStateComponent>(inside))
+                return true;
+        }
+
+        return false;
+    }
+
+    /// <summary>Why a player can't have a lamp, in words, or null if they can or it is theirs already.</summary>
+    private string? Refusal(EntityUid user, NetUserId player, EntityUid lamp)
+    {
+        if (IsOnSomeoneElse(lamp, user))
+            return Loc.GetString("wg-own-lamp-held");
+
         if (TryComp<WGOwnLampComponent>(lamp, out var own))
             return own.Keeper == player ? null : Loc.GetString("wg-own-lamp-taken");
 

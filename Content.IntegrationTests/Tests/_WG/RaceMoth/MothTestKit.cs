@@ -1,6 +1,5 @@
 using Content.Server.Atmos.Components;
 using Content.Server.Body.Components;
-using Content.Shared.Damage.Systems;
 using Robust.Shared.GameObjects;
 using Robust.Shared.Map;
 using Robust.Shared.Map.Components;
@@ -11,12 +10,11 @@ namespace Content.IntegrationTests.Tests._WG.RaceMoth;
 /// <summary>What the moth tests share.</summary>
 public static class MothTestKit
 {
-    /// <summary>Keeps a body awake on the airless test map. Godmode alone doesn't stop a brain running out of air.</summary>
+    /// <summary>Keeps a body awake on the airless test map. Godmode won't do: it cancels status effects, a flash among them.</summary>
     public static void Protect(IEntityManager entMan, EntityUid body)
     {
         entMan.RemoveComponent<BarotraumaComponent>(body);
         entMan.RemoveComponent<RespiratorComponent>(body);
-        entMan.System<SharedGodmodeSystem>().EnableGodmode(body);
     }
 
     /// <summary>Lays a deck five tiles deep to the east of a grid's first tile.</summary>

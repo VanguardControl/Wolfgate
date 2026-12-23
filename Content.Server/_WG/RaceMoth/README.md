@@ -17,10 +17,12 @@ can be given one.
 ## Light
 
 The server looks once, when the moth has kept still, and sends its player one `WGLampGlowsEvent`. Nothing is kept up to
-date, so a light that moves is never followed. The search is four lookups around one moth, at most once a minute.
+date, so a light that moves is never followed. The search goes over the lights there are, one query for each kind, at
+most once a minute for each moth.
 
 - A light counts when its parent is the grid the moth is on or the ground of the world it is on. Carried, worn, stowed and
-  mounted lights have a holder for a parent. Bodies with a light of their own and guns are left out by component.
+  mounted lights have a holder for a parent. Bodies with a light of their own, guns and anything being pulled are left out
+  by component.
 - Lamps on another grid never count, so nobody finds a ship by its lamps, in space or landed.
 - The event holds tiles within 12 tiles and one of 36 directions for anything farther. It doesn't say what a light is.
 - `FlashDurationMultiplierEvent` isn't raised by the flash system, so the longer blindness is added after the flash, as the
@@ -33,7 +35,8 @@ the lighting and the fog of war, so they need light and a clear view, and over t
 touch them. The dust blocks no sight, light, camera, sensor or fire, and the puff is a picture that lasts half a second.
 
 It is a deliberate answer to cloaks, so the reach, the wait and the minute without flight belong together. It skips what
-is under the ground or in a vent.
+is under the ground, in a vent or on a visibility layer ordinary eyes don't see, and it comes off whoever goes there later.
+A cloak put on later leaves it on.
 
 It comes off through `WGSurfaceTouchEvent` (splashes, sprays, showers), `WGLiquidContactEvent` (wading), and a click with
 soap or a wet rag. The floor's is `WolfmedCleanable`, so mops, space cleaner and cleanbots take it. It is never saved.
@@ -43,6 +46,9 @@ soap or a wet rag. The floor's is `WolfmedCleanable`, so mops, space cleaner and
 The lamp and the wait belong to the player (`NetUserId`) and last the round. `WGOwnLampComponent` sits on the lamp and is
 never saved. A lamp's `PointLight` isn't networked, so each client colors its own copy from the component and puts the old
 color back when it goes. The lamp's brightness, battery and price are untouched.
+
+A lamp on someone else's body can't be claimed. Anyone can clear the name once the keeper's mind is dead or gone, or their
+player has disconnected. The verb is on every claimed lamp, so it doesn't tell who is dead.
 
 Comfort goes through `WGMealSystem.SitByLamp`: a hearth's amount, a hearth's cap, and nothing for whoever a hearth warms
 already.
@@ -54,7 +60,8 @@ cooks no clothes. A garment is anything worn that carries the `ClothMade` tag an
 
 `Refusal` keeps armor, pressure suits, steal targets and any garment that holds an item off the heat. It is asked when the
 garment goes in, however it goes in, and again each second it cooks, so nothing in a pocket ever burns. A coat's own hood
-doesn't count.
+doesn't count. It looks at everything worn that an oven takes, tagged as cloth or not. `FoodSystem` asks `PocketsFull` as
+well, before a bite and after it, so nobody swallows what is in a garment.
 
 The dishes are an ordinary meal: strength 1, 10 minutes, the one meal slot. They hold only fiber, which feeds moths, and
 `WGMealTakenEvent` keeps the buff and the comfort from anyone without `WGClothEater`. They have no price, no bounty tag
@@ -72,6 +79,7 @@ recolored, and the wing sound is `moth_wings.ogg` by tothrec2 (CC0-1.0). All wer
 
 ### Server
 
+- [`Content.Server/_WG/RaceMoth/FoodSystem.ClothCourses.cs`](FoodSystem.ClothCourses.cs)
 - [`Content.Server/_WG/RaceMoth/WGClothCourseComponents.cs`](WGClothCourseComponents.cs)
 - [`Content.Server/_WG/RaceMoth/WGClothCourseSystem.cs`](WGClothCourseSystem.cs)
 - [`Content.Server/_WG/RaceMoth/WGCookingSystem.ClothCourses.cs`](WGCookingSystem.ClothCourses.cs)
@@ -122,6 +130,10 @@ recolored, and the wing sound is `moth_wings.ogg` by tothrec2 (CC0-1.0). All wer
 
 ## Non-modular edits
 
+- [`Content.Server/Nutrition/EntitySystems/FoodSystem.cs`](../../Nutrition/EntitySystems/FoodSystem.cs)
+  - a garment is no meal while something is in it
+  - something may have been put in the garment during the bite
+- [`Resources/Prototypes/Entities/Clothing/OuterClothing/wintercoats.yml`](../../../Resources/Prototypes/Entities/Clothing/OuterClothing/wintercoats.yml): the first parent's tags hid the coat's own, so moths couldn't eat or cook a hooded coat
 - [`Resources/Prototypes/Entities/Mobs/Species/moth.yml`](../../../Resources/Prototypes/Entities/Mobs/Species/moth.yml): feeling for lamps, wing dust, a lamp of their own and a stomach for cooked cloth
 
 <!-- WOLFGATE-GENERATED END -->

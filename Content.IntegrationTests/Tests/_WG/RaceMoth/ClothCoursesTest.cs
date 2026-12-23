@@ -3,6 +3,8 @@ using System.Linq;
 using Content.IntegrationTests.Tests._WG.Cooking;
 using Content.Server._WG.Cooking;
 using Content.Server._WG.RaceMoth;
+using Content.Server.Nutrition.Components;
+using Content.Server.Nutrition.EntitySystems;
 using Content.Shared._WG.Cooking;
 using Content.Shared.Interaction;
 using Content.Shared.Nutrition;
@@ -108,6 +110,45 @@ public sealed class ClothCoursesTest
         {
             Assert.That(Baked(), Is.EqualTo(new[] { Coat, "WGFoodWorkwearStew" }.OrderBy(id => id)), "the uniform didn't cook, or the coat did");
             Assert.That(entMan.Deleted(coin), Is.False, "the fire ate what was in the coat");
+        });
+
+        await pair.CleanReturnAsync();
+    }
+
+    [Test]
+    public async Task NothingInAPocketIsLost()
+    {
+        await using var pair = await PoolManager.GetServerClient();
+        var entMan = pair.Server.EntMan;
+        var containers = entMan.System<SharedContainerSystem>();
+        var map = await pair.CreateTestMap();
+
+        await pair.Server.WaitAssertion(() =>
+        {
+            EntityUid Filled(string id, string slot)
+            {
+                var garment = entMan.SpawnAttachedTo(id, map.GridCoords);
+                var egg = entMan.SpawnAttachedTo("FoodEgg", map.GridCoords);
+                Assert.That(containers.Insert(egg, containers.GetContainer(garment, slot), force: true), Is.True, $"Precondition: {id} holds nothing.");
+                return garment;
+            }
+
+            // A trench coat isn't tagged as cloth, but an oven takes it all the same.
+            var cloth = entMan.System<WGClothCourseSystem>();
+            Assert.Multiple(() =>
+            {
+                Assert.That(cloth.Refusal(Filled(HoodedCoat, "storagebase")), Is.EqualTo("wg-cloth-course-full"));
+                Assert.That(cloth.Refusal(Filled("ClothingOuterCoatTrench", "storagebase")), Is.EqualTo("wg-cloth-course-full"));
+                Assert.That(cloth.Refusal(Filled("ClothingShoesBootsJack", "item")), Is.EqualTo("wg-cloth-course-full"));
+            });
+
+            // Nor does a moth swallow what is in a pocket.
+            var food = entMan.System<FoodSystem>();
+            var moth = entMan.SpawnAttachedTo("MobMoth", map.GridCoords);
+            var full = Filled(HoodedCoat, "storagebase");
+            var empty = entMan.SpawnAttachedTo(HoodedCoat, map.GridCoords);
+            Assert.That(food.TryFeed(moth, moth, full, entMan.GetComponent<FoodComponent>(full)).Success, Is.False, "ate a coat with something in it");
+            Assert.That(food.TryFeed(moth, moth, empty, entMan.GetComponent<FoodComponent>(empty)).Success, Is.True, "refused an empty coat");
         });
 
         await pair.CleanReturnAsync();

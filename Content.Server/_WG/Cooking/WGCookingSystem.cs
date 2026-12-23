@@ -298,7 +298,7 @@ public sealed partial class WGCookingSystem : EntitySystem
         }
 
         // Clothes with something in them, armor and sealed suits stay off the heat.
-        if (_cloth.Refusal(used) is { } refusal)
+        if (HasComp<FoodComponent>(used) && _cloth.Refusal(used) is { } refusal)
         {
             args.Handled = true;
             _popup.PopupEntity(Loc.GetString(refusal, ("item", used)), ent, args.User);

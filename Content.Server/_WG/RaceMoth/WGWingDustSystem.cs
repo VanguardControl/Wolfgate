@@ -12,6 +12,7 @@ using Content.Shared.Chemistry.Components;
 using Content.Shared.Chemistry.EntitySystems;
 using Content.Shared.Database;
 using Content.Shared.Examine;
+using Content.Shared.Eye;
 using Content.Shared.Fluids;
 using Content.Shared.Humanoid;
 using Content.Shared.Humanoid.Markings;
@@ -70,6 +71,8 @@ public sealed partial class WGWingDustSystem : EntitySystem
         SubscribeLocalEvent<WGWingDustedComponent, ExaminedEvent>(OnExamined);
         SubscribeLocalEvent<WGWingDustedComponent, InteractUsingEvent>(OnInteractUsing);
         SubscribeLocalEvent<WGWingDustedComponent, WGLiquidContactEvent>(OnWade);
+        SubscribeLocalEvent<WGWingDustedComponent, BurrowedEvent>(OnBurrowed);
+        SubscribeLocalEvent<VentCrawlingComponent, ComponentStartup>(OnEnterVent);
         SubscribeLocalEvent<WGSurfaceTouchEvent>(OnTouch);
     }
 
@@ -154,7 +157,7 @@ public sealed partial class WGWingDustSystem : EntitySystem
         {
             if (uid == ent.Owner || TerminatingOrDeleted(uid)
                 || !HasComp<MobStateComponent>(uid) && !HasComp<ItemComponent>(uid)
-                || _container.IsEntityInContainer(uid) || OutOfTheAir(uid))
+                || _container.IsEntityInContainer(uid) || IsOutOfSight(uid))
                 continue;
 
             var distance = (_transform.GetWorldPosition(uid) - here.Position).Length();
@@ -167,11 +170,15 @@ public sealed partial class WGWingDustSystem : EntitySystem
         return beside;
     }
 
-    /// <summary>Whether a body is under the ground or in a pipe, where no dust falls.</summary>
-    private bool OutOfTheAir(EntityUid uid)
+    /// <summary>
+    /// Whether something isn't there to be dusted: under the ground, in a pipe, or on a layer ordinary eyes don't see. A
+    /// cloak is not that, however well it hides.
+    /// </summary>
+    private bool IsOutOfSight(EntityUid uid)
     {
         return HasComp<VentCrawlingComponent>(uid)
-               || TryComp<XenoBurrowComponent>(uid, out var burrow) && (burrow.Active || burrow.Tunneling);
+               || TryComp<XenoBurrowComponent>(uid, out var burrow) && (burrow.Active || burrow.Tunneling)
+               || TryComp<VisibilityComponent>(uid, out var seen) && (seen.Layer & (int) VisibilityFlags.Normal) == 0;
     }
 
     private void DustFloor(Entity<WGWingDustComponent> ent, Color color, TimeSpan until)
@@ -249,7 +256,7 @@ public sealed partial class WGWingDustSystem : EntitySystem
         var query = EntityQueryEnumerator<WGWingDustedComponent>();
         while (query.MoveNext(out var uid, out var dust))
         {
-            if (_timing.CurTime >= dust.Until)
+            if (_timing.CurTime >= dust.Until || IsOutOfSight(uid))
                 _worn.Add(uid);
         }
 
@@ -269,6 +276,18 @@ public sealed partial class WGWingDustSystem : EntitySystem
     private bool IsFloorDust(EntityUid uid)
     {
         return !HasComp<MobStateComponent>(uid) && !HasComp<ItemComponent>(uid);
+    }
+
+    private void OnBurrowed(Entity<WGWingDustedComponent> ent, ref BurrowedEvent args)
+    {
+        if (args.burrowed)
+            Undust(ent);
+    }
+
+    private void OnEnterVent(Entity<VentCrawlingComponent> ent, ref ComponentStartup args)
+    {
+        if (HasComp<WGWingDustedComponent>(ent))
+            Undust(ent);
     }
 
     private void OnTouch(ref WGSurfaceTouchEvent args)

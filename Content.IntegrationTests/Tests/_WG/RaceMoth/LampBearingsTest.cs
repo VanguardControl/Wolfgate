@@ -9,6 +9,8 @@ using Content.Shared._WG.RaceMoth;
 using Content.Shared.Flash;
 using Content.Shared.Hands.EntitySystems;
 using Content.Shared.Light.Components;
+using Content.Shared.Movement.Pulling.Components;
+using Content.Shared.Movement.Pulling.Systems;
 using Content.Shared.StatusEffect;
 using Robust.Shared.GameObjects;
 using Robust.Shared.Map;
@@ -52,7 +54,7 @@ public sealed class LampBearingsTest
             lantern = entMan.SpawnAttachedTo("Lantern", floor.Offset(new Vector2(5f, 0f)));
             dark = entMan.SpawnAttachedTo("Lantern", floor.Offset(new Vector2(6f, 0f)));
             carried = entMan.SpawnAttachedTo("Lantern", floor.Offset(new Vector2(7f, 0f)));
-            carrier = entMan.SpawnAttachedTo("MobHuman", floor.Offset(new Vector2(7f, 0f)));
+            carrier = entMan.SpawnAttachedTo("MobHuman", floor.Offset(new Vector2(6f, 0f)));
             fire = entMan.SpawnAttachedTo("Bonfire", floor.Offset(new Vector2(3f, 1f)));
             flare = entMan.SpawnAttachedTo("Flare", floor.Offset(new Vector2(20f, 1f)));
         });
@@ -73,6 +75,11 @@ public sealed class LampBearingsTest
                 Assert.That(near, Is.EqualTo(new[] { here + new Vector2i(3, 1), here + new Vector2i(5, 0) }), "wrong lights near by, or out of order");
                 Assert.That(far, Is.EqualTo(new[] { WGLampGlowsEvent.DirectionTo(new Vector2(20f, 1f)) }), "a far flare should give a direction and nothing else");
             });
+
+            // One that is dragged along goes where someone goes.
+            Assert.That(entMan.System<PullingSystem>().TryStartPull(carrier, lantern), Is.True, "Precondition: nobody can drag the lantern.");
+            Assert.That(bearings.Feel(moth).Near, Is.EqualTo(new[] { here + new Vector2i(3, 1) }), "a dragged lantern gave its bearer away");
+            entMan.System<PullingSystem>().TryStopPull(lantern, entMan.GetComponent<PullableComponent>(lantern));
 
             // Whoever puts the light out is gone from it.
             entMan.System<WGBonfireFuelSystem>().SetLit((fire, entMan.GetComponent<WGBonfireFuelComponent>(fire)), false);

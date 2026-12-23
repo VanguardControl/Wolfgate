@@ -4,10 +4,14 @@ using Content.IntegrationTests.Pair;
 using Content.Server._WG.Cooking;
 using Content.Server._WG.RaceMoth;
 using Content.Server.Light.EntitySystems;
+using Content.Server.Mind;
 using Content.Shared._WG.RaceMoth;
 using Content.Shared.Buckle;
 using Content.Shared.Examine;
+using Content.Shared.Hands.EntitySystems;
 using Content.Shared.Light.Components;
+using Content.Shared.Mobs;
+using Content.Shared.Mobs.Systems;
 using Robust.Shared.GameObjects;
 using Robust.Shared.Map;
 using Robust.Shared.Map.Components;
@@ -101,6 +105,15 @@ public sealed class OwnLampTest
             lamp = entMan.SpawnAttachedTo("Lantern", floor.Offset(new Vector2(1f, 0f)));
             server.PlayerMan.SetAttachedEntity(pair.Player!, moth);
         });
+
+        // Comfort is for players.
+        var others = await server.AddDummySessions(3);
+        await server.WaitPost(() =>
+        {
+            server.PlayerMan.SetAttachedEntity(others[0], guest);
+            server.PlayerMan.SetAttachedEntity(others[1], standing);
+            server.PlayerMan.SetAttachedEntity(others[2], far);
+        });
         await pair.RunTicksSync(5);
 
         await server.WaitAssertion(() =>
@@ -140,6 +153,46 @@ public sealed class OwnLampTest
             for (var i = 0; i < 100; i++)
                 meals.SitByLamp(moth);
             Assert.That(Comfort(entMan, moth), Is.EqualTo(60f).Within(0.01f));
+        });
+
+        await pair.CleanReturnAsync();
+    }
+
+    [Test]
+    public async Task OutlivesItsKeeperOnlyUntilSomeoneClearsIt()
+    {
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings { Connected = true, Dirty = true });
+        var server = pair.Server;
+        var entMan = server.EntMan;
+        var own = entMan.System<WGOwnLampSystem>();
+        var map = await pair.CreateTestMap();
+        var floor = await LayDeck(pair, map.Grid);
+        EntityUid moth = default, human = default, lamp = default;
+        var player = (await server.AddDummySessions(1))[0];
+
+        await server.WaitPost(() =>
+        {
+            moth = Spawn(entMan, "MobMoth", floor);
+            human = Spawn(entMan, "MobHuman", floor);
+            lamp = entMan.SpawnAttachedTo("Lantern", floor);
+            var minds = entMan.System<MindSystem>();
+            var mind = minds.CreateMind(player.UserId);
+            minds.TransferTo(mind, moth, mind: mind.Comp);
+        });
+        await pair.RunTicksSync(5);
+
+        await server.WaitAssertion(() =>
+        {
+            var hands = entMan.System<SharedHandsSystem>();
+            Assert.That(hands.TryPickupAnyHand(human, lamp), Is.True, "Precondition: nobody holds the lamp.");
+            Assert.That(own.TryPick(Keeper(entMan, moth), lamp, First), Is.False, "claimed a lamp out of someone else's hand");
+            Assert.That(hands.TryDrop(human, lamp), Is.True);
+            Assert.That(own.TryPick(Keeper(entMan, moth), lamp, First), Is.True);
+
+            Assert.That(own.TryClear(human, lamp), Is.False, "cleared a living keeper's lamp");
+            entMan.System<MobStateSystem>().ChangeMobState(moth, MobState.Dead);
+            Assert.That(own.TryClear(human, lamp), Is.True, "a dead keeper held on to the lamp");
+            Assert.That(entMan.HasComponent<WGOwnLampComponent>(lamp), Is.False);
         });
 
         await pair.CleanReturnAsync();

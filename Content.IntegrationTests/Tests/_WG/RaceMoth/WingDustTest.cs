@@ -5,6 +5,8 @@ using Content.IntegrationTests.Pair;
 using Content.Server._WG.RaceMoth;
 using Content.Shared._CE.ZLevels.Flight;
 using Content.Shared._WG.RaceMoth;
+using Content.Shared._WG.RMCCore.Vents;
+using Content.Shared._WG.Xenonids.Burrow;
 using Content.Shared.Chemistry;
 using Content.Shared.Chemistry.Components;
 using Content.Shared.Interaction;
@@ -12,6 +14,7 @@ using Content.Shared.Inventory;
 using Content.Shared.Stealth.Components;
 using Robust.Shared.GameObjects;
 using Robust.Shared.Map;
+using Robust.Shared.Maths;
 
 namespace Content.IntegrationTests.Tests._WG.RaceMoth;
 
@@ -74,6 +77,19 @@ public sealed class WingDustTest
             Assert.That(Dusted(entMan, friend), Is.True, "a crowbar wiped the dust off");
             entMan.EventBus.RaiseLocalEvent(friend, new InteractUsingEvent(moth, soap, friend, floor));
             Assert.That(Dusted(entMan, friend), Is.False, "soap left the dust on");
+
+            // Going under the ground or into a pipe takes it off. A cloak put on later doesn't.
+            var until = TimeSpan.FromHours(10);
+            dust.Dust(friend, Color.White, until);
+            var burrowed = new BurrowedEvent(true);
+            entMan.EventBus.RaiseLocalEvent(friend, ref burrowed);
+            Assert.That(Dusted(entMan, friend), Is.False, "dust glittered from under the ground");
+            dust.Dust(thief, Color.White, until);
+            entMan.EnsureComponent<VentCrawlingComponent>(thief);
+            Assert.That(Dusted(entMan, thief), Is.False, "dust glittered from inside a pipe");
+            dust.Dust(passer, Color.White, until);
+            entMan.EnsureComponent<StealthComponent>(passer);
+            Assert.That(Dusted(entMan, passer), Is.True, "a cloak took the dust off");
         });
 
         await pair.CleanReturnAsync();

@@ -10,6 +10,7 @@ using Content.Shared.Eye.Blinding.Components;
 using Content.Shared.Flash;
 using Content.Shared.Light.Components;
 using Content.Shared.Mobs.Components;
+using Content.Shared.Movement.Pulling.Components;
 using Content.Shared.Popups;
 using Content.Shared.StatusEffect;
 using Content.Shared.Weapons.Ranged.Components;
@@ -27,7 +28,6 @@ namespace Content.Server._WG.RaceMoth;
 /// </summary>
 public sealed partial class WGLampBearingsSystem : EntitySystem
 {
-    [Dependency] private EntityLookupSystem _lookup = default!;
     [Dependency] private IGameTiming _timing = default!;
     [Dependency] private SharedActionsSystem _actions = default!;
     [Dependency] private SharedDoAfterSystem _doAfter = default!;
@@ -146,12 +146,14 @@ public sealed partial class WGLampBearingsSystem : EntitySystem
 
         void Add<T>(Func<T, bool> lit) where T : IComponent
         {
-            foreach (var light in _lookup.GetEntitiesInRange<T>(here, ent.Comp.Reach, LookupFlags.Uncontained | LookupFlags.Approximate))
+            // Over the lights there are, not over everything that stands within thirty tiles.
+            var lights = EntityQueryEnumerator<T, TransformComponent>();
+            while (lights.MoveNext(out var uid, out var light, out var spot))
             {
-                if (!lit(light.Comp) || !IsSetDown(light, gridUid, world))
+                if (spot.MapID != here.MapId || !lit(light) || !IsSetDown(uid, spot.ParentUid, gridUid, world))
                     continue;
 
-                var offset = Vector2.Transform(_transform.GetWorldPosition(light), toGrid) - origin;
+                var offset = Vector2.Transform(_transform.GetWorldPosition(spot), toGrid) - origin;
                 var distance = offset.Length();
                 if (distance > ent.Comp.Reach)
                     continue;
@@ -172,20 +174,20 @@ public sealed partial class WGLampBearingsSystem : EntitySystem
         Add<ExpendableLightComponent>(flare => flare.Activated);
         Add<WGBonfireFuelComponent>(fire => fire.Lit);
 
-        var spots = near.OrderBy(spot => spot.Value).Take(ent.Comp.MaxNear).Select(spot => spot.Key).ToList();
+        var spots = near.OrderBy(tile => tile.Value).Take(ent.Comp.MaxNear).Select(tile => tile.Key).ToList();
         return (spots, far.Order().ToList());
     }
 
     /// <summary>
     /// Whether a light stands or lies by itself on the moth's own grid or on the world's ground. Anything held, worn or
-    /// stowed has a holder for a parent.
+    /// stowed has a holder for a parent, and one that is dragged along goes where someone goes.
     /// </summary>
-    private bool IsSetDown(EntityUid light, EntityUid grid, EntityUid? world)
+    private bool IsSetDown(EntityUid light, EntityUid parent, EntityUid grid, EntityUid? world)
     {
-        var parent = Transform(light).ParentUid;
         return (parent == grid || world != null && parent == world)
                && !HasComp<MobStateComponent>(light)
-               && !HasComp<GunComponent>(light);
+               && !HasComp<GunComponent>(light)
+               && !(TryComp<PullableComponent>(light, out var pull) && pull.BeingPulled);
     }
 
     private void OnFlashed(Entity<WGLampBearingsComponent> ent, ref AfterFlashedEvent args)

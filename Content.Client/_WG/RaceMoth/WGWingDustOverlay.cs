@@ -1,5 +1,6 @@
 using System.Numerics;
 using Content.Shared._WG.RaceMoth;
+using Robust.Client.GameObjects;
 using Robust.Client.Graphics;
 using Robust.Shared.Containers;
 using Robust.Shared.Enums;
@@ -41,7 +42,9 @@ public sealed class WGWingDustOverlay : Overlay
         var query = _entMan.EntityQueryEnumerator<WGWingDustedComponent, TransformComponent>();
         while (query.MoveNext(out var uid, out var dust, out var xform))
         {
-            if (xform.MapID != args.MapId || _containers.IsEntityInContainer(uid))
+            // Floor dust has no sprite. A sprite switched off, as under the ground, takes its dust with it.
+            if (xform.MapID != args.MapId || _containers.IsEntityInContainer(uid)
+                || _entMan.TryGetComponent(uid, out SpriteComponent? sprite) && !sprite.Visible)
                 continue;
 
             var center = _transform.GetWorldPosition(xform);

@@ -57,21 +57,35 @@ public sealed partial class WGClothCourseSystem : EntitySystem
         return _courses.FirstOrDefault(course => Fits(item, course));
     }
 
-    /// <summary>Why a garment of cloth may not go on the heat, as a loc id. Null if it may, and for anything that is no garment.</summary>
+    /// <summary>
+    /// Why something worn may not go on the heat, as a loc id. Null if it may, and for anything that isn't worn. It doesn't
+    /// ask for the cloth tag: an oven takes and burns other edible clothes too, and what is in them with it.
+    /// </summary>
     public string? Refusal(EntityUid item)
     {
-        if (!IsClothes(item))
-            return null;
-
-        if (HoldsSomething(item))
+        if (PocketsFull(item))
             return "wg-cloth-course-full";
 
-        return IsProtective(item) || HasComp<StealTargetComponent>(item) ? "wg-cloth-course-armor" : null;
+        return IsWorn(item) && HasComp<FoodComponent>(item) && (IsProtective(item) || HasComp<StealTargetComponent>(item))
+            ? "wg-cloth-course-armor"
+            : null;
+    }
+
+    /// <summary>Whether something worn has anything in its pockets or slots, which would be lost with it.</summary>
+    public bool PocketsFull(EntityUid item)
+    {
+        return IsWorn(item) && HoldsSomething(item);
     }
 
     private bool IsClothes(EntityUid item)
     {
-        return HasComp<ClothingComponent>(item) && HasComp<FoodComponent>(item) && _tags.HasTag(item, Cloth);
+        return IsWorn(item) && HasComp<FoodComponent>(item) && _tags.HasTag(item, Cloth);
+    }
+
+    /// <summary>Clothing, but not a small animal that can be worn on the head.</summary>
+    private bool IsWorn(EntityUid item)
+    {
+        return HasComp<ClothingComponent>(item) && !HasComp<MobStateComponent>(item);
     }
 
     private bool Fits(EntityUid item, WGClothCoursePrototype course)

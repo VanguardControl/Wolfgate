@@ -10,6 +10,9 @@ wg-own-lamp-color-blue = Blue
 wg-own-lamp-color-violet = Violet
 wg-own-lamp-let-go = Give it up
 wg-own-lamp-taken = It is already someone's own lamp.
+wg-own-lamp-held = Someone else has it on them.
+wg-own-lamp-clear = Clear its keeper's name
+wg-own-lamp-kept = Its keeper is still around.
 wg-own-lamp-too-soon = You can take to another lamp in {$minutes} {$minutes ->
         [one] minute
        *[other] minutes
