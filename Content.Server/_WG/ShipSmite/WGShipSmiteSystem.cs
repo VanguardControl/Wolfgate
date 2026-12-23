@@ -7,6 +7,7 @@ using Content.Server.Administration.Logs;
 using Content.Server.Administration.Managers;
 using Content.Server.Popups;
 using Content.Server.Shuttles.Events;
+using Content.Server.Shuttles.Systems;
 using Content.Shared._WG.RMCCore.CameraShake;
 using Content.Shared.Administration;
 using Content.Shared.Atmos.Components;
@@ -18,6 +19,7 @@ using Content.Shared.Mobs.Components;
 using Content.Shared.Physics;
 using Content.Shared.Popups;
 using Content.Shared.Projectiles;
+using Content.Shared.Shuttles.Components;
 using Content.Shared.Stunnable;
 using Content.Shared.Throwing;
 using Content.Shared.Verbs;
@@ -50,6 +52,7 @@ public sealed partial class WGShipSmiteSystem : EntitySystem
     [Dependency] private SharedPhysicsSystem _physics = default!;
     [Dependency] private SharedStunSystem _stun = default!;
     [Dependency] private SharedTransformSystem _transform = default!;
+    [Dependency] private ShuttleSystem _shuttle = default!;
     [Dependency] private ThrowingSystem _throwing = default!;
     [Dependency] private WGShipAdminSystem _ships = default!;
 
@@ -67,9 +70,6 @@ public sealed partial class WGShipSmiteSystem : EntitySystem
     /// <summary>How far ahead the deck has to go on: the throw and the slide after it.</summary>
     private const float DeckNeeded = 6f;
 
-    /// <summary>The same without gravity, where nothing slows down short of a wall.</summary>
-    private const float DeckNeededWeightless = 30f;
-
     private const float PathStep = 0.5f;
     private const int CameraShakes = 6;
     private const int CameraStrength = 1;
@@ -86,6 +86,7 @@ public sealed partial class WGShipSmiteSystem : EntitySystem
     private EntityQuery<MovedByPressureComponent> _pressureQuery;
     private EntityQuery<PhysicsComponent> _physicsQuery;
     private EntityQuery<ProjectileComponent> _projectileQuery;
+    private EntityQuery<StrapComponent> _strapQuery;
 
     private readonly HashSet<Entity<PhysicsComponent>> _bodies = new();
     private readonly List<EntityUid> _people = new();
@@ -100,6 +101,7 @@ public sealed partial class WGShipSmiteSystem : EntitySystem
         _pressureQuery = GetEntityQuery<MovedByPressureComponent>();
         _physicsQuery = GetEntityQuery<PhysicsComponent>();
         _projectileQuery = GetEntityQuery<ProjectileComponent>();
+        _strapQuery = GetEntityQuery<StrapComponent>();
 
         // Broadcast, like the stock smites, so it sits with them on anything aboard.
         SubscribeLocalEvent<GetVerbsEvent<Verb>>(OnGetVerbs);
@@ -117,7 +119,8 @@ public sealed partial class WGShipSmiteSystem : EntitySystem
         {
             if (now >= smite.NextPulse)
             {
-                if (smite.PulsesLeft <= 0)
+                // A docked ship carried along in another's jump gets no event of its own.
+                if (smite.PulsesLeft <= 0 || InJump(uid))
                 {
                     RemCompDeferred(uid, smite);
                     continue;
@@ -137,7 +140,7 @@ public sealed partial class WGShipSmiteSystem : EntitySystem
     }
 
     /// <summary>
-    /// Starts shaking a ship. Refuses anything that isn't a ship, and a ship already being shaken;
+    /// Starts shaking a ship. Refuses anything that isn't a ship, a ship in a jump and one already being shaken;
     /// <paramref name="refusal"/> says which.
     /// </summary>
     public bool TryShake(EntityUid grid, [NotNullWhen(false)] out string? refusal)
@@ -147,6 +150,8 @@ public sealed partial class WGShipSmiteSystem : EntitySystem
             refusal = Loc.GetString("wg-ship-smite-refused", ("ship", Name(grid)));
         else if (HasComp<WGShipSmiteComponent>(grid))
             refusal = Loc.GetString("wg-ship-smite-running", ("ship", Name(grid)));
+        else if (InJump(grid))
+            refusal = Loc.GetString("wg-ship-smite-jumping", ("ship", Name(grid)));
 
         if (refusal != null)
             return false;
@@ -169,6 +174,12 @@ public sealed partial class WGShipSmiteSystem : EntitySystem
                && !HasComp<MapComponent>(grid)
                && !_ships.IsPort(grid)
                && (_ships.IsPlayerShip(grid) || HasComp<WGEncounterGridComponent>(grid));
+    }
+
+    /// <summary>Whether a ship is in FTL space, by its own jump or docked to a ship that made one.</summary>
+    private bool InJump(EntityUid grid)
+    {
+        return HasComp<FTLMapComponent>(Transform(grid).MapUid);
     }
 
     private void OnGetVerbs(GetVerbsEvent<Verb> args)
@@ -250,7 +261,10 @@ public sealed partial class WGShipSmiteSystem : EntitySystem
         _people.Clear();
     }
 
-    /// <summary>Whether something lies or stands free on this deck: not held, buckled, anchored, a ghost, a shot in flight or in magboots.</summary>
+    /// <summary>
+    /// Whether something lies or stands free on this deck. Not if it is held, buckled, a seat or bed with someone buckled
+    /// in, anchored, weightless, a ghost, a shot in flight or in magboots.
+    /// </summary>
     private bool IsLoose(EntityUid uid, PhysicsComponent body, EntityUid grid)
     {
         var xform = Transform(uid);
@@ -259,7 +273,9 @@ public sealed partial class WGShipSmiteSystem : EntitySystem
                && (body.BodyType & (BodyType.Dynamic | BodyType.KinematicController)) != 0
                && !_ghostQuery.HasComp(uid)
                && !_projectileQuery.HasComp(uid)
+               && !_gravity.IsWeightless(uid) // nothing would slow it down, so it could drift out by any opening
                && !(_buckleQuery.TryComp(uid, out var buckle) && buckle.Buckled)
+               && !(_strapQuery.TryComp(uid, out var strap) && strap.BuckledEntities.Count > 0)
                && !(_pressureQuery.TryComp(uid, out var pressure) && !pressure.Enabled);
     }
 
@@ -272,11 +288,10 @@ public sealed partial class WGShipSmiteSystem : EntitySystem
 
         var from = Transform(uid).LocalPosition;
         var way = direction.ToVec();
-        var deck = _gravity.IsWeightless(uid) ? DeckNeededWeightless : DeckNeeded;
-        if (!StaysAboard(ship, from, way, deck))
+        if (!StaysAboard(ship, from, way))
         {
             way = -way;
-            if (!StaysAboard(ship, from, way, deck))
+            if (!StaysAboard(ship, from, way))
                 return;
         }
 
@@ -290,11 +305,15 @@ public sealed partial class WGShipSmiteSystem : EntitySystem
         _throwing.TryThrow(uid, throwVector, ThrowSpeed, compensateFriction: true, playSound: false);
     }
 
-    /// <summary>Whether the way ahead has deck under it as far as needed, or a wall, window or closed door before it ends.</summary>
-    private bool StaysAboard(Entity<MapGridComponent> ship, Vector2 from, Vector2 way, float needed)
+    /// <summary>
+    /// Whether the way ahead has deck under it as far as needed, or a wall or window filling a whole tile before it ends.
+    /// A door only counts welded shut, since someone thrown at one can open it. Windows and rails along one side of a tile
+    /// never do.
+    /// </summary>
+    private bool StaysAboard(Entity<MapGridComponent> ship, Vector2 from, Vector2 way)
     {
         var last = (from / ship.Comp.TileSize).Floored();
-        for (var distance = PathStep; distance <= needed; distance += PathStep)
+        for (var distance = PathStep; distance <= DeckNeeded; distance += PathStep)
         {
             var tile = ((from + way * distance) / ship.Comp.TileSize).Floored();
             if (tile == last)
@@ -309,7 +328,8 @@ public sealed partial class WGShipSmiteSystem : EntitySystem
                 if (_physicsQuery.TryComp(anchored, out var body)
                     && body.CanCollide
                     && body.Hard
-                    && (body.CollisionLayer & (int) CollisionGroup.Impassable) != 0)
+                    && (body.CollisionLayer & (int) CollisionGroup.Impassable) != 0
+                    && _shuttle.WgFillsTile(anchored))
                     return true;
             }
         }

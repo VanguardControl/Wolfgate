@@ -5,16 +5,21 @@ An admin smite that shakes a whole ship. Right-click anyone or anything aboard, 
 
 - Six pulses, one a second. Each one throws loose items and people about four tiles, at least 120 degrees away from the
   last throw, knocks the people down, shakes the cameras of players aboard and plays the ship impact sound to them.
-- Left alone: anything anchored, buckled or in a container, magboots that are on, ghosts and shots in flight.
-- Nothing is thrown off the ship. If the deck ends ahead with no wall, window or closed door before it, the throw goes
-  the other way, and if that is no better the thing stays where it is. Without gravity it looks 30 tiles ahead, not 6.
+- Left alone: anything anchored, people buckled in and the seat or bed they are in, people with magboots on, ghosts and
+  shots in flight.
+- An occupied mech, or an unanchored locker or crate with someone inside, is thrown with whoever is in it.
+- Without gravity nothing is thrown, because it could drift out through any opening. The cameras still shake.
+- Things are thrown only where there is deck for six tiles ahead, or a wall or window that fills its whole tile before the
+  deck ends. If not, the throw goes the other way, and if that is no better the thing stays where it is. A door
+  only counts as a wall when it is welded shut, since someone thrown at one can open it. Windows and rails along one side
+  of a tile never count.
 - **Ships only.** The grid needs an owner, a deed, ship access or a vessel design, or has to belong to an encounter.
   Stations, outposts, planets and unmarked grids are refused, and the admin gets a popup that says so.
-- A ship already being shaken refuses a second smite.
+- A ship already being shaken refuses a second smite, and so does a ship in FTL.
 - One pulse throws at most 240 things on a ship, people first and the rest picked at random, and at most 40 are thrown
   in a tick over all ships. Each pulse looks only at the ship's own moving bodies.
-- The state is a component on the ship that is never saved. It goes after the last pulse, when the ship starts a jump,
-  and with the ship when it is deleted or the round restarts.
+- The state is a component on the ship that is never saved. It goes after the last pulse, when the ship starts a jump
+  or is carried into one while docked, and with the ship when it is deleted or the round restarts.
 - The verb is logged like any other smite, with a second entry that names the ship.
 
 Flying items land as if a player threw them: glass can break, open drinks spill and sharp things can hurt whoever they
