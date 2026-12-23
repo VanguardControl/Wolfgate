@@ -44,3 +44,40 @@
   - You have to stand right in front of it. If an airlock is shut in the same doorway, get that open first.
   - Powered airlocks, bolts, welds and blast doors are too much for you.
   - The air goes out past you.
+
+  ## In a Fight
+
+  [bold]Empty hands.[/bold] With both hands empty your punch does 15 and your guard costs no more than one with a weapon.
+
+  - Your heavy attack throws someone who is exposed, or whom you are pulling, up to 3 tiles. They land on their back for 1.5 seconds. Something solid in the way hurts them more.
+  - It costs 20 stamina. It does nothing to someone on their feet who isn't exposed, and a dodge or a raised guard stops it.
+  - The same person can't be thrown again for 6 seconds. Press the attack mode key for an ordinary heavy punch.
+
+  [bold]Stand behind me.[/bold] While you hold guard, the nearest person within a tile behind you is covered from blows in front of you. You pay stamina for every blow. If your guard breaks, you are both open. It doesn't stop bullets.
+
+  [bold]Great Breath.[/bold] Stand still for 2 seconds with your guard down and win back 40 stamina, once every 45 seconds. Everyone near hears it, and any hit ends it.
+
+  [bold]Plant Feet.[/bold] With a long gun in both hands, plant your feet to bring its kick down from four times to one and a half.
+
+  - It takes 1.5 seconds, and 1 second to get up. You can't walk, guard, dodge or swing, you turn slowly, and you only fire where you face.
+  - A shove or a heavy attack breaks it, and then you have to wait 10 seconds.
+  - Right-click someone beside you with a long gun to offer your shoulder. Their gun kicks half as much, and they can't walk.
+  - A machine gun in both hands slows you half as much as others.
+
+  ## Things You Make
+
+  Look for the wooden kanabo and the war bow in the crafting menu. Only an Oni can make them or take them in both hands.
+
+  - The kanabo takes 4 planks. Use 5 steel on it, then 2 plasteel, to make it hit harder. It fits on your back and in no bag.
+  - The war bow takes 15 planks and 5 cloth. It draws slowly, shoots straight and makes any arrow hit much harder.
+
+  ## Good Company
+
+  [bold]Sake gourd.[/bold] Pick it under trinkets in your loadout. Sake left in it tastes better through the shift.
+
+  - Really drunk on it, you feel less pain, as much as from an analgesic pill. A pill on top adds nothing. Your aim gets twice as bad and every swing costs more. When it wears off, you catch no breath in a fight for 3 minutes.
+  - Hold it and right-click someone to pour them a cup. Stay close and peaceful for a minute. For 30 minutes after that, each of you feels it when the other goes down.
+
+  [bold]Call them out.[/bold] Right-click someone beside you to challenge them to arm wrestle. Hold the mouse button to keep your grip in the green band. It tires you both, and the winner gets a little comfort.
+
+  [bold]Call a Feast.[/bold] Call it beside a table, once every 30 minutes. For 3 minutes, home-cooked dishes finished within 4 tiles last half as long again, for up to 6 guests. You have to finish two dishes yourself, and then you are 10% slower for 5 minutes.

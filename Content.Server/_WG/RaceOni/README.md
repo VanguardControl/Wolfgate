@@ -1,7 +1,7 @@
 # RaceOni
 
-What an Oni's strength is good for outside a fight. Each part is a component on `WGOniBody`, a parent of `MobOniBase`, so
-any mob can be given one. None of it touches damage, stamina or gun numbers.
+What an Oni's body is good for, in a fight and outside one. Each part is a component on `WGOniBody`, a parent of
+`MobOniBase`, so any mob can be given one. Shoulder load, one arm and holding a door change no damage, stamina or gun numbers.
 
 `WGOniStrengthSystem` holds what the feats share: who can begin one, who can keep it up, and what it costs. It stops one
 point of stamina short of a collapse.
@@ -53,6 +53,98 @@ open while they stand in the gap. It takes both hands and 3 stamina a second, ab
   (`WGDoorComingDownComponent`).
 - The door is open like any other, so air goes through.
 
+## Living tripod
+
+The Plant Feet action with a long gun in both hands. After 1.5 seconds the Oni is `WGPlantedComponent`: they can't walk,
+guard, dodge, swing or pull, and their gun spread factor is 1.5 where it was 4. Getting up takes 1 second.
+
+- `WGOniAimSystem` works out the one factor in force and writes it to `PlayerAccuracyModifierComponent`. Being planted and
+  being drunk both go through it, so nothing multiplies the spread a second time.
+- They turn at 90 degrees a second (`WGTripodRulesSystem.Update`) and only fire within 30 degrees of where they face. Anything
+  else that would turn them at once is refused.
+- A shove counts when it is tried (`DisarmAttemptEvent`). So does a heavy blow that lands. Either ends it, and the next try has
+  to wait 10 seconds. Losing the gun, falling, being pulled or pushed off the spot, floating or logging out end it too.
+- The client draws an anchor over them. Examining them says it as well.
+- An offer to one friend with a long gun of their own goes through `PlayerAsk`. While it rests there (`WGRestedGunComponent`)
+  the gun kicks half as much and the friend can't walk. Each of the two is checked by itself every tick.
+- A machine gun is anything that comes from `BaseWeaponLightMachineGun` or `BaseWeaponHeavyMachineGun`. An Oni keeps half of its
+  slowdown (`WGHeavyGunnerComponent`).
+
+## Open hands
+
+With both hands empty a punch does 15 where it did 5, and a bare guard costs the same as one with a weapon. A grip on
+somebody counts as empty. Gloves that are a weapon don't.
+
+- The heavy blow is `WGMeleeModeThrow`: half damage, 20 stamina, and nothing at all against someone who stands, isn't exposed
+  and isn't in the thrower's grip (`WGMeleeCombatSystem.NoGrip`). A dodge or a raised guard stops it like any blow. The mode key
+  switches to the ordinary Strike.
+- `WGPersonThrowSystem` settles where the target lands before they leave the ground: at most 3 tiles, short of the first solid
+  thing on three lines a body wide, and short of the last floor before space, a chasm or lava. Whoever slides past that spot
+  is put back on it. Something solid in the way deals 10 Blunt.
+- The target lies on their back for 1.5 seconds and is no longer exposed, so they can guard. For 6 seconds nobody can throw
+  them again (`WGThrownDownComponent`, on the target).
+- Nobody is thrown in zero gravity, out of a seat, or when they weigh more than 1.5 times the thrower.
+
+## Stand behind me
+
+`WGGuardianComponent` lets a raised guard cover the nearest person behind it, up to 1.25 tiles from middle to middle. A blow
+that person's own guard doesn't meet is stopped by the Oni's, if the Oni faces the attacker.
+
+- It pays what `MeleeCombat` charges for a blow on the Oni (`GuardCost` and `HoldGuard`). One sweep that reaches both costs once.
+- No parry comes of it. When the guard breaks, both are exposed and the blow lands.
+- It stops melee only. Shots and thrown things are up to a shield.
+
+Great Breath gives 40 stamina after 2 seconds of standing still with the guard down. Everyone near hears and reads it. A
+hit, a shove, a step, a swing or a raised guard ends it, and the 45 seconds run from its start either way.
+
+## Club and war bow
+
+Both are in the construction menu for an Oni only (`WGOniArmsComponent`). Only an Oni can take them in both hands.
+
+| | Made from | Blunt in two hands |
+|---|---|---|
+| Wooden kanabo | 4 planks | 14 |
+| Banded kanabo | the wooden one and 5 steel | 20 |
+| Studded kanabo | the banded one and 2 plasteel | 27 |
+
+- In one hand each does 12. They swing 0.75 times a second and reach 1.75. They go on the back or in a deposit box and in no other bag.
+- The war bow takes 15 planks and 5 cloth, shoots once every 1.7 seconds and has no spread. It gives an arrow 1.6 times its
+  damage for that one shot (`WGWarArrowComponent`).
+- Nothing takes them apart again, and they sell for less than what goes into them.
+
+## Shared gourd
+
+A trinket in the loadout of every Oni. Sake in the gourd turns into `WGGourdSake`, which is as strong as before.
+
+- An Oni who is drunk (`WGDrugPhase.Heavy` or more) and has had gourd sake since they were last sober gets a painkiller dose of
+  20. It has the analgesic's own key, so a pill and the sake are one dose. A longer dose from a pill is left alone.
+- While drunk their spread factor is doubled and a swing costs a quarter more. Then they catch no breath in a fight for 3 minutes.
+- The gourd counts how long its sake has been left (`WGSakeGourdComponent.Age`). Topping it up makes it younger. Age changes
+  the description and the comfort of a cup.
+- A cup for someone else goes through `PlayerAsk`. Both stay within 3 tiles, out of combat mode and unhurt for a minute.
+  Then they feel it for 30 minutes when the other goes down, through `DownedFriend`. One host has up to 4 guests at a time. Each
+  can leave with a verb on themselves, and all of it is tied to the players.
+
+## Call them out
+
+Arm wrestling with whoever is beside the Oni. The other has 15 seconds to accept (`PlayerAsk`). `WGArmWrestlingSystem` plays the
+game on the server from nothing but whether each player is pushing, and the client runs the same steps ahead of it. The band
+is the same for both.
+
+- It takes 20 seconds and 30 stamina each. Combat mode, a hit, a shove or a step away calls it off, and nobody wins.
+- Closing the window gives up. The winner gets a line in chat and 5 comfort.
+- An Oni who beats somebody can't call the same player out for 10 minutes. That is only said when the loser's face is bare.
+
+## Feast
+
+The Call a Feast action beside a table, for 3 minutes and once every 30 per player. A home-cooked dish finished within 4
+tiles of the table, with nothing in the way, lasts half as long again and gives the comfort of a shared meal.
+
+- It counts once the host has finished two dishes. Dishes that guests finished before that are made good then.
+- Up to 6 guests. More dishes don't add up: each lasts until 1.5 times its own time after it was finished.
+- The host then walks at 90% speed for 5 minutes. It ends when the table goes, or when the host leaves or can't go on.
+- Only dishes with `WGMealComponent` count, so packaged food doesn't, and neither do soups and cups.
+
 <!-- WOLFGATE-GENERATED START -->
 <!-- Generated by python Tools/_WG/Ci/modules.py --write. Don't edit by hand. -->
 
@@ -60,55 +152,113 @@ open while they stand in the gap. It takes both hands and 3 stamina a second, ab
 
 ### Server
 
+- [`Content.Server/_WG/RaceOni/Challenge/WGArmWrestleSystem.cs`](Challenge/WGArmWrestleSystem.cs)
+- [`Content.Server/_WG/RaceOni/Feast/WGFeastSystem.cs`](Feast/WGFeastSystem.cs)
 - [`Content.Server/_WG/RaceOni/HoldDoor/WGDoorComingDownComponent.cs`](HoldDoor/WGDoorComingDownComponent.cs)
 - [`Content.Server/_WG/RaceOni/HoldDoor/WGHoldDoorSystem.cs`](HoldDoor/WGHoldDoorSystem.cs)
 - [`Content.Server/_WG/RaceOni/OneArm/CarryingSystem.OneArm.cs`](OneArm/CarryingSystem.OneArm.cs)
 - [`Content.Server/_WG/RaceOni/OneArm/WGOneArmCarrySystem.cs`](OneArm/WGOneArmCarrySystem.cs)
 - [`Content.Server/_WG/RaceOni/OneArm/WGOnOneArmComponent.cs`](OneArm/WGOnOneArmComponent.cs)
+- [`Content.Server/_WG/RaceOni/OpenHands/WGPersonThrowSystem.cs`](OpenHands/WGPersonThrowSystem.cs)
+- [`Content.Server/_WG/RaceOni/OpenHands/WGThrownDownComponent.cs`](OpenHands/WGThrownDownComponent.cs)
+- [`Content.Server/_WG/RaceOni/SharedGourd/WGGourdComponents.cs`](SharedGourd/WGGourdComponents.cs)
+- [`Content.Server/_WG/RaceOni/SharedGourd/WGSakeSystem.cs`](SharedGourd/WGSakeSystem.cs)
+- [`Content.Server/_WG/RaceOni/SharedGourd/WGSharedGourdSystem.cs`](SharedGourd/WGSharedGourdSystem.cs)
 - [`Content.Server/_WG/RaceOni/ShoulderLoad/WGShoulderLoadSystem.cs`](ShoulderLoad/WGShoulderLoadSystem.cs)
 - [`Content.Server/_WG/RaceOni/ShoulderLoad/WGShoulderLoadSystem.Drops.cs`](ShoulderLoad/WGShoulderLoadSystem.Drops.cs)
+- [`Content.Server/_WG/RaceOni/StandBehind/WGGreatBreathSystem.cs`](StandBehind/WGGreatBreathSystem.cs)
+- [`Content.Server/_WG/RaceOni/Tripod/WGTripodSystem.cs`](Tripod/WGTripodSystem.cs)
+- [`Content.Server/_WG/RaceOni/Weapons/WGOniClubWorkSystem.cs`](Weapons/WGOniClubWorkSystem.cs)
+- [`Content.Server/_WG/RaceOni/Weapons/WGWarBowSystem.cs`](Weapons/WGWarBowSystem.cs)
 - [`Content.Server/_WG/RaceOni/WGOniStrengthSystem.cs`](WGOniStrengthSystem.cs)
 
 ### Shared
 
+- [`Content.Shared/_WG/RaceOni/Aim/WGOniAimComponent.cs`](../../../Content.Shared/_WG/RaceOni/Aim/WGOniAimComponent.cs)
+- [`Content.Shared/_WG/RaceOni/Aim/WGOniAimSystem.cs`](../../../Content.Shared/_WG/RaceOni/Aim/WGOniAimSystem.cs)
+- [`Content.Shared/_WG/RaceOni/Challenge/WGArmWrestlerComponent.cs`](../../../Content.Shared/_WG/RaceOni/Challenge/WGArmWrestlerComponent.cs)
+- [`Content.Shared/_WG/RaceOni/Challenge/WGArmWrestlingComponent.cs`](../../../Content.Shared/_WG/RaceOni/Challenge/WGArmWrestlingComponent.cs)
+- [`Content.Shared/_WG/RaceOni/Challenge/WGArmWrestlingSystem.cs`](../../../Content.Shared/_WG/RaceOni/Challenge/WGArmWrestlingSystem.cs)
+- [`Content.Shared/_WG/RaceOni/Feast/WGFeastHostComponent.cs`](../../../Content.Shared/_WG/RaceOni/Feast/WGFeastHostComponent.cs)
+- [`Content.Shared/_WG/RaceOni/Feast/WGStuffedSystem.cs`](../../../Content.Shared/_WG/RaceOni/Feast/WGStuffedSystem.cs)
 - [`Content.Shared/_WG/RaceOni/HoldDoor/WGDoorHolderComponent.cs`](../../../Content.Shared/_WG/RaceOni/HoldDoor/WGDoorHolderComponent.cs)
 - [`Content.Shared/_WG/RaceOni/HoldDoor/WGHeldDoorComponent.cs`](../../../Content.Shared/_WG/RaceOni/HoldDoor/WGHeldDoorComponent.cs)
 - [`Content.Shared/_WG/RaceOni/HoldDoor/WGHeldDoorSystem.cs`](../../../Content.Shared/_WG/RaceOni/HoldDoor/WGHeldDoorSystem.cs)
 - [`Content.Shared/_WG/RaceOni/HoldDoor/WGHoldingDoorComponent.cs`](../../../Content.Shared/_WG/RaceOni/HoldDoor/WGHoldingDoorComponent.cs)
 - [`Content.Shared/_WG/RaceOni/HoldDoor/WGRaiseDoorDoAfterEvent.cs`](../../../Content.Shared/_WG/RaceOni/HoldDoor/WGRaiseDoorDoAfterEvent.cs)
 - [`Content.Shared/_WG/RaceOni/OneArm/WGOneArmCarrierComponent.cs`](../../../Content.Shared/_WG/RaceOni/OneArm/WGOneArmCarrierComponent.cs)
+- [`Content.Shared/_WG/RaceOni/OpenHands/WGOpenHandsComponent.cs`](../../../Content.Shared/_WG/RaceOni/OpenHands/WGOpenHandsComponent.cs)
+- [`Content.Shared/_WG/RaceOni/OpenHands/WGOpenHandsSystem.cs`](../../../Content.Shared/_WG/RaceOni/OpenHands/WGOpenHandsSystem.cs)
+- [`Content.Shared/_WG/RaceOni/SharedGourd/WGGourdSakeEffect.cs`](../../../Content.Shared/_WG/RaceOni/SharedGourd/WGGourdSakeEffect.cs)
+- [`Content.Shared/_WG/RaceOni/SharedGourd/WGSakeRulesSystem.cs`](../../../Content.Shared/_WG/RaceOni/SharedGourd/WGSakeRulesSystem.cs)
+- [`Content.Shared/_WG/RaceOni/SharedGourd/WGSakeStateComponent.cs`](../../../Content.Shared/_WG/RaceOni/SharedGourd/WGSakeStateComponent.cs)
 - [`Content.Shared/_WG/RaceOni/ShoulderLoad/WGShoulderedComponent.cs`](../../../Content.Shared/_WG/RaceOni/ShoulderLoad/WGShoulderedComponent.cs)
 - [`Content.Shared/_WG/RaceOni/ShoulderLoad/WGShoulderingComponent.cs`](../../../Content.Shared/_WG/RaceOni/ShoulderLoad/WGShoulderingComponent.cs)
 - [`Content.Shared/_WG/RaceOni/ShoulderLoad/WGShoulderLiftDoAfterEvent.cs`](../../../Content.Shared/_WG/RaceOni/ShoulderLoad/WGShoulderLiftDoAfterEvent.cs)
 - [`Content.Shared/_WG/RaceOni/ShoulderLoad/WGShoulderLifterComponent.cs`](../../../Content.Shared/_WG/RaceOni/ShoulderLoad/WGShoulderLifterComponent.cs)
 - [`Content.Shared/_WG/RaceOni/ShoulderLoad/WGShoulderRulesSystem.cs`](../../../Content.Shared/_WG/RaceOni/ShoulderLoad/WGShoulderRulesSystem.cs)
+- [`Content.Shared/_WG/RaceOni/StandBehind/WGGreatBreathComponents.cs`](../../../Content.Shared/_WG/RaceOni/StandBehind/WGGreatBreathComponents.cs)
+- [`Content.Shared/_WG/RaceOni/StandBehind/WGGuardianComponent.cs`](../../../Content.Shared/_WG/RaceOni/StandBehind/WGGuardianComponent.cs)
+- [`Content.Shared/_WG/RaceOni/StandBehind/WGMeleeCombatSystem.Cover.cs`](../../../Content.Shared/_WG/RaceOni/StandBehind/WGMeleeCombatSystem.Cover.cs)
+- [`Content.Shared/_WG/RaceOni/Tripod/WGPlantedComponent.cs`](../../../Content.Shared/_WG/RaceOni/Tripod/WGPlantedComponent.cs)
+- [`Content.Shared/_WG/RaceOni/Tripod/WGTripodComponent.cs`](../../../Content.Shared/_WG/RaceOni/Tripod/WGTripodComponent.cs)
+- [`Content.Shared/_WG/RaceOni/Tripod/WGTripodEvents.cs`](../../../Content.Shared/_WG/RaceOni/Tripod/WGTripodEvents.cs)
+- [`Content.Shared/_WG/RaceOni/Tripod/WGTripodRulesSystem.cs`](../../../Content.Shared/_WG/RaceOni/Tripod/WGTripodRulesSystem.cs)
+- [`Content.Shared/_WG/RaceOni/Weapons/WGOniWeaponComponents.cs`](../../../Content.Shared/_WG/RaceOni/Weapons/WGOniWeaponComponents.cs)
+- [`Content.Shared/_WG/RaceOni/Weapons/WGOniWeaponSystem.cs`](../../../Content.Shared/_WG/RaceOni/Weapons/WGOniWeaponSystem.cs)
 - [`Content.Shared/_WG/RaceOni/WGBothHandsSystem.cs`](../../../Content.Shared/_WG/RaceOni/WGBothHandsSystem.cs)
 
 ### Client
 
+- [`Content.Client/_WG/RaceOni/WGArmWrestleUiSystem.cs`](../../../Content.Client/_WG/RaceOni/WGArmWrestleUiSystem.cs)
+- [`Content.Client/_WG/RaceOni/WGArmWrestleWindow.cs`](../../../Content.Client/_WG/RaceOni/WGArmWrestleWindow.cs)
 - [`Content.Client/_WG/RaceOni/WGShoulderedVisualsSystem.cs`](../../../Content.Client/_WG/RaceOni/WGShoulderedVisualsSystem.cs)
+- [`Content.Client/_WG/RaceOni/WGTripodVisualsSystem.cs`](../../../Content.Client/_WG/RaceOni/WGTripodVisualsSystem.cs)
 
 ### Integration tests
 
+- [`Content.IntegrationTests/Tests/_WG/RaceOni/ArmWrestleTest.cs`](../../../Content.IntegrationTests/Tests/_WG/RaceOni/ArmWrestleTest.cs)
+- [`Content.IntegrationTests/Tests/_WG/RaceOni/FeastTest.cs`](../../../Content.IntegrationTests/Tests/_WG/RaceOni/FeastTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/RaceOni/HoldDoorTest.cs`](../../../Content.IntegrationTests/Tests/_WG/RaceOni/HoldDoorTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/RaceOni/OneArmCarryTest.cs`](../../../Content.IntegrationTests/Tests/_WG/RaceOni/OneArmCarryTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/RaceOni/OniTestFloor.cs`](../../../Content.IntegrationTests/Tests/_WG/RaceOni/OniTestFloor.cs)
+- [`Content.IntegrationTests/Tests/_WG/RaceOni/OniWeaponsTest.cs`](../../../Content.IntegrationTests/Tests/_WG/RaceOni/OniWeaponsTest.cs)
+- [`Content.IntegrationTests/Tests/_WG/RaceOni/OpenHandsTest.cs`](../../../Content.IntegrationTests/Tests/_WG/RaceOni/OpenHandsTest.cs)
+- [`Content.IntegrationTests/Tests/_WG/RaceOni/SharedGourdTest.cs`](../../../Content.IntegrationTests/Tests/_WG/RaceOni/SharedGourdTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/RaceOni/ShoulderLoadTest.cs`](../../../Content.IntegrationTests/Tests/_WG/RaceOni/ShoulderLoadTest.cs)
+- [`Content.IntegrationTests/Tests/_WG/RaceOni/StandBehindTest.cs`](../../../Content.IntegrationTests/Tests/_WG/RaceOni/StandBehindTest.cs)
+- [`Content.IntegrationTests/Tests/_WG/RaceOni/TripodTest.cs`](../../../Content.IntegrationTests/Tests/_WG/RaceOni/TripodTest.cs)
 
 ### Prototypes
 
 - [`Resources/Prototypes/_WG/RaceOni/body.yml`](../../../Resources/Prototypes/_WG/RaceOni/body.yml)
+- [`Resources/Prototypes/_WG/RaceOni/challenge.yml`](../../../Resources/Prototypes/_WG/RaceOni/challenge.yml)
+- [`Resources/Prototypes/_WG/RaceOni/feast.yml`](../../../Resources/Prototypes/_WG/RaceOni/feast.yml)
+- [`Resources/Prototypes/_WG/RaceOni/gourd.yml`](../../../Resources/Prototypes/_WG/RaceOni/gourd.yml)
+- [`Resources/Prototypes/_WG/RaceOni/open_hands.yml`](../../../Resources/Prototypes/_WG/RaceOni/open_hands.yml)
+- [`Resources/Prototypes/_WG/RaceOni/stand_behind.yml`](../../../Resources/Prototypes/_WG/RaceOni/stand_behind.yml)
+- [`Resources/Prototypes/_WG/RaceOni/tripod.yml`](../../../Resources/Prototypes/_WG/RaceOni/tripod.yml)
+- [`Resources/Prototypes/_WG/RaceOni/weapons.yml`](../../../Resources/Prototypes/_WG/RaceOni/weapons.yml)
 
 ### Localization
 
+- [`Resources/Locale/en-US/_WG/RaceOni/challenge.ftl`](../../../Resources/Locale/en-US/_WG/RaceOni/challenge.ftl)
+- [`Resources/Locale/en-US/_WG/RaceOni/feast.ftl`](../../../Resources/Locale/en-US/_WG/RaceOni/feast.ftl)
 - [`Resources/Locale/en-US/_WG/RaceOni/general.ftl`](../../../Resources/Locale/en-US/_WG/RaceOni/general.ftl)
+- [`Resources/Locale/en-US/_WG/RaceOni/gourd.ftl`](../../../Resources/Locale/en-US/_WG/RaceOni/gourd.ftl)
 - [`Resources/Locale/en-US/_WG/RaceOni/hold-door.ftl`](../../../Resources/Locale/en-US/_WG/RaceOni/hold-door.ftl)
 - [`Resources/Locale/en-US/_WG/RaceOni/one-arm.ftl`](../../../Resources/Locale/en-US/_WG/RaceOni/one-arm.ftl)
+- [`Resources/Locale/en-US/_WG/RaceOni/open-hands.ftl`](../../../Resources/Locale/en-US/_WG/RaceOni/open-hands.ftl)
 - [`Resources/Locale/en-US/_WG/RaceOni/shoulder-load.ftl`](../../../Resources/Locale/en-US/_WG/RaceOni/shoulder-load.ftl)
+- [`Resources/Locale/en-US/_WG/RaceOni/stand-behind.ftl`](../../../Resources/Locale/en-US/_WG/RaceOni/stand-behind.ftl)
+- [`Resources/Locale/en-US/_WG/RaceOni/tripod.ftl`](../../../Resources/Locale/en-US/_WG/RaceOni/tripod.ftl)
+- [`Resources/Locale/en-US/_WG/RaceOni/weapons.ftl`](../../../Resources/Locale/en-US/_WG/RaceOni/weapons.ftl)
 
 ## Non-modular edits
 
 - [`Content.Server/_EE/Carrying/CarryingSystem.cs`](../../_EE/Carrying/CarryingSystem.cs): a carry on one arm by choice is slower
+- [`Resources/Prototypes/_NF/Loadouts/contractor_loadout_groups.yml`](../../../Resources/Prototypes/_NF/Loadouts/contractor_loadout_groups.yml): a gourd of sake for Oni
+- [`Resources/Prototypes/Loadouts/loadout_groups.yml`](../../../Resources/Prototypes/Loadouts/loadout_groups.yml): a gourd of sake for Oni
 - [`Resources/Prototypes/Nyanotrasen/Entities/Mobs/Species/oni.yml`](../../../Resources/Prototypes/Nyanotrasen/Entities/Mobs/Species/oni.yml): carrying crates and people, holding doors
 
 <!-- WOLFGATE-GENERATED END -->
