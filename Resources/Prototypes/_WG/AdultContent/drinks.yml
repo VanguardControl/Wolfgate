@@ -71,7 +71,7 @@
         amount: 0.15
       - !type:AdjustReagent
         reagent: THC
-        amount: 0.15
+        amount: 0.1
 
 - type: reagent
   id: WGMethenol

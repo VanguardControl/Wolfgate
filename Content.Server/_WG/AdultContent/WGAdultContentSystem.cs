@@ -71,9 +71,15 @@ public sealed partial class WGAdultContentSystem : SharedWGAdultContentSystem
             args.Cancelled = true;
     }
 
-    /// <summary>Lists what a vending machine's adult stock really is, for the window of a player who may open it.</summary>
+    /// <summary>
+    /// Has the look sent, and lists what a vending machine's adult stock really is, for the window of a player who may
+    /// open it.
+    /// </summary>
     private void OnStartup(Entity<WGAdultContentComponent> ent, ref ComponentStartup args)
     {
+        // A client is taken to have what comes from the prototype, but it leaves the look out when it reads one.
+        Dirty(ent);
+
         if (!TryComp<VendingMachineComponent>(ent, out var vending)
             || !_proto.TryIndex<VendingMachineInventoryPrototype>(vending.PackPrototypeId, out var pack))
         {
