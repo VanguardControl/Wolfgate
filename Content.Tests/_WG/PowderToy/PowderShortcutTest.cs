@@ -187,7 +187,7 @@ public sealed class PowderShortcutTest
         }
     }
 
-    private static void Run(PowderSimulation sim, int ticks, System.Action<int>? each = null)
+    private static void Run(PowderSimulation sim, int ticks, System.Action<int> each = null)
     {
         for (var i = 0; i < ticks; i++)
         {
