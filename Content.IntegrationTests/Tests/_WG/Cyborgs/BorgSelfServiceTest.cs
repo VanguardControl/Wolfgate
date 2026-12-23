@@ -8,6 +8,7 @@ using Content.Shared._Common.Consent;
 using Content.Shared._Goobstation.CCVars;
 using Content.Shared._NF.Interaction.Components;
 using Content.Shared._NF.Interaction.Systems;
+using Content.Shared._NF.Shipyard.Components;
 using Content.Shared._NF.Silicons.Borgs;
 using Content.Shared._WG.Cyborgs;
 using Content.Shared.Access;
@@ -496,6 +497,122 @@ public sealed partial class BorgSelfServiceTest
     }
 
     /// <summary>
+    /// A cyborg saved before the gripper module, with no free slot, is given one that takes over its used ID card. It gets
+    /// one only once. If the chassis refuses the module, the card stays in the chassis for the next one.
+    /// </summary>
+    [Test]
+    [TestCase(true)]
+    [TestCase(false)]
+    public async Task SavedCyborgGetsGripperTest(bool fits)
+    {
+        await using var pair = await PoolManager.GetServerClient();
+        var map = await pair.CreateTestMap();
+        var server = pair.Server;
+        var entMan = server.EntMan;
+
+        await server.WaitAssertion(() =>
+        {
+            var containers = entMan.System<SharedContainerSystem>();
+            var borgs = entMan.System<BorgSystem>();
+            var cards = entMan.System<WGBorgIdCardSystem>();
+            var borg = SpawnBorg(entMan, map);
+            var chassis = entMan.GetComponent<BorgChassisComponent>(borg);
+            foreach (var module in chassis.ModuleContainer.ContainedEntities.Where(m => Proto(entMan, m) is Tool or Gripper).ToArray())
+            {
+                Assert.That(containers.Remove(module, chassis.ModuleContainer));
+                entMan.DeleteEntity(module);
+            }
+
+            var slots = chassis.ModuleContainer.ContainedEntities.Count + 1;
+            borgs.SetMaxModules((borg, chassis), slots);
+            if (!fits)
+                borgs.SetModuleWhitelist((borg, chassis), new EntityWhitelist { Components = new[] { "PowerCell" } });
+
+            var (old, card, steel) = OldToolModule(entMan, map);
+            var issued = entMan.Count<WGBorgIdCardComponent>();
+            borgs.InsertModule((borg, chassis), old);
+            borgs.InstallAllModules(borg);
+
+            Assert.That(Grippers(), Is.EqualTo(fits ? 1 : 0));
+            Assert.That(chassis.MaxModules, Is.EqualTo(fits ? slots + 1 : slots));
+            AssertCard(inChassis: !fits);
+            Assert.That(entMan.EntityExists(steel) && !containers.IsEntityInContainer(steel), "The old module's steel was not put down.");
+
+            if (!fits)
+            {
+                borgs.SetModuleWhitelist((borg, chassis), null);
+                Install(entMan, map, borg, Gripper);
+                borgs.InstallAllModules(borg);
+                AssertCard(inChassis: false);
+            }
+
+            Select(entMan, borg, Gripper);
+            Assert.That(entMan.System<SharedHandsSystem>().IsHolding(borg, card), "The cyborg's card is not in its gripper hand.");
+            Assert.That(GripperHands(entMan, borg), Is.EqualTo(4));
+
+            // Installed again without the gripper module, the emptied old module brings no other.
+            var gripper = chassis.ModuleContainer.ContainedEntities.Single(m => Proto(entMan, m) == Gripper);
+            var max = chassis.MaxModules;
+            borgs.DisableAllModules(borg);
+            Assert.That(containers.Remove(gripper, chassis.ModuleContainer));
+            borgs.InstallAllModules(borg);
+            Assert.That(Grippers(), Is.Zero, "The old module gave the cyborg a second gripper module.");
+            Assert.That(chassis.MaxModules, Is.EqualTo(max));
+
+            entMan.DeleteEntity(gripper);
+            entMan.DeleteEntity(borg);
+            return;
+
+            int Grippers() => chassis.ModuleContainer.ContainedEntities.Count(m => Proto(entMan, m) == Gripper);
+
+            void AssertCard(bool inChassis)
+            {
+                Assert.That(cards.TryGetCard(borg, out var own) && own == card, "The cyborg lost its card.");
+                Assert.That(entMan.System<SharedAccessSystem>().TryGetTags(card)?.Count(), Is.EqualTo(1), "The card lost its access.");
+                Assert.That(entMan.HasComponent<ShuttleDeedComponent>(card), "The card lost its deed.");
+                Assert.That(containers.GetContainer(borg, WGBorgIdCardSystem.ContainerId).ContainedEntities, Has.Count.EqualTo(inChassis ? 1 : 0));
+                Assert.That(entMan.Count<WGBorgIdCardComponent>(), Is.EqualTo(issued), "The cyborg was left a second card.");
+            }
+        });
+
+        await pair.CleanReturnAsync();
+    }
+
+    /// <summary>The two loose hands take the same items, but an empty one doesn't take what the other holds.</summary>
+    [Test]
+    public async Task LooseHandLeavesTheOtherAloneTest()
+    {
+        await using var pair = await PoolManager.GetServerClient();
+        var map = await pair.CreateTestMap();
+        var server = pair.Server;
+        var entMan = server.EntMan;
+
+        await server.WaitAssertion(() =>
+        {
+            var hands = entMan.System<SharedHandsSystem>();
+            var borgs = entMan.System<BorgSystem>();
+            var borg = SpawnBorg(entMan, map);
+            var module = Select(entMan, borg, Gripper);
+            Assert.That(hands.TryDrop(borg, Held(entMan, borg, Gripped)));
+
+            var can = Held(entMan, borg, FuelCan);
+            Assert.That(hands.IsHolding(borg, can, out var before));
+            var name = before!.Name;
+            Grip(entMan, borg, can);
+            Assert.That(hands.IsHolding(borg, can, out var after) && after.Name == name, "The empty hand took the item out of the other.");
+
+            borgs.UnselectModule(borg);
+            borgs.SelectModule(borg, module);
+            Assert.That(hands.IsHolding(borg, can), "The item was dropped at a module switch.");
+            Assert.That(GripperHands(entMan, borg), Is.EqualTo(4));
+
+            entMan.DeleteEntity(borg);
+        });
+
+        await pair.CleanReturnAsync();
+    }
+
+    /// <summary>
     /// A used construction module from before it had an RPED and a tile hand gets both. Its machine part is put down and
     /// its old tile stack is taken out, except for the tiles a player added.
     /// </summary>
@@ -711,6 +828,19 @@ public sealed partial class BorgSelfServiceTest
         Assert.That(entMan.System<SharedContainerSystem>().Insert(item, items));
         entMan.System<HandPlaceholderSystem>().SpawnPlaceholder(placeholders, item, proto, new EntityWhitelist());
         return item;
+    }
+
+    /// <summary>A tool module as saved before the gripper module, with a deed and access on the ID card in its hand.</summary>
+    private static (EntityUid Module, EntityUid Card, EntityUid Steel) OldToolModule(IEntityManager entMan, TestMapData map)
+    {
+        var containers = entMan.System<SharedContainerSystem>();
+        var module = entMan.SpawnAttachedTo(Tool, map.GridCoords);
+        var items = containers.EnsureContainer<Container>(module, OldItems);
+        var placeholders = containers.EnsureContainer<Container>(module, OldPlaceholders);
+        var card = StowOld(entMan, map, items, placeholders, Card);
+        entMan.EnsureComponent<ShuttleDeedComponent>(card);
+        entMan.System<SharedAccessSystem>().TrySetTags(card, new ProtoId<AccessLevelPrototype>[] { "Medical" });
+        return (module, card, StowOld(entMan, map, items, placeholders, Material));
     }
 
     /// <summary>Clicks an item with each of the cyborg's empty gripper hands.</summary>

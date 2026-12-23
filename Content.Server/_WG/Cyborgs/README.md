@@ -31,7 +31,11 @@ It also covers player AI cores; see **Station AI** below.
 - **Modules from saved ships** can be older than their prototype. On select, `DroppableBorgModuleSystem.Refresh` gives a
   module its current hands, whitelists and labels, and puts down what was in a hand it lost.
   `WGBorgOldModuleSystem` does that on install for a module that lost all of them, such as a tool module from before the
-  gripper module; a used ID card in it (a deed, access or messages) replaces the cyborg's own if that is unused. `BorgSystem.OldItems` swaps built-in items the same way, and first empties an old RPED and puts down tiles a player added to an old stack.
+  gripper module. A cyborg without a gripper module is first given one, with an extra slot if none is free, and that takes
+  over the old module's ID card with its deed, access and messages. If the chassis refuses the module, the card is kept in
+  the chassis for the next one. In a cyborg that has a gripper module, a used card (a deed, access or messages) replaces
+  the cyborg's own if that is unused. `BorgSystem.OldItems` swaps built-in items the same way, and first empties an old
+  RPED and puts down tiles a player added to an old stack.
 - **Part exchanger**: a cyborg has no free hand to take parts out with, so `WGBorgRpedSystem` gives it a verb that empties
   the RPED onto the floor.
 - **Scanners**: the RCD module also carries a gas analyzer, geiger counter and t-ray scanner.
@@ -246,7 +250,9 @@ borg-bound AI, the overwatch view and the chassis company.
   - the mode switch now runs before the mind transfer
   - a drone being deleted has no place left to drop the eye
 - [`Content.Shared/_Goobstation/CCVars/CCVars.Goob.cs`](../../../Content.Shared/_Goobstation/CCVars/CCVars.Goob.cs): off, as it always played, since only a change to it is ever read
-- [`Content.Shared/_NF/Interaction/Systems/HandPlaceholderSystem.cs`](../../../Content.Shared/_NF/Interaction/Systems/HandPlaceholderSystem.cs): as for any hand, what is stuck fast stays put, such as a harpoon in a hull before it is pried out
+- [`Content.Shared/_NF/Interaction/Systems/HandPlaceholderSystem.cs`](../../../Content.Shared/_NF/Interaction/Systems/HandPlaceholderSystem.cs)
+  - as for any hand, what is stuck fast stays put, such as a harpoon in a hull before it is pried out
+  - two hands can take the same item, and taking it from the other hand crossed their placeholders
 - [`Content.Shared/_NF/Silicons/Borgs/DroppableBorgModuleComponent.cs`](../../../Content.Shared/_NF/Silicons/Borgs/DroppableBorgModuleComponent.cs)
   - for a module that also has built-in tools
   - for a hand that takes more than its first item suggests

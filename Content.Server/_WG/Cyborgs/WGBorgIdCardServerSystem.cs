@@ -147,6 +147,34 @@ public sealed partial class WGBorgIdCardServerSystem : EntitySystem
         return taken;
     }
 
+    /// <summary>
+    /// Keeps a card in the chassis with everything on it, as one issued at spawn is kept, until a gripper module is
+    /// installed and takes it. False if this is no cyborg card or the chassis has one already.
+    /// </summary>
+    public bool TryKeep(EntityUid borg, EntityUid card)
+    {
+        if (!HasComp<WGBorgIdCardComponent>(card))
+            return false;
+
+        var own = _container.EnsureContainer<Container>(borg, WGBorgIdCardSystem.ContainerId);
+        if (own.ContainedEntities.Count > 0)
+            return false;
+
+        // It leaves the hand it was in for good.
+        RemComp<HandPlaceholderRemoveableComponent>(card);
+        if (!_container.Insert(card, own, force: true))
+            return false;
+
+        // Without a player yet, OnPlayerAttached does this.
+        if (HasComp<ActorComponent>(borg))
+        {
+            EnsureRecord(borg, card);
+            _idOwner.Stamp(card, borg, overwrite: true);
+        }
+
+        return true;
+    }
+
     /// <summary>Whether a card holds something its player would miss: a deed, access or messages.</summary>
     private bool IsUsed(EntityUid card)
     {
