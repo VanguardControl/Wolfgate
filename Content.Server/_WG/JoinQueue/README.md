@@ -12,7 +12,7 @@ the connect screen wanders about asking for spills, mopping up any the player cl
 - Admins who bypass the cap and players who already reached the lobby this round skip the queue, as they skip the cap.
 - While players wait, someone who has sat inactive in the lobby for `wg.join_queue.lobby_idle_minutes` (10, 0 turns it
   off) is disconnected to make room. They get a chat warning and a window flash a minute before. The longest idle go
-  first, and only as many as there are players waiting. Admins and players in the round stay. A player disconnected this
+  first, and only as many as it takes to let everyone waiting in. Admins and players in the round stay. A player disconnected this
   way waits in the queue if they come back. Clients in the lobby report mouse and keyboard use, so time in the character
   editor counts as active.
 - A round restart leaves waiting players out of the lobby, so they can't ready up past the queue. Admins see

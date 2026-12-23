@@ -3,6 +3,7 @@ using Content.Client._WG.JoinQueue;
 using Content.IntegrationTests.Pair;
 using Content.Server._WG.JoinQueue;
 using Content.Server.Administration.Managers;
+using Content.Server.GameTicking;
 using Content.Shared._WG.JoinQueue;
 using Content.Shared.CCVar;
 using Robust.Shared.Enums;
@@ -72,6 +73,49 @@ public sealed class LobbyIdleTest
             cfg.SetCVar(CCVars.ConsoleLoginLocal, CCVars.ConsoleLoginLocal.DefaultValue);
             cfg.SetCVar(JoinQueueCVars.LobbyIdleMinutes, JoinQueueCVars.LobbyIdleMinutes.DefaultValue);
         });
+        await pair.CleanReturnAsync();
+    }
+
+    /// <summary>
+    /// A player who comes back after giving up their slot waits, and is off the lobby's record: the round start would
+    /// spawn them past the cap otherwise.
+    /// </summary>
+    [Test]
+    public async Task ReturningPlayerWaitsOffTheLobbyRecord()
+    {
+        const string name = "integration_lobby_idler";
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings { InLobby = true, Dirty = true });
+        var server = pair.Server;
+        var cfg = server.CfgMan;
+        var queue = server.ResolveDependency<ServerQueue>();
+        var ticker = server.System<GameTicker>();
+
+        var cap = cfg.GetCVar(CCVars.SoftMaxPlayers);
+        var adminsCount = cfg.GetCVar(CCVars.AdminsCountForMaxPlayers);
+        var first = await server.AddDummySession(name);
+        var user = first.UserId;
+        await WaitFor(pair, () => ticker.PlayerGameStatuses.ContainsKey(user), "the player to reach the lobby");
+
+        await server.WaitPost(() => queue.GiveUpSlot(user));
+        await server.RemoveDummySession(first);
+        await server.WaitPost(() =>
+        {
+            cfg.SetCVar(CCVars.SoftMaxPlayers, 1);
+            cfg.SetCVar(CCVars.AdminsCountForMaxPlayers, true);
+        });
+
+        var second = await server.AddDummySession(name);
+        Assert.That(second.UserId, Is.EqualTo(user));
+        await WaitFor(pair, () => queue.IsWaiting(user), "the returning player to wait in the queue");
+        await server.WaitAssertion(() => Assert.That(ticker.PlayerGameStatuses.ContainsKey(user), Is.False,
+            "A player waiting in the queue is still on record as being in the lobby."));
+
+        await server.WaitPost(() =>
+        {
+            cfg.SetCVar(CCVars.SoftMaxPlayers, cap);
+            cfg.SetCVar(CCVars.AdminsCountForMaxPlayers, adminsCount);
+        });
+        await WaitFor(pair, () => ticker.PlayerGameStatuses.ContainsKey(user), "the returning player to be let in");
         await pair.CleanReturnAsync();
     }
 

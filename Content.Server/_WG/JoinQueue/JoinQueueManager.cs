@@ -104,6 +104,10 @@ public sealed partial class JoinQueueManager
             if (SkipsQueue(user))
                 return false;
 
+            // Someone who gave up their slot may still be on record as ready.
+            if (EntitySystem.TryGet<GameTicker>(out var ticker))
+                ticker.WgForgetLobbyPlayer(user);
+
             // This session is already counted, so at the cap there is still a slot for it.
             if (_line.Present == 0 && ActiveCount() <= Cap)
                 return false;

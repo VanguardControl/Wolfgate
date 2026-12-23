@@ -12,8 +12,8 @@ using Robust.Shared.Timing;
 namespace Content.Server._WG.JoinQueue;
 
 /// <summary>
-/// While players wait in the join queue, disconnects those who sit inactive in the lobby, as many as there are players
-/// waiting. Admins stay.
+/// While players wait in the join queue, disconnects those who sit inactive in the lobby, as many as it takes to
+/// let everyone waiting in. Admins stay.
 /// </summary>
 public sealed partial class LobbyIdleSystem : EntitySystem
 {
@@ -110,7 +110,9 @@ public sealed partial class LobbyIdleSystem : EntitySystem
 
     private bool InLobby(ICommonSession session)
     {
+        // One an admin put in a body has no lobby screen, and reports no input.
         return session.Status == SessionStatus.InGame
+            && session.AttachedEntity == null
             && _ticker.PlayerGameStatuses.TryGetValue(session.UserId, out var status)
             && status != PlayerGameStatus.JoinedGame
             && !_admins.IsAdmin(session, includeDeAdmin: true);
