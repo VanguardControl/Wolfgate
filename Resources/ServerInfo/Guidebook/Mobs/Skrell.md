@@ -17,3 +17,37 @@
   - Skrell are a naturally psionic species and possess innate telepathic abilities. They can form pockets of communal dreamscapes where Skrell can consciously interact in their sleep.
   - Possess limited facial muscles, relying on head-tail movements, vocalization, and various other body movements to express themselves.
   - Are a single-gender species, though they may present as masculine or feminine to better blend in with other species.
+
+  ## The Long Breath
+
+  Use **Long Breath** and you need no air for up to 90 seconds. Nothing in the air gets into your lungs meanwhile, smoke and gas included. An alert shows the time left, and a click on it lets you breathe again. You suffocate no faster than a human does.
+
+  Running uses it up twice as fast, and [color=#ffa500]you can't speak while you hold it[/color]. Sign language still works. Afterwards you are slow for 5 seconds, and you need full lungs before the next one: an empty breath takes 60 seconds of good air to come back. It doesn't help against pressure, cold or anything on your skin.
+
+  Under water it takes the place of the breath every swimmer holds. Start it before you dive, as what you have already held comes off. Let it go down there without a tank and you start to drown.
+
+  ## Skrellian and Head-Tails
+
+  You speak **Skrellian** as well as Bubblish and Andromeda Standard. To anyone else it is warbles and long vowels. Start a line with ^skr to use it once. Translators for it come from the same places as the others.
+
+  Your face doesn't show much, so your head-tails do. The emote wheel has five gestures that everyone can read: curl them when amused, droop them when sad, lift them when curious, wrap them when worried, and flick them when impatient.
+
+  ## A Life of Study
+
+  Under Quirks in the character creator you can pick one field you spent a century on: medicine, stars, plants and beasts, machines, or history. It costs no points.
+
+  In a round, right-click something in your field within 2 tiles and choose **Look closely**. After 3 seconds you get a short note about it. A doctor reads the names of the wounds that show, and clothing still hides the rest. A historian's note can open the lore book at the right page. The notes never give numbers. For those you need a scanner.
+
+  ## A Patient Tutor
+
+  You can teach anyone, whatever their race, to understand a language. Sit down within 2 tiles of each other, right-click them and choose one under **Teach a language**. They click an alert to agree. It takes 10 minutes in all, and you can talk or trade meanwhile. If one of you gets up, only the minute you were in is lost.
+
+  You can teach Skrellian, Bubblish and any language you took as a trait. Your pupil understands it until the round ends and never learns to speak it. You have one pupil at a time, and each player can learn one language a round.
+
+  ## The Long Chronicle
+
+  A saved Skrell character starts each round with their **long chronicle**, and it holds what they wrote in earlier rounds. Open it to write this shift's page, up to 400 characters. You get one page a round and can't change it later. The book keeps the last 50.
+
+  Once the page is written, hold the book and use it on someone to ask them to sign. They see what the page says and click an alert to agree. The name in the book is the one others see them by at that moment. **Read aloud** says a page out loud in your own voice.
+
+  Anyone who picks up the book can read it. If it is lost or burned, you have a new copy with the same pages next round. Staff can read and remove pages.

@@ -31,6 +31,7 @@ Two components add a verb and hold the rules:
 ### Server
 
 - [`Content.Server/_WG/LanguageLessons/WGLanguageLessonSystem.cs`](WGLanguageLessonSystem.cs)
+- [`Content.Server/_WG/LanguageLessons/WGLanguageLessonSystem.Tutor.cs`](WGLanguageLessonSystem.Tutor.cs)
 - [`Content.Server/_WG/LanguageLessons/WGLessonComponents.cs`](WGLessonComponents.cs)
 - [`Content.Server/_WG/LanguageLessons/WGLessonRules.cs`](WGLessonRules.cs)
 
