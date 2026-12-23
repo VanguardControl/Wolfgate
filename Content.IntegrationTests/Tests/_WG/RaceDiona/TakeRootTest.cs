@@ -254,7 +254,7 @@ public sealed class TakeRootTest
             Assert.That(fire.Weight, Is.EqualTo(6f));
 
             var other = Place(entMan, grid, 5);
-            foreach (var body in new[] { diona, other.Owner })
+            foreach (var body in new EntityUid[] { diona, other })
             {
                 reactive.DoEntityReaction(body, new Solution("WeedKiller", 20), ReactionMethod.Touch);
             }

@@ -115,7 +115,7 @@ public sealed class BearFruitTest
             Assert.That(Swallow(entMan, diona, "PoppySeeds"), Is.False, "took a drug crop");
 
             var plain = server.ProtoMan.Index<SeedPrototype>("apple");
-            var changed = botany.SpawnSeedPacket(plain.Clone(), DionaTestKit.At(map.Grid, 5, 5), diona);
+            var changed = botany.SpawnSeedPacket(entMan.System<MutationSystem>().Cross(plain, plain), DionaTestKit.At(map.Grid, 5, 5), diona);
             Assert.That(entMan.System<WGFruitSystem>().TrySwallow(diona, changed), Is.False, "took a seed with other genes");
             Assert.That(entMan.HasComponent<WGGraftComponent>(diona), Is.False);
             Assert.That(entMan.Deleted(changed) || entMan.IsQueuedForDeletion(changed), Is.False, "ate a seed that didn't take");
