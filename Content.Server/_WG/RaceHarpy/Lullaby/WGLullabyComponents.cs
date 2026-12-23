@@ -57,6 +57,10 @@ public sealed partial class WGLulledComponent : Component
     [ViewVariables]
     public EntityUid Singer;
 
+    /// <summary>The alert that offers sleep, to take it back even if the singer is gone.</summary>
+    [ViewVariables]
+    public ProtoId<AlertPrototype>? SleepAlert;
+
     /// <summary>Whether it was offered sleep.</summary>
     [ViewVariables]
     public bool Drowsy;

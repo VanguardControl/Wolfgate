@@ -147,6 +147,52 @@ public sealed class LullabyTest
         }
     }
 
+    [Test]
+    public async Task EndsWithoutEitherOfThem()
+    {
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings { Connected = true });
+        var server = pair.Server;
+        var entMan = server.EntMan;
+        var map = await pair.CreateTestMap();
+        var grid = map.Grid.Owner;
+        var lullaby = entMan.System<WGLullabySystem>();
+
+        EntityUid harpy = default, human = default;
+        await server.WaitAssertion(() =>
+        {
+            HarpyTestKit.LayFloor(entMan, server.ResolveDependency<ITileDefinitionManager>(), map.Grid, HarpyTestKit.IndoorTile);
+            harpy = HarpyTestKit.PlaceBody(entMan, grid, Quick, 1, 1);
+            human = HarpyTestKit.PlaceBody(entMan, grid, "MobHuman", 2, 1);
+            entMan.System<StandingStateSystem>().Down(human);
+            SetPlaying(entMan, harpy, true);
+
+            server.PlayerMan.SetAttachedEntity(pair.Player!, human);
+            Begin();
+            server.PlayerMan.SetAttachedEntity(pair.Player!, null);
+            Assert.That(entMan.GetComponent<WGLullabySingerComponent>(harpy).Listener, Is.Null, "it sings to someone who left");
+            Assert.That(entMan.HasComponent<WGLulledComponent>(human), Is.False);
+
+            server.PlayerMan.SetAttachedEntity(pair.Player!, harpy);
+            Begin();
+            server.PlayerMan.SetAttachedEntity(pair.Player!, null);
+            Assert.That(entMan.HasComponent<WGLulledComponent>(human), Is.False, "a singer who left sings on");
+
+            Begin();
+            entMan.DeleteEntity(harpy);
+            Assert.That(entMan.HasComponent<WGLulledComponent>(human), Is.False, "the song outlived the singer");
+        });
+
+        await pair.CleanReturnAsync();
+
+        void Begin()
+        {
+            Entity<WGLullabySingerComponent> singer = (harpy, entMan.GetComponent<WGLullabySingerComponent>(harpy));
+            Assert.That(lullaby.TryOffer(singer, human), Is.True);
+            Assert.That(entMan.System<WGPlayerAskSystem>().TryAccept(human, singer.Comp.AskAlert), Is.True);
+            Assert.That(entMan.HasComponent<WGLulledComponent>(human), Is.True);
+        }
+    }
+
     /// <summary>Only the instrument window of a connected player starts a song, so the test says there is one.</summary>
     private static void SetPlaying(IEntityManager entMan, EntityUid harpy, bool playing)
     {

@@ -19,6 +19,7 @@ using Content.Shared.Popups;
 using Content.Shared.Standing;
 using Content.Shared.Verbs;
 using Robust.Shared.Containers;
+using Robust.Shared.Player;
 using Robust.Shared.Timing;
 using Robust.Shared.Utility;
 
@@ -60,10 +61,12 @@ public sealed partial class WGLullabySystem : EntitySystem
         SubscribeLocalEvent<WGLullabySingerComponent, GetVerbsEvent<InnateVerb>>(OnGetVerbs);
         SubscribeLocalEvent<WGLullabySingerComponent, WGAskAcceptedEvent>(OnAccepted);
         SubscribeLocalEvent<WGLullabySingerComponent, WolfmedBodyHitEvent>(OnSingerHit);
+        SubscribeLocalEvent<WGLullabySingerComponent, PlayerDetachedEvent>(OnSingerDetached);
         SubscribeLocalEvent<WGLullabySingerComponent, ComponentShutdown>(OnSingerShutdown);
 
         SubscribeLocalEvent<WGLulledComponent, WolfmedBodyHitEvent>(OnListenerHit);
         SubscribeLocalEvent<WGLulledComponent, WGLullabySleepAlertEvent>(OnSleepAlert);
+        SubscribeLocalEvent<WGLulledComponent, PlayerDetachedEvent>(OnListenerDetached);
         SubscribeLocalEvent<WGLulledComponent, ComponentShutdown>(OnListenerShutdown);
 
         SubscribeLocalEvent<WGLullabySleeperComponent, WolfmedBodyHitEvent>(OnSleeperHit);
@@ -154,7 +157,9 @@ public sealed partial class WGLullabySystem : EntitySystem
         ent.Comp.SingerAt = Transform(ent).Coordinates;
         ent.Comp.ListenerAt = Transform(listener).Coordinates;
         ent.Comp.SleepAt = _timing.CurTime + ent.Comp.SleepAfter;
-        EnsureComp<WGLulledComponent>(listener).Singer = ent;
+        var lulled = EnsureComp<WGLulledComponent>(listener);
+        lulled.Singer = ent;
+        lulled.SleepAlert = ent.Comp.SleepAlert;
         Soothe(ent, listener);
         _popup.PopupEntity(Loc.GetString("wg-harpy-lullaby-start", ("user", Identity.Entity(ent, EntityManager)),
             ("target", Identity.Entity(listener, EntityManager))), ent);
@@ -174,7 +179,8 @@ public sealed partial class WGLullabySystem : EntitySystem
             return;
 
         _next = _timing.CurTime + Interval;
-        var query = EntityQueryEnumerator<WGLullabySingerComponent>();
+        // Paused ones too: a body someone was changed out of is set aside, and must let go of its listener.
+        var query = AllEntityQuery<WGLullabySingerComponent>();
         while (query.MoveNext(out var uid, out var singer))
         {
             if (singer.Listener is not { } listener)
@@ -253,12 +259,28 @@ public sealed partial class WGLullabySystem : EntitySystem
         End(ent);
     }
 
+    /// <summary>The player left, or went into another body.</summary>
+    private void OnSingerDetached(Entity<WGLullabySingerComponent> ent, ref PlayerDetachedEvent args)
+    {
+        End(ent);
+    }
+
     private void OnSingerShutdown(Entity<WGLullabySingerComponent> ent, ref ComponentShutdown args)
     {
         End(ent);
     }
 
     private void OnListenerHit(Entity<WGLulledComponent> ent, ref WolfmedBodyHitEvent args)
+    {
+        EndFor(ent);
+    }
+
+    private void OnListenerDetached(Entity<WGLulledComponent> ent, ref PlayerDetachedEvent args)
+    {
+        EndFor(ent);
+    }
+
+    private void EndFor(Entity<WGLulledComponent> ent)
     {
         if (TryComp<WGLullabySingerComponent>(ent.Comp.Singer, out var singer))
             End((ent.Comp.Singer, singer));
@@ -270,8 +292,8 @@ public sealed partial class WGLullabySystem : EntitySystem
             return;
 
         _pain.WgHoldRelief(ent.Owner, ReliefId, FixedPoint2.Zero);
-        if (ent.Comp.Drowsy && TryComp<WGLullabySingerComponent>(ent.Comp.Singer, out var singer))
-            _alerts.ClearAlert(ent, singer.SleepAlert);
+        if (ent.Comp.SleepAlert is { } alert)
+            _alerts.ClearAlert(ent, alert);
     }
 
     #endregion
@@ -302,8 +324,8 @@ public sealed partial class WGLullabySystem : EntitySystem
             return false;
 
         EnsureComp<WGLullabySleeperComponent>(ent);
-        if (TryComp<WGLullabySingerComponent>(ent.Comp.Singer, out var singer))
-            _alerts.ClearAlert(ent, singer.SleepAlert);
+        if (ent.Comp.SleepAlert is { } alert)
+            _alerts.ClearAlert(ent, alert);
 
         return true;
     }
