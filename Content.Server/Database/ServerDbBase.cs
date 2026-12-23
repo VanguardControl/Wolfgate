@@ -7,6 +7,7 @@ using System.Text.Json;
 using System.Threading;
 using System.Threading.Tasks;
 using Content.Server._Mono.Company;
+using Content.Server._WG.EmoteVoices; // WOLFGATE(EmoteVoices)
 using Content.Server._WG.Genitals; // WOLFGATE(Genitals)
 using Content.Server._WG.Prototypes; // WOLFGATE(Prototypes)
 using Content.Server._WG.CustomItems; // WOLFGATE(CustomItems)
@@ -366,6 +367,7 @@ namespace Content.Server.Database
                 MarkingGlow = MarkingGlowRules.FromStored(profile.MarkingGlow), // WOLFGATE(MarkingGlow)
                 CyborgDescription = profile.CyborgDescription ?? string.Empty, // WOLFGATE(Cyborgs)
                 LegStance = (LegStance) profile.LegStance, // WOLFGATE(LegStyle)
+                Density = Content.Shared._WG.CharacterSize.WGBodyDensity.FromStored(markingsRaw), // WOLFGATE(CharacterSize)
                 Biotype = (WGBiotype) profile.Biotype, // WOLFGATE(Biotype)
                 // WOLFGATE(BioAugments) START: load the character's bank separately from their tissue
                 BankedGoo = int.TryParse(profile.Augments?.Split(';').FirstOrDefault(e => e.StartsWith("Goo:", StringComparison.Ordinal))?[4..],
@@ -386,6 +388,8 @@ namespace Content.Server.Database
                 TypingIndicator = WGTypingBubbleRules.FromStored(profile.TypingIndicator), // WOLFGATE(TypingBubble)
                 MessageSound = MessageSoundRules.FromStored(profile.MessageSound), // WOLFGATE(EmoteVoices)
                 SpeechVoice = SpeechVoiceJson.FromStored(profile.SpeechVoice), // WOLFGATE(Voice)
+                ExtraEmotes = EmoteVoiceJson.ExtrasFromStored(profile.SpeechVoice), // WOLFGATE(EmoteVoices): kept in the voice settings' JSON
+                EmotePitch = EmoteVoiceJson.PitchFromStored(profile.SpeechVoice), // WOLFGATE(EmoteVoices): kept in the voice settings' JSON
             };
         }
 
@@ -399,6 +403,10 @@ namespace Content.Server.Database
             {
                 markingStrings.Add(marking.ToString());
             }
+            // WOLFGATE(CharacterSize) START: the density goes with the markings, as an entry other builds skip
+            if (Content.Shared._WG.CharacterSize.WGBodyDensity.ToStored(humanoid.Density) is { } density)
+                markingStrings.Add(density);
+            // WOLFGATE END
             var markings = JsonSerializer.SerializeToDocument(markingStrings);
 
             profile.CharacterName = humanoid.Name;
@@ -452,6 +460,7 @@ namespace Content.Server.Database
             profile.LaughVoice = EmoteVoiceRules.ToStored(humanoid.LaughVoice); // WOLFGATE(EmoteVoices)
             profile.MessageSound = MessageSoundRules.ToStored(humanoid.MessageSound); // WOLFGATE(EmoteVoices)
             profile.SpeechVoice = SpeechVoiceJson.ToStored(humanoid.SpeechVoice); // WOLFGATE(Voice)
+            profile.SpeechVoice = EmoteVoiceJson.AddTo(profile.SpeechVoice, humanoid.ExtraEmotes, humanoid.EmotePitch); // WOLFGATE(EmoteVoices): kept in the voice settings' JSON
 
             // WOLFGATE(Genitals) START: anatomy JSON; an unreadable column is kept as it is until the player edits anatomy.
             if (!(existingRow && humanoid.Genitals.LoadFailed))

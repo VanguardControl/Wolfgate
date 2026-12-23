@@ -732,6 +732,7 @@ Only files under the Starlight License or MPL-2.0 must mark every edit, so for o
   - and removes them
 - [`Resources/Prototypes/_NF/Catalog/Fills/Lockers/heads.yml`](../../Resources/Prototypes/_NF/Catalog/Fills/Lockers/heads.yml): Caelestinus Expansion I (#675) reverted
 - [`Resources/Prototypes/_NF/Catalog/VendingMachines/Inventories/engivend.yml`](../../Resources/Prototypes/_NF/Catalog/VendingMachines/Inventories/engivend.yml): radiation suits buyable from the EngiVend
+- [`Resources/Prototypes/_NF/Entities/Clothing/Eyes/hud.yml`](../../Resources/Prototypes/_NF/Entities/Clothing/Eyes/hud.yml): a security HUD for the medsec HUD recipe; the list replaces the parent's tags
 - [`Resources/Prototypes/_NF/Entities/Clothing/Wallet/base_wallet.yml`](../../Resources/Prototypes/_NF/Entities/Clothing/Wallet/base_wallet.yml): ID cards, vehicle keys and radio encryption keys go in wallets (#454)
 - [`Resources/Prototypes/_NF/Entities/Mobs/NPCs/mob_hostile_syndicate.yml`](../../Resources/Prototypes/_NF/Entities/Mobs/NPCs/mob_hostile_syndicate.yml)
   - was 1; one saboteur kept a whole squad under EMP
@@ -757,6 +758,8 @@ Only files under the Starlight License or MPL-2.0 must mark every edit, so for o
 - [`Resources/Prototypes/_NF/Loadouts/contractor_loadout_groups.yml`](../../Resources/Prototypes/_NF/Loadouts/contractor_loadout_groups.yml)
   - Adds custom armor vest and armored labcoat for vagrants
   - Adds colorable station rep cap for vagrants
+  - looks-only hats that only the captain, TSF and PDV lists had
+  - plain scarves and ties that only the TSF and PDV lists had
 - [`Resources/Prototypes/_NF/Loadouts/mercenary_loadout_groups.yml`](../../Resources/Prototypes/_NF/Loadouts/mercenary_loadout_groups.yml): Adds colorable station rep cap for vagrants
 - [`Resources/Prototypes/_NF/Loadouts/pilot_loadout_groups.yml`](../../Resources/Prototypes/_NF/Loadouts/pilot_loadout_groups.yml): Adds colorable station rep cap for vagrants
 - [`Resources/Prototypes/_NF/Recipes/Lathes/misc.yml`](../../Resources/Prototypes/_NF/Recipes/Lathes/misc.yml): Add whistle to mercfab and vend
