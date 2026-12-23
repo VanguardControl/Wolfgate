@@ -42,6 +42,7 @@
       - Cold
       - Asphyxiation
     - type: WGSnuffLamp
+    - type: WGDarkHand
     # WOLFGATE END
     - type: HumanoidAppearance
       species: Shadekin

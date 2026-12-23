@@ -27,3 +27,15 @@ or brighter light takes one every 30 seconds.
   emergency lights share parents with wall lamps.
 - The lamp's switch is never changed. `WGSnuffedLampComponent` holds it dark in `SharedPoweredLightSystem.UpdateLight`,
   and isn't saved with a ship. Anyone can take it off with an empty-hand touch. Each lamp put out is in the admin log.
+
+## A Hand in the Dark
+
+A Shadekin standing in darkness holds out a hand to one person in reach, who has 20 seconds to take it (`PlayerAsk`).
+While the hands hold, the guest sees dimly in the dark and the Shadekin leads them at a walk.
+
+- It is an ordinary pull with the guest's hand taken as well (`WGDarkHandSystem`). Both need a free hand. Whatever ends a
+  pull ends it: letting go, a shove, or the guest walking off by themselves.
+- It also ends when either is hit by something, when either draws a gun or a heavy melee weapon or goes into combat mode,
+  and when the light on the Shadekin goes above Low. At Low the guest sees nothing extra, as the Shadekin doesn't.
+- The sight is a `NightVisionComponent` lent to the guest, at 0.06 light where a Shadekin has 0.15. Someone who has one
+  already keeps their own.
