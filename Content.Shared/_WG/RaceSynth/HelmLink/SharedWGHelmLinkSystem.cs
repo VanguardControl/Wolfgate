@@ -1,4 +1,5 @@
 using Content.Shared.Doors.Components;
+using Content.Shared.Hands;
 using Content.Shared.Interaction.Events;
 using Content.Shared.Item;
 using Content.Shared.Pulling.Events;

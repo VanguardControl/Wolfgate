@@ -36,7 +36,7 @@ public sealed class SoftwareTest : SynthGameTest
     private Entity<WGSynthMemoryComponent> Memory => (Synth, SEntMan.GetComponent<WGSynthMemoryComponent>(Synth));
     private float DrawShare => SEntMan.GetComponent<SynthBatteryComponent>(Synth).WgDrawShare;
 
-    private List<DoAfter> Jobs => SEntMan.GetComponent<DoAfterComponent>(Synth).DoAfters.Values
+    private List<Content.Shared.DoAfter.DoAfter> Jobs => SEntMan.GetComponent<DoAfterComponent>(Synth).DoAfters.Values
         .Where(job => !job.Cancelled && !job.Completed).ToList();
 
     private WGSynthCoreComponent Core

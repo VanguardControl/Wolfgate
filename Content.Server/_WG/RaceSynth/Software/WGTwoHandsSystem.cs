@@ -89,7 +89,7 @@ public sealed partial class WGTwoHandsSystem : EntitySystem
             Dirty(ent, doAfters);
     }
 
-    private void Stretch(DoAfter job, float by)
+    private void Stretch(Content.Shared.DoAfter.DoAfter job, float by)
     {
         var elapsed = _timing.CurTime - job.StartTime;
         var args = job.Args;
