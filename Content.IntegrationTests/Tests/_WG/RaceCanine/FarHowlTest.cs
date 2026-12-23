@@ -53,7 +53,7 @@ public sealed class FarHowlTest
         {
             EntityUid Spawn(string mob, float x, float y)
             {
-                var uid = entMan.SpawnEntity(mob, new MapCoordinates(new Vector2(x, y), map.MapId));
+                var uid = entMan.Spawn(mob, new MapCoordinates(new Vector2(x, y), map.MapId));
                 server.System<SharedGodmodeSystem>().EnableGodmode(uid);
                 return uid;
             }
@@ -129,7 +129,7 @@ public sealed class FarHowlTest
 
         await server.WaitAssertion(() =>
         {
-            var caller = entMan.SpawnEntity(Canine, new MapCoordinates(new Vector2(20f, 20f), map.MapId));
+            var caller = entMan.Spawn(Canine, new MapCoordinates(new Vector2(20f, 20f), map.MapId));
             Assert.That(server.System<WGFarCallSystem>().TryStart((caller, entMan.GetComponent<WGFarCallerComponent>(caller))), Is.False,
                 "a Canine howled in space");
         });

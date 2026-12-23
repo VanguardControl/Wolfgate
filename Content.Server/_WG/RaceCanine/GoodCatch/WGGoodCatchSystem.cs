@@ -193,7 +193,7 @@ public sealed partial class WGGoodCatchSystem : EntitySystem
             return false;
 
         if (TryComp<MeleeWeaponComponent>(item, out var melee) && melee.Damage.GetTotal() > ent.Comp.MaxDamage
-            || TryComp<DamageOtherOnHitComponent>(item, out var thrown) && thrown.Damage.GetTotal() > ent.Comp.MaxDamage
+            || TryComp<DamageOtherOnHitComponent>(item, out var thrown) && thrown.Damage is { } harm && harm.GetTotal() > ent.Comp.MaxDamage
             || TryComp<ItemToggleComponent>(item, out var toggle) && toggle.Activated)
             return false;
 

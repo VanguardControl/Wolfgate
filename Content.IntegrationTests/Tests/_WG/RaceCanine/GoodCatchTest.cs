@@ -33,9 +33,9 @@ public sealed class GoodCatchTest
         EntityUid dog = default, thrower = default, item = default;
         await server.WaitPost(() =>
         {
-            dog = entMan.SpawnEntity("WGMobCanine", new MapCoordinates(new Vector2(20f, 20f), map.MapId));
-            thrower = entMan.SpawnEntity("MobHuman", new MapCoordinates(new Vector2(16.5f, 20f), map.MapId));
-            item = entMan.SpawnEntity(thing, new MapCoordinates(new Vector2(17f, 20f), map.MapId));
+            dog = entMan.Spawn("WGMobCanine", new MapCoordinates(new Vector2(20f, 20f), map.MapId));
+            thrower = entMan.Spawn("MobHuman", new MapCoordinates(new Vector2(16.5f, 20f), map.MapId));
+            item = entMan.Spawn(thing, new MapCoordinates(new Vector2(17f, 20f), map.MapId));
             server.System<SharedGodmodeSystem>().EnableGodmode(dog);
             server.System<SharedGodmodeSystem>().EnableGodmode(thrower);
         });

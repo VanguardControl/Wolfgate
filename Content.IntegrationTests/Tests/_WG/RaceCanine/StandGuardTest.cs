@@ -33,7 +33,7 @@ public sealed class StandGuardTest
         {
             EntityUid Spawn(string mob, float x, float y)
             {
-                var uid = entMan.SpawnEntity(mob, new MapCoordinates(new Vector2(20f + x, 20f + y), map.MapId));
+                var uid = entMan.Spawn(mob, new MapCoordinates(new Vector2(20f + x, 20f + y), map.MapId));
                 server.System<SharedGodmodeSystem>().EnableGodmode(uid);
                 return uid;
             }
