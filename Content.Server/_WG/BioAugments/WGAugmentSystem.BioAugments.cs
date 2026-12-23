@@ -88,7 +88,8 @@ public sealed partial class WGAugmentSystem
         return false;
     }
 
-    private bool IsHardware(EntityUid uid)
+    /// <summary>Whether a part or an organ is cyberware or has any in it. A Protogen's own machine limb is not.</summary>
+    internal bool IsHardware(EntityUid uid)
     {
         if (HasComp<CyberneticsComponent>(uid) && !HasComp<WGProtogenLimbComponent>(uid))
             return true;

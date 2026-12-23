@@ -36,18 +36,26 @@ What only a Protogen can do. Every piece is a component on the abstract prototyp
 | Where | What it reads | What a Protogen's limb gets |
 |---|---|---|
 | Medicine, topicals, bed and passive healing | the part profile | nothing; the head and the torso as before |
+| Coagulants, cryoxadone (`WoundBleedingSystem.ApplyReagentBleeding`) and bone medicine (`MendFractures`) | every wound on the body | skipped by `WGProtogenLimb` |
 | Welder, cable, nanite applicator, chassis surgeries, the medical pod | the part profile and `WGInorganicWolfmed` | repaired as any cybernetic limb |
 | Infection, dead tissue, scars, burn wounds, gore, wound sounds and looks | `WolfmedWoundTraitSystem.IsOrganic` / `IsMechanical` | a machine's |
 | Bleeding | the profile's multiplier | half, and a breach leaks until it is welded |
 | Whole-body rules: life, blood, breathing, toxins, the synthetic view, gibs | the torso | flesh, no change |
 | Biotype (`SharedWGSyntheticsSystem.IsSynthetic`): lego limbs, chassis panel, bay | the species | organic, no change; a lost limb goes back on by surgery |
-| EMP | `CyberneticsComponent` and the profile | shorted out and hurt, and pain in the head for each of the eight parts |
+| EMP | `CyberneticsComponent` and the profile | what anyone with cybernetic limbs gets, see below |
 | Implants, in the creator and by autosurgeon | `CyberneticsComponent`, the damage container | takes those made for machine limbs, at their full price. No implant made for flesh goes in a limb, so no saved choice is lost |
 | Gene mutations (`WGAugmentSystem.IsHardware`) | `CyberneticsComponent` | skipped by `WGProtogenLimb`, or no Protogen could have genes, or get its own hand back |
 | Bought or free cybernetic limbs, missing limbs, trait limbs | the slot | replace the natural limb as before |
 | Clones, saved ships, custom bodies | the prototype ID | the same IDs, so they become machine limbs |
 | Price | `StaticPrice`, `PirateBountyItem` | worth nothing, and no bounty |
-| Moyo rejection, the space cleanup | `CyberneticsComponent` | not rejected, not swept up |
+| Moyo rejection | `CyberneticsComponent` | not rejected |
+| Space cleanup (`SpaceCleanupSystem.WGKept`) | `CyberneticsComponent` | swept up like flesh, unless an implant or a paid-for part is in it |
+
+An EMP does to a Protogen what it does to anyone with cybernetic arms and legs. The hands and legs switch off, so the body falls and
+drops what it holds. The pulse's own shock damage reaches the limbs a moment later, and `CheckBodyPart` switches them on again:
+the hands are back at once. Until the pulse wears off, `BodyPartFunctionalitySystem` still calls the limbs disabled, so work with them is
+slow. That reading is stored on each leg and only worked out again when a wound on the leg changes, so the body stays Downed for its
+legs after the pulse, until a bit of cable goes on one of them. The head takes pain for each piece of cyberware, up to a limit.
 
 A Protogen with the synthetic biotype has the body of an IPC, so none of this, and no night watch.
 

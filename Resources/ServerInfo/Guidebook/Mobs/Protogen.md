@@ -23,10 +23,10 @@
 
   Your arms, hands, legs and feet are machines. Your head and torso are flesh.
 
-  - A welder and cable fix the limbs. Medicine and bed rest don't. Damage inside needs a mechanic with cable, by surgery.
+  - A welder and cable fix the limbs. Medicine and bed rest don't, and nothing you take slows a leak in them. Damage inside needs a mechanic with cable, by surgery.
   - Medicine fixes your head and torso as it does a Human's.
   - You feel pain in your limbs. They leak about half as much as flesh bleeds, but a hole in them doesn't close by itself.
-  - An EMP shorts your limbs out for a while. You fall, and you can't use your hands.
+  - An EMP makes you fall and drop what you hold, as it does anyone with cybernetic limbs. You can use your hands again at once, but slowly until it wears off. Your legs don't carry you until it has worn off and someone puts a bit of cable on one of them. You can do that yourself.
   - Your limbs take implants made for cybernetic limbs. They aren't worth anything when sold.
 
   ## Night Watch

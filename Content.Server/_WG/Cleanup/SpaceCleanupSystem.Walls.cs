@@ -1,6 +1,7 @@
 using System.Numerics;
 using Content.Server._WG.Augments;
 using Content.Shared._Shitmed.Cybernetics;
+using Content.Shared._WG.RaceProtogen.Halves;
 using Content.Shared.Body.Part;
 using Content.Shared.Body.Systems;
 using Content.Shared.Doors.Components;
@@ -36,6 +37,7 @@ public sealed partial class SpaceCleanupSystem
     private static readonly PhysShapeCircle WGProbe = new(0.001f);
 
     [Dependency] private SharedBodySystem _wgBody = default!;
+    [Dependency] private WGAugmentSystem _wgAugments = default!;
 
     /// <summary>
     /// Cyberware and parts carrying paid-for augments, which price at next to nothing but aren't junk. A severed limb
@@ -43,7 +45,7 @@ public sealed partial class SpaceCleanupSystem
     /// </summary>
     internal bool WGKept(EntityUid uid)
     {
-        if (HasComp<CyberneticsComponent>(uid) || HasComp<WGAugmentPaidComponent>(uid))
+        if (WGCyberware(uid) || HasComp<WGAugmentPaidComponent>(uid))
             return true;
 
         if (!TryComp<BodyPartComponent>(uid, out var part))
@@ -51,7 +53,7 @@ public sealed partial class SpaceCleanupSystem
 
         foreach (var (child, childComp) in _wgBody.GetBodyPartChildren(uid, part))
         {
-            if (HasComp<CyberneticsComponent>(child) || HasComp<WGAugmentPaidComponent>(child))
+            if (WGCyberware(child) || HasComp<WGAugmentPaidComponent>(child))
                 return true;
 
             foreach (var (organ, _) in _wgBody.GetPartOrgans(child, childComp))
@@ -62,6 +64,12 @@ public sealed partial class SpaceCleanupSystem
         }
 
         return false;
+    }
+
+    /// <summary>Whether somebody had it fitted. A Protogen is born with its machine limbs, so one counts only with an implant in it.</summary>
+    private bool WGCyberware(EntityUid uid)
+    {
+        return HasComp<CyberneticsComponent>(uid) && (!HasComp<WGProtogenLimbComponent>(uid) || _wgAugments.IsHardware(uid));
     }
 
     /// <summary>

@@ -3,6 +3,7 @@
 
 using System.Linq;
 using Content.Server._WG.Wolfmed.Stasis;
+using Content.Shared._WG.RaceProtogen.Halves;
 using Content.Shared._WG.Wolfmed.CCVar;
 using Content.Shared._WG.Wolfmed.Wounds;
 using Robust.Shared.GameObjects;
@@ -40,7 +41,7 @@ public sealed partial class WoundBleedingSystem
     /// <see cref="WolfmedCVars.BleedRate"/>: that knob slows bleeds, not the drugs that stop them.
     /// An arterial bleed only clots down to its <see cref="WolfmedArterialBleedBehavior.CoagulantFloor"/>, so it slows
     /// and keeps pumping, unless <paramref name="closeArteries"/> is set. Positive opens or deepens a systemic bleed, as
-    /// Onyx's <c>ModifyBleed</c> did.
+    /// Onyx's <c>ModifyBleed</c> did. A leak in a Protogen's machine limb needs a welder, so no drug slows it.
     /// </summary>
     public bool ApplyReagentBleeding(EntityUid body, float amount, bool closeArteries = false)
     {
@@ -53,7 +54,7 @@ public sealed partial class WoundBleedingSystem
         var remaining = -amount;
         var modified = false;
         var wounds = GetAttachedBleedingWounds(body)
-            .Where(wound => wound.Comp2.CurrentRate > 0f)
+            .Where(wound => wound.Comp2.CurrentRate > 0f && !HasComp<WGProtogenLimbComponent>(wound.Comp1.HoldingPart))
             .OrderByDescending(wound => wound.Comp2.CurrentRate)
             .ToArray();
         foreach (var (uid, core, bleeding) in wounds)
