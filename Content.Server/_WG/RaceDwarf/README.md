@@ -15,7 +15,7 @@ What a dwarf does with stone, metal and drink. Each part is a component on `Base
 - **Forge work** (`WGSmith`, `WGForge`, `WGForgeWorkSystem`): a verb menu on the forge lists the `wgForgeGood` prototypes in
   `forge.yml`. Ten blows of a hammer in time with the glow, about 45 seconds.
 - **Heels In** (`WGHeelsIn`, `WGHeelsInSystem`, `WGHeelsInJobsSystem`): an action. The next job stops breaking on damage and the
-  dwarf is rooted (`WGRooted`) until it ends. 2 minutes between uses, 20 seconds without a job after giving up.
+  dwarf is rooted (`WGHeelsDugIn`) until it ends. 2 minutes between uses, 20 seconds without a job after giving up.
 
 `WGDwarfOreSystem` says what natural rock is (it breaks to a pickaxe, a scanner reads it and it isn't on a ship with a deed)
 and which ore a vein holds. The `wgOreRing` prototypes in `ore_rings.yml` list the ores that count. `WGDwarfReadySystem` is
@@ -100,10 +100,10 @@ until the job breaks by distance.
 
 - [`Content.Shared/_WG/RaceDwarf/WGForgeGoodPrototype.cs`](../../../Content.Shared/_WG/RaceDwarf/WGForgeGoodPrototype.cs)
 - [`Content.Shared/_WG/RaceDwarf/WGForgePieceComponent.cs`](../../../Content.Shared/_WG/RaceDwarf/WGForgePieceComponent.cs)
+- [`Content.Shared/_WG/RaceDwarf/WGHeelsDugIn.cs`](../../../Content.Shared/_WG/RaceDwarf/WGHeelsDugIn.cs)
 - [`Content.Shared/_WG/RaceDwarf/WGHeelsInActionEvent.cs`](../../../Content.Shared/_WG/RaceDwarf/WGHeelsInActionEvent.cs)
 - [`Content.Shared/_WG/RaceDwarf/WGKnockDoAfterEvent.cs`](../../../Content.Shared/_WG/RaceDwarf/WGKnockDoAfterEvent.cs)
 - [`Content.Shared/_WG/RaceDwarf/WGOreRingPrototype.cs`](../../../Content.Shared/_WG/RaceDwarf/WGOreRingPrototype.cs)
-- [`Content.Shared/_WG/RaceDwarf/WGRooted.cs`](../../../Content.Shared/_WG/RaceDwarf/WGRooted.cs)
 - [`Content.Shared/_WG/RaceDwarf/WGStrikeMarkDoAfterEvent.cs`](../../../Content.Shared/_WG/RaceDwarf/WGStrikeMarkDoAfterEvent.cs)
 
 ### Client

@@ -68,7 +68,7 @@ public sealed partial class WGHeelsInSystem : EntitySystem
             return;
 
         RemComp<WGHeelsInActiveComponent>(ent);
-        RemComp<WGRootedComponent>(ent);
+        RemComp<WGHeelsDugInComponent>(ent);
     }
 
     private void OnRejuvenate(Entity<WGHeelsInComponent> ent, ref RejuvenateEvent args)
@@ -132,7 +132,7 @@ public sealed partial class WGHeelsInSystem : EntitySystem
     private void LetGo(Entity<WGHeelsInComponent> ent)
     {
         RemComp<WGHeelsInActiveComponent>(ent);
-        RemComp<WGRootedComponent>(ent);
+        RemComp<WGHeelsDugInComponent>(ent);
         _actions.SetToggled(ent.Comp.ActionEntity, false);
         if (ent.Comp.NextUse > _timing.CurTime)
             _actions.SetCooldown(ent.Comp.ActionEntity, ent.Comp.NextUse - _timing.CurTime);
@@ -185,7 +185,7 @@ public sealed partial class WGHeelsInSystem : EntitySystem
         active.WaitingSince = null;
         active.Job = job.Index;
         ent.Comp.NextUse = _timing.CurTime + ent.Comp.Cooldown;
-        EnsureComp<WGRootedComponent>(ent);
+        EnsureComp<WGHeelsDugInComponent>(ent);
         _ready.Tell(ent, "wg-dwarf-heels-in");
     }
 

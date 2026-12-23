@@ -36,7 +36,7 @@ public sealed class DwarfHeelsInTest : WolfmedGameTest
 
     private WGHeelsInSystem Heels => SEntMan.System<WGHeelsInSystem>();
     private SharedDoAfterSystem DoAfters => SEntMan.System<SharedDoAfterSystem>();
-    private bool Rooted => SEntMan.HasComponent<WGRootedComponent>(_dwarf);
+    private bool Rooted => SEntMan.HasComponent<WGHeelsDugInComponent>(_dwarf);
 
     [Test]
     public async Task HitsAndShovesDontBreakTheJob()
