@@ -7,7 +7,4 @@ wg-canine-guard-steps = Your ears go up. Footsteps to the { $direction }.
 wg-canine-guard-steps-here = Your ears go up. Footsteps right beside you.
 wg-canine-guard-warning = { CAPITALIZE($name) } barks a warning to the { $direction } of you!
 wg-canine-guard-warning-here = { CAPITALIZE($name) } barks a warning right beside you!
-wg-canine-guard-warned = { $count ->
-    [one] One of yours heard you.
-   *[other] { $count } of yours heard you.
-}
+wg-canine-guard-warned = You bark a warning.

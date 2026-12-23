@@ -19,15 +19,17 @@ get the name and can answer. The `FarCall` module does the work, and `far_howl.y
 A verb on a door or a person within two tiles (`WGStandGuardSystem`). It is a vigil from the `Vigil` module: ten seconds
 to settle, then running steps within seven tiles give a cue with a side, never a name or a distance.
 
-- The pack and the one guarded are left out. `Vigil` has no list of friends, so the guard takes their steps
-  out again, and those of anyone cloaked (`WGCloakSystem`).
-- It ends with a step, a hit, a strike or anything done with the hands.
-- The Bark emote meanwhile warns the pack within 20 tiles.
+- The pack and the one guarded are left out. `Vigil` has no list of friends, so the guard takes their steps out again.
+- It ends with a step, a hit, a strike, a shot or anything done with the hands.
+- The Bark emote meanwhile warns the pack within 20 tiles, as far as there is air to carry it. The guard isn't told who
+  heard.
 
 ## The pack
 
-Up to three people, each of whom agrees through `PlayerAsk` (`WGPackSystem`). It lasts until the round ends or a
-body is gone, and both sides can end it with a verb on themselves. No verb on another person tells who is in a pack. The `DownedFriend` module shows an arrow toward a packmate who is down within 20 tiles.
+Up to three people, each of whom agrees through `PlayerAsk` (`WGPackSystem`). It holds the players who agreed, each
+only in the body they agreed in, and lasts until the round ends or one of them leaves theirs. Both sides can end it with
+a verb on themselves. The verbs on other people are the same for everyone, and asking someone whose face is covered gets
+one answer whoever it is. Dragging still works on a masked packmate, so trying it on someone who is down does tell. The `DownedFriend` module shows an arrow toward a packmate who is down within 20 tiles.
 
 A packmate who is Downed, unconscious or dead can be dragged by the collar (`WGCollarDragSystem`): an ordinary pull that
 takes no hand and doesn't slow the dragger. `WGCollarDragLimitsSystem` stops fighting, throwing and every use of the
@@ -42,7 +44,8 @@ when it is dropped beside them.
 - What is allowed is the whitelist and blacklist on the mob, plus a check for damage, heat, a switched on toggle and
   anything alive. What is inside a thing is checked the same way.
 - A chew toy such as the tennis ball goes in the mask slot, where it shows. Anything else sits in a slot of its own, and
-  examining the Canine names it.
+  examining the Canine names it. A shove drops it, and anyone beside the Canine can take it out with a verb.
+- What is carried is dropped when the Canine is put into anything, goes to cryosleep, is gibbed or changes shape.
 
 `WGMouthFullComponent` is what a full mouth costs, for both the collar and the carried thing: mumbling, no eating, no
 mask or hat.
@@ -72,10 +75,12 @@ mask or hat.
 - [`Content.Shared/_WG/RaceCanine/Mouth/WGGoodCatchActionEvent.cs`](../../../Content.Shared/_WG/RaceCanine/Mouth/WGGoodCatchActionEvent.cs)
 - [`Content.Shared/_WG/RaceCanine/Mouth/WGMouthFullComponent.cs`](../../../Content.Shared/_WG/RaceCanine/Mouth/WGMouthFullComponent.cs)
 - [`Content.Shared/_WG/RaceCanine/Mouth/WGMouthFullSystem.cs`](../../../Content.Shared/_WG/RaceCanine/Mouth/WGMouthFullSystem.cs)
+- [`Content.Shared/_WG/RaceCanine/Mouth/WGTakeFromMouthDoAfterEvent.cs`](../../../Content.Shared/_WG/RaceCanine/Mouth/WGTakeFromMouthDoAfterEvent.cs)
 
 ### Integration tests
 
 - [`Content.IntegrationTests/Tests/_WG/RaceCanine/CanineOwnTest.cs`](../../../Content.IntegrationTests/Tests/_WG/RaceCanine/CanineOwnTest.cs)
+- [`Content.IntegrationTests/Tests/_WG/RaceCanine/CanineTestPlayers.cs`](../../../Content.IntegrationTests/Tests/_WG/RaceCanine/CanineTestPlayers.cs)
 - [`Content.IntegrationTests/Tests/_WG/RaceCanine/CollarDragTest.cs`](../../../Content.IntegrationTests/Tests/_WG/RaceCanine/CollarDragTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/RaceCanine/FarHowlTest.cs`](../../../Content.IntegrationTests/Tests/_WG/RaceCanine/FarHowlTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/RaceCanine/GoodCatchTest.cs`](../../../Content.IntegrationTests/Tests/_WG/RaceCanine/GoodCatchTest.cs)

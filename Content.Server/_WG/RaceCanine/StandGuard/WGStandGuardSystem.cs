@@ -1,17 +1,20 @@
 using Content.Server._WG.FarCall;
+using Content.Server._WG.Numob;
 using Content.Server._WG.RaceCanine.Pack;
 using Content.Server._WG.Vigil;
 using Content.Server.Chat.Managers;
 using Content.Server.Chat.Systems;
 using Content.Shared._WG.Numob;
 using Content.Shared._WG.RMCCore.Deafness;
-using Content.Shared._WG.Stealth;
 using Content.Shared._WG.Vigil;
 using Content.Shared.Chat;
+using Content.Shared.DoAfter;
 using Content.Shared.Doors.Components;
 using Content.Shared.Hands;
+using Content.Shared.Hands.EntitySystems;
 using Content.Shared.IdentityManagement;
 using Content.Shared.Interaction;
+using Content.Shared.Interaction.Events;
 using Content.Shared.Localizations;
 using Content.Shared.Mobs.Components;
 using Content.Shared.Mobs.Systems;
@@ -35,10 +38,11 @@ public sealed partial class WGStandGuardSystem : EntitySystem
     [Dependency] private IGameTiming _timing = default!;
     [Dependency] private MobStateSystem _mobState = default!;
     [Dependency] private SharedAudioSystem _audio = default!;
+    [Dependency] private SharedDoAfterSystem _doAfter = default!;
+    [Dependency] private SharedHandsSystem _hands = default!;
     [Dependency] private SharedPopupSystem _popup = default!;
     [Dependency] private SharedTransformSystem _transform = default!;
     [Dependency] private WGCanineMouthSystem _mouth = default!;
-    [Dependency] private WGCloakSystem _cloaks = default!;
     [Dependency] private WGFarCallSystem _calls = default!;
     [Dependency] private WGPackSystem _pack = default!;
     [Dependency] private WGVigilSystem _vigil = default!;
@@ -65,7 +69,12 @@ public sealed partial class WGStandGuardSystem : EntitySystem
         SubscribeLocalEvent<WGStandGuardComponent, DidEquipHandEvent>(OnEquipHand);
         SubscribeLocalEvent<WGStandGuardComponent, DidUnequipHandEvent>(OnUnequipHand);
         SubscribeLocalEvent<WGStandGuardComponent, UserActivateInWorldEvent>(OnActivate);
+        SubscribeLocalEvent<WGStandGuardComponent, ContactInteractionEvent>(OnContact);
         SubscribeLocalEvent<WGStandGuardComponent, MeleeAttackEvent>(OnStrike);
+        SubscribeLocalEvent<UseInHandEvent>(OnUseInHand);
+        SubscribeLocalEvent<InteractHandEvent>(OnInteractHand);
+        SubscribeLocalEvent<InteractUsingEvent>(OnInteractUsing);
+        SubscribeLocalEvent<MobGunHeardEvent>(OnShot);
     }
 
     private void OnGetVerbs(Entity<WGStandGuardComponent> ent, ref GetVerbsEvent<InnateVerb> args)
@@ -118,17 +127,13 @@ public sealed partial class WGStandGuardSystem : EntitySystem
             Forget(ent);
     }
 
-    /// <summary>
-    /// Friends come and go unremarked, and so does anyone under a cloak the vigil doesn't know. It has noted the step
-    /// already, so it is taken out again.
-    /// </summary>
+    /// <summary>Friends come and go unremarked. The vigil has noted the step already, so it is taken out again.</summary>
     private void OnFootstep(ref MobFootstepEvent args)
     {
         foreach (var guard in _guards)
         {
             if (TryComp<WGVigilActiveComponent>(guard, out var active) && active.Contacts.ContainsKey(args.Uid)
-                && (args.Uid == Comp<WGStandGuardComponent>(guard).Guarded || _cloaks.IsCloaked(args.Uid)
-                    || _pack.Friends(guard).Contains(args.Uid)))
+                && (args.Uid == Comp<WGStandGuardComponent>(guard).Guarded || _pack.Friends(guard).Contains(args.Uid)))
                 active.Contacts.Remove(args.Uid);
         }
     }
@@ -184,13 +189,17 @@ public sealed partial class WGStandGuardSystem : EntitySystem
             Warn(ent);
     }
 
-    /// <summary>Warns the pack and whoever is guarded, if they are close enough to hear a bark. Returns how many were.</summary>
+    /// <summary>
+    /// Warns the pack and whoever is guarded, if a bark carries to them. Returns how many were, which the guard is not told.
+    /// </summary>
     public int Warn(Entity<WGStandGuardComponent> ent)
     {
         if (!HasComp<WGVigilActiveComponent>(ent) || ent.Comp.Guarded is not { } guarded || _timing.CurTime < ent.Comp.NextWarning)
             return 0;
 
         ent.Comp.NextWarning = _timing.CurTime + ent.Comp.WarnAgain;
+        // The same whether anyone heard it or not, or a bark would tell who is near.
+        _popup.PopupEntity(Loc.GetString("wg-canine-guard-warned"), ent, ent);
         var friends = _pack.Friends(ent);
         if (HasComp<MobStateComponent>(guarded))
             friends.Add(guarded);
@@ -199,7 +208,7 @@ public sealed partial class WGStandGuardSystem : EntitySystem
         foreach (var friend in friends)
         {
             if (TerminatingOrDeleted(friend) || HasComp<DeafComponent>(friend) || _mobState.IsIncapacitated(friend)
-                || !_transform.InRange(ent.Owner, friend, ent.Comp.WarnRange))
+                || _calls.Reach(ent, friend, ent.Comp.WarnRange, 0f) == null)
                 continue;
 
             warned++;
@@ -215,9 +224,6 @@ public sealed partial class WGStandGuardSystem : EntitySystem
             }
         }
 
-        if (warned > 0)
-            _popup.PopupEntity(Loc.GetString("wg-canine-guard-warned", ("count", warned)), ent, ent);
-
         return warned;
     }
 
@@ -232,22 +238,73 @@ public sealed partial class WGStandGuardSystem : EntitySystem
 
     private void OnEquipHand(Entity<WGStandGuardComponent> ent, ref DidEquipHandEvent args)
     {
-        _vigil.Stop(ent);
+        Stir(ent);
     }
 
     private void OnUnequipHand(Entity<WGStandGuardComponent> ent, ref DidUnequipHandEvent args)
     {
-        _vigil.Stop(ent);
+        Stir(ent);
     }
 
     private void OnActivate(Entity<WGStandGuardComponent> ent, ref UserActivateInWorldEvent args)
     {
-        _vigil.Stop(ent);
+        Stir(ent);
     }
 
     private void OnStrike(Entity<WGStandGuardComponent> ent, ref MeleeAttackEvent args)
     {
-        _vigil.Stop(ent);
+        Stir(ent);
+    }
+
+    /// <summary>
+    /// An item that acts at a distance touches only the hand that holds it. Being touched by someone else raises this
+    /// too, and doesn't count.
+    /// </summary>
+    private void OnContact(Entity<WGStandGuardComponent> ent, ref ContactInteractionEvent args)
+    {
+        if (_guards.Contains(ent) && _hands.IsHolding(ent.Owner, args.Other))
+            Stir(ent);
+    }
+
+    private void OnUseInHand(UseInHandEvent args)
+    {
+        Stir(args.User);
+    }
+
+    private void OnInteractHand(InteractHandEvent args)
+    {
+        Stir(args.User);
+    }
+
+    private void OnInteractUsing(InteractUsingEvent args)
+    {
+        Stir(args.User);
+    }
+
+    /// <summary>Raised for every shot, suppressed or not.</summary>
+    private void OnShot(ref MobGunHeardEvent args)
+    {
+        Stir(args.User);
+    }
+
+    /// <summary>A guard did something with its hands: it stops listening, or stops settling down to.</summary>
+    private void Stir(EntityUid uid)
+    {
+        if (!_guards.Contains(uid))
+            return;
+
+        _vigil.Stop(uid);
+        if (!TryComp<DoAfterComponent>(uid, out var doAfters))
+            return;
+
+        foreach (var doAfter in doAfters.DoAfters.Values)
+        {
+            if (doAfter.Args.Event is not WGVigilDoAfterEvent || doAfter.Cancelled || doAfter.Completed)
+                continue;
+
+            _doAfter.Cancel(doAfter.Id, doAfters);
+            return;
+        }
     }
 
     #endregion

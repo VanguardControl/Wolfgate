@@ -1,16 +1,24 @@
+using Content.Server._NF.CryoSleep;
+using Content.Server.Administration.Logs;
+using Content.Server.Body.Components;
 using Content.Server.Damage.Components;
 using Content.Shared._WG.RaceCanine.Mouth;
 using Content.Shared._WG.TennisBall;
 using Content.Shared.ActionBlocker;
 using Content.Shared.Actions;
+using Content.Shared.CombatMode;
 using Content.Shared.Cuffs.Components;
+using Content.Shared.Database;
+using Content.Shared.DoAfter;
 using Content.Shared.Examine;
+using Content.Shared.Hands.EntitySystems;
 using Content.Shared.IdentityManagement;
 using Content.Shared.Inventory;
 using Content.Shared.Item;
 using Content.Shared.Item.ItemToggle.Components;
 using Content.Shared.Mind.Components;
 using Content.Shared.Mobs.Components;
+using Content.Shared.Polymorph;
 using Content.Shared.Popups;
 using Content.Shared.Standing;
 using Content.Shared.Temperature;
@@ -33,11 +41,14 @@ public sealed partial class WGGoodCatchSystem : EntitySystem
 {
     [Dependency] private ActionBlockerSystem _blocker = default!;
     [Dependency] private EntityWhitelistSystem _whitelist = default!;
+    [Dependency] private IAdminLogManager _adminLog = default!;
     [Dependency] private IGameTiming _timing = default!;
     [Dependency] private InventorySystem _inventory = default!;
     [Dependency] private SharedActionsSystem _actions = default!;
     [Dependency] private SharedAudioSystem _audio = default!;
     [Dependency] private SharedContainerSystem _containers = default!;
+    [Dependency] private SharedDoAfterSystem _doAfter = default!;
+    [Dependency] private SharedHandsSystem _hands = default!;
     [Dependency] private SharedPopupSystem _popup = default!;
     [Dependency] private SharedTransformSystem _transform = default!;
     [Dependency] private ThrownItemSystem _thrown = default!;
@@ -67,7 +78,14 @@ public sealed partial class WGGoodCatchSystem : EntitySystem
         SubscribeLocalEvent<WGGoodCatchComponent, ThrowHitByEvent>(OnHitBy);
         SubscribeLocalEvent<WGGoodCatchComponent, GetVerbsEvent<InnateVerb>>(OnGetVerbs);
         SubscribeLocalEvent<WGGoodCatchComponent, WGMouthLetGoAlertEvent>(OnLetGo);
+        SubscribeLocalEvent<WGGoodCatchComponent, GetVerbsEvent<Verb>>(OnGetTakeVerb);
+        SubscribeLocalEvent<WGGoodCatchComponent, WGTakeFromMouthDoAfterEvent>(OnTakenOut);
+        SubscribeLocalEvent<WGGoodCatchComponent, DisarmedEvent>(OnDisarmed);
         SubscribeLocalEvent<WGGoodCatchComponent, DownedEvent>(OnDowned);
+        SubscribeLocalEvent<WGGoodCatchComponent, EntGotInsertedIntoContainerMessage>(OnPutAway);
+        SubscribeLocalEvent<WGGoodCatchComponent, CryosleepBeforeMindRemovedEvent>(OnCryo);
+        SubscribeLocalEvent<WGGoodCatchComponent, BeforeGibbedEvent>(OnGibbed);
+        SubscribeLocalEvent<WGGoodCatchComponent, PolymorphedEvent>(OnPolymorphed);
         SubscribeLocalEvent<WGGoodCatchComponent, CuffedStateChangeEvent>(OnCuffed);
         SubscribeLocalEvent<WGGoodCatchComponent, EntInsertedIntoContainerMessage>(OnInserted);
         SubscribeLocalEvent<WGGoodCatchComponent, EntRemovedFromContainerMessage>(OnRemoved);
@@ -108,10 +126,16 @@ public sealed partial class WGGoodCatchSystem : EntitySystem
     /// <summary>What is between the teeth: something carried, or a chew toy.</summary>
     public EntityUid? Held(Entity<WGGoodCatchComponent> ent)
     {
-        if (ent.Comp.Mouth?.ContainedEntity is { } carried)
+        if (Carried(ent) is { } carried)
             return carried;
 
         return _inventory.TryGetSlotEntity(ent, MaskSlot, out var worn) && HasComp<WGChewToyComponent>(worn) ? worn : null;
+    }
+
+    /// <summary>What is in the mouth and not worn, so that nothing else would look after it.</summary>
+    private static EntityUid? Carried(Entity<WGGoodCatchComponent> ent)
+    {
+        return ent.Comp.Mouth?.ContainedEntity;
     }
 
     #region Catching
@@ -237,8 +261,8 @@ public sealed partial class WGGoodCatchSystem : EntitySystem
         if (Held(ent) is not { } item)
             return false;
 
-        var dropped = ent.Comp.Mouth is { } mouth && mouth.ContainedEntity == item
-            ? _containers.Remove(item, mouth)
+        var dropped = Carried(ent) == item
+            ? DropCarried(ent)
             : _inventory.TryUnequip(ent, MaskSlot, silent: true, force: true);
         if (!dropped)
             return false;
@@ -287,8 +311,93 @@ public sealed partial class WGGoodCatchSystem : EntitySystem
     /// <summary>Nothing is carried in secret.</summary>
     private void OnExamined(Entity<WGGoodCatchComponent> ent, ref ExaminedEvent args)
     {
-        if (ent.Comp.Mouth?.ContainedEntity is { } item)
+        if (Carried(ent) is { } item)
             args.PushMarkup(Loc.GetString("wg-canine-catch-examine", ("user", Identity.Entity(ent, EntityManager)), ("item", item)));
+    }
+
+    #endregion
+
+    #region Letting others have it
+
+    private void OnGetTakeVerb(Entity<WGGoodCatchComponent> ent, ref GetVerbsEvent<Verb> args)
+    {
+        if (!args.CanInteract || !args.CanAccess || !args.CanComplexInteract || args.Hands == null || args.User == ent.Owner
+            || Carried(ent) is not { } item)
+            return;
+
+        var user = args.User;
+        args.Verbs.Add(new Verb
+        {
+            Act = () => StartTakingOut(ent, user, item),
+            Text = Loc.GetString("wg-canine-catch-verb-out", ("item", item)),
+            Icon = VerbIcon,
+        });
+    }
+
+    /// <summary>Has someone work a thing out of this mouth.</summary>
+    public bool StartTakingOut(Entity<WGGoodCatchComponent> ent, EntityUid user, EntityUid item)
+    {
+        if (Carried(ent) != item || !_doAfter.TryStartDoAfter(new DoAfterArgs(EntityManager, user, ent.Comp.TakeDelay,
+                new WGTakeFromMouthDoAfterEvent(), ent, ent, item)
+            {
+                BreakOnMove = true,
+                BreakOnDamage = true,
+                NeedHand = true,
+            }))
+            return false;
+
+        _popup.PopupEntity(Loc.GetString("wg-canine-catch-out-start", ("user", Identity.Entity(user, EntityManager)), ("item", item)),
+            ent, ent, PopupType.Medium);
+        return true;
+    }
+
+    private void OnTakenOut(Entity<WGGoodCatchComponent> ent, ref WGTakeFromMouthDoAfterEvent args)
+    {
+        if (args.Handled || args.Cancelled || Carried(ent) is not { } item || item != args.Used || !DropCarried(ent))
+            return;
+
+        args.Handled = true;
+        _hands.PickupOrDrop(args.User, item);
+        _adminLog.Add(LogType.Stripping, LogImpact.Low,
+            $"{ToPrettyString(args.User):actor} took {ToPrettyString(item):item} out of the mouth of {ToPrettyString(ent.Owner):target}");
+    }
+
+    private void OnDisarmed(Entity<WGGoodCatchComponent> ent, ref DisarmedEvent args)
+    {
+        TryDrop(ent);
+    }
+
+    #endregion
+
+    #region Never lost with the body
+
+    /// <summary>Drops what is carried, here or somewhere else. What is worn follows the rules for clothes.</summary>
+    private bool DropCarried(Entity<WGGoodCatchComponent> ent, EntityUid? beside = null)
+    {
+        return ent.Comp.Mouth is { ContainedEntity: { } item } mouth
+               && _containers.Remove(item, mouth, force: true, destination: _transform.GetMoverCoordinates(beside ?? ent.Owner));
+    }
+
+    /// <summary>A locker, a cryopod, a mech or anything else the Canine is put into.</summary>
+    private void OnPutAway(Entity<WGGoodCatchComponent> ent, ref EntGotInsertedIntoContainerMessage args)
+    {
+        DropCarried(ent, args.Container.Owner);
+    }
+
+    private void OnCryo(Entity<WGGoodCatchComponent> ent, ref CryosleepBeforeMindRemovedEvent args)
+    {
+        DropCarried(ent, args.Cryopod);
+    }
+
+    private void OnGibbed(Entity<WGGoodCatchComponent> ent, ref BeforeGibbedEvent args)
+    {
+        DropCarried(ent);
+    }
+
+    /// <summary>The old body is off the map by now, so the thing goes to where the new one stands.</summary>
+    private void OnPolymorphed(Entity<WGGoodCatchComponent> ent, ref PolymorphedEvent args)
+    {
+        DropCarried(ent, args.NewEntity);
     }
 
     #endregion

@@ -173,7 +173,20 @@
       # What is in these is nobody's business, and a refusal would give it away
       - Storage
       - SecretStash
+      # Valuables, papers of identity, what a thief is sent for, and parts of people
       - NukeDisk
+      - Nuke
+      - StealTarget
+      - Access
+      - IdCard
+      - Pda
+      - Cash
+      - Currency
+      - EncryptionKey
+      - ShuttleDeed
+      - ShipyardVoucher
+      - BodyPart
+      - Organ
   - type: WGVigil
     range: 7
     stillFor: 10

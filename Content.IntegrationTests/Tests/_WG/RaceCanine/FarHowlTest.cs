@@ -70,6 +70,8 @@ public sealed class FarHowlTest
             Assert.That(calls.Reach(caller, near, howl), Is.EqualTo(20f).Within(0.5f));
             Assert.That(calls.Reach(caller, far, howl), Is.Null, "the howl carried past its range");
             Assert.That(calls.WayTo(near, caller), Is.EqualTo(Direction.South));
+            var heard = calls.SoundOffset(near, Direction.South);
+            Assert.That((heard - new Vector2(0f, -6f)).Length(), Is.LessThan(0.01f), "the sound tells more than the side it came from");
             Assert.That(calls.TryStart((caller, entMan.GetComponent<WGFarCallerComponent>(caller))), Is.True);
             Assert.That(ask.TryAccept(near, Answer), Is.False, "the howl was out before the breath for it");
         });

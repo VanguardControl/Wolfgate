@@ -7,6 +7,8 @@ wg-canine-catch-caught = { CAPITALIZE(THE($user)) } { CONJUGATE-BASIC($user, "sn
 wg-canine-catch-taken = { CAPITALIZE(THE($user)) } { CONJUGATE-BASIC($user, "take", "takes") } { THE($item) } in { POSS-ADJ($user) } mouth.
 wg-canine-catch-refuse = You think better of biting { THE($item) }.
 wg-canine-catch-stuck = You can't get your teeth around { THE($item) }.
+wg-canine-catch-verb-out = Take { THE($item) } from their mouth
+wg-canine-catch-out-start = { CAPITALIZE(THE($user)) } { CONJUGATE-BASIC($user, "try", "tries") } to take { THE($item) } from your mouth!
 wg-canine-catch-returned = { CAPITALIZE(THE($user)) } { CONJUGATE-BASIC($user, "bring", "brings") } { THE($item) } back to you.
 wg-canine-catch-returned-self = You bring { THE($item) } back to { THE($target) }.
 wg-canine-catch-examine = { CAPITALIZE(SUBJECT($user)) } { CONJUGATE-HAVE($user) } { INDEFINITE($item) } [color=yellow]{ $item }[/color] in { POSS-ADJ($user) } mouth.

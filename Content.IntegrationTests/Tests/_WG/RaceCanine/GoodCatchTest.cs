@@ -3,6 +3,7 @@ using System.Numerics;
 using Content.Server._WG.RaceCanine.GoodCatch;
 using Content.Server.Nutrition.EntitySystems;
 using Content.Server.Speech.Components;
+using Content.Shared.CombatMode;
 using Content.Shared.Damage.Systems;
 using Content.Shared.Inventory;
 using Content.Shared.Standing;
@@ -87,7 +88,8 @@ public sealed class GoodCatchTest
 
             Assert.Multiple(() =>
             {
-                foreach (var refused in new[] { "GrenadeFlashBang", "Ointment", "Syringe", "CombatKnife", "MobMouse", "ClothingBackpack" })
+                foreach (var refused in new[] { "GrenadeFlashBang", "Ointment", "Syringe", "CombatKnife", "MobMouse", "ClothingBackpack", "SpaceCash", "PassengerIDCard",
+                             "PassengerPDA", "OrganHumanHeart" })
                 {
                     Assert.That(system.CanHold(mouth, Spawn(refused)), Is.False, $"a mouth takes {refused}");
                 }
@@ -113,6 +115,20 @@ public sealed class GoodCatchTest
             Assert.That(server.System<InventorySystem>().TryGetSlotEntity(dog, "mask", out var worn) && worn == ball, Is.True);
             Assert.That(system.TryDrop(mouth), Is.True);
             Assert.That(system.Held(mouth), Is.Null);
+
+            // Put into anything, the Canine leaves it outside.
+            Assert.That(system.TryPickUp(mouth, paper), Is.True);
+            var crate = Spawn("MobHuman");
+            var inside = containers.EnsureContainer<Container>(crate, "canine-test");
+            Assert.That(containers.Insert(dog, inside), Is.True);
+            Assert.That(system.Held(mouth), Is.Null, "took it along into a container");
+            Assert.That(containers.IsEntityInContainer(paper), Is.False);
+            Assert.That(containers.Remove(dog, inside), Is.True);
+
+            Assert.That(system.TryPickUp(mouth, paper), Is.True);
+            var shove = new DisarmedEvent(dog, crate, 0f);
+            entMan.EventBus.RaiseLocalEvent(dog, ref shove);
+            Assert.That(system.Held(mouth), Is.Null, "a shove did not get it out");
         });
 
         await pair.CleanReturnAsync();

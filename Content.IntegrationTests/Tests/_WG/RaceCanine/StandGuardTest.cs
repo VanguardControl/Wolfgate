@@ -6,7 +6,7 @@ using Content.Server._WG.RaceCanine.StandGuard;
 using Content.Shared._WG.Numob;
 using Content.Shared._WG.Vigil;
 using Content.Shared.Damage.Systems;
-using Content.Shared.Hands.EntitySystems;
+using Content.Shared.Interaction;
 using Robust.Shared.GameObjects;
 using Robust.Shared.Map;
 using Robust.Shared.Maths;
@@ -21,7 +21,7 @@ public sealed class StandGuardTest
     [Test]
     public async Task HearsStrangersOnly()
     {
-        await using var pair = await PoolManager.GetServerClient();
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings { Dirty = true });
         var server = pair.Server;
         var entMan = server.EntMan;
         var map = await FarHowlTest.Airy(pair);
@@ -44,6 +44,7 @@ public sealed class StandGuardTest
             stranger = Spawn("MobHuman", 5f, 0f);
             far = Spawn("MobHuman", -9f, 0f);
         });
+        await CanineTestPlayers.Play(pair, mate);
         await pair.RunTicksSync(5);
 
         await server.WaitAssertion(() =>
@@ -81,8 +82,7 @@ public sealed class StandGuardTest
             Assert.That(guards.Warn(guard), Is.EqualTo(2), "the pack and the one guarded were not both warned");
             Assert.That(guards.Warn(guard), Is.Zero, "warned twice at once");
 
-            var paper = entMan.SpawnEntity("Paper", entMan.GetComponent<TransformComponent>(dog).Coordinates);
-            Assert.That(server.System<SharedHandsSystem>().TryPickupAnyHand(dog, paper), Is.True);
+            server.System<SharedInteractionSystem>().InteractHand(dog, sleeper);
         });
         await pair.RunTicksSync(2);
 

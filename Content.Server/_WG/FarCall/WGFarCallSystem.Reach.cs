@@ -26,6 +26,12 @@ public sealed partial class WGFarCallSystem
     /// </summary>
     public float? Reach(EntityUid caller, EntityUid listener, WGFarCallPrototype call)
     {
+        return Reach(caller, listener, call.Range, call.WallLoss);
+    }
+
+    /// <summary>The same for a sound of any range, in tiles.</summary>
+    public float? Reach(EntityUid caller, EntityUid listener, float range, float wallLoss)
+    {
         var from = _transform.GetMapCoordinates(caller);
         var to = _transform.GetMapCoordinates(listener);
         if (from.MapId != to.MapId || from.MapId == MapId.Nullspace)
@@ -33,7 +39,7 @@ public sealed partial class WGFarCallSystem
 
         var offset = to.Position - from.Position;
         var distance = offset.Length();
-        if (distance > call.Range || !HasAir(caller) || !HasAir(listener))
+        if (distance > range || !HasAir(caller) || !HasAir(listener))
             return null;
 
         var map = Transform(caller).MapUid;
@@ -59,8 +65,8 @@ public sealed partial class WGFarCallSystem
                     return null;
             }
 
-            used += call.WallLoss;
-            if (used > call.Range)
+            used += wallLoss;
+            if (used > range)
                 return null;
         }
 
@@ -98,14 +104,29 @@ public sealed partial class WGFarCallSystem
         return air != null && air.Pressure >= MinPressure;
     }
 
-    private string Where(EntityUid listener, EntityUid caller, float used, WGFarCallPrototype call)
+    /// <summary>Where the sound of a call is placed, seen from a listener who hears it from one side of the screen.</summary>
+    public Vector2 SoundOffset(EntityUid listener, Direction? way)
     {
-        if (WayTo(listener, caller) is not { } way)
-            return Loc.GetString("wg-far-call-where-here");
+        if (way is not { } side)
+            return Vector2.Zero;
 
+        var offset = side.ToAngle().ToWorldVec() * SoundDistance;
+        return TryComp<InputMoverComponent>(listener, out var mover) ? _mover.GetParentGridAngle(mover).RotateVec(offset) : offset;
+    }
+
+    /// <summary>Which of <see cref="Bands"/> a call that took this much of its range falls in.</summary>
+    private static int Band(float used, WGFarCallPrototype call)
+    {
         var share = used / call.Range;
-        return Loc.GetString("wg-far-call-where",
-            ("direction", ContentLocalizationManager.FormatDirection(way).ToLowerInvariant()),
-            ("distance", share < 0.25f ? "near" : share < 0.6f ? "off" : "far"));
+        return share < 0.25f ? 0 : share < 0.6f ? 1 : 2;
+    }
+
+    private string Where(Direction? way, int band)
+    {
+        return way is { } side
+            ? Loc.GetString("wg-far-call-where",
+                ("direction", ContentLocalizationManager.FormatDirection(side).ToLowerInvariant()),
+                ("distance", Bands[band].Word))
+            : Loc.GetString("wg-far-call-where-here");
     }
 }

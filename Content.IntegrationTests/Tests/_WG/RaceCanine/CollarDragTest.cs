@@ -1,11 +1,11 @@
 #nullable enable
-using System.Linq;
 using System.Numerics;
 using Content.Server._WG.DownedFriend;
 using Content.Server._WG.PlayerAsk;
 using Content.Server._WG.RaceCanine.CollarDrag;
 using Content.Server._WG.RaceCanine.Pack;
 using Content.Server._WG.Wolfmed.Consciousness;
+using Content.Server.Mind;
 using Content.Server.Speech.Components;
 using Content.Shared._WG.DownedFriend;
 using Content.Shared._WG.RaceCanine.CollarDrag;
@@ -29,7 +29,7 @@ public sealed class CollarDragTest
     [Test]
     public async Task DragsOnlyADownedPackmate()
     {
-        await using var pair = await PoolManager.GetServerClient();
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings { Dirty = true });
         var server = pair.Server;
         var entMan = server.EntMan;
         var map = await FarHowlTest.Airy(pair);
@@ -49,6 +49,7 @@ public sealed class CollarDragTest
                 server.System<SharedGodmodeSystem>().EnableGodmode(uid);
             }
         });
+        await CanineTestPlayers.Play(pair, mate, stranger);
         await pair.RunTicksSync(5);
 
         await server.WaitAssertion(() =>
@@ -104,30 +105,47 @@ public sealed class CollarDragTest
     }
 
     [Test]
-    public async Task ThreeAtMost()
+    public async Task ThreePlayersAtMostEachInTheirOwnBody()
     {
-        await using var pair = await PoolManager.GetServerClient();
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings { Dirty = true });
         var server = pair.Server;
         var entMan = server.EntMan;
-        var map = await pair.CreateTestMap();
+        var map = await FarHowlTest.Airy(pair);
         var pack = server.System<WGPackSystem>();
         var ask = server.System<WGPlayerAskSystem>();
 
+        EntityUid dog = default;
+        var mates = new EntityUid[4];
+        await server.WaitPost(() =>
+        {
+            dog = entMan.SpawnAttachedTo("WGMobCanine", map.GridCoords);
+            for (var i = 0; i < mates.Length; i++)
+            {
+                mates[i] = entMan.SpawnAttachedTo("MobHuman", map.GridCoords);
+            }
+        });
+        var users = await CanineTestPlayers.Play(pair, mates);
+
         await server.WaitAssertion(() =>
         {
-            var dog = entMan.SpawnAttachedTo("WGMobCanine", map.GridCoords);
-            var comp = entMan.GetComponent<WGPackComponent>(dog);
-            for (var i = 0; i < comp.MaxMembers; i++)
+            var ent = (dog, entMan.GetComponent<WGPackComponent>(dog));
+            for (var i = 0; i < 3; i++)
             {
-                var mate = entMan.SpawnAttachedTo("MobHuman", map.GridCoords);
-                Assert.That(pack.TryAsk((dog, comp), mate) && ask.TryAccept(mate, Ask), Is.True);
+                Assert.That(pack.TryAsk(ent, mates[i]) && ask.TryAccept(mates[i], Ask), Is.True);
             }
 
-            var fourth = entMan.SpawnAttachedTo("MobHuman", map.GridCoords);
-            Assert.That(pack.TryAsk((dog, comp), fourth), Is.False, "a fourth was asked in");
+            Assert.That(pack.TryAsk(ent, mates[3]), Is.False, "a fourth was asked in");
 
-            pack.Remove((dog, comp), comp.Members.Keys.First());
-            Assert.That(pack.TryAsk((dog, comp), fourth), Is.True, "nobody fits in after one left");
+            pack.Remove(ent, users[0]);
+            Assert.That(pack.IsMember(dog, mates[0]), Is.False);
+            Assert.That(pack.TryAsk(ent, mates[3]), Is.True, "nobody fits in after one left");
+
+            // Someone else's body is nobody's friend.
+            var minds = server.System<MindSystem>();
+            Assert.That(minds.TryGetMind(mates[1], out var mind, out _), Is.True);
+            minds.TransferTo(mind, null, createGhost: false);
+            Assert.That(pack.IsMember(dog, mates[1]), Is.False, "the body stayed in the pack without its player");
+            Assert.That(pack.IsMember(dog, mates[2]), Is.True);
         });
 
         await pair.CleanReturnAsync();

@@ -1,5 +1,6 @@
 using Content.Shared.Alert;
 using Robust.Shared.GameStates;
+using Robust.Shared.Network;
 using Robust.Shared.Prototypes;
 
 namespace Content.Shared._WG.DownedFriend;
@@ -21,8 +22,9 @@ public sealed partial class WGDownedFriendSenseComponent : Component
     [AutoNetworkedField]
     public Angle Way;
 
+    /// <summary>The bodies felt for, each only while the player who agreed to it is in it.</summary>
     [ViewVariables]
-    public HashSet<EntityUid> Friends = new();
+    public Dictionary<EntityUid, NetUserId> Friends = new();
 
     /// <summary>The friend felt now.</summary>
     [ViewVariables]

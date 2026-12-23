@@ -37,6 +37,10 @@ public sealed partial class WGGoodCatchComponent : Component
     [DataField]
     public float ReturnRange = 2f;
 
+    /// <summary>How long someone else takes to get a thing out of this mouth.</summary>
+    [DataField]
+    public TimeSpan TakeDelay = TimeSpan.FromSeconds(2);
+
     [DataField]
     public SoundSpecifier CatchSound = new SoundPathSpecifier("/Audio/Effects/thudswoosh.ogg");
 

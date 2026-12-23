@@ -3,6 +3,8 @@ using Content.Shared._WG.DownedFriend;
 using Content.Shared._WG.Stealth;
 using Content.Shared.Alert;
 using Content.Shared.Bed.Sleep;
+using Content.Shared.Mind;
+using Robust.Shared.Network;
 using Robust.Shared.Timing;
 
 namespace Content.Server._WG.DownedFriend;
@@ -12,6 +14,7 @@ public sealed partial class WGDownedFriendSystem : SharedWGDownedFriendSystem
 {
     [Dependency] private AlertsSystem _alerts = default!;
     [Dependency] private IGameTiming _timing = default!;
+    [Dependency] private SharedMindSystem _mind = default!;
     [Dependency] private SharedTransformSystem _transform = default!;
     [Dependency] private WGCloakSystem _cloaks = default!;
 
@@ -38,13 +41,13 @@ public sealed partial class WGDownedFriendSystem : SharedWGDownedFriendSystem
         }
     }
 
-    /// <summary>Sets who a body feels for. An empty list ends it.</summary>
-    public void SetFriends(Entity<WGDownedFriendSenseComponent?> ent, IEnumerable<EntityUid> friends)
+    /// <summary>Sets who a body feels for: their bodies and the players in them. An empty list ends it.</summary>
+    public void SetFriends(Entity<WGDownedFriendSenseComponent?> ent, Dictionary<EntityUid, NetUserId> friends)
     {
         if (!Resolve(ent, ref ent.Comp, false))
             return;
 
-        ent.Comp.Friends = new HashSet<EntityUid>(friends);
+        ent.Comp.Friends = new Dictionary<EntityUid, NetUserId>(friends);
         Feel((ent, ent.Comp));
     }
 
@@ -56,9 +59,9 @@ public sealed partial class WGDownedFriendSystem : SharedWGDownedFriendSystem
         var best = ent.Comp.Range;
         if (!IsDowned(ent) && !HasComp<SleepingComponent>(ent))
         {
-            foreach (var friend in ent.Comp.Friends)
+            foreach (var (friend, player) in ent.Comp.Friends)
             {
-                if (!IsDowned(friend) || _cloaks.IsCloaked(friend))
+                if (!IsDowned(friend) || _cloaks.IsCloaked(friend) || !_mind.TryGetMind(friend, out _, out var mind) || mind.UserId != player)
                     continue;
 
                 var there = _transform.GetMapCoordinates(friend);

@@ -50,10 +50,10 @@ public sealed partial class WGFarCallSystem : EntitySystem
     [Dependency] private WGPlayerAskSystem _ask = default!;
 
     /// <summary>How far from a listener the sound is placed, on the side it comes from.</summary>
-    private const float SoundOffset = 6f;
+    private const float SoundDistance = 6f;
 
-    /// <summary>Volume lost over the whole range of a call.</summary>
-    private const float VolumeFalloff = 12f;
+    /// <summary>What each distance is called in the text, and the volume it takes off the sound.</summary>
+    private static readonly (string Word, float Volume)[] Bands = { ("near", 0f), ("off", -5f), ("far", -10f) };
 
     /// <inheritdoc/>
     public override void Initialize()
@@ -127,15 +127,17 @@ public sealed partial class WGFarCallSystem : EntitySystem
         {
             if (uid == ent.Owner)
             {
-                PlayTo(actor.PlayerSession, uid, ent, call, 0f);
+                PlayTo(actor.PlayerSession, uid, ent, call, null, 0);
                 continue;
             }
 
             if (!CanHear(uid) || Reach(ent, uid, call) is not { } used)
                 continue;
 
-            PlayTo(actor.PlayerSession, uid, ent, call, used);
-            var where = Where(uid, ent, used, call);
+            var way = WayTo(uid, ent);
+            var band = Band(used, call);
+            PlayTo(actor.PlayerSession, uid, ent, call, way, band);
+            var where = Where(way, band);
             Tell(uid, IsKin(uid, ent)
                 ? Loc.GetString(call.HeardKin, ("name", NameOf(ent)), ("where", where))
                 : Loc.GetString(call.Heard, ("where", where)));
@@ -168,7 +170,7 @@ public sealed partial class WGFarCallSystem : EntitySystem
         }
 
         if (call.Answered is { } answered)
-            Tell(ent, Loc.GetString(answered, ("name", NameOf(args.Asked)), ("where", Where(ent, args.Asked, used, call))));
+            Tell(ent, Loc.GetString(answered, ("name", NameOf(args.Asked)), ("where", Where(WayTo(ent, args.Asked), Band(used, call)))));
     }
 
     private bool IsKin(EntityUid uid, Entity<WGFarCallerComponent> caller)
@@ -225,21 +227,18 @@ public sealed partial class WGFarCallSystem : EntitySystem
         }
     }
 
-    /// <summary>Plays the call for one listener, close by on the side it comes from and quieter the further off it is.</summary>
-    private void PlayTo(ICommonSession session, EntityUid listener, EntityUid caller, WGFarCallPrototype call, float used)
+    /// <summary>
+    /// Plays the call for one listener. A client can read where a sound is, so it gets no more than the text says: one
+    /// of eight sides, always as far away, and one of three volumes.
+    /// </summary>
+    private void PlayTo(ICommonSession session, EntityUid listener, EntityUid caller, WGFarCallPrototype call, Direction? way, int band)
     {
         if (VoiceOf(caller, call) is not { } voice)
             return;
 
-        var from = _transform.GetMapCoordinates(caller);
         var ear = _transform.GetMapCoordinates(listener);
-        var offset = from.Position - ear.Position;
-        if (offset.Length() > SoundOffset)
-            offset *= SoundOffset / offset.Length();
-
-        var volume = voice.Params.Volume + call.Volume - VolumeFalloff * used / call.Range;
-        _audio.PlayStatic(voice.Sound, session, _transform.ToCoordinates(new MapCoordinates(ear.Position + offset, ear.MapId)),
-            voice.Params.WithVolume(volume));
+        _audio.PlayStatic(voice.Sound, session, _transform.ToCoordinates(new MapCoordinates(ear.Position + SoundOffset(listener, way), ear.MapId)),
+            voice.Params.WithVolume(voice.Params.Volume + call.Volume + Bands[band].Volume));
     }
 
     private (SoundSpecifier Sound, AudioParams Params)? VoiceOf(EntityUid caller, WGFarCallPrototype call)
