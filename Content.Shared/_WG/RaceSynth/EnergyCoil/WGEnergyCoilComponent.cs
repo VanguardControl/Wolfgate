@@ -1,4 +1,5 @@
 using Content.Shared.DoAfter;
+using Content.Shared.Tag;
 using Robust.Shared.Audio;
 using Robust.Shared.Prototypes;
 using Robust.Shared.Serialization;
@@ -38,6 +39,12 @@ public sealed partial class WGEnergyCoilComponent : Component
     /// <summary>Share of the charge spent on a weapon that reaches it.</summary>
     [DataField]
     public float WeaponShare = 0.5f;
+
+    /// <summary>
+    /// Tags of the power cells made for anything. Any other battery that can feed a gun counts as a weapon.
+    /// </summary>
+    [DataField]
+    public List<ProtoId<TagPrototype>> OrdinaryCells = new() { "PowerCell", "PowerCellSmall", "PotatoBattery", "PowerCage" };
 
     /// <summary>How long after one weapon the next can be filled.</summary>
     [DataField]

@@ -1,7 +1,10 @@
 using System.Linq;
+using Content.Server._WG.RaceSynth.EnergyCoil;
 using Content.Server.Cargo.Components;
 using Content.Server.Cargo.Systems;
+using Content.Server.Destructible;
 using Content.Server.Nutrition.Components;
+using Content.Server.Power.EntitySystems;
 using Content.Shared._WG.RaceSynth.Workshop;
 using Content.Shared._WG.Synthetics;
 using Content.Shared.Database;
@@ -23,7 +26,10 @@ public sealed partial class WGConverterSystem
     private void InitializePrint()
     {
         SubscribeLocalEvent<WGConverterBodyComponent, WGConverterLearnDoAfterEvent>(OnLearned);
-        SubscribeLocalEvent<WGSynthPrintedComponent, PriceCalculationEvent>(OnPrintedPrice);
+        SubscribeLocalEvent<WGSynthPrintedComponent, ComponentStartup>(OnPrintedStartup);
+        // Last, or a printed cell would still sell for the charge in it.
+        SubscribeLocalEvent<WGSynthPrintedComponent, PriceCalculationEvent>(OnPrintedPrice,
+            after: new[] { typeof(BatterySystem), typeof(WGEnergyCoilSystem) });
         SubscribeLocalEvent<WGSynthPrintedComponent, StackSplitEvent>(OnPrintedSplit);
 
         Subs.BuiEvents<WGConverterBodyComponent>(WGChassisPanelUiKey.Key, subs =>
@@ -291,8 +297,8 @@ public sealed partial class WGConverterSystem
     #region Printed things
 
     /// <summary>
-    /// Marks an item as printed by a Synth. It has no price, cargo won't take it, and no machine or tool gets material back
-    /// out of it, so nothing that goes round through the converter comes out ahead.
+    /// Marks an item as printed by a Synth. It has no price, even with charge in it, cargo won't take it, and no machine or
+    /// tool gets material back out of it as it is. Cable that is laid and cut again is ordinary cable, at a loss.
     /// </summary>
     public void MarkPrinted(EntityUid item)
     {
@@ -303,6 +309,19 @@ public sealed partial class WGConverterSystem
         // A printed limb is metal to a Synth's stomach: eaten, it would come back as charge.
         RemComp<FoodComponent>(item);
         RemComp<ExtractableComponent>(item);
+    }
+
+    /// <summary>
+    /// Smashed, a printed thing leaves nothing. A light takes 50 glass and 50 steel, and its shard welds into 100 glass,
+    /// which sells for more. On startup, so that it holds for one loaded from a save too.
+    /// </summary>
+    private void OnPrintedStartup(Entity<WGSynthPrintedComponent> ent, ref ComponentStartup args)
+    {
+        if (!TryComp(ent, out DestructibleComponent? destructible))
+            return;
+
+        foreach (var threshold in destructible.Thresholds)
+            threshold.WgLeaveNothing();
     }
 
     private void OnPrintedPrice(Entity<WGSynthPrintedComponent> ent, ref PriceCalculationEvent args)

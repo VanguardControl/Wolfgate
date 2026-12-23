@@ -128,6 +128,47 @@ public sealed class EnergyCoilTest : SynthGameTest
         });
     }
 
+    /// <summary>A cell made for a gun counts as the gun, out of it too. An ordinary cell fills at full value.</summary>
+    [TestCase("PowerCellIRSMG", 2f)]
+    [TestCase("PowerCellMedium", 1f)]
+    [TestCase("PowerCellSmall", 1f)]
+    public async Task GunCellsCountAsGunsTest(string prototype, float price)
+    {
+        await StartWith(9000f);
+        EntityUid cell = default;
+        var before = 0f;
+        await Server.WaitAssertion(() =>
+        {
+            cell = Here(prototype);
+            Batteries.SetCharge(cell, 0f);
+            before = Coil.Comp.Charge;
+            Assert.That(Coils.TryStartGive(Body, cell), Is.True);
+        });
+        await RunSeconds(4.5f);
+        await Server.WaitAssertion(() =>
+        {
+            Assert.That(Charge(cell), Is.GreaterThan(100f), "the cell took nothing.");
+            Assert.That(before - Coil.Comp.Charge, Is.EqualTo(Charge(cell) * price).Within(1f));
+        });
+    }
+
+    /// <summary>A body that is paused, as a polymorphed one is, lets go of its machine at once.</summary>
+    [Test]
+    public async Task PausedBodyLetsGoTest()
+    {
+        await StartWith(9000f);
+        EntityUid machine = default;
+        await Server.WaitPost(() => machine = Dead("Airlock"));
+        await RunSeconds(2);
+        await Server.WaitAssertion(() =>
+        {
+            Assert.That(Coils.TryStartFeed(Body, machine), Is.True);
+            SEntMan.System<MetaDataSystem>().SetEntityPaused(Synth, true);
+            Assert.That(Powered(machine), Is.False, "it runs on for free.");
+            SEntMan.System<MetaDataSystem>().SetEntityPaused(Synth, false);
+        });
+    }
+
     /// <summary>The helm and an airlock run while the hand is on them, are paid for, and stop in the tick it leaves.</summary>
     [TestCase("ComputerShuttle", 200f)]
     [TestCase("Airlock", 20f)]

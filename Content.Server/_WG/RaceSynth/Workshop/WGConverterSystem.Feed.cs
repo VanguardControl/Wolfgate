@@ -5,9 +5,13 @@ using Content.Shared._WG.RaceSynth.Workshop;
 using Content.Shared.Access.Components;
 using Content.Shared.Body.Organ;
 using Content.Shared.Body.Part;
+using Content.Shared.Chemistry.Components;
+using Content.Shared.Chemistry.Components.SolutionManager;
 using Content.Shared.DoAfter;
+using Content.Shared.FixedPoint;
 using Content.Shared.Interaction.Components;
 using Content.Shared.Item;
+using Content.Shared.Kitchen.Components;
 using Content.Shared.Materials;
 using Content.Shared.Mobs.Components;
 using Content.Shared.PDA;
@@ -42,14 +46,33 @@ public sealed partial class WGConverterSystem
             return "wg-converter-refuse-rare";
 
         if (TryComp(item, out ContainerManagerComponent? holder) &&
-            _containers.GetAllContainers(item, holder).Any(container => container.ContainedEntities.Count > 0))
+            _containers.GetAllContainers(item, holder).Any(container => container.ContainedEntities.Any(held => !HasComp<SolutionComponent>(held))))
             return "wg-converter-refuse-full-item";
+
+        if (HoldsLiquid(item))
+            return "wg-converter-refuse-liquid";
 
         var one = Kept(converter, made, 1).Values.Sum();
         if (one <= 0)
             return "wg-converter-refuse-nothing";
 
         return one > converter.Comp.MaxStock - Total(converter) ? "wg-converter-refuse-no-room" : null;
+    }
+
+    /// <summary>
+    /// Whether something still holds a liquid that would be lost with it. What a sheet or a piece of ore can be ground into
+    /// is a solution too, and doesn't count.
+    /// </summary>
+    private bool HoldsLiquid(EntityUid item)
+    {
+        if (!TryComp(item, out SolutionContainerManagerComponent? manager))
+            return false;
+
+        var ground = CompOrNull<ExtractableComponent>(item)?.GrindableSolution;
+        return _solutions.EnumerateSolutions((item, manager), wgMake: false)
+                   .Any(solution => solution.Name != ground && solution.Solution.Comp.Solution.Volume > FixedPoint2.Zero) ||
+               _solutions.EnumerateSolutions(manager)
+                   .Any(solution => solution.Name != ground && solution.Solution.Volume > FixedPoint2.Zero);
     }
 
     /// <summary>What is kept of some of an item, by the material it is kept as. Always rounded down.</summary>

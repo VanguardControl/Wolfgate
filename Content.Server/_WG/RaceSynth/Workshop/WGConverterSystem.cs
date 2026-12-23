@@ -13,6 +13,7 @@ using Content.Shared._WG.Wolfmed.Body;
 using Content.Shared.Administration.Logs;
 using Content.Shared.Body.Events;
 using Content.Shared.Body.Organ;
+using Content.Shared.Chemistry.EntitySystems;
 using Content.Shared.Damage;
 using Content.Shared.DoAfter;
 using Content.Shared.Examine;
@@ -49,6 +50,7 @@ public sealed partial class WGConverterSystem : EntitySystem
     [Dependency] private SharedDoAfterSystem _doAfter = default!;
     [Dependency] private SharedHandsSystem _hands = default!;
     [Dependency] private SharedPopupSystem _popup = default!;
+    [Dependency] private SharedSolutionContainerSystem _solutions = default!;
     [Dependency] private StackSystem _stacks = default!;
     [Dependency] private SynthBatterySystem _cells = default!;
     [Dependency] private WGSynthReadySystem _ready = default!;

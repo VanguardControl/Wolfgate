@@ -20,8 +20,8 @@ or anyone who has a Synth organ sewn in gets none of it. The three parts show on
 - **Energy coil** (`EnergyCoil`, `energy_coil.yml`): a tank for 20,000 charge. It is no `Battery`, so chargers, drinkers, prices and
   magazines don't see it, and it is empty whenever it is out of a body.
   - In: 5,000 a pull from an APC, taken from that APC.
-  - Out, to a battery: in an item, a cyborg, a machine person or their suit, 1 for 1. A weapon gets half of what the coil spends, one a
-    minute. Nothing on a power grid can be filled. What a cell got from a coil is taken off its price (`WGCoilCharged`).
+  - Out, to a battery: in an item, a cyborg, a machine person or their suit, 1 for 1. A weapon, or a cell or magazine made for
+    one (any that isn't tagged as in `OrdinaryCells`), gets half of what the coil spends, one a minute. Nothing on a power grid can be filled. What a cell got from a coil is taken off its price (`WGCoilCharged`).
   - Out, to a machine: a hand on an unpowered machine sets `ApcPowerReceiver.WgHandPowered`, which only makes it count as
     powered. No power is supplied to the grid behind it. The coil pays the machine's own draw a second ahead, and
     `PowerNetSystem.WgSetHandPowered` stops the machine in the same tick the hand leaves. The flag isn't saved. Machines over
@@ -35,9 +35,11 @@ or anyone who has a Synth organ sewn in gets none of it. The three parts show on
   recipe's time and 40 charge.
   - What can be learned is `WGConverter.recipes`, an allow list of lathe recipes. `IsSimple` also refuses a listed recipe that takes
     anything but the three materials. To add one, list it, and check that taking the result apart gives no more than it cost.
-  - Items with any other material in them are refused rather than ruined, and so are full containers, ID cards, PDAs, organs and
+  - Items with any other material in them are refused rather than ruined, and so are containers with something or some liquid in them, ID cards, PDAs, organs and
     objectives.
-  - A printed item carries `WGSynthPrinted`: no price, no cargo sale, and no material, food or reagents to get back out of it.
+  - A printed item carries `WGSynthPrinted`: no price (a charged cell included), no cargo sale, no material, food or
+    reagents to get back out of it, and no shards when it breaks. That holds for the item as it is: printed cable that is laid and cut is
+    ordinary cable, for more material than it is worth.
     Printed stacks never merge with others (`SharedStackSystem.WgKeptApart`), and what is split off one is marked too.
   - The store tips out as sheets when the Synth is gibbed, when the converter is pulled, and on a torso hit with the bay open.
     Patterns stay in the converter for the round and aren't saved.
@@ -67,6 +69,7 @@ Tests: `SpareBayTest`, `EnergyCoilTest`, `WorkshopTest`.
 - [`Content.Server/_WG/RaceSynth/SpareBay/WGSpareBaySystem.cs`](SpareBay/WGSpareBaySystem.cs)
 - [`Content.Server/_WG/RaceSynth/SpareBay/WGSpareBaySystem.Tools.cs`](SpareBay/WGSpareBaySystem.Tools.cs)
 - [`Content.Server/_WG/RaceSynth/WGSynthReadySystem.cs`](WGSynthReadySystem.cs)
+- [`Content.Server/_WG/RaceSynth/Workshop/DamageThreshold.Printed.cs`](Workshop/DamageThreshold.Printed.cs)
 - [`Content.Server/_WG/RaceSynth/Workshop/WGConverterSystem.cs`](Workshop/WGConverterSystem.cs)
 - [`Content.Server/_WG/RaceSynth/Workshop/WGConverterSystem.Feed.cs`](Workshop/WGConverterSystem.Feed.cs)
 - [`Content.Server/_WG/RaceSynth/Workshop/WGConverterSystem.Print.cs`](Workshop/WGConverterSystem.Print.cs)

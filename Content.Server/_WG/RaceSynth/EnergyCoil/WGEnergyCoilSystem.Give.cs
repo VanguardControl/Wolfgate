@@ -12,8 +12,8 @@ using Content.Shared.Item;
 using Content.Shared.Mobs.Components;
 using Content.Shared.Popups;
 using Content.Shared.Power.Components;
-using Content.Shared.PowerCell;
 using Content.Shared.Stunnable;
+using Content.Shared.Tag;
 using Content.Shared.Weapons.Ranged.Components;
 
 namespace Content.Server._WG.RaceSynth.EnergyCoil;
@@ -22,6 +22,7 @@ namespace Content.Server._WG.RaceSynth.EnergyCoil;
 public sealed partial class WGEnergyCoilSystem
 {
     [Dependency] private InventorySystem _inventory = default!;
+    [Dependency] private TagSystem _tags = default!;
 
     private void InitializeGive()
     {
@@ -76,17 +77,17 @@ public sealed partial class WGEnergyCoilSystem
     }
 
     /// <summary>
-    /// Whether a battery feeds a weapon. A loose power cell is a power cell whatever it could be loaded into; energy
-    /// magazines and anything with a gun or a stun baton round it count as the weapon.
+    /// Whether a battery feeds a weapon: it is in one, or it was made for one. A gun's own cell or magazine counts as the gun
+    /// does, in it or out of it. An ordinary power cell doesn't, though it fits some guns: any wall charger fills it.
     /// </summary>
-    private bool IsWeapon(EntityUid target, EntityUid battery)
+    private bool IsWeapon(WGEnergyCoilComponent coil, EntityUid target, EntityUid battery)
     {
         if (HasComp<GunComponent>(target) || HasComp<StunbatonComponent>(target) ||
             HasComp<GunComponent>(battery) || HasComp<StunbatonComponent>(battery))
             return true;
 
-        return !HasComp<PowerCellComponent>(battery) &&
-               (HasComp<HitscanBatteryAmmoProviderComponent>(battery) || HasComp<ProjectileBatteryAmmoProviderComponent>(battery));
+        return (HasComp<HitscanBatteryAmmoProviderComponent>(battery) || HasComp<ProjectileBatteryAmmoProviderComponent>(battery)) &&
+               !_tags.HasAnyTag(battery, coil.OrdinaryCells);
     }
 
     /// <summary>Starts to fill a battery by touch. False, with the reason shown, when nothing would go in.</summary>
@@ -124,7 +125,7 @@ public sealed partial class WGEnergyCoilSystem
         if (HasComp<EmpDisabledComponent>(battery.Value))
             return "wg-coil-battery-dead";
 
-        return IsWeapon(target, battery.Value) && _timing.CurTime < ent.Comp.NextWeapon ? "wg-coil-weapon-wait" : null;
+        return IsWeapon(coil, target, battery.Value) && _timing.CurTime < ent.Comp.NextWeapon ? "wg-coil-weapon-wait" : null;
     }
 
     private void OnGiven(Entity<WGCoilBodyComponent> ent, ref WGCoilGiveDoAfterEvent args)
@@ -136,7 +137,7 @@ public sealed partial class WGEnergyCoilSystem
         if (!TryGetCoil(ent, out var coil) || GiveRefusal(ent, coil, target) != null || !TryFindBattery(target, out var battery))
             return;
 
-        var weapon = IsWeapon(target, battery.Value);
+        var weapon = IsWeapon(coil, target, battery.Value);
         var share = weapon ? Math.Clamp(coil.Comp.WeaponShare, 0.01f, 1f) : 1f;
         var spent = MathF.Min(MathF.Min(coil.Comp.Charge, coil.Comp.Pull), (battery.Value.Comp.MaxCharge - battery.Value.Comp.CurrentCharge) / share);
 
@@ -159,7 +160,7 @@ public sealed partial class WGEnergyCoilSystem
     /// <summary>Takes the coil's share of the charge off the price, so filling cells by hand is no trade.</summary>
     private void OnChargedPrice(Entity<WGCoilChargedComponent> ent, ref PriceCalculationEvent args)
     {
-        if (TryComp(ent, out BatteryComponent? battery))
+        if (!args.Handled && TryComp(ent, out BatteryComponent? battery))
             args.Price -= MathF.Min(ent.Comp.Charge, battery.CurrentCharge) * battery.PricePerJoule;
     }
 }

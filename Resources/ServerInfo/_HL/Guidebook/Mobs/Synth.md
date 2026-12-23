@@ -57,7 +57,7 @@
   - The coil holds [color=yellow]20,000[/color] charge. Right-click an APC to draw 5,000 in 4 seconds. It comes out of that ship's power.
   - Right-click a machine with no power and keep a free hand on it: it runs on your coil until you let go, move or are hurt. A console takes about 200 a second and an airlock 20. Anything over 1,000, every thruster and every ship weapon refuses.
   - Right-click a tool, a suit, a cell, a cyborg or another machine person to charge it. The panel moves charge to your own cell.
-  - Weapons take half of what you spend, one a minute.
+  - Weapons, and cells and magazines made for them, take half of what you spend, one a minute.
   - Above half full the coil hums and glows. Shock then hurts [color=red]twice as much[/color], and an EMP or a pulled coil dumps the charge into you: 4 seconds stunned and two limbs shorted.
 
   ### Converter
@@ -65,5 +65,5 @@
   - Right-click sheets, iron ore, quartz, scrap or broken gear to feed it. You keep 70% of the metal, glass and plastic, up to 30 sheets. Every 10 sheets slow you by 3%.
   - Hold a plain tool, light, cable or machine part and right-click it to learn it in 10 seconds. You remember 12 patterns for the shift, and they stay in the converter.
   - Print from the panel for 40 charge and the usual material. You can walk and not run while it prints.
-  - What you print can't be sold or broken down again.
+  - What you print can't be sold as it is, and your converter won't take it back.
   - A hit on your torso with the bay open [color=red]spills the store[/color]. So does pulling the converter.

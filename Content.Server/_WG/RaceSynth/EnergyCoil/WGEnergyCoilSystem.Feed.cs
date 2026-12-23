@@ -5,10 +5,12 @@ using Content.Server.Shuttles.Components;
 using Content.Shared._Mono.FireControl;
 using Content.Shared._WG.RaceSynth.EnergyCoil;
 using Content.Shared.IdentityManagement;
+using Content.Shared.Polymorph;
 using Content.Shared.Popups;
 using Content.Shared.Power.Components;
 using Content.Shared.Turrets;
 using Content.Shared.Weapons.Ranged.Components;
+using Robust.Shared.Containers;
 
 namespace Content.Server._WG.RaceSynth.EnergyCoil;
 
@@ -26,6 +28,9 @@ public sealed partial class WGEnergyCoilSystem
     {
         SubscribeLocalEvent<WGCoilBodyComponent, WGCoilFeedDoAfterEvent>(OnFeedDoAfter);
         SubscribeLocalEvent<WGCoilFeedingComponent, ComponentShutdown>(OnFeedingShutdown);
+        SubscribeLocalEvent<WGCoilFeedingComponent, EntityPausedEvent>(OnFeederPaused);
+        SubscribeLocalEvent<WGCoilFeedingComponent, PolymorphedEvent>(OnFeederPolymorphed);
+        SubscribeLocalEvent<WGCoilFeedingComponent, EntGotInsertedIntoContainerMessage>(OnFeederPutAway);
     }
 
     /// <summary>A machine that wants power from an APC and has none.</summary>
@@ -148,6 +153,13 @@ public sealed partial class WGEnergyCoilSystem
         if (reason is { } text && !TerminatingOrDeleted(body))
             _ready.Tell(body, text, PopupType.MediumCaution);
     }
+
+    /// <summary>A paused body is neither billed nor checked, so a polymorph or a stored body has to let go as it goes.</summary>
+    private void OnFeederPaused(Entity<WGCoilFeedingComponent> ent, ref EntityPausedEvent args) => StopFeeding(ent);
+
+    private void OnFeederPolymorphed(Entity<WGCoilFeedingComponent> ent, ref PolymorphedEvent args) => StopFeeding(ent);
+
+    private void OnFeederPutAway(Entity<WGCoilFeedingComponent> ent, ref EntGotInsertedIntoContainerMessage args) => StopFeeding(ent);
 
     private void OnFeedingShutdown(Entity<WGCoilFeedingComponent> ent, ref ComponentShutdown args)
     {

@@ -105,7 +105,7 @@ public sealed partial class WGConverterPrintingComponent : Component
     public TimeSpan EndsAt;
 }
 
-/// <summary>Printed by a Synth. It can't be sold, taken apart for material or mixed with goods that can.</summary>
+/// <summary>Printed by a Synth. As it is, it can't be sold, taken apart for material or mixed with goods that can.</summary>
 [RegisterComponent, NetworkedComponent]
 public sealed partial class WGSynthPrintedComponent : Component;
 

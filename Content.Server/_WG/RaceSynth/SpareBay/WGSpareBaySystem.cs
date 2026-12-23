@@ -60,7 +60,7 @@ public sealed partial class WGSpareBaySystem : EntitySystem
         SubscribeLocalEvent<WGSpareCradleComponent, EntRemovedFromContainerMessage>(OnModuleRemoved);
         SubscribeLocalEvent<WGSpareCradleComponent, InteractUsingEvent>(OnCradleInteractUsing, before: new[] { typeof(ItemSlotsSystem) });
         SubscribeLocalEvent<WGSpareCradleComponent, ExaminedEvent>(OnCradleExamined);
-        SubscribeLocalEvent<WGSpareToolComponent, PriceCalculationEvent>(OnToolPrice);
+        SubscribeLocalEvent<WGSpareToolComponent, PriceCalculationEvent>(OnToolPrice, after: new[] { typeof(BatterySystem) });
 
         SubscribeLocalEvent<WGSpareBayComponent, InteractUsingEvent>(OnBodyInteractUsing);
         SubscribeLocalEvent<WGSpareBayComponent, GetVerbsEvent<AlternativeVerb>>(OnGetVerbs);

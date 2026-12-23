@@ -4,6 +4,7 @@ using Content.Server._WG.RaceSynth.Workshop;
 using Content.Server.Cargo.Components;
 using Content.Server.Cargo.Systems;
 using Content.Shared._WG.RaceSynth.Workshop;
+using Content.Shared.Chemistry.EntitySystems;
 using Content.Shared.Hands.EntitySystems;
 using Content.Shared.Item;
 using Content.Shared.Materials;
@@ -173,6 +174,77 @@ public sealed class WorkshopTest : SynthGameTest
                     Assert.That(converter.Recipes, Does.Contain(id), $"{sample} teaches a recipe that isn't listed.");
             });
         });
+    }
+
+    /// <summary>Everything it is meant to break down has a solution in it, which is no reason to refuse it. A drink is.</summary>
+    [Test]
+    public async Task TakesWhatIsEmptyTest()
+    {
+        await Arrive();
+        await Server.WaitAssertion(() =>
+        {
+            Assert.Multiple(() =>
+            {
+                foreach (var prototype in new[] { "SheetSteel", "SheetGlass", "SheetPlastic", "SteelOre", "SpaceQuartz", "DrinkMug" })
+                    Assert.That(Workshop.FeedRefusal(Converter, Here(prototype)), Is.Null, $"{prototype} is refused.");
+            });
+
+            var mug = Here("DrinkMug");
+            var solutions = SEntMan.System<SharedSolutionContainerSystem>();
+            Assert.That(solutions.TryGetSolution(mug, "drink", out var drink, out _), Is.True);
+            Assert.That(solutions.TryAddReagent(drink!.Value, "Water", 5), Is.True);
+            Assert.That(Workshop.FeedRefusal(Converter, mug)?.Id, Is.EqualTo("wg-converter-refuse-liquid"));
+        });
+    }
+
+    /// <summary>A printed light leaves no shard to weld into glass, and a printed cell sells for nothing with charge in it.</summary>
+    [Test]
+    public async Task PrintedThingsLeaveNothingTest()
+    {
+        await Arrive();
+        EntityUid bought = default, printed = default;
+        await Server.WaitAssertion(() =>
+        {
+            var cell = Here("PowerCellSmall");
+            Assert.That(SEntMan.System<PricingSystem>().GetPrice(cell), Is.GreaterThan(10));
+            Workshop.MarkPrinted(cell);
+            Assert.That(Charge(cell), Is.GreaterThan(0f));
+            Assert.That(SEntMan.System<PricingSystem>().GetPrice(cell), Is.Zero, "the charge in a printed cell sells.");
+
+            bought = Here("LightTube");
+            printed = Here("LightTube");
+            Workshop.MarkPrinted(printed);
+            Smash(printed);
+        });
+        await RunSeconds(0.5f);
+        await Server.WaitAssertion(() =>
+        {
+            Assert.That(SEntMan.EntityExists(printed), Is.False, "Precondition: it breaks.");
+            Assert.That(Shards(), Is.Zero, "a printed light leaves a shard.");
+            Smash(bought);
+        });
+        await RunSeconds(0.5f);
+        await Server.WaitAssertion(() => Assert.That(Shards(), Is.EqualTo(1), "a bought light leaves none either."));
+    }
+
+    private int Shards()
+    {
+        var count = 0;
+        var query = SEntMan.EntityQueryEnumerator<MetaDataComponent>();
+        while (query.MoveNext(out _, out var meta))
+        {
+            if (meta.EntityPrototype?.ID == "ShardGlass")
+                count++;
+        }
+
+        return count;
+    }
+
+    private void Smash(EntityUid item)
+    {
+        var damage = new Content.Shared.Damage.DamageSpecifier();
+        damage.DamageDict["Blunt"] = 20;
+        SEntMan.System<Content.Shared.Damage.DamageableSystem>().TryChangeDamage(item, damage, true);
     }
 
     /// <summary>Printed cable doesn't mix with cable that can be sold, and a length split off it is still printed.</summary>
