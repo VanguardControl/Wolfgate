@@ -1,14 +1,17 @@
 using System.Numerics;
 using Content.Server.Actions;
 using Content.Server.Hands.Systems;
+using Content.Shared._Goobstation.Weapons.Ranged.ProjectileThrowOnHit;
 using Content.Shared._WG.RaceDwarf;
+using Content.Shared._WG.Wolfmed.Wounds;
 using Content.Shared.CombatMode;
-using Content.Shared.Damage.Components;
-using Content.Shared.Damage.Systems;
 using Content.Shared.DoAfter;
 using Content.Shared.Gravity;
 using Content.Shared.Movement.Pulling.Components;
 using Content.Shared.Rejuvenate;
+using Content.Shared.Throwing;
+using Content.Shared.Weapons.Melee.Components;
+using Content.Shared.Weapons.Melee.Events;
 using Robust.Shared.Physics.Components;
 using Robust.Shared.Physics.Systems;
 using Robust.Shared.Timing;
@@ -16,8 +19,9 @@ using Robust.Shared.Timing;
 namespace Content.Server._WG.RaceDwarf;
 
 /// <summary>
-/// Heels In. The next job the dwarf starts stops breaking on damage, and the dwarf is rooted until it ends. A stun, a fall,
-/// cuffs or being dragged away still end it, and so does the dwarf.
+/// Heels In. The next job the dwarf starts stops breaking on damage, and the dwarf is rooted until it ends. A shove leaves it
+/// the tool in its hand, and the push of a shove or a hit doesn't slide it off the spot. A stun, a fall, cuffs, an explosion,
+/// a throw or being dragged away still end it, and so does the dwarf.
 /// </summary>
 public sealed partial class WGHeelsInSystem : EntitySystem
 {
@@ -26,20 +30,30 @@ public sealed partial class WGHeelsInSystem : EntitySystem
     [Dependency] private SharedDoAfterSystem _doAfter = default!;
     [Dependency] private SharedGravitySystem _gravity = default!;
     [Dependency] private SharedPhysicsSystem _physics = default!;
-    [Dependency] private StaminaSystem _stamina = default!;
+    [Dependency] private ThrownItemSystem _thrown = default!;
     [Dependency] private WGDwarfReadySystem _ready = default!;
     [Dependency] private WGHeelsInJobsSystem _jobs = default!;
+
+    /// <summary>How long a push from one shove or hit is held.</summary>
+    private static readonly TimeSpan HoldTime = TimeSpan.FromSeconds(0.2);
 
     /// <inheritdoc/>
     public override void Initialize()
     {
         base.Initialize();
+        // A held push is taken away before it moves anyone.
+        UpdatesBefore.Add(typeof(SharedPhysicsSystem));
         SubscribeLocalEvent<WGHeelsInComponent, MapInitEvent>(OnMapInit);
         SubscribeLocalEvent<WGHeelsInComponent, ComponentShutdown>(OnShutdown);
         SubscribeLocalEvent<WGHeelsInComponent, WGHeelsInActionEvent>(OnAction);
         SubscribeLocalEvent<WGHeelsInComponent, RejuvenateEvent>(OnRejuvenate);
-        SubscribeLocalEvent<WGHeelsInActiveComponent, DisarmedEvent>(OnShoved,
-            before: new[] { typeof(HandsSystem), typeof(StaminaSystem) });
+        SubscribeLocalEvent<WGHeelsInActiveComponent, DisarmedEvent>(OnShoved, before: new[] { typeof(HandsSystem) });
+        SubscribeLocalEvent<WGHeelsInActiveComponent, ThrowAttemptEvent>(OnThrowAttempt);
+        SubscribeLocalEvent<WGHeelsInActiveComponent, AttackedEvent>(OnAttacked);
+        SubscribeLocalEvent<WGHeelsInActiveComponent, WolfmedBodyHitEvent>(OnBodyHit);
+        SubscribeLocalEvent<WGHeelsInActiveComponent, MeleeThrowOnHitStartEvent>(OnMeleeThrow);
+        SubscribeLocalEvent<WGHeelsInActiveComponent, ProjectileThrowOnHitStartEvent>(OnProjectileThrow);
+        SubscribeLocalEvent<WGHeelsInActiveComponent, ThrownEvent>(OnThrown);
     }
 
     private void OnMapInit(Entity<WGHeelsInComponent> ent, ref MapInitEvent args)
@@ -142,7 +156,7 @@ public sealed partial class WGHeelsInSystem : EntitySystem
 
             Entity<WGHeelsInComponent> ent = (uid, heels);
             if (active.Job is { } job)
-                SeeThrough(ent, job);
+                SeeThrough(ent, active, job);
             else if (active.WaitingSince is { } since)
                 WaitForJob(ent, active, since);
             else
@@ -187,7 +201,7 @@ public sealed partial class WGHeelsInSystem : EntitySystem
         return null;
     }
 
-    private void SeeThrough(Entity<WGHeelsInComponent> ent, ushort job)
+    private void SeeThrough(Entity<WGHeelsInComponent> ent, WGHeelsInActiveComponent active, ushort job)
     {
         if (!_doAfter.IsRunning(ent, job))
         {
@@ -195,15 +209,25 @@ public sealed partial class WGHeelsInSystem : EntitySystem
             return;
         }
 
-        if (!_ready.CanAct(ent))
+        if (active.ThrownOff || !_ready.CanAct(ent))
         {
             _doAfter.Cancel(ent, job);
             LetGo(ent);
             return;
         }
 
-        // Standing firm: a shove or a blow doesn't slide it off the spot. Whoever drags it away still can.
-        if (TryComp<PhysicsComponent>(ent, out var body) && body.LinearVelocity != Vector2.Zero && !_gravity.IsWeightless(ent.Owner)
+        if (active.StopThrow)
+        {
+            active.StopThrow = false;
+            if (TryComp<ThrownItemComponent>(ent, out var thrown))
+                _thrown.StopThrow(ent, thrown);
+        }
+
+        // Any other push, such as wind, slides it as it would anyone, and moving that far breaks the job by itself.
+        if (_timing.CurTime <= active.HoldUntil
+            && TryComp<PhysicsComponent>(ent, out var body)
+            && body.LinearVelocity != Vector2.Zero
+            && !_gravity.IsWeightless(ent.Owner)
             && !(TryComp<PullableComponent>(ent, out var pulled) && pulled.BeingPulled))
             _physics.SetLinearVelocity(ent, Vector2.Zero, body: body);
     }
@@ -224,15 +248,67 @@ public sealed partial class WGHeelsInSystem : EntitySystem
         _ready.Tell(ent, "wg-dwarf-heels-no-heart");
     }
 
-    /// <summary>A shove winds a dwarf at work as it does anyone, and floors a tired one, but doesn't take the tool away.</summary>
+    /// <summary>
+    /// A shove breaks the dwarf's pull and costs its stamina as it does anyone's, through the same handlers. Only the throw of
+    /// what is in its hand is turned away.
+    /// </summary>
     private void OnShoved(Entity<WGHeelsInActiveComponent> ent, ref DisarmedEvent args)
     {
-        if (args.Handled || ent.Comp.Job == null || !TryComp<StaminaComponent>(ent, out var stamina) || stamina.Critical)
+        if (ent.Comp.Job == null)
             return;
 
-        _stamina.TakeStaminaDamage(ent, args.PushProbability * stamina.CritThreshold, stamina, source: args.Source);
-        args.PopupPrefix = "disarm-action-shove-";
-        args.IsStunned = stamina.Critical;
-        args.Handled = true;
+        ent.Comp.ShovedAt = _timing.CurTick;
+        Hold(ent.Comp);
+    }
+
+    private void OnThrowAttempt(Entity<WGHeelsInActiveComponent> ent, ref ThrowAttemptEvent args)
+    {
+        if (ent.Comp.Job != null && ent.Comp.ShovedAt == _timing.CurTick)
+            args.Cancel();
+    }
+
+    private void OnAttacked(Entity<WGHeelsInActiveComponent> ent, ref AttackedEvent args)
+    {
+        Hold(ent.Comp);
+    }
+
+    private void OnBodyHit(Entity<WGHeelsInActiveComponent> ent, ref WolfmedBodyHitEvent args)
+    {
+        Hold(ent.Comp);
+    }
+
+    private void OnMeleeThrow(Entity<WGHeelsInActiveComponent> ent, ref MeleeThrowOnHitStartEvent args)
+    {
+        ent.Comp.HitThrowAt = _timing.CurTick;
+    }
+
+    private void OnProjectileThrow(Entity<WGHeelsInActiveComponent> ent, ref ProjectileThrowOnHitStartEvent args)
+    {
+        ent.Comp.HitThrowAt = _timing.CurTick;
+    }
+
+    private void Hold(WGHeelsInActiveComponent active)
+    {
+        active.HoldUntil = _timing.CurTime + HoldTime;
+    }
+
+    /// <summary>
+    /// A blow or a shot that throws its target back is stood up to. Any other throw ends the job. Both wait for the next
+    /// update, since the throw is still being set up here.
+    /// </summary>
+    private void OnThrown(Entity<WGHeelsInActiveComponent> ent, ref ThrownEvent args)
+    {
+        if (ent.Comp.Job == null)
+            return;
+
+        if (ent.Comp.HitThrowAt != _timing.CurTick)
+        {
+            ent.Comp.ThrownOff = true;
+            return;
+        }
+
+        ent.Comp.HitThrowAt = GameTick.Zero;
+        ent.Comp.StopThrow = true;
+        Hold(ent.Comp);
     }
 }

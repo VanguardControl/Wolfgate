@@ -1,5 +1,6 @@
 using Robust.Shared.Prototypes;
 using Robust.Shared.Serialization.TypeSerializers.Implementations.Custom;
+using Robust.Shared.Timing;
 
 namespace Content.Server._WG.RaceDwarf;
 
@@ -43,4 +44,24 @@ public sealed partial class WGHeelsInActiveComponent : Component
     /// <summary>The do-after it is seeing through.</summary>
     [ViewVariables]
     public ushort? Job;
+
+    /// <summary>Until when a shove or a hit's push doesn't slide it off the spot.</summary>
+    [ViewVariables, AutoPausedField]
+    public TimeSpan HoldUntil;
+
+    /// <summary>The tick of the last shove, in which it keeps hold of what is in its hand.</summary>
+    [ViewVariables]
+    public GameTick ShovedAt;
+
+    /// <summary>The tick in which a blow or a shot is about to throw it back.</summary>
+    [ViewVariables]
+    public GameTick HitThrowAt;
+
+    /// <summary>A hit has thrown it back, which it stands up to.</summary>
+    [ViewVariables]
+    public bool StopThrow;
+
+    /// <summary>Something stronger than a hit has thrown it, which ends the job.</summary>
+    [ViewVariables]
+    public bool ThrownOff;
 }
