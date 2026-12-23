@@ -214,6 +214,8 @@
     - type: WGColdDiner
     - type: WGSharedShell
     - type: WGGlide
+    - type: WGVigil
+      action: WGActionAvaliEarsUp
     # WOLFGATE END
 # Chirp!
 
