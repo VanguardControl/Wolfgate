@@ -105,6 +105,7 @@
     - WGHemophagiaMasquerade
     - WGTheobromineTolerance
     - WGGoldenNightEyes
+    - WGClearThrough
 
 - type: wgTraitLayout
   id: SpeechTraits
@@ -134,6 +135,7 @@
     - Liar
     - WGCanineTraits
     - WGAvianTraits
+    - WGReptilianTraits
     - StiltedSpeech
     - NoContractions
 
