@@ -1,5 +1,6 @@
 #nullable enable
 using System.Linq;
+using System.Numerics;
 using Content.IntegrationTests.Pair;
 using Content.Server._WG.RaceVulpkanin;
 using Content.Server.Parallax;
@@ -73,6 +74,9 @@ public sealed class VulpkaninCacheTest
 
             items = Enumerable.Range(0, 7).Select(_ => entMan.SpawnAttachedTo(Small, At(map, Spot))).ToArray();
             Assert.That(items.Count(item => storage.Insert(hole, item, out _, playSound: false)), Is.EqualTo(6));
+
+            // Covered from the far corner of the tile diagonal to it.
+            entMan.System<SharedTransformSystem>().SetCoordinates(vulp, new EntityCoordinates(map, new Vector2(5.95f, 5.95f)));
         });
 
         await Dig(pair, vulp);
@@ -84,7 +88,8 @@ public sealed class VulpkaninCacheTest
             Assert.That(entMan.Deleted(hole), Is.True);
             Assert.That(Contents(server.System<SharedContainerSystem>(), cache), Is.EqualTo(6));
 
-            // The terrain goes, and the cache with its tile stays.
+            // The terrain goes, and the cache with its tile stays. The digger waits on that tile, not over the gap.
+            entMan.System<SharedTransformSystem>().SetCoordinates(vulp, At(map, Spot));
             var ground = (map, entMan.GetComponent<BiomeComponent>(map), entMan.GetComponent<MapGridComponent>(map));
             server.System<BiomeSystem>().WgUnloadChunk(ground, Vector2i.Zero);
             var maps = server.System<SharedMapSystem>();
@@ -96,6 +101,7 @@ public sealed class VulpkaninCacheTest
                 Assert.That(Contents(server.System<SharedContainerSystem>(), cache), Is.EqualTo(6));
             });
             server.System<BiomeSystem>().WgLoadChunk(ground, Vector2i.Zero);
+            entMan.System<SharedTransformSystem>().SetCoordinates(vulp, new EntityCoordinates(map, new Vector2(3.05f, 3.05f)));
         });
 
         await Dig(pair, vulp);
@@ -105,6 +111,81 @@ public sealed class VulpkaninCacheTest
             Assert.That(entMan.Deleted(cache), Is.True, "The cache wasn't dug up.");
             Assert.That(items.All(item => entMan.GetComponent<TransformComponent>(item).ParentUid == map), Is.True, "Something didn't come out.");
         });
+
+        await pair.CleanReturnAsync();
+    }
+
+    /// <summary>A creature or a ghost role that got into a bag in the hole stays on top when it is covered.</summary>
+    [Test]
+    public async Task NobodyIsBuried()
+    {
+        await using var pair = await PoolManager.GetServerClient();
+        var server = pair.Server;
+        var entMan = server.EntMan;
+        var map = await SetupGround(pair, lasts: true);
+        EntityUid vulp = default;
+        var bags = Array.Empty<EntityUid>();
+
+        await server.WaitPost(() => vulp = entMan.SpawnAttachedTo(Digger, At(map, Spot)));
+        await pair.RunTicksSync(5);
+        await Dig(pair, vulp);
+
+        await server.WaitAssertion(() =>
+        {
+            var containers = server.System<SharedContainerSystem>();
+            var hole = entMan.GetComponent<WGPawDiggerComponent>(vulp).Cache!.Value;
+            bags = Enumerable.Range(0, 3).Select(_ => entMan.SpawnAttachedTo(Small, At(map, Spot))).ToArray();
+            Assert.That(bags.All(bag => server.System<SharedStorageSystem>().Insert(hole, bag, out _, playSound: false)), Is.True);
+
+            foreach (var (bag, proto) in new[] { (bags[0], "MobMouse"), (bags[1], "PositronicBrain") })
+            {
+                var inside = containers.EnsureContainer<Container>(bag, "test");
+                Assert.That(containers.Insert(entMan.SpawnAttachedTo(proto, At(map, Spot)), inside, force: true), Is.True);
+            }
+        });
+        await Dig(pair, vulp);
+
+        await server.WaitAssertion(() =>
+        {
+            var cache = entMan.GetComponent<WGPawDiggerComponent>(vulp).Cache!.Value;
+            Assert.Multiple(() =>
+            {
+                Assert.That(Contents(server.System<SharedContainerSystem>(), cache), Is.EqualTo(1));
+                Assert.That(entMan.GetComponent<TransformComponent>(bags[0]).ParentUid, Is.EqualTo(map), "A mouse was buried.");
+                Assert.That(entMan.GetComponent<TransformComponent>(bags[1]).ParentUid, Is.EqualTo(map), "A positronic brain was buried.");
+                Assert.That(entMan.GetComponent<TransformComponent>(bags[2]).ParentUid, Is.EqualTo(cache));
+            });
+        });
+
+        await pair.CleanReturnAsync();
+    }
+
+    /// <summary>Two diggers on one spot make one hole between them.</summary>
+    [Test]
+    public async Task OneHoleToASpot()
+    {
+        await using var pair = await PoolManager.GetServerClient();
+        var server = pair.Server;
+        var entMan = server.EntMan;
+        var map = await SetupGround(pair, lasts: true);
+
+        await server.WaitPost(() =>
+        {
+            // On one tile, but not touching, so neither pushes the other off its digging.
+            entMan.SpawnAttachedTo(Digger, new EntityCoordinates(map, new Vector2(4.1f, 4.1f)));
+            entMan.SpawnAttachedTo(Digger, new EntityCoordinates(map, new Vector2(4.9f, 4.9f)));
+        });
+        await pair.RunTicksSync(5);
+        await server.WaitPost(() =>
+        {
+            var diggers = entMan.EntityQueryEnumerator<WGPawDiggerComponent>();
+            while (diggers.MoveNext(out var uid, out _))
+            {
+                entMan.EventBus.RaiseLocalEvent(uid, new WGDigActionEvent());
+            }
+        });
+        await pair.RunSeconds(1.5f);
+        await server.WaitAssertion(() => Assert.That(entMan.Count<WGPawHoleComponent>(), Is.EqualTo(1)));
 
         await pair.CleanReturnAsync();
     }

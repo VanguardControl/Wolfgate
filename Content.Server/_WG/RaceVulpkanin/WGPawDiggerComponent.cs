@@ -33,7 +33,7 @@ public sealed partial class WGPawDiggerComponent : Component
     [DataField]
     public SoundSpecifier DigSound = new SoundPathSpecifier("/Audio/Items/shovel_dig.ogg", AudioParams.Default.WithVolume(-6f));
 
-    /// <summary>The one hole or buried cache this digger has.</summary>
+    /// <summary>The one hole or buried cache of a digger nobody is playing. A player's is kept by player instead.</summary>
     [ViewVariables]
     public EntityUid? Cache;
 

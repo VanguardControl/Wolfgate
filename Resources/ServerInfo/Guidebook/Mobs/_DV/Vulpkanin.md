@@ -32,9 +32,9 @@
 
   ## Following a Scent
 
-  Right-click something a person has held, a pool of blood or the person themselves and choose **Take scent**. It takes three seconds. For the next two minutes their trail shows as faint wisps on the ground within four tiles of you, stronger where it is fresh. Click the paw alert to let the scent go.
+  Right-click an item, a pool of blood or a body and choose **Take scent**. It takes three seconds, and if someone's scent is on it, you have it. For the next two minutes their trail shows as faint wisps on the ground within four tiles of you, stronger where it is fresh. Click the paw alert to let the scent go.
 
-  A trail lasts ten minutes and never tells you whose it is. It stops where the person went out into space, showered, was scrubbed with soap or waded through water, and someone in a sealed suit leaves none. A person whose scent you take from up close is told that you sniffed them.
+  A trail lasts ten minutes and never tells you whose it is. It stops where the person went out into space, showered, was scrubbed with soap or waded through water, and someone in a sealed suit or under a cloak leaves none. It ends a step short of where they are. A person whose scent you take from up close is told that you sniffed them.
 
   ## Burying a Cache
 

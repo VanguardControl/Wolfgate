@@ -5,12 +5,19 @@ using System.Numerics;
 using Content.Client._WG.RaceVulpkanin;
 using Content.IntegrationTests.Pair;
 using Content.Server._WG.RaceVulpkanin;
+using Content.Server._WG.BioAugments;
+using Content.Server.Atmos.Components;
+using Content.Server.Body.Components;
 using Content.Server.Damage.Systems;
+using Content.Server.Forensics;
+using Content.Shared._WG.Modsuits.Modules;
+using Content.Shared._WG.RMCCore.Stealth;
 using Content.Shared._WG.RaceVulpkanin;
 using Content.Shared.Eye;
 using Content.Shared.Gravity;
 using Content.Shared.Hands.EntitySystems;
 using Content.Shared.Inventory;
+using Content.Shared.Stealth.Components;
 using Robust.Server.GameObjects;
 using Robust.Shared.GameObjects;
 using Robust.Shared.Map;
@@ -20,7 +27,8 @@ namespace Content.IntegrationTests.Tests._WG.RaceVulpkanin;
 
 /// <summary>
 /// A scent taken from an item shows its holder's trail to the tracker alone, close by and for a while. A wash,
-/// a sealed suit and being unseen all leave nothing to follow, and a trail stays within its size.
+/// a sealed suit, a cloak and being unseen all leave nothing to follow. A trail stays within its size, and never shows
+/// where its owner stands still.
 /// </summary>
 [TestFixture]
 [TestOf(typeof(WGScentTrailSystem))]
@@ -122,10 +130,103 @@ public sealed class VulpkaninScentTest
         await pair.CleanReturnAsync();
     }
 
-    /// <summary>A sealed suit leaves no trail and no scent on things, and neither does a body players can't see.</summary>
-    [TestCase(true)]
-    [TestCase(false)]
-    public async Task SealedOrUnseenLeavesNothing(bool suit)
+    /// <summary>Someone who walks somewhere and stays there shows up to the last tile they left, even while bleeding.</summary>
+    [Test]
+    public async Task StandingStillShowsNothing()
+    {
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings { Connected = true, Dirty = true });
+        var server = pair.Server;
+        var entMan = server.EntMan;
+        var scene = await Setup(pair);
+
+        await server.WaitPost(() =>
+        {
+            Walk(entMan, scene.Quarry, 4, 1);
+            var bled = new WGBloodLostEvent(5);
+            entMan.EventBus.RaiseLocalEvent(scene.Quarry, ref bled);
+        });
+        await pair.RunSeconds((float) WGScentTrailSystem.Settle.TotalSeconds + 1f);
+
+        await server.WaitAssertion(() =>
+        {
+            var trails = server.System<WGScentTrailSystem>();
+            var xform = entMan.GetComponent<TransformComponent>(scene.Quarry);
+            var wisps = new List<WGWisp>();
+            trails.GetWisps(trails.BodyScent(scene.Quarry)!.Value, xform.GridUid!.Value, xform.LocalPosition, 4, wisps);
+            var here = xform.LocalPosition.Floored();
+            Assert.Multiple(() =>
+            {
+                Assert.That(wisps.Any(wisp => wisp.Position.Floored() == here - new Vector2i(1, 0)), Is.True, "The tile it left didn't show.");
+                Assert.That(wisps.Any(wisp => wisp.Position.Floored() == here), Is.False, "The tile it stands on showed.");
+            });
+        });
+
+        await pair.CleanReturnAsync();
+    }
+
+    /// <summary>The verb and soap treat things nobody touched like any other, and soap leaves no trace where it found none.</summary>
+    [Test]
+    public async Task NothingTellsWhoIsPlayed()
+    {
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings { Connected = true, Dirty = true });
+        var server = pair.Server;
+        var entMan = server.EntMan;
+        var scene = await Setup(pair);
+        var delay = 0f;
+
+        await server.WaitAssertion(() =>
+        {
+            var tracking = server.System<WGScentTrackingSystem>();
+            var hands = server.System<SharedHandsSystem>();
+            var stranger = entMan.SpawnAttachedTo("MobHuman", scene.Origin.Offset(new Vector2(0f, 6f)));
+            Assert.Multiple(() =>
+            {
+                Assert.That(tracking.HoldsScent(stranger), Is.True);
+                Assert.That(tracking.HoldsScent(scene.Item), Is.True);
+                Assert.That(tracking.ScentOf(scene.Tracker, stranger), Is.Null);
+                Assert.That(tracking.ScentOf(scene.Tracker, scene.Item), Is.Null);
+            });
+
+            // A scent and no prints on it, and nobody left to jostle the one with the soap.
+            Assert.That(hands.TryPickupAnyHand(scene.Quarry, scene.Item), Is.True);
+            Assert.That(hands.TryDrop(scene.Quarry, scene.Item, checkActionBlocker: false), Is.True);
+            Walk(entMan, scene.Quarry, 10, 3);
+            entMan.RemoveComponent<ForensicsComponent>(scene.Item);
+            Assert.That(tracking.ScentOf(scene.Tracker, scene.Item), Is.Not.Null);
+        });
+        await pair.RunTicksSync(5);
+
+        await server.WaitAssertion(() =>
+        {
+            var soap = entMan.SpawnAttachedTo("Soap", scene.Origin);
+            var cleaner = entMan.GetComponent<CleansForensicsComponent>(soap);
+            entMan.EnsureComponent<ForensicsComponent>(soap);
+            delay = cleaner.CleanDelay;
+            Assert.That(server.System<ForensicsSystem>().TryStartCleaning((soap, cleaner), scene.Tracker, scene.Item), Is.True);
+        });
+        await pair.RunSeconds(delay + 1f);
+
+        await server.WaitAssertion(() => Assert.Multiple(() =>
+        {
+            Assert.That(server.System<WGScentTrackingSystem>().ScentOf(scene.Tracker, scene.Item), Is.Null, "Soap left the scent.");
+            Assert.That(entMan.HasComponent<ForensicsComponent>(scene.Item), Is.False, "Soap left evidence on a clean item.");
+        }));
+
+        await pair.CleanReturnAsync();
+    }
+
+    public enum Cover
+    {
+        Suit,
+        Ghostly,
+        Stealth,
+        ModsuitCloak,
+        ActiveInvisible,
+    }
+
+    /// <summary>A sealed suit or a cloak leaves no trail and no scent on things, and neither does a body players can't see.</summary>
+    [Test]
+    public async Task CoveredLeavesNothing([Values] Cover cover)
     {
         await using var pair = await PoolManager.GetServerClient(new PoolSettings { Connected = true, Dirty = true });
         var server = pair.Server;
@@ -134,7 +235,7 @@ public sealed class VulpkaninScentTest
 
         await server.WaitAssertion(() =>
         {
-            if (suit)
+            if (cover == Cover.Suit)
             {
                 var inventory = server.System<InventorySystem>();
                 foreach (var (slot, proto) in new[] { ("outerClothing", "ClothingOuterHardsuitEVA"), ("head", "ClothingHeadHelmetEVA") })
@@ -142,6 +243,18 @@ public sealed class VulpkaninScentTest
                     var worn = entMan.SpawnAttachedTo(proto, scene.Origin);
                     Assert.That(inventory.TryEquip(scene.Quarry, worn, slot, silent: true, force: true), Is.True);
                 }
+            }
+            else if (cover == Cover.Stealth)
+            {
+                entMan.EnsureComponent<StealthComponent>(scene.Quarry);
+            }
+            else if (cover == Cover.ModsuitCloak)
+            {
+                entMan.EnsureComponent<ModCloakedComponent>(scene.Quarry);
+            }
+            else if (cover == Cover.ActiveInvisible)
+            {
+                entMan.EnsureComponent<EntityActiveInvisibleComponent>(scene.Quarry);
             }
             else
             {
@@ -210,9 +323,14 @@ public sealed class VulpkaninScentTest
             scene.Item = entMan.SpawnAttachedTo(Item, scene.Origin);
             entMan.EnsureComponent<WGScentSourceComponent>(scene.Quarry);
 
-            // The test map is a vacuum.
-            server.System<GodmodeSystem>().EnableGodmode(scene.Tracker);
-            server.System<GodmodeSystem>().EnableGodmode(scene.Quarry);
+            // The test map is a vacuum, and Godmode alone doesn't keep a brain fed in one.
+            foreach (var body in new[] { scene.Tracker, scene.Quarry })
+            {
+                server.System<GodmodeSystem>().EnableGodmode(body);
+                entMan.RemoveComponent<BarotraumaComponent>(body);
+                entMan.RemoveComponent<RespiratorComponent>(body);
+            }
+
             server.PlayerMan.SetAttachedEntity(pair.Player!, scene.Tracker);
         });
         await pair.RunTicksSync(5);

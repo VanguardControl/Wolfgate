@@ -1,20 +1,28 @@
 using System.Linq;
 using Content.Server.Administration.Logs;
+using Content.Server.Body.Components;
 using Content.Server.GameTicking;
+using Content.Server.Ghost.Roles.Components;
 using Content.Server.Parallax;
 using Content.Shared._WG.RaceVulpkanin;
 using Content.Shared.Burial.Components;
 using Content.Shared.Database;
 using Content.Shared.DoAfter;
+using Content.Shared.GameTicking;
+using Content.Shared.Ghost.Roles.Components;
 using Content.Shared.Interaction;
 using Content.Shared.Mind.Components;
 using Content.Shared.Mobs.Components;
 using Content.Shared.Parallax.Biomes;
+using Content.Shared.PAI;
 using Content.Shared.Popups;
+using Content.Shared.Silicons.Borgs.Components;
 using Content.Shared.Storage;
 using Robust.Shared.Audio.Systems;
 using Robust.Shared.Containers;
 using Robust.Shared.Map.Components;
+using Robust.Shared.Network;
+using Robust.Shared.Player;
 using Robust.Shared.Prototypes;
 
 namespace Content.Server._WG.RaceVulpkanin;
@@ -32,6 +40,7 @@ public sealed partial class WGBuriedCacheSystem : EntitySystem
     [Dependency] private SharedAudioSystem _audio = default!;
     [Dependency] private SharedContainerSystem _containers = default!;
     [Dependency] private SharedDoAfterSystem _doAfter = default!;
+    [Dependency] private SharedInteractionSystem _interaction = default!;
     [Dependency] private SharedMapSystem _map = default!;
     [Dependency] private SharedPopupSystem _popup = default!;
     [Dependency] private SharedTransformSystem _transform = default!;
@@ -41,11 +50,20 @@ public sealed partial class WGBuriedCacheSystem : EntitySystem
     private static readonly EntProtoId Hole = "WGPawHole";
     private static readonly EntProtoId Buried = "WGBuriedCache";
 
+    /// <summary>
+    /// How far a digger reaches. A hole on the next tile over is found from anywhere on the digger's own, and the far
+    /// corner of that is 2.13 tiles from its middle; the rest is what a digger may shift before the digging breaks off.
+    /// </summary>
+    public const float Reach = 2.5f;
+
     /// <summary>Tiles from which a digger standing still smells its own cache.</summary>
     public const float OwnRange = 8f;
 
     /// <summary>Tiles from which sniffing the ground finds anyone's.</summary>
     public const float SniffRange = 5f;
+
+    /// <summary>Each player's one hole or cache, whichever body they are in.</summary>
+    private readonly Dictionary<NetUserId, EntityUid> _players = new();
 
     /// <inheritdoc/>
     public override void Initialize()
@@ -58,11 +76,13 @@ public sealed partial class WGBuriedCacheSystem : EntitySystem
         SubscribeLocalEvent<WGPawHoleComponent, ContainerIsInsertingAttemptEvent>(OnInsertAttempt);
         SubscribeLocalEvent<WGPawHoleComponent, WGCacheCoverDoAfterEvent>(OnCovered);
         SubscribeLocalEvent<WGPawHoleComponent, AnchorStateChangedEvent>(OnHoleLoosened);
+        SubscribeLocalEvent<WGBuriedCacheComponent, ContainerIsInsertingAttemptEvent>(OnBuriedInsertAttempt);
         SubscribeLocalEvent<WGBuriedCacheComponent, InteractUsingEvent>(OnShovel);
         SubscribeLocalEvent<WGBuriedCacheComponent, InteractHandEvent>(OnTouched);
         SubscribeLocalEvent<WGBuriedCacheComponent, WGCacheOpenDoAfterEvent>(OnOpened);
         SubscribeLocalEvent<WGBuriedCacheComponent, AnchorStateChangedEvent>(OnCacheLoosened);
         SubscribeLocalEvent<WGBuriedCacheComponent, EntityTerminatingEvent>(OnCacheTerminating);
+        SubscribeLocalEvent<RoundRestartCleanupEvent>(_ => _players.Clear());
     }
 
     #region Digging
@@ -79,9 +99,9 @@ public sealed partial class WGBuriedCacheSystem : EntitySystem
             return;
         }
 
-        if (FindNear<WGPawHoleComponent>(ground, tile) is { } hole)
+        if (FindNear<WGPawHoleComponent>(ground, tile, ent) is { } hole)
         {
-            if (hole.Comp.Digger != ent.Owner)
+            if (!IsOwn(ent, hole))
             {
                 _popup.PopupEntity(Loc.GetString("wg-cache-not-yours"), hole, ent);
                 return;
@@ -92,7 +112,7 @@ public sealed partial class WGBuriedCacheSystem : EntitySystem
             return;
         }
 
-        if (FindNear<WGBuriedCacheComponent>(ground, tile) is { } cache)
+        if (FindNear<WGBuriedCacheComponent>(ground, tile, ent) is { } cache)
         {
             if (Start(ent, ent.Comp.CacheDigDelay, new WGCacheOpenDoAfterEvent(), cache))
                 _popup.PopupEntity(Loc.GetString("wg-cache-open-start"), ent, ent);
@@ -112,8 +132,12 @@ public sealed partial class WGBuriedCacheSystem : EntitySystem
     /// <summary>Why no hole can be dug on a tile, or null if one can.</summary>
     private string? Refusal(Entity<WGPawDiggerComponent> ent, Entity<BiomeComponent, MapGridComponent> ground, Vector2i tile)
     {
-        if (!TerminatingOrDeleted(ent.Comp.Cache))
+        if (!TerminatingOrDeleted(CacheOf(ent)))
             return "wg-cache-already";
+
+        // Someone else may have finished one here since the digging began.
+        if (FindNear<WGPawHoleComponent>(ground, tile) != null || FindNear<WGBuriedCacheComponent>(ground, tile) != null)
+            return "wg-cache-spot-taken";
 
         if (!_ground.Lasts(ground))
             return "wg-cache-ground-passing";
@@ -128,6 +152,7 @@ public sealed partial class WGBuriedCacheSystem : EntitySystem
                 BreakOnMove = true,
                 BreakOnDamage = true,
                 NeedHand = true,
+                DistanceThreshold = Reach,
             }))
             return false;
 
@@ -153,9 +178,35 @@ public sealed partial class WGBuriedCacheSystem : EntitySystem
         // Kept from here on: the terrain neither unloads this tile nor grows anything on it.
         _biome.WgPinTiles((ground.Owner, ground.Comp1), new[] { tile });
         var hole = SpawnAttachedTo(Hole, _map.GridTileToLocal(ground.Owner, ground.Comp2, tile));
-        Comp<WGPawHoleComponent>(hole).Digger = ent;
-        ent.Comp.Cache = hole;
+        var comp = Comp<WGPawHoleComponent>(hole);
+        comp.Digger = ent;
+        comp.Player = CompOrNull<ActorComponent>(ent)?.PlayerSession.UserId;
+        SetCache((hole, comp), hole);
         _popup.PopupEntity(Loc.GetString("wg-cache-dug"), ent, ent);
+    }
+
+    /// <summary>The hole or cache a digger has: their player's, or the body's own if nobody plays it.</summary>
+    private EntityUid? CacheOf(Entity<WGPawDiggerComponent> ent)
+    {
+        if (!TryComp<ActorComponent>(ent, out var actor))
+            return ent.Comp.Cache;
+
+        return _players.TryGetValue(actor.PlayerSession.UserId, out var cache) ? cache : null;
+    }
+
+    private void SetCache(Entity<WGPawHoleComponent> hole, EntityUid cache)
+    {
+        if (hole.Comp.Player is { } player)
+            _players[player] = cache;
+        else if (TryComp<WGPawDiggerComponent>(hole.Comp.Digger, out var digger))
+            digger.Cache = cache;
+    }
+
+    private bool IsOwn(EntityUid digger, Entity<WGPawHoleComponent> hole)
+    {
+        return hole.Comp.Player is { } player
+            ? CompOrNull<ActorComponent>(digger)?.PlayerSession.UserId == player
+            : hole.Comp.Digger == digger;
     }
 
     #endregion
@@ -169,10 +220,28 @@ public sealed partial class WGBuriedCacheSystem : EntitySystem
             args.Cancel();
     }
 
-    /// <summary>Whether an item is, or has in it, a creature or a mind. Nobody can be buried.</summary>
+    private void OnBuriedInsertAttempt(Entity<WGBuriedCacheComponent> ent, ref ContainerIsInsertingAttemptEvent args)
+    {
+        // Covering puts things in past this. Nothing else may, such as whatever hatches from an egg down there.
+        args.Cancel();
+    }
+
+    /// <summary>
+    /// Whether an item is, or has anywhere in it, a creature or something a player is in or could come to be in. Nobody
+    /// can be buried.
+    /// </summary>
     private bool HoldsSomeone(EntityUid uid)
     {
-        if (HasComp<MobStateComponent>(uid) || TryComp<MindContainerComponent>(uid, out var mind) && mind.HasMind)
+        if (HasComp<MobStateComponent>(uid)
+            || HasComp<MindContainerComponent>(uid)
+            || HasComp<GhostRoleComponent>(uid)
+            || HasComp<GhostTakeoverAvailableComponent>(uid)
+            || HasComp<ToggleableGhostRoleComponent>(uid)
+            || HasComp<GhostRoleMobSpawnerComponent>(uid)
+            || HasComp<PAIComponent>(uid)
+            || HasComp<BrainComponent>(uid)
+            || HasComp<BorgBrainComponent>(uid)
+            || HasComp<MMIComponent>(uid))
             return true;
 
         var children = Transform(uid).ChildEnumerator;
@@ -191,15 +260,19 @@ public sealed partial class WGBuriedCacheSystem : EntitySystem
             return;
 
         args.Handled = true;
-        var items = storage.Container.ContainedEntities.ToArray();
+
+        // Checked again: a bag in the hole can have been filled since it went in.
+        var items = storage.Container.ContainedEntities.Where(item => !HoldsSomeone(item)).ToArray();
+        var leftOut = items.Length < storage.Container.ContainedEntities.Count;
+        var where = Transform(ent).Coordinates;
         QueueDel(ent);
         if (items.Length == 0)
         {
-            _popup.PopupEntity(Loc.GetString("wg-cache-filled-in"), args.User, args.User);
+            _containers.EmptyContainer(storage.Container, true, where);
+            _popup.PopupEntity(Loc.GetString(leftOut ? "wg-cache-left-out" : "wg-cache-filled-in"), args.User, args.User);
             return;
         }
 
-        var where = Transform(ent).Coordinates;
         var buried = SpawnAttachedTo(Buried, where);
         Comp<WGBuriedCacheComponent>(buried).Digger = ent.Comp.Digger;
         var cache = _containers.EnsureContainer<Container>(buried, WGBuriedCacheComponent.ContainerId);
@@ -210,10 +283,8 @@ public sealed partial class WGBuriedCacheSystem : EntitySystem
 
         // Anything the ground didn't take stays on top of it.
         _containers.EmptyContainer(storage.Container, true, where);
-        if (TryComp<WGPawDiggerComponent>(ent.Comp.Digger, out var digger))
-            digger.Cache = buried;
-
-        _popup.PopupEntity(Loc.GetString("wg-cache-covered"), args.User, args.User, PopupType.Medium);
+        SetCache(ent, buried);
+        _popup.PopupEntity(Loc.GetString(leftOut ? "wg-cache-covered-left-out" : "wg-cache-covered"), args.User, args.User, PopupType.Medium);
         _adminLog.Add(LogType.Storage, LogImpact.Low,
             $"{ToPrettyString(args.User):player} buried {string.Join(", ", items.Select(item => ToPrettyString(item).ToString()))} at {where}");
     }
@@ -302,7 +373,7 @@ public sealed partial class WGBuriedCacheSystem : EntitySystem
 
     private void OnSettled(Entity<WGPawDiggerComponent> ent, ref WGNoseSettledEvent args)
     {
-        if (ent.Comp.Cache is { } cache && HasComp<WGBuriedCacheComponent>(cache) && Distance(ent, cache) <= OwnRange)
+        if (CacheOf(ent) is { } cache && HasComp<WGBuriedCacheComponent>(cache) && Distance(ent, cache) <= OwnRange)
             Show(ent, new List<EntityUid> { cache });
     }
 
@@ -337,8 +408,11 @@ public sealed partial class WGBuriedCacheSystem : EntitySystem
             : float.MaxValue;
     }
 
-    /// <summary>The nearest hole or cache on a tile or the ones round it.</summary>
-    private Entity<T>? FindNear<T>(Entity<BiomeComponent, MapGridComponent> ground, Vector2i tile) where T : IComponent
+    /// <summary>
+    /// A hole or cache on a tile, or else on one of those round it. With a digger, only one it can reach, by the same
+    /// measure as the digging itself.
+    /// </summary>
+    private Entity<T>? FindNear<T>(Entity<BiomeComponent, MapGridComponent> ground, Vector2i tile, EntityUid? digger = null) where T : IComponent
     {
         Entity<T>? near = null;
         for (var x = -1; x <= 1; x++)
@@ -348,6 +422,9 @@ public sealed partial class WGBuriedCacheSystem : EntitySystem
             while (anchored.MoveNext(out var uid))
             {
                 if (!TryComp<T>(uid.Value, out var comp) || TerminatingOrDeleted(uid.Value) || near != null && (x != 0 || y != 0))
+                    continue;
+
+                if (digger is { } user && !_interaction.InRangeUnobstructed(user, uid.Value, Reach))
                     continue;
 
                 near = new Entity<T>(uid.Value, comp);

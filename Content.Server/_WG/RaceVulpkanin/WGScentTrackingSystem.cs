@@ -1,10 +1,13 @@
 using System.Linq;
+using Content.Server.Body.Components;
 using Content.Server.Forensics;
 using Content.Shared._WG.RaceVulpkanin;
 using Content.Shared.Alert;
 using Content.Shared.DoAfter;
 using Content.Shared.Fluids.Components;
 using Content.Shared.IdentityManagement;
+using Content.Shared.Item;
+using Content.Shared.Mobs.Components;
 using Content.Shared.Popups;
 using Content.Shared.Verbs;
 using Robust.Shared.Timing;
@@ -13,7 +16,7 @@ using Robust.Shared.Utility;
 namespace Content.Server._WG.RaceVulpkanin;
 
 /// <summary>
-/// The Take scent verb on a thing someone held, a pool of blood or a person, and the trail it shows for two minutes.
+/// The Take scent verb on any item, puddle or creature with blood, and the trail it shows for two minutes.
 /// Only the tracker's own player is sent the trail, and only the part right around them.
 /// </summary>
 public sealed partial class WGScentTrackingSystem : EntitySystem
@@ -81,7 +84,7 @@ public sealed partial class WGScentTrackingSystem : EntitySystem
     private void OnGetVerbs(Entity<WGScentTrackerComponent> ent, ref GetVerbsEvent<InnateVerb> args)
     {
         if (!args.CanInteract || !args.CanAccess || args.Target == args.User
-            || !HasComp<WGItemScentComponent>(args.Target) && !HasComp<PuddleComponent>(args.Target) && !HasComp<WGScentSourceComponent>(args.Target))
+            || !HoldsScent(args.Target) && !HasComp<PuddleComponent>(args.Target))
             return;
 
         var target = args.Target;
@@ -92,6 +95,20 @@ public sealed partial class WGScentTrackingSystem : EntitySystem
             Message = Loc.GetString("wg-scent-verb-message"),
             Icon = VerbIcon,
         });
+    }
+
+    /// <summary>
+    /// Whether something is a thing people's scents get on: a creature with blood, or an item. The verb and soap go by
+    /// this and not by whether there is a scent, which would tell a player's body or belongings from any other.
+    /// </summary>
+    public bool HoldsScent(EntityUid uid)
+    {
+        return IsCreature(uid) || HasComp<ItemComponent>(uid);
+    }
+
+    private bool IsCreature(EntityUid uid)
+    {
+        return HasComp<MobStateComponent>(uid) && HasComp<BloodstreamComponent>(uid);
     }
 
     /// <summary>Starts taking a scent. A person being smelled is told so.</summary>
@@ -109,7 +126,7 @@ public sealed partial class WGScentTrackingSystem : EntitySystem
             return false;
 
         _nose.PlaySniff(ent);
-        if (HasComp<WGScentSourceComponent>(target))
+        if (IsCreature(target))
             _popup.PopupEntity(Loc.GetString("wg-scent-sniffed", ("user", Identity.Entity(ent, EntityManager))), ent, target, PopupType.Medium);
         return true;
     }
@@ -155,7 +172,7 @@ public sealed partial class WGScentTrackingSystem : EntitySystem
     /// <summary>Whose scent is on something, as a number that names nobody, or null for none.</summary>
     public int? ScentOf(EntityUid tracker, EntityUid target)
     {
-        if (HasComp<WGScentSourceComponent>(target))
+        if (IsCreature(target))
             return _trails.BodyScent(target);
 
         return HasComp<PuddleComponent>(target)

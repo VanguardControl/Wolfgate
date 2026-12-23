@@ -7,9 +7,10 @@ What a Vulpkanin's nose and paws do. Each part is a component on `BaseMobVulpkan
   `wgSmell` prototypes; reagents under 5% of the contents aren't noticed, and a spice hides what is wrong. Bleach,
   ammonia, fuel and tear gas cause a sneeze and no sense of smell for a minute. `WGNoseSystem.CanSmell` is the check
   every other nose ability makes: awake, up, uncuffed, no mask or sealed helmet, and not numb.
-- **Take scent** (`WGScentTracker`, `WGScentTrackingSystem`): a verb on an item someone held, a pool of blood or a person.
-  After 3 seconds the tracker's own player sees that scent's trail for 2 minutes, within 4 tiles, as wisps drawn on
-  the client. An alert shows the time left, and a click drops the scent. No name is ever given.
+- **Take scent** (`WGScentTracker`, `WGScentTrackingSystem`): a verb on any item, puddle or creature with blood. If
+  there is a scent, the tracker's own player sees its trail for 2 minutes, within 4 tiles, as wisps drawn on the client.
+  It takes 3 seconds. An alert shows the time left, and a click drops the scent. No name is ever given. The verb and soap
+  are offered with or without a scent, since only players' bodies and belongings always have one.
 - **Dig** and **Sniff the ground** (`WGPawDigger`, `WGGroundNoseSystem`): two actions. Dig raises `WGPawDigEvent`, which the
   truffle system answers first and the cache system second. A digger standing still for 2 seconds gets
   `WGNoseSettledEvent`.
@@ -24,22 +25,28 @@ What a Vulpkanin's nose and paws do. Each part is a component on `BaseMobVulpkan
 on what it picks up. A shower, soap or wading (`WGScentWashedEvent`, `WGLiquidContactEvent`) gives the body a new number,
 so its old trail ends there and its new one matches nothing smelled before.
 
-- A mark is laid from the body's own `MoveEvent`, and only when it steps onto another tile. Nothing walks over players.
+- A mark is laid from the body's own `MoveEvent`, on the tile it leaves and at the time it leaves. Nothing walks over
+  players, and standing or bleeding somewhere marks nothing, so a trail ends one tile short of its owner. A tile walked
+  before keeps its old mark while someone stands on it: taking it away would give them away instead.
 - Marks are laid only on maps a played tracker is on, counting every level of that world or ship. The list is redone
-  every 5 seconds from the trackers alone. A tracker who arrives somewhere finds trails from then on.
+  every 5 seconds from the trackers alone. The sector's space is one map, so one played Vulpkanin there turns trails on
+  for every ship in it. A tracker who reaches a planet nobody tracked on finds trails from then on.
 - A trail holds at most 600 tiles and drops its oldest quarter past that. Marks last 10 minutes, and 8 trails are tidied
   a second.
 - A mark under 5 seconds old is never sent, so a trail doesn't give away someone standing round the corner.
 - Every player's body leaves a scent. A creature gets one when it bleeds and loses it 10 minutes after its last bleeding.
-- Ghosts, admin observers and anything off the normal visibility layer leave none. Neither does a body in a pressure
-  suit and its helmet, in space, floating, or carried, seated or shut in something.
+- Ghosts, admin observers and anything off the normal visibility layer leave none. Neither does a cloaked body
+  (`WGCloakSystem` in the Stealth module knows every kind), or one in a pressure suit and its helmet, in space, floating,
+  or carried, seated or shut in something. None of them leaves a scent on what it picks up or can be sniffed for one.
 
 ## What happens to a cache
 
 It is refused on ground without `WGPlanetLayerComponent`, such as an expedition's, since that map is deleted mid-round.
 Its tile is pinned, so the terrain unloader keeps both. It is immune to ships arriving on top of it. If its tile is
-taken away its contents are left there, and if an admin deletes the world its digger is told. Creatures and anything
-holding a mind can't be put in. Burying and digging up are logged under `Storage`.
+taken away its contents are left there, and if an admin deletes the world its digger is told. Creatures, ghost roles,
+brains, pAIs and anything else a player could be in can't be put in, at any depth. That is checked again when the hole is
+covered, and what fails is left on top. A cache belongs to the player who dug it, in whatever body they are. Burying and
+digging up are logged under `Storage`.
 
 The soil is the hydroponics soil sprite, the truffle and wild root are the chanterelle and turnip sprites, all recolored
 in YAML. The sniff sounds are Wolfmed's.
@@ -101,9 +108,12 @@ in YAML. The sniff sounds are Wolfmed's.
 ## Non-modular edits
 
 - [`Content.Server/Forensics/Systems/ForensicsSystem.cs`](../../Forensics/Systems/ForensicsSystem.cs)
-  - soap also takes off the scent a nose follows, with or without prints
-  - or a scent
-  - the scent goes with the prints
+  - soap also takes a scent off, and never says whether there was one
+  - was only the first half
+  - was the two counts WgHasEvidence makes
+  - the component's own default, without one
+  - what TryStartCleaning asked for before it took scents as well
+  - the scent goes first; without evidence nothing else changes, soap residue included
 - [`Resources/Prototypes/_DV/Entities/Mobs/Species/vulpkanin.yml`](../../../Resources/Prototypes/_DV/Entities/Mobs/Species/vulpkanin.yml)
   - sniffs food, drink and bodies
   - follows the trail of a scent

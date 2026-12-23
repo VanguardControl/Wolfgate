@@ -1,3 +1,5 @@
+using Robust.Shared.Network;
+
 namespace Content.Server._WG.RaceVulpkanin;
 
 /// <summary>An open hole dug for a cache, waiting to be filled and covered.</summary>
@@ -8,9 +10,13 @@ public sealed partial class WGPawHoleComponent : Component
     [DataField]
     public int MaxItems = 6;
 
-    /// <summary>Whoever dug it, and may cover it.</summary>
+    /// <summary>The body that dug it.</summary>
     [ViewVariables]
     public EntityUid Digger;
+
+    /// <summary>The player that dug it, who may cover it in any body. Null if nobody was playing the digger.</summary>
+    [ViewVariables]
+    public NetUserId? Player;
 }
 
 /// <summary>A covered cache. It is dug up by paws or a shovel, and what is in it is left on the ground.</summary>

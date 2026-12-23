@@ -1,3 +1,4 @@
+using System.Diagnostics.CodeAnalysis; // WOLFGATE(RaceVulpkanin)
 using Content.Server._WG.RaceVulpkanin; // WOLFGATE(RaceVulpkanin)
 using Content.Server.Body.Components;
 using Content.Server.DoAfter;
@@ -29,6 +30,7 @@ namespace Content.Server.Forensics
         [Dependency] private DoAfterSystem _doAfterSystem = default!;
         [Dependency] private PopupSystem _popupSystem = default!;
         [Dependency] private SharedSolutionContainerSystem _solutionContainerSystem = default!;
+        [Dependency] private WGScentTrackingSystem _wgScent = default!; // WOLFGATE(RaceVulpkanin)
 
         public override void Initialize()
         {
@@ -213,22 +215,16 @@ namespace Content.Server.Forensics
         /// <returns>True if the target can be cleaned and has some sort of DNA or fingerprints / fibers and false otherwise.</returns>
         public bool TryStartCleaning(Entity<CleansForensicsComponent> cleanForensicsEntity, EntityUid user, EntityUid target)
         {
-            // WOLFGATE(RaceVulpkanin) START: soap also takes off the scent a nose follows, with or without prints
-            var scented = HasComp<WGScentSourceComponent>(target) || HasComp<WGItemScentComponent>(target);
-            if (scented)
-                EnsureComp<ForensicsComponent>(target);
-            // WOLFGATE END
+            // WOLFGATE(RaceVulpkanin): soap also takes a scent off, and never says whether there was one
+            var scented = _wgScent.HoldsScent(target);
 
-            if (!TryComp<ForensicsComponent>(target, out var forensicsComp))
+            if (!TryComp<ForensicsComponent>(target, out var forensicsComp) && !scented) // WOLFGATE(RaceVulpkanin): was only the first half
             {
                 _popupSystem.PopupEntity(Loc.GetString("forensics-cleaning-cannot-clean", ("target", target)), user, user, PopupType.MediumCaution);
                 return false;
             }
 
-            var totalPrintsAndFibers = forensicsComp.Fingerprints.Count + forensicsComp.Fibers.Count;
-            var hasRemovableDNA = forensicsComp.DNAs.Count > 0 && forensicsComp.CanDnaBeCleaned;
-
-            if (hasRemovableDNA || totalPrintsAndFibers > 0 || scented) // WOLFGATE(RaceVulpkanin): or a scent
+            if (WgHasEvidence(forensicsComp) || scented) // WOLFGATE(RaceVulpkanin): was the two counts WgHasEvidence makes
             {
                 var cleanDelay = cleanForensicsEntity.Comp.CleanDelay;
                 var doAfterArgs = new DoAfterArgs(EntityManager, user, cleanDelay, new CleanForensicsDoAfterEvent(), cleanForensicsEntity, target: target, used: cleanForensicsEntity)
@@ -237,7 +233,7 @@ namespace Content.Server.Forensics
                     BreakOnDamage = true,
                     BreakOnMove = true,
                     MovementThreshold = 0.01f,
-                    DistanceThreshold = forensicsComp.CleanDistance,
+                    DistanceThreshold = forensicsComp?.CleanDistance ?? 1.5f, // WOLFGATE(RaceVulpkanin): the component's own default, without one
                 };
 
                 _doAfterSystem.TryStartDoAfter(doAfterArgs);
@@ -254,17 +250,25 @@ namespace Content.Server.Forensics
 
         }
 
+        // WOLFGATE(RaceVulpkanin) START: what TryStartCleaning asked for before it took scents as well
+        private static bool WgHasEvidence([NotNullWhen(true)] ForensicsComponent? forensics)
+        {
+            return forensics != null
+                   && (forensics.Fingerprints.Count + forensics.Fibers.Count > 0 || forensics.DNAs.Count > 0 && forensics.CanDnaBeCleaned);
+        }
+        // WOLFGATE END
+
         private void OnCleanForensicsDoAfter(EntityUid uid, ForensicsComponent component, CleanForensicsDoAfterEvent args)
         {
             if (args.Handled || args.Cancelled || args.Args.Target == null)
                 return;
 
-            if (!TryComp<ForensicsComponent>(args.Target, out var targetComp))
-                return;
-
-            // WOLFGATE(RaceVulpkanin) START: the scent goes with the prints
+            // WOLFGATE(RaceVulpkanin) START: the scent goes first; without evidence nothing else changes, soap residue included
             var washed = new WGScentWashedEvent();
             RaiseLocalEvent(args.Args.Target.Value, ref washed);
+
+            if (!TryComp<ForensicsComponent>(args.Target, out var targetComp) || !WgHasEvidence(targetComp))
+                return;
             // WOLFGATE END
 
             targetComp.Fibers = new();

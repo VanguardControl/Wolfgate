@@ -6,6 +6,7 @@ using Content.Server.Body.Components;
 using Content.Shared._WG.AdminObserver;
 using Content.Shared._WG.Liquids;
 using Content.Shared._WG.RaceVulpkanin;
+using Content.Shared._WG.Stealth;
 using Content.Shared.Eye;
 using Content.Shared.Forensics.Components;
 using Content.Shared.GameTicking;
@@ -21,8 +22,8 @@ using Robust.Shared.Timing;
 namespace Content.Server._WG.RaceVulpkanin;
 
 /// <summary>
-/// Remembers where each body with a scent has walked, by tile, for ten minutes. A mark is laid when a body steps onto
-/// a new tile, only on worlds and ships a tracker is on, and each trail holds a fixed number of tiles.
+/// Remembers where each body with a scent has walked, by tile, for ten minutes. A mark is laid on the tile a body
+/// leaves, never on the one it stands on, only on maps a tracker is on, and each trail holds a fixed number of tiles.
 /// </summary>
 public sealed partial class WGScentTrailSystem : EntitySystem
 {
@@ -30,6 +31,7 @@ public sealed partial class WGScentTrailSystem : EntitySystem
     [Dependency] private IGameTiming _timing = default!;
     [Dependency] private InventorySystem _inventory = default!;
     [Dependency] private SharedGravitySystem _gravity = default!;
+    [Dependency] private WGCloakSystem _cloak = default!;
 
     /// <summary>Tiles one trail holds before its oldest are dropped.</summary>
     public const int MaxMarks = 600;
@@ -144,11 +146,11 @@ public sealed partial class WGScentTrailSystem : EntitySystem
 
     private void OnPlayerAttached(PlayerAttachedEvent args)
     {
-        if (HasComp<MobStateComponent>(args.Entity) && HasComp<BloodstreamComponent>(args.Entity) && !IsUnseen(args.Entity))
+        if (HasComp<MobStateComponent>(args.Entity) && HasComp<BloodstreamComponent>(args.Entity) && !IsSpirit(args.Entity))
             EnsureComp<WGScentSourceComponent>(args.Entity).Creature = false;
     }
 
-    /// <summary>Gives a bleeding creature a trail of its own, starting where it bleeds.</summary>
+    /// <summary>Gives a bleeding creature a trail of its own, starting where it bleeds once it moves on from there.</summary>
     private void OnBloodLost(Entity<BloodstreamComponent> ent, ref WGBloodLostEvent args)
     {
         if (args.Volume <= 0 || Transform(ent).MapUid is not { } map || !_trackedMaps.Contains(map))
@@ -156,7 +158,7 @@ public sealed partial class WGScentTrailSystem : EntitySystem
 
         if (!TryComp<WGScentSourceComponent>(ent, out var source))
         {
-            if (!HasComp<MobStateComponent>(ent) || IsUnseen(ent))
+            if (!HasComp<MobStateComponent>(ent) || IsSpirit(ent))
                 return;
 
             source = AddComp<WGScentSourceComponent>(ent);
@@ -164,34 +166,45 @@ public sealed partial class WGScentTrailSystem : EntitySystem
         }
 
         source.LastBled = _timing.CurTime;
-        Lay((ent.Owner, source), Transform(ent));
     }
 
     private void OnSourceStartup(Entity<WGScentSourceComponent> ent, ref ComponentStartup args)
     {
         ent.Comp.Scent = ++_lastScent;
+        var xform = Transform(ent);
+        if (xform.GridUid is not { } grid || xform.ParentUid != grid)
+            return;
+
+        ent.Comp.LastGrid = grid;
+        ent.Comp.LastTile = xform.LocalPosition.Floored();
     }
 
     private void OnMove(Entity<WGScentSourceComponent> ent, ref MoveEvent args)
     {
-        // Only a body standing on the floor itself leaves anything: not one in a locker, a seat or someone's arms.
+        // Only a body standing on the floor itself leaves anything: not one in a locker, a seat or someone's arms. Where
+        // it got in stays unmarked, or it would show who is sitting there.
         var xform = args.Component;
         if (xform.GridUid is not { } grid || xform.ParentUid != grid)
+        {
+            ent.Comp.LastGrid = EntityUid.Invalid;
             return;
+        }
 
         var tile = xform.LocalPosition.Floored();
         if (tile == ent.Comp.LastTile && grid == ent.Comp.LastGrid)
             return;
 
+        if (ent.Comp.LastGrid.IsValid() && xform.MapUid is { } map)
+            Lay(ent, map, new WGScentCell(ent.Comp.LastGrid, ent.Comp.LastTile));
+
         ent.Comp.LastTile = tile;
         ent.Comp.LastGrid = grid;
-        Lay(ent, xform);
     }
 
-    private void Lay(Entity<WGScentSourceComponent> ent, TransformComponent xform)
+    /// <summary>Marks a tile the body has just left. The time on it is when it left, not when it came.</summary>
+    private void Lay(Entity<WGScentSourceComponent> ent, EntityUid map, WGScentCell left)
     {
-        if (xform.GridUid is not { } grid || xform.ParentUid != grid || xform.MapUid is not { } map
-            || !_trackedMaps.Contains(map) || ent.Comp.Wading || IsUnseen(ent) || IsSealed(ent) || _gravity.IsWeightless(ent.Owner))
+        if (!_trackedMaps.Contains(map) || ent.Comp.Wading || IsUnseen(ent) || IsSealed(ent) || _gravity.IsWeightless(ent.Owner))
             return;
 
         if (!_trails.TryGetValue(ent.Comp.Scent, out var trail))
@@ -202,7 +215,7 @@ public sealed partial class WGScentTrailSystem : EntitySystem
         }
 
         ent.Comp.Used = true;
-        trail.Marks[new WGScentCell(grid, xform.LocalPosition.Floored())] = _timing.CurTime;
+        trail.Marks[left] = _timing.CurTime;
         if (trail.Marks.Count > MaxMarks)
             DropOldest(trail);
     }
@@ -248,11 +261,17 @@ public sealed partial class WGScentTrailSystem : EntitySystem
         ent.Comp.LastGrid = EntityUid.Invalid;
     }
 
-    /// <summary>Whether the body is a ghost, an observer or anything else players aren't shown.</summary>
+    /// <summary>Whether the body is a ghost or an observer, which never have a scent.</summary>
+    private bool IsSpirit(EntityUid uid)
+    {
+        return HasComp<GhostComponent>(uid) || HasComp<WGAdminObserverComponent>(uid);
+    }
+
+    /// <summary>Whether the body is one players aren't shown now: a spirit, a cloaked one, or one off the normal layer.</summary>
     private bool IsUnseen(EntityUid uid)
     {
-        return HasComp<GhostComponent>(uid)
-               || HasComp<WGAdminObserverComponent>(uid)
+        return IsSpirit(uid)
+               || _cloak.IsCloaked(uid)
                || TryComp<VisibilityComponent>(uid, out var visibility) && (visibility.Layer & (int) VisibilityFlags.Normal) == 0;
     }
 
