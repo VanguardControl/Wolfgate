@@ -22,7 +22,6 @@ anyone hidden (`WGCloakSystem`) or phased never show. While nobody keeps a vigil
 
 ### Server
 
-- [`Content.Server/_WG/Vigil/WGVigilDeafenedComponent.cs`](WGVigilDeafenedComponent.cs)
 - [`Content.Server/_WG/Vigil/WGVigilSystem.cs`](WGVigilSystem.cs)
 
 ### Shared
