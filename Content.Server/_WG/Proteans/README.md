@@ -82,12 +82,14 @@ explicit, with `WOLFMED_RANGE_OUT` set).
 ### Prototypes
 
 - [`Resources/Prototypes/_WG/Proteans/body.yml`](../../../Resources/Prototypes/_WG/Proteans/body.yml)
+- [`Resources/Prototypes/_WG/Proteans/greeting.yml`](../../../Resources/Prototypes/_WG/Proteans/greeting.yml)
 - [`Resources/Prototypes/_WG/Proteans/mobs.yml`](../../../Resources/Prototypes/_WG/Proteans/mobs.yml)
 - [`Resources/Prototypes/_WG/Proteans/nanomass.yml`](../../../Resources/Prototypes/_WG/Proteans/nanomass.yml)
 - [`Resources/Prototypes/_WG/Proteans/species.yml`](../../../Resources/Prototypes/_WG/Proteans/species.yml)
 
 ### Localization
 
+- [`Resources/Locale/en-US/_WG/Proteans/greeting.ftl`](../../../Resources/Locale/en-US/_WG/Proteans/greeting.ftl)
 - [`Resources/Locale/en-US/_WG/Proteans/proteans.ftl`](../../../Resources/Locale/en-US/_WG/Proteans/proteans.ftl)
 
 ## Non-modular edits
