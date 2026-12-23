@@ -308,8 +308,8 @@ and the cockpit.
   - Harpy noise emotes for PDV cyborgs
   - Harpy noise emotes for xenoborgs
 - [`Resources/Prototypes/_Mono/Entities/Mobs/Player/silicon.yml`](../../../Resources/Prototypes/_Mono/Entities/Mobs/Player/silicon.yml)
-  - an AI can leave the round
   - the AI picks its hologram
+  - an AI can leave the round
   - the hologram menu
   - passes TSF company readers (requisition station, overwatch console)
   - passes PDV company readers (requisition station, overwatch console)
