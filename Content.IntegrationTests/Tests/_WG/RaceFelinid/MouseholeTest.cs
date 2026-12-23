@@ -44,9 +44,9 @@ public sealed class MouseholeTest
             bin = Hole("DisposalUnit", 2, 2);
             vent = Hole("GasVentPump", 1, 1);
             mouser = (cat, entMan.GetComponent<WGMouserComponent>(cat));
-            Assert.That(mouser.Comp.MinWait, Is.EqualTo(TimeSpan.FromSeconds(20)));
-            Assert.That(mouser.Comp.MaxWait, Is.EqualTo(TimeSpan.FromSeconds(60)));
-            mouser.Comp.MinWait = mouser.Comp.MaxWait = TimeSpan.FromSeconds(1);
+            Assert.That(mouser.Comp!.MinWait, Is.EqualTo(TimeSpan.FromSeconds(20)));
+            Assert.That(mouser.Comp!.MaxWait, Is.EqualTo(TimeSpan.FromSeconds(60)));
+            mouser.Comp!.MinWait = mouser.Comp!.MaxWait = TimeSpan.FromSeconds(1);
 
             Assert.That(mousing.TryWait(mouser, bin), Is.True);
             Assert.That(mousing.TryGrab(mouser), Is.False, "grabbed before anything stirred");
@@ -74,7 +74,7 @@ public sealed class MouseholeTest
         await server.WaitAssertion(() =>
         {
             Assert.That(mousing.TryGrab(mouser), Is.True);
-            var prey = mouser.Comp.Last!.Value.Prey;
+            var prey = mouser.Comp!.Last!.Value.Prey;
             Assert.That(hands.IsHolding(cat, prey), Is.True);
             Assert.That(entMan.HasComponent<GhostRoleComponent>(prey), Is.False);
             Assert.That(entMan.HasComponent<GhostTakeoverAvailableComponent>(prey), Is.False);

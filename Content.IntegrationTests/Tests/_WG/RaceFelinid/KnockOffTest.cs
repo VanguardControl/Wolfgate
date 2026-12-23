@@ -96,7 +96,7 @@ public sealed class KnockOffTest
 
         await pair.CleanReturnAsync();
 
-        void Again() => knocker.Comp.NextAt = TimeSpan.Zero;
+        void Again() => knocker.Comp!.NextAt = TimeSpan.Zero;
 
         EntityUid Glass(string reagent)
         {

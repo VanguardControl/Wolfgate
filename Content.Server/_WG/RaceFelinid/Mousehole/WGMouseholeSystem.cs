@@ -262,7 +262,7 @@ public sealed partial class WGMouseholeSystem : EntitySystem
 
     private EntityUid Catch(Entity<WGMouserComponent> ent)
     {
-        var prey = Spawn(_random.Pick(ent.Comp.Prey), Transform(ent).Coordinates);
+        var prey = SpawnAtPosition(_random.Pick(ent.Comp.Prey), Transform(ent).Coordinates);
         EnsureComp<WGFelinidCatchComponent>(prey).Catcher = ent;
         var last = new WGLastCatch(prey, _timing.CurTime + ent.Comp.Rest);
         if (TryComp<ActorComponent>(ent, out var actor))
