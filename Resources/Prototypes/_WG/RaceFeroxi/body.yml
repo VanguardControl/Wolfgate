@@ -1,0 +1,6 @@
+# What a Feroxi's body can do, on top of BaseMobFeroxi.
+- type: entity
+  id: WGFeroxiBody
+  abstract: true
+  components:
+  - type: WGBloodTaster

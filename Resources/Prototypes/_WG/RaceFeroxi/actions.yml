@@ -1,0 +1,10 @@
+- type: entity
+  id: WGActionTasteWater
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: InstantAction
+    checkCanInteract: false
+    checkConsciousness: false
+    itemIconStyle: NoItem
+    icon: { sprite: Interface/Alerts/bleed.rsi, state: bleed3 }
+    event: !type:WGTasteWaterActionEvent
