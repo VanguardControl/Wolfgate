@@ -81,6 +81,7 @@ public sealed partial class WGShipSmiteSystem : EntitySystem
         new SpriteSpecifier.Rsi(new ResPath("/Textures/Objects/Consumable/Food/snacks.rsi"), "popcorn");
 
     private EntityQuery<BuckleComponent> _buckleQuery;
+    private EntityQuery<CollisionWakeComponent> _collisionWakeQuery;
     private EntityQuery<GhostComponent> _ghostQuery;
     private EntityQuery<MobStateComponent> _mobQuery;
     private EntityQuery<MovedByPressureComponent> _pressureQuery;
@@ -96,6 +97,7 @@ public sealed partial class WGShipSmiteSystem : EntitySystem
         base.Initialize();
 
         _buckleQuery = GetEntityQuery<BuckleComponent>();
+        _collisionWakeQuery = GetEntityQuery<CollisionWakeComponent>();
         _ghostQuery = GetEntityQuery<GhostComponent>();
         _mobQuery = GetEntityQuery<MobStateComponent>();
         _pressureQuery = GetEntityQuery<MovedByPressureComponent>();
@@ -235,11 +237,12 @@ public sealed partial class WGShipSmiteSystem : EntitySystem
         _cameraShake.ShakeCamera(crew, CameraShakes, CameraStrength);
         _audio.PlayGlobal(PulseSound, crew, true);
 
-        // Only the ship's own moving bodies: static ones and whatever is in a container are in other trees or none.
+        // Only the ship's own movable bodies: static ones and whatever is in a container are in other trees or none. An item
+        // at rest stops colliding, which puts it with the sundries.
         _bodies.Clear();
         _people.Clear();
         smite.Queue.Clear();
-        _lookup.GetLocalEntitiesIntersecting(ship.Owner, ship.Comp2.LocalAABB, _bodies, LookupFlags.Dynamic | LookupFlags.Approximate);
+        _lookup.GetLocalEntitiesIntersecting(ship.Owner, ship.Comp2.LocalAABB, _bodies, LookupFlags.Dynamic | LookupFlags.Sundries | LookupFlags.Approximate);
         foreach (var body in _bodies)
         {
             if (!IsLoose(body, body.Comp, ship))
@@ -271,6 +274,7 @@ public sealed partial class WGShipSmiteSystem : EntitySystem
         return xform.ParentUid == grid
                && !xform.Anchored
                && (body.BodyType & (BodyType.Dynamic | BodyType.KinematicController)) != 0
+               && (body.CanCollide || _collisionWakeQuery.HasComp(uid)) // an item at rest, not something burrowed or phased out
                && !_ghostQuery.HasComp(uid)
                && !_projectileQuery.HasComp(uid)
                && !_gravity.IsWeightless(uid) // nothing would slow it down, so it could drift out by any opening
