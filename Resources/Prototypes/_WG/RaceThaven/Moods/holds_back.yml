@@ -95,6 +95,8 @@
   id: FoodRestrict
   moodName: wg-thaven-mood-not-on-my-plate-name
   moodDesc: wg-thaven-mood-not-on-my-plate-desc
+  conflicts:
+  - Delicacy
   moodVars:
     food: WGThavenRefusedFoods
 

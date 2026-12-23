@@ -8,6 +8,7 @@ using Content.Shared._Impstation.Thaven;
 using Content.Shared._Impstation.Thaven.Components;
 using Content.Shared._WG.RaceThaven.Moods;
 using Content.Shared.Dataset;
+using Content.Shared.Emag.Systems;
 using Content.Shared.Preferences;
 using Content.Shared.Traits;
 using Robust.Client.UserInterface;
@@ -106,6 +107,14 @@ public sealed class ThavenCodeTest
             entMan.AddComponent(clone, copy, true);
             Assert.That(moods.GetMoods(clone, ThavenMoodSource.Chosen), Has.Count.EqualTo(2));
             Assert.That(moods.GetMoods(clone, ThavenMoodSource.Rolled).Single().GetLocDesc(), Is.EqualTo(words), "the clone's Mood lost its word");
+
+            Assert.That(moods.GetMoods(clone, ThavenMoodSource.Wild), Has.Count.EqualTo(1));
+            var emags = server.System<EmagSystem>();
+            var emag = entMan.SpawnAttachedTo("Emag", map.GridCoords);
+            var demag = entMan.SpawnAttachedTo("Demag", map.GridCoords);
+            Assert.That(emags.TryEmagEffect(emag, odd, clone), Is.False, "the clone takes a second wild Mood");
+            Assert.That(emags.TryUnemagEffect(demag, odd, clone), Is.True, "the clone's wild Mood can't be undone");
+            Assert.That(moods.GetMoods(clone, ThavenMoodSource.Wild), Is.Empty);
         });
 
         await pair.CleanReturnAsync();

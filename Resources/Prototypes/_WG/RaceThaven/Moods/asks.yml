@@ -130,5 +130,7 @@
   id: Delicacy
   moodName: wg-thaven-mood-taste-of-home-name
   moodDesc: wg-thaven-mood-taste-of-home-desc
+  conflicts:
+  - FoodRestrict
   moodVars:
     food: WGThavenHomeFoods

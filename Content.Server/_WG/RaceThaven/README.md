@@ -19,7 +19,8 @@ An oath stone (`OathStone`) is carved from a rock in hand, in 15 seconds. The te
 (`PaperWriteAttemptEvent`, `WGWrittenTextEvent`) and into the chat log. The carver offers it to someone, who reads it in chat
 and answers through `PlayerAsk`. A yes makes it a Mood of the carver's until either of the two declares it kept or broken, or
 the stone is gone. Two at most. The names on it are the ones both went by at the time. Who may settle an oath goes by their
-mind and isn't saved, so a stone from an earlier round can be read and no longer settled.
+mind and isn't saved, so a stone from an earlier round can be read and no longer settled. A stone carried into cryosleep ends
+its oath the same way. When a mind enters a body, that body gets the Moods of exactly those stones that still hold for it.
 
 A cairn (`Cairn`) is built from five rocks, by Thaven only, and stays where it stands. Each other Thaven can lay one more
 rock on it, up to twelve, and it names them all. Sitting with it for 60 seconds either changes nothing or swaps one rolled
@@ -64,6 +65,7 @@ painkillers and every other relief first, so it never adds to them. The same pla
 
 ### Integration tests
 
+- [`Content.IntegrationTests/Tests/_WG/RaceThaven/CairnConstructionTest.cs`](../../../Content.IntegrationTests/Tests/_WG/RaceThaven/CairnConstructionTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/RaceThaven/CairnTest.cs`](../../../Content.IntegrationTests/Tests/_WG/RaceThaven/CairnTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/RaceThaven/OathStoneTest.cs`](../../../Content.IntegrationTests/Tests/_WG/RaceThaven/OathStoneTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/RaceThaven/StillTouchTest.cs`](../../../Content.IntegrationTests/Tests/_WG/RaceThaven/StillTouchTest.cs)
@@ -95,13 +97,19 @@ painkillers and every other relief first, so it never adds to them. The same pla
 
 ## Non-modular edits
 
-- [`Content.Client/_Impstation/Thaven/Eui/ThavenMoodsEui.cs`](../../../Content.Client/_Impstation/Thaven/Eui/ThavenMoodsEui.cs): the window goes when the server ends the edit
+- [`Content.Client/_Impstation/Thaven/Eui/ThavenMoodsEui.cs`](../../../Content.Client/_Impstation/Thaven/Eui/ThavenMoodsEui.cs)
+  - the window goes when the server ends the edit
+  - until the server has sent back what came of it
 - [`Content.Client/_Impstation/Thaven/Eui/ThavenMoodUi.xaml.cs`](../../../Content.Client/_Impstation/Thaven/Eui/ThavenMoodUi.xaml.cs): the Moods themselves, so one that is only looked at keeps where it came from
 - [`Content.Client/_Impstation/Thaven/MoodDisplay.xaml.cs`](../../../Content.Client/_Impstation/Thaven/MoodDisplay.xaml.cs): text with a bad square bracket is shown as text instead of breaking the window
-- [`Content.Server/_Impstation/Thaven/ThavenMoodsEui.cs`](../../_Impstation/Thaven/ThavenMoodsEui.cs): only the Thaven the window was opened for, and each Mood keeps its source
+- [`Content.Server/_Impstation/Thaven/ThavenMoodsEui.cs`](../../_Impstation/Thaven/ThavenMoodsEui.cs)
+  - what the editor shows, whatever happens to the Thaven meanwhile
+  - only the Thaven the window was opened for, and each Mood keeps its source
 - [`Content.Server/_Impstation/Thaven/ThavenMoodSystem.cs`](../../_Impstation/Thaven/ThavenMoodSystem.cs)
   - source
   - no adult Mood without the player's opt-in
+  - a clone with a wild Mood counts as emagged too
+  - the mark of an emag goes with the Moods
   - one wild Mood until it is undone; the checks are in the base, so the client agrees
   - undoing an emag takes the wild Mood away again
   - fills up to two, so one that was chosen leaves room for one roll

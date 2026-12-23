@@ -18,6 +18,7 @@ using Content.Server.Traits;
 using Content.Shared.CCVar;
 using Content.Shared.Chat;
 using Content.Shared.Dataset;
+using Content.Shared.Emag.Components; // WOLFGATE(RaceThaven)
 using Content.Shared.Emag.Systems;
 using Content.Shared.GameTicking;
 using Content.Shared._Impstation.Thaven;
@@ -434,11 +435,14 @@ public sealed partial class ThavenMoodsSystem : SharedThavenMoodSystem
         */
 
         comp.Action = _actions.AddAction(uid, ActionViewMoods);
+        WgMoodsChanged(uid, comp); // WOLFGATE(RaceThaven): a clone with a wild Mood counts as emagged too
     }
 
     private void OnThavenMoodShutdown(EntityUid uid, ThavenMoodsBoundComponent comp, ref ComponentShutdown args) // WOLFGATE(EngineCompat): engine v297 raises ComponentShutdown by-ref
     {
         _actions.RemoveAction(uid, comp.Action);
+        if (!TerminatingOrDeleted(uid)) // WOLFGATE(RaceThaven): the mark of an emag goes with the Moods
+            RemComp<EmaggedComponent>(uid);
     }
 
     protected override void OnEmagged(EntityUid uid, ThavenMoodsBoundComponent comp, ref GotEmaggedEvent args)

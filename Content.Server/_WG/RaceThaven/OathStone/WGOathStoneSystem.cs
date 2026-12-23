@@ -2,6 +2,7 @@ using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
 using System.Linq;
 using Content.Server._Impstation.Thaven;
+using Content.Server._NF.CryoSleep;
 using Content.Server._WG.PlayerAsk;
 using Content.Server.Administration;
 using Content.Server.Administration.Logs;
@@ -50,6 +51,7 @@ public sealed partial class WGOathStoneSystem : EntitySystem
     [Dependency] private SharedHandsSystem _hands = default!;
     [Dependency] private SharedInteractionSystem _interaction = default!;
     [Dependency] private SharedPopupSystem _popup = default!;
+    [Dependency] private SharedTransformSystem _transform = default!;
     [Dependency] private TagSystem _tags = default!;
     [Dependency] private ThavenMoodsSystem _moods = default!;
     [Dependency] private WGPlayerAskSystem _ask = default!;
@@ -73,6 +75,8 @@ public sealed partial class WGOathStoneSystem : EntitySystem
         SubscribeLocalEvent<WGOathStoneComponent, GetVerbsEvent<Verb>>(OnGetVerbs);
         SubscribeLocalEvent<WGOathStoneComponent, EntityTerminatingEvent>(OnTerminating);
         SubscribeLocalEvent<ThavenMoodsBoundComponent, MindAddedMessage>(OnMindAdded);
+        SubscribeLocalEvent<MobStateComponent, CryosleepEnterEvent>(OnCryosleep);
+        SubscribeLocalEvent<WGOathLiftedEvent>(OnLifted);
     }
 
     #region Carving
@@ -296,17 +300,7 @@ public sealed partial class WGOathStoneSystem : EntitySystem
 
         if (TryComp<ThavenMoodsBoundComponent>(carver, out var moods))
         {
-            var oath = new ThavenMood
-            {
-                Source = ThavenMoodSource.Oath,
-                MoodName = "wg-thaven-mood-oath-name",
-                MoodDesc = "wg-thaven-mood-oath-desc",
-                MoodVars = new Dictionary<string, string>
-                {
-                    ["person"] = FormattedMessage.EscapeText(stone.Comp.Marker),
-                    ["words"] = FormattedMessage.EscapeText(stone.Comp.Words),
-                },
-            };
+            var oath = MakeMood(stone);
             _moods.AddMood(carver, oath, moods);
             stone.Comp.MoodId = oath.Id;
         }
@@ -315,6 +309,23 @@ public sealed partial class WGOathStoneSystem : EntitySystem
             ("marker", Identity.Entity(marker, EntityManager))), carver, PopupType.Medium);
         _adminLog.Add(LogType.Action, LogImpact.Low,
             $"{ToPrettyString(marker):actor} set their mark on {ToPrettyString(stone):entity} of {ToPrettyString(carver):target}: {stone.Comp.Words}");
+    }
+
+    /// <summary>The Mood an oath is. It has the number the stone knows it by, or none yet.</summary>
+    private static ThavenMood MakeMood(WGOathStoneComponent stone)
+    {
+        return new ThavenMood
+        {
+            Id = stone.MoodId,
+            Source = ThavenMoodSource.Oath,
+            MoodName = "wg-thaven-mood-oath-name",
+            MoodDesc = "wg-thaven-mood-oath-desc",
+            MoodVars = new Dictionary<string, string>
+            {
+                ["person"] = FormattedMessage.EscapeText(stone.Marker),
+                ["words"] = FormattedMessage.EscapeText(stone.Words),
+            },
+        };
     }
 
     #endregion
@@ -420,23 +431,57 @@ public sealed partial class WGOathStoneSystem : EntitySystem
         }
     }
 
-    /// <summary>A clone is made from an old scan, so it can wake with an oath that was settled since.</summary>
+    /// <summary>
+    /// A clone is made from an old scan, so it can wake with an oath that was settled since, or without one sworn since. It gets
+    /// exactly those whose stones still hold.
+    /// </summary>
     private void OnMindAdded(Entity<ThavenMoodsBoundComponent> ent, ref MindAddedMessage args)
     {
-        var oaths = _moods.GetMoods(ent.AsNullable(), ThavenMoodSource.Oath);
-        if (oaths.Count == 0)
-            return;
-
-        var open = new HashSet<int>();
+        var held = _moods.GetMoods(ent.AsNullable(), ThavenMoodSource.Oath).Select(oath => oath.Id).ToHashSet();
+        var sworn = new HashSet<int>();
         var query = AllEntityQuery<WGOathStoneComponent>();
         while (query.MoveNext(out _, out var stone))
         {
-            open.Add(stone.MoodId);
+            if (stone.State != WGOathState.Sworn || stone.MoodId == 0 || stone.CarverPerson != args.Mind.Owner)
+                continue;
+
+            sworn.Add(stone.MoodId);
+            if (!held.Contains(stone.MoodId))
+                _moods.AddMood(ent, MakeMood(stone), ent.Comp, false);
         }
 
-        foreach (var oath in oaths.Where(oath => !open.Contains(oath.Id)))
+        foreach (var id in held.Where(id => !sworn.Contains(id)))
         {
-            _moods.RemoveMood(ent.AsNullable(), oath.Id, false);
+            _moods.RemoveMood(ent.AsNullable(), id, false);
+        }
+    }
+
+    /// <summary>
+    /// A stone that goes into cryosleep with someone is out of the other's reach for good, so the oath ends as if the stone
+    /// had been stored away.
+    /// </summary>
+    private void OnCryosleep(Entity<MobStateComponent> ent, ref CryosleepEnterEvent args)
+    {
+        var query = AllEntityQuery<WGOathStoneComponent>();
+        while (query.MoveNext(out var uid, out var stone))
+        {
+            if (stone.State != WGOathState.Sworn || !_transform.ContainsEntity(ent, uid))
+                continue;
+
+            EndMood((uid, stone));
+            stone.CarverPerson = null;
+            stone.MarkerPerson = null;
+        }
+    }
+
+    /// <summary>Staff took the oath off the carver. The stone can still be settled, and no new body gets the Mood back.</summary>
+    private void OnLifted(ref WGOathLiftedEvent args)
+    {
+        var query = AllEntityQuery<WGOathStoneComponent>();
+        while (query.MoveNext(out _, out var stone))
+        {
+            if (stone.MoodId == args.MoodId)
+                stone.MoodId = 0;
         }
     }
 

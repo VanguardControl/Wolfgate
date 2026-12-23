@@ -3,19 +3,23 @@ using System.Collections.Generic;
 using System.Linq;
 using Content.IntegrationTests.Pair;
 using Content.Server._Impstation.Thaven;
+using Content.Server._NF.CryoSleep;
 using Content.Server._WG.PlayerAsk;
 using Content.Server._WG.RaceThaven.OathStone;
 using Content.Server._WG.RaceThaven.Stones;
 using Content.Shared._Impstation.Thaven;
+using Content.Shared._Impstation.Thaven.Components;
 using Content.Shared._WG.RaceThaven.OathStone;
 using Content.Shared.Damage;
 using Content.Shared.Damage.Prototypes;
 using Content.Shared.Destructible;
 using Content.Shared.Hands.EntitySystems;
 using Content.Shared.Inventory;
+using Content.Shared.Mind;
 using Content.Shared.Paper;
 using Robust.Shared.GameObjects;
 using Robust.Shared.Prototypes;
+using Robust.Shared.Serialization.Manager;
 
 #pragma warning disable RA0002 // reads what a stone says
 
@@ -140,6 +144,58 @@ public sealed class OathStoneTest
         await server.WaitAssertion(() =>
         {
             Assert.That(moods.GetMoods(thaven, ThavenMoodSource.Oath).Select(mood => mood.Id), Is.EqualTo(new[] { stones[1].Comp!.MoodId }));
+        });
+
+        await pair.CleanReturnAsync();
+    }
+
+    [Test]
+    public async Task FollowsTheMindAndEndsInCryo()
+    {
+        await using var pair = await PoolManager.GetServerClient();
+        var server = pair.Server;
+        var entMan = server.EntMan;
+        var map = await ThavenTestKit.Deck(pair);
+        var oaths = server.System<WGOathStoneSystem>();
+        var moods = server.System<ThavenMoodsSystem>();
+        var minds = server.System<SharedMindSystem>();
+        var hands = server.System<SharedHandsSystem>();
+
+        EntityUid thaven = default, mind = default;
+        ThavenMoodsBoundComponent scan = default!;
+        await server.WaitPost(() =>
+        {
+            thaven = ThavenTestKit.Place(entMan, map, Carver, 1, 1);
+            mind = minds.CreateMind(null, "Patience").Owner;
+            minds.TransferTo(mind, thaven);
+            scan = server.ResolveDependency<ISerializationManager>()
+                .CreateCopy(entMan.GetComponent<ThavenMoodsBoundComponent>(thaven), notNullableOverride: true);
+        });
+        await pair.RunTicksSync(5);
+
+        var stone = await Carve(pair, map, thaven, "one oath");
+        await server.WaitAssertion(() =>
+        {
+            var human = ThavenTestKit.Place(entMan, map, ThavenTestKit.Human, 2, 1);
+            Assert.That(oaths.TryOffer(stone, Body(entMan, thaven), human), Is.True);
+            Assert.That(server.System<WGPlayerAskSystem>().TryAccept(human, Alert), Is.True);
+
+            // A clone from a scan made before the oath.
+            var clone = ThavenTestKit.Place(entMan, map, Carver, 1, 2);
+            entMan.AddComponent(clone, scan, true);
+            Assert.That(moods.GetMoods(clone, ThavenMoodSource.Oath), Is.Empty);
+            minds.TransferTo(mind, clone);
+            Assert.That(moods.GetMoods(clone, ThavenMoodSource.Oath).Select(mood => mood.Id), Is.EqualTo(new[] { stone.Comp!.MoodId }));
+            minds.TransferTo(mind, null, createGhost: false);
+            minds.TransferTo(mind, clone);
+            Assert.That(moods.GetMoods(clone, ThavenMoodSource.Oath), Has.Count.EqualTo(1), "it came twice");
+
+            Assert.That(hands.TryDrop(thaven, stone.Owner, checkActionBlocker: false), Is.True);
+            Assert.That(hands.TryPickupAnyHand(human, stone.Owner, checkActionBlocker: false), Is.True);
+            entMan.EventBus.RaiseLocalEvent(human, new CryosleepEnterEvent(human, null));
+            Assert.That(moods.GetMoods(clone, ThavenMoodSource.Oath), Is.Empty, "the oath is stuck in cryosleep");
+            Assert.That(moods.GetMoods(thaven, ThavenMoodSource.Oath), Is.Empty);
+            Assert.That(oaths.TrySettle(stone, clone, true), Is.False);
         });
 
         await pair.CleanReturnAsync();

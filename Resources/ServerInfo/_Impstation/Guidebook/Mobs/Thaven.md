@@ -81,11 +81,11 @@ SPDX-License-Identifier: AGPL-3.0-or-later AND MIT
   - Use the stone on someone to ask for their mark. They read your words in chat and have 45 seconds to agree.
   - With both marks on it, the oath is one of your Moods. You can keep two at a time.
   - Either of you can right-click the stone and declare the oath kept or broken. It says which, and when, for good.
-  - It can't be edited or burned. If it is smashed or put into storage, the oath ends.
+  - It can't be edited or burned. If it is smashed, put into storage or taken into cryosleep, the oath ends.
   - It names you both as you looked at the time. A mask stays a mask.
 
 ## Cairns
-  Build a cairn from the crafting menu with 5 rocks. It stays where you build it.
+  Build a cairn from the crafting menu with 5 rocks, one in your hand and the rest beside you. It stays where you build it.
 
   - Right-click it, pick a drawn Mood to let go, and sit still for 60 seconds. Another one that fits comes in its place, and you can't choose which.
   - Sit and Look Back changes nothing. You note that you kept your code.

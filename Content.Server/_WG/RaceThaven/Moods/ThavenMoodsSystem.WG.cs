@@ -6,6 +6,7 @@ using Content.Shared._WG.Genitals.Systems;
 using Content.Shared._WG.RaceThaven.Moods;
 using Content.Shared.Database;
 using Content.Shared.Emag.Components;
+using Content.Shared.Emag.Systems;
 using Robust.Shared.Player;
 
 namespace Content.Server._Impstation.Thaven;
@@ -112,7 +113,7 @@ public sealed partial class ThavenMoodsSystem
         return TryAddRandomMood(uid, WgMayRollFrom(uid, HornyWildcardDataset) ? HornyWildcardDataset : WildcardDataset, comp, ThavenMoodSource.Wild);
     }
 
-    /// <summary>Gives new Moods their number, and wipes the mark of an emag once no wild Mood is left.</summary>
+    /// <summary>Gives new Moods their number, and has the mark of an emag come and go with a wild Mood.</summary>
     private void WgMoodsChanged(EntityUid uid, ThavenMoodsBoundComponent comp)
     {
         foreach (var mood in comp.Moods)
@@ -122,14 +123,25 @@ public sealed partial class ThavenMoodsSystem
         }
 
         if (comp.Moods.All(mood => mood.Source != ThavenMoodSource.Wild))
+        {
             RemComp<EmaggedComponent>(uid);
+            return;
+        }
+
+        var emagged = EnsureComp<EmaggedComponent>(uid);
+        if ((emagged.EmagType & EmagType.Interaction) != 0)
+            return;
+
+        emagged.EmagType |= EmagType.Interaction;
+        Dirty(uid, emagged);
     }
 
     /// <summary>
     /// Takes over what staff wrote in the editor. A Mood that was there before stays what it was, with its new words, and
-    /// anything else counts as written by staff.
+    /// anything new counts as written by staff. <paramref name="shown"/> are the numbers of the Moods the editor was filled
+    /// with: one that has gone since stays gone, and one that has come since stays.
     /// </summary>
-    public void SaveEdited(EntityUid uid, List<ThavenMood> edited, ICommonSession staff)
+    public void SaveEdited(EntityUid uid, List<ThavenMood> edited, IReadOnlyCollection<int> shown, ICommonSession staff)
     {
         if (!TryComp<ThavenMoodsBoundComponent>(uid, out var comp))
             return;
@@ -137,14 +149,13 @@ public sealed partial class ThavenMoodsSystem
         var moods = new List<ThavenMood>();
         foreach (var mood in edited)
         {
-            var known = mood.Id == 0 ? null : comp.Moods.Find(old => old.Id == mood.Id);
-            if (known == null)
+            if (mood.Id == 0)
             {
                 moods.Add(new ThavenMood { MoodName = mood.MoodName, MoodDesc = mood.MoodDesc, Source = ThavenMoodSource.Staff });
                 continue;
             }
 
-            if (moods.Contains(known))
+            if (comp.Moods.Find(old => old.Id == mood.Id) is not { } known || moods.Contains(known))
                 continue;
 
             known.MoodName = mood.MoodName;
@@ -152,8 +163,20 @@ public sealed partial class ThavenMoodsSystem
             moods.Add(known);
         }
 
+        moods.AddRange(comp.Moods.Where(mood => !shown.Contains(mood.Id) && !moods.Contains(mood)).ToList());
+        var lifted = comp.Moods.Where(mood => mood.Source == ThavenMoodSource.Oath && !moods.Contains(mood)).Select(mood => mood.Id).ToList();
         SetMoods(uid, moods, comp);
+        foreach (var id in lifted)
+        {
+            var ev = new WGOathLiftedEvent(id);
+            RaiseLocalEvent(ref ev);
+        }
+
         var written = string.Join("; ", moods.Select(mood => mood.GetLocName() + ": " + mood.GetLocDesc()));
         _wgAdminLog.Add(LogType.Action, LogImpact.Medium, $"{staff:player} set the Moods of {ToPrettyString(uid):target} to: {written}");
     }
 }
+
+/// <summary>Broadcast when staff took an oath off a Thaven, so that nothing gives it back.</summary>
+[ByRefEvent]
+public readonly record struct WGOathLiftedEvent(int MoodId);

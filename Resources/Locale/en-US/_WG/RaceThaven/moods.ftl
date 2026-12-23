@@ -148,7 +148,7 @@ wg-thaven-mood-folk-hero-name = Folk Hero
 wg-thaven-mood-folk-hero-desc = You are a hero, though nobody has noticed yet. When someone calls for help and you can get there, go.
 
 wg-thaven-mood-starwalker-name = Starwalker
-wg-thaven-mood-starwalker-desc = The stars are calling you by name. Put a suit on, go out to them, and tell the others what they said.
+wg-thaven-mood-starwalker-desc = The stars are calling you by name. When the ship has stopped, put a suit on, go out to them, come back, and tell the others what they said.
 
 wg-thaven-mood-tall-tales-name = Tall Tales
 wg-thaven-mood-tall-tales-desc = Every story you tell about yourself grows as you tell it. Stay truthful about danger, orders and medicine.

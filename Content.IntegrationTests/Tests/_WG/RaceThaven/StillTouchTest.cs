@@ -4,6 +4,7 @@ using Content.Server._WG.RaceThaven.StillTouch;
 using Content.Shared._Onyx.Wounds;
 using Content.Shared.CombatMode;
 using Content.Shared.Damage.Systems;
+using Content.Shared.DoAfter;
 using Content.Shared.Hands.EntitySystems;
 using Content.Shared.Inventory;
 using Robust.Shared.GameObjects;
@@ -83,7 +84,7 @@ public sealed class StillTouchTest
     [Test]
     public async Task NeedsBareHandsAndPeace()
     {
-        await using var pair = await PoolManager.GetServerClient();
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings { Connected = true });
         var server = pair.Server;
         var entMan = server.EntMan;
         var map = await ThavenTestKit.Deck(pair);
@@ -94,10 +95,16 @@ public sealed class StillTouchTest
         var inventory = server.System<InventorySystem>();
 
         EntityUid thaven = default, patient = default;
-        await server.WaitAssertion(() =>
+        await server.WaitPost(() =>
         {
             thaven = ThavenTestKit.Place(entMan, map, Healer, 1, 1);
             patient = ThavenTestKit.Place(entMan, map, ThavenTestKit.Human, 2, 1);
+            server.PlayerMan.SetAttachedEntity(pair.Player!, patient);
+        });
+        await pair.RunTicksSync(5);
+
+        await server.WaitAssertion(() =>
+        {
             var far = ThavenTestKit.Place(entMan, map, ThavenTestKit.Human, 6, 1);
             var body = Body(entMan, thaven);
             Assert.That(touch.TryOffer(body, far), Is.False, "from across the room");
@@ -123,14 +130,25 @@ public sealed class StillTouchTest
             Assert.That(ask.TryAccept(patient, Alert), Is.True);
         });
         await pair.RunTicksSync(5);
-        await server.WaitPost(() => combat.SetInCombatMode(patient, true));
+        await server.WaitAssertion(() =>
+        {
+            Assert.That(entMan.HasComponent<ActiveDoAfterComponent>(thaven), Is.True, "Precondition: the Thaven isn't holding anyone.");
+            combat.SetInCombatMode(patient, true);
+        });
         await pair.RunSeconds(1.5f);
 
         await server.WaitAssertion(() =>
         {
             Assert.That(entMan.HasComponent<WGStillTouchedComponent>(patient), Is.False, "a patient ready to fight is calmed");
             Assert.That(server.System<StaminaSystem>().GetStaminaDamage(thaven), Is.Zero, "it costs stamina for nothing");
+
+            // The same two at peace, so only the combat mode stopped it. The first question has been answered.
+            combat.SetInCombatMode(patient, false);
+            Assert.That(touch.TryOffer(Body(entMan, thaven), patient), Is.True);
+            Assert.That(ask.TryAccept(patient, Alert), Is.True);
         });
+        await pair.RunSeconds(1.5f);
+        await server.WaitAssertion(() => Assert.That(entMan.HasComponent<WGStillTouchedComponent>(patient), Is.True));
 
         await pair.CleanReturnAsync();
     }

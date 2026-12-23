@@ -37,6 +37,7 @@ public sealed class ThavenMoodsEui : BaseEui
 
     private void SaveMoods()
     {
+        _thavenMoodUi.SaveButton.Disabled = true; // WOLFGATE(RaceThaven): until the server has sent back what came of it
         var newMoods = _thavenMoodUi.GetMoods();
         SendMessage(new ThavenMoodsSaveMessage(newMoods, _target));
         _thavenMoodUi.SetMoods(newMoods);
@@ -54,5 +55,6 @@ public sealed class ThavenMoodsEui : BaseEui
 
         _target = s.Target;
         _thavenMoodUi.SetMoods(s.Moods);
+        _thavenMoodUi.SaveButton.Disabled = false; // WOLFGATE(RaceThaven)
     }
 }

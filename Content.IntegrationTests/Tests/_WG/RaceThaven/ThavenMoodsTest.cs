@@ -139,14 +139,26 @@ public sealed class ThavenMoodsTest
         {
             var thaven = entMan.SpawnAttachedTo(Thaven, map.GridCoords);
             moods.FillOwnMoods(thaven);
-            var kept = moods.GetMoods(thaven, ThavenMoodSource.Rolled)[0];
+            var start = moods.GetMoods(thaven, ThavenMoodSource.Rolled);
+            var kept = start[0];
+            moods.TryAddRandomMood(thaven, "ThavenMoodsWildcard", source: ThavenMoodSource.Wild);
+            var gone = moods.GetMoods(thaven, ThavenMoodSource.Wild).Single();
+            var shown = new List<int> { start[0].Id, start[1].Id, gone.Id };
+
+            // Since the editor opened, the wild Mood was undone and an oath was sworn.
+            Assert.That(moods.RemoveMood(thaven, gone.Id), Is.True);
+            var oath = new ThavenMood { MoodName = "An oath", MoodDesc = "You promised.", Source = ThavenMoodSource.Oath };
+            moods.AddMood(thaven, oath);
 
             var edited = new List<ThavenMood>
             {
                 new() { Id = kept.Id, MoodName = kept.MoodName, MoodDesc = "Hum. [ quietly" },
                 new() { MoodName = "Hop", MoodDesc = "You hop." },
+                new() { Id = gone.Id, MoodName = gone.MoodName, MoodDesc = gone.MoodDesc },
             };
-            moods.SaveEdited(thaven, edited, pair.Player!);
+            moods.SaveEdited(thaven, edited, shown, pair.Player!);
+            Assert.That(moods.GetMoods(thaven, ThavenMoodSource.Wild), Is.Empty, "a Mood that went came back");
+            Assert.That(moods.GetMoods(thaven, ThavenMoodSource.Oath).Select(mood => mood.Id), Is.EqualTo(new[] { oath.Id }), "an oath sworn meanwhile is lost");
 
             var rolled = moods.GetMoods(thaven, ThavenMoodSource.Rolled);
             Assert.That(rolled.Select(mood => mood.Id), Is.EqualTo(new[] { kept.Id }), "the one left out stayed");
