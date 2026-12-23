@@ -8,6 +8,7 @@ wg-diona-fruit-verb-share-message = Nobody else can pick from you unless you all
 wg-diona-fruit-verb-shed = Shed the graft
 wg-diona-fruit-verb-shed-message = Drops what grows on you, so that you can swallow another seed. You get nothing back.
 
+wg-diona-fruit-refuse-burning = You are on fire!
 wg-diona-fruit-refuse-already = Something grows on you already. One graft at a time.
 wg-diona-fruit-refuse-seed = That won't take. Only plain seeds of common food crops do.
 wg-diona-fruit-refuse-pick = They haven't allowed others to pick their fruit.

@@ -55,7 +55,7 @@ public sealed partial class WGTakeRootComponent : Component
     [DataField]
     public float ThirstLimit = 450f;
 
-    /// <summary>What a planter gives up for it. An empty planter gives nothing.</summary>
+    /// <summary>What a planter gives up each time it does any good. Without enough of both it does none.</summary>
     [DataField]
     public float PlanterNutrition = 0.5f;
 

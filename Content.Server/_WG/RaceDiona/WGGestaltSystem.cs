@@ -1,5 +1,6 @@
 using System.Linq;
 using Content.Server._Mono.Cloning;
+using Content.Server._WG.Cloning;
 using Content.Server._WG.Genitals;
 using Content.Server.Administration.Logs;
 using Content.Server.Body.Components;
@@ -104,7 +105,7 @@ public sealed partial class WGGestaltSystem : EntitySystem
         }
 
         memory.Gathering = false;
-        var refusal = WhyNot(ent, Reach, out var others);
+        var refusal = WhyNot(ent, memory.Record.Mind, Reach, out var others);
         if (refusal == null)
         {
             memory.Gathering = true;
@@ -147,7 +148,7 @@ public sealed partial class WGGestaltSystem : EntitySystem
             return;
         }
 
-        if (WhyNot((ent, nymph), Reach + Slack, out var others) is { } refusal)
+        if (WhyNot((ent, nymph), ent.Comp.Record.Mind, Reach + Slack, out var others) is { } refusal)
         {
             args.Cancelled = true;
             _popup.PopupEntity(Loc.GetString("wg-diona-gather-stopped", ("reason", Loc.GetString(refusal))), ent, ent, PopupType.LargeCaution);
@@ -156,6 +157,7 @@ public sealed partial class WGGestaltSystem : EntitySystem
 
         var body = _cloning.Grow(ent.Comp.Record, species, _transform.GetMapCoordinates(ent));
         _cloning.AddJobComponents(body, ent.Comp.Record.Mind);
+        EnsureComp<WGGrownBodyComponent>(body).Gathered = true;
         args.Body = body;
         _adminLog.Add(LogType.Action, LogImpact.Medium,
             $"{ToPrettyString(ent):player} gathered its nymphs and reformed as {ToPrettyString(body):entity}");
@@ -180,11 +182,15 @@ public sealed partial class WGGestaltSystem : EntitySystem
     /// <summary>
     /// Why the head can't come back as itself now, as the name of a string, or null if it can, with the nymphs it takes in.
     /// </summary>
-    private string? WhyNot(Entity<WGGestaltNymphComponent> head, float reach, out List<EntityUid> others)
+    private string? WhyNot(Entity<WGGestaltNymphComponent> head, EntityUid mind, float reach, out List<EntityUid> others)
     {
         others = new List<EntityUid>();
         if (!TerminatingOrDeleted(head.Comp.Body))
             return "wg-diona-gather-refuse-body";
+
+        // Growing in a pod, or left empty beside one.
+        if (_cloning.HasLivingBody(mind))
+            return "wg-diona-gather-refuse-clone";
 
         if (!IsLoose(head))
             return "wg-diona-gather-refuse-held";

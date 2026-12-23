@@ -16,7 +16,8 @@ own body back instead, and the two are used up.
 - `WGGestaltNymphComponent.Body` is what siblings have in common, so another Diona's nymphs never count.
 - Only the mind that was in the body can bring it back. Anyone else who gets into the head reforms as a stranger.
 - A nymph someone else plays is never used up, and without it the Diona can't come back as itself. The player in it can leave it, or reform into a stranger of their own after ten minutes.
-- It is refused while the old body exists, which it does after a surgeon cuts the brain out.
+- It is refused while the old body exists, which it does after a surgeon cuts the brain out, and while a clone of the same mind
+  lives, in a pod or out of it. While a gathered body lives, no pod clones its owner (`WGGrownBodyComponent`, in `Cloning`).
 - If two siblings live but aren't ready, the first press of Reform only says so and costs nothing. A second within 15 seconds goes
   ahead as a stranger. If something changes during the ten seconds of reforming, it fails and the wait starts over, as when the
   nymph is hurt.
@@ -28,8 +29,9 @@ An action that takes five seconds in soil, on soft planet ground or in an empty 
 on a ship is the `soil` list of tiles.
 
 - Rooted, it can't walk (`WGRootedMovementSystem`), sit down or climb by itself. Every ten seconds in the light it mends 1 point of
-  Blunt or Slash damage in all, never while it bleeds, and gains a little food and water up to a limit below full. In a planter it
-  uses up the planter's water and nutrients.
+  Blunt or Slash damage in all, never while it bleeds, and gains a little food and water up to a limit below full. A planter
+  pays for all of it with its own water and nutrients, and does nothing without both.
+- A planter with a Diona in it takes no seeds and no second Diona. If something is planted in it all the same, the Diona comes loose.
 - Anyone can pour clean water over it from a bucket or any open container.
 - Fire does it double harm (`WGFireDamageEvent`), and so does weed killer that is splashed or sprayed on it.
 - Pulling free takes ten seconds and can't be stopped by cuffs, stuns or blows.
@@ -45,7 +47,8 @@ costs 66 hunger and 120 thirst, spread over the time, and stops growing rather t
 - One graft at a time. It stays through a disconnect, and is lost to fire, to death and with the body.
 - Others can only pick after the Diona allowed it from the right-click menu. That holds for the player who allowed it, not for
   anyone else in the body.
-- The fruit has no seeds to extract, sells for nothing, and counts for no bounty and no farm order (`WGBorneFruitComponent`).
+- The fruit has no seeds to extract or cut out, sells for nothing, and counts for no bounty and no farm order
+  (`WGBorneFruitComponent`). Its slices are the same, cut by hand or on a prep board. A dish made with it is an ordinary dish.
 - Others see nothing of it on someone whose identity is hidden.
 
 <!-- WOLFGATE-GENERATED START -->
@@ -60,6 +63,7 @@ costs 66 hunger and 120 thirst, spread over the time, and stops growing rather t
 - [`Content.Server/_WG/RaceDiona/WGFruitSystem.cs`](WGFruitSystem.cs)
 - [`Content.Server/_WG/RaceDiona/WGGestaltComponents.cs`](WGGestaltComponents.cs)
 - [`Content.Server/_WG/RaceDiona/WGGestaltSystem.cs`](WGGestaltSystem.cs)
+- [`Content.Server/_WG/RaceDiona/WGRootedPlanterSystem.cs`](WGRootedPlanterSystem.cs)
 - [`Content.Server/_WG/RaceDiona/WGTakeRootComponent.cs`](WGTakeRootComponent.cs)
 - [`Content.Server/_WG/RaceDiona/WGTakeRootSystem.cs`](WGTakeRootSystem.cs)
 
@@ -91,6 +95,7 @@ costs 66 hunger and 120 thirst, spread over the time, and stops growing rather t
 
 ## Non-modular edits
 
+- [`Content.Server/_Mono/Cloning/GeneticCloningSystem.cs`](../../_Mono/Cloning/GeneticCloningSystem.cs): a Diona that gathered its nymphs has a body, wherever its player is now
 - [`Content.Server/Cargo/Systems/CargoSystem.Bounty.cs`](../../Cargo/Systems/CargoSystem.Bounty.cs): fruit a Diona bore is worth nothing
 - [`Content.Server/Species/Systems/NymphSystem.cs`](../../Species/Systems/NymphSystem.cs): the nymph remembers which body it came from
 - [`Content.Shared/Species/Systems/ReformSystem.cs`](../../../Content.Shared/Species/Systems/ReformSystem.cs)

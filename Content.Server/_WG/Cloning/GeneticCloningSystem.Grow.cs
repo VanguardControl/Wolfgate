@@ -1,9 +1,11 @@
 using Content.Server._Mono.Traits;
+using Content.Server._WG.Cloning;
 using Content.Server.Jobs;
 using Content.Shared._NF.Bank.Components;
 using Content.Shared._NF.Cloning;
 using Content.Shared.Humanoid;
 using Content.Shared.Humanoid.Prototypes;
+using Content.Shared.Mobs.Systems;
 using Robust.Shared.Map;
 using Robust.Shared.Physics.Components;
 
@@ -13,6 +15,8 @@ namespace Content.Server._Mono.Cloning;
 // character back.
 public sealed partial class GeneticCloningSystem
 {
+    [Dependency] private MobStateSystem _wgMobState = default!;
+
     /// <summary>Records a humanoid body as it is now, with none of the scanner's checks.</summary>
     public GeneticRecord Snapshot(EntityUid body, EntityUid mindId, float failChance = 0f)
     {
@@ -73,7 +77,24 @@ public sealed partial class GeneticCloningSystem
         // Stands in for CloningEvent, which needs the source body.
         _wgCloneTemplate.Apply(mob, record.WgTemplate);
         _metaSystem.SetEntityName(mob, record.Name);
+        EnsureComp<WGGrownBodyComponent>(mob).Mind = record.Mind;
         return mob;
+    }
+
+    /// <summary>
+    /// Whether a body grown for a mind is alive somewhere, with anyone in it or not, in a pod or out of it.
+    /// <paramref name="gathered"/> counts only one its owner came back in by themselves.
+    /// </summary>
+    public bool HasLivingBody(EntityUid mindId, bool gathered = false)
+    {
+        var query = AllEntityQuery<WGGrownBodyComponent>();
+        while (query.MoveNext(out var uid, out var grown))
+        {
+            if (grown.Mind == mindId && (grown.Gathered || !gathered) && !TerminatingOrDeleted(uid) && !_wgMobState.IsDead(uid))
+                return true;
+        }
+
+        return false;
     }
 
     /// <summary>Gives a new body the components its owner's job adds at spawn.</summary>

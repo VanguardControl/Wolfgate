@@ -147,6 +147,15 @@ public sealed partial class GeneticCloningSystem : EntitySystem
         if (IsBeingCloned(mind))
             return false;
 
+        // WOLFGATE(RaceDiona) START: a Diona that gathered its nymphs has a body, wherever its player is now
+        if (HasLivingBody(record.Mind, gathered: true))
+        {
+            if (clonePod.ConnectedConsole is { } wgConsole)
+                _chatSystem.TrySendInGameICMessage(wgConsole, Loc.GetString("wg-clone-refuse-gathered"), InGameICChatType.Speak, false);
+            return false;
+        }
+        // WOLFGATE END
+
         if (mind.UserId == null || !_playerManager.TryGetSessionById(mind.UserId.Value, out var client))
             return false;
 

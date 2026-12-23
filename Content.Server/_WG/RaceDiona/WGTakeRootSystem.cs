@@ -7,7 +7,6 @@ using Content.Server._WG.Wolfmed.Medical;
 using Content.Server.Botany.Components;
 using Content.Server.Botany.Systems;
 using Content.Shared._WG.RaceDiona;
-using Content.Shared._WG.Wolfmed.Compat;
 using Content.Shared.Actions;
 using Content.Shared.Alert;
 using Content.Shared.Chemistry;
@@ -57,8 +56,8 @@ public sealed partial class WGTakeRootSystem : EntitySystem
     [Dependency] private ThirstSystem _thirst = default!;
     [Dependency] private TurfSystem _turf = default!;
     [Dependency] private WGDionaBodySystem _body = default!;
+    [Dependency] private WGRootedPlanterSystem _planters = default!;
     [Dependency] private WGSoftGroundSystem _ground = default!;
-    [Dependency] private WolfmedDamageableSystem _damageable = default!;
     [Dependency] private WolfmedLifeSystem _life = default!;
     [Dependency] private WolfmedReagentWoundMendSystem _mend = default!;
 
@@ -189,6 +188,8 @@ public sealed partial class WGTakeRootSystem : EntitySystem
         rooted.Planter = planter;
         rooted.NextFeed = now + ent.Comp.Interval;
         rooted.NextLook = now + LookEvery;
+        if (planter != null)
+            EnsureComp<WGRootedPlanterComponent>(planter.Value).Diona = ent;
 
         _physics.SetLinearVelocity(ent, Vector2.Zero);
         _alerts.ShowAlert(ent, Alert);
@@ -219,6 +220,9 @@ public sealed partial class WGTakeRootSystem : EntitySystem
         {
             if (found.Comp.Seed != null)
                 return "wg-diona-root-refuse-planted";
+
+            if (_planters.IsTaken(found))
+                return "wg-diona-root-refuse-taken";
 
             planter = found.Owner;
         }
@@ -296,14 +300,19 @@ public sealed partial class WGTakeRootSystem : EntitySystem
         Release(ent, "wg-diona-root-free");
     }
 
-    /// <summary>Whether it still stands where it rooted, on the same ground and the same map, and in a planter that stands too.</summary>
+    /// <summary>
+    /// Whether it still stands where it rooted, on the same ground and the same map, and in a planter that stands too and
+    /// has had nothing planted in it.
+    /// </summary>
     private bool Holds(WGRootedComponent rooted, TransformComponent xform)
     {
         if (xform.MapUid != rooted.Map || xform.ParentUid != rooted.Spot.EntityId
             || Vector2.DistanceSquared(xform.LocalPosition, rooted.Spot.Position) > Slack * Slack)
             return false;
 
-        return rooted.Planter is not { } planter || !TerminatingOrDeleted(planter) && Transform(planter).Anchored;
+        return rooted.Planter is not { } planter
+               || !TerminatingOrDeleted(planter) && Transform(planter).Anchored
+               && TryComp<PlantHolderComponent>(planter, out var holder) && holder.Seed == null;
     }
 
     private void TearLoose(EntityUid uid)
@@ -315,6 +324,9 @@ public sealed partial class WGTakeRootSystem : EntitySystem
     {
         if (!TryComp<WGRootedComponent>(uid, out var rooted) || rooted.LifeStage > ComponentLifeStage.Running)
             return;
+
+        if (rooted.Planter is { } planter && !TerminatingOrDeleted(planter))
+            RemComp<WGRootedPlanterComponent>(planter);
 
         RemComp<WGRootedComponent>(uid);
         if (TerminatingOrDeleted(uid))
@@ -368,29 +380,37 @@ public sealed partial class WGTakeRootSystem : EntitySystem
         if (!lit)
             return;
 
-        Mend(ent);
-
         var planter = CompOrNull<PlantHolderComponent>(rooted.Planter);
+        if (planter != null && (planter.WaterLevel < ent.Comp.PlanterWater || planter.NutritionLevel < ent.Comp.PlanterNutrition))
+        {
+            if (!rooted.Spent)
+                _popup.PopupEntity(Loc.GetString("wg-diona-root-spent"), ent, ent);
+            rooted.Spent = true;
+            return;
+        }
+
+        rooted.Spent = false;
+        var used = Mend(ent);
         if (TryComp<HungerComponent>(ent, out var hunger)
-            && Room(_hunger.GetHunger(hunger), ent.Comp.HungerLimit, ent.Comp.Hunger) is var food and > 0f
-            && (planter == null || planter.NutritionLevel >= ent.Comp.PlanterNutrition))
+            && Room(_hunger.GetHunger(hunger), ent.Comp.HungerLimit, ent.Comp.Hunger) is var food and > 0f)
         {
             _hunger.ModifyHunger(ent, food, hunger);
-            if (planter != null)
-                planter.NutritionLevel -= ent.Comp.PlanterNutrition;
+            used = true;
         }
 
         if (TryComp<ThirstComponent>(ent, out var thirst)
-            && Room(thirst.CurrentThirst, ent.Comp.ThirstLimit, ent.Comp.Thirst) is var water and > 0f
-            && (planter == null || planter.WaterLevel >= ent.Comp.PlanterWater))
+            && Room(thirst.CurrentThirst, ent.Comp.ThirstLimit, ent.Comp.Thirst) is var water and > 0f)
         {
             _thirst.ModifyThirst(ent, thirst, water);
-            if (planter != null)
-                planter.WaterLevel -= ent.Comp.PlanterWater;
+            used = true;
         }
 
-        if (planter != null && rooted.Planter is { } holder)
-            _plants.UpdateSprite(holder, planter);
+        if (!used || planter == null || rooted.Planter is not { } holder)
+            return;
+
+        planter.WaterLevel -= ent.Comp.PlanterWater;
+        planter.NutritionLevel -= ent.Comp.PlanterNutrition;
+        _plants.UpdateSprite(holder, planter);
     }
 
     /// <summary>How much of an amount fits under a limit.</summary>
@@ -400,32 +420,18 @@ public sealed partial class WGTakeRootSystem : EntitySystem
     }
 
     /// <summary>
-    /// Takes a little off bruises and cuts, and closes the wounds behind them. Nothing knits while the body bleeds, so it
-    /// never stops a bleed.
+    /// Closes a little of the worst bruise or cut, and takes the damage it stood for off with it, no more than that of
+    /// either. Nothing knits while the body bleeds, so it never stops a bleed. False if there was nothing to do.
     /// </summary>
-    private void Mend(Entity<WGTakeRootComponent> ent)
+    private bool Mend(Entity<WGTakeRootComponent> ent)
     {
         if (_life.GetBleedRate(ent) > 0f || !TryComp<DamageableComponent>(ent, out var damageable))
-            return;
+            return false;
 
+        var before = damageable.TotalDamage;
         var types = ent.Comp.MendTypes.Select(type => type.Id).ToList();
-        var left = ent.Comp.Mend;
-        var heal = new DamageSpecifier();
-        foreach (var type in types.OrderByDescending(type => damageable.Damage.DamageDict.GetValueOrDefault(type)))
-        {
-            var amount = FixedPoint2.Min(left, damageable.Damage.DamageDict.GetValueOrDefault(type));
-            if (amount <= FixedPoint2.Zero)
-                break;
-
-            heal.DamageDict[type] = -amount;
-            left -= amount;
-        }
-
-        if (!heal.Empty)
-            _damageable.ChangeDamage((ent.Owner, damageable), heal, ignoreResistances: true, interruptsDoAfters: false);
-
-        // The wounds outlast the damage, so they go on closing once it is gone.
-        _mend.Mend(ent, types, ent.Comp.Mend, ent.Comp.MendCapabilities);
+        var closed = _mend.Mend(ent, types, ent.Comp.Mend, ent.Comp.MendCapabilities);
+        return closed > FixedPoint2.Zero || damageable.TotalDamage < before;
     }
 
     #endregion

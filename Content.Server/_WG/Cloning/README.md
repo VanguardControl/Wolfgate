@@ -21,10 +21,15 @@ by `GeneticCloningSystem`.
 - [`Content.Server/_WG/Cloning/GeneticCloningSystem.Grow.cs`](GeneticCloningSystem.Grow.cs)
 - [`Content.Server/_WG/Cloning/WGCloneTemplate.cs`](WGCloneTemplate.cs)
 - [`Content.Server/_WG/Cloning/WGCloneTemplateSystem.cs`](WGCloneTemplateSystem.cs)
+- [`Content.Server/_WG/Cloning/WGGrownBodyComponent.cs`](WGGrownBodyComponent.cs)
 
 ### Integration tests
 
 - [`Content.IntegrationTests/Tests/_WG/Cloning/GeneticCloningTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Cloning/GeneticCloningTest.cs)
+
+### Localization
+
+- [`Resources/Locale/en-US/_WG/Cloning/cloning.ftl`](../../../Resources/Locale/en-US/_WG/Cloning/cloning.ftl)
 
 ## Non-modular edits
 

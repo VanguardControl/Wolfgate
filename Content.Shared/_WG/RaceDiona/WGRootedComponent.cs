@@ -31,4 +31,8 @@ public sealed partial class WGRootedComponent : Component
     /// <summary>Whether it was too dark to do any good the last time it fed.</summary>
     [ViewVariables]
     public bool Dark;
+
+    /// <summary>Whether its planter was out of water or nutrients the last time.</summary>
+    [ViewVariables]
+    public bool Spent;
 }

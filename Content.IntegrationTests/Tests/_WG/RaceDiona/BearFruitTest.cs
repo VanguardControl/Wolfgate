@@ -6,6 +6,7 @@ using Content.Server.Botany;
 using Content.Server.Botany.Components;
 using Content.Server.Botany.Systems;
 using Content.Server.Cargo.Systems;
+using Content.Server.Nutrition.EntitySystems;
 using Content.Shared.Hands.EntitySystems;
 using Content.Shared.Mobs;
 using Content.Shared.Mobs.Systems;
@@ -135,18 +136,51 @@ public sealed class BearFruitTest
         var entMan = server.EntMan;
         var map = await pair.CreateTestMap();
 
+        EntityUid body = default;
         await server.WaitAssertion(() =>
         {
             DionaTestKit.LayFloor(entMan, server.ResolveDependency<ITileDefinitionManager>(), map.Grid, "Plating");
             var diona = Place(entMan, map.Grid.Owner);
+            body = diona;
             Assert.That(Swallow(entMan, diona, "AppleSeeds"), Is.True);
 
             if (fire)
+            {
                 entMan.System<FlammableSystem>().AdjustFireStacks(diona, 2f, ignite: true);
+                Assert.That(Swallow(entMan, diona, "AppleSeeds"), Is.False, "swallowed seeds while on fire");
+            }
             else
+            {
                 entMan.System<MobStateSystem>().ChangeMobState(diona, MobState.Dead);
+            }
+        });
+        await pair.RunTicksSync(5);
 
-            Assert.That(entMan.HasComponent<WGGraftComponent>(diona), Is.False);
+        await server.WaitAssertion(() => Assert.That(entMan.HasComponent<WGGraftComponent>(body), Is.False));
+        await pair.CleanReturnAsync();
+    }
+
+    /// <summary>What is cut from borne fruit is worth no more than the fruit, and has no seeds in it either.</summary>
+    [Test]
+    public async Task SlicesAreWorthNothing()
+    {
+        await using var pair = await PoolManager.GetServerClient();
+        var server = pair.Server;
+        var entMan = server.EntMan;
+        var map = await pair.CreateTestMap();
+
+        await server.WaitAssertion(() =>
+        {
+            var fruits = entMan.System<WGFruitSystem>();
+            var pumpkin = entMan.SpawnAttachedTo("FoodPumpkin", map.GridCoords);
+            fruits.MarkBorne(pumpkin);
+            Assert.That(entMan.HasComponent<ButcherableComponent>(pumpkin), Is.False, "a knife still gets seeds out of it");
+
+            var melon = entMan.SpawnAttachedTo("FoodWatermelon", map.GridCoords);
+            fruits.MarkBorne(melon);
+            var slice = entMan.System<SliceableFoodSystem>().Slice(melon, melon);
+            Assert.That(entMan.HasComponent<WGBorneFruitComponent>(slice), Is.True);
+            Assert.That(entMan.System<PricingSystem>().GetPrice(slice), Is.EqualTo(0));
         });
         await pair.CleanReturnAsync();
     }

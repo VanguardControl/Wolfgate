@@ -2,9 +2,11 @@ using Content.Server.Botany;
 using Content.Server.Botany.Components;
 using Content.Server.Botany.Systems;
 using Content.Server.Cargo.Systems;
+using Content.Server.Nutrition;
 using Content.Server.Nutrition.EntitySystems;
 using Content.Shared._WG.RaceDiona;
 using Content.Shared.Atmos;
+using Content.Shared.Atmos.Components;
 using Content.Shared.DoAfter;
 using Content.Shared.Examine;
 using Content.Shared.Hands.EntitySystems;
@@ -53,7 +55,8 @@ public sealed partial class WGFruitSystem : EntitySystem
         SubscribeLocalEvent<WGFruitBearerComponent, WGPickFruitDoAfterEvent>(OnPicked);
         SubscribeLocalEvent<WGGraftComponent, ExaminedEvent>(OnExamined);
         SubscribeLocalEvent<WGGraftComponent, MobStateChangedEvent>(OnMobState);
-        SubscribeLocalEvent<WGGraftComponent, IgnitedEvent>(OnIgnited);
+        SubscribeLocalEvent<WGGraftComponent, ExtinguishedEvent>(OnExtinguished);
+        SubscribeLocalEvent<WGBorneFruitComponent, FoodSlicedEvent>(OnSliced);
         SubscribeLocalEvent<WGBorneFruitComponent, PriceCalculationEvent>(OnPrice);
     }
 
@@ -65,6 +68,13 @@ public sealed partial class WGFruitSystem : EntitySystem
         var query = EntityQueryEnumerator<WGGraftComponent, WGFruitBearerComponent>();
         while (query.MoveNext(out var uid, out var graft, out var comp))
         {
+            // Most ways of catching fire raise no event.
+            if (IsBurning(uid))
+            {
+                Lose(uid, "wg-diona-fruit-burned");
+                continue;
+            }
+
             if (graft.Ripe > 0 || now < graft.NextGrow)
                 continue;
 
@@ -125,6 +135,9 @@ public sealed partial class WGFruitSystem : EntitySystem
         if (!_body.CanAct(ent) || _food.IsMouthBlocked(ent, ent))
             return false;
 
+        if (IsBurning(ent))
+            return Refuse(ent, "wg-diona-fruit-refuse-burning");
+
         if (HasComp<WGGraftComponent>(ent))
             return Refuse(ent, "wg-diona-fruit-refuse-already");
 
@@ -174,9 +187,15 @@ public sealed partial class WGFruitSystem : EntitySystem
             Lose(ent, "wg-diona-fruit-withered");
     }
 
-    private void OnIgnited(Entity<WGGraftComponent> ent, ref IgnitedEvent args)
+    /// <summary>A fire that went out again before the next look at it.</summary>
+    private void OnExtinguished(Entity<WGGraftComponent> ent, ref ExtinguishedEvent args)
     {
         Lose(ent, "wg-diona-fruit-burned");
+    }
+
+    private bool IsBurning(EntityUid uid)
+    {
+        return TryComp<FlammableComponent>(uid, out var flammable) && flammable.OnFire;
     }
 
     #endregion
@@ -290,7 +309,7 @@ public sealed partial class WGFruitSystem : EntitySystem
 
     private void OnPicked(Entity<WGFruitBearerComponent> ent, ref WGPickFruitDoAfterEvent args)
     {
-        if (args.Handled || args.Cancelled || !TryComp<WGGraftComponent>(ent, out var graft) || graft.Ripe <= 0
+        if (args.Handled || args.Cancelled || !TryComp<WGGraftComponent>(ent, out var graft) || graft.Ripe <= 0 || IsBurning(ent)
             || !MayPick(ent, args.User) || !_prototypes.TryIndex(graft.Crop, out var crop) || crop.ProductPrototypes.Count == 0)
             return;
 
@@ -300,9 +319,7 @@ public sealed partial class WGFruitSystem : EntitySystem
             RemComp<WGGraftComponent>(ent);
 
         var fruit = SpawnAtPosition(_random.Pick(crop.ProductPrototypes), Transform(args.User).Coordinates);
-        EnsureComp<WGBorneFruitComponent>(fruit);
-        // Without it there are no seeds to extract, and no compost, biomass or artisan goods to make.
-        RemComp<ProduceComponent>(fruit);
+        MarkBorne(fruit);
         _hands.PickupOrDrop(args.User, fruit);
         _popup.PopupEntity(Loc.GetString("wg-diona-fruit-picked",
             ("user", Identity.Entity(args.User, EntityManager)), ("fruit", fruit)), ent);
@@ -329,6 +346,22 @@ public sealed partial class WGFruitSystem : EntitySystem
         args.PushMarkup(Loc.GetString("wg-diona-fruit-examine-left", ("minutes", left)));
         if (ent.Comp.Stalled is { } stalled)
             args.PushMarkup(Loc.GetString(stalled));
+    }
+
+    /// <summary>
+    /// Makes something food and nothing else: no seeds to extract or cut out, no compost, biomass or artisan goods to make,
+    /// and no worth.
+    /// </summary>
+    public void MarkBorne(EntityUid food)
+    {
+        EnsureComp<WGBorneFruitComponent>(food);
+        RemComp<ProduceComponent>(food);
+        RemComp<ButcherableComponent>(food);
+    }
+
+    private void OnSliced(Entity<WGBorneFruitComponent> ent, ref FoodSlicedEvent args)
+    {
+        MarkBorne(args.Slice);
     }
 
     private void OnPrice(Entity<WGBorneFruitComponent> ent, ref PriceCalculationEvent args)

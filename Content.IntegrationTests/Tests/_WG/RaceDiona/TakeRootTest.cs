@@ -1,7 +1,9 @@
 #nullable enable
 using Content.Server._WG.Fire;
 using Content.Server._WG.RaceDiona;
+using Content.Server.Botany;
 using Content.Server.Botany.Components;
+using Content.Shared._Onyx.Wounds;
 using Content.Shared._WG.RaceDiona;
 using Content.Shared.ActionBlocker;
 using Content.Shared.Buckle;
@@ -101,6 +103,7 @@ public sealed class TakeRootTest
             hurt.DamageDict["Blunt"] = 8;
             hurt.DamageDict["Heat"] = 4;
             entMan.System<DamageableSystem>().TryChangeDamage(diona, hurt, ignoreResistances: true);
+            entMan.System<WoundBleedingSystem>().StopBodyBleeding(diona);
             bruise = Damage(entMan, diona, "Blunt");
             heat = Damage(entMan, diona, "Heat");
             Assert.That(bruise, Is.GreaterThan(FixedPoint2.Zero));
@@ -110,7 +113,7 @@ public sealed class TakeRootTest
         await server.WaitAssertion(() =>
         {
             Assert.That(entMan.HasComponent<WGRootedComponent>(diona), Is.True);
-            Assert.That((bruise - Damage(entMan, diona, "Blunt")).Float(), Is.GreaterThan(2.5f), "didn't mend");
+            Assert.That((bruise - Damage(entMan, diona, "Blunt")).Float(), Is.InRange(2.5f, 5.1f), "didn't mend 1 point at a time");
             Assert.That((heat - Damage(entMan, diona, "Heat")).Float(), Is.LessThan(0.5f), "mended a burn");
             Assert.That(hunger.GetHunger(entMan.GetComponent<HungerComponent>(diona)), Is.GreaterThan(101f).And.LessThan(110f));
             Assert.That(entMan.GetComponent<ThirstComponent>(diona).CurrentThirst, Is.LessThanOrEqualTo(450f), "filled past the limit");
@@ -132,6 +135,7 @@ public sealed class TakeRootTest
     [TestCase("pull")]
     [TestCase("soil")]
     [TestCase("planter")]
+    [TestCase("planted")]
     public async Task TearsLoose(string how)
     {
         await using var pair = await PoolManager.GetServerClient();
@@ -141,7 +145,7 @@ public sealed class TakeRootTest
         var grid = map.Grid.Owner;
         var tiles = server.ResolveDependency<ITileDefinitionManager>();
 
-        var diona = await Root(pair, map.Grid, planter: how == "planter");
+        var diona = await Root(pair, map.Grid, planter: how is "planter" or "planted");
         await server.WaitAssertion(() =>
         {
             var planter = entMan.GetComponent<WGRootedComponent>(diona).Planter;
@@ -161,6 +165,9 @@ public sealed class TakeRootTest
                     Assert.That(planter, Is.Not.Null);
                     entMan.DeleteEntity(planter!.Value);
                     break;
+                case "planted":
+                    entMan.GetComponent<PlantHolderComponent>(planter!.Value).Seed = server.ProtoMan.Index<SeedPrototype>("apple");
+                    break;
             }
         });
         await pair.RunSeconds(1.5f);
@@ -170,6 +177,49 @@ public sealed class TakeRootTest
             Assert.That(entMan.HasComponent<WGRootedComponent>(diona), Is.False);
             Assert.That(entMan.System<ActionBlockerSystem>().CanMove(diona), Is.True);
         });
+        await pair.CleanReturnAsync();
+    }
+
+    /// <summary>A planter a Diona stands in takes no seeds, and pays for what it gives until it has nothing left.</summary>
+    [Test]
+    public async Task PlanterIsKeptAndPays()
+    {
+        await using var pair = await PoolManager.GetServerClient();
+        var server = pair.Server;
+        var entMan = server.EntMan;
+        var map = await pair.CreateTestMap();
+        var hunger = entMan.System<HungerSystem>();
+
+        var diona = await Root(pair, map.Grid, planter: true);
+        var water = 0f;
+        var before = 0f;
+        EntityUid planter = default;
+        await server.WaitAssertion(() =>
+        {
+            planter = entMan.GetComponent<WGRootedComponent>(diona).Planter!.Value;
+            var gardener = entMan.SpawnAttachedTo("MobHuman", DionaTestKit.At(map.Grid, 1, 2));
+            var seeds = entMan.SpawnAttachedTo("AppleSeeds", DionaTestKit.At(map.Grid, 1, 2));
+            entMan.EventBus.RaiseLocalEvent(planter, new InteractUsingEvent(gardener, seeds, planter, DionaTestKit.At(map.Grid, 2, 2)));
+            Assert.That(entMan.GetComponent<PlantHolderComponent>(planter).Seed, Is.Null, "planted under a Diona");
+
+            hunger.SetHunger(diona, 100f);
+            water = entMan.GetComponent<PlantHolderComponent>(planter).WaterLevel;
+        });
+        await pair.RunSeconds(2.5f);
+
+        await server.WaitAssertion(() =>
+        {
+            var holder = entMan.GetComponent<PlantHolderComponent>(planter);
+            Assert.That(entMan.HasComponent<WGRootedComponent>(diona), Is.True);
+            Assert.That(holder.WaterLevel, Is.LessThan(water), "cost the planter nothing");
+            before = hunger.GetHunger(entMan.GetComponent<HungerComponent>(diona));
+            Assert.That(before, Is.GreaterThan(100f));
+            holder.WaterLevel = 0f;
+        });
+        await pair.RunSeconds(2.5f);
+
+        await server.WaitAssertion(() =>
+            Assert.That(hunger.GetHunger(entMan.GetComponent<HungerComponent>(diona)), Is.LessThanOrEqualTo(before), "fed from a dry planter"));
         await pair.CleanReturnAsync();
     }
 

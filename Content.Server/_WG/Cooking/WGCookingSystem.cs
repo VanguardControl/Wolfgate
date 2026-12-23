@@ -1,6 +1,7 @@
 using System.Linq;
 using Content.Server._WG.Bonfires;
 using Content.Server._WG.Farming;
+using Content.Server._WG.RaceDiona;
 using Content.Server.Construction;
 using Content.Server.Construction.Components;
 using Content.Server.Nutrition.Components;
@@ -48,6 +49,7 @@ public sealed partial class WGCookingSystem : EntitySystem
     [Dependency] private ConstructionSystem _construction = default!;
     [Dependency] private EntityLookupSystem _lookup = default!;
     [Dependency] private WGBonfireFuelSystem _fire = default!;
+    [Dependency] private WGFruitSystem _fruit = default!;
     [Dependency] private SharedContainerSystem _containers = default!;
     [Dependency] private SharedHandsSystem _hands = default!;
     [Dependency] private SharedInteractionSystem _interaction = default!;
@@ -1318,7 +1320,9 @@ public sealed partial class WGCookingSystem : EntitySystem
         var count = score >= 0.5f ? pieces : Math.Max(1, pieces - 1);
         var name = Name(item);
         var quality = CompOrNull<WGProduceQualityComponent>(item)?.Quality;
-        var bonus = option == 0 ? ChopRecipe(item) : null;
+        // Slices of fruit a Diona bore are worth as little as the fruit.
+        var borne = HasComp<WGBorneFruitComponent>(item);
+        var bonus = option == 0 && !borne ? ChopRecipe(item) : null;
         // The pieces share what is left in the item, as slicing does: a half-eaten or poisoned item gives the same.
         Solution? left = null;
         var trash = new List<EntProtoId>();
@@ -1336,6 +1340,8 @@ public sealed partial class WGCookingSystem : EntitySystem
         {
             var piece = SpawnInContainerOrDrop(result, board, WGPrepBoardComponent.Contents);
             SetQuality(piece, quality);
+            if (borne)
+                _fruit.MarkBorne(piece);
             if (left != null)
                 FillPiece(piece, left.SplitSolution(share));
         }

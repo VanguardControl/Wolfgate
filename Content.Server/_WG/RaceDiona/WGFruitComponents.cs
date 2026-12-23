@@ -73,6 +73,6 @@ public sealed partial class WGGraftComponent : Component
     public string? Stalled;
 }
 
-/// <summary>Fruit a Diona bore. It is food and nothing else: no seeds come out of it, and nobody pays for it.</summary>
+/// <summary>Fruit a Diona bore, or a slice of it. It is food and nothing else: no seeds come out of it, and nobody pays for it.</summary>
 [RegisterComponent]
 public sealed partial class WGBorneFruitComponent : Component;

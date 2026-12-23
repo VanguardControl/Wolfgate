@@ -3,12 +3,15 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Numerics;
 using Content.IntegrationTests.Pair;
+using Content.Server._Mono.Cloning;
 using Content.Server._WG.RaceDiona;
 using Content.Server.Body.Systems;
+using Content.Server.Materials;
 using Content.Server.NPC.HTN;
 using Content.Shared._Mono.Company;
 using Content.Shared._NF.Bank.Components;
 using Content.Shared._WG.RaceDiona;
+using Content.Shared.Cloning;
 using Content.Shared.Humanoid;
 using Content.Shared.Mind;
 using Content.Shared.Mind.Components;
@@ -178,6 +181,50 @@ public sealed class GatherNymphsTest
         await pair.CleanReturnAsync();
     }
 
+    /// <summary>Nobody is in two bodies: not beside a clone, and no clone beside a gathered body.</summary>
+    [Test]
+    public async Task NeverTwoBodies()
+    {
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings { Connected = true, Dirty = true });
+        var server = pair.Server;
+        var entMan = server.EntMan;
+        var split = await Split(pair);
+        var cloning = entMan.System<GeneticCloningSystem>();
+        var at = pair.TestMap!.MapCoords;
+
+        EntityUid clone = default;
+        await server.WaitAssertion(() =>
+        {
+            var record = entMan.GetComponent<WGGestaltMemoryComponent>(split.Head).Record;
+            clone = cloning.Grow(record, server.ProtoMan.Index(record.Species), at);
+            Reform(entMan, split.Head);
+            Assert.That(entMan.GetComponent<WGGestaltMemoryComponent>(split.Head).Gathering, Is.False, "gathered beside a clone");
+            entMan.DeleteEntity(clone);
+        });
+        await pair.RunSeconds(16);
+
+        GeneticRecord? kept = null;
+        await server.WaitPost(() =>
+        {
+            kept = entMan.GetComponent<WGGestaltMemoryComponent>(split.Head).Record;
+            Reform(entMan, split.Head);
+        });
+        await pair.RunSeconds(11);
+
+        await server.WaitAssertion(() =>
+        {
+            Assert.That(entMan.GetComponent<MetaDataComponent>(Body(entMan, split.Mind)).EntityName, Is.EqualTo(Name));
+            var pod = entMan.Spawn("CloningPod", at);
+            var comp = entMan.GetComponent<CloningPodComponent>(pod);
+            entMan.System<MaterialStorageSystem>().TryChangeMaterialAmount(pod, comp.RequiredMaterial, 100000);
+            Assert.That(cloning.TryCloning(pod, kept!, comp), Is.False, "cloned someone who gathered their body");
+            entMan.DeleteEntity(pod);
+            entMan.DeleteEntity(split.Mind);
+        });
+
+        await pair.CleanReturnAsync();
+    }
+
     private static void Reform(IEntityManager entMan, EntityUid head)
     {
         entMan.EventBus.RaiseLocalEvent(head, new ReformSystem.ReformEvent());
@@ -228,12 +275,14 @@ public sealed class GatherNymphsTest
             Assert.That(entMan.HasComponent<WGGestaltMemoryComponent>(head), Is.True, "the head forgot who it was");
             Assert.That(others, Has.Count.EqualTo(2));
 
-            var x = 1;
+            // The furthest is a tile and a half from the head, well inside its reach.
+            var x = 2f;
             foreach (var nymph in others.Append(head))
             {
                 DionaTestKit.Protect(entMan, nymph);
                 entMan.RemoveComponent<HTNComponent>(nymph);
-                entMan.System<SharedTransformSystem>().SetCoordinates(nymph, DionaTestKit.At(grid, x++, 3));
+                entMan.System<SharedTransformSystem>().SetCoordinates(nymph, new EntityCoordinates(grid, new Vector2(x, 3.5f)));
+                x += 0.75f;
                 entMan.System<SharedPhysicsSystem>().SetLinearVelocity(nymph, Vector2.Zero);
             }
         });
