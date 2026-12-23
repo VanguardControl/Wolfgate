@@ -55,3 +55,16 @@ storm and no rain. In the air above a planet the wind is that of its surface.
 - Lightning falls near players on the ground's map. A rider in the air above rolls the same odds here, with the storm's own
   damage and stun.
 - Orbit has no flight, so the wind leads neither into space nor to another world.
+
+## Lullaby
+
+Sing them a lullaby is a verb on someone within two tiles who lies on the floor or in a bed, while the Harpy plays a song with its
+own voice and has nothing in its hands. The listener is asked through `PlayerAsk` every time, and can be of any race that feels
+pain.
+
+- The song takes 20% off the pain the listener has at the moment (`PainSystem.WgHoldRelief`), whatever else is dulling it. It is
+  set again twice a second and never adds up, speeds no recovery, and is gone when the song ends.
+- After ten seconds the listener gets an alert. A click on it is what sends them to sleep, and any hit wakes them, also after the
+  song. A drug that forces sleep still does.
+- It ends when the song stops, when either is hit or moves half a tile, when the listener gets up or dies, and when the Harpy picks
+  something up or starts a do-after. IPCs and Protogens, who share the singing action, don't have it.
