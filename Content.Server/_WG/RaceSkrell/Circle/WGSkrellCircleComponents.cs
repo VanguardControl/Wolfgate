@@ -16,10 +16,6 @@ public sealed partial class WGSkrellCircleComponent : Component
     [DataField]
     public TimeSpan AskTime = TimeSpan.FromSeconds(30);
 
-    /// <summary>How close the Skrell has to be to touch their forehead.</summary>
-    [DataField]
-    public float Touch = 1.5f;
-
     /// <summary>The share of their speed everyone in the circle keeps when one of them is knocked out, and for how long.</summary>
     [DataField]
     public float StaggerSpeed = 0.7f;

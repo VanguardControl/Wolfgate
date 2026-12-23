@@ -1,6 +1,5 @@
 using System.Linq;
 using Content.Server._WG.RaceSkrell.Circle;
-using Content.Shared._Starlight.CollectiveMind;
 using Content.Shared.Chat;
 using Content.Shared.Database;
 using Content.Shared.IdentityManagement;
@@ -12,11 +11,18 @@ public sealed partial class ChatSystem
 {
     /// <summary>
     /// Sends words spoken in a Skrell's quiet circle to those in it, one by one. False if they were for another collective
-    /// mind. Nothing is raised in the world, so no device or bystander takes them up. They stand in the admin log.
+    /// mind. Nothing is raised in the world, so no device or bystander takes them up, and shorthands such as "lol" stay words
+    /// and make nobody laugh aloud. They stand in the admin log.
     /// </summary>
-    private bool WgSendQuietCircle(EntityUid source, string message, CollectiveMindPrototype? channel)
+    private bool WgTrySendQuietCircle(EntityUid source, string typed)
     {
-        if (channel == null || channel.ID != WGSkrellCircleSystem.Channel.Id)
+        // Text from the channel selector has no prefix and goes to the default mind.
+        var text = SanitizeMessageReplaceWords(typed.Trim());
+        if (!text.StartsWith(CollectiveMindPrefix))
+            text = $"{CollectiveMindPrefix} {text}";
+
+        if (!TryProccessCollectiveMindMessage(source, text, out var message, out var channel, quiet: true)
+            || channel == null || channel.ID != WGSkrellCircleSystem.Channel.Id)
             return false;
 
         if (message.Length == 0)

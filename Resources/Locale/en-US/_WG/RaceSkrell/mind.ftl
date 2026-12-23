@@ -12,4 +12,3 @@ wg-skrell-mind-wait = You have to rest that power for { $seconds ->
     }.
 wg-skrell-mind-hand = You need a free hand for that.
 wg-skrell-mind-far = You have to be close enough to touch them.
-wg-skrell-mind-no-answer = Nobody answers behind those eyes.

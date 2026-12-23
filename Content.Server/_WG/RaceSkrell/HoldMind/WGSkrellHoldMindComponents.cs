@@ -18,6 +18,10 @@ public sealed partial class WGSkrellHoldMindComponent : Component
     [DataField]
     public TimeSpan Longest = TimeSpan.FromMinutes(5);
 
+    /// <summary>How long a hand has to lie on someone before the Skrell is sure that nobody is there.</summary>
+    [DataField]
+    public TimeSpan SureTime = TimeSpan.FromSeconds(3);
+
     /// <summary>How long the Skrell lies on the floor when someone dies in its hold, and how long it is shaken.</summary>
     [DataField]
     public TimeSpan CollapseTime = TimeSpan.FromSeconds(15);

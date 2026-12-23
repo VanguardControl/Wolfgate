@@ -9,10 +9,13 @@ using Content.Server.Chat.Systems;
 using Content.Shared._Starlight.CollectiveMind;
 using Content.Shared._WG.RaceSkrell.Circle;
 using Content.Shared.Chat;
+using Content.Shared.Mind;
+using Content.Shared.Players;
 using Content.Shared.Speech.Muting;
 using Robust.Client.UserInterface;
 using Robust.Shared.GameObjects;
 using Robust.Shared.Map;
+using ClientChatManager = Content.Client.Chat.Managers.IChatManager;
 
 namespace Content.IntegrationTests.Tests._WG.RaceSkrell;
 
@@ -44,7 +47,9 @@ public sealed class QuietCircleTest
             skrell = SkrellTestKit.PlaceSafe(entMan, map, SkrellTestKit.Skrell, 1, 1);
             human = SkrellTestKit.PlaceSafe(entMan, map, "MobHuman", 2, 1);
             bystander = SkrellTestKit.PlaceSafe(entMan, map, "MobHuman", 1, 2);
-            server.PlayerMan.SetAttachedEntity(pair.Player, skrell);
+            var minds = entMan.System<SharedMindSystem>();
+            minds.WipeMind(pair.Player!.ContentData()?.Mind);
+            minds.TransferTo(minds.CreateMind(pair.Player.UserId).Owner, skrell);
             server.PlayerMan.SetAttachedEntity(friend, human);
             server.PlayerMan.SetAttachedEntity(stranger, bystander);
             SkrellTestKit.SetWater(entMan, skrell, 600f);
@@ -71,6 +76,15 @@ public sealed class QuietCircleTest
             Assert.That(heard[0].Msg.Channel, Is.EqualTo(ChatChannel.CollectiveMind));
         });
 
+        // A shorthand stays a word here and makes nobody laugh aloud.
+        await pair.Client.WaitPost(() => pair.Client.ResolveDependency<ClientChatManager>().SendMessage("+q Get him lol", ChatSelectChannel.CollectiveMind));
+        await pair.RunTicksSync(20);
+        await pair.Client.WaitAssertion(() =>
+        {
+            Assert.That(history.History.Any(line => line.Msg.Channel == ChatChannel.CollectiveMind && line.Msg.Message.Contains("Get him lol")), Is.True);
+            Assert.That(history.History.Any(line => line.Msg.Channel == ChatChannel.Emotes && line.Msg.Message.Contains("laugh")), Is.False, "someone laughed aloud");
+        });
+
         await server.WaitAssertion(() =>
         {
             // A mute holds for the mind as well, and distance is measured from the Skrell on its own ground.
@@ -88,7 +102,6 @@ public sealed class QuietCircleTest
             Assert.That(entMan.GetComponent<WGSkrellCircleComponent>(skrell).Members, Is.Empty);
             Assert.That(entMan.HasComponent<CollectiveMindComponent>(skrell), Is.False, "the channel stays after the circle");
             server.PlayerMan.SetAttachedEntity(stranger, null);
-            server.PlayerMan.SetAttachedEntity(pair.Player, null);
         });
         await pair.CleanReturnAsync();
     }

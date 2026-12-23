@@ -70,6 +70,9 @@ shivering are a human's.
 no cuffs, awake, not drugged or drunk, not down, and the wait is over. `GetCut` is the part of that which holds for anyone whose mind is
 touched, whatever their race.
 
+Every power asks `CannotTouch` (free hand, 1.5 tiles) before it looks at the other person, and someone dead or without a player is asked like
+anyone else and doesn't answer. So a button tells nothing from across a room.
+
 - What each power costs, how far it goes, how many people it takes and how long it rests is in `WGSkrellMind` in `body.yml`, under
   `powers`. Every body has its own copy, so a later change to one Skrell can write to `WGSkrellPowerNumbers`.
 - A power held open pays with `PayToHold` and ends when that says false.
@@ -85,6 +88,8 @@ code: it sends to every member on the server, and a circle goes to its own few p
   AI or someone else in that body gets nothing.
 - No speech event is raised, so recorders, parrots, radios and microphones have nothing to pick up. The admin log has the line, the
   speaker and the players it went to.
+- It is taken out of `ChatSystem` before emote shorthands are, so "lol" stays a word and nobody laughs aloud. The typing indicator shows as
+  it does for every other channel, private ones included.
 - What stops speech stops this (`SpeakAttemptEvent`), such as a mute. A held long breath doesn't. Length and rate limits are the ones
   of in-character chat.
 - Names are those others see, so a mask keeps working.
@@ -110,23 +115,26 @@ code: it sends to every member on the server, and a circle goes to its own few p
 `WGSkrellHeldMindComponent` answers with a fifth. Nothing is written to the clock, so it goes on at its own speed when that component
 goes, for whatever reason.
 
-- The rate is a fifth of the drain without CPR. If CPR alone does better, CPR counts. The two are never multiplied.
+- The rate is a fifth of the drain without CPR, a cold brain or a stimulant. If those do better without the hold, they count. The hold is
+  never multiplied with them.
 - The slowest answer counts, so two powers that use the event don't add up either. `WolfmedLifeSystem` doesn't tick a body whose clocks are
   stopped, and then nobody is asked.
 - `WGSkrellHoldingMindComponent` is the Skrell's side and keeps it to a walk. Each side's shutdown ends the other.
 - A shove ends it at the attempt (`DisarmAttemptEvent`), whether or not the Skrell falls.
 - The two hear each other through the quiet circle's channel without being in a circle. The patient can answer while out cold, but not
   through a mute.
-- It works on anyone who lies down, dying or not, so that it can't be used to find out who only plays dead.
+- It works on anyone who lies down or sits, dying or not. A hand on the dead or on a machine begins the same way and ends after 3 seconds,
+  without the rest. So a click doesn't tell who only plays dead.
 
 ## Last Thoughts
 
 `WGSkrellLastThoughtsSystem` holds one list for the whole server: what was said aloud in the last minute, at most 400 lines, each with the
 players near enough to hear it. It takes lines only while someone with `WGSkrellThoughtReaderComponent` is on the server, and they are only in memory.
 
-- At a death the last five lines that person said or heard go on the body as `WGSkrellLastThoughtsComponent`, with what killed them. It is
-  removed after 15 minutes or when they live again, and emptied once read. Someone who dies while no Skrell is about leaves nothing.
-- It listens to `EntitySpokeEvent` from living mouths. Radio lines, devices, sign language and every out-of-character channel are left
+- When someone goes down out cold, the last five lines they said or heard go on the body as `WGSkrellLastThoughtsComponent`. They die with
+  those, or with the last minute if death comes at once, and what killed them is added. It is removed when they come round or 15 minutes
+  after the death, and emptied once read. Someone who goes down while no Skrell is about leaves nothing.
+- It listens to `EntitySpokeEvent` from living mouths, ahead of the headsets, which clear the channel of a line they send. Radio lines, devices, sign language and every out-of-character channel are left
   out. A whisper counts within the 2 tiles where it is clear. The deaf and the sleeping hear nothing but themselves.
 - A voice is told as low, high, metallic or just a voice. A disguised one is just a voice. What was said is given as it was said, so a
   name that someone spoke is in it.
@@ -245,7 +253,7 @@ Tests: `DeepWellTest`, `QuietCircleTest`, `SecondSkinTest`, `HoldMindTest`, `Las
   - the pages of a Skrell's chronicle
   - a character's chronicle goes with the character, one page a round
   - the book a Skrell keeps from round to round
-- [`Content.Server/Chat/Systems/ChatSystem.cs`](../../Chat/Systems/ChatSystem.cs): a Skrell's circle goes only to the few people in it
+- [`Content.Server/Chat/Systems/ChatSystem.cs`](../../Chat/Systems/ChatSystem.cs): goes only to the few in a Skrell's circle, before "lol" becomes a laugh everyone sees
 - [`Content.Server/Forensics/Systems/ForensicsSystem.cs`](../../Forensics/Systems/ForensicsSystem.cs): and a Skrell's mucus, which everyone can see
 - [`Resources/Prototypes/_DV/Entities/Mobs/Species/skrell.yml`](../../../Resources/Prototypes/_DV/Entities/Mobs/Species/skrell.yml)
   - what only a Skrell can do

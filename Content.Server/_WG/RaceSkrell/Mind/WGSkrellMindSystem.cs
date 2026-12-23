@@ -6,12 +6,16 @@ using Content.Shared._WG.Wolfmed.CCVar;
 using Content.Shared._WG.Wolfmed.Consciousness;
 using Content.Shared._WG.Wolfmed.Reagents;
 using Content.Shared.Bed.Sleep;
+using Content.Shared.Buckle.Components;
 using Content.Shared.Cuffs.Components;
 using Content.Shared.Drugs;
+using Content.Shared.Hands.EntitySystems;
+using Content.Shared.Interaction;
 using Content.Shared.Mobs.Systems;
 using Content.Shared.Nutrition.Components;
 using Content.Shared.Nutrition.EntitySystems;
 using Content.Shared.Rejuvenate;
+using Content.Shared.Standing;
 using Content.Shared.Stunnable;
 using Robust.Shared.Configuration;
 using Robust.Shared.Timing;
@@ -28,10 +32,16 @@ public sealed partial class WGSkrellMindSystem : EntitySystem
     [Dependency] private IConfigurationManager _cfg = default!;
     [Dependency] private IGameTiming _timing = default!;
     [Dependency] private MobStateSystem _mobState = default!;
+    [Dependency] private SharedHandsSystem _hands = default!;
+    [Dependency] private SharedInteractionSystem _interaction = default!;
+    [Dependency] private StandingStateSystem _standing = default!;
     [Dependency] private ThirstSystem _thirst = default!;
     [Dependency] private WGAlcoholSystem _alcohol = default!;
     [Dependency] private WGIntoxicationSystem _drugs = default!;
     [Dependency] private WolfmedPainReliefSystem _relief = default!;
+
+    /// <summary>How close a Skrell has to be to touch someone, in tiles.</summary>
+    private const float Touch = 1.5f;
 
     /// <inheritdoc/>
     public override void Initialize()
@@ -157,6 +167,26 @@ public sealed partial class WGSkrellMindSystem : EntitySystem
     {
         return HasComp<StunnedComponent>(uid) || HasComp<KnockedDownComponent>(uid)
                || TryComp<WolfmedConsciousnessComponent>(uid, out var consciousness) && consciousness.State != WolfmedConsciousness.Up;
+    }
+
+    /// <summary>
+    /// Whether a Skrell has no free hand or is too far away to lay it on someone. Ask this before anything about the other
+    /// person, so that nobody learns from across a room who is dead, who plays dead or who has no player.
+    /// </summary>
+    public string? CannotTouch(EntityUid uid, EntityUid target, WGSkrellPowerNumbers numbers)
+    {
+        if (!_hands.TryGetEmptyHand(uid, out _))
+            return Loc.GetString("wg-skrell-mind-hand");
+
+        return uid == target || _interaction.InRangeUnobstructed(uid, target, Math.Min(numbers.Reach, Touch))
+            ? null
+            : Loc.GetString("wg-skrell-mind-far");
+    }
+
+    /// <summary>Whether someone is on their own feet, as anyone can see. Not in a seat, where the dead sit up too.</summary>
+    public bool IsUpright(EntityUid uid)
+    {
+        return !_standing.IsDown(uid) && CompOrNull<BuckleComponent>(uid)?.Buckled != true;
     }
 
     /// <summary>How much water someone has left. None for a body that never drinks.</summary>

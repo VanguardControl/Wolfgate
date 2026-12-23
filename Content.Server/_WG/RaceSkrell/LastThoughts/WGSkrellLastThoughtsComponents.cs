@@ -17,12 +17,13 @@ public sealed partial class WGSkrellThoughtReaderComponent : Component
     public float Drift = 15f;
 }
 
-/// <summary>What is left in the head of someone who died a short while ago. Gone when it is too old, or they live again.</summary>
+/// <summary>What the last minute left in the head of someone who is out cold or died. Gone when they come round, or too old.</summary>
 [RegisterComponent, Access(typeof(WGSkrellLastThoughtsSystem)), AutoGenerateComponentPause]
 public sealed partial class WGSkrellLastThoughtsComponent : Component
 {
+    /// <summary>Until when it can be heard. Null while they still live.</summary>
     [ViewVariables, AutoPausedField]
-    public TimeSpan Until;
+    public TimeSpan? Until;
 
     /// <summary>The last lines they said and heard, oldest first.</summary>
     [ViewVariables]

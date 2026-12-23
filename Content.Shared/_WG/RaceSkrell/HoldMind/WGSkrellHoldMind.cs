@@ -20,6 +20,10 @@ public sealed partial class WGSkrellHoldingMindComponent : Component
     [ViewVariables]
     public EntityUid Patient;
 
+    /// <summary>There is no living brain under the hand. The Skrell finds out when the time is up.</summary>
+    [ViewVariables]
+    public bool Empty;
+
     /// <summary>The longest this hold can go on.</summary>
     [DataField(customTypeSerializer: typeof(TimeOffsetSerializer)), AutoPausedField]
     public TimeSpan Until;

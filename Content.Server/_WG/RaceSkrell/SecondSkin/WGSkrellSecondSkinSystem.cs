@@ -14,18 +14,14 @@ using Content.Shared.Damage;
 using Content.Shared.DoAfter;
 using Content.Shared.Examine;
 using Content.Shared.FixedPoint;
-using Content.Shared.Hands.EntitySystems;
 using Content.Shared.Humanoid;
 using Content.Shared.IdentityManagement;
-using Content.Shared.Interaction;
 using Content.Shared.Inventory;
 using Content.Shared.Inventory.Events;
-using Content.Shared.Mobs.Systems;
 using Content.Shared.Movement.Pulling.Components;
 using Content.Shared.Movement.Pulling.Systems;
 using Content.Shared.Popups;
 using Content.Shared.Projectiles;
-using Robust.Shared.Player;
 using Robust.Shared.Timing;
 
 namespace Content.Server._WG.RaceSkrell.SecondSkin;
@@ -39,11 +35,8 @@ public sealed partial class WGSkrellSecondSkinSystem : SharedWGSkrellSecondSkinS
     [Dependency] private FlammableSystem _fire = default!;
     [Dependency] private IGameTiming _timing = default!;
     [Dependency] private InventorySystem _inventory = default!;
-    [Dependency] private MobStateSystem _mobState = default!;
     [Dependency] private PullingSystem _pulling = default!;
     [Dependency] private SharedDoAfterSystem _doAfter = default!;
-    [Dependency] private SharedHandsSystem _hands = default!;
-    [Dependency] private SharedInteractionSystem _interaction = default!;
     [Dependency] private WGCoatingSystem _coats = default!;
     [Dependency] private WGPlayerAskSystem _ask = default!;
     [Dependency] private WGSkrellMindSystem _minds = default!;
@@ -110,17 +103,12 @@ public sealed partial class WGSkrellSecondSkinSystem : SharedWGSkrellSecondSkinS
         if (!_minds.CanUse(ent.Owner, WGSkrellPower.SecondSkin, out var numbers, out var reason))
             return reason;
 
-        if (!HasComp<HumanoidAppearanceComponent>(target) || _mobState.IsDead(target))
+        if (_minds.CannotTouch(ent, target, numbers) is { } far)
+            return far;
+
+        // Someone who is dead or has no player is asked like anyone else, and doesn't answer.
+        if (!HasComp<HumanoidAppearanceComponent>(target))
             return Loc.GetString("wg-second-skin-no-skin");
-
-        if (target != ent.Owner && !HasComp<ActorComponent>(target))
-            return Loc.GetString("wg-skrell-mind-no-answer");
-
-        if (!_hands.TryGetEmptyHand(ent, out _))
-            return Loc.GetString("wg-skrell-mind-hand");
-
-        if (target != ent.Owner && !_interaction.InRangeUnobstructed(ent.Owner, target, numbers.Reach))
-            return Loc.GetString("wg-skrell-mind-far");
 
         // Everyone can see what they wear.
         if (!_inventory.TryGetSlotEntity(target, "outerClothing", out var worn) || !RubsOff(worn.Value))

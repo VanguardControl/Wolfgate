@@ -9,11 +9,8 @@ using Content.Shared._WG.RaceSkrell.HoldMind;
 using Content.Shared.ActionBlocker;
 using Content.Shared.Administration;
 using Content.Shared.Alert;
-using Content.Shared.Hands.EntitySystems;
 using Content.Shared.Humanoid;
 using Content.Shared.IdentityManagement;
-using Content.Shared.Interaction;
-using Content.Shared.Mobs.Systems;
 using Content.Shared.Popups;
 using Content.Shared.Speech.Muting;
 using Robust.Shared.Player;
@@ -32,9 +29,6 @@ public sealed partial class WGSkrellCircleSystem : EntitySystem
     [Dependency] private AlertsSystem _alerts = default!;
     [Dependency] private CollectiveMindUpdateSystem _collective = default!;
     [Dependency] private IGameTiming _timing = default!;
-    [Dependency] private MobStateSystem _mobState = default!;
-    [Dependency] private SharedHandsSystem _hands = default!;
-    [Dependency] private SharedInteractionSystem _interaction = default!;
     [Dependency] private SharedPopupSystem _popup = default!;
     [Dependency] private SharedTransformSystem _transform = default!;
     [Dependency] private WGPlayerAskSystem _ask = default!;
@@ -121,17 +115,12 @@ public sealed partial class WGSkrellCircleSystem : EntitySystem
         if (ent.Comp.Members.Count >= numbers.People)
             return Loc.GetString("wg-quiet-circle-full", ("count", numbers.People));
 
-        // A crew member's own body and head. No animal, machine core or thing in between.
-        if (!HasComp<HumanoidAppearanceComponent>(target) || _mobState.IsDead(target))
-            return Loc.GetString("wg-quiet-circle-no-mind");
+        if (_minds.CannotTouch(ent, target, numbers) is { } far)
+            return far;
 
-        if (!HasComp<ActorComponent>(target))
-            return Loc.GetString("wg-skrell-mind-no-answer");
-
-        if (!_hands.TryGetEmptyHand(ent, out _))
-            return Loc.GetString("wg-skrell-mind-hand");
-
-        return _interaction.InRangeUnobstructed(ent.Owner, target, ent.Comp.Touch) ? null : Loc.GetString("wg-skrell-mind-far");
+        // A crew member's own body and head. No animal, machine core or thing in between. Someone who is dead or has no
+        // player is asked like anyone else, and doesn't answer.
+        return HasComp<HumanoidAppearanceComponent>(target) ? null : Loc.GetString("wg-quiet-circle-no-mind");
     }
 
     private void OnAccepted(Entity<WGSkrellCircleComponent> ent, ref WGAskAcceptedEvent args)
@@ -348,7 +337,7 @@ public sealed partial class WGSkrellCircleSystem : EntitySystem
     public HashSet<ICommonSession> GetListeners(EntityUid source)
     {
         var listeners = new HashSet<ICommonSession>();
-        if (CompOrNull<WGSkrellHoldingMindComponent>(source)?.Patient is { } patient)
+        if (CompOrNull<WGSkrellHoldingMindComponent>(source)?.Patient is { } patient && HasComp<WGSkrellHeldMindComponent>(patient))
             AddPair(listeners, source, patient);
 
         if (CompOrNull<WGSkrellHeldMindComponent>(source)?.Holder is { } holder)
@@ -379,9 +368,15 @@ public sealed partial class WGSkrellCircleSystem : EntitySystem
         }
     }
 
-    /// <summary>Tells someone that no mind is near enough to hear them.</summary>
+    /// <summary>
+    /// Tells someone that no mind is near enough to hear them. A Skrell with its hand on someone isn't told, since that would
+    /// say whether anyone is in there.
+    /// </summary>
     public void TellNobodyHears(EntityUid uid)
     {
+        if (HasComp<WGSkrellHoldingMindComponent>(uid))
+            return;
+
         _popup.PopupEntity(Loc.GetString("wg-quiet-circle-nobody"), uid, uid);
     }
 

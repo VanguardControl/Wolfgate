@@ -3,6 +3,7 @@ using Content.Server._WG.RaceSkrell.Circle;
 using Content.Server._WG.RaceSkrell.HoldMind;
 using Content.Server._WG.RaceSkrell.Mind;
 using Content.Server._WG.Wolfmed.Life;
+using Content.Server.Temperature.Systems;
 using Content.Shared._WG.RaceSkrell.HoldMind;
 using Content.Shared._WG.Wolfmed.Life;
 using Content.Shared.Actions.Events;
@@ -64,6 +65,69 @@ public sealed class HoldMindTest
             Assert.That(entMan.HasComponent<WGSkrellMindVoiceComponent>(human), Is.False);
             Assert.That(life.DrainRate(human, brain), Is.EqualTo(bare).Within(0.00001f), "the clock stayed slow");
             Assert.That(entMan.System<WGSkrellMindSystem>().CanUse(skrell, WGSkrellPower.HoldTheMind, out _, out _), Is.False, "no rest after it");
+        });
+        await pair.CleanReturnAsync();
+    }
+
+    [Test]
+    public async Task ItWinsOverAColdBrainOnlyWhenItIsBetter()
+    {
+        await using var pair = await PoolManager.GetServerClient();
+        var server = pair.Server;
+        var entMan = server.EntMan;
+        var map = await SkrellTestKit.Deck(pair);
+
+        await server.WaitAssertion(() =>
+        {
+            var life = entMan.System<WolfmedLifeSystem>();
+            var temperature = entMan.System<TemperatureSystem>();
+            var skrell = SkrellTestKit.PlaceSafe(entMan, map, SkrellTestKit.Skrell, 1, 1);
+            var human = SkrellTestKit.PlaceSafe(entMan, map, "MobHuman", 2, 1);
+            SkrellTestKit.SetWater(entMan, skrell, 900f);
+            Assert.That(life.StartArrest(human, "oxygen", atOnce: true), Is.True);
+            var brain = life.GetBrain(human)!.Value;
+            var bare = life.DrainRate(human, brain);
+
+            temperature.ForceChangeTemperature(human, 298f);
+            entMan.System<WolfmedBodyTemperatureSystem>().SetCore(human, 298f);
+            var cool = life.DrainRate(human, brain);
+            Assert.That(cool, Is.LessThan(bare), "cold does nothing for the brain");
+            Assert.That(entMan.System<WGSkrellHoldMindSystem>()
+                .TryHold((skrell, entMan.GetComponent<WGSkrellHoldMindComponent>(skrell)), human), Is.True);
+            Assert.That(life.DrainRate(human, brain), Is.EqualTo(Math.Min(cool, bare * 0.2f)).Within(0.00001f), "the hold and the cold add up");
+        });
+        await pair.CleanReturnAsync();
+    }
+
+    [Test]
+    public async Task AHandOnTheDeadTellsNothingAtOnce()
+    {
+        await using var pair = await PoolManager.GetServerClient();
+        var server = pair.Server;
+        var entMan = server.EntMan;
+        var map = await SkrellTestKit.Deck(pair);
+
+        EntityUid skrell = default;
+        await server.WaitAssertion(() =>
+        {
+            skrell = SkrellTestKit.PlaceSafe(entMan, map, SkrellTestKit.Skrell, 1, 1);
+            var human = SkrellTestKit.PlaceSafe(entMan, map, "MobHuman", 2, 1);
+            var far = SkrellTestKit.PlaceSafe(entMan, map, "MobHuman", 6, 1);
+            SkrellTestKit.SetWater(entMan, skrell, 600f);
+            Assert.That(entMan.System<WolfmedLifeSystem>().Kill(human), Is.True);
+
+            var holds = entMan.System<WGSkrellHoldMindSystem>();
+            var hold = (skrell, entMan.GetComponent<WGSkrellHoldMindComponent>(skrell));
+            Assert.That(holds.TryHold(hold, far), Is.False);
+            Assert.That(holds.TryHold(hold, human), Is.True, "it says at once that they are dead");
+            Assert.That(entMan.HasComponent<WGSkrellHeldMindComponent>(human), Is.False);
+        });
+        await pair.RunSeconds(4f);
+
+        await server.WaitAssertion(() =>
+        {
+            Assert.That(entMan.HasComponent<WGSkrellHoldingMindComponent>(skrell), Is.False, "it holds on to the dead");
+            Assert.That(entMan.System<WGSkrellMindSystem>().CanUse(skrell, WGSkrellPower.HoldTheMind, out _, out _), Is.True, "it has to rest for nothing");
         });
         await pair.CleanReturnAsync();
     }

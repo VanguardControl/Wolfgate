@@ -2,9 +2,12 @@
 using System.Linq;
 using Content.Server._WG.RaceSkrell.LastThoughts;
 using Content.Server._WG.RaceSkrell.Mind;
+using Content.Server._WG.Wolfmed.Consciousness;
 using Content.Server._WG.Wolfmed.Life;
 using Content.Server.Chat.Systems;
 using Content.Shared.Chat;
+using Content.Shared.Inventory;
+using Content.Shared.Mobs.Systems;
 using Robust.Shared.GameObjects;
 
 namespace Content.IntegrationTests.Tests._WG.RaceSkrell;
@@ -43,6 +46,14 @@ public sealed class LastThoughtsTest
                 Say(speaker, $"number {i}");
             }
 
+            // Someone next to them talks into a headset: they hear it, and it was still said on a radio.
+            var caller = SkrellTestKit.PlaceSafe(entMan, map, "MobHuman", 3, 1);
+            var headset = SkrellTestKit.Place(entMan, map, "ClothingHeadsetGrey", 3, 1);
+            Assert.That(entMan.System<InventorySystem>().TryEquip(caller, headset, "ears", force: true), Is.True);
+            var before = reader.HeldLines;
+            chat.TrySendInGameICMessage(caller, ";over the radio", InGameICChatType.Speak, ChatTransmitRange.Normal);
+            Assert.That(reader.HeldLines, Is.EqualTo(before), "a radio line was kept");
+
             chat.TrySendInGameICMessage(speaker, "a secret", InGameICChatType.Whisper, ChatTransmitRange.Normal);
             Say(victim, "help me");
             Assert.That(life.Kill(victim), Is.True);
@@ -72,6 +83,49 @@ public sealed class LastThoughtsTest
         {
             chat.TrySendInGameICMessage(who, words, InGameICChatType.Speak, ChatTransmitRange.Normal);
         }
+    }
+
+    [Test]
+    public async Task WhatTheyHadGoingDownIsWhatTheyDieWith()
+    {
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings { Connected = true });
+        var server = pair.Server;
+        var entMan = server.EntMan;
+        var map = await SkrellTestKit.Deck(pair);
+        var chat = entMan.System<ChatSystem>();
+        var consciousness = entMan.System<WolfmedConsciousnessSystem>();
+        var player = await server.AddDummySession("victim");
+
+        await server.WaitAssertion(() =>
+        {
+            var victim = SkrellTestKit.PlaceSafe(entMan, map, "MobHuman", 2, 1);
+            var speaker = SkrellTestKit.PlaceSafe(entMan, map, "MobHuman", 3, 1);
+            SkrellTestKit.PlaceSafe(entMan, map, SkrellTestKit.Skrell, 1, 1);
+            server.PlayerMan.SetAttachedEntity(player, victim);
+
+            Say("before");
+            consciousness.SetExternalPressure(victim, "test", 1f);
+            Assert.That(entMan.System<MobStateSystem>().IsCritical(victim), Is.True);
+            Say("after");
+            consciousness.SetExternalPressure(victim, "test", 0f);
+            Assert.That(entMan.HasComponent<WGSkrellLastThoughtsComponent>(victim), Is.False, "they came round and it stayed");
+
+            Say("again");
+            consciousness.SetExternalPressure(victim, "test", 1f);
+            Say("too late");
+            Assert.That(entMan.System<WolfmedLifeSystem>().Kill(victim), Is.True);
+            var lines = entMan.GetComponent<WGSkrellLastThoughtsComponent>(victim).Lines.Select(line => line.Text!.ToLowerInvariant()).ToArray();
+            Assert.That(lines, Has.Length.EqualTo(2));
+            Assert.That(lines[0], Does.Contain("before"));
+            Assert.That(lines[1], Does.Contain("again"));
+            server.PlayerMan.SetAttachedEntity(player, null);
+
+            void Say(string words)
+            {
+                chat.TrySendInGameICMessage(speaker, words, InGameICChatType.Speak, ChatTransmitRange.Normal);
+            }
+        });
+        await pair.CleanReturnAsync();
     }
 
     [Test]

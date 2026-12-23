@@ -8,7 +8,6 @@ using Content.Shared.Alert;
 using Content.Shared.Chat;
 using Content.Shared.Hands.EntitySystems;
 using Content.Shared.IdentityManagement;
-using Content.Shared.Interaction;
 using Content.Shared.Jittering;
 using Content.Shared.Mobs;
 using Content.Shared.Mobs.Components;
@@ -16,7 +15,6 @@ using Content.Shared.Mobs.Systems;
 using Content.Shared.Movement.Systems;
 using Content.Shared.Popups;
 using Content.Shared.Speech.EntitySystems;
-using Content.Shared.Standing;
 using Content.Shared.Stunnable;
 using Robust.Shared.Player;
 using Robust.Shared.Timing;
@@ -35,13 +33,11 @@ public sealed partial class WGSkrellHoldMindSystem : EntitySystem
     [Dependency] private MobStateSystem _mobState = default!;
     [Dependency] private MovementSpeedModifierSystem _movement = default!;
     [Dependency] private SharedHandsSystem _hands = default!;
-    [Dependency] private SharedInteractionSystem _interaction = default!;
     [Dependency] private SharedJitteringSystem _jitter = default!;
     [Dependency] private SharedPopupSystem _popup = default!;
     [Dependency] private SharedStunSystem _stun = default!;
     [Dependency] private SharedStutteringSystem _stutter = default!;
     [Dependency] private SharedTransformSystem _transform = default!;
-    [Dependency] private StandingStateSystem _standing = default!;
     [Dependency] private WGSkrellCircleSystem _circle = default!;
     [Dependency] private WGSkrellMindSystem _minds = default!;
     [Dependency] private WolfmedLifeSystem _life = default!;
@@ -88,19 +84,28 @@ public sealed partial class WGSkrellHoldMindSystem : EntitySystem
             return false;
         }
 
-        var held = EnsureComp<WGSkrellHeldMindComponent>(patient);
-        held.Holder = ent;
-        held.Factor = ent.Comp.Factor;
+        // A hand on the dead or on a machine begins the same way, and is only sure of it after a moment. That way it doesn't
+        // tell at a click who just plays dead.
+        var empty = _mobState.IsDead(patient) || _life.GetBrain(patient) == null;
+        if (!empty)
+        {
+            var held = EnsureComp<WGSkrellHeldMindComponent>(patient);
+            held.Holder = ent;
+            held.Factor = ent.Comp.Factor;
+        }
 
         var now = _timing.CurTime;
         var holding = EnsureComp<WGSkrellHoldingMindComponent>(ent);
         holding.Patient = patient;
-        holding.Until = now + ent.Comp.Longest;
-        _alerts.ShowAlert(ent, ent.Comp.Alert, cooldown: (now, holding.Until));
+        holding.Empty = empty;
+        holding.Until = now + (empty ? ent.Comp.SureTime : ent.Comp.Longest);
+        _alerts.ShowAlert(ent, ent.Comp.Alert, cooldown: (now, now + ent.Comp.Longest)); // the same for the dead
         _circle.RefreshVoice(ent);
-        _circle.RefreshVoice(patient);
-
         _popup.PopupEntity(Loc.GetString("wg-hold-mind-start", ("patient", Identity.Entity(patient, EntityManager))), ent, ent);
+        if (empty)
+            return true;
+
+        _circle.RefreshVoice(patient);
         Tell(patient, Loc.GetString("wg-hold-mind-patient", ("skrell", Identity.Entity(ent, EntityManager))));
         return true;
     }
@@ -110,23 +115,16 @@ public sealed partial class WGSkrellHoldMindSystem : EntitySystem
         if (!_minds.CanUse(ent.Owner, WGSkrellPower.HoldTheMind, out var numbers, out var reason))
             return reason;
 
-        if (patient == ent.Owner || !HasComp<MobStateComponent>(patient) || _life.GetBrain(patient) == null)
+        if (_minds.CannotTouch(ent, patient, numbers) is { } far)
+            return far;
+
+        if (patient == ent.Owner || !HasComp<MobStateComponent>(patient))
             return Loc.GetString("wg-hold-mind-no-brain");
 
-        if (_mobState.IsDead(patient))
-            return Loc.GetString("wg-hold-mind-dead");
-
-        // Anyone on the floor will do. Who only plays dead isn't given away.
-        if (!_standing.IsDown(patient) && _minds.GetCut(patient) != WGMindCut.Out)
+        if (_minds.IsUpright(patient))
             return Loc.GetString("wg-hold-mind-standing", ("patient", Identity.Entity(patient, EntityManager)));
 
-        if (HasComp<WGSkrellHeldMindComponent>(patient))
-            return Loc.GetString("wg-hold-mind-taken");
-
-        if (!_hands.TryGetEmptyHand(ent, out _))
-            return Loc.GetString("wg-skrell-mind-hand");
-
-        return _interaction.InRangeUnobstructed(ent.Owner, patient, numbers.Reach) ? null : Loc.GetString("wg-skrell-mind-far");
+        return HasComp<WGSkrellHeldMindComponent>(patient) ? Loc.GetString("wg-hold-mind-taken") : null;
     }
 
     private void OnLetGo(Entity<WGSkrellHoldingMindComponent> ent, ref WGLetMindGoAlertEvent args)
@@ -170,7 +168,9 @@ public sealed partial class WGSkrellHoldMindSystem : EntitySystem
         if (TryComp<WGSkrellHoldMindComponent>(ent, out var gift))
             _alerts.ClearAlert(ent, gift.Alert);
 
-        _minds.StartWait(ent.Owner, WGSkrellPower.HoldTheMind);
+        if (!ent.Comp.Empty)
+            _minds.StartWait(ent.Owner, WGSkrellPower.HoldTheMind);
+
         _movement.RefreshMovementSpeedModifiers(ent);
         _circle.RefreshVoice(ent);
     }
@@ -209,11 +209,12 @@ public sealed partial class WGSkrellHoldMindSystem : EntitySystem
     private string? Broken(Entity<WGSkrellHoldingMindComponent> ent, TimeSpan now)
     {
         var patient = ent.Comp.Patient;
-        if (!HasComp<WGSkrellHeldMindComponent>(patient) || _minds.GetCut(ent) != null || _minds.IsDown(ent))
+        if (TerminatingOrDeleted(patient) || !ent.Comp.Empty && !HasComp<WGSkrellHeldMindComponent>(patient)
+            || _minds.GetCut(ent) != null || _minds.IsDown(ent))
             return "wg-hold-mind-lost";
 
         if (now >= ent.Comp.Until)
-            return "wg-hold-mind-spent";
+            return !ent.Comp.Empty ? "wg-hold-mind-spent" : _life.GetBrain(patient) == null ? "wg-hold-mind-no-brain" : "wg-hold-mind-dead";
 
         if (!_hands.TryGetEmptyHand(ent, out _))
             return "wg-hold-mind-hand";
@@ -222,7 +223,7 @@ public sealed partial class WGSkrellHoldMindSystem : EntitySystem
             || !_transform.InRange(Transform(ent).Coordinates, Transform(patient).Coordinates, numbers.Reach))
             return "wg-hold-mind-far";
 
-        if (!_standing.IsDown(patient) && _minds.GetCut(patient) != WGMindCut.Out)
+        if (_minds.IsUpright(patient))
             return "wg-hold-mind-steady";
 
         return _minds.PayToHold(ent.Owner, WGSkrellPower.HoldTheMind, LookEvery) ? null : "wg-hold-mind-dry";

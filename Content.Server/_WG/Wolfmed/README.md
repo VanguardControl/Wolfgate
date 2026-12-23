@@ -54,7 +54,7 @@ Shitmed's surgeries with Wolfmed's steps (tend wounds, weld chassis, rewire); th
 and AUTO-triaged procedures, a voice, a sealed atmosphere, welder repair, a blood reservoir); the synthetic HUD and health bars for
 IPCs; the crawl, call-for-help and dying actions of a downed body; CPR from any species, as chest compressions alone
 where the rescuer or the patient has no lungs (`WolfmedRevivalSystem.GetCprKind`), and `WolfmedBrainHoldEvent` for whatever else slows
-the brain's clock, of which the slowest counts and never on top of CPR; the Faint of Heart trait, which stops
+the brain's clock, of which the slowest counts and never on top of CPR, cold or a stimulant; the Faint of Heart trait, which stops
 the heart after 15 seconds down with pain (`WolfmedFaintHeartSystem`). Admins have the `damage` command's body-part
 form (`DamageCommand.Wolfmed.cs`) and the debug crate.
 

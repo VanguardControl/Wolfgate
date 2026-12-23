@@ -669,7 +669,7 @@ public sealed partial class WolfmedLifeSystem : EntitySystem
     public float DrainRate(EntityUid body, Entity<WolfmedBrainComponent> brain, out WolfmedCauseSource source)
     {
         var cpr = InCpr(body);
-        var rate = DrainRate(body, brain, cpr, out source);
+        var rate = DrainRate(body, brain, cpr, false, out source);
         if (rate <= 0f)
             return rate;
 
@@ -678,10 +678,9 @@ public sealed partial class WolfmedLifeSystem : EntitySystem
         if (ev.Factor >= 1f)
             return rate;
 
-        // A hold and CPR never add up: the hold is measured against the drain as it would be with no hands on the chest,
+        // A hold never adds up with CPR, a cold brain or a stimulant: it is measured against the drain with none of them,
         // and the slower of the two counts.
-        var heldSource = source;
-        var held = (cpr ? DrainRate(body, brain, false, out heldSource) : rate) * ev.Factor;
+        var held = DrainRate(body, brain, false, true, out var heldSource) * ev.Factor;
         if (held >= rate)
             return rate;
 
@@ -689,8 +688,8 @@ public sealed partial class WolfmedLifeSystem : EntitySystem
         return held;
     }
 
-    /// <summary>The drain with or without CPR, before anything else that slows it.</summary>
-    private float DrainRate(EntityUid body, Entity<WolfmedBrainComponent> brain, bool cpr, out WolfmedCauseSource source)
+    /// <summary>The drain with or without CPR. A bare one leaves out what cold and stimulants take off it as well.</summary>
+    private float DrainRate(EntityUid body, Entity<WolfmedBrainComponent> brain, bool cpr, bool bare, out WolfmedCauseSource source)
     {
         var breaths = cpr && InCprWithBreaths(body);
         var worst = 0f;
@@ -797,6 +796,9 @@ public sealed partial class WolfmedLifeSystem : EntitySystem
 
         if (worst <= 0f)
             return 0f;
+
+        if (bare)
+            return worst;
 
         var cold = ColdFactor(brain, body);
         worst *= cold;

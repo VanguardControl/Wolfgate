@@ -1,5 +1,5 @@
 ent-WGActionLastThoughts = Last Thoughts
-    .desc = Kneel for 15 seconds by someone who died less than 15 minutes ago, with a bare hand on their head. You hear up to five lines they said or heard in their final minute, without names, and feel what killed them. 100 water and 15 Drift. Each death can be heard once.
+    .desc = Kneel for 15 seconds by someone who died less than 15 minutes ago, with a bare hand on their head. You hear up to five lines they said or heard in the last minute before they went down, without names, and feel what killed them. 100 water and 15 Drift. Each death can be heard once.
 
 wg-last-thoughts-start = You kneel, lay a bare hand on {THE($body)}'s head and listen.
 wg-last-thoughts-start-others = {CAPITALIZE(THE($skrell))} kneels and lays a hand on {THE($body)}'s head.

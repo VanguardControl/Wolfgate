@@ -6,6 +6,7 @@ using Content.Server._WG.Wolfmed.Life;
 using Content.Server.Administration.Logs;
 using Content.Server.Chat.Managers;
 using Content.Server.Chat.Systems;
+using Content.Server.Radio.EntitySystems;
 using Content.Shared._EinsteinEngines.Language;
 using Content.Shared._EinsteinEngines.Silicon.Components;
 using Content.Shared._WG.Lattice;
@@ -18,10 +19,8 @@ using Content.Shared.Damage;
 using Content.Shared.Database;
 using Content.Shared.DoAfter;
 using Content.Shared.GameTicking;
-using Content.Shared.Hands.EntitySystems;
 using Content.Shared.Humanoid;
 using Content.Shared.IdentityManagement;
-using Content.Shared.Interaction;
 using Content.Shared.Inventory;
 using Content.Shared.Jittering;
 using Content.Shared.Mobs;
@@ -29,7 +28,6 @@ using Content.Shared.Mobs.Components;
 using Content.Shared.Mobs.Systems;
 using Content.Shared.Popups;
 using Content.Shared.Silicons.Borgs.Components;
-using Content.Shared.Standing;
 using Content.Shared.Stunnable;
 using Robust.Server.Player;
 using Robust.Shared.Map;
@@ -42,7 +40,8 @@ namespace Content.Server._WG.RaceSkrell.LastThoughts;
 
 /// <summary>
 /// Last Thoughts: a Skrell hears the last lines someone said and heard before they died, without names. The server keeps one
-/// list of what was said aloud in the last minute, only while a Skrell is about, and at a death copies five lines of it.
+/// list of what was said aloud in the last minute, only while a Skrell is about, and copies five lines of it when someone goes
+/// down.
 /// </summary>
 public sealed partial class WGSkrellLastThoughtsSystem : EntitySystem
 {
@@ -54,13 +53,10 @@ public sealed partial class WGSkrellLastThoughtsSystem : EntitySystem
     [Dependency] private LanguageSystem _language = default!;
     [Dependency] private MobStateSystem _mobState = default!;
     [Dependency] private SharedDoAfterSystem _doAfter = default!;
-    [Dependency] private SharedHandsSystem _hands = default!;
-    [Dependency] private SharedInteractionSystem _interaction = default!;
     [Dependency] private SharedJitteringSystem _jitter = default!;
     [Dependency] private SharedPopupSystem _popup = default!;
     [Dependency] private SharedStunSystem _stun = default!;
     [Dependency] private SharedTransformSystem _transform = default!;
-    [Dependency] private StandingStateSystem _standing = default!;
     [Dependency] private WGDriftMindSystem _drift = default!;
     [Dependency] private WGSkrellMindSystem _minds = default!;
     [Dependency] private WolfmedLifeSystem _life = default!;
@@ -90,7 +86,8 @@ public sealed partial class WGSkrellLastThoughtsSystem : EntitySystem
     public override void Initialize()
     {
         base.Initialize();
-        SubscribeLocalEvent<EntitySpokeEvent>(OnSpoke);
+        // A radio that takes a line clears its channel, and the line would look like one said aloud.
+        SubscribeLocalEvent<EntitySpokeEvent>(OnSpoke, before: new[] { typeof(HeadsetSystem), typeof(RadioSystem) });
         SubscribeLocalEvent<MobStateChangedEvent>(OnMobStateChanged);
         SubscribeLocalEvent<RoundRestartCleanupEvent>(OnRoundRestart);
         SubscribeLocalEvent<WGSkrellThoughtReaderComponent, WGSkrellLastThoughtsActionEvent>(OnAction);
@@ -155,24 +152,37 @@ public sealed partial class WGSkrellLastThoughtsSystem : EntitySystem
 
     private void OnMobStateChanged(MobStateChangedEvent args)
     {
-        if (args.NewMobState != MobState.Dead)
+        var body = args.Target;
+        if (args.NewMobState == args.OldMobState)
+            return;
+
+        if (args.NewMobState is not (MobState.Critical or MobState.Dead))
         {
-            RemCompDeferred<WGSkrellLastThoughtsComponent>(args.Target);
+            RemComp<WGSkrellLastThoughtsComponent>(body);
             return;
         }
 
         // Someone with a face of their own, whether or not the player is still there. No critters.
-        if (args.OldMobState == MobState.Dead || !HasComp<HumanoidAppearanceComponent>(args.Target)
-            || EntityManager.Count<WGSkrellThoughtReaderComponent>() == 0)
+        if (!HasComp<HumanoidAppearanceComponent>(body) || EntityManager.Count<WGSkrellThoughtReaderComponent>() == 0)
             return;
 
-        Forget();
-        var body = args.Target;
-        var thoughts = EnsureComp<WGSkrellLastThoughtsComponent>(body);
+        // Most people are out cold for minutes before they die, and hear nothing then. What they had when they went down is
+        // what they die with.
+        if (args.NewMobState == MobState.Critical || !HasComp<WGSkrellLastThoughtsComponent>(body))
+        {
+            Forget();
+            var fresh = EnsureComp<WGSkrellLastThoughtsComponent>(body);
+            fresh.Until = null;
+            fresh.Read = false;
+            fresh.Lines = _heard.Where(line => line.Hearers.Contains(body)).TakeLast(MostLines).Select(line => Recall(body, line)).ToList();
+        }
+
+        if (args.NewMobState != MobState.Dead)
+            return;
+
+        var thoughts = Comp<WGSkrellLastThoughtsComponent>(body);
         thoughts.Until = _timing.CurTime + Fresh;
-        thoughts.Read = false;
         thoughts.Feel = GetFeel(body);
-        thoughts.Lines = _heard.Where(line => line.Hearers.Contains(body)).TakeLast(MostLines).Select(line => Recall(body, line)).ToList();
     }
 
     private WGLastThought Recall(EntityUid body, Heard line)
@@ -266,7 +276,7 @@ public sealed partial class WGSkrellLastThoughtsSystem : EntitySystem
         var query = EntityQueryEnumerator<WGSkrellLastThoughtsComponent>();
         while (query.MoveNext(out var uid, out var thoughts))
         {
-            if (now >= thoughts.Until)
+            if (thoughts.Until is { } until && now >= until)
                 RemCompDeferred<WGSkrellLastThoughtsComponent>(uid);
         }
     }
@@ -322,17 +332,16 @@ public sealed partial class WGSkrellLastThoughtsSystem : EntitySystem
         if (!_minds.CanUse(ent.Owner, WGSkrellPower.LastThoughts, out var numbers, out var reason))
             return reason;
 
-        // Whether they are dead shows only once it has listened, so that playing dead isn't seen through with a click.
-        if (target == ent.Owner || !HasComp<MobStateComponent>(target) || !_standing.IsDown(target) && !_mobState.IsDead(target))
-            return Loc.GetString("wg-last-thoughts-not-lying");
-
         if (_inventory.TryGetSlotEntity(ent, "gloves", out _))
             return Loc.GetString("wg-last-thoughts-gloves");
 
-        if (!_hands.TryGetEmptyHand(ent, out _))
-            return Loc.GetString("wg-skrell-mind-hand");
+        if (_minds.CannotTouch(ent, target, numbers) is { } far)
+            return far;
 
-        return _interaction.InRangeUnobstructed(ent.Owner, target, numbers.Reach) ? null : Loc.GetString("wg-skrell-mind-far");
+        // Whether they are dead shows only once it has listened, so that playing dead isn't seen through with a click.
+        return target == ent.Owner || !HasComp<MobStateComponent>(target) || _minds.IsUpright(target)
+            ? Loc.GetString("wg-last-thoughts-not-lying")
+            : null;
     }
 
     private void OnListened(Entity<WGSkrellThoughtReaderComponent> ent, ref WGSkrellLastThoughtsDoAfterEvent args)
@@ -349,7 +358,7 @@ public sealed partial class WGSkrellLastThoughtsSystem : EntitySystem
             reason = Loc.GetString("wg-last-thoughts-no-head");
 
         TryComp<WGSkrellLastThoughtsComponent>(target, out var thoughts);
-        if (reason == null && (thoughts == null || _timing.CurTime >= thoughts.Until))
+        if (reason == null && (thoughts?.Until is not { } until || _timing.CurTime >= until))
             reason = Loc.GetString("wg-last-thoughts-silence");
         else if (reason == null && thoughts!.Read)
             reason = Loc.GetString("wg-last-thoughts-read");
