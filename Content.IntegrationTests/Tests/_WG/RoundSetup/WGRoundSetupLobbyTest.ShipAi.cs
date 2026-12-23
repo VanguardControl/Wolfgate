@@ -90,7 +90,7 @@ public sealed partial class WGRoundSetupLobbyTest
     [Test]
     public async Task AiLeaderUnlocksItsHelm()
     {
-        await WithAiCrew(async (pair, _) =>
+        await WithAiCrew(async (pair, crew) =>
         {
             var server = pair.Server;
             var em = server.EntMan;
@@ -114,7 +114,7 @@ public sealed partial class WGRoundSetupLobbyTest
     [Test]
     public async Task AiLeadersCyborgOpensTheShip()
     {
-        await WithAiCrew(async (pair, _) =>
+        await WithAiCrew(async (pair, crew) =>
         {
             var server = pair.Server;
             var em = server.EntMan;
@@ -171,7 +171,7 @@ public sealed partial class WGRoundSetupLobbyTest
     [Test]
     public async Task AiLeadersCoreStaysEmptyOnceTheyGhost()
     {
-        await WithAiCrew(async (pair, _) =>
+        await WithAiCrew(async (pair, crew) =>
         {
             var server = pair.Server;
             var em = server.EntMan;

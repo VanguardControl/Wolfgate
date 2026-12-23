@@ -150,7 +150,8 @@ itself, the gripper, carried mech gear, harpoon guns, rope and anchor eyes, modu
   ship from the helm. A drydock keeps the
   character who paid, as a core can change hands before the job ends: a booking lapses then, and a refund goes to that
   character. A booking is the AI's, whether it made it from its core or a borg, and is charged to whichever of them its
-  player is in when the ship arrives. The shift-end panel is closed to an AI (`WGShiftEndSystem.CanBank`).
+  player is in when the ship arrives. The shift-end panel is closed to an AI (`WGShiftEndSystem.CanBank`), but
+  for the sale of a ship it bought.
 - **Spotlight** (`WGAiSpotlightSystem`): with the camera lights on, the AI's client lights the spot under its cursor.
   Nobody else sees that light, and photos leave it out.
 - **Hologram** (`WGAiHologramSystem`): an AI picks the figure holopads show for it from its Change Hologram action. The

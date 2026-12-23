@@ -13,6 +13,7 @@ using Content.Shared._Mono.ShipRepair.Components;
 using Content.Shared._WG.ShipAccess;
 using Content.Shared._WG.ShipAi;
 using Content.Shared.Access.Systems;
+using Content.Shared.Construction.Components;
 using Content.Shared.Damage;
 using Content.Shared.FixedPoint;
 using Content.Shared.Hands.EntitySystems;
@@ -54,6 +55,11 @@ public sealed class WGAiDeedTest
             Assert.That(Owns(entMan, ai, ship), Is.True, "The AI should own its ship through the card in its core.");
             Assert.That(entMan.System<AccessReaderSystem>().IsAllowed(stranger, door), Is.False, "Precondition: the ship is locked.");
 
+            var unbolt = new UnanchorAttemptEvent(stranger, stranger);
+            entMan.EventBus.RaiseLocalEvent(core, unbolt);
+            Assert.That(unbolt.Cancelled, Is.True, "A core with a deed in it can be carried off.");
+            Assert.That(entMan.System<WGAiDeedServerSystem>().IsKept(ship), Is.True, "A records console would copy a deed kept in a core.");
+
             if (!damaged)
             {
                 entMan.System<DestructibleSystem>().DestroyEntity(core);
@@ -78,6 +84,7 @@ public sealed class WGAiDeedTest
             Assert.That(Owns(entMan, stranger, ship), Is.True, "Whoever holds the card should own the ship.");
             Assert.That(entMan.System<AccessReaderSystem>().IsAllowed(stranger, door), Is.True, "The card should open the ship's doors.");
             Assert.That(CountCards(entMan), Is.EqualTo(1));
+            Assert.That(entMan.System<WGAiDeedServerSystem>().IsKept(ship), Is.False, "A dropped card is a deed like any other.");
         });
         await pair.CleanReturnAsync();
     }

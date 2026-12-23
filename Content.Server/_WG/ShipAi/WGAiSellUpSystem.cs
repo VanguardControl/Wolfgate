@@ -1,21 +1,28 @@
 using System.Diagnostics.CodeAnalysis;
 using System.Linq;
+using Content.Server._CorvaxNext.Silicons.Borgs;
 using Content.Server._NF.CryoSleep;
 using Content.Server._NF.Shipyard.Systems;
+using Content.Server._WG.AiCores;
+using Content.Server._WG.Companies;
+using Content.Server._WG.Cyborgs;
 using Content.Server._WG.Shipyard;
 using Content.Server.Chat.Managers;
 using Content.Server.EUI;
 using Content.Server.Ghost;
 using Content.Server.Shuttles.Components;
+using Content.Server.Station.Systems;
 using Content.Shared._NF.Bank;
 using Content.Shared._NF.Shipyard.Components;
 using Content.Shared._WG.ShipAi;
 using Content.Shared.Containers;
 using Content.Shared.GameTicking;
+using Content.Shared.Ghost;
 using Content.Shared.Mind;
 using Content.Shared.Silicons.StationAi;
 using Content.Shared.Verbs;
 using Robust.Shared.Containers;
+using Robust.Shared.Map;
 using Robust.Shared.Network;
 using Robust.Shared.Player;
 using Robust.Shared.Timing;
@@ -26,8 +33,9 @@ namespace Content.Server._WG.ShipAi;
 public sealed record WGAiSaleOffer(EntityUid Ship, EntityUid Card, EntityUid Console, string ShipName, string StationName, int Price);
 
 /// <summary>
-/// Lets the AI of the player who bought a ship sell it from the helm, docked at a station with a shipyard. The sale is the
-/// shipyard's own, with its price, tax and rules. The core goes with the ship, so the sale ends the AI's round.
+/// Lets the AI of the player who bought a ship sell it from the helm, docked at a station with a shipyard, or from the
+/// shift-end panel. The sale is the shipyard's own, with its price, tax and rules. The core goes with the ship, so the sale
+/// ends the AI's round.
 /// </summary>
 public sealed partial class WGAiSellUpSystem : EntitySystem
 {
@@ -39,7 +47,12 @@ public sealed partial class WGAiSellUpSystem : EntitySystem
     [Dependency] private SharedMindSystem _mind = default!;
     [Dependency] private SharedStationAiSystem _stationAi = default!;
     [Dependency] private ShipyardSystem _shipyard = default!;
+    [Dependency] private WGAiCoreLossSystem _coreLoss = default!;
     [Dependency] private WGAiDeedSystem _deeds = default!;
+    [Dependency] private AiRemoteControlSystem _remotes = default!;
+    [Dependency] private SharedTransformSystem _transform = default!;
+    [Dependency] private StationSystem _station = default!;
+    [Dependency] private WGBorgRadioKeysServerSystem _radioKeys = default!;
 
     /// <summary>How long a player waits between two quotes, and between two attempts to sell. Each appraises the whole ship.</summary>
     private static readonly TimeSpan AnswerInterval = TimeSpan.FromSeconds(2);
@@ -113,7 +126,69 @@ public sealed partial class WGAiSellUpSystem : EntitySystem
     /// <summary>Whether an AI is played by whoever bought the ship. Any other AI put into the core flies it, but can't cash it in.</summary>
     private bool IsBuyer(EntityUid ai, EntityUid ship)
     {
-        return TryComp<ActorComponent>(ai, out var actor) && CompOrNull<ShipOwnershipComponent>(ship)?.OwnerUserId == actor.PlayerSession.UserId;
+        return TryComp<ActorComponent>(_stationAi.WGBodyOf(ai), out var actor) && CompOrNull<ShipOwnershipComponent>(ship)?.OwnerUserId == actor.PlayerSession.UserId;
+    }
+
+    /// <summary>
+    /// Whether a body is an AI that may sell its ship at the end of the shift, in its core or out in a cyborg: the player who
+    /// bought the ship plays it, and its core is aboard with the deed.
+    /// </summary>
+    public bool TryGetSeller(EntityUid body, out EntityUid ai, out EntityUid card)
+    {
+        ai = default;
+        card = default;
+        if (_stationAi.WGAiIn(body) is not { } found || TerminatingOrDeleted(found) || !_deeds.TryGetCard(found, out card) ||
+            !_deeds.TryGetCore(found, out var core) || !_shipyard.TryGetDeedShip(card, out var ship) ||
+            Transform(core).GridUid != ship || !IsBuyer(found, ship))
+            return false;
+
+        ai = found;
+        return true;
+    }
+
+    /// <summary>
+    /// Sells an AI's ship from the shift-end panel, wherever it is, by the rules of any owner's sale there. An AI out in a
+    /// cyborg comes back to its core first, as it is the one that is paid. Then its round ends.
+    /// </summary>
+    public bool TryShiftEndSell(EntityUid body, EntityUid ai, out string? refusal)
+    {
+        refusal = Loc.GetString("wg-ship-ai-sell-refused");
+        if (!_deeds.TryGetCard(ai, out var card) || !_shipyard.CanShiftEndSell(card, out _, out var console, out refusal))
+            return false;
+
+        if (body != ai)
+        {
+            _remotes.ReturnMindIntoAi(body);
+            _radioKeys.RestoreAfterAi(body);
+        }
+
+        if (!TryComp<ActorComponent>(ai, out var actor))
+        {
+            refusal = Loc.GetString("wg-ship-ai-sell-refused");
+            return false;
+        }
+
+        var session = actor.PlayerSession;
+        var ship = ShipName(ai);
+        var station = _station.GetOwningStation(console) is { } owner ? Name(owner) : string.Empty;
+        if (!_shipyard.TryShiftEndAiSell(ai, card, out var paid, out refusal))
+        {
+            refusal ??= Loc.GetString("wg-ship-ai-sell-refused");
+            return false;
+        }
+
+        Finish(session, ai, console, ship, station, paid);
+        return true;
+    }
+
+    /// <summary>Ghosts the player of an AI whose ship is sold under it, at the station. Its brain stays with the core.</summary>
+    public void GhostAi(EntityUid ai, EntityUid console, EntityCoordinates to)
+    {
+        var session = CompOrNull<ActorComponent>(ai)?.PlayerSession;
+        if (LeaveRound(ai, console) is { } ghost)
+            _transform.SetCoordinates(ghost, to);
+        if (session != null)
+            _chat.DispatchServerMessage(session, Loc.GetString("wg-ship-ai-ship-sold"));
     }
 
     /// <summary>The ship an AI owns, when it sits in that ship's core, bolted down, and this is the ship's helm.</summary>
@@ -152,9 +227,15 @@ public sealed partial class WGAiSellUpSystem : EntitySystem
             return false;
         }
 
-        if (!_shipyard.TryGetAiSaleConsole(ai, card, ship, out var console, out var station, out var price))
+        if (HasComp<WGCompanyHangarShipComponent>(ship))
         {
-            refusal = Loc.GetString("wg-ship-ai-sell-no-shipyard");
+            refusal = Loc.GetString("wg-ship-ai-sell-company");
+            return false;
+        }
+
+        if (!_shipyard.TryGetAiSaleConsole(ai, card, ship, out var console, out var station, out var price, out var blocked))
+        {
+            refusal = blocked ?? Loc.GetString("wg-ship-ai-sell-no-shipyard");
             return false;
         }
 
@@ -185,22 +266,28 @@ public sealed partial class WGAiSellUpSystem : EntitySystem
             return false;
         }
 
-        EndRound(ai, offer.Console);
-        _chat.DispatchServerMessage(session, Loc.GetString("wg-ship-ai-sell-done", ("ship", offer.ShipName), ("station", offer.StationName),
-            ("price", BankSystemExtensions.ToSpesoString(paid))));
+        Finish(session, ai, offer.Console, offer.ShipName, offer.StationName, paid);
         return true;
     }
 
-    /// <summary>The player leaves as they would by cryo, with its shorter wait to respawn, and the AI is gone.</summary>
-    private void EndRound(EntityUid ai, EntityUid console)
+    /// <summary>Ends the round of an AI that was paid for its ship, and tells its player what it got.</summary>
+    private void Finish(ICommonSession session, EntityUid ai, EntityUid console, string ship, string station, int paid)
     {
-        if (_mind.TryGetMind(ai, out var mindId, out var mind))
-        {
-            RaiseLocalEvent(ai, new CryosleepBeforeMindRemovedEvent(console, mind.UserId));
-            _ghost.OnGhostAttempt(mindId, false, forced: true, mind: mind);
-        }
-
+        LeaveRound(ai, console);
         QueueDel(ai);
+        _chat.DispatchServerMessage(session, Loc.GetString("wg-ship-ai-sell-done", ("ship", ship), ("station", station),
+            ("price", BankSystemExtensions.ToSpesoString(paid))));
+    }
+
+    /// <summary>Makes an AI's player a ghost, as leaving by cryo would, with its shorter wait to respawn. Returns the ghost.</summary>
+    private EntityUid? LeaveRound(EntityUid ai, EntityUid console)
+    {
+        if (!_mind.TryGetMind(ai, out var mindId, out var mind))
+            return null;
+
+        RaiseLocalEvent(ai, new CryosleepBeforeMindRemovedEvent(console, mind.UserId));
+        _ghost.OnGhostAttempt(mindId, false, forced: true, mind: mind);
+        return mind.CurrentEntity is { } ghost && HasComp<GhostComponent>(ghost) ? ghost : null;
     }
 
     /// <summary>
@@ -219,7 +306,7 @@ public sealed partial class WGAiSellUpSystem : EntitySystem
 
             if (!_stationAi.TryGetHeld((core, comp), out var brain))
                 used.Add((core, null));
-            else if (HasComp<WGShipAiBrainComponent>(brain))
+            else if (HasComp<WGShipAiBrainComponent>(brain) || brain == _shipyard.SellingAi)
                 used.Add((core, brain));
         }
 
@@ -231,7 +318,10 @@ public sealed partial class WGAiSellUpSystem : EntitySystem
                 if (HasComp<ActorComponent>(brain))
                     _container.Remove(brain, seat, force: true, destination: Transform(args.Console).Coordinates);
                 else
+                {
+                    _coreLoss.LetGo(brain);
                     Del(brain);
+                }
             }
 
             if (Prototype(core) is { } proto && proto.TryComp<ContainerFillComponent>(out var fill, Factory) &&

@@ -24,20 +24,27 @@ role does, and a job ban on the station AI bars it too.
   it with, so the helm's lock verb works without a swipe. A cyborg the AI drives opens the ship's doors with that card,
   and once it has its own ID card out, it can lock the helm and edit the ship's access as well
   (`WGShipAccessServerSystem.OwnerKeys`, read again every two seconds).
-- **One card**: it is made once, when the AI buys the ship. Its prototype isn't saved, so a copied or saved ship comes
-  without it, and an ID reissue neither voids it nor moves its deed. An intellicard takes the AI and leaves the card: an
+- **Copies**: the card is made once, when the AI buys the ship, and nothing copies it while it is in the core: a records
+  console refuses a deed that is kept there. Once it has dropped it can be copied like any other deed. Its prototype isn't
+  saved, so a copied or saved ship comes without it, and an ID reissue neither voids it nor moves its deed. An intellicard takes the AI and leaves the card: an
   AI on an intellicard doesn't own the ship, and an AI put into the core does.
 - **Losing the core**: a core that is destroyed ([AiCores](../AiCores/README.md)) or deleted while its ship lives leaves
   the card where it stood. Whoever holds it owns the ship by the rules of any deed card. Nothing takes the card out of a
-  whole core.
+  whole core, and a core with a deed in it can't be unbolted.
 - **Selling up** (`WGAiSellUpSystem`): from the helm's Sell Ship verb, docked at a station whose shipyard would serve a
   person with the AI's card and company, and with nobody else aboard. Only the AI of the player who bought the ship can:
-  any other AI put into the core flies it and runs it, but can't sell it. A company's hangar ship can't be sold. The sale
+  any other AI put into the core flies it and runs it, but can't sell it. A company's hangar ship can't be sold, and a
+  console that would refuse something aboard makes no offer. The sale
   is the console's own, run on a hidden stand-in (`WGShipAiSaleHost`) through `ShipyardSystem.TryHostedSell`, so its price, tax, refusals and radio notice are
   the same. A refusal puts the card back in the core. A sale uses the card up, pays once into the character's account and
   ends the AI's round as cryo would. However it is sold, a ship gets back the brain its core is made with if the core is
   empty or its AI was a player's own, so the used lot doesn't resell a core nobody can play. A player gets one quote and one
-  attempt every two seconds; the window shows the last answer meanwhile. The shift-end panel can't sell an AI's ship.
+  attempt every two seconds; the window shows the last answer meanwhile.
+- **At the end of the shift** the same AI also gets the shift-end panel, with the ship's sale and nothing else on it
+  (`TryShiftEndSell`). It sells from anywhere by the rules of any owner's sale there: everyone else aboard is moved to the
+  main station first. An AI out in its cyborg returns to its core to be paid. Any other AI aboard a ship sold from the
+  panel becomes a ghost at the station (`GhostAi`). A sold hull waits some ticks to be taken apart, and nothing sells it
+  again meanwhile (`WGHullRetireSystem.IsRetiring`).
 
 Entry points: `WGShipAiRules` (the job and the tag), `WGAiDeedSystem` and `WGAiDeedServerSystem` (the card),
 `WGAiSellUpSystem` (the sale), and the `ShipAi` partials of `WGRoundSetupSystem` and `WGShipScenarioSystem`.
@@ -90,6 +97,7 @@ Entry points: `WGShipAiRules` (the job and the tag), `WGAiDeedSystem` and `WGAiD
 - [`Content.Server/_NF/Shipyard/Systems/ShipyardSystem.Consoles.cs`](../../_NF/Shipyard/Systems/ShipyardSystem.Consoles.cs)
   - an AI selling its ship is told what it got
   - an AI selling its own ship is aboard it
+- [`Content.Server/_NF/ShuttleRecords/ShuttleRecordsSystem.Console.cs`](../../_NF/ShuttleRecords/ShuttleRecordsSystem.Console.cs): a deed kept in an AI's core isn't copied; one that dropped out of it is, like any other
 - [`Resources/Prototypes/_Mono/Shipyard/TSF/luda.yml`](../../../Resources/Prototypes/_Mono/Shipyard/TSF/luda.yml): has an AI core
 - [`Resources/Prototypes/Roles/Jobs/departments.yml`](../../../Resources/Prototypes/Roles/Jobs/departments.yml): a department ban covers the ship AI job
 

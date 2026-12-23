@@ -11,7 +11,12 @@ wg-ship-ai-sell-warning = The ship, its cyborg and everything aboard are gone, a
 wg-ship-ai-sell-not-owner = You can only sell a ship whose deed is in your core, from its own helm.
 wg-ship-ai-sell-not-buyer = Only the player who bought this ship can sell it from the helm. You can still fly it and run it.
 wg-ship-ai-sell-no-shipyard = Dock at a station with a shipyard that serves you, then try again.
+wg-ship-ai-sell-company = This ship belongs to a company, so it can't be sold.
 wg-ship-ai-sell-refused = The shipyard turned the sale down.
 wg-ship-ai-sell-done = You sold { $ship } to { $station } for { $price }. Your round as its AI is over.
+wg-ship-ai-ship-sold = Your ship was sold, and its AI core with it. Your round as its AI is over.
+
+wg-ship-ai-core-fixed = The ship's deed is locked inside. The core can't be unbolted.
+wg-ship-ai-deed-kept = This deed is kept in the ship's AI core and can't be copied.
 
 laws-ui-no-laws = You have no laws. A law board used on this ship can still give you some.

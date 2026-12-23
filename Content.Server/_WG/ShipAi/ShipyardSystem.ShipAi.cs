@@ -1,8 +1,11 @@
 using System.Linq;
+using Content.Server._WG.ShipAi;
 using Content.Server.Power.EntitySystems;
 using Content.Shared._Mono.Company;
+using Content.Shared._NF.Shipyard;
 using Content.Shared._NF.Shipyard.Components;
 using Content.Shared.Station.Components;
+using Content.Shared.UserInterface;
 using Robust.Shared.Containers;
 using Robust.Shared.Prototypes;
 
@@ -18,19 +21,26 @@ public sealed partial class ShipyardSystem
     private static readonly EntProtoId AiSaleHost = "WGShipAiSaleHost";
 
     [Dependency] private SharedContainerSystem _wgAiContainers = default!;
+    [Dependency] private WGAiSellUpSystem _wgAiSales = default!;
 
     /// <summary>The AI whose sale is running: shipyards serve it, and it doesn't count as someone aboard.</summary>
     private EntityUid? _wgSellingAi;
+
+    /// <summary>The AI whose sale is running, if one is.</summary>
+    public EntityUid? SellingAi => _wgSellingAi;
 
     /// <summary>What the running sale has paid the AI.</summary>
     private int _wgAiPaid;
 
     /// <summary>
     /// The shipyard console that pays most for the ship, among those at the station it is docked to that a person with the
-    /// AI's card and company could use.
+    /// AI's card and company could use and that take what is aboard. Without one, the refusal is why the last one of them
+    /// won't, or null if none serves the AI.
     /// </summary>
-    public bool TryGetAiSaleConsole(EntityUid ai, EntityUid card, EntityUid ship, out EntityUid console, out EntityUid station, out int price)
+    public bool TryGetAiSaleConsole(EntityUid ai, EntityUid card, EntityUid ship, out EntityUid console, out EntityUid station, out int price,
+        out string? refusal)
     {
+        refusal = null;
         console = default;
         station = default;
         price = -1;
@@ -47,6 +57,15 @@ public sealed partial class ShipyardSystem
                 !WgServesAi(uid, ai, card))
                 continue;
 
+            if (WgListing(uid) is not { } key)
+                continue;
+
+            if (FindDisableShipyardSaleObjects(ship, key, GetEntityQuery<ShipyardSellConditionComponent>(), GetEntityQuery<TransformComponent>()) is { } blocked)
+            {
+                refusal = Loc.GetString(blocked);
+                continue;
+            }
+
             appraisal ??= GetShipAppraisal(ship);
             var offer = voucher ? 0 : WGLessBroken(ship, CalculateShipResaleValue((uid, comp), appraisal.Value));
             if (offer <= price)
@@ -58,6 +77,15 @@ public sealed partial class ShipyardSystem
         }
 
         return price >= 0;
+    }
+
+    /// <summary>The listing a shipyard console sells and buys under.</summary>
+    private ShipyardConsoleUiKey? WgListing(EntityUid console)
+    {
+        return MetaData(console).EntityPrototype is { } proto && proto.TryComp<ActivatableUIComponent>(out var ui, _wgComponentFactory) &&
+               ui.Key is ShipyardConsoleUiKey key
+            ? key
+            : null;
     }
 
     private bool WgIsDockedTo(EntityUid ship, EntityUid dockside)
@@ -84,7 +112,25 @@ public sealed partial class ShipyardSystem
     /// Runs the console's sale for an AI. Once it is sold the card is used up. If the sale is turned down, the card goes back
     /// into the core and the refusal is the console's own reason.
     /// </summary>
-    public bool TryAiSell(EntityUid ai, EntityUid card, EntityUid console, out int paid, out string? refusal)
+    public bool TryAiSell(EntityUid ai, EntityUid card, EntityUid console, out int paid, out string? refusal) =>
+        TryAiSell(ai, card, console, AiSaleHost, out paid, out refusal);
+
+    /// <summary>
+    /// The shift-end panel's sale for an AI: the main station's shipyard buys the ship wherever it is, and everyone else
+    /// aboard is moved to that station first.
+    /// </summary>
+    public bool TryShiftEndAiSell(EntityUid ai, EntityUid card, out int paid, out string? refusal)
+    {
+        paid = 0;
+        refusal = null;
+        if (_wgSellingAi != null || !CanShiftEndSell(card, out var ship, out var console, out refusal))
+            return false;
+
+        EvacuateForSale(ship, console, ai);
+        return TryAiSell(ai, card, console, ShiftEndHost, out paid, out refusal);
+    }
+
+    private bool TryAiSell(EntityUid ai, EntityUid card, EntityUid console, EntProtoId hostProto, out int paid, out string? refusal)
     {
         paid = 0;
         refusal = null;
@@ -92,7 +138,7 @@ public sealed partial class ShipyardSystem
             !_wgAiContainers.TryGetContainingContainer(card, out var core))
             return false;
 
-        var host = SpawnAttachedTo(AiSaleHost, Transform(console).Coordinates);
+        var host = SpawnAttachedTo(hostProto, Transform(console).Coordinates);
         var sold = false;
         try
         {

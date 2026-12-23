@@ -27,6 +27,12 @@ public sealed partial class WGAiCoreLossSystem : EntitySystem
             !_stationAi.TryGetHeld(new Entity<StationAiCoreComponent?>(ent.Owner, core), out var brain))
             return;
 
+        LetGo(brain);
+    }
+
+    /// <summary>Lets go of the cyborg an AI is out in, before the AI's brain is deleted.</summary>
+    public void LetGo(EntityUid brain)
+    {
         var query = EntityQueryEnumerator<AiRemoteControllerComponent>();
         while (query.MoveNext(out var borg, out var remote))
         {
