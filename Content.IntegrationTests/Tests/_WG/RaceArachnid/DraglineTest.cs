@@ -70,7 +70,7 @@ public sealed class DraglineTest
         await server.WaitAssertion(() =>
         {
             Assert.That(entMan.HasComponent<WGDraglineHolderComponent>(line.Owner), Is.True, "a slow drift parted it");
-            Assert.That(Distance(entMan, line, line.Comp.Anchor), Is.LessThan(16.5f), "it let them drift off");
+            Assert.That(Distance(entMan, line, line.Comp!.Anchor), Is.LessThan(16.5f), "it let them drift off");
             Assert.That(system.TryReel(line), Is.True);
         });
         await pair.RunSeconds(5);
@@ -82,8 +82,8 @@ public sealed class DraglineTest
         await server.WaitAssertion(() =>
         {
             Assert.That(fastest, Is.InRange(0.5f, 2.5f), "reeled in at the wrong speed");
-            Assert.That(Distance(entMan, line, line.Comp.Anchor), Is.LessThan(3f), "not reeled home");
-            Assert.That(line.Comp.Reeling, Is.False, "still reeling at home");
+            Assert.That(Distance(entMan, line, line.Comp!.Anchor), Is.LessThan(3f), "not reeled home");
+            Assert.That(line.Comp!.Reeling, Is.False, "still reeling at home");
             var hull = entMan.GetComponent<PhysicsComponent>(map.Grid.Owner);
             Assert.That(hull.LinearVelocity.Length(), Is.LessThan(0.01f), "the line pulled the hull");
             system.End(line, "wg-dragline-dropped");
@@ -99,8 +99,8 @@ public sealed class DraglineTest
         var server = pair.Server;
         var entMan = server.EntMan;
         var (map, line) = await OnALine(pair);
-        var anchor = line.Comp.Anchor;
-        var rope = line.Comp.Rope;
+        var anchor = line.Comp!.Anchor;
+        var rope = line.Comp!.Rope;
 
         await server.WaitPost(() =>
         {
@@ -171,22 +171,22 @@ public sealed class DraglineTest
 
         await server.WaitAssertion(() =>
         {
-            Assert.That(line.Comp.Load, Is.Null, "clipped on without a yes");
+            Assert.That(line.Comp!.Load, Is.Null, "clipped on without a yes");
             Assert.That(server.System<WGPlayerAskSystem>().TryAccept(human, Alert), Is.True);
         });
         await pair.RunSeconds(5);
 
         await server.WaitAssertion(() =>
         {
-            Assert.That(line.Comp.Load, Is.EqualTo(human));
+            Assert.That(line.Comp!.Load, Is.EqualTo(human));
             Assert.That(system.TryReel(line), Is.True);
         });
         await pair.RunSeconds(12);
 
         await server.WaitAssertion(() =>
         {
-            Assert.That(Distance(entMan, human, line.Comp.Anchor), Is.LessThan(3.5f), "the load was left behind");
-            Assert.That(line.Comp.Load, Is.Null, "still clipped on at home");
+            Assert.That(Distance(entMan, human, line.Comp!.Anchor), Is.LessThan(3.5f), "the load was left behind");
+            Assert.That(line.Comp!.Load, Is.Null, "still clipped on at home");
             Assert.That(entMan.HasComponent<RopeAttachPointComponent>(human), Is.False);
         });
         await pair.CleanReturnAsync();
@@ -220,14 +220,14 @@ public sealed class DraglineTest
 
         await server.WaitAssertion(() =>
         {
-            Assert.That(line.Comp.Load, Is.EqualTo(human), "the unconscious had to agree");
+            Assert.That(line.Comp!.Load, Is.EqualTo(human), "the unconscious had to agree");
             entMan.DeleteEntity(human);
         });
         await pair.RunTicksSync(3);
 
         await server.WaitAssertion(() =>
         {
-            Assert.That(line.Comp.Load, Is.Null);
+            Assert.That(line.Comp!.Load, Is.Null);
             Assert.That(entMan.HasComponent<WGDraglineHolderComponent>(line.Owner), Is.True, "losing the load parted the line");
         });
         await pair.CleanReturnAsync();
