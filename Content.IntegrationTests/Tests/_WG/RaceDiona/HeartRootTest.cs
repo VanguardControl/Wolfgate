@@ -175,7 +175,9 @@ public sealed class HeartRootTest
             Assert.That(system.TryPlant(diona), Is.False, "planted without the owner's word");
 
             var card = entMan.SpawnAttachedTo("PassengerIDCard", DionaTestKit.At(map.Grid, 2, 2));
+#pragma warning disable RA0002
             entMan.EnsureComponent<ShuttleDeedComponent>(card).ShuttleUid = map.Grid;
+#pragma warning restore RA0002
             Assert.That(entMan.System<SharedHandsSystem>().TryPickupAnyHand(diona, card), Is.True);
             Assert.That(system.TryPlant(diona), Is.True);
         });
