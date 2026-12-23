@@ -1,0 +1,8 @@
+# The water in a Feroxi's gills, with the time left. A click opens them.
+- type: alert
+  id: WGFullGills
+  clickEvent: !type:WGLetBreathGoAlertEvent
+  icons:
+  - /Textures/_WG/FontAwesome/Solid/filter.svg.192dpi.png
+  name: wg-full-gills-alert-name
+  description: wg-full-gills-alert-desc

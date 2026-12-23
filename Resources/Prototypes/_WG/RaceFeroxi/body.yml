@@ -4,3 +4,14 @@
   abstract: true
   components:
   - type: WGBloodTaster
+  - type: WGHeldBreath
+    action: WGActionCloseGills
+    alert: WGFullGills
+    capacity: 60
+    refill: Soaking
+    breathes: true
+    wait: 300
+    started: wg-full-gills-started
+    letGo: wg-full-gills-let-go
+    ranOut: wg-full-gills-ran-out
+    tooLittle: wg-full-gills-too-dry
