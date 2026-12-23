@@ -103,6 +103,7 @@
     - WGHemophagia
     - WGHemophagiaMasquerade
     - WGTheobromineTolerance
+    - WGGoldenNightEyes
 
 - type: wgTraitLayout
   id: SpeechTraits
