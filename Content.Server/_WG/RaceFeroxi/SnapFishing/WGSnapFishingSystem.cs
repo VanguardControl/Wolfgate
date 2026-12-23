@@ -6,6 +6,7 @@ using Content.Shared._WG.RaceFeroxi;
 using Content.Shared._WG.Wolfmed.Wounds;
 using Content.Shared.Damage.Components;
 using Content.Shared.Damage.Systems;
+using Content.Shared.GameTicking;
 using Content.Shared.Hands.EntitySystems;
 using Content.Shared.IdentityManagement;
 using Content.Shared.Movement.Components;
@@ -13,6 +14,7 @@ using Content.Shared.Movement.Events;
 using Content.Shared.Movement.Systems;
 using Content.Shared.Popups;
 using Robust.Shared.Audio.Systems;
+using Robust.Shared.Network;
 using Robust.Shared.Player;
 using Robust.Shared.Prototypes;
 using Robust.Shared.Random;
@@ -38,10 +40,14 @@ public sealed partial class WGSnapFishingSystem : EntitySystem
     [Dependency] private WGFishingSystem _fishing = default!;
     [Dependency] private WGLiquidSystem _water = default!;
 
+    /// <summary>When each player can catch the next one, so that another body doesn't get them a second fish.</summary>
+    private readonly Dictionary<NetUserId, TimeSpan> _readyAt = new();
+
     /// <inheritdoc/>
     public override void Initialize()
     {
         base.Initialize();
+        SubscribeLocalEvent<RoundRestartCleanupEvent>(_ => _readyAt.Clear());
         SubscribeLocalEvent<WGSnapFisherComponent, ComponentShutdown>(OnShutdown);
         SubscribeLocalEvent<WGSnapFisherComponent, WGLiquidContactEvent>(OnContact);
         SubscribeLocalEvent<WGSnapFisherComponent, WGSnapFishActionEvent>(OnAction);
@@ -171,6 +177,8 @@ public sealed partial class WGSnapFishingSystem : EntitySystem
 
         Stop(ent, null);
         ent.Comp.ReadyAt = _timing.CurTime + ent.Comp.CatchWait;
+        if (TryComp<ActorComponent>(ent, out var actor))
+            _readyAt[actor.PlayerSession.UserId] = ent.Comp.ReadyAt;
         _actions.SetCooldown(ent.Comp.ActionEntity, ent.Comp.CatchWait);
 
         var fish = Spawn(_fishing.Pick(table.Fish), Transform(ent).Coordinates);
@@ -199,7 +207,8 @@ public sealed partial class WGSnapFishingSystem : EntitySystem
         if (!InFishingWater(ent))
             return "wg-snap-fish-no-water";
 
-        if (_timing.CurTime < ent.Comp.ReadyAt)
+        if (_timing.CurTime < ent.Comp.ReadyAt
+            || TryComp<ActorComponent>(ent, out var actor) && _timing.CurTime < _readyAt.GetValueOrDefault(actor.PlayerSession.UserId))
             return "wg-snap-fish-too-soon";
 
         if (TryComp<InputMoverComponent>(ent, out var mover) && (mover.HeldMoveButtons & MoveButtons.AnyDirection) != MoveButtons.None)
@@ -211,7 +220,10 @@ public sealed partial class WGSnapFishingSystem : EntitySystem
         if (!_hands.TryGetEmptyHand(ent, out _))
             return "wg-snap-fish-no-hand";
 
-        return _fishing.PickTable(ent, false) == null ? "wg-snap-fish-nothing" : null;
+        if (_fishing.PickTable(ent, false) == null)
+            return "wg-snap-fish-nothing";
+
+        return null;
     }
 
     /// <summary>Whether the body stands or swims in a lake or sea of a world, at its surface.</summary>

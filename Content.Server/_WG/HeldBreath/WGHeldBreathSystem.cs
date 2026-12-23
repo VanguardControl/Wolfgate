@@ -232,14 +232,20 @@ public sealed partial class WGHeldBreathSystem : EntitySystem
             if (_water.HeadUnder(ent, _water.Contact(ent)))
                 return "wg-held-breath-under-water";
 
-            return TryComp<WGWarmthComponent>(ent, out var warmth) && warmth.Soaked ? null : ent.Comp.TooLittle;
+            if (TryComp<WGWarmthComponent>(ent, out var warmth) && warmth.Soaked)
+                return null;
+
+            return ent.Comp.TooLittle;
         }
 
         if (!ent.Comp.Breathes && TryComp<RespiratorComponent>(ent, out var respirator)
             && (respirator.SuffocationCycles > 0 || respirator.Saturation <= respirator.SuffocationThreshold))
             return "wg-held-breath-no-breath";
 
-        return ent.Comp.Store < ent.Comp.Capacity * ent.Comp.NeededShare ? ent.Comp.TooLittle : null;
+        if (ent.Comp.Store < ent.Comp.Capacity * ent.Comp.NeededShare)
+            return ent.Comp.TooLittle;
+
+        return null;
     }
 
     /// <summary>Only a body that is awake, with a beating heart, holds its breath.</summary>

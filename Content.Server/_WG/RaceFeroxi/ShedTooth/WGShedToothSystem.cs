@@ -104,7 +104,10 @@ public sealed partial class WGShedToothSystem : EntitySystem
         if (_body.MouthRefusal(ent) is { } refusal)
             return refusal;
 
-        return _timing.CurTime < ent.Comp.ReadyAt ? "wg-shed-tooth-too-soon" : null;
+        if (_timing.CurTime < ent.Comp.ReadyAt)
+            return "wg-shed-tooth-too-soon";
+
+        return null;
     }
 
     /// <summary>The player in a body, or null if nobody plays it.</summary>

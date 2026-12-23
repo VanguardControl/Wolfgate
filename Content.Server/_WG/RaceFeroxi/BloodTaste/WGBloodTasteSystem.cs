@@ -140,7 +140,10 @@ public sealed partial class WGBloodTasteSystem : EntitySystem
         if (!_body.InSea(ent))
             return "wg-blood-taste-no-sea";
 
-        return _timing.CurTime < ent.Comp.ReadyAt ? "wg-blood-taste-too-soon" : null;
+        if (_timing.CurTime < ent.Comp.ReadyAt)
+            return "wg-blood-taste-too-soon";
+
+        return null;
     }
 
     /// <summary>The freshest blood in reach on the shark's own level, leaving out what got in right beside it.</summary>
