@@ -31,7 +31,7 @@ public sealed class SpeciesSettingsTest
             foreach (var species in server.ProtoMan.EnumeratePrototypes<SpeciesPrototype>().Where(s => s.RoundStart))
             {
                 var mob = server.ProtoMan.Index<EntityPrototype>(species.Prototype);
-                if (!mob.TryGetComponent<ReactiveComponent>(out var reactive, factory) || reactive.ReactiveGroups?.ContainsKey("Acidic") != true)
+                if (!mob.TryComp<ReactiveComponent>(out var reactive, factory) || reactive.ReactiveGroups?.ContainsKey("Acidic") != true)
                     missing.Add(species.ID);
             }
 
