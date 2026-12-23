@@ -37,6 +37,19 @@ public sealed partial class WGPackSystem : EntitySystem
         return Resolve(pack, ref pack.Comp, false) && pack.Comp.Members.Contains(uid);
     }
 
+    /// <summary>Everyone a body keeps as its pack, and those whose pack it is in.</summary>
+    public HashSet<EntityUid> Friends(EntityUid uid)
+    {
+        var friends = new HashSet<EntityUid>();
+        if (TryComp<WGPackComponent>(uid, out var pack))
+            friends.UnionWith(pack.Members);
+
+        if (TryComp<WGPackmateComponent>(uid, out var mate))
+            friends.UnionWith(mate.Packs);
+
+        return friends;
+    }
+
     private void OnPackVerbs(Entity<WGPackComponent> ent, ref GetVerbsEvent<InnateVerb> args)
     {
         var target = args.Target;

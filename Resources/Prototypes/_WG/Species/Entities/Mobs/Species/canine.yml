@@ -170,6 +170,14 @@
       - FitsInDispenser
       - Drink
       - NukeDisk
+  - type: WGVigil
+    range: 7
+    stillFor: 10
+    senses: Running
+    tell: None
+    eyesShut: false
+    deafenedFor: 1
+  - type: WGStandGuard
   - type: InteractionPopup
     successChance: 1
     interactSuccessString: pat-success-generic

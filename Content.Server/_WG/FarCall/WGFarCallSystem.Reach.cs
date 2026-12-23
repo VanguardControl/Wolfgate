@@ -1,3 +1,4 @@
+using System.Numerics;
 using Content.Server.Atmos.EntitySystems;
 using Content.Shared._WG.FarCall;
 using Content.Shared.Atmos;
@@ -72,11 +73,16 @@ public sealed partial class WGFarCallSystem
     /// </summary>
     public Direction? WayTo(EntityUid from, EntityUid to)
     {
-        var offset = _transform.GetWorldPosition(to) - _transform.GetWorldPosition(from);
+        return WayTo(from, _transform.GetWorldPosition(to) - _transform.GetWorldPosition(from));
+    }
+
+    /// <summary>The way of an offset in the world as a player sees it on screen, or null if it is too short to have one.</summary>
+    public Direction? WayTo(EntityUid viewer, Vector2 offset)
+    {
         if (offset.LengthSquared() < 1f)
             return null;
 
-        if (TryComp<InputMoverComponent>(from, out var mover))
+        if (TryComp<InputMoverComponent>(viewer, out var mover))
             offset = (-_mover.GetParentGridAngle(mover)).RotateVec(offset);
 
         return offset.GetDir();
