@@ -21,9 +21,12 @@ public sealed class WGChroniclePage(int id, int round, DateTime time, string tex
     public readonly List<string> Signatures = signatures;
 }
 
-/// <summary>What the open book shows, newest page first. It says nothing about whose book it is.</summary>
+/// <summary>
+/// What the open book shows, newest page first. It says nothing about whose book it is. It is a message to those who have
+/// the book open: an interface state would go to everyone near it.
+/// </summary>
 [Serializable, NetSerializable]
-public sealed class WGChronicleState(List<WGChroniclePage> pages, bool blank, bool written, bool saving) : BoundUserInterfaceState
+public sealed class WGChroniclePagesMessage(List<WGChroniclePage> pages, bool blank, bool written, bool saving, bool refused) : BoundUserInterfaceMessage
 {
     public readonly List<WGChroniclePage> Pages = pages;
 
@@ -35,7 +38,14 @@ public sealed class WGChronicleState(List<WGChroniclePage> pages, bool blank, bo
 
     /// <summary>Whether something is on its way to the database.</summary>
     public readonly bool Saving = saving;
+
+    /// <summary>Whether the keeper's last text was turned away because another page was stored already.</summary>
+    public readonly bool Refused = refused;
 }
+
+/// <summary>Asks for the pages once the window is there to show them.</summary>
+[Serializable, NetSerializable]
+public sealed class WGChronicleReadyMessage : BoundUserInterfaceMessage;
 
 /// <summary>Writes this round's page.</summary>
 [Serializable, NetSerializable]

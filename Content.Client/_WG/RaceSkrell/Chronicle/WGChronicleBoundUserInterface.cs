@@ -17,15 +17,16 @@ public sealed class WGChronicleBoundUserInterface(EntityUid owner, Enum uiKey) :
         _window = this.CreateWindow<WGChronicleWindow>();
         _window.WritePressed += text => SendMessage(new WGChronicleWriteMessage(text));
         _window.ReadPressed += page => SendMessage(new WGChronicleReadMessage(page));
+        SendMessage(new WGChronicleReadyMessage());
     }
 
-    protected override void UpdateState(BoundUserInterfaceState state)
+    protected override void ReceiveMessage(BoundUserInterfaceMessage message)
     {
-        base.UpdateState(state);
-        if (state is not WGChronicleState chronicle)
+        base.ReceiveMessage(message);
+        if (message is not WGChroniclePagesMessage chronicle)
             return;
 
         var keeper = EntMan.TryGetComponent(PlayerManager.LocalEntity, out WGChronicleKeeperComponent? comp) && comp.Book == Owner;
-        _window?.UpdateState(chronicle, keeper);
+        _window?.ShowPages(chronicle, keeper);
     }
 }

@@ -21,6 +21,7 @@ public sealed class WGChronicleWindow : DefaultWindow
     private readonly WGWarnButton _write;
 
     private bool _saving;
+    private bool _written;
 
     /// <summary>The keeper confirmed this shift's page.</summary>
     public event Action<string>? WritePressed;
@@ -89,10 +90,11 @@ public sealed class WGChronicleWindow : DefaultWindow
         });
     }
 
-    /// <summary>Shows the pages. What the keeper typed stays until the page is stored, so a failed save loses nothing.</summary>
-    public void UpdateState(WGChronicleState state, bool keeper)
+    /// <summary>Shows the pages. What the keeper typed stays until that text is stored, so a save that fails loses nothing.</summary>
+    public void ShowPages(WGChroniclePagesMessage state, bool keeper)
     {
         _saving = state.Saving;
+        _written = state.Written;
         _pages.RemoveAllChildren();
         foreach (var page in state.Pages)
         {
@@ -105,9 +107,11 @@ public sealed class WGChronicleWindow : DefaultWindow
         _hint.Visible = keeper;
         _hint.SetMessage(FormattedMessage.FromUnformatted(Loc.GetString(state.Written ? "wg-chronicle-hint-sign" : "wg-chronicle-hint-write")),
             defaultColor: MutedColor);
-        _writing.Visible = keeper && !state.Written;
-        if (state.Written && _text.TextLength > 0)
+        if (state.Written && !state.Refused && _text.TextLength > 0)
             _text.TextRope = Rope.Leaf.Empty;
+
+        // Text that was turned away stays to be copied, though there is no page left for it.
+        _writing.Visible = keeper && (!state.Written || _text.TextLength > 0);
 
         RefreshButton();
     }
@@ -158,6 +162,6 @@ public sealed class WGChronicleWindow : DefaultWindow
     {
         var length = _text.TextLength;
         _count.Text = Loc.GetString("wg-chronicle-count", ("count", length), ("max", WGChronicleRules.MaxText));
-        _write.Disabled = _saving || length is 0 or > WGChronicleRules.MaxText;
+        _write.Disabled = _saving || _written || length is 0 or > WGChronicleRules.MaxText;
     }
 }

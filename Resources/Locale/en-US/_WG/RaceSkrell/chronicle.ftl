@@ -23,6 +23,7 @@ wg-chronicle-read-wait = Let the last page settle before you read another.
 
 wg-chronicle-load-failed = Your chronicle could not be loaded, so you have no book this round. Nothing in it is lost.
 wg-chronicle-save-failed = Your page could not be saved. Keep the book open and try again: what you typed is still there.
+wg-chronicle-already-stored = Your page for this shift was stored already, with other words. What you just typed is still in the open book, so copy it if you want to keep it.
 wg-chronicle-sign-failed = The signature could not be saved. Ask again in a moment.
 
 wg-chronicle-alert-name = A page to sign
@@ -30,10 +31,11 @@ wg-chronicle-alert-desc = Click to sign the page with the name others see you by
 wg-chronicle-sign-ask = You ask { THE($other) } to sign today's page.
 wg-chronicle-sign-request = { CAPITALIZE(THE($other)) } asks you to sign a page in { POSS-ADJ($other) } book. Click the alert to agree.
 wg-chronicle-sign-page = { $request } The page reads: { $text }
-wg-chronicle-sign-asked = { CAPITALIZE(THE($other)) } has a page to answer for. Try again in a moment.
+wg-chronicle-sign-asked = You can't ask { THE($other) } right now.
+wg-chronicle-sign-wait = You asked someone only a moment ago. Give them time to answer.
 wg-chronicle-sign-nothing = Write this shift's page first.
 wg-chronicle-sign-full = There is no room for another name under this page.
-wg-chronicle-sign-already = That name is under the page already.
+wg-chronicle-sign-already = You have signed this page already.
 wg-chronicle-sign-far = You need to stand close, with the book held open for you.
 wg-chronicle-sign-gone = That page is no longer in the book.
 wg-chronicle-signed = { $name } signs the page.

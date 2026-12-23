@@ -49,8 +49,14 @@ client and rewrite the whole character, and a photo album is one saved entity.
   the text stays in the open window.
 - Text passes `WGWrittenTextEvent` and `PaperWriteAttemptEvent`, as on paper, and goes to the admin log. The limits are in
   `WGChronicleRules`.
-- A signature is a yes to `PlayerAsk` and holds the identity others saw. The account behind it is only in the admin log. The state
-  sent to readers never says whose book it is.
+- If the database turns out to hold another page for the round, the book shows that one and the window keeps the typed text.
+- A signature is a yes to `PlayerAsk` and holds the identity others saw. The account behind it is only in the admin log. Someone who
+  signs twice is told so after their yes, and the keeper isn't: it could be a second face of the same player. The keeper asks one
+  person at a time and waits 45 seconds unless they sign, so a yes that can't count looks like a no.
+- The pages go as messages to those who have the book open. An interface state would go to everyone near it. Nothing sent says
+  whose book it is.
+- A body keeps the profile it arrived as (`WGChronicleKeeperComponent.ProfileId`), and a clone takes it along. Only that
+  character of that player can write.
 - A guest, or a character that was never saved, gets no book. A book that outlives its round is blank.
 - Moderators use `chronicle <player>` to list the pages of all of a player's characters and `chronicleremove <page>` to delete one.
 

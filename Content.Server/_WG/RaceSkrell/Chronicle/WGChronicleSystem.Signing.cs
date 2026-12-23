@@ -19,6 +19,12 @@ public sealed partial class WGChronicleSystem
     private static readonly TimeSpan SignTime = TimeSpan.FromSeconds(30);
     private const float SignRange = 2f;
 
+    /// <summary>
+    /// How long the keeper waits after asking anyone, unless they sign. It is longer than the question stays open, and
+    /// starts at the asking, so a yes that can't count looks like a no.
+    /// </summary>
+    private static readonly TimeSpan AskWait = TimeSpan.FromSeconds(45);
+
     private void OnAfterInteract(Entity<WGChronicleComponent> ent, ref AfterInteractEvent args)
     {
         if (args.Handled || !args.CanReach || args.Target is not { } signer || signer == args.User
@@ -41,9 +47,15 @@ public sealed partial class WGChronicleSystem
             return false;
         }
 
-        if (SignRefusal(chronicle, signer) is { } refusal)
+        if (PageRefusal(chronicle) is { } refusal)
         {
             Tell(user, refusal);
+            return false;
+        }
+
+        if (_timing.CurTime < chronicle.NextAsk)
+        {
+            Tell(user, "wg-chronicle-sign-wait");
             return false;
         }
 
@@ -54,6 +66,7 @@ public sealed partial class WGChronicleSystem
             return false;
         }
 
+        chronicle.NextAsk = _timing.CurTime + AskWait;
         _popup.PopupEntity(Loc.GetString("wg-chronicle-sign-ask", other), user, user);
         var request = Loc.GetString("wg-chronicle-sign-request", ("other", Identity.Entity(user, EntityManager)));
         _popup.PopupEntity(request, user, signer);
@@ -80,13 +93,21 @@ public sealed partial class WGChronicleSystem
             return;
         }
 
-        if (SignRefusal(chronicle, signer) is { } refusal)
+        // Only the signer hears of an earlier signature: it may be there under another name.
+        var player = actor.PlayerSession.UserId;
+        if (chronicle.Signers.Contains(player))
+        {
+            Tell(signer, "wg-chronicle-sign-already");
+            return;
+        }
+
+        if (PageRefusal(chronicle) is { } refusal)
         {
             Tell(signer, refusal);
             return;
         }
 
-        _ = Sign(ent, chronicle, signer, actor.PlayerSession.UserId);
+        _ = Sign(ent, chronicle, signer, player);
     }
 
     /// <summary>
@@ -115,6 +136,7 @@ public sealed partial class WGChronicleSystem
 
             chronicle.Pages[index] = new WGChroniclePage(page.Id, page.Round, page.Time, page.Text, names);
             chronicle.Signers.Add(user);
+            chronicle.NextAsk = TimeSpan.Zero;
             _adminLog.Add(LogType.Chat, LogImpact.Low, $"{who:player} signed chronicle page {page.Id} of {whose:target} as {name}");
             if (!TerminatingOrDeleted(signer))
                 Tell(signer, "wg-chronicle-signed-self");
@@ -139,8 +161,8 @@ public sealed partial class WGChronicleSystem
         return chronicle.Pages.FirstOrDefault(page => page.Id == chronicle.Today);
     }
 
-    /// <summary>Why this round's page can't take this signature, or null if it can.</summary>
-    private LocId? SignRefusal(WGChronicle chronicle, EntityUid signer)
+    /// <summary>Why this round's page can't take another signature, or null if it can. It says nothing about the signer.</summary>
+    private LocId? PageRefusal(WGChronicle chronicle)
     {
         if (chronicle.Saving)
             return "wg-chronicle-saving";
@@ -150,9 +172,6 @@ public sealed partial class WGChronicleSystem
 
         if (page.Signatures.Count >= WGChronicleRules.MaxSignatures)
             return "wg-chronicle-sign-full";
-
-        if (TryComp<ActorComponent>(signer, out var actor) && chronicle.Signers.Contains(actor.PlayerSession.UserId))
-            return "wg-chronicle-sign-already";
 
         return null;
     }

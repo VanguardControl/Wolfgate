@@ -69,6 +69,8 @@ public sealed partial class WGChronicleSystem : EntitySystem
         Subs.BuiEvents<WGChronicleComponent>(WGChronicleUiKey.Key, subs =>
         {
             subs.Event<BoundUIOpenedEvent>(OnOpened);
+            subs.Event<BoundUIClosedEvent>(OnClosed);
+            subs.Event<WGChronicleReadyMessage>(OnReady);
             subs.Event<WGChronicleWriteMessage>(OnWrite);
             subs.Event<WGChronicleReadMessage>(OnReadAloud);
         });
@@ -123,6 +125,7 @@ public sealed partial class WGChronicleSystem : EntitySystem
         }
 
         var keeper = EnsureComp<WGChronicleKeeperComponent>(mob);
+        keeper.ProfileId = profile;
         if (FindBook(profile) is { } existing)
         {
             SetBook((mob, keeper), existing);
@@ -162,32 +165,49 @@ public sealed partial class WGChronicleSystem : EntitySystem
         return null;
     }
 
-    /// <summary>Whether this body is the keeper of the book: the same player, as a Skrell and not as another of their characters.</summary>
+    /// <summary>Whether this body is the keeper of the book: the same player, as the same saved character.</summary>
     private bool IsKeeper(EntityUid uid, Entity<WGChronicleComponent> book, WGChronicle chronicle)
     {
         return TryComp<WGChronicleKeeperComponent>(uid, out var keeper)
                && TryComp<ActorComponent>(uid, out var actor)
                && actor.PlayerSession.UserId == chronicle.Keeper
-               && (keeper.Book == null || keeper.Book == book.Owner);
+               && keeper.ProfileId == book.Comp.ProfileId;
     }
 
     private void OnOpened(Entity<WGChronicleComponent> ent, ref BoundUIOpenedEvent args)
     {
         // A keeper in a new body has no mark for the client to show the writing part by.
         if (GetChronicle(ent.AsNullable()) is { } chronicle && IsKeeper(args.Actor, ent, chronicle)
-            && TryComp<WGChronicleKeeperComponent>(args.Actor, out var keeper) && keeper.Book == null)
+            && TryComp<WGChronicleKeeperComponent>(args.Actor, out var keeper) && keeper.Book != ent.Owner)
             SetBook((args.Actor, keeper), ent);
 
-        UpdateUi(ent);
+        ent.Comp.Answered.Remove(args.Actor);
+        _ui.ServerSendUiMessage(ent.Owner, WGChronicleUiKey.Key, MakePages(ent), args.Actor);
     }
 
+    private void OnClosed(Entity<WGChronicleComponent> ent, ref BoundUIClosedEvent args)
+    {
+        ent.Comp.Answered.Remove(args.Actor);
+    }
+
+    // The pages sent at the opening can arrive before a window that the server opened.
+    private void OnReady(Entity<WGChronicleComponent> ent, ref WGChronicleReadyMessage args)
+    {
+        if (ent.Comp.Answered.Add(args.Actor))
+            _ui.ServerSendUiMessage(ent.Owner, WGChronicleUiKey.Key, MakePages(ent), args.Actor);
+    }
+
+    private WGChroniclePagesMessage MakePages(Entity<WGChronicleComponent> book)
+    {
+        return GetChronicle(book.AsNullable()) is { } chronicle
+            ? new WGChroniclePagesMessage(chronicle.Pages.ToList(), false, chronicle.Written, chronicle.Saving, chronicle.Refused)
+            : new WGChroniclePagesMessage(new List<WGChroniclePage>(), true, false, false, false);
+    }
+
+    /// <summary>Shows a change to everyone who has the book open, and to nobody else.</summary>
     private void UpdateUi(Entity<WGChronicleComponent> book)
     {
-        var chronicle = GetChronicle(book.AsNullable());
-        var state = chronicle == null
-            ? new WGChronicleState(new List<WGChroniclePage>(), true, false, false)
-            : new WGChronicleState(chronicle.Pages.ToList(), false, chronicle.Written, chronicle.Saving);
-        _ui.SetUiState(book.Owner, WGChronicleUiKey.Key, state);
+        _ui.ServerSendUiMessage(book.Owner, WGChronicleUiKey.Key, MakePages(book));
     }
 
     /// <summary>Shows a change in the book, wherever it is now.</summary>

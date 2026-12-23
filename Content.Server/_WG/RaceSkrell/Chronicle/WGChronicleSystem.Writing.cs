@@ -94,6 +94,11 @@ public sealed partial class WGChronicleSystem
                 if (!TerminatingOrDeleted(book))
                     _audio.PlayPvs(WriteSound, book);
             }
+            else
+            {
+                // An earlier save reached the database after all, though its answer was lost.
+                await Reload(writer, chronicle, entry.RoundId, text);
+            }
 
             chronicle.Written = true;
         }
@@ -107,6 +112,21 @@ public sealed partial class WGChronicleSystem
             chronicle.Saving = false;
             Refresh(chronicle);
         }
+    }
+
+    /// <summary>
+    /// Takes over what the database has when it already holds a page for this round. If that isn't the text just sent, the
+    /// keeper is told and their window keeps it.
+    /// </summary>
+    private async Task Reload(EntityUid writer, WGChronicle chronicle, int round, string text)
+    {
+        var stored = await _db.GetChronicleAsync(chronicle.ProfileId);
+        var today = stored.FirstOrDefault(page => page.RoundId == round);
+        chronicle.Pages = stored.Select(ToPage).ToList();
+        chronicle.Today = today?.Id;
+        chronicle.Refused = today?.Text != text;
+        if (chronicle.Refused)
+            TellFailure(chronicle.Keeper, writer, "wg-chronicle-already-stored");
     }
 
     private void OnReadAloud(Entity<WGChronicleComponent> ent, ref WGChronicleReadMessage args)

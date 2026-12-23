@@ -4,6 +4,7 @@ using System.Linq;
 using Content.Server._WG.PlayerAsk;
 using Content.Server._WG.RaceSkrell.Chronicle;
 using Content.Server.Database;
+using Content.Server.GameTicking;
 using Content.Server.Preferences.Managers;
 using Content.Shared._WG.RaceSkrell.Chronicle;
 using Content.Shared.GameTicking;
@@ -142,10 +143,27 @@ public sealed class ChronicleTest
         Assert.That(stored[0].Signatures, Does.Not.Contain("Harriet"), "the book shows who was behind the mask");
         Assert.That(stored[0].Signatures, Does.Not.Contain(other.Name), "the book shows an account name");
 
+        // Under another face the keeper is told nothing: the question goes out, and a yes that can't count reads like a no.
+        await server.WaitAssertion(() =>
+        {
+            var inventory = entMan.System<InventorySystem>();
+            Assert.That(inventory.TryUnequip(signer, "balaclava", silent: true, force: true), Is.True);
+            Assert.That(inventory.TryUnequip(signer, "eyes", silent: true, force: true), Is.True);
+        });
+        await pair.RunTicksSync(5);
+        await server.WaitAssertion(() =>
+        {
+            Assert.That(chronicles.TryAskSignature(keeper, book, signer), Is.True, "the keeper learns that this player signed before");
+            Assert.That(entMan.System<WGPlayerAskSystem>().TryAccept(signer, SignAlert), Is.True);
+            var bystander = SkrellTestKit.PlaceSafe(entMan, map, "MobHuman", 1, 2);
+            Assert.That(chronicles.TryAskSignature(keeper, book, bystander), Is.False, "the refused yes ended the wait, so it differs from a no");
+        });
+        await pair.RunTicksSync(5);
+
         Task<bool>? removal = null;
         await server.WaitPost(() =>
         {
-            Assert.That(chronicles.TryAskSignature(keeper, book, signer), Is.False, "the same player signed twice");
+            Assert.That(chronicles.GetChronicle(book.Owner)!.Pages[0].Signatures, Has.Count.EqualTo(1), "the same player signed twice");
             removal = chronicles.RemovePage(stored[0].Id, "test");
         });
         await PoolManager.WaitUntil(server, () => removal!.IsCompleted, maxTicks: 300);
@@ -158,6 +176,80 @@ public sealed class ChronicleTest
             Assert.That(chronicles.Give(keeper, user, profile, new List<WolfgateChronicleEntry>()), Is.Null, "there are two copies in one round");
         });
 
+        await pair.CleanReturnAsync();
+    }
+
+    /// <summary>
+    /// A book goes with one saved character, not with the player, and a page the database already has is never passed off
+    /// as the one just typed.
+    /// </summary>
+    [Test]
+    public async Task OnlyItsOwnCharacterWritesAndAStoredPageStays()
+    {
+        const int slot = 7;
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings { Connected = true, Dirty = true });
+        var server = pair.Server;
+        var entMan = server.EntMan;
+        var chronicles = entMan.System<WGChronicleSystem>();
+        var db = server.ResolveDependency<IServerDbManager>();
+        var user = pair.Player!.UserId;
+        var map = await SkrellTestKit.Deck(pair);
+        await db.SaveCharacterSlotAsync(user, HumanoidCharacterProfile.DefaultWithSpecies("Skrell"), slot);
+        var profile = (await db.GetProfileIdsAsync(user.UserId))[slot];
+        var round = server.System<GameTicker>().RoundId;
+
+        EntityUid keeper = default;
+        Entity<WGChronicleComponent> book = default;
+        await server.WaitAssertion(() =>
+        {
+            keeper = SkrellTestKit.PlaceSafe(entMan, map, SkrellTestKit.Skrell, 1, 1);
+            var uid = chronicles.Give(keeper, user, profile, new List<WolfgateChronicleEntry>())!.Value;
+            book = (uid, entMan.GetComponent<WGChronicleComponent>(uid));
+
+            var unsaved = SkrellTestKit.PlaceSafe(entMan, map, SkrellTestKit.Skrell, 2, 1);
+            server.PlayerMan.SetAttachedEntity(pair.Player, unsaved);
+            Assert.That(chronicles.TryWrite(unsaved, book, "not my life"), Is.False, "another character of the player took over the book");
+            Assert.That(chronicles.TryAskSignature(unsaved, book, keeper), Is.False);
+            Assert.That(entMan.GetComponent<WGChronicleKeeperComponent>(unsaved).Book, Is.Null);
+        });
+
+        await db.AddChronicleEntryAsync(new WolfgateChronicleEntry { ProfileId = profile, RoundId = round, Time = DateTime.UtcNow, Text = "stored before" }, 50);
+        await server.WaitAssertion(() =>
+        {
+            server.PlayerMan.SetAttachedEntity(pair.Player, keeper);
+            Assert.That(chronicles.TryWrite(keeper, book, "typed after"), Is.True);
+        });
+        await PoolManager.WaitUntil(server, () => chronicles.GetChronicle(book.Owner) is { Written: true, Saving: false }, maxTicks: 300);
+
+        await server.WaitAssertion(() =>
+        {
+            var chronicle = chronicles.GetChronicle(book.Owner)!;
+            Assert.That(chronicle.Pages.Select(page => page.Text), Is.EqualTo(new[] { "stored before" }), "the book doesn't show what is stored");
+            Assert.That(chronicle.Refused, Is.True, "the keeper's window throws the typed text away");
+            server.PlayerMan.SetAttachedEntity(pair.Player, null);
+        });
+        await db.SaveCharacterSlotAsync(user, null, slot);
+        await pair.CleanReturnAsync();
+    }
+
+    /// <summary>The pages are sent to readers and never kept on the book, where everyone near it would get them.</summary>
+    [Test]
+    public async Task PagesAreNotPartOfTheBooksState()
+    {
+        await using var pair = await PoolManager.GetServerClient();
+        var server = pair.Server;
+        var entMan = server.EntMan;
+        var map = await SkrellTestKit.Deck(pair);
+
+        await server.WaitAssertion(() =>
+        {
+            var ui = entMan.System<SharedUserInterfaceSystem>();
+            var reader = SkrellTestKit.PlaceSafe(entMan, map, "MobHuman", 1, 1);
+            var book = SkrellTestKit.Place(entMan, map, "WGSkrellChronicle", 1, 1);
+            ui.OpenUi(book, WGChronicleUiKey.Key, reader);
+            Assert.That(ui.IsUiOpen(book, WGChronicleUiKey.Key, reader), Is.True);
+            Assert.That(ui.TryGetUiState<BoundUserInterfaceState>(book, WGChronicleUiKey.Key, out _), Is.False);
+        });
         await pair.CleanReturnAsync();
     }
 
