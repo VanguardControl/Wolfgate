@@ -32,6 +32,7 @@ atmos cycle to it. `PumpFlowTest` runs the cooling loop of report 2453: passive 
 - [`Content.Server/Atmos/Piping/Binary/EntitySystems/GasVolumePumpSystem.cs`](../../Atmos/Piping/Binary/EntitySystems/GasVolumePumpSystem.cs)
   - unanchoring a pump switches it off, and nothing said so
   - for the examine text
+  - before an overclocked pump leaks some
 - [`Content.Shared/Atmos/EntitySystems/SharedGasPressurePumpSystem.cs`](../../../Content.Shared/Atmos/EntitySystems/SharedGasPressurePumpSystem.cs): unanchoring a pump switches it off, and nothing said so
 
 <!-- WOLFGATE-GENERATED END -->

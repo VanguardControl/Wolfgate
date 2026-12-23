@@ -37,6 +37,7 @@ public sealed partial class GasPressurePumpSystem : SharedGasPressurePumpSystem
             || !_nodeContainer.TryGetNodes(uid, pump.InletName, pump.OutletName, out PipeNode? inlet, out PipeNode? outlet))
         {
             _ambientSoundSystem.SetAmbience(uid, false);
+            _wgFlow.Stopped(uid); // WOLFGATE(PumpFlow): for the examine text
             return;
         }
 
@@ -57,7 +58,7 @@ public sealed partial class GasPressurePumpSystem : SharedGasPressurePumpSystem
 
             var wgHeld = inlet.Air.TotalMoles; // WOLFGATE(PumpFlow): for the examine text
             var removed = inlet.Air.Remove(transferMoles);
-            _wgFlow.Moved(uid, removed.TotalMoles, wgHeld, args.dt); // WOLFGATE(PumpFlow): for the examine text
+            _wgFlow.Moved(uid, removed.TotalMoles, wgHeld, args.dt, WGPumpIdle.AtPressure); // WOLFGATE(PumpFlow): for the examine text
             _atmosphereSystem.Merge(outlet.Air, removed);
             _ambientSoundSystem.SetAmbience(uid, removed.TotalMoles > 0f);
         }

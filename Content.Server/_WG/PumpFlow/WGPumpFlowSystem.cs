@@ -31,9 +31,19 @@ public sealed partial class WGPumpFlowSystem : EntitySystem
     /// <param name="moved">Moles it moved.</param>
     /// <param name="held">Moles its intake pipe held before.</param>
     /// <param name="dt">Seconds the cycle stands for.</param>
-    public void Moved(EntityUid pump, float moved, float held, float dt)
+    /// <param name="limit">What held it back if it moved next to nothing and left gas in its intake pipe.</param>
+    public void Moved(EntityUid pump, float moved, float held, float dt, WGPumpIdle limit = WGPumpIdle.None)
     {
-        Note(pump, moved, held > 0f && moved >= held * EmptiedShare, WGPumpIdle.None, dt);
+        var emptied = held > 0f && moved >= held * EmptiedShare;
+        var trickle = moved < Trickle * dt;
+        Note(pump, moved, emptied, !trickle ? WGPumpIdle.None : emptied ? WGPumpIdle.NoGas : limit, dt);
+    }
+
+    /// <summary>Notes that a pump is off or has no power.</summary>
+    public void Stopped(EntityUid pump)
+    {
+        if (TryComp<WGPumpFlowComponent>(pump, out var flow))
+            flow.LastRun = null;
     }
 
     /// <summary>Notes a cycle in which a running pump moved nothing.</summary>
@@ -48,13 +58,17 @@ public sealed partial class WGPumpFlowSystem : EntitySystem
             return;
 
         var flow = EnsureComp<WGPumpFlowComponent>(pump);
-        var now = _timing.CurTime;
         // One that was just switched on starts from this cycle, not from what it did before.
-        var weight = now - flow.LastRun > Stale ? 1f : 1f - MathF.Exp(-dt / Smoothing);
+        var weight = Running(flow) ? 1f - MathF.Exp(-dt / Smoothing) : 1f;
         flow.Rate += (moved / dt - flow.Rate) * weight;
         flow.Emptied += ((emptied ? 1f : 0f) - flow.Emptied) * weight;
         flow.Idle = idle;
-        flow.LastRun = now;
+        flow.LastRun = _timing.CurTime;
+    }
+
+    private bool Running(WGPumpFlowComponent flow)
+    {
+        return flow.LastRun is { } last && _timing.CurTime - last <= Stale;
     }
 
     /// <summary>What a pump is doing: moles a second, and whether it takes all the gas its intake pipe gets. False if it isn't running.</summary>
@@ -62,7 +76,7 @@ public sealed partial class WGPumpFlowSystem : EntitySystem
     {
         rate = 0f;
         emptying = false;
-        if (!TryComp<WGPumpFlowComponent>(pump, out var flow) || _timing.CurTime - flow.LastRun > Stale)
+        if (!TryComp<WGPumpFlowComponent>(pump, out var flow) || !Running(flow))
             return false;
 
         rate = flow.Rate;
@@ -80,9 +94,7 @@ public sealed partial class WGPumpFlowSystem : EntitySystem
         {
             if (rate < Trickle)
             {
-                if (IdleText(ent.Comp.Idle) is { } text)
-                    args.PushMarkup(Loc.GetString(text));
-
+                args.PushMarkup(Loc.GetString(IdleText(ent.Comp.Idle)));
                 return;
             }
 
@@ -92,14 +104,14 @@ public sealed partial class WGPumpFlowSystem : EntitySystem
         }
     }
 
-    private static string? IdleText(WGPumpIdle idle)
+    private static string IdleText(WGPumpIdle idle)
     {
         return idle switch
         {
             WGPumpIdle.AtPressure => "wg-pump-flow-at-pressure",
             WGPumpIdle.NoGas => "wg-pump-flow-no-gas",
             WGPumpIdle.Blocked => "wg-pump-flow-blocked",
-            _ => null,
+            _ => "wg-pump-flow-little",
         };
     }
 }

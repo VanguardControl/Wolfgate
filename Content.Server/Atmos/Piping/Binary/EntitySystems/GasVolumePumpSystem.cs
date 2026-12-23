@@ -91,6 +91,7 @@ namespace Content.Server.Atmos.Piping.Binary.EntitySystems
                 !_nodeContainer.TryGetNodes(uid, pump.InletName, pump.OutletName, out PipeNode? inlet, out PipeNode? outlet))
             {
                 _ambientSoundSystem.SetAmbience(uid, false);
+                _wgFlow.Stopped(uid); // WOLFGATE(PumpFlow): for the examine text
                 return;
             }
 
@@ -121,6 +122,7 @@ namespace Content.Server.Atmos.Piping.Binary.EntitySystems
             var wgHeld = inlet.Air.TotalMoles; // WOLFGATE(PumpFlow): for the examine text
             // We multiply the transfer rate in L/s by the seconds passed since the last process to get the liters.
             var removed = inlet.Air.RemoveVolume(pump.TransferRate * _atmosphereSystem.PumpSpeedup() * args.dt);
+            var wgTaken = removed.TotalMoles; // WOLFGATE(PumpFlow): before an overclocked pump leaks some
 
             // Some of the gas from the mixture leaks when overclocked.
             if (pump.Overclocked)
@@ -137,7 +139,7 @@ namespace Content.Server.Atmos.Piping.Binary.EntitySystems
             pump.LastMolesTransferred = removed.TotalMoles;
             // WOLFGATE(PumpFlow) START: for the examine text
             if (wgHeld > 0f)
-                _wgFlow.Moved(uid, removed.TotalMoles, wgHeld, args.dt);
+                _wgFlow.Moved(uid, wgTaken, wgHeld, args.dt);
             else
                 _wgFlow.Idled(uid, WGPumpIdle.NoGas, args.dt);
             // WOLFGATE END

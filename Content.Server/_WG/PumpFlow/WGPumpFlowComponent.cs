@@ -12,16 +12,16 @@ public sealed partial class WGPumpFlowComponent : Component
     [ViewVariables]
     public float Emptied;
 
-    /// <summary>Why it moved nothing in its last cycle.</summary>
+    /// <summary>Why it moved next to nothing in its last cycle.</summary>
     [ViewVariables]
     public WGPumpIdle Idle;
 
-    /// <summary>When it last ran. A pump that is off or unpowered doesn't.</summary>
+    /// <summary>When it last ran, or null once it is off or unpowered.</summary>
     [ViewVariables]
-    public TimeSpan LastRun;
+    public TimeSpan? LastRun;
 }
 
-/// <summary>Why a running pump moves nothing.</summary>
+/// <summary>Why a running pump moves next to nothing. None is for no particular reason, such as a very low setting.</summary>
 public enum WGPumpIdle : byte
 {
     None,
