@@ -50,7 +50,12 @@ public sealed class PackBraidTest
             meta.SetEntityName(ko, "Ko Aviator Pack");
             meta.SetEntityName(nomi, "Nomi Aviator Pack");
             cloth = entMan.SpawnAttachedTo("MaterialCloth", map.GridCoords);
+        });
+        // What people are called by follows their name a tick later.
+        await pair.RunTicksSync(5);
 
+        await server.WaitAssertion(() =>
+        {
             feather = Preen(ko, ko);
             Preen(ko, ko);
             Assert.That(braids.TryStartWeaving(feather, ko, cloth), Is.False, "one person made a pack");
