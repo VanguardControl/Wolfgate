@@ -211,7 +211,7 @@ public sealed partial class WGHeldBreathSystem : EntitySystem
         if (since <= 0f || ent.Comp.Store >= ent.Comp.Capacity)
             return;
 
-        if ((args.Gas ?? _atmos.GetContainingMixture(ent.Owner)) is { } gas && _respirator.CanMetabolizeGas((ent.Owner, null), gas))
+        if ((args.Gas ?? _atmos.GetContainingMixture(ent.Owner)) is { } gas && _respirator.WgIsGoodBreath((ent.Owner, null), gas))
             ent.Comp.Store = MathF.Min(ent.Comp.Capacity, ent.Comp.Store + since * ent.Comp.RefillRate);
     }
 
