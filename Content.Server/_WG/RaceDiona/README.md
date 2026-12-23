@@ -218,6 +218,7 @@ costs 66 hunger and 120 thirst, spread over the time, and stops growing rather t
 - [`Content.Server/Administration/Commands/AGhostCommand.cs`](../../Administration/Commands/AGhostCommand.cs): a mind out in something else, such as a nymph, leaves it first, or the visit is refused
 - [`Content.Server/Bed/BedSystem.cs`](../../Bed/BedSystem.cs): a Diona in winter doesn't mend in a bed
 - [`Content.Server/Body/Systems/BloodstreamSystem.cs`](../../Body/Systems/BloodstreamSystem.cs): a Diona's sap doesn't come back by itself in winter
+- [`Content.Server/Botany/Systems/PlantHolderSystem.cs`](../../Botany/Systems/PlantHolderSystem.cs): a planter a Diona stands in has refused the seeds already
 - [`Content.Server/Cargo/Systems/CargoSystem.Bounty.cs`](../../Cargo/Systems/CargoSystem.Bounty.cs): fruit a Diona bore is worth nothing
 - [`Content.Server/Species/Systems/NymphSystem.cs`](../../Species/Systems/NymphSystem.cs): the nymph remembers which body it came from
 - [`Content.Shared/Species/Systems/ReformSystem.cs`](../../../Content.Shared/Species/Systems/ReformSystem.cs)

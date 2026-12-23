@@ -274,6 +274,7 @@ counts toward a Shadekin's light exposure; its drawn light stays client-side.
   - Wolfgate's night vision starts disabled, so adding the component never showed anything.
 - [`Content.Server/_Starlight/Shadekin/StationTheDark.cs`](../../_Starlight/Shadekin/StationTheDark.cs): ported from HardLight
 - [`Content.Server/Database/ServerDbBase.cs`](../../Database/ServerDbBase.cs)
+- [`Content.Server/Species/Systems/NymphSystem.cs`](../../Species/Systems/NymphSystem.cs): before the brain takes the mind along, as this organ is deleted
 - [`Content.Server/Speech/EntitySystems/VocalSystem.cs`](../../Speech/EntitySystems/VocalSystem.cs): every species offers Unsexed now, but most Vocal components only list Male and Female.
 - [`Content.Shared/_CE/ZLevels/Core/Components/CEZPhysicsComponent.cs`](../../../Content.Shared/_CE/ZLevels/Core/Components/CEZPhysicsComponent.cs): transition-based airborne draw depth
 - [`Content.Shared/_DV/Abilities/CrawlUnderObjectsComponent.cs`](../../../Content.Shared/_DV/Abilities/CrawlUnderObjectsComponent.cs)
