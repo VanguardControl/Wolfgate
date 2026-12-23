@@ -37,3 +37,16 @@
     icon: { sprite: Mobs/Species/Reptilian/parts.rsi, state: full }
     iconColor: "#b8d8a0"
     event: !type:WGShedSkinActionEvent
+
+- type: entity
+  id: WGActionTailTalk
+  name: Tail Talk
+  description: Thump your tail in one of five patterns. Anyone near hears the thump. Those within 12 tiles who know Draconic and stand on the same floor feel it through walls and know what it means.
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: InstantAction
+    useDelay: 0.5
+    checkCanInteract: false
+    itemIconStyle: NoItem
+    icon: Interface/Emotes/tailslap.png
+    event: !type:WGTailTalkActionEvent
