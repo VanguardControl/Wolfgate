@@ -1,0 +1,6 @@
+# What sets a Slime Person's body apart, on top of BaseMobSlimePerson.
+- type: entity
+  id: WGSlimeBody
+  abstract: true
+  components:
+  - type: WGFirmBody
