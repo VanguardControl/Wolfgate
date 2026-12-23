@@ -2,6 +2,7 @@
 using System.Linq;
 using System.Numerics;
 using Content.Client._WG.ChatPortraits;
+using Content.Client._WG.Headshot;
 using Content.Client.UserInterface.Systems.Chat;
 using Content.IntegrationTests.Pair;
 using Content.IntegrationTests.Tests._WG.Genitals;
@@ -286,7 +287,18 @@ public sealed class WGChatPortraitTest
                 {
                     Assert.That(portrait.DesiredSize.X, Is.GreaterThan(0));
                     Assert.That(portrait.DesiredPixelSize.Y, Is.GreaterThan(0).And.LessThanOrEqualTo(font.GetLineHeight(log.UIScale)));
+                    Assert.That(portrait.MouseFilter, Is.EqualTo(Control.MouseFilterMode.Pass), "It has to notice the mouse and let clicks through to the log.");
                 });
+
+                // Hovered it opens the full picture, and closes it when the mouse leaves or the picture is taken away.
+                var zoom = new HeadshotZoom(portrait);
+                zoom.Update(1f, true, Texture.White);
+                Assert.That(zoom.IsOpen, Is.True);
+                zoom.Update(1f, false, Texture.White);
+                Assert.That(zoom.IsOpen, Is.False, "The mouse left and the picture stayed.");
+                zoom.Update(1f, true, Texture.White);
+                zoom.Update(1f, true, null);
+                Assert.That(zoom.IsOpen, Is.False, "A picture that was removed stayed open.");
             }
             finally
             {

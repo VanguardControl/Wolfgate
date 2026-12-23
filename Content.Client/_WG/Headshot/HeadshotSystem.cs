@@ -127,6 +127,12 @@ public sealed partial class HeadshotSystem : EntitySystem
         Forgotten?.Invoke(ev.Hash);
     }
 
+    /// <summary>The full image for a hash, or null while it isn't here.</summary>
+    public Texture? GetTexture(string hash)
+    {
+        return _textures.GetValueOrDefault(hash);
+    }
+
     /// <summary>The PNG for a hash, or null while it isn't here.</summary>
     public byte[]? GetImage(string hash)
     {

@@ -53,6 +53,12 @@ public sealed partial class WGChatPortraitSystem : EntitySystem
         return _thumbnails.GetValueOrDefault(hash);
     }
 
+    /// <summary>The full picture for a hash, for the one that opens on hover, or null while it isn't here.</summary>
+    public Texture? GetFull(string hash)
+    {
+        return _headshots.GetTexture(hash);
+    }
+
     /// <summary>Gets the picture for a line that has just come in: from the image if it is already here, else from the server.</summary>
     public void Prepare(string hash)
     {

@@ -52,6 +52,7 @@ included; empty allows any public host) and `wg.headshot.max_download_kb`.
 - [`Content.Client/_WG/Headshot/HeadshotPortrait.cs`](../../../Content.Client/_WG/Headshot/HeadshotPortrait.cs)
 - [`Content.Client/_WG/Headshot/HeadshotSystem.cs`](../../../Content.Client/_WG/Headshot/HeadshotSystem.cs)
 - [`Content.Client/_WG/Headshot/HeadshotWindow.cs`](../../../Content.Client/_WG/Headshot/HeadshotWindow.cs)
+- [`Content.Client/_WG/Headshot/HeadshotZoom.cs`](../../../Content.Client/_WG/Headshot/HeadshotZoom.cs)
 - [`Content.Client/_WG/Headshot/HumanoidProfileEditor.Headshot.cs`](../../../Content.Client/_WG/Headshot/HumanoidProfileEditor.Headshot.cs)
 
 ### Integration tests
