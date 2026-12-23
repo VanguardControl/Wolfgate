@@ -22,9 +22,11 @@ public sealed class GuestTeaTest
     private const string Tea = "WGTeaCaravan";
     private const string HostName = "Rrakir Zahirra";
 
-    [TestCase("Milk", "TableSalt")]
-    [TestCase("TableSalt", "Milk")]
-    public async Task OneBundleMakesFourCups(string first, string second)
+    [TestCase("Milk", "TableSalt", 30f)]
+    [TestCase("TableSalt", "Milk", 30f)]
+    [TestCase("Milk", "TableSalt", 37.5f)] // a stirred kettle
+    [TestCase("TableSalt", "Milk", 37.5f)]
+    public async Task OneBundleMakesFourCups(string first, string second, float brew)
     {
         await using var pair = await PoolManager.GetServerClient();
         var server = pair.Server;
@@ -37,14 +39,19 @@ public sealed class GuestTeaTest
             // The kettle after the herbs have steeped, then milk and salt in either order.
             var kettle = entMan.SpawnAttachedTo("WGCookKettle", map.GridCoords);
             Assert.That(solutions.TryGetSolution(kettle, "pot", out var soln, out var pot), Is.True);
-            solutions.TryAddReagent(soln!.Value, "Water", FixedPoint2.New(60));
-            solutions.TryAddReagent(soln.Value, "WGTeaCaravanStrong", FixedPoint2.New(30));
-            solutions.TryAddReagent(soln.Value, first, Amount(first));
+            solutions.TryAddReagent(soln!.Value, "Water", FixedPoint2.New(55));
+            solutions.TryAddReagent(soln.Value, "WGTeaCaravanStrong", FixedPoint2.New(brew));
+            Pour(first);
             Assert.That(pot!.GetTotalPrototypeQuantity(Tea), Is.EqualTo(FixedPoint2.Zero));
-            solutions.TryAddReagent(soln.Value, second, Amount(second));
-            Assert.That(pot.GetTotalPrototypeQuantity(Tea).Float(), Is.EqualTo(120f).Within(0.5f));
+            Pour(second);
+            Assert.That(pot.GetTotalPrototypeQuantity(Tea).Float(), Is.EqualTo(112f).Within(0.5f));
 
-            FixedPoint2 Amount(string reagent) => FixedPoint2.New(reagent == "Milk" ? 28 : 2);
+            void Pour(string reagent)
+            {
+                var amount = FixedPoint2.New(reagent == "Milk" ? 25 : 2);
+                solutions.TryAddReagent(soln!.Value, reagent, amount, out var taken);
+                Assert.That(taken, Is.EqualTo(amount), $"no room in the kettle for the {reagent}");
+            }
         });
 
         await pair.CleanReturnAsync();
@@ -53,7 +60,7 @@ public sealed class GuestTeaTest
     [Test]
     public async Task ACupFromTheHandMakesAGuest()
     {
-        await using var pair = await PoolManager.GetServerClient();
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings { Connected = true, Dirty = true });
         var server = pair.Server;
         var entMan = server.EntMan;
         var map = await pair.CreateTestMap();
@@ -72,6 +79,7 @@ public sealed class GuestTeaTest
             guest = Spawn("MobHuman", 0.5f);
             second = Spawn("MobHuman", 0.7f);
             entMan.System<MetaDataSystem>().SetEntityName(host, HostName);
+            server.PlayerMan.SetAttachedEntity(pair.Player!, host);
 
             EntityUid Spawn(string id, float x)
             {
@@ -93,6 +101,7 @@ public sealed class GuestTeaTest
 
             var cup = Hand(host, guest);
             Assert.That(tea.IsGuestOf(guest, host), Is.False, "a guest before the first sip");
+            var early = Hand(host, second);
             Drink(guest, cup);
             Assert.Multiple(() =>
             {
@@ -101,8 +110,11 @@ public sealed class GuestTeaTest
                 Assert.That(entMan.GetComponent<WGComfortComponent>(guest).Comfort, Is.EqualTo(10f).Within(0.01f));
             });
 
-            // The next guest has to wait, and more of the same cup adds nothing.
+            // The next guest has to wait, even one who was handed a cup before and a host who has left the body since. More of
+            // the same cup adds nothing.
             Drink(guest, cup);
+            server.PlayerMan.SetAttachedEntity(pair.Player!, null);
+            Drink(second, early);
             Drink(second, Hand(host, second));
             Assert.Multiple(() =>
             {

@@ -23,8 +23,8 @@ The lights near the viewer come from the client's light tree, once a pass and on
 vision and the xeno sight draw a body through walls with all its layers, so the shine also needs a clear line to the
 viewer. The glow thermal vision puts on its own viewer exists only on that client and sets no eyes off.
 
-`FlashDurationMultiplierEvent` isn't raised by the flash system, so the longer blindness is added after the flash, as the
-Moyo's is. The slowdown keeps its length.
+The longer blindness comes from `WGFlashDurationEvent` (Species), which the flash system raises before it adds the time. The
+slowdown keeps its length.
 
 ## Signs
 
@@ -44,8 +44,8 @@ list, so a renamed language only has to be added.
 
 A sign takes no clan name while the maker's face is covered, by the rule that shows them as "Unknown".
 
-Soap and rags leave a sign alone while the surface has prints, fibers or DNA, and blood is wiped before any of this, so a
-first click cleans what it did before.
+Soap and rags leave a sign alone while the surface has prints, fibers or DNA, mops and rags while there is blood or another
+splat on its tile to wash, so a first click cleans what it did before.
 
 A welder takes a sign off from the right-click menu only. A click with one would otherwise start on the scratches when
 someone wants to weld a door or a hull.
@@ -53,13 +53,14 @@ someone wants to weld a door or a hull.
 ## Guest tea
 
 The shared pot's comfort goes through `WGMealSystem.ShareGuestTea`, with the same amount, cap and two minute limit as
-sharing a cup. The wait for the next guest belongs to the player. The mark belongs to the body that drank, so it doesn't
+sharing a cup. The wait for the next guest is kept on both the body and the player, and the later one counts. The mark belongs to the body that drank, so it doesn't
 follow a player to another character, and it isn't shown while the guest's face is covered.
 
 ## Bath
 
 It takes water and fresh blood off the body itself (`WGCoatingSystem.RubOffFresh`), and nothing else. What the body wears
-keeps its stains. `WGCoatingComponent.Mixed` keeps count of what else is in a blood stain, and that is what is left. Acid,
+keeps its stains. `WGCoatingComponent.FreshUntil` says when the last new blood dries, and alcohol, oil or contact don't
+move it, so blood that has dried stays. `WGCoatingComponent.Mixed` keeps count of what else is in a blood stain, and that is what is left. Acid,
 fuel, dried blood, bloody soles, `ForensicsComponent` and scents are left alone. A bath isn't a wash, so it must not raise the
 Vulpkanin nose's `WGScentWashedEvent`: a bather's trail goes on, and a tracker can still follow it from where they rolled.
 

@@ -221,7 +221,7 @@ public sealed partial class WGCoatingSystem : EntitySystem
                 Refresh(target);
             return;
         }
-        NoteDeposit(comp, old, new WGStain(tint.WithAlpha(1f), finish, amount, seed, default), reagent);
+        NoteDeposit(comp, old, new WGStain(tint.WithAlpha(1f), finish, amount, seed, default), reagent, transferUntil != null);
         if (old.Coverage > 0 && !Fades(old.Finish))
         {
             tint = Color.InterpolateBetween(old.Tint, tint, amount / (amount + old.Coverage));

@@ -55,13 +55,18 @@ public sealed partial class WGScratchSignDoAfterEvent : SimpleDoAfterEvent
     [NonSerialized]
     public ProtoId<WGCaravanSignPrototype> Sign;
 
+    /// <summary>The player who started it, who may have left the body by the end. Stays on the server too.</summary>
+    [NonSerialized]
+    public NetUserId? Maker;
+
     private WGScratchSignDoAfterEvent()
     {
     }
 
-    public WGScratchSignDoAfterEvent(ProtoId<WGCaravanSignPrototype> sign)
+    public WGScratchSignDoAfterEvent(ProtoId<WGCaravanSignPrototype> sign, NetUserId? maker)
     {
         Sign = sign;
+        Maker = maker;
     }
 }
 

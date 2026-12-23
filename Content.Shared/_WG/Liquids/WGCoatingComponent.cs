@@ -52,6 +52,12 @@ public sealed partial class WGCoatingComponent : Component
     /// <summary>Dominant reagent of <see cref="Mixed"/>.</summary>
     [DataField] public string? MixedReagent;
 
+    /// <summary>
+    /// Server-only: when the last blood to join <see cref="Own"/> dries. Nothing else that wets the stain moves it, so dried
+    /// blood stays dried.
+    /// </summary>
+    [DataField(customTypeSerializer: typeof(TimeOffsetSerializer))] public TimeSpan FreshUntil;
+
     /// <summary>Unspent ignition heat from a real dose, independent of blended visual coverage.</summary>
     public float IgnitionHeat;
 

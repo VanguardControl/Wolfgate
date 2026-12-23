@@ -15,6 +15,7 @@ using Content.Shared._WG.Warmth;
 using Content.Shared._WG.Wolfmed.Consciousness;
 using Content.Shared.Chemistry;
 using Content.Shared.Chemistry.Components;
+using Content.Shared.Hands.EntitySystems;
 using Content.Shared.Inventory;
 using Content.Shared.Parallax.Biomes;
 using Content.Shared.Standing;
@@ -66,6 +67,7 @@ public sealed class DustBathTest
   components:
   - type: WGDustBath
     delay: 0.5
+    skinCooling: 20 # enough to take the heated skin well under normal, if nothing stopped it there
 ";
 
     [TestCase("WGTestDustSand", false)]
@@ -113,6 +115,8 @@ public sealed class DustBathTest
                 Assert.That(Bloody(entMan, cat), Is.False, "still bloody");
                 Assert.That(entMan.GetComponent<ForensicsComponent>(cat).DNAs, Does.Contain("GUEST"), "the roll destroyed evidence");
                 Assert.That(skin < normal + 1f, Is.EqualTo(cools), $"the skin is at {skin} K, normal is {normal} K");
+                // The air takes a kelvin or two in the second after.
+                Assert.That(skin, Is.GreaterThan(normal - 3f), "the roll cooled the cat below normal");
                 Assert.That(entMan.GetComponent<WGDustBathComponent>(cat).Mark, Is.Not.Null, "the ground shows nothing");
                 Assert.That(baths.TryBathe(Bath(entMan, cat)), Is.False, "bathed twice in five minutes");
             });
@@ -187,8 +191,29 @@ public sealed class DustBathTest
             coating.Stain(bloody, Color.Red, WGFinish.Blood, 0.5f);
             var film = entMan.EnsureComponent<WGCoatingComponent>(bloody);
             film.Own = film.Own with { WetUntil = TimeSpan.Zero };
+            film.FreshUntil = TimeSpan.Zero;
             Assert.That(coating.RubOffFresh(bloody), Is.False);
             Assert.That(film.Own.Coverage, Is.EqualTo(0.5f).Within(0.01f), "dried blood came off");
+
+            // Wetting it again doesn't make it fresh. New blood does.
+            coating.Stain(bloody, Color.White, WGFinish.Alcohol, 0.3f);
+            Assert.That(coating.RubOffFresh(bloody), Is.False, "alcohol made dried blood fresh");
+            coating.Stain(bloody, Color.Black, WGFinish.Oil, 0.1f);
+            Assert.That(coating.RubOffFresh(bloody), Is.False, "oil made dried blood fresh");
+            coating.Stain(bloody, Color.Red, WGFinish.Blood, 0.1f);
+            Assert.That(coating.RubOffFresh(bloody), Is.True, "new blood doesn't come off");
+
+            // Picked up off a stained coat, blood brings its share of the oil along.
+            var smeared = entMan.SpawnAttachedTo("ClothingOuterCoatLab", map.GridCoords);
+            coating.Stain(smeared, Color.Black, WGFinish.Oil, 0.2f, "Oil");
+            coating.Stain(smeared, Color.Red, WGFinish.Blood, 0.6f, "Blood");
+            var holder = entMan.SpawnAttachedTo("MobHuman", map.GridCoords);
+            Assert.That(entMan.System<SharedHandsSystem>().TryPickupAnyHand(holder, smeared), Is.True);
+            Assert.That(entMan.GetComponent<WGCoatingComponent>(holder).Own.Coverage, Is.EqualTo(0.2f).Within(0.01f));
+            Assert.That(coating.RubOffFresh(holder), Is.True);
+            var smear = entMan.GetComponent<WGCoatingComponent>(holder);
+            Assert.That(smear.Own.Finish, Is.EqualTo(WGFinish.Oil), "the oil passed on as blood");
+            Assert.That(smear.Own.Coverage, Is.EqualTo(0.05f).Within(0.01f));
 
             // Blood and oil in one stain: the blood goes and the oil shows.
             var mixed = entMan.SpawnAttachedTo("MobHuman", map.GridCoords);

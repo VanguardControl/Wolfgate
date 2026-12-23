@@ -20,10 +20,6 @@ public sealed partial class WGEyeShineComponent : Component
     /// <summary>Multiplier on how long a flash blinds the eyes while night vision is on.</summary>
     [DataField]
     public float FlashMultiplier = 1.5f;
-
-    /// <summary>Server: where the last stretch left the end of the blindness, so one flash is stretched once.</summary>
-    [ViewVariables]
-    public TimeSpan ExtendedUntil;
 }
 
 /// <summary>Recolors the night vision and the shine of a body with <see cref="WGEyeShineComponent"/>, as a trait does.</summary>

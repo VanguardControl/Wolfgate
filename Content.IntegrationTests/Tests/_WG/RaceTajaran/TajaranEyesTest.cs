@@ -15,6 +15,7 @@ using Robust.Shared.GameObjects;
 using Robust.Shared.Map;
 using Robust.Shared.Maths;
 using Robust.Shared.Prototypes;
+using Robust.Shared.Timing;
 
 namespace Content.IntegrationTests.Tests._WG.RaceTajaran;
 
@@ -70,6 +71,16 @@ public sealed class TajaranEyesTest
                 Assert.That(Flashed(off), Is.EqualTo(4d).Within(0.1d), "A flash lasts longer with night vision off.");
                 Assert.That(Flashed(on), Is.EqualTo(6d).Within(0.1d), "One flash was stretched twice.");
             });
+        });
+
+        // A second later five of the six are left, and a new flash is worth six again.
+        await pair.RunSeconds(1);
+        await server.WaitAssertion(() =>
+        {
+            flash.Flash(on, null, null, TimeSpan.FromSeconds(4), 0.8f, displayPopup: false);
+            Assert.That(status.TryGetTime(on, "Flashed", out var time), Is.True);
+            Assert.That((time!.Value.Item2 - server.ResolveDependency<IGameTiming>().CurTime).TotalSeconds,
+                Is.EqualTo(6d).Within(0.1d), "a second flash inside the first blinds for less");
         });
 
         await pair.CleanReturnAsync();

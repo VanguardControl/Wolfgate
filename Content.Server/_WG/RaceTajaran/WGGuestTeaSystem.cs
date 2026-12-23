@@ -121,19 +121,20 @@ public sealed partial class WGGuestTeaSystem : EntitySystem
         return TryComp<WGTeaGuestComponent>(guest, out var comp) && comp.Hosts.Any(entry => entry.Host == host);
     }
 
+    /// <summary>The later of the body's wait and its player's, so that leaving a body or taking another shortens neither.</summary>
     private TimeSpan NextGuest(Entity<WGTeaHostComponent> host)
     {
         return _player.TryGetSessionByEntity(host, out var session)
-            ? _nextGuest.GetValueOrDefault(session.UserId)
+               && _nextGuest.GetValueOrDefault(session.UserId) is var next && next > host.Comp.NextGuest
+            ? next
             : host.Comp.NextGuest;
     }
 
     private void SetNextGuest(Entity<WGTeaHostComponent> host)
     {
         var next = _timing.CurTime + host.Comp.GuestEvery;
+        host.Comp.NextGuest = next;
         if (_player.TryGetSessionByEntity(host, out var session))
             _nextGuest[session.UserId] = next;
-        else
-            host.Comp.NextGuest = next;
     }
 }

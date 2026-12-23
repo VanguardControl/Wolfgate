@@ -18,7 +18,7 @@ public sealed partial class WGTeaHostComponent : Component
     [DataField]
     public TimeSpan CupStaysWarm = TimeSpan.FromMinutes(10);
 
-    /// <summary>When a host nobody is playing can have the next guest. A player's wait is kept by player instead.</summary>
+    /// <summary>When this body can have the next guest. A player's wait is kept by player as well, for their other bodies.</summary>
     [ViewVariables]
     public TimeSpan NextGuest;
 }

@@ -25,6 +25,7 @@ namespace Content.IntegrationTests.Tests._WG.RaceTajaran;
 public sealed class CaravanSignTest
 {
     private const string Scratcher = "WGTestCaravanScratcher";
+    private const string Splat = "WGTestCaravanSplat";
     private const string Danger = "WGCaravanDanger";
 
     [TestPrototypes]
@@ -35,6 +36,11 @@ public sealed class CaravanSignTest
   components:
   - type: WGCaravanScratcher
     delay: 0.5
+
+- type: entity
+  id: WGTestCaravanSplat
+  components:
+  - type: WolfmedCleanable
 ";
 
     [Test]
@@ -63,6 +69,37 @@ public sealed class CaravanSignTest
         {
             Assert.That(entMan.HasComponent<WGScratchedSurfaceComponent>(walls[2]), Is.True, "a sign faded with room to spare");
             Assert.That(entMan.HasComponent<WGScratchedSurfaceComponent>(walls[6]), Is.True);
+        });
+
+        await pair.CleanReturnAsync();
+    }
+
+    [Test]
+    public async Task LeavingTheBodyDoesNotAddASixth()
+    {
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings { Connected = true, Dirty = true });
+        var walls = await Build(pair, 6);
+        var cat = await Spawn(pair, Scratcher, walls[0]);
+        var server = pair.Server;
+        var entMan = server.EntMan;
+
+        await server.WaitPost(() => server.PlayerMan.SetAttachedEntity(pair.Player!, cat));
+        for (var i = 0; i < 5; i++)
+            await Scratch(pair, cat, walls[i]);
+
+        await server.WaitPost(() => Stand(entMan, cat, walls[5]));
+        await pair.RunTicksSync(2);
+        await server.WaitAssertion(() =>
+        {
+            Assert.That(TryScratch(entMan, cat, walls[5]), Is.True);
+            server.PlayerMan.SetAttachedEntity(pair.Player!, null);
+        });
+        await pair.RunSeconds(1);
+
+        await server.WaitAssertion(() =>
+        {
+            Assert.That(entMan.GetComponent<WGScratchedSurfaceComponent>(walls[5]).Maker, Is.EqualTo(pair.Player!.UserId));
+            Assert.That(entMan.HasComponent<WGScratchedSurfaceComponent>(walls[0]), Is.False, "the player has six signs");
         });
 
         await pair.CleanReturnAsync();
@@ -195,6 +232,9 @@ public sealed class CaravanSignTest
         {
             Assert.That(entMan.HasComponent<WGScratchedSurfaceComponent>(walls[0]), Is.False, "the soap left the sign");
             Stand(entMan, human, walls[1]);
+            var splat = entMan.SpawnAttachedTo(Splat, entMan.GetComponent<TransformComponent>(walls[1]).Coordinates);
+            Assert.That(Click(human, "MopItem", walls[1]), Is.False, "the mop took the sign before the splat");
+            entMan.DeleteEntity(splat);
             Assert.That(Click(human, "MopItem", walls[1]), Is.True);
         });
         await pair.RunSeconds(4);

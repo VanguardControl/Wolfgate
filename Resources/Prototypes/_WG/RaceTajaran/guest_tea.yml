@@ -88,8 +88,8 @@
   pricePerUnit: 2
 
 # The salt goes into the brew first of all, ahead of the saline it would make with the water and the butter it would make
-# with the milk, so milk and salt can go in either way round. A 30 unit brew with the 60 units of water left in the kettle,
-# 28 of milk and 2 of salt fills it to the brim.
+# with the milk, so milk and salt can go in either way round. A bundle takes 30 of 85 units of water and leaves
+# 30 of brew, or 37.5 in a stirred kettle. With 25 of milk and 2 of salt that is 112, or 119.5 in a kettle that holds 120.
 - type: reaction
   id: WGTeaCaravanSalted
   impact: Low
@@ -108,10 +108,10 @@
   priority: 10
   reactants:
     WGTeaCaravanSalted:
-      amount: 8
+      amount: 6.4
     Water:
-      amount: 15
+      amount: 11
     Milk:
-      amount: 7
+      amount: 5
   products:
-    WGTeaCaravan: 30
+    WGTeaCaravan: 22.4
