@@ -1,3 +1,4 @@
+using Content.Server._WG.RaceVulpkanin; // WOLFGATE(RaceVulpkanin)
 using Content.Server.Body.Components;
 using Content.Server.DoAfter;
 using Content.Server.Fluids.EntitySystems;
@@ -212,6 +213,12 @@ namespace Content.Server.Forensics
         /// <returns>True if the target can be cleaned and has some sort of DNA or fingerprints / fibers and false otherwise.</returns>
         public bool TryStartCleaning(Entity<CleansForensicsComponent> cleanForensicsEntity, EntityUid user, EntityUid target)
         {
+            // WOLFGATE(RaceVulpkanin) START: soap also takes off the scent a nose follows, with or without prints
+            var scented = HasComp<WGScentSourceComponent>(target) || HasComp<WGItemScentComponent>(target);
+            if (scented)
+                EnsureComp<ForensicsComponent>(target);
+            // WOLFGATE END
+
             if (!TryComp<ForensicsComponent>(target, out var forensicsComp))
             {
                 _popupSystem.PopupEntity(Loc.GetString("forensics-cleaning-cannot-clean", ("target", target)), user, user, PopupType.MediumCaution);
@@ -221,7 +228,7 @@ namespace Content.Server.Forensics
             var totalPrintsAndFibers = forensicsComp.Fingerprints.Count + forensicsComp.Fibers.Count;
             var hasRemovableDNA = forensicsComp.DNAs.Count > 0 && forensicsComp.CanDnaBeCleaned;
 
-            if (hasRemovableDNA || totalPrintsAndFibers > 0)
+            if (hasRemovableDNA || totalPrintsAndFibers > 0 || scented) // WOLFGATE(RaceVulpkanin): or a scent
             {
                 var cleanDelay = cleanForensicsEntity.Comp.CleanDelay;
                 var doAfterArgs = new DoAfterArgs(EntityManager, user, cleanDelay, new CleanForensicsDoAfterEvent(), cleanForensicsEntity, target: target, used: cleanForensicsEntity)
@@ -254,6 +261,11 @@ namespace Content.Server.Forensics
 
             if (!TryComp<ForensicsComponent>(args.Target, out var targetComp))
                 return;
+
+            // WOLFGATE(RaceVulpkanin) START: the scent goes with the prints
+            var washed = new WGScentWashedEvent();
+            RaiseLocalEvent(args.Args.Target.Value, ref washed);
+            // WOLFGATE END
 
             targetComp.Fibers = new();
             targetComp.Fingerprints = new();

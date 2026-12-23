@@ -133,6 +133,7 @@
       Unsexed: MaleVulpkanin
   - type: DogVision
   - type: WGNose # WOLFGATE(RaceVulpkanin): sniffs food, drink and bodies
+  - type: WGScentTracker # WOLFGATE(RaceVulpkanin): follows the trail of a scent
   - type: InteractionPopup # Frontier
     successChance: 1
     interactSuccessString: pat-success-generic
