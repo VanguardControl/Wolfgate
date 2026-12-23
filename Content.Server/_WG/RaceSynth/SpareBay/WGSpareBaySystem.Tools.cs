@@ -142,7 +142,7 @@ public sealed partial class WGSpareBaySystem
             var name = $"wg-spare-{tools.Hands.Count}";
             _hands.AddHand(ent, name, HandLocation.Middle, hands);
             tools.Hands[name] = item;
-            _containers.Remove(item, items.ProvidedContainer, force: true);
+            _containers.Remove(item, items.ProvidedContainer, reparent: false, force: true);
             if (_hands.TryGetHand(ent, name, out var hand, hands))
                 _hands.DoPickup(ent, hand, item, hands);
 

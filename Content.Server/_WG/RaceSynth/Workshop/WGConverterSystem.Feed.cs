@@ -1,5 +1,5 @@
 using System.Linq;
-using Content.Server.Objectives.Components;
+using Content.Server.Objectives.Components.Targets;
 using Content.Shared._WG.RaceSynth.SpareBay;
 using Content.Shared._WG.RaceSynth.Workshop;
 using Content.Shared.Access.Components;
