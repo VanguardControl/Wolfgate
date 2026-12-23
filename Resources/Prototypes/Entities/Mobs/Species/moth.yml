@@ -161,9 +161,10 @@
           32:
             sprite: Mobs/Species/Human/displacement.rsi
             state: jumpsuit-female
-  # WOLFGATE(RaceMoth) START: feeling for lamps and wing dust
+  # WOLFGATE(RaceMoth) START: feeling for lamps, wing dust and a lamp of their own
   - type: WGLampBearings
   - type: WGWingDust
+  - type: WGLampKeeper
   # WOLFGATE END
 
 
