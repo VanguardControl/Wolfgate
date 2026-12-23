@@ -33,3 +33,9 @@
   - **Gold ale** dulls pain, so wounds slow you less.
 
   It works as well as a cup of tea and takes a hot drink's place, so the two never add up. You are drunk for as long as it works. Anyone else who drinks it only gets drunk and spits grit.
+
+  ## Maker's Mark
+
+  When you have built, printed or forged something of metal, right-click it with a lit welder in your hand and choose **Strike your mark**. It takes five seconds, and you have five minutes from when you made it. Anyone who looks closely then reads your name on it, and another dwarf can tell how old the work is.
+
+  A mark is your real name, so you can't strike one while a mask or a false ID hides it. Each thing takes one mark, for good, and it changes no price. Sheets and other stacks take none.
