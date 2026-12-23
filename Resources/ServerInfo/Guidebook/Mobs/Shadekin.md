@@ -27,3 +27,50 @@
   [color=yellow]Light Exposure:[/color] [color=red]EXTREME[/color]
   - Get burned [color=red]1[/color] heat damage per second.
 
+  ## The Dark Heals You
+
+  In the [color=#1e90ff]Dark[/color] every Shadekin slowly heals: 0.18 a second each of cuts, bruises, punctures, burns, cold and shock. Open wounds close too.
+
+  - It has to be really dark. One lamp within about 5 tiles stops it, and so does a flashlight.
+  - Open daylight counts as [color=yellow]Annoying[/color] at least.
+  - The [bold]Extreme Dark Healing[/bold] trait doubles it and adds acid burns, poison and radiation. It costs 3 points.
+  - The Light Sensitivity traits are for other races.
+
+  ## Snuff a Lamp
+
+  Each minute in the Dark gives you a charge, up to three. Annoying light or brighter takes one every 30 seconds. Spend one on the [bold]Snuff a Lamp[/bold] action to drink the light of a wall lamp.
+
+  - Keep an empty hand on the lamp for 2 seconds. It crackles and flickers, and everyone near can see it is you.
+  - It stays out for 45 seconds, and you can only have one lamp out at a time. Anyone can touch it to light it again.
+  - Only plain wall lamps work, not emergency lights, signs or floor lights. You can't do it while cloaked.
+
+  ## A Hand in the Dark
+
+  Where it is Dark, right-click someone near you and choose [bold]Offer a hand in the dark[/bold]. If they take it, they see a little of what you see and you lead the way.
+
+  - You both need a free hand. You walk, and they are pulled along. If they walk off by themselves, your hands part.
+  - Being hit, shoved or drawing a weapon ends it. So does Annoying light, or brighter.
+  - In Low light you both see as little as anyone.
+
+  ## Dusk Lamps
+
+  <Box>
+    <GuideEntityEmbed Entity="WGDuskTube"/>
+    <GuideEntityEmbed Entity="WGDuskBulb"/>
+  </Box>
+
+  Make an empty dusk tube or bulb from a sheet of glass and a sheet of steel in the crafting menu. Use it in your hand to fill it with 10u of your own black blood, then put it in a normal light fixture.
+
+  - It lights 5 tiles in violet, half as far as a normal tube.
+  - To you it is always [color=yellow]Low[/color] light, however many there are. It never annoys you, but you don't heal or have night vision by it.
+
+  ## Shade Hood
+
+  <Box>
+    <GuideEntityEmbed Entity="WGClothingNeckShadeHood"/>
+  </Box>
+
+  A heavy hooded cloak from the ClothesMate, for crossing a bright deck. While the hood is up, light counts as one step weaker, so High feels like Annoying.
+
+  - The hood takes 2 seconds to pull up. It needs your neck and head free, and it has no armor.
+  - It covers your eyes, so you have no night vision. It never makes Low light count as Dark.
