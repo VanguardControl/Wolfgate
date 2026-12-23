@@ -34,4 +34,5 @@
     fallKnockdown: 2
   - type: WGSkyPercher
   - type: WGRepertoire
+  - type: WGSayItBack
   # WOLFGATE END

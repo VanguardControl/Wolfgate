@@ -1,0 +1,8 @@
+- type: entity
+  id: WGActionSayItBack
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: InstantAction
+    itemIconStyle: NoItem
+    icon: /Textures/_WG/FontAwesome/Solid/comment-dots.svg.192dpi.png
+    event: !type:WGSayItBackActionEvent

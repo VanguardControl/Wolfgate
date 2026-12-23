@@ -26,3 +26,16 @@ itself. A player holds six for the rest of the round, in whatever Harpy body, an
 - `wg.harpy.blocked_sounds` takes sounds off the list while the server runs, by ID, with commas between them.
 - A sound is made as the emote `WGHarpyMimic`, so a mute, a mime's vow or a gag silences it, and it plays as every emote does.
   Everyone within three tiles reads who made it, and the admin log keeps it.
+
+## Say it back
+
+The action repeats the last line someone said within seven tiles in the last two minutes, once, with 30 seconds between lines. It
+plays in the voice the line was heard in, so a voice mask stays a voice mask.
+
+- The chat line has the Harpy's name, and "repeats what someone said" in place of the verb. It never says who that was: the
+  Harpy may have heard a disguised voice. Only the admin log has the first speaker.
+- What isn't kept: whispers, which is also how radios are used and how they speak, anything a device says, a language the Harpy
+  doesn't understand or one that isn't spoken, a line said behind a wall, a window or a closed door, and a line of more than 80
+  characters. The line stays in the language it was said in.
+- `ChatSystem.WgSayBack` sends it. It isn't speech, so no accent changes it, no microphone, recorder or other Harpy picks it
+  up, and it can't loop. It counts against the chat rate limit, and a mute, a gag or thin air stops it.
