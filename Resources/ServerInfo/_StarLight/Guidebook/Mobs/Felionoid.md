@@ -34,3 +34,6 @@
   <!-- WOLFGATE(RaceFelionoid): how others get away -->Everyone near you reads that you are crouching and whom you are looking at. Only someone who has their back to you in the dark does not. If your prey steps aside, you land on your face and lie there for a second. Anyone you pin can still talk, and nobody can pin them again for 30 seconds. While you hold a person, your own hands are full. A shove gets you off them.
 
   <!-- WOLFGATE(RaceFelionoid): what can't be leapt at -->Shy animals let a crouching Felionoid come much closer. A clean kill gives better meat, and a leap does not spoil it. Pets, Xenonids and the biggest beasts can't be leapt at.
+
+  <!-- WOLFGATE(RaceFelionoid): the big voice -->## A Big Cat's Voice
+  <!-- WOLFGATE(RaceFelionoid): the chuff -->In chat you rumble, growl, chuff and purr. **Chuff** is also an emote, the soft puff tigers greet each other with. The mew, the meow and the trill are still in the emote menu.
