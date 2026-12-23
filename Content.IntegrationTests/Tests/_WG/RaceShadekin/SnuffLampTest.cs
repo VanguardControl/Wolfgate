@@ -4,6 +4,7 @@ using System.Threading.Tasks;
 using Content.IntegrationTests.Tests._WG.Wolfmed;
 using Content.Server._WG.RaceShadekin.SnuffLamp;
 using Content.Server.Light.EntitySystems;
+using Content.Server.Light.EntitySystems;
 using Content.Server.Power.Components;
 using Content.Shared._WG.RaceShadekin.SnuffLamp;
 using Content.Shared.Interaction;
@@ -107,7 +108,7 @@ public sealed class SnuffLampTest : WolfmedGameTest
         await Server.WaitAssertion(() =>
         {
             Assert.That(Lit(lamps[0]), Is.True, "the touch did nothing");
-            Assert.That(SEntMan.GetComponent<PoweredLightComponent>(lamps[0]).LightBulbContainer.ContainedEntity, Is.Not.Null,
+            Assert.That(SEntMan.System<PoweredLightSystem>().GetBulb(lamps[0]), Is.Not.Null,
                 "the touch took the bulb out");
         });
     }
