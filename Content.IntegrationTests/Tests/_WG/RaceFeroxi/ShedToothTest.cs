@@ -52,7 +52,7 @@ public sealed class ShedToothTest
         {
             var held = hands.EnumerateHeld(shark).Single();
             tooth = (held, entMan.GetComponent<WGFeroxiToothComponent>(held));
-            Assert.That(tooth.Comp.Giver, Is.Null, "the tooth names its giver by itself");
+            Assert.That(tooth.Comp!.Giver, Is.Null, "the tooth names its giver by itself");
             Assert.That(entMan.System<PricingSystem>().GetPrice(tooth), Is.Zero);
             Assert.That(melee.GetDamage(shark, shark).GetTotal().Float(), Is.EqualTo(bite * 4f / 7f).Within(0.05f), "the bite isn't sore");
             Assert.That(shed.TryShed((shark, mouth)), Is.False, "a second tooth came loose at once");
@@ -65,10 +65,10 @@ public sealed class ShedToothTest
             Assert.That(hands.TryDrop(friend, tooth), Is.True);
             Assert.That(hands.TryPickupAnyHand(shark, tooth), Is.True);
             Assert.That(teeth.TryMark(tooth, shark), Is.True);
-            Assert.That(tooth.Comp.Giver, Is.EqualTo(entMan.GetComponent<MetaDataComponent>(shark).EntityName));
+            Assert.That(tooth.Comp!.Giver, Is.EqualTo(entMan.GetComponent<MetaDataComponent>(shark).EntityName));
             Assert.That(teeth.TryMark(tooth, shark), Is.False, "it was signed twice");
 
-            tooth.Comp.StringTime = TimeSpan.FromSeconds(0.5);
+            tooth.Comp!.StringTime = TimeSpan.FromSeconds(0.5);
             cloth = entMan.SpawnAttachedTo("MaterialCloth1", map.GridCoords);
             Assert.That(hands.TryPickupAnyHand(shark, cloth), Is.True);
             entMan.EventBus.RaiseLocalEvent(tooth, new InteractUsingEvent(shark, cloth, tooth, entMan.GetComponent<TransformComponent>(shark).Coordinates));

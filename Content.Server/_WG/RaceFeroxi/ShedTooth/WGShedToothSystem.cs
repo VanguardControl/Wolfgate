@@ -82,7 +82,7 @@ public sealed partial class WGShedToothSystem : EntitySystem
         ent.Comp.SoreUntil = now + ent.Comp.SoreTime;
         _actions.SetCooldown(ent.Comp.ActionEntity, ent.Comp.Wait);
 
-        var tooth = Spawn(ent.Comp.Tooth, Transform(ent).Coordinates);
+        var tooth = SpawnAtPosition(ent.Comp.Tooth, Transform(ent).Coordinates);
         if (TryComp<WGFeroxiToothComponent>(tooth, out var comp))
         {
             comp.Donor = ent;

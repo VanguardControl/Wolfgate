@@ -181,7 +181,7 @@ public sealed partial class WGSnapFishingSystem : EntitySystem
             _readyAt[actor.PlayerSession.UserId] = ent.Comp.ReadyAt;
         _actions.SetCooldown(ent.Comp.ActionEntity, ent.Comp.CatchWait);
 
-        var fish = Spawn(_fishing.Pick(table.Fish), Transform(ent).Coordinates);
+        var fish = SpawnAtPosition(_fishing.Pick(table.Fish), Transform(ent).Coordinates);
         _hands.PickupOrDrop(ent, fish);
         _audio.PlayPvs(ent.Comp.SplashSound, ent);
         _popup.PopupEntity(Loc.GetString("wg-snap-fish-caught", ("fish", fish)), ent, ent, PopupType.Medium);

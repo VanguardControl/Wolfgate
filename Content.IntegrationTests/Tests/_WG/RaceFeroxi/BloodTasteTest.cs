@@ -34,7 +34,7 @@ public sealed class BloodTasteTest
 
         await server.WaitAssertion(() =>
         {
-            Assert.That(shark.Comp.ActionEntity, Is.Not.Null, "swimming in the sea gave no action");
+            Assert.That(shark.Comp!.ActionEntity, Is.Not.Null, "swimming in the sea gave no action");
             var here = entMan.GetComponent<TransformComponent>(shark).LocalPosition;
 
             sea.Bleed(map.Grid, here, Color.Red, 2f);
@@ -105,7 +105,7 @@ public sealed class BloodTasteTest
 
         await server.WaitAssertion(() =>
         {
-            Assert.That(shark.Comp.ActionEntity, Is.Null, "wading gave the action");
+            Assert.That(shark.Comp!.ActionEntity, Is.Null, "wading gave the action");
             Assert.That(entMan.System<WGBloodTasteSystem>().TryTaste(shark), Is.False);
         });
 

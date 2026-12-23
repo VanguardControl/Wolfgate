@@ -49,9 +49,9 @@ public sealed class FinTowTest
         {
             var before = water.SwimmingModifiers(shark);
             Assert.That(tows.TryOffer(shark, human), Is.True);
-            Assert.That(shark.Comp.Passenger, Is.Null, "towed before they said yes");
+            Assert.That(shark.Comp!.Passenger, Is.Null, "towed before they said yes");
             Assert.That(entMan.System<WGPlayerAskSystem>().TryAccept(human, OfferAlert), Is.True);
-            Assert.That(shark.Comp.Passenger, Is.EqualTo(human), "a yes did nothing");
+            Assert.That(shark.Comp!.Passenger, Is.EqualTo(human), "a yes did nothing");
             Assert.That(entMan.GetComponent<PullerComponent>(shark).Pulling, Is.EqualTo(human));
 
             var towing = water.SwimmingModifiers(shark);
@@ -74,7 +74,7 @@ public sealed class FinTowTest
 
         await server.WaitAssertion(() =>
         {
-            Assert.That(shark.Comp.Passenger, Is.EqualTo(human), "the tow ended by itself");
+            Assert.That(shark.Comp!.Passenger, Is.EqualTo(human), "the tow ended by itself");
             var stamina = entMan.GetComponent<StaminaComponent>(human);
             Assert.That(stamina.StaminaDamage, Is.LessThan(stamina.CritThreshold - 0.1f), "they tire in a tow");
 
@@ -171,7 +171,7 @@ public sealed class FinTowTest
             {
                 Assert.That(entMan.GetComponent<TransformComponent>(shark).MapUid, Is.EqualTo(bed));
                 Assert.That(entMan.GetComponent<TransformComponent>(friend).MapUid, Is.EqualTo(bed), "the passenger was left behind");
-                Assert.That(shark.Comp.Passenger, Is.EqualTo(friend), "the dive ended the tow");
+                Assert.That(shark.Comp!.Passenger, Is.EqualTo(friend), "the dive ended the tow");
                 Assert.That(ocean.TryCross(shark, true), Is.True);
             });
             await PlanetFixture.RunWorldSeconds(pair, 1.5f);
@@ -179,7 +179,7 @@ public sealed class FinTowTest
             await server.WaitAssertion(() =>
             {
                 Assert.That(entMan.GetComponent<TransformComponent>(friend).MapUid, Is.EqualTo(top), "the passenger was left below");
-                Assert.That(shark.Comp.Passenger, Is.EqualTo(friend));
+                Assert.That(shark.Comp!.Passenger, Is.EqualTo(friend));
             });
         }
         finally
@@ -195,7 +195,7 @@ public sealed class FinTowTest
     {
         Assert.Multiple(() =>
         {
-            Assert.That(shark.Comp.Passenger, Is.Null, "the tow goes on");
+            Assert.That(shark.Comp!.Passenger, Is.Null, "the tow goes on");
             Assert.That(entMan.GetComponent<PullerComponent>(shark).Pulling, Is.Null, "the pull goes on");
             Assert.That(entMan.HasComponent<WGSwimTowComponent>(shark), Is.False);
             Assert.That(entMan.HasComponent<WGSwimTowComponent>(human), Is.False);
