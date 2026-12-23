@@ -115,8 +115,8 @@ public sealed class VisorTest : WolfmedGameTest
         await Server.WaitAssertion(() =>
         {
             var visor = SpawnProtogen(map);
-            Assert.That(visor.Comp.Art, Is.Not.Empty);
-            foreach (var (id, art) in visor.Comp.Art)
+            Assert.That(visor.Comp!.Art, Is.Not.Empty);
+            foreach (var (id, art) in visor.Comp!.Art)
             {
                 var marking = SProtoMan.Index(id);
                 Assert.That(marking.MarkingCategory, Is.EqualTo(MarkingCategories.Snout));
