@@ -73,6 +73,9 @@
   - type: InnateMiningScannerViewer # Frontier
     pingSound: null # Frontier
     viewRange: 5 # Frontier
+  # WOLFGATE(RaceDwarf) START: more ore from its own pickaxe
+  - type: WGHandMiner
+  # WOLFGATE END
 
 - type: entity
   parent: BaseSpeciesDummy
