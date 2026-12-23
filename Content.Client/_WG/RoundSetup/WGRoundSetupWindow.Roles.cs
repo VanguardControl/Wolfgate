@@ -260,21 +260,28 @@ public sealed partial class WGRoundSetupWindow
             selector.SelectId(Math.Max(0, jobs.FindIndex(job => job == draft.Job)));
             draft.Job = jobs[selector.SelectedId];
         }
+        var capacity = new SpinBox
+        {
+            IsValid = value => IsOneCore(draft) ? value == 1 : value >= Math.Max(1, occupied) && value <= WGRoundSetupPolicy.MaximumMembers,
+        };
+        capacity.InitDefaultButtons();
+        ShowCapacity(capacity, draft, occupied);
         selector.OnItemSelected += args =>
         {
             selector.SelectId(args.Id);
             draft.Job = jobs[args.Id];
             draft.Dirty = true;
+            ShowCapacity(capacity, draft, occupied);
         };
         content.AddChild(Heading("role-job"));
         content.AddChild(selector);
-        var capacity = new SpinBox
+        capacity.ValueChanged += args =>
         {
-            IsValid = value => value >= Math.Max(1, occupied) && value <= WGRoundSetupPolicy.MaximumMembers,
-            Value = Math.Max(Math.Max(1, occupied), draft.Capacity),
+            if (IsOneCore(draft))
+                return;
+            draft.Capacity = args.Value;
+            draft.Dirty = true;
         };
-        capacity.InitDefaultButtons();
-        capacity.ValueChanged += args => { draft.Capacity = args.Value; draft.Dirty = true; };
         var save = Button(role == null ? "role-add" : "role-save", () =>
         {
             if (draft.Job is not { } job)
@@ -288,8 +295,7 @@ public sealed partial class WGRoundSetupWindow
                 RoleName = name.Text,
                 Job = job.Id,
                 Station = job.Station,
-                // A ship has one core.
-                Capacity = job.Id == WGShipAiRules.Job ? 1 : capacity.Value,
+                Capacity = capacity.Value,
             });
         }, jobs.Count == 0, "no-jobs");
         var actions = FlowRow(new Label { Text = Text("role-capacity") }, capacity, save);
@@ -305,5 +311,16 @@ public sealed partial class WGRoundSetupWindow
         if (occupied > 0)
             content.AddChild(Description(spawned ? "role-spawned-help" : "role-occupied-help"));
         return Panel(content);
+    }
+
+    /// <summary>Whether an opening is for the ship's AI. A ship has one core, so that opening has one place.</summary>
+    private static bool IsOneCore(RoleDraft draft) => draft.Job?.Id == WGShipAiRules.Job;
+
+    /// <summary>Shows an opening's places, fixed at one for the ship's AI. The number set for another job is kept.</summary>
+    private static void ShowCapacity(SpinBox capacity, RoleDraft draft, int occupied)
+    {
+        var oneCore = IsOneCore(draft);
+        capacity.LineEditDisabled = oneCore;
+        capacity.OverrideValue(oneCore ? 1 : Math.Max(Math.Max(1, occupied), draft.Capacity));
     }
 }

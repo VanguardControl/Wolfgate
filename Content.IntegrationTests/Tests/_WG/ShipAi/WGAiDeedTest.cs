@@ -10,6 +10,7 @@ using Content.Server._WG.ShipAi;
 using Content.Server._WG.Traders;
 using Content.Server.Destructible;
 using Content.Shared._Mono.ShipRepair.Components;
+using Content.Shared._NF.Shipyard.Components;
 using Content.Shared._WG.ShipAccess;
 using Content.Shared._WG.ShipAi;
 using Content.Shared.Access.Systems;
@@ -22,6 +23,7 @@ using Content.Shared.StationRecords;
 using Robust.Shared.Containers;
 using Robust.Shared.GameObjects;
 using Robust.Shared.Map;
+using Robust.Shared.Maths;
 
 namespace Content.IntegrationTests.Tests._WG.ShipAi;
 
@@ -48,7 +50,11 @@ public sealed class WGAiDeedTest
         await server.WaitAssertion(() =>
         {
             (ship, ai, core, card) = MakeAiShip(entMan, map, proto);
-            door = entMan.SpawnAttachedTo("AirlockShuttle", map.GridCoords);
+            // The door gets a tile of its own: in the core's it would push the card off the edge of the grid.
+            var maps = entMan.System<SharedMapSystem>();
+            maps.SetTile(ship, map.Grid.Comp, new Vector2i(1, 0), map.Tile.Tile);
+            maps.SetTile(ship, map.Grid.Comp, new Vector2i(2, 0), map.Tile.Tile);
+            door = entMan.SpawnAttachedTo("AirlockShuttle", new EntityCoordinates(ship, 2.5f, 0.5f));
             entMan.System<WGShipAccessServerSystem>().SetLocked((ship, entMan.GetComponent<WGShipAccessComponent>(ship)), true);
             var hands = entMan.System<SharedHandsSystem>();
             (stranger, _) = ShipAccessTest.SpawnPersonWithCard(entMan, hands, map, "Random Stranger", 9);
@@ -101,9 +107,10 @@ public sealed class WGAiDeedTest
 
         await server.WaitAssertion(() =>
         {
-            var (_, _, core, card) = MakeAiShip(entMan, kept);
+            var (home, _, core, card) = MakeAiShip(entMan, kept);
             entMan.DeleteEntity(core);
             Assert.That(entMan.EntityExists(card), Is.True, "A melted or deleted core should leave the card behind.");
+            Assert.That(entMan.GetComponent<TransformComponent>(card).GridUid, Is.EqualTo(home), "The card should drop on the ship.");
             entMan.DeleteEntity(card);
 
             var (ship, _, _, gone) = MakeAiShip(entMan, lost);
@@ -166,7 +173,10 @@ public sealed class WGAiDeedTest
         await pair.CleanReturnAsync();
     }
 
-    /// <summary>A player who comes back as a person under the AI's name can't have the card voided or its deed moved.</summary>
+    /// <summary>
+    /// A player who comes back as a person under the AI's name can't have the card voided or its deed moved, not even once
+    /// the card is gone and only someone's copy is left.
+    /// </summary>
     [Test]
     public async Task IdReissueLeavesTheDeedAlone()
     {
@@ -183,10 +193,35 @@ public sealed class WGAiDeedTest
             server.PlayerMan.SetAttachedEntity(pair.Player!, person);
             entMan.System<IdCardOwnerSystem>().Stamp(card, person);
             entMan.System<ShipOwnershipSystem>().RegisterShipOwnership(ship, pair.Player!);
+            var bought = entMan.EnsureComponent<WGAiBoughtShipComponent>(ship);
+            bought.Buyer = pair.Player!.UserId;
 
             Assert.That(entMan.System<WGIdReissueSystem>().TryQuote(ship, person, 1000f, TimeSpan.Zero, out var quote, out _), Is.False,
                 $"The dealer would void {quote?.Lost.Count} card(s) and move {quote?.Near.Count} deed(s).");
             Assert.That(entMan.System<WGShipAccessSystem>().IsDeedFor(card, ship), Is.True);
+
+            // With an ID of their own to reprint, and the ship under their name.
+            var reissue = entMan.System<WGIdReissueSystem>();
+            var name = entMan.GetComponent<MetaDataComponent>(person).EntityName;
+            var lostId = entMan.SpawnAttachedTo("PassengerIDCard", map.GridCoords);
+            reissue.Remember(pair.Player!.UserId, name, lostId);
+            entMan.DeleteEntity(lostId);
+            var shipDeed = entMan.EnsureComponent<ShuttleDeedComponent>(ship);
+#pragma warning disable RA0002
+            shipDeed.ShuttleOwner = name;
+#pragma warning restore RA0002
+            Assert.That(ShipsMoved(), Is.Zero, "A reissue would move the deed on the AI's card.");
+            entMan.DeleteEntity(card);
+            Assert.That(ShipsMoved(), Is.Zero, "A reissue would bring back a deed whose card is gone, and void the copies.");
+            bought.Buyer = null;
+            Assert.That(ShipsMoved(), Is.EqualTo(1), "Precondition: any other ship's deed comes back with the ID.");
+
+            int ShipsMoved()
+            {
+                Assert.That(reissue.TryQuote(person, person, 1000f, TimeSpan.Zero, out var offer, out var error), Is.True, error);
+                return offer!.Near.Count + offer.Distant;
+            }
+
             server.PlayerMan.SetAttachedEntity(pair.Player!, before);
         });
         await pair.CleanReturnAsync();

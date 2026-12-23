@@ -8,6 +8,7 @@ using Content.Server._CorvaxNext.Silicons.Borgs;
 using Content.Server._NF.SectorServices;
 using Content.Server._WG.Cyborgs;
 using Content.Server._WG.RoundSetup;
+using Content.Server._WG.ShipAi;
 using Content.Server.GameTicking;
 using Content.Server.Ghost;
 using Content.Server.Ghost.Roles.Components;
@@ -30,6 +31,7 @@ using Content.Shared.Preferences;
 using Content.Shared.Shuttles.Components;
 using Content.Shared.Silicons.Borgs.Components;
 using Content.Shared.Silicons.Laws;
+using Content.Shared.Silicons.Laws.Components;
 using Content.Shared.Silicons.StationAi;
 using Content.Shared.Verbs;
 using Robust.Shared.ContentPack;
@@ -77,11 +79,17 @@ public sealed partial class WGRoundSetupLobbyTest
 
                 var laws = server.System<SiliconLawSystem>();
                 Assert.That(laws.GetLaws(ai).Laws, Is.Empty, "An AI that owns its ship has no laws.");
+                Assert.That(em.GetComponent<WGAiBoughtShipComponent>(ship).Buyer, Is.EqualTo(pair.Player!.UserId), "An ID reissue would move the ship's deed.");
+                var ui = server.System<SharedUserInterfaceSystem>();
+                ui.OpenUi(ai, SiliconLawsUiKey.Key, pair.Player!);
+                Assert.That(ui.IsUiOpen(ai, SiliconLawsUiKey.Key), Is.True, "The laws window didn't open.");
                 var emag = new SiliconEmaggedEvent(ai);
                 em.EventBus.RaiseLocalEvent(ai, ref emag);
                 Assert.That(laws.GetLaws(ai).Laws, Has.Count.EqualTo(2), "Subverting an AI with no laws should give it the two emag laws.");
                 laws.SetLaws(laws.GetLawset("Crewsimov").Laws, ai);
                 Assert.That(laws.GetLaws(ai).Laws, Has.Count.EqualTo(3), "A law board should give it the board's laws.");
+                Assert.That(ui.TryGetUiState<SiliconLawBuiState>(ai, SiliconLawsUiKey.Key, out var shown), Is.True);
+                Assert.That(shown!.Laws, Has.Count.EqualTo(3), "The open laws window still shows the old laws.");
             });
         });
     }
@@ -118,23 +126,16 @@ public sealed partial class WGRoundSetupLobbyTest
         {
             var server = pair.Server;
             var em = server.EntMan;
+            // The ship is listed by the leader's deed, and can't be picked because it is the crew's already.
+            var current = new[] { server.ResolveDependency<ILocalizationManager>().GetString("wg-round-setup-assign-ship-current") };
             var state = await Request(pair, new(WGRoundSetupAction.Refresh));
-            Assert.That(state.CrewShips.Select(ship => ship.Error), Is.EqualTo(new string?[] { null }), "The AI's deed isn't found from its core.");
+            Assert.That(state.CrewShips.Select(ship => ship.Error), Is.EqualTo(current), "The AI's deed isn't found from its core.");
 
             EntityUid ai = default, ship = default, cyborg = default;
             await server.WaitAssertion(() =>
             {
                 (ai, _, ship) = AiOf(pair);
-                var cyborgs = em.EntityQueryEnumerator<AiRemoteControllerComponent, TransformComponent>();
-                while (cyborgs.MoveNext(out var uid, out _, out var xform))
-                {
-                    if (xform.GridUid == ship)
-                        cyborg = uid;
-                }
-
-                Assert.That(cyborg.Valid, Is.True, "The ship has no cyborg for its AI.");
-                server.System<AiRemoteControlSystem>().AiTakeControl(ai, cyborg);
-                Assert.That(pair.Player!.AttachedEntity, Is.EqualTo(cyborg), "The AI never reached its cyborg.");
+                cyborg = SendToCyborg(pair, ai, ship);
                 var doors = em.EntityQueryEnumerator<DoorComponent, TransformComponent>();
                 var locked = 0;
                 while (doors.MoveNext(out var door, out _, out var xform))
@@ -163,7 +164,7 @@ public sealed partial class WGRoundSetupLobbyTest
             await server.WaitAssertion(() => Assert.That(access.IsOwner(cyborg, ship), Is.True, "The cyborg's card doesn't make it the owner."));
 
             state = await Request(pair, new(WGRoundSetupAction.Refresh));
-            Assert.That(state.CrewShips.Select(ship => ship.Error), Is.EqualTo(new string?[] { null }), "The AI's deed isn't found from its cyborg.");
+            Assert.That(state.CrewShips.Select(ship => ship.Error), Is.EqualTo(current), "The AI's deed isn't found from its cyborg.");
         });
     }
 
@@ -470,6 +471,23 @@ public sealed partial class WGRoundSetupLobbyTest
         }
 
         return brains.ToArray();
+    }
+
+    /// <summary>Sends the player's AI out in its ship's cyborg.</summary>
+    private static EntityUid SendToCyborg(TestPair pair, EntityUid ai, EntityUid ship)
+    {
+        var cyborg = EntityUid.Invalid;
+        var cyborgs = pair.Server.EntMan.EntityQueryEnumerator<AiRemoteControllerComponent, TransformComponent>();
+        while (cyborgs.MoveNext(out var uid, out _, out var xform))
+        {
+            if (xform.GridUid == ship)
+                cyborg = uid;
+        }
+
+        Assert.That(cyborg.Valid, Is.True, "The ship has no cyborg for its AI.");
+        pair.Server.System<AiRemoteControlSystem>().AiTakeControl(ai, cyborg);
+        Assert.That(pair.Player!.AttachedEntity, Is.EqualTo(cyborg), "The AI never reached its cyborg.");
+        return cyborg;
     }
 
     private static EntityUid HelmOf(IEntityManager em, EntityUid ship)

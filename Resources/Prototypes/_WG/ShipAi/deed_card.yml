@@ -3,8 +3,6 @@
   id: WGAiDeedCard
   parent: IDCardStandard
   categories: [ HideSpawnMenu ]
-  name: AI deed card
-  description: An identification card from a ship's AI core. It holds the deed to the ship.
   save: false
   components:
   - type: WGAiDeedCard

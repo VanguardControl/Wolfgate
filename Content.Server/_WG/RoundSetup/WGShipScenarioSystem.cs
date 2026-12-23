@@ -20,6 +20,7 @@ using Content.Shared._NF.Shipyard.Components;
 using Content.Shared._NF.Shipyard.Prototypes;
 using Content.Shared._WG.RoundSetup;
 using Content.Shared._WG.ShipAccess;
+using Content.Shared._WG.ShipAi;
 using Content.Shared.Access.Components;
 using Content.Shared.Access.Systems;
 using Content.Shared.GameTicking;
@@ -264,6 +265,8 @@ public sealed partial class WGShipScenarioSystem : EntitySystem
         _shipyard.SetupShipyardIfNeeded();
         if (!_shipyard.TryAssignDeed(scenario.Hull, card, host, vessel, string.IsNullOrWhiteSpace(shipName) ? Name(scenario.Station) : shipName, existingStation: scenario.Station))
             return false;
+        if (HasComp<WGAiDeedCardComponent>(card))
+            EnsureComp<WGAiBoughtShipComponent>(scenario.Hull).Buyer = host.UserId;
         scenario.Used = true;
         EnsureComp<ShipActivityComponent>(scenario.Hull);
         _repair.GenerateRepairData(scenario.Hull);

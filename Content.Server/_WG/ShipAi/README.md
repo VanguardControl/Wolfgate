@@ -26,8 +26,9 @@ role does, and a job ban on the station AI bars it too.
   (`WGShipAccessServerSystem.OwnerKeys`, read again every two seconds).
 - **Copies**: the card is made once, when the AI buys the ship, and nothing copies it while it is in the core: a records
   console refuses a deed that is kept there. Once it has dropped it can be copied like any other deed. Its prototype isn't
-  saved, so a copied or saved ship comes without it, and an ID reissue neither voids it nor moves its deed. An intellicard takes the AI and leaves the card: an
-  AI on an intellicard doesn't own the ship, and an AI put into the core does.
+  saved, so a copied or saved ship comes without it. An ID reissue for the buyer neither voids it nor moves its deed, even
+  once the card is gone (`WGAiBoughtShip` on the hull). An intellicard takes the AI and leaves the card: an AI on an
+  intellicard doesn't own the ship, and an AI put into the core does.
 - **Losing the core**: a core that is destroyed ([AiCores](../AiCores/README.md)) or deleted while its ship lives leaves
   the card where it stood. Whoever holds it owns the ship by the rules of any deed card. Nothing takes the card out of a
   whole core, and a core with a deed in it can't be unbolted.
@@ -39,11 +40,14 @@ role does, and a job ban on the station AI bars it too.
   the same. A refusal puts the card back in the core. A sale uses the card up, pays once into the character's account and
   ends the AI's round as cryo would. However it is sold, a ship gets back the brain its core is made with if the core is
   empty or its AI was a player's own, so the used lot doesn't resell a core nobody can play. A player gets one quote and one
-  attempt every two seconds; the window shows the last answer meanwhile.
+  attempt every two seconds; the window shows the last answer meanwhile, and one that said no asks again by itself. While
+  the bank takes no deposits (`mono.deposit.enabled`), an AI's sale is refused and it keeps the ship.
 - **At the end of the shift** the same AI also gets the shift-end panel, with the ship's sale and nothing else on it
   (`TryShiftEndSell`). It sells from anywhere by the rules of any owner's sale there: everyone else aboard is moved to the
-  main station first. An AI out in its cyborg returns to its core to be paid. Any other AI aboard a ship sold from the
-  panel becomes a ghost at the station (`GhostAi`). A sold hull waits some ticks to be taken apart, and nothing sells it
+  main station first. An AI out in its cyborg returns to its core to be paid.
+- **When someone else sells the ship**, its AI becomes a ghost at the station (`GhostAi`). One that is out in a cyborg is
+  brought back to the core first (`RecallAis`), wherever the cyborg is. A console refuses a ship with an AI awake in its
+  core, as it does any ship with someone aboard. A sold hull waits some ticks to be taken apart, and nothing sells it
   again meanwhile (`WGHullRetireSystem.IsRetiring`).
 
 Entry points: `WGShipAiRules` (the job and the tag), `WGAiDeedSystem` and `WGAiDeedServerSystem` (the card),
@@ -57,6 +61,7 @@ Entry points: `WGShipAiRules` (the job and the tag), `WGAiDeedSystem` and `WGAiD
 ### Server
 
 - [`Content.Server/_WG/ShipAi/ShipyardSystem.ShipAi.cs`](ShipyardSystem.ShipAi.cs)
+- [`Content.Server/_WG/ShipAi/WGAiBoughtShipComponent.cs`](WGAiBoughtShipComponent.cs)
 - [`Content.Server/_WG/ShipAi/WGAiCoreReservedComponent.cs`](WGAiCoreReservedComponent.cs)
 - [`Content.Server/_WG/ShipAi/WGAiDeedCoreComponent.cs`](WGAiDeedCoreComponent.cs)
 - [`Content.Server/_WG/ShipAi/WGAiDeedServerSystem.cs`](WGAiDeedServerSystem.cs)
@@ -98,6 +103,11 @@ Entry points: `WGShipAiRules` (the job and the tag), `WGAiDeedSystem` and `WGAiD
   - an AI selling its ship is told what it got
   - an AI selling its own ship is aboard it
 - [`Content.Server/_NF/ShuttleRecords/ShuttleRecordsSystem.Console.cs`](../../_NF/ShuttleRecords/ShuttleRecordsSystem.Console.cs): a deed kept in an AI's core isn't copied; one that dropped out of it is, like any other
+- [`Content.Server/Silicons/Laws/SiliconLawSystem.cs`](../../Silicons/Laws/SiliconLawSystem.cs)
+  - split out, so that an open window follows a change of laws
+  - was args.Entity, the same one
+  - an open window shows the new laws
+  - a silent change still shows in an open window
 - [`Resources/Prototypes/_Mono/Shipyard/TSF/luda.yml`](../../../Resources/Prototypes/_Mono/Shipyard/TSF/luda.yml): has an AI core
 - [`Resources/Prototypes/Roles/Jobs/departments.yml`](../../../Resources/Prototypes/Roles/Jobs/departments.yml): a department ban covers the ship AI job
 

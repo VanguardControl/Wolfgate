@@ -667,10 +667,13 @@ public sealed partial class ShipyardSystem : SharedShipyardSystem
             else
             {
                 using (_wgLedger.Reason(Content.Shared._WG.BankLedger.WGBankLedgerKind.ShipSale)) // WOLFGATE(BankLedger): the deposit is a ship sale
-                _bank.TryBankDeposit(player, bill);
+                // WOLFGATE(ShipAi) START: an AI selling its ship is told what it got
+                // _bank.TryBankDeposit(player, bill);
+                if (_bank.TryBankDeposit(player, bill))
+                    _wgAiPaid = bill;
+                // WOLFGATE END
                 PlayConfirmSound(player, uid, component);
             } // Mono end
-            _wgAiPaid = bill; // WOLFGATE(ShipAi): an AI selling its ship is told what it got
         }
 
         var name = GetFullName(deed);

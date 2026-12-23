@@ -21,7 +21,14 @@ public sealed class WGAiSellUpEui : BaseEui
     public override void Opened()
     {
         base.Opened();
+        _system.Track(this);
         StateDirty();
+    }
+
+    public override void Closed()
+    {
+        base.Closed();
+        _system.Untrack(this);
     }
 
     public override EuiStateBase GetNewState()

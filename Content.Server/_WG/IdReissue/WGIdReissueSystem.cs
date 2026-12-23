@@ -4,6 +4,7 @@ using Content.Server._NF.Bank;
 using Content.Server._NF.Shipyard.Systems;
 using Content.Server._WG.NanoChat;
 using Content.Server._WG.ShipAccess;
+using Content.Server._WG.ShipAi;
 using Content.Server._WG.Traders;
 using Content.Server.Administration.Logs;
 using Content.Server.GameTicking;
@@ -363,7 +364,7 @@ public sealed partial class WGIdReissueSystem : EntitySystem
     /// <summary>
     /// The character's ships: those whose deed one of their cards holds or went with a card they voided, and those
     /// registered to their account under this character's name, which covers a card that was destroyed. A ship its own AI
-    /// bought belongs to whoever has the card from the core, so a reissue never moves that deed.
+    /// bought belongs to whoever has the card from the core or a copy of it, so a reissue never moves that deed.
     /// </summary>
     private HashSet<EntityUid> OwnedShips(NetUserId userId, string name, List<EntityUid> owned)
     {
@@ -378,7 +379,7 @@ public sealed partial class WGIdReissueSystem : EntitySystem
         while (registered.MoveNext(out var uid, out var ownership, out var deed))
         {
             if (ownership.OwnerUserId == userId && deed.ShuttleOwner?.Trim() == name.Trim() &&
-                !_shipyard.DeedHolders(uid).Any(holder => HasComp<WGAiDeedCardComponent>(holder)))
+                CompOrNull<WGAiBoughtShipComponent>(uid)?.Buyer != userId)
                 ships.Add(uid);
         }
 

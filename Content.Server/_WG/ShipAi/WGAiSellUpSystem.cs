@@ -12,6 +12,7 @@ using Content.Server.EUI;
 using Content.Server.Ghost;
 using Content.Server.Shuttles.Components;
 using Content.Server.Station.Systems;
+using Content.Shared._Mono.CCVar;
 using Content.Shared._NF.Bank;
 using Content.Shared._NF.Shipyard.Components;
 using Content.Shared._WG.ShipAi;
@@ -21,6 +22,7 @@ using Content.Shared.Ghost;
 using Content.Shared.Mind;
 using Content.Shared.Silicons.StationAi;
 using Content.Shared.Verbs;
+using Robust.Shared.Configuration;
 using Robust.Shared.Containers;
 using Robust.Shared.Map;
 using Robust.Shared.Network;
@@ -42,11 +44,13 @@ public sealed partial class WGAiSellUpSystem : EntitySystem
     [Dependency] private EuiManager _eui = default!;
     [Dependency] private GhostSystem _ghost = default!;
     [Dependency] private IChatManager _chat = default!;
+    [Dependency] private IConfigurationManager _cfg = default!;
     [Dependency] private IGameTiming _timing = default!;
     [Dependency] private SharedContainerSystem _container = default!;
     [Dependency] private SharedMindSystem _mind = default!;
     [Dependency] private SharedStationAiSystem _stationAi = default!;
     [Dependency] private ShipyardSystem _shipyard = default!;
+    [Dependency] private WGAiCoreGhostRoleSystem _coreRoles = default!;
     [Dependency] private WGAiCoreLossSystem _coreLoss = default!;
     [Dependency] private WGAiDeedSystem _deeds = default!;
     [Dependency] private AiRemoteControlSystem _remotes = default!;
@@ -60,6 +64,7 @@ public sealed partial class WGAiSellUpSystem : EntitySystem
     /// <summary>The last answer each player got, which their window shows until they may ask again.</summary>
     private readonly Dictionary<NetUserId, (EntityUid Ai, TimeSpan Next, WGAiSellUpEuiState State)> _answers = new();
     private readonly Dictionary<NetUserId, TimeSpan> _nextAttempt = new();
+    private readonly HashSet<WGAiSellUpEui> _windows = new();
 
     public override void Initialize()
     {
@@ -75,6 +80,27 @@ public sealed partial class WGAiSellUpSystem : EntitySystem
         _answers.Clear();
         _nextAttempt.Clear();
     }
+
+    /// <summary>
+    /// A window that says no asks again once its answer has run out, as the ship may have docked since. An offer stays as
+    /// it is: a sale is checked and priced afresh anyway.
+    /// </summary>
+    public override void Update(float frameTime)
+    {
+        base.Update(frameTime);
+        foreach (var window in _windows)
+        {
+            if (_answers.TryGetValue(window.Player.UserId, out var last) && !last.State.CanSell && _timing.CurTime >= last.Next &&
+                window.Player.AttachedEntity == last.Ai)
+                window.StateDirty();
+        }
+    }
+
+    /// <summary>Keeps an open window up to date.</summary>
+    public void Track(WGAiSellUpEui window) => _windows.Add(window);
+
+    /// <summary>Forgets a window that was closed.</summary>
+    public void Untrack(WGAiSellUpEui window) => _windows.Remove(window);
 
     /// <summary>What a player's window shows: a new quote, or the last answer if that was a moment ago.</summary>
     public WGAiSellUpEuiState GetAnswer(ICommonSession player, EntityUid ai, EntityUid helm)
@@ -152,15 +178,15 @@ public sealed partial class WGAiSellUpSystem : EntitySystem
     /// </summary>
     public bool TryShiftEndSell(EntityUid body, EntityUid ai, out string? refusal)
     {
+        if (!CanBePaid(out refusal))
+            return false;
+
         refusal = Loc.GetString("wg-ship-ai-sell-refused");
         if (!_deeds.TryGetCard(ai, out var card) || !_shipyard.CanShiftEndSell(card, out _, out var console, out refusal))
             return false;
 
         if (body != ai)
-        {
-            _remotes.ReturnMindIntoAi(body);
-            _radioKeys.RestoreAfterAi(body);
-        }
+            ReturnToCore(body);
 
         if (!TryComp<ActorComponent>(ai, out var actor))
         {
@@ -179,6 +205,40 @@ public sealed partial class WGAiSellUpSystem : EntitySystem
 
         Finish(session, ai, console, ship, station, paid);
         return true;
+    }
+
+    /// <summary>Whether the bank takes deposits. Without them a sale would take the ship and pay the AI nothing.</summary>
+    private bool CanBePaid([NotNullWhen(false)] out string? refusal)
+    {
+        refusal = _cfg.GetCVar(MonoCVars.DepositEnabled) ? null : Loc.GetString("wg-ship-ai-sell-no-deposits");
+        return refusal == null;
+    }
+
+    /// <summary>Brings an AI's player back from a cyborg into the core and gives the cyborg its own radio channels again.</summary>
+    private void ReturnToCore(EntityUid cyborg)
+    {
+        _remotes.ReturnMindIntoAi(cyborg);
+        _radioKeys.RestoreAfterAi(cyborg);
+    }
+
+    /// <summary>
+    /// Brings the AIs of a ship that is being sold back from the cyborgs they are out in, wherever those are, and returns
+    /// them. A core whose AI is only out isn't an abandoned one.
+    /// </summary>
+    public List<EntityUid> RecallAis(EntityUid ship)
+    {
+        var away = new List<EntityUid>();
+        var cores = EntityQueryEnumerator<StationAiCoreComponent, TransformComponent>();
+        while (cores.MoveNext(out var core, out var comp, out var xform))
+        {
+            if (xform.GridUid == ship && _stationAi.TryGetHeld((core, comp), out var ai) && _stationAi.WGBodyOf(ai) != ai && _coreRoles.IsInBorg(ai))
+                away.Add(ai);
+        }
+
+        foreach (var ai in away)
+            ReturnToCore(_stationAi.WGBodyOf(ai));
+
+        return away;
     }
 
     /// <summary>Ghosts the player of an AI whose ship is sold under it, at the station. Its brain stays with the core.</summary>
@@ -232,6 +292,9 @@ public sealed partial class WGAiSellUpSystem : EntitySystem
             refusal = Loc.GetString("wg-ship-ai-sell-company");
             return false;
         }
+
+        if (!CanBePaid(out refusal))
+            return false;
 
         if (!_shipyard.TryGetAiSaleConsole(ai, card, ship, out var console, out var station, out var price, out var blocked))
         {
@@ -293,10 +356,14 @@ public sealed partial class WGAiSellUpSystem : EntitySystem
     /// <summary>
     /// A sold ship gets back the brain its core is made with, so the next owner's core can be played: a job AI's stays
     /// empty for good. So does a core with no brain, such as after a shift-end sale, which moves everyone off the ship
-    /// first. The AI that sold it waits at the shipyard until it has been paid.
+    /// first. The AI that sold it waits at the shipyard until it has been paid. One that is out in a cyborg when someone else
+    /// sells the ship becomes a ghost there first.
     /// </summary>
     private void OnShipSold(ref ShipSoldEvent args)
     {
+        foreach (var ai in RecallAis(args.Shuttle))
+            GhostAi(ai, args.Console, Transform(args.Console).Coordinates);
+
         var used = new List<(EntityUid Core, EntityUid? Brain)>();
         var cores = EntityQueryEnumerator<StationAiCoreComponent, TransformComponent>();
         while (cores.MoveNext(out var core, out var comp, out var xform))

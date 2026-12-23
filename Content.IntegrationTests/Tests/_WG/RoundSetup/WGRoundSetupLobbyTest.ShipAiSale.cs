@@ -1,6 +1,8 @@
 #nullable enable
 using System.Collections.Generic;
+using System.Linq;
 using System.Numerics;
+using Content.Client._WG.UserInterface.Controls;
 using Content.IntegrationTests.Pair;
 using Content.IntegrationTests.Tests._WG.CargoLoad;
 using Content.Server._NF.SectorServices;
@@ -8,10 +10,14 @@ using Content.Server._NF.Shipyard.Systems;
 using Content.Server._WG.Companies;
 using Content.Server._WG.ShiftEnd;
 using Content.Server._WG.ShipAi;
+using Content.Server.EUI;
 using Content.Server.GameTicking;
 using Content.Server.Shuttles.Components;
 using Content.Server.Shuttles.Systems;
 using Content.Server.Station.Systems;
+using Content.Shared._CorvaxNext.Silicons.Borgs.Components;
+using Content.Shared._Mono.CCVar;
+using Content.Shared._NF.Bank.Components;
 using Content.Shared._NF.Shipyard;
 using Content.Shared._NF.Shipyard.Components;
 using Content.Shared._WG.ShipAccess;
@@ -22,10 +28,13 @@ using Content.Shared.Mind;
 using Content.Shared.Players;
 using Content.Shared.Power.EntitySystems;
 using Content.Shared.Station.Components;
+using Robust.Client.UserInterface;
+using Robust.Client.UserInterface.Controls;
 using Robust.Shared.GameObjects;
 using Robust.Shared.Localization;
 using Robust.Shared.Map;
 using Robust.Shared.Maths;
+using WGAiSellUpWindow = Content.Client._WG.ShipAi.WGAiSellUpWindow;
 
 namespace Content.IntegrationTests.Tests._WG.RoundSetup;
 
@@ -107,8 +116,8 @@ public sealed partial class WGRoundSetupLobbyTest
     }
 
     /// <summary>
-    /// The helm offers nothing where every shipyard would refuse something aboard, nor for a company's hangar ship, and says
-    /// why.
+    /// The helm offers nothing where every shipyard would refuse something aboard, for a company's hangar ship or while the
+    /// bank takes no deposits, and says why. A window opened before the ship docked finds the offer by itself.
     /// </summary>
     [Test]
     public async Task HelmOffersNoSaleAShipyardWouldRefuse()
@@ -120,15 +129,27 @@ public sealed partial class WGRoundSetupLobbyTest
             var loc = server.ResolveDependency<ILocalizationManager>();
             var sales = server.System<WGAiSellUpSystem>();
             EntityUid ai = default, ship = default, helm = default;
+            WGAiSellUpEui window = null!;
+            Button SellButton() => pair.Client.ResolveDependency<IUserInterfaceManager>().WindowRoot.Children.OfType<WGAiSellUpWindow>().Single()
+                .Contents.Children.Single().Children.OfType<WGWarnButton>().Single();
+
             await server.WaitAssertion(() =>
             {
                 (ai, _, ship) = AiOf(pair);
                 helm = HelmOf(em, ship);
+                window = new WGAiSellUpEui(ai, helm, sales);
+                server.ResolveDependency<EuiManager>().OpenEui(window, pair.Player!);
             });
+            await pair.RunTicksSync(10);
+            await pair.Client.WaitAssertion(() => Assert.That(SellButton().Disabled, Is.True, "Precondition: out in space there is no offer."));
             await DockAtShipyard(pair, ship);
+            // An answer stands for two seconds.
+            await pair.RunTicksSync(150);
+            await pair.Client.WaitAssertion(() => Assert.That(SellButton().Disabled, Is.False, "The open window never asked again."));
 
             await server.WaitAssertion(() =>
             {
+                window.Close();
                 var cargo = em.SpawnAttachedTo("Crowbar", em.GetComponent<TransformComponent>(helm).Coordinates);
                 var condition = em.EnsureComponent<ShipyardSellConditionComponent>(cargo);
                 condition.BlockSale = true;
@@ -143,6 +164,23 @@ public sealed partial class WGRoundSetupLobbyTest
                 Assert.That(sales.TryGetOffer(ai, helm, out _, out refusal), Is.False, "A company's hangar ship got an offer.");
                 Assert.That(refusal, Is.EqualTo(loc.GetString("wg-ship-ai-sell-company")));
                 em.RemoveComponent<WGCompanyHangarShipComponent>(ship);
+
+                server.CfgMan.SetCVar(MonoCVars.DepositEnabled, false);
+                try
+                {
+                    var before = AiBalanceOf(pair);
+                    var unpaid = loc.GetString("wg-ship-ai-sell-no-deposits");
+                    Assert.That(sales.TrySell(ai, helm, out refusal), Is.False, "The helm sold a ship nobody would be paid for.");
+                    Assert.That(refusal, Is.EqualTo(unpaid));
+                    Assert.That(sales.TryShiftEndSell(ai, ai, out refusal), Is.False, "The panel sold a ship nobody would be paid for.");
+                    Assert.That(refusal, Is.EqualTo(unpaid));
+                    Assert.That(AiBalanceOf(pair), Is.EqualTo(before));
+                    Assert.That(server.System<WGShipAccessSystem>().IsOwner(ai, ship), Is.True, "The AI should keep its ship.");
+                }
+                finally
+                {
+                    server.CfgMan.SetCVar(MonoCVars.DepositEnabled, true);
+                }
             });
         });
     }
@@ -201,6 +239,43 @@ public sealed partial class WGRoundSetupLobbyTest
                 Assert.That(shipyard.TryShiftEndSell(holder, out refusal), Is.False, "A second deed sold the ship again.");
                 Assert.That(refusal, Is.EqualTo(loc.GetString("shipyard-console-no-deed")));
                 Assert.That(AiBalanceOf(pair), Is.EqualTo(after), "The ship was paid for twice.");
+            });
+        });
+    }
+
+    /// <summary>
+    /// An AI out in its cyborg when someone else with a deed sells its ship at the end of the shift comes back to its core
+    /// and becomes a ghost at the station, as one sitting in the core does.
+    /// </summary>
+    [Test]
+    public async Task AiInItsCyborgIsGhostedWhenItsShipIsSold()
+    {
+        await WithAiCrew(async (pair, crew) =>
+        {
+            var server = pair.Server;
+            var em = server.EntMan;
+            var shipyard = server.System<ShipyardSystem>();
+            var (deck, _) = await BuildShipyard(pair);
+
+            await server.WaitAssertion(() =>
+            {
+                MakeMainStation(em, deck);
+                var (ai, _, ship) = AiOf(pair);
+                var station = em.GetComponent<TransformComponent>(shipyard.FindShiftEndConsole()!.Value).GridUid;
+                var cyborg = SendToCyborg(pair, ai, ship);
+
+                var holder = em.SpawnAttachedTo("MobHuman", new EntityCoordinates(deck, 4.5f, 4.5f));
+                em.EnsureComponent<BankAccountComponent>(holder);
+                var copy = em.SpawnAttachedTo("PassengerIDCard", new EntityCoordinates(deck, 4.5f, 4.5f));
+                Assert.That(shipyard.GrantDeed(ship, copy, "Holder"), Is.True);
+                Assert.That(server.System<SharedHandsSystem>().TryPickupAnyHand(holder, copy, checkActionBlocker: false), Is.True);
+
+                Assert.That(shipyard.TryShiftEndSell(holder, out var refusal), Is.True, refusal);
+                var ghost = pair.Player!.AttachedEntity!.Value;
+                Assert.That(em.HasComponent<GhostComponent>(ghost), Is.True, "The AI should be a ghost.");
+                Assert.That(em.GetComponent<TransformComponent>(ghost).GridUid, Is.EqualTo(station), "The ghost should be at the station.");
+                Assert.That(em.GetComponent<AiRemoteControllerComponent>(cyborg).AiHolder, Is.Null, "The cyborg is still held by the sold AI.");
+                Assert.That(em.GetComponent<TransformComponent>(cyborg).GridUid, Is.EqualTo(ship), "The empty cyborg goes with the ship.");
             });
         });
     }

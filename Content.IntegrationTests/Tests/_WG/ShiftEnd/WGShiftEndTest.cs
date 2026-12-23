@@ -30,6 +30,7 @@ using Robust.Client.UserInterface;
 using Content.Shared.Shuttles.Components;
 using Robust.Shared.GameObjects;
 using Robust.Shared.Map;
+using Robust.Shared.Map.Components;
 using Robust.Shared.Maths;
 using Robust.Shared.Prototypes;
 
@@ -369,8 +370,10 @@ public sealed class WGShiftEndTest
             // The owner stands aboard.
             entMan.System<SharedTransformSystem>().SetCoordinates(customer, new EntityCoordinates(shuttle, 0, 0));
 
-            // So does an AI, in its core.
-            brain = WGAiTestHelpers.SpawnAi(entMan, new EntityCoordinates(shuttle, 0.5f, 0.5f));
+            // So does an AI, in its core, on a tile far enough from the owner not to push them off the ship.
+            var tile = server.System<SharedMapSystem>().GetAllTiles(shuttle, entMan.GetComponent<MapGridComponent>(shuttle))
+                .First(candidate => candidate.GridIndices.LengthSquared > 9);
+            brain = WGAiTestHelpers.SpawnAi(entMan, new EntityCoordinates(shuttle, tile.X + 0.5f, tile.Y + 0.5f));
             var minds = server.System<SharedMindSystem>();
             aiMind = minds.CreateMind(null, "Ship AI").Owner;
             minds.TransferTo(aiMind, brain);
