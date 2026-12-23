@@ -277,7 +277,7 @@ public sealed partial class WGPerchSystem : SharedWGPerchSystem
     }
 
     /// <summary>
-    /// Whether a tile holds what comes down on it: no lava, chasm, mine or deep water, and no edge or stairs down to the
+    /// Whether a tile holds what comes down on it: no lava, chasm, mine or water, and no edge or stairs down to the
     /// level below.
     /// </summary>
     public bool IsSafeFloor(TileRef tile)
@@ -349,7 +349,6 @@ public sealed partial class WGPerchSystem : SharedWGPerchSystem
         if (args.PulledUid == ent.Owner)
             Leave(ent, WGPerchEnd.Tipped);
     }
-
 
     private void OnOpened(Entity<WGPerchTakenComponent> ent, ref StorageAfterOpenEvent args)
     {

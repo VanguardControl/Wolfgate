@@ -44,7 +44,7 @@ Knock it off works on an item of small size or less that lies loose on a table, 
 tile beside it, away from the Felinid if possible, and chat says who did it. Once every three seconds.
 
 - The item is set down on that tile, not thrown, so it hits nobody. It takes prints and fibres as if picked up, and stays if
-  it couldn't be picked up. It isn't pushed through a wall, a window or a railing, nor onto lava, a chasm, a mine, deep water or
+  it couldn't be picked up. It isn't pushed through a wall, a window or a railing, nor onto lava, a chasm, a mine, water or
   an open edge.
 - Living things, anything with a mind, and what lies on beds, operating tables and powered machines are left alone.
 - An open cup, glass or beaker spills all it holds onto the floor, as its Spill verb does, and nobody is splashed. Then the glass
