@@ -1,0 +1,91 @@
+# Guest tea: herbs dried in the oven steep in a kettle, then milk and a pinch of salt make four cups of caravan tea.
+# There is no theobromine in it. WGGuestTeaSystem makes a guest of whoever takes a cup by hand and drinks it.
+
+- type: entity
+  parent: FoodBase
+  id: WGDriedCaravanHerbs
+  name: dried caravan herbs
+  description: Bitter herbs dried over a low heat until they smell of smoke. One bundle in a kettle, with milk and a pinch of salt, makes caravan tea for four.
+  components:
+  - type: Sprite
+    sprite: _WG/Cooking/brewing.rsi
+    state: tea_dried
+    color: "#C9B48A"
+  - type: Item
+    size: Tiny
+  - type: SolutionContainerManager
+    solutions:
+      food:
+        maxVol: 4
+        reagents:
+        - ReagentId: Nutriment
+          Quantity: 1
+  - type: StaticPrice
+    price: 10
+
+- type: wgCookRecipe
+  id: WGCookDryCaravanHerbs
+  method: Bake
+  inputs: [ Nettle, FoodAmbrosiaVulgaris, WGHealingHerb, WGVerdaShoreSage ]
+  result: WGDriedCaravanHerbs
+  seconds: 20
+
+- type: wgBrewRecipe
+  id: WGBrewCaravanHerbs
+  inputs: [ WGDriedCaravanHerbs ]
+  drink: WGTeaCaravanStrong
+
+# Too strong to serve: no buff of its own.
+- type: reagent
+  parent: BaseDrink
+  id: WGTeaCaravanStrong
+  name: reagent-name-wg-tea-caravan-strong
+  desc: reagent-desc-wg-tea-caravan-strong
+  physicalDesc: reagent-physical-desc-wg-soup
+  flavor: bitter
+  color: "#5A3B22"
+  metabolisms:
+    Drink:
+      effects:
+      - !type:SatiateThirst
+        factor: 2
+  pricePerUnit: 2
+
+- type: reagent
+  parent: BaseDrink
+  id: WGTeaCaravan
+  name: reagent-name-wg-tea-caravan
+  desc: reagent-desc-wg-tea-caravan
+  physicalDesc: reagent-physical-desc-wg-soup
+  flavor: smokey
+  color: "#B98F63"
+  metabolisms:
+    Drink:
+      effects:
+      - !type:SatiateThirst
+        factor: 3
+      - !type:WGMealBuff
+        cup: true
+        traits: [ Steady ]
+        strength: 0.4
+        minutes: 6
+        comfort: 0.3
+  pricePerUnit: 2
+
+# A 30 unit brew with the 60 units of water left in the kettle, 28 of milk and 2 of salt fills it to the brim. Ahead of
+# the butter that milk makes with more salt than a pinch.
+- type: reaction
+  id: WGTeaCaravan
+  impact: Low
+  priority: 10
+  reactants:
+    WGTeaCaravanStrong:
+      amount: 15
+    Water:
+      amount: 30
+    Milk:
+      amount: 14
+    TableSalt:
+      amount: 1
+  products:
+    WGTeaCaravan: 60

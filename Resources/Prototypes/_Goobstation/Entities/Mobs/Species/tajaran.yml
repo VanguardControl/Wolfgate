@@ -54,6 +54,7 @@
     lightingColor: "#FFFFFF32"
   - type: WGEyeShine # the price: they shine in someone else's light, and a flash blinds them for longer
   - type: WGCaravanScratcher # scratches signs in walls and reads them
+  - type: WGTeaHost # makes a guest of whoever drinks caravan tea from its hand
   # WOLFGATE END
   - type: MeleeWeapon
     soundHit:
