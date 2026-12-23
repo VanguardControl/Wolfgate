@@ -10,9 +10,9 @@ public sealed partial class WGCoatingSystem
     private static readonly TimeSpan BloodDries = TimeSpan.FromSeconds(35);
 
     /// <summary>
-    /// Rubs blood that is still fresh, or water, off a body's own skin or fur. What it wears isn't touched. Dried blood,
-    /// acid, fuel and whatever else was mixed into the blood stay, and so do prints, DNA and bloody soles: this is a look,
-    /// not a wash.
+    /// Rubs blood that is still fresh, or water, off a body's own skin or fur. What it wears isn't touched. Dried blood stays,
+    /// also from under fresh. So do acid, fuel and whatever else was mixed in, and prints, DNA and bloody soles: this is a
+    /// look, not a wash.
     /// </summary>
     public bool RubOffFresh(EntityUid body)
     {
@@ -26,15 +26,31 @@ public sealed partial class WGCoatingSystem
             || coat.IgnitionHeat > 0f && rest.Coverage <= 0f)
             return false;
 
-        coat.Reagent = rest.Coverage > 0f ? coat.MixedReagent : null;
-        coat.Own = rest.Coverage > 0f ? rest with { Seed = mark.Seed, WetUntil = mark.WetUntil } : default;
+        // Whatever else is in it stays as wet as it was. Dried blood alone is dry.
+        var dried = mark.Finish == WGFinish.Blood ? coat.DriedBlood : 0f;
+        var left = Math.Min(1f, dried + rest.Coverage);
+        if (dried < rest.Coverage)
+            coat.Reagent = coat.MixedReagent;
+        else if (dried <= 0f)
+            coat.Reagent = null;
+
+        coat.Own = left <= 0f
+            ? default
+            : (dried >= rest.Coverage ? mark : rest) with
+            {
+                Coverage = left,
+                Seed = mark.Seed,
+                WetUntil = rest.Coverage > 0f ? mark.WetUntil : _time.CurTime,
+            };
+        coat.Blood = coat.DriedBlood = dried;
+        coat.FreshUntil = default;
         Refresh(body);
         return true;
     }
 
     /// <summary>
-    /// Keeps count of what isn't blood, and of when the blood dries, as a new coating joins the one that is there. Blood passed
-    /// on by contact is as old as it was, which <see cref="NoteTransfer"/> sees to.
+    /// Keeps count of what is blood and what isn't, and of how much of the blood has dried, as a new coating joins the one that
+    /// is there. What contact passes on is left to <see cref="NoteTransfer"/>, which knows how old it is.
     /// </summary>
     private void NoteDeposit(WGCoatingComponent coat, WGStain old, WGStain added, string? reagent, bool transferred)
     {
@@ -43,23 +59,52 @@ public sealed partial class WGCoatingSystem
             coat.Mixed = default;
             coat.MixedReagent = null;
             coat.FreshUntil = default;
+            coat.Blood = coat.DriedBlood = 0f;
         }
+        else
+        {
+            // Before new blood starts the clock again.
+            coat.Blood = BloodIn(coat);
+            coat.DriedBlood = DriedIn(coat);
+        }
+
+        if (transferred || Fades(added.Finish))
+            return;
 
         if (added.Finish == WGFinish.Blood)
         {
-            if (!transferred)
-                coat.FreshUntil = _time.CurTime + BloodDries;
+            coat.Blood = Math.Min(1f, coat.Blood + added.Coverage);
+            coat.FreshUntil = _time.CurTime + BloodDries;
         }
-        else if (!Fades(added.Finish))
+        else
             Mix(coat, added, reagent);
     }
 
-    /// <summary>A share of a blood stain has rubbed off on someone: the same share of what is mixed into it goes along.</summary>
+    /// <summary>The blood in a stain. One from before the count was kept is all blood but for what is known to be mixed in.</summary>
+    private static float BloodIn(WGCoatingComponent coat)
+    {
+        return coat.Blood > 0f || coat.Own.Finish != WGFinish.Blood
+            ? coat.Blood
+            : Math.Max(0f, coat.Own.Coverage - coat.Mixed.Coverage);
+    }
+
+    /// <summary>The part of it that has dried: all of it once the last new blood has.</summary>
+    private float DriedIn(WGCoatingComponent coat)
+    {
+        return coat.FreshUntil <= _time.CurTime ? BloodIn(coat) : coat.DriedBlood;
+    }
+
+    /// <summary>
+    /// A share of a stain has rubbed off on someone: the same share of its fresh blood, its dried blood and what is mixed into
+    /// it goes along.
+    /// </summary>
     private void NoteTransfer(EntityUid target, WGCoatingComponent source, float share)
     {
         if (!TryComp<WGCoatingComponent>(Surface(target), out var coat))
             return;
 
+        coat.Blood = Math.Min(1f, coat.Blood + BloodIn(source) * share);
+        coat.DriedBlood = Math.Min(coat.Blood, coat.DriedBlood + DriedIn(source) * share);
         if (source.FreshUntil > coat.FreshUntil)
             coat.FreshUntil = source.FreshUntil;
         if (source.Mixed.Coverage > 0f)
@@ -96,7 +141,10 @@ public sealed partial class WGCoatingSystem
     /// <summary>A wash takes the same share of everything in a stain.</summary>
     private static void NoteWash(WGCoatingComponent coat, float left)
     {
-        coat.Mixed = left <= 0f ? default : coat.Mixed with { Coverage = coat.Mixed.Coverage * left / coat.Own.Coverage };
+        var share = Math.Max(0f, left / coat.Own.Coverage);
+        coat.Blood = BloodIn(coat) * share;
+        coat.DriedBlood *= share;
+        coat.Mixed = left <= 0f ? default : coat.Mixed with { Coverage = coat.Mixed.Coverage * share };
         if (left <= 0f)
             coat.MixedReagent = null;
     }

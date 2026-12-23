@@ -58,6 +58,12 @@ public sealed partial class WGCoatingComponent : Component
     /// </summary>
     [DataField(customTypeSerializer: typeof(TimeOffsetSerializer))] public TimeSpan FreshUntil;
 
+    /// <summary>Server-only: how much of the coverage is blood, whatever it is mixed with.</summary>
+    [DataField] public float Blood;
+
+    /// <summary>How much of <see cref="Blood"/> had dried when the last new blood fell on it.</summary>
+    [DataField] public float DriedBlood;
+
     /// <summary>Unspent ignition heat from a real dose, independent of blended visual coverage.</summary>
     public float IgnitionHeat;
 

@@ -9,7 +9,9 @@ using Content.Shared.Chemistry.EntitySystems;
 using Content.Shared.Examine;
 using Content.Shared.FixedPoint;
 using Content.Shared.Hands.EntitySystems;
+using Content.Shared.Interaction;
 using Content.Shared.Inventory;
+using Content.Shared.Power.EntitySystems;
 using Robust.Shared.GameObjects;
 
 namespace Content.IntegrationTests.Tests._WG.RaceTajaran;
@@ -22,11 +24,11 @@ public sealed class GuestTeaTest
     private const string Tea = "WGTeaCaravan";
     private const string HostName = "Rrakir Zahirra";
 
-    [TestCase("Milk", "TableSalt", 30f)]
-    [TestCase("TableSalt", "Milk", 30f)]
-    [TestCase("Milk", "TableSalt", 37.5f)] // a stirred kettle
-    [TestCase("TableSalt", "Milk", 37.5f)]
-    public async Task OneBundleMakesFourCups(string first, string second, float brew)
+    [TestCase("Milk", "TableSalt", false)]
+    [TestCase("TableSalt", "Milk", false)]
+    [TestCase("Milk", "TableSalt", true)]
+    [TestCase("TableSalt", "Milk", true)]
+    public async Task OneBundleMakesFourCups(string first, string second, bool stirred)
     {
         await using var pair = await PoolManager.GetServerClient();
         var server = pair.Server;
@@ -34,15 +36,40 @@ public sealed class GuestTeaTest
         var map = await pair.CreateTestMap();
         var solutions = entMan.System<SharedSolutionContainerSystem>();
 
+        var cooking = entMan.System<WGCookingSystem>();
+        EntityUid cook = default, hearth = default, kettle = default;
+
         await server.WaitAssertion(() =>
         {
-            // The kettle after the herbs have steeped, then milk and salt in either order.
-            var kettle = entMan.SpawnAttachedTo("WGCookKettle", map.GridCoords);
+            cook = entMan.SpawnAttachedTo("MobHuman", map.GridCoords);
+            TajaranTestKit.Protect(entMan, cook);
+            hearth = entMan.SpawnAttachedTo("KitchenElectricRange", map.GridCoords);
+            entMan.System<SharedPowerReceiverSystem>().SetNeedsPower(hearth, false);
+            kettle = entMan.SpawnAttachedTo("WGCookKettle", map.GridCoords);
+            Assert.That(solutions.TryGetSolution(kettle, "pot", out var soln), Is.True);
+            solutions.TryAddReagent(soln!.Value, "Water", FixedPoint2.New(85));
+            Use(kettle, hearth);
+        });
+
+        // It boils, takes the bundle, and steeps.
+        await pair.RunSeconds(24);
+        await server.WaitAssertion(() =>
+        {
+            Use(entMan.SpawnAttachedTo("WGDriedCaravanHerbs", map.GridCoords), kettle);
+            Assert.That(entMan.GetComponent<WGPotComponent>(kettle).Jobs, Has.Count.EqualTo(1), "The herbs aren't in the kettle.");
+            if (stirred)
+                Assert.That(cooking.Steep((hearth, entMan.GetComponent<WGHearthComponent>(hearth)), cook, 1f), Is.True);
+        });
+        await pair.RunSeconds(18);
+
+        await server.WaitAssertion(() =>
+        {
             Assert.That(solutions.TryGetSolution(kettle, "pot", out var soln, out var pot), Is.True);
-            solutions.TryAddReagent(soln!.Value, "Water", FixedPoint2.New(55));
-            solutions.TryAddReagent(soln.Value, "WGTeaCaravanStrong", FixedPoint2.New(brew));
+            Assert.That(pot!.GetTotalPrototypeQuantity("WGTeaCaravanStrong"), Is.EqualTo(FixedPoint2.New(stirred ? 37.5f : 30f)));
+            Assert.That(pot.GetTotalPrototypeQuantity("Water"), Is.EqualTo(FixedPoint2.New(55)));
+
             Pour(first);
-            Assert.That(pot!.GetTotalPrototypeQuantity(Tea), Is.EqualTo(FixedPoint2.Zero));
+            Assert.That(pot.GetTotalPrototypeQuantity(Tea), Is.EqualTo(FixedPoint2.Zero));
             Pour(second);
             Assert.That(pot.GetTotalPrototypeQuantity(Tea).Float(), Is.EqualTo(112f).Within(0.5f));
 
@@ -55,6 +82,13 @@ public sealed class GuestTeaTest
         });
 
         await pair.CleanReturnAsync();
+
+        void Use(EntityUid used, EntityUid target)
+        {
+            var ev = new InteractUsingEvent(cook, used, target, entMan.GetComponent<TransformComponent>(target).Coordinates);
+            entMan.EventBus.RaiseLocalEvent(target, ev);
+            Assert.That(ev.Handled, Is.True, $"{entMan.ToPrettyString(target)} didn't take {entMan.ToPrettyString(used)}");
+        }
     }
 
     [Test]

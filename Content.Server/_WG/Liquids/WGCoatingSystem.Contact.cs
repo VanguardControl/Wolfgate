@@ -81,8 +81,7 @@ public sealed partial class WGCoatingSystem
             return;
 
         Deposit(target, mark.Tint, mark.Finish, transfer, coat.Reagent, mark.WetUntil);
-        if (mark.Finish == WGFinish.Blood)
-            NoteTransfer(target, coat, transfer / mark.Coverage);
+        NoteTransfer(target, coat, transfer / mark.Coverage);
         WashStain(owner, source, transfer);
     }
 }

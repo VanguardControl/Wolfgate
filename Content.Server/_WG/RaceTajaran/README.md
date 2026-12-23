@@ -59,9 +59,10 @@ follow a player to another character, and it isn't shown while the guest's face 
 ## Bath
 
 It takes water and fresh blood off the body itself (`WGCoatingSystem.RubOffFresh`), and nothing else. What the body wears
-keeps its stains. `WGCoatingComponent.FreshUntil` says when the last new blood dries, and alcohol, oil or contact don't
-move it, so blood that has dried stays. `WGCoatingComponent.Mixed` keeps count of what else is in a blood stain, and that is what is left. Acid,
-fuel, dried blood, bloody soles, `ForensicsComponent` and scents are left alone. A bath isn't a wash, so it must not raise the
+keeps its stains. On `WGCoatingComponent`, `FreshUntil` says when the last new blood dries, and alcohol and oil don't move
+it. When new blood falls on dried, `DriedBlood` keeps how much was dry. `Mixed` keeps count of what else is in the stain. A
+bath leaves those two behind, a wash takes the same share of everything, and contact passes the same share on. Acid, fuel,
+bloody soles and scents are left alone. DNA is on `ForensicsComponent`, which no bath touches. A bath isn't a wash, so it must not raise the
 Vulpkanin nose's `WGScentWashedEvent`: a bather's trail goes on, and a tracker can still follow it from where they rolled.
 
 It says nothing about how warm the fur is. It sets `Wetness` to zero, as a fire does in time, and snow only takes heat from

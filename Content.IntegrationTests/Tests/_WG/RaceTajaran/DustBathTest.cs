@@ -202,6 +202,41 @@ public sealed class DustBathTest
             Assert.That(coating.RubOffFresh(bloody), Is.False, "oil made dried blood fresh");
             coating.Stain(bloody, Color.Red, WGFinish.Blood, 0.1f);
             Assert.That(coating.RubOffFresh(bloody), Is.True, "new blood doesn't come off");
+            Left(bloody, 0.6f, "the bath took dried blood or oil with the new blood");
+            Assert.That(coating.RubOffFresh(bloody), Is.False, "what was left counts as fresh");
+
+            // However often it is bled on, or bathed.
+            for (var i = 0; i < 3; i++)
+                coating.Stain(bloody, Color.Red, WGFinish.Blood, 0.1f);
+            coating.Stain(bloody, Color.White, WGFinish.Alcohol, 0.3f);
+            Assert.That(coating.RubOffFresh(bloody), Is.True);
+            Left(bloody, 0.6f, "bleeding on it again wore the dried blood away");
+
+            // A wash takes the same share of all of it.
+            coating.Stain(bloody, Color.Red, WGFinish.Blood, 0.2f);
+            coating.Wash(bloody, 0.4f);
+            Left(bloody, 0.4f, "precondition: half of the stain is washed off");
+            Assert.That(coating.RubOffFresh(bloody), Is.True);
+            Left(bloody, 0.3f, "a wash made dried blood fresh");
+
+            // Passed on by hand, half of it dry, and half of that stays on the one who took it.
+            var passed = entMan.SpawnAttachedTo("ClothingOuterCoatLab", map.GridCoords);
+            coating.Stain(passed, Color.Red, WGFinish.Blood, 0.4f);
+            var old = entMan.GetComponent<WGCoatingComponent>(passed);
+            old.Own = old.Own with { WetUntil = TimeSpan.Zero };
+            old.FreshUntil = TimeSpan.Zero;
+            coating.Stain(passed, Color.Red, WGFinish.Blood, 0.4f);
+            var taker = entMan.SpawnAttachedTo("MobHuman", map.GridCoords);
+            Assert.That(entMan.System<SharedHandsSystem>().TryPickupAnyHand(taker, passed), Is.True);
+            Left(taker, 0.2f, "precondition: a quarter of the stain is passed on");
+            Assert.That(coating.RubOffFresh(taker), Is.True);
+            Left(taker, 0.1f, "dried blood passed on as fresh");
+            Assert.That(Bloody(entMan, taker), Is.True);
+
+            void Left(EntityUid on, float coverage, string why)
+            {
+                Assert.That(entMan.GetComponent<WGCoatingComponent>(on).Own.Coverage, Is.EqualTo(coverage).Within(0.01f), why);
+            }
 
             // Picked up off a stained coat, blood brings its share of the oil along.
             var smeared = entMan.SpawnAttachedTo("ClothingOuterCoatLab", map.GridCoords);
