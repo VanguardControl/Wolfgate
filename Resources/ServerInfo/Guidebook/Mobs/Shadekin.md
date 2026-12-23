@@ -40,7 +40,7 @@
 
   Each minute in the Dark gives you a charge, up to three. Annoying light or brighter takes one every 30 seconds. Spend one on the [bold]Snuff a Lamp[/bold] action to drink the light of a wall lamp.
 
-  - Keep an empty hand on the lamp for 2 seconds. It crackles and flickers, and everyone near can see it is you.
+  - Keep an empty hand on the lamp for 2 seconds. It crackles and flickers, and everyone near sees you do it.
   - It stays out for 45 seconds, and you can only have one lamp out at a time. Anyone can touch it to light it again.
   - Only plain wall lamps work, not emergency lights, signs or floor lights. You can't do it while cloaked.
 

@@ -121,7 +121,7 @@ public sealed partial class WGDarkHandSystem : EntitySystem
             {
                 Text = Loc.GetString("wg-dark-hand-verb-let-go"),
                 Icon = Icon,
-                Act = () => Part((ent, leader), "wg-dark-hand-end-apart"),
+                Act = () => Part((ent.Owner, leader), "wg-dark-hand-end-apart"),
             });
             return;
         }
