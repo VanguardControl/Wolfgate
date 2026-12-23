@@ -402,19 +402,24 @@ public sealed partial class WGCompanyWindow
         {
             if (rank == null)
                 _addingRank = false;
+            // An untouched picker sends no parent, so saving other fields can't undo a move made since the window was drawn.
+            int? newParent = rank != null && answersTo.SelectedId == (parent ?? 0) ? null : answersTo.SelectedId;
             Send(new WGCompanyRequest(WGCompanyAction.UpsertRank)
             {
-                CompanyId = own.Id, RankId = rank?.Id, ParentId = answersTo.SelectedId, Name = title.Text, Wage = ParseNumber(wage),
+                CompanyId = own.Id, RankId = rank?.Id, ParentId = newParent, Name = title.Text, Wage = ParseNumber(wage),
                 WithdrawCap = ParseNumber(cap), BaseJob = jobs[job.SelectedId], Permissions = permissions,
             });
         }));
         if (rank != null)
         {
             var siblings = own.Ranks.Where(entry => entry.ParentId == rank.ParentId).ToArray();
-            actions.AddChild(Button("rank-up", () => Send(new WGCompanyRequest(WGCompanyAction.MoveRank) { CompanyId = own.Id, RankId = rank.Id, Up = true }),
-                siblings[0].Id == rank.Id));
-            actions.AddChild(Button("rank-down", () => Send(new WGCompanyRequest(WGCompanyAction.MoveRank) { CompanyId = own.Id, RankId = rank.Id }),
-                siblings[^1].Id == rank.Id));
+            if (siblings.Length > 1)
+            {
+                actions.AddChild(Button("rank-up", () => Send(new WGCompanyRequest(WGCompanyAction.MoveRank) { CompanyId = own.Id, RankId = rank.Id, Up = true }),
+                    siblings[0].Id == rank.Id));
+                actions.AddChild(Button("rank-down", () => Send(new WGCompanyRequest(WGCompanyAction.MoveRank) { CompanyId = own.Id, RankId = rank.Id }),
+                    siblings[^1].Id == rank.Id));
+            }
             actions.AddChild(Confirm("rank-remove", () => Send(new WGCompanyRequest(WGCompanyAction.RemoveRank) { CompanyId = own.Id, RankId = rank.Id })));
         }
         editor.AddChild(actions);

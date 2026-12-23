@@ -119,7 +119,8 @@ order Move left and Move right give them. Member lists sort by it, a deleted own
 takes come from its start, and new members start at its end: the rank furthest from the owner, the last one if several are.
 
 The Ranks tab draws the tree (`WGCompanyRankTree`). Clicking a rank shows its fields below, where Answers to moves it and its
-branch, and Add a rank under this one makes a new rank there.
+branch, and Add a rank under this one makes a new rank there. Move left and Move right show only for a rank with others under
+the same parent, so a single line is reordered with Answers to.
 
 **Owner rank.** The owner has a rank of their own (title, base job and job icon, stored on the company row; its id is
 the company id negated), set by clicking the owner in the Ranks tab. It defaults to "Owner" and Contractor and grants every

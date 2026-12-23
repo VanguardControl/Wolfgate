@@ -225,7 +225,8 @@ public sealed partial class WGCompanySystem
                 return UpsertRank(company, you, msg);
             case WGCompanyAction.RemoveRank when Has(company, you, WGCompanyPermissions.EditRanks) &&
                                                 ManagedRank(company, you, msg.RankId) is { } removed:
-                if (company.Ranks.Count <= 1 || company.Members.Values.Any(entry => entry.Rank == removed.Id) ||
+                // A rank still being added has no id yet, so nobody could hold it.
+                if (company.Ranks.Count(entry => entry.Id != 0) <= 1 || company.Members.Values.Any(entry => entry.Rank == removed.Id) ||
                     company.Ranks.Any(entry => entry.Id == 0 && entry.Parent == removed.Id))
                     return "wg-company-error-rank-in-use";
                 company.Ranks.Remove(removed);
