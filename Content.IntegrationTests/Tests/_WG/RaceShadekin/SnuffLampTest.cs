@@ -3,6 +3,7 @@ using System;
 using System.Threading.Tasks;
 using Content.IntegrationTests.Tests._WG.Wolfmed;
 using Content.Server._WG.RaceShadekin.SnuffLamp;
+using Content.Server.Light.EntitySystems;
 using Content.Server.Power.Components;
 using Content.Shared._WG.RaceShadekin.SnuffLamp;
 using Content.Shared.Interaction;
@@ -47,6 +48,8 @@ public sealed class SnuffLampTest : WolfmedGameTest
             {
                 spawned[i] = SEntMan.SpawnAttachedTo(lamps[i], map.GridCoords);
                 SEntMan.GetComponent<ApcPowerReceiverComponent>(spawned[i]).NeedsPower = false;
+                // Landing lights start switched off.
+                SEntMan.System<PoweredLightSystem>().SetState(spawned[i], true);
             }
         });
         await RunSeconds(1);
