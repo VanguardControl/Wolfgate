@@ -255,6 +255,71 @@ public sealed class PowderSimulationTest
         Assert.DoesNotThrow(() => Run(sim, 3));
     }
 
+    /// <summary>A tick can be cut short, and the game goes on afterwards.</summary>
+    [Test]
+    public void RunningTickCanBeStopped()
+    {
+        var sim = new PowderSimulation();
+        PowderScenes.Load(sim, 0);
+        var before = sim.Parts.Select(p => (p.X, p.Y)).ToArray();
+        sim.Stop = true;
+        sim.Tick();
+        Assert.That(sim.Parts.Select(p => (p.X, p.Y)), Is.EqualTo(before));
+
+        sim.Stop = false;
+        PowderScenes.Load(sim, 0);
+        Run(sim, 20);
+        AssertState(sim, 113608, 0xca6c6c78bc48cfabUL);
+    }
+
+    /// <summary>An empty screen is only idle once nothing on it can change any more.</summary>
+    [Test]
+    public void OnlyAStillScreenIsIdle()
+    {
+        var sim = new PowderSimulation();
+        sim.Tick();
+        Assert.That(sim.IsIdle);
+
+        sim.Air.Pressure[5000] = 10;
+        sim.Tick();
+        Assert.That(sim.IsIdle, Is.False);
+
+        Array.Clear(sim.Air.Pressure);
+        Array.Clear(sim.Air.Vx);
+        Array.Clear(sim.Air.Vy);
+        sim.CreatePart(-1, 300, 200, Pt.DMND);
+        sim.Tick();
+        Assert.That(sim.IsIdle, Is.False);
+
+        sim.KillPart(PowderConfig.Id(sim.Map[200 * PowderConfig.XRes + 300]));
+        sim.Tick();
+        Assert.That(sim.IsIdle);
+        sim.Walls[5000] = PowderWall.Fan;
+        sim.Tick();
+        Assert.That(sim.IsIdle, Is.False);
+    }
+
+    /// <summary>Glows built up once for several views must look as if each view had built up its own.</summary>
+    [Test]
+    public void SharedGlowMatchesFullDrawing([Values(PowderView.Fire, PowderView.Blob, PowderView.Fancy)] PowderView view)
+    {
+        var sim = new PowderSimulation();
+        PowderScenes.Load(sim, 2);
+        Run(sim, 10);
+        var full = new PowderRenderer { View = view };
+        var shared = new PowderRenderer { KeepFire = true };
+        for (var pass = 0; pass < 7; pass++)
+        {
+            full.Render(sim);
+            shared.Glow(sim, pass == 0);
+        }
+
+        full.Render(sim);
+        shared.View = view;
+        shared.Render(sim);
+        Assert.That(shared.Pixels, Is.EqualTo(full.Pixels));
+    }
+
     private static int[] CountTypes(PowderSimulation sim)
     {
         var counts = new int[PowderConfig.ElementCount];

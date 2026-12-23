@@ -1,3 +1,4 @@
+using System.Linq;
 using Content.Client._WG.PowderToy.Engine;
 using SixLabors.ImageSharp.PixelFormats;
 
@@ -10,16 +11,33 @@ public sealed partial class PowderToySession
     public const int ThumbnailHeight = Height / Shrink;
 
     // Fire and glows build up over several frames.
-    private const int GlowPasses = 8;
+    private const int GlowPasses = 7;
 
     private static readonly int Views = Enum.GetValues<PowderView>().Length;
+    private static readonly PowderView[] ThumbnailOrder = Enum.GetValues<PowderView>()
+        .OrderBy(v => v is PowderView.Fire or PowderView.Blob or PowderView.Fancy ? 0 : 1).ToArray();
 
     private readonly Rgba32[] _thumbnail = new Rgba32[ThumbnailWidth * ThumbnailHeight];
     private readonly Rgba32[]?[] _thumbnails = new Rgba32[Views][];
     private readonly int[] _thumbnailVersions = new int[Views];
     private PowderRenderer? _thumbnailRenderer;
-    private int _thumbnailView;
-    private int _thumbnailPass;
+    private bool _thumbnailTurn;
+    private int _thumbnailStep;
+
+    // Steps taken since the simulation last changed.
+    private int _thumbnailSteps;
+
+    /// <summary>Whether nothing moves, so no pictures are drawn, but some small ones are still out of date.</summary>
+    private bool NeedsThumbnails
+    {
+        get
+        {
+            lock (_lock)
+            {
+                return (Paused || _idle) && _thumbnailSteps < 2 * (GlowPasses + Views);
+            }
+        }
+    }
 
     /// <summary>Whether to keep a small picture of every view up to date.</summary>
     public bool Thumbnails;
@@ -37,27 +55,37 @@ public sealed partial class PowderToySession
         }
     }
 
-    /// <summary>Does one pass of one view, so that fourteen views don't hold up the picture.</summary>
+    /// <summary>
+    /// Does one step, so that fourteen views don't hold up the picture: first fire and glows build up, once for all the
+    /// views that have them, and then each view is drawn.
+    /// </summary>
     private void DrawThumbnail(PowderSimulation sim)
     {
-        var view = (PowderView) _thumbnailView;
-        _thumbnailRenderer ??= new PowderRenderer();
+        var step = _thumbnailStep;
+        _thumbnailStep = (step + 1) % (GlowPasses + Views);
+        lock (_lock)
+        {
+            _thumbnailSteps++;
+        }
+
+        _thumbnailRenderer ??= new PowderRenderer { KeepFire = true };
+        if (step < GlowPasses)
+        {
+            _thumbnailRenderer.Glow(sim, step == 0);
+            return;
+        }
+
+        // The views with fire first, before the others clear away what built up.
+        var view = ThumbnailOrder[step - GlowPasses];
         _thumbnailRenderer.View = view;
         _thumbnailRenderer.Render(sim);
-        _thumbnailPass++;
-        if (view is PowderView.Fire or PowderView.Blob or PowderView.Fancy && _thumbnailPass < GlowPasses)
-            return;
-
         ShrinkTo(_thumbnailRenderer.Pixels, _thumbnail);
         lock (_lock)
         {
-            var pixels = _thumbnails[_thumbnailView] ??= new Rgba32[_thumbnail.Length];
+            var pixels = _thumbnails[(int) view] ??= new Rgba32[_thumbnail.Length];
             Array.Copy(_thumbnail, pixels, pixels.Length);
-            _thumbnailVersions[_thumbnailView]++;
+            _thumbnailVersions[(int) view]++;
         }
-
-        _thumbnailPass = 0;
-        _thumbnailView = (_thumbnailView + 1) % Views;
     }
 
     private static void ShrinkTo(Rgba32[] from, Rgba32[] to)

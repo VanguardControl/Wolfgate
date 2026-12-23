@@ -110,6 +110,8 @@ public sealed partial class PowderSimulation
 
     // Up to five kinds of Game of Life neighbours for each pixel. Made when first needed; it is large.
     private uint[] _golNeighbours = Array.Empty<uint>();
+    private uint[] _golOthers = Array.Empty<uint>();
+    private readonly List<int> _golDying = new();
 
     private int _golTimer;
     private int _sandColour;
@@ -129,8 +131,12 @@ public sealed partial class PowderSimulation
         }
 
         InitCanMove();
+        InitLiquids();
         for (var type = 0; type < ElementCount; type++)
         {
+            if ((Elements[type].Properties & Props.Energy) != 0)
+                _energyTypes.Add(type);
+
             Burns[type] = Elements[type].Flammable != 0 || type is Pt.THRM or Pt.COAL or Pt.BCOL;
         }
 
@@ -150,6 +156,7 @@ public sealed partial class PowderSimulation
         Array.Clear(Portals);
         Array.Clear(Wireless);
         Array.Clear(_golNeighbours);
+        Array.Clear(_golOthers);
         Array.Clear(_loveGrid);
         Array.Clear(_lolzGrid);
         Array.Clear(PistonParts);
@@ -215,6 +222,9 @@ public sealed partial class PowderSimulation
         _gravityChanged = true;
         GravWallChanged = true;
     }
+
+    /// <summary>Nothing on screen but walls, and still air, so that the next tick would look the same.</summary>
+    public bool IsIdle => ParticleCount == 0 && Active == 0 && Air.Still && EmpDecor == 0 && !AmbientHeat;
 
     /// <summary>Runs one tick.</summary>
     public void Tick()
@@ -397,6 +407,7 @@ public sealed partial class PowderSimulation
     /// <summary>Rebuilds the particle maps, ages particles and tidies the free list.</summary>
     private void RebuildMap()
     {
+        ForgetLiquids();
         Array.Clear(Map);
         Array.Clear(MapCount);
         Array.Clear(Photons);

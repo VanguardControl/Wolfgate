@@ -60,8 +60,8 @@ internal static class Warp
                     parts[Id(r)].Vx = sim.Random.Between(-2, 1) + 0.5f;
                     parts[Id(r)].Vy = (float) sim.Random.Between(-2, 1);
                     parts[i].Life += 4;
-                    pmap[y * XRes + x] = r;
-                    pmap[(y + ry) * XRes + x + rx] = MapEntry(i, parts[i].Type);
+                    sim.SetMap(x, y, r);
+                    sim.SetMap(x + rx, y + ry, MapEntry(i, parts[i].Type));
                     trade = 5;
                 }
             }

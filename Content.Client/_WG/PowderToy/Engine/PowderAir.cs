@@ -1,5 +1,6 @@
 // Ported from The Powder Toy (GPL-3.0), src/simulation/Air.cpp. See LICENSE.txt.
 
+using System.Runtime.CompilerServices;
 using static Content.Client._WG.PowderToy.Engine.PowderConfig;
 
 namespace Content.Client._WG.PowderToy.Engine;
@@ -33,6 +34,11 @@ public sealed class PowderAir
     private float[] _nextPressure = new float[CellCount];
     private float[] _nextHeat = new float[CellCount];
     private readonly float[] _kernel = new float[9];
+
+    // Cells at the edge or beside something that blocks air (or heat), whose neighbours have to be looked at one by one.
+    private readonly bool[] _rough = new bool[CellCount];
+    private readonly int[] _blocked = new int[CellCount];
+    private readonly float[] _spin = new float[CellCount];
 
     public PowderAir(PowderSimulation sim)
     {
@@ -97,6 +103,8 @@ public sealed class PowderAir
             hv[(YCells - 2) * XCells + i] = hv[(YCells - 1) * XCells + i] = AmbientTemp;
         }
 
+        var rough = _rough;
+        FindBlocked(null, block);
         for (var y = 0; y < YCells; y++)
         {
             for (var x = 0; x < XCells; x++)
@@ -105,21 +113,30 @@ public sealed class PowderAir
                 var dh = 0.0f;
                 var dx = 0.0f;
                 var dy = 0.0f;
-                for (var j = -1; j <= 1; j++)
+                if (!rough[c])
                 {
-                    for (var i = -1; i <= 1; i++)
+                    dh = Smooth(hv, kernel, c);
+                    dx = Smooth(vx, kernel, c);
+                    dy = Smooth(vy, kernel, c);
+                }
+                else
+                {
+                    for (var j = -1; j <= 1; j++)
                     {
-                        var f = kernel[i + 1 + (j + 1) * 3];
-                        var n = c;
-                        if (y + j > 0 && y + j < YCells - 1 && x + i > 0 && x + i < XCells - 1 &&
-                            (block[c + j * XCells + i] & 0x8) == 0)
+                        for (var i = -1; i <= 1; i++)
                         {
-                            n = c + j * XCells + i;
-                        }
+                            var f = kernel[i + 1 + (j + 1) * 3];
+                            var n = c;
+                            if (y + j > 0 && y + j < YCells - 1 && x + i > 0 && x + i < XCells - 1 &&
+                                (block[c + j * XCells + i] & 0x8) == 0)
+                            {
+                                n = c + j * XCells + i;
+                            }
 
-                        dh += hv[n] * f;
-                        dx += vx[n] * f;
-                        dy += vy[n] * f;
+                            dh += hv[n] * f;
+                            dx += vx[n] * f;
+                            dy += vy[n] * f;
+                        }
                     }
                 }
 
@@ -212,21 +229,26 @@ public sealed class PowderAir
             DampEdge((YCells - 1) * XCells + i);
         }
 
-        for (var y = 1; y < YCells - 1; y++)
-        {
-            for (var x = 1; x < XCells - 1; x++)
-            {
-                var c = y * XCells + x;
-                if (!block[c])
-                    continue;
+        Still = IsStill();
+        if (Still)
+            return;
 
-                vx[c] = 0.0f;
-                vx[c - 1] = 0.0f;
-                vx[c + 1] = 0.0f;
-                vy[c] = 0.0f;
-                vy[c - XCells] = 0.0f;
-                vy[c + XCells] = 0.0f;
-            }
+        var rough = _rough;
+        var spin = _spin;
+        var blocks = FindBlocked(block, null);
+        for (var k = 0; k < blocks; k++)
+        {
+            var c = _blocked[k];
+            var x = c % XCells;
+            if (c < XCells || c >= CellCount - XCells || x == 0 || x == XCells - 1)
+                continue;
+
+            vx[c] = 0.0f;
+            vx[c - 1] = 0.0f;
+            vx[c + 1] = 0.0f;
+            vy[c] = 0.0f;
+            vy[c - XCells] = 0.0f;
+            vy[c + XCells] = 0.0f;
         }
 
         for (var y = 1; y < YCells - 1; y++)
@@ -250,10 +272,24 @@ public sealed class PowderAir
                 var dy = pv[c - XCells] - pv[c + XCells];
                 vx[c] = vx[c] * VelocityLoss + dx * StepVelocity * 0.5f;
                 vy[c] = vy[c] * VelocityLoss + dy * StepVelocity * 0.5f;
+                if (!rough[c])
+                    continue;
+
                 if (block[c - 1] || block[c] || block[c + 1])
                     vx[c] = 0;
                 if (block[c - XCells] || block[c] || block[c + XCells])
                     vy[c] = 0;
+            }
+        }
+
+        for (var y = 2; y < YCells - 2; y++)
+        {
+            for (var x = 2; x < XCells - 2; x++)
+            {
+                var c = y * XCells + x;
+                spin[c] = rough[c]
+                    ? Vorticity(y, x)
+                    : (vy[c + 1] - vy[c - 1] - (vx[c + XCells] - vx[c - XCells])) * 0.5f;
             }
         }
 
@@ -265,21 +301,30 @@ public sealed class PowderAir
                 var dx = 0.0f;
                 var dy = 0.0f;
                 var dp = 0.0f;
-                for (var j = -1; j < 2; j++)
+                if (!rough[c])
                 {
-                    for (var i = -1; i < 2; i++)
+                    dx = Smooth(vx, kernel, c);
+                    dy = Smooth(vy, kernel, c);
+                    dp = Smooth(pv, kernel, c);
+                }
+                else
+                {
+                    for (var j = -1; j < 2; j++)
                     {
-                        var f = kernel[i + 1 + (j + 1) * 3];
-                        var n = c;
-                        if (y + j > 0 && y + j < YCells - 1 && x + i > 0 && x + i < XCells - 1 &&
-                            !block[c + j * XCells + i])
+                        for (var i = -1; i < 2; i++)
                         {
-                            n = c + j * XCells + i;
-                        }
+                            var f = kernel[i + 1 + (j + 1) * 3];
+                            var n = c;
+                            if (y + j > 0 && y + j < YCells - 1 && x + i > 0 && x + i < XCells - 1 &&
+                                !block[c + j * XCells + i])
+                            {
+                                n = c + j * XCells + i;
+                            }
 
-                        dx += vx[n] * f;
-                        dy += vy[n] * f;
-                        dp += pv[n] * f;
+                            dx += vx[n] * f;
+                            dy += vy[n] * f;
+                            dp += pv[n] * f;
+                        }
                     }
                 }
 
@@ -316,10 +361,10 @@ public sealed class PowderAir
 
                 if (x > 1 && x < XCells - 2 && y > 1 && y < YCells - 2)
                 {
-                    var dwx = (MathF.Abs(Vorticity(y, x + 1)) - MathF.Abs(Vorticity(y, x - 1))) * 0.5f;
-                    var dwy = (MathF.Abs(Vorticity(y + 1, x)) - MathF.Abs(Vorticity(y - 1, x))) * 0.5f;
+                    var w = spin[c];
+                    var dwx = (MathF.Abs(spin[c + 1]) - MathF.Abs(spin[c - 1])) * 0.5f;
+                    var dwy = (MathF.Abs(spin[c + XCells]) - MathF.Abs(spin[c - XCells])) * 0.5f;
                     var norm = (float) Math.Sqrt((double) dwx * dwx + (double) dwy * dwy);
-                    var w = Vorticity(y, x);
 
                     dx += VorticityCoefficient / 5.0f * dwy / (norm + 0.001f) * w;
                     dy += VorticityCoefficient / 5.0f * -dwx / (norm + 0.001f) * w;
@@ -340,6 +385,69 @@ public sealed class PowderAir
         (Vx, _nextVx) = (_nextVx, Vx);
         (Vy, _nextVy) = (_nextVy, Vy);
         (Pressure, _nextPressure) = (_nextPressure, Pressure);
+    }
+
+    /// <summary>The last step changed nothing.</summary>
+    public bool Still { get; private set; }
+
+    /// <summary>No pressure or wind anywhere and no fan, so the step would change nothing.</summary>
+    private bool IsStill()
+    {
+        for (var c = 0; c < CellCount; c++)
+        {
+            if (Pressure[c] != 0 || Vx[c] != 0 || Vy[c] != 0)
+                return false;
+        }
+
+        return _sim.Walls.AsSpan().IndexOf(PowderWall.Fan) < 0;
+    }
+
+    /// <summary>Lists what blocks air, or heat, and marks the cells beside it. Returns how many there are.</summary>
+    private int FindBlocked(bool[]? air, byte[]? heat)
+    {
+        var rough = _rough;
+        Array.Clear(rough);
+        Array.Fill(rough, true, 0, XCells * 2);
+        Array.Fill(rough, true, CellCount - XCells * 2, XCells * 2);
+        for (var c = XCells * 2; c < CellCount - XCells * 2; c += XCells)
+        {
+            rough[c] = rough[c + 1] = rough[c + XCells - 2] = rough[c + XCells - 1] = true;
+        }
+
+        var count = 0;
+        for (var c = 0; c < CellCount; c++)
+        {
+            if (!(air != null ? air[c] : (heat![c] & 0x8) != 0))
+                continue;
+
+            _blocked[count++] = c;
+            var x = c % XCells;
+            if (c < XCells || c >= CellCount - XCells || x == 0 || x == XCells - 1)
+                continue;
+
+            for (var n = c - XCells; n <= c + XCells; n += XCells)
+            {
+                rough[n - 1] = rough[n] = rough[n + 1] = true;
+            }
+        }
+
+        return count;
+    }
+
+    /// <summary>A cell and its neighbours, weighted, added up in the original's order.</summary>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    private static float Smooth(float[] v, float[] kernel, int c)
+    {
+        var sum = v[c - XCells - 1] * kernel[0];
+        sum += v[c - XCells] * kernel[1];
+        sum += v[c - XCells + 1] * kernel[2];
+        sum += v[c - 1] * kernel[3];
+        sum += v[c] * kernel[4];
+        sum += v[c + 1] * kernel[5];
+        sum += v[c + XCells - 1] * kernel[6];
+        sum += v[c + XCells] * kernel[7];
+        sum += v[c + XCells + 1] * kernel[8];
+        return sum;
     }
 
     private void DampEdge(int c)

@@ -20,11 +20,21 @@ public sealed partial class PowderToySession : IDisposable
     // Ticks asked for ahead, so the worker isn't left waiting for the next client frame.
     private const int MaxTicksDue = 2;
 
+    // Empty ticks drawn after everything is gone, for fire and the persistent view to fade.
+    private const int FadeTicks = 300;
+
     private readonly object _lock = new();
     private readonly Queue<Action<PowderSimulation>> _edits = new();
     private readonly List<PowderToyTimes> _listeners = new();
-    private readonly PowderSimulation _shown = new();
-    private readonly PowderRenderer _renderer = new();
+
+    // Each worker keeps a thread of the pool. With too few left, the engine's own jobs can wait a second or more for
+    // one and the client freezes, so on a small PC one worker does both.
+    private static readonly bool OneWorker = Environment.ProcessorCount < 4;
+
+    // Made by the workers, since the client's main thread makes the session and each of these takes milliseconds.
+    private PowderSimulation _shown = default!;
+    private PowderSimulation? _running;
+    private PowderRenderer? _renderer;
     private Rgba32[] _front = new Rgba32[Width * Height];
     private Rgba32[] _back = new Rgba32[Width * Height];
     private Rgba32[] _taken = new Rgba32[Width * Height];
@@ -34,6 +44,9 @@ public sealed partial class PowderToySession : IDisposable
     private int _controls2;
     private bool _drawing;
     private bool _changed;
+    private bool _redraw;
+    private int _idleTicks;
+    private bool _idle;
     private bool _frameReady;
     private bool _stopping;
     private Vector2i? _lookingAt;
@@ -53,19 +66,18 @@ public sealed partial class PowderToySession : IDisposable
     public PowderToySession()
     {
         Task.Run(() => Guard(RunSimulation));
-        Task.Run(() => Guard(RunDrawing));
+        if (!OneWorker)
+            Task.Run(() => Guard(RunDrawing));
     }
 
     /// <summary>Asks for the ticks that have come due. Those the worker can't keep up with are dropped.</summary>
     public void Update(float deltaSeconds)
     {
-        if (Paused)
-        {
-            if (Thumbnails)
-                Redraw();
+        if (Thumbnails && NeedsThumbnails)
+            Redraw();
 
+        if (Paused)
             return;
-        }
 
         _accumulator = Math.Min(_accumulator + deltaSeconds, TickSeconds * MaxTicksDue);
         while (_accumulator >= TickSeconds)
@@ -90,6 +102,19 @@ public sealed partial class PowderToySession : IDisposable
     {
         lock (_lock)
         {
+            _edits.Enqueue(edit);
+            Monitor.PulseAll(_lock);
+        }
+    }
+
+    /// <summary>Changes everything on screen, without waiting for a slow tick to end first.</summary>
+    public void Replace(Action<PowderSimulation> edit)
+    {
+        lock (_lock)
+        {
+            if (_running != null)
+                _running.Stop = true;
+
             _edits.Enqueue(edit);
             Monitor.PulseAll(_lock);
         }
@@ -122,11 +147,7 @@ public sealed partial class PowderToySession : IDisposable
     {
         lock (_lock)
         {
-            // An edit that is already waiting ends in a new picture anyway.
-            if (_edits.Count > 0)
-                return;
-
-            _edits.Enqueue(_ => { });
+            _redraw = true;
             Monitor.PulseAll(_lock);
         }
     }
@@ -201,6 +222,9 @@ public sealed partial class PowderToySession : IDisposable
         lock (_lock)
         {
             _stopping = true;
+            if (_running != null)
+                _running.Stop = true;
+
             Monitor.PulseAll(_lock);
         }
     }
@@ -225,6 +249,15 @@ public sealed partial class PowderToySession : IDisposable
     private void RunSimulation()
     {
         var sim = new PowderSimulation();
+        if (!OneWorker)
+            _shown = new PowderSimulation();
+
+        lock (_lock)
+        {
+            _running = sim;
+            sim.Stop = _stopping;
+        }
+
         var edits = new List<Action<PowderSimulation>>();
         var stopwatch = new Stopwatch();
 
@@ -232,10 +265,11 @@ public sealed partial class PowderToySession : IDisposable
         {
             bool tick;
             bool draw;
+            bool redraw;
             Vector2i? lookingAt;
             lock (_lock)
             {
-                while (!_stopping && _ticksDue == 0 && _edits.Count == 0 && !_lookMoved && (!_changed || _drawing))
+                while (!_stopping && _ticksDue == 0 && _edits.Count == 0 && !_redraw && !_lookMoved && (!_changed || _drawing))
                 {
                     Monitor.Wait(_lock);
                 }
@@ -247,8 +281,11 @@ public sealed partial class PowderToySession : IDisposable
                 if (tick)
                     _ticksDue--;
 
+                sim.Stop = false;
                 edits.AddRange(_edits);
                 _edits.Clear();
+                redraw = _redraw;
+                _redraw = false;
                 sim.Player.Comm = _controls;
                 sim.Player2.Comm = _controls2;
                 lookingAt = _lookingAt;
@@ -274,18 +311,40 @@ public sealed partial class PowderToySession : IDisposable
                 }
             }
 
+            // An empty screen with still air stays as it is, so it isn't drawn again.
+            if (edits.Count > 0 || tick && !sim.IsIdle)
+                _idleTicks = 0;
+            else if (tick && _idleTicks < FadeTicks)
+                _idleTicks++;
+
+            var moved = edits.Count > 0 || tick && _idleTicks < FadeTicks;
             PowderToyReading? reading = lookingAt is { } pixel ? Read(sim, pixel) : null;
             lock (_lock)
             {
                 _reading = reading;
                 ParticleCount = sim.ParticleCount;
-                _changed |= tick || edits.Count > 0;
+                _changed |= moved || redraw;
+                _idle = _idleTicks == FadeTicks;
+                if (moved)
+                    _thumbnailSteps = 0;
+
                 draw = _changed && !_drawing;
             }
 
             edits.Clear();
             if (!draw)
                 continue;
+
+            if (OneWorker)
+            {
+                lock (_lock)
+                {
+                    _changed = false;
+                }
+
+                Draw(sim);
+                continue;
+            }
 
             // The other worker is waiting, so nothing reads this while it is filled.
             _shown.CopyForDrawing(sim);
@@ -300,7 +359,6 @@ public sealed partial class PowderToySession : IDisposable
 
     private void RunDrawing()
     {
-        var stopwatch = new Stopwatch();
         while (true)
         {
             lock (_lock)
@@ -314,31 +372,40 @@ public sealed partial class PowderToySession : IDisposable
                     return;
             }
 
-            stopwatch.Restart();
-            _renderer.View = View;
-            _renderer.Render(_shown);
-            Array.Copy(_renderer.Pixels, _back, _back.Length);
-            var time = (float) stopwatch.Elapsed.TotalMilliseconds;
-
-            lock (_lock)
-            {
-                (_front, _back) = (_back, _front);
-                _frameReady = true;
-                foreach (var listener in _listeners)
-                {
-                    listener.Draws.Add(time);
-                }
-            }
-
-            if (Thumbnails)
-                DrawThumbnail(_shown);
-
+            Draw(_shown);
             lock (_lock)
             {
                 _drawing = false;
                 Monitor.PulseAll(_lock);
             }
         }
+    }
+
+    /// <summary>Draws a picture for the client to take.</summary>
+    private void Draw(PowderSimulation sim)
+    {
+        var stopwatch = new Stopwatch();
+        stopwatch.Start();
+        _renderer ??= new PowderRenderer();
+        _renderer.View = View;
+        _renderer.Render(sim);
+        Array.Copy(_renderer.Pixels, _back, _back.Length);
+        var time = (float) stopwatch.Elapsed.TotalMilliseconds;
+
+        lock (_lock)
+        {
+            (_front, _back) = (_back, _front);
+            _frameReady = true;
+            foreach (var listener in _listeners)
+            {
+                listener.Draws.Add(time);
+            }
+        }
+
+        // At every other picture, since a step can take as long as the picture did.
+        _thumbnailTurn = !_thumbnailTurn;
+        if (Thumbnails && _thumbnailTurn)
+            DrawThumbnail(sim);
     }
 
     private static PowderToyReading Read(PowderSimulation sim, Vector2i pixel)

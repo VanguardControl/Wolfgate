@@ -22,12 +22,13 @@ public sealed partial class PowderToySession
     {
         Edit(sim =>
         {
-            var renderer = new PowderRenderer { View = PowderView.Fire };
+            var renderer = new PowderRenderer { KeepFire = true };
             for (var pass = 0; pass < GlowPasses; pass++)
             {
-                renderer.Render(sim);
+                renderer.Glow(sim, pass == 0);
             }
 
+            renderer.Render(sim);
             var small = new Rgba32[ThumbnailWidth * ThumbnailHeight];
             ShrinkTo(renderer.Pixels, small);
             var picture = new byte[small.Length * 3];

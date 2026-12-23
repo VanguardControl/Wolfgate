@@ -341,10 +341,10 @@ internal static class Pstn
                     int jP = sim.PistonParts[j];
                     int srcX = (int) (sim.Parts[jP].X + 0.5f), srcY = (int) (sim.Parts[jP].Y + 0.5f);
                     int destX = srcX - directionX * amount, destY = srcY - directionY * amount;
-                    sim.Map[srcY * XRes + srcX] = 0;
+                    sim.SetMap(srcX, srcY, 0);
                     sim.Parts[jP].X = (float) destX;
                     sim.Parts[jP].Y = (float) destY;
-                    sim.Map[destY * XRes + destX] = MapEntry(jP, sim.Parts[jP].Type);
+                    sim.SetMap(destX, destY, MapEntry(jP, sim.Parts[jP].Type));
                 }
                 return amount;
             }
@@ -369,10 +369,10 @@ internal static class Pstn
                         continue;
                     int srcX = (int) (sim.Parts[jP].X + 0.5f), srcY = (int) (sim.Parts[jP].Y + 0.5f);
                     int destX = srcX + directionX * possibleMovement, destY = srcY + directionY * possibleMovement;
-                    sim.Map[srcY * XRes + srcX] = 0;
+                    sim.SetMap(srcX, srcY, 0);
                     sim.Parts[jP].X = (float) destX;
                     sim.Parts[jP].Y = (float) destY;
-                    sim.Map[destY * XRes + destX] = MapEntry(jP, sim.Parts[jP].Type);
+                    sim.SetMap(destX, destY, MapEntry(jP, sim.Parts[jP].Type));
                 }
                 return possibleMovement;
             }

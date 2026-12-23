@@ -12,6 +12,12 @@ public sealed partial class PowderSimulation
     private readonly int[] _around = new int[8];
     private readonly int[] _heatShare = new int[8];
 
+    /// <summary>
+    /// Ends the tick that is running after the particle it is at, for when its result isn't wanted any more. Some
+    /// creations take half a minute a tick.
+    /// </summary>
+    public bool Stop;
+
     private void UpdateParticles()
     {
         var parts = Parts;
@@ -21,7 +27,7 @@ public sealed partial class PowderSimulation
         var vy = Air.Vy;
         var pressure = Air.Pressure;
 
-        for (var i = 0; i < Active; i++)
+        for (var i = 0; i < Active && !Stop; i++)
         {
             ref var part = ref parts[i];
             var type = part.Type;

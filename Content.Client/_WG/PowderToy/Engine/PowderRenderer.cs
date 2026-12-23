@@ -135,7 +135,9 @@ public sealed partial class PowderRenderer
         if (View != _lastView)
         {
             _lastView = View;
-            ClearFire();
+            if (!KeepFire)
+                ClearFire();
+
             Array.Fill(_kept, new Rgba32(0, 0, 0, 255));
         }
 
@@ -169,8 +171,56 @@ public sealed partial class PowderRenderer
             BendLight();
     }
 
+    private bool _glowOnly;
+    private bool _plainView;
+    private uint[] _plain = Array.Empty<uint>();
+
+    /// <summary>
+    /// Lets fire and glows build up by one frame without drawing. They build up the same way in the fire, blob and fancy
+    /// views, so one build-up serves all three.
+    /// </summary>
+    public void Glow(PowderSimulation sim, bool restart)
+    {
+        Sim = sim;
+        View = PowderView.Fire;
+        if (restart)
+            ClearFire();
+
+        _modes = Fires | PixelMode.FireSpark | Effects | Basic;
+        _glowOnly = true;
+        DrawWalls();
+        DrawParticles();
+        DrawFire();
+        _glowOnly = false;
+    }
+
+    /// <summary>Whether fire carries over to the next frame when the view changes, for pictures of several views.</summary>
+    public bool KeepFire;
+
+    /// <summary>The colours of elements that are a plain dot in most views, or 0 for the others.</summary>
+    private uint[] FindPlain(PowderElement[] elements)
+    {
+        const uint special = Props.Gas | Props.Radioactive | Props.HotGlow;
+        var plain = new uint[elements.Length];
+        for (var type = 1; type < elements.Length; type++)
+        {
+            var element = elements[type];
+            if (element.Graphics == null && (element.Properties & special) == 0)
+                plain[type] = new Rgba32((byte) (element.Colour >> 16), (byte) (element.Colour >> 8), (byte) element.Colour, 255).PackedValue;
+        }
+
+        return plain;
+    }
+
     private void DrawParticles()
     {
+        if (_plain.Length == 0)
+            _plain = FindPlain(Sim.Elements);
+
+        _plainView = (_modes & (PixelMode.Blob | PixelMode.Blur)) == 0 && View is not (PowderView.Heat or
+            PowderView.DynamicHeat or PowderView.LifeGradient or PowderView.HeatGradient or PowderView.Destructibility);
+        var decorated = Decorations == DecorationLevel.Disabled ? 0u : 0xFF000000u;
+
         var parts = Sim.Parts;
         _budget = 1000000;
         _stickmen.Clear();
@@ -180,7 +230,18 @@ public sealed partial class PowderRenderer
             if (part.Type == 0)
                 continue;
 
-            if (part.Type is Pt.STKM or Pt.STKM2 or Pt.FIGH)
+            if ((_plainView || _glowOnly) && _plain[part.Type] != 0 && (_glowOnly || (part.Dcolour & decorated) == 0))
+            {
+                var x = (int) (part.X + 0.5f);
+                var y = (int) (part.Y + 0.5f);
+                if (_glowOnly || !InBounds(x, y))
+                    continue;
+
+                var over = Typ(Sim.Photons[y * XRes + x]);
+                if (over == 0 || over is Pt.STKM or Pt.STKM2 or Pt.FIGH || (Sim.Elements[part.Type].Properties & Props.Energy) != 0)
+                    Pixels[y * XRes + x].PackedValue = _plain[part.Type];
+            }
+            else if (part.Type is Pt.STKM or Pt.STKM2 or Pt.FIGH)
                 _stickmen.Add(i);
             else
                 DrawParticle(ref part);
@@ -243,6 +304,14 @@ public sealed partial class PowderRenderer
         look.FireGreen = Math.Clamp(look.FireGreen, 0, 255);
         look.FireBlue = Math.Clamp(look.FireBlue, 0, 255);
         look.FireAlpha = Math.Clamp(look.FireAlpha, 0, 255);
+
+        if (_glowOnly)
+        {
+            if (look.FireAlpha != 0 && (look.Mode & PixelMode.Fire) != 0)
+                AddFire(x, y, look);
+
+            return;
+        }
 
         if ((look.Mode & PixelMode.Flat) != 0)
             Pixels[y * XRes + x] = new Rgba32((byte) look.Red, (byte) look.Green, (byte) look.Blue, 255);

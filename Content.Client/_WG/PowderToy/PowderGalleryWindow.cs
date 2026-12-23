@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Linq;
 using System.Numerics;
+using System.Threading.Tasks;
 using Content.Client._WG.FontAwesome;
 using Content.Client._WG.PowderToy.Engine;
 using Content.Client._WG.UserInterface.Controls;
@@ -57,6 +58,9 @@ public sealed partial class PowderGalleryWindow : DefaultWindow
     private PowderGallerySort _sort = PowderGallerySort.Top;
     private int _selected = -1;
     private int? _opening;
+
+    // Saves that were read on another thread, since a large one would hold up the client.
+    private readonly Queue<(PowderGallerySaveEvent Event, PowderSnapshot? Save)> _read = new();
     private int _page;
     private int _pages = 1;
     private float? _untilSearch;
@@ -188,6 +192,7 @@ public sealed partial class PowderGalleryWindow : DefaultWindow
 
         _open.Visible = _game.Screen.Empty;
         _openOver.Visible = !_open.Visible;
+        OpenRead();
 
         if (_untilSearch is not { } left)
             return;
@@ -311,20 +316,44 @@ public sealed partial class PowderGalleryWindow : DefaultWindow
         if (ev.Id != _opening)
             return;
 
-        _opening = null;
-        if (ev.Save == null)
+        if (ev.Save is not { } file)
         {
+            _opening = null;
             _status.Text = Loc.GetString("wg-powder-gallery-open-failed");
             return;
         }
 
-        if (PowderSave.Read(ev.Save) is not { } save)
+        Task.Run(() =>
+        {
+            var save = PowderSave.Read(file);
+            lock (_read)
+            {
+                _read.Enqueue((ev, save));
+            }
+        });
+    }
+
+    /// <summary>Opens the creation asked for, once its save has been read.</summary>
+    private void OpenRead()
+    {
+        (PowderGallerySaveEvent Event, PowderSnapshot? Save) read;
+        lock (_read)
+        {
+            if (!_read.TryDequeue(out read))
+                return;
+        }
+
+        if (read.Event.Id != _opening)
+            return;
+
+        _opening = null;
+        if (read.Save is not { } save)
         {
             _status.Text = Loc.GetString("wg-powder-gallery-open-damaged");
             return;
         }
 
-        _status.Text = Loc.GetString("wg-powder-gallery-opened", ("title", ev.Title));
+        _status.Text = Loc.GetString("wg-powder-gallery-opened", ("title", read.Event.Title));
         _game.OpenCreation(save);
     }
 

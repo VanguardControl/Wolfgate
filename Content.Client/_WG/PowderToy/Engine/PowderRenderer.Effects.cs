@@ -94,6 +94,14 @@ public sealed partial class PowderRenderer
 
     private void BlendRing(int x, int y, in ParticleLook look, int sides, int corners)
     {
+        if (IsInside(x, y, 1) && IsColour(look))
+        {
+            var colour = Spread(look);
+            BlendAt(Sides, y * XRes + x, colour * (uint) sides, 255 - (uint) sides);
+            BlendAt(Corners, y * XRes + x, colour * (uint) corners, 255 - (uint) corners);
+            return;
+        }
+
         Blend(x + 1, y, look, sides);
         Blend(x - 1, y, look, sides);
         Blend(x, y + 1, look, sides);
@@ -102,6 +110,88 @@ public sealed partial class PowderRenderer
         Blend(x - 1, y - 1, look, corners);
         Blend(x + 1, y + 1, look, corners);
         Blend(x - 1, y + 1, look, corners);
+    }
+
+    // Red, green and blue in 20-bit lanes, so that one sum does all three.
+    private const ulong Lanes = 0xFF | 0xFFUL << 20 | 0xFFUL << 40;
+    private const ulong Ones = 1 | 1UL << 20 | 1UL << 40;
+
+    private static readonly int[] Sides = Offsets((x, y) => Math.Abs(x) + Math.Abs(y) == 1);
+    private static readonly int[] Corners = Offsets((x, y) => Math.Abs(x) == 1 && Math.Abs(y) == 1);
+    private static readonly int[] TwoAway = Offsets((x, y) => Math.Abs(x) + Math.Abs(y) == 2);
+    private static readonly int[] ThreeAway = Offsets((x, y) => Math.Abs(x) + Math.Abs(y) == 3);
+    private static readonly int[] Faint = Offsets((x, y) => Math.Abs(x) < 6 && Math.Abs(y) < 6 &&
+        (x == 0 ? y != 0 : y == 0 || Math.Abs(x) + Math.Abs(y) <= 7) && Math.Abs(x) + Math.Abs(y) > 1);
+
+    private static int[] Offsets(Func<int, int, bool> wanted)
+    {
+        var offsets = new List<int>();
+        for (var y = -5; y <= 5; y++)
+        {
+            for (var x = -5; x <= 5; x++)
+            {
+                if (wanted(x, y))
+                    offsets.Add(y * XRes + x);
+            }
+        }
+
+        return offsets.ToArray();
+    }
+
+    private static bool IsInside(int x, int y, int reach) => x >= reach && y >= reach && x < XRes - reach && y < YRes - reach;
+
+    private static bool IsColour(in ParticleLook look) => (uint) (look.Red | look.Green | look.Blue) <= 255;
+
+    private static ulong Spread(in ParticleLook look) => (uint) look.Red | (ulong) (uint) look.Green << 20 | (ulong) (uint) look.Blue << 40;
+
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    private static ulong Spread(uint pixel) => pixel & 0xFF | (ulong) (pixel & 0xFF00) << 12 | (ulong) (pixel & 0xFF0000) << 24;
+
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    private static uint Gather(uint pixel, ulong lanes)
+    {
+        return pixel & 0xFF000000 | (uint) (lanes & 0xFF | lanes >> 12 & 0xFF00 | lanes >> 24 & 0xFF0000);
+    }
+
+    /// <summary>Lanes of up to 65025 over 255, rounded down.</summary>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    private static ulong Over255(ulong lanes) => lanes + Ones + (lanes >> 8 & Lanes) >> 8 & Lanes;
+
+    private void BlendAt(int[] offsets, int at, ulong share, uint rest)
+    {
+        var pixels = Pixels;
+        foreach (var offset in offsets)
+        {
+            var pixel = pixels[at + offset].PackedValue;
+            pixels[at + offset].PackedValue = Gather(pixel, Over255(share + Spread(pixel) * rest));
+        }
+    }
+
+    private void BlendTwiceAt(int[] offsets, int at, ulong share, uint rest, ulong share2, uint rest2)
+    {
+        var pixels = Pixels;
+        foreach (var offset in offsets)
+        {
+            var pixel = pixels[at + offset].PackedValue;
+            var once = Over255(share + Spread(pixel) * rest);
+            pixels[at + offset].PackedValue = Gather(pixel, Over255(share2 + once * rest2));
+        }
+    }
+
+    private void AddAt(int[] offsets, int at, ulong light)
+    {
+        var pixels = Pixels;
+        foreach (var offset in offsets)
+        {
+            var pixel = pixels[at + offset].PackedValue;
+            var sum = Spread(pixel) + light;
+            pixels[at + offset].PackedValue = Gather(pixel, sum | (sum >> 8 & Ones) * 255);
+        }
+    }
+
+    private static ulong Light(in ParticleLook look, int alpha)
+    {
+        return (uint) (alpha * look.Red / 255) | (ulong) (uint) (alpha * look.Green / 255) << 20 | (ulong) (uint) (alpha * look.Blue / 255) << 40;
     }
 
     private void DrawEffects(in Particle part, int x, int y, ParticleLook look)
@@ -166,6 +256,16 @@ public sealed partial class PowderRenderer
     private void DrawGlow(int x, int y, in ParticleLook look)
     {
         var faint = 5 * look.Alpha / 255;
+        if (IsInside(x, y, 5) && IsColour(look) && (uint) look.Alpha <= 255)
+        {
+            var at = y * XRes + x;
+            Add(x, y, look, 192 * look.Alpha / 255);
+            AddAt(Sides, at, Light(look, 96 * look.Alpha / 255) + Light(look, faint));
+            if (Light(look, faint) != 0)
+                AddAt(Faint, at, Light(look, faint));
+            return;
+        }
+
         Add(x, y, look, 192 * look.Alpha / 255);
         AddCross(x, y, 1, look, 96 * look.Alpha / 255);
         for (var i = 1; i < 6; i++)
@@ -183,6 +283,17 @@ public sealed partial class PowderRenderer
 
     private void DrawBlur(int x, int y, in ParticleLook look)
     {
+        if (IsInside(x, y, 3) && IsColour(look))
+        {
+            var at = y * XRes + x;
+            var colour = Spread(look);
+            Blend(x, y, look, 30);
+            BlendTwiceAt(Sides, at, colour * 30, 225, colour * 20, 235);
+            BlendTwiceAt(TwoAway, at, colour * 20, 235, colour * 10, 245);
+            BlendAt(ThreeAway, at, colour * 20, 235);
+            return;
+        }
+
         for (var i = -3; i < 4; i++)
         {
             for (var j = -3; j < 4; j++)
@@ -624,12 +735,16 @@ public sealed partial class PowderRenderer
     private void DrawFire()
     {
         // Red, green and blue in 21-bit lanes, so one multiplication lights all three.
+        var any = 0UL;
         for (var c = 0; c < CellCount; c++)
         {
-            _fire[c] = (ulong) _fireRed[c] << 42 | (ulong) _fireGreen[c] << 21 | _fireBlue[c];
+            any |= _fire[c] = (ulong) _fireRed[c] << 42 | (ulong) _fireGreen[c] << 21 | _fireBlue[c];
         }
 
-        for (var j = 0; j < YCells; j++)
+        if (any == 0)
+            return;
+
+        for (var j = 0; j < YCells && !_glowOnly; j++)
         {
             for (var i = 0; i < XCells; i++)
             {

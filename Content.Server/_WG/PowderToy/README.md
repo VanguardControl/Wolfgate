@@ -23,8 +23,11 @@ size and header. `PowderSave` on the client treats every save as hostile: it rea
 anything on the screen changes. Its format is this port's own, not the original's.
 
 **Code.** `PowderToySession` runs the simulation on one worker thread and draws on another, from a copy, so a heavy
-scene slows the game down without holding up the client. It also keeps the small pictures in the View menu up to date
-while that menu is open. `PowderToyScreen` shows the picture and takes the mouse and keyboard. `PowderToyWindow` has
+scene slows the game down without holding up the client. On a PC with fewer than four processor threads one worker does
+both, because the engine's own jobs need the rest. The session also keeps the small pictures in the View menu up to date
+while that menu is open. Nothing is drawn while the game is paused, or on an empty screen once the air is still. Some
+creations take half a minute a tick, so Clear, opening a creation and closing the window end the running tick
+(`PowderToySession.Replace`, `PowderSimulation.Stop`). `PowderToyScreen` shows the picture and takes the mouse and keyboard. `PowderToyWindow` has
 the toolbar, with its menus in `PowderToyWindow.Menus.cs` and the sections, tiles and search in
 `PowderToyWindow.Palette.cs`; `PowderGalleryWindow` and `PowderShareWindow` open from it. `PowderToyUIController` keeps to one
 window for the whole session. `PowderToyCatalog` lists everything there is to paint with. `powdertoy_bench` plays fixed
@@ -35,10 +38,16 @@ each in `Elements`). It draws the same random numbers and does the same sums in 
 reach the same state from the same start. `PowderSimulationTest` holds checksums taken from the original; keep them
 passing when changing the engine.
 
-Three shortcuts in the particle loop are not in the original and don't change the results: neighbours are counted
-without branches, water surrounded by water skips its search for something to react with, and fire and plasma skip
-neighbours they do nothing to (`PowderSimulation.Burns`). An element that fire should affect without being flammable
-has to be added to `Burns`.
+The port takes shortcuts that the original doesn't have and that don't change the results. `PowderShortcutTest` compares
+them with checksums from before most of them. Two need care when changing the engine:
+
+- `PowderSimulation.Pools.cs` remembers which liquids are connected and which rows hold a single element. During a tick,
+  write to the map only through `SetMap`, or what it remembers goes wrong without an error.
+- Fire and plasma skip neighbours they do nothing to. An element that fire should affect without being flammable has to
+  be added to `PowderSimulation.Burns`.
+
+The others: neighbours are counted without branches, water surrounded by water skips its search for something to react
+with, still air isn't worked out again, and Game of Life keeps the first kind of neighbour apart from the rest.
 
 It differs from the original in these places:
 
@@ -47,6 +56,9 @@ It differs from the original in these places:
 - Fire is drawn with one rounding instead of nine, so a pixel can be a few shades brighter.
 - A stickman's leg that a glitch throws over 10,000 pixels in one tick hits nothing. The original steps all the way,
   which can take minutes.
+- With Level Water on, searches for a lower gap stop counting the gaps inside walls once they have looked at a million
+  pixels in vain in one tick. Liquid can't enter those and levels as fast as before, but different random numbers are
+  drawn. A large pool with walls in it took seconds a tick.
 - A wall just outside the map, odds of one in nothing and a fighter number that is no fighter's do nothing. The
   original reads other memory or crashes. A save from another player can cause each of them.
 - C++ leaves the order in which function arguments are worked out to the compiler. The port goes left to right, so
@@ -311,6 +323,7 @@ um3k, Ksawi999, Maticzpl, Mrprocom, handicraftsman, n1kolasM, NoComplaintsEver.
 - [`Content.Client/_WG/PowderToy/Engine/PowderSimulation.Core.cs`](../../../Content.Client/_WG/PowderToy/Engine/PowderSimulation.Core.cs)
 - [`Content.Client/_WG/PowderToy/Engine/PowderSimulation.cs`](../../../Content.Client/_WG/PowderToy/Engine/PowderSimulation.cs)
 - [`Content.Client/_WG/PowderToy/Engine/PowderSimulation.Editing.cs`](../../../Content.Client/_WG/PowderToy/Engine/PowderSimulation.Editing.cs)
+- [`Content.Client/_WG/PowderToy/Engine/PowderSimulation.Pools.cs`](../../../Content.Client/_WG/PowderToy/Engine/PowderSimulation.Pools.cs)
 - [`Content.Client/_WG/PowderToy/Engine/PowderSimulation.Reflection.cs`](../../../Content.Client/_WG/PowderToy/Engine/PowderSimulation.Reflection.cs)
 - [`Content.Client/_WG/PowderToy/Engine/PowderSimulation.Update.cs`](../../../Content.Client/_WG/PowderToy/Engine/PowderSimulation.Update.cs)
 - [`Content.Client/_WG/PowderToy/Engine/PowderTables.cs`](../../../Content.Client/_WG/PowderToy/Engine/PowderTables.cs)
@@ -338,6 +351,7 @@ um3k, Ksawi999, Maticzpl, Mrprocom, handicraftsman, n1kolasM, NoComplaintsEver.
 
 ### Unit tests
 
+- [`Content.Tests/_WG/PowderToy/PowderShortcutTest.cs`](../../../Content.Tests/_WG/PowderToy/PowderShortcutTest.cs)
 - [`Content.Tests/_WG/PowderToy/PowderSimulationTest.cs`](../../../Content.Tests/_WG/PowderToy/PowderSimulationTest.cs)
 
 ### Prototypes

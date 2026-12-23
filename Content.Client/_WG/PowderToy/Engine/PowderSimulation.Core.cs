@@ -1,6 +1,7 @@
 // Ported from The Powder Toy (GPL-3.0), src/simulation/Simulation.cpp. See LICENSE.txt.
 
 using System.Numerics;
+using System.Runtime.CompilerServices;
 using Content.Client._WG.PowderToy.Engine.Elements;
 using static Content.Client._WG.PowderToy.Engine.PowderConfig;
 using static Content.Client._WG.PowderToy.Engine.PowderMath;
@@ -310,67 +311,6 @@ public sealed partial class PowderSimulation
         } while (_coords.Count > 0);
 
         return created_something;
-    }
-
-    private bool FloodWater(int x, int y, int i)
-    {
-        int x1, x2, originalX = x, originalY = y;
-        int r = Map[y * XRes + x];
-        if (r == 0)
-            return false;
-
-        // Bitmap for checking where we've already looked
-        Array.Clear(_visited);
-
-        var elements = Elements;
-        _coords.Clear();
-
-        _coords.Push(x, y);
-        do
-        {
-            _coords.Pop(out x, out y);
-            x1 = x2 = x;
-            while (x1 >= Cell)
-            {
-                if (elements[Typ(Map[y * XRes + x1 - 1])].Falldown != 2 || _visited[(y * XRes) + x1 - 1])
-                    break;
-                x1--;
-            }
-            while (x2 < XRes - Cell)
-            {
-                if (elements[Typ(Map[y * XRes + x2 + 1])].Falldown != 2 || _visited[(y * XRes) + x2 + 1])
-                    break;
-                x2++;
-            }
-            for (int x3 = x1; x3 <= x2; x3++)
-            {
-                if ((y - 1) > originalY && Map[(y - 1) * XRes + x3] == 0)
-                {
-                    // Try to move the water to a random position on this line, because there's probably a free location somewhere
-                    int randPos = Random.Between(x3, x2);
-                    if (Map[(y - 1) * XRes + randPos] == 0 && EvalMove(Parts[i].Type, randPos, y - 1) != 0)
-                        x3 = randPos;
-                    // Couldn't move to random position, so try the original position on the left
-                    else if (EvalMove(Parts[i].Type, x3, y - 1) == 0)
-                        continue;
-
-                    Move(i, originalX, originalY, (float) x3, (float) (y - 1));
-                    return true;
-                }
-
-                _visited[(y * XRes) + x3] = true;
-            }
-            if (y >= Cell + 1)
-                for (int x3 = x1; x3 <= x2; x3++)
-                    if (elements[Typ(Map[(y - 1) * XRes + x3])].Falldown == 2 && !_visited[((y - 1) * XRes) + x3])
-                        _coords.Push(x3, y - 1);
-            if (y < YRes - Cell - 1)
-                for (int x3 = x1; x3 <= x2; x3++)
-                    if (elements[Typ(Map[(y + 1) * XRes + x3])].Falldown == 2 && !_visited[((y + 1) * XRes) + x3])
-                        _coords.Push(x3, y + 1);
-        } while (_coords.Count > 0);
-
-        return false;
     }
 
     public void CreateLine(int x1, int y1, int x2, int y2, int c)
@@ -955,25 +895,25 @@ public sealed partial class PowderSimulation
                     return 1; // do not drag target particle into an energy only wall
                 if (s != 0)
                 {
-                    Map[ny * XRes + nx] = (s & ~MapMask) | Parts[Id(s)].Type;
+                    SetMap(nx, ny, (s & ~MapMask) | Parts[Id(s)].Type);
                     Parts[Id(s)].X = (float) nx;
                     Parts[Id(s)].Y = (float) ny;
                 }
                 else
-                    Map[ny * XRes + nx] = 0;
+                    SetMap(nx, ny, 0);
                 Parts[ri].X = (float) x;
                 Parts[ri].Y = (float) y;
-                Map[y * XRes + x] = MapEntry(ri, Parts[ri].Type);
+                SetMap(x, y, MapEntry(ri, Parts[ri].Type));
                 return 1;
             }
 
             if (Map[ny * XRes + nx] != 0 && Id(Map[ny * XRes + nx]) == ri)
-                Map[ny * XRes + nx] = 0;
+                SetMap(nx, ny, 0);
             Parts[ri].X = Parts[i].X;
             Parts[ri].Y = Parts[i].Y;
             int rx = (int) (Parts[ri].X + 0.5f);
             int ry = (int) (Parts[ri].Y + 0.5f);
-            Map[ry * XRes + rx] = MapEntry(ri, Parts[ri].Type);
+            SetMap(rx, ry, MapEntry(ri, Parts[ri].Type));
         }
         return 1;
     }
@@ -1021,7 +961,7 @@ public sealed partial class PowderSimulation
         if (ny != y || nx != x)
         {
             if (Map[y * XRes + x] != 0 && Id(Map[y * XRes + x]) == i)
-                Map[y * XRes + x] = 0;
+                SetMap(x, y, 0);
             if (Photons[y * XRes + x] != 0 && Id(Photons[y * XRes + x]) == i)
                 Photons[y * XRes + x] = 0;
             // kill_part if particle is out of bounds
@@ -1033,7 +973,7 @@ public sealed partial class PowderSimulation
             if ((elements[t].Properties & Props.Energy) != 0)
                 Photons[ny * XRes + nx] = MapEntry(i, t);
             else if (t != 0)
-                Map[ny * XRes + nx] = MapEntry(i, t);
+                SetMap(nx, ny, MapEntry(i, t));
         }
 
         return true;
@@ -1058,7 +998,7 @@ public sealed partial class PowderSimulation
         if (x >= 0 && y >= 0 && x < XRes && y < YRes)
         {
             if (Map[y * XRes + x] != 0 && Id(Map[y * XRes + x]) == i)
-                Map[y * XRes + x] = 0;
+                SetMap(x, y, 0);
             else if (Photons[y * XRes + x] != 0 && Id(Photons[y * XRes + x]) == i)
                 Photons[y * XRes + x] = 0;
         }
@@ -1104,11 +1044,11 @@ public sealed partial class PowderSimulation
         {
             Photons[y * XRes + x] = MapEntry(i, t);
             if (Map[y * XRes + x] != 0 && Id(Map[y * XRes + x]) == i)
-                Map[y * XRes + x] = 0;
+                SetMap(x, y, 0);
         }
         else
         {
-            Map[y * XRes + x] = MapEntry(i, t);
+            SetMap(x, y, MapEntry(i, t));
             if (Photons[y * XRes + x] != 0 && Id(Photons[y * XRes + x]) == i)
                 Photons[y * XRes + x] = 0;
         }
@@ -1142,7 +1082,7 @@ public sealed partial class PowderSimulation
             Parts[index].Type = Pt.SPRK;
             Parts[index].Life = 4;
             Parts[index].Ctype = type;
-            Map[y * XRes + x] = (Map[y * XRes + x] & ~MapMask) | Pt.SPRK;
+            SetMap(x, y, (Map[y * XRes + x] & ~MapMask) | Pt.SPRK);
             if (Parts[index].Temp + 10.0f < 673.0f && !Legacy && (type == Pt.METL || type == Pt.BMTL || type == Pt.BRMT || type == Pt.PSCN || type == Pt.NSCN || type == Pt.ETRD || type == Pt.NBLE || type == Pt.IRON))
                 Parts[index].Temp = Parts[index].Temp + 10.0f;
             return index;
@@ -1199,7 +1139,7 @@ public sealed partial class PowderSimulation
             if (InBounds(oldX, oldY))
             {
                 if (Map[oldY * XRes + oldX] != 0 && Id(Map[oldY * XRes + oldX]) == p)
-                    Map[oldY * XRes + oldX] = 0;
+                    SetMap(oldX, oldY, 0);
                 if (Photons[oldY * XRes + oldX] != 0 && Id(Photons[oldY * XRes + oldX]) == p)
                     Photons[oldY * XRes + oldX] = 0;
             }
@@ -1223,7 +1163,7 @@ public sealed partial class PowderSimulation
         if ((elements[t].Properties & Props.Energy) != 0)
             Photons[y * XRes + x] = MapEntry(i, t);
         else
-            Map[y * XRes + x] = MapEntry(i, t);
+            SetMap(x, y, MapEntry(i, t));
 
         //Fancy dust effects for powder types
         if ((elements[t].Properties & Props.Powder) != 0 && PrettyPowder)
@@ -1872,7 +1812,7 @@ public sealed partial class PowderSimulation
             if (ny != y || nx != x)
             {
                 if (Map[y * XRes + x] != 0 && Id(Map[y * XRes + x]) == i)
-                    Map[y * XRes + x] = 0;
+                    SetMap(x, y, 0);
                 else if (Photons[y * XRes + x] != 0 && Id(Photons[y * XRes + x]) == i)
                     Photons[y * XRes + x] = 0;
                 if (nx < Cell || nx >= XRes - Cell || ny < Cell || ny >= YRes - Cell)
@@ -1883,7 +1823,7 @@ public sealed partial class PowderSimulation
                 if ((elements[t].Properties & Props.Energy) != 0)
                     Photons[ny * XRes + nx] = MapEntry(i, t);
                 else if (t != 0)
-                    Map[ny * XRes + nx] = MapEntry(i, t);
+                    SetMap(nx, ny, MapEntry(i, t));
             }
         }
         else if ((elements[t].Properties & Props.Energy) != 0)
@@ -2122,8 +2062,17 @@ public sealed partial class PowderSimulation
                             rt = (int) (Parts[i].Tmp * 0.20f + 5.0f);
 
                         int nx = -1, ny = -1;
+                        var end = r > 0 ? Min(clear_x + rt, XRes) : Max(clear_x - rt, 0) - 1;
                         for (var j = clear_x + r; j >= 0 && j >= clear_x - rt && j < clear_x + rt && j < XRes; j += r)
                         {
+                            // Nothing happens where both rows hold only this element.
+                            var stop = SkipRun(clear_y, t, j, r, end);
+                            if (fin_y != clear_y && stop != j)
+                                stop = SkipRun(fin_y, t, j, r, stop);
+                            j = stop;
+                            if (j == end)
+                                break;
+
                             if ((Typ(Map[fin_y * XRes + j]) != t || Walls[fin_y / Cell * XCells + j / Cell] != 0)
                                 && (s = DoMove(i, x, y, (float) j, fin_yf)) != 0)
                             {
@@ -2172,16 +2121,24 @@ public sealed partial class PowderSimulation
                         nyf = clear_yf;
                         var nx = clear_x;
                         var ny = clear_y;
+                        var pullCell = -1;
                         // Look for spaces to move horizontally (perpendicular to gravity direction), keep going until a space is found or the number of positions examined = rt
                         for (var j = 0; j < rt; j++)
                         {
-                            // Calculate overall gravity direction
-                            GetGravityField(nx, ny, ptGrav, 1.0f, out pGravX, out pGravY);
-                            // Scale gravity vector so that the largest component is 1 pixel
-                            var mv = Max(Abs(pGravX), Abs(pGravY));
-                            if (mv < 0.0001f) break;
-                            pGravX /= mv;
-                            pGravY /= mv;
+                            // The pull is the same all over a cell, unless it is towards the middle.
+                            var cell = (ny >> CellShift) * XCells + (nx >> CellShift);
+                            if (cell != pullCell)
+                            {
+                                // Calculate overall gravity direction
+                                GetGravityField(nx, ny, ptGrav, 1.0f, out pGravX, out pGravY);
+                                // Scale gravity vector so that the largest component is 1 pixel
+                                var mv = Max(Abs(pGravX), Abs(pGravY));
+                                if (mv < 0.0001f) break;
+                                pGravX /= mv;
+                                pGravY /= mv;
+                                if (GravityMode != GravRadial)
+                                    pullCell = cell;
+                            }
                             // Move 1 pixel perpendicularly to gravity
                             // r is +1/-1, to try moving left or right at random
                             if (j != 0)
@@ -2273,7 +2230,15 @@ public sealed partial class PowderSimulation
     {
         _golTimer = 0;
         if (_golNeighbours.Length == 0)
-            _golNeighbours = new uint[MaxParticles * 5];
+        {
+            _golNeighbours = new uint[MaxParticles];
+            _golOthers = new uint[MaxParticles * 4];
+        }
+
+        var map = Map;
+        var first = _golNeighbours;
+        var others = _golOthers;
+        _golDying.Clear();
         for (int i = 0; i < Active; ++i)
         {
             ref var part = ref Parts[i];
@@ -2296,52 +2261,31 @@ public sealed partial class PowderSimulation
             }
             if (part.Tmp2 == (int) ((ruleset >> 17) & 0xF) + 1)
             {
+                // Only cells at the very edge have neighbours on the other side.
+                if (x > Cell && y > Cell && x < XRes - Cell - 1 && y < YRes - Cell - 1)
+                {
+                    var at = y * XRes + x;
+                    AddLife(map, first, at - XRes - 1, golnum | 0xFU << 24);
+                    AddLife(map, first, at - XRes, golnum | 0xCU << 24);
+                    AddLife(map, first, at - XRes + 1, golnum | 0xDU << 24);
+                    AddLife(map, first, at - 1, golnum | 0x3U << 24);
+                    AddLife(map, first, at + 1, golnum | 0x1U << 24);
+                    AddLife(map, first, at + XRes - 1, golnum | 0x7U << 24);
+                    AddLife(map, first, at + XRes, golnum | 0x4U << 24);
+                    AddLife(map, first, at + XRes + 1, golnum | 0x5U << 24);
+                    continue;
+                }
+
                 for (int yy = -1; yy <= 1; ++yy)
                 {
                     for (int xx = -1; xx <= 1; ++xx)
                     {
-                        if (xx != 0 || yy != 0)
-                        {
-                            // * Calculate address of the neighbourList, taking wraparound
-                            //   into account. The fact that the GOL space is 2 CELL's worth
-                            //   narrower in both dimensions than the simulation area makes
-                            //   this a bit awkward.
-                            int ax = ((x + xx + XRes - 3 * Cell) % (XRes - 2 * Cell)) + Cell;
-                            int ay = ((y + yy + YRes - 3 * Cell) % (YRes - 2 * Cell)) + Cell;
-                            if (Map[ay * XRes + ax] != 0 && Typ(Map[ay * XRes + ax]) != Pt.LIFE)
-                            {
-                                continue;
-                            }
-                            int list = (ay * XRes + ax) * 5;
-                            // * Bump overall neighbour counter (bits 30..28) for the entire list.
-                            _golNeighbours[list] += 1U << 28;
-                            for (int l = 0; l < 5; ++l)
-                            {
-                                var neighbourRuleset = _golNeighbours[list + l] & 0x001FFFFFU;
-                                if (neighbourRuleset == golnum)
-                                {
-                                    // * Bump population counter (bits 23..21) of the
-                                    //   same kind of cell.
-                                    _golNeighbours[list + l] += 1U << 21;
-                                    break;
-                                }
-                                if (neighbourRuleset == 0)
-                                {
-                                    // * Add the new kind of cell to the population. Both counters
-                                    //   have a bias of -1, so they're intentionally initialised
-                                    //   to 0 instead of 1 here. This is all so they can both
-                                    //   fit in 3 bits.
-                                    _golNeighbours[list + l] = (uint) ((uint) (((yy & 3) << 26) | ((xx & 3) << 24)) | golnum);
-                                    break;
-                                }
-                                // * If after 5 iterations the cell still hasn't contributed
-                                //   to a list entry, it's surely a 6th kind of cell, meaning
-                                //   there could be at most 3 of it in the neighbourhood,
-                                //   as there are already 5 other kinds of cells present in
-                                //   the list. This in turn means that it couldn't possibly
-                                //   win the population ratio-based contest later on.
-                            }
-                        }
+                        if (xx == 0 && yy == 0)
+                            continue;
+
+                        int ax = ((x + xx + XRes - 3 * Cell) % (XRes - 2 * Cell)) + Cell;
+                        int ay = ((y + yy + YRes - 3 * Cell) % (YRes - 2 * Cell)) + Cell;
+                        AddLife(map, first, ay * XRes + ax, (uint) ((yy & 3) << 26 | (xx & 3) << 24) | golnum);
                     }
                 }
             }
@@ -2362,12 +2306,12 @@ public sealed partial class PowderSimulation
                 {
                     continue;
                 }
-                int list = (y * XRes + x) * 5;
-                var nl0 = _golNeighbours[list];
+                var nl0 = first[y * XRes + x];
                 if (r != 0 || nl0 != 0)
                 {
                     // * Get overall neighbour count (bits 30..28).
                     uint neighbours = nl0 != 0 ? ((nl0 >> 28) & 7) + 1 : 0;
+                    first[y * XRes + x] = 0;
                     if (!(Walls[y / Cell * XCells + x / Cell] == PowderWall.Stasis && WallPower[y / Cell * XCells + x / Cell] < 8))
                     {
                         if (r != 0)
@@ -2391,7 +2335,8 @@ public sealed partial class PowderSimulation
                             uint majority = neighbours / 2 + neighbours % 2;
                             for (int l = 0; l < 5; ++l)
                             {
-                                var golnum = _golNeighbours[list + l] & 0x001FFFFFU;
+                                var entry = l == 0 ? nl0 : others[(y * XRes + x) * 4 + l - 1];
+                                var golnum = entry & 0x001FFFFFU;
                                 if (golnum == 0)
                                 {
                                     break;
@@ -2402,10 +2347,10 @@ public sealed partial class PowderSimulation
                                     ruleset = (uint) GolRules[golnum - 1].Rule;
                                     golnum -= 1;
                                 }
-                                if (((ruleset >> (int) (neighbours + 8)) & 1) != 0 && ((_golNeighbours[list + l] >> 21) & 7) + 1 >= majority && golnum < golnumToCreate)
+                                if (((ruleset >> (int) (neighbours + 8)) & 1) != 0 && ((entry >> 21) & 7) + 1 >= majority && golnum < golnumToCreate)
                                 {
                                     golnumToCreate = golnum;
-                                    createFromEntry = _golNeighbours[list + l];
+                                    createFromEntry = entry;
                                 }
                             }
                             if (golnumToCreate != 0xFFFFFFFFU)
@@ -2427,22 +2372,54 @@ public sealed partial class PowderSimulation
                             }
                         }
                     }
-                    for (int l = 0; l < 5 && _golNeighbours[list + l] != 0; ++l)
-                    {
-                        _golNeighbours[list + l] = 0;
-                    }
+                    if (r != 0 && Parts[Id(r)].Tmp2 <= 0)
+                        _golDying.Add(Id(r));
+
+                    // Few pixels have more than one kind beside them.
+                    if ((nl0 & 1U << 31) != 0)
+                        Array.Clear(others, (y * XRes + x) * 4, 4);
                 }
             }
         }
-        for (int y = Cell; y < YRes - Cell; ++y)
+        foreach (var i in _golDying)
         {
-            for (int x = Cell; x < XRes - Cell; ++x)
+            KillPart(i);
+        }
+    }
+
+    /// <summary>Counts a living cell at one of its neighbours, by kind. Anything but life there is left alone.</summary>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    private void AddLife(int[] map, uint[] first, int at, uint kind)
+    {
+        if (map[at] != 0 && Typ(map[at]) != Pt.LIFE)
+            return;
+
+        // The count of all kinds is in bits 30 to 28, and of this kind in 23 to 21. Both start from -1.
+        var entry = first[at];
+        if (entry == 0)
+            first[at] = kind;
+        else if (((entry ^ kind) & 0x001FFFFFU) == 0)
+            first[at] = entry + (1U << 28) + (1U << 21);
+        else
+            AddOtherLife(first, at, kind);
+    }
+
+    private void AddOtherLife(uint[] first, int at, uint kind)
+    {
+        // The top bit marks a pixel with more than one kind.
+        first[at] = first[at] + (1U << 28) | 1U << 31;
+        for (var n = at * 4; n < at * 4 + 4; n++)
+        {
+            if (_golOthers[n] == 0)
             {
-                int r = Map[y * XRes + x];
-                if (r != 0 && Typ(r) == Pt.LIFE && Parts[Id(r)].Tmp2 <= 0)
-                {
-                    KillPart(Id(r));
-                }
+                _golOthers[n] = kind;
+                return;
+            }
+
+            if (((_golOthers[n] ^ kind) & 0x001FFFFFU) == 0)
+            {
+                _golOthers[n] += 1U << 21;
+                return;
             }
         }
     }

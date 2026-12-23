@@ -80,7 +80,7 @@ public sealed partial class PowderToyWindow : DefaultWindow
         _clear.OnConfirmed += _ =>
         {
             Screen.Painted = false;
-            Screen.Session?.Edit(sim => sim.Clear());
+            Screen.Session?.Replace(sim => sim.Clear());
         };
         _clearIcon = FontAwesome.WGFontAwesome.Label("trash-can", 10);
         _clearIcon.HorizontalAlignment = HAlignment.Left;
@@ -166,7 +166,7 @@ public sealed partial class PowderToyWindow : DefaultWindow
             Screen.Restart();
 
         Screen.Painted = true;
-        Screen.Session?.Edit(sim => PowderSave.Load(sim, save));
+        Screen.Session?.Replace(sim => PowderSave.Load(sim, save));
         _gravity = save.GravityMode;
         _edge = save.EdgeMode;
         _heat.Pressed = save.AmbientHeat;
