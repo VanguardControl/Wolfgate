@@ -113,7 +113,7 @@ public sealed partial class WGCookingSystem
             return (kitchen.CookTime * HearthTimeScale + RawDishTime, kitchen.Result);
         }
 
-        if (CookRecipe(food, method) is { } recipe)
+        if (HearthRecipe(food, method) is { } recipe)
             return (recipe.Seconds, recipe.Result);
         return HeatResult(hearth, food, method) is { } heated ? (heated.Seconds, heated.Result) : null;
     }

@@ -245,7 +245,8 @@ public sealed partial class WGCookingSystem : EntitySystem
     {
         return (CookRecipe(item, WGCookMethod.Bake) != null || HasComp<FoodComponent>(item) || HasComp<WGRawDishComponent>(item)
                 || HeatResult(hearth, item, WGCookMethod.Bake) != null)
-            && CanCook(hearth, item);
+            && CanCook(hearth, item)
+            && _cloth.Refusal(item) == null;
     }
 
     /// <summary>Keeps what the oven can't cook out of it, however it is put in, such as by an automation arm.</summary>
@@ -296,9 +297,17 @@ public sealed partial class WGCookingSystem : EntitySystem
             return;
         }
 
+        // Clothes with something in them, armor and sealed suits stay off the heat.
+        if (_cloth.Refusal(used) is { } refusal)
+        {
+            args.Handled = true;
+            _popup.PopupEntity(Loc.GetString(refusal, ("item", used)), ent, args.User);
+            return;
+        }
+
         // A pan on the hob takes what can be fried; a pot takes what can be stewed.
         if (onHob is { } cookware && TryComp<WGPanComponent>(cookware, out var pan)
-            && (CookRecipe(used, WGCookMethod.Fry) != null || IsFryable(used) || HeatResult(ent, used, WGCookMethod.Fry) != null))
+            && (HearthRecipe(used, WGCookMethod.Fry) != null || IsFryable(used) || HeatResult(ent, used, WGCookMethod.Fry) != null))
         {
             args.Handled = true;
             if (AddToPan((cookware, pan), used, args.User))
@@ -961,6 +970,10 @@ public sealed partial class WGCookingSystem : EntitySystem
         if (MetaData(food).EntityPrototype?.ID == BurnedMess)
             return;
 
+        // Something was put in a garment already on the heat: it takes no more, or what is in it would burn with it.
+        if (_cloth.Refusal(food) != null)
+            return;
+
         var state = EnsureComp<WGHeatingComponent>(food);
 
         // What the crew's chef baked keeps in the oven until he lifts it out, as a kitchen machine held its dish: he
@@ -1003,7 +1016,7 @@ public sealed partial class WGCookingSystem : EntitySystem
             return;
         }
 
-        if (!state.Done && CookRecipe(food, method) is { } recipe)
+        if (!state.Done && HearthRecipe(food, method) is { } recipe)
         {
             if (state.Heat < recipe.Seconds)
                 return;
