@@ -1,4 +1,5 @@
 using Content.Shared._DV.Weapons.Ranged.Components;
+using Content.Shared._WG.RaceOni.SharedGourd;
 using Content.Shared._WG.RaceOni.Tripod;
 using Content.Shared.Hands.EntitySystems;
 using Content.Shared.Weapons.Ranged.Components;
@@ -28,6 +29,9 @@ public sealed partial class WGOniAimSystem : EntitySystem
             var factor = aim.Usual.Value;
             if (TryComp<WGPlantedComponent>(uid, out var planted) && planted.LifeStage <= ComponentLifeStage.Running)
                 factor = MathF.Min(factor, planted.Spread);
+
+            if (TryComp<WGSakeStateComponent>(uid, out var sake) && sake.LifeStage <= ComponentLifeStage.Running && sake.Drunk)
+                factor *= sake.Spread;
 
             accuracy.SpreadMultiplier = factor;
         }
