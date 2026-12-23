@@ -6,6 +6,7 @@
   components:
   - type: WGWorkRhythm # WOLFGATE(RaceHuman): builds up speed by keeping to one kind of job
   - type: WGLendAHand # WOLFGATE(RaceHuman): can hold things steady for someone's next job
+  - type: WGLanguageLearner # WOLFGATE(LanguageLessons): can ask anyone to teach them their language
 
 #Syndie
 - type: entity
