@@ -1,0 +1,11 @@
+# How far into the rhythm a Human is: one, two or three jobs of a kind in a row.
+- type: alert
+  id: WGWorkRhythm
+  icons:
+  - /Textures/_WG/FontAwesome/Solid/arrow-up.svg.192dpi.png
+  - /Textures/_WG/FontAwesome/Solid/bolt.svg.192dpi.png
+  - /Textures/_WG/FontAwesome/Solid/star.svg.192dpi.png
+  name: wg-work-rhythm-alert-name
+  description: wg-work-rhythm-alert-desc
+  minSeverity: 1
+  maxSeverity: 3
