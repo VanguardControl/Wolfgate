@@ -14,6 +14,7 @@ using Content.Shared.Chat;
 using Content.Shared.IdentityManagement;
 using Content.Shared.Inventory;
 using Content.Shared.Polymorph.Components;
+using Content.Shared.Storage.EntitySystems;
 using Robust.Client.Graphics;
 using Robust.Client.UserInterface;
 using Robust.Client.UserInterface.Controls;
@@ -26,8 +27,8 @@ using Robust.Shared.Utility;
 namespace Content.IntegrationTests.Tests._WG.ChatPortraits;
 
 /// <summary>
-/// A line carries the speaker's headshot only to a listener who asked for headshots and could see this one by examining
-/// the speaker, players can't type one into a line, and staff can take one back.
+/// A line carries the speaker's headshot only to a listener who asked for headshots and has the speaker's bare face
+/// in view, players can't type one into a line, and staff can take one back.
 /// </summary>
 [TestFixture]
 [TestOf(typeof(HeadshotSystem))]
@@ -106,9 +107,9 @@ public sealed class WGChatPortraitTest
         await pair.CleanReturnAsync();
     }
 
-    /// <summary>The same limits as an examine: up close, in view, and under the name the headshot belongs to.</summary>
+    /// <summary>The speaker has to be in view, out in the open, and under the name the headshot belongs to.</summary>
     [Test]
-    public async Task ChatShowsNoMoreThanAnExamine()
+    public async Task ChatShowsOnlyAFaceInView()
     {
         await using var pair = await PoolManager.GetServerClient(new PoolSettings { Connected = true, Dirty = true });
         var server = pair.Server;
@@ -124,8 +125,21 @@ public sealed class WGChatPortraitTest
             Assert.That(headshots.ShowInChat(speaker, player.Body, player.Session), Is.EqualTo(Hash));
 
             transform.SetCoordinates(speaker, player.Map.GridCoords.Offset(new Vector2(6f, 0f)));
-            Assert.That(headshots.ShowInChat(speaker, player.Body, player.Session), Is.Null, "too far away to examine closely");
+            Assert.That(headshots.ShowInChat(speaker, player.Body, player.Session), Is.EqualTo(Hash), "across the room and in plain view");
 
+            transform.SetCoordinates(speaker, player.Map.GridCoords.Offset(new Vector2(20f, 0f)));
+            Assert.That(headshots.ShowInChat(speaker, player.Body, player.Session), Is.Null, "too far away to see");
+
+            transform.SetCoordinates(speaker, player.Map.GridCoords.Offset(new Vector2(1f, 0f)));
+            Assert.That(headshots.ShowInChat(speaker, player.Body, player.Session), Is.EqualTo(Hash));
+
+            // Shut in a locker right beside the listener.
+            var locker = entMan.SpawnAttachedTo("LockerSteel", player.Map.GridCoords.Offset(new Vector2(1f, 0f)));
+            var storage = entMan.System<SharedEntityStorageSystem>();
+            Assert.That(storage.Insert(speaker, locker), Is.True);
+            Assert.That(headshots.ShowInChat(speaker, player.Body, player.Session), Is.Null, "shut in a locker");
+            Assert.That(storage.Remove(speaker, locker), Is.True);
+            entMan.DeleteEntity(locker);
             transform.SetCoordinates(speaker, player.Map.GridCoords.Offset(new Vector2(1f, 0f)));
             Assert.That(headshots.ShowInChat(speaker, player.Body, player.Session), Is.EqualTo(Hash));
 
@@ -158,7 +172,7 @@ public sealed class WGChatPortraitTest
         await pair.CleanReturnAsync();
     }
 
-    /// <summary>Speech carries through a wall; the speaker's face doesn't, even within the examine distance.</summary>
+    /// <summary>Speech carries through a wall; the speaker's face doesn't, however near.</summary>
     [Test]
     public async Task AWallHidesTheSpeaker()
     {

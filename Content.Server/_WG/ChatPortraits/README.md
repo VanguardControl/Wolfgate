@@ -9,14 +9,16 @@ LOOC, OOC, dead chat and announcements never have one.
 The server decides for each listener as the line is sent, and puts the image's hash in `ChatMessage.WgPortrait`. The
 option is a replicated cvar, so a player who has it off gets no hash and downloads nothing. All of these must hold:
 
-- Examining the speaker at that moment would show the listener the same headshot: within 3 tiles, in view, face
-  uncovered (`HeadshotSystem.ShowInChat`). Ghosts can examine from anywhere, so they see headshots from anywhere.
+- The listener can see the speaker, and the speaker's face is uncovered (`HeadshotSystem.ShowInChat`). In view means as
+  far as examining works (16 tiles, less when blind or in critical condition), with no wall between and not shut in a
+  locker. Examining itself shows a headshot only within 3 tiles; chat goes further, so a crowd can be told apart. Ghosts
+  see headshots from anywhere.
 - The speaker goes by the name they spawned with. A DNA scrambler or an admin rename ends it.
 - The voice is their own. While a voice mask or override is on, no line has a headshot, emotes and Subtle included.
   Neither does a line sent under another name, or a whisper from "someone".
 - The speaker isn't wearing a chameleon projector's disguise, or inside a vehicle whose hull the listener is looking at.
 
-A hash is only sent where the face is visible, so it tells a modified client nothing an examine wouldn't. The adult
+A hash is only sent where the face is visible, so it tells a modified client nothing that walking up wouldn't. The adult
 headshot is never used.
 
 ## How it is drawn

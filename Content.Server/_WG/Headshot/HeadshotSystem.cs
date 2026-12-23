@@ -8,11 +8,13 @@ using Content.Shared.Administration;
 using Content.Shared.Database;
 using Content.Shared.Examine;
 using Content.Shared.GameTicking;
+using Content.Shared.Ghost;
 using Content.Shared.IdentityManagement;
 using Content.Shared.IdentityManagement.Components;
 using Content.Shared.Polymorph.Components;
 using Content.Shared.Verbs;
 using Robust.Server.Player;
+using Robust.Shared.Containers;
 using Robust.Shared.Configuration;
 using Robust.Shared.Enums;
 using Robust.Shared.Player;
@@ -35,6 +37,7 @@ public sealed partial class HeadshotSystem : EntitySystem
     [Dependency] private IGameTiming _timing = default!;
     [Dependency] private SharedGenitalsSystem _genitals = default!;
     [Dependency] private ExamineSystemShared _examine = default!;
+    [Dependency] private SharedContainerSystem _containers = default!;
 
     private const int MaxCachedUrls = 256;
     private static readonly TimeSpan PreviewCooldown = TimeSpan.FromSeconds(3);
@@ -151,24 +154,37 @@ public sealed partial class HeadshotSystem : EntitySystem
     }
 
     /// <summary>
-    /// The headshot's hash for a chat line, which the listener's client may then download. Null unless examining the
-    /// speaker right now would show the listener the same headshot, and never for someone under another name or disguise.
+    /// The headshot's hash for a chat line, which the listener's client may then download. Null unless the speaker is in
+    /// the listener's view with their face uncovered, at any distance they could be examined from, and never for someone
+    /// under another name or disguise.
     /// </summary>
     public string? ShowInChat(EntityUid speaker, EntityUid listener, ICommonSession session)
     {
         if (!TryComp<HeadshotComponent>(speaker, out var headshot)
             || headshot.Hash is not { } hash
             || !_cfg.GetCVar(HeadshotCVars.Enabled)
-            || !_examine.IsInDetailsRange(listener, speaker)
             || Name(speaker) != headshot.SpawnName
             || Identity.Name(speaker, EntityManager, listener) != headshot.SpawnName
             || HasComp<ChameleonDisguisedComponent>(speaker)
             || !IsFaceVisible(speaker)
-            || !_examine.CanExamine(listener, speaker))
+            || !_examine.CanExamine(listener, speaker)
+            || !HasComp<GhostComponent>(listener) && IsShutAway(speaker, listener))
             return null;
 
         Allow(session, hash);
         return hash;
+    }
+
+    /// <summary>Whether a speaker is inside something that hides them, such as a locker, and the listener isn't in there too.</summary>
+    private bool IsShutAway(EntityUid speaker, EntityUid listener)
+    {
+        foreach (var container in _containers.GetContainingContainers(speaker))
+        {
+            if (!container.ShowContents && !_containers.GetContainingContainers(listener).Contains(container))
+                return true;
+        }
+
+        return false;
     }
 
     /// <summary>Lets a session download a headshot it is being shown.</summary>
