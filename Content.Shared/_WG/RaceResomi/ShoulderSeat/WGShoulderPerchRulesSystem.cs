@@ -1,6 +1,6 @@
 using System.Diagnostics.CodeAnalysis;
+using System.Linq;
 using Content.Shared._WG.CharacterSize;
-using Content.Shared._WG.ShipShields;
 using Content.Shared.Buckle.Components;
 using Content.Shared.Interaction.Events;
 using Content.Shared.Popups;
@@ -9,6 +9,7 @@ using Content.Shared.Pulling.Events;
 using Content.Shared.Throwing;
 using Content.Shared.Weapons.Ranged.Components;
 using Content.Shared.Weapons.Ranged.Events;
+using Robust.Shared.Physics;
 using Robust.Shared.Physics.Events;
 using Robust.Shared.Timing;
 
@@ -21,6 +22,7 @@ namespace Content.Shared._WG.RaceResomi.ShoulderSeat;
 public sealed partial class WGShoulderPerchRulesSystem : EntitySystem
 {
     [Dependency] private IGameTiming _timing = default!;
+    [Dependency] private SharedCharacterSizeSystem _rides = default!;
     [Dependency] private SharedPopupSystem _popup = default!;
 
     private static readonly TimeSpan NoticeWait = TimeSpan.FromSeconds(3);
@@ -36,7 +38,6 @@ public sealed partial class WGShoulderPerchRulesSystem : EntitySystem
 
         SubscribeLocalEvent<WGShoulderPerchComponent, PreventCollideEvent>(OnRiderCollide);
         SubscribeLocalEvent<WGShoulderRideComponent, PreventCollideEvent>(OnCarrierCollide);
-        SubscribeLocalEvent<WGShipShieldHitscanTraceEvent>(OnBeam, after: new[] { typeof(WGShipShieldHitscanSystem) });
     }
 
     /// <summary>Whether someone sits on another's shoulder now, and whose.</summary>
@@ -106,26 +107,28 @@ public sealed partial class WGShoulderPerchRulesSystem : EntitySystem
         return TryComp<TargetedProjectileComponent>(shot, out var aimed) ? aimed.Target : null;
     }
 
-    /// <summary>A beam ends in whichever of the two bodies it meets first, so it is moved to the one it was aimed at.</summary>
-    private void OnBeam(ref WGShipShieldHitscanTraceEvent args)
+    /// <summary>
+    /// What a beam can hit, in the same order: never the one riding on its shooter or carrying them, and of any other pair
+    /// only the one it is meant for. Of a pair that wasn't aimed at, that is the carrier.
+    /// </summary>
+    public IEnumerable<RayCastResults> SiftBeam(IEnumerable<RayCastResults> hits, EntityUid shooter, EntityUid? target)
     {
-        if (args.ProbeOnly || args.Trace.HitEntities is not { Count: > 0 } hits)
-            return;
-
-        var target = CompOrNull<GunComponent>(args.Trace.Gun)?.Target;
-        (EntityUid From, EntityUid To)? swap = null;
-        foreach (var hit in hits)
+        var sifted = hits.Where(hit => !_rides.AreRiding(shooter, hit.HitEntity)).ToList();
+        for (var i = sifted.Count - 1; i >= 0; i--)
         {
-            if (hit != target && IsPerched(hit, out var under) && under != args.Trace.Shooter)
-                swap = (hit, under.Value);
-            else if (target is { } aimed && HasComp<WGShoulderRideComponent>(hit) && IsPerched(aimed, out var carrier) && carrier == hit)
-                swap = (hit, aimed);
+            var rider = sifted[i].HitEntity;
+            if (!IsPerched(rider, out var carrier))
+                continue;
+
+            var under = sifted.FindIndex(hit => hit.HitEntity == carrier);
+            if (under < 0)
+                continue;
+
+            var spared = rider == target ? under : i;
+            sifted.RemoveAt(spared);
+            i = Math.Min(i, sifted.Count);
         }
 
-        if (swap is not { } move)
-            return;
-
-        hits.Remove(move.From);
-        hits.Add(move.To);
+        return sifted;
     }
 }
