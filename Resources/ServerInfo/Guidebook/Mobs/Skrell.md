@@ -57,3 +57,11 @@
   You hold half as much water again as anyone else. After a long drink it takes about an hour and a half until the first thirst warning. Heat hurts you no more than it hurts a human once your body overheats, and you sweat and shiver as they do. You still take [color=#ffa500]10% more blunt and 5% more slashing damage[/color].
 
   The powers below are paid for with that water. [color=#ffa500]Once the thirst alert shows, none of them works[/color] and any you are holding ends, so drink before you set out. They are also refused while you are cuffed, asleep, drugged, drunk or down.
+
+  ## The Quiet Circle
+
+  Use **The Quiet Circle** on someone you can touch to ask whether they want to join minds. They click an alert to agree. Up to three people can be in your circle, and all of you speak to each other without a sound: start a line with +q. The meaning comes across, so you don't need a language in common.
+
+  It works without air or radio, and nobody else can listen in. Everyone has to be on the same ship or ground as you and within 100 tiles of you. Each person costs [color=#ffa500]30 water, and then 3 a minute[/color].
+
+  Anyone can leave with a click on their alert. Use the action on one of them to let them go, or on yourself to end it. Someone who is cuffed, asleep or drugged drops out, and if that is you, it is over for all. When one of you is knocked out, [color=#ffa500]everyone in the circle is 30% slower for 4 seconds[/color]. Someone who can't speak at all can't speak this way either.

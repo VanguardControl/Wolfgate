@@ -524,6 +524,9 @@ public sealed partial class ChatSystem : SharedChatSystem
     // Goobstation - Starlight collective mind port
     private void SendCollectiveMindChat(EntityUid source, string message, CollectiveMindPrototype? collectiveMind)
     {
+        if (WgSendQuietCircle(source, message, collectiveMind)) // WOLFGATE(RaceSkrell): a Skrell's circle goes only to the few people in it
+            return;
+
         if (_mobStateSystem.IsDead(source) || collectiveMind == null || message == "" || !TryComp<CollectiveMindComponent>(source, out var sourseCollectiveMindComp) || !sourseCollectiveMindComp.Minds.ContainsKey(collectiveMind.ID))
             return;
 
