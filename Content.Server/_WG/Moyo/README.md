@@ -25,6 +25,12 @@ breather box. The tail is the default but can be
 taken off, as for every species. The body is matched to the human female's (a male Moyo's head and torso to the human
 male's), so a Moyo wears every undergarment a human can and takes the default anatomy preset.
 
+Four things help new players and the people around them. **Sense** also reads the Moyo's own water, heat and deep-blue,
+with the time left, and the body speaks up when a suit that will cook it goes on (**Feel** below). Anyone can water and
+cool a Moyo by pouring or spraying water on its bare membrane (**Just add water**). A Moyo right-clicks itself to pick
+one of five moods for its lights (**Mood of the lights**). The free Shelf-Born trait makes ordinary hardsuits and
+running safe, and takes the void, battery charging and regrowth away (**Shelf-Born**).
+
 The body is the Moyo's own art, copied from the art project's game-ready masters. `Mobs/Species/moyo_parts.rsi`
 holds the ten greyscale parts on the human female outline without ears (so every jumpsuit, the `jumpsuit-female`
 displacement map and the held-item positions fit as they do a human) and the `full` icon; the game tints the parts
@@ -683,10 +689,16 @@ heat all gets out and a cool one's does not; and that both AstroVends sell it, p
 - [`Content.Server/_WG/Moyo/WGMoyoDeepBluePackComponent.cs`](WGMoyoDeepBluePackComponent.cs)
 - [`Content.Server/_WG/Moyo/WGMoyoDeepBlueRefill.cs`](WGMoyoDeepBlueRefill.cs)
 - [`Content.Server/_WG/Moyo/WGMoyoDeepBlueSystem.cs`](WGMoyoDeepBlueSystem.cs)
+- [`Content.Server/_WG/Moyo/WGMoyoDouseComponent.cs`](WGMoyoDouseComponent.cs)
+- [`Content.Server/_WG/Moyo/WGMoyoDouseSystem.cs`](WGMoyoDouseSystem.cs)
 - [`Content.Server/_WG/Moyo/WGMoyoExertionComponent.cs`](WGMoyoExertionComponent.cs)
 - [`Content.Server/_WG/Moyo/WGMoyoExertionSystem.cs`](WGMoyoExertionSystem.cs)
+- [`Content.Server/_WG/Moyo/WGMoyoFeelComponent.cs`](WGMoyoFeelComponent.cs)
+- [`Content.Server/_WG/Moyo/WGMoyoFeelSystem.cs`](WGMoyoFeelSystem.cs)
 - [`Content.Server/_WG/Moyo/WGMoyoGlowComponent.cs`](WGMoyoGlowComponent.cs)
 - [`Content.Server/_WG/Moyo/WGMoyoGlowSystem.cs`](WGMoyoGlowSystem.cs)
+- [`Content.Server/_WG/Moyo/WGMoyoHeatForecast.cs`](WGMoyoHeatForecast.cs)
+- [`Content.Server/_WG/Moyo/WGMoyoMoodGlowSystem.cs`](WGMoyoMoodGlowSystem.cs)
 - [`Content.Server/_WG/Moyo/WGMoyoOrganVisualsSystem.cs`](WGMoyoOrganVisualsSystem.cs)
 - [`Content.Server/_WG/Moyo/WGMoyoPurgeComponent.cs`](WGMoyoPurgeComponent.cs)
 - [`Content.Server/_WG/Moyo/WGMoyoPurgeSystem.cs`](WGMoyoPurgeSystem.cs)
@@ -698,6 +710,8 @@ heat all gets out and a cool one's does not; and that both AstroVends sell it, p
 - [`Content.Server/_WG/Moyo/WGMoyoRejectionSystem.cs`](WGMoyoRejectionSystem.cs)
 - [`Content.Server/_WG/Moyo/WGMoyoSensesComponent.cs`](WGMoyoSensesComponent.cs)
 - [`Content.Server/_WG/Moyo/WGMoyoSensesSystem.cs`](WGMoyoSensesSystem.cs)
+- [`Content.Server/_WG/Moyo/WGMoyoShelfBornComponent.cs`](WGMoyoShelfBornComponent.cs)
+- [`Content.Server/_WG/Moyo/WGMoyoShelfBornSystem.cs`](WGMoyoShelfBornSystem.cs)
 - [`Content.Server/_WG/Moyo/WGMoyoTasteComponent.cs`](WGMoyoTasteComponent.cs)
 - [`Content.Server/_WG/Moyo/WGMoyoTasteSystem.cs`](WGMoyoTasteSystem.cs)
 - [`Content.Server/_WG/Moyo/WGMoyoVentSystem.cs`](WGMoyoVentSystem.cs)
@@ -711,6 +725,9 @@ heat all gets out and a cool one's does not; and that both AstroVends sell it, p
 - [`Content.Shared/_WG/Moyo/WGMoyoCoolingFieldComponent.cs`](../../../Content.Shared/_WG/Moyo/WGMoyoCoolingFieldComponent.cs)
 - [`Content.Shared/_WG/Moyo/WGMoyoEvents.cs`](../../../Content.Shared/_WG/Moyo/WGMoyoEvents.cs)
 - [`Content.Shared/_WG/Moyo/WGMoyoMacrochondriaComponent.cs`](../../../Content.Shared/_WG/Moyo/WGMoyoMacrochondriaComponent.cs)
+- [`Content.Shared/_WG/Moyo/WGMoyoMoodGlowComponent.cs`](../../../Content.Shared/_WG/Moyo/WGMoyoMoodGlowComponent.cs)
+- [`Content.Shared/_WG/Moyo/WGMoyoMoodPattern.cs`](../../../Content.Shared/_WG/Moyo/WGMoyoMoodPattern.cs)
+- [`Content.Shared/_WG/Moyo/WGMoyoMoodSystem.cs`](../../../Content.Shared/_WG/Moyo/WGMoyoMoodSystem.cs)
 - [`Content.Shared/_WG/Moyo/WGMoyoOrganVisuals.cs`](../../../Content.Shared/_WG/Moyo/WGMoyoOrganVisuals.cs)
 - [`Content.Shared/_WG/Moyo/WGMoyoTissueComponent.cs`](../../../Content.Shared/_WG/Moyo/WGMoyoTissueComponent.cs)
 - [`Content.Shared/_WG/Moyo/WGMoyoVentComponent.cs`](../../../Content.Shared/_WG/Moyo/WGMoyoVentComponent.cs)
@@ -720,13 +737,16 @@ heat all gets out and a cool one's does not; and that both AstroVends sell it, p
 ### Client
 
 - [`Content.Client/_WG/Moyo/WGMoyoCoolingFieldVisualsSystem.cs`](../../../Content.Client/_WG/Moyo/WGMoyoCoolingFieldVisualsSystem.cs)
+- [`Content.Client/_WG/Moyo/WGMoyoMoodGlowVisualsSystem.cs`](../../../Content.Client/_WG/Moyo/WGMoyoMoodGlowVisualsSystem.cs)
 
 ### Integration tests
 
 - [`Content.IntegrationTests/Tests/_WG/Moyo/MoyoArtTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Moyo/MoyoArtTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Moyo/MoyoCloningTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Moyo/MoyoCloningTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Moyo/MoyoDigitigradeTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Moyo/MoyoDigitigradeTest.cs)
+- [`Content.IntegrationTests/Tests/_WG/Moyo/MoyoDouseTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Moyo/MoyoDouseTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Moyo/MoyoFabricatorTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Moyo/MoyoFabricatorTest.cs)
+- [`Content.IntegrationTests/Tests/_WG/Moyo/MoyoFeelTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Moyo/MoyoFeelTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Moyo/MoyoFrailtyTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Moyo/MoyoFrailtyTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Moyo/MoyoGlowTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Moyo/MoyoGlowTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Moyo/MoyoHardsuitTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Moyo/MoyoHardsuitTest.cs)
@@ -735,9 +755,11 @@ heat all gets out and a cool one's does not; and that both AstroVends sell it, p
 - [`Content.IntegrationTests/Tests/_WG/Moyo/MoyoLightSpeechTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Moyo/MoyoLightSpeechTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Moyo/MoyoMedicineTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Moyo/MoyoMedicineTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Moyo/MoyoMembraneTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Moyo/MoyoMembraneTest.cs)
+- [`Content.IntegrationTests/Tests/_WG/Moyo/MoyoMoodGlowTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Moyo/MoyoMoodGlowTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Moyo/MoyoOutfitsTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Moyo/MoyoOutfitsTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Moyo/MoyoPlayerSpawnTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Moyo/MoyoPlayerSpawnTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Moyo/MoyoRevivalTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Moyo/MoyoRevivalTest.cs)
+- [`Content.IntegrationTests/Tests/_WG/Moyo/MoyoShelfBornTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Moyo/MoyoShelfBornTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Moyo/MoyoSpeciesTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Moyo/MoyoSpeciesTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Moyo/MoyoStationTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Moyo/MoyoStationTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Moyo/MoyoStockTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Moyo/MoyoStockTest.cs)
@@ -781,6 +803,7 @@ heat all gets out and a cool one's does not; and that both AstroVends sell it, p
 - [`Resources/Prototypes/_WG/Moyo/Stacks/stacks.yml`](../../../Resources/Prototypes/_WG/Moyo/Stacks/stacks.yml)
 - [`Resources/Prototypes/_WG/Moyo/Surgery/surgeries.yml`](../../../Resources/Prototypes/_WG/Moyo/Surgery/surgeries.yml)
 - [`Resources/Prototypes/_WG/Moyo/tags.yml`](../../../Resources/Prototypes/_WG/Moyo/tags.yml)
+- [`Resources/Prototypes/_WG/Moyo/Traits/shelf_born.yml`](../../../Resources/Prototypes/_WG/Moyo/Traits/shelf_born.yml)
 - [`Resources/Prototypes/_WG/Moyo/Wounds/look.yml`](../../../Resources/Prototypes/_WG/Moyo/Wounds/look.yml)
 - [`Resources/Prototypes/_WG/Moyo/Wounds/treatment_procedures.yml`](../../../Resources/Prototypes/_WG/Moyo/Wounds/treatment_procedures.yml)
 - [`Resources/Prototypes/_WG/Moyo/Wounds/wounds.yml`](../../../Resources/Prototypes/_WG/Moyo/Wounds/wounds.yml)

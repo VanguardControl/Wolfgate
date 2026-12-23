@@ -9,6 +9,7 @@ using Content.Server.Body.Components;
 using Content.Server.Materials;
 using Content.Server.Temperature.Components;
 using Content.Server.Traits;
+using Content.Shared._Onyx.Wounds;
 using Content.Shared._WG.Warmth;
 using Content.Shared.Body.Components;
 using Content.Shared.Body.Part;
@@ -59,14 +60,19 @@ public sealed class MoyoShelfBornTest : WolfmedGameTest
         await Server.WaitIdleAsync();
         var map = await CreateTestMap();
         EntityUid full = default, shelfBorn = default;
-        await Server.WaitAssertion(() =>
+        await Server.WaitPost(() =>
         {
             full = SEntMan.SpawnAttachedTo("WGMobMoyo", map.GridCoords);
             shelfBorn = SpawnWithTrait(map, "WGMobMoyo", "WGMoyo");
+        });
+        await Pair.RunTicksSync(5);
+
+        await Server.WaitAssertion(() =>
+        {
             foreach (var moyo in new[] { full, shelfBorn })
             {
                 var arm = Server.System<SharedBodySystem>().GetBodyChildrenOfType(moyo, BodyPartType.Arm).First().Id;
-                SEntMan.DeleteEntity(arm);
+                Assert.That(Server.System<AmputationSystem>().TryAmputate(moyo, arm), "The arm did not come off.");
                 var growth = SEntMan.GetComponent<WGMoyoRegrowthComponent>(moyo);
                 Server.System<WGMoyoRegrowthSystem>().Grow((moyo, growth), SEntMan.GetComponent<BodyComponent>(moyo),
                     SEntMan.GetComponent<BloodstreamComponent>(moyo), 1f);
