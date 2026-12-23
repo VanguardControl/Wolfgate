@@ -4,7 +4,7 @@
   parent: BaseMobResomi
   id: MobResomi
   components:
-  # WOLFGATE(RaceResomi) START: a seat on a friend's shoulder, a flutter hop, lungs that warn of bad air and fussing over friends
+  # WOLFGATE(RaceResomi) START: a seat on a friend's shoulder, a flutter hop, lungs that warn of bad air, fussing over friends and an alarm call
   - type: WGShoulderPerch
     blockedHeadwear:
       components:
@@ -23,4 +23,9 @@
       components:
       - PressureProtection
   - type: WGFusser
+  - type: WGAlarmCall
+    sound:
+      collection: ResomiScrees
+      params:
+        volume: 4
   # WOLFGATE END
