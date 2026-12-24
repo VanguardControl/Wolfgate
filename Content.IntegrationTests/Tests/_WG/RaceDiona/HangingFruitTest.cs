@@ -1,5 +1,6 @@
 #nullable enable
 using System.Linq;
+using System.Numerics;
 using Content.Client._WG.RaceDiona;
 using Content.Client.Lobby;
 using Content.IntegrationTests.Tests.Interaction;
