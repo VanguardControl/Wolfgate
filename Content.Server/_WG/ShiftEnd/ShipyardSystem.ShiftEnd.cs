@@ -253,7 +253,7 @@ public sealed partial class ShipyardSystem
 
             if (HasComp<StationAiHeldComponent>(mob))
             {
-                _wgAiSales.GhostAi(mob, console, to);
+                _wgAiSales.GhostAi(mob, shipyard, to);
                 continue;
             }
 
