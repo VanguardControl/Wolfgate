@@ -3,6 +3,7 @@ using Content.Server._WG.Planets.Hop;
 using Content.Server.Shuttles.Components;
 using Content.Server.Shuttles.Systems;
 using Content.Shared.Database;
+using Content.Shared.Interaction;
 using Content.Shared.Popups;
 using Content.Shared.Shuttles.Components;
 using Robust.Server.Physics;
@@ -16,7 +17,8 @@ using Robust.Shared.Player;
 
 namespace Content.Server._WG.DockingTube;
 
-// What ends a passage before its crew takes it in: damage, a load on the dock, a jump, a hull split or a save.
+// What ends a passage before its crew takes it in: damage, a load on the dock, a hull split or a save. A torn one casts off
+// at once, shuts at both ends and leaks for a few seconds, so whoever is inside can still get out by hand.
 public sealed partial class WGDockingTubeSystem
 {
     [Dependency] private IConfigurationManager _cfg = default!;
@@ -39,55 +41,24 @@ public sealed partial class WGDockingTubeSystem
         SubscribeLocalEvent<BeforeSerializationEvent>(OnBeforeSave);
         SubscribeLocalEvent<WGPlanetHopAttemptEvent>(OnHopAttempt);
         SubscribeLocalEvent<FTLComponent, ComponentStartup>(OnJumpSpool);
+        SubscribeLocalEvent<WGDockingTubePartComponent, ActivateInWorldEvent>(OnPartActivate);
     }
 
     /// <summary>A ship saved while something stood in the hatch comes back with it open.</summary>
     private void OnStartup(Entity<WGDockingTubeComponent> ent, ref ComponentStartup args)
     {
+        Dress(ent);
         if (!IsShut(ent))
             Activate(ent, ent.Comp.WatchTime);
     }
 
-    /// <summary>Tears off every passage of a grid, for something about to take the hull apart.</summary>
+    /// <summary>Tears off every passage of a grid at once, for something about to take the hull apart.</summary>
     public void TearAll(EntityUid grid)
     {
         foreach (var tube in OutOn(uid => uid == grid))
         {
-            Tear(tube, "wg-docking-tube-torn-hit");
+            TearOff(tube, "wg-docking-tube-torn-hit");
         }
-    }
-
-    /// <summary>
-    /// Tears off every passage of the ships about to jump together, and any other ship's passage docked to one of them,
-    /// while they are still where they were.
-    /// </summary>
-    public void TearForJump(EntityUid ship)
-    {
-        if (_out.Count == 0)
-            return;
-
-        foreach (var tube in JumpingWith(ship))
-        {
-            Tear(tube, "wg-docking-tube-torn-jump");
-        }
-    }
-
-    private void OnJumpSpool(Entity<FTLComponent> ent, ref ComponentStartup args)
-    {
-        if (_out.Count == 0 || !HasComp<MapGridComponent>(ent))
-            return;
-
-        foreach (var tube in JumpingWith(ent))
-        {
-            Warn(tube, "wg-docking-tube-warn-jump");
-        }
-    }
-
-    private List<Entity<WGDockingTubeComponent>> JumpingWith(EntityUid ship)
-    {
-        var group = new HashSet<EntityUid>();
-        _shuttles.GetAllDockedShuttles(ship, group);
-        return OutOn(group.Contains, true);
     }
 
     /// <summary>The passages that are out on a grid that matches, or also those docked to one.</summary>
@@ -153,10 +124,9 @@ public sealed partial class WGDockingTubeSystem
         if (_out.Count == 0 || _checkAll)
             return;
 
-        var floor = FloorType;
         foreach (var change in args.Changes)
         {
-            if (change.OldTile.TypeId != floor)
+            if (!_styles.IsFloor(change.OldTile))
                 continue;
 
             _checkAll = true;
@@ -193,8 +163,12 @@ public sealed partial class WGDockingTubeSystem
         if (_out.Contains(ent) && !Paused(ent))
         {
             AnnounceTear(ent, "wg-docking-tube-torn-hit");
+            Burst(ent);
             UndockPort(ent.Comp);
         }
+
+        LetGo(ent);
+        StopLoops(ent);
 
         _out.Remove(ent);
 
@@ -222,14 +196,20 @@ public sealed partial class WGDockingTubeSystem
             _checkAll = false;
             foreach (var uid in _out.ToArray())
             {
-                if (!TryComp<WGDockingTubeComponent>(uid, out var comp) || IsWhole((uid, comp)))
+                if (!TryComp<WGDockingTubeComponent>(uid, out var comp))
+                    continue;
+
+                var stands = HasItsFloor((uid, comp));
+                if (stands && (comp.State == WGDockingTubeState.Leaking || HasItsPieces(comp)))
                     continue;
 
                 // On a hull being deleted piece by piece, what is in the passage goes with the hull.
                 if (Paused(uid))
                     _checkAll = true;
-                else
+                else if (stands)
                     Tear((uid, comp), "wg-docking-tube-torn-hit");
+                else
+                    TearOff((uid, comp), "wg-docking-tube-torn-hit");
             }
         }
 
@@ -247,29 +227,39 @@ public sealed partial class WGDockingTubeSystem
         }
     }
 
-    private bool IsWhole(Entity<WGDockingTubeComponent> ent)
+    /// <summary>Whether a passage still stands on its hull, with all its floor. Without that nothing can hold it.</summary>
+    private bool HasItsFloor(Entity<WGDockingTubeComponent> ent)
     {
         if (!TryGetMount(ent, out var mount))
             return false;
 
-        var floor = FloorType;
         for (var i = 1; i <= ent.Comp.Sections.Count; i++)
         {
-            if (!Stands(ent.Comp.Sections[i - 1]) || !_maps.TryGetTile(mount.GridComp, mount.Tile(i), out var tile) || tile.TypeId != floor)
+            if (!_maps.TryGetTile(mount.GridComp, mount.Tile(i), out var tile) || !_styles.IsFloor(tile))
+                return false;
+
+            // On another hull than its housing, as after a split.
+            if (!TerminatingOrDeleted(ent.Comp.Sections[i - 1]) && Transform(ent.Comp.Sections[i - 1]).GridUid != mount.Grid)
                 return false;
         }
 
-        return ent.Comp.FittedPort is not { } port || Stands(port);
+        return true;
+    }
+
+    /// <summary>Whether a passage has all its walls and its port.</summary>
+    private bool HasItsPieces(WGDockingTubeComponent comp)
+    {
+        return comp.Sections.All(Stands) && (comp.FittedPort is not { } port || Stands(port));
 
         bool Stands(EntityUid part)
         {
-            return !TerminatingOrDeleted(part) && Transform(part) is { Anchored: true } xform && xform.GridUid == mount.Grid;
+            return !TerminatingOrDeleted(part) && Transform(part).Anchored;
         }
     }
 
     /// <summary>
     /// Looks at a passage that is out: docked, whether the ships pull on it more than it holds; not docked, whether its
-    /// port has shut. An overloaded one warns first and tears at the next look.
+    /// port has shut. One with a high load creaks; an overloaded one warns, then tears after a few looks in a row.
     /// </summary>
     private void Watch(Entity<WGDockingTubeComponent> ent)
     {
@@ -283,7 +273,8 @@ public sealed partial class WGDockingTubeSystem
 
         if (!docking.Docked)
         {
-            comp.Strained = false;
+            comp.Overloads = 0;
+            SetStrained(ent, false);
             TryShut(port);
             if (IsShut(port))
                 RemComp<WGDockingTubeActiveComponent>(ent);
@@ -300,36 +291,59 @@ public sealed partial class WGDockingTubeSystem
             return;
         }
 
-        if (!IsOverloaded(comp, docking))
+        var load = Load(comp, docking);
+        SetStrained(ent, load >= comp.CreakShare);
+        if (comp.Strained && _timing.CurTime >= comp.NextCreak)
         {
-            comp.Strained = false;
+            comp.NextCreak = _timing.CurTime + comp.CreakTime;
+            PlayInside(ent, _styles.GetStyle(ent).StrainSound);
+        }
+
+        if (load < 1f)
+        {
+            comp.Overloads = 0;
             Ease(comp, docking);
             return;
         }
 
-        if (comp.Strained)
-        {
+        if (++comp.Overloads >= comp.TearLooks)
             Tear(ent, "wg-docking-tube-torn-pull");
-            return;
-        }
-
-        comp.Strained = true;
-        Warn(ent, "wg-docking-tube-warn-pull");
+        else if (comp.Overloads == 1)
+            Warn(ent, "wg-docking-tube-warn-pull");
     }
 
-    private bool IsOverloaded(WGDockingTubeComponent comp, DockingComponent docking)
+    private void SetStrained(Entity<WGDockingTubeComponent> ent, bool strained)
+    {
+        if (ent.Comp.Strained == strained)
+            return;
+
+        ent.Comp.Strained = strained;
+        Dress(ent);
+    }
+
+    /// <summary>The load on a dock as a share of what the passage holds: the pull or the turn, whichever is worse.</summary>
+    private float Load(WGDockingTubeComponent comp, DockingComponent docking)
     {
         if (docking.DockJoint is not WeldJoint joint
             || !TryComp<PhysicsComponent>(joint.BodyAUid, out var bodyA)
             || !TryComp<PhysicsComponent>(joint.BodyBUid, out var bodyB)
             || !bodyA.Awake && !bodyB.Awake)
-            return false;
+            return 0f;
 
-        if (joint.GetReactionForce(StepRate()).Length() > comp.TearForce)
-            return true;
-
+        var pull = joint.GetReactionForce(StepRate()).Length() / PullLimit(comp, bodyA, bodyB);
         var turned = new Angle(Turn(joint) - joint.ReferenceAngle);
-        return Math.Abs(Angle.ShortestDistance(turned, Angle.Zero).Degrees) > TurnLimit(comp, joint, bodyA, bodyB);
+        var turn = Math.Abs(Angle.ShortestDistance(turned, Angle.Zero).Degrees) / TurnLimit(comp, joint, bodyA, bodyB);
+        return MathF.Max(pull, (float) turn);
+    }
+
+    /// <summary>
+    /// The pull that tears the passage between two ships, in newtons. One that thrusts away at some acceleration pulls on
+    /// the dock with that times the two masses' product over their sum, so this is the same acceleration for any pair.
+    /// </summary>
+    private static float PullLimit(WGDockingTubeComponent comp, PhysicsComponent bodyA, PhysicsComponent bodyB)
+    {
+        var inverseMass = bodyA.InvMass + bodyB.InvMass;
+        return MathF.Max(comp.MinTearForce, inverseMass <= 0f ? 0f : comp.TearPull / inverseMass);
     }
 
     private double Turn(WeldJoint joint)
@@ -398,6 +412,7 @@ public sealed partial class WGDockingTubeSystem
         var text = Loc.GetString(message);
         _popup.PopupEntity(text, ent, PopupType.LargeCaution);
         TellInside(ent, text);
+        PlayInside(ent, _styles.GetStyle(ent).StrainSound);
     }
 
     private void TellInside(Entity<WGDockingTubeComponent> ent, string text)
@@ -418,18 +433,94 @@ public sealed partial class WGDockingTubeSystem
     }
 
     /// <summary>
-    /// Rips the passage off: the ships come apart, its pieces and floor are gone, and whoever and whatever was in it is
-    /// in space. The housing has to be welded before it goes out again.
+    /// Tears the passage: it casts off, shuts at both ends and leaks. Whoever is inside has a few seconds to open the hatch
+    /// or the port by hand before it goes.
     /// </summary>
     private void Tear(Entity<WGDockingTubeComponent> ent, string message)
+    {
+        var comp = ent.Comp;
+        if (!_out.Contains(ent) || comp.State == WGDockingTubeState.Leaking)
+            return;
+
+        AnnounceTear(ent, message);
+        LetGo(ent);
+        comp.Torn = true;
+        comp.Strained = false;
+        comp.LeakUntil = _timing.CurTime + comp.LeakTime;
+        SetState(ent, WGDockingTubeState.Leaking);
+        UndockPort(comp);
+        _hatches.SetLocked(ent, false);
+        TryShut(ent);
+        if (comp.FittedPort is { } port && !TerminatingOrDeleted(port))
+            TryShut(port);
+
+        Activate(ent, TimeSpan.Zero);
+        var text = Loc.GetString("wg-docking-tube-leaking", ("seconds", (int) comp.LeakTime.TotalSeconds));
+        TellInside(ent, text);
+    }
+
+    /// <summary>Lets some of a torn passage's air out to space, so that it is empty as it goes.</summary>
+    private void Leak(Entity<WGDockingTubeComponent> ent, Mount mount)
+    {
+        var comp = ent.Comp;
+        var left = comp.LeakUntil - _timing.CurTime;
+        if (left <= TimeSpan.Zero)
+        {
+            GoneNow(ent);
+            return;
+        }
+
+        comp.NextStep = _timing.CurTime + (left < comp.WatchTime ? left : comp.WatchTime);
+        if (!TryGetTanks(mount, comp.Sections.Count))
+            return;
+
+        var share = (float) Math.Min(1d, comp.WatchTime / left);
+        foreach (var tank in _tanks)
+        {
+            tank.RemoveRatio(share);
+        }
+    }
+
+    /// <summary>Someone in a torn passage pushes its port open. It opens to nobody at any other time.</summary>
+    private void OnPartActivate(Entity<WGDockingTubePartComponent> ent, ref ActivateInWorldEvent args)
+    {
+        if (args.Handled || !args.Complex || ent.Comp.Tube is not { } tube || !TryComp<WGDockingTubeComponent>(tube, out var comp)
+            || comp.State != WGDockingTubeState.Leaking || comp.FittedPort != ent.Owner)
+            return;
+
+        args.Handled = _doors.TryOpen(ent, user: args.User);
+    }
+
+    /// <summary>Tears the passage off at once, when there is no time or no hull left for it to leak.</summary>
+    private void TearOff(Entity<WGDockingTubeComponent> ent, string message)
     {
         if (!_out.Contains(ent))
             return;
 
-        AnnounceTear(ent, message);
+        if (ent.Comp.State != WGDockingTubeState.Leaking)
+            AnnounceTear(ent, message);
+
+        GoneNow(ent);
+    }
+
+    /// <summary>
+    /// Takes a torn passage away: its pieces and floor are gone, and whoever and whatever was still in it is in space. The
+    /// housing has to be welded before it goes out again.
+    /// </summary>
+    private void GoneNow(Entity<WGDockingTubeComponent> ent)
+    {
+        _audio.PlayPvs(_styles.GetStyle(ent).TearSound, Transform(ent).Coordinates);
         ent.Comp.Torn = true;
         Dismantle(ent);
+        Burst(ent);
         Activate(ent, ent.Comp.WatchTime);
+    }
+
+    /// <summary>Shows the style's effect where the passage came off.</summary>
+    private void Burst(Entity<WGDockingTubeComponent> ent)
+    {
+        if (_styles.GetStyle(ent).TearEffect is { } effect)
+            SpawnAtPosition(effect, Transform(ent).Coordinates);
     }
 
     /// <summary>Tells everyone in and near a passage that it has torn, and logs it. Said at a spot, as the housing may be gone too.</summary>
@@ -439,7 +530,7 @@ public sealed partial class WGDockingTubeSystem
         var coords = Transform(ent).Coordinates;
         TellInside(ent, text);
         _popup.PopupCoordinates(text, coords, PopupType.LargeCaution);
-        _audio.PlayPvs(ent.Comp.TearSound, coords);
+        _audio.PlayPvs(_styles.GetStyle(ent).TearSound, coords);
         _adminLog.Add(LogType.Action, LogImpact.Medium, $"{ToPrettyString(ent):tube} was torn off ({message})");
     }
 
@@ -463,7 +554,7 @@ public sealed partial class WGDockingTubeSystem
                 _transform.SetCoordinates(uid, inboard);
             }
 
-            if (ent.Comp.FittedPort != null)
+            if (!ent.Comp.Emptied)
                 TakeAirBack(ent.Comp, mount);
         }
 
@@ -492,6 +583,7 @@ public sealed partial class WGDockingTubeSystem
     {
         var comp = ent.Comp;
         UndockPort(comp);
+        LetGo(ent);
 
         var grids = new HashSet<EntityUid>();
         if (Transform(ent).GridUid is { } own)
@@ -501,8 +593,10 @@ public sealed partial class WGDockingTubeSystem
         comp.Sections.Clear();
         comp.FittedPort = null;
         comp.Strained = false;
-        comp.State = WGDockingTubeState.Stowed;
+        comp.Overloads = 0;
+        comp.Emptied = false;
         _out.Remove(ent);
+        SetState(ent, WGDockingTubeState.Stowed);
 
         foreach (var part in parts)
         {

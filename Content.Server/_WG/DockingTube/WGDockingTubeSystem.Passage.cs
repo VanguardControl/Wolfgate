@@ -2,6 +2,7 @@ using System.Diagnostics.CodeAnalysis;
 using System.Numerics;
 using Content.Shared._Crescent.ShipShields;
 using Content.Shared._WG.DockingTube;
+using Content.Shared._WG.AsteroidMining;
 using Content.Shared._WG.Shuttles;
 using Content.Shared.Fluids.Components;
 using Content.Shared.Ghost;
@@ -21,18 +22,17 @@ namespace Content.Server._WG.DockingTube;
 public sealed partial class WGDockingTubeSystem
 {
     [Dependency] private EntityLookupSystem _lookup = default!;
-    [Dependency] private ITileDefinitionManager _tileDefs = default!;
     [Dependency] private SharedMapSystem _maps = default!;
     [Dependency] private SharedTransformSystem _transform = default!;
-
 
     /// <summary>Room left between the passage and another hull, in tiles, so extending never pushes a ship.</summary>
     private const float HullClearance = 0.1f;
 
+    /// <summary>Width of a tile in which a thing counts as being on it.</summary>
+    private const float TileReach = 0.9f;
+
     private readonly HashSet<EntityUid> _found = new();
     private List<Entity<MapGridComponent>> _near = new();
-
-    private int FloorType => _tileDefs[WGDockingTubeFloor.Id.Id].TileId;
 
     /// <summary>Where a housing stands and which way its passage goes, on its grid.</summary>
     private readonly record struct Mount(EntityUid Grid, MapGridComponent GridComp, Vector2i Base, Vector2i Outward, Angle Rotation)
@@ -53,7 +53,7 @@ public sealed partial class WGDockingTubeSystem
         return true;
     }
 
-    /// <summary>What stops the passage from taking a tile, or null when it is free.</summary>
+    /// <summary>What ends the passage short of a tile: a hull, or something fixed in space. Null when there is nothing.</summary>
     private string? FindBlocker(Mount mount, Vector2i tile)
     {
         if (HasFloor(mount.GridComp, tile))
@@ -68,19 +68,35 @@ public sealed partial class WGDockingTubeSystem
         foreach (var grid in _near)
         {
             if (grid.Owner != mount.Grid)
-                return Loc.GetString("wg-docking-tube-what-other-hull");
+                return Loc.GetString(HasComp<WGAsteroidGridVisualsComponent>(grid) ? "wg-docking-tube-what-asteroid" : "wg-docking-tube-what-other-hull");
         }
 
-        foreach (var uid in _lookup.GetEntitiesIntersecting(mapId, Area(0.9f), LookupFlags.Dynamic | LookupFlags.Static | LookupFlags.Sundries))
+        foreach (var uid in _lookup.GetEntitiesIntersecting(mapId, Area(TileReach), LookupFlags.Static | LookupFlags.Sundries))
         {
-            // What stands on the ship itself only leans over the edge.
-            if (Transform(uid).ParentUid != mount.Grid && IsLoose(uid))
+            if (Transform(uid).ParentUid != mount.Grid && IsFixed(uid))
                 return Describe(uid);
         }
 
         return null;
 
         Box2Rotated Area(float size) => new(Box2.CenteredAround(center, new Vector2(size, size)), rotation, center);
+    }
+
+    /// <summary>The people and things adrift on a tile the passage is about to take.</summary>
+    private List<EntityUid> FindLoose(Mount mount, Vector2i tile)
+    {
+        var loose = new List<EntityUid>();
+        var xform = Transform(mount.Grid);
+        var center = _maps.GridTileToWorld(mount.Grid, mount.GridComp, tile).Position;
+        var area = new Box2Rotated(Box2.CenteredAround(center, new Vector2(TileReach, TileReach)), _transform.GetWorldRotation(mount.Grid), center);
+        foreach (var uid in _lookup.GetEntitiesIntersecting(xform.MapID, area, LookupFlags.Dynamic | LookupFlags.Sundries))
+        {
+            // What stands on the ship itself only leans over the edge, and what someone sits in or carries goes with it.
+            if (Transform(uid).ParentUid == xform.MapUid && IsLoose(uid))
+                loose.Add(uid);
+        }
+
+        return loose;
     }
 
     /// <summary>The first person or thing inside a run of the passage's tiles, or null.</summary>
@@ -117,20 +133,6 @@ public sealed partial class WGDockingTubeSystem
         return inside;
     }
 
-    /// <summary>Moves what drifted onto the last tile one tile in, so the port isn't fitted on top of it.</summary>
-    private void ClearEnd(Mount mount, int length)
-    {
-        if (length < 2)
-            return;
-
-        var inward = _maps.GridTileToLocal(mount.Grid, mount.GridComp, mount.Tile(length - 1));
-        foreach (var uid in Inside(mount, length, length))
-        {
-            if (!Transform(uid).Anchored && IsLoose(uid))
-                _transform.SetCoordinates(uid, inward);
-        }
-    }
-
     /// <summary>Whether someone stands on the ship itself, not outside it or in its passage.</summary>
     private bool IsAboard(EntityUid user, Entity<WGDockingTubeComponent> ent)
     {
@@ -145,6 +147,13 @@ public sealed partial class WGDockingTubeSystem
         }
 
         return true;
+    }
+
+    /// <summary>Whether something solid stands fixed in space with no hull under it.</summary>
+    private bool IsFixed(EntityUid uid)
+    {
+        return !HasComp<GhostComponent>(uid) && !HasComp<ShipShieldComponent>(uid) && !HasComp<MapGridComponent>(uid)
+               && TryComp<PhysicsComponent>(uid, out var body) && body is { CanCollide: true, Hard: true, BodyType: BodyType.Static };
     }
 
     /// <summary>Whether something unanchored counts as a person or a thing, rather than a ghost, a shot or an effect.</summary>
@@ -186,33 +195,63 @@ public sealed partial class WGDockingTubeSystem
 
         bool HasHull(Vector2i tile)
         {
-            return _maps.TryGetTile(mount.GridComp, tile, out var there) && !there.IsEmpty && there.TypeId != FloorType;
+            return _maps.TryGetTile(mount.GridComp, tile, out var there) && !there.IsEmpty && !_styles.IsFloor(there);
         }
     }
 
+    /// <summary>Lays one more tile, with the port on it.</summary>
     private void AddSection(Entity<WGDockingTubeComponent> ent, Mount mount, int index)
     {
-        _maps.SetTile(mount.Grid, mount.GridComp, mount.Tile(index), new Tile(FloorType));
-        ent.Comp.Sections.Add(SpawnPart(ent, mount, index, ent.Comp.Section));
-        _out.Add(ent);
-    }
+        _maps.SetTile(mount.Grid, mount.GridComp, mount.Tile(index), new Tile(_styles.GetFloor(_styles.GetStyle(ent))));
+        if (ent.Comp.Sections.Count > 0)
+            _styles.SetPiece(ent.Comp.Sections[^1], WGDockingTubePiece.Section);
 
-    private void FitPort(Entity<WGDockingTubeComponent> ent, Mount mount)
-    {
-        ent.Comp.FittedPort = SpawnPart(ent, mount, ent.Comp.Sections.Count, ent.Comp.Port);
+        ent.Comp.Sections.Add(SpawnPart(ent, mount, index, ent.Comp.Section, WGDockingTubePiece.End));
+        _out.Add(ent);
+        if (ent.Comp.FittedPort == null)
+            ent.Comp.FittedPort = SpawnPart(ent, mount, index, ent.Comp.Port, WGDockingTubePiece.Port);
+        else
+            MovePort(ent, mount, index);
+
         _portsChanged = true;
     }
 
-    private EntityUid SpawnPart(EntityUid tube, Mount mount, int index, EntProtoId proto)
+    /// <summary>Moves the port to another tile of the passage. It is never docked then.</summary>
+    private void MovePort(Entity<WGDockingTubeComponent> ent, Mount mount, int index)
+    {
+        if (ent.Comp.FittedPort is not { } port || TerminatingOrDeleted(port))
+            return;
+
+        var xform = Transform(port);
+        _transform.Unanchor(port, xform, false);
+        _transform.SetCoordinates(port, xform, _maps.GridTileToLocal(mount.Grid, mount.GridComp, mount.Tile(index)), mount.Rotation);
+        _transform.AnchorEntity(port, xform);
+        _portsChanged = true;
+    }
+
+    private EntityUid SpawnPart(EntityUid tube, Mount mount, int index, EntProtoId proto, WGDockingTubePiece piece)
     {
         var part = SpawnAttachedTo(proto, _maps.GridTileToLocal(mount.Grid, mount.GridComp, mount.Tile(index)), rotation: mount.Rotation);
         EnsureComp<WGDockingTubePartComponent>(part).Tube = tube;
+        _styles.Fit(part, tube, piece);
         return part;
     }
 
+    /// <summary>Takes up the last tile, with the port moved in to the one before it, or gone with the first.</summary>
     private void RemoveLastSection(Entity<WGDockingTubeComponent> ent, Mount mount)
     {
         var index = ent.Comp.Sections.Count;
+        if (index > 1)
+        {
+            MovePort(ent, mount, index - 1);
+            _styles.SetPiece(ent.Comp.Sections[index - 2], WGDockingTubePiece.End);
+        }
+        else if (ent.Comp.FittedPort is { } port)
+        {
+            ent.Comp.FittedPort = null;
+            Del(port);
+        }
+
         var section = ent.Comp.Sections[index - 1];
         ent.Comp.Sections.RemoveAt(index - 1);
         if (!TerminatingOrDeleted(section))
@@ -229,11 +268,10 @@ public sealed partial class WGDockingTubeSystem
     /// </summary>
     private void LiftFloor(EntityUid grid, MapGridComponent gridComp, List<Vector2i> tiles)
     {
-        var floor = FloorType;
         var lift = new List<(Vector2i, Tile)>(tiles.Count);
         foreach (var tile in tiles)
         {
-            if (_maps.TryGetTile(gridComp, tile, out var there) && there.TypeId == floor)
+            if (_maps.TryGetTile(gridComp, tile, out var there) && _styles.IsFloor(there))
                 lift.Add((tile, Tile.Empty));
         }
 
@@ -270,11 +308,10 @@ public sealed partial class WGDockingTubeSystem
             }
         }
 
-        var floor = FloorType;
         var orphans = new List<Vector2i>();
         foreach (var tile in _maps.GetAllTiles(grid, gridComp))
         {
-            if (tile.Tile.TypeId == floor && !claimed.Contains(tile.GridIndices))
+            if (_styles.IsFloor(tile.Tile) && !claimed.Contains(tile.GridIndices))
                 orphans.Add(tile.GridIndices);
         }
 

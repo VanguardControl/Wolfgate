@@ -5,8 +5,8 @@ namespace Content.Shared._Mono.ShipRepair;
 
 public abstract partial class SharedShipRepairSystem
 {
-    [Dependency] private ITileDefinitionManager _wgTiles = default!;
+    [Dependency] private WGDockingTubeStyleSystem _wgTubeStyles = default!;
 
     /// <summary>Whether a tile is the floor of an extended docking tube, which a repair snapshot leaves out.</summary>
-    private bool WgIsPassageFloor(Tile tile) => tile.TypeId == _wgTiles[WGDockingTubeFloor.Id.Id].TileId;
+    private bool WgIsPassageFloor(Tile tile) => _wgTubeStyles.IsFloor(tile);
 }

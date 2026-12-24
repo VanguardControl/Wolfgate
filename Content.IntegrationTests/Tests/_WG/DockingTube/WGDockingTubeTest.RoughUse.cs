@@ -62,7 +62,7 @@ public sealed partial class WGDockingTubeTest
 
     /// <summary>A walled room full of air anywhere on a map, turned any way, with its housing in any wall.</summary>
     private static async Task<Ship> MakeShip(TestPair pair, MapId map, Vector2 at, Angle turn, Direction side = Direction.South,
-        int edge = Edge, bool air = true)
+        int edge = Edge, bool air = true, string proto = "WGDockingTube")
     {
         var server = pair.Server;
         var entMan = server.EntMan;
@@ -96,7 +96,7 @@ public sealed partial class WGDockingTubeTest
                     entMan.SpawnAttachedTo("WallSolid", At(grid, index));
             }
 
-            tube = entMan.SpawnAttachedTo("WGDockingTube", At(grid, hatch), rotation: side.ToAngle());
+            tube = entMan.SpawnAttachedTo(proto, At(grid, hatch), rotation: side.ToAngle());
             Power(entMan, tube, true);
             entMan.EnsureComponent<GridAtmosphereComponent>(grid);
         });
@@ -191,7 +191,7 @@ public sealed partial class WGDockingTubeTest
     {
         var entMan = server.EntMan;
         var maps = server.System<SharedMapSystem>();
-        var floor = server.ResolveDependency<ITileDefinitionManager>()[WGDockingTubeFloor.Id.Id].TileId;
+        var floor = server.ResolveDependency<ITileDefinitionManager>()["WGDockingTubeFloor"].TileId;
         var owned = new HashSet<(EntityUid, Vector2i)>();
         var parts = new HashSet<EntityUid>();
         var tubes = entMan.AllEntityQueryEnumerator<WGDockingTubeComponent, TransformComponent>();
@@ -388,7 +388,7 @@ public sealed partial class WGDockingTubeTest
             shuttles.TryAddFTLDestination(target.MapId, true, out _);
             shuttles.FTLToCoordinates(jumper, entMan.GetComponent<ShuttleComponent>(jumper), new EntityCoordinates(target.MapUid, new Vector2(300, 300)), Angle.Zero, 3f, 6f);
         });
-        await pair.RunSeconds(5);
+        await pair.RunSeconds(6);
         await server.WaitAssertion(() =>
         {
             Assert.That(ship.Tube.Comp.Torn, Is.True, "The jump didn't tear it.");
@@ -404,7 +404,7 @@ public sealed partial class WGDockingTubeTest
             return;
         }
 
-        await pair.RunSeconds(12);
+        await pair.RunSeconds(10);
         await server.WaitAssertion(() =>
         {
             Assert.That(entMan.HasComponent<FTLComponent>(jumper), Is.True, "Precondition: the drive is still cooling down.");
@@ -619,10 +619,12 @@ public sealed partial class WGDockingTubeTest
         await pair.CleanReturnAsync();
     }
 
-    /// <summary>Two small shuttles: gentle thrust holds, and one flying off at full thrust tears it.</summary>
-    [TestCase(300f, false)]
-    [TestCase(1000f, true)]
-    public async Task FullThrustTearsIt(float force, bool tears)
+    /// <summary>
+    /// Two small shuttles at 300 N, about what the weakest direction of a shuttle makes: a nudge holds, flying off tears it.
+    /// </summary>
+    [TestCase(0.6f, false)]
+    [TestCase(5f, true)]
+    public async Task NudgingHoldsAndFlyingOffTearsIt(float seconds, bool tears)
     {
         await using var pair = await PoolManager.GetServerClient(new PoolSettings { Dirty = true });
         var server = pair.Server;
@@ -633,11 +635,12 @@ public sealed partial class WGDockingTubeTest
         await server.WaitPost(() => other = Hull(server, ship.Grid));
         await Join(pair, ship, other.Dock);
         await pair.RunSeconds(8);
-        await server.WaitPost(() => server.System<WGTestThrustSystem>().Thrust = (ship.Grid, new Vector2(0, force)));
+        await server.WaitPost(() => server.System<WGTestThrustSystem>().Thrust = (ship.Grid, new Vector2(0, 300f)));
+        await pair.RunSeconds(seconds);
+        await server.WaitPost(() => server.System<WGTestThrustSystem>().Thrust = null);
         await pair.RunSeconds(5);
         await server.WaitAssertion(() =>
         {
-            server.System<WGTestThrustSystem>().Thrust = null;
             Assert.That(ship.Tube.Comp.Torn, Is.EqualTo(tears));
             AssertNoLeftovers(server);
         });
@@ -727,7 +730,7 @@ public sealed partial class WGDockingTubeTest
             entMan.SpawnAttachedTo("WallSolid", At(ship.Grid, new Vector2i(3, -2)));
             entMan.DeleteEntity(ship.Tube.Comp.Sections[2]);
         });
-        await pair.RunSeconds(2);
+        await pair.RunSeconds(8);
         await server.WaitAssertion(() =>
         {
             Assert.That(ship.Tube.Comp.Torn, Is.True);
@@ -773,7 +776,7 @@ public sealed partial class WGDockingTubeTest
         await server.WaitPost(() => server.System<SharedTransformSystem>().SetCoordinates(person, new EntityCoordinates(map.MapUid, new Vector2(3000, 3000))));
         await pair.RunTicksSync(60);
         await server.WaitPost(() => entMan.DeleteEntity(ship.Tube.Comp.Sections[0]));
-        await pair.RunTicksSync(60);
+        await pair.RunSeconds(8);
         await server.WaitPost(() => server.System<SharedTransformSystem>().SetCoordinates(person, At(ship.Grid, new Vector2i(3, 1))));
         await pair.RunTicksSync(60);
         await client.WaitAssertion(() =>

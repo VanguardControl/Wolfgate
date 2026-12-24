@@ -2,9 +2,8 @@
 # docking airlock.
 - type: entity
   parent: BaseStructure
-  id: WGDockingTube
-  name: docking umbilical
-  description: A hatch with a folded passage behind it. Bolt it into the hull facing space, and it runs out up to four tiles with a docking port at the end. The passage is thin and tears easily.
+  id: WGDockingTubeBase
+  abstract: true
   components:
   - type: InteractionOutline
   - type: Anchorable
@@ -16,7 +15,7 @@
     layers:
     - state: closed
       map: [ "enum.DoorVisualLayers.Base" ]
-      color: "#ffc58a"
+      color: "#ffa04d" # Its icon in menus. In game the style draws it.
     - state: panel_open
       sprite: Structures/Doors/Airlocks/Effects/airlock-effects.rsi
       map: [ "enum.WiresVisualLayers.MaintenancePanel" ]
@@ -67,6 +66,13 @@
     resistance: 3
   - type: BlockWeather
   - type: WGDockingTube
+  - type: WGDockingTubeVisuals
+    style: WGDockingTubeStyleStandard
+    piece: Hatch
+  - type: PointLight
+    enabled: false
+    netsync: false
+    castShadows: false
   - type: ApcPowerReceiver
     powerLoad: 1500
   - type: ExtensionCableReceiver
@@ -81,8 +87,6 @@
     - Off
     - Toggle
   - type: WiresPanel
-  - type: Machine
-    board: WGDockingTubeMachineCircuitboard
   - type: ContainerContainer
     containers:
       machine_board: !type:Container
@@ -116,6 +120,30 @@
     - ForceNoFixRotations
 
 - type: entity
+  parent: WGDockingTubeBase
+  id: WGDockingTube
+  name: docking umbilical
+  description: A hatch with a folded passage behind it. Bolt it into the hull facing space, and it runs out up to four tiles with a docking port at the front. Flying off while docked tears it.
+  components:
+  - type: Machine
+    board: WGDockingTubeMachineCircuitboard
+
+# Twice the reach, and less give when the ships turn against each other.
+- type: entity
+  parent: WGDockingTubeBase
+  id: WGDockingTubeLong
+  name: long docking umbilical
+  description: A hatch with a long folded passage behind it. Bolt it into the hull facing space, and it runs out up to eight tiles with a docking port at the front. It tears sooner than the short one when the ships turn.
+  components:
+  - type: WGDockingTube
+    reach: 8
+    tearAngle: 4
+    dockSpin: 2
+    maxTearAngle: 30
+  - type: Machine
+    board: WGDockingTubeLongMachineCircuitboard
+
+- type: entity
   parent: BaseMachineCircuitboard
   id: WGDockingTubeMachineCircuitboard
   name: docking umbilical machine board
@@ -133,6 +161,23 @@
       Cable: 5
 
 - type: entity
+  parent: BaseMachineCircuitboard
+  id: WGDockingTubeLongMachineCircuitboard
+  name: long docking umbilical machine board
+  description: A machine printed circuit board for a long docking umbilical.
+  components:
+  - type: Sprite
+    state: engineering
+  - type: MachineBoard
+    prototype: WGDockingTubeLong
+    requirements:
+      Manipulator: 4
+    stackRequirements:
+      Steel: 30
+      Plastic: 20
+      Cable: 10
+
+- type: entity
   parent: BaseNFFlatpack
   id: WGFlatpackDockingTube
   name: docking umbilical flatpack
@@ -146,6 +191,37 @@
   - type: StaticPrice
     price: 6500
     vendPrice: 12000
+
+- type: entity
+  parent: BaseNFFlatpack
+  id: WGFlatpackDockingTubeLong
+  name: long docking umbilical flatpack
+  description: A flatpack used for constructing a long docking umbilical.
+  components:
+  - type: Flatpack
+    entity: WGDockingTubeLong
+  - type: Sprite
+    layers:
+    - state: command_airlock_directional
+  - type: StaticPrice
+    price: 15000
+    vendPrice: 28000
+
+# Hand weapons do little to the passage: a pistol, a knife and a laser nothing at all. Ship guns, explosives and heavy
+# weapons go through it.
+- type: damageModifierSet
+  id: WGDockingTubePassage
+  coefficients:
+    Blunt: 0.5
+    Slash: 0.5
+    Heat: 0.5
+    Shock: 0
+  flatReductions:
+    Blunt: 10
+    Slash: 20
+    Piercing: 20
+    Heat: 15
+    Structural: 20
 
 # A tile of the passage: two thin walls along its sides. It is worth nothing, leaves nothing and can't be taken apart.
 - type: entity
@@ -161,16 +237,13 @@
     anchored: true
   - type: Clickable
   - type: InteractionOutline
+  # The style gives it its layers.
   - type: Sprite
-    sprite: Structures/Windows/directional.rsi
     drawdepth: Mobs
-    layers:
-    - state: tinted_window
-      color: "#ffb066"
-      rotation: 90
-    - state: tinted_window
-      color: "#ffb066"
-      rotation: -90
+  - type: PointLight
+    enabled: false
+    netsync: false
+    castShadows: false
   - type: Physics
     bodyType: Static
   - type: Fixtures
@@ -201,12 +274,12 @@
     - West
   - type: Damageable
     damageContainer: StructuralInorganic
-    damageModifierSet: Inflatable
+    damageModifierSet: WGDockingTubePassage
   - type: Destructible
     thresholds:
     - trigger:
         !type:DamageTrigger
-        damage: 40
+        damage: 120
       behaviors:
       - !type:DoActsBehavior
         acts: [ "Destruction" ]
@@ -215,11 +288,11 @@
     - ForceNoFixRotations
   - type: WGDockingTubePart
 
-# The docking port at the passage's end. It opens only when docked: there is no handle, and nothing to pry.
+# The docking port at the passage's front. It opens only when docked, or by hand from a passage that is tearing.
 - type: entity
   id: WGDockingTubePort
   name: umbilical docking port
-  description: The docking port at the end of a docking umbilical.
+  description: The docking port at the front of a docking umbilical.
   categories: [ HideSpawnMenu ]
   save: false
   placement:
@@ -235,7 +308,10 @@
     layers:
     - state: closed
       map: [ "enum.DoorVisualLayers.Base" ]
-      color: "#ffc58a"
+  - type: PointLight
+    enabled: false
+    netsync: false
+    castShadows: false
   - type: AnimationPlayer
   - type: Appearance
   - type: Physics
@@ -275,12 +351,12 @@
     - South
   - type: Damageable
     damageContainer: StructuralInorganic
-    damageModifierSet: Inflatable
+    damageModifierSet: WGDockingTubePassage
   - type: Destructible
     thresholds:
     - trigger:
         !type:DamageTrigger
-        damage: 60
+        damage: 160
       behaviors:
       - !type:DoActsBehavior
         acts: [ "Destruction" ]

@@ -3,3 +3,8 @@
   parent: BaseCircuitboardRecipe
   id: WGDockingTubeMachineCircuitboard
   result: WGDockingTubeMachineCircuitboard
+
+- type: latheRecipe
+  parent: BaseCircuitboardRecipe
+  id: WGDockingTubeLongMachineCircuitboard
+  result: WGDockingTubeLongMachineCircuitboard

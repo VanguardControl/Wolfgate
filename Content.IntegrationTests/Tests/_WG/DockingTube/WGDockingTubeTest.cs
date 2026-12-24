@@ -20,7 +20,6 @@ using Robust.Shared.GameObjects;
 using Robust.Shared.Map;
 using Robust.Shared.Map.Components;
 using Robust.Shared.Maths;
-using Robust.Shared.Physics.Systems;
 
 namespace Content.IntegrationTests.Tests._WG.DockingTube;
 
@@ -32,7 +31,6 @@ namespace Content.IntegrationTests.Tests._WG.DockingTube;
 [TestOf(typeof(WGDockingTubeSystem))]
 public sealed partial class WGDockingTubeTest
 {
-    private const string Weak = "WGTestDockingTubeWeak";
     private const string Thing = "Crowbar";
 
     /// <summary>The room's outer edge: walls at 0 and 6, floor between.</summary>
@@ -40,17 +38,6 @@ public sealed partial class WGDockingTubeTest
 
     /// <summary>The housing stands in the south wall and faces out.</summary>
     private static readonly Vector2i Hatch = new(3, 0);
-
-    [TestPrototypes]
-    private const string Prototypes = @"
-- type: entity
-  parent: WGDockingTube
-  id: WGTestDockingTubeWeak
-  components:
-  - type: WGDockingTube
-    tearForce: -1
-    dockGrace: 0
-";
 
     [Test]
     public async Task ExtendsFillsAndRetractsWithoutLosingAirOrTiles()
@@ -181,7 +168,7 @@ public sealed partial class WGDockingTubeTest
             thing = entMan.SpawnAttachedTo(Thing, At(grid, new Vector2i(3, -3)));
             entMan.DeleteEntity(tube.Comp.Sections[1]);
         });
-        await pair.RunSeconds(2);
+        await pair.RunSeconds(8);
 
         await server.WaitAssertion(() =>
         {
@@ -255,7 +242,7 @@ public sealed partial class WGDockingTubeTest
         await pair.CleanReturnAsync();
     }
 
-    /// <summary>Something that drifts into the open end sends a retracting passage back out, and it can be retracted later.</summary>
+    /// <summary>Something that turns up at its end sends a retracting passage back out, and it can be retracted later.</summary>
     [Test]
     public async Task InterruptedRetractGoesBackOut()
     {
@@ -267,7 +254,7 @@ public sealed partial class WGDockingTubeTest
         await server.WaitPost(() => tubes.TryExtend(tube));
         await pair.RunSeconds(20);
         await server.WaitPost(() => tubes.TryRetract(tube));
-        for (var i = 0; i < 20 && tube.Comp.FittedPort != null; i++)
+        for (var i = 0; i < 40 && tube.Comp.Sections.Count > 3; i++)
         {
             await pair.RunTicksSync(5);
         }
@@ -275,8 +262,7 @@ public sealed partial class WGDockingTubeTest
         EntityUid thing = default;
         await server.WaitAssertion(() =>
         {
-            Assert.That(tube.Comp.FittedPort, Is.Null, "Precondition: the port is off.");
-            Assert.That(tube.Comp.Sections, Is.Not.Empty, "Precondition: part of it is still out.");
+            Assert.That(tube.Comp.Sections, Has.Count.EqualTo(3), "Precondition: part of it is still out.");
             thing = entMan.SpawnAttachedTo(Thing, At(grid, new Vector2i(3, -tube.Comp.Sections.Count)));
         });
         await pair.RunSeconds(20);
@@ -308,7 +294,7 @@ public sealed partial class WGDockingTubeTest
         {
             Assert.That(tube.Comp.Sections, Is.Not.Empty);
             server.System<ShipRepairSystem>().GenerateRepairData(grid);
-            var floor = server.ResolveDependency<ITileDefinitionManager>()[WGDockingTubeFloor.Id.Id].TileId;
+            var floor = server.ResolveDependency<ITileDefinitionManager>()["WGDockingTubeFloor"].TileId;
             var tiles = entMan.GetComponent<ShipRepairDataComponent>(grid).Chunks.Values.SelectMany(chunk => chunk.Tiles).ToList();
             Assert.That(tiles, Is.Not.Empty);
             Assert.That(tiles, Has.None.EqualTo((int) floor));
@@ -350,43 +336,10 @@ public sealed partial class WGDockingTubeTest
             Assert.That(tube.Comp.Torn, Is.False, "It tore with both ships at rest.");
             Assert.That(entMan.GetComponent<DockingComponent>(other.Dock).Docked, Is.True);
 
+            entMan.SpawnAttachedTo(Thing, At(grid, new Vector2i(3, -3)));
             tubes.TearForJump(other.Grid);
             Assert.That(tube.Comp.Torn, Is.True, "The other ship's jump didn't tear it.");
             Assert.That(entMan.GetComponent<DockingComponent>(other.Dock).Docked, Is.False, "The ships are still joined.");
-        });
-
-        await pair.CleanReturnAsync();
-    }
-
-    [Test]
-    public async Task OverloadedDockTears()
-    {
-        await using var pair = await PoolManager.GetServerClient(new PoolSettings { Dirty = true });
-        var server = pair.Server;
-        var entMan = server.EntMan;
-        var docking = server.System<DockingSystem>();
-        var (grid, tube) = await BuildShip(pair, Weak);
-        await server.WaitPost(() => server.System<WGDockingTubeSystem>().TryExtend(tube));
-        await pair.RunSeconds(20);
-
-        (EntityUid Grid, EntityUid Dock) other = default;
-        await server.WaitPost(() =>
-        {
-            other = Deck(server, grid, new Vector2(3f, -5.1f));
-            var port = tube.Comp.FittedPort!.Value;
-            docking.Dock((port, entMan.GetComponent<DockingComponent>(port)), (other.Dock, entMan.GetComponent<DockingComponent>(other.Dock)));
-        });
-
-        for (var i = 0; i < 20; i++)
-        {
-            await server.WaitPost(() => server.System<SharedPhysicsSystem>().WakeBody(other.Grid));
-            await pair.RunTicksSync(5);
-        }
-
-        await server.WaitAssertion(() =>
-        {
-            Assert.That(tube.Comp.Torn, Is.True);
-            Assert.That(entMan.GetComponent<DockingComponent>(other.Dock).Docked, Is.False);
         });
 
         await pair.CleanReturnAsync();
@@ -433,7 +386,7 @@ public sealed partial class WGDockingTubeTest
     }
 
     /// <summary>A walled room full of air with a powered housing in its south wall.</summary>
-    private static async Task<(Entity<MapGridComponent> Grid, Entity<WGDockingTubeComponent> Tube)> BuildShip(TestPair pair, string proto = "WGDockingTube")
+    private static async Task<(Entity<MapGridComponent> Grid, Entity<WGDockingTubeComponent> Tube)> BuildShip(TestPair pair)
     {
         var server = pair.Server;
         var entMan = server.EntMan;
@@ -457,7 +410,7 @@ public sealed partial class WGDockingTubeTest
                     entMan.SpawnAttachedTo("WallSolid", At(map.Grid, index));
             }
 
-            tube = entMan.SpawnAttachedTo(proto, At(map.Grid, Hatch));
+            tube = entMan.SpawnAttachedTo("WGDockingTube", At(map.Grid, Hatch));
             var power = entMan.GetComponent<ApcPowerReceiverComponent>(tube);
             power.NeedsPower = false;
             power.Powered = true;

@@ -1,6 +1,7 @@
+using System.Numerics;
+using Content.Shared._WG.DockingTube;
 using Content.Shared.Atmos;
 using Content.Shared.DeviceLinking;
-using Robust.Shared.Audio;
 using Robust.Shared.Prototypes;
 
 namespace Content.Server._WG.DockingTube;
@@ -22,11 +23,14 @@ public enum WGDockingTubeState : byte
 
     /// <summary>Coming in a tile at a time.</summary>
     Retracting,
+
+    /// <summary>Torn, cast off and losing its air, with a few seconds left for whoever is inside.</summary>
+    Leaking,
 }
 
 /// <summary>
 /// The housing of a docking tube: a hatch in the hull that runs a short, fragile passage with a docking port at its end
-/// straight out from the ship.
+/// straight out from the ship. What it looks and sounds like is up to the style in its <see cref="WGDockingTubeVisualsComponent"/>.
 /// </summary>
 [RegisterComponent, AutoGenerateComponentPause]
 public sealed partial class WGDockingTubeComponent : Component
@@ -59,9 +63,28 @@ public sealed partial class WGDockingTubeComponent : Component
     [DataField]
     public TimeSpan DockGrace = TimeSpan.FromSeconds(5);
 
-    /// <summary>Pull between the docked ships that tears the passage, in newtons.</summary>
+    /// <summary>
+    /// How hard one docked ship may push off from the other before the passage tears, in metres a second squared. The pull
+    /// this comes to grows with the mass of both ships, so a nudge is safe and flying off isn't, whatever their size.
+    /// </summary>
     [DataField]
-    public float TearForce = 400f;
+    public float TearPull = 1.2f;
+
+    /// <summary>Least pull that tears the passage, in newtons, so that bumping into a pod doesn't.</summary>
+    [DataField]
+    public float MinTearForce = 30f;
+
+    /// <summary>Looks in a row that have to find it overloaded for it to tear. The first one warns.</summary>
+    [DataField]
+    public int TearLooks = 3;
+
+    /// <summary>Share of what it holds from which it creaks.</summary>
+    [DataField]
+    public float CreakShare = 0.6f;
+
+    /// <summary>Time between two creaks.</summary>
+    [DataField]
+    public TimeSpan CreakTime = TimeSpan.FromSeconds(5);
 
     /// <summary>
     /// Turn of one docked ship against the other, from how they came to rest, that tears the passage of a small ship, in
@@ -88,6 +111,22 @@ public sealed partial class WGDockingTubeComponent : Component
     [DataField]
     public float MaxTearAngle = 45f;
 
+    /// <summary>Time a torn passage lasts before it goes, with whoever is still in it.</summary>
+    [DataField]
+    public TimeSpan LeakTime = TimeSpan.FromSeconds(5);
+
+    /// <summary>Speed at which it pushes loose things out of its way, in tiles a second.</summary>
+    [DataField]
+    public float PushSpeed = 2f;
+
+    /// <summary>Time it gives a thing to get clear before it pushes again.</summary>
+    [DataField]
+    public TimeSpan PushTime = TimeSpan.FromSeconds(0.25);
+
+    /// <summary>Pushes it tries before it stops short instead.</summary>
+    [DataField]
+    public int PushTries = 10;
+
     /// <summary>Time to weld a torn passage back in.</summary>
     [DataField]
     public TimeSpan RepairTime = TimeSpan.FromSeconds(10);
@@ -111,15 +150,6 @@ public sealed partial class WGDockingTubeComponent : Component
     [DataField]
     public ProtoId<SinkPortPrototype> TogglePort = "Toggle";
 
-    [DataField]
-    public SoundSpecifier StepSound = new SoundPathSpecifier("/Audio/Misc/zip.ogg", AudioParams.Default.WithVolume(-4f));
-
-    [DataField]
-    public SoundSpecifier DenySound = new SoundPathSpecifier("/Audio/Machines/airlock_deny.ogg");
-
-    [DataField]
-    public SoundSpecifier TearSound = new SoundPathSpecifier("/Audio/Items/snap.ogg", AudioParams.Default.WithVolume(4f));
-
     /// <summary>Whether the passage is torn and has to be welded back in first.</summary>
     [DataField]
     public bool Torn;
@@ -137,7 +167,7 @@ public sealed partial class WGDockingTubeComponent : Component
     [ViewVariables]
     public List<EntityUid> Sections = new();
 
-    /// <summary>The docking port on the last tile, once it is fitted.</summary>
+    /// <summary>The docking port on the last tile. It moves out and in with it.</summary>
     [ViewVariables]
     public EntityUid? FittedPort;
 
@@ -145,20 +175,49 @@ public sealed partial class WGDockingTubeComponent : Component
     [ViewVariables]
     public int PulsesLeft;
 
-    /// <summary>Hull tiles that stood beside the passage when it was finished. More of them means someone built onto it.</summary>
+    /// <summary>
+    /// Hull tiles that stood beside the passage when it was finished, if it was. More of them means someone built onto it.
+    /// </summary>
     [ViewVariables]
-    public int HullBeside;
+    public int? HullBeside;
 
     /// <summary>Whether the dock has been set to rest as the two ships came to lie, after <see cref="DockGrace"/>.</summary>
     [ViewVariables]
     public bool Settled;
 
-    /// <summary>Whether the last look found it overloaded. A second one in a row tears it.</summary>
+    /// <summary>Looks in a row that found it overloaded.</summary>
+    [ViewVariables]
+    public int Overloads;
+
+    /// <summary>Whether the last look found a load near what it holds, or over it.</summary>
     [ViewVariables]
     public bool Strained;
 
+    /// <summary>Whether a retracting passage's air is back in the housing.</summary>
+    [ViewVariables]
+    public bool Emptied;
+
+    /// <summary>Pushes given so far to what stands on the next tile.</summary>
+    [ViewVariables]
+    public int Pushes;
+
+    /// <summary>What it is pushing, with the speed each had before.</summary>
+    [ViewVariables]
+    public Dictionary<EntityUid, Vector2> Pushed = new();
+
+    /// <summary>The sounds that loop at the hatch and in the passage.</summary>
+    [ViewVariables]
+    public List<EntityUid> Loops = new();
+
     [AutoPausedField]
     public TimeSpan NextStep;
+
+    /// <summary>When a leaking passage goes.</summary>
+    [AutoPausedField]
+    public TimeSpan LeakUntil;
+
+    [AutoPausedField]
+    public TimeSpan NextCreak;
 
     /// <summary>When the load on a newly docked port starts to count.</summary>
     [AutoPausedField]
