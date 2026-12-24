@@ -119,13 +119,19 @@
         Heat: 2 # poor kitty
     coldDamage:
       types:
-        Cold: 0.65 # in line with cold resist
+        # WOLFGATE(Warmth) START: half of what a human takes; 0.65 was more than six times a human's
+        # Cold: 0.65 # in line with cold resist
+        Cold: 0.05
+        # WOLFGATE END
+  - type: TemperatureProtection # WOLFGATE(Warmth): fur as warm as a vulpkanin's
+    coolingCoefficient: 0.6
   - type: ThermalRegulator
     normalBodyTemperature: 311.76
   - type: Reactive
     groups:
       Flammable: [ Touch ]
       Extinguish: [ Touch ]
+      Acidic: [ Touch, Ingestion ] # WOLFGATE(Species): the shared list has it, and this one replaces that list
     reactions:
     # WOLFGATE(Wolfmed) START: antiseptics clean open wounds on touch, as on the humanoid base
     - reagents: [Ethanol, Bleach, Spaceacillin]
