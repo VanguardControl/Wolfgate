@@ -620,7 +620,6 @@
   placement:
     mode: SnapgridCenter
   components:
-  - type: WGPerchSpot
   - type: Sprite
     sprite: _WG/DecorImport/Objects/Decoration/Flora/flora_rocks_64x64.rsi
     state: boulder_largedark2
@@ -648,7 +647,6 @@
   placement:
     mode: SnapgridCenter
   components:
-  - type: WGPerchSpot
   - type: Sprite
     sprite: _WG/DecorImport/Objects/Decoration/Flora/flora_rocks_64x64.rsi
     state: rock1

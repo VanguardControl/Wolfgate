@@ -186,6 +186,67 @@ public sealed class SkyPerchTest
         Vector2 Position() => entMan.GetComponent<TransformComponent>(harpy).LocalPosition;
     }
 
+    [Test]
+    public async Task StaysUpWhenWalledInOnItsSide()
+    {
+        await using var pair = await PoolManager.GetServerClient();
+        var server = pair.Server;
+        var entMan = server.EntMan;
+        var layers = await HarpyTestKit.BuildPlanet(pair);
+        var ground = layers[0];
+        var landing = entMan.System<WGSkyPerchSystem>();
+        var perch = entMan.System<WGPerchSystem>();
+
+        // A locker in the only gap of a wall, with floor on both sides.
+        EntityUid harpy = default, gap = default, onWayBack = default;
+        await server.WaitPost(() =>
+        {
+            HarpyTestKit.Place(entMan, ground, "WallSolid", 8, 1);
+            HarpyTestKit.Place(entMan, ground, "WallSolid", 8, 3);
+            gap = HarpyTestKit.Place(entMan, ground, "LockerSteel", 8, 2);
+            harpy = HarpyTestKit.PlaceBody(entMan, ground, "MobHarpy", 7, 2);
+        });
+        await pair.RunTicksSync(5);
+
+        await server.WaitAssertion(() =>
+        {
+            Assert.That(entMan.System<CEZFlightSystem>().TryActivateFlight(harpy), Is.True);
+            Assert.That(landing.TryLand(Percher(entMan, harpy), gap), Is.True);
+            for (var x = 6; x <= 7; x++)
+            {
+                for (var y = 1; y <= 3; y++)
+                {
+                    var wall = HarpyTestKit.Place(entMan, ground, "WallSolid", x, y);
+                    if (x == 7 && y == 2)
+                        onWayBack = wall;
+                }
+            }
+        });
+        await pair.RunTicksSync(5);
+
+        await server.WaitAssertion(() =>
+        {
+            perch.Leave(harpy);
+            Assert.That(entMan.HasComponent<WGPerchedComponent>(harpy), Is.True, "it left with no room on its side");
+            Assert.That((Position() - new Vector2(8.5f, 2.5f)).Length(), Is.LessThan(0.01f), "the perch let it past the wall");
+            Assert.That(landing.TryTakeOff(harpy), Is.False, "it flew off with no room on its side");
+            entMan.DeleteEntity(onWayBack);
+        });
+        await pair.RunTicksSync(5);
+
+        await server.WaitAssertion(() =>
+        {
+            Assert.That(perch.Leave(harpy), Is.True);
+            Assert.That(entMan.HasComponent<WGPerchedComponent>(harpy), Is.False);
+            Assert.That((Position() - new Vector2(7.5f, 2.5f)).Length(), Is.LessThan(0.01f), "it forgot the way back");
+        });
+
+        await Teardown(pair, layers);
+        await pair.CleanReturnAsync();
+
+        Vector2 Position() => entMan.GetComponent<TransformComponent>(harpy).LocalPosition;
+    }
+
     private static Entity<WGSkyPercherComponent> Percher(IEntityManager entMan, EntityUid harpy)
     {
         return (harpy, entMan.GetComponent<WGSkyPercherComponent>(harpy));

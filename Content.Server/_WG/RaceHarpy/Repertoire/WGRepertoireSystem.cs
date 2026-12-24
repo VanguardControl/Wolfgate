@@ -1,4 +1,5 @@
 using System.Linq;
+using Content.Server._WG.Wolfmed.Sounds;
 using Content.Server.Administration.Logs;
 using Content.Server.Chat.Systems;
 using Content.Server.Speech.Components;
@@ -18,6 +19,7 @@ using Content.Shared.Mobs.Components;
 using Content.Shared.Mobs.Systems;
 using Content.Shared.Popups;
 using Content.Shared.Speech;
+using Content.Shared.Speech.Components;
 using Content.Shared.Verbs;
 using Robust.Shared.Configuration;
 using Robust.Shared.Network;
@@ -47,6 +49,7 @@ public sealed partial class WGRepertoireSystem : EntitySystem
     [Dependency] private SharedTransformSystem _transform = default!;
     [Dependency] private SharedWGLightSoundSystem _sounds = default!;
     [Dependency] private WGHarpyBodySystem _body = default!;
+    [Dependency] private WolfmedBodySoundSystem _bodySounds = default!;
 
     private static readonly ProtoId<EmotePrototype> Emote = "WGHarpyMimic";
 
@@ -69,7 +72,7 @@ public sealed partial class WGRepertoireSystem : EntitySystem
         SubscribeLocalEvent<WGRepertoireComponent, WGMimicListenDoAfterEvent>(OnListened);
         // A mute has its say first. No voice knows this emote, but one with a sound for everything would answer it.
         SubscribeLocalEvent<WGRepertoireComponent, EmoteEvent>(OnEmote,
-            before: [typeof(VocalSystem)],
+            before: [typeof(VocalSystem), typeof(MumbleAccentSystem), typeof(WolfmedBodySoundSystem)],
             after: [typeof(MutingSystem)]);
         SubscribeLocalEvent<WGRepertoireComponent, WGChosenEmoteEvent>(OnChosenEmote);
         SubscribeLocalEvent<WGRepertoireComponent, ScreamActionEvent>(OnScream, before: [typeof(VocalSystem)]);
@@ -284,7 +287,7 @@ public sealed partial class WGRepertoireSystem : EntitySystem
     }
 
     /// <summary>A learned sound and the other vocal emotes a player picks share one wait. Two of those never had one.</summary>
-    private bool MayVoice(Entity<WGRepertoireComponent> ent)
+    private bool MayVoice(Entity<WGRepertoireComponent> ent, string emote)
     {
         if (_timing.CurTime < ent.Comp.NextEmote)
         {
@@ -292,25 +295,36 @@ public sealed partial class WGRepertoireSystem : EntitySystem
             return false;
         }
 
-        ent.Comp.NextSound = _timing.CurTime + ent.Comp.Cooldown;
+        ent.Comp.Chosen = (emote, _timing.CurTime);
         return true;
     }
 
+    /// <summary>Only emotes this body has a sound for count: many have none, though their category allows one.</summary>
     private void OnChosenEmote(Entity<WGRepertoireComponent> ent, ref WGChosenEmoteEvent args)
     {
-        if (!args.Cancelled && args.Emote.Category == EmoteCategory.Vocal)
-            args.Cancelled = !MayVoice(ent);
+        if (!args.Cancelled && args.Emote.Category.HasFlag(EmoteCategory.Vocal) && _bodySounds.GetEmoteSound(ent, args.Emote.ID) != null)
+            args.Cancelled = !MayVoice(ent, args.Emote.ID);
     }
 
     private void OnScream(Entity<WGRepertoireComponent> ent, ref ScreamActionEvent args)
     {
-        if (!args.Handled)
-            args.Handled = !MayVoice(ent);
+        if (!args.Handled && TryComp<VocalComponent>(ent, out var vocal))
+            args.Handled = !MayVoice(ent, vocal.ScreamId);
     }
 
     private void OnEmote(Entity<WGRepertoireComponent> ent, ref EmoteEvent args)
     {
-        if (args.Handled || args.Emote.ID != Emote.Id || ent.Comp.Making is not { } id)
+        // A mute has handled it by now, and a silent emote costs no wait.
+        if (args.Handled)
+            return;
+
+        if (ent.Comp.Chosen is { } chosen && chosen.Emote == args.Emote.ID && chosen.At == _timing.CurTime)
+        {
+            ent.Comp.Chosen = null;
+            ent.Comp.NextSound = _timing.CurTime + ent.Comp.Cooldown;
+        }
+
+        if (args.Emote.ID != Emote.Id || ent.Comp.Making is not { } id)
             return;
 
         var sound = _prototypes.Index(id).Sound;

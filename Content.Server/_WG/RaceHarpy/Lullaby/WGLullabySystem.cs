@@ -320,7 +320,18 @@ public sealed partial class WGLullabySystem : EntitySystem
     /// <summary>Lets the song send the listener to sleep, once it was offered.</summary>
     public bool TrySleep(Entity<WGLulledComponent> ent)
     {
-        if (!ent.Comp.Drowsy || HasComp<SleepingComponent>(ent) || !_sleeping.TrySleeping(ent.Owner))
+        if (!ent.Comp.Drowsy || HasComp<SleepingComponent>(ent) || !TryComp<WGLullabySingerComponent>(ent.Comp.Singer, out var singer))
+            return false;
+
+        // The song may have stopped since the last check.
+        Entity<WGLullabySingerComponent> song = (ent.Comp.Singer, singer);
+        if (!GoesOn(song, ent))
+        {
+            End(song);
+            return false;
+        }
+
+        if (!_sleeping.TrySleeping(ent.Owner))
             return false;
 
         EnsureComp<WGLullabySleeperComponent>(ent);

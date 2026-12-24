@@ -135,6 +135,7 @@ public sealed partial class WGWindRideSystem : EntitySystem
             return;
 
         _rider.SetRiding(ent, false, Vector2.Zero);
+        _flight.WgLetGo(ent.Owner);
         _actions.SetToggled(ent.Comp.ActionEntity, false);
     }
 

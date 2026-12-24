@@ -134,7 +134,18 @@ public sealed class RepertoireTest
 
         await server.WaitAssertion(() =>
         {
+            entMan.EnsureComponent<MutedComponent>(harpy);
             Assert.That(MayEmote(Honk), Is.True);
+            Chat().TryEmoteWithoutChat(harpy, Honk.Id);
+            entMan.RemoveComponent<MutedComponent>(harpy);
+            Assert.That(repertoire.TryMake(Harpy(), Bell), Is.True, "an emote nobody heard costs a wait");
+        });
+        await pair.RunSeconds(1.5f);
+
+        await server.WaitAssertion(() =>
+        {
+            Assert.That(MayEmote(Honk), Is.True);
+            Chat().TryEmoteWithoutChat(harpy, Honk.Id);
             Assert.That(MayEmote(Honk), Is.True, "its own emotes wait for each other");
             Assert.That(repertoire.TryMake(Harpy(), Bell), Is.False, "an emote costs a learned sound no wait");
         });
@@ -142,6 +153,7 @@ public sealed class RepertoireTest
         await pair.CleanReturnAsync();
 
         Entity<WGRepertoireComponent> Harpy() => (harpy, entMan.GetComponent<WGRepertoireComponent>(harpy));
-        bool MayEmote(ProtoId<EmotePrototype> emote) => entMan.System<ChatSystem>().WgMayEmote(harpy, server.ProtoMan.Index(emote));
+        ChatSystem Chat() => entMan.System<ChatSystem>();
+        bool MayEmote(ProtoId<EmotePrototype> emote) => Chat().WgMayEmote(harpy, server.ProtoMan.Index(emote));
     }
 }

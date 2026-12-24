@@ -16,8 +16,10 @@ lies there for two seconds.
 - It hops down, and takes off, where it was when it landed. Over water, lava or stairs that is the last safe floor it flew over,
   if it is near the perch with nothing between. With no such floor the landing is refused.
 - If the way back is blocked by then, it lands on a free tile on the same side, never past a wall, a window, a door, a railing or
-  the perch itself (`WGSkyPerchSystem.OnPerchEnded`, which corrects where the `Perch` module put it).
-- A boulder with `WGPerchSpot` can be climbed by a Felinid too. Trees and railings are no perches: a tree is drawn over people, so
+  the perch itself (`WGSkyPerchSystem.OnPerchEnded`, which corrects where the `Perch` module put it). With no room at all on that
+  side it stays on the perch.
+- A boulder with `WGPerchSpot` can be climbed by a Felinid too. Boulders whose sprite is drawn beside their middle have none, or
+  the sitter would seem to float next to them. Trees and railings are no perches: a tree is drawn over people, so
   it would hide whoever sits in it, and a railing is drawn at the edge of its tile.
 
 ## The repertoire
@@ -27,7 +29,7 @@ itself. A player holds six for the rest of the round, in whatever Harpy body, an
 
 - The wait is shared with the vocal emotes the player picks or types, both ways: a learned sound holds those back for five
   seconds, and one of those holds back the next learned sound. Two ordinary emotes in a row have no wait, as before.
-  `ChatSystem.WgMayEmote` asks the body first. A cough or a cry of pain isn't asked about.
+  `ChatSystem.WgMayEmote` asks the body first, and the wait starts once the emote's sound plays, so a mute has none. A cough or a cry of pain isn't asked about.
 - The allowed list is data: `wgMimicSound` prototypes in `Resources/Prototypes/_WG/RaceHarpy/repertoire.yml`, each with the
   entities it is learned from. What is made after such an entity counts too. Leave out anything that could pass for danger:
   guns, bombs, alarms, announcements, xenonids.

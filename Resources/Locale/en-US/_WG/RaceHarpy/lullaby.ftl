@@ -12,7 +12,7 @@ wg-harpy-lullaby-start = { CAPITALIZE(THE($user)) } sings softly to { THE($targe
 wg-harpy-lullaby-end = The lullaby breaks off.
 wg-harpy-lullaby-drowsy = Your eyelids grow heavy. Click the nightcap to fall asleep.
 
-wg-harpy-lullaby-ask-alert-name = A lullaby?
+wg-harpy-lullaby-ask-alert-name = A Lullaby?
 wg-harpy-lullaby-ask-alert-desc = Someone wants to sing to you. It dulls your pain while it lasts. Click to agree, or leave it to refuse.
 wg-harpy-lullaby-sleep-alert-name = Drowsy
 wg-harpy-lullaby-sleep-alert-desc = The song can send you to sleep. Click to let it, or leave it to stay awake. Any hit wakes you.

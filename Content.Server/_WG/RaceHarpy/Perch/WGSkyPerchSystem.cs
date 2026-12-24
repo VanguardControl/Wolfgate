@@ -174,7 +174,7 @@ public sealed partial class WGSkyPerchSystem : EntitySystem
 
     /// <summary>
     /// If its way back was blocked meanwhile, the Perch module lands it on any free tile beside the perch. This puts it back
-    /// on the side it came from.
+    /// on the side it came from. With no room at all on that side it stays up there.
     /// </summary>
     private void OnPerchEnded(Entity<WGSkyPercherComponent> ent, ref WGPerchEndedEvent args)
     {
@@ -189,7 +189,21 @@ public sealed partial class WGSkyPerchSystem : EntitySystem
             return;
 
         if (FindFloorNear(from, ent) is { } floor)
+        {
             _transform.SetCoordinates(ent, floor);
+            return;
+        }
+
+        // A perch that is gone or stands open is no barrier any more.
+        if (TerminatingOrDeleted(args.Spot))
+            return;
+
+        _transform.SetCoordinates(ent, _transform.GetMoverCoordinates(args.Spot));
+        if (args.End == WGPerchEnd.Saved || !_perch.TrySit(ent, args.Spot, from))
+            return;
+
+        ent.Comp.WayBack = from;
+        _body.Tell(ent, "wg-harpy-perch-walled-in");
     }
 
     private EntityCoordinates? FindFloorNear(EntityCoordinates from, EntityUid harpy)
@@ -210,8 +224,8 @@ public sealed partial class WGSkyPerchSystem : EntitySystem
             }
         }
 
-        // Something stands on every floor there. It is pushed out on that side, unless it is a wall by now.
-        return _turf.IsTileBlocked(tile.Value, CollisionGroup.Impassable) ? null : from;
+        // Something stands on every floor there. It is pushed out on that side, unless it is a wall or a hazard by now.
+        return _turf.IsTileBlocked(tile.Value, CollisionGroup.Impassable) || !_perch.IsSafeFloor(tile.Value) ? null : from;
     }
 
     #endregion
@@ -224,6 +238,6 @@ public sealed partial class WGSkyPerchSystem : EntitySystem
     /// <summary>Leaves the perch and flies at once.</summary>
     public bool TryTakeOff(EntityUid uid)
     {
-        return _body.CanAct(uid) && _perch.Leave(uid) && _flight.TryActivateFlight(uid);
+        return _body.CanAct(uid) && _perch.Leave(uid) && !HasComp<WGPerchedComponent>(uid) && _flight.TryActivateFlight(uid);
     }
 }

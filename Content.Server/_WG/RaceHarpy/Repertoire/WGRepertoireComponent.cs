@@ -38,6 +38,10 @@ public sealed partial class WGRepertoireComponent : Component
     [ViewVariables]
     public TimeSpan NextEmote;
 
+    /// <summary>The vocal emote its player just picked, and when. Its sound is what starts the wait.</summary>
+    [ViewVariables]
+    public (string Emote, TimeSpan At)? Chosen;
+
     /// <summary>The sound it is about to make, until its emote has gone through.</summary>
     [ViewVariables]
     public ProtoId<WGMimicSoundPrototype>? Making;
