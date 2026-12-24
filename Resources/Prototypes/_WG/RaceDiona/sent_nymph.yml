@@ -41,6 +41,7 @@
   name: diona nymph
   components:
   - type: WGSentNymph
+  - type: WGMachineClimber
   - type: WGGestaltNymph
   - type: MobPrice
     price: 0

@@ -95,6 +95,16 @@
   - Without your stomach you can't eat or drink. Without your lungs you tire twice as fast.
   - If it dies you are stunned for 5 seconds and need 20 minutes of bright light to grow another.
 
+  ## Something In The Machine
+
+  Walk a nymph you sent out up to a vending machine, a jukebox, an arcade cabinet, a toilet or a disposal unit and right-click it to climb inside. It takes 5 seconds, and everyone near sees it go in.
+
+  - You see and hear the room, and everything you say is said by the machine. The chat adds that something rustles inside.
+  - You can rattle the machine, and push out the one small thing the nymph carried in. You can't touch what the machine sells.
+  - Anyone can shake the machine with an empty hand for 2 seconds. Then the nymph falls out, dazed for 3 seconds.
+  - Up close the machine shows leaves in its slot, and the nymph still chirps once a minute.
+  - In a toilet or a disposal unit it goes wherever the next flush goes.
+
   ## A Bigger Gestalt
 
   In bright light, with food and water, you bud an extra nymph every 25 minutes, or every 15 while rooted. You can have three.

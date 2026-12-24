@@ -56,6 +56,19 @@ at a time. The player goes along as a visitor (`MindSystem.Visit`), so their min
 - The organ in the body stands for the nymph that is out. If the body comes apart, `TakesPlaceOf` drops the organ's nymph and puts
   the one that is out among its siblings, so it can be gathered. A lost one leaves two.
 
+## Something in the machine
+
+A nymph that was sent out climbs into a vending machine, a jukebox, an arcade cabinet, a toilet or a disposal unit
+(`WGNymphMachineSystem.IsHollow`), in five seconds that everyone near can see.
+
+- It speaks under the machine's name with a mark that something rustles inside (`TransformSpeakerNameEvent`), so mutes and logs work
+  as for any other speech. Every interaction of its own is cancelled in there: no stock, no buttons, no settings.
+- It can rattle the machine every five seconds, push out what it carried in, and climb out where it climbed in.
+- Anyone with an empty hand shakes it out in two seconds, and it lies dazed for three.
+- In a toilet or a disposal unit it lies in the unit's own container, so ejecting, unanchoring and flushing move it like the
+  rubbish. It can't get into one that is about to flush. Other machines hold it in a container of ours.
+- `EntGotRemovedFromContainerMessage` ends it whatever the way out was. A machine that is destroyed drops the nymph first.
+
 ## The gestalt grows
 
 In bright light, neither hungry nor thirsty, a Diona buds an extra nymph every 25 minutes, or every 15 while rooted, up to three.
@@ -153,6 +166,8 @@ costs 66 hunger and 120 thirst, spread over the time, and stops growing rather t
 - [`Content.Server/_WG/RaceDiona/WGHeartRootSystem.cs`](WGHeartRootSystem.cs)
 - [`Content.Server/_WG/RaceDiona/WGHeartRootSystem.Harm.cs`](WGHeartRootSystem.Harm.cs)
 - [`Content.Server/_WG/RaceDiona/WGNurseNymphSystem.cs`](WGNurseNymphSystem.cs)
+- [`Content.Server/_WG/RaceDiona/WGNymphMachineComponents.cs`](WGNymphMachineComponents.cs)
+- [`Content.Server/_WG/RaceDiona/WGNymphMachineSystem.cs`](WGNymphMachineSystem.cs)
 - [`Content.Server/_WG/RaceDiona/WGRootedPlanterSystem.cs`](WGRootedPlanterSystem.cs)
 - [`Content.Server/_WG/RaceDiona/WGRootRoadComponents.cs`](WGRootRoadComponents.cs)
 - [`Content.Server/_WG/RaceDiona/WGRootRoadSystem.cs`](WGRootRoadSystem.cs)
@@ -169,6 +184,7 @@ costs 66 hunger and 120 thirst, spread over the time, and stops growing rather t
 
 - [`Content.Shared/_WG/RaceDiona/WGCrowdComponent.cs`](../../../Content.Shared/_WG/RaceDiona/WGCrowdComponent.cs)
 - [`Content.Shared/_WG/RaceDiona/WGGestaltNymphComponent.cs`](../../../Content.Shared/_WG/RaceDiona/WGGestaltNymphComponent.cs)
+- [`Content.Shared/_WG/RaceDiona/WGNymphMachineEvents.cs`](../../../Content.Shared/_WG/RaceDiona/WGNymphMachineEvents.cs)
 - [`Content.Shared/_WG/RaceDiona/WGPickFruitDoAfterEvent.cs`](../../../Content.Shared/_WG/RaceDiona/WGPickFruitDoAfterEvent.cs)
 - [`Content.Shared/_WG/RaceDiona/WGReformEvents.cs`](../../../Content.Shared/_WG/RaceDiona/WGReformEvents.cs)
 - [`Content.Shared/_WG/RaceDiona/WGRootedComponent.cs`](../../../Content.Shared/_WG/RaceDiona/WGRootedComponent.cs)
@@ -187,6 +203,7 @@ costs 66 hunger and 120 thirst, spread over the time, and stops growing rather t
 - [`Content.IntegrationTests/Tests/_WG/RaceDiona/DionaTestKit.cs`](../../../Content.IntegrationTests/Tests/_WG/RaceDiona/DionaTestKit.cs)
 - [`Content.IntegrationTests/Tests/_WG/RaceDiona/GatherNymphsTest.cs`](../../../Content.IntegrationTests/Tests/_WG/RaceDiona/GatherNymphsTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/RaceDiona/HeartRootTest.cs`](../../../Content.IntegrationTests/Tests/_WG/RaceDiona/HeartRootTest.cs)
+- [`Content.IntegrationTests/Tests/_WG/RaceDiona/NymphMachineTest.cs`](../../../Content.IntegrationTests/Tests/_WG/RaceDiona/NymphMachineTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/RaceDiona/RootRoadTest.cs`](../../../Content.IntegrationTests/Tests/_WG/RaceDiona/RootRoadTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/RaceDiona/SeasonsTest.cs`](../../../Content.IntegrationTests/Tests/_WG/RaceDiona/SeasonsTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/RaceDiona/SendNymphTest.cs`](../../../Content.IntegrationTests/Tests/_WG/RaceDiona/SendNymphTest.cs)
@@ -196,6 +213,7 @@ costs 66 hunger and 120 thirst, spread over the time, and stops growing rather t
 
 - [`Resources/Prototypes/_WG/RaceDiona/crowd.yml`](../../../Resources/Prototypes/_WG/RaceDiona/crowd.yml)
 - [`Resources/Prototypes/_WG/RaceDiona/heart_root.yml`](../../../Resources/Prototypes/_WG/RaceDiona/heart_root.yml)
+- [`Resources/Prototypes/_WG/RaceDiona/nymph_machine.yml`](../../../Resources/Prototypes/_WG/RaceDiona/nymph_machine.yml)
 - [`Resources/Prototypes/_WG/RaceDiona/root_road.yml`](../../../Resources/Prototypes/_WG/RaceDiona/root_road.yml)
 - [`Resources/Prototypes/_WG/RaceDiona/roots.yml`](../../../Resources/Prototypes/_WG/RaceDiona/roots.yml)
 - [`Resources/Prototypes/_WG/RaceDiona/seasons.yml`](../../../Resources/Prototypes/_WG/RaceDiona/seasons.yml)
@@ -206,6 +224,7 @@ costs 66 hunger and 120 thirst, spread over the time, and stops growing rather t
 - [`Resources/Locale/en-US/_WG/RaceDiona/crowd.ftl`](../../../Resources/Locale/en-US/_WG/RaceDiona/crowd.ftl)
 - [`Resources/Locale/en-US/_WG/RaceDiona/fruit.ftl`](../../../Resources/Locale/en-US/_WG/RaceDiona/fruit.ftl)
 - [`Resources/Locale/en-US/_WG/RaceDiona/heart-root.ftl`](../../../Resources/Locale/en-US/_WG/RaceDiona/heart-root.ftl)
+- [`Resources/Locale/en-US/_WG/RaceDiona/nymph-machine.ftl`](../../../Resources/Locale/en-US/_WG/RaceDiona/nymph-machine.ftl)
 - [`Resources/Locale/en-US/_WG/RaceDiona/nymphs.ftl`](../../../Resources/Locale/en-US/_WG/RaceDiona/nymphs.ftl)
 - [`Resources/Locale/en-US/_WG/RaceDiona/root-road.ftl`](../../../Resources/Locale/en-US/_WG/RaceDiona/root-road.ftl)
 - [`Resources/Locale/en-US/_WG/RaceDiona/roots.ftl`](../../../Resources/Locale/en-US/_WG/RaceDiona/roots.ftl)
