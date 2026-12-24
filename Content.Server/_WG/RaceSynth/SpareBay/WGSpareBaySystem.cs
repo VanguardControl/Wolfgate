@@ -62,6 +62,7 @@ public sealed partial class WGSpareBaySystem : EntitySystem
         SubscribeLocalEvent<WGSpareCradleComponent, ExaminedEvent>(OnCradleExamined);
         SubscribeLocalEvent<WGSpareToolComponent, PriceCalculationEvent>(OnToolPrice, after: new[] { typeof(BatterySystem) });
 
+        SubscribeLocalEvent<WGSpareBayComponent, ComponentShutdown>(OnBayShutdown);
         SubscribeLocalEvent<WGSpareBayComponent, InteractUsingEvent>(OnBodyInteractUsing, before: new[] { typeof(ItemSlotsSystem) });
         SubscribeLocalEvent<WGSpareBayComponent, GetVerbsEvent<AlternativeVerb>>(OnGetVerbs);
         SubscribeLocalEvent<WGSpareBayComponent, WGSpareSeatDoAfterEvent>(OnSeatDoAfter);
@@ -115,8 +116,17 @@ public sealed partial class WGSpareBaySystem : EntitySystem
             return;
 
         Fold(args.OldBody);
-        _actions.RemoveAction(args.OldBody, bay.Action);
         RemComp(args.OldBody, bay);
+    }
+
+    /// <summary>The action goes with the bay, also when a converted body loses it without the cradle being pulled.</summary>
+    private void OnBayShutdown(Entity<WGSpareBayComponent> ent, ref ComponentShutdown args)
+    {
+        if (TerminatingOrDeleted(ent))
+            return;
+
+        _actions.RemoveAction(ent, ent.Comp.Action);
+        ent.Comp.Action = null;
     }
 
     private void OnModuleInserted(Entity<WGSpareCradleComponent> ent, ref EntInsertedIntoContainerMessage args) => RefreshBody(ent);

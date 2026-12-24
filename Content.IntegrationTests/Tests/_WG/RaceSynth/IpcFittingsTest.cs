@@ -12,6 +12,8 @@ using Content.Shared._WG.RaceSynth.EnergyCoil;
 using Content.Shared._WG.RaceSynth.SpareBay;
 using Content.Shared._WG.RaceSynth.Workshop;
 using Content.Shared._WG.Synthetics;
+using Content.Shared.Actions;
+using Content.Shared.Containers.ItemSlots;
 using Content.Shared.Emp;
 using Content.Shared.Hands.EntitySystems;
 using Content.Shared.Humanoid.Prototypes;
@@ -110,6 +112,30 @@ public sealed class IpcFittingsTest : SynthGameTest
             Assert.That(SEntMan.GetComponent<ItemBorgModuleComponent>(module).ProvidedContainer.ContainedEntities, Is.Not.Empty);
         });
     }
+
+    /// <summary>An IPC made organic with a module in its bay keeps no button for tools it hasn't got.</summary>
+    [Test]
+    public async Task ConvertedKeepsNoActionTest()
+    {
+        await Arrive();
+        await Server.WaitAssertion(() =>
+        {
+            var torso = Torso(Synth);
+            Assert.That(Bodies.RemoveOrgan(Organ(Synth, "sparebay")), Is.True);
+            var cradle = Here("WGIpcSpareCradle");
+            Assert.That(Bodies.InsertOrgan(torso, cradle, "sparebay"), Is.True);
+            SetBay(true);
+            Assert.That(SEntMan.System<ItemSlotsSystem>()
+                .TryInsert(cradle, SEntMan.GetComponent<WGSpareCradleComponent>(cradle).SlotId, Here("BorgModuleTool"), null), Is.True);
+            Assert.That(ToolActions(), Is.EqualTo(1), "Precondition: the module gives the action.");
+
+            SEntMan.System<WGBiotypeSystem>().Apply(Synth, WGBiotype.Organic, Server.ProtoMan.Index<SpeciesPrototype>("IPC"));
+            Assert.That(ToolActions(), Is.Zero);
+        });
+    }
+
+    private int ToolActions() => SEntMan.System<SharedActionsSystem>().GetActions(Synth)
+        .Count(action => SEntMan.GetComponent<MetaDataComponent>(action.Id).EntityPrototype?.ID == "WGActionSpareTools");
 
     /// <summary>The coil fills at an APC and fills the IPC's cell. Hot, a pulse dumps it.</summary>
     [Test]

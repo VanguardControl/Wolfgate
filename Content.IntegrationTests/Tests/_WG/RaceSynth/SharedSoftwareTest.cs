@@ -234,6 +234,24 @@ public sealed class SharedSoftwareTest : WolfmedGameTest
         await Server.WaitAssertion(() => Assert.That(SEntMan.EntityExists(stick), Is.True, "a Human read it in."));
     }
 
+    /// <summary>Whether the Trinary module is here, which builds the channel into IPCs and Protogens. By name, as it may not be.</summary>
+    private bool TrinaryBuiltIn => Server.ResolveDependency<IComponentFactory>().TryGetRegistration("WGTrinary", out _);
+
+    private bool HasChannel(EntityUid body) =>
+        SEntMan.TryGetComponent(body, out ActiveRadioComponent? radio) && radio.Channels.Contains(Channel);
+
+    /// <summary>IPCs and Protogens can share programs as they come, once something builds the channel into them.</summary>
+    [Test]
+    public async Task ChannelTest([Values("MobIPC", "MobProtogen")] string prototype)
+    {
+        await Arrive(prototype);
+        await Server.WaitAssertion(() =>
+        {
+            Assert.That(HasChannel(_body), Is.EqualTo(TrinaryBuiltIn));
+            Assert.That(Software.BuildEntry(Memory(_body), CoreOf(_body)).Linked, Is.EqualTo(TrinaryBuiltIn));
+        });
+    }
+
     /// <summary>A Synth's program is copied to a Protogen over Trinary. Without the channel the Protogen can neither offer nor ask.</summary>
     [Test]
     public async Task CopyTest()
@@ -249,18 +267,11 @@ public sealed class SharedSoftwareTest : WolfmedGameTest
             Server.PlayerMan.SetAttachedEntity(players[0], _body);
             Server.PlayerMan.SetAttachedEntity(players[1], synth);
             SetHunger(120f);
+            if (!TrinaryBuiltIn)
+                SEntMan.EnsureComponent<ActiveRadioComponent>(_body).Channels.Add(Channel);
 
-            var radio = SEntMan.EnsureComponent<ActiveRadioComponent>(_body);
-            radio.Channels.Remove(Channel);
             Software.Learn(Memory(synth), Batch);
             Assert.That(Software.SetOffer(Memory(synth), Batch), Is.True);
-            Assert.That(Software.BuildEntry(Memory(_body), CoreOf(_body)).Offers, Is.Empty);
-            Assert.That(Software.BuildEntry(Memory(_body), CoreOf(_body)).Linked, Is.False);
-            Assert.That(Software.TryRequest(Memory(_body), synth), Is.False, "it asks without the channel.");
-            Software.Learn(Memory(_body), HeatRouting);
-            Assert.That(Software.SetOffer(Memory(_body), HeatRouting), Is.False, "it offers without the channel.");
-
-            radio.Channels.Add(Channel);
             Assert.That(Software.BuildEntry(Memory(_body), CoreOf(_body)).Offers, Has.Count.EqualTo(1));
             Assert.That(Software.TryRequest(Memory(_body), synth), Is.True);
             Assert.That(SEntMan.System<WGPlayerAskSystem>().TryAccept((synth, null), "WGProgramAsk"), Is.True, "the Synth wasn't asked.");
@@ -271,6 +282,15 @@ public sealed class SharedSoftwareTest : WolfmedGameTest
         {
             Assert.That(Core.Library.Any(id => id.Id == Batch), Is.True, "the copy didn't arrive.");
             Assert.That(CoreOf(synth).Comp.Library.Any(id => id.Id == Batch), Is.True);
+
+            SEntMan.GetComponent<ActiveRadioComponent>(_body).Channels.Remove(Channel);
+            Software.Learn(Memory(synth), HeatRouting);
+            Assert.That(Software.SetOffer(Memory(synth), HeatRouting), Is.True);
+            var entry = Software.BuildEntry(Memory(_body), CoreOf(_body));
+            Assert.That(entry.Linked, Is.False);
+            Assert.That(entry.Offers, Is.Empty);
+            Assert.That(Software.TryRequest(Memory(_body), synth), Is.False, "it asks without the channel.");
+            Assert.That(Software.SetOffer(Memory(_body), Batch), Is.False, "it offers without the channel.");
         });
     }
 }
