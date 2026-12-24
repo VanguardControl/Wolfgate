@@ -128,6 +128,7 @@
     examineWhileLocked: false
     keysExtractionMethod: Cutting
     keysUnlocked: false
+    wgBuiltInChannels: [ Trinary ] # WOLFGATE(Trinary): the machines' channel
   - type: WGBorgRadioKeys
   # WOLFGATE END
   - type: CollectiveMind
@@ -530,6 +531,8 @@
     - SyndicateAgent
   - type: AccessReader
     access: [["SyndicateAgent"], ["NuclearOperative"]]
+  - type: EncryptionKeyHolder # WOLFGATE(Trinary): not for those at war with every other machine
+    wgBuiltInChannels: []
   - type: SiliconLawProvider
     laws: SyndicateStatic
     subverted: true
