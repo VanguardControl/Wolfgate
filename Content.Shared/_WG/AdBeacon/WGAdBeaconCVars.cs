@@ -16,7 +16,7 @@ public sealed class WGAdBeaconCVars
 
     /// <summary>Longest advert text, in characters.</summary>
     public static readonly CVarDef<int> MaxTextLength =
-        CVarDef.Create("wg.ad_beacon.max_text_length", 200, CVar.SERVER | CVar.REPLICATED);
+        CVarDef.Create("wg.ad_beacon.max_text_length", 150, CVar.SERVER | CVar.REPLICATED);
 
     /// <summary>Least range an advert can be set to, in metres. New beacons start with it.</summary>
     public static readonly CVarDef<float> ShipRange =

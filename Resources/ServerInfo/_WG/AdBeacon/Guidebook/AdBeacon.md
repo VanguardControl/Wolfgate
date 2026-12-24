@@ -14,7 +14,7 @@ You can buy the ad beacon as a flatpack, or construct one using a board printed 
 
 1. Use thalers on the beacon to deposit them.
 
-2. Write your ad, up to 200 characters.
+2. Write your ad, up to 150 characters.
 
 3. Set the range, from 500 to 3,000 m.
 
