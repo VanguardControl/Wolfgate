@@ -226,7 +226,7 @@ public sealed class IpcFittingsTest : SynthGameTest
             var panel = SEntMan.System<WGChassisPanelSystem>().BuildState(Synth).Synth;
             Assert.That(panel?.Coil, Is.Not.Null);
             Assert.That(panel!.Converter, Is.Not.Null);
-            Assert.That(panel.Software, Is.Null, "an IPC runs a Synth's programs.");
+            Assert.That(panel.Software, Is.Not.Null);
 
             biotypes.Apply(Synth, WGBiotype.Organic, Server.ProtoMan.Index<SpeciesPrototype>("IPC"));
             AssertBare(Synth);

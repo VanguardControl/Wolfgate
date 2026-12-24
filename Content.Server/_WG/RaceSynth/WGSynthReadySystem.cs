@@ -14,7 +14,7 @@ using Content.Shared.Stunnable;
 
 namespace Content.Server._WG.RaceSynth;
 
-/// <summary>What keeps a Synth or an IPC from using the parts in its chest, and says so.</summary>
+/// <summary>What keeps somebody from using the parts in their chest or the programs in their head, and says so.</summary>
 public sealed partial class WGSynthReadySystem : EntitySystem
 {
     [Dependency] private MobStateSystem _mobState = default!;

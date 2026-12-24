@@ -38,7 +38,7 @@
 
   ## Chassis Fittings
 
-  Synths and IPCs carry three working parts in the chest that no other machine person has: a spare bay, an energy coil and a converter. A Synth's core also runs programs. They are on the [color=yellow]FITTINGS[/color] tab of the chassis panel.
+  Synths and IPCs carry three working parts in the chest that no other machine person has: a spare bay, an energy coil and a converter. Both also run programs, and so do Protogens. They are on the [color=yellow]FITTINGS[/color] tab of the chassis panel.
 
   A Synth's parts don't fit an IPC, and an IPC's don't fit a Synth. The exosuit fabricator prints both kinds. None of them works in any other body, a synthetic one included.
 
@@ -79,7 +79,7 @@
 
   ### Software
 
-  Only a Synth's core runs programs.
+  The core of a Synth, an IPC or a Protogen runs programs. Nobody else's does, not even with a synthetic body.
 
   <Box>
     <GuideEntityEmbed Entity="WGProgramStickBatch"/>
@@ -88,14 +88,16 @@
   </Box>
 
   - Your core has [color=yellow]four blocks[/color] of memory. Load a program from the panel in 5 seconds and close what you don't need. A reboot closes everything.
-  - You start with Brownout. The rest come on data sticks: use one in your hand to read it in. Look in the robotics vendor, sheriff and mercenary lockers, and wrecks. Research on advanced tools lets the exosuit fabricator print Two Hands. What you know stays with your character for later shifts.
-  - Every program that runs but Brownout adds a quarter to your draw.
+  - A Protogen of flesh has no panel and uses the [color=yellow]Programs[/color] action. Batch and Two Hands work for it, Heat Routing and Brownout need a chassis.
+  - A Synth and an IPC start with Brownout. The rest come on data sticks: use one in your hand to read it in. Look in the robotics vendor, sheriff and mercenary lockers, and wrecks. Research on advanced tools lets the exosuit fabricator print Two Hands. What you know stays with your character for later shifts.
+  - Every program that runs but Brownout adds a quarter to your draw. In a Protogen of flesh each one [color=yellow]makes you hungry as fast again[/color], and they close when you starve.
+  - Programs stay with the core. If it is pulled they close, and it still knows them in its next body.
   - [color=yellow]Batch[/color] (2 blocks): do one job with a tool or a material, and you go on to the next matching thing beside you, up to 12 times. Each costs its usual time and material. You stop when you move, are hit or put the tool away.
   - [color=yellow]Two Hands[/color] (2 blocks): start a job, swap hands and start another. Both take half as long again.
   - Batch and Two Hands know building, welding, mending and bolting down. They don't do people, doors, lockers, weapons or taking things apart, and combat mode stops them.
   - [color=yellow]Heat Routing[/color] (1 block): overclock heat goes into an arm or leg you pick, which gives you about twice the time. Then [color=red]that limb's servos burn out[/color]. If the heat into it stops, no limb takes more for 3 minutes.
-  - [color=yellow]Brownout[/color] (1 block): you draw a quarter of your power while you stay still. A standard cell lasts 2 hours like that.
-  - To share a program, offer it on the panel. Synths on Trinary can ask you for it, and if you agree the copy takes a minute.
+  - [color=yellow]Brownout[/color] (1 block): you draw a quarter of your power while you stay still. A standard cell lasts a Synth 2 hours like that.
+  - To share a program, offer it. A Synth, an IPC or a Protogen on Trinary can ask you for it, and if you agree the copy takes a minute.
 
   ### Being the Ship
 

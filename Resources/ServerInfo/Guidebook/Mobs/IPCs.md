@@ -43,6 +43,8 @@
 
   Your chest holds a [color=yellow]spare bay[/color] for one cyborg module, an [color=yellow]energy coil[/color] you fill at an APC and spend by touch, and a [color=yellow]converter[/color] that breaks scrap down and prints simple things. They run on your power cell and are on the FITTINGS tab of the chassis panel. The [Synth page](Synth) explains all three. The converter is no stomach: you still don't eat.
 
+  Your positronic brain also runs programs, such as one that repeats a job on everything beside you. They add to your draw while they run. You start with [color=yellow]Brownout[/color], which saves power while you stay still. They are on the same tab and page.
+
   ## Plugging Into a Ship
 
   With leave from a ship's owner, you can buckle into a chair beside the helm, right-click the helm and [color=yellow]plug in[/color] to work the ship's doors, air and lights through its cameras. It takes 0.35 charge a second on top of your own draw, so a standard cell lasts 12 minutes. The Synth page explains the rest.
