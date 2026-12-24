@@ -1,11 +1,11 @@
 # Bear fruit (WGFruitSystem).
-wg-diona-fruit-verb-swallow = Swallow the seeds
+wg-diona-fruit-verb-swallow = Swallow the Seeds
 wg-diona-fruit-verb-swallow-message = They take hold in your branches. After 20 minutes in bright light you bear two or three of the fruit. It costs you food and water.
-wg-diona-fruit-verb-pick = Pick a fruit
-wg-diona-fruit-verb-share = Let others pick your fruit
-wg-diona-fruit-verb-keep = Keep your fruit to yourself
+wg-diona-fruit-verb-pick = Pick a Fruit
+wg-diona-fruit-verb-share = Let Others Pick Your Fruit
+wg-diona-fruit-verb-keep = Keep Your Fruit to Yourself
 wg-diona-fruit-verb-share-message = Nobody else can pick from you unless you allow it.
-wg-diona-fruit-verb-shed = Shed the graft
+wg-diona-fruit-verb-shed = Shed the Graft
 wg-diona-fruit-verb-shed-message = Drops what grows on you, so that you can swallow another seed. You get nothing back.
 
 wg-diona-fruit-refuse-burning = You are on fire!

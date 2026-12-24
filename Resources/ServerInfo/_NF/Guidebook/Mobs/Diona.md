@@ -48,7 +48,7 @@
 
   ## Taking Root
 
-  Use Take root on soil, on soft planet ground or in an empty planter, in bright light. It takes 5 seconds.
+  Use Take Root on soil, on soft planet ground or in an empty planter, in bright light. It takes 5 seconds.
 
   - You can't walk, but you can talk and use your hands.
   - In the light you slowly gain food and water, and mend 1 point of bruises or cuts every 10 seconds. It never mends burns, and nothing mends while you bleed.
