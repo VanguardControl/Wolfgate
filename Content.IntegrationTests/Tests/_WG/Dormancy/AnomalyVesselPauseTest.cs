@@ -39,7 +39,8 @@ public sealed class AnomalyVesselPauseTest
             entMan.EventBus.RaiseLocalEvent(vessel, new InteractUsingEvent(user, scanner, vessel, map.GridCoords));
         });
 
-        await server.WaitRunTicks(5);
+        // Power is only worked out every so often.
+        await pair.RunSeconds(2);
         await server.WaitAssertion(() =>
         {
             Assert.That(Points(), Is.GreaterThan(0), "A vessel with an awake anomaly should make points.");
