@@ -272,8 +272,8 @@ public sealed class WGAiSystemsTest
             brain = WGAiTestHelpers.SpawnAi(entMan, At(map, 0.5f));
             core = entMan.GetComponent<TransformComponent>(brain).ParentUid;
         });
-        // Power is worked out twice a second, and a core that never had any loses none.
-        await pair.RunSeconds(1);
+        // A core that never had any power loses none, and how soon a machine gets it varies.
+        await PoolManager.WaitUntil(server, () => entMan.System<PowerReceiverSystem>().IsPowered(core));
 
         await server.WaitAssertion(() =>
         {
