@@ -5,3 +5,6 @@ wg-borg-hand-id = an ID card
 wg-borg-hand-boards = circuit boards
 wg-borg-hand-tiles = floor tiles
 wg-borg-hand-organs = organs and limbs
+wg-borg-hand-flatpacks = flatpacks
+wg-borg-hand-implanter = an implanter
+wg-borg-hand-munitions = ship ammunition

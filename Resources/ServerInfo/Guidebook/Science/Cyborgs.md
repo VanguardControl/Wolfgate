@@ -42,9 +42,11 @@
 
   The [color=#a4885c]gripper module[/color] has four hands that can pick things up and put them down. Two take power cells, cyborg modules, tanks and fuel, reactor parts, flatpacks, PDA cartridges, mech equipment, ship harpoons, tether installers, vehicle keys, licences and parts such as wheels and ammo boxes, and presents and other sealed loot. One takes anything that stacks, such as sheets, machine parts, cash, and coils of rope, tow cable and power cord. One holds an ID card, which opens doors even while the module is put away. An empty hand shows what it takes.
 
-  Engineering cyborgs also have a [color=#a4885c]construction module[/color]. Its steel, glass, plastic and rods refill from the power cell. It has hands for a circuit board, floor tiles, a beaker and a construction bag, and an RPED for machine parts, which you can empty onto the floor with alt-click.
+  Engineering cyborgs also have a [color=#a4885c]construction module[/color]. Its steel, glass, plastic and rods refill from the power cell. It has hands for a circuit board, floor tiles, a flatpack, a beaker and a construction bag, and an RPED for machine parts. Alt-click the RPED or the bag to empty it onto the floor, which takes a moment.
 
-  A cyborg can fit a module or a power cell into itself. Unlock the chassis, open its panel with a screwdriver, then use the held item on yourself, or right-click one lying next to you and choose [color=#a4885c]Install in yourself[/color]. It takes five seconds of standing still. A new power cell takes the place of the old one.
+  Engineering and salvage cyborgs, and the cyborgs AI ships carry, start with a [color=#a4885c]munitions module[/color]. Its two hands take ship magazines, missiles, torpedoes and shells, to load a gun or an ammo loader. Any other cyborg can have one printed. The medical cyborg's [color=#a4885c]treatment module[/color] has a hand for an implanter.
+
+  A cyborg can fit a module or a power cell into itself. Unlock the chassis, open its panel with a screwdriver, then use the held item on yourself, or right-click one lying next to you and choose [color=#a4885c]Install in yourself[/color]. It takes five seconds of standing still. A new power cell takes the place of the old one, which ends up in a gripper hand if one is free.
 
   [color=#a4885c]Generic[/color] modules add versatility. They can be fitted into any chassis, granting useful tools such as crowbars, GPS, and the ability to interact with cables. **The generic cyborg chassis can fit up to seven additional modules.**
   <Box>

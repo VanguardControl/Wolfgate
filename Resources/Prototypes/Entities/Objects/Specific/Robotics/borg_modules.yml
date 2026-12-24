@@ -399,6 +399,12 @@
       whitelist:
         components:
         - FloorTile
+    - id: BaseFlatpack
+      wgLabel: wg-borg-hand-flatpacks
+      wgEmpty: true
+      whitelist:
+        components:
+        - Flatpack
     # WOLFGATE END
     - id: Beaker
       whitelist:
@@ -560,6 +566,12 @@
       whitelist:
         components:
         - WolfmedFluidPack
+    - id: Implanter
+      wgLabel: wg-borg-hand-implanter
+      wgEmpty: true
+      whitelist:
+        components:
+        - Implanter
   # WOLFGATE END
   - type: BorgModuleIcon
     icon: { sprite: Interface/Actions/actions_borg.rsi, state: treatment-module }

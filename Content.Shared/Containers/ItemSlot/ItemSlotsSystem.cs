@@ -1,4 +1,5 @@
 using System.Diagnostics.CodeAnalysis;
+using Content.Shared._NF.Interaction.Systems; // WOLFGATE(Cyborgs)
 using Content.Shared._NF.LoggingExtensions;
 using Content.Shared.ActionBlocker;
 using Content.Shared.Administration.Logs;
@@ -34,6 +35,7 @@ namespace Content.Shared.Containers.ItemSlots
         [Dependency] private SharedHandsSystem _handsSystem = default!;
         [Dependency] private SharedAudioSystem _audioSystem = default!;
         [Dependency] private EntityWhitelistSystem _whitelistSystem = default!;
+        [Dependency] private HandPlaceholderSystem _wgPlaceholders = default!; // WOLFGATE(Cyborgs)
 
         public override void Initialize()
         {
@@ -263,8 +265,12 @@ namespace Content.Shared.Containers.ItemSlots
 
             foreach (var slot in slots)
             {
-                if (slot.Item != null)
-                    _handsSystem.TryPickupAnyHand(args.User, slot.Item.Value, handsComp: hands);
+                // WOLFGATE(Cyborgs) START: a cyborg has no bare hand for the old item, which then kept the new one out
+                // if (slot.Item != null)
+                //     _handsSystem.TryPickupAnyHand(args.User, slot.Item.Value, handsComp: hands);
+                if (slot.Item is { } wgOld && !_handsSystem.TryPickupAnyHand(args.User, wgOld, handsComp: hands))
+                    _wgPlaceholders.WgTakeSwapped(args.User, wgOld);
+                // WOLFGATE END
 
                 Insert(uid, slot, args.Used, args.User, excludeUserAudio: true);
 
