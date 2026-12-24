@@ -26,7 +26,7 @@ wg-ipc-maker-part-examine = It has a { $maker } kit on it.
 wg-ipc-maker-lamp-flat = Your cell is too low for the lights.
 
 # Zeng-Hu hands.
-wg-ipc-touch-verb = Feel for a pulse and wounds
+wg-ipc-touch-verb = Feel for a Pulse and Wounds
 wg-ipc-touch-verb-desc = Go over them with your hands for 3 seconds, clothes or not. A health analyzer tells you more.
 wg-ipc-touch-start = { CAPITALIZE(THE($user)) } feels you over for wounds.
 wg-ipc-touch-title = [bold]You feel over { THE($target) }.[/bold]

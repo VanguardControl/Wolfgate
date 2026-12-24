@@ -1,7 +1,7 @@
 # An IPC puts someone through on its radio.
-wg-ipc-patch-verb-category = Offer a line
+wg-ipc-patch-verb-category = Offer a Line
 wg-ipc-patch-verb-desc = Offer them a line on this channel. If they accept, what they say aloud goes out on it for a minute.
-wg-ipc-patch-alert-name = A line on the radio
+wg-ipc-patch-alert-name = A Line on the Radio
 wg-ipc-patch-alert-desc = Someone beside you offers to put you through on their radio. Click to accept. What you say aloud then goes out on their channel for a minute. Whispers stay between you.
 
 wg-ipc-patch-offer-self = You offer { THE($guest) } a line on { $channel }.

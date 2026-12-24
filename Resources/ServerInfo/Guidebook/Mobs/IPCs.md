@@ -66,7 +66,7 @@
 
 <!-- WOLFGATE(RaceIpc): what only an IPC can do -->  - [color=yellow]Change Screen:[/color] put another face on your screen from a wheel, once every 3 seconds. Your head needs a screen. While you reboot, run low on charge or shut down, the screen shows that by itself, and you can't turn it off. A dark screen gets lighter for it. A helmet hides it.
   - [color=yellow]Give a Reading:[/color] stand still for 3 seconds and read one gauge out loud: the air or the radiation where you stand, your charge or your worst fault. The line is marked in chat as a machine reading, and nobody can type one. You can give one every 15 seconds.
-  - [color=yellow]Offer a line:[/color] right-click someone within 2 tiles and pick one of your radio channels. If they accept, what they say aloud goes out on it for a minute, marked as coming through you, and you play the replies. Both of you have to stand still. It costs 5% of a medium cell. Then both of you wait 2 minutes: you before your next line, and they before anyone's. Whispers don't go out, and neither do words that would set off a headset.
+  - [color=yellow]Offer a Line:[/color] right-click someone within 2 tiles and pick one of your radio channels. If they accept, what they say aloud goes out on it for a minute, marked as coming through you, and you play the replies. Both of you have to stand still. It costs 5% of a medium cell. Then both of you wait 2 minutes: you before your next line, and they before anyone's. Whispers don't go out, and neither do words that would set off a headset.
 
   ## Service
 
