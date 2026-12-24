@@ -11,7 +11,9 @@ A Diona opens a seat for its stomach and one for its lungs, and ghosts take them
 - A seat is an entity in a container in the body (`WGCouncilSeat`), so its mind sees and hears from there. It touches nothing and opens nothing.
 - What it says stays inside the head (`CheckTargetedSpeechEvent`), or comes out of the mouth under its own name and voice, if the body can speak.
   It doesn't hear the body's radio. The Diona can also speak to its council alone, hush a seat for five minutes or empty it.
-- No seat opens within five minutes of being hurt, and nobody who died in the last 30 minutes gets one.
+  A hushed mind is heard nowhere, also not from a nymph it walks (`CheckTargetedSpeechEvent.WgSilenced`).
+- No seat opens within five minutes of being hurt, and nobody who died in the last 30 minutes gets one. A body that dies after its player
+  has left it counts as that player's death.
 - A seat can be set to walk its nymph: `WGNymphSentEvent` then puts that mind in it and leaves the Diona in its body.
 - When the body dies or comes apart, its seats are emptied, and the minds in them are ghosts again.
 
@@ -23,21 +25,28 @@ A Diona opens a seat for its stomach and one for its lungs, and ghosts take them
 - **For good** the two minds trade places, after both have confirmed. If the new one leaves the body as a ghost, it goes back to the one who gave it.
 - It can't be done in cuffs, down, within five minutes of being hurt, out in a nymph, by an antagonist, or to someone who died in the last 30 minutes or is
   banned from the body's job. Its own player can always have it back.
+- A body that isn't the master's own can only be offered to its owner, and the owner's seat can be hushed but not emptied.
 - `WGBorrowedBodyComponent` marks a body that its owner doesn't play, and a clone made of it. `WGBorrowedBodySystem` then takes the bank account
   off it (which also closes the shift end panel), shuts the consoles in `WGCouncilComponent.Personal` and PDAs, and keeps it out of cryosleep.
-  Signing, answering for a ship, and saving items and flags to a profile are refused where they happen. The owner's paid augments are saved to the owner.
-- Consent is the stricter of all its players (`Strictest`). One who has left the server consents to nothing.
+  Signing, answering for a ship, trading with a trader, and saving items and flags to a profile are refused where they happen. The owner's paid
+  augments are saved to the owner, and can't be cut out meanwhile (`WGOperationAttemptEvent`). The ID card, the PDA and any bag with one or a deposit box in it
+  stay on the body. The ID card still opens doors, and still flies the owner's ship.
+- Nobody becomes an antagonist in a lent body or in a seat (`IsHandedOver`).
+- Consent is the stricter of all its players (`Strictest`): the owner, whoever's mind it has and whoever is in it. That also holds while the owner
+  borrows it back. One who has left the server consents to nothing, and so does a borrowed body nobody is in. It is worked out again
+  whenever one of them changes a setting, leaves or comes back.
 
 ## Become the room
 
 A Diona stands still and lets vines run out of it, a tile a second, up to 40 within 5 tiles. Its hands reach what they touch.
 
 - Reach is `InRangeOverrideEvent`, answered by the shared `WGRoomReachSystem` for whoever has `WGRoomComponent` and nobody else, so clicks,
-  verbs, windows and do-afters all follow it. The target has to lie on a vine tile and in sight.
+  verbs, windows and do-afters all follow it. The target has to lie on a vine tile, in sight, and with no wall,
+  door or window in between. A button on the far face of a wall counts as behind it, and a seat with someone in it is out of reach.
 - It handles things and nobody: a person, dead or alive, and whatever is on them stays out of reach, and so does everything in combat mode,
   or with something sticky or an emag in hand. Access rules stay as they are. It can pat people, which is a verb of its own.
 - It can't walk, climb, sit down, drag or get into anything. Being moved, downed or cuffed makes all of it wither.
-- Vines cover walls and don't run through them. They need a floor.
+- Vines cover walls, closed doors and windows and don't run through them, nor past a windoor or a window on the edge of a tile. They need a floor.
 - Each tile holds a unit of sap, which comes back when it is pulled in (ten seconds). A tile that is lost costs its sap and 1 damage.
   Fire and weed killer run along the vines to the body. Three hits on the body end it.
 - Things it picks up and puts down across the room are seen sliding there. It feels every step on its vines, without a name.
@@ -49,7 +58,8 @@ A Diona with two arms offers one to someone who lost theirs. They read what it c
 ten seconds it is on their stump.
 
 - The arm is one entity all along: on the Diona, on its wearer (`WGArmWearer`), or inside the `WGArmNymph` that carries it home. So its
-  look, its wounds and what is fitted in it stay with it, and there is never a second one.
+  look and its wounds stay with it, and there is never a second one. Only the Diona's own wood with nothing fitted in it can be lent, and nothing
+  is fitted in it on loan. At the end of the round it goes straight home.
 - It goes only where an arm was before (`WGSyntheticLimbSystem.TryFindSocket`), so custom bodies work too.
 - Six tricks share a ten second wait: wave, point at whoever is nearest to the wearer, thumbs up, tap, hold on for five seconds and
   let go. They work on the same ship or world. The last two are refused for 30 seconds after the wearer was hurt, and a hurt ends a hold.
@@ -238,6 +248,7 @@ costs 66 hunger and 120 thirst, spread over the time, and stops growing rather t
 - [`Content.Shared/_WG/RaceDiona/WGCrowdComponent.cs`](../../../Content.Shared/_WG/RaceDiona/WGCrowdComponent.cs)
 - [`Content.Shared/_WG/RaceDiona/WGGestaltNymphComponent.cs`](../../../Content.Shared/_WG/RaceDiona/WGGestaltNymphComponent.cs)
 - [`Content.Shared/_WG/RaceDiona/WGLentArmEvents.cs`](../../../Content.Shared/_WG/RaceDiona/WGLentArmEvents.cs)
+- [`Content.Shared/_WG/RaceDiona/WGOperationAttemptEvent.cs`](../../../Content.Shared/_WG/RaceDiona/WGOperationAttemptEvent.cs)
 - [`Content.Shared/_WG/RaceDiona/WGPickFruitDoAfterEvent.cs`](../../../Content.Shared/_WG/RaceDiona/WGPickFruitDoAfterEvent.cs)
 - [`Content.Shared/_WG/RaceDiona/WGReformEvents.cs`](../../../Content.Shared/_WG/RaceDiona/WGReformEvents.cs)
 - [`Content.Shared/_WG/RaceDiona/WGRoomComponent.cs`](../../../Content.Shared/_WG/RaceDiona/WGRoomComponent.cs)
@@ -304,13 +315,19 @@ costs 66 hunger and 120 thirst, spread over the time, and stops growing rather t
   - the stricter of both players on a lent body
 - [`Content.Server/_Mono/Cloning/GeneticCloningSystem.cs`](../../_Mono/Cloning/GeneticCloningSystem.cs): a Diona that gathered its nymphs has a body, wherever its player is now
 - [`Content.Server/_Mono/Persistence/PersistentProfileSystem.Flags.cs`](../../_Mono/Persistence/PersistentProfileSystem.Flags.cs): what is on a body lent to someone isn't saved to the character of who has it
+- [`Content.Server/_NF/StationEvents/EventSystems/LinkedLifecycleGridSystem.cs`](../../_NF/StationEvents/EventSystems/LinkedLifecycleGridSystem.cs): a mind in a Diona's seat goes where the body goes, not out of it
 - [`Content.Server/Administration/Commands/AGhostCommand.cs`](../../Administration/Commands/AGhostCommand.cs): a mind out in something else, such as a nymph, leaves it first, or the visit is refused
+- [`Content.Server/Antag/AntagSelectionSystem.cs`](../../Antag/AntagSelectionSystem.cs): nobody is made an antagonist in a body that is lent, or in a seat inside one
 - [`Content.Server/Bed/BedSystem.cs`](../../Bed/BedSystem.cs): a Diona in winter doesn't mend in a bed
 - [`Content.Server/Body/Systems/BloodstreamSystem.cs`](../../Body/Systems/BloodstreamSystem.cs): a Diona's sap doesn't come back by itself in winter
 - [`Content.Server/Botany/Systems/PlantHolderSystem.cs`](../../Botany/Systems/PlantHolderSystem.cs): a planter a Diona stands in has refused the seeds already
 - [`Content.Server/Cargo/Systems/CargoSystem.Bounty.cs`](../../Cargo/Systems/CargoSystem.Bounty.cs): fruit a Diona bore is worth nothing
+- [`Content.Server/Chat/Systems/ChatSystem.cs`](../../Chat/Systems/ChatSystem.cs)
+  - a hushed mind isn't heard inside the head or out of it
+  - the line goes nowhere
 - [`Content.Server/PDA/PdaSystem.cs`](../../PDA/PdaSystem.cs): it rings, and whoever has the body on loan doesn't read what came for its owner
 - [`Content.Server/Species/Systems/NymphSystem.cs`](../../Species/Systems/NymphSystem.cs): the nymph remembers which body it came from
+- [`Content.Shared/_Shitmed/Surgery/SharedSurgerySystem.cs`](../../../Content.Shared/_Shitmed/Surgery/SharedSurgerySystem.cs): a lent arm takes no new parts, and a lent body keeps what its owner paid for
 - [`Content.Shared/Paper/PaperSystem.cs`](../../../Content.Shared/Paper/PaperSystem.cs): nobody signs with the name of a body that is lent to them
 - [`Content.Shared/Species/Systems/ReformSystem.cs`](../../../Content.Shared/Species/Systems/ReformSystem.cs)
   - a nymph of a split Diona may be told to fetch the others first

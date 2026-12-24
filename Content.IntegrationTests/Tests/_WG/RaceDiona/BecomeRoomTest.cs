@@ -109,4 +109,63 @@ public sealed class BecomeRoomTest
         await server.WaitAssertion(() => Assert.That(entMan.EntityQuery<WGRoomVineComponent>(true), Is.Empty));
         await pair.CleanReturnAsync();
     }
+
+    /// <summary>A row of walls with a glass door, a windoor or a button in it: sight goes through glass, and vines and hands don't.</summary>
+    [Test]
+    [TestCase("AirlockGlass")]
+    [TestCase("Windoor")]
+    [TestCase("SignalButtonDirectional")]
+    public async Task NothingGoesThroughAWall(string opening)
+    {
+        await using var pair = await PoolManager.GetServerClient();
+        var server = pair.Server;
+        var entMan = server.EntMan;
+        var map = await pair.CreateTestMap();
+        var interaction = entMan.System<SharedInteractionSystem>();
+        var transform = entMan.System<SharedTransformSystem>();
+
+        Entity<WGRoomMakerComponent> diona = default;
+        EntityUid pen = default, near = default, far = default;
+        await server.WaitAssertion(() =>
+        {
+            DionaTestKit.LayFloor(entMan, server.ResolveDependency<ITileDefinitionManager>(), map.Grid, "Plating");
+            for (var y = 0; y < 7; y++)
+            {
+                if (y != 3 || opening == "SignalButtonDirectional")
+                    entMan.SpawnAttachedTo("WallSolid", DionaTestKit.At(map.Grid, 3, y));
+            }
+
+            // Its face, and the pane of a windoor, is to the south as it is made: this turns it to the Diona.
+            near = entMan.SpawnAttachedTo(opening, DionaTestKit.At(map.Grid, 3, 3));
+            if (opening != "AirlockGlass")
+                transform.SetLocalRotation(near, Angle.FromDegrees(-90));
+            if (opening == "SignalButtonDirectional")
+            {
+                far = entMan.SpawnAttachedTo(opening, DionaTestKit.At(map.Grid, 3, 3));
+                transform.SetLocalRotation(far, Angle.FromDegrees(90));
+            }
+
+            pen = entMan.SpawnAttachedTo("Pen", DionaTestKit.At(map.Grid, 4, 3));
+            var body = entMan.SpawnAttachedTo("WGTestDionaRoom", DionaTestKit.At(map.Grid, 1, 3));
+            DionaTestKit.Protect(entMan, body);
+            diona = (body, entMan.GetComponent<WGRoomMakerComponent>(body));
+            Assert.That(entMan.System<WGRoomSystem>().TrySpread(diona), Is.True);
+        });
+        await pair.RunSeconds(5);
+
+        await server.WaitAssertion(() =>
+        {
+            var tiles = entMan.GetComponent<WGRoomComponent>(diona).Tiles;
+            Assert.That(tiles, Does.Contain(new Vector2i(2, 3)), "didn't grow at all");
+            Assert.That(tiles.All(tile => tile.X <= 3), Is.True, "grew through");
+            Assert.That(tiles.Contains(new Vector2i(3, 3)), Is.EqualTo(opening != "Windoor"));
+            Assert.That(interaction.InRangeUnobstructed(diona.Owner, pen), Is.False, "reached through");
+            if (opening != "SignalButtonDirectional")
+                return;
+
+            Assert.That(interaction.InRangeUnobstructed(diona.Owner, near), Is.True, "can't press the button on its own side");
+            Assert.That(interaction.InRangeUnobstructed(diona.Owner, far), Is.False, "pressed the button on the other side");
+        });
+        await pair.CleanReturnAsync();
+    }
 }

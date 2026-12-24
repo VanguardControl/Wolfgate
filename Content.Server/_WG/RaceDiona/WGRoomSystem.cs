@@ -24,7 +24,6 @@ using Content.Shared.IdentityManagement;
 using Content.Shared.Interaction;
 using Content.Shared.Maps;
 using Content.Shared.Mobs.Components;
-using Content.Shared.Physics;
 using Content.Shared.Popups;
 using Content.Shared.Rejuvenate;
 using Content.Shared.Storage.EntitySystems;
@@ -33,8 +32,10 @@ using Robust.Shared.Audio.Systems;
 using Robust.Shared.Containers;
 using Robust.Shared.Map;
 using Robust.Shared.Map.Components;
+using Robust.Shared.Physics;
 using Robust.Shared.Physics.Components;
 using Robust.Shared.Physics.Events;
+using Robust.Shared.Physics.Systems;
 using Robust.Shared.Prototypes;
 using Robust.Shared.Random;
 using Robust.Shared.Timing;
@@ -51,6 +52,7 @@ public sealed partial class WGRoomSystem : EntitySystem
     [Dependency] private DamageableSystem _damageable = default!;
     [Dependency] private ExamineSystemShared _examine = default!;
     [Dependency] private FlammableSystem _flammable = default!;
+    [Dependency] private FixtureSystem _fixtures = default!;
     [Dependency] private IAdminLogManager _adminLog = default!;
     [Dependency] private IGameTiming _timing = default!;
     [Dependency] private IRobustRandom _random = default!;
@@ -59,6 +61,7 @@ public sealed partial class WGRoomSystem : EntitySystem
     [Dependency] private SharedAudioSystem _audio = default!;
     [Dependency] private SharedContainerSystem _containers = default!;
     [Dependency] private SharedDoAfterSystem _doAfter = default!;
+    [Dependency] private SharedInteractionSystem _interaction = default!;
     [Dependency] private SharedMapSystem _map = default!;
     [Dependency] private SharedPopupSystem _popup = default!;
     [Dependency] private SharedStorageSystem _storage = default!;
@@ -259,18 +262,20 @@ public sealed partial class WGRoomSystem : EntitySystem
         var seen = new HashSet<Vector2i>();
         foreach (var from in ent.Comp.Vines.Keys)
         {
-            if (from != ent.Comp.Middle && IsWall(room.Comp.Grid, grid, from))
+            if (from != ent.Comp.Middle && FillsTile(room.Comp.Grid, grid, from).Count > 0)
                 continue;
 
             foreach (var way in Neighbours)
             {
                 var tile = from + way;
                 var distance = (tile - ent.Comp.Middle).LengthSquared;
-                if (!seen.Add(tile) || ent.Comp.Vines.ContainsKey(tile) || distance > ent.Comp.Radius * ent.Comp.Radius || distance > nearest
+                if (seen.Contains(tile) || ent.Comp.Vines.ContainsKey(tile) || distance > ent.Comp.Radius * ent.Comp.Radius || distance > nearest
                     || IsHole(room.Comp.Grid, grid, tile)
-                    || !_examine.InRangeUnOccluded(eye, _transform.ToMapCoordinates(_map.GridTileToLocal(room.Comp.Grid, grid, tile)), ent.Comp.Radius + 1f, null))
+                    || !_examine.InRangeUnOccluded(eye, _transform.ToMapCoordinates(_map.GridTileToLocal(room.Comp.Grid, grid, tile)), ent.Comp.Radius + 1f, null)
+                    || !CanRun(room.Comp.Grid, grid, from, tile))
                     continue;
 
+                seen.Add(tile);
                 if (distance < nearest)
                     best.Clear();
                 nearest = distance;
@@ -287,16 +292,36 @@ public sealed partial class WGRoomSystem : EntitySystem
         return at.IsEmpty || ((ContentTileDefinition) _tiles[at.TypeId]).MapAtmosphere;
     }
 
-    private bool IsWall(EntityUid uid, MapGridComponent grid, Vector2i tile)
+    /// <summary>What bars the way on a tile and fills it: a wall, a closed door, a whole window. Vines climb it, and go no further.</summary>
+    private HashSet<EntityUid> FillsTile(EntityUid uid, MapGridComponent grid, Vector2i tile)
     {
+        var fills = new HashSet<EntityUid>();
+        var middle = _map.TileCenterToVector(uid, grid, tile);
         var anchored = _map.GetAnchoredEntities(uid, grid, tile);
         while (anchored.MoveNext(out var other))
         {
-            if (TryComp<PhysicsComponent>(other, out var body) && body.CanCollide && body.Hard && (body.CollisionLayer & (int) CollisionGroup.Impassable) != 0)
-                return true;
+            if (!TryComp<PhysicsComponent>(other, out var body) || !body.CanCollide || !body.Hard || (body.CollisionLayer & (int) WGRoomReachSystem.Barrier) == 0
+                || !TryComp<FixturesComponent>(other, out var fixtures))
+                continue;
+
+            var xform = Transform(other.Value);
+            var at = new Transform(xform.LocalPosition, xform.LocalRotation);
+            // One that only stands along an edge or a corner leaves the middle free.
+            if (fixtures.Fixtures.Values.Any(fixture => fixture.Hard && _fixtures.TestPoint(fixture.Shape, at, middle)))
+                fills.Add(other.Value);
         }
 
-        return false;
+        return fills;
+    }
+
+    /// <summary>Whether nothing stands between two tiles that share an edge, such as a windoor or a window along it.</summary>
+    private bool CanRun(EntityUid uid, MapGridComponent grid, Vector2i from, Vector2i to)
+    {
+        var fills = FillsTile(uid, grid, to);
+        return _interaction.InRangeUnobstructed(
+            _transform.ToMapCoordinates(_map.GridTileToLocal(uid, grid, from)),
+            _transform.ToMapCoordinates(_map.GridTileToLocal(uid, grid, to)),
+            2f, WGRoomReachSystem.Barrier, other => fills.Contains(other) || !Transform(other).Anchored);
     }
 
     #endregion

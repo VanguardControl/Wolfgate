@@ -1,12 +1,17 @@
 using System.Linq;
+using Content.Server._WG.Augments;
 using Content.Server._WG.BodyRig;
 using Content.Server._WG.Dormancy;
 using Content.Server._WG.PlayerAsk;
 using Content.Server._WG.Synthetics;
 using Content.Server._WG.Wolfmed.Wounds;
 using Content.Server.Administration.Logs;
+using Content.Server.GameTicking;
 using Content.Shared._Shitmed.Body.Events;
 using Content.Shared._Shitmed.Body.Part;
+using Content.Shared._Shitmed.Cybernetics;
+using Content.Shared._Shitmed.Medical.Surgery.Steps;
+using Content.Shared._WG.Augments;
 using Content.Shared._WG.BodyRig;
 using Content.Shared._WG.PlayerAsk;
 using Content.Shared._WG.RaceDiona;
@@ -83,6 +88,8 @@ public sealed partial class WGLendArmSystem : EntitySystem
         SubscribeLocalEvent<WGArmLenderComponent, ComponentShutdown>(OnLenderShutdown);
         SubscribeLocalEvent<WGLentArmComponent, EntityTerminatingEvent>(OnArmGone);
         SubscribeLocalEvent<WGArmWearerComponent, BodyPartRemovedEvent>(OnPartRemoved);
+        SubscribeLocalEvent<WGArmWearerComponent, WGOperationAttemptEvent>(OnOperation);
+        SubscribeLocalEvent<GameRunLevelChangedEvent>(OnRunLevel);
         SubscribeLocalEvent<WGArmWearerComponent, GetVerbsEvent<Verb>>(OnWearerVerbs);
         SubscribeLocalEvent<WGArmWearerComponent, ExaminedEvent>(OnExamined);
         SubscribeLocalEvent<WGArmNymphComponent, GetVerbsEvent<Verb>>(OnNymphVerbs);
@@ -176,6 +183,9 @@ public sealed partial class WGLendArmSystem : EntitySystem
 
         foreach (var (id, part) in own)
         {
+            if (!IsPlain(ent, (id, part)))
+                continue;
+
             // The place has to have held an arm: nobody grows a new one.
             if (_limbs.TryFindSocket(target, (id, part), out var parent, out var slot)
                 && (TryComp<BodyRigSocketsComponent>(parent, out _) || TryComp<BodyPartComponent>(parent, out var on) && on.Children.ContainsKey(slot)))
@@ -183,6 +193,28 @@ public sealed partial class WGLendArmSystem : EntitySystem
         }
 
         return null;
+    }
+
+    /// <summary>Only wood of its own has a nymph in it: no other arm, and none with anything put in it, from the shoulder to the fingers.</summary>
+    private bool IsPlain(Entity<WGArmLenderComponent> ent, Entity<BodyPartComponent> arm)
+    {
+        var side = arm.Comp.Symmetry;
+        return _parts.GetBodyPartChildren(arm, arm.Comp).All(part =>
+            Prototype(part.Id)?.ID is { } id
+            && (ent.Comp.NewArms.TryGetValue(side, out var wood) && wood.Id == id || ent.Comp.NewHands.TryGetValue(side, out wood) && wood.Id == id)
+            && !HasComp<CyberneticsComponent>(part.Id) && !HasComp<WGAugmentPaidComponent>(part.Id)
+            && part.Component.OnAdd is not { Count: > 0 } && CompOrNull<WGPartUpgradeKeysComponent>(part.Id)?.Keys.Count is null or 0);
+    }
+
+    /// <summary>Nothing is put in an arm that is on loan, nor on the end of it: it would go home with the arm.</summary>
+    private void OnOperation(Entity<WGArmWearerComponent> ent, ref WGOperationAttemptEvent args)
+    {
+        var worked = args.Part;
+        if ((args.Step == null || HasComp<SurgeryAddPartStepComponent>(args.Step)) && _parts.GetBodyPartChildren(ent.Comp.Arm).Any(part => part.Id == worked))
+        {
+            args.Cancelled = true;
+            _popup.PopupEntity(Loc.GetString("wg-diona-refuse-operation"), ent, args.User);
+        }
     }
 
     private bool CanLend(Entity<WGArmLenderComponent> ent, EntityUid target)
@@ -484,6 +516,13 @@ public sealed partial class WGLendArmSystem : EntitySystem
     /// <summary>Takes the arm off whoever has it, and puts it in a nymph.</summary>
     private void BecomeNymph(Entity<WGLentArmComponent> arm)
     {
+        // It is one already.
+        if (arm.Comp.Nymph != null)
+        {
+            arm.Comp.Loose = false;
+            return;
+        }
+
         Release(arm);
         arm.Comp.Loose = false;
         var lender = arm.Comp.Lender;
@@ -508,6 +547,30 @@ public sealed partial class WGLendArmSystem : EntitySystem
         _containers.Insert(arm.Owner, _containers.EnsureContainer<ContainerSlot>(nymph, WGArmNymphComponent.Container), force: true);
         _popup.PopupEntity(Loc.GetString("wg-diona-arm-off"), nymph, PopupType.Medium);
         _adminLog.Add(LogType.Action, LogImpact.Low, $"{ToPrettyString(arm):entity} of {ToPrettyString(lender):player} came off and is in {ToPrettyString(nymph):target}");
+    }
+
+    /// <summary>At the end of the round every arm is where it belongs, before bodies are looked over and saved.</summary>
+    private void OnRunLevel(GameRunLevelChangedEvent args)
+    {
+        if (args.New != GameRunLevel.PostRound)
+            return;
+
+        var arms = new List<Entity<WGLentArmComponent>>();
+        var query = AllEntityQuery<WGLentArmComponent>();
+        while (query.MoveNext(out var uid, out var arm))
+        {
+            arms.Add((uid, arm));
+        }
+
+        foreach (var arm in arms)
+        {
+            BecomeNymph(arm);
+            if (arm.Comp.Nymph is not { } nymph || !TryComp<WGArmNymphComponent>(nymph, out var comp) || !TryComp<WGArmLenderComponent>(arm.Comp.Lender, out var lender)
+                || TerminatingOrDeleted(arm.Comp.Lender))
+                continue;
+
+            TakeBack((arm.Comp.Lender, lender), (nymph, comp), false, true);
+        }
     }
 
     private void RemoveActions(EntityUid lender)
@@ -557,11 +620,12 @@ public sealed partial class WGLendArmSystem : EntitySystem
     }
 
     /// <summary>A nymph that reached its Diona is an arm of it again.</summary>
-    public bool TakeBack(Entity<WGArmLenderComponent> ent, Entity<WGArmNymphComponent> nymph, bool tell)
+    public bool TakeBack(Entity<WGArmLenderComponent> ent, Entity<WGArmNymphComponent> nymph, bool tell, bool anywhere = false)
     {
         var arm = nymph.Comp.Arm;
-        if (!_mobState.IsAlive(ent) || !_mobState.IsAlive(nymph) || _containers.IsEntityInContainer(nymph) || _containers.IsEntityInContainer(ent)
-            || !_transform.InRange(Transform(ent).Coordinates, Transform(nymph).Coordinates, ClimbRange)
+        if (!_mobState.IsAlive(ent) || !_mobState.IsAlive(nymph)
+            || !anywhere && (_containers.IsEntityInContainer(nymph) || _containers.IsEntityInContainer(ent)
+                             || !_transform.InRange(Transform(ent).Coordinates, Transform(nymph).Coordinates, ClimbRange))
             || !TryComp<BodyPartComponent>(arm, out var part) || ent.Comp.Lent != arm)
             return false;
 
@@ -598,6 +662,7 @@ public sealed partial class WGLendArmSystem : EntitySystem
     /// <summary>Whatever became of the arm, its Diona has to grow another.</summary>
     private void OnArmGone(Entity<WGLentArmComponent> ent, ref EntityTerminatingEvent args)
     {
+        Release(ent);
         if (ent.Comp.Wearer is { } wearer)
             StopWearing(wearer);
 

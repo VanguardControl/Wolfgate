@@ -9,6 +9,7 @@ using Content.Shared.Interaction;
 using Content.Shared.Mobs.Components;
 using Content.Shared.Movement.Events;
 using Content.Shared.Movement.Systems;
+using Content.Shared.Physics;
 using Content.Shared.Popups;
 using Content.Shared.Pulling.Events;
 using Content.Shared.Sticky.Components;
@@ -26,9 +27,13 @@ public sealed partial class WGRoomReachSystem : EntitySystem
     [Dependency] private ActionBlockerSystem _blocker = default!;
     [Dependency] private ExamineSystemShared _examine = default!;
     [Dependency] private SharedCombatModeSystem _combat = default!;
+    [Dependency] private SharedInteractionSystem _interaction = default!;
     [Dependency] private SharedMapSystem _map = default!;
     [Dependency] private SharedPopupSystem _popup = default!;
     [Dependency] private SharedTransformSystem _transform = default!;
+
+    /// <summary>What neither vines nor hands go through: walls, doors, windows straight and diagonal, and what stands as high.</summary>
+    public const CollisionGroup Barrier = CollisionGroup.Impassable | CollisionGroup.InteractImpassable | CollisionGroup.HighImpassable;
 
     /// <summary>How far vines ever lie from their Diona, corner to corner, in tiles.</summary>
     private const float MaxReach = 8f;
@@ -68,8 +73,11 @@ public sealed partial class WGRoomReachSystem : EntitySystem
             || !ent.Comp.Tiles.Contains(_map.TileIndicesFor(ent.Comp.Grid, grid, xform.Coordinates)))
             return false;
 
-        // By place and not by entity: that way round would ask this system again.
-        return _examine.InRangeUnOccluded(_transform.GetMapCoordinates(ent), _transform.GetMapCoordinates(target), MaxReach, null);
+        // By place and not by entity: that way round would ask this system again. Glass is seen through and not reached through, and a
+        // button on the far face of a wall is on the other side of it.
+        var from = _transform.GetMapCoordinates(ent);
+        return _examine.InRangeUnOccluded(from, _transform.GetMapCoordinates(target), MaxReach, null)
+               && _interaction.InRangeUnobstructed(from, target, MaxReach, Barrier, uid => uid == ent.Owner || !Transform(uid).Anchored);
     }
 
     private bool IsBeside(EntityUid uid, EntityUid target)
@@ -90,6 +98,10 @@ public sealed partial class WGRoomReachSystem : EntitySystem
         while (holder.IsValid() && holder != Transform(target).GridUid && holder != Transform(target).MapUid)
         {
             if (HasComp<MobStateComponent>(holder))
+                return false;
+
+            // Nor whoever is tied to it.
+            if (TryComp<StrapComponent>(holder, out var strap) && strap.BuckledEntities.Count > 0)
                 return false;
 
             holder = Transform(holder).ParentUid;

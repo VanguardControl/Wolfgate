@@ -25,12 +25,13 @@ wg-diona-arm-verb-slap = Slap the wooden arm
 wg-diona-arm-verb-slap-message = It behaves for the next 5 minutes.
 wg-diona-arm-verb-take = Take your arm back
 
-wg-diona-arm-refuse-fit = None of your arms would fit there.
+wg-diona-arm-refuse-fit = None of your arms would fit there. It has to be your own wood, with nothing fitted in it.
 wg-diona-arm-refuse-asked = They can't answer now.
 wg-diona-arm-refuse-gone = Your arm is on nobody who could notice.
 wg-diona-arm-refuse-far = Your arm is too far away to hear you.
 wg-diona-arm-refuse-slapped = Your arm was slapped. It behaves for a while.
 wg-diona-arm-refuse-fight = Its wearer was hurt just now. Your arm won't meddle.
+wg-diona-refuse-operation = That is only on loan. It has to go back as it is.
 wg-diona-arm-refuse-place = There is no room for that arm on you.
 
 wg-diona-arm-start = { CAPITALIZE(THE($user)) } takes hold of one of { POSS-ADJ($user) } own arms and pulls.

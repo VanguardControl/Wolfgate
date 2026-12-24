@@ -15,11 +15,14 @@ using Content.Shared.ActionBlocker;
 using Content.Shared.Actions;
 using Content.Shared.Damage;
 using Content.Shared.Database;
+using Content.Shared.Emoting;
 using Content.Shared.GameTicking;
+using Content.Shared.Hands.EntitySystems;
 using Content.Shared.Interaction.Events;
 using Content.Shared.Mind;
 using Content.Shared.Mind.Components;
 using Content.Shared.Mobs;
+using Content.Shared.Mobs.Components;
 using Content.Shared.Mobs.Systems;
 using Content.Shared.Popups;
 using Content.Shared.Roles;
@@ -58,6 +61,7 @@ public sealed partial class WGCouncilSystem : EntitySystem
     [Dependency] private MobStateSystem _mobState = default!;
     [Dependency] private SharedActionsSystem _actions = default!;
     [Dependency] private SharedContainerSystem _containers = default!;
+    [Dependency] private SharedHandsSystem _hands = default!;
     [Dependency] private SharedJobSystem _jobs = default!;
     [Dependency] private SharedPopupSystem _popup = default!;
     [Dependency] private SharedRoleSystem _roles = default!;
@@ -71,6 +75,9 @@ public sealed partial class WGCouncilSystem : EntitySystem
 
     /// <summary>When each player last died this round.</summary>
     private readonly Dictionary<NetUserId, TimeSpan> _deaths = new();
+
+    /// <summary>Who was in a body last, for one that dies after its player has gone.</summary>
+    private readonly Dictionary<EntityUid, NetUserId> _lastPlayers = new();
 
     private TimeSpan _nextCheck;
 
@@ -106,10 +113,17 @@ public sealed partial class WGCouncilSystem : EntitySystem
         SubscribeLocalEvent<WGCouncilSeatComponent, WGSpeakAloudActionEvent>(OnSpeakAloud);
         SubscribeLocalEvent<WGCouncilSeatComponent, WGCouncilWindowActionEvent>(OnSeatWindow);
         SubscribeLocalEvent<WGWalkedNymphComponent, WGOpenEyesActionEvent>(OnWalkerReturns);
+        SubscribeLocalEvent<WGWalkedNymphComponent, CheckTargetedSpeechEvent>(OnWalkerSpeech);
+        SubscribeLocalEvent<WGWalkedNymphComponent, EmoteAttemptEvent>(OnWalkerEmoteAttempt);
 
         SubscribeLocalEvent<ExpandICChatRecipientsEvent>(OnExpandRecipients);
         SubscribeLocalEvent<MobStateChangedEvent>(OnAnyoneDied);
-        SubscribeLocalEvent<RoundRestartCleanupEvent>(_ => _deaths.Clear());
+        SubscribeLocalEvent<PlayerDetachedEvent>(OnAnyoneLeft);
+        SubscribeLocalEvent<RoundRestartCleanupEvent>(_ =>
+        {
+            _deaths.Clear();
+            _lastPlayers.Clear();
+        });
         InitializeHandover();
     }
 
@@ -193,7 +207,11 @@ public sealed partial class WGCouncilSystem : EntitySystem
                 TryOpenSeat(ent, args.Part);
                 break;
             case WGSeatOrder.Empty when seat is { } taken:
-                Empty(ent, taken);
+                // Whose body it is always has a place in it.
+                if (IsOwnersSeat(ent, taken))
+                    _popup.PopupEntity(Loc.GetString("wg-diona-council-refuse-empty"), ent, ent);
+                else
+                    Empty(ent, taken);
                 break;
             case WGSeatOrder.Hush when seat is { } loud:
                 loud.Comp.HushedUntil = _timing.CurTime < loud.Comp.HushedUntil ? TimeSpan.Zero : _timing.CurTime + ent.Comp.HushTime;
@@ -230,6 +248,17 @@ public sealed partial class WGCouncilSystem : EntitySystem
         ent.Comp.Seats[part] = seat;
         _adminLog.Add(LogType.Action, LogImpact.Low, $"{ToPrettyString(ent):player} opened a council seat for ghosts, {ToPrettyString(seat):entity}");
         return true;
+    }
+
+    private bool IsOwnersSeat(Entity<WGCouncilComponent> ent, EntityUid seat)
+    {
+        return _borrowed.OwnerOf(ent) is { } owner && _mind.TryGetMind(seat, out _, out var mind) && mind.UserId == owner;
+    }
+
+    /// <summary>Whether a player is in a body that isn't theirs alone, or sits in someone's: not one to be made an antagonist.</summary>
+    public bool IsHandedOver(EntityUid uid)
+    {
+        return HasComp<WGCouncilSeatComponent>(uid) || HasComp<WGWalkedNymphComponent>(uid) || HasComp<WGBorrowedBodyComponent>(uid) || CompOrNull<WGCouncilComponent>(uid)?.LenderSeat != null;
     }
 
     private bool FoughtLately(Entity<WGCouncilComponent> ent)
@@ -342,6 +371,18 @@ public sealed partial class WGCouncilSystem : EntitySystem
             _deaths[actor.PlayerSession.UserId] = _timing.CurTime;
         if (_mind.TryGetMind(args.Target, out _, out var mind) && mind.UserId is { } user)
             _deaths[user] = _timing.CurTime;
+        // Nobody in it: it is still the death of whoever left it to die.
+        else if (actor == null && _lastPlayers.TryGetValue(args.Target, out var gone))
+            _deaths[gone] = _timing.CurTime;
+
+        _lastPlayers.Remove(args.Target);
+    }
+
+    private void OnAnyoneLeft(PlayerDetachedEvent args)
+    {
+        // Someone who only had it on loan leaves no life behind.
+        if (!_moving && HasComp<MobStateComponent>(args.Entity) && !_mobState.IsDead(args.Entity) && !IsHandedOver(args.Entity))
+            _lastPlayers[args.Entity] = args.Player.UserId;
     }
 
     /// <summary>A mind left its seat by itself, as a ghost or for another body.</summary>
@@ -398,27 +439,47 @@ public sealed partial class WGCouncilSystem : EntitySystem
 
     private void OnSeatSpeech(Entity<WGCouncilSeatComponent> ent, ref CheckTargetedSpeechEvent args)
     {
+        if (Silence(ent, ent, args))
+            return;
+
         if (!ent.Comp.Aloud && TryComp<WGCouncilComponent>(ent.Comp.Body, out var council))
             AddInside((ent.Comp.Body, council), args.Targets);
     }
 
-    private void OnSeatSpeakAttempt(Entity<WGCouncilSeatComponent> ent, ref SpeakAttemptEvent args)
+    /// <summary>A hushed mind is hushed in the nymph it walks too.</summary>
+    private void OnWalkerSpeech(Entity<WGWalkedNymphComponent> ent, ref CheckTargetedSpeechEvent args)
     {
-        if (IsHushed(ent))
-        {
-            args.Cancel();
-            _popup.PopupEntity(Loc.GetString("wg-diona-council-refuse-hushed"), ent, ent);
-        }
-        // It has no mouth but the body's.
-        else if (ent.Comp.Aloud && !_blocker.CanSpeak(ent.Comp.Body))
+        if (TryComp<WGCouncilSeatComponent>(ent.Comp.Seat, out var seat))
+            Silence((ent.Comp.Seat, seat), ent, args);
+    }
+
+    private void OnWalkerEmoteAttempt(Entity<WGWalkedNymphComponent> ent, ref EmoteAttemptEvent args)
+    {
+        if (TryComp<WGCouncilSeatComponent>(ent.Comp.Seat, out var seat) && IsHushed((ent.Comp.Seat, seat)))
             args.Cancel();
     }
 
+    private bool Silence(Entity<WGCouncilSeatComponent> seat, EntityUid speaker, CheckTargetedSpeechEvent args)
+    {
+        if (!IsHushed(seat))
+            return false;
+
+        args.WgSilenced = true;
+        _popup.PopupEntity(Loc.GetString("wg-diona-council-refuse-hushed"), speaker, speaker);
+        return true;
+    }
+
+    private void OnSeatSpeakAttempt(Entity<WGCouncilSeatComponent> ent, ref SpeakAttemptEvent args)
+    {
+        // It has no mouth but the body's.
+        if (IsHushed(ent) || ent.Comp.Aloud && !_blocker.CanSpeak(ent.Comp.Body))
+            args.Cancel();
+    }
+
+    /// <summary>What is typed as an emote is told inside the head. One off the wheel would be seen and heard outside, from nobody.</summary>
     private void OnSeatEmoteAttempt(Entity<WGCouncilSeatComponent> ent, ref EmoteAttemptEvent args)
     {
-        // Nothing of it can be seen from outside.
-        if (ent.Comp.Aloud || IsHushed(ent))
-            args.Cancel();
+        args.Cancel();
     }
 
     private bool IsHushed(Entity<WGCouncilSeatComponent> ent)
@@ -528,16 +589,19 @@ public sealed partial class WGCouncilSystem : EntitySystem
             return;
 
         var seats = new List<WGSeatInfo>();
+        var owner = _borrowed.OwnerOf(ent);
+        var passed = owner != null && _mind.TryGetMind(ent, out _, out var now) && now.UserId != owner;
         foreach (var part in Parts)
         {
             if (!ent.Comp.Seats.TryGetValue(part, out var uid) || !TryComp<WGCouncilSeatComponent>(uid, out var seat))
             {
-                seats.Add(new WGSeatInfo(part, WGSeatStatus.Closed, false, false, false));
+                seats.Add(new WGSeatInfo(part, WGSeatStatus.Closed, false, false, false, false));
                 continue;
             }
 
             var taken = TryComp<MindContainerComponent>(uid, out var mind) && mind.HasMind;
-            seats.Add(new WGSeatInfo(part, taken ? WGSeatStatus.Taken : WGSeatStatus.Open, IsHushed((uid, seat)), seat.Walks, ent.Comp.Former == uid));
+            seats.Add(new WGSeatInfo(part, taken ? WGSeatStatus.Taken : WGSeatStatus.Open, IsHushed((uid, seat)), seat.Walks,
+                IsOwnersSeat(ent, uid), taken && (!passed || IsOwnersSeat(ent, uid))));
         }
 
         _ui.SetUiState(ent.Owner, WGCouncilUiKey.Body, new WGCouncilState(seats, ent.Comp.LenderSeat != null, ent.Comp.Inward, ent.Comp.OfferedTo));

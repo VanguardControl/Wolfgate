@@ -2,6 +2,7 @@
 using System.Collections.Generic;
 using System.Linq;
 using Content.Server._WG.RaceDiona;
+using Content.Shared._Shitmed.Cybernetics;
 using Content.Shared._WG.RaceDiona;
 using Content.Shared._WG.Wolfmed.Compat;
 using Content.Shared.Body.Part;
@@ -10,6 +11,7 @@ using Content.Shared.Damage;
 using Content.Shared.Hands.Components;
 using Content.Shared.Hands.EntitySystems;
 using Content.Shared.Humanoid;
+using Content.Shared.Interaction.Components;
 using Robust.Shared.GameObjects;
 using Robust.Shared.Map;
 
@@ -119,9 +121,23 @@ public sealed class LendArmTest
             Assert.That(Hands(entMan, diona), Is.EqualTo(2), "didn't get its arm back");
             Assert.That(diona.Comp!.Lent, Is.Null);
 
-            // Lost on the way: another has to grow.
+            // Only its own wood, with nothing in it.
+            var own = bodies.GetBodyChildrenOfType(diona, BodyPartType.Arm).First(arm => arm.Component.Symmetry == BodyPartSymmetry.Left).Id;
+            entMan.EnsureComponent<CyberneticsComponent>(own);
+            Assert.That(arms.Lend(diona, human), Is.False, "lent an arm with hardware in it");
+            entMan.RemoveComponent<CyberneticsComponent>(own);
+
+            // Lost on the way, with something in its grip: that is let go, and another has to grow.
             Assert.That(arms.Lend(diona, human), Is.True);
+            var fitting = new WGOperationAttemptEvent(diona, diona.Comp!.Lent!.Value, null);
+            entMan.EventBus.RaiseLocalEvent(human, ref fitting);
+            Assert.That(fitting.Cancelled, Is.True, "an augment could go home with the arm");
+            var wooden = entMan.GetComponent<HandsComponent>(human).Hands.Values.Single(hand => hand.Location == HandLocation.Left);
+            Assert.That(hands.TryPickup(human, pen, wooden), Is.True);
+            Assert.That(arms.TryTrick(diona, Lent(entMan, diona), WGArmGesture.Hold), Is.True);
+            Assert.That(entMan.HasComponent<UnremoveableComponent>(pen), Is.True);
             entMan.DeleteEntity(diona.Comp!.Lent);
+            Assert.That(entMan.HasComponent<UnremoveableComponent>(pen), Is.False);
             Assert.That(diona.Comp!.Regrowing, Is.Not.Null);
             Assert.That(entMan.HasComponent<WGArmWearerComponent>(human), Is.False);
         });

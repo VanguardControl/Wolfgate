@@ -32,7 +32,7 @@ public sealed class WGCouncilWindow : FancyWindow
     public void UpdateState(WGCouncilState state)
     {
         var looks = $"{state.Borrower} {state.Inward} {state.Asked} "
-                    + string.Join(";", state.Seats.Select(seat => $"{seat.Part} {seat.Status} {seat.Hushed} {seat.Walks} {seat.Former}"));
+                    + string.Join(";", state.Seats.Select(seat => $"{seat.Part} {seat.Status} {seat.Hushed} {seat.Walks} {seat.Owner} {seat.Offerable}"));
         if (looks == _shown)
             return;
 
@@ -53,7 +53,7 @@ public sealed class WGCouncilWindow : FancyWindow
 
         _root.AddChild(Send(state.Inward ? "wg-diona-council-button-outward" : "wg-diona-council-button-inward", new WGSpeakInwardMessage()));
 
-        var taken = state.Seats.Where(seat => seat.Status == WGSeatStatus.Taken).ToList();
+        var taken = state.Seats.Where(seat => seat.Offerable).ToList();
         if (taken.Count == 0)
             return;
 
@@ -73,7 +73,7 @@ public sealed class WGCouncilWindow : FancyWindow
 
     private void AddSeat(WGSeatInfo seat)
     {
-        var status = seat.Former ? "former" : seat.Status.ToString().ToLowerInvariant();
+        var status = seat.Owner ? "former" : seat.Status.ToString().ToLowerInvariant();
         var row = WGCouncilControls.Row();
         row.AddChild(new Label
         {
@@ -90,7 +90,8 @@ public sealed class WGCouncilWindow : FancyWindow
         }
         else
         {
-            buttons.AddChild(Send("wg-diona-council-button-empty", new WGSeatOrderMessage(seat.Part, WGSeatOrder.Empty)));
+            if (!seat.Owner)
+                buttons.AddChild(Send("wg-diona-council-button-empty", new WGSeatOrderMessage(seat.Part, WGSeatOrder.Empty)));
             buttons.AddChild(Send(seat.Hushed ? "wg-diona-council-button-unhush" : "wg-diona-council-button-hush", new WGSeatOrderMessage(seat.Part, WGSeatOrder.Hush)));
             var walks = Send("wg-diona-council-button-walk", new WGSeatOrderMessage(seat.Part, WGSeatOrder.Walk));
             walks.ToggleMode = true;

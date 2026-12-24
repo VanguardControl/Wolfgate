@@ -40,6 +40,9 @@ wg-diona-council-refuse-hushed = You are hushed.
 wg-diona-council-refuse-now = The body can't change hands now.
 wg-diona-council-refuse-body = Stand on your own feet, uncuffed and with your own eyes open.
 wg-diona-council-refuse-seat = Nobody is awake in that seat.
+wg-diona-council-refuse-holding = Put away your ID card, PDA or deposit box first, or the bag it is in.
+wg-diona-council-refuse-not-yours = This body isn't yours to pass on. You can only give it back to the one whose it is.
+wg-diona-council-refuse-empty = This is their body. You can hush them, but not send them away.
 wg-diona-council-refuse-antag = You have something to do that only you may know of. Nobody else can have this body.
 wg-diona-council-refuse-banned = That player may not have the work this body does.
 
@@ -57,6 +60,7 @@ wg-diona-council-given-new = This body is yours for the rest of the round.
 wg-diona-council-given-old = You have given your body away. Only the one who has it now can let you back.
 
 wg-diona-borrowed-refuse-console = That is for the one whose name this body carries.
+wg-diona-borrowed-refuse-item = ID cards, PDAs and deposit boxes stay where they are while this body is not yours, and so does a bag with one in it.
 wg-diona-borrowed-refuse-cryo = This body isn't yours to put away.
 
 # The window of whoever has the body.
@@ -67,7 +71,7 @@ wg-diona-council-part-lungs = The Lungs
 wg-diona-council-status-closed = closed
 wg-diona-council-status-open = open, waiting for a ghost
 wg-diona-council-status-taken = taken
-wg-diona-council-status-former = the one who gave you this body
+wg-diona-council-status-former = the one whose body this is
 wg-diona-council-button-open = Open
 wg-diona-council-button-empty = Empty
 wg-diona-council-button-hush = Hush
@@ -77,7 +81,7 @@ wg-diona-council-button-walk-tooltip = When you send this nymph out, the mind in
 wg-diona-council-button-inward = Speak to the council only
 wg-diona-council-button-outward = Speak aloud
 wg-diona-council-hand-title = Hand over the body
-wg-diona-council-hand-intro = Whoever has it moves it, talks with its mouth and uses what it carries. Your bank, deposit boxes, ships, papers and PDA stay shut to them.
+wg-diona-council-hand-intro = Whoever has it moves it, talks with its mouth and uses what it carries. They can't use your bank, deposit boxes, papers or PDA, or sell a ship. They have your ID card, so they can open your doors and fly your ship.
 wg-diona-council-hand-minutes = Lend for { $minutes } minutes
 wg-diona-council-hand-open = Lend until I take it back
 wg-diona-council-hand-good = Give it for good
@@ -94,5 +98,5 @@ wg-diona-council-seat-lent-open = You are offered the body of { $body } until it
 wg-diona-council-seat-given = You are offered the body of { $body } for the rest of the round.
 wg-diona-council-seat-yes = Take it
 wg-diona-council-seat-no = Leave it
-wg-diona-council-seat-given-warning = You play this character for the rest of the round, and answer for what it does. The player who had it sits in your seat, and only you can let them back. Its bank, boxes, ships and messages stay shut to you.
+wg-diona-council-seat-given-warning = You play this character for the rest of the round, and answer for what it does. The player who had it sits in your seat, and only you can let them back. You can't use its bank, boxes or messages, or pass the body on to a third player.
 wg-diona-council-seat-back = Take your body back

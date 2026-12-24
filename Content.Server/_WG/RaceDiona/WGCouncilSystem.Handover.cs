@@ -26,7 +26,8 @@ public sealed partial class WGCouncilSystem
         SubscribeLocalEvent<WGCouncilComponent, MindUnvisitedMessage>(OnBodyUnvisited);
         SubscribeLocalEvent<WGCouncilComponent, MindRemovedMessage>(OnBodyLeft);
         SubscribeLocalEvent<WGCouncilComponent, MobStateChangedEvent>(OnBodyState);
-        SubscribeLocalEvent<WGCouncilComponent, BeforeGibbedEvent>(OnBodyGibbed);
+        // Ahead of the snapshot a gibbed Diona is remembered by, which is to be of its owner's body.
+        SubscribeLocalEvent<WGCouncilComponent, BeforeGibbedEvent>(OnBodyGibbed, before: [typeof(WGGestaltSystem)]);
         // Ahead of the mind system, which would leave each player in whatever they are visiting.
         SubscribeLocalEvent<WGCouncilComponent, EntityTerminatingEvent>(OnBodyTerminating, before: [typeof(MindSystem)]);
         SubscribeLocalEvent<WGCouncilSeatComponent, EntityTerminatingEvent>(OnSeatTerminating, before: [typeof(MindSystem)]);
@@ -115,6 +116,10 @@ public sealed partial class WGCouncilSystem
         if (FoughtLately(ent))
             return "wg-diona-council-refuse-fight";
 
+        // A hand holds no card that could be let go of.
+        if (_hands.EnumerateHeld(ent.Owner).Any(_borrowed.Carries))
+            return "wg-diona-council-refuse-holding";
+
         if (!_mind.TryGetMind(ent, out var mindId, out var mind) || mind.UserId == null || mind.VisitingEntity != null)
             return "wg-diona-council-refuse-now";
 
@@ -125,9 +130,15 @@ public sealed partial class WGCouncilSystem
         if (!_mind.TryGetMind(seat, out _, out var other) || other.UserId is not { } user || other.VisitingEntity != null || !IsConnected(other))
             return "wg-diona-council-refuse-seat";
 
-        // Its own player needs no leave to have it back.
-        if (_borrowed.BelongsTo(ent, user))
-            return null;
+        // Its own player needs no leave to have it back, and nobody else can pass it on.
+        if (_borrowed.OwnerOf(ent) is { } owner)
+        {
+            if (owner == user)
+                return null;
+
+            if (owner != mind.UserId)
+                return "wg-diona-council-refuse-not-yours";
+        }
 
         if (DiedLately(user, ent.Comp))
             return "wg-diona-council-refuse-died-other";
@@ -166,7 +177,7 @@ public sealed partial class WGCouncilSystem
         ent.Comp.Inward = false;
 
         // Shut before anyone else is in the body.
-        ent.Comp.OwnerUser ??= user;
+        ent.Comp.OwnerUser ??= _borrowed.OwnerOf(ent) ?? user;
         _borrowed.Lend(ent, ent.Comp.OwnerUser.Value);
 
         _moving = true;
@@ -274,13 +285,24 @@ public sealed partial class WGCouncilSystem
         if (!ent.Comp.Orphaned)
             return;
 
-        ent.Comp.Orphaned = false;
-        if (ent.Comp.Former is not { } former || !_mobState.IsAlive(ent) || _mind.TryGetMind(ent, out _, out _) || !_mind.TryGetMind(former, out var formerId, out var mind))
+        // Set aside, as a body someone was changed out of is, its mind may yet return to it. Nor does anyone wake up in one that is dying
+        // or that an admin is in. It is looked at again every time.
+        if (Paused(ent) || ent.Comp.Former != null && (!_mobState.IsAlive(ent) || HasComp<ActorComponent>(ent)))
             return;
+
+        if (_mind.TryGetMind(ent, out _, out _) || ent.Comp.Former is not { } former || !_mind.TryGetMind(former, out var formerId, out var mind))
+        {
+            ent.Comp.Orphaned = false;
+            return;
+        }
 
         _moving = true;
         _mind.TransferTo(formerId, ent, mind: mind);
         _moving = false;
+        ent.Comp.Orphaned = mind.OwnedEntity != ent.Owner;
+        if (ent.Comp.Orphaned)
+            return;
+
         Forget(ent, former);
         QueueDel(former);
         Settle(ent);
@@ -331,13 +353,14 @@ public sealed partial class WGCouncilSystem
             || !_mind.TryGetMind(seat, out var newId, out var next))
             return;
 
-        ent.Comp.OwnerUser ??= oldUser;
+        ent.Comp.OwnerUser ??= _borrowed.OwnerOf(ent) ?? oldUser;
         _borrowed.Lend(ent, ent.Comp.OwnerUser.Value);
         var place = MakeSeat(ent, ent.Comp.OwnSeat, part);
         _moving = true;
         _mind.TransferTo(oldId, place, createGhost: false, mind: old);
         _mind.TransferTo(newId, ent, mind: next);
         _moving = false;
+        ent.Comp.Orphaned = false;
         next.CharacterName = Name(ent);
         Dirty(newId, next);
 

@@ -119,6 +119,7 @@
 
   Right-click someone who has lost an arm to offer them one of yours. If they agree it takes hold in 10 seconds, and you have one hand until it comes back.
 
+  - It has to be your own wooden arm, with no augment in it.
   - You still move it. You get six buttons: wave, point, thumbs up, tap, hold on tight for 5 seconds, and let go. They share a 10 second wait, and need you on the same ship or world.
   - Hold on and let go don't work for 30 seconds after the wearer was hurt.
   - The wearer can slap the arm, and it behaves for 5 minutes. Either of you can end the loan with a right-click.
@@ -129,7 +130,7 @@
 
   Use Become the room to let your vines run over the floor, the tables and the walls, a tile a second, up to 40 tiles within 5 of you.
 
-  - Your hands reach everything the vines touch, as long as you see it. Use machines, open doors that would open for you, pick things up and set them down across the room.
+  - Your hands reach everything the vines touch, as long as you see it and no wall, door or window is in between. Use machines, open doors that would open for you, pick things up and set them down across the room.
   - You can't reach people, what they carry, or anything at all in combat mode. You can pat them on the head.
   - You feel it when someone steps on you.
   - You can't move. Use it again to pull the vines in, which takes 10 seconds and gives you the sap back.
@@ -148,6 +149,7 @@
   You can hand the body itself to one of them.
 
   - Lend it for a time, or until you take it back. You sit in a seat, see everything, and can take it back at any moment. It comes back by itself if either of you loses connection or the body is failing.
-  - Give it for good. They have it for the rest of the round, you sit in their seat, and only they can let you back.
-  - Whoever has your body can't use your bank, deposit boxes, ships, papers or PDA, and can't put it in cryosleep.
-  - The body consents only to what both of you do.
+  - Give it for good. They have it for the rest of the round, you sit in their seat, and only they can let you back. They can't pass it on to anyone else or send you away.
+  - Whoever has your body can't use your bank, deposit boxes, papers or PDA, sell your ship, deal with traders, or put the body in cryosleep. They can't take off your ID card or PDA either.
+  - They do have your ID card on them, so they can open your doors and fly your ship.
+  - The body consents only to what both of you do, and to nothing while one of you is disconnected.

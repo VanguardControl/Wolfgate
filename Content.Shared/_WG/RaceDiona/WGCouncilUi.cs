@@ -21,15 +21,18 @@ public enum WGSeatStatus : byte
 
 /// <summary>A seat as whoever has the body sees it.</summary>
 [Serializable, NetSerializable]
-public sealed class WGSeatInfo(WGNymphPart part, WGSeatStatus status, bool hushed, bool walks, bool former)
+public sealed class WGSeatInfo(WGNymphPart part, WGSeatStatus status, bool hushed, bool walks, bool owner, bool offerable)
 {
     public readonly WGNymphPart Part = part;
     public readonly WGSeatStatus Status = status;
     public readonly bool Hushed = hushed;
     public readonly bool Walks = walks;
 
-    /// <summary>Whether the one who had the body before sits here.</summary>
-    public readonly bool Former = former;
+    /// <summary>Whether the one whose body it is sits here. They can't be sent away.</summary>
+    public readonly bool Owner = owner;
+
+    /// <summary>Whether the body can be offered to this mind.</summary>
+    public readonly bool Offerable = offerable;
 }
 
 [Serializable, NetSerializable]
