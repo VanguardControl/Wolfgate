@@ -66,7 +66,7 @@ public sealed partial class WGEncounterTest
     [Test]
     public async Task HunterPassesOverANewbieShip()
     {
-        var scene = default((EntityUid Encounter, WGEncounterShipState Hunter, EntityUid Ship));
+        (EntityUid Encounter, WGEncounterShipState Hunter, EntityUid Ship) scene = (default, default!, default);
         await Server.WaitAssertion(() => scene = StartNewbieHunt(new Vector2(-65000, 65000), true));
         await RunTicks(400);
         await Server.WaitAssertion(() =>
@@ -82,7 +82,7 @@ public sealed partial class WGEncounterTest
     [Test]
     public async Task HunterDropsAPreyThatTurnsOutToBeANewbieShip()
     {
-        var scene = default((EntityUid Encounter, WGEncounterShipState Hunter, EntityUid Ship));
+        (EntityUid Encounter, WGEncounterShipState Hunter, EntityUid Ship) scene = (default, default!, default);
         await Server.WaitAssertion(() => scene = StartNewbieHunt(new Vector2(-66000, 66000), false));
         await WaitUntilServer(() => scene.Hunter.Prey == scene.Ship, 900);
         await Server.WaitAssertion(() => TagNewbieShip(scene.Ship));
@@ -101,7 +101,7 @@ public sealed partial class WGEncounterTest
     [Test]
     public async Task ATagDoesNotEndARaidWithTheCrewAboard()
     {
-        var scene = default((EntityUid Encounter, WGEncounterShipState Hunter, EntityUid Ship));
+        (EntityUid Encounter, WGEncounterShipState Hunter, EntityUid Ship) scene = (default, default!, default);
         await Server.WaitAssertion(() => scene = StartNewbieHunt(new Vector2(-67000, 67000), false));
         await WaitUntilServer(() => scene.Hunter.Prey == scene.Ship, 900);
         await Server.WaitAssertion(() =>
