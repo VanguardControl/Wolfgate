@@ -25,8 +25,8 @@ front of them, and a click on free floor within 1.5 tiles puts it there.
 - It comes down on a shove, 15 damage in one tick (`WolfmedBodyHitEvent`), falling, cuffs, a seat, spent stamina, leaving
   the body or disconnecting, and before a gib.
 - A carrier who goes into a container, a cryopod or another body, or is deleted, leaves it where they last stood. So does
-  one moved more than 4 tiles or to another map in one tick: portals, teleporters and vehicle hatches break a drag, so
-  they don't take a crate either. Stairs and falls between levels do (`CEZLevelMapMoveEvent`), and so does a ship's jump.
+  one who enters a portal, or is moved more than 4 tiles or to another map in one tick: portals, teleporters and vehicle
+  hatches break a drag, so they don't take a crate either. Stairs and falls between levels do (`CEZLevelMapMoveEvent`), and so does a ship's jump.
 - Cargo weight counts for the ship as before, because the crate is still on the grid.
 - The client draws the crate's own sprite higher and over the carrier (`WGShoulderedVisualsSystem`).
 
@@ -293,6 +293,7 @@ tiles of the table, with nothing in the way, lasts half as long again and gives 
 - [`Content.Shared/_WG/RaceOni/SharedGourd/WGGourdSakeEffect.cs`](../../../Content.Shared/_WG/RaceOni/SharedGourd/WGGourdSakeEffect.cs)
 - [`Content.Shared/_WG/RaceOni/SharedGourd/WGSakeRulesSystem.cs`](../../../Content.Shared/_WG/RaceOni/SharedGourd/WGSakeRulesSystem.cs)
 - [`Content.Shared/_WG/RaceOni/SharedGourd/WGSakeStateComponent.cs`](../../../Content.Shared/_WG/RaceOni/SharedGourd/WGSakeStateComponent.cs)
+- [`Content.Shared/_WG/RaceOni/ShoulderLoad/WGLeavingThroughPortalEvent.cs`](../../../Content.Shared/_WG/RaceOni/ShoulderLoad/WGLeavingThroughPortalEvent.cs)
 - [`Content.Shared/_WG/RaceOni/ShoulderLoad/WGShoulderedComponent.cs`](../../../Content.Shared/_WG/RaceOni/ShoulderLoad/WGShoulderedComponent.cs)
 - [`Content.Shared/_WG/RaceOni/ShoulderLoad/WGShoulderingComponent.cs`](../../../Content.Shared/_WG/RaceOni/ShoulderLoad/WGShoulderingComponent.cs)
 - [`Content.Shared/_WG/RaceOni/ShoulderLoad/WGShoulderLiftDoAfterEvent.cs`](../../../Content.Shared/_WG/RaceOni/ShoulderLoad/WGShoulderLiftDoAfterEvent.cs)
@@ -391,6 +392,7 @@ tiles of the table, with nothing in the way, lasts half as long again and gives 
   - the last step of a kata takes the key
   - some fists wind up a heavy blow instead
 - [`Content.Server/_EE/Carrying/CarryingSystem.cs`](../../_EE/Carrying/CarryingSystem.cs): a carry on one arm by choice is slower
+- [`Content.Shared/Teleportation/Systems/SharedPortalSystem.cs`](../../../Content.Shared/Teleportation/Systems/SharedPortalSystem.cs): a crate on a shoulder stays behind
 - [`Resources/Prototypes/_NF/Loadouts/contractor_loadout_groups.yml`](../../../Resources/Prototypes/_NF/Loadouts/contractor_loadout_groups.yml): a gourd of sake for Oni
 - [`Resources/Prototypes/Loadouts/loadout_groups.yml`](../../../Resources/Prototypes/Loadouts/loadout_groups.yml): a gourd of sake for Oni
 - [`Resources/Prototypes/Nyanotrasen/Entities/Mobs/Species/oni.yml`](../../../Resources/Prototypes/Nyanotrasen/Entities/Mobs/Species/oni.yml): carrying crates and people, holding doors
