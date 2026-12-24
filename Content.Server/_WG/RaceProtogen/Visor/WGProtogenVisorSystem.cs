@@ -18,8 +18,8 @@ using Robust.Shared.Timing;
 namespace Content.Server._WG.RaceProtogen.Visor;
 
 /// <summary>
-/// Decides what a Protogen's visor shows: the mood it holds, for a moment what it just did, and nothing at all while
-/// the visor is covered. It never changes more than twice a second.
+/// Decides what a visor or a screen shows: the mood it holds, for a moment what its owner just did, over those what the body
+/// reports about itself, and nothing at all while it is covered. It never changes more than twice a second.
 /// </summary>
 public sealed partial class WGProtogenVisorSystem : EntitySystem
 {
@@ -49,13 +49,60 @@ public sealed partial class WGProtogenVisorSystem : EntitySystem
 
     private void OnMapInit(Entity<WGProtogenVisorComponent> ent, ref MapInitEvent args)
     {
-        _actions.AddAction(ent, ref ent.Comp.ActionEntity, ent.Comp.Action);
+        UpdateAction(ent);
     }
 
     private void OnShutdown(Entity<WGProtogenVisorComponent> ent, ref ComponentShutdown args)
     {
         if (!TerminatingOrDeleted(ent))
             _actions.RemoveAction(ent.Owner, ent.Comp.ActionEntity);
+    }
+
+    /// <summary>Gives a body another action for its moods, or none.</summary>
+    public void SetAction(Entity<WGProtogenVisorComponent> ent, EntProtoId? action)
+    {
+        _actions.RemoveAction(ent.Owner, ent.Comp.ActionEntity);
+        ent.Comp.ActionEntity = null;
+        ent.Comp.Action = action;
+        UpdateAction(ent);
+    }
+
+    /// <summary>Gives the action to a body that can hold a mood, and takes it from one that no longer can.</summary>
+    private void UpdateAction(Entity<WGProtogenVisorComponent> ent)
+    {
+        if (ent.Comp.Action is { } action && CanHold(ent))
+        {
+            if (ent.Comp.ActionEntity == null)
+                _actions.AddAction(ent, ref ent.Comp.ActionEntity, action);
+            return;
+        }
+
+        if (ent.Comp.ActionEntity == null)
+            return;
+
+        _actions.RemoveAction(ent.Owner, ent.Comp.ActionEntity);
+        ent.Comp.ActionEntity = null;
+    }
+
+    /// <summary>Whether a body has a visor to hold a mood on. Where it is optional, its player has to have made one.</summary>
+    public bool CanHold(Entity<WGProtogenVisorComponent> ent)
+    {
+        return !ent.Comp.Optional
+            || TryComp<HumanoidAppearanceComponent>(ent, out var humanoid) && humanoid.Visor.Length > 0 && HasPlace(ent, humanoid);
+    }
+
+    /// <summary>Whether a mood is held or shown for a moment.</summary>
+    public bool IsHolding(Entity<WGProtogenVisorComponent> ent)
+    {
+        return ent.Comp.Mood != null || IsReacting(ent);
+    }
+
+    /// <summary>Whether there is a head, or a part of a custom body, to show a visor on.</summary>
+    private bool HasPlace(Entity<WGProtogenVisorComponent> ent, HumanoidAppearanceComponent humanoid)
+    {
+        return humanoid.BodyRig != null && _bodies.BodyOf(ent) is { } rig
+            ? WGVisorParts.Find(rig) >= 0
+            : WGVisorHeads.Find(ent.Comp, humanoid) != null;
     }
 
     /// <summary>A head that comes off keeps the visor its player made. On a custom body it is the body's art that shows.</summary>
@@ -66,7 +113,7 @@ public sealed partial class WGProtogenVisorSystem : EntitySystem
             || !TryComp<HumanoidAppearanceComponent>(ent, out var humanoid))
             return;
 
-        if (humanoid.Visor.Length == 0 || humanoid.BodyRig != null)
+        if (humanoid.Visor.Length == 0 || humanoid.BodyRig != null || WGVisorHeads.Find(ent.Comp, humanoid) is not { } head)
         {
             RemComp<WGSeveredVisorComponent>(part);
             return;
@@ -74,9 +121,18 @@ public sealed partial class WGProtogenVisorSystem : EntitySystem
 
         var severed = EnsureComp<WGSeveredVisorComponent>(part);
         severed.Visor = humanoid.Visor;
-        severed.Head = ent.Comp.Head;
+        severed.Head = head;
         severed.Mood = ent.Comp.DarkMood;
-        severed.Markings = new(ent.Comp.Art.Keys);
+        severed.Markings.Clear();
+        foreach (var worn in humanoid.MarkingSet.Markings.Values)
+        {
+            foreach (var marking in worn)
+            {
+                if (WGVisorHeads.Replaces(ent.Comp, marking.MarkingId))
+                    severed.Markings.Add(marking.MarkingId);
+            }
+        }
+
         Dirty(part, severed);
     }
 
@@ -103,16 +159,19 @@ public sealed partial class WGProtogenVisorSystem : EntitySystem
     /// <summary>Holds a mood on the visor, or lets go of it with null.</summary>
     public bool TryHold(Entity<WGProtogenVisorComponent> ent, ProtoId<WGVisorMoodPrototype>? mood)
     {
-        if (_ready.Refuses(ent))
+        if (!CanHold(ent) || _ready.Refuses(ent))
             return false;
 
         // The mood already held can be picked again to end a laugh early.
         if (mood == ent.Comp.Mood && !IsReacting(ent) || mood is { } wanted && (!_prototypes.TryIndex(wanted, out var proto) || proto.Name == null))
             return false;
 
-        if (_timing.CurTime < ent.Comp.NextMood)
+        var attempt = new WGVisorHoldAttemptEvent();
+        if (_timing.CurTime >= ent.Comp.NextMood)
+            RaiseLocalEvent(ent, ref attempt);
+        if (_timing.CurTime < ent.Comp.NextMood || attempt.Cancelled)
         {
-            _ready.Tell(ent, "wg-protogen-visor-soon");
+            _ready.Tell(ent, "wg-protogen-visor-soon", WGVisorHeads.Name(ent.Comp.Kind));
             return false;
         }
 
@@ -123,8 +182,19 @@ public sealed partial class WGProtogenVisorSystem : EntitySystem
         return true;
     }
 
+    /// <summary>Lets go of a mood without a word, for something else its owner put up.</summary>
+    public void LetGo(Entity<WGProtogenVisorComponent> ent)
+    {
+        ent.Comp.Mood = null;
+        ent.Comp.Reaction = null;
+        Refresh(ent);
+    }
+
     private void OnEmote(Entity<WGProtogenVisorComponent> ent, ref EmoteEvent args)
     {
+        if (!CanHold(ent))
+            return;
+
         if (ent.Comp.Mood is { } held && _prototypes.TryIndex(held, out var holding) && holding.Hides)
             return;
 
@@ -151,11 +221,17 @@ public sealed partial class WGProtogenVisorSystem : EntitySystem
         if (_bodies.BodyOf(uid) is { } rig && WGVisorParts.Find(rig) is >= 0 and var part)
             return IsVisible(uid, rig, part);
 
+        var layer = LayerOf(uid);
         if (TryComp<HumanoidAppearanceComponent>(uid, out var humanoid)
-            && (humanoid.HiddenLayers.ContainsKey(HumanoidVisualLayers.Snout) || humanoid.PermanentlyHidden.Contains(HumanoidVisualLayers.Snout)))
+            && (humanoid.HiddenLayers.ContainsKey(layer) || humanoid.PermanentlyHidden.Contains(layer)))
             return false;
 
         return !HidesFace(uid);
+    }
+
+    private HumanoidVisualLayers LayerOf(EntityUid uid)
+    {
+        return CompOrNull<WGProtogenVisorComponent>(uid)?.Layer ?? HumanoidVisualLayers.Snout;
     }
 
     /// <summary>Whether anyone can see the visor of a custom body: by where on it that is, and gone with its part.</summary>
@@ -163,7 +239,7 @@ public sealed partial class WGProtogenVisorSystem : EntitySystem
     {
         if (!TryComp<HumanoidAppearanceComponent>(uid, out var humanoid)
             || !BodyRigRules.Showing(rig, humanoid.BodyRigPresent)[part]
-            || WGVisorParts.IsUnderHeadgear(rig, part, humanoid))
+            || WGVisorParts.IsUnderHeadgear(rig, part, humanoid, LayerOf(uid)))
             return false;
 
         if (WGVisorParts.IsOnFace(rig, part))
@@ -184,14 +260,18 @@ public sealed partial class WGProtogenVisorSystem : EntitySystem
 
     private bool HidesFace(EntityUid uid)
     {
+        if (TryComp<WGProtogenVisorComponent>(uid, out var visor) && !visor.HiddenWithFace)
+            return false;
+
         var see = new SeeIdentityAttemptEvent();
         RaiseLocalEvent(uid, see);
         return see.Cancelled;
     }
 
     /// <summary>Shows what the visor should show now. A change that comes too soon waits for the next round.</summary>
-    private void Refresh(Entity<WGProtogenVisorComponent> ent)
+    public void Refresh(Entity<WGProtogenVisorComponent> ent)
     {
+        UpdateAction(ent);
         var (shown, effect) = Look(ent);
         if (shown == ent.Comp.Shown && effect == ent.Comp.Effect || _timing.CurTime < ent.Comp.NextLook)
             return;
@@ -210,12 +290,29 @@ public sealed partial class WGProtogenVisorSystem : EntitySystem
 
         var look = new WGVisorLookEvent(WGVisorEffect.None);
         RaiseLocalEvent(ent, ref look);
+        if (look.Status is { } status && CanReport(ent))
+            return (status, WGVisorEffect.None);
+
+        // The marking of a body whose player made no visor stays as it is.
+        if (!CanHold(ent))
+            return (null, WGVisorEffect.None);
 
         var down = _mobState.IsIncapacitated(ent);
         if (down || HasComp<SleepingComponent>(ent))
             return (down ? ent.Comp.DarkMood : ent.Comp.SleepMood, look.Effect == WGVisorEffect.Pulse ? WGVisorEffect.Pulse : WGVisorEffect.None);
 
         return (IsReacting(ent) ? ent.Comp.Reaction : ent.Comp.Mood, look.Effect);
+    }
+
+    /// <summary>
+    /// Whether what a body reports is shown here: on the visor its player made, or on the part of a custom body, which has no
+    /// marking to show it on.
+    /// </summary>
+    private bool CanReport(Entity<WGProtogenVisorComponent> ent)
+    {
+        return TryComp<HumanoidAppearanceComponent>(ent, out var humanoid)
+            && (humanoid.Visor.Length > 0 || humanoid.BodyRig != null)
+            && HasPlace(ent, humanoid);
     }
 
     private bool IsReacting(Entity<WGProtogenVisorComponent> ent)
@@ -228,6 +325,6 @@ public sealed partial class WGProtogenVisorSystem : EntitySystem
         if (!args.IsInDetailsRange || ent.Comp.Shown is not { } shown || !_prototypes.TryIndex(shown, out var mood) || mood.Examine is not { } line || !IsVisible(ent))
             return;
 
-        args.PushMarkup(Loc.GetString(line, ("target", Identity.Entity(ent, EntityManager))));
+        args.PushMarkup(Loc.GetString(line, ("target", Identity.Entity(ent, EntityManager)), WGVisorHeads.Name(ent.Comp.Kind)));
     }
 }

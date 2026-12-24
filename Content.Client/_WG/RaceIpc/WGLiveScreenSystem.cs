@@ -1,6 +1,8 @@
 using System.Linq;
+using Content.Client._WG.RaceProtogen;
 using Content.Shared._WG.Genitals.Events;
 using Content.Shared._WG.RaceIpc;
+using Content.Shared._WG.RaceProtogen.Visor;
 using Content.Shared.Humanoid;
 using Content.Shared.Humanoid.Markings;
 using Robust.Client.GameObjects;
@@ -13,7 +15,10 @@ using Robust.Shared.Utility;
 
 namespace Content.Client._WG.RaceIpc;
 
-/// <summary>Draws what a live screen shows in place of the screen marking's own art, and opens the wheel of faces.</summary>
+/// <summary>
+/// Draws what a live screen shows in place of the screen marking's own art, and opens the wheel of faces. A screen the player
+/// made is drawn by <see cref="WGProtogenVisorSystem"/>, which asks here for the picture that is up.
+/// </summary>
 public sealed partial class WGLiveScreenSystem : SharedWGLiveScreenSystem
 {
     [Dependency] private IClyde _display = default!;
@@ -21,6 +26,7 @@ public sealed partial class WGLiveScreenSystem : SharedWGLiveScreenSystem
     [Dependency] private IInputManager _input = default!;
     [Dependency] private IPlayerManager _player = default!;
     [Dependency] private SpriteSystem _sprite = default!;
+    [Dependency] private WGProtogenVisorSystem _visors = default!;
 
     /// <summary>How bright a fault's face is at least, 0 to 1, whatever the colour of the screen.</summary>
     private const float FaultBrightness = 0.45f;
@@ -32,6 +38,7 @@ public sealed partial class WGLiveScreenSystem : SharedWGLiveScreenSystem
         base.Initialize();
         SubscribeLocalEvent<WGLiveScreenComponent, AfterAutoHandleStateEvent>(OnState);
         SubscribeLocalEvent<WGLiveScreenComponent, HumanoidMarkingsAppliedEvent>(OnMarkingsApplied);
+        SubscribeLocalEvent<WGLiveScreenComponent, WGVisorPictureEvent>(OnPicture);
         SubscribeLocalEvent<WGLiveScreenComponent, WGLiveScreenActionEvent>(OnOpenWheel);
         SubscribeLocalEvent<LocalPlayerDetachedEvent>(_ => _wheel?.Close());
     }
@@ -53,8 +60,21 @@ public sealed partial class WGLiveScreenSystem : SharedWGLiveScreenSystem
         Draw(ent);
     }
 
+    /// <summary>The picture that is up, for a screen the player made. A fault has a face of its own there.</summary>
+    private void OnPicture(Entity<WGLiveScreenComponent> ent, ref WGVisorPictureEvent args)
+    {
+        if (ent.Comp.Fault == WGScreenFault.None && ent.Comp.Face is { } id && Prototypes.TryIndex(id, out var face) && face.Sprites.Count > 0)
+            args.Picture = face.Sprites[0];
+    }
+
     private void Draw(Entity<WGLiveScreenComponent> ent)
     {
+        if (_visors.IsOnHead(ent))
+        {
+            _visors.Redraw(ent);
+            return;
+        }
+
         if (!TryComp<SpriteComponent>(ent, out var sprite)
             || !TryComp<HumanoidAppearanceComponent>(ent, out var humanoid)
             || FindScreen(ent) is not { } worn
@@ -98,9 +118,15 @@ public sealed partial class WGLiveScreenSystem : SharedWGLiveScreenSystem
 
         _wheel?.Close();
 
-        var groups = Prototypes.EnumeratePrototypes<WGIpcScreenGroupPrototype>().OrderBy(group => group.Order).ToList();
-        var wheel = new WGLiveScreenWheel(groups, Prototypes, _sprite, FindScreen(ent)?.MarkingId);
+        // Moods are for a screen the player made, and pictures for the glass of a monitor head.
+        var body = CompOrNull<HumanoidAppearanceComponent>(ent);
+        var moods = body is { Visor.Length: > 0 } && HasComp<WGProtogenVisorComponent>(ent) ? _visors.Moods() : new List<WGVisorMoodPrototype>();
+        var groups = body?.BodyRig == null
+            ? Prototypes.EnumeratePrototypes<WGIpcScreenGroupPrototype>().OrderBy(group => group.Order).ToList()
+            : new List<WGIpcScreenGroupPrototype>();
+        var wheel = new WGLiveScreenWheel(moods, groups, Prototypes, _sprite, FindScreen(ent)?.MarkingId);
         wheel.OnPicked += face => RaiseNetworkEvent(new WGPickScreenMessage { Face = face });
+        wheel.OnMoodPicked += mood => RaiseNetworkEvent(new WGPickVisorMoodMessage { Mood = mood });
         wheel.OnClose += () =>
         {
             if (_wheel == wheel)

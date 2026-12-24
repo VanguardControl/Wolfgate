@@ -26,6 +26,13 @@ namespace Content.Client._WG.RaceProtogen;
 public readonly record struct WGLayerRedrawnEvent(HumanoidVisualLayers Layer);
 
 /// <summary>
+/// Raised on a body whose player made its visor or screen, while that shows no mood. A handler puts in a picture to draw over
+/// the head in its place.
+/// </summary>
+[ByRefEvent]
+public record struct WGVisorPictureEvent(SpriteSpecifier? Picture, Color Color);
+
+/// <summary>
 /// Draws what a visor shows. A visor the player made has a sprite for each mood in place of its marking; any other has
 /// the layer of its marking colored. Also opens the wheel of moods.
 /// </summary>
@@ -45,6 +52,9 @@ public sealed partial class WGProtogenVisorSystem : EntitySystem
     /// <summary>The layers of a visor the player made.</summary>
     public const string LitLayer = "wg-visor-lit";
     public const string GlowLayer = "wg-visor-glow";
+
+    /// <summary>The layer of a picture that takes its place for a while.</summary>
+    public const string PictureLayer = "wg-visor-picture";
 
     /// <summary>The layers of a visor on a custom body, for each depth its part can be drawn at.</summary>
     public static readonly (string Lit, string Glow)[] BodyLayers =
@@ -195,8 +205,26 @@ public sealed partial class WGProtogenVisorSystem : EntitySystem
 
     private void OnLayerRedrawn(Entity<WGProtogenVisorComponent> ent, ref WGLayerRedrawnEvent args)
     {
-        if (args.Layer is HumanoidVisualLayers.Snout or HumanoidVisualLayers.Eyes)
+        if (args.Layer == ent.Comp.Layer
+            || args.Layer is HumanoidVisualLayers.Snout or HumanoidVisualLayers.Eyes or HumanoidVisualLayers.Head or HumanoidVisualLayers.HeadSide)
             Draw(ent);
+    }
+
+    /// <summary>Draws it again, for a change of something else that shows on it.</summary>
+    public void Redraw(EntityUid uid)
+    {
+        if (TryComp<WGProtogenVisorComponent>(uid, out var visor))
+            Draw((uid, visor));
+    }
+
+    /// <summary>Whether a body has a visor that its player made, on the head of its species.</summary>
+    public bool IsOnHead(EntityUid uid)
+    {
+        return TryComp<WGProtogenVisorComponent>(uid, out var visor)
+            && TryComp<HumanoidAppearanceComponent>(uid, out var humanoid)
+            && humanoid.Visor.Length > 0
+            && !_bodies.IsWorn(uid)
+            && WGVisorHeads.Find(visor, humanoid) != null;
     }
 
     private void OnVisorMoved(Entity<WGProtogenVisorComponent> ent, ref BodyRigVisorMovedEvent args)
@@ -218,7 +246,7 @@ public sealed partial class WGProtogenVisorSystem : EntitySystem
 
         if (_bodies.IsWorn(ent))
         {
-            SetOwnVisible(body, false);
+            HideOwn((ent.Owner, sprite));
             AddBodyLayers((ent.Owner, sprite), humanoid.Visor.Length > 0);
             DrawOnBody(body);
             return;
@@ -230,8 +258,10 @@ public sealed partial class WGProtogenVisorSystem : EntitySystem
             return;
         }
 
-        SetOwnVisible(body, false);
-        ColourMarkings(body);
+        HideOwn((ent.Owner, sprite));
+        // The marking of one that is optional is only a marking.
+        if (!ent.Comp.Optional)
+            ColourMarkings(body);
     }
 
     /// <summary>
@@ -246,7 +276,7 @@ public sealed partial class WGProtogenVisorSystem : EntitySystem
 
         WGVisorSprite? own = null;
         if (place.Cut != null
-            && !WGVisorParts.IsUnderHeadgear(place.Variant.Rig, place.Part, humanoid)
+            && !WGVisorParts.IsUnderHeadgear(place.Variant.Rig, place.Part, humanoid, visor.Layer)
             && _prototypes.TryIndex(visor.Shown ?? visor.RestMood, out var mood))
         {
             var ready = _sprites.OnBody(humanoid.Visor, mood, place.Cut, _still, visor.Effect != WGVisorEffect.None, IsClientSide(uid), out var made);
@@ -256,16 +286,17 @@ public sealed partial class WGProtogenVisorSystem : EntitySystem
         var tint = Animate(visor.Effect, Color.White, OwnLight, true);
         foreach (var depth in Enum.GetValues<BodyRigDepth>())
         {
-            var shown = own != null && depth == place.Depth;
+            var isHere = own != null && depth == place.Depth;
             var (lit, glow) = BodyLayers[(int) depth];
             foreach (var (key, rsi) in new[] { (lit, own?.Lit), (glow, own?.Glow) })
             {
                 if (!_sprite.TryGetLayer((uid, sprite), key, out var layer, false))
                     continue;
 
-                if (shown && rsi != null)
+                var shown = isHere && rsi != null;
+                if (shown)
                 {
-                    SetRsi(layer, rsi);
+                    SetRsi(layer, rsi!);
                     _sprite.LayerSetScale(layer, Vector2.One / own!.Detail);
                     _sprite.LayerSetOffset(layer, place.Offset);
                     _sprite.LayerSetColor(layer, tint);
@@ -310,30 +341,38 @@ public sealed partial class WGProtogenVisorSystem : EntitySystem
     {
         if (humanoid.Visor.Length == 0
             || !_prototypes.TryIndex(visor.Shown ?? visor.RestMood, out var mood)
-            || !_prototypes.TryIndex(visor.Head, out var head))
+            || WGVisorHeads.Find(visor, humanoid) is not { } id
+            || !_prototypes.TryIndex(id, out var head))
             return null;
 
         var ready = _sprites.OnHead(humanoid.Visor, mood, head, _still, IsClientSide(uid), out var made);
         return ShownNow(uid, ready, made, false);
     }
 
-    /// <summary>Draws the visor the player made on the Protogen's own head.</summary>
+    /// <summary>Draws the visor the player made on the head of its species.</summary>
     private void DrawOwn(Entity<WGProtogenVisorComponent, HumanoidAppearanceComponent, SpriteComponent> body, WGVisorSprite own)
     {
         var (uid, visor, humanoid, sprite) = body;
-        var shown = !humanoid.HiddenLayers.ContainsKey(HumanoidVisualLayers.Snout) && !humanoid.PermanentlyHidden.Contains(HumanoidVisualLayers.Snout);
-        var above = _sprite.LayerMapTryGet((uid, sprite), HumanoidVisualLayers.Snout, out var snout, false) ? snout : -1;
+        var shown = !humanoid.HiddenLayers.ContainsKey(visor.Layer) && !humanoid.PermanentlyHidden.Contains(visor.Layer);
+        var above = _sprite.LayerMapTryGet((uid, sprite), visor.Layer, out var index, false) ? index : -1;
+        var reports = visor.Shown is { } mood && _prototypes.TryIndex(mood, out var proper) && proper.Status;
+        var color = Color.White;
 
         // It takes the place of the visor marking, which is put back by the next rebuild once there is no such visor.
-        if (humanoid.MarkingSet.Markings.TryGetValue(MarkingCategories.Snout, out var worn))
+        foreach (var category in visor.Above)
         {
+            if (!humanoid.MarkingSet.Markings.TryGetValue(category, out var worn))
+                continue;
+
             foreach (var marking in worn)
             {
                 if (!_prototypes.TryIndex<MarkingPrototype>(marking.MarkingId, out var proto))
                     continue;
 
-                var replaced = visor.Art.ContainsKey(marking.MarkingId);
-                shown &= !replaced || marking.Visible;
+                var replaced = WGVisorHeads.Replaces(visor, marking.MarkingId);
+                shown &= !replaced || marking.Visible || reports;
+                if (replaced && marking.MarkingColors.Count > 0)
+                    color = marking.MarkingColors[0];
                 foreach (var state in proto.Sprites.OfType<SpriteSpecifier.Rsi>())
                 {
                     if (!_sprite.LayerMapTryGet((uid, sprite), $"{proto.ID}-{state.RsiState}", out var layer, false))
@@ -351,7 +390,12 @@ public sealed partial class WGProtogenVisorSystem : EntitySystem
 
         SetOwnLayer((uid, sprite), LitLayer, own.Lit, above + 1);
         SetOwnLayer((uid, sprite), GlowLayer, own.Glow, above + 2);
-        SetOwnVisible(body, shown);
+        var picture = new WGVisorPictureEvent(null, color);
+        if (shown && visor.Shown == null)
+            RaiseLocalEvent(uid, ref picture);
+        ShowPicture((uid, sprite), picture, above + 3);
+        SetVisible((uid, sprite), LitLayer, shown && picture.Picture == null && own.Lit != null);
+        SetVisible((uid, sprite), GlowLayer, shown && picture.Picture == null && own.Glow != null);
         if (!shown)
             return;
 
@@ -364,7 +408,23 @@ public sealed partial class WGProtogenVisorSystem : EntitySystem
         _sprite.LayerSetColor((uid, sprite), GlowLayer, tint);
     }
 
-    private void SetOwnLayer(Entity<SpriteComponent> ent, string key, RSI rsi, int index)
+    /// <summary>Puts up a picture, or takes the last one down.</summary>
+    private void ShowPicture(Entity<SpriteComponent> ent, WGVisorPictureEvent picture, int index)
+    {
+        if (picture.Picture == null)
+        {
+            SetVisible(ent, PictureLayer, false);
+            return;
+        }
+
+        if (!_sprite.TryGetLayer(ent.AsNullable(), PictureLayer, out _, false))
+            AddLayer(ent, PictureLayer, index);
+        _sprite.LayerSetSprite(ent.AsNullable(), PictureLayer, picture.Picture);
+        _sprite.LayerSetColor(ent.AsNullable(), PictureLayer, picture.Color);
+        SetVisible(ent, PictureLayer, true);
+    }
+
+    private void SetOwnLayer(Entity<SpriteComponent> ent, string key, RSI? rsi, int index)
     {
         if (!_sprite.TryGetLayer(ent.AsNullable(), key, out _, false))
         {
@@ -373,7 +433,7 @@ public sealed partial class WGProtogenVisorSystem : EntitySystem
             _sprite.LayerSetOffset(ent.AsNullable(), key, OwnOffset);
         }
 
-        if (_sprite.TryGetLayer(ent.AsNullable(), key, out var layer, false))
+        if (rsi != null && _sprite.TryGetLayer(ent.AsNullable(), key, out var layer, false))
             SetRsi(layer, rsi);
     }
 
@@ -395,13 +455,18 @@ public sealed partial class WGProtogenVisorSystem : EntitySystem
         _sprite.LayerSetAnimationTime(layer, 0f);
     }
 
-    private void SetOwnVisible(Entity<WGProtogenVisorComponent, HumanoidAppearanceComponent, SpriteComponent> body, bool visible)
+    private void HideOwn(Entity<SpriteComponent> ent)
     {
-        foreach (var key in new[] { LitLayer, GlowLayer })
+        foreach (var key in new[] { LitLayer, GlowLayer, PictureLayer })
         {
-            if (_sprite.LayerMapTryGet((body.Owner, body.Comp3), key, out var layer, false))
-                _sprite.LayerSetVisible((body.Owner, body.Comp3), layer, visible);
+            SetVisible(ent, key, false);
         }
+    }
+
+    private void SetVisible(Entity<SpriteComponent> ent, string key, bool visible)
+    {
+        if (_sprite.LayerMapTryGet(ent.AsNullable(), key, out var layer, false))
+            _sprite.LayerSetVisible(ent.AsNullable(), layer, visible);
     }
 
     private void ColourMarkings(Entity<WGProtogenVisorComponent, HumanoidAppearanceComponent, SpriteComponent> body)
@@ -458,6 +523,12 @@ public sealed partial class WGProtogenVisorSystem : EntitySystem
         return new Color(colour.R * light, colour.G * light, colour.B * light, colour.A);
     }
 
+    /// <summary>The moods that can be held, in their order.</summary>
+    public List<WGVisorMoodPrototype> Moods()
+    {
+        return _prototypes.EnumeratePrototypes<WGVisorMoodPrototype>().Where(mood => mood.Name != null).OrderBy(mood => mood.Order).ToList();
+    }
+
     private void OnOpenWheel(Entity<WGProtogenVisorComponent> ent, ref WGVisorMoodActionEvent args)
     {
         if (ent.Owner != _player.LocalEntity || !_timing.IsFirstTimePredicted)
@@ -465,8 +536,8 @@ public sealed partial class WGProtogenVisorSystem : EntitySystem
 
         _wheel?.Close();
 
-        var moods = _prototypes.EnumeratePrototypes<WGVisorMoodPrototype>().Where(mood => mood.Name != null).OrderBy(mood => mood.Order).ToList();
-        var wheel = new WGVisorMoodWheel(moods, ent.Comp.Shown);
+        var moods = Moods();
+        var wheel = new WGVisorMoodWheel(moods, ent.Comp.Shown, ent.Comp.Optional ? "wg-visor-own-face" : "wg-protogen-visor-own");
         wheel.OnPicked += option => RaiseNetworkEvent(new WGPickVisorMoodMessage { Mood = option < moods.Count ? moods[option].ID : null });
         wheel.OnClose += () =>
         {

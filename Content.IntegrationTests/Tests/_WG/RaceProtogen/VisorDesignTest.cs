@@ -46,6 +46,7 @@ namespace Content.IntegrationTests.Tests._WG.RaceProtogen;
 public sealed class VisorDesignTest : WolfmedGameTest
 {
     private const string Happy = "WGVisorHappy";
+    private static readonly ProtoId<WGVisorMoodPrototype> HappyMood = Happy;
     private static readonly ProtoId<WGVisorMoodPrototype> Laugh = "WGVisorLaugh";
     private static readonly ProtoId<WGVisorMoodPrototype> Rest = "WGVisorRest";
     private static readonly ProtoId<WGVisorMoodPrototype> Sad = "WGVisorSad";
@@ -80,6 +81,46 @@ public sealed class VisorDesignTest : WolfmedGameTest
             var sad = SProtoMan.Index(Sad);
             Assert.That(read.FaceOf(laugh, SProtoMan), Is.SameAs(read.Faces[Happy]));
             Assert.That(read.FaceOf(sad, SProtoMan), Is.SameAs(sad.Face));
+        });
+    }
+
+    /// <summary>
+    /// A visor saved before there were materials and speeds reads and writes as it did. What was added comes last in its group,
+    /// where a build from before doesn't look.
+    /// </summary>
+    [Test]
+    public async Task ALineFromBeforeStaysAsItIs()
+    {
+        await Server.WaitAssertion(() =>
+        {
+            const string old = "1|Wedge,110,100,0,0,3,0,120|FF0000,7FE0FF,5C646E,1,1,4,2,1,1,2,0"
+                               + "|Happy:-;Heart,,1,1,10,4,0,0,0,00FF00,1;,,0,1,10,4,0,0,0,-,1;,,0,1,10,4,0,0,0,-,1;,,0,1,10,4,0,0,0,-,1";
+            var read = WGVisorCode.Read(old, SProtoMan)!;
+            Assert.That(WGVisorCode.Write(read, SProtoMan), Is.EqualTo(old).IgnoreCase);
+            Assert.That((read.Material, read.Speed, read.Strength), Is.EqualTo((WGVisorMaterial.Glass, 2, 2)));
+            Assert.That(read.Faces[Happy].Motion, Is.Null);
+            var happy = SProtoMan.Index(HappyMood);
+            Assert.That(read.MotionOf(happy, SProtoMan), Is.EqualTo(new WGVisorMotion(WGVisorIdle.Bob, 2, 2)), "a mood doesn't move as at rest.");
+
+            read.Material = WGVisorMaterial.Nanites;
+            read.Speed = 3;
+            read.Faces[Happy].Motion = new WGVisorMotion(WGVisorIdle.Sway, 1, 3);
+            var added = WGVisorCode.Write(read, SProtoMan);
+            var before = old.Split('|');
+            var after = added.Split('|');
+            Assert.That(after, Has.Length.EqualTo(before.Length));
+            for (var i = 0; i < before.Length; i++)
+            {
+                Assert.That(after[i], Does.StartWith(before[i]).IgnoreCase, "a build from before reads something else.");
+            }
+
+            var again = WGVisorCode.Read(added, SProtoMan)!;
+            Assert.That((again.Material, again.Speed, again.Strength), Is.EqualTo((WGVisorMaterial.Nanites, 3, 2)));
+            Assert.That(again.MotionOf(happy, SProtoMan), Is.EqualTo(new WGVisorMotion(WGVisorIdle.Sway, 1, 3)));
+
+            var wild = WGVisorCode.Read(old.Replace("2,0|", "2,0,99,-5,x|") + ";77,0,9", SProtoMan)!;
+            Assert.That((wild.Material, wild.Speed, wild.Strength), Is.EqualTo((WGVisorMaterial.Hologram, 1, 2)));
+            Assert.That(wild.Faces[Happy].Motion, Is.EqualTo(new WGVisorMotion(WGVisorIdle.Scan, 1, 3)));
         });
     }
 
@@ -218,6 +259,95 @@ public sealed class VisorDesignTest : WolfmedGameTest
         });
     }
 
+    /// <summary>
+    /// Every mouth shows in every mood, at each pixel size and in each frame of the strongest animations. A line shrunk below a
+    /// pixel once fell between two of them, and one near the edge was carried off the screen.
+    /// </summary>
+    [Test]
+    public async Task EveryMouthShowsInEveryMood([Values("Protogen", "Synth", "IPC")] string species, [Values(1, 2, 3)] int pixel)
+    {
+        await Client.WaitAssertion(() =>
+        {
+            var prototypes = Client.ResolveDependency<IPrototypeManager>();
+            var visor = WGVisorCode.VisorOf(species, prototypes, CEntMan.ComponentFactory)!;
+            var head = prototypes.Index(visor.Head ?? visor.Heads.Values.First());
+            var design = WGVisorCode.Read(visor.Start, prototypes) ?? new WGVisorDesign();
+            design.Material = WGVisorMaterial.Glass;
+            design.Pixel = pixel;
+            design.Blink = true;
+            design.Strength = WGVisorDesign.StrengthRange.Max;
+            var mouths = prototypes.EnumeratePrototypes<WGVisorGlyphPrototype>().Where(glyph => glyph.Group == WGVisorGlyphGroup.Mouth).ToList();
+            Assert.That(mouths, Has.Count.GreaterThan(5));
+            Assert.Multiple(() =>
+            {
+                foreach (var mood in WGVisorCode.Moods(prototypes))
+                {
+                    var brought = WGVisorDesign.DefaultFace(mood, prototypes).Copy();
+                    // Only the mouth, as the eyes lie over it in some of the coarse ones.
+                    var mouth = brought.Parts[1];
+                    mouth.Color = Color.Lime;
+                    design.Faces.Clear();
+                    design.Faces[mood.ID] = new WGVisorFace { Parts = new List<WGVisorPart> { new(), mouth } };
+                    foreach (var glyph in mouths)
+                    {
+                        mouth.Shape = glyph.ID;
+                        foreach (var idle in new[] { WGVisorIdle.None, WGVisorIdle.Bob, WGVisorIdle.Sway })
+                        {
+                            design.Idle = idle;
+                            var picture = Draw(design, mood, head, prototypes, false);
+                            for (var frame = 0; frame < picture.Delays.Count; frame++)
+                            {
+                                Assert.That(CountGreen(picture, frame, 0), Is.GreaterThan(frame == 0 ? 1 : 0), $"{glyph.ID} in {mood.ID}, {idle}, frame {frame}");
+                                Assert.That(CountGreen(picture, frame, 2), Is.GreaterThan(0), $"{glyph.ID} in {mood.ID}, {idle}, frame {frame}, side");
+                            }
+                        }
+                    }
+                }
+            });
+        });
+    }
+
+    /// <summary>Each material looks different, moves only with the face, and never with reduced motion on.</summary>
+    [Test]
+    public async Task MaterialsAndSpeeds()
+    {
+        await Client.WaitAssertion(() =>
+        {
+            var prototypes = Client.ResolveDependency<IPrototypeManager>();
+            var head = prototypes.Index(Head);
+            var rest = prototypes.Index(Rest);
+            var seen = new List<byte[]>();
+            foreach (var material in Enum.GetValues<WGVisorMaterial>())
+            {
+                var design = new WGVisorDesign { Material = material, Idle = WGVisorIdle.Breathe };
+                var still = Draw(design, rest, head, prototypes, true);
+                Assert.That(still.Delays, Has.Count.EqualTo(1), $"{material} moves with reduced motion on.");
+                Assert.That(seen.Any(other => other.SequenceEqual(still.Lit[0])), Is.False, $"{material} looks like another.");
+                seen.Add(still.Lit[0]);
+                Assert.That(Draw(design, rest, head, prototypes, false).Delays, Has.Count.EqualTo(9), $"{material} takes more frames.");
+            }
+
+            var lengths = new List<float>();
+            foreach (var speed in new[] { 1, 2, 3 })
+            {
+                var picture = Draw(new WGVisorDesign { Idle = WGVisorIdle.Bob, Speed = speed }, rest, head, prototypes, false);
+                Assert.That(picture.Delays, Has.Count.EqualTo(9));
+                Assert.That(picture.Delays, Has.All.GreaterThan(0.1f));
+                lengths.Add(picture.Delays.Sum());
+            }
+
+            Assert.That(lengths, Is.Ordered.Descending);
+
+            // A mood with an animation of its own has that, and the others the one at rest.
+            var mixed = new WGVisorDesign();
+            var happy = prototypes.Index(HappyMood);
+            mixed.Faces[Happy] = WGVisorDesign.DefaultFace(happy, prototypes).Copy();
+            mixed.Faces[Happy].Motion = new WGVisorMotion(WGVisorIdle.Bob, 2, 2);
+            Assert.That(Draw(mixed, happy, head, prototypes, false).Delays, Has.Count.EqualTo(9));
+            Assert.That(Draw(mixed, rest, head, prototypes, false).Delays, Has.Count.EqualTo(2), "at rest it only blinks.");
+        });
+    }
+
     [Test]
     public async Task AClientDrawsTheFaceOfEachMood()
     {
@@ -298,6 +428,39 @@ public sealed class VisorDesignTest : WolfmedGameTest
 
             editor.SetProfile(HumanoidCharacterProfile.DefaultWithSpecies("Human"), null);
             Assert.That(Within(editor).OfType<WGVisorEditor>(), Is.Empty, "the tab stayed for a Human.");
+        });
+    }
+
+    /// <summary>An IPC and a Synth have the tab, off until it is ticked, and each starts with the look of its own species.</summary>
+    [Test]
+    public async Task TheCreatorOffersItToMachines()
+    {
+        await Client.WaitAssertion(() =>
+        {
+            var prototypes = Client.ResolveDependency<IPrototypeManager>();
+            var editor = NewEditor();
+            var tabs = editor.FindControl<TabContainer>("TabContainer");
+            foreach (var species in new[] { "IPC", "Synth", "Protogen", "IPC" })
+            {
+                editor.SetProfile(HumanoidCharacterProfile.DefaultWithSpecies(species), null);
+                var visors = Within(editor).OfType<WGVisorEditor>().Single();
+                Assert.That(tabs.Children.Count(tab => tab.Name == "VisorTab"), Is.EqualTo(1));
+                Assert.That(OwnBox(visors).Pressed, Is.False, $"{species} got one unasked.");
+                Assert.That(editor.Profile!.Visor, Is.Empty);
+
+                Toggle(OwnBox(visors), true);
+                var start = WGVisorCode.VisorOf(species, prototypes, CEntMan.ComponentFactory)!.Start;
+                var fresh = WGVisorCode.Read(start, prototypes) ?? new WGVisorDesign();
+                Assert.That(editor.Profile!.Visor, Is.EqualTo(WGVisorCode.Write(fresh, prototypes)), species);
+            }
+
+            // The animation of a mood stays with that mood.
+            var tabOfIpc = Within(editor).OfType<WGVisorEditor>().Single();
+            Press(Within(tabOfIpc).OfType<ContainerButton>().Single(button => button.Name == $"Mood{Happy}"));
+            Toggle(Within(tabOfIpc).OfType<CheckBox>().Single(box => box.Name == "OwnMotion"), true);
+            var moved = WGVisorCode.Read(editor.Profile!.Visor, prototypes)!;
+            Assert.That(moved.Faces[Happy].Motion, Is.Not.Null);
+            editor.SetProfile(HumanoidCharacterProfile.DefaultWithSpecies("Human"), null);
         });
     }
 
@@ -488,6 +651,26 @@ public sealed class VisorDesignTest : WolfmedGameTest
     {
         var outline = prototypes.Index<WGVisorOutlinePrototype>(design.Outline);
         return WGVisorRaster.Draw(design, mood, WGVisorScreen.OnHead(design, head, outline), prototypes, still);
+    }
+
+    /// <summary>How many pixels of a facing are green, however dark.</summary>
+    private static int CountGreen(WGVisorPicture picture, int frame, int facing)
+    {
+        var count = 0;
+        for (var y = 0; y < picture.Size; y++)
+        {
+            for (var x = 0; x < picture.Size; x++)
+            {
+                var index = BodyRigRules.PixelIndex(picture.Size, facing, x, y);
+                foreach (var sheet in new[] { picture.Lit[frame], picture.Glow[frame] })
+                {
+                    if (sheet[index + 3] > 0 && sheet[index + 1] > 60 && sheet[index] < 10)
+                        count++;
+                }
+            }
+        }
+
+        return count;
     }
 
     private static int CountPixels(WGVisorPicture picture, int facing, WGVisorHeadPrototype head, out int outside)

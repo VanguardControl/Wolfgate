@@ -2,5 +2,5 @@
 - type: entity
   save: false
   name: Urist McBeeper
-  parent: BaseMobSynth
+  parent: [ BaseMobSynth, WGSynthVisorBody ] # WOLFGATE(RaceProtogen): a visor its player can make
   id: MobSynth

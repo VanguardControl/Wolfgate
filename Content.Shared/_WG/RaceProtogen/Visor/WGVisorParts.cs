@@ -60,9 +60,10 @@ public static class WGVisorParts
     /// Whether masks or headgear cover the visor of a custom body. What the body draws nowhere covers nothing, and neither
     /// does headgear on a visor that is elsewhere.
     /// </summary>
-    public static bool IsUnderHeadgear(BodyRigData rig, int part, HumanoidAppearanceComponent humanoid)
+    /// <param name="layer">The layer that the visor of the species' own head goes with.</param>
+    public static bool IsUnderHeadgear(BodyRigData rig, int part, HumanoidAppearanceComponent humanoid, HumanoidVisualLayers layer)
     {
-        if (!humanoid.HiddenLayers.TryGetValue(HumanoidVisualLayers.Snout, out var slots) || !IsOnFace(rig, part))
+        if (!humanoid.HiddenLayers.TryGetValue(layer, out var slots) || !IsOnFace(rig, part))
             return false;
 
         var unseen = SlotFlags.NONE;
