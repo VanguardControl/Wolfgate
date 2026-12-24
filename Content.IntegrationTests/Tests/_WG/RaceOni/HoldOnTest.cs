@@ -4,6 +4,7 @@ using System.Linq;
 using System.Numerics;
 using Content.Server._WG.RaceOni.HoldOn;
 using Content.Server.Shuttles.Components;
+using Content.Shared._WG.RaceOni.Breath;
 using Content.Shared._WG.RaceOni.Feats;
 using Content.Shared._WG.RaceOni.HoldOn;
 using Content.Shared.ActionBlocker;
@@ -240,6 +241,14 @@ public sealed class HoldOnTest
             Assert.That(stamina.StaminaDamage, Is.EqualTo(45f).Within(0.1f), "one crash was paid for more than once");
             Assert.That(system.TryEndure(two, WGShipJolt.Wind), Is.True);
             Assert.That(stamina.StaminaDamage, Is.EqualTo(90f).Within(0.1f), "the wind came free with the crash");
+
+            // A breath pays for one more, whole.
+            var breath = entMan.GetComponent<WGOniBreathComponent>(oni);
+            Assert.That(server.System<WGOniBreathSystem>().TryGather((oni, breath)), Is.True);
+            anchored.CrashPaid = TimeSpan.Zero;
+            Assert.That(system.TryEndure(one, WGShipJolt.Crash), Is.True, "a breath paid for nothing");
+            Assert.That(breath.Count, Is.Zero);
+            Assert.That(stamina.StaminaDamage, Is.EqualTo(90f).Within(0.1f), "paid with both");
 
             anchored.CrashPaid = TimeSpan.Zero;
             Assert.That(system.TryEndure(one, WGShipJolt.Crash), Is.False, "held on with nothing left");

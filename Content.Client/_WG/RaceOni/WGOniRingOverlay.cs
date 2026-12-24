@@ -1,4 +1,3 @@
-using System.Numerics;
 using Content.Shared._WG.RaceOni.Ring;
 using Robust.Client.Graphics;
 using Robust.Shared.Enums;
@@ -16,9 +15,8 @@ public sealed class WGOniRingOverlay : Overlay
     private static readonly Color Waiting = Color.FromHex("#f0ece2").WithAlpha(0.8f);
     private static readonly Color Live = Color.FromHex("#f2c14e").WithAlpha(0.95f);
 
-    /// <summary>The line is drawn as this many circles, this far apart, in tiles.</summary>
-    private const int Strokes = 5;
-    private const float Stroke = 0.02f;
+    /// <summary>How wide the line is, in tiles.</summary>
+    private const float Width = 0.12f;
 
     public override OverlaySpace Space => OverlaySpace.WorldSpaceEntities;
 
@@ -44,10 +42,8 @@ public sealed class WGOniRingOverlay : Overlay
             if (!args.WorldAABB.Enlarged(ring.Radius).Contains(middle))
                 continue;
 
-            for (var i = 0; i < Strokes; i++)
-            {
-                args.WorldHandle.DrawCircle(middle, ring.Radius - i * Stroke, ring.Live ? Live : Waiting, filled: false);
-            }
+            var radius = ring.Radius;
+            WGFloorInk.Ring(args.WorldHandle, middle, _ => radius, Width, ring.Live ? Live : Waiting, 0f);
         }
     }
 }

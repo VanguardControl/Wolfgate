@@ -392,7 +392,7 @@ public sealed partial class WGMeleeCombatSystem
         if (!_proto.TryIndex(modes[Math.Clamp(index, 0, modes.Count - 1)], out var mode))
             return NoMode;
 
-        return mode.BareHanded && !_openHands.HasEmptyHands(user) ? OrdinaryMode(modes) : mode;
+        return mode.BareHanded && (!_openHands.HasEmptyHands(user) || _ring.IsHandicapped(user)) ? OrdinaryMode(modes) : mode;
     }
 
     /// <summary>Names a weapon's current attack mode and its others on examine.</summary>

@@ -2,6 +2,7 @@ using System.Numerics;
 using Content.Server.Actions;
 using Content.Server.Carrying;
 using Content.Server.Hands.Systems;
+using Content.Shared._WG.RaceOni.Breath;
 using Content.Shared._WG.RaceOni.Feats;
 using Content.Shared._WG.RaceOni.HoldOn;
 using Content.Shared.ActionBlocker;
@@ -50,6 +51,7 @@ public sealed partial class WGHoldOnSystem : EntitySystem
     [Dependency] private SharedPopupSystem _popup = default!;
     [Dependency] private SharedTransformSystem _transform = default!;
     [Dependency] private SharedVirtualItemSystem _virtual = default!;
+    [Dependency] private WGOniBreathSystem _breath = default!;
     [Dependency] private WGOniFeatSystem _feats = default!;
     [Dependency] private WGOniStrengthSystem _strength = default!;
 
@@ -359,7 +361,8 @@ public sealed partial class WGHoldOnSystem : EntitySystem
         if (jolt == WGShipJolt.Bump || now < (jolt == WGShipJolt.Wind ? anchored.WindPaid : anchored.CrashPaid))
             return true;
 
-        if (!_strength.Strain(host, anchor.JoltStamina * (1 + anchored.Clinging.Count)))
+        // A breath pays for a whole jolt, once stamina can't.
+        if (!_strength.Strain(host, anchor.JoltStamina * (1 + anchored.Clinging.Count)) && !_breath.TrySpend(host))
         {
             LetGo((host, anchored), "wg-oni-hold-spent");
             return false;

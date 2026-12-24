@@ -30,6 +30,6 @@ wg-oni-hold-cannot = You can't hang on now. Stand right beside them.
 wg-oni-hold-no-hand = You need a free hand to hang on.
 
 wg-oni-hold-alert-name = Holding fast
-wg-oni-hold-alert-desc = You have hold of the deck. Each jolt costs 15 stamina for you and for everyone who hangs on. Click to let go.
+wg-oni-hold-alert-desc = You have hold of the deck. Each jolt costs 15 stamina for you and for everyone who hangs on. When you have none left, a breath pays for one. Click to let go.
 wg-oni-cling-alert-name = Hanging on
 wg-oni-cling-alert-desc = You hang on to someone who has hold of the deck. Click to let go.
