@@ -162,12 +162,8 @@ public sealed partial class WGBoardingTubeSystem : EntitySystem
             return Refuse(uid, user, Loc.GetString("wg-boarding-tube-refuse-zone"));
         }
 
-        if (TargetRefusal(comp, own, spot.Grid, out var hidden) is { } theirs)
-        {
-            if (hidden)
-                _adminLog.Add(LogType.Action, LogImpact.Low, $"{ToPrettyString(user):player} couldn't latch {ToPrettyString(uid):tube} on to {ToPrettyString(spot.Grid):target}, which has nobody awake aboard");
+        if (TargetRefusal(comp, own, spot.Grid) is { } theirs)
             return Refuse(uid, user, theirs);
-        }
 
         Latch(ent, own, head, spot);
         _adminLog.Add(LogType.Action, LogImpact.High,
@@ -194,7 +190,6 @@ public sealed partial class WGBoardingTubeSystem : EntitySystem
         comp.LatchedAt = now;
         comp.NextLook = now + comp.LookTime;
         comp.NextNotice = now;
-        comp.AwaySince = null;
         comp.Seen.Clear();
 
         // It takes hold where the two are now, and is then drawn flush over a few seconds, so neither ship jumps.
@@ -315,18 +310,6 @@ public sealed partial class WGBoardingTubeSystem : EntitySystem
         if (comp.Phase != WGBoardingPhase.Cutting)
             return;
 
-        if (NeedsCrew(target) && !HasPlayer(target, uid, false))
-        {
-            comp.AwaySince ??= now;
-            if (now - comp.AwaySince < comp.AwayTime)
-                return;
-
-            _popup.PopupEntity(Loc.GetString("wg-boarding-tube-nobody"), uid, PopupType.MediumCaution);
-            LetGo(ent);
-            return;
-        }
-
-        comp.AwaySince = null;
         if (TerminatingOrDeleted(comp.Wall))
         {
             Breach(ent, target);
@@ -438,7 +421,6 @@ public sealed partial class WGBoardingTubeSystem : EntitySystem
         comp.Mark = null;
         comp.Wall = null;
         comp.Target = null;
-        comp.AwaySince = null;
         comp.Seen.Clear();
         if (Transform(uid).GridUid is { } own)
             _stasis.Unpin(own, PinReason(uid));

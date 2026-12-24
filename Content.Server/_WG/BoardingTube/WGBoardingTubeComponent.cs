@@ -65,11 +65,7 @@ public sealed partial class WGBoardingTubeComponent : Component
 
     /// <summary>Time a ship is left alone by every boarding tube after one lets go of it.</summary>
     [DataField]
-    public TimeSpan Rest = TimeSpan.FromMinutes(10);
-
-    /// <summary>Time it waits for someone to come back to a ship whose last player dropped out, before it lets go.</summary>
-    [DataField]
-    public TimeSpan AwayTime = TimeSpan.FromSeconds(60);
+    public TimeSpan Rest = TimeSpan.FromSeconds(15);
 
     /// <summary>Time between two warnings at the other ship's helms.</summary>
     [DataField]
@@ -116,10 +112,6 @@ public sealed partial class WGBoardingTubeComponent : Component
 
     [ViewVariables]
     public TimeSpan Need;
-
-    /// <summary>When the last player aboard dropped out.</summary>
-    [AutoPausedField]
-    public TimeSpan? AwaySince;
 
     [AutoPausedField]
     public TimeSpan LatchedAt;

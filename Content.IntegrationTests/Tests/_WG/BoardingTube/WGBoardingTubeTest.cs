@@ -4,9 +4,11 @@ using System.Linq;
 using System.Numerics;
 using Content.IntegrationTests.Pair;
 using Content.IntegrationTests.Tests._WG.DockingTube;
+using Content.Server._Mono.Detection;
 using Content.Server._Mono.ShipRepair;
 using Content.Server._NF.Shipyard.Systems;
 using Content.Server._WG.BoardingTube;
+using Content.Server._WG.ColdStorage;
 using Content.Server._WG.DockingTube;
 using Content.Server._WG.SafeZones;
 using Content.Server._WG.ShipPa;
@@ -18,6 +20,7 @@ using Content.Shared._Crescent.ShipShields;
 using Content.Shared._Mono.ShipRepair.Components;
 using Content.Shared._NF.Shipyard.Components;
 using Content.Shared._WG.BoardingTube;
+using Content.Shared._WG.Newbie;
 using Content.Shared.Atmos;
 using Content.Shared.Doors.Components;
 using Content.Shared.Interaction;
@@ -30,6 +33,7 @@ using Robust.Shared.GameObjects;
 using Robust.Shared.Map;
 using Robust.Shared.Map.Components;
 using Robust.Shared.Maths;
+using Robust.Shared.Network;
 using Robust.Shared.Physics;
 using Robust.Shared.Physics.Components;
 using Robust.Shared.Physics.Systems;
@@ -63,7 +67,8 @@ public sealed class WGBoardingTubeTest
     private sealed record Scene(Ship Ship, Entity<WGBoardingTubeComponent, WGDockingTubeComponent> Tube, Entity<MapGridComponent> Other);
 
     /// <summary>A ship with its boarding tube out, and another a little off its end with a wall square to it.</summary>
-    private static async Task<Scene> Build(TestPair pair, float gap = 0.6f, float skew = 0f, string wall = "WallSolid", float aside = 0f)
+    private static async Task<Scene> Build(TestPair pair, float gap = 0.6f, float skew = 0f, string wall = "WallSolid", float aside = 0f,
+        bool shield = false)
     {
         var server = pair.Server;
         var entMan = server.EntMan;
@@ -103,8 +108,22 @@ public sealed class WGBoardingTubeTest
                     server.System<AtmosphereSystem>().GetTileMixture(other.Owner, null, new Vector2i(x, y), true)!.AdjustMoles(Gas.Nitrogen, Atmospherics.MolesCellStandard);
             }
         });
+        if (shield)
+        {
+            await RaiseShield(pair, ship.Grid);
+            await RaiseShield(pair, other);
+        }
+
         await Extend(pair, ship);
         return new Scene(ship, (ship.Tube, entMan.GetComponent<WGBoardingTubeComponent>(ship.Tube), ship.Tube.Comp), other);
+    }
+
+    /// <summary>Puts a running shield generator on a ship and waits for its field.</summary>
+    private static async Task RaiseShield(TestPair pair, EntityUid ship)
+    {
+        await pair.Server.WaitPost(() => WGDockingTubeTest.Power(pair.Server.EntMan, pair.Server.EntMan.SpawnAttachedTo("ShieldGeneratorSmall", At(ship, new Vector2i(1, 1))), true));
+        await pair.RunSeconds(2);
+        await pair.Server.WaitAssertion(() => Assert.That(pair.Server.EntMan.HasComponent<ShipShieldedComponent>(ship), Is.True, "Precondition: the shield is up."));
     }
 
     private static async Task Latch(TestPair pair, Scene scene)
@@ -116,6 +135,11 @@ public sealed class WGBoardingTubeTest
     private static async Task CutThrough(TestPair pair, Scene scene)
     {
         await Latch(pair, scene);
+        await FinishCut(pair, scene);
+    }
+
+    private static async Task FinishCut(TestPair pair, Scene scene)
+    {
         await pair.RunSeconds(4);
         await pair.Server.WaitAssertion(() =>
         {
@@ -199,7 +223,6 @@ public sealed class WGBoardingTubeTest
             Assert.That(scene.Tube.Comp2.Torn, Is.False);
             Assert.That(entMan.EntityQuery<WGBoardingMarkComponent>(true), Is.Empty);
             Assert.That(AirIn(server, scene.Other), Is.LessThan(air * 0.8f), "The hole is sealed by nothing.");
-            Assert.That(boarding.TryLatch(scene.Tube), Is.False, "It bites the same ship again at once.");
             Assert.That(server.System<WGDockingTubeSystem>().TryRetract(scene.Ship.Tube), Is.True);
         });
         await pair.RunSeconds(8);
@@ -309,12 +332,11 @@ public sealed class WGBoardingTubeTest
             var physics = server.System<SharedPhysicsSystem>();
             var other = scene.Other;
 
-            Refused("shields", () => entMan.AddComponent<ShipShieldedComponent>(other), () => entMan.RemoveComponent<ShipShieldedComponent>(other));
+            Refused("a new player's ship", () => entMan.AddComponent<WGNewbieShipComponent>(other), () => entMan.RemoveComponent<WGNewbieShipComponent>(other));
             Refused("protected", () => entMan.AddComponent<ProtectedGridComponent>(other), () => entMan.RemoveComponent<ProtectedGridComponent>(other));
             Refused("no shuttle", () => entMan.RemoveComponent<ShuttleComponent>(other), () => entMan.AddComponent<ShuttleComponent>(other));
             Refused("fixed", () => physics.SetBodyType(other, BodyType.Static), () => physics.SetBodyType(other, BodyType.Dynamic));
             Refused("own ship protected", () => entMan.AddComponent<ProtectedGridComponent>(scene.Ship.Grid), () => entMan.RemoveComponent<ProtectedGridComponent>(scene.Ship.Grid));
-            Refused("somebody's ship with nobody aboard", () => entMan.AddComponent<ShipOwnershipComponent>(other), () => entMan.RemoveComponent<ShipOwnershipComponent>(other));
             Refused("speed", () => physics.SetLinearVelocity(other, new Vector2(1.5f, 0)), () => physics.SetLinearVelocity(other, Vector2.Zero));
             Refused("spin", () => physics.SetAngularVelocity(other, 0.1f), () => physics.SetAngularVelocity(other, 0f));
             Refused("power", () => WGDockingTubeTest.Power(entMan, scene.Tube, false), () => WGDockingTubeTest.Power(entMan, scene.Tube, true));
@@ -470,16 +492,19 @@ public sealed class WGBoardingTubeTest
         await server.WaitPost(() => bottom = Vector2.Transform(Vector2.Zero, server.System<SharedTransformSystem>().GetWorldMatrix(scene.Other)));
         var second = await MakeShip(pair, map, bottom - new Vector2(0, 11.6f), Angle.Zero, Direction.North, air: false, proto: "WGBoardingTube");
         await Extend(pair, second);
+        Entity<WGBoardingTubeComponent, WGDockingTubeComponent> tube = default;
         await server.WaitAssertion(() =>
         {
             var boarding = server.System<WGBoardingTubeSystem>();
-            Entity<WGBoardingTubeComponent, WGDockingTubeComponent> tube = (second.Tube, entMan.GetComponent<WGBoardingTubeComponent>(second.Tube), second.Tube.Comp);
+            tube = (second.Tube, entMan.GetComponent<WGBoardingTubeComponent>(second.Tube), second.Tube.Comp);
             Assert.That(boarding.TryLatch(tube), Is.False, "Two tubes hold one ship.");
             boarding.LetGo(scene.Tube);
             Assert.That(boarding.TryLatch(tube), Is.False, "The next one bites at once.");
-            entMan.RemoveComponent<WGBoardingRestComponent>(scene.Other);
-            Assert.That(boarding.TryLatch(tube), Is.True, "Precondition: nothing else is in its way.");
         });
+        await pair.RunSeconds(13);
+        await server.WaitAssertion(() => Assert.That(server.System<WGBoardingTubeSystem>().TryLatch(tube), Is.False, "It has less than 15 seconds of rest."));
+        await pair.RunSeconds(3);
+        await server.WaitAssertion(() => Assert.That(server.System<WGBoardingTubeSystem>().TryLatch(tube), Is.True, "It rests for longer than 15 seconds."));
         await pair.CleanReturnAsync();
     }
 
@@ -508,15 +533,24 @@ public sealed class WGBoardingTubeTest
         await pair.CleanReturnAsync();
     }
 
-    /// <summary>Someone walks from the passage through the hole into the other ship.</summary>
-    [Test]
-    public async Task BoardersCanWalkThrough()
+    /// <summary>
+    /// Someone walks from the passage through the hole into the other ship. A shield stops none of it, neither one that both
+    /// ships had up before the passage went out, nor one raised while the gap closes.
+    /// </summary>
+    [TestCase(false, false)]
+    [TestCase(true, false)]
+    [TestCase(false, true)]
+    public async Task BoardersCanWalkThrough(bool before, bool during)
     {
         await using var pair = await PoolManager.GetServerClient(new PoolSettings { Dirty = true });
         var server = pair.Server;
         var entMan = server.EntMan;
-        var scene = await Build(pair, skew: 5f, aside: 0.2f);
-        await CutThrough(pair, scene);
+        var scene = await Build(pair, skew: 5f, aside: 0.2f, shield: before);
+        Assert.That(scene.Tube.Comp2.Sections, Has.Count.EqualTo(4), "The passage stopped short.");
+        await Latch(pair, scene);
+        if (during)
+            await RaiseShield(pair, scene.Other);
+        await FinishCut(pair, scene);
         EntityUid person = default;
         await server.WaitPost(() => person = entMan.SpawnAttachedTo("MobHuman", At(scene.Ship.Grid, new Vector2i(3, -3))));
         for (var i = 0; i < 60; i++)
@@ -527,6 +561,8 @@ public sealed class WGBoardingTubeTest
 
         await server.WaitAssertion(() =>
         {
+            Assert.That(entMan.HasComponent<ShipShieldedComponent>(scene.Other), Is.EqualTo(before || during), "Precondition: the shield is still up.");
+            Assert.That(scene.Tube.Comp2.Torn, Is.False);
             var xform = entMan.GetComponent<TransformComponent>(person);
             Assert.That(xform.GridUid, Is.EqualTo(scene.Other.Owner), "They didn't get aboard.");
             Assert.That(xform.LocalPosition.Y, Is.LessThan(6f), "They are stuck in the hole.");
@@ -535,45 +571,171 @@ public sealed class WGBoardingTubeTest
     }
 
     /// <summary>
-    /// Somebody's own ship can be cut into while a player is aboard. When they drop out it waits, and then lets go. What the
-    /// client sees of it goes with it.
+    /// Somebody's own empty ship, asleep in stasis, is woken and held awake, hears the alarm and is cut open with its air kept in.
     /// </summary>
     [Test]
-    public async Task LetsGoOfAShipNobodyIsAboardAnyMore()
+    public async Task AnEmptyShipInStasisIsWokenAndCut()
     {
-        await using var pair = await PoolManager.GetServerClient(new PoolSettings { Connected = true, Dirty = true });
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings { Dirty = true });
+        var server = pair.Server;
+        var entMan = server.EntMan;
+        var stasis = server.System<WGGridStasisSystem>();
+        var scene = await Build(pair);
+        EntityUid speaker = default;
+        var air = 0f;
+        await server.WaitPost(() =>
+        {
+            entMan.EnsureComponent<ShipOwnershipComponent>(scene.Other).OwnerUserId = new NetUserId(Guid.NewGuid());
+            entMan.EnsureComponent<ShuttleDeedComponent>(scene.Other);
+            speaker = entMan.SpawnAttachedTo("WGWallmountShipPaSpeaker", At(scene.Other, new Vector2i(1, 1)));
+            WGDockingTubeTest.Power(entMan, speaker, true);
+        });
+        await pair.RunTicksSync(30);
+        try
+        {
+            await server.WaitPost(() =>
+            {
+                air = AirIn(server, scene.Other);
+                stasis.Pin(scene.Ship.Grid, "test");
+                server.CfgMan.SetCVar(WGStasisCVars.Idle, 0f);
+                server.CfgMan.SetCVar(WGStasisCVars.Budget, 1000f);
+                server.CfgMan.SetCVar(WGStasisCVars.PlayerShips, true);
+                server.CfgMan.SetCVar(WGStasisCVars.Enabled, true);
+            });
+            for (var i = 0; i < 3; i++)
+            {
+                await server.WaitPost(stasis.EvaluateNow);
+                await pair.RunTicksSync(1);
+            }
+
+            await server.WaitAssertion(() =>
+            {
+                Assert.That(stasis.IsInStasis(scene.Other), Is.True, "Precondition: the ship sleeps.");
+                Assert.That(entMan.GetComponent<MetaDataComponent>(speaker).EntityPaused, Is.True, "Precondition: what is on it is paused.");
+            });
+            await Latch(pair, scene);
+            await server.WaitAssertion(() =>
+            {
+                Assert.That(stasis.IsAsleep(scene.Other), Is.False, "It is cut in its sleep.");
+                Assert.That(stasis.IsPinned(scene.Other), Is.True);
+                Assert.That(entMan.GetComponent<MetaDataComponent>(speaker).EntityPaused, Is.False);
+                Assert.That(server.System<ShipPaSystem>().IsAlarmActive(scene.Other, "WGBoardingTube"), Is.True, "Its alarm slept through it.");
+            });
+            await FinishCut(pair, scene);
+            await pair.RunSeconds(3);
+            await server.WaitAssertion(() =>
+            {
+                Assert.That(stasis.IsAsleep(scene.Other), Is.False, "It falls asleep again with the tube on it.");
+                Assert.That(WallsOn(entMan, scene.Other, Wall), Is.Empty);
+                Assert.That(AirIn(server, scene.Other), Is.GreaterThan(air * 0.95f));
+                server.System<WGBoardingTubeSystem>().LetGo(scene.Tube);
+                Assert.That(stasis.IsPinned(scene.Other), Is.False, "It can never sleep again.");
+            });
+        }
+        finally
+        {
+            await server.WaitPost(() => server.CfgMan.SetCVar(WGStasisCVars.Enabled, false));
+        }
+
+        await pair.CleanReturnAsync();
+    }
+
+    /// <summary>A ship that hides, and would hide whoever docks to it, passes nothing of that on to the ship boarding it.</summary>
+    [Test]
+    public async Task TheBoarderKeepsItsOwnRadarFlags()
+    {
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings { Dirty = true });
         var server = pair.Server;
         var entMan = server.EntMan;
         var scene = await Build(pair);
+        var before = IFFFlags.None;
         await server.WaitPost(() =>
         {
-            var person = entMan.SpawnAttachedTo("MobHuman", At(scene.Other, new Vector2i(3, 3)));
-            entMan.EnsureComponent<ShipOwnershipComponent>(scene.Other);
-            server.PlayerMan.SetAttachedEntity(pair.Player!, person);
+            var shuttles = server.System<ShuttleSystem>();
+            shuttles.AddIFFFlag(scene.Ship.Grid, IFFFlags.IsPlayerShuttle);
+            shuttles.AddIFFFlag(scene.Other, IFFFlags.Hide | IFFFlags.HideLabel);
+            entMan.AddComponent(scene.Other, new ApplyIFFFlagsToDockedShipsComponent { Flags = IFFFlags.Hide | IFFFlags.HideLabel });
+            before = Flags(scene.Ship.Grid);
         });
-        await pair.RunTicksSync(30);
         await Latch(pair, scene);
-        await pair.RunSeconds(5);
-        var mark = pair.ToClientUid(scene.Tube.Comp1.Mark!.Value);
-        await pair.Client.WaitAssertion(() => Assert.That(pair.Client.EntMan.EntityExists(mark), Is.True, "The client doesn't see the cut."));
-
-        await server.WaitPost(() =>
-        {
-            scene.Tube.Comp1.AwayTime = TimeSpan.FromSeconds(3);
-            server.PlayerMan.SetAttachedEntity(pair.Player!, entMan.SpawnAttachedTo("MobHuman", At(scene.Ship.Grid, new Vector2i(3, 3))));
-        });
-        await pair.RunSeconds(2);
-        var done = scene.Tube.Comp1.Done;
         await pair.RunSeconds(1);
-        Assert.That(scene.Tube.Comp1.Phase, Is.EqualTo(WGBoardingPhase.Cutting), "It lets go before they can come back.");
-        Assert.That(scene.Tube.Comp1.Done, Is.EqualTo(done), "It cuts on with nobody aboard.");
-        await pair.RunSeconds(4);
+        await Same("latching");
+        await FinishCut(pair, scene);
+        await Same("once through");
+        await server.WaitPost(() => server.System<WGBoardingTubeSystem>().LetGo(scene.Tube));
+        await pair.RunSeconds(2);
+        await Same("after letting go");
+        await pair.CleanReturnAsync();
+
+        async Task Same(string when)
+        {
+            await server.WaitAssertion(() =>
+            {
+                Assert.That(Flags(scene.Ship.Grid), Is.EqualTo(before), when);
+                Assert.That(Flags(scene.Other) & IFFFlags.Hide, Is.EqualTo(IFFFlags.Hide), $"{when}: the other ship lost its own.");
+            });
+        }
+
+        IFFFlags Flags(EntityUid ship) => entMan.GetComponent<IFFComponent>(ship).Flags;
+    }
+
+    /// <summary>The tag of a new player keeps a tube off, but one that comes up during a cut doesn't throw it off.</summary>
+    [Test]
+    public async Task ANewPlayersTagCountsOnlyAtTheLatch()
+    {
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings { Dirty = true });
+        var server = pair.Server;
+        var entMan = server.EntMan;
+        var scene = await Build(pair);
+        await Tag();
         await server.WaitAssertion(() =>
         {
-            Assert.That(scene.Tube.Comp1.Phase, Is.EqualTo(WGBoardingPhase.None));
-            Assert.That(scene.Tube.Comp2.Torn, Is.False);
+            Assert.That(server.System<WGBoardingTubeSystem>().TryLatch(scene.Tube), Is.False);
+            entMan.RemoveComponent<ShipOwnershipComponent>(scene.Other);
+            entMan.RemoveComponent<WGNewbieShipComponent>(scene.Other);
         });
-        await pair.Client.WaitAssertion(() => Assert.That(pair.Client.EntMan.EntityExists(mark), Is.False));
+        await Latch(pair, scene);
+        await Tag();
+        await FinishCut(pair, scene);
+        await pair.CleanReturnAsync();
+
+        // As the tag system leaves it on the ship of a new player who is offline.
+        async Task Tag()
+        {
+            await server.WaitPost(() =>
+            {
+                entMan.EnsureComponent<ShipOwnershipComponent>(scene.Other).OwnerUserId = new NetUserId(Guid.NewGuid());
+                entMan.EnsureComponent<WGNewbieShipComponent>(scene.Other).OwnerTagged = true;
+            });
+            await pair.RunSeconds(3);
+            await server.WaitAssertion(() => Assert.That(entMan.HasComponent<WGNewbieShipComponent>(scene.Other), Is.True, "Precondition: the tag stays."));
+        }
+    }
+
+    /// <summary>What a client sees of the cut comes and goes with it.</summary>
+    [Test]
+    public async Task AClientSeesTheCutComeAndGo()
+    {
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings { Connected = true, Dirty = true });
+        var server = pair.Server;
+        var scene = await Build(pair);
+        await server.WaitPost(() => server.PlayerMan.SetAttachedEntity(pair.Player!, server.EntMan.SpawnAttachedTo("MobHuman", At(scene.Other, new Vector2i(3, 3)))));
+        await pair.RunTicksSync(30);
+        await Latch(pair, scene);
+        await pair.RunTicksSync(30);
+        var cut = pair.ToClientUid(scene.Tube.Comp1.Mark!.Value);
+        await pair.Client.WaitAssertion(() => Assert.That(pair.Client.EntMan.EntityExists(cut), Is.True, "The client doesn't see the cut."));
+        await FinishCut(pair, scene);
+        await pair.RunTicksSync(30);
+        var collar = pair.ToClientUid(scene.Tube.Comp1.Mark!.Value);
+        await pair.Client.WaitAssertion(() =>
+        {
+            Assert.That(pair.Client.EntMan.EntityExists(cut), Is.False);
+            Assert.That(pair.Client.EntMan.EntityExists(collar), Is.True, "The client doesn't see the collar.");
+        });
+        await server.WaitPost(() => server.System<WGBoardingTubeSystem>().LetGo(scene.Tube));
+        await pair.RunTicksSync(30);
+        await pair.Client.WaitAssertion(() => Assert.That(pair.Client.EntMan.EntityExists(collar), Is.False));
         await pair.CleanReturnAsync();
     }
 }

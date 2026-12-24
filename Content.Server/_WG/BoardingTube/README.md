@@ -15,13 +15,17 @@ gone. The passage comes in only after it has let go.
 It refuses:
 
 - stations, protected and fixed hulls, planets, and any ship docked to one of those, and works from none of them;
-- a ship with its shield up, one docked to the boarder, and ships that move at over 1 m/s or 3 degrees a second to each other;
+- a ship docked to the boarder, and ships that move at over 1 m/s or 3 degrees a second to each other;
 - doors, walls that can't be destroyed, and walls with another wall, a machine or no floor behind them;
-- a boarder that hides itself from radar;
+- a boarder that hides itself from radar. A target that hides can be boarded, and the boarder takes on nothing of its radar
+  status, as the grip is no dock;
 - a safe zone. The attempt is an offence there (`WGSafeZoneSystem.RefusesBoarding`): a warning, then the beam;
-- a ship that another tube holds, or that one let go of in the last 10 minutes;
-- somebody's own ship (`ShipOwnershipComponent` or a deed on the grid) with no player awake aboard, the boarder's own crew left
-  out. If the last one goes while it cuts, it waits and lets go after 60 seconds. NPC ships and wrecks need nobody.
+- a ship that another tube holds, or that one let go of in the last 15 seconds;
+- a new player's ship: one with `WGNewbieShipComponent`, which shows as (L) on radar (module `Newbie`). This is asked at the
+  latch only. The tag also comes and goes with who is at the helm, so a tube already in place stays.
+
+It takes empty ships too, and wakes one in stasis. A shield doesn't stop it: the field only meets ship weapons, so the
+passage, the head and people go through it.
 
 ## What the other ship can do
 
@@ -39,8 +43,8 @@ A beaten tube tears like the other models and has to be welded.
 ## Admins
 
 - `wg.boarding_tube.enabled` turns it off; tubes that hold a ship let go.
-- The admin log has every latch, cut, opening, prying and release, attempts in a safe zone and on ships with nobody awake
-  aboard, and every player who comes through a hole.
+- The admin log has every latch, cut, opening, prying and release, attempts in a safe zone, and every player
+  who comes through a hole.
 
 ## Where it comes from
 

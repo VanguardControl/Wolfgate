@@ -9,7 +9,6 @@ wg-boarding-tube-latching = The cutting head latches on.
 wg-boarding-tube-cutting = The cutting head starts to cut.
 wg-boarding-tube-through = The hull is open. The way in is clear.
 wg-boarding-tube-released = The cutting head lets go.
-wg-boarding-tube-nobody = Nobody is left aboard that ship. The cutting head lets go.
 wg-boarding-tube-prying = Someone pries at the boarding clamp!
 wg-boarding-tube-torn-pried = The clamp is pried off the hull!
 
@@ -25,14 +24,13 @@ wg-boarding-tube-refuse-thick = Behind that wall is another wall, a machine or n
 wg-boarding-tube-refuse-zone = Not in a safe zone. The station has seen you try.
 wg-boarding-tube-refuse-protected = That ship is protected, docked to a station or fixed in place.
 wg-boarding-tube-refuse-docked = That ship is docked to yours.
-wg-boarding-tube-refuse-shields = Its shield throws the cutting head off. Bring the shield down first.
-wg-boarding-tube-refuse-rest = That hull was boarded a moment ago. The head won't bite there for another { $minutes ->
-    [one] minute
-   *[other] {$minutes} minutes
+wg-boarding-tube-refuse-newbie = That ship is marked (L) for a new player. It can't be boarded.
+wg-boarding-tube-refuse-rest = A boarding tube let go of that ship a moment ago. Try again in { $seconds ->
+    [one] one second
+   *[other] {$seconds} seconds
 }.
 wg-boarding-tube-refuse-taken = Another boarding tube is on that ship already.
 wg-boarding-tube-refuse-moving = The ships move too fast against each other.
-wg-boarding-tube-refuse-away = Nobody is awake aboard that ship. The head stays locked.
 
 wg-boarding-tube-examine-latching = It is [color=yellow]latching on[/color] to another ship.
 wg-boarding-tube-examine-cutting = It is [color=orange]cutting[/color] into another ship: {$percent}% through.

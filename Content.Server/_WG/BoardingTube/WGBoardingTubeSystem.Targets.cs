@@ -1,23 +1,15 @@
 using System.Numerics;
-using Content.Server.Afk;
 using Content.Server.Destructible;
 using Content.Server.Power.EntitySystems;
-using Content.Shared._Crescent.ShipShields;
-using Content.Shared._NF.Shipyard.Components;
-using Content.Shared._WG.ShipAccess;
+using Content.Shared._WG.Newbie;
 using Content.Shared.Doors.Components;
 using Content.Shared.FixedPoint;
-using Content.Shared.Ghost;
-using Content.Shared.Mobs.Components;
-using Content.Shared.Mobs.Systems;
 using Content.Shared.Physics;
 using Content.Shared.Shuttles.Components;
 using Content.Shared.Tag;
-using Robust.Shared.Enums;
 using Robust.Shared.Map;
 using Robust.Shared.Map.Components;
 using Robust.Shared.Physics.Components;
-using Robust.Shared.Player;
 using Robust.Shared.Prototypes;
 
 namespace Content.Server._WG.BoardingTube;
@@ -25,12 +17,8 @@ namespace Content.Server._WG.BoardingTube;
 // Where a boarding tube may latch on, and to whom.
 public sealed partial class WGBoardingTubeSystem
 {
-    [Dependency] private IAfkManager _afk = default!;
-    [Dependency] private ISharedPlayerManager _players = default!;
     [Dependency] private DestructibleSystem _destructible = default!;
-    [Dependency] private MobStateSystem _mobs = default!;
     [Dependency] private TagSystem _tags = default!;
-    [Dependency] private WGShipAccessSystem _access = default!;
 
     /// <summary>Distance between two points looked at along the gap, in tiles.</summary>
     private const float ProbeStep = 0.05f;
@@ -62,10 +50,9 @@ public sealed partial class WGBoardingTubeSystem
             : null;
     }
 
-    /// <summary>Why another ship can't be latched on to now, or null. Says whether that is for want of anyone awake aboard.</summary>
-    private string? TargetRefusal(WGBoardingTubeComponent comp, EntityUid own, EntityUid target, out bool away)
+    /// <summary>Why another ship can't be latched on to now, or null. Its shield is no reason: a field only stops ship weapons.</summary>
+    private string? TargetRefusal(WGBoardingTubeComponent comp, EntityUid own, EntityUid target)
     {
-        away = false;
         if (!_disruption.IsTackleable(target))
             return Loc.GetString("wg-boarding-tube-refuse-protected");
 
@@ -74,14 +61,16 @@ public sealed partial class WGBoardingTubeSystem
         if (_alongside.Contains(target))
             return Loc.GetString("wg-boarding-tube-refuse-docked");
 
-        if (HasComp<ShipShieldedComponent>(target))
-            return Loc.GetString("wg-boarding-tube-refuse-shields");
+        // Only asked now. The tag also comes and goes with who sits at the helm, so losing hold over it would let a crew
+        // shake a tube off by swapping pilots.
+        if (HasComp<WGNewbieShipComponent>(target))
+            return Loc.GetString("wg-boarding-tube-refuse-newbie");
 
         if (TryComp<WGBoardingRestComponent>(target, out var rest))
         {
             var left = rest.Until - _timing.CurTime;
             if (left > TimeSpan.Zero)
-                return Loc.GetString("wg-boarding-tube-refuse-rest", ("minutes", (int) Math.Ceiling(left.TotalMinutes)));
+                return Loc.GetString("wg-boarding-tube-refuse-rest", ("seconds", (int) Math.Ceiling(left.TotalSeconds)));
 
             RemComp<WGBoardingRestComponent>(target);
         }
@@ -95,42 +84,7 @@ public sealed partial class WGBoardingTubeSystem
 
         var speed = (_physics.GetMapLinearVelocity(own) - _physics.GetMapLinearVelocity(target)).Length();
         var spin = Math.Abs(MathHelper.RadiansToDegrees(_physics.GetMapAngularVelocity(own) - _physics.GetMapAngularVelocity(target)));
-        if (speed > comp.MostSpeed || spin > comp.MostSpin)
-            return Loc.GetString("wg-boarding-tube-refuse-moving");
-
-        if (!NeedsCrew(target) || HasPlayer(target, own, true))
-            return null;
-
-        away = true;
-        return Loc.GetString("wg-boarding-tube-refuse-away");
-    }
-
-    /// <summary>Whether a ship is somebody's own, and so is only boarded with somebody there. Wrecks and NPC ships aren't.</summary>
-    private bool NeedsCrew(EntityUid ship)
-    {
-        return HasComp<ShipOwnershipComponent>(ship) || HasComp<ShuttleDeedComponent>(ship);
-    }
-
-    /// <summary>
-    /// Whether a player who isn't one of the boarders is aboard a ship. To latch on, they have to be up and about; to go on
-    /// cutting, connected is enough.
-    /// </summary>
-    private bool HasPlayer(EntityUid ship, EntityUid boarder, bool awake)
-    {
-        var from = Transform(boarder).GridUid ?? boarder;
-        foreach (var session in _players.Sessions)
-        {
-            if (session.Status != SessionStatus.InGame || session.AttachedEntity is not { } body || Transform(body).GridUid != ship
-                || HasComp<GhostComponent>(body) || !HasComp<MobStateComponent>(body) || _access.CanManage(body, from))
-                continue;
-
-            if (awake && (!_mobs.IsAlive(body) || _afk.IsAfk(session)))
-                continue;
-
-            return true;
-        }
-
-        return false;
+        return speed > comp.MostSpeed || spin > comp.MostSpin ? Loc.GetString("wg-boarding-tube-refuse-moving") : null;
     }
 
     /// <summary>Finds the wall straight in front of the end of a passage. Returns why there is none to cut, or null.</summary>
