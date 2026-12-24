@@ -45,6 +45,10 @@ public sealed partial class WGVisorEditor : BoxContainer
 
     private const float PreviewTime = 0.12f;
     private const int StepButtons = 3;
+
+    /// <summary>The least height at which the moods stay in sight while the rest scrolls.</summary>
+    private const float PinnedHeight = 520;
+
     private static readonly Color Changed = Color.FromHex("#7fe0ff");
 
     private readonly (string, object) _kind;
@@ -54,7 +58,9 @@ public sealed partial class WGVisorEditor : BoxContainer
     private readonly CheckBox _own;
     private readonly WGWarnButton _reset;
     private readonly RichTextLabel _note;
-    private readonly Control _scroll;
+    private readonly Control _top;
+    private readonly Control _scrolled;
+    private readonly Control _cards;
     private readonly Control _shapeCard;
     private readonly Control _drawnCard;
     private readonly Button _openStudio;
@@ -104,14 +110,14 @@ public sealed partial class WGVisorEditor : BoxContainer
         // A monitor that is shut down says so itself, whatever its owner made.
         _moods = WGVisorCode.Moods(_prototypes).Where(mood => visor.Kind != WGVisorKind.Screen || mood.ID != visor.DarkMood).ToList();
         _mood = _moods[0];
-        _view = new WGVisorView { HorizontalAlignment = HAlignment.Center };
+        _view = new WGVisorView { HorizontalExpand = true };
         _own = new CheckBox { Name = "OwnVisor", Text = Loc.GetString("wg-visor-own", _kind), ToolTip = Loc.GetString("wg-visor-own-tooltip", _kind), HorizontalExpand = true };
         _own.OnToggled += args => SwitchOwn(args.Pressed);
         _note = new RichTextLabel { Name = "VisorNote", HorizontalExpand = true };
 
         _reset = new WGWarnButton { Text = Loc.GetString("wg-visor-reset"), Warning = Loc.GetString("wg-visor-reset-warning") };
         _reset.OnConfirmed += _ => Restart();
-        AddChild(Card(Row(_own, _reset), _note, _view, BuildMoods()));
+        _top = Card(Row(_own, _reset), _note, _view, BuildMoods());
 
         _faceTitle = new Label { StyleClasses = { StyleWolfgate.StyleClassCreatorHeading } };
         _faceState = new Label { StyleClasses = { StyleWolfgate.StyleClassCreatorFieldLabel }, VAlign = Label.VAlignMode.Center, HorizontalExpand = true, ClipText = true };
@@ -123,11 +129,29 @@ public sealed partial class WGVisorEditor : BoxContainer
         _drawnCard = Card(
             Row(Heading("wg-visor-shape"), _openStudio),
             new RichTextLabel { Text = Loc.GetString("wg-visor-drawn", _kind), HorizontalExpand = true });
-        var body = Column(BuildFace(), _shapeCard, _drawnCard, BuildScreen());
-        body.SeparationOverride = 8;
-        _scroll = new ScrollContainer { VerticalExpand = true, HScrollEnabled = false, Children = { body } };
-        AddChild(_scroll);
+        var cards = Column(BuildFace(), _shapeCard, _drawnCard, BuildScreen());
+        cards.SeparationOverride = 8;
+        _cards = cards;
+        var scrolled = Column(_top, _cards);
+        scrolled.SeparationOverride = 8;
+        _scrolled = scrolled;
+        AddChild(new ScrollContainer { VerticalExpand = true, HScrollEnabled = false, Children = { _scrolled } });
         Sync();
+    }
+
+    /// <summary>Keeps the moods above what scrolls, or has them scroll along where that would leave no room for the rest.</summary>
+    private void PinMoods()
+    {
+        var pinned = Size.Y >= PinnedHeight;
+        if (pinned == (_top.Parent == this))
+            return;
+
+        _top.Orphan();
+        if (pinned)
+            AddChild(_top);
+        else
+            _scrolled.AddChild(_top);
+        _top.SetPositionFirst();
     }
 
     /// <summary>Shows a character's visor.</summary>
@@ -169,6 +193,7 @@ public sealed partial class WGVisorEditor : BoxContainer
     protected override void FrameUpdate(FrameEventArgs args)
     {
         base.FrameUpdate(args);
+        PinMoods();
         if (_previewIn is not { } left)
             return;
 
@@ -253,7 +278,7 @@ public sealed partial class WGVisorEditor : BoxContainer
         _syncing = true;
         _own.Pressed = _design != null;
         _reset.Disabled = _design == null;
-        _scroll.Visible = _design != null;
+        _cards.Visible = _design != null;
         _shapeCard.Visible = _base is WGVisorBase.Head or WGVisorBase.Bare;
         _drawnCard.Visible = !_shapeCard.Visible;
         _openStudio.Visible = OnOpenStudio != null;
@@ -318,7 +343,8 @@ public sealed partial class WGVisorEditor : BoxContainer
 
     private Control BuildMoods()
     {
-        var grid = new GridContainer { Columns = 13, HSeparationOverride = 2, VSeparationOverride = 2, HorizontalAlignment = HAlignment.Center };
+        var grid = Flow(2);
+        grid.Justification = WrapContainer.ItemJustification.Center;
         foreach (var mood in _moods)
         {
             var icon = WGFontAwesome.Label(mood.Icon, 14);
@@ -363,7 +389,7 @@ public sealed partial class WGVisorEditor : BoxContainer
         reset.OnPressed += _ => Edit(design => design.Faces.Remove(_mood.ID));
         _syncs.Add(design => reset.Disabled = !design.Faces.ContainsKey(_mood.ID));
 
-        var parts = Row();
+        var parts = Flow(8);
         for (var i = 0; i < WGVisorFace.PartCount; i++)
         {
             var part = i;
@@ -379,7 +405,7 @@ public sealed partial class WGVisorEditor : BoxContainer
         var glyphs = Column(GlyphButton(string.Empty, new List<string>(), Loc.GetString("wg-visor-glyph-none")));
         foreach (var group in Enum.GetValues<WGVisorGlyphGroup>())
         {
-            var grid = new GridContainer { Columns = 14, HSeparationOverride = 2, VSeparationOverride = 2 };
+            var grid = Flow(2);
             foreach (var glyph in _prototypes.EnumeratePrototypes<WGVisorGlyphPrototype>().Where(glyph => glyph.Group == group).OrderBy(glyph => glyph.Order))
             {
                 grid.AddChild(GlyphButton(glyph.ID, glyph.Rows, Loc.GetString(glyph.Name)));
@@ -391,9 +417,10 @@ public sealed partial class WGVisorEditor : BoxContainer
         _motionRow = BuildMotion();
         return Card(
             Row(_faceTitle, _faceState),
-            Row(FieldLabel("wg-visor-copy-from"), _copyFrom, copy, reset),
+            Flow(8, FieldLabel("wg-visor-copy-from"), _copyFrom, copy, reset),
             parts,
-            Row(
+            Flow(
+                8,
                 PartCheck("wg-visor-pair", part => part.Pair, (part, on) => part.Pair = on),
                 PartCheck("wg-visor-even", part => part.Even, (part, on) => part.Even = on),
                 PartCheck("wg-visor-part-glow", part => part.Glow, (part, on) => part.Glow = on)),
@@ -465,7 +492,7 @@ public sealed partial class WGVisorEditor : BoxContainer
 
         Control Steps(string text, Func<WGVisorMotion, int> value, Func<WGVisorMotion, int, WGVisorMotion> put)
         {
-            var row = Row(FieldLabel(text));
+            var row = Flow(8, FieldLabel(text));
             for (var i = 1; i <= StepButtons; i++)
             {
                 var step = i;
@@ -486,7 +513,7 @@ public sealed partial class WGVisorEditor : BoxContainer
 
     private Control BuildSides()
     {
-        var row = Row();
+        var row = Flow(8);
         foreach (var second in new[] { false, true })
         {
             var button = Choice(second ? "wg-visor-second" : "wg-visor-first", () =>
@@ -517,7 +544,7 @@ public sealed partial class WGVisorEditor : BoxContainer
 
     private Control BuildShape()
     {
-        var outlines = new GridContainer { Columns = 14, HSeparationOverride = 2, VSeparationOverride = 2 };
+        var outlines = Flow(2);
         foreach (var outline in _prototypes.EnumeratePrototypes<WGVisorOutlinePrototype>().OrderBy(outline => outline.Order))
         {
             var button = new WGVisorShapeButton(WGVisorShapeButton.RowsOf(outline), Loc.GetString(outline.Name)) { Name = outline.ID };
@@ -594,7 +621,8 @@ public sealed partial class WGVisorEditor : BoxContainer
             SliderRow("wg-visor-shine", WGVisorDesign.ShineRange, design => design.Shine, (design, value) => design.Shine = value),
             SliderRow("wg-visor-scanlines", WGVisorDesign.ScanlineRange, design => design.Scanlines, (design, value) => design.Scanlines = value),
             SliderRow("wg-visor-pixel", WGVisorDesign.PixelRange, design => design.Pixel, (design, value) => design.Pixel = value),
-            Row(
+            Flow(
+                8,
                 Check("wg-visor-blink", design => design.Blink, (design, on) => design.Blink = on),
                 Check("wg-visor-glow", design => design.Glow, (design, on) => design.Glow = on)),
             MotionControls(
@@ -690,7 +718,7 @@ public sealed partial class WGVisorEditor : BoxContainer
             picker.Visible = box.Pressed;
             picker.Color = get(design) ?? fallback(design);
         });
-        return Row(box, picker);
+        return Flow(8, box, picker);
     }
 
     private static Button Choice(string text, Action pick)
@@ -731,6 +759,18 @@ public sealed partial class WGVisorEditor : BoxContainer
         }
 
         return row;
+    }
+
+    /// <summary>A row that goes on below where it runs out of room.</summary>
+    private static WrapContainer Flow(int separation, params Control[] controls)
+    {
+        var flow = new WrapContainer { SeparationOverride = separation, CrossSeparationOverride = Math.Min(separation, 4), HorizontalExpand = true };
+        foreach (var control in controls)
+        {
+            flow.AddChild(control);
+        }
+
+        return flow;
     }
 
     private static BoxContainer Column(params Control[] controls)

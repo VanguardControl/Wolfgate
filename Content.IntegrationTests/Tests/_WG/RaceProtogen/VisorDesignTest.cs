@@ -1,6 +1,7 @@
 #nullable enable
 using System.Collections.Generic;
 using System.Linq;
+using System.Numerics;
 using System.Reflection;
 using Content.Client._Mono.Company;
 using Content.Client._WG.CharacterStudio.UI;
@@ -37,6 +38,7 @@ using Robust.Shared.Map;
 using Robust.Shared.Maths;
 using Robust.Shared.Network;
 using Robust.Shared.Prototypes;
+using Robust.Shared.Timing;
 
 namespace Content.IntegrationTests.Tests._WG.RaceProtogen;
 
@@ -479,6 +481,50 @@ public sealed class VisorDesignTest : WolfmedGameTest
             Assert.That(moved.Faces[Happy].Motion, Is.Not.Null);
             editor.SetProfile(HumanoidCharacterProfile.DefaultWithSpecies("Human"), null);
         });
+    }
+
+    /// <summary>In a narrow window nothing runs out of the editor, and in a low one the moods scroll along with the rest.</summary>
+    [Test]
+    public async Task ItFitsASmallScreen([Values(300f, 620f)] float height)
+    {
+        await Client.WaitAssertion(() =>
+        {
+            const float width = 505f;
+            var prototypes = Client.ResolveDependency<IPrototypeManager>();
+            var visor = WGVisorCode.VisorOf("IPC", prototypes, CEntMan.ComponentFactory)!;
+            var editor = new WGVisorEditor(visor);
+            var root = Client.ResolveDependency<IUserInterfaceManager>().WindowRoot;
+            root.AddChild(editor);
+            editor.SetVisor(WGVisorCode.Clean(visor.Start, prototypes), Color.White, WGVisorBase.Head, prototypes.Index(visor.Heads.Values.First()), null);
+            var update = typeof(WGVisorEditor).GetMethod("FrameUpdate", BindingFlags.Instance | BindingFlags.NonPublic)!;
+            for (var i = 0; i < 2; i++)
+            {
+                editor.Measure(new Vector2(width, height));
+                editor.Arrange(UIBox2.FromDimensions(Vector2.Zero, new Vector2(width, height)));
+                update.Invoke(editor, new object[] { new FrameEventArgs(0f) });
+            }
+
+            var buttons = Within(editor).Where(control => control is BaseButton or WGVisorShapeButton && control.VisibleInTree).ToList();
+            Assert.That(buttons, Has.Count.GreaterThan(60));
+            Assert.Multiple(() =>
+            {
+                foreach (var button in buttons)
+                {
+                    Assert.That(button.GlobalPosition.X + button.Size.X, Is.LessThanOrEqualTo(editor.GlobalPosition.X + width), $"{button.Name} is cut off.");
+                }
+            });
+            var note = Within(editor).Single(control => control.Name == "VisorNote");
+            Assert.That(Above(note).OfType<ScrollContainer>().Any(), Is.EqualTo(height < 500), "the moods are in the wrong place.");
+            root.RemoveChild(editor);
+        });
+
+        static IEnumerable<Control> Above(Control control)
+        {
+            for (var above = control.Parent; above != null; above = above.Parent)
+            {
+                yield return above;
+            }
+        }
     }
 
     /// <summary>The tab comes before the one with saved items, so that either can go while a later page is open.</summary>

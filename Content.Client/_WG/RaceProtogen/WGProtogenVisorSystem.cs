@@ -12,6 +12,7 @@ using Robust.Client.GameObjects;
 using Robust.Client.Graphics;
 using Robust.Client.Input;
 using Robust.Client.Player;
+using Robust.Client.UserInterface;
 using Robust.Shared.Configuration;
 using Robust.Shared.ContentPack;
 using Robust.Shared.Player;
@@ -42,11 +43,13 @@ public sealed partial class WGProtogenVisorSystem : EntitySystem
     [Dependency] private IClickMapManager _clicks = default!;
     [Dependency] private IClyde _display = default!;
     [Dependency] private IConfigurationManager _cfg = default!;
+    [Dependency] private IEyeManager _eye = default!;
     [Dependency] private IGameTiming _timing = default!;
     [Dependency] private IInputManager _input = default!;
     [Dependency] private IPlayerManager _player = default!;
     [Dependency] private IPrototypeManager _prototypes = default!;
     [Dependency] private IResourceManager _resources = default!;
+    [Dependency] private IUserInterfaceManager _ui = default!;
     [Dependency] private SpriteSystem _sprite = default!;
 
     /// <summary>The layers of a visor the player made.</summary>
@@ -561,6 +564,6 @@ public sealed partial class WGProtogenVisorSystem : EntitySystem
                 _wheel = null;
         };
         _wheel = wheel;
-        wheel.OpenCenteredAt(_input.MouseScreenPosition.Position / _display.ScreenSize);
+        OpenBeside(wheel, ent);
     }
 }

@@ -85,7 +85,8 @@ public sealed partial class WGVisorView : Control
     public WGVisorView()
     {
         IoCManager.InjectDependencies(this);
-        MinSize = new Vector2((WGVisorScreen.HeadSize + Gap) * Facings.Length, HeadRows) * 5;
+        // It is drawn as large as its width allows, and needs four pixels for each of its own.
+        MinSize = new Vector2((WGVisorScreen.HeadSize + Gap) * Facings.Length * 4, HeadRows * 5);
     }
 
     /// <summary>Shows a visor in a mood, or what is under it without one.</summary>

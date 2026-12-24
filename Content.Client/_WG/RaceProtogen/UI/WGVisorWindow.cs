@@ -14,7 +14,7 @@ public sealed class WGVisorWindow : CustomMarkingWindow
     {
         Title = Loc.GetString("wg-visor-window", WGVisorHeads.Name(visor.Kind));
         MinSize = new Vector2(560, 420);
-        SetSize = new Vector2(640, 720);
+        SetSize = new Vector2(640, 640);
         Editor = new WGVisorEditor(visor) { Margin = new Thickness(6) };
         Contents.AddChild(Editor);
     }

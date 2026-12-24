@@ -1,6 +1,7 @@
 #nullable enable
 using System.Collections.Generic;
 using System.Linq;
+using System.Numerics;
 using Content.Client._WG.RaceProtogen;
 using Content.Client.Lobby;
 using Content.IntegrationTests.Tests._WG.Wolfmed;
@@ -291,6 +292,31 @@ public sealed class MachineVisorTest : WolfmedGameTest
             CEntMan.DeleteEntity(doll);
             return (moods.Count > 0, groups.Count > 0);
         }
+    }
+
+    /// <summary>A wheel opens where the mouse is, and beside the body when it would lie over that.</summary>
+    [Test]
+    public void TheWheelLeavesTheFaceInSight()
+    {
+        const float reach = 60f, radius = 225f;
+        var screen = new Vector2(1280, 720);
+        var middle = screen / 2f;
+        Assert.That(WGProtogenVisorSystem.Beside(new Vector2(1000, 400), middle, reach, radius, screen), Is.EqualTo(new Vector2(1000, 400)));
+        foreach (var (mouse, body) in new[]
+                 {
+                     (middle, middle),
+                     (middle - new Vector2(50, 0), middle),
+                     (new Vector2(30, 360), new Vector2(300, 360)),
+                     (new Vector2(1250, 40), new Vector2(1100, 100)),
+                 })
+        {
+            var at = WGProtogenVisorSystem.Beside(mouse, body, reach, radius, screen);
+            Assert.That(MathF.Abs(at.X - body.X), Is.GreaterThanOrEqualTo(reach + radius), $"from {mouse} it covers a body at {body}.");
+            Assert.That(at.X, Is.InRange(radius, screen.X - radius));
+            Assert.That(at.Y, Is.InRange(radius, screen.Y - radius));
+        }
+
+        Assert.That(WGProtogenVisorSystem.Beside(middle - new Vector2(50, 0), middle, reach, radius, screen).X, Is.LessThan(middle.X), "it opens on the far side.");
     }
 
     /// <summary>An IPC of flesh keeps the look its player made, and gets the plain wheel of moods.</summary>

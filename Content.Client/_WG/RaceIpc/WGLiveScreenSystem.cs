@@ -7,8 +7,6 @@ using Content.Shared.Humanoid;
 using Content.Shared.Humanoid.Markings;
 using Content.Shared.Popups;
 using Robust.Client.GameObjects;
-using Robust.Client.Graphics;
-using Robust.Client.Input;
 using Robust.Client.Player;
 using Robust.Shared.Player;
 using Robust.Shared.Timing;
@@ -22,9 +20,7 @@ namespace Content.Client._WG.RaceIpc;
 /// </summary>
 public sealed partial class WGLiveScreenSystem : SharedWGLiveScreenSystem
 {
-    [Dependency] private IClyde _display = default!;
     [Dependency] private IGameTiming _timing = default!;
-    [Dependency] private IInputManager _input = default!;
     [Dependency] private IPlayerManager _player = default!;
     [Dependency] private SharedPopupSystem _popup = default!;
     [Dependency] private SpriteSystem _sprite = default!;
@@ -149,6 +145,6 @@ public sealed partial class WGLiveScreenSystem : SharedWGLiveScreenSystem
                 _wheel = null;
         };
         _wheel = wheel;
-        wheel.OpenCenteredAt(_input.MouseScreenPosition.Position / _display.ScreenSize);
+        _visors.OpenBeside(wheel, ent);
     }
 }
