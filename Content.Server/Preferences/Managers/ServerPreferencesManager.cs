@@ -175,7 +175,7 @@ namespace Content.Server.Preferences.Managers
                 else
                     profile = humanoid
                         .WithBankBalance(HumanoidCharacterProfile.DefaultBalance)
-                        .WithPersistentData([], [], []); // Mono
+                        .WithPersistentData([Content.Server._WG.Savings.WGStartingMoney.Mark()], [], []); // Mono // WOLFGATE(Savings): a new character is marked until it has been played
             }
 
             // WOLFGATE(Augments) START: a client save can't unlock augments; new priced ones are bought from the bank here
