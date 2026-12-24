@@ -146,7 +146,8 @@ public sealed partial class WGEnergyCoilSystem
     /// <summary>Lets go of the machine the body runs, if it runs one.</summary>
     public void StopFeeding(EntityUid body, LocId? reason = null)
     {
-        if (!TryComp(body, out WGCoilFeedingComponent? feeding))
+        // Its shutdown cancels the timed action, which comes back here while the component is still on the body.
+        if (!TryComp(body, out WGCoilFeedingComponent? feeding) || feeding.LifeStage > ComponentLifeStage.Running)
             return;
 
         RemComp(body, feeding);

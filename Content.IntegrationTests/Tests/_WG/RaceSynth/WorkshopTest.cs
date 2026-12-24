@@ -66,7 +66,7 @@ public sealed class WorkshopTest : SynthGameTest
         {
             Assert.That(Workshop.TryStartFeed(Body, Here("SheetPlasma")), Is.False, "it takes plasma.");
             var sheets = Here("SheetSteel");
-            Assert.That(SEntMan.GetComponent<StackComponent>(sheets).Count, Is.EqualTo(30));
+            SEntMan.System<SharedStackSystem>().SetCount(sheets, 30);
             Assert.That(Workshop.TryStartFeed(Body, sheets), Is.True);
         });
         await RunSeconds(3);

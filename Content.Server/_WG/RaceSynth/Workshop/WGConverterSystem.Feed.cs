@@ -60,12 +60,12 @@ public sealed partial class WGConverterSystem
     }
 
     /// <summary>
-    /// Whether something still holds a liquid that would be lost with it. What a sheet or a piece of ore can be ground into
-    /// is a solution too, and doesn't count.
+    /// Whether something still holds a liquid that would be lost with it. What a thing can be ground into is a solution too, and
+    /// doesn't count. Sheets and ore hold nothing else, whatever theirs is called: space quartz names one it doesn't have.
     /// </summary>
     private bool HoldsLiquid(EntityUid item)
     {
-        if (!TryComp(item, out SolutionContainerManagerComponent? manager))
+        if (HasComp<MaterialComponent>(item) || !TryComp(item, out SolutionContainerManagerComponent? manager))
             return false;
 
         var ground = CompOrNull<ExtractableComponent>(item)?.GrindableSolution;
