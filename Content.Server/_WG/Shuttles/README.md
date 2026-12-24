@@ -72,6 +72,9 @@ ship with a clear way, or one working its way round, flies on. Ships docked to t
 steer as before, and "Dock at" is left out: it has its own tries and messages. `AutopilotNoPathTest` covers it.
 The hull a destination is on is never dodged, so a helm sent to a point on another ship or a station stops 20 to 40 m
 short of that hull instead (`ShipSteeringSystem.Standoff.cs`, `AutopilotStandoffTest`).
+Every pilot dodges as a circle round the middle of its ship's tiles (`ShipSteeringSystem.HullCentre.cs`). It used to be
+round the grid's origin, which is wherever the mapper laid the first tile and can be off the hull altogether, so a ship
+such as the Tetsu-kuzu, built 42 m from its origin, flew into hulls it thought it was clearing (`AutopilotHullCentreTest`).
 
 Entry points: the server `ShipStatusSystem`, `CollisionWarningSystem`, `ShuttleCameraSystem` and
 `ShuttleNavMapSystem`; the client `ShipScreen`, `ShipViewControl`, `CollisionWarningBanner` and `ShuttleCameraBar`,
@@ -103,6 +106,10 @@ A jump's mass-scaled startup, travel and cooldown times use the mass of every gr
 (`ShuttleSystem.GetFtlGroupMass`), so a light drive pod docked to a heavy ship can't jump it on the pod's own mass.
 `FtlGroupMassTest` covers it.
 
+A powered helm within range stops a jump, since that is mostly a chase. Ships docked at a station
+(`ShuttleConsoleSystem.WgParkedAtStation`) don't count, straight on or through another docked ship.
+`WGFtlParkedShipTest` covers it.
+
 A shortband call from a player aboard a player ship whose IFF shows reads `[Ship Name] Speaker` (#521). One marked hook
 in `RadioSystem` calls `RadioSystem.ShipName.cs`, which leaves out NPCs and anyone on a station, a POI or a ship running
 dark.
@@ -125,10 +132,12 @@ A player whose client comes back presses the key again. `WGHeldInputReleaseTest`
 - [`Content.Server/_WG/Shuttles/MoverController.TurnLimit.cs`](MoverController.TurnLimit.cs)
 - [`Content.Server/_WG/Shuttles/NavMapSystem.Wolfgate.cs`](NavMapSystem.Wolfgate.cs)
 - [`Content.Server/_WG/Shuttles/RadioSystem.ShipName.cs`](RadioSystem.ShipName.cs)
+- [`Content.Server/_WG/Shuttles/ShipSteeringSystem.HullCentre.cs`](ShipSteeringSystem.HullCentre.cs)
 - [`Content.Server/_WG/Shuttles/ShipSteeringSystem.NoPath.cs`](ShipSteeringSystem.NoPath.cs)
 - [`Content.Server/_WG/Shuttles/ShipSteeringSystem.Standoff.cs`](ShipSteeringSystem.Standoff.cs)
 - [`Content.Server/_WG/Shuttles/ShuttleConsoleAutopilotSystem.NoPath.cs`](ShuttleConsoleAutopilotSystem.NoPath.cs)
 - [`Content.Server/_WG/Shuttles/ShuttleConsoleSystem.FtlDrive.cs`](ShuttleConsoleSystem.FtlDrive.cs)
+- [`Content.Server/_WG/Shuttles/ShuttleConsoleSystem.FtlParked.cs`](ShuttleConsoleSystem.FtlParked.cs)
 - [`Content.Server/_WG/Shuttles/ShuttleSystem.FtlMass.cs`](ShuttleSystem.FtlMass.cs)
 - [`Content.Server/_WG/Shuttles/Systems/CollisionWarningSystem.cs`](Systems/CollisionWarningSystem.cs)
 - [`Content.Server/_WG/Shuttles/Systems/ShipStatusSystem.cs`](Systems/ShipStatusSystem.cs)
@@ -188,6 +197,7 @@ A player whose client comes back presses the key again. `WGHeldInputReleaseTest`
 ### Integration tests
 
 - [`Content.IntegrationTests/Tests/_WG/Shuttles/AutopilotDoneFlagTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Shuttles/AutopilotDoneFlagTest.cs)
+- [`Content.IntegrationTests/Tests/_WG/Shuttles/AutopilotHullCentreTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Shuttles/AutopilotHullCentreTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Shuttles/AutopilotNoPathTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Shuttles/AutopilotNoPathTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Shuttles/AutopilotStandoffTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Shuttles/AutopilotStandoffTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Shuttles/CargoDockColorTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Shuttles/CargoDockColorTest.cs)
@@ -209,6 +219,7 @@ A player whose client comes back presses the key again. `WGHeldInputReleaseTest`
 - [`Content.IntegrationTests/Tests/_WG/Shuttles/TurnLimitTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Shuttles/TurnLimitTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Shuttles/WGFtlDriveTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Shuttles/WGFtlDriveTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Shuttles/WGFtlDriveWindowTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Shuttles/WGFtlDriveWindowTest.cs)
+- [`Content.IntegrationTests/Tests/_WG/Shuttles/WGFtlParkedShipTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Shuttles/WGFtlParkedShipTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Shuttles/WGHeldInputReleaseTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Shuttles/WGHeldInputReleaseTest.cs)
 
 ### Unit tests
@@ -283,6 +294,7 @@ A player whose client comes back presses the key again. `WGHeldInputReleaseTest`
   - keep off the hull aimed at
   - a helm's autopilot that can't get past what's in its way brakes and switches off; NPC pilots fly on
   - a helm's autopilot doesn't dodge what is docked to its own ship
+  - the circle sits on the middle of the hull, not on a grid origin that can lie well off it
 - [`Content.Server/Physics/Controllers/MoverController.cs`](../../Physics/Controllers/MoverController.cs): the helm's turn rate limit holds for every pilot and the autopilot
 - [`Content.Server/Radio/EntitySystems/RadioSystem.cs`](../../Radio/EntitySystems/RadioSystem.cs): shortband calls from a player ship carry its name
 - [`Content.Server/Shuttles/Components/ShuttleConsoleComponent.cs`](../../Shuttles/Components/ShuttleConsoleComponent.cs): use the supplied quiet autopilot disengagement cue.
@@ -301,6 +313,7 @@ A player whose client comes back presses the key again. `WGHeldInputReleaseTest`
   - the no-drive refusal goes only to the sender
   - a jump needs a powered drive; this is the test the helm's FTL page reports
   - from the jumping ship; it was from the other ship to its own helm, so small ships blocked at full range
+  - a ship docked at a station isn't in the fight the check is there for
   - docked grids that jump along count toward the mass
   - takes the jumping group's mass
 - [`Content.Server/Shuttles/Systems/ShuttleSystem.FasterThanLight.cs`](../../Shuttles/Systems/ShuttleSystem.FasterThanLight.cs)

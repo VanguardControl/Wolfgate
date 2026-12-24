@@ -4,7 +4,7 @@ Anvilhold Drydock, whose docks take visiting ships though it can't be piloted (`
 (`WGDrydock`, `Resources/Maps/_WG/Drydock/drydock.yml`) that repairs and refits
 ships parked in its five berths: North, South, Small North, Small South and the EVA dock's. A pilot either pulls up to a berth console or hails the
 dockmaster from their helm (Hailing module) and books a berth. A ship sold with a mobile drydock console also works as one, paying in
-materials instead of credits. A `WGDrydockRepairVoucher` on the payer, in hand, a worn slot or a cyborg's put-away tool module, pays for one whole
+materials instead of credits. A `WGDrydockRepairVoucher` on the payer, in hand, a worn slot or a cyborg's put-away gripper module, pays for one whole
 repair at a console that takes credits; it is used up when the work starts and handed back if the job aborts
 (`WGDrydockSystem.Vouchers.cs`). `IssueShipVouchers` (used by Reaver bounties) binds one to each helping ship, which it
 alone can repair, and skips a ship that still holds an unused one. A helper's ship is the deeded ship their player
@@ -33,8 +33,8 @@ come in until the centre of its bounds is in the area.
 
 Cranes come in three sizes, `WGDrydockCrane` (36-tile arm), `WGDrydockCraneLarge` (60) and `WGDrydockCraneHuge` (80,
 the station's), each with a `Mirrored` variant. They are 2x2 HV machines whose speed scales with the power they get.
-Below 25% a crane stalls, and starting work needs every crane at half power. A job whose cranes stay stalled for
-`powerAbortTime` (60 s) aborts and refunds its unfinished work.
+Below 25% a crane stalls. A job starts on the cranes that have at least half their power and leaves the others parked; it
+needs one. A job whose cranes all stay stalled for `powerAbortTime` (60 s) aborts and refunds its unfinished work.
 
 Each arm lane is scanned every 2 s, gap included. A solid entity there (walls, windows, machines; not cables, pipes
 or decals) blocks the crane: it takes no work, and stalls its slot if it blocks mid-job. The boom also stops short of
