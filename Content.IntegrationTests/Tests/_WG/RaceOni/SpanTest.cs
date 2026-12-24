@@ -11,6 +11,7 @@ using Content.Shared.Gravity;
 using Content.Shared.Hands.Components;
 using Content.Shared.Movement.Pulling.Components;
 using Content.Shared.Movement.Pulling.Systems;
+using Content.Shared.Verbs;
 using Robust.Shared.GameObjects;
 using Robust.Shared.Map;
 using Robust.Shared.Maths;
@@ -71,7 +72,7 @@ public sealed class SpanTest
         await pair.CleanReturnAsync();
     }
 
-    /// <summary>A player clicks the Oni to get over, with a crate, and the hand on the other hull to get back.</summary>
+    /// <summary>A player gets over through the menu, with a crate, and clicks the hand on the other hull to get back.</summary>
     [Test]
     public async Task APlayerIsHandedAcrossAndBack()
     {
@@ -94,7 +95,7 @@ public sealed class SpanTest
         });
         await pair.RunTicksSync(10);
 
-        await OniTestClient.Click(pair, oni);
+        await OniTestClient.Pick<InteractionVerb>(pair, oni, "wg-oni-span-verb-pass");
         await pair.RunSeconds(1.5f);
         EntityUid grip = default;
         await server.WaitAssertion(() =>
@@ -106,6 +107,8 @@ public sealed class SpanTest
                 Assert.That(entMan.GetComponent<PullerComponent>(human).Pulling, Is.EqualTo(crate));
             });
             grip = entMan.GetComponent<WGOniSpanComponent>(oni).Grip;
+            // With a hand free, a plain click will do.
+            server.System<PullingSystem>().TryStopPull(crate, entMan.GetComponent<PullableComponent>(crate));
         });
 
         await OniTestClient.Click(pair, grip);

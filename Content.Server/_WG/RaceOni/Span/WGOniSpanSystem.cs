@@ -333,7 +333,8 @@ public sealed partial class WGOniSpanSystem : EntitySystem
     /// <summary>Whether a ship is in a jump, about to be, or has its engines on.</summary>
     private bool IsLeaving(EntityUid hull)
     {
-        return HasComp<FTLComponent>(hull) || TryComp<ShuttleComponent>(hull, out var shuttle) && shuttle.ThrustDirections != DirectionFlag.None;
+        return HasComp<FTLComponent>(hull) || TryComp<ShuttleComponent>(hull, out var shuttle)
+               && (shuttle.ThrustDirections != DirectionFlag.None || shuttle.WGAngularFiring == true);
     }
 
     /// <summary>How fast two hulls move past each other at this place, turning counted.</summary>
@@ -375,7 +376,7 @@ public sealed partial class WGOniSpanSystem : EntitySystem
             return "wg-oni-span-off";
 
         if (IsLeaving(span.Near) || IsLeaving(span.Far) || Drift(span.Near, span.Far, here.Position) > spanner.BreakSpeed
-            || (far.Position - near.Position).Length() > MathF.Max(span.Distance, spanner.Gap) + spanner.Stretch)
+            || (far.Position - near.Position).Length() > span.Distance + spanner.Stretch)
             return "wg-oni-span-torn";
 
         if (now < span.NextStrain)
