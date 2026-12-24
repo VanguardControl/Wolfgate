@@ -172,11 +172,14 @@ public sealed class TakeTheGlowTest : ChitinidTestBase
             Assert.That(Glow.TryStart(Ent(taker), patient), Is.True);
             Assert.That(SEntMan.HasComponent<WGAskedComponent>(patient), Is.False, "it asked a sleeper.");
         });
-        await RunSeconds(11);
+        await RunSeconds(5);
+        await Server.WaitAssertion(() =>
+            Assert.That(SEntMan.HasComponent<SleepingComponent>(patient), Is.True, "Precondition: they woke up."));
+        await RunSeconds(6);
 
+        // The relief itself wakes them, as any large change of damage does.
         await Server.WaitAssertion(() =>
         {
-            Assert.That(SEntMan.HasComponent<SleepingComponent>(patient), Is.True, "Precondition: they woke up.");
             Assert.That(Radiation(patient), Is.EqualTo(15f).Within(0.01f), "the sleeper wasn't treated.");
         });
     }
