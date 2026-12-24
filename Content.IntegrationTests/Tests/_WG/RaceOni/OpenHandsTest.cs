@@ -3,6 +3,7 @@ using System.Numerics;
 using Content.IntegrationTests.Pair;
 using Content.Server._WG.RaceOni.OpenHands;
 using Content.Shared._WG.MeleeCombat;
+using Content.Shared._WG.RaceOni.OpenHands;
 using Content.Shared._WG.Wolfmed.Wounds;
 using Content.Shared.Damage;
 using Content.Shared.Hands.EntitySystems;
@@ -115,13 +116,13 @@ public sealed class OpenHandsTest
         {
             Assert.That(rig.X - start, Is.InRange(2f, 3.05f), "flew too far or not at all");
             Assert.That(rig.Entities.System<StandingStateSystem>().IsDown(rig.Target), Is.True, "landed on their feet");
-            Assert.That(rig.Move.CanMove(rig.Oni, rig.Target), Is.False, "moved again at once");
+            Assert.That(rig.Entities.System<WGMoveRulesSystem>().CanMove(rig.Oni, rig.Target), Is.False, "moved again at once");
         });
         await pair.RunSeconds(5.5f);
 
         await server.WaitAssertion(() =>
         {
-            Assert.That(rig.Move.CanMove(rig.Oni, rig.Target), Is.True, "never open to it again");
+            Assert.That(rig.Entities.System<WGMoveRulesSystem>().CanMove(rig.Oni, rig.Target), Is.True, "never open to it again");
             Assert.That(rig.X, Is.LessThan(floor + 4f), "left the floor");
         });
 

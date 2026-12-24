@@ -58,7 +58,7 @@
 
   Pick your two under Oni Schools in the traits. If you pick none, you know Mountain and River.
 
-  Nobody can be pushed, thrown or otherwise moved twice in 6 seconds. Someone who isn't in a fight is only pushed one tile out of the way.
+  Nobody can be pushed, thrown or otherwise moved twice in 6 seconds. Someone who isn't in a fight is only pushed one tile out of the way. You can't move anyone who is cuffed, asleep, badly hurt or in someone else's grip.
 
   ## Kata
 
@@ -66,7 +66,7 @@
 
   - [bold]Put Away.[/bold] Light, light, then heavy attack with an open locker or crate behind them. In they go. They can push it open after a second.
   - [bold]Change Places.[/bold] Light, dodge, light. You swap spots.
-  - [bold]Hang Up the Coat.[/bold] Parry, light, then heavy attack with a wall behind them. They hang by the collar for 3 seconds. They can still shoot and guard, and tapping the movement keys gets them down sooner.
+  - [bold]Hang Up the Coat.[/bold] Parry, light, then heavy attack with a wall behind them. They hang by the collar for 3 seconds. They can still shoot and guard, and tapping the movement keys gets them down sooner. It doesn't work in River, where the parry already caught them.
   - [bold]Sweep.[/bold] A school's heavy attack, light, dodge. Everyone standing close by without a guard up sits down for a second.
 
   The last step costs 15 stamina and does no damage. A parry, a dodge that slips your blow or too long a pause clears the dots. The same kata doesn't work on the same person twice in 30 seconds.
@@ -89,7 +89,7 @@
   - A dodge slips it. So does stepping out of the lane.
   - With a wall at the end your horns are stuck for 3 seconds, and you are open to every blow. Someone behind you can hold you there 2 seconds longer.
 
-  [bold]Between Two Palms.[/bold] Tap guard in the last moment of a heavy attack with a weapon, and you catch the blade. Now you both click as fast as you can for up to 3 seconds. If you win, the weapon is yours, and a second tap tosses it behind you.
+  [bold]Between Two Palms.[/bold] Tap guard in the last moment of a heavy attack with a weapon, and you catch the blade. Now you both click as fast as you can for up to 3 seconds. Whoever leaves combat mode or lies down loses. If you win, the weapon is yours, and a second tap tosses it behind you.
 
   - Too early is only a guard, and a feint punishes that. Too late, and the blow lands.
   - It costs 15 stamina, and you can try again after 10 seconds. An energy blade burns your hands.

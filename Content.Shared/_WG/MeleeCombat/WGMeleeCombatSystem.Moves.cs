@@ -2,6 +2,7 @@ using System.Numerics;
 using Content.Shared._Mono.Claws.ClawTypes;
 using Content.Shared._Mono.Claws.Components;
 using Content.Shared._WG.RaceOni.OpenHands;
+using Content.Shared._WG.RaceOni.TwoPalms;
 using Content.Shared.Damage.Prototypes;
 using Content.Shared.Examine;
 using Content.Shared.FixedPoint;
@@ -33,7 +34,7 @@ public sealed partial class WGMeleeCombatSystem
     /// <summary>Starts winding up a heavy blow, paying its stamina up front. The blow lands when the windup ends.</summary>
     public bool TryStartWindup(EntityUid user, EntityUid weapon)
     {
-        if (!TryComp<WGMeleeCombatantComponent>(user, out var combatant) || combatant.WindupWeapon != null ||
+        if (!TryComp<WGMeleeCombatantComponent>(user, out var combatant) || combatant.WindupWeapon != null || HasComp<WGPalmLockComponent>(user) ||
             !_melee.TryGetWeapon(user, out var held, out var melee) || held != weapon ||
             !CanFight(user) || IsAttackLocked(user) || melee.NextAttack > _timing.CurTime)
             return false;
@@ -259,6 +260,9 @@ public sealed partial class WGMeleeCombatSystem
     /// </summary>
     public bool TryDodge(EntityUid uid)
     {
+        if (HasComp<WGPalmLockComponent>(uid))
+            return false;
+
         var direction = _mover.GetWishDir(uid);
         if (direction.LengthSquared() <= 1e-4f && TryFallFlat(uid))
             return true;

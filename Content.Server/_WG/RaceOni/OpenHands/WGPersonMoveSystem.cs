@@ -1,12 +1,10 @@
 using System.Numerics;
 using Content.Server.Tiles;
 using Content.Shared._WG.RaceOni.OpenHands;
-using Content.Shared.Buckle.Components;
 using Content.Shared.Chasm;
 using Content.Shared.Damage;
 using Content.Shared.Damage.Prototypes;
 using Content.Shared.FixedPoint;
-using Content.Shared.Gravity;
 using Content.Shared.IdentityManagement;
 using Content.Shared.Maps;
 using Content.Shared.Movement.Pulling.Components;
@@ -19,7 +17,6 @@ using Content.Shared.Throwing;
 using Robust.Shared.Map;
 using Robust.Shared.Map.Components;
 using Robust.Shared.Physics;
-using Robust.Shared.Physics.Components;
 using Robust.Shared.Physics.Systems;
 using Robust.Shared.Prototypes;
 using Robust.Shared.Timing;
@@ -37,7 +34,6 @@ public sealed partial class WGPersonMoveSystem : EntitySystem
     [Dependency] private IGameTiming _timing = default!;
     [Dependency] private IPrototypeManager _proto = default!;
     [Dependency] private PullingSystem _pulling = default!;
-    [Dependency] private SharedGravitySystem _gravity = default!;
     [Dependency] private SharedMapSystem _map = default!;
     [Dependency] private SharedPhysicsSystem _physics = default!;
     [Dependency] private SharedPopupSystem _popup = default!;
@@ -45,6 +41,7 @@ public sealed partial class WGPersonMoveSystem : EntitySystem
     [Dependency] private SharedTransformSystem _transform = default!;
     [Dependency] private ThrowingSystem _throwing = default!;
     [Dependency] private TurfSystem _turf = default!;
+    [Dependency] private WGMoveRulesSystem _rules = default!;
 
     private static readonly ProtoId<DamageTypePrototype> Blunt = "Blunt";
 
@@ -84,38 +81,24 @@ public sealed partial class WGPersonMoveSystem : EntitySystem
         }
     }
 
-    /// <summary>Whether someone was moved a moment ago, by anyone, and is left alone for now.</summary>
-    public bool IsSpared(EntityUid uid)
-    {
-        return TryComp<WGMovedAsideComponent>(uid, out var moved) && _timing.CurTime < moved.Until;
-    }
-
     /// <summary>Notes that someone was just put somewhere else.</summary>
-    public void Spare(EntityUid uid, EntityUid by)
+    public void Spare(EntityUid uid, EntityUid by, bool caught = false)
     {
         var moved = EnsureComp<WGMovedAsideComponent>(uid);
         moved.Until = _timing.CurTime + Mercy;
         moved.By = by;
-    }
-
-    /// <summary>Whether this body can be moved by that one now: it stands or lies free, isn't too heavy and wasn't moved just now.</summary>
-    public bool CanMove(EntityUid by, EntityUid target)
-    {
-        var heaviest = CompOrNull<WGOpenHandsComponent>(by)?.MaxMass ?? 1f;
-        return by != target && !IsSpared(target) && !Transform(target).Anchored
-               && !(TryComp<BuckleComponent>(target, out var buckle) && buckle.Buckled)
-               && !_gravity.IsWeightless(target) && !_gravity.IsWeightless(by)
-               && TryComp<PhysicsComponent>(by, out var own) && TryComp<PhysicsComponent>(target, out var body)
-               && body.BodyType is BodyType.Dynamic or BodyType.KinematicController && body.Mass <= own.Mass * heaviest;
+        moved.CaughtBy = caught ? by : null;
+        Dirty(uid, moved);
     }
 
     /// <summary>
     /// Sends someone off, as far as there is room. With a <paramref name="down"/> time they land on their back, without
-    /// one they stay on their feet.
+    /// one they stay on their feet. <paramref name="thrown"/> is for the throw that follows a catch.
     /// </summary>
-    public bool TrySend(EntityUid by, EntityUid target, Vector2 way, float distance, float speed, TimeSpan? down = null, float wallDamage = 0f)
+    public bool TrySend(EntityUid by, EntityUid target, Vector2 way, float distance, float speed, TimeSpan? down = null, float wallDamage = 0f,
+        bool thrown = false)
     {
-        if (!CanMove(by, target) || way.LengthSquared() < 0.0001f)
+        if (!_rules.CanMove(by, target, thrown) || way.LengthSquared() < 0.0001f)
             return false;
 
         way = Vector2.Normalize(way);
@@ -236,5 +219,6 @@ public sealed partial class WGPersonMoveSystem : EntitySystem
     private void OnRejuvenate(Entity<WGMovedAsideComponent> ent, ref RejuvenateEvent args)
     {
         ent.Comp.Until = TimeSpan.Zero;
+        Dirty(ent);
     }
 }

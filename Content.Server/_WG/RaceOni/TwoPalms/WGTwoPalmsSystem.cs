@@ -4,6 +4,7 @@ using Content.Shared._WG.MeleeCombat;
 using Content.Shared._WG.RaceOni.OpenHands;
 using Content.Shared._WG.RaceOni.TwoPalms;
 using Content.Shared._WG.Wolfmed.Wounds;
+using Content.Shared.CombatMode;
 using Content.Shared.Damage;
 using Content.Shared.Damage.Components;
 using Content.Shared.Damage.Prototypes;
@@ -14,8 +15,11 @@ using Content.Shared.Hands.EntitySystems;
 using Content.Shared.IdentityManagement;
 using Content.Shared.Interaction;
 using Content.Shared.Interaction.Components;
+using Content.Shared.Mobs.Systems;
 using Content.Shared.Popups;
 using Content.Shared.Rejuvenate;
+using Content.Shared.Standing;
+using Content.Shared.Stunnable;
 using Content.Shared.Throwing;
 using Content.Shared.Weapons.Melee;
 using Content.Shared.Weapons.Ranged.Components;
@@ -38,12 +42,15 @@ public sealed partial class WGTwoPalmsSystem : EntitySystem
     [Dependency] private IGameTiming _timing = default!;
     [Dependency] private IPrototypeManager _proto = default!;
     [Dependency] private SharedAudioSystem _audio = default!;
+    [Dependency] private MobStateSystem _mobState = default!;
+    [Dependency] private SharedCombatModeSystem _combat = default!;
     [Dependency] private SharedHandsSystem _hands = default!;
     [Dependency] private SharedInteractionSystem _interaction = default!;
     [Dependency] private SharedMeleeWeaponSystem _weapons = default!;
     [Dependency] private SharedPopupSystem _popup = default!;
     [Dependency] private SharedTransformSystem _transform = default!;
     [Dependency] private StaminaSystem _stamina = default!;
+    [Dependency] private StandingStateSystem _standing = default!;
     [Dependency] private ThrowingSystem _throwing = default!;
     [Dependency] private WGMeleeCombatSystem _melee = default!;
     [Dependency] private WGOpenHandsSystem _open = default!;
@@ -99,6 +106,9 @@ public sealed partial class WGTwoPalmsSystem : EntitySystem
             var most = CompOrNull<WGTwoPalmsComponent>(uid)?.Lead ?? 1f;
             if (!Holds(uid, comp.Other, comp.Weapon))
                 End((uid, comp), false);
+            // Whoever backs out of it has lost it, so no key is a way out.
+            else if (GivesUp(uid) || GivesUp(comp.Other))
+                End((uid, comp), !GivesUp(uid));
             else if (now >= comp.Until || MathF.Abs(lead) >= most)
                 End((uid, comp), lead > 0f);
             else if (MathF.Abs(comp.Lead - lead / most) > 0.02f)
@@ -204,10 +214,17 @@ public sealed partial class WGTwoPalmsSystem : EntitySystem
         ent.Comp.Pulls += 0.75f + 0.5f * left;
     }
 
-    /// <summary>Whether both are still at it, with the weapon in its owner's hand.</summary>
+    /// <summary>Whether someone left combat mode or lay down.</summary>
+    private bool GivesUp(EntityUid uid)
+    {
+        return !_combat.IsInCombatMode(uid) || _standing.IsDown(uid);
+    }
+
+    /// <summary>Whether both can still pull, with the weapon in either of its owner's hands.</summary>
     private bool Holds(EntityUid palms, EntityUid blade, EntityUid weapon)
     {
-        return _melee.CanFight(palms) && _melee.CanFight(blade) && !TerminatingOrDeleted(weapon) && _melee.HeldWeapon(blade) == weapon
+        return _mobState.IsAlive(palms) && _mobState.IsAlive(blade) && !HasComp<StunnedComponent>(palms) && !HasComp<StunnedComponent>(blade)
+               && !TerminatingOrDeleted(weapon) && _hands.IsHolding(blade, weapon, out _)
                && _interaction.InRangeUnobstructed(palms, blade, Reach + 0.5f);
     }
 

@@ -78,7 +78,8 @@ public sealed partial class WGMeleeWindupInputSystem : EntitySystem
             return system._player.LocalEntity is { } user &&
                    entManager.HasComponent<WGMeleeCombatantComponent>(user) &&
                    system._combat.CanFight(user) &&
-                   system._mover.GetWishDir(user).LengthSquared() > 1e-4f;
+                   (system._mover.GetWishDir(user).LengthSquared() > 1e-4f ||
+                    system._combat.Stance(user)?.Sways == true); // a drunk one falls flat standing still
         }
     }
 

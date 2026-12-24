@@ -1,3 +1,4 @@
+using Content.Shared._NF.Cloning;
 using Content.Shared._WG.MeleeCombat;
 using Robust.Shared.GameStates;
 using Robust.Shared.Prototypes;
@@ -9,7 +10,7 @@ namespace Content.Shared._WG.RaceOni.OpenHands;
 /// them. Players pick theirs as traits.
 /// </summary>
 [RegisterComponent, NetworkedComponent, AutoGenerateComponentState, AutoGenerateComponentPause]
-public sealed partial class WGHandSchoolsComponent : Component
+public sealed partial class WGHandSchoolsComponent : Component, ITransferredByCloning
 {
     /// <summary>What everyone's hands can do, and the first in the round.</summary>
     [DataField]

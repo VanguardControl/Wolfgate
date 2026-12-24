@@ -7,12 +7,16 @@ public sealed partial class MeleeWeaponSystem
 {
     [Dependency] private WGKataSystem _wgKata = default!;
 
+    private TimeSpan _wgNextGrab;
+
     /// <summary>Whether the heavy attack key ends a kata, and sends it if so.</summary>
     public bool WGEndsKata(EntityUid user, EntityUid weapon)
     {
-        if (weapon != user || !_wgKata.CanFinish(user, WGKataStep.Grab, null))
+        // Sent once. If the server saw it otherwise, the key does what it always does.
+        if (weapon != user || Timing.CurTime < _wgNextGrab || !_wgKata.CanFinish(user, WGKataStep.Grab, null))
             return false;
 
+        _wgNextGrab = Timing.CurTime + TimeSpan.FromSeconds(1);
         RaisePredictiveEvent(new WGKataGrabEvent());
         return true;
     }

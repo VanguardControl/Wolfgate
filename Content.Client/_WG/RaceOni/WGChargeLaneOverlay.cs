@@ -11,8 +11,6 @@ namespace Content.Client._WG.RaceOni;
 /// <summary>The red lane on the floor ahead of someone with their head down. It fills up as the moment they run comes near.</summary>
 public sealed class WGChargeLaneOverlay : Overlay
 {
-    private const float HalfWidth = 0.42f;
-
     private static readonly Color Fill = Color.FromHex("#d61818");
     private static readonly Color Rim = Color.FromHex("#ffd8d0");
 
@@ -50,7 +48,7 @@ public sealed class WGChargeLaneOverlay : Overlay
             var wait = (charge.Goes - charge.Lowered).TotalSeconds;
             var share = wait <= 0 ? 1f : (float) Math.Clamp((now - charge.Lowered).TotalSeconds / wait, 0, 1);
             var way = charge.Way;
-            var side = new Vector2(-way.Y, way.X) * HalfWidth;
+            var side = new Vector2(-way.Y, way.X) * WGChargingComponent.HalfWidth;
             var end = start.Position + way * (charge.Length + 0.45f);
             Quad(handle, start.Position, end, side, Fill.WithAlpha(0.22f));
             Quad(handle, start.Position, Vector2.Lerp(start.Position, end, share), side, Fill.WithAlpha(0.4f));

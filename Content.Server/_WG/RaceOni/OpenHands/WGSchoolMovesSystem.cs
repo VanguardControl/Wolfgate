@@ -23,6 +23,7 @@ public sealed partial class WGSchoolMovesSystem : EntitySystem
     [Dependency] private SharedPopupSystem _popup = default!;
     [Dependency] private SharedTransformSystem _transform = default!;
     [Dependency] private WGMeleeCombatSystem _melee = default!;
+    [Dependency] private WGMoveRulesSystem _rules = default!;
     [Dependency] private WGPersonMoveSystem _move = default!;
 
     /// <summary>How near a held body has to be to be thrown, in tiles.</summary>
@@ -112,7 +113,7 @@ public sealed partial class WGSchoolMovesSystem : EntitySystem
         var braced = TryComp<WGMeleeCombatantComponent>(target, out var fighter)
                      && (fighter.Guarding || _timing.CurTime < fighter.EvadeUntil);
         if (braced || !_melee.IsFighting(target)
-            || !_move.TrySend(by, target, _transform.GetWorldRotation(by).ToWorldVec(), distance, hands.Speed, hands.DownTime, hands.WallDamage))
+            || !_move.TrySend(by, target, _transform.GetWorldRotation(by).ToWorldVec(), distance, hands.Speed, hands.DownTime, hands.WallDamage, thrown: true))
         {
             _popup.PopupEntity(Loc.GetString("wg-oni-throw-fails", ("target", Identity.Entity(target, EntityManager))), by, by);
             return false;
@@ -139,7 +140,7 @@ public sealed partial class WGSchoolMovesSystem : EntitySystem
     /// <summary>Takes hold of the arm that swung, and turns its owner past to the other side if there is room.</summary>
     public bool TryCatch(EntityUid by, EntityUid target)
     {
-        if (TerminatingOrDeleted(by) || TerminatingOrDeleted(target) || !_move.CanMove(by, target) || !_pulling.TryStartPull(by, target))
+        if (TerminatingOrDeleted(by) || TerminatingOrDeleted(target) || !_rules.CanMove(by, target) || !_pulling.TryStartPull(by, target))
             return false;
 
         var here = _transform.GetMapCoordinates(by);
@@ -148,6 +149,8 @@ public sealed partial class WGSchoolMovesSystem : EntitySystem
         if (here.MapId == there.MapId && _move.IsClear(target, here, spot))
             _transform.SetMapCoordinates(target, spot);
 
+        // It counts as a move. Only the throw it leads to can follow at once.
+        _move.Spare(target, by, caught: true);
         _popup.PopupEntity(Loc.GetString("wg-oni-catch", ("user", Identity.Entity(by, EntityManager)), ("target", Identity.Entity(target, EntityManager))),
             target, PopupType.MediumCaution);
         return true;

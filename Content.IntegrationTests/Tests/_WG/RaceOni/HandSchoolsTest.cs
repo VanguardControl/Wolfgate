@@ -1,14 +1,24 @@
 #nullable enable
 using Content.Server._WG.RaceOni.OpenHands;
 using Content.Shared._WG.MeleeCombat;
+using Content.Shared._NF.Cloning;
+using Content.Shared._WG.RaceOni.Kata;
 using Content.Shared._WG.RaceOni.OpenHands;
+using Content.Shared.Actions.Events;
+using Content.Shared.Bed.Sleep;
+using Content.Shared.CombatMode.Pacification;
+using Content.Shared.Cuffs;
 using Content.Shared.Damage;
+using Content.Shared.Mobs;
+using Content.Shared.Mobs.Systems;
+using Content.Shared.Movement.Pulling.Components;
 using Content.Shared.Movement.Pulling.Systems;
 using Content.Shared.Standing;
 using Content.Shared.Traits;
 using Content.Shared.Weapons.Melee;
 using Robust.Shared.GameObjects;
 using Robust.Shared.Input;
+using Robust.Shared.Serialization.Manager;
 
 namespace Content.IntegrationTests.Tests._WG.RaceOni;
 
@@ -61,12 +71,17 @@ public sealed class HandSchoolsTest : OniClientTest
             var damage = SEntMan.GetComponent<DamageableComponent>(target).TotalDamage;
             Assert.That(damage.Float(), Is.Zero, "a push hurt");
 
-            // Rooted: a shove does nothing, whatever the dice say.
-            var fists = SEntMan.GetComponent<MeleeWeaponComponent>(target);
-            Transform.SetCoordinates(target, Beside(1f));
-            fists.NextAttack = STiming.CurTime;
-            SEntMan.System<SharedMeleeWeaponSystem>().AttemptDisarmAttack(target, target, fists, SPlayer);
-            Assert.That(SEntMan.System<StandingStateSystem>().IsDown(SPlayer), Is.False);
+            // Rooted: the shove itself is refused, before any dice. In plain hands it isn't.
+            bool Refused()
+            {
+                var shove = new DisarmAttemptEvent(SPlayer, target);
+                SEntMan.EventBus.RaiseLocalEvent(SPlayer, shove);
+                return shove.Cancelled;
+            }
+
+            Assert.That(Refused(), Is.True, "Mountain was shoved");
+            Assert.That(Combat.SetFistMode(SPlayer, "WGMeleeModePlainHands"), Is.True);
+            Assert.That(Refused(), Is.False);
         });
     }
 
@@ -99,6 +114,9 @@ public sealed class HandSchoolsTest : OniClientTest
         {
             Assert.That(Combat.Held(SPlayer), Is.EqualTo(target), "the arm got away");
             Assert.That(X(target), Is.LessThan(-0.5f), "they weren't turned past");
+            var rules = SEntMan.System<WGMoveRulesSystem>();
+            Assert.That(rules.CanMove(SPlayer, target), Is.False, "the catch doesn't count as a move");
+            Assert.That(rules.CanMove(SPlayer, target, thrown: true), Is.True, "the throw can't follow it");
             Combat.LowerGuard(SPlayer);
         });
 
@@ -132,6 +150,60 @@ public sealed class HandSchoolsTest : OniClientTest
             Assert.That(moves.TryThrow(SPlayer, target, 3f), Is.False, "threw someone behind a guard");
             Combat.LowerGuard(target);
             Assert.That(moves.TryThrow(SPlayer, target, 3f), Is.True);
+        });
+    }
+
+    [Test]
+    public async Task PrisonersPatientsAndTheHeldAreLeftAlone()
+    {
+        var target = await Person(1f);
+        var other = await Person(2f);
+        await Server.WaitAssertion(() =>
+        {
+            var rules = SEntMan.System<WGMoveRulesSystem>();
+            Assert.That(rules.CanMove(SPlayer, target), Is.True);
+
+            // Someone else's grip.
+            Assert.That(SEntMan.System<PullingSystem>().TryStartPull(other, target), Is.True);
+            Assert.That(rules.CanMove(SPlayer, target), Is.False, "took them off someone");
+            SEntMan.System<PullingSystem>().TryStopPull(target, SEntMan.GetComponent<PullableComponent>(target));
+            Assert.That(rules.CanMove(SPlayer, target), Is.True);
+
+            SEntMan.EnsureComponent<SleepingComponent>(target);
+            Assert.That(rules.CanMove(SPlayer, target), Is.False, "moved a sleeper");
+            SEntMan.RemoveComponent<SleepingComponent>(target);
+
+            var cuffs = SEntMan.SpawnAttachedTo("Handcuffs", Beside(1f));
+            Assert.That(SEntMan.System<SharedCuffableSystem>().TryAddNewCuffs(target, other, cuffs), Is.True);
+            Assert.That(rules.CanMove(SPlayer, target), Is.False, "freed a prisoner");
+
+            SEntMan.EnsureComponent<PacifiedComponent>(SPlayer);
+            Assert.That(rules.CanMove(SPlayer, other), Is.False, "pacified and still at it");
+            SEntMan.RemoveComponent<PacifiedComponent>(SPlayer);
+
+            SEntMan.System<MobStateSystem>().ChangeMobState(other, MobState.Critical);
+            Assert.That(rules.CanMove(SPlayer, other), Is.False, "moved a patient");
+        });
+    }
+
+    [Test]
+    public async Task ACloneKeepsWhatItWasTaught()
+    {
+        var clone = await Person(3f, id: "MobOni");
+        await Server.WaitAssertion(() =>
+        {
+            SEntMan.System<WGHandSchoolsSystem>().Learn(SPlayer, "WGMeleeModeBell");
+            SEntMan.System<WGKataSystem>().Learn(SPlayer, WGKataKind.HangUp);
+
+            // What the cloner does with each component that goes along.
+            var copy = Server.ResolveDependency<ISerializationManager>();
+            SEntMan.AddComponent(clone, copy.CreateCopy(SEntMan.GetComponent<WGHandSchoolsComponent>(SPlayer), notNullableOverride: true), overwrite: true);
+            SEntMan.AddComponent(clone, copy.CreateCopy(SEntMan.GetComponent<WGKataComponent>(SPlayer), notNullableOverride: true), overwrite: true);
+            Assert.That(SEntMan.GetComponent<WGHandSchoolsComponent>(SPlayer), Is.InstanceOf<ITransferredByCloning>());
+            Assert.That(SEntMan.GetComponent<WGKataComponent>(SPlayer), Is.InstanceOf<ITransferredByCloning>());
+            Assert.That(SEntMan.GetComponent<WGHandSchoolsComponent>(clone).Modes, Is.EqualTo(SEntMan.GetComponent<WGHandSchoolsComponent>(SPlayer).Modes));
+            Assert.That(SEntMan.GetComponent<WGKataComponent>(clone).Known, Is.EqualTo(SEntMan.GetComponent<WGKataComponent>(SPlayer).Known));
+            Assert.That(SEntMan.GetComponent<WGKataComponent>(clone).Known, Does.Contain(WGKataKind.HangUp));
         });
     }
 

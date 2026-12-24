@@ -148,7 +148,7 @@ public sealed partial class WGFeastSystem : EntitySystem
         var best = float.MaxValue;
         foreach (var table in _lookup.GetEntitiesInRange<PlaceableSurfaceComponent>(Transform(ent).Coordinates, ent.Comp.TableRange))
         {
-            if (!Transform(table).Anchored || HasComp<WGFeastComponent>(table) || !_interaction.InRangeUnobstructed(ent, table.Owner, ent.Comp.TableRange)
+            if (!Transform(table).Anchored || HasComp<WGFeastComponent>(table) || !_interaction.InRangeUnobstructed(ent.Owner, table.Owner, ent.Comp.TableRange)
                 || !Transform(ent).Coordinates.TryDistance(EntityManager, Transform(table).Coordinates, out var distance) || distance >= best)
                 continue;
 

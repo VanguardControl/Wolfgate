@@ -1,4 +1,5 @@
 #nullable enable
+using Content.Server._WG.RaceOni.OpenHands;
 using Content.Shared._WG.MeleeCombat;
 using Content.Shared._WG.RaceOni.Kata;
 using Content.Shared.ActionBlocker;
@@ -157,6 +158,45 @@ public sealed class KataTest : OniClientTest
             Assert.That(standing.IsDown(open), Is.True);
             Assert.That(standing.IsDown(guarding), Is.False, "a guard didn't help");
             Assert.That(standing.IsDown(bystander), Is.False, "a bystander sat down");
+        });
+    }
+
+    [Test]
+    public async Task TheHandsHaveToReachThem()
+    {
+        EntityUid locker = default;
+        await Server.WaitPost(() =>
+        {
+            locker = SEntMan.SpawnAttachedTo("LockerSteel", Beside(5f));
+            SEntMan.System<SharedEntityStorageSystem>().OpenStorage(locker);
+        });
+        var target = await Person(1f);
+        await Punch(target);
+        await Punch(target);
+        await Server.WaitAssertion(() =>
+        {
+            var kata = SEntMan.System<WGKataSystem>();
+            Transform.SetCoordinates(target, Beside(4f));
+            Assert.That(kata.LockerBehind((SPlayer, Kata), target), Is.EqualTo(locker));
+            Assert.That(kata.CanFinish(SPlayer, WGKataStep.Grab, null), Is.False, "reached four tiles");
+
+            // Near enough, but moved by someone a moment ago.
+            Transform.SetCoordinates(locker, Beside(2f));
+            Transform.SetCoordinates(target, Beside(1f));
+            Assert.That(kata.CanFinish(SPlayer, WGKataStep.Grab, null), Is.True);
+            SEntMan.System<WGPersonMoveSystem>().Spare(target, SPlayer);
+            Assert.That(kata.CanFinish(SPlayer, WGKataStep.Grab, null), Is.False);
+        });
+
+        // The client knows it too, so the key shoves as ever.
+        await RunTicks(5);
+        await Client.WaitAssertion(() =>
+            Assert.That(CEntMan.System<WGKataSystem>().CanFinish(CPlayer, WGKataStep.Grab, null), Is.False, "the client swallows the key"));
+        await Tap(EngineKeyFunctions.UseSecondary);
+        await Server.WaitAssertion(() =>
+        {
+            Assert.That(SEntMan.System<SharedContainerSystem>().IsEntityInContainer(target), Is.False);
+            Assert.That(SEntMan.GetComponent<MeleeWeaponComponent>(SPlayer).NextAttack, Is.GreaterThan(STiming.CurTime), "the key did nothing");
         });
     }
 

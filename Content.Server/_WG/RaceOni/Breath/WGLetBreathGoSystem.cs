@@ -124,13 +124,14 @@ public sealed partial class WGLetBreathGoSystem : EntitySystem
         var range = ent.Comp.ClapRange;
         foreach (var burning in _lookup.GetEntitiesInRange<FlammableComponent>(Transform(ent).Coordinates, range))
         {
-            if (burning.Comp.OnFire && (burning.Owner == ent.Owner || _interaction.InRangeUnobstructed(ent, burning.Owner, range)))
+            if (burning.Comp.OnFire && (burning.Owner == ent.Owner || _interaction.InRangeUnobstructed(ent.Owner, burning.Owner, range)))
                 _flammable.Extinguish(burning, burning.Comp);
         }
 
         foreach (var smoke in _lookup.GetEntitiesInRange<SmokeComponent>(Transform(ent).Coordinates, range))
         {
-            if (_interaction.InRangeUnobstructed(ent, smoke.Owner, range))
+            // Foam is the same kind of thing, and it may be all that seals a breach. Only smoke blocks the view.
+            if (HasComp<OccluderComponent>(smoke) && _interaction.InRangeUnobstructed(ent.Owner, smoke.Owner, range))
                 QueueDel(smoke);
         }
 

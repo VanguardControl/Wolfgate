@@ -3,6 +3,7 @@ using Content.Shared._WG.MeleeCombat;
 using Content.Shared.Damage;
 using Content.Shared.Damage.Prototypes;
 using Content.Shared.FixedPoint;
+using Content.Shared.Hands.Components;
 using Content.Shared.Hands.EntitySystems;
 using Content.Shared.Inventory.VirtualItem;
 using Content.Shared.Movement.Pulling.Components;
@@ -30,9 +31,15 @@ public sealed partial class WGOpenHandsSystem : EntitySystem
         SubscribeLocalEvent<WGOpenHandsComponent, GetMeleeDamageEvent>(OnDamage);
     }
 
-    /// <summary>Whether someone's hands are empty, but for a grip on whoever they pull.</summary>
+    /// <summary>
+    /// Whether someone has two hands and nothing in them, but for a grip on whoever they pull. A hand that is gone or
+    /// doesn't work isn't among the hands of a body.
+    /// </summary>
     public bool HasEmptyHands(EntityUid uid)
     {
+        if (!TryComp<HandsComponent>(uid, out var hands) || hands.Count < 2)
+            return false;
+
         var pulled = CompOrNull<PullerComponent>(uid)?.Pulling;
         return _hands.EnumerateHeld(uid)
             .All(held => pulled != null && TryComp<VirtualItemComponent>(held, out var grip) && grip.BlockingEntity == pulled);

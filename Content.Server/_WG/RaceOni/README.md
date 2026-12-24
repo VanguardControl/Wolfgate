@@ -96,7 +96,9 @@ left open is filled with Mountain and River. With anything in either hand only P
 `WGPersonMoveSystem` moves people for every part of this module. It settles where they stop before they leave: short of the
 first solid thing on three lines a body wide, and short of the last floor before space, a chasm or lava. Whoever slides past
 that spot is put back on it. For 6 seconds nobody can move them again, by any of these moves (`WGMovedAsideComponent`, on the one
-who was moved). Nobody is moved in zero gravity, out of a seat, or at more than 1.5 times the Oni's weight. Someone who isn't
+who was moved). `WGMoveRulesSystem` says who can be moved, on the server and on clients: nobody cuffed, asleep, critical, Downed or
+carried, nobody in someone else's grip, and nobody at all by a pacified Oni. A catch counts as a move too, and only the same
+Oni's throw can follow it. Nobody is moved in zero gravity, out of a seat, or at more than 1.5 times the Oni's weight. Someone who isn't
 in a fight (`WGMeleeCombatSystem.IsFighting`) is pushed one tile at most and never thrown.
 
 ## Kata
@@ -115,6 +117,7 @@ knows three of four, picked as traits like the schools.
   client that made the move, so the dots over the head light up at once. `WGKataMovesSystem` does the end on the server.
 - The last step costs 15 stamina and does no damage. If it can't be done here, the key or the blow does what it always does.
 - A parry, a dodge that slips the blow, 4 seconds or a move on someone else clears the steps.
+- Put Away and Hang Up the Coat need the target within 1.5 tiles, with a clear way.
 - It only ends on someone in a fight or holding a weapon, never twice in 30 seconds with the same kata, and the first three
   also wait out the 6 seconds after any other move that puts people somewhere else.
 
@@ -126,6 +129,7 @@ ordinary guard, which a feint catches as it always does.
 
 - Both are locked (`WGPalmLockComponent`) for up to 3 seconds and pull by clicking. A pull is worth more with more stamina left. A
   lead of 8 pulls ends it early. Someone without a player pulls five times a second.
+- Leaving combat mode or lying down loses the pull. Neither can dodge, guard or wind up meanwhile.
 - Won, the weapon goes to the Oni's hand, and a second tap within 2 seconds tosses it 2 tiles behind them. Lost, or parted by
   anyone's blow, it stays where it is. It costs 15 stamina and has a wait of 10 seconds.
 - Guns, fists and weapons that can't be taken off their owner can't be caught. A weapon that does heat burns each palm for 5.
@@ -145,6 +149,7 @@ The Horns First action: a second with the head down, then up to 7 tiles straight
 
 - The lane is settled when the head goes down, and everyone sees exactly that lane (`WGChargeLaneOverlay`). It ends short of
   space, chasms and lava. The Oni can't turn, strike or shoot until it is over.
+- Only someone whose middle is within the painted lane, with nothing in between, is hit. A pacified Oni can't charge.
 - The first person in combat mode in the lane takes 12 Blunt and is sent ahead of the horns to the end, on their feet. A dodge
   slips it. Someone who isn't fighting is moved one tile to the side.
 - With something solid at the end the horns are stuck (`WGHornsStuckComponent`): 3 seconds in place and exposed. Someone behind
@@ -172,6 +177,7 @@ nothing else: `Count(uid)`, and `TrySpend(uid, count)`, which takes all of them 
 - Let a Breath Go, once every 6 seconds: on their feet, no hit breaks the next heavy blow within 8 seconds. On the floor, a
   knockdown is over. It does nothing for a body that is stunned or too hurt to stand.
 - Thunder Clap, with empty hands: puts out burning people, things and tiles within 3 tiles and clears smoke, not through walls.
+  Foam stays.
 - Whoever stays put beside a sitting Oni for a minute, out of combat mode, stops shaking and stuttering and gets 10 comfort.
 - `Tools/_WG/RaceOni/signs.py` draws the flame, the ripples and the kata dots.
 
@@ -243,7 +249,6 @@ tiles of the table, with nothing in the way, lasts half as long again and gives 
 - [`Content.Server/_WG/RaceOni/OneArm/CarryingSystem.OneArm.cs`](OneArm/CarryingSystem.OneArm.cs)
 - [`Content.Server/_WG/RaceOni/OneArm/WGOneArmCarrySystem.cs`](OneArm/WGOneArmCarrySystem.cs)
 - [`Content.Server/_WG/RaceOni/OneArm/WGOnOneArmComponent.cs`](OneArm/WGOnOneArmComponent.cs)
-- [`Content.Server/_WG/RaceOni/OpenHands/WGMovedAsideComponent.cs`](OpenHands/WGMovedAsideComponent.cs)
 - [`Content.Server/_WG/RaceOni/OpenHands/WGPersonMoveSystem.cs`](OpenHands/WGPersonMoveSystem.cs)
 - [`Content.Server/_WG/RaceOni/OpenHands/WGSchoolMovesSystem.cs`](OpenHands/WGSchoolMovesSystem.cs)
 - [`Content.Server/_WG/RaceOni/SharedGourd/WGGourdComponents.cs`](SharedGourd/WGGourdComponents.cs)
@@ -288,6 +293,8 @@ tiles of the table, with nothing in the way, lasts half as long again and gives 
 - [`Content.Shared/_WG/RaceOni/OpenHands/WGHandSchoolsComponent.cs`](../../../Content.Shared/_WG/RaceOni/OpenHands/WGHandSchoolsComponent.cs)
 - [`Content.Shared/_WG/RaceOni/OpenHands/WGHandSchoolsSystem.cs`](../../../Content.Shared/_WG/RaceOni/OpenHands/WGHandSchoolsSystem.cs)
 - [`Content.Shared/_WG/RaceOni/OpenHands/WGMeleeCombatSystem.OpenHands.cs`](../../../Content.Shared/_WG/RaceOni/OpenHands/WGMeleeCombatSystem.OpenHands.cs)
+- [`Content.Shared/_WG/RaceOni/OpenHands/WGMovedAsideComponent.cs`](../../../Content.Shared/_WG/RaceOni/OpenHands/WGMovedAsideComponent.cs)
+- [`Content.Shared/_WG/RaceOni/OpenHands/WGMoveRulesSystem.cs`](../../../Content.Shared/_WG/RaceOni/OpenHands/WGMoveRulesSystem.cs)
 - [`Content.Shared/_WG/RaceOni/OpenHands/WGOpenHandsComponent.cs`](../../../Content.Shared/_WG/RaceOni/OpenHands/WGOpenHandsComponent.cs)
 - [`Content.Shared/_WG/RaceOni/OpenHands/WGOpenHandsSystem.cs`](../../../Content.Shared/_WG/RaceOni/OpenHands/WGOpenHandsSystem.cs)
 - [`Content.Shared/_WG/RaceOni/SharedGourd/WGGourdSakeEffect.cs`](../../../Content.Shared/_WG/RaceOni/SharedGourd/WGGourdSakeEffect.cs)
