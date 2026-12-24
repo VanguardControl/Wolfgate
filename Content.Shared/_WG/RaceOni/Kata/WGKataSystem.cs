@@ -240,6 +240,11 @@ public sealed partial class WGKataSystem : EntitySystem
             if (kind == WGKataKind.Sweep ? !Swept((uid, kata)).Any() : kata.Target is not { } one || !CanDo((uid, kata), kind, one))
                 return false;
 
+            var attempt = new WGKataAttemptEvent(kind, kind == WGKataKind.Sweep ? null : kata.Target);
+            RaiseLocalEvent(uid, ref attempt);
+            if (attempt.Cancelled)
+                return false;
+
             due = kind;
             return true;
         }

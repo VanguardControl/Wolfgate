@@ -114,6 +114,13 @@ public sealed partial class WGHungUpComponent : Component
 [ByRefEvent]
 public readonly record struct WGKataChangedEvent(int Steps);
 
+/// <summary>
+/// Raised on a body to ask whether it can end this kata now, on the server and on clients. Cancel it to leave the key or
+/// the blow what it always is.
+/// </summary>
+[ByRefEvent]
+public record struct WGKataAttemptEvent(WGKataKind Kind, EntityUid? Target, bool Cancelled = false);
+
 /// <summary>Raised on a body that finished a kata. A sweep has no target.</summary>
 [ByRefEvent]
 public readonly record struct WGKataFinishedEvent(WGKataKind Kind, EntityUid? Target);
