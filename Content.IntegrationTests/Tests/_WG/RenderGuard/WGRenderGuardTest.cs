@@ -76,7 +76,7 @@ public sealed class WGRenderGuardTest : InteractionTest
             guard.Repair(); // Whatever else is there isn't this test's.
             CEntMan.GetComponent<InteractionOutlineComponent>(target).OnMouseEnter(target, true, 1);
 
-            var broken = CEntMan.SpawnEntity(null, MapCoordinates.Nullspace);
+            var broken = CEntMan.Spawn(null, MapCoordinates.Nullspace);
             var sprite = CEntMan.AddComponent<SpriteComponent>(broken);
             Client.ResolveDependency<ISerializationManager>()
                 .CopyTo(CEntMan.GetComponent<SpriteComponent>(target), ref sprite, notNullableOverride: true);
