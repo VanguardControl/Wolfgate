@@ -72,7 +72,7 @@
   id: WGVisorLowCharge
   status: true
   examine: wg-ipc-screen-examine-charge
-  icon: battery-empty
+  icon: triangle-exclamation
   order: 20
   color: "#ff6a4d"
   face:
