@@ -24,8 +24,8 @@ front of them, and a click on free floor within 1.5 tiles puts it there.
 - It comes down on a shove, 15 damage in one tick (`WolfmedBodyHitEvent`), falling, cuffs, a seat, spent stamina, leaving
   the body or disconnecting, and before a gib.
 - A carrier who goes into a container, a cryopod or another body, or is deleted, leaves it where they last stood. So does
-  one moved more than 4 tiles or to another map in one tick: portals, teleporters and vehicle hatches break a drag, so
-  they don't take a crate either. Stairs and falls between levels do (`CEZLevelMapMoveEvent`), and so does a ship's jump.
+  one who enters a portal, or is moved more than 4 tiles or to another map in one tick: portals, teleporters and vehicle
+  hatches break a drag, so they don't take a crate either. Stairs and falls between levels do (`CEZLevelMapMoveEvent`), and so does a ship's jump.
 - Cargo weight counts for the ship as before, because the crate is still on the grid.
 - The client draws the crate's own sprite higher and over the carrier (`WGShoulderedVisualsSystem`).
 
@@ -77,6 +77,7 @@ open while they stand in the gap. It takes both hands and 3 stamina a second, ab
 - [`Content.Shared/_WG/RaceOni/HoldDoor/WGHoldingDoorComponent.cs`](../../../Content.Shared/_WG/RaceOni/HoldDoor/WGHoldingDoorComponent.cs)
 - [`Content.Shared/_WG/RaceOni/HoldDoor/WGRaiseDoorDoAfterEvent.cs`](../../../Content.Shared/_WG/RaceOni/HoldDoor/WGRaiseDoorDoAfterEvent.cs)
 - [`Content.Shared/_WG/RaceOni/OneArm/WGOneArmCarrierComponent.cs`](../../../Content.Shared/_WG/RaceOni/OneArm/WGOneArmCarrierComponent.cs)
+- [`Content.Shared/_WG/RaceOni/ShoulderLoad/WGLeavingThroughPortalEvent.cs`](../../../Content.Shared/_WG/RaceOni/ShoulderLoad/WGLeavingThroughPortalEvent.cs)
 - [`Content.Shared/_WG/RaceOni/ShoulderLoad/WGShoulderedComponent.cs`](../../../Content.Shared/_WG/RaceOni/ShoulderLoad/WGShoulderedComponent.cs)
 - [`Content.Shared/_WG/RaceOni/ShoulderLoad/WGShoulderingComponent.cs`](../../../Content.Shared/_WG/RaceOni/ShoulderLoad/WGShoulderingComponent.cs)
 - [`Content.Shared/_WG/RaceOni/ShoulderLoad/WGShoulderLiftDoAfterEvent.cs`](../../../Content.Shared/_WG/RaceOni/ShoulderLoad/WGShoulderLiftDoAfterEvent.cs)
@@ -109,6 +110,7 @@ open while they stand in the gap. It takes both hands and 3 stamina a second, ab
 ## Non-modular edits
 
 - [`Content.Server/_EE/Carrying/CarryingSystem.cs`](../../_EE/Carrying/CarryingSystem.cs): a carry on one arm by choice is slower
+- [`Content.Shared/Teleportation/Systems/SharedPortalSystem.cs`](../../../Content.Shared/Teleportation/Systems/SharedPortalSystem.cs): a crate on a shoulder stays behind
 - [`Resources/Prototypes/Nyanotrasen/Entities/Mobs/Species/oni.yml`](../../../Resources/Prototypes/Nyanotrasen/Entities/Mobs/Species/oni.yml): carrying crates and people, holding doors
 
 <!-- WOLFGATE-GENERATED END -->

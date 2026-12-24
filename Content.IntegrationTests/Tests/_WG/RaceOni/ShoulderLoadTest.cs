@@ -18,6 +18,7 @@ using Content.Shared.Movement.Components;
 using Content.Shared.Movement.Pulling.Systems;
 using Content.Shared.Physics;
 using Content.Shared.Standing;
+using Content.Shared.Teleportation.Systems;
 using Robust.Shared.Containers;
 using Robust.Shared.GameObjects;
 using Robust.Shared.Map;
@@ -220,6 +221,7 @@ public sealed class ShoulderLoadTest
     [TestCase("put away")]
     [TestCase("deleted")]
     [TestCase("whisked off")]
+    [TestCase("portal")]
     [TestCase("worn out")]
     public async Task ComesOffSafely(string how)
     {
@@ -277,6 +279,13 @@ public sealed class ShoulderLoadTest
                 case "whisked off":
                     server.System<SharedTransformSystem>().SetCoordinates(oni, far.GridCoords);
                     break;
+                case "portal":
+                    // Both ends nearer than the longest step that counts as walking.
+                    var way = entMan.SpawnAttachedTo("PortalBlue", OniTestFloor.At(map, 1));
+                    var end = entMan.SpawnAttachedTo("PortalRed", OniTestFloor.At(map, 3));
+                    Assert.That(server.System<LinkedEntitySystem>().TryLink(way, end), Is.True);
+                    server.System<SharedTransformSystem>().SetCoordinates(oni, OniTestFloor.At(map, 1));
+                    break;
                 case "worn out":
                     entMan.GetComponent<StaminaComponent>(oni).StaminaDamage = 124.5f;
                     break;
@@ -288,6 +297,8 @@ public sealed class ShoulderLoadTest
         {
             Assert.That(entMan.EntityExists(crate), Is.True, "the crate is gone");
             AssertOnFloor(entMan, map, oni, crate);
+            if (how == "portal")
+                Assert.That(entMan.GetComponent<TransformComponent>(oni).LocalPosition.X, Is.EqualTo(OniTestFloor.At(map, 3).X).Within(0.6f), "Precondition: it didn't go through.");
             Assert.That(entMan.GetComponent<EntityStorageComponent>(crate).Contents.ContainedEntities.Single(), Is.EqualTo(tool));
         });
 

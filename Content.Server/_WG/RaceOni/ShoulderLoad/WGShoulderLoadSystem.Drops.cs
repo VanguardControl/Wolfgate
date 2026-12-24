@@ -47,6 +47,7 @@ public sealed partial class WGShoulderLoadSystem
         SubscribeLocalEvent<WGShoulderingComponent, EntityTerminatingEvent>(OnTerminating);
         SubscribeLocalEvent<WGShoulderingComponent, EntParentChangedMessage>(OnParentChanged);
         SubscribeLocalEvent<WGShoulderingComponent, CEZLevelMapMoveEvent>(OnLevelChanged);
+        SubscribeLocalEvent<WGShoulderingComponent, WGLeavingThroughPortalEvent>(OnPortal);
         SubscribeLocalEvent<WGShoulderedComponent, StorageBeforeOpenEvent>(OnBeforeOpen);
     }
 
@@ -164,6 +165,12 @@ public sealed partial class WGShoulderLoadSystem
     private void OnLevelChanged(Entity<WGShoulderingComponent> ent, ref CEZLevelMapMoveEvent args)
     {
         ent.Comp.Stood = _transform.GetMoverCoordinates(ent);
+    }
+
+    /// <summary>A portal takes no crate along, however near its other end is.</summary>
+    private void OnPortal(Entity<WGShoulderingComponent> ent, ref WGLeavingThroughPortalEvent args)
+    {
+        SetDown(ent, ent.Comp.Stood);
     }
 
     /// <summary>Whatever forces the lid, the crate is on the floor before anything comes out of it.</summary>
