@@ -74,7 +74,7 @@ public sealed class SafetyDepositBorgModuleTest
             {
                 foreach (var proto in protos.EnumeratePrototypes<EntityPrototype>())
                 {
-                    if (proto.Abstract || pair.IsTestPrototype(proto) || !proto.HasComponent<BorgModuleComponent>(factory))
+                    if (proto.Abstract || pair.IsTestPrototype(proto) || !proto.TryComp<BorgModuleComponent>(out _, factory))
                         continue;
 
                     var allowed = civilian.Contains(proto.ID);
@@ -95,7 +95,7 @@ public sealed class SafetyDepositBorgModuleTest
                     if (proto.TryComp<DroppableBorgModuleComponent>(out var hands, factory))
                         items.AddRange(hands.Items.Where(hand => !hand.WgEmpty).Select(hand => hand.Id.Id));
 
-                    Assert.That(items.Except(HarmlessGuns).Where(id => protos.Index<EntityPrototype>(id).HasComponent<GunComponent>(factory)), Is.Empty,
+                    Assert.That(items.Except(HarmlessGuns).Where(id => protos.Index<EntityPrototype>(id).TryComp<GunComponent>(out _, factory)), Is.Empty,
                         $"{proto.ID} is classed as civilian, but has a gun.");
                 }
             });
@@ -238,7 +238,7 @@ public sealed class SafetyDepositBorgModuleTest
     {
         var borgs = entMan.System<BorgSystem>();
         var chassis = entMan.GetComponent<BorgChassisComponent>(borg);
-        if (!chassis.ModuleContainer.Contains(module))
+        if (!chassis.ModuleContainer.ContainedEntities.Contains(module))
             borgs.InsertModule((borg, chassis), module);
 
         borgs.InstallAllModules(borg);
