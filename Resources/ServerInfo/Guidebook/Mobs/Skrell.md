@@ -37,11 +37,11 @@
 
   Under Quirks in the character creator you can pick one field you spent a century on: medicine, stars, plants and beasts, machines, or history. It costs no points.
 
-  In a round, right-click something in your field within 2 tiles and choose **Look closely**. After 3 seconds you get a short note about it. A doctor reads the names of the wounds that show, and clothing still hides the rest. A historian's note can open the lore book at the right page. The notes never give numbers. For those you need a scanner.
+  In a round, right-click something in your field within 2 tiles and choose **Look Closely**. After 3 seconds you get a short note about it. A doctor reads the names of the wounds that show, and clothing still hides the rest. A historian's note can open the lore book at the right page. The notes never give numbers. For those you need a scanner.
 
   ## A Patient Tutor
 
-  You can teach anyone, whatever their race, to understand a language. Sit down within 2 tiles of each other, right-click them and choose one under **Teach a language**. They click an alert to agree. It takes 10 minutes in all, and you can talk or trade meanwhile. If one of you gets up, only the minute you were in is lost. If they can't take the lesson, only they are told why.
+  You can teach anyone, whatever their race, to understand a language. Sit down within 2 tiles of each other, right-click them and choose one under **Teach a Language**. They click an alert to agree. It takes 10 minutes in all, and you can talk or trade meanwhile. If one of you gets up, only the minute you were in is lost. If they can't take the lesson, only they are told why.
 
   You can teach Skrellian, Bubblish and any language you took as a trait. Your pupil understands it until the round ends and never learns to speak it. You have one pupil at a time, and each player can learn one language a round.
 
@@ -49,6 +49,6 @@
 
   A saved Skrell character starts each round with their **long chronicle**, and it holds what they wrote in earlier rounds. Open it to write this shift's page, up to 400 characters. You get one page a round and can't change it later. The book keeps the last 50.
 
-  Once the page is written, hold the book and use it on someone to ask them to sign. They see what the page says and click an alert to agree. The name in the book is the one others see them by at that moment. You can ask one person at a time, and if they don't sign you can ask again after 45 seconds. **Read aloud** says a page out loud in your own voice.
+  Once the page is written, hold the book and use it on someone to ask them to sign. They see what the page says and click an alert to agree. The name in the book is the one others see them by at that moment. You can ask one person at a time, and if they don't sign you can ask again after 45 seconds. **Read Aloud** says a page out loud in your own voice.
 
   Anyone who picks up the book can read it. If it is lost or burned, you have a new copy with the same pages next round. Staff can read and remove pages.

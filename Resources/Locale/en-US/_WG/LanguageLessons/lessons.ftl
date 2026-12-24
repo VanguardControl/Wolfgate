@@ -1,5 +1,5 @@
 wg-lesson-verb = Ask to learn { $language }
-wg-lesson-tutor-verb-category = Teach a language
+wg-lesson-tutor-verb-category = Teach a Language
 wg-lesson-tutor-verb-desc = Takes about { $minutes } minutes together, both seated. You can stop and pick it up later. They will understand it for the rest of the round, but not speak it. One language a round for each pupil.
 wg-lesson-verb-desc = Takes { $lessons } short lessons spread over the shift. You will understand it for the rest of the round, but not speak it. One language a round.
 wg-lesson-alert-name = Language lesson

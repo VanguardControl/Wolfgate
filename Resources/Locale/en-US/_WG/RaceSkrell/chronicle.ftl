@@ -1,17 +1,17 @@
 ent-WGSkrellChronicle = long chronicle
     .desc = A thick book in a sea-green cover. Its keeper writes one page a shift, and use it on someone to ask for their signature. It smells faintly of salt.
 
-wg-chronicle-title = Long chronicle
+wg-chronicle-title = Long Chronicle
 wg-chronicle-page = Shift { $round }
 wg-chronicle-signed-by = Signed by { $names }
-wg-chronicle-read = Read aloud
+wg-chronicle-read = Read Aloud
 wg-chronicle-no-pages = Nothing is written here yet.
 wg-chronicle-blank = Every page is blank. Whoever kept this book has another by now.
 wg-chronicle-hint-write = You have one page for this shift. Once it is written it stays as it is.
 wg-chronicle-hint-sign = This shift's page is written. Hold the book and use it on someone to ask them to sign.
 wg-chronicle-placeholder = What will you want to remember a hundred years from now?
 wg-chronicle-count = { $count } of { $max }
-wg-chronicle-write = Write it down
+wg-chronicle-write = Write It Down
 wg-chronicle-write-warning = You get one page a shift, and it can't be changed later. Staff can read it.
 
 wg-chronicle-not-yours = This isn't your chronicle to write in.
@@ -26,7 +26,7 @@ wg-chronicle-save-failed = Your page could not be saved. Keep the book open and 
 wg-chronicle-already-stored = Your page for this shift was stored already, with other words. What you just typed is still in the open book, so copy it if you want to keep it.
 wg-chronicle-sign-failed = The signature could not be saved. Ask again in a moment.
 
-wg-chronicle-alert-name = A page to sign
+wg-chronicle-alert-name = A Page to Sign
 wg-chronicle-alert-desc = Click to sign the page with the name others see you by. It stays in the book for good. Leave it to say no.
 wg-chronicle-sign-ask = You ask { THE($other) } to sign today's page.
 wg-chronicle-sign-request = { CAPITALIZE(THE($other)) } asks you to sign a page in { POSS-ADJ($other) } book. Click the alert to agree.

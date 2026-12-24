@@ -24,7 +24,7 @@ The five gestures are emotes in the mob's `allowedEmotes`. Three have the Skrell
 ## A life of study
 
 Five free traits under Quirks, for Skrell only, each closing the other four. The trait is saved with the character like any other
-and adds `WGStudiedComponent` with one `WGStudyField`. `WGStudySystem` adds the Look closely verb: 3 seconds, within 2 tiles.
+and adds `WGStudiedComponent` with one `WGStudyField`. `WGStudySystem` adds the Look Closely verb: 3 seconds, within 2 tiles.
 
 - A `wgStudyNote` names a field, a text and the entities it is about. Everything that inherits from a listed entity has the note
   too, unless a closer one is listed. A history note can also name a lore book page, which opens on the client.
