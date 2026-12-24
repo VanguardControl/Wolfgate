@@ -670,7 +670,7 @@ public sealed partial class BorgSelfServiceTest
             Assert.That(Held(entMan, borg, Tile).IsValid());
             Assert.That(entMan.EntityExists(oldTile), Is.False, "The old tile stack is still in the module.");
             Assert.That(entMan.EntityExists(part) && !containers.IsEntityInContainer(part), "The machine part was not put down.");
-            Assert.That(entMan.System<SharedHandsSystem>().EnumerateHeld(borg).Count(), Is.EqualTo(12));
+            Assert.That(entMan.System<SharedHandsSystem>().EnumerateHeld(borg).Count(), Is.EqualTo(13));
 
             var loose = 0;
             var stacks = entMan.EntityQueryEnumerator<FloorTileComponent, StackComponent>();
@@ -745,7 +745,7 @@ public sealed partial class BorgSelfServiceTest
             });
 
             var borg = SpawnBorg(entMan, map);
-            foreach (var (module, count) in new[] { (Tool, 8), (Gripper, 4), (Construction, 12) })
+            foreach (var (module, count) in new[] { (Tool, 8), (Gripper, 4), (Construction, 13) })
             {
                 Select(entMan, borg, module);
                 Assert.That(entMan.System<SharedHandsSystem>().EnumerateHeld(borg).Count(), Is.EqualTo(count), $"{module} has the wrong number of hands.");

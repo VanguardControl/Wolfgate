@@ -405,6 +405,23 @@
       whitelist:
         components:
         - Flatpack
+    - id: MMI
+      wgLabel: wg-borg-hand-cyborg-parts
+      wgEmpty: true
+      whitelist:
+        components:
+        - BorgBrain
+        - AiRemoteBrain # WGAiChipSystem keeps it from a cyborg an AI drives
+        - Flash # two go in an endoskeleton; a cyborg can't set one off
+        tags:
+        - BorgLArm
+        - BorgRArm
+        - BorgLLeg
+        - BorgRLeg
+        - BorgHead
+        - BorgTorso
+        - BorgIFFTSF
+        - BorgIFFPDV
     # WOLFGATE END
     - id: Beaker
       whitelist:
