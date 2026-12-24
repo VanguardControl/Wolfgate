@@ -286,7 +286,7 @@
     WGCrewMarine: [ WGCrewTsfGuard ]
 
 # A Phaethon Dynasty navy crew: the Vanguard's field suits and berets, every hand with a sidearm, guards in helmets and
-# vests with a Vympel. No hardsuits, and no faction-issue gear a Federation player could turn in for credits.
+# vests with a Vympel. No hardsuits, and no faction-issue gear a Federation player could turn in for thalers.
 - type: startingGear
   id: WGCrewPdvHand
   equipment:
