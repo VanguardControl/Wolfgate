@@ -14,7 +14,7 @@ public sealed partial class WGChronicleComponent : Component
     [ViewVariables]
     public int ProfileId;
 
-    /// <summary>Readers whose window has asked for the pages since they opened it. Each opening gets one answer.</summary>
+    /// <summary>Readers whose window has asked for the pages since they opened it. Each window gets one answer.</summary>
     [ViewVariables]
     public readonly HashSet<EntityUid> Answered = new();
 }
