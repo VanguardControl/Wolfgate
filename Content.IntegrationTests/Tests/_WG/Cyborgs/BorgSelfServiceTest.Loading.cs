@@ -232,11 +232,4 @@ public sealed partial class BorgSelfServiceTest
 
         await pair.CleanReturnAsync();
     }
-
-    /// <summary>Clicks a target with an item in the cyborg's hands.</summary>
-    private static void Use(IEntityManager entMan, EntityUid borg, EntityUid item, EntityUid target)
-    {
-        entMan.System<SharedInteractionSystem>().InteractUsing(borg, item, target, entMan.GetComponent<TransformComponent>(target).Coordinates,
-            checkCanInteract: false, checkCanUse: false);
-    }
 }
