@@ -10,6 +10,7 @@ namespace Content.Server._WG.RaceSynth.Software;
 public sealed partial class WGTwoHandsSystem : EntitySystem
 {
     [Dependency] private IGameTiming _timing = default!;
+    [Dependency] private SharedDoAfterSystem _doAfter = default!;
     [Dependency] private WGSynthJobSystem _jobs = default!;
 
     public override void Initialize()
@@ -38,7 +39,7 @@ public sealed partial class WGTwoHandsSystem : EntitySystem
         // One that goes round again starts over at its whole length.
         if (!job.Cancelled && job.Args.Event.Repeat)
         {
-            job.Args.Delay = ent.Comp.Slowed.Contains(job.Index) ? length * ent.Comp.Multiplier : length;
+            _doAfter.WgSetDelay(job, ent.Comp.Slowed.Contains(job.Index) ? length * ent.Comp.Multiplier : length);
             return;
         }
 
@@ -92,8 +93,8 @@ public sealed partial class WGTwoHandsSystem : EntitySystem
     private void Stretch(Content.Shared.DoAfter.DoAfter job, float by)
     {
         var elapsed = _timing.CurTime - job.StartTime;
-        var args = job.Args;
-        if (elapsed < args.Delay)
-            args.Delay = elapsed + (args.Delay - elapsed) * by;
+        var delay = job.Args.Delay;
+        if (elapsed < delay)
+            _doAfter.WgSetDelay(job, elapsed + (delay - elapsed) * by);
     }
 }

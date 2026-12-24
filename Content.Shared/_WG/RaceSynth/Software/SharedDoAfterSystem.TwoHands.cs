@@ -11,4 +11,10 @@ public abstract partial class SharedDoAfterSystem
         RaiseLocalEvent(doAfter.Args.User, ref ev);
         return ev.Keep;
     }
+
+    /// <summary>Changes how long a running job takes. Only this system may write to a job.</summary>
+    public void WgSetDelay(DoAfter doAfter, TimeSpan delay)
+    {
+        doAfter.Args.Delay = delay;
+    }
 }
