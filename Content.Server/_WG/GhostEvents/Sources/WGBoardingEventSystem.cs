@@ -1,3 +1,4 @@
+using System.Linq;
 using Content.Server._WG.BoardingAction.Components;
 using Content.Server._WG.Encounters.Components;
 using Content.Server._WG.NpcCrew;
@@ -20,7 +21,10 @@ public sealed partial class WGBoardingEventSystem : EntitySystem
     [Dependency] private WGLiveEventSystem _events = default!;
     [Dependency] private WGLivePeopleSystem _people = default!;
 
-    /// <summary>The players each ship's crew has raised the alarm over, while they are aboard.</summary>
+    /// <summary>
+    /// The players each ship's crew has raised the alarm over, while they are alive aboard. One who hides is kept and not
+    /// counted: the crew raises no second alarm over them.
+    /// </summary>
     private readonly Dictionary<EntityUid, HashSet<EntityUid>> _boarders = new();
     private readonly List<EntityUid> _over = new();
 
@@ -73,14 +77,16 @@ public sealed partial class WGBoardingEventSystem : EntitySystem
         _over.Clear();
         foreach (var (ship, aboard) in _boarders)
         {
-            aboard.RemoveWhere(boarder => !_people.TryGetPerson(boarder, out var person) || person.Grid != ship);
+            aboard.RemoveWhere(boarder => TerminatingOrDeleted(boarder) || _mobState.IsDead(boarder) || Transform(boarder).GridUid != ship);
             if (aboard.Count == 0 || TerminatingOrDeleted(ship))
             {
                 _over.Add(ship);
                 continue;
             }
 
-            Report(ship, Loc.GetString("wg-live-event-boarding-detail-players", ("ship", _people.GridName(ship)), ("count", aboard.Count)), args.Lasts);
+            var seen = aboard.Count(boarder => _people.TryGetPerson(boarder, out _));
+            if (seen > 0)
+                Report(ship, Loc.GetString("wg-live-event-boarding-detail-players", ("ship", _people.GridName(ship)), ("count", seen)), args.Lasts);
         }
 
         foreach (var ship in _over)

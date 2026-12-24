@@ -21,6 +21,7 @@ public sealed partial class WGLivePeopleSystem
     /// <summary>
     /// Reports an event aboard a grid. A cloaked ship gives nothing away, and what happens at a station whose own warp
     /// is for admins only is for them only too, as is an event whose line names such a station as <paramref name="other"/>.
+    /// Should <paramref name="other"/> hide later, the event is held back until it is reported anew.
     /// </summary>
     public void Report(EntityUid? grid, string key, EntityUid target, LocId title, string? detail, WGLiveEventUrgency urgency, TimeSpan lasts,
         EntityUid? other = null)
@@ -31,7 +32,28 @@ public sealed partial class WGLivePeopleSystem
             return;
         }
 
-        _events.Report(key, new WGLiveEvent(target, title, detail, urgency, _timing.CurTime, AdminPlace(grid) || AdminPlace(other)), lasts);
+        // One already hidden has no name in the line, so it needn't hold the event back.
+        var named = other is { } uid && !Hidden(uid) ? other : null;
+        _events.Report(key, new WGLiveEvent(target, title, detail, urgency, _timing.CurTime, AdminPlace(grid) || AdminPlace(other), named), lasts);
+    }
+
+    /// <summary>
+    /// The first of a sorted list to report, as many as the registry shows of a kind. Those at a station whose warp is for
+    /// admins are counted apart and the hidden not at all, so neither crowds out what every ghost may see.
+    /// </summary>
+    public IEnumerable<T> Shortlist<T>(IEnumerable<T> sorted, Func<T, EntityUid> target)
+    {
+        var open = 0;
+        var secret = 0;
+        foreach (var item in sorted)
+        {
+            var uid = target(item);
+            if (Hidden(uid))
+                continue;
+
+            if (AdminPlace(uid) || AdminPlace(Transform(uid).GridUid) ? secret++ < _events.PerKind : open++ < _events.PerKind)
+                yield return item;
+        }
     }
 
     /// <summary>Whether a ship hides from radar altogether.</summary>
@@ -60,10 +82,11 @@ public sealed partial class WGLivePeopleSystem
                && (HasComp<ShuttleDeedComponent>(grid) || HasComp<WGEncounterGridComponent>(grid) || CountAboard(grid) > 0 || IsStation(grid));
     }
 
-    /// <summary>A grid's name, unless it is a ship that hides its label.</summary>
+    /// <summary>A grid's name, unless it is cloaked or a ship that hides its label.</summary>
     public string GridName(EntityUid grid)
     {
-        var hidden = TryComp<IFFComponent>(grid, out var iff) && (iff.Flags & (IFFFlags.Hide | IFFFlags.HideLabel)) != 0 && !IsStation(grid);
+        var hidden = Cloaked(grid) || TryComp<IFFComponent>(grid, out var iff)
+            && (iff.Flags & (IFFFlags.HideLabel | IFFFlags.HideLabelAlways)) != 0 && !IsStation(grid);
         var name = hidden ? string.Empty : Name(grid);
         return name.Length > 0 ? name : Loc.GetString("wg-live-event-unknown-ship");
     }

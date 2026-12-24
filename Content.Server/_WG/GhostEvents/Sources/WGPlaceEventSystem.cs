@@ -72,19 +72,16 @@ public sealed partial class WGPlaceEventSystem : EntitySystem
             .OrderByDescending(pair => pair.Value)
             .ThenBy(pair => pair.Key.Id)
             .ToList();
-        var sites = 0;
-        var stations = 0;
-        foreach (var (place, count) in busy)
+        var sites = busy.Where(pair => pair.Value >= _sitePeople && HasComp<WGPoiSignalComponent>(pair.Key));
+        foreach (var (place, count) in _people.Shortlist(sites, pair => pair.Key))
         {
-            if (HasComp<WGPoiSignalComponent>(place))
-            {
-                if (count >= _sitePeople && sites++ < _events.PerKind)
-                    ReportPlace(null, "site", place, "wg-live-event-site", count, args.Lasts);
-            }
-            else if (count >= _stationPeople && _people.IsStation(place) && stations++ < _events.PerKind)
-            {
-                ReportPlace(place, "station", place, "wg-live-event-station", count, args.Lasts);
-            }
+            ReportPlace(null, "site", place, "wg-live-event-site", count, args.Lasts);
+        }
+
+        var stations = busy.Where(pair => pair.Value >= _stationPeople && !HasComp<WGPoiSignalComponent>(pair.Key) && _people.IsStation(pair.Key));
+        foreach (var (place, count) in _people.Shortlist(stations, pair => pair.Key))
+        {
+            ReportPlace(place, "station", place, "wg-live-event-station", count, args.Lasts);
         }
 
         foreach (var row in _oldRows)

@@ -8,7 +8,7 @@ namespace Content.Server._WG.GhostEvents;
 
 /// <summary>
 /// Something a ghost may want to watch: what to orbit (an entity or a grid), a title, a short line under it, and since
-/// when. <paramref name="AdminOnly"/> keeps it from ordinary ghosts.
+/// when. <paramref name="AdminOnly"/> keeps it from ordinary ghosts. <paramref name="Other"/> is what else the line names.
 /// </summary>
 public readonly record struct WGLiveEvent(
     EntityUid Target,
@@ -16,7 +16,8 @@ public readonly record struct WGLiveEvent(
     string? Detail,
     WGLiveEventUrgency Urgency,
     TimeSpan Started,
-    bool AdminOnly = false);
+    bool AdminOnly = false,
+    EntityUid? Other = null);
 
 /// <summary>
 /// What is worth watching now. Any system reports an event under a key of its own, written as kind, colon and the rest
@@ -26,6 +27,7 @@ public sealed partial class WGLiveEventSystem : EntitySystem
 {
     [Dependency] private IConfigurationManager _cfg = default!;
     [Dependency] private IGameTiming _timing = default!;
+    [Dependency] private WGLivePeopleSystem _people = default!;
 
     private readonly Dictionary<string, Entry> _events = new();
     private readonly Dictionary<string, int> _shown = new();
@@ -89,7 +91,8 @@ public sealed partial class WGLiveEventSystem : EntitySystem
 
     /// <summary>
     /// The events to show now, most urgent first, then newest: at most <see cref="PerKind"/> of a kind and
-    /// <see cref="WGLiveEventCVars.Max"/> in all.
+    /// <see cref="WGLiveEventCVars.Max"/> in all. One about something that has hidden since it was reported is left out, and
+    /// takes no place from the others.
     /// </summary>
     public IReadOnlyList<WGLiveEvent> Active(bool isAdmin)
     {
@@ -97,7 +100,7 @@ public sealed partial class WGLiveEventSystem : EntitySystem
         _shown.Clear();
         var active = new List<WGLiveEvent>();
         var ordered = _events
-            .Where(pair => isAdmin || !pair.Value.Event.AdminOnly)
+            .Where(pair => (isAdmin || !pair.Value.Event.AdminOnly) && !Hidden(pair.Value.Event))
             .OrderByDescending(pair => pair.Value.Event.Urgency)
             .ThenByDescending(pair => pair.Value.Event.Started)
             .ThenBy(pair => pair.Key, StringComparer.Ordinal);
@@ -116,6 +119,11 @@ public sealed partial class WGLiveEventSystem : EntitySystem
         }
 
         return active;
+    }
+
+    private bool Hidden(WGLiveEvent ev)
+    {
+        return _people.Hidden(ev.Target) || ev.Other is { } other && _people.Hidden(other);
     }
 
     private static string KindOf(string key)
