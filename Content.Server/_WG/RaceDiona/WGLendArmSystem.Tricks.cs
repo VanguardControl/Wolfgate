@@ -6,6 +6,7 @@ using Content.Shared._Onyx.Wounds;
 using Content.Shared._WG.RaceDiona;
 using Content.Shared.Body.Part;
 using Content.Shared.Body.Systems;
+using Content.Shared.Chat;
 using Content.Shared.Chemistry;
 using Content.Shared.Chemistry.Reagent;
 using Content.Shared.Damage;
