@@ -9,7 +9,6 @@ using Content.Shared._WG.RaceSynth.Software;
 using Content.Shared._WG.Synthetics;
 using Content.Shared.Body.Events;
 using Content.Shared.Body.Organ;
-using Content.Shared.Body.Systems;
 using Content.Shared.DoAfter;
 using Content.Shared.Examine;
 using Content.Shared.GameTicking;
@@ -34,7 +33,6 @@ public sealed partial class WGSynthSoftwareSystem : EntitySystem
     [Dependency] private IServerPreferencesManager _preferences = default!;
     [Dependency] private PersistentProfileSystem _profiles = default!;
     [Dependency] private RadioSystem _radio = default!;
-    [Dependency] private SharedBodySystem _body = default!;
     [Dependency] private SharedDoAfterSystem _doAfter = default!;
     [Dependency] private SharedHandsSystem _hands = default!;
     [Dependency] private SharedPopupSystem _popup = default!;
