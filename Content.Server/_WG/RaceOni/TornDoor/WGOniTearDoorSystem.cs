@@ -37,6 +37,7 @@ public sealed partial class WGOniTearDoorSystem : EntitySystem
     [Dependency] private SharedAudioSystem _audio = default!;
     [Dependency] private SharedDoAfterSystem _doAfter = default!;
     [Dependency] private SharedDoorSystem _doors = default!;
+    [Dependency] private SharedInteractionSystem _interaction = default!;
     [Dependency] private SharedPopupSystem _popup = default!;
     [Dependency] private SharedStackSystem _stack = default!;
     [Dependency] private SharedTransformSystem _transform = default!;
@@ -230,7 +231,8 @@ public sealed partial class WGOniTearDoorSystem : EntitySystem
 
         var here = _transform.GetMapCoordinates(ent);
         var there = _transform.GetMapCoordinates(door);
-        return here.MapId == there.MapId && (here.Position - there.Position).Length() <= ent.Comp.Reach;
+        return here.MapId == there.MapId && (here.Position - there.Position).Length() <= ent.Comp.Reach
+               && _interaction.InRangeUnobstructed(user, door, ent.Comp.Reach + SharedInteractionSystem.InteractionRange);
     }
 
     private bool IsEnough(Entity<WGOniDoorlessComponent> ent, EntityUid material)

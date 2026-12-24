@@ -160,7 +160,7 @@
 
   [bold]Hands Across the Gap.[/bold] Stand on the edge of your ship and take hold of another that lies still beside it, no more than 2.5 tiles off. For up to 45 seconds you are the docking clamp.
 
-  - People click you, or your hand on the other hull, and are across in a second. What they drag comes along if there is room.
+  - People click you, or your hand on the other hull, and are across in a second. A crate they drag comes along if there is room. People have to click for themselves.
   - It costs 3 stamina a second, and more while the ships pull apart. From full stamina that is about 40 seconds.
   - A touch of the engines on either ship breaks your grip. Then you have 4 seconds to go with the other one.
   - It opens no doors, and at least one of the two ships has to be small.

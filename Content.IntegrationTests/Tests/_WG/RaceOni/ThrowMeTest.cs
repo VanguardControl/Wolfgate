@@ -307,6 +307,7 @@ public sealed class ThrowMeTest
     {
         var server = pair.Server;
         var map = await OniTestFloor.Lay(pair);
+        await OniTestFloor.Ground(pair, map);
         EntityUid oni = default, human = default;
         await server.WaitPost(() =>
         {
@@ -322,7 +323,7 @@ public sealed class ThrowMeTest
             oni = OniTestFloor.Body(server.EntMan, "MobOni", OniTestFloor.At(map, 0));
             human = OniTestFloor.Body(server.EntMan, "MobHuman", OniTestFloor.At(map, 1));
         });
-        await OniTestFloor.Ground(pair, map);
+        await pair.RunTicksSync(5);
         return (map, oni, human);
     }
 }

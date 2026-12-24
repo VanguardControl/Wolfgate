@@ -45,6 +45,7 @@ public sealed partial class WGOniThrowSystem : EntitySystem
     [Dependency] private SharedPopupSystem _popup = default!;
     [Dependency] private SharedTransformSystem _transform = default!;
     [Dependency] private SharedVirtualItemSystem _virtual = default!;
+    [Dependency] private WGMoveRulesSystem _rules = default!;
     [Dependency] private WGOniBreathSystem _breath = default!;
     [Dependency] private WGOniFeatSystem _feats = default!;
     [Dependency] private WGOniFlightSystem _flight = default!;
@@ -282,9 +283,11 @@ public sealed partial class WGOniThrowSystem : EntitySystem
             return "wg-oni-throw-refuse-again";
 
         var heaviest = CompOrNull<WGOpenHandsComponent>(thrower)?.MaxMass ?? 1f;
-        return TryComp<PhysicsComponent>(thrower, out var own) && TryComp<PhysicsComponent>(friend, out var body) && body.Mass <= own.Mass * heaviest
-            ? null
-            : "wg-oni-throw-refuse-heavy";
+        if (TryComp<PhysicsComponent>(thrower, out var own) && TryComp<PhysicsComponent>(friend, out var body) && body.Mass > own.Mass * heaviest)
+            return "wg-oni-throw-refuse-heavy";
+
+        // Cuffed, asleep, hurt, in someone else's grip, floating or moved just now.
+        return _rules.CanMove(thrower, friend) ? null : "wg-oni-throw-refuse-friend";
     }
 
     /// <summary>Whether someone is awake and free enough to have agreed to anything.</summary>
@@ -297,7 +300,7 @@ public sealed partial class WGOniThrowSystem : EntitySystem
     {
         var friend = ent.Comp.Friend;
         return now < ent.Comp.DownAt && _strength.CanKeep(ent) && !_strength.IsHeldByOthers(ent) && IsWilling(friend) && !_strength.IsHeldByOthers(friend)
-               && HasComp<WGOniLiftedComponent>(friend) && Transform(friend).MapUid == Transform(ent).MapUid;
+               && _rules.CanMove(ent, friend) && HasComp<WGOniLiftedComponent>(friend) && Transform(friend).MapUid == Transform(ent).MapUid;
     }
 
     /// <summary>The friend stands where the Oni stands again, and both are free.</summary>

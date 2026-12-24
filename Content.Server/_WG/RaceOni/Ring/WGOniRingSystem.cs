@@ -8,11 +8,13 @@ using Content.Shared._WG.RaceOni.Ring;
 using Content.Shared._WG.RMCCore.Tackle;
 using Content.Shared.Buckle.Components;
 using Content.Shared.Chat;
+using Content.Shared.CombatMode.Pacification;
 using Content.Shared.Damage;
 using Content.Shared.Damage.Components;
 using Content.Shared.DoAfter;
 using Content.Shared.GameTicking;
 using Content.Shared.Gravity;
+using Content.Shared.Hands.Components;
 using Content.Shared.Hands.EntitySystems;
 using Content.Shared.Humanoid;
 using Content.Shared.IdentityManagement;
@@ -300,7 +302,8 @@ public sealed partial class WGOniRingSystem : EntitySystem
     /// <summary>Whether someone is up, free and fresh enough for a bout.</summary>
     private bool IsFit(EntityUid uid, WGOniRingFighterComponent rules)
     {
-        return _strength.CanKeep(uid) && !HasComp<WGOniFeatComponent>(uid) && !HasComp<CarryingComponent>(uid) && !HasComp<BeingCarriedComponent>(uid)
+        return _strength.CanKeep(uid) && TryComp<HandsComponent>(uid, out var hands) && hands.Count > 0 && !HasComp<PacifiedComponent>(uid)
+               && !HasComp<WGOniFeatComponent>(uid) && !HasComp<CarryingComponent>(uid) && !HasComp<BeingCarriedComponent>(uid)
                && !(TryComp<BuckleComponent>(uid, out var buckle) && buckle.Buckled)
                && !(TryComp<StaminaComponent>(uid, out var pool) && (pool.Critical || pool.StaminaDamage > pool.CritThreshold * (1f - rules.Fresh)));
     }

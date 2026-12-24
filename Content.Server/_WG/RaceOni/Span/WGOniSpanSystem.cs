@@ -4,6 +4,7 @@ using Content.Server._WG.Tether;
 using Content.Server.Actions;
 using Content.Server.Hands.Systems;
 using Content.Server.Shuttles.Components;
+using Content.Shared._Mono;
 using Content.Shared._WG.RaceOni.Feats;
 using Content.Shared._WG.RaceOni.Span;
 using Content.Shared._WG.Tether;
@@ -261,6 +262,12 @@ public sealed partial class WGOniSpanSystem : EntitySystem
             return false;
         }
 
+        if (IsProtected(near) || IsProtected(found.Hull))
+        {
+            reason = "wg-oni-span-protected";
+            return false;
+        }
+
         if (IsLeaving(near) || IsLeaving(found.Hull) || Drift(near, found.Hull, _transform.GetMapCoordinates(ent).Position) > ent.Comp.StillSpeed)
         {
             reason = "wg-oni-span-moving";
@@ -277,6 +284,12 @@ public sealed partial class WGOniSpanSystem : EntitySystem
         far = found.Hull;
         farSpot = found.Spot;
         return true;
+    }
+
+    /// <summary>A station that protects what stands on it is not for holding on to.</summary>
+    private bool IsProtected(EntityUid hull)
+    {
+        return HasComp<GridGodModeComponent>(hull) || HasComp<GridRaiderComponent>(hull);
     }
 
     /// <summary>A hull that can't be moved at all weighs more than anything.</summary>
@@ -598,7 +611,8 @@ public sealed partial class WGOniSpanSystem : EntitySystem
 
         if (CompOrNull<PullerComponent>(user)?.Pulling is { } load)
         {
-            if (Transform(load).Anchored || Beside(to) is not { } beside)
+            // Nobody is taken across who didn't ask for it themselves.
+            if (Transform(load).Anchored || HasComp<MobStateComponent>(load) || Beside(to) is not { } beside)
                 return false;
 
             loadSpot = beside;
