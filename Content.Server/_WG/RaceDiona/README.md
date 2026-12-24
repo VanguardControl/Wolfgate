@@ -63,7 +63,7 @@ ten seconds it is on their stump.
 
 - The arm is one entity all along: on the Diona, on its wearer (`WGArmWearer`), or inside the `WGArmNymph` that carries it home. So its
   look and its wounds stay with it, and there is never a second one. Only the Diona's own wood with nothing fitted in it can be lent, and nothing
-  is fitted in it on loan. At the end of the round it goes straight home.
+  is fitted in it on loan. The body system drops the hand of any arm that comes off, so `PutTogether` puts it back. At the end of the round it goes straight home.
 - It goes only where an arm was before (`WGSyntheticLimbSystem.TryFindSocket`), so custom bodies work too.
 - Six tricks share a ten second wait: wave, point at whoever is nearest to the wearer, thumbs up, tap, hold on for five seconds and
   let go. They work on the same ship or world. The last two are refused for 30 seconds after the wearer was hurt, and a hurt ends a hold.
@@ -150,8 +150,9 @@ A Diona plucks its stomach, its lungs or an extra nymph in one second, tells it 
   what its absence and its loss cost is kept in one place (`LetOut`, `Lose`). The item watches where it is: in any container it
   stays an item, and on the ground the animal gets out and the item is gone. Once its Diona is gone or has come apart it gets out
   of anything, or off a leg, to where it can be gathered. A deposit box hands it back, as it isn't saved.
-- It acts once a thrown item has stopped sliding, or as soon as it hits a person. The order counts whoever threw it, up to 6 tiles.
-- Fetch: the nearest small loose thing within a tile, or the hat of the person it hit. `IsSoftHat` refuses all that armours,
+- It acts once a thrown item has stopped sliding, or as soon as it hits a person. Most throws at a person slide to
+  their feet without a hit, so whoever stands where it stops counts as hit too. The order counts whoever threw it, up to 6 tiles.
+- Fetch: the nearest small loose thing within a tile, or the hat of the person it was thrown at. `IsSoftHat` refuses all that armours,
   seals, hides the face or guards the eyes. IDs, PDAs, weapons and anything with a creature in it are refused as well.
 - Cling: 15 seconds in a container on the person that shows its contents, so it is drawn over them and over a cloak. They are 25%
   slower. Anyone pulls it off in a second and has it in hand. Fire, a locker, death and cryosleep end it too.

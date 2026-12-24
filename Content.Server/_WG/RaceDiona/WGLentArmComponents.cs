@@ -125,6 +125,10 @@ public sealed partial class WGLentArmComponent : Component
     /// <summary>It came off, and turns into a nymph once whoever took it off is done.</summary>
     [ViewVariables]
     public bool Loose;
+
+    /// <summary>What hung from it when it came off, and where.</summary>
+    [ViewVariables]
+    public List<(EntityUid On, string Slot, EntityUid Part)> Hung = new();
 }
 
 /// <summary>Someone who wears a Diona's arm.</summary>

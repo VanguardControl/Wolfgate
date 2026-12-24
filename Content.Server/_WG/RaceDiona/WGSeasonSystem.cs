@@ -3,6 +3,7 @@ using Content.Server._WG.Fire;
 using Content.Server.Body.Components;
 using Content.Server.Humanoid;
 using Content.Server.Temperature.Components;
+using Content.Server.Temperature.Systems;
 using Content.Shared._WG.RaceDiona;
 using Content.Shared._WG.Wolfmed.Body;
 using Content.Shared.Damage;
@@ -38,6 +39,7 @@ public sealed partial class WGSeasonSystem : EntitySystem
     [Dependency] private MovementSpeedModifierSystem _speed = default!;
     [Dependency] private SharedDoAfterSystem _doAfter = default!;
     [Dependency] private SharedPopupSystem _popup = default!;
+    [Dependency] private TemperatureSystem _temperature = default!;
     [Dependency] private ThirstSystem _thirst = default!;
     [Dependency] private WGDionaBodySystem _body = default!;
 
@@ -287,15 +289,17 @@ public sealed partial class WGSeasonSystem : EntitySystem
         ent.Comp.LastThirst = CompOrNull<ThirstComponent>(ent)?.CurrentThirst ?? 0f;
     }
 
-    /// <summary>A winter body loses no heat it needs. Over its normal warmth, or in a cryo pod, it cools like any other.</summary>
+    /// <summary>A winter body loses no heat it needs: it cools to its normal warmth and no further. In a cryo pod it cools like any other.</summary>
     private void OnTemperature(Entity<WGSeasonsComponent> ent, ref ModifyChangedTemperatureEvent args)
     {
-        if (ent.Comp.Season != WGSeason.Winter || args.TemperatureDelta >= 0f || HasComp<InsideCryoPodComponent>(ent)
-            || TryComp<TemperatureComponent>(ent, out var temperature) && TryComp<ThermalRegulatorComponent>(ent, out var regulator)
-            && temperature.CurrentTemperature > regulator.NormalBodyTemperature)
+        if (ent.Comp.Season != WGSeason.Winter || args.TemperatureDelta >= 0f || HasComp<InsideCryoPodComponent>(ent))
             return;
 
-        args.TemperatureDelta = 0f;
+        var spare = 0f;
+        if (TryComp<TemperatureComponent>(ent, out var temperature) && TryComp<ThermalRegulatorComponent>(ent, out var regulator))
+            spare = Math.Max(0f, (temperature.CurrentTemperature - regulator.NormalBodyTemperature) * _temperature.GetHeatCapacity(ent, temperature));
+
+        args.TemperatureDelta = Math.Max(args.TemperatureDelta, -spare);
     }
 
     /// <summary>A winter body only gets better by medicine and treatment.</summary>

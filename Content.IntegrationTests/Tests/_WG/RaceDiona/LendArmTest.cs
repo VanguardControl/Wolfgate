@@ -147,6 +147,17 @@ public sealed class LendArmTest
         {
             Assert.That(diona.Comp!.Regrowing, Is.Null, "grew no arm in the light");
             Assert.That(Hands(entMan, diona), Is.EqualTo(2));
+
+            // Cut off by somebody else, which drops the hand by itself.
+            Assert.That(arms.Lend(diona, human), Is.True);
+            Assert.That(entMan.System<WolfmedBodySystem>().TryDetachPart(diona.Comp!.Lent!.Value), Is.True);
+        });
+        await pair.RunSeconds(4);
+
+        await server.WaitAssertion(() =>
+        {
+            Assert.That(diona.Comp!.Lent, Is.Null, "an arm that was cut off didn't come home");
+            Assert.That(Hands(entMan, diona), Is.EqualTo(2), "came home without its hand");
         });
         await pair.CleanReturnAsync();
     }

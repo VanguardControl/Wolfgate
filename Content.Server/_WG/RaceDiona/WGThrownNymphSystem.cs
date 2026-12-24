@@ -23,6 +23,7 @@ using Content.Shared.Interaction;
 using Content.Shared.Interaction.Components;
 using Content.Shared.Interaction.Events;
 using Content.Shared.Inventory;
+using Content.Shared.Inventory.Events;
 using Content.Shared.Item;
 using Content.Shared.Mobs;
 using Content.Shared.Mobs.Systems;
@@ -85,6 +86,9 @@ public sealed partial class WGThrownNymphSystem : EntitySystem
     /// <summary>A thrown thing slides on after it lands. Below this speed, or after this time, it lies still.</summary>
     private const float StillSpeed = 0.7f;
     private static readonly TimeSpan SettleTime = TimeSpan.FromSeconds(0.5);
+
+    /// <summary>How near a person's edge a nymph has to come to rest to have been thrown at them, in tiles.</summary>
+    private const float FeetRange = 0.3f;
 
     /// <summary>Damage above which a thing that can be swung is a weapon. A bare fist does 5.</summary>
     private const float WeaponDamage = 5f;
@@ -521,15 +525,28 @@ public sealed partial class WGThrownNymphSystem : EntitySystem
             return false;
         }
 
+        // A throw stops flying short of where it is aimed and slides the rest, so one aimed at a person mostly ends at their feet without a hit.
+        var person = held.Hit ?? PersonAt(where, held);
         var done = held.Order == WGNymphOrder.Cling
-            ? held.Hit is { } leg && TryCling(nymph, leg, diona)
-            : held.Hit is { } head
+            ? person is { } leg && TryCling(nymph, leg, diona)
+            : person is { } head && (held.Hit != null || SoftHatOf(head, diona) != null)
                 ? TryTakeHat(nymph, head, diona)
                 : TryFetch(nymph, where, diona);
         if (done)
-            _adminLog.Add(LogType.Action, LogImpact.Medium, $"{ToPrettyString(nymph):entity} of {ToPrettyString(diona):player}, thrown by {ToPrettyString(held.Thrower):user}, did as told: {held.Order} on {ToPrettyString(held.Hit):target}");
+            _adminLog.Add(LogType.Action, LogImpact.Medium, $"{ToPrettyString(nymph):entity} of {ToPrettyString(diona):player}, thrown by {ToPrettyString(held.Thrower):user}, did as told: {held.Order} on {ToPrettyString(person):target}");
 
         return done;
+    }
+
+    /// <summary>Whoever stands where a nymph came to rest, other than its Diona and whoever threw it.</summary>
+    private EntityUid? PersonAt(EntityCoordinates where, WGHeldNymphComponent held)
+    {
+        var middle = _transform.ToMapCoordinates(where).Position;
+        return _lookup.GetEntitiesInRange<HumanoidAppearanceComponent>(where, FeetRange)
+            .Where(person => person.Owner != held.Diona && person.Owner != held.Thrower && IsPerson(person))
+            .OrderBy(person => Vector2.Distance(_transform.GetWorldPosition(person.Owner), middle))
+            .Select(person => (EntityUid?) person.Owner)
+            .FirstOrDefault();
     }
 
     #endregion
@@ -561,8 +578,8 @@ public sealed partial class WGThrownNymphSystem : EntitySystem
     /// <summary>Takes the hat off someone's head, if it is no more than a hat.</summary>
     public bool TryTakeHat(EntityUid nymph, EntityUid person, Entity<WGNymphThrowerComponent> diona)
     {
-        if (person == diona.Owner || !_inventory.TryGetSlotEntity(person, "head", out var worn) || worn is not { } hat || !IsSoftHat(hat, diona.Comp.MaxHat)
-            || !_inventory.TryUnequip(nymph, person, "head", silent: true))
+        if (person == diona.Owner || SoftHatOf(person, diona) is not { } hat || !ComesOff(nymph, person, hat)
+            || !_inventory.TryUnequip(nymph, person, "head", silent: true, force: true))
         {
             _popup.PopupEntity(Loc.GetString("wg-diona-throw-no-hat"), nymph);
             return false;
@@ -574,6 +591,28 @@ public sealed partial class WGThrownNymphSystem : EntitySystem
         diona.Comp.NextTrick = _timing.CurTime + diona.Comp.TrickWait;
         _popup.PopupEntity(Loc.GetString("wg-diona-throw-hat", ("user", Identity.Entity(person, EntityManager)), ("item", hat)), person, PopupType.MediumCaution);
         return true;
+    }
+
+    private EntityUid? SoftHatOf(EntityUid person, Entity<WGNymphThrowerComponent> diona)
+    {
+        return _inventory.TryGetSlotEntity(person, "head", out var worn) && worn is { } hat && IsSoftHat(hat, diona.Comp.MaxHat) ? hat : null;
+    }
+
+    /// <summary>
+    /// Whether a hat can come off a head. The inventory asks the same and one thing more, that whoever takes it has hands and is stripping the
+    /// wearer, which a nymph never does.
+    /// </summary>
+    private bool ComesOff(EntityUid nymph, EntityUid person, EntityUid hat)
+    {
+        if (!_interaction.InRangeUnobstructed(nymph, person) || !_inventory.TryGetSlotContainer(person, "head", out var container, out var slot)
+            || !_containers.CanRemove(hat, container))
+            return false;
+
+        var taking = new IsUnequippingAttemptEvent(nymph, person, hat, slot);
+        RaiseLocalEvent(person, taking);
+        var leaving = new BeingUnequippedAttemptEvent(nymph, person, hat, slot);
+        RaiseLocalEvent(hat, leaving);
+        return !taking.Cancelled && !leaving.Cancelled;
     }
 
     /// <summary>A hat worn for looks: nothing that armours, seals, hides the face, guards the eyes or is part of a suit.</summary>

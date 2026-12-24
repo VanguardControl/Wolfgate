@@ -57,6 +57,7 @@ public sealed partial class WGSeasonGiftSystem : EntitySystem
     public override void Initialize()
     {
         base.Initialize();
+        SubscribeLocalEvent<WGSeasonGiftComponent, MapInitEvent>(OnMapInit);
         SubscribeLocalEvent<WGSeasonGiftComponent, GetVerbsEvent<InteractionVerb>>(OnGetVerbs);
         SubscribeLocalEvent<WGSeasonGiftComponent, WGTapSapDoAfterEvent>(OnTapped);
         SubscribeLocalEvent<WGSapAskerComponent, WGAskAcceptedEvent>(OnAccepted);
@@ -100,6 +101,12 @@ public sealed partial class WGSeasonGiftSystem : EntitySystem
     }
 
     #region Autumn
+
+    /// <summary>A clone made in autumn waits for its first leaves as well.</summary>
+    private void OnMapInit(Entity<WGSeasonGiftComponent> ent, ref MapInitEvent args)
+    {
+        ent.Comp.NextLeaves = _timing.CurTime + ent.Comp.LeafTime;
+    }
 
     private void DropLeaves(Entity<WGSeasonGiftComponent> ent)
     {

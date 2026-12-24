@@ -15,6 +15,7 @@ using Content.Shared._Common.Consent;
 using Content.Shared._NF.Bank.Components;
 using Content.Shared._WG.RaceDiona;
 using Content.Shared.Cuffs;
+using Content.Shared.Cuffs.Components;
 using Content.Shared.Damage;
 using Content.Shared.Database;
 using Content.Shared.Ghost;
@@ -197,6 +198,8 @@ public sealed class CouncilTest
             var cuffing = entMan.System<SharedCuffableSystem>();
             Assert.That(cuffing.TryAddNewCuffs(diona, diona, cuffs), Is.True);
             Assert.That(council.WhyNotHandOver(diona, seat, false), Is.EqualTo("wg-diona-council-refuse-body"));
+            // Putting cuffs on by hand sets this, and only cuffs in use come off.
+            typeof(HandcuffComponent).GetField(nameof(HandcuffComponent.Used))!.SetValue(entMan.GetComponent<HandcuffComponent>(cuffs), true);
             cuffing.Uncuff(diona, null, cuffs);
             Assert.That(council.WhyNotHandOver(diona, seat, false), Is.Null);
 

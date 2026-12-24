@@ -89,10 +89,14 @@ public sealed partial class WGHangingFruitVisualsSystem : EntitySystem
         }
     }
 
-    /// <summary>Whether the head, or what grows on top of it, isn't drawn: under a helmet, or because it is gone.</summary>
+    /// <summary>
+    /// Whether the head, or what grows on top of it, isn't drawn: under a helmet, or because it is gone. A Diona has no hair, but of all its layers
+    /// that is the only one headgear hides (<see cref="HumanoidAppearanceComponent.HideLayersOnEquip"/>).
+    /// </summary>
     private bool IsCovered(EntityUid uid)
     {
-        return TryComp<HumanoidAppearanceComponent>(uid, out var humanoid) && (IsHidden(humanoid, HumanoidVisualLayers.Head) || IsHidden(humanoid, HumanoidVisualLayers.HeadTop));
+        return TryComp<HumanoidAppearanceComponent>(uid, out var humanoid)
+               && (IsHidden(humanoid, HumanoidVisualLayers.Head) || IsHidden(humanoid, HumanoidVisualLayers.HeadTop) || IsHidden(humanoid, HumanoidVisualLayers.Hair));
     }
 
     private static bool IsHidden(HumanoidAppearanceComponent humanoid, HumanoidVisualLayers layer)

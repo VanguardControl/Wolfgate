@@ -9,6 +9,7 @@ using Content.Server._WG.PlayerAsk;
 using Content.Server._WG.RaceDiona;
 using Content.Server.Body.Components;
 using Content.Server.Body.Systems;
+using Content.Server.Temperature.Systems;
 using Content.Shared._Onyx.Wounds;
 using Content.Shared._WG.RaceDiona;
 using Content.Shared._WG.Wolfmed.Body;
@@ -192,9 +193,18 @@ public sealed class SeasonsTest
 
             seasons.SetSeason(diona, WGSeason.Winter);
             Assert.That(entMan.GetComponent<MovementSpeedModifierComponent>(diona).CurrentSprintSpeed, Is.EqualTo(pace * 0.8f).Within(0.01f));
+            // A living body is always a little warmer than its normal, and that much it may lose.
+            var temperature = entMan.System<TemperatureSystem>();
+            var normal = entMan.GetComponent<ThermalRegulatorComponent>(diona).NormalBodyTemperature;
+            temperature.ForceChangeTemperature(diona, normal);
             var cooling = new ModifyChangedTemperatureEvent(-100f);
             entMan.EventBus.RaiseLocalEvent(diona, cooling);
             Assert.That(cooling.TemperatureDelta, Is.EqualTo(0f));
+            temperature.ForceChangeTemperature(diona, normal + 2f);
+            cooling = new ModifyChangedTemperatureEvent(-1000000f);
+            entMan.EventBus.RaiseLocalEvent(diona, cooling);
+            Assert.That(cooling.TemperatureDelta, Is.InRange(-2.01f * temperature.GetHeatCapacity(diona), -1f), "cooled below its normal warmth");
+            temperature.ForceChangeTemperature(diona, normal);
             Assert.That(Mends(), Is.False, "mended by itself in winter");
 
             seasons.SetSeason(diona, WGSeason.Autumn);

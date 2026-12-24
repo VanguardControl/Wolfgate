@@ -6,6 +6,7 @@ using Content.Server._WG.PlayerAsk;
 using Content.Server._WG.Synthetics;
 using Content.Server._WG.Wolfmed.Wounds;
 using Content.Server.Administration.Logs;
+using Content.Server.Body.Components;
 using Content.Server.GameTicking;
 using Content.Shared._Shitmed.Body.Events;
 using Content.Shared._Shitmed.Body.Part;
@@ -89,6 +90,7 @@ public sealed partial class WGLendArmSystem : EntitySystem
         SubscribeLocalEvent<WGLentArmComponent, EntityTerminatingEvent>(OnArmGone);
         SubscribeLocalEvent<WGArmWearerComponent, BodyPartRemovedEvent>(OnPartRemoved);
         SubscribeLocalEvent<WGArmWearerComponent, WGOperationAttemptEvent>(OnOperation);
+        SubscribeLocalEvent<WGArmWearerComponent, BeforeGibbedEvent>(OnWearerGibbed);
         SubscribeLocalEvent<GameRunLevelChangedEvent>(OnRunLevel);
         SubscribeLocalEvent<WGArmWearerComponent, GetVerbsEvent<Verb>>(OnWearerVerbs);
         SubscribeLocalEvent<WGArmWearerComponent, ExaminedEvent>(OnExamined);
@@ -332,13 +334,40 @@ public sealed partial class WGLendArmSystem : EntitySystem
 
     private bool TakeOff(EntityUid body, Entity<BodyPartComponent> arm)
     {
+        var hung = HungFrom(arm);
         _moving = true;
         var off = _detach.TryDetachPart(arm);
+        if (off)
+            PutTogether(hung);
         _moving = false;
         if (off)
             Show(body, arm, false);
 
         return off;
+    }
+
+    /// <summary>The hand on an arm, and whatever else hangs from it. A part comes after the one it hangs from.</summary>
+    private List<(EntityUid On, string Slot, EntityUid Part)> HungFrom(Entity<BodyPartComponent> arm)
+    {
+        var hung = new List<(EntityUid On, string Slot, EntityUid Part)>();
+        foreach (var (id, _) in _parts.GetBodyPartChildren(arm, arm.Comp).ToList())
+        {
+            if (id != arm.Owner && _parts.GetParentPartAndSlotOrNull(id) is { } place)
+                hung.Add((place.Parent, place.Slot, id));
+        }
+
+        return hung;
+    }
+
+    /// <summary>Puts the hand back on an arm. The body system drops whatever hangs from a part that comes off.</summary>
+    private void PutTogether(List<(EntityUid On, string Slot, EntityUid Part)> hung)
+    {
+        foreach (var (on, slot, part) in hung)
+        {
+            if (!TerminatingOrDeleted(on) && !TerminatingOrDeleted(part) && TryComp<BodyPartComponent>(part, out var comp) && comp.Body == null
+                && _parts.GetParentPartOrNull(part) == null)
+                _parts.AttachPart(on, slot, part, part: comp);
+        }
     }
 
     private bool PutOn(EntityUid body, Entity<BodyPartComponent> arm, EntityUid parent, string slot)
@@ -352,19 +381,34 @@ public sealed partial class WGLendArmSystem : EntitySystem
         if (!Comp<BodyPartComponent>(parent).Children.ContainsKey(slot))
             _parts.TryCreatePartSlot(parent, slot, arm.Comp.PartType, out _);
 
+        // A body only takes note of the part that is put on it, so the hand goes on by itself after the arm.
+        var hung = HungFrom(arm);
+        foreach (var (on, slotId, part) in hung)
+        {
+            if (_containers.TryGetContainer(on, SharedBodySystem.GetPartSlotContainerId(slotId), out var socket))
+                _containers.Remove(part, socket, force: true, destination: _transform.GetMoverCoordinates(body));
+        }
+
         _moving = true;
         var stock = _bodyRig.HoldStock(body, arm);
-        var on = _parts.AttachPart(parent, slot, arm, part: arm.Comp);
-        if (on)
+        var attachedArm = _parts.AttachPart(parent, slot, arm, part: arm.Comp);
+        PutTogether(hung);
+        if (attachedArm)
             _bodyRig.GiveStock(arm, stock);
         else
             stock?.Active = false;
         _moving = false;
-        if (!on)
+        if (!attachedArm)
             return false;
 
+        // Both were switched off when they came off.
         var enable = new BodyPartEnableChangedEvent(true);
         RaiseLocalEvent(arm, ref enable);
+        foreach (var (_, _, part) in hung)
+        {
+            RaiseLocalEvent(part, ref enable);
+        }
+
         var attached = new BodyPartAttachedEvent(arm);
         RaiseLocalEvent(body, ref attached);
         Show(body, arm, true);
@@ -445,8 +489,18 @@ public sealed partial class WGLendArmSystem : EntitySystem
             return;
 
         // Only the hand cut off leaves the arm on.
-        if (args.Part.Owner == ent.Comp.Arm)
-            arm.Loose = true;
+        if (args.Part.Owner != ent.Comp.Arm)
+            return;
+
+        arm.Loose = true;
+        arm.Hung = HungFrom(args.Part);
+    }
+
+    /// <summary>Ahead of the blast, which would take the hand off the arm for good.</summary>
+    private void OnWearerGibbed(Entity<WGArmWearerComponent> ent, ref BeforeGibbedEvent args)
+    {
+        if (TryComp<WGLentArmComponent>(ent.Comp.Arm, out var arm))
+            End((ent.Comp.Arm, arm));
     }
 
     #endregion
@@ -525,6 +579,8 @@ public sealed partial class WGLendArmSystem : EntitySystem
 
         Release(arm);
         arm.Comp.Loose = false;
+        PutTogether(arm.Comp.Hung);
+        arm.Comp.Hung.Clear();
         var lender = arm.Comp.Lender;
         var where = Transform(arm).Coordinates;
         if (arm.Comp.Wearer is { } wearer)

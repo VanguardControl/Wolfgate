@@ -86,6 +86,9 @@ public sealed partial class WGSentNymphSystem : EntitySystem
     private static readonly TimeSpan CheckEvery = TimeSpan.FromSeconds(1);
     private TimeSpan _nextCheck;
 
+    /// <summary>Bodies that lost a nymph in this tick.</summary>
+    private readonly List<EntityUid> _reeling = new();
+
     /// <inheritdoc/>
     public override void Initialize()
     {
@@ -136,6 +139,7 @@ public sealed partial class WGSentNymphSystem : EntitySystem
     {
         base.Update(frameTime);
         var now = _timing.CurTime;
+        Reel();
         if (now < _nextCheck)
             return;
 
@@ -403,8 +407,25 @@ public sealed partial class WGSentNymphSystem : EntitySystem
         sender.Out = null;
         sender.Regrowing[sender.OutPart] = TimeSpan.Zero;
         sender.NextRegrow = _timing.CurTime + sender.RegrowInterval;
-        _stun.TryParalyze(comp.Body, sender.LossStun, true);
+        _reeling.Add(comp.Body);
         _popup.PopupEntity(Loc.GetString("wg-diona-nymph-lost", ("part", PartName(sender.OutPart))), comp.Body, comp.Body, PopupType.LargeCaution);
+    }
+
+    /// <summary>
+    /// Stuns whoever lost a nymph, a tick later. Falling throws what the hands hold, and that may be the very thing that is being deleted.
+    /// </summary>
+    private void Reel()
+    {
+        if (_reeling.Count == 0)
+            return;
+
+        var bodies = _reeling.ToArray();
+        _reeling.Clear();
+        foreach (var body in bodies)
+        {
+            if (!TerminatingOrDeleted(body) && TryComp<WGNymphSenderComponent>(body, out var sender))
+                _stun.TryParalyze(body, sender.LossStun, true);
+        }
     }
 
     private void OnNymphMobState(Entity<WGSentNymphComponent> ent, ref MobStateChangedEvent args)

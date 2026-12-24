@@ -677,6 +677,10 @@ public sealed partial class WGNymphCoatSystem : EntitySystem
     /// <summary>Brings the stack down in the next tick. Nothing can be moved about in the middle of a hit.</summary>
     private void Tip(Entity<WGNymphCoatComponent> ent, bool dazed)
     {
+        // Taking the coat off is a part of coming apart, not another reason for it.
+        if (ent.Comp.Apart)
+            return;
+
         ent.Comp.Falling = true;
         ent.Comp.Dazed |= dazed;
     }
