@@ -53,7 +53,7 @@ public abstract partial class SharedWGLiveScreenSystem : EntitySystem
             WGScreenFault.LowCharge => comp.LowChargeMood,
             WGScreenFault.Reboot => comp.RebootMood,
             WGScreenFault.Shutdown => comp.ShutdownMood,
-            _ => null,
+            _ => (ProtoId<WGVisorMoodPrototype>?) null,
         };
     }
 
