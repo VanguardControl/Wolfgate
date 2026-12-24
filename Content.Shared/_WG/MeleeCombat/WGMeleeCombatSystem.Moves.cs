@@ -1,6 +1,7 @@
 using System.Numerics;
 using Content.Shared._Mono.Claws.ClawTypes;
 using Content.Shared._Mono.Claws.Components;
+using Content.Shared._WG.RaceOni.OpenHands;
 using Content.Shared.Damage.Prototypes;
 using Content.Shared.Examine;
 using Content.Shared.FixedPoint;
