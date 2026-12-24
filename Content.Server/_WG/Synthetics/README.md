@@ -189,6 +189,8 @@ the character's profile. Nothing keys on a species or a mob prototype.
   - the chassis total sits beside the specific finding (dent, breach, short, overheating), so at 0.87
 - [`Resources/Prototypes/_Shitmed/Research/civilianservices.yml`](../../../Resources/Prototypes/_Shitmed/Research/civilianservices.yml): the synthetics' speed part
 - [`Resources/Prototypes/_StarLight/Language/generic.yml`](../../../Resources/Prototypes/_StarLight/Language/generic.yml): kept from RobotTalk, which this language replaces
+- [`Resources/Prototypes/Entities/Mobs/NPCs/silicon.yml`](../../../Resources/Prototypes/Entities/Mobs/NPCs/silicon.yml): without it a bot's languages do nothing until a player is in it
+- [`Resources/Prototypes/Entities/Objects/Fun/pai.yml`](../../../Resources/Prototypes/Entities/Objects/Fun/pai.yml): without it a pAI's languages do nothing until a player is in it
 - [`Resources/Prototypes/Guidebook/medical.yml`](../../../Resources/Prototypes/Guidebook/medical.yml): guide for repairing synthetics
 - [`Resources/Prototypes/Loadouts/loadout_groups.yml`](../../../Resources/Prototypes/Loadouts/loadout_groups.yml): a synthetic body's box, in place of the breather ones
 - [`Resources/Prototypes/Recipes/Lathes/Packs/robotics.yml`](../../../Resources/Prototypes/Recipes/Lathes/Packs/robotics.yml): the synthetics' speed part
